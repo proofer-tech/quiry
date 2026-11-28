@@ -1,6 +1,7 @@
 import "server-only";
 import { sendNotification, setVapidDetails, type PushSubscription } from "web-push";
 import { z } from "zod";
+import { DEFAULT_LOCALE, t } from "../../i18n";
 import type { Adapter } from "../types";
 
 let configured = false;
@@ -16,7 +17,7 @@ function setup() {
 // 웹 푸시 어댑터(운영자 브라우저, PWA). 대상은 브라우저가 준 PushSubscription JSON
 export const webPushAdapter: Adapter = {
   kind: "web_push",
-  label: "웹 푸시",
+  label: t(DEFAULT_LOCALE, "notify.adapter.webPush"),
   configSchema: z.object({}).passthrough(),
   targetSchema: z.object({
     subscription: z.object({ endpoint: z.string().url(), keys: z.object({ p256dh: z.string(), auth: z.string() }) }).passthrough(),

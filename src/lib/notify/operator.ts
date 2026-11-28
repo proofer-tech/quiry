@@ -1,6 +1,8 @@
 import "server-only";
 import { db, must, rpc, type EventRow } from "../db";
 import { loadMailCtx } from "../mail";
+import { t, tn, type Locale } from "../i18n";
+import { memberLocale } from "../locale";
 import {
   BASE_URL, adaptersOf, beginPending, contactLabel, createNotification, defaultDeps, deliver, finishPending, getState,
   loadWorkspace, readSettings, type DeliveryPlan, type Deps,
@@ -46,7 +48,8 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
 
   const contact = must(await db().from("contacts").select("name").eq("id", conv.contact_id).maybeSingle()) as { name: string | null } | null;
   const ids = must(await db().from("contact_identities").select("kind,value").eq("contact_id", conv.contact_id)) as { kind: string; value: string }[];
-  const who = contactLabel(contact, ids);
+  const whoIn = (L: Locale) => contactLabel(contact, ids, L);
+  const titleIn = (L: Locale, n: number) => (isNew ? t(L, "notify.operator.titleNewConversation", { name: whoIn(L) }) : tn(L, "notify.operator.titleNewMessages", n, { name: whoIn(L) }));
 
   // 수신자: 담당자가 있으면 담당자, 없으면 모든 대화를 볼 수 있는 활성 구성원(소유자 포함)
   let recipients: string[] = [];
@@ -67,12 +70,13 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
 
   const adapters = await adaptersOf(ws.id, "operator");
   const report: { account: string; skipped?: string; deliveries?: unknown[] }[] = [];
-  const lines = msgs.slice(-5).map((m) => m.body.slice(0, 400));
-  if (!lines.length) lines.push("새 문의가 왔어요");
+  const linesIn = (L: Locale) => { const l = msgs.slice(-5).map((m) => m.body.slice(0, 400)); return l.length ? l : [t(L, "notify.operator.fallbackLine")]; };
 
   const mail = await loadMailCtx(ws.id, convId);
   const msgTimes = msgs.map((m) => m.created_at);
-  const accountEmail = new Map((must(await db().from("accounts").select("id,email").in("id", recipients.length ? recipients : ["00000000-0000-0000-0000-000000000000"])) as { id: string; email: string }[]).map((a) => [a.id, a.email]));
+  const accs = must(await db().from("accounts").select("id,email,locale").in("id", [...recipients, ...(ws.owner_account_id ? [ws.owner_account_id] : []), "00000000-0000-0000-0000-000000000000"])) as { id: string; email: string; locale: string }[];
+  const accountEmail = new Map(accs.map((a) => [a.id, a.email]));
+  const accountLoc = new Map(accs.map((a) => [a.id, memberLocale(a.locale)])); // 멤버 알림과 푸시는 받는 멤버의 언어
   for (const acct of recipients) {
     if (viewers.has(acct)) { report.push({ account: acct, skipped: "viewing" }); continue; }
     const subs = must(await db().from("subscriptions").select("id,adapter_id,target,notification_types").eq("workspace_id", ws.id)
@@ -84,12 +88,13 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
       .map((p) => (p.adapter?.kind === "email" ? { ...p, target: { ...p.target, email: accountEmail.get(acct) ?? p.target.email } } : p))
       .filter((p) => !!p.adapter && p.adapter.kind !== "webhook"); // 웹훅은 아래에서 어댑터 events 로 보낸다
     if (!plans.length) { report.push({ account: acct, skipped: "no_subscription" }); continue; }
+    const L = accountLoc.get(acct) ?? memberLocale(null);
     const { row, created } = await createNotification({
       workspace_id: ws.id, type, audience: "operator", conversation_id: convId, recipient_account_id: acct, recipient_contact_id: null,
       payload: {
-        batch_key: st.pending_since, workspace_name: ws.name,
-        title: isNew ? `새 문의: ${who}` : `${who} 님의 새 메시지 ${msgs.length}건`,
-        lines, url: `${BASE_URL()}/console/${ws.slug}/inbox?f=all&c=${convId}`, contact_label: who,
+        batch_key: st.pending_since, workspace_name: ws.name, locale: L,
+        title: titleIn(L, msgs.length),
+        lines: linesIn(L), url: `${BASE_URL()}/console/${ws.slug}/inbox?f=all&c=${convId}`, contact_label: whoIn(L),
         is_new: isNew, mail, times: msgTimes, settings_url: `${BASE_URL()}/console/${ws.slug}/settings/notifications`,
       },
     });
@@ -104,12 +109,13 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
     const wid = must(await db().from("conversations").select("widget_id").eq("id", convId).maybeSingle()) as { widget_id: string | null } | null;
     const pg = must(await db().from("conversations").select("page_url").eq("id", convId).maybeSingle()) as { page_url: string | null } | null;
     const w = wid?.widget_id ? (await db().from("widgets").select("name").eq("id", wid.widget_id).maybeSingle()).data as { name?: string } | null : null;
+    const OL = ws.owner_account_id ? accountLoc.get(ws.owner_account_id) ?? memberLocale(null) : memberLocale(null); // 웹훅 기본 문구는 워크스페이스 소유자 언어
     const { row, created } = await createNotification({
       workspace_id: ws.id, type, audience: "operator", conversation_id: convId, recipient_account_id: ws.owner_account_id, recipient_contact_id: null,
       payload: {
-        batch_key: `webhook:${st.pending_since}`, workspace_name: ws.name, widget_name: w?.name ?? "",
-        title: isNew ? `새 문의: ${who}` : `${who} 님의 새 메시지 ${msgs.length}건`,
-        lines, url: `${BASE_URL()}/console/${ws.slug}/inbox?f=all&c=${convId}`, contact_label: contact?.name ?? "", contact_email: email,
+        batch_key: `webhook:${st.pending_since}`, workspace_name: ws.name, widget_name: w?.name ?? "", locale: OL,
+        title: titleIn(OL, msgs.length),
+        lines: linesIn(OL), url: `${BASE_URL()}/console/${ws.slug}/inbox?f=all&c=${convId}`, contact_label: contact?.name ?? "", contact_email: email,
         page_url: pg?.page_url ?? "", last_at: msgTimes[msgTimes.length - 1] ?? now.toISOString(),
       },
     });

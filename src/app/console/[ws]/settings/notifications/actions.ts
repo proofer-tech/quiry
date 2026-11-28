@@ -146,18 +146,20 @@ export async function sendTest(ws: string) {
 }
 
 // 웹훅 설정(새 구조). 화면은 객체로 부르고 결과 객체를 받는다
-async function manage(ws: string) {
+async function manageCtx(ws: string) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.adapter.manage");
-  return ctx.workspace.id;
+  return ctx;
 }
+const manage = async (ws: string) => (await manageCtx(ws)).workspace.id;
 export async function saveWebhookConfig(ws: string, id: string | null, name: string, input: unknown) {
-  const r = await W.saveWebhook(await manage(ws), id, name, input);
+  const c = await manageCtx(ws);
+  const r = await W.saveWebhook(c.workspace.id, id, name, input, c.locale);
   if (r.ok) revalidatePath(`/console/${ws}/settings/notifications`);
   return r;
 }
-export async function previewWebhookConfig(ws: string, input: unknown) { return W.previewWebhook(await manage(ws), input); }
-export async function testWebhookConfig(ws: string, id: string) { return W.testWebhook(await manage(ws), id); }
+export async function previewWebhookConfig(ws: string, input: unknown) { const c = await manageCtx(ws); return W.previewWebhook(c.workspace.id, input, c.locale); }
+export async function testWebhookConfig(ws: string, id: string) { const c = await manageCtx(ws); return W.testWebhook(c.workspace.id, id, c.locale); }
 export async function webhookDeliveries(ws: string, id: string) { return W.recentDeliveries(await manage(ws), id); }
 export async function revealWebhookSecret(ws: string, id: string) { return W.getSecret(await manage(ws), id); }
 export async function rotateWebhookSecret(ws: string, id: string) { return W.rotateSecret(await manage(ws), id); }

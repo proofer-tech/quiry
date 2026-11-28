@@ -1,5 +1,6 @@
 import "server-only";
 import { db, must, rpc } from "../db";
+import { DEFAULT_LOCALE, t, type Locale } from "../i18n";
 import { getAdapter } from "./registry";
 import type { Adapter, AdapterRow, DeliveryResult, NotificationPayload, NotificationRow, Target } from "./types";
 
@@ -124,7 +125,7 @@ export async function adaptersOf(wsId: string, audience: "operator" | "contact")
   return must(await db().from("channel_adapters").select("*").eq("workspace_id", wsId).eq("audience", audience).eq("enabled", true)) as AdapterRow[];
 }
 
-export const contactLabel = (c: { name: string | null } | null, ids: { kind: string; value: string }[]) =>
-  c?.name || ids.find((i) => i.kind === "email")?.value || ids[0]?.value || "이름 없는 고객";
+export const contactLabel = (c: { name: string | null } | null, ids: { kind: string; value: string }[], locale: Locale = DEFAULT_LOCALE) =>
+  c?.name || ids.find((i) => i.kind === "email")?.value || ids[0]?.value || t(locale, "notify.contact.unnamed");
 
 export type { NotificationPayload };

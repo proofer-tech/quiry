@@ -132,7 +132,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
       case "verify-start": {
         const id = normIdentity(String(b.kind), String(b.value ?? ""));
         if (!id) throw new HttpError(400, "invalid_identity");
-        await startVerification(v, id.kind, id.value);
+        await startVerification(v, id.kind, id.value, req.headers.get("accept-language"));
         return Response.json({ ok: true, kind: id.kind, value: id.value });
       }
       case "verify": {

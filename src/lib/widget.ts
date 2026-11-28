@@ -6,6 +6,8 @@ import { mergeTheme, type Theme } from "./theme";
 import { sendMail, mailLayout, esc } from "./mail";
 import type { AvatarFields } from "./avatar";
 import { customerView } from "./agent-display";
+import { t } from "./i18n";
+import { widgetLocale } from "./locale";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -69,7 +71,8 @@ export function verifyIdentityHash(secret: string, id: string, hash: string) {
 
 // 확인 코드
 const hashCode = (code: string) => createHash("sha256").update(code).digest("hex");
-export async function startVerification(v: Visitor, kind: "email" | "phone", value: string) {
+// lang: 요청의 Accept-Language. 위젯 언어가 auto 일 때 방문자 브라우저 언어로 코드 메일의 언어를 고른다
+export async function startVerification(v: Visitor, kind: "email" | "phone", value: string, lang?: string | null) {
   if (kind === "phone") throw new HttpError(400, "phone_verification_unavailable");
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
   const sent = await db().from("verification_codes").select("id", { count: "exact", head: true })
@@ -79,18 +82,20 @@ export async function startVerification(v: Visitor, kind: "email" | "phone", val
   must(await db().from("verification_codes").insert({
     workspace_id: v.workspace.id, device_id: v.deviceId, kind, value, code_hash: hashCode(code),
   }).select("id").single());
+  const L = widgetLocale(v.workspace.settings, lang);
   const brand = v.workspace.name;
   const logo = (v.workspace.theme as { logo?: { light?: string | null } } | null)?.logo?.light ?? null;
   const digits = [...code].map((d) => `<td width="52" height="64" align="center" valign="middle" style="width:52px;height:64px;border-radius:10px;border:1px solid #E9EBF2;background:#F6F7FA;color:#0B1020;font-size:28px;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace">${esc(d)}</td><td width="8"></td>`).join("");
   await sendMail({
     to: value,
-    subject: `${brand} 확인 코드 ${code}`,
-    text: `확인 코드: ${code}\n문의 창에 입력해 주세요. 10분 동안 쓸 수 있어요.\n요청하지 않았다면 이 메일은 무시해 주세요. 코드를 다른 사람에게 알려 주지 마세요.`,
+    subject: t(L, "mail.verifyCode.subject", { workspace: brand, code }),
+    locale: L,
+    text: `${t(L, "mail.verifyCode.textCode", { code })}\n${t(L, "mail.verifyCode.instruction")}\n${t(L, "mail.verifyCode.footNote")}`,
     html: mailLayout({
-      brand: { name: brand, logo }, preheader: "10분 안에 입력해 주세요.", title: "확인 코드",
-      body: `<table role="presentation" cellpadding="0" cellspacing="0" aria-label="확인 코드 ${esc(code)}" style="margin:0 0 16px"><tr>${digits}</tr></table><p style="margin:0;color:#5B6172">문의 창에 입력해 주세요. 10분 동안 쓸 수 있어요.</p>`,
-      footNote: "요청하지 않았다면 이 메일은 무시해 주세요. 코드를 다른 사람에게 알려 주지 마세요.", sentBy: "로 보냄",
-    }),
+      brand: { name: brand, logo }, preheader: t(L, "mail.verifyCode.preheader"), title: t(L, "mail.verifyCode.title"),
+      body: `<table role="presentation" cellpadding="0" cellspacing="0" aria-label="${esc(t(L, "mail.verifyCode.ariaLabel", { code }))}" style="margin:0 0 16px"><tr>${digits}</tr></table><p style="margin:0;color:#5B6172">${esc(t(L, "mail.verifyCode.instruction"))}</p>`,
+      footNote: t(L, "mail.verifyCode.footNote"), sentBy: true,
+    }, L),
   });
 }
 

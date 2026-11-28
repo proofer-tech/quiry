@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { safeUrl } from "../../favicon";
+import { DEFAULT_LOCALE, isLocale, t, type Locale } from "../../i18n";
 import type { Adapter, NotificationRow } from "../types";
 
 export const signWebhook = (secret: string, body: string) => createHmac("sha256", secret).update(body).digest("hex");
@@ -36,13 +37,15 @@ export type BuiltRequest = { method: string; url: string; headers: Record<string
 
 export function varsFor(n: NotificationRow, extra: { widget?: string; contact?: { name?: string; email?: string } | null; includeContact: boolean; now?: Date }): Vars {
   const c = extra.includeContact ? extra.contact : null;
+  const L: Locale = isLocale(n.payload.locale) ? n.payload.locale : DEFAULT_LOCALE; // 기본 프리셋 문구는 워크스페이스 소유자 언어
   return {
     event: n.type, title: n.payload.title, lines: n.payload.lines.join("\n"), url: n.payload.url,
     "conversation.id": n.conversation_id ?? "", "widget.name": extra.widget ?? "", sent_at: (extra.now ?? new Date()).toISOString(),
     "contact.name": c?.name ?? "", "contact.email": c?.email ?? "",
     // Slack 프리셋 전용(사용자 템플릿에도 쓸 수 있다). 이름은 이메일을 쓰지 않는 표시용
     "workspace.name": n.payload.workspace_name ?? "", page_url: String(n.payload.page_url ?? ""), page: siteAndPath(String(n.payload.page_url ?? "")),
-    "display.name": (extra.contact?.name || (extra.includeContact ? extra.contact?.email : "") || (extra.includeContact ? "이름 없는 고객" : "고객")),
+    "display.name": (extra.contact?.name || (extra.includeContact ? extra.contact?.email : "") || (extra.includeContact ? t(L, "notify.contact.unnamed") : t(L, "mail.member.customerFallback"))),
+    locale: L,
     ts: String(Math.floor(new Date(String(n.payload.last_at ?? "") || (extra.now ?? new Date())).getTime() / 1000) || Math.floor(Date.now() / 1000)),
   };
 }
@@ -60,10 +63,9 @@ export function siteAndPath(pageUrl: string) {
 // 채널톡 Slack 알림 모양. 수신 웹훅으로는 스레드 댓글을 못 달아 후속 메시지도 새 메시지로 보낸다
 export function slackBody(v: Vars) {
   const name = v["display.name"], ws = v["workspace.name"];
-  const head = v.event === "conversation.opened" ? "님이 새로 문의했어요" : "님이 메시지를 보냈어요";
   const foot = siteAndPath(v.page_url);
   return {
-    text: slackEsc(`${name} ${head}${ws ? ` (${ws})` : ""}`),
+    text: slackEsc(`${t(isLocale(v.locale) ? v.locale : DEFAULT_LOCALE, v.event === "conversation.opened" ? "mail.memberNewConversation.title" : "mail.memberNewMessage.title", { name })}${ws ? ` (${ws})` : ""}`),
     attachments: [{
       color: "#344FE0", title: slackEsc(name), title_link: v.url, text: slackEsc(v.lines.slice(0, 3000)),
       ...(foot ? { footer: slackEsc(foot) } : {}), ts: Number(v.ts), mrkdwn_in: ["text"],
@@ -75,7 +77,7 @@ function presetBody(preset: string, v: Vars): unknown {
   const text = `${v.title}\n${v.lines}\n${v.url}`;
   if (preset === "slack") return slackBody(v);
   if (preset === "discord") return { content: `**${v.title}**\n${v.lines}\n${v.url}` };
-  if (preset === "teams") return { text: `**${v.title}**\n\n${v.lines}\n\n[열기](${v.url})` };
+  if (preset === "teams") return { text: `**${v.title}**\n\n${v.lines}\n\n[${t(isLocale(v.locale) ? v.locale : DEFAULT_LOCALE, "webhook.teams.openLink")}](${v.url})` };
   return { text };
 }
 
@@ -145,7 +147,7 @@ export async function sendRequest(r: BuiltRequest, deps: SendDeps = realDeps) {
 // 옛 설정(url, secret 만 있음)은 custom + 고정 JSON 본문으로 읽어 그대로 나간다.
 export const webhookAdapter: Adapter = {
   kind: "webhook",
-  label: "웹훅",
+  label: t(DEFAULT_LOCALE, "notify.adapter.webhook"),
   configSchema: z.object({ url: z.string().url(), secret: z.string().min(16) }).passthrough(),
   targetSchema: z.object({ url: z.string().url().optional() }).passthrough(),
   async send(n, target, config) {

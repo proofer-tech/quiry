@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { db, must } from "@/lib/db";
 import { esc, facts, mailLayout, sendMail } from "@/lib/mail";
-import { INTL_LOCALE } from "@/lib/i18n";
+import { INTL_LOCALE, t } from "@/lib/i18n";
 import { normEmail } from "@/lib/identity";
 import { audit, done, settingsCtx, str } from "@/lib/settings";
 import { Popover } from "@/components/console/Popover";
@@ -50,19 +50,20 @@ export default async function Members({ params, searchParams }: { params: Promis
     const r = must(await db().from("invitations").insert({ workspace_id: c.workspace.id, email, group_ids: valid.map((g) => g.id), invited_by: c.account.id }).select("id").single()) as { id: string };
     const link = `${BASE}/login?next=${encodeURIComponent(`/console/${ws}`)}`;
     const inviter = c.account.name ?? c.account.email;
-    const gnames = valid.map((g) => gname.get(g.id)).filter(Boolean).join(", ") || "없음";
+    const gnames = valid.map((g) => gname.get(g.id)).filter(Boolean).join(", ") || t(c.locale, "mail.common.none");
     const exp = new Date(Date.now() + 14 * 86400_000).toLocaleDateString(INTL_LOCALE[c.locale], { month: "long", day: "numeric", timeZone: "Asia/Seoul" });
     const logo = ((await db().from("workspaces").select("theme").eq("id", c.workspace.id).maybeSingle()).data as { theme?: { logo?: { light?: string | null } } } | null)?.theme?.logo?.light ?? null;
     await sendMail({
       to: email,
-      subject: `${inviter} 님이 ${c.workspace.name}에 초대했어요`,
-      text: `${c.workspace.name} 문의 콘솔에 초대받았어요\n${inviter} 님이 초대했어요. 이 이메일 주소로 로그인하면 바로 참여돼요.\n\n워크스페이스: ${c.workspace.name}\n권한 그룹: ${gnames}\n만료: ${exp}\n\n로그인하고 참여하기: ${link}\n\n초대를 받을 사람이 아니라면 이 메일은 무시해 주세요.`,
+      locale: c.locale, // 초대 메일은 초대한 사람의 언어
+      subject: t(c.locale, "mail.invite.subject", { inviter, workspace: c.workspace.name }),
+      text: `${t(c.locale, "mail.invite.title", { workspace: c.workspace.name })}\n${t(c.locale, "mail.invite.body", { inviter })}\n\n${t(c.locale, "mail.invite.fact.workspace")}: ${c.workspace.name}\n${t(c.locale, "mail.invite.fact.groups")}: ${gnames}\n${t(c.locale, "mail.invite.fact.expires")}: ${exp}\n\n${t(c.locale, "mail.invite.button")}: ${link}\n\n${t(c.locale, "mail.invite.footNote")}`,
       html: mailLayout({
-        brand: { name: c.workspace.name, logo }, preheader: "문의 콘솔에 참여해 주세요. 초대는 14일 뒤 만료돼요.", title: `${c.workspace.name} 문의 콘솔에 초대받았어요`,
-        body: `<p style="margin:0 0 16px;color:#5B6172">${esc(inviter)} 님이 초대했어요. 이 이메일 주소로 로그인하면 바로 참여돼요.</p>${facts([["워크스페이스", esc(c.workspace.name)], ["권한 그룹", esc(gnames)], ["만료", exp]])}`,
-        hint: `${exp}까지`, button: { label: "로그인하고 참여하기", url: link },
-        footNote: "초대를 받을 사람이 아니라면 이 메일은 무시해 주세요.", sentBy: "",
-      }),
+        brand: { name: c.workspace.name, logo }, preheader: t(c.locale, "mail.invite.preheader"), title: t(c.locale, "mail.invite.title", { workspace: c.workspace.name }),
+        body: `<p style="margin:0 0 16px;color:#5B6172">${esc(t(c.locale, "mail.invite.body", { inviter }))}</p>${facts([[t(c.locale, "mail.invite.fact.workspace"), esc(c.workspace.name)], [t(c.locale, "mail.invite.fact.groups"), esc(gnames)], [t(c.locale, "mail.invite.fact.expires"), exp]])}`,
+        hint: t(c.locale, "mail.invite.hint", { date: exp }), button: { label: t(c.locale, "mail.invite.button"), url: link },
+        footNote: t(c.locale, "mail.invite.footNote"),
+      }, c.locale),
     });
     await audit(c, "member.invited", "invitation", r.id, { email, group_ids: valid.map((g) => g.id) });
     done(ws, "members");

@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { esc, bubble, facts, mailLayout, muteUrl, sendMail, timeKo, type MailCtx } from "../../mail";
+import { DEFAULT_LOCALE, isLocale, t, tn, type Locale } from "../../i18n";
 import type { Adapter } from "../types";
 
 // 파비콘이 없으면 첫 글자 칸. 사이트 이름은 메일 앱 자동 링크가 안 되도록 점 뒤에 zero-width 문자를 둔다
@@ -13,13 +14,14 @@ const siteCell = (m: MailCtx) => `${faviconBox(m, m.site)}${noLink(m.site || "-"
 // 메일 어댑터. 운영자용과 고객용 문구를 나눈다.
 export const emailAdapter: Adapter = {
   kind: "email",
-  label: "메일",
+  label: t(DEFAULT_LOCALE, "notify.adapter.email"),
   configSchema: z.object({ from: z.string().optional(), replyTo: z.string().optional() }).passthrough(),
   targetSchema: z.object({ email: z.string().email() }).passthrough(),
   async send(n, target, config) {
     const to = String(target.email ?? "");
     if (!to) return { status: "skipped", error: "no_email" };
     const p = n.payload;
+    const L: Locale = isLocale(p.locale) ? p.locale : DEFAULT_LOCALE; // 받는 사람 언어(고객은 contacts.locale, 멤버는 accounts.locale)
     const m = (p.mail ?? null) as MailCtx | null;
     const brand = { name: p.workspace_name, logo: m?.logo ?? null };
     const now = new Date().toISOString();
@@ -34,43 +36,46 @@ export const emailAdapter: Adapter = {
         const disp = last.name.replace(/[<>"\\\r\n,;:@]/g, " ").trim();
         if (disp) from = `${disp} <${addr}>`;
       }
-      subject = `${p.workspace_name}에서 답변이 왔어요`;
+      subject = t(L, "mail.customerReply.subject", { workspace: p.workspace_name });
       const site = m?.site || p.workspace_name;
-      const body = shown.map((r) => bubble(r.name, timeKo(r.at), r.body, false, r.avatar, r.letter)).join("")
-        + (more > 0 ? `<p style="margin:0 0 12px;font-size:13px;color:#5B6172">외 ${more}개</p>` : "")
-        + (m?.firstQuestion ? `<p style="margin:8px 0 0;padding-top:12px;border-top:1px solid #E9EBF2;font-size:13px;color:#5B6172">내 문의: ${esc(m.firstQuestion)}</p>` : "");
-      const mute = m?.contactId ? { label: "이 문의 알림 끄기", url: muteUrl(m.contactId, to) } : undefined;
+      const body = shown.map((r) => bubble(r.name, timeKo(r.at, L), r.body, false, r.avatar, r.letter)).join("")
+        + (more > 0 ? `<p style="margin:0 0 12px;font-size:13px;color:#5B6172">${esc(tn(L, "mail.customerReply.more", more))}</p>` : "")
+        + (m?.firstQuestion ? `<p style="margin:8px 0 0;padding-top:12px;border-top:1px solid #E9EBF2;font-size:13px;color:#5B6172">${esc(t(L, "mail.customerReply.myQuestion", { question: m.firstQuestion }))}</p>` : "");
+      const mute = m?.contactId ? { label: t(L, "mail.customerReply.muteLink"), url: muteUrl(m.contactId, to) } : undefined;
       html = mailLayout({
-        brand, preheader: `${last.name}: ${last.body}`.slice(0, 100), title: "문의에 답변이 왔어요", body,
-        hint: m ? `${faviconBox(m, site)}${noLink(site)} 문의` : undefined,
-        button: { label: "대화 이어가기", url: p.url },
-        footNote: `${site} 에서 남긴 문의에 답변이 와서 보내 드려요. 이 메일에 바로 답장하면 전달되지 않아요.`,
-        footLink: mute, sentBy: "로 보냄",
-      });
-      text = `문의에 답변이 왔어요\n\n${shown.map((r) => `${r.name} ${timeKo(r.at)}\n${r.body}`).join("\n\n")}${more > 0 ? `\n\n외 ${more}개` : ""}${m?.firstQuestion ? `\n\n내 문의: ${m.firstQuestion}` : ""}\n\n대화 이어가기: ${p.url}${mute ? `\n이 문의 알림 끄기: ${mute.url}` : ""}\n\n${site} 에서 남긴 문의에 답변이 와서 보내 드려요. 이 메일에 바로 답장하면 전달되지 않아요.`;
+        brand, preheader: `${last.name}: ${last.body}`.slice(0, 100), title: t(L, "mail.customerReply.title"), body,
+        hint: m ? (([a, b]) => `${esc(a)}${faviconBox(m, site)}${noLink(site)}${esc(b ?? "")}`)(t(L, "mail.customerReply.hint", { site: "\u0000" }).split("\u0000")) : undefined,
+        button: { label: t(L, "mail.customerReply.button"), url: p.url },
+        footNote: t(L, "mail.customerReply.footNote", { site }),
+        footLink: mute, sentBy: true,
+      }, L);
+      text = `${t(L, "mail.customerReply.title")}\n\n${shown.map((r) => `${r.name} ${timeKo(r.at, L)}\n${r.body}`).join("\n\n")}${more > 0 ? `\n\n${tn(L, "mail.customerReply.more", more)}` : ""}${m?.firstQuestion ? `\n\n${t(L, "mail.customerReply.myQuestion", { question: m.firstQuestion })}` : ""}\n\n${t(L, "mail.customerReply.button")}: ${p.url}${mute ? `\n${mute.label}: ${mute.url}` : ""}\n\n${t(L, "mail.customerReply.footNote", { site })}`;
     } else {
       const isNew = p.is_new !== false;
-      const who = String(p.contact_label ?? "고객");
+      const who = String(p.contact_label ?? t(L, "mail.member.customerFallback"));
       const times = (p.times as string[] | undefined) ?? [];
       const last = p.lines[p.lines.length - 1] ?? "";
-      subject = isNew ? `새 문의: ${who}${m?.site ? ` · ${m.site}` : ""}` : `${who} 님이 메시지를 보냈어요`;
-      const bubbles = p.lines.slice(-3).map((l, i, a) => bubble(who, timeKo(times[times.length - a.length + i] ?? now), l, true)).join("");
+      const title = t(L, isNew ? "mail.memberNewConversation.title" : "mail.memberNewMessage.title", { name: who });
+      subject = isNew ? t(L, "mail.memberNewConversation.subject", { name: who, site: m?.site ?? "" }).replace(/ · $/, "") : title;
+      const bubbles = p.lines.slice(-3).map((l, i, a) => bubble(who, timeKo(times[times.length - a.length + i] ?? now, L), l, true)).join("");
+      const vf = m ? (m.contactVerified ? t(L, "mail.member.fact.verified") : t(L, "mail.member.fact.unverified")) : "";
       const body = bubbles + (m ? facts([
-        ["사이트", siteCell(m)], ["시작 페이지", noLink(m.startPath)],
-        ["연락처", m.contactEmail ? `${esc(m.contactEmail)} · ${m.contactVerified ? "확인됨" : "확인 전"}` : "-"],
-        ["담당자", esc(m.assignee ?? "없음")],
+        [t(L, "mail.member.fact.site"), siteCell(m)], [t(L, "mail.member.fact.startPage"), noLink(m.startPath)],
+        [t(L, "mail.member.fact.contact"), m.contactEmail ? `${esc(m.contactEmail)} · ${vf}` : "-"],
+        [t(L, "mail.member.fact.assignee"), esc(m.assignee ?? t(L, "mail.common.none"))],
       ]) : "");
       const settings = String(p.settings_url ?? "");
+      const inbox = t(L, "mail.memberNewConversation.inbox");
       html = mailLayout({
-        brand, headRight: "받은 문의", preheader: last.slice(0, 100), title: isNew ? `${who} 님이 새로 문의했어요` : `${who} 님이 메시지를 보냈어요`, body,
-        hint: "받은 문의", button: { label: "답장하기", url: p.url },
-        footNote: `${p.workspace_name} 받은 문의의 새 문의와 고객 메시지를 이메일로 받고 있어요.`,
-        footLink: settings ? { label: "내 알림 설정", url: settings } : undefined, sentBy: "",
-      });
-      text = `${isNew ? `${who} 님이 새로 문의했어요` : `${who} 님이 메시지를 보냈어요`}\n\n${p.lines.slice(-3).join("\n\n")}\n\n${m ? `사이트: ${m.site}\n시작 페이지: ${m.startPath}\n연락처: ${m.contactEmail ?? "-"}${m.contactEmail ? ` · ${m.contactVerified ? "확인됨" : "확인 전"}` : ""}\n담당자: ${m.assignee ?? "없음"}\n\n` : ""}답장하기: ${p.url}${settings ? `\n내 알림 설정: ${settings}` : ""}`;
+        brand, headRight: inbox, preheader: last.slice(0, 100), title, body,
+        hint: inbox, button: { label: t(L, "mail.member.replyButton"), url: p.url },
+        footNote: t(L, "mail.member.footNote", { workspace: p.workspace_name }),
+        footLink: settings ? { label: t(L, "mail.member.settingsLink"), url: settings } : undefined,
+      }, L);
+      text = `${title}\n\n${p.lines.slice(-3).join("\n\n")}\n\n${m ? `${t(L, "mail.member.fact.site")}: ${m.site}\n${t(L, "mail.member.fact.startPage")}: ${m.startPath}\n${t(L, "mail.member.fact.contact")}: ${m.contactEmail ?? "-"}${m.contactEmail ? ` · ${vf}` : ""}\n${t(L, "mail.member.fact.assignee")}: ${m.assignee ?? t(L, "mail.common.none")}\n\n` : ""}${t(L, "mail.member.replyButton")}: ${p.url}${settings ? `\n${t(L, "mail.member.settingsLink")}: ${settings}` : ""}`;
     }
     try {
-      await sendMail({ to, subject, html, text, from, replyTo: config.replyTo as string | undefined });
+      await sendMail({ to, subject, html, text, from, replyTo: config.replyTo as string | undefined, locale: L });
       return { status: "sent" };
     } catch (e) {
       return { status: "failed", error: (e as Error).message.slice(0, 300) };

@@ -1,11 +1,13 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { db, must } from "../db";
+import { DEFAULT_LOCALE, t } from "../i18n";
 import type { AdapterRow } from "./types";
 
 export const OPERATOR_TYPES = [
-  { key: "conversation.opened", label: "새 문의" },
-  { key: "message.from_contact", label: "고객의 새 메시지" },
+  // labelKey 는 화면이 t(locale, labelKey) 로 읽는다. label 은 한국어 고정 값이라 서버 로그와 하위 호환용
+  { key: "conversation.opened", labelKey: "notify.type.conversationOpened", label: t(DEFAULT_LOCALE, "notify.type.conversationOpened") },
+  { key: "message.from_contact", labelKey: "notify.type.messageFromContact", label: t(DEFAULT_LOCALE, "notify.type.messageFromContact") },
 ] as const;
 
 export type SubscriptionRow = {

@@ -1,20 +1,20 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "./db";
-import { INTL_LOCALE, type Locale } from "./i18n";
+import { DEFAULT_LOCALE, INTL_LOCALE, t, type Locale } from "./i18n";
 
 export const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  s.replace(/[&<>\x22\x27]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 // 메일 발송 저수준 함수. 알림 어댑터(email)와 확인 코드 메일이 쓴다.
-export async function sendMail(p: { to: string; subject: string; html: string; text: string; from?: string; replyTo?: string }) {
+export async function sendMail(p: { to: string; subject: string; html: string; text: string; from?: string; replyTo?: string; locale?: Locale }) {
   const key = process.env.RESEND_API_KEY;
-  if (!key) throw new Error("RESEND_API_KEY 가 없습니다");
+  if (!key) throw new Error(t(DEFAULT_LOCALE, "mail.error.noApiKey"));
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: p.from ?? process.env.MAIL_FROM ?? "프루퍼 <noreply@no-reply.proofer.tech>",
+      from: p.from ?? process.env.MAIL_FROM ?? `${t(p.locale ?? DEFAULT_LOCALE, "mail.shell.fromName")} <noreply@no-reply.proofer.tech>`,
       to: [p.to],
       reply_to: p.replyTo ?? process.env.MAIL_REPLY_TO ?? undefined,
       subject: p.subject,
@@ -22,7 +22,7 @@ export async function sendMail(p: { to: string; subject: string; html: string; t
       html: p.html,
     }),
   });
-  if (!res.ok) throw new Error(`메일 발송 실패 ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) throw new Error(t(DEFAULT_LOCALE, "mail.error.sendFailed", { status: res.status, detail: (await res.text()).slice(0, 200) }));
   return (await res.json()) as { id: string };
 }
 
@@ -32,10 +32,11 @@ const C = { p: "#344FE0", ps: "#EEF2FF", ph: "#0020B6", ink: "#0B1020", sub: "#5
 
 // 메일 호환용 표 레이아웃. 폭 600px, 인라인 스타일, 배경색 명시(다크 모드에서 글자가 사라지지 않게)
 export type Brand = { name: string; logo?: string | null };
+// sentBy: 고객에게 가는 메일만 true(푸터에 "{brand}로 보냄")
 export type MailParts = {
   brand: Brand; preheader: string; headRight?: string; title: string; body: string;
   hint?: string; button?: { label: string; url: string };
-  footNote: string; footLink?: { label: string; url: string }; sentBy: string;
+  footNote: string; footLink?: { label: string; url: string }; sentBy?: boolean;
 };
 
 const logoBox = (b: Brand) => b.logo
@@ -57,7 +58,7 @@ export function mailLayout(m: MailParts, locale: Locale = "ko") {
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background:#ffffff;border:1px solid ${C.line};border-radius:12px">
 <tr><td style="padding:20px 32px;border-bottom:1px solid ${C.line}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="42" valign="middle">${logoBox(m.brand)}</td><td valign="middle" style="font-size:15px;font-weight:700;color:${C.ink};font-family:${FONT}">${esc(m.brand.name)}</td>${m.headRight ? `<td align="right" valign="middle" style="font-size:13px;color:${C.sub}">${esc(m.headRight)}</td>` : ""}</tr></table></td></tr>
 <tr><td style="padding:32px"><h1 style="margin:0 0 20px;font-size:22px;font-weight:700;letter-spacing:-0.02em;line-height:1.4;color:${C.ink}">${esc(m.title)}</h1>${card}</td></tr>
-<tr><td style="padding:20px 32px;border-top:1px solid ${C.line};background:${C.soft};font-size:12.5px;line-height:1.6;color:${C.sub};border-radius:0 0 12px 12px"><p style="margin:0 0 6px">${esc(m.footNote)}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="22">${qmark()}</td><td>quiry${m.sentBy ? " " + esc(m.sentBy) : ""}</td>${link}</tr></table></td></tr>
+<tr><td style="padding:20px 32px;border-top:1px solid ${C.line};background:${C.soft};font-size:12.5px;line-height:1.6;color:${C.sub};border-radius:0 0 12px 12px"><p style="margin:0 0 6px">${esc(m.footNote)}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="22">${qmark()}</td><td>${esc(m.sentBy ? t(locale, "mail.shell.sentBy", { brand: "quiry" }) : "quiry")}</td>${link}</tr></table></td></tr>
 </table></td></tr></table></body></html>`;
 }
 

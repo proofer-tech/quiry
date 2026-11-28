@@ -3,6 +3,8 @@ import { db, must, type EventRow } from "../db";
 import { avatarMailUrl, loadMailCtx } from "../mail";
 import { customerView, readAgentDisplay } from "../agent-display";
 import { signLinkKey } from "../linkkey";
+import { t, tn } from "../i18n";
+import { customerLocale } from "../locale";
 import {
   BASE_URL, adaptersOf, beginPending, createNotification, defaultDeps, deliver, finishPending, getState, loadWorkspace,
   readSettings, reschedule, type DeliveryPlan, type Deps,
@@ -122,6 +124,9 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
   const keyId = ids.find((i) => i.kind === "email") ?? ids[0];
   const key = keyId ? signLinkKey({ ws: ws.id, conv: convId, contact: conv.contact_id, kind: keyId.kind, value: keyId.value }) : undefined;
   const mail = await loadMailCtx(ws.id, convId);
+  // 받는 사람(고객) 언어: contacts.locale, 없으면 워크스페이스 위젯 언어(auto 는 ko)
+  const cl = (await db().from("contacts").select("locale").eq("id", conv.contact_id).maybeSingle()).data as { locale: string | null } | null;
+  const L = customerLocale(cl?.locale, ws.settings);
   const aids = [...new Set(msgs.map((m) => m.sender_account_id).filter(Boolean))] as string[];
   const accs = aids.length ? ((await db().from("accounts").select("id,name").in("id", aids)).data ?? []) as { id: string; name: string | null }[] : [];
   // 메일 본문에는 설정한 이름 방식과 사진 방식으로 바꾼 값만 담는다(웹훅과 콘솔은 원래 이름)
@@ -137,7 +142,7 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
     workspace_id: ws.id, type: "message.from_operator", audience: "contact", conversation_id: convId,
     recipient_account_id: null, recipient_contact_id: conv.contact_id,
     payload: {
-      batch_key: st.pending_since, workspace_name: ws.name, title: `${ws.name} 답변 ${msgs.length}건`,
+      batch_key: st.pending_since, workspace_name: ws.name, title: tn(L, "notify.contact.title", msgs.length, { workspace: ws.name }), locale: L,
       lines: msgs.map((m) => m.body.slice(0, 1000)), url: openLink(conv.page_url, fallback, convId, key), message_count: msgs.length, mail, replies,
     },
   });

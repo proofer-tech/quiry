@@ -3,6 +3,10 @@ import { z } from "zod";
 import { db, must, rpc } from "@/lib/db";
 import { maskIdentity } from "@/lib/identity";
 import { sha256 } from "@/lib/settings";
+import { t as tr } from "@/lib/i18n";
+
+// 도구 설명을 읽는 쪽은 LLM 이라 영어로 고정한다
+const T = (k: string, v?: Record<string, string>) => tr("en", k, v);
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +25,7 @@ async function lookup(token: string): Promise<Tok | null> {
 }
 
 const json = (v: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(v, null, 2) }] });
-const denied = (k: string) => ({ isError: true, content: [{ type: "text" as const, text: `이 토큰에 ${k} 권한이 없습니다` }] });
+const denied = (k: string) => ({ isError: true, content: [{ type: "text" as const, text: T("mcp.error.permissionDenied", { permission: k }) }] });
 
 function tokOf(ctx: unknown): Tok {
   const info = (ctx as { http?: { authInfo?: { extra?: { tok?: Tok } } } })?.http?.authInfo?.extra?.tok;
@@ -47,13 +51,13 @@ async function identitiesOf(contactIds: string[], pii: boolean) {
 const handler = createMcpHandler(
   (server) => {
     server.registerTool("list_conversations", {
-      title: "문의 목록",
-      description: "대화 목록. 운영자가 안 읽은 메시지가 있는 대화를 먼저, 그다음 최근 메시지 순.",
+      title: T("mcp.listConversations.title"),
+      description: T("mcp.listConversations.description"),
       inputSchema: z.object({
         status: z.enum(["open", "snoozed", "closed", "all"]).default("open"),
-        widget: z.string().optional().describe("위젯 키(proofer, ax, blog, sism, hravengers, pofol, withcto)"),
+        widget: z.string().optional().describe(T("mcp.listConversations.param.widget")),
         unread_only: z.boolean().default(false),
-        since: z.string().optional().describe("ISO 시각. 이 뒤에 메시지가 있었던 대화만"),
+        since: z.string().optional().describe(T("mcp.listConversations.param.since")),
         limit: z.number().int().min(1).max(200).default(50),
       }),
     }, async (a, ctx) => {
@@ -70,8 +74,8 @@ const handler = createMcpHandler(
     });
 
     server.registerTool("get_conversation", {
-      title: "대화 보기",
-      description: "대화 하나의 전체 메시지(내부 메모 포함)와 고객. mark_read 가 true 면 토큰 소유자 기준으로 읽음 처리.",
+      title: T("mcp.getConversation.title"),
+      description: T("mcp.getConversation.description"),
       inputSchema: z.object({ id: z.string().uuid(), mark_read: z.boolean().default(false) }),
     }, async (a, ctx) => {
       const t = tokOf(ctx);
@@ -85,8 +89,8 @@ const handler = createMcpHandler(
     });
 
     server.registerTool("reply", {
-      title: "답장 보내기",
-      description: "고객에게 답장한다. 고객에게 발송되므로 사람이 내용을 확인한 뒤에만 부른다. 고객이 화면을 보고 있지 않으면 디바운스 뒤 고객 연락처로 알림이 간다.",
+      title: T("mcp.reply.title"),
+      description: T("mcp.reply.description"),
       inputSchema: z.object({ id: z.string().uuid(), body: z.string().min(1).max(8000) }),
     }, async (a, ctx) => {
       const t = tokOf(ctx);
@@ -96,8 +100,8 @@ const handler = createMcpHandler(
     });
 
     server.registerTool("add_note", {
-      title: "내부 메모",
-      description: "고객에게 보이지 않는 내부 메모를 남긴다.",
+      title: T("mcp.addNote.title"),
+      description: T("mcp.addNote.description"),
       inputSchema: z.object({ id: z.string().uuid(), body: z.string().min(1).max(8000) }),
     }, async (a, ctx) => {
       const t = tokOf(ctx);
@@ -107,8 +111,8 @@ const handler = createMcpHandler(
     });
 
     server.registerTool("set_status", {
-      title: "대화 상태",
-      description: "open(다시 열기), snoozed(보류, snooze_until 필요), closed(종료).",
+      title: T("mcp.setStatus.title"),
+      description: T("mcp.setStatus.description"),
       inputSchema: z.object({ id: z.string().uuid(), status: z.enum(["open", "snoozed", "closed"]), snooze_until: z.string().optional() }),
     }, async (a, ctx) => {
       const t = tokOf(ctx);
@@ -119,8 +123,8 @@ const handler = createMcpHandler(
     });
 
     server.registerTool("assign", {
-      title: "담당자 지정",
-      description: "담당자를 구성원 계정 id 또는 이메일로 지정. 둘 다 없으면 담당자를 비운다.",
+      title: T("mcp.assign.title"),
+      description: T("mcp.assign.description"),
       inputSchema: z.object({ id: z.string().uuid(), account_id: z.string().uuid().optional(), email: z.string().optional() }),
     }, async (a, ctx) => {
       const t = tokOf(ctx);
@@ -129,7 +133,7 @@ const handler = createMcpHandler(
       let assignee = a.account_id ?? null;
       if (!assignee && a.email) {
         const acc = must(await db().from("accounts").select("id").eq("email", a.email.toLowerCase()).maybeSingle()) as { id: string } | null;
-        if (!acc) return { isError: true, content: [{ type: "text" as const, text: "그 이메일의 구성원이 없습니다" }] };
+        if (!acc) return { isError: true, content: [{ type: "text" as const, text: T("mcp.assign.memberNotFound") }] };
         assignee = acc.id;
       }
       await rpc("cmd_assign", { p_account: t.accountId, p_conversation: a.id, p_assignee: assignee });
@@ -137,8 +141,8 @@ const handler = createMcpHandler(
     });
 
     server.registerTool("search_contacts", {
-      title: "고객 찾기",
-      description: "이름, 이메일, 휴대폰 일부로 고객을 찾는다. 연락처 원문은 contact.pii.read 권한이 있을 때만 보인다.",
+      title: T("mcp.searchContacts.title"),
+      description: T("mcp.searchContacts.description"),
       inputSchema: z.object({ query: z.string().min(2).max(100), limit: z.number().int().min(1).max(100).default(20) }),
     }, async (a, ctx) => {
       const t = tokOf(ctx);
@@ -156,14 +160,14 @@ const handler = createMcpHandler(
     });
 
     server.registerTool("get_contact", {
-      title: "고객 보기",
-      description: "고객 한 명과 그 고객의 모든 대화(최근순).",
+      title: T("mcp.getContact.title"),
+      description: T("mcp.getContact.description"),
       inputSchema: z.object({ id: z.string().uuid() }),
     }, async (a, ctx) => {
       const t = tokOf(ctx);
       if (!t.keys.has("contact.read")) return denied("contact.read");
       const c = must(await db().from("contacts").select("id,name,memo,external_id,merged_into,last_seen_at,created_at").eq("id", a.id).eq("workspace_id", t.workspaceId).maybeSingle()) as { id: string; merged_into: string | null } | null;
-      if (!c) return { isError: true, content: [{ type: "text" as const, text: "고객이 없습니다" }] };
+      if (!c) return { isError: true, content: [{ type: "text" as const, text: T("mcp.getContact.notFound") }] };
       const id = c.merged_into ?? c.id;
       const idents = await identitiesOf([id], t.keys.has("contact.pii.read"));
       const convs = t.keys.has("conversation.read.all")
@@ -173,8 +177,8 @@ const handler = createMcpHandler(
     });
 
     server.registerTool("list_events", {
-      title: "이벤트 기록",
-      description: "워크스페이스 이벤트 기록(최근순). type 으로 거를 수 있다.",
+      title: T("mcp.listEvents.title"),
+      description: T("mcp.listEvents.description"),
       inputSchema: z.object({ type: z.string().optional(), limit: z.number().int().min(1).max(200).default(50) }),
     }, async (a, ctx) => {
       const t = tokOf(ctx);

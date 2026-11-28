@@ -1,11 +1,12 @@
 import "server-only";
 import { z } from "zod";
+import { t, type Locale } from "../../i18n";
 import type { Adapter } from "../types";
 
 // 문자 어댑터 자리. 사업자(발신번호 등록)가 정해지면 send 만 채운다.
 export const smsAdapter: Adapter = {
   kind: "sms",
-  label: "문자 (준비 중)",
+  label: t("ko", "notify.adapter.sms"),
   configSchema: z.object({ provider: z.string().optional() }).passthrough(),
   targetSchema: z.object({ phone: z.string() }).passthrough(),
   async send() {
@@ -26,10 +27,10 @@ function fit(ws: string, build: (name: string) => string): string {
 }
 
 // link 는 짧은 주소. ponytail: /c/<id> 경로가 아직 없어 호출하는 쪽이 만든 주소를 받기만 한다.
-export function smsReplyText(ws: string, link: string): string {
-  return fit(ws, (n) => `[${n}] 문의에 답변이 왔어요.\n${link}`);
+export function smsReplyText(ws: string, link: string, locale: Locale = "ko"): string {
+  return fit(ws, (n) => t(locale, "sms.customerReply.body", { workspace: n, url: link }));
 }
 
-export function smsCodeText(ws: string, code: string): string {
-  return fit(ws, (n) => `[${n}] 확인 코드 ${code}\n10분 안에 입력해 주세요. 다른 사람에게 알려 주지 마세요.`);
+export function smsCodeText(ws: string, code: string, locale: Locale = "ko"): string {
+  return fit(ws, (n) => t(locale, "sms.verifyCode.body", { workspace: n, code }));
 }

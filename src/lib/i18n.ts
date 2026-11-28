@@ -860,22 +860,6 @@ export const ko: Record<string, string> = {
   "settings.members.groupsDialogAria": "{name} 권한 그룹",
   // src/app/console/[ws]/settings/members/page.tsx:176
   "settings.members.inviteExpiry": "초대는 14일 뒤 만료돼요.",
-  // src/app/console/[ws]/settings/members/page.tsx:58, src/app/console/[ws]/settings/members/page.tsx:62 | Invite email button; the text version renders 'label: link'
-  "settings.members.inviteMail.button": "로그인하고 참여하기",
-  // src/app/console/[ws]/settings/members/page.tsx:58, src/app/console/[ws]/settings/members/page.tsx:61 | Fact label in the invite email; text version renders 'label: value'
-  "settings.members.inviteMail.expires": "만료",
-  // src/app/console/[ws]/settings/members/page.tsx:58, src/app/console/[ws]/settings/members/page.tsx:63
-  "settings.members.inviteMail.ignore": "초대를 받을 사람이 아니라면 이 메일은 무시해 주세요.",
-  // src/app/console/[ws]/settings/members/page.tsx:58, src/app/console/[ws]/settings/members/page.tsx:61 | Invite email body (text and HTML)
-  "settings.members.inviteMail.intro": "{inviter} 님이 초대했어요. 이 이메일 주소로 로그인하면 바로 참여돼요.",
-  // src/app/console/[ws]/settings/members/page.tsx:60 | Email preheader
-  "settings.members.inviteMail.preheader": "문의 콘솔에 참여해 주세요. 초대는 14일 뒤 만료돼요.",
-  // src/app/console/[ws]/settings/members/page.tsx:57 | Invite email subject
-  "settings.members.inviteMail.subject": "{inviter} 님이 {workspace}에 초대했어요",
-  // src/app/console/[ws]/settings/members/page.tsx:58, src/app/console/[ws]/settings/members/page.tsx:60 | Invite email heading (first line of the text version and HTML title)
-  "settings.members.inviteMail.title": "{workspace} 문의 콘솔에 초대받았어요",
-  // src/app/console/[ws]/settings/members/page.tsx:62 | Expiry hint in the invite email; {date} is formatted with ko-KR locale in code
-  "settings.members.inviteMail.until": "{date}까지",
   // src/app/console/[ws]/settings/members/page.tsx:169
   "settings.members.inviteSection": "초대",
   // src/app/console/[ws]/settings/members/page.tsx:190 | Pending invite expiry; {date} formatted with ko-KR in code
@@ -1404,10 +1388,6 @@ export const ko: Record<string, string> = {
   "settings.validation.colorValue": "{label} 값",
   // src/lib/settings/theme-validate.ts:40 | Theme error list item; {weight} is from settings.theme.fontWeight.* (or the raw weight number)
   "settings.validation.fontUrl": "{weight} 서체 주소",
-  // src/lib/notify/webhook-admin.ts:22, src/app/console/[ws]/settings/notifications/webhooks/WebhookForm.tsx:121
-  "settings.validation.headerNewline": "헤더에 줄바꿈을 넣을 수 없어요.",
-  // src/lib/notify/webhook-admin.ts:25, src/app/console/[ws]/settings/notifications/actions.ts:76, src/app/console/[ws]/settings/notifications/actions.ts:87
-  "settings.validation.httpsUrl": "https:// 로 시작하는 주소를 입력해 주세요.",
   // src/app/console/[ws]/settings/page.tsx:61, src/app/console/[ws]/settings/theme/page.tsx:36
   "settings.validation.logoSize": "800KB 이하 파일만 올릴 수 있어요.",
   // src/app/console/[ws]/settings/page.tsx:60, src/app/console/[ws]/settings/theme/page.tsx:35
@@ -1418,8 +1398,6 @@ export const ko: Record<string, string> = {
   "settings.validation.themeFormat": "형식",
   // src/app/console/[ws]/settings/page.tsx:64, src/app/console/[ws]/settings/theme/page.tsx:39, src/app/console/[ws]/settings/profile/actions.ts:21
   "settings.validation.uploadFailed": "올리지 못했어요. 다시 시도해 주세요.",
-  // src/lib/notify/webhook-admin.ts:22, src/lib/notify/webhook-admin.ts:56
-  "settings.validation.webhookConfig": "웹훅 설정을 확인해 주세요.",
   // src/app/console/[ws]/settings/notifications/webhooks/WebhookForm.tsx:89
   "settings.webhook.addRow": "줄 추가",
   // src/app/console/[ws]/settings/notifications/webhooks/WebhookForm.tsx:229, src/app/console/[ws]/settings/notifications/webhooks/WebhookForm.tsx:230 | Chip next to fixed headers
@@ -1608,7 +1586,7 @@ export const ko: Record<string, string> = {
   // src/lib/notify/adapters/email.ts, src/lib/notify/adapters/email.ts:40, 50 | customer (polite). Shown under the last 3 reply bubbles when more replies exist.
   "mail.customerReply.more": "외 {count}개",
   // src/lib/notify/adapters/email.ts, src/lib/notify/adapters/email.ts:42, 50 | customer (polite). Footer link (signed unsubscribe link). Plain-text version reuses it as '<label>: {url}'.
-  "mail.customerReply.muteLink": "이 문의 알림 끄기",
+  "mail.customerReply.muteLink": "이 주소로 오는 답변 메일 끄기",
   // src/lib/notify/adapters/email.ts, src/lib/notify/adapters/email.ts:41, 50 | customer (polite). {question} is the customer's first message (user content, do not translate).
   "mail.customerReply.myQuestion": "내 문의: {question}",
   // src/lib/notify/adapters/email.ts:37 | customer (polite). Subject of the reply notification email.
@@ -1668,7 +1646,7 @@ export const ko: Record<string, string> = {
   // src/lib/notify/adapters/email.ts, src/lib/notify/adapters/email.ts, src/lib/notify/adapters/email.ts, src/lib/notify/adapters/webhook.ts:56, 65, 70, 63 | member (operator). Email subject + heading for follow-up customer messages; also the Slack preset message text (built as '{name} ' + '님이 메시지를 보냈어요').
   "mail.memberNewMessage.title": "{name} 님이 메시지를 보냈어요",
   // src/app/api/mail/off/route.ts:15 | customer (polite). Unsubscribe page success. Note: it actually turns off all email notifications for that address, not one conversation.
-  "mail.mute.done": "이 문의 알림을 껐어요",
+  "mail.mute.done": "이 주소로 오는 답변 메일을 껐어요",
   // src/app/api/mail/off/route.ts:12 | customer (polite). HTML page shown after clicking the unsubscribe link (page has lang="ko" hardcoded).
   "mail.mute.invalidLink": "링크가 올바르지 않거나 만료됐어요.",
   // src/app/api/mail/off/route.ts:14 | customer (polite). Unsubscribe page, DB error.
@@ -1747,16 +1725,6 @@ export const ko: Record<string, string> = {
   // src/lib/notify/adapters/webhook.ts:78 | member (Teams channel). Markdown link text '[열기]({url})' in the Teams preset message.
   "webhook.teams.openLink": "열기",
   // ---- api ----
-  // src/components/console/api.ts:7 | member. Client text for error code 'bad_request'.
-  "api.error.badRequest": "입력한 내용을 확인해 주세요.",
-  // src/components/console/api.ts:16 | member. Client text for error codes starting with 'forbidden:'.
-  "api.error.forbidden": "권한이 없어요. 관리자에게 권한 그룹을 요청해 주세요.",
-  // src/components/console/api.ts:6 | member. Client text for error code 'not_found'.
-  "api.error.notFound": "문의나 고객을 찾을 수 없어요.",
-  // src/components/console/api.ts:8 | member. Client text for error code 'server_error'.
-  "api.error.serverError": "처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
-  // src/components/console/api.ts:5 | member. Client text for /api/console error code 'unauthorized'.
-  "api.error.unauthorized": "로그인이 만료됐어요. 다시 로그인해 주세요.",
   // ---- mcp ----
   // src/app/api/mcp/route.ts:100 | MCP client. Tool description.
   "mcp.addNote.description": "고객에게 보이지 않는 내부 메모를 남긴다.",
@@ -1785,7 +1753,7 @@ export const ko: Record<string, string> = {
   // src/app/api/mcp/route.ts:56 | MCP client. Parameter description.
   "mcp.listConversations.param.since": "ISO 시각. 이 뒤에 메시지가 있었던 대화만",
   // src/app/api/mcp/route.ts:54 | MCP client. Parameter description; widget keys are identifiers, do not translate.
-  "mcp.listConversations.param.widget": "위젯 키(proofer, ax, blog, sism, hravengers, pofol, withcto)",
+  "mcp.listConversations.param.widget": "위젯 키. 콘솔 위젯 설정에 보이는 키",
   // src/app/api/mcp/route.ts:50 | MCP client. Tool title (list_conversations). Glossary 'Inbox' is the list name; a tool title reads better as a verb phrase.
   "mcp.listConversations.title": "문의 목록",
   // src/app/api/mcp/route.ts:177 | MCP client. Tool description.
@@ -2257,14 +2225,6 @@ export const en: Record<string, string> = {
   "settings.members.errorOwner": "The workspace owner can't be suspended or removed.",
   "settings.members.groupsDialogAria": "{name}'s permission groups",
   "settings.members.inviteExpiry": "Invites expire after 14 days.",
-  "settings.members.inviteMail.button": "Log in and join",
-  "settings.members.inviteMail.expires": "Expires",
-  "settings.members.inviteMail.ignore": "If you weren't expecting this invite, you can ignore this email.",
-  "settings.members.inviteMail.intro": "{inviter} invited you. Log in with this email address to join right away.",
-  "settings.members.inviteMail.preheader": "Join the console. This invite expires in 14 days.",
-  "settings.members.inviteMail.subject": "{inviter} invited you to {workspace}",
-  "settings.members.inviteMail.title": "You're invited to the {workspace} console",
-  "settings.members.inviteMail.until": "Valid until {date}",
   "settings.members.inviteSection": "Invite",
   "settings.members.inviteUntil": "Valid until {date}",
   "settings.members.invited": "Invite sent.",
@@ -2531,14 +2491,11 @@ export const en: Record<string, string> = {
   "settings.validation.chooseFile": "Choose a file.",
   "settings.validation.colorValue": "{label} value",
   "settings.validation.fontUrl": "{weight} font URL",
-  "settings.validation.headerNewline": "Headers can't contain line breaks.",
-  "settings.validation.httpsUrl": "Enter a URL that starts with https://.",
   "settings.validation.logoSize": "Files must be 800KB or smaller.",
   "settings.validation.logoTypes": "You can only upload PNG, SVG, JPG, or WebP files.",
   "settings.validation.radiusValue": "{label} corner radius",
   "settings.validation.themeFormat": "format",
   "settings.validation.uploadFailed": "Couldn't upload. Try again.",
-  "settings.validation.webhookConfig": "Check the webhook settings.",
   "settings.webhook.addRow": "Add row",
   "settings.webhook.always": "Always",
   "settings.webhook.basics": "Basics",
@@ -2635,7 +2592,7 @@ export const en: Record<string, string> = {
   "mail.customerReply.hint": "Conversation on {site}",
   "mail.customerReply.more": "and {count} more",
   "mail.customerReply.more#one": "and {count} more",
-  "mail.customerReply.muteLink": "Turn off notifications for this conversation",
+  "mail.customerReply.muteLink": "Stop reply emails to this address",
   "mail.customerReply.myQuestion": "Your question: {question}",
   "mail.customerReply.subject": "You have a new reply from {workspace}",
   "mail.customerReply.title": "You have a reply to your conversation",
@@ -2665,7 +2622,7 @@ export const en: Record<string, string> = {
   "mail.memberNewConversation.subject": "New conversation: {name} · {site}",
   "mail.memberNewConversation.title": "{name} started a new conversation",
   "mail.memberNewMessage.title": "{name} sent a message",
-  "mail.mute.done": "Notifications for this conversation are turned off",
+  "mail.mute.done": "Reply emails to this address are turned off",
   "mail.mute.invalidLink": "This link is invalid or has expired.",
   "mail.mute.retry": "Please try again in a moment.",
   "mail.shell.fromName": "proofer",
@@ -2679,7 +2636,7 @@ export const en: Record<string, string> = {
   "mail.verifyCode.title": "Verification code",
   // ---- sms ----
   "sms.customerReply.body": "[{workspace}] You have a reply to your conversation.\n{url}",
-  "sms.verifyCode.body": "[{workspace}] Verification code: {code}\nValid for 10 minutes. Please don't share it.",
+  "sms.verifyCode.body": "[{workspace}] Your code: {code}\nValid for 10 min. Don't share it.",
   // ---- notify ----
   "notify.adapter.email": "Email",
   "notify.adapter.sms": "SMS (coming soon)",
@@ -2708,12 +2665,6 @@ export const en: Record<string, string> = {
   "webhook.sample.widgetName": "Example widget",
   "webhook.sample.workspaceName": "Example workspace",
   "webhook.teams.openLink": "Open",
-  // ---- api ----
-  "api.error.badRequest": "Check what you entered.",
-  "api.error.forbidden": "You don't have permission. Ask an admin for a permission group.",
-  "api.error.notFound": "Couldn't find the conversation or customer.",
-  "api.error.serverError": "Something went wrong. Try again in a moment.",
-  "api.error.unauthorized": "Your session expired. Log in again.",
   // ---- mcp ----
   "mcp.addNote.description": "Leaves an internal note that the customer can't see.",
   "mcp.addNote.title": "Internal note",
@@ -2728,7 +2679,7 @@ export const en: Record<string, string> = {
   "mcp.getConversation.title": "View conversation",
   "mcp.listConversations.description": "Lists conversations. Conversations with messages operators haven't read come first, then by most recent message.",
   "mcp.listConversations.param.since": "ISO timestamp. Only conversations with messages after this time",
-  "mcp.listConversations.param.widget": "Widget key (proofer, ax, blog, sism, hravengers, pofol, withcto)",
+  "mcp.listConversations.param.widget": "Widget key, as shown in the console widget settings",
   "mcp.listConversations.title": "List conversations",
   "mcp.listEvents.description": "Workspace event log (most recent first). Can be filtered by type.",
   "mcp.listEvents.title": "Event log",

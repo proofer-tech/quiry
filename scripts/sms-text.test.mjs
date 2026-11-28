@@ -1,4 +1,4 @@
-// 실행: node --conditions react-server --experimental-strip-types scripts/sms-text.test.mjs
+// 실행: npx -y tsx --conditions=react-server scripts/sms-text.test.mjs
 import assert from "node:assert/strict";
 import { smsBytes, smsReplyText, smsCodeText } from "../src/lib/notify/adapters/sms.ts";
 
@@ -11,4 +11,9 @@ assert.ok(smsBytes(`[${long}] 문의에 답변이 왔어요.\nq.kr/c/ab12`) > 90
 const t = smsReplyText(long, "q.kr/c/ab12");
 assert.ok(t.startsWith("[가나다라마바사아자차] 문의에"));
 assert.ok(smsBytes(t) <= 90);
+// 영어: 긴 워크스페이스 이름도 90바이트 안
+const en = smsReplyText(long, "q.kr/c/ab12", "en");
+assert.equal(smsReplyText("Acme", "q.kr/c/ab12", "en"), "[Acme] You have a reply to your conversation.\nq.kr/c/ab12");
+assert.ok(smsBytes(en) <= 90, String(smsBytes(en)));
+assert.ok(smsBytes(smsCodeText(long, "123456", "en")) <= 90, String(smsBytes(smsCodeText(long, "123456", "en"))));
 console.log("ok");
