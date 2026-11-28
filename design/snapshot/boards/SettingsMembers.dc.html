@@ -58,7 +58,8 @@ select.q-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor
 .q-sel>select.q-input{padding-right:36px}
 .q-sel>svg{position:absolute;right:12px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--q-ink-sub);pointer-events:none}
 .q-search{display:flex;align-items:center;gap:8px;height:var(--q-control-sm);padding:0 12px;border:var(--q-line-w) solid var(--q-line-input);border-radius:var(--q-radius-control);background:var(--q-surface);color:var(--q-ink-sub)}
-.q-search:focus-within{outline:2px solid var(--q-primary);outline-offset:2px;border-color:var(--q-primary)}
+.q-search:focus-within{border-color:var(--q-primary);box-shadow:0 0 0 1px var(--q-primary)}
+.q-search input:focus-visible{outline:none}
 .q-search svg{width:16px;height:16px;flex:none}
 .q-search input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:none;background:transparent;color:var(--q-ink);font-size:var(--q-fs-ui)}
 .q-search input::placeholder{color:var(--q-ink-sub)}
