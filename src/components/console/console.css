@@ -222,8 +222,9 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 .q-msg-meta { display: flex; align-items: center; gap: 6px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
 .q-msg-meta b { color: var(--q-ink); }
 .q-bubble { max-width: 100%; padding: 10px 14px; border-radius: var(--q-radius-bubble); background: var(--q-surface-soft); color: var(--q-ink); font-size: var(--q-fs-bubble); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
-.q-msg:not(.me) .q-bubble { border-bottom-left-radius: 4px; }
-.q-msg.me .q-bubble { border-bottom-right-radius: 4px; background: var(--q-primary); color: var(--q-on-primary); }
+.q-msg:not(.me) .q-bubble { border-bottom-left-radius: 4px; background: var(--q-primary); color: var(--q-on-primary); }
+.q-msg.me .q-bubble { border-bottom-right-radius: 4px; }
+.q-msg:not(.me) .q-bubble ::selection, .q-msg:not(.me) .q-bubble::selection { background: var(--q-on-primary); color: var(--q-primary); }
 .q-msg-foot { font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
 .q-memo { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; border-radius: var(--q-radius-field); background: var(--q-memo-soft); }
 .q-memo-head { display: flex; align-items: center; gap: 6px; font-size: var(--q-fs-meta); font-weight: 700; color: var(--q-memo); }
