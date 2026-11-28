@@ -11,6 +11,14 @@ type BH = { tz: string; days: number[]; start: string; end: string };
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const LOGO_TYPES: Record<string, string> = { "image/png": "png", "image/svg+xml": "svg", "image/jpeg": "jpg", "image/webp": "webp" };
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const TZS: [string, string][] = [
+  ["Asia/Seoul", "(GMT+09:00) 서울"], ["Asia/Tokyo", "(GMT+09:00) 도쿄"], ["Asia/Singapore", "(GMT+08:00) 싱가포르"],
+  ["Asia/Ho_Chi_Minh", "(GMT+07:00) 호찌민"], ["Europe/London", "(GMT+00:00) 런던"], ["America/New_York", "(GMT-05:00) 뉴욕"],
+  ["America/Los_Angeles", "(GMT-08:00) 로스앤젤레스"], ["UTC", "(GMT+00:00) UTC"],
+];
+function validTz(tz: string) {
+  try { new Intl.DateTimeFormat("en", { timeZone: tz }); return true; } catch { return false; }
+}
 
 export default async function General({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ ok?: string; e?: string }> }) {
   const { ws } = await params;
@@ -25,6 +33,7 @@ export default async function General({ params, searchParams }: { params: Promis
     const start = str(f, "start", 5), end = str(f, "end", 5), tz = str(f, "tz", 60) || "Asia/Seoul";
     const days = f.getAll("days").map(Number).filter((d) => d >= 0 && d <= 6);
     if (!name || !TIME.test(start) || !TIME.test(end) || start >= end) redirect(`/console/${ws}/settings?e=1`);
+    if (!validTz(tz)) redirect(`/console/${ws}/settings?e=tz`);
     const cur = must(await db().from("workspaces").select("settings").eq("id", c.workspace.id).single()) as { settings: Record<string, unknown> };
     const settings = { ...cur.settings, businessHours: { tz, days, start, end } };
     must(await db().from("workspaces").update({ name, settings }).eq("id", c.workspace.id).select("id").single());
@@ -68,7 +77,7 @@ export default async function General({ params, searchParams }: { params: Promis
         </div>
       </header>
       {sp.ok && <p className="q-flash" role="status">저장했어요.</p>}
-      {sp.e && <p className="q-flash err" role="alert">이름을 입력하고 시작 시간을 끝 시간보다 앞으로 맞춰 주세요.</p>}
+      {sp.e && <p className="q-flash err" role="alert">{sp.e === "tz" ? "시간대를 목록에서 골라 주세요." : "이름을 입력하고 시작 시간을 끝 시간보다 앞으로 맞춰 주세요."}</p>}
       <form action={save}>
         <section className="q-sec">
           <h2>워크스페이스</h2>
@@ -97,7 +106,10 @@ export default async function General({ params, searchParams }: { params: Promis
             </div>
           </div>
           <label className="q-frow"><span className="lbl">시간대</span>
-            <input className="q-input" name="tz" defaultValue={bh.tz} style={{ maxWidth: 240 }} />
+            <select className="q-input" name="tz" defaultValue={bh.tz} style={{ width: 240 }}>
+              {!TZS.some(([v]) => v === bh.tz) && <option value={bh.tz}>{bh.tz}</option>}
+              {TZS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
           </label>
         </section>
         <div className="q-actions" style={{ paddingTop: 24, borderTop: "var(--q-hair) solid var(--q-line)" }}><button className="q-btn">저장</button></div>

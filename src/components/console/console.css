@@ -87,7 +87,7 @@
 }
 .q-input::placeholder, .q-textarea::placeholder { color: var(--q-ink-sub); opacity: 1; }
 .q-input:hover, .q-textarea:hover { border-color: var(--q-ink-sub); }
-.q-input:focus-visible, .q-textarea:focus-visible { border-color: var(--q-primary); }
+.q-input:focus-visible, .q-textarea:focus-visible { outline: none; border-color: var(--q-primary); box-shadow: 0 0 0 1px var(--q-primary); }
 .q-input:disabled, .q-textarea:disabled { opacity: .5; cursor: not-allowed; }
 .q-input[aria-invalid="true"], .q-textarea[aria-invalid="true"] { border-color: var(--q-danger); }
 .q-input.sm { height: var(--q-control-sm); padding: 0 12px; }
