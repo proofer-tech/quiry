@@ -26,7 +26,7 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <div className="q-login">
         <h1>워크스페이스</h1>
-        {sp.denied && <p className="q-flash err" role="alert">이 워크스페이스에 접근할 권한이 없습니다. 관리자에게 초대를 요청해 주세요.</p>}
+        {sp.denied && <p className="q-flash err" role="alert">이 워크스페이스에 접근할 권한이 없어요. 관리자에게 초대를 요청해 주세요.</p>}
         <ul className="q-wslist">{[...new Set(slugs)].map((s) => <li key={s}><a className="q-nav-item" href={`/console/${s}/inbox`}>{s}</a></li>)}</ul>
         <form action="/auth/logout" method="post"><button className="q-btn outline">로그아웃</button></form>
       </div>

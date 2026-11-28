@@ -67,7 +67,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
   const adapters = await adaptersOf(ws.id, "operator");
   const report: { account: string; skipped?: string; deliveries?: unknown[] }[] = [];
   const lines = msgs.slice(-5).map((m) => m.body.slice(0, 400));
-  if (!lines.length) lines.push("새 문의가 열렸습니다");
+  if (!lines.length) lines.push("새 문의가 왔어요");
 
   for (const acct of recipients) {
     if (viewers.has(acct)) { report.push({ account: acct, skipped: "viewing" }); continue; }

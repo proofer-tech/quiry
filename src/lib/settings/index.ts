@@ -30,5 +30,5 @@ export function done(ws: string, sub: string) {
 export const str = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "").trim().slice(0, max);
 
 export const AREA_LABEL: Record<string, string> = {
-  conversation: "대화", contact: "고객", widget: "위젯", theme: "테마", notification: "알림", member: "구성원", workspace: "워크스페이스",
+  conversation: "문의", contact: "고객", widget: "위젯", theme: "테마", notification: "알림", member: "멤버", workspace: "워크스페이스",
 };

@@ -22,7 +22,7 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
     if (!n) return { error: "이름을 입력해 주세요" };
     // 만드는 사람이 가진 권한까지만 줄 수 있다
     const allowed = keys.filter((k) => c.can(k));
-    if (!allowed.length) return { error: "권한을 하나 이상 고르세요" };
+    if (!allowed.length) return { error: "권한을 하나 이상 골라 주세요" };
     const token = newApiToken();
     const r = must(await db().from("api_tokens").insert({
       workspace_id: c.workspace.id, name: n, token_hash: sha256(token), permission_keys: allowed, created_by: c.account.id,
@@ -47,18 +47,16 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
       <header className="q-head">
         <div>
           <h1>API 토큰</h1>
-          <p className="q-desc">MCP 와 API 에 쓰는 토큰입니다. 토큰마다 쓸 수 있는 권한을 고릅니다. 토큰으로 한 답장은 토큰을 만든 사람 이름으로 나갑니다.</p>
         </div>
       </header>
       <section className="q-sec">
         <h2>MCP 연결</h2>
         <code className="q-code">{`claude mcp add --transport http quiry ${BASE}/api/mcp --header "Authorization: Bearer <토큰>"`}</code>
-        <p className="q-muted">도구: list_conversations, get_conversation, reply, add_note, set_status, assign, search_contacts, get_contact, list_events</p>
       </section>
       <TokenCreate create={create} perms={perms.filter((p) => ctx.can(p.key)).map((p) => ({ ...p, areaLabel: AREA_LABEL[p.area] ?? p.area }))} />
       <section className="q-sec">
         <h2>토큰 목록</h2>
-        {list.length === 0 ? <p className="q-muted">아직 없습니다.</p> : (
+        {list.length === 0 ? <p className="q-muted">아직 토큰이 없어요.</p> : (
           <div className="q-table-wrap">
             <table className="q-table" style={{ minWidth: 640 }}>
               <thead><tr><th>이름</th><th>권한</th><th>마지막 사용</th><th><span className="sr-only">동작</span></th></tr></thead>

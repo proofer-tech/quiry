@@ -39,7 +39,7 @@
     setTimeout(function () { if (!st.ready && !st.failed) { st.failed = 1; fire("error"); } }, 15000);
   }
   function open(o) {
-    mount(); st.open = 1; panel.classList.add("on"); btn.classList.add("o"); btn.setAttribute("aria-expanded", "true"); btn.setAttribute("aria-label", "문의하기 닫기");
+    mount(); st.open = 1; panel.classList.add("on"); btn.classList.add("o"); btn.setAttribute("aria-expanded", "true"); btn.setAttribute("aria-label", "닫기");
     post({ type: "open", spot: (o && o.spot) || null, page_url: location.href, conversation_id: (o && o.conversationId) || null });
     badge.style.display = "none";
   }

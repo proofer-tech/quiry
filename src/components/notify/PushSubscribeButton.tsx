@@ -36,10 +36,10 @@ export default function PushSubscribeButton({ ws, vapidPublicKey }: { ws: string
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ subscription: sub.toJSON(), label: navigator.userAgent.slice(0, 120) }),
       });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? "저장 실패");
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? "알림을 켜지 못했어요. 다시 시도해 주세요.");
       setState("on");
     } catch (e) {
-      setErr((e as Error).message); setState("off");
+      setErr((e as Error).message === "web_push_adapter_missing" ? "브라우저 알림 채널이 꺼져 있어요. 관리자에게 요청해 주세요." : "알림을 켜지 못했어요. 다시 시도해 주세요."); setState("off");
     }
   }
 
@@ -55,14 +55,14 @@ export default function PushSubscribeButton({ ws, vapidPublicKey }: { ws: string
         await sub.unsubscribe();
       }
       setState("off");
-    } catch (e) {
-      setErr((e as Error).message); setState("on");
+    } catch {
+      setErr("알림을 끄지 못했어요. 다시 시도해 주세요."); setState("on");
     }
   }
 
   const label = {
-    checking: "확인 중", unsupported: "이 브라우저는 웹 푸시를 지원하지 않습니다", denied: "브라우저 알림이 차단되어 있습니다. 사이트 설정에서 허용해 주세요",
-    off: "이 브라우저에서 푸시 받기", on: "이 브라우저에서 푸시 끄기", busy: "처리 중",
+    checking: "확인 중", unsupported: "이 브라우저에서는 알림을 받을 수 없어요", denied: "브라우저 알림이 차단돼 있어요. 브라우저 설정에서 허용해 주세요",
+    off: "이 브라우저에서 알림 켜기", on: "이 브라우저에서 알림 끄기", busy: "처리 중",
   }[state];
   const clickable = state === "off" || state === "on";
   return (

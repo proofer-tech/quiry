@@ -16,13 +16,13 @@ const STATUS: Record<string, string> = { open: "진행 중", snoozed: "보류", 
 export default async function ContactPage({ params }: { params: Promise<{ ws: string; id: string }> }) {
   const { ws, id } = await params;
   const ctx = await requireAccount(ws, `/console/${ws}/contacts/${id}`);
-  if (!ctx.can("contact.read")) return <div className="q-card q-shell"><div className="q-empty-page">고객을 볼 권한이 없습니다.</div></div>;
+  if (!ctx.can("contact.read")) return <div className="q-card q-shell"><div className="q-empty-page">고객을 볼 권한이 없어요. 관리자에게 권한 그룹을 요청해 주세요.</div></div>;
   // 병합된 고객이면 최종 고객으로
   const m = await db().from("contacts").select("merged_into").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle();
   if (m.data?.merged_into) redirect(`/console/${ws}/contacts/${m.data.merged_into}`);
   const [contact, msgs, cands, members] = await Promise.all([contactDetail(ctx, id), timeline(ctx, id), mergeCandidates(ctx, id), membersOf(ctx)]);
-  if (!contact) return <div className="q-card q-shell"><div className="q-empty-page">고객을 찾을 수 없습니다.</div></div>;
-  const nameOf = (aid: string | null) => { const x = members.find((y) => y.id === aid); return x?.name ?? x?.email ?? "운영자"; };
+  if (!contact) return <div className="q-card q-shell"><div className="q-empty-page">고객을 찾을 수 없어요.</div></div>;
+  const nameOf = (aid: string | null) => { const x = members.find((y) => y.id === aid); return x?.name ?? x?.email ?? "멤버"; };
   const convStatus = new Map(contact.conversations.map((c) => [c.id, c.status]));
   let lastDay = "";
   let lastConv = "";
@@ -39,20 +39,20 @@ export default async function ContactPage({ params }: { params: Promise<{ ws: st
 
           {cands.length > 0 && (
             <div className="q-merge">
-              <strong>같은 고객일 수 있습니다</strong>
-              <p className="q-muted">같은 연락처를 남긴 다른 고객입니다. 합치면 대화와 기기, 연락처가 이 고객으로 옮겨지고 되돌릴 수 없습니다.</p>
+              <strong>같은 고객일 수 있어요</strong>
+              <p className="q-muted">합치면 되돌릴 수 없어요.</p>
               {cands.map((c) => (
                 <div key={c.contact_id} className="q-merge-row">
                   <Link href={`/console/${ws}/contacts/${c.contact_id}`}>{c.name ?? c.value}</Link>
                   <span className="q-muted">{c.kind === "email" ? "이메일" : "휴대폰"} {c.value}</span>
-                  {ctx.can("contact.merge") ? <MergeButton ws={ws} from={c.contact_id} into={contact.id} /> : <span className="q-muted end">병합 권한 없음</span>}
+                  {ctx.can("contact.merge") ? <MergeButton ws={ws} from={c.contact_id} into={contact.id} /> : <span className="q-muted end">합치기 권한 없음</span>}
                 </div>
               ))}
             </div>
           )}
 
           <div className="q-thread">
-            {msgs.length === 0 && <p className="q-empty">볼 수 있는 대화가 없습니다</p>}
+            {msgs.length === 0 && <p className="q-empty">문의가 없어요</p>}
             {msgs.map((x) => {
               const day = fmtDay(x.created_at);
               const daySep = day !== lastDay; lastDay = day;
@@ -64,7 +64,7 @@ export default async function ContactPage({ params }: { params: Promise<{ ws: st
                   {daySep && <div className="q-marker sep">{day}</div>}
                   {convSep && (
                     <div className="q-marker"><Icon name="history" />
-                      <Link href={`/console/${ws}/inbox?s=${convStatus.get(x.conversation_id) ?? "open"}&f=all&c=${x.conversation_id}`}>대화 열기</Link>
+                      <Link href={`/console/${ws}/inbox?s=${convStatus.get(x.conversation_id) ?? "open"}&f=all&c=${x.conversation_id}`}>문의 열기</Link>
                       · {STATUS[convStatus.get(x.conversation_id) ?? ""] ?? ""} · 시작 {fmtFull(x.created_at)}
                     </div>
                   )}
@@ -72,7 +72,7 @@ export default async function ContactPage({ params }: { params: Promise<{ ws: st
                     <div className="q-sys"><b>이관 기록</b>{x.body}</div>
                   ) : note ? (
                     <section className="q-memo" aria-label="내부 메모">
-                      <span className="q-memo-head"><Icon name="lock" />내부 메모 · 고객에게 보이지 않아요 · {nameOf(x.sender_account_id)} <time dateTime={x.created_at}>{fmtTime(x.created_at)}</time></span>
+                      <span className="q-memo-head"><Icon name="lock" />내부 메모 · {nameOf(x.sender_account_id)} <time dateTime={x.created_at}>{fmtTime(x.created_at)}</time></span>
                       <p>{x.body}</p>
                     </section>
                   ) : (

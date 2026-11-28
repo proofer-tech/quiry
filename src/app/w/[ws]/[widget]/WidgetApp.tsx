@@ -243,7 +243,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
   if (bootError) return (
     <div className="qw plain">
       <div className="qw-center">
-        <span>위젯을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</span>
+        <span>화면을 불러오지 못했어요.</span>
         <button className="qw-btn sm" onClick={() => location.reload()}>다시 불러오기</button>
       </div>
     </div>
@@ -268,7 +268,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
                 {status}
               </div>
             </div>
-            {preview ? <span className="qw-chip">미리보기</span> : <button className="qw-icon" aria-label="위젯 닫기" onClick={close}>{Icon.close}</button>}
+            {preview ? <span className="qw-chip">미리보기</span> : <button className="qw-icon" aria-label="닫기" onClick={close}>{Icon.close}</button>}
           </header>
           <main className="qw-main">
             {!ready && <p className="qw-help" aria-live="polite"><span className="qw-dots" aria-hidden="true"><i /><i /><i /></span>불러오는 중</p>}
@@ -284,7 +284,6 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
             )}
             <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <button className="qw-btn block" onClick={() => openConv(null)} disabled={!ready}>새 문의하기</button>
-              <p className="qw-help">{contact ? "답변이 오면 이 창과 남겨 주신 연락처로 알려 드려요." : "답변은 이 창에서 볼 수 있어요. 연락처를 남기면 창을 닫아도 알려 드려요."}</p>
             </section>
             {ready && contact && (
               <section className="qw-card">
@@ -293,7 +292,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
                   <span className="ic">{contact.kind === "email" ? Icon.mail : Icon.phone}</span>
                   <span className="v">
                     <span className="num">{mask(contact.kind, contact.value)}</span>
-                    {contact.verified_at ? <span className="qw-ok"><span className="qw-dot on" aria-hidden="true" />확인됨</span> : <span className="qw-pending"><span className="qw-dot" aria-hidden="true" />아직 확인 전이에요</span>}
+                    {contact.verified_at ? <span className="qw-ok"><span className="qw-dot on" aria-hidden="true" />확인됨</span> : <span className="qw-pending"><span className="qw-dot" aria-hidden="true" />확인 전</span>}
                   </span>
                   {contact.kind === "email" && !contact.verified_at
                     ? <button className="qw-ghost" onClick={() => setView({ name: "recover", value: contact.value })}>확인하기</button>
@@ -303,8 +302,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
             )}
             {ready && !convs.length && (
               <div className="qw-empty">
-                <p>다른 기기나 브라우저에서 남긴 문의가 있나요?</p>
-                <button className="qw-link" onClick={() => setView({ name: "recover" })}>이메일 확인하고 불러오기</button>
+                <button className="qw-link" onClick={() => setView({ name: "recover" })}>지난 문의 불러오기</button>
               </div>
             )}
           </main>
@@ -318,7 +316,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
       )}
 
       {tabs && (
-        <nav className="qw-nav" aria-label="위젯 메뉴">
+        <nav className="qw-nav" aria-label="메뉴">
           <button aria-current={view.name === "home" ? "page" : undefined} onClick={goHome}><span className="ic">{Icon.home}</span>홈</button>
           <button aria-current={view.name === "list" ? "page" : undefined} onClick={() => { setView({ name: "list" }); refreshList().catch(() => {}); }}>
             <span className="ic">{Icon.chat}{unread > 0 && <span className="qw-dot new" />}</span>내 문의{unread > 0 && <span className="sr">, 새 답변 {unread}개</span>}
@@ -384,10 +382,10 @@ function ConvRow({ c, theme, home, onOpen }: { c: Conv; theme: Theme; home?: boo
         <span className="head split"><span className="name">{c.first_message ?? "문의"}</span><span className="when">{shortWhen(c.last_message_at)}</span></span>
         <span className={`pv${fresh ? "" : " sub"}`}>{c.last_message_preview ?? ""}</span>
         {c.status === "closed"
-          ? <span className="state">종료된 문의</span>
+          ? <span className="state">종료</span>
           : fresh
             ? <span className="state new"><span className="qw-dot new" />{op ? `${op} 님의 새 답변` : "새 답변"}</span>
-            : <span className="state">{c.last_message_sender === "operator" ? "답변 받음" : "답변 기다리는 중"}</span>}
+            : <span className="state">{c.last_message_sender === "operator" ? "답변 받음" : "답변 대기"}</span>}
       </span>
     </button>
   );
@@ -400,7 +398,7 @@ function ListView(p: { preview?: boolean; convs: Conv[]; ongoing: Conv[]; closed
     <>
       <header className="qw-top" style={{ paddingBottom: 16 }}>
         <h1 className="qw-title">내 문의{p.preview && <span className="qw-chip" style={{ marginLeft: 8, verticalAlign: 3 }}>미리보기</span>}</h1>
-        <button className="qw-btn sm" onClick={() => p.onOpen(null)} disabled={!p.ready}>{Icon.plus}새 문의</button>
+        <button className="qw-btn sm" onClick={() => p.onOpen(null)} disabled={!p.ready}>{Icon.plus}새 문의하기</button>
       </header>
       <main className="qw-main">
         <div className="qw-tabs" role="tablist" aria-label="문의 상태">
@@ -423,8 +421,7 @@ function ListView(p: { preview?: boolean; convs: Conv[]; ongoing: Conv[]; closed
         )}
         {p.ready && p.canRecover && (
           <div className="qw-empty">
-            <p>다른 기기나 브라우저에서 남긴 문의가 안 보이나요?</p>
-            <button className="qw-link" onClick={p.onRecover}>이메일 확인하고 불러오기</button>
+            <button className="qw-link" onClick={p.onRecover}>지난 문의 불러오기</button>
           </div>
         )}
       </main>
@@ -437,7 +434,7 @@ function Bar({ title, sub, onBack, onClose, preview }: { title: string; sub?: Re
     <header className="qw-bar">
       <button className="qw-icon" aria-label="뒤로" onClick={onBack}>{Icon.back}</button>
       <div className="t"><strong>{title}</strong>{sub}</div>
-      {preview ? <span className="qw-chip">미리보기</span> : <button className="qw-icon" aria-label="위젯 닫기" onClick={onClose}>{Icon.close}</button>}
+      {preview ? <span className="qw-chip">미리보기</span> : <button className="qw-icon" aria-label="닫기" onClick={onClose}>{Icon.close}</button>}
     </header>
   );
 }
@@ -477,7 +474,7 @@ function Conversation(p: {
     const day = dayOf(m.created_at);
     if (day !== lastDay) { rows.push(<div className="qw-marker" key={`d-${m.id}`}>{day}</div>); lastDay = day; }
     if (m.sender_type === "system") {
-      rows.push(<div className="qw-marker note" key={m.id}>이전 상담 기록을 옮겨 왔어요 · <span className="num">{timeOf(m.created_at)}</span></div>);
+      rows.push(<div className="qw-marker note" key={m.id}>이전 문의 기록 · <span className="num">{timeOf(m.created_at)}</span></div>);
       continue;
     }
     const me = m.sender_type === "contact";
@@ -521,7 +518,7 @@ function Conversation(p: {
         <div className="qw-compose">
           <label style={{ flex: 1, display: "flex" }}>
             <span className="sr">메시지</span>
-            <textarea rows={1} placeholder={p.preview ? "미리보기에서는 보낼 수 없어요" : "메시지를 입력하세요"} value={text} maxLength={4000} disabled={p.preview}
+            <textarea rows={1} placeholder={p.preview ? "미리보기에서는 보낼 수 없어요" : "메시지를 입력해 주세요"} value={text} maxLength={4000} disabled={p.preview}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
           </label>
@@ -538,14 +535,13 @@ function NotifyCard({ add, onSkip }: { add: (kind: string, value: string) => Pro
   const [busy, setBusy] = useState(false);
   async function save() {
     setBusy(true); setErr(null);
-    try { await add("email", value); } catch (e) { setErr((e as Error).message === "invalid_identity" ? "이메일 형식을 확인해 주세요" : "저장하지 못했어요. 다시 시도해 주세요"); }
+    try { await add("email", value); } catch (e) { setErr((e as Error).message === "invalid_identity" ? "이메일 형식을 확인해 주세요." : "저장하지 못했어요. 다시 시도해 주세요."); }
     finally { setBusy(false); }
   }
   return (
     <section className="qw-notify" aria-labelledby="qw-notify-t">
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
         <h2 id="qw-notify-t">답변이 오면 알려 드릴까요?</h2>
-        <p>이메일을 남기면 이 창을 닫아도 답변 알림을 받을 수 있어요. 다른 기기에서도 이 문의를 이어 볼 수 있어요.</p>
       </div>
       <label className="qw-group" aria-invalid={err ? true : undefined}>
         <span className="sr">이메일</span>
@@ -555,20 +551,20 @@ function NotifyCard({ add, onSkip }: { add: (kind: string, value: string) => Pro
       </label>
       {err && <p className="qw-err" role="alert">{err}</p>}
       <p className="fine">알림을 보내는 데에만 써요.</p>
-      <button className="qw-link sub" style={{ alignSelf: "flex-start" }} onClick={onSkip}>괜찮아요, 이 창에서만 볼게요</button>
+      <button className="qw-link sub" style={{ alignSelf: "flex-start" }} onClick={onSkip}>건너뛰기</button>
     </section>
   );
 }
 
 const ERR: Record<string, string> = {
-  too_many_codes: "코드를 너무 많이 요청했어요. 잠시 후 다시 요청해 주세요",
-  code_mismatch: "코드가 맞지 않아요. 메일의 숫자를 다시 확인해 주세요",
-  code_expired: "코드가 만료됐어요. 코드를 다시 받아 주세요",
-  too_many_attempts: "시도가 너무 많아요. 코드를 다시 받아 주세요",
-  invalid_identity: "이메일 형식을 확인해 주세요",
-  preview: "미리보기에서는 저장하거나 보내지 않아요",
+  too_many_codes: "코드를 더 받을 수 없어요. 잠시 후 다시 받아 주세요.",
+  code_mismatch: "코드가 맞지 않아요. 다시 입력해 주세요.",
+  code_expired: "코드가 만료됐어요. 다시 받아 주세요.",
+  too_many_attempts: "입력 횟수를 넘었어요. 코드를 다시 받아 주세요.",
+  invalid_identity: "이메일 형식을 확인해 주세요.",
+  preview: "미리보기에서는 쓸 수 없어요.",
 };
-const errText = (e: unknown) => ERR[(e as Error).message] ?? "다시 시도해 주세요";
+const errText = (e: unknown) => ERR[(e as Error).message] ?? "문제가 생겼어요. 다시 시도해 주세요.";
 
 function Recover(p: { preview?: boolean; initial?: string; onBack: () => void; onClose: () => void; start: (v: string) => Promise<unknown>; verify: (v: string, code: string) => Promise<void> }) {
   const [step, setStep] = useState<"email" | "code">("email");
@@ -605,8 +601,8 @@ function Recover(p: { preview?: boolean; initial?: string; onBack: () => void; o
       {step === "email" ? (
         <div className="qw-form">
           <div className="lead">
-            <h1 className="qw-title" style={{ textWrap: "balance" }}>문의할 때 남긴 이메일을 입력하세요</h1>
-            <p>확인 코드를 보내 드려요. 확인되면 이 이메일로 남긴 문의를 이 기기에서도 이어 볼 수 있어요.</p>
+            <h1 className="qw-title" style={{ textWrap: "balance" }}>문의할 때 남긴 이메일을 입력해 주세요</h1>
+            <p>이 이메일로 확인 코드를 보내 드려요.</p>
           </div>
           <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <span className="sr">이메일</span>
@@ -615,13 +611,13 @@ function Recover(p: { preview?: boolean; initial?: string; onBack: () => void; o
               onKeyDown={(e) => { if (e.key === "Enter" && email.trim() && !busy) send(); }} />
           </label>
           {err && <p className="qw-err" role="alert">{err}</p>}
-          <button className="qw-btn block" disabled={!email.trim() || busy} aria-busy={busy || undefined} onClick={() => send()}>코드 받기</button>
+          <button className="qw-btn block" disabled={!email.trim() || busy} aria-busy={busy || undefined} onClick={() => send()}>확인 코드 받기</button>
         </div>
       ) : (
         <div className="qw-form">
           <div className="lead">
-            <h1 className="qw-title" style={{ textWrap: "balance" }}>메일로 받은 6자리 코드를 입력하세요</h1>
-            <p><b>{email}</b>으로 {resent ? "다시 " : ""}보냈어요. 확인되면 이 이메일로 남긴 다른 문의도 이 기기에서 이어 볼 수 있어요.</p>
+            <h1 className="qw-title" style={{ textWrap: "balance" }}>메일로 받은 확인 코드 6자리를 입력해 주세요</h1>
+            <p><b>{email}</b>으로 {resent ? "다시 " : ""}보냈어요.</p>
           </div>
           <fieldset style={{ margin: 0, padding: 0, border: 0, display: "flex", flexDirection: "column", gap: 12 }}>
             <legend className="sr">확인 코드</legend>
@@ -637,12 +633,12 @@ function Recover(p: { preview?: boolean; initial?: string; onBack: () => void; o
               ))}
             </div>
             <div className="qw-otp-foot">
-              <span>10분 동안 쓸 수 있어요</span>
+              <span>10분 안에 입력해 주세요</span>
               <button className="qw-link" disabled={busy} onClick={() => send(true)}>코드 다시 받기</button>
             </div>
           </fieldset>
           {err && <p className="qw-err" role="alert">{err}</p>}
-          <button className="qw-btn block" disabled={code.length !== 6 || busy} aria-busy={busy || undefined} onClick={confirm}>확인</button>
+          <button className="qw-btn block" disabled={code.length !== 6 || busy} aria-busy={busy || undefined} onClick={confirm}>이메일 확인하기</button>
           <p className="tail">메일이 안 보이면 스팸함을 확인해 주세요. <button className="qw-link" onClick={() => { setStep("email"); setErr(null); }}>이메일 다시 입력</button></p>
         </div>
       )}
@@ -663,8 +659,8 @@ function ContactEdit(p: { preview?: boolean; current: Identity | null; onBack: (
       <Bar title="알림 받을 연락처" onBack={p.onBack} onClose={p.onClose} preview={p.preview} />
       <div className="qw-form">
         <div className="lead">
-          <h1 className="qw-title">새 이메일을 입력하세요</h1>
-          <p>{p.current ? <>지금은 <b className="num">{mask(p.current.kind, p.current.value)}</b>으로 알림을 받고 있어요. </> : null}답변이 오면 이 주소로 알려 드려요.</p>
+          <h1 className="qw-title">새 이메일을 입력해 주세요</h1>
+          {p.current && <p>지금은 <b className="num">{mask(p.current.kind, p.current.value)}</b>으로 알림을 받고 있어요.</p>}
         </div>
         <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <span className="sr">이메일</span>

@@ -19,7 +19,7 @@ type Perms = { reply: boolean; note: boolean; assign: boolean; status: boolean }
 type Entry = { at: string; msg?: Msg; notice?: { kind: string } };
 
 const SNOOZE = [["1시간", 1], ["3시간", 3], ["내일 오전 9시", -1], ["3일", 72]] as const;
-const NOTICE_KIND: Record<string, string> = { email: "이메일", sms: "문자", web_push: "푸시", webhook: "웹훅" };
+const NOTICE_KIND: Record<string, string> = { email: "이메일", sms: "문자", web_push: "브라우저", webhook: "웹훅" };
 
 function snoozeUntil(h: number) {
   if (h > 0) return new Date(Date.now() + h * 3600_000).toISOString();
@@ -38,7 +38,7 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
   const [err, setErr] = useState<string | null>(null);
   const [busy, startBusy] = useTransition();
   const endRef = useRef<HTMLDivElement>(null);
-  const nameOf = (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? "운영자"; };
+  const nameOf = (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? "멤버"; };
 
   // 열면 읽음 처리, 보는 동안 20초마다 접속 신호
   useEffect(() => {
@@ -77,12 +77,12 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
   let lastDay = "";
 
   return (
-    <section className="q-conv" aria-label="대화">
+    <section className="q-conv" aria-label="문의">
       <header className="q-conv-head">
         <h2>{who}</h2>
         {verified && <span className="q-chip success dot">{verified.kind === "email" ? "이메일 확인됨" : "휴대폰 확인됨"}</span>}
         {c.status === "snoozed" && <span className="q-chip dot">보류 · {fmtFull(c.snoozed_until)}까지</span>}
-        {c.status === "closed" && <span className="q-chip dot">종료됨</span>}
+        {c.status === "closed" && <span className="q-chip dot">종료</span>}
         <span className="acts">
           <label className="sr-only" htmlFor={`assignee-${c.id}`}>담당자</label>
           <select id={`assignee-${c.id}`} className="q-input sm" style={{ maxWidth: 160 }} value={c.assignee_account_id ?? ""} disabled={!perms.assign || busy}
@@ -110,7 +110,7 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
       </header>
 
       <div className="q-thread">
-        {!c.has_full_history && <p className="q-note">채널톡 무료 플랜에서 본문을 열 수 없던 대화라 마지막 메시지만 옮겨 왔습니다.</p>}
+        {!c.has_full_history && <p className="q-note">이전 메시지 없음</p>}
         {entries.map((e, i) => {
           const day = fmtDay(e.at);
           const sep = day !== lastDay;
@@ -125,7 +125,7 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
                 <div className="q-sys"><b>이관 기록</b><span>{e.msg!.body.trim()}</span></div>
               ) : e.msg!.kind === "note" ? (
                 <section className="q-memo" aria-label="내부 메모">
-                  <span className="q-memo-head"><Icon name="lock" />내부 메모 · 고객에게 보이지 않아요 · {nameOf(e.msg!.sender_account_id)} <time dateTime={e.at}>{fmtTime(e.at)}</time></span>
+                  <span className="q-memo-head"><Icon name="lock" />내부 메모 · {nameOf(e.msg!.sender_account_id)} <time dateTime={e.at}>{fmtTime(e.at)}</time></span>
                   <p>{e.msg!.body}</p>
                 </section>
               ) : e.msg!.sender_type === "operator" ? (
@@ -165,11 +165,11 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
             <div className="q-compose-foot">
               {err
                 ? <span className="q-err" role="alert"><Icon name="alert" />{err}</span>
-                : <span className="hint"><kbd className="q-kbd">Enter</kbd> {mode === "note" ? "저장" : "보내기"} · <kbd className="q-kbd">Shift</kbd>+<kbd className="q-kbd">Enter</kbd> 줄바꿈{c.source === "channeltalk" && mode === "message" ? " · 채널톡에서 옮겨 온 고객이라 답장은 알림 설정에 따라 메일로 전해집니다" : ""}</span>}
+                : <span className="hint"><kbd className="q-kbd">Enter</kbd> {mode === "note" ? "저장" : "보내기"} · <kbd className="q-kbd">Shift</kbd>+<kbd className="q-kbd">Enter</kbd> 줄바꿈</span>}
               <button className="q-btn" disabled={busy || !text.trim()} aria-busy={busy} onClick={send}>{busy ? "보내는 중" : mode === "note" ? "메모 저장" : "보내기"}</button>
             </div>
           </div>
-        ) : <p className="q-note">답장 권한이 없습니다.</p>}
+        ) : <p className="q-note">답장 권한이 없어요. 관리자에게 권한 그룹을 요청해 주세요.</p>}
       </div>
     </section>
   );

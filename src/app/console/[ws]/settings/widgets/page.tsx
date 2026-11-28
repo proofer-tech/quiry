@@ -73,15 +73,14 @@ export default async function Widgets({ params, searchParams }: { params: Promis
 
   const stub = `<script>window.Quiry=window.Quiry||{q:[]};["open","close","identify","onReady","onError","onUnread"].forEach(function(m){Quiry[m]=Quiry[m]||function(){Quiry.q.push([m,arguments])}});</script>`;
 
-  const msg = sp.ok === "rotated" ? "서명 비밀값을 새로 만들었습니다. 로그인 사이트의 서버 설정도 바꿔야 합니다." : sp.ok === "1" ? "저장했습니다." : null;
-  const errMsg = sp.e ? (({ key: "키는 영문 소문자, 숫자, 하이픈 2~40자입니다.", dup: "같은 키가 이미 있습니다.", json: "테마 덮어쓰기는 JSON 객체여야 합니다." } as Record<string, string>)[sp.e] ?? "다시 확인해 주세요.") : null;
+  const msg = sp.ok === "rotated" ? "서명 비밀값을 재발급했어요. 사이트 서버의 비밀값도 바꿔 주세요." : sp.ok === "1" ? "저장했어요." : null;
+  const errMsg = sp.e ? (({ key: "키와 이름을 확인해 주세요. 키는 영문 소문자, 숫자, 하이픈으로 2~40자예요.", dup: "같은 키가 이미 있어요. 다른 키를 입력해 주세요.", json: "테마 덮어쓰기를 JSON 객체로 입력해 주세요." } as Record<string, string>)[sp.e] ?? "저장하지 못했어요. 다시 시도해 주세요.") : null;
 
   return (
     <>
       <header className="q-head">
         <div>
           <h1>위젯과 설치</h1>
-          <p className="q-desc">사이트마다 위젯을 하나씩 둡니다. 설치 코드는 페이지 로딩을 막지 않습니다(첫 상호작용 전까지 iframe 과 추가 요청 없음).</p>
         </div>
       </header>
       {msg && <p className="q-flash" role="status">{msg}</p>}
@@ -94,7 +93,7 @@ export default async function Widgets({ params, searchParams }: { params: Promis
               <b className="q-gitem-title"><SiteIcon src={w.favicon} name={w.name} />{w.name}</b><small>{w.key} · 허용 도메인 {w.allowed_origins.length}개</small>
             </Link>
           ))}
-          {list.length === 0 && <p className="q-muted">아직 위젯이 없습니다.</p>}
+          {list.length === 0 && <p className="q-muted">아직 위젯이 없어요.</p>}
         </nav>
 
         <div style={{ flex: "1 1 480px", minWidth: 0 }}>
@@ -102,7 +101,7 @@ export default async function Widgets({ params, searchParams }: { params: Promis
             <>
               <section className="q-sec" style={{ borderTop: 0, paddingTop: 0 }}>
                 <h2>설치 코드</h2>
-                <p className="q-desc">닫는 body 태그 앞이나 head 에 넣습니다. 첫 줄(스텁)은 로드 전에도 Quiry.open() 등을 부를 수 있게 합니다.</p>
+                <p className="q-desc">head 안이나 닫는 body 태그 앞에 붙여 넣어 주세요.</p>
                 <code className="q-code">{`${stub}\n<script src="${BASE}/w.js" data-workspace="${ws}" data-widget="${cur.key}" async></script>`}</code>
                 <p className="q-muted">위젯 화면 주소 <a className="q-link" href={`${BASE}/w/${ws}/${cur.key}`} target="_blank" rel="noreferrer">{`${BASE}/w/${ws}/${cur.key}`}</a></p>
               </section>
@@ -120,7 +119,7 @@ export default async function Widgets({ params, searchParams }: { params: Promis
                 <label className="q-frow top"><span className="lbl">테마 덮어쓰기</span>
                   <span className="q-field">
                     <textarea className="q-textarea mono" name="theme_override" defaultValue={Object.keys(cur.theme_override ?? {}).length ? JSON.stringify(cur.theme_override, null, 2) : ""} disabled={!manage} />
-                    <span className="q-field-desc">JSON, 워크스페이스 테마 위에 겹칩니다. 예: {`{"color":{"primary":"#45AF66"}}`}</span>
+                    <span className="q-field-desc">JSON 형식, 예: {`{"color":{"primary":"#45AF66"}}`}</span>
                   </span>
                 </label>
                 {manage && <div className="q-actions"><button className="q-btn">저장</button></div>}
@@ -128,16 +127,16 @@ export default async function Widgets({ params, searchParams }: { params: Promis
 
               {manage && (
                 <section className="q-sec">
-                  <h2>로그인 사이트 연결(identify 서명)</h2>
-                  <p className="q-desc">로그인한 사용자를 확인 코드 없이 같은 고객으로 잇습니다. 서명은 반드시 사이트 서버에서 만들고, 비밀값을 브라우저에 두지 마세요.</p>
+                  <h2>로그인 사이트 연결</h2>
+                  <p className="q-desc">서명 비밀값은 사이트 서버에만 두세요.</p>
                   <div className="q-field"><span className="lbl">서명 비밀값</span><code className="q-code">{cur.identity_secret}</code></div>
-                  <div className="q-field"><span className="lbl">서버(Node)에서 서명 만들기</span>
+                  <div className="q-field"><span className="lbl">Node 서버 예시</span>
                     <code className="q-code">{`import { createHmac } from "node:crypto";\nconst hash = createHmac("sha256", process.env.QUIRY_IDENTITY_SECRET).update(String(user.id)).digest("hex");\n// 브라우저: Quiry.identify({ id: user.id, email: user.email, name: user.name, hash })`}</code>
                   </div>
                   <form action={rotate} className="q-actions">
                     <input type="hidden" name="id" value={cur.id} /><input type="hidden" name="key" value={cur.key} />
                     <button className="q-btn danger">비밀값 재발급</button>
-                    <span className="q-muted">재발급하면 기존 서명은 바로 무효가 됩니다.</span>
+                    <span className="q-muted">재발급하면 기존 서명은 바로 무효가 돼요.</span>
                   </form>
                 </section>
               )}

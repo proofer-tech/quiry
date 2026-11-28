@@ -30,13 +30,13 @@ export default async function ThemePage({ params }: { params: Promise<{ ws: stri
     const c = await settingsCtx(ws, "theme.manage", "settings/theme");
     const file = f.get("file");
     const kind = String(f.get("kind")) === "dark" ? "dark" : "light";
-    if (!(file instanceof File)) return { error: "파일이 없습니다" };
+    if (!(file instanceof File)) return { error: "파일을 골라 주세요." };
     const ext = LOGO_TYPES[file.type];
-    if (!ext) return { error: "png, svg, jpg, webp 만 올릴 수 있습니다" };
-    if (file.size > 800 * 1024) return { error: "800KB 이하만 올릴 수 있습니다" };
+    if (!ext) return { error: "png, svg, jpg, webp 파일만 올릴 수 있어요." };
+    if (file.size > 800 * 1024) return { error: "800KB 이하 파일만 올릴 수 있어요." };
     const path = `${c.workspace.id}/logo-${kind}-${Date.now()}.${ext}`;
     const up = await db().storage.from("branding").upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false });
-    if (up.error) return { error: up.error.message };
+    if (up.error) return { error: "올리지 못했어요. 다시 시도해 주세요." };
     return { url: db().storage.from("branding").getPublicUrl(path).data.publicUrl };
   }
 
@@ -48,7 +48,6 @@ export default async function ThemePage({ params }: { params: Promise<{ ws: stri
       <header className="q-head">
         <div>
           <h1>테마</h1>
-          <p className="q-desc">이 워크스페이스의 모든 위젯과 콘솔에 적용돼요. 위젯 하나만 바꾸려면 위젯과 설치의 테마 덮어쓰기를 쓰세요.</p>
         </div>
       </header>
       <ThemeEditor initial={mergeTheme(ctx.workspace.theme) as Theme} previewSrc={previewSrc} saveTheme={saveTheme} uploadLogo={uploadLogo} />

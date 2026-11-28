@@ -35,7 +35,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
   };
 
   if (!canReadAny(ctx)) {
-    return <div className="q-card q-shell"><div className="q-empty-page">대화를 볼 권한이 없습니다. 관리자에게 권한 그룹을 요청해 주세요.</div></div>;
+    return <div className="q-card q-shell"><div className="q-empty-page">문의를 볼 권한이 없어요. 관리자에게 권한 그룹을 요청해 주세요.</div></div>;
   }
 
   const [rows, cnt, widgets, members, detail] = await Promise.all([
@@ -69,7 +69,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
           {widgets.length > 0 && <>
             <div className="q-side-label">위젯</div>
             <div className="q-side-group">
-              <Link href={href({ w: undefined, c: undefined })} className="q-nav-item" aria-current={!sp.w ? "page" : undefined}><span className="q-fav all" aria-hidden="true"><Icon name="inbox" /></span><span>모든 위젯</span></Link>
+              <Link href={href({ w: undefined, c: undefined })} className="q-nav-item" aria-current={!sp.w ? "page" : undefined}><span className="q-fav all" aria-hidden="true"><Icon name="inbox" /></span><span>전체 위젯</span></Link>
               {widgets.map((w) => (
                 <Link key={w.id} href={href({ w: w.id, c: undefined })} className="q-nav-item" aria-current={sp.w === w.id ? "page" : undefined}>
                   <SiteIcon src={w.favicon} name={w.name} /><span>{w.name}</span>
@@ -95,7 +95,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
             </form>
           </div>
           <div className="q-list-body">
-            {rows.length === 0 && <p className="q-empty">{sp.q ? "검색 결과가 없습니다" : "이 조건의 대화가 없습니다"}</p>}
+            {rows.length === 0 && <p className="q-empty">{sp.q ? "검색 결과가 없어요" : "문의가 없어요"}</p>}
             {rows.map((r) => {
               const unread = r.operator_unread_count > 0;
               const assignee = r.assignee_account_id ? nameOf(r.assignee_account_id) ?? "담당자" : "담당자 없음";
@@ -129,7 +129,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
             perms={{ reply: ctx.can("conversation.reply"), note: ctx.can("conversation.note"), assign: ctx.can("conversation.assign"), status: ctx.can("conversation.status") }}
           />
         ) : (
-          <div className="q-empty-page">{sp.c ? "대화를 찾을 수 없거나 볼 권한이 없습니다" : "왼쪽 목록에서 대화를 고르세요"}</div>
+          <div className="q-empty-page">{sp.c ? "문의를 찾을 수 없거나 볼 권한이 없어요" : "문의를 선택해 주세요"}</div>
         )}
       </div>
 

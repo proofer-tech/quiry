@@ -14,17 +14,17 @@ export default function LoginForm({ url, pk, next }: { url: string; pk: string; 
     e.preventDefault();
     setState("sending"); setErr(null);
     const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirectTo(), shouldCreateUser: true } });
-    if (error) { setErr(error.message.includes("rate") ? "잠시 후 다시 시도해 주세요" : "메일을 보내지 못했습니다"); setState("idle"); return; }
+    if (error) { setErr(error.message.includes("rate") ? "잠시 후 다시 시도해 주세요." : "메일을 보내지 못했어요. 다시 시도해 주세요."); setState("idle"); return; }
     setState("sent");
   }
 
   async function google() {
     setErr(null);
     const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } });
-    if (error) setErr("구글 로그인은 준비 중입니다. 메일 로그인 링크를 써 주세요");
+    if (error) setErr("구글로 로그인하지 못했어요. 메일로 로그인 링크를 받아 주세요.");
   }
 
-  if (state === "sent") return <p className="q-flash" role="status">{email} 로 로그인 링크를 보냈습니다. 메일에서 링크를 눌러 주세요.</p>;
+  if (state === "sent") return <p className="q-flash" role="status">로그인 링크를 보냈어요. {email} 메일함에서 링크를 눌러 주세요.</p>;
   return (
     <div className="stack">
       <form onSubmit={sendLink}>

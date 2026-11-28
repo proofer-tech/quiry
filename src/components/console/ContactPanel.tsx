@@ -49,7 +49,7 @@ export default function ContactPanel({ ws, contact, currentConversation, convers
         {contact.external_id && <div className="q-kv"><dt>회원 ID</dt><dd>{contact.external_id}</dd></div>}
         <div className="q-kv"><dt>최근 접속</dt><dd className="q-num">{contact.last_seen_at ? fmtShort(contact.last_seen_at) : <span className="q-none">없음</span>}</dd></div>
       </dl>
-      {!canPii && contact.identities.length > 0 && <p className="q-muted">개인정보 열람 권한이 없어 일부를 가렸습니다.</p>}
+      {!canPii && contact.identities.length > 0 && <p className="q-muted">개인정보 열람 권한이 없어요.</p>}
 
       {conversation && <>
         <h3>이 문의</h3>
@@ -57,14 +57,14 @@ export default function ContactPanel({ ws, contact, currentConversation, convers
           <div className="q-kv"><dt>위젯</dt><dd>{conversation.widget ?? <span className="q-none">없음</span>}</dd></div>
           <div className="q-kv"><dt>시작 페이지</dt><dd title={conversation.page ?? undefined}>{path(conversation.page) ?? <span className="q-none">없음</span>}</dd></div>
           <div className="q-kv"><dt>시작</dt><dd className="q-num">{fmtFull(conversation.startedAt)}</dd></div>
-          <div className="q-kv"><dt>담당</dt><dd>{conversation.assignee ?? <span className="q-none">없음</span>}</dd></div>
+          <div className="q-kv"><dt>담당자</dt><dd>{conversation.assignee ?? <span className="q-none">없음</span>}</dd></div>
         </dl>
       </>}
 
       <ContactEditor ws={ws} contactId={contact.id} name={contact.name} memo={contact.memo} canEdit={canEdit} />
 
       <h3>기기</h3>
-      {contact.devices.length === 0 && <p className="q-muted">기기 정보가 없습니다{contact.source === "channeltalk" ? " (채널톡에서 이관한 고객)" : ""}</p>}
+      {contact.devices.length === 0 && <p className="q-muted">없음</p>}
       <dl style={{ margin: 0 }}>
         {contact.devices.map((d) => (
           <div key={d.id} className="q-kv">
@@ -82,7 +82,7 @@ export default function ContactPanel({ ws, contact, currentConversation, convers
           <small>{STATUS[c.status] ?? c.status} · {fmtShort(c.last_message_at)}</small>
         </Link>
       ))}
-      {currentConversation && <Link className="q-btn outline" href={`/console/${ws}/contacts/${contact.id}`} style={{ marginTop: 12 }}>고객 화면에서 보기</Link>}
+      {currentConversation && <Link className="q-btn outline" href={`/console/${ws}/contacts/${contact.id}`} style={{ marginTop: 12 }}>고객 기록 보기</Link>}
     </aside>
   );
 }

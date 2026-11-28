@@ -24,7 +24,7 @@ export function sanitizeTheme(input: unknown): { theme: Theme; errors: string[] 
   for (const k of RADIUS_KEYS) {
     const v = t.radius?.[k];
     if (v == null || v === "") continue;
-    if (isRadius(v)) out.radius[k] = v; else errors.push(`라운드 ${k}`);
+    if (isRadius(v)) out.radius[k] = v; else errors.push(`모서리 ${k}`);
   }
   const fam = text(t.font?.family, 60)?.replace(/["';{}]/g, "");
   const src: Record<string, string> = {};
@@ -34,8 +34,8 @@ export function sanitizeTheme(input: unknown): { theme: Theme; errors: string[] 
   }
   out.font = { family: fam || undefined, fallback: text(t.font?.fallback, 200)?.replace(/[;{}]/g, "") || undefined, src: Object.keys(src).length ? src : undefined };
   out.logo = {
-    light: t.logo?.light ? (isUrl(t.logo.light) ? t.logo.light : (errors.push("밝은 로고"), null)) : null,
-    dark: t.logo?.dark ? (isUrl(t.logo.dark) ? t.logo.dark : (errors.push("어두운 로고"), null)) : null,
+    light: t.logo?.light ? (isUrl(t.logo.light) ? t.logo.light : (errors.push("로고"), null)) : null,
+    dark: t.logo?.dark ? (isUrl(t.logo.dark) ? t.logo.dark : (errors.push("주 색 위 로고"), null)) : null,
   };
   const pos = t.launcher?.position === "left" ? "left" : "right";
   const num = (v: unknown, d: number) => (Number.isFinite(Number(v)) ? Math.max(0, Math.min(200, Math.round(Number(v)))) : d);

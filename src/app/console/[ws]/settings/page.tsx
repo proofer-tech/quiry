@@ -34,11 +34,10 @@ export default async function General({ params, searchParams }: { params: Promis
       <header className="q-head">
         <div>
           <h1>일반</h1>
-          <p className="q-desc">워크스페이스 이름과 운영 시간. 운영 시간은 위젯 안내 문구에만 쓰고, 고객은 언제든 문의할 수 있습니다.</p>
         </div>
       </header>
-      {sp.ok && <p className="q-flash" role="status">저장했습니다.</p>}
-      {sp.e && <p className="q-flash err" role="alert">이름과 시간(HH:MM, 시작이 끝보다 앞)을 확인해 주세요.</p>}
+      {sp.ok && <p className="q-flash" role="status">저장했어요.</p>}
+      {sp.e && <p className="q-flash err" role="alert">이름을 입력하고 시작 시간을 끝 시간보다 앞으로 맞춰 주세요.</p>}
       <form action={save}>
         <section className="q-sec">
           <h2>워크스페이스</h2>

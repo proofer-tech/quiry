@@ -48,8 +48,8 @@ export default async function Members({ params, searchParams }: { params: Promis
     await sendMail({
       to: email,
       subject: `[quiry] ${c.workspace.name} 워크스페이스 초대`,
-      text: `${c.account.name ?? c.account.email} 님이 ${c.workspace.name} 문의 콘솔에 초대했습니다.\n이 이메일 주소로 로그인하면 바로 들어갈 수 있습니다.\n${link}\n초대는 14일 동안 유효합니다.`,
-      html: mailShell(`<p>${esc(c.account.name ?? c.account.email)} 님이 <b>${esc(c.workspace.name)}</b> 문의 콘솔에 초대했습니다.</p><p>이 이메일 주소로 로그인하면 바로 들어갈 수 있습니다.</p><p><a href="${link}" style="display:inline-block;padding:10px 16px;background:#344FE0;color:#fff;border-radius:6px;text-decoration:none">로그인하고 참여하기</a></p><p style="color:#5B6172;font-size:13px">초대는 14일 동안 유효합니다.</p>`, c.workspace.name),
+      text: `${c.account.name ?? c.account.email} 님이 ${c.workspace.name} 문의 콘솔에 초대했어요.\n이 이메일 주소로 로그인해 주세요.\n${link}\n초대는 14일 뒤 만료돼요.`,
+      html: mailShell(`<p>${esc(c.account.name ?? c.account.email)} 님이 <b>${esc(c.workspace.name)}</b> 문의 콘솔에 초대했어요.</p><p>이 이메일 주소로 로그인해 주세요.</p><p><a href="${link}" style="display:inline-block;padding:10px 16px;background:#344FE0;color:#fff;border-radius:6px;text-decoration:none">로그인하고 참여하기</a></p><p style="color:#5B6172;font-size:13px">초대는 14일 뒤 만료돼요.</p>`, c.workspace.name),
     });
     await audit(c, "member.invited", "invitation", r.id, { email, group_ids: valid.map((g) => g.id) });
     done(ws, "members");
@@ -100,12 +100,11 @@ export default async function Members({ params, searchParams }: { params: Promis
       <header className="q-head">
         <div>
           <h1>멤버</h1>
-          <p className="q-desc">역할은 없습니다. 무엇을 할 수 있는지는 각 멤버에게 준 권한 그룹들의 권한을 합친 것입니다.</p>
         </div>
       </header>
-      {sp.ok === "invited" && <p className="q-flash" role="status">초대 메일을 보냈습니다.</p>}
-      {sp.ok === "1" && <p className="q-flash" role="status">반영했습니다.</p>}
-      {sp.e && <p className="q-flash err" role="alert">{sp.e === "owner" ? "워크스페이스 소유자는 정지하거나 내보낼 수 없습니다." : "이메일 주소를 확인해 주세요."}</p>}
+      {sp.ok === "invited" && <p className="q-flash" role="status">초대 메일을 보냈어요.</p>}
+      {sp.ok === "1" && <p className="q-flash" role="status">반영했어요.</p>}
+      {sp.e && <p className="q-flash err" role="alert">{sp.e === "owner" ? "워크스페이스 소유자는 정지하거나 내보낼 수 없어요." : "이메일 주소를 확인해 주세요."}</p>}
 
       <section className="q-sec" style={{ borderTop: 0 }}>
         <div className="q-table-wrap">
@@ -121,7 +120,7 @@ export default async function Members({ params, searchParams }: { params: Promis
                     </span>
                   </td>
                   <td>
-                    {m.account_id === owner ? <span className="q-chip brand">소유자 · 모든 권한</span> : ctx.can("permission_group.assign") ? (
+                    {m.account_id === owner ? <span className="q-chip brand">소유자</span> : ctx.can("permission_group.assign") ? (
                       <form action={assign} className="q-frow-ctl">
                         <input type="hidden" name="account" value={m.account_id} />
                         {glist.map((g) => <label key={g.id} className="q-check"><input type="checkbox" name="groups" value={g.id} defaultChecked={(byAcct.get(m.account_id) ?? []).includes(g.id)} /> {g.name}</label>)}
@@ -133,7 +132,7 @@ export default async function Members({ params, searchParams }: { params: Promis
                   <td>
                     {ctx.can("member.remove") && m.account_id !== owner && (
                       <div className="q-actions" style={{ justifyContent: "flex-end" }}>
-                        <form action={setStatus}><input type="hidden" name="account" value={m.account_id} /><input type="hidden" name="status" value={m.status === "active" ? "suspended" : "active"} /><button className="q-btn ghost">{m.status === "active" ? "정지" : "다시 활성"}</button></form>
+                        <form action={setStatus}><input type="hidden" name="account" value={m.account_id} /><input type="hidden" name="status" value={m.status === "active" ? "suspended" : "active"} /><button className="q-btn ghost">{m.status === "active" ? "정지" : "정지 해제"}</button></form>
                         <form action={setStatus}><input type="hidden" name="account" value={m.account_id} /><input type="hidden" name="status" value="remove" /><button className="q-btn danger">내보내기</button></form>
                       </div>
                     )}
@@ -150,11 +149,11 @@ export default async function Members({ params, searchParams }: { params: Promis
           <h2>초대</h2>
           <label className="q-frow"><span className="lbl">이메일</span><input className="q-input" name="email" type="email" required placeholder="name@company.com" /></label>
           {ctx.can("permission_group.assign") && glist.length > 0 && (
-            <div className="q-frow"><span className="lbl">줄 권한 그룹</span>
-              <div className="q-frow-ctl" role="group" aria-label="줄 권한 그룹">{glist.map((g) => <label key={g.id} className="q-check"><input type="checkbox" name="groups" value={g.id} /> {g.name}</label>)}</div>
+            <div className="q-frow"><span className="lbl">권한 그룹</span>
+              <div className="q-frow-ctl" role="group" aria-label="권한 그룹">{glist.map((g) => <label key={g.id} className="q-check"><input type="checkbox" name="groups" value={g.id} /> {g.name}</label>)}</div>
             </div>
           )}
-          <div className="q-actions"><button className="q-btn">초대 메일 보내기</button><span className="q-muted">초대는 14일 동안 유효합니다.</span></div>
+          <div className="q-actions"><button className="q-btn">초대 메일 보내기</button><span className="q-muted">초대는 14일 뒤 만료돼요.</span></div>
         </form>
       )}
 
@@ -169,7 +168,7 @@ export default async function Members({ params, searchParams }: { params: Promis
                     <td>{i.email}</td>
                     <td>{i.group_ids.length ? i.group_ids.map((g) => <span key={g} className="q-chip" style={{ marginRight: 4 }}>{gname.get(g) ?? "삭제된 그룹"}</span>) : <span className="none">그룹 없음</span>}</td>
                     <td className="q-muted q-num">{new Date(i.expires_at).toLocaleDateString("ko-KR")} 까지</td>
-                    <td style={{ textAlign: "right" }}>{ctx.can("member.invite") && <form action={cancelInvite}><input type="hidden" name="id" value={i.id} /><button className="q-btn ghost">취소</button></form>}</td>
+                    <td style={{ textAlign: "right" }}>{ctx.can("member.invite") && <form action={cancelInvite}><input type="hidden" name="id" value={i.id} /><button className="q-btn ghost">초대 취소</button></form>}</td>
                   </tr>
                 ))}
               </tbody>

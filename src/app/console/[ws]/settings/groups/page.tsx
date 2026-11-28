@@ -78,13 +78,12 @@ export default async function Groups({ params, searchParams }: { params: Promise
       <header className="q-head">
         <div>
           <h1>권한 그룹</h1>
-          <p className="q-desc">역할 없이 권한을 묶어 멤버에게 줘요. 여러 그룹을 받으면 권한이 합쳐지고, 워크스페이스 소유자는 그룹과 상관없이 모든 권한을 가져요. 그룹은 멤버 화면에서 줍니다.</p>
         </div>
-        <Link href={backTo(ws, "g=new")} className="q-btn outline" aria-current={sp.g === "new" ? "page" : undefined}><Icon name="plus" />새 그룹</Link>
+        <Link href={backTo(ws, "g=new")} className="q-btn outline" aria-current={sp.g === "new" ? "page" : undefined}><Icon name="plus" />그룹 만들기</Link>
       </header>
-      {sp.ok === "1" && <p className="q-flash" role="status">저장했습니다. 이 그룹의 멤버에게 바로 적용됩니다.</p>}
-      {sp.ok === "deleted" && <p className="q-flash" role="status">삭제했습니다.</p>}
-      {sp.e && <p className="q-flash err" role="alert">{sp.e === "dup" ? "같은 이름의 그룹이 있습니다." : "이름을 입력해 주세요."}</p>}
+      {sp.ok === "1" && <p className="q-flash" role="status">저장했어요.</p>}
+      {sp.ok === "deleted" && <p className="q-flash" role="status">삭제했어요.</p>}
+      {sp.e && <p className="q-flash err" role="alert">{sp.e === "dup" ? "같은 이름의 그룹이 있어요. 다른 이름을 입력해 주세요." : "이름을 입력해 주세요."}</p>}
 
       <div className="q-split" style={{ paddingTop: sp.ok || sp.e ? 16 : 0 }}>
         <nav className="q-glist" aria-label="권한 그룹 목록">
@@ -93,7 +92,7 @@ export default async function Groups({ params, searchParams }: { params: Promise
               <b>{g.name}</b><small>권한 {keysOf.get(g.id)?.size ?? 0}개 · 멤버 {memberCount.get(g.id) ?? 0}명</small>
             </Link>
           ))}
-          {sp.g === "new" && <span className="q-gitem" aria-current="true"><b>새 그룹</b><small>저장하면 목록에 생겨요</small></span>}
+          {sp.g === "new" && <span className="q-gitem" aria-current="true"><b>새 그룹</b></span>}
         </nav>
 
         <form action={save} key={cur?.id ?? "new"} style={{ flex: "1 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
@@ -123,7 +122,7 @@ export default async function Groups({ params, searchParams }: { params: Promise
             {cur && <button className="q-btn danger" formAction={remove} formNoValidate>그룹 삭제</button>}
             <span className="q-muted end q-num">저장된 권한 {selected.size}개 / 전체 {plist.length}개</span>
           </div>
-          {cur && <p className="q-muted">그룹을 삭제하면 이 그룹을 받은 멤버에게서도 권한이 빠집니다.</p>}
+          {cur && <p className="q-muted">그룹을 삭제하면 이 그룹의 멤버도 권한을 잃어요.</p>}
         </form>
       </div>
     </>

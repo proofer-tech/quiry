@@ -18,7 +18,7 @@ export default function MergeButton({ ws, from, into }: { ws: string; from: stri
         start(async () => {
           try { await consoleApi(ws, "merge", { from, into }); router.refresh(); } catch (e) { setErr((e as Error).message); setArmed(false); }
         });
-      }}>{busy ? "합치는 중" : armed ? "한 번 더 누르면 합칩니다" : "이 고객으로 합치기"}</button>
+      }}>{busy ? "합치는 중" : armed ? "한 번 더 눌러 합치기" : "이 고객으로 합치기"}</button>
     </span>
   );
 }

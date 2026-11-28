@@ -9,7 +9,7 @@ const MORE_COLORS: [ColorKey, string][] = [
   ["line", "선"], ["lineStrong", "강조 선"], ["lineInput", "입력 테두리"], ["success", "확인 글자"], ["successSoft", "확인 면"],
   ["danger", "오류 글자"], ["dangerSoft", "오류 면"], ["dangerFill", "위험 버튼"], ["memo", "내부 메모 글자"], ["memoSoft", "내부 메모 면"],
 ];
-const RADII: [RadiusKey, string][] = [["control", "버튼, 입력"], ["card", "카드"], ["panel", "위젯 패널"], ["field", "여러 줄 입력"], ["item", "메뉴 항목"], ["chip", "칩, 배지"], ["bubble", "말풍선"], ["launcher", "런처"]];
+const RADII: [RadiusKey, string][] = [["control", "버튼, 입력"], ["card", "카드"], ["panel", "위젯 패널"], ["field", "여러 줄 입력"], ["item", "메뉴 항목"], ["chip", "칩, 배지"], ["bubble", "메시지"], ["launcher", "런처"]];
 
 // WCAG 대비(상대 휘도)
 function lum(hex: string) {
@@ -99,7 +99,6 @@ export default function ThemeEditor(p: {
             <span className="lbl">인사말</span>
             <span className="q-field">
               <textarea className="q-textarea" style={{ minHeight: 72 }} value={t.greeting ?? ""} onChange={(e) => set("greeting", e.target.value)} maxLength={200} />
-              <span className="q-field-desc">새 문의를 시작할 때 입력창 위에 안내 문구로 보여요. 상담원 메시지로 보이지 않아요.</span>
             </span>
           </label>
         </section>
@@ -110,7 +109,7 @@ export default function ThemeEditor(p: {
           <div className="q-frow">
             <span className="lbl">글자 대비</span>
             {ratio == null ? <span className="q-muted">색 값을 확인해 주세요</span>
-              : ratio >= 4.5 ? <span className="q-chip success">주 색 위 흰 글자 {ratio.toFixed(1)}:1 통과</span>
+              : ratio >= 4.5 ? <span className="q-chip success">주 색 위 글자 {ratio.toFixed(1)}:1 통과</span>
               : <span className="q-chip danger">주 색 위 글자 {ratio.toFixed(1)}:1, 4.5:1 미만</span>}
           </div>
         </section>
@@ -150,10 +149,10 @@ export default function ThemeEditor(p: {
                 </label>
               ))}
               <label className="q-frow"><span className="lbl">서체 이름</span><input className="q-input sm" value={t.font?.family ?? ""} onChange={(e) => setFont({ family: e.target.value })} placeholder="LINESeedKR" /></label>
-              <label className="q-frow"><span className="lbl">보통(400)</span><input className="q-input sm" value={t.font?.src?.["400"] ?? ""} onChange={(e) => setFont({ src: { ...t.font?.src, 400: e.target.value } })} placeholder="https://.../font.woff2" /></label>
-              <label className="q-frow"><span className="lbl">굵게(700)</span><input className="q-input sm" value={t.font?.src?.["700"] ?? ""} onChange={(e) => setFont({ src: { ...t.font?.src, 700: e.target.value } })} placeholder="https://.../font-bold.woff2" /></label>
+              <label className="q-frow"><span className="lbl">보통 400</span><input className="q-input sm" value={t.font?.src?.["400"] ?? ""} onChange={(e) => setFont({ src: { ...t.font?.src, 400: e.target.value } })} placeholder="https://.../font.woff2" /></label>
+              <label className="q-frow"><span className="lbl">굵게 700</span><input className="q-input sm" value={t.font?.src?.["700"] ?? ""} onChange={(e) => setFont({ src: { ...t.font?.src, 700: e.target.value } })} placeholder="https://.../font-bold.woff2" /></label>
               <label className="q-frow"><span className="lbl">대체 서체</span><input className="q-input sm" value={t.font?.fallback ?? ""} onChange={(e) => setFont({ fallback: e.target.value })} /></label>
-              <p className="q-field-desc">서체 주소는 https 로 시작해야 하고, 서체 서버가 다른 도메인에서 쓰도록 허용(CORS)해야 위젯에 적용됩니다. 비워 두면 기본 LINESeedKR 을 씁니다.</p>
+              <p className="q-field-desc">서체 주소는 https:// 로 시작해야 해요.</p>
               <div className="q-frow">
                 <span className="lbl">주 색 위 로고</span>
                 <span className="q-frow-ctl">
@@ -170,7 +169,7 @@ export default function ThemeEditor(p: {
           <button type="button" className="q-btn" disabled={pending || !dirty} aria-busy={pending} onClick={() => start(async () => {
             setErr(null); setMsg(null);
             const r = await p.saveTheme(JSON.stringify(t));
-            if (r.ok) { setSaved(t); setMsg("저장했습니다. 위젯에는 1분 안에 반영됩니다."); setFrameKey((k) => k + 1); }
+            if (r.ok) { setSaved(t); setMsg("저장했어요."); setFrameKey((k) => k + 1); }
             else setErr(`값을 확인해 주세요: ${(r.errors ?? []).join(", ")}`);
           })}>{pending ? "저장 중" : "저장"}</button>
           <button type="button" className="q-btn ghost" disabled={!dirty} onClick={() => { setT(saved); setMsg(null); }}>되돌리기</button>
@@ -181,11 +180,11 @@ export default function ThemeEditor(p: {
       </div>
 
       <section className="q-preview" aria-label="위젯 미리보기">
-        <span className="q-muted" style={{ fontSize: "var(--q-fs-meta)", fontWeight: 700 }}>미리보기 · 실제 위젯 화면</span>
+        <span className="q-muted" style={{ fontSize: "var(--q-fs-meta)", fontWeight: 700 }}>미리보기</span>
         <div className="q-preview-stage">
           {p.previewSrc
             ? <iframe key={frameKey} ref={frame} src={p.previewSrc} title="위젯 미리보기" onLoad={() => frame.current?.contentWindow?.postMessage({ quiry: true, type: "preview-theme", theme: t }, location.origin)} />
-            : <p className="q-empty">위젯이 없어 미리볼 수 없습니다. 위젯과 설치에서 위젯을 먼저 만드세요.</p>}
+            : <p className="q-empty">위젯이 없어요. 위젯과 설치에서 위젯을 추가해 주세요.</p>}
         </div>
       </section>
     </div>

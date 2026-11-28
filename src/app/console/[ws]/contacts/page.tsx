@@ -18,14 +18,13 @@ export default async function Contacts({ params, searchParams }: { params: Promi
   const { ws } = await params;
   const { q } = await searchParams;
   const ctx = await requireAccount(ws, `/console/${ws}/contacts`);
-  if (!ctx.can("contact.read")) return <div className="q-card q-shell"><div className="q-empty-page">고객을 볼 권한이 없습니다.</div></div>;
+  if (!ctx.can("contact.read")) return <div className="q-card q-shell"><div className="q-empty-page">고객을 볼 권한이 없어요. 관리자에게 권한 그룹을 요청해 주세요.</div></div>;
   const rows = await listContacts(ctx, q ?? null);
   return (
     <div className="q-card q-page">
       <header className="q-page-head">
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <h1>고객</h1>
-          <p className="q-desc">같은 이메일이나 휴대폰을 확인한 방문자는 한 고객으로 합쳐 보여요.</p>
         </div>
       </header>
 
@@ -37,11 +36,11 @@ export default async function Contacts({ params, searchParams }: { params: Promi
             <input name="q" defaultValue={q ?? ""} placeholder={ctx.can("contact.pii.read") ? "이름, 이메일, 휴대폰" : "이름"} />
           </label>
         </form>
-        <span className="q-muted q-num" style={{ marginLeft: "auto" }}>{rows.length}명{rows.length >= 200 ? " (최근 200명)" : ""}</span>
+        <span className="q-muted q-num" style={{ marginLeft: "auto" }}>{rows.length}명{rows.length >= 200 ? " 이상" : ""}</span>
       </div>
 
       {rows.length === 0 ? (
-        <div className="q-note" style={{ textAlign: "center", padding: "40px 16px" }}>{q ? `"${q}"에 맞는 고객이 없습니다.` : "아직 고객이 없습니다. 위젯으로 첫 문의가 들어오면 여기에 보여요."}</div>
+        <div className="q-note" style={{ textAlign: "center", padding: "40px 16px" }}>{q ? "검색 결과가 없어요" : "아직 고객이 없어요"}</div>
       ) : (
         <div className="q-table-wrap">
           <table className="q-table" style={{ minWidth: 760 }}>
@@ -66,7 +65,6 @@ export default async function Contacts({ params, searchParams }: { params: Promi
           </table>
         </div>
       )}
-      <p className="q-muted">체크 표시는 고객이 확인 코드로 직접 확인한 연락처입니다.</p>
     </div>
   );
 }

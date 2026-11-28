@@ -37,7 +37,7 @@ export async function saveRules(ws: string, f: FormData) {
     },
   };
   must(await db().from("workspaces").update({ settings }).eq("id", ctx.workspace.id).select("id"));
-  back(ws, "기본값을 저장했습니다");
+  back(ws, "저장했어요.");
 }
 
 // 어댑터 켜고 끄기, 웹훅 추가와 삭제
@@ -53,28 +53,28 @@ export async function addWebhook(ws: string, f: FormData) {
   await requirePermission(ctx, "notification.adapter.manage");
   const name = String(f.get("name") ?? "").trim().slice(0, 60) || "웹훅";
   const url = String(f.get("url") ?? "").trim();
-  try { if (!/^https:\/\//.test(url)) throw new Error(); new URL(url); } catch { return back(ws, "웹훅 주소는 https 로 시작해야 합니다"); }
+  try { if (!/^https:\/\//.test(url)) throw new Error(); new URL(url); } catch { return back(ws, "https:// 로 시작하는 주소를 입력해 주세요."); }
   must(await db().from("channel_adapters").insert({
     workspace_id: ctx.workspace.id, kind: "webhook", name, audience: "operator", config: { url, secret: newWebhookSecret() },
   }).select("id"));
-  back(ws, "웹훅을 추가했습니다. 받을 사람이 아래 내 알림에서 구독하면 전달됩니다");
+  back(ws, "웹훅을 추가했어요.");
 }
 
 export async function updateWebhookUrl(ws: string, id: string, f: FormData) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.adapter.manage");
   const url = String(f.get("url") ?? "").trim();
-  try { if (!/^https:\/\//.test(url)) throw new Error(); new URL(url); } catch { return back(ws, "웹훅 주소는 https 로 시작해야 합니다"); }
+  try { if (!/^https:\/\//.test(url)) throw new Error(); new URL(url); } catch { return back(ws, "https:// 로 시작하는 주소를 입력해 주세요."); }
   const a = must(await db().from("channel_adapters").select("config").eq("id", id).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook").single()) as { config: Record<string, unknown> };
   must(await db().from("channel_adapters").update({ config: { ...a.config, url } }).eq("id", id).select("id"));
-  back(ws, "웹훅 주소를 바꿨습니다");
+  back(ws, "웹훅 주소를 바꿨어요.");
 }
 
 export async function removeWebhook(ws: string, id: string) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.adapter.manage");
   must(await db().from("channel_adapters").delete().eq("id", id).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook").select("id"));
-  back(ws, "웹훅을 뗐습니다");
+  back(ws, "웹훅을 삭제했어요.");
 }
 
 // 내 구독
@@ -82,16 +82,16 @@ export async function saveEmailSubscription(ws: string, f: FormData) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.subscribe.self");
   const email = String(f.get("email") ?? "").trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return back(ws, "메일 주소를 확인해 주세요");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return back(ws, "이메일 주소를 확인해 주세요.");
   const adapter = (await adaptersOf(ctx.workspace.id, "operator")).find((a) => a.kind === "email");
   const all = must(await db().from("channel_adapters").select("id").eq("workspace_id", ctx.workspace.id).eq("kind", "email").eq("audience", "operator").limit(1)) as { id: string }[];
   const adapterId = adapter?.id ?? all[0]?.id;
-  if (!adapterId) return back(ws, "메일 어댑터가 없습니다");
+  if (!adapterId) return back(ws, "이메일 알림 채널이 없어요. 관리자에게 요청해 주세요.");
   const mine = (await mySubscriptions(ctx.workspace.id, ctx.account.id)).find((s) => s.adapter_id === adapterId);
   const row = { target: { email }, notification_types: typesFrom(f), enabled: f.get("enabled") === "on" };
   if (mine) must(await db().from("subscriptions").update(row).eq("id", mine.id).select("id"));
   else must(await db().from("subscriptions").insert({ ...row, workspace_id: ctx.workspace.id, adapter_id: adapterId, account_id: ctx.account.id }).select("id"));
-  back(ws, "메일 알림을 저장했습니다");
+  back(ws, "이메일 알림을 저장했어요.");
 }
 
 export async function addWebhookSubscription(ws: string, f: FormData) {
@@ -99,11 +99,11 @@ export async function addWebhookSubscription(ws: string, f: FormData) {
   await requirePermission(ctx, "notification.subscribe.self");
   const adapterId = String(f.get("adapter_id") ?? "");
   const a = must(await db().from("channel_adapters").select("id").eq("id", adapterId).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook").maybeSingle());
-  if (!a) return back(ws, "웹훅을 고르세요");
+  if (!a) return back(ws, "웹훅을 골라 주세요.");
   must(await db().from("subscriptions").insert({
     workspace_id: ctx.workspace.id, adapter_id: adapterId, account_id: ctx.account.id, target: {}, notification_types: typesFrom(f),
   }).select("id"));
-  back(ws, "웹훅 구독을 추가했습니다");
+  back(ws, "웹훅 구독을 추가했어요.");
 }
 
 export async function updateSubscriptionTypes(ws: string, id: string, f: FormData) {
@@ -111,14 +111,14 @@ export async function updateSubscriptionTypes(ws: string, id: string, f: FormDat
   await requirePermission(ctx, "notification.subscribe.self");
   must(await db().from("subscriptions").update({ notification_types: typesFrom(f), enabled: f.get("enabled") === "on" })
     .eq("id", id).eq("account_id", ctx.account.id).select("id"));
-  back(ws, "저장했습니다");
+  back(ws, "저장했어요.");
 }
 
 export async function removeSubscription(ws: string, id: string) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.subscribe.self");
   must(await db().from("subscriptions").delete().eq("id", id).eq("account_id", ctx.account.id).select("id"));
-  back(ws, "구독을 지웠습니다");
+  back(ws, "구독을 삭제했어요.");
 }
 
 // 내 구독 전부로 시험 알림
@@ -128,10 +128,10 @@ export async function sendTest(ws: string) {
   const subs = (await mySubscriptions(ctx.workspace.id, ctx.account.id)).filter((s) => s.enabled);
   const adapters = await adaptersOf(ctx.workspace.id, "operator");
   const plans: DeliveryPlan[] = subs.map((s) => ({ adapter: adapters.find((a) => a.id === s.adapter_id)!, target: s.target, subscriptionId: s.id })).filter((p) => !!p.adapter);
-  if (!plans.length) return back(ws, "켜진 구독이 없습니다");
+  if (!plans.length) return back(ws, "받기를 켠 알림이 없어요.");
   const n = must(await db().from("notifications").insert({
     workspace_id: ctx.workspace.id, type: "test", audience: "operator", recipient_account_id: ctx.account.id,
-    payload: { workspace_name: ctx.workspace.name, title: "시험 알림", lines: ["quiry 알림 설정이 잘 동작합니다."], url: `${BASE_URL()}/console/${ws}/settings/notifications` },
+    payload: { workspace_name: ctx.workspace.name, title: "시험 알림", lines: ["quiry에서 보낸 시험 알림이에요."], url: `${BASE_URL()}/console/${ws}/settings/notifications` },
   }).select("*").single()) as NotificationRow;
   const res = await deliver(n, plans, defaultDeps);
   back(ws, `시험 알림: ${res.map((r) => `${r.adapter} ${r.status}${r.error ? `(${r.error})` : ""}`).join(", ")}`);
