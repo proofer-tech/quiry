@@ -12,8 +12,8 @@ const RADII = (Object.keys(RADIUS_LABEL) as RadiusKey[]).map((k): [RadiusKey, st
 
 // 색 묶음(주 색, 눌렀을 때, 옅은 면)
 const PRESETS: [string, string, string][] = [
-  ["#344FE0", "#0020B6", "#EEF2FF"], ["#1F7A4D", "#145C39", "#E7F6EC"], ["#6B4FD8", "#4B32B0", "#F0ECFF"],
-  ["#C2410C", "#9A3412", "#FFF1E8"], ["#0E7C86", "#095A61", "#E3F5F6"], ["#111827", "#000000", "#F3F4F6"],
+  ["#344FE0", "#0020B6", "#EEF2FF"], ["#1F7A4D", "#145C39", "#E7F6EC"], ["#0B1020", "#000000", "#F3F4F6"],
+  ["#E8590C", "#C2410C", "#FFF1E8"], ["#7A5AF8", "#5B3FD0", "#F0ECFF"], ["#0E7C86", "#095A61", "#E3F5F6"],
 ];
 const LAUNCHER = 56;
 const POP_W = 320;
@@ -193,7 +193,7 @@ export default function ThemeEditor(p: {
           <h2>로고와 이름</h2>
           <div className="q-frow">
             <span className="lbl">로고</span>
-            <span className="q-frow-ctl">
+            <span className="q-frow-ctl" style={{ gap: 16 }}>
               {t.logo?.light
                 ? <img src={t.logo.light} alt="현재 로고" style={{ height: 40, maxWidth: 160, objectFit: "contain" }} />
                 : <span className="q-rail-logo" style={{ width: 40, height: 40, margin: 0, fontSize: 17 }} aria-hidden="true">{(t.name ?? "q").slice(0, 1)}</span>}
@@ -218,12 +218,6 @@ export default function ThemeEditor(p: {
           <h2>색</h2>
           {MAIN_COLORS.map(([k, label]) => <ColorRow key={k} k={k} label={label} value={color(k)} onChange={(v) => setColor(k, v)} />)}
           <div className="q-frow">
-            <span className="lbl">글자 대비</span>
-            {ratio == null ? <span className="q-muted">색 값을 확인해 주세요</span>
-              : ratio >= 4.5 ? <span className="q-chip success">주 색 위 글자 {ratio.toFixed(1)}:1 통과</span>
-              : <span className="q-chip danger">주 색 위 글자 {ratio.toFixed(1)}:1, 4.5:1 미만</span>}
-          </div>
-          <div className="q-frow">
             <span className="lbl">색 묶음</span>
             <span className="q-frow-ctl q-presets">
               {PRESETS.map((c) => (
@@ -232,6 +226,12 @@ export default function ThemeEditor(p: {
                 </button>
               ))}
             </span>
+          </div>
+          <div className="q-frow">
+            <span className="lbl">글자 대비</span>
+            {ratio == null ? <span className="q-muted">색 값을 확인해 주세요</span>
+              : ratio >= 4.5 ? <span className="q-chip success"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>주 색 위 글자 {ratio.toFixed(1)}:1 통과</span>
+              : <span className="q-chip danger">주 색 위 글자 {ratio.toFixed(1)}:1, 4.5:1 미만</span>}
           </div>
         </section>
 

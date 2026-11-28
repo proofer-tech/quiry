@@ -482,9 +482,9 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 
 /* 테마 편집: 실제 위젯 위 끌어 놓기 */
 .q-presets { gap: 8px; flex-wrap: wrap; }
-.q-preset { display: inline-flex; height: 28px; padding: 0; border: 0; border-radius: var(--q-radius-chip); overflow: hidden; box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line); cursor: grab; background: none; }
-.q-preset > span { width: 16px; height: 100%; }
-.q-preset > span:first-child { width: 24px; }
+.q-preset { display: inline-flex; width: 24px; height: 24px; flex: none; padding: 0; border: 0; border-radius: 50%; overflow: hidden; box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line); cursor: grab; background: none; }
+.q-preset > span { display: none; }
+.q-preset > span:first-child { display: block; width: 100%; }
 .q-preset:focus-visible { outline: 2px solid var(--q-primary); outline-offset: 2px; }
 .q-guides { position: fixed; inset: 0; z-index: 2147483001; pointer-events: none; }
 .q-guide { position: fixed; border: 0 dashed var(--q-primary); }
@@ -504,7 +504,6 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 .q-tpop-logo { height: 32px; max-width: 96px; object-fit: contain; }
 .q-mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; width: 112px; }
 .q-btn.sm-h { height: var(--q-control-sm); padding: 0 12px; }
-.q-preset.sm { height: 24px; }
 .q-preset[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--q-surface), 0 0 0 4px var(--q-primary); }
 .q-tpop-row > .q-chip { justify-self: start; }
 
