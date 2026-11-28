@@ -66,6 +66,7 @@ export default function ThemeEditor(p: {
   const [drag, setDrag] = useState(false);
   const [pop, setPop] = useState<Pop | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hover = useRef<"frame" | "launcher" | "pop" | null>(null);
   const tRef = useRef(t);
   tRef.current = t;
 
@@ -106,7 +107,7 @@ export default function ThemeEditor(p: {
   }, []);
   const closeSoon = useCallback(() => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setPop((cur) => (cur?.pinned ? cur : null)), 280);
+    closeTimer.current = setTimeout(() => { if (!hover.current) setPop((cur) => (cur?.pinned ? cur : null)); }, 280);
   }, []);
   const keepOpen = () => { if (closeTimer.current) clearTimeout(closeTimer.current); };
 
@@ -115,7 +116,8 @@ export default function ThemeEditor(p: {
     const onMsg = (e: MessageEvent) => {
       const d = e.data;
       if (e.origin !== location.origin || !d || d.quiry !== true || typeof d.type !== "string" || !d.type.startsWith("edit-")) return;
-      if (d.type === "edit-leave") return closeSoon();
+      if (d.type === "edit-leave") { if (hover.current === "frame") hover.current = null; return closeSoon(); }
+      hover.current = "frame";
       const frame = parts().panel?.querySelector("iframe")?.getBoundingClientRect();
       if (!frame || !d.rect || !(d.target in POP_TITLE)) return;
       openPop(d.target as Target, frame.top + d.rect.y, d.type === "edit-pin");
@@ -149,7 +151,8 @@ export default function ThemeEditor(p: {
       setDrag(true);
       setPop(null);
     };
-    const enter = () => { if (el) openPop("launcher", el.getBoundingClientRect().top - 200, false); };
+    const enter = () => { if (el) { hover.current = "launcher"; openPop("launcher", el.getBoundingClientRect().top - 200, false); } };
+    const leave = () => { if (hover.current === "launcher") hover.current = null; closeSoon(); };
     const attach = () => {
       const l = parts().launcher;
       if (!l || l === el) return;
@@ -159,11 +162,11 @@ export default function ThemeEditor(p: {
       el.setAttribute("aria-label", "런처 위치 옮기기");
       el.addEventListener("pointerdown", down);
       el.addEventListener("mouseenter", enter);
-      el.addEventListener("mouseleave", closeSoon);
+      el.addEventListener("mouseleave", leave);
     };
     const timer = setInterval(attach, 300);
     attach();
-    return () => { clearInterval(timer); el?.removeEventListener("pointerdown", down); el?.removeEventListener("mouseenter", enter); el?.removeEventListener("mouseleave", closeSoon); };
+    return () => { clearInterval(timer); el?.removeEventListener("pointerdown", down); el?.removeEventListener("mouseenter", enter); el?.removeEventListener("mouseleave", leave); };
   }, [pvWidget, openPop, closeSoon]);
 
   async function upload(kind: "light" | "dark", file: File | undefined) {
@@ -302,7 +305,7 @@ export default function ThemeEditor(p: {
 
       {pop && (
         <div className="q-tpop" role="dialog" aria-label={POP_TITLE[pop.target]} style={{ top: pop.top, left: pop.left, width: POP_W }}
-          onMouseEnter={keepOpen} onMouseLeave={() => { if (!pop.pinned) closeSoon(); }} onFocus={keepOpen}>
+          onMouseEnter={() => { hover.current = "pop"; keepOpen(); }} onMouseLeave={() => { if (hover.current === "pop") hover.current = null; if (!pop.pinned) closeSoon(); }} onFocus={keepOpen}>
           <div className="q-tpop-head">
             <strong>{POP_TITLE[pop.target]}</strong>
             <button type="button" className="q-btn ghost icon" aria-label="닫기" onClick={() => setPop(null)}>
