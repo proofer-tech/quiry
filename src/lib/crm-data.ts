@@ -260,3 +260,10 @@ export function fmtDuration(ms: number) {
   const d = Math.floor(h / 24), rh = h % 24;
   return rh ? `${d}일 ${rh}시간` : `${d}일`;
 }
+
+// 내 저장한 검색. 테이블이 아직 없는 환경(마이그레이션 전)에서는 null 을 돌려 화면이 기능을 숨긴다
+export async function savedSearches(ctx: ConsoleCtx) {
+  const r = await db().from("saved_searches").select("id,name,query").eq("workspace_id", ctx.workspace.id).eq("account_id", ctx.account.id)
+    .order("created_at", { ascending: false }).limit(20);
+  return r.error ? null : (r.data as { id: string; name: string; query: string }[]);
+}

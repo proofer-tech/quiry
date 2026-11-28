@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { requireAccount } from "@/lib/console-auth";
 import { membersOf } from "@/lib/console-data";
-import { contactsIndex, sitesOf, VIEWS, fmtDuration, type ContactQuery } from "@/lib/crm-data";
+import { contactsIndex, savedSearches, sitesOf, VIEWS, fmtDuration, type ContactQuery } from "@/lib/crm-data";
 import { fmtShort, initial } from "@/components/console/fmt";
 import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
 import AutoForm from "@/components/console/crm/AutoForm";
+import { deleteSearch, saveSearch } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,7 @@ export default async function Contacts({ params, searchParams }: { params: Promi
     q: one(sp.q), sites: list(sp.site), status: list(sp.st), who: list(sp.who), seen: one(sp.seen), contact: list(sp.ct), src: list(sp.src),
     first: one(sp.first), view: one(sp.view) ?? "all", sort: one(sp.sort) ?? "seen",
   };
-  const [{ rows, total, matched, viewCounts, facet }, sites, members] = await Promise.all([contactsIndex(ctx, f), sitesOf(ctx), membersOf(ctx)]);
+  const [{ rows, total, matched, viewCounts, facet }, sites, members, saved] = await Promise.all([contactsIndex(ctx, f), sitesOf(ctx), membersOf(ctx), savedSearches(ctx)]);
   const siteOf = new Map(sites.map((s) => [s.id, s]));
   const nameOf = (id: string) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? "멤버"; };
   const base = `/console/${ws}/contacts`;
@@ -84,7 +85,7 @@ export default async function Contacts({ params, searchParams }: { params: Promi
           <label className="q-search">
             <Icon name="search" />
             <span className="sr-only">고객 검색</span>
-            <input type="search" name="q" defaultValue={f.q ?? ""} placeholder={ctx.can("contact.pii.read") ? "이름, 연락처, 문의 내용" : "이름, 문의 내용"} />
+            <input type="search" name="q" defaultValue={f.q ?? ""} placeholder={ctx.can("contact.pii.read") ? "이름, 이메일, 휴대폰, 문의 내용" : "이름, 문의 내용"} />
           </label>
         </div>
         <div className="q-fbody">
@@ -114,7 +115,10 @@ export default async function Contacts({ params, searchParams }: { params: Promi
             {FIRST.map(([k, l]) => <Radio key={k} name="first" value={k} label={l} checked={(f.first ?? "") === k} />)}
           </Sec>
         </div>
-        <div className="q-ffoot"><Link className="q-btn outline" href={base}>초기화</Link><button className="q-btn">검색</button></div>
+        <div className="q-ffoot">
+          <Link className="q-btn outline" href={base}>초기화</Link>
+          {saved ? <button className="q-btn outline" formAction={saveSearch.bind(null, ws, chips.map((c) => c.label).join(", ") || "전체 고객")}>검색 저장</button> : <button className="q-btn">검색</button>}
+        </div>
       </AutoForm>
 
       <section className="q-res" aria-label="고객 목록">
@@ -133,8 +137,20 @@ export default async function Contacts({ params, searchParams }: { params: Promi
             <Link key={k} href={href({ view: k === "all" ? null : k })} className="q-spot" aria-current={f.view === k ? "page" : undefined}>{l} <b>{viewCounts[k] ?? 0}</b></Link>
           ))}
         </nav>
+        {saved && saved.length > 0 && (
+          <div className="q-active" aria-label="저장한 검색">
+            저장한 검색
+            {saved.map((x) => (
+              <span key={x.id} className="q-pill">
+                <Link href={x.query ? `${base}?${x.query}` : base}>{x.name}</Link>
+                <form action={deleteSearch.bind(null, ws, x.id)}><button className="q-pill-x" aria-label={`${x.name} 삭제`}><Icon name="x" /></button></form>
+              </span>
+            ))}
+          </div>
+        )}
         {chips.length > 0 && (
           <div className="q-active" aria-label="적용한 필터">
+            필터
             {chips.map((c) => <Link key={c.label} href={c.to} className="q-pill">{c.label}<Icon name="x" label="빼기" /></Link>)}
             <Link href={href({ q: null, site: null, st: null, who: null, seen: null, ct: null, src: null, first: null })} className="q-link">모두 지우기</Link>
           </div>

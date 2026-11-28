@@ -398,6 +398,8 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 .q-active { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 24px; border-bottom: var(--q-line-w) solid var(--q-line); }
 .q-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 10px; border-radius: var(--q-radius-chip); background: var(--q-primary-soft); color: var(--q-primary-hover); font-size: var(--q-fs-meta); font-weight: 700; }
 .q-pill svg { width: 12px; height: 12px; }
+.q-pill form { display: flex; }
+.q-pill-x { display: flex; align-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .q-pill:hover { background: var(--q-line-strong); }
 .q-res-body { flex: 1; overflow: auto; }
 .q-crm-table th { position: sticky; top: 0; z-index: 1; background: var(--q-surface-soft); }
