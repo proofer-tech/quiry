@@ -256,13 +256,40 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
     return r;
   };
 
+  // 테마 편집기 미리보기: 고칠 수 있는 자리에 마우스를 올리면 편집기에 알려 팝오버를 띄운다
+  useEffect(() => {
+    if (!preview) return;
+    let cur: HTMLElement | null = null;
+    const send = (type: string, el: HTMLElement | null) => {
+      const r = el?.getBoundingClientRect();
+      toParent({ type, target: el?.dataset.edit ?? null, rect: r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null });
+    };
+    const over = (e: MouseEvent) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>("[data-edit]");
+      if (el === cur) return;
+      cur = el;
+      send(el ? "edit-hover" : "edit-leave", el);
+    };
+    const leave = () => { if (cur) { cur = null; send("edit-leave", null); } };
+    const click = (e: MouseEvent) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>("[data-edit]");
+      if (!el) return;
+      e.preventDefault(); e.stopPropagation();
+      send("edit-pin", el);
+    };
+    document.addEventListener("mouseover", over);
+    document.documentElement.addEventListener("mouseleave", leave);
+    document.addEventListener("click", click, true);
+    return () => { document.removeEventListener("mouseover", over); document.documentElement.removeEventListener("mouseleave", leave); document.removeEventListener("click", click, true); };
+  }, [preview]);
+
   const tabs = view.name === "home" || view.name === "list";
   return (
     <div className={`qw${view.name === "conv" || view.name === "recover" || view.name === "contact" ? " plain" : ""}`}>
       {view.name === "home" && (
         <>
           <header className="qw-top">
-            <div className="qw-brand">
+            <div className="qw-brand" data-edit={preview ? "brand" : undefined}>
               <span className="qw-logo">{theme.logo?.light ? <img src={theme.logo.light} alt="" /> : initial(theme.name).toLowerCase()}</span>
               <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
                 <strong>{theme.name}</strong>
@@ -284,7 +311,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
               </section>
             )}
             <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <button className="qw-btn block" onClick={() => openConv(null)} disabled={!ready}>새 문의하기</button>
+              <button className="qw-btn block" data-edit={preview ? "color" : undefined} onClick={() => openConv(null)} disabled={!ready}>새 문의하기</button>
             </section>
             {ready && contact && (
               <section className="qw-card">

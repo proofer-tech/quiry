@@ -12,13 +12,16 @@ const MORE_COLORS: [ColorKey, string][] = [
 ];
 const RADII: [RadiusKey, string][] = [["control", "버튼, 입력"], ["card", "카드"], ["panel", "위젯 패널"], ["field", "여러 줄 입력"], ["item", "메뉴 항목"], ["chip", "칩, 배지"], ["bubble", "메시지"], ["launcher", "런처"]];
 
-// 끌어서 위젯에 놓는 색 묶음(주 색, 눌렀을 때, 옅은 면)
+// 색 묶음(주 색, 눌렀을 때, 옅은 면)
 const PRESETS: [string, string, string][] = [
   ["#344FE0", "#0020B6", "#EEF2FF"], ["#1F7A4D", "#145C39", "#E7F6EC"], ["#6B4FD8", "#4B32B0", "#F0ECFF"],
   ["#C2410C", "#9A3412", "#FFF1E8"], ["#0E7C86", "#095A61", "#E3F5F6"], ["#111827", "#000000", "#F3F4F6"],
 ];
-const COLOR_MIME = "application/x-quiry-colors";
 const LAUNCHER = 56;
+const POP_W = 320;
+type Target = "brand" | "color" | "launcher";
+type Pop = { target: Target; top: number; left: number; pinned: boolean };
+const POP_TITLE: Record<Target, string> = { brand: "로고와 이름", color: "색", launcher: "런처" };
 const clamp = (v: number) => Math.max(0, Math.min(200, Math.round(v)));
 
 // WCAG 대비(상대 휘도)
@@ -48,7 +51,7 @@ function ColorRow({ k, label, value, onChange }: { k: string; label: string; val
   );
 }
 
-// 테마 편집: 폼과 이 페이지에 실제로 뜬 위젯. 런처를 끌어 위치를 정하고, 색과 로고를 위젯에 끌어다 놓는다
+// 테마 편집: 폼과 이 페이지에 실제로 뜬 위젯. 런처를 끌어 위치를 정하고, 위젯에 마우스를 올리면 그 자리의 설정 팝오버가 뜬다
 export default function ThemeEditor(p: {
   initial: Theme;
   preview: { ws: string; widget: string } | null;
@@ -61,7 +64,8 @@ export default function ThemeEditor(p: {
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [drag, setDrag] = useState(false);
-  const [drop, setDrop] = useState<{ rect: DOMRect; over: boolean } | null>(null);
+  const [pop, setPop] = useState<Pop | null>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tRef = useRef(t);
   tRef.current = t;
 
@@ -90,6 +94,38 @@ export default function ThemeEditor(p: {
     return { launcher: root?.querySelector<HTMLElement>(".l") ?? null, panel: root?.querySelector<HTMLElement>(".p") ?? null };
   };
 
+  // 팝오버: 위젯 옆, 마우스를 올린 자리 높이에 띄운다
+  const openPop = useCallback((target: Target, y: number, pinned: boolean) => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    const pr = parts().panel?.getBoundingClientRect() ?? parts().launcher?.getBoundingClientRect();
+    if (!pr) return;
+    const onRight = pr.left + pr.width / 2 > window.innerWidth / 2;
+    const left = onRight ? Math.max(8, pr.left - POP_W - 12) : Math.min(window.innerWidth - POP_W - 8, pr.right + 12);
+    const top = Math.max(16, Math.min(y, window.innerHeight - 380));
+    setPop((cur) => ({ target, top, left, pinned: pinned || (cur?.pinned && cur.target === target) || false }));
+  }, []);
+  const closeSoon = useCallback(() => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setPop((cur) => (cur?.pinned ? cur : null)), 280);
+  }, []);
+  const keepOpen = () => { if (closeTimer.current) clearTimeout(closeTimer.current); };
+
+  useEffect(() => {
+    if (!pvWidget) return;
+    const onMsg = (e: MessageEvent) => {
+      const d = e.data;
+      if (e.origin !== location.origin || !d || d.quiry !== true || typeof d.type !== "string" || !d.type.startsWith("edit-")) return;
+      if (d.type === "edit-leave") return closeSoon();
+      const frame = parts().panel?.querySelector("iframe")?.getBoundingClientRect();
+      if (!frame || !d.rect || !(d.target in POP_TITLE)) return;
+      openPop(d.target as Target, frame.top + d.rect.y, d.type === "edit-pin");
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPop(null); };
+    window.addEventListener("message", onMsg);
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("message", onMsg); window.removeEventListener("keydown", onKey); };
+  }, [pvWidget, openPop, closeSoon]);
+
   // 런처 끌기: 놓는 자리에 따라 왼쪽, 오른쪽과 여백이 정해진다
   useEffect(() => {
     if (!pvWidget) return;
@@ -111,7 +147,9 @@ export default function ThemeEditor(p: {
       el.addEventListener("pointermove", move);
       el.addEventListener("pointerup", up, { once: true });
       setDrag(true);
+      setPop(null);
     };
+    const enter = () => { if (el) openPop("launcher", el.getBoundingClientRect().top - 200, false); };
     const attach = () => {
       const l = parts().launcher;
       if (!l || l === el) return;
@@ -120,11 +158,13 @@ export default function ThemeEditor(p: {
       el.style.touchAction = "none";
       el.setAttribute("aria-label", "런처 위치 옮기기");
       el.addEventListener("pointerdown", down);
+      el.addEventListener("mouseenter", enter);
+      el.addEventListener("mouseleave", closeSoon);
     };
     const timer = setInterval(attach, 300);
     attach();
-    return () => { clearInterval(timer); el?.removeEventListener("pointerdown", down); };
-  }, [pvWidget]);
+    return () => { clearInterval(timer); el?.removeEventListener("pointerdown", down); el?.removeEventListener("mouseenter", enter); el?.removeEventListener("mouseleave", closeSoon); };
+  }, [pvWidget, openPop, closeSoon]);
 
   async function upload(kind: "light" | "dark", file: File | undefined) {
     if (!file) return;
@@ -140,33 +180,7 @@ export default function ThemeEditor(p: {
     setMsg(null);
   }, []);
 
-  // 색 묶음이나 이미지 파일을 끌고 들어오면 위젯 위에 놓을 자리를 띄운다(위젯 화면은 iframe 이라 페이지가 직접 받는다)
-  useEffect(() => {
-    if (!pvWidget) return;
-    const accepts = (e: DragEvent) => !!e.dataTransfer && (e.dataTransfer.types.includes(COLOR_MIME) || e.dataTransfer.types.includes("Files"));
-    const enter = (e: DragEvent) => {
-      if (!accepts(e)) return;
-      const { launcher, panel } = parts();
-      if (!launcher) return;
-      const a = launcher.getBoundingClientRect(), b = panel?.getBoundingClientRect();
-      const rect = b && b.width ? new DOMRect(Math.min(a.left, b.left), Math.min(a.top, b.top), Math.max(a.right, b.right) - Math.min(a.left, b.left), Math.max(a.bottom, b.bottom) - Math.min(a.top, b.top)) : a;
-      setDrop((d) => d ?? { rect, over: false });
-    };
-    const end = () => setDrop(null);
-    window.addEventListener("dragenter", enter);
-    window.addEventListener("dragend", end);
-    window.addEventListener("drop", end);
-    return () => { window.removeEventListener("dragenter", enter); window.removeEventListener("dragend", end); window.removeEventListener("drop", end); };
-  }, [pvWidget]);
 
-  function onWidgetDrop(e: React.DragEvent) {
-    e.preventDefault();
-    setDrop(null);
-    const colors = e.dataTransfer.getData(COLOR_MIME);
-    if (colors) { try { applyPreset(JSON.parse(colors)); } catch { /* 무시 */ } return; }
-    const file = [...e.dataTransfer.files].find((f) => f.type.startsWith("image/"));
-    if (file) upload("light", file);
-  }
 
   const lp = t.launcher?.position ?? "right", lx = t.launcher?.offsetX ?? 24, ly = t.launcher?.offsetY ?? 24;
 
@@ -187,7 +201,6 @@ export default function ThemeEditor(p: {
               </label>
               {t.logo?.light && <button type="button" className="q-btn ghost" onClick={() => set("logo", { ...t.logo, light: null })}>빼기</button>}
               <span className="q-muted">png, svg, jpg, webp · 800KB 이하</span>
-              <span className="q-dropzone" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); e.stopPropagation(); setDrop(null); upload("light", [...e.dataTransfer.files].find((f) => f.type.startsWith("image/"))); }}>이미지를 끌어다 놓기</span>
             </span>
           </div>
           <label className="q-frow"><span className="lbl">이름</span><input className="q-input" value={t.name ?? ""} onChange={(e) => set("name", e.target.value)} maxLength={40} /></label>
@@ -212,9 +225,7 @@ export default function ThemeEditor(p: {
             <span className="lbl">색 묶음</span>
             <span className="q-frow-ctl q-presets">
               {PRESETS.map((c) => (
-                <button key={c[0]} type="button" className="q-preset" draggable aria-label={`색 묶음 ${c[0]}`} title={c[0]}
-                  onDragStart={(e) => { e.dataTransfer.setData(COLOR_MIME, JSON.stringify(c)); e.dataTransfer.effectAllowed = "copy"; }}
-                  onClick={() => applyPreset(c)}>
+                <button key={c[0]} type="button" className="q-preset" aria-label={`색 묶음 ${c[0]}`} title={c[0]} onClick={() => applyPreset(c)}>
                   <span style={{ background: c[0] }} /><span style={{ background: c[1] }} /><span style={{ background: c[2] }} />
                 </button>
               ))}
@@ -289,20 +300,75 @@ export default function ThemeEditor(p: {
 
       {!p.preview && <p className="q-empty" style={{ flex: "1 1 300px" }}>위젯이 없어요. 위젯과 설치에서 위젯을 추가해 주세요.</p>}
 
+      {pop && (
+        <div className="q-tpop" role="dialog" aria-label={POP_TITLE[pop.target]} style={{ top: pop.top, left: pop.left, width: POP_W }}
+          onMouseEnter={keepOpen} onMouseLeave={() => { if (!pop.pinned) closeSoon(); }} onFocus={keepOpen}>
+          <div className="q-tpop-head">
+            <strong>{POP_TITLE[pop.target]}</strong>
+            <button type="button" className="q-btn ghost icon" aria-label="닫기" onClick={() => setPop(null)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+          </div>
+          {pop.target === "brand" && <>
+            <div className="q-tpop-row">
+              <span className="lbl">로고</span>
+              <span className="ctl">
+                {t.logo?.light ? <img src={t.logo.light} alt="현재 로고" className="q-tpop-logo" /> : <span className="q-rail-logo" style={{ width: 32, height: 32, margin: 0 }} aria-hidden="true">{(t.name ?? "q").slice(0, 1)}</span>}
+                <label className="q-btn outline sm-h" style={{ cursor: "pointer" }}>파일 올리기<input type="file" className="sr-only" accept="image/png,image/svg+xml,image/jpeg,image/webp" onChange={(e) => upload("light", e.target.files?.[0])} /></label>
+                {t.logo?.light && <button type="button" className="q-btn ghost sm-h" onClick={() => set("logo", { ...t.logo, light: null })}>빼기</button>}
+              </span>
+            </div>
+            <label className="q-tpop-row"><span className="lbl">이름</span><input className="q-input sm" value={t.name ?? ""} maxLength={40} onChange={(e) => set("name", e.target.value)} /></label>
+            <label className="q-tpop-row top"><span className="lbl">인사말</span><textarea className="q-textarea" style={{ minHeight: 64 }} maxLength={200} value={t.greeting ?? ""} onChange={(e) => set("greeting", e.target.value)} /></label>
+          </>}
+          {(pop.target === "color" || pop.target === "launcher") && <>
+            <div className="q-tpop-row">
+              <span className="lbl">색 묶음</span>
+              <span className="ctl q-presets">
+                {PRESETS.map((c) => (
+                  <button key={c[0]} type="button" className="q-preset sm" aria-label={`색 묶음 ${c[0]}`} title={c[0]} aria-pressed={color("primary").toUpperCase() === c[0]} onClick={() => applyPreset(c)}>
+                    <span style={{ background: c[0] }} /><span style={{ background: c[1] }} /><span style={{ background: c[2] }} />
+                  </button>
+                ))}
+              </span>
+            </div>
+            {(pop.target === "color" ? MAIN_COLORS : MAIN_COLORS.slice(0, 1)).map(([k, label]) => (
+              <div key={k} className="q-tpop-row">
+                <span className="lbl" id={`pc-${k}`}>{label}</span>
+                <span className="ctl">
+                  <input type="color" className="q-swatch" value={/^#[0-9a-f]{6}$/i.test(color(k)) ? color(k) : "#000000"} onChange={(e) => setColor(k, e.target.value.toUpperCase())} aria-labelledby={`pc-${k}`} />
+                  <input className="q-input sm q-mono" value={color(k)} onChange={(e) => setColor(k, e.target.value)} aria-labelledby={`pc-${k}`} />
+                </span>
+              </div>
+            ))}
+            {ratio != null && <div className="q-tpop-row"><span className="lbl">글자 대비</span>{ratio >= 4.5 ? <span className="q-chip success">{ratio.toFixed(1)}:1 통과</span> : <span className="q-chip danger">{ratio.toFixed(1)}:1, 4.5:1 미만</span>}</div>}
+          </>}
+          {pop.target === "launcher" && <>
+            <div className="q-tpop-row">
+              <span className="lbl">위치</span>
+              <div className="q-tabs" role="tablist" aria-label="런처 위치">
+                {(["left", "right"] as const).map((pos) => (
+                  <button key={pos} type="button" role="tab" className="q-tab" aria-selected={lp === pos} onClick={() => set("launcher", { ...t.launcher, position: pos })}>{pos === "left" ? "왼쪽 아래" : "오른쪽 아래"}</button>
+                ))}
+              </div>
+            </div>
+            <div className="q-tpop-row">
+              <span className="lbl">여백</span>
+              <span className="ctl">
+                <input aria-label="가로 여백" className="q-input sm q-num" type="number" min={0} max={200} value={lx} onChange={(e) => set("launcher", { ...t.launcher, offsetX: clamp(Number(e.target.value)) })} style={{ width: 72, textAlign: "right" }} />
+                <input aria-label="세로 여백" className="q-input sm q-num" type="number" min={0} max={200} value={ly} onChange={(e) => set("launcher", { ...t.launcher, offsetY: clamp(Number(e.target.value)) })} style={{ width: 72, textAlign: "right" }} />
+                <span className="q-muted">px</span>
+              </span>
+            </div>
+          </>}
+        </div>
+      )}
       {drag && (
         <div className="q-guides" aria-hidden="true">
           <span className="q-guide h" style={{ bottom: ly + LAUNCHER / 2, [lp]: 0, width: lx }} />
           <span className="q-guide-lbl" style={{ bottom: ly + LAUNCHER / 2 + 6, [lp]: Math.max(4, lx / 2 - 30) }}>가로 {lx}px</span>
           <span className="q-guide v" style={{ bottom: 0, [lp]: lx + LAUNCHER / 2, height: ly }} />
           <span className="q-guide-lbl" style={{ bottom: Math.max(4, ly / 2 - 10), [lp]: lx + LAUNCHER / 2 + 8 }}>세로 {ly}px</span>
-        </div>
-      )}
-      {drop && (
-        <div className={`q-dropover${drop.over ? " over" : ""}`} style={{ left: drop.rect.left - 8, top: drop.rect.top - 8, width: drop.rect.width + 16, height: drop.rect.height + 16 }}
-          onDragOver={(e) => { e.preventDefault(); if (!drop.over) setDrop({ ...drop, over: true }); }}
-          onDragLeave={() => setDrop({ ...drop, over: false })}
-          onDrop={onWidgetDrop}>
-          <span className="q-chip brand">여기에 놓기</span>
         </div>
       )}
     </div>

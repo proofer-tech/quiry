@@ -166,3 +166,7 @@ html, body { height: 100%; margin: 0; background: transparent; }
   .qw-main { padding: 0 12px 12px; }
   .qw-otp { gap: 4px; }
 }
+
+/* 테마 편집기 미리보기: 고칠 수 있는 자리 */
+[data-edit] { cursor: pointer; border-radius: var(--q-radius-control); transition: box-shadow .12s; }
+[data-edit]:hover { box-shadow: 0 0 0 2px var(--q-surface), 0 0 0 4px var(--q-primary); }
