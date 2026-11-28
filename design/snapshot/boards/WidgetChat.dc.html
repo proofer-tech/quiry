@@ -99,8 +99,11 @@ body{margin:0}
 .qw-meta{display:flex;align-items:center;gap:6px;font-size:var(--q-fs-meta);color:var(--q-ink-sub);font-variant-numeric:tabular-nums}
 .qw-meta strong{color:var(--q-ink);font-weight:400}
 .qw-bubble{max-width:100%;padding:10px 14px;border-radius:var(--q-radius-bubble);background:var(--q-surface-soft);color:var(--q-ink);font-size:var(--q-fs-bubble);line-height:1.6;white-space:pre-wrap}
-.qw-msg:not(.me) .qw-bubble{border-bottom-left-radius:4px}
-.qw-msg.me .qw-bubble{background:var(--q-primary);color:var(--q-on-primary);border-bottom-right-radius:4px}
+.qw-bubbles{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:100%}
+.qw-msg.me .qw-bubbles{align-items:flex-end}
+.qw-msg:not(.me) .qw-bubble:last-child{border-bottom-left-radius:4px}
+.qw-msg.me .qw-bubble{background:var(--q-primary);color:var(--q-on-primary)}
+.qw-msg.me .qw-bubble:last-child{border-bottom-right-radius:4px}
 .qw-notify{display:flex;flex-direction:column;gap:12px;padding:16px;border:var(--q-line-w) solid var(--q-line);border-radius:var(--q-radius-card);background:var(--q-surface)}
 .qw-notify h2{margin:0;font-size:15px;font-weight:700;letter-spacing:var(--q-tracking-tight)}
 .qw-notify p{margin:0;font-size:var(--q-fs-help);line-height:1.5;color:var(--q-ink-sub)}
@@ -145,7 +148,7 @@ body{margin:0}
     <div class="qw-msg me">
       <div class="b">
         <div class="qw-meta"><time datetime="2026-11-27T13:52">오후 1:52</time></div>
-        <div class="qw-bubble">안녕하세요. 다음 달 조직 진단을 받고 싶은데 12월 둘째 주에 시작할 수 있을까요? 회사 소개 자료는 메일로 보냈습니다.</div>
+        <div class="qw-bubbles"><div class="qw-bubble">안녕하세요. 다음 달 조직 진단을 받고 싶은데 12월 둘째 주에 시작할 수 있을까요?</div><div class="qw-bubble">회사 소개 자료는 메일로 보냈습니다.</div></div>
       </div>
     </div>
 
@@ -166,7 +169,7 @@ body{margin:0}
       <span class="qw-av" aria-hidden="true">이</span>
       <div class="b">
         <div class="qw-meta"><strong>이지원</strong><time datetime="2026-11-27T14:14">오후 2:14</time></div>
-        <div class="qw-bubble">자료 확인했습니다. 내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.</div>
+        <div class="qw-bubbles"><div class="qw-bubble">자료 확인했습니다.</div><div class="qw-bubble">내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.</div><div class="qw-bubble">혹시 선호하시는 미팅 요일이 있으면 알려 주세요.</div></div>
       </div>
     </div>
   </div>

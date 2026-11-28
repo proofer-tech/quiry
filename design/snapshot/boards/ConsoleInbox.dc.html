@@ -133,8 +133,11 @@ select.q-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor
 .q-msg-meta{display:flex;align-items:center;gap:6px;font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
 .q-msg-meta b{color:var(--q-ink)}
 .q-bubble{max-width:100%;padding:10px 14px;border-radius:var(--q-radius-bubble);background:var(--q-surface-soft);color:var(--q-ink);font-size:var(--q-fs-bubble);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-.q-msg:not(.me) .q-bubble{border-bottom-left-radius:4px;background:var(--q-primary);color:var(--q-on-primary)}
-.q-msg.me .q-bubble{border-bottom-right-radius:4px}
+.q-bubbles{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:100%}
+.q-msg.me .q-bubbles{align-items:flex-end}
+.q-msg:not(.me) .q-bubble{background:var(--q-primary);color:var(--q-on-primary)}
+.q-msg:not(.me) .q-bubble:last-child{border-bottom-left-radius:4px}
+.q-msg.me .q-bubble:last-child{border-bottom-right-radius:4px}
 .q-msg-foot{font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
 .q-memo{display:flex;flex-direction:column;gap:6px;padding:12px 16px;border-radius:var(--q-radius-field);background:var(--q-memo-soft)}
 .q-memo-head{display:flex;align-items:center;gap:6px;font-size:var(--q-fs-meta);font-weight:400;color:var(--q-memo)}
@@ -278,7 +281,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
               <span class="q-av sm" aria-hidden="true">김</span>
               <div class="q-msg-body">
                 <div class="q-msg-meta"><b>김서연</b><time datetime="2026-11-27T13:52">오후 1:52</time><span>· proofer.tech/consulting</span></div>
-                <div class="q-bubble">안녕하세요. 다음 달 조직 진단을 받고 싶은데 12월 둘째 주에 시작할 수 있을까요? 회사 소개 자료는 메일로 보냈습니다.</div>
+                <div class="q-bubbles"><div class="q-bubble">안녕하세요. 다음 달 조직 진단을 받고 싶은데 12월 둘째 주에 시작할 수 있을까요?</div><div class="q-bubble">회사 소개 자료는 메일로 보냈습니다.</div></div>
               </div>
             </div>
 
@@ -292,7 +295,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
             <div class="q-msg me">
               <div class="q-msg-body">
                 <div class="q-msg-meta"><b>이지원</b><time datetime="2026-11-27T14:14">오후 2:14</time></div>
-                <div class="q-bubble">자료 확인했습니다. 내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.</div>
+                <div class="q-bubbles"><div class="q-bubble">자료 확인했습니다.</div><div class="q-bubble">내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.</div><div class="q-bubble">혹시 선호하시는 미팅 요일이 있으면 알려 주세요.</div></div>
                 <span class="q-msg-foot">이메일 알림 보냄 · 오후 2:17</span>
               </div>
             </div>
