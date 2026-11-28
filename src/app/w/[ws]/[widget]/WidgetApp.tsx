@@ -95,6 +95,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
   const [convs, setConvs] = useState<Conv[]>([]);
   const [view, setView] = useState<View>({ name: "home" });
   const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [convLoading, setConvLoading] = useState(false);
   const [ops, setOps] = useState<Op[]>([]);
   const [panelOpen, setPanelOpen] = useState(false);
   const meta = useRef<{ spot?: string; page_url?: string }>({});
@@ -228,7 +229,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
 
   const openConv = (id: string | null) => {
     setMsgs([]); setOps([]); setView({ name: "conv", id });
-    if (id) loadConv(id).catch(() => setView({ name: "home" }));
+    if (id) { setConvLoading(true); loadConv(id).catch(() => setView({ name: "home" })).finally(() => setConvLoading(false)); }
   };
   // 열쇠(quiry_key)가 있으면 서버가 확인한다: 맞으면 이 기기를 그 연락처에 붙여 열고, 만료면 이메일을 채운 확인 화면으로, 틀리면 홈에 머문다
   const openLinked = (id: string, key?: string) => {
@@ -310,7 +311,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
             <button className="qw-icon" aria-label="위젯 닫기" onClick={close}>{Icon.close}</button>
           </header>
           <main className="qw-main">
-            {!ready && <p className="qw-help" aria-live="polite"><span className="qw-dots" aria-hidden="true"><i /><i /><i /></span>불러오는 중</p>}
+            {!ready && <HomeSkeleton />}
             {ready && ongoing[0] && (
               <section className="qw-card">
                 <h2>진행 중인 문의</h2>
@@ -366,7 +367,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
       {view.name === "conv" && (
         <Conversation
           key={view.id ?? "new"}
-          theme={theme} id={view.id} msgs={msgs} ops={ops} identities={identities} status={status} preview={preview}
+          theme={theme} id={view.id} loading={convLoading} msgs={msgs} ops={ops} identities={identities} status={status} preview={preview}
           onBack={() => { setView(ongoing.length > 1 || closed.length ? { name: "list" } : { name: "home" }); refreshList().catch(() => {}); }} onClose={close}
           send={async (body) => {
             const r = await api<{ conversation_id: string }>("send", { conversation_id: view.id, body, spot: meta.current.spot, page_url: meta.current.page_url });
@@ -446,7 +447,7 @@ function ListView(p: { preview?: boolean; convs: Conv[]; ongoing: Conv[]; closed
           <button role="tab" aria-selected={tab === "ongoing"} onClick={() => setTab("ongoing")}>진행 중 {p.ongoing.length}</button>
           <button role="tab" aria-selected={tab === "closed"} onClick={() => setTab("closed")}>종료 {p.closed.length}</button>
         </div>
-        {!p.ready && <p className="qw-help" aria-live="polite"><span className="qw-dots" aria-hidden="true"><i /><i /><i /></span>불러오는 중</p>}
+        {!p.ready && <RowsSkeleton n={3} />}
         {p.ready && rows.length > 0 && (
           <section className="qw-card" style={{ display: "flex", flexDirection: "column" }}>
             {rows.map((c, i) => (
@@ -481,7 +482,7 @@ function Bar({ title, sub, onBack, onClose, preview, back = "뒤로" }: { title:
 }
 
 function Conversation(p: {
-  theme: Theme; id: string | null; msgs: Msg[]; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
+  theme: Theme; id: string | null; loading?: boolean; msgs: Msg[]; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
   onBack: () => void; onClose: () => void; send: (body: string) => Promise<void>;
   addIdentity: (kind: string, value: string) => Promise<{ needs_verification: boolean }>;
 }) {
@@ -556,6 +557,7 @@ function Conversation(p: {
     <>
       <Bar back="내 문의로 돌아가기" title={p.theme.name ?? ""} sub={p.status} onBack={p.onBack} onClose={p.onClose} preview={p.preview} />
       <div className="qw-thread" aria-live="polite">
+        {p.loading && !p.msgs.length && <ThreadSkeleton />}
         {!p.id && !p.msgs.length && !local.length && (
           <div className="qw-intro"><strong>{p.theme.name}에 문의하기</strong>{p.theme.greeting}</div>
         )}
@@ -576,7 +578,7 @@ function Conversation(p: {
         <div className="qw-compose">
           <label style={{ flex: 1, display: "flex" }}>
             <span className="sr">메시지</span>
-            <textarea rows={1} placeholder={p.preview ? "미리보기에서는 보낼 수 없어요" : "메시지 입력"} value={text} maxLength={4000} disabled={p.preview}
+            <textarea rows={1} placeholder={p.preview ? "미리보기에서는 보낼 수 없어요" : "메시지 입력"} value={text} maxLength={4000} disabled={p.preview || (p.loading && !p.msgs.length)}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
           </label>
@@ -730,5 +732,57 @@ function ContactEdit(p: { preview?: boolean; current: Identity | null; onBack: (
         <button className="qw-btn block" disabled={!value.trim() || busy} aria-busy={busy || undefined} onClick={go}>저장</button>
       </div>
     </>
+  );
+}
+
+
+// 스켈레톤(보드 SkeletonWidget*): 300ms 안에 끝나면 보이지 않는다
+const Sk = ({ w, h, c, t, r }: { w?: number | string; h?: number; c?: boolean; t?: boolean; r?: string }) => <span className={`qw-sk${c ? " c" : ""}${t ? " t" : ""}`} style={{ width: w, height: h, borderRadius: r }} />;
+const SkMsgs = ({ me, w, name }: { me?: boolean; w: number[]; name: number }) => (
+  <div className={`qw-msg${me ? " me" : ""}`} aria-hidden="true">
+    {!me && <Sk c w={28} h={28} />}
+    <div className="b" style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: me ? "flex-end" : undefined }}>
+      <Sk t w={name} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: me ? "flex-end" : undefined }}>
+        {w.map((x, i) => <Sk key={i} w={x} h={40} r={me ? "16px 4px 16px 16px" : "4px 16px 16px 16px"} />)}
+      </div>
+    </div>
+  </div>
+);
+function ThreadSkeleton() {
+  return (
+    <div className="qw-skw" aria-busy="true">
+      <span className="sr" role="status">대화를 불러오는 중</span>
+      <div className="qw-marker" aria-hidden="true"><Sk t w={104} /></div>
+      <SkMsgs me name={56} w={[240, 160]} /><SkMsgs name={96} w={[220]} /><SkMsgs me name={56} w={[200]} /><SkMsgs name={96} w={[250]} />
+    </div>
+  );
+}
+function RowsSkeleton({ n }: { n: number }) {
+  return (
+    <section className="qw-card qw-skw" aria-busy="true">
+      <span className="sr" role="status">불러오는 중</span>
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} className="qw-row" style={{ pointerEvents: "none" }} aria-hidden="true">
+          <Sk c w={28} h={28} />
+          <span className="body"><span className="head"><Sk w={56 + i * 8} /><span style={{ flex: 1 }} /><Sk t w={44} /></span><Sk w={`${92 - i * 10}%`} /><Sk w={`${60 - i * 5}%`} /></span>
+        </div>
+      ))}
+    </section>
+  );
+}
+function HomeSkeleton() {
+  return (
+    <div className="qw-skw" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <span className="sr" role="status">불러오는 중</span>
+      <section className="qw-card" aria-hidden="true">
+        <div style={{ padding: "2px 0 10px" }}><Sk t w={88} /></div>
+        <div className="qw-row" style={{ pointerEvents: "none" }}>
+          <Sk c w={28} h={28} />
+          <span className="body"><span className="head"><Sk w={56} /><span style={{ flex: 1 }} /><Sk t w={44} /></span><Sk w="92%" /><Sk w="58%" /></span>
+        </div>
+      </section>
+      <section aria-hidden="true"><Sk w="100%" h={48} r="12px" /></section>
+    </div>
   );
 }

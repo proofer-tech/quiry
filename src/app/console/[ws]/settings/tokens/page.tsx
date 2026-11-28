@@ -11,9 +11,13 @@ const BASE = process.env.PUBLIC_BASE_URL ?? "https://quiry.vercel.app";
 export default async function Tokens({ params }: { params: Promise<{ ws: string }> }) {
   const { ws } = await params;
   const ctx = await settingsCtx(ws, "api_token.manage", "settings/tokens");
-  const list = must(await db().from("api_tokens").select("id,name,permission_keys,last_used_at,revoked_at,created_at,creator:accounts(email)")
-    .eq("workspace_id", ctx.workspace.id).order("created_at", { ascending: false })) as unknown as Tok[];
-  const perms = must(await db().from("permissions").select("key,area,description").order("key")) as { key: string; area: string; description: string }[];
+  const [lr, pr] = await Promise.all([
+    db().from("api_tokens").select("id,name,permission_keys,last_used_at,revoked_at,created_at,creator:accounts(email)")
+      .eq("workspace_id", ctx.workspace.id).order("created_at", { ascending: false }),
+    db().from("permissions").select("key,area,description").order("key"),
+  ]);
+  const list = must(lr) as unknown as Tok[];
+  const perms = must(pr) as { key: string; area: string; description: string }[];
 
   const cmd = `claude mcp add --transport http quiry ${BASE}/api/mcp --header "Authorization: Bearer <토큰>"`;
   const desc = new Map(perms.map((p) => [p.key, p.description]));

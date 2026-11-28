@@ -26,10 +26,11 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   const tab = TABS.some(([k]) => k === tabParam) ? tabParam! : "overview";
   const ctx = await requireAccount(ws, `/console/${ws}/contacts/${id}`);
   if (!ctx.can("contact.read")) return <div className="q-card q-shell"><div className="q-empty-page">고객을 볼 권한이 없어요. 관리자에게 권한 그룹을 요청해 주세요.</div></div>;
-  const m = await db().from("contacts").select("merged_into").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle();
+  const [m, contact, cands, members] = await Promise.all([
+    db().from("contacts").select("merged_into").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle(),
+    contactDetail(ctx, id), mergeCandidates(ctx, id), membersOf(ctx),
+  ]);
   if (m.data?.merged_into) redirect(`/console/${ws}/contacts/${m.data.merged_into}`);
-
-  const [contact, cands, members] = await Promise.all([contactDetail(ctx, id), mergeCandidates(ctx, id), membersOf(ctx)]);
   if (!contact) return <div className="q-card q-shell"><div className="q-empty-page">고객을 찾을 수 없어요.</div></div>;
   const nameOf = (aid: string | null) => { if (!aid) return null; const x = members.find((y) => y.id === aid); return x?.name ?? x?.email ?? "멤버"; };
   const ov = await contactOverview(ctx, id, nameOf);

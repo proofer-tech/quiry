@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { after } from "next/server";
 import { firstConcreteOrigin, refreshFavicon } from "@/lib/favicon";
@@ -10,6 +11,7 @@ import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
 import ConversationView from "@/components/console/ConversationView";
 import ContactPanel from "@/components/console/ContactPanel";
+import { InboxSkeleton } from "@/components/console/Skeleton";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +40,16 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
     return <div className="q-card q-shell"><div className="q-empty-page">문의를 볼 권한이 없어요. 관리자에게 권한 그룹을 요청해 주세요.</div></div>;
   }
 
+  // 필터, 탭, 검색, 문의 선택은 주소만 바꾸므로 key 로 경계를 새로 열어 스켈레톤이 다시 뜬다
+  return (
+    <Suspense key={JSON.stringify([filter, status, sp.w, sp.c, sp.q])} fallback={<InboxSkeleton filters={FILTERS.filter(([k]) => all || k === "mine" || k === "unread").map(([, l]) => l)} />}>
+      <InboxBody ctx={ctx} ws={ws} sp={sp} filter={filter} status={status} all={all} base={base} href={href} />
+    </Suspense>
+  );
+}
+
+type Ctx = Awaited<ReturnType<typeof requireAccount>>;
+async function InboxBody({ ctx, ws, sp, filter, status, all, base, href }: { ctx: Ctx; ws: string; sp: SP; filter: Filter; status: Status; all: boolean; base: string; href: (o: Partial<SP>) => string }) {
   const [rows, cnt, widgets, members, detail] = await Promise.all([
     listConversations(ctx, { filter, status, widget: sp.w ?? null, q: sp.q ?? null }),
     counts(ctx),

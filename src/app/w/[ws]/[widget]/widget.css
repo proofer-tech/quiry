@@ -176,3 +176,13 @@ html, body { height: 100%; margin: 0; background: transparent; }
 /* 테마 편집기 미리보기: 고칠 수 있는 자리 */
 [data-edit] { cursor: pointer; border-radius: var(--q-radius-control); transition: box-shadow .12s; }
 [data-edit]:hover { box-shadow: 0 0 0 2px var(--q-surface), 0 0 0 4px var(--q-primary); }
+
+/* 스켈레톤: 토큰 하나, 1.4초 깜빡임, 300ms 안에 끝나면 보이지 않는다 */
+.qw { --q-skeleton: #ECEEF3; }
+.qw-sk { display: block; flex: none; height: 12px; border-radius: 6px; background: var(--q-skeleton); animation: qw-sk-pulse 1.4s ease-in-out infinite; }
+.qw-sk.c { border-radius: 50%; }
+.qw-sk.t { height: 10px; }
+.qw-skw { animation: qw-sk-late 0s linear 300ms backwards; }
+@keyframes qw-sk-pulse { 50% { opacity: .5; } }
+@keyframes qw-sk-late { from { visibility: hidden; } to { visibility: visible; } }
+@media (prefers-reduced-motion: reduce) { .qw-sk { animation: none; } }

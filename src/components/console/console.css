@@ -600,3 +600,16 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 .tip { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 6; width: max-content; max-width: 260px; padding: 8px 10px; border-radius: 8px; background: #0B1020; color: #fff; font-size: 12.5px; line-height: 1.5; font-weight: 400; white-space: normal; pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s; }
 .tip::after { content: ""; position: absolute; left: 14px; top: 100%; border: 5px solid transparent; border-top-color: #0B1020; }
 .tipw:hover > .tip, .tipw:focus-within > .tip { opacity: 1; transform: none; }
+
+/* 스켈레톤: 토큰 하나, 1.4초 깜빡임, 300ms 안에 끝나면 보이지 않는다 */
+.qc, .qc-login { --q-skeleton: #ECEEF3; }
+.q-sk { display: block; flex: none; height: 12px; border-radius: 6px; background: var(--q-skeleton); animation: q-sk-pulse 1.4s ease-in-out infinite; }
+.q-sk.c { border-radius: 50%; }
+.q-sk.t { height: 10px; }
+.q-sk-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.q-sk-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; }
+.q-skw { display: contents; }
+.q-skw > * { animation: q-sk-late 0s linear 300ms backwards; }
+@keyframes q-sk-pulse { 50% { opacity: .5; } }
+@keyframes q-sk-late { from { visibility: hidden; } to { visibility: visible; } }
+@media (prefers-reduced-motion: reduce) { .q-sk { animation: none; } }

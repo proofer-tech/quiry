@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { requireAccount } from "@/lib/console-auth";
 import { membersOf } from "@/lib/console-data";
@@ -5,6 +6,7 @@ import { contactsIndex, savedSearches, sitesOf, VIEWS, fmtDuration, type Contact
 import { fmtShort, initial } from "@/components/console/fmt";
 import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
+import { ContactsBodySkeleton } from "@/components/console/Skeleton";
 import AutoForm from "@/components/console/crm/AutoForm";
 import { deleteSearch, saveSearch } from "./actions";
 
@@ -29,6 +31,25 @@ export default async function Contacts({ params, searchParams }: { params: Promi
   const ctx = await requireAccount(ws, `/console/${ws}/contacts`);
   if (!ctx.can("contact.read")) return <div className="q-card q-shell"><div className="q-empty-page">고객을 볼 권한이 없어요. 관리자에게 권한 그룹을 요청해 주세요.</div></div>;
 
+  return (
+    <Suspense key={JSON.stringify(sp)} fallback={<ContactsFallback />}>
+      <ContactsBody ws={ws} sp={sp} ctx={ctx} />
+    </Suspense>
+  );
+}
+
+// 조회 중에는 표 몸통만 스켈레톤으로 둔다(필터 열은 조회 결과가 있어야 그려진다)
+function ContactsFallback() {
+  return (
+    <div className="q-card q-shell q-crm">
+      <aside className="q-fside" aria-hidden="true" />
+      <section className="q-res" aria-label="고객 목록"><header className="q-res-head"><h1>고객</h1></header><ContactsBodySkeleton /></section>
+    </div>
+  );
+}
+
+type Ctx = Awaited<ReturnType<typeof requireAccount>>;
+async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   const f: ContactQuery = {
     q: one(sp.q), sites: list(sp.site), status: list(sp.st), who: list(sp.who), seen: one(sp.seen), contact: list(sp.ct), src: list(sp.src),
     first: one(sp.first), view: one(sp.view) ?? "all", sort: one(sp.sort) ?? "seen",
