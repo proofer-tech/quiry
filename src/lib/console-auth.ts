@@ -54,14 +54,33 @@ export async function requireAccount(wsSlug: string, next?: string): Promise<Con
     ws.owner_account_id = user.id;
   }
 
-  const member = must(await db().from("memberships").select("status").eq("workspace_id", ws.id).eq("account_id", user.id).maybeSingle()) as { status: string } | null;
+  let member = must(await db().from("memberships").select("status").eq("workspace_id", ws.id).eq("account_id", user.id).maybeSingle()) as { status: string } | null;
   const isOwner = ws.owner_account_id === user.id;
+  if (!isOwner && !member && email) member = await acceptInvitation(ws.id, user.id, email);
   if (!isOwner && member?.status !== "active") redirect("/console?denied=1");
 
   const keys = await rpc<string[] | { account_permissions: string }[]>("account_permissions", { p_account: user.id, p_ws: ws.id });
   const permissions = new Set((keys as unknown[]).map((k) => (typeof k === "string" ? k : (k as { account_permissions: string }).account_permissions)));
   const account = must(await db().from("accounts").select("id,email,name,avatar_url").eq("id", user.id).single()) as ConsoleCtx["account"];
   return { account, workspace: ws, permissions, isOwner, can: (k) => isOwner || permissions.has(k) };
+}
+
+// 초대 수락: 같은 이메일로 온 유효한 초대가 있으면 구성원과 권한 그룹을 만든다(정지된 구성원은 되살리지 않는다)
+async function acceptInvitation(wsId: string, accountId: string, email: string): Promise<{ status: string } | null> {
+  const inv = must(await db().from("invitations").select("id,group_ids,invited_by").eq("workspace_id", wsId).eq("email", email.toLowerCase())
+    .is("accepted_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle()) as
+    { id: string; group_ids: string[]; invited_by: string | null } | null;
+  if (!inv) return null;
+  // 레이아웃과 화면이 동시에 부를 수 있어 멱등으로 처리
+  await db().from("memberships").upsert({ workspace_id: wsId, account_id: accountId, status: "active" }, { onConflict: "workspace_id,account_id", ignoreDuplicates: true });
+  const groups = must(await db().from("permission_groups").select("id").eq("workspace_id", wsId).in("id", inv.group_ids.length ? inv.group_ids : ["00000000-0000-0000-0000-000000000000"])) as { id: string }[];
+  if (groups.length) await db().from("membership_groups").upsert(groups.map((g) => ({ workspace_id: wsId, account_id: accountId, group_id: g.id })), { onConflict: "workspace_id,account_id,group_id", ignoreDuplicates: true });
+  const acc = must(await db().from("invitations").update({ accepted_at: new Date().toISOString() }).eq("id", inv.id).is("accepted_at", null).select("id")) as { id: string }[];
+  if (acc.length) await rpc("emit_event", {
+    p_ws: wsId, p_type: "member.joined", p_agg_type: "account", p_agg_id: accountId,
+    p_actor: { type: "operator", id: accountId }, p_payload: { invitation_id: inv.id, group_ids: groups.map((g) => g.id), visibility: "internal" },
+  });
+  return { status: "active" };
 }
 
 export async function requirePermission(ctx: ConsoleCtx, key: string) {
