@@ -1,5 +1,6 @@
 import "server-only";
 import { db, must, type EventRow } from "../db";
+import { loadMailCtx } from "../mail";
 import {
   BASE_URL, adaptersOf, beginPending, createNotification, defaultDeps, deliver, finishPending, getState, loadWorkspace,
   readSettings, reschedule, type DeliveryPlan, type Deps,
@@ -86,8 +87,8 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
   // 마지막 읽음 뒤, 그리고 지난번 알림에 이미 담긴 것은 빼고
   const floor = new Date(new Date(conv.created_at).getTime() - 1000).toISOString();
   const since = [conv.contact_last_read_at, st.last_sent_at, floor].filter(Boolean).sort().pop()!;
-  const msgs = must(await db().from("messages").select("body,created_at").eq("conversation_id", convId)
-    .eq("sender_type", "operator").eq("kind", "message").gt("created_at", since).order("created_at")) as { body: string; created_at: string }[];
+  const msgs = must(await db().from("messages").select("body,created_at,sender_account_id").eq("conversation_id", convId)
+    .eq("sender_type", "operator").eq("kind", "message").gt("created_at", since).order("created_at")) as { body: string; created_at: string; sender_account_id: string | null }[];
   if (!msgs.length) {
     await finishPending("contact_notify_state", convId, now, false);
     return { result: "nothing_to_send" as const };
@@ -113,12 +114,16 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
     const w = must(await db().from("widgets").select("allowed_origins").eq("id", conv.widget_id).maybeSingle()) as { allowed_origins: string[] } | null;
     fallback = w?.allowed_origins?.[0] ?? null;
   }
+  const mail = await loadMailCtx(ws.id, convId);
+  const aids = [...new Set(msgs.map((m) => m.sender_account_id).filter(Boolean))] as string[];
+  const accs = aids.length ? ((await db().from("accounts").select("id,name").in("id", aids)).data ?? []) as { id: string; name: string | null }[] : [];
+  const replies = msgs.map((m) => ({ name: accs.find((a) => a.id === m.sender_account_id)?.name ?? ws.name, at: m.created_at, body: m.body.slice(0, 1000) }));
   const { row, created } = await createNotification({
     workspace_id: ws.id, type: "message.from_operator", audience: "contact", conversation_id: convId,
     recipient_account_id: null, recipient_contact_id: conv.contact_id,
     payload: {
       batch_key: st.pending_since, workspace_name: ws.name, title: `${ws.name} 답변 ${msgs.length}건`,
-      lines: msgs.map((m) => m.body.slice(0, 1000)), url: openLink(conv.page_url, fallback, convId), message_count: msgs.length,
+      lines: msgs.map((m) => m.body.slice(0, 1000)), url: openLink(conv.page_url, fallback, convId), message_count: msgs.length, mail, replies,
     },
   });
   const deliveries = created ? await deliver(row, plans, deps) : [];

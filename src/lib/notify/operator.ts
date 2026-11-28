@@ -1,5 +1,6 @@
 import "server-only";
 import { db, must, rpc, type EventRow } from "../db";
+import { loadMailCtx } from "../mail";
 import {
   BASE_URL, adaptersOf, beginPending, contactLabel, createNotification, defaultDeps, deliver, finishPending, getState,
   loadWorkspace, readSettings, type DeliveryPlan, type Deps,
@@ -69,6 +70,8 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
   const lines = msgs.slice(-5).map((m) => m.body.slice(0, 400));
   if (!lines.length) lines.push("새 문의가 왔어요");
 
+  const mail = await loadMailCtx(ws.id, convId);
+  const msgTimes = msgs.map((m) => m.created_at);
   for (const acct of recipients) {
     if (viewers.has(acct)) { report.push({ account: acct, skipped: "viewing" }); continue; }
     const subs = must(await db().from("subscriptions").select("id,adapter_id,target,notification_types").eq("workspace_id", ws.id)
@@ -84,6 +87,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
         batch_key: st.pending_since, workspace_name: ws.name,
         title: isNew ? `새 문의: ${who}` : `${who} 님의 새 메시지 ${msgs.length}건`,
         lines, url: `${BASE_URL()}/console/${ws.slug}/inbox?f=all&c=${convId}`, contact_label: who,
+        is_new: isNew, mail, times: msgTimes, settings_url: `${BASE_URL()}/console/${ws.slug}/settings/notifications`,
       },
     });
     if (!created) { report.push({ account: acct, skipped: "duplicate" }); continue; }

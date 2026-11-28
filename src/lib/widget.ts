@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { db, must, rpc } from "./db";
 import { mergeTheme, type Theme } from "./theme";
-import { sendMail, mailShell, esc } from "./mail";
+import { sendMail, mailLayout, esc } from "./mail";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -77,11 +77,17 @@ export async function startVerification(v: Visitor, kind: "email" | "phone", val
     workspace_id: v.workspace.id, device_id: v.deviceId, kind, value, code_hash: hashCode(code),
   }).select("id").single());
   const brand = v.workspace.name;
+  const logo = (v.workspace.theme as { logo?: { light?: string | null } } | null)?.logo?.light ?? null;
+  const digits = [...code].map((d) => `<td width="52" height="64" align="center" valign="middle" style="width:52px;height:64px;border-radius:10px;border:1px solid #E9EBF2;background:#F6F7FA;color:#0B1020;font-size:28px;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace">${esc(d)}</td><td width="8"></td>`).join("");
   await sendMail({
     to: value,
-    subject: `[${brand}] 확인 코드 ${code}`,
-    text: `확인 코드: ${code}\n10분 동안 쓸 수 있어요. 요청하지 않았다면 이 메일은 무시해 주세요.`,
-    html: mailShell(`<p>아래 확인 코드를 입력해 주세요.</p><p style="font-size:28px;font-weight:400;letter-spacing:.2em;margin:8px 0">${esc(code)}</p><p style="color:#5B6172">10분 동안 쓸 수 있어요. 요청하지 않았다면 이 메일은 무시해 주세요.</p>`, brand),
+    subject: `${brand} 확인 코드 ${code}`,
+    text: `확인 코드: ${code}\n문의 창에 입력해 주세요. 10분 동안 쓸 수 있어요.\n요청하지 않았다면 이 메일은 무시해 주세요. 코드를 다른 사람에게 알려 주지 마세요.`,
+    html: mailLayout({
+      brand: { name: brand, logo }, preheader: "10분 안에 입력해 주세요.", title: "확인 코드",
+      body: `<table role="presentation" cellpadding="0" cellspacing="0" aria-label="확인 코드 ${esc(code)}" style="margin:0 0 16px"><tr>${digits}</tr></table><p style="margin:0;color:#5B6172">문의 창에 입력해 주세요. 10분 동안 쓸 수 있어요.</p>`,
+      footNote: "요청하지 않았다면 이 메일은 무시해 주세요. 코드를 다른 사람에게 알려 주지 마세요.", sentBy: "로 보냄",
+    }),
   });
 }
 
