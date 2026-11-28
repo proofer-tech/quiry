@@ -4,6 +4,7 @@ import { unreadTotal } from "@/lib/console-data";
 import { mergeTheme, themeCss } from "@/lib/theme";
 import RealtimeBridge from "@/components/console/RealtimeBridge";
 import NavLink from "@/components/console/NavLink";
+import { Popover } from "@/components/console/Popover";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
 
@@ -30,17 +31,16 @@ export default async function ConsoleLayout({ children, params }: { children: Re
         <NavLink href={`${base}/contacts`} label="고객" icon="contacts" />
         <div className="q-rail-spacer" />
         <NavLink href={`${base}/settings`} label="설정" icon="settings" />
-        <details className="q-me">
-          <summary aria-label={`내 계정, ${me}`}>
+        <Popover className="q-me" summary={<summary aria-label={`내 계정, ${me}`}>
             <span className="q-av sm">{ctx.account.avatar_url ? <img src={ctx.account.avatar_url} alt="" /> : me.slice(0, 1).toUpperCase()}</span>
-          </summary>
+          </summary>}>
           <div className="q-pop">
             <strong>{me}</strong>
             <small>{ctx.account.email}</small>
             <small>{ctx.workspace.name}{ctx.isOwner ? " · 소유자" : ""}</small>
             <form action="/auth/logout" method="post" style={{ marginTop: 8 }}><button className="q-btn outline">로그아웃</button></form>
           </div>
-        </details>
+        </Popover>
       </nav>
       <div className="qc-main">{children}</div>
     </div>

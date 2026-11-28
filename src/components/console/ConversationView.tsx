@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { consoleApi } from "./api";
+import { Popover } from "./Popover";
 import { fmtDay, fmtFull, fmtTime, initial } from "./fmt";
 import Icon from "./Icon";
 
@@ -91,12 +92,11 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
             {members.map((m) => <option key={m.id} value={m.id}>담당 {m.name ?? m.email}{m.id === me ? " (나)" : ""}</option>)}
           </select>
           {perms.status && c.status !== "closed" && (
-            <details className="q-menu">
-              <summary className="q-btn outline">보류<Icon name="chevronDown" /></summary>
+            <Popover className="q-menu" summary={<summary className="q-btn outline">보류<Icon name="chevronDown" /></summary>}>
               <div className="q-pop">
                 {SNOOZE.map(([label, h]) => <button key={label} className="q-pop-item" onClick={() => run("status", { status: "snoozed", until: snoozeUntil(h) })}>{label}</button>)}
               </div>
-            </details>
+            </Popover>
           )}
           {perms.status && (c.status === "closed"
             ? <button className="q-btn outline" disabled={busy} aria-busy={busy} onClick={() => run("status", { status: "open" })}>다시 열기</button>

@@ -3,6 +3,7 @@ import { db, must } from "@/lib/db";
 import { esc, mailShell, sendMail } from "@/lib/mail";
 import { normEmail } from "@/lib/identity";
 import { audit, done, settingsCtx, str } from "@/lib/settings";
+import { Popover } from "@/components/console/Popover";
 
 export const dynamic = "force-dynamic";
 
@@ -124,15 +125,14 @@ export default async function Members({ params, searchParams }: { params: Promis
                       <span className="q-frow-ctl" style={{ gap: 6 }}>
                         {(byAcct.get(m.account_id) ?? []).length ? (byAcct.get(m.account_id) ?? []).map((g) => <span key={g} className="q-chip">{gname.get(g)}</span>) : <span className="none">없음</span>}
                         {ctx.can("permission_group.assign") && (
-                          <details className="q-gpop">
-                            <summary className="q-btn ghost xs" aria-haspopup="true">바꾸기</summary>
+                          <Popover className="q-gpop" summary={<summary className="q-btn ghost xs" aria-haspopup="true">바꾸기</summary>}>
                             <form action={assign} role="dialog" aria-label={`${m.account?.name ?? m.account?.email} 권한 그룹`}>
                               <input type="hidden" name="account" value={m.account_id} />
                               <span className="cap">권한 그룹</span>
                               {glist.map((g) => <label key={g.id} className="q-check"><input type="checkbox" name="groups" value={g.id} defaultChecked={(byAcct.get(m.account_id) ?? []).includes(g.id)} /> {g.name}</label>)}
                               <span className="q-actions"><button className="q-btn xs">저장</button></span>
                             </form>
-                          </details>
+                          </Popover>
                         )}
                       </span>
                     )}
