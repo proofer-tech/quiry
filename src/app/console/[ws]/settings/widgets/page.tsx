@@ -129,13 +129,13 @@ export default async function Widgets({ params, searchParams }: { params: Promis
               {manage && (
                 <section className="q-sec">
                   <h2>로그인 사이트 연결</h2>
-                  <div className="q-field"><span style={{ fontWeight: 700 }}>서명 비밀값</span>
+                  <div className="q-field"><span style={{ fontWeight: 400 }}>서명 비밀값</span>
                     <div className="q-frow-ctl" style={{ flexWrap: "nowrap", alignItems: "stretch" }}>
                       <code className="q-code" style={{ flex: 1, minWidth: 0 }}>{cur.identity_secret}</code>
                       <CopyButton label="복사" text={cur.identity_secret} />
                     </div>
                   </div>
-                  <div className="q-field"><span style={{ fontWeight: 700 }}>Node 서버 예시</span>
+                  <div className="q-field"><span style={{ fontWeight: 400 }}>Node 서버 예시</span>
                     <code className="q-code">{`import { createHmac } from "node:crypto";\nconst hash = createHmac("sha256", process.env.QUIRY_IDENTITY_SECRET).update(String(user.id)).digest("hex");\n// 브라우저: Quiry.identify({ id: user.id, email: user.email, name: user.name, hash })`}</code>
                   </div>
                   <form action={rotate} className="q-actions">

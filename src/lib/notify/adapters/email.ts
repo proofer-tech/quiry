@@ -15,7 +15,7 @@ export const emailAdapter: Adapter = {
     const p = n.payload;
     const quote = p.lines.map((l) => `<p style="margin:0 0 8px;padding:10px 12px;background:#F6F7FA;border-radius:8px;white-space:pre-wrap">${esc(l)}</p>`).join("");
     const button = (label: string) =>
-      `<p style="margin:20px 0 0"><a href="${esc(p.url)}" style="display:inline-block;padding:10px 16px;background:#344FE0;color:#fff;border-radius:6px;text-decoration:none;font-weight:700">${label}</a></p>`;
+      `<p style="margin:20px 0 0"><a href="${esc(p.url)}" style="display:inline-block;padding:10px 16px;background:#344FE0;color:#fff;border-radius:6px;text-decoration:none;font-weight:400">${label}</a></p>`;
     let subject: string, html: string, text: string;
     if (n.audience === "contact") {
       subject = `[${p.workspace_name}] 문의에 답변이 왔어요`;

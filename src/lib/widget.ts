@@ -81,7 +81,7 @@ export async function startVerification(v: Visitor, kind: "email" | "phone", val
     to: value,
     subject: `[${brand}] 확인 코드 ${code}`,
     text: `확인 코드: ${code}\n10분 동안 쓸 수 있어요. 요청하지 않았다면 이 메일은 무시해 주세요.`,
-    html: mailShell(`<p>아래 확인 코드를 입력해 주세요.</p><p style="font-size:28px;font-weight:700;letter-spacing:.2em;margin:8px 0">${esc(code)}</p><p style="color:#5B6172">10분 동안 쓸 수 있어요. 요청하지 않았다면 이 메일은 무시해 주세요.</p>`, brand),
+    html: mailShell(`<p>아래 확인 코드를 입력해 주세요.</p><p style="font-size:28px;font-weight:400;letter-spacing:.2em;margin:8px 0">${esc(code)}</p><p style="color:#5B6172">10분 동안 쓸 수 있어요. 요청하지 않았다면 이 메일은 무시해 주세요.</p>`, brand),
   });
 }
 

@@ -119,7 +119,7 @@ export default async function Groups({ params, searchParams }: { params: Promise
           {cur && (
             <div className="q-note" style={{ display: "flex", alignItems: "center", gap: 10, paddingTop: 6, paddingBottom: 6, fontSize: 14 }}>
               <span style={{ color: "var(--q-ink-sub)" }}>멤버</span>
-              <span style={{ fontWeight: 700 }}>{names.length ? names.join(", ") : "없음"}</span>
+              <span style={{ fontWeight: 400 }}>{names.length ? names.join(", ") : "없음"}</span>
               <Link href={`/console/${ws}/settings/members`} className="q-btn ghost" style={{ marginLeft: "auto" }}>멤버 추가</Link>
             </div>
           )}
