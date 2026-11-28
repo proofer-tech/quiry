@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 let client: SupabaseClient | null = null;
 
-// 앱 서버 전용 클라이언트. 테이블에는 RLS 정책이 없어서 secret key 로만 읽고 쓴다.
+// 앱 서버 전용. 쓰기는 모두 명령 함수(cmd_*)를 거쳐 이벤트가 함께 남는다.
 export function db(): SupabaseClient {
   if (client) return client;
   const url = process.env.SUPABASE_URL;
@@ -13,40 +13,28 @@ export function db(): SupabaseClient {
   return client;
 }
 
-export type Contact = {
-  id: string;
-  email: string | null;
-  name: string | null;
-  mobile: string | null;
-  external_id: string | null;
-  visitor_token: string | null;
-  last_seen_at: string | null;
-  source: string;
-  created_at: string;
-};
+export function must<T>(r: { data: T | null; error: { message: string } | null }): T {
+  if (r.error) throw new Error(r.error.message);
+  return r.data as T;
+}
 
-export type Conversation = {
-  id: string;
-  contact_id: string;
-  site: string | null;
-  spot: string | null;
-  page_url: string | null;
-  status: "open" | "closed";
-  unread: boolean;
-  public_token: string;
-  has_full_history: boolean;
-  last_message_at: string;
-  source: string;
-  created_at: string;
-};
+export async function rpc<T = unknown>(fn: string, args: Record<string, unknown>): Promise<T> {
+  return must(await db().rpc(fn, args)) as T;
+}
 
-export type Message = {
-  id: string;
-  conversation_id: string;
-  sender: "contact" | "operator" | "bot" | "system";
-  operator_email: string | null;
-  body: string;
-  emailed_at: string | null;
-  source: string;
+let workerSecret: string | null = null;
+export async function getWorkerSecret() {
+  if (!workerSecret) workerSecret = await rpc<string>("secret", { p_name: "worker_secret" });
+  return workerSecret;
+}
+
+export type EventRow = {
+  id: number;
+  workspace_id: string;
+  type: string;
+  aggregate_type: string;
+  aggregate_id: string;
+  actor: { type?: string; id?: string };
+  payload: Record<string, unknown>;
   created_at: string;
 };
