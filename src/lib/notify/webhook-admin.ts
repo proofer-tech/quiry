@@ -64,9 +64,10 @@ export async function testWebhook(wsId: string, id: string) {
   return { ok: true as const, status: r.status, response_status: r.response_status, duration_ms: r.duration_ms, error: r.error };
 }
 
+export type DeliveryItem = { id: string; status: string; last_error: string | null; response_status: number | null; duration_ms: number | null; test: boolean; created_at: string; notifications: { type: string } | null };
 export async function recentDeliveries(wsId: string, id: string) {
   must(await db().from("channel_adapters").select("id").eq("id", id).eq("workspace_id", wsId).eq("kind", "webhook").single());
-  return must(await db().from("deliveries").select("id,status,last_error,response_status,duration_ms,test,sent_at").eq("adapter_id", id).order("id", { ascending: false }).limit(20));
+  return must(await db().from("deliveries").select("id,status,last_error,response_status,duration_ms,test,created_at,notifications(type)").eq("adapter_id", id).order("created_at", { ascending: false }).limit(20)) as unknown as DeliveryItem[];
 }
 
 export async function getSecret(wsId: string, id: string) {

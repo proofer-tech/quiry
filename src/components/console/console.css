@@ -542,3 +542,25 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 .q-prow .q-frow-ctl { gap: 2px 20px; }
 .q-kc { color: var(--q-ink-sub); font-size: 12px; }
 @media (max-width: 720px) { .q-prow { grid-template-columns: 1fr; gap: 4px; } }
+
+/* ── 웹훅 편집 ── */
+.q-reqline { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px; }
+.q-kvsec { display: flex; flex-direction: column; gap: 10px; }
+.q-kvsec h3 { font-size: 14px; margin: 0; }
+.q-table.kv td { padding: 8px 12px; }
+.q-table.kv tr.fixed td { color: var(--q-ink-sub); }
+.q-input.mono, .q-code-cell { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; }
+.q-seg { display: inline-flex; flex-wrap: wrap; align-self: flex-start; justify-self: start; padding: 3px; gap: 2px; border-radius: var(--q-radius-field); background: var(--q-surface-soft); position: relative; }
+.q-sgi { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 6px; color: var(--q-ink-sub); cursor: pointer; }
+.q-sgi input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.q-sgi.on { background: var(--q-surface); color: var(--q-ink); box-shadow: 0 0 0 var(--q-line-w) var(--q-line); }
+.q-sgi:has(input:focus-visible) { outline: 2px solid var(--q-primary); outline-offset: 1px; }
+.q-vars { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.q-var { height: 28px; padding: 0 8px; border: var(--q-line-w) solid var(--q-line); border-radius: 6px; background: var(--q-surface); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; color: var(--q-ink); cursor: pointer; }
+.q-var:hover { background: var(--q-surface-soft); }
+.q-var:disabled { color: var(--q-ink-sub); background: var(--q-surface-soft); cursor: not-allowed; }
+.q-var:focus-visible, .q-btn:focus-visible { outline: 2px solid var(--q-primary); outline-offset: 1px; }
+.q-plogo { width: 16px; height: 16px; object-fit: contain; flex: none; }
+.q-plogo-ic { width: 16px; height: 16px; flex: none; }
+.q-backlink { display: inline-flex; align-items: center; gap: 4px; }
+.q-backlink svg { width: 16px; height: 16px; }

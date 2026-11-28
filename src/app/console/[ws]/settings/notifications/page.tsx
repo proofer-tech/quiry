@@ -1,10 +1,11 @@
+import Link from "next/link";
 import { requireAccount } from "@/lib/console-auth";
 import { readSettings } from "@/lib/notify/core";
 import { OPERATOR_TYPES, ensureDefaultSubscriptions, listAdapters, mySubscriptions } from "@/lib/notify/subscriptions";
 import PushSubscribeButton from "@/components/notify/PushSubscribeButton";
 import {
-  addWebhook, addWebhookSubscription, removeSubscription, removeWebhook, saveEmailSubscription, saveRules, sendTest,
-  toggleAdapter, updateSubscriptionTypes, updateWebhookUrl,
+  addWebhookSubscription, removeSubscription, removeWebhook, saveEmailSubscription, saveRules, sendTest,
+  toggleAdapter, updateSubscriptionTypes,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +47,6 @@ export default async function NotificationSettings({ params, searchParams }: { p
   const sends = (a: { kind: string; audience: string; enabled: boolean }) =>
     a.enabled && (a.audience !== "contact" || s.contact.channels.includes(a.kind as "email" | "sms"));
 
-  const row = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 } as const;
   return (
     <>
       <header className="q-head">
@@ -93,23 +93,13 @@ export default async function NotificationSettings({ params, searchParams }: { p
               <tbody>
                 {adapters.map((a) => (
                   <tr key={a.id}>
-                    <td><b>{a.name}</b>{a.kind === "webhook" && (
-                      <details className="q-details" style={{ marginTop: 8 }}><summary style={{ fontWeight: 400, fontSize: 13.5 }}>주소와 서명 비밀값</summary>
-                        <div className="q-details-body" style={{ gap: 8, paddingTop: 8 }}>
-                          <form action={updateWebhookUrl.bind(null, ws, a.id)} style={row}>
-                            <label className="sr-only" htmlFor={`wh-${a.id}`}>웹훅 주소</label>
-                            <input id={`wh-${a.id}`} className="q-input sm" name="url" defaultValue={String(a.config.url ?? "")} style={{ flex: 1, minWidth: 200 }} /><button className="q-btn outline xs">바꾸기</button>
-                          </form>
-                          <code className="q-code">{String(a.config.secret ?? "")}</code>
-                          <span className="q-field-desc">x-quiry-signature 헤더: hex(HMAC-SHA256(비밀값, 본문))</span>
-                        </div>
-                      </details>
-                    )}</td>
+                    <td><b>{a.name}</b></td>
                     <td>{WHEN[a.audience]}</td>
                     <td>{AUD[a.audience]}</td>
                     <td>{KIND[a.kind] ?? a.kind}{a.kind === "sms" && <> <span className="q-chip memo">준비 중</span></>}</td>
                     <td>{sends(a) ? <span className="q-chip success dot">켜짐</span> : <span className="q-chip dot">꺼짐</span>}</td>
                     <td><div className="q-actions" style={{ justifyContent: "flex-end" }}>
+                      {a.kind === "webhook" && <Link className="q-btn outline xs" href={`/console/${ws}/settings/notifications/webhooks/${a.id}`}>편집</Link>}
                       <form action={toggleAdapter.bind(null, ws, a.id, !a.enabled)}><button className="q-btn outline xs">{a.enabled ? "끄기" : "켜기"}</button></form>
                       {a.kind === "webhook" && <form action={removeWebhook.bind(null, ws, a.id)}><button className="q-btn danger xs">삭제</button></form>}
                     </div></td>
@@ -118,13 +108,7 @@ export default async function NotificationSettings({ params, searchParams }: { p
               </tbody>
             </table>
           </div>
-          <form action={addWebhook.bind(null, ws)} style={row}>
-            <label className="sr-only" htmlFor="wh-name">웹훅 이름</label>
-            <input id="wh-name" className="q-input" name="name" placeholder="웹훅 이름" style={{ flex: "0 1 313px" }} />
-            <label className="sr-only" htmlFor="wh-url">웹훅 주소</label>
-            <input id="wh-url" className="q-input" name="url" placeholder="웹훅 주소" required style={{ flex: "2 1 260px" }} />
-            <button className="q-btn outline">웹훅 추가</button>
-          </form>
+          <div className="q-actions"><Link className="q-btn outline" href={`/console/${ws}/settings/notifications/webhooks/new`}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>웹훅 추가</Link></div>
         </section>
       )}
 

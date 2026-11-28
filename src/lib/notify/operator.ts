@@ -76,7 +76,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
     const plans: DeliveryPlan[] = subs
       .filter((x) => x.notification_types.includes(type))
       .map((x) => ({ adapter: adapters.find((a) => a.id === x.adapter_id)!, target: x.target, subscriptionId: x.id }))
-      .filter((p) => !!p.adapter);
+      .filter((p) => !!p.adapter && p.adapter.kind !== "webhook"); // 웹훅은 아래에서 어댑터 events 로 보낸다
     if (!plans.length) { report.push({ account: acct, skipped: "no_subscription" }); continue; }
     const { row, created } = await createNotification({
       workspace_id: ws.id, type, audience: "operator", conversation_id: convId, recipient_account_id: acct, recipient_contact_id: null,
