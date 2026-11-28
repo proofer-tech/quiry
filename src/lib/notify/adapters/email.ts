@@ -3,8 +3,12 @@ import { z } from "zod";
 import { esc, bubble, facts, mailLayout, muteUrl, sendMail, timeKo, type MailCtx } from "../../mail";
 import type { Adapter } from "../types";
 
-const siteCell = (m: MailCtx) =>
-  `${m.favicon ? `<img src="${esc(m.favicon)}" alt="" width="16" height="16" style="vertical-align:-3px;margin-right:6px;border-radius:4px;border:0">` : ""}${esc(m.site || "-")}`;
+// 파비콘이 없으면 첫 글자 칸. 사이트 이름은 메일 앱 자동 링크가 안 되도록 점 뒤에 zero-width 문자를 둔다
+const noLink = (t: string) => esc(t).replace(/\./g, ".&#8203;");
+const faviconBox = (m: { favicon: string | null } | null, site: string) =>
+  m?.favicon ? `<img src="${esc(m.favicon)}" alt="" width="16" height="16" style="vertical-align:-3px;margin-right:6px;border-radius:4px;border:0">`
+    : `<span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:#EEF2FF;color:#0020B6;font-size:11px;line-height:16px;text-align:center;margin-right:6px">${esc([...site][0] ?? "")}</span>`;
+const siteCell = (m: MailCtx) => `${faviconBox(m, m.site)}${noLink(m.site || "-")}`;
 
 // 메일 어댑터. 운영자용과 고객용 문구를 나눈다.
 export const emailAdapter: Adapter = {
@@ -32,7 +36,7 @@ export const emailAdapter: Adapter = {
       const mute = m?.contactId ? { label: "이 문의 알림 끄기", url: muteUrl(m.contactId, to) } : undefined;
       html = mailLayout({
         brand, preheader: `${last.name}: ${last.body}`.slice(0, 100), title: "문의에 답변이 왔어요", body,
-        hint: m ? `${m.favicon ? `<img src="${esc(m.favicon)}" alt="" width="16" height="16" style="vertical-align:-3px;margin-right:6px;border-radius:4px;border:0">` : `<span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:#EEF2FF;color:#0020B6;font-size:11px;line-height:16px;text-align:center;margin-right:6px">${esc([...site][0] ?? "")}</span>`}${esc(site)} 문의` : undefined,
+        hint: m ? `${faviconBox(m, site)}${noLink(site)} 문의` : undefined,
         button: { label: "대화 이어가기", url: p.url },
         footNote: `${site} 에서 남긴 문의에 답변이 와서 보내 드려요. 이 메일에 바로 답장하면 전달되지 않아요.`,
         footLink: mute, sentBy: "로 보냄",
@@ -46,7 +50,7 @@ export const emailAdapter: Adapter = {
       subject = isNew ? `새 문의: ${who}${m?.site ? ` · ${m.site}` : ""}` : `${who} 님이 메시지를 보냈어요`;
       const bubbles = p.lines.slice(-3).map((l, i, a) => bubble(who, timeKo(times[times.length - a.length + i] ?? now), l, true)).join("");
       const body = bubbles + (m ? facts([
-        ["사이트", siteCell(m)], ["시작 페이지", esc(m.startPath)],
+        ["사이트", siteCell(m)], ["시작 페이지", noLink(m.startPath)],
         ["연락처", m.contactEmail ? `${esc(m.contactEmail)} · ${m.contactVerified ? "확인됨" : "확인 전"}` : "-"],
         ["담당자", esc(m.assignee ?? "없음")],
       ]) : "");

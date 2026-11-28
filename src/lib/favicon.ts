@@ -1,6 +1,7 @@
 import "server-only";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import sharp from "sharp";
 import { db } from "./db";
 
 // 위젯이 설치된 사이트의 파비콘을 받아 widgets.favicon 에 data URL 로 저장한다.
@@ -103,6 +104,50 @@ function sniff(buf: Buffer, declared: string): string | null {
   return null;
 }
 
+// SVG 에서 스크립트, 외부 참조, 이벤트 속성을 뺀다. 래스터화 전에만 쓴다
+export function cleanSvg(svg: string) {
+  return svg
+    .replace(/<!DOCTYPE[\s\S]*?\]>|<!DOCTYPE[^>]*>|<!ENTITY[^>]*>/gi, "")
+    .replace(/<(script|foreignObject|iframe|image|use|style)\b[\s\S]*?(<\/\1\s*>|\/>)/gi, "")
+    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, "")
+    .replace(/\s(?:xlink:)?href\s*=\s*("(?!#)[^"]*"|'(?!#)[^']*')/gi, "")
+    .replace(/url\(\s*["']?(?!#)[^)]*\)/gi, "none");
+}
+
+// ICO 는 sharp 가 못 읽으므로 가장 큰 항목을 꺼낸다. PNG 항목과 32bpp BMP 항목만 다룬다(그 밖은 null)
+async function icoToSharp(buf: Buffer) {
+  const n = buf.readUInt16LE(4);
+  let best = { w: 0, off: 0, size: 0 };
+  for (let i = 0; i < n; i++) {
+    const e = 6 + i * 16, w = buf[e] || 256;
+    if (w > best.w) best = { w, off: buf.readUInt32LE(e + 12), size: buf.readUInt32LE(e + 8) };
+  }
+  const d = buf.subarray(best.off, best.off + best.size);
+  if (d.subarray(1, 4).toString() === "PNG") return sharp(d);
+  const hdr = d.readUInt32LE(0), w = d.readInt32LE(4), h = d.readInt32LE(8) / 2, bpp = d.readUInt16LE(14);
+  if (bpp !== 32 || w < 1 || h < 1 || w > 256 || h > 256 || d.length < hdr + w * h * 4) return null;
+  const raw = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const s = hdr + ((h - 1 - y) * w + x) * 4, o = (y * w + x) * 4;
+    raw[o] = d[s + 2]; raw[o + 1] = d[s + 1]; raw[o + 2] = d[s]; raw[o + 3] = d[s + 3];
+  }
+  return sharp(raw, { raw: { width: w, height: h, channels: 4 } });
+}
+
+// 메일용 32x32 PNG data URL. 실패하면 null
+export async function toMailPng(dataUrl: string | null | undefined): Promise<string | null> {
+  const m = String(dataUrl ?? "").match(/^data:(image\/[a-z+.-]+);base64,(.+)$/);
+  if (!m) return null;
+  try {
+    let buf: Buffer = Buffer.from(m[2], "base64");
+    if (m[1] === "image/svg+xml") buf = Buffer.from(cleanSvg(buf.toString("utf8")));
+    const img = m[1] === "image/x-icon" || m[1] === "image/vnd.microsoft.icon" ? await icoToSharp(buf) : sharp(buf, { density: 384, limitInputPixels: 4096 * 4096 });
+    if (!img) return null;
+    const out = await img.resize(32, 32, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+    return `data:image/png;base64,${out.toString("base64")}`;
+  } catch { return null; }
+}
+
 export async function fetchFavicon(origin: string): Promise<string | null> {
   let candidates: string[];
   try {
@@ -146,7 +191,7 @@ export async function refreshFavicon(w: { id: string; favicon_origin?: string | 
   try {
     const icon = await fetchFavicon(origin);
     const patch: Record<string, unknown> = { favicon_fetched_at: new Date().toISOString() };
-    if (icon) Object.assign(patch, { favicon: icon, favicon_origin: origin });
+    if (icon) Object.assign(patch, { favicon: icon, favicon_origin: origin, favicon_png: await toMailPng(icon) });
     await db().from("widgets").update(patch).eq("id", w.id);
   } catch (e) {
     console.error("favicon", w.id, (e as Error).message);
