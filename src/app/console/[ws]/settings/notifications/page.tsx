@@ -9,8 +9,9 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const KIND = { email: "이메일 알림", web_push: "브라우저 알림", webhook: "웹훅", sms: "문자 알림" } as Record<string, string>;
+const KIND = { email: "이메일", web_push: "브라우저", webhook: "다른 서비스(웹훅)", sms: "문자" } as Record<string, string>;
 const AUD = { operator: "멤버", contact: "고객" } as Record<string, string>;
+const WHEN = { operator: "새 문의, 고객 메시지", contact: "멤버 답장" } as Record<string, string>;
 
 function Types({ selected, prefix = "type" }: { selected: string[]; prefix?: string }) {
   return (
@@ -41,6 +42,10 @@ export default async function NotificationSettings({ params, searchParams }: { p
   const hookSubs = subs.filter((x) => byId.get(x.adapter_id)?.kind === "webhook");
   const webhooks = adapters.filter((a) => a.kind === "webhook");
 
+  // 고객 알림은 채널이 켜져 있고 위의 "고객에게 보내는 방법"에도 그 방법이 있어야 나간다(notify/contact.ts)
+  const sends = (a: { kind: string; audience: string; enabled: boolean }) =>
+    a.enabled && (a.audience !== "contact" || s.contact.channels.includes(a.kind as "email" | "sms"));
+
   const row = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 } as const;
   return (
     <>
@@ -68,8 +73,8 @@ export default async function NotificationSettings({ params, searchParams }: { p
               <span className="q-frow-ctl"><input className="q-input q-num" type="number" name="debounceSec" defaultValue={s.operator.debounceSec} min={0} style={{ width: 120, textAlign: "right" }} /><span className="q-muted">초</span></span>
             </label>
           </div>
-          <div className="q-frow wide"><span className="lbl">고객 알림 채널</span>
-            <div className="q-frow-ctl" role="group" aria-label="고객 알림 채널">
+          <div className="q-frow wide"><span className="lbl">고객에게 보내는 방법</span>
+            <div className="q-frow-ctl" role="group" aria-label="고객에게 보내는 방법">
               <label className="q-check"><input type="checkbox" name="ch:email" defaultChecked={s.contact.channels.includes("email")} /> 이메일</label>
               <label className="q-check"><input type="checkbox" name="ch:sms" disabled /> 문자</label>
               <span className="q-chip memo">준비 중</span>
@@ -81,10 +86,10 @@ export default async function NotificationSettings({ params, searchParams }: { p
 
       {canAdapters && (
         <section className="q-sec">
-          <h2>채널</h2>
+          <h2>보내는 알림</h2>
           <div className="q-table-wrap">
-            <table className="q-table" style={{ minWidth: 640 }}>
-              <thead><tr><th>이름</th><th>방법</th><th>대상</th><th>상태</th><th><span className="sr-only">동작</span></th></tr></thead>
+            <table className="q-table" style={{ minWidth: 760 }}>
+              <thead><tr><th>이름</th><th>보내는 때</th><th>받는 사람</th><th>방법</th><th>상태</th><th><span className="sr-only">동작</span></th></tr></thead>
               <tbody>
                 {adapters.map((a) => (
                   <tr key={a.id}>
@@ -100,9 +105,10 @@ export default async function NotificationSettings({ params, searchParams }: { p
                         </div>
                       </details>
                     )}</td>
-                    <td>{KIND[a.kind] ?? a.kind}{a.kind === "sms" && <> <span className="q-chip memo">준비 중</span></>}</td>
+                    <td>{WHEN[a.audience]}</td>
                     <td>{AUD[a.audience]}</td>
-                    <td>{a.enabled ? <span className="q-chip success dot">켜짐</span> : <span className="q-chip dot">꺼짐</span>}</td>
+                    <td>{KIND[a.kind] ?? a.kind}{a.kind === "sms" && <> <span className="q-chip memo">준비 중</span></>}</td>
+                    <td>{sends(a) ? <span className="q-chip success dot">켜짐</span> : <span className="q-chip dot">꺼짐</span>}</td>
                     <td><div className="q-actions" style={{ justifyContent: "flex-end" }}>
                       <form action={toggleAdapter.bind(null, ws, a.id, !a.enabled)}><button className="q-btn outline xs">{a.enabled ? "끄기" : "켜기"}</button></form>
                       {a.kind === "webhook" && <form action={removeWebhook.bind(null, ws, a.id)}><button className="q-btn danger xs">삭제</button></form>}
