@@ -1,11 +1,15 @@
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { db, must } from "@/lib/db";
 import { audit, done, settingsCtx, str } from "@/lib/settings";
+import { mergeTheme } from "@/lib/theme";
+import LogoRow from "./LogoRow";
 
 export const dynamic = "force-dynamic";
 
 type BH = { tz: string; days: number[]; start: string; end: string };
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const LOGO_TYPES: Record<string, string> = { "image/png": "png", "image/svg+xml": "svg", "image/jpeg": "jpg", "image/webp": "webp" };
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export default async function General({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ ok?: string; e?: string }> }) {
@@ -29,6 +33,33 @@ export default async function General({ params, searchParams }: { params: Promis
     redirect(`/console/${ws}/settings?ok=1`);
   }
 
+  // 로고는 테마의 logo.light 와 같은 값이다. 올리거나 빼면 바로 저장한다
+  async function setLogo(f: FormData): Promise<{ url?: string | null; error?: string }> {
+    "use server";
+    const c = await settingsCtx(ws, "theme.manage", "settings");
+    let url: string | null = null;
+    if (!f.get("remove")) {
+      const file = f.get("file");
+      if (!(file instanceof File)) return { error: "파일을 골라 주세요." };
+      const ext = LOGO_TYPES[file.type];
+      if (!ext) return { error: "png, svg, jpg, webp 파일만 올릴 수 있어요." };
+      if (file.size > 800 * 1024) return { error: "800KB 이하 파일만 올릴 수 있어요." };
+      const path = `${c.workspace.id}/logo-light-${Date.now()}.${ext}`;
+      const up = await db().storage.from("branding").upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false });
+      if (up.error) return { error: "올리지 못했어요. 다시 시도해 주세요." };
+      url = db().storage.from("branding").getPublicUrl(path).data.publicUrl;
+    }
+    const cur = must(await db().from("workspaces").select("theme").eq("id", c.workspace.id).single()) as { theme: { logo?: Record<string, unknown> } | null };
+    const theme = { ...(cur.theme ?? {}), logo: { ...(cur.theme?.logo ?? {}), light: url } };
+    must(await db().from("workspaces").update({ theme }).eq("id", c.workspace.id).select("id").single());
+    await audit(c, "workspace.theme_updated", "workspace", c.workspace.id, { keys: ["logo"] });
+    done(ws, ""); done(ws, "theme");
+    revalidatePath(`/console/${ws}`, "layout");
+    return { url };
+  }
+
+  const theme = mergeTheme(ctx.workspace.theme);
+
   return (
     <>
       <header className="q-head">
@@ -41,6 +72,7 @@ export default async function General({ params, searchParams }: { params: Promis
       <form action={save}>
         <section className="q-sec">
           <h2>워크스페이스</h2>
+          <LogoRow initial={theme.logo?.light ?? null} letter={(theme.name ?? ctx.workspace.name ?? "q").slice(0, 1)} setLogo={setLogo} />
           <label className="q-frow"><span className="lbl">이름</span>
             <input className="q-input" name="name" defaultValue={ctx.workspace.name} required maxLength={80} />
           </label>
@@ -48,9 +80,9 @@ export default async function General({ params, searchParams }: { params: Promis
         <section className="q-sec">
           <h2>운영 시간</h2>
           <div className="q-frow"><span className="lbl">운영 요일</span>
-            <div className="q-frow-ctl" role="group" aria-label="운영 요일">
+            <div className="q-frow-ctl" role="group" aria-label="운영 요일" style={{ gap: 6 }}>
               {DAYS.map((d, i) => (
-                <label key={i} className="q-check"><input type="checkbox" name="days" value={i} defaultChecked={bh.days.includes(i)} /> {d}</label>
+                <label key={i} className="q-day"><input className="sr-only" type="checkbox" name="days" value={i} defaultChecked={bh.days.includes(i)} />{d}</label>
               ))}
             </div>
           </div>

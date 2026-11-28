@@ -489,3 +489,9 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 .q-preset.sm { height: 24px; }
 .q-preset[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--q-surface), 0 0 0 4px var(--q-primary); }
 .q-tpop-row > .q-chip { justify-self: start; }
+
+/* 설정 일반: 로고 자리표시와 요일 칩 (SettingsGeneral 보드) */
+.q-wslogo { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: var(--q-radius-card); background: var(--q-primary); color: var(--q-on-primary); font-size: 20px; font-weight: 700; }
+.q-day { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 36px; border-radius: var(--q-radius-control); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line-input); background: var(--q-surface); color: var(--q-ink-sub); cursor: pointer; }
+.q-day:has(input:checked) { background: var(--q-primary-soft); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line-strong); color: var(--q-primary-hover); font-weight: 700; }
+.q-day:has(input:focus-visible) { outline: 2px solid var(--q-primary); outline-offset: 2px; }
