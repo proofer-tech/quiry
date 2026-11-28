@@ -495,3 +495,8 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 .q-day { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 36px; border-radius: var(--q-radius-control); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line-input); background: var(--q-surface); color: var(--q-ink-sub); cursor: pointer; }
 .q-day:has(input:checked) { background: var(--q-primary-soft); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line-strong); color: var(--q-primary-hover); font-weight: 700; }
 .q-day:has(input:focus-visible) { outline: 2px solid var(--q-primary); outline-offset: 2px; }
+
+/* 설정 위젯과 설치: 섹션 머리 오른쪽 버튼, 작은 버튼 (SettingsWidgets 보드) */
+.q-sech { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.q-sech h2 { font-size: 15px; }
+.q-btn.xs { height: 30px; padding: 0 10px; font-size: 13.5px; }
