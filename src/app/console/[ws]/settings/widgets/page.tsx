@@ -65,74 +65,88 @@ export default async function Widgets({ params, searchParams }: { params: Promis
 
   const stub = `<script>window.Quiry=window.Quiry||{q:[]};["open","close","identify","onReady","onError","onUnread"].forEach(function(m){Quiry[m]=Quiry[m]||function(){Quiry.q.push([m,arguments])}});</script>`;
 
+  const msg = sp.ok === "rotated" ? "서명 비밀값을 새로 만들었습니다. 로그인 사이트의 서버 설정도 바꿔야 합니다." : sp.ok === "1" ? "저장했습니다." : null;
+  const errMsg = sp.e ? (({ key: "키는 영문 소문자, 숫자, 하이픈 2~40자입니다.", dup: "같은 키가 이미 있습니다.", json: "테마 덮어쓰기는 JSON 객체여야 합니다." } as Record<string, string>)[sp.e] ?? "다시 확인해 주세요.") : null;
+
   return (
     <>
-      <h1>위젯</h1>
-      <p className="qs-desc">사이트마다 위젯을 하나씩 둡니다. 설치 코드는 페이지 로딩을 막지 않습니다(첫 상호작용 전까지 iframe 과 추가 요청 없음).</p>
-      {sp.ok === "rotated" && <p className="qs-msg">서명 비밀값을 새로 만들었습니다. 로그인 사이트의 서버 설정도 바꿔야 합니다.</p>}
-      {sp.ok === "1" && <p className="qs-msg">저장했습니다.</p>}
-      {sp.e && <p className="qs-err">{({ key: "키는 영문 소문자, 숫자, 하이픈 2~40자입니다.", dup: "같은 키가 이미 있습니다.", json: "테마 덮어쓰기는 JSON 객체여야 합니다." } as Record<string, string>)[sp.e] ?? "다시 확인해 주세요."}</p>}
-
-      <div className="qs-card">
-        <div className="qs-row">
-          {list.map((w) => (
-            <Link key={w.id} href={backTo(ws, `w=${w.key}`)} className={`qs-badge ${w.id === cur?.id ? "" : "muted"}`} style={{ textDecoration: "none" }}>{w.name} ({w.key})</Link>
-          ))}
+      <header className="q-head">
+        <div>
+          <h1>위젯과 설치</h1>
+          <p className="q-desc">사이트마다 위젯을 하나씩 둡니다. 설치 코드는 페이지 로딩을 막지 않습니다(첫 상호작용 전까지 iframe 과 추가 요청 없음).</p>
         </div>
-      </div>
+      </header>
+      {msg && <p className="q-flash" role="status">{msg}</p>}
+      {errMsg && <p className="q-flash err" role="alert">{errMsg}</p>}
 
-      {cur && (
-        <>
-          <div className="qs-card">
-            <h3>설치 코드</h3>
-            <p className="qs-desc" style={{ marginBottom: 8 }}>닫는 body 태그 앞이나 head 에 넣습니다. 첫 줄(스텁)은 로드 전에도 Quiry.open() 등을 부를 수 있게 합니다.</p>
-            <code className="qs-code">{`${stub}\n<script src="${BASE}/w.js" data-workspace="${ws}" data-widget="${cur.key}" async></script>`}</code>
-            <p className="qs-desc" style={{ marginBottom: 0 }}>위젯 화면 주소: <a href={`${BASE}/w/${ws}/${cur.key}`} target="_blank" rel="noreferrer">{`${BASE}/w/${ws}/${cur.key}`}</a></p>
-          </div>
+      <div className="q-split" style={{ paddingTop: msg || errMsg ? 16 : 0 }}>
+        <nav className="q-glist" aria-label="위젯 목록">
+          {list.map((w) => (
+            <Link key={w.id} href={backTo(ws, `w=${w.key}`)} className="q-gitem" aria-current={w.id === cur?.id ? "true" : undefined}>
+              <b>{w.name}</b><small>{w.key} · 허용 도메인 {w.allowed_origins.length}개</small>
+            </Link>
+          ))}
+          {list.length === 0 && <p className="q-muted">아직 위젯이 없습니다.</p>}
+        </nav>
 
-          <form action={save} className="qs-card">
-            <h3>설정</h3>
-            <input type="hidden" name="id" value={cur.id} /><input type="hidden" name="key" value={cur.key} />
-            <div className="qs-field"><label>이름</label><input className="qs-input" name="name" defaultValue={cur.name} disabled={!manage} /></div>
-            <div className="qs-field">
-              <label>허용 도메인(한 줄에 하나, 예: https://proofer.tech)</label>
-              <textarea className="qs-textarea" name="origins" defaultValue={cur.allowed_origins.join("\n")} disabled={!manage} />
-            </div>
-            <div className="qs-field">
-              <label>테마 덮어쓰기(JSON, 워크스페이스 테마 위에 겹침. 예: {`{"color":{"primary":"#45AF66"}}`})</label>
-              <textarea className="qs-textarea" name="theme_override" defaultValue={Object.keys(cur.theme_override ?? {}).length ? JSON.stringify(cur.theme_override, null, 2) : ""} disabled={!manage} />
-            </div>
-            {manage && <button className="qs-btn">저장</button>}
-          </form>
+        <div style={{ flex: "1 1 480px", minWidth: 0 }}>
+          {cur && (
+            <>
+              <section className="q-sec" style={{ borderTop: 0, paddingTop: 0 }}>
+                <h2>설치 코드</h2>
+                <p className="q-desc">닫는 body 태그 앞이나 head 에 넣습니다. 첫 줄(스텁)은 로드 전에도 Quiry.open() 등을 부를 수 있게 합니다.</p>
+                <code className="q-code">{`${stub}\n<script src="${BASE}/w.js" data-workspace="${ws}" data-widget="${cur.key}" async></script>`}</code>
+                <p className="q-muted">위젯 화면 주소 <a className="q-link" href={`${BASE}/w/${ws}/${cur.key}`} target="_blank" rel="noreferrer">{`${BASE}/w/${ws}/${cur.key}`}</a></p>
+              </section>
+
+              <form action={save} className="q-sec">
+                <h2>설정</h2>
+                <input type="hidden" name="id" value={cur.id} /><input type="hidden" name="key" value={cur.key} />
+                <label className="q-frow"><span className="lbl">이름</span><input className="q-input" name="name" defaultValue={cur.name} disabled={!manage} /></label>
+                <label className="q-frow top"><span className="lbl">허용 도메인</span>
+                  <span className="q-field">
+                    <textarea className="q-textarea mono" name="origins" defaultValue={cur.allowed_origins.join("\n")} disabled={!manage} />
+                    <span className="q-field-desc">한 줄에 하나, 예: https://proofer.tech</span>
+                  </span>
+                </label>
+                <label className="q-frow top"><span className="lbl">테마 덮어쓰기</span>
+                  <span className="q-field">
+                    <textarea className="q-textarea mono" name="theme_override" defaultValue={Object.keys(cur.theme_override ?? {}).length ? JSON.stringify(cur.theme_override, null, 2) : ""} disabled={!manage} />
+                    <span className="q-field-desc">JSON, 워크스페이스 테마 위에 겹칩니다. 예: {`{"color":{"primary":"#45AF66"}}`}</span>
+                  </span>
+                </label>
+                {manage && <div className="q-actions"><button className="q-btn">저장</button></div>}
+              </form>
+
+              {manage && (
+                <section className="q-sec">
+                  <h2>로그인 사이트 연결(identify 서명)</h2>
+                  <p className="q-desc">로그인한 사용자를 확인 코드 없이 같은 고객으로 잇습니다. 서명은 반드시 사이트 서버에서 만들고, 비밀값을 브라우저에 두지 마세요.</p>
+                  <div className="q-field"><span className="lbl">서명 비밀값</span><code className="q-code">{cur.identity_secret}</code></div>
+                  <div className="q-field"><span className="lbl">서버(Node)에서 서명 만들기</span>
+                    <code className="q-code">{`import { createHmac } from "node:crypto";\nconst hash = createHmac("sha256", process.env.QUIRY_IDENTITY_SECRET).update(String(user.id)).digest("hex");\n// 브라우저: Quiry.identify({ id: user.id, email: user.email, name: user.name, hash })`}</code>
+                  </div>
+                  <form action={rotate} className="q-actions">
+                    <input type="hidden" name="id" value={cur.id} /><input type="hidden" name="key" value={cur.key} />
+                    <button className="q-btn danger">비밀값 재발급</button>
+                    <span className="q-muted">재발급하면 기존 서명은 바로 무효가 됩니다.</span>
+                  </form>
+                </section>
+              )}
+            </>
+          )}
 
           {manage && (
-            <div className="qs-card">
-              <h3>로그인 사이트 연결(identify 서명)</h3>
-              <p className="qs-desc">로그인한 사용자를 확인 코드 없이 같은 고객으로 잇습니다. 서명은 반드시 사이트 서버에서 만들고, 비밀값을 브라우저에 두지 마세요.</p>
-              <span className="qs-label">서명 비밀값</span>
-              <code className="qs-code">{cur.identity_secret}</code>
-              <span className="qs-label">서버(Node)에서 서명 만들기</span>
-              <code className="qs-code">{`import { createHmac } from "node:crypto";\nconst hash = createHmac("sha256", process.env.QUIRY_IDENTITY_SECRET).update(String(user.id)).digest("hex");\n// 브라우저: Quiry.identify({ id: user.id, email: user.email, name: user.name, hash })`}</code>
-              <form action={rotate}>
-                <input type="hidden" name="id" value={cur.id} /><input type="hidden" name="key" value={cur.key} />
-                <button className="qs-btn danger">비밀값 재발급</button>
-              </form>
-            </div>
+            <form action={create} className="q-sec">
+              <h2>위젯 추가</h2>
+              <label className="q-frow"><span className="lbl">키</span><input className="q-input" name="key" placeholder="new-site" required /></label>
+              <label className="q-frow"><span className="lbl">이름</span><input className="q-input" name="name" placeholder="새 사이트" required /></label>
+              <label className="q-frow top"><span className="lbl">허용 도메인</span><textarea className="q-textarea mono" name="origins" placeholder="https://example.com" /></label>
+              <div className="q-actions"><button className="q-btn outline">추가</button></div>
+            </form>
           )}
-        </>
-      )}
-
-      {manage && (
-        <form action={create} className="qs-card">
-          <h3>위젯 추가</h3>
-          <div className="qs-row">
-            <div className="qs-field"><label>키</label><input className="qs-input" name="key" placeholder="new-site" required /></div>
-            <div className="qs-field"><label>이름</label><input className="qs-input" name="name" placeholder="새 사이트" required /></div>
-          </div>
-          <div className="qs-field"><label>허용 도메인</label><textarea className="qs-textarea" name="origins" placeholder="https://example.com" /></div>
-          <button className="qs-btn">추가</button>
-        </form>
-      )}
+        </div>
+      </div>
     </>
   );
 }

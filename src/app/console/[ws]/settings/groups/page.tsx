@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db, must } from "@/lib/db";
 import { AREA_LABEL, audit, done, settingsCtx, str } from "@/lib/settings";
+import Icon from "@/components/console/Icon";
 
 export const dynamic = "force-dynamic";
 
@@ -70,55 +71,61 @@ export default async function Groups({ params, searchParams }: { params: Promise
   }
 
   const selected = cur ? keysOf.get(cur.id) ?? new Set<string>() : new Set<string>();
+  const AREA_ORDER = ["conversation", "contact", "widget", "theme", "notification", "member", "workspace"];
+  const sorted = [...areas].sort((a, b) => (AREA_ORDER.indexOf(a) + 99) % 99 - (AREA_ORDER.indexOf(b) + 99) % 99);
   return (
     <>
-      <h1>권한 그룹</h1>
-      <p className="qs-desc">역할 대신 권한 키를 골라 묶은 그룹입니다. 구성원에게는 그룹을 여러 개 줄 수 있고 권한은 합쳐집니다. 그룹 할당은 구성원 화면에서 합니다.</p>
-      <div className="qs-note">워크스페이스 소유자는 그룹과 관계없이 항상 모든 권한을 가집니다. 권한을 잘못 빼서 아무도 관리하지 못하게 되는 일을 막기 위해서입니다.</div>
-      {sp.ok === "1" && <p className="qs-msg">저장했습니다. 해당 그룹 구성원에게 바로 적용됩니다.</p>}
-      {sp.ok === "deleted" && <p className="qs-msg">삭제했습니다.</p>}
-      {sp.e && <p className="qs-err">{sp.e === "dup" ? "같은 이름의 그룹이 있습니다." : "이름을 입력해 주세요."}</p>}
+      <header className="q-head">
+        <div>
+          <h1>권한 그룹</h1>
+          <p className="q-desc">역할 없이 권한을 묶어 멤버에게 줘요. 여러 그룹을 받으면 권한이 합쳐지고, 워크스페이스 소유자는 그룹과 상관없이 모든 권한을 가져요. 그룹은 멤버 화면에서 줍니다.</p>
+        </div>
+        <Link href={backTo(ws, "g=new")} className="q-btn outline" aria-current={sp.g === "new" ? "page" : undefined}><Icon name="plus" />새 그룹</Link>
+      </header>
+      {sp.ok === "1" && <p className="q-flash" role="status">저장했습니다. 이 그룹의 멤버에게 바로 적용됩니다.</p>}
+      {sp.ok === "deleted" && <p className="q-flash" role="status">삭제했습니다.</p>}
+      {sp.e && <p className="q-flash err" role="alert">{sp.e === "dup" ? "같은 이름의 그룹이 있습니다." : "이름을 입력해 주세요."}</p>}
 
-      <div className="qs-card">
-        <div className="qs-row">
+      <div className="q-split" style={{ paddingTop: sp.ok || sp.e ? 16 : 0 }}>
+        <nav className="q-glist" aria-label="권한 그룹 목록">
           {glist.map((g) => (
-            <Link key={g.id} href={backTo(ws, `g=${g.id}`)} className={`qs-badge ${cur?.id === g.id ? "" : "muted"}`} style={{ textDecoration: "none" }}>
-              {g.name} ({memberCount.get(g.id) ?? 0}명, {keysOf.get(g.id)?.size ?? 0}개 권한)
+            <Link key={g.id} href={backTo(ws, `g=${g.id}`)} className="q-gitem" aria-current={cur?.id === g.id ? "true" : undefined}>
+              <b>{g.name}</b><small>권한 {keysOf.get(g.id)?.size ?? 0}개 · 멤버 {memberCount.get(g.id) ?? 0}명</small>
             </Link>
           ))}
-          <Link href={backTo(ws, "g=new")} className={`qs-badge ${sp.g === "new" ? "" : "muted"}`} style={{ textDecoration: "none" }}>+ 새 그룹</Link>
-        </div>
-      </div>
+          {sp.g === "new" && <span className="q-gitem" aria-current="true"><b>새 그룹</b><small>저장하면 목록에 생겨요</small></span>}
+        </nav>
 
-      <form action={save} className="qs-card" key={cur?.id ?? "new"}>
-        <input type="hidden" name="id" value={cur?.id ?? ""} />
-        <div className="qs-row">
-          <div className="qs-field" style={{ flex: 1 }}><label>이름</label><input className="qs-input" name="name" defaultValue={cur?.name ?? ""} required maxLength={60} /></div>
-          <div className="qs-field" style={{ flex: 2 }}><label>설명</label><input className="qs-input" name="description" defaultValue={cur?.description ?? ""} maxLength={200} /></div>
-        </div>
-        {areas.map((a) => (
-          <div key={a}>
-            <div className="qs-area">{AREA_LABEL[a] ?? a}</div>
-            <div className="qs-checks">
-              {plist.filter((p) => p.area === a).map((p) => (
-                <label key={p.key} className="qs-check">
-                  <input type="checkbox" name="perm" value={p.key} defaultChecked={selected.has(p.key)} />
-                  <span>{p.description}<small>{p.key}</small></span>
-                </label>
-              ))}
-            </div>
+        <form action={save} key={cur?.id ?? "new"} style={{ flex: "1 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
+          <input type="hidden" name="id" value={cur?.id ?? ""} />
+          <div className="q-checks">
+            <label className="q-field"><span className="lbl">그룹 이름</span><input className="q-input" name="name" defaultValue={cur?.name ?? ""} required maxLength={60} /></label>
+            <label className="q-field"><span className="lbl">설명</span><input className="q-input" name="description" defaultValue={cur?.description ?? ""} maxLength={200} /></label>
           </div>
-        ))}
-        <div className="qs-row" style={{ marginTop: 16 }}>
-          <button className="qs-btn">{cur ? "저장" : "만들기"}</button>
-        </div>
-      </form>
-      {cur && (
-        <form action={remove}>
-          <input type="hidden" name="id" value={cur.id} />
-          <button className="qs-btn danger">이 그룹 삭제(구성원에게서도 빠짐)</button>
+          <div className="q-checks">
+            {sorted.map((a) => {
+              const ps = plist.filter((p) => p.area === a);
+              return (
+                <fieldset key={a} className="q-fieldset">
+                  <legend>{AREA_LABEL[a] ?? a} <span>{ps.filter((p) => selected.has(p.key)).length}/{ps.length}</span></legend>
+                  {ps.map((p) => (
+                    <label key={p.key} className="q-check perm">
+                      <input type="checkbox" name="perm" value={p.key} defaultChecked={selected.has(p.key)} />
+                      <span className="q-check-text"><span>{p.description}</span><code>{p.key}</code></span>
+                    </label>
+                  ))}
+                </fieldset>
+              );
+            })}
+          </div>
+          <div className="q-actions">
+            <button className="q-btn">{cur ? "저장" : "만들기"}</button>
+            {cur && <button className="q-btn danger" formAction={remove} formNoValidate>그룹 삭제</button>}
+            <span className="q-muted end q-num">저장된 권한 {selected.size}개 / 전체 {plist.length}개</span>
+          </div>
+          {cur && <p className="q-muted">그룹을 삭제하면 이 그룹을 받은 멤버에게서도 권한이 빠집니다.</p>}
         </form>
-      )}
+      </div>
     </>
   );
 }

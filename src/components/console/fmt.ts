@@ -22,3 +22,9 @@ export function fmtTime(iso: string) {
 export function fmtDay(iso: string) {
   return new Date(iso).toLocaleDateString("ko-KR", { timeZone: TZ, year: "numeric", month: "long", day: "numeric", weekday: "short" });
 }
+
+// 아바타 글자: 이름이나 연락처의 첫 글자, 알 수 없는 고객은 "?"
+export function initial(label: string | null | undefined) {
+  if (!label || label === "이름 없는 고객") return "?";
+  return label.slice(0, 1).toUpperCase();
+}

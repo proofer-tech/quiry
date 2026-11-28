@@ -40,11 +40,18 @@ export default async function ThemePage({ params }: { params: Promise<{ ws: stri
     return { url: db().storage.from("branding").getPublicUrl(path).data.publicUrl };
   }
 
+  const first = await db().from("widgets").select("key").eq("workspace_id", ctx.workspace.id).order("created_at").limit(1).maybeSingle();
+  const previewSrc = first.data?.key ? `/w/${ws}/${first.data.key}?preview=1` : null;
+
   return (
     <>
-      <h1>테마</h1>
-      <p className="qs-desc">위젯과 콘솔의 색, 라운드, 서체, 로고는 모두 이 토큰에서 나옵니다. 위젯별로 바꾸려면 위젯 설정의 테마 덮어쓰기를 쓰세요.</p>
-      <ThemeEditor initial={mergeTheme(ctx.workspace.theme) as Theme} saveTheme={saveTheme} uploadLogo={uploadLogo} />
+      <header className="q-head">
+        <div>
+          <h1>테마</h1>
+          <p className="q-desc">이 워크스페이스의 모든 위젯과 콘솔에 적용돼요. 위젯 하나만 바꾸려면 위젯과 설치의 테마 덮어쓰기를 쓰세요.</p>
+        </div>
+      </header>
+      <ThemeEditor initial={mergeTheme(ctx.workspace.theme) as Theme} previewSrc={previewSrc} saveTheme={saveTheme} uploadLogo={uploadLogo} />
     </>
   );
 }

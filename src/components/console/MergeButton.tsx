@@ -11,9 +11,9 @@ export default function MergeButton({ ws, from, into }: { ws: string; from: stri
   const [err, setErr] = useState<string | null>(null);
   const [busy, start] = useTransition();
   return (
-    <span className="qc-row-end">
-      {err && <span className="qc-err">{err}</span>}
-      <button className={`qc-btn sm${armed ? "" : " ghost"}`} disabled={busy} onBlur={() => setArmed(false)} onClick={() => {
+    <span className="end">
+      {err && <span className="q-err" role="alert">{err}</span>}
+      <button className={`q-btn${armed ? " danger-fill" : " outline"}`} aria-busy={busy} disabled={busy} onBlur={() => setArmed(false)} onClick={() => {
         if (!armed) { setArmed(true); return; }
         start(async () => {
           try { await consoleApi(ws, "merge", { from, into }); router.refresh(); } catch (e) { setErr((e as Error).message); setArmed(false); }

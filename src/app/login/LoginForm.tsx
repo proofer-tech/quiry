@@ -24,16 +24,17 @@ export default function LoginForm({ url, pk, next }: { url: string; pk: string; 
     if (error) setErr("구글 로그인은 준비 중입니다. 메일 로그인 링크를 써 주세요");
   }
 
-  if (state === "sent") return <p className="qc-ok">{email} 로 로그인 링크를 보냈습니다. 메일에서 링크를 눌러 주세요.</p>;
+  if (state === "sent") return <p className="q-flash" role="status">{email} 로 로그인 링크를 보냈습니다. 메일에서 링크를 눌러 주세요.</p>;
   return (
-    <div className="qc-form">
-      <form onSubmit={sendLink} className="qc-form">
-        <input className="qc-input" type="email" required placeholder="name@company.com" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
-        <button className="qc-btn" disabled={state === "sending" || !email.trim()}>{state === "sending" ? "보내는 중" : "메일로 로그인 링크 받기"}</button>
+    <div className="stack">
+      <form onSubmit={sendLink}>
+        <label className="sr-only" htmlFor="login-email">이메일</label>
+        <input id="login-email" className="q-input" type="email" required placeholder="name@company.com" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus aria-invalid={err ? true : undefined} />
+        <button className="q-btn lg" disabled={state === "sending" || !email.trim()} aria-busy={state === "sending"}>{state === "sending" ? "보내는 중" : "메일로 로그인 링크 받기"}</button>
       </form>
-      <div className="qc-or">또는</div>
-      <button className="qc-btn ghost" onClick={google}>구글 계정으로 로그인</button>
-      {err && <p className="qc-err">{err}</p>}
+      <div className="q-or">또는</div>
+      <button className="q-btn outline lg" onClick={google}>구글 계정으로 로그인</button>
+      {err && <p className="q-err" role="alert">{err}</p>}
     </div>
   );
 }
