@@ -61,6 +61,7 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-row .head.split { justify-content: space-between; }
 .qw-row .pv { line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .qw-row .pv.sub { color: var(--q-ink-sub); }
+.qw-row.list .name, .qw-row.list .pv { font-size: 15px; }
 .qw-row .state { display: flex; align-items: center; gap: 6px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
 .qw-row .state.new { color: var(--q-primary); font-weight: 700; }
 .qw-row.more { align-items: center; justify-content: space-between; color: var(--q-ink-sub); font-size: var(--q-fs-help); }

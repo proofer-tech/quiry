@@ -230,7 +230,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
   };
   openConvRef.current = (id: string) => { if (tokenRef.current) openConv(id); else pendingOpen.current = id; };
   useEffect(() => { if (ready && pendingOpen.current) { const id = pendingOpen.current; pendingOpen.current = null; openConv(id); } });
-  const close = () => { setPanelOpen(false); toParent({ type: "close" }); };
+  const close = () => { if (preview) return; setPanelOpen(false); toParent({ type: "close" }); };
   const goHome = () => { setView({ name: "home" }); refreshList().catch(() => {}); };
 
   const open = isOpenHours(businessHours);
@@ -296,7 +296,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
                 {status}
               </div>
             </div>
-            {preview ? <span className="qw-chip">미리보기</span> : <button className="qw-icon" aria-label="위젯 닫기" onClick={close}>{Icon.close}</button>}
+            <button className="qw-icon" aria-label="위젯 닫기" onClick={close}>{Icon.close}</button>
           </header>
           <main className="qw-main">
             {!ready && <p className="qw-help" aria-live="polite"><span className="qw-dots" aria-hidden="true"><i /><i /><i /></span>불러오는 중</p>}
@@ -304,7 +304,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
               <section className="qw-card">
                 <h2>진행 중인 문의</h2>
                 <ConvRow c={ongoing[0]} theme={theme} home onOpen={() => openConv(ongoing[0].id)} />
-                <div className="qw-sep" />
+                <div className="qw-sep" style={{ margin: "2px 12px" }} />
                 <button className="qw-row more" onClick={() => setView({ name: "list" })}>
                   <span>내 문의 전체 <span className="num">{convs.length}건</span></span>{Icon.next}
                 </button>
@@ -339,7 +339,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
 
       {view.name === "list" && (
         <ListView preview={preview} convs={convs} ongoing={ongoing} closed={closed} theme={theme} ready={ready}
-          canRecover={!identities.some((i) => i.verified_at)}
+          canRecover={preview || !identities.some((i) => i.verified_at)}
           onOpen={openConv} onRecover={() => setView({ name: "recover" })} />
       )}
 
@@ -405,7 +405,7 @@ function ConvRow({ c, theme, home, onOpen }: { c: Conv; theme: Theme; home?: boo
     );
   }
   return (
-    <button className="qw-row" onClick={onOpen}>
+    <button className="qw-row list" onClick={onOpen}>
       <span className="body">
         <span className="head split"><span className="name">{c.first_message ?? "문의"}</span><span className="when">{shortWhen(c.last_message_at)}</span></span>
         <span className={`pv${fresh ? "" : " sub"}`}>{c.last_message_preview ?? ""}</span>
@@ -425,7 +425,7 @@ function ListView(p: { preview?: boolean; convs: Conv[]; ongoing: Conv[]; closed
   return (
     <>
       <header className="qw-top" style={{ paddingBottom: 16 }}>
-        <h1 className="qw-title">내 문의{p.preview && <span className="qw-chip" style={{ marginLeft: 8, verticalAlign: 3 }}>미리보기</span>}</h1>
+        <h1 className="qw-title">내 문의</h1>
         <button className="qw-btn sm" onClick={() => p.onOpen(null)} disabled={!p.ready}>{Icon.plus}새 문의</button>
       </header>
       <main className="qw-main">
@@ -462,7 +462,7 @@ function Bar({ title, sub, onBack, onClose, preview, back = "뒤로" }: { title:
     <header className="qw-bar">
       <button className="qw-icon" aria-label={back} onClick={onBack}>{Icon.back}</button>
       <div className="t"><strong>{title}</strong>{sub}</div>
-      {preview ? <span className="qw-chip">미리보기</span> : <button className="qw-icon" aria-label="위젯 닫기" onClick={onClose}>{Icon.close}</button>}
+      <button className="qw-icon" aria-label="위젯 닫기" onClick={onClose}>{Icon.close}</button>
     </header>
   );
 }
