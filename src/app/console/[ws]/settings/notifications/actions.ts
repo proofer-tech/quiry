@@ -114,18 +114,6 @@ export async function saveEmailSubscription(ws: string, f: FormData) {
   back(ws, "이메일 알림을 저장했어요.");
 }
 
-export async function addWebhookSubscription(ws: string, f: FormData) {
-  const ctx = await requireAccount(ws);
-  await requirePermission(ctx, "notification.subscribe.self");
-  const adapterId = String(f.get("adapter_id") ?? "");
-  const a = must(await db().from("channel_adapters").select("id").eq("id", adapterId).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook").maybeSingle());
-  if (!a) return back(ws, "웹훅을 골라 주세요.");
-  must(await db().from("subscriptions").insert({
-    workspace_id: ctx.workspace.id, adapter_id: adapterId, account_id: ctx.account.id, target: {}, notification_types: typesFrom(f),
-  }).select("id"));
-  back(ws, "웹훅 구독을 추가했어요.");
-}
-
 export async function updateSubscriptionTypes(ws: string, id: string, f: FormData) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.subscribe.self");

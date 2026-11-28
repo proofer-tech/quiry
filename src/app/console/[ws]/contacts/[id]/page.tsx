@@ -6,8 +6,7 @@ import { contactOverview, fmtDuration, type Activity, type ConvCard } from "@/li
 import { db } from "@/lib/db";
 import ContactEditor from "@/components/console/ContactEditor";
 import MergeButton from "@/components/console/MergeButton";
-import { deviceLabel } from "@/components/console/ContactPanel";
-import { fmtFull, fmtShort, initial } from "@/components/console/fmt";
+import { deviceLabel, fmtFull, fmtShort, initial } from "@/components/console/fmt";
 import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
 

@@ -28,3 +28,10 @@ export function initial(label: string | null | undefined) {
   if (!label || label === "이름 없는 고객") return "?";
   return label.slice(0, 1).toUpperCase();
 }
+
+export function deviceLabel(ua: string | null) {
+  if (!ua) return "알 수 없는 기기";
+  const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "기기";
+  const br = /Edg\//.test(ua) ? "Edge" : /Whale/.test(ua) ? "Whale" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : /Firefox\//.test(ua) ? "Firefox" : "";
+  return `${os}${br ? ` · ${br}` : ""}`;
+}

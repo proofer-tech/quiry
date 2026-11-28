@@ -1,7 +1,7 @@
 import Link from "next/link";
 import ContactEditor from "./ContactEditor";
 import Icon from "./Icon";
-import { fmtFull, fmtShort, initial } from "./fmt";
+import { deviceLabel, fmtFull, fmtShort, initial } from "./fmt";
 
 type Contact = {
   id: string; name: string | null; memo: string | null; label: string; external_id: string | null; last_seen_at: string | null; created_at: string; source: string;
@@ -10,13 +10,6 @@ type Contact = {
   conversations: { id: string; status: string; last_message_at: string; last_message_preview: string | null }[];
 };
 type ConvInfo = { widget: string | null; page: string | null; startedAt: string; assignee: string | null };
-
-export function deviceLabel(ua: string | null) {
-  if (!ua) return "알 수 없는 기기";
-  const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "기기";
-  const br = /Edg\//.test(ua) ? "Edge" : /Whale/.test(ua) ? "Whale" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : /Firefox\//.test(ua) ? "Firefox" : "";
-  return `${os}${br ? ` · ${br}` : ""}`;
-}
 
 const STATUS: Record<string, string> = { open: "진행 중", snoozed: "보류", closed: "종료" };
 const path = (u: string | null) => { if (!u) return null; try { const x = new URL(u); return x.pathname + x.search || "/"; } catch { return u; } };

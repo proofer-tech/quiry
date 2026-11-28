@@ -2,10 +2,11 @@ import Link from "next/link";
 import { requireAccount } from "@/lib/console-auth";
 import { readSettings } from "@/lib/notify/core";
 import { OPERATOR_TYPES, ensureDefaultSubscriptions, listAdapters, mySubscriptions } from "@/lib/notify/subscriptions";
+import { deviceLabel } from "@/components/console/fmt";
 import AdapterSwitch from "@/components/console/AdapterSwitch";
 import PushSubscribeButton from "@/components/notify/PushSubscribeButton";
 import {
-  addWebhookSubscription, removeSubscription, removeWebhook, saveEmailSubscription, saveRules, sendTest,
+  removeSubscription, removeWebhook, saveEmailSubscription, saveRules, sendTest,
   updateSubscriptionTypes,
 } from "./actions";
 
@@ -41,8 +42,6 @@ export default async function NotificationSettings({ params, searchParams }: { p
   const emailAdapter = adapters.find((a) => a.kind === "email" && a.audience === "operator");
   const emailSub = subs.find((x) => x.adapter_id === emailAdapter?.id);
   const pushSubs = subs.filter((x) => byId.get(x.adapter_id)?.kind === "web_push");
-  const hookSubs = subs.filter((x) => byId.get(x.adapter_id)?.kind === "webhook");
-  const webhooks = adapters.filter((a) => a.kind === "webhook");
 
   return (
     <>
@@ -128,7 +127,7 @@ export default async function NotificationSettings({ params, searchParams }: { p
             </form>
             {pushSubs.map((p) => (
               <form key={p.id} action={updateSubscriptionTypes.bind(null, ws, p.id)} className="q-mrow">
-                <span className="q-mname"><b>브라우저 알림</b><span className="q-muted">{String((p.target as { label?: string }).label ?? "브라우저").slice(0, 60)}</span></span>
+                <span className="q-mname"><b>브라우저 알림</b><span className="q-muted">{deviceLabel((p.target as { label?: string }).label ?? null)}</span></span>
                 <span className="q-frow-ctl">
                   <label className="q-check"><input type="checkbox" name="enabled" defaultChecked={p.enabled} /> 받기</label>
                   <span className="q-vsep" />
@@ -137,29 +136,6 @@ export default async function NotificationSettings({ params, searchParams }: { p
                 <span className="q-actions"><button className="q-btn outline xs">저장</button><button className="q-btn danger xs" formAction={removeSubscription.bind(null, ws, p.id)}>삭제</button></span>
               </form>
             ))}
-            {hookSubs.map((h) => (
-              <form key={h.id} action={updateSubscriptionTypes.bind(null, ws, h.id)} className="q-mrow">
-                <span className="q-mname"><b>웹훅</b><span className="q-muted">{byId.get(h.adapter_id)?.name}</span></span>
-                <span className="q-frow-ctl">
-                  <label className="q-check"><input type="checkbox" name="enabled" defaultChecked={h.enabled} /> 받기</label>
-                  <span className="q-vsep" />
-                  <Types selected={h.notification_types} />
-                </span>
-                <span className="q-actions"><button className="q-btn outline xs">저장</button><button className="q-btn danger xs" formAction={removeSubscription.bind(null, ws, h.id)}>삭제</button></span>
-              </form>
-            ))}
-            {webhooks.length > 0 && (
-              <form action={addWebhookSubscription.bind(null, ws)} className="q-mrow">
-                <b>웹훅 받기</b>
-                <span className="q-frow-ctl">
-                  <label className="sr-only" htmlFor="sub-hook">웹훅</label>
-                  <select id="sub-hook" className="q-input sm" name="adapter_id" style={{ width: 220 }}>{webhooks.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
-                  <span className="q-vsep" />
-                  <Types selected={OPERATOR_TYPES.map((t) => t.key)} />
-                </span>
-                <span className="q-actions"><button className="q-btn outline xs">추가</button></span>
-              </form>
-            )}
           </div>
           <form action={sendTest.bind(null, ws)} className="q-actions"><button className="q-btn outline">시험 알림 보내기</button></form>
         </section>
