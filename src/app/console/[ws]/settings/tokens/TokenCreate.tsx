@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { PERM_HINT } from "@/lib/permission-hints";
 
 type P = { key: string; area: string; areaLabel: string; description: string };
 
@@ -40,7 +41,7 @@ export default function TokenCreate({ create, perms }: { create: (name: string, 
                     <legend className="sr-only">{ps[0]?.areaLabel}</legend>
                     <span className="q-plbl" aria-hidden="true">{ps[0]?.areaLabel} <span className="q-num">{ps.filter((p) => keys.includes(p.key)).length}/{ps.length}</span></span>
                     <span className="q-frow-ctl">
-                      {ps.map((p) => <label key={p.key} className="q-check"><input type="checkbox" checked={keys.includes(p.key)} onChange={() => toggle(p.key)} /> {p.description}</label>)}
+                      {ps.map((p) => <label key={p.key} className="q-check tipw"><input type="checkbox" checked={keys.includes(p.key)} onChange={() => toggle(p.key)} aria-describedby={`tip-${p.key}`} /> {p.description}{PERM_HINT[p.key] && <span className="tip" role="tooltip" id={`tip-${p.key}`}>{PERM_HINT[p.key]}</span>}</label>)}
                     </span>
                   </fieldset>
                 );

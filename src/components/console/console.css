@@ -593,3 +593,9 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 .q-slk-att { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; padding-left: 12px; border-left: 4px solid var(--q-primary); }
 .q-slk-name { color: var(--q-primary); font-weight: 700; }
 .q-slk-foot { font-size: 12px; color: var(--q-ink-sub); }
+
+/* 권한 설명 툴팁(보드 .tip). 체크를 가리지 않도록 pointer-events none */
+.tipw { position: relative; }
+.tip { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 6; width: max-content; max-width: 260px; padding: 8px 10px; border-radius: 8px; background: #0B1020; color: #fff; font-size: 12.5px; line-height: 1.5; font-weight: 400; white-space: normal; pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s; }
+.tip::after { content: ""; position: absolute; left: 14px; top: 100%; border: 5px solid transparent; border-top-color: #0B1020; }
+.tipw:hover > .tip, .tipw:focus-within > .tip { opacity: 1; transform: none; }

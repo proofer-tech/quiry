@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { db, must } from "@/lib/db";
 import { audit, done, settingsCtx, str } from "@/lib/settings";
 import Icon from "@/components/console/Icon";
+import { PERM_HINT } from "@/lib/permission-hints";
 
 export const dynamic = "force-dynamic";
 
@@ -131,9 +132,10 @@ export default async function Groups({ params, searchParams }: { params: Promise
                 <fieldset key={label} className="q-fieldset">
                   <legend>{label} <span>{ps.filter((p) => selected.has(p.key)).length}/{ps.length}</span></legend>
                   {ps.map((p) => (
-                    <label key={p.key} className="q-check perm">
-                      <input type="checkbox" name="perm" value={p.key} defaultChecked={selected.has(p.key)} />
+                    <label key={p.key} className="q-check perm tipw">
+                      <input type="checkbox" name="perm" value={p.key} defaultChecked={selected.has(p.key)} aria-describedby={`gtip-${p.key}`} />
                       <span className="q-check-text"><span>{p.description}</span><code>{p.key}</code></span>
+                      {PERM_HINT[p.key] && <span className="tip" role="tooltip" id={`gtip-${p.key}`}>{PERM_HINT[p.key]}</span>}
                     </label>
                   ))}
                 </fieldset>
