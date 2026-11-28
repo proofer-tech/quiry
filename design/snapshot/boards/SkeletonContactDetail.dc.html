@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>스켈레톤 고객 상세</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.cx{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;--memo:#9A6400;--memos:#FFF3E0;--warn:#B42318;
+  box-sizing:border-box;min-height:1000px;display:flex;background:var(--page);font-family:var(--font-kr),'LINE Seed Sans KR',sans-serif;color:var(--ink);word-break:keep-all;font-size:14px;line-height:1.5}
+.cx *{box-sizing:border-box}
+.cx :where(a){color:inherit;text-decoration:none}
+.rail{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.logo{width:32px;height:32px;border-radius:8px;background:var(--p);color:#fff;display:grid;place-items:center;font-weight:700;margin-bottom:10px}
+.ri{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;color:var(--sub)}
+.ri.on{background:var(--ps);color:var(--ph);box-shadow:inset 0 0 0 1px #CDD6FF}
+.ri svg,.ic svg{width:20px;height:20px}
+.rsp{flex:1}
+.rme{display:grid;place-items:center;width:28px;height:28px;margin-top:6px;border-radius:50%;overflow:hidden;background:var(--ps);color:var(--ph);font-size:11px;font-weight:400}
+.rme img{display:block;width:100%;height:100%;object-fit:cover}
+.main{flex:1;min-width:0;padding:8px 8px 8px 0;display:flex}
+.card{flex:1;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;height:60px;padding:0 20px;border-bottom:1px solid var(--line)}
+.top h2{margin:0;font-size:17px;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;font-size:14px;font-weight:400;border:1px solid var(--line);background:#fff;color:var(--ink);white-space:nowrap}
+.btn.pri{background:var(--p);border-color:var(--p);color:#fff}
+.btn.icon{width:36px;padding:0;justify-content:center}
+.btn svg{width:16px;height:16px}
+.chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:400;background:var(--soft);color:var(--sub);white-space:nowrap}
+.chip.brand{background:var(--ps);color:var(--ph)}
+.chip.ok{background:var(--oks);color:var(--ok)}
+.chip.memo{background:var(--memos);color:var(--memo)}
+.chip.dot::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.body{flex:1;display:flex;min-height:0}
+.side{flex:none;width:340px;border-right:1px solid var(--line);padding:24px 20px;display:flex;flex-direction:column;gap:22px}
+.prof{display:flex;flex-direction:column;gap:12px}
+.av{width:56px;height:56px;border-radius:50%;background:var(--ps);color:var(--ph);display:grid;place-items:center;font-size:20px;font-weight:400}
+.prof strong{font-size:20px;line-height:1.3}
+.prof small{display:block;color:var(--sub);font-size:13px}
+.qa{display:flex;gap:8px}
+.sec h3{margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.02em}
+.kv{display:grid;grid-template-columns:20px 84px 1fr;align-items:center;gap:8px;min-height:34px;font-size:13.5px}
+.kv .ic{color:#8A90A2;display:flex}
+.kv .ic svg{width:16px;height:16px}
+.kv dt{color:var(--sub)}
+.kv dd{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.none{color:var(--sub)}
+.okm{display:inline-flex;vertical-align:-3px;margin-left:4px;color:var(--ok)}
+.fav{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;font-size:9px;font-weight:400;color:#fff;flex:none}
+.site{display:inline-flex;align-items:center;gap:6px;margin-right:10px}
+.memo{background:var(--memos);border-radius:12px;padding:12px 14px;font-size:13.5px;color:#3D2A00}
+.memo small{display:flex;gap:6px;align-items:center;color:var(--memo);font-weight:400;font-size:12px;margin-bottom:4px}
+.dev{display:flex;justify-content:space-between;align-items:center;min-height:32px;font-size:13.5px}
+.content{flex:1;min-width:0;display:flex;flex-direction:column}
+.tabs{display:flex;gap:24px;padding:0 28px;border-bottom:1px solid var(--line)}
+.tab{height:48px;display:flex;align-items:center;gap:6px;font-weight:400;color:var(--sub);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--ink);border-color:var(--p)}
+.tab .n{font-size:12px;color:var(--sub);font-weight:400}
+.pane{padding:24px 28px;display:flex;flex-direction:column;gap:24px}
+.alert{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid #CDD6FF;background:var(--ps);border-radius:12px;font-size:13.5px}
+.alert b{color:var(--ph)}
+.h4{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 10px;font-size:15px;font-weight:700}
+.h4 a{font-size:13px;color:var(--p);font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.tile small{color:var(--sub);font-size:12.5px;display:flex;justify-content:space-between;align-items:center}
+.tile small svg{width:15px;height:15px;color:#8A90A2}
+.tile b{font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
+.tile span{font-size:12.5px;color:var(--sub)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12.5px;color:var(--sub)}
+.list{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:grid;grid-template-columns:118px minmax(0,1fr) 52px 44px 52px;align-items:center;gap:12px;min-height:48px;padding:0 16px;font-size:13.5px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.head{min-height:36px;background:var(--soft);font-size:12px;color:var(--sub);font-weight:400}
+.row .ttl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .r{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)}
+.feed{display:flex;flex-direction:column}
+.ev{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:start;padding:8px 0;position:relative}
+.ev::before{content:"";position:absolute;left:13.5px;top:30px;bottom:-8px;width:1px;background:var(--line)}
+.ev:last-child::before{display:none}
+.ev .dot{width:28px;height:28px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--sub)}
+.ev .dot svg{width:14px;height:14px}
+.ev .dot.b{background:var(--ps);color:var(--ph)}
+.ev .dot.g{background:var(--oks);color:var(--ok)}
+.ev p{margin:4px 0 0;font-size:13.5px}
+.ev p em{font-style:normal;color:var(--sub)}
+.ev time{font-size:12.5px;color:var(--sub);margin-top:4px;font-variant-numeric:tabular-nums}
+.cl{border-top:1px solid var(--line)}
+.ci{display:flex;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line)}
+.ci:hover{background:var(--soft)}
+.st{flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #8A90A2}
+.st.on{background:var(--p);box-shadow:none}
+.cm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ct{display:flex;justify-content:space-between;gap:12px}
+.ct b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct time{flex:none;font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.cp{font-size:13.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:12.5px;color:var(--sub);margin-top:2px}
+.cf .site{margin-right:0}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px}
+.sk{display:block;flex:none;height:12px;border-radius:6px;background:#ECEEF3;animation:sk-pulse 1.4s ease-in-out infinite}
+.sk.c{border-radius:50%}
+.sk.t{height:10px}
+.sk-row{display:flex;align-items:center;gap:8px;min-width:0}
+.sk-col{display:flex;flex-direction:column;gap:8px;min-width:0;flex:1}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@keyframes sk-pulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+</style>
+</helmet>
+<div class="cx">
+  <nav class="rail" aria-label="콘솔 메뉴">
+    <span class="logo">프</span>
+    <a class="ri" href="ConsoleInbox.dc.html" aria-label="받은 문의"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg></a>
+    <a class="ri on" href="ConsoleContacts.dc.html" aria-label="고객" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></a>
+    <span class="rsp"></span>
+    <a class="ri" href="SettingsGeneral.dc.html" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+    <span class="rme" aria-label="내 계정, 이지원" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>
+  </nav>
+
+  <div class="main"><div class="card">
+    <header class="top">
+      <a class="btn icon" href="ConsoleContacts.dc.html" aria-label="고객 목록으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a>
+      <span style="color:var(--sub);font-size:13.5px">고객</span><span style="color:var(--sub)">/</span>
+      <span class="sk" style="width: 88px; height: 20px;"></span>
+    </header>
+
+    <div class="body">
+      <aside class="side" aria-label="고객 정보" aria-busy="true">
+        <span class="sr-only" role="status">고객 정보를 불러오는 중</span>
+        <div class="prof" aria-hidden="true">
+          <span class="sk c" style="width: 56px; height: 56px;"></span>
+          <div class="sk-col" style="gap: 8px; flex: none;"><span class="sk" style="width: 88px; height: 16px;"></span><span class="sk t" style="width: 168px;"></span></div>
+          <div class="sk-row"><span class="sk" style="width: 40px; height: 22px;"></span><span class="sk" style="width: 88px; height: 22px;"></span></div>
+        </div>
+        <div class="sk-col" aria-hidden="true" style="gap: 0; flex: none; margin-top: 16px;">
+          <div class="sk-row" style="gap: 10px; min-height: 32px;"><span class="sk" style="width: 16px; height: 16px; border-radius: 4px;"></span><span class="sk t" style="width: 52px;"></span><span style="flex: 1;"></span><span class="sk" style="width: 120px;"></span></div>
+          <div class="sk-row" style="gap: 10px; min-height: 32px;"><span class="sk" style="width: 16px; height: 16px; border-radius: 4px;"></span><span class="sk t" style="width: 52px;"></span><span style="flex: 1;"></span><span class="sk" style="width: 96px;"></span></div>
+          <div class="sk-row" style="gap: 10px; min-height: 32px;"><span class="sk" style="width: 16px; height: 16px; border-radius: 4px;"></span><span class="sk t" style="width: 52px;"></span><span style="flex: 1;"></span><span class="sk" style="width: 72px;"></span></div>
+          <div class="sk-row" style="gap: 10px; min-height: 32px;"><span class="sk" style="width: 16px; height: 16px; border-radius: 4px;"></span><span class="sk t" style="width: 52px;"></span><span style="flex: 1;"></span><span class="sk" style="width: 108px;"></span></div>
+          <div class="sk-row" style="gap: 10px; min-height: 32px;"><span class="sk" style="width: 16px; height: 16px; border-radius: 4px;"></span><span class="sk t" style="width: 52px;"></span><span style="flex: 1;"></span><span class="sk" style="width: 64px;"></span></div>
+          <div class="sk-row" style="gap: 10px; min-height: 32px;"><span class="sk" style="width: 16px; height: 16px; border-radius: 4px;"></span><span class="sk t" style="width: 52px;"></span><span style="flex: 1;"></span><span class="sk" style="width: 88px;"></span></div>
+          <div class="sk-row" style="gap: 10px; min-height: 32px;"><span class="sk" style="width: 16px; height: 16px; border-radius: 4px;"></span><span class="sk t" style="width: 52px;"></span><span style="flex: 1;"></span><span class="sk" style="width: 100px;"></span></div>
+        </div>
+      </aside>
+
+      <section class="content" aria-label="고객 기록">
+        <nav class="tabs" aria-label="보기">
+          <a class="tab on" href="#">개요</a>
+          <a class="tab" href="#">문의</a>
+          <a class="tab" href="#">활동</a>
+        </nav>
+        <div class="pane" aria-busy="true">
+          <span class="sr-only" role="status">고객 기록을 불러오는 중</span>
+          <div>
+            <div class="tiles">
+              <div class="tile" aria-hidden="true"><span class="sk t" style="width: 40px;"></span><span class="sk" style="width: 48px; height: 20px;"></span><span class="sk t" style="width: 96px;"></span></div>
+              <div class="tile" aria-hidden="true"><span class="sk t" style="width: 40px;"></span><span class="sk" style="width: 88px; height: 20px;"></span><span class="sk t" style="width: 96px;"></span></div>
+              <div class="tile" aria-hidden="true"><span class="sk t" style="width: 40px;"></span><span class="sk" style="width: 56px; height: 20px;"></span><span class="sk t" style="width: 96px;"></span></div>
+              <div class="tile" aria-hidden="true"><span class="sk t" style="width: 40px;"></span><span class="sk" style="width: 40px; height: 20px;"></span><span class="sk t" style="width: 96px;"></span></div>
+            </div>
+          </div>
+
+          <div class="two">
+            <div>
+              <div class="h4" aria-hidden="true"><span class="sk t" style="width: 40px;"></span></div>
+              <div class="cl">
+                <div class="ci" aria-hidden="true">
+                  <span class="sk c" style="width: 8px; height: 8px; margin-top: 6px;"></span>
+                  <span class="sk-col" style="gap: 8px;"><span class="sk-row"><span class="sk" style="width: 200px;"></span><span style="flex: 1;"></span><span class="sk t" style="width: 36px;"></span></span><span class="sk" style="width: 88%;"></span><span class="sk t" style="width: 140px;"></span></span>
+                </div>
+                <div class="ci" aria-hidden="true">
+                  <span class="sk c" style="width: 8px; height: 8px; margin-top: 6px;"></span>
+                  <span class="sk-col" style="gap: 8px;"><span class="sk-row"><span class="sk" style="width: 160px;"></span><span style="flex: 1;"></span><span class="sk t" style="width: 36px;"></span></span><span class="sk" style="width: 70%;"></span><span class="sk t" style="width: 140px;"></span></span>
+                </div>
+                <div class="ci" aria-hidden="true">
+                  <span class="sk c" style="width: 8px; height: 8px; margin-top: 6px;"></span>
+                  <span class="sk-col" style="gap: 8px;"><span class="sk-row"><span class="sk" style="width: 180px;"></span><span style="flex: 1;"></span><span class="sk t" style="width: 36px;"></span></span><span class="sk" style="width: 78%;"></span><span class="sk t" style="width: 140px;"></span></span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="h4" aria-hidden="true"><span class="sk t" style="width: 56px;"></span></div>
+              <div class="feed">
+                <div class="sk-row" aria-hidden="true" style="gap: 10px; padding: 8px 0;"><span class="sk c" style="width: 24px; height: 24px;"></span><span class="sk-col" style="gap: 6px;"><span class="sk" style="width: 80%;"></span><span class="sk t" style="width: 48px;"></span></span></div>
+                <div class="sk-row" aria-hidden="true" style="gap: 10px; padding: 8px 0;"><span class="sk c" style="width: 24px; height: 24px;"></span><span class="sk-col" style="gap: 6px;"><span class="sk" style="width: 64%;"></span><span class="sk t" style="width: 48px;"></span></span></div>
+                <div class="sk-row" aria-hidden="true" style="gap: 10px; padding: 8px 0;"><span class="sk c" style="width: 24px; height: 24px;"></span><span class="sk-col" style="gap: 6px;"><span class="sk" style="width: 72%;"></span><span class="sk t" style="width: 48px;"></span></span></div>
+                <div class="sk-row" aria-hidden="true" style="gap: 10px; padding: 8px 0;"><span class="sk c" style="width: 24px; height: 24px;"></span><span class="sk-col" style="gap: 6px;"><span class="sk" style="width: 56%;"></span><span class="sk t" style="width: 48px;"></span></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div></div>
+</div>
+</x-dc>
+</body>
+</html>

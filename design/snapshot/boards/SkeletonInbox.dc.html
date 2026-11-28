@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>스켈레톤 받은 문의</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qc{--q-primary:#344FE0;--q-primary-hover:#0020B6;--q-primary-soft:#EEF2FF;--q-on-primary:#FFFFFF;--q-ink:#0B1020;--q-ink-sub:#5B6172;--q-surface:#FFFFFF;--q-surface-soft:#F6F7FA;--q-page:#F8F8F8;--q-line:#E9EBF2;--q-line-strong:#CDD6FF;--q-line-input:#8A90A2;--q-success:#2C7A47;--q-success-soft:#E7F6EC;--q-danger:#B42318;--q-danger-soft:#FDECEB;--q-danger-fill:#D92D20;--q-memo:#9A6400;--q-memo-soft:#FFF3E0;
+  --q-radius-control:8px;--q-radius-card:12px;--q-radius-panel:16px;--q-radius-field:8px;--q-radius-item:8px;--q-radius-chip:6px;--q-radius-bubble:12px;
+  --q-font:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --q-line-w:1px;--q-line-strong-w:2px;--q-hair:1px;--q-shadow-pop:0 18px 50px -22px rgba(20,30,80,.34);
+  --q-fs-meta:12px;--q-fs-help:13.5px;--q-fs-ui:14px;--q-fs-bubble:14.5px;--q-fs-input:15px;--q-fs-title:17px;--q-fs-page:24px;--q-tracking-tight:-0.02em;--q-control-sm:36px;--q-control:44px;--q-duration:180ms;
+  font-family:var(--q-font);color:var(--q-ink);font-size:var(--q-fs-ui);line-height:1.5;-webkit-font-smoothing:antialiased;word-break:keep-all;
+  display:grid;grid-template-columns:64px minmax(0,1fr);min-height:900px;background:var(--q-page)}
+:where(.qc) *{box-sizing:border-box}
+:where(.qc) :where(button,input,textarea,select){font:inherit;color:inherit}
+:where(.qc) :where(a){color:inherit;text-decoration:none}
+:where(.qc) :where(h1,h2,h3){margin:0;letter-spacing:var(--q-tracking-tight);font-weight:700}
+:where(.qc) :where(p,dl,fieldset){margin:0}
+.q-num{font-variant-numeric:tabular-nums}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.qc :focus-visible{outline:2px solid var(--q-primary);outline-offset:2px}
+.qc-main{min-width:0;height:900px;overflow:hidden;padding:8px 8px 8px 0}
+.q-rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.q-rail-logo{display:grid;place-items:center;width:32px;height:32px;margin-bottom:10px;border-radius:var(--q-radius-item);background:var(--q-primary);color:var(--q-on-primary);font-size:var(--q-fs-ui);font-weight:700;overflow:hidden}
+.q-rail-item{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:var(--q-radius-item);color:var(--q-ink-sub);transition:background-color var(--q-duration),color var(--q-duration)}
+.q-rail-item svg{width:20px;height:20px}
+.q-rail-item:hover{background:var(--q-surface-soft);color:var(--q-ink)}
+.q-rail-item[aria-current="page"]{background:var(--q-primary-soft);color:var(--q-primary-hover)}
+.q-rail-item:focus-visible{outline-offset:-2px}
+.q-rail-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--q-primary);box-shadow:0 0 0 2px var(--q-page)}
+.q-rail-spacer{flex:1}
+.q-me{position:relative;margin-top:6px}
+.q-card{background:var(--q-surface);border:var(--q-line-w) solid var(--q-line);border-radius:var(--q-radius-card)}
+.q-shell{height:100%;min-height:0;display:flex;overflow:hidden}
+.q-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:var(--q-control-sm);padding:0 14px;border:0;border-radius:var(--q-radius-control);background:var(--q-primary);color:var(--q-on-primary);font-size:var(--q-fs-ui);font-weight:400;white-space:nowrap;cursor:pointer;transition:background-color var(--q-duration),box-shadow var(--q-duration)}
+.q-btn svg{width:16px;height:16px;flex:none}
+.q-btn:hover{background:var(--q-primary-hover)}
+.q-btn:disabled{opacity:.5;cursor:not-allowed}
+.q-btn.outline{background:var(--q-surface);color:var(--q-ink);box-shadow:inset 0 0 0 var(--q-line-w) var(--q-line-input)}
+.q-btn.outline:hover{background:var(--q-surface-soft)}
+.q-btn.ghost{background:transparent;color:var(--q-ink)}
+.q-btn.ghost:hover{background:var(--q-surface-soft)}
+.q-btn.danger{background:transparent;color:var(--q-danger)}
+.q-btn.danger:hover{background:var(--q-danger-soft)}
+.q-input{width:100%;height:40px;padding:0 12px;border:var(--q-line-w) solid var(--q-line-input);border-radius:var(--q-radius-control);background:var(--q-surface);color:var(--q-ink);font-size:var(--q-fs-ui);transition:border-color var(--q-duration)}
+.q-input:hover{border-color:var(--q-ink-sub)}
+.q-input:focus-visible{border-color:var(--q-primary)}
+.q-input.sm{height:var(--q-control-sm);padding:0 12px}
+select.q-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;width:auto}
+.q-sel{position:relative;display:inline-flex;min-width:0}
+.q-sel>select.q-input{padding-right:36px}
+.q-sel>svg{position:absolute;right:12px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--q-ink-sub);pointer-events:none}
+.q-search{display:flex;align-items:center;gap:8px;height:var(--q-control-sm);padding:0 12px;border:var(--q-line-w) solid var(--q-line-input);border-radius:var(--q-radius-control);background:var(--q-surface);color:var(--q-ink-sub)}
+.q-search:focus-within{border-color:var(--q-primary);box-shadow:0 0 0 1px var(--q-primary)}
+.q-search input:focus-visible{outline:none}
+.q-search svg{width:16px;height:16px;flex:none}
+.q-search input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:none;background:transparent;color:var(--q-ink);font-size:var(--q-fs-ui)}
+.q-search input::placeholder{color:var(--q-ink-sub)}
+.q-kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:var(--q-radius-chip);background:var(--q-surface-soft);box-shadow:inset 0 0 0 var(--q-hair) var(--q-line);color:var(--q-ink-sub);font-family:inherit;font-size:11px;font-weight:400}
+.q-chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--q-radius-chip);font-size:var(--q-fs-meta);font-weight:400;white-space:nowrap;background:var(--q-surface-soft);color:var(--q-ink-sub)}
+.q-chip.success{background:var(--q-success-soft);color:var(--q-success)}
+.q-chip.dot::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.q-tabs{display:flex;align-items:stretch;gap:20px;border-bottom:var(--q-line-w) solid var(--q-line)}
+.q-tabs.fill>.q-tab{flex:1}
+.q-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 2px;margin-bottom:-1px;border:0;border-bottom:var(--q-line-strong-w) solid transparent;border-radius:0;background:none;color:var(--q-ink-sub);font-size:var(--q-fs-ui);white-space:nowrap;cursor:pointer;transition:color var(--q-duration),border-color var(--q-duration)}
+.q-tab:hover{color:var(--q-ink)}
+.q-tab[aria-selected="true"],.q-tab[aria-current="page"]{border-bottom-color:var(--q-primary);color:var(--q-ink);font-weight:400}
+.q-tab:focus-visible{outline-offset:-2px}
+.q-side{flex:0 0 216px;padding:16px 10px;background:var(--q-surface-soft);border-right:var(--q-line-w) solid var(--q-line);overflow-y:auto}
+.q-side>h1,.q-side>h2{padding:4px 10px 12px;font-size:var(--q-fs-title)}
+.q-side-group{display:flex;flex-direction:column;gap:2px}
+.q-side-label{padding:18px 12px 6px;font-size:var(--q-fs-meta);font-weight:400;color:var(--q-ink-sub)}
+.q-nav-item{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 12px;border-radius:var(--q-radius-item);color:var(--q-ink-sub);font-size:var(--q-fs-ui);transition:background-color var(--q-duration),color var(--q-duration)}
+.q-nav-item:hover{background:var(--q-surface);color:var(--q-ink)}
+.q-nav-item[aria-current="page"]{background:var(--q-primary-soft);color:var(--q-primary-hover);font-weight:400}
+.q-nav-item:focus-visible{outline-offset:-2px}
+.q-fav{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:var(--q-radius-chip);background:var(--q-surface);box-shadow:inset 0 0 0 var(--q-line-w) var(--q-line);color:var(--q-ink-sub);font-size:11px;font-weight:400;line-height:1;overflow:hidden}
+.q-fav img{width:16px;height:16px;object-fit:contain}
+.q-nav-item>span:not(.q-fav):not(.n){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-nav-item .n{margin-left:auto;font-size:var(--q-fs-meta);font-weight:400;font-variant-numeric:tabular-nums}
+.q-av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--q-primary-soft);color:var(--q-primary-hover);font-size:13px;font-weight:400;line-height:1;overflow:hidden}
+.q-av.sm{width:28px;height:28px;font-size:11px}
+.q-av.lg{width:48px;height:48px;font-size:16px}
+.q-muted{color:var(--q-ink-sub);font-size:var(--q-fs-help)}
+.q-none{color:var(--q-ink-sub)}
+.q-ok-mark{display:inline-flex;vertical-align:-2px;margin-left:6px;color:var(--q-success)}
+.q-ok-mark svg{width:14px;height:14px}
+.q-me summary{list-style:none;cursor:pointer;border-radius:50%}
+.q-me summary::-webkit-details-marker{display:none}
+.q-inbox{display:flex;gap:8px;height:100%;min-height:0}
+.q-inbox>.q-card.main{flex:1;min-width:0;display:flex;overflow:hidden}
+.q-list{flex:0 0 320px;display:flex;flex-direction:column;min-height:0;border-right:var(--q-line-w) solid var(--q-line)}
+.q-list-head{display:flex;flex-direction:column;gap:12px;padding:16px 12px 8px}
+.q-list-body{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding:0 8px 8px}
+.q-item{display:flex;gap:12px;padding:12px;border-radius:var(--q-radius-field);transition:background-color var(--q-duration)}
+.q-item:hover{background:var(--q-surface-soft)}
+.q-item[aria-current="true"]{background:var(--q-primary-soft)}
+.q-item:focus-visible{outline-offset:-2px}
+.q-item-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.q-item-top{display:flex;align-items:baseline;gap:6px;min-width:0}
+.q-item-top .who{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-item-top .src{font-size:var(--q-fs-meta);color:var(--q-ink-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-item-top .when{margin-left:auto;flex:none;font-size:var(--q-fs-meta);color:var(--q-ink-sub);font-variant-numeric:tabular-nums}
+.q-item.unread .when{color:var(--q-primary);font-weight:400}
+.q-item-pv{display:flex;gap:8px;align-items:flex-start}
+.q-item-pv>span:first-child{flex:1;min-width:0;font-size:var(--q-fs-help);line-height:1.5;color:var(--q-ink-sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.q-item.unread .q-item-pv>span:first-child{color:var(--q-ink)}
+.q-item-meta{font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
+.q-dot{flex:none;width:8px;height:8px;margin-top:6px;border-radius:50%;background:var(--q-primary)}
+.q-conv{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+.q-conv-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:60px;padding:10px 12px 10px 20px;border-bottom:var(--q-line-w) solid var(--q-line)}
+.q-conv-head h2{font-size:var(--q-fs-title)}
+.q-conv-head .acts{margin-left:auto;display:flex;align-items:center;gap:6px}
+.q-conv-head .acts .q-btn{padding:0 12px}
+.q-conv-head .acts select{text-overflow:ellipsis}
+.q-thread{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding:24px}
+.q-marker{display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.5;color:var(--q-ink-sub)}
+.q-marker svg{width:16px;height:16px;flex:none}
+.q-marker.sep{justify-content:center;font-size:var(--q-fs-meta);font-weight:400}
+.q-marker.sep::before,.q-marker.sep::after{content:"";flex:1;height:var(--q-hair);background:var(--q-line)}
+.q-msg{display:flex;align-items:flex-end;gap:10px}
+.q-msg.me{flex-direction:row-reverse}
+.q-msg-body{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;max-width:80%}
+.q-msg.me .q-msg-body{align-items:flex-end}
+.q-msg-meta{display:flex;align-items:center;gap:6px;font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
+.q-msg-meta b{color:var(--q-ink)}
+.q-bubble{max-width:100%;padding:10px 14px;border-radius:var(--q-radius-bubble);background:var(--q-surface-soft);color:var(--q-ink);font-size:var(--q-fs-bubble);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.q-bubbles{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:100%}
+.q-msg.me .q-bubbles{align-items:flex-end}
+.q-msg:not(.me) .q-bubble{background:var(--q-primary);color:var(--q-on-primary)}
+.q-msg:not(.me) .q-bubble:last-child{border-bottom-left-radius:4px}
+.q-msg.me .q-bubble:last-child{border-bottom-right-radius:4px}
+.q-msg-foot{font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
+.q-memo{display:flex;flex-direction:column;gap:6px;padding:12px 16px;border-radius:var(--q-radius-field);background:var(--q-memo-soft)}
+.q-memo-head{display:flex;align-items:center;gap:6px;font-size:var(--q-fs-meta);font-weight:400;color:var(--q-memo)}
+.q-memo-head svg{width:14px;height:14px}
+.q-memo p{font-size:var(--q-fs-bubble);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.q-compose-wrap{padding:0 16px 16px}
+.q-compose{display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;background:var(--q-surface);border:var(--q-line-w) solid var(--q-line);border-radius:var(--q-radius-card);transition:background-color var(--q-duration)}
+.q-compose:focus-within{border-color:var(--q-ink-sub)}
+.q-compose .q-tabs{align-self:stretch;gap:16px;margin:-2px 0 0}
+.q-compose .q-tab{height:32px;font-size:var(--q-fs-help)}
+.q-compose textarea{width:100%;min-height:56px;max-height:240px;padding:4px;border:0;outline:none;resize:none;background:transparent;color:var(--q-ink);font-size:var(--q-fs-input);line-height:1.6}
+.q-compose textarea::placeholder{color:var(--q-ink-sub)}
+.q-compose-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.q-compose-foot .hint{font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
+.q-panel-card{flex:0 0 300px;display:flex;min-height:0;overflow:hidden}
+.q-panel{flex:0 0 300px;display:flex;flex-direction:column;gap:4px;padding:20px;overflow-y:auto}
+.q-panel-head{display:flex;align-items:center;gap:12px;padding-bottom:12px}
+.q-panel-head strong{display:block;font-size:var(--q-fs-title);letter-spacing:var(--q-tracking-tight);word-break:break-all}
+.q-panel-head small{font-size:var(--q-fs-help);color:var(--q-ink-sub)}
+a.q-panel-head{color:inherit;text-decoration:none;border-radius:var(--q-radius-item)}
+a.q-panel-head > div{flex:1}
+.q-panel-chev{flex:none;width:20px;height:20px;color:var(--q-ink-sub)}
+a.q-panel-head:hover strong{text-decoration:underline;text-underline-offset:3px}
+a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
+.q-panel h3{padding:16px 0 4px;border-top:var(--q-hair) solid var(--q-line);font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
+.q-kv{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;margin:0}
+.q-kv>dt{flex:none;font-size:var(--q-fs-help);color:var(--q-ink-sub)}
+.q-kv>dd{margin:0;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:6px;text-align:right;word-break:break-all}
+.q-mini{display:flex;flex-direction:column;gap:2px;margin:0 -10px;padding:10px;border-radius:var(--q-radius-field)}
+.q-mini:hover{background:var(--q-surface-soft)}
+.q-mini b{font-size:var(--q-fs-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-mini small{font-size:var(--q-fs-meta);color:var(--q-ink-sub);font-variant-numeric:tabular-nums}
+@media (max-width:1199px){.q-inbox>.q-panel-card{display:none}}
+@media (max-width:1024px){.q-inbox .q-side{display:none}.q-list{flex-basis:280px}}
+.q-fav.all{background:none;box-shadow:none}
+.q-fav.all svg{width:16px;height:16px}
+.q-menu{position:relative}
+.q-menu>summary{list-style:none}
+.q-menu>summary::-webkit-details-marker{display:none}
+.q-pop{position:absolute;z-index:20;min-width:220px;padding:6px;background:var(--q-surface);border:var(--q-line-w) solid var(--q-line);border-radius:var(--q-radius-card);box-shadow:var(--q-shadow-pop);display:flex;flex-direction:column;gap:2px}
+.q-menu .q-pop{right:0;top:42px;min-width:160px}
+.q-pop-item{display:block;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:var(--q-radius-item);background:none;text-align:left;cursor:pointer;font-size:var(--q-fs-ui)}
+.q-pop-item:hover{background:var(--q-surface-soft)}
+.av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
+.sk{display:block;flex:none;height:12px;border-radius:6px;background:#ECEEF3;animation:sk-pulse 1.4s ease-in-out infinite}
+.sk.c{border-radius:50%}
+.sk.t{height:10px}
+.sk-row{display:flex;align-items:center;gap:8px;min-width:0}
+.sk-col{display:flex;flex-direction:column;gap:8px;min-width:0;flex:1}
+@keyframes sk-pulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+</style>
+</helmet>
+<div class="qc">
+  <nav class="q-rail" aria-label="콘솔 메뉴">
+    <a class="q-rail-logo" href="ConsoleInbox.dc.html" aria-label="프루퍼, 받은 문의"><span aria-hidden="true">프</span></a>
+    <a class="q-rail-item" href="ConsoleInbox.dc.html" aria-current="page" aria-label="받은 문의, 안 읽음 2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span class="q-rail-dot" aria-hidden="true"></span></a>
+    <a class="q-rail-item" href="ConsoleContacts.dc.html" aria-label="고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></a>
+    <div class="q-rail-spacer"></div>
+    <a class="q-rail-item" href="SettingsGeneral.dc.html" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+    <details class="q-me"><summary aria-label="내 계정, 이지원"><span class="q-av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span></summary></details>
+  </nav>
+
+  <div class="qc-main">
+    <div class="q-inbox">
+      <div class="q-card main">
+        <aside class="q-side" aria-label="문의 필터">
+          <h1>받은 문의</h1>
+          <div class="q-side-group">
+            <a class="q-nav-item" href="ConsoleInbox.dc.html" aria-current="page"><span>내 담당</span><span class="n">3</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span>전체</span><span class="n">12</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span>담당자 없음</span><span class="n">4</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span>안 읽음</span><span class="n">2</span></a>
+          </div>
+          <div class="q-side-label">위젯</div>
+          <div class="q-side-group">
+            <a class="q-nav-item" href="ConsoleInbox.dc.html" aria-current="page"><span class="q-fav all" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span>전체 위젯</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/0246f80620eddfd9d7343d27704d7ba2" alt="" width="16" height="16"></span><span>proofer.tech</span><span class="n">9</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/102fd12e50a6bf8c800624c1e69b8106" alt="" width="16" height="16"></span><span>hravengers.co.kr</span><span class="n">2</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/6975af3ad232edbcff9870dbdcfe87c4" alt="" width="16" height="16"></span><span>pofol.works</span><span class="n">1</span></a>
+          </div>
+        </aside>
+
+        <section class="q-list" aria-label="문의 목록">
+          <div class="q-list-head">
+            <nav class="q-tabs fill" aria-label="상태">
+              <a class="q-tab" href="ConsoleInbox.dc.html" aria-current="page"><span class="q-num">진행 중 3</span></a>
+              <a class="q-tab" href="ConsoleInbox.dc.html">보류</a>
+              <a class="q-tab" href="ConsoleInbox.dc.html">종료</a>
+            </nav>
+            <label class="q-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <span class="sr-only">검색</span>
+              <input placeholder="이름, 이메일, 내용 검색">
+            </label>
+          </div>
+          <div class="q-list-body" aria-busy="true">
+            <span class="sr-only" role="status">문의 목록을 불러오는 중</span>
+            <div class="q-item" aria-hidden="true">
+              <span class="sk c" style="width: 36px; height: 36px;"></span>
+              <span class="q-item-body" style="gap: 8px;">
+                <span class="sk-row"><span class="sk" style="width: 64px; height: 12px;"></span><span class="sk t" style="width: 72px;"></span><span style="flex: 1;"></span><span class="sk t" style="width: 40px;"></span></span>
+                <span class="sk" style="width: 92%;"></span>
+                <span class="sk" style="width: 58%;"></span>
+              </span>
+            </div>
+            <div class="q-item" aria-hidden="true">
+              <span class="sk c" style="width: 36px; height: 36px;"></span>
+              <span class="q-item-body" style="gap: 8px;">
+                <span class="sk-row"><span class="sk" style="width: 52px; height: 12px;"></span><span class="sk t" style="width: 72px;"></span><span style="flex: 1;"></span><span class="sk t" style="width: 40px;"></span></span>
+                <span class="sk" style="width: 86%;"></span>
+                <span class="sk" style="width: 40%;"></span>
+              </span>
+            </div>
+            <div class="q-item" aria-hidden="true">
+              <span class="sk c" style="width: 36px; height: 36px;"></span>
+              <span class="q-item-body" style="gap: 8px;">
+                <span class="sk-row"><span class="sk" style="width: 72px; height: 12px;"></span><span class="sk t" style="width: 72px;"></span><span style="flex: 1;"></span><span class="sk t" style="width: 40px;"></span></span>
+                <span class="sk" style="width: 95%;"></span>
+                <span class="sk" style="width: 66%;"></span>
+              </span>
+            </div>
+            <div class="q-item" aria-hidden="true">
+              <span class="sk c" style="width: 36px; height: 36px;"></span>
+              <span class="q-item-body" style="gap: 8px;">
+                <span class="sk-row"><span class="sk" style="width: 56px; height: 12px;"></span><span class="sk t" style="width: 72px;"></span><span style="flex: 1;"></span><span class="sk t" style="width: 40px;"></span></span>
+                <span class="sk" style="width: 80%;"></span>
+                <span class="sk" style="width: 50%;"></span>
+              </span>
+            </div>
+            <div class="q-item" aria-hidden="true">
+              <span class="sk c" style="width: 36px; height: 36px;"></span>
+              <span class="q-item-body" style="gap: 8px;">
+                <span class="sk-row"><span class="sk" style="width: 60px; height: 12px;"></span><span class="sk t" style="width: 72px;"></span><span style="flex: 1;"></span><span class="sk t" style="width: 40px;"></span></span>
+                <span class="sk" style="width: 90%;"></span>
+                <span class="sk" style="width: 62%;"></span>
+              </span>
+            </div>
+            <div class="q-item" aria-hidden="true">
+              <span class="sk c" style="width: 36px; height: 36px;"></span>
+              <span class="q-item-body" style="gap: 8px;">
+                <span class="sk-row"><span class="sk" style="width: 48px; height: 12px;"></span><span class="sk t" style="width: 72px;"></span><span style="flex: 1;"></span><span class="sk t" style="width: 40px;"></span></span>
+                <span class="sk" style="width: 84%;"></span>
+                <span class="sk" style="width: 44%;"></span>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section class="q-conv" aria-label="문의">
+          <header class="q-conv-head" aria-hidden="true">
+            <span class="sk" style="width: 88px; height: 20px;"></span>
+            <span class="sk" style="width: 84px; height: 22px;"></span>
+          </header>
+
+          <div class="q-thread" aria-busy="true">
+            <span class="sr-only" role="status">대화를 불러오는 중</span>
+            <div class="q-marker sep" aria-hidden="true"><span class="sk t" style="width: 112px; display: inline-block;"></span></div>
+            <div class="q-msg" aria-hidden="true">
+              <span class="sk c" style="width: 28px; height: 28px;"></span>
+              <div class="q-msg-body" style="gap: 6px;">
+                <span class="sk t" style="width: 140px;"></span>
+                <div class="q-bubbles" style="gap: 4px;"><span class="sk" style="width: 360px; height: 40px; border-radius: 4px 16px 16px 16px;"></span><span class="sk" style="width: 240px; height: 40px; border-radius: 4px 16px 16px 16px;"></span></div>
+              </div>
+            </div>
+            <div class="q-msg me" aria-hidden="true">
+              <div class="q-msg-body" style="gap: 6px; align-items: flex-end;">
+                <span class="sk t" style="width: 96px;"></span>
+                <div class="q-bubbles" style="gap: 4px; display: flex; flex-direction: column; align-items: flex-end;"><span class="sk" style="width: 300px; height: 40px; border-radius: 16px 4px 16px 16px; align-self: flex-end;"></span></div>
+              </div>
+            </div>
+            <div class="q-msg" aria-hidden="true">
+              <span class="sk c" style="width: 28px; height: 28px;"></span>
+              <div class="q-msg-body" style="gap: 6px;">
+                <span class="sk t" style="width: 140px;"></span>
+                <div class="q-bubbles" style="gap: 4px;"><span class="sk" style="width: 280px; height: 40px; border-radius: 4px 16px 16px 16px;"></span></div>
+              </div>
+            </div>
+            <div class="q-msg me" aria-hidden="true">
+              <div class="q-msg-body" style="gap: 6px; align-items: flex-end;">
+                <span class="sk t" style="width: 96px;"></span>
+                <div class="q-bubbles" style="gap: 4px; display: flex; flex-direction: column; align-items: flex-end;"><span class="sk" style="width: 220px; height: 40px; border-radius: 16px 4px 16px 16px; align-self: flex-end;"></span><span class="sk" style="width: 340px; height: 40px; border-radius: 16px 4px 16px 16px; align-self: flex-end;"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="q-compose-wrap">
+            <div class="q-compose">
+              <div class="q-tabs" role="tablist" aria-label="작성 대상">
+                <button type="button" role="tab" class="q-tab" aria-selected="true">고객에게 답장</button>
+                <button type="button" role="tab" class="q-tab" aria-selected="false">내부 메모</button>
+              </div>
+              <label class="sr-only" for="compose">답장</label>
+              <textarea id="compose" rows="2" placeholder="답장" disabled></textarea>
+              <div class="q-compose-foot">
+                <span class="hint"><kbd class="q-kbd">Enter</kbd> 보내기 · <kbd class="q-kbd">Shift</kbd>+<kbd class="q-kbd">Enter</kbd> 줄바꿈 · <kbd class="q-kbd">Tab</kbd> 답장/메모 바꾸기</span>
+                <button type="button" class="q-btn" disabled>보내기</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="q-card q-panel-card">
+        <aside class="q-panel" aria-label="고객 정보" aria-busy="true">
+          <span class="sr-only" role="status">고객 정보를 불러오는 중</span>
+          <div class="q-panel-head" aria-hidden="true">
+            <span class="sk c" style="width: 48px; height: 48px;"></span>
+            <div class="sk-col"><span class="sk" style="width: 80px; height: 14px;"></span><span class="sk t" style="width: 128px;"></span></div>
+          </div>
+          <div aria-hidden="true" style="margin: 20px 0 10px;"><span class="sk t" style="width: 44px;"></span></div>
+          <div class="sk-col" style="gap: 0; flex: none;">
+            <div class="q-kv" aria-hidden="true"><span class="sk t" style="width: 48px;"></span><span class="sk" style="width: 140px;"></span></div>
+            <div class="q-kv" aria-hidden="true"><span class="sk t" style="width: 48px;"></span><span class="sk" style="width: 96px;"></span></div>
+            <div class="q-kv" aria-hidden="true"><span class="sk t" style="width: 48px;"></span><span class="sk" style="width: 72px;"></span></div>
+          </div>
+          <div aria-hidden="true" style="margin: 24px 0 10px;"><span class="sk t" style="width: 44px;"></span></div>
+          <div class="sk-col" style="gap: 0; flex: none;">
+            <div class="q-kv" aria-hidden="true"><span class="sk t" style="width: 48px;"></span><span class="sk" style="width: 104px;"></span></div>
+            <div class="q-kv" aria-hidden="true"><span class="sk t" style="width: 48px;"></span><span class="sk" style="width: 88px;"></span></div>
+            <div class="q-kv" aria-hidden="true"><span class="sk t" style="width: 48px;"></span><span class="sk" style="width: 132px;"></span></div>
+            <div class="q-kv" aria-hidden="true"><span class="sk t" style="width: 48px;"></span><span class="sk" style="width: 64px;"></span></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -131,6 +131,52 @@
       "x": 7600,
       "y": 1120
     },
+    "SkeletonContactDetail.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "title": "스켈레톤 고객 상세",
+      "w": 1440,
+      "x": 3040,
+      "y": 5600
+    },
+    "SkeletonContacts.dc.html": {
+      "expand": "fill",
+      "h": 1060,
+      "title": "스켈레톤 고객 목록",
+      "w": 1440,
+      "x": 1520,
+      "y": 5600
+    },
+    "SkeletonInbox.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "스켈레톤 받은 문의",
+      "w": 1440,
+      "x": 0,
+      "y": 5600
+    },
+    "SkeletonSettings.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "스켈레톤 설정(공통)",
+      "w": 1440,
+      "x": 4560,
+      "y": 5600
+    },
+    "SkeletonWidgetChat.dc.html": {
+      "h": 700,
+      "title": "스켈레톤 위젯 대화",
+      "w": 400,
+      "x": 6560,
+      "y": 5600
+    },
+    "SkeletonWidgetHome.dc.html": {
+      "h": 700,
+      "title": "스켈레톤 위젯 홈(런처 패널 포함)",
+      "w": 400,
+      "x": 6080,
+      "y": 5600
+    },
     "Sms.dc.html": {
       "h": 380,
       "title": "문자 문구",
@@ -269,7 +315,13 @@
     "Emails.dc.html",
     "Sms.dc.html",
     "SettingsProfile.dc.html",
-    "AccountMenu.dc.html"
+    "AccountMenu.dc.html",
+    "SkeletonInbox.dc.html",
+    "SkeletonContacts.dc.html",
+    "SkeletonContactDetail.dc.html",
+    "SkeletonSettings.dc.html",
+    "SkeletonWidgetHome.dc.html",
+    "SkeletonWidgetChat.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",

@@ -69,6 +69,14 @@ python3 design/snapshot/stamp.py --check
 | SettingsWebhookPreset | 설정 웹훅 프리셋 선택 상태(Slack) | 같은 화면 | 같은 주소 |
 | Emails | 이메일 4종(고객 답변 알림, 멤버 새 문의, 고객 확인 코드, 멤버 초대) | lib/mail.ts, notify/adapters/email.ts, lib/widget.ts, settings/members/page.tsx | 메일 |
 | Sms | 문자 2종(고객 답변 알림, 고객 확인 코드) | notify/adapters/sms.ts | 문자 |
+| SettingsProfile | 설정 내 정보(사진, 이름, 이메일, 기본 그림과 배경색) | settings/profile/ (새로 만듦) | /console/:ws/settings/profile |
+| AccountMenu | 레일 아래 내 계정 메뉴(열린 상태) | console/[ws]/layout.tsx 의 내 계정 버튼 | 모든 콘솔 화면 |
+| SkeletonInbox | 받은 문의 불러오는 중(목록, 대화, 고객 정보) | inbox/page.tsx, ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
+| SkeletonContacts | 고객 목록 불러오는 중(표만) | contacts/page.tsx | /console/:ws/contacts |
+| SkeletonContactDetail | 고객 상세 불러오는 중 | contacts/[id]/page.tsx | /console/:ws/contacts/:id |
+| SkeletonSettings | 설정 화면 불러오는 중(모든 설정 화면 공통) | settings/loading.tsx (새로 만듦) | /console/:ws/settings/* |
+| SkeletonWidgetHome | 위젯 홈 불러오는 중. 머리까지 그린 것은 w.js 패널이 iframe 을 그리기 전 모습 | WidgetApp.tsx, loader/w.js | /w/:ws/:widget, /w.js |
+| SkeletonWidgetChat | 위젯 문의 열 때 대화 불러오는 중 | WidgetApp.tsx | /w/:ws/:widget |
 
 ## 시안을 읽을 때 지켜야 할 것
 
