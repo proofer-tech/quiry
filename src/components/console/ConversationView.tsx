@@ -96,7 +96,7 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
             {members.map((m) => <option key={m.id} value={m.id}>담당 {m.name ?? m.email}{m.id === me ? " (나)" : ""}</option>)}
           </select>
           {perms.status && c.status !== "closed" && (
-            <Popover className="q-menu" summary={<summary className="q-btn outline">보류<Icon name="chevronDown" /></summary>}>
+            <Popover className="q-menu" summary={<summary className="q-btn outline" aria-busy={acting && actKey === "snooze"}>보류<Icon name="chevronDown" /></summary>}>
               <div className="q-pop">
                 {SNOOZE.map(([label, h]) => <button key={label} className="q-pop-item" onClick={() => act("snooze", "status", { status: "snoozed", until: snoozeUntil(h) })}>{label}</button>)}
               </div>
