@@ -90,7 +90,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
               <label className="q-search">
                 <Icon name="search" />
                 <span className="sr-only">검색</span>
-                <input name="q" defaultValue={sp.q ?? ""} placeholder="고객, 내용 검색" />
+                <input name="q" defaultValue={sp.q ?? ""} placeholder="이름, 이메일, 내용 검색" />
               </label>
             </form>
           </div>
