@@ -1,0 +1,39 @@
+"use client";
+
+import { useState } from "react";
+import { browserSupabase } from "@/lib/supabase-browser";
+
+export default function LoginForm({ url, pk, next }: { url: string; pk: string; next: string }) {
+  const [email, setEmail] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [err, setErr] = useState<string | null>(null);
+  const sb = browserSupabase(url, pk);
+  const redirectTo = () => `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+
+  async function sendLink(e: React.FormEvent) {
+    e.preventDefault();
+    setState("sending"); setErr(null);
+    const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirectTo(), shouldCreateUser: true } });
+    if (error) { setErr(error.message.includes("rate") ? "잠시 후 다시 시도해 주세요" : "메일을 보내지 못했습니다"); setState("idle"); return; }
+    setState("sent");
+  }
+
+  async function google() {
+    setErr(null);
+    const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } });
+    if (error) setErr("구글 로그인은 준비 중입니다. 메일 로그인 링크를 써 주세요");
+  }
+
+  if (state === "sent") return <p className="qc-ok">{email} 로 로그인 링크를 보냈습니다. 메일에서 링크를 눌러 주세요.</p>;
+  return (
+    <div className="qc-form">
+      <form onSubmit={sendLink} className="qc-form">
+        <input className="qc-input" type="email" required placeholder="name@company.com" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
+        <button className="qc-btn" disabled={state === "sending" || !email.trim()}>{state === "sending" ? "보내는 중" : "메일로 로그인 링크 받기"}</button>
+      </form>
+      <div className="qc-or">또는</div>
+      <button className="qc-btn ghost" onClick={google}>구글 계정으로 로그인</button>
+      {err && <p className="qc-err">{err}</p>}
+    </div>
+  );
+}
