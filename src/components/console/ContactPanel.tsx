@@ -82,7 +82,7 @@ export default function ContactPanel({ ws, contact, currentConversation, convers
           <small>{STATUS[c.status] ?? c.status} · {fmtShort(c.last_message_at)}</small>
         </Link>
       ))}
-      {currentConversation && <Link className="q-btn outline" href={`/console/${ws}/contacts/${contact.id}`} style={{ marginTop: 12 }}>고객 기록 보기</Link>}
+      {currentConversation && <Link className="q-btn outline" href={`/console/${ws}/contacts/${contact.id}`} style={{ marginTop: 12 }}>고객 상세 보기</Link>}
     </aside>
   );
 }

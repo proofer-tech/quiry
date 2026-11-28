@@ -80,7 +80,12 @@ export async function counts(ctx: ConsoleCtx) {
     all ? base().is("assignee_account_id", null) : Promise.resolve({ count: 0 }),
     (all ? base() : base().eq("assignee_account_id", ctx.account.id)).gt("operator_unread_count", 0),
   ]);
-  return { mine: mine.count ?? 0, all: every.count ?? 0, unassigned: unassigned.count ?? 0, unread: unread.count ?? 0 };
+  // 위젯별 진행 중 문의 수(내 범위 안에서)
+  let wq = db().from("conversations").select("widget_id").eq("workspace_id", ctx.workspace.id).eq("status", "open").limit(5000);
+  if (!all) wq = wq.eq("assignee_account_id", ctx.account.id);
+  const byWidget: Record<string, number> = {};
+  for (const r of must(await wq) as { widget_id: string | null }[]) if (r.widget_id) byWidget[r.widget_id] = (byWidget[r.widget_id] ?? 0) + 1;
+  return { mine: mine.count ?? 0, all: every.count ?? 0, unassigned: unassigned.count ?? 0, unread: unread.count ?? 0, byWidget };
 }
 
 export async function conversationDetail(ctx: ConsoleCtx, id: string) {

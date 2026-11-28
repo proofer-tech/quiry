@@ -72,7 +72,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
               <Link href={href({ w: undefined, c: undefined })} className="q-nav-item" aria-current={!sp.w ? "page" : undefined}><span className="q-fav all" aria-hidden="true"><Icon name="inbox" /></span><span>전체 위젯</span></Link>
               {widgets.map((w) => (
                 <Link key={w.id} href={href({ w: w.id, c: undefined })} className="q-nav-item" aria-current={sp.w === w.id ? "page" : undefined}>
-                  <SiteIcon src={w.favicon} name={w.name} /><span>{w.name}</span>
+                  <SiteIcon src={w.favicon} name={w.name} /><span>{w.name}</span>{cnt.byWidget[w.id] ? <span className="n">{cnt.byWidget[w.id]}</span> : null}
                 </Link>
               ))}
             </div>
@@ -82,7 +82,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
         <section className="q-list" aria-label="문의 목록">
           <div className="q-list-head">
             <nav className="q-tabs fill" aria-label="상태">
-              {STATUSES.map(([k, label]) => <Link key={k} href={href({ s: k, c: undefined })} className="q-tab" aria-current={status === k ? "page" : undefined}>{label}</Link>)}
+              {STATUSES.map(([k, label]) => <Link key={k} href={href({ s: k, c: undefined })} className="q-tab" aria-current={status === k ? "page" : undefined}>{status === k && rows.length ? <span className="q-num">{label} {rows.length}</span> : label}</Link>)}
             </nav>
             <form action={base} role="search">
               <input type="hidden" name="f" value={filter} /><input type="hidden" name="s" value={status} />

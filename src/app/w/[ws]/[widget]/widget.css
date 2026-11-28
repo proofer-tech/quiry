@@ -119,7 +119,6 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-notify { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface); }
 .qw-notify h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: var(--q-tracking-tight); }
 .qw-notify p { margin: 0; font-size: var(--q-fs-help); line-height: 1.5; color: var(--q-ink-sub); }
-.qw-notify .fine { font-size: var(--q-fs-meta); }
 .qw-group { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 4px 0 16px; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-control); background: var(--q-surface); }
 .qw-group:focus-within { outline: 2px solid var(--q-primary); outline-offset: 2px; border-color: var(--q-primary); }
 .qw-group[aria-invalid="true"] { border-color: var(--q-danger); }
