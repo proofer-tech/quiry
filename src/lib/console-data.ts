@@ -20,7 +20,7 @@ export type Identity = { kind: string; value: string; verified_at: string | null
 export function canReadAll(ctx: ConsoleCtx) { return ctx.can("conversation.read.all"); }
 export function canReadAny(ctx: ConsoleCtx) { return ctx.can("conversation.read.all") || ctx.can("conversation.read.assigned"); }
 
-async function identitiesOf(ctx: ConsoleCtx, contactIds: string[]) {
+export async function identitiesOf(ctx: ConsoleCtx, contactIds: string[]) {
   if (!contactIds.length) return new Map<string, Identity[]>();
   const rows = must(await db().from("contact_identities").select("contact_id,kind,value,verified_at").in("contact_id", contactIds)) as
     { contact_id: string; kind: string; value: string; verified_at: string | null }[];

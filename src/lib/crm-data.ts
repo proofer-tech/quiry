@@ -1,0 +1,256 @@
+import "server-only";
+import { db, must } from "./db";
+import type { ConsoleCtx } from "./console-auth";
+import { canReadAll, canReadAny, labelOf, type Identity } from "./console-data";
+import { maskIdentity } from "./identity";
+
+// 고객 목록(검색 사이드바)과 고객 상세(CRM) 조회. 쓰기는 하지 않는다.
+
+const DAY = 86_400_000;
+
+export type SiteRef = { id: string; name: string; favicon: string | null };
+type Conv = {
+  id: string; contact_id: string; status: string; widget_id: string | null; assignee_account_id: string | null;
+  last_message_at: string; last_message_sender: string | null; created_at: string;
+};
+
+export type ContactRow = {
+  id: string; name: string | null; label: string; source: string; created_at: string; last_seen_at: string | null;
+  identities: Identity[];
+  total: number; open: number; snoozed: number; closed: number;
+  lastConvAt: string | null; waitingSince: string | null;
+  sites: string[]; assignees: string[];
+};
+
+export type ContactQuery = {
+  q?: string; sites?: string[]; status?: string[]; who?: string[]; seen?: string; contact?: string[]; src?: string[]; first?: string;
+  view?: string; sort?: string;
+};
+
+// 접근 가능한 문의: 전체 보기 권한이 없으면 내 담당만
+async function convsOf(ctx: ConsoleCtx, contactIds?: string[]) {
+  if (!canReadAny(ctx)) return [] as Conv[];
+  let q = db().from("conversations").select("id,contact_id,status,widget_id,assignee_account_id,last_message_at,last_message_sender,created_at")
+    .eq("workspace_id", ctx.workspace.id).limit(5000);
+  if (contactIds) q = q.in("contact_id", contactIds);
+  if (!canReadAll(ctx)) q = q.eq("assignee_account_id", ctx.account.id);
+  return must(await q) as Conv[];
+}
+
+export async function sitesOf(ctx: ConsoleCtx) {
+  return must(await db().from("widgets").select("id,name,favicon").eq("workspace_id", ctx.workspace.id).order("key")) as SiteRef[];
+}
+
+function aggregate(c: { id: string }, convs: Conv[]) {
+  const mine = convs.filter((x) => x.contact_id === c.id);
+  const open = mine.filter((x) => x.status === "open");
+  const waiting = open.filter((x) => x.last_message_sender === "contact").map((x) => x.last_message_at).sort();
+  const last = mine.map((x) => x.last_message_at).sort().at(-1) ?? null;
+  return {
+    total: mine.length, open: open.length,
+    snoozed: mine.filter((x) => x.status === "snoozed").length, closed: mine.filter((x) => x.status === "closed").length,
+    lastConvAt: last, waitingSince: waiting[0] ?? null,
+    sites: [...new Set(mine.map((x) => x.widget_id).filter(Boolean) as string[])],
+    assignees: [...new Set(mine.map((x) => x.assignee_account_id).filter(Boolean) as string[])],
+  };
+}
+
+// 같은 연락처(종류+값)를 가진 고객이 둘 이상이면 합치기 후보
+function duplicateIds(rows: { contact_id: string; kind: string; value: string }[]) {
+  const by = new Map<string, Set<string>>();
+  for (const r of rows) {
+    const k = `${r.kind}:${r.value.toLowerCase()}`;
+    const s = by.get(k) ?? new Set<string>();
+    s.add(r.contact_id); by.set(k, s);
+  }
+  const out = new Set<string>();
+  for (const s of by.values()) if (s.size > 1) s.forEach((id) => out.add(id));
+  return out;
+}
+
+async function messageMatches(ctx: ConsoleCtx, q: string) {
+  if (!canReadAny(ctx)) return new Set<string>();
+  const s = q.replace(/[%,()]/g, "");
+  const m = must(await db().from("messages").select("conversation_id").eq("workspace_id", ctx.workspace.id).ilike("body", `%${s}%`).limit(500)) as { conversation_id: string }[];
+  if (!m.length) return new Set<string>();
+  let cq = db().from("conversations").select("contact_id").in("id", [...new Set(m.map((x) => x.conversation_id))]);
+  if (!canReadAll(ctx)) cq = cq.eq("assignee_account_id", ctx.account.id);
+  return new Set((must(await cq) as { contact_id: string }[]).map((x) => x.contact_id));
+}
+
+const within = (iso: string | null, days: number) => !!iso && Date.now() - Date.parse(iso) < days * DAY;
+const SEEN: Record<string, number> = { today: 1, "7d": 7, "30d": 30 };
+const FIRST: Record<string, number> = { "7d": 7, "30d": 30, "90d": 90 };
+
+export const VIEWS = [
+  ["all", "전체"], ["open", "진행 중 문의"], ["waiting", "답변 대기"], ["new", "이번 주 새 고객"], ["verified", "연락처 확인됨"], ["dup", "같은 고객 후보"],
+] as const;
+
+export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
+  const contacts = must(await db().from("contacts").select("id,name,source,created_at,last_seen_at").eq("workspace_id", ctx.workspace.id)
+    .is("merged_into", null).limit(2000)) as { id: string; name: string | null; source: string; created_at: string; last_seen_at: string | null }[];
+  const live = new Set(contacts.map((c) => c.id));
+  const [identRows, convs] = await Promise.all([
+    must(await db().from("contact_identities").select("contact_id,kind,value,verified_at").eq("workspace_id", ctx.workspace.id).limit(20000)) as { contact_id: string; kind: string; value: string; verified_at: string | null }[],
+    convsOf(ctx),
+  ]);
+  const pii = ctx.can("contact.pii.read");
+  const ids = new Map<string, Identity[]>();
+  for (const r of identRows) {
+    if (!live.has(r.contact_id)) continue;
+    const l = ids.get(r.contact_id) ?? [];
+    l.push({ kind: r.kind, value: pii ? r.value : "", verified_at: r.verified_at, display: pii ? r.value : maskIdentity(r.kind, r.value) });
+    ids.set(r.contact_id, l);
+  }
+  const dups = duplicateIds(identRows.filter((r) => live.has(r.contact_id)));
+
+  // 이름, 연락처, 문의가 모두 없는 방문 기록은 목록에서 뺀다
+  let all: ContactRow[] = contacts.map((c) => ({ ...c, label: labelOf(c.name, ids.get(c.id)), identities: ids.get(c.id) ?? [], ...aggregate(c, convs) }))
+    .filter((r) => r.name || r.identities.length || r.total || r.source === "channeltalk");
+
+  // 검색: 이름, 연락처(열람 권한이 있을 때), 문의 내용
+  const q = f.q?.trim().toLowerCase();
+  if (q) {
+    const byMsg = await messageMatches(ctx, q);
+    const pii = ctx.can("contact.pii.read");
+    all = all.filter((r) => (r.name ?? "").toLowerCase().includes(q) || (pii && r.identities.some((i) => i.value.toLowerCase().includes(q))) || byMsg.has(r.id));
+  }
+
+  const viewMatch: Record<string, (r: ContactRow) => boolean> = {
+    all: () => true,
+    open: (r) => r.open > 0,
+    waiting: (r) => !!r.waitingSince,
+    new: (r) => within(r.created_at, 7),
+    verified: (r) => r.identities.some((i) => !!i.verified_at),
+    dup: (r) => dups.has(r.id),
+  };
+  const viewCounts = Object.fromEntries(VIEWS.map(([k]) => [k, all.filter(viewMatch[k]).length])) as Record<string, number>;
+
+  // 필터 하나씩: 각 묶음의 건수는 그 묶음을 뺀 나머지 조건으로 센다
+  const tests: Record<string, (r: ContactRow) => boolean> = {
+    view: viewMatch[f.view ?? "all"] ?? viewMatch.all,
+    sites: (r) => !f.sites?.length || r.sites.some((s) => f.sites!.includes(s)),
+    status: (r) => !f.status?.length || f.status.some((s) =>
+      s === "open" ? r.open > 0 : s === "waiting" ? !!r.waitingSince : s === "snoozed" ? r.snoozed > 0 : s === "closed" ? r.total > 0 && r.open + r.snoozed === 0 : s === "none" ? r.total === 0 : false),
+    who: (r) => !f.who?.length || r.assignees.some((a) => f.who!.includes(a)),
+    seen: (r) => !f.seen || !SEEN[f.seen] || within(r.last_seen_at, SEEN[f.seen]),
+    contact: (r) => !f.contact?.length || f.contact.every((k) =>
+      k === "email" ? r.identities.some((i) => i.kind === "email") : k === "phone" ? r.identities.some((i) => i.kind !== "email") : k === "verified" ? r.identities.some((i) => !!i.verified_at) : true),
+    src: (r) => !f.src?.length || f.src.includes(r.source === "channeltalk" ? "channeltalk" : "widget"),
+    first: (r) => !f.first || !FIRST[f.first] || within(r.created_at, FIRST[f.first]),
+  };
+  const pass = (r: ContactRow, skip?: string) => Object.entries(tests).every(([k, t]) => k === skip || t(r));
+  const rows = all.filter((r) => pass(r));
+  const facet = (key: string, test: (r: ContactRow) => boolean) => all.filter((r) => pass(r, key) && test(r)).length;
+
+  const sort = f.sort ?? "seen";
+  const t = (s: string | null) => (s ? Date.parse(s) : 0);
+  rows.sort((a, b) =>
+    sort === "conv" ? t(b.lastConvAt) - t(a.lastConvAt)
+      : sort === "first" ? t(b.created_at) - t(a.created_at)
+        : sort === "name" ? a.label.localeCompare(b.label, "ko")
+          : t(b.last_seen_at) - t(a.last_seen_at));
+
+  return { rows: rows.slice(0, 300), total: all.length, matched: rows.length, viewCounts, facet };
+}
+
+// ---------- 고객 상세 ----------
+
+export type ConvCard = {
+  id: string; status: string; title: string; preview: string | null; previewMine: boolean; site: SiteRef | null;
+  assignee: string | null; messages: number; at: string; created_at: string; page_url: string | null;
+};
+export type Activity = { at: string; kind: "start" | "reply" | "notice" | "status" | "assign" | "identity" | "merge" | "edit"; text: string; sub?: string };
+
+export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf: (id: string | null) => string | null) {
+  const convs = must(await (() => {
+    let q = db().from("conversations").select("id,status,widget_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,created_at,page_url")
+      .eq("workspace_id", ctx.workspace.id).eq("contact_id", contactId).order("last_message_at", { ascending: false }).limit(200);
+    if (!canReadAll(ctx)) q = q.eq("assignee_account_id", ctx.account.id);
+    return canReadAny(ctx) ? q : q.limit(0);
+  })()) as (Conv & { last_message_preview: string | null; page_url: string | null })[];
+  const convIds = convs.map((c) => c.id);
+  const [sites, msgs, notices, events] = await Promise.all([
+    sitesOf(ctx),
+    convIds.length ? must(await db().from("messages").select("conversation_id,sender_type,sender_account_id,kind,body,created_at").in("conversation_id", convIds).order("created_at").limit(5000)) as
+      { conversation_id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; created_at: string }[] : [],
+    convIds.length ? (must(await db().from("notifications").select("conversation_id,deliveries(status,sent_at,channel_adapters(kind))").eq("audience", "contact").in("conversation_id", convIds)) as unknown as
+      { conversation_id: string; deliveries: { status: string; sent_at: string | null; channel_adapters: { kind: string } | null }[] }[]) : [],
+    must(await db().from("events").select("type,aggregate_id,actor,payload,created_at").eq("workspace_id", ctx.workspace.id)
+      .in("aggregate_id", [contactId, ...convIds]).order("created_at", { ascending: false }).limit(300)) as { type: string; aggregate_id: string; actor: Record<string, unknown> | null; payload: Record<string, unknown> | null; created_at: string }[],
+  ]);
+  const siteOf = new Map(sites.map((s) => [s.id, s]));
+
+  // 문의 카드: 제목은 고객의 첫 메시지
+  const cards: ConvCard[] = convs.map((c) => {
+    const ms = msgs.filter((m) => m.conversation_id === c.id && m.kind === "message");
+    const first = ms.find((m) => m.sender_type === "contact") ?? ms[0];
+    return {
+      id: c.id, status: c.status, title: (first?.body ?? c.last_message_preview ?? "").split("\n")[0].slice(0, 80) || "내용 없음",
+      preview: c.last_message_preview, previewMine: c.last_message_sender === "operator", site: c.widget_id ? siteOf.get(c.widget_id) ?? null : null,
+      assignee: nameOf(c.assignee_account_id), messages: ms.length, at: c.last_message_at, created_at: c.created_at, page_url: c.page_url,
+    };
+  });
+  const order = (s: string) => (s === "open" ? 0 : s === "snoozed" ? 1 : 2);
+  cards.sort((a, b) => order(a.status) - order(b.status) || Date.parse(b.at) - Date.parse(a.at));
+
+  // 첫 응답: 문의마다 고객 첫 메시지에서 멤버 첫 답장까지
+  const gaps: number[] = [];
+  for (const id of convIds) {
+    const ms = msgs.filter((m) => m.conversation_id === id && m.kind === "message");
+    const c0 = ms.find((m) => m.sender_type === "contact");
+    const o0 = c0 && ms.find((m) => m.sender_type === "operator" && m.created_at > c0.created_at);
+    if (c0 && o0) gaps.push(Date.parse(o0.created_at) - Date.parse(c0.created_at));
+  }
+  const sent = notices.flatMap((n) => n.deliveries.filter((d) => d.status === "sent" && d.sent_at).map((d) => ({ conversation_id: n.conversation_id, at: d.sent_at!, kind: d.channel_adapters?.kind ?? "email" })));
+
+  // 활동
+  const act: Activity[] = [];
+  for (const c of convs) {
+    const site = c.widget_id ? siteOf.get(c.widget_id)?.name : null;
+    act.push({ at: c.created_at, kind: "start", text: site ? `${site}에서 문의 시작` : "문의 시작", sub: pathOf(c.page_url) ?? undefined });
+  }
+  for (const id of convIds) {
+    const o0 = msgs.find((m) => m.conversation_id === id && m.sender_type === "operator" && m.kind === "message");
+    if (o0) act.push({ at: o0.created_at, kind: "reply", text: `${nameOf(o0.sender_account_id) ?? "멤버"} 첫 답장` });
+  }
+  for (const s of sent) act.push({ at: s.at, kind: "notice", text: s.kind === "sms" ? "답변 문자 알림 보냄" : "답변 이메일 알림 보냄" });
+  const STATUS_EV: Record<string, string> = { "conversation.closed": "문의 종료", "conversation.snoozed": "문의 보류", "conversation.reopened": "문의 다시 열림" };
+  for (const e of events) {
+    const who = e.actor?.type === "operator" && typeof e.actor.id === "string" ? nameOf(e.actor.id) : null;
+    if (STATUS_EV[e.type]) act.push({ at: e.created_at, kind: "status", text: who ? `${who}이(가) ${STATUS_EV[e.type]}` : STATUS_EV[e.type] });
+    else if (e.type === "conversation.assigned") act.push({ at: e.created_at, kind: "assign", text: `담당자 지정${typeof e.payload?.assignee_account_id === "string" ? `: ${nameOf(e.payload.assignee_account_id as string) ?? "멤버"}` : ""}` });
+    else if (e.type === "contact.identified") act.push({ at: e.created_at, kind: "identity", text: e.payload?.verified ? `${e.payload?.kind === "email" ? "이메일" : "휴대폰"} 확인` : `${e.payload?.kind === "email" ? "이메일" : "휴대폰"} 남김` });
+    else if (e.type === "contact.merged") act.push({ at: e.created_at, kind: "merge", text: "다른 고객과 합침" });
+    else if (e.type === "contact.updated") act.push({ at: e.created_at, kind: "edit", text: who ? `${who}이(가) 고객 정보 수정` : "고객 정보 수정" });
+  }
+  act.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+
+  const siteIds = [...new Set(convs.map((c) => c.widget_id).filter(Boolean) as string[])];
+  const firstConv = [...convs].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))[0];
+  return {
+    cards, activity: act,
+    kpi: {
+      total: convs.length, open: convs.filter((c) => c.status === "open").length, closed: convs.filter((c) => c.status === "closed").length,
+      firstReplyMs: gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : null, replied: gaps.length,
+      lastConv: cards.length ? [...cards].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0] : null,
+      notices: sent.length, lastNotice: sent.map((s) => s.at).sort().at(-1) ?? null,
+    },
+    sites: siteIds.map((id) => siteOf.get(id)).filter(Boolean) as SiteRef[],
+    firstPage: pathOf(firstConv?.page_url ?? null, true),
+  };
+}
+
+function pathOf(u: string | null, withHost = false) {
+  if (!u) return null;
+  try { const x = new URL(u); return (withHost ? x.host : "") + (x.pathname + x.search || "/"); } catch { return u; }
+}
+
+export function fmtDuration(ms: number) {
+  const m = Math.round(ms / 60000);
+  if (m < 60) return `${Math.max(1, m)}분`;
+  const h = Math.floor(m / 60), r = m % 60;
+  if (h < 24) return r ? `${h}시간 ${r}분` : `${h}시간`;
+  const d = Math.floor(h / 24), rh = h % 24;
+  return rh ? `${d}일 ${rh}시간` : `${d}일`;
+}
