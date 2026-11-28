@@ -28,7 +28,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 BOARDS = HERE / "boards"
 SOURCE = HERE / "SOURCE.json"
 CANVAS_URL = "https://claude.ai/artifact/VGHq7g8mgWNKpc2szPSzue"
-EXCLUDE = {"Decisions.dc.html"}  # 2026-11-28 결정 기록 보드. 지금 기하(quiry DS)와 다른 옛 선택지가 있어 넣지 않는다
+EXCLUDE = {"Decisions.dc.html", "FontWeight.dc.html"}  # 2026-11-28 결정 기록 보드. 지금 기하(quiry DS)와 다른 옛 선택지가 있어 넣지 않는다
 REF = re.compile(r"""(?:assets|ds)/[^"'()\s>]+|/_blob/[0-9a-f]+""")
 CSS_URL = re.compile(r"""url\(\s*["']?([^"')]+)["']?\s*\)""")
 
