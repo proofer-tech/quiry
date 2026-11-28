@@ -18,6 +18,25 @@ const num = (f: FormData, k: string, min: number, max: number, d: number) => {
 };
 const typesFrom = (f: FormData) => OPERATOR_TYPES.map((t) => t.key).filter((k) => f.get(`type:${k}`) === "on");
 
+// 시험 결과를 사람이 읽는 말로. 내부 값은 화면에 내보내지 않는다
+const KIND: Record<string, string> = { email: "이메일 알림", web_push: "브라우저 알림", webhook: "웹훅", sms: "문자 알림" };
+const SKIPPED: Record<string, string> = {
+  no_email: "받을 이메일 주소가 없어 보내지 않았어요",
+  no_subscription: "알림을 켠 브라우저가 없어 보내지 않았어요",
+  vapid_not_configured: "브라우저 알림이 설정되지 않아 보내지 않았어요",
+  sms_not_configured: "준비 중이라 보내지 않았어요",
+  no_url: "웹훅 주소가 없어 보내지 않았어요",
+  invalid_target: "받는 곳 정보가 올바르지 않아 보내지 않았어요",
+  adapter_not_registered: "지금은 쓸 수 없어 보내지 않았어요",
+};
+function resultText(status: string, error?: string) {
+  if (status === "sent") return "보냈어요";
+  if (status === "skipped") return SKIPPED[error ?? ""] ?? "보내지 않았어요";
+  if (error === "subscription_gone") return "이 브라우저가 알림을 받지 않아 받기를 껐어요";
+  if (error?.startsWith("http_")) return "웹훅 주소가 오류로 답해 보내지 못했어요";
+  return "보내지 못했어요";
+}
+
 // 워크스페이스 기본값
 export async function saveRules(ws: string, f: FormData) {
   const ctx = await requireAccount(ws);
@@ -134,5 +153,5 @@ export async function sendTest(ws: string) {
     payload: { workspace_name: ctx.workspace.name, title: "시험 알림", lines: ["quiry에서 보낸 시험 알림이에요."], url: `${BASE_URL()}/console/${ws}/settings/notifications` },
   }).select("*").single()) as NotificationRow;
   const res = await deliver(n, plans, defaultDeps);
-  back(ws, `시험 알림: ${res.map((r) => `${r.adapter} ${r.status}${r.error ? `(${r.error})` : ""}`).join(", ")}`);
+  back(ws, `시험 알림: ${res.map((r) => `${KIND[r.adapter] ?? "알림"} ${resultText(r.status, r.error)}`).join(", ")}`);
 }

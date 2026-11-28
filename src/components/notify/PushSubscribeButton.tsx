@@ -67,7 +67,7 @@ export default function PushSubscribeButton({ ws, vapidPublicKey }: { ws: string
   const clickable = state === "off" || state === "on";
   return (
     <div>
-      <button type="button" className="q-btn outline" disabled={!clickable} onClick={state === "on" ? unsubscribe : subscribe}>{label}</button>
+      <button type="button" className="q-btn outline xs" disabled={!clickable} onClick={state === "on" ? unsubscribe : subscribe}>{label}</button>
       {err && <p className="q-err" role="alert">{err}</p>}
     </div>
   );
