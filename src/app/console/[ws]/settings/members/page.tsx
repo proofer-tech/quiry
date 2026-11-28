@@ -22,7 +22,7 @@ export default async function Members({ params, searchParams }: { params: Promis
 
   const [members, groups, links, invites] = await Promise.all([
     db().from("memberships").select("account_id,status,created_at,account:accounts(email,name)").eq("workspace_id", W).order("created_at"),
-    db().from("permission_groups").select("id,name").eq("workspace_id", W).order("name"),
+    db().from("permission_groups").select("id,name").eq("workspace_id", W).order("created_at"),
     db().from("membership_groups").select("account_id,group_id").eq("workspace_id", W),
     db().from("invitations").select("id,email,group_ids,created_at,expires_at,accepted_at").eq("workspace_id", W).is("accepted_at", null).order("created_at", { ascending: false }),
   ]);
@@ -156,7 +156,7 @@ export default async function Members({ params, searchParams }: { params: Promis
       {ctx.can("member.invite") && (
         <form action={invite} className="q-sec">
           <h2>초대</h2>
-          <label className="q-frow"><span className="lbl">이메일</span><input className="q-input" name="email" type="email" required placeholder="name@company.com" /></label>
+          <label className="q-frow"><span className="lbl">이메일</span><input className="q-input" name="email" type="email" required placeholder="name@company.com" style={{ maxWidth: 400 }} /></label>
           {ctx.can("permission_group.assign") && glist.length > 0 && (
             <div className="q-frow"><span className="lbl">권한 그룹</span>
               <div className="q-frow-ctl" role="group" aria-label="권한 그룹">{glist.map((g) => <label key={g.id} className="q-check"><input type="checkbox" name="groups" value={g.id} /> {g.name}</label>)}</div>

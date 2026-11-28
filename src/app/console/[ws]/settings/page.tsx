@@ -74,7 +74,7 @@ export default async function General({ params, searchParams }: { params: Promis
           <h2>워크스페이스</h2>
           <LogoRow initial={theme.logo?.light ?? null} letter={(theme.name ?? ctx.workspace.name ?? "q").slice(0, 1)} setLogo={setLogo} />
           <label className="q-frow"><span className="lbl">이름</span>
-            <input className="q-input" name="name" defaultValue={ctx.workspace.name} required maxLength={80} />
+            <input className="q-input" name="name" defaultValue={ctx.workspace.name} required maxLength={80} style={{ maxWidth: 400 }} />
           </label>
         </section>
         <section className="q-sec">
@@ -89,10 +89,10 @@ export default async function General({ params, searchParams }: { params: Promis
           <div className="q-frow"><span className="lbl">시간</span>
             <div className="q-frow-ctl">
               <label className="sr-only" htmlFor="start">시작</label>
-              <input className="q-input q-num" id="start" name="start" type="time" defaultValue={bh.start} style={{ width: 140 }} />
+              <input className="q-input q-num" id="start" name="start" type="text" inputMode="numeric" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" placeholder="09:00" maxLength={5} defaultValue={bh.start} style={{ width: 140 }} />
               <span className="q-muted">부터</span>
               <label className="sr-only" htmlFor="end">끝</label>
-              <input className="q-input q-num" id="end" name="end" type="time" defaultValue={bh.end} style={{ width: 140 }} />
+              <input className="q-input q-num" id="end" name="end" type="text" inputMode="numeric" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" placeholder="09:00" maxLength={5} defaultValue={bh.end} style={{ width: 140 }} />
               <span className="q-muted">까지</span>
             </div>
           </div>

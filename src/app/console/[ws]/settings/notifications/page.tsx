@@ -114,7 +114,7 @@ export default async function NotificationSettings({ params, searchParams }: { p
           </div>
           <form action={addWebhook.bind(null, ws)} style={row}>
             <label className="sr-only" htmlFor="wh-name">웹훅 이름</label>
-            <input id="wh-name" className="q-input" name="name" placeholder="웹훅 이름" style={{ flex: "1 1 180px" }} />
+            <input id="wh-name" className="q-input" name="name" placeholder="웹훅 이름" style={{ flex: "0 1 313px" }} />
             <label className="sr-only" htmlFor="wh-url">웹훅 주소</label>
             <input id="wh-url" className="q-input" name="url" placeholder="웹훅 주소" required style={{ flex: "2 1 260px" }} />
             <button className="q-btn outline">웹훅 추가</button>

@@ -11,7 +11,9 @@ export default function TokenCreate({ create, perms }: { create: (name: string, 
   const [token, setToken] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const areas = [...new Set(perms.map((p) => p.area))];
+  const ORDER = ["conversation", "contact", "widget", "theme", "notification", "member", "workspace"];
+  const rank = (a: string) => (ORDER.includes(a) ? ORDER.indexOf(a) : ORDER.length);
+  const areas = [...new Set(perms.map((p) => p.area))].sort((a, b) => rank(a) - rank(b));
   const toggle = (k: string) => setKeys((x) => (x.includes(k) ? x.filter((y) => y !== k) : [...x, k]));
 
   return (
@@ -28,7 +30,7 @@ export default function TokenCreate({ create, perms }: { create: (name: string, 
         </>
       ) : (
         <>
-          <label className="q-frow"><span className="lbl">이름</span><input className="q-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Claude MCP" maxLength={60} /></label>
+          <label className="q-frow"><span className="lbl">이름</span><input className="q-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Claude MCP" maxLength={60} style={{ maxWidth: 400 }} /></label>
           <div className="q-field"><span className="lbl" style={{ color: "var(--q-ink-sub)" }}>권한</span>
             <div className="q-plist">
               {areas.map((a) => {

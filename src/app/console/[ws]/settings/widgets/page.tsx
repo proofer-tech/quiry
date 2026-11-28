@@ -94,7 +94,7 @@ export default async function Widgets({ params, searchParams }: { params: Promis
         <nav className="q-glist" aria-label="위젯 목록">
           {list.map((w) => (
             <Link key={w.id} href={backTo(ws, `w=${w.key}`)} className="q-gitem" aria-current={w.id === cur?.id ? "true" : undefined}>
-              <b className="q-gitem-title"><SiteIcon src={w.favicon} name={w.name} />{w.name}</b><small>{w.key} · 허용 도메인 {w.allowed_origins.length}개</small>
+              <b className="q-gitem-title"><SiteIcon src={w.favicon} name={w.name} />{w.name}</b><small>{w.key} · 도메인 {w.allowed_origins.length}개</small>
             </Link>
           ))}
           {list.length === 0 && <p className="q-muted">아직 위젯이 없어요.</p>}
