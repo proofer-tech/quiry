@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { cookies } from "next/headers";
-import { isLocale } from "@/lib/i18n";
+import { headers } from "next/headers";
+import { isLocale, t } from "@/lib/i18n";
+import { anonLocale } from "@/lib/locale";
 import SiteWidget from "@/components/embed/SiteWidget";
 
-export const metadata: Metadata = {
-  title: "프루퍼 문의",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const c = (await cookies()).get("q_locale")?.value;
+  const locale = isLocale(c) ? c : anonLocale((await headers()).get("accept-language"));
+  return { title: t(locale, "common.app.title"), robots: { index: false, follow: false } };
+}
 
 // html lang: 콘솔은 내 정보에서 저장할 때 심은 q_locale 쿠키를 따르고, 없으면 ko
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

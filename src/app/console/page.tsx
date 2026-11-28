@@ -1,4 +1,7 @@
 import { redirect } from "next/navigation";
+import { cookies, headers } from "next/headers";
+import { isLocale, t } from "@/lib/i18n";
+import { anonLocale } from "@/lib/locale";
 import { currentUser } from "@/lib/console-auth";
 import { db } from "@/lib/db";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
@@ -10,6 +13,8 @@ export const dynamic = "force-dynamic";
 // 내가 속한 워크스페이스로 보낸다
 export default async function ConsoleHome({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   const sp = await searchParams;
+  const c = (await cookies()).get("q_locale")?.value;
+  const locale = isLocale(c) ? c : anonLocale((await headers()).get("accept-language"));
   const user = await currentUser();
   if (!user) redirect("/login?next=/console");
   const owned = await db().from("workspaces").select("slug").eq("owner_account_id", user.id);
@@ -25,10 +30,10 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
     <main className="qc-login">
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <div className="q-login">
-        <h1>워크스페이스</h1>
-        {sp.denied && <p className="q-flash err" role="alert">이 워크스페이스에 접근할 권한이 없어요. 관리자에게 초대를 요청해 주세요.</p>}
+        <h1>{t(locale, "console.shell.workspaces")}</h1>
+        {sp.denied && <p className="q-flash err" role="alert">{t(locale, "console.shell.workspaceDenied")}</p>}
         <ul className="q-wslist">{[...new Set(slugs)].map((s) => <li key={s}><a className="q-nav-item" href={`/console/${s}/inbox`}>{s}</a></li>)}</ul>
-        <form action="/auth/logout" method="post"><button className="q-btn outline">로그아웃</button></form>
+        <form action="/auth/logout" method="post"><button className="q-btn outline">{t(locale, "console.shell.logout")}</button></form>
       </div>
     </main>
   );

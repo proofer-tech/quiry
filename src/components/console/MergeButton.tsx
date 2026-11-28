@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { t, type Locale } from "@/lib/i18n";
 import { consoleApi } from "./api";
 
 // 병합은 되돌릴 수 없으므로 두 번 눌러야 실행된다
-export default function MergeButton({ ws, from, into }: { ws: string; from: string; into: string }) {
+export default function MergeButton({ ws, from, into, locale }: { locale: Locale; ws: string; from: string; into: string }) {
   const router = useRouter();
   const [armed, setArmed] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -18,7 +19,7 @@ export default function MergeButton({ ws, from, into }: { ws: string; from: stri
         start(async () => {
           try { const r = await consoleApi<{ into: string }>(ws, "merge", { from, into }); if (r.into !== into) router.replace(`/console/${ws}/contacts/${r.into}`); else router.refresh(); } catch (e) { setErr((e as Error).message); setArmed(false); }
         });
-      }}>{busy ? "합치는 중" : armed ? "한 번 더 눌러 합치기" : "이 고객으로 합치기"}</button>
+      }}>{t(locale, busy ? "console.contactDetail.merging" : armed ? "console.contactDetail.mergeConfirm" : "console.contactDetail.merge")}</button>
     </span>
   );
 }

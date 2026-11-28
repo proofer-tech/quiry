@@ -1,4 +1,5 @@
 import { requireAccount } from "@/lib/console-auth";
+import { t } from "@/lib/i18n";
 import SettingsNav from "./SettingsNav";
 
 export const dynamic = "force-dynamic";
@@ -9,24 +10,24 @@ export default async function SettingsLayout({ children, params }: { children: R
   const ctx = await requireAccount(ws, `/console/${ws}/settings`);
   const groups = [
     { label: null, items: [
-      { href: "", label: "일반", perm: "workspace.settings" },
-      { href: "/widgets", label: "위젯과 설치", perm: "widget.read" },
-      { href: "/theme", label: "테마", perm: "theme.manage" },
-      { href: "/notifications", label: "알림", perm: null },
+      { href: "", label: t(ctx.locale, "settings.nav.general"), perm: "workspace.settings" },
+      { href: "/widgets", label: t(ctx.locale, "settings.nav.widgets"), perm: "widget.read" },
+      { href: "/theme", label: t(ctx.locale, "settings.nav.theme"), perm: "theme.manage" },
+      { href: "/notifications", label: t(ctx.locale, "settings.nav.notifications"), perm: null },
     ] },
-    { label: "사람", items: [
-      { href: "/members", label: "멤버", perm: "member.read" },
-      { href: "/groups", label: "권한 그룹", perm: "permission_group.manage" },
-      { href: "/tokens", label: "API 토큰", perm: "api_token.manage" },
+    { label: t(ctx.locale, "settings.nav.groupPeople"), items: [
+      { href: "/members", label: t(ctx.locale, "settings.nav.members"), perm: "member.read" },
+      { href: "/groups", label: t(ctx.locale, "settings.nav.groups"), perm: "permission_group.manage" },
+      { href: "/tokens", label: t(ctx.locale, "settings.nav.tokens"), perm: "api_token.manage" },
     ] },
-    { label: "내 계정", items: [
-      { href: "/profile", label: "내 정보", perm: null },
+    { label: t(ctx.locale, "settings.nav.groupAccount"), items: [
+      { href: "/profile", label: t(ctx.locale, "settings.nav.profile"), perm: null },
     ] },
   ].map((g) => ({ label: g.label, items: g.items.filter((i) => !i.perm || ctx.can(i.perm)).map(({ href, label }) => ({ href, label })) }))
     .filter((g) => g.items.length);
   return (
     <div className="q-card q-shell">
-      <SettingsNav base={`/console/${ws}/settings`} groups={groups} />
+      <SettingsNav base={`/console/${ws}/settings`} groups={groups} title={t(ctx.locale, "settings.nav.title")} ariaLabel={t(ctx.locale, "settings.nav.ariaLabel")} />
       <main className="q-settings"><div className="wrap">{children}</div></main>
     </div>
   );

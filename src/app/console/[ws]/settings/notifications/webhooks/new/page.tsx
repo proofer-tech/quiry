@@ -7,5 +7,5 @@ export default async function NewWebhook({ params }: { params: Promise<{ ws: str
   const { ws } = await params;
   const ctx = await requireAccount(ws, `/console/${ws}/settings/notifications/webhooks/new`);
   await requirePermission(ctx, "notification.adapter.manage");
-  return <WebhookForm ws={ws} id={null} initial={NEW_STATE} deliveries={[]} />;
+  return <WebhookForm locale={ctx.locale} ws={ws} id={null} initial={NEW_STATE} deliveries={[]} />;
 }

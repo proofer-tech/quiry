@@ -1,4 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
+import { t, type Locale } from "@/lib/i18n";
+import { tjsx } from "./fmt";
 
 // 불러오는 구간 스켈레톤(보드 Skeleton*). 300ms 안에 끝나면 보이지 않도록 .q-skw 가 늦게 나타난다.
 type P = { w?: number | string; h?: number; c?: boolean; t?: boolean; r?: string; style?: CSSProperties };
@@ -11,10 +13,10 @@ const Status = ({ children }: { children: string }) => <span className="sr-only"
 export const Late = ({ children }: { children: ReactNode }) => <div className="q-skw">{children}</div>;
 
 const W = [[64, 92, 58], [52, 86, 40], [72, 95, 66], [56, 80, 50], [60, 90, 62], [48, 84, 44]];
-export function InboxListSkeleton() {
+export function InboxListSkeleton({ locale = "ko" }: { locale?: Locale }) {
   return (
     <div className="q-list-body" aria-busy="true">
-      <Status>문의 목록을 불러오는 중</Status>
+      <Status>{t(locale, "console.skeleton.loadingConversationList")}</Status>
       {W.map(([a, b, c], i) => (
         <div key={i} className="q-item" aria-hidden="true">
           <Sk c w={36} h={36} />
@@ -27,7 +29,7 @@ export function InboxListSkeleton() {
     </div>
   );
 }
-export function ConversationSkeleton() {
+export function ConversationSkeleton({ locale = "ko" }: { locale?: Locale }) {
   const Msg = ({ me, name, bubbles, av = true }: { me?: boolean; name: number; bubbles: number[]; av?: boolean }) => (
     <div className={`q-msg${me ? " me" : ""}`} aria-hidden="true">
       {!me && av && <Sk c w={28} h={28} />}
@@ -40,10 +42,10 @@ export function ConversationSkeleton() {
     </div>
   );
   return (
-    <section className="q-conv" aria-label="문의">
+    <section className="q-conv" aria-label={t(locale, "console.conversation.label")}>
       <header className="q-conv-head" aria-hidden="true"><Sk w={88} h={20} /><Sk w={84} h={22} /></header>
       <div className="q-thread" aria-busy="true">
-        <Status>대화를 불러오는 중</Status>
+        <Status>{t(locale, "console.skeleton.loadingConversation")}</Status>
         <div className="q-marker sep" aria-hidden="true"><Sk t w={112} style={{ display: "inline-block" }} /></div>
         <Msg name={140} bubbles={[360, 240]} />
         <Msg me name={96} bubbles={[300]} />
@@ -52,29 +54,29 @@ export function ConversationSkeleton() {
       </div>
       <div className="q-compose-wrap">
         <div className="q-compose">
-          <div className="q-tabs" role="tablist" aria-label="작성 대상">
-            <button type="button" role="tab" className="q-tab" aria-selected="true" disabled>고객에게 답장</button>
-            <button type="button" role="tab" className="q-tab" aria-selected="false" disabled>내부 메모</button>
+          <div className="q-tabs" role="tablist" aria-label={t(locale, "console.compose.targetLabel")}>
+            <button type="button" role="tab" className="q-tab" aria-selected="true" disabled>{t(locale, "console.compose.replyTab")}</button>
+            <button type="button" role="tab" className="q-tab" aria-selected="false" disabled>{t(locale, "console.compose.internalNote")}</button>
           </div>
-          <textarea rows={2} placeholder="답장" aria-label="답장" disabled />
+          <textarea rows={2} placeholder={t(locale, "console.compose.reply")} aria-label={t(locale, "console.compose.reply")} disabled />
           <div className="q-compose-foot">
-            <span className="hint"><kbd className="q-kbd">Enter</kbd> 보내기 · <kbd className="q-kbd">Shift</kbd>+<kbd className="q-kbd">Enter</kbd> 줄바꿈 · <kbd className="q-kbd">Tab</kbd> 답장/메모 바꾸기</span>
-            <button type="button" className="q-btn" disabled>보내기</button>
+            <span className="hint">{tjsx(t(locale, "console.compose.hint"), { enter: <kbd className="q-kbd">Enter</kbd>, shift: <kbd className="q-kbd">Shift</kbd> })} · {tjsx(t(locale, "console.compose.hintSwitch"), { tab: <kbd className="q-kbd">Tab</kbd> })}</span>
+            <button type="button" className="q-btn" disabled>{t(locale, "common.send")}</button>
           </div>
         </div>
       </div>
     </section>
   );
 }
-export function ContactPanelSkeleton() {
+export function ContactPanelSkeleton({ locale = "ko" }: { locale?: Locale }) {
   const Kvs = ({ ws }: { ws: number[] }) => (
     <Col style={{ gap: 0, flex: "none" }}>
       {ws.map((w, i) => <div key={i} className="q-kv" aria-hidden="true"><Sk t w={48} /><Sk w={w} /></div>)}
     </Col>
   );
   return (
-    <aside className="q-panel" aria-label="고객 정보" aria-busy="true">
-      <Status>고객 정보를 불러오는 중</Status>
+    <aside className="q-panel" aria-label={t(locale, "console.common.customerDetails")} aria-busy="true">
+      <Status>{t(locale, "console.skeleton.loadingCustomerDetails")}</Status>
       <div className="q-panel-head" aria-hidden="true"><Sk c w={48} h={48} /><Col><Sk w={80} h={14} /><Sk t w={128} /></Col></div>
       <div aria-hidden="true" style={{ margin: "20px 0 10px" }}><Sk t w={44} /></div>
       <Kvs ws={[140, 96, 72]} />
@@ -85,39 +87,39 @@ export function ContactPanelSkeleton() {
 }
 
 // 받은 문의 전체(필터 열은 이름만 그대로 두고 건수는 비운다)
-export function InboxSkeleton({ filters }: { filters: string[] }) {
+export function InboxSkeleton({ filters, locale = "ko" }: { filters: string[]; locale?: Locale }) {
   return (
     <Late>
       <div className="q-inbox">
         <div className="q-card main">
-          <aside className="q-side" aria-label="문의 필터">
-            <h1>받은 문의</h1>
+          <aside className="q-side" aria-label={t(locale, "console.inbox.filtersLabel")}>
+            <h1>{t(locale, "console.inbox.title")}</h1>
             <div className="q-side-group">{filters.map((l, i) => <span key={l} className="q-nav-item" aria-current={i === 0 ? "page" : undefined}><span>{l}</span></span>)}</div>
           </aside>
-          <section className="q-list" aria-label="문의 목록">
+          <section className="q-list" aria-label={t(locale, "console.inbox.listLabel")}>
             <div className="q-list-head">
-              <nav className="q-tabs fill" aria-label="상태"><span className="q-tab" aria-current="page">진행 중</span><span className="q-tab">보류</span><span className="q-tab">종료</span></nav>
-              <label className="q-search"><span className="sr-only">검색</span><input placeholder="이름, 이메일, 내용 검색" disabled /></label>
+              <nav className="q-tabs fill" aria-label={t(locale, "console.inbox.statusLabel")}><span className="q-tab" aria-current="page">{t(locale, "console.common.status.open")}</span><span className="q-tab">{t(locale, "console.common.status.snoozed")}</span><span className="q-tab">{t(locale, "console.common.status.closed")}</span></nav>
+              <label className="q-search"><span className="sr-only">{t(locale, "common.search")}</span><input placeholder={t(locale, "console.inbox.searchPlaceholder")} disabled /></label>
             </div>
-            <InboxListSkeleton />
+            <InboxListSkeleton locale={locale} />
           </section>
-          <ConversationSkeleton />
+          <ConversationSkeleton locale={locale} />
         </div>
-        <div className="q-card q-panel-card"><ContactPanelSkeleton /></div>
+        <div className="q-card q-panel-card"><ContactPanelSkeleton locale={locale} /></div>
       </div>
     </Late>
   );
 }
 
 // 고객 목록 표 몸통 8줄
-export function ContactsBodySkeleton() {
+export function ContactsBodySkeleton({ locale = "ko" }: { locale?: Locale }) {
   const W = [[56, 120], [72, 96], [48, 140], [64, 88], [60, 112], [52, 100], [68, 128], [56, 92]];
   return (
     <Late>
       <div className="q-res-body" aria-busy="true">
-        <Status>고객 목록을 불러오는 중</Status>
+        <Status>{t(locale, "console.skeleton.loadingCustomerList")}</Status>
         <table className="q-table q-crm-table">
-          <thead><tr><th>고객</th><th>사이트</th><th>문의</th><th>최근 문의</th><th>최근 접속</th><th>처음 방문</th><th>유입</th></tr></thead>
+          <thead><tr>{["customer", "sites", "conversations", "lastConversation", "lastSeen", "firstVisit", "source"].map((k) => <th key={k}>{t(locale, `console.common.${k}`)}</th>)}</tr></thead>
           <tbody>
             {W.map(([a, b], i) => (
               <tr key={i} aria-hidden="true">
@@ -133,7 +135,7 @@ export function ContactsBodySkeleton() {
 }
 
 // 고객 상세(뒤로 가기와 탭 이름은 그대로)
-export function ContactDetailSkeleton({ ws }: { ws: string }) {
+export function ContactDetailSkeleton({ ws, locale = "ko" }: { ws: string; locale?: Locale }) {
   const Tile = ({ a }: { a: number }) => <div className="q-kpi" aria-hidden="true"><Sk t w={40} /><Sk w={a} h={20} /><Sk t w={96} /></div>;
   const Conv = ({ a }: { a: number }) => (
     <div className="q-citem" aria-hidden="true"><Sk c w={8} h={8} style={{ marginTop: 6 }} /><Col><Row><Sk w={a} /><span style={{ flex: 1 }} /><Sk t w={36} /></Row><Sk w="70%" /><Sk t w={120} /></Col></div>
@@ -142,12 +144,12 @@ export function ContactDetailSkeleton({ ws }: { ws: string }) {
     <Late>
       <div className="q-card q-shell q-cdetail">
         <header className="q-cd-top">
-          <a href={`/console/${ws}/contacts`} className="q-btn ghost icon" aria-label="고객 목록">&lsaquo;</a>
-          <span className="q-muted">고객</span><span className="q-muted" aria-hidden="true">/</span><Sk w={88} h={20} />
+          <a href={`/console/${ws}/contacts`} className="q-btn ghost icon" aria-label={t(locale, "console.contactDetail.back")}>&lsaquo;</a>
+          <span className="q-muted">{t(locale, "console.contacts.title")}</span><span className="q-muted" aria-hidden="true">/</span><Sk w={88} h={20} />
         </header>
         <div className="q-cd-body">
-          <aside className="q-cd-side" aria-label="고객 정보" aria-busy="true">
-            <Status>고객 정보를 불러오는 중</Status>
+          <aside className="q-cd-side" aria-label={t(locale, "console.common.customerDetails")} aria-busy="true">
+            <Status>{t(locale, "console.skeleton.loadingCustomerDetails")}</Status>
             <div className="q-cd-prof" aria-hidden="true">
               <Sk c w={56} h={56} /><Col style={{ gap: 8, flex: "none" }}><Sk w={88} h={16} /><Sk t w={168} /></Col>
               <Row><Sk w={40} h={22} /><Sk w={88} h={22} /></Row>
@@ -156,10 +158,10 @@ export function ContactDetailSkeleton({ ws }: { ws: string }) {
               {[96, 120, 88, 72, 80, 104, 136].map((w, i) => <Row key={i} style={{ gap: 10, minHeight: 32 }}><Sk w={16} h={16} r="4px" /><Sk t w={52} /><span style={{ flex: 1 }} /><Sk w={w} /></Row>)}
             </Col>
           </aside>
-          <section className="q-cd-main" aria-label="고객 기록">
-            <nav className="q-tabs q-cd-tabs" aria-label="보기"><span className="q-tab" aria-current="page">개요</span><span className="q-tab">문의</span><span className="q-tab">활동</span></nav>
+          <section className="q-cd-main" aria-label={t(locale, "console.common.customerHistory")}>
+            <nav className="q-tabs q-cd-tabs" aria-label={t(locale, "console.contactDetail.views")}><span className="q-tab" aria-current="page">{t(locale, "console.contactDetail.tab.overview")}</span><span className="q-tab">{t(locale, "console.common.conversations")}</span><span className="q-tab">{t(locale, "console.contactDetail.tab.activity")}</span></nav>
             <div className="q-cd-pane" aria-busy="true">
-              <Status>고객 기록을 불러오는 중</Status>
+              <Status>{t(locale, "console.skeleton.loadingCustomerHistory")}</Status>
               <div className="q-kpis"><Tile a={48} /><Tile a={88} /><Tile a={56} /><Tile a={40} /></div>
               <div className="q-cd-two">
                 <div><div className="q-cd-h2" aria-hidden="true"><Sk t w={40} /></div><div className="q-clist"><Conv a={200} /><Conv a={160} /><Conv a={180} /></div></div>
@@ -179,11 +181,11 @@ export function ContactDetailSkeleton({ ws }: { ws: string }) {
 }
 
 // 설정 공통(메뉴는 layout 이 그대로 그린다)
-export function SettingsSkeleton() {
+export function SettingsSkeleton({ locale = "ko" }: { locale?: Locale }) {
   return (
     <Late>
       <div aria-busy="true">
-        <Status>불러오는 중</Status>
+        <Status>{t(locale, "common.loading")}</Status>
         <div aria-hidden="true" style={{ marginBottom: 28 }}><Sk w={96} h={24} /></div>
         <div aria-hidden="true">
           <Sk w={72} h={14} />

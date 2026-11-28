@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { t, type Locale } from "@/lib/i18n";
 
 // 이 브라우저에서 운영자 웹 푸시를 받도록 구독한다. 서비스 워커는 /quiry-sw.js
 const b64ToBytes = (b64: string) => {
@@ -9,7 +10,8 @@ const b64ToBytes = (b64: string) => {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 };
 
-export default function PushSubscribeButton({ ws, vapidPublicKey }: { ws: string; vapidPublicKey: string | null }) {
+export default function PushSubscribeButton({ ws, vapidPublicKey, locale }: { ws: string; vapidPublicKey: string | null; locale: Locale }) {
+  const T = (key: string) => t(locale, key);
   const [state, setState] = useState<"checking" | "unsupported" | "denied" | "off" | "on" | "busy">("checking");
   const [err, setErr] = useState<string | null>(null);
 
@@ -36,10 +38,10 @@ export default function PushSubscribeButton({ ws, vapidPublicKey }: { ws: string
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ subscription: sub.toJSON(), label: navigator.userAgent.slice(0, 120) }),
       });
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? "알림을 켜지 못했어요. 다시 시도해 주세요.");
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? T("settings.notifications.push.enableFailed"));
       setState("on");
     } catch (e) {
-      setErr((e as Error).message === "web_push_adapter_missing" ? "브라우저 알림 채널이 꺼져 있어요. 관리자에게 요청해 주세요." : "알림을 켜지 못했어요. 다시 시도해 주세요."); setState("off");
+      setErr((e as Error).message === "web_push_adapter_missing" ? T("settings.notifications.push.adapterMissing") : T("settings.notifications.push.enableFailed")); setState("off");
     }
   }
 
@@ -56,13 +58,13 @@ export default function PushSubscribeButton({ ws, vapidPublicKey }: { ws: string
       }
       setState("off");
     } catch {
-      setErr("알림을 끄지 못했어요. 다시 시도해 주세요."); setState("on");
+      setErr(T("settings.notifications.push.disableFailed")); setState("on");
     }
   }
 
   const label = {
-    checking: "확인 중", unsupported: "이 브라우저에서는 알림을 받을 수 없어요", denied: "브라우저 알림이 차단돼 있어요. 브라우저 설정에서 허용해 주세요",
-    off: "이 브라우저에서 알림 켜기", on: "이 브라우저에서 알림 끄기", busy: "처리 중",
+    checking: T("settings.notifications.push.checking"), unsupported: T("settings.notifications.push.unsupported"), denied: T("settings.notifications.push.denied"),
+    off: T("settings.notifications.push.turnOn"), on: T("settings.notifications.push.turnOff"), busy: T("settings.notifications.push.busy"),
   }[state];
   const clickable = state === "off" || state === "on";
   return (

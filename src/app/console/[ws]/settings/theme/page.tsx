@@ -1,6 +1,7 @@
 import { db, must } from "@/lib/db";
 import { audit, done, settingsCtx } from "@/lib/settings";
 import { sanitizeTheme } from "@/lib/settings/theme-validate";
+import { t } from "@/lib/i18n";
 import { mergeTheme, type Theme } from "@/lib/theme";
 import ThemeEditor from "./ThemeEditor";
 
@@ -16,8 +17,8 @@ export default async function ThemePage({ params }: { params: Promise<{ ws: stri
     "use server";
     const c = await settingsCtx(ws, "theme.manage", "settings/theme");
     let parsed: unknown;
-    try { parsed = JSON.parse(raw); } catch { return { ok: false, errors: ["형식"] }; }
-    const { theme, errors } = sanitizeTheme(parsed);
+    try { parsed = JSON.parse(raw); } catch { return { ok: false, errors: [t(c.locale, "settings.validation.themeFormat")] }; }
+    const { theme, errors } = sanitizeTheme(parsed, c.locale);
     if (errors.length) return { ok: false, errors };
     must(await db().from("workspaces").update({ theme }).eq("id", c.workspace.id).select("id").single());
     await audit(c, "workspace.theme_updated", "workspace", c.workspace.id, { keys: Object.keys(theme) });
@@ -30,13 +31,13 @@ export default async function ThemePage({ params }: { params: Promise<{ ws: stri
     const c = await settingsCtx(ws, "theme.manage", "settings/theme");
     const file = f.get("file");
     const kind = String(f.get("kind")) === "dark" ? "dark" : "light";
-    if (!(file instanceof File)) return { error: "파일을 골라 주세요." };
+    if (!(file instanceof File)) return { error: t(c.locale, "settings.validation.chooseFile") };
     const ext = LOGO_TYPES[file.type];
-    if (!ext) return { error: "png, svg, jpg, webp 파일만 올릴 수 있어요." };
-    if (file.size > 800 * 1024) return { error: "800KB 이하 파일만 올릴 수 있어요." };
+    if (!ext) return { error: t(c.locale, "settings.validation.logoTypes") };
+    if (file.size > 800 * 1024) return { error: t(c.locale, "settings.validation.logoSize") };
     const path = `${c.workspace.id}/logo-${kind}-${Date.now()}.${ext}`;
     const up = await db().storage.from("branding").upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false });
-    if (up.error) return { error: "올리지 못했어요. 다시 시도해 주세요." };
+    if (up.error) return { error: t(c.locale, "settings.validation.uploadFailed") };
     return { url: db().storage.from("branding").getPublicUrl(path).data.publicUrl };
   }
 
@@ -47,10 +48,10 @@ export default async function ThemePage({ params }: { params: Promise<{ ws: stri
     <>
       <header className="q-head">
         <div>
-          <h1>테마</h1>
+          <h1>{t(ctx.locale, "settings.nav.theme")}</h1>
         </div>
       </header>
-      <ThemeEditor initial={mergeTheme(ctx.workspace.theme) as Theme} preview={preview} saveTheme={saveTheme} uploadLogo={uploadLogo} />
+      <ThemeEditor locale={ctx.locale} initial={mergeTheme(ctx.workspace.theme) as Theme} preview={preview} saveTheme={saveTheme} uploadLogo={uploadLogo} />
     </>
   );
 }

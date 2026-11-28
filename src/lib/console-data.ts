@@ -2,6 +2,7 @@ import "server-only";
 import { db, must, rpc } from "./db";
 import type { ConsoleCtx } from "./console-auth";
 import { maskIdentity } from "./identity";
+import { t, type Locale } from "./i18n";
 
 // 콘솔 조회. 쓰기는 하지 않는다(쓰기는 /api/console 의 명령 함수 호출).
 
@@ -34,10 +35,10 @@ export async function identitiesOf(ctx: ConsoleCtx, contactIds: string[]) {
   return map;
 }
 
-export function labelOf(name: string | null, ids: Identity[] | undefined) {
+export function labelOf(name: string | null, ids: Identity[] | undefined, locale: Locale = "ko") {
   if (name) return name;
   const e = ids?.find((i) => i.kind === "email") ?? ids?.[0];
-  return e ? e.display : "이름 없는 고객";
+  return e ? e.display : t(locale, "console.common.unnamedCustomer");
 }
 
 export type WidgetRow = {
@@ -66,7 +67,7 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   if (o.widget) q = q.eq("widget_id", o.widget);
   const rows = must(await q) as unknown as (Omit<ConvRow, "contact_label" | "widget_key"> & { contacts: { name: string | null }; widgets: { key: string } | null })[];
   const ids = await identitiesOf(ctx, [...new Set(rows.map((r) => r.contact_id))]);
-  let out = rows.map(({ contacts, widgets, ...r }) => ({ ...r, contact_label: labelOf(contacts?.name ?? null, ids.get(r.contact_id)), widget_key: widgets?.key ?? null }));
+  let out = rows.map(({ contacts, widgets, ...r }) => ({ ...r, contact_label: labelOf(contacts?.name ?? null, ids.get(r.contact_id), ctx.locale), widget_key: widgets?.key ?? null }));
   if (o.q) { const s = o.q.toLowerCase(); out = out.filter((r) => r.contact_label.toLowerCase().includes(s) || (r.last_message_preview ?? "").toLowerCase().includes(s)); }
   return out;
 }
@@ -122,7 +123,7 @@ export async function contactDetail(ctx: ConsoleCtx, contactId: string) {
     .order("last_message_at", { ascending: false }).limit(50);
   if (!canReadAll(ctx)) convQ = convQ.eq("assignee_account_id", ctx.account.id);
   const conversations = canReadAny(ctx) ? (must(await convQ) as { id: string; status: string; last_message_at: string; last_message_preview: string | null }[]) : [];
-  return { ...c, label: labelOf(c.name, ids), identities: ids, devices, conversations };
+  return { ...c, label: labelOf(c.name, ids, ctx.locale), identities: ids, devices, conversations };
 }
 
 export async function listContacts(ctx: ConsoleCtx, q?: string | null) {
@@ -146,7 +147,7 @@ export async function listContacts(ctx: ConsoleCtx, q?: string | null) {
     : [];
   const cc = new Map<string, number>();
   convCounts.forEach((r) => cc.set(r.contact_id, (cc.get(r.contact_id) ?? 0) + 1));
-  return rows.map((r) => ({ ...r, label: labelOf(r.name, ids.get(r.id)), identities: ids.get(r.id) ?? [], conversation_count: cc.get(r.id) ?? 0 }));
+  return rows.map((r) => ({ ...r, label: labelOf(r.name, ids.get(r.id), ctx.locale), identities: ids.get(r.id) ?? [], conversation_count: cc.get(r.id) ?? 0 }));
 }
 
 export async function mergeCandidates(ctx: ConsoleCtx, contactId: string) {

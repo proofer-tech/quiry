@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 
 type Item = { href: string; label: string };
 
-export default function SettingsNav({ base, groups }: { base: string; groups: { label: string | null; items: Item[] }[] }) {
+export default function SettingsNav({ base, groups, title, ariaLabel }: { base: string; groups: { label: string | null; items: Item[] }[]; title: string; ariaLabel: string }) {
   const path = usePathname();
   return (
-    <nav className="q-side" aria-label="설정 메뉴">
-      <h2>설정</h2>
+    <nav className="q-side" aria-label={ariaLabel}>
+      <h2>{title}</h2>
       {groups.map((g, n) => (
         <div key={n}>
           {g.label && <div className="q-side-label">{g.label}</div>}

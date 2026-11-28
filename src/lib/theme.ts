@@ -1,3 +1,5 @@
+import { ko } from "./i18n";
+
 // 테마 토큰 -> CSS 변수. 위젯과 콘솔 컴포넌트는 --q-* 변수만 참조한다(하드코딩 색 금지).
 export type Theme = {
   name?: string;
@@ -18,7 +20,7 @@ export type RadiusKey = "control" | "card" | "panel" | "field" | "item" | "chip"
 
 export const DEFAULT_THEME: Required<Pick<Theme, "color" | "radius" | "font">> & Theme = {
   name: "quiry",
-  greeting: "안녕하세요. 무엇이든 편하게 남겨 주세요.",
+  greeting: ko["widget.chat.defaultGreeting"], // 위젯은 이 값이거나 비면 기본 인사말을 로케일대로 보인다
   color: {
     primary: "#344FE0", primaryHover: "#0020B6", primarySoft: "#EEF2FF", onPrimary: "#FFFFFF",
     ink: "#0B1020", inkSub: "#5B6172", surface: "#FFFFFF", surfaceSoft: "#F6F7FA", page: "#F8F8F8",

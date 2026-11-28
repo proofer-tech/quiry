@@ -1,5 +1,5 @@
 import "server-only";
-import { INTL_LOCALE } from "./i18n";
+import { INTL_LOCALE, t as tr, tn, type Locale } from "./i18n";
 import { db, must } from "./db";
 import type { ConsoleCtx } from "./console-auth";
 import { canReadAll, canReadAny, labelOf, type Identity } from "./console-data";
@@ -89,7 +89,7 @@ const SEEN: Record<string, number> = { today: 1, "7d": 7, "30d": 30 };
 const FIRST: Record<string, number> = { "7d": 7, "30d": 30, "90d": 90 };
 
 export const VIEWS = [
-  ["all", "전체"], ["open", "진행 중 문의"], ["waiting", "답변 대기"], ["new", "이번 주 새 고객"], ["verified", "연락처 확인됨"], ["dup", "같은 고객 후보"],
+  ["all", "common.all"], ["open", "console.contacts.view.open"], ["waiting", "console.common.waitingForReply"], ["new", "console.contacts.view.new"], ["verified", "console.contacts.view.verified"], ["dup", "console.contacts.view.dup"],
 ] as const;
 
 export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
@@ -111,7 +111,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
   const dups = duplicateIds(identRows.filter((r) => live.has(r.contact_id)));
 
   // 이름, 연락처, 문의가 모두 없는 방문 기록은 목록에서 뺀다
-  let all: ContactRow[] = contacts.map((c) => ({ ...c, label: labelOf(c.name, ids.get(c.id)), identities: ids.get(c.id) ?? [], ...aggregate(c, convs) }))
+  let all: ContactRow[] = contacts.map((c) => ({ ...c, label: labelOf(c.name, ids.get(c.id), ctx.locale), identities: ids.get(c.id) ?? [], ...aggregate(c, convs) }))
     .filter((r) => r.name || r.identities.length || r.total || r.source === "channeltalk");
 
   // 검색: 이름, 연락처(열람 권한이 있을 때), 문의 내용
@@ -186,13 +186,15 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
       .in("aggregate_id", [contactId, ...convIds]).order("created_at", { ascending: false }).limit(300)) as { type: string; aggregate_id: string; actor: Record<string, unknown> | null; payload: Record<string, unknown> | null; created_at: string }[],
   ]);
   const siteOf = new Map(sites.map((s) => [s.id, s]));
+  const L = ctx.locale;
+  const memberName = tr(L, "console.common.memberFallback");
 
   // 문의 카드: 제목은 고객의 첫 메시지
   const cards: ConvCard[] = convs.map((c) => {
     const ms = msgs.filter((m) => m.conversation_id === c.id && m.kind === "message");
     const first = ms.find((m) => m.sender_type === "contact") ?? ms[0];
     return {
-      id: c.id, status: c.status, title: (first?.body ?? c.last_message_preview ?? "").split("\n")[0].slice(0, 80) || "내용 없음",
+      id: c.id, status: c.status, title: (first?.body ?? c.last_message_preview ?? "").split("\n")[0].slice(0, 80) || tr(L, "console.common.noContent"),
       preview: c.last_message_preview, previewMine: c.last_message_sender === "operator", site: c.widget_id ? siteOf.get(c.widget_id) ?? null : null,
       assignee: nameOf(c.assignee_account_id), messages: ms.length, at: c.last_message_at, created_at: c.created_at, page_url: c.page_url,
     };
@@ -214,21 +216,21 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
   const act: Activity[] = [];
   for (const c of convs) {
     const site = c.widget_id ? siteOf.get(c.widget_id)?.name : null;
-    act.push({ at: c.created_at, kind: "start", text: site ? `${site}에서 문의 시작` : "문의 시작", sub: pathOf(c.page_url) ?? undefined });
+    act.push({ at: c.created_at, kind: "start", text: site ? tr(L, "console.contactDetail.activity.startedOn", { site }) : tr(L, "console.contactDetail.activity.started"), sub: pathOf(c.page_url) ?? undefined });
   }
   for (const id of convIds) {
     const o0 = msgs.find((m) => m.conversation_id === id && m.sender_type === "operator" && m.kind === "message");
-    if (o0) act.push({ at: o0.created_at, kind: "reply", text: `${nameOf(o0.sender_account_id) ?? "멤버"} 첫 답장` });
+    if (o0) act.push({ at: o0.created_at, kind: "reply", text: tr(L, "console.contactDetail.activity.firstReply", { name: nameOf(o0.sender_account_id) ?? memberName }) });
   }
-  for (const s of sent) act.push({ at: s.at, kind: "notice", text: s.kind === "sms" ? "답변 문자 알림 보냄" : "답변 이메일 알림 보냄" });
-  const STATUS_EV: Record<string, string> = { "conversation.closed": "문의 종료", "conversation.snoozed": "문의 보류", "conversation.reopened": "문의 다시 열림" };
+  for (const s of sent) act.push({ at: s.at, kind: "notice", text: tr(L, s.kind === "sms" ? "console.contactDetail.activity.smsNotice" : "console.contactDetail.activity.emailNotice") });
+  const STATUS_EV: Record<string, string> = { "conversation.closed": tr(L, "console.contactDetail.activity.closed"), "conversation.snoozed": tr(L, "console.contactDetail.activity.snoozed"), "conversation.reopened": tr(L, "console.contactDetail.activity.reopened") };
   for (const e of events) {
     const who = e.actor?.type === "operator" && typeof e.actor.id === "string" ? nameOf(e.actor.id) : null;
-    if (STATUS_EV[e.type]) act.push({ at: e.created_at, kind: "status", text: who ? `${who}이(가) ${STATUS_EV[e.type]}` : STATUS_EV[e.type] });
-    else if (e.type === "conversation.assigned") act.push({ at: e.created_at, kind: "assign", text: `담당자 지정${typeof e.payload?.assignee_account_id === "string" ? `: ${nameOf(e.payload.assignee_account_id as string) ?? "멤버"}` : ""}` });
-    else if (e.type === "contact.identified") act.push({ at: e.created_at, kind: "identity", text: e.payload?.verified ? `${e.payload?.kind === "email" ? "이메일" : "휴대폰"} 확인` : `${e.payload?.kind === "email" ? "이메일" : "휴대폰"} 남김` });
-    else if (e.type === "contact.merged") act.push({ at: e.created_at, kind: "merge", text: "다른 고객과 합침" });
-    else if (e.type === "contact.updated") act.push({ at: e.created_at, kind: "edit", text: who ? `${who}이(가) 고객 정보 수정` : "고객 정보 수정" });
+    if (STATUS_EV[e.type]) act.push({ at: e.created_at, kind: "status", text: who ? tr(L, "crm.activity.statusBy", { name: who, status: STATUS_EV[e.type] }) : STATUS_EV[e.type] });
+    else if (e.type === "conversation.assigned") act.push({ at: e.created_at, kind: "assign", text: typeof e.payload?.assignee_account_id === "string" ? tr(L, "console.contactDetail.activity.assignedTo", { name: nameOf(e.payload.assignee_account_id as string) ?? memberName }) : tr(L, "console.contactDetail.activity.assigned") });
+    else if (e.type === "contact.identified") act.push({ at: e.created_at, kind: "identity", text: tr(L, e.payload?.kind === "email" ? (e.payload?.verified ? "console.contactDetail.activity.emailVerified" : "console.contactDetail.activity.emailLeft") : (e.payload?.verified ? "console.contactDetail.activity.mobileVerified" : "console.contactDetail.activity.mobileLeft")) });
+    else if (e.type === "contact.merged") act.push({ at: e.created_at, kind: "merge", text: tr(L, "console.contactDetail.activity.merged") });
+    else if (e.type === "contact.updated") act.push({ at: e.created_at, kind: "edit", text: who ? tr(L, "console.contactDetail.activity.editedBy", { name: who }) : tr(L, "console.contactDetail.activity.edited") });
   }
   act.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 
@@ -253,13 +255,13 @@ function pathOf(u: string | null, withHost = false) {
   try { const x = new URL(u); return (withHost ? x.host : "") + (x.pathname + x.search || "/"); } catch { return u; }
 }
 
-export function fmtDuration(ms: number) {
+export function fmtDuration(ms: number, locale: Locale = "ko") {
   const m = Math.round(ms / 60000);
-  if (m < 60) return `${Math.max(1, m)}분`;
+  if (m < 60) return tn(locale, "console.time.minutes", Math.max(1, m));
   const h = Math.floor(m / 60), r = m % 60;
-  if (h < 24) return r ? `${h}시간 ${r}분` : `${h}시간`;
+  if (h < 24) return r ? tr(locale, "console.time.hoursMinutes", { hours: h, minutes: r }) : tn(locale, "console.time.hours", h);
   const d = Math.floor(h / 24), rh = h % 24;
-  return rh ? `${d}일 ${rh}시간` : `${d}일`;
+  return rh ? tr(locale, "console.time.daysHours", { days: d, hours: rh }) : tn(locale, "console.time.days", d);
 }
 
 // 내 저장한 검색. 테이블이 아직 없는 환경(마이그레이션 전)에서는 null 을 돌려 화면이 기능을 숨긴다

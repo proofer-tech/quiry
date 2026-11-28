@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { db, must } from "@/lib/db";
 import { audit, done, settingsCtx, str } from "@/lib/settings";
 import Icon from "@/components/console/Icon";
-import { PERM_HINT } from "@/lib/permission-hints";
+import { permHint, permLabel } from "@/lib/permission-hints";
+import { t, tn } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export default async function Groups({ params, searchParams }: { params: Promise
   for (const l of linkRows) {
     const account = accOf.get(l.account_id);
     memberCount.set(l.group_id, (memberCount.get(l.group_id) ?? 0) + 1);
-    memberNames.set(l.group_id, [...(memberNames.get(l.group_id) ?? []), account?.name || account?.email || "이름 없음"]);
+    memberNames.set(l.group_id, [...(memberNames.get(l.group_id) ?? []), account?.name || account?.email || t(ctx.locale, "settings.groups.noName")]);
   }
   const cur = sp.g === "new" ? null : glist.find((g) => g.id === sp.g) ?? glist[0] ?? null;
 
@@ -81,9 +82,10 @@ export default async function Groups({ params, searchParams }: { params: Promise
 
   const selected = cur ? keysOf.get(cur.id) ?? new Set<string>() : new Set<string>();
   // 보드는 위젯과 테마, 멤버와 권한을 한 칸으로 묶는다
+  const T = (key: string, vars?: Record<string, string | number>) => t(ctx.locale, key, vars);
   const SECTIONS: [string, string[]][] = [
-    ["문의", ["conversation"]], ["고객", ["contact"]], ["위젯과 테마", ["widget", "theme"]],
-    ["알림", ["notification"]], ["멤버와 권한", ["member"]], ["워크스페이스", ["workspace"]],
+    [T("settings.groups.sectionConversation"), ["conversation"]], [T("settings.notifications.audience.contact"), ["contact"]], [T("settings.groups.sectionWidgetTheme"), ["widget", "theme"]],
+    [T("settings.nav.notifications"), ["notification"]], [T("settings.groups.sectionMembers"), ["member"]], [T("settings.general.workspace"), ["workspace"]],
   ];
   const known = new Set(SECTIONS.flatMap(([, a]) => a));
   const other = [...new Set(plist.map((p) => p.area))].filter((a) => !known.has(a));
@@ -93,35 +95,35 @@ export default async function Groups({ params, searchParams }: { params: Promise
     <>
       <header className="q-head">
         <div>
-          <h1>권한 그룹</h1>
+          <h1>{T("settings.nav.groups")}</h1>
         </div>
-        <Link href={backTo(ws, "g=new")} className="q-btn outline" aria-current={sp.g === "new" ? "page" : undefined}><Icon name="plus" />새 그룹</Link>
+        <Link href={backTo(ws, "g=new")} className="q-btn outline" aria-current={sp.g === "new" ? "page" : undefined}><Icon name="plus" />{T("settings.groups.new")}</Link>
       </header>
-      {sp.ok === "1" && <p className="q-flash" role="status">저장했어요.</p>}
-      {sp.ok === "deleted" && <p className="q-flash" role="status">삭제했어요.</p>}
-      {sp.e && <p className="q-flash err" role="alert">{sp.e === "dup" ? "같은 이름의 그룹이 있어요. 다른 이름을 입력해 주세요." : "이름을 입력해 주세요."}</p>}
+      {sp.ok === "1" && <p className="q-flash" role="status">{T("common.saved")}</p>}
+      {sp.ok === "deleted" && <p className="q-flash" role="status">{T("settings.groups.deleted")}</p>}
+      {sp.e && <p className="q-flash err" role="alert">{sp.e === "dup" ? T("settings.groups.errorDuplicate") : T("settings.groups.errorName")}</p>}
 
       <div className="q-split" style={{ paddingTop: sp.ok || sp.e ? 16 : 0 }}>
-        <nav className="q-glist" aria-label="권한 그룹 목록">
+        <nav className="q-glist" aria-label={T("settings.groups.listLabel")}>
           {glist.map((g) => (
             <Link key={g.id} href={backTo(ws, `g=${g.id}`)} className="q-gitem" aria-current={cur?.id === g.id ? "true" : undefined}>
-              <b>{g.name}</b><small>권한 {keysOf.get(g.id)?.size ?? 0}개 · 멤버 {memberCount.get(g.id) ?? 0}명</small>
+              <b>{g.name}</b><small>{tn(ctx.locale, "settings.groups.permCount", keysOf.get(g.id)?.size ?? 0)} · {tn(ctx.locale, "settings.groups.memberCount", memberCount.get(g.id) ?? 0)}</small>
             </Link>
           ))}
-          {sp.g === "new" && <span className="q-gitem" aria-current="true"><b>새 그룹</b></span>}
+          {sp.g === "new" && <span className="q-gitem" aria-current="true"><b>{T("settings.groups.new")}</b></span>}
         </nav>
 
         <form action={save} key={cur?.id ?? "new"} style={{ flex: "1 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
           <input type="hidden" name="id" value={cur?.id ?? ""} />
           <div className="q-checks">
-            <label className="q-field"><span className="lbl">그룹 이름</span><input className="q-input" name="name" defaultValue={cur?.name ?? ""} required maxLength={60} /></label>
-            <label className="q-field"><span className="lbl">설명</span><input className="q-input" name="description" defaultValue={cur?.description ?? ""} maxLength={200} /></label>
+            <label className="q-field"><span className="lbl">{T("settings.groups.groupName")}</span><input className="q-input" name="name" defaultValue={cur?.name ?? ""} required maxLength={60} /></label>
+            <label className="q-field"><span className="lbl">{T("settings.groups.description")}</span><input className="q-input" name="description" defaultValue={cur?.description ?? ""} maxLength={200} /></label>
           </div>
           {cur && (
             <div className="q-note" style={{ display: "flex", alignItems: "center", gap: 10, paddingTop: 6, paddingBottom: 6, fontSize: 14 }}>
-              <span style={{ color: "var(--q-ink-sub)" }}>멤버</span>
-              <span style={{ fontWeight: 400 }}>{names.length ? names.join(", ") : "없음"}</span>
-              <Link href={`/console/${ws}/settings/members`} className="q-btn ghost" style={{ marginLeft: "auto" }}>멤버 추가</Link>
+              <span style={{ color: "var(--q-ink-sub)" }}>{T("settings.nav.members")}</span>
+              <span style={{ fontWeight: 400 }}>{names.length ? names.join(", ") : T("common.none")}</span>
+              <Link href={`/console/${ws}/settings/members`} className="q-btn ghost" style={{ marginLeft: "auto" }}>{T("settings.groups.addMembers")}</Link>
             </div>
           )}
           <div className="q-checks">
@@ -134,8 +136,8 @@ export default async function Groups({ params, searchParams }: { params: Promise
                   {ps.map((p) => (
                     <label key={p.key} className="q-check perm tipw">
                       <input type="checkbox" name="perm" value={p.key} defaultChecked={selected.has(p.key)} aria-describedby={`gtip-${p.key}`} />
-                      <span className="q-check-text"><span>{p.description}</span><code>{p.key}</code></span>
-                      {PERM_HINT[p.key] && <span className="tip" role="tooltip" id={`gtip-${p.key}`}>{PERM_HINT[p.key]}</span>}
+                      <span className="q-check-text"><span>{permLabel(ctx.locale, p.key, p.description)}</span><code>{p.key}</code></span>
+                      {permHint(ctx.locale, p.key) && <span className="tip" role="tooltip" id={`gtip-${p.key}`}>{permHint(ctx.locale, p.key)}</span>}
                     </label>
                   ))}
                 </fieldset>
@@ -143,11 +145,11 @@ export default async function Groups({ params, searchParams }: { params: Promise
             })}
           </div>
           <div className="q-actions">
-            <button className="q-btn">{cur ? "저장" : "만들기"}</button>
-            {cur && <button className="q-btn danger" formAction={remove} formNoValidate>그룹 삭제</button>}
-            <span className="q-muted end q-num">{plist.length}개 중 {selected.size}개 선택</span>
+            <button className="q-btn">{cur ? T("common.save") : T("settings.groups.create")}</button>
+            {cur && <button className="q-btn danger" formAction={remove} formNoValidate>{T("settings.groups.deleteGroup")}</button>}
+            <span className="q-muted end q-num">{T("settings.groups.selectedCount", { total: plist.length, count: selected.size })}</span>
           </div>
-          {cur && <p className="q-muted">그룹을 삭제하면 이 그룹의 멤버도 권한을 잃어요.</p>}
+          {cur && <p className="q-muted">{T("settings.groups.deleteHint")}</p>}
         </form>
       </div>
     </>

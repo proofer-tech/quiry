@@ -1,20 +1,21 @@
 // 기본 프로필 시험(DB 불필요). 실행: npx -y tsx scripts/test-avatar.ts
 import assert from "node:assert/strict";
 import { ANIMALS, COLORS, avatarView, initialProfile, randomDefault } from "../src/lib/avatar";
+import { t } from "../src/lib/i18n";
 
 // 이메일 OTP 로그인: 이름과 사진이 없으면 "색 동물" 이름과 같은 조합의 그림이 정해진다
 const p = initialProfile({});
 const [cn, an] = p.name.split(" ");
-const c = COLORS.find((x) => x.name === cn), a = ANIMALS.find((x) => x.name === an);
+const c = COLORS.find((x) => t("ko", x.label) === cn), a = ANIMALS.find((x) => t("ko", x.label) === an);
 assert.ok(c && a, `이름 형식: ${p.name}`);
 assert.equal(p.avatar_color, c!.key); assert.equal(p.avatar_animal, a!.key); assert.equal(p.avatar_url, null);
 assert.deepEqual(avatarView(p), { src: `/avatars/${a!.key}.webp`, bg: c!.hex });
 
 // 100가지 조합이 모두 나온다
 const seen = new Set<string>(); let i = 0;
-for (let n = 0; n < 100; n++) seen.add(randomDefault(() => ((i++ * 37 + 11) % 1000) / 1000).name);
-for (let ci = 0; ci < 10; ci++) for (let ai = 0; ai < 10; ai++) assert.ok(randomDefault(() => 0).name);
-assert.equal(randomDefault(() => 0.999).name, `${COLORS[9].name} ${ANIMALS[9].name}`);
+for (let n = 0; n < 100; n++) seen.add(randomDefault("ko", () => ((i++ * 37 + 11) % 1000) / 1000).name);
+for (let ci = 0; ci < 10; ci++) for (let ai = 0; ai < 10; ai++) assert.ok(randomDefault("ko", () => 0).name);
+assert.equal(randomDefault("ko", () => 0.999).name, `${t("ko", COLORS[9].label)} ${t("ko", ANIMALS[9].label)}`);
 
 // Google 이름과 사진은 그대로 쓴다
 const g = initialProfile({ full_name: " 이지원 ", avatar_url: "https://x/y.png" });

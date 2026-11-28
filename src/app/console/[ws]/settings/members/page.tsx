@@ -109,21 +109,22 @@ export default async function Members({ params, searchParams }: { params: Promis
     redirect(backTo(ws, "ok=1"));
   }
 
+  const T = (key: string, vars?: Record<string, string | number>) => t(ctx.locale, key, vars);
   return (
     <>
       <header className="q-head">
         <div>
-          <h1>멤버</h1>
+          <h1>{T("settings.nav.members")}</h1>
         </div>
       </header>
-      {sp.ok === "invited" && <p className="q-flash" role="status">초대 메일을 보냈어요.</p>}
-      {sp.ok === "1" && <p className="q-flash" role="status">반영했어요.</p>}
-      {sp.e && <p className="q-flash err" role="alert">{sp.e === "owner" ? "워크스페이스 소유자는 정지하거나 내보낼 수 없어요." : "이메일 주소를 확인해 주세요."}</p>}
+      {sp.ok === "invited" && <p className="q-flash" role="status">{T("settings.members.invited")}</p>}
+      {sp.ok === "1" && <p className="q-flash" role="status">{T("settings.members.applied")}</p>}
+      {sp.e && <p className="q-flash err" role="alert">{sp.e === "owner" ? T("settings.members.errorOwner") : T("settings.members.errorEmail")}</p>}
 
       <section className="q-sec" style={{ borderTop: 0 }}>
         <div className="q-table-wrap" style={{ overflow: "visible" }}>
           <table className="q-table" style={{ minWidth: 720 }}>
-            <thead><tr><th>멤버</th><th>권한 그룹</th><th>상태</th><th><span className="sr-only">동작</span></th></tr></thead>
+            <thead><tr><th>{T("settings.nav.members")}</th><th>{T("settings.nav.groups")}</th><th>{T("settings.members.colStatus")}</th><th><span className="sr-only">{T("settings.notifications.colActions")}</span></th></tr></thead>
             <tbody>
               {mlist.map((m) => (
                 <tr key={m.account_id}>
@@ -134,28 +135,28 @@ export default async function Members({ params, searchParams }: { params: Promis
                     </span>
                   </td>
                   <td>
-                    {m.account_id === owner ? <span className="q-chip brand">소유자</span> : (
+                    {m.account_id === owner ? <span className="q-chip brand">{T("settings.members.owner")}</span> : (
                       <span className="q-frow-ctl" style={{ gap: 6 }}>
-                        {(byAcct.get(m.account_id) ?? []).length ? (byAcct.get(m.account_id) ?? []).map((g) => <span key={g} className="q-chip">{gname.get(g)}</span>) : <span className="none">없음</span>}
+                        {(byAcct.get(m.account_id) ?? []).length ? (byAcct.get(m.account_id) ?? []).map((g) => <span key={g} className="q-chip">{gname.get(g)}</span>) : <span className="none">{T("common.none")}</span>}
                         {ctx.can("permission_group.assign") && (
-                          <Popover className="q-gpop" summary={<summary className="q-btn ghost xs" aria-haspopup="true">바꾸기</summary>}>
-                            <form action={assign} role="dialog" aria-label={`${m.account?.name ?? m.account?.email} 권한 그룹`}>
+                          <Popover className="q-gpop" summary={<summary className="q-btn ghost xs" aria-haspopup="true">{T("settings.members.change")}</summary>}>
+                            <form action={assign} role="dialog" aria-label={T("settings.members.groupsDialogAria", { name: m.account?.name ?? m.account?.email ?? "" })}>
                               <input type="hidden" name="account" value={m.account_id} />
-                              <span className="cap">권한 그룹</span>
+                              <span className="cap">{T("settings.nav.groups")}</span>
                               {glist.map((g) => <label key={g.id} className="q-check"><input type="checkbox" name="groups" value={g.id} defaultChecked={(byAcct.get(m.account_id) ?? []).includes(g.id)} /> {g.name}</label>)}
-                              <span className="q-actions"><button className="q-btn xs">저장</button></span>
+                              <span className="q-actions"><button className="q-btn xs">{T("common.save")}</button></span>
                             </form>
                           </Popover>
                         )}
                       </span>
                     )}
                   </td>
-                  <td>{m.status === "active" ? <span className="q-chip success dot">활성</span> : <span className="q-chip dot">정지</span>}</td>
+                  <td>{m.status === "active" ? <span className="q-chip success dot">{T("settings.members.statusActive")}</span> : <span className="q-chip dot">{T("settings.members.statusSuspended")}</span>}</td>
                   <td>
                     {ctx.can("member.remove") && m.account_id !== owner && (
                       <div className="q-actions" style={{ justifyContent: "flex-end" }}>
-                        <form action={setStatus}><input type="hidden" name="account" value={m.account_id} /><input type="hidden" name="status" value={m.status === "active" ? "suspended" : "active"} /><button className="q-btn ghost xs">{m.status === "active" ? "정지" : "정지 해제"}</button></form>
-                        <form action={setStatus}><input type="hidden" name="account" value={m.account_id} /><input type="hidden" name="status" value="remove" /><button className="q-btn danger xs">내보내기</button></form>
+                        <form action={setStatus}><input type="hidden" name="account" value={m.account_id} /><input type="hidden" name="status" value={m.status === "active" ? "suspended" : "active"} /><button className="q-btn ghost xs">{m.status === "active" ? T("settings.members.suspend") : T("settings.members.unsuspend")}</button></form>
+                        <form action={setStatus}><input type="hidden" name="account" value={m.account_id} /><input type="hidden" name="status" value="remove" /><button className="q-btn danger xs">{T("settings.members.remove")}</button></form>
                       </div>
                     )}
                   </td>
@@ -168,29 +169,29 @@ export default async function Members({ params, searchParams }: { params: Promis
 
       {ctx.can("member.invite") && (
         <form action={invite} className="q-sec">
-          <h2>초대</h2>
-          <label className="q-frow"><span className="lbl">이메일</span><input className="q-input" name="email" type="email" required placeholder="name@company.com" style={{ maxWidth: 400 }} /></label>
+          <h2>{T("settings.members.inviteSection")}</h2>
+          <label className="q-frow"><span className="lbl">{T("settings.notifications.kind.email")}</span><input className="q-input" name="email" type="email" required placeholder="name@company.com" style={{ maxWidth: 400 }} /></label>
           {ctx.can("permission_group.assign") && glist.length > 0 && (
-            <div className="q-frow"><span className="lbl">권한 그룹</span>
-              <div className="q-frow-ctl" role="group" aria-label="권한 그룹">{glist.map((g) => <label key={g.id} className="q-check"><input type="checkbox" name="groups" value={g.id} /> {g.name}</label>)}</div>
+            <div className="q-frow"><span className="lbl">{T("settings.nav.groups")}</span>
+              <div className="q-frow-ctl" role="group" aria-label={T("settings.nav.groups")}>{glist.map((g) => <label key={g.id} className="q-check"><input type="checkbox" name="groups" value={g.id} /> {g.name}</label>)}</div>
             </div>
           )}
-          <div className="q-actions"><button className="q-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13" /><path d="m22 2-7 20-4-9-9-4z" /></svg>초대 메일 보내기</button><span className="q-muted">초대는 14일 뒤 만료돼요.</span></div>
+          <div className="q-actions"><button className="q-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13" /><path d="m22 2-7 20-4-9-9-4z" /></svg>{T("settings.members.sendInvite")}</button><span className="q-muted">{T("settings.members.inviteExpiry")}</span></div>
         </form>
       )}
 
       {ilist.length > 0 && (
         <section className="q-sec">
-          <h2>대기 중인 초대</h2>
+          <h2>{T("settings.members.pendingInvites")}</h2>
           <div className="q-table-wrap">
             <table className="q-table">
               <tbody>
                 {ilist.map((i) => (
                   <tr key={i.id}>
                     <td>{i.email}</td>
-                    <td>{i.group_ids.length ? i.group_ids.map((g) => <span key={g} className="q-chip" style={{ marginRight: 4 }}>{gname.get(g) ?? "삭제된 그룹"}</span>) : <span className="none">그룹 없음</span>}</td>
-                    <td className="q-muted q-num">{new Date(i.expires_at).toLocaleDateString(INTL_LOCALE[ctx.locale])} 까지</td>
-                    <td style={{ textAlign: "right" }}>{ctx.can("member.invite") && <form action={cancelInvite}><input type="hidden" name="id" value={i.id} /><button className="q-btn ghost xs">초대 취소</button></form>}</td>
+                    <td>{i.group_ids.length ? i.group_ids.map((g) => <span key={g} className="q-chip" style={{ marginRight: 4 }}>{gname.get(g) ?? T("settings.members.deletedGroup")}</span>) : <span className="none">{T("settings.members.noGroups")}</span>}</td>
+                    <td className="q-muted q-num">{T("settings.members.inviteUntil", { date: new Date(i.expires_at).toLocaleDateString(INTL_LOCALE[ctx.locale]) })}</td>
+                    <td style={{ textAlign: "right" }}>{ctx.can("member.invite") && <form action={cancelInvite}><input type="hidden" name="id" value={i.id} /><button className="q-btn ghost xs">{T("settings.members.cancelInvite")}</button></form>}</td>
                   </tr>
                 ))}
               </tbody>

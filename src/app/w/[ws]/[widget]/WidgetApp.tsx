@@ -180,7 +180,7 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
       const onTheme = (e: MessageEvent) => {
         const d = e.data;
         if (e.origin !== location.origin || !d || d.quiry !== true || d.type !== "preview-theme") return;
-        const next = mergeTheme(baseTheme, sanitizeTheme(d.theme).theme);
+        const next = mergeTheme(baseTheme, sanitizeTheme(d.theme, L).theme);
         const el = document.getElementById("qw-theme");
         if (el) el.textContent = themeCss(next);
         setTheme(next);

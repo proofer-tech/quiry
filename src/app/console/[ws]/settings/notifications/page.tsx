@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { t, type Locale } from "@/lib/i18n";
 import { requireAccount } from "@/lib/console-auth";
 import { readSettings } from "@/lib/notify/core";
 import { OPERATOR_TYPES, ensureDefaultSubscriptions, listAdapters, mySubscriptions } from "@/lib/notify/subscriptions";
@@ -12,15 +13,18 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const KIND = { email: "이메일", web_push: "브라우저", webhook: "다른 서비스(웹훅)", sms: "문자" } as Record<string, string>;
-const AUD = { operator: "멤버", contact: "고객" } as Record<string, string>;
-const WHEN = { operator: "새 문의, 고객 메시지", contact: "멤버 답장" } as Record<string, string>;
+const KIND = { email: "settings.notifications.kind.email", web_push: "settings.notifications.kind.webPush", webhook: "settings.notifications.kind.webhook", sms: "settings.notifications.kind.sms" } as Record<string, string>;
+const AUD = { operator: "settings.nav.members", contact: "settings.notifications.audience.contact" } as Record<string, string>;
+const WHEN = { operator: "settings.notifications.when.operator", contact: "settings.notifications.when.contact" } as Record<string, string>;
+// DB 에 한국어로 시드된 기본 어댑터 이름은 표시할 때 키로 바꾼다. 멤버가 지은 이름은 그대로 둔다
+const SEEDED = new Map(["notify.adapterName.customerEmail", "notify.adapterName.customerSms", "notify.adapterName.memberBrowser", "notify.adapterName.memberEmail", "notify.adapter.webhook"].map((k) => [t("ko", k), k]));
+const adapterName = (L: Locale, name: string) => { const k = SEEDED.get(name); return k ? t(L, k) : name; };
 
-function Types({ selected, prefix = "type" }: { selected: string[]; prefix?: string }) {
+function Types({ selected, L, prefix = "type" }: { selected: string[]; L: Locale; prefix?: string }) {
   return (
-    <span className="q-frow-ctl" role="group" aria-label="받을 알림">
-      {OPERATOR_TYPES.map((t) => (
-        <label key={t.key} className="q-check"><input type="checkbox" name={`${prefix}:${t.key}`} defaultChecked={selected.includes(t.key)} /> {t.label}</label>
+    <span className="q-frow-ctl" role="group" aria-label={t(L, "settings.notifications.typesAria")}>
+      {OPERATOR_TYPES.map((o) => (
+        <label key={o.key} className="q-check"><input type="checkbox" name={`${prefix}:${o.key}`} defaultChecked={selected.includes(o.key)} /> {t(L, o.labelKey)}</label>
       ))}
     </span>
   );
@@ -31,6 +35,7 @@ export default async function NotificationSettings({ params, searchParams }: { p
   const { ws } = await params;
   const { m } = await searchParams;
   const ctx = await requireAccount(ws, `/console/${ws}/settings/notifications`);
+  const L = ctx.locale;
   const canRules = ctx.can("notification.rule.manage");
   const canAdapters = ctx.can("notification.adapter.manage");
   const canSelf = ctx.can("notification.subscribe.self");
@@ -47,100 +52,100 @@ export default async function NotificationSettings({ params, searchParams }: { p
     <>
       <header className="q-head">
         <div>
-          <h1>알림</h1>
+          <h1>{t(L, "settings.nav.notifications")}</h1>
         </div>
       </header>
       {m && <p className="q-flash" role="status">{m}</p>}
 
       {canRules && (
         <form action={saveRules.bind(null, ws)} className="q-sec">
-          <h2>기본값</h2>
+          <h2>{t(L, "settings.notifications.defaults")}</h2>
           <div className="q-grid2">
-            <label className="q-frow"><span className="lbl">답장 후 고객 알림 대기</span>
-              <span className="q-frow-ctl"><input className="q-input q-num" type="number" name="delaySec" defaultValue={s.contact.delaySec} min={0} style={{ width: 120, textAlign: "right" }} /><span className="q-muted">초</span></span>
+            <label className="q-frow"><span className="lbl">{t(L, "settings.notifications.delaySec")}</span>
+              <span className="q-frow-ctl"><input className="q-input q-num" type="number" name="delaySec" defaultValue={s.contact.delaySec} min={0} style={{ width: 120, textAlign: "right" }} /><span className="q-muted">{t(L, "settings.notifications.seconds")}</span></span>
             </label>
-            <label className="q-frow"><span className="lbl">고객 알림 최소 간격</span>
-              <span className="q-frow-ctl"><input className="q-input q-num" type="number" name="minIntervalSec" defaultValue={s.contact.minIntervalSec} min={0} style={{ width: 120, textAlign: "right" }} /><span className="q-muted">초</span></span>
+            <label className="q-frow"><span className="lbl">{t(L, "settings.notifications.minIntervalSec")}</span>
+              <span className="q-frow-ctl"><input className="q-input q-num" type="number" name="minIntervalSec" defaultValue={s.contact.minIntervalSec} min={0} style={{ width: 120, textAlign: "right" }} /><span className="q-muted">{t(L, "settings.notifications.seconds")}</span></span>
             </label>
-            <label className="q-frow"><span className="lbl">보는 중 판단 시간</span>
-              <span className="q-frow-ctl"><input className="q-input q-num" type="number" name="activeWindowSec" defaultValue={s.contact.activeWindowSec} min={15} style={{ width: 120, textAlign: "right" }} /><span className="q-muted">초</span></span>
+            <label className="q-frow"><span className="lbl">{t(L, "settings.notifications.activeWindowSec")}</span>
+              <span className="q-frow-ctl"><input className="q-input q-num" type="number" name="activeWindowSec" defaultValue={s.contact.activeWindowSec} min={15} style={{ width: 120, textAlign: "right" }} /><span className="q-muted">{t(L, "settings.notifications.seconds")}</span></span>
             </label>
-            <label className="q-frow"><span className="lbl">멤버 알림 묶음 시간</span>
-              <span className="q-frow-ctl"><input className="q-input q-num" type="number" name="debounceSec" defaultValue={s.operator.debounceSec} min={0} style={{ width: 120, textAlign: "right" }} /><span className="q-muted">초</span></span>
+            <label className="q-frow"><span className="lbl">{t(L, "settings.notifications.debounceSec")}</span>
+              <span className="q-frow-ctl"><input className="q-input q-num" type="number" name="debounceSec" defaultValue={s.operator.debounceSec} min={0} style={{ width: 120, textAlign: "right" }} /><span className="q-muted">{t(L, "settings.notifications.seconds")}</span></span>
             </label>
           </div>
-          <div className="q-frow wide"><span className="lbl">고객에게 보내는 방법</span>
-            <div className="q-frow-ctl" role="group" aria-label="고객에게 보내는 방법">
-              <label className="q-check"><input type="checkbox" name="ch:email" defaultChecked={s.contact.channels.includes("email")} /> 이메일</label>
-              <label className="q-check"><input type="checkbox" name="ch:sms" disabled /> 문자</label>
-              <span className="q-chip memo">준비 중</span>
+          <div className="q-frow wide"><span className="lbl">{t(L, "settings.notifications.contactChannels")}</span>
+            <div className="q-frow-ctl" role="group" aria-label={t(L, "settings.notifications.contactChannels")}>
+              <label className="q-check"><input type="checkbox" name="ch:email" defaultChecked={s.contact.channels.includes("email")} /> {t(L, "settings.notifications.kind.email")}</label>
+              <label className="q-check"><input type="checkbox" name="ch:sms" disabled /> {t(L, "settings.notifications.kind.sms")}</label>
+              <span className="q-chip memo">{t(L, "settings.notifications.comingSoon")}</span>
             </div>
           </div>
-          <div className="q-actions"><button className="q-btn">저장</button></div>
+          <div className="q-actions"><button className="q-btn">{t(L, "common.save")}</button></div>
         </form>
       )}
 
       {canAdapters && (
         <section className="q-sec">
-          <h2>보내는 알림</h2>
+          <h2>{t(L, "settings.notifications.outgoing")}</h2>
           <div className="q-table-wrap">
             <table className="q-table" style={{ minWidth: 760 }}>
-              <thead><tr><th>이름</th><th>보내는 때</th><th>받는 사람</th><th>방법</th><th>사용</th><th><span className="sr-only">동작</span></th></tr></thead>
+              <thead><tr><th>{t(L, "common.name")}</th><th>{t(L, "settings.notifications.colWhen")}</th><th>{t(L, "settings.notifications.colRecipients")}</th><th>{t(L, "settings.notifications.colMethod")}</th><th>{t(L, "settings.notifications.colEnabled")}</th><th><span className="sr-only">{t(L, "settings.notifications.colActions")}</span></th></tr></thead>
               <tbody>
                 {adapters.map((a) => (
                   <tr key={a.id}>
-                    <td><b>{a.name}</b></td>
-                    <td>{WHEN[a.audience]}</td>
-                    <td>{AUD[a.audience]}</td>
-                    <td>{KIND[a.kind] ?? a.kind}{a.kind === "sms" && <> <span className="q-chip memo">준비 중</span></>}</td>
-                    <td><AdapterSwitch ws={ws} id={a.id} name={a.name} enabled={a.enabled && a.kind !== "sms"} locked={a.kind === "sms" || !canAdapters} /></td>
+                    <td><b>{adapterName(L, a.name)}</b></td>
+                    <td>{t(L, WHEN[a.audience])}</td>
+                    <td>{t(L, AUD[a.audience])}</td>
+                    <td>{KIND[a.kind] ? t(L, KIND[a.kind]) : a.kind}{a.kind === "sms" && <> <span className="q-chip memo">{t(L, "settings.notifications.comingSoon")}</span></>}</td>
+                    <td><AdapterSwitch locale={L} ws={ws} id={a.id} name={adapterName(L, a.name)} enabled={a.enabled && a.kind !== "sms"} locked={a.kind === "sms" || !canAdapters} /></td>
                     <td><div className="q-actions" style={{ justifyContent: "flex-end" }}>
-                      {a.kind === "webhook" && <Link className="q-btn outline xs" href={`/console/${ws}/settings/notifications/webhooks/${a.id}`}>편집</Link>}
-                      {a.kind === "webhook" && <form action={removeWebhook.bind(null, ws, a.id)}><button className="q-btn danger xs">삭제</button></form>}
+                      {a.kind === "webhook" && <Link className="q-btn outline xs" href={`/console/${ws}/settings/notifications/webhooks/${a.id}`}>{t(L, "common.edit")}</Link>}
+                      {a.kind === "webhook" && <form action={removeWebhook.bind(null, ws, a.id)}><button className="q-btn danger xs">{t(L, "common.delete")}</button></form>}
                     </div></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="q-actions"><Link className="q-btn outline" href={`/console/${ws}/settings/notifications/webhooks/new`}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>웹훅 추가</Link></div>
+          <div className="q-actions"><Link className="q-btn outline" href={`/console/${ws}/settings/notifications/webhooks/new`}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{t(L, "settings.notifications.addWebhook")}</Link></div>
         </section>
       )}
 
       {canSelf && (
         <section className="q-sec">
           <div className="q-sech">
-            <h2>내 알림</h2>
-            <PushSubscribeButton ws={ws} vapidPublicKey={process.env.VAPID_PUBLIC_KEY ?? null} />
+            <h2>{t(L, "settings.notifications.mine")}</h2>
+            <PushSubscribeButton locale={L} ws={ws} vapidPublicKey={process.env.VAPID_PUBLIC_KEY ?? null} />
           </div>
           <div className="q-mlist">
             <form action={saveEmailSubscription.bind(null, ws)} className="q-mrow">
-              <b>이메일 알림</b>
+              <b>{t(L, "settings.notifications.emailNotifications")}</b>
               <span className="q-frow-ctl">
-                <span className="q-mname" style={{ minWidth: 220 }}><span>{ctx.account.email}</span><Link className="q-link" href={`/console/${ws}/settings/profile`}>내 정보에서 바꾸기</Link></span>
-                <label className="q-check"><input type="checkbox" name="enabled" defaultChecked={emailSub?.enabled ?? true} /> 받기</label>
+                <span className="q-mname" style={{ minWidth: 220 }}><span>{ctx.account.email}</span><Link className="q-link" href={`/console/${ws}/settings/profile`}>{t(L, "settings.notifications.changeInProfile")}</Link></span>
+                <label className="q-check"><input type="checkbox" name="enabled" defaultChecked={emailSub?.enabled ?? true} /> {t(L, "settings.notifications.receive")}</label>
                 <span className="q-vsep" />
-                <Types selected={emailSub?.notification_types ?? OPERATOR_TYPES.map((t) => t.key)} />
+                <Types selected={emailSub?.notification_types ?? OPERATOR_TYPES.map((o) => o.key)} L={L} />
               </span>
-              <span className="q-actions"><button className="q-btn xs">저장</button></span>
+              <span className="q-actions"><button className="q-btn xs">{t(L, "common.save")}</button></span>
             </form>
             {pushSubs.map((p) => (
               <form key={p.id} action={updateSubscriptionTypes.bind(null, ws, p.id)} className="q-mrow">
-                <span className="q-mname"><b>브라우저 알림</b><span className="q-muted">{deviceLabel((p.target as { label?: string }).label ?? null)}</span></span>
+                <span className="q-mname"><b>{t(L, "settings.notifications.browserNotifications")}</b><span className="q-muted">{deviceLabel((p.target as { label?: string }).label ?? null, L)}</span></span>
                 <span className="q-frow-ctl">
-                  <label className="q-check"><input type="checkbox" name="enabled" defaultChecked={p.enabled} /> 받기</label>
+                  <label className="q-check"><input type="checkbox" name="enabled" defaultChecked={p.enabled} /> {t(L, "settings.notifications.receive")}</label>
                   <span className="q-vsep" />
-                  <Types selected={p.notification_types} />
+                  <Types selected={p.notification_types} L={L} />
                 </span>
-                <span className="q-actions"><button className="q-btn outline xs">저장</button><button className="q-btn danger xs" formAction={removeSubscription.bind(null, ws, p.id)}>삭제</button></span>
+                <span className="q-actions"><button className="q-btn outline xs">{t(L, "common.save")}</button><button className="q-btn danger xs" formAction={removeSubscription.bind(null, ws, p.id)}>{t(L, "common.delete")}</button></span>
               </form>
             ))}
           </div>
-          <form action={sendTest.bind(null, ws)} className="q-actions"><button className="q-btn outline">시험 알림 보내기</button></form>
+          <form action={sendTest.bind(null, ws)} className="q-actions"><button className="q-btn outline">{t(L, "settings.notifications.sendTest")}</button></form>
         </section>
       )}
 
-      {!canRules && !canAdapters && !canSelf && <p className="q-muted">볼 권한이 없어요. 관리자에게 권한 그룹을 요청해 주세요.</p>}
+      {!canRules && !canAdapters && !canSelf && <p className="q-muted">{t(L, "settings.notifications.noPermission")}</p>}
     </>
   );
 }

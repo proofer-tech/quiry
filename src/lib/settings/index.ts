@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { rpc } from "../db";
+import { t, type Locale } from "../i18n";
 import { requireAccount, requirePermission, type ConsoleCtx } from "../console-auth";
 
 // 설정 화면 공통: 로그인, 권한, 감사 이벤트
@@ -29,6 +30,9 @@ export function done(ws: string, sub: string) {
 
 export const str = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "").trim().slice(0, max);
 
-export const AREA_LABEL: Record<string, string> = {
-  conversation: "문의", contact: "고객", widget: "위젯", theme: "테마", notification: "알림", member: "멤버", workspace: "워크스페이스",
+// 권한 영역 이름(권한 키 앞부분). 모르는 영역은 키 그대로 보인다
+const AREA_KEY: Record<string, string> = {
+  conversation: "settings.groups.sectionConversation", contact: "settings.notifications.audience.contact", widget: "settings.groups.areaWidget",
+  theme: "settings.nav.theme", notification: "settings.nav.notifications", member: "settings.nav.members", workspace: "settings.general.workspace",
 };
+export const areaLabel = (locale: Locale, area: string) => (AREA_KEY[area] ? t(locale, AREA_KEY[area]) : area);
