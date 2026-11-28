@@ -1,0 +1,119 @@
+import "server-only";
+import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { db, must, rpc } from "./db";
+import { mergeTheme, type Theme } from "./theme";
+import { sendMail, mailShell, esc } from "./mail";
+
+export class HttpError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
+export type WidgetCtx = {
+  workspace: { id: string; slug: string; name: string; theme: Theme; settings: Record<string, unknown> };
+  widget: { id: string; key: string; name: string; theme_override: Theme; settings: Record<string, unknown>; identity_secret: string };
+};
+
+const cache = new Map<string, { at: number; v: WidgetCtx }>();
+export async function loadWidget(wsSlug: string, widgetKey: string): Promise<WidgetCtx> {
+  const k = `${wsSlug}/${widgetKey}`;
+  const hit = cache.get(k);
+  if (hit && Date.now() - hit.at < 60_000) return hit.v;
+  const ws = must(await db().from("workspaces").select("id,slug,name,theme,settings").eq("slug", wsSlug).maybeSingle()) as WidgetCtx["workspace"] | null;
+  if (!ws) throw new HttpError(404, "workspace_not_found");
+  const w = must(await db().from("widgets").select("id,key,name,theme_override,settings,identity_secret").eq("workspace_id", ws.id).eq("key", widgetKey).maybeSingle()) as WidgetCtx["widget"] | null;
+  if (!w) throw new HttpError(404, "widget_not_found");
+  const v = { workspace: ws, widget: w };
+  cache.set(k, { at: Date.now(), v });
+  return v;
+}
+
+export const widgetTheme = (c: WidgetCtx) => mergeTheme(c.workspace.theme, c.widget.theme_override);
+
+// 위젯 요청 인증: 익명 로그인 토큰 -> 기기와 고객
+export type Visitor = WidgetCtx & { authUserId: string; deviceId: string; contactId: string };
+export async function authVisitor(req: Request): Promise<Visitor> {
+  const u = new URL(req.url);
+  const ws = req.headers.get("x-quiry-workspace") ?? u.searchParams.get("ws");
+  const wk = req.headers.get("x-quiry-widget") ?? u.searchParams.get("w");
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!ws || !wk || !token) throw new HttpError(401, "unauthorized");
+  const ctx = await loadWidget(ws, wk);
+  const { data, error } = await db().auth.getUser(token);
+  if (error || !data.user) throw new HttpError(401, "invalid_session");
+  const r = await rpc<{ device_id: string; contact_id: string }>("ensure_device", {
+    p_ws: ctx.workspace.id, p_auth_user: data.user.id, p_user_agent: req.headers.get("user-agent") ?? "",
+  });
+  return { ...ctx, authUserId: data.user.id, deviceId: r.device_id, contactId: r.contact_id };
+}
+
+export function fail(e: unknown) {
+  const status = e instanceof HttpError ? e.status : 500;
+  const msg = (e as Error).message ?? "error";
+  if (status === 500) console.error(e);
+  const known = /^(conversation_not_found|device_not_found|forbidden)/.test(msg);
+  return Response.json({ error: status === 500 && !known ? "server_error" : msg }, { status: known && status === 500 ? 400 : status });
+}
+
+// 로그인 사이트가 넘긴 사용자 서명 확인: hex(HMAC-SHA256(identity_secret, id))
+export function verifyIdentityHash(secret: string, id: string, hash: string) {
+  const exp = createHmac("sha256", secret).update(id).digest("hex");
+  const a = Buffer.from(exp), b = Buffer.from(hash ?? "");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+// 확인 코드
+const hashCode = (code: string) => createHash("sha256").update(code).digest("hex");
+export async function startVerification(v: Visitor, kind: "email" | "phone", value: string) {
+  if (kind === "phone") throw new HttpError(400, "phone_verification_unavailable");
+  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const sent = await db().from("verification_codes").select("id", { count: "exact", head: true })
+    .eq("workspace_id", v.workspace.id).eq("value", value).gte("created_at", since);
+  if ((sent.count ?? 0) >= 5) throw new HttpError(429, "too_many_codes");
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  must(await db().from("verification_codes").insert({
+    workspace_id: v.workspace.id, device_id: v.deviceId, kind, value, code_hash: hashCode(code),
+  }).select("id").single());
+  const brand = v.workspace.name;
+  await sendMail({
+    to: value,
+    subject: `[${brand}] 확인 코드 ${code}`,
+    text: `확인 코드: ${code}\n10분 동안 쓸 수 있습니다. 요청하지 않으셨다면 이 메일을 무시해 주세요.`,
+    html: mailShell(`<p>문의 내역을 불러오기 위한 확인 코드입니다.</p><p style="font-size:28px;font-weight:700;letter-spacing:.2em;margin:8px 0">${esc(code)}</p><p style="color:#5B6172">10분 동안 쓸 수 있습니다. 요청하지 않으셨다면 이 메일을 무시해 주세요.</p>`, brand),
+  });
+}
+
+export async function checkVerification(v: Visitor, kind: string, value: string, code: string) {
+  const row = must(await db().from("verification_codes").select("*").eq("device_id", v.deviceId).eq("kind", kind).eq("value", value)
+    .is("consumed_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle()) as
+    { id: string; code_hash: string; attempts: number } | null;
+  if (!row) throw new HttpError(400, "code_expired");
+  if (row.attempts >= 5) throw new HttpError(429, "too_many_attempts");
+  await db().from("verification_codes").update({ attempts: row.attempts + 1 }).eq("id", row.id);
+  const ok = timingSafeEqual(Buffer.from(row.code_hash), Buffer.from(hashCode(code.trim())));
+  if (!ok) throw new HttpError(400, "code_mismatch");
+  await db().from("verification_codes").update({ consumed_at: new Date().toISOString() }).eq("id", row.id);
+}
+
+// 고객에게 보이는 대화와 메시지(내부 메모 제외)
+export async function listMyConversations(v: Visitor) {
+  return must(await db().from("conversations")
+    .select("id,status,last_message_at,last_message_preview,last_message_sender,contact_unread_count,created_at,widget_id")
+    .eq("workspace_id", v.workspace.id).eq("contact_id", v.contactId)
+    .order("last_message_at", { ascending: false }).limit(50)) as Record<string, unknown>[];
+}
+
+export async function myConversation(v: Visitor, id: string) {
+  const c = must(await db().from("conversations").select("id,status,contact_id,created_at,contact_last_read_at,has_full_history")
+    .eq("id", id).maybeSingle()) as { contact_id: string } | null;
+  if (!c || c.contact_id !== v.contactId) throw new HttpError(404, "conversation_not_found");
+  const msgs = must(await db().from("messages").select("id,sender_type,body,created_at,sender_account_id")
+    .eq("conversation_id", id).eq("kind", "message").order("created_at")) as { sender_account_id: string | null }[];
+  const ids = [...new Set(msgs.map((m) => m.sender_account_id).filter(Boolean))] as string[];
+  const ops = ids.length ? (must(await db().from("accounts").select("id,name,avatar_url").in("id", ids)) as { id: string; name: string | null; avatar_url: string | null }[]) : [];
+  return { conversation: c, messages: msgs, operators: ops };
+}
+
+export async function myIdentities(v: Visitor) {
+  return must(await db().from("contact_identities").select("kind,value,verified_at,notify").eq("contact_id", v.contactId)) as
+    { kind: string; value: string; verified_at: string | null; notify: boolean }[];
+}
