@@ -3,7 +3,7 @@ import { db, rpc } from "@/lib/db";
 import { originAllowed, refreshFavicon } from "@/lib/favicon";
 import { normIdentity } from "@/lib/identity";
 import {
-  HttpError, authVisitor, checkVerification, fail, listMyConversations, myConversation, myIdentities,
+  HttpError, authVisitor, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
   startVerification, verifyIdentityHash, widgetTheme,
 } from "@/lib/widget";
 
@@ -120,6 +120,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         const r = await rpc<{ contact_id: string; merged: number }>("cmd_contact_verified", { p_device: v.deviceId, p_kind: id.kind, p_value: id.value });
         v.contactId = r.contact_id;
         return Response.json({ contactId: r.contact_id, merged: r.merged, conversations: await withTitles(await listMyConversations(v)), identities: await myIdentities(v) });
+      }
+      case "open-link": {
+        const r = await openByLinkKey(v, str(b.conversation_id, 40) ?? "", str(b.key, 1000) ?? "");
+        if (r.status !== "opened") return Response.json(r);
+        return Response.json({ ...r, contactId: v.contactId, conversations: await withTitles(await listMyConversations(v)), identities: await myIdentities(v) });
       }
       case "notify-pref": {
         const id = normIdentity(String(b.kind), String(b.value ?? ""));

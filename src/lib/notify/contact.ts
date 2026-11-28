@@ -1,6 +1,7 @@
 import "server-only";
 import { db, must, type EventRow } from "../db";
 import { loadMailCtx } from "../mail";
+import { signLinkKey } from "../linkkey";
 import {
   BASE_URL, adaptersOf, beginPending, createNotification, defaultDeps, deliver, finishPending, getState, loadWorkspace,
   readSettings, reschedule, type DeliveryPlan, type Deps,
@@ -32,14 +33,16 @@ type Conv = {
   contact_unread_count: number; contact_last_read_at: string | null; created_at: string;
 };
 
-export function openLink(pageUrl: string | null, fallbackOrigin: string | null, convId: string) {
+// key 는 7일 열쇠(linkkey.ts). 다른 기기에서도 확인 코드 없이 그 대화를 열게 한다. 메일과 문자 링크가 같은 주소를 쓴다
+export function openLink(pageUrl: string | null, fallbackOrigin: string | null, convId: string, key?: string) {
   const base = pageUrl || fallbackOrigin || BASE_URL();
   try {
     const u = new URL(base);
     u.searchParams.set("quiry_open", convId);
+    if (key) u.searchParams.set("quiry_key", key);
     return u.toString();
   } catch {
-    return `${BASE_URL()}/?quiry_open=${convId}`;
+    return `${BASE_URL()}/?quiry_open=${convId}${key ? `&quiry_key=${key}` : ""}`;
   }
 }
 
@@ -95,7 +98,7 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
   }
 
   // 대상: notify=true 연락처 중 워크스페이스가 켠 채널(email -> 메일 어댑터, phone -> 문자 어댑터)
-  const ids = must(await db().from("contact_identities").select("kind,value").eq("contact_id", conv.contact_id).eq("notify", true)) as { kind: string; value: string }[];
+  const ids = must(await db().from("contact_identities").select("kind,value").eq("contact_id", conv.contact_id).eq("notify", true).order("kind")) as { kind: string; value: string }[];
   const adapters = await adaptersOf(ws.id, "contact");
   const plans: DeliveryPlan[] = [];
   for (const id of ids) {
@@ -114,6 +117,9 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
     const w = must(await db().from("widgets").select("allowed_origins").eq("id", conv.widget_id).maybeSingle()) as { allowed_origins: string[] } | null;
     fallback = w?.allowed_origins?.[0] ?? null;
   }
+  // 열쇠는 알림 받는 첫 식별자(이메일 우선)에 묶는다. 그 식별자가 지워지면 열쇠도 무효
+  const keyId = ids.find((i) => i.kind === "email") ?? ids[0];
+  const key = keyId ? signLinkKey({ ws: ws.id, conv: convId, contact: conv.contact_id, kind: keyId.kind, value: keyId.value }) : undefined;
   const mail = await loadMailCtx(ws.id, convId);
   const aids = [...new Set(msgs.map((m) => m.sender_account_id).filter(Boolean))] as string[];
   const accs = aids.length ? ((await db().from("accounts").select("id,name").in("id", aids)).data ?? []) as { id: string; name: string | null }[] : [];
@@ -123,7 +129,7 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
     recipient_account_id: null, recipient_contact_id: conv.contact_id,
     payload: {
       batch_key: st.pending_since, workspace_name: ws.name, title: `${ws.name} 답변 ${msgs.length}건`,
-      lines: msgs.map((m) => m.body.slice(0, 1000)), url: openLink(conv.page_url, fallback, convId), message_count: msgs.length, mail, replies,
+      lines: msgs.map((m) => m.body.slice(0, 1000)), url: openLink(conv.page_url, fallback, convId, key), message_count: msgs.length, mail, replies,
     },
   });
   const deliveries = created ? await deliver(row, plans, deps) : [];

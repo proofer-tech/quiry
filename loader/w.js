@@ -48,7 +48,7 @@
   }
   function open(o) {
     mount(); st.open = 1; panel.classList.add("on"); btn.classList.add("o"); btn.setAttribute("aria-expanded", "true"); btn.setAttribute("aria-label", "닫기");
-    post({ type: "open", spot: (o && o.spot) || null, page_url: location.href, conversation_id: (o && o.conversationId) || null });
+    post({ type: "open", spot: (o && o.spot) || null, page_url: location.href, conversation_id: (o && o.conversationId) || null, key: (o && o.key) || null });
     badge.style.display = "none";
   }
   function close() { st.open = 0; panel.classList.remove("on"); btn.classList.remove("o"); btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-label", "문의하기"); post({ type: "closed" }); if (st.unread) badge.style.display = "block"; }
@@ -98,11 +98,11 @@
     d.body.appendChild(host);
     queued.forEach(function (c) { var f = api[c[0]]; f && f.apply(null, [].slice.call(c[1])); });
     if (pv) return open({ spot: "preview" });
-    var q = new URLSearchParams(location.search), cid = q.get("quiry_open");
+    var q = new URLSearchParams(location.search), cid = q.get("quiry_open"), qk = q.get("quiry_key");
     if (cid) {
-      q.delete("quiry_open");
+      q.delete("quiry_open"); q.delete("quiry_key");
       history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
-      open({ spot: "notify-link", conversationId: cid });
+      open({ spot: "notify-link", conversationId: cid, key: qk });
     } else if (store.s) {
       // 이전 방문자: 로드가 끝나고 한가할 때만 배지를 위해 연결
       var idle = w.requestIdleCallback || function (f) { setTimeout(f, 3000); };

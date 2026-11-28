@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { db, must, rpc } from "./db";
+import { parseLinkKey } from "./linkkey";
 import { mergeTheme, type Theme } from "./theme";
 import { sendMail, mailLayout, esc } from "./mail";
 
@@ -125,4 +126,25 @@ export async function myConversation(v: Visitor, id: string) {
 export async function myIdentities(v: Visitor) {
   return must(await db().from("contact_identities").select("kind,value,verified_at,notify").eq("contact_id", v.contactId)) as
     { kind: string; value: string; verified_at: string | null; notify: boolean }[];
+}
+
+// 알림 링크 열쇠 확인. 서명 불량, 다른 워크스페이스나 문의, 연락처 불일치, 식별자 삭제는 모두 invalid(위젯 홈).
+// 만료면 expired + 이메일을 돌려 확인 화면을 채운다. 맞으면 이 기기를 그 연락처에 붙인다(이메일 확인을 마친 것과 같은 효과).
+export async function openByLinkKey(v: Visitor, convId: string, key: string) {
+  const k = parseLinkKey(key);
+  if (!k || k.ws !== v.workspace.id || k.conv !== convId) return { status: "invalid" as const };
+  const conv = must(await db().from("conversations").select("contact_id,workspace_id").eq("id", convId).maybeSingle()) as { contact_id: string; workspace_id: string } | null;
+  if (!conv || conv.workspace_id !== k.ws || conv.contact_id !== k.contact) return { status: "invalid" as const };
+  const ident = must(await db().from("contact_identities").select("kind").eq("contact_id", k.contact).eq("kind", k.kind).eq("value", k.value).maybeSingle());
+  if (!ident) return { status: "invalid" as const };
+  if (Date.now() >= k.exp) return { status: "expired" as const, kind: k.kind, value: k.value };
+  if (v.contactId !== k.contact) {
+    const r = await rpc<{ contact_id: string }>("cmd_contact_verified", { p_device: v.deviceId, p_kind: k.kind, p_value: k.value });
+    v.contactId = r.contact_id;
+  }
+  await rpc("emit_event", {
+    p_ws: k.ws, p_type: "contact.device_linked_by_link", p_agg_type: "contact", p_agg_id: v.contactId,
+    p_actor: { type: "contact", id: v.contactId }, p_payload: { contact_id: v.contactId, conversation_id: convId, device_id: v.deviceId, visibility: "internal" },
+  });
+  return { status: "opened" as const };
 }

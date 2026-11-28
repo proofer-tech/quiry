@@ -100,8 +100,9 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
   const meta = useRef<{ spot?: string; page_url?: string }>({});
   const pendingUser = useRef<Record<string, unknown> | null>(null);
   const tokenRef = useRef<string | null>(null);
-  const openConvRef = useRef<((id: string) => void) | null>(null);
-  const pendingOpen = useRef<string | null>(null);
+  const openConvRef = useRef<((id: string, key?: string) => void) | null>(null);
+  const afterVerify = useRef<string | null>(null);
+  const pendingOpen = useRef<{ id: string; key?: string } | null>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
 
@@ -177,7 +178,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
         meta.current = { spot: d.spot, page_url: d.page_url };
         setPanelOpen(true);
         // 알림 링크(quiry_open)로 들어오면 그 대화를 바로 연다. 내 대화가 아니면 서버가 404 를 돌려 홈에 머문다
-        if (typeof d.conversation_id === "string" && /^[0-9a-f-]{36}$/.test(d.conversation_id)) openConvRef.current?.(d.conversation_id);
+        if (typeof d.conversation_id === "string" && /^[0-9a-f-]{36}$/.test(d.conversation_id)) openConvRef.current?.(d.conversation_id, typeof d.key === "string" ? d.key : undefined);
       }
       if (d.type === "closed") setPanelOpen(false);
       if (d.type === "identify" && d.user) { pendingUser.current = d.user; if (tokenRef.current) api("boot", { user: d.user }).then((r) => { const x = r as { contactId: string; identities: Identity[]; conversations: Conv[] }; setContactId(x.contactId); setIdentities(x.identities); setConvs(x.conversations); }).catch(() => {}); }
@@ -229,8 +230,17 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
     setMsgs([]); setOps([]); setView({ name: "conv", id });
     if (id) loadConv(id).catch(() => setView({ name: "home" }));
   };
-  openConvRef.current = (id: string) => { if (tokenRef.current) openConv(id); else pendingOpen.current = id; };
-  useEffect(() => { if (ready && pendingOpen.current) { const id = pendingOpen.current; pendingOpen.current = null; openConv(id); } });
+  // 열쇠(quiry_key)가 있으면 서버가 확인한다: 맞으면 이 기기를 그 연락처에 붙여 열고, 만료면 이메일을 채운 확인 화면으로, 틀리면 홈에 머문다
+  const openLinked = (id: string, key?: string) => {
+    if (!key) return openConv(id);
+    api<{ status: string; value?: string; kind?: string; contactId?: string; conversations?: Conv[]; identities?: Identity[] }>("open-link", { conversation_id: id, key })
+      .then((r) => {
+        if (r.status === "opened") { setContactId(r.contactId!); setConvs(r.conversations!); setIdentities(r.identities!); openConv(id); }
+        else if (r.status === "expired") { afterVerify.current = id; setView({ name: "recover", value: r.kind === "email" ? r.value : undefined }); }
+      }).catch(() => {});
+  };
+  openConvRef.current = (id: string, key?: string) => { if (tokenRef.current) openLinked(id, key); else pendingOpen.current = { id, key }; };
+  useEffect(() => { if (ready && pendingOpen.current) { const p = pendingOpen.current; pendingOpen.current = null; openLinked(p.id, p.key); } });
   const close = () => { if (preview) return; setPanelOpen(false); toParent({ type: "close" }); };
   const goHome = () => { setView({ name: "home" }); refreshList().catch(() => {}); };
 
@@ -376,7 +386,9 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
           start={(value) => api("verify-start", { kind: "email", value })}
           verify={async (value, code) => {
             const r = await api<{ contactId: string; conversations: Conv[]; identities: Identity[] }>("verify", { kind: "email", value, code });
-            setContactId(r.contactId); setConvs(r.conversations); setIdentities(r.identities); setView({ name: "home" });
+            setContactId(r.contactId); setConvs(r.conversations); setIdentities(r.identities);
+            const next = afterVerify.current; afterVerify.current = null;
+            if (next) openConv(next); else setView({ name: "home" });
           }}
         />
       )}
