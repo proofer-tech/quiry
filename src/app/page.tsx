@@ -1,8 +1,8 @@
 export default function Home() {
   return (
-    <main className="admin" style={{ paddingTop: 80 }}>
-      <h1>quiry</h1>
-      <p className="notice" style={{ textAlign: "left" }}>프루퍼 사이트의 문의 채팅 서비스입니다.</p>
+    <main style={{ maxWidth: 560, margin: "0 auto", padding: "80px 20px" }}>
+      <h1 style={{ margin: 0, fontSize: 20 }}>quiry</h1>
+      <p style={{ color: "#5B6172" }}>프루퍼 사이트의 문의 채팅 서비스입니다. 운영자는 <a href="/console">콘솔</a>로 들어가세요.</p>
     </main>
   );
 }

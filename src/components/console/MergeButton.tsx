@@ -1,0 +1,24 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { consoleApi } from "./api";
+
+// 병합은 되돌릴 수 없으므로 두 번 눌러야 실행된다
+export default function MergeButton({ ws, from, into }: { ws: string; from: string; into: string }) {
+  const router = useRouter();
+  const [armed, setArmed] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, start] = useTransition();
+  return (
+    <span className="qc-row-end">
+      {err && <span className="qc-err">{err}</span>}
+      <button className={`qc-btn sm${armed ? "" : " ghost"}`} disabled={busy} onBlur={() => setArmed(false)} onClick={() => {
+        if (!armed) { setArmed(true); return; }
+        start(async () => {
+          try { await consoleApi(ws, "merge", { from, into }); router.refresh(); } catch (e) { setErr((e as Error).message); setArmed(false); }
+        });
+      }}>{busy ? "합치는 중" : armed ? "한 번 더 누르면 합칩니다" : "이 고객으로 합치기"}</button>
+    </span>
+  );
+}
