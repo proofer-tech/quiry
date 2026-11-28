@@ -130,7 +130,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 .tb.kv tr.fixed td{color:var(--sub)}
 .code-cell{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px}
 .seg{display:inline-flex;align-self:flex-start;padding:3px;gap:2px;border-radius:8px;background:var(--soft)}
-.sgi{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:6px;color:var(--sub);cursor:pointer}
+.sgi{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:6px;color:var(--sub);cursor:pointer}
 .sgi input{position:absolute;opacity:0;width:1px;height:1px}
 .sgi.on{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 .sgi:has(input:focus-visible){outline:2px solid var(--p);outline-offset:1px}
@@ -138,6 +138,8 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 .var{height:28px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:#fff;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12px;color:var(--ink);cursor:pointer}
 .var:hover{background:var(--soft)}
 .var[disabled]{color:var(--sub);background:var(--soft);cursor:not-allowed}
+.plogo{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);font-size:10px;color:var(--sub)}
+.plogo-ic{width:16px;height:16px}
 </style>
 </helmet>
 <div class="qc" style="min-height: 2400px;">
@@ -177,11 +179,11 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
             <h2>기본</h2>
             <div class="frow"><span class="lbl">프리셋</span>
               <span class="seg" role="radiogroup" aria-label="프리셋">
-                <label class="sgi on"><input type="radio" name="preset" checked> 직접 설정</label>
-                <label class="sgi"><input type="radio" name="preset"> Slack</label>
-                <label class="sgi"><input type="radio" name="preset"> Discord</label>
-                <label class="sgi"><input type="radio" name="preset"> Microsoft Teams</label>
-                <label class="sgi"><input type="radio" name="preset"> Google Chat</label>
+                <label class="sgi on"><input type="radio" name="preset" checked><svg class="plogo-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>직접 설정</label>
+                <label class="sgi"><input type="radio" name="preset"><span class="plogo" aria-hidden="true" title="Slack 공식 아이콘 자리">S</span>Slack</label>
+                <label class="sgi"><input type="radio" name="preset"><span class="plogo" aria-hidden="true" title="Discord 공식 아이콘 자리">D</span>Discord</label>
+                <label class="sgi"><input type="radio" name="preset"><span class="plogo" aria-hidden="true" title="Microsoft Teams 공식 아이콘 자리">T</span>Microsoft Teams</label>
+                <label class="sgi"><input type="radio" name="preset"><span class="plogo" aria-hidden="true" title="Google Chat 공식 아이콘 자리">G</span>Google Chat</label>
               </span>
             </div>
             <label class="frow"><span class="lbl">이름</span><input class="input" value="사내 CRM 연동" style="max-width: 360px;"></label>
