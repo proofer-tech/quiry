@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>quiry 위젯 시험</title>
+  <script>
+    window.Quiry = window.Quiry || { q: [] };
+    ["open", "close", "identify", "onReady", "onError", "onUnread"].forEach(function (m) {
+      Quiry[m] = Quiry[m] || function () { Quiry.q.push([m, arguments]); };
+    });
+    Quiry.onReady(function () { document.getElementById("s").textContent = "위젯 준비됨"; });
+    Quiry.onError(function () { document.getElementById("s").textContent = "위젯을 불러오지 못했습니다"; });
+    Quiry.onUnread(function (n) { document.getElementById("u").textContent = "안 읽은 답변 " + n; });
+  </script>
+  <script src="/w.js" data-workspace="proofer" data-widget="proofer" async></script>
+  <style>body{font-family:-apple-system,sans-serif;padding:40px;max-width:640px}</style>
+</head>
+<body>
+  <h1>quiry 위젯 시험 페이지</h1>
+  <p id="s">로더만 올라온 상태(아직 iframe 없음)</p>
+  <p id="u"></p>
+  <button onclick="Quiry.open({ spot: 'demo-button' })">무료상담 신청 (코드로 열기)</button>
+</body>
+</html>

@@ -9,7 +9,9 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "import:channeltalk": "node scripts/import-channeltalk.mjs"
+    "import:channeltalk": "node scripts/import-channeltalk.mjs",
+    "prebuild": "node scripts/build-loader.mjs",
+    "build:loader": "node scripts/build-loader.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
@@ -27,6 +29,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "terser": "^5.51.4",
     "typescript": "^5.9.3"
   }
 }

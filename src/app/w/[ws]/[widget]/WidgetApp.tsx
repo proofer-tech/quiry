@@ -52,6 +52,8 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
   const meta = useRef<{ spot?: string; page_url?: string }>({});
   const pendingUser = useRef<Record<string, unknown> | null>(null);
   const tokenRef = useRef<string | null>(null);
+  const openConvRef = useRef<((id: string) => void) | null>(null);
+  const pendingOpen = useRef<string | null>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
 
@@ -93,7 +95,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
     setIdentities(r.identities);
     setConvs(r.conversations);
     setReady(true);
-    toParent({ type: "ready", hasSession: true });
+    toParent({ type: "ready", hasSession: true, color: theme.color?.primary });
   }, [sb, api]);
 
   useEffect(() => {
@@ -103,7 +105,12 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
     const onMsg = (e: MessageEvent) => {
       const d = e.data;
       if (!d || d.quiry !== true) return;
-      if (d.type === "open") { meta.current = { spot: d.spot, page_url: d.page_url }; setPanelOpen(true); }
+      if (d.type === "open") {
+        meta.current = { spot: d.spot, page_url: d.page_url };
+        setPanelOpen(true);
+        // 알림 링크(quiry_open)로 들어오면 그 대화를 바로 연다. 내 대화가 아니면 서버가 404 를 돌려 홈에 머문다
+        if (typeof d.conversation_id === "string" && /^[0-9a-f-]{36}$/.test(d.conversation_id)) openConvRef.current?.(d.conversation_id);
+      }
       if (d.type === "closed") setPanelOpen(false);
       if (d.type === "identify" && d.user) { pendingUser.current = d.user; if (tokenRef.current) api("boot", { user: d.user }).then((r) => { const x = r as { contactId: string; identities: Identity[]; conversations: Conv[] }; setContactId(x.contactId); setIdentities(x.identities); setConvs(x.conversations); }).catch(() => {}); }
     };
@@ -150,7 +157,12 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
     if (c && c.contact_unread_count > 0) api("read", { conversation_id: view.id }).then(refreshList).catch(() => {});
   }, [ready, panelOpen, view, convs, api, refreshList]);
 
-  const openConv = (id: string | null) => { setMsgs([]); setView({ name: "conv", id }); if (id) loadConv(id).catch(() => {}); };
+  const openConv = (id: string | null) => {
+    setMsgs([]); setView({ name: "conv", id });
+    if (id) loadConv(id).catch(() => setView({ name: "home" }));
+  };
+  openConvRef.current = (id: string) => { if (tokenRef.current) openConv(id); else pendingOpen.current = id; };
+  useEffect(() => { if (ready && pendingOpen.current) { const id = pendingOpen.current; pendingOpen.current = null; openConv(id); } });
   const close = () => { setPanelOpen(false); toParent({ type: "close" }); };
   const hasIdentity = identities.length > 0;
   const open = isOpenHours(businessHours);
