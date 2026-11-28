@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db, must } from "@/lib/db";
-import { AREA_LABEL, audit, done, settingsCtx, str } from "@/lib/settings";
+import { audit, done, settingsCtx, str } from "@/lib/settings";
 import Icon from "@/components/console/Icon";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +22,7 @@ export default async function Groups({ params, searchParams }: { params: Promise
     db().from("permissions").select("key,area,description").order("key"),
     db().from("permission_groups").select("id,name,description").eq("workspace_id", W).order("created_at"),
     db().from("permission_group_items").select("group_id,permission_key, permission_groups!inner(workspace_id)").eq("permission_groups.workspace_id", W),
-    db().from("membership_groups").select("group_id").eq("workspace_id", W),
+    db().from("membership_groups").select("group_id, account:accounts(email,name)").eq("workspace_id", W),
   ]);
   const plist = must(perms) as Perm[];
   const glist = must(groups) as Group[];
@@ -32,9 +32,12 @@ export default async function Groups({ params, searchParams }: { params: Promise
     keysOf.get(i.group_id)!.add(i.permission_key);
   }
   const memberCount = new Map<string, number>();
-  for (const l of must(links) as { group_id: string }[]) memberCount.set(l.group_id, (memberCount.get(l.group_id) ?? 0) + 1);
+  const memberNames = new Map<string, string[]>();
+  for (const l of must(links) as unknown as { group_id: string; account: { email: string; name: string | null } | null }[]) {
+    memberCount.set(l.group_id, (memberCount.get(l.group_id) ?? 0) + 1);
+    memberNames.set(l.group_id, [...(memberNames.get(l.group_id) ?? []), l.account?.name || l.account?.email || "이름 없음"]);
+  }
   const cur = sp.g === "new" ? null : glist.find((g) => g.id === sp.g) ?? glist[0] ?? null;
-  const areas = [...new Set(plist.map((p) => p.area))];
 
   async function save(f: FormData) {
     "use server";
@@ -71,15 +74,22 @@ export default async function Groups({ params, searchParams }: { params: Promise
   }
 
   const selected = cur ? keysOf.get(cur.id) ?? new Set<string>() : new Set<string>();
-  const AREA_ORDER = ["conversation", "contact", "widget", "theme", "notification", "member", "workspace"];
-  const sorted = [...areas].sort((a, b) => (AREA_ORDER.indexOf(a) + 99) % 99 - (AREA_ORDER.indexOf(b) + 99) % 99);
+  // 보드는 위젯과 테마, 멤버와 권한을 한 칸으로 묶는다
+  const SECTIONS: [string, string[]][] = [
+    ["문의", ["conversation"]], ["고객", ["contact"]], ["위젯과 테마", ["widget", "theme"]],
+    ["알림", ["notification"]], ["멤버와 권한", ["member"]], ["워크스페이스", ["workspace"]],
+  ];
+  const known = new Set(SECTIONS.flatMap(([, a]) => a));
+  const other = [...new Set(plist.map((p) => p.area))].filter((a) => !known.has(a));
+  const sections = [...SECTIONS, ...other.map((a): [string, string[]] => [a, [a]])];
+  const names = cur ? memberNames.get(cur.id) ?? [] : [];
   return (
     <>
       <header className="q-head">
         <div>
           <h1>권한 그룹</h1>
         </div>
-        <Link href={backTo(ws, "g=new")} className="q-btn outline" aria-current={sp.g === "new" ? "page" : undefined}><Icon name="plus" />그룹 만들기</Link>
+        <Link href={backTo(ws, "g=new")} className="q-btn outline" aria-current={sp.g === "new" ? "page" : undefined}><Icon name="plus" />새 그룹</Link>
       </header>
       {sp.ok === "1" && <p className="q-flash" role="status">저장했어요.</p>}
       {sp.ok === "deleted" && <p className="q-flash" role="status">삭제했어요.</p>}
@@ -101,12 +111,20 @@ export default async function Groups({ params, searchParams }: { params: Promise
             <label className="q-field"><span className="lbl">그룹 이름</span><input className="q-input" name="name" defaultValue={cur?.name ?? ""} required maxLength={60} /></label>
             <label className="q-field"><span className="lbl">설명</span><input className="q-input" name="description" defaultValue={cur?.description ?? ""} maxLength={200} /></label>
           </div>
+          {cur && (
+            <div className="q-note" style={{ display: "flex", alignItems: "center", gap: 10, paddingTop: 6, paddingBottom: 6, fontSize: 14 }}>
+              <span style={{ color: "var(--q-ink-sub)" }}>멤버</span>
+              <span style={{ fontWeight: 700 }}>{names.length ? names.join(", ") : "없음"}</span>
+              <Link href={`/console/${ws}/settings/members`} className="q-btn ghost" style={{ marginLeft: "auto" }}>멤버 추가</Link>
+            </div>
+          )}
           <div className="q-checks">
-            {sorted.map((a) => {
-              const ps = plist.filter((p) => p.area === a);
+            {sections.map(([label, as]) => {
+              const ps = plist.filter((p) => as.includes(p.area));
+              if (!ps.length) return null;
               return (
-                <fieldset key={a} className="q-fieldset">
-                  <legend>{AREA_LABEL[a] ?? a} <span>{ps.filter((p) => selected.has(p.key)).length}/{ps.length}</span></legend>
+                <fieldset key={label} className="q-fieldset">
+                  <legend>{label} <span>{ps.filter((p) => selected.has(p.key)).length}/{ps.length}</span></legend>
                   {ps.map((p) => (
                     <label key={p.key} className="q-check perm">
                       <input type="checkbox" name="perm" value={p.key} defaultChecked={selected.has(p.key)} />
@@ -120,7 +138,7 @@ export default async function Groups({ params, searchParams }: { params: Promise
           <div className="q-actions">
             <button className="q-btn">{cur ? "저장" : "만들기"}</button>
             {cur && <button className="q-btn danger" formAction={remove} formNoValidate>그룹 삭제</button>}
-            <span className="q-muted end q-num">저장된 권한 {selected.size}개 / 전체 {plist.length}개</span>
+            <span className="q-muted end q-num">{plist.length}개 중 {selected.size}개 선택</span>
           </div>
           {cur && <p className="q-muted">그룹을 삭제하면 이 그룹의 멤버도 권한을 잃어요.</p>}
         </form>
