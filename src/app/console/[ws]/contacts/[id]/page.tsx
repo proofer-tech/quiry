@@ -21,9 +21,9 @@ const ACT_ICON: Record<Activity["kind"], React.ComponentProps<typeof Icon>["name
 const watching = (d: { panel_open: boolean; last_active_at: string | null }) => d.panel_open && !!d.last_active_at && Date.now() - Date.parse(d.last_active_at) < 45_000;
 
 // 고객 상세: 왼쪽 프로필과 고객 정보, 오른쪽 개요/문의/활동
-export default async function ContactPage({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<{ tab?: string }> }) {
+export default async function ContactPage({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<{ tab?: string; edit?: string }> }) {
   const { ws, id } = await params;
-  const { tab: tabParam } = await searchParams;
+  const { tab: tabParam, edit } = await searchParams;
   const tab = TABS.some(([k]) => k === tabParam) ? tabParam! : "overview";
   const ctx = await requireAccount(ws, `/console/${ws}/contacts/${id}`);
   if (!ctx.can("contact.read")) return <div className="q-card q-shell"><div className="q-empty-page">고객을 볼 권한이 없어요. 관리자에게 권한 그룹을 요청해 주세요.</div></div>;
@@ -35,6 +35,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   const nameOf = (aid: string | null) => { if (!aid) return null; const x = members.find((y) => y.id === aid); return x?.name ?? x?.email ?? "멤버"; };
   const ov = await contactOverview(ctx, id, nameOf);
   const base = `/console/${ws}/contacts/${id}`;
+  const editing = edit === "1" && ctx.can("contact.edit");
   const inboxHref = (c: ConvCard | { id: string; status: string }) => `/console/${ws}/inbox?f=all&s=${c.status}&c=${c.id}`;
   const open = ov.cards.find((c) => c.status === "open");
   const live = contact.devices.some(watching);
@@ -85,7 +86,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         <h1>{contact.label}</h1>
         {live && <span className="q-chip success dot">보는 중</span>}
         <span className="end">
-          {ctx.can("contact.edit") && <a href="#contact-edit" className="q-btn outline"><Icon name="pencil" />메모 쓰기</a>}
+          {ctx.can("contact.edit") && <Link href={`${base}?edit=1#contact-edit`} className="q-btn outline"><Icon name="pencil" />메모 쓰기</Link>}
           {open && <Link href={inboxHref(open)} className="q-btn">진행 중 문의 열기</Link>}
         </span>
       </header>
@@ -99,8 +100,9 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
           </div>
 
           <section>
-            <h2 className="q-cd-h">고객 정보</h2>
+            <h2 className="q-cd-h">고객 정보{ctx.can("contact.edit") && <Link href={editing ? base : `${base}?edit=1#contact-edit`} className="q-link">{editing ? "닫기" : "편집"}</Link>}</h2>
             <dl className="q-ckvs">
+              <Row icon="user" label="이름">{contact.name ?? <span className="q-none">없음</span>}</Row>
               <Row icon="mail" label="이메일"><Ident list={email} /></Row>
               <Row icon="phone" label="휴대폰"><Ident list={phone} /></Row>
               <Row icon="hash" label="회원 ID">{contact.external_id ?? <span className="q-none">없음</span>}</Row>
@@ -112,7 +114,12 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
           </section>
 
           <section id="contact-edit" className="q-cd-memo">
-            <ContactEditor ws={ws} contactId={contact.id} name={contact.name} memo={contact.memo} canEdit={ctx.can("contact.edit")} />
+            {editing ? <ContactEditor ws={ws} contactId={contact.id} name={contact.name} memo={contact.memo} canEdit /> : (
+              <>
+                <h3>고객 메모</h3>
+                <p style={{ whiteSpace: "pre-wrap" }}>{contact.memo || <span className="q-none">없음</span>}</p>
+              </>
+            )}
           </section>
 
           <section>
@@ -156,11 +163,11 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
 
               <div className="q-cd-two">
                 <div>
-                  <div className="q-cd-h2">문의{ov.cards.length > 5 && <Link href={`${base}?tab=convs`} className="q-link">전체 {ov.cards.length}건</Link>}</div>
+                  <div className="q-cd-h2">문의<Link href={`${base}?tab=convs`} className="q-link">전체 {ov.cards.length}건</Link></div>
                   <ConvList items={ov.cards.slice(0, 5)} />
                 </div>
                 <div>
-                  <div className="q-cd-h2">최근 활동{ov.activity.length > 6 && <Link href={`${base}?tab=activity`} className="q-link">활동 전체</Link>}</div>
+                  <div className="q-cd-h2">최근 활동<Link href={`${base}?tab=activity`} className="q-link">활동 전체</Link></div>
                   <Feed items={ov.activity.slice(0, 6)} />
                 </div>
               </div>

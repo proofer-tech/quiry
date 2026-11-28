@@ -71,7 +71,7 @@ export default async function Contacts({ params, searchParams }: { params: Promi
   );
   const Sec = ({ title, count, open, children }: { title: string; count?: number; open?: boolean; children: React.ReactNode }) => (
     <details className="q-fsec" open={open || !!count}>
-      <summary>{title}{count ? <span className="cnt">{count}개</span> : null}<Icon name="chevronDown" /></summary>
+      <summary>{title}{count ? <span className="cnt">{count}개 선택</span> : null}<Icon name="chevronDown" /></summary>
       <div className="q-fopts">{children}</div>
     </details>
   );
