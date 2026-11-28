@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAccount } from "@/lib/console-auth";
 import { unreadTotal } from "@/lib/console-data";
 import { mergeTheme, themeCss } from "@/lib/theme";
@@ -21,9 +22,10 @@ export default async function ConsoleLayout({ children, params }: { children: Re
       <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ":root") }} />
       <RealtimeBridge url={process.env.SUPABASE_URL!} pk={process.env.SUPABASE_PUBLISHABLE_KEY!} workspaceId={ctx.workspace.id} unread={unread} />
       <nav className="q-rail" aria-label="콘솔 메뉴">
-        <div className="q-rail-logo" title={ctx.workspace.name}>
-          {theme.logo?.light ? <img src={theme.logo.light} alt={ctx.workspace.name} /> : <span aria-hidden="true">{(theme.name ?? ctx.workspace.name ?? "q").slice(0, 1)}</span>}
-        </div>
+        {/* 홈 화면이 생기기 전까지 로고는 받은 문의로 */}
+        <Link href={`${base}/inbox`} className="q-rail-logo" aria-label={`${ctx.workspace.name}, 받은 문의`} title={ctx.workspace.name}>
+          {theme.logo?.light ? <img src={theme.logo.light} alt="" /> : <span aria-hidden="true">{(theme.name ?? ctx.workspace.name ?? "q").slice(0, 1)}</span>}
+        </Link>
         <NavLink href={`${base}/inbox`} label="받은 문의" icon="inbox" unread={unread} />
         <NavLink href={`${base}/contacts`} label="고객" icon="contacts" />
         <div className="q-rail-spacer" />
