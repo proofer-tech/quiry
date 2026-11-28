@@ -2,15 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { DEFAULT_THEME, type ColorKey, type RadiusKey, type Theme } from "@/lib/theme";
+import { COLOR_LABEL, RADIUS_LABEL } from "@/lib/settings/theme-validate";
 import { mountQuiry, quiry } from "@/components/embed/quiry";
 
-const MAIN_COLORS: [ColorKey, string][] = [["primary", "주 색"], ["primaryHover", "눌렀을 때"], ["primarySoft", "옅은 면"]];
-const MORE_COLORS: [ColorKey, string][] = [
-  ["onPrimary", "주 색 위 글자"], ["ink", "본문 글자"], ["inkSub", "보조 글자"], ["surface", "바탕"], ["surfaceSoft", "옅은 바탕"], ["page", "콘솔 바탕"],
-  ["line", "선"], ["lineStrong", "강조 선"], ["lineInput", "입력 테두리"], ["success", "확인 글자"], ["successSoft", "확인 면"],
-  ["danger", "오류 글자"], ["dangerSoft", "오류 면"], ["dangerFill", "위험 버튼"], ["memo", "내부 메모 글자"], ["memoSoft", "내부 메모 면"],
-];
-const RADII: [RadiusKey, string][] = [["control", "버튼, 입력"], ["card", "카드"], ["panel", "위젯 패널"], ["field", "여러 줄 입력"], ["item", "메뉴 항목"], ["chip", "칩, 배지"], ["bubble", "메시지"], ["launcher", "런처"]];
+const label = (ks: ColorKey[]): [ColorKey, string][] => ks.map((k) => [k, COLOR_LABEL[k]]);
+const MAIN_COLORS = label(["primary", "primaryHover", "primarySoft"]);
+const MORE_COLORS = label(["onPrimary", "ink", "inkSub", "surface", "surfaceSoft", "page", "line", "lineStrong", "lineInput", "success", "successSoft", "danger", "dangerSoft", "dangerFill", "memo", "memoSoft"]);
+const RADII = (Object.keys(RADIUS_LABEL) as RadiusKey[]).map((k): [RadiusKey, string] => [k, RADIUS_LABEL[k]]);
 
 // 색 묶음(주 색, 눌렀을 때, 옅은 면)
 const PRESETS: [string, string, string][] = [
@@ -76,6 +74,7 @@ export default function ThemeEditor(p: {
   const setRadius = (k: RadiusKey, v: string) => set("radius", { ...t.radius, [k]: v });
   const setFont = (patch: Partial<NonNullable<Theme["font"]>>) => set("font", { ...t.font, ...patch });
   const dirty = useMemo(() => JSON.stringify(t) !== JSON.stringify(saved), [t, saved]);
+  const changes = useMemo(() => (Object.keys({ ...t, ...saved }) as (keyof Theme)[]).filter((k) => JSON.stringify(t[k]) !== JSON.stringify(saved[k])).length, [t, saved]);
   const ratio = contrast(color("primary"), color("onPrimary"));
 
   // 편집 중인 위젯을 이 페이지에 미리보기 모드로 띄운다
@@ -198,8 +197,8 @@ export default function ThemeEditor(p: {
               {t.logo?.light
                 ? <img src={t.logo.light} alt="현재 로고" style={{ height: 40, maxWidth: 160, objectFit: "contain" }} />
                 : <span className="q-rail-logo" style={{ width: 40, height: 40, margin: 0, fontSize: 17 }} aria-hidden="true">{(t.name ?? "q").slice(0, 1)}</span>}
-              <label className="q-btn outline" style={{ cursor: "pointer" }}>
-                파일 올리기
+              <label className="q-btn outline xs" style={{ cursor: "pointer" }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m17 8-5-5-5 5" /><path d="M12 3v12" /></svg>파일 올리기
                 <input type="file" className="sr-only" accept="image/png,image/svg+xml,image/jpeg,image/webp" onChange={(e) => upload("light", e.target.files?.[0])} />
               </label>
               {t.logo?.light && <button type="button" className="q-btn ghost" onClick={() => set("logo", { ...t.logo, light: null })}>빼기</button>}
@@ -294,9 +293,9 @@ export default function ThemeEditor(p: {
             if (r.ok) { setSaved(t); setMsg("저장했어요."); }
             else setErr(`값을 확인해 주세요: ${(r.errors ?? []).join(", ")}`);
           })}>{pending ? "저장 중" : "저장"}</button>
-          <button type="button" className="q-btn ghost" disabled={!dirty} onClick={() => { setT(saved); setMsg(null); }}>되돌리기</button>
+          <button type="button" className="q-btn outline" onClick={() => { setT((cur) => ({ ...cur, color: {}, radius: {}, font: {}, launcher: { position: "right", offsetX: 24, offsetY: 24 } })); setMsg(null); }}>기본값으로 되돌리기</button>
           <span className="end" role="status">
-            {err ? <span className="q-err">{err}</span> : msg ? <span className="q-chip success">{msg}</span> : dirty ? <span className="q-muted">저장하지 않은 변경이 있어요</span> : null}
+            {err ? <span className="q-err">{err}</span> : msg ? <span className="q-chip success">{msg}</span> : dirty ? <span className="q-muted">저장하지 않은 변경 {changes}개</span> : null}
           </span>
         </div>
       </div>
