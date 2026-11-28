@@ -513,9 +513,6 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 .q-btn.xs { height: 30px; padding: 0 10px; font-size: 13.5px; }
 
 /* 설정 멤버와 API 토큰 보드(SettingsMemberList, SettingsTokens) */
-.q-btn.xs { height: 30px; padding: 0 10px; font-size: 13.5px; }
-.q-sech { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.q-sech h2 { font-size: 15px; }
 .q-gpop { position: relative; display: inline-flex; }
 .q-gpop > summary { list-style: none; }
 .q-gpop > summary::-webkit-details-marker { display: none; }
