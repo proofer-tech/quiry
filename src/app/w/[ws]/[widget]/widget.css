@@ -109,9 +109,13 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-msg.me .b { align-items: flex-end; }
 .qw-meta { display: flex; align-items: center; gap: 6px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); font-variant-numeric: tabular-nums; }
 .qw-meta strong { color: var(--q-ink); font-weight: 400; }
+.qw-bubbles { display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
+.qw-msg:not(.me) .qw-bubbles { align-items: flex-start; }
+.qw-msg.me .qw-bubbles { align-items: flex-end; }
 .qw-bubble { max-width: 100%; padding: 10px 14px; border-radius: var(--q-radius-bubble); background: var(--q-surface-soft); color: var(--q-ink); font-size: var(--q-fs-bubble); line-height: 1.6; white-space: pre-wrap; }
-.qw-msg:not(.me) .qw-bubble { border-bottom-left-radius: 4px; }
-.qw-msg.me .qw-bubble { background: var(--q-primary); color: var(--q-on-primary); border-bottom-right-radius: 4px; }
+.qw-msg:not(.me) .qw-bubble:last-child { border-bottom-left-radius: 4px; }
+.qw-msg.me .qw-bubble { background: var(--q-primary); color: var(--q-on-primary); }
+.qw-msg.me .qw-bubble:last-child { border-bottom-right-radius: 4px; }
 .qw-msg.me.sending .qw-bubble { opacity: .6; }
 .qw-msg.me.failed .qw-bubble { background: var(--q-danger-soft); color: var(--q-danger); }
 .qw-fail { display: flex; align-items: center; gap: 8px; font-size: var(--q-fs-meta); color: var(--q-danger); font-weight: 400; }

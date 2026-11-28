@@ -79,7 +79,30 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
     ...(detail.notices ?? []).map((n) => ({ at: n.sent_at, notice: { kind: n.kind } })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   const who = detail.contact?.label ?? "고객";
+  // 같은 보낸 사람의 일반 메시지가 5분 안에 이어지면 한 묶음이다. 이벤트 줄, 메모, 날짜 구분이 끼면 끊긴다.
+  type Item =
+    | { t: "sep"; key: string; day: string }
+    | { t: "notice"; key: string; at: string; kind: string }
+    | { t: "sys"; key: string; msg: Msg }
+    | { t: "memo"; key: string; msg: Msg }
+    | { t: "group"; key: string; me: boolean; who: string; msgs: Msg[] };
+  const items: Item[] = [];
   let lastDay = "";
+  entries.forEach((e, i) => {
+    const day = fmtDay(e.at);
+    if (day !== lastDay) items.push({ t: "sep", key: `d${i}`, day });
+    lastDay = day;
+    if (e.notice) { items.push({ t: "notice", key: `n${i}`, at: e.at, kind: e.notice.kind }); return; }
+    const m = e.msg!;
+    if (m.sender_type === "system") { items.push({ t: "sys", key: m.id, msg: m }); return; }
+    if (m.kind === "note") { items.push({ t: "memo", key: m.id, msg: m }); return; }
+    const me = m.sender_type === "operator";
+    const sid = me ? m.sender_account_id ?? "" : "";
+    const prev = items[items.length - 1];
+    const last = prev?.t === "group" ? prev.msgs[prev.msgs.length - 1] : null;
+    if (prev?.t === "group" && last && prev.me === me && prev.who === sid && new Date(m.created_at).getTime() - new Date(last.created_at).getTime() <= 5 * 60_000) prev.msgs.push(m);
+    else items.push({ t: "group", key: m.id, me, who: sid, msgs: [m] });
+  });
 
   return (
     <section className="q-conv" aria-label="문의">
@@ -111,39 +134,27 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
 
       <div className="q-thread">
         {!c.has_full_history && <p className="q-note">이전 메시지 없음</p>}
-        {entries.map((e, i) => {
-          const day = fmtDay(e.at);
-          const sep = day !== lastDay;
-          lastDay = day;
-          const key = e.msg?.id ?? `n${i}`;
+        {items.map((it) => {
+          if (it.t === "sep") return <div key={it.key} className="q-marker sep">{it.day}</div>;
+          if (it.t === "notice") return <div key={it.key} className="q-marker"><Icon name="mail" />고객에게 {NOTICE_KIND[it.kind] ?? "이메일"} 알림 보냄 · <time dateTime={it.at} title={fmtFull(it.at)}>{fmtTime(it.at)}</time></div>;
+          if (it.t === "sys") return <div key={it.key} className="q-sys"><b>이관 기록</b><span>{it.msg.body.trim()}</span></div>;
+          if (it.t === "memo") return (
+            <section key={it.key} className="q-memo" aria-label="내부 메모">
+              <span className="q-memo-head"><Icon name="lock" />내부 메모 · {nameOf(it.msg.sender_account_id)} <time dateTime={it.msg.created_at}>{fmtTime(it.msg.created_at)}</time></span>
+              <p>{it.msg.body}</p>
+            </section>
+          );
+          const first = it.msgs[0];
+          const op = it.me;
           return (
-            <div key={key} style={{ display: "contents" }}>
-              {sep && <div className="q-marker sep">{day}</div>}
-              {e.notice ? (
-                <div className="q-marker"><Icon name="mail" />고객에게 {NOTICE_KIND[e.notice.kind] ?? "이메일"} 알림 보냄 · <time dateTime={e.at} title={fmtFull(e.at)}>{fmtTime(e.at)}</time></div>
-              ) : e.msg!.sender_type === "system" ? (
-                <div className="q-sys"><b>이관 기록</b><span>{e.msg!.body.trim()}</span></div>
-              ) : e.msg!.kind === "note" ? (
-                <section className="q-memo" aria-label="내부 메모">
-                  <span className="q-memo-head"><Icon name="lock" />내부 메모 · {nameOf(e.msg!.sender_account_id)} <time dateTime={e.at}>{fmtTime(e.at)}</time></span>
-                  <p>{e.msg!.body}</p>
-                </section>
-              ) : e.msg!.sender_type === "operator" ? (
-                <div className="q-msg me">
-                  <div className="q-msg-body">
-                    <div className="q-msg-meta"><b>{nameOf(e.msg!.sender_account_id)}</b><time dateTime={e.at} title={fmtFull(e.at)}>{fmtTime(e.at)}</time></div>
-                    <div className="q-bubble">{e.msg!.body}</div>
-                  </div>
+            <div key={it.key} className={`q-msg${op ? " me" : ""}`}>
+              {!op && <span className="q-av sm" aria-hidden="true">{initial(who)}</span>}
+              <div className="q-msg-body">
+                <div className="q-msg-meta"><b>{op ? nameOf(first.sender_account_id) : who}</b><time dateTime={first.created_at} title={fmtFull(first.created_at)}>{fmtTime(first.created_at)}</time></div>
+                <div className="q-bubbles">
+                  {it.msgs.map((m) => <div key={m.id} className="q-bubble" title={fmtFull(m.created_at)}>{m.body}</div>)}
                 </div>
-              ) : (
-                <div className="q-msg">
-                  <span className="q-av sm" aria-hidden="true">{initial(who)}</span>
-                  <div className="q-msg-body">
-                    <div className="q-msg-meta"><b>{who}</b><time dateTime={e.at} title={fmtFull(e.at)}>{fmtTime(e.at)}</time></div>
-                    <div className="q-bubble">{e.msg!.body}</div>
-                  </div>
-                </div>
-              )}
+              </div>
             </div>
           );
         })}

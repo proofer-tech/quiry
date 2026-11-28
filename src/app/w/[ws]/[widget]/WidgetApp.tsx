@@ -51,6 +51,7 @@ function hoursLabel(bh: BusinessHours) {
   return `${days} ${bh.start}-${bh.end}`;
 }
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
+const fullOf = (iso: string) => new Date(iso).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" });
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" });
 const shortWhen = (iso: string) => {
   const d = new Date(iso), now = new Date();
@@ -496,31 +497,48 @@ function Conversation(p: {
     deliver(body, `l-${Date.now()}`);
   }
 
+  // 같은 보낸 사람의 메시지가 5분 안에 이어지면 한 묶음이다. 날짜 구분과 이전 문의 기록이 끼면 끊긴다.
   let lastDay = "";
   const rows: ReactNode[] = [];
+  const firstContact = p.msgs.find((x) => x.sender_type === "contact");
+  let grp: { me: boolean; sid: string | null; msgs: Msg[] } | null = null;
+  const flush = () => {
+    if (!grp) return;
+    const g = grp, first = g.msgs[0];
+    grp = null;
+    const o = op(g.sid);
+    const name = o?.name ?? p.theme.name ?? "";
+    rows.push(
+      <div key={first.id} className={`qw-msg${g.me ? " me" : ""}`}>
+        {!g.me && <span className="qw-av" aria-hidden="true">{o?.avatar_url ? <img src={o.avatar_url} alt="" /> : initial(name)}</span>}
+        <div className="b">
+          <div className="qw-meta">{!g.me && <strong>{name}</strong>}<time dateTime={first.created_at} title={fullOf(first.created_at)}>{timeOf(first.created_at)}</time></div>
+          <div className="qw-bubbles">
+            {g.msgs.map((m) => <div key={m.id} className="qw-bubble" title={fullOf(m.created_at)}>{m.body}</div>)}
+          </div>
+        </div>
+      </div>,
+    );
+    if (g.me && g.msgs.includes(firstContact!) && !p.identities.length && !skipNotify) {
+      rows.push(<NotifyCard key="notify" add={p.addIdentity} onSkip={() => setSkipNotify(true)} />);
+    }
+  };
   for (const m of p.msgs) {
     const day = dayOf(m.created_at);
-    if (day !== lastDay) { rows.push(<div className="qw-marker" key={`d-${m.id}`}>{day}</div>); lastDay = day; }
+    if (day !== lastDay) { flush(); rows.push(<div className="qw-marker" key={`d-${m.id}`}>{day}</div>); lastDay = day; }
     if (m.sender_type === "system") {
+      flush();
       rows.push(<div className="qw-marker note" key={m.id}>이전 문의 기록 · <span className="num">{timeOf(m.created_at)}</span></div>);
       continue;
     }
     const me = m.sender_type === "contact";
-    const o = op(m.sender_account_id);
-    const name = o?.name ?? p.theme.name ?? "";
-    rows.push(
-      <div key={m.id} className={`qw-msg${me ? " me" : ""}`}>
-        {!me && <span className="qw-av" aria-hidden="true">{o?.avatar_url ? <img src={o.avatar_url} alt="" /> : initial(name)}</span>}
-        <div className="b">
-          <div className="qw-meta">{!me && <strong>{name}</strong>}<time dateTime={m.created_at}>{timeOf(m.created_at)}</time></div>
-          <div className="qw-bubble">{m.body}</div>
-        </div>
-      </div>,
-    );
-    if (me && m === p.msgs.find((x) => x.sender_type === "contact") && !p.identities.length && !skipNotify) {
-      rows.push(<NotifyCard key="notify" add={p.addIdentity} onSkip={() => setSkipNotify(true)} />);
-    }
+    const sid = me ? null : m.sender_account_id;
+    const cur = grp as { me: boolean; sid: string | null; msgs: Msg[] } | null;
+    const last = cur?.msgs[cur.msgs.length - 1];
+    if (cur && last && cur.me === me && cur.sid === sid && new Date(m.created_at).getTime() - new Date(last.created_at).getTime() <= 5 * 60_000) cur.msgs.push(m);
+    else { flush(); grp = { me, sid, msgs: [m] }; }
   }
+  flush();
 
   return (
     <>
@@ -533,7 +551,7 @@ function Conversation(p: {
         {local.map((l) => (
           <div key={l.key} className={`qw-msg me ${l.state}`}>
             <div className="b">
-              <div className="qw-bubble">{l.body}</div>
+              <div className="qw-bubbles"><div className="qw-bubble">{l.body}</div></div>
               {l.state === "sending"
                 ? <div className="qw-meta">보내는 중</div>
                 : <div className="qw-fail" role="alert"><span style={{ width: 14, height: 14, display: "inline-flex" }}>{Icon.alert}</span>보내지 못했어요<button onClick={() => deliver(l.body, l.key)}>다시 보내기</button></div>}
