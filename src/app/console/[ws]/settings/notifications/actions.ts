@@ -65,7 +65,7 @@ export async function toggleAdapter(ws: string, id: string, enabled: boolean) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.adapter.manage");
   must(await db().from("channel_adapters").update({ enabled }).eq("id", id).eq("workspace_id", ctx.workspace.id).select("id"));
-  back(ws);
+  revalidatePath(`/console/${ws}/settings/notifications`);
 }
 
 export async function addWebhook(ws: string, f: FormData) {

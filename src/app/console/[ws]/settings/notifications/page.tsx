@@ -2,10 +2,11 @@ import Link from "next/link";
 import { requireAccount } from "@/lib/console-auth";
 import { readSettings } from "@/lib/notify/core";
 import { OPERATOR_TYPES, ensureDefaultSubscriptions, listAdapters, mySubscriptions } from "@/lib/notify/subscriptions";
+import AdapterSwitch from "@/components/console/AdapterSwitch";
 import PushSubscribeButton from "@/components/notify/PushSubscribeButton";
 import {
   addWebhookSubscription, removeSubscription, removeWebhook, saveEmailSubscription, saveRules, sendTest,
-  toggleAdapter, updateSubscriptionTypes,
+  updateSubscriptionTypes,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -42,10 +43,6 @@ export default async function NotificationSettings({ params, searchParams }: { p
   const pushSubs = subs.filter((x) => byId.get(x.adapter_id)?.kind === "web_push");
   const hookSubs = subs.filter((x) => byId.get(x.adapter_id)?.kind === "webhook");
   const webhooks = adapters.filter((a) => a.kind === "webhook");
-
-  // 고객 알림은 채널이 켜져 있고 위의 "고객에게 보내는 방법"에도 그 방법이 있어야 나간다(notify/contact.ts)
-  const sends = (a: { kind: string; audience: string; enabled: boolean }) =>
-    a.enabled && (a.audience !== "contact" || s.contact.channels.includes(a.kind as "email" | "sms"));
 
   return (
     <>
@@ -89,7 +86,7 @@ export default async function NotificationSettings({ params, searchParams }: { p
           <h2>보내는 알림</h2>
           <div className="q-table-wrap">
             <table className="q-table" style={{ minWidth: 760 }}>
-              <thead><tr><th>이름</th><th>보내는 때</th><th>받는 사람</th><th>방법</th><th>상태</th><th><span className="sr-only">동작</span></th></tr></thead>
+              <thead><tr><th>이름</th><th>보내는 때</th><th>받는 사람</th><th>방법</th><th>사용</th><th><span className="sr-only">동작</span></th></tr></thead>
               <tbody>
                 {adapters.map((a) => (
                   <tr key={a.id}>
@@ -97,10 +94,9 @@ export default async function NotificationSettings({ params, searchParams }: { p
                     <td>{WHEN[a.audience]}</td>
                     <td>{AUD[a.audience]}</td>
                     <td>{KIND[a.kind] ?? a.kind}{a.kind === "sms" && <> <span className="q-chip memo">준비 중</span></>}</td>
-                    <td>{sends(a) ? <span className="q-chip success dot">켜짐</span> : <span className="q-chip dot">꺼짐</span>}</td>
+                    <td><AdapterSwitch ws={ws} id={a.id} name={a.name} enabled={a.enabled && a.kind !== "sms"} locked={a.kind === "sms" || !canAdapters} /></td>
                     <td><div className="q-actions" style={{ justifyContent: "flex-end" }}>
                       {a.kind === "webhook" && <Link className="q-btn outline xs" href={`/console/${ws}/settings/notifications/webhooks/${a.id}`}>편집</Link>}
-                      <form action={toggleAdapter.bind(null, ws, a.id, !a.enabled)}><button className="q-btn outline xs">{a.enabled ? "끄기" : "켜기"}</button></form>
                       {a.kind === "webhook" && <form action={removeWebhook.bind(null, ws, a.id)}><button className="q-btn danger xs">삭제</button></form>}
                     </div></td>
                   </tr>
