@@ -140,6 +140,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 .var[disabled]{color:var(--sub);background:var(--soft);cursor:not-allowed}
 .plogo{display:block;width:18px;height:18px;object-fit:contain;border-radius:4px}
 .plogo-ic{width:16px;height:16px}
+.av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
 </style>
 </helmet>
 <div class="qc" style="min-height: 2400px;">
@@ -149,7 +150,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
     <a class="ri" href="ConsoleContacts.dc.html" aria-label="고객"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></a>
     <span class="rsp"></span>
     <a class="ri" href="SettingsGeneral.dc.html" aria-current="page" aria-label="설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
-    <span class="av sm" aria-label="내 계정, 이지원" style="margin-top: 6px;">이</span>
+    <span class="av sm" aria-label="내 계정, 이지원" style="margin-top: 6px; background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>
   </nav>
   <div class="main">
     <div class="shell" style="min-height: 2384px;">
@@ -166,6 +167,10 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
           <a class="ni" href="SettingsMemberList.dc.html">멤버</a>
           <a class="ni" href="SettingsMembers.dc.html">권한 그룹</a>
           <a class="ni" href="SettingsTokens.dc.html">API 토큰</a>
+        </div>
+        <div class="slbl">내 계정</div>
+        <div class="sgrp">
+          <a class="ni" href="SettingsProfile.dc.html">내 정보</a>
         </div>
       </nav>
       <main class="content">

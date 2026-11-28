@@ -1,5 +1,12 @@
 {
   "boards": {
+    "AccountMenu.dc.html": {
+      "h": 420,
+      "title": "콘솔 내 계정 메뉴",
+      "w": 480,
+      "x": 15200,
+      "y": 2200
+    },
     "ConsoleContactDetail.dc.html": {
       "expand": "fill",
       "h": 1000,
@@ -32,7 +39,7 @@
       "y": 3720
     },
     "Launcher.dc.html": {
-      "h": 300,
+      "h": 470,
       "title": "런처 상태",
       "w": 400,
       "x": 1920,
@@ -76,6 +83,14 @@
       "title": "콘솔 설정 알림",
       "w": 1440,
       "x": 9120,
+      "y": 1120
+    },
+    "SettingsProfile.dc.html": {
+      "expand": "fill",
+      "h": 980,
+      "title": "콘솔 설정 내 정보",
+      "w": 1440,
+      "x": 15200,
       "y": 1120
     },
     "SettingsTheme.dc.html": {
@@ -252,7 +267,9 @@
     "SettingsWebhook.dc.html",
     "SettingsWebhookPreset.dc.html",
     "Emails.dc.html",
-    "Sms.dc.html"
+    "Sms.dc.html",
+    "SettingsProfile.dc.html",
+    "AccountMenu.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",
