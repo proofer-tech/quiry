@@ -1,0 +1,26 @@
+/* 테마 미리보기(정적). 위젯 widget.css 의 홈 화면 배치를 축소해 옮긴 것. 값은 모두 --q-* */
+.qp-stage { position: relative; height: 640px; border: 1px solid var(--q-line); border-radius: var(--q-radius-card); background: repeating-linear-gradient(45deg, #fafbfd, #fafbfd 10px, #f3f5f9 10px, #f3f5f9 20px); overflow: hidden; font-family: var(--q-font); color: var(--q-ink); font-size: 13px; }
+.qp-panel { position: absolute; top: 16px; width: 320px; height: 520px; border-radius: 16px; overflow: hidden; background: var(--q-surface); box-shadow: 0 12px 40px rgba(11,16,32,.18); display: flex; flex-direction: column; }
+.qp-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; background: var(--q-primary); color: var(--q-on-primary); }
+.qp-head > div { flex: 1; }
+.qp-head strong { display: block; font-weight: 700; letter-spacing: -0.02em; font-size: 15px; }
+.qp-head small { display: block; font-size: 11px; opacity: .8; }
+.qp-logo { height: 22px; width: auto; }
+.qp-x { opacity: .7; }
+.qp-top { background: var(--q-primary); color: var(--q-on-primary); padding: 2px 14px 48px; }
+.qp-top h4 { margin: 0 0 4px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; }
+.qp-top p { margin: 0; opacity: .85; font-size: 12px; }
+.qp-cards { padding: 0 10px; margin-top: -36px; display: flex; flex-direction: column; gap: 8px; }
+.qp-card { background: var(--q-surface); border: 1px solid var(--q-line); border-radius: var(--q-radius-card); box-shadow: 0 6px 24px rgba(11,16,32,.06); padding: 12px; }
+.qp-card h5 { margin: 0 0 6px; font-size: 12px; color: var(--q-ink-sub); }
+.qp-btn { width: 100%; border: 0; border-radius: var(--q-radius-control); background: var(--q-primary); color: var(--q-on-primary); padding: 9px; font: inherit; font-weight: 700; }
+.qp-item { display: grid; grid-template-columns: 30px 1fr auto; gap: 2px 8px; align-items: center; }
+.qp-av { grid-row: span 2; width: 30px; height: 30px; border-radius: 50%; background: var(--q-primary-soft); color: var(--q-primary); display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.qp-nm { font-weight: 700; }
+.qp-badge { min-width: 16px; height: 16px; border-radius: 8px; background: var(--q-danger); color: #fff; font-size: 10px; display: inline-flex; align-items: center; justify-content: center; padding: 0 4px; }
+.qp-pv { grid-column: 2 / 4; color: var(--q-ink-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qp-bubbles { display: flex; flex-direction: column; gap: 6px; padding: 6px 2px; }
+.qp-b { max-width: 80%; padding: 8px 11px; border-radius: var(--q-radius-bubble); }
+.qp-b.them { align-self: flex-start; background: var(--q-surface-soft); border-bottom-left-radius: 4px; }
+.qp-b.me { align-self: flex-end; background: var(--q-primary); color: var(--q-on-primary); border-bottom-right-radius: 4px; }
+.qp-launcher { position: absolute; width: 52px; height: 52px; border-radius: var(--q-radius-launcher); background: var(--q-primary); color: var(--q-on-primary); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
