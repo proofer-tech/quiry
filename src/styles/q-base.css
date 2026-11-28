@@ -1,0 +1,29 @@
+/* quiry 공통 토큰 중 테마로 바꾸지 않는 값. 색과 모서리는 theme.ts 의 themeCss(--q-*)가 넣는다.
+   근거: 팀 프루퍼 WS 프로젝트/quiry/설계/디자인.md, Proofer Design System(1.6px 선, 그림자 두 단계, UI 글자 크기) */
+:root {
+  --q-line-w: 1.6px;
+  --q-hair: 1px;
+  --q-shadow-pop: 0 18px 50px -22px rgba(20, 30, 80, 0.34);
+  --q-shadow-primary: 0 10px 22px -10px rgba(52, 79, 224, 0.85);
+
+  --q-fs-meta: 12px;      /* 시간, 탭 라벨, 섹션 머리 */
+  --q-fs-help: 13.5px;    /* 보조 문장, 도움말, 패널 라벨 */
+  --q-fs-ui: 14px;        /* UI 본문, 목록, 표 */
+  --q-fs-bubble: 14.5px;  /* 말풍선 */
+  --q-fs-input: 15px;     /* 입력창(모바일 위젯은 16px) */
+  --q-fs-title: 17px;     /* 패널 제목 */
+  --q-fs-screen: 20px;    /* 위젯 화면 제목 */
+  --q-fs-page: 24px;      /* 콘솔 페이지 제목 */
+  --q-tracking-tight: -0.02em;
+
+  --q-control-sm: 36px;
+  --q-control: 46.5px;
+  --q-target: 44px;
+
+  --q-duration: 180ms;
+  --q-ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --q-duration: 0ms; }
+}

@@ -2,32 +2,51 @@
 export type Theme = {
   name?: string;
   greeting?: string;
-  color?: Partial<Record<"primary" | "primaryHover" | "primarySoft" | "onPrimary" | "ink" | "inkSub" | "surface" | "surfaceSoft" | "line" | "danger", string>>;
-  radius?: Partial<Record<"control" | "card" | "bubble" | "launcher", string>>;
+  color?: Partial<Record<ColorKey, string>>;
+  radius?: Partial<Record<RadiusKey, string>>;
   font?: { family?: string; fallback?: string; weights?: number[]; src?: Record<string, string> };
   logo?: { light?: string | null; dark?: string | null };
   launcher?: { position?: "left" | "right"; offsetX?: number; offsetY?: number };
 };
+
+// 값의 근거: 팀 프루퍼 WS 프로젝트/quiry/설계/디자인.md (Proofer Design System 확장 기하, 2026-11-28 결정)
+export type ColorKey =
+  | "primary" | "primaryHover" | "primarySoft" | "onPrimary"
+  | "ink" | "inkSub" | "surface" | "surfaceSoft" | "page" | "line" | "lineStrong"
+  | "success" | "successSoft" | "danger" | "dangerSoft" | "dangerFill" | "memo" | "memoSoft";
+export type RadiusKey = "control" | "card" | "panel" | "field" | "item" | "bubble" | "launcher";
 
 export const DEFAULT_THEME: Required<Pick<Theme, "color" | "radius" | "font">> & Theme = {
   name: "quiry",
   greeting: "안녕하세요. 무엇이든 편하게 남겨 주세요.",
   color: {
     primary: "#344FE0", primaryHover: "#0020B6", primarySoft: "#EEF2FF", onPrimary: "#FFFFFF",
-    ink: "#0B1020", inkSub: "#5B6172", surface: "#FFFFFF", surfaceSoft: "#F6F7FA", line: "#E9EBF2", danger: "#E5484D",
+    ink: "#0B1020", inkSub: "#5B6172", surface: "#FFFFFF", surfaceSoft: "#F6F7FA", page: "#F8F8F8",
+    line: "#E9EBF2", lineStrong: "#CDD6FF",
+    success: "#2C7A47", successSoft: "#E7F6EC",
+    danger: "#B42318", dangerSoft: "#FDECEB", dangerFill: "#D92D20",
+    memo: "#9A6400", memoSoft: "#FFF3E0",
   },
-  radius: { control: "6px", card: "8px", bubble: "16px", launcher: "999px" },
-  font: { family: "system-ui", fallback: "-apple-system, \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif" },
+  radius: { control: "999px", card: "16px", panel: "26px", field: "12px", item: "10px", bubble: "18px", launcher: "999px" },
+  font: {
+    family: "LINESeedKR",
+    fallback: "-apple-system, \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif",
+    src: { "400": "/fonts/LINESeedKR-Rg.woff2", "700": "/fonts/LINESeedKR-Bd.woff2" },
+  },
   logo: { light: null, dark: null },
-  launcher: { position: "right", offsetX: 20, offsetY: 20 },
+  launcher: { position: "right", offsetX: 24, offsetY: 24 },
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const defined = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 export function mergeTheme(...layers: unknown[]): Theme {
   const out: Record<string, unknown> = {};
   for (const l of [DEFAULT_THEME, ...layers]) {
     if (!isObj(l)) continue;
-    for (const [k, v] of Object.entries(l)) out[k] = isObj(v) && isObj(out[k]) ? { ...(out[k] as object), ...v } : v;
+    for (const [k, v] of Object.entries(l)) {
+      if (v === undefined) continue; // 저장된 테마의 빈 값이 기본값을 지우지 않게
+      out[k] = isObj(v) && isObj(out[k]) ? { ...(out[k] as object), ...defined(v) } : v;
+    }
   }
   return out as Theme;
 }
