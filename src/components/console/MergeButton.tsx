@@ -16,7 +16,7 @@ export default function MergeButton({ ws, from, into }: { ws: string; from: stri
       <button className={`q-btn${armed ? " danger-fill" : " outline"}`} aria-busy={busy} disabled={busy} onBlur={() => setArmed(false)} onClick={() => {
         if (!armed) { setArmed(true); return; }
         start(async () => {
-          try { await consoleApi(ws, "merge", { from, into }); router.refresh(); } catch (e) { setErr((e as Error).message); setArmed(false); }
+          try { const r = await consoleApi<{ into: string }>(ws, "merge", { from, into }); if (r.into !== into) router.replace(`/console/${ws}/contacts/${r.into}`); else router.refresh(); } catch (e) { setErr((e as Error).message); setArmed(false); }
         });
       }}>{busy ? "합치는 중" : armed ? "한 번 더 눌러 합치기" : "이 고객으로 합치기"}</button>
     </span>

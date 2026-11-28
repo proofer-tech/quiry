@@ -13,8 +13,8 @@ export function db(): SupabaseClient {
   return client;
 }
 
-export function must<T>(r: { data: T | null; error: { message: string } | null }): T {
-  if (r.error) throw new Error(r.error.message);
+export function must<T>(r: { data: T | null; error: { message: string; code?: string } | null }): T {
+  if (r.error) throw Object.assign(new Error(r.error.message), { code: (r.error as { code?: string }).code });
   return r.data as T;
 }
 

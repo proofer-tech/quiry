@@ -75,8 +75,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
         if (!from || !into || from === into) break;
         const both = must(await db().from("contacts").select("id").eq("workspace_id", ctx.workspace.id).in("id", [from, into])) as unknown[];
         if (both.length !== 2) return Response.json({ error: "not_found" }, { status: 404 });
-        await rpc("cmd_merge_contacts", { p_account: ctx.account.id, p_from: from, p_into: into });
-        return Response.json({ ok: true, into });
+        // 함수가 인증된 이메일을 옮길 때 상대의 미인증 같은 이메일과 부딪힌다(contact_identities_verified_uq). 그 방향이면 뒤집어 합친다.
+        const ids = must(await db().from("contact_identities").select("contact_id,kind,value,verified_at").in("contact_id", [from, into])) as { contact_id: string; kind: string; value: string; verified_at: string | null }[];
+        const clash = ids.some((a) => a.contact_id === from && a.verified_at && ids.some((o) => o.contact_id === into && !o.verified_at && o.kind === a.kind && o.value === a.value));
+        const [src, dst] = clash ? [into, from] : [from, into];
+        await rpc("cmd_merge_contacts", { p_account: ctx.account.id, p_from: src, p_into: dst });
+        return Response.json({ ok: true, into: dst });
       }
     }
     return Response.json({ error: "bad_request" }, { status: 400 });
@@ -85,7 +89,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
     const msg = (e as Error).message ?? "";
     if (msg.startsWith("forbidden:")) return Response.json({ error: msg }, { status: 403 });
     if (msg === "NEXT_REDIRECT" || (e as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) return Response.json({ error: "unauthorized" }, { status: 401 });
-    console.error(e);
-    return Response.json({ error: "server_error" }, { status: 500 });
+    const code = (e as { code?: string }).code ?? "unknown";
+    console.error("console op failed", { op: (await params).op, code, msg });
+    return Response.json({ error: "server_error", code }, { status: 500 });
   }
 }
