@@ -34,13 +34,22 @@ export default function ContactPanel({ ws, contact, currentConversation, convers
 
   return (
     <aside className="q-panel" aria-label="고객 정보">
-      <div className="q-panel-head">
-        <span className="q-av lg" aria-hidden="true">{initial(contact.label)}</span>
-        <div style={{ minWidth: 0 }}>
-          <strong>{contact.label}</strong>
-          <small>문의 {contact.conversations.length}건 · 처음 {fmtShort(contact.created_at)}</small>
-        </div>
-      </div>
+      {(() => {
+        const body = (<>
+          <span className="q-av lg" aria-hidden="true">{initial(contact.label)}</span>
+          <div style={{ minWidth: 0 }}>
+            <strong>{contact.label}</strong>
+            <small>문의 {contact.conversations.length}건 · 처음 {fmtShort(contact.created_at)}</small>
+          </div>
+        </>);
+        // 고객 상세 화면 안에서는 자기 자신으로 가는 링크가 되므로 문의 화면에서만 건다.
+        return currentConversation ? (
+          <Link className="q-panel-head" href={`/console/${ws}/contacts/${contact.id}`}>
+            {body}
+            <svg className="q-panel-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+          </Link>
+        ) : <div className="q-panel-head">{body}</div>;
+      })()}
 
       <h3>연락처</h3>
       <dl style={{ margin: 0 }}>
