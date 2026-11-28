@@ -24,11 +24,35 @@ const PRESETS: { key: Preset; label: string; icon: string | null }[] = [
 ];
 // 프리셋이 만드는 본문(직접 설정으로 바꿀 때 채운다). 서버 webhook.ts 의 presetBody 와 같은 모양
 const PRESET_JSON: Record<Exclude<Preset, "custom">, string> = {
-  slack: '{\n  "text": "*{{title}}*\\n> {{lines}}\\n<{{url}}|열기>"\n}',
+  slack: '{\n  "text": "{{display.name}} 님이 메시지를 보냈어요 ({{workspace.name}})",\n  "attachments": [{\n    "color": "#344FE0",\n    "title": "{{display.name}}",\n    "title_link": "{{url}}",\n    "text": "{{lines}}",\n    "footer": "{{page}}",\n    "ts": {{ts}},\n    "mrkdwn_in": ["text"]\n  }]\n}',
   discord: '{\n  "content": "**{{title}}**\\n{{lines}}\\n{{url}}"\n}',
   teams: '{\n  "text": "**{{title}}**\\n\\n{{lines}}\\n\\n[열기]({{url}})"\n}',
   google_chat: '{\n  "text": "{{title}}\\n{{lines}}\\n{{url}}"\n}',
 };
+type SlackMsg = { text: string; attachments?: { title?: string; title_link?: string; text?: string; footer?: string; ts?: number }[] };
+// Slack 이 이스케이프된 &amp; &lt; &gt; 를 되돌려 보여 주는 것과 같게 그린다
+const unesc = (x: string) => x.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+function SlackPreview({ m }: { m: SlackMsg }) {
+  const a = m.attachments?.[0];
+  const time = a?.ts ? new Date(a.ts * 1000).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }) : "";
+  return (
+    <div className="q-slk" aria-label="Slack 에서 보이는 모양">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="q-slk-av" src="/brand/quiry-symbol.svg" alt="" width={36} height={36} />
+      <div className="q-slk-b">
+        <p className="q-slk-h"><b>quiry</b><span className="q-slk-app">앱</span><span className="q-slk-t">{time}</span></p>
+        <p>{unesc(m.text)}</p>
+        {a && (
+          <div className="q-slk-att">
+            <span className="q-slk-name">{unesc(a.title ?? "")}</span>
+            <p>{unesc(a.text ?? "")}</p>
+            {a.footer && <p className="q-slk-foot">{unesc(a.footer)}</p>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 export const NEW_STATE: WebhookState = {
   name: "", preset: "custom", events: ["conversation.opened", "message.from_contact"], include_contact: false, method: "POST", url: "", query: [], headers: [],
   body: { type: "json", form: [], json: '{\n  "type": "{{event}}",\n  "title": "{{title}}",\n  "message": "{{lines}}",\n  "conversation": "{{conversation.id}}",\n  "site": "{{widget.name}}",\n  "link": "{{url}}",\n  "sent_at": "{{sent_at}}"\n}', raw: "", content_type: "text/plain" },
@@ -79,6 +103,7 @@ export default function WebhookForm({ ws, id, initial, deliveries: d0 }: { ws: s
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState("");
+  const [slack, setSlack] = useState<SlackMsg | null>(null);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
   const [deliveries, setDeliveries] = useState(d0);
@@ -97,6 +122,7 @@ export default function WebhookForm({ ws, id, initial, deliveries: d0 }: { ws: s
       const q = r.request;
       let body = q.body ?? "";
       try { body = JSON.stringify(JSON.parse(body), null, 2); } catch { /* 그대로 */ }
+      try { const j = JSON.parse(q.body ?? ""); setSlack(key.includes('"preset":"slack"') && typeof j.text === "string" ? j : null); } catch { setSlack(null); }
       setPreview(`${q.method} ${q.url}\n${Object.entries(q.headers).map(([k, v]) => `${k}: ${v}`).join("\n")}${q.body != null ? `\n\n${body}` : ""}`);
     }, 400);
     return () => clearTimeout(t);
@@ -237,7 +263,10 @@ export default function WebhookForm({ ws, id, initial, deliveries: d0 }: { ws: s
             <button type="button" className="q-btn outline xs" onClick={test} disabled={!id || busy} title={id ? undefined : "저장한 뒤에 시험 보낼 수 있어요"}>시험 보내기</button>
           </span>
         </div>
-        <pre className="q-code" aria-live="polite">{preview}</pre>
+        {slack && <SlackPreview m={slack} />}
+        {slack ? (
+          <details className="q-details"><summary>보내는 내용(JSON)</summary><pre className="q-code" aria-live="polite">{preview}</pre></details>
+        ) : <pre className="q-code" aria-live="polite">{preview}</pre>}
       </section>
 
       {id && !preset && (

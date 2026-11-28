@@ -15,13 +15,30 @@ const t = async (name: string, f: () => unknown) => { await f(); pass++; console
 
 await t("프리셋 4개는 각 서비스 형식, 사용자 query/headers/body 무시", () => {
   const user = { query: [{ key: "a", value: "b", enabled: true }], headers: [{ key: "X-U", value: "1", enabled: true }], body: { type: "raw", raw: "zzz", form: [], json: "", content_type: "text/x" }, method: "GET" };
-  for (const [p, key] of [["slack", "text"], ["discord", "content"], ["teams", "text"], ["google_chat", "text"]] as const) {
+  for (const [p, key] of [["discord", "content"], ["teams", "text"], ["google_chat", "text"]] as const) {
     const r = buildRequest(cfg({ preset: p, ...user }), vars(false), "n1");
     assert.equal(r.method, "POST"); assert.equal(r.url, base.url + "");
     assert.ok(!("x-u" in r.headers) && !("X-U" in r.headers));
     const b = JSON.parse(r.body!); assert.ok(typeof b[key] === "string" && b[key].includes("새 \"문의\""));
     assert.equal(r.headers["x-quiry-signature"], signWebhook(base.secret, r.body!));
   }
+});
+await t("slack 프리셋은 채널톡 알림 모양(새 문의, 고객 메시지, 이스케이프, 이름, include_contact)", () => {
+  const mk = (type: string, extra: object, inc: boolean, contact: { name?: string; email?: string }) => {
+    const nn: NotificationRow = { ...n, type, payload: { ...n.payload, workspace_name: "프루퍼 <주>", page_url: "https://proofer.tech/consulting?a=1", last_at: "2026-01-01T00:00:00Z", lines: ["안녕 & <b>", "둘째 줄"], ...extra } };
+    const r = buildRequest(cfg({ preset: "slack", include_contact: inc }), varsFor(nn, { contact, includeContact: inc }), "n1");
+    assert.equal(r.method, "POST"); return JSON.parse(r.body!);
+  };
+  const a = mk("conversation.opened", {}, false, { name: "김서연", email: "k@e.com" });
+  assert.equal(a.text, "김서연 님이 새로 문의했어요 (프루퍼 &lt;주&gt;)");
+  assert.deepEqual(a.attachments, [{ color: "#344FE0", title: "김서연", title_link: n.payload.url, text: "안녕 &amp; &lt;b&gt;\n둘째 줄", footer: "proofer.tech · /consulting", ts: 1767225600, mrkdwn_in: ["text"] }]);
+  assert.equal(mk("message.from_contact", {}, false, { name: "김서연" }).text, "김서연 님이 메시지를 보냈어요 (프루퍼 &lt;주&gt;)");
+  const off = mk("message.from_contact", {}, false, { name: "", email: "k@e.com" });
+  assert.equal(off.attachments[0].title, "고객"); assert.ok(!JSON.stringify(off).includes("k@e.com"));
+  assert.equal(mk("message.from_contact", {}, true, { name: "", email: "k@e.com" }).attachments[0].title, "k@e.com");
+  assert.equal(mk("message.from_contact", {}, true, { name: "", email: "" }).attachments[0].title, "이름 없는 고객");
+  assert.equal(mk("message.from_contact", { page_url: "" }, false, { name: "홍" }).attachments[0].footer, undefined);
+  assert.equal(mk("message.from_contact", { lines: ["가".repeat(4000)] }, false, { name: "홍" }).attachments[0].text.length, 3000);
 });
 await t("custom JSON 은 값을 이스케이프하고 결과가 JSON", () => {
   const r = buildRequest(cfg({ body: { type: "json", json: '{"t":"{{title}}","l":"{{lines}}"}' } }), vars(false), "n1");

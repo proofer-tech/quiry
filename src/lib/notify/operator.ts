@@ -99,6 +99,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
   if (hooks.length) {
     const email = ids.find((i) => i.kind === "email")?.value ?? "";
     const wid = must(await db().from("conversations").select("widget_id").eq("id", convId).maybeSingle()) as { widget_id: string | null } | null;
+    const pg = must(await db().from("conversations").select("page_url").eq("id", convId).maybeSingle()) as { page_url: string | null } | null;
     const w = wid?.widget_id ? (await db().from("widgets").select("name").eq("id", wid.widget_id).maybeSingle()).data as { name?: string } | null : null;
     const { row, created } = await createNotification({
       workspace_id: ws.id, type, audience: "operator", conversation_id: convId, recipient_account_id: ws.owner_account_id, recipient_contact_id: null,
@@ -106,6 +107,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
         batch_key: `webhook:${st.pending_since}`, workspace_name: ws.name, widget_name: w?.name ?? "",
         title: isNew ? `새 문의: ${who}` : `${who} 님의 새 메시지 ${msgs.length}건`,
         lines, url: `${BASE_URL()}/console/${ws.slug}/inbox?f=all&c=${convId}`, contact_label: contact?.name ?? "", contact_email: email,
+        page_url: pg?.page_url ?? "", last_at: msgTimes[msgTimes.length - 1] ?? now.toISOString(),
       },
     });
     if (created) report.push({ account: "webhook", deliveries: await deliver(row, hooks.map((a) => ({ adapter: a, target: {} })), deps) });

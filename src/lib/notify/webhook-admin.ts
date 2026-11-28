@@ -13,7 +13,7 @@ const SAMPLE_CONTACT = { name: "홍길동", email: "gildong@example.com" };
 const sampleNotification = (wsId: string): NotificationRow => ({
   id: randomUUID(), workspace_id: wsId, type: "message.from_contact", audience: "operator", conversation_id: randomUUID(),
   recipient_account_id: null, recipient_contact_id: null,
-  payload: { workspace_name: "예시", title: "홍길동 님의 새 메시지 1건", lines: ["안녕하세요, 문의드려요."], url: `${BASE_URL()}/console/example/inbox` },
+  payload: { workspace_name: "예시 워크스페이스", page_url: "https://example.com/consulting?utm=x", title: "홍길동 님의 새 메시지 1건", lines: ["안녕하세요, 문의드려요."], url: `${BASE_URL()}/console/example/inbox` },
 });
 
 export function parseInput(input: unknown, secret: string) {

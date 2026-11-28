@@ -40,6 +40,10 @@ export function varsFor(n: NotificationRow, extra: { widget?: string; contact?: 
     event: n.type, title: n.payload.title, lines: n.payload.lines.join("\n"), url: n.payload.url,
     "conversation.id": n.conversation_id ?? "", "widget.name": extra.widget ?? "", sent_at: (extra.now ?? new Date()).toISOString(),
     "contact.name": c?.name ?? "", "contact.email": c?.email ?? "",
+    // Slack 프리셋 전용(사용자 템플릿에도 쓸 수 있다). 이름은 이메일을 쓰지 않는 표시용
+    "workspace.name": n.payload.workspace_name ?? "", page_url: String(n.payload.page_url ?? ""), page: siteAndPath(String(n.payload.page_url ?? "")),
+    "display.name": (extra.contact?.name || (extra.includeContact ? extra.contact?.email : "") || (extra.includeContact ? "이름 없는 고객" : "고객")),
+    ts: String(Math.floor(new Date(String(n.payload.last_at ?? "") || (extra.now ?? new Date())).getTime() / 1000) || Math.floor(Date.now() / 1000)),
   };
 }
 
@@ -48,9 +52,28 @@ const jsonEsc = (x: string) => JSON.stringify(x).slice(1, -1);
 const enabled = <T extends { enabled: boolean; key: string }>(l: T[]) => l.filter((x) => x.enabled && x.key.trim());
 const formEnc = (l: { key: string; value: string }[], v: Vars) => l.map((p) => `${encodeURIComponent(fill(p.key, v, (x) => x))}=${encodeURIComponent(fill(p.value, v, (x) => x))}`).join("&");
 
+const slackEsc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// 시작 경로: 사이트(host) 와 경로만, 쿼리 문자열은 뺀다
+export function siteAndPath(pageUrl: string) {
+  try { const u = new URL(pageUrl); return `${u.host} · ${u.pathname}`; } catch { return ""; }
+}
+// 채널톡 Slack 알림 모양. 수신 웹훅으로는 스레드 댓글을 못 달아 후속 메시지도 새 메시지로 보낸다
+export function slackBody(v: Vars) {
+  const name = v["display.name"], ws = v["workspace.name"];
+  const head = v.event === "conversation.opened" ? "님이 새로 문의했어요" : "님이 메시지를 보냈어요";
+  const foot = siteAndPath(v.page_url);
+  return {
+    text: slackEsc(`${name} ${head}${ws ? ` (${ws})` : ""}`),
+    attachments: [{
+      color: "#344FE0", title: slackEsc(name), title_link: v.url, text: slackEsc(v.lines.slice(0, 3000)),
+      ...(foot ? { footer: slackEsc(foot) } : {}), ts: Number(v.ts), mrkdwn_in: ["text"],
+    }],
+  };
+}
+
 function presetBody(preset: string, v: Vars): unknown {
   const text = `${v.title}\n${v.lines}\n${v.url}`;
-  if (preset === "slack") return { text: `*${v.title}*\n${v.lines.split("\n").map((l) => `> ${l}`).join("\n")}\n<${v.url}|열기>` };
+  if (preset === "slack") return slackBody(v);
   if (preset === "discord") return { content: `**${v.title}**\n${v.lines}\n${v.url}` };
   if (preset === "teams") return { text: `**${v.title}**\n\n${v.lines}\n\n[열기](${v.url})` };
   return { text };
