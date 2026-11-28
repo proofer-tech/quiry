@@ -22,7 +22,7 @@ export const DEFAULT_THEME: Required<Pick<Theme, "color" | "radius" | "font">> &
   color: {
     primary: "#344FE0", primaryHover: "#0020B6", primarySoft: "#EEF2FF", onPrimary: "#FFFFFF",
     ink: "#0B1020", inkSub: "#5B6172", surface: "#FFFFFF", surfaceSoft: "#F6F7FA", page: "#F8F8F8",
-    line: "#E9EBF2", lineStrong: "#CDD6FF", lineInput: "#D2D7E6",
+    line: "#E9EBF2", lineStrong: "#CDD6FF", lineInput: "#8A90A2",
     success: "#2C7A47", successSoft: "#E7F6EC",
     danger: "#B42318", dangerSoft: "#FDECEB", dangerFill: "#D92D20",
     memo: "#9A6400", memoSoft: "#FFF3E0",
