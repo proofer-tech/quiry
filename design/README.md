@@ -67,6 +67,8 @@ python3 design/snapshot/stamp.py --check
 | SettingsTokens | 설정 API 토큰 | settings/tokens/page.tsx, TokenCreate.tsx | /console/:ws/settings/tokens |
 | SettingsWebhook | 설정 웹훅 추가와 편집(직접 설정) | settings/notifications/webhooks/ (새로 만듦) | /console/:ws/settings/notifications/webhooks/new, /:id |
 | SettingsWebhookPreset | 설정 웹훅 프리셋 선택 상태(Slack) | 같은 화면 | 같은 주소 |
+| Emails | 이메일 4종(고객 답변 알림, 멤버 새 문의, 고객 확인 코드, 멤버 초대) | lib/mail.ts, notify/adapters/email.ts, lib/widget.ts, settings/members/page.tsx | 메일 |
+| Sms | 문자 2종(고객 답변 알림, 고객 확인 코드) | notify/adapters/sms.ts | 문자 |
 
 ## 시안을 읽을 때 지켜야 할 것
 

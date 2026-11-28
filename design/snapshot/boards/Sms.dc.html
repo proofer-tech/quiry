@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>문자 문구</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.sm{--p:#344FE0;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--soft:#F6F7FA;--page:#F1F2F6;
+  box-sizing:border-box;width:960px;padding:40px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;background:var(--page);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:15px;line-height:1.55;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.sm *{box-sizing:border-box}
+.sm p{margin:0}
+.cell{display:flex;flex-direction:column;gap:12px}
+.tag{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--sub)}
+.tag b{font-size:14px;font-weight:700;color:var(--ink)}
+.phone{display:flex;flex-direction:column;gap:10px;padding:20px 16px 24px;border-radius:24px;background:#fff;border:1px solid var(--line)}
+.who{align-self:center;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--sub)}
+.who b{font-size:13px;color:var(--ink);font-weight:400}
+.time{align-self:center;font-size:11.5px;color:var(--sub)}
+.bub{align-self:flex-start;max-width:86%;padding:10px 14px;border-radius:18px;background:#E9E9EB;font-size:15px;line-height:1.5;white-space:pre-wrap}
+.bub a{color:var(--p);text-decoration:underline;text-underline-offset:2px}
+.len{font-size:12px;color:var(--sub)}
+</style>
+</helmet>
+<div class="sm">
+  <section class="cell" aria-label="고객 답변 알림 문자">
+    <p class="tag"><b>고객 · 답변 알림</b>멤버가 답장하고 고객이 3분 안에 읽지 않았을 때. 이메일 알림과 같은 때</p>
+    <div class="phone">
+      <span class="who"><b>02-0000-0000</b>문자 메시지</span>
+      <span class="time">오후 2:17</span>
+      <p class="bub">[프루퍼] 문의에 답변이 왔어요.
+<a href="#">proofer.tech/?quiry_open=7Kq2</a></p>
+    </div>
+    <p class="len">약 60바이트. 단문(90바이트) 안에 들어가게 링크는 짧은 주소로 보낸다</p>
+  </section>
+  <section class="cell" aria-label="고객 확인 코드 문자">
+    <p class="tag"><b>고객 · 확인 코드</b>휴대폰 번호를 확인하거나 다른 기기에서 문의를 불러올 때</p>
+    <div class="phone">
+      <span class="who"><b>02-0000-0000</b>문자 메시지</span>
+      <span class="time">오후 3:02</span>
+      <p class="bub">[프루퍼] 확인 코드 482913
+10분 안에 입력해 주세요. 다른 사람에게 알려 주지 마세요.</p>
+    </div>
+    <p class="len">약 80바이트. 코드는 첫 줄에 둬서 알림 미리 보기와 자동 채우기에 바로 보이게 한다</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":380}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

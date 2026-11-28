@@ -24,6 +24,13 @@
       "x": 0,
       "y": 1120
     },
+    "Emails.dc.html": {
+      "h": 1680,
+      "title": "이메일 템플릿",
+      "w": 1400,
+      "x": 1520,
+      "y": 3720
+    },
     "Launcher.dc.html": {
       "h": 300,
       "title": "런처 상태",
@@ -108,6 +115,13 @@
       "w": 1440,
       "x": 7600,
       "y": 1120
+    },
+    "Sms.dc.html": {
+      "h": 380,
+      "title": "문자 문구",
+      "w": 960,
+      "x": 3000,
+      "y": 3720
     },
     "WidgetChat.dc.html": {
       "h": 700,
@@ -210,6 +224,13 @@
       "text": "글자 굵기",
       "x": 0,
       "y": 3480
+    },
+    "t6": {
+      "kind": "title1",
+      "maxW": 2440,
+      "text": "이메일과 문자",
+      "x": 1520,
+      "y": 3480
     }
   },
   "order": [
@@ -229,7 +250,9 @@
     "SettingsMemberList.dc.html",
     "SettingsTokens.dc.html",
     "SettingsWebhook.dc.html",
-    "SettingsWebhookPreset.dc.html"
+    "SettingsWebhookPreset.dc.html",
+    "Emails.dc.html",
+    "Sms.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",
