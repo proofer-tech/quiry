@@ -188,7 +188,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
                 <div class="nopts" role="radiogroup" aria-label="고객에게 보이는 이름">
                   <label class="nopt">
                     <span class="nt"><input type="radio" name="agent_name" value="company">회사명만</span>
-                    <span class="npv" aria-hidden="true"><span class="wl">프</span><span class="who"><span class="nm">프루퍼</span><span class="bb">안녕하세요</span></span></span>
+                    <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">프루퍼</span><span class="bb">안녕하세요</span></span></span>
                   </label>
                   <label class="nopt">
                     <span class="nt"><input type="radio" name="agent_name" value="company_name">회사명과 이름</span>
@@ -199,7 +199,23 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
                     <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">이지원</span><span class="bb">안녕하세요</span></span></span>
                   </label>
                 </div>
-                <span class="muted">위젯, 알림 메일과 문자에서 답한 사람을 이렇게 보여 줘요. 회사명만 고르면 사진 대신 로고가 보여요</span>
+                <span class="muted">위젯, 알림 메일과 문자에서 답한 사람의 이름을 이렇게 보여 줘요</span>
+              </div>
+            </section>
+            <section class="sec">
+              <h2>고객에게 보이는 사진</h2>
+              <div class="field" style="gap: 12px;">
+                <div class="nopts" role="radiogroup" aria-label="고객에게 보이는 사진">
+                  <label class="nopt">
+                    <span class="nt"><input type="radio" name="agent_avatar" value="logo">워크스페이스 로고</span>
+                    <span class="npv" aria-hidden="true"><span class="wl">프</span><span class="who"><span class="nm">이지원</span><span class="bb">안녕하세요</span></span></span>
+                  </label>
+                  <label class="nopt">
+                    <span class="nt"><input type="radio" name="agent_avatar" value="member" checked>멤버 사진</span>
+                    <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">이지원</span><span class="bb">안녕하세요</span></span></span>
+                  </label>
+                </div>
+                <span class="muted">멤버 사진은 각자 내 정보에서 정한 사진이에요</span>
               </div>
             </section>
             <section class="sec">
@@ -236,7 +252,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1160}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
