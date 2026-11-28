@@ -172,11 +172,16 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
             <textarea id={`compose-${c.id}`} rows={2} value={text} maxLength={8000}
               placeholder={mode === "note" ? "팀에게만 보이는 메모" : `${who} 님에게 답장`}
               onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+                else if (e.key === "Escape") e.currentTarget.blur();
+                else if (e.key === "Tab" && !e.shiftKey && perms.reply && perms.note) { e.preventDefault(); setMode(mode === "note" ? "message" : "note"); }
+              }} />
             <div className="q-compose-foot">
               {err
                 ? <span className="q-err" role="alert"><Icon name="alert" />{err}</span>
-                : <span className="hint"><kbd className="q-kbd">Enter</kbd> {mode === "note" ? "저장" : "보내기"} · <kbd className="q-kbd">Shift</kbd>+<kbd className="q-kbd">Enter</kbd> 줄바꿈</span>}
+                : <span className="hint"><kbd className="q-kbd">Enter</kbd> 보내기 · <kbd className="q-kbd">Shift</kbd>+<kbd className="q-kbd">Enter</kbd> 줄바꿈{perms.reply && perms.note && <> · <kbd className="q-kbd">Tab</kbd> 답장/메모 바꾸기</>}</span>}
               <button className="q-btn" disabled={sending || !text.trim()} aria-busy={sending} onClick={send}>{sending ? "보내는 중" : mode === "note" ? "메모 저장" : "보내기"}</button>
             </div>
           </div>

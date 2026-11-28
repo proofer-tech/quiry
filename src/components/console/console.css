@@ -247,6 +247,7 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 .q-compose .q-tabs { align-self: stretch; gap: 16px; margin: -2px 0 0; }
 .q-compose .q-tab { height: 32px; font-size: var(--q-fs-help); }
 .q-compose textarea { width: 100%; min-height: 56px; max-height: 240px; padding: 4px; border: 0; outline: none; resize: none; background: transparent; color: var(--q-ink); font-size: var(--q-fs-input); line-height: 1.6; }
+.q-compose textarea:focus-visible { outline: none; }
 .q-compose textarea::placeholder { color: var(--q-ink-sub); }
 .q-compose-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .q-compose-foot .hint { font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
