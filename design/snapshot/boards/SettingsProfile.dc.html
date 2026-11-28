@@ -222,6 +222,12 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
                   <span class="hint">로그인과 알림 메일에 써요. 바꾸면 새 주소로 확인 메일을 보내고, 확인한 뒤부터 바뀌어요</span>
                 </div>
               </div>
+              <div class="frow top"><label class="lbl" for="plang" style="padding-top: 9px;">언어</label>
+                <div class="field">
+                  <select id="plang" class="input" name="locale" style="width: 200px;"><option value="ko" selected>한국어</option><option value="en">English</option></select>
+                  <span class="hint">콘솔 화면과 나에게 오는 알림 메일에 써요</span>
+                </div>
+              </div>
             </section>
             <section class="sec">
               <h2>고객에게 이렇게 보여요</h2>
@@ -239,7 +245,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
