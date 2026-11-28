@@ -147,8 +147,8 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
     setIdentities(r.identities);
     setConvs(r.conversations);
     setReady(true);
-    toParent({ type: "ready", hasSession: true, color: theme.color?.primary });
-  }, [sb, api, theme.color?.primary]);
+    toParent({ type: "ready", hasSession: true, color: theme.color?.primary, launcher: theme.launcher });
+  }, [sb, api, theme.color?.primary, theme.launcher]);
 
   useEffect(() => {
     if (preview) {
@@ -163,6 +163,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
         setTheme(next);
       };
       window.addEventListener("message", onTheme);
+      toParent({ type: "ready", hasSession: false, color: baseTheme.color?.primary });
       return () => window.removeEventListener("message", onTheme);
     }
     const { data: sub } = sb.auth.onAuthStateChange((_e, s) => {

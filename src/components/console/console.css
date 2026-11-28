@@ -461,3 +461,18 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 .q-ev time { margin-top: 4px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); font-variant-numeric: tabular-nums; }
 @media (max-width: 1100px) { .q-cd-two { grid-template-columns: minmax(0, 1fr); } .q-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .q-cd-body { flex-direction: column; overflow-y: auto; } .q-cd-side { flex: none; border-right: 0; border-bottom: var(--q-line-w) solid var(--q-line); } .q-cd-pane { overflow: visible; } }
+
+/* 테마 편집: 실제 위젯 위 끌어 놓기 */
+.q-dropzone { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border: 1px dashed var(--q-line-input); border-radius: var(--q-radius-control); color: var(--q-ink-sub); font-size: var(--q-fs-help); }
+.q-presets { gap: 8px; flex-wrap: wrap; }
+.q-preset { display: inline-flex; height: 28px; padding: 0; border: 0; border-radius: var(--q-radius-chip); overflow: hidden; box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line); cursor: grab; background: none; }
+.q-preset > span { width: 16px; height: 100%; }
+.q-preset > span:first-child { width: 24px; }
+.q-preset:focus-visible { outline: 2px solid var(--q-primary); outline-offset: 2px; }
+.q-guides { position: fixed; inset: 0; z-index: 2147483001; pointer-events: none; }
+.q-guide { position: fixed; border: 0 dashed var(--q-primary); }
+.q-guide.h { height: 0; border-top-width: 1px; }
+.q-guide.v { width: 0; border-left-width: 1px; }
+.q-guide-lbl { position: fixed; padding: 2px 6px; border-radius: var(--q-radius-chip); background: var(--q-primary); color: var(--q-on-primary); font-size: var(--q-fs-meta); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.q-dropover { position: fixed; z-index: 2147483001; display: flex; align-items: flex-start; justify-content: center; padding-top: 16px; border: 2px dashed var(--q-primary); border-radius: 20px; background: color-mix(in srgb, var(--q-primary) 6%, transparent); }
+.q-dropover.over { background: color-mix(in srgb, var(--q-primary) 14%, transparent); }

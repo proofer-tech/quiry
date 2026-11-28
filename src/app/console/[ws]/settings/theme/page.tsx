@@ -41,7 +41,7 @@ export default async function ThemePage({ params }: { params: Promise<{ ws: stri
   }
 
   const first = await db().from("widgets").select("key").eq("workspace_id", ctx.workspace.id).order("created_at").limit(1).maybeSingle();
-  const previewSrc = first.data?.key ? `/w/${ws}/${first.data.key}?preview=1` : null;
+  const preview = first.data?.key ? { ws, widget: first.data.key as string } : null;
 
   return (
     <>
@@ -50,7 +50,7 @@ export default async function ThemePage({ params }: { params: Promise<{ ws: stri
           <h1>테마</h1>
         </div>
       </header>
-      <ThemeEditor initial={mergeTheme(ctx.workspace.theme) as Theme} previewSrc={previewSrc} saveTheme={saveTheme} uploadLogo={uploadLogo} />
+      <ThemeEditor initial={mergeTheme(ctx.workspace.theme) as Theme} preview={preview} saveTheme={saveTheme} uploadLogo={uploadLogo} />
     </>
   );
 }

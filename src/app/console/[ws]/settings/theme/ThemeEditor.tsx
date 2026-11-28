@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { DEFAULT_THEME, type ColorKey, type RadiusKey, type Theme } from "@/lib/theme";
+import { mountQuiry, quiry } from "@/components/embed/quiry";
 
 const MAIN_COLORS: [ColorKey, string][] = [["primary", "주 색"], ["primaryHover", "눌렀을 때"], ["primarySoft", "옅은 면"]];
 const MORE_COLORS: [ColorKey, string][] = [
@@ -10,6 +11,15 @@ const MORE_COLORS: [ColorKey, string][] = [
   ["danger", "오류 글자"], ["dangerSoft", "오류 면"], ["dangerFill", "위험 버튼"], ["memo", "내부 메모 글자"], ["memoSoft", "내부 메모 면"],
 ];
 const RADII: [RadiusKey, string][] = [["control", "버튼, 입력"], ["card", "카드"], ["panel", "위젯 패널"], ["field", "여러 줄 입력"], ["item", "메뉴 항목"], ["chip", "칩, 배지"], ["bubble", "메시지"], ["launcher", "런처"]];
+
+// 끌어서 위젯에 놓는 색 묶음(주 색, 눌렀을 때, 옅은 면)
+const PRESETS: [string, string, string][] = [
+  ["#344FE0", "#0020B6", "#EEF2FF"], ["#1F7A4D", "#145C39", "#E7F6EC"], ["#6B4FD8", "#4B32B0", "#F0ECFF"],
+  ["#C2410C", "#9A3412", "#FFF1E8"], ["#0E7C86", "#095A61", "#E3F5F6"], ["#111827", "#000000", "#F3F4F6"],
+];
+const COLOR_MIME = "application/x-quiry-colors";
+const LAUNCHER = 56;
+const clamp = (v: number) => Math.max(0, Math.min(200, Math.round(v)));
 
 // WCAG 대비(상대 휘도)
 function lum(hex: string) {
@@ -38,10 +48,10 @@ function ColorRow({ k, label, value, onChange }: { k: string; label: string; val
   );
 }
 
-// 테마 편집: 왼쪽 폼, 오른쪽 실제 위젯 화면(iframe) 미리보기
+// 테마 편집: 폼과 이 페이지에 실제로 뜬 위젯. 런처를 끌어 위치를 정하고, 색과 로고를 위젯에 끌어다 놓는다
 export default function ThemeEditor(p: {
   initial: Theme;
-  previewSrc: string | null;
+  preview: { ws: string; widget: string } | null;
   saveTheme: (raw: string) => Promise<{ ok: boolean; errors?: string[] }>;
   uploadLogo: (f: FormData) => Promise<{ url?: string; error?: string }>;
 }) {
@@ -49,9 +59,11 @@ export default function ThemeEditor(p: {
   const [saved, setSaved] = useState<Theme>(p.initial);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [frameKey, setFrameKey] = useState(0);
   const [pending, start] = useTransition();
-  const frame = useRef<HTMLIFrameElement>(null);
+  const [drag, setDrag] = useState(false);
+  const [drop, setDrop] = useState<{ rect: DOMRect; over: boolean } | null>(null);
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const color = (k: ColorKey) => t.color?.[k] ?? DEFAULT_THEME.color[k] ?? "";
   const set = <K extends keyof Theme>(k: K, v: Theme[K]) => { setT((x) => ({ ...x, [k]: v })); setMsg(null); };
@@ -61,10 +73,58 @@ export default function ThemeEditor(p: {
   const dirty = useMemo(() => JSON.stringify(t) !== JSON.stringify(saved), [t, saved]);
   const ratio = contrast(color("primary"), color("onPrimary"));
 
-  // 편집 중인 테마를 위젯 iframe 에 보낸다(위젯이 미리보기 모드에서 받아 적용)
+  // 편집 중인 위젯을 이 페이지에 미리보기 모드로 띄운다
+  const pvWs = p.preview?.ws, pvWidget = p.preview?.widget;
   useEffect(() => {
-    frame.current?.contentWindow?.postMessage({ quiry: true, type: "preview-theme", theme: t }, location.origin);
-  }, [t, frameKey]);
+    if (!pvWs || !pvWidget) return;
+    const off = mountQuiry({ "data-workspace": pvWs, "data-widget": pvWidget, "data-preview": "1" });
+    quiry()?.theme?.(tRef.current);
+    return off;
+  }, [pvWs, pvWidget]);
+
+  // 편집 중인 테마를 위젯에 보낸다(런처 위치, 색, 위젯 화면)
+  useEffect(() => { quiry()?.theme?.(t); }, [t]);
+
+  const parts = () => {
+    const root = document.querySelector<HTMLElement>("[data-quiry]")?.shadowRoot;
+    return { launcher: root?.querySelector<HTMLElement>(".l") ?? null, panel: root?.querySelector<HTMLElement>(".p") ?? null };
+  };
+
+  // 런처 끌기: 놓는 자리에 따라 왼쪽, 오른쪽과 여백이 정해진다
+  useEffect(() => {
+    if (!pvWidget) return;
+    let el: HTMLElement | null = null;
+    let grab = { dx: 0, dy: 0 };
+    const move = (e: PointerEvent) => {
+      const x = e.clientX - grab.dx, y = e.clientY - grab.dy;
+      const left = x + LAUNCHER / 2 < window.innerWidth / 2;
+      setT((cur) => ({ ...cur, launcher: { position: left ? "left" : "right", offsetX: clamp(left ? x : window.innerWidth - x - LAUNCHER), offsetY: clamp(window.innerHeight - y - LAUNCHER) } }));
+      setMsg(null);
+    };
+    const up = (e: PointerEvent) => { el?.releasePointerCapture(e.pointerId); el?.removeEventListener("pointermove", move); setDrag(false); };
+    const down = (e: PointerEvent) => {
+      if (!el) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      grab = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+      el.setPointerCapture(e.pointerId);
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up, { once: true });
+      setDrag(true);
+    };
+    const attach = () => {
+      const l = parts().launcher;
+      if (!l || l === el) return;
+      el = l;
+      el.style.cursor = "grab";
+      el.style.touchAction = "none";
+      el.setAttribute("aria-label", "런처 위치 옮기기");
+      el.addEventListener("pointerdown", down);
+    };
+    const timer = setInterval(attach, 300);
+    attach();
+    return () => { clearInterval(timer); el?.removeEventListener("pointerdown", down); };
+  }, [pvWidget]);
 
   async function upload(kind: "light" | "dark", file: File | undefined) {
     if (!file) return;
@@ -72,8 +132,43 @@ export default function ThemeEditor(p: {
     f.append("file", file); f.append("kind", kind);
     setErr(null);
     const r = await p.uploadLogo(f);
-    if (r.error) setErr(r.error); else set("logo", { ...t.logo, [kind]: r.url });
+    if (r.error) setErr(r.error); else setT((cur) => ({ ...cur, logo: { ...cur.logo, [kind]: r.url } }));
   }
+
+  const applyPreset = useCallback((c: [string, string, string]) => {
+    setT((cur) => ({ ...cur, color: { ...cur.color, primary: c[0], primaryHover: c[1], primarySoft: c[2] } }));
+    setMsg(null);
+  }, []);
+
+  // 색 묶음이나 이미지 파일을 끌고 들어오면 위젯 위에 놓을 자리를 띄운다(위젯 화면은 iframe 이라 페이지가 직접 받는다)
+  useEffect(() => {
+    if (!pvWidget) return;
+    const accepts = (e: DragEvent) => !!e.dataTransfer && (e.dataTransfer.types.includes(COLOR_MIME) || e.dataTransfer.types.includes("Files"));
+    const enter = (e: DragEvent) => {
+      if (!accepts(e)) return;
+      const { launcher, panel } = parts();
+      if (!launcher) return;
+      const a = launcher.getBoundingClientRect(), b = panel?.getBoundingClientRect();
+      const rect = b && b.width ? new DOMRect(Math.min(a.left, b.left), Math.min(a.top, b.top), Math.max(a.right, b.right) - Math.min(a.left, b.left), Math.max(a.bottom, b.bottom) - Math.min(a.top, b.top)) : a;
+      setDrop((d) => d ?? { rect, over: false });
+    };
+    const end = () => setDrop(null);
+    window.addEventListener("dragenter", enter);
+    window.addEventListener("dragend", end);
+    window.addEventListener("drop", end);
+    return () => { window.removeEventListener("dragenter", enter); window.removeEventListener("dragend", end); window.removeEventListener("drop", end); };
+  }, [pvWidget]);
+
+  function onWidgetDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setDrop(null);
+    const colors = e.dataTransfer.getData(COLOR_MIME);
+    if (colors) { try { applyPreset(JSON.parse(colors)); } catch { /* 무시 */ } return; }
+    const file = [...e.dataTransfer.files].find((f) => f.type.startsWith("image/"));
+    if (file) upload("light", file);
+  }
+
+  const lp = t.launcher?.position ?? "right", lx = t.launcher?.offsetX ?? 24, ly = t.launcher?.offsetY ?? 24;
 
   return (
     <div className="q-split" style={{ gap: 40 }}>
@@ -92,6 +187,7 @@ export default function ThemeEditor(p: {
               </label>
               {t.logo?.light && <button type="button" className="q-btn ghost" onClick={() => set("logo", { ...t.logo, light: null })}>빼기</button>}
               <span className="q-muted">png, svg, jpg, webp · 800KB 이하</span>
+              <span className="q-dropzone" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); e.stopPropagation(); setDrop(null); upload("light", [...e.dataTransfer.files].find((f) => f.type.startsWith("image/"))); }}>이미지를 끌어다 놓기</span>
             </span>
           </div>
           <label className="q-frow"><span className="lbl">이름</span><input className="q-input" value={t.name ?? ""} onChange={(e) => set("name", e.target.value)} maxLength={40} /></label>
@@ -112,6 +208,18 @@ export default function ThemeEditor(p: {
               : ratio >= 4.5 ? <span className="q-chip success">주 색 위 글자 {ratio.toFixed(1)}:1 통과</span>
               : <span className="q-chip danger">주 색 위 글자 {ratio.toFixed(1)}:1, 4.5:1 미만</span>}
           </div>
+          <div className="q-frow">
+            <span className="lbl">색 묶음</span>
+            <span className="q-frow-ctl q-presets">
+              {PRESETS.map((c) => (
+                <button key={c[0]} type="button" className="q-preset" draggable aria-label={`색 묶음 ${c[0]}`} title={c[0]}
+                  onDragStart={(e) => { e.dataTransfer.setData(COLOR_MIME, JSON.stringify(c)); e.dataTransfer.effectAllowed = "copy"; }}
+                  onClick={() => applyPreset(c)}>
+                  <span style={{ background: c[0] }} /><span style={{ background: c[1] }} /><span style={{ background: c[2] }} />
+                </button>
+              ))}
+            </span>
+          </div>
         </section>
 
         <section className="q-sec">
@@ -126,7 +234,7 @@ export default function ThemeEditor(p: {
             </div>
           </div>
           <div className="q-frow">
-            <span className="lbl">화면 끝에서</span>
+            <span className="lbl">여백</span>
             <span className="q-frow-ctl">
               <label className="q-muted" htmlFor="lx">가로</label>
               <input id="lx" className="q-input sm q-num" type="number" min={0} max={200} value={t.launcher?.offsetX ?? 24} onChange={(e) => set("launcher", { ...t.launcher, offsetX: Number(e.target.value) })} style={{ width: 88, textAlign: "right" }} />
@@ -169,7 +277,7 @@ export default function ThemeEditor(p: {
           <button type="button" className="q-btn" disabled={pending || !dirty} aria-busy={pending} onClick={() => start(async () => {
             setErr(null); setMsg(null);
             const r = await p.saveTheme(JSON.stringify(t));
-            if (r.ok) { setSaved(t); setMsg("저장했어요."); setFrameKey((k) => k + 1); }
+            if (r.ok) { setSaved(t); setMsg("저장했어요."); }
             else setErr(`값을 확인해 주세요: ${(r.errors ?? []).join(", ")}`);
           })}>{pending ? "저장 중" : "저장"}</button>
           <button type="button" className="q-btn ghost" disabled={!dirty} onClick={() => { setT(saved); setMsg(null); }}>되돌리기</button>
@@ -179,14 +287,24 @@ export default function ThemeEditor(p: {
         </div>
       </div>
 
-      <section className="q-preview" aria-label="위젯 미리보기">
-        <span className="q-muted" style={{ fontSize: "var(--q-fs-meta)", fontWeight: 700 }}>미리보기</span>
-        <div className="q-preview-stage">
-          {p.previewSrc
-            ? <iframe key={frameKey} ref={frame} src={p.previewSrc} title="위젯 미리보기" onLoad={() => frame.current?.contentWindow?.postMessage({ quiry: true, type: "preview-theme", theme: t }, location.origin)} />
-            : <p className="q-empty">위젯이 없어요. 위젯과 설치에서 위젯을 추가해 주세요.</p>}
+      {!p.preview && <p className="q-empty" style={{ flex: "1 1 300px" }}>위젯이 없어요. 위젯과 설치에서 위젯을 추가해 주세요.</p>}
+
+      {drag && (
+        <div className="q-guides" aria-hidden="true">
+          <span className="q-guide h" style={{ bottom: ly + LAUNCHER / 2, [lp]: 0, width: lx }} />
+          <span className="q-guide-lbl" style={{ bottom: ly + LAUNCHER / 2 + 6, [lp]: Math.max(4, lx / 2 - 30) }}>가로 {lx}px</span>
+          <span className="q-guide v" style={{ bottom: 0, [lp]: lx + LAUNCHER / 2, height: ly }} />
+          <span className="q-guide-lbl" style={{ bottom: Math.max(4, ly / 2 - 10), [lp]: lx + LAUNCHER / 2 + 8 }}>세로 {ly}px</span>
         </div>
-      </section>
+      )}
+      {drop && (
+        <div className={`q-dropover${drop.over ? " over" : ""}`} style={{ left: drop.rect.left - 8, top: drop.rect.top - 8, width: drop.rect.width + 16, height: drop.rect.height + 16 }}
+          onDragOver={(e) => { e.preventDefault(); if (!drop.over) setDrop({ ...drop, over: true }); }}
+          onDragLeave={() => setDrop({ ...drop, over: false })}
+          onDrop={onWidgetDrop}>
+          <span className="q-chip brand">여기에 놓기</span>
+        </div>
+      )}
     </div>
   );
 }
