@@ -26,8 +26,10 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-bar .qw-status { font-size: var(--q-fs-meta); }
 .qw-bar .qw-dot { width: 6px; height: 6px; }
 
+.qw-chip { display: inline-flex; align-items: center; flex: none; height: 24px; padding: 0 10px; border-radius: var(--q-radius-control); background: var(--q-primary-soft); color: var(--q-primary-hover); font-size: var(--q-fs-meta); font-weight: 700; white-space: nowrap; }
+
 /* 버튼 */
-.qw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--q-control); padding: 0 20px; border: 0; border-radius: var(--q-radius-control); background: var(--q-primary); color: var(--q-on-primary); font-weight: 700; font-size: var(--q-fs-input); cursor: pointer; text-decoration: none; box-shadow: var(--q-shadow-primary); transition: background var(--q-duration), transform var(--q-duration); }
+.qw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--q-control); padding: 0 20px; border: 0; border-radius: var(--q-radius-control); background: var(--q-primary); color: var(--q-on-primary); font-weight: 700; font-size: var(--q-fs-input); cursor: pointer; text-decoration: none; box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--q-primary) 85%, transparent); transition: background var(--q-duration), transform var(--q-duration); }
 .qw-btn:hover { background: var(--q-primary-hover); }
 .qw-btn:active { transform: translateY(1px); }
 .qw-btn.sm { height: var(--q-control-sm); padding: 0 14px; font-size: var(--q-fs-ui); box-shadow: none; }

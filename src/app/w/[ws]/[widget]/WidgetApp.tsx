@@ -2,7 +2,8 @@
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Theme } from "@/lib/theme";
+import { mergeTheme, themeCss, type Theme } from "@/lib/theme";
+import { sanitizeTheme } from "@/lib/settings/theme-validate";
 import type { BusinessHours } from "./page";
 
 type Conv = {
@@ -14,7 +15,22 @@ type Local = { key: string; body: string; state: "sending" | "failed" };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
 type Op = { id: string; name: string | null; avatar_url: string | null };
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" };
-type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null };
+type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean };
+
+// 미리보기(?preview=1) 전용 예시 데이터. 화면 안에서만 쓰고 서버로 보내지 않는다.
+const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+const SAMPLE = {
+  convs: [
+    { id: "p-1", status: "open", last_message_at: ago(12), last_message_preview: "자료 확인했습니다. 내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.", last_message_sender: "operator", contact_unread_count: 1, first_message: "다음 달 조직 진단 일정 문의", last_operator_name: "이지원" },
+    { id: "p-2", status: "closed", last_message_at: ago(60 * 30), last_message_preview: "보내 주신 견적서 2안으로 진행하겠습니다.", last_message_sender: "contact", contact_unread_count: 0, first_message: "견적서 2안으로 진행 요청", last_operator_name: "이지원" },
+  ] as Conv[],
+  identities: [{ kind: "email", value: "seoyeon@example.com", verified_at: ago(60), notify: true }] as Identity[],
+  ops: [{ id: "p-op", name: "이지원", avatar_url: null }] as Op[],
+  msgs: [
+    { id: "p-m1", sender_type: "contact", body: "안녕하세요. 다음 달 조직 진단을 받고 싶은데 12월 둘째 주에 시작할 수 있을까요?", created_at: ago(34), sender_account_id: null },
+    { id: "p-m2", sender_type: "operator", body: "자료 확인했습니다. 내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.", created_at: ago(12), sender_account_id: "p-op" },
+  ] as Msg[],
+};
 
 const toParent = (m: Record<string, unknown>) => { if (window.parent !== window) window.parent.postMessage({ quiry: true, ...m }, "*"); };
 
@@ -62,10 +78,12 @@ const Icon = {
   alert: svg(<><circle cx="12" cy="12" r="9" /><path d="M12 8v4M12 16h.01" /></>),
 };
 
-export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, theme, businessHours }: Props) {
+export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme, businessHours, preview = false }: Props) {
+  const [theme, setTheme] = useState<Theme>(baseTheme);
   const sb = useMemo<SupabaseClient>(() => createClient(supabaseUrl, publishableKey, {
-    auth: { persistSession: true, autoRefreshToken: true, storageKey: `quiry-${ws}` },
-  }), [supabaseUrl, publishableKey, ws]);
+    // 미리보기는 세션을 읽지도 갱신하지도 않는다(네트워크 0)
+    auth: { persistSession: !preview, autoRefreshToken: !preview, storageKey: `quiry-${ws}` },
+  }), [supabaseUrl, publishableKey, ws, preview]);
 
   const [ready, setReady] = useState(false);
   const [bootError, setBootError] = useState<string | null>(null);
@@ -85,6 +103,11 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
   viewRef.current = view;
 
   const api = useCallback(async <T,>(op: string, body?: Record<string, unknown>, q = ""): Promise<T> => {
+    if (preview) {
+      if (op === "conversations") return { conversations: SAMPLE.convs } as T;
+      if (op === "conversation") return { messages: q.includes("p-1") ? SAMPLE.msgs : SAMPLE.msgs.slice(0, 1), operators: SAMPLE.ops } as T;
+      throw new Error("preview");
+    }
     const r = await fetch(`/api/widget/${op}${q}`, {
       method: body ? "POST" : "GET",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenRef.current}`, "x-quiry-workspace": ws, "x-quiry-widget": widget },
@@ -94,7 +117,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error ?? `http_${r.status}`);
     return j as T;
-  }, [ws, widget]);
+  }, [ws, widget, preview]);
 
   const refreshList = useCallback(async () => {
     const r = await api<{ conversations: Conv[] }>("conversations", undefined);
@@ -126,6 +149,20 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
   }, [sb, api, theme.color?.primary]);
 
   useEffect(() => {
+    if (preview) {
+      setConvs(SAMPLE.convs); setIdentities(SAMPLE.identities); setReady(true); setPanelOpen(true);
+      // 콘솔 테마 편집기(같은 출처)가 보내는 편집 중 테마. 검증을 거쳐 기본 테마 위에 덮는다
+      const onTheme = (e: MessageEvent) => {
+        const d = e.data;
+        if (e.origin !== location.origin || !d || d.quiry !== true || d.type !== "preview-theme") return;
+        const next = mergeTheme(baseTheme, sanitizeTheme(d.theme).theme);
+        const el = document.getElementById("qw-theme");
+        if (el) el.textContent = themeCss(next);
+        setTheme(next);
+      };
+      window.addEventListener("message", onTheme);
+      return () => window.removeEventListener("message", onTheme);
+    }
     const { data: sub } = sb.auth.onAuthStateChange((_e, s) => {
       if (s?.access_token) { tokenRef.current = s.access_token; sb.realtime.setAuth(s.access_token); }
     });
@@ -163,12 +200,12 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
 
   // 안 읽은 수를 로더 배지로
   const unread = convs.reduce((n, c) => n + (c.contact_unread_count || 0), 0);
-  useEffect(() => { toParent({ type: "unread", count: unread }); }, [unread]);
+  useEffect(() => { if (!preview) toParent({ type: "unread", count: unread }); }, [unread, preview]);
 
   // 활동 신호: 패널이 열려 있고 탭이 보일 때만 20초마다
   const activeConv = view.name === "conv" ? view.id : null;
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || preview) return;
     const beat = () => api("heartbeat", { conversation_id: activeConv, open: panelOpen && document.visibilityState === "visible" }).catch(() => {});
     beat();
     if (!panelOpen) return;
@@ -179,7 +216,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
 
   // 대화를 보고 있으면 읽음 처리
   useEffect(() => {
-    if (!ready || !panelOpen || view.name !== "conv" || !view.id) return;
+    if (!ready || preview || !panelOpen || view.name !== "conv" || !view.id) return;
     const c = convs.find((x) => x.id === view.id);
     if (c && c.contact_unread_count > 0) api("read", { conversation_id: view.id }).then(refreshList).catch(() => {});
   }, [ready, panelOpen, view, convs, api, refreshList]);
@@ -229,7 +266,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
                 {status}
               </div>
             </div>
-            <button className="qw-icon" aria-label="위젯 닫기" onClick={close}>{Icon.close}</button>
+            {preview ? <span className="qw-chip">미리보기</span> : <button className="qw-icon" aria-label="위젯 닫기" onClick={close}>{Icon.close}</button>}
           </header>
           <main className="qw-main">
             {!ready && <p className="qw-help" aria-live="polite">불러오는 중</p>}
@@ -273,7 +310,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
       )}
 
       {view.name === "list" && (
-        <ListView convs={convs} ongoing={ongoing} closed={closed} theme={theme} ready={ready}
+        <ListView preview={preview} convs={convs} ongoing={ongoing} closed={closed} theme={theme} ready={ready}
           canRecover={!identities.some((i) => i.verified_at)}
           onOpen={openConv} onRecover={() => setView({ name: "recover" })} />
       )}
@@ -290,7 +327,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
       {view.name === "conv" && (
         <Conversation
           key={view.id ?? "new"}
-          theme={theme} id={view.id} msgs={msgs} ops={ops} identities={identities} status={status}
+          theme={theme} id={view.id} msgs={msgs} ops={ops} identities={identities} status={status} preview={preview}
           onBack={() => { setView(ongoing.length > 1 || closed.length ? { name: "list" } : { name: "home" }); refreshList().catch(() => {}); }} onClose={close}
           send={async (body) => {
             const r = await api<{ conversation_id: string }>("send", { conversation_id: view.id, body, spot: meta.current.spot, page_url: meta.current.page_url });
@@ -304,6 +341,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
 
       {view.name === "recover" && (
         <Recover
+          preview={preview}
           initial={view.value}
           onBack={goHome} onClose={close}
           start={(value) => api("verify-start", { kind: "email", value })}
@@ -315,7 +353,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
       )}
 
       {view.name === "contact" && (
-        <ContactEdit current={contact} onBack={goHome} onClose={close}
+        <ContactEdit preview={preview} current={contact} onBack={goHome} onClose={close}
           save={async (value) => { await addIdentity("email", value); setView({ name: "home" }); }} />
       )}
     </div>
@@ -353,13 +391,13 @@ function ConvRow({ c, theme, home, onOpen }: { c: Conv; theme: Theme; home?: boo
   );
 }
 
-function ListView(p: { convs: Conv[]; ongoing: Conv[]; closed: Conv[]; theme: Theme; ready: boolean; canRecover: boolean; onOpen: (id: string | null) => void; onRecover: () => void }) {
+function ListView(p: { preview?: boolean; convs: Conv[]; ongoing: Conv[]; closed: Conv[]; theme: Theme; ready: boolean; canRecover: boolean; onOpen: (id: string | null) => void; onRecover: () => void }) {
   const [tab, setTab] = useState<"ongoing" | "closed">("ongoing");
   const rows = tab === "ongoing" ? p.ongoing : p.closed;
   return (
     <>
       <header className="qw-top" style={{ paddingBottom: 16 }}>
-        <h1 className="qw-title">내 문의</h1>
+        <h1 className="qw-title">내 문의{p.preview && <span className="qw-chip" style={{ marginLeft: 8, verticalAlign: 3 }}>미리보기</span>}</h1>
         <button className="qw-btn sm" onClick={() => p.onOpen(null)} disabled={!p.ready}>{Icon.plus}새 문의</button>
       </header>
       <main className="qw-main">
@@ -392,18 +430,18 @@ function ListView(p: { convs: Conv[]; ongoing: Conv[]; closed: Conv[]; theme: Th
   );
 }
 
-function Bar({ title, sub, onBack, onClose }: { title: string; sub?: ReactNode; onBack: () => void; onClose: () => void }) {
+function Bar({ title, sub, onBack, onClose, preview }: { title: string; sub?: ReactNode; onBack: () => void; onClose: () => void; preview?: boolean }) {
   return (
     <header className="qw-bar">
       <button className="qw-icon" aria-label="뒤로" onClick={onBack}>{Icon.back}</button>
       <div className="t"><strong>{title}</strong>{sub}</div>
-      <button className="qw-icon" aria-label="위젯 닫기" onClick={onClose}>{Icon.close}</button>
+      {preview ? <span className="qw-chip">미리보기</span> : <button className="qw-icon" aria-label="위젯 닫기" onClick={onClose}>{Icon.close}</button>}
     </header>
   );
 }
 
 function Conversation(p: {
-  theme: Theme; id: string | null; msgs: Msg[]; ops: Op[]; identities: Identity[]; status: ReactNode;
+  theme: Theme; id: string | null; msgs: Msg[]; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
   onBack: () => void; onClose: () => void; send: (body: string) => Promise<void>;
   addIdentity: (kind: string, value: string) => Promise<{ needs_verification: boolean }>;
 }) {
@@ -459,7 +497,7 @@ function Conversation(p: {
 
   return (
     <>
-      <Bar title={p.theme.name ?? ""} sub={p.status} onBack={p.onBack} onClose={p.onClose} />
+      <Bar title={p.theme.name ?? ""} sub={p.status} onBack={p.onBack} onClose={p.onClose} preview={p.preview} />
       <div className="qw-thread" aria-live="polite">
         {!p.id && !p.msgs.length && !local.length && (
           <div className="qw-intro"><strong>{p.theme.name}에 문의하기</strong>{p.theme.greeting}</div>
@@ -481,7 +519,7 @@ function Conversation(p: {
         <div className="qw-compose">
           <label style={{ flex: 1, display: "flex" }}>
             <span className="sr">메시지</span>
-            <textarea rows={1} placeholder="메시지를 입력하세요" value={text} maxLength={4000}
+            <textarea rows={1} placeholder={p.preview ? "미리보기에서는 보낼 수 없어요" : "메시지를 입력하세요"} value={text} maxLength={4000} disabled={p.preview}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
           </label>
@@ -526,10 +564,11 @@ const ERR: Record<string, string> = {
   code_expired: "코드가 만료됐어요. 코드를 다시 받아 주세요",
   too_many_attempts: "시도가 너무 많아요. 코드를 다시 받아 주세요",
   invalid_identity: "이메일 형식을 확인해 주세요",
+  preview: "미리보기에서는 저장하거나 보내지 않아요",
 };
 const errText = (e: unknown) => ERR[(e as Error).message] ?? "다시 시도해 주세요";
 
-function Recover(p: { initial?: string; onBack: () => void; onClose: () => void; start: (v: string) => Promise<unknown>; verify: (v: string, code: string) => Promise<void> }) {
+function Recover(p: { preview?: boolean; initial?: string; onBack: () => void; onClose: () => void; start: (v: string) => Promise<unknown>; verify: (v: string, code: string) => Promise<void> }) {
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState(p.initial ?? "");
   const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
@@ -560,7 +599,7 @@ function Recover(p: { initial?: string; onBack: () => void; onClose: () => void;
 
   return (
     <>
-      <Bar title={step === "email" ? "지난 문의 불러오기" : "이메일 확인"} onBack={step === "code" ? () => { setStep("email"); setErr(null); } : p.onBack} onClose={p.onClose} />
+      <Bar preview={p.preview} title={step === "email" ? "지난 문의 불러오기" : "이메일 확인"} onBack={step === "code" ? () => { setStep("email"); setErr(null); } : p.onBack} onClose={p.onClose} />
       {step === "email" ? (
         <div className="qw-form">
           <div className="lead">
@@ -609,7 +648,7 @@ function Recover(p: { initial?: string; onBack: () => void; onClose: () => void;
   );
 }
 
-function ContactEdit(p: { current: Identity | null; onBack: () => void; onClose: () => void; save: (value: string) => Promise<void> }) {
+function ContactEdit(p: { preview?: boolean; current: Identity | null; onBack: () => void; onClose: () => void; save: (value: string) => Promise<void> }) {
   const [value, setValue] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -619,7 +658,7 @@ function ContactEdit(p: { current: Identity | null; onBack: () => void; onClose:
   }
   return (
     <>
-      <Bar title="알림 받을 연락처" onBack={p.onBack} onClose={p.onClose} />
+      <Bar title="알림 받을 연락처" onBack={p.onBack} onClose={p.onClose} preview={p.preview} />
       <div className="qw-form">
         <div className="lead">
           <h1 className="qw-title">새 이메일을 입력하세요</h1>
