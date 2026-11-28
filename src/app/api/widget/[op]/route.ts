@@ -1,3 +1,4 @@
+import { avatarView, type AvatarFields } from "@/lib/avatar";
 import { after } from "next/server";
 import { db, rpc } from "@/lib/db";
 import { originAllowed, refreshFavicon } from "@/lib/favicon";
@@ -24,9 +25,13 @@ async function withTitles(convs: Record<string, unknown>[]) {
     if (m.sender_type === "operator" && m.sender_account_id) lastOp.set(m.conversation_id, m.sender_account_id);
   }
   const accIds = [...new Set(lastOp.values())];
-  const { data: accs } = accIds.length ? await db().from("accounts").select("id,name").in("id", accIds) : { data: [] as { id: string; name: string | null }[] };
-  const nameOf = new Map((accs ?? []).map((a) => [a.id, a.name]));
-  return convs.map((c) => ({ ...c, first_message: first.get(c.id as string) ?? null, last_operator_name: nameOf.get(lastOp.get(c.id as string) ?? "") ?? null }));
+  const { data: accs } = accIds.length ? await db().from("accounts").select("id,name,avatar_url,avatar_animal,avatar_color").in("id", accIds) : { data: [] as ({ id: string; name: string | null } & AvatarFields)[] };
+  const accOf = new Map((accs ?? []).map((a) => [a.id, a]));
+  return convs.map((c) => {
+    const a = accOf.get(lastOp.get(c.id as string) ?? "");
+    const v = a ? avatarView(a) : null;
+    return { ...c, first_message: first.get(c.id as string) ?? null, last_operator_name: a?.name ?? null, last_operator_avatar: v?.src ?? null, last_operator_bg: v?.bg ?? null };
+  });
 }
 
 export async function GET(req: Request, { params }: { params: Promise<{ op: string }> }) {

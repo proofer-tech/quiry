@@ -4,13 +4,15 @@ import { esc, facts, mailLayout, sendMail } from "@/lib/mail";
 import { normEmail } from "@/lib/identity";
 import { audit, done, settingsCtx, str } from "@/lib/settings";
 import { Popover } from "@/components/console/Popover";
+import Avatar from "@/components/console/Avatar";
+import type { AvatarFields } from "@/lib/avatar";
 
 export const dynamic = "force-dynamic";
 
 // 서버 액션은 함수를 클로저로 잡을 수 없어 모듈 수준에 둔다
 const backTo = (ws: string, q: string) => `/console/${ws}/settings/members?${q}`;
 
-type Member = { account_id: string; status: string; created_at: string; account: { email: string; name: string | null } | null };
+type Member = { account_id: string; status: string; created_at: string; account: ({ email: string; name: string | null } & AvatarFields) | null };
 type Group = { id: string; name: string };
 type Invite = { id: string; email: string; group_ids: string[]; created_at: string; expires_at: string; accepted_at: string | null };
 const BASE = process.env.PUBLIC_BASE_URL ?? "https://quiry.vercel.app";
@@ -22,7 +24,7 @@ export default async function Members({ params, searchParams }: { params: Promis
   const W = ctx.workspace.id;
 
   const [members, groups, links, invites] = await Promise.all([
-    db().from("memberships").select("account_id,status,created_at,account:accounts(email,name)").eq("workspace_id", W).order("created_at"),
+    db().from("memberships").select("account_id,status,created_at,account:accounts(email,name,avatar_url,avatar_animal,avatar_color)").eq("workspace_id", W).order("created_at"),
     db().from("permission_groups").select("id,name").eq("workspace_id", W).order("created_at"),
     db().from("membership_groups").select("account_id,group_id").eq("workspace_id", W),
     db().from("invitations").select("id,email,group_ids,created_at,expires_at,accepted_at").eq("workspace_id", W).is("accepted_at", null).order("created_at", { ascending: false }),
@@ -125,7 +127,7 @@ export default async function Members({ params, searchParams }: { params: Promis
                 <tr key={m.account_id}>
                   <td>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-                      <span className="q-av sm" aria-hidden="true">{(m.account?.name ?? m.account?.email ?? "?").slice(0, 1).toUpperCase()}</span>
+                      <Avatar who={m.account ?? {}} label={m.account?.name ?? m.account?.email ?? "?"} />
                       <span style={{ display: "flex", flexDirection: "column" }}><b>{m.account?.name ?? m.account?.email}</b><span className="q-muted">{m.account?.email}</span></span>
                     </span>
                   </td>

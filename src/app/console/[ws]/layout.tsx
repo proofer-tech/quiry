@@ -5,6 +5,8 @@ import { mergeTheme, themeCss } from "@/lib/theme";
 import RealtimeBridge from "@/components/console/RealtimeBridge";
 import NavLink from "@/components/console/NavLink";
 import { Popover } from "@/components/console/Popover";
+import Avatar from "@/components/console/Avatar";
+import Icon from "@/components/console/Icon";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
 
@@ -31,14 +33,17 @@ export default async function ConsoleLayout({ children, params }: { children: Re
         <NavLink href={`${base}/contacts`} label="고객" icon="contacts" />
         <div className="q-rail-spacer" />
         <NavLink href={`${base}/settings`} label="설정" icon="settings" />
-        <Popover className="q-me" summary={<summary aria-label={`내 계정, ${me}`}>
-            <span className="q-av sm">{ctx.account.avatar_url ? <img src={ctx.account.avatar_url} alt="" /> : me.slice(0, 1).toUpperCase()}</span>
+        <Popover className="q-me" summary={<summary aria-label={`내 계정, ${me}`} aria-haspopup="menu">
+            <Avatar who={ctx.account} label={me} />
           </summary>}>
-          <div className="q-pop">
-            <strong>{me}</strong>
-            <small>{ctx.account.email}</small>
-            <small>{ctx.workspace.name}{ctx.isOwner ? " · 소유자" : ""}</small>
-            <form action="/auth/logout" method="post" style={{ marginTop: 8 }}><button className="q-btn outline">로그아웃</button></form>
+          <div className="q-pop" role="menu" aria-label="내 계정">
+            <div className="q-me-head">
+              <Avatar who={ctx.account} label={me} size="" />
+              <span className="q-me-who"><b>{me}</b><span>{ctx.account.email}</span><span>{ctx.workspace.name}{ctx.isOwner ? " · 소유자" : ""}</span></span>
+            </div>
+            <div className="q-me-sep" role="separator" />
+            <Link className="q-me-item" role="menuitem" href={`${base}/settings/profile`}><Icon name="user" />내 정보<span className="ch"><Icon name="link" /></span></Link>
+            <form action="/auth/logout" method="post"><button className="q-me-item" role="menuitem"><Icon name="logout" />로그아웃</button></form>
           </div>
         </Popover>
       </nav>

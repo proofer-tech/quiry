@@ -101,8 +101,7 @@ export async function removeWebhook(ws: string, id: string) {
 export async function saveEmailSubscription(ws: string, f: FormData) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.subscribe.self");
-  const email = String(f.get("email") ?? "").trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return back(ws, "이메일 주소를 확인해 주세요.");
+  const email = ctx.account.email; // 알림은 계정 이메일로 간다(내 정보에서 바꾼다)
   const adapter = (await adaptersOf(ctx.workspace.id, "operator")).find((a) => a.kind === "email");
   const all = must(await db().from("channel_adapters").select("id").eq("workspace_id", ctx.workspace.id).eq("kind", "email").eq("audience", "operator").limit(1)) as { id: string }[];
   const adapterId = adapter?.id ?? all[0]?.id;
@@ -135,7 +134,8 @@ export async function sendTest(ws: string) {
   await requirePermission(ctx, "notification.subscribe.self");
   const subs = (await mySubscriptions(ctx.workspace.id, ctx.account.id)).filter((s) => s.enabled);
   const adapters = await adaptersOf(ctx.workspace.id, "operator");
-  const plans: DeliveryPlan[] = subs.map((s) => ({ adapter: adapters.find((a) => a.id === s.adapter_id)!, target: s.target, subscriptionId: s.id })).filter((p) => !!p.adapter);
+  const plans: DeliveryPlan[] = subs.map((s) => ({ adapter: adapters.find((a) => a.id === s.adapter_id)!, target: s.target, subscriptionId: s.id })).filter((p) => !!p.adapter)
+    .map((p) => (p.adapter.kind === "email" ? { ...p, target: { ...p.target, email: ctx.account.email } } : p));
   if (!plans.length) return back(ws, "받기를 켠 알림이 없어요.");
   const n = must(await db().from("notifications").insert({
     workspace_id: ctx.workspace.id, type: "test", audience: "operator", recipient_account_id: ctx.account.id,

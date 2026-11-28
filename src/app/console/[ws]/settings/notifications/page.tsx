@@ -117,8 +117,7 @@ export default async function NotificationSettings({ params, searchParams }: { p
             <form action={saveEmailSubscription.bind(null, ws)} className="q-mrow">
               <b>이메일 알림</b>
               <span className="q-frow-ctl">
-                <label className="sr-only" htmlFor="my-email">알림 받을 이메일</label>
-                <input id="my-email" className="q-input sm" name="email" type="email" defaultValue={String(emailSub?.target.email ?? ctx.account.email)} style={{ width: 220 }} />
+                <span className="q-mname" style={{ minWidth: 220 }}><span>{ctx.account.email}</span><Link className="q-link" href={`/console/${ws}/settings/profile`}>내 정보에서 바꾸기</Link></span>
                 <label className="q-check"><input type="checkbox" name="enabled" defaultChecked={emailSub?.enabled ?? true} /> 받기</label>
                 <span className="q-vsep" />
                 <Types selected={emailSub?.notification_types ?? OPERATOR_TYPES.map((t) => t.key)} />

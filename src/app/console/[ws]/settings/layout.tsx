@@ -19,6 +19,9 @@ export default async function SettingsLayout({ children, params }: { children: R
       { href: "/groups", label: "권한 그룹", perm: "permission_group.manage" },
       { href: "/tokens", label: "API 토큰", perm: "api_token.manage" },
     ] },
+    { label: "내 계정", items: [
+      { href: "/profile", label: "내 정보", perm: null },
+    ] },
   ].map((g) => ({ label: g.label, items: g.items.filter((i) => !i.perm || ctx.can(i.perm)).map(({ href, label }) => ({ href, label })) }))
     .filter((g) => g.items.length);
   return (

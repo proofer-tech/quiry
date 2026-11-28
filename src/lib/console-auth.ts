@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db, must, rpc } from "./db";
+import { initialProfile } from "./avatar";
 
 // 운영자 콘솔 공통 인증 규격(모든 콘솔 화면, 서버 액션, 콘솔 API 가 이것만 쓴다)
 //   const ctx = await requireAccount("proofer");          // 로그인 안 했으면 /login 으로
@@ -10,8 +11,11 @@ import { db, must, rpc } from "./db";
 //   await requirePermission(ctx, "member.invite");        // 없으면 403 화면
 // 역할은 없다. ctx.permissions 는 계정에 할당된 권한 그룹들의 합집합이고, 워크스페이스 소유자는 전부를 가진다.
 
+export type Account = { id: string; email: string; name: string | null; avatar_url: string | null; avatar_animal: string | null; avatar_color: string | null };
+export const ACCOUNT_COLS = "id,email,name,avatar_url,avatar_animal,avatar_color";
+
 export type ConsoleCtx = {
-  account: { id: string; email: string; name: string | null; avatar_url: string | null };
+  account: Account;
   workspace: { id: string; slug: string; name: string; theme: Record<string, unknown>; settings: Record<string, unknown>; owner_account_id: string | null };
   permissions: Set<string>;
   isOwner: boolean;
@@ -39,10 +43,16 @@ export async function requireAccount(wsSlug: string, next?: string): Promise<Con
   const user = await currentUser();
   if (!user) redirect(`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`);
   const email = (user.email ?? "").toLowerCase();
-  const meta = (user.user_metadata ?? {}) as { full_name?: string; name?: string; avatar_url?: string };
-  must(await db().from("accounts").upsert({
-    id: user.id, email, name: meta.full_name ?? meta.name ?? null, avatar_url: meta.avatar_url ?? null,
-  }, { onConflict: "id", ignoreDuplicates: false }).select("id").single());
+  // 이름과 사진은 처음 만들 때만 채운다. 그 뒤에는 사용자가 바꾼 값을 지키고, 이메일만 로그인 계정과 맞춘다.
+  let account = must(await db().from("accounts").select(ACCOUNT_COLS).eq("id", user.id).maybeSingle()) as Account | null;
+  if (!account) {
+    await db().from("accounts").upsert({ id: user.id, email, ...initialProfile((user.user_metadata ?? {}) as { full_name?: string; name?: string; avatar_url?: string }) },
+      { onConflict: "id", ignoreDuplicates: true });
+    account = must(await db().from("accounts").select(ACCOUNT_COLS).eq("id", user.id).single()) as Account;
+  } else if (email && account.email !== email) {
+    must(await db().from("accounts").update({ email }).eq("id", user.id).select("id"));
+    account = { ...account, email };
+  }
 
   const ws = must(await db().from("workspaces").select("id,slug,name,theme,settings,owner_account_id").eq("slug", wsSlug).maybeSingle()) as ConsoleCtx["workspace"] | null;
   if (!ws) redirect("/console");
@@ -61,7 +71,6 @@ export async function requireAccount(wsSlug: string, next?: string): Promise<Con
 
   const keys = await rpc<string[] | { account_permissions: string }[]>("account_permissions", { p_account: user.id, p_ws: ws.id });
   const permissions = new Set((keys as unknown[]).map((k) => (typeof k === "string" ? k : (k as { account_permissions: string }).account_permissions)));
-  const account = must(await db().from("accounts").select("id,email,name,avatar_url").eq("id", user.id).single()) as ConsoleCtx["account"];
   return { account, workspace: ws, permissions, isOwner, can: (k) => isOwner || permissions.has(k) };
 }
 

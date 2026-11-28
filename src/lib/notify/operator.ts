@@ -72,13 +72,16 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
 
   const mail = await loadMailCtx(ws.id, convId);
   const msgTimes = msgs.map((m) => m.created_at);
+  const accountEmail = new Map((must(await db().from("accounts").select("id,email").in("id", recipients.length ? recipients : ["00000000-0000-0000-0000-000000000000"])) as { id: string; email: string }[]).map((a) => [a.id, a.email]));
   for (const acct of recipients) {
     if (viewers.has(acct)) { report.push({ account: acct, skipped: "viewing" }); continue; }
     const subs = must(await db().from("subscriptions").select("id,adapter_id,target,notification_types").eq("workspace_id", ws.id)
       .eq("account_id", acct).eq("enabled", true)) as { id: string; adapter_id: string; target: Record<string, unknown>; notification_types: string[] }[];
     const plans: DeliveryPlan[] = subs
       .filter((x) => x.notification_types.includes(type))
+      // 메일은 구독에 적힌 주소가 아니라 계정 이메일로 보낸다(내 정보에서 바꾼다)
       .map((x) => ({ adapter: adapters.find((a) => a.id === x.adapter_id)!, target: x.target, subscriptionId: x.id }))
+      .map((p) => (p.adapter?.kind === "email" ? { ...p, target: { ...p.target, email: accountEmail.get(acct) ?? p.target.email } } : p))
       .filter((p) => !!p.adapter && p.adapter.kind !== "webhook"); // 웹훅은 아래에서 어댑터 events 로 보낸다
     if (!plans.length) { report.push({ account: acct, skipped: "no_subscription" }); continue; }
     const { row, created } = await createNotification({

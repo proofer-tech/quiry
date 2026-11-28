@@ -49,8 +49,8 @@ export async function widgetsOf(ctx: ConsoleCtx) {
 }
 
 export async function membersOf(ctx: ConsoleCtx) {
-  const rows = must(await db().from("memberships").select("account_id,status,accounts(id,email,name,avatar_url)")
-    .eq("workspace_id", ctx.workspace.id).eq("status", "active")) as unknown as { accounts: { id: string; email: string; name: string | null; avatar_url: string | null } }[];
+  const rows = must(await db().from("memberships").select("account_id,status,accounts(id,email,name,avatar_url,avatar_animal,avatar_color)")
+    .eq("workspace_id", ctx.workspace.id).eq("status", "active")) as unknown as { accounts: { id: string; email: string; name: string | null; avatar_url: string | null; avatar_animal: string | null; avatar_color: string | null } }[];
   return rows.map((r) => r.accounts).filter(Boolean);
 }
 

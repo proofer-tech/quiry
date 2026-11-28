@@ -17,8 +17,10 @@ const FRAME_ANCESTORS = [
 
 const config: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
-  // 테마 편집기의 로고 업로드(서버 액션) 본문 한도
-  experimental: { serverActions: { bodySizeLimit: "2mb" } },
+  // 로고와 내 사진 업로드(서버 액션) 본문 한도. 사진은 2MB 까지라 폼 여유를 둔다.
+  experimental: { serverActions: { bodySizeLimit: "3mb" } },
+  // 메일용 아바타 PNG 합성이 읽는 기본 그림을 함수 번들에 넣는다
+  outputFileTracingIncludes: { "/api/avatar/[id]": ["./public/avatars/**"] },
   async headers() {
     return [
       { source: "/w/:path*", headers: [{ key: "Content-Security-Policy", value: `frame-ancestors ${FRAME_ANCESTORS}` }] },

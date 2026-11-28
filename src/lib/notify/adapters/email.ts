@@ -25,12 +25,12 @@ export const emailAdapter: Adapter = {
     const now = new Date().toISOString();
     let subject: string, html: string, text: string;
     if (n.audience === "contact") {
-      const replies = (p.replies as { name: string; at: string; body: string }[] | undefined) ?? p.lines.map((b) => ({ name: p.workspace_name, at: now, body: b }));
+      const replies = (p.replies as { name: string; at: string; body: string; avatar?: string | null }[] | undefined) ?? p.lines.map((b) => ({ name: p.workspace_name, at: now, body: b, avatar: null as string | null }));
       const shown = replies.slice(-3), more = replies.length - shown.length;
       const last = replies[replies.length - 1];
       subject = `${p.workspace_name}에서 답변이 왔어요`;
       const site = m?.site || p.workspace_name;
-      const body = shown.map((r) => bubble(r.name, timeKo(r.at), r.body)).join("")
+      const body = shown.map((r) => bubble(r.name, timeKo(r.at), r.body, false, r.avatar)).join("")
         + (more > 0 ? `<p style="margin:0 0 12px;font-size:13px;color:#5B6172">외 ${more}개</p>` : "")
         + (m?.firstQuestion ? `<p style="margin:8px 0 0;padding-top:12px;border-top:1px solid #E9EBF2;font-size:13px;color:#5B6172">내 문의: ${esc(m.firstQuestion)}</p>` : "");
       const mute = m?.contactId ? { label: "이 문의 알림 끄기", url: muteUrl(m.contactId, to) } : undefined;

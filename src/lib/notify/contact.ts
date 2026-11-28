@@ -1,6 +1,6 @@
 import "server-only";
 import { db, must, type EventRow } from "../db";
-import { loadMailCtx } from "../mail";
+import { avatarMailUrl, loadMailCtx } from "../mail";
 import { signLinkKey } from "../linkkey";
 import {
   BASE_URL, adaptersOf, beginPending, createNotification, defaultDeps, deliver, finishPending, getState, loadWorkspace,
@@ -123,7 +123,7 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
   const mail = await loadMailCtx(ws.id, convId);
   const aids = [...new Set(msgs.map((m) => m.sender_account_id).filter(Boolean))] as string[];
   const accs = aids.length ? ((await db().from("accounts").select("id,name").in("id", aids)).data ?? []) as { id: string; name: string | null }[] : [];
-  const replies = msgs.map((m) => ({ name: accs.find((a) => a.id === m.sender_account_id)?.name ?? ws.name, at: m.created_at, body: m.body.slice(0, 1000) }));
+  const replies = msgs.map((m) => ({ name: accs.find((a) => a.id === m.sender_account_id)?.name ?? ws.name, at: m.created_at, body: m.body.slice(0, 1000), avatar: m.sender_account_id && accs.some((a) => a.id === m.sender_account_id) ? avatarMailUrl(m.sender_account_id) : null }));
   const { row, created } = await createNotification({
     workspace_id: ws.id, type: "message.from_operator", audience: "contact", conversation_id: convId,
     recipient_account_id: null, recipient_contact_id: conv.contact_id,
