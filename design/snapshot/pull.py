@@ -12,7 +12,7 @@
 하는 일
 1. 보드(`*.dc.html`)를 boards/ 로 복사한다
 2. canvas.json 을 그 보드, 순서, 메모만 남겨 boards/canvas.json 으로 쓴다. `page` 키와 `pages` 는 지운다
-3. 보드가 참조하는 assets/, ds/ 파일과, 그 CSS 가 url() 로 참조하는 파일을 boards/ 아래 같은 경로로 복사한다
+3. 보드가 참조하는 assets/, ds/ 파일, 캔버스 에셋(/_blob/<id>, 받은 디렉터리의 _blob/<id>), 그 CSS 가 url() 로 참조하는 파일을 boards/ 아래 같은 경로로 복사한다
 4. SOURCE.json 에 캔버스 주소, 버전, 페이지, 떠 온 시각을 적는다
 
 boards/ 는 매번 비우고 다시 쓴다. 스냅샷은 캔버스의 사본이라 손으로 고친 내용이 남으면 안 된다.
@@ -29,7 +29,7 @@ BOARDS = HERE / "boards"
 SOURCE = HERE / "SOURCE.json"
 CANVAS_URL = "https://claude.ai/artifact/VGHq7g8mgWNKpc2szPSzue"
 EXCLUDE = {"Decisions.dc.html"}  # 2026-11-28 결정 기록 보드. 지금 기하(quiry DS)와 다른 옛 선택지가 있어 넣지 않는다
-REF = re.compile(r"""(?:assets|ds)/[^"'()\s>]+""")
+REF = re.compile(r"""(?:assets|ds)/[^"'()\s>]+|/_blob/[0-9a-f]+""")
 CSS_URL = re.compile(r"""url\(\s*["']?([^"')]+)["']?\s*\)""")
 
 
@@ -39,7 +39,7 @@ def refs_of(src, names):
     for n in names:
         todo += REF.findall((src / n).read_text())
     while todo:
-        r = todo.pop()
+        r = todo.pop().lstrip("/")  # /_blob/<id> 는 캔버스 에셋. boards/_blob/<id> 로 둔다
         if r in out:
             continue
         out.add(r)

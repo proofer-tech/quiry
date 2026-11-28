@@ -5,51 +5,51 @@
 <title>런처 상태</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
-<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/components/bundle.css">
 </head>
 <body>
 <x-dc>
 <helmet>
 <style>
 body{margin:0}
+.ql{--p:#344FE0;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--page:#F8F8F8;
+  width:400px;height:300px;box-sizing:border-box;padding:24px;display:flex;flex-direction:column;gap:22px;background:var(--page);font-family:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.ql *{box-sizing:border-box}
+.ql h1{margin:0;font-size:15px;font-weight:700;letter-spacing:-0.02em}
+.ql p{margin:0}
+.ql-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start}
+.ql-cell{display:flex;flex-direction:column;align-items:center;gap:14px}
+.ql-cap{font-size:13.5px;color:var(--sub)}
+.ql-wrap{position:relative;display:inline-flex}
+.l{position:relative;width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;background:var(--p);color:#fff;box-shadow:0 10px 24px -10px rgba(20,30,80,.45);display:flex;align-items:center;justify-content:center;padding:0;transition:background .18s}
+.l svg{width:30px;height:30px}
+.l:focus-visible,.l.is-focus{outline:2px solid var(--p);outline-offset:2px}
+.l.o{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line),0 18px 50px -22px rgba(20,30,80,.34)}
+.l.o svg{width:22px;height:22px}
+.b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;box-sizing:border-box;border-radius:10px;background:#fff;color:var(--p);box-shadow:0 0 0 1.6px var(--p);font-size:12px;font-weight:700;line-height:20px;text-align:center;padding:0 6px;font-variant-numeric:tabular-nums}
+.ql-note{font-size:13.5px;line-height:1.5;color:var(--sub)}
 </style>
 </helmet>
-<div style="width: 400px; height: 300px; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 22px; background: var(--bg-page); font-family: var(--font-kr); color: var(--fg-1);">
-  <h1 style="margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.02em;">런처 56px, 화면 오른쪽 아래 24px</h1>
-  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start;">
-
-    <div style="display: flex; flex-direction: column; align-items: center; gap: 14px;">
-      <button aria-label="문의하기 열기" style="display: grid; place-items: center; width: 56px; height: 56px; border: none; border-radius: 50%; background: var(--color-blue-600); color: var(--fg-on-brand); box-shadow: var(--shadow-brand);">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
-      </button>
-      <span style="font-size: 13.5px; color: var(--fg-2);">닫힘</span>
+<div class="ql">
+  <h1>런처 56px, 화면 오른쪽 아래 24px</h1>
+  <div class="ql-grid">
+    <div class="ql-cell">
+      <button type="button" class="l" aria-label="문의하기" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M 19.3 8.6 L 19.3 16.2 L 15.4 16.2 L 15.4 15.3 C 14.3 15.9 13.1 16.2 11.8 16.2 C 7.6 16.2 4.3 12.8 4.3 8.6 C 4.3 4.3 7.6 0.9 11.8 0.9 C 15.9 0.9 19.3 4.3 19.3 8.6 Z M 15.4 8.6 C 15.4 5.6 13.8 3.2 11.8 3.2 C 9.8 3.2 8.2 5.6 8.2 8.6 C 8.2 11.5 9.8 13.9 11.8 13.9 C 13.8 13.9 15.4 11.5 15.4 8.6 Z M 19.7 20.7 C 19.7 21.9 18.6 23 17.3 23 C 16 23 15 21.9 15 20.7 C 15 19.4 16 18.3 17.3 18.3 C 18.6 18.3 19.7 19.4 19.7 20.7 Z"/></svg></button>
+      <span class="ql-cap">닫힘</span>
     </div>
-
-    <div style="display: flex; flex-direction: column; align-items: center; gap: 14px;">
-      <span style="position: relative; display: inline-flex;">
-        <button aria-label="문의하기 열기, 새 답변 2개" style="display: grid; place-items: center; width: 56px; height: 56px; border: none; border-radius: 50%; background: var(--color-blue-600); color: var(--fg-on-brand); box-shadow: var(--shadow-brand);">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
-        </button>
-        <span aria-hidden="true" style="position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 6px; border-radius: var(--radius-pill); background: var(--bg-surface); color: var(--color-blue-600); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; box-shadow: 0 0 0 1.6px var(--color-blue-600); font-variant-numeric: tabular-nums;">2</span>
-      </span>
-      <span style="font-size: 13.5px; color: var(--fg-2);">새 답변</span>
+    <div class="ql-cell">
+      <button type="button" class="l" aria-label="문의하기, 새 답변 2개" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M 19.3 8.6 L 19.3 16.2 L 15.4 16.2 L 15.4 15.3 C 14.3 15.9 13.1 16.2 11.8 16.2 C 7.6 16.2 4.3 12.8 4.3 8.6 C 4.3 4.3 7.6 0.9 11.8 0.9 C 15.9 0.9 19.3 4.3 19.3 8.6 Z M 15.4 8.6 C 15.4 5.6 13.8 3.2 11.8 3.2 C 9.8 3.2 8.2 5.6 8.2 8.6 C 8.2 11.5 9.8 13.9 11.8 13.9 C 13.8 13.9 15.4 11.5 15.4 8.6 Z M 19.7 20.7 C 19.7 21.9 18.6 23 17.3 23 C 16 23 15 21.9 15 20.7 C 15 19.4 16 18.3 17.3 18.3 C 18.6 18.3 19.7 19.4 19.7 20.7 Z"/></svg><span class="b" aria-hidden="true">2</span></button>
+      <span class="ql-cap">새 답변</span>
     </div>
-
-    <div style="display: flex; flex-direction: column; align-items: center; gap: 14px;">
-      <button aria-label="문의하기 열기" style="display: grid; place-items: center; width: 56px; height: 56px; border: none; border-radius: 50%; background: var(--color-blue-600); color: var(--fg-on-brand); box-shadow: var(--shadow-brand); outline: 2px solid var(--ring); outline-offset: 2px;">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
-      </button>
-      <span style="font-size: 13.5px; color: var(--fg-2);">키보드 포커스</span>
+    <div class="ql-cell">
+      <button type="button" class="l is-focus" aria-label="문의하기" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M 19.3 8.6 L 19.3 16.2 L 15.4 16.2 L 15.4 15.3 C 14.3 15.9 13.1 16.2 11.8 16.2 C 7.6 16.2 4.3 12.8 4.3 8.6 C 4.3 4.3 7.6 0.9 11.8 0.9 C 15.9 0.9 19.3 4.3 19.3 8.6 Z M 15.4 8.6 C 15.4 5.6 13.8 3.2 11.8 3.2 C 9.8 3.2 8.2 5.6 8.2 8.6 C 8.2 11.5 9.8 13.9 11.8 13.9 C 13.8 13.9 15.4 11.5 15.4 8.6 Z M 19.7 20.7 C 19.7 21.9 18.6 23 17.3 23 C 16 23 15 21.9 15 20.7 C 15 19.4 16 18.3 17.3 18.3 C 18.6 18.3 19.7 19.4 19.7 20.7 Z"/></svg></button>
+      <span class="ql-cap">키보드 포커스</span>
     </div>
-
-    <div style="display: flex; flex-direction: column; align-items: center; gap: 14px;">
-      <button aria-label="문의하기 닫기" style="display: grid; place-items: center; width: 56px; height: 56px; border: 1.6px solid var(--border-soft); border-radius: 50%; background: var(--bg-surface); color: var(--fg-1); box-shadow: var(--shadow-raised);">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
-      <span style="font-size: 13.5px; color: var(--fg-2);">열림</span>
+    <div class="ql-cell">
+      <button type="button" class="l o" aria-label="닫기" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <span class="ql-cap">열림</span>
     </div>
   </div>
-  <p style="margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--fg-2); word-break: keep-all;">패널은 런처 위 16px에 400 x 최대 700으로 뜨고, 모서리 26px, 그림자 shadow-raised 한 단계입니다. 모바일에서는 화면 전체를 씁니다.</p>
+  <p class="ql-note">패널은 런처 위 16px에 400 x 최대 700으로 뜨고, 모서리 16px, 1px 테두리와 떠 있는 그림자 한 단계입니다. 모바일에서는 화면 전체를 씁니다.</p>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":400,"height":300}}'>

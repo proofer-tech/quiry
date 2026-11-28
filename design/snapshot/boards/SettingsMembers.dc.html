@@ -5,152 +5,240 @@
 <title>콘솔 설정 권한 그룹</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
-<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/components/bundle.css">
 </head>
 <body>
 <x-dc>
 <helmet>
 <style>
 body{margin:0}
-a{color:var(--fg-link)}a:hover{color:var(--color-blue-deep)}
-.qc-rail{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--radius-nav);color:var(--fg-2);text-decoration:none}
-.qc-rail:hover{background:var(--bg-muted);color:var(--fg-1)}
-.qc-rail[aria-current="page"]{background:var(--bg-accent);color:var(--fg-accent)}
-.qg-item{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:var(--radius-field);color:inherit;text-decoration:none}
-.qg-item:hover{background:var(--bg-muted)}
-.qg-item[aria-current="true"]{background:var(--bg-accent)}
-.qg-item:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.qc{--q-primary:#344FE0;--q-primary-hover:#0020B6;--q-primary-soft:#EEF2FF;--q-on-primary:#FFFFFF;--q-ink:#0B1020;--q-ink-sub:#5B6172;--q-surface:#FFFFFF;--q-surface-soft:#F6F7FA;--q-page:#F8F8F8;--q-line:#E9EBF2;--q-line-strong:#CDD6FF;--q-line-input:#8A90A2;--q-success:#2C7A47;--q-success-soft:#E7F6EC;--q-danger:#B42318;--q-danger-soft:#FDECEB;--q-danger-fill:#D92D20;--q-memo:#9A6400;--q-memo-soft:#FFF3E0;
+  --q-radius-control:8px;--q-radius-card:12px;--q-radius-panel:16px;--q-radius-field:8px;--q-radius-item:8px;--q-radius-chip:6px;--q-radius-bubble:12px;
+  --q-font:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --q-line-w:1px;--q-line-strong-w:2px;--q-hair:1px;--q-shadow-pop:0 18px 50px -22px rgba(20,30,80,.34);
+  --q-fs-meta:12px;--q-fs-help:13.5px;--q-fs-ui:14px;--q-fs-bubble:14.5px;--q-fs-input:15px;--q-fs-title:17px;--q-fs-page:24px;--q-tracking-tight:-0.02em;--q-control-sm:36px;--q-control:44px;--q-duration:180ms;
+  font-family:var(--q-font);color:var(--q-ink);font-size:var(--q-fs-ui);line-height:1.5;-webkit-font-smoothing:antialiased;word-break:keep-all;
+  display:grid;grid-template-columns:64px minmax(0,1fr);min-height:1440px;background:var(--q-page)}
+:where(.qc) *{box-sizing:border-box}
+:where(.qc) :where(button,input,textarea,select){font:inherit;color:inherit}
+:where(.qc) :where(a){color:inherit;text-decoration:none}
+:where(.qc) :where(h1,h2,h3){margin:0;letter-spacing:var(--q-tracking-tight);font-weight:700}
+:where(.qc) :where(p,dl,fieldset){margin:0}
+.q-num{font-variant-numeric:tabular-nums}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.qc :focus-visible{outline:2px solid var(--q-primary);outline-offset:2px}
+.qc-main{min-width:0;height:1440px;overflow:hidden;padding:8px 8px 8px 0}
+.q-rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.q-rail-logo{display:grid;place-items:center;width:32px;height:32px;margin-bottom:10px;border-radius:var(--q-radius-item);background:var(--q-primary);color:var(--q-on-primary);font-size:var(--q-fs-ui);font-weight:700;overflow:hidden}
+.q-rail-item{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:var(--q-radius-item);color:var(--q-ink-sub);transition:background-color var(--q-duration),color var(--q-duration)}
+.q-rail-item svg{width:20px;height:20px}
+.q-rail-item:hover{background:var(--q-surface-soft);color:var(--q-ink)}
+.q-rail-item[aria-current="page"]{background:var(--q-primary-soft);color:var(--q-primary-hover)}
+.q-rail-item:focus-visible{outline-offset:-2px}
+.q-rail-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--q-primary);box-shadow:0 0 0 2px var(--q-page)}
+.q-rail-spacer{flex:1}
+.q-me{position:relative;margin-top:6px}
+.q-card{background:var(--q-surface);border:var(--q-line-w) solid var(--q-line);border-radius:var(--q-radius-card)}
+.q-shell{height:100%;min-height:0;display:flex;overflow:hidden}
+.q-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:var(--q-control-sm);padding:0 14px;border:0;border-radius:var(--q-radius-control);background:var(--q-primary);color:var(--q-on-primary);font-size:var(--q-fs-ui);font-weight:700;white-space:nowrap;cursor:pointer;transition:background-color var(--q-duration),box-shadow var(--q-duration)}
+.q-btn svg{width:16px;height:16px;flex:none}
+.q-btn:hover{background:var(--q-primary-hover)}
+.q-btn:disabled{opacity:.5;cursor:not-allowed}
+.q-btn.outline{background:var(--q-surface);color:var(--q-ink);box-shadow:inset 0 0 0 var(--q-line-w) var(--q-line-input)}
+.q-btn.outline:hover{background:var(--q-surface-soft)}
+.q-btn.ghost{background:transparent;color:var(--q-ink)}
+.q-btn.ghost:hover{background:var(--q-surface-soft)}
+.q-btn.danger{background:transparent;color:var(--q-danger)}
+.q-btn.danger:hover{background:var(--q-danger-soft)}
+.q-input{width:100%;height:40px;padding:0 12px;border:var(--q-line-w) solid var(--q-line-input);border-radius:var(--q-radius-control);background:var(--q-surface);color:var(--q-ink);font-size:var(--q-fs-ui);transition:border-color var(--q-duration)}
+.q-input:hover{border-color:var(--q-ink-sub)}
+.q-input:focus-visible{border-color:var(--q-primary)}
+.q-input.sm{height:var(--q-control-sm);padding:0 12px}
+select.q-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;width:auto}
+.q-sel{position:relative;display:inline-flex;min-width:0}
+.q-sel>select.q-input{padding-right:36px}
+.q-sel>svg{position:absolute;right:12px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--q-ink-sub);pointer-events:none}
+.q-search{display:flex;align-items:center;gap:8px;height:var(--q-control-sm);padding:0 12px;border:var(--q-line-w) solid var(--q-line-input);border-radius:var(--q-radius-control);background:var(--q-surface);color:var(--q-ink-sub)}
+.q-search:focus-within{outline:2px solid var(--q-primary);outline-offset:2px;border-color:var(--q-primary)}
+.q-search svg{width:16px;height:16px;flex:none}
+.q-search input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:none;background:transparent;color:var(--q-ink);font-size:var(--q-fs-ui)}
+.q-search input::placeholder{color:var(--q-ink-sub)}
+.q-kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:var(--q-radius-chip);background:var(--q-surface-soft);box-shadow:inset 0 0 0 var(--q-hair) var(--q-line);color:var(--q-ink-sub);font-family:inherit;font-size:11px;font-weight:700}
+.q-chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--q-radius-chip);font-size:var(--q-fs-meta);font-weight:700;white-space:nowrap;background:var(--q-surface-soft);color:var(--q-ink-sub)}
+.q-chip.success{background:var(--q-success-soft);color:var(--q-success)}
+.q-chip.dot::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.q-tabs{display:flex;align-items:stretch;gap:20px;border-bottom:var(--q-line-w) solid var(--q-line)}
+.q-tabs.fill>.q-tab{flex:1}
+.q-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 2px;margin-bottom:-1px;border:0;border-bottom:var(--q-line-strong-w) solid transparent;border-radius:0;background:none;color:var(--q-ink-sub);font-size:var(--q-fs-ui);white-space:nowrap;cursor:pointer;transition:color var(--q-duration),border-color var(--q-duration)}
+.q-tab:hover{color:var(--q-ink)}
+.q-tab[aria-selected="true"],.q-tab[aria-current="page"]{border-bottom-color:var(--q-primary);color:var(--q-ink);font-weight:700}
+.q-tab:focus-visible{outline-offset:-2px}
+.q-side{flex:0 0 216px;padding:16px 10px;background:var(--q-surface-soft);border-right:var(--q-line-w) solid var(--q-line);overflow-y:auto}
+.q-side>h1,.q-side>h2{padding:4px 10px 12px;font-size:var(--q-fs-title)}
+.q-side-group{display:flex;flex-direction:column;gap:2px}
+.q-side-label{padding:18px 12px 6px;font-size:var(--q-fs-meta);font-weight:700;color:var(--q-ink-sub)}
+.q-nav-item{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 12px;border-radius:var(--q-radius-item);color:var(--q-ink-sub);font-size:var(--q-fs-ui);transition:background-color var(--q-duration),color var(--q-duration)}
+.q-nav-item:hover{background:var(--q-surface);color:var(--q-ink)}
+.q-nav-item[aria-current="page"]{background:var(--q-primary-soft);color:var(--q-primary-hover);font-weight:700}
+.q-nav-item:focus-visible{outline-offset:-2px}
+.q-fav{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:var(--q-radius-chip);background:var(--q-surface);box-shadow:inset 0 0 0 var(--q-line-w) var(--q-line);color:var(--q-ink-sub);font-size:11px;font-weight:700;line-height:1;overflow:hidden}
+.q-fav img{width:16px;height:16px;object-fit:contain}
+.q-nav-item>span:not(.q-fav):not(.n){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-nav-item .n{margin-left:auto;font-size:var(--q-fs-meta);font-weight:700;font-variant-numeric:tabular-nums}
+.q-av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--q-primary-soft);color:var(--q-primary-hover);font-size:13px;font-weight:700;line-height:1;overflow:hidden}
+.q-av.sm{width:28px;height:28px;font-size:11px}
+.q-av.lg{width:48px;height:48px;font-size:16px}
+.q-muted{color:var(--q-ink-sub);font-size:var(--q-fs-help)}
+.q-none{color:var(--q-ink-sub)}
+.q-ok-mark{display:inline-flex;vertical-align:-2px;margin-left:6px;color:var(--q-success)}
+.q-ok-mark svg{width:14px;height:14px}
+.q-me summary{list-style:none;cursor:pointer;border-radius:50%}
+.q-me summary::-webkit-details-marker{display:none}
+.q-settings{flex:1;min-width:0;overflow-y:auto;padding:32px 40px 64px}
+.q-settings>.wrap{max-width:960px;display:flex;flex-direction:column}
+.q-settings h1{font-size:var(--q-fs-page)}
+.q-settings .q-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:24px}
+.q-settings .q-head>div{display:flex;flex-direction:column;gap:6px;max-width:640px}
+.q-split{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.q-glist{flex:0 0 240px;display:flex;flex-direction:column;gap:2px}
+.q-gitem{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:var(--q-radius-field)}
+.q-gitem:hover{background:var(--q-surface-soft)}
+.q-gitem[aria-current="true"]{background:var(--q-primary-soft)}
+.q-gitem b{font-size:var(--q-fs-ui)}
+.q-gitem small{font-size:var(--q-fs-meta);color:var(--q-ink-sub);font-variant-numeric:tabular-nums}
+.q-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.q-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.q-field>.lbl{font-size:var(--q-fs-ui);font-weight:700}
+.q-fieldset{margin:0;min-width:0;padding:16px 20px;border:var(--q-line-w) solid var(--q-line);border-radius:var(--q-radius-card);display:flex;flex-direction:column;gap:2px}
+.q-fieldset>legend{margin-left:-6px;padding:0 6px;font-size:var(--q-fs-ui);font-weight:700}
+.q-fieldset>legend span{font-weight:400;color:var(--q-ink-sub);font-variant-numeric:tabular-nums}
+.q-check{display:flex;align-items:center;gap:10px;min-height:32px;font-size:var(--q-fs-ui);cursor:pointer}
+.q-check input[type="checkbox"]{width:18px;height:18px;margin:0;flex:none;accent-color:var(--q-primary);cursor:pointer}
+.q-check.perm{align-items:flex-start;padding:6px 0}
+.q-check.perm input{margin-top:2px}
+.q-check-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.q-check code{color:var(--q-ink-sub);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:var(--q-fs-meta);overflow-wrap:anywhere}
+.q-note{padding:12px 16px;border-radius:var(--q-radius-field);background:var(--q-surface-soft);color:var(--q-ink);font-size:var(--q-fs-help);line-height:1.5}
+.q-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.q-actions .end{margin-left:auto}
+@media (max-width:900px){.q-shell{flex-direction:column;overflow-y:auto}.q-shell>.q-side{flex:none;display:flex;flex-wrap:wrap;gap:4px;border-right:0;border-bottom:var(--q-line-w) solid var(--q-line)}.q-shell>.q-side>h2,.q-shell>.q-side .q-side-label{display:none}.q-shell>.q-side .q-side-group{flex-direction:row;flex-wrap:wrap}.q-settings{padding:24px 20px 48px;overflow:visible}.q-checks{grid-template-columns:1fr}}
 </style>
 </helmet>
-<div style="box-sizing: border-box; min-height: 1000px; display: flex; flex-wrap: wrap; background: var(--bg-page); font-family: var(--font-kr); color: var(--fg-1); word-break: keep-all;">
-
-  <nav aria-label="콘솔 메뉴" style="flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0;">
-    <span class="sidebar-logo" aria-label="프루퍼 워크스페이스" style="margin-bottom: 10px;">p</span>
-    <a class="qc-rail" href="ConsoleInbox.dc.html" aria-label="받은 문의">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg>
-    </a>
-    <a class="qc-rail" href="ConsoleContacts.dc.html" aria-label="고객">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
-    </a>
-    <span style="flex: 1;"></span>
-    <a class="qc-rail" href="SettingsTheme.dc.html" aria-current="page" aria-label="설정">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
-    </a>
-    <span class="avatar avatar-sm" aria-label="내 계정, 이지원" style="margin-top: 6px;">이</span>
+<div class="qc">
+  <nav class="q-rail" aria-label="콘솔 메뉴">
+    <a class="q-rail-logo" href="ConsoleInbox.dc.html" aria-label="프루퍼, 받은 문의"><span aria-hidden="true">프</span></a>
+    <a class="q-rail-item" href="ConsoleInbox.dc.html" aria-label="받은 문의"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></a>
+    <a class="q-rail-item" href="ConsoleContacts.dc.html" aria-label="고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></a>
+    <div class="q-rail-spacer"></div>
+    <a class="q-rail-item" href="SettingsGeneral.dc.html" aria-current="page" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+    <details class="q-me"><summary aria-label="내 계정, 이지원"><span class="q-av sm">이</span></summary></details>
   </nav>
 
-  <div style="flex: 999 1 1000px; min-width: 0; padding: 8px 8px 8px 0;">
-    <div style="box-sizing: border-box; min-height: 984px; display: flex; flex-wrap: wrap; background: var(--bg-surface); border: 1.6px solid var(--border-soft); border-radius: var(--radius-md); overflow: hidden;">
-
-      <aside style="flex: 0 0 216px; box-sizing: border-box; padding: 16px 10px; background: var(--bg-muted); border-right: 1.6px solid var(--border-soft);" aria-label="설정 메뉴">
-        <h1 style="margin: 0; padding: 4px 10px 12px; font-size: 17px; font-weight: 700; letter-spacing: -0.02em;">설정</h1>
-        <div style="display: flex; flex-direction: column; gap: 2px;">
-          <a class="sidebar-item" href="#" style="min-height: 36px;">일반</a>
-          <a class="sidebar-item" href="#" style="min-height: 36px;">위젯과 설치</a>
-          <a class="sidebar-item" href="SettingsTheme.dc.html" style="min-height: 36px;">테마</a>
-          <a class="sidebar-item" href="#" style="min-height: 36px;">알림</a>
-        </div>
-        <div class="sidebar-label">사람</div>
-        <div style="display: flex; flex-direction: column; gap: 2px;">
-          <a class="sidebar-item" href="SettingsMembers.dc.html" style="min-height: 36px;">멤버</a>
-          <a class="sidebar-item" href="SettingsMembers.dc.html" aria-current="page" style="min-height: 36px;">권한 그룹</a>
-          <a class="sidebar-item" href="#" style="min-height: 36px;">API 토큰</a>
-        </div>
-      </aside>
-
-      <div style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 24px; padding: 32px 40px;">
-        <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px;">
-          <div style="display: flex; flex-direction: column; gap: 6px;">
-            <h2 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em;">권한 그룹</h2>
-            
+  <div class="qc-main">
+    <div class="q-card q-shell">
+      <nav class="q-side" aria-label="설정 메뉴">
+        <h2>설정</h2>
+        <div>
+          <div class="q-side-group">
+            <a class="q-nav-item" href="SettingsGeneral.dc.html"><span>일반</span></a>
+            <a class="q-nav-item" href="SettingsWidgets.dc.html"><span>위젯과 설치</span></a>
+            <a class="q-nav-item" href="SettingsTheme.dc.html"><span>테마</span></a>
+            <a class="q-nav-item" href="SettingsNotifications.dc.html"><span>알림</span></a>
           </div>
-          <button type="button" class="btn btn-outline btn-sm">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 그룹
-          </button>
-        </header>
-
-        <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start;">
-          <nav aria-label="권한 그룹 목록" style="flex: 0 0 240px; display: flex; flex-direction: column; gap: 2px;">
-            <a class="qg-item" href="#">
-              <span style="font-size: 14px; font-weight: 700;">전체 권한</span>
-              <span style="font-size: 12px; color: var(--fg-2); font-variant-numeric: tabular-nums;">권한 28개 · 멤버 0명</span>
-            </a>
-            <a class="qg-item" href="#" aria-current="true">
-              <span style="font-size: 14px; font-weight: 700;">상담</span>
-              <span style="font-size: 12px; color: var(--fg-2); font-variant-numeric: tabular-nums;">권한 11개 · 멤버 0명</span>
-            </a>
-          </nav>
-
-          <form style="flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px;">
-            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;">
-              <label class="field"><span class="field-label">그룹 이름</span><input class="input" value="상담" style="height: 40px; font-size: 14px;"></label>
-              <label class="field"><span class="field-label">설명</span><input class="input" value="문의 보기, 답장, 메모, 상태, 고객 보기" style="height: 40px; font-size: 14px;"></label>
-            </div>
-            <div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: var(--radius-field); background: var(--bg-muted); font-size: 14px;">
-              <span style="color: var(--fg-2);">멤버</span><span style="font-weight: 700;">없음</span>
-              <button type="button" class="btn btn-ghost btn-sm" style="margin-left: auto;">멤버 추가</button>
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start;">
-              <fieldset style="margin: 0; padding: 16px 20px; border: 1.6px solid var(--border-soft); border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
-                <legend style="padding: 0 6px; margin-left: -6px; font-size: 14px; font-weight: 700;">문의 <span style="font-weight: 400; color: var(--fg-2); font-variant-numeric: tabular-nums;">5/7</span></legend>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox" checked><span style="font-size: 14px;">모든 문의 보기</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">conversation.read.all</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">내 담당 문의 보기</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">conversation.read.assigned</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox" checked><span style="font-size: 14px;">고객에게 답장</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">conversation.reply</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox" checked><span style="font-size: 14px;">내부 메모 쓰기</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">conversation.note</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox" checked><span style="font-size: 14px;">담당자 지정</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">conversation.assign</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox" checked><span style="font-size: 14px;">문의 상태 바꾸기</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">conversation.status</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">문의 삭제</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">conversation.delete</code></label>
-              </fieldset>
-              <fieldset style="margin: 0; padding: 16px 20px; border: 1.6px solid var(--border-soft); border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
-                <legend style="padding: 0 6px; margin-left: -6px; font-size: 14px; font-weight: 700;">고객 <span style="font-weight: 400; color: var(--fg-2); font-variant-numeric: tabular-nums;">3/6</span></legend>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox" checked><span style="font-size: 14px;">고객 보기</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">contact.read</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox" checked><span style="font-size: 14px;">연락처 전체 보기</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">contact.pii.read</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox" checked><span style="font-size: 14px;">고객 정보 수정</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">contact.edit</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">고객 합치기</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">contact.merge</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">고객 내보내기</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">contact.export</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">고객 삭제</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">contact.delete</code></label>
-              </fieldset>
-              <fieldset style="margin: 0; padding: 16px 20px; border: 1.6px solid var(--border-soft); border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
-                <legend style="padding: 0 6px; margin-left: -6px; font-size: 14px; font-weight: 700;">위젯과 테마 <span style="font-weight: 400; color: var(--fg-2); font-variant-numeric: tabular-nums;">1/3</span></legend>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox" checked><span style="font-size: 14px;">위젯 설정 보기</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">widget.read</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">위젯 관리</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">widget.manage</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">테마 수정</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">theme.manage</code></label>
-              </fieldset>
-              <fieldset style="margin: 0; padding: 16px 20px; border: 1.6px solid var(--border-soft); border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
-                <legend style="padding: 0 6px; margin-left: -6px; font-size: 14px; font-weight: 700;">알림 <span style="font-weight: 400; color: var(--fg-2); font-variant-numeric: tabular-nums;">1/3</span></legend>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox" checked><span style="font-size: 14px;">내 알림 설정</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">notification.subscribe.self</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">알림 규칙 관리</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">notification.rule.manage</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">알림 채널 관리</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">notification.adapter.manage</code></label>
-              </fieldset>
-              <fieldset style="margin: 0; padding: 16px 20px; border: 1.6px solid var(--border-soft); border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
-                <legend style="padding: 0 6px; margin-left: -6px; font-size: 14px; font-weight: 700;">멤버와 권한 <span style="font-weight: 400; color: var(--fg-2); font-variant-numeric: tabular-nums;">1/5</span></legend>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox" checked><span style="font-size: 14px;">멤버 보기</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">member.read</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">멤버 초대</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">member.invite</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">멤버 내보내기</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">member.remove</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">권한 그룹 관리</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">permission_group.manage</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">멤버 권한 지정</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">permission_group.assign</code></label>
-              </fieldset>
-              <fieldset style="margin: 0; padding: 16px 20px; border: 1.6px solid var(--border-soft); border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 4px; min-width: 0;">
-                <legend style="padding: 0 6px; margin-left: -6px; font-size: 14px; font-weight: 700;">워크스페이스 <span style="font-weight: 400; color: var(--fg-2); font-variant-numeric: tabular-nums;">0/4</span></legend>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">워크스페이스 설정</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">workspace.settings</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">API 토큰 관리</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">api_token.manage</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">활동 기록 보기</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">audit.read</code></label>
-                <label class="field-row" style="align-items: center; min-height: 32px;"><input type="checkbox" class="checkbox"><span style="font-size: 14px;">워크스페이스 삭제</span><code style="margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--fg-2);">workspace.delete</code></label>
-              </fieldset>
-            </div>
-            <footer style="display: flex; align-items: center; gap: 8px; padding-top: 4px;">
-              <button type="button" class="btn btn-primary btn-sm">저장</button>
-              <button type="button" class="btn btn-ghost btn-sm" style="color: var(--fg-destructive);">그룹 삭제</button>
-              <span style="margin-left: auto; font-size: 13px; color: var(--fg-2); font-variant-numeric: tabular-nums;">28개 중 11개 선택</span>
-            </footer>
-          </form>
         </div>
-      </div>
+        <div>
+          <div class="q-side-label">사람</div>
+          <div class="q-side-group">
+            <a class="q-nav-item" href="SettingsMemberList.dc.html"><span>멤버</span></a>
+            <a class="q-nav-item" href="SettingsMembers.dc.html" aria-current="page"><span>권한 그룹</span></a>
+            <a class="q-nav-item" href="SettingsTokens.dc.html"><span>API 토큰</span></a>
+          </div>
+        </div>
+      </nav>
+      <main class="q-settings">
+        <div class="wrap">
+          <header class="q-head">
+            <div><h1>권한 그룹</h1></div>
+            <a class="q-btn outline" href="SettingsMembers.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 그룹</a>
+          </header>
+
+          <div class="q-split">
+            <nav class="q-glist" aria-label="권한 그룹 목록">
+              <a class="q-gitem" href="SettingsMembers.dc.html"><b>전체 권한</b><small>권한 28개 · 멤버 0명</small></a>
+              <a class="q-gitem" href="SettingsMembers.dc.html" aria-current="true"><b>상담</b><small>권한 11개 · 멤버 0명</small></a>
+            </nav>
+
+            <form style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px;">
+              <div class="q-checks">
+                <label class="q-field"><span class="lbl">그룹 이름</span><input class="q-input" name="name" value="상담" maxlength="60"></label>
+                <label class="q-field"><span class="lbl">설명</span><input class="q-input" name="description" value="문의 보기, 답장, 메모, 상태, 고객 보기" maxlength="200"></label>
+              </div>
+              <div class="q-note" style="display: flex; align-items: center; gap: 10px; padding-top: 6px; padding-bottom: 6px; font-size: 14px;">
+                <span style="color: var(--q-ink-sub);">멤버</span><span style="font-weight: 700;">없음</span>
+                <button type="button" class="q-btn ghost" style="margin-left: auto;">멤버 추가</button>
+              </div>
+              <div class="q-checks">
+                <fieldset class="q-fieldset">
+                  <legend>문의 <span>5/7</span></legend>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="conversation.read.all" checked><span class="q-check-text"><span>모든 문의 보기</span><code>conversation.read.all</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="conversation.read.assigned"><span class="q-check-text"><span>내 담당 문의 보기</span><code>conversation.read.assigned</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="conversation.reply" checked><span class="q-check-text"><span>고객에게 답장</span><code>conversation.reply</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="conversation.note" checked><span class="q-check-text"><span>내부 메모 쓰기</span><code>conversation.note</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="conversation.assign" checked><span class="q-check-text"><span>담당자 지정</span><code>conversation.assign</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="conversation.status" checked><span class="q-check-text"><span>문의 상태 바꾸기</span><code>conversation.status</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="conversation.delete"><span class="q-check-text"><span>문의 삭제</span><code>conversation.delete</code></span></label>
+                </fieldset>
+                <fieldset class="q-fieldset">
+                  <legend>고객 <span>3/6</span></legend>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="contact.read" checked><span class="q-check-text"><span>고객 보기</span><code>contact.read</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="contact.pii.read" checked><span class="q-check-text"><span>연락처 전체 보기</span><code>contact.pii.read</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="contact.edit" checked><span class="q-check-text"><span>고객 정보 수정</span><code>contact.edit</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="contact.merge"><span class="q-check-text"><span>고객 합치기</span><code>contact.merge</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="contact.export"><span class="q-check-text"><span>고객 내보내기</span><code>contact.export</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="contact.delete"><span class="q-check-text"><span>고객 삭제</span><code>contact.delete</code></span></label>
+                </fieldset>
+                <fieldset class="q-fieldset">
+                  <legend>위젯과 테마 <span>1/3</span></legend>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="widget.read" checked><span class="q-check-text"><span>위젯 설정 보기</span><code>widget.read</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="widget.manage"><span class="q-check-text"><span>위젯 관리</span><code>widget.manage</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="theme.manage"><span class="q-check-text"><span>테마 수정</span><code>theme.manage</code></span></label>
+                </fieldset>
+                <fieldset class="q-fieldset">
+                  <legend>알림 <span>1/3</span></legend>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="notification.subscribe.self" checked><span class="q-check-text"><span>내 알림 설정</span><code>notification.subscribe.self</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="notification.rule.manage"><span class="q-check-text"><span>알림 규칙 관리</span><code>notification.rule.manage</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="notification.adapter.manage"><span class="q-check-text"><span>알림 채널 관리</span><code>notification.adapter.manage</code></span></label>
+                </fieldset>
+                <fieldset class="q-fieldset">
+                  <legend>멤버와 권한 <span>1/5</span></legend>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="member.read" checked><span class="q-check-text"><span>멤버 보기</span><code>member.read</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="member.invite"><span class="q-check-text"><span>멤버 초대</span><code>member.invite</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="member.remove"><span class="q-check-text"><span>멤버 내보내기</span><code>member.remove</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="permission_group.manage"><span class="q-check-text"><span>권한 그룹 관리</span><code>permission_group.manage</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="permission_group.assign"><span class="q-check-text"><span>멤버 권한 지정</span><code>permission_group.assign</code></span></label>
+                </fieldset>
+                <fieldset class="q-fieldset">
+                  <legend>워크스페이스 <span>0/4</span></legend>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="workspace.settings"><span class="q-check-text"><span>워크스페이스 설정</span><code>workspace.settings</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="api_token.manage"><span class="q-check-text"><span>API 토큰 관리</span><code>api_token.manage</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="audit.read"><span class="q-check-text"><span>활동 기록 보기</span><code>audit.read</code></span></label>
+                  <label class="q-check perm"><input type="checkbox" name="perm" value="workspace.delete"><span class="q-check-text"><span>워크스페이스 삭제</span><code>workspace.delete</code></span></label>
+                </fieldset>
+              </div>
+              <div class="q-actions">
+                <button type="button" class="q-btn">저장</button>
+                <button type="button" class="q-btn danger">그룹 삭제</button>
+                <span class="q-muted end q-num">28개 중 11개 선택</span>
+              </div>
+              <p class="q-muted">그룹을 삭제하면 이 그룹의 멤버도 권한을 잃어요.</p>
+            </form>
+          </div>
+        </div>
+      </main>
     </div>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1440}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
