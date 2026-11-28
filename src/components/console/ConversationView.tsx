@@ -80,9 +80,9 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
     <section className="q-conv" aria-label="대화">
       <header className="q-conv-head">
         <h2>{who}</h2>
-        {verified && <span className="q-chip success"><Icon name="check" />{verified.kind === "email" ? "이메일 확인됨" : "휴대폰 확인됨"}</span>}
-        {c.status === "snoozed" && <span className="q-chip">보류 · {fmtFull(c.snoozed_until)}까지</span>}
-        {c.status === "closed" && <span className="q-chip">종료됨</span>}
+        {verified && <span className="q-chip success dot">{verified.kind === "email" ? "이메일 확인됨" : "휴대폰 확인됨"}</span>}
+        {c.status === "snoozed" && <span className="q-chip dot">보류 · {fmtFull(c.snoozed_until)}까지</span>}
+        {c.status === "closed" && <span className="q-chip dot">종료됨</span>}
         <span className="acts">
           <label className="sr-only" htmlFor={`assignee-${c.id}`}>담당자</label>
           <select id={`assignee-${c.id}`} className="q-input sm" style={{ maxWidth: 160 }} value={c.assignee_account_id ?? ""} disabled={!perms.assign || busy}

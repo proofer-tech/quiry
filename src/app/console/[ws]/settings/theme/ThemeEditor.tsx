@@ -6,10 +6,10 @@ import { DEFAULT_THEME, type ColorKey, type RadiusKey, type Theme } from "@/lib/
 const MAIN_COLORS: [ColorKey, string][] = [["primary", "주 색"], ["primaryHover", "눌렀을 때"], ["primarySoft", "옅은 면"]];
 const MORE_COLORS: [ColorKey, string][] = [
   ["onPrimary", "주 색 위 글자"], ["ink", "본문 글자"], ["inkSub", "보조 글자"], ["surface", "바탕"], ["surfaceSoft", "옅은 바탕"], ["page", "콘솔 바탕"],
-  ["line", "선"], ["lineStrong", "강조 선"], ["success", "확인 글자"], ["successSoft", "확인 면"],
+  ["line", "선"], ["lineStrong", "강조 선"], ["lineInput", "입력 테두리"], ["success", "확인 글자"], ["successSoft", "확인 면"],
   ["danger", "오류 글자"], ["dangerSoft", "오류 면"], ["dangerFill", "위험 버튼"], ["memo", "내부 메모 글자"], ["memoSoft", "내부 메모 면"],
 ];
-const RADII: [RadiusKey, string][] = [["control", "버튼, 입력"], ["card", "카드"], ["panel", "위젯 패널"], ["field", "여러 줄 입력"], ["item", "메뉴 항목"], ["bubble", "말풍선"], ["launcher", "런처"]];
+const RADII: [RadiusKey, string][] = [["control", "버튼, 입력"], ["card", "카드"], ["panel", "위젯 패널"], ["field", "여러 줄 입력"], ["item", "메뉴 항목"], ["chip", "칩, 배지"], ["bubble", "말풍선"], ["launcher", "런처"]];
 
 // WCAG 대비(상대 휘도)
 function lum(hex: string) {
