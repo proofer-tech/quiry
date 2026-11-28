@@ -65,6 +65,8 @@ python3 design/snapshot/stamp.py --check
 | SettingsMemberList | 설정 멤버 | settings/members/page.tsx | /console/:ws/settings/members |
 | SettingsMembers | 설정 권한 그룹 | settings/groups/page.tsx | /console/:ws/settings/groups |
 | SettingsTokens | 설정 API 토큰 | settings/tokens/page.tsx, TokenCreate.tsx | /console/:ws/settings/tokens |
+| SettingsWebhook | 설정 웹훅 추가와 편집(직접 설정) | settings/notifications/webhooks/ (새로 만듦) | /console/:ws/settings/notifications/webhooks/new, /:id |
+| SettingsWebhookPreset | 설정 웹훅 프리셋 선택 상태(Slack) | 같은 화면 | 같은 주소 |
 
 ## 시안을 읽을 때 지켜야 할 것
 

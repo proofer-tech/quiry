@@ -87,6 +87,20 @@
       "x": 12160,
       "y": 1120
     },
+    "SettingsWebhook.dc.html": {
+      "h": 2400,
+      "title": "콘솔 설정 웹훅 추가와 편집",
+      "w": 1440,
+      "x": 13680,
+      "y": 1120
+    },
+    "SettingsWebhookPreset.dc.html": {
+      "h": 1500,
+      "title": "콘솔 설정 웹훅 프리셋(Slack 선택)",
+      "w": 1440,
+      "x": 13680,
+      "y": 3640
+    },
     "SettingsWidgets.dc.html": {
       "expand": "fill",
       "h": 1140,
@@ -171,7 +185,7 @@
     },
     "t2": {
       "kind": "title1",
-      "maxW": 13600,
+      "maxW": 15120,
       "text": "운영자 콘솔",
       "x": 0,
       "y": 820
@@ -213,7 +227,9 @@
     "SettingsWidgets.dc.html",
     "SettingsNotifications.dc.html",
     "SettingsMemberList.dc.html",
-    "SettingsTokens.dc.html"
+    "SettingsTokens.dc.html",
+    "SettingsWebhook.dc.html",
+    "SettingsWebhookPreset.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",

@@ -177,17 +177,11 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
                     <tr><td><b>멤버 브라우저 알림</b></td><td>새 문의, 고객 메시지</td><td>멤버</td><td>브라우저</td><td><span class="chip ok dot">켜짐</span></td><td class="r"><span class="actions" style="justify-content: flex-end;"><button type="button" class="btn outline xs">끄기</button></span></td></tr>
                     <tr><td><b>고객 이메일 알림</b></td><td>멤버 답장</td><td>고객</td><td>이메일</td><td><span class="chip ok dot">켜짐</span></td><td class="r"><span class="actions" style="justify-content: flex-end;"><button type="button" class="btn outline xs">끄기</button></span></td></tr>
                     <tr><td><b>고객 문자 알림</b></td><td>멤버 답장</td><td>고객</td><td>문자 <span class="chip memo">준비 중</span></td><td><span class="chip dot">꺼짐</span></td><td class="r"><span class="actions" style="justify-content: flex-end;"><button type="button" class="btn outline xs">켜기</button></span></td></tr>
-                    <tr><td><b>Slack 문의 알림</b><details class="details" style="margin-top: 6px;"><summary style="font-weight: 400; font-size: 13.5px; color: var(--sub);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>주소와 서명 비밀값</summary></details></td><td>새 문의, 고객 메시지</td><td>멤버</td><td>다른 서비스(웹훅)</td><td><span class="chip ok dot">켜짐</span></td><td class="r"><span class="actions" style="justify-content: flex-end;"><button type="button" class="btn outline xs">끄기</button><button type="button" class="btn danger xs">삭제</button></span></td></tr>
+                    <tr><td><b>Slack 문의 알림</b></td><td>새 문의, 고객 메시지</td><td>멤버</td><td>다른 서비스(웹훅)</td><td><span class="chip ok dot">켜짐</span></td><td class="r"><span class="actions" style="justify-content: flex-end;"><a class="btn outline xs" href="SettingsWebhook.dc.html">편집</a><button type="button" class="btn outline xs">끄기</button><button type="button" class="btn danger xs">삭제</button></span></td></tr>
                 </tbody>
               </table>
             </div>
-            <form class="ctl" style="flex-wrap: nowrap;">
-              <label class="sr" for="wh-name">웹훅 이름</label>
-              <input id="wh-name" class="input" placeholder="웹훅 이름" style="flex: 1 1 200px;">
-              <label class="sr" for="wh-url">웹훅 주소</label>
-              <input id="wh-url" class="input" placeholder="웹훅 주소" style="flex: 2 1 320px;">
-              <button type="button" class="btn outline">웹훅 추가</button>
-            </form>
+            <div class="actions"><a class="btn outline" href="SettingsWebhook.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>웹훅 추가</a></div>
           </section>
           <section class="sec">
             <div class="sech"><h2>내 알림</h2><button type="button" class="btn outline xs">이 브라우저에서 알림 끄기</button></div>
