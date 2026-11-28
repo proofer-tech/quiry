@@ -68,7 +68,7 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
                     <td><b>{t.name}</b><br /><span className="q-muted q-num">{t.creator?.email} · {new Date(t.created_at).toLocaleDateString("ko-KR")}</span></td>
                     <td><span className="q-muted">{t.permission_keys.length}개</span> <code className="q-muted" style={{ fontSize: 12 }}>{t.permission_keys.slice(0, 3).join(", ")}{t.permission_keys.length > 3 ? " 외" : ""}</code></td>
                     <td className="q-muted q-num">{t.last_used_at ? new Date(t.last_used_at).toLocaleString("ko-KR") : "없음"}</td>
-                    <td style={{ textAlign: "right" }}>{t.revoked_at ? <span className="q-chip">폐기됨</span> : <form action={revoke}><input type="hidden" name="id" value={t.id} /><button className="q-btn danger">폐기</button></form>}</td>
+                    <td style={{ textAlign: "right" }}>{t.revoked_at ? <span className="q-chip dot">폐기됨</span> : <form action={revoke}><input type="hidden" name="id" value={t.id} /><button className="q-btn danger">폐기</button></form>}</td>
                   </tr>
                 ))}
               </tbody>

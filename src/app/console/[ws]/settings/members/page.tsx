@@ -129,7 +129,7 @@ export default async function Members({ params, searchParams }: { params: Promis
                       </form>
                     ) : (byAcct.get(m.account_id) ?? []).length ? (byAcct.get(m.account_id) ?? []).map((g) => <span key={g} className="q-chip" style={{ marginRight: 4 }}>{gname.get(g)}</span>) : <span className="none">없음</span>}
                   </td>
-                  <td>{m.status === "active" ? <span className="q-chip success">활성</span> : <span className="q-chip">정지</span>}</td>
+                  <td>{m.status === "active" ? <span className="q-chip success dot">활성</span> : <span className="q-chip dot">정지</span>}</td>
                   <td>
                     {ctx.can("member.remove") && m.account_id !== owner && (
                       <div className="q-actions" style={{ justifyContent: "flex-end" }}>

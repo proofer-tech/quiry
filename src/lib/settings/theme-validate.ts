@@ -1,8 +1,8 @@
 import type { ColorKey, RadiusKey, Theme } from "../theme";
 
 // 테마 저장 전 검증: 아는 키만, 값 형식 확인(CSS 주입 방지)
-const COLOR_KEYS: ColorKey[] = ["primary", "primaryHover", "primarySoft", "onPrimary", "ink", "inkSub", "surface", "surfaceSoft", "page", "line", "lineStrong", "success", "successSoft", "danger", "dangerSoft", "dangerFill", "memo", "memoSoft"];
-const RADIUS_KEYS: RadiusKey[] = ["control", "card", "panel", "field", "item", "bubble", "launcher"];
+const COLOR_KEYS: ColorKey[] = ["primary", "primaryHover", "primarySoft", "onPrimary", "ink", "inkSub", "surface", "surfaceSoft", "page", "line", "lineStrong", "lineInput", "success", "successSoft", "danger", "dangerSoft", "dangerFill", "memo", "memoSoft"];
+const RADIUS_KEYS: RadiusKey[] = ["control", "card", "panel", "field", "item", "chip", "bubble", "launcher"];
 const isColor = (v: unknown) => typeof v === "string" && /^#[0-9a-f]{3,8}$/i.test(v);
 const isRadius = (v: unknown) => typeof v === "string" && /^\d{1,4}(\.\d+)?(px|rem|%)$/.test(v);
 const isUrl = (v: unknown) => typeof v === "string" && /^https:\/\/[^\s"'<>()]+$/.test(v) && v.length <= 500;

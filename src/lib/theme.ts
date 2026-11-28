@@ -9,12 +9,12 @@ export type Theme = {
   launcher?: { position?: "left" | "right"; offsetX?: number; offsetY?: number };
 };
 
-// 값의 근거: 팀 프루퍼 WS 프로젝트/quiry/설계/디자인.md (Proofer Design System 확장 기하, 2026-11-28 결정)
+// 값의 근거: 팀 프루퍼 WS 프로젝트/quiry/설계/디자인.md, quiry Design System (로고 톤, 2026-11-28 결정)
 export type ColorKey =
   | "primary" | "primaryHover" | "primarySoft" | "onPrimary"
-  | "ink" | "inkSub" | "surface" | "surfaceSoft" | "page" | "line" | "lineStrong"
+  | "ink" | "inkSub" | "surface" | "surfaceSoft" | "page" | "line" | "lineStrong" | "lineInput"
   | "success" | "successSoft" | "danger" | "dangerSoft" | "dangerFill" | "memo" | "memoSoft";
-export type RadiusKey = "control" | "card" | "panel" | "field" | "item" | "bubble" | "launcher";
+export type RadiusKey = "control" | "card" | "panel" | "field" | "item" | "chip" | "bubble" | "launcher";
 
 export const DEFAULT_THEME: Required<Pick<Theme, "color" | "radius" | "font">> & Theme = {
   name: "quiry",
@@ -22,12 +22,13 @@ export const DEFAULT_THEME: Required<Pick<Theme, "color" | "radius" | "font">> &
   color: {
     primary: "#344FE0", primaryHover: "#0020B6", primarySoft: "#EEF2FF", onPrimary: "#FFFFFF",
     ink: "#0B1020", inkSub: "#5B6172", surface: "#FFFFFF", surfaceSoft: "#F6F7FA", page: "#F8F8F8",
-    line: "#E9EBF2", lineStrong: "#CDD6FF",
+    line: "#E9EBF2", lineStrong: "#CDD6FF", lineInput: "#D2D7E6",
     success: "#2C7A47", successSoft: "#E7F6EC",
     danger: "#B42318", dangerSoft: "#FDECEB", dangerFill: "#D92D20",
     memo: "#9A6400", memoSoft: "#FFF3E0",
   },
-  radius: { control: "999px", card: "16px", panel: "26px", field: "12px", item: "10px", bubble: "18px", launcher: "999px" },
+  // 로고 톤(2026-11-28): 각진 컨트롤과 카드, 둥근 것은 점, 아바타, 숫자 배지, 런처만
+  radius: { control: "8px", card: "12px", panel: "16px", field: "8px", item: "8px", chip: "6px", bubble: "12px", launcher: "999px" },
   font: {
     family: "LINESeedKR",
     fallback: "-apple-system, \"Apple SD Gothic Neo\", \"Malgun Gothic\", sans-serif",

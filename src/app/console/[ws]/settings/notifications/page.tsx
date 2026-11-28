@@ -101,7 +101,7 @@ export default async function NotificationSettings({ params, searchParams }: { p
                     )}</td>
                     <td>{KIND[a.kind] ?? a.kind}{a.kind === "sms" && <span className="q-muted"> 준비 중</span>}</td>
                     <td>{AUD[a.audience]}</td>
-                    <td>{a.enabled ? <span className="q-chip success">켜짐</span> : <span className="q-chip">꺼짐</span>}</td>
+                    <td>{a.enabled ? <span className="q-chip success dot">켜짐</span> : <span className="q-chip dot">꺼짐</span>}</td>
                     <td><div className="q-actions" style={{ justifyContent: "flex-end" }}>
                       <form action={toggleAdapter.bind(null, ws, a.id, !a.enabled)}><button className="q-btn outline">{a.enabled ? "끄기" : "켜기"}</button></form>
                       {a.kind === "webhook" && <form action={removeWebhook.bind(null, ws, a.id)}><button className="q-btn danger">떼기</button></form>}

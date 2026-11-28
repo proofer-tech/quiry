@@ -69,7 +69,7 @@ export default function ContactPanel({ ws, contact, currentConversation, convers
         {contact.devices.map((d) => (
           <div key={d.id} className="q-kv">
             <dt>{deviceLabel(d.user_agent)}</dt>
-            <dd className="q-num">{d.panel_open && d.last_active_at && Date.now() - new Date(d.last_active_at).getTime() < 45_000 ? <span className="q-chip success">보는 중</span> : fmtShort(d.last_active_at)}</dd>
+            <dd className="q-num">{d.panel_open && d.last_active_at && Date.now() - new Date(d.last_active_at).getTime() < 45_000 ? <span className="q-chip success dot">보는 중</span> : fmtShort(d.last_active_at)}</dd>
           </div>
         ))}
       </dl>

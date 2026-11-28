@@ -1,4 +1,4 @@
-/* 위젯 UI. 배치는 채널톡 위젯 실측, 표면은 Proofer Design System(필 버튼, 16px 카드, 1.6px 선).
+/* 위젯 UI. 배치는 채널톡 위젯 실측, 표면은 quiry Design System(로고 톤: 8px 컨트롤, 12px 카드, 1px 선, 2px 강조, 둥근 것은 점과 아바타만).
    색과 모서리는 --q-* 테마 변수, 크기는 q-base.css 변수만 쓴다. 근거: WS 프로젝트/quiry/설계/디자인.md */
 html, body { height: 100%; margin: 0; background: transparent; }
 .qw { height: 100dvh; display: flex; flex-direction: column; background: var(--q-surface-soft); color: var(--q-ink); font-family: var(--q-font); font-size: var(--q-fs-ui); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; overflow: hidden; }
@@ -26,18 +26,18 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-bar .qw-status { font-size: var(--q-fs-meta); }
 .qw-bar .qw-dot { width: 6px; height: 6px; }
 
-.qw-chip { display: inline-flex; align-items: center; flex: none; height: 24px; padding: 0 10px; border-radius: var(--q-radius-control); background: var(--q-primary-soft); color: var(--q-primary-hover); font-size: var(--q-fs-meta); font-weight: 700; white-space: nowrap; }
+.qw-chip { display: inline-flex; align-items: center; flex: none; height: 24px; padding: 0 10px; border-radius: var(--q-radius-chip); background: var(--q-primary-soft); color: var(--q-primary-hover); font-size: var(--q-fs-meta); font-weight: 700; white-space: nowrap; }
 
 /* 버튼 */
-.qw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--q-control); padding: 0 20px; border: 0; border-radius: var(--q-radius-control); background: var(--q-primary); color: var(--q-on-primary); font-weight: 700; font-size: var(--q-fs-input); cursor: pointer; text-decoration: none; box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--q-primary) 85%, transparent); transition: background var(--q-duration), transform var(--q-duration); }
+.qw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--q-control); padding: 0 20px; border: 0; border-radius: var(--q-radius-control); background: var(--q-primary); color: var(--q-on-primary); font-weight: 700; font-size: var(--q-fs-input); cursor: pointer; text-decoration: none; transition: background var(--q-duration); }
 .qw-btn:hover { background: var(--q-primary-hover); }
-.qw-btn:active { transform: translateY(1px); }
-.qw-btn.sm { height: var(--q-control-sm); padding: 0 14px; font-size: var(--q-fs-ui); box-shadow: none; }
+.qw-btn:active { background: var(--q-primary-hover); }
+.qw-btn.sm { height: var(--q-control-sm); padding: 0 14px; font-size: var(--q-fs-ui); }
 .qw-btn.block { width: 100%; }
-.qw-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+.qw-btn:disabled { opacity: .5; cursor: not-allowed; }
 .qw-btn[aria-busy="true"] { opacity: .7; cursor: progress; }
 .qw-btn svg { width: 18px; height: 18px; flex: none; }
-.qw-icon { display: grid; place-items: center; width: var(--q-control-sm); height: var(--q-control-sm); flex: none; border: 0; border-radius: 50%; background: transparent; color: var(--q-ink); cursor: pointer; transition: background var(--q-duration); }
+.qw-icon { display: grid; place-items: center; width: var(--q-control-sm); height: var(--q-control-sm); flex: none; border: 0; border-radius: var(--q-radius-control); background: transparent; color: var(--q-ink); cursor: pointer; transition: background var(--q-duration); }
 .qw-icon:hover { background: var(--q-primary-soft); }
 .qw-icon svg { width: 18px; height: 18px; }
 .qw-link { padding: 0; border: 0; background: none; color: var(--q-primary); font-size: var(--q-fs-help); font-weight: 700; cursor: pointer; border-radius: 4px; text-decoration: none; }
@@ -72,17 +72,19 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-contact .ic { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--q-surface-soft); color: var(--q-ink-sub); }
 .qw-contact .ic svg { width: 16px; height: 16px; }
 .qw-contact .v { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.qw-ok { display: inline-flex; align-items: center; gap: 4px; font-size: var(--q-fs-meta); font-weight: 700; color: var(--q-success); }
-.qw-ok svg { width: 14px; height: 14px; }
-.qw-pending { font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.qw-ok, .qw-pending { display: inline-flex; align-items: center; gap: 6px; font-size: var(--q-fs-meta); }
+.qw-ok { font-weight: 700; color: var(--q-success); }
+.qw-pending { color: var(--q-ink-sub); }
 .qw-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 8px 0; text-align: center; }
 .qw-empty p { margin: 0; font-size: var(--q-fs-help); line-height: 1.5; color: var(--q-ink-sub); }
 .qw-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; color: var(--q-ink-sub); text-align: center; }
 
-/* 필 탭 */
-.qw-tabs { display: flex; align-self: flex-start; gap: 2px; padding: 4px; border-radius: var(--q-radius-control); background: var(--q-surface-soft); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line); }
-.qw-tabs button { height: var(--q-control-sm); padding: 0 16px; border: 0; border-radius: var(--q-radius-control); background: transparent; color: var(--q-ink-sub); font-size: var(--q-fs-ui); cursor: pointer; font-variant-numeric: tabular-nums; }
-.qw-tabs button[aria-selected="true"] { background: var(--q-surface); color: var(--q-ink); font-weight: 700; box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line); }
+/* 밑줄 탭: 현재 탭만 2px 파랑 밑줄과 굵은 잉크 */
+.qw-tabs { display: flex; align-self: stretch; gap: 20px; border-bottom: var(--q-line-w) solid var(--q-line); }
+.qw-tabs button { position: relative; height: 40px; padding: 0 2px; margin-bottom: -1px; border: 0; border-bottom: var(--q-line-strong-w) solid transparent; border-radius: 0; background: transparent; color: var(--q-ink-sub); font-size: var(--q-fs-ui); cursor: pointer; font-variant-numeric: tabular-nums; }
+.qw-tabs button:hover { color: var(--q-ink); }
+.qw-tabs button[aria-selected="true"] { border-bottom-color: var(--q-primary); color: var(--q-ink); font-weight: 700; }
+.qw-tabs button:focus-visible { outline-offset: -2px; }
 
 /* 아래 탭 */
 .qw-nav { display: flex; height: 60px; flex: none; background: var(--q-surface); border-top: var(--q-line-w) solid var(--q-line); }
@@ -105,7 +107,7 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-msg.me .b { align-items: flex-end; }
 .qw-meta { display: flex; align-items: center; gap: 6px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); font-variant-numeric: tabular-nums; }
 .qw-meta strong { color: var(--q-ink); font-weight: 700; }
-.qw-bubble { max-width: 100%; padding: 11px 16px; border-radius: var(--q-radius-bubble); background: var(--q-surface-soft); color: var(--q-ink); font-size: var(--q-fs-bubble); line-height: 1.6; white-space: pre-wrap; }
+.qw-bubble { max-width: 100%; padding: 10px 14px; border-radius: var(--q-radius-bubble); background: var(--q-surface-soft); color: var(--q-ink); font-size: var(--q-fs-bubble); line-height: 1.6; white-space: pre-wrap; }
 .qw-msg:not(.me) .qw-bubble { border-bottom-left-radius: 4px; }
 .qw-msg.me .qw-bubble { background: var(--q-primary); color: var(--q-on-primary); border-bottom-right-radius: 4px; }
 .qw-msg.me.sending .qw-bubble { opacity: .6; }
@@ -118,17 +120,17 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-notify h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: var(--q-tracking-tight); }
 .qw-notify p { margin: 0; font-size: var(--q-fs-help); line-height: 1.5; color: var(--q-ink-sub); }
 .qw-notify .fine { font-size: var(--q-fs-meta); }
-.qw-group { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 4px 0 16px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-control); background: var(--q-surface); }
+.qw-group { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 4px 0 16px; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-control); background: var(--q-surface); }
 .qw-group:focus-within { outline: 2px solid var(--q-primary); outline-offset: 2px; border-color: var(--q-primary); }
 .qw-group[aria-invalid="true"] { border-color: var(--q-danger); }
 .qw-group input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; font-size: var(--q-fs-input); }
 .qw-group input::placeholder, .qw-compose textarea::placeholder, .qw-field::placeholder { color: var(--q-ink-sub); opacity: 1; }
 .qw-err { display: flex; gap: 6px; margin: 0; font-size: var(--q-fs-help); font-weight: 700; color: var(--q-danger); }
 .qw-foot { flex: none; padding: 12px 16px 16px; background: var(--q-surface); }
-.qw-compose { display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 16px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-field); background: var(--q-surface); }
+.qw-compose { display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 16px; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-field); background: var(--q-surface); }
 .qw-compose:focus-within { outline: 2px solid var(--q-primary); outline-offset: 2px; border-color: var(--q-primary); }
 .qw-compose textarea { flex: 1; min-height: 36px; max-height: 140px; padding: 8px 0; border: 0; outline: none; resize: none; background: transparent; font-size: var(--q-fs-input); line-height: 1.33; }
-.qw-send { display: grid; place-items: center; width: var(--q-control-sm); height: var(--q-control-sm); flex: none; border: 0; border-radius: 50%; background: var(--q-primary); color: var(--q-on-primary); cursor: pointer; transition: background var(--q-duration); }
+.qw-send { display: grid; place-items: center; width: var(--q-control-sm); height: var(--q-control-sm); flex: none; border: 0; border-radius: var(--q-radius-control); background: var(--q-primary); color: var(--q-on-primary); cursor: pointer; transition: background var(--q-duration); }
 .qw-send:hover { background: var(--q-primary-hover); }
 .qw-send:disabled { opacity: .5; cursor: not-allowed; }
 .qw-send svg { width: 18px; height: 18px; }
@@ -138,15 +140,23 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-form .lead { display: flex; flex-direction: column; gap: 8px; padding: 0 4px; }
 .qw-form .lead p { margin: 0; font-size: var(--q-fs-bubble); line-height: 1.6; color: var(--q-ink-sub); }
 .qw-form .lead b { color: var(--q-ink); }
-.qw-field { width: 100%; height: var(--q-control); padding: 0 18px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-control); background: var(--q-surface); font-size: var(--q-fs-input); outline: none; }
+.qw-field { width: 100%; height: var(--q-control); padding: 0 14px; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-control); background: var(--q-surface); font-size: var(--q-fs-input); outline: none; }
 .qw-field:focus-visible { border-color: var(--q-primary); }
 .qw-field[aria-invalid="true"] { border-color: var(--q-danger); }
 .qw-otp { display: flex; justify-content: space-between; gap: 8px; }
-.qw-otp input { width: 48px; height: 56px; min-width: 0; flex: 0 1 48px; padding: 0; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-field); background: var(--q-surface); text-align: center; font-size: var(--q-fs-screen); font-weight: 700; font-variant-numeric: tabular-nums; outline: none; }
+.qw-otp input { width: 48px; height: 56px; min-width: 0; flex: 0 1 48px; padding: 0; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-field); background: var(--q-surface); text-align: center; font-size: var(--q-fs-screen); font-weight: 700; font-variant-numeric: tabular-nums; outline: none; }
 .qw-otp input:focus-visible { border-color: var(--q-primary); }
 .qw-otp[aria-invalid="true"] input { border-color: var(--q-danger); }
 .qw-otp-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; font-size: var(--q-fs-help); color: var(--q-ink-sub); }
 .qw-form .tail { margin: auto 0 0; padding: 0 4px; font-size: var(--q-fs-help); line-height: 1.5; color: var(--q-ink-sub); text-align: center; }
+
+/* 불러오는 중: 로고의 점 세 개가 차례로 짙어진다 */
+.qw-dots { display: inline-flex; gap: 4px; margin-right: 8px; vertical-align: middle; }
+.qw-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--q-primary); opacity: .25; animation: qw-dot 1.2s var(--q-ease) infinite; }
+.qw-dots i:nth-child(2) { animation-delay: .2s; }
+.qw-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes qw-dot { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .qw-dots i { animation: none; opacity: .6; } }
 
 @media (hover: none) and (pointer: coarse) {
   .qw-group input, .qw-compose textarea, .qw-field { font-size: 16px; }

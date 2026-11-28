@@ -269,7 +269,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
             {preview ? <span className="qw-chip">미리보기</span> : <button className="qw-icon" aria-label="위젯 닫기" onClick={close}>{Icon.close}</button>}
           </header>
           <main className="qw-main">
-            {!ready && <p className="qw-help" aria-live="polite">불러오는 중</p>}
+            {!ready && <p className="qw-help" aria-live="polite"><span className="qw-dots" aria-hidden="true"><i /><i /><i /></span>불러오는 중</p>}
             {ready && ongoing[0] && (
               <section className="qw-card">
                 <h2>진행 중인 문의</h2>
@@ -291,7 +291,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
                   <span className="ic">{contact.kind === "email" ? Icon.mail : Icon.phone}</span>
                   <span className="v">
                     <span className="num">{mask(contact.kind, contact.value)}</span>
-                    {contact.verified_at ? <span className="qw-ok">{Icon.check}확인됨</span> : <span className="qw-pending">아직 확인 전이에요</span>}
+                    {contact.verified_at ? <span className="qw-ok"><span className="qw-dot on" aria-hidden="true" />확인됨</span> : <span className="qw-pending"><span className="qw-dot" aria-hidden="true" />아직 확인 전이에요</span>}
                   </span>
                   {contact.kind === "email" && !contact.verified_at
                     ? <button className="qw-ghost" onClick={() => setView({ name: "recover", value: contact.value })}>확인하기</button>
@@ -405,7 +405,7 @@ function ListView(p: { preview?: boolean; convs: Conv[]; ongoing: Conv[]; closed
           <button role="tab" aria-selected={tab === "ongoing"} onClick={() => setTab("ongoing")}>진행 중 {p.ongoing.length}</button>
           <button role="tab" aria-selected={tab === "closed"} onClick={() => setTab("closed")}>종료 {p.closed.length}</button>
         </div>
-        {!p.ready && <p className="qw-help" aria-live="polite">불러오는 중</p>}
+        {!p.ready && <p className="qw-help" aria-live="polite"><span className="qw-dots" aria-hidden="true"><i /><i /><i /></span>불러오는 중</p>}
         {p.ready && rows.length > 0 && (
           <section className="qw-card" style={{ display: "flex", flexDirection: "column" }}>
             {rows.map((c, i) => (
