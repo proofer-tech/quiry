@@ -19,13 +19,14 @@
   // 모양: Proofer Design System(런처 56 원, 1차 버튼 그림자, 패널 모서리 16). 근거: WS 프로젝트/quiry/설계/디자인.md
   root.innerHTML = "<style>:host{all:initial}" +
     ".l{position:fixed;left:var(--l);right:var(--r);bottom:var(--y);z-index:2147483000;width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;background:" + color + ";color:#fff;box-shadow:0 10px 24px -10px rgba(20,30,80,.45);display:flex;align-items:center;justify-content:center;padding:0;transition:background .18s}" +
+    ".i{display:none;width:44px;height:44px;object-fit:contain}.l.g{background:#fff!important;border:1px solid #e9ebf2}.l.g .c{display:none}.l.g .i{display:block}" +
     ".l:focus-visible{outline:2px solid " + color + ";outline-offset:2px}.l svg{width:30px;height:30px}.l .x{display:none;width:22px;height:22px}" +
-    ".l.o{background:#fff!important;color:#0b1020;box-shadow:inset 0 0 0 1px #e9ebf2,0 18px 50px -22px rgba(20,30,80,.34)}.l.o .c,.l.o .b{display:none!important}.l.o .x{display:block}" +
+    ".l.o{background:#fff!important;color:#0b1020;box-shadow:inset 0 0 0 1px #e9ebf2,0 18px 50px -22px rgba(20,30,80,.34)}.l.o .c,.l.o .b{display:none!important}.l.o .x{display:block}.l.o .i{display:none!important}" +
     ".b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;box-sizing:border-box;border-radius:10px;background:#fff;color:" + color + ";box-shadow:0 0 0 1.6px " + color + ";font:400 12px/20px sans-serif;text-align:center;padding:0 6px;display:none}" +
     ".p{position:fixed;left:var(--l);right:var(--r);bottom:calc(var(--y) + 72px);z-index:2147483000;width:400px;height:min(700px,calc(100vh - 120px));border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #e9ebf2,0 18px 50px -22px rgba(20,30,80,.34);background:#fff;display:none}" +
     ".p.on{display:block}.p iframe{border:0;width:100%;height:100%}@media (max-width:480px){.p{left:0;right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}.p.on~.l{display:none}}@media (prefers-reduced-motion:reduce){.l{transition:none}}</style>" +
-    "<div class='p'></div><button class='l' type='button' aria-label='문의하기' aria-expanded='false'><svg class='c' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'><path d='M 19.3 8.6 L 19.3 16.2 L 15.4 16.2 L 15.4 15.3 C 14.3 15.9 13.1 16.2 11.8 16.2 C 7.6 16.2 4.3 12.8 4.3 8.6 C 4.3 4.3 7.6 0.9 11.8 0.9 C 15.9 0.9 19.3 4.3 19.3 8.6 Z M 15.4 8.6 C 15.4 5.6 13.8 3.2 11.8 3.2 C 9.8 3.2 8.2 5.6 8.2 8.6 C 8.2 11.5 9.8 13.9 11.8 13.9 C 13.8 13.9 15.4 11.5 15.4 8.6 Z M 19.7 20.7 C 19.7 21.9 18.6 23 17.3 23 C 16 23 15 21.9 15 20.7 C 15 19.4 16 18.3 17.3 18.3 C 18.6 18.3 19.7 19.4 19.7 20.7 Z'/></svg><svg class='x' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg><span class='b'></span></button>";
-  var panel = root.querySelector(".p"), btn = root.querySelector(".l"), badge = root.querySelector(".b");
+    "<div class='p'></div><button class='l' type='button' aria-label='문의하기' aria-expanded='false'><svg class='c' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'><path d='M 19.3 8.6 L 19.3 16.2 L 15.4 16.2 L 15.4 15.3 C 14.3 15.9 13.1 16.2 11.8 16.2 C 7.6 16.2 4.3 12.8 4.3 8.6 C 4.3 4.3 7.6 0.9 11.8 0.9 C 15.9 0.9 19.3 4.3 19.3 8.6 Z M 15.4 8.6 C 15.4 5.6 13.8 3.2 11.8 3.2 C 9.8 3.2 8.2 5.6 8.2 8.6 C 8.2 11.5 9.8 13.9 11.8 13.9 C 13.8 13.9 15.4 11.5 15.4 8.6 Z M 19.7 20.7 C 19.7 21.9 18.6 23 17.3 23 C 16 23 15 21.9 15 20.7 C 15 19.4 16 18.3 17.3 18.3 C 18.6 18.3 19.7 19.4 19.7 20.7 Z'/></svg><svg class='x' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg><img class='i' alt=''><span class='b'></span></button>";
+  var panel = root.querySelector(".p"), btn = root.querySelector(".l"), badge = root.querySelector(".b"), img = root.querySelector(".i"), cur;
   host.setAttribute("data-quiry", "");
   // 런처 위치: 테마(위젯 ready, 테마 편집기 미리보기)가 정한 쪽과 여백
   function place(p, x, y) {
@@ -33,8 +34,27 @@
     host.style.cssText = "--l:" + (left ? x : "auto") + ";--r:" + (left ? "auto" : x) + ";--y:" + (y == null ? 24 : y) + "px";
   }
   function paint(c) { btn.style.background = c; badge.style.color = c; badge.style.boxShadow = "0 0 0 1.6px " + c; }
+  // 테마 로고: 있으면 흰 바탕에 로고, 이미지가 깨지면 quiry 표시로 돌아간다
+  function logo(u) { if (u === cur) return; cur = u; btn.classList.toggle("g", !!u); if (u) img.src = u; }
+  img.onerror = function () { btn.classList.remove("g"); };
+  logo(store.g || null);
+  // 처음 방문: 설정(로고, 색, 위치)을 받기 전에는 런처를 감춘다. 최대 1.5초 기다린 뒤 기본 모양으로 보인다
+  function apply(m) {
+    if (m.color) { store.c = m.color; paint(m.color); }
+    var l = m.launcher;
+    if (l && !pv && !s.getAttribute("data-position")) { store.p = l.position; store.x = l.offsetX; store.y = l.offsetY; place(l.position, l.offsetX, l.offsetY); }
+    store.g = m.logo || ""; logo(m.logo || null); save();
+  }
+  var reveal = function () { btn.style.visibility = ""; };
   place(left ? "left" : "right", store.x, store.y);
   if (s.getAttribute("data-launcher") === "false") btn.style.display = "none";
+  else if (!pv && store.g == null) {
+    btn.style.visibility = "hidden"; setTimeout(reveal, 1500);
+    img.onload = reveal; // 로고 이미지까지 받은 뒤에 보인다
+    fetch(base + "/api/widget/config?ws=" + encodeURIComponent(ws) + "&w=" + encodeURIComponent(wk)).then(function (r) { return r.json(); }).then(function (c) {
+      apply(c); c.logo || reveal();
+    }).catch(reveal);
+  }
 
   function post(m) { m.quiry = true; if (st.ready) st.frame.contentWindow.postMessage(m, base); else st.pend.push(m); }
   function fire(n, a) { st.cb[n].forEach(function (f) { try { f(a); } catch (e) {} }); }
@@ -61,10 +81,7 @@
     var m = e.data;
     if (e.origin !== base || !m || m.quiry !== true || !st.frame || e.source !== st.frame.contentWindow) return;
     if (m.type === "ready" && !st.ready) {
-      st.ready = 1;
-      if (m.color) { store.c = m.color; paint(m.color); }
-      var l = m.launcher;
-      if (l && !pv && !s.getAttribute("data-position")) { store.p = l.position; store.x = l.offsetX; store.y = l.offsetY; place(l.position, l.offsetX, l.offsetY); }
+      st.ready = 1; apply(m); reveal();
       store.s = 1; save();
       st.pend.splice(0).forEach(function (x) { st.frame.contentWindow.postMessage(x, base); });
       fire("ready");
@@ -88,6 +105,7 @@
     // 테마 편집기 미리보기: 편집 중인 테마를 위젯에 보내고 런처를 바로 옮긴다
     theme: function (t) {
       var l = t.launcher || {};
+      logo(t.logo && t.logo.light || null);
       post({ type: "preview-theme", theme: t }); place(l.position, l.offsetX, l.offsetY);
       t.color && t.color.primary && paint(t.color.primary);
     },

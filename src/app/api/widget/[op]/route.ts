@@ -3,7 +3,7 @@ import { db, rpc } from "@/lib/db";
 import { originAllowed, refreshFavicon } from "@/lib/favicon";
 import { normIdentity } from "@/lib/identity";
 import {
-  HttpError, authVisitor, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
+  HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
   startVerification, verifyIdentityHash, widgetTheme,
 } from "@/lib/widget";
 
@@ -32,8 +32,17 @@ async function withTitles(convs: Record<string, unknown>[]) {
 export async function GET(req: Request, { params }: { params: Promise<{ op: string }> }) {
   try {
     const { op } = await params;
-    const v = await authVisitor(req);
     const u = new URL(req.url);
+    // 로더가 첫 방문에 런처 모양을 알기 위한 공개 응답(로그인 없음). 색, 로고 주소, 위치만 내보낸다
+    if (op === "config") {
+      const t = widgetTheme(await loadWidget(u.searchParams.get("ws") ?? "", u.searchParams.get("w") ?? ""));
+      const g = t.logo?.light;
+      return Response.json(
+        { color: t.color?.primary ?? null, logo: g && /^https?:\/\//.test(g) ? g : null, launcher: t.launcher },
+        { headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300" } },
+      );
+    }
+    const v = await authVisitor(req);
     if (op === "conversations") return Response.json({ conversations: await withTitles(await listMyConversations(v)) });
     if (op === "conversation") return Response.json(await myConversation(v, u.searchParams.get("id") ?? ""));
     throw new HttpError(404, "not_found");
