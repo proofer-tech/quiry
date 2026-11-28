@@ -29,18 +29,21 @@ export default function TokenCreate({ create, perms }: { create: (name: string, 
       ) : (
         <>
           <label className="q-frow"><span className="lbl">이름</span><input className="q-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Claude MCP" maxLength={60} /></label>
-          <div className="q-checks">
-            {areas.map((a) => {
-              const ps = perms.filter((p) => p.area === a);
-              return (
-                <fieldset key={a} className="q-fieldset">
-                  <legend>{ps[0]?.areaLabel} <span>{ps.filter((p) => keys.includes(p.key)).length}/{ps.length}</span></legend>
-                  {ps.map((p) => (
-                    <label key={p.key} className="q-check perm"><input type="checkbox" checked={keys.includes(p.key)} onChange={() => toggle(p.key)} /><span className="q-check-text"><span>{p.description}</span><code>{p.key}</code></span></label>
-                  ))}
-                </fieldset>
-              );
-            })}
+          <div className="q-field"><span className="lbl" style={{ color: "var(--q-ink-sub)" }}>권한</span>
+            <div className="q-plist">
+              {areas.map((a) => {
+                const ps = perms.filter((p) => p.area === a);
+                return (
+                  <fieldset key={a} className="q-prow">
+                    <legend className="sr-only">{ps[0]?.areaLabel}</legend>
+                    <span className="q-plbl" aria-hidden="true">{ps[0]?.areaLabel} <span className="q-num">{ps.filter((p) => keys.includes(p.key)).length}/{ps.length}</span></span>
+                    <span className="q-frow-ctl">
+                      {ps.map((p) => <label key={p.key} className="q-check"><input type="checkbox" checked={keys.includes(p.key)} onChange={() => toggle(p.key)} /> {p.description}</label>)}
+                    </span>
+                  </fieldset>
+                );
+              })}
+            </div>
           </div>
           <div className="q-actions">
             <button className="q-btn" disabled={pending || !name.trim() || !keys.length} aria-busy={pending} onClick={() => start(async () => {
@@ -48,10 +51,19 @@ export default function TokenCreate({ create, perms }: { create: (name: string, 
               const r = await create(name, keys);
               if (r.token) setToken(r.token); else setErr(r.error ?? "만들지 못했어요. 다시 시도해 주세요.");
             })}>{pending ? "만드는 중" : "토큰 만들기"}</button>
+            <span className="q-muted q-num">{perms.length}개 중 {keys.length}개</span>
             {err ? <span className="q-err" role="alert">{err}</span> : null}
           </div>
         </>
       )}
     </section>
+  );
+}
+
+export function CopyCmd({ text }: { text: string }) {
+  return (
+    <button type="button" className="q-btn outline xs" onClick={() => navigator.clipboard?.writeText(text)}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></svg>명령 복사
+    </button>
   );
 }

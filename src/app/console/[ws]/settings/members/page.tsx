@@ -107,7 +107,7 @@ export default async function Members({ params, searchParams }: { params: Promis
       {sp.e && <p className="q-flash err" role="alert">{sp.e === "owner" ? "워크스페이스 소유자는 정지하거나 내보낼 수 없어요." : "이메일 주소를 확인해 주세요."}</p>}
 
       <section className="q-sec" style={{ borderTop: 0 }}>
-        <div className="q-table-wrap">
+        <div className="q-table-wrap" style={{ overflow: "visible" }}>
           <table className="q-table" style={{ minWidth: 720 }}>
             <thead><tr><th>멤버</th><th>권한 그룹</th><th>상태</th><th><span className="sr-only">동작</span></th></tr></thead>
             <tbody>
@@ -120,20 +120,29 @@ export default async function Members({ params, searchParams }: { params: Promis
                     </span>
                   </td>
                   <td>
-                    {m.account_id === owner ? <span className="q-chip brand">소유자</span> : ctx.can("permission_group.assign") ? (
-                      <form action={assign} className="q-frow-ctl">
-                        <input type="hidden" name="account" value={m.account_id} />
-                        {glist.map((g) => <label key={g.id} className="q-check"><input type="checkbox" name="groups" value={g.id} defaultChecked={(byAcct.get(m.account_id) ?? []).includes(g.id)} /> {g.name}</label>)}
-                        <button className="q-btn outline">그룹 저장</button>
-                      </form>
-                    ) : (byAcct.get(m.account_id) ?? []).length ? (byAcct.get(m.account_id) ?? []).map((g) => <span key={g} className="q-chip" style={{ marginRight: 4 }}>{gname.get(g)}</span>) : <span className="none">없음</span>}
+                    {m.account_id === owner ? <span className="q-chip brand">소유자</span> : (
+                      <span className="q-frow-ctl" style={{ gap: 6 }}>
+                        {(byAcct.get(m.account_id) ?? []).length ? (byAcct.get(m.account_id) ?? []).map((g) => <span key={g} className="q-chip">{gname.get(g)}</span>) : <span className="none">없음</span>}
+                        {ctx.can("permission_group.assign") && (
+                          <details className="q-gpop">
+                            <summary className="q-btn ghost xs" aria-haspopup="true">바꾸기</summary>
+                            <form action={assign} role="dialog" aria-label={`${m.account?.name ?? m.account?.email} 권한 그룹`}>
+                              <input type="hidden" name="account" value={m.account_id} />
+                              <span className="cap">권한 그룹</span>
+                              {glist.map((g) => <label key={g.id} className="q-check"><input type="checkbox" name="groups" value={g.id} defaultChecked={(byAcct.get(m.account_id) ?? []).includes(g.id)} /> {g.name}</label>)}
+                              <span className="q-actions"><button className="q-btn xs">저장</button></span>
+                            </form>
+                          </details>
+                        )}
+                      </span>
+                    )}
                   </td>
                   <td>{m.status === "active" ? <span className="q-chip success dot">활성</span> : <span className="q-chip dot">정지</span>}</td>
                   <td>
                     {ctx.can("member.remove") && m.account_id !== owner && (
                       <div className="q-actions" style={{ justifyContent: "flex-end" }}>
-                        <form action={setStatus}><input type="hidden" name="account" value={m.account_id} /><input type="hidden" name="status" value={m.status === "active" ? "suspended" : "active"} /><button className="q-btn ghost">{m.status === "active" ? "정지" : "정지 해제"}</button></form>
-                        <form action={setStatus}><input type="hidden" name="account" value={m.account_id} /><input type="hidden" name="status" value="remove" /><button className="q-btn danger">내보내기</button></form>
+                        <form action={setStatus}><input type="hidden" name="account" value={m.account_id} /><input type="hidden" name="status" value={m.status === "active" ? "suspended" : "active"} /><button className="q-btn ghost xs">{m.status === "active" ? "정지" : "정지 해제"}</button></form>
+                        <form action={setStatus}><input type="hidden" name="account" value={m.account_id} /><input type="hidden" name="status" value="remove" /><button className="q-btn danger xs">내보내기</button></form>
                       </div>
                     )}
                   </td>
@@ -153,7 +162,7 @@ export default async function Members({ params, searchParams }: { params: Promis
               <div className="q-frow-ctl" role="group" aria-label="권한 그룹">{glist.map((g) => <label key={g.id} className="q-check"><input type="checkbox" name="groups" value={g.id} /> {g.name}</label>)}</div>
             </div>
           )}
-          <div className="q-actions"><button className="q-btn">초대 메일 보내기</button><span className="q-muted">초대는 14일 뒤 만료돼요.</span></div>
+          <div className="q-actions"><button className="q-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2 11 13" /><path d="m22 2-7 20-4-9-9-4z" /></svg>초대 메일 보내기</button><span className="q-muted">초대는 14일 뒤 만료돼요.</span></div>
         </form>
       )}
 
@@ -168,7 +177,7 @@ export default async function Members({ params, searchParams }: { params: Promis
                     <td>{i.email}</td>
                     <td>{i.group_ids.length ? i.group_ids.map((g) => <span key={g} className="q-chip" style={{ marginRight: 4 }}>{gname.get(g) ?? "삭제된 그룹"}</span>) : <span className="none">그룹 없음</span>}</td>
                     <td className="q-muted q-num">{new Date(i.expires_at).toLocaleDateString("ko-KR")} 까지</td>
-                    <td style={{ textAlign: "right" }}>{ctx.can("member.invite") && <form action={cancelInvite}><input type="hidden" name="id" value={i.id} /><button className="q-btn ghost">초대 취소</button></form>}</td>
+                    <td style={{ textAlign: "right" }}>{ctx.can("member.invite") && <form action={cancelInvite}><input type="hidden" name="id" value={i.id} /><button className="q-btn ghost xs">초대 취소</button></form>}</td>
                   </tr>
                 ))}
               </tbody>

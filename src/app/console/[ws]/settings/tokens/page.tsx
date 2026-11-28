@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { db, must } from "@/lib/db";
 import { AREA_LABEL, audit, done, newApiToken, settingsCtx, sha256, str } from "@/lib/settings";
-import TokenCreate from "./TokenCreate";
+import TokenCreate, { CopyCmd } from "./TokenCreate";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +14,9 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
   const list = must(await db().from("api_tokens").select("id,name,permission_keys,last_used_at,revoked_at,created_at,creator:accounts(email)")
     .eq("workspace_id", ctx.workspace.id).order("created_at", { ascending: false })) as unknown as Tok[];
   const perms = must(await db().from("permissions").select("key,area,description").order("key")) as { key: string; area: string; description: string }[];
+
+  const cmd = `claude mcp add --transport http quiry ${BASE}/api/mcp --header "Authorization: Bearer <토큰>"`;
+  const desc = new Map(perms.map((p) => [p.key, p.description]));
 
   async function create(name: string, keys: string[]): Promise<{ token?: string; error?: string }> {
     "use server";
@@ -50,8 +53,8 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
         </div>
       </header>
       <section className="q-sec">
-        <h2>MCP 연결</h2>
-        <code className="q-code">{`claude mcp add --transport http quiry ${BASE}/api/mcp --header "Authorization: Bearer <토큰>"`}</code>
+        <div className="q-sech"><h2>MCP 연결</h2><CopyCmd text={cmd} /></div>
+        <code className="q-code">{cmd}</code>
       </section>
       <TokenCreate create={create} perms={perms.filter((p) => ctx.can(p.key)).map((p) => ({ ...p, areaLabel: AREA_LABEL[p.area] ?? p.area }))} />
       <section className="q-sec">
@@ -64,9 +67,9 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
                 {list.map((t) => (
                   <tr key={t.id} style={{ opacity: t.revoked_at ? 0.5 : 1 }}>
                     <td><b>{t.name}</b><br /><span className="q-muted q-num">{t.creator?.email} · {new Date(t.created_at).toLocaleDateString("ko-KR")}</span></td>
-                    <td><span className="q-muted">{t.permission_keys.length}개</span> <code className="q-muted" style={{ fontSize: 12 }}>{t.permission_keys.slice(0, 3).join(", ")}{t.permission_keys.length > 3 ? " 외" : ""}</code></td>
+                    <td><span className="q-muted">{t.permission_keys.length}개</span> <span className="q-kc">{t.permission_keys.slice(0, 2).map((k) => desc.get(k) ?? "알 수 없는 권한").join(", ")}{t.permission_keys.length > 2 ? " 외" : ""}</span></td>
                     <td className="q-muted q-num">{t.last_used_at ? new Date(t.last_used_at).toLocaleString("ko-KR") : "없음"}</td>
-                    <td style={{ textAlign: "right" }}>{t.revoked_at ? <span className="q-chip dot">폐기됨</span> : <form action={revoke}><input type="hidden" name="id" value={t.id} /><button className="q-btn danger">폐기</button></form>}</td>
+                    <td style={{ textAlign: "right" }}>{t.revoked_at ? <span className="q-chip dot">폐기됨</span> : <form action={revoke}><input type="hidden" name="id" value={t.id} /><button className="q-btn danger xs">폐기</button></form>}</td>
                   </tr>
                 ))}
               </tbody>
