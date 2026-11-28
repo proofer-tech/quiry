@@ -10,12 +10,29 @@ export const dynamic = "force-dynamic";
 type Body = Record<string, unknown>;
 const str = (v: unknown, max = 500) => (typeof v === "string" ? v.slice(0, max) : null);
 
+// 위젯 목록용: 대화마다 고객의 첫 메시지(제목으로 씀)와 마지막으로 답한 운영자 이름을 붙인다
+async function withTitles(convs: Record<string, unknown>[]) {
+  const ids = convs.map((c) => c.id as string);
+  if (!ids.length) return convs;
+  const { data: rows } = await db().from("messages").select("conversation_id,sender_type,sender_account_id,body,created_at")
+    .in("conversation_id", ids).eq("kind", "message").in("sender_type", ["contact", "operator"]).order("created_at").limit(2000);
+  const first = new Map<string, string>(), lastOp = new Map<string, string>();
+  for (const m of rows ?? []) {
+    if (m.sender_type === "contact" && !first.has(m.conversation_id)) first.set(m.conversation_id, String(m.body ?? "").slice(0, 120));
+    if (m.sender_type === "operator" && m.sender_account_id) lastOp.set(m.conversation_id, m.sender_account_id);
+  }
+  const accIds = [...new Set(lastOp.values())];
+  const { data: accs } = accIds.length ? await db().from("accounts").select("id,name").in("id", accIds) : { data: [] as { id: string; name: string | null }[] };
+  const nameOf = new Map((accs ?? []).map((a) => [a.id, a.name]));
+  return convs.map((c) => ({ ...c, first_message: first.get(c.id as string) ?? null, last_operator_name: nameOf.get(lastOp.get(c.id as string) ?? "") ?? null }));
+}
+
 export async function GET(req: Request, { params }: { params: Promise<{ op: string }> }) {
   try {
     const { op } = await params;
     const v = await authVisitor(req);
     const u = new URL(req.url);
-    if (op === "conversations") return Response.json({ conversations: await listMyConversations(v) });
+    if (op === "conversations") return Response.json({ conversations: await withTitles(await listMyConversations(v)) });
     if (op === "conversation") return Response.json(await myConversation(v, u.searchParams.get("id") ?? ""));
     throw new HttpError(404, "not_found");
   } catch (e) {
@@ -40,7 +57,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           v.contactId = r.contact_id;
         }
         const [conversations, identities, contact] = await Promise.all([
-          listMyConversations(v),
+          listMyConversations(v).then(withTitles),
           myIdentities(v),
           db().from("contacts").select("name").eq("id", v.contactId).single(),
         ]);
@@ -92,7 +109,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         await checkVerification(v, id.kind, id.value, String(b.code ?? ""));
         const r = await rpc<{ contact_id: string; merged: number }>("cmd_contact_verified", { p_device: v.deviceId, p_kind: id.kind, p_value: id.value });
         v.contactId = r.contact_id;
-        return Response.json({ contactId: r.contact_id, merged: r.merged, conversations: await listMyConversations(v), identities: await myIdentities(v) });
+        return Response.json({ contactId: r.contact_id, merged: r.merged, conversations: await withTitles(await listMyConversations(v)), identities: await myIdentities(v) });
       }
       case "notify-pref": {
         const id = normIdentity(String(b.kind), String(b.value ?? ""));
