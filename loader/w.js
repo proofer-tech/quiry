@@ -16,12 +16,15 @@
 
   var host = d.createElement("div"), root = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
   var side = left ? "left" : "right";
+  // 모양: Proofer Design System(런처 56 원, 1차 버튼 그림자, 패널 모서리 26). 근거: WS 프로젝트/quiry/설계/디자인.md
   root.innerHTML = "<style>:host{all:initial}" +
-    ".l{position:fixed;" + side + ":20px;bottom:20px;z-index:2147483000;width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;background:" + color + ";color:#fff;box-shadow:0 6px 20px rgba(11,16,32,.2);display:flex;align-items:center;justify-content:center;padding:0}" +
-    ".l svg{width:26px;height:26px}.b{position:absolute;top:-2px;right:-2px;min-width:18px;height:18px;border-radius:9px;background:#E5484D;color:#fff;font:700 11px/18px sans-serif;text-align:center;padding:0 5px;display:none}" +
-    ".p{position:fixed;" + side + ":20px;bottom:88px;z-index:2147483000;width:384px;height:min(680px,calc(100vh - 112px));border-radius:16px;overflow:hidden;box-shadow:0 12px 40px rgba(11,16,32,.22);background:#fff;display:none}" +
-    ".p.on{display:block}.p iframe{border:0;width:100%;height:100%}@media (max-width:480px){.p{left:0;right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}.p.on~.l{display:none}}</style>" +
-    "<div class='p'></div><button class='l' type='button' aria-label='문의하기'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/></svg><span class='b'></span></button>";
+    ".l{position:fixed;" + side + ":24px;bottom:24px;z-index:2147483000;width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;background:" + color + ";color:#fff;box-shadow:0 10px 22px -10px rgba(52,79,224,.85);display:flex;align-items:center;justify-content:center;padding:0;transition:background .18s}" +
+    ".l:focus-visible{outline:2px solid " + color + ";outline-offset:2px}.l svg{width:26px;height:26px}.l .x{display:none;width:22px;height:22px}" +
+    ".l.o{background:#fff!important;color:#0b1020;box-shadow:inset 0 0 0 1.6px #e9ebf2,0 18px 50px -22px rgba(20,30,80,.34)}.l.o .c,.l.o .b{display:none!important}.l.o .x{display:block}" +
+    ".b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;box-sizing:border-box;border-radius:10px;background:#fff;color:" + color + ";box-shadow:0 0 0 1.6px " + color + ";font:700 12px/20px sans-serif;text-align:center;padding:0 6px;display:none}" +
+    ".p{position:fixed;" + side + ":24px;bottom:96px;z-index:2147483000;width:400px;height:min(700px,calc(100vh - 120px));border-radius:26px;overflow:hidden;box-shadow:0 0 0 1.6px #e9ebf2,0 18px 50px -22px rgba(20,30,80,.34);background:#fff;display:none}" +
+    ".p.on{display:block}.p iframe{border:0;width:100%;height:100%}@media (max-width:480px){.p{left:0;right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}.p.on~.l{display:none}}@media (prefers-reduced-motion:reduce){.l{transition:none}}</style>" +
+    "<div class='p'></div><button class='l' type='button' aria-label='문의하기' aria-expanded='false'><svg class='c' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z'/></svg><svg class='x' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg><span class='b'></span></button>";
   var panel = root.querySelector(".p"), btn = root.querySelector(".l"), badge = root.querySelector(".b");
   if (s.getAttribute("data-launcher") === "false") btn.style.display = "none";
 
@@ -36,11 +39,11 @@
     setTimeout(function () { if (!st.ready && !st.failed) { st.failed = 1; fire("error"); } }, 15000);
   }
   function open(o) {
-    mount(); st.open = 1; panel.classList.add("on");
+    mount(); st.open = 1; panel.classList.add("on"); btn.classList.add("o"); btn.setAttribute("aria-expanded", "true"); btn.setAttribute("aria-label", "문의하기 닫기");
     post({ type: "open", spot: (o && o.spot) || null, page_url: location.href, conversation_id: (o && o.conversationId) || null });
     badge.style.display = "none";
   }
-  function close() { st.open = 0; panel.classList.remove("on"); post({ type: "closed" }); if (st.unread) badge.style.display = "block"; }
+  function close() { st.open = 0; panel.classList.remove("on"); btn.classList.remove("o"); btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-label", "문의하기"); post({ type: "closed" }); if (st.unread) badge.style.display = "block"; }
 
   btn.addEventListener("click", function () { st.open ? close() : open({ spot: "launcher" }); });
   btn.addEventListener("pointerenter", mount, { once: true });
@@ -51,7 +54,7 @@
     if (e.origin !== base || !m || m.quiry !== true || !st.frame || e.source !== st.frame.contentWindow) return;
     if (m.type === "ready" && !st.ready) {
       st.ready = 1;
-      if (m.color && m.color !== store.c) { store.c = m.color; btn.style.background = m.color; }
+      if (m.color && m.color !== store.c) { store.c = m.color; btn.style.background = m.color; badge.style.color = m.color; badge.style.boxShadow = "0 0 0 1.6px " + m.color; }
       store.s = 1; save();
       st.pend.splice(0).forEach(function (x) { st.frame.contentWindow.postMessage(x, base); });
       fire("ready");

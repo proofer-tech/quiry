@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { loadWidget, widgetTheme } from "@/lib/widget";
 import { themeCss } from "@/lib/theme";
 import WidgetApp from "./WidgetApp";
+import "@/styles/q-base.css";
 import "./widget.css";
 
 export const dynamic = "force-dynamic";

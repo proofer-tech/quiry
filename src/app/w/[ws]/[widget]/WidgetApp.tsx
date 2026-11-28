@@ -1,38 +1,65 @@
 "use client";
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Theme } from "@/lib/theme";
 import type { BusinessHours } from "./page";
 
-type Conv = { id: string; status: string; last_message_at: string; last_message_preview: string | null; last_message_sender: string | null; contact_unread_count: number };
+type Conv = {
+  id: string; status: string; last_message_at: string; last_message_preview: string | null; last_message_sender: string | null;
+  contact_unread_count: number; first_message?: string | null; last_operator_name?: string | null;
+};
 type Msg = { id: string; sender_type: string; body: string; created_at: string; sender_account_id: string | null };
+type Local = { key: string; body: string; state: "sending" | "failed" };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
 type Op = { id: string; name: string | null; avatar_url: string | null };
-type View = { name: "home" } | { name: "conv"; id: string | null } | { name: "recover" };
+type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" };
 type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null };
 
 const toParent = (m: Record<string, unknown>) => { if (window.parent !== window) window.parent.postMessage({ quiry: true, ...m }, "*"); };
 
+// 운영 상태: 워크스페이스 설정의 운영 시간만 쓴다(응답 시간 같은 추정치는 보여 주지 않는다)
 function isOpenHours(bh: BusinessHours | null) {
-  if (!bh) return true;
+  if (!bh) return null;
   const now = new Date(new Date().toLocaleString("en-US", { timeZone: bh.tz }));
   const hm = now.getHours() * 60 + now.getMinutes();
   const [sh, sm] = bh.start.split(":").map(Number), [eh, em] = bh.end.split(":").map(Number);
   return bh.days.includes(now.getDay()) && hm >= sh * 60 + sm && hm < eh * 60 + em;
 }
+const DAY = ["일", "월", "화", "수", "목", "금", "토"];
+function hoursLabel(bh: BusinessHours) {
+  const d = [...bh.days].sort();
+  const days = d.length === 7 ? "매일" : d.join() === "1,2,3,4,5" ? "평일" : d.map((x) => DAY[x]).join(" ");
+  return `${days} ${bh.start}-${bh.end}`;
+}
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
-const dayOf = (iso: string) => new Date(iso).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "short" });
+const dayOf = (iso: string) => new Date(iso).toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" });
 const shortWhen = (iso: string) => {
   const d = new Date(iso), now = new Date();
-  return d.toDateString() === now.toDateString() ? timeOf(iso) : d.toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" });
+  if (d.toDateString() === now.toDateString()) return timeOf(iso);
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return "어제";
+  return d.toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" });
 };
+function mask(kind: string, v: string) {
+  if (kind === "email") { const [u, d] = v.split("@"); return `${u.slice(0, 2)}***@${d ?? ""}`; }
+  return v.length > 4 ? `${v.slice(0, -4).replace(/\d/g, "*")}${v.slice(-4)}` : v;
+}
+const initial = (s: string | null | undefined) => (s ?? "?").trim().slice(0, 1) || "?";
 
+const svg = (d: ReactNode, w = 1.75) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 const Icon = {
-  close: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>,
-  back: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m15 18-6-6 6-6" /></svg>,
-  send: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="18" height="18"><path d="m22 2-7 20-4-9-9-4z" /><path d="M22 2 11 13" /></svg>,
-  plus: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width="16" height="16"><path d="M12 5v14M5 12h14" /></svg>,
+  close: svg(<path d="M18 6 6 18M6 6l12 12" />),
+  back: svg(<path d="m15 18-6-6 6-6" />),
+  next: svg(<path d="m9 18 6-6-6-6" />),
+  up: svg(<path d="M12 19V5M5 12l7-7 7 7" />),
+  plus: svg(<path d="M12 5v14M5 12h14" />),
+  home: svg(<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />),
+  chat: svg(<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />),
+  mail: svg(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>),
+  phone: svg(<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />),
+  check: svg(<path d="M20 6 9 17l-5-5" />, 2.25),
+  alert: svg(<><circle cx="12" cy="12" r="9" /><path d="M12 8v4M12 16h.01" /></>),
 };
 
 export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, theme, businessHours }: Props) {
@@ -96,7 +123,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
     setConvs(r.conversations);
     setReady(true);
     toParent({ type: "ready", hasSession: true, color: theme.color?.primary });
-  }, [sb, api]);
+  }, [sb, api, theme.color?.primary]);
 
   useEffect(() => {
     const { data: sub } = sb.auth.onAuthStateChange((_e, s) => {
@@ -158,77 +185,127 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
   }, [ready, panelOpen, view, convs, api, refreshList]);
 
   const openConv = (id: string | null) => {
-    setMsgs([]); setView({ name: "conv", id });
+    setMsgs([]); setOps([]); setView({ name: "conv", id });
     if (id) loadConv(id).catch(() => setView({ name: "home" }));
   };
   openConvRef.current = (id: string) => { if (tokenRef.current) openConv(id); else pendingOpen.current = id; };
   useEffect(() => { if (ready && pendingOpen.current) { const id = pendingOpen.current; pendingOpen.current = null; openConv(id); } });
   const close = () => { setPanelOpen(false); toParent({ type: "close" }); };
-  const hasIdentity = identities.length > 0;
+  const goHome = () => { setView({ name: "home" }); refreshList().catch(() => {}); };
+
   const open = isOpenHours(businessHours);
+  const status = businessHours ? (
+    <span className="qw-status"><span className={`qw-dot${open ? " on" : ""}`} />{open ? "운영 중" : "운영 시간 외"} · <span className="num">{hoursLabel(businessHours)}</span></span>
+  ) : null;
+  const ongoing = convs.filter((c) => c.status !== "closed");
+  const closed = convs.filter((c) => c.status === "closed");
+  const contact = identities.find((i) => i.kind === "email") ?? identities[0] ?? null;
 
-  if (bootError) return <div className="qw"><div className="qw-center">잠시 후 다시 열어 주세요</div></div>;
+  if (bootError) return (
+    <div className="qw plain">
+      <div className="qw-center">
+        <span>위젯을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</span>
+        <button className="qw-btn sm" onClick={() => location.reload()}>다시 불러오기</button>
+      </div>
+    </div>
+  );
 
+  const addIdentity = async (kind: string, value: string) => {
+    const r = await api<{ needs_verification: boolean; kind: string; value: string; identities: Identity[] }>("identity", { kind, value });
+    setIdentities(r.identities);
+    return r;
+  };
+
+  const tabs = view.name === "home" || view.name === "list";
   return (
-    <div className="qw">
+    <div className={`qw${view.name === "conv" || view.name === "recover" || view.name === "contact" ? " plain" : ""}`}>
       {view.name === "home" && (
         <>
-          <div className="qw-head home">
-            {theme.logo?.dark ? <img className="logo" src={theme.logo.dark} alt="" /> : null}
-            <div className="title"><strong>{theme.name}</strong><small>{open ? "보통 몇 시간 안에 답변드려요" : "지금은 운영 시간이 아니에요. 남겨 주시면 확인하는 대로 답변드려요"}</small></div>
-            <button className="qw-icon" aria-label="닫기" onClick={close}>{Icon.close}</button>
-          </div>
-          <div className="qw-scroll">
-            <div className="qw-home-top"><h1>{theme.greeting}</h1><p>언제든 문의를 남겨 주세요.</p></div>
-            <div className="qw-cards">
-              <div className="qw-card">
-                <button className="qw-btn" onClick={() => openConv(null)} disabled={!ready}>{Icon.plus} 새 문의하기</button>
-              </div>
-              <div className="qw-card">
-                <h2>내 문의</h2>
-                {!ready && <p className="qw-muted">불러오는 중</p>}
-                {ready && convs.length === 0 && <p className="qw-muted">아직 남긴 문의가 없어요.</p>}
-                <div className="qw-list">
-                  {convs.map((c) => (
-                    <button key={c.id} className="qw-item" onClick={() => openConv(c.id)}>
-                      <span className="av">{(theme.name ?? "Q").slice(0, 1)}</span>
-                      <span className="nm">{c.status === "closed" ? "종료된 문의" : "문의"}</span>
-                      <span className="tm">{c.contact_unread_count > 0 ? <span className="qw-badge">{c.contact_unread_count}</span> : shortWhen(c.last_message_at)}</span>
-                      <span className="pv">{c.last_message_sender === "operator" ? "" : "나: "}{c.last_message_preview ?? ""}</span>
-                    </button>
-                  ))}
-                </div>
-                {ready && !identities.some((i) => i.verified_at) && (
-                  <p className="qw-muted" style={{ marginTop: 8 }}>다른 기기에서 남긴 문의가 있나요? <button className="qw-link" onClick={() => setView({ name: "recover" })}>이메일로 불러오기</button></p>
-                )}
+          <header className="qw-top">
+            <div className="qw-brand">
+              <span className="qw-logo">{theme.logo?.light ? <img src={theme.logo.light} alt="" /> : initial(theme.name).toLowerCase()}</span>
+              <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                <strong>{theme.name}</strong>
+                {status}
               </div>
             </div>
-          </div>
+            <button className="qw-icon" aria-label="위젯 닫기" onClick={close}>{Icon.close}</button>
+          </header>
+          <main className="qw-main">
+            {!ready && <p className="qw-help" aria-live="polite">불러오는 중</p>}
+            {ready && ongoing[0] && (
+              <section className="qw-card">
+                <h2>진행 중인 문의</h2>
+                <ConvRow c={ongoing[0]} theme={theme} home onOpen={() => openConv(ongoing[0].id)} />
+                <div className="qw-sep" />
+                <button className="qw-row more" onClick={() => setView({ name: "list" })}>
+                  <span>내 문의 전체 보기 <span className="num">{convs.length}건</span></span>{Icon.next}
+                </button>
+              </section>
+            )}
+            <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <button className="qw-btn block" onClick={() => openConv(null)} disabled={!ready}>새 문의하기</button>
+              <p className="qw-help">{contact ? "답변이 오면 이 창과 남겨 주신 연락처로 알려 드려요." : "답변은 이 창에서 볼 수 있어요. 연락처를 남기면 창을 닫아도 알려 드려요."}</p>
+            </section>
+            {ready && contact && (
+              <section className="qw-card">
+                <h2>알림 받을 연락처</h2>
+                <div className="qw-contact">
+                  <span className="ic">{contact.kind === "email" ? Icon.mail : Icon.phone}</span>
+                  <span className="v">
+                    <span className="num">{mask(contact.kind, contact.value)}</span>
+                    {contact.verified_at ? <span className="qw-ok">{Icon.check}확인됨</span> : <span className="qw-pending">아직 확인 전이에요</span>}
+                  </span>
+                  {contact.kind === "email" && !contact.verified_at
+                    ? <button className="qw-ghost" onClick={() => setView({ name: "recover", value: contact.value })}>확인하기</button>
+                    : <button className="qw-ghost" onClick={() => setView({ name: "contact" })}>변경</button>}
+                </div>
+              </section>
+            )}
+            {ready && !convs.length && (
+              <div className="qw-empty">
+                <p>다른 기기나 브라우저에서 남긴 문의가 있나요?</p>
+                <button className="qw-link" onClick={() => setView({ name: "recover" })}>이메일 확인하고 불러오기</button>
+              </div>
+            )}
+          </main>
         </>
+      )}
+
+      {view.name === "list" && (
+        <ListView convs={convs} ongoing={ongoing} closed={closed} theme={theme} ready={ready}
+          canRecover={!identities.some((i) => i.verified_at)}
+          onOpen={openConv} onRecover={() => setView({ name: "recover" })} />
+      )}
+
+      {tabs && (
+        <nav className="qw-nav" aria-label="위젯 메뉴">
+          <button aria-current={view.name === "home" ? "page" : undefined} onClick={goHome}><span className="ic">{Icon.home}</span>홈</button>
+          <button aria-current={view.name === "list" ? "page" : undefined} onClick={() => { setView({ name: "list" }); refreshList().catch(() => {}); }}>
+            <span className="ic">{Icon.chat}{unread > 0 && <span className="qw-dot new" />}</span>내 문의{unread > 0 && <span className="sr">, 새 답변 {unread}개</span>}
+          </button>
+        </nav>
       )}
 
       {view.name === "conv" && (
         <Conversation
           key={view.id ?? "new"}
-          theme={theme} id={view.id} msgs={msgs} ops={ops} hasIdentity={hasIdentity} identities={identities}
-          onBack={() => { setView({ name: "home" }); refreshList().catch(() => {}); }} onClose={close}
+          theme={theme} id={view.id} msgs={msgs} ops={ops} identities={identities} status={status}
+          onBack={() => { setView(ongoing.length > 1 || closed.length ? { name: "list" } : { name: "home" }); refreshList().catch(() => {}); }} onClose={close}
           send={async (body) => {
             const r = await api<{ conversation_id: string }>("send", { conversation_id: view.id, body, spot: meta.current.spot, page_url: meta.current.page_url });
             if (!view.id) setView({ name: "conv", id: r.conversation_id });
             await loadConv(r.conversation_id);
             refreshList().catch(() => {});
           }}
-          addIdentity={async (kind, value, name) => {
-            const r = await api<{ needs_verification: boolean; kind: string; value: string; identities: Identity[] }>("identity", { kind, value, name });
-            setIdentities(r.identities);
-            return r;
-          }}
+          addIdentity={addIdentity}
         />
       )}
 
       {view.name === "recover" && (
         <Recover
-          onBack={() => setView({ name: "home" })} onClose={close}
+          initial={view.value}
+          onBack={goHome} onClose={close}
           start={(value) => api("verify-start", { kind: "email", value })}
           verify={async (value, code) => {
             const r = await api<{ contactId: string; conversations: Conv[]; identities: Identity[] }>("verify", { kind: "email", value, code });
@@ -236,137 +313,326 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
           }}
         />
       )}
+
+      {view.name === "contact" && (
+        <ContactEdit current={contact} onBack={goHome} onClose={close}
+          save={async (value) => { await addIdentity("email", value); setView({ name: "home" }); }} />
+      )}
     </div>
   );
 }
 
-function Conversation(p: {
-  theme: Theme; id: string | null; msgs: Msg[]; ops: Op[]; hasIdentity: boolean; identities: Identity[];
-  onBack: () => void; onClose: () => void; send: (body: string) => Promise<void>;
-  addIdentity: (kind: string, value: string, name?: string) => Promise<{ needs_verification: boolean }>;
-}) {
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [p.msgs.length]);
-  const opName = (id: string | null) => p.ops.find((o) => o.id === id)?.name ?? p.theme.name;
-  const sentAny = p.msgs.some((m) => m.sender_type === "contact");
-
-  async function submit() {
-    const body = text.trim();
-    if (!body || busy) return;
-    setBusy(true); setErr(null);
-    try { await p.send(body); setText(""); } catch (e) { setErr((e as Error).message === "too_fast" ? "잠시 후 다시 보내 주세요" : "보내지 못했어요. 다시 시도해 주세요"); }
-    finally { setBusy(false); }
+function ConvRow({ c, theme, home, onOpen }: { c: Conv; theme: Theme; home?: boolean; onOpen: () => void }) {
+  const fresh = c.contact_unread_count > 0;
+  const op = c.last_operator_name ?? theme.name ?? "";
+  if (home) {
+    const fromOp = c.last_message_sender === "operator";
+    return (
+      <button className="qw-row" onClick={onOpen}>
+        <span className="qw-av" aria-hidden="true">{initial(fromOp ? op : theme.name)}</span>
+        <span className="body">
+          <span className="head"><span className="name">{fromOp ? op : "내가 보낸 문의"}</span><span className="when">{shortWhen(c.last_message_at)}</span></span>
+          <span className="pv">{c.last_message_preview ?? c.first_message ?? ""}</span>
+        </span>
+        {fresh && <span className="qw-dot new" style={{ alignSelf: "center" }} aria-label="읽지 않은 답변" />}
+      </button>
+    );
   }
+  return (
+    <button className="qw-row" onClick={onOpen}>
+      <span className="body">
+        <span className="head split"><span className="name">{c.first_message ?? "문의"}</span><span className="when">{shortWhen(c.last_message_at)}</span></span>
+        <span className={`pv${fresh ? "" : " sub"}`}>{c.last_message_preview ?? ""}</span>
+        {c.status === "closed"
+          ? <span className="state">종료된 문의</span>
+          : fresh
+            ? <span className="state new"><span className="qw-dot new" />{op ? `${op} 님의 새 답변` : "새 답변"}</span>
+            : <span className="state">{c.last_message_sender === "operator" ? "답변 받음" : "답변 기다리는 중"}</span>}
+      </span>
+    </button>
+  );
+}
 
-  let lastDay = "";
+function ListView(p: { convs: Conv[]; ongoing: Conv[]; closed: Conv[]; theme: Theme; ready: boolean; canRecover: boolean; onOpen: (id: string | null) => void; onRecover: () => void }) {
+  const [tab, setTab] = useState<"ongoing" | "closed">("ongoing");
+  const rows = tab === "ongoing" ? p.ongoing : p.closed;
   return (
     <>
-      <div className="qw-head">
-        <button className="qw-icon" aria-label="뒤로" onClick={p.onBack}>{Icon.back}</button>
-        <div className="title"><strong>{p.theme.name}</strong></div>
-        <button className="qw-icon" aria-label="닫기" onClick={p.onClose}>{Icon.close}</button>
-      </div>
-      <div className="qw-scroll">
-        <div className="qw-thread">
-          <div className="qw-msg them"><span className="who">{p.theme.name}</span><div className="qw-bubble">{p.theme.greeting}</div></div>
-          {p.msgs.map((m) => {
-            const day = dayOf(m.created_at);
-            const sep = day !== lastDay ? <div className="qw-day" key={`d-${m.id}`}>{day}</div> : null;
-            lastDay = day;
-            const me = m.sender_type === "contact";
-            return [sep, (
-              <div key={m.id} className={`qw-msg ${me ? "me" : "them"}`}>
-                {!me && m.sender_type !== "system" && <span className="who">{opName(m.sender_account_id)}</span>}
-                <div className="qw-bubble">{m.sender_type === "system" ? "이전 상담 기록" : m.body}</div>
-                <time>{timeOf(m.created_at)}</time>
-              </div>
-            )];
-          })}
-          {sentAny && !p.hasIdentity && <IdentityCard add={p.addIdentity} />}
-          <div ref={endRef} />
+      <header className="qw-top" style={{ paddingBottom: 16 }}>
+        <h1 className="qw-title">내 문의</h1>
+        <button className="qw-btn sm" onClick={() => p.onOpen(null)} disabled={!p.ready}>{Icon.plus}새 문의</button>
+      </header>
+      <main className="qw-main">
+        <div className="qw-tabs" role="tablist" aria-label="문의 상태">
+          <button role="tab" aria-selected={tab === "ongoing"} onClick={() => setTab("ongoing")}>진행 중 {p.ongoing.length}</button>
+          <button role="tab" aria-selected={tab === "closed"} onClick={() => setTab("closed")}>종료 {p.closed.length}</button>
         </div>
-      </div>
-      <div className="qw-composer">
-        <textarea className="qw-input" rows={1} placeholder="메시지를 입력하세요" value={text} maxLength={4000}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
-        <button className="qw-send" aria-label="보내기" disabled={!text.trim() || busy} onClick={submit}>{Icon.send}</button>
-      </div>
-      {err && <p className="qw-err" style={{ padding: "0 12px 8px" }}>{err}</p>}
+        {!p.ready && <p className="qw-help" aria-live="polite">불러오는 중</p>}
+        {p.ready && rows.length > 0 && (
+          <section className="qw-card" style={{ display: "flex", flexDirection: "column" }}>
+            {rows.map((c, i) => (
+              <div key={c.id}>
+                {i > 0 && <div className="qw-sep" />}
+                <ConvRow c={c} theme={p.theme} onOpen={() => p.onOpen(c.id)} />
+              </div>
+            ))}
+          </section>
+        )}
+        {p.ready && rows.length === 0 && (
+          <p className="qw-help" style={{ padding: "24px 8px 8px" }}>{tab === "ongoing" ? "진행 중인 문의가 없어요." : "종료된 문의가 없어요."}</p>
+        )}
+        {p.ready && p.canRecover && (
+          <div className="qw-empty">
+            <p>다른 기기나 브라우저에서 남긴 문의가 안 보이나요?</p>
+            <button className="qw-link" onClick={p.onRecover}>이메일 확인하고 불러오기</button>
+          </div>
+        )}
+      </main>
     </>
   );
 }
 
-function IdentityCard({ add }: { add: (kind: string, value: string, name?: string) => Promise<{ needs_verification: boolean }> }) {
-  const [kind, setKind] = useState<"email" | "phone">("email");
-  const [value, setValue] = useState("");
-  const [name, setName] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+function Bar({ title, sub, onBack, onClose }: { title: string; sub?: ReactNode; onBack: () => void; onClose: () => void }) {
   return (
-    <div className="qw-card qw-note">
-      <h2>답변 알림 받을 연락처</h2>
-      <p className="qw-muted" style={{ margin: "0 0 8px" }}>창을 닫아도 답변이 오면 알려 드려요.</p>
-      <div className="qw-form">
-        <div className="qw-seg">
-          <button className={kind === "email" ? "on" : ""} onClick={() => setKind("email")}>이메일</button>
-          <button className={kind === "phone" ? "on" : ""} onClick={() => setKind("phone")}>휴대폰</button>
-        </div>
-        <input className="qw-input" type={kind === "email" ? "email" : "tel"} placeholder={kind === "email" ? "name@example.com" : "010-0000-0000"} value={value} onChange={(e) => setValue(e.target.value)} />
-        <input className="qw-input" placeholder="이름 (선택)" value={name} onChange={(e) => setName(e.target.value)} />
-        <p className="qw-muted" style={{ margin: 0, fontSize: 11.5 }}>답변 알림을 위해 연락처와 이름을 수집합니다.</p>
-        <button className="qw-btn" disabled={!value.trim() || busy} onClick={async () => {
-          setBusy(true); setErr(null);
-          try { await add(kind, value, name || undefined); } catch (e) { setErr((e as Error).message === "invalid_identity" ? "형식을 확인해 주세요" : "저장하지 못했어요"); }
-          finally { setBusy(false); }
-        }}>저장</button>
-        {err && <p className="qw-err">{err}</p>}
-      </div>
-    </div>
+    <header className="qw-bar">
+      <button className="qw-icon" aria-label="뒤로" onClick={onBack}>{Icon.back}</button>
+      <div className="t"><strong>{title}</strong>{sub}</div>
+      <button className="qw-icon" aria-label="위젯 닫기" onClick={onClose}>{Icon.close}</button>
+    </header>
   );
 }
 
-function Recover(p: { onBack: () => void; onClose: () => void; start: (v: string) => Promise<unknown>; verify: (v: string, code: string) => Promise<void> }) {
-  const [step, setStep] = useState<"email" | "code">("email");
-  const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const msg = (e: unknown) => ({ too_many_codes: "잠시 후 다시 요청해 주세요", code_mismatch: "코드가 맞지 않아요", code_expired: "코드가 만료됐어요. 다시 받아 주세요", too_many_attempts: "시도가 너무 많아요. 코드를 다시 받아 주세요", invalid_identity: "이메일 형식을 확인해 주세요" } as Record<string, string>)[(e as Error).message] ?? "다시 시도해 주세요";
+function Conversation(p: {
+  theme: Theme; id: string | null; msgs: Msg[]; ops: Op[]; identities: Identity[]; status: ReactNode;
+  onBack: () => void; onClose: () => void; send: (body: string) => Promise<void>;
+  addIdentity: (kind: string, value: string) => Promise<{ needs_verification: boolean }>;
+}) {
+  const [text, setText] = useState("");
+  const [local, setLocal] = useState<Local[]>([]);
+  const [skipNotify, setSkipNotify] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [p.msgs.length, local.length]);
+  const op = (id: string | null) => p.ops.find((o) => o.id === id);
+  const busy = local.some((l) => l.state === "sending");
+
+  async function deliver(body: string, key: string) {
+    setLocal((ls) => [...ls.filter((l) => l.key !== key), { key, body, state: "sending" }]);
+    try {
+      await p.send(body);
+      setLocal((ls) => ls.filter((l) => l.key !== key));
+    } catch {
+      setLocal((ls) => ls.map((l) => (l.key === key ? { ...l, state: "failed" } : l)));
+    }
+  }
+  function submit() {
+    const body = text.trim();
+    if (!body || busy) return;
+    setText("");
+    deliver(body, `l-${Date.now()}`);
+  }
+
+  let lastDay = "";
+  const rows: ReactNode[] = [];
+  for (const m of p.msgs) {
+    const day = dayOf(m.created_at);
+    if (day !== lastDay) { rows.push(<div className="qw-marker" key={`d-${m.id}`}>{day}</div>); lastDay = day; }
+    if (m.sender_type === "system") {
+      rows.push(<div className="qw-marker note" key={m.id}>이전 상담 기록을 옮겨 왔어요 · <span className="num">{timeOf(m.created_at)}</span></div>);
+      continue;
+    }
+    const me = m.sender_type === "contact";
+    const o = op(m.sender_account_id);
+    const name = o?.name ?? p.theme.name ?? "";
+    rows.push(
+      <div key={m.id} className={`qw-msg${me ? " me" : ""}`}>
+        {!me && <span className="qw-av" aria-hidden="true">{o?.avatar_url ? <img src={o.avatar_url} alt="" /> : initial(name)}</span>}
+        <div className="b">
+          <div className="qw-meta">{!me && <strong>{name}</strong>}<time dateTime={m.created_at}>{timeOf(m.created_at)}</time></div>
+          <div className="qw-bubble">{m.body}</div>
+        </div>
+      </div>,
+    );
+    if (me && m === p.msgs.find((x) => x.sender_type === "contact") && !p.identities.length && !skipNotify) {
+      rows.push(<NotifyCard key="notify" add={p.addIdentity} onSkip={() => setSkipNotify(true)} />);
+    }
+  }
+
   return (
     <>
-      <div className="qw-head">
-        <button className="qw-icon" aria-label="뒤로" onClick={p.onBack}>{Icon.back}</button>
-        <div className="title"><strong>지난 문의 불러오기</strong></div>
-        <button className="qw-icon" aria-label="닫기" onClick={p.onClose}>{Icon.close}</button>
+      <Bar title={p.theme.name ?? ""} sub={p.status} onBack={p.onBack} onClose={p.onClose} />
+      <div className="qw-thread" aria-live="polite">
+        {!p.id && !p.msgs.length && !local.length && (
+          <div className="qw-intro"><strong>{p.theme.name}에 문의하기</strong>{p.theme.greeting}</div>
+        )}
+        {rows}
+        {local.map((l) => (
+          <div key={l.key} className={`qw-msg me ${l.state}`}>
+            <div className="b">
+              <div className="qw-bubble">{l.body}</div>
+              {l.state === "sending"
+                ? <div className="qw-meta">보내는 중</div>
+                : <div className="qw-fail" role="alert"><span style={{ width: 14, height: 14, display: "inline-flex" }}>{Icon.alert}</span>보내지 못했어요<button onClick={() => deliver(l.body, l.key)}>다시 보내기</button></div>}
+            </div>
+          </div>
+        ))}
+        <div ref={endRef} />
       </div>
-      <div className="qw-scroll" style={{ padding: 16 }}>
-        <div className="qw-form">
-          {step === "email" ? (
-            <>
-              <p className="qw-muted" style={{ margin: 0 }}>문의할 때 남긴 이메일로 확인 코드를 보내 드려요.</p>
-              <input className="qw-input" type="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-              <button className="qw-btn" disabled={!email.trim() || busy} onClick={async () => {
-                setBusy(true); setErr(null);
-                try { await p.start(email); setStep("code"); } catch (e) { setErr(msg(e)); } finally { setBusy(false); }
-              }}>코드 받기</button>
-            </>
-          ) : (
-            <>
-              <p className="qw-muted" style={{ margin: 0 }}>{email} 로 보낸 6자리 코드를 입력해 주세요.</p>
-              <input className="qw-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
-              <button className="qw-btn" disabled={code.length !== 6 || busy} onClick={async () => {
-                setBusy(true); setErr(null);
-                try { await p.verify(email, code); } catch (e) { setErr(msg(e)); } finally { setBusy(false); }
-              }}>확인</button>
-              <button className="qw-link" onClick={() => { setStep("email"); setCode(""); }}>이메일 다시 입력</button>
-            </>
-          )}
-          {err && <p className="qw-err">{err}</p>}
+      <div className="qw-foot">
+        <div className="qw-compose">
+          <label style={{ flex: 1, display: "flex" }}>
+            <span className="sr">메시지</span>
+            <textarea rows={1} placeholder="메시지를 입력하세요" value={text} maxLength={4000}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
+          </label>
+          <button className="qw-send" aria-label="보내기" disabled={!text.trim() || busy} aria-busy={busy || undefined} onClick={submit}>{Icon.up}</button>
         </div>
+      </div>
+    </>
+  );
+}
+
+function NotifyCard({ add, onSkip }: { add: (kind: string, value: string) => Promise<{ needs_verification: boolean }>; onSkip: () => void }) {
+  const [value, setValue] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true); setErr(null);
+    try { await add("email", value); } catch (e) { setErr((e as Error).message === "invalid_identity" ? "이메일 형식을 확인해 주세요" : "저장하지 못했어요. 다시 시도해 주세요"); }
+    finally { setBusy(false); }
+  }
+  return (
+    <section className="qw-notify" aria-labelledby="qw-notify-t">
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <h2 id="qw-notify-t">답변이 오면 알려 드릴까요?</h2>
+        <p>이메일을 남기면 이 창을 닫아도 답변 알림을 받을 수 있어요. 다른 기기에서도 이 문의를 이어 볼 수 있어요.</p>
+      </div>
+      <label className="qw-group" aria-invalid={err ? true : undefined}>
+        <span className="sr">이메일</span>
+        <input type="email" placeholder="name@company.com" value={value} onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && value.trim() && !busy) save(); }} />
+        <button className="qw-btn sm" disabled={!value.trim() || busy} aria-busy={busy || undefined} onClick={save}>알림 받기</button>
+      </label>
+      {err && <p className="qw-err" role="alert">{err}</p>}
+      <p className="fine">알림을 보내는 데에만 써요.</p>
+      <button className="qw-link sub" style={{ alignSelf: "flex-start" }} onClick={onSkip}>괜찮아요, 이 창에서만 볼게요</button>
+    </section>
+  );
+}
+
+const ERR: Record<string, string> = {
+  too_many_codes: "코드를 너무 많이 요청했어요. 잠시 후 다시 요청해 주세요",
+  code_mismatch: "코드가 맞지 않아요. 메일의 숫자를 다시 확인해 주세요",
+  code_expired: "코드가 만료됐어요. 코드를 다시 받아 주세요",
+  too_many_attempts: "시도가 너무 많아요. 코드를 다시 받아 주세요",
+  invalid_identity: "이메일 형식을 확인해 주세요",
+};
+const errText = (e: unknown) => ERR[(e as Error).message] ?? "다시 시도해 주세요";
+
+function Recover(p: { initial?: string; onBack: () => void; onClose: () => void; start: (v: string) => Promise<unknown>; verify: (v: string, code: string) => Promise<void> }) {
+  const [step, setStep] = useState<"email" | "code">("email");
+  const [email, setEmail] = useState(p.initial ?? "");
+  const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [resent, setResent] = useState(false);
+  const boxes = useRef<(HTMLInputElement | null)[]>([]);
+  const code = digits.join("");
+
+  async function send(again = false) {
+    setBusy(true); setErr(null);
+    try { await p.start(email); setStep("code"); setDigits(Array(6).fill("")); setResent(again); setTimeout(() => boxes.current[0]?.focus(), 0); }
+    catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  }
+  async function confirm() {
+    setBusy(true); setErr(null);
+    try { await p.verify(email, code); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  }
+  function put(i: number, raw: string) {
+    const v = raw.replace(/\D/g, "");
+    if (v.length > 1) { // 붙여넣기
+      const next = Array(6).fill("").map((_, k) => v[k] ?? "");
+      setDigits(next); boxes.current[Math.min(v.length, 5)]?.focus(); return;
+    }
+    const next = [...digits]; next[i] = v; setDigits(next);
+    if (v && i < 5) boxes.current[i + 1]?.focus();
+  }
+
+  return (
+    <>
+      <Bar title={step === "email" ? "지난 문의 불러오기" : "이메일 확인"} onBack={step === "code" ? () => { setStep("email"); setErr(null); } : p.onBack} onClose={p.onClose} />
+      {step === "email" ? (
+        <div className="qw-form">
+          <div className="lead">
+            <h1 className="qw-title" style={{ textWrap: "balance" }}>문의할 때 남긴 이메일을 입력하세요</h1>
+            <p>확인 코드를 보내 드려요. 확인되면 이 이메일로 남긴 문의를 이 기기에서도 이어 볼 수 있어요.</p>
+          </div>
+          <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <span className="sr">이메일</span>
+            <input className="qw-field" type="email" autoComplete="email" placeholder="name@company.com" value={email}
+              aria-invalid={err ? true : undefined} onChange={(e) => setEmail(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && email.trim() && !busy) send(); }} />
+          </label>
+          {err && <p className="qw-err" role="alert">{err}</p>}
+          <button className="qw-btn block" disabled={!email.trim() || busy} aria-busy={busy || undefined} onClick={() => send()}>코드 받기</button>
+        </div>
+      ) : (
+        <div className="qw-form">
+          <div className="lead">
+            <h1 className="qw-title" style={{ textWrap: "balance" }}>메일로 받은 6자리 코드를 입력하세요</h1>
+            <p><b>{email}</b>으로 {resent ? "다시 " : ""}보냈어요. 확인되면 이 이메일로 남긴 다른 문의도 이 기기에서 이어 볼 수 있어요.</p>
+          </div>
+          <fieldset style={{ margin: 0, padding: 0, border: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+            <legend className="sr">확인 코드</legend>
+            <div className="qw-otp" aria-invalid={err ? true : undefined}>
+              {digits.map((d, i) => (
+                <input key={i} ref={(el) => { boxes.current[i] = el; }} inputMode="numeric" autoComplete={i === 0 ? "one-time-code" : "off"}
+                  aria-label={`${i + 1}번째 숫자`} value={d} maxLength={i === 0 ? 6 : 1}
+                  onChange={(e) => put(i, e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Backspace" && !d && i > 0) boxes.current[i - 1]?.focus();
+                    if (e.key === "Enter" && code.length === 6 && !busy) confirm();
+                  }} />
+              ))}
+            </div>
+            <div className="qw-otp-foot">
+              <span>10분 동안 쓸 수 있어요</span>
+              <button className="qw-link" disabled={busy} onClick={() => send(true)}>코드 다시 받기</button>
+            </div>
+          </fieldset>
+          {err && <p className="qw-err" role="alert">{err}</p>}
+          <button className="qw-btn block" disabled={code.length !== 6 || busy} aria-busy={busy || undefined} onClick={confirm}>확인</button>
+          <p className="tail">메일이 안 보이면 스팸함을 확인해 주세요. <button className="qw-link" onClick={() => { setStep("email"); setErr(null); }}>이메일 다시 입력</button></p>
+        </div>
+      )}
+    </>
+  );
+}
+
+function ContactEdit(p: { current: Identity | null; onBack: () => void; onClose: () => void; save: (value: string) => Promise<void> }) {
+  const [value, setValue] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function go() {
+    setBusy(true); setErr(null);
+    try { await p.save(value); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  }
+  return (
+    <>
+      <Bar title="알림 받을 연락처" onBack={p.onBack} onClose={p.onClose} />
+      <div className="qw-form">
+        <div className="lead">
+          <h1 className="qw-title">새 이메일을 입력하세요</h1>
+          <p>{p.current ? <>지금은 <b className="num">{mask(p.current.kind, p.current.value)}</b>으로 알림을 받고 있어요. </> : null}답변이 오면 이 주소로 알려 드려요.</p>
+        </div>
+        <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <span className="sr">이메일</span>
+          <input className="qw-field" type="email" autoComplete="email" placeholder="name@company.com" value={value}
+            aria-invalid={err ? true : undefined} onChange={(e) => setValue(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && value.trim() && !busy) go(); }} />
+        </label>
+        {err && <p className="qw-err" role="alert">{err}</p>}
+        <button className="qw-btn block" disabled={!value.trim() || busy} aria-busy={busy || undefined} onClick={go}>저장</button>
       </div>
     </>
   );
