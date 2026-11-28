@@ -22,7 +22,7 @@ export default async function Groups({ params, searchParams }: { params: Promise
     db().from("permissions").select("key,area,description").order("key"),
     db().from("permission_groups").select("id,name,description").eq("workspace_id", W).order("created_at"),
     db().from("permission_group_items").select("group_id,permission_key, permission_groups!inner(workspace_id)").eq("permission_groups.workspace_id", W),
-    db().from("membership_groups").select("group_id, account:accounts(email,name)").eq("workspace_id", W),
+    db().from("membership_groups").select("group_id,account_id").eq("workspace_id", W),
   ]);
   const plist = must(perms) as Perm[];
   const glist = must(groups) as Group[];
@@ -31,11 +31,16 @@ export default async function Groups({ params, searchParams }: { params: Promise
     if (!keysOf.has(i.group_id)) keysOf.set(i.group_id, new Set());
     keysOf.get(i.group_id)!.add(i.permission_key);
   }
+  const linkRows = must(links) as { group_id: string; account_id: string }[];
+  const accIds = [...new Set(linkRows.map((l) => l.account_id))];
+  const accs = accIds.length ? must(await db().from("accounts").select("id,email,name").in("id", accIds)) as { id: string; email: string; name: string | null }[] : [];
+  const accOf = new Map(accs.map((a) => [a.id, a]));
   const memberCount = new Map<string, number>();
   const memberNames = new Map<string, string[]>();
-  for (const l of must(links) as unknown as { group_id: string; account: { email: string; name: string | null } | null }[]) {
+  for (const l of linkRows) {
+    const account = accOf.get(l.account_id);
     memberCount.set(l.group_id, (memberCount.get(l.group_id) ?? 0) + 1);
-    memberNames.set(l.group_id, [...(memberNames.get(l.group_id) ?? []), l.account?.name || l.account?.email || "이름 없음"]);
+    memberNames.set(l.group_id, [...(memberNames.get(l.group_id) ?? []), account?.name || account?.email || "이름 없음"]);
   }
   const cur = sp.g === "new" ? null : glist.find((g) => g.id === sp.g) ?? glist[0] ?? null;
 
