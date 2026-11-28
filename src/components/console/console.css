@@ -222,7 +222,7 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 .q-memo-head { display: flex; align-items: center; gap: 6px; font-size: var(--q-fs-meta); font-weight: 700; color: var(--q-memo); }
 .q-memo-head svg { width: 14px; height: 14px; }
 .q-memo p { font-size: var(--q-fs-bubble); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
-.q-sys { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow: auto; padding: 12px 16px; border-radius: var(--q-radius-field); background: var(--q-surface-soft); font-size: var(--q-fs-help); white-space: pre-wrap; }
+.q-sys { flex: none; display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow: auto; padding: 12px 16px; border-radius: var(--q-radius-field); background: var(--q-surface-soft); font-size: var(--q-fs-help); white-space: pre-wrap; }
 .q-sys b { font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
 
 /* 작성창 */

@@ -122,7 +122,7 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
               {e.notice ? (
                 <div className="q-marker"><Icon name="mail" />고객에게 {NOTICE_KIND[e.notice.kind] ?? "이메일"} 알림 보냄 · <time dateTime={e.at} title={fmtFull(e.at)}>{fmtTime(e.at)}</time></div>
               ) : e.msg!.sender_type === "system" ? (
-                <div className="q-sys"><b>이관 기록</b>{e.msg!.body}</div>
+                <div className="q-sys"><b>이관 기록</b><span>{e.msg!.body.trim()}</span></div>
               ) : e.msg!.kind === "note" ? (
                 <section className="q-memo" aria-label="내부 메모">
                   <span className="q-memo-head"><Icon name="lock" />내부 메모 · 고객에게 보이지 않아요 · {nameOf(e.msg!.sender_account_id)} <time dateTime={e.at}>{fmtTime(e.at)}</time></span>
