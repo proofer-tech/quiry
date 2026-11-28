@@ -1,12 +1,125 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 import { z } from "zod";
-import type { Adapter } from "../types";
+import { safeUrl } from "../../favicon";
+import type { Adapter, NotificationRow } from "../types";
 
 export const signWebhook = (secret: string, body: string) => createHmac("sha256", secret).update(body).digest("hex");
 
-// 웹훅 어댑터: 임의 URL 로 서명된 JSON. 슬랙 수신 웹훅이면 {text} 형식으로 보낸다.
-// 받는 쪽 검증: hex(HMAC-SHA256(secret, 원문 body)) == 헤더 x-quiry-signature
+export const PRESETS = ["custom", "slack", "discord", "teams", "google_chat"] as const;
+export const METHODS = ["POST", "PUT", "PATCH", "GET"] as const;
+export const EVENTS = ["conversation.opened", "message.from_contact"] as const;
+const kv = z.object({ key: z.string().max(200), value: z.string().max(4000), enabled: z.boolean() });
+const noBreak = (s: string) => !/[\r\n]/.test(s);
+
+export const webhookConfigSchema = z.object({
+  preset: z.enum(PRESETS).default("custom"),
+  events: z.array(z.enum(EVENTS)).default([...EVENTS]),
+  include_contact: z.boolean().default(false),
+  method: z.enum(METHODS).default("POST"),
+  url: z.string().url().max(2000),
+  query: z.array(kv).max(50).default([]),
+  headers: z.array(kv.refine((h) => noBreak(h.key) && noBreak(h.value), "header_newline")).max(50).default([]),
+  body: z.object({
+    type: z.enum(["none", "form", "json", "raw"]).default("json"),
+    form: z.array(kv).max(50).default([]),
+    json: z.string().max(20000).default(""),
+    raw: z.string().max(20000).default(""),
+    content_type: z.string().max(200).refine(noBreak).default("text/plain"),
+  }).default({ type: "json", form: [], json: "", raw: "", content_type: "text/plain" }),
+  secret: z.string().min(16),
+});
+export type WebhookConfig = z.infer<typeof webhookConfigSchema>;
+
+export type Vars = Record<string, string>;
+export type BuiltRequest = { method: string; url: string; headers: Record<string, string>; body: string | null };
+
+export function varsFor(n: NotificationRow, extra: { widget?: string; contact?: { name?: string; email?: string } | null; includeContact: boolean; now?: Date }): Vars {
+  const c = extra.includeContact ? extra.contact : null;
+  return {
+    event: n.type, title: n.payload.title, lines: n.payload.lines.join("\n"), url: n.payload.url,
+    "conversation.id": n.conversation_id ?? "", "widget.name": extra.widget ?? "", sent_at: (extra.now ?? new Date()).toISOString(),
+    "contact.name": c?.name ?? "", "contact.email": c?.email ?? "",
+  };
+}
+
+const fill = (s: string, v: Vars, esc: (x: string) => string) => s.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (m, k) => (k in v ? esc(v[k]) : m));
+const jsonEsc = (x: string) => JSON.stringify(x).slice(1, -1);
+const enabled = <T extends { enabled: boolean; key: string }>(l: T[]) => l.filter((x) => x.enabled && x.key.trim());
+const formEnc = (l: { key: string; value: string }[], v: Vars) => l.map((p) => `${encodeURIComponent(fill(p.key, v, (x) => x))}=${encodeURIComponent(fill(p.value, v, (x) => x))}`).join("&");
+
+function presetBody(preset: string, v: Vars): unknown {
+  const text = `${v.title}\n${v.lines}\n${v.url}`;
+  if (preset === "slack") return { text: `*${v.title}*\n${v.lines.split("\n").map((l) => `> ${l}`).join("\n")}\n<${v.url}|열기>` };
+  if (preset === "discord") return { content: `**${v.title}**\n${v.lines}\n${v.url}` };
+  if (preset === "teams") return { text: `**${v.title}**\n\n${v.lines}\n\n[열기](${v.url})` };
+  return { text };
+}
+
+// 보낼 요청을 만든다. 만들 수 없으면(JSON 깨짐 등) Error 를 던진다.
+export function buildRequest(cfg: WebhookConfig, v: Vars, notificationId: string): BuiltRequest {
+  let method: string = cfg.method;
+  let body: string | null = null;
+  let ctype = "application/json";
+  const url = new URL(cfg.url);
+  const headers: Record<string, string> = {};
+  if (cfg.preset !== "custom") {
+    method = "POST";
+    body = JSON.stringify(presetBody(cfg.preset, v));
+  } else {
+    for (const q of enabled(cfg.query)) url.searchParams.append(fill(q.key, v, (x) => x), fill(q.value, v, (x) => x));
+    for (const h of enabled(cfg.headers)) {
+      const k = fill(h.key, v, (x) => x), val = fill(h.value, v, (x) => x);
+      if (!noBreak(k) || !noBreak(val)) throw new Error("header_newline");
+      headers[k] = val;
+    }
+    const b = cfg.body;
+    if (method !== "GET" && b.type !== "none") {
+      if (b.type === "form") { body = formEnc(enabled(b.form), v); ctype = "application/x-www-form-urlencoded"; }
+      else if (b.type === "json") {
+        body = fill(b.json, v, jsonEsc);
+        try { JSON.parse(body); } catch { throw new Error("invalid_json"); }
+      } else { body = fill(b.raw, v, (x) => x); ctype = b.content_type || "text/plain"; }
+    }
+  }
+  if (method === "GET") body = null;
+  // 우리 헤더가 이긴다(대소문자 무시로 사용자 값을 지운다)
+  for (const k of Object.keys(headers)) if (["content-type", "x-quiry-signature", "x-quiry-notification"].includes(k.toLowerCase())) delete headers[k];
+  if (body !== null) headers["Content-Type"] = ctype;
+  headers["x-quiry-signature"] = signWebhook(cfg.secret, body ?? "");
+  headers["x-quiry-notification"] = notificationId;
+  return { method, url: url.toString(), headers, body };
+}
+
+const SENSITIVE = /^(authorization|proxy-authorization|cookie|x-api-key|x-auth-token)$/i;
+// 미리 보기용: 서명은 앞뒤 4자만, 민감 헤더는 가린다
+export function maskRequest(r: BuiltRequest): BuiltRequest {
+  const headers = { ...r.headers };
+  for (const k of Object.keys(headers)) {
+    if (k.toLowerCase() === "x-quiry-signature" && headers[k].length > 8) headers[k] = `${headers[k].slice(0, 4)}…${headers[k].slice(-4)}`;
+    else if (SENSITIVE.test(k) || /token|secret|key/i.test(k)) headers[k] = "••••";
+  }
+  return { ...r, headers };
+}
+
+export type SendDeps = { fetch: typeof fetch; safeUrl: (u: string) => Promise<URL> };
+const realDeps: SendDeps = { fetch: (...a) => fetch(...a), safeUrl };
+
+export async function sendRequest(r: BuiltRequest, deps: SendDeps = realDeps) {
+  const t0 = Date.now();
+  try {
+    const u = await deps.safeUrl(r.url);
+    const res = await deps.fetch(u, { method: r.method, headers: r.headers, body: r.body ?? undefined, redirect: "manual", signal: AbortSignal.timeout(8000) });
+    void res.body?.cancel().catch(() => {});
+    const ok = res.ok;
+    return { status: ok ? ("sent" as const) : ("failed" as const), error: ok ? undefined : `http_${res.status}`, response_status: res.status, duration_ms: Date.now() - t0 };
+  } catch (e) {
+    return { status: "failed" as const, error: String((e as Error).message).slice(0, 300), response_status: null, duration_ms: Date.now() - t0 };
+  }
+}
+
+// 웹훅 어댑터. 받는 쪽 검증: hex(HMAC-SHA256(secret, 원문 body)) == 헤더 x-quiry-signature
+// 옛 설정(url, secret 만 있음)은 custom + 고정 JSON 본문으로 읽어 그대로 나간다.
 export const webhookAdapter: Adapter = {
   kind: "webhook",
   label: "웹훅",
@@ -14,30 +127,22 @@ export const webhookAdapter: Adapter = {
   targetSchema: z.object({ url: z.string().url().optional() }).passthrough(),
   async send(n, target, config) {
     const url = String(target.url ?? config.url ?? "");
-    const secret = String(config.secret ?? "");
     if (!url) return { status: "skipped", error: "no_url" };
-    const slack = /^https:\/\/hooks\.slack\.com\//.test(url);
-    const body = slack
-      ? JSON.stringify({ text: `*${n.payload.title}*\n${n.payload.lines.map((l) => `> ${l.replace(/\n/g, "\n> ")}`).join("\n")}\n<${n.payload.url}|열기>` })
-      : JSON.stringify({
-          id: n.id,
-          type: n.type,
-          audience: n.audience,
-          workspace_id: n.workspace_id,
-          conversation_id: n.conversation_id,
-          title: n.payload.title,
-          lines: n.payload.lines,
-          url: n.payload.url,
-          sent_at: new Date().toISOString(),
-        });
+    // body 가 없는 옛 설정은 예전 고정 JSON 으로 보낸다(마이그레이션 뒤에도 같은 모양)
+    const legacy = !config.body && (config.preset ?? "custom") === "custom";
+    const parsed = webhookConfigSchema.safeParse({ ...config, url, ...(legacy ? { body: { type: "none" } } : {}) });
+    if (!parsed.success) return { status: "failed", error: "invalid_config" };
+    const cfg = parsed.data;
     try {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-quiry-signature": secret ? signWebhook(secret, body) : "", "x-quiry-notification": n.id },
-        body,
-        signal: AbortSignal.timeout(8000),
-      });
-      return res.ok ? { status: "sent" } : { status: "failed", error: `http_${res.status}` };
+      const v = varsFor(n, { widget: String(n.payload.widget_name ?? ""), contact: { name: String(n.payload.contact_label ?? ""), email: String(n.payload.contact_email ?? "") }, includeContact: cfg.include_contact });
+      const req = buildRequest(cfg, v, n.id);
+      if (legacy) {
+        req.body = JSON.stringify({ id: n.id, type: n.type, audience: n.audience, workspace_id: n.workspace_id, conversation_id: n.conversation_id, title: n.payload.title, lines: n.payload.lines, url: n.payload.url, sent_at: v.sent_at });
+        req.headers["Content-Type"] = "application/json";
+        req.headers["x-quiry-signature"] = signWebhook(cfg.secret, req.body);
+      }
+      const r = await sendRequest(req);
+      return r;
     } catch (e) {
       return { status: "failed", error: String((e as Error).message).slice(0, 300) };
     }

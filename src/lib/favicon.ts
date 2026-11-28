@@ -22,7 +22,7 @@ function privateIp(ip: string) {
   return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
 }
 
-async function safeUrl(raw: string) {
+export async function safeUrl(raw: string) {
   const u = new URL(raw);
   if (u.protocol !== "https:" || u.username || u.password || (u.port && u.port !== "443")) throw new Error("blocked_url");
   const addrs = isIP(u.hostname) ? [{ address: u.hostname }] : await lookup(u.hostname, { all: true });

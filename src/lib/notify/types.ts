@@ -22,7 +22,7 @@ export type NotificationPayload = {
   [k: string]: unknown;
 };
 
-export type DeliveryResult = { status: "sent" | "skipped" | "failed"; error?: string };
+export type DeliveryResult = { status: "sent" | "skipped" | "failed"; error?: string; response_status?: number | null; duration_ms?: number };
 
 export type AdapterRow = {
   id: string;

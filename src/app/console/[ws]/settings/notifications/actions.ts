@@ -7,6 +7,7 @@ import { requireAccount, requirePermission } from "@/lib/console-auth";
 import { BASE_URL, adaptersOf, deliver, defaultDeps, readSettings, type DeliveryPlan } from "@/lib/notify/core";
 import { OPERATOR_TYPES, mySubscriptions, newWebhookSecret } from "@/lib/notify/subscriptions";
 import type { NotificationRow } from "@/lib/notify/types";
+import * as W from "@/lib/notify/webhook-admin";
 
 const back = (ws: string, msg?: string) => {
   revalidatePath(`/console/${ws}/settings/notifications`);
@@ -155,3 +156,20 @@ export async function sendTest(ws: string) {
   const res = await deliver(n, plans, defaultDeps);
   back(ws, `시험 알림: ${res.map((r) => `${KIND[r.adapter] ?? "알림"} ${resultText(r.status, r.error)}`).join(", ")}`);
 }
+
+// 웹훅 설정(새 구조). 화면은 객체로 부르고 결과 객체를 받는다
+async function manage(ws: string) {
+  const ctx = await requireAccount(ws);
+  await requirePermission(ctx, "notification.adapter.manage");
+  return ctx.workspace.id;
+}
+export async function saveWebhookConfig(ws: string, id: string | null, name: string, input: unknown) {
+  const r = await W.saveWebhook(await manage(ws), id, name, input);
+  if (r.ok) revalidatePath(`/console/${ws}/settings/notifications`);
+  return r;
+}
+export async function previewWebhookConfig(ws: string, input: unknown) { return W.previewWebhook(await manage(ws), input); }
+export async function testWebhookConfig(ws: string, id: string) { return W.testWebhook(await manage(ws), id); }
+export async function webhookDeliveries(ws: string, id: string) { return W.recentDeliveries(await manage(ws), id); }
+export async function revealWebhookSecret(ws: string, id: string) { return W.getSecret(await manage(ws), id); }
+export async function rotateWebhookSecret(ws: string, id: string) { return W.rotateSecret(await manage(ws), id); }

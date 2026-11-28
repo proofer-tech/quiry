@@ -98,11 +98,11 @@ export async function createNotification(input: Omit<NotificationRow, "id"> & { 
 
 export type DeliveryPlan = { adapter: AdapterRow; target: Target; subscriptionId?: string | null };
 
-export async function deliver(n: NotificationRow, plans: DeliveryPlan[], deps: Deps) {
+export async function deliver(n: NotificationRow, plans: DeliveryPlan[], deps: Deps, opts: { test?: boolean } = {}) {
   const results: (DeliveryResult & { adapter: string })[] = [];
   for (const p of plans) {
     const d = must(await db().from("deliveries").insert({
-      notification_id: n.id, adapter_id: p.adapter.id, subscription_id: p.subscriptionId ?? null, target: p.target, status: "pending",
+      notification_id: n.id, adapter_id: p.adapter.id, subscription_id: p.subscriptionId ?? null, target: p.target, status: "pending", ...(opts.test ? { test: true } : {}),
     }).select("id").single()) as { id: string };
     const impl = deps.adapter(p.adapter.kind);
     let res: DeliveryResult;
@@ -112,7 +112,7 @@ export async function deliver(n: NotificationRow, plans: DeliveryPlan[], deps: D
       res = t.success ? await impl.send(n, p.target, p.adapter.config ?? {}) : { status: "skipped", error: "invalid_target" };
     }
     await db().from("deliveries").update({
-      status: res.status, attempts: 1, last_error: res.error ?? null, sent_at: res.status === "sent" ? new Date().toISOString() : null,
+      status: res.status, attempts: 1, last_error: res.error ?? null, response_status: res.response_status ?? null, duration_ms: res.duration_ms ?? null, sent_at: res.status === "sent" ? new Date().toISOString() : null,
     }).eq("id", d.id);
     if (res.error === "subscription_gone" && p.subscriptionId) await db().from("subscriptions").update({ enabled: false }).eq("id", p.subscriptionId);
     results.push({ ...res, adapter: p.adapter.kind });

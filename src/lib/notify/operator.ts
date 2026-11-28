@@ -90,6 +90,23 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
     report.push({ account: acct, deliveries: await deliver(row, plans, deps) });
   }
 
+  // 웹훅은 멤버 구독 없이 어댑터의 events 로 한 번만 보낸다
+  const hooks = adapters.filter((a) => a.kind === "webhook" && Array.isArray(a.config.events) && (a.config.events as string[]).includes(type));
+  if (hooks.length) {
+    const email = ids.find((i) => i.kind === "email")?.value ?? "";
+    const wid = must(await db().from("conversations").select("widget_id").eq("id", convId).maybeSingle()) as { widget_id: string | null } | null;
+    const w = wid?.widget_id ? (await db().from("widgets").select("name").eq("id", wid.widget_id).maybeSingle()).data as { name?: string } | null : null;
+    const { row, created } = await createNotification({
+      workspace_id: ws.id, type, audience: "operator", conversation_id: convId, recipient_account_id: ws.owner_account_id, recipient_contact_id: null,
+      payload: {
+        batch_key: `webhook:${st.pending_since}`, workspace_name: ws.name, widget_name: w?.name ?? "",
+        title: isNew ? `새 문의: ${who}` : `${who} 님의 새 메시지 ${msgs.length}건`,
+        lines, url: `${BASE_URL()}/console/${ws.slug}/inbox?f=all&c=${convId}`, contact_label: contact?.name ?? "", contact_email: email,
+      },
+    });
+    if (created) report.push({ account: "webhook", deliveries: await deliver(row, hooks.map((a) => ({ adapter: a, target: {} })), deps) });
+  }
+
   await finishPending("operator_notify_state", convId, now, true);
   return { result: "done" as const, type, recipients: report };
 }
