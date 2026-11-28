@@ -12,3 +12,24 @@ export const smsAdapter: Adapter = {
     return { status: "skipped", error: "sms_not_configured" };
   },
 };
+
+// 단문 90바이트(EUC-KR: 한글 2, 나머지 1). 넘으면 워크스페이스 이름을 앞 10자로 줄인다.
+export function smsBytes(s: string): number {
+  let n = 0;
+  for (const ch of s) n += ch.charCodeAt(0) > 0x7f ? 2 : 1;
+  return n;
+}
+
+function fit(ws: string, build: (name: string) => string): string {
+  const full = build(ws);
+  return smsBytes(full) <= 90 ? full : build([...ws].slice(0, 10).join(""));
+}
+
+// link 는 짧은 주소. ponytail: /c/<id> 경로가 아직 없어 호출하는 쪽이 만든 주소를 받기만 한다.
+export function smsReplyText(ws: string, link: string): string {
+  return fit(ws, (n) => `[${n}] 문의에 답변이 왔어요.\n${link}`);
+}
+
+export function smsCodeText(ws: string, code: string): string {
+  return fit(ws, (n) => `[${n}] 확인 코드 ${code}\n10분 안에 입력해 주세요. 다른 사람에게 알려 주지 마세요.`);
+}
