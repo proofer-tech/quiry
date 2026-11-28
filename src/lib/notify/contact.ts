@@ -1,0 +1,127 @@
+import "server-only";
+import { db, must, type EventRow } from "../db";
+import {
+  BASE_URL, adaptersOf, beginPending, createNotification, defaultDeps, deliver, finishPending, getState, loadWorkspace,
+  readSettings, reschedule, type DeliveryPlan, type Deps,
+} from "./core";
+
+// 고객 알림(요구 7). 트리거: 운영자의 공개 메시지(message.created, sender operator, kind message)
+// 1) 대화별 예약 하나(delaySec 뒤). 그 사이 답장은 같은 예약에 묶인다
+// 2) 실행 때: 고객이 읽었으면 취소, 위젯을 보고 있으면 다시 예약, 마지막 발송 뒤 minIntervalSec 안이면 남은 만큼 미룬다
+// 3) 통과하면 마지막 읽음 뒤 운영자 메시지를 한 알림으로 묶어 고객 연락처(notify=true)로 보낸다
+
+export function isContactTrigger(e: EventRow) {
+  return e.type === "message.created" && e.payload.sender_type === "operator"
+    && (e.payload.kind ?? "message") === "message" && (e.payload.visibility ?? "public") === "public";
+}
+
+export async function onContactEvent(e: EventRow, deps: Deps = defaultDeps) {
+  if (!isContactTrigger(e)) return { result: "ignored" as const };
+  const convId = String(e.payload.conversation_id ?? e.aggregate_id);
+  const ws = await loadWorkspace(e.workspace_id);
+  const s = readSettings(ws.settings);
+  const token = await beginPending("contact_notify_state", convId, deps.now());
+  if (!token) return { result: "batched" as const };
+  await deps.schedule("contact_notify", { conversation_id: convId, workspace_id: ws.id, token }, s.contact.delaySec);
+  return { result: "scheduled" as const, token };
+}
+
+type Conv = {
+  id: string; workspace_id: string; widget_id: string | null; contact_id: string; page_url: string | null;
+  contact_unread_count: number; contact_last_read_at: string | null; created_at: string;
+};
+
+export function openLink(pageUrl: string | null, fallbackOrigin: string | null, convId: string) {
+  const base = pageUrl || fallbackOrigin || BASE_URL();
+  try {
+    const u = new URL(base);
+    u.searchParams.set("quiry_open", convId);
+    return u.toString();
+  } catch {
+    return `${BASE_URL()}/?quiry_open=${convId}`;
+  }
+}
+
+export async function runContactJob(job: Record<string, unknown>, deps: Deps = defaultDeps) {
+  const convId = String(job.conversation_id);
+  const st = await getState("contact_notify_state", convId);
+  if (!st?.pending_since || st.updated_at !== job.token) return { result: "stale" as const };
+  const now = deps.now();
+
+  const conv = must(await db().from("conversations")
+    .select("id,workspace_id,widget_id,contact_id,page_url,contact_unread_count,contact_last_read_at,created_at")
+    .eq("id", convId).maybeSingle()) as Conv | null;
+  if (!conv) return { result: "gone" as const };
+  const ws = await loadWorkspace(conv.workspace_id);
+  const s = readSettings(ws.settings);
+  const payload = { conversation_id: convId, workspace_id: ws.id };
+
+  // 고객이 이미 읽었다
+  if (conv.contact_unread_count === 0) {
+    await finishPending("contact_notify_state", convId, now, false);
+    return { result: "read_cancelled" as const };
+  }
+
+  // 고객이 지금 위젯을 보고 있다(패널 열림 + 최근 활동)
+  const activeSince = new Date(now.getTime() - s.contact.activeWindowSec * 1000).toISOString();
+  const active = must(await db().from("devices").select("id").eq("contact_id", conv.contact_id).eq("panel_open", true)
+    .gt("last_active_at", activeSince).limit(1)) as { id: string }[];
+  if (active.length) {
+    const token = await reschedule("contact_notify_state", convId, now);
+    await deps.schedule("contact_notify", { ...payload, token }, s.contact.activeWindowSec);
+    return { result: "active_rescheduled" as const, delaySec: s.contact.activeWindowSec };
+  }
+
+  // 최소 간격
+  if (st.last_sent_at) {
+    const elapsed = (now.getTime() - new Date(st.last_sent_at).getTime()) / 1000;
+    if (elapsed < s.contact.minIntervalSec) {
+      const wait = Math.ceil(s.contact.minIntervalSec - elapsed);
+      const token = await reschedule("contact_notify_state", convId, now);
+      await deps.schedule("contact_notify", { ...payload, token }, wait);
+      return { result: "min_interval_rescheduled" as const, delaySec: wait };
+    }
+  }
+
+  // 마지막 읽음 뒤, 그리고 지난번 알림에 이미 담긴 것은 빼고
+  const floor = new Date(new Date(conv.created_at).getTime() - 1000).toISOString();
+  const since = [conv.contact_last_read_at, st.last_sent_at, floor].filter(Boolean).sort().pop()!;
+  const msgs = must(await db().from("messages").select("body,created_at").eq("conversation_id", convId)
+    .eq("sender_type", "operator").eq("kind", "message").gt("created_at", since).order("created_at")) as { body: string; created_at: string }[];
+  if (!msgs.length) {
+    await finishPending("contact_notify_state", convId, now, false);
+    return { result: "nothing_to_send" as const };
+  }
+
+  // 대상: notify=true 연락처 중 워크스페이스가 켠 채널(email -> 메일 어댑터, phone -> 문자 어댑터)
+  const ids = must(await db().from("contact_identities").select("kind,value").eq("contact_id", conv.contact_id).eq("notify", true)) as { kind: string; value: string }[];
+  const adapters = await adaptersOf(ws.id, "contact");
+  const plans: DeliveryPlan[] = [];
+  for (const id of ids) {
+    const kind = id.kind === "email" ? "email" : id.kind === "phone" ? "sms" : null;
+    if (!kind || !s.contact.channels.includes(kind)) continue;
+    const ad = adapters.find((a) => a.kind === kind);
+    if (ad) plans.push({ adapter: ad, target: kind === "email" ? { email: id.value } : { phone: id.value } });
+  }
+  if (!plans.length) {
+    await finishPending("contact_notify_state", convId, now, false);
+    return { result: "no_target" as const };
+  }
+
+  let fallback: string | null = null;
+  if (!conv.page_url && conv.widget_id) {
+    const w = must(await db().from("widgets").select("allowed_origins").eq("id", conv.widget_id).maybeSingle()) as { allowed_origins: string[] } | null;
+    fallback = w?.allowed_origins?.[0] ?? null;
+  }
+  const { row, created } = await createNotification({
+    workspace_id: ws.id, type: "message.from_operator", audience: "contact", conversation_id: convId,
+    recipient_account_id: null, recipient_contact_id: conv.contact_id,
+    payload: {
+      batch_key: st.pending_since, workspace_name: ws.name, title: `${ws.name} 답변 ${msgs.length}건`,
+      lines: msgs.map((m) => m.body.slice(0, 1000)), url: openLink(conv.page_url, fallback, convId), message_count: msgs.length,
+    },
+  });
+  const deliveries = created ? await deliver(row, plans, deps) : [];
+  await finishPending("contact_notify_state", convId, now, true);
+  return { result: created ? ("sent" as const) : ("duplicate" as const), messages: msgs.length, deliveries };
+}

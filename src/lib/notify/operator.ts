@@ -1,0 +1,95 @@
+import "server-only";
+import { db, must, rpc, type EventRow } from "../db";
+import {
+  BASE_URL, adaptersOf, beginPending, contactLabel, createNotification, defaultDeps, deliver, finishPending, getState,
+  loadWorkspace, readSettings, type DeliveryPlan, type Deps,
+} from "./core";
+
+// 운영자 알림. 트리거: 새 문의(conversation.opened), 고객 메시지(message.created, sender contact, kind message)
+// 대화별로 debounceSec 동안 묶어 한 번 보낸다. 그 대화를 보고 있는 운영자는 뺀다.
+
+export function isOperatorTrigger(e: EventRow) {
+  if (e.type === "conversation.opened") return true;
+  return e.type === "message.created" && e.payload.sender_type === "contact" && (e.payload.kind ?? "message") === "message";
+}
+
+export async function onOperatorEvent(e: EventRow, deps: Deps = defaultDeps) {
+  if (!isOperatorTrigger(e)) return { result: "ignored" as const };
+  const convId = String(e.payload.conversation_id ?? e.aggregate_id);
+  const ws = await loadWorkspace(e.workspace_id);
+  const s = readSettings(ws.settings);
+  const token = await beginPending("operator_notify_state", convId, deps.now());
+  if (!token) return { result: "batched" as const };
+  await deps.schedule("operator_notify", { conversation_id: convId, workspace_id: ws.id, token }, s.operator.debounceSec);
+  return { result: "scheduled" as const, token };
+}
+
+type Conv = { id: string; workspace_id: string; contact_id: string; assignee_account_id: string | null; created_at: string };
+
+export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = defaultDeps) {
+  const convId = String(job.conversation_id);
+  const st = await getState("operator_notify_state", convId);
+  if (!st?.pending_since || st.updated_at !== job.token) return { result: "stale" as const };
+  const now = deps.now();
+
+  const conv = must(await db().from("conversations").select("id,workspace_id,contact_id,assignee_account_id,created_at").eq("id", convId).maybeSingle()) as Conv | null;
+  if (!conv) return { result: "gone" as const };
+  const ws = await loadWorkspace(conv.workspace_id);
+  const s = readSettings(ws.settings);
+
+  const since = st.last_sent_at ?? new Date(new Date(conv.created_at).getTime() - 1000).toISOString();
+  const msgs = must(await db().from("messages").select("body,created_at").eq("conversation_id", convId)
+    .eq("sender_type", "contact").eq("kind", "message").gt("created_at", since).order("created_at")) as { body: string; created_at: string }[];
+  const isNew = !st.last_sent_at || new Date(conv.created_at) > new Date(st.last_sent_at);
+  const type = isNew ? "conversation.opened" : "message.from_contact";
+
+  const contact = must(await db().from("contacts").select("name").eq("id", conv.contact_id).maybeSingle()) as { name: string | null } | null;
+  const ids = must(await db().from("contact_identities").select("kind,value").eq("contact_id", conv.contact_id)) as { kind: string; value: string }[];
+  const who = contactLabel(contact, ids);
+
+  // 수신자: 담당자가 있으면 담당자, 없으면 모든 대화를 볼 수 있는 활성 구성원(소유자 포함)
+  let recipients: string[] = [];
+  if (conv.assignee_account_id) recipients = [conv.assignee_account_id];
+  else {
+    const members = must(await db().from("memberships").select("account_id").eq("workspace_id", ws.id).eq("status", "active")) as { account_id: string }[];
+    const cand = new Set(members.map((m) => m.account_id));
+    if (ws.owner_account_id) cand.add(ws.owner_account_id);
+    for (const a of cand) {
+      if (await rpc<boolean>("account_has_permission", { p_account: a, p_ws: ws.id, p_key: "conversation.read.all" })) recipients.push(a);
+    }
+  }
+
+  // 보고 있는 운영자 제외
+  const viewSince = new Date(now.getTime() - s.operator.viewingWindowSec * 1000).toISOString();
+  const viewing = must(await db().from("operator_presence").select("account_id").eq("conversation_id", convId).gt("last_seen_at", viewSince)) as { account_id: string }[];
+  const viewers = new Set(viewing.map((v) => v.account_id));
+
+  const adapters = await adaptersOf(ws.id, "operator");
+  const report: { account: string; skipped?: string; deliveries?: unknown[] }[] = [];
+  const lines = msgs.slice(-5).map((m) => m.body.slice(0, 400));
+  if (!lines.length) lines.push("새 문의가 열렸습니다");
+
+  for (const acct of recipients) {
+    if (viewers.has(acct)) { report.push({ account: acct, skipped: "viewing" }); continue; }
+    const subs = must(await db().from("subscriptions").select("id,adapter_id,target,notification_types").eq("workspace_id", ws.id)
+      .eq("account_id", acct).eq("enabled", true)) as { id: string; adapter_id: string; target: Record<string, unknown>; notification_types: string[] }[];
+    const plans: DeliveryPlan[] = subs
+      .filter((x) => x.notification_types.includes(type))
+      .map((x) => ({ adapter: adapters.find((a) => a.id === x.adapter_id)!, target: x.target, subscriptionId: x.id }))
+      .filter((p) => !!p.adapter);
+    if (!plans.length) { report.push({ account: acct, skipped: "no_subscription" }); continue; }
+    const { row, created } = await createNotification({
+      workspace_id: ws.id, type, audience: "operator", conversation_id: convId, recipient_account_id: acct, recipient_contact_id: null,
+      payload: {
+        batch_key: st.pending_since, workspace_name: ws.name,
+        title: isNew ? `새 문의: ${who}` : `${who} 님의 새 메시지 ${msgs.length}건`,
+        lines, url: `${BASE_URL()}/console/${ws.slug}/inbox?f=all&c=${convId}`, contact_label: who,
+      },
+    });
+    if (!created) { report.push({ account: acct, skipped: "duplicate" }); continue; }
+    report.push({ account: acct, deliveries: await deliver(row, plans, deps) });
+  }
+
+  await finishPending("operator_notify_state", convId, now, true);
+  return { result: "done" as const, type, recipients: report };
+}
