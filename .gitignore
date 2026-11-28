@@ -9,3 +9,6 @@ public/w.js
 .shots/
 .dira
 __pycache__/
+dira-team/apm_modules/
+dira-team/.claude/
+dira-team/.agents/
