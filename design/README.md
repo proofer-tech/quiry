@@ -25,7 +25,7 @@ dira 워커는 claude.ai 에 접근할 수 없습니다. 그래서 개발자가 
 
 캔버스를 읽을 수 있는 Claude 세션이 합니다. 캔버스를 고친 뒤에 스냅샷을 다시 뜹니다.
 
-1. 캔버스 아티팩트의 `project/` 전체(보드, canvas.json, ds/)를 한 디렉터리에 받습니다
+1. 캔버스 아티팩트의 `project/` 전체(보드, canvas.json, ds/)와 보드가 쓰는 캔버스 에셋(`/_blob/<id>`, read_asset 으로 받아 `_blob/<id>` 로 둠)을 한 디렉터리에 받습니다
 2. `python3 design/snapshot/pull.py <그 디렉터리> <캔버스 버전>` 을 돌립니다. boards/ 를 비우고 다시 씁니다
 3. `python3 design/snapshot/stamp.py --check` 가 통과해야 합니다
 4. 커밋한 뒤 dira 에 스냅샷 반영을 요청합니다
@@ -89,5 +89,5 @@ design/
     SOURCE.json      떠 온 캔버스의 주소, 버전, 시각, 뺀 보드
     pull.py          캔버스를 떠 와 boards/ 를 다시 쓴다
     stamp.py         스냅샷 모양 검사
-    boards/          canvas.json + 보드(*.dc.html) + 보드가 쓰는 ds/
+    boards/          canvas.json + 보드(*.dc.html) + 보드가 쓰는 ds/(글꼴) + _blob/(캔버스 에셋)
 ```
