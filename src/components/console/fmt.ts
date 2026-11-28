@@ -1,26 +1,31 @@
-// 콘솔 날짜 표기(Asia/Seoul)
+import { INTL_LOCALE, type Locale } from "@/lib/i18n";
+
+// 콘솔 날짜 표기(Asia/Seoul). 마지막 인자 locale 은 생략하면 ko
 const TZ = "Asia/Seoul";
-const key = (d: Date) => d.toLocaleDateString("ko-KR", { timeZone: TZ });
+const key = (d: Date, L: string) => d.toLocaleDateString(L, { timeZone: TZ });
 
-export function fmtShort(iso: string | null) {
+export function fmtShort(iso: string | null, locale: Locale = "ko") {
   if (!iso) return "-";
-  const d = new Date(iso);
-  if (key(d) === key(new Date())) return d.toLocaleTimeString("ko-KR", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
-  const sameYear = d.toLocaleDateString("ko-KR", { timeZone: TZ, year: "numeric" }) === new Date().toLocaleDateString("ko-KR", { timeZone: TZ, year: "numeric" });
-  return d.toLocaleDateString("ko-KR", { timeZone: TZ, ...(sameYear ? {} : { year: "2-digit" }), month: "numeric", day: "numeric" });
+  const L = INTL_LOCALE[locale], d = new Date(iso);
+  if (key(d, L) === key(new Date(), L)) return d.toLocaleTimeString(L, { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+  const sameYear = d.toLocaleDateString(L, { timeZone: TZ, year: "numeric" }) === new Date().toLocaleDateString(L, { timeZone: TZ, year: "numeric" });
+  return d.toLocaleDateString(L, { timeZone: TZ, ...(sameYear ? {} : { year: "2-digit" }), month: "numeric", day: "numeric" });
 }
 
-export function fmtFull(iso: string | null) {
+export function fmtFull(iso: string | null, locale: Locale = "ko") {
+  const L = INTL_LOCALE[locale];
   if (!iso) return "-";
-  return new Date(iso).toLocaleString("ko-KR", { timeZone: TZ, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return new Date(iso).toLocaleString(L, { timeZone: TZ, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-export function fmtTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("ko-KR", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+export function fmtTime(iso: string, locale: Locale = "ko") {
+  const L = INTL_LOCALE[locale];
+  return new Date(iso).toLocaleTimeString(L, { timeZone: TZ, hour: "numeric", minute: "2-digit" });
 }
 
-export function fmtDay(iso: string) {
-  return new Date(iso).toLocaleDateString("ko-KR", { timeZone: TZ, year: "numeric", month: "long", day: "numeric", weekday: "short" });
+export function fmtDay(iso: string, locale: Locale = "ko") {
+  const L = INTL_LOCALE[locale];
+  return new Date(iso).toLocaleDateString(L, { timeZone: TZ, year: "numeric", month: "long", day: "numeric", weekday: "short" });
 }
 
 // 아바타 글자: 이름이나 연락처의 첫 글자, 알 수 없는 고객은 "?"

@@ -6,7 +6,7 @@ import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 
 type R = { ok?: true; error?: string; url?: string };
-type Init = { name: string; email: string; photo: string | null; animal: string; color: string };
+type Init = { name: string; email: string; photo: string | null; animal: string; color: string; locale: string };
 
 export default function ProfileForm(p: {
   init: Init; supabaseUrl: string; supabasePk: string;
@@ -17,6 +17,7 @@ export default function ProfileForm(p: {
   const [photo, setPhoto] = useState(p.init.photo);
   const [animal, setAnimal] = useState(p.init.animal);
   const [color, setColor] = useState(p.init.color);
+  const [locale, setLocale] = useState(p.init.locale);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const who = { avatar_url: photo, avatar_animal: animal, avatar_color: color };
@@ -36,7 +37,7 @@ export default function ProfileForm(p: {
     setMsg(null);
     start(async () => {
       const f = new FormData();
-      f.append("name", name); f.append("animal", animal); f.append("color", color); f.append("photo", photo ?? "");
+      f.append("name", name); f.append("animal", animal); f.append("color", color); f.append("photo", photo ?? ""); f.append("locale", locale);
       const r = await p.save(f);
       if (r.error) return setMsg({ ok: false, text: r.error });
       const next = email.trim().toLowerCase();
@@ -97,6 +98,14 @@ export default function ProfileForm(p: {
           <div className="q-frow-ctl" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
             <input id="pemail" className="q-input" type="email" name="email" value={email} onChange={(e) => setEmail(e.target.value)} style={{ maxWidth: 320 }} />
             <span className="q-muted">로그인과 알림 메일에 써요. 바꾸면 새 주소로 확인 메일을 보내고, 확인한 뒤부터 바뀌어요</span>
+          </div>
+        </div>
+        <div className="q-frow top"><label className="lbl" htmlFor="plang">언어</label>
+          <div className="q-frow-ctl" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+            <select id="plang" className="q-input" name="locale" value={locale} onChange={(e) => setLocale(e.target.value)} style={{ width: 200 }}>
+              <option value="ko">한국어</option><option value="en">English</option>
+            </select>
+            <span className="q-muted">콘솔 화면과 나에게 오는 알림 메일에 써요</span>
           </div>
         </div>
       </section>

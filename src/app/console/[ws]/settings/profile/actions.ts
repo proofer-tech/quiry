@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { isLocale } from "@/lib/i18n";
 import { db, must } from "@/lib/db";
 import { requireAccount } from "@/lib/console-auth";
 import { isAnimal, isColor } from "@/lib/avatar";
@@ -31,12 +33,16 @@ export async function saveProfile(ws: string, f: FormData): Promise<R> {
   const photo = String(f.get("photo") ?? "");
   if (!name) return { error: "이름을 입력해 주세요." };
   if (name.length > 40) return { error: "이름은 40자까지 쓸 수 있어요." };
+  const locale = String(f.get("locale") ?? "ko");
+  if (!isLocale(locale)) return { error: "언어를 골라 주세요." };
   if (!isAnimal(animal) || !isColor(color)) return { error: "기본 그림과 배경색을 골라 주세요." };
   if (photo) {
     const mine = db().storage.from("avatars").getPublicUrl(`${ctx.account.id}/`).data.publicUrl;
     if (photo !== ctx.account.avatar_url && !photo.startsWith(mine)) return { error: "사진을 다시 올려 주세요." };
   }
-  must(await db().from("accounts").update({ name, avatar_animal: animal, avatar_color: color, avatar_url: photo || null }).eq("id", ctx.account.id).select("id"));
+  must(await db().from("accounts").update({ name, avatar_animal: animal, avatar_color: color, avatar_url: photo || null, locale }).eq("id", ctx.account.id).select("id"));
+  // html lang 이 따라가도록 쿠키에도 심는다
+  (await cookies()).set("q_locale", locale, { path: "/", maxAge: 31536000, sameSite: "lax" });
   revalidatePath(`/console/${ws}`, "layout");
   return { ok: true };
 }

@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "import:channeltalk": "node scripts/import-channeltalk.mjs",
     "prebuild": "node scripts/build-loader.mjs",
-    "build:loader": "node scripts/build-loader.mjs"
+    "build:loader": "node scripts/build-loader.mjs",
+    "i18n:check": "node scripts/i18n-check.mjs",
+    "test:locale": "npx -y tsx scripts/test-locale.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",

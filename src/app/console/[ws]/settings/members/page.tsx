@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { db, must } from "@/lib/db";
 import { esc, facts, mailLayout, sendMail } from "@/lib/mail";
+import { INTL_LOCALE } from "@/lib/i18n";
 import { normEmail } from "@/lib/identity";
 import { audit, done, settingsCtx, str } from "@/lib/settings";
 import { Popover } from "@/components/console/Popover";
@@ -50,7 +51,7 @@ export default async function Members({ params, searchParams }: { params: Promis
     const link = `${BASE}/login?next=${encodeURIComponent(`/console/${ws}`)}`;
     const inviter = c.account.name ?? c.account.email;
     const gnames = valid.map((g) => gname.get(g.id)).filter(Boolean).join(", ") || "없음";
-    const exp = new Date(Date.now() + 14 * 86400_000).toLocaleDateString("ko-KR", { month: "long", day: "numeric", timeZone: "Asia/Seoul" });
+    const exp = new Date(Date.now() + 14 * 86400_000).toLocaleDateString(INTL_LOCALE[c.locale], { month: "long", day: "numeric", timeZone: "Asia/Seoul" });
     const logo = ((await db().from("workspaces").select("theme").eq("id", c.workspace.id).maybeSingle()).data as { theme?: { logo?: { light?: string | null } } } | null)?.theme?.logo?.light ?? null;
     await sendMail({
       to: email,
@@ -187,7 +188,7 @@ export default async function Members({ params, searchParams }: { params: Promis
                   <tr key={i.id}>
                     <td>{i.email}</td>
                     <td>{i.group_ids.length ? i.group_ids.map((g) => <span key={g} className="q-chip" style={{ marginRight: 4 }}>{gname.get(g) ?? "삭제된 그룹"}</span>) : <span className="none">그룹 없음</span>}</td>
-                    <td className="q-muted q-num">{new Date(i.expires_at).toLocaleDateString("ko-KR")} 까지</td>
+                    <td className="q-muted q-num">{new Date(i.expires_at).toLocaleDateString(INTL_LOCALE[ctx.locale])} 까지</td>
                     <td style={{ textAlign: "right" }}>{ctx.can("member.invite") && <form action={cancelInvite}><input type="hidden" name="id" value={i.id} /><button className="q-btn ghost xs">초대 취소</button></form>}</td>
                   </tr>
                 ))}

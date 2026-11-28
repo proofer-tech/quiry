@@ -5,6 +5,7 @@ import { audit, done, settingsCtx, str } from "@/lib/settings";
 import { mergeTheme } from "@/lib/theme";
 import { avatarView } from "@/lib/avatar";
 import { companyName, readAgentDisplay } from "@/lib/agent-display";
+import { widgetSetting } from "@/lib/locale";
 import LogoRow from "./LogoRow";
 
 export const dynamic = "force-dynamic";
@@ -41,9 +42,10 @@ export default async function General({ params, searchParams }: { params: Promis
     const settings = {
       ...cur.settings, businessHours: { tz, days, start, end },
       agent_display: an === "company" || an === "company_name" ? an : "name", agent_avatar: aa === "logo" ? "logo" : "member",
+      widget_locale: ["ko", "en", "auto"].includes(String(f.get("widget_locale"))) ? String(f.get("widget_locale")) : "ko",
     };
     must(await db().from("workspaces").update({ name, settings }).eq("id", c.workspace.id).select("id").single());
-    await audit(c, "workspace.settings_updated", "workspace", c.workspace.id, { name, businessHours: settings.businessHours, agent_display: settings.agent_display, agent_avatar: settings.agent_avatar });
+    await audit(c, "workspace.settings_updated", "workspace", c.workspace.id, { name, businessHours: settings.businessHours, agent_display: settings.agent_display, agent_avatar: settings.agent_avatar, widget_locale: settings.widget_locale });
     done(ws, "");
     redirect(`/console/${ws}/settings?ok=1`);
   }
@@ -121,6 +123,16 @@ export default async function General({ params, searchParams }: { params: Promis
             ))}
           </div>
           <span className="q-muted">멤버 사진은 각자 내 정보에서 정한 사진이에요</span>
+        </section>
+        <section className="q-sec">
+          <h2>위젯 언어</h2>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <label className="sr-only" htmlFor="wlang">위젯 언어</label>
+            <select id="wlang" className="q-input" name="widget_locale" defaultValue={widgetSetting(ctx.workspace.settings)} style={{ width: 280 }}>
+              <option value="ko">한국어</option><option value="en">English</option><option value="auto">방문자 브라우저 언어 따르기</option>
+            </select>
+            <span className="q-muted">위젯과 고객에게 가는 알림 메일, 문자에 써요. 브라우저 언어를 따르면 한국어가 아닌 방문자에게는 영어로 보여요. 위젯 이름과 인사말은 입력한 그대로 보여요</span>
+          </div>
         </section>
         <section className="q-sec">
           <h2>운영 시간</h2>

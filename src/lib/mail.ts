@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "./db";
+import { INTL_LOCALE, type Locale } from "./i18n";
 
 export const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -43,14 +44,14 @@ const logoBox = (b: Brand) => b.logo
 
 export const qmark = () => `<img src="${BASE()}/brand/favicon-32.png" alt="" width="16" height="16" style="display:block;width:16px;height:16px;border:0">`;
 
-export function mailLayout(m: MailParts) {
+export function mailLayout(m: MailParts, locale: Locale = "ko") {
   const btn = m.button
     ? `<a href="${esc(m.button.url)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:${C.p};color:#ffffff;font-size:15px;text-decoration:none">${esc(m.button.label)}</a>` : "";
   const footBar = m.hint || btn
     ? `<tr><td style="padding:12px 20px;border-top:1px solid ${C.line};background:${C.soft}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="font-size:13px;color:${C.sub};font-family:${FONT}">${m.hint ?? ""}</td><td align="right">${btn}</td></tr></table></td></tr>` : "";
   const card = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${C.line};border-radius:12px;background:#ffffff"><tr><td style="padding:20px">${m.body}</td></tr>${footBar}</table>`;
   const link = m.footLink ? `<td align="right" style="font-size:12.5px"><a href="${esc(m.footLink.url)}" style="color:${C.sub};text-decoration:underline">${esc(m.footLink.label)}</a></td>` : "";
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light only"><title>${esc(m.title)}</title></head>
+  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light only"><title>${esc(m.title)}</title></head>
 <body style="margin:0;padding:0;background:${C.page}"><div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${C.page}">${esc(m.preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.page}" style="background:${C.page}"><tr><td align="center" style="padding:24px 12px;font-family:${FONT};color:${C.ink};font-size:15px;line-height:1.6">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background:#ffffff;border:1px solid ${C.line};border-radius:12px">
@@ -68,7 +69,7 @@ export const bubble = (name: string, time: string, body: string, blue = false, a
 export const facts = (rows: [string, string][]) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${C.line};margin-top:4px"><tr><td style="padding-top:16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">${rows.map(([k, v]) => `<tr><td width="96" valign="top" style="padding:3px 12px 3px 0;color:${C.sub}">${esc(k)}</td><td valign="top" style="padding:3px 0">${v}</td></tr>`).join("")}</table></td></tr></table>`;
 
-export const timeKo = (iso: string) => new Date(iso).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" });
+export const timeKo = (iso: string, locale: Locale = "ko") => new Date(iso).toLocaleTimeString(INTL_LOCALE[locale], { hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" });
 
 // 서명된 알림 끄기 토큰(HMAC, 30일). 대상은 고객 연락처의 메일 값이다.
 const tokenKey = () => process.env.SUPABASE_SECRET_KEY ?? "";

@@ -1,4 +1,5 @@
 import "server-only";
+import { INTL_LOCALE } from "./i18n";
 import { db, must } from "./db";
 import type { ConsoleCtx } from "./console-auth";
 import { canReadAll, canReadAny, labelOf, type Identity } from "./console-data";
@@ -153,7 +154,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
   rows.sort((a, b) =>
     sort === "conv" ? t(b.lastConvAt) - t(a.lastConvAt)
       : sort === "first" ? t(b.firstSeen) - t(a.firstSeen)
-        : sort === "name" ? a.label.localeCompare(b.label, "ko")
+        : sort === "name" ? a.label.localeCompare(b.label, INTL_LOCALE[ctx.locale])
           : t(b.last_seen_at) - t(a.last_seen_at));
 
   return { rows: rows.slice(0, 300), total: all.length, matched: rows.length, viewCounts, facet };

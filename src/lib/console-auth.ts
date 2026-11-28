@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db, must, rpc } from "./db";
 import { initialProfile } from "./avatar";
+import { accountLocale } from "./locale";
+import type { Locale } from "./i18n";
 
 // 운영자 콘솔 공통 인증 규격(모든 콘솔 화면, 서버 액션, 콘솔 API 가 이것만 쓴다)
 //   const ctx = await requireAccount("proofer");          // 로그인 안 했으면 /login 으로
@@ -11,11 +13,13 @@ import { initialProfile } from "./avatar";
 //   await requirePermission(ctx, "member.invite");        // 없으면 403 화면
 // 역할은 없다. ctx.permissions 는 계정에 할당된 권한 그룹들의 합집합이고, 워크스페이스 소유자는 전부를 가진다.
 
-export type Account = { id: string; email: string; name: string | null; avatar_url: string | null; avatar_animal: string | null; avatar_color: string | null };
-export const ACCOUNT_COLS = "id,email,name,avatar_url,avatar_animal,avatar_color";
+export type Account = { id: string; email: string; name: string | null; avatar_url: string | null; avatar_animal: string | null; avatar_color: string | null; locale: string };
+export const ACCOUNT_COLS = "id,email,name,avatar_url,avatar_animal,avatar_color,locale";
 
 export type ConsoleCtx = {
   account: Account;
+  /** 콘솔 화면 언어(accounts.locale). 화면 문구는 t(ctx.locale, key) 로만 읽는다 */
+  locale: Locale;
   workspace: { id: string; slug: string; name: string; theme: Record<string, unknown>; settings: Record<string, unknown>; owner_account_id: string | null };
   permissions: Set<string>;
   isOwner: boolean;
@@ -71,7 +75,7 @@ export async function requireAccount(wsSlug: string, next?: string): Promise<Con
 
   const keys = await rpc<string[] | { account_permissions: string }[]>("account_permissions", { p_account: user.id, p_ws: ws.id });
   const permissions = new Set((keys as unknown[]).map((k) => (typeof k === "string" ? k : (k as { account_permissions: string }).account_permissions)));
-  return { account, workspace: ws, permissions, isOwner, can: (k) => isOwner || permissions.has(k) };
+  return { account, locale: accountLocale(account.locale), workspace: ws, permissions, isOwner, can: (k) => isOwner || permissions.has(k) };
 }
 
 // 초대 수락: 같은 이메일로 온 유효한 초대가 있으면 구성원과 권한 그룹을 만든다(정지된 구성원은 되살리지 않는다)

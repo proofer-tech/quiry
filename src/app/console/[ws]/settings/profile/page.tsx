@@ -12,7 +12,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ ws: st
     <>
       <header className="q-head"><div><h1>내 정보</h1></div></header>
       <ProfileForm
-        init={{ name: a.name ?? "", email: a.email, photo: a.avatar_url, animal: a.avatar_animal ?? "otter", color: a.avatar_color ?? "sky" }}
+        init={{ name: a.name ?? "", email: a.email, photo: a.avatar_url, animal: a.avatar_animal ?? "otter", color: a.avatar_color ?? "sky", locale: a.locale === "en" ? "en" : "ko" }}
         supabaseUrl={process.env.SUPABASE_URL!} supabasePk={process.env.SUPABASE_PUBLISHABLE_KEY!}
         save={saveProfile.bind(null, ws)} upload={uploadAvatar.bind(null, ws)}
       />

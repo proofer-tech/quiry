@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { INTL_LOCALE } from "@/lib/i18n";
 import { db, must } from "@/lib/db";
 import { AREA_LABEL, audit, done, newApiToken, settingsCtx, sha256, str } from "@/lib/settings";
 import TokenCreate, { CopyCmd } from "./TokenCreate";
@@ -70,9 +71,9 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
               <tbody>
                 {list.map((t) => (
                   <tr key={t.id} style={{ opacity: t.revoked_at ? 0.5 : 1 }}>
-                    <td><b>{t.name}</b><br /><span className="q-muted q-num">{t.creator?.email} · {new Date(t.created_at).toLocaleDateString("ko-KR")}</span></td>
+                    <td><b>{t.name}</b><br /><span className="q-muted q-num">{t.creator?.email} · {new Date(t.created_at).toLocaleDateString(INTL_LOCALE[ctx.locale])}</span></td>
                     <td><span className="q-muted">{t.permission_keys.length}개</span> <span className="q-kc">{t.permission_keys.slice(0, 2).map((k) => desc.get(k) ?? "알 수 없는 권한").join(", ")}{t.permission_keys.length > 2 ? " 외" : ""}</span></td>
-                    <td className="q-muted q-num">{t.last_used_at ? new Date(t.last_used_at).toLocaleString("ko-KR") : "없음"}</td>
+                    <td className="q-muted q-num">{t.last_used_at ? new Date(t.last_used_at).toLocaleString(INTL_LOCALE[ctx.locale]) : "없음"}</td>
                     <td style={{ textAlign: "right" }}>{t.revoked_at ? <span className="q-chip dot">폐기됨</span> : <form action={revoke}><input type="hidden" name="id" value={t.id} /><button className="q-btn danger xs">폐기</button></form>}</td>
                   </tr>
                 ))}

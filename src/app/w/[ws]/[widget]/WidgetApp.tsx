@@ -2,6 +2,7 @@
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { INTL_LOCALE } from "@/lib/i18n";
 import { mergeTheme, themeCss, type Theme } from "@/lib/theme";
 import { sanitizeTheme } from "@/lib/settings/theme-validate";
 import type { BusinessHours } from "./page";
@@ -50,15 +51,17 @@ function hoursLabel(bh: BusinessHours) {
   const days = d.length === 7 ? "매일" : d.join() === "1,2,3,4,5" ? "평일" : d.map((x) => DAY[x]).join(" ");
   return `${days} ${bh.start}-${bh.end}`;
 }
-const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
-const fullOf = (iso: string) => new Date(iso).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" });
-const dayOf = (iso: string) => new Date(iso).toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" });
+// ponytail: 위젯 언어 연결은 3/4 티켓. 그때 locale 을 props 로 받아 INTL_LOCALE[locale] 로 바꾼다
+const IL = INTL_LOCALE.ko;
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(IL, { hour: "numeric", minute: "2-digit" });
+const fullOf = (iso: string) => new Date(iso).toLocaleString(IL, { dateStyle: "medium", timeStyle: "short" });
+const dayOf = (iso: string) => new Date(iso).toLocaleDateString(IL, { month: "long", day: "numeric", weekday: "long" });
 const shortWhen = (iso: string) => {
   const d = new Date(iso), now = new Date();
   if (d.toDateString() === now.toDateString()) return timeOf(iso);
   const y = new Date(now); y.setDate(now.getDate() - 1);
   if (d.toDateString() === y.toDateString()) return "어제";
-  return d.toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" });
+  return d.toLocaleDateString(IL, { month: "numeric", day: "numeric" });
 };
 function mask(kind: string, v: string) {
   if (kind === "email") { const [u, d] = v.split("@"); return `${u.slice(0, 2)}***@${d ?? ""}`; }

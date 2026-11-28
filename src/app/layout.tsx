@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { cookies } from "next/headers";
+import { isLocale } from "@/lib/i18n";
 import SiteWidget from "@/components/embed/SiteWidget";
 
 export const metadata: Metadata = {
@@ -7,9 +9,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// html lang: 콘솔은 내 정보에서 저장할 때 심은 q_locale 쿠키를 따르고, 없으면 ko
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const c = (await cookies()).get("q_locale")?.value;
   return (
-    <html lang="ko">
+    <html lang={isLocale(c) ? c : "ko"}>
       <body>{children}<SiteWidget /></body>
     </html>
   );

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { INTL_LOCALE } from "@/lib/i18n";
 import Link from "next/link";
 import {
   previewWebhookConfig, revealWebhookSecret, rotateWebhookSecret, saveWebhookConfig, testWebhookConfig, webhookDeliveries,
@@ -34,7 +35,7 @@ type SlackMsg = { text: string; attachments?: { title?: string; title_link?: str
 const unesc = (x: string) => x.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 function SlackPreview({ m }: { m: SlackMsg }) {
   const a = m.attachments?.[0];
-  const time = a?.ts ? new Date(a.ts * 1000).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }) : "";
+  const time = a?.ts ? new Date(a.ts * 1000).toLocaleTimeString(INTL_LOCALE.ko, { hour: "numeric", minute: "2-digit" }) : "";
   return (
     <div className="q-slk" aria-label="Slack 에서 보이는 모양">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -60,7 +61,7 @@ export const NEW_STATE: WebhookState = {
 const EVENT_LABEL: Record<string, string> = { "conversation.opened": "새 문의", "message.from_contact": "고객 메시지", test: "시험" };
 const VARS = ["event", "title", "lines", "url", "conversation.id", "widget.name", "sent_at", "contact.name", "contact.email"];
 const BODY_TYPES = [["none", "없음"], ["form", "키-값"], ["json", "JSON"], ["raw", "직접 입력"]] as const;
-const when = (iso: string) => new Date(iso).toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+const when = (iso: string) => new Date(iso).toLocaleString(INTL_LOCALE.ko, { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 const secs = (ms: number | null) => (ms == null ? "" : `${(ms / 1000).toFixed(1)}초`);
 const X = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>;
 const PLUS = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;
