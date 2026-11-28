@@ -3,7 +3,8 @@ import { requireAccount } from "@/lib/console-auth";
 import {
   canReadAll, canReadAny, conversationDetail, counts, listConversations, membersOf, widgetsOf, type Filter, type Status,
 } from "@/lib/console-data";
-import { fmtShort } from "@/components/console/fmt";
+import { fmtShort, initial } from "@/components/console/fmt";
+import Icon from "@/components/console/Icon";
 import ConversationView from "@/components/console/ConversationView";
 import ContactPanel from "@/components/console/ContactPanel";
 
@@ -14,6 +15,7 @@ const STATUSES: [Status, string][] = [["open", "진행 중"], ["snoozed", "보�
 
 type SP = { f?: string; s?: string; w?: string; c?: string; q?: string };
 
+// 받은 문의함: 필터 열 / 목록 / 대화 / 고객 패널(채널톡 데스크 배치)
 export default async function Inbox({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<SP> }) {
   const { ws } = await params;
   const sp = await searchParams;
@@ -29,6 +31,10 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
     return `${base}?${p.toString()}`;
   };
 
+  if (!canReadAny(ctx)) {
+    return <div className="q-card q-shell"><div className="q-empty-page">대화를 볼 권한이 없습니다. 관리자에게 권한 그룹을 요청해 주세요.</div></div>;
+  }
+
   const [rows, cnt, widgets, members, detail] = await Promise.all([
     listConversations(ctx, { filter, status, widget: sp.w ?? null, q: sp.q ?? null }),
     counts(ctx),
@@ -36,64 +42,73 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
     membersOf(ctx),
     sp.c ? conversationDetail(ctx, sp.c) : Promise.resolve(null),
   ]);
-  const nameOf = (id: string | null) => members.find((m) => m.id === id)?.name ?? members.find((m) => m.id === id)?.email ?? null;
-
-  if (!canReadAny(ctx)) {
-    return <div className="qc-empty-page">대화를 볼 권한이 없습니다. 관리자에게 권한 그룹을 요청해 주세요.</div>;
-  }
+  const nameOf = (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? null; };
 
   return (
-    <div className="qc-inbox">
-      <aside className="qc-filters">
-        <h1 className="qc-h">수신함</h1>
-        <div className="qc-filter-group">
-          {FILTERS.filter(([k]) => all || k === "mine" || k === "unread").map(([k, label]) => (
-            <Link key={k} href={href({ f: k, c: undefined })} className={`qc-filter${filter === k ? " on" : ""}`}>
-              <span>{label}</span><span className="n">{cnt[k] || ""}</span>
-            </Link>
-          ))}
-        </div>
-        <div className="qc-filter-title">위젯</div>
-        <div className="qc-filter-group">
-          <Link href={href({ w: undefined, c: undefined })} className={`qc-filter${!sp.w ? " on" : ""}`}><span>모든 위젯</span></Link>
-          {widgets.map((w) => (
-            <Link key={w.id} href={href({ w: w.id, c: undefined })} className={`qc-filter${sp.w === w.id ? " on" : ""}`}><span>{w.name}</span></Link>
-          ))}
-        </div>
-      </aside>
-
-      <section className="qc-list">
-        <div className="qc-list-head">
-          <div className="qc-tabs">
-            {STATUSES.map(([k, label]) => <Link key={k} href={href({ s: k, c: undefined })} className={`qc-tab${status === k ? " on" : ""}`}>{label}</Link>)}
+    <div className="q-inbox">
+      <div className="q-card main">
+        <aside className="q-side" aria-label="문의 필터">
+          <h1>받은 문의</h1>
+          <div className="q-side-group">
+            {FILTERS.filter(([k]) => all || k === "mine" || k === "unread").map(([k, label]) => (
+              <Link key={k} href={href({ f: k, c: undefined })} className="q-nav-item" aria-current={filter === k ? "page" : undefined}>
+                <span>{label}</span>{cnt[k] ? <span className="n">{cnt[k]}</span> : null}
+              </Link>
+            ))}
           </div>
-          <form action={base} className="qc-search">
-            <input type="hidden" name="f" value={filter} /><input type="hidden" name="s" value={status} />
-            {sp.w && <input type="hidden" name="w" value={sp.w} />}
-            <input className="qc-input sm" name="q" defaultValue={sp.q ?? ""} placeholder="고객, 내용 검색" />
-          </form>
-        </div>
-        <div className="qc-list-body">
-          {rows.length === 0 && <p className="qc-empty">대화가 없습니다</p>}
-          {rows.map((r) => (
-            <Link key={r.id} href={href({ c: r.id })} className={`qc-row${sp.c === r.id ? " on" : ""}${r.operator_unread_count > 0 ? " unread" : ""}`}>
-              <span className="av">{r.contact_label.slice(0, 1).toUpperCase()}</span>
-              <span className="who">{r.contact_label}</span>
-              <span className="when">{fmtShort(r.last_message_at)}</span>
-              <span className="pv">{r.last_message_sender === "operator" ? "나: " : ""}{r.last_message_preview ?? ""}</span>
-              <span className="meta">
-                {r.widget_key && <span className="qc-tag">{r.widget_key}</span>}
-                {r.source === "channeltalk" && <span className="qc-tag">채널톡 이관</span>}
-                {r.assignee_account_id ? <span className="qc-tag soft">{nameOf(r.assignee_account_id) ?? "담당자"}</span> : <span className="qc-tag warn">담당자 없음</span>}
-                {r.operator_unread_count > 0 && <span className="qc-count">{r.operator_unread_count}</span>}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
+          {widgets.length > 0 && <>
+            <div className="q-side-label">위젯</div>
+            <div className="q-side-group">
+              <Link href={href({ w: undefined, c: undefined })} className="q-nav-item" aria-current={!sp.w ? "page" : undefined}><span>모든 위젯</span></Link>
+              {widgets.map((w) => (
+                <Link key={w.id} href={href({ w: w.id, c: undefined })} className="q-nav-item" aria-current={sp.w === w.id ? "page" : undefined}><span>{w.name}</span></Link>
+              ))}
+            </div>
+          </>}
+        </aside>
 
-      {detail ? (
-        <>
+        <section className="q-list" aria-label="문의 목록">
+          <div className="q-list-head">
+            <nav className="q-tabs fill" aria-label="상태">
+              {STATUSES.map(([k, label]) => <Link key={k} href={href({ s: k, c: undefined })} className="q-tab" aria-current={status === k ? "page" : undefined}>{label}</Link>)}
+            </nav>
+            <form action={base} role="search">
+              <input type="hidden" name="f" value={filter} /><input type="hidden" name="s" value={status} />
+              {sp.w && <input type="hidden" name="w" value={sp.w} />}
+              <label className="q-search">
+                <Icon name="search" />
+                <span className="sr-only">검색</span>
+                <input name="q" defaultValue={sp.q ?? ""} placeholder="고객, 내용 검색" />
+              </label>
+            </form>
+          </div>
+          <div className="q-list-body">
+            {rows.length === 0 && <p className="q-empty">{sp.q ? "검색 결과가 없습니다" : "이 조건의 대화가 없습니다"}</p>}
+            {rows.map((r) => {
+              const unread = r.operator_unread_count > 0;
+              const assignee = r.assignee_account_id ? nameOf(r.assignee_account_id) ?? "담당자" : "담당자 없음";
+              return (
+                <Link key={r.id} href={href({ c: r.id })} className={`q-item${unread ? " unread" : ""}`} aria-current={sp.c === r.id ? "true" : undefined}>
+                  <span className="q-av" aria-hidden="true">{initial(r.contact_label)}</span>
+                  <span className="q-item-body">
+                    <span className="q-item-top">
+                      <span className="who">{r.contact_label}</span>
+                      {r.widget_key && <span className="src">{r.widget_key}</span>}
+                      <span className="when">{fmtShort(r.last_message_at)}</span>
+                    </span>
+                    <span className="q-item-pv">
+                      <span>{r.last_message_sender === "operator" ? "나: " : ""}{r.last_message_preview ?? ""}</span>
+                      {unread && <span className="q-dot" aria-label={`안 읽음 ${r.operator_unread_count}`} />}
+                    </span>
+                    <span className="q-item-meta">{assignee}{r.source === "channeltalk" ? " · 채널톡에서 이관" : ""}</span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {detail ? (
           <ConversationView
             ws={ws}
             detail={detail}
@@ -101,13 +116,17 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
             me={ctx.account.id}
             perms={{ reply: ctx.can("conversation.reply"), note: ctx.can("conversation.note"), assign: ctx.can("conversation.assign"), status: ctx.can("conversation.status") }}
           />
-          {detail.contact && (
-            <ContactPanel ws={ws} contact={detail.contact} currentConversation={detail.conversation.id}
-              canEdit={ctx.can("contact.edit")} canPii={ctx.can("contact.pii.read")} inboxHref={(c) => href({ c })} />
-          )}
-        </>
-      ) : (
-        <div className="qc-empty-page">{sp.c ? "대화를 찾을 수 없거나 볼 권한이 없습니다" : "왼쪽에서 대화를 고르세요"}</div>
+        ) : (
+          <div className="q-empty-page">{sp.c ? "대화를 찾을 수 없거나 볼 권한이 없습니다" : "왼쪽 목록에서 대화를 고르세요"}</div>
+        )}
+      </div>
+
+      {detail?.contact && (
+        <div className="q-card q-panel-card">
+          <ContactPanel ws={ws} contact={detail.contact} currentConversation={detail.conversation.id}
+            conversation={{ widget: detail.conversation.widget_key ?? widgets.find((w) => w.id === detail.conversation.widget_id)?.name ?? null, page: detail.conversation.page_url, startedAt: detail.conversation.created_at, assignee: nameOf(detail.conversation.assignee_account_id) }}
+            canEdit={ctx.can("contact.edit")} canPii={ctx.can("contact.pii.read")} inboxHref={(c) => href({ c })} />
+        </div>
       )}
     </div>
   );

@@ -3,37 +3,40 @@ import { unreadTotal } from "@/lib/console-data";
 import { mergeTheme, themeCss } from "@/lib/theme";
 import RealtimeBridge from "@/components/console/RealtimeBridge";
 import NavLink from "@/components/console/NavLink";
+import "@/styles/q-base.css";
 import "@/components/console/console.css";
 
 export const dynamic = "force-dynamic";
 
-// 콘솔 공통 틀: 좌측 내비, 상단 계정, 실시간 갱신. 색과 서체는 워크스페이스 테마 토큰(--q-*)에서 온다.
+// 콘솔 공통 틀: 아이콘 레일, 계정 메뉴, 실시간 갱신. 색, 모서리, 서체는 워크스페이스 테마(--q-*) 하나에서 온다.
 export default async function ConsoleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ ws: string }> }) {
   const { ws } = await params;
   const ctx = await requireAccount(ws, `/console/${ws}/inbox`);
   const unread = await unreadTotal(ctx);
   const theme = mergeTheme(ctx.workspace.theme);
   const base = `/console/${ctx.workspace.slug}`;
-  const initial = (ctx.account.name ?? ctx.account.email).slice(0, 1).toUpperCase();
+  const me = ctx.account.name ?? ctx.account.email;
   return (
     <div className="qc">
-      <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ".qc, .qc-login") }} />
+      <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ":root") }} />
       <RealtimeBridge url={process.env.SUPABASE_URL!} pk={process.env.SUPABASE_PUBLISHABLE_KEY!} workspaceId={ctx.workspace.id} unread={unread} />
-      <nav className="qc-rail" aria-label="콘솔 메뉴">
-        <div className="qc-rail-logo" title={ctx.workspace.name}>
-          {theme.logo?.light ? <img src={theme.logo.light} alt={ctx.workspace.name} /> : <span>{(theme.name ?? "Q").slice(0, 1)}</span>}
+      <nav className="q-rail" aria-label="콘솔 메뉴">
+        <div className="q-rail-logo" title={ctx.workspace.name}>
+          {theme.logo?.light ? <img src={theme.logo.light} alt={ctx.workspace.name} /> : <span aria-hidden="true">{(theme.name ?? ctx.workspace.name ?? "q").slice(0, 1)}</span>}
         </div>
-        <NavLink href={`${base}/inbox`} label="수신함" icon="inbox" badge={unread} />
+        <NavLink href={`${base}/inbox`} label="받은 문의" icon="inbox" unread={unread} />
         <NavLink href={`${base}/contacts`} label="고객" icon="contacts" />
-        <div className="qc-rail-spacer" />
+        <div className="q-rail-spacer" />
         <NavLink href={`${base}/settings`} label="설정" icon="settings" />
-        <details className="qc-me">
-          <summary aria-label="내 계정">{ctx.account.avatar_url ? <img src={ctx.account.avatar_url} alt="" /> : <span>{initial}</span>}</summary>
-          <div className="qc-me-pop">
-            <strong>{ctx.account.name ?? ctx.account.email}</strong>
+        <details className="q-me">
+          <summary aria-label={`내 계정, ${me}`}>
+            <span className="q-av sm">{ctx.account.avatar_url ? <img src={ctx.account.avatar_url} alt="" /> : me.slice(0, 1).toUpperCase()}</span>
+          </summary>
+          <div className="q-pop">
+            <strong>{me}</strong>
             <small>{ctx.account.email}</small>
-            <small>{ctx.workspace.name}{ctx.isOwner ? " (소유자)" : ""}</small>
-            <form action="/auth/logout" method="post"><button className="qc-btn ghost sm">로그아웃</button></form>
+            <small>{ctx.workspace.name}{ctx.isOwner ? " · 소유자" : ""}</small>
+            <form action="/auth/logout" method="post" style={{ marginTop: 8 }}><button className="q-btn outline">로그아웃</button></form>
           </div>
         </details>
       </nav>

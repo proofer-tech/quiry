@@ -31,29 +31,45 @@ export default async function General({ params, searchParams }: { params: Promis
 
   return (
     <>
-      <h1>일반</h1>
-      <p className="qs-desc">워크스페이스 이름과 운영 시간. 운영 시간은 위젯 안내 문구에만 쓰고, 고객은 언제든 문의할 수 있습니다.</p>
-      {sp.ok && <p className="qs-msg">저장했습니다.</p>}
-      {sp.e && <p className="qs-err">이름과 시간(HH:MM, 시작이 끝보다 앞)을 확인해 주세요.</p>}
-      <form action={save} className="qs-card">
-        <div className="qs-field">
-          <label htmlFor="name">워크스페이스 이름</label>
-          <input className="qs-input" id="name" name="name" defaultValue={ctx.workspace.name} required maxLength={80} />
+      <header className="q-head">
+        <div>
+          <h1>일반</h1>
+          <p className="q-desc">워크스페이스 이름과 운영 시간. 운영 시간은 위젯 안내 문구에만 쓰고, 고객은 언제든 문의할 수 있습니다.</p>
         </div>
-        <div className="qs-field">
-          <span className="qs-label">운영 요일</span>
-          <div className="qs-row">
-            {DAYS.map((d, i) => (
-              <label key={i} className="qs-check"><input type="checkbox" name="days" value={i} defaultChecked={bh.days.includes(i)} /> {d}</label>
-            ))}
+      </header>
+      {sp.ok && <p className="q-flash" role="status">저장했습니다.</p>}
+      {sp.e && <p className="q-flash err" role="alert">이름과 시간(HH:MM, 시작이 끝보다 앞)을 확인해 주세요.</p>}
+      <form action={save}>
+        <section className="q-sec">
+          <h2>워크스페이스</h2>
+          <label className="q-frow"><span className="lbl">이름</span>
+            <input className="q-input" name="name" defaultValue={ctx.workspace.name} required maxLength={80} />
+          </label>
+        </section>
+        <section className="q-sec">
+          <h2>운영 시간</h2>
+          <div className="q-frow"><span className="lbl">운영 요일</span>
+            <div className="q-frow-ctl" role="group" aria-label="운영 요일">
+              {DAYS.map((d, i) => (
+                <label key={i} className="q-check"><input type="checkbox" name="days" value={i} defaultChecked={bh.days.includes(i)} /> {d}</label>
+              ))}
+            </div>
           </div>
-        </div>
-        <div className="qs-row">
-          <div className="qs-field"><label htmlFor="start">시작</label><input className="qs-input" id="start" name="start" type="time" defaultValue={bh.start} /></div>
-          <div className="qs-field"><label htmlFor="end">끝</label><input className="qs-input" id="end" name="end" type="time" defaultValue={bh.end} /></div>
-          <div className="qs-field"><label htmlFor="tz">시간대</label><input className="qs-input" id="tz" name="tz" defaultValue={bh.tz} /></div>
-        </div>
-        <button className="qs-btn">저장</button>
+          <div className="q-frow"><span className="lbl">시간</span>
+            <div className="q-frow-ctl">
+              <label className="sr-only" htmlFor="start">시작</label>
+              <input className="q-input q-num" id="start" name="start" type="time" defaultValue={bh.start} style={{ width: 140 }} />
+              <span className="q-muted">부터</span>
+              <label className="sr-only" htmlFor="end">끝</label>
+              <input className="q-input q-num" id="end" name="end" type="time" defaultValue={bh.end} style={{ width: 140 }} />
+              <span className="q-muted">까지</span>
+            </div>
+          </div>
+          <label className="q-frow"><span className="lbl">시간대</span>
+            <input className="q-input" name="tz" defaultValue={bh.tz} style={{ maxWidth: 240 }} />
+          </label>
+        </section>
+        <div className="q-actions" style={{ paddingTop: 24, borderTop: "var(--q-hair) solid var(--q-line)" }}><button className="q-btn">저장</button></div>
       </form>
     </>
   );

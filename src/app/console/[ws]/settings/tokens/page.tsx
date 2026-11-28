@@ -44,31 +44,38 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
 
   return (
     <>
-      <h1>API 토큰</h1>
-      <p className="qs-desc">MCP 와 API 에 쓰는 토큰입니다. 토큰마다 쓸 수 있는 권한을 고릅니다. 토큰으로 한 답장은 토큰을 만든 사람 이름으로 나갑니다.</p>
-      <div className="qs-card">
-        <h3>MCP 연결</h3>
-        <code className="qs-code">{`claude mcp add --transport http quiry ${BASE}/api/mcp --header "Authorization: Bearer <토큰>"`}</code>
-        <p className="qs-desc" style={{ margin: 0 }}>도구: list_conversations, get_conversation, reply, add_note, set_status, assign, search_contacts, get_contact, list_events</p>
-      </div>
+      <header className="q-head">
+        <div>
+          <h1>API 토큰</h1>
+          <p className="q-desc">MCP 와 API 에 쓰는 토큰입니다. 토큰마다 쓸 수 있는 권한을 고릅니다. 토큰으로 한 답장은 토큰을 만든 사람 이름으로 나갑니다.</p>
+        </div>
+      </header>
+      <section className="q-sec">
+        <h2>MCP 연결</h2>
+        <code className="q-code">{`claude mcp add --transport http quiry ${BASE}/api/mcp --header "Authorization: Bearer <토큰>"`}</code>
+        <p className="q-muted">도구: list_conversations, get_conversation, reply, add_note, set_status, assign, search_contacts, get_contact, list_events</p>
+      </section>
       <TokenCreate create={create} perms={perms.filter((p) => ctx.can(p.key)).map((p) => ({ ...p, areaLabel: AREA_LABEL[p.area] ?? p.area }))} />
-      <div className="qs-card">
-        <h3>토큰 목록</h3>
-        <table className="qs-table">
-          <thead><tr><th>이름</th><th>권한</th><th>마지막 사용</th><th></th></tr></thead>
-          <tbody>
-            {list.length === 0 && <tr><td colSpan={4} className="qs-label">아직 없습니다</td></tr>}
-            {list.map((t) => (
-              <tr key={t.id} style={{ opacity: t.revoked_at ? 0.5 : 1 }}>
-                <td><b>{t.name}</b><br /><span className="qs-label">{t.creator?.email} · {new Date(t.created_at).toLocaleDateString("ko-KR")}</span></td>
-                <td>{t.permission_keys.map((k) => <span key={k} className="qs-badge muted">{k}</span>)}</td>
-                <td className="qs-label">{t.last_used_at ? new Date(t.last_used_at).toLocaleString("ko-KR") : "-"}</td>
-                <td>{t.revoked_at ? <span className="qs-label">폐기됨</span> : <form action={revoke}><input type="hidden" name="id" value={t.id} /><button className="qs-btn danger">폐기</button></form>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <section className="q-sec">
+        <h2>토큰 목록</h2>
+        {list.length === 0 ? <p className="q-muted">아직 없습니다.</p> : (
+          <div className="q-table-wrap">
+            <table className="q-table" style={{ minWidth: 640 }}>
+              <thead><tr><th>이름</th><th>권한</th><th>마지막 사용</th><th><span className="sr-only">동작</span></th></tr></thead>
+              <tbody>
+                {list.map((t) => (
+                  <tr key={t.id} style={{ opacity: t.revoked_at ? 0.5 : 1 }}>
+                    <td><b>{t.name}</b><br /><span className="q-muted q-num">{t.creator?.email} · {new Date(t.created_at).toLocaleDateString("ko-KR")}</span></td>
+                    <td><span className="q-muted">{t.permission_keys.length}개</span> <code className="q-muted" style={{ fontSize: 12 }}>{t.permission_keys.slice(0, 3).join(", ")}{t.permission_keys.length > 3 ? " 외" : ""}</code></td>
+                    <td className="q-muted q-num">{t.last_used_at ? new Date(t.last_used_at).toLocaleString("ko-KR") : "없음"}</td>
+                    <td style={{ textAlign: "right" }}>{t.revoked_at ? <span className="q-chip">폐기됨</span> : <form action={revoke}><input type="hidden" name="id" value={t.id} /><button className="q-btn danger">폐기</button></form>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </>
   );
 }
