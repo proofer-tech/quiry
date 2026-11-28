@@ -1,0 +1,33 @@
+# Review notes for Audit Bench Ai (quiry)
+
+quiry 는 프루퍼 사이트의 문의 채팅이다. Next.js 16 app router, Supabase(서버 전용 접근), Vercel.
+
+## 보안
+- `src/lib/db.ts` 의 `db()` 는 SUPABASE_SECRET_KEY 를 쓴다. 이 모듈이나 `import "server-only"` 가 붙은 모듈을 "use client" 파일에서 import 하면 critical 로 잡는다.
+- 브라우저용 Supabase 클라이언트(`supabase-browser.ts`)는 운영자 로그인과 실시간 구독에만 쓴다. 이걸로 테이블을 읽거나 쓰는 코드는 잡는다.
+- 테이블은 RLS 정책 없이 막혀 있고 앱 서버만 접근한다. 콘솔 API(`src/app/api/console/[ws]`)의 조회와 쓰기는 모두 `workspace_id` 로 범위를 묶어야 한다. 빠지면 다른 워크스페이스 데이터 노출로 본다.
+- 콘솔 쓰기 동작은 `requireAccount` 다음에 `requirePermission` 이나 `assertCan` 으로 권한을 확인한다(`src/lib/console-auth.ts`). 권한 확인 없는 새 쓰기 경로는 잡는다.
+- 토큰과 서명 비교는 `timingSafeEqual` 로 한다. `===` 로 비밀값을 비교하면 잡는다.
+- 비밀값(키, 토큰, 비밀번호, 방문자 토큰)을 로그나 응답 본문에 넣으면 잡는다.
+- 위젯 iframe 의 message 수신은 `e.origin === location.origin` 과 `quiry: true` 를 확인한다. 미리보기 테마는 `sanitizeTheme` 을 거친다. 이 확인이 빠지면 잡는다.
+- 위젯을 띄울 도메인은 `next.config.ts` 의 `FRAME_ANCESTORS` 로만 늘린다. `*` 나 너무 넓은 와일드카드는 잡는다.
+
+## 데이터 흐름
+- 메시지 발송, 읽음, 상태 변경, 배정, 연락처 식별과 병합은 `cmd_*` RPC 로만 한다(이벤트가 함께 남는다). 이 테이블들(conversations, messages, contacts 병합, contact_identities 추가)을 `db().from(...)` 로 직접 insert/update 하면 잡는다.
+- 직접 쓰기가 허용되는 곳: operator_presence, subscriptions, api_tokens.last_used_at, workspaces 설정, contacts 표시 정보 수정.
+- 큐는 pgmq(`q_send`, `q_read`, `q_delete`, `q_archive`). 처리 실패 시 메시지를 지우지 않고 남기는지 본다.
+- MCP `reply` 는 고객에게 실제로 발송된다. 확인 없이 자동 발송하는 경로를 만들면 잡는다.
+
+## 위젯 로더
+- `loader/w.js` 는 고객 사이트에 실린다. gzip 3072B 예산이 있고 `scripts/build-loader.mjs` 가 넘으면 빌드를 막는다. 큰 의존성 추가나 예산을 늘리는 변경은 잡는다.
+- 로더는 호스트 페이지 전역을 더럽히지 않는다(`window.Quiry` 외 전역 금지).
+
+## 디자인 시스템
+- 색, 반경, 글자 크기는 `--q-*` 토큰(`src/lib/theme.ts`, `src/styles/q-base.css`)으로만 쓴다. CSS 와 인라인 스타일의 하드코딩 hex, px 반경은 needs_work 로 잡는다.
+- 선은 1px, 강조 2px. 그림자는 떠 있는 요소에만 하나.
+
+## 무시
+- `public/brand/**`, `public/fonts/**` 는 생성된 자산이다. 보안 문제만 본다.
+- `scripts/import-channeltalk.mjs` 는 1회성 이관 스크립트다. 보안 문제만 본다.
+- UI 문구는 한국어다. 영어로 바꾸자는 제안은 하지 않는다.
+- polyfill 제안은 하지 않는다(Node 20+, 최신 브라우저 대상).
