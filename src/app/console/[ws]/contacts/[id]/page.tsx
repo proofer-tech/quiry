@@ -94,7 +94,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         <aside className="q-cd-side" aria-label="고객 정보">
           <div className="q-cd-prof">
             <span className="q-av xl" aria-hidden="true">{initial(contact.label)}</span>
-            <div><strong>{contact.label}</strong><small>처음 방문 {fmtShort(contact.created_at)} · 문의 {ov.kpi.total}건</small></div>
+            <div><strong>{contact.label}</strong><small>처음 방문 {fmtShort(ov.firstSeen(contact.created_at))} · 문의 {ov.kpi.total}건</small></div>
             <div className="q-chips"><span className="q-chip brand">{contact.source === "channeltalk" ? "채널톡" : "위젯"}</span>{contact.external_id && <span className="q-chip">회원</span>}</div>
           </div>
 

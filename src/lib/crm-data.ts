@@ -17,7 +17,7 @@ type Conv = {
 export type ContactRow = {
   id: string; name: string | null; label: string; source: string; created_at: string; last_seen_at: string | null;
   identities: Identity[];
-  total: number; open: number; snoozed: number; closed: number;
+  firstSeen: string; total: number; open: number; snoozed: number; closed: number;
   lastConvAt: string | null; waitingSince: string | null;
   sites: string[]; assignees: string[];
 };
@@ -41,13 +41,18 @@ export async function sitesOf(ctx: ConsoleCtx) {
   return must(await db().from("widgets").select("id,name,favicon").eq("workspace_id", ctx.workspace.id).order("key")) as SiteRef[];
 }
 
-function aggregate(c: { id: string }, convs: Conv[]) {
+// 처음 방문: 이관한 고객은 가져온 시각이 created_at 이라, 가장 이른 문의 시각과 비교해 앞선 쪽
+function firstSeenOf(createdAt: string, convs: { created_at: string; last_message_at: string }[]) {
+  return [createdAt, ...convs.flatMap((x) => [x.created_at, x.last_message_at])].filter(Boolean).sort()[0];
+}
+
+function aggregate(c: { id: string; created_at: string }, convs: Conv[]) {
   const mine = convs.filter((x) => x.contact_id === c.id);
   const open = mine.filter((x) => x.status === "open");
   const waiting = open.filter((x) => x.last_message_sender === "contact").map((x) => x.last_message_at).sort();
   const last = mine.map((x) => x.last_message_at).sort().at(-1) ?? null;
   return {
-    total: mine.length, open: open.length,
+    firstSeen: firstSeenOf(c.created_at, mine), total: mine.length, open: open.length,
     snoozed: mine.filter((x) => x.status === "snoozed").length, closed: mine.filter((x) => x.status === "closed").length,
     lastConvAt: last, waitingSince: waiting[0] ?? null,
     sites: [...new Set(mine.map((x) => x.widget_id).filter(Boolean) as string[])],
@@ -120,7 +125,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
     all: () => true,
     open: (r) => r.open > 0,
     waiting: (r) => !!r.waitingSince,
-    new: (r) => within(r.created_at, 7),
+    new: (r) => within(r.firstSeen, 7),
     verified: (r) => r.identities.some((i) => !!i.verified_at),
     dup: (r) => dups.has(r.id),
   };
@@ -137,7 +142,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
     contact: (r) => !f.contact?.length || f.contact.every((k) =>
       k === "email" ? r.identities.some((i) => i.kind === "email") : k === "phone" ? r.identities.some((i) => i.kind !== "email") : k === "verified" ? r.identities.some((i) => !!i.verified_at) : true),
     src: (r) => !f.src?.length || f.src.includes(r.source === "channeltalk" ? "channeltalk" : "widget"),
-    first: (r) => !f.first || !FIRST[f.first] || within(r.created_at, FIRST[f.first]),
+    first: (r) => !f.first || !FIRST[f.first] || within(r.firstSeen, FIRST[f.first]),
   };
   const pass = (r: ContactRow, skip?: string) => Object.entries(tests).every(([k, t]) => k === skip || t(r));
   const rows = all.filter((r) => pass(r));
@@ -147,7 +152,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
   const t = (s: string | null) => (s ? Date.parse(s) : 0);
   rows.sort((a, b) =>
     sort === "conv" ? t(b.lastConvAt) - t(a.lastConvAt)
-      : sort === "first" ? t(b.created_at) - t(a.created_at)
+      : sort === "first" ? t(b.firstSeen) - t(a.firstSeen)
         : sort === "name" ? a.label.localeCompare(b.label, "ko")
           : t(b.last_seen_at) - t(a.last_seen_at));
 
@@ -238,6 +243,7 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
     },
     sites: siteIds.map((id) => siteOf.get(id)).filter(Boolean) as SiteRef[],
     firstPage: pathOf(firstConv?.page_url ?? null, true),
+    firstSeen: (createdAt: string) => firstSeenOf(createdAt, convs),
   };
 }
 

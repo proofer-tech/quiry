@@ -160,7 +160,7 @@ export default async function Contacts({ params, searchParams }: { params: Promi
                       <td>{r.open > 0 ? <span className="q-chip brand dot">진행 중 {r.open}</span> : r.total > 0 ? <span className="q-muted">{r.snoozed ? `보류 ${r.snoozed}` : `종료 ${r.closed}`}</span> : <span className="q-none">없음</span>}{r.total > r.open && r.open > 0 && <span className="q-muted q-num"> / {r.total}</span>}</td>
                       <td className="q-num">{r.waitingSince ? <span className="q-wait">답변 대기 {fmtDuration(Date.now() - Date.parse(r.waitingSince))}</span> : r.lastConvAt ? fmtShort(r.lastConvAt) : <span className="q-none">없음</span>}</td>
                       <td className="q-num">{r.last_seen_at ? fmtShort(r.last_seen_at) : <span className="q-none">없음</span>}</td>
-                      <td className="q-num">{fmtShort(r.created_at)}</td>
+                      <td className="q-num">{fmtShort(r.firstSeen)}</td>
                       <td className="q-muted">{r.source === "channeltalk" ? "채널톡" : "위젯"}</td>
                     </tr>
                   );
