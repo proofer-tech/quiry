@@ -120,6 +120,20 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 .wslogo{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:12px;background:var(--p);color:var(--on);font-size:20px;font-weight:700}
 
 .av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
+.nopts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:720px}
+.nopt{position:relative;display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);background:#fff;cursor:pointer}
+.nopt:hover{box-shadow:inset 0 0 0 1px var(--inp)}
+.nopt:has(input:checked){box-shadow:inset 0 0 0 2px var(--p);background:var(--ps)}
+.nopt:has(input:focus-visible){outline:2px solid var(--p);outline-offset:2px}
+.nopt .nt{display:flex;align-items:center;gap:8px;font-size:14px}
+.nopt .nt input{width:18px;height:18px;margin:0;accent-color:var(--p)}
+.nopt .code{padding:0;border:0;background:none;font-size:12px;color:var(--sub)}
+.npv{display:flex;align-items:flex-end;gap:8px;min-width:0}
+.npv .who{display:flex;flex-direction:column;gap:4px;min-width:0}
+.npv .nm{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.npv .bb{padding:8px 12px;border-radius:4px 14px 14px 14px;background:var(--soft);font-size:13px;line-height:1.4;white-space:nowrap}
+.npv .wl{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:8px;background:var(--p);color:#fff;font-size:12px;font-weight:700}
+.av{overflow:hidden}
 </style>
 </helmet>
 <div class="qc" style="min-height: 900px;">
@@ -169,6 +183,26 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
               <label class="frow"><span class="lbl">이름</span><input class="input" name="name" value="프루퍼" maxlength="80" style="max-width: 400px;"></label>
             </section>
             <section class="sec">
+              <h2>고객에게 보이는 이름</h2>
+              <div class="field" style="gap: 12px;">
+                <div class="nopts" role="radiogroup" aria-label="고객에게 보이는 이름">
+                  <label class="nopt">
+                    <span class="nt"><input type="radio" name="agent_name" value="company">회사명만</span>
+                    <span class="npv" aria-hidden="true"><span class="wl">프</span><span class="who"><span class="nm">프루퍼</span><span class="bb">안녕하세요</span></span></span>
+                  </label>
+                  <label class="nopt">
+                    <span class="nt"><input type="radio" name="agent_name" value="company_name">회사명과 이름</span>
+                    <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">프루퍼 (이지원)</span><span class="bb">안녕하세요</span></span></span>
+                  </label>
+                  <label class="nopt">
+                    <span class="nt"><input type="radio" name="agent_name" value="name" checked>이름만</span>
+                    <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">이지원</span><span class="bb">안녕하세요</span></span></span>
+                  </label>
+                </div>
+                <span class="muted">위젯, 알림 메일과 문자에서 답한 사람을 이렇게 보여 줘요. 회사명만 고르면 사진 대신 로고가 보여요</span>
+              </div>
+            </section>
+            <section class="sec">
               <h2>운영 시간</h2>
               <div class="frow"><span class="lbl">운영 요일</span>
                 <div class="ctl" role="group" aria-label="운영 요일" style="gap: 6px;">
@@ -202,7 +236,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
