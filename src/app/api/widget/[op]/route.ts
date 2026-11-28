@@ -3,6 +3,8 @@ import type { AvatarFields } from "@/lib/avatar";
 import { after } from "next/server";
 import { db, rpc } from "@/lib/db";
 import { originAllowed, refreshFavicon } from "@/lib/favicon";
+import { isLocale, t as tr } from "@/lib/i18n";
+import { widgetLocale } from "@/lib/locale";
 import { normIdentity } from "@/lib/identity";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
@@ -41,11 +43,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ op: stri
     const u = new URL(req.url);
     // 로더가 첫 방문에 런처 모양을 알기 위한 공개 응답(로그인 없음). 색, 로고 주소, 위치만 내보낸다
     if (op === "config") {
-      const t = widgetTheme(await loadWidget(u.searchParams.get("ws") ?? "", u.searchParams.get("w") ?? ""));
+      const wc = await loadWidget(u.searchParams.get("ws") ?? "", u.searchParams.get("w") ?? "");
+      const t = widgetTheme(wc);
       const g = t.logo?.light;
+      // 런처 이름은 위젯 언어대로(auto 는 요청한 브라우저의 Accept-Language). 캐시도 언어별로 나눈다
+      const L = widgetLocale(wc.workspace.settings, req.headers.get("accept-language"));
       return Response.json(
-        { color: t.color?.primary ?? null, logo: g && /^https?:\/\//.test(g) ? g : null, launcher: t.launcher },
-        { headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300" } },
+        { color: t.color?.primary ?? null, logo: g && /^https?:\/\//.test(g) ? g : null, launcher: t.launcher, label: tr(L, "widget.launcher.label"), close: tr(L, "common.close") },
+        { headers: { "Access-Control-Allow-Origin": "*", "Vary": "Accept-Language", "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300" } },
       );
     }
     const v = await authVisitor(req);
@@ -106,6 +111,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           p_device: v.deviceId, p_widget: v.widget.id, p_conversation: str(b.conversation_id, 40),
           p_body: body, p_spot: str(b.spot, 60), p_page_url: str(b.page_url, 500),
         });
+        if (r.created && isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
         return Response.json(r);
       }
       case "read":
@@ -120,6 +126,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         const r = await rpc<{ needs_verification: boolean; already_verified: boolean }>("cmd_contact_add_identity", {
           p_device: v.deviceId, p_kind: id.kind, p_value: id.value, p_name: str(b.name, 100),
         });
+        if (isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
         return Response.json({ ...r, kind: id.kind, value: id.value, identities: await myIdentities(v) });
       }
       case "verify-start": {

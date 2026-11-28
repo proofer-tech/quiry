@@ -1,4 +1,7 @@
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { isLocale } from "@/lib/i18n";
+import { widgetLocale, widgetSetting } from "@/lib/locale";
 import { loadWidget, widgetTheme } from "@/lib/widget";
 import { themeCss } from "@/lib/theme";
 import WidgetApp from "./WidgetApp";
@@ -9,12 +12,17 @@ export const dynamic = "force-dynamic";
 
 // 위젯 iframe 본체. 로더(w.js)가 첫 상호작용이나 유휴 시간 뒤에만 이 페이지를 연다.
 // ?preview=1: 콘솔 설정의 테마 미리보기. 위젯 API 를 부르지 않고 예시 데이터로만 그린다(고객, 기기가 생기지 않는다).
-export default async function WidgetPage({ params, searchParams }: { params: Promise<{ ws: string; widget: string }>; searchParams: Promise<{ preview?: string }> }) {
+export default async function WidgetPage({ params, searchParams }: { params: Promise<{ ws: string; widget: string }>; searchParams: Promise<{ preview?: string; lang?: string }> }) {
   const { ws, widget } = await params;
-  const preview = (await searchParams).preview === "1";
+  const sp = await searchParams;
+  const preview = sp.preview === "1";
   const ctx = await loadWidget(ws, widget).catch(() => null);
   if (!ctx) notFound();
   const theme = widgetTheme(ctx);
+  // 위젯 언어: widget_locale(auto 면 Accept-Language 로 먼저 그리고 클라이언트가 navigator.language 로 다시 고른다).
+  // 미리보기는 콘솔 언어대로 보이도록 ?lang= 을 우선한다.
+  const settings = ctx.workspace.settings;
+  const locale = preview && isLocale(sp.lang) ? sp.lang : widgetLocale(settings, (await headers()).get("accept-language"));
   return (
     <>
       <style id="qw-theme" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
@@ -25,6 +33,8 @@ export default async function WidgetPage({ params, searchParams }: { params: Pro
         publishableKey={process.env.SUPABASE_PUBLISHABLE_KEY!}
         theme={theme}
         preview={preview}
+        locale={locale}
+        auto={widgetSetting(settings) === "auto"}
         businessHours={(ctx.workspace.settings as { businessHours?: BusinessHours }).businessHours ?? null}
       />
     </>

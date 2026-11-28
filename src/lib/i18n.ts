@@ -68,12 +68,8 @@ export const ko: Record<string, string> = {
   "widget.chat.back": "뒤로",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:558 | aria-label of the back button in the conversation header.
   "widget.chat.backToList": "내 문의로 돌아가기",
-  // src/app/w/[ws]/[widget]/WidgetApp.tsx:55 | NOT A LITERAL: Intl output of toLocaleDateString('ko-KR', {month:'long', day:'numeric', weekday:'long'}); date divider in the thread. Pass the active locale.
-  "widget.chat.dayDividerFormat": "11월 29일 일요일",
   // src/lib/theme.ts:21
   "widget.chat.defaultGreeting": "안녕하세요. 무엇이든 편하게 남겨 주세요.",
-  // src/app/w/[ws]/[widget]/WidgetApp.tsx:54
-  "widget.chat.fullDateTimeFormat": "2026. 11. 29. 오후 3:05",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:544 | Divider for system messages; {time} is timeOf() output wrapped in <span class=num>.
   "widget.chat.historyMarker": "이전 문의 기록 · {time}",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:562 | Bold intro title on a new conversation; {name} = theme name (workspace brand). The theme greeting (user content) follows it.
@@ -96,8 +92,6 @@ export const ko: Record<string, string> = {
   "widget.chat.sampleOperatorReply": "자료 확인했습니다. 내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:571 | Inline alert under a failed message, followed by the resend button. Label, no period.
   "widget.chat.sendFailed": "보내지 못했어요",
-  // src/app/w/[ws]/[widget]/WidgetApp.tsx:53
-  "widget.chat.timeFormat": "오후 3:05",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:622 | Server error code_expired.
   "widget.error.codeExpired": "코드가 만료됐어요. 다시 받아 주세요.",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:621 | Server error code_mismatch.
@@ -192,8 +186,6 @@ export const ko: Record<string, string> = {
   "widget.list.sampleClosedTitle": "견적서 2안으로 진행 요청",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:24 | PREVIEW-ONLY sample data (theme editor preview, ?preview=1): first message used as the open sample conversation title.
   "widget.list.sampleTitle": "다음 달 조직 진단 일정 문의",
-  // src/app/w/[ws]/[widget]/WidgetApp.tsx:61 | NOT A LITERAL: Intl output of toLocaleDateString('ko-KR', {month:'numeric', day:'numeric'}) for rows older than yesterday. Pass the active locale.
-  "widget.list.shortDateFormat": "11. 29.",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:448 | Tab label with count.
   "widget.list.tabClosed": "종료 {count}",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:447 | Tab label with count.
@@ -1844,9 +1836,7 @@ export const en: Record<string, string> = {
   // ---- widget ----
   "widget.chat.back": "Back",
   "widget.chat.backToList": "Back to my conversations",
-  "widget.chat.dayDividerFormat": "Sunday, November 29",
   "widget.chat.defaultGreeting": "Hi there. Feel free to ask us anything.",
-  "widget.chat.fullDateTimeFormat": "Nov 29, 2026, 3:05 PM",
   "widget.chat.historyMarker": "Earlier conversation history · {time}",
   "widget.chat.introTitle": "Contact {name}",
   "widget.chat.loadingConversation": "Loading conversation",
@@ -1858,7 +1848,6 @@ export const en: Record<string, string> = {
   "widget.chat.sampleOperatorName": "Jiwon Lee",
   "widget.chat.sampleOperatorReply": "Thanks, we've reviewed the materials. We'll put together a proposed schedule and send it here by tomorrow morning.",
   "widget.chat.sendFailed": "Couldn't send",
-  "widget.chat.timeFormat": "3:05 PM",
   "widget.error.codeExpired": "This code has expired. Please request a new one.",
   "widget.error.codeMismatch": "That code is incorrect. Please try again.",
   "widget.error.generic": "Something went wrong. Please try again.",
@@ -1907,7 +1896,6 @@ export const en: Record<string, string> = {
   "widget.list.sampleClosedPreview": "We'll go ahead with option 2 from your quote.",
   "widget.list.sampleClosedTitle": "Request to proceed with quote option 2",
   "widget.list.sampleTitle": "Scheduling an organizational assessment next month",
-  "widget.list.shortDateFormat": "11/29",
   "widget.list.tabClosed": "Closed {count}",
   "widget.list.tabOpen": "Open {count}",
   "widget.list.tabsLabel": "Conversation status",
