@@ -30,14 +30,16 @@ function snoozeUntil(h: number) {
   return new Date(d.getTime() + offset).toISOString();
 }
 
-// 대화 열: 헤더(이름, 확인됨, 담당자, 보류, 종료) / 기록 / 작성창. 고객은 회색 말풍선, 운영자는 파란 말풍선, 내부 메모는 노란 면.
+// 대화 열: 헤더(이름, 확인됨, 담당자, 보류, 종료) / 기록 / 작성창. 고객은 파란 말풍선, 운영자는 회색 말풍선, 내부 메모는 노란 면.
 export default function ConversationView({ ws, detail, members, me, perms }: { ws: string; detail: Detail; members: Member[]; me: string; perms: Perms }) {
   const router = useRouter();
   const c = detail.conversation;
   const [mode, setMode] = useState<"message" | "note">(perms.reply ? "message" : "note");
   const [text, setText] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  const [busy, startBusy] = useTransition();
+  const [sending, startSend] = useTransition();
+  const [acting, startAct] = useTransition();
+  const [actKey, setActKey] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   const nameOf = (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? "멤버"; };
 
@@ -62,12 +64,14 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [detail.messages.length, c.id]);
 
-  const run = (op: string, body: Record<string, unknown>, after?: () => void) => startBusy(async () => {
+  // 보내기와 머리 동작은 진행 상태를 따로 가진다. 머리 동작이 보내기 버튼을 건드리지 않게 한다.
+  const run = (start: typeof startSend, op: string, body: Record<string, unknown>, after?: () => void) => start(async () => {
     setErr(null);
     try { await consoleApi(ws, op, { conversation_id: c.id, ...body }); after?.(); router.refresh(); } catch (e) { setErr((e as Error).message); }
   });
+  const act = (key: string, op: string, body: Record<string, unknown>) => { setActKey(key); run(startAct, op, body); };
 
-  const send = () => { const body = text.trim(); if (body) run("send", { body, kind: mode }, () => setText("")); };
+  const send = () => { const body = text.trim(); if (body) run(startSend, "send", { body, kind: mode }, () => setText("")); };
   const others = detail.viewers.filter((v) => v !== me);
   const verified = detail.contact?.identities.find((i) => i.verified_at);
   const entries: Entry[] = [
@@ -86,21 +90,21 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
         {c.status === "closed" && <span className="q-chip dot">종료</span>}
         <span className="acts">
           <label className="sr-only" htmlFor={`assignee-${c.id}`}>담당자</label>
-          <select id={`assignee-${c.id}`} className="q-input sm" style={{ maxWidth: 160 }} value={c.assignee_account_id ?? ""} disabled={!perms.assign || busy}
-            onChange={(e) => run("assign", { assignee: e.target.value || null })}>
+          <select id={`assignee-${c.id}`} className="q-input sm" style={{ maxWidth: 160 }} value={c.assignee_account_id ?? ""} disabled={!perms.assign || acting} aria-busy={acting && actKey === "assign"}
+            onChange={(e) => act("assign", "assign", { assignee: e.target.value || null })}>
             <option value="">담당자 없음</option>
             {members.map((m) => <option key={m.id} value={m.id}>담당 {m.name ?? m.email}{m.id === me ? " (나)" : ""}</option>)}
           </select>
           {perms.status && c.status !== "closed" && (
             <Popover className="q-menu" summary={<summary className="q-btn outline">보류<Icon name="chevronDown" /></summary>}>
               <div className="q-pop">
-                {SNOOZE.map(([label, h]) => <button key={label} className="q-pop-item" onClick={() => run("status", { status: "snoozed", until: snoozeUntil(h) })}>{label}</button>)}
+                {SNOOZE.map(([label, h]) => <button key={label} className="q-pop-item" onClick={() => act("snooze", "status", { status: "snoozed", until: snoozeUntil(h) })}>{label}</button>)}
               </div>
             </Popover>
           )}
           {perms.status && (c.status === "closed"
-            ? <button className="q-btn outline" disabled={busy} aria-busy={busy} onClick={() => run("status", { status: "open" })}>다시 열기</button>
-            : <button className="q-btn outline" disabled={busy} aria-busy={busy} onClick={() => run("status", { status: "closed" })}>종료</button>)}
+            ? <button className="q-btn outline" disabled={acting} aria-busy={acting && actKey === "open"} onClick={() => act("open", "status", { status: "open" })}>다시 열기</button>
+            : <button className="q-btn outline" disabled={acting} aria-busy={acting && actKey === "closed"} onClick={() => act("closed", "status", { status: "closed" })}>종료</button>)}
         </span>
         {(c.spot || c.page_url || others.length > 0) && (
           <p className="sub">
@@ -166,7 +170,7 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
               {err
                 ? <span className="q-err" role="alert"><Icon name="alert" />{err}</span>
                 : <span className="hint"><kbd className="q-kbd">Enter</kbd> {mode === "note" ? "저장" : "보내기"} · <kbd className="q-kbd">Shift</kbd>+<kbd className="q-kbd">Enter</kbd> 줄바꿈</span>}
-              <button className="q-btn" disabled={busy || !text.trim()} aria-busy={busy} onClick={send}>{busy ? "보내는 중" : mode === "note" ? "메모 저장" : "보내기"}</button>
+              <button className="q-btn" disabled={sending || !text.trim()} aria-busy={sending} onClick={send}>{sending ? "보내는 중" : mode === "note" ? "메모 저장" : "보내기"}</button>
             </div>
           </div>
         ) : <p className="q-note">답장 권한이 없어요. 관리자에게 권한 그룹을 요청해 주세요.</p>}
