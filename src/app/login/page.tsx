@@ -16,7 +16,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
     <main className="qc-login">
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <div className="q-login">
-        <span className="q-login-brand"><span className="q-rail-logo" style={{ margin: 0 }} aria-hidden="true">q</span>quiry</span>
+        <img className="q-login-brand" src="/brand/quiry-wordmark.svg" alt="quiry" width={112} height={40} style={{ width: 112, height: "auto" }} />
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <h1>콘솔 로그인</h1>
           <p className="q-desc">팀 계정 이메일로 로그인 링크를 받아요.</p>
