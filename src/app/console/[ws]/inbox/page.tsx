@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { after } from "next/server";
+import { firstConcreteOrigin, refreshFavicon } from "@/lib/favicon";
 import { requireAccount } from "@/lib/console-auth";
 import {
   canReadAll, canReadAny, conversationDetail, counts, listConversations, membersOf, widgetsOf, type Filter, type Status,
 } from "@/lib/console-data";
 import { fmtShort, initial } from "@/components/console/fmt";
 import Icon from "@/components/console/Icon";
+import SiteIcon from "@/components/console/SiteIcon";
 import ConversationView from "@/components/console/ConversationView";
 import ContactPanel from "@/components/console/ContactPanel";
 
@@ -42,6 +45,13 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
     membersOf(ctx),
     sp.c ? conversationDetail(ctx, sp.c) : Promise.resolve(null),
   ]);
+  // 파비콘이 없거나 오래된 위젯은 응답 뒤에 받아 둔다(다음 화면부터 보인다)
+  after(async () => {
+    for (const w of widgets) {
+      const o = firstConcreteOrigin(w.allowed_origins ?? []);
+      if (o) await refreshFavicon(w, o);
+    }
+  });
   const nameOf = (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? null; };
 
   return (
@@ -59,9 +69,11 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
           {widgets.length > 0 && <>
             <div className="q-side-label">위젯</div>
             <div className="q-side-group">
-              <Link href={href({ w: undefined, c: undefined })} className="q-nav-item" aria-current={!sp.w ? "page" : undefined}><span>모든 위젯</span></Link>
+              <Link href={href({ w: undefined, c: undefined })} className="q-nav-item" aria-current={!sp.w ? "page" : undefined}><span className="q-fav all" aria-hidden="true"><Icon name="inbox" /></span><span>모든 위젯</span></Link>
               {widgets.map((w) => (
-                <Link key={w.id} href={href({ w: w.id, c: undefined })} className="q-nav-item" aria-current={sp.w === w.id ? "page" : undefined}><span>{w.name}</span></Link>
+                <Link key={w.id} href={href({ w: w.id, c: undefined })} className="q-nav-item" aria-current={sp.w === w.id ? "page" : undefined}>
+                  <SiteIcon src={w.favicon} name={w.name} /><span>{w.name}</span>
+                </Link>
               ))}
             </div>
           </>}

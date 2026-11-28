@@ -40,8 +40,12 @@ export function labelOf(name: string | null, ids: Identity[] | undefined) {
   return e ? e.display : "이름 없는 고객";
 }
 
+export type WidgetRow = {
+  id: string; key: string; name: string; favicon: string | null;
+  allowed_origins: string[]; favicon_origin: string | null; favicon_fetched_at: string | null;
+};
 export async function widgetsOf(ctx: ConsoleCtx) {
-  return must(await db().from("widgets").select("id,key,name").eq("workspace_id", ctx.workspace.id).order("key")) as { id: string; key: string; name: string }[];
+  return must(await db().from("widgets").select("id,key,name,favicon,allowed_origins,favicon_origin,favicon_fetched_at").eq("workspace_id", ctx.workspace.id).order("key")) as WidgetRow[];
 }
 
 export async function membersOf(ctx: ConsoleCtx) {

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { db, must } from "@/lib/db";
+import { firstConcreteOrigin, refreshFavicon } from "@/lib/favicon";
+import SiteIcon from "@/components/console/SiteIcon";
 import { audit, done, newSecret, settingsCtx, str } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +11,7 @@ export const dynamic = "force-dynamic";
 // 서버 액션은 함수를 클로저로 잡을 수 없어 모듈 수준에 둔다
 const backTo = (ws: string, q: string) => `/console/${ws}/settings/widgets?${q}`;
 
-type W = { id: string; key: string; name: string; allowed_origins: string[]; theme_override: Record<string, unknown>; identity_secret: string; created_at: string };
+type W = { id: string; key: string; name: string; allowed_origins: string[]; favicon: string | null; theme_override: Record<string, unknown>; identity_secret: string; created_at: string };
 const BASE = process.env.PUBLIC_BASE_URL ?? "https://quiry.vercel.app";
 
 function origins(raw: string) {
@@ -20,7 +23,7 @@ export default async function Widgets({ params, searchParams }: { params: Promis
   const sp = await searchParams;
   const ctx = await settingsCtx(ws, "widget.read", "settings/widgets");
   const manage = ctx.can("widget.manage");
-  const list = must(await db().from("widgets").select("id,key,name,allowed_origins,theme_override,identity_secret,created_at")
+  const list = must(await db().from("widgets").select("id,key,name,allowed_origins,favicon,theme_override,identity_secret,created_at")
     .eq("workspace_id", ctx.workspace.id).order("created_at")) as W[];
   const cur = list.find((w) => w.key === sp.w) ?? list[0];
 
@@ -32,6 +35,8 @@ export default async function Widgets({ params, searchParams }: { params: Promis
     const r = await db().from("widgets").insert({ workspace_id: c.workspace.id, key, name, allowed_origins: origins(str(f, "origins", 2000)) }).select("id").single();
     if (r.error) redirect(backTo(ws, "e=dup"));
     await audit(c, "widget.created", "widget", r.data!.id, { key, name });
+    const o1 = firstConcreteOrigin(origins(str(f, "origins", 2000)));
+    if (o1) { const id1 = r.data!.id as string; after(() => refreshFavicon({ id: id1 }, o1, true)); }
     done(ws, "widgets");
     redirect(backTo(ws, `w=${key}&ok=1`));
   }
@@ -49,6 +54,9 @@ export default async function Widgets({ params, searchParams }: { params: Promis
     must(await db().from("widgets").update({ name: str(f, "name", 80), allowed_origins: origins(str(f, "origins", 2000)), theme_override: override })
       .eq("id", id).eq("workspace_id", c.workspace.id).select("id").single());
     await audit(c, "widget.updated", "widget", id, { key });
+    // 허용 도메인이 바뀌었을 수 있으니 파비콘을 다시 받는다
+    const o2 = firstConcreteOrigin(origins(str(f, "origins", 2000)));
+    if (o2) after(() => refreshFavicon({ id }, o2, true));
     done(ws, "widgets");
     redirect(backTo(ws, `w=${key}&ok=1`));
   }
@@ -83,7 +91,7 @@ export default async function Widgets({ params, searchParams }: { params: Promis
         <nav className="q-glist" aria-label="위젯 목록">
           {list.map((w) => (
             <Link key={w.id} href={backTo(ws, `w=${w.key}`)} className="q-gitem" aria-current={w.id === cur?.id ? "true" : undefined}>
-              <b>{w.name}</b><small>{w.key} · 허용 도메인 {w.allowed_origins.length}개</small>
+              <b className="q-gitem-title"><SiteIcon src={w.favicon} name={w.name} />{w.name}</b><small>{w.key} · 허용 도메인 {w.allowed_origins.length}개</small>
             </Link>
           ))}
           {list.length === 0 && <p className="q-muted">아직 위젯이 없습니다.</p>}

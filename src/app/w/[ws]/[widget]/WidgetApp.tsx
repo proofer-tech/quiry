@@ -32,6 +32,8 @@ const SAMPLE = {
   ] as Msg[],
 };
 
+// 위젯을 띄운 사이트 주소(파비콘 저장용). 부모 페이지의 referrer 정책상 보통 origin 까지만 온다
+const hostPage = () => { try { return location.ancestorOrigins?.[0] || document.referrer || undefined; } catch { return undefined; } };
 const toParent = (m: Record<string, unknown>) => { if (window.parent !== window) window.parent.postMessage({ quiry: true, ...m }, "*"); };
 
 // 운영 상태: 워크스페이스 설정의 운영 시간만 쓴다(응답 시간 같은 추정치는 보여 주지 않는다)
@@ -140,7 +142,7 @@ export default function WidgetApp({ ws, widget, supabaseUrl, publishableKey, the
     }
     tokenRef.current = data.session!.access_token;
     sb.realtime.setAuth(tokenRef.current);
-    const r = await api<{ contactId: string; identities: Identity[]; conversations: Conv[] }>("boot", { user: pendingUser.current ?? undefined });
+    const r = await api<{ contactId: string; identities: Identity[]; conversations: Conv[] }>("boot", { user: pendingUser.current ?? undefined, host: hostPage() });
     setContactId(r.contactId);
     setIdentities(r.identities);
     setConvs(r.conversations);

@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { db, rpc } from "@/lib/db";
+import { originAllowed, refreshFavicon } from "@/lib/favicon";
 import { normIdentity } from "@/lib/identity";
 import {
   HttpError, authVisitor, checkVerification, fail, listMyConversations, myConversation, myIdentities,
@@ -48,6 +50,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
 
     switch (op) {
       case "boot": {
+        // 설치된 사이트의 파비콘: 허용 도메인에서 뜬 위젯일 때만 응답 뒤에 받아 둔다
+        const host = str(b.host, 500);
+        let origin: string | null = null;
+        try { origin = host ? new URL(host).origin : null; } catch { origin = null; }
+        if (origin && originAllowed(origin, v.widget.allowed_origins ?? [])) {
+          const w = v.widget, o = origin;
+          after(() => refreshFavicon(w, o));
+        }
         const user = b.user as { id?: string; email?: string; name?: string; hash?: string } | undefined;
         if (user?.id && user.hash && verifyIdentityHash(v.widget.identity_secret, String(user.id), String(user.hash))) {
           const email = user.email ? normIdentity("email", String(user.email))?.value ?? null : null;

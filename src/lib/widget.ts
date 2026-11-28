@@ -10,7 +10,10 @@ export class HttpError extends Error {
 
 export type WidgetCtx = {
   workspace: { id: string; slug: string; name: string; theme: Theme; settings: Record<string, unknown> };
-  widget: { id: string; key: string; name: string; theme_override: Theme; settings: Record<string, unknown>; identity_secret: string };
+  widget: {
+    id: string; key: string; name: string; theme_override: Theme; settings: Record<string, unknown>; identity_secret: string;
+    allowed_origins: string[]; favicon_origin: string | null; favicon_fetched_at: string | null;
+  };
 };
 
 const cache = new Map<string, { at: number; v: WidgetCtx }>();
@@ -20,7 +23,7 @@ export async function loadWidget(wsSlug: string, widgetKey: string): Promise<Wid
   if (hit && Date.now() - hit.at < 60_000) return hit.v;
   const ws = must(await db().from("workspaces").select("id,slug,name,theme,settings").eq("slug", wsSlug).maybeSingle()) as WidgetCtx["workspace"] | null;
   if (!ws) throw new HttpError(404, "workspace_not_found");
-  const w = must(await db().from("widgets").select("id,key,name,theme_override,settings,identity_secret").eq("workspace_id", ws.id).eq("key", widgetKey).maybeSingle()) as WidgetCtx["widget"] | null;
+  const w = must(await db().from("widgets").select("id,key,name,theme_override,settings,identity_secret,allowed_origins,favicon_origin,favicon_fetched_at").eq("workspace_id", ws.id).eq("key", widgetKey).maybeSingle()) as WidgetCtx["widget"] | null;
   if (!w) throw new HttpError(404, "widget_not_found");
   const v = { workspace: ws, widget: w };
   cache.set(k, { at: Date.now(), v });

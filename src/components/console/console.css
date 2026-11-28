@@ -139,6 +139,11 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 .q-nav-item:hover { background: var(--q-surface); color: var(--q-ink); }
 .q-nav-item[aria-current="page"] { background: var(--q-primary-soft); color: var(--q-primary-hover); font-weight: 700; }
 .q-nav-item:focus-visible { outline-offset: -2px; }
+.q-fav { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: var(--q-radius-chip); background: var(--q-surface); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line); color: var(--q-ink-sub); font-size: 11px; font-weight: 700; line-height: 1; overflow: hidden; }
+.q-fav img { width: 16px; height: 16px; object-fit: contain; }
+.q-fav.all { background: none; box-shadow: none; }
+.q-fav.all svg { width: 16px; height: 16px; }
+.q-nav-item > span:not(.q-fav):not(.n) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .q-nav-item .n { margin-left: auto; font-size: var(--q-fs-meta); font-weight: 700; font-variant-numeric: tabular-nums; }
 .q-nav-item > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -345,3 +350,5 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 @media (prefers-reduced-motion: reduce) { .q-dots i { animation: none; opacity: .6; } }
 .q-settings > .wrap:has(.q-preview) { max-width: 1120px; }
 .q-frow > .q-chip, .q-frow > .q-tabs { justify-self: start; }
+
+.q-gitem-title { display: inline-flex; align-items: center; gap: 8px; }
