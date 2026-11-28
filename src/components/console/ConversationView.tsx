@@ -106,11 +106,7 @@ export default function ConversationView({ ws, detail, members, me, perms }: { w
             ? <button className="q-btn outline" disabled={acting} aria-busy={acting && actKey === "open"} onClick={() => act("open", "status", { status: "open" })}>다시 열기</button>
             : <button className="q-btn outline" disabled={acting} aria-busy={acting && actKey === "closed"} onClick={() => act("closed", "status", { status: "closed" })}>종료</button>)}
         </span>
-        {(c.spot || c.page_url || others.length > 0) && (
-          <p className="sub">
-            {[c.spot ?? (c.page_url ? c.page_url.replace(/^https?:\/\//, "") : null), others.length ? `${others.map(nameOf).join(", ")} 님이 보는 중` : null].filter(Boolean).join(" · ")}
-          </p>
-        )}
+        {others.length > 0 && <p className="sub">{others.map(nameOf).join(", ")} 님이 보는 중</p>}
       </header>
 
       <div className="q-thread">
