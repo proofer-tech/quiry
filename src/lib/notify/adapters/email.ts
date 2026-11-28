@@ -23,14 +23,20 @@ export const emailAdapter: Adapter = {
     const m = (p.mail ?? null) as MailCtx | null;
     const brand = { name: p.workspace_name, logo: m?.logo ?? null };
     const now = new Date().toISOString();
-    let subject: string, html: string, text: string;
+    let subject: string, html: string, text: string, from = config.from as string | undefined;
     if (n.audience === "contact") {
-      const replies = (p.replies as { name: string; at: string; body: string; avatar?: string | null }[] | undefined) ?? p.lines.map((b) => ({ name: p.workspace_name, at: now, body: b, avatar: null as string | null }));
+      const replies = (p.replies as { name: string; at: string; body: string; avatar?: string | null; letter?: string | null }[] | undefined) ?? p.lines.map((b) => ({ name: p.workspace_name, at: now, body: b, avatar: null as string | null, letter: null as string | null }));
       const shown = replies.slice(-3), more = replies.length - shown.length;
       const last = replies[replies.length - 1];
+      // 보낸 사람 표시도 고객에게 보이는 이름으로 바꾼다(주소는 그대로)
+      if (!from) {
+        const addr = (process.env.MAIL_FROM ?? "noreply@no-reply.proofer.tech").match(/<([^>]+)>/)?.[1] ?? process.env.MAIL_FROM ?? "noreply@no-reply.proofer.tech";
+        const disp = last.name.replace(/[<>"\\\r\n,;:@]/g, " ").trim();
+        if (disp) from = `${disp} <${addr}>`;
+      }
       subject = `${p.workspace_name}에서 답변이 왔어요`;
       const site = m?.site || p.workspace_name;
-      const body = shown.map((r) => bubble(r.name, timeKo(r.at), r.body, false, r.avatar)).join("")
+      const body = shown.map((r) => bubble(r.name, timeKo(r.at), r.body, false, r.avatar, r.letter)).join("")
         + (more > 0 ? `<p style="margin:0 0 12px;font-size:13px;color:#5B6172">외 ${more}개</p>` : "")
         + (m?.firstQuestion ? `<p style="margin:8px 0 0;padding-top:12px;border-top:1px solid #E9EBF2;font-size:13px;color:#5B6172">내 문의: ${esc(m.firstQuestion)}</p>` : "");
       const mute = m?.contactId ? { label: "이 문의 알림 끄기", url: muteUrl(m.contactId, to) } : undefined;
@@ -64,7 +70,7 @@ export const emailAdapter: Adapter = {
       text = `${isNew ? `${who} 님이 새로 문의했어요` : `${who} 님이 메시지를 보냈어요`}\n\n${p.lines.slice(-3).join("\n\n")}\n\n${m ? `사이트: ${m.site}\n시작 페이지: ${m.startPath}\n연락처: ${m.contactEmail ?? "-"}${m.contactEmail ? ` · ${m.contactVerified ? "확인됨" : "확인 전"}` : ""}\n담당자: ${m.assignee ?? "없음"}\n\n` : ""}답장하기: ${p.url}${settings ? `\n내 알림 설정: ${settings}` : ""}`;
     }
     try {
-      await sendMail({ to, subject, html, text, from: config.from as string | undefined, replyTo: config.replyTo as string | undefined });
+      await sendMail({ to, subject, html, text, from, replyTo: config.replyTo as string | undefined });
       return { status: "sent" };
     } catch (e) {
       return { status: "failed", error: (e as Error).message.slice(0, 300) };

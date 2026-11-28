@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { db, must } from "@/lib/db";
 import { audit, done, settingsCtx, str } from "@/lib/settings";
 import { mergeTheme } from "@/lib/theme";
+import { avatarView } from "@/lib/avatar";
+import { companyName, readAgentDisplay } from "@/lib/agent-display";
 import LogoRow from "./LogoRow";
 
 export const dynamic = "force-dynamic";
@@ -35,9 +37,13 @@ export default async function General({ params, searchParams }: { params: Promis
     if (!name || !TIME.test(start) || !TIME.test(end) || start >= end) redirect(`/console/${ws}/settings?e=1`);
     if (!validTz(tz)) redirect(`/console/${ws}/settings?e=tz`);
     const cur = must(await db().from("workspaces").select("settings").eq("id", c.workspace.id).single()) as { settings: Record<string, unknown> };
-    const settings = { ...cur.settings, businessHours: { tz, days, start, end } };
+    const an = String(f.get("agent_name")), aa = String(f.get("agent_avatar"));
+    const settings = {
+      ...cur.settings, businessHours: { tz, days, start, end },
+      agent_display: an === "company" || an === "company_name" ? an : "name", agent_avatar: aa === "logo" ? "logo" : "member",
+    };
     must(await db().from("workspaces").update({ name, settings }).eq("id", c.workspace.id).select("id").single());
-    await audit(c, "workspace.settings_updated", "workspace", c.workspace.id, { name, businessHours: settings.businessHours });
+    await audit(c, "workspace.settings_updated", "workspace", c.workspace.id, { name, businessHours: settings.businessHours, agent_display: settings.agent_display, agent_avatar: settings.agent_avatar });
     done(ws, "");
     redirect(`/console/${ws}/settings?ok=1`);
   }
@@ -68,6 +74,18 @@ export default async function General({ params, searchParams }: { params: Promis
   }
 
   const theme = mergeTheme(ctx.workspace.theme);
+  const cur = readAgentDisplay(ctx.workspace.settings);
+  const company = companyName(ctx.workspace, ctx.workspace.theme), me = ctx.account.name || "이름";
+  const mine = avatarView(ctx.account), logo = theme.logo?.light ?? null;
+  const NAMES: [string, string, string][] = [["company", "회사명만", company], ["company_name", "회사명과 이름", `${company} (${me})`], ["name", "이름만", me]];
+  const Pv = ({ nm, logoAv }: { nm: string; logoAv: boolean }) => (
+    <span className="q-npv" aria-hidden="true">
+      {logoAv
+        ? (logo ? <img className="q-wl" src={logo} alt="" /> : <span className="q-wl">{[...company][0] ?? "q"}</span>)
+        : <span className="q-av-sm" style={{ background: mine.bg }}>{mine.src && <img src={mine.src} alt="" />}</span>}
+      <span className="who"><span className="nm">{nm}</span><span className="bb">안녕하세요</span></span>
+    </span>
+  );
 
   return (
     <>
@@ -85,6 +103,24 @@ export default async function General({ params, searchParams }: { params: Promis
           <label className="q-frow"><span className="lbl">이름</span>
             <input className="q-input" name="name" defaultValue={ctx.workspace.name} required maxLength={80} style={{ maxWidth: 400 }} />
           </label>
+        </section>
+        <section className="q-sec">
+          <h2>고객에게 보이는 이름</h2>
+          <div className="q-nopts" role="radiogroup" aria-label="고객에게 보이는 이름">
+            {NAMES.map(([v, l, nm]) => (
+              <label key={v} className="q-nopt"><span className="nt"><input type="radio" name="agent_name" value={v} defaultChecked={cur.name === v} />{l}</span><Pv nm={nm} logoAv={cur.avatar === "logo"} /></label>
+            ))}
+          </div>
+          <span className="q-muted">위젯, 알림 메일과 문자에서 답한 사람의 이름을 이렇게 보여 줘요</span>
+        </section>
+        <section className="q-sec">
+          <h2>고객에게 보이는 사진</h2>
+          <div className="q-nopts" role="radiogroup" aria-label="고객에게 보이는 사진">
+            {([["logo", "워크스페이스 로고"], ["member", "멤버 사진"]] as const).map(([v, l]) => (
+              <label key={v} className="q-nopt"><span className="nt"><input type="radio" name="agent_avatar" value={v} defaultChecked={cur.avatar === v} />{l}</span><Pv nm={me} logoAv={v === "logo"} /></label>
+            ))}
+          </div>
+          <span className="q-muted">멤버 사진은 각자 내 정보에서 정한 사진이에요</span>
         </section>
         <section className="q-sec">
           <h2>운영 시간</h2>

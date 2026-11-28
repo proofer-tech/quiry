@@ -1,6 +1,7 @@
 import "server-only";
 import { db, must, type EventRow } from "../db";
 import { avatarMailUrl, loadMailCtx } from "../mail";
+import { customerView, readAgentDisplay } from "../agent-display";
 import { signLinkKey } from "../linkkey";
 import {
   BASE_URL, adaptersOf, beginPending, createNotification, defaultDeps, deliver, finishPending, getState, loadWorkspace,
@@ -123,7 +124,15 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
   const mail = await loadMailCtx(ws.id, convId);
   const aids = [...new Set(msgs.map((m) => m.sender_account_id).filter(Boolean))] as string[];
   const accs = aids.length ? ((await db().from("accounts").select("id,name").in("id", aids)).data ?? []) as { id: string; name: string | null }[] : [];
-  const replies = msgs.map((m) => ({ name: accs.find((a) => a.id === m.sender_account_id)?.name ?? ws.name, at: m.created_at, body: m.body.slice(0, 1000), avatar: m.sender_account_id && accs.some((a) => a.id === m.sender_account_id) ? avatarMailUrl(m.sender_account_id) : null }));
+  // 메일 본문에는 설정한 이름 방식과 사진 방식으로 바꾼 값만 담는다(웹훅과 콘솔은 원래 이름)
+  const wsRow = must(await db().from("workspaces").select("theme").eq("id", ws.id).single()) as { theme: unknown };
+  const wsView = { ...ws, theme: wsRow.theme };
+  const logoMode = readAgentDisplay(ws.settings).avatar === "logo";
+  const replies = msgs.map((m) => {
+    const acc = accs.find((a) => a.id === m.sender_account_id) ?? null;
+    const x = customerView(wsView, acc);
+    return { name: x.name, at: m.created_at, body: m.body.slice(0, 1000), letter: x.letter, avatar: logoMode ? x.avatar : acc ? avatarMailUrl(acc.id) : null };
+  });
   const { row, created } = await createNotification({
     workspace_id: ws.id, type: "message.from_operator", audience: "contact", conversation_id: convId,
     recipient_account_id: null, recipient_contact_id: conv.contact_id,

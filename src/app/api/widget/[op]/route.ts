@@ -1,10 +1,11 @@
-import { avatarView, type AvatarFields } from "@/lib/avatar";
+import { customerView } from "@/lib/agent-display";
+import type { AvatarFields } from "@/lib/avatar";
 import { after } from "next/server";
 import { db, rpc } from "@/lib/db";
 import { originAllowed, refreshFavicon } from "@/lib/favicon";
 import { normIdentity } from "@/lib/identity";
 import {
-  HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
+  type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
   startVerification, verifyIdentityHash, widgetTheme,
 } from "@/lib/widget";
 
@@ -14,7 +15,7 @@ type Body = Record<string, unknown>;
 const str = (v: unknown, max = 500) => (typeof v === "string" ? v.slice(0, max) : null);
 
 // 위젯 목록용: 대화마다 고객의 첫 메시지(제목으로 씀)와 마지막으로 답한 운영자 이름을 붙인다
-async function withTitles(convs: Record<string, unknown>[]) {
+async function withTitles(v: Visitor, convs: Record<string, unknown>[]) {
   const ids = convs.map((c) => c.id as string);
   if (!ids.length) return convs;
   const { data: rows } = await db().from("messages").select("conversation_id,sender_type,sender_account_id,body,created_at")
@@ -29,8 +30,8 @@ async function withTitles(convs: Record<string, unknown>[]) {
   const accOf = new Map((accs ?? []).map((a) => [a.id, a]));
   return convs.map((c) => {
     const a = accOf.get(lastOp.get(c.id as string) ?? "");
-    const v = a ? avatarView(a) : null;
-    return { ...c, first_message: first.get(c.id as string) ?? null, last_operator_name: a?.name ?? null, last_operator_avatar: v?.src ?? null, last_operator_bg: v?.bg ?? null };
+    const x = a ? customerView(v.workspace, a, v.widget.theme_override) : null;
+    return { ...c, first_message: first.get(c.id as string) ?? null, last_operator_name: x?.name ?? null, last_operator_avatar: x?.avatar ?? null, last_operator_bg: x?.bg ?? null, last_operator_letter: x?.letter ?? null };
   });
 }
 
@@ -48,7 +49,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ op: stri
       );
     }
     const v = await authVisitor(req);
-    if (op === "conversations") return Response.json({ conversations: await withTitles(await listMyConversations(v)) });
+    if (op === "conversations") return Response.json({ conversations: await withTitles(v, await listMyConversations(v)) });
     if (op === "conversation") return Response.json(await myConversation(v, u.searchParams.get("id") ?? ""));
     throw new HttpError(404, "not_found");
   } catch (e) {
@@ -81,7 +82,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           v.contactId = r.contact_id;
         }
         const [conversations, identities, contact] = await Promise.all([
-          listMyConversations(v).then(withTitles),
+          listMyConversations(v).then((c) => withTitles(v, c)),
           myIdentities(v),
           db().from("contacts").select("name").eq("id", v.contactId).single(),
         ]);
@@ -133,12 +134,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         await checkVerification(v, id.kind, id.value, String(b.code ?? ""));
         const r = await rpc<{ contact_id: string; merged: number }>("cmd_contact_verified", { p_device: v.deviceId, p_kind: id.kind, p_value: id.value });
         v.contactId = r.contact_id;
-        return Response.json({ contactId: r.contact_id, merged: r.merged, conversations: await withTitles(await listMyConversations(v)), identities: await myIdentities(v) });
+        return Response.json({ contactId: r.contact_id, merged: r.merged, conversations: await withTitles(v, await listMyConversations(v)), identities: await myIdentities(v) });
       }
       case "open-link": {
         const r = await openByLinkKey(v, str(b.conversation_id, 40) ?? "", str(b.key, 1000) ?? "");
         if (r.status !== "opened") return Response.json(r);
-        return Response.json({ ...r, contactId: v.contactId, conversations: await withTitles(await listMyConversations(v)), identities: await myIdentities(v) });
+        return Response.json({ ...r, contactId: v.contactId, conversations: await withTitles(v, await listMyConversations(v)), identities: await myIdentities(v) });
       }
       case "notify-pref": {
         const id = normIdentity(String(b.kind), String(b.value ?? ""));

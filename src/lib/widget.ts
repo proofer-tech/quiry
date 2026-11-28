@@ -4,7 +4,8 @@ import { db, must, rpc } from "./db";
 import { parseLinkKey } from "./linkkey";
 import { mergeTheme, type Theme } from "./theme";
 import { sendMail, mailLayout, esc } from "./mail";
-import { avatarView, type AvatarFields } from "./avatar";
+import type { AvatarFields } from "./avatar";
+import { customerView } from "./agent-display";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -121,8 +122,8 @@ export async function myConversation(v: Visitor, id: string) {
     .eq("conversation_id", id).eq("kind", "message").order("created_at")) as { sender_account_id: string | null }[];
   const ids = [...new Set(msgs.map((m) => m.sender_account_id).filter(Boolean))] as string[];
   const accs = ids.length ? (must(await db().from("accounts").select("id,name,avatar_url,avatar_animal,avatar_color").in("id", ids)) as ({ id: string; name: string | null } & AvatarFields)[]) : [];
-  // 위젯에는 그릴 그림 주소와 배경색만 내린다
-  const ops = accs.map((a) => ({ id: a.id, name: a.name, avatar_url: avatarView(a).src, avatar_bg: avatarView(a).bg }));
+  // 위젯에는 설정한 방식으로 바꾼 이름과 그림만 내린다(실명과 멤버 사진 주소는 방식에 따라 빠진다)
+  const ops = accs.map((a) => { const x = customerView(v.workspace, a, v.widget.theme_override); return { id: a.id, name: x.name, avatar_url: x.avatar, avatar_bg: x.bg, avatar_letter: x.letter }; });
   return { conversation: c, messages: msgs, operators: ops };
 }
 

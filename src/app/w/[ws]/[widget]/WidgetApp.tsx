@@ -8,12 +8,12 @@ import type { BusinessHours } from "./page";
 
 type Conv = {
   id: string; status: string; last_message_at: string; last_message_preview: string | null; last_message_sender: string | null;
-  contact_unread_count: number; first_message?: string | null; last_operator_name?: string | null; last_operator_avatar?: string | null; last_operator_bg?: string | null;
+  contact_unread_count: number; first_message?: string | null; last_operator_name?: string | null; last_operator_avatar?: string | null; last_operator_bg?: string | null; last_operator_letter?: string | null;
 };
 type Msg = { id: string; sender_type: string; body: string; created_at: string; sender_account_id: string | null };
 type Local = { key: string; body: string; state: "sending" | "failed" };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
-type Op = { id: string; name: string | null; avatar_url: string | null; avatar_bg?: string };
+type Op = { id: string; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" };
 type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean };
 
@@ -409,7 +409,7 @@ function ConvRow({ c, theme, home, onOpen }: { c: Conv; theme: Theme; home?: boo
     const fromOp = c.last_message_sender === "operator";
     return (
       <button className="qw-row" onClick={onOpen}>
-        <span className="qw-av" aria-hidden="true" style={fromOp && c.last_operator_avatar ? { background: c.last_operator_bg ?? undefined } : undefined}>{fromOp && c.last_operator_avatar ? <img src={c.last_operator_avatar} alt="" /> : initial(fromOp ? op : theme.name)}</span>
+        <span className="qw-av" aria-hidden="true" style={fromOp && c.last_operator_avatar && c.last_operator_bg ? { background: c.last_operator_bg } : undefined}>{fromOp && c.last_operator_avatar ? <img src={c.last_operator_avatar} alt="" /> : initial(fromOp ? (c.last_operator_letter ?? op) : theme.name)}</span>
         <span className="body">
           <span className="head"><span className="name">{fromOp ? op : "내가 보낸 문의"}</span><span className="when">{shortWhen(c.last_message_at)}</span></span>
           <span className="pv">{c.last_message_preview ?? c.first_message ?? ""}</span>
@@ -523,7 +523,7 @@ function Conversation(p: {
     const name = o?.name ?? p.theme.name ?? "";
     rows.push(
       <div key={first.id} className={`qw-msg${g.me ? " me" : ""}`}>
-        {!g.me && <span className="qw-av" aria-hidden="true" style={o?.avatar_url ? { background: o.avatar_bg } : undefined}>{o?.avatar_url ? <img src={o.avatar_url} alt="" /> : initial(name)}</span>}
+        {!g.me && <span className="qw-av" aria-hidden="true" style={o?.avatar_url && o.avatar_bg ? { background: o.avatar_bg } : undefined}>{o?.avatar_url ? <img src={o.avatar_url} alt="" /> : initial(o?.avatar_letter ?? name)}</span>}
         <div className="b">
           <div className="qw-meta">{!g.me && <strong>{name}</strong>}<time dateTime={first.created_at} title={fullOf(first.created_at)}>{timeOf(first.created_at)}</time></div>
           <div className="qw-bubbles">
