@@ -1,6 +1,6 @@
 # quiry
 
-프루퍼 사이트의 문의 채팅. 채널톡을 대체한다. 스펙과 결정 이력은 팀 프루퍼 워크스페이스 `프로젝트/문의채팅/` 에 있다.
+프루퍼 사이트의 문의 채팅. 채널톡을 대체한다. 스펙과 결정 이력은 팀 프루퍼 워크스페이스 `프로젝트/quiry/` 에 있다.
 
 - 운영: https://quiry.vercel.app (Vercel `proofer/quiry`, 리전 icn1)
 - DB: Supabase `quiry` (byusdweoiukgmlopvcrw, 서울). 테이블은 RLS 정책 없이 막혀 있고 앱 서버만 secret key 로 접근한다
@@ -63,5 +63,5 @@ pnpm dev                     # http://localhost:3030
 node --env-file=.env.local scripts/import-channeltalk.mjs <chats.json> <contacts.json>
 ```
 
-2026-11-26 수집본(워크스페이스 `프로젝트/문의채팅/이관/`)을 2026-11-28 에 넣었다. 대화 25건, 메시지 27건.
+2026-11-26 수집본(워크스페이스 `프로젝트/quiry/이관/`)을 2026-11-28 에 넣었다. 대화 25건, 메시지 27건.
 (source, source_id) upsert 라 다시 돌려도 중복이 생기지 않는다. 전문이 있던 3건은 원문을 system 메시지 하나로, 나머지 22건은 마지막 메시지 하나만 들어 있다.
