@@ -1,0 +1,93 @@
+# quiry 시안 (design)
+
+**정본은 캔버스입니다.** `snapshot/` 은 캔버스를 떠 온 사본이고, 손으로 고치지 않습니다.
+
+캔버스: https://claude.ai/artifact/VGHq7g8mgWNKpc2szPSzue
+
+dira 워커는 claude.ai 에 접근할 수 없습니다. 그래서 개발자가 구현할 때와 QA 가 판정할 때 볼 시안을 레포 안에 둡니다.
+
+## 방향
+
+```
+  캔버스 (Claude Design)    정본. 사람과 Claude 세션이 고친다
+          │ 떠 오기 (pull.py)
+          ▼
+  design/snapshot/          사본. dira 워커가 읽는다
+          │
+          │ 스냅샷 반영 요청 (dira 티켓)
+          ▼
+  src/, loader/             코드 반영. main 에 합치면 운영(quiry.vercel.app)으로 배포된다
+```
+
+캔버스에 페이지가 없어 모든 보드를 떠 옵니다. 결정 기록 보드(`Decisions`)는 화면이 아니라 넣지 않습니다(`pull.py` 의 EXCLUDE).
+
+## 스냅샷을 새로 뜨는 법
+
+캔버스를 읽을 수 있는 Claude 세션이 합니다. 캔버스를 고친 뒤에 스냅샷을 다시 뜹니다.
+
+1. 캔버스 아티팩트의 `project/` 전체(보드, canvas.json, ds/)를 한 디렉터리에 받습니다
+2. `python3 design/snapshot/pull.py <그 디렉터리> <캔버스 버전>` 을 돌립니다. boards/ 를 비우고 다시 씁니다
+3. `python3 design/snapshot/stamp.py --check` 가 통과해야 합니다
+4. 커밋한 뒤 dira 에 스냅샷 반영을 요청합니다
+
+## 바꾸고 싶을 때
+
+스냅샷을 직접 고치지 않습니다. 다음 떠 오기에서 덮어써져 사라집니다.
+
+어느 보드의 어느 요소를 무엇으로 왜 바꾸는지 티켓에 적어 사람에게 올립니다. 캔버스가 고쳐지면 Claude 세션이 스냅샷을 다시 떠 오고, 반영은 dira 티켓으로 요청합니다.
+
+## 검사
+
+```bash
+python3 design/snapshot/stamp.py --check
+```
+
+보드 목록과 canvas.json 이 맞는지, 보드마다 프레임과 제목이 있는지, 페이지 흔적이 남지 않았는지, 보드와 CSS 가 참조하는 파일이 다 있는지, 쓰이지 않는 파일이 없는지, SOURCE.json 이 있는지 봅니다. 아무 파일도 쓰지 않습니다.
+
+스냅샷이 캔버스보다 오래됐는지는 이 검사가 알 수 없습니다. `snapshot/SOURCE.json` 의 버전과 떠 온 시각을 보고, 의심되면 사람에게 다시 떠 달라고 요청합니다.
+
+## 보드와 화면
+
+| 보드 | 화면 | 코드 | 주소 |
+|---|---|---|---|
+| Main | 위젯 홈 | src/app/w/[ws]/[widget]/WidgetApp.tsx | /w/:ws/:widget |
+| WidgetList | 위젯 내 문의 목록 | 같은 파일 | 같은 주소 |
+| WidgetChat | 위젯 문의 화면과 알림 연락처 | 같은 파일 | 같은 주소 |
+| WidgetVerify | 위젯 이메일 확인 코드 | 같은 파일 | 같은 주소 |
+| Launcher | 런처 상태 | loader/w.js | /w.js |
+| ConsoleInbox | 받은 문의 | src/app/console/[ws]/inbox/page.tsx, src/components/console/ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
+| ConsoleContacts | 고객 목록(검색 사이드바) | src/app/console/[ws]/contacts/page.tsx | /console/:ws/contacts |
+| ConsoleContactDetail | 고객 상세 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id |
+| SettingsGeneral | 설정 일반 | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
+| SettingsWidgets | 설정 위젯과 설치 | settings/widgets/page.tsx | /console/:ws/settings/widgets |
+| SettingsTheme | 설정 테마 | settings/theme/page.tsx, ThemeEditor.tsx | /console/:ws/settings/theme |
+| SettingsNotifications | 설정 알림 | settings/notifications/page.tsx | /console/:ws/settings/notifications |
+| SettingsMemberList | 설정 멤버 | settings/members/page.tsx | /console/:ws/settings/members |
+| SettingsMembers | 설정 권한 그룹 | settings/groups/page.tsx | /console/:ws/settings/groups |
+| SettingsTokens | 설정 API 토큰 | settings/tokens/page.tsx, TokenCreate.tsx | /console/:ws/settings/tokens |
+
+## 시안을 읽을 때 지켜야 할 것
+
+1. **기하와 색은 quiry Design System 입니다.** 위 표의 위젯 보드 5개, ConsoleInbox, SettingsMembers 는 예전 Proofer Design System(`ds/`, 필 버튼, 16px 카드, 1.6px 선)으로 그렸습니다. 2026-11-28 에 각진 quiry Design System(모서리 8/12/16, 칩 6, 1px 선, 밑줄 탭, 점 상태)으로 바꿨으므로, 이 보드들은 **배치, 구성, 문구**만 따르고 모서리, 선, 그림자, 색 값은 `src/lib/theme.ts` 와 `src/styles/q-base.css` 토큰을 씁니다. 나머지 보드는 이미 quiry Design System 값으로 그렸습니다
+2. **문구는 화면 문구 기준을 따릅니다.** 워크스페이스 `프로젝트/quiry/설계/UX라이팅.md`. 보드 문구와 기준이 어긋나면 기준을 따르고 티켓에 적습니다
+3. **보드의 이름, 숫자, 문의 내용은 예시입니다.** 실제 데이터로 채웁니다. 데이터가 없는 지표를 만들어 넣지 않습니다
+4. **하나의 보드에 여러 순간을 겹쳐 그린 경우가 있습니다.** SettingsTheme 은 런처를 끌어 옮기는 중과 로고와 이름에 마우스를 올린 팝오버를 한 화면에 그렸습니다. 동시에 일어나는 상태가 아닙니다
+
+## 역할별로 무엇을 보는가
+
+**개발자**: 구현 전에 대상 보드를 `snapshot/boards/` 에서 확인합니다. 보드의 `.dc.html` 은 캔버스 런타임용이라 파일만 열면 일부가 다르게 보일 수 있습니다. 화면으로 볼 때는 `<script src="./support.js">` 를 뺀 사본을 브라우저로 열거나 사람에게 캔버스 화면을 요청합니다.
+
+**QA**: 판정 기준은 스냅샷입니다. 화면이 스냅샷과 다르면 실패입니다(위 1번의 기하와 색은 토큰 기준). 시안에 없는 화면은 판정불가입니다. 글자와 배경 대비는 4.5:1 이상이어야 합니다.
+
+**디자이너**: 변경이 필요하면 보드와 요소, 바꿀 내용, 이유를 티켓에 정리해 사람에게 올립니다. 에이전트는 캔버스를 고칠 수 없습니다.
+
+## 구조
+
+```
+design/
+  snapshot/
+    SOURCE.json      떠 온 캔버스의 주소, 버전, 시각, 뺀 보드
+    pull.py          캔버스를 떠 와 boards/ 를 다시 쓴다
+    stamp.py         스냅샷 모양 검사
+    boards/          canvas.json + 보드(*.dc.html) + 보드가 쓰는 ds/
+```

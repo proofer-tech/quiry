@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콘솔 받은 문의함</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--fg-link)}a:hover{color:var(--color-blue-deep)}
+.qc-rail{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--radius-nav);color:var(--fg-2);text-decoration:none;position:relative}
+.qc-rail:hover{background:var(--bg-muted);color:var(--fg-1)}
+.qc-rail[aria-current="page"]{background:var(--bg-accent);color:var(--fg-accent)}
+.qc-item{display:flex;gap:12px;padding:12px;border-radius:var(--radius-field);color:inherit;text-decoration:none}
+.qc-item:hover{background:var(--bg-muted)}
+.qc-item[aria-current="true"]{background:var(--bg-accent)}
+.qc-rail:focus-visible,.qc-item:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.qc-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qc-kv{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;font-size:14px}
+.qc-kv>dt{flex:none;font-size:13.5px;color:var(--fg-2)}
+.qc-kv>dd{margin:0;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</helmet>
+<div style="box-sizing: border-box; min-height: 900px; display: flex; flex-wrap: wrap; background: var(--bg-page); font-family: var(--font-kr); color: var(--fg-1); word-break: keep-all;">
+
+  <nav aria-label="콘솔 메뉴" style="flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0;">
+    <span class="sidebar-logo" aria-label="프루퍼 워크스페이스" style="margin-bottom: 10px;">p</span>
+    <a class="qc-rail" href="ConsoleInbox.dc.html" aria-current="page" aria-label="받은 문의, 안 읽음 2">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg>
+      <span style="position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-blue-600); box-shadow: 0 0 0 2px var(--bg-page);"></span>
+    </a>
+    <a class="qc-rail" href="ConsoleContacts.dc.html" aria-label="고객">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+    </a>
+    <span style="flex: 1;"></span>
+    <a class="qc-rail" href="#" aria-label="설정">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </a>
+    <span class="avatar avatar-sm" aria-label="내 계정, 이지원" style="margin-top: 6px;">이</span>
+  </nav>
+
+  <div style="flex: 999 1 1000px; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 8px 8px 0;">
+
+    <div style="flex: 999 1 760px; min-width: 0; display: flex; flex-wrap: wrap; background: var(--bg-surface); border: 1.6px solid var(--border-soft); border-radius: var(--radius-md); overflow: hidden;">
+
+      <aside style="flex: 0 0 216px; box-sizing: border-box; padding: 16px 10px; background: var(--bg-muted); border-right: 1.6px solid var(--border-soft);" aria-label="문의 필터">
+        <h1 style="margin: 0; padding: 4px 10px 12px; font-size: 17px; font-weight: 700; letter-spacing: -0.02em;">받은 문의</h1>
+        <div style="display: flex; flex-direction: column; gap: 2px;">
+          <a class="sidebar-item" href="#" aria-current="page" style="min-height: 36px;">내 담당<span class="sidebar-badge" style="color: inherit; font-variant-numeric: tabular-nums;">3</span></a>
+          <a class="sidebar-item" href="#" style="min-height: 36px;">전체<span class="sidebar-badge" style="font-variant-numeric: tabular-nums;">12</span></a>
+          <a class="sidebar-item" href="#" style="min-height: 36px;">담당자 없음<span class="sidebar-badge" style="font-variant-numeric: tabular-nums;">4</span></a>
+          <a class="sidebar-item" href="#" style="min-height: 36px;">안 읽음<span class="sidebar-badge" style="font-variant-numeric: tabular-nums;">2</span></a>
+        </div>
+        <div class="sidebar-label">위젯</div>
+        <div style="display: flex; flex-direction: column; gap: 2px;">
+          <a class="sidebar-item" href="#" style="min-height: 36px;">proofer.tech<span class="sidebar-badge" style="font-variant-numeric: tabular-nums;">9</span></a>
+          <a class="sidebar-item" href="#" style="min-height: 36px;">hravengers.co.kr<span class="sidebar-badge" style="font-variant-numeric: tabular-nums;">2</span></a>
+          <a class="sidebar-item" href="#" style="min-height: 36px;">pofol.works<span class="sidebar-badge" style="font-variant-numeric: tabular-nums;">1</span></a>
+        </div>
+      </aside>
+
+      <section style="flex: 0 0 320px; box-sizing: border-box; display: flex; flex-direction: column; border-right: 1.6px solid var(--border-soft);" aria-label="문의 목록">
+        <div style="display: flex; flex-direction: column; gap: 12px; padding: 16px 12px 8px;">
+          <div class="tabs-list is-pill" role="tablist" aria-label="상태" style="align-self: stretch;">
+            <button class="tabs-trigger" role="tab" aria-selected="true" style="flex: 1; justify-content: center; font-variant-numeric: tabular-nums;">진행 중 3</button>
+            <button class="tabs-trigger" role="tab" aria-selected="false" style="flex: 1; justify-content: center;">종료</button>
+          </div>
+          <label class="input-group" style="height: 36px; padding-left: 14px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px;"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span class="sr-only">검색</span>
+            <input class="input-group-control" placeholder="이름, 이메일, 내용 검색" style="font-size: 14px;">
+          </label>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px; padding: 0 8px 8px;">
+          <a class="qc-item" href="#" aria-current="true">
+            <span class="avatar" aria-hidden="true">김</span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;">
+              <span style="display: flex; align-items: baseline; gap: 6px;">
+                <span style="font-size: 14px; font-weight: 700;">김서연</span>
+                <span style="font-size: 12px; color: var(--fg-2);">proofer.tech</span>
+                <span style="margin-left: auto; font-size: 12px; color: var(--fg-2); font-variant-numeric: tabular-nums;">오후 2:14</span>
+              </span>
+              <span class="qc-clamp" style="font-size: 13.5px; line-height: 1.5; color: var(--fg-2);">나: 자료 확인했습니다. 내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.</span>
+            </span>
+          </a>
+          <a class="qc-item" href="#">
+            <span class="avatar" aria-hidden="true">박</span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;">
+              <span style="display: flex; align-items: baseline; gap: 6px;">
+                <span style="font-size: 14px; font-weight: 700;">박도윤</span>
+                <span style="font-size: 12px; color: var(--fg-2);">hravengers.co.kr</span>
+                <span style="margin-left: auto; font-size: 12px; font-weight: 700; color: var(--color-blue-600); font-variant-numeric: tabular-nums;">오후 1:40</span>
+              </span>
+              <span style="display: flex; gap: 8px; align-items: flex-start;">
+                <span class="qc-clamp" style="flex: 1; font-size: 13.5px; line-height: 1.5; color: var(--fg-1);">채용 대행 범위에 평판 조회도 들어가나요? 이번 주 안에 내부 보고가 필요합니다.</span>
+                <span style="flex: none; margin-top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-blue-600);" aria-label="안 읽음"></span>
+              </span>
+            </span>
+          </a>
+          <a class="qc-item" href="#">
+            <span class="avatar" aria-hidden="true">정</span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;">
+              <span style="display: flex; align-items: baseline; gap: 6px;">
+                <span style="font-size: 14px; font-weight: 700;">정하은</span>
+                <span style="font-size: 12px; color: var(--fg-2);">proofer.tech</span>
+                <span style="margin-left: auto; font-size: 12px; color: var(--fg-2); font-variant-numeric: tabular-nums;">어제</span>
+              </span>
+              <span class="qc-clamp" style="font-size: 13.5px; line-height: 1.5; color: var(--fg-2);">다음 주 미팅을 논현동 사무실에서 해도 될까요? 가능한 시간대를 알려 주세요.</span>
+            </span>
+          </a>
+        </div>
+      </section>
+
+      <section style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column;" aria-label="메시지">
+        <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 60px; padding: 10px 16px 10px 24px; box-sizing: border-box; border-bottom: 1.6px solid var(--border-soft);">
+          <h2 style="margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.02em;">김서연</h2>
+          <span class="chip chip-live" style="padding: 3px 9px;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>이메일 확인됨
+          </span>
+          <span style="flex: 1;"></span>
+          <button class="btn btn-outline btn-sm" aria-haspopup="menu">담당 이지원
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px;"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <button class="btn btn-outline btn-sm">종료</button>
+        </header>
+
+        <div style="flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 24px;">
+          <div class="marker is-separator">11월 27일 금요일</div>
+
+          <div class="message" data-role="assistant">
+            <span class="avatar avatar-sm" aria-hidden="true">김</span>
+            <div class="message-body">
+              <div class="message-meta"><span class="message-name">김서연</span><time datetime="2026-11-27T13:52">오후 1:52</time><span>· proofer.tech/consulting</span></div>
+              <div class="bubble">안녕하세요. 다음 달 조직 진단을 받고 싶은데 12월 둘째 주에 시작할 수 있을까요? 회사 소개 자료는 메일로 보냈습니다.</div>
+            </div>
+          </div>
+
+          <div class="marker">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+            이메일 확인 · 오후 1:55
+          </div>
+
+          <section style="display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; border-radius: var(--radius-field); background: var(--color-amber-soft);" aria-label="내부 메모">
+            <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--color-amber-ink);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              내부 메모 · 이지원 오후 2:05
+            </span>
+            <p style="margin: 0; font-size: 14.5px; line-height: 1.6;">12월 둘째 주는 컨설팅팀 일정 확인 필요. 소개 자료는 공유 드라이브 리드 폴더에 저장함.</p>
+          </section>
+
+          <div class="message" data-role="user">
+            <div class="message-body">
+              <div class="message-meta"><span class="message-name">이지원</span><time datetime="2026-11-27T14:14">오후 2:14</time></div>
+              <div class="bubble bubble-primary">자료 확인했습니다. 내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.</div>
+              <span style="font-size: 12px; color: var(--fg-2);">이메일 알림 보냄 · 오후 2:17</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="padding: 0 16px 16px;">
+          <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; border: 1.6px solid var(--border-soft); border-radius: var(--radius-md); background: var(--bg-surface);">
+            <div class="tabs-list is-pill" role="tablist" aria-label="작성 대상" style="padding: 3px;">
+              <button class="tabs-trigger" role="tab" aria-selected="true" style="height: 30px; padding: 0 12px; font-size: 13.5px;">고객에게 답장</button>
+              <button class="tabs-trigger" role="tab" aria-selected="false" style="height: 30px; padding: 0 12px; font-size: 13.5px;">내부 메모</button>
+            </div>
+            <label style="display: flex;">
+              <span class="sr-only">답장</span>
+              <textarea rows="2" placeholder="김서연 님에게 답장" style="flex: 1; min-height: 52px; padding: 4px; border: none; outline: none; resize: none; background: transparent; color: var(--fg-1); font-family: inherit; font-size: 15px; line-height: 1.6;"></textarea>
+            </label>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+              <span style="font-size: 12px; color: var(--fg-2);"><kbd class="kbd">Enter</kbd> 보내기 · <kbd class="kbd">Shift</kbd>+<kbd class="kbd">Enter</kbd> 줄바꿈</span>
+              <button class="btn btn-primary btn-sm" disabled style="box-shadow: none;">보내기</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside style="flex: 1 1 300px; max-width: 320px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 20px; background: var(--bg-surface); border: 1.6px solid var(--border-soft); border-radius: var(--radius-md);" aria-label="고객 정보">
+      <div style="display: flex; align-items: center; gap: 12px; padding-bottom: 16px;">
+        <span class="avatar avatar-lg" aria-hidden="true">김</span>
+        <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+          <span style="font-size: 17px; font-weight: 700; letter-spacing: -0.02em;">김서연</span>
+          <span style="font-size: 13.5px; color: var(--fg-2);">문의 3건 · 처음 11월 20일</span>
+        </div>
+      </div>
+
+      <h3 style="margin: 0; padding: 12px 0 4px; border-top: 1px solid var(--border-soft); font-size: 12px; font-weight: 700; color: var(--fg-2);">연락처</h3>
+      <dl style="margin: 0;">
+        <div class="qc-kv"><dt>이메일</dt><dd>seoyeon@example.com</dd></div>
+        <div class="qc-kv"><dt>휴대폰</dt><dd style="color: var(--fg-2);">없음</dd></div>
+        <div class="qc-kv"><dt>알림</dt><dd>이메일</dd></div>
+      </dl>
+
+      <h3 style="margin: 0; padding: 16px 0 4px; border-top: 1px solid var(--border-soft); font-size: 12px; font-weight: 700; color: var(--fg-2);">이 문의</h3>
+      <dl style="margin: 0;">
+        <div class="qc-kv"><dt>위젯</dt><dd>proofer.tech</dd></div>
+        <div class="qc-kv"><dt>시작 페이지</dt><dd>/consulting</dd></div>
+        <div class="qc-kv"><dt>시작</dt><dd style="font-variant-numeric: tabular-nums;">11월 27일 오후 1:52</dd></div>
+        <div class="qc-kv"><dt>담당</dt><dd>이지원</dd></div>
+      </dl>
+
+      <h3 style="margin: 0; padding: 16px 0 6px; border-top: 1px solid var(--border-soft); font-size: 12px; font-weight: 700; color: var(--fg-2);">다른 문의 2건</h3>
+      <a class="qc-item" href="#" style="flex-direction: column; gap: 2px; padding: 10px; margin: 0 -10px;">
+        <span style="font-size: 14px; font-weight: 700;">견적서 2안으로 진행 요청</span>
+        <span style="font-size: 12px; color: var(--fg-2); font-variant-numeric: tabular-nums;">진행 중 · 11월 26일</span>
+      </a>
+      <a class="qc-item" href="#" style="flex-direction: column; gap: 2px; padding: 10px; margin: 0 -10px;">
+        <span style="font-size: 14px; font-weight: 700;">서비스 소개서 요청</span>
+        <span style="font-size: 12px; color: var(--fg-2); font-variant-numeric: tabular-nums;">종료 · 11월 20일</span>
+      </a>
+      <a class="btn btn-outline btn-sm" href="ConsoleContacts.dc.html" style="margin-top: 12px; justify-content: center; text-decoration: none;">고객 상세 보기</a>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

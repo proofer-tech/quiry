@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콘솔 설정 테마</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.qc{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--on:#FFFFFF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--strong:#CDD6FF;--inp:#8A90A2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;--dg:#B42318;--dgs:#FDECEB;--dgf:#D92D20;--memo:#9A6400;--memos:#FFF3E0;--pop:0 18px 50px -22px rgba(20,30,80,.34);
+  position:relative;box-sizing:border-box;display:flex;flex-wrap:wrap;background:var(--page);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.qc *{box-sizing:border-box}
+.qc :where(a){color:inherit;text-decoration:none}
+.qc h1,.qc h2,.qc h3{margin:0;font-weight:700;letter-spacing:-0.02em}
+.qc p{margin:0}
+.qc :where(button,input,textarea,select){font:inherit;color:inherit}
+.qc .num{font-variant-numeric:tabular-nums}
+.qc .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.rail{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.rlogo{display:grid;place-items:center;width:32px;height:32px;margin-bottom:10px;border-radius:8px;background:var(--p);color:var(--on);font-weight:700}
+.ri{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;color:var(--sub)}
+.ri:hover{background:var(--soft);color:var(--ink)}
+.ri[aria-current="page"]{background:var(--ps);color:var(--ph)}
+.ri svg{width:20px;height:20px}
+.rsp{flex:1}
+.av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--ps);color:var(--ph);font-size:13px;font-weight:700;line-height:1}
+.av.sm{width:28px;height:28px;font-size:11px}
+.av.muted{background:var(--soft);color:var(--sub)}
+.main{flex:999 1 900px;min-width:0;padding:8px 8px 8px 0;display:flex}
+.shell{flex:1;display:flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.side{flex:0 0 216px;padding:16px 10px;background:var(--soft);border-right:1px solid var(--line)}
+.side h2{padding:4px 10px 12px;font-size:17px}
+.sgrp{display:flex;flex-direction:column;gap:2px}
+.slbl{padding:18px 12px 6px;font-size:12px;font-weight:700;color:var(--sub)}
+.ni{display:flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;color:var(--sub)}
+.ni:hover{background:#fff;color:var(--ink)}
+.ni[aria-current="page"]{background:var(--ps);color:var(--ph);font-weight:700}
+.content{flex:999 1 560px;min-width:0;padding:32px 40px 64px}
+.wrap{max-width:960px;display:flex;flex-direction:column}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:24px}
+.head h1{font-size:24px}
+.sec{display:flex;flex-direction:column;gap:16px;padding:24px 0;border-top:1px solid var(--line)}
+.sec.first{border-top:0;padding-top:0}
+.sec>h2,.sech h2{font-size:15px}
+.sech{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.frow{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:16px}
+.frow.top{align-items:start}
+.frow.top>.lbl{padding-top:9px}
+.frow>.lbl{color:var(--sub)}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0}
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.input{width:100%;height:40px;padding:0 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px}
+.input.sm{height:36px}
+.input::placeholder,.ta::placeholder{color:var(--sub);opacity:1}
+.input.mono,.ta.mono,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px}
+.input.live{border-color:var(--p);background:var(--ps);color:var(--ph);font-weight:700}
+select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6172' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
+.ta{display:block;width:100%;min-height:88px;padding:10px 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px;line-height:1.6;resize:vertical}
+.code{display:block;margin:0;padding:12px 14px;white-space:pre-wrap;word-break:break-all;background:var(--soft);border:1px solid var(--line);border-radius:8px;line-height:1.6}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--p);color:var(--on);font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer}
+.btn:hover{background:var(--ph)}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.outline{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--inp)}
+.btn.outline:hover,.btn.ghost:hover{background:var(--soft)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.danger{background:transparent;color:var(--dg)}
+.btn.danger:hover{background:var(--dgs)}
+.btn.xs{height:30px;padding:0 10px;font-size:13.5px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--soft);color:var(--sub)}
+.chip.brand{background:var(--ps);color:var(--ph)}
+.chip.ok{background:var(--oks);color:var(--ok)}
+.chip.memo{background:var(--memos);color:var(--memo)}
+.chip.dg{background:var(--dgs);color:var(--dg)}
+.chip.dot::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.chip svg{width:12px;height:12px}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.check input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--p);cursor:pointer}
+.check.off{color:var(--sub)}
+.muted{color:var(--sub);font-size:13.5px}
+.none{color:var(--sub)}
+.qc .link{color:var(--p);font-size:13.5px}
+.qc .link:hover{text-decoration:underline;text-underline-offset:3px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.actions .end{margin-left:auto}
+.bar{padding-top:24px;border-top:1px solid var(--line)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th{padding:12px 16px;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:var(--sub);text-align:left;white-space:nowrap}
+.tb td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tb tbody tr:last-child td{border-bottom:0}
+.tb tbody tr:hover{background:var(--soft)}
+.tb .r{text-align:right}
+.tb tr.dim td{opacity:.5}
+.tabs{display:flex;align-items:stretch;gap:20px;border-bottom:1px solid var(--line)}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 2px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--sub);white-space:nowrap;cursor:pointer}
+.tab[aria-selected="true"]{border-bottom-color:var(--p);color:var(--ink);font-weight:700}
+.split{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.glist{flex:0 0 240px;display:flex;flex-direction:column;gap:2px}
+.gi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:8px}
+.gi:hover{background:var(--soft)}
+.gi[aria-current="true"]{background:var(--ps)}
+.gi b{display:flex;align-items:center;gap:8px;font-size:14px}
+.gi small{font-size:12px;color:var(--sub)}
+.fav{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--sub);font-size:11px;font-weight:700;line-height:1}
+.details>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.details>summary::-webkit-details-marker{display:none}
+.details>summary svg{width:16px;height:16px}
+.note{padding:12px 16px;border-radius:8px;background:var(--soft);font-size:13.5px}
+.note.warn{background:var(--memos)}
+.pop{position:absolute;z-index:5;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--pop);display:flex;flex-direction:column;gap:4px}
+.drop{display:flex;align-items:center;gap:16px;padding:14px 16px;border:1px dashed var(--inp);border-radius:12px;background:#fff}
+.wlogo{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:8px;background:var(--p);color:var(--on);font-size:17px;font-weight:700}
+.sw{position:relative;display:grid;place-items:center;width:28px;height:28px;flex:none;padding:0;border:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(11,16,32,.12);color:rgba(255,255,255,.85);cursor:pointer}
+.sw[style*="#EEF2FF"]{color:var(--ph)}
+.sw svg{opacity:.9}
+.pre{width:24px;height:24px;flex:none;padding:0;border:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(11,16,32,.12);cursor:grab}
+.pre.empty{background:#fff;box-shadow:none;border:1px dashed var(--inp)}
+.wp{position:absolute;z-index:3;display:flex;flex-direction:column;background:var(--soft);border:1px solid var(--line);border-radius:16px;box-shadow:var(--pop);overflow:hidden}
+.wph{position:relative;display:flex;align-items:center;gap:12px;padding:20px 16px 16px 20px}
+.wph.is-hover{box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px var(--p);border-radius:16px 16px 0 0}
+.gdot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.ghostfile{position:absolute;left:150px;top:52px;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;background:#fff;border:1px solid var(--line);box-shadow:var(--pop);font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap}
+.ghostfile svg{color:var(--p)}
+.wpm{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:4px 16px 16px}
+.wcard{background:#fff;border:1px solid var(--line);border-radius:12px}
+.wpn{display:flex;height:60px;flex:none;background:#fff;border-top:1px solid var(--line)}
+.wpn a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px}
+.wl{position:absolute;z-index:4;display:grid;place-items:center;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:var(--p);color:var(--on);cursor:grab}
+.wl.is-drag{cursor:grabbing;box-shadow:0 10px 22px -10px rgba(52,79,224,.85),var(--pop)}
+.wl.is-target{outline:2px solid var(--p);outline-offset:4px}
+.ghostsw{position:absolute;z-index:5;width:32px;height:32px;border-radius:50%;background:#45AF66;border:3px solid #fff;box-shadow:var(--pop)}
+.gh{position:absolute;z-index:2;height:0;border-top:1px dashed var(--p)}
+.gv{position:absolute;z-index:2;width:0;border-left:1px dashed var(--p)}
+.gl{position:absolute;z-index:2;display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:6px;background:var(--p);color:var(--on);font-size:11px;font-weight:700;white-space:nowrap}
+.movechip{position:absolute;z-index:4}
+.tpop{position:absolute;z-index:6;width:320px;display:flex;flex-direction:column;gap:4px;padding:12px 16px 16px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px var(--line),var(--pop)}
+.tpop-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;font-size:14px}
+.tpop-r{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;min-height:40px}
+.tpop-r.top{align-items:start;padding-top:6px}
+.tpop-r .lbl{font-size:13.5px;color:var(--sub)}
+</style>
+</helmet>
+<div class="qc" style="min-height: 1100px;">
+  <nav class="rail" aria-label="콘솔 메뉴">
+    <span class="rlogo" aria-label="프루퍼 워크스페이스">프</span>
+    <a class="ri" href="ConsoleInbox.dc.html" aria-label="받은 문의"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg></a>
+    <a class="ri" href="ConsoleContacts.dc.html" aria-label="고객"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></a>
+    <span class="rsp"></span>
+    <a class="ri" href="SettingsGeneral.dc.html" aria-current="page" aria-label="설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></a>
+    <span class="av sm" aria-label="내 계정, 이지원" style="margin-top: 6px;">이</span>
+  </nav>
+  <div class="main">
+    <div class="shell" style="min-height: 1084px;">
+      <nav class="side" aria-label="설정 메뉴">
+        <h2>설정</h2>
+        <div class="sgrp">
+          <a class="ni" href="SettingsGeneral.dc.html">일반</a>
+          <a class="ni" href="SettingsWidgets.dc.html">위젯과 설치</a>
+          <a class="ni" href="SettingsTheme.dc.html" aria-current="page">테마</a>
+          <a class="ni" href="SettingsNotifications.dc.html">알림</a>
+        </div>
+        <div class="slbl">사람</div>
+        <div class="sgrp">
+          <a class="ni" href="SettingsMemberList.dc.html">멤버</a>
+          <a class="ni" href="SettingsMembers.dc.html">권한 그룹</a>
+          <a class="ni" href="SettingsTokens.dc.html">API 토큰</a>
+        </div>
+      </nav>
+      <main class="content">
+        <div class="wrap" style="max-width: 600px;">
+          <header class="head"><h1>테마</h1></header>
+          <form>
+            <section class="sec">
+              <h2>로고와 이름</h2>
+              <div class="frow"><span class="lbl">로고</span>
+                <div class="ctl" style="gap: 16px;">
+                  <span class="wlogo" aria-hidden="true">p</span>
+                  <span class="ctl" style="gap: 12px;">
+                    <label class="btn outline xs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>파일 올리기<input type="file" class="sr" accept="image/png,image/svg+xml,image/jpeg,image/webp"></label>
+                    <span class="muted">png, svg, jpg, webp · 800KB 이하</span>
+                  </span>
+                </div>
+              </div>
+              <label class="frow"><span class="lbl">이름</span><input class="input" value="프루퍼" maxlength="40"></label>
+              <label class="frow top"><span class="lbl">인사말</span><textarea class="ta" style="min-height: 72px;" maxlength="200">안녕하세요. 무엇이든 편하게 남겨 주세요.</textarea></label>
+            </section>
+            <section class="sec">
+              <h2>색</h2>
+              <div class="frow"><span class="lbl">주 색</span>
+                <span class="ctl">
+                  <button type="button" class="sw" style="background: #344FE0;" aria-label="주 색 색"></button>
+                  <input class="input sm mono" value="#344FE0" aria-label="주 색 값" style="width: 140px;">
+                </span>
+              </div>
+              <div class="frow"><span class="lbl">눌렀을 때</span>
+                <span class="ctl">
+                  <button type="button" class="sw" style="background: #0020B6;" aria-label="눌렀을 때 색"></button>
+                  <input class="input sm mono" value="#0020B6" aria-label="눌렀을 때 값" style="width: 140px;">
+                </span>
+              </div>
+              <div class="frow"><span class="lbl">옅은 면</span>
+                <span class="ctl">
+                  <button type="button" class="sw" style="background: #EEF2FF;" aria-label="옅은 면 색"></button>
+                  <input class="input sm mono" value="#EEF2FF" aria-label="옅은 면 값" style="width: 140px;">
+                </span>
+              </div>
+              <div class="frow"><span class="lbl">색 묶음</span><span class="ctl" style="gap: 8px;"><button type="button" class="pre" style="background: #344FE0;" aria-label="#344FE0"></button><button type="button" class="pre" style="background: #1F7A4D;" aria-label="#1F7A4D"></button><button type="button" class="pre" style="background: #0B1020;" aria-label="#0B1020"></button><button type="button" class="pre" style="background: #E8590C;" aria-label="#E8590C"></button><button type="button" class="pre" style="background: #7A5AF8;" aria-label="#7A5AF8"></button><button type="button" class="pre" style="background: #0E7C86;" aria-label="#0E7C86"></button></span></div>
+              <div class="frow"><span class="lbl">글자 대비</span><span><span class="chip ok"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>주 색 위 글자 6.3:1 통과</span></span></div>
+            </section>
+            <section class="sec">
+              <h2>런처</h2>
+              <div class="frow"><span class="lbl">위치</span>
+                <div class="tabs" role="tablist" aria-label="런처 위치" style="width: max-content;">
+                  <button type="button" class="tab" role="tab" aria-selected="false">왼쪽 아래</button>
+                  <button type="button" class="tab" role="tab" aria-selected="true">오른쪽 아래</button>
+                </div>
+              </div>
+              <div class="frow"><span class="lbl">여백</span>
+                <span class="ctl">
+                  <label class="muted" for="lx">가로</label>
+                  <input id="lx" class="input sm num live" type="number" value="72" style="width: 88px; text-align: right;">
+                  <span class="muted">px</span>
+                  <label class="muted" for="ly" style="margin-left: 8px;">세로</label>
+                  <input id="ly" class="input sm num live" type="number" value="56" style="width: 88px; text-align: right;">
+                  <span class="muted">px</span>
+                </span>
+              </div>
+            </section>
+            <section class="sec">
+              <details class="details"><summary><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>고급: 나머지 색, 모서리, 서체</summary></details>
+            </section>
+            <div class="actions bar">
+              <button type="button" class="btn">저장</button>
+              <button type="button" class="btn outline">기본값으로 되돌리기</button>
+              <span class="end muted">저장하지 않은 변경 2개</span>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+  <section class="wp" aria-label="위젯" style="right: 72px; bottom: 128px; width: 400px; height: 620px;">
+    <header class="wph is-hover">
+      <span class="wlogo" aria-hidden="true">p</span>
+      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;">
+        <b style="font-size: 17px; letter-spacing: -0.02em;">프루퍼</b>
+        <span style="display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--sub);"><span class="gdot"></span>운영 중 · 평일 09:00-18:00</span>
+      </span>
+      <button type="button" class="btn ghost" aria-label="위젯 닫기" style="width: 36px; padding: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </header>
+    <div class="wpm">
+      <div class="wcard" style="padding: 14px 16px; font-size: 14.5px; line-height: 1.6;">안녕하세요. 무엇이든 편하게 남겨 주세요.</div>
+      <div class="wcard" style="padding: 6px;">
+        <span style="display: block; padding: 10px 12px 6px; font-size: 12px; font-weight: 700; color: var(--sub);">진행 중인 문의</span>
+        <a href="#" style="display: flex; gap: 12px; padding: 10px 12px 12px; border-radius: 8px;">
+          <span class="av sm" aria-hidden="true">이</span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+            <span style="display: flex; align-items: baseline; gap: 8px;"><b>이지원</b><span class="num" style="font-size: 12px; color: var(--sub);">오후 2:14</span></span>
+            <span style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">자료 확인했어요. 내일 오전까지 일정안을 정리해서 이 문의로 보내 드릴게요.</span>
+          </span>
+          <span style="align-self: center; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--p);" aria-label="읽지 않음"></span>
+        </a>
+      </div>
+      <a class="btn" href="#" style="height: 44px; width: 100%;">새 문의하기</a>
+      <div class="wcard" style="padding: 6px;">
+        <span style="display: block; padding: 10px 12px 6px; font-size: 12px; font-weight: 700; color: var(--sub);">알림 받을 연락처</span>
+        <span style="display: flex; align-items: center; gap: 12px; padding: 6px 12px 10px;">
+          <span class="av sm muted" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;"><span class="num">se***@example.com</span><span class="chip ok" style="align-self: flex-start;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>확인됨</span></span>
+          <button type="button" class="btn ghost xs">바꾸기</button>
+        </span>
+      </div>
+    </div>
+    <nav class="wpn" aria-label="위젯 메뉴">
+      <a href="#" aria-current="page" style="color: var(--p); font-weight: 700;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
+      <a href="#" style="color: var(--sub);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>내 문의</a>
+    </nav>
+  </section>
+  <section class="tpop" role="dialog" aria-label="로고와 이름" style="right: 488px; top: 352px;">
+    <div class="tpop-h"><b>로고와 이름</b><button type="button" class="btn ghost" aria-label="닫기" style="width: 32px; height: 32px; padding: 0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="tpop-r"><span class="lbl">로고</span><span class="ctl" style="gap: 8px;"><span class="wlogo" aria-hidden="true">p</span><span class="btn outline xs">파일 올리기</span></span></div>
+    <label class="tpop-r"><span class="lbl">이름</span><input class="input sm" value="프루퍼"></label>
+    <label class="tpop-r top"><span class="lbl">인사말</span><textarea class="ta" style="min-height: 64px;">안녕하세요. 무엇이든 편하게 남겨 주세요.</textarea></label>
+  </section>
+  <span class="gh" aria-hidden="true" style="right: 0; bottom: 84px; width: 72px;"></span>
+  <span class="gl" aria-hidden="true" style="right: 36px; bottom: 92px; transform: translateX(50%);">가로 72px</span>
+  <span class="gv" aria-hidden="true" style="right: 100px; bottom: 0; height: 56px;"></span>
+  <span class="gl" aria-hidden="true" style="right: 92px; bottom: 28px; transform: translate(100%, 50%);">세로 56px</span>
+  <span class="chip brand movechip" style="right: 142px; bottom: 84px; transform: translateY(50%);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>위치 이동 중</span>
+  <button type="button" class="wl is-drag" aria-label="런처 위치 옮기기" style="right: 72px; bottom: 56px;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

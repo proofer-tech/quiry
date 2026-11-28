@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>위젯 대화</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--fg-link)}a:hover{color:var(--color-blue-deep)}
+.qw-compose:focus-within{outline:2px solid var(--ring);outline-offset:2px;border-color:var(--ring)}
+.qw-compose textarea{outline:none}
+</style>
+</helmet>
+<div style="width: 400px; height: 700px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg-surface); font-family: var(--font-kr); color: var(--fg-1); word-break: keep-all;">
+
+  <header style="display: flex; align-items: center; gap: 8px; height: 60px; flex: none; padding: 0 12px; border-bottom: 1.6px solid var(--border-soft);">
+    <a class="btn btn-ghost btn-icon btn-sm" href="WidgetList.dc.html" aria-label="내 문의로 돌아가기" style="text-decoration: none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+    </a>
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px;">
+      <span style="font-size: 15px; font-weight: 700; letter-spacing: -0.02em;">프루퍼</span>
+      <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg-2);">
+        <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--color-green-500);"></span>운영 중 · 평일 10:00-19:00
+      </span>
+    </div>
+    <button class="btn btn-ghost btn-icon btn-sm" aria-label="위젯 닫기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </header>
+
+  <main style="flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 16px;">
+    <div class="marker is-separator">11월 27일 금요일</div>
+
+    <div class="message" data-role="user">
+      <div class="message-body">
+        <div class="message-meta"><time datetime="2026-11-27T13:52">오후 1:52</time></div>
+        <div class="bubble bubble-primary">안녕하세요. 다음 달 조직 진단을 받고 싶은데 12월 둘째 주에 시작할 수 있을까요? 회사 소개 자료는 메일로 보냈습니다.</div>
+      </div>
+    </div>
+
+    <section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1.6px solid var(--border-soft); border-radius: var(--radius-md); background: var(--bg-surface);" aria-labelledby="notify-title">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <h2 id="notify-title" style="margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.02em;">답변이 오면 알려 드릴까요?</h2>
+        <p style="margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--fg-2);">창을 닫아도 이메일로 알려 드려요.</p>
+      </div>
+      <label class="input-group" style="height: 44px; padding-right: 4px;">
+        <span class="sr-only">이메일</span>
+        <input class="input-group-control" type="email" placeholder="name@company.com" style="font-size: 14px;">
+        <button class="btn btn-primary btn-sm" style="height: 36px; box-shadow: none;">알림 받기</button>
+      </label>
+      <button class="btn btn-link" style="align-self: flex-start; font-size: 13.5px; color: var(--fg-2);">다음에 할게요</button>
+    </section>
+
+    <div class="message" data-role="assistant">
+      <span class="avatar avatar-sm" aria-hidden="true">이</span>
+      <div class="message-body">
+        <div class="message-meta"><span class="message-name">이지원</span><time datetime="2026-11-27T14:14">오후 2:14</time></div>
+        <div class="bubble">자료 확인했습니다. 내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.</div>
+      </div>
+    </div>
+  </main>
+
+  <footer style="flex: none; padding: 12px 16px 16px;">
+    <div class="qw-compose" style="display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 16px; border: 1.6px solid var(--border-input); border-radius: var(--radius-field); background: var(--bg-surface);">
+      <label style="flex: 1; display: flex;">
+        <span class="sr-only">메시지</span>
+        <textarea rows="1" placeholder="메시지 입력" style="flex: 1; min-height: 36px; padding: 8px 0; border: none; resize: none; background: transparent; color: var(--fg-1); font-family: inherit; font-size: 15px; line-height: 1.33;"></textarea>
+      </label>
+      <button class="btn btn-primary btn-icon btn-sm" aria-label="보내기" disabled style="box-shadow: none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":400,"height":700}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

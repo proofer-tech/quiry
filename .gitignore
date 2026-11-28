@@ -8,3 +8,4 @@ next-env.d.ts
 public/w.js
 .shots/
 .dira
+__pycache__/

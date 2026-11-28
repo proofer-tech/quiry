@@ -1,6 +1,7 @@
 # quiry
 
 프루퍼 사이트의 문의 채팅. 채널톡을 대체한다. 스펙과 결정 이력은 팀 프루퍼 워크스페이스 `프로젝트/quiry/` 에 있다.
+화면 시안은 Claude Design 캔버스가 정본이고, 레포에는 떠 온 사본이 `design/snapshot/` 에 있다. 규칙은 [design/README.md](design/README.md).
 
 - 운영: https://quiry.vercel.app (Vercel `proofer/quiry`, 리전 icn1)
 - DB: Supabase `quiry` (byusdweoiukgmlopvcrw, 서울). 테이블은 RLS 정책 없이 막혀 있고 앱 서버만 secret key 로 접근한다

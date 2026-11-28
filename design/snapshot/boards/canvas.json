@@ -1,0 +1,214 @@
+{
+  "boards": {
+    "ConsoleContactDetail.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "title": "콘솔 고객 상세 (CRM 시안)",
+      "w": 1440,
+      "x": 1520,
+      "y": 2600
+    },
+    "ConsoleContacts.dc.html": {
+      "expand": "fill",
+      "h": 1060,
+      "title": "콘솔 고객 목록 (검색 사이드바)",
+      "w": 1440,
+      "x": 1520,
+      "y": 1120
+    },
+    "ConsoleInbox.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "콘솔 받은 문의함",
+      "w": 1440,
+      "x": 0,
+      "y": 1120
+    },
+    "Launcher.dc.html": {
+      "h": 300,
+      "title": "런처 상태",
+      "w": 400,
+      "x": 1920,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "h": 700,
+      "radius": 26,
+      "title": "위젯 홈 (진행 중 문의 있음)",
+      "w": 400,
+      "x": 0,
+      "y": 0
+    },
+    "SettingsGeneral.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "콘솔 설정 일반",
+      "w": 1440,
+      "x": 6080,
+      "y": 1120
+    },
+    "SettingsMemberList.dc.html": {
+      "expand": "fill",
+      "h": 960,
+      "title": "콘솔 설정 멤버",
+      "w": 1440,
+      "x": 10640,
+      "y": 1120
+    },
+    "SettingsMembers.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "title": "콘솔 설정 권한 그룹",
+      "w": 1440,
+      "x": 4560,
+      "y": 1120
+    },
+    "SettingsNotifications.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "title": "콘솔 설정 알림",
+      "w": 1440,
+      "x": 9120,
+      "y": 1120
+    },
+    "SettingsTheme.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "title": "콘솔 설정 테마",
+      "w": 1440,
+      "x": 3040,
+      "y": 1120
+    },
+    "SettingsTokens.dc.html": {
+      "expand": "fill",
+      "h": 1290,
+      "title": "콘솔 설정 API 토큰",
+      "w": 1440,
+      "x": 12160,
+      "y": 1120
+    },
+    "SettingsWidgets.dc.html": {
+      "expand": "fill",
+      "h": 1140,
+      "title": "콘솔 설정 위젯과 설치",
+      "w": 1440,
+      "x": 7600,
+      "y": 1120
+    },
+    "WidgetChat.dc.html": {
+      "h": 700,
+      "radius": 26,
+      "title": "위젯 대화와 알림 연락처",
+      "w": 400,
+      "x": 960,
+      "y": 0
+    },
+    "WidgetList.dc.html": {
+      "h": 700,
+      "radius": 26,
+      "title": "위젯 내 문의 목록",
+      "w": 400,
+      "x": 480,
+      "y": 0
+    },
+    "WidgetVerify.dc.html": {
+      "h": 700,
+      "radius": 26,
+      "title": "위젯 확인 코드",
+      "w": 400,
+      "x": 1440,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-28T01:16:00Z",
+    "v": 1
+  },
+  "designSystems": [
+    {
+      "artifact": "https://claude.ai/artifact/VpCr3nbfyQHE4Cx8YiD2WR",
+      "copiedAt": "2026-11-28T01:16:00Z",
+      "namespace": "prooferdesignsystem_019dfa",
+      "title": "Proofer Design System",
+      "version": "1795660722-78bc"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [],
+  "notes": {
+    "n1": {
+      "fill": "gray",
+      "size": "m",
+      "text": "이 시안의 기준\n- 구조: 채널톡 위젯과 데스크 실측값\n- 표면: Proofer Design System (LINESeedKR, 필 버튼, 1.6px 라인, 16px 카드)\n- 이름, 시간, 문의 내용, 운영 시간은 예시 데이터입니다\n- 응답 시간 같은 숫자는 실제 데이터가 없어서 넣지 않았습니다",
+      "w": 400,
+      "x": 1920,
+      "y": 380
+    },
+    "n2": {
+      "fill": "gray",
+      "size": "m",
+      "text": "고객 상세 CRM 시안 근거 (CHM 고객상세 레퍼런스)\n- 좌 프로필 + 속성 열: HubSpot, Attio, 채널톡 고객상세\n- 상단 핵심 지표 4칸: Attio Highlights, Capsule KPI 타일\n- 고정 메모: Capsule Pins, Intercom User notes\n- 진행 중 문의 카드와 지난 문의 표: Attio Emails, 채널톡 상담 목록\n- 활동 피드(문의 시작, 메일 알림, 종료, 연락처 확인): Kustomer, Gorgias 타임라인\n- 중복 고객 알림: Salesforce Person Account\n\n지표는 지금 있는 데이터로만 계산합니다(문의 수, 첫 응답 평균, 최근 문의, 메일 알림 수). 매출, 태그, 라이프사이클 같은 없는 값은 넣지 않았습니다.\n이름과 내용은 예시입니다.",
+      "w": 420,
+      "x": 3040,
+      "y": 2600
+    },
+    "n3": {
+      "fill": "gray",
+      "size": "m",
+      "text": "고객 목록(채택, 2026-11-28) 근거 (LinkedIn Recruiter Lite 검색 화면)\n- 왼쪽 고정 사이드바: 맨 위 검색, 아래 접이식 필터 묶음(사이트, 문의 상태, 담당자, 최근 접속, 연락처, 유입, 처음 방문)\n- 필터마다 건수, 선택 수 표시, 값이 많으면 '더 보기'와 '+ 추가'\n- 결과 위 빠른 보기 칩(Recruiter 의 Spotlights 자리): 진행 중 문의, 답변 대기, 이번 주 새 고객, 연락처 확인됨, 같은 고객 후보\n- 적용된 필터는 결과 위 칩으로, 하나씩 지우기와 모두 지우기\n- 사이드바 아래 초기화, 이 검색 저장\n\n이름과 숫자는 예시입니다.",
+      "w": 420,
+      "x": 3040,
+      "y": 3160
+    },
+    "t1": {
+      "kind": "title1",
+      "maxW": 2320,
+      "text": "고객 위젯",
+      "x": 0,
+      "y": -300
+    },
+    "t2": {
+      "kind": "title1",
+      "maxW": 13600,
+      "text": "운영자 콘솔",
+      "x": 0,
+      "y": 820
+    },
+    "t3": {
+      "kind": "title1",
+      "maxW": 1440,
+      "text": "결정 결과",
+      "x": 0,
+      "y": 2140
+    },
+    "t4": {
+      "kind": "title1",
+      "maxW": 1940,
+      "text": "고객 상세 개편",
+      "x": 1520,
+      "y": 2300
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "WidgetList.dc.html",
+    "WidgetChat.dc.html",
+    "WidgetVerify.dc.html",
+    "Launcher.dc.html",
+    "ConsoleInbox.dc.html",
+    "ConsoleContacts.dc.html",
+    "SettingsTheme.dc.html",
+    "SettingsMembers.dc.html",
+    "ConsoleContactDetail.dc.html",
+    "SettingsGeneral.dc.html",
+    "SettingsWidgets.dc.html",
+    "SettingsNotifications.dc.html",
+    "SettingsMemberList.dc.html",
+    "SettingsTokens.dc.html"
+  ],
+  "pages": [],
+  "title": "quiry 재디자인 시안",
+  "v": 3
+}
