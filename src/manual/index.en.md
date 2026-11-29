@@ -4,7 +4,7 @@ How to receive and answer conversations in the quiry console, in the order you m
 
 ## Get started
 
-- [About quiry](/docs/about): what quiry does, and five words you will see on screen
+- [About quiry](/docs/about): what quiry does, and the words you will see on screen
 - [Log in](/docs/login): enter the console with the email you were invited at
 - [Install the widget](/docs/install): add a site and paste the install code
 

@@ -9,9 +9,9 @@ quiry is a contact widget you add to your website, plus a console where your tea
 3. A member replies.
 4. If the customer has closed the widget, a reply notification goes to the email they left. The button in that email brings them back to the same conversation.
 
-## Five words you will see on screen
+## Words you will see on screen
 
-The rest of this manual assumes you know these five.
+The rest of this manual assumes you know these.
 
 - **Workspace**: the space one company or team works in. Members, permissions, and conversations all live inside a workspace.
 - **Site**: one website that carries the widget. A workspace can have several sites, and each site can have its own widget look and notifications.
