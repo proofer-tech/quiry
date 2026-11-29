@@ -5,7 +5,8 @@ import { headers } from "next/headers";
 import { isLocale, t } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
 import SiteWidget from "@/components/embed/SiteWidget";
-      <body>{children}<SiteWidget /><SiteAnalytics /><SiteSpeedInsights /></body>
+import SiteAnalytics from "@/components/SiteAnalytics";
+import SiteSpeedInsights from "@/components/SiteSpeedInsights";
 
 export async function generateMetadata(): Promise<Metadata> {
   const c = (await cookies()).get("q_locale")?.value;
