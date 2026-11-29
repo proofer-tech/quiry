@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { isLocale, t } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
 import SiteWidget from "@/components/embed/SiteWidget";
-import SiteAnalytics from "@/components/SiteAnalytics";
+      <body>{children}<SiteWidget /><SiteAnalytics /><SiteSpeedInsights /></body>
 
 export async function generateMetadata(): Promise<Metadata> {
   const c = (await cookies()).get("q_locale")?.value;
@@ -18,7 +18,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const c = (await cookies()).get("q_locale")?.value;
   return (
     <html lang={isLocale(c) ? c : "ko"}>
-      <body>{children}<SiteWidget /><SiteAnalytics /></body>
+      <body>{children}<SiteWidget /><SiteAnalytics /><SiteSpeedInsights /></body>
     </html>
   );
 }
