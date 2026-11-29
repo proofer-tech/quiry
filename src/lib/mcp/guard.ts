@@ -19,7 +19,7 @@ export const T = (k: string, v?: Record<string, string>) => tr("en", k, v);
 export type Tok = { tokenId: string; workspaceId: string; accountId: string; keys: Set<string> };
 
 export const json = (v: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(v, null, 2) }] });
-const err = (text: string) => ({ isError: true, content: [{ type: "text" as const, text }] });
+export const err = (text: string) => ({ isError: true, content: [{ type: "text" as const, text }] });
 export const denied = (k: string) => err(T("mcp.error.permissionDenied", { permission: k }));
 export const notFound = (msg?: string) => err(msg ?? T("mcp.error.notFound"));
 
@@ -89,12 +89,13 @@ export async function logProcessingMcp(t: Tok, action: ProcessingAction, target?
   await logProcessing(await mcpCtx(t), action, target, { ...meta, via: "mcp", token_id: t.tokenId });
 }
 // settings 의 audit 과 같은 emit_event 호출이다. settings 는 next 런타임(revalidatePath)을 끌고 와서 MCP 에서는 직접 부른다.
-// 권한 부여 이벤트(member.*, permission_group.*)는 MCP 에서 일어나지 않으니 audit 의 permission 처리 기록 분기는 옮기지 않는다.
+// 권한 부여와 변경 이벤트는 audit 처럼 처리 기록(permission, 3년 보관)에도 남긴다.
 export async function auditMcp(t: Tok, type: string, aggType: string, aggId: string, payload: Record<string, unknown> = {}) {
   await rpc("emit_event", {
     p_ws: t.workspaceId, p_type: type, p_agg_type: aggType, p_agg_id: aggId,
     p_actor: { type: "operator", id: t.accountId }, p_payload: { ...payload, visibility: "internal", via: "mcp", token_id: t.tokenId },
   });
+  if (/^(member\.(groups_assigned|removed|suspended|reactivated|invited)|permission_group\.)/.test(type)) await logProcessingMcp(t, `permission.${type}`, { type: aggType, id: aggId }, payload);
 }
 
 export { Forbidden };

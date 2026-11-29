@@ -2061,6 +2061,56 @@ export const ko: Record<string, string> = {
   "mcp.deleteSearch.title": "저장된 검색 삭제",
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
   "mcp.deleteSearch.description": "내가 저장한 검색 하나를 지운다. 남이 저장한 검색은 지울 수 없다.",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool description.
+  "mcp.updateWorkspace.description": "워크스페이스 이름을 바꾼다. workspace.settings 권한이 필요하다.",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool title.
+  "mcp.updateWorkspace.title": "워크스페이스 저장",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool description.
+  "mcp.setWorkspaceLogo.description": "로고를 올리거나(data_base64 와 content_type) remove 로 뺀다. png, svg, jpg, webp 800KB 이하.",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool title.
+  "mcp.setWorkspaceLogo.title": "로고 변경",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool description.
+  "mcp.deleteWorkspace.description": "워크스페이스 삭제를 예약한다(30일 뒤 파기). confirm_slug 가 워크스페이스 slug 와 같아야 하고 사람이 확인한 뒤에만 부른다.",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool title.
+  "mcp.deleteWorkspace.title": "워크스페이스 삭제",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool description.
+  "mcp.inviteMember.description": "이메일로 멤버를 초대한다. group_ids 는 토큰이 가진 권한 안의 그룹만 줄 수 있다.",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool title.
+  "mcp.inviteMember.title": "멤버 초대",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool description.
+  "mcp.cancelInvitation.description": "보낸 초대를 취소한다.",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool title.
+  "mcp.cancelInvitation.title": "초대 취소",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool description.
+  "mcp.setMemberStatus.description": "멤버를 active(복구), suspended(정지), remove(제거)로 바꾼다. 소유자는 바꿀 수 없다.",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool title.
+  "mcp.setMemberStatus.title": "멤버 상태",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool description.
+  "mcp.assignMemberGroups.description": "멤버의 권한 그룹을 통째로 바꾼다. 토큰이 갖지 않은 권한의 그룹은 줄 수 없고, 자기 자신에게 그룹을 더할 수 없다.",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool title.
+  "mcp.assignMemberGroups.title": "역할 배정",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool description.
+  "mcp.savePermissionGroup.description": "권한 그룹을 만들거나(id 없음) 고친다. 토큰이 갖지 않은 키는 더할 수 없고, 자기가 속한 그룹의 권한과 사이트 범위는 넓힐 수 없다.",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool title.
+  "mcp.savePermissionGroup.title": "그룹 저장",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool description.
+  "mcp.deletePermissionGroup.description": "권한 그룹을 삭제한다.",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool title.
+  "mcp.deletePermissionGroup.title": "그룹 삭제",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool error text.
+  "mcp.error.cannotGrant": "이 토큰에 없는 {permission} 권한은 남에게 줄 수 없습니다",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool error text.
+  "mcp.error.selfElevation": "자기 자신의 권한을 올리는 변경은 할 수 없습니다",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool error text.
+  "mcp.error.confirmSlug": "confirm_slug 가 워크스페이스 slug 와 같아야 삭제합니다",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool error text.
+  "mcp.error.owner": "워크스페이스 소유자는 바꿀 수 없습니다",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool error text.
+  "mcp.error.invalid": "입력값이 올바르지 않습니다",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool error text.
+  "mcp.error.sitesRequired": "사이트를 고르는 범위에는 사이트가 하나 이상 필요합니다",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool error text.
+  "mcp.error.duplicateName": "같은 이름의 그룹이 이미 있습니다",
   // src/app/api/mcp/route.ts:160 | MCP client. Tool description.
   "mcp.getContact.description": "고객 한 명과 그 고객의 모든 대화(최근순).",
   // src/app/api/mcp/route.ts:166 | MCP client. Tool error text.
@@ -3550,6 +3600,31 @@ export const en: Record<string, string> = {
   "mcp.saveSearch.defaultName": "All customers",
   "mcp.deleteSearch.title": "Delete saved search",
   "mcp.deleteSearch.description": "Deletes one of your saved searches. You cannot delete someone else's.",
+  "mcp.updateWorkspace.description": "Renames the workspace. Requires the workspace.settings permission.",
+  "mcp.updateWorkspace.title": "Update workspace",
+  "mcp.setWorkspaceLogo.description": "Uploads the workspace logo (data_base64 and content_type) or removes it with remove. PNG, SVG, JPG, or WebP up to 800KB.",
+  "mcp.setWorkspaceLogo.title": "Set workspace logo",
+  "mcp.deleteWorkspace.description": "Schedules the workspace for deletion (purged after 30 days). confirm_slug must equal the workspace slug. Call only after a person has confirmed.",
+  "mcp.deleteWorkspace.title": "Delete workspace",
+  "mcp.inviteMember.description": "Invites a member by email. group_ids may only include groups whose permissions this token already holds.",
+  "mcp.inviteMember.title": "Invite member",
+  "mcp.cancelInvitation.description": "Cancels a pending invitation.",
+  "mcp.cancelInvitation.title": "Cancel invitation",
+  "mcp.setMemberStatus.description": "Sets a member to active, suspended, or remove. The workspace owner can't be changed.",
+  "mcp.setMemberStatus.title": "Member status",
+  "mcp.assignMemberGroups.description": "Replaces a member's permission groups. Can't grant groups with permissions this token lacks, and can't add groups to the token owner.",
+  "mcp.assignMemberGroups.title": "Assign groups",
+  "mcp.savePermissionGroup.description": "Creates (no id) or updates a permission group. Can't add keys this token lacks, and can't widen a group the token owner belongs to.",
+  "mcp.savePermissionGroup.title": "Save permission group",
+  "mcp.deletePermissionGroup.description": "Deletes a permission group.",
+  "mcp.deletePermissionGroup.title": "Delete permission group",
+  "mcp.error.cannotGrant": "Can't grant {permission}: this token doesn't hold it",
+  "mcp.error.selfElevation": "Can't raise the token owner's own permissions",
+  "mcp.error.confirmSlug": "confirm_slug must equal the workspace slug",
+  "mcp.error.owner": "The workspace owner can't be changed",
+  "mcp.error.invalid": "Invalid input",
+  "mcp.error.sitesRequired": "Selected scope needs at least one site",
+  "mcp.error.duplicateName": "A group with this name already exists",
   "mcp.getContact.description": "One customer and all of their conversations (most recent first).",
   "mcp.getContact.notFound": "Customer not found",
   "mcp.getContact.title": "View customer",

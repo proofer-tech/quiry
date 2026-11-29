@@ -1,14 +1,13 @@
 import { redirect } from "next/navigation";
 import { db, must } from "@/lib/db";
-import { esc, facts, mailLayout, sendMail } from "@/lib/mail";
 import { INTL_LOCALE, t } from "@/lib/i18n";
+import { createInvite } from "@/lib/member-invite";
 import { normEmail } from "@/lib/identity";
 import { audit, done, settingsCtx, str } from "@/lib/settings";
 import { Popover } from "@/components/console/Popover";
 import Avatar from "@/components/console/Avatar";
 import type { AvatarFields } from "@/lib/avatar";
 import { signAvatar } from "@/lib/avatar-sign";
-import { baseUrl } from "@/lib/base-url";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +17,6 @@ const backTo = (ws: string, q: string) => `/console/${ws}/settings/members?${q}`
 type Member = { account_id: string; status: string; created_at: string; account: ({ email: string; name: string | null } & AvatarFields) | null };
 type Group = { id: string; name: string };
 type Invite = { id: string; email: string; group_ids: string[]; created_at: string; expires_at: string; accepted_at: string | null };
-const BASE = baseUrl();
 
 export default async function Members({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ ok?: string; e?: string }> }) {
   const { ws } = await params;
@@ -48,26 +46,8 @@ export default async function Members({ params, searchParams }: { params: Promis
     let groupIds = f.getAll("groups").map(String).filter(Boolean);
     // 권한 그룹을 줄 수 없는 사람이 초대하면 그룹 없이 초대
     if (!c.can("permission_group.assign")) groupIds = [];
-    const valid = must(await db().from("permission_groups").select("id").eq("workspace_id", c.workspace.id).in("id", groupIds.length ? groupIds : ["00000000-0000-0000-0000-000000000000"])) as { id: string }[];
-    const r = must(await db().from("invitations").insert({ workspace_id: c.workspace.id, email, group_ids: valid.map((g) => g.id), invited_by: c.account.id }).select("id").single()) as { id: string };
-    const link = `${BASE}/login?next=${encodeURIComponent(`/console/${ws}`)}`;
-    const inviter = c.account.name ?? c.account.email;
-    const gnames = valid.map((g) => gname.get(g.id)).filter(Boolean).join(", ") || t(c.locale, "mail.common.none");
-    const exp = new Date(Date.now() + 14 * 86400_000).toLocaleDateString(INTL_LOCALE[c.locale], { month: "long", day: "numeric", timeZone: "Asia/Seoul" });
-    const logo = ((await db().from("workspaces").select("theme").eq("id", c.workspace.id).maybeSingle()).data as { theme?: { logo?: { light?: string | null } } } | null)?.theme?.logo?.light ?? null;
-    await sendMail({
-      to: email,
-      locale: c.locale, // 초대 메일은 초대한 사람의 언어
-      subject: t(c.locale, "mail.invite.subject", { inviter, workspace: c.workspace.name }),
-      text: `${t(c.locale, "mail.invite.title", { workspace: c.workspace.name })}\n${t(c.locale, "mail.invite.body", { inviter })}\n\n${t(c.locale, "mail.invite.fact.workspace")}: ${c.workspace.name}\n${t(c.locale, "mail.invite.fact.groups")}: ${gnames}\n${t(c.locale, "mail.invite.fact.expires")}: ${exp}\n\n${t(c.locale, "mail.invite.button")}: ${link}\n\n${t(c.locale, "mail.invite.footNote")}`,
-      html: mailLayout({
-        brand: { name: c.workspace.name, logo }, preheader: t(c.locale, "mail.invite.preheader"), title: t(c.locale, "mail.invite.title", { workspace: c.workspace.name }),
-        body: `<p style="margin:0 0 16px;color:#5B6172">${esc(t(c.locale, "mail.invite.body", { inviter }))}</p>${facts([[t(c.locale, "mail.invite.fact.workspace"), esc(c.workspace.name)], [t(c.locale, "mail.invite.fact.groups"), esc(gnames)], [t(c.locale, "mail.invite.fact.expires"), exp]])}`,
-        hint: t(c.locale, "mail.invite.hint", { date: exp }), button: { label: t(c.locale, "mail.invite.button"), url: link },
-        footNote: t(c.locale, "mail.invite.footNote"),
-      }, c.locale),
-    });
-    await audit(c, "member.invited", "invitation", r.id, { email, group_ids: valid.map((g) => g.id) });
+    const r = await createInvite(c, email, groupIds);
+    await audit(c, "member.invited", "invitation", r.id, { email, group_ids: r.groupIds });
     done(ws, "members");
     redirect(backTo(ws, "ok=invited"));
   }

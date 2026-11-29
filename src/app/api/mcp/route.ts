@@ -7,6 +7,7 @@ import { registerConversations } from "@/lib/mcp/conversations";
 import { registerEvents } from "@/lib/mcp/events";
 import { registerExport } from "@/lib/mcp/export";
 import { registerNotifications } from "@/lib/mcp/notifications";
+import { registerWorkspaceSettings } from "@/lib/mcp/workspace-settings";
 import type { Tok } from "@/lib/mcp/guard";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,7 @@ const handler = createMcpHandler(
     registerEvents(server);
     registerNotifications(server);
     registerExport(server);
+    registerWorkspaceSettings(server);
   },
   { serverInfo: { name: "quiry", version: "2.0.0" } },
 );

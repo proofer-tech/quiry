@@ -3,14 +3,13 @@ import { revalidatePath } from "next/cache";
 import { db, must } from "@/lib/db";
 import { audit, done, settingsCtx, str } from "@/lib/settings";
 import { purgeWidgetConfig } from "@/lib/widget";
+import { storeLogo } from "@/lib/workspace-logo";
 import { mergeTheme } from "@/lib/theme";
 import { t } from "@/lib/i18n";
 import LogoRow from "./LogoRow";
 import ConfirmDialog from "@/components/console/ConfirmDialog";
 
 export const dynamic = "force-dynamic";
-
-const LOGO_TYPES: Record<string, string> = { "image/png": "png", "image/svg+xml": "svg", "image/jpeg": "jpg", "image/webp": "webp" };
 
 export default async function General({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ ok?: string; e?: string }> }) {
   const { ws } = await params;
@@ -33,22 +32,14 @@ export default async function General({ params, searchParams }: { params: Promis
   async function setLogo(f: FormData): Promise<{ url?: string | null; error?: string }> {
     "use server";
     const c = await settingsCtx(ws, "workspace.settings", "settings");
-    let url: string | null = null;
+    let file = null;
     if (!f.get("remove")) {
-      const file = f.get("file");
-      if (!(file instanceof File)) return { error: t(c.locale, "settings.validation.chooseFile") };
-      const ext = LOGO_TYPES[file.type];
-      if (!ext) return { error: t(c.locale, "settings.validation.logoTypes") };
-      if (file.size > 800 * 1024) return { error: t(c.locale, "settings.validation.logoSize") };
-      const path = `${c.workspace.id}/logo-light-${Date.now()}.${ext}`;
-      const up = await db().storage.from("branding").upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false });
-      if (up.error) return { error: t(c.locale, "settings.validation.uploadFailed") };
-      url = db().storage.from("branding").getPublicUrl(path).data.publicUrl;
+      const x = f.get("file");
+      if (!(x instanceof File)) return { error: t(c.locale, "settings.validation.chooseFile") };
+      file = { type: x.type, size: x.size, bytes: async () => Buffer.from(await x.arrayBuffer()) };
     }
-    const cur = must(await db().from("workspaces").select("theme").eq("id", c.workspace.id).single()) as { theme: { logo?: Record<string, unknown> } | null };
-    const theme = { ...(cur.theme ?? {}), logo: { ...(cur.theme?.logo ?? {}), light: url } };
-    must(await db().from("workspaces").update({ theme }).eq("id", c.workspace.id).select("id").single());
-    await purgeWidgetConfig(c.workspace.slug);
+    const { url, error } = await storeLogo(c.workspace, c.locale, file);
+    if (error) return { error };
     await audit(c, "workspace.theme_updated", "workspace", c.workspace.id, { keys: ["logo"] });
     done(ws, ""); done(ws, "theme");
     revalidatePath(`/console/${ws}`, "layout");
