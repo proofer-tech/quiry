@@ -5,14 +5,18 @@ import { audit, done, settingsCtx, str } from "@/lib/settings";
 import Icon from "@/components/console/Icon";
 import { permHint, permLabel } from "@/lib/permission-hints";
 import { t, tn } from "@/lib/i18n";
+import GroupPerms, { type Section } from "./GroupPerms";
 
 export const dynamic = "force-dynamic";
 
 // 서버 액션은 함수를 클로저로 잡을 수 없어 모듈 수준에 둔다
 const backTo = (ws: string, q: string) => `/console/${ws}/settings/groups?${q}`;
 
-type Perm = { key: string; area: string; description: string };
-type Group = { id: string; name: string; description: string | null };
+type Perm = { key: string; area: string; description: string; scope: "site" | "workspace" | null };
+type Group = { id: string; name: string; description: string | null; site_scope: "all" | "selected" };
+type Site = { id: string; name: string; display_name: string | null; favicon: string | null; favicon_url: string | null };
+// 사이트 권한 묶음의 area. permissions.scope 가 없는 옛 행의 대비이고, 있으면 scope 를 따른다
+const SITE_AREAS = ["conversation", "contact", "site", "notification"];
 
 export default async function Groups({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ g?: string; ok?: string; e?: string }> }) {
   const { ws } = await params;
@@ -20,12 +24,18 @@ export default async function Groups({ params, searchParams }: { params: Promise
   const ctx = await settingsCtx(ws, "permission_group.manage", "settings/groups");
   const W = ctx.workspace.id;
 
-  const [perms, groups, items, links] = await Promise.all([
-    db().from("permissions").select("key,area,description").order("key"),
-    db().from("permission_groups").select("id,name,description").eq("workspace_id", W).order("created_at"),
+  const [perms, groups, items, links, siteRows, scopeRows] = await Promise.all([
+    db().from("permissions").select("key,area,description,scope").order("key"),
+    db().from("permission_groups").select("id,name,description,site_scope").eq("workspace_id", W).order("created_at"),
     db().from("permission_group_items").select("group_id,permission_key, permission_groups!inner(workspace_id)").eq("permission_groups.workspace_id", W),
     db().from("membership_groups").select("group_id,account_id").eq("workspace_id", W),
+    db().from("widgets").select("id,name,display_name,favicon,favicon_url").eq("workspace_id", W).order("created_at"),
+    db().from("permission_group_sites").select("group_id,widget_id").eq("workspace_id", W),
   ]);
+  const sites = must(siteRows) as Site[];
+  const siteIds = new Set(sites.map((x) => x.id));
+  const sitesOf = new Map<string, string[]>();
+  for (const r of must(scopeRows) as { group_id: string; widget_id: string }[]) sitesOf.set(r.group_id, [...(sitesOf.get(r.group_id) ?? []), r.widget_id]);
   const plist = must(perms) as Perm[];
   const glist = must(groups) as Group[];
   const keysOf = new Map<string, Set<string>>();
@@ -54,18 +64,25 @@ export default async function Groups({ params, searchParams }: { params: Promise
     if (!name) redirect(backTo(ws, `g=${id || "new"}&e=name`));
     const all = (must(await db().from("permissions").select("key")) as { key: string }[]).map((p) => p.key);
     const keys = f.getAll("perm").map(String).filter((k) => all.includes(k));
+    // 사이트 범위: 고른 사이트는 이 워크스페이스 사이트만 받고, 고른 사이트만인데 0개면 저장하지 않는다
+    const wsSites = (must(await db().from("widgets").select("id").eq("workspace_id", c.workspace.id)) as { id: string }[]).map((w) => w.id);
+    const site_scope = f.get("scope") === "selected" ? "selected" : "all";
+    const picked = site_scope === "selected" ? [...new Set(f.getAll("site").map(String))].filter((x) => wsSites.includes(x)) : [];
+    if (site_scope === "selected" && !picked.length) redirect(backTo(ws, `g=${id || "new"}&e=sites`));
     let gid = id;
     if (gid) {
-      const r = await db().from("permission_groups").update({ name, description }).eq("id", gid).eq("workspace_id", c.workspace.id).select("id").single();
+      const r = await db().from("permission_groups").update({ name, description, site_scope }).eq("id", gid).eq("workspace_id", c.workspace.id).select("id").single();
       if (r.error) redirect(backTo(ws, `g=${gid}&e=dup`));
     } else {
-      const r = await db().from("permission_groups").insert({ workspace_id: c.workspace.id, name, description }).select("id").single();
+      const r = await db().from("permission_groups").insert({ workspace_id: c.workspace.id, name, description, site_scope }).select("id").single();
       if (r.error) redirect(backTo(ws, "g=new&e=dup"));
       gid = r.data!.id;
     }
     await db().from("permission_group_items").delete().eq("group_id", gid);
     if (keys.length) must(await db().from("permission_group_items").insert(keys.map((k) => ({ group_id: gid, permission_key: k }))).select("group_id"));
-    await audit(c, id ? "permission_group.updated" : "permission_group.created", "permission_group", gid, { name, permission_keys: keys });
+    await db().from("permission_group_sites").delete().eq("group_id", gid);
+    if (picked.length) must(await db().from("permission_group_sites").insert(picked.map((w) => ({ group_id: gid, widget_id: w, workspace_id: c.workspace.id }))).select("group_id"));
+    await audit(c, id ? "permission_group.updated" : "permission_group.created", "permission_group", gid, { name, permission_keys: keys, site_scope, site_ids: picked });
     done(ws, "groups");
     redirect(backTo(ws, `g=${gid}&ok=1`));
   }
@@ -81,15 +98,24 @@ export default async function Groups({ params, searchParams }: { params: Promise
   }
 
   const selected = cur ? keysOf.get(cur.id) ?? new Set<string>() : new Set<string>();
-  // 보드는 위젯과 테마, 멤버와 권한을 한 칸으로 묶는다
   const T = (key: string, vars?: Record<string, string | number>) => t(ctx.locale, key, vars);
-  const SECTIONS: [string, string[]][] = [
-    [T("settings.groups.sectionConversation"), ["conversation"]], [T("settings.notifications.audience.contact"), ["contact"]], [T("settings.groups.sectionWidgetTheme"), ["widget", "theme"]],
-    [T("settings.nav.notifications"), ["notification"]], [T("settings.groups.sectionMembers"), ["member"]], [T("settings.general.workspace"), ["workspace"]],
+  // 보드: 사이트 권한(문의, 고객, 사이트 설정, 알림)과 워크스페이스 권한(멤버와 권한, 워크스페이스)
+  const isSite = (p: Perm) => (p.scope ? p.scope === "site" : SITE_AREAS.includes(p.area));
+  const mk = (label: string, ps: Perm[]): Section => ({ label, perms: ps.map((p) => ({ key: p.key, label: permLabel(ctx.locale, p.key, p.description), hint: permHint(ctx.locale, p.key) })) });
+  const bySite = (areas: string[]) => plist.filter((p) => isSite(p) && areas.includes(p.area));
+  const siteDefs: [string, Perm[]][] = [
+    [T("settings.groups.sectionConversation"), bySite(["conversation"])], [T("settings.notifications.audience.contact"), bySite(["contact"])],
+    [T("settings.groups.sectionSite"), bySite(["site"])], [T("settings.nav.notifications"), bySite(["notification"])],
   ];
-  const known = new Set(SECTIONS.flatMap(([, a]) => a));
-  const other = [...new Set(plist.map((p) => p.area))].filter((a) => !known.has(a));
-  const sections = [...SECTIONS, ...other.map((a): [string, string[]] => [a, [a]])];
+  const knownSite = new Set(["conversation", "contact", "site", "notification"]);
+  for (const a of new Set(plist.filter((p) => isSite(p) && !knownSite.has(p.area)).map((p) => p.area))) siteDefs.push([a, bySite([a])]);
+  const wsAll = plist.filter((p) => !isSite(p));
+  const isMember = (p: Perm) => p.key.startsWith("member.") || p.key.startsWith("permission_group.");
+  const siteSections = siteDefs.filter(([, ps]) => ps.length).map(([l, ps]) => mk(l, ps));
+  const wsSections = ([[T("settings.groups.sectionMembers"), wsAll.filter(isMember)], [T("settings.general.workspace"), wsAll.filter((p) => !isMember(p))]] as [string, Perm[]][]).map(([l, ps]) => mk(l, ps));
+  const curScope = cur?.site_scope ?? "all";
+  const curSites = cur ? (sitesOf.get(cur.id) ?? []).filter((x) => siteIds.has(x)) : [];
+  const countOf = (g: Group) => (g.site_scope === "selected" ? tn(ctx.locale, "settings.groups.siteCount", (sitesOf.get(g.id) ?? []).filter((x) => siteIds.has(x)).length) : T("settings.groups.allSites"));
   const names = cur ? memberNames.get(cur.id) ?? [] : [];
   return (
     <>
@@ -101,13 +127,13 @@ export default async function Groups({ params, searchParams }: { params: Promise
       </header>
       {sp.ok === "1" && <p className="q-flash" role="status">{T("common.saved")}</p>}
       {sp.ok === "deleted" && <p className="q-flash" role="status">{T("settings.groups.deleted")}</p>}
-      {sp.e && <p className="q-flash err" role="alert">{sp.e === "dup" ? T("settings.groups.errorDuplicate") : T("settings.groups.errorName")}</p>}
+      {sp.e && <p className="q-flash err" role="alert">{sp.e === "dup" ? T("settings.groups.errorDuplicate") : sp.e === "sites" ? T("settings.groups.errorSites") : T("settings.groups.errorName")}</p>}
 
       <div className="q-split" style={{ paddingTop: sp.ok || sp.e ? 16 : 0 }}>
         <nav className="q-glist" aria-label={T("settings.groups.listLabel")}>
           {glist.map((g) => (
             <Link key={g.id} href={backTo(ws, `g=${g.id}`)} className="q-gitem" aria-current={cur?.id === g.id ? "true" : undefined}>
-              <b>{g.name}</b><small>{tn(ctx.locale, "settings.groups.permCount", keysOf.get(g.id)?.size ?? 0)} · {tn(ctx.locale, "settings.groups.memberCount", memberCount.get(g.id) ?? 0)}</small>
+              <b>{g.name}</b><small>{countOf(g)} · {tn(ctx.locale, "settings.groups.permCount", keysOf.get(g.id)?.size ?? 0)} · {tn(ctx.locale, "settings.groups.memberCount", memberCount.get(g.id) ?? 0)}</small>
             </Link>
           ))}
           {sp.g === "new" && <span className="q-gitem" aria-current="true"><b>{T("settings.groups.new")}</b></span>}
@@ -126,30 +152,14 @@ export default async function Groups({ params, searchParams }: { params: Promise
               <Link href={`/console/${ws}/settings/members`} className="q-btn ghost" style={{ marginLeft: "auto" }}>{T("settings.groups.addMembers")}</Link>
             </div>
           )}
-          <div className="q-checks">
-            {sections.map(([label, as]) => {
-              const ps = plist.filter((p) => as.includes(p.area));
-              if (!ps.length) return null;
-              return (
-                <fieldset key={label} className="q-fieldset">
-                  <legend>{label} <span>{ps.filter((p) => selected.has(p.key)).length}/{ps.length}</span></legend>
-                  {ps.map((p) => (
-                    <label key={p.key} className="q-check perm tipw">
-                      <input type="checkbox" name="perm" value={p.key} defaultChecked={selected.has(p.key)} aria-describedby={`gtip-${p.key}`} />
-                      <span className="q-check-text"><span>{permLabel(ctx.locale, p.key, p.description)}</span><code>{p.key}</code></span>
-                      {permHint(ctx.locale, p.key) && <span className="tip" role="tooltip" id={`gtip-${p.key}`}>{permHint(ctx.locale, p.key)}</span>}
-                    </label>
-                  ))}
-                </fieldset>
-              );
-            })}
-          </div>
-          <div className="q-actions">
-            <button className="q-btn">{cur ? T("common.save") : T("settings.groups.create")}</button>
-            {cur && <button className="q-btn danger" formAction={remove} formNoValidate>{T("settings.groups.deleteGroup")}</button>}
-            <span className="q-muted end q-num">{T("settings.groups.selectedCount", { total: plist.length, count: selected.size })}</span>
-          </div>
-          {cur && <p className="q-muted">{T("settings.groups.deleteHint")}</p>}
+          <GroupPerms
+            siteSections={siteSections} wsSections={wsSections}
+            sites={sites.map((x) => ({ id: x.id, name: x.display_name || x.name, icon: x.favicon_url ?? x.favicon }))}
+            initialKeys={[...selected]} initialScope={curScope} initialSites={curSites} isNew={!cur} remove={remove}
+            tx={{ sitePerms: T("settings.groups.sitePerms"), workspacePerms: T("settings.groups.workspacePerms"), applySites: T("settings.groups.applySites"), scopeAll: T("settings.groups.scopeAll"), scopeSome: T("settings.groups.scopeSome"),
+              selectAll: T("settings.groups.selectAll"), selectAllOf: T("settings.groups.selectAllOf", { name: "{name}" }), remove: T("settings.groups.deleteGroup"), save: cur ? T("common.save") : T("settings.groups.create"),
+              total: plist.length, selectedCount: T("settings.groups.selectedCount", { total: plist.length, count: "{count}" }), deleteHint: T("settings.groups.deleteHint") }}
+          />
         </form>
       </div>
     </>
