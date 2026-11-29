@@ -793,7 +793,7 @@ function Recover(p: { preview?: boolean; initial?: string; onBack: () => void; o
             <div className="qw-otp" aria-invalid={err ? true : undefined}>
               {digits.map((d, i) => (
                 <input key={i} ref={(el) => { boxes.current[i] = el; }} inputMode="numeric" autoComplete={i === 0 ? "one-time-code" : "off"}
-                  aria-label={t("widget.verify.digitAria", { n: i + 1 })} value={d} maxLength={i === 0 ? 6 : 1}
+                  aria-label={t("widget.verify.digitAria", { n: i + 1 })} value={d} maxLength={i === 0 ? 6 : 1} onPaste={(e) => { e.preventDefault(); put(i, e.clipboardData.getData("text")); }}
                   onChange={(e) => put(i, e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Backspace" && !d && i > 0) boxes.current[i - 1]?.focus();

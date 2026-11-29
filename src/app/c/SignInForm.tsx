@@ -77,7 +77,7 @@ export default function SignInForm({ s, L, deco, legal }: { s: Record<string, st
           <div className="cs-otp">
             {digits.map((d, i) => (
               <input key={i} ref={(el) => { refs.current[i] = el; }} inputMode="numeric" autoComplete={i === 0 ? "one-time-code" : "off"} maxLength={6} value={d}
-                aria-label={s.digit.replace("{n}", String(i + 1))} onChange={(e) => setAt(i, e.target.value)}
+                aria-label={s.digit.replace("{n}", String(i + 1))} onPaste={(e) => { e.preventDefault(); setAt(i, e.clipboardData.getData("text")); }} onChange={(e) => setAt(i, e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Backspace" && !d && i > 0) refs.current[i - 1]?.focus(); }} />
             ))}
           </div>

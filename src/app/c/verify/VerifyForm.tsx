@@ -66,7 +66,7 @@ export default function VerifyForm({ tx }: { tx: Record<string, string> }) {
               <div className="qw-otp">
                 {digits.map((d, i) => (
                   <input key={i} ref={(el) => { refs.current[i] = el; }} inputMode="numeric" autoComplete={i === 0 ? "one-time-code" : "off"} maxLength={6} value={d}
-                    aria-label={tx.digit.replace("{n}", String(i + 1))} onChange={(e) => put(i, e.target.value)}
+                    aria-label={tx.digit.replace("{n}", String(i + 1))} onPaste={(e) => { e.preventDefault(); put(i, e.clipboardData.getData("text")); }} onChange={(e) => put(i, e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Backspace" && !d && i > 0) refs.current[i - 1]?.focus(); if (e.key === "Enter") confirm(); }} />
                 ))}
               </div>
