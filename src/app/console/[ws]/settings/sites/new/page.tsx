@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { db } from "@/lib/db";
+import { canSite } from "@/lib/site-scope";
 import { firstConcreteOrigin, refreshFavicon } from "@/lib/favicon";
 import { t } from "@/lib/i18n";
 import { audit, done, settingsCtx, str } from "@/lib/settings";
@@ -17,10 +18,12 @@ export default async function NewSite({ params, searchParams }: { params: Promis
   const { ws } = await params;
   const sp = await searchParams;
   const ctx = await settingsCtx(ws, "site.manage", "settings/sites/new");
+  if (!(await canSite(ctx, "site.manage", null))) redirect(`/console/${ws}?forbidden=site.manage`);
 
   async function create(f: FormData) {
     "use server";
     const c = await settingsCtx(ws, "site.manage", "settings/sites/new");
+    if (!(await canSite(c, "site.manage", null))) redirect(`/console/${ws}?forbidden=site.manage`);
     const key = str(f, "key", 40).toLowerCase(), name = str(f, "name", 60);
     const back = (e: string) => `/console/${ws}/settings/sites/new?e=${e}`;
     if (!/^[a-z0-9-]{2,40}$/.test(key) || key === "new") redirect(back("key"));

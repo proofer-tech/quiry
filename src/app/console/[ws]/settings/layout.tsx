@@ -1,4 +1,5 @@
 import { requireAccount } from "@/lib/console-auth";
+import { canSite } from "@/lib/site-scope";
 import { t } from "@/lib/i18n";
 import { privacyOn } from "@/lib/legal";
 import { visibleSites } from "@/lib/settings/sites";
@@ -14,6 +15,7 @@ export default async function SettingsLayout({ children, params }: { children: R
   const { ws } = await params;
   const ctx = await requireAccount(ws, `/console/${ws}/settings`);
   const sites = await visibleSites(ctx);
+  const canAddSite = await canSite(ctx, "site.manage", null);
   const T = (k: string) => t(ctx.locale, k);
   const groups = [
     { label: T("settings.nav.groupWorkspace"), items: [
@@ -23,7 +25,7 @@ export default async function SettingsLayout({ children, params }: { children: R
     ] },
     { label: T("settings.nav.groupSites"), items: [
       ...sites.map((s) => ({ href: `/sites/${s.key}`, label: s.name, perm: null, icon: <SiteIcon src={s.icon} name={s.name} /> })),
-      ...(ctx.can("site.manage") ? [{ href: "/sites/new", label: T("settings.nav.addSite"), perm: null, icon: PLUS }] : []),
+      ...(canAddSite ? [{ href: "/sites/new", label: T("settings.nav.addSite"), perm: null, icon: PLUS }] : []),
     ] },
     { label: T("settings.nav.groupPeople"), items: [
       { href: "/members", label: T("settings.nav.members"), perm: "member.read" },
