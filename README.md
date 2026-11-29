@@ -103,6 +103,18 @@ Claude 커스텀 커넥터(설정 > 커넥터 추가)는 인증 방식을 셋 �
 - `src/lib/i18n.ts`: 한국어, 영어 문구 사전. 화면 문구는 모두 여기서 꺼내 씁니다(`t(locale, key)`)
 - `supabase/migrations`: DB 변경. 운영 적용은 사람이 승인합니다
 
+## 로컬 QA DB
+
+`.env.local` 의 Supabase 는 운영 DB 라서 아직 적용하지 않은 마이그레이션을 QA 에 쓸 수 없습니다. docker 로 로컬 DB 를 띄워 씁니다(docker 와 `supabase login` 필요).
+
+```bash
+scripts/qa-local.sh up     # 운영 스키마(읽기 전용 덤프)를 적재하고 미적용 마이그레이션 4개를 적용한 뒤 시드(/c/proofer)
+scripts/qa-local.sh dev    # 로컬 DB 에 붙여 http://localhost:3031 에서 실행
+scripts/qa-local.sh down
+```
+
+기초 스키마가 저장소에 없어서 첫 `up` 에서 운영 스키마만 덤프해 `/tmp/quiry-qa/schema.sql` 에 둡니다(데이터는 가져오지 않습니다). 로컬 DB 는 `postgresql://postgres:postgres@127.0.0.1:54322/postgres` 입니다. 메일은 `.env.local` 의 키를 그대로 쓰므로 로그인 메일 발송은 실제 발송이 될 수 있습니다. 새 마이그레이션이 생기면 `scripts/qa-local.sh` 의 마이그레이션 목록에 더합니다.
+
 ## 개발
 
 ```bash
