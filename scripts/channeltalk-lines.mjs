@@ -7,5 +7,6 @@ export function restoreLines(flat, pane) {
   if (!f.t) return null;
   const at = p.t.lastIndexOf(f.t);
   if (at < 0) return null;
-  return pane.slice(p.map[at], p.map[at + f.t.length - 1] + 1);
+  // 화면 원문은 문단 간격이 빈 줄이라 pre-wrap 말풍선에서 두 줄 간격이 된다. 연속 개행은 한 개로 줄인다.
+  return pane.slice(p.map[at], p.map[at + f.t.length - 1] + 1).replace(/\n\s*\n+/g, "\n");
 }

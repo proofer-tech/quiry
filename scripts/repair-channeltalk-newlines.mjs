@@ -7,8 +7,8 @@ if (error) throw error;
 const pane = new Map(data.filter((m) => m.source_id.endsWith(":transcript")).map((m) => [m.conversation_id, m.body]));
 let fixed = 0, already = 0, miss = 0;
 for (const m of data.filter((m) => m.source_id.endsWith(":last"))) {
-  if (m.body.includes("\n")) { already++; continue; }
-  const b = restoreLines(m.body, pane.get(m.conversation_id));
+  const b = m.body.includes("\n") ? m.body.replace(/\n\s*\n+/g, "\n") : restoreLines(m.body, pane.get(m.conversation_id));
+  if (m.body.includes("\n") && b === m.body) { already++; continue; }
   if (!b || b === m.body) { miss++; continue; }
   fixed++;
   if (process.argv.includes("--apply")) {
