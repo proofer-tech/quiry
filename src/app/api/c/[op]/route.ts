@@ -1,5 +1,5 @@
 import { HttpError, fail } from "@/lib/widget";
-import { addEmail, authCustomer, logout, myEmails, sendCode, verifyLogin, type DeviceRef } from "@/lib/customer";
+import { addEmail, authCustomer, dropPush, logout, myEmails, myPrefs, savePush, setEmailNotify, sendCode, verifyLogin, type DeviceRef } from "@/lib/customer";
 import { drawer, getLastSeen, inbox, setLastSeen } from "@/lib/customer-inbox";
 import { clearCookies, sessionCookies } from "@/lib/customer-core";
 
@@ -12,14 +12,14 @@ const devicesOf = (v: unknown): DeviceRef[] => (Array.isArray(v) ? v : []).slice
 const withCookies = (res: Response, cookies: string[]) => { for (const c of cookies) res.headers.append("Set-Cookie", c); return res; };
 const secure = (req: Request) => new URL(req.url).protocol === "https:";
 
-// 고객 계정 API(/c/ 앱용). 문의함: GET inbox?site=&view=unread, GET drawer, GET last, POST last-seen. 로그인 코드: POST login-code, login-verify. 세션: GET me, POST logout. 이메일 추가: POST email-code, email-verify
+// 고객 계정 API(/c/ 앱용). 문의함: GET inbox?site=&view=unread, GET drawer, GET last, POST last-seen. 로그인 코드: POST login-code, login-verify. 세션: GET me, POST logout. 알림: POST email-notify, push-sub, push-unsub. 이메일 추가: POST email-code, email-verify
 export async function GET(req: Request, { params }: { params: Promise<{ op: string }> }) {
   try {
     const { op } = await params;
     const s = await authCustomer(req);
     const u = new URL(req.url).searchParams;
     switch (op) {
-      case "me": return Response.json({ emails: await myEmails(s) });
+      case "me": return Response.json({ emails: await myEmails(s), ...(await myPrefs(s)) });
       case "inbox": return Response.json({ conversations: await inbox(s, { site: u.get("site"), view: u.get("view") }) });
       case "drawer": return Response.json({ sites: await drawer(s) });
       case "last": return Response.json({ conversation_id: await getLastSeen(s) });
@@ -48,6 +48,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         const r = await addEmail(await authCustomer(req), str(b.email), str(b.code, 20), devicesOf(b.devices));
         return Response.json({ ok: true, ...r });
       }
+      case "email-notify":
+        await setEmailNotify(await authCustomer(req), b.on === true);
+        return Response.json({ ok: true });
+      case "push-sub":
+        await savePush(await authCustomer(req), (b.subscription ?? {}) as object);
+        return Response.json({ ok: true });
+      case "push-unsub":
+        await dropPush(await authCustomer(req));
+        return Response.json({ ok: true });
       case "last-seen":
         await setLastSeen(await authCustomer(req), str(b.conversation_id, 40));
         return Response.json({ ok: true });

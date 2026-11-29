@@ -109,6 +109,27 @@ export async function addEmail(s: CustomerSession, email: string, code: string, 
   return { email: to, merged };
 }
 
+// 내 정보: 이메일 알림 스위치와 이 기기의 앱 알림 구독
+export async function myPrefs(s: CustomerSession) {
+  const a = must(await db().from("customer_accounts").select("email_notify").eq("id", s.accountId).maybeSingle()) as { email_notify: boolean } | null;
+  return { email_notify: a?.email_notify ?? true };
+}
+export async function setEmailNotify(s: CustomerSession, on: boolean) {
+  must(await db().from("customer_accounts").update({ email_notify: on }).eq("id", s.accountId));
+}
+export async function savePush(s: CustomerSession, sub: { endpoint?: unknown; keys?: unknown }) {
+  const k = (sub.keys ?? {}) as { p256dh?: unknown; auth?: unknown };
+  if (typeof sub.endpoint !== "string" || !/^https:\/\//.test(sub.endpoint) || typeof k.p256dh !== "string" || typeof k.auth !== "string") throw new HttpError(400, "invalid_subscription");
+  must(await db().from("customer_push_subs").upsert({ account_id: s.accountId, session_id: s.id, endpoint: sub.endpoint, subscription: { endpoint: sub.endpoint, keys: { p256dh: k.p256dh, auth: k.auth } } }, { onConflict: "endpoint" }));
+}
+export async function hasPush(s: CustomerSession) {
+  const r = await db().from("customer_push_subs").select("id").eq("session_id", s.id).limit(1);
+  return (r.data?.length ?? 0) > 0;
+}
+export async function dropPush(s: CustomerSession) {
+  await db().from("customer_push_subs").delete().eq("session_id", s.id);
+}
+
 export async function myEmails(s: CustomerSession) {
   return must(await db().from("customer_emails").select("email,verified_at").eq("account_id", s.accountId).order("created_at")) as { email: string; verified_at: string }[];
 }
