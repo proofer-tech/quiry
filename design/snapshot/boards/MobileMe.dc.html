@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>quiry 앱 내 정보</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qw{--q-primary:#344FE0;--q-primary-hover:#0020B6;--q-primary-soft:#EEF2FF;--q-on-primary:#FFFFFF;--q-ink:#0B1020;--q-ink-sub:#5B6172;--q-surface:#FFFFFF;--q-surface-soft:#F6F7FA;--q-line:#E9EBF2;--q-line-input:#8A90A2;--q-success:#2C7A47;--q-danger:#B42318;
+  --q-radius-control:8px;--q-radius-card:12px;--q-radius-field:8px;
+  --q-font:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --q-fs-meta:12px;--q-fs-help:14px;--q-fs-ui:15px;--q-fs-screen:22px;--q-tracking-tight:-0.02em;--q-safe-top:12px;--q-safe-bottom:24px;
+  position:relative;width:390px;height:844px;display:flex;flex-direction:column;background:var(--q-surface-soft);color:var(--q-ink);font-family:var(--q-font);font-size:var(--q-fs-ui);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased;overflow:hidden}
+.qw *,.qw *::before,.qw *::after{box-sizing:border-box}
+:where(.qw) :where(button,input){font:inherit;color:inherit}
+:where(.qw) :where(a){color:inherit;text-decoration:none}
+.qw :where(a,button,input):focus-visible{outline:2px solid var(--q-primary);outline-offset:2px}
+.qw .num{font-variant-numeric:tabular-nums}
+.qw .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.qw-head{padding:calc(var(--q-safe-top) + 20px) 20px 16px}
+.qw-title{margin:0;font-size:var(--q-fs-screen);font-weight:700;letter-spacing:var(--q-tracking-tight)}
+.qw-main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:20px;padding:0 16px 20px}
+.qw-sec{display:flex;flex-direction:column;gap:8px}
+.qw-sec>h2{margin:0;padding:0 4px;font-size:var(--q-fs-meta);font-weight:700;color:var(--q-ink-sub)}
+.qw-card{display:flex;flex-direction:column;background:var(--q-surface);border:1px solid var(--q-line);border-radius:var(--q-radius-card);overflow:hidden}
+.qw-item{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;border-top:1px solid var(--q-line);text-align:left}
+.qw-item:first-child{border-top:0}
+a.qw-item:hover,button.qw-item:hover{background:var(--q-surface-soft)}
+a.qw-item:focus-visible{outline-offset:-2px}
+.qw-item .ic{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:50%;background:var(--q-surface-soft);color:var(--q-ink-sub)}
+.qw-item .ic svg{width:16px;height:16px}
+.qw-item .v{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.qw-item small{font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
+.qw-item .go{width:16px;height:16px;flex:none;color:var(--q-ink-sub)}
+.qw-ok{display:inline-flex;align-items:center;gap:6px;font-size:var(--q-fs-meta);color:var(--q-success)}
+.qw-ok i{width:8px;height:8px;border-radius:50%;background:var(--q-success)}
+.qw-add{color:var(--q-primary)}
+.qw-add .ic{background:var(--q-primary-soft);color:var(--q-primary)}
+.qw-switch{position:relative;width:48px;height:28px;flex:none}
+.qw-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.qw-switch span{position:absolute;inset:0;border-radius:14px;background:var(--q-line-input);transition:background .18s;pointer-events:none}
+.qw-switch span::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#FFFFFF;transition:transform .18s}
+.qw-switch input:checked+span{background:var(--q-primary)}
+.qw-switch input:checked+span::after{transform:translateX(20px)}
+.qw-switch input:focus-visible+span{outline:2px solid var(--q-primary);outline-offset:2px}
+.qw-brand{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0 0;text-align:center}
+.qw-brand img{display:block;height:22px;width:auto}
+.qw-brand p{margin:0;font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
+.qw-out{align-self:center;min-height:44px;padding:0 12px;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-danger);font-size:var(--q-fs-help);cursor:pointer}
+.qw-out:hover{background:#FDECEB}
+.qw-nav{display:flex;height:calc(60px + var(--q-safe-bottom));padding-bottom:var(--q-safe-bottom);flex:none;background:var(--q-surface);border-top:1px solid var(--q-line)}
+.qw-nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--q-ink-sub);font-size:var(--q-fs-meta)}
+.qw-nav a[aria-current="page"]{color:var(--q-primary)}
+.qw-nav a:focus-visible{outline-offset:-4px}
+.qw-nav .ic{position:relative;display:inline-flex}
+.qw-nav svg{width:24px;height:24px}
+.qw-nav .ic .dot{position:absolute;top:-1px;right:-3px;width:8px;height:8px;border-radius:50%;background:var(--q-primary);box-shadow:0 0 0 2px var(--q-surface)}
+</style>
+</helmet>
+<div class="qw">
+  <div class="qw-head"><h1 class="qw-title">내 정보</h1></div>
+
+  <main class="qw-main">
+    <section class="qw-sec" aria-labelledby="me-mail">
+      <h2 id="me-mail">이메일</h2>
+      <div class="qw-card">
+        <div class="qw-item">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+          <span class="v"><span class="num">se***@example.com</span><span class="qw-ok"><i aria-hidden="true"></i>확인됨</span></span>
+        </div>
+        <a class="qw-item qw-add" href="MobileVerify.dc.html">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+          <span class="v"><span>이메일 추가</span></span>
+        </a>
+      </div>
+    </section>
+
+    <section class="qw-sec" aria-labelledby="me-noti">
+      <h2 id="me-noti">알림</h2>
+      <div class="qw-card">
+        <label class="qw-item">
+          <span class="v"><span>앱 알림</span></span>
+          <span class="qw-switch"><input type="checkbox" role="switch" checked><span></span></span>
+        </label>
+        <label class="qw-item">
+          <span class="v"><span>이메일 알림</span></span>
+          <span class="qw-switch"><input type="checkbox" role="switch" checked><span></span></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="qw-sec" aria-labelledby="me-about">
+      <h2 id="me-about">quiry</h2>
+      <div class="qw-card">
+        <a class="qw-item" href="https://quiry.me/?utm_source=pwa&amp;utm_medium=me" target="_blank" rel="noopener">
+          <span class="v"><span>quiry.me</span></span>
+          <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        </a>
+        <a class="qw-item" href="Legal.dc.html">
+          <span class="v"><span>이용약관</span></span>
+          <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </a>
+        <a class="qw-item" href="Legal.dc.html">
+          <span class="v"><span>개인정보 처리방침</span></span>
+          <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </a>
+      </div>
+    </section>
+
+    <div class="qw-brand">
+      <img src="/_blob/dc0e8a5ef661cdd7f6fe85425b64f3c4" alt="quiry">
+      <button type="button" class="qw-out">로그아웃</button>
+    </div>
+  </main>
+
+  <nav class="qw-nav" aria-label="앱 메뉴">
+    <a href="MobileHome.dc.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg><span class="dot"></span></span>문의함<span class="sr">, 새 답변 있음</span></a>
+    <a href="MobileServices.dc.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>서비스</a>
+    <a href="MobileMe.dc.html" aria-current="page"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>내 정보</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

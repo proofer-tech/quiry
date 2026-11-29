@@ -19,7 +19,7 @@ dira 워커는 claude.ai 에 접근할 수 없습니다. 그래서 개발자가 
   src/, loader/             코드 반영. main 에 합치면 운영(quiry.me)으로 배포된다
 ```
 
-캔버스에 페이지가 없어 모든 보드를 떠 옵니다. 캔버스는 메뉴별 줄(고객 위젯, 받은 문의, 고객, 설정, 메일과 문자)로 놓고, 쓰지 않는 보드는 캔버스에서 뺍니다(2026-11-29 정리 때 결정 결과와 글자 굵기 비교 보드를 뺐습니다. 결정은 WS 결정이력에 있습니다).
+캔버스에 페이지가 없어 모든 보드를 떠 옵니다. 캔버스는 메뉴별 줄(고객 위젯, 받은 문의, 고객, 설정, 메일과 문자, quiry 고객 앱)로 놓고, 쓰지 않는 보드는 캔버스에서 뺍니다(2026-11-29 정리 때 결정 결과와 글자 굵기 비교 보드를 뺐습니다. 결정은 WS 결정이력에 있습니다).
 
 ## 스냅샷을 새로 뜨는 법
 
@@ -61,7 +61,7 @@ python3 design/snapshot/stamp.py --check
 | ConsoleContacts | 고객 목록(검색 사이드바) | src/app/console/[ws]/contacts/page.tsx | /console/:ws/contacts |
 | ConsoleContactDetail | 고객 상세 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id |
 | SettingsGeneral | 설정 워크스페이스 일반(워크스페이스 로고와 이름만) | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
-| SettingsWidgets | 설정 사이트 > 설치 탭(설치 코드, 허용 도메인, 로그인 사이트 연결) | settings/widgets/ 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/install |
+| SettingsWidgets | 설정 사이트 > 설치 탭(설치 코드, 문의 페이지 주소와 quiry 앱 문의함 표시, 허용 도메인, 로그인 사이트 연결) | settings/widgets/ 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/install |
 | SettingsTheme | 설정 사이트 > 디자인 탭(색, 런처, 미리보기 팝오버로 파비콘과 이름) | settings/theme/page.tsx, ThemeEditor.tsx 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/design |
 | SiteBasic | 설정 사이트 > 기본 탭(파비콘과 이름, 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소, 사이트 삭제) | 새로 만듦 | /console/:ws/settings/sites/:site |
 | SiteConversation | 설정 사이트 > 새 대화 탭(소개 카드, 자주 묻는 질문) | 새로 만듦. 지금 위젯과 설치의 FAQ 편집을 옮김 | /console/:ws/settings/sites/:site/conversation |
@@ -90,6 +90,16 @@ python3 design/snapshot/stamp.py --check
 | Legal | 정책 페이지(이용약관, 개인정보 처리위탁 약관, 개인정보 처리방침 탭. 원문은 WS 프로젝트/quiry/법무) | src/app/terms/, src/app/privacy/ | /terms, /terms/dpa, /privacy |
 | WorkspacePick | 콘솔 워크스페이스 선택(둘 이상일 때) | src/app/console/page.tsx | /console |
 | WorkspaceNone | 들어갈 워크스페이스가 없을 때 | src/app/console/page.tsx | /console |
+| MobileInstall | 고객 앱 첫 방문. 서비스 주소로 들어온 브라우저 화면 위 설치 안내 시트(안드로이드 설치 버튼, iOS 홈 화면에 추가 3단계. 보드의 platform 값으로 바꿔 봄) | 새로 만듦 | /c/:site (브라우저) |
+| MobileSignedOut | 고객 앱 로그인(로그아웃 상태로 앱을 열었을 때. 하단 탭 없음) | 새로 만듦 | /c/ (로그아웃) |
+| MobileSignInVerify | 고객 앱 로그인 확인 코드 | 새로 만듦 | /c/ (로그인 중) |
+| MobileHome | 고객 앱 문의함(여러 서비스 문의를 한 목록에. 서비스 셀렉트로 거르기) | 새로 만듦 | /c/ |
+| MobileServices | 고객 앱 서비스 서랍(문의한 서비스 아이콘 그리드, 진행 중과 종료) | 새로 만듦 | /c/services |
+| MobileList | 고객 앱 서비스 화면(한 서비스의 문의 목록, 새 문의, 알림) | 새로 만듦 | /c/:site |
+| MobileChat | 고객 앱 문의(대화와 앱 알림, 이메일 알림 받기) | 새로 만듦. 위젯 문의 화면과 같은 구성 | /c/:site/:conversation |
+| MobileVerify | 고객 앱 이메일 추가 확인 코드 | 새로 만듦 | /c/verify |
+| MobileMe | 고객 앱 내 정보(이메일, 알림, quiry.me, 약관, 개인정보 처리방침, 로그아웃) | 새로 만듦 | /c/me |
+| AppManifest | 고객 앱 manifest, head 태그, 아이콘 규격(화면 아님) | public/c/manifest.webmanifest, /c 레이아웃 head (새로 만듦) | /c/manifest.webmanifest |
 
 ## 시안을 읽을 때 지켜야 할 것
 
