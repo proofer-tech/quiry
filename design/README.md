@@ -53,11 +53,13 @@ python3 design/snapshot/stamp.py --check
 | Main | 위젯 홈 | src/app/w/[ws]/[widget]/WidgetApp.tsx | /w/:ws/:widget |
 | WidgetList | 위젯 내 문의 목록 | 같은 파일 | 같은 주소 |
 | WidgetChat | 위젯 문의 화면과 알림 연락처 | 같은 파일 | 같은 주소 |
+| WidgetChatLink | 위젯 대화의 링크 미리보기(이미지 카드, 이미지 없는 카드, 링크만) | src/components/LinkCard.tsx, widget.css .qw-lcard | /w/:ws/:widget |
 | WidgetChatNew | 위젯 새 대화(소개 카드와 자주 묻는 질문) | 같은 파일 | 같은 주소 |
 | WidgetChatFaqSent | 위젯 새 대화에서 자주 묻는 질문을 누른 뒤(질문과 답변) | 같은 파일 | 같은 주소 |
 | WidgetVerify | 위젯 이메일 확인 코드 | 같은 파일 | 같은 주소 |
 | Launcher | 런처 상태 | loader/w.js | /w.js |
 | ConsoleInbox | 받은 문의 | src/app/console/[ws]/inbox/page.tsx, src/components/console/ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
+| ConsoleInboxLink | 받은 문의 대화의 링크 미리보기(이미지 카드, 이미지 없는 카드, 링크만). 고객 파란 말풍선 안 링크는 말풍선 글자색 | src/components/LinkCard.tsx, console.css .q-lcard | /console/:ws/inbox |
 | ConsoleContacts | 고객 목록(검색 사이드바) | src/app/console/[ws]/contacts/page.tsx | /console/:ws/contacts |
 | ConsoleContactDetail | 고객 상세 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id |
 | SettingsGeneral | 설정 워크스페이스 > 기본(로고와 이름, 그리고 모든 사이트의 기본값: 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소) | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
