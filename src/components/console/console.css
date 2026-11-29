@@ -351,6 +351,7 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 .q-field-desc { font-size: var(--q-fs-help); color: var(--q-ink-sub); line-height: 1.5; }
 .q-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .q-actions .end { margin-left: auto; }
+.q-actions.q-foot { padding: 24px 0; border-top: var(--q-hair) solid var(--q-line); }
 .q-btn.xs { height: 30px; padding: 0 10px; font-size: 13.5px; }
 .q-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
 .q-grid2 .q-frow, .q-frow.wide { grid-template-columns: 168px minmax(0, 1fr); }

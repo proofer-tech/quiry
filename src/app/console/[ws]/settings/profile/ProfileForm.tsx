@@ -121,7 +121,7 @@ export default function ProfileForm(p: {
           <span className="who"><span className="nm">{name || T("common.name")}</span><span className="bb">{T("settings.profile.previewGreeting")}</span></span>
         </div>
       </section>
-      <div className="q-actions" style={{ paddingTop: 24, borderTop: "var(--q-hair) solid var(--q-line)" }}>
+      <div className="q-actions q-foot">
         <button className="q-btn" disabled={pending}>{T("common.save")}</button>
         {msg && <span className={msg.ok ? "q-muted" : "q-err"} role={msg.ok ? "status" : "alert"}>{msg.text}</span>}
       </div>

@@ -251,7 +251,7 @@ export default function ThemeEditor(p: {
           </details>
         </section>
 
-        <div className="q-actions" style={{ paddingTop: 24, borderTop: "var(--q-hair) solid var(--q-line)" }}>
+        <div className="q-actions q-foot">
           <button type="button" className="q-btn" disabled={pending || !dirty} aria-busy={pending} onClick={() => start(async () => {
             setErr(null); setMsg(null);
             const r = await p.saveTheme(JSON.stringify(t));

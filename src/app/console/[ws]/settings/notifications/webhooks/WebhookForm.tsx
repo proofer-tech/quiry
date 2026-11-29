@@ -306,7 +306,7 @@ export default function WebhookForm({ ws, site, siteId, id, initial, deliveries:
         </section>
       )}
 
-      <div className="q-actions" style={{ paddingTop: 24, borderTop: "var(--q-hair) solid var(--q-line)" }}>
+      <div className="q-actions q-foot">
         <button type="button" className="q-btn" onClick={save} disabled={busy}>{t(L, "common.save")}</button>
         <Link className="q-btn outline" href={back}>{t(L, "common.cancel")}</Link>
       </div>

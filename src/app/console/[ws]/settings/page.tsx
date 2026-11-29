@@ -83,7 +83,7 @@ export default async function General({ params, searchParams }: { params: Promis
             <input className="q-input" name="name" defaultValue={ctx.workspace.name} required maxLength={80} style={{ maxWidth: 400 }} />
           </label>
         </section>
-        <div className="q-actions" style={{ paddingTop: 24, borderTop: "var(--q-hair) solid var(--q-line)" }}><button className="q-btn">{T("common.save")}</button></div>
+        <div className="q-actions q-foot"><button className="q-btn">{T("common.save")}</button></div>
       </form>
       {ctx.can("workspace.export") && (
         <section className="q-sec">

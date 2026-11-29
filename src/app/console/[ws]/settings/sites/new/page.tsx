@@ -51,7 +51,7 @@ export default async function NewSite({ params, searchParams }: { params: Promis
           <label className="q-frow"><span className="lbl">{T("common.name")}</span><input className="q-input" name="name" placeholder={T("settings.widgets.namePlaceholder")} required maxLength={60} style={{ maxWidth: 400 }} /></label>
           <label className="q-frow top"><span className="lbl">{T("settings.widgets.allowedDomains")}</span><textarea className="q-textarea mono" name="origins" placeholder="https://example.com" /></label>
         </section>
-        <div className="q-actions" style={{ paddingTop: 24, borderTop: "var(--q-hair) solid var(--q-line)" }}>
+        <div className="q-actions q-foot">
           <button className="q-btn">{T("common.add")}</button>
           <Link href={`/console/${ws}/settings`} className="q-btn ghost">{T("common.cancel")}</Link>
         </div>

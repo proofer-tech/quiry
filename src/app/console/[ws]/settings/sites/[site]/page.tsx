@@ -203,7 +203,7 @@ export default async function SiteBasic({ params, searchParams }: { params: Prom
               </span>
             </label>
           </section>
-          {manage && <div className="q-actions" style={{ paddingTop: 24, borderTop: "var(--q-hair) solid var(--q-line)" }}><button className="q-btn">{T("common.save")}</button></div>}
+          {manage && <div className="q-actions q-foot"><button className="q-btn">{T("common.save")}</button></div>}
         </fieldset>
       </form>
       {manage && (
