@@ -1,0 +1,49 @@
+# Notifications
+
+Decide when and how customers and members are notified. Set the values for every site in **Settings > Workspace > Notifications**, and override them in a site's **Notifications** tab.
+
+What each member receives is not set here. Members choose that in [My notifications](/docs/my-notifications).
+
+## Notification intervals
+
+| Value | Meaning | Starts at |
+|---|---|---|
+| Customer notification delay after a reply | After a member replies, the customer is notified if they still have not read it when this time is up. Replies sent in between are bundled into one notification | 180 seconds |
+| Minimum gap between customer notifications | After one notification to a customer, the wait before the next | 1800 seconds |
+| Active viewing window | If the customer was looking at the widget within this time, the notification is postponed | 45 seconds |
+| Member notification batching window | Messages a customer sends in a row are grouped for this long and members are notified once | 60 seconds |
+
+A shorter delay tells customers sooner, but sends more email. If your team tends to answer in several short messages, leave the delay generous.
+
+**How to notify customers** is **Email** for now. Text messages are coming soon.
+
+## Outgoing notifications
+
+This is the list of notifications quiry sends. Turn each row on or off under **Enabled**.
+
+| Name | Sent when | Recipient |
+|---|---|---|
+| Member email notification | New conversation, customer message | Members |
+| Member browser notification | New conversation, customer message | Members |
+| Customer email notification | Member reply | Customer |
+
+In a site tab, each row is marked **Workspace** or **This site**. Notifications created on the workspace go out for conversations on every site, and those created on a site go out only for that site.
+
+## Send to other services with webhooks
+
+You can receive new conversations and customer messages in another service such as Slack.
+
+1. Select **Add webhook** (on the workspace, **Add webhook to all sites**).
+2. Under **Preset**, choose Slack, Discord, Google Chat, or Microsoft Teams. For a service not listed, choose **Custom**.
+3. Paste the webhook URL that service gave you.
+4. Save, then select **Send test** to confirm it actually arrives.
+
+- Turn off **Include the customer's name and contact info** to leave customer details out. Do this for channels many people can see.
+- With **Custom** you set the method, headers, query parameters, and body, and use **Insert variable** to add things like the customer's name or message. Use the **HMAC-SHA256 signature** if the receiving side needs to verify the sender.
+- **Recent deliveries** shows when each was sent, the result, and the response. If failures continue, check that the URL has not changed.
+
+## Notification email
+
+Set the **Sender name** and **Reply-to address** of notification emails to customers. When a customer replies directly to a notification email, it arrives at this address.
+
+Next: [Members and permission groups](/docs/members).

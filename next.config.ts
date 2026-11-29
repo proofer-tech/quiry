@@ -24,6 +24,8 @@ const config: NextConfig = {
     "/api/avatar/[id]": ["./public/avatars/**"],
     // 약관 본문(마크다운)을 런타임에 읽는 페이지
     "/terms": ["./src/legal/**"], "/terms/dpa": ["./src/legal/**"], "/privacy": ["./src/legal/**"], "/console/[ws]/settings/legal": ["./src/legal/**"],
+    // 매뉴얼 원고(마크다운)를 런타임에 읽는 페이지
+    "/docs/[[...slug]]": ["./src/manual/**"], "/en/docs/[[...slug]]": ["./src/manual/**"],
   },
   // 옛 주소(quiry.vercel.app)로 들어온 콘솔과 로그인만 quiry.me 로 보낸다.
   // 고객 사이트에 심어 둔 /w.js, /w/*, /api/* 와 메일에 나간 링크(/api/*)는 그대로 열린다.
