@@ -27,6 +27,7 @@ export function siteSettings(wsSettings: Obj | null | undefined, site: SiteRow |
 type Ws = { name: string; theme?: unknown };
 // 고객에게 보일 "누구" 한 벌. 사이트면 사이트 이름과 파비콘, 워크스페이스면 워크스페이스 이름과 로고.
 // customerView 가 받는 Ws 모양(name, theme.name, theme.logo.light, settings)으로 돌려준다.
+const wsLogo = (ws: Ws) => (ws.theme as { logo?: { light?: string | null } } | null)?.logo?.light ?? null;
 export function agentSubject(ws: Ws & { settings?: Obj | null }, site: SiteRow | null | undefined) {
   const settings = siteSettings(ws.settings, site);
   if (!site || site.agent_source === "workspace") {
@@ -34,7 +35,7 @@ export function agentSubject(ws: Ws & { settings?: Obj | null }, site: SiteRow |
     return { name: ws.name, theme: { name: ws.name, logo: { light: logo } }, settings };
   }
   const name = site.display_name?.trim() || site.name?.trim() || ws.name;
-  return { name: ws.name, theme: { name, logo: { light: site.favicon_url ?? null } }, settings };
+  return { name: ws.name, theme: { name, logo: { light: site.favicon_url || wsLogo(ws) } }, settings }; // 파비콘이 비면 워크스페이스 로고
 }
 
 // 메일 보내는 사람. 이름에 헤더를 깨는 글자는 뺀다
