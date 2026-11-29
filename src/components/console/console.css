@@ -541,8 +541,24 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 .q-ev p { margin: 4px 0 0; font-size: var(--q-fs-help); }
 .q-ev p em { font-style: normal; color: var(--q-ink-sub); }
 .q-ev time { margin-top: 4px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); font-variant-numeric: tabular-nums; }
-@media (max-width: 1100px) { .q-cd-two { grid-template-columns: minmax(0, 1fr); } .q-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 860px) { .q-cd-body { flex-direction: column; overflow-y: auto; } .q-cd-side { flex: none; border-right: 0; border-bottom: var(--q-line-w) solid var(--q-line); } .q-cd-pane { overflow: visible; } }
+/* 고객 상세 반응형: 1199 지표 2열과 문의/활동 1열, 1023 왼쪽 열 296px, 767 한 열 */
+@media (max-width: 1199px) { .q-cd-two { grid-template-columns: minmax(0, 1fr); } .q-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1023px) { .q-cd-side { flex-basis: 296px; } }
+@media (max-width: 767px) {
+  .q-cd-top { position: sticky; top: 0; z-index: 5; flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 8px; background: var(--q-surface); }
+  .q-cd-top > .q-muted { display: none; }
+  .q-cd-top .q-btn.icon { width: 44px; height: 44px; }
+  .q-cd-top h1 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .q-cd-top .end { flex: 0 0 100%; margin-left: 0; }
+  .q-cd-top .end > * { flex: 1; min-height: 44px; }
+  .q-cd-body { flex: none; flex-direction: column; overflow: visible; }
+  .q-cd-side { flex: none; overflow: visible; border-right: 0; border-bottom: var(--q-line-w) solid var(--q-line); padding: 16px 12px; }
+  .q-ckv { min-height: 44px; }
+  .q-cd-side .q-ok-mark .q-tip { display: none; }
+  .q-cd-side input, .q-cd-side textarea { font-size: 16px; }
+  .q-cd-tabs { padding: 0 12px; }
+  .q-cd-pane { overflow: visible; padding: 16px 12px calc(16px + env(safe-area-inset-bottom)); }
+}
 
 /* 테마 편집: 실제 위젯 위 끌어 놓기 */
 .q-presets { gap: 8px; flex-wrap: wrap; }
