@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db, must, rpc } from "./db";
 import { initialProfile } from "./avatar";
+import { signAvatar } from "./avatar-sign";
 import { accountLocale } from "./locale";
 import type { Locale } from "./i18n";
 
@@ -75,6 +76,7 @@ export async function requireAccount(wsSlug: string, next?: string): Promise<Con
 
   const keys = await rpc<string[] | { account_permissions: string }[]>("account_permissions", { p_account: user.id, p_ws: ws.id });
   const permissions = new Set((keys as unknown[]).map((k) => (typeof k === "string" ? k : (k as { account_permissions: string }).account_permissions)));
+  account = await signAvatar(account);
   return { account, locale: accountLocale(account.locale), workspace: ws, permissions, isOwner, can: (k) => isOwner || permissions.has(k) };
 }
 

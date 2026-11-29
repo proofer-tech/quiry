@@ -6,6 +6,7 @@ import { isLocale, t } from "@/lib/i18n";
 import { db, must } from "@/lib/db";
 import { requireAccount } from "@/lib/console-auth";
 import { isAnimal, isColor } from "@/lib/avatar";
+import { avatarPathOf, signAvatarUrl } from "@/lib/avatar-sign";
 
 type R = { ok?: true; error?: string; url?: string };
 const TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
@@ -22,7 +23,7 @@ export async function uploadAvatar(ws: string, f: FormData): Promise<R> {
   const path = `${ctx.account.id}/${Date.now()}.${ext}`;
   const up = await db().storage.from("avatars").upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false });
   if (up.error) return { error: t(L, "settings.validation.uploadFailed") };
-  return { ok: true, url: db().storage.from("avatars").getPublicUrl(path).data.publicUrl };
+  return { ok: true, url: (await signAvatarUrl(`storage:${path}`)) ?? undefined };
 }
 
 // 이름, 기본 그림, 배경색, 사진 저장. photo 는 쓸 사진 주소이고 비우면 기본 그림을 쓴다.
@@ -39,10 +40,12 @@ export async function saveProfile(ws: string, f: FormData): Promise<R> {
   if (!isLocale(locale)) return { error: t(L, "settings.profile.pickLanguage") };
   if (!isAnimal(animal) || !isColor(color)) return { error: t(L, "settings.profile.pickAvatar") };
   if (photo) {
-    const mine = db().storage.from("avatars").getPublicUrl(`${ctx.account.id}/`).data.publicUrl;
-    if (photo !== ctx.account.avatar_url && !photo.startsWith(mine)) return { error: t(L, "settings.profile.reuploadPhoto") };
+    // 내 폴더에 올린 사진(서명 주소로 받아도 경로로 되돌린다)이거나 지금 쓰는 외부 사진 주소만 받는다
+    const path = avatarPathOf(photo);
+    if (path ? !path.startsWith(`${ctx.account.id}/`) : photo !== ctx.account.avatar_url) return { error: t(L, "settings.profile.reuploadPhoto") };
   }
-  must(await db().from("accounts").update({ name, avatar_animal: animal, avatar_color: color, avatar_url: photo || null, locale }).eq("id", ctx.account.id).select("id"));
+  const photoPath = avatarPathOf(photo);
+  must(await db().from("accounts").update({ name, avatar_animal: animal, avatar_color: color, avatar_url: photoPath ? `storage:${photoPath}` : photo || null, locale }).eq("id", ctx.account.id).select("id"));
   // html lang 이 따라가도록 쿠키에도 심는다
   (await cookies()).set("q_locale", locale, { path: "/", maxAge: 31536000, sameSite: "lax" });
   revalidatePath(`/console/${ws}`, "layout");

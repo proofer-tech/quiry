@@ -2,7 +2,7 @@ import "server-only";
 import { db, must, type EventRow } from "../db";
 import { avatarMailUrl, loadMailCtx } from "../mail";
 import { customerView, readAgentDisplay } from "../agent-display";
-import { signLinkKey } from "../linkkey";
+import { createLinkToken } from "../linkkey";
 import { t, tn } from "../i18n";
 import { customerLocale } from "../locale";
 import {
@@ -122,7 +122,7 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
   }
   // 열쇠는 알림 받는 첫 식별자(이메일 우선)에 묶는다. 그 식별자가 지워지면 열쇠도 무효
   const keyId = ids.find((i) => i.kind === "email") ?? ids[0];
-  const key = keyId ? signLinkKey({ ws: ws.id, conv: convId, contact: conv.contact_id, kind: keyId.kind, value: keyId.value }) : undefined;
+  const key = keyId ? await createLinkToken({ ws: ws.id, conv: convId, contact: conv.contact_id, kind: keyId.kind, value: keyId.value }) : undefined;
   const mail = await loadMailCtx(ws.id, convId);
   // 받는 사람(고객) 언어: contacts.locale, 없으면 워크스페이스 위젯 언어(auto 는 ko)
   const cl = (await db().from("contacts").select("locale").eq("id", conv.contact_id).maybeSingle()).data as { locale: string | null } | null;

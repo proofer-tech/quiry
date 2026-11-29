@@ -7,6 +7,7 @@ import { audit, done, settingsCtx, str } from "@/lib/settings";
 import { Popover } from "@/components/console/Popover";
 import Avatar from "@/components/console/Avatar";
 import type { AvatarFields } from "@/lib/avatar";
+import { signAvatar } from "@/lib/avatar-sign";
 import { baseUrl } from "@/lib/base-url";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,7 @@ export default async function Members({ params, searchParams }: { params: Promis
     db().from("membership_groups").select("account_id,group_id").eq("workspace_id", W),
     db().from("invitations").select("id,email,group_ids,created_at,expires_at,accepted_at").eq("workspace_id", W).is("accepted_at", null).order("created_at", { ascending: false }),
   ]);
-  const mlist = must(members) as unknown as Member[];
+  const mlist = await Promise.all((must(members) as unknown as Member[]).map(async (x) => ({ ...x, account: await signAvatar(x.account) })));
   const glist = must(groups) as Group[];
   const gname = new Map(glist.map((g) => [g.id, g.name]));
   const byAcct = new Map<string, string[]>();

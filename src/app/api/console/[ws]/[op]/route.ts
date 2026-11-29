@@ -1,6 +1,7 @@
 import { assertCan, Forbidden, requireAccount } from "@/lib/console-auth";
 import { canReadAll } from "@/lib/console-data";
 import { db, must, rpc } from "@/lib/db";
+import { logProcessing } from "@/lib/processing-log";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
         must(await db().from("contacts").update(patch).eq("id", id).eq("workspace_id", ctx.workspace.id).select("id").single());
         await rpc("emit_event", { p_ws: ctx.workspace.id, p_type: "contact.updated", p_agg_type: "contact", p_agg_id: id,
           p_actor: { type: "operator", id: ctx.account.id }, p_payload: { contact_id: id, fields: Object.keys(patch), visibility: "internal" } });
+        await logProcessing(ctx, "contact.edit", { type: "contact", id }, { fields: Object.keys(patch) });
         return Response.json({ ok: true });
       }
       case "merge": {
@@ -80,6 +82,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
         const clash = ids.some((a) => a.contact_id === from && a.verified_at && ids.some((o) => o.contact_id === into && !o.verified_at && o.kind === a.kind && o.value === a.value));
         const [src, dst] = clash ? [into, from] : [from, into];
         await rpc("cmd_merge_contacts", { p_account: ctx.account.id, p_from: src, p_into: dst });
+        await logProcessing(ctx, "contact.merge", { type: "contact", id: dst }, { from: src });
         return Response.json({ ok: true, into: dst });
       }
     }

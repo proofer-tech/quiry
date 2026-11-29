@@ -5,6 +5,7 @@ import { requireAccount } from "@/lib/console-auth";
 import { contactDetail, membersOf, mergeCandidates } from "@/lib/console-data";
 import { contactOverview, fmtDuration, type Activity, type ConvCard } from "@/lib/crm-data";
 import { db } from "@/lib/db";
+import { logProcessing } from "@/lib/processing-log";
 import ContactEditor from "@/components/console/ContactEditor";
 import MergeButton from "@/components/console/MergeButton";
 import { deviceLabel, fmtFull, fmtShort, initial } from "@/components/console/fmt";
@@ -35,6 +36,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   ]);
   if (m.data?.merged_into) redirect(`/console/${ws}/contacts/${m.data.merged_into}`);
   if (!contact) return <div className="q-card q-shell"><div className="q-empty-page">{t(L, "console.contactDetail.notFound")}</div></div>;
+  await logProcessing(ctx, "contact.view", { type: "contact", id });
   const nameOf = (aid: string | null) => { if (!aid) return null; const x = members.find((y) => y.id === aid); return x?.name ?? x?.email ?? t(L, "console.common.memberFallback"); };
   const ov = await contactOverview(ctx, id, nameOf);
   const base = `/console/${ws}/contacts/${id}`;

@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { rpc } from "../db";
+import { logProcessing } from "../processing-log";
 import { t, type Locale } from "../i18n";
 import { requireAccount, requirePermission, type ConsoleCtx } from "../console-auth";
 
@@ -18,6 +19,8 @@ export async function audit(ctx: ConsoleCtx, type: string, aggType: string, aggI
     p_ws: ctx.workspace.id, p_type: type, p_agg_type: aggType, p_agg_id: aggId,
     p_actor: { type: "operator", id: ctx.account.id }, p_payload: { ...payload, visibility: "internal" },
   });
+  // 권한 부여와 변경은 처리 기록에도 남긴다(3년 보관)
+  if (/^(member\.(groups_assigned|removed|suspended|reactivated|invited)|permission_group\.)/.test(type)) await logProcessing(ctx, `permission.${type}`, { type: aggType, id: aggId }, payload);
 }
 
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");

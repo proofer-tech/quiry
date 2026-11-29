@@ -4,6 +4,7 @@ import { isLocale, t, tn } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
 import { currentUser } from "@/lib/console-auth";
 import { avatarView } from "@/lib/avatar";
+import { signAvatar } from "@/lib/avatar-sign";
 import { db } from "@/lib/db";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import "@/app/login/login.css";
@@ -45,7 +46,7 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
 
   const acc = (await db().from("accounts").select("name,email,avatar_url,avatar_animal,avatar_color").eq("id", user.id).maybeSingle()).data as
     { name: string | null; email: string; avatar_url: string | null; avatar_animal: string | null; avatar_color: string | null } | null;
-  const av = avatarView(acc);
+  const av = avatarView(await signAvatar(acc));
   const who = (
     <div className="who">
       {av.src && <img src={av.src} alt="" style={{ background: av.bg }} />}

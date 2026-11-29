@@ -1,11 +1,12 @@
 import "server-only";
-import { createHash, createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { db, must, rpc } from "./db";
-import { parseLinkKey } from "./linkkey";
+import { resolveLinkKey } from "./linkkey";
 import { mergeTheme, type Theme } from "./theme";
 import { sendMail, mailLayout, esc } from "./mail";
 import type { AvatarFields } from "./avatar";
 import { customerView } from "./agent-display";
+import { signAvatar } from "./avatar-sign";
 import { t } from "./i18n";
 import { widgetLocale } from "./locale";
 
@@ -70,7 +71,13 @@ export function verifyIdentityHash(secret: string, id: string, hash: string) {
 }
 
 // 확인 코드
-const hashCode = (code: string) => createHash("sha256").update(code).digest("hex");
+// 서버 비밀값을 쓰는 HMAC. 6자리 코드는 salt 없는 해시면 DB 유출 시 바로 역산되므로 비밀값이 필요하다.
+// 10분 만료(expires_at)와 5회 시도 제한은 checkVerification 이 강제한다. 비밀값은 출력하지 않는다.
+const hashCode = (code: string) => {
+  const s = process.env.QUIRY_LINK_SECRET || process.env.CRON_SECRET;
+  if (!s) throw new Error("link_secret_missing");
+  return createHmac("sha256", s).update(`verify:${code}`).digest("hex");
+};
 // lang: 요청의 Accept-Language. 위젯 언어가 auto 일 때 방문자 브라우저 언어로 코드 메일의 언어를 고른다
 export async function startVerification(v: Visitor, kind: "email" | "phone", value: string, lang?: string | null) {
   if (kind === "phone") throw new HttpError(400, "phone_verification_unavailable");
@@ -128,7 +135,7 @@ export async function myConversation(v: Visitor, id: string) {
   const ids = [...new Set(msgs.map((m) => m.sender_account_id).filter(Boolean))] as string[];
   const accs = ids.length ? (must(await db().from("accounts").select("id,name,avatar_url,avatar_animal,avatar_color").in("id", ids)) as ({ id: string; name: string | null } & AvatarFields)[]) : [];
   // 위젯에는 설정한 방식으로 바꾼 이름과 그림만 내린다(실명과 멤버 사진 주소는 방식에 따라 빠진다)
-  const ops = accs.map((a) => { const x = customerView(v.workspace, a, v.widget.theme_override); return { id: a.id, name: x.name, avatar_url: x.avatar, avatar_bg: x.bg, avatar_letter: x.letter }; });
+  const ops = (await Promise.all(accs.map((a) => signAvatar(a)))).map((a) => { const x = customerView(v.workspace, a, v.widget.theme_override); return { id: a.id, name: x.name, avatar_url: x.avatar, avatar_bg: x.bg, avatar_letter: x.letter }; });
   return { conversation: c, messages: msgs, operators: ops };
 }
 
@@ -140,7 +147,7 @@ export async function myIdentities(v: Visitor) {
 // 알림 링크 열쇠 확인. 서명 불량, 다른 워크스페이스나 문의, 연락처 불일치, 식별자 삭제는 모두 invalid(위젯 홈).
 // 만료면 expired + 이메일을 돌려 확인 화면을 채운다. 맞으면 이 기기를 그 연락처에 붙인다(이메일 확인을 마친 것과 같은 효과).
 export async function openByLinkKey(v: Visitor, convId: string, key: string) {
-  const k = parseLinkKey(key);
+  const k = await resolveLinkKey(key);
   if (!k || k.ws !== v.workspace.id || k.conv !== convId) return { status: "invalid" as const };
   const conv = must(await db().from("conversations").select("contact_id,workspace_id").eq("id", convId).maybeSingle()) as { contact_id: string; workspace_id: string } | null;
   if (!conv || conv.workspace_id !== k.ws || conv.contact_id !== k.contact) return { status: "invalid" as const };

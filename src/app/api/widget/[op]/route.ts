@@ -1,4 +1,5 @@
 import { customerView } from "@/lib/agent-display";
+import { signAvatar } from "@/lib/avatar-sign";
 import type { AvatarFields } from "@/lib/avatar";
 import { after } from "next/server";
 import { db, rpc } from "@/lib/db";
@@ -29,7 +30,7 @@ async function withTitles(v: Visitor, convs: Record<string, unknown>[]) {
   }
   const accIds = [...new Set(lastOp.values())];
   const { data: accs } = accIds.length ? await db().from("accounts").select("id,name,avatar_url,avatar_animal,avatar_color").in("id", accIds) : { data: [] as ({ id: string; name: string | null } & AvatarFields)[] };
-  const accOf = new Map((accs ?? []).map((a) => [a.id, a]));
+  const accOf = new Map(await Promise.all((accs ?? []).map(async (a) => [a.id, await signAvatar(a)] as const)));
   return convs.map((c) => {
     const a = accOf.get(lastOp.get(c.id as string) ?? "");
     const x = a ? customerView(v.workspace, a, v.widget.theme_override) : null;
