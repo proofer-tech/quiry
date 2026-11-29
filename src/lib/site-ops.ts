@@ -26,6 +26,8 @@ const SPECS: Record<string, { perm: string; spec: S.Spec; cols?: Record<string, 
   "site-intro": { perm: SITE_KEY, spec: { intro_title: S.text(S.INTRO_TITLE_MAX), intro_body: S.text(S.INTRO_BODY_MAX) } },
   // 사이트 > 알림: 시간 기본값, 고객에게 보내는 방법, 알림 메일
   "site-notify": { perm: NOTIFY_KEY, spec: { notify_operator: S.parseOperatorNotify, notify_contact: S.parseContactNotify, mail_from_name: S.mailFromName, mail_reply_to: S.mailReplyTo } },
+  // 사이트 > 기본: quiry 앱 문의함에 표시(끄면 앱 문의함과 서비스 서랍에서만 빠진다)
+  "site-app": { perm: SITE_KEY, spec: { show_in_app: S.bool } },
   // 사이트 > 설치: 허용 도메인
   "site-origins": { perm: SITE_KEY, spec: { allowed_origins: S.parseOrigins } },
 };

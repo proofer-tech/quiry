@@ -1,5 +1,6 @@
 import { HttpError, fail } from "@/lib/widget";
 import { addEmail, authCustomer, logout, myEmails, sendCode, verifyLogin, type DeviceRef } from "@/lib/customer";
+import { drawer, getLastSeen, inbox, setLastSeen } from "@/lib/customer-inbox";
 import { clearCookies, sessionCookies } from "@/lib/customer-core";
 
 export const dynamic = "force-dynamic";
@@ -11,13 +12,19 @@ const devicesOf = (v: unknown): DeviceRef[] => (Array.isArray(v) ? v : []).slice
 const withCookies = (res: Response, cookies: string[]) => { for (const c of cookies) res.headers.append("Set-Cookie", c); return res; };
 const secure = (req: Request) => new URL(req.url).protocol === "https:";
 
-// 고객 계정 API(/c/ 앱용). 로그인 코드: POST login-code, login-verify. 세션: GET me, POST logout. 이메일 추가: POST email-code, email-verify
+// 고객 계정 API(/c/ 앱용). 문의함: GET inbox?site=&view=unread, GET drawer, GET last, POST last-seen. 로그인 코드: POST login-code, login-verify. 세션: GET me, POST logout. 이메일 추가: POST email-code, email-verify
 export async function GET(req: Request, { params }: { params: Promise<{ op: string }> }) {
   try {
     const { op } = await params;
-    if (op !== "me") throw new HttpError(404, "not_found");
     const s = await authCustomer(req);
-    return Response.json({ emails: await myEmails(s) });
+    const u = new URL(req.url).searchParams;
+    switch (op) {
+      case "me": return Response.json({ emails: await myEmails(s) });
+      case "inbox": return Response.json({ conversations: await inbox(s, { site: u.get("site"), view: u.get("view") }) });
+      case "drawer": return Response.json({ sites: await drawer(s) });
+      case "last": return Response.json({ conversation_id: await getLastSeen(s) });
+      default: throw new HttpError(404, "not_found");
+    }
   } catch (e) { return fail(e); }
 }
 
@@ -41,6 +48,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         const r = await addEmail(await authCustomer(req), str(b.email), str(b.code, 20), devicesOf(b.devices));
         return Response.json({ ok: true, ...r });
       }
+      case "last-seen":
+        await setLastSeen(await authCustomer(req), str(b.conversation_id, 40));
+        return Response.json({ ok: true });
       case "logout": {
         // 쿠키가 없거나 이미 끝난 세션이어도 쿠키는 지운다
         const s = await authCustomer(req).catch(() => null);

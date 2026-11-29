@@ -1,0 +1,41 @@
+import "server-only";
+import { db, must } from "./db";
+import { HttpError } from "./widget";
+import { buildDrawer, buildInbox, type CustomerSessionLike, type InboxConv, type InboxSite } from "./customer-core";
+
+const CONV_COLS = "id,workspace_id,widget_id,status,last_message_at,last_message_preview,last_message_sender,contact_unread_count";
+const SITE_COLS = "id,workspace_id,key,name,display_name,favicon_url,show_in_app,business_hours";
+
+// 이 계정의 문의 전부: 확인한 이메일 전부로 남긴 연락처와 로그인 때 합친 연락처의 문의(사이트와 워크스페이스를 가로지른다)
+async function load(s: CustomerSessionLike) {
+  const emails = (must(await db().from("customer_emails").select("email").eq("account_id", s.accountId)) as { email: string }[]).map((e) => e.email);
+  const merged = (must(await db().from("customer_contacts").select("contact_id").eq("account_id", s.accountId)) as { contact_id: string }[]).map((r) => r.contact_id);
+  const byMail = emails.length ? (must(await db().from("contact_identities").select("contact_id").eq("kind", "email").in("value", emails)) as { contact_id: string }[]).map((r) => r.contact_id) : [];
+  const ids = [...new Set([...merged, ...byMail])];
+  if (!ids.length) return { convs: [] as InboxConv[], sites: [] as InboxSite[] };
+  // ponytail: 최근 500건만. 한 고객의 문의가 그보다 많아지면 커서 페이지로 바꾼다
+  const convs = must(await db().from("conversations").select(CONV_COLS).in("contact_id", ids).order("last_message_at", { ascending: false }).limit(500)) as InboxConv[];
+  const wids = [...new Set(convs.map((c) => c.widget_id).filter(Boolean))];
+  const sites = wids.length ? (must(await db().from("widgets").select(SITE_COLS).in("id", wids)) as InboxSite[]) : [];
+  return { convs, sites };
+}
+
+export async function inbox(s: CustomerSessionLike, o: { site?: string | null; view?: string | null }) {
+  const { convs, sites } = await load(s);
+  return buildInbox(convs, sites, o);
+}
+export async function drawer(s: CustomerSessionLike) {
+  const { convs, sites } = await load(s);
+  return buildDrawer(convs, sites);
+}
+
+// 마지막으로 본 문의. 내 문의가 아니거나 표시를 끈 사이트의 문의는 기록하지 않는다
+export async function setLastSeen(s: CustomerSessionLike, convId: string) {
+  const { convs, sites } = await load(s);
+  if (!buildInbox(convs, sites).some((c) => c.id === convId)) throw new HttpError(404, "conversation_not_found");
+  must(await db().from("customer_last_seen").upsert({ account_id: s.accountId, conversation_id: convId, updated_at: new Date().toISOString() }).select("account_id").single());
+}
+export async function getLastSeen(s: CustomerSessionLike) {
+  const r = must(await db().from("customer_last_seen").select("conversation_id").eq("account_id", s.accountId).maybeSingle()) as { conversation_id: string | null } | null;
+  return r?.conversation_id ?? null;
+}

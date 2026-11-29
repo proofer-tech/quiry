@@ -14,6 +14,7 @@ export const httpUrl = (v: unknown) => {
   const s = text(2048)(v);
   return s === null || (s !== undefined && /^https?:\/\/\S+$/i.test(s)) ? s : undefined;
 };
+export const bool = (v: unknown) => (typeof v === "boolean" ? v : undefined);
 export const displayName = (v: unknown) => text(60)(v);
 export const mailFromName = (v: unknown) => { const s = text(60)(v); return typeof s === "string" && /[<>"\\\r\n,;:@]/.test(s) ? undefined : s; };
 export const mailReplyTo = (v: unknown) => {

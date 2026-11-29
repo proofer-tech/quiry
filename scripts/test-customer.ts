@@ -33,3 +33,20 @@ const ids = [{ contact_id: "c1", kind: "email", value: "A@x.com" }, { contact_id
 assert.deepEqual(pickMergeable(["c1", "c2", "c3"], ids, "a@x.com"), ["c1"]); // c2 다른 이메일, c3 이메일 아님, c9 이 기기 것 아님
 assert.deepEqual(pickMergeable(["c2"], ids, "a@x.com"), []);
 console.log("customer: ok");
+
+// 문의함: 같은 이메일로 두 사이트에 남긴 문의가 둘 다 나오고, 한쪽 표시를 끄면 그쪽이 빠진다
+import { buildDrawer, buildInbox, isOpenNow, type InboxConv, type InboxSite } from "../src/lib/customer-core";
+const H = { tz: "Asia/Seoul", days: [0, 1, 2, 3, 4, 5, 6], start: "09:00", end: "18:00" };
+const site = (id: string, show = true, hours = H): InboxSite => ({ id, workspace_id: "w" + id, key: "k" + id, name: "N" + id, display_name: null, favicon_url: null, show_in_app: show, business_hours: hours });
+const cv = (id: string, widget_id: string, at: string, unread = 0, status = "open"): InboxConv => ({ id, workspace_id: "w" + widget_id, widget_id, status, last_message_at: at, last_message_preview: null, last_message_sender: null, contact_unread_count: unread });
+const cs = [cv("a", "A", "2026-11-01T00:00:00Z", 2), cv("b", "B", "2026-11-03T00:00:00Z"), cv("c", "A", "2026-11-02T00:00:00Z", 0, "closed")];
+assert.deepEqual(buildInbox(cs, [site("A"), site("B")]).map((c) => c.id), ["b", "c", "a"]); // 최근순 한 목록, 두 사이트 모두
+assert.deepEqual(buildInbox(cs, [site("A"), site("B")], { site: "A" }).map((c) => c.id), ["c", "a"]);
+assert.deepEqual(buildInbox(cs, [site("A"), site("B")], { view: "unread" }).map((c) => c.id), ["a"]);
+assert.deepEqual(buildInbox(cs, [site("A"), site("B", false)]).map((c) => c.id), ["c", "a"]); // B 표시 끔
+assert.deepEqual(buildInbox(cs, [site("A")]).map((c) => c.id), ["c", "a"]); // 사이트 정보 없는 문의는 뺀다
+const d = buildDrawer(cs, [site("A"), site("B", false)], Date.parse("2026-11-02T03:00:00Z")); // 서울 12시
+assert.equal(d.length, 1); assert.deepEqual([d[0].site_id, d[0].unread, d[0].active, d[0].closed, d[0].open_now], ["A", 2, 1, 1, true]);
+assert.equal(isOpenNow(H, Date.parse("2026-11-02T10:00:00Z")), false); // 서울 19시
+assert.equal(isOpenNow({ ...H, days: [1] }, Date.parse("2026-11-01T03:00:00Z")), false); // 일요일
+console.log("inbox: ok");

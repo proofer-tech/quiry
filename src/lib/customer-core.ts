@@ -47,3 +47,43 @@ export function pickMergeable(deviceContactIds: string[], identities: { contact_
   const want = email.trim().toLowerCase();
   return [...new Set(identities.filter((i) => i.kind === "email" && i.value.toLowerCase() === want && mine.has(i.contact_id)).map((i) => i.contact_id))];
 }
+
+// ---- 문의함(/c/) 순수 규칙 ----
+export type CustomerSessionLike = { id: string; accountId: string };
+export type InboxConv = { id: string; workspace_id: string; widget_id: string; status: string; last_message_at: string; last_message_preview: string | null; last_message_sender: string | null; contact_unread_count: number };
+export type InboxSite = { id: string; workspace_id: string; key: string; name: string; display_name: string | null; favicon_url: string | null; show_in_app: boolean; business_hours: Hours | null };
+export type Hours = { tz: string; days: number[]; start: string; end: string };
+
+// 표시를 끈 사이트의 문의는 빼고(사이트 정보가 없는 문의도 뺀다) 최근순으로 모은다. site 로 거르고, view=unread 면 새 답변만 준다
+export function buildInbox(convs: InboxConv[], sites: InboxSite[], o: { site?: string | null; view?: string | null } = {}) {
+  const shown = new Map(sites.filter((s) => s.show_in_app).map((s) => [s.id, s]));
+  return convs
+    .filter((c) => shown.has(c.widget_id) && (!o.site || c.widget_id === o.site) && (o.view !== "unread" || c.contact_unread_count > 0))
+    .sort((a, b) => Date.parse(b.last_message_at) - Date.parse(a.last_message_at))
+    .map((c) => ({ ...c, site_name: shown.get(c.widget_id)!.display_name || shown.get(c.widget_id)!.name }));
+}
+
+// 운영 중 여부: 사이트 운영 시간(요일, 시작과 끝, 시간대) 안이면 true
+export function isOpenNow(h: Hours | null, now = Date.now()): boolean {
+  if (!h) return false;
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: h.tz, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now).map((x) => [x.type, x.value]));
+    const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday);
+    const hm = `${p.hour}:${p.minute}`;
+    return h.days.includes(day) && hm >= h.start && hm < h.end;
+  } catch { return false; }
+}
+
+// 서비스 서랍: 사이트별로 진행 중(open, snoozed)과 종료(closed) 묶음, 새 답변 수, 운영 중 여부. 표시를 끈 사이트는 없다
+export function buildDrawer(convs: InboxConv[], sites: InboxSite[], now = Date.now()) {
+  const list = buildInbox(convs, sites);
+  return sites.filter((s) => s.show_in_app && list.some((c) => c.widget_id === s.id)).map((s) => {
+    const mine = list.filter((c) => c.widget_id === s.id);
+    return {
+      site_id: s.id, workspace_id: s.workspace_id, key: s.key, name: s.display_name || s.name, favicon_url: s.favicon_url,
+      open_now: isOpenNow(s.business_hours, now),
+      unread: mine.reduce((n, c) => n + (c.contact_unread_count > 0 ? c.contact_unread_count : 0), 0),
+      active: mine.filter((c) => c.status !== "closed").length, closed: mine.filter((c) => c.status === "closed").length,
+    };
+  });
+}
