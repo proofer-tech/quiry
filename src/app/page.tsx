@@ -52,8 +52,10 @@ export default async function Home() {
             <a href="#faq">{T("nav.faq")}</a>
           </nav>
           <span className="sp" />
-          <a className="btn line sm" href="/login">{T("nav.login")}</a>
-          <OpenWidget spot="landing-header" className="btn sm">{T("nav.contact")}</OpenWidget>
+          <div className="acts">
+            <a className="btn line sm" href="/login">{T("nav.login")}</a>
+            <OpenWidget spot="landing-header" className="btn sm">{T("nav.contact")}</OpenWidget>
+          </div>
         </div>
       </header>
 
