@@ -427,11 +427,9 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
 function PoweredBy({ ws, preview }: { ws: string; preview: boolean }) {
   const { t } = useT();
   const href = `https://quiry.me/?utm_source=widget&utm_medium=footer&utm_campaign=${encodeURIComponent(ws)}`;
-  const [lead, cta] = t("widget.home.poweredBy").split(" · ");
-  const [pre, post] = lead.split("quiry");
   return (
     <a className="qw-powered" href={href} target="_blank" rel="noopener" onClick={preview ? (e) => e.preventDefault() : undefined}>
-      <span>{pre}<img src="/brand/quiry-wordmark.svg" alt="quiry" height={20} className="wm" />{post} · <span className="cta">{cta}</span></span>
+      <span><img src="/brand/quiry-wordmark.svg" alt="quiry" height={20} className="wm" /> <span className="cta">{t("widget.home.poweredBy")}</span></span>
     </a>
   );
 }

@@ -149,7 +149,7 @@ export const ko: Record<string, string> = {
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:317 | Home card heading; shows the latest open conversation.
   "widget.home.openConversationsTitle": "진행 중인 문의",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:345, src/app/w/[ws]/[widget]/WidgetApp.tsx:466 | Link on home (no conversations) and at the bottom of the list screen; opens the verify (recover) flow.
-  "widget.home.poweredBy": "quiry CRM · 우리 사이트에도 추가하기",
+  "widget.home.poweredBy": "우리 서비스에도 추가하기",
   "widget.home.recoverLink": "다른 기기에서 남긴 문의 불러오기",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:414 | Sender name in the home conversation row when the last message is from the customer.
   "widget.home.sentByMe": "내가 보낸 문의",
@@ -1581,7 +1581,7 @@ export const ko: Record<string, string> = {
   // src/lib/notify/adapters/email.ts, src/lib/notify/adapters/email.ts:46, 50 | customer (polite). Primary button. Plain-text version reuses it as '<label>: {url}'.
   "mail.customerReply.button": "대화 이어가기",
   // src/lib/notify/adapters/email.ts, src/lib/notify/adapters/email.ts:47, 50 | customer (polite). Footer note; also last paragraph of the plain-text version.
-  "mail.customerReply.footNote": "{site} 에서 남긴 문의에 답변이 와서 보내 드려요. 이 메일에 바로 답장하면 전달되지 않아요.",
+  "mail.customerReply.footNote": "{site}에서 남긴 문의에 답변이 와서 보내 드려요. 이 메일에 바로 답장하면 전달되지 않아요.",
   // src/lib/notify/adapters/email.ts:45 | customer (polite). Card footer hint next to the site favicon; {site} is a host name.
   "mail.customerReply.hint": "{site} 문의",
   // src/lib/notify/adapters/email.ts, src/lib/notify/adapters/email.ts:40, 50 | customer (polite). Shown under the last 3 reply bubbles when more replies exist.
@@ -1622,7 +1622,7 @@ export const ko: Record<string, string> = {
   "mail.auth.login.subject": "quiry 로그인 링크",
   "mail.auth.login.preheader": "버튼을 누르면 바로 콘솔이 열려요. 15분 동안 쓸 수 있어요.",
   "mail.auth.login.title": "quiry 콘솔에 로그인하세요",
-  "mail.auth.login.lead": "{email} 로 로그인을 요청했어요. 아래 버튼을 누르면 바로 콘솔이 열려요. 로그인을 요청한 브라우저에서 눌러 주세요.",
+  "mail.auth.login.lead": "{email}로 로그인을 요청했어요. 아래 버튼을 누르면 바로 콘솔이 열려요. 로그인을 요청한 브라우저에서 눌러 주세요.",
   "mail.auth.login.hint": "15분 동안 쓸 수 있어요",
   "mail.auth.login.button": "로그인",
   "mail.auth.login.footNote": "로그인을 요청하지 않았다면 이 메일은 무시해 주세요. 링크를 다른 사람에게 보내지 마세요.",
@@ -1630,7 +1630,7 @@ export const ko: Record<string, string> = {
   "mail.auth.change.subject": "quiry 이메일 주소를 확인해 주세요",
   "mail.auth.change.preheader": "확인하면 로그인과 알림에 이 주소를 써요.",
   "mail.auth.change.title": "새 이메일 주소를 확인해 주세요",
-  "mail.auth.change.lead": "quiry 계정의 이메일을 {email} 에서 {newEmail} 로 바꾸려고 해요. 확인하면 로그인과 알림 메일에 새 주소를 써요.",
+  "mail.auth.change.lead": "quiry 계정의 이메일을 {email}에서 {newEmail}로 바꾸려고 해요. 확인하면 로그인과 알림 메일에 새 주소를 써요.",
   "mail.auth.change.hint": "확인 전까지는 지금 주소를 그대로 써요",
   "mail.auth.change.button": "새 주소 확인",
   "mail.auth.change.footNote": "바꾸려고 한 적이 없다면 이 메일은 무시해 주세요. 주소는 바뀌지 않아요.",
@@ -1823,7 +1823,7 @@ export const ko: Record<string, string> = {
   "login.first": "처음이신가요?",
   "login.attach": "우리 사이트에 quiry 붙이기",
   "login.sent.title": "메일을 확인하세요",
-  "login.sent.desc": "{email} 로 로그인 링크를 보냈어요. 링크를 누르면 바로 콘솔이 열려요.",
+  "login.sent.desc": "{email}로 로그인 링크를 보냈어요. 링크를 누르면 바로 콘솔이 열려요.",
   "login.sent.tips": "메일이 안 보이면 스팸함도 확인해 주세요. 링크는 이 브라우저에서 열어야 바로 로그인돼요.",
   "login.sent.notCame": "메일이 오지 않았나요?",
   "login.sent.resend": "다시 보내기",
@@ -2003,7 +2003,7 @@ export const en: Record<string, string> = {
   "widget.home.newConversation": "Start a new conversation",
   "widget.home.notVerified": "Not verified",
   "widget.home.openConversationsTitle": "Open conversations",
-  "widget.home.poweredBy": "quiry CRM · Add it to your site",
+  "widget.home.poweredBy": "Add it to your service",
   "widget.home.recoverLink": "Load conversations from another device",
   "widget.home.sentByMe": "You",
   "widget.home.statusAway": "Away",
