@@ -2,6 +2,7 @@ import Link from "next/link";
 import "./c.css";
 import { appCtx, initialOf, toneOf } from "./data";
 import AppNav from "./AppNav";
+import SignedOut from "./SignedOut";
 import ServiceFilter from "./ServiceFilter";
 import { buildDrawer, buildInbox } from "@/lib/customer-core";
 import { loadAccount } from "@/lib/customer-inbox";
@@ -10,10 +11,10 @@ import { INTL_LOCALE, t } from "@/lib/i18n";
 export const dynamic = "force-dynamic";
 
 // 고객 앱 문의함(MobileHome): 최근순 한 목록, 서비스 셀렉트, 하단 탭. ?site= 로 서비스를, ?view=unread 로 새 답변만 건다
-// 로그아웃 상태 화면은 별도 티켓(2812dc0a)이 이 자리에서 이어 붙인다
+// 로그아웃 상태는 SignedOut(MobileSignedOut, MobileSignInVerify)
 export default async function CHome({ searchParams }: { searchParams: Promise<{ site?: string; view?: string }> }) {
   const { s, L } = await appCtx();
-  if (!s) return <main style={{ minHeight: "100dvh", background: "#F6F7FA" }} />;
+  if (!s) return <SignedOut L={L} />;
   const sp = await searchParams;
   const view = sp.view === "unread" ? "unread" : "";
   const { convs, sites } = await loadAccount(s);
