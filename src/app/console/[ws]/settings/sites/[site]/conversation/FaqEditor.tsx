@@ -10,12 +10,12 @@ const Svg = ({ d, fill }: { d: string; fill?: boolean }) => (
 );
 const GRIP = [[9, 6], [15, 6], [9, 12], [15, 12], [9, 18], [15, 18]];
 
-// 위젯별 FAQ 편집. 펼친 항목만 편집하고 순서는 손잡이를 끌거나 위 아래 화살표 키로 바꾼다.
-export default function FaqEditor({ ws, widgetId, initial, manage, locale }: { ws: string; widgetId: string; initial: Faq; manage: boolean; locale: Locale }) {
+// 위젯별 FAQ 편집(widgetId 가 없으면 워크스페이스 기본값). 펼친 항목만 편집하고 순서는 손잡이를 끌거나 위 아래 화살표 키로 바꾼다.
+export default function FaqEditor({ ws, widgetId, initial, manage, locale }: { ws: string; widgetId?: string; initial: Faq; manage: boolean; locale: Locale }) {
   const [items, setItems] = useState<Faq>(initial);
   const [open, setOpen] = useState<number | null>(null);
   const [drag, setDrag] = useState<number | null>(null);
-  const { state, save: post, reset } = useSaveState(ws, "widget-faq");
+  const { state, save: post, reset } = useSaveState(ws, widgetId ? "widget-faq" : "ws-faq");
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const grips = useRef<(HTMLButtonElement | null)[]>([]);
   const focusAt = useRef<number | null>(null);
@@ -30,7 +30,7 @@ export default function FaqEditor({ ws, widgetId, initial, manage, locale }: { w
   };
   const edit = (i: number, p: Partial<Faq[number]>) => { setItems(items.map((x, j) => (j === i ? { ...x, ...p } : x))); reset(); };
 
-  const save = () => post<{ faq: Faq }>({ widget_id: widgetId, faq: items.filter((x) => x.q.trim() || x.a.trim()) }, (r) => { setItems(r.faq); setOpen(null); });
+  const save = () => post<{ faq: Faq }>({ ...(widgetId ? { widget_id: widgetId } : {}), faq: items.filter((x) => x.q.trim() || x.a.trim()) }, (r) => { setItems(r.faq); setOpen(null); });
 
   return (
     <section className="q-sec" aria-labelledby="faq-h">

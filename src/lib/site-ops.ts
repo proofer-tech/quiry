@@ -1,5 +1,5 @@
 import "server-only";
-import { assertCanSite } from "./site-scope";
+import { assertCanSite, Forbidden } from "./site-scope";
 import type { ConsoleCtx } from "./console-auth";
 import { db, rpc } from "./db";
 import { randomBytes } from "node:crypto";
@@ -55,6 +55,22 @@ async function patchSite(ctx: ConsoleCtx, id: string, patch: Record<string, unkn
 // 이 op 가 아니면 null(route 가 다음 case 로 진행)
 export async function siteOp(ctx: ConsoleCtx, op: string, b: Record<string, unknown>): Promise<SiteResult | null> {
   const id = uuid(b.site_id) ?? uuid(b.widget_id); // 옛 widget-faq 호출은 widget_id 로 온다
+
+  // 워크스페이스 기본값(새 대화): 따르는 사이트에 바로 반영되고 따로 둔 사이트는 그대로다. 권한은 워크스페이스 설정 화면과 같다
+  if (op === "ws-intro" || op === "ws-faq") {
+    if (!ctx.can("workspace.settings")) throw new Forbidden("workspace.settings");
+    const built = op === "ws-faq"
+      ? (() => { const faq = parseFaq(b.faq); return faq ? { patch: { faq } } : { bad: "faq" }; })()
+      : S.buildPatch(b, { intro_title: S.text(S.INTRO_TITLE_MAX), intro_body: S.text(S.INTRO_BODY_MAX) });
+    if ("bad" in built) return err(400, "bad_request");
+    const r = await db().from("workspaces").update(built.patch).eq("id", ctx.workspace.id).select("id").maybeSingle();
+    if (r.error) throw r.error;
+    if (!r.data) return err(404, "not_found");
+    await purgeWidgetConfig(ctx.workspace.slug);
+    await rpc("emit_event", { p_ws: ctx.workspace.id, p_type: "workspace.settings_updated", p_agg_type: "workspace", p_agg_id: ctx.workspace.id,
+      p_actor: { type: "operator", id: ctx.account.id }, p_payload: { keys: Object.keys(built.patch), visibility: "internal" } });
+    return ok(op === "ws-faq" ? { faq: built.patch.faq } : {});
+  }
 
   if (op === "site-add") {
     await assertCanSite(ctx, SITE_KEY, null); // 특정 사이트가 없으니 모든 사이트 범위 그룹만

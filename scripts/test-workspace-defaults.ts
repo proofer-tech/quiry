@@ -27,6 +27,7 @@ const srv = createServer((req, res) => {
       const or = u.searchParams.get("or"), m = or && /widget_id\.eq\.([^,)]+)/.exec(or);
       return json(adapters.filter((a) => !or || a.widget_id === null || a.widget_id === m?.[1]));
     }
+    if (last === "workspaces" && req.method === "PATCH") { Object.assign(wsRow, JSON.parse(raw)); return json({ id: "wA" }); }
     if (last === "workspaces") return json(wsRow);
     if (last === "widgets" && req.method === "PATCH") { Object.assign(widgets[ID1], JSON.parse(raw)); return json({ id: ID1, key: "k" }); }
     if (last === "widgets") return json(one ? widgets[ID1] : [widgets[ID1]]);
@@ -104,5 +105,15 @@ assert.equal(await status("site.manage", "launcher"), 403, "디자인 섹션은 
 assert.equal(await status("site.design", "launcher"), 200);
 assert.equal(await status("site.design", "mail"), 403, "나머지 섹션은 site.design 으로 안 된다");
 assert.equal(await status("site.manage", "mail"), 200);
+// ---- 워크스페이스 새 대화 기본값 ----
+const bigFaq = Array.from({ length: 6 }, (_, i) => ({ q: `q${i}`, a: "a" }));
+assert.equal((await siteOp(ctx, "ws-faq", { faq: bigFaq }))?.status, 400, "FAQ 검증은 widget_faq_valid 와 같다(5개 초과 거부)");
+assert.equal((await siteOp(ctx, "ws-faq", { faq: [{ q: "질문", a: "" }] }))?.status, 400);
+assert.equal((await siteOp(ctx, "ws-faq", { faq: [{ q: " 질문 ", a: "답" }] }))?.status, 200);
+assert.deepEqual(wsRow.faq, [{ q: "질문", a: "답" }]);
+assert.equal((await siteOp(ctx, "ws-intro", { intro_title: "제목", intro_body: "내용" }))?.status, 200);
+assert.equal(wsRow.intro_title, "제목");
+assert.equal((await siteOp(ctx, "ws-intro", { intro_title: "x".repeat(81) }))?.status, 400);
+assert.equal(await siteOp({ ...(ctx as object), can: () => false } as never, "ws-intro", { intro_title: "z" }).then((r) => r?.status, () => 403), 403, "권한이 없으면 저장이 막힌다");
 srv.close();
 console.log("test-workspace-defaults: ok");
