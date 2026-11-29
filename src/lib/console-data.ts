@@ -16,7 +16,7 @@ export type ConvRow = {
   id: string; status: Status; contact_id: string; widget_id: string | null; assignee_account_id: string | null;
   last_message_at: string; last_message_preview: string | null; last_message_sender: string | null;
   operator_unread_count: number; snoozed_until: string | null; source: string;
-  contact_label: string; widget_key: string | null;
+  contact_label: string; widget_key: string | null; contact_avatar: { avatar_animal: string | null; avatar_color: string | null };
 };
 
 export type Identity = { kind: string; value: string; verified_at: string | null; display: string };
@@ -105,16 +105,16 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   if (!canReadAny(ctx)) return [] as ConvRow[];
   const scope = await convScope(ctx);
   let q = scope.apply(db().from("conversations")
-    .select("id,status,contact_id,widget_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,contacts!inner(name,merged_into),widgets(key)"))
+    .select("id,status,contact_id,widget_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,contacts!inner(name,merged_into,avatar_animal,avatar_color),widgets(key)"))
     .eq("workspace_id", ctx.workspace.id).eq("status", o.status)
     .order("last_message_at", { ascending: false }).limit(100);
   if (o.filter === "mine") q = q.eq("assignee_account_id", ctx.account.id);
   if (o.filter === "unassigned") q = q.is("assignee_account_id", null);
   if (o.filter === "unread") q = q.gt("operator_unread_count", 0);
   if (o.widget) q = q.eq("widget_id", o.widget);
-  const rows = must(await q) as unknown as (Omit<ConvRow, "contact_label" | "widget_key"> & { contacts: { name: string | null }; widgets: { key: string } | null })[];
+  const rows = must(await q) as unknown as (Omit<ConvRow, "contact_label" | "widget_key" | "contact_avatar"> & { contacts: { name: string | null; avatar_animal: string | null; avatar_color: string | null }; widgets: { key: string } | null })[];
   const ids = await identitiesOf(ctx, [...new Set(rows.map((r) => r.contact_id))]);
-  let out = rows.map(({ contacts, widgets, ...r }) => ({ ...r, contact_label: labelOf(contacts?.name ?? null, ids.get(r.contact_id), ctx.locale), widget_key: widgets?.key ?? null }));
+  let out = rows.map(({ contacts, widgets, ...r }) => ({ ...r, contact_label: labelOf(contacts?.name ?? null, ids.get(r.contact_id), ctx.locale), contact_avatar: { avatar_animal: contacts?.avatar_animal ?? null, avatar_color: contacts?.avatar_color ?? null }, widget_key: widgets?.key ?? null }));
   if (o.q) { const s = o.q.toLowerCase(); out = out.filter((r) => r.contact_label.toLowerCase().includes(s) || (r.last_message_preview ?? "").toLowerCase().includes(s)); }
   return out;
 }
@@ -158,9 +158,9 @@ async function contactNotices(conversationId: string) {
 }
 
 export async function contactDetail(ctx: ConsoleCtx, contactId: string) {
-  const c = must(await db().from("contacts").select("id,name,memo,external_id,last_seen_at,created_at,merged_into,source")
+  const c = must(await db().from("contacts").select("id,name,memo,external_id,last_seen_at,created_at,merged_into,source,avatar_animal,avatar_color")
     .eq("id", contactId).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
-    { id: string; name: string | null; memo: string | null; external_id: string | null; last_seen_at: string | null; created_at: string; merged_into: string | null; source: string } | null;
+    { id: string; name: string | null; memo: string | null; external_id: string | null; last_seen_at: string | null; created_at: string; merged_into: string | null; source: string; avatar_animal: string | null; avatar_color: string | null } | null;
   if (!c) return null;
   const cs = await contactScope(ctx);
   if (cs && !cs.has(c.id)) return null;
@@ -174,7 +174,7 @@ export async function contactDetail(ctx: ConsoleCtx, contactId: string) {
 }
 
 export async function listContacts(ctx: ConsoleCtx, q?: string | null) {
-  let query = db().from("contacts").select("id,name,last_seen_at,created_at,source").eq("workspace_id", ctx.workspace.id)
+  let query = db().from("contacts").select("id,name,last_seen_at,created_at,source,avatar_animal,avatar_color").eq("workspace_id", ctx.workspace.id)
     .is("merged_into", null).order("last_seen_at", { ascending: false, nullsFirst: false }).limit(200);
   let matchIds: string[] | null = null;
   if (q && q.trim()) {
@@ -188,7 +188,7 @@ export async function listContacts(ctx: ConsoleCtx, q?: string | null) {
     query = query.in("id", matchIds);
   }
   const cs = await contactScope(ctx);
-  const rows = (must(await query) as { id: string; name: string | null; last_seen_at: string | null; created_at: string; source: string }[]).filter((r) => !cs || cs.has(r.id));
+  const rows = (must(await query) as { id: string; name: string | null; last_seen_at: string | null; created_at: string; source: string; avatar_animal: string | null; avatar_color: string | null }[]).filter((r) => !cs || cs.has(r.id));
   const ids = await identitiesOf(ctx, rows.map((r) => r.id));
   const convCounts = rows.length
     ? (must(await db().from("conversations").select("contact_id").in("contact_id", rows.map((r) => r.id))) as { contact_id: string }[])

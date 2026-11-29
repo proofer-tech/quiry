@@ -1,11 +1,12 @@
 import Link from "next/link";
 import ContactEditor from "./ContactEditor";
+import Avatar from "./Avatar";
 import Icon from "./Icon";
 import { t, tn, type Locale } from "@/lib/i18n";
 import { deviceLabel, fmtFull, fmtShort, initial } from "./fmt";
 
 type Contact = {
-  id: string; name: string | null; memo: string | null; label: string; external_id: string | null; last_seen_at: string | null; created_at: string; source: string;
+  id: string; name: string | null; memo: string | null; label: string; external_id: string | null; last_seen_at: string | null; created_at: string; source: string; avatar_animal?: string | null; avatar_color?: string | null;
   identities: { kind: string; display: string; verified_at: string | null }[];
   devices: { id: string; user_agent: string | null; last_active_at: string | null; panel_open: boolean }[];
   conversations: { id: string; status: string; last_message_at: string; last_message_preview: string | null }[];
@@ -30,7 +31,7 @@ export default function ContactPanel({ ws, contact, currentConversation, convers
     <aside className="q-panel" aria-label={t(locale, "console.common.customerDetails")}>
       {(() => {
         const body = (<>
-          <span className="q-av lg" aria-hidden="true">{initial(contact.label)}</span>
+          <Avatar who={contact} label={contact.label} size="lg" />
           <div style={{ minWidth: 0 }}>
             <strong>{contact.label}</strong>
             <small>{tn(locale, "console.contactPanel.summary", contact.conversations.length, { date: fmtShort(contact.created_at, locale) })}</small>

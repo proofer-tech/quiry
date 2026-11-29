@@ -5,6 +5,7 @@ import { requireAccount } from "@/lib/console-auth";
 import { membersOf } from "@/lib/console-data";
 import { contactsIndex, savedSearches, sitesOf, VIEWS, fmtDuration, type ContactQuery } from "@/lib/crm-data";
 import { fmtShort, initial } from "@/components/console/fmt";
+import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
 import { ContactsBodySkeleton, ContactsSideSkeleton } from "@/components/console/Skeleton";
@@ -206,7 +207,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                     <tr key={r.id}>
                       <td className="c-who">
                         <Link href={`/console/${ws}/contacts/${r.id}`} className="q-who">
-                          <span className={`q-av sm${initial(r.label) === "?" ? " muted" : ""}`} aria-hidden="true">{initial(r.label)}</span>
+                          <Avatar who={r} label={r.label} />
                           <span className="q-who-t"><b>{r.label}</b>{sub && sub !== r.label && <small>{sub}</small>}</span>
                         </Link>
                       </td>

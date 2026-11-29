@@ -8,6 +8,7 @@ import {
   canReadAll, canReadAny, conversationDetail, counts, listConversations, membersOf, widgetsOf, type Filter, type Status,
 } from "@/lib/console-data";
 import { fmtShort, initial } from "@/components/console/fmt";
+import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
 import LegalNotice from "@/components/console/LegalNotice";
@@ -169,7 +170,7 @@ async function List({ ctx, sp, filter, status, href }: { ctx: Ctx; sp: SP; filte
         const assignee = r.assignee_account_id ? nameOf(r.assignee_account_id) ?? t(L, "console.common.assignee") : t(L, "console.common.unassigned");
         return (
           <Link key={r.id} href={href({ c: r.id })} className={`q-item${unread ? " unread" : ""}`} aria-current={sp.c === r.id ? "true" : undefined}>
-            <span className="q-av" aria-hidden="true">{initial(r.contact_label)}</span>
+            <Avatar who={r.contact_avatar} label={r.contact_label} size="" />
             <span className="q-item-body">
               <span className="q-item-top">
                 <span className="who">{r.contact_label}</span>

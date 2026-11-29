@@ -16,7 +16,7 @@ type Conv = {
 };
 
 export type ContactRow = {
-  id: string; name: string | null; label: string; source: string; created_at: string; last_seen_at: string | null;
+  id: string; name: string | null; avatar_animal?: string | null; avatar_color?: string | null; label: string; source: string; created_at: string; last_seen_at: string | null;
   identities: Identity[];
   firstSeen: string; total: number; open: number; snoozed: number; closed: number;
   lastConvAt: string | null; waitingSince: string | null;
@@ -94,8 +94,8 @@ export const VIEWS = [
 ] as const;
 
 export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
-  const contacts = must(await db().from("contacts").select("id,name,source,created_at,last_seen_at").eq("workspace_id", ctx.workspace.id)
-    .is("merged_into", null).limit(2000)) as { id: string; name: string | null; source: string; created_at: string; last_seen_at: string | null }[];
+  const contacts = must(await db().from("contacts").select("id,name,source,created_at,last_seen_at,avatar_animal,avatar_color").eq("workspace_id", ctx.workspace.id)
+    .is("merged_into", null).limit(2000)) as { id: string; name: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null }[];
   const cs = await contactScope(ctx);
   if (cs) contacts.splice(0, contacts.length, ...contacts.filter((c) => cs.has(c.id)));
   const live = new Set(contacts.map((c) => c.id));
