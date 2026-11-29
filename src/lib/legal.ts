@@ -18,7 +18,7 @@ export const LEGAL = {
   /** 개인정보 처리방침 시행일 "YYYY-MM-DD". 비어 있으면 /privacy 는 초안이고 처리방침 링크와 고지, 설정 메뉴가 숨는다 */
   privacyEffectiveDate: "2026-11-30",
   /** 이용약관과 처리위탁 약관 시행일. 비어 있으면 /terms, /terms/dpa 는 초안이고 로그인 동의 한 줄, 동의 기록과 안내, 바닥 이용약관 링크가 숨는다 */
-  termsEffectiveDate: "",
+  termsEffectiveDate: "2026-11-30",
   /** 개인정보 보호책임자 표시(이름, 직책) */
   officer: "임한솔, 대표이사",
   email: "hsol@proofer.tech",
