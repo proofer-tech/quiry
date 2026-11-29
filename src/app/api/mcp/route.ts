@@ -4,6 +4,7 @@ import { sha256 } from "@/lib/settings";
 import { registerContacts } from "@/lib/mcp/contacts";
 import { registerConversations } from "@/lib/mcp/conversations";
 import { registerEvents } from "@/lib/mcp/events";
+import { registerExport } from "@/lib/mcp/export";
 import type { Tok } from "@/lib/mcp/guard";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +38,7 @@ const handler = createMcpHandler(
     registerConversations(server);
     registerContacts(server);
     registerEvents(server);
+    registerExport(server);
   },
   { serverInfo: { name: "quiry", version: "2.0.0" } },
 );

@@ -1967,6 +1967,24 @@ export const ko: Record<string, string> = {
   "mcp.assign.title": "담당자 지정",
   // src/app/api/mcp/route.ts:24 | MCP client (member's AI tool). Tool error text; {permission} is a permission key like conversation.read.all.
   "mcp.error.permissionDenied": "이 토큰에 {permission} 권한이 없습니다",
+  // src/lib/mcp/export.ts | MCP client. Tool title (export_workspace).
+  "mcp.exportWorkspace.title": "워크스페이스 내보내기",
+  // src/lib/mcp/export.ts | MCP client. Tool description; {cap} is a character count.
+  "mcp.exportWorkspace.description": "워크스페이스의 고객, 연락처, 문의, 메시지를 JSON 으로 내보냅니다. 응답은 {cap}자까지이고 넘으면 큰 표부터 앞쪽 행만 남기며 truncated 가 true 가 됩니다. total 과 included 로 빠진 양을 알 수 있습니다. 처리 기록이 남습니다.",
+  // src/lib/mcp/export.ts | MCP client. Tool title (export_contacts_csv).
+  "mcp.exportContactsCsv.title": "고객 CSV 내보내기",
+  // src/lib/mcp/export.ts | MCP client. Tool description; {cap} is a character count.
+  "mcp.exportContactsCsv.description": "고객 목록을 CSV 로 내보냅니다. 응답은 {cap}자까지이고 넘으면 줄 단위로 잘리며 안내 문장이 뒤에 붙습니다. 처리 기록이 남습니다.",
+  // src/lib/mcp/export.ts | MCP client. Note after a truncated CSV; {cap} chars, {total} customers.
+  "mcp.export.truncated": "CSV 가 {cap}자에서 잘렸습니다. 전체 고객 수는 {total}명입니다. 전체가 필요하면 콘솔에서 내려받으세요.",
+  // src/lib/mcp/export.ts | MCP client. Tool title (set_presence).
+  "mcp.setPresence.title": "대화 보는 중 표시",
+  // src/lib/mcp/export.ts | MCP client. Tool description.
+  "mcp.setPresence.description": "내가 이 문의를 보고 있다고 표시합니다. 20초마다 다시 부르지 않으면 사라집니다. 이 사이에 고객 답장 알림이 늦춰집니다.",
+  // src/lib/mcp/export.ts | MCP client. Tool title (clear_presence).
+  "mcp.clearPresence.title": "대화 보는 중 표시 해제",
+  // src/lib/mcp/export.ts | MCP client. Tool description.
+  "mcp.clearPresence.description": "이 문의를 보고 있다는 표시를 지웁니다.",
   // src/lib/mcp/guard.ts | MCP client. Tool error text for a missing or out-of-scope conversation or customer.
   "mcp.error.notFound": "찾을 수 없습니다",
   // src/app/api/mcp/route.ts:160 | MCP client. Tool description.
@@ -3444,6 +3462,15 @@ export const en: Record<string, string> = {
   "mcp.getContact.title": "View customer",
   "mcp.getConversation.description": "All messages in one conversation (including internal notes) and its customer. If mark_read is true, marks it as read for the token owner.",
   "mcp.getConversation.title": "View conversation",
+  "mcp.exportWorkspace.title": "Export workspace",
+  "mcp.exportWorkspace.description": "Exports the workspace's customers, identities, conversations and messages as JSON. The response is capped at {cap} characters; beyond that the largest tables keep only their first rows and truncated is true. total and included show how much was left out. Leaves a processing-log entry.",
+  "mcp.exportContactsCsv.title": "Export customers CSV",
+  "mcp.exportContactsCsv.description": "Exports the customer list as CSV. The response is capped at {cap} characters; beyond that it is cut at a line boundary and a note follows. Leaves a processing-log entry.",
+  "mcp.export.truncated": "The CSV was cut at {cap} characters. The workspace has {total} customers in total. Download from the console if you need everything.",
+  "mcp.setPresence.title": "Mark viewing",
+  "mcp.setPresence.description": "Marks that you are viewing this conversation. It expires unless called again within about 20 seconds. Customer-reply notifications are delayed meanwhile.",
+  "mcp.clearPresence.title": "Clear viewing mark",
+  "mcp.clearPresence.description": "Clears the mark that you are viewing this conversation.",
   "mcp.listConversations.description": "Lists conversations. Conversations with messages operators haven't read come first, then by most recent message.",
   "mcp.listConversations.param.since": "ISO timestamp. Only conversations with messages after this time",
   "mcp.listConversations.param.assignedToMe": "Only conversations assigned to the token owner.",
