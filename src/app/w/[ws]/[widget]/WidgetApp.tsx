@@ -365,6 +365,7 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
                 <button className="qw-link" onClick={() => setView({ name: "recover" })}>{t("widget.home.recoverLink")}</button>
               </div>
             )}
+            <PoweredBy ws={ws} preview={preview} />
           </main>
         </>
       )}
@@ -419,6 +420,20 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
           save={async (value) => { await addIdentity("email", value); setView({ name: "home" }); }} />
       )}
     </div>
+  );
+}
+
+// 요금제로 끌 수 있게 컴포넌트 하나로 둔다. iframe 안이라 새 탭으로만 연다.
+function PoweredBy({ ws, preview }: { ws: string; preview: boolean }) {
+  const { t } = useT();
+  const href = `https://quiry.me/?utm_source=widget&utm_medium=footer&utm_campaign=${encodeURIComponent(ws)}`;
+  const [lead, cta] = t("widget.home.poweredBy").split(" · ");
+  const [pre, post] = lead.split("quiry");
+  return (
+    <a className="qw-powered" href={href} target="_blank" rel="noopener" onClick={preview ? (e) => e.preventDefault() : undefined}>
+      <span className="mk" aria-hidden="true">q</span>
+      <span>{pre}<b>quiry</b>{post} · <span className="cta">{cta}</span></span>
+    </a>
   );
 }
 
