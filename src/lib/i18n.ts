@@ -470,6 +470,13 @@ export const ko: Record<string, string> = {
   // src/components/console/ContactPanel.tsx:59, src/app/console/[ws]/contacts/page.tsx:23, src/app/console/[ws]/contacts/page.tsx:201, src/app/console/[ws]/contacts/[id]/page.tsx:99 | Contact panel row label, source facet option, source table cell, source chip
   "console.common.widget": "위젯",
   "console.common.site": "사이트",
+  "console.compose.attach": "파일 첨부",
+  "console.compose.attachRemove": "{name} 빼기",
+  "console.compose.attachUploading": "올리는 중",
+  "console.compose.attachTooBig": "파일은 {size}MB까지 보낼 수 있어요.",
+  "console.compose.attachTooMany": "한 번에 {count}개까지 보낼 수 있어요.",
+  "console.compose.attachBadType": "보낼 수 없는 형식이에요.",
+  "console.compose.attachFailed": "올리지 못했어요. 다시 시도해 주세요.",
   // src/components/console/ConversationView.tsx:184, src/components/console/Skeleton.tsx:61 | {enter}/{shift} are <kbd>Enter</kbd>/<kbd>Shift</kbd> elements; currently separate JSX text nodes
   "console.compose.hint": "{enter} 보내기 · {shift}+{enter} 줄바꿈",
   // src/components/console/ConversationView.tsx:184, src/components/console/Skeleton.tsx:61 | Appended after ' · ' when both reply and note are allowed; {tab} is <kbd>Tab</kbd>
@@ -2838,6 +2845,13 @@ export const en: Record<string, string> = {
   "widget.verify.resendCode": "Resend code",
   "widget.verify.spamHint": "Can't find the email? Check your spam folder.",
   "widget.verify.verifyEmailTitle": "Verify email",
+  "console.compose.attach": "Attach files",
+  "console.compose.attachRemove": "Remove {name}",
+  "console.compose.attachUploading": "Uploading",
+  "console.compose.attachTooBig": "Files can be up to {size}MB.",
+  "console.compose.attachTooMany": "You can send up to {count} at a time.",
+  "console.compose.attachBadType": "This file type can't be sent.",
+  "console.compose.attachFailed": "Couldn't upload. Try again.",
   // ---- console ----
   "console.common.assignee": "Assignee",
   "console.common.channelTalk": "Channel Talk",

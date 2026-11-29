@@ -5,11 +5,12 @@ import type { Attachment } from "./attachments";
 import { ATTACHMENT_LIMITS, UploadError, checkCount, checkFile, safeFileName, attachmentPathOk } from "./attachment-rules";
 export { safeFileName, attachmentPathOk };
 
+// 저장 키는 ASCII 만 받는다(Supabase storage 가 한글 키를 거부한다). 사람이 읽는 이름은 첨부의 name 에 따로 남는다.
 // attachments 버킷은 비공개다. 경로는 <워크스페이스>/<대화>/<uuid>-<안전한 파일 이름>이고, 화면에는 서명 주소(10분)로만 내려간다.
 export const ATTACHMENT_TTL_SEC = 600;
 
 export const attachmentPath = (ws: string, conversation: string, name: string) =>
-  `${ws}/${conversation}/${randomUUID()}-${safeFileName(name)}`;
+  `${ws}/${conversation}/${randomUUID()}-${safeFileName(name).replace(/[^A-Za-z0-9._-]+/g, "_")}`;
 
 // 썸네일은 Supabase 이미지 변환(서명 주소에 transform)으로 만든다. 서버에 이미지 라이브러리를 더하지 않고, 캐시는 CDN 이 맡는다.
 // ponytail: 이미지 변환은 Supabase Pro 이상 기능이다. 쓸 수 없으면 원본 주소로 돌려준다.
@@ -67,7 +68,7 @@ export async function storeAttachments(ws: string, conversation: string, files: 
   for (const { f, buf, type, mime } of checked) {
     const path = attachmentPath(ws, conversation, f.name);
     const r = await db().storage.from("attachments").upload(path, buf, { contentType: mime, upsert: false });
-    if (r.error) throw new Error("upload_failed");
+    if (r.error) throw new Error(`upload_failed: ${r.error.message}`);
     out.push({ type, path, name: safeFileName(f.name), size: f.size, mime } as Attachment);
   }
   return out;

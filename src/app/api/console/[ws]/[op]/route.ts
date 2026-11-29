@@ -44,18 +44,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
       case "upload":
       case "attachment-url":
         if (!conv) break;
-        await canConv("conversation.reply");
+        await canConv(b.kind === "note" ? "conversation.note" : "conversation.reply");
         if (op === "upload") return Response.json({ attachments: await storeAttachments(ctx.workspace.id, conv, files) });
         return Response.json({ url: await signForConversation(ctx.workspace.id, conv, b.path, b.thumb === true || b.thumb === "1") });
       case "send": {
         const kind = b.kind === "note" ? "note" : "message";
         await canConv(kind === "note" ? "conversation.note" : "conversation.reply");
         // 첨부만 보내면 body 는 첨부 요약 평문이다(목록, 이메일, 알림, 웹훅, MCP 가 body 를 그대로 쓴다)
-        const files = kind === "note" ? [] : clientAttachments(b.attachments, ctx.workspace.id);
+        const files = clientAttachments(b.attachments, ctx.workspace.id);
         const text = str(b.body)?.trim() ?? "";
         const body = text || (files ? attachmentSummary(files) : "");
         if (!conv || !body || !files) return Response.json({ error: "bad_request" }, { status: 400 });
-        const atts: Attachment[] = kind === "note" ? [] : [...(await linkAttachments(text)), ...files];
+        const atts: Attachment[] = kind === "note" ? files : [...(await linkAttachments(text)), ...files];
         return Response.json(await rpc("cmd_operator_send", { p_account: ctx.account.id, p_conversation: conv, p_body: body, p_kind: kind, p_attachments: atts }));
       }
       case "read":

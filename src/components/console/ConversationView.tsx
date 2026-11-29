@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { consoleApi } from "./api";
+import { ATTACHMENT_LIMITS } from "@/lib/attachment-rules";
+import { consoleApi, uploadAttachment } from "./api";
 import { Popover } from "./Popover";
 import { t as tr, tn as trn, type Locale } from "@/lib/i18n";
 import { fmtDay, fmtFull, fmtTime, initial, tjsx } from "./fmt";
@@ -54,6 +55,11 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
   const [actKey, setActKey] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
   const [lb, setLb] = useState<{ list: ImgAtt[]; i: number; from: HTMLElement } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  // 보내기 전 첨부 줄: 고르는 즉시 올리고, 올린 것만 보낸다
+  type Pend = { id: number; name: string; ratio: number; att?: Attachment; error?: string };
+  const [pend, setPend] = useState<Pend[]>([]);
+  const pendId = useRef(0);
   const nameOf = (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? t("console.common.memberFallback"); };
 
   // 열면 읽음 처리, 보는 동안 20초마다 접속 신호
@@ -84,7 +90,30 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
   });
   const act = (key: string, op: string, body: Record<string, unknown>) => { setActKey(key); run(startAct, op, body); };
 
-  const send = () => { const body = text.trim(); if (body) run(startSend, "send", { body, kind: mode }, () => setText("")); };
+  const uploading = pend.some((p) => !p.att && !p.error);
+  const ready = pend.filter((p) => p.att).map((p) => p.att as Attachment);
+  const patch = (id: number, v: Partial<Pend>) => setPend((l) => l.map((p) => (p.id === id ? { ...p, ...v } : p)));
+  const addFiles = (list: File[]) => {
+    setErr(null);
+    const room = ATTACHMENT_LIMITS.maxPerMessage - pend.length;
+    if (list.length > room) setErr(t("console.compose.attachTooMany", { count: ATTACHMENT_LIMITS.maxPerMessage }));
+    list.slice(0, Math.max(room, 0)).forEach((f) => {
+      const id = ++pendId.current;
+      if (f.size > ATTACHMENT_LIMITS.maxBytes) { setPend((l) => [...l, { id, name: f.name, ratio: 0, error: "file_too_large" }]); setErr(t("console.compose.attachTooBig", { size: ATTACHMENT_LIMITS.maxBytes / 1048576 })); return; }
+      setPend((l) => [...l, { id, name: f.name, ratio: 0 }]);
+      uploadAttachment(ws, c.id, mode, f, (ratio) => patch(id, { ratio }))
+        .then((att) => patch(id, { att, ratio: 1 }))
+        .catch((e: Error) => {
+          setPend((l) => l.filter((p) => p.id !== id));
+          setErr(e.message === "unsupported_type" ? t("console.compose.attachBadType") : e.message === "file_too_large" ? t("console.compose.attachTooBig", { size: ATTACHMENT_LIMITS.maxBytes / 1048576 }) : t("console.compose.attachFailed"));
+        });
+    });
+  };
+  const canSend = !uploading && (!!text.trim() || ready.length > 0);
+  const send = () => {
+    const body = text.trim();
+    if (canSend) run(startSend, "send", { body, kind: mode, attachments: ready }, () => { setText(""); setPend([]); });
+  };
   const others = detail.viewers.filter((v) => v !== me);
   const verified = detail.contact?.identities.find((i) => i.verified_at);
   const entries: Entry[] = [
@@ -190,7 +219,9 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
 
       <div className="q-compose-wrap">
         {perms.reply || perms.note ? (
-          <div className={`q-compose${mode === "note" ? " note" : ""}`}>
+          <div className={`q-compose${mode === "note" ? " note" : ""}`}
+            onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
+            onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); addFiles([...e.dataTransfer.files]); } }}>
             <div className="q-tabs" role="tablist" aria-label={t("console.compose.targetLabel")}>
               {perms.reply && <button type="button" role="tab" className="q-tab" aria-selected={mode === "message"} onClick={() => setMode("message")}>{t("console.compose.replyTab")}</button>}
               {perms.note && <button type="button" role="tab" className="q-tab" aria-selected={mode === "note"} onClick={() => setMode("note")}>{t("console.compose.internalNote")}</button>}
@@ -199,17 +230,31 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
             <textarea id={`compose-${c.id}`} rows={2} value={text} maxLength={8000}
               placeholder={mode === "note" ? t("console.compose.notePlaceholder") : t("console.compose.replyPlaceholder", { name: who })}
               onChange={(e) => setText(e.target.value)}
+              onPaste={(e) => { const fs = [...e.clipboardData.files]; if (fs.length) { e.preventDefault(); addFiles(fs); } }}
               onKeyDown={(e) => {
                 if (e.nativeEvent.isComposing) return;
                 if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
                 else if (e.key === "Escape") e.currentTarget.blur();
                 else if (e.key === "Tab" && !e.shiftKey && perms.reply && perms.note) { e.preventDefault(); setMode(mode === "note" ? "message" : "note"); }
               }} />
+            {pend.length > 0 && (
+              <ul className="q-pend" aria-label={t("console.compose.attach")}>
+                {pend.map((p) => (
+                  <li key={p.id} className="q-pend-item">
+                    <Icon name="file" /><span className="q-pend-name">{p.name}</span>
+                    {!p.att && !p.error && <progress className="q-pend-bar" max={1} value={p.ratio} aria-label={t("console.compose.attachUploading")} />}
+                    <button type="button" className="q-pend-x" aria-label={t("console.compose.attachRemove", { name: p.name })} onClick={() => setPend((l) => l.filter((x) => x.id !== p.id))}><Icon name="x" /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="q-compose-foot">
               {err
                 ? <span className="q-err" role="alert"><Icon name="alert" />{err}</span>
                 : <span className="hint">{tjsx(t("console.compose.hint"), { enter: <kbd className="q-kbd">Enter</kbd>, shift: <kbd className="q-kbd">Shift</kbd> })}{perms.reply && perms.note && <> · {tjsx(t("console.compose.hintSwitch"), { tab: <kbd className="q-kbd">Tab</kbd> })}</>}</span>}
-              <button className="q-btn" disabled={sending || !text.trim()} aria-busy={sending} onClick={send}>{sending ? t("common.sending") : mode === "note" ? t("console.compose.saveNote") : t("common.send")}</button>
+              <input ref={fileRef} type="file" multiple hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ""; }} />
+              <button type="button" className="q-clip" aria-label={t("console.compose.attach")} title={t("console.compose.attach")} disabled={pend.length >= ATTACHMENT_LIMITS.maxPerMessage} onClick={() => fileRef.current?.click()}><Icon name="clip" /></button>
+              <button className="q-btn" disabled={sending || !canSend} aria-busy={sending} onClick={send}>{sending ? t("common.sending") : mode === "note" ? t("console.compose.saveNote") : t("common.send")}</button>
             </div>
           </div>
         ) : <p className="q-note">{t("console.compose.noPermission")}</p>}
