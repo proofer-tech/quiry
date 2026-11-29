@@ -135,7 +135,7 @@ export function ContactsBodySkeleton({ locale = "ko" }: { locale?: Locale }) {
 }
 
 // 고객 상세(뒤로 가기와 탭 이름은 그대로)
-export function ContactDetailSkeleton({ ws, locale = "ko" }: { ws: string; locale?: Locale }) {
+export function ContactDetailSkeleton({ locale = "ko" }: { locale?: Locale }) {
   const Tile = ({ a }: { a: number }) => <div className="q-kpi" aria-hidden="true"><Sk t w={40} /><Sk w={a} h={20} /><Sk t w={96} /></div>;
   const Conv = ({ a }: { a: number }) => (
     <div className="q-citem" aria-hidden="true"><Sk c w={8} h={8} style={{ marginTop: 6 }} /><Col><Row><Sk w={a} /><span style={{ flex: 1 }} /><Sk t w={36} /></Row><Sk w="70%" /><Sk t w={120} /></Col></div>
@@ -144,7 +144,7 @@ export function ContactDetailSkeleton({ ws, locale = "ko" }: { ws: string; local
     <Late>
       <div className="q-card q-shell q-cdetail">
         <header className="q-cd-top">
-          <a href={`/console/${ws}/contacts`} className="q-btn ghost icon" aria-label={t(locale, "console.contactDetail.back")}>&lsaquo;</a>
+          <a href="." className="q-btn ghost icon" aria-label={t(locale, "console.contactDetail.back")}>&lsaquo;</a>
           <span className="q-muted">{t(locale, "console.contacts.title")}</span><span className="q-muted" aria-hidden="true">/</span><Sk w={88} h={20} />
         </header>
         <div className="q-cd-body">
