@@ -204,6 +204,41 @@ export default function LandingMotion() {
       raf = requestAnimationFrame(step);
       return () => { cancelAnimationFrame(raf); off.forEach((f) => f()); root.style.cursor = ""; };
     };
+    /* 모바일 푸른선(960 이하): 장면 영역 왼쪽 여백을 따라 내려오다 장면 3 위에서 리본으로 묶이고 끝난다 */
+    {
+      const scenes = $<HTMLElement>(".scenes"), sc3 = $$(".scenes .scene")[2];
+      const mm = matchMedia("(max-width:960px)");
+      if (scenes && sc3) {
+        const NS = "http://www.w3.org/2000/svg";
+        const el = document.createElementNS(NS, "svg");
+        el.setAttribute("class", "m-thread"); el.setAttribute("aria-hidden", "true");
+        const mk = (c: string) => { const q = document.createElementNS(NS, "path"); q.setAttribute("class", c); q.setAttribute("pathLength", "1"); el.appendChild(q); return q; };
+        const rope = mk("rope"), bow = mk("bow");
+        scenes.prepend(el);
+        let H = 0, bowOn = false, bowAnim: Animation | null = null;
+        const build = () => {
+          const gap = parseFloat(getComputedStyle(sc3).marginTop) || 72;
+          H = sc3.offsetTop - gap * .5; // 매듭 중심 높이: 장면 2와 3 사이 빈틈의 한가운데
+          const W = scenes.clientWidth + 48, cx = W / 2, L = Math.min(56, W / 6);
+          el.setAttribute("width", String(W)); el.setAttribute("height", String(sc3.offsetTop));
+          rope.setAttribute("d", `M12 0 V${H - 80} C12 ${H - 30} ${cx - L * 1.6} ${H} ${cx} ${H}`);
+          bow.setAttribute("d", `M${cx} ${H} C${cx - L * 1.4} ${H - 30} ${cx - L * 1.4} ${H + 30} ${cx} ${H} C${cx + L * 1.4} ${H - 30} ${cx + L * 1.4} ${H + 30} ${cx} ${H} M${cx} ${H} C${cx - 6} ${H + 14} ${cx - L * .5} ${H + 22} ${cx - L * .7} ${H + 26} M${cx} ${H} C${cx + 6} ${H + 14} ${cx + L * .5} ${H + 22} ${cx + L * .7} ${H + 26}`);
+        };
+        const draw = () => {
+          if (!mm.matches) return;
+          const top = scenes.getBoundingClientRect().top;
+          const p = reduce ? 1 : Math.max(0, Math.min(1, ((innerHeight || 800) * .72 - top) / H));
+          rope.style.strokeDashoffset = String(1 - p);
+          if (p >= 1 && !bowOn) { bowOn = true; bowAnim = anim(bow, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 700, easing: EASE, fill: "backwards" }); }
+          if (bowOn) bow.style.strokeDashoffset = "0";
+        };
+        const all = () => { build(); draw(); };
+        bow.style.strokeDashoffset = reduce ? "0" : "1";
+        all();
+        on(window, "scroll", draw, { passive: true }); on(window, "resize", all); on(mm, "change", all);
+        offs.push(() => { bowAnim?.cancel(); el.remove(); });
+      }
+    }
     const sync = () => { stopThread(); stopThread = mq.matches ? startThread() : () => {}; };
     sync();
     on(mq, "change", sync);
