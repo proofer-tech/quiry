@@ -10,6 +10,11 @@ const Svg = ({ d, fill }: { d: string; fill?: boolean }) => (
 );
 const GRIP = [[9, 6], [15, 6], [9, 12], [15, 12], [9, 18], [15, 18]];
 
+// 사이트 탭은 InheritSection 이 제목을 그리므로 개수만 보이고, 워크스페이스 화면은 자기 섹션과 제목을 그린다
+const Wrap = ({ site, title, count, children }: { site: boolean; title: string; count: string; children: React.ReactNode }) => site
+  ? <div style={{ display: "flex", flexDirection: "column", gap: 16 }}><span className="q-muted">{count}</span>{children}</div>
+  : <section className="q-sec" aria-labelledby="faq-h"><h2 id="faq-h">{title} <span className="q-muted" style={{ fontWeight: 400 }}>{count}</span></h2>{children}</section>;
+
 // 위젯별 FAQ 편집(widgetId 가 없으면 워크스페이스 기본값). 펼친 항목만 편집하고 순서는 손잡이를 끌거나 위 아래 화살표 키로 바꾼다.
 export default function FaqEditor({ ws, widgetId, initial, manage, locale }: { ws: string; widgetId?: string; initial: Faq; manage: boolean; locale: Locale }) {
   const [items, setItems] = useState<Faq>(initial);
@@ -33,19 +38,7 @@ export default function FaqEditor({ ws, widgetId, initial, manage, locale }: { w
   const save = () => post<{ faq: Faq }>({ ...(widgetId ? { widget_id: widgetId } : {}), faq: items.filter((x) => x.q.trim() || x.a.trim()) }, (r) => { setItems(r.faq); setOpen(null); });
 
   return (
-    <section className="q-sec" aria-labelledby="faq-h">
-      <div className="q-sech">
-        <h2 id="faq-h">{T("settings.widgets.faqTitle")} <span className="q-muted" style={{ fontWeight: 400 }}>{items.length}/{FAQ_MAX}</span></h2>
-        {manage && (
-          <span className="tipw q-tipr">
-            <button type="button" className="q-btn outline xs" disabled={full} aria-describedby={full ? "faq-tip" : undefined}
-              onClick={() => { setItems([...items, { q: "", a: "" }]); setOpen(items.length); reset(); }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{T("settings.widgets.faqAdd")}
-            </button>
-            {full && <span className="tip" role="tooltip" id="faq-tip">{T("settings.widgets.faqLimit", { n: FAQ_MAX })}</span>}
-          </span>
-        )}
-      </div>
+    <Wrap site={!!widgetId} title={T("settings.widgets.faqTitle")} count={`${items.length}/${FAQ_MAX}`}>
       {items.length === 0 && <p className="q-muted">{T("settings.widgets.faqEmpty")}</p>}
       {items.length > 0 && (
         <ol className="q-faqbox">
@@ -89,9 +82,16 @@ export default function FaqEditor({ ws, widgetId, initial, manage, locale }: { w
       {manage && (
         <div className="q-actions">
           <button type="button" className="q-btn" disabled={state === "saving"} onClick={save}>{T("common.save")}</button>
+          <span className="tipw q-tipr">
+            <button type="button" className="q-btn outline" disabled={full} aria-describedby={full ? "faq-tip" : undefined}
+              onClick={() => { setItems([...items, { q: "", a: "" }]); setOpen(items.length); reset(); }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{T("settings.widgets.faqAdd")}
+            </button>
+            {full && <span className="tip" role="tooltip" id="faq-tip">{T("settings.widgets.faqLimit", { n: FAQ_MAX })}</span>}
+          </span>
           <SaveStatus state={state} failKey="settings.widgets.faqSaveFailed" locale={locale} />
         </div>
       )}
-    </section>
+    </Wrap>
   );
 }

@@ -11,8 +11,9 @@ export default function IntroForm({ ws, siteId, title, body, manage, locale }: {
   const T = (k: string) => t(locale, k);
   const set = (p: Partial<typeof v>) => { setV({ ...v, ...p }); reset(); };
   return (
-    <form className="q-sec" style={{ borderTop: 0, paddingTop: 0 }} onSubmit={(e) => { e.preventDefault(); if (manage) void save({ ...(siteId ? { site_id: siteId } : {}), intro_title: v.title, intro_body: v.body }); }}>
-      <h2>{T("settings.site.intro.title")}</h2>
+    <form className={siteId ? undefined : "q-sec"} style={siteId ? { display: "flex", flexDirection: "column", gap: 16 } : { borderTop: 0, paddingTop: 0 }}
+      onSubmit={(e) => { e.preventDefault(); if (manage) void save({ ...(siteId ? { site_id: siteId } : {}), intro_title: v.title, intro_body: v.body }); }}>
+      {!siteId && <h2>{T("settings.site.intro.title")}</h2>}
       <label className="q-frow"><span className="lbl">{T("settings.site.intro.titleLabel")}</span>
         <input className="q-input" value={v.title} maxLength={40} disabled={!manage} onChange={(e) => set({ title: e.target.value })} /></label>
       <label className="q-frow top"><span className="lbl">{T("settings.site.intro.bodyLabel")}</span>
