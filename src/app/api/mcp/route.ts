@@ -214,4 +214,17 @@ const authed = withMcpAuth(
   { required: true, resourceMetadataPath: "/.well-known/oauth-protected-resource/api/mcp" },
 );
 
-export { authed as GET, authed as POST, authed as DELETE };
+// "필요할 때 로그인": Authorization 헤더가 없으면 tools/call 만 막고(401 + resource_metadata) 나머지(initialize, tools/list 등)는 통과시킨다.
+// 헤더가 있으면(잘못된 토큰 포함) 항상 authed 를 거쳐 검증한다. 도구 본문은 tokOf 가 한 번 더 막는다.
+async function gate(req: Request): Promise<Response> {
+  if (!req.headers.get("authorization") && req.method === "POST") {
+    let body: unknown = null;
+    try { body = await req.clone().json(); } catch { /* 본문이 JSON 이 아니면 authed 가 처리한다 */ }
+    const msgs = Array.isArray(body) ? body : [body];
+    const anon = msgs.every((m) => m && typeof m === "object" && (m as { method?: unknown }).method !== "tools/call");
+    if (anon) return handler(req);
+  }
+  return authed(req);
+}
+
+export { gate as GET, gate as POST, gate as DELETE };

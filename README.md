@@ -83,6 +83,12 @@ const hash = createHmac("sha256", process.env.QUIRY_IDENTITY_SECRET).update(Stri
 claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authorization: Bearer <토큰>"
 ```
 
+Claude 커스텀 커넥터(설정 > 커넥터 추가)는 인증 방식을 셋 중 하나로 고릅니다.
+
+- 지금 로그인: 커넥터 URL 만 넣습니다. Claude 가 OAuth 로 워크스페이스와 권한을 묻습니다
+- 필요할 때 로그인: 같은 URL 을 넣습니다. 연결과 도구 목록은 로그인 없이 되고, 도구를 처음 부르는 시점에 로그인을 안내합니다
+- 로그인 없음: 요청 헤더에 `Authorization: Bearer <토큰>` 을 넣습니다. OAuth 없이 토큰의 권한만큼 모든 도구가 동작하고, 잘못된 토큰은 401 입니다
+
 도구: `list_conversations`, `get_conversation`, `reply`, `add_note`, `set_status`, `assign`, `search_contacts`, `get_contact`, `list_events`.
 `reply` 는 고객에게 바로 나가므로 사람이 확인한 뒤 부릅니다.
 
