@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { INTL_LOCALE, t, tn } from "@/lib/i18n";
 import { permHint, permLabel } from "@/lib/permission-hints";
+import { rand, sha } from "@/lib/oauth";
 import { db, must } from "@/lib/db";
 import { areaLabel, audit, done, newApiToken, settingsCtx, sha256, str } from "@/lib/settings";
-import TokenCreate, { CopyCmd } from "./TokenCreate";
+import TokenCreate, { CopyCmd, OAuthClientCreate } from "./TokenCreate";
 import { baseUrl } from "@/lib/base-url";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +56,34 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
     redirect(`/console/${ws}/settings/tokens`);
   }
 
+  const clients = must(await db().from("oauth_clients").select("client_id,client_name,client_secret_hash,created_at")
+    .eq("workspace_id", ctx.workspace.id).is("revoked_at", null).order("created_at", { ascending: false })) as { client_id: string; client_name: string | null; client_secret_hash: string | null; created_at: string }[];
+
+  async function createClient(name: string, secret: boolean): Promise<{ clientId?: string; secret?: string; error?: string }> {
+    "use server";
+    const c = await settingsCtx(ws, "api_token.manage", "settings/tokens");
+    const n = name.trim().slice(0, 60);
+    if (!n) return { error: t(c.locale, "settings.tokens.errorName") };
+    const sec = secret ? rand("qos_") : null;
+    const r = must(await db().from("oauth_clients").insert({
+      client_name: n, redirect_uris: ["https://claude.ai/api/mcp/auth_callback"], workspace_id: c.workspace.id, created_by: c.account.id, client_secret_hash: sec ? sha(sec) : null,
+    }).select("client_id").single()) as { client_id: string };
+    await audit(c, "oauth_client.created", "oauth_client", r.client_id, { name: n, secret: !!sec });
+    done(ws, "tokens");
+    return { clientId: r.client_id, secret: sec ?? undefined };
+  }
+
+  async function revokeClient(f: FormData) {
+    "use server";
+    const c = await settingsCtx(ws, "api_token.manage", "settings/tokens");
+    const id = str(f, "id", 40);
+    const r = must(await db().from("oauth_clients").update({ revoked_at: new Date().toISOString() }).eq("client_id", id).eq("workspace_id", c.workspace.id).is("revoked_at", null).select("client_id")) as unknown[];
+    if (r.length) await db().from("oauth_tokens").update({ revoked_at: new Date().toISOString() }).eq("client_id", id).is("revoked_at", null);
+    await audit(c, "oauth_client.revoked", "oauth_client", id);
+    done(ws, "tokens");
+    redirect(`/console/${ws}/settings/tokens`);
+  }
+
   async function revokeApp(f: FormData) {
     "use server";
     const c = await settingsCtx(ws, "api_token.manage", "settings/tokens");
@@ -98,6 +127,26 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
           </div>
         )}
       </section>
+      <OAuthClientCreate create={createClient} locale={ctx.locale} />
+      {clients.length > 0 && (
+        <section className="q-sec">
+          <h2>{T("settings.tokens.oauthClients")}</h2>
+          <div className="q-table-wrap">
+            <table className="q-table" style={{ minWidth: 640 }}>
+              <thead><tr><th>{T("common.name")}</th><th>{T("settings.tokens.oauthClientId")}</th><th><span className="sr-only">{T("settings.notifications.colActions")}</span></th></tr></thead>
+              <tbody>
+                {clients.map((k) => (
+                  <tr key={k.client_id}>
+                    <td><b>{k.client_name}</b><br /><span className="q-muted q-num">{new Date(k.created_at).toLocaleDateString(INTL_LOCALE[ctx.locale])}{k.client_secret_hash ? "" : ` · ${T("settings.tokens.oauthPublic")}`}</span></td>
+                    <td className="q-num"><code>{k.client_id}</code></td>
+                    <td style={{ textAlign: "right" }}><form action={revokeClient}><input type="hidden" name="id" value={k.client_id} /><button className="q-btn danger xs">{T("settings.tokens.revoke")}</button></form></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       <section className="q-sec">
         <h2>{T("settings.tokens.oauth")}</h2>
         {apps.length === 0 ? <p className="q-muted">{T("settings.tokens.oauthEmpty")}</p> : (

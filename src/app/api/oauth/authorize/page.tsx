@@ -48,9 +48,9 @@ export default async function Authorize({ searchParams }: { searchParams: Promis
   // 들어갈 수 있는 워크스페이스(콘솔 입구와 같은 조회)
   const mem = await db().from("memberships").select("workspace_id").eq("account_id", user.id).eq("status", "active");
   const ids = (mem.data ?? []).map((m) => m.workspace_id as string);
-  const q = db().from("workspaces").select("slug,name").is("deleted_at", null).order("name");
+  const q = db().from("workspaces").select("id,slug,name").is("deleted_at", null).order("name");
   const { data } = await (ids.length ? q.or(`owner_account_id.eq.${user.id},id.in.(${ids.join(",")})`) : q.eq("owner_account_id", user.id));
-  const list = (data ?? []) as { slug: string; name: string }[];
+  const list = ((data ?? []) as { id: string; slug: string; name: string }[]).filter((w) => !cl.workspace_id || w.id === cl.workspace_id); // 사전 등록 클라이언트는 만든 워크스페이스에만
   const ws = list.find((w) => w.slug === sp.ws) ?? (list.length === 1 ? list[0] : null);
 
   if (!ws) {
@@ -72,6 +72,7 @@ export default async function Authorize({ searchParams }: { searchParams: Promis
     if (!cl2 || typeof uri !== "string" || !cl2.redirect_uris.includes(uri) || typeof ch !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(ch)) redirect("/console");
     if (f.get("deny")) redirect(to(uri, { error: "access_denied", state }));
     const c2 = await requireAccount(String(f.get("ws")), here);
+    if (cl2.workspace_id && cl2.workspace_id !== c2.workspace.id) redirect("/console");
     const keys = MCP_KEYS.filter((k) => f.getAll("k").includes(k) && c2.can(k));
     if (!keys.length) redirect(here);
     const code = rand("qoc_");

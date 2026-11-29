@@ -1,21 +1,21 @@
 import { db, must } from "@/lib/db";
-import { ACCESS_TTL, clientOf, mint, pkce, sha } from "@/lib/oauth";
+import { ACCESS_TTL, authClient, mint, pkce, sha } from "@/lib/oauth";
 
 export const dynamic = "force-dynamic";
 
 // RFC 6749 토큰 엔드포인트. 공개 클라이언트(PKCE S256)만 받는다.
 // authorization_code: 코드는 한 번만 쓰이고 10분 안에, 등록된 redirect_uri 와 PKCE verifier 가 맞아야 한다.
 // refresh_token: 회전한다(새 쌍을 내고 이전 리프레시는 바로 무효).
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Cache-Control": "no-store" };
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Cache-Control": "no-store" };
 const err = (error: string, status = 400) => Response.json({ error }, { status, headers: CORS });
 const out = (m: ReturnType<typeof mint>) => Response.json({ access_token: m.access, token_type: "Bearer", expires_in: ACCESS_TTL, refresh_token: m.refresh }, { headers: CORS });
 
 export async function POST(req: Request) {
   const f = new URLSearchParams(await req.text());
-  const grant = f.get("grant_type"), clientId = f.get("client_id") ?? "";
+  const grant = f.get("grant_type");
   const now = new Date().toISOString();
   // client_id 는 동적 등록 uuid 이거나 CIMD URL 이다. 해석되지 않으면 invalid_client. 이후엔 내부 uuid 로 비교한다.
-  const cl = await clientOf(clientId);
+  const cl = await authClient(req, f); // 시크릿이 있는 사전 등록 클라이언트는 client_secret_basic 또는 post 로 인증
   if (!cl) return err("invalid_client", 401);
 
   if (grant === "authorization_code") {

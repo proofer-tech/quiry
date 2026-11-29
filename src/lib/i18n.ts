@@ -26,6 +26,14 @@ export function pickLocale(lang: string | null | undefined): Locale {
 }
 
 export const ko: Record<string, string> = {
+  "settings.tokens.oauthClientNew": "OAuth 클라이언트 만들기",
+  "settings.tokens.oauthClients": "OAuth 클라이언트",
+  "settings.tokens.oauthClientId": "클라이언트 ID",
+  "settings.tokens.oauthClientSecret": "클라이언트 시크릿",
+  "settings.tokens.oauthCopyId": "ID 복사",
+  "settings.tokens.oauthCopySecret": "시크릿 복사",
+  "settings.tokens.oauthWithSecret": "클라이언트 시크릿도 발급해요",
+  "settings.tokens.oauthPublic": "시크릿 없음",
   "oauth.authorize.title": "{app} 연결",
   "oauth.authorize.desc": "{app}이 {workspace} 워크스페이스에 접근하려고 해요. 허용할 권한을 확인해 주세요.",
   "oauth.authorize.allow": "허용",
@@ -2069,6 +2077,14 @@ export const ko: Record<string, string> = {
 };
 
 export const en: Record<string, string> = {
+  "settings.tokens.oauthClientNew": "Create OAuth client",
+  "settings.tokens.oauthClients": "OAuth clients",
+  "settings.tokens.oauthClientId": "Client ID",
+  "settings.tokens.oauthClientSecret": "Client secret",
+  "settings.tokens.oauthCopyId": "Copy ID",
+  "settings.tokens.oauthCopySecret": "Copy secret",
+  "settings.tokens.oauthWithSecret": "Also issue a client secret",
+  "settings.tokens.oauthPublic": "No secret",
   "oauth.authorize.title": "Connect {app}",
   "oauth.authorize.desc": "{app} wants to access the {workspace} workspace. Review the permissions to allow.",
   "oauth.authorize.allow": "Allow",

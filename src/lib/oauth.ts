@@ -1,5 +1,5 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { request } from "node:https";
 import { lookup } from "node:dns";
 import { isIP } from "node:net";
@@ -70,12 +70,12 @@ export function cimdUrl(id: string): URL | null {
   } catch { return null; }
 }
 
-export type OClient = { client_id: string; client_name: string | null; redirect_uris: string[] };
-const COLS = "client_id,client_name,redirect_uris";
+export type OClient = { client_id: string; client_name: string | null; redirect_uris: string[]; workspace_id: string | null; client_secret_hash: string | null };
+const COLS = "client_id,client_name,redirect_uris,workspace_id,client_secret_hash";
 /** 동적 등록 uuid 또는 CIMD URL 을 해석한다. CIMD 는 문서를 검증해 oauth_clients 행으로 캐시(5분)하고 내부 uuid 를 돌려준다. */
 export async function clientOf(id: unknown): Promise<OClient | null> {
   if (typeof id !== "string") return null;
-  if (/^[0-9a-f-]{36}$/i.test(id)) return must(await db().from("oauth_clients").select(COLS).eq("client_id", id).is("client_uri", null).maybeSingle()) as OClient | null;
+  if (/^[0-9a-f-]{36}$/i.test(id)) return must(await db().from("oauth_clients").select(COLS).eq("client_id", id).is("client_uri", null).is("revoked_at", null).maybeSingle()) as OClient | null;
   const url = cimdUrl(id);
   if (!url) return null;
   const hit = must(await db().from("oauth_clients").select(`${COLS},fetched_at`).eq("client_uri", id).maybeSingle()) as (OClient & { fetched_at: string | null }) | null;
@@ -92,4 +92,19 @@ export async function clientOf(id: unknown): Promise<OClient | null> {
 export function mint() {
   const access = rand("qoa_"), refresh = rand("qor_");
   return { access, refresh, cols: { access_hash: sha(access), access_expires_at: inSec(ACCESS_TTL), refresh_hash: sha(refresh), refresh_expires_at: inSec(REFRESH_TTL) } };
+}
+
+/** 토큰 엔드포인트 클라이언트 인증: client_secret_basic, client_secret_post, 시크릿 없는 공개 클라이언트(PKCE만) */
+export async function authClient(req: Request, f: URLSearchParams): Promise<OClient | null> {
+  let id = f.get("client_id"), secret = f.get("client_secret");
+  const b = /^Basic (.+)$/i.exec(req.headers.get("authorization") ?? "");
+  if (b) {
+    const [i, ...r] = Buffer.from(b[1], "base64").toString().split(":");
+    id = decodeURIComponent(i); secret = decodeURIComponent(r.join(":"));
+  }
+  const c = await clientOf(id);
+  if (!c) return null;
+  if (!c.client_secret_hash) return c; // 공개 클라이언트
+  const a = Buffer.from(sha(secret ?? "")), h = Buffer.from(c.client_secret_hash);
+  return a.length === h.length && timingSafeEqual(a, h) ? c : null;
 }

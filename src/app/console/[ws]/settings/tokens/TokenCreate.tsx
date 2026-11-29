@@ -71,3 +71,44 @@ export function CopyCmd({ text, label }: { text: string; label: string }) {
     </button>
   );
 }
+
+// 사전 등록 OAuth 클라이언트: client_id 와 시크릿은 만든 직후 한 번만 보여 준다(시크릿은 sha256 해시만 저장)
+export function OAuthClientCreate({ create, locale }: { create: (name: string, secret: boolean) => Promise<{ clientId?: string; secret?: string; error?: string }>; locale: Locale }) {
+  const T = (key: string, vars?: Record<string, string | number>) => t(locale, key, vars);
+  const [name, setName] = useState("");
+  const [withSecret, setWithSecret] = useState(true);
+  const [res, setRes] = useState<{ clientId: string; secret?: string } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <section className="q-sec">
+      <h2>{T("settings.tokens.oauthClientNew")}</h2>
+      {res ? (
+        <>
+          {res.secret && <p className="q-note warn" role="status">{T("settings.tokens.copyNow")}</p>}
+          <span className="lbl">{T("settings.tokens.oauthClientId")}</span>
+          <code className="q-code">{res.clientId}</code>
+          {res.secret && <><span className="lbl">{T("settings.tokens.oauthClientSecret")}</span><code className="q-code">{res.secret}</code></>}
+          <div className="q-actions">
+            <button className="q-btn" onClick={() => navigator.clipboard?.writeText(res.clientId)}>{T("settings.tokens.oauthCopyId")}</button>
+            {res.secret && <button className="q-btn" onClick={() => navigator.clipboard?.writeText(res.secret!)}>{T("settings.tokens.oauthCopySecret")}</button>}
+            <button className="q-btn outline" onClick={() => { setRes(null); setName(""); }}>{T("common.close")}</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <label className="q-frow"><span className="lbl">{T("common.name")}</span><input className="q-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Claude" maxLength={60} style={{ maxWidth: 400 }} /></label>
+          <label className="q-check"><input type="checkbox" checked={withSecret} onChange={() => setWithSecret(!withSecret)} /> {T("settings.tokens.oauthWithSecret")}</label>
+          <div className="q-actions">
+            <button className="q-btn" disabled={pending || !name.trim()} aria-busy={pending} onClick={() => start(async () => {
+              setErr(null);
+              const r = await create(name, withSecret);
+              if (r.clientId) setRes({ clientId: r.clientId, secret: r.secret }); else setErr(r.error ?? T("settings.tokens.createFailed"));
+            })}>{pending ? T("settings.tokens.creating") : T("settings.tokens.create")}</button>
+            {err ? <span className="q-err" role="alert">{err}</span> : null}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
