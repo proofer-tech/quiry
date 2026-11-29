@@ -1983,6 +1983,12 @@ export const ko: Record<string, string> = {
   "mcp.listConversations.description": "대화 목록. 운영자가 안 읽은 메시지가 있는 대화를 먼저, 그다음 최근 메시지 순.",
   // src/app/api/mcp/route.ts:56 | MCP client. Parameter description.
   "mcp.listConversations.param.since": "ISO 시각. 이 뒤에 메시지가 있었던 대화만",
+  // src/lib/mcp/conversations.ts | MCP client. Tool parameter / title / description.
+  "mcp.listConversations.param.assignedToMe": "내가 담당한 문의만(true 면 담당자가 토큰 소유 계정인 문의)",
+  "mcp.listConversations.param.unassigned": "담당자가 없는 문의만",
+  "mcp.listConversations.param.q": "고객 이름 또는 마지막 메시지 미리보기에 포함된 글자(대소문자 무시)",
+  "mcp.markRead.title": "읽음 처리",
+  "mcp.markRead.description": "문의 하나를 읽음으로 표시한다.",
   // src/app/api/mcp/route.ts:54 | MCP client. Parameter description; widget keys are identifiers, do not translate.
   "mcp.listConversations.param.widget": "위젯 키. 콘솔 위젯 설정에 보이는 키",
   // src/app/api/mcp/route.ts:50 | MCP client. Tool title (list_conversations). Glossary 'Inbox' is the list name; a tool title reads better as a verb phrase.
@@ -3440,6 +3446,11 @@ export const en: Record<string, string> = {
   "mcp.getConversation.title": "View conversation",
   "mcp.listConversations.description": "Lists conversations. Conversations with messages operators haven't read come first, then by most recent message.",
   "mcp.listConversations.param.since": "ISO timestamp. Only conversations with messages after this time",
+  "mcp.listConversations.param.assignedToMe": "Only conversations assigned to the token owner.",
+  "mcp.listConversations.param.unassigned": "Only conversations with no assignee.",
+  "mcp.listConversations.param.q": "Case-insensitive text to find in the customer name or the last message preview.",
+  "mcp.markRead.title": "Mark read",
+  "mcp.markRead.description": "Mark one conversation as read.",
   "mcp.listConversations.param.widget": "Widget key, as shown in the console widget settings",
   "mcp.listConversations.title": "List conversations",
   "mcp.listEvents.description": "Workspace event log (most recent first). Can be filtered by type.",

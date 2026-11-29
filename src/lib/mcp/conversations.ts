@@ -1,8 +1,9 @@
 import "server-only";
 import { z } from "zod";
 import { db, must, rpc } from "../db";
-import { identitiesOf } from "./contacts";
-import { convScopeOf, convForWrite, convInScope, denied, json, notFound, requireAnyKey, T, tokOf, type Srv } from "./guard";
+import { identitiesOf as mcpIdentities } from "./contacts";
+import { identitiesOf, labelOf } from "../console-data";
+import { convScopeOf, convForWrite, mcpCtx, convInScope, denied, json, notFound, requireAnyKey, T, tokOf, type Srv } from "./guard";
 
 const READ = ["conversation.read.all", "conversation.read.assigned"];
 
@@ -15,6 +16,9 @@ export function registerConversations(server: Srv) {
       status: z.enum(["open", "snoozed", "closed", "all"]).default("open"),
       widget: z.string().optional().describe(T("mcp.listConversations.param.widget")),
       unread_only: z.boolean().default(false),
+      assigned_to_me: z.boolean().default(false).describe(T("mcp.listConversations.param.assignedToMe")),
+      unassigned: z.boolean().default(false).describe(T("mcp.listConversations.param.unassigned")),
+      q: z.string().max(200).optional().describe(T("mcp.listConversations.param.q")),
       since: z.string().optional().describe(T("mcp.listConversations.param.since")),
       limit: z.number().int().min(1).max(200).default(50),
     }),
@@ -23,12 +27,21 @@ export function registerConversations(server: Srv) {
     const no = requireAnyKey(t, READ);
     if (no) return no;
     let q = (await convScopeOf(t)).apply(db().from("conversations").select("id,status,widget_id,contact_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,source,created_at, contact:contacts(name), widget:widgets(key)"))
-      .eq("workspace_id", t.workspaceId).order("operator_unread_count", { ascending: false }).order("last_message_at", { ascending: false }).limit(a.limit);
+      .eq("workspace_id", t.workspaceId).order("operator_unread_count", { ascending: false }).order("last_message_at", { ascending: false }).limit(a.q ? 200 : a.limit);
+    if (a.assigned_to_me) q = q.eq("assignee_account_id", t.accountId);
+    if (a.unassigned) q = q.is("assignee_account_id", null);
     if (a.status !== "all") q = q.eq("status", a.status);
     if (a.unread_only) q = q.gt("operator_unread_count", 0);
     if (a.since) q = q.gte("last_message_at", a.since);
     let rows = must(await q) as unknown as Record<string, unknown>[];
     if (a.widget) rows = rows.filter((r) => (r.widget as { key?: string } | null)?.key === a.widget);
+    if (a.q) {
+      // 콘솔 inbox?q= 와 같은 규칙: 고객 표시 이름(이름, 없으면 식별자; PII 권한이 없으면 마스킹된 값)과 미리보기에서 대소문자 무시 부분 일치
+      const c = await mcpCtx(t);
+      const ids = await identitiesOf(c, [...new Set(rows.map((r) => r.contact_id as string))]);
+      const needle = a.q.toLowerCase();
+      rows = rows.filter((r) => labelOf((r.contact as { name: string | null } | null)?.name ?? null, ids.get(r.contact_id as string), c.locale).toLowerCase().includes(needle) || String(r.last_message_preview ?? "").toLowerCase().includes(needle)).slice(0, a.limit);
+    }
     return json(rows);
   });
 
@@ -44,9 +57,22 @@ export function registerConversations(server: Srv) {
     if (!c) return notFound();
     const msgs = must(await db().from("messages").select("id,sender_type,kind,body,attachments,created_at,sender_account_id").eq("conversation_id", a.id).order("created_at"));
     const contact = must(await db().from("contacts").select("id,name,memo,external_id,last_seen_at,created_at").eq("id", c.contact_id as string).single());
-    const ids = await identitiesOf([c.contact_id as string], t.keys.has("contact.pii.read"));
+    const ids = await mcpIdentities([c.contact_id as string], t.keys.has("contact.pii.read"));
     if (a.mark_read) await rpc("cmd_operator_read", { p_account: t.accountId, p_conversation: a.id });
     return json({ conversation: { ...c, raw: undefined }, contact: { ...(contact as unknown as Record<string, unknown>), identities: ids.get(c.contact_id as string) ?? [] }, messages: msgs });
+  });
+
+  server.registerTool("mark_conversation_read", {
+    title: T("mcp.markRead.title"),
+    description: T("mcp.markRead.description"),
+    inputSchema: z.object({ id: z.string().uuid() }),
+  }, async (a, ctx) => {
+    const t = tokOf(ctx);
+    const no = requireAnyKey(t, READ);
+    if (no) return no;
+    if (!(await convInScope(t, a.id, "id"))) return notFound();
+    await rpc("cmd_operator_read", { p_account: t.accountId, p_conversation: a.id });
+    return json({ ok: true });
   });
 
   for (const [name, key, kind] of [["reply", "conversation.reply", "message"], ["add_note", "conversation.note", "note"]] as const) {

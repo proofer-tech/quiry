@@ -54,7 +54,9 @@ const srv = createServer((req, res) => {
     if (last === "accounts") rows = [{ id: eq("id"), email: `${eq("id")}@x.t`, locale: "ko" }];
     if (last === "conversations") {
       const or = u.searchParams.get("or");
-      rows = convs.filter((c) => (!eq("id") || c.id === eq("id")) && (!eq("workspace_id") || c.workspace_id === eq("workspace_id")) && (!eq("contact_id") || c.contact_id === eq("contact_id")) && visible(or?.replace(/^\(|\)$/g, "") ?? null, c));
+      rows = convs.filter((c) => (!eq("id") || c.id === eq("id")) && (!eq("workspace_id") || c.workspace_id === eq("workspace_id")) && (!eq("contact_id") || c.contact_id === eq("contact_id")) && visible(or?.replace(/^\(|\)$/g, "") ?? null, c)
+        && (!u.searchParams.get("assignee_account_id")?.startsWith("eq.") || c.assignee_account_id === eq("assignee_account_id")) && (u.searchParams.get("assignee_account_id") !== "is.null" || c.assignee_account_id === null))
+        .map((c) => ({ ...c, contact: { name: contacts.find((x) => x.id === c.contact_id)?.name } }));
       if (u.searchParams.get("select") === "contact_id") rows = convs.filter((c) => c.workspace_id === eq("workspace_id") && (u.searchParams.get("widget_id")?.includes(c.widget_id) ?? false));
     }
     if (last === "contacts") rows = contacts.filter((c) => (!eq("id") || c.id === eq("id")) && (!eq("workspace_id") || c.workspace_id === eq("workspace_id")) && (!u.searchParams.get("id")?.startsWith("in.") || u.searchParams.get("id")!.includes(c.id)) && (!u.searchParams.get("name") || c.name.includes(u.searchParams.get("name")!.replace(/[^가-힣]/g, ""))));
@@ -115,6 +117,20 @@ assert.match((await call("u1", "get_contact", { id: C2 })).content[0].text, /Cus
 assert.deepEqual(data(await call("u1", "get_contact", { id: C1 })).conversations.map((c: { id: string }) => c.id).sort(), [V1, V3].sort(), "고객의 문의도 범위 안만");
 assert.deepEqual(data(await call("u1", "search_contacts", { query: "가나", limit: 20 })), [], "검색 이름 불일치");
 assert.deepEqual(data(await call("u1", "search_contacts", { query: "나다", limit: 20 })), [], "범위 밖 고객은 검색 제외");
+
+// 필터와 검색, 읽음 처리
+const F = { ...LIST, assigned_to_me: false, unassigned: false };
+assert.deepEqual(data(await call("u1", "list_conversations", { ...F, assigned_to_me: true })), [], "u1 담당 없음");
+assert.deepEqual(data(await call("u1", "list_conversations", { ...F, unassigned: true })).map((r: { id: string }) => r.id), [V3], "미배정");
+assert.deepEqual(data(await call("u2", "list_conversations", { ...F, assigned_to_me: true })).map((r: { id: string }) => r.id), [V1], "내 담당");
+assert.deepEqual(data(await call("u1", "list_conversations", { ...F, q: "ZZZ" })), [], "q 불일치");
+assert.equal(data(await call("u1", "list_conversations", { ...F, q: "가" })).length, 2, "q 이름 일치(대상: C1 문의 두 건)");
+assert.equal((await call("u3", "mark_conversation_read", { id: V1 })).isError, true, "읽음 키 없음");
+writes.length = 0;
+assert.equal((await call("u1", "mark_conversation_read", { id: V1 })).isError, undefined, "읽음 허용");
+assert.equal(writes.filter((w) => w.kind === "cmd_operator_read").length, 1);
+for (const id of [V2, VB]) assert.match((await call("u1", "mark_conversation_read", { id })).content[0].text, /Not found/, "읽음 범위 밖");
+assert.match((await call("u2", "mark_conversation_read", { id: V3 })).content[0].text, /Not found/, "읽음: 담당 아님");
 
 // 처리 기록 도우미: 행위자는 토큰 소유 계정, meta 로 mcp 구분
 writes.length = 0;
