@@ -124,6 +124,26 @@
 .lp .steps{grid-template-columns:minmax(0,1fr)}
 .lp .hd nav{display:none}
 .lp .hero h1{font-size:40px}}
+.lp .proof{padding:28px 0;border-bottom:1px solid var(--line)}
+.lp .proof .wrap{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.lp .proof p{font-size:14.5px;color:var(--sub)}
+.lp .proof ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.lp .proof li{padding:6px 12px;border-radius:999px;background:var(--soft);font-size:13.5px;color:var(--ink)}
+.lp .pains{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:44px}
+.lp .pain{padding:28px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.lp .pain b{display:block;font-size:18px;line-height:1.45;font-weight:700;letter-spacing:-0.02em}
+.lp .pain p{margin-top:10px;font-size:15px;color:var(--sub)}
+.lp .faqw{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:56px;align-items:start}
+.lp .faq{display:flex;flex-direction:column}
+.lp .faq details{border-top:1px solid var(--line);padding:4px 0}
+.lp .faq details:last-child{border-bottom:1px solid var(--line)}
+.lp .faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;font-size:17px;cursor:pointer;list-style:none}
+.lp .faq summary::-webkit-details-marker{display:none}
+.lp .faq summary::after{content:"+";font-size:22px;line-height:1;color:var(--sub)}
+.lp .faq details[open] summary::after{content:"-"}
+.lp .faq summary:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:6px}
+.lp .faq p{margin:0 0 18px;font-size:15.5px;color:var(--sub);max-width:40em}
+@media (max-width:960px){.lp .pains, .lp .faqw{grid-template-columns:minmax(0,1fr)}}
 /* 시안에 없는 좁은 화면 보정: 320px 까지 가로로 잘리지 않게 */
 @media (max-width:560px){
   .lp .wrap{padding:0 20px}
