@@ -135,7 +135,7 @@ export default async function General({ params, searchParams }: { params: Promis
             <div className="q-field" style={{ gap: 12 }}>
               <span>{T("settings.site.basic.agentAvatar")}</span>
               <div className="q-nopts" role="radiogroup" aria-label={T("settings.site.basic.agentAvatarAria")}>
-                {([["logo", <>T("settings.site.basic.avatarSite")</>], ["member", T("settings.site.basic.avatarMember")]] as const).map(([v, l]) => (
+                {([["logo", <><span className="q-by-site">{T("settings.site.basic.avatarSite")}</span><span className="q-by-ws">{T("settings.site.basic.avatarWorkspace")}</span></>], ["member", T("settings.site.basic.avatarMember")]] as const).map(([v, l]) => (
                   <label key={v} className="q-nopt"><span className="nt"><input type="radio" name="agent_avatar" value={v} defaultChecked={w.agent_avatar === v} />{l}</span>{BOTH.map(([c, src]) => <Pv key={c} cls={c} nm={me} logoAv={v === "logo"} src={src} />)}</label>
                 ))}
               </div>
