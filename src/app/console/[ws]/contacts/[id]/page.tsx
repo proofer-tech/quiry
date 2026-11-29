@@ -119,7 +119,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
               <Row icon="hash" label={t(L, "console.common.userId")}>{contact.external_id ?? <span className="q-none">{t(L, "common.none")}</span>}</Row>
               <Row icon="clock" label={t(L, "console.common.lastSeen")}>{contact.last_seen_at ? fmtShort(contact.last_seen_at, L) : <span className="q-none">{t(L, "common.none")}</span>}</Row>
               <Row icon="globe" label={t(L, "console.common.sites")}>{ov.sites.length ? ov.sites.map((s) => <span key={s.id} className="q-site"><SiteIcon src={s.favicon} name={s.name} />{s.name}</span>) : <span className="q-none">{t(L, "common.none")}</span>}</Row>
-              <Row icon="link" label={t(L, "console.contactDetail.firstPage")}><span title={ov.firstPage ?? undefined}>{ov.firstPage ?? <span className="q-none">{t(L, "common.none")}</span>}</span></Row>
+              <Row icon="file" label={t(L, "console.contactDetail.firstPage")}><span title={ov.firstPage ?? undefined}>{ov.firstPage ?? <span className="q-none">{t(L, "common.none")}</span>}</span></Row>
             </dl>
             {!ctx.can("contact.pii.read") && contact.identities.length > 0 && <p className="q-muted">{t(L, "console.contactDetail.piiHidden")}</p>}
           </section>
