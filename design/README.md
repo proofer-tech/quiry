@@ -101,6 +101,16 @@ python3 design/snapshot/stamp.py --check
 | MobileMe | 고객 앱 내 정보(이메일, 알림, quiry.me, 약관, 개인정보 처리방침, 로그아웃) | 새로 만듦 | /c/me |
 | AppManifest | 고객 앱 manifest, head 태그, 아이콘 규격(화면 아님) | public/c/manifest.webmanifest, /c 레이아웃 head (새로 만듦) | /c/manifest.webmanifest |
 
+### 반응형 보기 보드 (캔버스 "반응형 (휴대폰, 태블릿)" 페이지)
+
+원본 보드를 기기 폭으로 불러와 보여 주는 보드입니다. 내용은 원본(ConsoleInbox, ConsoleContacts, ConsoleContactDetail, SettingsProfile)이 정하고, 이 보드들은 그 폭에서 어떻게 보여야 하는지의 판정 기준입니다. 파일만 열면 원본을 불러오지 못하니 캔버스 화면이나 원본 보드를 그 폭으로 열어 봅니다.
+
+| 폭 | 보드 |
+|---|---|
+| 휴대폰 390 x 844 | CompactInboxList(문의 목록), CompactInboxConv(문의), CompactInboxInfo(고객 정보), CompactInboxBrowser(브라우저에서 앱 설치 알림), CompactInstallGuide(앱 설치 안내), CompactInboxPush(앱 알림 켜기 알림), CompactContacts, CompactContactsFilter, CompactContactDetail, CompactProfile |
+| 태블릿 세로 834 x 1112 | TabletInboxConv, TabletInboxInfo(고객 정보 서랍), TabletContacts, TabletContactDetail, TabletProfile |
+| 태블릿 가로 1180 x 820 | TabletWideInboxConv, TabletWideInboxInfo(고객 정보 서랍), TabletWideContactDetail |
+
 ## 시안을 읽을 때 지켜야 할 것
 
 1. **시안과 정확히 똑같게 만듭니다.** 배치, 구성, 문구, 모서리, 선, 그림자, 색, 글자 크기까지 보드와 같아야 합니다. 예외는 없습니다. 보드끼리 값이 어긋나거나 보드대로 만들 수 없으면 구현하지 말고 보드, 요소, 이유를 티켓에 적어 사람에게 올립니다
