@@ -78,7 +78,7 @@ export default async function Home() {
           <p className="bub team" style={{ right: 72, top: 404 }}><span className="who">{T("hero.b2.who")}</span>{T("hero.b2")}</p>
         </div>
         <div className="wrap txt">
-          <h1 id="hero-t"><span className="ln"><span className="li">{T("hero.t1")}</span></span><span className="ln"><span className="li hl">{T("hero.t2")}</span></span></h1>
+          <h1 id="hero-t"><span className="ln"><span className="li">{T("hero.t1")}</span></span><span className="ln"><span className="li hl">{T("hero.t2")}<span className="hl-thread" aria-hidden="true" /><span className="hl-knot" aria-hidden="true" /></span></span></h1>
           <p className="lead">{T("hero.lead")}</p>
           <div className="cta">
             <OpenWidget spot="landing-hero" className="btn">{T("nav.contact")}</OpenWidget>

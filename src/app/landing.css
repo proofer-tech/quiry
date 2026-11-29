@@ -44,8 +44,11 @@
 .lp .lead-thread{position:absolute;left:50%;top:0;width:1440px;height:3760px;margin-left:-720px;z-index:0;pointer-events:none;overflow:visible}
 .lp .lead-thread path{fill:none;stroke:var(--p);stroke-width:4;stroke-linecap:round}
 @media (max-width:1439px){.lp .lead-thread{display:none}
-.lp .hero h1 .hl{background:linear-gradient(transparent 84%,var(--p) 84%,var(--p) 92%,transparent 92%)}
 }
+.lp .hero h1 .hl{position:relative}
+.lp .hl-thread{position:absolute;left:.06em;right:.06em;bottom:-.02em;height:.07em;border-radius:99px;background:var(--p);pointer-events:none}
+.lp .hl-knot{position:absolute;right:.06em;bottom:-.055em;width:.14em;height:.14em;border-radius:50%;background:var(--p);pointer-events:none}
+.lp.thread-live .hl-thread,.lp.thread-live .hl-knot{display:none}
 .lp .hero .lead{margin-top:28px;font-size:24px;line-height:1.5;color:var(--sub)}
 .lp .hero .cta{display:flex;justify-content:center;gap:12px;margin-top:40px}
 .lp .hero .deco{position:absolute;inset:0;z-index:1;pointer-events:none}
@@ -248,6 +251,8 @@
 .lp .faq details::details-content{transition:none}
 }
 .lp .ft nav .pv{font-weight:700;color:var(--ink)}
-.lp .m-thread{display:none;position:absolute;left:-24px;top:0;z-index:0;pointer-events:none;overflow:visible}
-.lp .m-thread path{fill:none;stroke:var(--p);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1}
-@media (max-width:1439px){.lp .m-thread{display:block}}
+.lp .fit-thread{position:absolute;left:0;top:0;z-index:0;pointer-events:none;overflow:visible}
+.lp .fit-thread path{fill:none;stroke:var(--p);stroke-width:3;stroke-linecap:round}
+.lp .fit-thread .base{visibility:hidden}
+.lp .fit-thread circle{fill:var(--p);transition:r .3s var(--ease-out)}
+.lp .fit-thread circle.lit{r:9}

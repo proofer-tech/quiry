@@ -127,16 +127,19 @@ export default function LandingMotion() {
     }, .5);
 
     /* 파란 실: 1440 이상에서만. 스크롤에 맞춰 그어지고, 스크롤 관성과 포인터에 질점-스프링으로 반응한다 */
-    const svg = $<HTMLElement>(".lead-thread") as unknown as SVGSVGElement | null;
+    const lead = $<HTMLElement>(".lead-thread") as unknown as SVGSVGElement | null;
     const mq = matchMedia("(min-width:1440px)");
-    let stopThread = () => {};
-    const startThread = () => {
-      if (!svg) return () => {};
+    // 같은 질점-스프링을 1440 이상의 고정 경로(lead)와 1439 이하의 실측 경로가 함께 쓴다. prog0 은 다시 그릴 때 이어 그리려는 진행도다
+    const startThread = (svg: SVGSVGElement, prog0 = 0) => {
       const base = svg.querySelector<SVGPathElement>(".base")!, live = svg.querySelector<SVGPathElement>(".live")!;
       const dots = Array.from(svg.querySelectorAll<SVGCircleElement>("circle"));
-      const knot = svg.querySelector<SVGPathElement>(".knot")!;
+      const knot = svg.querySelector<SVGPathElement>(".knot");
       let knotAnim: Animation | null = null;
+<<<<<<< HEAD
       const len = base.getTotalLength(), VW = 1440, VH = svg.viewBox.baseVal.height;
+=======
+      const len = base.getTotalLength(), VW = svg.viewBox.baseVal.width, VH = svg.viewBox.baseVal.height;
+>>>>>>> 7ccb8be (랜딩 1439 이하 파란 실을 그릴 때 재서 구현)
       const N = Math.round(len / 26);
       const P: { x0: number; y0: number; x: number; y: number; vx: number; vy: number }[] = [];
       for (let i = 0; i <= N; i++) { const q = base.getPointAtLength(len * i / N); P.push({ x0: q.x, y0: q.y, x: q.x, y: q.y, vx: 0, vy: 0 }); }
@@ -148,7 +151,7 @@ export default function LandingMotion() {
       });
       const lit = dots.map(() => false);
       live.style.strokeDasharray = `${len} ${len}`;
-      let prog = 0, mx = -9999, my = -9999, drag = -1, sv = 0, lastY = scrollY, lastT = performance.now();
+      let prog = prog0, mx = -9999, my = -9999, drag = -1, sv = 0, lastY = scrollY, lastT = performance.now();
       const t0 = lastT;
       const toSvg = (cx: number, cy: number) => { const b = svg.getBoundingClientRect(); return [(cx - b.left) * VW / b.width, (cy - b.top) * VH / b.height]; };
       const off: (() => void)[] = [];
@@ -198,7 +201,7 @@ export default function LandingMotion() {
         }
         live.setAttribute("d", d);
         live.style.strokeDashoffset = (len * (1 - prog)).toFixed(1);
-        if (prog > .995 && !knotAnim) { knotAnim = anim(knot, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 700, easing: EASE, fill: "forwards" }); }
+        if (knot && prog > .995 && !knotAnim) { knotAnim = anim(knot, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 700, easing: EASE, fill: "forwards" }); }
         dots.forEach((c, k) => {
           const p = P[dotIdx[k]], litNow = dotIdx[k] / N <= prog;
           c.setAttribute("cx", p.x.toFixed(1)); c.setAttribute("cy", p.y.toFixed(1)); c.style.opacity = litNow ? "1" : "0";
@@ -206,52 +209,62 @@ export default function LandingMotion() {
         });
       };
       raf = requestAnimationFrame(step);
-      return () => { cancelAnimationFrame(raf); knotAnim?.cancel(); knot.style.strokeDashoffset = ""; off.forEach((f) => f()); root.style.cursor = ""; };
+      return { stop: () => { cancelAnimationFrame(raf); knotAnim?.cancel(); if (knot) knot.style.strokeDashoffset = ""; off.forEach((f) => f()); root.style.cursor = ""; }, prog: () => prog };
     };
-    /* 1439 이하 푸른선. 960 이하는 장면 영역 왼쪽 여백을 따라 내려와 장면 2와 3 사이에서 리본으로 묶이고 끝난다.
-       961~1439는 기존 곡선이 닿는 장면 3 그림 위쪽 끝에서 그림 뒤로 내려와 그림 아래에서 리본으로 묶이고 끝난다 */
-    {
-      const scenes = $<HTMLElement>(".scenes"), sc3 = $$(".scenes .scene")[2];
-      const mm = matchMedia("(max-width:1439px)"), narrow = matchMedia("(max-width:960px)");
-      if (scenes && sc3) {
-        const NS = "http://www.w3.org/2000/svg";
-        const el = document.createElementNS(NS, "svg");
-        el.setAttribute("class", "m-thread"); el.setAttribute("aria-hidden", "true");
-        const mk = (c: string) => { const q = document.createElementNS(NS, "path"); q.setAttribute("class", c); q.setAttribute("pathLength", "1"); el.appendChild(q); return q; };
-        const rope = mk("rope"), bow = mk("bow");
-        scenes.prepend(el);
-        let H = 0, y0 = 0, bowOn = false, bowAnim: Animation | null = null;
-        const build = () => {
-          const gap = parseFloat(getComputedStyle(sc3).marginTop) || 72, wide = !narrow.matches;
-          const bottom = sc3.offsetTop + sc3.offsetHeight;
-          H = wide ? bottom + 56 : sc3.offsetTop - gap * .5; // 매듭 중심 높이: 넓으면 장면 3 아래, 좁으면 장면 2와 3 사이 빈틈의 한가운데
-          const W = scenes.clientWidth + (wide ? 0 : 48), cx = wide ? scenes.clientWidth * 880 / 1200 : W / 2, L = Math.min(56, W / 6);
-          y0 = wide ? sc3.offsetTop : 0;
-          el.style.left = wide ? "0" : "";
-          el.setAttribute("width", String(W)); el.setAttribute("height", String(H + 40));
-          rope.setAttribute("d", wide ? `M${cx} ${y0} V${H}` : `M12 0 V${H - 80} C12 ${H - 30} ${cx - L * 1.6} ${H} ${cx} ${H}`);
-          bow.setAttribute("d", `M${cx} ${H} C${cx - L * 1.4} ${H - 30} ${cx - L * 1.4} ${H + 30} ${cx} ${H} C${cx + L * 1.4} ${H - 30} ${cx + L * 1.4} ${H + 30} ${cx} ${H} M${cx} ${H} C${cx - 6} ${H + 14} ${cx - L * .5} ${H + 22} ${cx - L * .7} ${H + 26} M${cx} ${H} C${cx + 6} ${H + 14} ${cx + L * .5} ${H + 22} ${cx + L * .7} ${H + 26}`);
-        };
-        const draw = () => {
-          if (!mm.matches) return;
-          const top = scenes.getBoundingClientRect().top;
-          const p = reduce ? 1 : Math.max(0, Math.min(1, ((innerHeight || 800) * .72 - top - y0) / (H - y0)));
-          rope.style.strokeDashoffset = String(1 - p);
-          if (p >= 1 && !bowOn) { bowOn = true; bowAnim = anim(bow, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 700, easing: EASE, fill: "backwards" }); }
-          if (bowOn) bow.style.strokeDashoffset = "0";
-        };
-        const all = () => { build(); draw(); };
-        bow.style.strokeDashoffset = reduce ? "0" : "1";
-        all();
-        on(window, "scroll", draw, { passive: true }); on(window, "resize", all); on(mm, "change", all);
-        offs.push(() => { bowAnim?.cancel(); el.remove(); });
-      }
-    }
-    const sync = () => { stopThread(); stopThread = mq.matches ? startThread() : () => {}; };
+    /* 1439 이하: 경로를 숫자로 박지 않고 그릴 때 잰다. 기준은 offsetTop/offsetLeft 라 등장 애니메이션 transform 에 흔들리지 않는다.
+       제목 둘째 줄 밑 -> 오른쪽 가장자리 -> 장면 1, 2, 3 제목 높이의 매듭 -> .moments 윗변 가운데.
+       끝점은 --thread-end-x/y(.lp 기준 px)로 노출한다. 매듭 리본은 이 값을 쓴다 */
+    const NS = "http://www.w3.org/2000/svg";
+    const pos = (el: HTMLElement) => {
+      let x = 0, y = 0, n: HTMLElement | null = el;
+      while (n && n !== root) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent as HTMLElement | null; }
+      return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+    };
+    const measure = () => {
+      const hl = $<HTMLElement>(".hero h1 .hl"), titles = $$(".scene .st h3"), mo = $<HTMLElement>(".moments");
+      if (!hl || titles.length < 3 || !mo) return null;
+      const W = root.clientWidth, H = root.scrollHeight, m = Math.max(8, Math.min(14, W * .03)), xr = W - m, xl = m;
+      const h = pos(hl), ys = titles.map((t) => { const q = pos(t); return q.y + q.h / 2; });
+      const x0 = h.x, yb = h.y + h.h - 2, x1 = Math.min(h.x + h.w, xr - 24), seg = (x1 - x0) / 4, f = (n: number) => n.toFixed(1);
+      const mt = pos(mo).y, cx = W / 2, yv = Math.max(ys[2] + 30, mt - 140);
+      const s = `s${f(seg / 2)} 7 ${f(seg)} 0`;
+      const d = `M${f(x0)} ${f(yb)} c${f(seg / 2)} -7 ${f(seg / 2)} 7 ${f(seg)} 0 ${s} ${s} ${s}`
+        + ` C${f(x1 + (xr - x1) / 2)} ${f(yb)} ${f(xr)} ${f(yb + 20)} ${f(xr)} ${f(yb + 100)} V${f(ys[0])}`
+        + ` C${f(xr)} ${f((ys[0] + ys[1]) / 2)} ${f(xl)} ${f((ys[0] + ys[1]) / 2)} ${f(xl)} ${f(ys[1])}`
+        + ` C${f(xl)} ${f((ys[1] + ys[2]) / 2)} ${f(xr)} ${f((ys[1] + ys[2]) / 2)} ${f(xr)} ${f(ys[2])}`
+        + ` V${f(yv)} C${f(xr)} ${f(mt - 70)} ${f(cx)} ${f(mt - 70)} ${f(cx)} ${f(mt)}`;
+      root.style.setProperty("--thread-end-x", `${f(cx)}px`); root.style.setProperty("--thread-end-y", `${f(mt)}px`);
+      return { W, H, d, knots: [[xr, ys[0]], [xl, ys[1]], [xr, ys[2]]] };
+    };
+    const build = (g: NonNullable<ReturnType<typeof measure>>) => {
+      const el = document.createElementNS(NS, "svg");
+      el.setAttribute("class", "fit-thread"); el.setAttribute("aria-hidden", "true");
+      el.setAttribute("viewBox", `0 0 ${g.W} ${g.H}`); el.setAttribute("width", String(g.W)); el.setAttribute("height", String(g.H));
+      for (const c of ["base", "live"]) { const q = document.createElementNS(NS, "path"); q.setAttribute("class", c); q.setAttribute("d", g.d); el.appendChild(q); }
+      g.knots.forEach(([x, y]) => { const c = document.createElementNS(NS, "circle"); c.setAttribute("cx", String(x)); c.setAttribute("cy", String(y)); c.setAttribute("r", "7"); el.appendChild(c); });
+      return el;
+    };
+    let fit: SVGSVGElement | null = null, run: ReturnType<typeof startThread> | null = null;
+    const drop = () => { run?.stop(); run = null; fit?.remove(); fit = null; root.classList.remove("thread-live"); };
+    const sync = () => {
+      const keep = run?.prog() ?? 0;
+      drop();
+      if (mq.matches) { if (lead) { run = startThread(lead); root.classList.add("thread-live"); } return; }
+      const g = measure();
+      if (!g) return;
+      fit = build(g); root.prepend(fit);
+      run = startThread(fit, keep); root.classList.add("thread-live");
+    };
+    // 폭과 높이가 바뀌면(리사이즈, 이미지와 폰트 로딩) 다시 재서 그린다
+    let rt: ReturnType<typeof setTimeout> | undefined;
+    const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(sync, 120); });
+    ro.observe(root);
+    offs.push(() => { ro.disconnect(); clearTimeout(rt); });
+    void document.fonts.ready.then(sync);
     sync();
     on(mq, "change", sync);
 
-    return () => { stopThread(); offs.forEach((f) => f()); timers.forEach(clearTimeout); root.classList.remove("m-on"); };
+    return () => { drop(); offs.forEach((f) => f()); timers.forEach(clearTimeout); root.classList.remove("m-on"); };
   }, []);
   return null;
 }
