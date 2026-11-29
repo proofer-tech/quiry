@@ -1,5 +1,6 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useConsoleAction } from "@/hooks/useConsoleAction";
 import { t, type Locale } from "@/lib/i18n";
 import { ANIMALS, COLORS, avatarView, randomName } from "@/lib/avatar";
 import { browserSupabase } from "@/lib/supabase-browser";
@@ -19,36 +20,38 @@ export default function ProfileForm(p: {
   const [animal, setAnimal] = useState(p.init.animal);
   const [color, setColor] = useState(p.init.color);
   const [locale, setLocale] = useState(p.init.locale);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pending, start] = useTransition();
+  const [okText, setOkText] = useState<string | null>(null);
+  const { pending, error, run } = useConsoleAction();
+  const msg = error ? { ok: false, text: error } : okText ? { ok: true, text: okText } : null;
   const T = (key: string, vars?: Record<string, string | number>) => t(p.locale, key, vars);
   const who = { avatar_url: photo, avatar_animal: animal, avatar_color: color };
   const bg = avatarView({ avatar_color: color }).bg;
 
   function upload(file: File) {
-    setMsg(null);
+    setOkText(null);
     const f = new FormData(); f.append("file", file);
-    start(async () => {
+    run(async () => {
       const r = await p.upload(f);
-      if (r.error) setMsg({ ok: false, text: r.error }); else setPhoto(r.url ?? null);
+      if (r.error) throw new Error(r.error);
+      setPhoto(r.url ?? null);
     });
   }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    setMsg(null);
-    start(async () => {
+    setOkText(null);
+    run(async () => {
       const f = new FormData();
       f.append("name", name); f.append("animal", animal); f.append("color", color); f.append("photo", photo ?? ""); f.append("locale", locale);
       const r = await p.save(f);
-      if (r.error) return setMsg({ ok: false, text: r.error });
+      if (r.error) throw new Error(r.error);
       const next = email.trim().toLowerCase();
       if (next && next !== p.init.email.toLowerCase()) {
         const { error } = await browserSupabase(p.supabaseUrl, p.supabasePk).auth.updateUser({ email: next });
-        if (error) return setMsg({ ok: false, text: T("settings.profile.saveEmailFailed") });
-        return setMsg({ ok: true, text: T("settings.profile.saveEmailSent", { email: next }) });
+        if (error) throw new Error(T("settings.profile.saveEmailFailed"));
+        return setOkText(T("settings.profile.saveEmailSent", { email: next }));
       }
-      setMsg({ ok: true, text: T("common.saved") });
+      setOkText(T("common.saved"));
     });
   }
 

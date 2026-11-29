@@ -1,5 +1,6 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useConsoleAction } from "@/hooks/useConsoleAction";
 import { t, type Locale } from "@/lib/i18n";
 
 type R = { url?: string | null; error?: string };
@@ -11,14 +12,13 @@ export default function LogoRow({ initial, letter, locale, setLogo, label, alt, 
   label?: string; alt?: string; hint?: string; accept?: string; favicon?: boolean; readOnly?: boolean;
 }) {
   const [url, setUrl] = useState(initial);
-  const [err, setErr] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const { pending, error: err, run: act } = useConsoleAction();
 
   function run(f: FormData) {
-    setErr(null);
-    start(async () => {
+    act(async () => {
       const r = await setLogo(f);
-      if (r.error) setErr(r.error); else setUrl(r.url ?? null);
+      if (r.error) throw new Error(r.error);
+      setUrl(r.url ?? null);
     });
   }
 
