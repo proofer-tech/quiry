@@ -41,9 +41,9 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-icon { display: grid; place-items: center; width: var(--q-control-sm); height: var(--q-control-sm); flex: none; border: 0; border-radius: var(--q-radius-control); background: transparent; color: var(--q-ink); cursor: pointer; transition: background var(--q-duration); }
 .qw-icon:hover { background: var(--q-primary-soft); }
 .qw-icon svg { width: 18px; height: 18px; }
-.qw-lcard { padding: 0; border: 0; background: none; color: var(--q-primary); font-size: var(--q-fs-help); font-weight: 400; cursor: pointer; border-radius: 4px; text-decoration: none; }
-.qw-lcard:hover { text-decoration: underline; text-underline-offset: 4px; }
-.qw-lcard.sub { color: var(--q-ink-sub); font-weight: 400; }
+.qw-link { padding: 0; border: 0; background: none; color: var(--q-primary); font-size: var(--q-fs-help); font-weight: 400; cursor: pointer; border-radius: 4px; text-decoration: none; }
+.qw-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.qw-link.sub { color: var(--q-ink-sub); font-weight: 400; }
 .qw-ghost { height: var(--q-control-sm); padding: 0 14px; border: 0; border-radius: var(--q-radius-control); background: transparent; color: var(--q-ink); font-size: var(--q-fs-help); font-weight: 400; cursor: pointer; }
 .qw-ghost:hover { background: var(--q-primary-soft); }
 

@@ -116,8 +116,8 @@
 .q-btn.danger-fill { background: var(--q-danger-fill); color: var(--q-on-primary); }
 .q-btn.danger-fill:hover { background: var(--q-danger); }
 .q-btn.icon { width: var(--q-control-sm); padding: 0; }
-.q-lcard { color: var(--q-primary); font-size: var(--q-fs-help); }
-.q-lcard:hover { text-decoration: underline; text-underline-offset: 3px; }
+.q-link { color: var(--q-primary); font-size: var(--q-fs-help); }
+.q-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* 입력 */
 .q-input {
