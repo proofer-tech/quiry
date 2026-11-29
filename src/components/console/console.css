@@ -676,3 +676,24 @@ img.q-wl { background: var(--q-surface); }
 .q-legal-notice form { display: flex; gap: 8px; }
 .q-inbox-wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .q-inbox-wrap > .q-inbox { flex: 1; height: auto; }
+
+/* 위젯 FAQ 편집(보드 SettingsWidgets .faq*) */
+.q-tipr .tip { left: auto; right: 0; }
+.q-tipr .tip::after { left: auto; right: 16px; }
+.q-tipr:hover > .tip, .q-tipr:focus-within > .tip { opacity: 1; transform: none; }
+.q-faqbox { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: var(--q-hair) solid var(--q-line); border-radius: 12px; background: var(--q-surface); }
+.q-faqi { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px 10px 6px; border-top: var(--q-hair) solid var(--q-line); }
+.q-faqi:first-child { border-top: 0; }
+.q-faqi.open { background: var(--q-surface-soft); }
+.q-grip { display: grid; place-items: center; width: 28px; height: 40px; flex: none; border: 0; border-radius: 8px; background: transparent; color: var(--q-ink-sub); cursor: grab; }
+.q-grip:hover { background: var(--q-surface-soft); color: var(--q-ink); }
+.q-faqi.open .q-grip:hover { background: var(--q-surface); }
+.q-grip svg, .q-faqchev svg { width: 16px; height: 16px; }
+.q-faqsum { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border: 0; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.q-faqsum b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-faqsum small { font-size: 13px; color: var(--q-ink-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-faqchev { display: grid; place-items: center; width: 36px; height: 40px; color: var(--q-ink-sub); }
+.q-faqed { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 2px 0; }
+.q-faqed .lb { font-size: 12px; color: var(--q-ink-sub); }
+.q-faqrow { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.q-faqrow .cnt { margin-right: auto; font-size: 12px; color: var(--q-ink-sub); }
