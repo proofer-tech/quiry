@@ -98,19 +98,21 @@ export default async function SiteBasic({ params, searchParams }: { params: Prom
   const me = ctx.account.name || T("common.name"), mine = avatarView(ctx.account);
   const bh = w.business_hours;
   const dis = !manage;
-  // 응대 표시 미리보기: 사이트면 사이트 이름과 파비콘, 워크스페이스면 이름과 로고(저장된 값 기준)
-  const who = w.agent_source === "workspace" ? { name: wsName, icon: wsLogo, letter: wsLetter, site: false } : { name: siteName, icon: auto, letter: [...siteName][0]?.toUpperCase() ?? "?", site: true };
+  // 응대 표시 미리보기: 사이트면 사이트 이름과 파비콘, 워크스페이스면 이름과 로고. 둘 다 그리고 고른 라디오에 맞는 쪽만 CSS(:has)로 보인다
+  const bySite = { name: siteName, icon: auto, letter: [...siteName][0]?.toUpperCase() ?? "?", site: true };
+  const byWs = { name: wsName, icon: wsLogo, letter: wsLetter, site: false };
+  const BOTH = [["q-by-site", bySite], ["q-by-ws", byWs]] as const;
   const Mark = ({ icon, letter, site }: { icon: string | null; letter: string; site: boolean }) =>
     site ? <span className="q-wl" style={{ background: "var(--q-surface)", boxShadow: "inset 0 0 0 var(--q-line-w) var(--q-line)", color: "var(--q-ink-sub)" }}>{icon ? <img src={icon} alt="" style={{ width: 20, height: 20, objectFit: "contain", boxShadow: "none" }} /> : letter}</span>
       : icon ? <img className="q-wl" src={icon} alt="" /> : <span className="q-wl">{letter}</span>;
-  const Pv = ({ nm, logoAv, src }: { nm: string; logoAv: boolean; src: typeof who }) => (
-    <span className="q-npv" aria-hidden="true">
+  const Pv = ({ nm, logoAv, src, cls }: { nm: string; logoAv: boolean; src: typeof bySite; cls: string }) => (
+    <span className={`q-npv ${cls}`} aria-hidden="true">
       {logoAv ? <Mark icon={src.icon} letter={src.letter} site={src.site} /> : <span className="q-av-sm" style={{ background: mine.bg }}>{mine.src && <img src={mine.src} alt="" />}</span>}
       <span className="who"><span className="nm">{nm}</span><span className="bb">{T("settings.general.previewGreeting")}</span></span>
     </span>
   );
   const err = ({ "1": "common.retryFailed", name: "settings.site.errorName", hours: "settings.site.basic.errorHours", url: "settings.site.basic.errorUrl", last: "settings.site.basic.errorLastSite", convs: "settings.site.basic.errorHasConversations" } as Record<string, string>)[sp.e ?? ""];
-  const NAMES: [string, string, string][] = [["company", T("settings.site.basic.nameSite"), who.name], ["company_name", T("settings.site.basic.nameSiteAndMember"), `${who.name} (${me})`], ["name", T("settings.site.basic.nameMember"), me]];
+  const NAMES: [string, string, (n: string) => string][] = [["company", T("settings.site.basic.nameSite"), (n) => n], ["company_name", T("settings.site.basic.nameSiteAndMember"), (n) => `${n} (${me})`], ["name", T("settings.site.basic.nameMember"), () => me]];
 
   return (
     <>
@@ -143,15 +145,15 @@ export default async function SiteBasic({ params, searchParams }: { params: Prom
               <span>{T("settings.site.basic.agentName")}</span>
               <div className="q-nopts" role="radiogroup" aria-label={T("settings.site.basic.agentNameAria")}>
                 {NAMES.map(([v, l, nm]) => (
-                  <label key={v} className="q-nopt"><span className="nt"><input type="radio" name="agent_name" value={v} defaultChecked={w.agent_display === v} />{l}</span><Pv nm={nm} logoAv={w.agent_avatar === "logo"} src={who} /></label>
+                  <label key={v} className="q-nopt"><span className="nt"><input type="radio" name="agent_name" value={v} defaultChecked={w.agent_display === v} />{l}</span>{BOTH.map(([c, src]) => <Pv key={c} cls={c} nm={nm(src.name)} logoAv={w.agent_avatar === "logo"} src={src} />)}</label>
                 ))}
               </div>
             </div>
             <div className="q-field" style={{ gap: 12 }}>
               <span>{T("settings.site.basic.agentAvatar")}</span>
               <div className="q-nopts" role="radiogroup" aria-label={T("settings.site.basic.agentAvatarAria")}>
-                {([["logo", T(w.agent_source === "workspace" ? "settings.site.basic.avatarWorkspace" : "settings.site.basic.avatarSite")], ["member", T("settings.site.basic.avatarMember")]] as const).map(([v, l]) => (
-                  <label key={v} className="q-nopt"><span className="nt"><input type="radio" name="agent_avatar" value={v} defaultChecked={w.agent_avatar === v} />{l}</span><Pv nm={me} logoAv={v === "logo"} src={who} /></label>
+                {([["logo", <><span className="q-by-site">{T("settings.site.basic.avatarSite")}</span><span className="q-by-ws">{T("settings.site.basic.avatarWorkspace")}</span></>], ["member", T("settings.site.basic.avatarMember")]] as const).map(([v, l]) => (
+                  <label key={v} className="q-nopt"><span className="nt"><input type="radio" name="agent_avatar" value={v} defaultChecked={w.agent_avatar === v} />{l}</span>{BOTH.map(([c, src]) => <Pv key={c} cls={c} nm={me} logoAv={v === "logo"} src={src} />)}</label>
                 ))}
               </div>
             </div>

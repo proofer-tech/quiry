@@ -725,3 +725,6 @@ img.q-wl { background: var(--q-surface); }
 .q-fieldset > legend { display: flex; align-items: center; gap: 8px; width: 100%; }
 .q-all { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: var(--q-fs-meta); color: var(--q-ink-sub); cursor: pointer; }
 .q-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--q-primary); }
+/* 사이트 기본 탭 응대 표시: 누구로 응대할지 고른 값에 맞는 미리보기만 보인다(저장 전에도) */
+form:has(input[name="responder"][value="site"]:checked) .q-by-ws,
+form:has(input[name="responder"][value="workspace"]:checked) .q-by-site { display: none; }
