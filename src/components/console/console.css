@@ -46,7 +46,7 @@
 /* 767 이하: 같은 nav 가 아래 탭이 된다. 페이지 안에 .q-hide-tabs 요소가 있으면 탭이 숨는다(받은 문의 conv/info, 고객 필터 서랍). */
 @media (max-width: 767px) {
   .qc { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
-  .qc-main { grid-row: 1; padding: 8px; }
+  .qc-main { grid-row: 1; height: auto; min-height: 0; padding: 8px; }
   .q-rail { grid-row: 2; flex-direction: row; align-items: stretch; gap: 0; padding: 0 0 env(safe-area-inset-bottom); background: var(--q-surface); border-top: var(--q-line-w) solid var(--q-line); }
   .qc:has(.q-hide-tabs) > .q-rail { display: none; }
   .qc:has(.q-hide-tabs) > .qc-main { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
