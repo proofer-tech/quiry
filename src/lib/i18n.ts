@@ -2563,6 +2563,22 @@ export const ko: Record<string, string> = {
   "settings.legal.rowResendItems": "이메일 주소, 알림에 담긴 대화 일부",
   "settings.legal.rowResendPurpose": "이메일 발송",
   "settings.legal.snipNote": "이전 시기와 방법, 보유 기간까지 담긴 전체 문구는 복사하면 함께 들어가요.",
+  // src/components/manual/ManualPage.tsx | 매뉴얼(/docs)
+  "manual.title": "매뉴얼",
+  "manual.meta.home": "quiry 매뉴얼",
+  "manual.meta.title": "{title} · quiry 매뉴얼",
+  "manual.meta.desc": "quiry 콘솔로 문의를 받고 답하는 방법",
+  "manual.nav": "매뉴얼 목차",
+  "manual.menu": "목차",
+  "manual.pager": "이전 장과 다음 장",
+  "manual.prev": "이전",
+  "manual.next": "다음",
+  "manual.group.start": "시작하기",
+  "manual.group.reply": "문의에 답하기",
+  "manual.group.settings": "설정하기",
+  "manual.group.team": "팀과 연동",
+  "manual.group.ops": "운영",
+  "landing.foot.docs": "매뉴얼",
 };
 
 export const en: Record<string, string> = {
@@ -4201,6 +4217,21 @@ export const en: Record<string, string> = {
   "settings.legal.rowResendItems": "Email address, part of the conversation in alerts",
   "settings.legal.rowResendPurpose": "Sending email",
   "settings.legal.snipNote": "Copying includes the full text with transfer timing, method and retention period.",
+  "manual.title": "Manual",
+  "manual.meta.home": "quiry Manual",
+  "manual.meta.title": "{title} · quiry Manual",
+  "manual.meta.desc": "How to receive and answer conversations in the quiry console",
+  "manual.nav": "Manual contents",
+  "manual.menu": "Contents",
+  "manual.pager": "Previous and next chapter",
+  "manual.prev": "Previous",
+  "manual.next": "Next",
+  "manual.group.start": "Get started",
+  "manual.group.reply": "Answer conversations",
+  "manual.group.settings": "Set things up",
+  "manual.group.team": "Team and integrations",
+  "manual.group.ops": "Operations",
+  "landing.foot.docs": "Manual",
 };
 
 const DICTS: Record<Locale, Record<string, string>> = { ko, en };
