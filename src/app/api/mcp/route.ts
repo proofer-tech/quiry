@@ -9,6 +9,7 @@ import { registerExport } from "@/lib/mcp/export";
 import { registerNotifications } from "@/lib/mcp/notifications";
 import { registerWorkspaceSettings } from "@/lib/mcp/workspace-settings";
 import { registerSites } from "@/lib/mcp/sites";
+import { registerAccount } from "@/lib/mcp/account";
 import type { Tok } from "@/lib/mcp/guard";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,7 @@ const handler = createMcpHandler(
     registerContacts(server);
     registerContactAdmin(server);
     registerEvents(server);
+    registerAccount(server);
     registerNotifications(server);
     registerExport(server);
     registerWorkspaceSettings(server);
