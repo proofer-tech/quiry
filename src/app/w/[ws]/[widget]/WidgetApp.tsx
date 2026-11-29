@@ -6,14 +6,15 @@ import { createContext, useContext } from "react";
 import { INTL_LOCALE, ko, t as tr, tn as trn, type Locale } from "@/lib/i18n";
 import { mergeTheme, themeCss, type Theme } from "@/lib/theme";
 import { sanitizeTheme } from "@/lib/settings/theme-validate";
-import { splitFaqMessage, type Faq } from "@/lib/widget-faq";
+import { type Faq } from "@/lib/widget-faq";
+import { faqOf, type Attachment } from "@/lib/attachments";
 import type { BusinessHours } from "./page";
 
 type Conv = {
   id: string; status: string; last_message_at: string; last_message_preview: string | null; last_message_sender: string | null;
   contact_unread_count: number; first_message?: string | null; last_operator_name?: string | null; last_operator_avatar?: string | null; last_operator_bg?: string | null; last_operator_letter?: string | null;
 };
-type Msg = { id: string; sender_type: string; body: string; created_at: string; sender_account_id: string | null };
+type Msg = { id: string; sender_type: string; body: string; attachments?: Attachment[]; created_at: string; sender_account_id: string | null };
 type Local = { key: string; body: string; state: "sending" | "failed" };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
 type Op = { id: string; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
@@ -578,7 +579,7 @@ function Conversation(p: {
   const faqOn = fresh && !pick && p.faq.length > 0;
   let lastDay = "";
   const rows: ReactNode[] = [];
-  const firstContact = p.msgs.find((x) => x.sender_type === "contact" && !splitFaqMessage(x.body));
+  const firstContact = p.msgs.find((x) => x.sender_type === "contact" && !faqOf(x));
   let grp: { me: boolean; sid: string | null; msgs: Msg[] } | null = null;
   const flush = () => {
     if (!grp) return;
@@ -609,7 +610,7 @@ function Conversation(p: {
       rows.push(<div className="qw-marker note" key={m.id}>{t("widget.chat.historyMarker", { time: timeOf(L, m.created_at) })}</div>);
       continue;
     }
-    const fq = m.sender_type === "contact" ? splitFaqMessage(m.body) : null;
+    const fq = m.sender_type === "contact" ? faqOf(m) : null;
     if (fq) { flush(); rows.push(...faqRows(m.id, fq.q, fq.a, m.created_at)); continue; }
     const me = m.sender_type === "contact";
     const sid = me ? null : m.sender_account_id;

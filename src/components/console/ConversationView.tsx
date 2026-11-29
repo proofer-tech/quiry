@@ -8,9 +8,10 @@ import { t as tr, tn as trn, type Locale } from "@/lib/i18n";
 import { fmtDay, fmtFull, fmtTime, initial, tjsx } from "./fmt";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
+import { faqOf, type Attachment } from "@/lib/attachments";
 
 type Member = { id: string; email: string; name: string | null; avatar_url: string | null; avatar_animal: string | null; avatar_color: string | null };
-type Msg = { id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; created_at: string };
+type Msg = { id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments?: Attachment[]; created_at: string };
 type Detail = {
   conversation: { id: string; status: string; assignee_account_id: string | null; snoozed_until: string | null; page_url: string | null; spot: string | null; created_at: string; has_full_history: boolean; source: string; operator_unread_count: number; contact_last_read_at: string | null };
   messages: Msg[];
@@ -164,7 +165,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
               <div className="q-msg-body">
                 <div className="q-msg-meta"><b>{op ? nameOf(first.sender_account_id) : who}</b><time dateTime={first.created_at} title={fmtFull(first.created_at, locale)}>{fmtTime(first.created_at, locale)}</time></div>
                 <div className="q-bubbles">
-                  {it.msgs.map((m) => <div key={m.id} className="q-bubble" title={fmtFull(m.created_at, locale)}>{m.body}</div>)}
+                  {it.msgs.map((m) => { const fq = faqOf(m); return <div key={m.id} className="q-bubble" title={fmtFull(m.created_at, locale)}>{m.body}{fq && <><br /><span className="q-chip">{t("widget.chat.faqTag")}</span> {fq.a}</>}</div>; })}
                 </div>
               </div>
             </div>

@@ -17,11 +17,3 @@ export function parseFaq(v: unknown): Faq | null {
   }
   return out.length > FAQ_MAX ? null : out;
 }
-
-// FAQ 를 누르고 시작한 문의의 첫 메시지 머리말. 이 줄 다음 줄이 질문, 그 아래가 답변이다. 위젯은 이 메시지를 질문과 답변 한 쌍으로 그린다.
-export const FAQ_MARK = "[FAQ]";
-export function splitFaqMessage(body: string): { q: string; a: string } | null {
-  if (!body.startsWith(FAQ_MARK + "\n")) return null;
-  const rest = body.slice(FAQ_MARK.length + 1), i = rest.indexOf("\n");
-  return i < 0 ? null : { q: rest.slice(0, i), a: rest.slice(i + 1) };
-}

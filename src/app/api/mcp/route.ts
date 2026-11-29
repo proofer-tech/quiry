@@ -93,7 +93,7 @@ const handler = createMcpHandler(
       const t = tokOf(ctx);
       if (!t.keys.has("conversation.read.all")) return denied("conversation.read.all");
       const c = await convInWs(a.id, t.workspaceId);
-      const msgs = must(await db().from("messages").select("id,sender_type,kind,body,created_at,sender_account_id").eq("conversation_id", a.id).order("created_at"));
+      const msgs = must(await db().from("messages").select("id,sender_type,kind,body,attachments,created_at,sender_account_id").eq("conversation_id", a.id).order("created_at"));
       const contact = must(await db().from("contacts").select("id,name,memo,external_id,last_seen_at,created_at").eq("id", c.contact_id as string).single());
       const ids = await identitiesOf([c.contact_id as string], t.keys.has("contact.pii.read"));
       if (a.mark_read) await rpc("cmd_operator_read", { p_account: t.accountId, p_conversation: a.id });

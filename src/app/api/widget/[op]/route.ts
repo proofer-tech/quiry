@@ -6,7 +6,7 @@ import { db, rpc } from "@/lib/db";
 import { originAllowed, refreshFavicon } from "@/lib/favicon";
 import { isLocale, t as tr } from "@/lib/i18n";
 import { widgetLocale } from "@/lib/locale";
-import { FAQ_MARK } from "@/lib/widget-faq";
+import type { Attachment } from "@/lib/attachments";
 import { normIdentity } from "@/lib/identity";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
@@ -110,15 +110,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         const recent = await db().from("messages").select("id", { count: "exact", head: true })
           .eq("sender_contact_id", v.contactId).gte("created_at", since);
         if ((recent.count ?? 0) >= 10) throw new HttpError(429, "too_fast");
-        const send = (conv: string | null, text: string) => rpc<{ conversation_id: string; message_id: string; created: boolean }>("cmd_contact_send", {
+        const send = (conv: string | null, text: string, attachments: Attachment[] = []) => rpc<{ conversation_id: string; message_id: string; created: boolean }>("cmd_contact_send", {
           p_device: v.deviceId, p_widget: v.widget.id, p_conversation: conv,
-          p_body: text, p_spot: str(b.spot, 60), p_page_url: str(b.page_url, 500),
+          p_body: text, p_attachments: attachments, p_spot: str(b.spot, 60), p_page_url: str(b.page_url, 500),
         });
-        // FAQ 를 누른 새 대화: 서버가 가진 질문과 답변(클라이언트 값은 안 믿는다)을 첫 메시지(FAQ_MARK 머리말)로 남겨 멤버가 맥락을 본다
+        // FAQ 를 누른 새 대화: 서버가 가진 질문과 답변(클라이언트 값은 안 믿는다)을 첫 메시지(본문은 질문, faq 첨부에 질문과 답변)로 남겨 멤버가 맥락을 본다
         const fq = !str(b.conversation_id, 40) && Number.isInteger(b.faq) ? v.widget.faq?.[b.faq as number] : undefined;
         let r;
         if (fq) {
-          const first = await send(null, `${FAQ_MARK}\n${fq.q}\n${fq.a}`);
+          const first = await send(null, fq.q, [{ type: "faq", q: fq.q, a: fq.a }]);
           r = { ...(await send(first.conversation_id, body)), created: first.created };
         } else r = await send(str(b.conversation_id, 40), body);
         if (r.created && isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);

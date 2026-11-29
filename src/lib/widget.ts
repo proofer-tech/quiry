@@ -140,7 +140,7 @@ export async function myConversation(v: Visitor, id: string) {
   const c = must(await db().from("conversations").select("id,status,contact_id,created_at,contact_last_read_at,has_full_history")
     .eq("id", id).maybeSingle()) as { contact_id: string } | null;
   if (!c || c.contact_id !== v.contactId) throw new HttpError(404, "conversation_not_found");
-  const msgs = must(await db().from("messages").select("id,sender_type,body,created_at,sender_account_id")
+  const msgs = must(await db().from("messages").select("id,sender_type,body,attachments,created_at,sender_account_id")
     .eq("conversation_id", id).eq("kind", "message").order("created_at")) as { sender_account_id: string | null }[];
   const ids = [...new Set(msgs.map((m) => m.sender_account_id).filter(Boolean))] as string[];
   const accs = ids.length ? (must(await db().from("accounts").select("id,name,avatar_url,avatar_animal,avatar_color").in("id", ids)) as ({ id: string; name: string | null } & AvatarFields)[]) : [];

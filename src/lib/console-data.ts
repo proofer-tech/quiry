@@ -2,6 +2,7 @@ import { signAvatar } from "./avatar-sign";
 import "server-only";
 import { db, must, rpc } from "./db";
 import type { ConsoleCtx } from "./console-auth";
+import type { Attachment } from "./attachments";
 import { maskIdentity } from "./identity";
 import { accountSiteIds, canSite } from "./site-scope";
 import { t, type Locale } from "./i18n";
@@ -139,8 +140,8 @@ export async function conversationDetail(ctx: ConsoleCtx, id: string) {
   const c = must(await scope.apply(db().from("conversations").select("*")).eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
     (ConvRow & { page_url: string | null; spot: string | null; created_at: string; has_full_history: boolean; contact_last_read_at: string | null }) | null;
   if (!c) return null;
-  const messages = must(await db().from("messages").select("id,sender_type,sender_account_id,kind,body,created_at")
-    .eq("conversation_id", id).order("created_at")) as { id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; created_at: string }[];
+  const messages = must(await db().from("messages").select("id,sender_type,sender_account_id,kind,body,attachments,created_at")
+    .eq("conversation_id", id).order("created_at")) as { id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments: Attachment[]; created_at: string }[];
   const contact = await contactDetail(ctx, c.contact_id);
   const viewers = must(await db().from("operator_presence").select("account_id,last_seen_at").eq("conversation_id", id)
     .gt("last_seen_at", new Date(Date.now() - 45_000).toISOString())) as { account_id: string }[];
