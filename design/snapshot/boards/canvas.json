@@ -78,6 +78,14 @@
       "x": 1880,
       "y": 0
     },
+    "CompactLanding.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "휴대폰 랜딩 (quiry.me)",
+      "w": 390,
+      "x": 0,
+      "y": 4000
+    },
     "CompactProfile.dc.html": {
       "h": 844,
       "title": "휴대폰 내 정보",
@@ -542,7 +550,8 @@
     "rt-mob",
     "rt-tabp",
     "rt-tabl",
-    "rn1"
+    "rn1",
+    "rt-land"
   ],
   "notes": {
     "n1": {
@@ -584,6 +593,14 @@
       "w": 440,
       "x": 4700,
       "y": 0
+    },
+    "rt-land": {
+      "kind": "title1",
+      "maxW": 390,
+      "text": "랜딩 휴대폰 (390)",
+      "w": 240,
+      "x": 0,
+      "y": 3760
     },
     "rt-mob": {
       "kind": "title1",
@@ -734,7 +751,8 @@
     "TabletProfile.dc.html",
     "TabletWideInboxConv.dc.html",
     "TabletWideInboxInfo.dc.html",
-    "TabletWideContactDetail.dc.html"
+    "TabletWideContactDetail.dc.html",
+    "CompactLanding.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",
