@@ -2,7 +2,7 @@
 
 Decide when and how customers and members are notified. Set the values for every site in **Settings > Workspace > Notifications**, and override them in a site's **Notifications** tab.
 
-What each member receives is not set here. Members choose that in [My notifications](/docs/my-notifications).
+Each member picks their own notifications in [My notifications](/docs/my-notifications).
 
 ## Notification intervals
 

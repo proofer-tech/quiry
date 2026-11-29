@@ -26,7 +26,7 @@ When you change a workspace value, sites set to **Same as workspace** follow rig
 
 ## You choose per section
 
-Within one site you can choose differently for each section. For example, keep business hours the same as the workspace and set only the colors yourself.
+In one site, business hours can follow the workspace while only the colors are set separately. These sections can be split that way.
 
 | Tab | Sections you can override |
 |---|---|
