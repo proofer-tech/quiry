@@ -39,7 +39,7 @@ body{margin:0}
 .chip.dot::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .body{flex:1;display:flex;min-height:0}
 .side{flex:none;width:340px;border-right:1px solid var(--line);padding:24px 20px;display:flex;flex-direction:column;gap:22px}
-.prof{display:flex;flex-direction:column;gap:12px}
+.prof{display:flex;align-items:flex-start;gap:12px}
 .av{width:56px;height:56px;border-radius:50%;background:var(--ps);color:var(--ph);display:grid;place-items:center;font-size:20px;font-weight:400}
 .prof strong{font-size:20px;line-height:1.3}
 .prof small{display:block;color:var(--sub);font-size:13px}
@@ -135,9 +135,12 @@ body{margin:0}
       <aside class="side" aria-label="고객 정보" aria-busy="true">
         <span class="sr-only" role="status">고객 정보를 불러오는 중</span>
         <div class="prof" aria-hidden="true">
-          <span class="sk c" style="width: 56px; height: 56px;"></span>
-          <div class="sk-col" style="gap: 8px; flex: none;"><span class="sk" style="width: 88px; height: 16px;"></span><span class="sk t" style="width: 168px;"></span></div>
-          <div class="sk-row"><span class="sk" style="width: 40px; height: 22px;"></span><span class="sk" style="width: 88px; height: 22px;"></span></div>
+          <span class="sk c" style="width: 40px; height: 40px;"></span>
+          <div class="sk-col" style="gap: 8px; flex: 1; min-width: 0; padding-top: 3px;">
+            <span class="sk" style="width: 88px; height: 16px;"></span>
+            <span class="sk t" style="width: 168px;"></span>
+            <div class="sk-row" style="margin-top: 2px;"><span class="sk" style="width: 40px; height: 22px;"></span><span class="sk" style="width: 88px; height: 22px;"></span></div>
+          </div>
         </div>
         <div class="sk-col" aria-hidden="true" style="gap: 0; flex: none; margin-top: 16px;">
           <div class="sk-row" style="gap: 10px; min-height: 32px;"><span class="sk" style="width: 16px; height: 16px; border-radius: 4px;"></span><span class="sk t" style="width: 52px;"></span><span style="flex: 1;"></span><span class="sk" style="width: 120px;"></span></div>
