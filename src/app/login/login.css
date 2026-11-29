@@ -1,0 +1,32 @@
+/* 로그인 시안(Login, LoginSent)의 CSS. 선택자 앞에 .ln 를 붙였다 */
+.ln :where(b,strong){font-weight:inherit}
+.ln{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--inp:#C9CDD8;--soft:#F6F7FA;--pop:0 18px 50px -22px rgba(20,30,80,.34);
+  min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:48px 20px;background:var(--ps);color:var(--ink);font-family:var(--font-kr,var(--q-font)),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.ln *{box-sizing:border-box}
+.ln :where(a){color:inherit;text-decoration:none}
+.ln :where(h1,p){margin:0}
+.ln .wm{display:block;height:36px;width:auto}
+.ln .card{width:100%;max-width:420px;padding:36px 36px 32px;border-radius:16px;background:#fff;box-shadow:var(--pop),inset 0 0 0 1px var(--line)}
+.ln .card h1{font-size:24px;line-height:1.35;font-weight:700;letter-spacing:-0.03em}
+.ln .card .d{margin-top:8px;color:var(--sub);font-size:14.5px}
+.ln .f{display:flex;flex-direction:column;gap:12px;margin-top:28px}
+.ln .lbl{font-size:13.5px;color:var(--sub)}
+.ln .input{width:100%;height:46px;padding:0 14px;border-radius:10px;border:1px solid var(--inp);background:#fff;font:inherit;color:var(--ink);outline:none}
+.ln .input::placeholder{color:#9AA0AE}
+.ln .input:focus-visible{border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.ln .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:46px;border-radius:10px;border:0;background:var(--p);color:#fff;font:inherit;font-size:15px;cursor:pointer}
+.ln .btn:hover{background:var(--ph)}
+.ln .btn.line{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--inp)}
+.ln .btn.line:hover{background:var(--soft)}
+.ln .btn:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.ln .or{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--sub);font-size:13px}
+.ln .or::before, .ln .or::after{content:"";flex:1;height:1px;background:var(--line)}
+.ln .foot{font-size:13.5px;color:var(--sub);text-align:center}
+.ln .foot a{color:var(--p)}
+.ln .foot a:hover{text-decoration:underline}
+.ln .ok{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--ps);color:var(--p);margin-bottom:20px}
+.ln .ok svg{width:26px;height:26px}
+.ln .mailto{display:inline;font-weight:700;color:var(--ink)}
+.ln .tips{margin:20px 0 0;padding:16px 18px;border-radius:12px;background:var(--soft);font-size:13.5px;color:var(--sub);line-height:1.7}
+.ln .lk{background:none;border:0;padding:0;font:inherit;color:var(--p);cursor:pointer}
+.ln .lk:hover{text-decoration:underline}
