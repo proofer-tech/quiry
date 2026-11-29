@@ -50,3 +50,25 @@ assert.equal(d.length, 1); assert.deepEqual([d[0].site_id, d[0].unread, d[0].act
 assert.equal(isOpenNow(H, Date.parse("2026-11-02T10:00:00Z")), false); // 서울 19시
 assert.equal(isOpenNow({ ...H, days: [1] }, Date.parse("2026-11-01T03:00:00Z")), false); // 일요일
 console.log("inbox: ok");
+
+// 앱 알림: 푸시 내용, /c/sw.js 의 push 와 notificationclick
+import { readFileSync } from "node:fs";
+import { replyPush } from "../src/lib/customer-core";
+const psite = { key: "acme", name: "Acme", display_name: null as string | null };
+assert.deepEqual(replyPush(psite, "c1", "안녕"), { title: "Acme", body: "안녕", url: "/c/acme/c1", tag: "c1" });
+assert.equal(replyPush({ ...psite, display_name: "에이크미" }, "c1", "x").title, "에이크미");
+assert.equal(replyPush(psite, "c1", "가".repeat(500)).body.length, 300);
+(async () => {
+  const listeners: Record<string, (e: unknown) => void> = {}, shown: { title: string; opts: { data: { url: string } } }[] = [], opened: string[] = [];
+  const self = {
+    addEventListener: (n: string, f: (e: unknown) => void) => { listeners[n] = f; },
+    skipWaiting() {}, clients: { claim() {}, matchAll: async () => [], openWindow: async (u: string) => { opened.push(u); } },
+    registration: { showNotification: async (title: string, opts: { data: { url: string } }) => { shown.push({ title, opts }); } },
+  };
+  new Function("self", "URL", readFileSync("public/c/sw.js", "utf8"))(self, URL);
+  const run = async (e: Record<string, unknown>, name: string) => { let p: Promise<unknown> = Promise.resolve(); listeners[name]({ ...e, waitUntil: (x: Promise<unknown>) => { p = x; } }); await p; };
+  await run({ data: { json: () => replyPush(psite, "c1", "답장") } }, "push");
+  assert.equal(shown[0].title, "Acme"); assert.equal(shown[0].opts.data.url, "/c/acme/c1");
+  await run({ notification: { close() {}, data: shown[0].opts.data } }, "notificationclick");
+  assert.deepEqual(opened, ["/c/acme/c1"]); // 열린 앱 창이 없으면 그 문의 화면을 연다
+})().then(() => console.log("push: ok"));

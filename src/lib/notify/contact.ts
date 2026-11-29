@@ -3,6 +3,7 @@ import { db, must, type EventRow } from "../db";
 import { avatarMailUrl, loadMailCtx } from "../mail";
 import { customerView, readAgentDisplay } from "../agent-display";
 import { agentSubject, siteSettings } from "../site-view";
+import { pushReply } from "../customer-push";
 import { createLinkToken } from "../linkkey";
 import { t, tn } from "../i18n";
 import { customerLocale } from "../locale";
@@ -25,8 +26,10 @@ export async function onContactEvent(e: EventRow, deps: Deps = defaultDeps) {
   if (!isContactTrigger(e)) return { result: "ignored" as const };
   const convId = String(e.payload.conversation_id ?? e.aggregate_id);
   const ws = await loadWorkspace(e.workspace_id);
-  const cw = must(await db().from("conversations").select("widget_id").eq("id", convId).maybeSingle()) as { widget_id: string | null } | null;
+  const cw = must(await db().from("conversations").select("widget_id,contact_id").eq("id", convId).maybeSingle()) as { widget_id: string | null; contact_id: string } | null;
   const s = readSettings(ws.settings, await loadSite(cw?.widget_id)); // 보내는 시간은 그 문의가 속한 사이트 값
+  // 앱 알림은 답장마다 바로 간다(이메일 3분 묶음과 별개). 고객이 푸시를 눌러 읽으면 아래 예약 잡이 read_cancelled 로 이메일을 건너뛴다
+  if (cw) await pushReply({ id: convId, contact_id: cw.contact_id, widget_id: cw.widget_id }, String(e.payload.preview ?? "")).catch(() => null);
   const token = await beginPending("contact_notify_state", convId, deps.now());
   if (!token) return { result: "batched" as const };
   await deps.schedule("contact_notify", { conversation_id: convId, workspace_id: ws.id, token }, s.contact.delaySec);

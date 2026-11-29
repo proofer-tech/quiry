@@ -87,3 +87,8 @@ export function buildDrawer(convs: InboxConv[], sites: InboxSite[], now = Date.n
     };
   });
 }
+
+// 답장 푸시 내용. 누르면 그 문의 화면(/c/:사이트/:문의)이 열린다. tag 가 문의 id 라 같은 문의 알림은 한 줄로 갱신된다
+export function replyPush(site: { key: string; name: string; display_name: string | null }, convId: string, body: string) {
+  return { title: site.display_name || site.name, body: body.slice(0, 300), url: `/c/${site.key}/${convId}`, tag: convId };
+}
