@@ -35,7 +35,7 @@ const SPECS: Record<string, { perm: string; spec: S.Spec; cols?: Record<string, 
 };
 
 // /c/ 아래 고정 경로와 겹치지 않는 주소. 빈 문자열은 "주소는 그대로", 형식이 틀리면 null
-const RESERVED_SLUGS = new Set(["services", "me", "verify", "new", "last", "sw", "api", "manifest"]);
+const RESERVED_SLUGS = new Set(["services", "me", "verify", "new", "last", "sw", "api", "manifest", "offline"]);
 export const pageSlug = (v: unknown): string | null => {
   const x = typeof v === "string" ? v.trim().toLowerCase() : "";
   if (!x) return "";

@@ -1,0 +1,12 @@
+/* 고객 앱 오류 화면(시안 MobileError*). .er 변수와 .scn 규칙은 components/error/error.css 를 쓴다 */
+.er.qs{--paper:#FBF6EC;--safe-top:env(safe-area-inset-top,12px);--safe-bottom:env(safe-area-inset-bottom,24px);min-height:100dvh;background:var(--paper)}
+.qs-top{padding:calc(var(--safe-top) + 16px) 24px 0}
+.qs-top img{display:block;height:26px;width:auto}
+.qs-err{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:0 28px}
+.qs-err .scn{margin:0 0 24px;max-width:100%;height:auto}
+.qs-err h1{font-size:30px;line-height:1.25;letter-spacing:-.035em;font-weight:700}
+.qs-err p{font-size:16px;line-height:1.6;color:var(--er-sub)}
+.qs-acts{display:flex;flex-direction:column;gap:10px;padding:0 24px calc(var(--safe-bottom) + 16px)}
+.qs-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border:0;border-radius:999px;background:var(--er-p);color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.qs-btn:hover{background:var(--er-ph)}
+.qs-btn svg{width:20px;height:20px}
