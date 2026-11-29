@@ -38,6 +38,7 @@ export default async function WidgetPage({ params, searchParams }: { params: Pro
         theme={theme}
         preview={preview}
         legal={legal}
+        faq={ctx.widget.faq ?? []}
         locale={locale}
         auto={widgetSetting(settings) === "auto"}
         businessHours={(ctx.workspace.settings as { businessHours?: BusinessHours }).businessHours ?? null}

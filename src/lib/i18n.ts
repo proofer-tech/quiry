@@ -108,6 +108,8 @@ export const ko: Record<string, string> = {
   "widget.chat.historyMarker": "이전 문의 기록 · {time}",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:562 | Bold intro title on a new conversation; {name} = theme name (workspace brand). The theme greeting (user content) follows it.
   "widget.chat.introTitle": "{name}에 문의하기",
+  "widget.chat.faqTitle": "자주 묻는 질문",
+  "widget.chat.faqTag": "자주 묻는 질문",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:755 | Screen-reader status in the conversation skeleton.
   "widget.chat.loadingConversation": "대화를 불러오는 중",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:580 | Screen-reader label of the composer textarea.
@@ -2148,6 +2150,8 @@ export const en: Record<string, string> = {
   "widget.chat.defaultGreeting": "Hi there. Feel free to ask us anything.",
   "widget.chat.historyMarker": "Earlier conversation history · {time}",
   "widget.chat.introTitle": "Contact {name}",
+  "widget.chat.faqTitle": "Frequently asked questions",
+  "widget.chat.faqTag": "FAQ",
   "widget.chat.loadingConversation": "Loading conversation",
   "widget.chat.messageLabel": "Message",
   "widget.chat.placeholder": "Type a message",

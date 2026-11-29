@@ -6,6 +6,7 @@ import { createContext, useContext } from "react";
 import { INTL_LOCALE, ko, t as tr, tn as trn, type Locale } from "@/lib/i18n";
 import { mergeTheme, themeCss, type Theme } from "@/lib/theme";
 import { sanitizeTheme } from "@/lib/settings/theme-validate";
+import { splitFaqMessage, type Faq } from "@/lib/widget-faq";
 import type { BusinessHours } from "./page";
 
 type Conv = {
@@ -17,7 +18,7 @@ type Local = { key: string; body: string; state: "sending" | "failed" };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
 type Op = { id: string; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" };
-type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null };
+type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null; faq: Faq };
 
 // 미리보기(?preview=1) 전용 예시 데이터. 화면 안에서만 쓰고 서버로 보내지 않는다.
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
@@ -107,7 +108,7 @@ export default function WidgetApp(props: Props) {
   return <LocaleCtx.Provider value={L}><LegalCtx.Provider value={props.legal}><WidgetInner {...props} /></LegalCtx.Provider></LocaleCtx.Provider>;
 }
 
-function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme, businessHours, preview = false }: Props) {
+function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme, businessHours, preview = false, faq }: Props) {
   const { L, t, tn } = useT();
   const [theme, setTheme] = useState<Theme>(baseTheme);
   const sb = useMemo<SupabaseClient>(() => createClient(supabaseUrl, publishableKey, {
@@ -396,10 +397,10 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
       {view.name === "conv" && (
         <Conversation
           key={view.id ?? "new"}
-          theme={theme} id={view.id} loading={convLoading} msgs={msgs} ops={ops} identities={identities} status={status} preview={preview}
+          theme={theme} faq={faq} id={view.id} loading={convLoading} msgs={msgs} ops={ops} identities={identities} status={status} preview={preview}
           onBack={() => { setView(ongoing.length > 1 || closed.length ? { name: "list" } : { name: "home" }); refreshList().catch(() => {}); }} onClose={close}
-          send={async (body) => {
-            const r = await api<{ conversation_id: string }>("send", { conversation_id: view.id, body, spot: meta.current.spot, page_url: meta.current.page_url });
+          send={async (body, faqIdx) => {
+            const r = await api<{ conversation_id: string }>("send", { conversation_id: view.id, body, faq: view.id ? undefined : faqIdx, spot: meta.current.spot, page_url: meta.current.page_url });
             if (!view.id) setView({ name: "conv", id: r.conversation_id });
             await loadConv(r.conversation_id);
             refreshList().catch(() => {});
@@ -525,23 +526,24 @@ function Bar({ title, sub, onBack, onClose, preview, back }: { title: string; su
 }
 
 function Conversation(p: {
-  theme: Theme; id: string | null; loading?: boolean; msgs: Msg[]; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
-  onBack: () => void; onClose: () => void; send: (body: string) => Promise<void>;
+  theme: Theme; faq: Faq; id: string | null; loading?: boolean; msgs: Msg[]; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
+  onBack: () => void; onClose: () => void; send: (body: string, faq?: number) => Promise<void>;
   addIdentity: (kind: string, value: string) => Promise<{ needs_verification: boolean }>;
 }) {
   const { L, t } = useT();
   const [text, setText] = useState("");
   const [local, setLocal] = useState<Local[]>([]);
   const [skipNotify, setSkipNotify] = useState(false);
+  const [pick, setPick] = useState<{ i: number; at: string } | null>(null); // 누른 FAQ. 서버에 가지 않는 화면 안 상태
   const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [p.msgs.length, local.length]);
+  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [p.msgs.length, local.length, pick]);
   const op = (id: string | null) => p.ops.find((o) => o.id === id);
   const busy = local.some((l) => l.state === "sending");
 
-  async function deliver(body: string, key: string) {
+  async function deliver(body: string, key: string, faq?: number) {
     setLocal((ls) => [...ls.filter((l) => l.key !== key), { key, body, state: "sending" }]);
     try {
-      await p.send(body);
+      await p.send(body, faq);
       setLocal((ls) => ls.filter((l) => l.key !== key));
     } catch {
       setLocal((ls) => ls.map((l) => (l.key === key ? { ...l, state: "failed" } : l)));
@@ -551,13 +553,28 @@ function Conversation(p: {
     const body = text.trim();
     if (!body || busy) return;
     setText("");
-    deliver(body, `l-${Date.now()}`);
+    deliver(body, `l-${Date.now()}`, pick?.i);
   }
 
   // 같은 보낸 사람의 메시지가 5분 안에 이어지면 한 묶음이다. 날짜 구분과 이전 문의 기록이 끼면 끊긴다.
+  const faqRows = (id: string, q: string, a: string, at: string) => [
+    <div key={`fq-${id}`} className="qw-msg me"><div className="b">
+      <div className="qw-meta"><time dateTime={at} title={fullOf(L, at)}>{timeOf(L, at)}</time></div>
+      <div className="qw-bubbles"><div className="qw-bubble">{q}</div></div>
+    </div></div>,
+    <div key={`fa-${id}`} className="qw-msg">
+      <span className="qw-logo sm" aria-hidden="true">{p.theme.logo?.light ? <img src={p.theme.logo.light} alt="" /> : initial(p.theme.name)}</span>
+      <div className="b">
+        <div className="qw-meta"><strong>{p.theme.name}</strong><span className="qw-tag">{t("widget.chat.faqTag")}</span><time dateTime={at} title={fullOf(L, at)}>{timeOf(L, at)}</time></div>
+        <div className="qw-bubbles"><div className="qw-bubble">{a}</div></div>
+      </div>
+    </div>,
+  ];
+  const fresh = !p.id && !p.msgs.length && (!local.length || !!pick);
+  const faqOn = fresh && !pick && p.faq.length > 0;
   let lastDay = "";
   const rows: ReactNode[] = [];
-  const firstContact = p.msgs.find((x) => x.sender_type === "contact");
+  const firstContact = p.msgs.find((x) => x.sender_type === "contact" && !splitFaqMessage(x.body));
   let grp: { me: boolean; sid: string | null; msgs: Msg[] } | null = null;
   const flush = () => {
     if (!grp) return;
@@ -588,6 +605,8 @@ function Conversation(p: {
       rows.push(<div className="qw-marker note" key={m.id}>{t("widget.chat.historyMarker", { time: timeOf(L, m.created_at) })}</div>);
       continue;
     }
+    const fq = m.sender_type === "contact" ? splitFaqMessage(m.body) : null;
+    if (fq) { flush(); rows.push(...faqRows(m.id, fq.q, fq.a, m.created_at)); continue; }
     const me = m.sender_type === "contact";
     const sid = me ? null : m.sender_account_id;
     const cur = grp as { me: boolean; sid: string | null; msgs: Msg[] } | null;
@@ -600,11 +619,21 @@ function Conversation(p: {
   return (
     <>
       <Bar back={t("widget.chat.backToList")} title={p.theme.name ?? ""} sub={p.status} onBack={p.onBack} onClose={p.onClose} preview={p.preview} />
-      <div className="qw-thread" aria-live="polite">
+      <div className={`qw-thread${fresh && !pick ? " start" : ""}`} aria-live="polite">
         {p.loading && !p.msgs.length && <ThreadSkeleton />}
-        {!p.id && !p.msgs.length && !local.length && (
-          <div className="qw-intro"><strong>{t("widget.chat.introTitle", { name: p.theme.name ?? "" })}</strong>{!p.theme.greeting || p.theme.greeting === KO_GREETING ? t("widget.chat.defaultGreeting") : p.theme.greeting}</div>
+        {!p.id && !p.msgs.length && (!local.length || pick) && (
+          <>
+            {pick && <div className="qw-marker">{dayOf(L, pick.at)}</div>}
+            <section className="qw-intro" aria-labelledby="qw-intro-t"><h2 id="qw-intro-t">{t("widget.chat.introTitle", { name: p.theme.name ?? "" })}</h2><p>{!p.theme.greeting || p.theme.greeting === KO_GREETING ? t("widget.chat.defaultGreeting") : p.theme.greeting}</p></section>
+          </>
         )}
+        {faqOn && (
+          <section className="qw-faq" aria-labelledby="qw-faq-t">
+            <h3 id="qw-faq-t">{t("widget.chat.faqTitle")}</h3>
+            <ul>{p.faq.slice(0, 5).map((f, i) => <li key={i}><button type="button" className="qw-faq-q" onClick={() => setPick({ i, at: new Date().toISOString() })}>{f.q}</button></li>)}</ul>
+          </section>
+        )}
+        {!p.id && !p.msgs.length && pick && p.faq[pick.i] && faqRows("pick", p.faq[pick.i].q, p.faq[pick.i].a, pick.at)}
         {rows}
         {local.map((l) => (
           <div key={l.key} className={`qw-msg me ${l.state}`}>
