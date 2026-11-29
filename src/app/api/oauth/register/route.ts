@@ -1,21 +1,11 @@
 import { db, must } from "@/lib/db";
+import { allowedRedirect as allowed } from "@/lib/oauth";
 
 export const dynamic = "force-dynamic";
 
 // RFC 7591 동적 클라이언트 등록. 공개 클라이언트(PKCE, 비밀 없음)만 받는다.
 // 허용 redirect_uri: Claude 콜백과 localhost(MCP 클라이언트 도구). 그 밖은 invalid_redirect_uri.
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
-const CLAUDE = "https://claude.ai/api/mcp/auth_callback";
-
-function allowed(u: unknown): u is string {
-  if (typeof u !== "string" || u.length > 500) return false;
-  if (u === CLAUDE) return true;
-  try {
-    const x = new URL(u);
-    return x.protocol === "http:" && (x.hostname === "localhost" || x.hostname === "127.0.0.1") && !x.username && !x.password && !x.hash;
-  } catch { return false; }
-}
-
 const err = (error: string, description: string) => Response.json({ error, error_description: description }, { status: 400, headers: CORS });
 
 export async function POST(req: Request) {

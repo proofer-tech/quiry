@@ -1,5 +1,8 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
+import { request } from "node:https";
+import { lookup } from "node:dns";
+import { isIP } from "node:net";
 import { db, must } from "./db";
 
 // MCP OAuth 공통. 토큰은 해시로만 저장한다(원문은 발급 응답에만 나간다).
@@ -12,10 +15,77 @@ export const MCP_KEYS = ["conversation.read.all", "conversation.reply", "convers
 export const pkce = (verifier: string) => createHash("sha256").update(verifier).digest("base64url");
 export const inSec = (s: number) => new Date(Date.now() + s * 1000).toISOString();
 
+const CLAUDE_CB = "https://claude.ai/api/mcp/auth_callback";
+/** 허용 redirect_uri: Claude 콜백과 localhost. 동적 등록과 CIMD 가 같은 규칙을 쓴다. */
+export function allowedRedirect(u: unknown): u is string {
+  if (typeof u !== "string" || u.length > 500) return false;
+  if (u === CLAUDE_CB) return true;
+  try {
+    const x = new URL(u);
+    return x.protocol === "http:" && (x.hostname === "localhost" || x.hostname === "127.0.0.1") && !x.username && !x.password && !x.hash;
+  } catch { return false; }
+}
+
+export function privateIp(ip: string): boolean {
+  if (ip.includes(":")) {
+    const l = ip.toLowerCase();
+    if (l.startsWith("::ffff:")) return privateIp(l.slice(7));
+    return l === "::" || l === "::1" || /^f[cd]/.test(l) || /^fe[89ab]/.test(l);
+  }
+  const [a, b] = ip.split(".").map(Number);
+  return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b < 128) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168) || a >= 224;
+}
+
+const DOC_MAX = 5 * 1024, DOC_TIMEOUT = 5000, DOC_TTL = 300_000;
+/** https 한정, 리다이렉트 없음, 연결 시점 DNS 결과가 사설 주소면 거절(재바인딩 방지), 5초, 5KB */
+export function fetchDoc(url: URL): Promise<unknown> {
+  return new Promise((resolve) => {
+    const done = (v: unknown) => resolve(v);
+    const req = request(url, {
+      method: "GET", headers: { accept: "application/json" }, timeout: DOC_TIMEOUT,
+      lookup: (host, opts, cb) => lookup(host, { ...opts, all: false }, (e, addr, fam) => {
+        const ip = Array.isArray(addr) ? addr[0]?.address : addr;
+        if (e || !ip || privateIp(ip)) return cb(e ?? new Error("blocked"), "", 4);
+        cb(null, ip, fam);
+      }),
+    }, (res) => {
+      if (res.statusCode !== 200) { res.resume(); return done(null); }
+      let n = 0; const buf: Buffer[] = [];
+      res.on("data", (d: Buffer) => { n += d.length; if (n > DOC_MAX) { req.destroy(); done(null); } else buf.push(d); });
+      res.on("end", () => { try { done(JSON.parse(Buffer.concat(buf).toString("utf8"))); } catch { done(null); } });
+      res.on("error", () => done(null));
+    });
+    req.on("timeout", () => { req.destroy(); done(null); });
+    req.on("error", () => done(null));
+    req.end();
+  });
+}
+
+export function cimdUrl(id: string): URL | null {
+  if (id.length > 500) return null;
+  try {
+    const u = new URL(id);
+    if (u.protocol !== "https:" || u.username || u.password || u.hash || !u.pathname || u.pathname === "/" || isIP(u.hostname.replace(/^\[|\]$/g, "")) || u.hostname === "localhost" || u.href !== id) return null;
+    return u;
+  } catch { return null; }
+}
+
 export type OClient = { client_id: string; client_name: string | null; redirect_uris: string[] };
+const COLS = "client_id,client_name,redirect_uris";
+/** 동적 등록 uuid 또는 CIMD URL 을 해석한다. CIMD 는 문서를 검증해 oauth_clients 행으로 캐시(5분)하고 내부 uuid 를 돌려준다. */
 export async function clientOf(id: unknown): Promise<OClient | null> {
-  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return null;
-  return must(await db().from("oauth_clients").select("client_id,client_name,redirect_uris").eq("client_id", id).maybeSingle()) as OClient | null;
+  if (typeof id !== "string") return null;
+  if (/^[0-9a-f-]{36}$/i.test(id)) return must(await db().from("oauth_clients").select(COLS).eq("client_id", id).is("client_uri", null).maybeSingle()) as OClient | null;
+  const url = cimdUrl(id);
+  if (!url) return null;
+  const hit = must(await db().from("oauth_clients").select(`${COLS},fetched_at`).eq("client_uri", id).maybeSingle()) as (OClient & { fetched_at: string | null }) | null;
+  if (hit?.fetched_at && Date.now() - new Date(hit.fetched_at).getTime() < DOC_TTL) return hit;
+  const d = (await fetchDoc(url)) as { client_id?: unknown; client_name?: unknown; redirect_uris?: unknown } | null;
+  if (!d || d.client_id !== id || !Array.isArray(d.redirect_uris) || !d.redirect_uris.length || d.redirect_uris.length > 10 || !d.redirect_uris.every(allowedRedirect)) return null;
+  // 화면에 나가는 이름: 100자 제한, 제어 문자 제거(출력 이스케이프는 React 가 한다)
+  const name = typeof d.client_name === "string" ? d.client_name.replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 100) || null : null;
+  const row = { client_uri: id, client_name: name, redirect_uris: d.redirect_uris as string[], fetched_at: new Date().toISOString() };
+  return must(await db().from("oauth_clients").upsert(row, { onConflict: "client_uri" }).select(COLS).single()) as OClient;
 }
 
 /** 새 액세스와 리프레시 토큰 한 쌍의 원문과 저장용 열 */

@@ -10,6 +10,7 @@ export function GET(req: Request) {
     authorization_endpoint: `${o}/api/oauth/authorize`,
     token_endpoint: `${o}/api/oauth/token`,
     registration_endpoint: `${o}/api/oauth/register`,
+    client_id_metadata_document_supported: true,
     response_types_supported: ["code"],
     grant_types_supported: ["authorization_code", "refresh_token"],
     code_challenge_methods_supported: ["S256"],

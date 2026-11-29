@@ -1,5 +1,5 @@
 import { db, must } from "@/lib/db";
-import { ACCESS_TTL, mint, pkce, sha } from "@/lib/oauth";
+import { ACCESS_TTL, clientOf, mint, pkce, sha } from "@/lib/oauth";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +14,9 @@ export async function POST(req: Request) {
   const f = new URLSearchParams(await req.text());
   const grant = f.get("grant_type"), clientId = f.get("client_id") ?? "";
   const now = new Date().toISOString();
+  // client_id 는 동적 등록 uuid 이거나 CIMD URL 이다. 해석되지 않으면 invalid_client. 이후엔 내부 uuid 로 비교한다.
+  const cl = await clientOf(clientId);
+  if (!cl) return err("invalid_client", 401);
 
   if (grant === "authorization_code") {
     const code = f.get("code") ?? "", verifier = f.get("code_verifier") ?? "";
@@ -23,7 +26,7 @@ export async function POST(req: Request) {
       .select("client_id,redirect_uri,code_challenge,workspace_id,account_id,permission_keys")) as
       { client_id: string; redirect_uri: string; code_challenge: string; workspace_id: string; account_id: string; permission_keys: string[] }[];
     const r = c[0];
-    if (!r || r.client_id !== clientId || r.redirect_uri !== f.get("redirect_uri") || pkce(verifier) !== r.code_challenge) return err("invalid_grant");
+    if (!r || r.client_id !== cl.client_id || r.redirect_uri !== f.get("redirect_uri") || pkce(verifier) !== r.code_challenge) return err("invalid_grant");
     const m = mint();
     must(await db().from("oauth_tokens").insert({ client_id: r.client_id, workspace_id: r.workspace_id, account_id: r.account_id, permission_keys: r.permission_keys, ...m.cols }).select("id"));
     return out(m);
@@ -33,7 +36,7 @@ export async function POST(req: Request) {
     const rt = f.get("refresh_token") ?? "";
     if (!rt) return err("invalid_request");
     const m = mint();
-    const u = must(await db().from("oauth_tokens").update(m.cols).eq("refresh_hash", sha(rt)).eq("client_id", clientId).is("revoked_at", null).gt("refresh_expires_at", now).select("id")) as { id: string }[];
+    const u = must(await db().from("oauth_tokens").update(m.cols).eq("refresh_hash", sha(rt)).eq("client_id", cl.client_id).is("revoked_at", null).gt("refresh_expires_at", now).select("id")) as { id: string }[];
     if (!u.length) return err("invalid_grant");
     return out(m);
   }
