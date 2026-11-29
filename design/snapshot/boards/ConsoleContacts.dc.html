@@ -154,6 +154,32 @@ body{margin:0}
 .wait{color:#9A6400;font-weight:400}
 .muted{color:var(--sub)}
 .tbl .t{font-variant-numeric:tabular-nums;color:var(--sub);white-space:nowrap}
+.q-side{flex:0 0 216px;display:flex;flex-direction:column;padding:16px 10px;background:var(--soft);border-right:1px solid var(--line);overflow-y:auto}
+.q-side>h1{margin:0;padding:4px 10px 12px;font-size:17px;font-weight:700;letter-spacing:-0.02em}
+.q-search{display:flex;align-items:center;gap:8px;height:36px;margin:0 2px 4px;padding:0 10px;border:1px solid #8A90A2;border-radius:8px;background:#fff;color:var(--sub)}
+.q-search svg{width:16px;height:16px;flex:none}
+.q-search input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:none;background:transparent;font:inherit;font-size:13.5px;color:var(--ink)}
+.q-search input::placeholder{color:var(--sub);opacity:1}
+.q-search:focus-within{border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.q-side-label{display:flex;align-items:center;gap:6px;padding:18px 12px 6px;font-size:12px;font-weight:400;color:var(--sub)}
+.q-side-label .cnt{font-size:12px;color:var(--p);font-weight:400}
+.q-side-label svg{width:14px;height:14px;margin-left:auto}
+.q-side-label.fold{padding-top:14px;cursor:pointer}
+.q-side-label.fold:hover{color:var(--ink)}
+.q-side-group{display:flex;flex-direction:column;gap:2px}
+.q-nav-item{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 12px;border-radius:8px;color:var(--sub);font-size:14px}
+.q-nav-item:hover{background:#fff;color:var(--ink)}
+.q-nav-item[aria-current="true"]{background:var(--ps);color:var(--ph)}
+.q-nav-item>span:not(.q-fav):not(.n):not(.cb):not(.rd){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-nav-item .n{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums}
+.q-nav-item .cb,.q-nav-item .rd{background:#fff}
+.q-nav-item .cb.on{background:var(--p)}
+.q-fav{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--sub);font-size:11px;line-height:1}
+.q-more{display:flex;align-items:center;min-height:32px;padding:0 12px;border-radius:8px;font-size:13.5px;color:var(--p)}
+.q-more:hover{background:#fff}
+.q-side-foot{display:flex;gap:8px;margin-top:auto;padding:16px 2px 0}
+.q-side-foot .btn{flex:1;justify-content:center;height:36px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </helmet>
 <div class="cx">
@@ -167,47 +193,44 @@ body{margin:0}
   </nav>
 
   <div class="main"><div class="card"><div class="body">
-    <aside class="fside" aria-label="검색과 필터">
-      <div class="fsearch">
-        <div class="inp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>이름, 이메일, 휴대폰, 문의 내용</div>
-      </div>
-      <div class="fsec"><h4>사이트 <span class="cnt">1개 선택</span></h4>
-        <div class="opts">
-          <div class="opt"><span class="cb on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span><span class="fav" style="background:#1F2937">P</span>pofol<span class="n">9</span></div>
-          <div class="opt"><span class="cb"></span><span class="fav" style="background:#344FE0">p</span>proofer.tech<span class="n">3</span></div>
-          <div class="opt"><span class="cb"></span><span class="fav" style="background:#0020B6">H</span>hravengers.co.kr<span class="n">1</span></div>
-          <div class="opt"><span class="cb"></span><span class="fav" style="background:#6B4FD8">W</span>with CTO<span class="n">1</span></div>
-          <a class="add" href="#">4개 더 보기</a>
+    <aside class="q-side" aria-label="검색과 필터">
+        <h1>고객</h1>
+        <label class="q-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr-only">고객 검색</span><input type="search" placeholder="이름, 이메일, 휴대폰, 문의 내용"></label>
+        <div class="q-side-label">사이트<span class="cnt">1개 선택</span></div>
+        <div class="q-side-group">
+          <a class="q-nav-item" href="#" aria-current="true"><span class="cb on" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span><span class="q-fav" aria-hidden="true">P</span><span>pofol</span><span class="n">9</span></a>
+          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span class="q-fav" aria-hidden="true">p</span><span>proofer.tech</span><span class="n">3</span></a>
+          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span class="q-fav" aria-hidden="true">H</span><span>hravengers.co.kr</span><span class="n">1</span></a>
+          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span class="q-fav" aria-hidden="true">W</span><span>with CTO</span><span class="n">1</span></a>
+          <a class="q-more" href="#">4개 더 보기</a>
         </div>
-      </div>
-      <div class="fsec"><h4>문의 상태 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></h4>
-        <div class="opts">
-          <div class="opt"><span class="cb"></span>진행 중<span class="n">2</span></div>
-          <div class="opt"><span class="cb"></span>답변 대기<span class="n">1</span></div>
-          <div class="opt"><span class="cb"></span>보류<span class="n">0</span></div>
-          <div class="opt"><span class="cb"></span>종료<span class="n">10</span></div>
-          <div class="opt"><span class="cb"></span>문의 없음<span class="n">41</span></div>
+        <div class="q-side-label">문의 상태<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></div>
+        <div class="q-side-group">
+          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span>진행 중</span><span class="n">2</span></a>
+          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span>답변 대기</span><span class="n">1</span></a>
+          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span>보류</span><span class="n">0</span></a>
+          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span>종료</span><span class="n">10</span></a>
+          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span>문의 없음</span><span class="n">41</span></a>
         </div>
-      </div>
-      <div class="fsec"><h4>담당자 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></h4>
-                <a class="add" href="#">+ 담당자 추가</a>
-      </div>
-      <div class="fsec"><h4>최근 접속 <span class="cnt">30일</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></h4>
-        <div class="opts">
-          <div class="opt"><span class="rd"></span>오늘</div>
-          <div class="opt"><span class="rd"></span>7일 이내</div>
-          <div class="opt"><span class="rd on"></span>30일 이내</div>
-          <div class="opt"><span class="rd"></span>기간 선택</div>
+        <div class="q-side-label">담당자<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></div>
+        <div class="q-side-group">
+          <a class="q-more" href="#">+ 담당자 추가</a>
         </div>
-      </div>
-      <div class="fsec"><h4>연락처 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></h4></div>
-      <div class="fsec"><h4>유입 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></h4></div>
-      <div class="fsec"><h4>처음 방문 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></h4></div>
-      <div class="ffoot"><a class="btn" href="#" style="flex:1;justify-content:center">초기화</a><a class="btn" href="#" style="flex:1;justify-content:center">검색 저장</a></div>
-    </aside>
+        <div class="q-side-label">최근 접속<span class="cnt">30일</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></div>
+        <div class="q-side-group">
+          <a class="q-nav-item" href="#"><span class="rd" aria-hidden="true"></span><span>오늘</span></a>
+          <a class="q-nav-item" href="#"><span class="rd" aria-hidden="true"></span><span>7일 이내</span></a>
+          <a class="q-nav-item" href="#" aria-current="true"><span class="rd on" aria-hidden="true"></span><span>30일 이내</span></a>
+          <a class="q-nav-item" href="#"><span class="rd" aria-hidden="true"></span><span>기간 선택</span></a>
+        </div>
+        <div class="q-side-label fold">연락처<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></div>
+        <div class="q-side-label fold">유입<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></div>
+        <div class="q-side-label fold">처음 방문<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></div>
+        <div class="q-side-foot"><a class="btn" href="#">초기화</a><a class="btn" href="#">검색 저장</a></div>
+      </aside>
 
     <section class="res" aria-label="고객 목록">
-      <div class="rhead"><h1>고객</h1><span class="num">4명 / 전체 54명</span><span style="flex:1"></span><a class="btn" href="#">최근 접속순 <svg width=14 height=14 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></a></div>
+      <div class="rhead"><span class="num">4명 / 전체 54명</span><span style="flex:1"></span><a class="btn" href="#">최근 접속순 <svg width=14 height=14 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></a></div>
       <div class="spot" role="group" aria-label="빠른 보기">
         <a class="sp on" href="#">전체 <b>54</b></a>
         <a class="sp" href="#">진행 중 문의 <b>2</b></a>
