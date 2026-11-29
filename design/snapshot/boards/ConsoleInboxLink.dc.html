@@ -313,6 +313,10 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
 .q-lcard-desc { color: color-mix(in srgb, currentColor 65%, transparent); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .q-lcard-text small { display: flex; align-items: center; gap: 6px; font-size: var(--q-fs-meta); font-weight: 700; color: color-mix(in srgb, currentColor 75%, transparent); }
 .q-lcard-text small img { width: 16px; height: 16px; flex: none; border-radius: 3px; }
+.q-clip{display:grid;place-items:center;width:36px;height:36px;flex:none;padding:0;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink-sub);cursor:pointer}
+.q-clip:hover{background:var(--q-primary-soft);color:var(--q-ink)}
+.q-clip svg{width:20px;height:20px}
+.q-compose-foot .acts{display:flex;align-items:center;gap:8px}
 </style>
 </helmet>
 <div class="qc" data-view="{{view}}">
@@ -441,7 +445,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
               <div class="q-msg-body">
                 <div class="q-msg-meta"><b>김서연</b><time datetime="2026-11-27T13:52">오후 1:52</time><span>· proofer.tech/consulting</span></div>
                 <div class="q-bubbles"><div class="q-bubble">안녕하세요. 다음 달 조직 진단을 받고 싶은데 12월 둘째 주에 시작할 수 있을까요?</div><div class="q-bubble">회사 소개 자료는 메일로 보냈습니다. 저희 서비스도 같이 봐 주세요.
-<a class="q-link" href="https://quiry.me" target="_blank" rel="noopener noreferrer nofollow">https://quiry.me</a><a class="q-lcard" href="https://quiry.me" target="_blank" rel="noopener noreferrer nofollow"><img class="q-lcard-img" src="/_blob/5edc000a12df8a11814a013021e14d9e" alt=""><span class="q-lcard-text"><b>quiry - 고객이 창을 닫아도 대화는 이어집니다</b><span class="q-lcard-desc">늦게 보낸 답장도 고객이 남긴 메일이나 문자로 닿고, 고객은 그 링크로 같은 대화에 돌아옵니다.</span><small><img src="/_blob/0f173abf60e8340e43579bb63c0142b0" alt=""><span>quiry</span></small></span></a></div></div>
+<a class="q-link" href="https://quiry.me" target="_blank" rel="noopener noreferrer nofollow">https://quiry.me</a><a class="q-lcard" href="https://quiry.me" target="_blank" rel="noopener noreferrer nofollow"><img class="q-lcard-img" src="/_blob/e84d36b5b05d322bd1d2b52e06228a43" alt=""><span class="q-lcard-text"><b>quiry - 고객이 창을 닫아도 대화는 이어집니다</b><span class="q-lcard-desc">늦게 보낸 답장도 고객이 남긴 메일이나 문자로 닿고, 고객은 그 링크로 같은 대화에 돌아옵니다.</span><small><img src="/_blob/0f173abf60e8340e43579bb63c0142b0" alt=""><span>quiry</span></small></span></a></div></div>
               </div>
             </div>
 
@@ -472,7 +476,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
               <textarea id="compose" rows="2" placeholder="김서연 님에게 답장"></textarea>
               <div class="q-compose-foot">
                 <span class="hint"><kbd class="q-kbd">Enter</kbd> 보내기 · <kbd class="q-kbd">Shift</kbd>+<kbd class="q-kbd">Enter</kbd> 줄바꿈 · <kbd class="q-kbd">Tab</kbd> 답장/메모 바꾸기</span>
-                <button type="button" class="q-btn" disabled="">보내기</button>
+                <span class="acts"><button type="button" class="q-clip" aria-label="파일 첨부" title="파일 첨부"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button><button type="button" class="q-btn" disabled="">보내기</button></span>
               </div>
             </div>
           </div>
