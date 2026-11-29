@@ -186,6 +186,9 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 .q-ok-mark .q-tip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 3; padding: 6px 10px; border-radius: 6px; background: var(--q-ink); color: #fff; font-size: var(--q-fs-meta); line-height: 1.4; white-space: nowrap; box-shadow: var(--q-shadow-pop); opacity: 0; visibility: hidden; pointer-events: none; }
 .q-ok-mark .q-tip::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--q-ink); }
 .q-ok-mark:hover .q-tip, .q-ok-mark:focus-visible .q-tip { opacity: 1; visibility: visible; }
+/* 사이드 패널은 overflow-y auto 라 가로로도 잘린다. 말풍선을 체크 오른쪽 끝에 맞춰 패널 안에 둔다 */
+.q-cd-side .q-ok-mark .q-tip { left: auto; right: -6px; transform: none; }
+.q-cd-side .q-ok-mark .q-tip::after { left: auto; right: 9px; margin-left: 0; }
 .q-ok-mark svg { width: 14px; height: 14px; }
 
 /* 아바타 */
