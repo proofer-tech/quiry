@@ -1,0 +1,16 @@
+# Supabase Auth 메일 템플릿만 관리한다. HTML 은 scripts/auth-mail-templates.ts 가 만든다.
+# 주의: 이 파일은 최소 설정이다. `supabase config push` 는 파일에 없는 auth 설정을 기본값으로 덮을 수 있으니
+# 올리기 전에 반드시 diff 를 보고(다른 auth 설정이 바뀌면 중단), OTP 만료(auth.email.otp_expiry)는 900초로 맞춘다.
+project_id = "quiry"
+
+[auth.email.template.magic_link]
+subject = "quiry 로그인 링크"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.confirmation]
+subject = "quiry 로그인 링크"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.email_change]
+subject = "quiry 이메일 주소를 확인해 주세요"
+content_path = "./supabase/templates/email_change.html"
