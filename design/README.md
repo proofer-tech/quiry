@@ -62,6 +62,7 @@ python3 design/snapshot/stamp.py --check
 | SettingsWidgets | 설정 위젯과 설치 | settings/widgets/page.tsx | /console/:ws/settings/widgets |
 | SettingsTheme | 설정 테마 | settings/theme/page.tsx, ThemeEditor.tsx | /console/:ws/settings/theme |
 | SettingsNotifications | 설정 알림 | settings/notifications/page.tsx | /console/:ws/settings/notifications |
+| SettingsLegal | 설정 약관과 개인정보(quiry 약관 판과 동의 기록, 우리 처리방침 주소, 처리방침에 넣을 문구 복사) | src/app/console/[ws]/settings/legal/ | /console/:ws/settings/legal |
 | SettingsMemberList | 설정 멤버 | settings/members/page.tsx | /console/:ws/settings/members |
 | SettingsMembers | 설정 권한 그룹 | settings/groups/page.tsx | /console/:ws/settings/groups |
 | SettingsTokens | 설정 API 토큰 | settings/tokens/page.tsx, TokenCreate.tsx | /console/:ws/settings/tokens |
@@ -81,6 +82,7 @@ python3 design/snapshot/stamp.py --check
 | LandingMotion | 랜딩 인터랙션과 모션 가이드(구현 기준은 Landing 보드 스크립트) | src/app/page.tsx, 랜딩 모션 클라이언트 컴포넌트 | / |
 | Login | 콘솔 로그인 | src/app/login/ | /login |
 | LoginSent | 로그인 링크 메일을 보낸 뒤 | src/app/login/ | /login (보낸 뒤) |
+| Legal | 정책 페이지(이용약관, 개인정보 처리위탁 약관, 개인정보 처리방침 탭. 원문은 WS 프로젝트/quiry/법무) | src/app/terms/, src/app/privacy/ | /terms, /terms/dpa, /privacy |
 | WorkspacePick | 콘솔 워크스페이스 선택(둘 이상일 때) | src/app/console/page.tsx | /console |
 | WorkspaceNone | 들어갈 워크스페이스가 없을 때 | src/app/console/page.tsx | /console |
 

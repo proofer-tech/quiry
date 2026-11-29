@@ -63,6 +63,14 @@
       "x": 1920,
       "y": 0
     },
+    "Legal.dc.html": {
+      "expand": "fill",
+      "h": 4430,
+      "title": "정책 페이지 (/privacy, 탭: 이용약관, 처리위탁 약관)",
+      "w": 1440,
+      "x": 7600,
+      "y": 8800
+    },
     "Login.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -93,6 +101,14 @@
       "title": "콘솔 설정 일반",
       "w": 1440,
       "x": 0,
+      "y": 3560
+    },
+    "SettingsLegal.dc.html": {
+      "expand": "fill",
+      "h": 1330,
+      "title": "콘솔 설정 약관과 개인정보",
+      "w": 1440,
+      "x": 16720,
       "y": 3560
     },
     "SettingsMemberList.dc.html": {
@@ -385,6 +401,7 @@
     "SettingsMembers.dc.html",
     "SettingsTokens.dc.html",
     "SettingsProfile.dc.html",
+    "SettingsLegal.dc.html",
     "SkeletonSettings.dc.html",
     "Emails.dc.html",
     "Sms.dc.html",
@@ -393,7 +410,8 @@
     "Login.dc.html",
     "LoginSent.dc.html",
     "WorkspacePick.dc.html",
-    "WorkspaceNone.dc.html"
+    "WorkspaceNone.dc.html",
+    "Legal.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",

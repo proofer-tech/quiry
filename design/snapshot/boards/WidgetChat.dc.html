@@ -107,6 +107,9 @@ body{margin:0}
 .qw-notify{display:flex;flex-direction:column;gap:12px;padding:16px;border:var(--q-line-w) solid var(--q-line);border-radius:var(--q-radius-card);background:var(--q-surface)}
 .qw-notify h2{margin:0;font-size:15px;font-weight:700;letter-spacing:var(--q-tracking-tight)}
 .qw-notify p{margin:0;font-size:var(--q-fs-help);line-height:1.5;color:var(--q-ink-sub)}
+.qw-notify .qw-legal{margin-top:-4px;font-size:var(--q-fs-meta);line-height:1.5}
+.qw-legal a{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--q-ink-sub) 50%,transparent)}
+.qw-legal a:hover{color:var(--q-ink);text-decoration-color:currentColor}
 .qw-group{display:flex;align-items:center;gap:8px;height:44px;padding:0 4px 0 16px;border:var(--q-line-w) solid var(--q-line-input);border-radius:var(--q-radius-control);background:var(--q-surface)}
 .qw-group:focus-within{border-color:var(--q-primary);box-shadow:0 0 0 1px var(--q-primary)}
 .qw-group input:focus-visible,.qw-compose textarea:focus-visible{outline:none}
@@ -163,6 +166,7 @@ body{margin:0}
         <input type="email" placeholder="name@company.com">
         <button type="button" class="qw-btn sm">알림 받기</button>
       </label>
+      <p class="qw-legal">답변 알림을 보내는 데만 써요. <a href="Legal.dc.html#customer" target="_blank" rel="noopener">프루퍼 개인정보 처리방침</a></p>
       <button type="button" class="qw-link sub" style="align-self: flex-start;">다음에 할게요</button>
     </section>
 
