@@ -7,7 +7,7 @@ import { contactsIndex, savedSearches, sitesOf, VIEWS, fmtDuration, type Contact
 import { fmtShort, initial } from "@/components/console/fmt";
 import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
-import { ContactsBodySkeleton } from "@/components/console/Skeleton";
+import { ContactsBodySkeleton, ContactsSideSkeleton } from "@/components/console/Skeleton";
 import AutoForm from "@/components/console/crm/AutoForm";
 import { deleteSearch, saveSearch } from "./actions";
 
@@ -44,7 +44,7 @@ export default async function Contacts({ params, searchParams }: { params: Promi
 function ContactsFallback({ locale }: { locale: Locale }) {
   return (
     <div className="q-card q-shell q-crm">
-      <aside className="q-side" aria-hidden="true" />
+      <ContactsSideSkeleton locale={locale} />
       <section className="q-res" aria-label={t(locale, "console.common.customerList")}><header className="q-res-head"><h1>{t(locale, "console.contacts.title")}</h1></header><ContactsBodySkeleton /></section>
     </div>
   );
