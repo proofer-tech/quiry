@@ -36,12 +36,15 @@ export default async function SettingsLayout({ children, params }: { children: R
       { href: "/profile", label: T("settings.nav.profile"), perm: null },
       { href: "/me/notifications", label: T("settings.nav.myNotifications"), perm: null },
     ] },
-  ].map((g) => ({ label: g.label, items: g.items.filter((i) => !i.perm || ctx.can(i.perm)).map(({ href, label, ...r }) => ({ href, label, icon: (r as { icon?: React.ReactNode }).icon })) }))
+  ].map((g, n, all) => ({ acct: n === all.length - 1, label: g.label, items: g.items.filter((i) => !i.perm || ctx.can(i.perm)).map(({ href, label, ...r }) => ({ href, label, icon: (r as { icon?: React.ReactNode }).icon })) }))
     .filter((g) => g.items.length);
   return (
     <div className="q-card q-shell">
       <SettingsNav base={`/console/${ws}/settings`} groups={groups} title={T("settings.nav.title")} ariaLabel={T("settings.nav.ariaLabel")} />
-      <main className="q-settings"><div className="wrap">{children}</div></main>
+      <main className="q-settings"><div className="wrap">{children}
+        {/* 767 이하에서만 보이는 로그아웃(계정 메뉴의 로그아웃과 같은 동작) */}
+        <form action="/auth/logout" method="post" className="q-logout-m"><button className="q-btn outline">{T("console.shell.logout")}</button></form>
+      </div></main>
     </div>
   );
 }

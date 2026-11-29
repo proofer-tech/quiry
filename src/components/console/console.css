@@ -412,6 +412,23 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
   .q-frow { grid-template-columns: 1fr; gap: 8px; }
   .q-checks { grid-template-columns: 1fr; }
 }
+.q-logout-m { display: none; }
+/* 767 이하: 설정은 내 계정(내 정보, 내 알림)만 쓴다. 제목 20px + 밑줄 탭, 라벨 위 입력 아래 폼, 맨 아래 로그아웃 */
+@media (max-width: 767px) {
+  .q-shell > .q-side { display: block; padding: 16px 16px 0; }
+  .q-shell > .q-side > div:not(.q-nav-acct) { display: none; }
+  .q-shell > .q-side .q-nav-acct .q-side-label { display: block; padding: 0 0 8px; font-size: 20px; font-weight: 700; color: var(--q-ink); letter-spacing: var(--q-tracking-tight); }
+  .q-shell > .q-side .q-nav-acct .q-side-group { flex-wrap: nowrap; gap: 20px; border-bottom: var(--q-line-w) solid var(--q-line); }
+  .q-shell > .q-side .q-nav-acct .q-nav-item { min-height: 44px; padding: 0 2px; margin-bottom: -1px; border-radius: 0; background: none; border-bottom: var(--q-line-strong-w) solid transparent; }
+  .q-shell > .q-side .q-nav-acct .q-nav-item[aria-current="page"] { border-bottom-color: var(--q-primary); color: var(--q-ink); }
+  .q-settings { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+  .q-settings .q-head { display: none; }
+  .q-settings .q-frow > .lbl { font-size: 13.5px; font-weight: 700; color: var(--q-ink); padding-top: 0; }
+  .q-settings .q-input, .q-settings select.q-input { height: 44px; font-size: 16px; max-width: none !important; width: 100% !important; }
+  .q-settings form > .q-actions > .q-btn:first-child { flex: 1 1 100%; min-height: 44px; }
+  .q-logout-m { display: block; padding-top: 24px; }
+  .q-logout-m .q-btn { width: 100%; min-height: 44px; }
+}
 /* 불러오는 중: 점 세 개 */
 .q-dots { display: inline-flex; gap: 4px; vertical-align: middle; }
 .q-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--q-primary); opacity: .25; animation: q-dot 1.2s var(--q-ease) infinite; }
