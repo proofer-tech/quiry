@@ -10,6 +10,7 @@ import { type Faq } from "@/lib/widget-faq";
 import { faqOf, type Attachment } from "@/lib/attachments";
 import type { BusinessHours } from "./page";
 import WidgetErrorView from "./WidgetError";
+import { linkify } from "@/lib/linkify";
 
 type Conv = {
   id: string; status: string; last_message_at: string; last_message_preview: string | null; last_message_sender: string | null;
@@ -638,7 +639,7 @@ function Conversation(p: {
         <div className="b">
           <div className="qw-meta">{!g.me && <strong>{name}</strong>}<time dateTime={first.created_at} title={fullOf(L, first.created_at)}>{timeOf(L, first.created_at)}</time></div>
           <div className="qw-bubbles">
-            {g.msgs.map((m) => <div key={m.id} className="qw-bubble" title={fullOf(L, m.created_at)}>{m.body}</div>)}
+            {g.msgs.map((m) => <div key={m.id} className="qw-bubble" title={fullOf(L, m.created_at)}>{linkify(m.body)}</div>)}
           </div>
         </div>
       </div>,
@@ -689,7 +690,7 @@ function Conversation(p: {
         {local.map((l) => (
           <div key={l.key} className={`qw-msg me ${l.state}`}>
             <div className="b">
-              <div className="qw-bubbles"><div className="qw-bubble">{l.body}</div></div>
+              <div className="qw-bubbles"><div className="qw-bubble">{linkify(l.body)}</div></div>
               {l.state === "sending"
                 ? <div className="qw-meta">{t("common.sending")}</div>
                 : <div className="qw-fail" role="alert"><span style={{ width: 14, height: 14, display: "inline-flex" }}>{Icon.alert}</span>{t("widget.chat.sendFailed")}<button onClick={() => deliver(l.body, l.key, undefined, l)}>{t("widget.chat.resend")}</button></div>}

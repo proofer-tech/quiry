@@ -976,3 +976,5 @@ form:has(input[name="responder"][value="workspace"]:checked) .q-by-site { displa
 .q-fbody:disabled .q-btn { display: none; }
 .q-from { display: flex; align-items: center; gap: 6px; }
 .q-from svg { width: 14px; height: 14px; flex: none; color: var(--q-ink-sub); }
+.q-bubble a.q-link { color: var(--q-primary-hover); text-decoration: underline; text-underline-offset: 2px; }
+.q-msg.me .q-bubble a.q-link { color: inherit; }
