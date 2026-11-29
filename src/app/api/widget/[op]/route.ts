@@ -10,7 +10,7 @@ import { attachmentSummary, type Attachment } from "@/lib/attachments";
 import { linkAttachments } from "@/lib/og";
 import { clientAttachments } from "@/lib/attachment-storage";
 import { UploadError } from "@/lib/attachment-rules";
-import { readBody, signForConversation, storeAttachments } from "@/lib/attachment-storage";
+import { draftAttachments, readBody, signForConversation, storeAttachments } from "@/lib/attachment-storage";
 import { normIdentity } from "@/lib/identity";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
@@ -72,7 +72,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
   try {
     const { op } = await params;
     const v = await authVisitor(req);
-    const { b, files } = await readBody(req);
+    const { b, files: upFiles } = await readBody(req);
 
     switch (op) {
       // 첨부 올리기와 읽기 주소: 로그인한 고객 본인의 대화에서만(남의 대화는 없는 대화와 같게 404)
@@ -82,7 +82,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         // 메시지 전체를 읽는 myConversation 대신 소유만 확인한다
         const own = /^[0-9a-f-]{36}$/i.test(conv) ? must(await db().from("conversations").select("contact_id").eq("id", conv).maybeSingle()) as { contact_id: string } | null : null;
         if (!own || own.contact_id !== v.contactId) throw new HttpError(404, "conversation_not_found");
-        if (op === "upload") return Response.json({ attachments: await storeAttachments(v.workspace.id, conv, files) });
+        if (op === "upload") return Response.json({ attachments: await storeAttachments(v.workspace.id, conv, upFiles) });
         return Response.json({ url: await signForConversation(v.workspace.id, conv, b.path, b.thumb === true || b.thumb === "1") });
       }
       case "boot": {
@@ -118,12 +118,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         });
       }
       case "send": {
-        const files = clientAttachments(b.attachments, v.workspace.id);
+        // 위젯은 파일을 multipart 로 함께 보낸다(대화가 아직 없어도 보낼 수 있게). JSON 의 attachments 는 이미 올린 파일을 가리킬 때 쓴다
+        let files = clientAttachments(b.attachments, v.workspace.id);
         if (!files) throw new HttpError(400, "bad_attachments");
         const text = str(b.body, 4000)?.trim() ?? "";
-        const body = text || attachmentSummary(files);
+        const body = text || attachmentSummary([...files, ...(upFiles.length ? await draftAttachments(upFiles) : [])]);
         if (!body) throw new HttpError(400, "empty_body");
-        const withLinks = async () => [...(await linkAttachments(text)), ...files];
+        const withLinks = async () => [...(await linkAttachments(text)), ...files!];
         const since = new Date(Date.now() - 60_000).toISOString();
         const recent = await db().from("messages").select("id", { count: "exact", head: true })
           .eq("sender_contact_id", v.contactId).gte("created_at", since);
@@ -133,12 +134,24 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           p_body: text, p_attachments: attachments, p_spot: str(b.spot, 60), p_page_url: str(b.page_url, 500),
         });
         // FAQ 를 누른 새 대화: 서버가 가진 질문과 답변(클라이언트 값은 안 믿는다)을 첫 메시지(본문은 질문, faq 첨부에 질문과 답변)로 남겨 멤버가 맥락을 본다
-        const fq = !str(b.conversation_id, 40) && Number.isInteger(b.faq) ? v.widget.faq?.[b.faq as number] : undefined;
+        const fq = !str(b.conversation_id, 40) && Number.isInteger(Number(b.faq ?? NaN)) ? v.widget.faq?.[Number(b.faq)] : undefined;
+        const conv0 = str(b.conversation_id, 40);
+        if (upFiles.length && conv0) { // 올리기 전에 대화 소유를 확인한다(남의 대화는 없는 대화와 같게 404)
+          const own = must(await db().from("conversations").select("contact_id").eq("id", conv0).maybeSingle()) as { contact_id: string } | null;
+          if (!own || own.contact_id !== v.contactId) throw new HttpError(404, "conversation_not_found");
+          files = [...files, ...await storeAttachments(v.workspace.id, conv0, upFiles)];
+        }
         let r;
         if (fq) {
           const first = await send(null, fq.q, [{ type: "faq", q: fq.q, a: fq.a }]);
+          if (upFiles.length) files = [...files, ...await storeAttachments(v.workspace.id, first.conversation_id, upFiles)];
           r = { ...(await send(first.conversation_id, body, await withLinks())), created: first.created };
-        } else r = await send(str(b.conversation_id, 40), body, await withLinks());
+        } else if (upFiles.length && !conv0) {
+          // ponytail: 새 대화는 대화 번호가 있어야 올릴 수 있어, 먼저 평문 body 로 보내고 올린 뒤 첨부를 붙인다. 올리기가 실패하면 첨부 없는 메시지가 남는다(서명 업로드로 바꾸면 해소)
+          r = await send(null, body, await linkAttachments(text));
+          const stored = await storeAttachments(v.workspace.id, r.conversation_id, upFiles);
+          must(await db().from("messages").update({ attachments: [...await linkAttachments(text), ...stored] }).eq("id", r.message_id));
+        } else r = await send(conv0, body, await withLinks());
         if (r.created && isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
         return Response.json(r);
       }

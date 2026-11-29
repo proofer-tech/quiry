@@ -47,6 +47,15 @@ export async function readBody(req: Request): Promise<{ b: Record<string, unknow
   return { b, files };
 }
 
+// 저장 없이 형식과 크기만 확인해 이름과 종류만 있는 임시 목록을 만든다(body 평문을 먼저 만들 때 쓴다). 틀린 파일이면 UploadError 를 던진다.
+export async function draftAttachments(files: File[]): Promise<Attachment[]> {
+  checkCount(files.length);
+  return Promise.all(files.map(async (f) => {
+    const { type, mime } = checkFile(new Uint8Array(await f.slice(0, 16).arrayBuffer()), f.size, f.name);
+    return { type, path: "", name: safeFileName(f.name), size: f.size, mime } as Attachment;
+  }));
+}
+
 // 검증을 모두 통과한 뒤에만 저장한다(하나라도 거절이면 아무것도 올리지 않는다). 호출자가 대화 접근 권한을 이미 확인했어야 한다.
 export async function storeAttachments(ws: string, conversation: string, files: File[]): Promise<Attachment[]> {
   checkCount(files.length);

@@ -8,6 +8,7 @@ import { mergeTheme, themeCss, type Theme } from "@/lib/theme";
 import { sanitizeTheme } from "@/lib/settings/theme-validate";
 import { type Faq } from "@/lib/widget-faq";
 import { attachmentSummary, faqOf, linkOf, type Attachment } from "@/lib/attachments";
+import { ATTACHMENT_LIMITS } from "@/lib/attachment-rules";
 import { LinkCard } from "@/components/LinkCard";
 import { AttachmentFiles, AttachmentImages, filesOf, imagesOf } from "@/components/AttachmentView";
 import type { BusinessHours } from "./page";
@@ -19,7 +20,7 @@ type Conv = {
   contact_unread_count: number; first_message?: string | null; last_operator_name?: string | null; last_operator_avatar?: string | null; last_operator_bg?: string | null; last_operator_letter?: string | null;
 };
 type Msg = { id: string; sender_type: string; body: string; attachments?: Attachment[]; created_at: string; sender_account_id: string | null };
-type Local = { key: string; body: string; state: "sending" | "failed"; at: string };
+type Local = { key: string; body: string; state: "sending" | "failed"; at: string; files: File[] };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
 type Op = { id: string; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" } | { name: "gone" };
@@ -92,6 +93,7 @@ const Icon = {
   mail: svg(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>),
   phone: svg(<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />),
   check: svg(<path d="M20 6 9 17l-5-5" />, 2.25),
+  clip: svg(<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />),
   alert: svg(<><circle cx="12" cy="12" r="9" /><path d="M12 8v4M12 16h.01" /></>),
 };
 
@@ -153,10 +155,19 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
       if (op === "conversation") return { messages: q.includes("p-1") ? SM.msgs : SM.msgs.slice(0, 1), operators: SM.ops } as T;
       throw new Error("preview");
     }
+    // files 가 있으면 multipart 로 보낸다(Content-Type 은 브라우저가 경계와 함께 정한다)
+    const up = (body?.files as File[] | undefined)?.length ? (body!.files as File[]) : null;
+    let payload: string | FormData | undefined = body ? JSON.stringify({ ...body, locale: L }) : undefined; // locale: 서버가 연락처 언어(contacts.locale)로 저장한다
+    if (up) {
+      const fd = new FormData();
+      for (const [k, v] of Object.entries({ ...body, locale: L })) if (k !== "files" && v != null) fd.append(k, String(v));
+      for (const f of up) fd.append("file", f, f.name);
+      payload = fd;
+    }
     const r = await fetch(`/api/widget/${op}${q}`, {
       method: body ? "POST" : "GET",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenRef.current}`, "x-quiry-workspace": ws, "x-quiry-widget": widget },
-      body: body ? JSON.stringify({ ...body, locale: L }) : undefined, // locale: 서버가 연락처 언어(contacts.locale)로 저장한다
+      headers: { ...(up ? {} : { "Content-Type": "application/json" }), Authorization: `Bearer ${tokenRef.current}`, "x-quiry-workspace": ws, "x-quiry-widget": widget },
+      body: payload,
       cache: "no-store",
       signal: op === "boot" ? AbortSignal.timeout(15000) : undefined, // 첫 요청이 15초 넘게 답이 없으면 불러오기 실패 화면
     });
@@ -446,14 +457,14 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
           onBack={() => { setView(app ? { name: "home" } : ongoing.length > 1 || closed.length ? { name: "list" } : { name: "home" }); refreshList().catch(() => {}); }} onClose={close} app={!!app}
           offline={offline}
           sign={async (path) => (await api<{ url: string }>("attachment-url", { conversation_id: view.id, path })).url}
-          send={async (body, faqIdx, since) => {
+          send={async (body, faqIdx, since, files) => {
             // 다시 보내기: 끊기기 전에 서버가 이미 저장했다면 다시 저장하지 않는다
             // ponytail: 열린 대화에서만 확인한다. 새 대화의 첫 메시지는 서버 키가 없어 확인하지 못한다
-            if (since && view.id) {
+            if (since && view.id && !files.length) {
               const cur = await loadConv(view.id);
               if (cur.some((m) => m.sender_type === "contact" && m.body === body && m.created_at >= since)) return;
             }
-            const r = await api<{ conversation_id: string }>("send", { conversation_id: view.id, body, faq: view.id ? undefined : faqIdx, spot: meta.current.spot, page_url: meta.current.page_url });
+            const r = await api<{ conversation_id: string }>("send", { conversation_id: view.id, body, faq: view.id ? undefined : faqIdx, spot: meta.current.spot, page_url: meta.current.page_url, files });
             if (!view.id) setView({ name: "conv", id: r.conversation_id });
             await loadConv(r.conversation_id);
             refreshList().catch(() => {});
@@ -580,7 +591,7 @@ function Bar({ title, sub, onBack, onClose, preview, back }: { title: string; su
 
 function Conversation(p: {
   theme: Theme; faq: Faq; intro?: { title: string; body: string } | null; id: string | null; loading?: boolean; msgs: Msg[]; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
-  onBack: () => void; onClose: () => void; app?: boolean; offline?: boolean; send: (body: string, faq?: number, since?: string) => Promise<void>; sign: (path: string) => Promise<string>;
+  onBack: () => void; onClose: () => void; app?: boolean; offline?: boolean; send: (body: string, faq: number | undefined, since: string | undefined, files: File[]) => Promise<void>; sign: (path: string) => Promise<string>;
   addIdentity: (kind: string, value: string) => Promise<{ needs_verification: boolean }>;
 }) {
   const { L, t } = useT();
@@ -592,12 +603,33 @@ function Conversation(p: {
   useEffect(() => { const el = threadRef.current; if (el) el.scrollTop = el.scrollHeight; }, [p.msgs.length, local.length, pick]);
   const op = (id: string | null) => p.ops.find((o) => o.id === id);
   const busy = local.some((l) => l.state === "sending");
+  const [files, setFiles] = useState<File[]>([]);
+  const [note, setNote] = useState("");
+  const [drop, setDrop] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const off = !!p.preview || (!!p.loading && !p.msgs.length);
 
-  async function deliver(body: string, key: string, faq?: number, retry?: Local) {
+  // 고른 파일을 첨부 줄에 넣는다. 10MB 를 넘으면 줄에 넣지 않고 한 줄 안내만 띄운다
+  function addFiles(list: FileList | File[] | null | undefined) {
+    const add = [...(list ?? [])];
+    if (!add.length || off) return;
+    const big = add.find((f) => f.size > ATTACHMENT_LIMITS.maxBytes);
+    const ok = add.filter((f) => f.size <= ATTACHMENT_LIMITS.maxBytes && f.size > 0);
+    const room = ATTACHMENT_LIMITS.maxPerMessage - files.length;
+    setNote(big ? t("widget.attach.tooLarge", { name: big.name }) : ok.length > room ? t("widget.attach.tooMany", { n: ATTACHMENT_LIMITS.maxPerMessage }) : "");
+    if (ok.length) setFiles((fs) => [...fs, ...ok].slice(0, ATTACHMENT_LIMITS.maxPerMessage));
+  }
+  const dropProps = {
+    onDragOver: (e: React.DragEvent) => { if (!off && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDrop(true); } },
+    onDragLeave: () => setDrop(false),
+    onDrop: (e: React.DragEvent) => { if (off) return; e.preventDefault(); setDrop(false); addFiles(e.dataTransfer.files); },
+  };
+
+  async function deliver(body: string, key: string, faq?: number, retry?: Local, sendFiles: File[] = []) {
     const at = retry?.at ?? new Date().toISOString();
-    setLocal((ls) => [...ls.filter((l) => l.key !== key), { key, body, state: "sending", at }]);
+    setLocal((ls) => [...ls.filter((l) => l.key !== key), { key, body, state: "sending", at, files: sendFiles }]);
     try {
-      await p.send(body, faq, retry?.at);
+      await p.send(body, faq, sendFiles.length ? undefined : retry?.at, sendFiles);
       setLocal((ls) => ls.filter((l) => l.key !== key));
     } catch {
       setLocal((ls) => ls.map((l) => (l.key === key ? { ...l, state: "failed" } : l)));
@@ -605,9 +637,10 @@ function Conversation(p: {
   }
   function submit() {
     const body = text.trim();
-    if (!body || busy) return;
-    setText("");
-    deliver(body, `l-${Date.now()}`, pick?.i);
+    if ((!body && !files.length) || busy) return;
+    const sendFiles = files;
+    setText(""); setFiles([]); setNote("");
+    deliver(body, `l-${Date.now()}`, pick?.i, undefined, sendFiles);
   }
 
   // 같은 보낸 사람의 메시지가 5분 안에 이어지면 한 묶음이다. 날짜 구분과 이전 문의 기록이 끼면 끊긴다.
@@ -690,7 +723,7 @@ function Conversation(p: {
     <>
       <Bar back={t("widget.chat.backToList")} title={p.theme.name ?? ""} sub={p.status} onBack={p.onBack} onClose={p.onClose} preview={p.preview} />
       {p.offline && !p.preview && <div className="qw-banner" role="status"><span className="spin" aria-hidden="true" />{t("widget.chat.offline")}</div>}
-      <div ref={threadRef} className={`qw-thread${fresh && !pick ? " start" : ""}`} aria-live="polite">
+      <div ref={threadRef} className={`qw-thread${fresh && !pick ? " start" : ""}`} aria-live="polite" {...dropProps}>
         {p.loading && !p.msgs.length && <ThreadSkeleton />}
         {!p.id && !p.msgs.length && (!local.length || pick) && (
           <>
@@ -709,27 +742,63 @@ function Conversation(p: {
         {local.map((l) => (
           <div key={l.key} className={`qw-msg me ${l.state}`}>
             <div className="b">
-              <div className="qw-bubbles"><div className="qw-bubble">{linkify(l.body)}</div></div>
+              <div className="qw-bubbles">{l.body && <div className="qw-bubble">{linkify(l.body)}</div>}{l.files.length > 0 && <PendingFiles files={l.files} busy={l.state === "sending"} />}</div>
               {l.state === "sending"
-                ? <div className="qw-meta">{t("common.sending")}</div>
-                : <div className="qw-fail" role="alert"><span style={{ width: 14, height: 14, display: "inline-flex" }}>{Icon.alert}</span>{t("widget.chat.sendFailed")}<button onClick={() => deliver(l.body, l.key, undefined, l)}>{t("widget.chat.resend")}</button></div>}
+                ? <div className="qw-meta">{l.files.length ? t("widget.attach.uploading") : t("common.sending")}</div>
+                : <div className="qw-fail" role="alert"><span style={{ width: 14, height: 14, display: "inline-flex" }}>{Icon.alert}</span>{t("widget.chat.sendFailed")}<button onClick={() => deliver(l.body, l.key, undefined, l, l.files)}>{t("widget.chat.resend")}</button></div>}
             </div>
           </div>
         ))}
       </div>
-      <div className="qw-foot">
-        <div className="qw-compose">
-          <label style={{ flex: 1, display: "flex" }}>
-            <span className="sr">{t("widget.chat.messageLabel")}</span>
-            <textarea rows={1} placeholder={p.preview ? t("widget.chat.previewPlaceholder") : t("widget.chat.placeholder")} value={text} maxLength={4000} disabled={p.preview || (p.loading && !p.msgs.length)}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
-          </label>
-          <button className="qw-send" aria-label={t("common.send")} disabled={!text.trim() || busy} aria-busy={busy || undefined} onClick={submit}>{Icon.up}</button>
+      <div className="qw-foot" {...dropProps}>
+        <div className={`qw-compose${drop ? " drop" : ""}`}>
+          {files.length > 0 && (
+            <div className="qw-pend" aria-label={t("widget.attach.pending")}>
+              {files.map((f, i) => <PendingChip key={`${f.name}-${i}`} f={f} remove={() => setFiles((fs) => fs.filter((_, j) => j !== i))} />)}
+            </div>
+          )}
+          {note && <p className="qw-pend-note" role="alert">{note}</p>}
+          {busy && local.some((l) => l.state === "sending" && l.files.length) && <span className="sr" role="status">{t("widget.attach.uploading")}</span>}
+          <div className="qw-compose-row">
+            {/* accept 에 image/* 를 넣으면 휴대폰이 사진 보관함과 카메라를 함께 고르게 해 준다 */}
+            <input ref={fileRef} type="file" multiple hidden accept="image/*,application/*,text/*" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+            <button type="button" className="qw-clip" aria-label={t("widget.attach.clip")} disabled={off} onClick={() => fileRef.current?.click()}>{Icon.clip}</button>
+            <label style={{ flex: 1, display: "flex" }}>
+              <span className="sr">{t("widget.chat.messageLabel")}</span>
+              <textarea rows={1} placeholder={p.preview ? t("widget.chat.previewPlaceholder") : t("widget.chat.placeholder")} value={text} maxLength={4000} disabled={off}
+                onChange={(e) => setText(e.target.value)}
+                onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); addFiles(e.clipboardData.files); } }}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
+            </label>
+            <button className="qw-send" aria-label={t("common.send")} disabled={(!text.trim() && !files.length) || busy} aria-busy={busy || undefined} onClick={submit}>{Icon.up}</button>
+          </div>
         </div>
       </div>
     </>
   );
+}
+
+// 첨부 미리보기용 주소: 파일이 바뀌거나 사라지면 해제한다
+function useObjectUrl(f: File) {
+  const [u, setU] = useState<string | null>(null);
+  useEffect(() => { if (!f.type.startsWith("image/")) return; const x = URL.createObjectURL(f); setU(x); return () => URL.revokeObjectURL(x); }, [f]);
+  return u;
+}
+const sizeOf = (n: number) => n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`;
+// 보내기 전 첨부 줄의 항목: 이미지는 48px 썸네일, 파일은 이름 칩이다. busy 면 아래에 3px 막대가 돈다
+function PendingChip({ f, remove, busy }: { f: File; remove?: () => void; busy?: boolean }) {
+  const { t } = useT();
+  const u = useObjectUrl(f);
+  const x = remove && <button type="button" className="qw-pend-x" aria-label={`${f.name} ${t("widget.attach.remove")}`} onClick={remove}>{Icon.close}</button>;
+  const bar = busy && <span className="qw-pend-bar" role="progressbar" aria-label={t("widget.attach.uploading")}><i className="run" /></span>;
+  return u
+    ? <span className="qw-pend-img"><img src={u} alt={f.name} />{bar}{x}</span>
+    : <span className="qw-pend-file"><b>{f.name}</b><small>{sizeOf(f.size)}</small>{bar}{x}</span>;
+}
+// 보내는 중이거나 못 보낸 메시지의 첨부
+function PendingFiles({ files, busy }: { files: File[]; busy?: boolean }) {
+  const { t } = useT();
+  return <div className="qw-pend" aria-label={t("widget.attach.pending")}>{files.map((f, i) => <PendingChip key={`${f.name}-${i}`} f={f} busy={busy} />)}</div>;
 }
 
 function NotifyCard({ add, onSkip, app }: { app?: boolean; add: (kind: string, value: string) => Promise<{ needs_verification: boolean }>; onSkip: () => void }) {

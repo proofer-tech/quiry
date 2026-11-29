@@ -127,6 +127,45 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-banner { display: flex; align-items: center; gap: 10px; flex: none; padding: 10px 16px; background: var(--q-surface-soft); border-bottom: var(--q-hair) solid var(--q-line); font-size: var(--q-fs-help); color: var(--q-ink); }
 .qw-banner .spin { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid var(--q-line); border-top-color: var(--q-primary); animation: qw-spin 0.9s linear infinite; }
 @keyframes qw-spin { to { transform: rotate(360deg); } }
+/* 첨부(시안 WidgetChatAttach, WidgetChatAttachSend) */
+.qw-att-img{display:block;width:220px;max-width:100%;border-radius:var(--q-radius-bubble);overflow:hidden;background:var(--q-surface-soft);cursor:zoom-in}
+.qw-att-img img{display:block;width:100%;height:auto;max-height:280px;object-fit:cover;object-position:top}
+.qw-att-grid{display:grid;grid-template-columns:repeat(2,109px);gap:2px;border-radius:var(--q-radius-bubble);overflow:hidden}
+.qw-att-grid .qw-att-img{width:109px;border-radius:0}
+.qw-att-grid .qw-att-img img{height:140px;max-height:none}
+.qw-att-file{display:flex;flex-direction:column;gap:2px;max-width:240px;padding:10px 14px;border-radius:var(--q-radius-bubble);background:var(--q-surface-soft);color:var(--q-ink);text-decoration:none;line-height:1.4}
+.qw-att-file b{font-weight:400;font-size:var(--q-fs-bubble);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qw-att-file small{font-size:var(--q-fs-meta);color:color-mix(in srgb,currentColor 70%,transparent);font-variant-numeric:tabular-nums}
+.qw-att-file:hover b{text-decoration-color:currentColor}
+.qw-att-fail{font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
+.qw-att-fail em{font-style:normal;color:var(--q-danger)}
+.qw-att-fail button{padding:0;border:0;background:none;color:var(--q-ink);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.qw-att-up img{opacity:.5}
+.qw-pend{display:flex;gap:6px;overflow-x:auto}
+.qw-pend-img{position:relative;width:48px;height:48px;flex:none;border-radius:var(--q-radius-item);overflow:hidden;background:var(--q-surface-soft)}
+.qw-pend-img img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.qw-pend-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(11,16,32,.15)}
+.qw-pend-bar i{display:block;height:100%;background:var(--q-primary)}
+.qw-pend-file{position:relative;display:flex;flex-direction:column;justify-content:center;width:120px;height:48px;flex:none;padding:0 22px 0 10px;border-radius:var(--q-radius-item);background:var(--q-surface-soft);line-height:1.3}
+.qw-pend-file b{font-weight:400;font-size:var(--q-fs-meta);color:var(--q-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qw-pend-file small{font-size:11px;color:var(--q-ink-sub)}
+.qw-pend-x{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:rgba(11,16,32,.55);color:#fff;cursor:pointer}
+.qw-pend-file .qw-pend-x{background:transparent;color:var(--q-ink-sub)}
+.qw-pend-x svg{width:12px;height:12px}
+.qw-pend-note{margin:0;font-size:var(--q-fs-meta);color:var(--q-danger)}
+.qw-clip{display:grid;place-items:center;width:36px;height:36px;flex:none;padding:0;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink-sub);cursor:pointer}
+.qw-clip:hover{background:var(--q-primary-soft);color:var(--q-ink)}
+.qw-clip svg{width:20px;height:20px}
+.qw-compose{flex-direction:column;align-items:stretch;gap:8px}
+.qw-compose-row{display:flex;align-items:flex-end;gap:4px}
+.qw-compose .qw-pend{padding:4px 4px 0 0}
+.qw-msg.me .qw-att-file{background:var(--q-primary);color:var(--q-on-primary)}
+.qw-pend-bar i.run{width:40%;animation:qw-bar 1s ease-in-out infinite alternate}
+@keyframes qw-bar{from{margin-left:0}to{margin-left:60%}}
+.qw-clip:disabled{opacity:.5;cursor:not-allowed}
+.qw-att-fail{display:block}
+.qw-compose.drop{border-color:var(--q-primary);box-shadow:0 0 0 1px var(--q-primary)}
+
 @media (prefers-reduced-motion: reduce) { .qw-banner .spin { animation: none; } }
 .qw-thread.start { justify-content: flex-end; }
 .qw-intro { display: flex; flex-direction: column; gap: 4px; padding: 16px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface-soft); }
