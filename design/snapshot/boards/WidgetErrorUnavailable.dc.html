@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>위젯 열 수 없음</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qw{--q-primary:#344FE0;--q-primary-hover:#0020B6;--q-primary-soft:#EEF2FF;--q-on-primary:#FFFFFF;--q-ink:#0B1020;--q-ink-sub:#5B6172;--q-surface:#FFFFFF;--q-surface-soft:#F6F7FA;--q-line:#E9EBF2;--q-line-input:#8A90A2;--q-success:#2C7A47;--q-danger:#B42318;--q-danger-soft:#FDECEB;
+  --q-radius-control:8px;--q-radius-card:12px;--q-radius-field:8px;--q-radius-bubble:12px;--q-font:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;--q-fs-meta:12px;--q-fs-help:13.5px;--q-fs-ui:14px;--q-fs-bubble:14.5px;--q-fs-input:15px;--q-fs-title:17px;--q-fs-screen:20px;--q-control-sm:36px;--q-control:44px;
+  position:relative;width:400px;height:700px;display:flex;flex-direction:column;background:var(--q-surface);color:var(--q-ink);font-family:var(--q-font);font-size:var(--q-fs-ui);line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased;overflow:hidden}
+.qw *,.qw *::before,.qw *::after{box-sizing:border-box}
+:where(.qw) :where(button,input,textarea){font:inherit;color:inherit}
+:where(.qw) :where(a){color:inherit;text-decoration:none}
+.qw :where(a,button,textarea):focus-visible{outline:2px solid var(--q-primary);outline-offset:2px}
+.qw .num{font-variant-numeric:tabular-nums}
+.qw-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:24px 20px 20px}
+.qw-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.qw-logo{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:8px;background:var(--q-primary);color:var(--q-on-primary);font-size:var(--q-fs-title);font-weight:700}
+.qw-brand strong{display:block;font-size:var(--q-fs-title);font-weight:700;letter-spacing:-0.02em}
+.qw-status{display:flex;align-items:center;gap:6px;font-size:var(--q-fs-help);color:var(--q-ink-sub)}
+.qw-dot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--q-ink-sub)}
+.qw-dot.on{background:var(--q-success)}
+.qw-icon{display:grid;place-items:center;width:var(--q-control-sm);height:var(--q-control-sm);flex:none;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink);cursor:pointer}
+.qw-icon:hover{background:var(--q-primary-soft)}
+.qw-icon svg{width:18px;height:18px}
+.qw-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--q-control);padding:0 20px;border:0;border-radius:var(--q-radius-control);background:var(--q-primary);color:var(--q-on-primary);font-size:var(--q-fs-input);cursor:pointer}
+.qw-btn:hover{background:var(--q-primary-hover)}
+.qw-btn.line{background:var(--q-surface);color:var(--q-ink);box-shadow:inset 0 0 0 1px var(--q-line-input)}
+.qw-btn.line:hover{background:var(--q-surface-soft)}
+.qw-btn svg{width:18px;height:18px}
+.qw-err{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:0 32px;text-align:center}
+.qw-err .scn{margin-bottom:16px}
+.qw-err h1{margin:0;font-size:var(--q-fs-screen);font-weight:700;letter-spacing:-0.02em}
+.qw-err p{margin:0;font-size:var(--q-fs-bubble);line-height:1.6;color:var(--q-ink-sub)}
+.qw-err .acts{display:flex;flex-direction:column;align-self:stretch;gap:8px;margin-top:16px}
+.qw-by{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 0 20px;color:var(--q-ink-sub);font-size:12.5px}
+.qw-by img{width:auto;height:20px;display:block}
+.qw-by .go{color:var(--q-primary)}
+.qw-bar{display:flex;align-items:center;gap:8px;min-height:60px;flex:none;padding:0 12px;background:var(--q-surface);border-bottom:1px solid var(--q-line)}
+.qw-bar .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.qw-bar .t strong{font-size:15px;font-weight:700;letter-spacing:-0.02em}
+.qw-bar .qw-status{font-size:var(--q-fs-meta)}
+.qw-bar .qw-dot{width:6px;height:6px}
+.qw-banner{display:flex;align-items:center;gap:10px;flex:none;padding:10px 16px;background:var(--q-surface-soft);border-bottom:1px solid var(--q-line);font-size:var(--q-fs-help);color:var(--q-ink)}
+.qw-banner .spin{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid var(--q-line);border-top-color:var(--q-primary)}
+.qw-thread{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding:16px}
+.qw-marker{display:flex;align-items:center;gap:8px;font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
+.qw-marker::before,.qw-marker::after{content:"";flex:1;height:1px;background:var(--q-line)}
+.qw-msg{display:flex;align-items:flex-end;gap:10px}
+.qw-msg.me{flex-direction:row-reverse}
+.qw-msg .b{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;max-width:80%}
+.qw-msg.me .b{align-items:flex-end}
+.qw-meta{display:flex;align-items:center;gap:6px;font-size:var(--q-fs-meta);color:var(--q-ink-sub);font-variant-numeric:tabular-nums}
+.qw-meta strong{color:var(--q-ink);font-weight:400}
+.qw-bubble{max-width:100%;padding:10px 14px;border-radius:var(--q-radius-bubble);background:var(--q-surface-soft);font-size:var(--q-fs-bubble);line-height:1.6}
+.qw-msg:not(.me) .qw-bubble{border-bottom-left-radius:4px}
+.qw-msg.me .qw-bubble{background:var(--q-primary);color:var(--q-on-primary);border-bottom-right-radius:4px}
+.qw-msg.fail .qw-bubble{background:var(--q-primary-soft);color:var(--q-ink)}
+.qw-av{display:inline-flex;width:28px;height:28px;flex:none;border-radius:50%;overflow:hidden;background:#C7E6F8}
+.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
+.qw-failrow{display:flex;align-items:center;gap:8px;font-size:var(--q-fs-meta);color:var(--q-danger)}
+.qw-failrow svg{width:14px;height:14px}
+.qw-failrow button{padding:0;border:0;background:none;color:var(--q-primary);font-size:var(--q-fs-meta);cursor:pointer}
+.qw-failrow button:hover{text-decoration:underline;text-underline-offset:3px}
+.qw-foot{flex:none;padding:12px 16px 16px}
+.qw-compose{display:flex;align-items:flex-end;gap:8px;padding:8px 8px 8px 16px;border:1px solid var(--q-line-input);border-radius:var(--q-radius-field)}
+.qw-compose textarea{flex:1;min-height:36px;padding:8px 0;border:0;outline:none;resize:none;background:transparent;font-size:var(--q-fs-input);line-height:1.33}
+.qw-compose textarea::placeholder{color:var(--q-ink-sub);opacity:1}
+.qw-send{display:grid;place-items:center;width:var(--q-control-sm);height:var(--q-control-sm);flex:none;border:0;border-radius:var(--q-radius-control);background:var(--q-primary);color:var(--q-on-primary);cursor:pointer}
+.qw-send svg{width:18px;height:18px}
+.scn{position:relative;flex:none;border-radius:var(--scn-r,28px);background:var(--scn-bg);overflow:hidden}
+.scn svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.scn .stk{position:absolute;display:block;aspect-ratio:1;border-radius:50%;background:var(--bg);border:var(--stk-b,6px) solid #fff;box-shadow:0 10px 24px -10px rgba(40,30,10,.35);transform:translate(-50%,-50%) rotate(var(--r,0deg));overflow:hidden}
+.scn .stk img{display:block;width:100%;height:100%;object-fit:contain;padding:8%}
+.scn .stk.dim{opacity:.45;filter:grayscale(.6)}
+
+</style>
+</helmet>
+<div class="qw">
+  <header class="qw-top"><img src="/_blob/dc0e8a5ef661cdd7f6fe85425b64f3c4" alt="quiry" style="display: block; height: 24px; width: auto;"><button type="button" class="qw-icon" aria-label="위젯 닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+  <main class="qw-err">
+    <div class="scn" aria-hidden="true" style="width: 336px; height: 180px; --scn-bg: #C7E6F8; --scn-r: 20px; --stk-b: 4px;"><svg viewBox="0 0 336 180" aria-hidden="true"><path d="M 82.8 90.0 C 126.0 36.0 168.0 36.0 192.0 84.0 S 228.0 138.0 240.0 96.0" stroke="#344FE0" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round" /><path d="M240.0 96.0 l8.4 -5.9" stroke="#344FE0" stroke-width="3.9" stroke-linecap="round"/><path d="M240.0 96.0 l8.4 0.0" stroke="#344FE0" stroke-width="3.9" stroke-linecap="round"/><path d="M240.0 96.0 l8.4 5.9" stroke="#344FE0" stroke-width="3.9" stroke-linecap="round"/><circle cx="282.0" cy="90.0" r="28.8" fill="#FFFFFF" fill-opacity=".55" stroke="#8A90A2" stroke-width="3.1" stroke-dasharray="6.3 9.8"/><text x="282.0" y="90.0" text-anchor="middle" dominant-baseline="central" font-size="24.0" font-weight="700" fill="#8A90A2" font-family="LINESeedKR, sans-serif">?</text></svg><span class="stk" style="--bg: #FCD3AE; --r: -6deg; left: 54.0px; top: 90.0px; width: 57.6px;"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></span></div>
+    <h1>지금은 문의 창을 열 수 없어요</h1>
+    <p>이 사이트의 다른 연락 방법으로 문의해 주세요.</p>
+    <div class="acts"><button type="button" class="qw-btn line">닫기</button></div>
+  </main>
+  <a class="qw-by" href="https://quiry.me/?utm_source=widget&amp;utm_medium=footer" target="_blank" rel="noopener"><img src="/_blob/dc0e8a5ef661cdd7f6fe85425b64f3c4" alt="quiry"><span class="go">우리 서비스에도 추가하기</span></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":400,"height":700}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
