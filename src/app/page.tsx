@@ -49,8 +49,6 @@ export default async function Home() {
       <svg className="lead-thread" viewBox={`0 0 1440 ${THREAD_H}`} style={{ height: THREAD_H }} aria-hidden="true">
         <path className="base" d={CABLE} />
         <path className="live" d={CABLE} />
-        {/* 실 끝(장면 3 아래 빈틈)의 리본 매듭: 모바일 .m-thread의 bow와 같은 모양 */}
-        <path className="knot" pathLength="1" transform={`translate(${END.x - 1000} ${END.y - 3640})`} d="M1000 3640 C921.6 3610 921.6 3670 1000 3640 C1078.4 3610 1078.4 3670 1000 3640 M1000 3640 C994 3654 972 3662 960.8 3666 M1000 3640 C1006 3654 1028 3662 1039.2 3666" />
         <circle cx="1000" cy="2327" r="7" /><circle cx="440" cy="2447" r="7" /><circle cx="440" cy="2927" r="7" /><circle cx="1000" cy="3047" r="7" />
       </svg>
       <header className="hd">

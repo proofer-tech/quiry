@@ -130,11 +130,22 @@ export default function LandingMotion() {
     const lead = $<HTMLElement>(".lead-thread") as unknown as SVGSVGElement | null;
     const mq = matchMedia("(min-width:1440px)");
     // 같은 질점-스프링을 1440 이상의 고정 경로(lead)와 1439 이하의 실측 경로가 함께 쓴다. prog0 은 다시 그릴 때 이어 그리려는 진행도다
+    // 끝점 리본: 실 진행이 .985 를 넘으면 한 번 튀어 오르며 나타난다. 위치는 measureEnd 가 정한 --thread-end-x/y 중심이다
+    const bow = document.createElement("span");
+    bow.className = "thread-bow"; bow.setAttribute("aria-hidden", "true");
+    bow.innerHTML = '<svg width="104" height="96" viewBox="0 0 104 96"><path d="M52 48C14 30 14 66 52 48C90 30 90 66 52 48M52 48C49 60 38 68 30 72M52 48C55 60 66 68 74 72"/><circle cx="52" cy="48" r="6"/></svg>';
+    root.append(bow);
+    offs.push(() => bow.remove());
+    let bowOn = false;
+    const showBow = () => { if (bowOn) return; bowOn = true; bow.classList.add("on"); anim(bow, [{ transform: "scale(.4)" }, { transform: "scale(1.15)", offset: .6 }, { transform: "scale(1)" }], { duration: 600, easing: EASE }); };
+    const measureEnd = () => {
+      const mo = $<HTMLElement>(".moments");
+      if (!mo) return;
+      root.style.setProperty("--thread-end-x", `${root.clientWidth / 2}px`); root.style.setProperty("--thread-end-y", `${mo.offsetTop}px`);
+    };
     const startThread = (svg: SVGSVGElement, prog0 = 0) => {
       const base = svg.querySelector<SVGPathElement>(".base")!, live = svg.querySelector<SVGPathElement>(".live")!;
       const dots = Array.from(svg.querySelectorAll<SVGCircleElement>("circle"));
-      const knot = svg.querySelector<SVGPathElement>(".knot");
-      let knotAnim: Animation | null = null;
       const len = base.getTotalLength(), VW = svg.viewBox.baseVal.width, VH = svg.viewBox.baseVal.height;
       const N = Math.round(len / 26);
       const P: { x0: number; y0: number; x: number; y: number; vx: number; vy: number }[] = [];
@@ -197,7 +208,7 @@ export default function LandingMotion() {
         }
         live.setAttribute("d", d);
         live.style.strokeDashoffset = (len * (1 - prog)).toFixed(1);
-        if (knot && prog > .995 && !knotAnim) { knotAnim = anim(knot, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 700, easing: EASE, fill: "forwards" }); }
+        if (prog > .985) showBow();
         dots.forEach((c, k) => {
           const p = P[dotIdx[k]], litNow = dotIdx[k] / N <= prog;
           c.setAttribute("cx", p.x.toFixed(1)); c.setAttribute("cy", p.y.toFixed(1)); c.style.opacity = litNow ? "1" : "0";
@@ -205,7 +216,7 @@ export default function LandingMotion() {
         });
       };
       raf = requestAnimationFrame(step);
-      return { stop: () => { cancelAnimationFrame(raf); knotAnim?.cancel(); if (knot) knot.style.strokeDashoffset = ""; off.forEach((f) => f()); root.style.cursor = ""; }, prog: () => prog };
+      return { stop: () => { cancelAnimationFrame(raf); off.forEach((f) => f()); root.style.cursor = ""; }, prog: () => prog };
     };
     /* 1439 이하: 경로를 숫자로 박지 않고 그릴 때 잰다. 기준은 offsetTop/offsetLeft 라 등장 애니메이션 transform 에 흔들리지 않는다.
        제목 둘째 줄 밑 -> 오른쪽 가장자리 -> 장면 1, 2, 3 제목 높이의 매듭 -> .moments 윗변 가운데.
@@ -229,7 +240,6 @@ export default function LandingMotion() {
         + ` C${f(xr)} ${f((ys[0] + ys[1]) / 2)} ${f(xl)} ${f((ys[0] + ys[1]) / 2)} ${f(xl)} ${f(ys[1])}`
         + ` C${f(xl)} ${f((ys[1] + ys[2]) / 2)} ${f(xr)} ${f((ys[1] + ys[2]) / 2)} ${f(xr)} ${f(ys[2])}`
         + ` V${f(yv)} C${f(xr)} ${f(mt - 70)} ${f(cx)} ${f(mt - 70)} ${f(cx)} ${f(mt)}`;
-      root.style.setProperty("--thread-end-x", `${f(cx)}px`); root.style.setProperty("--thread-end-y", `${f(mt)}px`);
       return { W, H, d, knots: [[xr, ys[0]], [xl, ys[1]], [xr, ys[2]]] };
     };
     const build = (g: NonNullable<ReturnType<typeof measure>>) => {
@@ -244,7 +254,7 @@ export default function LandingMotion() {
     const drop = () => { run?.stop(); run = null; fit?.remove(); fit = null; root.classList.remove("thread-live"); };
     const sync = () => {
       const keep = run?.prog() ?? 0;
-      drop();
+      drop(); measureEnd();
       if (mq.matches) { if (lead) { run = startThread(lead); root.classList.add("thread-live"); } return; }
       const g = measure();
       if (!g) return;

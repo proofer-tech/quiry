@@ -215,8 +215,6 @@
 .lp .hero h1 .ln{display:block;overflow:hidden;padding:0 .04em .06em}
 .lp .hero h1 .li{display:inline-block;white-space:nowrap}
 .lp .lead-thread .base{visibility:hidden}
-.lp .lead-thread .knot{stroke-width:3;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1}
-@media (prefers-reduced-motion:reduce){.lp .lead-thread .knot{stroke-dashoffset:0}}
 .lp .lead-thread circle{fill:var(--p);transition:r .3s var(--ease-out)}
 .lp .lead-thread circle.lit{r:9}
 @media (min-width:1440px){.lp .scenes .thread{display:none}
@@ -260,3 +258,7 @@
 .lp .fit-thread .base{visibility:hidden}
 .lp .fit-thread circle{fill:var(--p);transition:r .3s var(--ease-out)}
 .lp .fit-thread circle.lit{r:9}
+.lp .thread-bow{position:absolute;left:var(--thread-end-x);top:var(--thread-end-y);width:104px;height:96px;margin:-48px 0 0 -52px;z-index:3;pointer-events:none;opacity:0}
+.lp .thread-bow.on{opacity:1}
+.lp .thread-bow path{fill:none;stroke:var(--p);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.lp .thread-bow circle{fill:var(--p)}
