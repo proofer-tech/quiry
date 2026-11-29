@@ -60,7 +60,7 @@ export function buildInbox(convs: InboxConv[], sites: InboxSite[], o: { site?: s
   return convs
     .filter((c) => shown.has(c.widget_id) && (!o.site || c.widget_id === o.site) && (o.view !== "unread" || c.contact_unread_count > 0))
     .sort((a, b) => Date.parse(b.last_message_at) - Date.parse(a.last_message_at))
-    .map((c) => ({ ...c, site_name: shown.get(c.widget_id)!.display_name || shown.get(c.widget_id)!.name }));
+    .map((c) => { const w = shown.get(c.widget_id)!; return { ...c, site_name: w.display_name || w.name, site_key: w.key, favicon_url: w.favicon_url }; });
 }
 
 // 운영 중 여부: 사이트 운영 시간(요일, 시작과 끝, 시간대) 안이면 true
