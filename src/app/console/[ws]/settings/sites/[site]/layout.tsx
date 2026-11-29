@@ -27,7 +27,7 @@ export default async function SiteLayout({ children, params }: { children: React
   return (
     <>
       <header className="q-head" style={{ paddingBottom: 20 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ display: "flex", flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
           <span className="q-sitelogo" aria-hidden="true">{s.icon ? <img src={s.icon} alt="" /> : (s.name.trim()[0] ?? "?").toUpperCase()}</span>
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}><h1>{s.name}</h1>{domain && <span className="q-muted">{domain}</span>}</div>
         </div>
