@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>quiry 앱 문의함</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qw{--q-primary:#344FE0;--q-primary-hover:#0020B6;--q-primary-soft:#EEF2FF;--q-on-primary:#FFFFFF;--q-ink:#0B1020;--q-ink-sub:#5B6172;--q-surface:#FFFFFF;--q-surface-soft:#F6F7FA;--q-line:#E9EBF2;--q-line-input:#8A90A2;--q-success:#2C7A47;
+  --q-radius-control:8px;--q-radius-card:12px;--q-radius-field:8px;--q-radius-item:8px;
+  --q-font:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --q-fs-meta:12px;--q-fs-help:14px;--q-fs-ui:15px;--q-fs-input:16px;--q-fs-title:18px;--q-fs-screen:22px;--q-tracking-tight:-0.02em;--q-control-sm:44px;--q-control:48px;--q-duration:180ms;--q-safe-top:12px;--q-safe-bottom:24px;
+  position:relative;width:390px;height:844px;display:flex;flex-direction:column;background:var(--q-surface-soft);color:var(--q-ink);font-family:var(--q-font);font-size:var(--q-fs-ui);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased;overflow:hidden}
+.qw *,.qw *::before,.qw *::after{box-sizing:border-box}
+:where(.qw) :where(button,input,textarea){font:inherit;color:inherit}
+:where(.qw) :where(a){color:inherit;text-decoration:none}
+.qw :where(a,button,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--q-primary);outline-offset:2px}
+.qw .num{font-variant-numeric:tabular-nums}
+.qw .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.qw-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(var(--q-safe-top) + 12px) 12px 8px 20px}
+.qw-top img.wmk{display:block;height:24px;width:auto}
+.qw-icon{display:grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink);cursor:pointer}
+.qw-icon:hover{background:var(--q-primary-soft)}
+.qw-icon svg{width:22px;height:22px}
+.qw-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:8px 20px 12px}
+.qw-title{margin:0;font-size:var(--q-fs-screen);font-weight:700;letter-spacing:var(--q-tracking-tight)}
+.qw-head .sub{font-size:var(--q-fs-help);color:var(--q-ink-sub)}
+.qw-dot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--q-ink-sub)}
+.qw-dot.new{background:var(--q-primary)}
+.qw-main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;padding:0 16px 16px}
+.qw-filter{display:flex;align-items:center;gap:8px}
+.qw-select{position:relative;flex:1;min-width:0;display:flex}
+.qw-select select{appearance:none;-webkit-appearance:none;width:100%;height:44px;padding:0 40px 0 14px;border:1px solid var(--q-line-input);border-radius:var(--q-radius-control);background:var(--q-surface);color:var(--q-ink);font-size:var(--q-fs-input);cursor:pointer}
+.qw-select select:focus-visible{outline:none;border-color:var(--q-primary);box-shadow:0 0 0 1px var(--q-primary)}
+.qw-select svg{position:absolute;right:12px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--q-ink-sub);pointer-events:none}
+.qw-card{background:var(--q-surface);border:1px solid var(--q-line);border-radius:var(--q-radius-card);padding:6px}
+.qw-card>h2{margin:0;padding:10px 12px 6px;font-size:var(--q-fs-meta);font-weight:700;color:var(--q-ink-sub)}
+.qw-sep{height:1px;margin:0 12px 0 60px;background:var(--q-line)}
+.qw-row{display:flex;gap:12px;width:100%;padding:14px 12px;border-radius:var(--q-radius-field);text-align:left;color:inherit}
+.qw-row:hover{background:var(--q-surface-soft)}
+.qw-row:focus-visible{outline-offset:-2px}
+.qw-row .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.qw-row .svc{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
+.qw-row .svc b{color:var(--q-ink-sub)}
+.qw-row .when{flex:none;font-variant-numeric:tabular-nums}
+.qw-row .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qw-row .pv{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;color:var(--q-ink-sub);font-size:var(--q-fs-help)}
+.qw-row .state{display:flex;align-items:center;gap:6px;font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
+.qw-row .state.new{color:var(--q-primary)}
+.qw-logo{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:var(--q-radius-item);color:#FFFFFF;font-size:15px;font-weight:700}
+.qw-tip{display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:var(--q-radius-card);background:var(--q-primary-soft)}
+.qw-tip svg{width:20px;height:20px;flex:none;margin-top:1px;color:var(--q-primary-hover)}
+.qw-tip p{margin:0;font-size:var(--q-fs-help);line-height:1.5}
+.qw-tip a{color:var(--q-primary-hover);text-decoration:underline;text-underline-offset:3px}
+.qw-nav{display:flex;height:calc(60px + var(--q-safe-bottom));padding-bottom:var(--q-safe-bottom);flex:none;background:var(--q-surface);border-top:1px solid var(--q-line)}
+.qw-nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--q-ink-sub);font-size:var(--q-fs-meta)}
+.qw-nav a[aria-current="page"]{color:var(--q-primary)}
+.qw-nav a:focus-visible{outline-offset:-4px}
+.qw-nav .ic{position:relative;display:inline-flex}
+.qw-nav svg{width:24px;height:24px}
+</style>
+</helmet>
+<div class="qw">
+  <header class="qw-top">
+    <img class="wmk" src="/_blob/dc0e8a5ef661cdd7f6fe85425b64f3c4" alt="quiry">
+    <button type="button" class="qw-icon" aria-label="문의 검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+  </header>
+  <div class="qw-head">
+    <h1 class="qw-title">문의함</h1>
+    <span class="sub">서비스 <span class="num">3</span>곳 · 새 답변 <span class="num">2</span></span>
+  </div>
+
+  <main class="qw-main">
+    <div class="qw-filter">
+      <label class="qw-select">
+        <span class="sr">서비스</span>
+        <select>
+          <option selected>전체 서비스</option>
+          <option>프루퍼 (2)</option>
+          <option>pofol (1)</option>
+          <option>에이치알어벤져스 (1)</option>
+        </select>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </label>
+    </div>
+
+    <section class="qw-card">
+      <h2>진행 중</h2>
+      <a class="qw-row" href="MobileChat.dc.html">
+        <span class="qw-logo" aria-hidden="true" style="background: #344FE0;">프</span>
+        <span class="body">
+          <span class="svc"><b>프루퍼</b><span class="when">오후 2:14</span></span>
+          <span class="name">다음 달 조직 진단 일정 문의</span>
+          <span class="pv">자료 확인했습니다. 내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.</span>
+          <span class="state new"><span class="qw-dot new"></span>이지원 님의 새 답변</span>
+        </span>
+      </a>
+      <div class="qw-sep"></div>
+      <a class="qw-row" href="MobileChat.dc.html">
+        <span class="qw-logo" aria-hidden="true" style="background: #0B1020;">P</span>
+        <span class="body">
+          <span class="svc"><b>pofol</b><span class="when">오전 11:02</span></span>
+          <span class="name">포트폴리오 PDF 내보내기 문의</span>
+          <span class="pv">확인해 보니 이미지가 많은 페이지에서 생기는 문제였어요. 수정 버전을 올렸습니다.</span>
+          <span class="state new"><span class="qw-dot new"></span>새 답변</span>
+        </span>
+      </a>
+      <div class="qw-sep"></div>
+      <a class="qw-row" href="MobileChat.dc.html">
+        <span class="qw-logo" aria-hidden="true" style="background: #344FE0;">프</span>
+        <span class="body">
+          <span class="svc"><b>프루퍼</b><span class="when">어제</span></span>
+          <span class="name">견적서 2안으로 진행 요청</span>
+          <span class="pv">보내 주신 견적서 2안으로 진행하고 싶습니다. 계약서 초안도 함께 받을 수 있을까요?</span>
+          <span class="state">답변 대기</span>
+        </span>
+      </a>
+      <div class="qw-sep"></div>
+      <a class="qw-row" href="MobileChat.dc.html">
+        <span class="qw-logo" aria-hidden="true" style="background: #2C7A47;">H</span>
+        <span class="body">
+          <span class="svc"><b>에이치알어벤져스</b><span class="when">11월 24일</span></span>
+          <span class="name">채용 대행 상담 일정</span>
+          <span class="pv">다음 주 화요일 오후 3시로 확정해 드렸어요.</span>
+          <span class="state">답변 대기</span>
+        </span>
+      </a>
+    </section>  </main>
+
+  <nav class="qw-nav" aria-label="앱 메뉴">
+    <a href="MobileHome.dc.html" aria-current="page"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg></span>문의함</a>
+    <a href="MobileServices.dc.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>서비스</a>
+    <a href="MobileMe.dc.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>내 정보</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

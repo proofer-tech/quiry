@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>모바일 문의 앱 대화</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qw{--q-primary:#344FE0;--q-primary-hover:#0020B6;--q-primary-soft:#EEF2FF;--q-on-primary:#FFFFFF;--q-ink:#0B1020;--q-ink-sub:#5B6172;--q-surface:#FFFFFF;--q-surface-soft:#F6F7FA;--q-line:#E9EBF2;--q-line-input:#8A90A2;--q-success:#2C7A47;
+  --q-radius-control:8px;--q-radius-card:12px;--q-radius-panel:16px;--q-radius-field:8px;--q-radius-item:8px;--q-radius-bubble:12px;
+  --q-font:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --q-fs-meta:12px;--q-fs-help:14px;--q-fs-ui:15px;--q-fs-bubble:15px;--q-fs-input:16px;--q-fs-title:18px;--q-fs-screen:22px;--q-tracking-tight:-0.02em;--q-control-sm:44px;--q-control:48px;--q-duration:180ms;--q-safe-top:12px;--q-safe-bottom:24px;
+  position:relative;width:390px;height:844px;display:flex;flex-direction:column;background:var(--q-surface);color:var(--q-ink);font-family:var(--q-font);font-size:var(--q-fs-ui);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased;overflow:hidden}
+.qw *,.qw *::before,.qw *::after{box-sizing:border-box}
+:where(.qw) :where(button,input,textarea){font:inherit;color:inherit}
+:where(.qw) :where(a){color:inherit;text-decoration:none}
+.qw :where(a,button,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--q-primary);outline-offset:2px}
+.qw .num{font-variant-numeric:tabular-nums}
+.qw .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.qw-status{display:flex;align-items:center;gap:6px;color:var(--q-ink-sub)}
+.qw-dot{width:6px;height:6px;flex:none;border-radius:50%;background:var(--q-ink-sub)}
+.qw-dot.on{background:var(--q-success)}
+.qw-bar{display:flex;align-items:center;gap:6px;min-height:calc(var(--q-safe-top) + 60px);padding:var(--q-safe-top) 12px 0 6px;flex:none;background:var(--q-surface);border-bottom:1px solid var(--q-line)}
+.qw-bar .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.qw-bar .t strong{font-size:16px;font-weight:700;letter-spacing:var(--q-tracking-tight);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qw-bar .qw-status{font-size:var(--q-fs-meta)}
+.qw-icon{display:grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink);cursor:pointer}
+.qw-icon:hover{background:var(--q-primary-soft)}
+.qw-icon svg{width:22px;height:22px}
+.qw-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--q-control);padding:0 20px;border:0;border-radius:var(--q-radius-control);background:var(--q-primary);color:var(--q-on-primary);font-weight:400;font-size:var(--q-fs-input);cursor:pointer;transition:background var(--q-duration)}
+.qw-btn:hover{background:var(--q-primary-hover)}
+.qw-btn.sm{height:40px;padding:0 14px;font-size:var(--q-fs-ui)}
+.qw-btn.block{width:100%}
+.qw-btn svg{width:18px;height:18px;flex:none}
+.qw-link{min-height:44px;padding:0 4px;border:0;background:none;color:var(--q-ink-sub);font-size:var(--q-fs-help);cursor:pointer}
+.qw-link:hover{text-decoration:underline;text-underline-offset:4px}
+.qw-thread{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:16px;padding:16px}
+.qw-marker{display:flex;align-items:center;gap:8px;font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
+.qw-marker::before,.qw-marker::after{content:"";flex:1;height:1px;background:var(--q-line)}
+.qw-msg{display:flex;align-items:flex-end;gap:10px}
+.qw-msg.me{flex-direction:row-reverse}
+.qw-msg .b{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;max-width:82%}
+.qw-msg.me .b{align-items:flex-end}
+.qw-meta{display:flex;align-items:center;gap:6px;font-size:var(--q-fs-meta);color:var(--q-ink-sub);font-variant-numeric:tabular-nums}
+.qw-meta strong{color:var(--q-ink)}
+.qw-bubbles{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:100%}
+.qw-msg.me .qw-bubbles{align-items:flex-end}
+.qw-bubble{max-width:100%;padding:10px 14px;border-radius:var(--q-radius-bubble);background:var(--q-surface-soft);font-size:var(--q-fs-bubble);line-height:1.6;white-space:pre-wrap}
+.qw-msg:not(.me) .qw-bubble:last-child{border-bottom-left-radius:4px}
+.qw-msg.me .qw-bubble{background:var(--q-primary);color:var(--q-on-primary)}
+.qw-msg.me .qw-bubble:last-child{border-bottom-right-radius:4px}
+.qw-av{display:inline-flex;width:32px;height:32px;flex:none;border-radius:50%;overflow:hidden}
+.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
+.qw-notify{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--q-line);border-radius:var(--q-radius-card);background:var(--q-surface)}
+.qw-notify h2{margin:0;font-size:16px;font-weight:700;letter-spacing:var(--q-tracking-tight)}
+.qw-notify p{margin:0;font-size:var(--q-fs-help);line-height:1.5;color:var(--q-ink-sub)}
+.qw-or{display:flex;align-items:center;gap:8px;font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
+.qw-or::before,.qw-or::after{content:"";flex:1;height:1px;background:var(--q-line)}
+.qw-group{display:flex;align-items:center;gap:8px;height:48px;padding:0 4px 0 14px;border:1px solid var(--q-line-input);border-radius:var(--q-radius-control);background:var(--q-surface)}
+.qw-group:focus-within{border-color:var(--q-primary);box-shadow:0 0 0 1px var(--q-primary)}
+.qw-group input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:none;background:transparent;font-size:var(--q-fs-input)}
+.qw-group input::placeholder,.qw-compose textarea::placeholder{color:var(--q-ink-sub);opacity:1}
+.qw-legal{font-size:var(--q-fs-meta)!important}
+.qw-legal a{text-decoration:underline;text-underline-offset:3px}
+.qw-foot{flex:none;padding:10px 12px calc(var(--q-safe-bottom) + 6px);background:var(--q-surface);border-top:1px solid var(--q-line)}
+.qw-compose{display:flex;align-items:flex-end;gap:8px;padding:4px 4px 4px 14px;border:1px solid var(--q-line-input);border-radius:var(--q-radius-field);background:var(--q-surface)}
+.qw-compose:focus-within{border-color:var(--q-primary);box-shadow:0 0 0 1px var(--q-primary)}
+.qw-compose textarea{flex:1;min-height:40px;max-height:140px;padding:9px 0;border:0;outline:none;resize:none;background:transparent;font-size:var(--q-fs-input);line-height:1.4}
+.qw-compose textarea:focus-visible,.qw-group input:focus-visible{outline:none}
+.qw-send{display:grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:var(--q-radius-control);background:var(--q-primary);color:var(--q-on-primary);cursor:pointer}
+.qw-send:disabled{opacity:.5;cursor:not-allowed}
+.qw-send svg{width:20px;height:20px}
+</style>
+</helmet>
+<div class="qw">
+  <header class="qw-bar">
+    <a class="qw-icon" href="MobileHome.dc.html" aria-label="문의함으로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <div class="t">
+      <strong>프루퍼</strong>
+      <span class="qw-status"><span class="qw-dot on"></span>운영 중 · <span class="num">평일 10:00-19:00</span></span>
+    </div>
+  </header>
+
+  <div class="qw-thread">
+    <div class="qw-marker">11월 27일 금요일</div>
+
+    <div class="qw-msg me">
+      <div class="b">
+        <div class="qw-meta"><time datetime="2026-11-27T13:52">오후 1:52</time></div>
+        <div class="qw-bubbles"><div class="qw-bubble">안녕하세요. 다음 달 조직 진단을 받고 싶은데 12월 둘째 주에 시작할 수 있을까요?</div><div class="qw-bubble">회사 소개 자료는 메일로 보냈습니다.</div></div>
+      </div>
+    </div>
+
+    <section class="qw-notify" aria-labelledby="notify-title">
+      <h2 id="notify-title">답변이 오면 알려 드릴까요?</h2>
+      <button type="button" class="qw-btn block"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>앱 알림 켜기</button>
+      <div class="qw-or">또는 이메일로</div>
+      <label class="qw-group">
+        <span class="sr">이메일</span>
+        <input type="email" inputmode="email" autocomplete="email" placeholder="name@company.com">
+        <button type="button" class="qw-btn sm" style="background: #FFFFFF; color: #0B1020; box-shadow: inset 0 0 0 1px #8A90A2;">알림 받기</button>
+      </label>
+      <p class="qw-legal">답변 알림을 보내는 데만 써요. <a href="Legal.dc.html#customer" target="_blank" rel="noopener">프루퍼 개인정보 처리방침</a></p>
+      <button type="button" class="qw-link" style="align-self: flex-start;">다음에 할게요</button>
+    </section>
+
+    <div class="qw-msg">
+      <span class="qw-av" aria-hidden="true" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>
+      <div class="b">
+        <div class="qw-meta"><strong>이지원</strong><time datetime="2026-11-27T14:14">오후 2:14</time></div>
+        <div class="qw-bubbles"><div class="qw-bubble">자료 확인했습니다.</div><div class="qw-bubble">내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.</div><div class="qw-bubble">혹시 선호하시는 미팅 요일이 있으면 알려 주세요.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="qw-foot">
+    <div class="qw-compose">
+      <label style="flex: 1; display: flex;">
+        <span class="sr">메시지</span>
+        <textarea rows="1" placeholder="메시지 입력"></textarea>
+      </label>
+      <button type="button" class="qw-send" aria-label="보내기" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

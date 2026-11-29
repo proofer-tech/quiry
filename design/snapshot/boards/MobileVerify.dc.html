@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>모바일 문의 앱 확인 코드</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qw{--q-primary:#344FE0;--q-primary-hover:#0020B6;--q-primary-soft:#EEF2FF;--q-on-primary:#FFFFFF;--q-ink:#0B1020;--q-ink-sub:#5B6172;--q-surface:#FFFFFF;--q-surface-soft:#F6F7FA;--q-line:#E9EBF2;--q-line-input:#8A90A2;
+  --q-radius-control:8px;--q-radius-field:8px;
+  --q-font:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --q-fs-meta:12px;--q-fs-help:14px;--q-fs-ui:15px;--q-fs-bubble:15px;--q-fs-input:16px;--q-fs-screen:22px;--q-tracking-tight:-0.02em;--q-control:48px;--q-safe-top:12px;--q-safe-bottom:24px;
+  position:relative;width:390px;height:844px;display:flex;flex-direction:column;background:var(--q-surface);color:var(--q-ink);font-family:var(--q-font);font-size:var(--q-fs-ui);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased;overflow:hidden}
+.qw *,.qw *::before,.qw *::after{box-sizing:border-box}
+:where(.qw) :where(button,input,textarea){font:inherit;color:inherit}
+:where(.qw) :where(a){color:inherit;text-decoration:none}
+.qw :where(a,button,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--q-primary);outline-offset:2px}
+.qw .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.qw-bar{display:flex;align-items:center;gap:6px;min-height:calc(var(--q-safe-top) + 60px);padding:var(--q-safe-top) 12px 0 6px;flex:none;border-bottom:1px solid var(--q-line)}
+.qw-bar strong{font-size:16px;font-weight:700;letter-spacing:var(--q-tracking-tight)}
+.qw-icon{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:var(--q-radius-control);color:var(--q-ink)}
+.qw-icon:hover{background:var(--q-primary-soft)}
+.qw-icon svg{width:22px;height:22px}
+.qw-title{margin:0;font-size:var(--q-fs-screen);font-weight:700;letter-spacing:var(--q-tracking-tight)}
+.qw-btn{display:inline-flex;align-items:center;justify-content:center;height:var(--q-control);padding:0 20px;border:0;border-radius:var(--q-radius-control);background:var(--q-primary);color:var(--q-on-primary);font-size:var(--q-fs-input);cursor:pointer}
+.qw-btn.block{width:100%}
+.qw-btn:disabled{opacity:.5;cursor:not-allowed}
+.qw-link{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:0;background:none;color:var(--q-primary);font-size:var(--q-fs-help);cursor:pointer}
+.qw-link:hover{text-decoration:underline;text-underline-offset:4px}
+.qw-form{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:28px;padding:32px 20px 16px}
+.qw-form .lead{display:flex;flex-direction:column;gap:8px}
+.qw-form .lead p{margin:0;font-size:var(--q-fs-bubble);line-height:1.6;color:var(--q-ink-sub)}
+.qw-form .lead b{color:var(--q-ink)}
+.qw-otp{display:flex;justify-content:space-between;gap:8px}
+.qw-otp input{width:50px;height:60px;min-width:0;flex:0 1 50px;padding:0;border:1px solid var(--q-line-input);border-radius:var(--q-radius-field);background:var(--q-surface);text-align:center;font-size:var(--q-fs-screen);font-variant-numeric:tabular-nums;outline:none}
+.qw-otp input.is-focus{border-color:var(--q-primary);outline:2px solid var(--q-primary);outline-offset:2px}
+.qw-otp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--q-fs-help);color:var(--q-ink-sub)}
+.qw-foot{flex:none;display:flex;flex-direction:column;gap:6px;padding:12px 20px calc(var(--q-safe-bottom) + 8px)}
+.qw-foot p{margin:0;font-size:var(--q-fs-help);line-height:1.5;color:var(--q-ink-sub);text-align:center}
+</style>
+</helmet>
+<div class="qw">
+  <header class="qw-bar">
+    <a class="qw-icon" href="MobileHome.dc.html" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <strong>이메일 확인</strong>
+  </header>
+
+  <div class="qw-form">
+    <div class="lead">
+      <h1 class="qw-title" style="text-wrap: balance;">6자리 코드를 입력해 주세요</h1>
+      <p><b>seoyeon@example.com</b>으로 코드를 보냈어요.</p>
+    </div>
+
+    <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px;">
+      <legend class="sr">확인 코드</legend>
+      <div class="qw-otp">
+        <input inputmode="numeric" autocomplete="one-time-code" maxlength="1" value="4" aria-label="1번째 숫자">
+        <input inputmode="numeric" maxlength="1" value="8" aria-label="2번째 숫자">
+        <input inputmode="numeric" maxlength="1" value="1" aria-label="3번째 숫자">
+        <input class="is-focus" inputmode="numeric" maxlength="1" value="" aria-label="4번째 숫자">
+        <input inputmode="numeric" maxlength="1" value="" aria-label="5번째 숫자">
+        <input inputmode="numeric" maxlength="1" value="" aria-label="6번째 숫자">
+      </div>
+      <div class="qw-otp-foot">
+        <span>5번까지 입력할 수 있어요</span>
+        <button type="button" class="qw-link">코드 다시 받기</button>
+      </div>
+    </fieldset>
+  </div>
+
+  <div class="qw-foot">
+    <button type="button" class="qw-btn block" disabled>코드 확인</button>
+    <p>메일이 안 보이면 스팸함을 확인해 주세요. <a class="qw-link" href="MobileChat.dc.html">이메일 다시 입력</a></p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
