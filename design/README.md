@@ -53,13 +53,15 @@ python3 design/snapshot/stamp.py --check
 | Main | 위젯 홈 | src/app/w/[ws]/[widget]/WidgetApp.tsx | /w/:ws/:widget |
 | WidgetList | 위젯 내 문의 목록 | 같은 파일 | 같은 주소 |
 | WidgetChat | 위젯 문의 화면과 알림 연락처 | 같은 파일 | 같은 주소 |
+| WidgetChatNew | 위젯 새 대화(소개 카드와 자주 묻는 질문) | 같은 파일 | 같은 주소 |
+| WidgetChatFaqSent | 위젯 새 대화에서 자주 묻는 질문을 누른 뒤(질문과 답변) | 같은 파일 | 같은 주소 |
 | WidgetVerify | 위젯 이메일 확인 코드 | 같은 파일 | 같은 주소 |
 | Launcher | 런처 상태 | loader/w.js | /w.js |
 | ConsoleInbox | 받은 문의 | src/app/console/[ws]/inbox/page.tsx, src/components/console/ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
 | ConsoleContacts | 고객 목록(검색 사이드바) | src/app/console/[ws]/contacts/page.tsx | /console/:ws/contacts |
 | ConsoleContactDetail | 고객 상세 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id |
 | SettingsGeneral | 설정 일반 | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
-| SettingsWidgets | 설정 위젯과 설치 | settings/widgets/page.tsx | /console/:ws/settings/widgets |
+| SettingsWidgets | 설정 위젯과 설치(자주 묻는 질문 편집 포함) | settings/widgets/page.tsx | /console/:ws/settings/widgets |
 | SettingsTheme | 설정 테마 | settings/theme/page.tsx, ThemeEditor.tsx | /console/:ws/settings/theme |
 | SettingsNotifications | 설정 알림 | settings/notifications/page.tsx | /console/:ws/settings/notifications |
 | SettingsLegal | 설정 약관과 개인정보(quiry 약관 판과 동의 기록, 우리 처리방침 주소, 처리방침에 넣을 문구 복사) | src/app/console/[ws]/settings/legal/ | /console/:ws/settings/legal |

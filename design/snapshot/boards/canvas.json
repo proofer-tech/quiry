@@ -175,7 +175,7 @@
     },
     "SettingsWidgets.dc.html": {
       "expand": "fill",
-      "h": 1140,
+      "h": 1760,
       "title": "콘솔 설정 위젯과 설치",
       "w": 1440,
       "x": 1520,
@@ -240,6 +240,22 @@
       "title": "위젯 대화와 알림 연락처",
       "w": 400,
       "x": 960,
+      "y": 0
+    },
+    "WidgetChatFaqSent.dc.html": {
+      "h": 700,
+      "radius": 16,
+      "title": "위젯 새 대화 FAQ 누른 뒤",
+      "w": 400,
+      "x": 4320,
+      "y": 0
+    },
+    "WidgetChatNew.dc.html": {
+      "h": 700,
+      "radius": 16,
+      "title": "위젯 새 대화 (FAQ)",
+      "w": 400,
+      "x": 3840,
       "y": 0
     },
     "WidgetList.dc.html": {
@@ -380,6 +396,8 @@
     "Main.dc.html",
     "WidgetList.dc.html",
     "WidgetChat.dc.html",
+    "WidgetChatNew.dc.html",
+    "WidgetChatFaqSent.dc.html",
     "WidgetVerify.dc.html",
     "Launcher.dc.html",
     "SkeletonWidgetHome.dc.html",
