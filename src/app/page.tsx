@@ -28,7 +28,11 @@ export async function generateMetadata(): Promise<Metadata> {
 // 시안의 위젯 로고 심볼(런처 모형과 테마 색 동그라미)
 const SYMBOL = <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M 19.3 8.6 L 19.3 16.2 L 15.4 16.2 L 15.4 15.3 C 14.3 15.9 13.1 16.2 11.8 16.2 C 7.6 16.2 4.3 12.8 4.3 8.6 C 4.3 4.3 7.6 0.9 11.8 0.9 C 15.9 0.9 19.3 4.3 19.3 8.6 Z M 15.4 8.6 C 15.4 5.6 13.8 3.2 11.8 3.2 C 9.8 3.2 8.2 5.6 8.2 8.6 C 8.2 11.5 9.8 13.9 11.8 13.9 C 13.8 13.9 15.4 11.5 15.4 8.6 Z M 19.7 20.7 C 19.7 21.9 18.6 23 17.3 23 C 16 23 15 21.9 15 20.7 C 15 19.4 16 18.3 17.3 18.3 C 18.6 18.3 19.7 19.4 19.7 20.7 Z" /></svg>;
 
-const CABLE = "M306 374 C520 360 800 382 1134 364 C1290 356 1396 390 1396 540 L1396 1490 C1396 1660 1000 1660 1000 1847 L1000 2327 C1000 2407 440 2367 440 2447 L440 2927 C440 3007 1000 2967 1000 3047 L1000 3640";
+// 실의 끝점: .moments 윗변 가운데(svg 는 폭 1440 으로 가운데 정렬이라 x 는 늘 720). 리본이 같은 값을 쓴다
+// ponytail: .moments 윗변 y 는 1440 이상 레이아웃에서 고정이라 상수로 둔다. 문단 높이가 바뀌면 이 값을 다시 잰다
+const END = { x: 720, y: 3715 };
+const THREAD_H = END.y + 40;
+const CABLE = `M306 374 C520 360 800 382 1134 364 C1290 356 1396 390 1396 540 L1396 1490 C1396 1660 1000 1660 1000 1847 L1000 2327 C1000 2407 440 2367 440 2447 L440 2927 C440 3007 1000 2967 1000 3047 C1000 3340 ${END.x} 3420 ${END.x} ${END.y}`;
 
 const stk = (animal: string, bg: string, r: number, pos: React.CSSProperties) => (
   <span className="stk" aria-hidden="true" style={{ "--bg": `var(--c-${bg})`, "--r": `${r}deg`, ...pos } as React.CSSProperties}><img src={`/avatars/${animal}.webp`} alt="" /></span>
@@ -42,11 +46,11 @@ export default async function Home() {
   return (
     <div className="lp" lang={L} style={{ position: "relative" }}>
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
-      <svg className="lead-thread" viewBox="0 0 1440 3760" aria-hidden="true">
+      <svg className="lead-thread" viewBox={`0 0 1440 ${THREAD_H}`} style={{ height: THREAD_H }} aria-hidden="true">
         <path className="base" d={CABLE} />
         <path className="live" d={CABLE} />
         {/* 실 끝(장면 3 아래 빈틈)의 리본 매듭: 모바일 .m-thread의 bow와 같은 모양 */}
-        <path className="knot" pathLength="1" d="M1000 3640 C921.6 3610 921.6 3670 1000 3640 C1078.4 3610 1078.4 3670 1000 3640 M1000 3640 C994 3654 972 3662 960.8 3666 M1000 3640 C1006 3654 1028 3662 1039.2 3666" />
+        <path className="knot" pathLength="1" transform={`translate(${END.x - 1000} ${END.y - 3640})`} d="M1000 3640 C921.6 3610 921.6 3670 1000 3640 C1078.4 3610 1078.4 3670 1000 3640 M1000 3640 C994 3654 972 3662 960.8 3666 M1000 3640 C1006 3654 1028 3662 1039.2 3666" />
         <circle cx="1000" cy="2327" r="7" /><circle cx="440" cy="2447" r="7" /><circle cx="440" cy="2927" r="7" /><circle cx="1000" cy="3047" r="7" />
       </svg>
       <header className="hd">
