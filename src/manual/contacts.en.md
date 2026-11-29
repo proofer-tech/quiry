@@ -10,7 +10,7 @@ This screen gathers everyone who has contacted you. Use it to see who is waiting
 
 ## Quick views and saved searches
 
-**Quick views** are ready-made filters for common needs.
+**Quick views** are ready-made filters for common conditions.
 
 | Quick view | Customers shown |
 |---|---|

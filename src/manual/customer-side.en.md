@@ -1,6 +1,6 @@
 # What customers see
 
-Answering is easier when you know what the customer is looking at. Customers meet quiry in three places: the widget, the contact page, and the quiry app.
+Answering is easier when you know what the customer is looking at. Customers use quiry in three places: the widget, the contact page, and the quiry app.
 
 ## The widget
 
