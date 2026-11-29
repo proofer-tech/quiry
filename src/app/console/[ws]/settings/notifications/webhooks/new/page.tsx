@@ -1,11 +1,6 @@
-import { requireAccount, requirePermission } from "@/lib/console-auth";
-import WebhookForm, { NEW_STATE } from "../WebhookForm";
+import { redirectToSite } from "@/lib/settings/sites";
 
-export const dynamic = "force-dynamic";
-
-export default async function NewWebhook({ params }: { params: Promise<{ ws: string }> }) {
-  const { ws } = await params;
-  const ctx = await requireAccount(ws, `/console/${ws}/settings/notifications/webhooks/new`);
-  await requirePermission(ctx, "notification.adapter.manage");
-  return <WebhookForm locale={ctx.locale} ws={ws} id={null} initial={NEW_STATE} deliveries={[]} />;
+// 옛 주소(웹훅 추가): 첫 사이트의 알림 탭 아래로 넘긴다
+export default async function Old({ params }: { params: Promise<{ ws: string }> }) {
+  await redirectToSite((await params).ws, "/notifications/webhooks/new");
 }

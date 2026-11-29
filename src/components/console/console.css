@@ -699,3 +699,5 @@ img.q-wl { background: var(--q-surface); }
 
 .q-conv-count { display: inline-flex; align-items: center; gap: 10px; }
 .q-conv-count .q-conv-total { min-width: 28px; font-variant-numeric: tabular-nums; }
+.q-sitelogo { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: var(--q-surface); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line); color: var(--q-ink-sub); font-size: 17px; line-height: 1; overflow: hidden; }
+.q-sitelogo img { width: 24px; height: 24px; object-fit: contain; }
