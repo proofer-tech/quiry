@@ -5,7 +5,6 @@ import { db, must } from "@/lib/db";
 import { firstConcreteOrigin, refreshFavicon } from "@/lib/favicon";
 import SiteIcon from "@/components/console/SiteIcon";
 import CopyButton from "./CopyButton";
-import FaqEditor from "./FaqEditor";
 import { t, tn } from "@/lib/i18n";
 import { audit, done, newSecret, settingsCtx, str } from "@/lib/settings";
 import { baseUrl } from "@/lib/base-url";
@@ -15,7 +14,7 @@ export const dynamic = "force-dynamic";
 // 서버 액션은 함수를 클로저로 잡을 수 없어 모듈 수준에 둔다
 const backTo = (ws: string, q: string) => `/console/${ws}/settings/widgets?${q}`;
 
-type W = { id: string; key: string; name: string; allowed_origins: string[]; favicon: string | null; theme_override: Record<string, unknown>; identity_secret: string; created_at: string; faq: { q: string; a: string }[] };
+type W = { id: string; key: string; name: string; allowed_origins: string[]; favicon: string | null; theme_override: Record<string, unknown>; identity_secret: string; created_at: string };
 const BASE = baseUrl();
 
 function origins(raw: string) {
@@ -27,7 +26,7 @@ export default async function Widgets({ params, searchParams }: { params: Promis
   const sp = await searchParams;
   const ctx = await settingsCtx(ws, "widget.read", "settings/widgets");
   const manage = ctx.can("widget.manage");
-  const list = must(await db().from("widgets").select("id,key,name,allowed_origins,favicon,theme_override,identity_secret,created_at,faq")
+  const list = must(await db().from("widgets").select("id,key,name,allowed_origins,favicon,theme_override,identity_secret,created_at")
     .eq("workspace_id", ctx.workspace.id).order("created_at")) as W[];
   const cur = list.find((w) => w.key === sp.w) ?? list[0];
 
@@ -129,8 +128,6 @@ export default async function Widgets({ params, searchParams }: { params: Promis
                 </label>
                 {manage && <div className="q-actions"><button className="q-btn">{T("common.save")}</button></div>}
               </form>
-
-              <FaqEditor key={cur.id} ws={ws} widgetId={cur.id} initial={cur.faq ?? []} manage={manage} locale={ctx.locale} />
 
               {manage && (
                 <section className="q-sec">
