@@ -118,11 +118,11 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 
 .faq{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
 .faqr{display:flex;align-items:center;gap:8px}
-.faqr .grip{display:grid;place-items:center;width:28px;height:40px;flex:none;border:0;border-radius:8px;background:transparent;color:var(--sub);cursor:grab}
-.faqr .grip:hover{background:var(--soft);color:var(--ink)}
+.faqr .grip,.faqi .grip{display:grid;place-items:center;width:28px;height:40px;flex:none;border:0;border-radius:8px;background:transparent;color:var(--sub);cursor:grab}
+.faqr .grip:hover,.faqi .grip:hover{background:var(--soft);color:var(--ink)}
 .faqr .del{display:grid;place-items:center;width:36px;height:36px;flex:none;border:0;border-radius:8px;background:transparent;color:var(--sub);cursor:pointer}
 .faqr .del:hover{background:var(--dgs);color:var(--dg)}
-.faqr svg{width:16px;height:16px}
+.faqr svg,.faqi svg{width:16px;height:16px}
 .faqbox{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:#fff}
 .faqi{display:flex;align-items:flex-start;gap:8px;padding:10px 12px 10px 6px;border-top:1px solid var(--line)}
 .faqi:first-child{border-top:0}
