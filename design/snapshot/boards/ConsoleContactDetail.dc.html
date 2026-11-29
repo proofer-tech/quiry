@@ -39,9 +39,12 @@ body{margin:0}
 .chip.dot::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .body{flex:1;display:flex;min-height:0}
 .side{flex:none;width:340px;border-right:1px solid var(--line);padding:24px 20px;display:flex;flex-direction:column;gap:22px}
-.prof{display:flex;flex-direction:column;gap:12px}
+.prof{display:flex;align-items:flex-start;gap:12px}
+.prof .av{width:40px;height:40px;flex:none;font-size:15px}
+.prof .pt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.prof .chips{display:flex;gap:6px;flex-wrap:wrap}
 .av{width:56px;height:56px;border-radius:50%;background:var(--ps);color:var(--ph);display:grid;place-items:center;font-size:20px;font-weight:400}
-.prof strong{font-size:20px;line-height:1.3}
+.prof strong{display:block;font-size:18px;line-height:1.3}
 .prof small{display:block;color:var(--sub);font-size:13px}
 .qa{display:flex;gap:8px}
 .sec h3{margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.02em}
@@ -130,9 +133,11 @@ body{margin:0}
     <div class="body">
       <aside class="side" aria-label="고객 정보">
         <div class="prof">
-          <span class="av">김</span>
-          <div><strong>김서연</strong><small>처음 방문 2026. 10. 26 · 문의 3건</small></div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip brand">위젯</span><span class="chip">채널톡에서 이관</span></div>
+          <span class="av" aria-hidden="true">김</span>
+          <div class="pt">
+            <div><strong>김서연</strong><small>처음 방문 2026. 10. 26 · 문의 3건</small></div>
+            <div class="chips"><span class="chip brand">위젯</span><span class="chip">채널톡에서 이관</span></div>
+          </div>
         </div>
 
         <div class="sec">
