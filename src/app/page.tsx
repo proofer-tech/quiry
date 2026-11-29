@@ -4,6 +4,7 @@ import { isLocale, t, type Locale } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import OpenWidget from "./OpenWidget";
+import LandingMotion from "./LandingMotion";
 import "./landing.css";
 
 async function pickLocale(): Promise<Locale> {
@@ -23,169 +24,205 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const MAIL = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>;
-const CHECK = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>;
+// 시안의 위젯 로고 심볼(런처 모형과 테마 색 동그라미)
+const SYMBOL = <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M 19.3 8.6 L 19.3 16.2 L 15.4 16.2 L 15.4 15.3 C 14.3 15.9 13.1 16.2 11.8 16.2 C 7.6 16.2 4.3 12.8 4.3 8.6 C 4.3 4.3 7.6 0.9 11.8 0.9 C 15.9 0.9 19.3 4.3 19.3 8.6 Z M 15.4 8.6 C 15.4 5.6 13.8 3.2 11.8 3.2 C 9.8 3.2 8.2 5.6 8.2 8.6 C 8.2 11.5 9.8 13.9 11.8 13.9 C 13.8 13.9 15.4 11.5 15.4 8.6 Z M 19.7 20.7 C 19.7 21.9 18.6 23 17.3 23 C 16 23 15 21.9 15 20.7 C 15 19.4 16 18.3 17.3 18.3 C 18.6 18.3 19.7 19.4 19.7 20.7 Z" /></svg>;
+
+const CABLE = "M306 374 C520 360 800 382 1134 364 C1290 356 1396 390 1396 540 L1396 1490 C1396 1660 1000 1660 1000 1847 L1000 2327 C1000 2407 440 2367 440 2447 L440 2927 C440 3007 1000 2967 1000 3047 L1000 3287";
+
+const stk = (animal: string, bg: string, r: number, pos: React.CSSProperties) => (
+  <span className="stk" aria-hidden="true" style={{ "--bg": `var(--c-${bg})`, "--r": `${r}deg`, ...pos } as React.CSSProperties}><img src={`/avatars/${animal}.webp`} alt="" /></span>
+);
 
 export default async function Home() {
   const L = await pickLocale();
   const T = (k: string) => t(L, `landing.${k}`);
   const wordmark = (cls: string) => <img className={cls} src="/brand/quiry-wordmark.svg" alt="quiry" />;
-  const list = (keys: string[]) => <ul>{keys.map((k) => <li key={k}>{CHECK}{T(k)}</li>)}</ul>;
-  const rows = [1, 2, 3, 4].map((i) => ({ name: T(`vis.n${i}`), site: ["proofer.tech", "blog", "pofol", "proofer.tech"][i - 1], time: T(`vis.t${i}`), pv: T(`vis.p${i}`) }));
-  const sites = ["proofer.tech", "ax.proofer.tech", "blog.proofer.tech", "sism.proofer.tech", "hravengers.co.kr", "pofol.works", "with CTO", "quiry.me"];
-  const channels = [
-    { icon: <span className="lg2">{MAIL}</span>, name: T("ch.mail"), sub: T("ch.mailSub"), on: true },
-    { icon: <span className="lg2"><img src="/brands/slack.png" alt="" /></span>, name: "Slack", sub: T("ch.slackSub"), on: true },
-    { icon: <span className="lg2"><img src="/brands/discord.svg" alt="" /></span>, name: "Discord", sub: T("ch.newSub"), on: false },
-    { icon: <span className="lg2"><img src="/brands/teams.png" alt="" /></span>, name: "Microsoft Teams", sub: T("ch.newSub"), on: false },
-    { icon: <span className="lg2"><img src="/brands/google-chat.png" alt="" /></span>, name: "Google Chat", sub: T("ch.newSub"), on: false },
-  ];
+  const band = [["otter", "sky", -6], ["fox", "orange", 5], ["rabbit", "pink", -4], ["penguin", "blue", 7], ["panda", "yellow", -7], ["deer", "lime", 4], ["duck", "orange", -5], ["seal", "mint", 6], ["sparrow", "red", -3], ["giraffe", "green", 8]] as const;
   return (
-    <div className="lp" lang={L}>
+    <div className="lp" lang={L} style={{ position: "relative" }}>
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
+      <svg className="lead-thread" viewBox="0 0 1440 3400" aria-hidden="true">
+        <path className="base" d={CABLE} />
+        <path className="live" d={CABLE} />
+        <circle cx="1000" cy="2327" r="7" /><circle cx="440" cy="2447" r="7" /><circle cx="440" cy="2927" r="7" /><circle cx="1000" cy="3047" r="7" />
+      </svg>
       <header className="hd">
         <div className="wrap">
-          <a href="/" aria-label={T("nav.home")}>{wordmark("wm")}</a>
+          <a href="#" aria-label={T("nav.home")}>{wordmark("wm")}</a>
           <nav aria-label={T("nav.menu")}>
-            <a href="#features">{T("nav.why")}</a>
-            <a href="#how">{T("nav.how")}</a>
+            <a href="#story">{T("nav.story")}</a>
+            <a href="#install">{T("nav.install")}</a>
             <a href="#faq">{T("nav.faq")}</a>
           </nav>
           <span className="sp" />
           <div className="acts">
-            <a className="btn line sm" href="/login">{T("nav.login")}</a>
+            <a className="btn sm ghost" href="/login">{T("nav.login")}</a>
             <OpenWidget spot="landing-header" className="btn sm">{T("nav.contact")}</OpenWidget>
           </div>
         </div>
       </header>
 
-      <section className="hero">
+      <section className="hero" aria-labelledby="hero-t">
+        <div className="deco" aria-hidden="true">
+          {stk("fox", "orange", -6, { left: 132, top: 104, width: 112 })}
+          <p className="bub me" style={{ left: 72, top: 400 }}><span className="who">{T("hero.b1.who")}</span>{T("hero.b1")}</p>
+          {stk("penguin", "blue", 6, { right: 150, top: 96, width: 96 })}
+          {stk("otter", "sky", -4, { right: 332, top: 388, width: 72 })}
+          <p className="bub team" style={{ right: 72, top: 404 }}><span className="who">{T("hero.b2.who")}</span>{T("hero.b2")}</p>
+        </div>
+        <div className="wrap txt">
+          <h1 id="hero-t"><span className="ln"><span className="li">{T("hero.t1")}</span></span><span className="ln"><span className="li hl">{T("hero.t2")}</span></span></h1>
+          <p className="lead">{T("hero.lead")}</p>
+          <div className="cta">
+            <OpenWidget spot="landing-hero" className="btn">{T("nav.contact")}</OpenWidget>
+            <a className="btn line" href="#install">{T("hero.code")}</a>
+          </div>
+        </div>
         <div className="wrap">
+          <figure className="tile">
+            <picture><source media="(max-width:960px)" srcSet="/landing/console-m.webp" /><img className="sc" src="/landing/console.webp" alt={T("hero.alt")} width={1123} height={690} loading="eager" /></picture>
+          </figure>
+        </div>
+      </section>
+
+      <section className="sec" id="story" aria-labelledby="story-t">
+        <div className="wrap">
+          <div className="head"><h2 id="story-t">{T("story.t1")}<br />{T("story.t2")}</h2></div>
+          <div className="scenes">
+            <svg className="thread" viewBox="0 0 1200 1680" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M880 480 C880 560 320 520 320 600 L320 1080 C320 1160 880 1120 880 1200" />
+              <circle cx="880" cy="480" r="7" /><circle cx="320" cy="600" r="7" /><circle cx="320" cy="1080" r="7" /><circle cx="880" cy="1200" r="7" />
+            </svg>
+
+            <div className="scene">
+              <div className="st">
+                <span className="when"><b>1</b>{T("sc1.when")}</span>
+                <h3>{T("sc1.t1")}<br />{T("sc1.t2")}</h3>
+                <p>{T("sc1.desc")}</p>
+              </div>
+              <div className="pic" style={{ "--bg": "var(--c-yellow)" } as React.CSSProperties}>
+                <img className="w1" src="/landing/scene1.webp" alt={T("sc1.alt")} width={800} height={750} />
+                {stk("otter", "sky", -8, { left: 36, top: 32 })}
+              </div>
+            </div>
+
+            <div className="scene rev">
+              <div className="st">
+                <span className="when"><b>2</b>{T("sc2.when")}</span>
+                <h3>{T("sc2.t1")}<br />{T("sc2.t2")}</h3>
+                <p>{T("sc2.desc")}</p>
+              </div>
+              <div className="pic" style={{ "--bg": "var(--c-pink)" } as React.CSSProperties}>
+                <span className="mailbadge" aria-hidden="true">{T("sc2.badge")}</span>
+                <img className="w2" src="/landing/scene2-mail.webp" alt={T("sc2.alt")} width={1200} height={1052} />
+                <img className="smscard" src="/landing/scene2-sms.webp" alt={T("sc2.smsAlt")} width={848} height={382} />
+                {stk("fox", "orange", 9, { right: 36, top: 32 })}
+              </div>
+            </div>
+
+            <div className="scene">
+              <div className="st">
+                <span className="when"><b>3</b>{T("sc3.when")}</span>
+                <h3>{T("sc3.t1")}<br />{T("sc3.t2")}</h3>
+                <p>{T("sc3.desc")}</p>
+              </div>
+              <div className="pic" style={{ "--bg": "var(--c-mint)" } as React.CSSProperties}>
+                <img className="w3" src="/landing/scene3.webp" alt={T("sc3.alt")} width={800} height={1400} />
+                {stk("penguin", "blue", -6, { left: 18, bottom: 28 })}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="moments" aria-label={T("mo.label")}>
+        {stk("panda", "yellow", -10, { right: 56, top: 20, width: 104 })}
+        {stk("deer", "lime", 8, { right: 196, bottom: 72, width: 96 })}
+        <div className="wrap">
+          <ul>
+            {[1, 2, 3, 4].map((i) => <li key={i}><span className="big">{T(`mo${i}.big`)}</span><span className="note">{T(`mo${i}.note`)}</span></li>)}
+          </ul>
+          <p className="end">{T("mo.end")}</p>
+        </div>
+      </section>
+
+      <section className="sec install" id="install" aria-labelledby="install-t">
+        <div className="wrap grid">
+          <div className="txt">
+            <h2 id="install-t">{T("install.t1")}<br />{T("install.t2")}</h2>
+            <p>{T("install.desc")}</p>
+            <div className="code">
+              <button type="button" className="copy" data-copy={T("install.copy")} data-done={T("install.copied")}>{T("install.copy")}</button>
+              <span className="ln"><span className="k">&lt;script</span> src=<span className="s">&quot;https://quiry.me/w.js&quot;</span></span>
+              <span className="ln">&nbsp;&nbsp;data-workspace=<span className="s">&quot;my-team&quot;</span></span>
+              <span className="ln">&nbsp;&nbsp;data-widget=<span className="s">&quot;my-site&quot;</span> <span className="k">async&gt;&lt;/script&gt;</span></span>
+            </div>
+          </div>
+          <div className="site" aria-label={T("site.label")}>
+            <div className="greet">
+              <div className="gh"><img src="/landing/proofer.png" alt="" /><span><b>{T("greet.name")}</b><span>{T("greet.status")}</span></span></div>
+              <p className="gb">{T("greet.body")}</p>
+              <span className="gbtn" aria-hidden="true">{T("greet.btn")}</span>
+            </div>
+            <div className="themes" aria-label={T("site.themes")}>
+              {["var(--p)", "var(--th-green)", "var(--th-orange)", "var(--ink)"].map((c) => <span key={c} className="la sm" style={{ "--th": c } as React.CSSProperties}>{SYMBOL}</span>)}
+            </div>
+            <span className="la logo pin"><img src="/landing/proofer.png" alt="" /><span className="b">2</span></span>
+          </div>
+        </div>
+      </section>
+
+      <section className="sec ai" aria-labelledby="ai-t">
+        <div className="wrap grid">
+          <div className="txt">
+            <h2 id="ai-t">{T("ai.t1")}<br />{T("ai.t2")}</h2>
+            <p>{T("ai.desc")}</p>
+            <p className="fine">{T("ai.fine")}</p>
+          </div>
+          <div className="talk" aria-label={T("ai.label")}>
+            <p className="q">{T("ai.q")}</p>
+            <p className="typing" aria-hidden="true"><span /><span /><span /></p>
+            <div className="a">
+              {T("ai.a.head")}
+              <ol>
+                {[1, 2].map((i) => <li key={i}><b>{T(`ai.a${i}.name`)}</b> {T(`ai.a${i}.body`)}<span className="src">{T(`ai.a${i}.src`)}</span></li>)}
+              </ol>
+            </div>
+            <div className="draft"><b>{T("ai.draft.title")}</b>{T("ai.draft.body")}</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="sec faq" id="faq" aria-labelledby="faq-t">
+        <div className="wrap grid">
+          <h2 id="faq-t">{T("faq.t1")}<br />{T("faq.t2")}</h2>
           <div>
-            <span className="eyebrow">{T("hero.eyebrow")}</span>
-            <h1>{T("hero.title1")}<br /><span className="ac">{T("hero.accent")}</span>{L === "en" && <> {T("hero.title2")}</>}</h1>
-            <p className="lead">{T("hero.lead")}</p>
-            <div className="cta">
-              <OpenWidget spot="landing-hero" className="btn">{T("hero.ctaTry")}</OpenWidget>
-              <a className="btn line" href="#how">{T("hero.ctaHow")}</a>
-            </div>
-            <p className="note">{T("hero.note")}</p>
-          </div>
-          <div className="vis" aria-hidden="true">
-            <div className="con">
-              <div className="bar"><b>{T("vis.inbox")}</b> {T("vis.mine")}<span className="n">3</span></div>
-              {rows.map((r, i) => (
-                <div key={i} className={i === 0 ? "row on" : "row"}>
-                  <span className="av">{[...r.name][0]}</span>
-                  <span className="who"><span className="t"><b>{r.name}</b>{r.site}<span>{r.time}</span></span><span className="pv">{r.pv}</span></span>
-                </div>
-              ))}
-            </div>
-            <div className="wd">
-              <div className="top"><span className="lg">{T("vis.wdLogo")}</span><span className="nm"><b>{T("vis.wdName")}</b><span><span className="dot" />{T("vis.wdStatus")}</span></span></div>
-              <div className="th">
-                <div className="msg me"><div><div className="bb">{T("vis.wdMe")}</div></div></div>
-                <div className="msg"><span className="av sm" style={{ background: "#C7E6F8" }}><img src="/landing/agent.webp" alt="" /></span><div><div className="m">{T("vis.wdAgent")}</div><div className="bb">{T("vis.wdReply")}</div></div></div>
-              </div>
-              <div className="cmp">{T("vis.wdInput")}<span className="s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 14-7-4 14-3-6z" /></svg></span></div>
-            </div>
-            <div className="mail"><span className="ic">{MAIL}</span><span><b>{T("vis.mailTitle")}</b><span>{T("vis.mailSub")}</span></span></div>
-            <span className="launch"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M 19.3 8.6 L 19.3 16.2 L 15.4 16.2 L 15.4 15.3 C 14.3 15.9 13.1 16.2 11.8 16.2 C 7.6 16.2 4.3 12.8 4.3 8.6 C 4.3 4.3 7.6 0.9 11.8 0.9 C 15.9 0.9 19.3 4.3 19.3 8.6 Z M 15.4 8.6 C 15.4 5.6 13.8 3.2 11.8 3.2 C 9.8 3.2 8.2 5.6 8.2 8.6 C 8.2 11.5 9.8 13.9 11.8 13.9 C 13.8 13.9 15.4 11.5 15.4 8.6 Z M 19.7 20.7 C 19.7 21.9 18.6 23 17.3 23 C 16 23 15 21.9 15 20.7 C 15 19.4 16 18.3 17.3 18.3 C 18.6 18.3 19.7 19.4 19.7 20.7 Z" /></svg></span>
-          </div>
-        </div>
-      </section>
-
-      <section className="proof" aria-label={T("proof.label")}>
-        <div className="wrap">
-          <p>{T("proof.title")}</p>
-          <ul>{sites.map((x) => <li key={x}>{x}</li>)}</ul>
-        </div>
-      </section>
-
-      <section className="sec">
-        <div className="wrap">
-          <span className="kick">{T("pain.kick")}</span>
-          <h2>{T("pain.title1")}<br />{T("pain.title2")}</h2>
-          <div className="pains">
-            {[1, 2, 3].map((i) => <div key={i} className="pain"><b>{T(`pain.p${i}.title`)}</b><p>{T(`pain.p${i}.desc`)}</p></div>)}
-          </div>
-        </div>
-      </section>
-
-      <section className="sec alt" id="features">
-        <div className="wrap">
-          <span className="kick">{T("why.kick")}</span>
-          <h2>{T("why.title")}</h2>
-
-          <div className="feat">
-            <div className="tx"><h3>{T("f1.title")}</h3><p>{T("f1.desc")}</p>{list(["f1.li1", "f1.li2"])}</div>
-            <div className="card pad">
-              {channels.map((c) => (
-                <div key={c.name} className="ch">{c.icon}<span><b>{c.name}</b><span>{c.sub}</span></span><span className={c.on ? "sw" : "sw off"} /></div>
-              ))}
-            </div>
-          </div>
-
-          <div className="feat rev">
-            <div className="tx"><h3>{T("f2.title")}</h3><p>{T("f2.desc")}</p>{list(["f2.li1", "f2.li2"])}</div>
-            <div className="card pad">
-              <div className="chips"><span className="chip on">{T("mock.chip1")}</span><span className="chip">{T("mock.chip2")}</span><span className="chip">{T("mock.chip3")}</span><span className="chip">{T("mock.chip4")}</span></div>
-              <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-                <div className="msg"><span className="av sm">{[...T("vis.n1")][0]}</span><div><div className="m">{T("mock.who")}</div><div className="bb">{T("mock.q")}</div></div></div>
-                <div className="msg" style={{ alignSelf: "stretch", maxWidth: "100%" }}><div style={{ flex: 1 }}><div className="m">{T("mock.memoLabel")}</div><div className="bb" style={{ background: "#FFF8E1", boxShadow: "inset 0 0 0 1px #F5E3A3" }}>{T("mock.memo")}</div></div></div>
-                <div className="msg me"><div><div className="bb">{T("mock.a")}</div></div></div>
-              </div>
-            </div>
-          </div>
-
-          <div className="feat" id="mcp">
-            <div className="tx"><h3>{T("f3.title")}</h3><p>{T("f3.desc")}</p>{list(["f3.li1", "f3.li2"])}</div>
-            <div className="card">
-              <div className="term"><span className="c">{T("f3.term")}</span>{"\n"}<span className="k">claude</span> mcp add --transport http quiry \{"\n  "}<span className="s">https://quiry.me/api/mcp</span> \{"\n  "}--header <span className="s">&quot;Authorization: Bearer {T("f3.token")}&quot;</span><span className="ai">{T("f3.ask")}</span></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="sec" id="how">
-        <div className="wrap">
-          <span className="kick">{T("how.kick")}</span>
-          <h2>{T("how.title")}</h2>
-          <div className="steps">
-            <div className="step"><span className="no">1</span><h3>{T("how.s1.title")}</h3><p>{T("how.s1.desc")}</p></div>
-            <div className="step"><span className="no">2</span><h3>{T("how.s2.title")}</h3><p>{T("how.s2.desc")}</p>
-              <div className="code"><span className="k">&lt;script</span> src=<span className="s">&quot;https://quiry.me/w.js&quot;</span>{"\n  "}data-workspace=<span className="s">&quot;my-team&quot;</span>{"\n  "}data-widget=<span className="s">&quot;my-site&quot;</span> async<span className="k">&gt;&lt;/script&gt;</span></div>
-            </div>
-            <div className="step"><span className="no">3</span><h3>{T("how.s3.title")}</h3><p>{T("how.s3.desc")}</p></div>
-          </div>
-        </div>
-      </section>
-
-      <section className="sec alt" id="faq">
-        <div className="wrap faqw">
-          <div><span className="kick">{T("faq.kick")}</span><h2>{T("faq.title")}</h2></div>
-          <div className="faq">
             {[1, 2, 3, 4, 5].map((i) => <details key={i} open={i === 1}><summary>{T(`faq.q${i}`)}</summary><p>{T(`faq.a${i}`)}</p></details>)}
           </div>
         </div>
       </section>
 
-      <section className="band" id="contact">
+      <section className="band" id="contact" aria-labelledby="band-t">
+        <div className="row" aria-hidden="true">
+          {band.map(([a, bg, r]) => <span key={a} className="stk" style={{ "--bg": `var(--c-${bg})`, "--r": `${r}deg` } as React.CSSProperties}><img src={`/avatars/${a}.webp`} alt="" /></span>)}
+        </div>
         <div className="wrap">
-          <div><h2>{T("band.title")}</h2><p>{T("band.desc")}</p></div>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <OpenWidget spot="landing-band" className="btn">{T("band.chat")}</OpenWidget>
-            <a className="btn line" href="/login">{T("nav.login")}</a>
-          </div>
+          <h2 id="band-t">{T("band.t1")}<br />{T("band.t2")}</h2>
+          <p>{T("band.desc")}</p>
+          <div className="cta"><OpenWidget spot="landing-band" className="btn">{T("band.cta")}</OpenWidget></div>
         </div>
       </section>
 
       <footer className="ft">
         <div className="wrap">
-          <div>{wordmark("wm")}<div className="co">{T("foot.co1")}<br />{T("foot.co2")}</div></div>
-          <nav aria-label={T("foot.menu")}><a href="https://proofer.tech">proofer.tech</a></nav>
+          <div>
+            {wordmark("wm")}
+            <div className="co"><a className="nw co-link" href="https://proofer.tech" target="_blank" rel="noopener">{T("foot.co")}</a> · <span className="nw">{T("foot.ceo")}</span> · <span className="nw">{T("foot.biz")}</span><br />{T("foot.addr")}</div>
+          </div>
+          <nav aria-label={T("foot.menu")}><a href="https://proofer.tech" target="_blank" rel="noopener">proofer.tech</a></nav>
         </div>
       </footer>
+      <LandingMotion />
     </div>
   );
 }
