@@ -78,8 +78,7 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-ok { font-weight: 400; color: var(--q-success); }
 .qw-pending { color: var(--q-ink-sub); }
 .qw-powered { margin-top: auto; padding-top: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); text-decoration: none; border-radius: 4px; }
-.qw-powered .mk { width: 14px; height: 14px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--q-ink); color: var(--q-surface); font-size: 10px; font-weight: 700; line-height: 1; }
-.qw-powered b { color: var(--q-ink); font-weight: 700; }
+.qw-powered .wm { height: 20px; width: auto; vertical-align: middle; }
 .qw-powered .cta { color: var(--q-primary); }
 .qw-powered:hover .cta { text-decoration: underline; text-underline-offset: 4px; }
 .qw-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 8px 0; text-align: center; }

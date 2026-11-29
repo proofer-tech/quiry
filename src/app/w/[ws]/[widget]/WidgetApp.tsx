@@ -431,8 +431,7 @@ function PoweredBy({ ws, preview }: { ws: string; preview: boolean }) {
   const [pre, post] = lead.split("quiry");
   return (
     <a className="qw-powered" href={href} target="_blank" rel="noopener" onClick={preview ? (e) => e.preventDefault() : undefined}>
-      <span className="mk" aria-hidden="true">q</span>
-      <span>{pre}<b>quiry</b>{post} · <span className="cta">{cta}</span></span>
+      <span>{pre}<img src="/brand/quiry-wordmark.svg" alt="quiry" height={20} className="wm" />{post} · <span className="cta">{cta}</span></span>
     </a>
   );
 }
