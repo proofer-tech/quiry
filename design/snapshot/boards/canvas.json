@@ -38,12 +38,36 @@
       "x": 0,
       "y": 6260
     },
+    "Landing.dc.html": {
+      "expand": "fill",
+      "h": 3310,
+      "title": "quiry.me 랜딩",
+      "w": 1440,
+      "x": 0,
+      "y": 8240
+    },
     "Launcher.dc.html": {
       "h": 470,
       "title": "런처 상태",
       "w": 400,
       "x": 1920,
       "y": 0
+    },
+    "Login.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "콘솔 로그인",
+      "w": 1440,
+      "x": 1520,
+      "y": 8240
+    },
+    "LoginSent.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "콘솔 로그인 메일 보냄",
+      "w": 1440,
+      "x": 3040,
+      "y": 8240
     },
     "Main.dc.html": {
       "h": 700,
@@ -285,6 +309,13 @@
       "text": "메일과 문자",
       "x": 0,
       "y": 6080
+    },
+    "t6": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "사이트와 로그인",
+      "x": 0,
+      "y": 8060
     }
   },
   "order": [
@@ -314,7 +345,10 @@
     "SettingsProfile.dc.html",
     "SkeletonSettings.dc.html",
     "Emails.dc.html",
-    "Sms.dc.html"
+    "Sms.dc.html",
+    "Landing.dc.html",
+    "Login.dc.html",
+    "LoginSent.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",

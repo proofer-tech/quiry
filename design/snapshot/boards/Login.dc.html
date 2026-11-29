@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콘솔 로그인</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.lg{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--inp:#C9CDD8;--soft:#F6F7FA;--pop:0 18px 50px -22px rgba(20,30,80,.34);
+  min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:48px 20px;background:var(--ps);color:var(--ink);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.lg *{box-sizing:border-box}
+.lg :where(a){color:inherit;text-decoration:none}
+.lg :where(h1,p){margin:0}
+.wm{display:block;height:36px;width:auto}
+.card{width:100%;max-width:420px;padding:36px 36px 32px;border-radius:16px;background:#fff;box-shadow:var(--pop),inset 0 0 0 1px var(--line)}
+.card h1{font-size:24px;line-height:1.35;font-weight:700;letter-spacing:-0.03em}
+.card .d{margin-top:8px;color:var(--sub);font-size:14.5px}
+.f{display:flex;flex-direction:column;gap:12px;margin-top:28px}
+.lbl{font-size:13.5px;color:var(--sub)}
+.input{width:100%;height:46px;padding:0 14px;border-radius:10px;border:1px solid var(--inp);background:#fff;font:inherit;color:var(--ink);outline:none}
+.input::placeholder{color:#9AA0AE}
+.input:focus-visible{border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:46px;border-radius:10px;border:0;background:var(--p);color:#fff;font:inherit;font-size:15px;cursor:pointer}
+.btn:hover{background:var(--ph)}
+.btn.line{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--inp)}
+.btn.line:hover{background:var(--soft)}
+.btn:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.or{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--sub);font-size:13px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.foot{font-size:13.5px;color:var(--sub);text-align:center}
+.foot a{color:var(--p)}
+.foot a:hover{text-decoration:underline}
+.ok{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--ps);color:var(--p);margin-bottom:20px}
+.ok svg{width:26px;height:26px}
+.mailto{display:inline;font-weight:700;color:var(--ink)}
+.tips{margin:20px 0 0;padding:16px 18px;border-radius:12px;background:var(--soft);font-size:13.5px;color:var(--sub);line-height:1.7}
+.lk{background:none;border:0;padding:0;font:inherit;color:var(--p);cursor:pointer}
+.lk:hover{text-decoration:underline}
+</style>
+</helmet>
+<div class="lg">
+  <a href="Landing.dc.html" aria-label="quiry 홈"><img class="wm" src="/_blob/dc0e8a5ef661cdd7f6fe85425b64f3c4" alt="quiry"></a>
+  <main class="card">
+    <h1>콘솔 로그인</h1>
+    <p class="d">초대받은 이메일이나 Google 계정으로 로그인하세요.</p>
+    <form class="f" action="LoginSent.dc.html">
+      <label class="lbl" for="email">이메일</label>
+      <input id="email" class="input" type="email" name="email" placeholder="name@company.com" autocomplete="email" required>
+      <a class="btn" href="LoginSent.dc.html">로그인 링크 받기</a>
+    </form>
+    <div class="or">또는</div>
+    <button type="button" class="btn line"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>Google 계정으로 로그인</button>
+  </main>
+  <p class="foot">처음이신가요? <a href="Landing.dc.html#contact">우리 사이트에 quiry 붙이기</a></p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
