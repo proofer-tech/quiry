@@ -50,7 +50,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ op: stri
       // 런처 이름은 위젯 언어대로(auto 는 요청한 브라우저의 Accept-Language). 캐시도 언어별로 나눈다
       const L = widgetLocale(wc.workspace.settings, req.headers.get("accept-language"));
       return Response.json(
-        { color: t.color?.primary ?? null, logo: g && /^https?:\/\//.test(g) ? g : null, launcher: t.launcher, label: tr(L, "widget.launcher.label"), close: tr(L, "common.close") },
+        { color: t.color?.primary ?? null, logo: g && /^https?:\/\//.test(g) ? g : null, launcher: t.launcher, label: tr(L, "widget.launcher.label"), close: tr(L, "common.close"), faq: wc.widget.faq ?? [] },
         { headers: { "Access-Control-Allow-Origin": "*", "Vary": "Accept-Language", "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300" } },
       );
     }
