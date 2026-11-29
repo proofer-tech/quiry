@@ -135,11 +135,7 @@ export default function LandingMotion() {
       const dots = Array.from(svg.querySelectorAll<SVGCircleElement>("circle"));
       const knot = svg.querySelector<SVGPathElement>(".knot");
       let knotAnim: Animation | null = null;
-<<<<<<< HEAD
-      const len = base.getTotalLength(), VW = 1440, VH = svg.viewBox.baseVal.height;
-=======
       const len = base.getTotalLength(), VW = svg.viewBox.baseVal.width, VH = svg.viewBox.baseVal.height;
->>>>>>> 7ccb8be (랜딩 1439 이하 파란 실을 그릴 때 재서 구현)
       const N = Math.round(len / 26);
       const P: { x0: number; y0: number; x: number; y: number; vx: number; vy: number }[] = [];
       for (let i = 0; i <= N; i++) { const q = base.getPointAtLength(len * i / N); P.push({ x0: q.x, y0: q.y, x: q.x, y: q.y, vx: 0, vy: 0 }); }
