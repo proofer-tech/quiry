@@ -35,7 +35,7 @@ export async function safeUrl(raw: string) {
 async function get(raw: string, accept: string): Promise<{ res: Response; url: URL }> {
   let url = await safeUrl(raw);
   for (let hop = 0; hop < 4; hop++) {
-    const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(TIMEOUT), headers: { accept, "user-agent": "quiry-favicon/1 (+https://quiry.vercel.app)" } });
+    const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(TIMEOUT), headers: { accept, "user-agent": "quiry-favicon/1 (+https://quiry.me)" } });
     const loc = res.headers.get("location");
     if (res.status >= 300 && res.status < 400 && loc) { url = await safeUrl(new URL(loc, url).toString()); continue; }
     return { res, url };

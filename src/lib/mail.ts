@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "./db";
 import { DEFAULT_LOCALE, INTL_LOCALE, t, type Locale } from "./i18n";
+import { baseUrl } from "@/lib/base-url";
 
 export const esc = (s: string) =>
   s.replace(/[&<>\x22\x27]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -26,7 +27,7 @@ export async function sendMail(p: { to: string; subject: string; html: string; t
   return (await res.json()) as { id: string };
 }
 
-const BASE = () => process.env.PUBLIC_BASE_URL ?? "https://quiry.vercel.app";
+const BASE = baseUrl;
 const FONT = "-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
 const C = { p: "#344FE0", ps: "#EEF2FF", ph: "#0020B6", ink: "#0B1020", sub: "#5B6172", line: "#E9EBF2", soft: "#F6F7FA", page: "#F1F2F6" };
 

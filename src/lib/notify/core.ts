@@ -3,6 +3,7 @@ import { db, must, rpc } from "../db";
 import { DEFAULT_LOCALE, t, type Locale } from "../i18n";
 import { getAdapter } from "./registry";
 import type { Adapter, AdapterRow, DeliveryResult, NotificationPayload, NotificationRow, Target } from "./types";
+import { baseUrl } from "@/lib/base-url";
 
 // 의존성 주입: 운영에서는 기본값, 시험에서는 예약과 어댑터를 바꿔 끼운다
 export type Deps = {
@@ -19,7 +20,7 @@ export const defaultDeps: Deps = {
   adapter: getAdapter,
 };
 
-export const BASE_URL = () => process.env.PUBLIC_BASE_URL ?? "https://quiry.vercel.app";
+export const BASE_URL = baseUrl;
 
 export type NotifySettings = {
   contact: { delaySec: number; minIntervalSec: number; activeWindowSec: number; channels: string[] };

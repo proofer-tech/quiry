@@ -4,11 +4,12 @@ import { permHint, permLabel } from "@/lib/permission-hints";
 import { db, must } from "@/lib/db";
 import { areaLabel, audit, done, newApiToken, settingsCtx, sha256, str } from "@/lib/settings";
 import TokenCreate, { CopyCmd } from "./TokenCreate";
+import { baseUrl } from "@/lib/base-url";
 
 export const dynamic = "force-dynamic";
 
 type Tok = { id: string; name: string; permission_keys: string[]; last_used_at: string | null; revoked_at: string | null; created_at: string; creator: { email: string } | null };
-const BASE = process.env.PUBLIC_BASE_URL ?? "https://quiry.vercel.app";
+const BASE = baseUrl();
 
 export default async function Tokens({ params }: { params: Promise<{ ws: string }> }) {
   const { ws } = await params;

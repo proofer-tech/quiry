@@ -3,7 +3,7 @@
 프루퍼 사이트의 문의 채팅. 채널톡을 대체한다. 스펙과 결정 이력은 팀 프루퍼 워크스페이스 `프로젝트/quiry/` 에 있다.
 화면 시안은 Claude Design 캔버스가 정본이고, 레포에는 떠 온 사본이 `design/snapshot/` 에 있다. 규칙은 [design/README.md](design/README.md).
 
-- 운영: https://quiry.vercel.app (Vercel `proofer/quiry`, 리전 icn1)
+- 운영: https://quiry.me (Vercel `proofer/quiry`, 리전 icn1)
 - DB: Supabase `quiry` (byusdweoiukgmlopvcrw, 서울). 테이블은 RLS 정책 없이 막혀 있고 앱 서버만 secret key 로 접근한다
 - 관리 페이지: `/admin` (비밀번호 로그인, 비밀번호는 `ADMIN_PASSWORD`)
 - MCP: `/api/mcp` (Streamable HTTP, `Authorization: Bearer $MCP_TOKEN`)
@@ -17,7 +17,7 @@
     Quiry[m] = Quiry[m] || function () { Quiry.q.push([m, arguments]); };
   });
 </script>
-<script src="https://quiry.vercel.app/widget.js" data-site="proofer" async></script>
+<script src="https://quiry.me/widget.js" data-site="proofer" async></script>
 ```
 
 | 호출 | 하는 일 |
@@ -47,7 +47,7 @@
 Claude Code 연결 예:
 
 ```bash
-claude mcp add --transport http quiry https://quiry.vercel.app/api/mcp --header "Authorization: Bearer $MCP_TOKEN"
+claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authorization: Bearer $MCP_TOKEN"
 ```
 
 ## 개발

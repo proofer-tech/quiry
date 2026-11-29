@@ -1,4 +1,4 @@
-/* quiry 로더. <script src="https://quiry.vercel.app/w.js" data-workspace="proofer" data-widget="proofer" async></script>
+/* quiry 로더. <script src="https://quiry.me/w.js" data-workspace="proofer" data-widget="proofer" async></script>
  * 첫 로드에는 네트워크 요청이 없다. iframe 은 런처에 손이 가거나(hover, focus, click), Quiry.open 이 불리거나,
  * 이전에 대화한 방문자라 안 읽은 배지가 필요할 때(로드 뒤 유휴 시간)만 만든다. */
 (function (w, d) {

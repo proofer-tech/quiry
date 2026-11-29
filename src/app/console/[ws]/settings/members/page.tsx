@@ -7,6 +7,7 @@ import { audit, done, settingsCtx, str } from "@/lib/settings";
 import { Popover } from "@/components/console/Popover";
 import Avatar from "@/components/console/Avatar";
 import type { AvatarFields } from "@/lib/avatar";
+import { baseUrl } from "@/lib/base-url";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ const backTo = (ws: string, q: string) => `/console/${ws}/settings/members?${q}`
 type Member = { account_id: string; status: string; created_at: string; account: ({ email: string; name: string | null } & AvatarFields) | null };
 type Group = { id: string; name: string };
 type Invite = { id: string; email: string; group_ids: string[]; created_at: string; expires_at: string; accepted_at: string | null };
-const BASE = process.env.PUBLIC_BASE_URL ?? "https://quiry.vercel.app";
+const BASE = baseUrl();
 
 export default async function Members({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ ok?: string; e?: string }> }) {
   const { ws } = await params;

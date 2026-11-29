@@ -7,6 +7,7 @@ import SiteIcon from "@/components/console/SiteIcon";
 import CopyButton from "./CopyButton";
 import { t, tn } from "@/lib/i18n";
 import { audit, done, newSecret, settingsCtx, str } from "@/lib/settings";
+import { baseUrl } from "@/lib/base-url";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 const backTo = (ws: string, q: string) => `/console/${ws}/settings/widgets?${q}`;
 
 type W = { id: string; key: string; name: string; allowed_origins: string[]; favicon: string | null; theme_override: Record<string, unknown>; identity_secret: string; created_at: string };
-const BASE = process.env.PUBLIC_BASE_URL ?? "https://quiry.vercel.app";
+const BASE = baseUrl();
 
 function origins(raw: string) {
   return [...new Set(raw.split(/[\s,]+/).map((s) => s.trim().replace(/\/+$/, "")).filter((s) => /^https?:\/\/[a-z0-9.*-]+(:\d+)?$/i.test(s)))].slice(0, 30);

@@ -21,6 +21,13 @@ const config: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "3mb" } },
   // 메일용 아바타 PNG 합성이 읽는 기본 그림을 함수 번들에 넣는다
   outputFileTracingIncludes: { "/api/avatar/[id]": ["./public/avatars/**"] },
+  // 옛 주소(quiry.vercel.app)로 들어온 콘솔과 로그인만 quiry.me 로 보낸다.
+  // 고객 사이트에 심어 둔 /w.js, /w/*, /api/* 와 메일에 나간 링크(/api/*)는 그대로 열린다.
+  async redirects() {
+    const has = [{ type: "host" as const, value: "quiry.vercel.app" }];
+    return ["/login", "/auth/:path*", "/console/:path*"].map((source) => ({ source, has, destination: `https://quiry.me${source}`, permanent: true }))
+      .concat([{ source: "/", has, destination: "https://quiry.me/", permanent: true }]);
+  },
   async headers() {
     return [
       { source: "/w/:path*", headers: [{ key: "Content-Security-Policy", value: `frame-ancestors ${FRAME_ANCESTORS}` }] },
