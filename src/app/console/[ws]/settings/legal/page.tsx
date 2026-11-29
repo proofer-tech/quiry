@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { db, must } from "@/lib/db";
 import { audit, done, settingsCtx } from "@/lib/settings";
-import { DOCS, EDITION, LEGAL, fmtLegalDate, legalDraft } from "@/lib/legal";
+import { DOCS, EDITION, LEGAL, docOn, fmtLegalDate, privacyOn, termsOn } from "@/lib/legal";
 import { latestAcceptance, parsePrivacyUrl, readPrivacyUrl } from "@/lib/legal-data";
 import { readLegalFile, resolveText } from "@/lib/legal-md";
 import { INTL_LOCALE, t } from "@/lib/i18n";
@@ -14,7 +14,7 @@ export default async function Legal({ params, searchParams }: { params: Promise<
   const { ws } = await params;
   const sp = await searchParams;
   const ctx = await settingsCtx(ws, undefined, "settings/legal");
-  if (legalDraft()) redirect(`/console/${ws}/settings`);
+  if (!privacyOn()) redirect(`/console/${ws}/settings`);
   const L = ctx.locale;
   const T = (k: string, v?: Record<string, string | number>) => t(L, k, v);
   const canEdit = ctx.can("workspace.settings");
@@ -42,13 +42,13 @@ export default async function Legal({ params, searchParams }: { params: Promise<
       {sp.ok && <p className="q-flash" role="status">{T("common.saved")}</p>}
       {sp.e && <p className="q-flash err" role="alert">{T("settings.legal.errorUrl")}</p>}
       <section className="q-sec first">
-        <div className="q-sech"><h2>{T("settings.legal.docsTitle")}</h2><span className="q-chip">{T("settings.legal.editionChip", { date: fmtLegalDate(EDITION, L) })}</span></div>
+        <div className="q-sech"><h2>{T("settings.legal.docsTitle")}</h2><span className="q-chip">{T("settings.legal.editionChip", { date: fmtLegalDate(EDITION.privacy, L) })}</span></div>
         <div className="q-docs">
           {DOCS.map((d) => (
-            <div key={d.key} className="q-doc"><b>{T(d.titleKey)}</b><small>{T(desc[d.key])}</small><a className="q-btn outline xs" href={d.path} target="_blank" rel="noopener">{T("settings.legal.view")}</a></div>
+            <div key={d.key} className="q-doc"><b>{T(d.titleKey)}</b><small>{T(desc[d.key])}</small>{docOn(d.key) ? <a className="q-btn outline xs" href={d.path} target="_blank" rel="noopener">{T("settings.legal.view")}</a> : <span className="q-chip memo">{T("settings.legal.soon")}</span>}</div>
           ))}
         </div>
-        <p className="q-muted">{acc ? T("settings.legal.accepted", { name: acc.name, when: when(acc.at) }) : T("settings.legal.notAccepted")}</p>
+        {termsOn() && <p className="q-muted">{acc ? T("settings.legal.accepted", { name: acc.name, when: when(acc.at) }) : T("settings.legal.notAccepted")}</p>}
       </section>
       <form action={save}>
         <section className="q-sec">
@@ -77,7 +77,7 @@ export default async function Legal({ params, searchParams }: { params: Promise<
               <thead><tr><th>{T("settings.legal.colTo")}</th><th>{T("settings.legal.colCountry")}</th><th>{T("settings.legal.colItems")}</th><th>{T("settings.legal.colPurpose")}</th></tr></thead>
               <tbody>
                 <tr><td>Supabase, Inc.<br /><span className="q-muted">privacy@supabase.com</span></td><td>{T("settings.legal.rowSupabaseCountry")}</td><td>{T("settings.legal.rowSupabaseItems")}</td><td>{T("settings.legal.rowSupabasePurpose")}</td></tr>
-                <tr><td>Vercel Inc.<br /><span className="q-muted">privacy@vercel.com</span></td><td>{T("settings.legal.rowUS")}</td><td>{T("settings.legal.rowVercelItems")}</td><td>{T("settings.legal.rowVercelPurpose")}</td></tr>
+                <tr><td>Vercel Inc.<br /><span className="q-muted">privacy@vercel.com</span></td><td>{T("settings.legal.rowVercelCountry")}</td><td>{T("settings.legal.rowVercelItems")}</td><td>{T("settings.legal.rowVercelPurpose")}</td></tr>
                 <tr><td>Plus Five Five, Inc.<br /><span className="q-muted">Resend</span></td><td>{T("settings.legal.rowUS")}</td><td>{T("settings.legal.rowResendItems")}</td><td>{T("settings.legal.rowResendPurpose")}</td></tr>
               </tbody>
             </table></div>

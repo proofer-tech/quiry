@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
-import { legalDraft } from "@/lib/legal";
+import { privacyOn, termsOn } from "@/lib/legal";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import OpenWidget from "./OpenWidget";
 import LandingMotion from "./LandingMotion";
@@ -221,7 +221,8 @@ export default async function Home() {
             <div className="co"><a className="nw co-link" href="https://proofer.tech" target="_blank" rel="noopener">{T("foot.co")}</a> · <span className="nw">{T("foot.ceo")}</span> · <span className="nw">{T("foot.biz")}</span><br />{T("foot.addr")}</div>
           </div>
           <nav aria-label={T("foot.menu")}>
-            {!legalDraft() && <><a href="/terms">{t(L, "legal.doc.terms")}</a><a href="/privacy"><b className="pv">{t(L, "legal.doc.privacy")}</b></a></>}
+            {termsOn() && <a href="/terms">{t(L, "legal.doc.terms")}</a>}
+            {privacyOn() && <a href="/privacy"><b className="pv">{t(L, "legal.doc.privacy")}</b></a>}
             <a href="https://proofer.tech" target="_blank" rel="noopener">proofer.tech</a></nav>
         </div>
       </footer>

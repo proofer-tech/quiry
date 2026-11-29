@@ -1,11 +1,11 @@
 // 화면 문구는 사전(src/lib/i18n.ts)에만 둔다. src 와 loader 코드에 한글 리터럴(주석 제외)이 남았는지 센다.
 // 실행: pnpm i18n:check [--report]  (기본은 1건이라도 있으면 실패, --report 는 건수만 출력하고 통과)
-// 예외: 사전, 시험 데이터(*.test.*, test-*). 2~4 티켓이 끝나면 0건이어야 한다.
+// 예외: 사전, 법무 설정값(src/lib/legal.ts, 한국어 약관 본문에 들어가는 값), 시험 데이터(*.test.*, test-*). 2~4 티켓이 끝나면 0건이어야 한다.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const HAN = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
-const SKIP = (p) => p.endsWith("src/lib/i18n.ts") || /\.test\.|\/test-|node_modules|\.next|public\/w\.js/.test(p);
+const SKIP = (p) => p.endsWith("src/lib/i18n.ts") || p.endsWith("src/lib/legal.ts") || /\.test\.|\/test-|node_modules|\.next|public\/w\.js/.test(p);
 
 function* walk(d) {
   for (const n of readdirSync(d)) {

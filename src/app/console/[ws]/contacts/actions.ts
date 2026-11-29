@@ -6,6 +6,7 @@ import { db, must } from "@/lib/db";
 import { t } from "@/lib/i18n";
 import { requireAccount, requirePermission } from "@/lib/console-auth";
 import { deleteContactData, logDeletion } from "@/lib/privacy";
+import { logProcessing } from "@/lib/processing-log";
 
 // 검색 저장: 현재 조건(필터 폼 값)을 내 계정에 이름과 함께 남긴다. 테이블은 supabase/migrations 의 saved_searches
 export async function saveSearch(ws: string, name: string, f: FormData) {
@@ -35,6 +36,7 @@ export async function deleteContact(ws: string, id: string) {
   if (!own) redirect(`/console/${ws}/contacts`);
   try {
     await logDeletion("contact", ctx.workspace.id, ctx.account.id, await deleteContactData(ctx.workspace.id, id));
+    await logProcessing(ctx, "contact.delete", { type: "contact", id });
   } catch { redirect(`/console/${ws}/contacts/${id}?e=delete`); }
   revalidatePath(`/console/${ws}/contacts`);
   redirect(`/console/${ws}/contacts`);

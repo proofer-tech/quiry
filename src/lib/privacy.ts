@@ -1,16 +1,10 @@
 import "server-only";
 import { db, must } from "./db";
+import { RETENTION } from "./legal";
+import { purgeProcessingLog } from "./processing-log";
 
 // 개인정보 권리 기능의 서버 로직: 고객 삭제, 워크스페이스 삭제, 계정 탈퇴, 내보내기, 자동 파기.
 // 지운 내용은 남기지 않고 deletion_log 에 누가, 언제, 몇 건인지만 남긴다.
-// ponytail: 기간은 여기 한 곳. 처리방침 설정값(src/lib/legal.ts)이 생기면 그 값을 읽도록 바꾼다.
-export const RETENTION = {
-  workspaceGraceDays: 30, // 삭제 예약 뒤 내보내기만 되는 기간(이용약관 제19조)
-  inviteExpiredDays: 14, // 만료된 초대를 지우기까지
-  pushDisabledDays: 30, // 꺼진 웹 푸시 구독을 지우기까지
-  notificationDays: 90, // notifications, deliveries 보관
-};
-
 const DAY = 86_400_000;
 const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
 export type Counts = Record<string, number>;
@@ -183,6 +177,7 @@ export async function runPurge(): Promise<{ counts: Counts; errors: string[] }> 
   for (const w of due) {
     try { await deleteWorkspaceData(w.id, null); add(counts, "workspaces", 1); } catch (e) { errors.push(`workspace ${w.id}: ${(e as Error).message}`); }
   }
+  await step("processing_log", purgeProcessingLog);
   await logDeletion("purge", null, null, counts);
   return { counts, errors };
 }

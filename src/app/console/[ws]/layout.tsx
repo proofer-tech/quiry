@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireAccount } from "@/lib/console-auth";
-import { deleteWorkspaceData, RETENTION } from "@/lib/privacy";
+import { deleteWorkspaceData } from "@/lib/privacy";
+import { RETENTION } from "@/lib/legal";
 import ConfirmDialog from "@/components/console/ConfirmDialog";
 import { unreadTotal } from "@/lib/console-data";
 import { t } from "@/lib/i18n";

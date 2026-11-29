@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { isLocale } from "@/lib/i18n";
 import { widgetLocale, widgetSetting } from "@/lib/locale";
 import { loadWidget, widgetTheme } from "@/lib/widget";
-import { CUSTOMER_POLICY_PATH, legalDraft } from "@/lib/legal";
+import { CUSTOMER_POLICY_PATH, privacyOn } from "@/lib/legal";
 import { readPrivacyUrl } from "@/lib/legal-data";
 import { themeCss } from "@/lib/theme";
 import WidgetApp from "./WidgetApp";
@@ -25,8 +25,8 @@ export default async function WidgetPage({ params, searchParams }: { params: Pro
   // 미리보기는 콘솔 언어대로 보이도록 ?lang= 을 우선한다.
   const settings = ctx.workspace.settings;
   const locale = preview && isLocale(sp.lang) ? sp.lang : widgetLocale(settings, (await headers()).get("accept-language"));
-  // 알림 신청 칸 아래 처리방침 링크: 고객사 주소, 없으면 quiry 안내 페이지. 초안 상태면 링크를 두지 않는다
-  const legal = legalDraft() ? null : { name: ctx.workspace.name, url: (await readPrivacyUrl(ctx.workspace.id)) ?? CUSTOMER_POLICY_PATH };
+  // 알림 신청 칸 아래 처리방침 링크: 고객사 주소, 없으면 quiry 안내 페이지. 처리방침 시행 전이면 링크를 두지 않는다
+  const legal = privacyOn() ? { name: ctx.workspace.name, url: (await readPrivacyUrl(ctx.workspace.id)) ?? CUSTOMER_POLICY_PATH } : null;
   return (
     <>
       <style id="qw-theme" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />

@@ -1,29 +1,35 @@
 // 법무 설정값과 약관 문서 한 곳. 서버와 브라우저가 함께 쓸 수 있도록 server-only 를 붙이지 않는다.
 // 약관 문서와 설정값. 본문(src/legal/*.ko.md)의 {{키:제안값}} 자리는 아래 LEGAL 값으로 채운다.
 // 값이 비어 있으면 화면에 노란 "미정" 칩(제안값이 있으면 그 글자)으로 보인다.
-// 시행일(effectiveDate)을 채우면 초안 상태가 풀려서 로그인 고지, 동의 안내, 설정 메뉴, 위젯 고지, 랜딩 바닥 링크가 한 번에 켜진다.
+// 시행일은 문서마다 둘이다. privacyEffectiveDate 는 처리방침, termsEffectiveDate 는 이용약관과 처리위탁 약관. 채우면 그 문서의 초안 상태가 풀리고 딸린 링크와 고지가 켜진다.
 // 켜기 전에 supabase/migrations/20261129050000_legal.sql 을 운영 DB 에 적용해야 한다.
 
+// 보관 기간(일). 파기 크론(privacy.ts)과 처리 기록(processing-log.ts)이 읽고, 처리방침 숫자도 같은 값에서 나온다
+export const RETENTION = {
+  workspaceGraceDays: 30, // 삭제 예약 뒤 내보내기만 되는 기간(이용약관 제19조)
+  inviteExpiredDays: 14, // 만료된 초대를 지우기까지
+  pushDisabledDays: 30, // 꺼진 웹 푸시 구독을 지우기까지
+  notificationDays: 90, // notifications, deliveries 보관
+  processingLogDays: 730, // 개인정보 처리 기록(열람, 수정, 내보내기, 삭제): 2년
+  permissionLogDays: 1095, // 권한 부여와 변경 기록: 3년
+};
+
 export const LEGAL = {
-  // 개인정보 처리 기록(열람, 수정, 내보내기, 삭제): 2년. 파기 크론(권리 기능 티켓 f893cc9a)이 읽는다
-  processingLogRetentionDays: 730,
-  // 권한 부여와 변경 기록: 3년
-  permissionLogRetentionDays: 1095,
-  /** 시행일 "YYYY-MM-DD". 비어 있으면 초안 */
-  effectiveDate: "",
+  /** 개인정보 처리방침 시행일 "YYYY-MM-DD". 비어 있으면 /privacy 는 초안이고 처리방침 링크와 고지, 설정 메뉴가 숨는다 */
+  privacyEffectiveDate: "",
+  /** 이용약관과 처리위탁 약관 시행일. 비어 있으면 /terms, /terms/dpa 는 초안이고 로그인 동의 한 줄, 동의 기록과 안내, 바닥 이용약관 링크가 숨는다 */
+  termsEffectiveDate: "",
   /** 개인정보 보호책임자 표시(이름, 직책) */
-  officer: "",
-  email: "",
-  phone: "",
+  officer: "임한솔, 대표이사",
+  email: "hsol@proofer.tech",
+  phone: "010-5182-0520",
   /** 문자 발송 사업자 이름 */
   smsVendor: "",
-  /** Vercel 함수 실행 지역 */
-  vercelRegion: "",
-  /** 아래는 단위까지 쓴다. 예: "30일", "3개월", "3년" */
-  inviteDays: "",
-  pushDays: "",
+  /** 아래는 단위까지 쓴다. 예: "30일", "3개월", "3년". 구현된 기간은 RETENTION 에서 가져온다 */
+  inviteDays: `${RETENTION.inviteExpiredDays}일`,
+  pushDays: `${RETENTION.pushDisabledDays}일`,
   chatRetention: "",
-  notifyLogRetention: "",
+  notifyLogRetention: `${RETENTION.notificationDays}일`,
   accessLogRetention: "",
   vercelLogRetention: "",
   resendRetention: "",
@@ -34,9 +40,8 @@ export const LEGAL = {
 
 export type LegalKey = keyof typeof LEGAL;
 
-/** 지금 공개할 판. 문서를 고쳐 새로 시행할 때 판을 더한다(이전 판 보기는 판 하나일 때 비활성) */
-export const EDITION = "2026-11-29";
-export const EDITIONS = [EDITION];
+/** 문서마다 지금 공개할 판. 문서를 고쳐 새로 시행할 때 그 문서의 판만 더한다(이전 판 보기는 판 하나일 때 비활성) */
+export const EDITION = { terms: "2026-11-29", dpa: "2026-11-29", privacy: "2026-11-29" } as const;
 
 export type LegalDoc = "terms" | "dpa" | "privacy";
 export const DOCS: { key: LegalDoc; path: string; titleKey: string; descKey: string }[] = [
@@ -47,7 +52,11 @@ export const DOCS: { key: LegalDoc; path: string; titleKey: string; descKey: str
 /** 동의를 기록하는 문서(처리방침은 안내만 한다) */
 export const CONSENT_DOCS: LegalDoc[] = ["terms", "dpa"];
 
-export const legalDraft = () => !LEGAL.effectiveDate;
+export const privacyOn = () => !!LEGAL.privacyEffectiveDate;
+export const termsOn = () => !!LEGAL.termsEffectiveDate;
+/** 문서별 시행 여부와 시행일. 처리위탁 약관은 이용약관과 같이 시행한다 */
+export const docOn = (doc: LegalDoc) => (doc === "privacy" ? privacyOn() : termsOn());
+export const effectiveOf = (doc: LegalDoc) => (doc === "privacy" ? LEGAL.privacyEffectiveDate : LEGAL.termsEffectiveDate);
 
 /** 고객사 처리방침 주소를 비웠을 때 위젯이 가리키는 곳 */
 export const CUSTOMER_POLICY_PATH = "/privacy#customer";

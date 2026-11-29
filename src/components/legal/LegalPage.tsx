@@ -2,7 +2,7 @@ import { cookies, headers } from "next/headers";
 import type { Metadata } from "next";
 import { t, isLocale, type Locale } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
-import { DOCS, EDITION, LEGAL, fmtLegalDate, legalDraft, type LegalDoc } from "@/lib/legal";
+import { DOCS, EDITION, LEGAL, docOn, effectiveOf, fmtLegalDate, type LegalDoc } from "@/lib/legal";
 import { inline, parseMd, readLegalFile, type Block } from "@/lib/legal-md";
 import "./legal.css";
 
@@ -15,7 +15,7 @@ export async function legalLocale(): Promise<Locale> {
 export async function legalMetadata(doc: LegalDoc): Promise<Metadata> {
   const L = await legalLocale();
   const d = DOCS.find((x) => x.key === doc)!;
-  return { title: t(L, "legal.meta.title", { doc: t(L, d.titleKey) }), description: t(L, d.descKey), robots: legalDraft() ? { index: false, follow: false } : { index: true, follow: true } };
+  return { title: t(L, "legal.meta.title", { doc: t(L, d.titleKey) }), description: t(L, d.descKey), robots: !docOn(doc) ? { index: false, follow: false } : { index: true, follow: true } };
 }
 
 type Group = { head?: { text: string }; blocks: Block[] };
@@ -44,8 +44,9 @@ export default async function LegalPage({ doc }: { doc: LegalDoc }) {
     if (g.head) { const id = idOf(g.head.text, idx++); gid.set(g, id); toc.push({ id, text: g.head.text }); }
     if (h2s.length < 3) g.blocks.forEach((b) => { if (b.t === "h3" && b.text.startsWith("\uc81c")) { const id = `a${idx++}`; arts.set(b, id); toc.push({ id, text: b.text }); } });
   });
-  const draft = legalDraft();
-  const date = fmtLegalDate(EDITION, L);
+  const draft = !docOn(doc);
+  const key = doc === "privacy" ? "privacyEffectiveDate" : "termsEffectiveDate";
+  const date = fmtLegalDate(EDITION[doc], L);
   const title = t(L, DOCS.find((d) => d.key === doc)!.titleKey);
   const render = (b: Block, k: number) => {
     if (b.t === "h3") return <h3 key={k} id={arts.get(b)}>{inline(b.text, L)}</h3>;
@@ -71,8 +72,8 @@ export default async function LegalPage({ doc }: { doc: LegalDoc }) {
           <h1>{title}</h1>
           <div className="meta">
             <span>{t(L, "legal.edition", { date })}</span>
-            <span>{t(L, "legal.effective")} {inline(LEGAL.effectiveDate ? "{{effectiveDate}}" : "{{effectiveDate:" + t(L, "legal.tbd") + "}}", L)}</span>
-            <select aria-label={t(L, "legal.editionSelect")} defaultValue={EDITION}><option value={EDITION}>{t(L, "legal.editionCurrent", { date })}</option></select>
+            <span>{t(L, "legal.effective")} {inline(effectiveOf(doc) ? "{{" + key + "}}" : "{{" + key + ":" + t(L, "legal.tbd") + "}}", L)}</span>
+            <select aria-label={t(L, "legal.editionSelect")} defaultValue={EDITION[doc]}><option value={EDITION[doc]}>{t(L, "legal.editionCurrent", { date })}</option></select>
           </div>
           <nav className="tabs" aria-label={t(L, "legal.tabs")}>
             {DOCS.map((d) => <a key={d.key} href={d.path} aria-current={d.key === doc ? "page" : undefined}>{t(L, d.titleKey)}</a>)}

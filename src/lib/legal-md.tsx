@@ -67,7 +67,7 @@ const TOKEN = /\{\{(\w+)(?::([^}]*))?\}\}/g;
 /** 설정값이 있으면 글자로, 없으면 노란 칩(제안값 또는 "미정") */
 function tokenNode(key: string, proposed: string | undefined, locale: Locale): ReactNode {
   const v = (LEGAL as unknown as Record<string, string>)[key as LegalKey];
-  if (v) return key === "effectiveDate" ? fmtLegalDate(v, locale) : v;
+  if (v) return /EffectiveDate$/.test(key) ? fmtLegalDate(v, locale) : v;
   return <span className="tbd">{proposed || t(locale, "legal.tbd")}</span>;
 }
 
