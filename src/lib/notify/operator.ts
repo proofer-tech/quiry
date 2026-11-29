@@ -69,6 +69,18 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
     }
   }
 
+  // 받을 사이트: 담당자 지정 문의도 사이트 범위 밖이면 빼고, 내 알림에서 끈 사이트는 뺀다
+  const muted = new Set<string>();
+  if (conv.widget_id) {
+    const pre = new Set(recipients);
+    for (const a of pre) {
+      const ok = await rpc<boolean>("account_has_site_permission", { p_account: a, p_ws: ws.id, p_site: conv.widget_id, p_keys: ["conversation.read.all", "conversation.read.assigned"] });
+      if (!ok && !(ws.owner_account_id === a)) recipients = recipients.filter((r) => r !== a);
+    }
+    const prefs = must(await db().from("notify_site_prefs").select("account_id").eq("workspace_id", ws.id).eq("widget_id", conv.widget_id).eq("muted", true).in("account_id", recipients.length ? recipients : ["00000000-0000-0000-0000-000000000000"])) as { account_id: string }[];
+    for (const p of prefs) muted.add(p.account_id);
+  }
+
   // 보고 있는 운영자 제외
   const viewSince = new Date(now.getTime() - s.operator.viewingWindowSec * 1000).toISOString();
   const viewing = must(await db().from("operator_presence").select("account_id").eq("conversation_id", convId).gt("last_seen_at", viewSince)) as { account_id: string }[];
@@ -84,6 +96,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
   const accountEmail = new Map(accs.map((a) => [a.id, a.email]));
   const accountLoc = new Map(accs.map((a) => [a.id, memberLocale(a.locale)])); // 멤버 알림과 푸시는 받는 멤버의 언어
   for (const acct of recipients) {
+    if (muted.has(acct)) { report.push({ account: acct, skipped: "site_muted" }); continue; }
     if (viewers.has(acct)) { report.push({ account: acct, skipped: "viewing" }); continue; }
     const subs = must(await db().from("subscriptions").select("id,adapter_id,target,notification_types").eq("workspace_id", ws.id)
       .eq("account_id", acct).eq("enabled", true).or(conv.widget_id ? `widget_id.is.null,widget_id.eq.${conv.widget_id}` : "widget_id.is.null")) as { id: string; adapter_id: string; target: Record<string, unknown>; notification_types: string[] }[];

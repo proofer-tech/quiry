@@ -8,12 +8,13 @@ import { requireAccount, requirePermission } from "@/lib/console-auth";
 import { BASE_URL, adaptersOf, deliver, defaultDeps, readSettings, type DeliveryPlan } from "@/lib/notify/core";
 import { OPERATOR_TYPES, mySubscriptions, newWebhookSecret } from "@/lib/notify/subscriptions";
 import type { NotificationRow } from "@/lib/notify/types";
+import { accountSiteIds } from "@/lib/site-scope";
 import * as W from "@/lib/notify/webhook-admin";
 import { assertCanSite } from "@/lib/site-scope";
 
 const back = (ws: string, msg?: string) => {
-  revalidatePath(`/console/${ws}/settings/notifications`);
-  redirect(`/console/${ws}/settings/notifications${msg ? `?m=${encodeURIComponent(msg)}` : ""}`);
+  revalidatePath(`/console/${ws}/settings/me/notifications`);
+  redirect(`/console/${ws}/settings/me/notifications${msg ? `?m=${encodeURIComponent(msg)}` : ""}`);
 };
 const num = (f: FormData, k: string, min: number, max: number, d: number) => {
   const v = Number(f.get(k));
@@ -100,6 +101,19 @@ export async function removeWebhook(ws: string, id: string, site?: string) {
   must(await db().from("channel_adapters").delete().eq("id", id).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook").select("id"));
   if (site) { revalidatePath(`/console/${ws}/settings/sites/${site}/notifications`); redirect(`/console/${ws}/settings/sites/${site}/notifications`); }
   back(ws, t(ctx.locale, "settings.notifications.webhookDeleted"));
+}
+
+// 받을 사이트: 권한 범위 안의 사이트만 다룬다. 체크 안 한 사이트는 끈 행(muted)으로 둔다
+export async function saveNotifySites(ws: string, f: FormData) {
+  const ctx = await requireAccount(ws);
+  await requirePermission(ctx, "notification.subscribe.self");
+  const scope = await accountSiteIds(ctx, ["conversation.read.all", "conversation.read.assigned"]);
+  const on = new Set(f.getAll("site").map(String));
+  const off = scope.filter((id) => !on.has(id));
+  const wsId = ctx.workspace.id;
+  if (scope.length) must(await db().from("notify_site_prefs").delete().eq("workspace_id", wsId).eq("account_id", ctx.account.id).in("widget_id", scope).select("widget_id"));
+  if (off.length) must(await db().from("notify_site_prefs").insert(off.map((widget_id) => ({ workspace_id: wsId, account_id: ctx.account.id, widget_id, muted: true }))).select("widget_id"));
+  back(ws, t(ctx.locale, "settings.notifications.sitesSaved"));
 }
 
 // 내 구독

@@ -995,6 +995,10 @@ export const ko: Record<string, string> = {
   "settings.notifications.minIntervalSec": "고객 알림 최소 간격",
   // src/app/console/[ws]/settings/notifications/page.tsx:113
   "settings.notifications.mine": "내 알림",
+  "settings.notifications.sites": "받을 사이트",
+  "settings.notifications.sitesNone": "알림을 받을 수 있는 사이트가 없어요.",
+  "settings.notifications.sitesSaved": "받을 사이트를 저장했어요.",
+  "settings.notifications.methods": "받는 방법",
   // src/app/console/[ws]/settings/notifications/actions.ts:108
   "settings.notifications.noEmailChannel": "이메일 알림 채널이 없어요. 관리자에게 요청해 주세요.",
   // src/app/console/[ws]/settings/notifications/page.tsx:143
@@ -2685,6 +2689,10 @@ export const en: Record<string, string> = {
   "settings.notifications.kind.webhook": "Other services (webhook)",
   "settings.notifications.minIntervalSec": "Minimum gap between customer notifications",
   "settings.notifications.mine": "My notifications",
+  "settings.notifications.sites": "Sites to get alerts for",
+  "settings.notifications.sitesNone": "No sites available for alerts.",
+  "settings.notifications.sitesSaved": "Saved the sites.",
+  "settings.notifications.methods": "Delivery methods",
   "settings.notifications.noEmailChannel": "There's no email notification channel. Ask an admin to set one up.",
   "settings.notifications.noPermission": "You don't have permission to view this. Ask an admin for a permission group.",
   "settings.notifications.noneEnabled": "You don't have any notifications turned on.",
