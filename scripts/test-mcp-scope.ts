@@ -5,7 +5,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 
 const S1 = "11111111-1111-1111-1111-111111111111", S2 = "22222222-2222-2222-2222-222222222222";
-const C1 = "c1111111-1111-1111-1111-111111111111", C2 = "c2222222-2222-2222-2222-222222222222";
+const C1 = "c1111111-1111-1111-1111-111111111111", C2 = "c2222222-2222-2222-2222-222222222222", C3 = "c3333333-3333-3333-3333-333333333333";
+const V4 = "a4444444-4444-4444-4444-444444444444", SS1 = "55555555-5555-5555-5555-555555555555";
 const V1 = "a1111111-1111-1111-1111-111111111111", V2 = "a2222222-2222-2222-2222-222222222222", V3 = "a3333333-3333-3333-3333-333333333333", VB = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
 // 계정별 키: 값은 그 키가 적용되는 사이트(사이트 범위 그룹)
 const grants: Record<string, Record<string, string[]>> = {
@@ -17,9 +18,12 @@ const convs = [
   { id: V1, workspace_id: "wA", widget_id: S1, contact_id: C1, assignee_account_id: "u2", status: "open" },
   { id: V2, workspace_id: "wA", widget_id: S2, contact_id: C2, assignee_account_id: "u2", status: "open" },
   { id: V3, workspace_id: "wA", widget_id: S1, contact_id: C1, assignee_account_id: null, status: "open" },
+  { id: V4, workspace_id: "wA", widget_id: S1, contact_id: C3, assignee_account_id: null, status: "open" },
   { id: VB, workspace_id: "wB", widget_id: S1, contact_id: C1, assignee_account_id: null, status: "open" },
 ];
-const contacts = [{ id: C1, workspace_id: "wA", name: "가", merged_into: null }, { id: C2, workspace_id: "wA", name: "나", merged_into: null }];
+const contacts = [{ id: C1, workspace_id: "wA", name: "가", merged_into: null }, { id: C2, workspace_id: "wA", name: "나", merged_into: null }, { id: C3, workspace_id: "wA", name: "다", merged_into: null }];
+const RAW = "abc.def@example.com";
+const idents = [{ contact_id: C1, workspace_id: "wA", kind: "email", value: RAW, verified_at: null }];
 const writes: { kind: string; body: unknown }[] = [];
 
 const sitesFor = (acc: string, keys: string[]) => [...new Set(keys.flatMap((k) => grants[acc]?.[k] ?? []))];
@@ -41,15 +45,23 @@ const srv = createServer((req, res) => {
     const last = u.pathname.split("/").pop()!;
     const single = (req.headers.accept ?? "").includes("object");
     const json = (v: unknown) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(v)); };
-    const eq = (k: string) => u.searchParams.get(k)?.replace(/^eq\./, "") ?? null;
+    const eq = (k: string) => { const v = u.searchParams.get(k); return v?.startsWith("eq.") ? v.slice(3) : null; };
     if (u.pathname.includes("/rpc/")) {
       if (last === "account_has_site_permission") return json(body.p_site !== null && sitesFor(body.p_account, body.p_keys).includes(body.p_site));
       if (last === "account_site_ids") return json(sitesFor(body.p_account, body.p_keys));
+      if (last === "c_merge_candidates") return json([C1, C2].map((c) => ({ contact_id: c, name: "n", kind: "email", value: RAW, last_seen_at: null })));
       writes.push({ kind: last, body });
       return json(1);
     }
     if (req.method === "POST") { writes.push({ kind: last, body }); return json(single ? { id: "x" } : [{ id: "x" }]); }
+    if (req.method === "PATCH" || req.method === "DELETE") {
+      writes.push({ kind: `${req.method} ${last}`, body: { url: u.search } });
+      // saved_searches 는 본인 것(account_id 필터가 u1)만 지워진다
+      if (last === "saved_searches" && eq("account_id") !== "u1") return json([]);
+      return json(single ? { id: "x" } : [{ id: "x" }]);
+    }
     let rows: Record<string, unknown>[] = [];
+    if (last === "contact_identities") rows = idents.filter((r) => !eq("workspace_id") || r.workspace_id === eq("workspace_id"));
     if (last === "workspaces") rows = [{ id: "wA", slug: "a", name: "A", theme: {}, settings: {}, owner_account_id: "own", deleted_at: null }];
     if (last === "accounts") rows = [{ id: eq("id"), email: `${eq("id")}@x.t`, locale: "ko" }];
     if (last === "conversations") {
@@ -70,12 +82,13 @@ process.env.SUPABASE_SECRET_KEY = "x";
 
 const { registerConversations } = await import("../src/lib/mcp/conversations");
 const { registerContacts } = await import("../src/lib/mcp/contacts");
+const { registerContactAdmin } = await import("../src/lib/mcp/contact-admin");
 const { logProcessingMcp, auditMcp } = await import("../src/lib/mcp/guard");
 
 type H = (a: unknown, ctx: unknown) => Promise<{ isError?: boolean; content: { text: string }[] }>;
 const tools: Record<string, H> = {};
 const fake = { registerTool: (n: string, _c: unknown, h: H) => { tools[n] = h; } } as never;
-registerConversations(fake); registerContacts(fake);
+registerConversations(fake); registerContacts(fake); registerContactAdmin(fake);
 
 const tok = (acc: string) => ({ tokenId: "t1", workspaceId: "wA", accountId: acc, keys: new Set(Object.keys(grants[acc])) });
 const call = async (acc: string, name: string, args: Record<string, unknown>, extra: string[] = []) => {
@@ -87,7 +100,7 @@ const LIST = { status: "all", unread_only: false, limit: 50 };
 
 // list_conversations: 키 없음 거부, 허용은 사이트 범위 안만(다른 워크스페이스 제외)
 assert.equal((await call("u3", "list_conversations", LIST)).isError, true, "키 없음");
-assert.deepEqual(data(await call("u1", "list_conversations", LIST)).map((r: { id: string }) => r.id).sort(), [V1, V3].sort(), "read.all: S1 의 문의만");
+assert.deepEqual(data(await call("u1", "list_conversations", LIST)).map((r: { id: string }) => r.id).sort(), [V1, V3, V4].sort(), "read.all: S1 의 문의만");
 // read.assigned 만 있으면 내 담당(S1 사이트)만
 assert.deepEqual(data(await call("u2", "list_conversations", LIST)).map((r: { id: string }) => r.id), [V1], "read.assigned: 내 담당만");
 
@@ -115,8 +128,63 @@ assert.equal((await call("u3", "get_contact", { id: C1 })).isError, true, "conta
 assert.equal(data(await call("u1", "get_contact", { id: C1 })).contact.id, C1, "범위 안 고객");
 assert.match((await call("u1", "get_contact", { id: C2 })).content[0].text, /Customer not found/, "범위 밖 고객");
 assert.deepEqual(data(await call("u1", "get_contact", { id: C1 })).conversations.map((c: { id: string }) => c.id).sort(), [V1, V3].sort(), "고객의 문의도 범위 안만");
-assert.deepEqual(data(await call("u1", "search_contacts", { query: "가나", limit: 20 })), [], "검색 이름 불일치");
-assert.deepEqual(data(await call("u1", "search_contacts", { query: "나다", limit: 20 })), [], "범위 밖 고객은 검색 제외");
+const SC = { view: "all", sort: "seen", limit: 20 };
+assert.deepEqual(data(await call("u1", "search_contacts", { ...SC, query: "가나" })).contacts, [], "검색 이름 불일치");
+assert.deepEqual(data(await call("u1", "search_contacts", { ...SC, query: "나다" })).contacts, [], "범위 밖 고객은 검색 제외");
+assert.equal((await call("u3", "search_contacts", SC)).isError, true, "contact.read 없음");
+const found = data(await call("u1", "search_contacts", SC));
+assert.deepEqual(found.contacts.map((c: { id: string }) => c.id).sort(), [C1, C3].sort(), "범위 안 고객만(필터 없음)");
+assert.equal(found.contacts.find((c: { id: string }) => c.id === C1).identities[0].value.includes("abc.def"), false, "pii 키 없으면 연락처 마스킹");
+assert.equal(data(await call("u1", "search_contacts", SC, ["contact.pii.read"])).contacts.find((c: { id: string }) => c.id === C1).identities[0].value, RAW, "pii 키 있으면 원문");
+assert.deepEqual(data(await call("u1", "search_contacts", { ...SC, status: ["closed"] })).contacts, [], "상태 필터: 닫힌 고객 없음");
+assert.deepEqual(data(await call("u1", "search_contacts", { ...SC, status: ["open"], sort: "name" })).contacts.map((c: { id: string }) => c.id), [C1, C3], "상태 필터와 이름 정렬");
+
+// update_contact: 키 없음 거부, 범위 밖 not_found, 허용이면 수정과 이벤트와 처리 기록(via mcp)
+const has = (kind: string) => writes.filter((w) => w.kind === kind);
+writes.length = 0;
+assert.match((await call("u1", "update_contact", { id: C1, name: "x" })).content[0].text, /contact\.edit/, "contact.edit 없음");
+assert.match((await call("u1", "update_contact", { id: C2, name: "x" }, ["contact.edit"])).content[0].text, /Customer not found/, "범위 밖 고객");
+assert.equal(writes.length, 0, "거부된 수정은 아무것도 쓰지 않는다");
+assert.equal((await call("u1", "update_contact", { id: C1, name: "새이름", memo: null }, ["contact.edit"])).isError, undefined, "수정 허용");
+assert.equal(has("PATCH contacts").length, 1); assert.equal(has("emit_event").length, 1);
+assert.equal((has("processing_log")[0].body as { action: string; meta: { via: string } }).action, "contact.edit");
+assert.equal((await call("u1", "update_contact", { id: C1 }, ["contact.edit"])).isError, true, "바꿀 항목 없음");
+
+// list_merge_candidates: contact.merge 필요, 범위 밖 후보는 빠지고 연락처는 마스킹
+assert.equal((await call("u1", "list_merge_candidates", { id: C1 })).isError, true, "contact.merge 없음");
+const cand = data(await call("u1", "list_merge_candidates", { id: C1 }, ["contact.merge"]));
+assert.deepEqual(cand.map((r: { contact_id: string }) => r.contact_id), [C1], "범위 밖 후보 제외");
+assert.equal(cand[0].value.includes("abc.def"), false, "후보 연락처 마스킹");
+
+// merge_contacts: confirm 없으면 미리보기만, 있으면 합치고 처리 기록
+writes.length = 0;
+assert.equal((await call("u1", "merge_contacts", { from: C1, into: C3, confirm: true })).isError, true, "contact.merge 없음");
+assert.match((await call("u1", "merge_contacts", { from: C1, into: C2, confirm: true }, ["contact.merge"])).content[0].text, /Customer not found/, "범위 밖 고객");
+assert.equal(data(await call("u1", "merge_contacts", { from: C1, into: C3, confirm: false }, ["contact.merge"])).confirm_required, true, "미리보기");
+assert.equal(writes.length, 0, "미리보기는 쓰지 않는다");
+assert.equal(data(await call("u1", "merge_contacts", { from: C1, into: C3, confirm: true }, ["contact.merge"])).ok, true, "병합");
+assert.equal(has("cmd_merge_contacts").length, 1);
+assert.equal((has("processing_log")[0].body as { action: string }).action, "contact.merge");
+
+// delete_contact: confirm 없으면 영향 범위만, 있으면 지우고 deletion_log 와 처리 기록
+writes.length = 0;
+assert.equal((await call("u1", "delete_contact", { id: C1, confirm: true })).isError, true, "contact.delete 없음");
+assert.match((await call("u1", "delete_contact", { id: C2, confirm: true }, ["contact.delete"])).content[0].text, /Customer not found/, "범위 밖 고객");
+assert.equal(data(await call("u1", "delete_contact", { id: C1, confirm: false }, ["contact.delete"])).confirm_required, true, "미리보기");
+assert.equal(writes.length, 0, "미리보기는 지우지 않는다");
+assert.equal(data(await call("u1", "delete_contact", { id: C1, confirm: true }, ["contact.delete"])).ok, true, "삭제");
+assert.equal(has("deletion_log").length, 1);
+assert.equal((has("processing_log")[0].body as { action: string }).action, "contact.delete");
+
+// 저장된 검색: contact.read 필요, 내 것만 만들고 지운다
+writes.length = 0;
+assert.equal((await call("u3", "save_search", { name: "n", ...SC })).isError, true, "contact.read 없음");
+assert.equal((await call("u1", "save_search", { name: "열린 고객", ...SC, status: ["open"], sort: "name" })).isError, undefined, "저장");
+const ss = has("saved_searches")[0].body as { account_id: string; query: string };
+assert.equal(ss.account_id, "u1"); assert.equal(ss.query, "st=open&sort=name", "콘솔 주소 파라미터 이름");
+assert.equal((await call("u3", "delete_search", { id: SS1 })).isError, true, "delete_search 키 없음");
+assert.equal(data(await call("u1", "delete_search", { id: SS1 })).ok, true, "내 검색 삭제");
+assert.match((await call("u2", "delete_search", { id: SS1 }, ["contact.read"])).content[0].text, /Not found/, "남의 검색은 not_found");
 
 // 필터와 검색, 읽음 처리
 const F = { ...LIST, assigned_to_me: false, unassigned: false };

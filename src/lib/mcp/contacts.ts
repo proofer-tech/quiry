@@ -2,7 +2,9 @@ import "server-only";
 import { z } from "zod";
 import { db, must } from "../db";
 import { maskIdentity } from "../identity";
-import { convScopeOf, contactInScope, contactScopeOf, json, logProcessingMcp, notFound, requireKey, T, tokOf, type Srv } from "./guard";
+import { contactsIndex } from "../crm-data";
+import { contactFilterShape, toContactQuery } from "./contact-admin";
+import { convScopeOf, contactInScope, json, logProcessingMcp, mcpCtx, notFound, requireKey, T, tokOf, type Srv } from "./guard";
 
 export async function identitiesOf(contactIds: string[], pii: boolean) {
   if (!contactIds.length) return new Map<string, { kind: string; value: string; verified: boolean }[]>();
@@ -17,23 +19,18 @@ export function registerContacts(server: Srv) {
   server.registerTool("search_contacts", {
     title: T("mcp.searchContacts.title"),
     description: T("mcp.searchContacts.description"),
-    inputSchema: z.object({ query: z.string().min(2).max(100), limit: z.number().int().min(1).max(100).default(20) }),
+    inputSchema: z.object({ ...contactFilterShape, limit: z.number().int().min(1).max(100).default(20) }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
     const no = requireKey(t, "contact.read");
     if (no) return no;
-    const q = a.query.replace(/[%,()*]/g, " ").trim();
-    const cs = await contactScopeOf(t);
-    const byName = must(await db().from("contacts").select("id").eq("workspace_id", t.workspaceId).is("merged_into", null).ilike("name", `%${q}%`).limit(a.limit)) as { id: string }[];
-    const byIdent = t.keys.has("contact.pii.read")
-      ? (must(await db().from("contact_identities").select("contact_id").eq("workspace_id", t.workspaceId).ilike("value", `%${q.toLowerCase()}%`).limit(a.limit)) as { contact_id: string }[]).map((r) => ({ id: r.contact_id }))
-      : [];
-    // ponytail: 범위 밖 고객을 limit 뒤에 거르니 범위가 좁으면 결과가 limit 보다 적게 나온다
-    const ids = [...new Set([...byName, ...byIdent].map((r) => r.id))].filter((i) => !cs || cs.has(i)).slice(0, a.limit);
-    if (!ids.length) return json([]);
-    const rows = must(await db().from("contacts").select("id,name,external_id,last_seen_at,created_at").in("id", ids).eq("workspace_id", t.workspaceId).is("merged_into", null)) as { id: string }[];
-    const idents = await identitiesOf(ids, t.keys.has("contact.pii.read"));
-    return json(rows.map((r) => ({ ...r, identities: idents.get(r.id) ?? [] })));
+    // 콘솔 고객 목록과 같은 함수: 필터, 정렬, 고객 범위, 연락처 마스킹이 같다
+    const { rows, matched, total } = await contactsIndex(await mcpCtx(t), toContactQuery(a));
+    return json({ total, matched, contacts: rows.slice(0, a.limit).map((r) => ({
+      id: r.id, name: r.name, label: r.label, source: r.source, created_at: r.created_at, last_seen_at: r.last_seen_at, first_seen_at: r.firstSeen,
+      conversations: { total: r.total, open: r.open, snoozed: r.snoozed, closed: r.closed, last_at: r.lastConvAt, waiting_since: r.waitingSince },
+      sites: r.sites, assignees: r.assignees, identities: r.identities.map((i) => ({ kind: i.kind, value: i.display, verified: !!i.verified_at })),
+    })) });
   });
 
   server.registerTool("get_contact", {

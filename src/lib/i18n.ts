@@ -2023,6 +2023,44 @@ export const ko: Record<string, string> = {
   "mcp.webhook.param.config": "웹훅 설정 객체(url, method, headers, body 등)",
   // src/lib/mcp/guard.ts | MCP client. Tool error text for a missing or out-of-scope conversation or customer.
   "mcp.error.notFound": "찾을 수 없습니다",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.updateContact.title": "고객 정보 수정",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.updateContact.description": "고객 이름과 메모를 바꾼다. 넘긴 항목만 바뀌고 null 이나 빈 문자열은 값을 지운다. 수정은 처리 기록에 남는다.",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.updateContact.nothing": "바꿀 항목이 없습니다. name 이나 memo 를 넘기세요",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.listMergeCandidates.title": "병합 후보 보기",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.listMergeCandidates.description": "이름이나 연락처가 겹쳐 같은 사람일 수 있는 고객을 찾는다. 연락처 원문은 contact.pii.read 권한이 있을 때만 보인다.",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.mergeContacts.title": "고객 병합",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.mergeContacts.description": "from 고객을 into 고객에 합친다. 되돌릴 수 없어서 confirm 을 true 로 넘겨야 실행되고, 없으면 영향 범위만 알려 준다.",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.mergeContacts.same": "합칠 두 고객이 같습니다",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.mergeContacts.preview": "합치면 from 고객의 대화와 연락처가 into 고객으로 옮겨지고 되돌릴 수 없습니다. 진행하려면 confirm 을 true 로 다시 호출하세요",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.deleteContact.title": "고객 삭제",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.deleteContact.description": "고객과 그 고객의 연락처, 기기, 대화, 메시지, 알림 기록을 지운다. 되돌릴 수 없어서 confirm 을 true 로 넘겨야 실행되고, 없으면 영향 범위만 알려 준다.",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.deleteContact.preview": "삭제하면 아래 기록이 모두 지워지고 되돌릴 수 없습니다. 진행하려면 confirm 을 true 로 다시 호출하세요",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.listSavedSearches.title": "저장된 검색 보기",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.listSavedSearches.description": "내가 저장한 고객 검색 목록(최근순, 최대 20개). 저장된 검색은 본인 것만 보인다.",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.saveSearch.title": "검색 저장",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.saveSearch.description": "고객 목록의 필터와 정렬을 이름과 함께 내 계정에 저장한다. 인자는 search_contacts 와 같고 콘솔 고객 목록에서 그대로 열린다.",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.saveSearch.defaultName": "전체 고객",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.deleteSearch.title": "저장된 검색 삭제",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.deleteSearch.description": "내가 저장한 검색 하나를 지운다. 남이 저장한 검색은 지울 수 없다.",
   // src/app/api/mcp/route.ts:160 | MCP client. Tool description.
   "mcp.getContact.description": "고객 한 명과 그 고객의 모든 대화(최근순).",
   // src/app/api/mcp/route.ts:166 | MCP client. Tool error text.
@@ -2056,7 +2094,7 @@ export const ko: Record<string, string> = {
   // src/app/api/mcp/route.ts:88 | MCP client. Tool title (reply).
   "mcp.reply.title": "답장 보내기",
   // src/app/api/mcp/route.ts:141 | MCP client. Tool description.
-  "mcp.searchContacts.description": "이름, 이메일, 휴대폰 일부로 고객을 찾는다. 연락처 원문은 contact.pii.read 권한이 있을 때만 보인다.",
+  "mcp.searchContacts.description": "콘솔 고객 목록과 같은 필터와 정렬로 고객을 찾는다. query 는 이름, 이메일, 휴대폰 일부, 문의 내용에 걸린다. 연락처 원문은 contact.pii.read 권한이 있을 때만 보인다.",
   // src/app/api/mcp/route.ts:140 | MCP client. Tool title (search_contacts).
   "mcp.searchContacts.title": "고객 찾기",
   // src/app/api/mcp/route.ts:111 | MCP client. Tool description; enum values stay as is.
@@ -3493,6 +3531,25 @@ export const en: Record<string, string> = {
   "mcp.assign.title": "Assign",
   "mcp.error.permissionDenied": "This token doesn't have the {permission} permission",
   "mcp.error.notFound": "Not found",
+  "mcp.updateContact.title": "Edit customer",
+  "mcp.updateContact.description": "Changes a customer's name and memo. Only the fields you pass change; null or an empty string clears the value. The edit is written to the processing log.",
+  "mcp.updateContact.nothing": "Nothing to change. Pass name or memo",
+  "mcp.listMergeCandidates.title": "List merge candidates",
+  "mcp.listMergeCandidates.description": "Finds customers that may be the same person because a name or contact detail overlaps. Full contact info is shown only with the contact.pii.read permission.",
+  "mcp.mergeContacts.title": "Merge customers",
+  "mcp.mergeContacts.description": "Merges the from customer into the into customer. This cannot be undone, so it runs only with confirm set to true; without it you get a preview of what would change.",
+  "mcp.mergeContacts.same": "The two customers are the same",
+  "mcp.mergeContacts.preview": "Merging moves the from customer's conversations and contact details into the into customer and cannot be undone. Call again with confirm set to true to proceed",
+  "mcp.deleteContact.title": "Delete customer",
+  "mcp.deleteContact.description": "Deletes a customer along with their contact details, devices, conversations, messages, and notification records. This cannot be undone, so it runs only with confirm set to true; without it you get a preview of what would be deleted.",
+  "mcp.deleteContact.preview": "Deleting removes all of the records below and cannot be undone. Call again with confirm set to true to proceed",
+  "mcp.listSavedSearches.title": "List saved searches",
+  "mcp.listSavedSearches.description": "Your saved customer searches (most recent first, up to 20). You only see your own.",
+  "mcp.saveSearch.title": "Save search",
+  "mcp.saveSearch.description": "Saves a customer list filter and sort under a name on your account. Arguments match search_contacts, and the saved search opens as is in the console customer list.",
+  "mcp.saveSearch.defaultName": "All customers",
+  "mcp.deleteSearch.title": "Delete saved search",
+  "mcp.deleteSearch.description": "Deletes one of your saved searches. You cannot delete someone else's.",
   "mcp.getContact.description": "One customer and all of their conversations (most recent first).",
   "mcp.getContact.notFound": "Customer not found",
   "mcp.getContact.title": "View customer",
@@ -3555,7 +3612,7 @@ export const en: Record<string, string> = {
   "mcp.listEvents.title": "Event log",
   "mcp.reply.description": "Replies to the customer. This is sent to the customer, so call it only after a person has reviewed the content. If the customer isn't viewing the chat, a notification goes to their contact info after a debounce delay.",
   "mcp.reply.title": "Send reply",
-  "mcp.searchContacts.description": "Finds customers by part of a name, email, or mobile number. Full contact info is shown only with the contact.pii.read permission.",
+  "mcp.searchContacts.description": "Finds customers with the same filters and sort as the console customer list. query matches part of a name, email, mobile number, or conversation text. Full contact info is shown only with the contact.pii.read permission.",
   "mcp.searchContacts.title": "Search customers",
   "mcp.setStatus.description": "open (Reopen), snoozed (Snooze, requires snooze_until), closed (Close).",
   "mcp.setStatus.title": "Conversation status",

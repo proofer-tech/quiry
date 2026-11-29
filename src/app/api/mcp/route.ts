@@ -2,6 +2,7 @@ import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { db, must, rpc } from "@/lib/db";
 import { sha256 } from "@/lib/settings";
 import { registerContacts } from "@/lib/mcp/contacts";
+import { registerContactAdmin } from "@/lib/mcp/contact-admin";
 import { registerConversations } from "@/lib/mcp/conversations";
 import { registerEvents } from "@/lib/mcp/events";
 import { registerExport } from "@/lib/mcp/export";
@@ -38,6 +39,7 @@ const handler = createMcpHandler(
   (server) => {
     registerConversations(server);
     registerContacts(server);
+    registerContactAdmin(server);
     registerEvents(server);
     registerNotifications(server);
     registerExport(server);
