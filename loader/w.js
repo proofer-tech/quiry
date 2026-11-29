@@ -19,7 +19,7 @@
   // 모양: Proofer Design System(런처 56 원, 1차 버튼 그림자, 패널 모서리 16). 근거: WS 프로젝트/quiry/설계/디자인.md
   root.innerHTML = "<style>:host{all:initial}" +
     ".l,.p{position:fixed;left:var(--l);right:var(--r);z-index:2147483000}.l{bottom:var(--y);width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;background:" + color + ";color:#fff;box-shadow:0 10px 24px -10px rgba(20,30,80,.45);display:grid;place-items:center;padding:0}" +
-    ".i{display:none;width:44px;height:44px;object-fit:contain}.l.g{background:#fff!important;border:1px solid #e9ebf2}.l.g .c{display:none}.l.g .i{display:block}" +
+    ".i{display:none;width:44px;height:44px;object-fit:contain;border-radius:50%}.l.g{background:#fff!important;border:1px solid #e9ebf2}.l.g .c{display:none}.l.g .i{display:block}" +
     ".l:focus-visible{outline:2px solid " + color + ";outline-offset:2px}.l svg{width:30px;height:30px}.l .x{display:none;width:22px;height:22px}" +
     ".l.o{background:#fff!important;color:#0b1020;box-shadow:inset 0 0 0 1px #e9ebf2,0 18px 50px -22px rgba(20,30,80,.34)}.l.o .c,.l.o .b,.l.o .i{display:none!important}.l.o .x{display:block}" +
     ".b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;box-sizing:border-box;border-radius:10px;background:#fff;color:" + color + ";box-shadow:0 0 0 1.6px;font:400 12px/20px sans-serif;text-align:center;padding:0 6px;display:none}" +
