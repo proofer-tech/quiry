@@ -180,22 +180,86 @@ body{margin:0}
 .q-side-foot{display:flex;gap:8px;margin-top:auto;padding:16px 2px 0}
 .q-side-foot .btn{flex:1;justify-content:center;height:36px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 반응형: 1024 이상은 위 규칙 그대로 */
+.cx{position:relative}
+.rl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ri.me .rme{margin:0}
+.fhead,.fbtn,.fapply{display:none}
+.ib{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border-radius:8px;color:var(--ink)}
+.ib svg{width:20px;height:20px}
+.fbtn svg{width:16px;height:16px}
+.fbtn b{color:var(--ph);font-variant-numeric:tabular-nums}
+/* 1023 이하: 필터 열은 검색 줄로 접히고, 필터 버튼으로 여는 서랍이 된다 */
+@media (max-width:1023px){
+  .cx{height:100vh;min-height:0}
+  .body{flex-direction:column}
+  .q-side{flex:none;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px;background:#fff;border-right:0;border-bottom:1px solid var(--line);overflow:visible}
+  .q-side>h1{flex:none;padding:0 8px 0 0}
+  .q-search{flex:1 1 200px;height:40px;margin:0}
+  .fbtn{display:inline-flex;height:40px}
+  .q-side>.q-side-label,.q-side>.q-side-group,.q-side-foot{display:none}
+  .res{min-height:0;overflow-y:auto}
+  .cx[data-view="filter"]::after{content:"";position:absolute;inset:0;z-index:29;background:rgba(11,16,32,.4)}
+  .cx[data-view="filter"] .q-side{position:absolute;z-index:30;top:0;left:0;bottom:0;width:360px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;padding:0 12px;background:var(--soft);overflow-y:auto;box-shadow:0 18px 50px -22px rgba(20,30,80,.34)}
+  .cx[data-view="filter"] .q-side>h1,.cx[data-view="filter"] .fbtn{display:none}
+  .cx[data-view="filter"] .fhead{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1;margin:0 -12px;padding:6px 4px 6px 16px;background:var(--soft);border-bottom:1px solid var(--line)}
+  .fhead h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-0.02em}
+  .cx[data-view="filter"] .q-search{flex:none;margin:12px 2px 4px}
+  .cx[data-view="filter"] .q-side>.q-side-label,.cx[data-view="filter"] .q-side>.q-side-group{display:flex}
+  .cx[data-view="filter"] .q-nav-item{min-height:44px}
+  .cx[data-view="filter"] .q-side-foot{display:flex;position:sticky;bottom:0;margin:auto -12px 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:var(--soft);border-top:1px solid var(--line)}
+  .cx[data-view="filter"] .fapply{display:inline-flex}
+}
+/* 767 이하: 아래 탭, 표는 두 줄 목록 행, 필터는 전체 화면 */
+@media (max-width:767px){
+  .cx{flex-direction:column}
+  .rail{order:2;position:sticky;bottom:0;z-index:5;flex-direction:row;align-items:stretch;width:auto;gap:0;padding:0 0 env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--line)}
+  .logo,.rsp,.rset{display:none}
+  .ri{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;height:56px;border-radius:0;font-size:12px}
+  .ri.on{background:none;box-shadow:inset 0 2px 0 var(--p);color:var(--ph)}
+  .rl{position:static;width:auto;height:auto;overflow:visible;clip:auto}
+  .ri.me .rme{width:24px;height:24px}
+  .main{flex:1;min-height:0;padding:0}
+  .card{border:0;border-radius:0}
+  .q-side>h1{flex:0 0 100%;padding:2px 0 4px;font-size:20px}
+  .q-search input{font-size:16px}
+  .rhead{padding:12px 16px 10px}
+  .spot{padding:0 16px 12px;overflow-x:auto;scrollbar-width:none}
+  .sp{flex:none;height:36px}
+  .active{padding:10px 16px}
+  .tbl thead{display:none}
+  .tbl,.tbl tbody{display:block}
+  .tbl tr{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .tbl td{display:block;height:auto;padding:0;border:0}
+  .tbl td:nth-child(1){grid-column:1;grid-row:1;min-width:0}
+  .tbl td:nth-child(5){grid-column:2;grid-row:1;text-align:right}
+  .tbl td:nth-child(3){grid-column:1;grid-row:2;padding-left:42px}
+  .tbl td:nth-child(4){grid-column:2;grid-row:2;text-align:right}
+  .tbl td:nth-child(2),.tbl td:nth-child(6),.tbl td:nth-child(7){display:none}
+  .tbl td[data-label]::before{content:attr(data-label) " ";color:var(--sub)}
+  .who small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .who-link::after{content:"";position:absolute;inset:0}
+  .cx[data-view="filter"] .rail{display:none}
+  .cx[data-view="filter"] .q-side{right:0;width:auto;box-shadow:none}
+}
 </style>
 </helmet>
-<div class="cx">
+<div class="cx" data-view="{{view}}">
   <nav class="rail" aria-label="콘솔 메뉴">
     <span class="logo">프</span>
-    <a class="ri" href="ConsoleInbox.dc.html" aria-label="받은 문의"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg></a>
-    <a class="ri on" href="ConsoleContacts.dc.html" aria-label="고객" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></a>
+    <a class="ri" href="{{inboxHref}}" aria-label="받은 문의"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg><span class="rl" aria-hidden="true">받은 문의</span></a>
+    <a class="ri on" href="{{contactsHref}}" aria-label="고객" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span class="rl" aria-hidden="true">고객</span></a>
     <span class="rsp"></span>
-    <a class="ri" href="SettingsGeneral.dc.html" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
-    <span class="rme" aria-label="내 계정, 이지원" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>
+    <a class="ri rset" href="SettingsGeneral.dc.html" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+    <a class="ri me" href="{{meHref}}" aria-label="내 계정, 이지원"><span class="rme" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="rl" aria-hidden="true">내 정보</span></a>
   </nav>
 
   <div class="main"><div class="card"><div class="body">
     <aside class="q-side" aria-label="검색과 필터">
         <h1>고객</h1>
+        <div class="fhead"><h2>필터</h2><a class="ib" href="{{listHref}}" aria-label="필터 닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a></div>
         <label class="q-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr-only">고객 검색</span><input type="search" placeholder="이름, 이메일, 휴대폰, 문의 내용"></label>
+        <a class="btn fbtn" href="{{filterHref}}" aria-label="필터, 2개 적용됨"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg>필터 <b>2</b></a>
         <div class="q-side-label">사이트<span class="cnt">1개 선택</span></div>
         <div class="q-side-group">
           <a class="q-nav-item" href="#" aria-current="true"><span class="cb on" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span><span class="q-fav" aria-hidden="true">P</span><span>pofol</span><span class="n">9</span></a>
@@ -226,7 +290,7 @@ body{margin:0}
         <div class="q-side-label fold">연락처<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></div>
         <div class="q-side-label fold">유입<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></div>
         <div class="q-side-label fold">처음 방문<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></div>
-        <div class="q-side-foot"><a class="btn" href="#">초기화</a><a class="btn" href="#">검색 저장</a></div>
+        <div class="q-side-foot"><a class="btn" href="#">초기화</a><a class="btn" href="#">검색 저장</a><a class="btn pri fapply" href="{{listHref}}">4명 보기</a></div>
       </aside>
 
     <section class="res" aria-label="고객 목록">
@@ -243,12 +307,29 @@ body{margin:0}
       <div style="overflow:auto">
         <table class="tbl">
           <thead><tr><th>고객</th><th>사이트</th><th>문의</th><th>최근 문의</th><th>최근 접속</th><th>처음 방문</th><th>유입</th></tr></thead>
-          <tbody><tr><td><div class="who"><span class="av">김</span><div><b>김서연</b><small>seoyeon@example.com</small></div></div></td><td><span class="favs"><span class="fav" style="background:#1F2937">P</span><span class="fav" style="background:#344FE0">p</span></span></td><td><span class="q"><span class="qt">3건</span><span class="chip brand dot">진행 중 1</span></span></td><td class="t"><span class="wait">답변 대기 12분</span></td><td class="t">오늘 08:53</td><td class="t">10. 26</td><td class="muted">위젯</td></tr><tr><td><div class="who"><span class="av">이</span><div><b>이민경</b><small>minkyung@example.com</small></div></div></td><td><span class="favs"><span class="fav" style="background:#1F2937">P</span></span></td><td><span class="q"><span class="qt">1건</span><span class="chip brand dot">진행 중 1</span></span></td><td class="t">오늘 07:20</td><td class="t">오늘 07:22</td><td class="t">11. 10</td><td class="muted">채널톡</td></tr><tr><td><div class="who"><span class="av">정</span><div><b>정유진</b><small>yujin@example.com</small></div></div></td><td><span class="favs"><span class="fav" style="background:#1F2937">P</span></span></td><td><span class="q"><span class="qt">2건</span><span class="muted">모두 종료</span></span></td><td class="t">11. 4</td><td class="t">11. 4</td><td class="t">10. 2</td><td class="muted">채널톡</td></tr><tr><td><div class="who"><span class="av">박</span><div><b>박도훈</b><small>dohoon@example.com</small></div></div></td><td><span class="favs"><span class="fav" style="background:#1F2937">P</span><span class="fav" style="background:#0020B6">H</span></span></td><td><span class="q"><span class="qt">1건</span><span class="muted">모두 종료</span></span></td><td class="t">10. 26</td><td class="t">11. 20</td><td class="t">10. 26</td><td class="muted">채널톡</td></tr></tbody>
+          <tbody><tr><td><div class="who"><span class="av">김</span><div><a class="who-link" href="{{detailHref}}"><b>김서연</b></a><small>seoyeon@example.com</small></div></div></td><td><span class="favs"><span class="fav" style="background:#1F2937">P</span><span class="fav" style="background:#344FE0">p</span></span></td><td><span class="q"><span class="qt">3건</span><span class="chip brand dot">진행 중 1</span></span></td><td class="t" data-label="최근 문의"><span class="wait">답변 대기 12분</span></td><td class="t" data-label="접속">오늘 08:53</td><td class="t">10. 26</td><td class="muted">위젯</td></tr><tr><td><div class="who"><span class="av">이</span><div><a class="who-link" href="{{detailHref}}"><b>이민경</b></a><small>minkyung@example.com</small></div></div></td><td><span class="favs"><span class="fav" style="background:#1F2937">P</span></span></td><td><span class="q"><span class="qt">1건</span><span class="chip brand dot">진행 중 1</span></span></td><td class="t" data-label="최근 문의">오늘 07:20</td><td class="t" data-label="접속">오늘 07:22</td><td class="t">11. 10</td><td class="muted">채널톡</td></tr><tr><td><div class="who"><span class="av">정</span><div><a class="who-link" href="{{detailHref}}"><b>정유진</b></a><small>yujin@example.com</small></div></div></td><td><span class="favs"><span class="fav" style="background:#1F2937">P</span></span></td><td><span class="q"><span class="qt">2건</span><span class="muted">모두 종료</span></span></td><td class="t" data-label="최근 문의">11. 4</td><td class="t" data-label="접속">11. 4</td><td class="t">10. 2</td><td class="muted">채널톡</td></tr><tr><td><div class="who"><span class="av">박</span><div><a class="who-link" href="{{detailHref}}"><b>박도훈</b></a><small>dohoon@example.com</small></div></div></td><td><span class="favs"><span class="fav" style="background:#1F2937">P</span><span class="fav" style="background:#0020B6">H</span></span></td><td><span class="q"><span class="qt">1건</span><span class="muted">모두 종료</span></span></td><td class="t" data-label="최근 문의">10. 26</td><td class="t" data-label="접속">11. 20</td><td class="t">10. 26</td><td class="muted">채널톡</td></tr></tbody>
         </table>
       </div>
     </section>
   </div></div></div>
 </div>
 </x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["list","filter"],"default":"list","section":"반응형"},"compact":{"editor":null,"default":false},"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  // view: 1023px 이하에서 filter 면 필터 서랍(767px 이하는 전체 화면)을 연다. 넓은 화면에서는 무시된다
+  renderVals() {
+    const c = !!this.props.compact;
+    return {
+      view: this.props.view ?? 'list',
+      inboxHref: c ? 'CompactInboxList.dc.html' : 'ConsoleInbox.dc.html',
+      contactsHref: c ? 'CompactContacts.dc.html' : 'ConsoleContacts.dc.html',
+      meHref: c ? 'CompactProfile.dc.html' : 'AccountMenu.dc.html',
+      listHref: c ? 'CompactContacts.dc.html' : 'ConsoleContacts.dc.html',
+      filterHref: c ? 'CompactContactsFilter.dc.html' : 'ConsoleContacts.dc.html',
+      detailHref: c ? 'CompactContactDetail.dc.html' : 'ConsoleContactDetail.dc.html'
+    };
+  }
+}
+</script>
 </body>
 </html>
