@@ -32,12 +32,13 @@ export default async function Home() {
   const wordmark = (cls: string) => <img className={cls} src="/brand/quiry-wordmark.svg" alt="quiry" />;
   const list = (keys: string[]) => <ul>{keys.map((k) => <li key={k}>{CHECK}{T(k)}</li>)}</ul>;
   const rows = [1, 2, 3, 4].map((i) => ({ name: T(`vis.n${i}`), site: ["proofer.tech", "blog", "pofol", "proofer.tech"][i - 1], time: T(`vis.t${i}`), pv: T(`vis.p${i}`) }));
+  const sites = ["proofer.tech", "ax.proofer.tech", "blog.proofer.tech", "sism.proofer.tech", "hravengers.co.kr", "pofol.works", "with CTO", "quiry.me"];
   const channels = [
-    { icon: <span className="lg2">{MAIL}</span>, name: T("f2.mail"), sub: T("f2.mailSub"), on: true },
-    { icon: <span className="lg2"><img src="/brands/slack.png" alt="" /></span>, name: "Slack", sub: T("f2.slackSub"), on: true },
-    { icon: <span className="lg2"><img src="/brands/discord.svg" alt="" /></span>, name: "Discord", sub: T("f2.newSub"), on: false },
-    { icon: <span className="lg2"><img src="/brands/teams.png" alt="" /></span>, name: "Microsoft Teams", sub: T("f2.newSub"), on: false },
-    { icon: <span className="lg2"><img src="/brands/google-chat.png" alt="" /></span>, name: "Google Chat", sub: T("f2.newSub"), on: false },
+    { icon: <span className="lg2">{MAIL}</span>, name: T("ch.mail"), sub: T("ch.mailSub"), on: true },
+    { icon: <span className="lg2"><img src="/brands/slack.png" alt="" /></span>, name: "Slack", sub: T("ch.slackSub"), on: true },
+    { icon: <span className="lg2"><img src="/brands/discord.svg" alt="" /></span>, name: "Discord", sub: T("ch.newSub"), on: false },
+    { icon: <span className="lg2"><img src="/brands/teams.png" alt="" /></span>, name: "Microsoft Teams", sub: T("ch.newSub"), on: false },
+    { icon: <span className="lg2"><img src="/brands/google-chat.png" alt="" /></span>, name: "Google Chat", sub: T("ch.newSub"), on: false },
   ];
   return (
     <div className="lp" lang={L}>
@@ -46,9 +47,9 @@ export default async function Home() {
         <div className="wrap">
           <a href="/" aria-label={T("nav.home")}>{wordmark("wm")}</a>
           <nav aria-label={T("nav.menu")}>
+            <a href="#features">{T("nav.why")}</a>
             <a href="#how">{T("nav.how")}</a>
-            <a href="#features">{T("nav.features")}</a>
-            <a href="#mcp">{T("nav.mcp")}</a>
+            <a href="#faq">{T("nav.faq")}</a>
           </nav>
           <span className="sp" />
           <a className="btn line sm" href="/login">{T("nav.login")}</a>
@@ -60,11 +61,11 @@ export default async function Home() {
         <div className="wrap">
           <div>
             <span className="eyebrow">{T("hero.eyebrow")}</span>
-            <h1>{T("hero.title1")} <span className="ac">{T("hero.accent")}</span><br />{T("hero.title2")}</h1>
+            <h1>{T("hero.title1")}<br /><span className="ac">{T("hero.accent")}</span>{L === "en" && <> {T("hero.title2")}</>}</h1>
             <p className="lead">{T("hero.lead")}</p>
             <div className="cta">
-              <OpenWidget spot="landing-hero" className="btn">{T("hero.ctaContact")}</OpenWidget>
-              <a className="btn line" href="#how">{T("hero.ctaCode")}</a>
+              <OpenWidget spot="landing-hero" className="btn">{T("hero.ctaTry")}</OpenWidget>
+              <a className="btn line" href="#how">{T("hero.ctaHow")}</a>
             </div>
             <p className="note">{T("hero.note")}</p>
           </div>
@@ -92,6 +93,58 @@ export default async function Home() {
         </div>
       </section>
 
+      <section className="proof" aria-label={T("proof.label")}>
+        <div className="wrap">
+          <p>{T("proof.title")}</p>
+          <ul>{sites.map((x) => <li key={x}>{x}</li>)}</ul>
+        </div>
+      </section>
+
+      <section className="sec">
+        <div className="wrap">
+          <span className="kick">{T("pain.kick")}</span>
+          <h2>{T("pain.title1")}<br />{T("pain.title2")}</h2>
+          <div className="pains">
+            {[1, 2, 3].map((i) => <div key={i} className="pain"><b>{T(`pain.p${i}.title`)}</b><p>{T(`pain.p${i}.desc`)}</p></div>)}
+          </div>
+        </div>
+      </section>
+
+      <section className="sec alt" id="features">
+        <div className="wrap">
+          <span className="kick">{T("why.kick")}</span>
+          <h2>{T("why.title")}</h2>
+
+          <div className="feat">
+            <div className="tx"><h3>{T("f1.title")}</h3><p>{T("f1.desc")}</p>{list(["f1.li1", "f1.li2"])}</div>
+            <div className="card pad">
+              {channels.map((c) => (
+                <div key={c.name} className="ch">{c.icon}<span><b>{c.name}</b><span>{c.sub}</span></span><span className={c.on ? "sw" : "sw off"} /></div>
+              ))}
+            </div>
+          </div>
+
+          <div className="feat rev">
+            <div className="tx"><h3>{T("f2.title")}</h3><p>{T("f2.desc")}</p>{list(["f2.li1", "f2.li2"])}</div>
+            <div className="card pad">
+              <div className="chips"><span className="chip on">{T("mock.chip1")}</span><span className="chip">{T("mock.chip2")}</span><span className="chip">{T("mock.chip3")}</span><span className="chip">{T("mock.chip4")}</span></div>
+              <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+                <div className="msg"><span className="av sm">{[...T("vis.n1")][0]}</span><div><div className="m">{T("mock.who")}</div><div className="bb">{T("mock.q")}</div></div></div>
+                <div className="msg" style={{ alignSelf: "stretch", maxWidth: "100%" }}><div style={{ flex: 1 }}><div className="m">{T("mock.memoLabel")}</div><div className="bb" style={{ background: "#FFF8E1", boxShadow: "inset 0 0 0 1px #F5E3A3" }}>{T("mock.memo")}</div></div></div>
+                <div className="msg me"><div><div className="bb">{T("mock.a")}</div></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div className="feat" id="mcp">
+            <div className="tx"><h3>{T("f3.title")}</h3><p>{T("f3.desc")}</p>{list(["f3.li1", "f3.li2"])}</div>
+            <div className="card">
+              <div className="term"><span className="c">{T("f3.term")}</span>{"\n"}<span className="k">claude</span> mcp add --transport http quiry \{"\n  "}<span className="s">https://quiry.me/api/mcp</span> \{"\n  "}--header <span className="s">&quot;Authorization: Bearer {T("f3.token")}&quot;</span><span className="ai">{T("f3.ask")}</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="sec" id="how">
         <div className="wrap">
           <span className="kick">{T("how.kick")}</span>
@@ -106,37 +159,11 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="sec alt" id="features">
-        <div className="wrap">
-          <span className="kick">{T("feat.kick")}</span>
-          <h2>{T("feat.title")}</h2>
-
-          <div className="feat">
-            <div className="tx"><h3>{T("f1.title")}</h3><p>{T("f1.desc")}</p>{list(["f1.li1", "f1.li2", "f1.li3"])}</div>
-            <div className="card pad">
-              <div className="chips"><span className="chip on">{T("f1.chip1")}</span><span className="chip">{T("f1.chip2")}</span><span className="chip">{T("f1.chip3")}</span><span className="chip">{T("f1.chip4")}</span></div>
-              <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-                <div className="msg"><span className="av sm">{[...T("vis.n1")][0]}</span><div><div className="m">{T("f1.who")}</div><div className="bb">{T("f1.q")}</div></div></div>
-                <div className="msg" style={{ alignSelf: "stretch", maxWidth: "100%" }}><div style={{ flex: 1 }}><div className="m">{T("f1.memoLabel")}</div><div className="bb" style={{ background: "#FFF8E1", boxShadow: "inset 0 0 0 1px #F5E3A3" }}>{T("f1.memo")}</div></div></div>
-                <div className="msg me"><div><div className="bb">{T("f1.a")}</div></div></div>
-              </div>
-            </div>
-          </div>
-
-          <div className="feat rev">
-            <div className="tx"><h3>{T("f2.title")}</h3><p>{T("f2.desc")}</p>{list(["f2.li1", "f2.li2", "f2.li3"])}</div>
-            <div className="card pad">
-              {channels.map((c) => (
-                <div key={c.name} className="ch">{c.icon}<span><b>{c.name}</b><span>{c.sub}</span></span><span className={c.on ? "sw" : "sw off"} /></div>
-              ))}
-            </div>
-          </div>
-
-          <div className="feat" id="mcp">
-            <div className="tx"><h3>{T("f3.title")}</h3><p>{T("f3.desc")}</p>{list(["f3.li1", "f3.li2"])}</div>
-            <div className="card">
-              <div className="term"><span className="c">{T("f3.term")}</span>{"\n"}<span className="k">claude</span> mcp add --transport http quiry \{"\n  "}<span className="s">https://quiry.me/api/mcp</span> \{"\n  "}--header <span className="s">&quot;Authorization: Bearer {T("f3.token")}&quot;</span><span className="ai">{T("f3.ask")}</span></div>
-            </div>
+      <section className="sec alt" id="faq">
+        <div className="wrap faqw">
+          <div><span className="kick">{T("faq.kick")}</span><h2>{T("faq.title")}</h2></div>
+          <div className="faq">
+            {[1, 2, 3, 4, 5].map((i) => <details key={i} open={i === 1}><summary>{T(`faq.q${i}`)}</summary><p>{T(`faq.a${i}`)}</p></details>)}
           </div>
         </div>
       </section>
