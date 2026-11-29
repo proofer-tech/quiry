@@ -120,11 +120,12 @@ export function InboxSkeleton({ filters, locale = "ko" }: { filters: string[]; l
 
 // 고객 목록 왼쪽 사이드바: 실제 화면과 같은 q-side 틀에 제목, 검색칸, 묶음 라벨과 항목 줄 자리만 둔다
 export function ContactsSideSkeleton({ locale = "ko" }: { locale?: Locale }) {
-  const G: [string, number][] = [["console.common.sites", 4], ["console.contacts.facet.status", 5], ["console.common.assignee", 2], ["console.common.lastSeen", 0]];
+  const G: [string, number][] = [["console.common.sites", 4], ["console.contacts.facet.status", 5], ["console.common.assignee", 2], ["console.common.lastSeen", 0], ["console.common.contactInfo", 0], ["console.common.source", 0], ["console.common.firstVisit", 0]];
   return (
     <aside className="q-side q-fside-form" aria-hidden="true">
       <h1>{t(locale, "console.contacts.title")}</h1>
-      <div className="q-search"><Sk w="60%" /></div>
+      <div><div className="q-search"><Sk w="60%" /></div></div>
+      <div className="q-side-body">
       {G.map(([k, n]) => (
         <div key={k}>
           <div className="q-side-label">{t(locale, k)}</div>
@@ -133,6 +134,11 @@ export function ContactsSideSkeleton({ locale = "ko" }: { locale?: Locale }) {
           </div>
         </div>
       ))}
+      </div>
+      <div className="q-side-foot">
+        <span className="q-btn outline">{t(locale, "console.contacts.reset")}</span>
+        <span className="q-btn outline">{t(locale, "console.contacts.saveSearch")}</span>
+      </div>
     </aside>
   );
 }
