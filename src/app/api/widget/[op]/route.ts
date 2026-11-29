@@ -10,7 +10,7 @@ import type { Attachment } from "@/lib/attachments";
 import { normIdentity } from "@/lib/identity";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
-  startVerification, verifyIdentityHash, widgetTheme, siteOf, subjectOf,
+  startVerification, verifyIdentityHash, widgetTheme, siteOf, subjectOf, widgetCacheTags,
 } from "@/lib/widget";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +52,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ op: stri
       const L = widgetLocale(siteOf(wc), req.headers.get("accept-language"));
       return Response.json(
         { color: t.color?.primary ?? null, logo: g && /^https?:\/\//.test(g) ? g : null, launcher: t.launcher, label: tr(L, "widget.launcher.label"), close: tr(L, "common.close"), faq: wc.widget.faq ?? [], privacyUrl: wc.widget.privacy_url ?? null, introTitle: wc.widget.intro_title ?? null, introBody: wc.widget.intro_body ?? null },
-        { headers: { "Access-Control-Allow-Origin": "*", "Vary": "Accept-Language", "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300" } },
+        { headers: { "Access-Control-Allow-Origin": "*", "Vary": "Accept-Language", "Vercel-Cache-Tag": widgetCacheTags(wc.workspace.slug, wc.widget.key), "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300" } },
       );
     }
     const v = await authVisitor(req);

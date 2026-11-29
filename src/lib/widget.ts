@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { dangerouslyDeleteByTag } from "@vercel/functions";
 import { db, must, rpc } from "./db";
 import { resolveLinkKey } from "./linkkey";
 import { mergeTheme, type Theme } from "./theme";
@@ -35,6 +36,21 @@ export async function loadWidget(wsSlug: string, widgetKey: string): Promise<Wid
   const v = { workspace: ws, widget: w };
   cache.set(k, { at: Date.now(), v });
   return v;
+}
+
+// 저장 직후 호출: 이 인스턴스의 메모리 캐시와 CDN 의 config 응답을 비운다. key 가 없으면 워크스페이스의 모든 사이트.
+// 다른 인스턴스의 메모리 캐시(최대 60초)와 브라우저 캐시(30초)는 비울 수 없다. 오류는 삼키고 로그만 남긴다(저장은 성공해야 한다)
+const tagPart = (s: string) => s.replace(/[^A-Za-z0-9_-]/g, "_");
+export const widgetCacheTags = (wsSlug: string, widgetKey: string) => `qw-${tagPart(wsSlug)},qw-${tagPart(wsSlug)}-${tagPart(widgetKey)}`;
+export function forgetWidget(wsSlug: string, widgetKey?: string) {
+  for (const k of [...cache.keys()]) if (widgetKey === undefined ? k.startsWith(`${wsSlug}/`) : k === `${wsSlug}/${widgetKey}`) cache.delete(k);
+}
+export async function purgeWidgetConfig(wsSlug: string, widgetKey?: string) {
+  try {
+    forgetWidget(wsSlug, widgetKey);
+    // 개발 환경과 자체 호스팅에는 CDN 이 없다
+    if (process.env.VERCEL) await dangerouslyDeleteByTag(widgetKey === undefined ? `qw-${tagPart(wsSlug)}` : `qw-${tagPart(wsSlug)}-${tagPart(widgetKey)}`);
+  } catch (e) { console.error("widget_purge_failed", e); }
 }
 
 // 이 사이트의 값을 담은 settings(언어, 운영 시간, 응대 표시). 두 사이트의 값은 섞이지 않는다

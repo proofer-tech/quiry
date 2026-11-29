@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { purgeWidgetConfig } from "@/lib/widget";
 import { db, must } from "@/lib/db";
 import { firstConcreteOrigin, refreshFavicon } from "@/lib/favicon";
 import SiteIcon from "@/components/console/SiteIcon";
@@ -57,6 +58,7 @@ export default async function Widgets({ params, searchParams }: { params: Promis
     must(await db().from("widgets").update({ name: str(f, "name", 80), allowed_origins: origins(str(f, "origins", 2000)), theme_override: override })
       .eq("id", id).eq("workspace_id", c.workspace.id).select("id").single());
     await audit(c, "widget.updated", "widget", id, { key });
+    await purgeWidgetConfig(c.workspace.slug, key);
     // 허용 도메인이 바뀌었을 수 있으니 파비콘을 다시 받는다
     const o2 = firstConcreteOrigin(origins(str(f, "origins", 2000)));
     if (o2) after(() => refreshFavicon({ id }, o2, true));

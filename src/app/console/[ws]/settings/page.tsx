@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, must } from "@/lib/db";
 import { audit, done, settingsCtx, str } from "@/lib/settings";
+import { purgeWidgetConfig } from "@/lib/widget";
 import { mergeTheme } from "@/lib/theme";
 import { t } from "@/lib/i18n";
 import LogoRow from "./LogoRow";
@@ -22,6 +23,7 @@ export default async function General({ params, searchParams }: { params: Promis
     const name = str(f, "name", 80);
     if (!name) redirect(`/console/${ws}/settings?e=1`);
     must(await db().from("workspaces").update({ name }).eq("id", c.workspace.id).select("id").single());
+    await purgeWidgetConfig(c.workspace.slug);
     await audit(c, "workspace.settings_updated", "workspace", c.workspace.id, { name });
     done(ws, "");
     redirect(`/console/${ws}/settings?ok=1`);
@@ -46,6 +48,7 @@ export default async function General({ params, searchParams }: { params: Promis
     const cur = must(await db().from("workspaces").select("theme").eq("id", c.workspace.id).single()) as { theme: { logo?: Record<string, unknown> } | null };
     const theme = { ...(cur.theme ?? {}), logo: { ...(cur.theme?.logo ?? {}), light: url } };
     must(await db().from("workspaces").update({ theme }).eq("id", c.workspace.id).select("id").single());
+    await purgeWidgetConfig(c.workspace.slug);
     await audit(c, "workspace.theme_updated", "workspace", c.workspace.id, { keys: ["logo"] });
     done(ws, ""); done(ws, "theme");
     revalidatePath(`/console/${ws}`, "layout");
@@ -58,6 +61,7 @@ export default async function General({ params, searchParams }: { params: Promis
     const c = await settingsCtx(ws, "workspace.delete", "settings");
     if (str(f, "typed", 200) !== c.workspace.name) redirect(`/console/${ws}/settings?e=name`);
     must(await db().from("workspaces").update({ deleted_at: new Date().toISOString() }).eq("id", c.workspace.id).select("id").single());
+    await purgeWidgetConfig(c.workspace.slug);
     await audit(c, "workspace.delete_requested", "workspace", c.workspace.id, {});
     revalidatePath(`/console/${ws}`, "layout");
     redirect(`/console/${ws}/inbox`);

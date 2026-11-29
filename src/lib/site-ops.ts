@@ -5,6 +5,7 @@ import { db, rpc } from "./db";
 import { randomBytes } from "node:crypto";
 import { parseFaq } from "./widget-faq";
 import * as S from "./site-settings";
+import { purgeWidgetConfig } from "./widget";
 import { sanitizeTheme } from "./settings/theme-validate";
 
 // 사이트(widgets) 설정 저장 op. route.ts 의 콘솔 op 가 이 함수로 넘긴다. 이 파일의 모든 op 는
@@ -41,9 +42,10 @@ export const pageSlug = (v: unknown): string | null => {
 };
 
 async function patchSite(ctx: ConsoleCtx, id: string, patch: Record<string, unknown>, fields: string[]): Promise<SiteResult> {
-  const w = await db().from("widgets").update(patch).eq("id", id).eq("workspace_id", ctx.workspace.id).select("id").maybeSingle();
+  const w = await db().from("widgets").update(patch).eq("id", id).eq("workspace_id", ctx.workspace.id).select("id,key").maybeSingle();
   if (w.error) throw w.error;
   if (!w.data) return err(404, "not_found");
+  await purgeWidgetConfig(ctx.workspace.slug, w.data.key);
   await rpc("emit_event", { p_ws: ctx.workspace.id, p_type: "widget.updated", p_agg_type: "widget", p_agg_id: id,
     p_actor: { type: "operator", id: ctx.account.id }, p_payload: { widget_id: id, fields, visibility: "internal" } });
   return ok();
