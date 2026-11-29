@@ -18,7 +18,7 @@ type Local = { key: string; body: string; state: "sending" | "failed" };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
 type Op = { id: string; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" };
-type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null; faq: Faq };
+type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null; faq: Faq; intro?: { title: string; body: string } | null };
 
 // 미리보기(?preview=1) 전용 예시 데이터. 화면 안에서만 쓰고 서버로 보내지 않는다.
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
@@ -112,7 +112,7 @@ export default function WidgetApp(props: Props) {
   return <LocaleCtx.Provider value={L}><LegalCtx.Provider value={props.legal}><WidgetInner {...props} /></LegalCtx.Provider></LocaleCtx.Provider>;
 }
 
-function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme, businessHours, preview = false, faq }: Props) {
+function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme, businessHours, preview = false, faq, intro = null }: Props) {
   const { L, t, tn } = useT();
   const [theme, setTheme] = useState<Theme>(baseTheme);
   const sb = useMemo<SupabaseClient>(() => createClient(supabaseUrl, publishableKey, {
@@ -401,7 +401,7 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
       {view.name === "conv" && (
         <Conversation
           key={view.id ?? "new"}
-          theme={theme} faq={faq} id={view.id} loading={convLoading} msgs={msgs} ops={ops} identities={identities} status={status} preview={preview}
+          theme={theme} faq={faq} intro={intro} id={view.id} loading={convLoading} msgs={msgs} ops={ops} identities={identities} status={status} preview={preview}
           onBack={() => { setView(ongoing.length > 1 || closed.length ? { name: "list" } : { name: "home" }); refreshList().catch(() => {}); }} onClose={close}
           send={async (body, faqIdx) => {
             const r = await api<{ conversation_id: string }>("send", { conversation_id: view.id, body, faq: view.id ? undefined : faqIdx, spot: meta.current.spot, page_url: meta.current.page_url });
@@ -530,7 +530,7 @@ function Bar({ title, sub, onBack, onClose, preview, back }: { title: string; su
 }
 
 function Conversation(p: {
-  theme: Theme; faq: Faq; id: string | null; loading?: boolean; msgs: Msg[]; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
+  theme: Theme; faq: Faq; intro?: { title: string; body: string } | null; id: string | null; loading?: boolean; msgs: Msg[]; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
   onBack: () => void; onClose: () => void; send: (body: string, faq?: number) => Promise<void>;
   addIdentity: (kind: string, value: string) => Promise<{ needs_verification: boolean }>;
 }) {
@@ -628,7 +628,7 @@ function Conversation(p: {
         {!p.id && !p.msgs.length && (!local.length || pick) && (
           <>
             {pick && <div className="qw-marker">{dayOf(L, pick.at, t("widget.chat.today"))}</div>}
-            <section className="qw-intro" aria-labelledby="qw-intro-t"><h2 id="qw-intro-t">{t("widget.chat.introTitle", { name: p.theme.name ?? "" })}</h2><p>{!p.theme.greeting || p.theme.greeting === KO_GREETING ? t("widget.chat.defaultGreeting") : p.theme.greeting}</p></section>
+            <section className="qw-intro" aria-labelledby="qw-intro-t"><h2 id="qw-intro-t">{p.intro?.title || t("widget.chat.introTitle", { name: p.theme.name ?? "" })}</h2><p>{p.intro?.body ? p.intro.body : !p.theme.greeting || p.theme.greeting === KO_GREETING ? t("widget.chat.defaultGreeting") : p.theme.greeting}</p></section>
           </>
         )}
         {faqOn && (

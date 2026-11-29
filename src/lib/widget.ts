@@ -9,6 +9,7 @@ import { customerView } from "./agent-display";
 import { signAvatar } from "./avatar-sign";
 import { t } from "./i18n";
 import { widgetLocale } from "./locale";
+import { agentSubject, siteSettings, type SiteRow } from "./site-view";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -16,7 +17,7 @@ export class HttpError extends Error {
 
 export type WidgetCtx = {
   workspace: { id: string; slug: string; name: string; theme: Theme; settings: Record<string, unknown> };
-  widget: {
+  widget: SiteRow & {
     id: string; key: string; name: string; theme_override: Theme; settings: Record<string, unknown>; identity_secret: string;
     allowed_origins: string[]; favicon_origin: string | null; favicon_fetched_at: string | null; faq: { q: string; a: string }[];
   };
@@ -29,14 +30,22 @@ export async function loadWidget(wsSlug: string, widgetKey: string): Promise<Wid
   if (hit && Date.now() - hit.at < 60_000) return hit.v;
   const ws = must(await db().from("workspaces").select("*").eq("slug", wsSlug).maybeSingle()) as (WidgetCtx["workspace"] & { deleted_at?: string | null }) | null;
   if (!ws || ws.deleted_at) throw new HttpError(404, "workspace_not_found"); // 삭제 예약된 워크스페이스는 위젯을 닫는다
-  const w = must(await db().from("widgets").select("id,key,name,theme_override,settings,identity_secret,allowed_origins,favicon_origin,favicon_fetched_at,faq").eq("workspace_id", ws.id).eq("key", widgetKey).maybeSingle()) as WidgetCtx["widget"] | null;
+  const w = must(await db().from("widgets").select("id,key,name,theme_override,settings,identity_secret,allowed_origins,favicon_origin,favicon_fetched_at,faq,display_name,favicon_url,agent_source,agent_display,agent_avatar,widget_locale,business_hours,privacy_url,intro_title,intro_body").eq("workspace_id", ws.id).eq("key", widgetKey).maybeSingle()) as WidgetCtx["widget"] | null;
   if (!w) throw new HttpError(404, "widget_not_found");
   const v = { workspace: ws, widget: w };
   cache.set(k, { at: Date.now(), v });
   return v;
 }
 
-export const widgetTheme = (c: WidgetCtx) => mergeTheme(c.workspace.theme, c.widget.theme_override);
+// 이 사이트의 값을 담은 settings(언어, 운영 시간, 응대 표시). 두 사이트의 값은 섞이지 않는다
+export const siteOf = (c: WidgetCtx) => siteSettings(c.workspace.settings, c.widget);
+// 고객에게 보일 응대 주체(사이트 이름과 파비콘, 또는 워크스페이스 이름과 로고)
+export const subjectOf = (c: WidgetCtx) => agentSubject({ ...c.workspace }, c.widget);
+// 이름과 로고는 응대 주체를 따른다(사이트면 사이트 이름과 파비콘, 워크스페이스면 워크스페이스 이름과 로고)
+export const widgetTheme = (c: WidgetCtx): Theme => {
+  const t = mergeTheme(c.workspace.theme, c.widget.theme_override), s = subjectOf(c);
+  return { ...t, name: s.theme.name, logo: { ...t.logo, light: s.theme.logo.light as string | null } };
+};
 
 // 위젯 요청 인증: 익명 로그인 토큰 -> 기기와 고객
 export type Visitor = WidgetCtx & { authUserId: string; deviceId: string; contactId: string };
@@ -89,9 +98,10 @@ export async function startVerification(v: Visitor, kind: "email" | "phone", val
   must(await db().from("verification_codes").insert({
     workspace_id: v.workspace.id, device_id: v.deviceId, kind, value, code_hash: hashCode(code),
   }).select("id").single());
-  const L = widgetLocale(v.workspace.settings, lang);
-  const brand = v.workspace.name;
-  const logo = (v.workspace.theme as { logo?: { light?: string | null } } | null)?.logo?.light ?? null;
+  const L = widgetLocale(siteOf(v), lang);
+  const subj = subjectOf(v);
+  const brand = subj.theme.name;
+  const logo = (subj.theme.logo.light as string | null) ?? null;
   const digits = [...code].map((d) => `<td width="52" height="64" align="center" valign="middle" style="width:52px;height:64px;border-radius:10px;border:1px solid #E9EBF2;background:#F6F7FA;color:#0B1020;font-size:28px;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace">${esc(d)}</td><td width="8"></td>`).join("");
   await sendMail({
     to: value,
@@ -135,7 +145,7 @@ export async function myConversation(v: Visitor, id: string) {
   const ids = [...new Set(msgs.map((m) => m.sender_account_id).filter(Boolean))] as string[];
   const accs = ids.length ? (must(await db().from("accounts").select("id,name,avatar_url,avatar_animal,avatar_color").in("id", ids)) as ({ id: string; name: string | null } & AvatarFields)[]) : [];
   // 위젯에는 설정한 방식으로 바꾼 이름과 그림만 내린다(실명과 멤버 사진 주소는 방식에 따라 빠진다)
-  const ops = (await Promise.all(accs.map((a) => signAvatar(a)))).map((a) => { const x = customerView(v.workspace, a, v.widget.theme_override); return { id: a.id, name: x.name, avatar_url: x.avatar, avatar_bg: x.bg, avatar_letter: x.letter }; });
+  const ops = (await Promise.all(accs.map((a) => signAvatar(a)))).map((a) => { const x = customerView(subjectOf(v), a); return { id: a.id, name: x.name, avatar_url: x.avatar, avatar_bg: x.bg, avatar_letter: x.letter }; });
   return { conversation: c, messages: msgs, operators: ops };
 }
 

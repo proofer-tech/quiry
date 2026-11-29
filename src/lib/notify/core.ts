@@ -4,6 +4,7 @@ import { DEFAULT_LOCALE, t, type Locale } from "../i18n";
 import { getAdapter } from "./registry";
 import type { Adapter, AdapterRow, DeliveryResult, NotificationPayload, NotificationRow, Target } from "./types";
 import { baseUrl } from "@/lib/base-url";
+import { siteSettings, type SiteRow } from "@/lib/site-view";
 
 // 의존성 주입: 운영에서는 기본값, 시험에서는 예약과 어댑터를 바꿔 끼운다
 export type Deps = {
@@ -27,7 +28,16 @@ export type NotifySettings = {
   operator: { debounceSec: number; viewingWindowSec: number };
 };
 
-export function readSettings(settings: Record<string, unknown> | null | undefined): NotifySettings {
+// 문의가 속한 사이트의 행. 사이트가 없는 옛 문의는 null(워크스페이스 값을 쓴다)
+export const SITE_COLS = "id,name,display_name,favicon_url,agent_source,agent_display,agent_avatar,widget_locale,business_hours,notify_operator,notify_contact,mail_from_name,mail_reply_to,allowed_origins";
+export type NotifySite = SiteRow & { id: string; allowed_origins?: string[] };
+export async function loadSite(widgetId: string | null | undefined): Promise<NotifySite | null> {
+  if (!widgetId) return null;
+  return (must(await db().from("widgets").select(SITE_COLS).eq("id", widgetId).maybeSingle()) as NotifySite | null);
+}
+
+export function readSettings(wsSettings: Record<string, unknown> | null | undefined, site?: SiteRow | null): NotifySettings {
+  const settings = siteSettings(wsSettings, site);
   const c = (settings?.contactNotify ?? {}) as Partial<NotifySettings["contact"]>;
   const o = (settings?.operatorNotify ?? {}) as Partial<NotifySettings["operator"]>;
   const n = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : d);
@@ -124,8 +134,11 @@ export async function deliver(n: NotificationRow, plans: DeliveryPlan[], deps: D
   return results;
 }
 
-export async function adaptersOf(wsId: string, audience: "operator" | "contact") {
-  return must(await db().from("channel_adapters").select("*").eq("workspace_id", wsId).eq("audience", audience).eq("enabled", true)) as AdapterRow[];
+// siteId: 그 사이트 전용 규칙과 모든 사이트 공통(widget_id null) 규칙만. 다른 사이트 전용은 빠진다
+export async function adaptersOf(wsId: string, audience: "operator" | "contact", siteId?: string | null) {
+  let q = db().from("channel_adapters").select("*").eq("workspace_id", wsId).eq("audience", audience).eq("enabled", true);
+  if (siteId) q = q.or(`widget_id.is.null,widget_id.eq.${siteId}`);
+  return must(await q) as AdapterRow[];
 }
 
 export const contactLabel = (c: { name: string | null } | null, ids: { kind: string; value: string }[], locale: Locale = DEFAULT_LOCALE) =>

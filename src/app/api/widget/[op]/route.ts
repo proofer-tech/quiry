@@ -10,7 +10,7 @@ import { FAQ_MARK } from "@/lib/widget-faq";
 import { normIdentity } from "@/lib/identity";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
-  startVerification, verifyIdentityHash, widgetTheme,
+  startVerification, verifyIdentityHash, widgetTheme, siteOf, subjectOf,
 } from "@/lib/widget";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ async function withTitles(v: Visitor, convs: Record<string, unknown>[]) {
   const accOf = new Map(await Promise.all((accs ?? []).map(async (a) => [a.id, await signAvatar(a)] as const)));
   return convs.map((c) => {
     const a = accOf.get(lastOp.get(c.id as string) ?? "");
-    const x = a ? customerView(v.workspace, a, v.widget.theme_override) : null;
+    const x = a ? customerView(subjectOf(v), a) : null;
     return { ...c, first_message: first.get(c.id as string) ?? null, last_operator_name: x?.name ?? null, last_operator_avatar: x?.avatar ?? null, last_operator_bg: x?.bg ?? null, last_operator_letter: x?.letter ?? null };
   });
 }
@@ -49,9 +49,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ op: stri
       const t = widgetTheme(wc);
       const g = t.logo?.light;
       // 런처 이름은 위젯 언어대로(auto 는 요청한 브라우저의 Accept-Language). 캐시도 언어별로 나눈다
-      const L = widgetLocale(wc.workspace.settings, req.headers.get("accept-language"));
+      const L = widgetLocale(siteOf(wc), req.headers.get("accept-language"));
       return Response.json(
-        { color: t.color?.primary ?? null, logo: g && /^https?:\/\//.test(g) ? g : null, launcher: t.launcher, label: tr(L, "widget.launcher.label"), close: tr(L, "common.close"), faq: wc.widget.faq ?? [] },
+        { color: t.color?.primary ?? null, logo: g && /^https?:\/\//.test(g) ? g : null, launcher: t.launcher, label: tr(L, "widget.launcher.label"), close: tr(L, "common.close"), faq: wc.widget.faq ?? [], privacyUrl: wc.widget.privacy_url ?? null, introTitle: wc.widget.intro_title ?? null, introBody: wc.widget.intro_body ?? null },
         { headers: { "Access-Control-Allow-Origin": "*", "Vary": "Accept-Language", "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300" } },
       );
     }
@@ -98,7 +98,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           name: contact.data?.name ?? null,
           identities,
           conversations,
-          workspace: { name: v.workspace.name, settings: { businessHours: (v.workspace.settings as Body).businessHours ?? null } },
+          workspace: { name: v.workspace.name, settings: { businessHours: (siteOf(v) as Body).businessHours ?? null } },
+          site: { privacyUrl: v.widget.privacy_url ?? null, introTitle: v.widget.intro_title ?? null, introBody: v.widget.intro_body ?? null },
           theme: widgetTheme(v),
         });
       }

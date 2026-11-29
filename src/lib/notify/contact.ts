@@ -2,11 +2,12 @@ import "server-only";
 import { db, must, type EventRow } from "../db";
 import { avatarMailUrl, loadMailCtx } from "../mail";
 import { customerView, readAgentDisplay } from "../agent-display";
+import { agentSubject, siteSettings } from "../site-view";
 import { createLinkToken } from "../linkkey";
 import { t, tn } from "../i18n";
 import { customerLocale } from "../locale";
 import {
-  BASE_URL, adaptersOf, beginPending, createNotification, defaultDeps, deliver, finishPending, getState, loadWorkspace,
+  BASE_URL, adaptersOf, beginPending, createNotification, defaultDeps, deliver, finishPending, getState, loadSite, loadWorkspace,
   readSettings, reschedule, type DeliveryPlan, type Deps,
 } from "./core";
 
@@ -24,7 +25,8 @@ export async function onContactEvent(e: EventRow, deps: Deps = defaultDeps) {
   if (!isContactTrigger(e)) return { result: "ignored" as const };
   const convId = String(e.payload.conversation_id ?? e.aggregate_id);
   const ws = await loadWorkspace(e.workspace_id);
-  const s = readSettings(ws.settings);
+  const cw = must(await db().from("conversations").select("widget_id").eq("id", convId).maybeSingle()) as { widget_id: string | null } | null;
+  const s = readSettings(ws.settings, await loadSite(cw?.widget_id)); // 보내는 시간은 그 문의가 속한 사이트 값
   const token = await beginPending("contact_notify_state", convId, deps.now());
   if (!token) return { result: "batched" as const };
   await deps.schedule("contact_notify", { conversation_id: convId, workspace_id: ws.id, token }, s.contact.delaySec);
@@ -60,7 +62,8 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
     .eq("id", convId).maybeSingle()) as Conv | null;
   if (!conv) return { result: "gone" as const };
   const ws = await loadWorkspace(conv.workspace_id);
-  const s = readSettings(ws.settings);
+  const site = await loadSite(conv.widget_id);
+  const s = readSettings(ws.settings, site);
   const payload = { conversation_id: convId, workspace_id: ws.id };
 
   // 고객이 이미 읽었다
@@ -102,7 +105,7 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
 
   // 대상: notify=true 연락처 중 워크스페이스가 켠 채널(email -> 메일 어댑터, phone -> 문자 어댑터)
   const ids = must(await db().from("contact_identities").select("kind,value").eq("contact_id", conv.contact_id).eq("notify", true).order("kind")) as { kind: string; value: string }[];
-  const adapters = await adaptersOf(ws.id, "contact");
+  const adapters = await adaptersOf(ws.id, "contact", conv.widget_id);
   const plans: DeliveryPlan[] = [];
   for (const id of ids) {
     const kind = id.kind === "email" ? "email" : id.kind === "phone" ? "sms" : null;
@@ -126,24 +129,25 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
   const mail = await loadMailCtx(ws.id, convId);
   // 받는 사람(고객) 언어: contacts.locale, 없으면 워크스페이스 위젯 언어(auto 는 ko)
   const cl = (await db().from("contacts").select("locale").eq("id", conv.contact_id).maybeSingle()).data as { locale: string | null } | null;
-  const L = customerLocale(cl?.locale, ws.settings);
+  const L = customerLocale(cl?.locale, siteSettings(ws.settings, site));
   const aids = [...new Set(msgs.map((m) => m.sender_account_id).filter(Boolean))] as string[];
   const accs = aids.length ? ((await db().from("accounts").select("id,name").in("id", aids)).data ?? []) as { id: string; name: string | null }[] : [];
   // 메일 본문에는 설정한 이름 방식과 사진 방식으로 바꾼 값만 담는다(웹훅과 콘솔은 원래 이름)
   const wsRow = must(await db().from("workspaces").select("theme").eq("id", ws.id).single()) as { theme: unknown };
-  const wsView = { ...ws, theme: wsRow.theme };
-  const logoMode = readAgentDisplay(ws.settings).avatar === "logo";
+  const subj = agentSubject({ name: ws.name, theme: wsRow.theme, settings: ws.settings }, site); // 사이트면 사이트 이름과 파비콘, 워크스페이스면 워크스페이스 이름과 로고
+  const brandName = subj.theme.name, brandLogo = (subj.theme.logo.light as string | null) ?? null;
+  const logoMode = readAgentDisplay(subj.settings).avatar === "logo";
   const replies = msgs.map((m) => {
     const acc = accs.find((a) => a.id === m.sender_account_id) ?? null;
-    const x = customerView(wsView, acc);
+    const x = customerView(subj, acc);
     return { name: x.name, at: m.created_at, body: m.body.slice(0, 1000), letter: x.letter, avatar: logoMode ? x.avatar : acc ? avatarMailUrl(acc.id) : null };
   });
   const { row, created } = await createNotification({
     workspace_id: ws.id, type: "message.from_operator", audience: "contact", conversation_id: convId,
     recipient_account_id: null, recipient_contact_id: conv.contact_id,
     payload: {
-      batch_key: st.pending_since, workspace_name: ws.name, title: tn(L, "notify.contact.title", msgs.length, { workspace: ws.name }), locale: L,
-      lines: msgs.map((m) => m.body.slice(0, 1000)), url: openLink(conv.page_url, fallback, convId, key), message_count: msgs.length, mail, replies,
+      batch_key: st.pending_since, workspace_name: brandName, title: tn(L, "notify.contact.title", msgs.length, { workspace: brandName }), locale: L,
+      lines: msgs.map((m) => m.body.slice(0, 1000)), url: openLink(conv.page_url, fallback, convId, key), message_count: msgs.length, mail: { ...mail, logo: brandLogo }, mail_from_name: site?.mail_from_name ?? null, mail_reply_to: site?.mail_reply_to ?? null, replies,
     },
   });
   const deliveries = created ? await deliver(row, plans, deps) : [];

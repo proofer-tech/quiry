@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { esc, bubble, facts, mailLayout, muteUrl, sendMail, timeKo, type MailCtx } from "../../mail";
 import { DEFAULT_LOCALE, isLocale, t, tn, type Locale } from "../../i18n";
+import { mailFrom } from "../../site-view";
 import type { Adapter } from "../types";
 
 // 파비콘이 없으면 첫 글자 칸. 사이트 이름은 메일 앱 자동 링크가 안 되도록 점 뒤에 zero-width 문자를 둔다
@@ -25,14 +26,16 @@ export const emailAdapter: Adapter = {
     const m = (p.mail ?? null) as MailCtx | null;
     const brand = { name: p.workspace_name, logo: m?.logo ?? null };
     const now = new Date().toISOString();
-    let subject: string, html: string, text: string, from = config.from as string | undefined;
+    const addr = (process.env.MAIL_FROM ?? "noreply@no-reply.proofer.tech").match(/<([^>]+)>/)?.[1] ?? process.env.MAIL_FROM ?? "noreply@no-reply.proofer.tech";
+    // 사이트의 알림 메일 설정(보내는 이름, 답장 주소)이 먼저, 없으면 어댑터 설정
+    let subject: string, html: string, text: string, from = (config.from as string | undefined) ?? mailFrom({ mail_from_name: p.mail_from_name as string | null }, addr);
+    const replyTo = (p.mail_reply_to as string | null) || (config.replyTo as string | undefined);
     if (n.audience === "contact") {
       const replies = (p.replies as { name: string; at: string; body: string; avatar?: string | null; letter?: string | null }[] | undefined) ?? p.lines.map((b) => ({ name: p.workspace_name, at: now, body: b, avatar: null as string | null, letter: null as string | null }));
       const shown = replies.slice(-3), more = replies.length - shown.length;
       const last = replies[replies.length - 1];
       // 보낸 사람 표시도 고객에게 보이는 이름으로 바꾼다(주소는 그대로)
       if (!from) {
-        const addr = (process.env.MAIL_FROM ?? "noreply@no-reply.proofer.tech").match(/<([^>]+)>/)?.[1] ?? process.env.MAIL_FROM ?? "noreply@no-reply.proofer.tech";
         const disp = last.name.replace(/[<>"\\\r\n,;:@]/g, " ").trim();
         if (disp) from = `${disp} <${addr}>`;
       }
@@ -75,7 +78,7 @@ export const emailAdapter: Adapter = {
       text = `${title}\n\n${p.lines.slice(-3).join("\n\n")}\n\n${m ? `${t(L, "mail.member.fact.site")}: ${m.site}\n${t(L, "mail.member.fact.startPage")}: ${m.startPath}\n${t(L, "mail.member.fact.contact")}: ${m.contactEmail ?? "-"}${m.contactEmail ? ` · ${vf}` : ""}\n${t(L, "mail.member.fact.assignee")}: ${m.assignee ?? t(L, "mail.common.none")}\n\n` : ""}${t(L, "mail.member.replyButton")}: ${p.url}${settings ? `\n${t(L, "mail.member.settingsLink")}: ${settings}` : ""}`;
     }
     try {
-      await sendMail({ to, subject, html, text, from, replyTo: config.replyTo as string | undefined, locale: L });
+      await sendMail({ to, subject, html, text, from, replyTo, locale: L });
       return { status: "sent" };
     } catch (e) {
       return { status: "failed", error: (e as Error).message.slice(0, 300) };
