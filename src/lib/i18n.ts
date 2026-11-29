@@ -1967,6 +1967,8 @@ export const ko: Record<string, string> = {
   "mcp.assign.title": "담당자 지정",
   // src/app/api/mcp/route.ts:24 | MCP client (member's AI tool). Tool error text; {permission} is a permission key like conversation.read.all.
   "mcp.error.permissionDenied": "이 토큰에 {permission} 권한이 없습니다",
+  // src/lib/mcp/guard.ts | MCP client. Tool error text for a missing or out-of-scope conversation or customer.
+  "mcp.error.notFound": "찾을 수 없습니다",
   // src/app/api/mcp/route.ts:160 | MCP client. Tool description.
   "mcp.getContact.description": "고객 한 명과 그 고객의 모든 대화(최근순).",
   // src/app/api/mcp/route.ts:166 | MCP client. Tool error text.
@@ -3430,6 +3432,7 @@ export const en: Record<string, string> = {
   "mcp.assign.memberNotFound": "No member has that email",
   "mcp.assign.title": "Assign",
   "mcp.error.permissionDenied": "This token doesn't have the {permission} permission",
+  "mcp.error.notFound": "Not found",
   "mcp.getContact.description": "One customer and all of their conversations (most recent first).",
   "mcp.getContact.notFound": "Customer not found",
   "mcp.getContact.title": "View customer",

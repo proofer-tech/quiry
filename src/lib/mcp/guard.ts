@@ -1,0 +1,100 @@
+import "server-only";
+import { db, must, rpc } from "../db";
+import { accountLocale } from "../locale";
+import { contactScope, convScope } from "../console-data";
+import { canSite, Forbidden } from "../site-scope";
+import { logProcessing, type ProcessingAction } from "../processing-log";
+import { t as tr } from "../i18n";
+import type { ConsoleCtx } from "../console-auth";
+import type { createMcpHandler } from "mcp-handler";
+
+export type Srv = Parameters<Parameters<typeof createMcpHandler>[0]>[0];
+
+// MCP 도구 공통 검사. 토큰 소유 계정을 콘솔 ctx 로 바꿔 콘솔의 사이트 범위(canSite), 문의 범위(convScope), 고객 범위(contactScope)를 그대로 쓴다.
+// 도구마다: requireKey(권한 키) -> convFor/contactInScope(범위) -> 쓰기면 logProcessingMcp/auditMcp 순서로 부른다.
+
+// 도구 설명을 읽는 쪽은 LLM 이라 영어로 고정한다
+export const T = (k: string, v?: Record<string, string>) => tr("en", k, v);
+
+export type Tok = { tokenId: string; workspaceId: string; accountId: string; keys: Set<string> };
+
+export const json = (v: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(v, null, 2) }] });
+const err = (text: string) => ({ isError: true, content: [{ type: "text" as const, text }] });
+export const denied = (k: string) => err(T("mcp.error.permissionDenied", { permission: k }));
+export const notFound = (msg?: string) => err(msg ?? T("mcp.error.notFound"));
+
+export function tokOf(ctx: unknown): Tok {
+  const info = (ctx as { http?: { authInfo?: { extra?: { tok?: Tok } } } })?.http?.authInfo?.extra?.tok;
+  if (!info) throw new Error("unauthorized");
+  return info;
+}
+
+// 키 확인: 없으면 거부 응답(도구가 그대로 return), 있으면 null
+export const requireKey = (t: Tok, key: string) => (t.keys.has(key) ? null : denied(key));
+// 키 중 하나라도 있으면 통과(문의 보기: all 또는 assigned)
+export const requireAnyKey = (t: Tok, keys: string[]) => (keys.some((k) => t.keys.has(k)) ? null : denied(keys[0]));
+
+// 토큰 소유 계정의 콘솔 ctx. permissions 는 토큰이 실제로 쥔 키(동의한 키와 현재 권한의 교집합)라 콘솔보다 넓어지지 않는다.
+const ctxCache = new WeakMap<Tok, Promise<ConsoleCtx>>();
+export function mcpCtx(t: Tok): Promise<ConsoleCtx> {
+  let p = ctxCache.get(t);
+  if (!p) {
+    p = (async () => {
+      const [ws, acc] = await Promise.all([
+        db().from("workspaces").select("id,slug,name,theme,settings,owner_account_id,deleted_at").eq("id", t.workspaceId).maybeSingle(),
+        db().from("accounts").select("id,email,name,avatar_url,avatar_animal,avatar_color,locale").eq("id", t.accountId).maybeSingle(),
+      ]);
+      const workspace = must(ws) as ConsoleCtx["workspace"] | null;
+      const account = must(acc) as ConsoleCtx["account"] | null;
+      if (!workspace || !account) throw new Error("unauthorized");
+      return { account, locale: accountLocale(account.locale), workspace, permissions: t.keys, isOwner: workspace.owner_account_id === t.accountId, can: (k: string) => t.keys.has(k) };
+    })();
+    ctxCache.set(t, p);
+  }
+  return p;
+}
+
+// 사이트 범위 확인. 콘솔의 assertCanSite 와 같은 판정(키는 토큰이 쥔 것만 본다)
+export async function canSiteMcp(t: Tok, key: string, siteId: string | null) {
+  if (!t.keys.has(key)) return false;
+  return canSite(await mcpCtx(t), key, siteId);
+}
+
+// 문의 한 건: 같은 워크스페이스, 사이트 범위, 담당 범위(read.assigned 만 있으면 내 담당만) 안에 있어야 한다. 밖이면 null(없는 문의와 같다)
+export async function convInScope(t: Tok, id: string, cols = "*") {
+  const scope = await convScope(await mcpCtx(t));
+  return must(await scope.apply(db().from("conversations").select(cols)).eq("id", id).eq("workspace_id", t.workspaceId).maybeSingle()) as Record<string, unknown> | null;
+}
+
+// 문의 목록 조회에 범위를 거는 객체(콘솔 listConversations 와 같다): (await convScopeOf(t)).apply(query)
+export async function convScopeOf(t: Tok) { return convScope(await mcpCtx(t)); }
+
+// 문의를 바꾸는 일: 범위 안 문의를 찾고 그 문의의 사이트에서 키를 판정한다. 통과하면 문의 행, 아니면 도구가 return 할 응답
+export async function convForWrite(t: Tok, id: string, key: string) {
+  const c = await convInScope(t, id, "id,widget_id,contact_id");
+  if (!c) return { res: notFound() };
+  if (!(await canSiteMcp(t, key, c.widget_id as string | null))) return { res: denied(key) };
+  return { conv: c };
+}
+
+// 고객 범위(콘솔 contactScope): null 이면 전체, 아니면 허용된 고객 id 집합
+export async function contactScopeOf(t: Tok) { return contactScope(await mcpCtx(t)); }
+export async function contactInScope(t: Tok, ...ids: string[]) {
+  const cs = await contactScopeOf(t);
+  return !cs || ids.some((i) => cs.has(i));
+}
+
+// 처리 기록과 이벤트(쓰기 경로용). 행위자는 토큰 소유 계정이고 meta 에 via: mcp 와 토큰 id 를 붙여 콘솔 기록과 구분한다.
+export async function logProcessingMcp(t: Tok, action: ProcessingAction, target?: { type: string; id: string }, meta: Record<string, unknown> = {}) {
+  await logProcessing(await mcpCtx(t), action, target, { ...meta, via: "mcp", token_id: t.tokenId });
+}
+// settings 의 audit 과 같은 emit_event 호출이다. settings 는 next 런타임(revalidatePath)을 끌고 와서 MCP 에서는 직접 부른다.
+// 권한 부여 이벤트(member.*, permission_group.*)는 MCP 에서 일어나지 않으니 audit 의 permission 처리 기록 분기는 옮기지 않는다.
+export async function auditMcp(t: Tok, type: string, aggType: string, aggId: string, payload: Record<string, unknown> = {}) {
+  await rpc("emit_event", {
+    p_ws: t.workspaceId, p_type: type, p_agg_type: aggType, p_agg_id: aggId,
+    p_actor: { type: "operator", id: t.accountId }, p_payload: { ...payload, visibility: "internal", via: "mcp", token_id: t.tokenId },
+  });
+}
+
+export { Forbidden };
