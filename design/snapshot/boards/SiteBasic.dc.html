@@ -134,6 +134,18 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 .npv .bb{padding:8px 12px;border-radius:4px 14px 14px 14px;background:var(--soft);font-size:13px;line-height:1.4;white-space:nowrap}
 .npv .wl{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:8px;background:var(--p);color:#fff;font-size:12px;font-weight:700}
 .av{overflow:hidden}
+
+.inh{position:relative;display:inline-flex;flex:none;padding:2px;border-radius:8px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.inh label{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:6px;font-size:13px;color:var(--sub);white-space:nowrap;cursor:pointer}
+.inh label:hover{color:var(--ink)}
+.inh input{position:absolute;width:1px;height:1px;opacity:0}
+.inh label:has(input:checked){background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(11,16,32,.08),inset 0 0 0 1px var(--line)}
+.inh label:has(input:focus-visible){outline:2px solid var(--p);outline-offset:1px}
+.fbody{display:flex;flex-direction:column;gap:16px;min-width:0;margin:0;padding:0;border:0}
+.fbody:disabled{opacity:.6}
+.fbody:disabled .btn{display:none}
+.from{display:flex;align-items:center;gap:6px}
+.from svg{width:14px;height:14px;flex:none;color:var(--sub)}
 </style>
 </helmet>
 <div class="qc" style="min-height: 900px;">
@@ -151,7 +163,10 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
         <h2>설정</h2>
         <div class="slbl" style="padding-top: 4px;">워크스페이스</div>
         <div class="sgrp">
-          <a class="ni" href="SettingsGeneral.dc.html">일반</a>
+          <a class="ni" href="SettingsGeneral.dc.html">기본</a>
+          <a class="ni" href="WsTheme.dc.html">디자인</a>
+          <a class="ni" href="WsConversation.dc.html">새 대화</a>
+          <a class="ni" href="WsNotifications.dc.html">알림</a>
           <a class="ni" href="SettingsLegal.dc.html">약관과 개인정보</a>
         </div>
         <div class="slbl">사이트</div>
@@ -196,98 +211,109 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
                   <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none; border-radius: 12px; background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); color: var(--sub); font-size: 20px;">p</span>
                   <label class="btn outline">파일 올리기<input type="file" accept="image/png,image/svg+xml,image/x-icon,image/webp" style="position: absolute; width: 1px; height: 1px; opacity: 0;"></label>
                   <button type="button" class="btn ghost">빼기</button>
-                  <span style="font-size: 13.5px; color: var(--sub);">png, svg, ico, webp · 정사각형 · 200KB 이하</span>
+                  <span style="font-size: 13.5px; color: var(--sub);">png, svg, ico, webp · 정사각형 · 200KB 이하 · 비워 두면 워크스페이스 로고</span>
                 </span>
               </div>
               <label class="frow"><span class="lbl">이름</span><input class="input" value="프루퍼" maxlength="40" style="max-width: 400px;"></label>
             </section>
             <section class="sec">
-              <h2>응대 표시</h2>
-              <div class="field" style="gap: 12px;">
-                <span style="font-weight: 400;">누구로 응대할지</span>
-                <div class="nopts" role="radiogroup" aria-label="누구로 응대할지" style="grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 480px;">
-                  <label class="nopt">
-                    <span class="nt"><input type="radio" name="responder" value="site" checked>사이트</span>
-                    <span class="npv" aria-hidden="true"><span class="wl" style="background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); color: var(--sub);">p</span><span class="who"><span class="nm">프루퍼</span><span class="bb">안녕하세요</span></span></span>
-                  </label>
-                  <label class="nopt">
-                    <span class="nt"><input type="radio" name="responder" value="workspace">워크스페이스</span>
-                    <span class="npv" aria-hidden="true"><span class="wl">프</span><span class="who"><span class="nm">프루퍼</span><span class="bb">안녕하세요</span></span></span>
-                  </label>
+              <div class="sech"><h2>응대 표시</h2><span class="inh" role="radiogroup" aria-label="응대 표시 값"><label><input type="radio" name="inh-resp" value="workspace" checked>워크스페이스와 같게</label><label><input type="radio" name="inh-resp" value="site">이 사이트만 따로</label></span></div>
+              <fieldset class="fbody" disabled>
+                <div class="field" style="gap: 12px;">
+                  <span style="font-weight: 400;">누구로 응대할지</span>
+                  <div class="nopts" role="radiogroup" aria-label="누구로 응대할지" style="grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 480px;">
+                    <label class="nopt">
+                      <span class="nt"><input type="radio" name="responder" value="site" checked>사이트</span>
+                      <span class="npv" aria-hidden="true"><span class="wl" style="background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); color: var(--sub);">p</span><span class="who"><span class="nm">프루퍼</span><span class="bb">안녕하세요</span></span></span>
+                    </label>
+                    <label class="nopt">
+                      <span class="nt"><input type="radio" name="responder" value="workspace">워크스페이스</span>
+                      <span class="npv" aria-hidden="true"><span class="wl">프</span><span class="who"><span class="nm">프루퍼</span><span class="bb">안녕하세요</span></span></span>
+                    </label>
+                  </div>
                 </div>
-              </div>
-              <div class="field" style="gap: 12px;">
-                <span style="font-weight: 400;">보이는 이름</span>
-                <div class="nopts" role="radiogroup" aria-label="고객에게 보이는 이름">
-                  <label class="nopt">
-                    <span class="nt"><input type="radio" name="agent_name" value="company">사이트 이름만</span>
-                    <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">프루퍼</span><span class="bb">안녕하세요</span></span></span>
-                  </label>
-                  <label class="nopt">
-                    <span class="nt"><input type="radio" name="agent_name" value="company_name">사이트 이름과 멤버 이름</span>
-                    <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">프루퍼 (이지원)</span><span class="bb">안녕하세요</span></span></span>
-                  </label>
-                  <label class="nopt">
-                    <span class="nt"><input type="radio" name="agent_name" value="name" checked>멤버 이름만</span>
-                    <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">이지원</span><span class="bb">안녕하세요</span></span></span>
-                  </label>
+                <div class="field" style="gap: 12px;">
+                  <span style="font-weight: 400;">보이는 이름</span>
+                  <div class="nopts" role="radiogroup" aria-label="고객에게 보이는 이름">
+                    <label class="nopt">
+                      <span class="nt"><input type="radio" name="agent_name" value="company">사이트 이름만</span>
+                      <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">프루퍼</span><span class="bb">안녕하세요</span></span></span>
+                    </label>
+                    <label class="nopt">
+                      <span class="nt"><input type="radio" name="agent_name" value="company_name">사이트 이름과 멤버 이름</span>
+                      <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">프루퍼 (이지원)</span><span class="bb">안녕하세요</span></span></span>
+                    </label>
+                    <label class="nopt">
+                      <span class="nt"><input type="radio" name="agent_name" value="name" checked>멤버 이름만</span>
+                      <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">이지원</span><span class="bb">안녕하세요</span></span></span>
+                    </label>
+                  </div>
                 </div>
-              </div>
-              <div class="field" style="gap: 12px;">
-                <span style="font-weight: 400;">보이는 사진</span>
-                <div class="nopts" role="radiogroup" aria-label="고객에게 보이는 사진">
-                  <label class="nopt">
-                    <span class="nt"><input type="radio" name="agent_avatar" value="logo">사이트 파비콘</span>
-                    <span class="npv" aria-hidden="true"><span class="wl" style="background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); color: var(--sub);">p</span><span class="who"><span class="nm">이지원</span><span class="bb">안녕하세요</span></span></span>
-                  </label>
-                  <label class="nopt">
-                    <span class="nt"><input type="radio" name="agent_avatar" value="member" checked>멤버 사진</span>
-                    <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">이지원</span><span class="bb">안녕하세요</span></span></span>
-                  </label>
+                <div class="field" style="gap: 12px;">
+                  <span style="font-weight: 400;">보이는 사진</span>
+                  <div class="nopts" role="radiogroup" aria-label="고객에게 보이는 사진">
+                    <label class="nopt">
+                      <span class="nt"><input type="radio" name="agent_avatar" value="logo">사이트 파비콘</span>
+                      <span class="npv" aria-hidden="true"><span class="wl" style="background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); color: var(--sub);">p</span><span class="who"><span class="nm">이지원</span><span class="bb">안녕하세요</span></span></span>
+                    </label>
+                    <label class="nopt">
+                      <span class="nt"><input type="radio" name="agent_avatar" value="member" checked>멤버 사진</span>
+                      <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">이지원</span><span class="bb">안녕하세요</span></span></span>
+                    </label>
+                  </div>
                 </div>
-              </div>
+              </fieldset>
+              <a class="link from" href="SettingsGeneral.dc.html">워크스페이스 기본에서 바꾸기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
             </section>
             <section class="sec">
-              <h2>위젯 언어</h2>
-              <div class="field">
-                <label class="sr" for="wlang">위젯 언어</label>
-                <select id="wlang" class="input" name="widget_locale" style="width: 280px;"><option value="ko" selected>한국어</option><option value="en">English</option><option value="auto">방문자 브라우저 언어 따르기</option></select>
-                <span class="muted">위젯과 고객에게 가는 알림 메일, 문자에 써요. 브라우저 언어를 따르면 한국어가 아닌 방문자에게는 영어로 보여요. 위젯 이름과 인사말은 입력한 그대로 보여요</span>
-              </div>
+              <div class="sech"><h2>위젯 언어</h2><span class="inh" role="radiogroup" aria-label="위젯 언어 값"><label><input type="radio" name="inh-lang" value="workspace" checked>워크스페이스와 같게</label><label><input type="radio" name="inh-lang" value="site">이 사이트만 따로</label></span></div>
+              <fieldset class="fbody" disabled>
+                <div class="field">
+                  <label class="sr" for="wlang">위젯 언어</label>
+                  <select id="wlang" class="input" name="widget_locale" style="width: 280px;"><option value="ko" selected>한국어</option><option value="en">English</option><option value="auto">방문자 브라우저 언어 따르기</option></select>
+                  <span class="muted">위젯과 고객에게 가는 알림 메일, 문자에 써요. 브라우저 언어를 따르면 한국어가 아닌 방문자에게는 영어로 보여요. 위젯 이름과 인사말은 입력한 그대로 보여요</span>
+                </div>
+              </fieldset>
+              <a class="link from" href="SettingsGeneral.dc.html">워크스페이스 기본에서 바꾸기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
             </section>
             <section class="sec">
-              <h2>운영 시간</h2>
-              <div class="frow"><span class="lbl">운영 요일</span>
-                <div class="ctl" role="group" aria-label="운영 요일" style="gap: 6px;">
-                <label class="day"><input class="sr" type="checkbox" name="days">일</label>
-                <label class="day on"><input class="sr" type="checkbox" name="days" checked>월</label>
-                <label class="day on"><input class="sr" type="checkbox" name="days" checked>화</label>
-                <label class="day on"><input class="sr" type="checkbox" name="days" checked>수</label>
-                <label class="day on"><input class="sr" type="checkbox" name="days" checked>목</label>
-                <label class="day on"><input class="sr" type="checkbox" name="days" checked>금</label>
-                <label class="day"><input class="sr" type="checkbox" name="days">토</label>
+              <div class="sech"><h2>운영 시간</h2><span class="inh" role="radiogroup" aria-label="운영 시간 값"><label><input type="radio" name="inh-hours" value="workspace">워크스페이스와 같게</label><label><input type="radio" name="inh-hours" value="site" checked>이 사이트만 따로</label></span></div>
+              <fieldset class="fbody">
+                <div class="frow"><span class="lbl">운영 요일</span>
+                  <div class="ctl" role="group" aria-label="운영 요일" style="gap: 6px;">
+                  <label class="day"><input class="sr" type="checkbox" name="days">일</label>
+                  <label class="day on"><input class="sr" type="checkbox" name="days" checked>월</label>
+                  <label class="day on"><input class="sr" type="checkbox" name="days" checked>화</label>
+                  <label class="day on"><input class="sr" type="checkbox" name="days" checked>수</label>
+                  <label class="day on"><input class="sr" type="checkbox" name="days" checked>목</label>
+                  <label class="day on"><input class="sr" type="checkbox" name="days" checked>금</label>
+                  <label class="day"><input class="sr" type="checkbox" name="days">토</label>
+                  </div>
                 </div>
-              </div>
-              <div class="frow"><span class="lbl">시간</span>
-                <div class="ctl">
-                  <label class="sr" for="start">시작</label>
-                  <input class="input num" id="start" value="09:00" inputmode="numeric" style="width: 140px;">
-                  <span class="muted">부터</span>
-                  <label class="sr" for="end">끝</label>
-                  <input class="input num" id="end" value="18:00" inputmode="numeric" style="width: 140px;">
-                  <span class="muted">까지</span>
+                <div class="frow"><span class="lbl">시간</span>
+                  <div class="ctl">
+                    <label class="sr" for="start">시작</label>
+                    <input class="input num" id="start" value="09:00" inputmode="numeric" style="width: 140px;">
+                    <span class="muted">부터</span>
+                    <label class="sr" for="end">끝</label>
+                    <input class="input num" id="end" value="18:00" inputmode="numeric" style="width: 140px;">
+                    <span class="muted">까지</span>
+                  </div>
                 </div>
-              </div>
-              <label class="frow"><span class="lbl">시간대</span><select class="input" name="tz" style="width: 240px;"><option value="Asia/Seoul" selected>(GMT+09:00) 서울</option><option value="Asia/Tokyo">(GMT+09:00) 도쿄</option><option value="Asia/Singapore">(GMT+08:00) 싱가포르</option><option value="Asia/Ho_Chi_Minh">(GMT+07:00) 호찌민</option><option value="Europe/London">(GMT+00:00) 런던</option><option value="America/New_York">(GMT-05:00) 뉴욕</option><option value="America/Los_Angeles">(GMT-08:00) 로스앤젤레스</option><option value="UTC">(GMT+00:00) UTC</option></select></label>
+                <label class="frow"><span class="lbl">시간대</span><select class="input" name="tz" style="width: 240px;"><option value="Asia/Seoul" selected>(GMT+09:00) 서울</option><option value="Asia/Tokyo">(GMT+09:00) 도쿄</option><option value="Asia/Singapore">(GMT+08:00) 싱가포르</option><option value="Asia/Ho_Chi_Minh">(GMT+07:00) 호찌민</option><option value="Europe/London">(GMT+00:00) 런던</option><option value="America/New_York">(GMT-05:00) 뉴욕</option><option value="America/Los_Angeles">(GMT-08:00) 로스앤젤레스</option><option value="UTC">(GMT+00:00) UTC</option></select></label>
+              </fieldset>
             </section>
             <section class="sec">
-              <h2>개인정보 처리방침</h2>
-              <label class="frow top"><span class="lbl">주소</span>
-                <span class="field">
-                  <input class="input" type="url" name="privacy_url" value="https://proofer.tech/privacy" placeholder="https://" style="max-width: 480px;">
-                  <span class="muted">위젯에서 이메일을 받는 칸 아래 링크로 보여요. 비워 두면 quiry 안내 페이지로 연결돼요.</span>
-                </span>
-              </label>
+              <div class="sech"><h2>개인정보 처리방침</h2><span class="inh" role="radiogroup" aria-label="개인정보 처리방침 값"><label><input type="radio" name="inh-privacy" value="workspace" checked>워크스페이스와 같게</label><label><input type="radio" name="inh-privacy" value="site">이 사이트만 따로</label></span></div>
+              <fieldset class="fbody" disabled>
+                <label class="frow top"><span class="lbl">주소</span>
+                  <span class="field">
+                    <input class="input" type="url" name="privacy_url" value="https://proofer.tech/privacy" placeholder="https://" style="max-width: 480px;">
+                    <span class="muted">위젯에서 이메일을 받는 칸 아래 링크로 보여요. 비워 두면 quiry 안내 페이지로 연결돼요.</span>
+                  </span>
+                </label>
+              </fieldset>
+              <a class="link from" href="SettingsGeneral.dc.html">워크스페이스 기본에서 바꾸기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
             </section>
             <div class="actions bar"><button type="button" class="btn">저장</button></div>
           </form>
