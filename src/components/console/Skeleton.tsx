@@ -86,16 +86,23 @@ export function ContactPanelSkeleton({ locale = "ko" }: { locale?: Locale }) {
   );
 }
 
+// 받은 문의 필터 열(이름만 그리고 건수는 비운다)
+export function SideSkeleton({ filters, locale = "ko" }: { filters: string[]; locale?: Locale }) {
+  return (
+    <aside className="q-side" aria-label={t(locale, "console.inbox.filtersLabel")}>
+      <h1>{t(locale, "console.inbox.title")}</h1>
+      <div className="q-side-group">{filters.map((l, i) => <span key={l} className="q-nav-item" aria-current={i === 0 ? "page" : undefined}><span>{l}</span></span>)}</div>
+    </aside>
+  );
+}
+
 // 받은 문의 전체(필터 열은 이름만 그대로 두고 건수는 비운다)
 export function InboxSkeleton({ filters, locale = "ko" }: { filters: string[]; locale?: Locale }) {
   return (
     <Late>
       <div className="q-inbox">
         <div className="q-card main">
-          <aside className="q-side" aria-label={t(locale, "console.inbox.filtersLabel")}>
-            <h1>{t(locale, "console.inbox.title")}</h1>
-            <div className="q-side-group">{filters.map((l, i) => <span key={l} className="q-nav-item" aria-current={i === 0 ? "page" : undefined}><span>{l}</span></span>)}</div>
-          </aside>
+          <SideSkeleton filters={filters} locale={locale} />
           <section className="q-list" aria-label={t(locale, "console.inbox.listLabel")}>
             <div className="q-list-head">
               <nav className="q-tabs fill" aria-label={t(locale, "console.inbox.statusLabel")}><span className="q-tab" aria-current="page">{t(locale, "console.common.status.open")}</span><span className="q-tab">{t(locale, "console.common.status.snoozed")}</span><span className="q-tab">{t(locale, "console.common.status.closed")}</span></nav>

@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import Link from "next/link";
 import { after } from "next/server";
 import { firstConcreteOrigin, refreshFavicon } from "@/lib/favicon";
@@ -12,7 +12,7 @@ import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
 import ConversationView from "@/components/console/ConversationView";
 import ContactPanel from "@/components/console/ContactPanel";
-import { InboxSkeleton } from "@/components/console/Skeleton";
+import { ContactPanelSkeleton, ConversationSkeleton, InboxListSkeleton, Late, SideSkeleton } from "@/components/console/Skeleton";
 
 export const dynamic = "force-dynamic";
 
@@ -41,23 +41,63 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
     return <div className="q-card q-shell"><div className="q-empty-page">{t(ctx.locale, "console.inbox.noPermission")}</div></div>;
   }
 
-  // 필터, 탭, 검색, 문의 선택은 주소만 바꾸므로 key 로 경계를 새로 열어 스켈레톤이 다시 뜬다
+  const L = ctx.locale;
+  const filters = FILTERS.filter(([k]) => all || k === "mine" || k === "unread");
+  // 링크마다 바뀐 부분만 경계를 새로 연다: 필터 열은 유지, 목록은 필터·탭·위젯·검색, 대화와 고객 패널은 선택한 문의(c)
+  const listKey = JSON.stringify([filter, status, sp.w, sp.q]);
   return (
-    <Suspense key={JSON.stringify([filter, status, sp.w, sp.c, sp.q])} fallback={<InboxSkeleton locale={ctx.locale} filters={FILTERS.filter(([k]) => all || k === "mine" || k === "unread").map(([, l]) => t(ctx.locale, l))} />}>
-      <InboxBody ctx={ctx} ws={ws} sp={sp} filter={filter} status={status} all={all} base={base} href={href} />
-    </Suspense>
+    <div className="q-inbox">
+      <div className="q-card main">
+        <Suspense fallback={<SideSkeleton locale={L} filters={filters.map(([, l]) => t(L, l))} />}>
+          <Side ctx={ctx} sp={sp} filter={filter} filters={filters} href={href} />
+        </Suspense>
+        <section className="q-list" aria-label={t(L, "console.inbox.listLabel")}>
+          <div className="q-list-head">
+            <nav className="q-tabs fill" aria-label={t(L, "console.inbox.statusLabel")}>
+              {STATUSES.map(([k, key]) => (
+                <Link key={k} href={href({ s: k, c: undefined })} className="q-tab" aria-current={status === k ? "page" : undefined}>
+                  {status === k ? <Suspense key={listKey} fallback={t(L, key)}><TabCount ctx={ctx} sp={sp} filter={filter} status={status} label={t(L, key)} /></Suspense> : t(L, key)}
+                </Link>
+              ))}
+            </nav>
+            <form action={base} role="search">
+              <input type="hidden" name="f" value={filter} /><input type="hidden" name="s" value={status} />
+              {sp.w && <input type="hidden" name="w" value={sp.w} />}
+              <label className="q-search">
+                <Icon name="search" />
+                <span className="sr-only">{t(L, "common.search")}</span>
+                <input key={sp.q ?? ""} name="q" defaultValue={sp.q ?? ""} placeholder={t(L, "console.inbox.searchPlaceholder")} />
+              </label>
+            </form>
+          </div>
+          <Suspense key={listKey} fallback={<Late><InboxListSkeleton locale={L} /></Late>}>
+            <List ctx={ctx} sp={sp} filter={filter} status={status} href={href} />
+          </Suspense>
+        </section>
+        <Suspense key={sp.c ?? ""} fallback={sp.c ? <Late><ConversationSkeleton locale={L} /></Late> : null}>
+          <Conversation ctx={ctx} ws={ws} sp={sp} />
+        </Suspense>
+      </div>
+      {sp.c && (
+        <Suspense key={sp.c} fallback={<Late><div className="q-card q-panel-card"><ContactPanelSkeleton locale={L} /></div></Late>}>
+          <Panel ctx={ctx} ws={ws} sp={sp} href={href} />
+        </Suspense>
+      )}
+    </div>
   );
 }
 
 type Ctx = Awaited<ReturnType<typeof requireAccount>>;
-async function InboxBody({ ctx, ws, sp, filter, status, all, base, href }: { ctx: Ctx; ws: string; sp: SP; filter: Filter; status: Status; all: boolean; base: string; href: (o: Partial<SP>) => string }) {
-  const [rows, cnt, widgets, members, detail] = await Promise.all([
-    listConversations(ctx, { filter, status, widget: sp.w ?? null, q: sp.q ?? null }),
-    counts(ctx),
-    widgetsOf(ctx),
-    membersOf(ctx),
-    sp.c ? conversationDetail(ctx, sp.c) : Promise.resolve(null),
-  ]);
+type Href = (o: Partial<SP>) => string;
+// 한 요청 안에서 여러 경계가 같은 조회를 나눠 쓴다
+const rowsOf = cache((ctx: Ctx, filter: Filter, status: Status, widget: string | null, q: string | null) => listConversations(ctx, { filter, status, widget, q }));
+const widgetsC = cache(widgetsOf);
+const membersC = cache(membersOf);
+const detailC = cache(conversationDetail);
+const nameIn = (members: Awaited<ReturnType<typeof membersOf>>) => (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? null; };
+
+async function Side({ ctx, sp, filter, filters, href }: { ctx: Ctx; sp: SP; filter: Filter; filters: [Filter, string][]; href: Href }) {
+  const [cnt, widgets] = await Promise.all([counts(ctx), widgetsC(ctx)]);
   // 파비콘이 없거나 오래된 위젯은 응답 뒤에 받아 둔다(다음 화면부터 보인다)
   after(async () => {
     for (const w of widgets) {
@@ -66,95 +106,94 @@ async function InboxBody({ ctx, ws, sp, filter, status, all, base, href }: { ctx
     }
   });
   const L = ctx.locale;
-  const nameOf = (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? null; };
-
   return (
-    <div className="q-inbox">
-      <div className="q-card main">
-        <aside className="q-side" aria-label={t(L, "console.inbox.filtersLabel")}>
-          <h1>{t(L, "console.inbox.title")}</h1>
-          <div className="q-side-group">
-            {FILTERS.filter(([k]) => all || k === "mine" || k === "unread").map(([k, label]) => (
-              <Link key={k} href={href({ f: k, c: undefined })} className="q-nav-item" aria-current={filter === k ? "page" : undefined}>
-                <span>{t(L, label)}</span>{cnt[k] ? <span className="n">{cnt[k]}</span> : null}
-              </Link>
-            ))}
-          </div>
-          {widgets.length > 0 && <>
-            <div className="q-side-label">{t(L, "console.inbox.widgetsLabel")}</div>
-            <div className="q-side-group">
-              <Link href={href({ w: undefined, c: undefined })} className="q-nav-item" aria-current={!sp.w ? "page" : undefined}><span className="q-fav all" aria-hidden="true"><Icon name="inbox" /></span><span>{t(L, "console.inbox.allWidgets")}</span></Link>
-              {widgets.map((w) => (
-                <Link key={w.id} href={href({ w: w.id, c: undefined })} className="q-nav-item" aria-current={sp.w === w.id ? "page" : undefined}>
-                  <SiteIcon src={w.favicon} name={w.name} /><span>{w.name}</span>{cnt.byWidget[w.id] ? <span className="n">{cnt.byWidget[w.id]}</span> : null}
-                </Link>
-              ))}
-            </div>
-          </>}
-        </aside>
-
-        <section className="q-list" aria-label={t(L, "console.inbox.listLabel")}>
-          <div className="q-list-head">
-            <nav className="q-tabs fill" aria-label={t(L, "console.inbox.statusLabel")}>
-              {STATUSES.map(([k, key]) => { const label = t(L, key); return <Link key={k} href={href({ s: k, c: undefined })} className="q-tab" aria-current={status === k ? "page" : undefined}>{status === k && rows.length ? <span className="q-num">{label} {rows.length}</span> : label}</Link>; })}
-            </nav>
-            <form action={base} role="search">
-              <input type="hidden" name="f" value={filter} /><input type="hidden" name="s" value={status} />
-              {sp.w && <input type="hidden" name="w" value={sp.w} />}
-              <label className="q-search">
-                <Icon name="search" />
-                <span className="sr-only">{t(L, "common.search")}</span>
-                <input name="q" defaultValue={sp.q ?? ""} placeholder={t(L, "console.inbox.searchPlaceholder")} />
-              </label>
-            </form>
-          </div>
-          <div className="q-list-body">
-            {rows.length === 0 && <p className="q-empty">{sp.q ? t(L, "console.inbox.noResults") : t(L, "console.common.noConversations")}</p>}
-            {rows.map((r) => {
-              const unread = r.operator_unread_count > 0;
-              const assignee = r.assignee_account_id ? nameOf(r.assignee_account_id) ?? t(L, "console.common.assignee") : t(L, "console.common.unassigned");
-              return (
-                <Link key={r.id} href={href({ c: r.id })} className={`q-item${unread ? " unread" : ""}`} aria-current={sp.c === r.id ? "true" : undefined}>
-                  <span className="q-av" aria-hidden="true">{initial(r.contact_label)}</span>
-                  <span className="q-item-body">
-                    <span className="q-item-top">
-                      <span className="who">{r.contact_label}</span>
-                      {r.widget_key && <span className="src">{r.widget_key}</span>}
-                      <span className="when">{fmtShort(r.last_message_at, L)}</span>
-                    </span>
-                    <span className="q-item-pv">
-                      <span>{r.last_message_sender === "operator" ? t(L, "console.inbox.previewMe", { preview: r.last_message_preview ?? "" }) : r.last_message_preview ?? ""}</span>
-                      {unread && <span className="q-dot" aria-label={tn(L, "console.inbox.unreadCount", r.operator_unread_count)} />}
-                    </span>
-                    <span className="q-item-meta">{r.source === "channeltalk" ? t(L, "console.inbox.metaMigrated", { assignee }) : assignee}</span>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-
-        {detail ? (
-          <ConversationView
-            ws={ws}
-            locale={L}
-            detail={detail}
-            members={members}
-            me={ctx.account.id}
-            perms={{ reply: ctx.can("conversation.reply"), note: ctx.can("conversation.note"), assign: ctx.can("conversation.assign"), status: ctx.can("conversation.status") }}
-          />
-        ) : (
-          <div className="q-empty-page">{sp.c ? t(L, "console.inbox.notFound") : t(L, "console.inbox.selectConversation")}</div>
-        )}
+    <aside className="q-side" aria-label={t(L, "console.inbox.filtersLabel")}>
+      <h1>{t(L, "console.inbox.title")}</h1>
+      <div className="q-side-group">
+        {filters.map(([k, label]) => (
+          <Link key={k} href={href({ f: k, c: undefined })} className="q-nav-item" aria-current={filter === k ? "page" : undefined}>
+            <span>{t(L, label)}</span>{cnt[k] ? <span className="n">{cnt[k]}</span> : null}
+          </Link>
+        ))}
       </div>
-
-      {detail?.contact && (
-        <div className="q-card q-panel-card">
-          <ContactPanel locale={L} ws={ws} contact={detail.contact} currentConversation={detail.conversation.id}
-            conversation={{ widget: detail.conversation.widget_key ?? widgets.find((w) => w.id === detail.conversation.widget_id)?.name ?? null, page: detail.conversation.page_url, startedAt: detail.conversation.created_at, assignee: nameOf(detail.conversation.assignee_account_id) }}
-            canEdit={ctx.can("contact.edit")} canPii={ctx.can("contact.pii.read")} inboxHref={(c) => href({ c })} />
+      {widgets.length > 0 && <>
+        <div className="q-side-label">{t(L, "console.inbox.widgetsLabel")}</div>
+        <div className="q-side-group">
+          <Link href={href({ w: undefined, c: undefined })} className="q-nav-item" aria-current={!sp.w ? "page" : undefined}><span className="q-fav all" aria-hidden="true"><Icon name="inbox" /></span><span>{t(L, "console.inbox.allWidgets")}</span></Link>
+          {widgets.map((w) => (
+            <Link key={w.id} href={href({ w: w.id, c: undefined })} className="q-nav-item" aria-current={sp.w === w.id ? "page" : undefined}>
+              <SiteIcon src={w.favicon} name={w.name} /><span>{w.name}</span>{cnt.byWidget[w.id] ? <span className="n">{cnt.byWidget[w.id]}</span> : null}
+            </Link>
+          ))}
         </div>
-      )}
+      </>}
+    </aside>
+  );
+}
+
+async function TabCount({ ctx, sp, filter, status, label }: { ctx: Ctx; sp: SP; filter: Filter; status: Status; label: string }) {
+  const rows = await rowsOf(ctx, filter, status, sp.w ?? null, sp.q ?? null);
+  return rows.length ? <span className="q-num">{label} {rows.length}</span> : <>{label}</>;
+}
+
+async function List({ ctx, sp, filter, status, href }: { ctx: Ctx; sp: SP; filter: Filter; status: Status; href: Href }) {
+  const [rows, members] = await Promise.all([rowsOf(ctx, filter, status, sp.w ?? null, sp.q ?? null), membersC(ctx)]);
+  const L = ctx.locale;
+  const nameOf = nameIn(members);
+  return (
+    <div className="q-list-body">
+      {rows.length === 0 && <p className="q-empty">{sp.q ? t(L, "console.inbox.noResults") : t(L, "console.common.noConversations")}</p>}
+      {rows.map((r) => {
+        const unread = r.operator_unread_count > 0;
+        const assignee = r.assignee_account_id ? nameOf(r.assignee_account_id) ?? t(L, "console.common.assignee") : t(L, "console.common.unassigned");
+        return (
+          <Link key={r.id} href={href({ c: r.id })} className={`q-item${unread ? " unread" : ""}`} aria-current={sp.c === r.id ? "true" : undefined}>
+            <span className="q-av" aria-hidden="true">{initial(r.contact_label)}</span>
+            <span className="q-item-body">
+              <span className="q-item-top">
+                <span className="who">{r.contact_label}</span>
+                {r.widget_key && <span className="src">{r.widget_key}</span>}
+                <span className="when">{fmtShort(r.last_message_at, L)}</span>
+              </span>
+              <span className="q-item-pv">
+                <span>{r.last_message_sender === "operator" ? t(L, "console.inbox.previewMe", { preview: r.last_message_preview ?? "" }) : r.last_message_preview ?? ""}</span>
+                {unread && <span className="q-dot" aria-label={tn(L, "console.inbox.unreadCount", r.operator_unread_count)} />}
+              </span>
+              <span className="q-item-meta">{r.source === "channeltalk" ? t(L, "console.inbox.metaMigrated", { assignee }) : assignee}</span>
+            </span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+async function Conversation({ ctx, ws, sp }: { ctx: Ctx; ws: string; sp: SP }) {
+  const L = ctx.locale;
+  if (!sp.c) return <div className="q-empty-page">{t(L, "console.inbox.selectConversation")}</div>;
+  const [detail, members] = await Promise.all([detailC(ctx, sp.c), membersC(ctx)]);
+  if (!detail) return <div className="q-empty-page">{t(L, "console.inbox.notFound")}</div>;
+  return (
+    <ConversationView
+      ws={ws}
+      locale={L}
+      detail={detail}
+      members={members}
+      me={ctx.account.id}
+      perms={{ reply: ctx.can("conversation.reply"), note: ctx.can("conversation.note"), assign: ctx.can("conversation.assign"), status: ctx.can("conversation.status") }}
+    />
+  );
+}
+
+async function Panel({ ctx, ws, sp, href }: { ctx: Ctx; ws: string; sp: SP; href: Href }) {
+  const [detail, members, widgets] = await Promise.all([detailC(ctx, sp.c!), membersC(ctx), widgetsC(ctx)]);
+  if (!detail?.contact) return null;
+  const nameOf = nameIn(members);
+  return (
+    <div className="q-card q-panel-card">
+      <ContactPanel locale={ctx.locale} ws={ws} contact={detail.contact} currentConversation={detail.conversation.id}
+        conversation={{ widget: detail.conversation.widget_key ?? widgets.find((w) => w.id === detail.conversation.widget_id)?.name ?? null, page: detail.conversation.page_url, startedAt: detail.conversation.created_at, assignee: nameOf(detail.conversation.assignee_account_id) }}
+        canEdit={ctx.can("contact.edit")} canPii={ctx.can("contact.pii.read")} inboxHref={(c) => href({ c })} />
     </div>
   );
 }

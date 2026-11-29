@@ -32,8 +32,9 @@ export default async function Contacts({ params, searchParams }: { params: Promi
   const ctx = await requireAccount(ws, `/console/${ws}/contacts`);
   if (!ctx.can("contact.read")) return <div className="q-card q-shell"><div className="q-empty-page">{t(ctx.locale, "console.contacts.noPermission")}</div></div>;
 
+  // 필터를 바꿀 때는 key 를 두지 않아 이전 결과가 새 결과로 바로 바뀐다(필터 열이 조회 결과로 그려지므로 통째로 비우면 깜빡인다)
   return (
-    <Suspense key={JSON.stringify(sp)} fallback={<ContactsFallback locale={ctx.locale} />}>
+    <Suspense fallback={<ContactsFallback locale={ctx.locale} />}>
       <ContactsBody ws={ws} sp={sp} ctx={ctx} />
     </Suspense>
   );
