@@ -77,9 +77,12 @@ python3 design/snapshot/stamp.py --check
 | SkeletonSettings | 설정 화면 불러오는 중(모든 설정 화면 공통) | settings/loading.tsx (새로 만듦) | /console/:ws/settings/* |
 | SkeletonWidgetHome | 위젯 홈 불러오는 중. 머리까지 그린 것은 w.js 패널이 iframe 을 그리기 전 모습 | WidgetApp.tsx, loader/w.js | /w/:ws/:widget, /w.js |
 | SkeletonWidgetChat | 위젯 문의 열 때 대화 불러오는 중 | WidgetApp.tsx | /w/:ws/:widget |
-| Landing | quiry.me 첫 화면(서비스 소개, 붙이는 법, 기능, 도입 문의) | src/app/page.tsx | / |
+| Landing | quiry.me 첫 화면(이어지는 대화 이야기, 설치, 내 AI, 자주 묻는 질문, 위젯 열기) | src/app/page.tsx | / |
+| LandingMotion | 랜딩 인터랙션과 모션 가이드(구현 기준은 Landing 보드 스크립트) | src/app/page.tsx, 랜딩 모션 클라이언트 컴포넌트 | / |
 | Login | 콘솔 로그인 | src/app/login/ | /login |
 | LoginSent | 로그인 링크 메일을 보낸 뒤 | src/app/login/ | /login (보낸 뒤) |
+| WorkspacePick | 콘솔 워크스페이스 선택(둘 이상일 때) | src/app/console/page.tsx | /console |
+| WorkspaceNone | 들어갈 워크스페이스가 없을 때 | src/app/console/page.tsx | /console |
 
 ## 시안을 읽을 때 지켜야 할 것
 

@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>랜딩 인터랙션과 모션 가이드</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.mg{--paper:#FBF6EC;--paper2:#F4EDDF;--ink:#0B1020;--sub:#5B6172;--line:#E8E0D0;--p:#344FE0;
+  --c-yellow:#FCE7A1;--c-pink:#F8CFE0;--c-sky:#C7E6F8;--c-mint:#BFEBDF;--c-purple:#D9CEF5;--c-orange:#FCD3AE;--c-blue:#C3D0FB;
+  --ease-out:cubic-bezier(.2,.8,.2,1);--ease-io:cubic-bezier(.65,0,.35,1);
+  min-height:100%;background:var(--paper);color:var(--ink);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased;word-break:keep-all}
+.mg *{box-sizing:border-box}
+.mg :where(h1,h2,h3,p,ul,ol,dl,dd){margin:0;padding:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 60px}
+.top{padding:80px 0 56px;border-bottom:1.5px solid var(--line)}
+.top .k{font-size:14px;color:var(--sub)}
+.top h1{margin-top:12px;font-size:56px;line-height:1.15;letter-spacing:-.03em;font-weight:700}
+.top p{margin-top:18px;max-width:760px;font-size:18px;color:var(--sub)}
+.sec{padding:64px 0;border-bottom:1.5px solid var(--line)}
+.sec h2{font-size:32px;letter-spacing:-.02em;font-weight:700}
+.sec > .wrap > p.d{margin-top:10px;max-width:760px;color:var(--sub)}
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:28px}
+.rule{padding:22px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.rule b{display:block;font-size:18px;font-weight:700}
+.rule p{margin-top:8px;font-size:15px;color:var(--sub)}
+table{width:100%;margin-top:24px;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line);font-size:15px}
+th,td{padding:14px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:var(--paper2);font-weight:700;font-size:14px;color:var(--sub)}
+tr:last-child td{border-bottom:0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;background:var(--paper2);padding:1px 6px;border-radius:6px}
+.list{display:flex;flex-direction:column;gap:20px;margin-top:28px}
+.item{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:32px;padding:28px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.item .no{font-size:13px;color:var(--sub)}
+.item h3{margin-top:6px;font-size:22px;line-height:1.35;font-weight:700;letter-spacing:-.01em}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tags span{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;background:var(--paper2);font-size:13px}
+.demo{position:relative;margin-top:18px;height:120px;border-radius:16px;background:var(--bg,var(--paper2));overflow:hidden;display:flex;align-items:center;justify-content:center;gap:14px}
+dl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px 16px;font-size:15px}
+dt{color:var(--sub)}
+dd b{font-weight:700}
+.new{display:inline-flex;align-items:center;height:22px;padding:0 8px;margin-left:6px;border-radius:999px;background:var(--p);color:#fff;font-size:12px;vertical-align:2px}
+/* 데모: 순수 CSS 반복 재생 */
+.d-stk{width:56px;height:56px;border-radius:50%;border:4px solid #fff;box-shadow:0 8px 18px -8px rgba(40,30,10,.35);display:block}
+.d-stk img{width:100%;height:100%;object-fit:contain;padding:8%}
+.d-hop{animation:dhop 3.2s linear infinite}
+.d-hop.b{animation-delay:1.1s}.d-hop.c{animation-delay:2.2s}
+@keyframes dhop{0%,24%,100%{transform:translateY(0) scale(1,1)}3%{transform:translateY(2px) scale(1.06,.92)}10%{transform:translateY(-14px) scale(.96,1.05)}17%{transform:translateY(0) scale(1.07,.9)}21%{transform:translateY(-3px) scale(.99,1.01)}}
+.d-thread{position:absolute;inset:0;width:100%;height:100%}
+.d-thread path{fill:none;stroke:var(--p);stroke-width:4;stroke-linecap:round;stroke-dasharray:520;animation:ddraw 3.6s var(--ease-io) infinite}
+@keyframes ddraw{0%{stroke-dashoffset:520}55%,100%{stroke-dashoffset:0}}
+.d-wob{animation:dwob 3.6s var(--ease-out) infinite;transform-origin:50% 50%}
+@keyframes dwob{0%,60%{transform:none}66%{transform:translateY(-10px)}72%{transform:translateY(6px)}78%{transform:translateY(-3px)}84%,100%{transform:none}}
+.d-rev{font-size:26px;font-weight:700;letter-spacing:-.02em;background:linear-gradient(90deg,var(--ink) 50%,rgba(11,16,32,.2) 50%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:drev 3.2s var(--ease-io) infinite}
+@keyframes drev{0%{background-position:100% 0}50%,100%{background-position:0 0}}
+.d-type{display:flex;gap:6px;padding:14px 16px;border-radius:18px 18px 18px 6px;background:#fff}
+.d-type span{width:8px;height:8px;border-radius:50%;background:var(--sub);animation:dtype 1s infinite var(--ease-io)}
+.d-type span:nth-child(2){animation-delay:.15s}.d-type span:nth-child(3){animation-delay:.3s}
+@keyframes dtype{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+.d-la{position:relative;width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px var(--line),0 10px 24px -10px rgba(20,30,80,.45);display:flex;align-items:center;justify-content:center}
+.d-la img{width:40px;height:40px;border-radius:50%}
+.d-la i{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#fff;color:var(--p);box-shadow:0 0 0 1.6px var(--p);font-size:12px;font-style:normal;line-height:20px;text-align:center;animation:dpop 2.4s var(--ease-out) infinite}
+@keyframes dpop{0%,20%{transform:scale(0)}30%{transform:scale(1.35)}36%{transform:scale(.92)}42%,100%{transform:scale(1)}}
+.d-ring{position:relative;width:52px;height:52px;border-radius:50%;background:var(--p)}
+.d-ring::after{content:"";position:absolute;inset:0;border-radius:50%;animation:dring 2s var(--ease-out) infinite}
+@keyframes dring{0%{box-shadow:0 0 0 0 rgba(52,79,224,.55)}70%,100%{box-shadow:0 0 0 22px rgba(52,79,224,0)}}
+.d-slide{width:120px;height:72px;border-radius:12px;background:#fff;box-shadow:0 18px 30px -18px rgba(20,30,80,.4);animation:dslide 3.2s var(--ease-out) infinite}
+.d-slide.r{animation-name:dslider}
+@keyframes dslide{0%{opacity:0;transform:translateX(56px)}25%,100%{opacity:1;transform:none}}
+@keyframes dslider{0%{opacity:0;transform:translateX(-56px)}25%,100%{opacity:1;transform:none}}
+.d-mask{overflow:hidden;font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.d-mask span{display:inline-block;animation:dmask 3s var(--ease-out) infinite}
+@keyframes dmask{0%{transform:translateY(110%)}30%,100%{transform:none}}
+.check{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 32px;margin-top:24px;list-style:none;font-size:15px}
+.check li{padding-left:26px;position:relative}
+.check li::before{content:"";position:absolute;left:0;top:5px;width:14px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--sub)}
+@media (prefers-reduced-motion:reduce){.mg *{animation:none!important}}
+@media (max-width:960px){.rules{grid-template-columns:minmax(0,1fr)}.item{grid-template-columns:minmax(0,1fr)}.check{grid-template-columns:minmax(0,1fr)}.top h1{font-size:36px}table{display:block;overflow-x:auto}}
+</style>
+</helmet>
+<div class="mg">
+  <header class="top">
+    <div class="wrap">
+      <p class="k">사이트와 로그인 · quiry.me 랜딩 · 2026-11-29</p>
+      <h1>랜딩 인터랙션과 모션 가이드</h1>
+      <p>움직임 이름은 팀 UIUX 사전(uxwoodytips)을 그대로 씁니다. 실제 움직임은 랜딩 보드를 재생해서 확인할 수 있고, 보드 스크립트가 구현 기준입니다. 아래 작은 데모는 반복 재생입니다.</p>
+    </div>
+  </header>
+
+  <section class="sec" aria-labelledby="g1">
+    <div class="wrap">
+      <h2 id="g1">원칙</h2>
+      <div class="rules">
+        <div class="rule"><b>이야기를 따라 움직인다</b><p>스크롤이 곧 시간입니다. 파란 실이 고객이 떠난 뒤의 시간을 따라 그어지고, 장면은 실이 닿을 때 들어옵니다.</p></div>
+        <div class="rule"><b>손에 반응한다</b><p>실, 동물 스티커, 버튼은 포인터와 클릭에 답합니다. 누를 수 없는 것은 반응하지 않습니다.</p></div>
+        <div class="rule"><b>계속 움직이는 건 하나</b><p>쉬지 않고 움직이는 건 동물 스티커뿐입니다. 나머지는 한 번 등장하고 멈춥니다.</p></div>
+        <div class="rule"><b>줄이기 설정을 따른다</b><p>prefers-reduced-motion 이면 모두 멈춘 완성 상태로 보입니다. 실은 다 그어진 채, 글자는 처음부터 진하게.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="g2">
+    <div class="wrap">
+      <h2 id="g2">움직임 값</h2>
+      <p class="d">같은 성격의 움직임은 같은 값을 씁니다. UI 상태(눌림, 포커스, 열고 닫기)에는 스프링을 쓰지 않습니다.</p>
+      <table>
+        <thead><tr><th>이름</th><th>값</th><th>쓰는 곳</th></tr></thead>
+        <tbody>
+          <tr><td>이즈 아웃</td><td><code>cubic-bezier(.2,.8,.2,1)</code> 600~800ms</td><td>등장, 슬라이드, 페이드 업, 마스크 리빌</td></tr>
+          <tr><td>이즈 인아웃</td><td><code>cubic-bezier(.65,0,.35,1)</code> 900~1100ms</td><td>하이라이트 칠하기, 타이핑 점</td></tr>
+          <tr><td>스프링 (장식 전용)</td><td>720ms, 찌그러짐 <code>scale(1.06,.92)</code> 뒤 최고점 10~20px, 착지 한 번 더 튐</td><td>동물 스티커, 메일 도착, 배지</td></tr>
+          <tr><td>스태거</td><td>스티커 70ms, 제목 줄 120ms, 마지막 띠 동물 85ms</td><td>히어로 진입, 마지막 띠 웨이브</td></tr>
+          <tr><td>거리</td><td>페이드 업 16~28px, 슬라이드 56px</td><td>장면, AI 대화</td></tr>
+          <tr><td>실 물리</td><td>원위치 스프링 <code>K .045</code>, 이웃 결합 <code>C .32</code>, 감쇠 <code>D .86</code>, 점 간격 26px, 포인터 반경 130px(최대 약 24px 밀림), 끌기 최대 90px</td><td>파란 실</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="g3">
+    <div class="wrap">
+      <h2 id="g3">인터랙션</h2>
+      <div class="list">
+
+        <div class="item">
+          <div>
+            <p class="no">1 · 시그니처</p>
+            <h3>파란 실: 그어지고, 출렁이고, 당겨진다</h3>
+            <div class="tags"><span>스크롤 진행 바(변형)</span><span>하이라이트</span><span>스프링</span><span>드래그</span></div>
+            <div class="demo" style="--bg:var(--c-sky)"><svg class="d-thread" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true"><path d="M20 40 C80 30 140 50 200 36 C250 28 280 44 280 70 L280 110"></path></svg></div>
+          </div>
+          <dl>
+            <dt>어디</dt><dd>제목 "대화는 이어져야 합니다" 밑줄에서 시작해 오른쪽 여백을 따라 내려가 장면 1, 2, 3을 잇는 한 줄. 1440 이상에서만.</dd>
+            <dt>그어짐</dt><dd>화면 높이 72% 지점까지 온 만큼 실이 그어집니다(<code>stroke-dashoffset</code>). 첫 화면에서는 밑줄이 왼쪽부터 0.9초 동안 그어집니다. 실이 장면 그림에 닿으면 이음 점이 한 번 커졌다 돌아옵니다.</dd>
+            <dt>물리</dt><dd>실을 26px 간격 점들의 질점-스프링 줄로 계산합니다. 각 점은 원래 자리로 당겨지고 이웃 점과 이어져 있어 부드럽게 휩니다. 포인터가 130px 안에 오면 실이 밀려나고, 빠르게 스크롤하면 관성으로 출렁였다가 제자리로 돌아옵니다. 가만히 있을 때도 아주 약하게 숨 쉬듯 흔들립니다.</dd>
+            <dt>손</dt><dd>그어진 부분을 잡고 끌면(데스크톱) 최대 90px까지 늘어나고, 놓으면 스프링으로 튕겨 돌아갑니다. 누를 수 있는 범위는 실에서 22px 안.</dd>
+            <dt>줄일 때</dt><dd>움직임 줄이기: 다 그어진 정지 상태. 1440 미만: 여백 실 대신 제목 밑 파란 밑줄만, 장면 사이 실은 정지 그림. 터치 기기: 끌기 없음.</dd>
+          </dl>
+        </div>
+
+        <div class="item">
+          <div>
+            <p class="no">2</p>
+            <h3>동물 스티커가 가끔 살짝 튄다</h3>
+            <div class="tags"><span>스프링</span><span>가변 보상</span><span>버튼 상태 - 호버</span></div>
+            <div class="demo" style="--bg:var(--c-yellow)">
+              <span class="d-stk d-hop" style="background:var(--c-orange)"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></span>
+              <span class="d-stk d-hop b" style="background:var(--c-sky)"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>
+              <span class="d-stk d-hop c" style="background:var(--c-blue)"><img src="/_blob/0e653927ce9f3a52d066de2d502ca7f5" alt=""></span>
+            </div>
+          </div>
+          <dl>
+            <dt>언제</dt><dd>2.6~5.2초마다 화면 안에 보이는 스티커 하나를 무작위로 골라 튀깁니다. 같은 스티커를 연달아 고르지 않고, 포인터가 올라간 스티커는 건너뜁니다.</dd>
+            <dt>움직임</dt><dd>살짝 찌그러졌다가(<code>scale(1.06,.92)</code>) 10~16px 솟고, 착지할 때 한 번 더 작게 튑니다. 720ms. 원래 기울기(<code>--r</code>)는 그대로 둡니다.</dd>
+            <dt>손</dt><dd>호버: 반대로 기울며 6px 들림. 클릭: 18px로 크게 한 번 튐.</dd>
+            <dt>왜</dt><dd>예측할 수 없는 작은 움직임이 페이지에 머무르게 합니다. 대신 한 번에 하나, 몇 초에 한 번으로 묶어 읽기를 방해하지 않게 합니다.</dd>
+          </dl>
+        </div>
+
+        <div class="item">
+          <div>
+            <p class="no">3</p>
+            <h3>첫 화면: 스티커가 먼저, 제목이 뒤따라</h3>
+            <div class="tags"><span>스태거</span><span>마스크 리빌</span><span>페이드 업</span></div>
+            <div class="demo"><p class="d-mask"><span>대화는 이어져야 합니다</span></p></div>
+          </div>
+          <dl>
+            <dt>순서</dt><dd>스티커와 말풍선이 70ms 간격으로 0에서 커지며 튀어나옵니다(스프링). 제목은 줄마다 아래 선에서 밀려 올라오고(마스크 리빌, 760ms, 줄 사이 120ms), 설명과 버튼이 페이드 업으로 따라옵니다.</dd>
+            <dt>원칙</dt><dd>제목은 연출 전에도 읽혀야 합니다. 초기 숨김은 스크립트가 붙인 뒤에만 걸고, 스크립트가 없으면 처음부터 다 보입니다.</dd>
+          </dl>
+        </div>
+
+        <div class="item">
+          <div>
+            <p class="no">4 · 이야기</p>
+            <h3>장면이 실을 따라 하나씩 들어온다</h3>
+            <div class="tags"><span>슬라이드</span><span>페이드 업</span><span>스프링</span><span>배지</span><span>닷</span></div>
+            <div class="demo" style="--bg:var(--c-pink)"><span class="d-slide"></span><span class="d-slide r"></span></div>
+          </div>
+          <dl>
+            <dt>등장</dt><dd>장면이 35% 보이면 그림 판은 바깥쪽에서 56px 미끄러져 들어오고(좌우 교차), 글은 0.12초 늦게 페이드 업. 단계 칩(1 편하게 묻기 등)이 한 번 살짝 커지고, 판 위 동물이 튑니다.</dd>
+            <dt>장면 1</dt><dd>위젯 화면이 들어온 뒤 수달이 튑니다. "창을 닫는다"는 문장은 그대로 읽히게 둡니다.</dd>
+            <dt>장면 2</dt><dd>메일 화면이 위에서 떨어지듯 도착하고(90px, 스프링 착지), 0.8초 뒤 문자 카드가 오른쪽 아래에서 올라와 겹치고, 1초 뒤 판 왼쪽 위에 "새 답변 1" 배지가 팝. 고객이 남긴 연락처(메일, 문자)로 같은 답이 간다는 걸 보여 줍니다.</dd>
+            <dt>장면 3</dt><dd>다시 연 위젯 화면이 들어옵니다. 구현 때는 화면 속 새 답변 점(닷)에 한 번 맥박을 줍니다.</dd>
+          </dl>
+        </div>
+
+        <div class="item">
+          <div>
+            <p class="no">5</p>
+            <h3>큰 글자 목록이 읽는 줄만 진해진다</h3>
+            <div class="tags"><span>텍스트 리빌</span><span>하이라이트</span></div>
+            <div class="demo" style="--bg:var(--c-pink)"><p class="d-rev">답을 기다리다 나간 고객도</p></div>
+          </div>
+          <dl>
+            <dt>움직임</dt><dd>분홍 띠의 각 줄은 흐린 상태로 있다가 화면 가운데 띠(위아래 38% 안쪽)를 지날 때만 진해집니다(0.5초). 지나가면 다시 흐려져 지금 읽는 줄이 하나만 남습니다.</dd>
+            <dt>끝</dt><dd>"놓치지 않습니다"가 다 보이면 파란색이 왼쪽부터 칠해지고(1.1초), 판다와 사슴이 차례로 튑니다.</dd>
+          </dl>
+        </div>
+
+        <div class="item">
+          <div>
+            <p class="no">6</p>
+            <h3>설치: 복사하면 결과가 같이 반응한다</h3>
+            <div class="tags"><span>버튼 상태 - 성공</span><span>배지</span><span>버튼 상태 - 호버</span></div>
+            <div class="demo" style="--bg:#DCEDB6"><span class="d-la"><img src="/_blob/90e22116ed7319f3cdc05c61b3dd051a" alt=""><i>2</i></span></div>
+          </div>
+          <dl>
+            <dt>복사</dt><dd>복사 버튼을 누르면 1.6초 동안 "복사됨"(민트)으로 바뀌고, 오른쪽 예시의 로고 버튼 배지 "2"가 다시 팝(0에서 1.35배 거쳐 제자리). 복사한 코드가 무엇을 만드는지 바로 이어서 보여 줍니다.</dd>
+            <dt>테마 색</dt><dd>색 동그라미에 올리거나 누르면 3px 들리고, 인사말 카드의 "새 문의하기" 버튼이 그 색으로 바뀝니다(0.25초).</dd>
+          </dl>
+        </div>
+
+        <div class="item">
+          <div>
+            <p class="no">7</p>
+            <h3>내 AI 대화가 실제처럼 이어진다</h3>
+            <div class="tags"><span>스태거</span><span>페이드 업</span></div>
+            <div class="demo" style="--bg:#1b2238"><span class="d-type"><span></span><span></span><span></span></span></div>
+          </div>
+          <dl>
+            <dt>순서</dt><dd>구역이 40% 보이면 질문 말풍선이 올라오고, 0.45초 뒤 타이핑 점 세 개, 1.5초에 점이 사라지며 답 카드와 초안 카드가 0.38초 간격으로 올라옵니다. 한 번만.</dd>
+          </dl>
+        </div>
+
+        <div class="item">
+          <div>
+            <p class="no">8</p>
+            <h3>마지막 띠: 동물 웨이브와 위젯 버튼 맥박</h3>
+            <div class="tags"><span>스태거</span><span>피크엔드 법칙</span><span>스프링</span></div>
+            <div class="demo" style="--bg:var(--p)"><span class="d-ring"></span></div>
+          </div>
+          <dl>
+            <dt>움직임</dt><dd>띠가 절반 보이면 동물 10마리가 왼쪽부터 85ms 간격으로 튀어 파도를 만들고, 오른쪽 아래 위젯 버튼에 파란 고리가 두 번 퍼집니다.</dd>
+            <dt>왜</dt><dd>페이지의 마지막 인상을 기분 좋게 남기고, "오른쪽 아래 위젯에 물어보세요"라는 문장이 가리키는 곳을 눈으로 이어 줍니다.</dd>
+          </dl>
+        </div>
+
+        <div class="item">
+          <div>
+            <p class="no">9 · 공통</p>
+            <h3>버튼, 질문 펼침, 링크</h3>
+            <div class="tags"><span>버튼 상태 - 호버</span><span>버튼 상태 - 눌림</span><span>버튼 상태 - 포커스</span><span>아코디언</span></div>
+          </div>
+          <dl>
+            <dt>버튼</dt><dd>호버는 진한 파랑(0.15초), 눌림은 1px 내려감, 포커스 링은 기다리지 않고 바로. 바운스 없음.</dd>
+            <dt>질문</dt><dd>자주 묻는 질문은 높이가 0.28초 이즈 아웃으로 펼쳐지고 화살표가 뒤집힙니다.</dd>
+            <dt>링크</dt><dd>바닥 링크는 밑줄 색이 진해집니다.</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="g4">
+    <div class="wrap">
+      <h2 id="g4">구현 메모</h2>
+      <table>
+        <tbody>
+          <tr><td style="width:200px">기준 코드</td><td>랜딩 보드 스크립트(<code>componentDidMount</code>)에 전부 있습니다. 라이브러리 없이 Web Animations API, IntersectionObserver, requestAnimationFrame 만 씁니다. Next.js 에서는 클라이언트 컴포넌트 하나(<code>LandingMotion</code>)로 옮기면 됩니다.</td></tr>
+          <tr><td>성능</td><td>transform, opacity, stroke-dashoffset 만 움직입니다. 실 계산은 점 약 130개라 가볍지만, 실이 화면 밖이면 계산을 멈추도록 구현 때 보완합니다.</td></tr>
+          <tr><td>스크립트 없을 때</td><td>숨김 상태는 스크립트가 루트에 <code>m-on</code> 을 붙인 뒤에만 겁니다. 스크립트가 없거나 늦어도 모든 내용이 보입니다.</td></tr>
+          <tr><td>접근성</td><td>스티커, 실, 타이핑 점, 배지 장식은 <code>aria-hidden</code>. 움직임으로만 전하는 정보는 없습니다. 움직임 줄이기 설정이면 전부 끕니다.</td></tr>
+          <tr><td>모바일</td><td>960 미만: 장면은 한 단, 실 없음, 스티커 무작위 튐과 등장 연출은 유지, 포인터 반응과 끌기는 없음.</td></tr>
+        </tbody>
+      </table>
+      <ul class="check" aria-label="확인 목록">
+        <li>첫 화면에서 밑줄 실이 왼쪽부터 그어진다</li>
+        <li>포인터를 실 가까이 가져가면 밀려났다 돌아온다</li>
+        <li>빠르게 스크롤하면 실이 출렁였다 멈춘다</li>
+        <li>실을 잡아 끌었다 놓으면 튕겨 돌아온다</li>
+        <li>몇 초마다 스티커 하나가 튄다, 연달아 같은 것 아님</li>
+        <li>장면 2에서 메일이 떨어지고 배지가 뜬다</li>
+        <li>분홍 띠에서 지금 읽는 줄만 진하다</li>
+        <li>복사 버튼이 "복사됨"으로 바뀌고 배지가 팝한다</li>
+        <li>AI 구역에서 타이핑 점 뒤에 답이 올라온다</li>
+        <li>움직임 줄이기 켜면 전부 멈춘 완성 상태</li>
+      </ul>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":5140}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
