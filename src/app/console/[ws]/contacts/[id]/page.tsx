@@ -103,9 +103,11 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
       <div className="q-cd-body">
         <aside className="q-cd-side" aria-label={t(L, "console.common.customerDetails")}>
           <div className="q-cd-prof">
-            <span className="q-av xl" aria-hidden="true">{initial(contact.label)}</span>
+            <span className="q-av" aria-hidden="true">{initial(contact.label)}</span>
+            <div className="pt">
             <div><strong>{contact.label}</strong><small>{tn(L, "console.contactDetail.profileSummary", ov.kpi.total, { date: fmtShort(ov.firstSeen(contact.created_at), L) })}</small></div>
             <div className="q-chips"><span className="q-chip brand">{t(L, contact.source === "channeltalk" ? "console.common.channelTalk" : "console.common.widget")}</span>{contact.external_id && <span className="q-chip">{t(L, "console.contactDetail.registeredUser")}</span>}</div>
+            </div>
           </div>
 
           <section>

@@ -458,10 +458,11 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 .q-cd-top .end { margin-left: auto; display: flex; gap: 8px; }
 .q-cd-body { flex: 1; min-height: 0; display: flex; }
 .q-cd-side { flex: 0 0 340px; overflow-y: auto; border-right: var(--q-line-w) solid var(--q-line); padding: 24px 20px; display: flex; flex-direction: column; gap: 24px; }
-.q-cd-prof { display: flex; flex-direction: column; gap: 12px; }
-.q-cd-prof strong { display: block; font-size: var(--q-fs-screen); line-height: 1.3; }
-.q-cd-prof small { display: block; font-size: var(--q-fs-help); color: var(--q-ink-sub); }
-.q-av.xl { width: 56px; height: 56px; font-size: 20px; }
+.q-cd-prof { display: flex; align-items: flex-start; gap: 12px; }
+.q-cd-prof .q-av { width: 40px; height: 40px; font-size: 15px; }
+.q-cd-prof .pt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.q-cd-prof strong { display: block; font-size: 18px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-cd-prof small { display: block; font-size: 13px; color: var(--q-ink-sub); }
 .q-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .q-cd-h { display: flex; align-items: center; justify-content: space-between; }
 .q-cd-h a { font-weight: 400; }
