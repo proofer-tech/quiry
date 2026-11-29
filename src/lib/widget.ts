@@ -27,8 +27,8 @@ export async function loadWidget(wsSlug: string, widgetKey: string): Promise<Wid
   const k = `${wsSlug}/${widgetKey}`;
   const hit = cache.get(k);
   if (hit && Date.now() - hit.at < 60_000) return hit.v;
-  const ws = must(await db().from("workspaces").select("id,slug,name,theme,settings").eq("slug", wsSlug).maybeSingle()) as WidgetCtx["workspace"] | null;
-  if (!ws) throw new HttpError(404, "workspace_not_found");
+  const ws = must(await db().from("workspaces").select("*").eq("slug", wsSlug).maybeSingle()) as (WidgetCtx["workspace"] & { deleted_at?: string | null }) | null;
+  if (!ws || ws.deleted_at) throw new HttpError(404, "workspace_not_found"); // 삭제 예약된 워크스페이스는 위젯을 닫는다
   const w = must(await db().from("widgets").select("id,key,name,theme_override,settings,identity_secret,allowed_origins,favicon_origin,favicon_fetched_at").eq("workspace_id", ws.id).eq("key", widgetKey).maybeSingle()) as WidgetCtx["widget"] | null;
   if (!w) throw new HttpError(404, "widget_not_found");
   const v = { workspace: ws, widget: w };

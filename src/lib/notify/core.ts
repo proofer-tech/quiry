@@ -117,6 +117,8 @@ export async function deliver(n: NotificationRow, plans: DeliveryPlan[], deps: D
       status: res.status, attempts: 1, last_error: res.error ?? null, response_status: res.response_status ?? null, duration_ms: res.duration_ms ?? null, sent_at: res.status === "sent" ? new Date().toISOString() : null,
     }).eq("id", d.id);
     if (res.error === "subscription_gone" && p.subscriptionId) await db().from("subscriptions").update({ enabled: false }).eq("id", p.subscriptionId);
+    // disabled_at 은 30일 뒤 파기 기준(마이그레이션 20261129050000). 컬럼이 아직 없어도 구독 끄기는 위에서 끝난다
+    if (res.error === "subscription_gone" && p.subscriptionId) await db().from("subscriptions").update({ disabled_at: new Date().toISOString() }).eq("id", p.subscriptionId);
     results.push({ ...res, adapter: p.adapter.kind });
   }
   return results;

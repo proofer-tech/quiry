@@ -8,6 +8,8 @@ import { db } from "@/lib/db";
 import { logProcessing } from "@/lib/processing-log";
 import ContactEditor from "@/components/console/ContactEditor";
 import MergeButton from "@/components/console/MergeButton";
+import ConfirmDialog from "@/components/console/ConfirmDialog";
+import { deleteContact } from "../actions";
 import { deviceLabel, fmtFull, fmtShort, initial } from "@/components/console/fmt";
 import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
@@ -22,9 +24,9 @@ const ACT_ICON: Record<Activity["kind"], React.ComponentProps<typeof Icon>["name
 const watching = (d: { panel_open: boolean; last_active_at: string | null }) => d.panel_open && !!d.last_active_at && Date.now() - Date.parse(d.last_active_at) < 45_000;
 
 // 고객 상세: 왼쪽 프로필과 고객 정보, 오른쪽 개요/문의/활동
-export default async function ContactPage({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<{ tab?: string; edit?: string }> }) {
+export default async function ContactPage({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<{ tab?: string; edit?: string; e?: string }> }) {
   const { ws, id } = await params;
-  const { tab: tabParam, edit } = await searchParams;
+  const { tab: tabParam, edit, e } = await searchParams;
   const tab = TABS.some(([k]) => k === tabParam) ? tabParam! : "overview";
   const ctx = await requireAccount(ws, `/console/${ws}/contacts/${id}`);
   const L = ctx.locale;
@@ -92,10 +94,12 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         {live && <span className="q-chip success dot">{t(L, "console.common.viewing")}</span>}
         <span className="end">
           {ctx.can("contact.edit") && <Link href={`${base}?edit=1#contact-edit`} className="q-btn outline"><Icon name="pencil" />{t(L, "console.contactDetail.addNote")}</Link>}
+          {ctx.can("contact.delete") && <ConfirmDialog locale={L} trigger={t(L, "console.contactDetail.delete")} title={t(L, "console.contactDetail.deleteTitle")} body={t(L, "console.contactDetail.deleteBody")} confirm={t(L, "common.delete")} action={deleteContact.bind(null, ws, id)} />}
           {open && <Link href={inboxHref(open)} className="q-btn">{t(L, "console.contactDetail.openActive")}</Link>}
         </span>
       </header>
 
+      {e === "delete" && <p className="q-flash err" role="alert">{t(L, "console.contactDetail.deleteFailed")}</p>}
       <div className="q-cd-body">
         <aside className="q-cd-side" aria-label={t(L, "console.common.customerDetails")}>
           <div className="q-cd-prof">

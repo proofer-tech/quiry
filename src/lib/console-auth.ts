@@ -21,7 +21,7 @@ export type ConsoleCtx = {
   account: Account;
   /** 콘솔 화면 언어(accounts.locale). 화면 문구는 t(ctx.locale, key) 로만 읽는다 */
   locale: Locale;
-  workspace: { id: string; slug: string; name: string; theme: Record<string, unknown>; settings: Record<string, unknown>; owner_account_id: string | null };
+  workspace: { id: string; slug: string; name: string; theme: Record<string, unknown>; settings: Record<string, unknown>; owner_account_id: string | null; deleted_at: string | null };
   permissions: Set<string>;
   isOwner: boolean;
   can: (key: string) => boolean;
@@ -59,7 +59,7 @@ export async function requireAccount(wsSlug: string, next?: string): Promise<Con
     account = { ...account, email };
   }
 
-  const ws = must(await db().from("workspaces").select("id,slug,name,theme,settings,owner_account_id").eq("slug", wsSlug).maybeSingle()) as ConsoleCtx["workspace"] | null;
+  const ws = must(await db().from("workspaces").select("*").eq("slug", wsSlug).maybeSingle()) as ConsoleCtx["workspace"] | null;
   if (!ws) redirect("/console");
 
   // 첫 소유자 지정: 소유자가 비어 있고 OWNER_EMAIL 과 같으면

@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireAccount } from "@/lib/console-auth";
+import { deleteWorkspaceData, RETENTION } from "@/lib/privacy";
+import ConfirmDialog from "@/components/console/ConfirmDialog";
 import { unreadTotal } from "@/lib/console-data";
 import { t } from "@/lib/i18n";
 import { mergeTheme, themeCss } from "@/lib/theme";
@@ -17,6 +20,34 @@ export const dynamic = "force-dynamic";
 export default async function ConsoleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ ws: string }> }) {
   const { ws } = await params;
   const ctx = await requireAccount(ws, `/console/${ws}/inbox`);
+  // 삭제 예약된 워크스페이스: 30일 동안 내보내기와(소유자만) 바로 지우기만 보인다
+  if (ctx.workspace.deleted_at) {
+    const L0 = ctx.locale;
+    const when = new Date(Date.parse(ctx.workspace.deleted_at) + RETENTION.workspaceGraceDays * 86_400_000).toLocaleDateString(L0 === "en" ? "en-US" : "ko-KR");
+    async function deleteNow(f: FormData) {
+      "use server";
+      const c = await requireAccount(ws);
+      if (!c.workspace.deleted_at || !c.isOwner || String(f.get("typed") ?? "").trim() !== c.workspace.name) return;
+      await deleteWorkspaceData(c.workspace.id, c.account.id);
+      redirect("/console");
+    }
+    return (
+      <div className="qc"><div className="qc-main"><div className="q-card q-shell" style={{ padding: 32, display: "flex", flexDirection: "column", gap: 12, maxWidth: 560, margin: "48px auto" }}>
+        <h1>{t(L0, "settings.privacy.pendingTitle")}</h1>
+        <p>{t(L0, "settings.privacy.pendingBody", { date: when })}</p>
+        {ctx.can("workspace.export") && (
+          <div style={{ display: "flex", gap: 8 }}>
+            <a className="q-btn outline" href={`/api/console/${ws}/export`}>{t(L0, "settings.privacy.exportJson")}</a>
+            <a className="q-btn outline" href={`/api/console/${ws}/export?format=csv`}>{t(L0, "settings.privacy.exportCsv")}</a>
+          </div>
+        )}
+        {ctx.isOwner ? (
+          <div><ConfirmDialog locale={L0} trigger={t(L0, "settings.privacy.deleteNow")} title={t(L0, "settings.privacy.deleteNowTitle")} body={t(L0, "settings.privacy.deleteNowBody")}
+            confirm={t(L0, "settings.privacy.deleteConfirm")} expect={ctx.workspace.name} expectHint={t(L0, "settings.privacy.typeName", { name: ctx.workspace.name })} action={deleteNow} /></div>
+        ) : <span className="q-muted">{t(L0, "settings.privacy.deleteNowOwnerOnly")}</span>}
+      </div></div></div>
+    );
+  }
   const unread = await unreadTotal(ctx);
   const theme = mergeTheme(ctx.workspace.theme);
   const base = `/console/${ctx.workspace.slug}`;

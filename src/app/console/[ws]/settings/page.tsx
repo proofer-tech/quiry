@@ -8,6 +8,7 @@ import { companyName, readAgentDisplay } from "@/lib/agent-display";
 import { widgetSetting } from "@/lib/locale";
 import { t } from "@/lib/i18n";
 import LogoRow from "./LogoRow";
+import ConfirmDialog from "@/components/console/ConfirmDialog";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,17 @@ export default async function General({ params, searchParams }: { params: Promis
     done(ws, ""); done(ws, "theme");
     revalidatePath(`/console/${ws}`, "layout");
     return { url };
+  }
+
+  // 삭제 예약: 이름을 입력해야 하고, deleted_at 을 찍어 30일 동안 내보내기만 되게 한다(30일 뒤 파기 작업이 지운다)
+  async function deleteWorkspace(f: FormData) {
+    "use server";
+    const c = await settingsCtx(ws, "workspace.delete", "settings");
+    if (str(f, "typed", 200) !== c.workspace.name) redirect(`/console/${ws}/settings?e=name`);
+    must(await db().from("workspaces").update({ deleted_at: new Date().toISOString() }).eq("id", c.workspace.id).select("id").single());
+    await audit(c, "workspace.delete_requested", "workspace", c.workspace.id, {});
+    revalidatePath(`/console/${ws}`, "layout");
+    redirect(`/console/${ws}/inbox`);
   }
 
   const T = (key: string, vars?: Record<string, string | number>) => t(ctx.locale, key, vars);
@@ -164,6 +176,26 @@ export default async function General({ params, searchParams }: { params: Promis
         </section>
         <div className="q-actions" style={{ paddingTop: 24, borderTop: "var(--q-hair) solid var(--q-line)" }}><button className="q-btn">{T("common.save")}</button></div>
       </form>
+      {ctx.can("workspace.export") && (
+        <section className="q-sec">
+          <h2>{T("settings.privacy.exportTitle")}</h2>
+          <span className="q-muted">{T("settings.privacy.exportHint")}</span>
+          <div className="q-actions" style={{ display: "flex", gap: 8 }}>
+            <a className="q-btn outline" href={`/api/console/${ws}/export`}>{T("settings.privacy.exportJson")}</a>
+            <a className="q-btn outline" href={`/api/console/${ws}/export?format=csv`}>{T("settings.privacy.exportCsv")}</a>
+          </div>
+        </section>
+      )}
+      {ctx.can("workspace.delete") && (
+        <section className="q-sec">
+          <h2>{T("settings.privacy.dangerTitle")}</h2>
+          <span className="q-muted">{T("settings.privacy.deleteWorkspaceHint")}</span>
+          <div className="q-actions">
+            <ConfirmDialog locale={ctx.locale} trigger={T("settings.privacy.deleteWorkspace")} title={T("settings.privacy.deleteWorkspaceTitle")} body={T("settings.privacy.deleteWorkspaceBody")}
+              confirm={T("settings.privacy.deleteConfirm")} expect={ctx.workspace.name} expectHint={T("settings.privacy.typeName", { name: ctx.workspace.name })} action={deleteWorkspace} />
+          </div>
+        </section>
+      )}
     </>
   );
 }

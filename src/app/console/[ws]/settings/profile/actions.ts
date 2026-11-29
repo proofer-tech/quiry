@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { isLocale, t } from "@/lib/i18n";
 import { db, must } from "@/lib/db";
-import { requireAccount } from "@/lib/console-auth";
+import { redirect } from "next/navigation";
+import { requireAccount, supabaseServer } from "@/lib/console-auth";
+import { withdrawAccount } from "@/lib/privacy";
 import { isAnimal, isColor } from "@/lib/avatar";
 import { avatarPathOf, signAvatarUrl } from "@/lib/avatar-sign";
 
@@ -50,4 +52,16 @@ export async function saveProfile(ws: string, f: FormData): Promise<R> {
   (await cookies()).set("q_locale", locale, { path: "/", maxAge: 31536000, sameSite: "lax" });
   revalidatePath(`/console/${ws}`, "layout");
   return { ok: true };
+}
+
+// 계정 탈퇴: 이메일을 입력해야 하고, 소유한 워크스페이스가 있으면 막는다. 지우고 나면 로그인 화면으로 보낸다.
+export async function withdraw(ws: string, f: FormData) {
+  const ctx = await requireAccount(ws);
+  const back = `/console/${ws}/settings/profile`;
+  if (String(f.get("typed") ?? "").trim().toLowerCase() !== ctx.account.email.toLowerCase()) redirect(`${back}?e=email`);
+  let r: Awaited<ReturnType<typeof withdrawAccount>>;
+  try { r = await withdrawAccount(ctx.account.id); } catch { redirect(`${back}?e=failed`); }
+  if ("blocked" in r) redirect(`${back}?e=owner`);
+  try { await (await supabaseServer()).auth.signOut(); } catch { /* 계정이 이미 지워져 세션만 남은 경우 */ }
+  redirect("/login");
 }
