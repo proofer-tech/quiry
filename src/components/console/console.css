@@ -687,7 +687,6 @@ img.q-wl { background: var(--q-surface); }
 .q-faqi.open { background: var(--q-surface-soft); }
 .q-grip { display: grid; place-items: center; width: 28px; height: 40px; flex: none; border: 0; border-radius: 8px; background: transparent; color: var(--q-ink-sub); cursor: grab; }
 .q-grip:hover { background: var(--q-surface-soft); color: var(--q-ink); }
-.q-faqi.open .q-grip:hover { background: var(--q-surface); }
 .q-grip svg, .q-faqchev svg { width: 16px; height: 16px; }
 .q-faqsum { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border: 0; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
 .q-faqsum b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
 import { FAQ_A_MAX, FAQ_MAX, FAQ_Q_MAX, type Faq } from "@/lib/widget-faq";
@@ -17,6 +17,10 @@ export default function FaqEditor({ ws, widgetId, initial, manage, locale }: { w
   const [drag, setDrag] = useState<number | null>(null);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
+  const grips = useRef<(HTMLButtonElement | null)[]>([]);
+  const focusAt = useRef<number | null>(null);
+  // li key 가 인덱스라 옮긴 뒤 같은 자리의 버튼이 다른 항목이 되므로, 새 자리의 손잡이로 포커스를 옮긴다.
+  useEffect(() => { if (focusAt.current !== null) { grips.current[focusAt.current]?.focus(); focusAt.current = null; } }, [items]);
   const full = items.length >= FAQ_MAX;
 
   const move = (from: number, to: number) => {
@@ -58,9 +62,9 @@ export default function FaqEditor({ ws, widgetId, initial, manage, locale }: { w
               onDragOver={(e) => { if (drag !== null) e.preventDefault(); }}
               onDrop={() => { if (drag !== null) move(drag, i); setDrag(null); }} onDragEnd={() => setDrag(null)}>
               {manage && (
-                <button type="button" className="q-grip" aria-label={T("settings.widgets.faqReorder", { n: i + 1 })}
+                <button type="button" className="q-grip" ref={(el) => { grips.current[i] = el; }} aria-label={T("settings.widgets.faqReorder", { n: i + 1 })}
                   onMouseDown={() => setDrag(i)} onMouseUp={() => setDrag(null)}
-                  onKeyDown={(e) => { if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); move(i, i + (e.key === "ArrowUp" ? -1 : 1)); } }}>
+                  onKeyDown={(e) => { if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); const to = i + (e.key === "ArrowUp" ? -1 : 1); if (to >= 0 && to < items.length) { focusAt.current = to; move(i, to); } } }}>
                   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{GRIP.map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.5" />)}</svg>
                 </button>
               )}
