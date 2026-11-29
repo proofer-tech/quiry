@@ -545,7 +545,63 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 .q-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .q-favs { display: inline-flex; gap: 4px; }
 .q-wait { color: var(--q-memo); font-weight: 400; }
-@media (max-width: 900px) { .q-crm { flex-direction: column; overflow-y: auto; } .q-crm > .q-fside-form { flex: none; flex-wrap: nowrap; gap: 0; border-right: 0; border-bottom: var(--q-line-w) solid var(--q-line); } .q-crm > .q-fside-form .q-side-label { display: flex; } .q-side-body { max-height: 40vh; overflow-y: auto; } }
+.q-fdr { display: contents; }
+.q-fdr-t, .q-fdr-bd, .q-fdr-open, .q-fdr-head, .q-fdr-show { display: none; }
+/* 1023 이하: 필터 사이드바가 검색 줄로 접히고 같은 묶음이 왼쪽 서랍으로 열린다. 체크박스(.q-fdr-t)가 상태다 */
+@media (max-width: 1023px) {
+  .q-crm { flex-direction: column; overflow-y: auto; }
+  .q-crm > .q-fside-form { flex: none; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border-right: 0; border-bottom: var(--q-line-w) solid var(--q-line); overflow: visible; }
+  .q-crm > .q-fside-form > h1 { padding: 0; }
+  .q-crm > .q-fside-form > div:not(.q-fdr) { flex: 1; min-width: 160px; }
+  .q-crm > .q-fside-form .q-search { margin: 0; }
+  .q-fdr-open { display: inline-flex; flex: none; align-items: center; height: 36px; padding: 0 14px; cursor: pointer; }
+  .q-fdr-t:focus-visible ~ .q-fside-form .q-fdr-open { outline: 2px solid var(--q-primary); outline-offset: 2px; }
+  .q-fdr { position: fixed; z-index: 40; top: 0; bottom: 0; left: 0; width: 360px; max-width: 100%; display: flex; flex-direction: column; background: var(--q-surface); box-shadow: var(--q-shadow-pop); transform: translateX(-100%); visibility: hidden; transition: transform var(--q-duration), visibility 0s linear var(--q-duration); }
+  .q-fdr-t:checked ~ .q-fside-form .q-fdr { transform: none; visibility: visible; transition-delay: 0s; }
+  .q-fdr-bd { position: fixed; z-index: 39; inset: 0; background: rgba(0, 0, 0, .4); }
+  .q-fdr-t:checked ~ .q-fdr-bd { display: block; }
+  .q-fdr-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 12px 20px; border-bottom: var(--q-line-w) solid var(--q-line); }
+  .q-fdr-head b { font-size: var(--q-fs-title); }
+  .q-fdr-head .q-btn { cursor: pointer; }
+  .q-crm .q-fdr .q-side-body { padding: 8px 10px; overflow-y: auto; max-height: none; }
+  .q-crm .q-fdr .q-side-label { display: flex; }
+  .q-crm .q-fdr .q-side-group { flex-direction: column; flex-wrap: nowrap; }
+  .q-crm .q-fdr .q-side-foot { margin-top: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: var(--q-line-w) solid var(--q-line); }
+  .q-fdr-desk { display: none; }
+  .q-fdr-show { display: inline-flex; flex: 1.4; }
+  .q-crm > aside.q-fside-form > .q-side-body, .q-crm > aside.q-fside-form > .q-side-foot { display: none; }
+  .q-res { overflow: visible; }
+  .q-res-body { overflow: visible; }
+}
+/* 767 이하: 서랍이 전체 화면이고 아래 탭이 숨는다. 표는 같은 table 을 두 줄 그리드 행으로 보여 준다 */
+@media (max-width: 767px) {
+  .qc:has(.q-fdr-t:checked) > .q-rail { display: none; }
+  .qc:has(.q-fdr-t:checked) > .qc-main { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .q-fdr { width: 100%; }
+  .q-crm > .q-fside-form .q-search { height: 44px; }
+  .q-crm > .q-fside-form .q-search input, .q-crm .q-res-head select { font-size: 16px; }
+  .q-fdr-open, .q-fdr-head .q-btn, .q-crm .q-fdr .q-side-foot > * { min-height: 44px; }
+  .q-fdr-head .q-btn.icon { width: 44px; }
+  .q-crm .q-fdr .q-nav-item { min-height: 44px; }
+  .q-crm .q-res-head { padding: 12px 16px 8px; }
+  .q-crm .q-res-head select { min-height: 44px; }
+  .q-crm .q-spots { flex-wrap: nowrap; overflow-x: auto; padding: 0 16px 12px; }
+  .q-crm .q-spot { flex: none; height: 44px; }
+  .q-crm .q-active { padding: 12px 16px; }
+  .q-crm-table, .q-crm-table tbody { display: block; }
+  .q-crm-table thead { display: none; }
+  .q-crm-table tr { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; min-height: 44px; padding: 12px 16px; border-bottom: var(--q-line-w) solid var(--q-line); }
+  .q-crm-table td { display: block; padding: 0; border: 0; min-width: 0; }
+  .q-crm-table .c-sites, .q-crm-table .c-first, .q-crm-table .c-src { display: none; }
+  .q-crm-table .c-who { grid-area: 1 / 1; }
+  .q-crm-table .c-seen { grid-area: 1 / 2; text-align: right; }
+  .q-crm-table .c-conv { grid-area: 2 / 1; }
+  .q-crm-table .c-last { grid-area: 2 / 2; text-align: right; }
+  .q-crm-table .c-seen::before, .q-crm-table .c-last::before { content: attr(data-l) " "; color: var(--q-ink-sub); }
+  .q-crm-table .q-who::after { content: ""; position: absolute; inset: 0; }
+  .q-crm-table td { font-size: var(--q-fs-meta); }
+  .q-crm-table .c-who { font-size: var(--q-fs-ui); }
+}
 
 /* 고객 상세 */
 .q-cdetail { flex-direction: column; }

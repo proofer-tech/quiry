@@ -104,8 +104,12 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   const siteItems = sites.map((s) => <Check key={s.id} name="site" value={s.id} label={s.name} checked={f.sites!.includes(s.id)} n={facet("sites", (r) => r.sites.includes(s.id))} icon={<span className="q-fav" aria-hidden="true"><SiteIcon src={s.favicon} name={s.name} /></span>} />);
   const hiddenSelected = sites.slice(SHOWN).some((s) => f.sites!.includes(s.id));
 
+  const nFilters = chips.length;
   return (
     <div className="q-card q-shell q-crm">
+      {/* 1023 이하: 체크박스 하나로 서랍을 연다(JS 없음). 폼 밖에 두어 AutoForm 의 change 제출을 타지 않는다 */}
+      <input type="checkbox" id="crm-fdr" className="q-fdr-t sr-only" aria-label={t(L, "console.contacts.filters")} />
+      <label htmlFor="crm-fdr" className="q-fdr-bd" aria-hidden="true" />
       <AutoForm action={base} className="q-side q-fside-form" aria-label={t(L, "console.contacts.filtersLabel")}>
         {f.view !== "all" && <input type="hidden" name="view" value={f.view} />}
         {f.sort !== "seen" && <input type="hidden" name="sort" value={f.sort} />}
@@ -117,6 +121,9 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
             <input type="search" name="q" defaultValue={f.q ?? ""} placeholder={t(L, ctx.can("contact.pii.read") ? "console.contacts.searchPlaceholderPii" : "console.contacts.searchPlaceholder")} />
           </label>
         </div>
+        <label htmlFor="crm-fdr" className="q-btn outline q-fdr-open" role="button">{t(L, "console.contacts.filterBtn", { n: nFilters })}</label>
+        <div className="q-fdr">
+        <div className="q-fdr-head"><b>{t(L, "console.contacts.filters")}</b><label htmlFor="crm-fdr" className="q-btn ghost icon" role="button" aria-label={t(L, "common.close")}><Icon name="x" /></label></div>
         <div className="q-side-body">
           <Sec title={t(L, "console.common.sites")} count={f.sites!.length} open>
             {siteItems.slice(0, SHOWN)}
@@ -147,7 +154,9 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
         </div>
         <div className="q-side-foot">
           <Link className="q-btn outline" href={base}>{t(L, "console.contacts.reset")}</Link>
-          {saved ? <button className="q-btn outline" formAction={saveSearch.bind(null, ws, chips.map((c) => c.label).join(", ") || t(L, "console.contacts.savedSearchAllName"))}>{t(L, "console.contacts.saveSearch")}</button> : <button className="q-btn">{t(L, "common.search")}</button>}
+          {saved ? <button className="q-btn outline" formAction={saveSearch.bind(null, ws, chips.map((c) => c.label).join(", ") || t(L, "console.contacts.savedSearchAllName"))}>{t(L, "console.contacts.saveSearch")}</button> : <button className="q-btn q-fdr-desk">{t(L, "common.search")}</button>}
+          <button className="q-btn q-fdr-show">{t(L, "console.contacts.viewResults", { count: matched })}</button>
+        </div>
         </div>
       </AutoForm>
 
@@ -195,18 +204,18 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                   const sub = r.identities.find((i) => i.kind === "email")?.display ?? r.identities[0]?.display;
                   return (
                     <tr key={r.id}>
-                      <td>
+                      <td className="c-who">
                         <Link href={`/console/${ws}/contacts/${r.id}`} className="q-who">
                           <span className={`q-av sm${initial(r.label) === "?" ? " muted" : ""}`} aria-hidden="true">{initial(r.label)}</span>
                           <span className="q-who-t"><b>{r.label}</b>{sub && sub !== r.label && <small>{sub}</small>}</span>
                         </Link>
                       </td>
-                      <td><span className="q-favs">{r.sites.map((s) => siteOf.get(s)).filter(Boolean).map((s) => <span key={s!.id} title={s!.name}><SiteIcon src={s!.favicon} name={s!.name} /></span>)}</span></td>
-                      <td>{r.total > 0 ? <span className="q-conv-count"><span className="q-conv-total">{tn(L, "console.contacts.convCount", r.total)}</span>{r.open + r.snoozed > 0 ? <span className="q-chip brand dot">{tn(L, "console.contacts.openCount", r.open + r.snoozed)}</span> : <span className="q-muted">{t(L, "console.contacts.allClosed")}</span>}</span> : <span className="q-none">{t(L, "common.none")}</span>}</td>
-                      <td className="q-num">{r.waitingSince ? <span className="q-wait">{t(L, "console.contacts.waitingFor", { duration: fmtDuration(Date.now() - Date.parse(r.waitingSince), L) })}</span> : r.lastConvAt ? fmtShort(r.lastConvAt, L) : <span className="q-none">{t(L, "common.none")}</span>}</td>
-                      <td className="q-num">{r.last_seen_at ? fmtShort(r.last_seen_at, L) : <span className="q-none">{t(L, "common.none")}</span>}</td>
-                      <td className="q-num">{fmtShort(r.firstSeen, L)}</td>
-                      <td className="q-muted">{t(L, r.source === "channeltalk" ? "console.common.channelTalk" : "console.common.widget")}</td>
+                      <td className="c-sites"><span className="q-favs">{r.sites.map((s) => siteOf.get(s)).filter(Boolean).map((s) => <span key={s!.id} title={s!.name}><SiteIcon src={s!.favicon} name={s!.name} /></span>)}</span></td>
+                      <td className="c-conv">{r.total > 0 ? <span className="q-conv-count"><span className="q-conv-total">{tn(L, "console.contacts.convCount", r.total)}</span>{r.open + r.snoozed > 0 ? <span className="q-chip brand dot">{tn(L, "console.contacts.openCount", r.open + r.snoozed)}</span> : <span className="q-muted">{t(L, "console.contacts.allClosed")}</span>}</span> : <span className="q-none">{t(L, "common.none")}</span>}</td>
+                      <td className="q-num c-last" data-l={t(L, "console.common.lastConversation")}>{r.waitingSince ? <span className="q-wait">{t(L, "console.contacts.waitingFor", { duration: fmtDuration(Date.now() - Date.parse(r.waitingSince), L) })}</span> : r.lastConvAt ? fmtShort(r.lastConvAt, L) : <span className="q-none">{t(L, "common.none")}</span>}</td>
+                      <td className="q-num c-seen" data-l={t(L, "console.contacts.seenShort")}>{r.last_seen_at ? fmtShort(r.last_seen_at, L) : <span className="q-none">{t(L, "common.none")}</span>}</td>
+                      <td className="q-num c-first">{fmtShort(r.firstSeen, L)}</td>
+                      <td className="q-muted c-src">{t(L, r.source === "channeltalk" ? "console.common.channelTalk" : "console.common.widget")}</td>
                     </tr>
                   );
                 })}

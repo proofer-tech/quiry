@@ -580,6 +580,9 @@ export const ko: Record<string, string> = {
   "console.contacts.removeFilter": "빼기",
   // src/app/console/[ws]/contacts/page.tsx:140
   "console.contacts.reset": "초기화",
+  "console.contacts.filterBtn": "필터 {n}",
+  "console.contacts.viewResults": "{count}명 보기",
+  "console.contacts.seenShort": "접속",
   "console.contacts.moreSites": "{n}개 더 보기",
   "console.contacts.filtersLabel": "검색과 필터",
   // src/app/console/[ws]/contacts/page.tsx:141
@@ -2493,6 +2496,9 @@ export const en: Record<string, string> = {
   "console.contacts.quickViews": "Quick views",
   "console.contacts.removeFilter": "Remove",
   "console.contacts.reset": "Reset",
+  "console.contacts.filterBtn": "Filters {n}",
+  "console.contacts.viewResults": "View {count}",
+  "console.contacts.seenShort": "Seen",
   "console.contacts.moreSites": "Show {n} more",
   "console.contacts.filtersLabel": "Search and filters",
   "console.contacts.saveSearch": "Save search",
