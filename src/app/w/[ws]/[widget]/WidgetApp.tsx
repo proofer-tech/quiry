@@ -99,7 +99,7 @@ function LegalLine({ className = "qw-legal" }: { className?: string }) {
   const { t } = useT();
   const lg = useContext(LegalCtx);
   if (!lg) return null;
-  return <p className={className}>{t("widget.legal.notify")} <a href={lg.url} target="_blank" rel="noopener">{t("widget.legal.policy", { name: lg.name })}</a></p>;
+  return <p className={className}><a href={lg.url} target="_blank" rel="noopener">{t("widget.legal.policy", { name: lg.name })}</a></p>;
 }
 /** 위젯 하위 컴포넌트 공통: 로케일과 t, tn 을 한 번에 */
 function useT() {
