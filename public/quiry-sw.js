@@ -19,9 +19,10 @@ self.addEventListener("notificationclick", (event) => {
   const url = (event.notification.data && event.notification.data.url) || "/";
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const c of all) {
-      if (c.url === url && "focus" in c) return c.focus();
-    }
+    // 열린 앱 창이 있으면 주소가 달라도 그 창을 focus 하고 payload.url 로 이동시킨다
+    const target = new URL(url, self.location.origin).href;
+    const c = all.find((w) => "focus" in w);
+    if (c) { await c.focus(); if (c.url !== target && "navigate" in c) { try { await c.navigate(target); } catch (e) { /* 제어 밖 창 */ } } return; }
     return self.clients.openWindow(url);
   })());
 });

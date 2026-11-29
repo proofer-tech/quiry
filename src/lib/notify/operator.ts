@@ -114,7 +114,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
         batch_key: st.pending_since, workspace_name: ws.name, locale: L,
         title: titleIn(L, msgs.length),
         lines: linesIn(L), url: `${BASE_URL()}/console/${ws.slug}/inbox?f=all&c=${convId}`, contact_label: whoIn(L),
-        is_new: isNew, mail, mail_from_name: site?.mail_from_name ?? null, mail_reply_to: site?.mail_reply_to ?? null, times: msgTimes, settings_url: `${BASE_URL()}/console/${ws.slug}/settings/notifications`,
+        is_new: isNew, mail, mail_from_name: site?.mail_from_name ?? null, mail_reply_to: site?.mail_reply_to ?? null, times: msgTimes, settings_url: `${BASE_URL()}/console/${ws.slug}/settings/me/notifications`,
       },
     });
     if (!created) { report.push({ account: acct, skipped: "duplicate" }); continue; }

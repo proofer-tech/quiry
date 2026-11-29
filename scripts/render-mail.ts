@@ -24,7 +24,7 @@ import { slackBody, varsFor } from "../src/lib/notify/adapters/webhook";
 for (const L of ["ko", "en"] as const) {
   console.log(L, (await emailAdapter.send({ ...base, type: "message.from_operator", audience: "contact", payload: { locale: L, workspace_name: "프루퍼", title: "", lines: ["a"], url: "https://quiry.vercel.app/x", mail,
     replies: [1, 2, 3, 4].map((i) => ({ name: "이지원", at: now, body: `자료 확인했습니다 ${i}. 내일 오전까지 일정안을 정리해서 보내 드릴게요.` })) } }, { email: TO }, {})).status);
-  console.log(L, (await emailAdapter.send({ ...base, type: "conversation.opened", audience: "operator", payload: { locale: L, workspace_name: "프루퍼 주식회사", title: "", lines: ["안녕하세요. 다음 달 조직 진단을 받고 싶은데 12월 둘째 주에 시작할 수 있을까요?"], url: "https://quiry.vercel.app/x", contact_label: "김서연", is_new: true, mail, times: [now], settings_url: "https://quiry.vercel.app/console/x/settings/notifications" } }, { email: TO }, {})).status);
+  console.log(L, (await emailAdapter.send({ ...base, type: "conversation.opened", audience: "operator", payload: { locale: L, workspace_name: "프루퍼 주식회사", title: "", lines: ["안녕하세요. 다음 달 조직 진단을 받고 싶은데 12월 둘째 주에 시작할 수 있을까요?"], url: "https://quiry.vercel.app/x", contact_label: "김서연", is_new: true, mail, times: [now], settings_url: "https://quiry.vercel.app/console/x/settings/me/notifications" } }, { email: TO }, {})).status);
   console.log(L, (await emailAdapter.send({ ...base, type: "message.from_contact", audience: "operator", payload: { locale: L, workspace_name: "프루퍼 주식회사", title: "", lines: ["추가로 여쭙니다"], url: "https://quiry.vercel.app/x", contact_label: "김서연", is_new: false, mail, times: [now] } }, { email: TO }, {})).status);
   
 
