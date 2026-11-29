@@ -1,14 +1,15 @@
 "use client";
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createContext, useContext } from "react";
 import { INTL_LOCALE, ko, t as tr, tn as trn, type Locale } from "@/lib/i18n";
 import { mergeTheme, themeCss, type Theme } from "@/lib/theme";
 import { sanitizeTheme } from "@/lib/settings/theme-validate";
 import { type Faq } from "@/lib/widget-faq";
-import { faqOf, linkOf, type Attachment } from "@/lib/attachments";
+import { attachmentSummary, faqOf, linkOf, type Attachment } from "@/lib/attachments";
 import { LinkCard } from "@/components/LinkCard";
+import { AttachmentFiles, AttachmentImages, filesOf, imagesOf } from "@/components/AttachmentView";
 import type { BusinessHours } from "./page";
 import WidgetErrorView from "./WidgetError";
 import { linkify } from "@/lib/linkify";
@@ -444,6 +445,7 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
           theme={theme} faq={faq} intro={intro} id={view.id} loading={convLoading} msgs={msgs} ops={ops} identities={identities} status={status} preview={preview}
           onBack={() => { setView(app ? { name: "home" } : ongoing.length > 1 || closed.length ? { name: "list" } : { name: "home" }); refreshList().catch(() => {}); }} onClose={close} app={!!app}
           offline={offline}
+          sign={async (path) => (await api<{ url: string }>("attachment-url", { conversation_id: view.id, path })).url}
           send={async (body, faqIdx, since) => {
             // 다시 보내기: 끊기기 전에 서버가 이미 저장했다면 다시 저장하지 않는다
             // ponytail: 열린 대화에서만 확인한다. 새 대화의 첫 메시지는 서버 키가 없어 확인하지 못한다
@@ -578,7 +580,7 @@ function Bar({ title, sub, onBack, onClose, preview, back }: { title: string; su
 
 function Conversation(p: {
   theme: Theme; faq: Faq; intro?: { title: string; body: string } | null; id: string | null; loading?: boolean; msgs: Msg[]; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
-  onBack: () => void; onClose: () => void; app?: boolean; offline?: boolean; send: (body: string, faq?: number, since?: string) => Promise<void>;
+  onBack: () => void; onClose: () => void; app?: boolean; offline?: boolean; send: (body: string, faq?: number, since?: string) => Promise<void>; sign: (path: string) => Promise<string>;
   addIdentity: (kind: string, value: string) => Promise<{ needs_verification: boolean }>;
 }) {
   const { L, t } = useT();
@@ -640,7 +642,23 @@ function Conversation(p: {
         <div className="b">
           <div className="qw-meta">{!g.me && <strong>{name}</strong>}<time dateTime={first.created_at} title={fullOf(L, first.created_at)}>{timeOf(L, first.created_at)}</time></div>
           <div className="qw-bubbles">
-            {g.msgs.map((m) => { const lk = linkOf(m); return <div key={m.id} className="qw-bubble" title={fullOf(L, m.created_at)}>{linkify(m.body)}{lk && <LinkCard l={lk} p="qw" />}</div>; })}
+            {g.msgs.map((m) => {
+              const lk = linkOf(m), im = imagesOf(m.attachments), fl = filesOf(m.attachments);
+              // 첨부만 보낸 메시지의 body 는 요약 평문이라 말풍선에 다시 쓰지 않는다. 그림을 못 그리는 종류면 body 가 그대로 보인다
+              const own = [...im, ...fl];
+              const bodyShown = !own.length || m.body !== attachmentSummary(own);
+              return (
+                <Fragment key={m.id}>
+                  {im.length > 0 && <AttachmentImages atts={im} sign={p.sign} mine={g.me} labels={{ photo: t("widget.chat.photo"), photoOf: t("widget.chat.photoMine") }} />}
+                  {(bodyShown || fl.length > 0 || lk) && (
+                    <div className="qw-bubble" title={fullOf(L, m.created_at)}>
+                      {bodyShown && linkify(m.body)}{lk && <LinkCard l={lk} p="qw" />}
+                      {fl.length > 0 && <AttachmentFiles atts={fl} sign={p.sign} />}
+                    </div>
+                  )}
+                </Fragment>
+              );
+            })}
           </div>
         </div>
       </div>,

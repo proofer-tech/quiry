@@ -188,6 +188,10 @@ export const ko: Record<string, string> = {
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:571 | Inline alert under a failed message, followed by the resend button. Label, no period.
   "widget.chat.sendFailed": "보내지 못했어요",
   "widget.chat.today": "오늘",
+  // src/components/AttachmentView.tsx | Alt text of a received image without a file name.
+  "widget.chat.photo": "상담원이 보낸 사진",
+  // src/components/AttachmentView.tsx | Alt text of the customer's own image without a file name.
+  "widget.chat.photoMine": "고객이 보낸 사진",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:622 | Server error code_expired.
   "widget.error.codeExpired": "코드가 만료됐어요. 다시 받아 주세요.",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:621 | Server error code_mismatch.
@@ -2720,6 +2724,8 @@ export const en: Record<string, string> = {
   "widget.chat.sampleOperatorReply": "Thanks, we've reviewed the materials. We'll put together a proposed schedule and send it here by tomorrow morning.",
   "widget.chat.sendFailed": "Couldn't send",
   "widget.chat.today": "Today",
+  "widget.chat.photo": "Photo from the team",
+  "widget.chat.photoMine": "Photo from the customer",
   "widget.error.codeExpired": "This code has expired. Please request a new one.",
   "widget.error.codeMismatch": "That code is incorrect. Please try again.",
   "widget.error.generic": "Something went wrong. Please try again.",
