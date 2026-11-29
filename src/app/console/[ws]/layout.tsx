@@ -25,6 +25,8 @@ export default async function ConsoleLayout({ children, params }: { children: Re
   return (
     <div className="qc">
       <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ":root") }} />
+      {/* 마지막으로 연 워크스페이스 기록(워크스페이스 선택 화면의 "최근" 태그) */}
+      <script dangerouslySetInnerHTML={{ __html: `document.cookie="q_last_ws=${ctx.workspace.slug};path=/;max-age=31536000;samesite=lax"` }} />
       <RealtimeBridge url={process.env.SUPABASE_URL!} pk={process.env.SUPABASE_PUBLISHABLE_KEY!} workspaceId={ctx.workspace.id} unread={unread} />
       <nav className="q-rail" aria-label={t(L, "console.shell.railLabel")}>
         {/* 홈 화면이 생기기 전까지 로고는 받은 문의로 */}

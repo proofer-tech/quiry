@@ -34,3 +34,25 @@
 .ln .btn:disabled{opacity:.5;cursor:not-allowed}
 .ln .btn.line:disabled:hover{background:#fff}
 @media (max-width:420px){.ln .card{padding:28px 20px 24px}}
+/* 워크스페이스 선택과 없음 화면(시안 WorkspacePick, WorkspaceNone) */
+.ln .who{display:flex;align-items:center;gap:10px;margin-top:20px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px;color:var(--sub)}
+.ln .who img{width:28px;height:28px;border-radius:50%;background:#C7E6F8}
+.ln .who b{color:var(--ink);font-weight:700}
+.ln .ws{list-style:none;margin:24px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ln .ws a{display:flex;align-items:center;gap:14px;padding:14px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .15s,background .15s}
+.ln .ws a:hover{background:var(--soft);box-shadow:inset 0 0 0 1px var(--inp)}
+.ln .ws a:active{background:var(--ps)}
+.ln .ws a:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.ln .ws .lo{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--p);color:#fff;font-weight:700;font-size:16px;overflow:hidden}
+.ln .ws .lo img{width:100%;height:100%;object-fit:cover}
+.ln .ws .lo.alt{background:#FCD3AE;color:var(--ink)}
+.ln .ws .nm{flex:1;min-width:0}
+.ln .ws .nm b{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:700}
+.ln .ws .nm span{display:block;margin-top:2px;font-size:13px;color:var(--sub)}
+.ln .ws .nm b .tag{display:inline-flex;align-items:center;height:20px;margin:0;padding:0 7px;border-radius:999px;background:var(--ps);color:var(--p);font-size:11.5px;font-weight:400}
+.ln .ws .new{flex:none;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--p);color:#fff;font-size:12px;display:grid;place-items:center}
+.ln .ws .chev{flex:none;color:#9AA0AE}
+.ln .sep{height:1px;background:var(--line);margin:24px 0 16px}
+.ln .out{display:flex;justify-content:center}
+.ln .ic{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--soft);color:var(--sub);margin-bottom:20px}
+.ln .ic svg{width:26px;height:26px}

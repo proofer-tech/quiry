@@ -27,6 +27,18 @@ export function pickLocale(lang: string | null | undefined): Locale {
 
 export const ko: Record<string, string> = {
   // ---- common ----
+  "console.workspaces.title": "워크스페이스 선택",
+  "console.workspaces.desc": "들어갈 워크스페이스를 골라 주세요.",
+  "console.workspaces.list": "워크스페이스",
+  "console.workspaces.widgets": "위젯 {count}개",
+  "console.workspaces.recent": "최근",
+  "console.workspaces.unread": "안 읽은 문의 {count}개",
+  "console.workspaces.other": "다른 계정으로 로그인",
+  "console.workspaces.denied": "이 워크스페이스에 접근할 권한이 없어요. 관리자에게 초대를 요청해 주세요.",
+  "console.workspaces.noneTitle": "들어갈 워크스페이스가 없어요",
+  "console.workspaces.noneDesc": "이 계정으로 받은 초대가 없어요. 초대 메일을 받은 주소로 로그인했는지 확인해 주세요.",
+  "console.workspaces.first": "처음이신가요?",
+  "console.workspaces.firstLink": "우리 서비스에 quiry 붙이기",
   // src/app/console/[ws]/settings/widgets/page.tsx:157
   "common.add": "추가",
   // src/app/console/[ws]/inbox/loading.tsx:4, src/app/console/[ws]/inbox/page.tsx:18, src/app/console/[ws]/contacts/page.tsx:20, src/app/console/[ws]/contacts/page.tsx:21, src/lib/crm-data.ts:91 | Inbox filter, contacts quick view, and the 'any time' radio in Last seen / First visit facets
@@ -1941,6 +1953,20 @@ export const ko: Record<string, string> = {
 
 export const en: Record<string, string> = {
   // ---- common ----
+  "console.workspaces.title": "Choose a workspace",
+  "console.workspaces.desc": "Pick the workspace you want to enter.",
+  "console.workspaces.list": "Workspaces",
+  "console.workspaces.widgets": "{count} widgets",
+  "console.workspaces.widgets#one": "{count} widget",
+  "console.workspaces.recent": "Recent",
+  "console.workspaces.unread": "{count} unread conversations",
+  "console.workspaces.unread#one": "{count} unread conversation",
+  "console.workspaces.other": "Log in with another account",
+  "console.workspaces.denied": "You don't have access to this workspace. Ask an admin to invite you.",
+  "console.workspaces.noneTitle": "No workspace to enter",
+  "console.workspaces.noneDesc": "This account has no invitations. Check that you logged in with the address that received the invite email.",
+  "console.workspaces.first": "New here?",
+  "console.workspaces.firstLink": "Add quiry to your service",
   "common.add": "Add",
   "common.all": "All",
   "common.cancel": "Cancel",
