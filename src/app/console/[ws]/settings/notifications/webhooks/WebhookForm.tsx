@@ -1,5 +1,6 @@
 "use client";
 
+import { useTimeout } from "@/hooks/useTimeout";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { INTL_LOCALE, t, type Locale } from "@/lib/i18n";
@@ -119,8 +120,7 @@ export default function WebhookForm({ ws, site, siteId, id, initial, deliveries:
   const upBody = (p: Partial<Body>) => setS((c) => ({ ...c, body: { ...c.body, ...p } }));
 
   const key = useMemo(() => JSON.stringify(payload(s)), [s]);
-  useEffect(() => {
-    const timer = setTimeout(async () => {
+  useTimeout(async () => {
       const r = await previewWebhookConfig(ws, JSON.parse(key), siteId);
       if (!r.ok) { setPreview(r.error === "invalid_json" ? t(L, "settings.webhook.previewInvalidJson") : r.error === "header_newline" ? t(L, "webhook.error.headerNewline") : t(L, "settings.webhook.previewNeedUrl")); return; }
       const q = r.request;
@@ -128,9 +128,7 @@ export default function WebhookForm({ ws, site, siteId, id, initial, deliveries:
       try { body = JSON.stringify(JSON.parse(body), null, 2); } catch { /* 그대로 */ }
       try { const j = JSON.parse(q.body ?? ""); setSlack(key.includes('"preset":"slack"') && typeof j.text === "string" ? j : null); } catch { setSlack(null); }
       setPreview(`${q.method} ${q.url}\n${Object.entries(q.headers).map(([k, v]) => `${k}: ${v}`).join("\n")}${q.body != null ? `\n\n${body}` : ""}`);
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [key, ws, L]);
+  }, 400, [key, ws, L]);
 
   const insertVar = (v: string) => {
     const el = focusEl.current ?? bodyRef.current;

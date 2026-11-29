@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTimeout } from "@/hooks/useTimeout";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { t as tr, type Locale } from "@/lib/i18n";
 
@@ -22,11 +23,7 @@ export default function LoginForm({ url, pk, next, locale, failed, legal }: { ur
   const sb = browserSupabase(url, pk);
   const redirectTo = () => `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
-  useEffect(() => {
-    if (wait <= 0) return;
-    const id = setTimeout(() => setWait(wait - 1), 1000);
-    return () => clearTimeout(id);
-  }, [wait]);
+  useTimeout(() => setWait(wait - 1), wait > 0 ? 1000 : null, [wait]);
 
   // 다시 보내기 중에도 보낸 뒤 화면을 유지한다(resending)
   const [resending, setResending] = useState(false);

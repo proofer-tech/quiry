@@ -1,5 +1,6 @@
 "use client";
 
+import { useEscape } from "@/hooks/useEscape";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { DEFAULT_THEME, type ColorKey, type RadiusKey, type Theme } from "@/lib/theme";
 import { colorLabel, radiusLabel } from "@/lib/settings/theme-validate";
@@ -128,11 +129,10 @@ export default function ThemeEditor(p: {
       if (!frame || !d.rect || !(d.target in POP_KEY)) return;
       openPop(d.target as Target, frame.top + d.rect.y, d.type === "edit-pin");
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPop(null); };
     window.addEventListener("message", onMsg);
-    window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("message", onMsg); window.removeEventListener("keydown", onKey); };
+    return () => window.removeEventListener("message", onMsg);
   }, [pvWidget, p.canEdit, openPop, closeSoon]);
+  useEscape(() => setPop(null), !!pvWidget && p.canEdit, "window");
 
   // 런처 끌기: 놓는 자리에 따라 왼쪽, 오른쪽과 여백이 정해진다
   useEffect(() => {

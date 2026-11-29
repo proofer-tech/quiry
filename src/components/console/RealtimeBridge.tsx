@@ -1,14 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { useDebounce } from "@/hooks/useTimeout";
 import { browserSupabase } from "@/lib/supabase-browser";
 
 // 운영자 실시간: 비공개 채널 op:<workspace_id> 의 이벤트가 오면 서버 화면을 다시 그린다(폴링 없음).
 // 같은 이벤트가 몰려 오면 300ms 로 묶는다. 다른 콘솔 컴포넌트는 window 의 "quiry:event" 로 원본 이벤트를 받는다.
 export default function RealtimeBridge({ url, pk, workspaceId, unread }: { url: string; pk: string; workspaceId: string; unread: number }) {
   const router = useRouter();
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refresh = useDebounce(() => router.refresh(), 300);
 
   useEffect(() => {
     document.title = unread > 0 ? `(${unread}) quiry` : "quiry";
@@ -25,8 +26,7 @@ export default function RealtimeBridge({ url, pk, workspaceId, unread }: { url: 
       channel = sb.channel(`op:${workspaceId}`, { config: { private: true } })
         .on("broadcast", { event: "*" }, (m) => {
           window.dispatchEvent(new CustomEvent("quiry:event", { detail: m.payload }));
-          if (timer.current) clearTimeout(timer.current);
-          timer.current = setTimeout(() => router.refresh(), 300);
+          refresh();
         })
         .subscribe();
     })();
