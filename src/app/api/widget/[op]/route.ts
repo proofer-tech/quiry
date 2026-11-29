@@ -2,13 +2,15 @@ import { customerView } from "@/lib/agent-display";
 import { signAvatar } from "@/lib/avatar-sign";
 import type { AvatarFields } from "@/lib/avatar";
 import { after } from "next/server";
-import { db, rpc } from "@/lib/db";
+import { db, must, rpc } from "@/lib/db";
 import { originAllowed, refreshFavicon } from "@/lib/favicon";
 import { isLocale, t as tr } from "@/lib/i18n";
 import { widgetLocale } from "@/lib/locale";
 import { attachmentSummary, type Attachment } from "@/lib/attachments";
 import { linkAttachments } from "@/lib/og";
 import { clientAttachments } from "@/lib/attachment-storage";
+import { UploadError } from "@/lib/attachment-rules";
+import { readBody, signForConversation, storeAttachments } from "@/lib/attachment-storage";
 import { normIdentity } from "@/lib/identity";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
@@ -70,9 +72,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
   try {
     const { op } = await params;
     const v = await authVisitor(req);
-    const b = ((await req.json().catch(() => ({}))) ?? {}) as Body;
+    const { b, files } = await readBody(req);
 
     switch (op) {
+      // 첨부 올리기와 읽기 주소: 로그인한 고객 본인의 대화에서만(남의 대화는 없는 대화와 같게 404)
+      case "upload":
+      case "attachment-url": {
+        const conv = str(b.conversation_id, 40) ?? "";
+        // 메시지 전체를 읽는 myConversation 대신 소유만 확인한다
+        const own = /^[0-9a-f-]{36}$/i.test(conv) ? must(await db().from("conversations").select("contact_id").eq("id", conv).maybeSingle()) as { contact_id: string } | null : null;
+        if (!own || own.contact_id !== v.contactId) throw new HttpError(404, "conversation_not_found");
+        if (op === "upload") return Response.json({ attachments: await storeAttachments(v.workspace.id, conv, files) });
+        return Response.json({ url: await signForConversation(v.workspace.id, conv, b.path) });
+      }
       case "boot": {
         // 설치된 사이트의 파비콘: 허용 도메인에서 뜬 위젯일 때만 응답 뒤에 받아 둔다
         const host = str(b.host, 500);
@@ -173,6 +185,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
     }
     throw new HttpError(404, "not_found");
   } catch (e) {
-    return fail(e);
+    return fail(e instanceof UploadError ? new HttpError(e.status, e.code) : e);
   }
 }

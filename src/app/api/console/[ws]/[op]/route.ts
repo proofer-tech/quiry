@@ -5,6 +5,8 @@ import { siteOp } from "@/lib/site-ops";
 import { linkAttachments } from "@/lib/og";
 import { attachmentSummary, type Attachment } from "@/lib/attachments";
 import { clientAttachments } from "@/lib/attachment-storage";
+import { UploadError } from "@/lib/attachment-rules";
+import { readBody, signForConversation, storeAttachments } from "@/lib/attachment-storage";
 import { logProcessing } from "@/lib/processing-log";
 import { mergeContactsCore } from "@/lib/contact-merge";
 
@@ -19,7 +21,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
   try {
     const { ws, op } = await params;
     const ctx = await requireAccount(ws);
-    const b = ((await req.json().catch(() => ({}))) ?? {}) as Body;
+    const { b, files } = await readBody(req);
     const conv = uuid(b.conversation_id);
     let convSite: string | null = null;
 
@@ -38,6 +40,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
     if (site) return Response.json(site.body, { status: site.status });
 
     switch (op) {
+      // 첨부 올리기와 읽기 주소: 대화 범위(위에서 확인)와 답장 권한이 있는 멤버만
+      case "upload":
+      case "attachment-url":
+        if (!conv) break;
+        await canConv("conversation.reply");
+        if (op === "upload") return Response.json({ attachments: await storeAttachments(ctx.workspace.id, conv, files) });
+        return Response.json({ url: await signForConversation(ctx.workspace.id, conv, b.path) });
       case "send": {
         const kind = b.kind === "note" ? "note" : "message";
         await canConv(kind === "note" ? "conversation.note" : "conversation.reply");
@@ -104,6 +113,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
     }
     return Response.json({ error: "bad_request" }, { status: 400 });
   } catch (e) {
+    if (e instanceof UploadError) return Response.json({ error: e.code }, { status: e.status });
     if (e instanceof Forbidden) return Response.json({ error: e.message }, { status: 403 });
     const msg = (e as Error).message ?? "";
     if (msg.startsWith("forbidden:")) return Response.json({ error: msg }, { status: 403 });
