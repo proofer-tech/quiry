@@ -20,6 +20,9 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
     db().from("permissions").select("key,area,description").order("key"),
   ]);
   const list = must(lr) as unknown as Tok[];
+  const apps = must(await db().from("oauth_tokens").select("id,permission_keys,last_used_at,revoked_at,created_at,refresh_expires_at,client:oauth_clients(client_name),account:accounts(email)")
+    .eq("workspace_id", ctx.workspace.id).is("revoked_at", null).gt("refresh_expires_at", new Date().toISOString()).order("created_at", { ascending: false })) as unknown as
+    { id: string; permission_keys: string[]; last_used_at: string | null; created_at: string; client: { client_name: string | null } | null; account: { email: string } | null }[];
   const perms = must(pr) as { key: string; area: string; description: string }[];
 
   const cmd = `claude mcp add --transport http quiry ${BASE}/api/mcp --header "Authorization: Bearer ${t(ctx.locale, "settings.tokens.tokenPlaceholder")}"`;
@@ -52,6 +55,16 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
     redirect(`/console/${ws}/settings/tokens`);
   }
 
+  async function revokeApp(f: FormData) {
+    "use server";
+    const c = await settingsCtx(ws, "api_token.manage", "settings/tokens");
+    const id = str(f, "id", 40);
+    await db().from("oauth_tokens").update({ revoked_at: new Date().toISOString() }).eq("id", id).eq("workspace_id", c.workspace.id).is("revoked_at", null);
+    await audit(c, "oauth_token.revoked", "oauth_token", id);
+    done(ws, "tokens");
+    redirect(`/console/${ws}/settings/tokens`);
+  }
+
   const T = (key: string, vars?: Record<string, string | number>) => t(ctx.locale, key, vars);
   return (
     <>
@@ -78,6 +91,26 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
                     <td><span className="q-muted">{tn(ctx.locale, "settings.tokens.permCount", tk.permission_keys.length)}</span> <span className="q-kc">{tk.permission_keys.slice(0, 2).map((k) => desc.get(k) ?? T("settings.tokens.unknownPerm")).join(", ")}{tk.permission_keys.length > 2 ? ` ${T("settings.tokens.andMore")}` : ""}</span></td>
                     <td className="q-muted q-num">{tk.last_used_at ? new Date(tk.last_used_at).toLocaleString(INTL_LOCALE[ctx.locale]) : T("common.none")}</td>
                     <td style={{ textAlign: "right" }}>{tk.revoked_at ? <span className="q-chip dot">{T("settings.tokens.revoked")}</span> : <form action={revoke}><input type="hidden" name="id" value={tk.id} /><button className="q-btn danger xs">{T("settings.tokens.revoke")}</button></form>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      <section className="q-sec">
+        <h2>{T("settings.tokens.oauth")}</h2>
+        {apps.length === 0 ? <p className="q-muted">{T("settings.tokens.oauthEmpty")}</p> : (
+          <div className="q-table-wrap">
+            <table className="q-table" style={{ minWidth: 640 }}>
+              <thead><tr><th>{T("common.name")}</th><th>{T("settings.tokens.permissions")}</th><th>{T("settings.tokens.lastUsed")}</th><th><span className="sr-only">{T("settings.notifications.colActions")}</span></th></tr></thead>
+              <tbody>
+                {apps.map((a) => (
+                  <tr key={a.id}>
+                    <td><b>{a.client?.client_name ?? T("oauth.authorize.unnamed")}</b><br /><span className="q-muted q-num">{a.account?.email} · {new Date(a.created_at).toLocaleDateString(INTL_LOCALE[ctx.locale])}</span></td>
+                    <td><span className="q-muted">{tn(ctx.locale, "settings.tokens.permCount", a.permission_keys.length)}</span></td>
+                    <td className="q-muted q-num">{a.last_used_at ? new Date(a.last_used_at).toLocaleString(INTL_LOCALE[ctx.locale]) : T("common.none")}</td>
+                    <td style={{ textAlign: "right" }}><form action={revokeApp}><input type="hidden" name="id" value={a.id} /><button className="q-btn danger xs">{T("settings.tokens.revoke")}</button></form></td>
                   </tr>
                 ))}
               </tbody>

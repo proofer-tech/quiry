@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 type Tok = { tokenId: string; workspaceId: string; accountId: string; keys: Set<string> };
 
 async function lookup(token: string): Promise<Tok | null> {
+  if (token.startsWith("qoa_")) return lookupOauth(token);
   const t = must(await db().from("api_tokens").select("id,workspace_id,permission_keys,created_by,revoked_at")
     .eq("token_hash", sha256(token)).maybeSingle()) as { id: string; workspace_id: string; permission_keys: string[]; created_by: string | null; revoked_at: string | null } | null;
   if (!t || t.revoked_at || !t.created_by) return null;
@@ -22,6 +23,17 @@ async function lookup(token: string): Promise<Tok | null> {
   const held = new Set(raw.map((k) => (typeof k === "string" ? k : (k as { account_permissions: string }).account_permissions)));
   await db().from("api_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", t.id);
   return { tokenId: t.id, workspaceId: t.workspace_id, accountId: t.created_by, keys: new Set(t.permission_keys.filter((k) => held.has(k))) };
+}
+
+// OAuth 액세스 토큰: api_tokens 와 같은 규칙(동의한 권한 키와 동의한 계정의 현재 권한의 교집합, 워크스페이스 범위)
+async function lookupOauth(token: string): Promise<Tok | null> {
+  const t = must(await db().from("oauth_tokens").select("id,workspace_id,permission_keys,account_id,revoked_at,access_expires_at")
+    .eq("access_hash", sha256(token)).maybeSingle()) as { id: string; workspace_id: string; permission_keys: string[]; account_id: string; revoked_at: string | null; access_expires_at: string } | null;
+  if (!t || t.revoked_at || new Date(t.access_expires_at).getTime() <= Date.now()) return null;
+  const raw = await rpc<unknown[]>("account_permissions", { p_account: t.account_id, p_ws: t.workspace_id });
+  const held = new Set(raw.map((k) => (typeof k === "string" ? k : (k as { account_permissions: string }).account_permissions)));
+  await db().from("oauth_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", t.id);
+  return { tokenId: t.id, workspaceId: t.workspace_id, accountId: t.account_id, keys: new Set(t.permission_keys.filter((k) => held.has(k))) };
 }
 
 const json = (v: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(v, null, 2) }] });
@@ -197,7 +209,7 @@ const authed = withMcpAuth(
     if (!token) return undefined;
     const tok = await lookup(token);
     if (!tok) return undefined;
-    return { token, clientId: `api_token:${tok.tokenId}`, scopes: [...tok.keys], extra: { tok } };
+    return { token, clientId: `${token.startsWith("qoa_") ? "oauth" : "api_token"}:${tok.tokenId}`, scopes: [...tok.keys], extra: { tok } };
   },
   { required: true, resourceMetadataPath: "/.well-known/oauth-protected-resource/api/mcp" },
 );

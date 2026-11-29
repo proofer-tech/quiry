@@ -26,6 +26,20 @@ export function pickLocale(lang: string | null | undefined): Locale {
 }
 
 export const ko: Record<string, string> = {
+  "oauth.authorize.title": "{app} 연결",
+  "oauth.authorize.desc": "{app}이 {workspace} 워크스페이스에 접근하려고 해요. 허용할 권한을 확인해 주세요.",
+  "oauth.authorize.allow": "허용",
+  "oauth.authorize.deny": "취소",
+  "oauth.authorize.noPerm": "이 워크스페이스에서 허용할 수 있는 권한이 없어요.",
+  "oauth.authorize.otherWs": "다른 워크스페이스 고르기",
+  "oauth.authorize.unnamed": "이름 없는 앱",
+  "oauth.authorize.pickTitle": "{app} 연결",
+  "oauth.authorize.pick": "연결할 워크스페이스를 골라 주세요.",
+  "oauth.authorize.none": "연결할 수 있는 워크스페이스가 없어요.",
+  "oauth.authorize.invalidTitle": "연결할 수 없어요",
+  "oauth.authorize.invalid": "연결 요청이 올바르지 않아요. 앱에서 다시 시도해 주세요.",
+  "settings.tokens.oauth": "연결된 앱",
+  "settings.tokens.oauthEmpty": "연결된 앱이 없어요.",
   // ---- common ----
   "console.workspaces.title": "워크스페이스 선택",
   "console.workspaces.desc": "들어갈 워크스페이스를 골라 주세요.",
@@ -2055,6 +2069,20 @@ export const ko: Record<string, string> = {
 };
 
 export const en: Record<string, string> = {
+  "oauth.authorize.title": "Connect {app}",
+  "oauth.authorize.desc": "{app} wants to access the {workspace} workspace. Review the permissions to allow.",
+  "oauth.authorize.allow": "Allow",
+  "oauth.authorize.deny": "Cancel",
+  "oauth.authorize.noPerm": "You don't have any permission to grant in this workspace.",
+  "oauth.authorize.otherWs": "Choose another workspace",
+  "oauth.authorize.unnamed": "Unnamed app",
+  "oauth.authorize.pickTitle": "Connect {app}",
+  "oauth.authorize.pick": "Choose a workspace to connect.",
+  "oauth.authorize.none": "There is no workspace to connect.",
+  "oauth.authorize.invalidTitle": "Can't connect",
+  "oauth.authorize.invalid": "The connection request isn't valid. Try again from the app.",
+  "settings.tokens.oauth": "Connected apps",
+  "settings.tokens.oauthEmpty": "No connected apps.",
   // ---- common ----
   "console.workspaces.title": "Choose a workspace",
   "console.workspaces.desc": "Pick the workspace you want to enter.",
