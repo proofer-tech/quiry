@@ -16,6 +16,17 @@ Select a conversation and type in the box at the bottom. `Enter` sends, and `Shi
 
 If the customer still has the widget open, they see your reply right away. If they closed it, a reply notification goes to the email they left, and "Sent Email notification to customer" appears in the conversation. You set when that notification goes out in [Notifications](/docs/notifications).
 
+## Send and receive files
+
+Photos and files from a customer show up in the conversation. Click a photo to open it larger, press `←` and `→` for the next photo, and `Esc` to close. **Download original** saves it. For other files, click the name to download.
+
+To attach files to a reply, click the clip (**Attach files**) in the input box, drag files onto it, or paste a copied image. Files upload right away and appear in a row above the input box. Remove a wrong pick from the row. Click **Send** and they go along with your text. You can send files without any text, too.
+
+- You can send up to 5 files at a time, each up to 10MB.
+- Executables and scripts are blocked with "This file type can't be sent."
+
+Files exchanged in this conversation are collected under **N files in this conversation** in the right panel. Click a name to download, or click a photo to see it larger.
+
 ## Internal notes
 
 You can leave a note inside a conversation that only your team sees. Choose **Internal note** above the box, or press `Tab` to switch between reply and note. Customers never see notes.
