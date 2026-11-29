@@ -250,4 +250,4 @@
 .lp .ft nav .pv{font-weight:700;color:var(--ink)}
 .lp .m-thread{display:none;position:absolute;left:-24px;top:0;z-index:0;pointer-events:none;overflow:visible}
 .lp .m-thread path{fill:none;stroke:var(--p);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1}
-@media (max-width:960px){.lp .m-thread{display:block}}
+@media (max-width:1439px){.lp .m-thread{display:block}}
