@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useConsoleAction } from "@/hooks/useConsoleAction";
 import { t, type Locale } from "@/lib/i18n";
 import { useCopy } from "@/hooks/useCopy";
 
@@ -12,8 +13,7 @@ export default function TokenCreate({ create, perms, locale }: { create: (name: 
   const [name, setName] = useState("");
   const [keys, setKeys] = useState<string[]>(["conversation.read.all"].filter((k) => perms.some((p) => p.key === k)));
   const [token, setToken] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const { pending, error: err, run } = useConsoleAction();
   const { copied, copy } = useCopy();
   const ORDER = ["conversation", "contact", "widget", "theme", "notification", "member", "workspace"];
   const rank = (a: string) => (ORDER.includes(a) ? ORDER.indexOf(a) : ORDER.length);
@@ -52,10 +52,10 @@ export default function TokenCreate({ create, perms, locale }: { create: (name: 
             </div>
           </div>
           <div className="q-actions">
-            <button className="q-btn" disabled={pending || !name.trim() || !keys.length} aria-busy={pending} onClick={() => start(async () => {
-              setErr(null);
+            <button className="q-btn" disabled={pending || !name.trim() || !keys.length} aria-busy={pending} onClick={() => run(async () => {
               const r = await create(name, keys);
-              if (r.token) setToken(r.token); else setErr(r.error ?? T("settings.tokens.createFailed"));
+              if (!r.token) throw new Error(r.error ?? T("settings.tokens.createFailed"));
+              setToken(r.token);
             })}>{pending ? T("settings.tokens.creating") : T("settings.tokens.create")}</button>
             <span className="q-muted q-num">{T("settings.tokens.selectedCount", { total: perms.length, count: keys.length })}</span>
             {err ? <span className="q-err" role="alert">{err}</span> : null}
@@ -81,8 +81,7 @@ export function OAuthClientCreate({ create, locale }: { create: (name: string, s
   const [name, setName] = useState("");
   const [withSecret, setWithSecret] = useState(true);
   const [res, setRes] = useState<{ clientId: string; secret?: string } | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const { pending, error: err, run } = useConsoleAction();
   const { copied, copy } = useCopy();
   return (
     <section className="q-sec">
@@ -104,10 +103,10 @@ export function OAuthClientCreate({ create, locale }: { create: (name: string, s
           <label className="q-frow"><span className="lbl">{T("common.name")}</span><input className="q-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Claude" maxLength={60} style={{ maxWidth: 400 }} /></label>
           <label className="q-check"><input type="checkbox" checked={withSecret} onChange={() => setWithSecret(!withSecret)} /> {T("settings.tokens.oauthWithSecret")}</label>
           <div className="q-actions">
-            <button className="q-btn" disabled={pending || !name.trim()} aria-busy={pending} onClick={() => start(async () => {
-              setErr(null);
+            <button className="q-btn" disabled={pending || !name.trim()} aria-busy={pending} onClick={() => run(async () => {
               const r = await create(name, withSecret);
-              if (r.clientId) setRes({ clientId: r.clientId, secret: r.secret }); else setErr(r.error ?? T("settings.tokens.createFailed"));
+              if (!r.clientId) throw new Error(r.error ?? T("settings.tokens.createFailed"));
+              setRes({ clientId: r.clientId, secret: r.secret });
             })}>{pending ? T("settings.tokens.creating") : T("settings.tokens.create")}</button>
             {err ? <span className="q-err" role="alert">{err}</span> : null}
           </div>
