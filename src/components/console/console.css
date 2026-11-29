@@ -1007,3 +1007,12 @@ form:has(input[name="responder"][value="workspace"]:checked) .q-by-site { displa
 .q-lb-nav.next { right: 12px; }
 .q-lb :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (max-width: 767px) { .q-lb { padding: 48px 0 0; } .q-lb-nav.prev { left: 4px; } .q-lb-nav.next { right: 4px; } }
+
+/* 고객 패널의 파일 목록 */
+.q-att-list { display: flex; flex-direction: column; gap: 4px; }
+.q-att-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px; border: 0; border-radius: var(--q-radius-item); background: none; color: var(--q-ink); text-align: left; text-decoration: none; cursor: pointer; font: inherit; }
+.q-att-row:hover { background: var(--q-surface-soft); }
+.q-att-row img, .q-att-row i { flex: none; width: 40px; height: 40px; border-radius: var(--q-radius-item); object-fit: cover; background: var(--q-surface-soft); }
+.q-att-row span { display: flex; flex-direction: column; min-width: 0; }
+.q-att-row b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-att-row small { color: var(--q-ink-sub); font-size: var(--q-fs-meta); }

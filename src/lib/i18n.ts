@@ -597,6 +597,7 @@ export const ko: Record<string, string> = {
   "console.contactPanel.noPiiPermission": "개인정보 열람 권한이 없어요.",
   // src/components/console/ContactPanel.tsx:79
   "console.contactPanel.otherConversations": "다른 문의 {count}건",
+  "console.contactPanel.files": "이 문의의 파일 {count}개",
   // src/components/console/ContactEditor.tsx:34
   "console.contactPanel.saved": "저장했어요",
   // src/components/console/ContactPanel.tsx:60 | Page URL where the conversation started
@@ -2949,6 +2950,8 @@ export const en: Record<string, string> = {
   "console.contactPanel.noPiiPermission": "You don't have permission to view personal info.",
   "console.contactPanel.otherConversations": "{count} other conversations",
   "console.contactPanel.otherConversations#one": "{count} other conversation",
+  "console.contactPanel.files": "{count} files in this conversation",
+  "console.contactPanel.files#one": "{count} file in this conversation",
   "console.contactPanel.saved": "Saved",
   "console.contactPanel.startPage": "Start page",
   "console.contactPanel.started": "Started",

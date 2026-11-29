@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ConversationFiles, { type FileAtt } from "./ConversationFiles";
 import ContactEditor from "./ContactEditor";
 import Avatar from "./Avatar";
 import Icon from "./Icon";
@@ -17,7 +18,8 @@ const STATUS: Record<string, string> = { open: "console.common.status.open", sno
 const path = (u: string | null) => { if (!u) return null; try { const x = new URL(u); return x.pathname + x.search || "/"; } catch { return u; } };
 
 // 고객 정보 패널(채널톡 고객 패널 배치): 라벨 왼쪽, 값 오른쪽, 빈 값은 "없음"으로 자리를 지킨다.
-export default function ContactPanel({ ws, contact, currentConversation, conversation, canEdit, canPii, inboxHref, locale }: {
+export default function ContactPanel({ ws, contact, currentConversation, conversation, canEdit, canPii, inboxHref, locale, files }: {
+  files?: FileAtt[];
   locale: Locale; ws: string; contact: Contact; currentConversation?: string; conversation?: ConvInfo; canEdit: boolean; canPii: boolean; inboxHref: (c: string) => string;
 }) {
   const email = contact.identities.filter((i) => i.kind === "email");
@@ -64,6 +66,8 @@ export default function ContactPanel({ ws, contact, currentConversation, convers
           <div className="q-kv"><dt>{t(locale, "console.common.assignee")}</dt><dd>{conversation.assignee ?? <span className="q-none">{t(locale, "common.none")}</span>}</dd></div>
         </dl>
       </>}
+
+      {files && <ConversationFiles files={files} locale={locale} />}
 
       <ContactEditor ws={ws} contactId={contact.id} name={contact.name} memo={contact.memo} canEdit={canEdit} locale={locale} />
 
