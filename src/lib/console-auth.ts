@@ -8,6 +8,9 @@ import { signAvatar } from "./avatar-sign";
 import { accountLocale } from "./locale";
 import { recordSignupConsent } from "./legal-data";
 import type { Locale } from "./i18n";
+import { Forbidden } from "./site-scope";
+
+export { Forbidden, canSite, assertCanSite, accountSiteIds } from "./site-scope"; // 사이트 범위 판정은 site-scope.ts
 
 // 운영자 콘솔 공통 인증 규격(모든 콘솔 화면, 서버 액션, 콘솔 API 가 이것만 쓴다)
 //   const ctx = await requireAccount("proofer");          // 로그인 안 했으면 /login 으로
@@ -105,5 +108,4 @@ export async function requirePermission(ctx: ConsoleCtx, key: string) {
 }
 
 // 콘솔 API 라우트용: 리다이렉트 대신 예외
-export class Forbidden extends Error { constructor(public key: string) { super(`forbidden:${key}`); } }
 export function assertCan(ctx: ConsoleCtx, key: string) { if (!ctx.can(key)) throw new Forbidden(key); }

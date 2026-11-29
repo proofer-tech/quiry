@@ -1,0 +1,90 @@
+import "server-only";
+import { assertCanSite } from "./site-scope";
+import type { ConsoleCtx } from "./console-auth";
+import { db, rpc } from "./db";
+import { randomBytes } from "node:crypto";
+import { parseFaq } from "./widget-faq";
+import * as S from "./site-settings";
+
+// 사이트(widgets) 설정 저장 op. route.ts 의 콘솔 op 가 이 함수로 넘긴다. 이 파일의 모든 op 는
+//   1) 워크스페이스 범위: 모든 update/delete 가 workspace_id = ctx.workspace.id 를 함께 건다
+//   2) 사이트 범위: assertCanSite(ctx, 키, 사이트 id) 가 먼저 통과해야 한다
+// 를 둘 다 확인한다. 권한 판정이 먼저라 범위 밖 사이트는 존재 여부와 상관없이 403 이고, 다른 워크스페이스의 사이트 id 는 update 가 0행이라 404 다.
+export type SiteResult = { status: number; body: unknown };
+const ok = (extra: Record<string, unknown> = {}): SiteResult => ({ status: 200, body: { ok: true, ...extra } });
+const err = (status: number, error: string, extra: Record<string, unknown> = {}): SiteResult => ({ status, body: { error, ...extra } });
+const uuid = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/.test(v) ? v : null);
+
+const SITE_KEY = "site.manage", NOTIFY_KEY = "notification.rule.manage";
+const SPECS: Record<string, { perm: string; spec: S.Spec; cols?: Record<string, string> }> = {
+  // 사이트 > 기본: 파비콘과 이름, 위젯 언어, 운영 시간, 처리방침 주소
+  "site-basic": { perm: SITE_KEY, spec: { name: S.displayName, favicon_url: S.httpUrl, widget_locale: S.oneOf("ko", "en", "auto"), business_hours: S.parseHours, privacy_url: S.httpUrl }, cols: { name: "display_name" } },
+  // 사이트 > 기본: 응대 표시
+  "site-agent": { perm: SITE_KEY, spec: { agent_source: S.oneOf("site", "workspace"), agent_display: S.oneOf("company", "company_name", "name"), agent_avatar: S.oneOf("logo", "member") } },
+  // 사이트 > 새 대화: 소개 카드(FAQ 는 widget-faq)
+  "site-intro": { perm: SITE_KEY, spec: { intro_title: S.text(S.INTRO_TITLE_MAX), intro_body: S.text(S.INTRO_BODY_MAX) } },
+  // 사이트 > 알림: 시간 기본값, 고객에게 보내는 방법, 알림 메일
+  "site-notify": { perm: NOTIFY_KEY, spec: { notify_operator: S.parseOperatorNotify, notify_contact: S.parseContactNotify, mail_from_name: S.mailFromName, mail_reply_to: S.mailReplyTo } },
+  // 사이트 > 설치: 허용 도메인
+  "site-origins": { perm: SITE_KEY, spec: { allowed_origins: S.parseOrigins } },
+};
+
+async function patchSite(ctx: ConsoleCtx, id: string, patch: Record<string, unknown>, fields: string[]): Promise<SiteResult> {
+  const w = await db().from("widgets").update(patch).eq("id", id).eq("workspace_id", ctx.workspace.id).select("id").maybeSingle();
+  if (w.error) throw w.error;
+  if (!w.data) return err(404, "not_found");
+  await rpc("emit_event", { p_ws: ctx.workspace.id, p_type: "widget.updated", p_agg_type: "widget", p_agg_id: id,
+    p_actor: { type: "operator", id: ctx.account.id }, p_payload: { widget_id: id, fields, visibility: "internal" } });
+  return ok();
+}
+
+// 이 op 가 아니면 null(route 가 다음 case 로 진행)
+export async function siteOp(ctx: ConsoleCtx, op: string, b: Record<string, unknown>): Promise<SiteResult | null> {
+  const id = uuid(b.site_id) ?? uuid(b.widget_id); // 옛 widget-faq 호출은 widget_id 로 온다
+
+  if (op === "site-add") {
+    await assertCanSite(ctx, SITE_KEY, null); // 특정 사이트가 없으니 모든 사이트 범위 그룹만
+    const key = S.siteKey(b.key), name = S.displayName(b.name), origins = S.parseOrigins(b.allowed_origins ?? "");
+    if (!key || !name || !origins) return err(400, "bad_request");
+    const r = await db().from("widgets").insert({ workspace_id: ctx.workspace.id, key, name, display_name: name, allowed_origins: origins }).select("id").single();
+    if (r.error) return err(r.error.code === "23505" ? 409 : 500, r.error.code === "23505" ? "duplicate_key" : "server_error");
+    await rpc("emit_event", { p_ws: ctx.workspace.id, p_type: "widget.created", p_agg_type: "widget", p_agg_id: r.data.id,
+      p_actor: { type: "operator", id: ctx.account.id }, p_payload: { widget_id: r.data.id, key, name, visibility: "internal" } });
+    return ok({ id: r.data.id, key });
+  }
+
+  const spec = SPECS[op];
+  if (!spec && !["widget-faq", "site-delete", "site-identity-rotate"].includes(op)) return null;
+  if (!id) return err(400, "bad_request");
+  const perm = spec?.perm ?? SITE_KEY;
+  await assertCanSite(ctx, perm, id);
+
+  if (op === "widget-faq") {
+    const faq = parseFaq(b.faq);
+    if (!faq) return err(400, "bad_request");
+    const r = await patchSite(ctx, id, { faq }, ["faq"]);
+    return r.status === 200 ? ok({ faq }) : r;
+  }
+  if (op === "site-identity-rotate") return patchSite(ctx, id, { identity_secret: randomBytes(32).toString("hex") }, ["identity_secret"]);
+  if (op === "site-delete") {
+    // 마지막 사이트와 문의가 쌓인 사이트는 지우지 않는다(되돌릴 수 없고 문의 기록이 사라진다)
+    const sites = await db().from("widgets").select("id").eq("workspace_id", ctx.workspace.id);
+    if (sites.error) throw sites.error;
+    if (!(sites.data ?? []).some((s) => s.id === id)) return err(404, "not_found");
+    if ((sites.data ?? []).length < 2) return err(409, "last_site");
+    const c = await db().from("conversations").select("id", { count: "exact", head: true }).eq("workspace_id", ctx.workspace.id).eq("widget_id", id);
+    if (c.error) throw c.error;
+    if ((c.count ?? 0) > 0) return err(409, "has_conversations");
+    const d = await db().from("widgets").delete().eq("id", id).eq("workspace_id", ctx.workspace.id).select("id").maybeSingle();
+    if (d.error) throw d.error;
+    if (!d.data) return err(404, "not_found");
+    await rpc("emit_event", { p_ws: ctx.workspace.id, p_type: "widget.deleted", p_agg_type: "widget", p_agg_id: id,
+      p_actor: { type: "operator", id: ctx.account.id }, p_payload: { widget_id: id, visibility: "internal" } });
+    return ok();
+  }
+
+  const built = S.buildPatch(b, spec.spec, spec.cols);
+  if ("bad" in built) return err(400, "bad_request", { field: built.bad });
+  if (!Object.keys(built.patch).length) return err(400, "bad_request");
+  return patchSite(ctx, id, built.patch, Object.keys(built.patch));
+}

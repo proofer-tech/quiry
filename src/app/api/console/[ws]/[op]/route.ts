@@ -1,7 +1,7 @@
 import { assertCan, Forbidden, requireAccount } from "@/lib/console-auth";
 import { canReadAll } from "@/lib/console-data";
 import { db, must, rpc } from "@/lib/db";
-import { parseFaq } from "@/lib/widget-faq";
+import { siteOp } from "@/lib/site-ops";
 import { logProcessing } from "@/lib/processing-log";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +24,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
       if (!c || c.workspace_id !== ctx.workspace.id) return Response.json({ error: "not_found" }, { status: 404 });
       if (!canReadAll(ctx) && !(ctx.can("conversation.read.assigned") && c.assignee_account_id === ctx.account.id)) throw new Forbidden("conversation.read.all");
     }
+
+    // 사이트 설정(site-*, widget-faq): 워크스페이스와 사이트 범위를 모두 확인한다
+    const site = await siteOp(ctx, op, b);
+    if (site) return Response.json(site.body, { status: site.status });
 
     switch (op) {
       case "send": {
@@ -59,18 +63,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
         if (!conv) break;
         await db().from("operator_presence").delete().eq("account_id", ctx.account.id).eq("conversation_id", conv);
         return Response.json({ ok: true });
-      case "widget-faq": {
-        // 위젯 FAQ 저장: 이 워크스페이스의 위젯만, 개수와 글자 수 제한은 parseFaq 와 DB 제약이 같이 막는다
-        assertCan(ctx, "widget.manage");
-        const id = uuid(b.widget_id), faq = parseFaq(b.faq);
-        if (!id || !faq) return Response.json({ error: "bad_request" }, { status: 400 });
-        const w = await db().from("widgets").update({ faq }).eq("id", id).eq("workspace_id", ctx.workspace.id).select("id").maybeSingle();
-        if (w.error) throw w.error;
-        if (!w.data) return Response.json({ error: "not_found" }, { status: 404 });
-        await rpc("emit_event", { p_ws: ctx.workspace.id, p_type: "widget.updated", p_agg_type: "widget", p_agg_id: id,
-          p_actor: { type: "operator", id: ctx.account.id }, p_payload: { widget_id: id, fields: ["faq"], visibility: "internal" } });
-        return Response.json({ ok: true, faq });
-      }
       case "contact-edit": {
         assertCan(ctx, "contact.edit");
         const id = uuid(b.contact_id);
