@@ -61,6 +61,8 @@ body{margin:0}
 .fline{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
 .av{overflow:hidden}
+.qlogo{background:#fff!important;box-shadow:inset 0 0 0 1px var(--line,#E9EBF2)}
+.qlogo img{display:block;width:20px;height:20px}
 </style>
 </helmet>
 <div class="em">
@@ -173,9 +175,49 @@ body{margin:0}
     </article>
   </section>
 
+  <section class="cell" aria-label="콘솔 로그인 링크">
+    <p class="tag"><b>멤버 · 로그인 링크</b> 콘솔 로그인 화면에서 메일로 로그인 링크를 받을 때(처음 가입 확인도 같은 메일)</p>
+    <div class="inbox"><span class="from"><b>quiry</b><span>오전 10:20</span></span><span class="subj">quiry 로그인 링크</span><span class="pre">버튼을 누르면 바로 콘솔이 열려요. 15분 동안 쓸 수 있어요.</span></div>
+    <article class="mail">
+      <header class="mh"><span class="logo qlogo" aria-hidden="true"><img src="/_blob/0e16a9653e298d882c5f1de74275ad5d" alt="" width="20" height="20"></span><span class="ws">quiry</span></header>
+      <div class="mb">
+        <h1>quiry 콘솔에 로그인하세요</h1>
+        <div class="box">
+          <div class="box-b">
+        <p class="lead">jiwon@proofer.tech 로 로그인을 요청했어요. 아래 버튼을 누르면 바로 콘솔이 열려요. 로그인을 요청한 브라우저에서 눌러 주세요.</p>
+          </div>
+          <div class="box-f"><span class="hint">15분 동안 쓸 수 있어요</span><a class="btn" href="#">로그인</a></div>
+        </div>
+      </div>
+      <footer class="mf">
+        <p>로그인을 요청하지 않았다면 이 메일은 무시해 주세요. 링크를 다른 사람에게 보내지 마세요.</p>
+        <p class="brand"><img class="qmark" src="/_blob/0e16a9653e298d882c5f1de74275ad5d" alt="" width="16" height="16">quiry</p>
+      </footer>
+    </article>
+  </section>
+  <section class="cell" aria-label="이메일 주소 변경 확인">
+    <p class="tag"><b>멤버 · 이메일 변경 확인</b> 내 정보에서 이메일을 바꿨을 때 새 주소로</p>
+    <div class="inbox"><span class="from"><b>quiry</b><span>오전 10:20</span></span><span class="subj">quiry 이메일 주소를 확인해 주세요</span><span class="pre">확인하면 로그인과 알림에 이 주소를 써요.</span></div>
+    <article class="mail">
+      <header class="mh"><span class="logo qlogo" aria-hidden="true"><img src="/_blob/0e16a9653e298d882c5f1de74275ad5d" alt="" width="20" height="20"></span><span class="ws">quiry</span></header>
+      <div class="mb">
+        <h1>새 이메일 주소를 확인해 주세요</h1>
+        <div class="box">
+          <div class="box-b">
+        <p class="lead">quiry 계정의 이메일을 jiwon@proofer.tech 에서 jiwon@quiry.me 로 바꾸려고 해요. 확인하면 로그인과 알림 메일에 새 주소를 써요.</p>
+          </div>
+          <div class="box-f"><span class="hint">확인 전까지는 지금 주소를 그대로 써요</span><a class="btn" href="#">새 주소 확인</a></div>
+        </div>
+      </div>
+      <footer class="mf">
+        <p>바꾸려고 한 적이 없다면 이 메일은 무시해 주세요. 주소는 바뀌지 않아요.</p>
+        <p class="brand"><img class="qmark" src="/_blob/0e16a9653e298d882c5f1de74275ad5d" alt="" width="16" height="16">quiry</p>
+      </footer>
+    </article>
+  </section>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":1680}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":2240}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
