@@ -158,7 +158,7 @@ export function ContactDetailSkeleton({ locale = "ko" }: { locale?: Locale }) {
           <aside className="q-cd-side" aria-label={t(locale, "console.common.customerDetails")} aria-busy="true">
             <Status>{t(locale, "console.skeleton.loadingCustomerDetails")}</Status>
             <div className="q-cd-prof" aria-hidden="true">
-              <Sk c w={40} h={40} /><Col style={{ gap: 6, flex: 1 }}><Col style={{ gap: 6 }}><Sk w={88} h={18} /><Sk t w={168} /></Col><Row><Sk w={40} h={22} /><Sk w={88} h={22} /></Row></Col>
+              <Sk c w={40} h={40} /><Col style={{ gap: 8, flex: 1, minWidth: 0, paddingTop: 3 }}><Sk w={88} h={16} /><Sk t w={168} /><Row style={{ marginTop: 2 }}><Sk w={40} h={22} /><Sk w={88} h={22} /></Row></Col>
             </div>
             <Col style={{ gap: 0, flex: "none", marginTop: 16 }}>
               {[96, 120, 88, 72, 80, 104, 136].map((w, i) => <Row key={i} style={{ gap: 10, minHeight: 32 }}><Sk w={16} h={16} r="4px" /><Sk t w={52} /><span style={{ flex: 1 }} /><Sk w={w} /></Row>)}
