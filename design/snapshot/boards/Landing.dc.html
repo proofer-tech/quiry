@@ -65,12 +65,26 @@ body{margin:0}
 /* 히어로 */
 .hero{position:relative;padding-top:96px}
 .hero .txt{position:relative;z-index:2;text-align:center}
-.hero h1{font-size:96px;line-height:1.1;letter-spacing:-.035em;font-weight:700}
+.hero h1{font-size:min(96px,8.4vw);line-height:1.1;letter-spacing:-.035em;font-weight:700}
 .hero h1 .hl{padding:0 .06em}
 /* 시그니처: 제목 밑줄에서 시작한 실이 오른쪽 여백을 따라 내려가 이야기 장면으로 이어진다 */
 .lead-thread{position:absolute;left:50%;top:0;width:1440px;height:3400px;margin-left:-720px;z-index:0;pointer-events:none;overflow:visible}
 .lead-thread path{fill:none;stroke:var(--p);stroke-width:4;stroke-linecap:round}
-@media (max-width:1439px){.lead-thread{display:none}.hero h1 .hl{background:linear-gradient(transparent 84%,var(--p) 84%,var(--p) 92%,transparent 92%)}}
+.hl-thread,.hl-knot{display:none}
+.bow{position:absolute;left:-200px;top:0;z-index:4;width:104px;height:96px;overflow:visible;pointer-events:none;opacity:0;transform:scale(.4);transform-origin:52px 40px;transition:opacity .4s var(--ease-out),transform .6s cubic-bezier(.34,1.56,.64,1)}
+.bow path{fill:none;stroke:var(--p);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.bow circle{fill:var(--p)}
+.bow.tied{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.bow{transition:none}}
+.thread-live .hl-thread,.thread-live .hl-knot{display:none!important}
+@media (max-width:1439px){
+  .lead-thread{display:none}
+  .hero h1 .hl{position:relative}
+  .hero h1 .ln:last-child{padding-bottom:.34em;margin-bottom:-.28em}
+  .hl-thread{display:block;position:absolute;left:-.04em;bottom:-.24em;width:calc(100% + .14em);height:.22em;overflow:visible}
+  .hl-thread path{fill:none;stroke:var(--p);stroke-width:4;stroke-linecap:round;vector-effect:non-scaling-stroke}
+  .hl-knot{display:block;position:absolute;right:-.14em;bottom:calc(-.13em - 5px);width:10px;height:10px;border-radius:50%;background:var(--p)}
+}
 .hero .lead{margin-top:28px;font-size:24px;line-height:1.5;color:var(--sub)}
 .hero .cta{display:flex;justify-content:center;gap:12px;margin-top:40px}
 .hero .deco{position:absolute;inset:0;z-index:1;pointer-events:none}
@@ -208,11 +222,15 @@ body{margin:0}
   .wrap{padding:0 24px}
   .hd .wrap{gap:16px}
   .hd nav{display:none}
-  .hero{padding-top:56px}
-  .hero h1{font-size:44px}
+  .hero{padding-top:150px}
+  .hero h1{font-size:min(44px,9vw)}
   .hero .lead{font-size:18px}
   .hero .cta,.band .cta{flex-direction:column;align-items:stretch}
-  .hero .deco{display:none}
+  .hero .deco .bub{display:none}
+  .hero .deco .stk{border-width:4px}
+  .hero .deco .stk:nth-of-type(1){left:22px!important;right:auto!important;top:30px!important;width:78px!important}
+  .hero .deco .stk:nth-of-type(2){left:auto!important;right:26px!important;top:18px!important;width:62px!important}
+  .hero .deco .stk:nth-of-type(3){left:calc(50% - 6px)!important;right:auto!important;top:74px!important;width:48px!important}
   .tile{padding:20px;margin-top:48px;border-radius:24px}
   .tile .sc{width:100%}
   .hero + .sec{padding-top:96px}
@@ -256,7 +274,7 @@ body{margin:0}
 /* ===== 모션과 인터랙션 (가이드: LandingMotion 보드) ===== */
 .lp{--ease-out:cubic-bezier(.2,.8,.2,1);--ease-io:cubic-bezier(.65,0,.35,1)}
 .hero h1 .ln{display:block;overflow:hidden;padding:0 .04em .06em}
-.hero h1 .li{display:inline-block}
+.hero h1 .li{display:inline-block;white-space:nowrap}
 .lead-thread .base{visibility:hidden}
 .lead-thread circle{fill:var(--p);transition:r .3s var(--ease-out)}
 .lead-thread circle.lit{r:9}
@@ -298,6 +316,7 @@ body{margin:0}
 
 <div class="lp" style="position:relative" ref="{{ setRoot }}">
   <svg class="lead-thread" viewBox="0 0 1440 3400" aria-hidden="true"><path class="base" d="M306 374 C520 360 800 382 1134 364 C1290 356 1396 390 1396 540 L1396 1490 C1396 1660 1000 1660 1000 1847 L1000 2327 C1000 2407 440 2367 440 2447 L440 2927 C440 3007 1000 2967 1000 3047 L1000 3287"></path><path class="live" d="M306 374 C520 360 800 382 1134 364 C1290 356 1396 390 1396 540 L1396 1490 C1396 1660 1000 1660 1000 1847 L1000 2327 C1000 2407 440 2367 440 2447 L440 2927 C440 3007 1000 2967 1000 3047 L1000 3287"></path><circle cx="1000" cy="2327" r="7"></circle><circle cx="440" cy="2447" r="7"></circle><circle cx="440" cy="2927" r="7"></circle><circle cx="1000" cy="3047" r="7"></circle></svg>
+  <svg class="bow" viewBox="-52 -40 104 96" aria-hidden="true"><path d="M0 0 C-10 -22 -46 -26 -44 -4 C-42 14 -16 10 0 0"></path><path d="M0 0 C10 -22 46 -26 44 -4 C42 14 16 10 0 0"></path><path d="M-2 2 C-8 18 -18 34 -28 48"></path><path d="M2 2 C8 18 18 34 28 48"></path><circle cx="0" cy="0" r="6"></circle></svg>
   <header class="hd">
     <div class="wrap">
       <a href="#"><img class="wm" src="/_blob/dc0e8a5ef661cdd7f6fe85425b64f3c4" alt="quiry"></a>
@@ -324,7 +343,7 @@ body{margin:0}
     </div>
 
     <div class="wrap txt">
-      <h1 id="hero-t"><span class="ln"><span class="li">고객이 창을 닫아도</span></span><span class="ln"><span class="li hl">대화는 이어져야 합니다</span></span></h1>
+      <h1 id="hero-t"><span class="ln"><span class="li">고객이 창을 닫아도</span></span><span class="ln"><span class="li hl">대화는 이어져야 합니다<svg class="hl-thread" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C18 2 34 9 52 5 S84 2 100 5"></path></svg><span class="hl-knot" aria-hidden="true"></span></span></span></h1>
       <p class="lead">늦게 보낸 답장도 고객이 남긴 메일이나 문자로 닿고, 고객은 그 링크로 같은 대화에 돌아옵니다.</p>
       <div class="cta">
         <a class="btn" href="#">도입 문의</a>
@@ -635,11 +654,55 @@ class Component extends DCLogic {
     }, { threshold: .5 });
 
     /* 파란 실: 스크롤에 맞춰 그어지고, 스크롤 관성과 포인터에 물리로 반응(질점-스프링) */
+    const initThread = () => {
+    if (!this.root) return;
     const svg = $('.lead-thread');
-    if (!svg || getComputedStyle(svg).display === 'none') return;
+    if (!svg) return;
     const base = svg.querySelector('.base'), live = svg.querySelector('.live');
+    let VW = 1440, VH = 3400;
+    /* 1440 미만: 제목 밑줄에서 시작해 장면 제목 세 개를 좌우 가장자리로 오가며 내려가는 실을 실제 위치로 그린다 */
+    const R0 = root.getBoundingClientRect();
+    /* 끝: '놓치지 않습니다' 섹션(.moments) 윗변 가운데. 거기서 리본 매듭을 짓는다 */
+    const relO = (el) => { let x = 0, y = 0, e = el; while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { l: x, r: x + el.offsetWidth, t: y, b: y + el.offsetHeight }; };
+    const mo = $('.moments'), bow = $('.bow');
+    if (!mo) return;
+    const mq = relO(mo), endX = Math.round((mq.l + mq.r) / 2), endY = Math.round(mq.t);
+    if (bow) { bow.style.left = (endX - 52) + 'px'; bow.style.top = (endY - 40) + 'px'; }
+    if (R0.width < 1440) {
+      const hl = $('.hero h1 .hl'), hs = $$('.scene .st h3');
+      if (!hl || hs.length < 3) return;
+      /* offsetTop 기준: 등장 애니메이션의 transform 에 흔들리지 않는다 */
+      const rel = (el) => { let x = 0, y = 0, e = el; while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { l: x, r: x + el.offsetWidth, t: y, b: y + el.offsetHeight }; };
+      const W = R0.width, m = Math.max(8, Math.min(14, W * .03)), h = rel(hl);
+      const ys = hs.slice(0, 3).map((e) => { const q = rel(e); return Math.round((q.t + q.b) / 2); });
+      const y0 = Math.round(h.b + 4), xr = W - m, xl = m, span = h.r - h.l;
+      /* 끝은 장면 3 카드의 윗변. 가장자리에서 카드 안쪽으로 휘어 들어가 닿는다 */
+      const xEnd = endX, yEnd = endY;
+      const d = 'M' + h.l + ' ' + y0 + ' C' + (h.l + span * .3) + ' ' + (y0 - 6) + ' ' + (h.l + span * .6) + ' ' + (y0 + 6) + ' ' + h.r + ' ' + y0
+        + ' C' + xr + ' ' + y0 + ' ' + xr + ' ' + y0 + ' ' + xr + ' ' + (y0 + 80)
+        + ' L' + xr + ' ' + ys[0]
+        + ' C' + xr + ' ' + (ys[0] + 120) + ' ' + xl + ' ' + (ys[1] - 120) + ' ' + xl + ' ' + ys[1]
+        + ' C' + xl + ' ' + (ys[1] + 120) + ' ' + xr + ' ' + (ys[2] - 120) + ' ' + xr + ' ' + ys[2]
+        + ' L' + xr + ' ' + (yEnd - 140)
+        + ' C' + xr + ' ' + (yEnd - 40) + ' ' + xEnd + ' ' + (yEnd - 90) + ' ' + xEnd + ' ' + yEnd;
+      VW = W; VH = yEnd + 40;
+      svg.setAttribute('viewBox', '0 0 ' + VW + ' ' + VH);
+      Object.assign(svg.style, { display: 'block', left: '0', marginLeft: '0', width: VW + 'px', height: VH + 'px' });
+      base.setAttribute('d', d); live.setAttribute('d', d);
+      const pts = [[xr, ys[0]], [xl, ys[1]], [xr, ys[2]], [xEnd, yEnd]];
+      Array.prototype.slice.call(svg.querySelectorAll('circle')).forEach((c, i) => { if (pts[i]) { c.setAttribute('cx', pts[i][0]); c.setAttribute('cy', pts[i][1]); } });
+      root.classList.add('thread-live');
+    } else {
+      /* 1440 이상: 원래 길은 그대로, 마지막 매듭(1000,3047) 뒤만 섹션 윗변 가운데로 잇는다 */
+      const sx = (R0.width - 1440) / 2, ex = endX - sx;
+      const d = base.getAttribute('d').replace(/ L1000 3287$/, '') + ' C1000 ' + (endY - 160) + ' ' + ex + ' ' + (endY - 120) + ' ' + ex + ' ' + endY;
+      VH = endY + 40;
+      svg.setAttribute('viewBox', '0 0 1440 ' + VH);
+      svg.style.height = VH + 'px';
+      base.setAttribute('d', d); live.setAttribute('d', d);
+    }
     const dots = Array.prototype.slice.call(svg.querySelectorAll('circle'));
-    const L = base.getTotalLength(), VW = 1440, VH = 3400;
+    const L = base.getTotalLength();
     const N = Math.round(L / 26);
     const P = [];
     for (let i = 0; i <= N; i++) { const q = base.getPointAtLength(L * i / N); P.push({ x0: q.x, y0: q.y, x: q.x, y: q.y, vx: 0, vy: 0 }); }
@@ -687,10 +750,15 @@ class Component extends DCLogic {
       }
       live.setAttribute('d', d);
       live.style.strokeDashoffset = (L * (1 - prog)).toFixed(1);
+      if (bow) bow.classList.toggle('tied', prog > .985);
       dots.forEach((c, k) => { const p = P[dotIdx[k]], litNow = dotIdx[k] / N <= prog; c.setAttribute('cx', p.x.toFixed(1)); c.setAttribute('cy', p.y.toFixed(1)); c.style.opacity = litNow ? 1 : 0; if (litNow && !c._lit) { c._lit = true; c.classList.add('lit'); setTimeout(() => c.classList.remove('lit'), 320); } });
       this._raf = requestAnimationFrame(step);
     };
     this._raf = requestAnimationFrame(step);
+    };
+    /* 글꼴이 다 들어온 뒤에 재야 제목 너비와 장면 위치가 맞는다 */
+    const fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+    fontsReady.then(() => setTimeout(initThread, 60));
     cleanup.push(() => cancelAnimationFrame(this._raf));
   }
   componentWillUnmount() { if (this._cleanup) this._cleanup(); clearTimeout(this._ct); }
