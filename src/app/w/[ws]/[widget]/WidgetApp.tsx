@@ -15,7 +15,7 @@ type Conv = {
   contact_unread_count: number; first_message?: string | null; last_operator_name?: string | null; last_operator_avatar?: string | null; last_operator_bg?: string | null; last_operator_letter?: string | null;
 };
 type Msg = { id: string; sender_type: string; body: string; attachments?: Attachment[]; created_at: string; sender_account_id: string | null };
-type Local = { key: string; body: string; state: "sending" | "failed" };
+type Local = { key: string; body: string; state: "sending" | "failed"; at: string };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
 type Op = { id: string; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" };
@@ -169,7 +169,23 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
     const r = await api<{ messages: Msg[]; operators: Op[] }>("conversation", undefined, `?id=${id}`);
     setMsgs(r.messages);
     setOps(r.operators);
+    return r.messages;
   }, [api]);
+
+  // 연결 상태: 브라우저 online/offline과 실시간 구독 상태. 끊겼다 돌아오면 열린 대화를 다시 읽는다
+  const [net, setNet] = useState(true);
+  const [rt, setRt] = useState(true);
+  useEffect(() => {
+    setNet(navigator.onLine);
+    const on = () => setNet(true), off = () => setNet(false);
+    window.addEventListener("online", on); window.addEventListener("offline", off);
+    return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
+  }, []);
+  const offline = !net || !rt;
+  useEffect(() => {
+    const v = viewRef.current;
+    if (!offline && v.name === "conv" && v.id) loadConv(v.id).catch(() => {});
+  }, [offline, loadConv]);
 
   // 부트: 익명 세션 -> 기기와 고객 -> 실시간 구독
   const boot = useCallback(async () => {
@@ -237,7 +253,7 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
         const v = viewRef.current;
         if (v.name === "conv" && v.id && p?.conversation_id === v.id) loadConv(v.id).catch(() => {});
       })
-      .subscribe();
+      .subscribe((st) => setRt(st === "SUBSCRIBED"));
     return () => { sb.removeChannel(ch); };
   }, [sb, contactId, refreshList, loadConv]);
 
@@ -422,7 +438,14 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
           key={view.id ?? "new"}
           theme={theme} faq={faq} intro={intro} id={view.id} loading={convLoading} msgs={msgs} ops={ops} identities={identities} status={status} preview={preview}
           onBack={() => { setView(app ? { name: "home" } : ongoing.length > 1 || closed.length ? { name: "list" } : { name: "home" }); refreshList().catch(() => {}); }} onClose={close} app={!!app}
-          send={async (body, faqIdx) => {
+          offline={offline}
+          send={async (body, faqIdx, since) => {
+            // 다시 보내기: 끊기기 전에 서버가 이미 저장했다면 다시 저장하지 않는다
+            // ponytail: 열린 대화에서만 확인한다. 새 대화의 첫 메시지는 서버 키가 없어 확인하지 못한다
+            if (since && view.id) {
+              const cur = await loadConv(view.id);
+              if (cur.some((m) => m.sender_type === "contact" && m.body === body && m.created_at >= since)) return;
+            }
             const r = await api<{ conversation_id: string }>("send", { conversation_id: view.id, body, faq: view.id ? undefined : faqIdx, spot: meta.current.spot, page_url: meta.current.page_url });
             if (!view.id) setView({ name: "conv", id: r.conversation_id });
             await loadConv(r.conversation_id);
@@ -550,7 +573,7 @@ function Bar({ title, sub, onBack, onClose, preview, back }: { title: string; su
 
 function Conversation(p: {
   theme: Theme; faq: Faq; intro?: { title: string; body: string } | null; id: string | null; loading?: boolean; msgs: Msg[]; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
-  onBack: () => void; onClose: () => void; app?: boolean; send: (body: string, faq?: number) => Promise<void>;
+  onBack: () => void; onClose: () => void; app?: boolean; offline?: boolean; send: (body: string, faq?: number, since?: string) => Promise<void>;
   addIdentity: (kind: string, value: string) => Promise<{ needs_verification: boolean }>;
 }) {
   const { L, t } = useT();
@@ -563,10 +586,11 @@ function Conversation(p: {
   const op = (id: string | null) => p.ops.find((o) => o.id === id);
   const busy = local.some((l) => l.state === "sending");
 
-  async function deliver(body: string, key: string, faq?: number) {
-    setLocal((ls) => [...ls.filter((l) => l.key !== key), { key, body, state: "sending" }]);
+  async function deliver(body: string, key: string, faq?: number, retry?: Local) {
+    const at = retry?.at ?? new Date().toISOString();
+    setLocal((ls) => [...ls.filter((l) => l.key !== key), { key, body, state: "sending", at }]);
     try {
-      await p.send(body, faq);
+      await p.send(body, faq, retry?.at);
       setLocal((ls) => ls.filter((l) => l.key !== key));
     } catch {
       setLocal((ls) => ls.map((l) => (l.key === key ? { ...l, state: "failed" } : l)));
@@ -642,6 +666,7 @@ function Conversation(p: {
   return (
     <>
       <Bar back={t("widget.chat.backToList")} title={p.theme.name ?? ""} sub={p.status} onBack={p.onBack} onClose={p.onClose} preview={p.preview} />
+      {p.offline && !p.preview && <div className="qw-banner" role="status"><span className="spin" aria-hidden="true" />{t("widget.chat.offline")}</div>}
       <div ref={threadRef} className={`qw-thread${fresh && !pick ? " start" : ""}`} aria-live="polite">
         {p.loading && !p.msgs.length && <ThreadSkeleton />}
         {!p.id && !p.msgs.length && (!local.length || pick) && (
@@ -664,7 +689,7 @@ function Conversation(p: {
               <div className="qw-bubbles"><div className="qw-bubble">{l.body}</div></div>
               {l.state === "sending"
                 ? <div className="qw-meta">{t("common.sending")}</div>
-                : <div className="qw-fail" role="alert"><span style={{ width: 14, height: 14, display: "inline-flex" }}>{Icon.alert}</span>{t("widget.chat.sendFailed")}<button onClick={() => deliver(l.body, l.key)}>{t("widget.chat.resend")}</button></div>}
+                : <div className="qw-fail" role="alert"><span style={{ width: 14, height: 14, display: "inline-flex" }}>{Icon.alert}</span>{t("widget.chat.sendFailed")}<button onClick={() => deliver(l.body, l.key, undefined, l)}>{t("widget.chat.resend")}</button></div>}
             </div>
           </div>
         ))}

@@ -124,6 +124,10 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-msg.me.failed .qw-bubble { background: var(--q-danger-soft); color: var(--q-danger); }
 .qw-fail { display: flex; align-items: center; gap: 8px; font-size: var(--q-fs-meta); color: var(--q-danger); font-weight: 400; }
 .qw-fail button { padding: 0; border: 0; background: none; color: var(--q-primary); font-size: var(--q-fs-meta); font-weight: 400; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.qw-banner { display: flex; align-items: center; gap: 10px; flex: none; padding: 10px 16px; background: var(--q-surface-soft); border-bottom: var(--q-hair) solid var(--q-line); font-size: var(--q-fs-help); color: var(--q-ink); }
+.qw-banner .spin { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid var(--q-line); border-top-color: var(--q-primary); animation: qw-spin 0.9s linear infinite; }
+@keyframes qw-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .qw-banner .spin { animation: none; } }
 .qw-thread.start { justify-content: flex-end; }
 .qw-intro { display: flex; flex-direction: column; gap: 4px; padding: 16px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface-soft); }
 .qw-intro h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: var(--q-tracking-tight); }

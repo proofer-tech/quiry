@@ -177,6 +177,7 @@ export const ko: Record<string, string> = {
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:581 | Composer placeholder in theme preview mode.
   "widget.chat.previewPlaceholder": "미리보기에서는 보낼 수 없어요",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:571 | Button inside the failed-send alert.
+  "widget.chat.offline": "연결이 끊겼어요. 다시 연결하는 중이에요.",
   "widget.chat.resend": "다시 보내기",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:30 | PREVIEW-ONLY sample data: customer message body.
   "widget.chat.sampleCustomerMessage": "안녕하세요. 다음 달 조직 진단을 받고 싶은데 12월 둘째 주에 시작할 수 있을까요?",
@@ -2661,6 +2662,7 @@ export const en: Record<string, string> = {
   "widget.chat.messageLabel": "Message",
   "widget.chat.placeholder": "Type a message",
   "widget.chat.previewPlaceholder": "You can't send messages in preview",
+  "widget.chat.offline": "You're offline. Reconnecting...",
   "widget.chat.resend": "Send again",
   "widget.chat.sampleCustomerMessage": "Hi. We'd like an organizational assessment next month. Could we start in the second week of December?",
   "widget.chat.sampleOperatorName": "Jiwon Lee",
