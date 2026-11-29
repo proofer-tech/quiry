@@ -46,7 +46,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
         if (!conv) break;
         await canConv("conversation.reply");
         if (op === "upload") return Response.json({ attachments: await storeAttachments(ctx.workspace.id, conv, files) });
-        return Response.json({ url: await signForConversation(ctx.workspace.id, conv, b.path) });
+        return Response.json({ url: await signForConversation(ctx.workspace.id, conv, b.path, b.thumb === true || b.thumb === "1") });
       case "send": {
         const kind = b.kind === "note" ? "note" : "message";
         await canConv(kind === "note" ? "conversation.note" : "conversation.reply");

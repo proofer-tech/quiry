@@ -83,7 +83,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         const own = /^[0-9a-f-]{36}$/i.test(conv) ? must(await db().from("conversations").select("contact_id").eq("id", conv).maybeSingle()) as { contact_id: string } | null : null;
         if (!own || own.contact_id !== v.contactId) throw new HttpError(404, "conversation_not_found");
         if (op === "upload") return Response.json({ attachments: await storeAttachments(v.workspace.id, conv, files) });
-        return Response.json({ url: await signForConversation(v.workspace.id, conv, b.path) });
+        return Response.json({ url: await signForConversation(v.workspace.id, conv, b.path, b.thumb === true || b.thumb === "1") });
       }
       case "boot": {
         // 설치된 사이트의 파비콘: 허용 도메인에서 뜬 위젯일 때만 응답 뒤에 받아 둔다

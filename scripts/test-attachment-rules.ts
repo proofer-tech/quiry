@@ -37,3 +37,20 @@ assert.ok(attachmentPathOk(`${u}/${c}/${u}-a.png`, u));
 assert.ok(!attachmentPathOk(`${u}/${c}/${u}-a.png`, c)); // 다른 워크스페이스
 assert.ok(!attachmentPathOk(`${u}/${c}/../${u}-a.png`, u));
 console.log("ok");
+
+// 삭제: 워크스페이스/대화/파일 두 겹 폴더를 메모리 저장소로 흉내 내 접두어 아래가 모두 지워짐을 보인다
+import { removeTree } from "../src/lib/attachment-rules";
+const files = new Set([`${u}/${c}/a.png`, `${u}/${c}/b.pdf`, `${u}/33333333-3333-3333-3333-333333333333/c.png`, `other/${c}/keep.png`]);
+const store = {
+  list: async (f: string) => {
+    const seen = new Map<string, string | null>();
+    for (const p of files) if (p.startsWith(f + "/")) { const [h, ...r] = p.slice(f.length + 1).split("/"); seen.set(h, r.length ? null : "id"); }
+    return [...seen].map(([name, id]) => ({ name, id }));
+  },
+  remove: async (ps: string[]) => { ps.forEach((p) => files.delete(p)); },
+};
+assert.equal(await removeTree(store, `${u}/${c}`), 2); // 대화 하나
+assert.equal(files.size, 2);
+assert.equal(await removeTree(store, u), 1); // 워크스페이스 전체
+assert.deepEqual([...files], [`other/${c}/keep.png`]); // 다른 접두어는 그대로
+console.log("ok delete");

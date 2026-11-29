@@ -11,8 +11,12 @@ export const ATTACHMENT_TTL_SEC = 600;
 export const attachmentPath = (ws: string, conversation: string, name: string) =>
   `${ws}/${conversation}/${randomUUID()}-${safeFileName(name)}`;
 
-export async function signAttachmentUrl(path: string): Promise<string | null> {
-  const r = await db().storage.from("attachments").createSignedUrl(path, ATTACHMENT_TTL_SEC);
+// 썸네일은 Supabase 이미지 변환(서명 주소에 transform)으로 만든다. 서버에 이미지 라이브러리를 더하지 않고, 캐시는 CDN 이 맡는다.
+// ponytail: 이미지 변환은 Supabase Pro 이상 기능이다. 쓸 수 없으면 원본 주소로 돌려준다.
+export const THUMB = { width: 320, height: 320, resize: "cover" } as const;
+export async function signAttachmentUrl(path: string, thumb = false): Promise<string | null> {
+  const r = await db().storage.from("attachments").createSignedUrl(path, ATTACHMENT_TTL_SEC, thumb ? { transform: THUMB } : undefined);
+  if (thumb && !r.data?.signedUrl) return signAttachmentUrl(path);
   return r.data?.signedUrl ?? null;
 }
 
@@ -61,9 +65,9 @@ export async function storeAttachments(ws: string, conversation: string, files: 
 }
 
 // 읽기용 서명 주소: 그 대화의 경로만 발급한다
-export async function signForConversation(ws: string, conversation: string, path: unknown): Promise<string> {
+export async function signForConversation(ws: string, conversation: string, path: unknown, thumb = false): Promise<string> {
   if (typeof path !== "string" || !attachmentPathOk(path, ws) || path.split("/")[1] !== conversation) throw new UploadError(400, "bad_request");
-  const url = await signAttachmentUrl(path);
+  const url = await signAttachmentUrl(path, thumb);
   if (!url) throw new UploadError(404, "not_found");
   return url;
 }

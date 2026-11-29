@@ -58,3 +58,21 @@ const PATH_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}-[\p{L}\p{N}._-]+$/
 // 워크스페이스 안의 경로인지 확인한다. 다른 워크스페이스 경로나 ../ 는 거부한다.
 export const attachmentPathOk = (path: string, ws: string) => path.startsWith(`${ws}/`) && PATH_RE.test(path) && !path.includes("..");
 
+
+// 저장소 접두어 아래를 재귀로 지운다(<ws>/<conv>/<파일> 은 폴더가 두 겹이라 한 번 list 로 모자란다). 지운 파일 수를 돌려준다.
+export type Store = {
+  list: (folder: string) => Promise<{ name: string; id: string | null }[]>;
+  remove: (paths: string[]) => Promise<void>;
+};
+export async function removeTree(store: Store, folder: string): Promise<number> {
+  let n = 0;
+  for (;;) {
+    const entries = await store.list(folder);
+    if (!entries.length) return n;
+    const files = entries.filter((e) => e.id);
+    if (files.length) { await store.remove(files.map((f) => `${folder}/${f.name}`)); n += files.length; }
+    for (const d of entries.filter((e) => !e.id)) n += await removeTree(store, `${folder}/${d.name}`);
+    // 폴더만 남았으면 하위를 비운 것이므로 끝낸다(빈 폴더는 list 에서 사라진다)
+    if (!files.length) return n;
+  }
+}

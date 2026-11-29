@@ -1,5 +1,6 @@
 import "server-only";
 import { db, must } from "./db";
+import { removeTree } from "./attachment-rules";
 import { RETENTION } from "./legal";
 import { purgeProcessingLog } from "./processing-log";
 
@@ -43,6 +44,8 @@ export async function deleteContactData(wsId: string, contactId: string): Promis
   const devs = (await idsIn("devices", "contact_id", cids)).map((r) => r.id);
   const msgs = await idsIn("messages", "conversation_id", convs, "id,event_id");
   const events = [...new Set([...msgs.map((m) => m.event_id).filter(Boolean)])];
+  // 첨부 파일: 대화마다 <ws>/<대화> 접두어 아래를 지운다. DB 행보다 먼저 지워 실패하면 행이 남아 다시 시도할 수 있다
+  for (const cv of convs) add(c, "attachment_files", await removeAttachmentFolder(`${wsId}/${cv}`));
   add(c, "deliveries", await delIn("deliveries", "notification_id", notifs));
   add(c, "notifications", await delIn("notifications", "id", notifs));
   add(c, "verification_codes", await delIn("verification_codes", "device_id", devs));
@@ -72,12 +75,18 @@ async function removeFolder(bucket: string, folder: string): Promise<number> {
   }
 }
 
+const removeAttachmentFolder = (folder: string) => removeTree({
+  list: async (f) => { const r = await db().storage.from("attachments").list(f, { limit: 1000 }); if (r.error) throw new Error(`storage attachments: ${r.error.message}`); return r.data ?? []; },
+  remove: async (paths) => { const r = await db().storage.from("attachments").remove(paths); if (r.error) throw new Error(`storage attachments: ${r.error.message}`); },
+}, folder);
+
 // 워크스페이스와 딸린 모든 데이터, 저장소 파일(branding)을 지운다. 하위 행은 외래 키 cascade 에 맡기고,
 // 막히면(23503) 고객 단위로 먼저 지운 뒤 한 번 더 시도한다.
 export async function deleteWorkspaceData(wsId: string, actor: string | null): Promise<Counts> {
   const c: Counts = {};
   for (const t of ["contacts", "conversations", "messages", "memberships", "widgets"]) add(c, t, await countOf(t, wsId));
   add(c, "branding_files", await removeFolder("branding", wsId));
+  add(c, "attachment_files", await removeAttachmentFolder(wsId));
   let r = await db().from("workspaces").delete().eq("id", wsId);
   if (r.error && (r.error as { code?: string }).code === "23503") {
     const all = must(await db().from("contacts").select("id").eq("workspace_id", wsId).is("merged_into", null).limit(100000)) as { id: string }[];
