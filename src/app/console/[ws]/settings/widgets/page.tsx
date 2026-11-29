@@ -112,7 +112,7 @@ export default async function Widgets({ params, searchParams }: { params: Promis
                 <p className="q-muted">{T("settings.widgets.pageUrl")} <a className="q-link" href={`${BASE}/w/${ws}/${cur.key}`} target="_blank" rel="noreferrer">{`${BASE}/w/${ws}/${cur.key}`}</a></p>
               </section>
 
-              <form action={save} className="q-sec">
+              <form key={cur.id} action={save} className="q-sec">
                 <h2>{T("settings.nav.title")}</h2>
                 <input type="hidden" name="id" value={cur.id} /><input type="hidden" name="key" value={cur.key} />
                 <label className="q-frow"><span className="lbl">{T("common.name")}</span><input className="q-input" name="name" defaultValue={cur.name} disabled={!manage} /></label>
@@ -141,7 +141,7 @@ export default async function Widgets({ params, searchParams }: { params: Promis
                   <div className="q-field"><span style={{ fontWeight: 400 }}>{T("settings.widgets.nodeExample")}</span>
                     <code className="q-code">{`import { createHmac } from "node:crypto";\nconst hash = createHmac("sha256", process.env.QUIRY_IDENTITY_SECRET).update(String(user.id)).digest("hex");\n${T("settings.widgets.codeBrowserComment")}`}</code>
                   </div>
-                  <form action={rotate} className="q-actions">
+                  <form key={cur.id} action={rotate} className="q-actions">
                     <input type="hidden" name="id" value={cur.id} /><input type="hidden" name="key" value={cur.key} />
                     <button className="q-btn danger">{T("settings.widgets.rotateSecret")}</button>
                     <span className="q-muted">{T("settings.widgets.rotateHint")}</span>
