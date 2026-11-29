@@ -1,0 +1,28 @@
+// 이관된 메시지에 첫 링크의 link 첨부를 한 번 채운다. 이미 link 가 있거나 링크가 없으면 건드리지 않고, 기존 attachments 뒤에 더한다.
+// 실행: npx -y tsx --conditions=react-server --env-file=.env.local scripts/backfill-link-preview.ts [고객 이름 일부] [--dry]
+import { db } from "../src/lib/db";
+import { fetchLink, firstUrl } from "../src/lib/og";
+import type { Attachment } from "../src/lib/attachments";
+
+const dry = process.argv.includes("--dry");
+const who = process.argv.slice(2).find((x) => !x.startsWith("--"));
+let ids: string[] | null = null;
+if (who) {
+  const cs = await db().from("contacts").select("id").ilike("name", `%${who}%`);
+  const cv = await db().from("conversations").select("id").in("contact_id", (cs.data ?? []).map((c) => c.id));
+  ids = (cv.data ?? []).map((c) => c.id);
+}
+let q = db().from("messages").select("id,body,attachments").neq("kind", "note").like("body", "%http%");
+if (ids) q = q.in("conversation_id", ids);
+let n = 0;
+for (const m of ((await q).data ?? []) as { id: string; body: string; attachments: Attachment[] }[]) {
+  const u = firstUrl(m.body);
+  if (!u || m.attachments.some((a) => a.type === "link")) continue;
+  const l = await fetchLink(u, 8000);
+  console.log(m.id.slice(0, 8), u, l ? `카드 ${l.title ?? ""}` : "건너뜀");
+  if (!l || dry) continue;
+  const r = await db().from("messages").update({ attachments: [...m.attachments, l] }).eq("id", m.id);
+  if (r.error) throw r.error;
+  n++;
+}
+console.log("채운 메시지", n);

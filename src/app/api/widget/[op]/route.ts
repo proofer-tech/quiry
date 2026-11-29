@@ -7,6 +7,7 @@ import { originAllowed, refreshFavicon } from "@/lib/favicon";
 import { isLocale, t as tr } from "@/lib/i18n";
 import { widgetLocale } from "@/lib/locale";
 import type { Attachment } from "@/lib/attachments";
+import { linkAttachments } from "@/lib/og";
 import { normIdentity } from "@/lib/identity";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
@@ -119,8 +120,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         let r;
         if (fq) {
           const first = await send(null, fq.q, [{ type: "faq", q: fq.q, a: fq.a }]);
-          r = { ...(await send(first.conversation_id, body)), created: first.created };
-        } else r = await send(str(b.conversation_id, 40), body);
+          r = { ...(await send(first.conversation_id, body, await linkAttachments(body))), created: first.created };
+        } else r = await send(str(b.conversation_id, 40), body, await linkAttachments(body));
         if (r.created && isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
         return Response.json(r);
       }

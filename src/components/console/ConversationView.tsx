@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import { consoleApi } from "./api";
 import { Popover } from "./Popover";
 import { t as tr, tn as trn, type Locale } from "@/lib/i18n";
 import { fmtDay, fmtFull, fmtTime, initial, tjsx } from "./fmt";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
-import { faqOf, type Attachment } from "@/lib/attachments";
+import { faqOf, linkOf, type Attachment } from "@/lib/attachments";
 import { linkify } from "@/lib/linkify";
+import { LinkCard } from "@/components/LinkCard";
 
 type Member = { id: string; email: string; name: string | null; avatar_url: string | null; avatar_animal: string | null; avatar_color: string | null };
 type Msg = { id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments?: Attachment[]; created_at: string };
@@ -171,7 +172,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
               <div className="q-msg-body">
                 <div className="q-msg-meta"><b>{op ? nameOf(first.sender_account_id) : who}</b><time dateTime={first.created_at} title={fmtFull(first.created_at, locale)}>{fmtTime(first.created_at, locale)}</time></div>
                 <div className="q-bubbles">
-                  {it.msgs.map((m) => { const fq = faqOf(m); return <div key={m.id} className="q-bubble" title={fmtFull(m.created_at, locale)}>{linkify(m.body)}{fq && <><br /><span className="q-chip">{t("widget.chat.faqTag")}</span> {fq.a}</>}</div>; })}
+                  {it.msgs.map((m) => { const fq = faqOf(m), lk = linkOf(m); return <Fragment key={m.id}>{(m.body || !lk) && <div className="q-bubble" title={fmtFull(m.created_at, locale)}>{linkify(m.body)}{fq && <><br /><span className="q-chip">{t("widget.chat.faqTag")}</span> {fq.a}</>}</div>}{lk && <LinkCard l={lk} p="q" />}</Fragment>; })}
                 </div>
               </div>
             </div>

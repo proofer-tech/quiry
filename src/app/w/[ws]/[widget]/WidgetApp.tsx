@@ -1,13 +1,14 @@
 "use client";
 
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createContext, useContext } from "react";
 import { INTL_LOCALE, ko, t as tr, tn as trn, type Locale } from "@/lib/i18n";
 import { mergeTheme, themeCss, type Theme } from "@/lib/theme";
 import { sanitizeTheme } from "@/lib/settings/theme-validate";
 import { type Faq } from "@/lib/widget-faq";
-import { faqOf, type Attachment } from "@/lib/attachments";
+import { faqOf, linkOf, type Attachment } from "@/lib/attachments";
+import { LinkCard } from "@/components/LinkCard";
 import type { BusinessHours } from "./page";
 import WidgetErrorView from "./WidgetError";
 import { linkify } from "@/lib/linkify";
@@ -639,7 +640,7 @@ function Conversation(p: {
         <div className="b">
           <div className="qw-meta">{!g.me && <strong>{name}</strong>}<time dateTime={first.created_at} title={fullOf(L, first.created_at)}>{timeOf(L, first.created_at)}</time></div>
           <div className="qw-bubbles">
-            {g.msgs.map((m) => <div key={m.id} className="qw-bubble" title={fullOf(L, m.created_at)}>{linkify(m.body)}</div>)}
+            {g.msgs.map((m) => { const lk = linkOf(m); return <Fragment key={m.id}>{(m.body || !lk) && <div className="qw-bubble" title={fullOf(L, m.created_at)}>{linkify(m.body)}</div>}{lk && <LinkCard l={lk} p="qw" />}</Fragment>; })}
           </div>
         </div>
       </div>,
