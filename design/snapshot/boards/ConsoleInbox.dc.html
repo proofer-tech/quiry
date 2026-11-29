@@ -302,6 +302,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
   .q-dialog{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;padding:12px 20px calc(20px + env(safe-area-inset-bottom));border-bottom:0;border-radius:var(--q-radius-panel) var(--q-radius-panel) 0 0}
   .q-dialog-grab{display:block}
 }
+@media (max-width:767px){.rdoc{display:none!important}}
 </style>
 </helmet>
 <div class="qc" data-view="{{view}}">
@@ -310,6 +311,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
     <a class="q-rail-item" href="{{inboxHref}}" aria-current="page" aria-label="받은 문의, 안 읽음 2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg><span class="q-rail-dot" aria-hidden="true"></span><span class="q-rail-label" aria-hidden="true">받은 문의</span></a>
     <a class="q-rail-item" href="{{contactsHref}}" aria-label="고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span class="q-rail-label" aria-hidden="true">고객</span></a>
     <div class="q-rail-spacer"></div>
+    <a class="q-rail-item rdoc" href="Manual.dc.html" aria-label="매뉴얼" title="매뉴얼"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></a>
     <a class="q-rail-item q-rail-settings" href="SettingsGeneral.dc.html" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></a>
     <a class="q-rail-item q-me" href="{{meHref}}" aria-label="내 계정, 이지원"><span class="q-av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="q-rail-label" aria-hidden="true">내 정보</span></a>
   </nav>
@@ -372,7 +374,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
           </div>
           <div class="q-list-body">
             <a class="q-item" href="{{convHref}}" aria-current="true">
-              <span class="q-av" aria-hidden="true">김</span>
+              <span class="q-av" aria-hidden="true" style="background:#FCE7A1"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></span>
               <span class="q-item-body">
                 <span class="q-item-top"><span class="who">김서연</span><span class="src">proofer.tech</span><span class="when">오후 2:14</span></span>
                 <span class="q-item-pv"><span>나: 자료 확인했습니다. 내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.</span></span>
@@ -380,7 +382,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
               </span>
             </a>
             <a class="q-item unread" href="{{convHref}}">
-              <span class="q-av" aria-hidden="true">박</span>
+              <span class="q-av" aria-hidden="true" style="background:#FCD3AE"><img src="/_blob/418f80ca24e9fbcf6d5a5c644dcf3c6a" alt=""></span>
               <span class="q-item-body">
                 <span class="q-item-top"><span class="who">박도윤</span><span class="src">hravengers.co.kr</span><span class="when">오후 1:40</span></span>
                 <span class="q-item-pv"><span>채용 대행 범위에 평판 조회도 들어가나요? 이번 주 안에 내부 보고가 필요합니다.</span><span class="q-dot" role="img" aria-label="안 읽음 1"></span></span>
@@ -388,7 +390,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
               </span>
             </a>
             <a class="q-item" href="{{convHref}}">
-              <span class="q-av" aria-hidden="true">정</span>
+              <span class="q-av" aria-hidden="true" style="background:#C6E6CD"><img src="/_blob/c763bfcd8038a0bd271776bf4d3d5806" alt=""></span>
               <span class="q-item-body">
                 <span class="q-item-top"><span class="who">정하은</span><span class="src">proofer.tech</span><span class="when">어제</span></span>
                 <span class="q-item-pv"><span>다음 주 미팅을 논현동 사무실에서 해도 될까요? 가능한 시간대를 알려 주세요.</span></span>
@@ -425,7 +427,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
             <div class="q-marker sep">11월 27일 금요일</div>
 
             <div class="q-msg">
-              <span class="q-av sm" aria-hidden="true">김</span>
+              <span class="q-av sm" aria-hidden="true" style="background:#FCE7A1"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></span>
               <div class="q-msg-body">
                 <div class="q-msg-meta"><b>김서연</b><time datetime="2026-11-27T13:52">오후 1:52</time><span>· proofer.tech/consulting</span></div>
                 <div class="q-bubbles"><div class="q-bubble">안녕하세요. 다음 달 조직 진단을 받고 싶은데 12월 둘째 주에 시작할 수 있을까요?</div><div class="q-bubble">회사 소개 자료는 메일로 보냈습니다.</div></div>
@@ -473,7 +475,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
             <a class="q-icon-btn ic-close" href="{{convHref}}" aria-label="고객 정보 닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></a>
           </div>
           <a class="q-panel-head" href="ConsoleContactDetail.dc.html">
-            <span class="q-av lg" aria-hidden="true">김</span>
+            <span class="q-av lg" aria-hidden="true" style="background:#FCE7A1"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></span>
             <div style="min-width: 0;">
               <strong>김서연</strong>
               <small>문의 3건 · 처음 11월 20일</small>

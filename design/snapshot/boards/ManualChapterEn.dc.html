@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>매뉴얼 장 영어 (/en/docs/install)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+/* 매뉴얼(/docs, /en/docs). 정책 페이지(legal.css)와 같은 색과 글자 크기를 쓴다 */
+.mn :where(b,strong){font-weight:700}
+.mn{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--soft:#F6F7FA;
+  min-height:100vh;display:flex;flex-direction:column;background:#fff;color:var(--ink);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15.5px;line-height:1.75;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+.mn *{box-sizing:border-box}
+.mn :where(a){color:inherit;text-decoration:none}
+.mn :where(h1,h2,h3,p,ul,ol,table,pre){margin:0}
+.mn a:focus-visible,.mn summary:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:4px}
+.mn .wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 40px}
+.mn .top{border-bottom:1px solid var(--line)}
+.mn .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
+.mn .brand{display:flex;align-items:center;gap:14px;min-width:0}
+.mn .top .wm{height:26px;width:auto;display:block}
+.mn .brand .lbl{padding-left:14px;border-left:1px solid var(--line);font-size:15px;font-weight:700;white-space:nowrap}
+.mn .acts{display:flex;align-items:center;gap:20px}
+.mn .top .in{font-size:14px;color:var(--sub);white-space:nowrap}
+.mn .top .in:hover{color:var(--ink)}
+.mn .body{flex:1;display:grid;grid-template-columns:220px minmax(0,1fr);gap:64px;padding-top:48px;padding-bottom:120px}
+.mn .side{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow-y:auto;font-size:14px;line-height:1.5}
+.mn .side .menu{display:none}
+.mn .side .grp{margin-top:20px}
+.mn .side .grp p{padding:0 10px 6px;font-size:13px;color:var(--sub)}
+.mn .ni{display:block;padding:6px 10px;border-radius:8px;color:var(--sub)}
+.mn .ni:hover{background:var(--soft);color:var(--ink)}
+.mn .ni[aria-current]{background:var(--ps);color:var(--p)}
+.mn main{min-width:0;max-width:720px}
+.mn article h1{font-size:36px;line-height:1.25;font-weight:700;letter-spacing:-0.035em}
+.mn article h2{margin-top:48px;font-size:21px;line-height:1.4;font-weight:700;letter-spacing:-0.02em;scroll-margin-top:24px}
+.mn article h3{margin-top:28px;font-size:16.5px;line-height:1.5;font-weight:700;letter-spacing:-0.01em}
+.mn article :is(p,ul,ol,.tb,pre){margin-top:14px}
+.mn article h1+p{margin-top:20px}
+.mn article :is(h2,h3)+:is(p,ul,ol,.tb,pre){margin-top:10px}
+.mn article :is(ul,ol){padding-left:20px}
+.mn article li+li{margin-top:6px}
+.mn article ul ul{margin-top:6px}
+.mn .lead{font-size:16.5px}
+.mn article a{color:var(--p);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--p) 40%,transparent)}
+.mn article a:hover{text-decoration-color:currentColor}
+.mn code{padding:1px 6px;border-radius:6px;background:var(--soft);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.88em;word-break:break-all}
+.mn pre{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--soft);overflow-x:auto;line-height:1.6}
+.mn pre code{padding:0;background:none;font-size:13px;white-space:pre;word-break:normal}
+.mn .note{padding:14px 16px;border-radius:12px;background:var(--soft);font-size:14.5px;color:var(--sub)}
+.mn .tb{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.mn table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.6}
+.mn th,.mn td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.mn th{font-weight:700;font-size:13px;color:var(--sub);background:var(--soft);white-space:nowrap}
+.mn tr:last-child td{border-bottom:0}
+.mn .pager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:64px}
+.mn .pager a{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;font-weight:700}
+.mn .pager a:hover{border-color:var(--p);color:var(--p)}
+.mn .pager a span{font-size:13px;font-weight:400;color:var(--sub)}
+.mn .pager .nx{text-align:right}
+.mn .ft{border-top:1px solid var(--line);padding:32px 0 40px;font-size:13.5px;color:var(--sub)}
+@media (max-width:960px){
+.mn .wrap{padding:0 20px}
+.mn .body{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:20px;padding-bottom:80px}
+.mn .side{position:static;max-height:none}
+.mn .side .full{display:none}
+.mn .side .menu{display:block;border:1px solid var(--line);border-radius:12px;padding:0 6px}
+.mn .side .menu[open]{padding-bottom:10px}
+.mn .side summary{display:flex;align-items:center;min-height:44px;padding:0 10px;font-weight:700;cursor:pointer}
+.mn .ni{padding:10px}
+.mn article h1{font-size:30px}
+.mn .acts{gap:14px}
+.mn table{font-size:13.5px}
+.mn th,.mn td{padding:10px 12px}
+}
+@media (max-width:480px){
+.mn .pager{grid-template-columns:minmax(0,1fr)}
+.mn .pager>span{display:none}
+.mn .pager .nx{text-align:left}
+}
+</style>
+</helmet>
+<div class="mn" lang="en"><header class="top"><div class="wrap"><span class="brand"><a href="Landing.dc.html" aria-label="quiry home"><img class="wm" src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry"/></a><a class="lbl" href="Manual.dc.html">Manual</a></span><span class="acts"><a class="in" href="ManualChapter.dc.html" lang="ko" hrefLang="ko">한국어</a><a class="in" href="Login.dc.html">Console login</a></span></div></header><div class="wrap body"><nav class="side" aria-label="Manual contents"><details class="menu"><summary>Contents</summary><a class="ni" href="Manual.dc.html">quiry Manual</a><div class="grp"><p>Get started</p><a class="ni" href="ManualChapterEn.dc.html">About quiry</a><a class="ni" href="ManualChapterEn.dc.html">Log in</a><a class="ni" href="ManualChapterEn.dc.html" aria-current="page">Install the widget</a></div><div class="grp"><p>Answer conversations</p><a class="ni" href="ManualChapterEn.dc.html">Inbox</a><a class="ni" href="ManualChapterEn.dc.html">Customers</a><a class="ni" href="ManualChapterEn.dc.html">My notifications</a><a class="ni" href="ManualChapterEn.dc.html">What customers see</a></div><div class="grp"><p>Set things up</p><a class="ni" href="ManualChapterEn.dc.html">Workspace values and site values</a><a class="ni" href="ManualChapterEn.dc.html">Basics</a><a class="ni" href="ManualChapterEn.dc.html">Design</a><a class="ni" href="ManualChapterEn.dc.html">New conversation</a><a class="ni" href="ManualChapterEn.dc.html">Notifications</a></div><div class="grp"><p>Team and integrations</p><a class="ni" href="ManualChapterEn.dc.html">Members and permission groups</a><a class="ni" href="ManualChapterEn.dc.html">API tokens and MCP</a></div><div class="grp"><p>Operations</p><a class="ni" href="ManualChapterEn.dc.html">Policies and data</a><a class="ni" href="ManualChapterEn.dc.html">When something goes wrong</a></div></details><div class="full"><a class="ni" href="Manual.dc.html">quiry Manual</a><div class="grp"><p>Get started</p><a class="ni" href="ManualChapterEn.dc.html">About quiry</a><a class="ni" href="ManualChapterEn.dc.html">Log in</a><a class="ni" href="ManualChapterEn.dc.html" aria-current="page">Install the widget</a></div><div class="grp"><p>Answer conversations</p><a class="ni" href="ManualChapterEn.dc.html">Inbox</a><a class="ni" href="ManualChapterEn.dc.html">Customers</a><a class="ni" href="ManualChapterEn.dc.html">My notifications</a><a class="ni" href="ManualChapterEn.dc.html">What customers see</a></div><div class="grp"><p>Set things up</p><a class="ni" href="ManualChapterEn.dc.html">Workspace values and site values</a><a class="ni" href="ManualChapterEn.dc.html">Basics</a><a class="ni" href="ManualChapterEn.dc.html">Design</a><a class="ni" href="ManualChapterEn.dc.html">New conversation</a><a class="ni" href="ManualChapterEn.dc.html">Notifications</a></div><div class="grp"><p>Team and integrations</p><a class="ni" href="ManualChapterEn.dc.html">Members and permission groups</a><a class="ni" href="ManualChapterEn.dc.html">API tokens and MCP</a></div><div class="grp"><p>Operations</p><a class="ni" href="ManualChapterEn.dc.html">Policies and data</a><a class="ni" href="ManualChapterEn.dc.html">When something goes wrong</a></div></div></nav><main><article><h1>Install the widget</h1><p class="lead">Add a site, copy the install code, and paste it into your website. It works on any site that lets you add code.</p><h2 id="s1">Add a site</h2><ol><li>Open <b>Settings</b> and select <b>Add site</b> under <b>Sites</b> on the left.</li><li>Enter a <b>Name</b>. It appears in the widget and in notification emails.</li><li>Enter a <b>Key</b>. Use lowercase letters, numbers, and hyphens, 2 to 40 characters. It goes into the install code and console URLs.</li><li>In <b>Allowed domains</b>, enter the address of the site that will carry the widget.</li></ol><p>If you do not see Add site, you do not have permission to manage sites. Ask an admin for a permission group.</p><h2 id="s2">Paste the install code</h2><ol><li>Select the site you added and open the <b>Install</b> tab.</li><li>Under <b>Install code</b>, select <b>Copy code</b>.</li><li>Paste it where it will load on every page of your website, just before <code>&lt;/body&gt;</code>.</li></ol><p>Reload your site and the contact button (the launcher) appears at the bottom right. Send a test message and check that it arrives in the console <b>Inbox</b>.</p><h2 id="s3">Allowed domains</h2><p>The widget only loads on addresses listed under <b>Allowed domains</b>. Enter one per line, starting with <code>https://</code>.</p><pre><code>https://example.com
+https://*.example.com</code></pre><p>A <code>*</code> allows every subdomain at once. Add new addresses here when your site moves or grows.</p><h2 id="s4">Contact page</h2><p>To take conversations where a widget cannot go (messengers, business cards, print), turn on the <b>Contact page</b>.</p><ol><li>Under <b>Contact page</b> in the <b>Install</b> tab, choose an <b>Address</b>. Use lowercase letters, numbers, and hyphens, 3 to 40 characters.</li><li>After you save, the contact screen opens at <code>quiry.me/c/address</code>. Save the <b>QR code</b> to put it on printed material.</li><li>With <b>Show in the quiry app inbox</b> on, customers can find your service in the quiry app and contact you from there.</li></ol><h2 id="s5">Connect logged-in users</h2><p>If your site has accounts, you can link a logged-in user to their quiry customer record. Customers do not have to type their email again, and they show as <b>Registered user</b> in the customer detail. A developer needs to set this up once.</p><ol><li>Under <b>Connect logged-in users</b> in the <b>Install</b> tab, copy the <b>Signing secret</b> into an environment variable on your site&#x27;s server.</li><li>On the server, sign the user id.</li><li>In the browser, call <code>Quiry.identify</code> with that signature.</li></ol><pre><code>import { createHmac } from &quot;node:crypto&quot;;
+const hash = createHmac(&quot;sha256&quot;, process.env.QUIRY_IDENTITY_SECRET).update(String(user.id)).digest(&quot;hex&quot;);
+// Browser: Quiry.identify({ id: user.id, email: user.email, name: user.name, hash })</code></pre><p class="note">Never put the signing secret in browser code. If it leaks, select <b>Regenerate secret</b> and update the value on your server. Regenerating makes existing signatures invalid immediately.</p><p>Next: <a href="ManualChapterEn.dc.html">Inbox</a>.</p></article><nav class="pager" aria-label="Previous and next chapter"><a href="ManualChapterEn.dc.html"><span>Previous</span>Log in</a><a class="nx" href="ManualChapterEn.dc.html"><span>Next</span>Inbox</a></nav></main></div><footer class="ft"><div class="wrap">Proofer Inc., CEO Hansol Lim, business registration no. 337-81-03650, 47 Gangnam-daero 112-gil, Gangnam-gu, Seoul, 2F 421A</div></footer></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

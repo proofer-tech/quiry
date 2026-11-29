@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>매뉴얼 장 (/docs/install)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+/* 매뉴얼(/docs, /en/docs). 정책 페이지(legal.css)와 같은 색과 글자 크기를 쓴다 */
+.mn :where(b,strong){font-weight:700}
+.mn{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--soft:#F6F7FA;
+  min-height:100vh;display:flex;flex-direction:column;background:#fff;color:var(--ink);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15.5px;line-height:1.75;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+.mn *{box-sizing:border-box}
+.mn :where(a){color:inherit;text-decoration:none}
+.mn :where(h1,h2,h3,p,ul,ol,table,pre){margin:0}
+.mn a:focus-visible,.mn summary:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:4px}
+.mn .wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 40px}
+.mn .top{border-bottom:1px solid var(--line)}
+.mn .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
+.mn .brand{display:flex;align-items:center;gap:14px;min-width:0}
+.mn .top .wm{height:26px;width:auto;display:block}
+.mn .brand .lbl{padding-left:14px;border-left:1px solid var(--line);font-size:15px;font-weight:700;white-space:nowrap}
+.mn .acts{display:flex;align-items:center;gap:20px}
+.mn .top .in{font-size:14px;color:var(--sub);white-space:nowrap}
+.mn .top .in:hover{color:var(--ink)}
+.mn .body{flex:1;display:grid;grid-template-columns:220px minmax(0,1fr);gap:64px;padding-top:48px;padding-bottom:120px}
+.mn .side{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow-y:auto;font-size:14px;line-height:1.5}
+.mn .side .menu{display:none}
+.mn .side .grp{margin-top:20px}
+.mn .side .grp p{padding:0 10px 6px;font-size:13px;color:var(--sub)}
+.mn .ni{display:block;padding:6px 10px;border-radius:8px;color:var(--sub)}
+.mn .ni:hover{background:var(--soft);color:var(--ink)}
+.mn .ni[aria-current]{background:var(--ps);color:var(--p)}
+.mn main{min-width:0;max-width:720px}
+.mn article h1{font-size:36px;line-height:1.25;font-weight:700;letter-spacing:-0.035em}
+.mn article h2{margin-top:48px;font-size:21px;line-height:1.4;font-weight:700;letter-spacing:-0.02em;scroll-margin-top:24px}
+.mn article h3{margin-top:28px;font-size:16.5px;line-height:1.5;font-weight:700;letter-spacing:-0.01em}
+.mn article :is(p,ul,ol,.tb,pre){margin-top:14px}
+.mn article h1+p{margin-top:20px}
+.mn article :is(h2,h3)+:is(p,ul,ol,.tb,pre){margin-top:10px}
+.mn article :is(ul,ol){padding-left:20px}
+.mn article li+li{margin-top:6px}
+.mn article ul ul{margin-top:6px}
+.mn .lead{font-size:16.5px}
+.mn article a{color:var(--p);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--p) 40%,transparent)}
+.mn article a:hover{text-decoration-color:currentColor}
+.mn code{padding:1px 6px;border-radius:6px;background:var(--soft);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.88em;word-break:break-all}
+.mn pre{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--soft);overflow-x:auto;line-height:1.6}
+.mn pre code{padding:0;background:none;font-size:13px;white-space:pre;word-break:normal}
+.mn .note{padding:14px 16px;border-radius:12px;background:var(--soft);font-size:14.5px;color:var(--sub)}
+.mn .tb{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.mn table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.6}
+.mn th,.mn td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.mn th{font-weight:700;font-size:13px;color:var(--sub);background:var(--soft);white-space:nowrap}
+.mn tr:last-child td{border-bottom:0}
+.mn .pager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:64px}
+.mn .pager a{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;font-weight:700}
+.mn .pager a:hover{border-color:var(--p);color:var(--p)}
+.mn .pager a span{font-size:13px;font-weight:400;color:var(--sub)}
+.mn .pager .nx{text-align:right}
+.mn .ft{border-top:1px solid var(--line);padding:32px 0 40px;font-size:13.5px;color:var(--sub)}
+@media (max-width:960px){
+.mn .wrap{padding:0 20px}
+.mn .body{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:20px;padding-bottom:80px}
+.mn .side{position:static;max-height:none}
+.mn .side .full{display:none}
+.mn .side .menu{display:block;border:1px solid var(--line);border-radius:12px;padding:0 6px}
+.mn .side .menu[open]{padding-bottom:10px}
+.mn .side summary{display:flex;align-items:center;min-height:44px;padding:0 10px;font-weight:700;cursor:pointer}
+.mn .ni{padding:10px}
+.mn article h1{font-size:30px}
+.mn .acts{gap:14px}
+.mn table{font-size:13.5px}
+.mn th,.mn td{padding:10px 12px}
+}
+@media (max-width:480px){
+.mn .pager{grid-template-columns:minmax(0,1fr)}
+.mn .pager>span{display:none}
+.mn .pager .nx{text-align:left}
+}
+</style>
+</helmet>
+<div class="mn" lang="ko"><header class="top"><div class="wrap"><span class="brand"><a href="Landing.dc.html" aria-label="quiry 홈"><img class="wm" src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry"/></a><a class="lbl" href="Manual.dc.html">매뉴얼</a></span><span class="acts"><a class="in" href="ManualChapterEn.dc.html" lang="en" hrefLang="en">English</a><a class="in" href="Login.dc.html">콘솔 로그인</a></span></div></header><div class="wrap body"><nav class="side" aria-label="매뉴얼 목차"><details class="menu"><summary>목차</summary><a class="ni" href="Manual.dc.html">quiry 매뉴얼</a><div class="grp"><p>시작하기</p><a class="ni" href="ManualChapter.dc.html">quiry에 대하여</a><a class="ni" href="ManualChapter.dc.html">로그인하기</a><a class="ni" href="ManualChapter.dc.html" aria-current="page">위젯 설치하기</a></div><div class="grp"><p>문의에 답하기</p><a class="ni" href="ManualChapter.dc.html">받은 문의</a><a class="ni" href="ManualChapter.dc.html">고객</a><a class="ni" href="ManualChapter.dc.html">내 알림</a><a class="ni" href="ManualChapter.dc.html">고객이 보는 화면</a></div><div class="grp"><p>설정하기</p><a class="ni" href="ManualChapter.dc.html">워크스페이스 값과 사이트 값</a><a class="ni" href="ManualChapter.dc.html">기본</a><a class="ni" href="ManualChapter.dc.html">디자인</a><a class="ni" href="ManualChapter.dc.html">새 대화</a><a class="ni" href="ManualChapter.dc.html">알림</a></div><div class="grp"><p>팀과 연동</p><a class="ni" href="ManualChapter.dc.html">멤버와 권한 그룹</a><a class="ni" href="ManualChapter.dc.html">API 토큰과 MCP</a></div><div class="grp"><p>운영</p><a class="ni" href="ManualChapter.dc.html">약관과 데이터</a><a class="ni" href="ManualChapter.dc.html">문제가 생겼을 때</a></div></details><div class="full"><a class="ni" href="Manual.dc.html">quiry 매뉴얼</a><div class="grp"><p>시작하기</p><a class="ni" href="ManualChapter.dc.html">quiry에 대하여</a><a class="ni" href="ManualChapter.dc.html">로그인하기</a><a class="ni" href="ManualChapter.dc.html" aria-current="page">위젯 설치하기</a></div><div class="grp"><p>문의에 답하기</p><a class="ni" href="ManualChapter.dc.html">받은 문의</a><a class="ni" href="ManualChapter.dc.html">고객</a><a class="ni" href="ManualChapter.dc.html">내 알림</a><a class="ni" href="ManualChapter.dc.html">고객이 보는 화면</a></div><div class="grp"><p>설정하기</p><a class="ni" href="ManualChapter.dc.html">워크스페이스 값과 사이트 값</a><a class="ni" href="ManualChapter.dc.html">기본</a><a class="ni" href="ManualChapter.dc.html">디자인</a><a class="ni" href="ManualChapter.dc.html">새 대화</a><a class="ni" href="ManualChapter.dc.html">알림</a></div><div class="grp"><p>팀과 연동</p><a class="ni" href="ManualChapter.dc.html">멤버와 권한 그룹</a><a class="ni" href="ManualChapter.dc.html">API 토큰과 MCP</a></div><div class="grp"><p>운영</p><a class="ni" href="ManualChapter.dc.html">약관과 데이터</a><a class="ni" href="ManualChapter.dc.html">문제가 생겼을 때</a></div></div></nav><main><article><h1>위젯 설치하기</h1><p class="lead">사이트를 추가하고, 설치 코드를 복사해 웹사이트에 붙여 넣으면 끝이에요. 코드 넣는 칸이 있는 사이트라면 어디든 돼요.</p><h2 id="s1">사이트 추가하기</h2><ol><li><b>설정</b>을 열고 왼쪽 <b>사이트</b> 묶음에서 <b>사이트 추가</b>를 눌러요.</li><li><b>이름</b>을 넣어요. 위젯과 알림 메일에 보이는 이름이에요.</li><li><b>키</b>를 넣어요. 영문 소문자, 숫자, 하이픈으로 2자에서 40자까지 쓸 수 있고, 설치 코드와 콘솔 주소에 들어가요.</li><li><b>허용 도메인</b>에 위젯을 붙일 사이트 주소를 넣어요.</li></ol><p>사이트 추가가 보이지 않으면 사이트 관리 권한이 없는 거예요. 관리자에게 권한 그룹을 요청해 주세요.</p><h2 id="s2">설치 코드 붙여 넣기</h2><ol><li>추가한 사이트를 누르고 <b>설치</b> 탭을 열어요.</li><li><b>설치 코드</b>의 <b>코드 복사</b>를 눌러요.</li><li>웹사이트의 모든 페이지에 들어가는 자리(<code>&lt;/body&gt;</code> 바로 앞)에 붙여 넣어요.</li></ol><p>붙여 넣고 사이트를 새로 고치면 오른쪽 아래에 문의 버튼(런처)이 보여요. 버튼을 눌러 시험 문의를 보내고, 콘솔 <b>받은 문의</b>에 들어오는지 확인해요.</p><h2 id="s3">허용 도메인</h2><p>위젯은 <b>허용 도메인</b>에 적은 주소에서만 떠요. 한 줄에 하나씩 <code>https://</code>부터 적어요.</p><pre><code>https://example.com
+https://*.example.com</code></pre><p><code>*</code>를 쓰면 하위 도메인을 한 번에 허용해요. 주소가 바뀌거나 늘면 여기에 더해 주세요.</p><h2 id="s4">문의 페이지</h2><p>위젯을 붙일 수 없는 곳(메신저, 명함, 인쇄물)에서도 문의를 받으려면 <b>문의 페이지</b>를 켜요.</p><ol><li><b>설치</b> 탭의 <b>문의 페이지</b>에서 <b>주소</b>를 정해요. 영문 소문자, 숫자, 하이픈으로 3자에서 40자까지예요.</li><li>저장하면 <code>quiry.me/c/주소</code>로 문의 화면이 열려요. <b>QR 코드</b>로 저장해 인쇄물에 넣을 수 있어요.</li><li><b>quiry 앱 문의함에 표시</b>를 켜 두면 고객이 quiry 앱에서 우리 서비스를 찾아 문의할 수 있어요.</li></ol><h2 id="s5">로그인 사이트 연결</h2><p>회원제 사이트라면 로그인한 회원을 quiry 고객과 이어 둘 수 있어요. 고객이 이메일을 다시 넣지 않아도 되고, 고객 상세에 <b>회원</b>으로 표시돼요. 개발자가 한 번 작업해야 해요.</p><ol><li><b>설치</b> 탭 <b>로그인 사이트 연결</b>에서 <b>서명 비밀값</b>을 복사해 사이트 서버의 환경 변수에 넣어요.</li><li>서버에서 회원 id로 서명을 만들어요.</li><li>브라우저에서 그 서명과 함께 <code>Quiry.identify</code>를 불러요.</li></ol><pre><code>import { createHmac } from &quot;node:crypto&quot;;
+const hash = createHmac(&quot;sha256&quot;, process.env.QUIRY_IDENTITY_SECRET).update(String(user.id)).digest(&quot;hex&quot;);
+// 브라우저: Quiry.identify({ id: user.id, email: user.email, name: user.name, hash })</code></pre><p class="note">서명 비밀값은 브라우저 코드에 넣지 마세요. 새어 나갔다면 <b>비밀값 재발급</b>을 누르고 서버의 값도 바꿔요. 재발급하면 기존 서명은 바로 무효가 돼요.</p><p>다음은 <a href="ManualChapter.dc.html">받은 문의</a>예요.</p></article><nav class="pager" aria-label="이전 장과 다음 장"><a href="ManualChapter.dc.html"><span>이전</span>로그인하기</a><a class="nx" href="ManualChapter.dc.html"><span>다음</span>받은 문의</a></nav></main></div><footer class="ft"><div class="wrap">프루퍼 주식회사, 대표 임한솔, 사업자등록번호 337-81-03650, 서울특별시 강남구 강남대로112길 47, 2층 421A</div></footer></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
