@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콘솔 워크스페이스 알림</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qc{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--on:#FFFFFF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--strong:#CDD6FF;--inp:#8A90A2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;--dg:#B42318;--dgs:#FDECEB;--dgf:#D92D20;--memo:#9A6400;--memos:#FFF3E0;--pop:0 18px 50px -22px rgba(20,30,80,.34);
+  position:relative;box-sizing:border-box;display:flex;flex-wrap:wrap;background:var(--page);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.qc *{box-sizing:border-box}
+.qc :where(a){color:inherit;text-decoration:none}
+.qc h1,.qc h2,.qc h3{margin:0;font-weight:700;letter-spacing:-0.02em}
+.qc p{margin:0}
+.qc :where(button,input,textarea,select){font:inherit;color:inherit}
+.qc .num{font-variant-numeric:tabular-nums}
+.qc .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.rail{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.rlogo{display:grid;place-items:center;width:32px;height:32px;margin-bottom:10px;border-radius:8px;background:var(--p);color:var(--on);font-weight:700}
+.ri{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;color:var(--sub)}
+.ri:hover{background:var(--soft);color:var(--ink)}
+.ri[aria-current="page"]{background:var(--ps);color:var(--ph)}
+.ri svg{width:20px;height:20px}
+.rsp{flex:1}
+.av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--ps);color:var(--ph);font-size:13px;font-weight:400;line-height:1}
+.av.sm{width:28px;height:28px;font-size:11px}
+.av.muted{background:var(--soft);color:var(--sub)}
+.main{flex:999 1 900px;min-width:0;padding:8px 8px 8px 0;display:flex}
+.shell{flex:1;display:flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.side{flex:0 0 216px;padding:16px 10px;background:var(--soft);border-right:1px solid var(--line)}
+.side h2{padding:4px 10px 12px;font-size:17px}
+.sgrp{display:flex;flex-direction:column;gap:2px}
+.slbl{padding:18px 12px 6px;font-size:12px;font-weight:400;color:var(--sub)}
+.ni{display:flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;color:var(--sub)}
+.ni:hover{background:#fff;color:var(--ink)}
+.ni[aria-current="page"]{background:var(--ps);color:var(--ph);font-weight:400}
+.content{flex:999 1 560px;min-width:0;padding:32px 40px 64px}
+.wrap{max-width:960px;display:flex;flex-direction:column}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:24px}
+.head h1{font-size:24px}
+.sec{display:flex;flex-direction:column;gap:16px;padding:24px 0;border-top:1px solid var(--line)}
+.sec.first{border-top:0;padding-top:0}
+.sec>h2,.sech h2{font-size:15px}
+.sech{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.frow{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:16px}
+.frow.top{align-items:start}
+.frow.top>.lbl{padding-top:9px}
+.frow>.lbl{color:var(--sub)}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0}
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.input{width:100%;height:40px;padding:0 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px}
+.input:focus-visible,.ta:focus-visible{outline:none;border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.input.sm{height:36px}
+.input::placeholder,.ta::placeholder{color:var(--sub);opacity:1}
+.input.mono,.ta.mono,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px}
+.input.live{border-color:var(--p);background:var(--ps);color:var(--ph);font-weight:400}
+select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6172' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
+.ta{display:block;width:100%;min-height:88px;padding:10px 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px;line-height:1.6;resize:vertical}
+.code{display:block;margin:0;padding:12px 14px;white-space:pre-wrap;word-break:break-all;background:var(--soft);border:1px solid var(--line);border-radius:8px;line-height:1.6}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--p);color:var(--on);font-size:14px;font-weight:400;white-space:nowrap;cursor:pointer}
+.btn:hover{background:var(--ph)}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.outline{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--inp)}
+.btn.outline:hover,.btn.ghost:hover{background:var(--soft)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.danger{background:transparent;color:var(--dg)}
+.btn.danger:hover{background:var(--dgs)}
+.btn.xs{height:30px;padding:0 10px;font-size:13.5px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:400;white-space:nowrap;background:var(--soft);color:var(--sub)}
+.chip.brand{background:var(--ps);color:var(--ph)}
+.chip.ok{background:var(--oks);color:var(--ok)}
+.chip.memo{background:var(--memos);color:var(--memo)}
+.chip.dg{background:var(--dgs);color:var(--dg)}
+.chip.dot::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.chip svg{width:12px;height:12px}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.check input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--p);cursor:pointer}
+.check.off{color:var(--sub)}
+.muted{color:var(--sub);font-size:13.5px}
+.none{color:var(--sub)}
+.qc .link{color:var(--p);font-size:13.5px}
+.qc .link:hover{text-decoration:underline;text-underline-offset:3px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.actions .end{margin-left:auto}
+.bar{padding-top:24px;border-top:1px solid var(--line)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th{padding:12px 16px;border-bottom:1px solid var(--line);font-size:12px;font-weight:400;color:var(--sub);text-align:left;white-space:nowrap}
+.tb td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tb tbody tr:last-child td{border-bottom:0}
+.tb tbody tr:hover{background:var(--soft)}
+.tb .r{text-align:right}
+.tb tr.dim td{opacity:.5}
+.tabs{display:flex;align-items:stretch;gap:20px;border-bottom:1px solid var(--line)}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 2px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--sub);white-space:nowrap;cursor:pointer}
+.tab[aria-selected="true"]{border-bottom-color:var(--p);color:var(--ink);font-weight:400}
+.split{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.glist{flex:0 0 240px;display:flex;flex-direction:column;gap:2px}
+.gi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:8px}
+.gi:hover{background:var(--soft)}
+.gi[aria-current="true"]{background:var(--ps)}
+.gi b{display:flex;align-items:center;gap:8px;font-size:14px}
+.gi small{font-size:12px;color:var(--sub)}
+.fav{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--sub);font-size:11px;font-weight:400;line-height:1}
+.details>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-weight:400}
+.details>summary::-webkit-details-marker{display:none}
+.details>summary svg{width:16px;height:16px}
+.note{padding:12px 16px;border-radius:8px;background:var(--soft);font-size:13.5px}
+.note.warn{background:var(--memos)}
+.pop{position:absolute;z-index:5;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--pop);display:flex;flex-direction:column;gap:4px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px}
+.grid2 .frow{grid-template-columns:168px minmax(0,1fr)}
+.cfrow{grid-template-columns:168px minmax(0,1fr)}
+.mlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px}
+.mrow{display:grid;grid-template-columns:150px minmax(0,1fr) auto;align-items:center;gap:16px;min-height:64px;padding:10px 16px;border-top:1px solid var(--line)}
+.mrow:first-child{border-top:0}
+.mname{display:flex;flex-direction:column}
+.vsep{width:1px;height:20px;background:var(--line)}
+.sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw-t{position:relative;flex:none;width:36px;height:20px;border-radius:10px;background:var(--inp);transition:background .18s}
+.sw-t::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .18s}
+.sw input:checked+.sw-t{background:var(--p)}
+.sw input:checked+.sw-t::after{transform:translateX(16px)}
+.sw input:focus-visible+.sw-t{outline:2px solid var(--p);outline-offset:2px}
+.sw input:disabled+.sw-t{background:var(--line)}
+.sw:has(input:disabled){cursor:not-allowed;color:var(--sub)}
+.sw-l{font-size:13.5px;line-height:20px;color:var(--sub)}
+.av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
+</style>
+</helmet>
+<div class="qc" style="min-height: 1300px;">
+  <nav class="rail" aria-label="콘솔 메뉴">
+    <span class="rlogo" aria-label="프루퍼 워크스페이스">프</span>
+    <a class="ri" href="ConsoleInbox.dc.html" aria-label="받은 문의"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg></a>
+    <a class="ri" href="ConsoleContacts.dc.html" aria-label="고객"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></a>
+    <span class="rsp"></span>
+    <a class="ri" href="SettingsGeneral.dc.html" aria-current="page" aria-label="설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+    <span class="av sm" aria-label="내 계정, 이지원" style="margin-top: 6px; background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>
+  </nav>
+  <div class="main">
+    <div class="shell" style="min-height: 1284px;">
+      <nav class="side" aria-label="설정 메뉴">
+        <h2>설정</h2>
+        <div class="slbl" style="padding-top: 4px;">워크스페이스</div>
+        <div class="sgrp">
+          <a class="ni" href="SettingsGeneral.dc.html">기본</a>
+          <a class="ni" href="WsTheme.dc.html">디자인</a>
+          <a class="ni" href="WsConversation.dc.html">새 대화</a>
+          <a class="ni" href="WsNotifications.dc.html" aria-current="page">알림</a>
+          <a class="ni" href="SettingsLegal.dc.html">약관과 개인정보</a>
+        </div>
+        <div class="slbl">사이트</div>
+        <div class="sgrp">
+          <a class="ni" href="SiteBasic.dc.html"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1;">p</span>프루퍼</a>
+          <a class="ni" href="#"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1;">P</span>pofol</a>
+          <a class="ni" href="#"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1;">H</span>에이치알어벤져스</a>
+          <a class="ni" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px; margin: 0 12px 0 2px; flex: none;"><path d="M12 5v14M5 12h14"/></svg>사이트 추가</a>
+        </div>
+        <div class="slbl">사람</div>
+        <div class="sgrp">
+          <a class="ni" href="SettingsMemberList.dc.html">멤버</a>
+          <a class="ni" href="SettingsMembers.dc.html">권한 그룹</a>
+          <a class="ni" href="SettingsTokens.dc.html">API 토큰</a>
+        </div>
+        <div class="slbl">내 계정</div>
+        <div class="sgrp">
+          <a class="ni" href="SettingsProfile.dc.html">내 정보</a>
+          <a class="ni" href="SettingsNotifications.dc.html">내 알림</a>
+        </div>
+      </nav>
+      <main class="content">
+        <div class="wrap">
+          <header class="head"><h1>알림</h1></header>
+          <form class="sec first">
+            <h2>알림 간격</h2>
+            <div class="grid2">
+              <label class="frow"><span class="lbl">답장 후 고객 알림 대기</span><span class="ctl"><input class="input num" type="number" value="180" style="width: 120px; text-align: right;"><span class="muted">초</span></span></label>
+              <label class="frow"><span class="lbl">고객 알림 최소 간격</span><span class="ctl"><input class="input num" type="number" value="1800" style="width: 120px; text-align: right;"><span class="muted">초</span></span></label>
+              <label class="frow"><span class="lbl">보는 중 판단 시간</span><span class="ctl"><input class="input num" type="number" value="45" style="width: 120px; text-align: right;"><span class="muted">초</span></span></label>
+              <label class="frow"><span class="lbl">멤버 알림 묶음 시간</span><span class="ctl"><input class="input num" type="number" value="60" style="width: 120px; text-align: right;"><span class="muted">초</span></span></label>
+            </div>
+            <div class="frow cfrow"><span class="lbl">고객에게 보내는 방법</span>
+              <span class="ctl" role="group" aria-label="고객에게 보내는 방법"><label class="check"><input type="checkbox" checked> 이메일</label><label class="check off"><input type="checkbox" disabled> 문자</label><span class="chip memo">준비 중</span></span>
+            </div>
+            <div class="actions"><button type="button" class="btn">저장</button></div>
+          </form>
+          <section class="sec">
+            <h2>보내는 알림</h2>
+            <div class="tw">
+              <table class="tb" style="min-width: 760px;">
+                <thead><tr><th>이름</th><th>보내는 때</th><th>받는 사람</th><th>방법</th><th>사용</th><th><span class="sr">동작</span></th></tr></thead>
+                <tbody>
+                    <tr><td><b>멤버 이메일 알림</b></td><td>새 문의, 고객 메시지</td><td>멤버</td><td>이메일</td><td><label class="sw"><input type="checkbox" role="switch" checked aria-label="멤버 이메일 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">켜짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
+                    <tr><td><b>멤버 브라우저 알림</b></td><td>새 문의, 고객 메시지</td><td>멤버</td><td>브라우저</td><td><label class="sw"><input type="checkbox" role="switch" checked aria-label="멤버 브라우저 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">켜짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
+                    <tr><td><b>고객 이메일 알림</b></td><td>멤버 답장</td><td>고객</td><td>이메일</td><td><label class="sw"><input type="checkbox" role="switch" checked aria-label="고객 이메일 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">켜짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
+                    <tr><td><b>고객 문자 알림</b></td><td>멤버 답장</td><td>고객</td><td>문자 <span class="chip memo">준비 중</span></td><td><label class="sw"><input type="checkbox" role="switch" disabled aria-label="고객 문자 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">꺼짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="actions"><a class="btn outline" href="SettingsWebhook.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>웹훅 추가</a></div>
+          </section>
+          <section class="sec">
+            <h2>알림 메일</h2>
+            <label class="frow"><span class="lbl">보내는 이름</span><input class="input" value="프루퍼" maxlength="40" style="max-width: 400px;"></label>
+            <label class="frow"><span class="lbl">답장 받을 주소</span><input class="input" type="email" value="hello@proofer.tech" style="max-width: 400px;"></label>
+            <div class="actions"><button type="button" class="btn">저장</button></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

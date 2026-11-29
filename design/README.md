@@ -60,12 +60,15 @@ python3 design/snapshot/stamp.py --check
 | ConsoleInbox | 받은 문의 | src/app/console/[ws]/inbox/page.tsx, src/components/console/ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
 | ConsoleContacts | 고객 목록(검색 사이드바) | src/app/console/[ws]/contacts/page.tsx | /console/:ws/contacts |
 | ConsoleContactDetail | 고객 상세 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id |
-| SettingsGeneral | 설정 워크스페이스 일반(워크스페이스 로고와 이름만) | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
+| SettingsGeneral | 설정 워크스페이스 > 기본(로고와 이름, 그리고 모든 사이트의 기본값: 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소) | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
+| WsTheme | 설정 워크스페이스 > 디자인(모든 사이트의 기본 색, 런처, 고급) | 새로 만듦. 사이트 디자인 탭과 같은 편집기 | /console/:ws/settings/design |
+| WsConversation | 설정 워크스페이스 > 새 대화(모든 사이트의 기본 소개 카드, 자주 묻는 질문) | 새로 만듦 | /console/:ws/settings/conversation |
+| WsNotifications | 설정 워크스페이스 > 알림(알림 간격, 고객에게 보내는 방법, 모든 사이트에 보내는 알림과 웹훅, 알림 메일) | 새로 만듦 | /console/:ws/settings/notifications |
 | SettingsWidgets | 설정 사이트 > 설치 탭(설치 코드, 문의 페이지 주소와 quiry 앱 문의함 표시, 허용 도메인, 로그인 사이트 연결) | settings/widgets/ 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/install |
-| SettingsTheme | 설정 사이트 > 디자인 탭(색, 런처, 미리보기 팝오버로 파비콘과 이름) | settings/theme/page.tsx, ThemeEditor.tsx 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/design |
-| SiteBasic | 설정 사이트 > 기본 탭(파비콘과 이름, 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소, 사이트 삭제) | 새로 만듦 | /console/:ws/settings/sites/:site |
-| SiteConversation | 설정 사이트 > 새 대화 탭(소개 카드, 자주 묻는 질문) | 새로 만듦. 지금 위젯과 설치의 FAQ 편집을 옮김 | /console/:ws/settings/sites/:site/conversation |
-| SiteNotifications | 설정 사이트 > 알림 탭(알림 시간, 고객에게 보내는 방법, 보내는 알림, 알림 메일) | settings/notifications/page.tsx 의 사이트 설정 부분 | /console/:ws/settings/sites/:site/notifications |
+| SettingsTheme | 설정 사이트 > 디자인 탭(색과 고급, 런처. 섹션마다 워크스페이스와 같게/이 사이트만 따로) | settings/theme/page.tsx, ThemeEditor.tsx 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/design |
+| SiteBasic | 설정 사이트 > 기본 탭(파비콘과 이름, 사이트 삭제는 사이트 전용. 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소는 워크스페이스 값을 따르거나 덮어씀) | 새로 만듦 | /console/:ws/settings/sites/:site |
+| SiteConversation | 설정 사이트 > 새 대화 탭(소개 카드, 자주 묻는 질문. 각각 워크스페이스 값을 따르거나 덮어씀) | 새로 만듦. 지금 위젯과 설치의 FAQ 편집을 옮김 | /console/:ws/settings/sites/:site/conversation |
+| SiteNotifications | 설정 사이트 > 알림 탭(알림 간격과 알림 메일은 워크스페이스 값을 따르거나 덮어씀. 보내는 알림은 워크스페이스 것과 이 사이트 것을 함께 보여 줌) | settings/notifications/page.tsx 의 사이트 설정 부분 | /console/:ws/settings/sites/:site/notifications |
 | SettingsNotifications | 설정 내 계정 > 내 알림(받을 사이트, 받는 방법) | settings/notifications/page.tsx 에서 개인 설정만 남김 | /console/:ws/settings/me/notifications |
 | SettingsLegal | 설정 약관과 개인정보(quiry 약관 판과 동의 기록, 처리방침에 넣을 문구 복사. 우리 처리방침 주소는 사이트 기본 탭으로 옮김) | src/app/console/[ws]/settings/legal/ | /console/:ws/settings/legal |
 | SettingsMemberList | 설정 멤버 | settings/members/page.tsx | /console/:ws/settings/members |
