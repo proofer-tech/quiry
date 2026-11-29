@@ -5,6 +5,7 @@ export type SiteRow = {
   agent_source?: string | null; agent_display?: string | null; agent_avatar?: string | null; widget_locale?: string | null;
   business_hours?: unknown; privacy_url?: string | null; intro_title?: string | null; intro_body?: string | null;
   notify_operator?: unknown; notify_contact?: unknown; mail_from_name?: string | null; mail_reply_to?: string | null;
+  faq?: unknown; theme_override?: unknown; overrides?: string[] | null; overrides_seen?: string[] | null;
 };
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
@@ -41,3 +42,52 @@ export const mailFrom = (site: SiteRow | null | undefined, addr: string) => {
   const n = (site?.mail_from_name ?? "").replace(/[<>"\\\r\n,;:@]/g, " ").replace(/\s+/g, " ").trim();
   return n ? `${n} <${addr}>` : undefined;
 };
+
+// ---- 워크스페이스 기본값과 사이트 덮어쓰기 ----
+// 섹션 키 -> 묶는 컬럼. color, launcher 는 테마(workspaces.theme, widgets.theme_override)의 키다.
+export const SECTION_COLS = {
+  responder: ["agent_source", "agent_display", "agent_avatar"], locale: ["widget_locale"], hours: ["business_hours"], privacy: ["privacy_url"],
+  intro: ["intro_title", "intro_body"], faq: ["faq"], timing: ["notify_contact", "notify_operator"], mail: ["mail_from_name", "mail_reply_to"],
+} as const;
+export const THEME_SECTION_KEYS = { color: ["color", "radius", "font"], launcher: ["launcher"] } as const;
+export type Section = keyof typeof SECTION_COLS | keyof typeof THEME_SECTION_KEYS;
+export const isSection = (v: unknown): v is Section => typeof v === "string" && (v in SECTION_COLS || v in THEME_SECTION_KEYS);
+// 워크스페이스에서 읽는 컬럼(기본값). theme 은 이름과 로고도 담는다
+export const WS_DEFAULT_COLS = "defaults_seeded_at,theme,privacy_url,agent_source,agent_display,agent_avatar,widget_locale,business_hours,intro_title,intro_body,faq,notify_operator,notify_contact,mail_from_name,mail_reply_to";
+export type WsDefaults = SiteRow & { theme?: unknown; defaults_seeded_at?: string | null };
+
+// 사이트가 실제로 쓰는 값. 섹션이 overrides 에 있으면 사이트 값, 없으면 워크스페이스 값을 담아 돌려준다.
+// theme_override 는 따로 두는 색과 런처 키만 남기므로 mergeTheme(ws.theme, 이 값)이 최종 테마다.
+// 사이트 값을 읽는 서버 코드(위젯, 고객 알림, 알림 메일, 멤버 알림 묶음)는 모두 이 함수를 거친다.
+export function effectiveSite<S extends SiteRow>(ws: WsDefaults | null | undefined, site: S): S {
+  if (!ws || ws.defaults_seeded_at === undefined) return site; // 마이그레이션 전(컬럼 없음)은 사이트 값 그대로
+  const own = new Set(site.overrides ?? []);
+  const out: Record<string, unknown> = { ...site };
+  for (const [sec, cols] of Object.entries(SECTION_COLS)) {
+    if (own.has(sec)) continue;
+    for (const c of cols) out[c] = (ws as Record<string, unknown>)[c];
+  }
+  const keep: Obj = { ...obj(site.theme_override) };
+  for (const [sec, keys] of Object.entries(THEME_SECTION_KEYS)) if (!own.has(sec)) for (const k of keys) delete keep[k];
+  out.theme_override = keep;
+  return out as S;
+}
+
+// 같게 -> 따로: overrides 에 섹션을 넣는다. 처음이면 지금 워크스페이스 값을 사이트 값으로 복사하고,
+// 전에 따로 둔 적이 있으면 복사하지 않고 그때 저장한 사이트 값을 다시 쓴다. 이미 따로면 null
+export function startOverridePatch(ws: WsDefaults, site: SiteRow, sec: Section): Record<string, unknown> | null {
+  const cur = site.overrides ?? [], seen = site.overrides_seen ?? [];
+  if (cur.includes(sec)) return null;
+  const patch: Record<string, unknown> = { overrides: [...cur, sec] };
+  if (seen.includes(sec)) return patch;
+  patch.overrides_seen = [...seen, sec];
+  if (sec in SECTION_COLS) for (const c of SECTION_COLS[sec as keyof typeof SECTION_COLS]) patch[c] = (ws as Record<string, unknown>)[c] ?? null;
+  else {
+    const wt = obj(ws.theme), to = { ...obj(site.theme_override) };
+    for (const k of THEME_SECTION_KEYS[sec as keyof typeof THEME_SECTION_KEYS]) { if (wt[k] !== undefined) to[k] = wt[k]; else delete to[k]; }
+    patch.theme_override = to;
+  }
+  return patch;
+}
+// 따로 -> 같게: overrides 에서만 뺀다. 사이트 값은 지우지 않는다
+export const endOverridePatch = (site: SiteRow, sec: Section) => ({ overrides: (site.overrides ?? []).filter((x) => x !== sec) });

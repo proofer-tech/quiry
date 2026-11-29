@@ -4,7 +4,7 @@ import { DEFAULT_LOCALE, t, type Locale } from "../i18n";
 import { getAdapter } from "./registry";
 import type { Adapter, AdapterRow, DeliveryResult, NotificationPayload, NotificationRow, Target } from "./types";
 import { baseUrl } from "@/lib/base-url";
-import { siteSettings, type SiteRow } from "@/lib/site-view";
+import { effectiveSite, siteSettings, WS_DEFAULT_COLS, type SiteRow } from "@/lib/site-view";
 
 // 의존성 주입: 운영에서는 기본값, 시험에서는 예약과 어댑터를 바꿔 끼운다
 export type Deps = {
@@ -29,11 +29,14 @@ export type NotifySettings = {
 };
 
 // 문의가 속한 사이트의 행. 사이트가 없는 옛 문의는 null(워크스페이스 값을 쓴다)
-export const SITE_COLS = "id,name,display_name,favicon_url,agent_source,agent_display,agent_avatar,widget_locale,business_hours,notify_operator,notify_contact,mail_from_name,mail_reply_to,allowed_origins";
+export const SITE_COLS = "id,name,display_name,favicon_url,agent_source,agent_display,agent_avatar,widget_locale,business_hours,notify_operator,notify_contact,mail_from_name,mail_reply_to,allowed_origins,overrides,theme_override,workspace_id";
 export type NotifySite = SiteRow & { id: string; allowed_origins?: string[] };
 export async function loadSite(widgetId: string | null | undefined): Promise<NotifySite | null> {
   if (!widgetId) return null;
-  return (must(await db().from("widgets").select(SITE_COLS).eq("id", widgetId).maybeSingle()) as NotifySite | null);
+  const w = must(await db().from("widgets").select(SITE_COLS).eq("id", widgetId).maybeSingle()) as (NotifySite & { workspace_id: string }) | null;
+  if (!w) return null;
+  const ws = must(await db().from("workspaces").select(WS_DEFAULT_COLS).eq("id", w.workspace_id).maybeSingle());
+  return effectiveSite(ws as never, w); // 고객 알림, 알림 메일, 멤버 알림 묶음은 합친 값만 쓴다
 }
 
 export function readSettings(wsSettings: Record<string, unknown> | null | undefined, site?: SiteRow | null): NotifySettings {

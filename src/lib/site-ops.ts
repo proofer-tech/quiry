@@ -7,6 +7,7 @@ import { parseFaq } from "./widget-faq";
 import * as S from "./site-settings";
 import { purgeWidgetConfig } from "./widget";
 import { sanitizeTheme } from "./settings/theme-validate";
+import { endOverridePatch, isSection, startOverridePatch, WS_DEFAULT_COLS, type SiteRow } from "./site-view";
 
 // 사이트(widgets) 설정 저장 op. route.ts 의 콘솔 op 가 이 함수로 넘긴다. 이 파일의 모든 op 는
 //   1) 워크스페이스 범위: 모든 update/delete 가 workspace_id = ctx.workspace.id 를 함께 건다
@@ -68,10 +69,29 @@ export async function siteOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
   }
 
   const spec = SPECS[op];
-  if (!spec && !["widget-faq", "site-page", "site-delete", "site-identity-rotate", "site-theme"].includes(op)) return null;
+  if (!spec && !["widget-faq", "site-page", "site-delete", "site-identity-rotate", "site-theme", "site-override"].includes(op)) return null;
   if (!id) return err(400, "bad_request");
-  const perm = op === "site-theme" ? "site.design" : spec?.perm ?? SITE_KEY;
+  // 색과 런처 섹션은 디자인 권한, 나머지 섹션은 사이트 관리 권한
+  const sec = op === "site-override" ? b.section : null;
+  if (op === "site-override" && (!isSection(sec) || typeof b.own !== "boolean")) return err(400, "bad_request");
+  const perm = op === "site-theme" || sec === "color" || sec === "launcher" ? "site.design" : spec?.perm ?? SITE_KEY;
   await assertCanSite(ctx, perm, id);
+
+  if (op === "site-override" && isSection(sec)) {
+    // 같게 -> 따로: 워크스페이스 값을 사이트 값으로 복사하고 overrides 에 넣는다(전에 따로 둔 적이 있으면 그때 값을 다시 쓴다).
+    // 따로 -> 같게: overrides 에서만 뺀다. 사이트 값은 지우지 않는다
+    // ponytail: 읽고 쓰는 사이에 다른 저장이 끼면 overrides 가 되돌아간다. 거의 일어나지 않아 잠그지 않는다(사이트 값은 남는다)
+    const w = await db().from("widgets").select("id,overrides,overrides_seen,theme_override,agent_source,agent_display,agent_avatar,widget_locale,business_hours,privacy_url,intro_title,intro_body,faq,notify_operator,notify_contact,mail_from_name,mail_reply_to")
+      .eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle();
+    if (w.error) throw w.error;
+    if (!w.data) return err(404, "not_found");
+    const site = w.data as unknown as SiteRow;
+    if (!b.own) return patchSite(ctx, id, endOverridePatch(site, sec), ["overrides"]);
+    const wsr = await db().from("workspaces").select(WS_DEFAULT_COLS).eq("id", ctx.workspace.id).single();
+    if (wsr.error) throw wsr.error;
+    const patch = startOverridePatch(wsr.data as never, site, sec);
+    return patch ? patchSite(ctx, id, patch, Object.keys(patch)) : ok();
+  }
 
   if (op === "site-theme") {
     // 사이트 > 디자인: 색, 모서리, 서체, 런처만 사이트에 저장한다. 이름과 로고(파비콘)는 기본 탭 값을 쓰므로 버린다
