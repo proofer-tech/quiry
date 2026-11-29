@@ -1,62 +1,118 @@
+<p align="center">
+  <img src="docs/readme/og.png" alt="quiry" width="100%">
+</p>
+
 # quiry
 
-프루퍼 사이트의 문의 채팅. 채널톡을 대체한다. 스펙과 결정 이력은 팀 프루퍼 워크스페이스 `프로젝트/quiry/` 에 있다.
-화면 시안은 Claude Design 캔버스가 정본이고, 레포에는 떠 온 사본이 `design/snapshot/` 에 있다. 규칙은 [design/README.md](design/README.md).
+사이트에 붙이는 문의 채팅 위젯과, 그 문의를 받아 답하는 운영 콘솔입니다. 프루퍼가 채널톡을 대신해 직접 운영합니다.
 
 - 운영: https://quiry.me (Vercel `proofer/quiry`, 리전 icn1)
-- DB: Supabase `quiry` (byusdweoiukgmlopvcrw, 서울). 테이블은 RLS 정책 없이 막혀 있고 앱 서버만 secret key 로 접근한다
-- 관리 페이지: `/admin` (비밀번호 로그인, 비밀번호는 `ADMIN_PASSWORD`)
-- MCP: `/api/mcp` (Streamable HTTP, `Authorization: Bearer $MCP_TOKEN`)
+- DB: Supabase `quiry` (byusdweoiukgmlopvcrw, 서울). 테이블은 RLS 정책 없이 막혀 있고 앱 서버만 secret key 로 접근합니다
+- 스펙과 결정 이력: 팀 프루퍼 워크스페이스 `프로젝트/quiry/`
+- 화면 시안: Claude Design 캔버스가 정본이고, 레포에는 떠 온 사본이 [`design/snapshot/`](design/snapshot) 에 있습니다. 규칙은 [design/README.md](design/README.md)
+
+## 무엇을 하나
+
+| 영역 | 내용 |
+|---|---|
+| 위젯 | 홈, 내 문의 목록, 대화, 이메일 확인 코드. 테마(색, 로고, 이름, 인사말, 글꼴, 런처 위치)는 워크스페이스마다 정합니다 |
+| 받은 문의 | 내 담당, 담당자 없음, 안 읽음 같은 보기와 위젯별 필터. 답장과 내부 메모, 담당자 지정, 보류, 종료. 다른 멤버가 같은 문의를 보고 있으면 표시됩니다 |
+| 고객 | 고객 목록(검색, 필터, 저장한 검색)과 고객 상세(연락처, 기기, 문의 기록, 활동) |
+| 알림 | 고객에게는 답변 알림 메일, 멤버에게는 새 문의 메일과 브라우저 푸시. 웹훅은 Slack, Discord, Microsoft Teams, Google Chat 프리셋과 직접 설정(method, query, headers, body)을 지원합니다. 문자는 준비 중입니다 |
+| 멤버와 권한 | 역할 없이 권한 그룹으로 묶어 줍니다. 초대 메일, API 토큰 |
+| 다국어 | 한국어, 영어. 콘솔은 사람마다, 위젯은 워크스페이스마다 고릅니다 |
+| MCP | Claude 같은 MCP 클라이언트에서 문의를 읽고 답하고 고객을 찾습니다 |
 
 ## 사이트에 붙이기
+
+설정 > 위젯과 설치에서 위젯을 만들고, 나오는 코드를 사이트 `<body>` 끝에 붙입니다.
+
+```html
+<script src="https://quiry.me/w.js" data-workspace="proofer" data-widget="proofer" async></script>
+```
+
+| 속성 | 하는 일 |
+|---|---|
+| `data-workspace`, `data-widget` | 워크스페이스와 위젯 키(필수) |
+| `data-launcher="false"` | 오른쪽 아래 런처를 숨기고 코드로만 엽니다 |
+| `data-position="left"` | 런처를 왼쪽에 둡니다. 기본은 테마 설정을 따릅니다 |
+| `data-color="#344FE0"` | 위젯이 뜨기 전 런처 색. 기본은 테마 설정을 따릅니다 |
+
+위젯은 그 위젯에 등록한 도메인(허용 도메인)에서만 뜹니다.
+
+### 코드로 다루기
+
+로더가 뜨기 전에 부를 수 있도록 큐를 먼저 둡니다.
 
 ```html
 <script>
   window.Quiry = window.Quiry || { q: [] };
-  ["open", "close", "identify", "onReady", "onError"].forEach(function (m) {
+  ["open", "close", "identify", "onReady", "onError", "onUnread"].forEach(function (m) {
     Quiry[m] = Quiry[m] || function () { Quiry.q.push([m, arguments]); };
   });
 </script>
-<script src="https://quiry.me/widget.js" data-site="proofer" async></script>
 ```
 
 | 호출 | 하는 일 |
 |---|---|
-| `Quiry.open({ spot })` | 상담창 열기. spot 은 누른 자리 이름으로 대화에 남는다 |
-| `Quiry.close()` | 닫기 |
-| `Quiry.identify({ id, email, name })` | 로그인 사용자 연결 |
-| `Quiry.onReady(cb)`, `Quiry.onError(cb)` | 위젯 준비와 실패(10초 안에 준비 신호가 없을 때) |
+| `Quiry.open({ spot })` | 상담창을 엽니다. `spot` 은 누른 자리 이름으로 대화에 남습니다 |
+| `Quiry.close()` | 닫습니다 |
+| `Quiry.isOpen()` | 열려 있는지 |
+| `Quiry.identify({ id, email, name, hash })` | 로그인한 사용자를 고객과 연결합니다(아래) |
+| `Quiry.onReady(cb)`, `Quiry.onError(cb)` | 위젯 준비, 실패(15초 안에 준비 신호가 없을 때) |
+| `Quiry.onUnread(cb)` | 안 읽은 답변 수가 바뀔 때 |
+| `Quiry.destroy()` | 위젯을 걷어 냅니다 |
 
-`data-site`: proofer, ax, blog, sism, hravengers, pofol, withcto (`sites` 테이블).
-`data-launcher="false"` 면 우하단 버튼을 숨기고 코드로만 연다. `data-color` 로 버튼 색을 바꾼다.
-위젯 iframe 을 띄울 수 있는 도메인은 `next.config.ts` 의 `FRAME_ANCESTORS` 다. 새 도메인은 여기에 더한다.
-시험 페이지: `/demo.html`
+알림 메일의 "대화 이어가기" 링크는 사이트 주소에 `quiry_open`, `quiry_key` 를 붙여 보냅니다. 로더가 이 값을 읽어 그 대화를 열고 주소에서 지웁니다.
 
-## 동작
+### 로그인 사용자 연결
 
-- 방문자는 첫 메시지 때 이메일을 남긴다. 방문자 토큰은 iframe 의 localStorage 에 둔다
-- 위젯이 열려 있으면 4초마다 새 메시지를 읽는다(실시간 채널 대신 폴링)
-- 운영자 외부 알림은 없다(MVP 결정). 관리 페이지 목록과 탭 제목의 안 읽은 수, 또는 MCP `list_conversations` 로 확인한다
-- 운영자 답장 때 방문자가 60초 넘게 위젯을 안 보고 있으면 Resend 로 메일을 보낸다. 메일의 링크(`/c/<token>`)로 같은 대화를 이어 간다
-- Vercel Cron 이 하루 한 번 `/api/cron/keepalive` 를 불러 Supabase 무료 프로젝트 일시정지를 막는다
+설정 > 위젯과 설치의 "로그인 사이트 연결"에 있는 비밀 키로 서버에서 hash 를 만들어 넘기면, 같은 사용자의 문의가 기기와 상관없이 한 고객으로 모입니다.
 
-## MCP 도구
+```js
+import { createHmac } from "node:crypto";
+const hash = createHmac("sha256", process.env.QUIRY_IDENTITY_SECRET).update(String(user.id)).digest("hex");
+// 브라우저: Quiry.identify({ id: user.id, email: user.email, name: user.name, hash })
+```
 
-`list_conversations`, `get_conversation`, `reply`(고객에게 발송되므로 사람 확인 뒤), `close_conversation`, `search_contacts`
+## MCP
 
-Claude Code 연결 예:
+설정 > API 토큰에서 토큰을 만들고 연결합니다. 토큰마다 권한을 고릅니다.
 
 ```bash
-claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authorization: Bearer $MCP_TOKEN"
+claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authorization: Bearer <토큰>"
 ```
+
+도구: `list_conversations`, `get_conversation`, `reply`, `add_note`, `set_status`, `assign`, `search_contacts`, `get_contact`, `list_events`.
+`reply` 는 고객에게 바로 나가므로 사람이 확인한 뒤 부릅니다.
+
+## 구조
+
+- Next.js 16(App Router), React 19, TypeScript. 외부 UI 라이브러리 없이 `src/styles`, `src/components/console/console.css` 로 그립니다
+- `loader/w.js`: 사이트에 붙는 로더. `pnpm build` 앞에서 `scripts/build-loader.mjs` 가 줄여 `public/w.js` 로 냅니다
+- `src/app/w/[ws]/[widget]`: 로더가 띄우는 위젯 iframe
+- `src/app/console/[ws]`: 운영 콘솔(받은 문의, 고객, 설정)
+- `src/app/api`: 위젯 API, 콘솔 API, MCP, 알림 처리(`worker`), 파비콘과 아바타
+- `src/lib/notify`: 알림 규칙과 채널(메일 Resend, 웹훅, 브라우저 푸시, 문자). 이벤트는 Postgres 큐(pgmq)에 쌓이고 `/api/worker` 가 꺼내 보냅니다
+- `src/lib/i18n.ts`: 한국어, 영어 문구 사전. 화면 문구는 모두 여기서 꺼내 씁니다(`t(locale, key)`)
+- `supabase/migrations`: DB 변경. 운영 적용은 사람이 승인합니다
 
 ## 개발
 
 ```bash
 pnpm i
-vercel env pull .env.local   # 또는 .env.example 을 채운다
+vercel env pull .env.local   # 또는 .env.example 을 채웁니다
 pnpm dev                     # http://localhost:3030
 ```
+
+| 명령 | 하는 일 |
+|---|---|
+| `pnpm typecheck` | 타입 검사 |
+| `pnpm build` | 로더를 줄이고 앱을 빌드합니다 |
+| `pnpm i18n:check` | 코드에 사전 밖 한글 문구가 남았는지 봅니다 |
+| `pnpm test:locale` | 언어 고르기 규칙 시험 |
+
+구현은 dira 티켓으로 하고, 화면은 `design/snapshot/` 의 보드와 같아야 합니다. main 에 합치면 운영으로 배포됩니다.
 
 ## 채널톡 이관
 
@@ -64,5 +120,5 @@ pnpm dev                     # http://localhost:3030
 node --env-file=.env.local scripts/import-channeltalk.mjs <chats.json> <contacts.json>
 ```
 
-2026-11-26 수집본(워크스페이스 `프로젝트/quiry/이관/`)을 2026-11-28 에 넣었다. 대화 25건, 메시지 27건.
-(source, source_id) upsert 라 다시 돌려도 중복이 생기지 않는다. 전문이 있던 3건은 원문을 system 메시지 하나로, 나머지 22건은 마지막 메시지 하나만 들어 있다.
+2026-11-26 수집본(워크스페이스 `프로젝트/quiry/이관/`)을 2026-11-28 에 넣었습니다. 대화 25건, 메시지 27건.
+(source, source_id) upsert 라 다시 돌려도 중복이 생기지 않습니다.
