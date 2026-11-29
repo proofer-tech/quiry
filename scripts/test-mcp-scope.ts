@@ -189,7 +189,7 @@ assert.match((await call("u2", "delete_search", { id: SS1 }, ["contact.read"])).
 // 필터와 검색, 읽음 처리
 const F = { ...LIST, assigned_to_me: false, unassigned: false };
 assert.deepEqual(data(await call("u1", "list_conversations", { ...F, assigned_to_me: true })), [], "u1 담당 없음");
-assert.deepEqual(data(await call("u1", "list_conversations", { ...F, unassigned: true })).map((r: { id: string }) => r.id), [V3], "미배정");
+assert.deepEqual(data(await call("u1", "list_conversations", { ...F, unassigned: true })).map((r: { id: string }) => r.id).sort(), [V3, V4].sort(), "미배정");
 assert.deepEqual(data(await call("u2", "list_conversations", { ...F, assigned_to_me: true })).map((r: { id: string }) => r.id), [V1], "내 담당");
 assert.deepEqual(data(await call("u1", "list_conversations", { ...F, q: "ZZZ" })), [], "q 불일치");
 assert.equal(data(await call("u1", "list_conversations", { ...F, q: "가" })).length, 2, "q 이름 일치(대상: C1 문의 두 건)");
