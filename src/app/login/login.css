@@ -30,3 +30,7 @@
 .ln .tips{margin:20px 0 0;padding:16px 18px;border-radius:12px;background:var(--soft);font-size:13.5px;color:var(--sub);line-height:1.7}
 .ln .lk{background:none;border:0;padding:0;font:inherit;color:var(--p);cursor:pointer}
 .ln .lk:hover{text-decoration:underline}
+.ln .err{margin:-4px 0 0;font-size:13px;color:#B42318}
+.ln .btn:disabled{opacity:.5;cursor:not-allowed}
+.ln .btn.line:disabled:hover{background:#fff}
+@media (max-width:420px){.ln .card{padding:28px 20px 24px}}

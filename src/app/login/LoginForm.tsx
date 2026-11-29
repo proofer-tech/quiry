@@ -1,23 +1,45 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { t as tr, type Locale } from "@/lib/i18n";
 
-export default function LoginForm({ url, pk, next, locale }: { url: string; pk: string; next: string; locale: Locale }) {
+const COOLDOWN = 60;
+const G = (
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" /><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" /><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" /><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" /></svg>
+);
+
+export default function LoginForm({ url, pk, next, locale, failed }: { url: string; pk: string; next: string; locale: Locale; failed: boolean }) {
   const t = (key: string, vars?: Record<string, string>) => tr(locale, key, vars);
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(failed ? t("console.login.failed") : null);
+  const [wait, setWait] = useState(0);
   const sb = browserSupabase(url, pk);
   const redirectTo = () => `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
-  async function sendLink(e: React.FormEvent) {
-    e.preventDefault();
-    setState("sending"); setErr(null);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const id = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(id);
+  }, [wait]);
+
+  // 다시 보내기 중에도 보낸 뒤 화면을 유지한다(resending)
+  const [resending, setResending] = useState(false);
+  async function sendLink(e?: React.FormEvent) {
+    e?.preventDefault();
+    const again = state === "sent";
+    again ? setResending(true) : setState("sending");
+    setErr(null);
     const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirectTo(), shouldCreateUser: true } });
-    if (error) { setErr(error.message.includes("rate") ? t("console.login.rateLimited") : t("console.login.sendFailed")); setState("idle"); return; }
-    setState("sent");
+    setResending(false);
+    if (error) {
+      const m = error.message.toLowerCase();
+      setErr(m.includes("rate") ? t("console.login.rateLimited") : m.includes("invalid") ? t("login.badEmail") : t("console.login.sendFailed"));
+      setState(again ? "sent" : "idle");
+      return;
+    }
+    setState("sent"); setWait(COOLDOWN);
   }
 
   async function google() {
@@ -26,17 +48,40 @@ export default function LoginForm({ url, pk, next, locale }: { url: string; pk: 
     if (error) setErr(t("console.login.googleFailed"));
   }
 
-  if (state === "sent") return <p className="q-flash" role="status">{t("console.login.linkSent", { email })}</p>;
+  if (state === "sent") {
+    const [pre, post] = t("login.sent.desc", { email: "\u0000" }).split("\u0000");
+    return (
+      <>
+        <main className="card" aria-live="polite">
+          <span className="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg></span>
+          <h1>{t("login.sent.title")}</h1>
+          <p className="d">{pre}<span className="mailto">{email.trim()}</span>{post}</p>
+          <div className="tips">{t("login.sent.tips")}</div>
+          <div className="or">{t("login.sent.notCame")}</div>
+          <button type="button" className="btn line" disabled={wait > 0 || resending} onClick={() => sendLink()}>
+            {wait > 0 ? t("login.sent.wait", { n: String(wait) }) : t("login.sent.resend")}
+          </button>
+          {err && <p className="err" role="alert" style={{ marginTop: 12 }}>{err}</p>}
+        </main>
+        <p className="foot"><button type="button" className="lk" onClick={() => { setState("idle"); setErr(null); setWait(0); }}>{t("login.sent.other")}</button></p>
+      </>
+    );
+  }
   return (
-    <div className="stack">
-      <form onSubmit={sendLink}>
-        <label className="sr-only" htmlFor="login-email">{t("console.common.email")}</label>
-        <input id="login-email" className="q-input" type="email" required placeholder="name@company.com" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus aria-invalid={err ? true : undefined} />
-        <button className="q-btn lg" disabled={state === "sending" || !email.trim()} aria-busy={state === "sending"}>{state === "sending" ? t("common.sending") : t("console.login.sendLink")}</button>
-      </form>
-      <div className="q-or">{t("console.login.or")}</div>
-      <button className="q-btn outline lg" onClick={google}>{t("console.login.google")}</button>
-      {err && <p className="q-err" role="alert">{err}</p>}
-    </div>
+    <>
+      <main className="card">
+        <h1>{t("login.title")}</h1>
+        <p className="d">{t("login.desc")}</p>
+        <form className="f" onSubmit={sendLink}>
+          <label className="lbl" htmlFor="login-email">{t("console.common.email")}</label>
+          <input id="login-email" className="input" type="email" name="email" required placeholder="name@company.com" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus aria-invalid={err ? true : undefined} aria-describedby={err ? "login-err" : undefined} />
+          {err && <p id="login-err" className="err" role="alert">{err}</p>}
+          <button className="btn" disabled={state === "sending" || !email.trim()} aria-busy={state === "sending"}>{state === "sending" ? t("common.sending") : t("login.send")}</button>
+        </form>
+        <div className="or">{t("console.login.or")}</div>
+        <button type="button" className="btn line" onClick={google}>{G}{t("login.google")}</button>
+      </main>
+      <p className="foot">{t("login.first")} <a href="/#contact">{t("login.attach")}</a></p>
+    </>
   );
 }

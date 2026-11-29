@@ -124,3 +124,17 @@
 .lp .steps{grid-template-columns:minmax(0,1fr)}
 .lp .hd nav{display:none}
 .lp .hero h1{font-size:40px}}
+/* 시안에 없는 좁은 화면 보정: 320px 까지 가로로 잘리지 않게 */
+@media (max-width:560px){
+  .lp .wrap{padding:0 20px}
+  .lp .hd .wrap{gap:8px}
+  .lp .hd .btn.sm{padding:0 10px;font-size:13px}
+  .lp .hero .wrap{padding-top:48px;padding-bottom:48px}
+  .lp .hero h1{font-size:34px}
+  .lp .sec{padding:64px 0}
+  .lp .sec h2,.lp .band h2{font-size:28px}
+  .lp .vis{height:auto;display:flex;flex-direction:column;gap:16px}
+  .lp .vis>*{position:static;width:100%}
+  .lp .vis .launch{align-self:flex-end;width:56px}
+  .lp .ft .wrap{grid-template-columns:minmax(0,1fr)}
+}
