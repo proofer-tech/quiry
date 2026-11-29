@@ -28,7 +28,7 @@ export function parseInput(input: unknown, secret: string, L: Locale = "ko") {
   return { ok: true as const, config: r.data };
 }
 
-export async function saveWebhook(wsId: string, id: string | null, name: string, input: unknown, L: Locale = "ko") {
+export async function saveWebhook(wsId: string, id: string | null, name: string, input: unknown, L: Locale = "ko", siteId: string | null = null) {
   let secret = newWebhookSecret();
   if (id) {
     const cur = must(await db().from("channel_adapters").select("config").eq("id", id).eq("workspace_id", wsId).eq("kind", "webhook").single()) as { config: { secret?: string } };
@@ -38,7 +38,7 @@ export async function saveWebhook(wsId: string, id: string | null, name: string,
   if (!p.ok) return p;
   const nm = name.trim().slice(0, 60) || t(L, "notify.adapter.webhook");
   if (id) must(await db().from("channel_adapters").update({ name: nm, config: p.config }).eq("id", id).eq("workspace_id", wsId).select("id"));
-  else id = (must(await db().from("channel_adapters").insert({ workspace_id: wsId, kind: "webhook", name: nm, audience: "operator", config: p.config }).select("id").single()) as { id: string }).id;
+  else id = (must(await db().from("channel_adapters").insert({ workspace_id: wsId, kind: "webhook", name: nm, audience: "operator", config: p.config, widget_id: siteId }).select("id").single()) as { id: string }).id;
   return { ok: true as const, id };
 }
 

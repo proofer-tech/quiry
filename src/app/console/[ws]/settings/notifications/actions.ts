@@ -9,6 +9,7 @@ import { BASE_URL, adaptersOf, deliver, defaultDeps, readSettings, type Delivery
 import { OPERATOR_TYPES, mySubscriptions, newWebhookSecret } from "@/lib/notify/subscriptions";
 import type { NotificationRow } from "@/lib/notify/types";
 import * as W from "@/lib/notify/webhook-admin";
+import { assertCanSite } from "@/lib/site-scope";
 
 const back = (ws: string, msg?: string) => {
   revalidatePath(`/console/${ws}/settings/notifications`);
@@ -58,9 +59,16 @@ export async function saveRules(ws: string, f: FormData) {
 }
 
 // 어댑터 켜고 끄기, 웹훅 추가와 삭제
-export async function toggleAdapter(ws: string, id: string, enabled: boolean) {
+// 채널(어댑터)은 사이트 범위다: 그 채널의 사이트에 알림 채널 권한이 있어야 한다(widget_id null 은 모든 사이트 범위 그룹만)
+async function guardAdapter(ws: string, id: string) {
   const ctx = await requireAccount(ws);
-  await requirePermission(ctx, "notification.adapter.manage");
+  const a = await db().from("channel_adapters").select("widget_id").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle();
+  if (a.error || !a.data) throw new Error("not_found");
+  await assertCanSite(ctx, "notification.adapter.manage", a.data.widget_id as string | null);
+  return ctx;
+}
+export async function toggleAdapter(ws: string, id: string, enabled: boolean) {
+  const ctx = await guardAdapter(ws, id);
   must(await db().from("channel_adapters").update({ enabled }).eq("id", id).eq("workspace_id", ctx.workspace.id).select("id"));
   revalidatePath(`/console/${ws}/settings/notifications`);
 }
@@ -87,10 +95,10 @@ export async function updateWebhookUrl(ws: string, id: string, f: FormData) {
   back(ws, t(ctx.locale, "settings.notifications.webhookUrlChanged"));
 }
 
-export async function removeWebhook(ws: string, id: string) {
-  const ctx = await requireAccount(ws);
-  await requirePermission(ctx, "notification.adapter.manage");
+export async function removeWebhook(ws: string, id: string, site?: string) {
+  const ctx = await guardAdapter(ws, id);
   must(await db().from("channel_adapters").delete().eq("id", id).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook").select("id"));
+  if (site) { revalidatePath(`/console/${ws}/settings/sites/${site}/notifications`); redirect(`/console/${ws}/settings/sites/${site}/notifications`); }
   back(ws, t(ctx.locale, "settings.notifications.webhookDeleted"));
 }
 
@@ -143,20 +151,22 @@ export async function sendTest(ws: string) {
 }
 
 // 웹훅 설정(새 구조). 화면은 객체로 부르고 결과 객체를 받는다
-async function manageCtx(ws: string) {
+// 새 웹훅은 siteId 사이트에, 기존 웹훅은 그 웹훅의 사이트 범위로 권한을 본다
+async function manageCtx(ws: string, id: string | null, siteId?: string | null) {
+  if (id) return guardAdapter(ws, id);
   const ctx = await requireAccount(ws);
-  await requirePermission(ctx, "notification.adapter.manage");
+  await assertCanSite(ctx, "notification.adapter.manage", siteId ?? null);
   return ctx;
 }
-const manage = async (ws: string) => (await manageCtx(ws)).workspace.id;
-export async function saveWebhookConfig(ws: string, id: string | null, name: string, input: unknown) {
-  const c = await manageCtx(ws);
-  const r = await W.saveWebhook(c.workspace.id, id, name, input, c.locale);
-  if (r.ok) revalidatePath(`/console/${ws}/settings/notifications`);
+const manage = async (ws: string, id: string) => (await manageCtx(ws, id)).workspace.id;
+export async function saveWebhookConfig(ws: string, id: string | null, name: string, input: unknown, siteId: string | null = null) {
+  const c = await manageCtx(ws, id, siteId);
+  const r = await W.saveWebhook(c.workspace.id, id, name, input, c.locale, siteId);
+  if (r.ok) revalidatePath(`/console/${ws}/settings`, "layout");
   return r;
 }
-export async function previewWebhookConfig(ws: string, input: unknown) { const c = await manageCtx(ws); return W.previewWebhook(c.workspace.id, input, c.locale); }
-export async function testWebhookConfig(ws: string, id: string) { const c = await manageCtx(ws); return W.testWebhook(c.workspace.id, id, c.locale); }
-export async function webhookDeliveries(ws: string, id: string) { return W.recentDeliveries(await manage(ws), id); }
-export async function revealWebhookSecret(ws: string, id: string) { return W.getSecret(await manage(ws), id); }
-export async function rotateWebhookSecret(ws: string, id: string) { return W.rotateSecret(await manage(ws), id); }
+export async function previewWebhookConfig(ws: string, input: unknown, siteId: string | null = null) { const c = await manageCtx(ws, null, siteId); return W.previewWebhook(c.workspace.id, input, c.locale); }
+export async function testWebhookConfig(ws: string, id: string) { const c = await manageCtx(ws, id); return W.testWebhook(c.workspace.id, id, c.locale); }
+export async function webhookDeliveries(ws: string, id: string) { return W.recentDeliveries(await manage(ws, id), id); }
+export async function revealWebhookSecret(ws: string, id: string) { return W.getSecret(await manage(ws, id), id); }
+export async function rotateWebhookSecret(ws: string, id: string) { return W.rotateSecret(await manage(ws, id), id); }

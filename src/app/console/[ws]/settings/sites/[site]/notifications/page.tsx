@@ -1,2 +1,66 @@
-// 탭 내용은 다른 티켓이 채운다(틀만 있다)
-export default function Tab() { return null; }
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db, must } from "@/lib/db";
+import { requireAccount } from "@/lib/console-auth";
+import { canSite } from "@/lib/site-scope";
+import { visibleSites } from "@/lib/settings/sites";
+import { t, type Locale } from "@/lib/i18n";
+import AdapterSwitch from "@/components/console/AdapterSwitch";
+import { removeWebhook } from "../../../notifications/actions";
+import { MailForm, TimingForm } from "./NotifyForms";
+
+export const dynamic = "force-dynamic";
+
+const KIND = { email: "settings.notifications.kind.email", web_push: "settings.notifications.kind.webPush", webhook: "settings.notifications.kind.webhook", sms: "settings.notifications.kind.sms" } as Record<string, string>;
+const AUD = { operator: "settings.nav.members", contact: "settings.notifications.audience.contact" } as Record<string, string>;
+const WHEN = { operator: "settings.notifications.when.operator", contact: "settings.notifications.when.contact" } as Record<string, string>;
+// DB 에 한국어로 시드된 기본 어댑터 이름은 표시할 때 키로 바꾼다. 멤버가 지은 이름은 그대로 둔다
+const SEEDED = new Map(["notify.adapterName.customerEmail", "notify.adapterName.customerSms", "notify.adapterName.memberBrowser", "notify.adapterName.memberEmail", "notify.adapter.webhook"].map((k) => [t("ko", k), k]));
+const adapterName = (L: Locale, name: string) => { const k = SEEDED.get(name); return k ? t(L, k) : name; };
+
+type Adapter = { id: string; name: string; kind: string; audience: string; enabled: boolean; widget_id: string | null };
+
+// 사이트 > 알림: 시간 기본값, 고객에게 보내는 방법, 보내는 알림 표, 알림 메일. 알림 권한이 없으면 읽기만 한다.
+export default async function SiteNotifications({ params }: { params: Promise<{ ws: string; site: string }> }) {
+  const { ws, site } = await params;
+  const ctx = await requireAccount(ws, `/console/${ws}/settings/sites/${site}/notifications`);
+  const s = (await visibleSites(ctx)).find((x) => x.key === site);
+  if (!s) notFound();
+  const L = ctx.locale;
+  const [canRules, canAdapters] = await Promise.all([canSite(ctx, "notification.rule.manage", s.id), canSite(ctx, "notification.adapter.manage", s.id)]);
+  const w = must(await db().from("widgets").select("notify_operator,notify_contact,mail_from_name,mail_reply_to").eq("id", s.id).eq("workspace_id", ctx.workspace.id).single()) as
+    { notify_operator: { debounceSec: number }; notify_contact: { channels: string[]; delaySec: number; minIntervalSec: number; activeWindowSec: number }; mail_from_name: string | null; mail_reply_to: string | null };
+  // 이 사이트 전용 채널과 모든 사이트 공통(widget_id null) 채널. 다른 사이트 전용은 보이지 않는다
+  const adapters = must(await db().from("channel_adapters").select("id,name,kind,audience,enabled,widget_id").eq("workspace_id", ctx.workspace.id)
+    .or(`widget_id.is.null,widget_id.eq.${s.id}`).order("created_at")) as Adapter[];
+  return (
+    <>
+      <TimingForm key={`t${s.id}`} ws={ws} siteId={s.id} contact={w.notify_contact} debounceSec={w.notify_operator.debounceSec} manage={canRules} locale={L} />
+      <section className="q-sec">
+        <h2>{t(L, "settings.notifications.outgoing")}</h2>
+        <div className="q-table-wrap">
+          <table className="q-table" style={{ minWidth: 760 }}>
+            <thead><tr><th>{t(L, "common.name")}</th><th>{t(L, "settings.notifications.colWhen")}</th><th>{t(L, "settings.notifications.colRecipients")}</th><th>{t(L, "settings.notifications.colMethod")}</th><th>{t(L, "settings.notifications.colEnabled")}</th><th><span className="sr-only">{t(L, "settings.notifications.colActions")}</span></th></tr></thead>
+            <tbody>
+              {adapters.map((a) => (
+                <tr key={a.id}>
+                  <td><b>{adapterName(L, a.name)}</b></td>
+                  <td>{t(L, WHEN[a.audience])}</td>
+                  <td>{t(L, AUD[a.audience])}</td>
+                  <td>{KIND[a.kind] ? t(L, KIND[a.kind]) : a.kind}{a.kind === "sms" && <> <span className="q-chip memo">{t(L, "settings.notifications.comingSoon")}</span></>}</td>
+                  <td><AdapterSwitch locale={L} ws={ws} id={a.id} name={adapterName(L, a.name)} enabled={a.enabled && a.kind !== "sms"} locked={a.kind === "sms" || !canAdapters} /></td>
+                  <td><div className="q-actions" style={{ justifyContent: "flex-end" }}>
+                    {a.kind === "webhook" && canAdapters && <Link className="q-btn outline xs" href={`/console/${ws}/settings/sites/${site}/notifications/webhooks/${a.id}`}>{t(L, "common.edit")}</Link>}
+                    {a.kind === "webhook" && canAdapters && <form action={removeWebhook.bind(null, ws, a.id, site)}><button className="q-btn danger xs">{t(L, "common.delete")}</button></form>}
+                  </div></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {canAdapters && <div className="q-actions"><Link className="q-btn outline" href={`/console/${ws}/settings/sites/${site}/notifications/webhooks/new`}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{t(L, "settings.notifications.addWebhook")}</Link></div>}
+      </section>
+      <MailForm key={`m${s.id}`} ws={ws} siteId={s.id} fromName={w.mail_from_name ?? ""} replyTo={w.mail_reply_to ?? ""} manage={canRules} locale={L} />
+    </>
+  );
+}

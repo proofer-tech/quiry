@@ -1,0 +1,15 @@
+import { notFound } from "next/navigation";
+import { requireAccount } from "@/lib/console-auth";
+import { canSite } from "@/lib/site-scope";
+import { visibleSites } from "@/lib/settings/sites";
+import WebhookForm, { NEW_STATE } from "../../../../../notifications/webhooks/WebhookForm";
+
+export const dynamic = "force-dynamic";
+
+export default async function NewWebhook({ params }: { params: Promise<{ ws: string; site: string }> }) {
+  const { ws, site } = await params;
+  const ctx = await requireAccount(ws, `/console/${ws}/settings/sites/${site}/notifications/webhooks/new`);
+  const s = (await visibleSites(ctx)).find((x) => x.key === site);
+  if (!s || !(await canSite(ctx, "notification.adapter.manage", s.id))) notFound();
+  return <WebhookForm locale={ctx.locale} ws={ws} site={site} siteId={s.id} id={null} initial={NEW_STATE} deliveries={[]} />;
+}

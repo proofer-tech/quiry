@@ -98,8 +98,9 @@ const payload = (s: WebhookState) => ({
   query: clean(s.query), headers: clean(s.headers), body: { ...s.body, form: clean(s.body.form) },
 });
 
-export default function WebhookForm({ ws, id, initial, deliveries: d0, locale: L }: { locale: Locale; ws: string; id: string | null; initial: WebhookState; deliveries: DeliveryItem[] }) {
+export default function WebhookForm({ ws, site, siteId, id, initial, deliveries: d0, locale: L }: { locale: Locale; ws: string; site: string; siteId: string; id: string | null; initial: WebhookState; deliveries: DeliveryItem[] }) {
   const router = useRouter();
+  const back = `/console/${ws}/settings/sites/${site}/notifications`;
   const [s, setS] = useState(initial);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -120,7 +121,7 @@ export default function WebhookForm({ ws, id, initial, deliveries: d0, locale: L
   const key = useMemo(() => JSON.stringify(payload(s)), [s]);
   useEffect(() => {
     const timer = setTimeout(async () => {
-      const r = await previewWebhookConfig(ws, JSON.parse(key));
+      const r = await previewWebhookConfig(ws, JSON.parse(key), siteId);
       if (!r.ok) { setPreview(r.error === "invalid_json" ? t(L, "settings.webhook.previewInvalidJson") : r.error === "header_newline" ? t(L, "webhook.error.headerNewline") : t(L, "settings.webhook.previewNeedUrl")); return; }
       const q = r.request;
       let body = q.body ?? "";
@@ -150,16 +151,16 @@ export default function WebhookForm({ ws, id, initial, deliveries: d0, locale: L
   };
   const save = async () => {
     setBusy(true); setErr("");
-    const r = await saveWebhookConfig(ws, id, s.name, payload(s));
+    const r = await saveWebhookConfig(ws, id, s.name, payload(s), siteId);
     setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
-    router.push(`/console/${ws}/settings/notifications`);
+    router.push(back);
     router.refresh();
   };
   const test = async () => {
     if (!id) return;
     setBusy(true); setErr(""); setResult(null);
-    const sv = await saveWebhookConfig(ws, id, s.name, payload(s));
+    const sv = await saveWebhookConfig(ws, id, s.name, payload(s), siteId);
     if (!sv.ok) { setBusy(false); setErr(sv.error); return; }
     const r = await testWebhookConfig(ws, id);
     setBusy(false);
@@ -180,7 +181,7 @@ export default function WebhookForm({ ws, id, initial, deliveries: d0, locale: L
   return (
     <>
       <header className="q-head" style={{ flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
-        <Link className="q-link q-backlink" href={`/console/${ws}/settings/notifications`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>{t(L, "settings.nav.notifications")}</Link>
+        <Link className="q-link q-backlink" href={back}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>{t(L, "settings.nav.notifications")}</Link>
         <h1>{id ? t(L, "settings.webhook.editTitle") : t(L, "settings.notifications.addWebhook")}</h1>
       </header>
       {err && <p className="q-flash err" role="alert">{err}</p>}
@@ -309,7 +310,7 @@ export default function WebhookForm({ ws, id, initial, deliveries: d0, locale: L
 
       <div className="q-actions" style={{ paddingTop: 24, borderTop: "var(--q-hair) solid var(--q-line)" }}>
         <button type="button" className="q-btn" onClick={save} disabled={busy}>{t(L, "common.save")}</button>
-        <Link className="q-btn outline" href={`/console/${ws}/settings/notifications`}>{t(L, "common.cancel")}</Link>
+        <Link className="q-btn outline" href={back}>{t(L, "common.cancel")}</Link>
       </div>
     </>
   );
