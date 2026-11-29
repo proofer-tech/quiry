@@ -4,6 +4,20 @@ import { useRouter } from "next/navigation";
 import { useSaveState, type SaveState } from "@/hooks/useSaveState";
 import { SaveStatus } from "@/components/console/SaveStatus";
 import { t, type Locale } from "@/lib/i18n";
+import InheritSection from "@/components/console/InheritSection";
+import { consoleApi } from "@/components/console/api";
+
+// 사이트 탭에서만 넘기는 같게/따로 선택. 없으면(워크스페이스 화면) 제목만 있는 섹션이다
+export type Inh = { section: "timing" | "mail"; own: boolean; locked: boolean; wsHref: string };
+type Props = { ws: string; siteId: string; manage: boolean; locale: Locale; action?: WsSave; inh?: Inh };
+function Sec({ ws, siteId, inh, title, L, first, children }: { ws: string; siteId: string; inh?: Inh; title: string; L: Locale; first?: boolean; children: React.ReactNode }) {
+  if (!inh) return <section className={first ? "q-sec first" : "q-sec"}><h2>{title}</h2>{children}</section>;
+  const setOwn = async (own: boolean) => { try { await consoleApi(ws, "site-override", { site_id: siteId, section: inh.section, own }); return true; } catch { return false; } };
+  return (
+    <InheritSection title={title} own={inh.own} locked={inh.locked} setOwn={setOwn} wsHref={inh.wsHref} wsLabel={t(L, "settings.site.inherit.from", { where: t(L, "settings.site.inherit.whereNotifications") })}
+      same={t(L, "settings.site.inherit.same")} ownLabel={t(L, "settings.site.inherit.own")} ariaLabel={t(L, "settings.site.inherit.aria", { name: title })} first={first}>{children}</InheritSection>
+  );
+}
 
 type Contact = { channels: string[]; delaySec: number; minIntervalSec: number; activeWindowSec: number };
 
@@ -22,7 +36,7 @@ function useSave(ws: string, siteId: string, action?: WsSave) {
 }
 const Status = ({ state, L }: { state: SaveState; L: Locale }) => <SaveStatus state={state} failKey="settings.site.notify.saveFailed" locale={L} />;
 
-export function TimingForm({ ws, siteId, contact, debounceSec, manage, locale: L, action }: { ws: string; siteId: string; contact: Contact; debounceSec: number; manage: boolean; locale: Locale; action?: WsSave }) {
+export function TimingForm({ ws, siteId, contact, debounceSec, manage, locale: L, action, inh }: Props & { contact: Contact; debounceSec: number }) {
   const { state, save, reset } = useSave(ws, siteId, action);
   const [c, setC] = useState(contact);
   const [d, setD] = useState(debounceSec);
@@ -31,8 +45,8 @@ export function TimingForm({ ws, siteId, contact, debounceSec, manage, locale: L
       onChange={(e) => { setC({ ...c, [key]: Number(e.target.value) }); reset(); }} /><span className="q-muted">{t(L, "settings.notifications.seconds")}</span></span>
   );
   return (
-    <form className="q-sec" style={{ borderTop: 0, paddingTop: 0 }} onSubmit={(e) => { e.preventDefault(); if (manage) void save({ notify_contact: c, notify_operator: { debounceSec: d } }); }}>
-      <h2>{t(L, "settings.notifications.defaults")}</h2>
+    <form onSubmit={(e) => { e.preventDefault(); if (manage) void save({ notify_contact: c, notify_operator: { debounceSec: d } }); }}>
+      <Sec ws={ws} siteId={siteId} inh={inh} title={t(L, "settings.notifications.defaults")} L={L} first>
       <div className="q-grid2">
         <label className="q-frow"><span className="lbl">{t(L, "settings.notifications.delaySec")}</span>{num("delaySec", 0)}</label>
         <label className="q-frow"><span className="lbl">{t(L, "settings.notifications.minIntervalSec")}</span>{num("minIntervalSec", 0)}</label>
@@ -50,22 +64,24 @@ export function TimingForm({ ws, siteId, contact, debounceSec, manage, locale: L
           <span className="q-chip memo">{t(L, "settings.notifications.comingSoon")}</span>
         </div>
       </div>
-      {manage && <div className="q-actions"><button className="q-btn" disabled={state === "saving"}>{t(L, "common.save")}</button><Status state={state} L={L} /></div>}
+      {manage && (!inh || inh.own) && <div className="q-actions"><button className="q-btn" disabled={state === "saving"}>{t(L, "common.save")}</button><Status state={state} L={L} /></div>}
+      </Sec>
     </form>
   );
 }
 
-export function MailForm({ ws, siteId, fromName, replyTo, manage, locale: L, action }: { ws: string; siteId: string; fromName: string; replyTo: string; manage: boolean; locale: Locale; action?: WsSave }) {
+export function MailForm({ ws, siteId, fromName, replyTo, manage, locale: L, action, inh }: Props & { fromName: string; replyTo: string }) {
   const { state, save, reset } = useSave(ws, siteId, action);
   const [v, setV] = useState({ fromName, replyTo });
   return (
-    <form className="q-sec" onSubmit={(e) => { e.preventDefault(); if (manage) void save({ mail_from_name: v.fromName, mail_reply_to: v.replyTo }); }}>
-      <h2>{t(L, "settings.site.notify.mailTitle")}</h2>
+    <form onSubmit={(e) => { e.preventDefault(); if (manage) void save({ mail_from_name: v.fromName, mail_reply_to: v.replyTo }); }}>
+      <Sec ws={ws} siteId={siteId} inh={inh} title={t(L, "settings.site.notify.mailTitle")} L={L}>
       <label className="q-frow"><span className="lbl">{t(L, "settings.site.notify.fromName")}</span>
         <input className="q-input" value={v.fromName} maxLength={40} disabled={!manage} style={{ maxWidth: 400 }} onChange={(e) => { setV({ ...v, fromName: e.target.value }); reset(); }} /></label>
       <label className="q-frow"><span className="lbl">{t(L, "settings.site.notify.replyTo")}</span>
         <input className="q-input" type="email" value={v.replyTo} disabled={!manage} style={{ maxWidth: 400 }} onChange={(e) => { setV({ ...v, replyTo: e.target.value }); reset(); }} /></label>
-      {manage && <div className="q-actions"><button className="q-btn" disabled={state === "saving"}>{t(L, "common.save")}</button><Status state={state} L={L} /></div>}
+      {manage && (!inh || inh.own) && <div className="q-actions"><button className="q-btn" disabled={state === "saving"}>{t(L, "common.save")}</button><Status state={state} L={L} /></div>}
+      </Sec>
     </form>
   );
 }
