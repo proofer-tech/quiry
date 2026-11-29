@@ -134,7 +134,9 @@ export default function LandingMotion() {
       if (!svg) return () => {};
       const base = svg.querySelector<SVGPathElement>(".base")!, live = svg.querySelector<SVGPathElement>(".live")!;
       const dots = Array.from(svg.querySelectorAll<SVGCircleElement>("circle"));
-      const len = base.getTotalLength(), VW = 1440, VH = 3400;
+      const knot = svg.querySelector<SVGPathElement>(".knot")!;
+      let knotAnim: Animation | null = null;
+      const len = base.getTotalLength(), VW = 1440, VH = 3760;
       const N = Math.round(len / 26);
       const P: { x0: number; y0: number; x: number; y: number; vx: number; vy: number }[] = [];
       for (let i = 0; i <= N; i++) { const q = base.getPointAtLength(len * i / N); P.push({ x0: q.x, y0: q.y, x: q.x, y: q.y, vx: 0, vy: 0 }); }
@@ -196,6 +198,7 @@ export default function LandingMotion() {
         }
         live.setAttribute("d", d);
         live.style.strokeDashoffset = (len * (1 - prog)).toFixed(1);
+        if (prog > .995 && !knotAnim) { knotAnim = anim(knot, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 700, easing: EASE, fill: "forwards" }); }
         dots.forEach((c, k) => {
           const p = P[dotIdx[k]], litNow = dotIdx[k] / N <= prog;
           c.setAttribute("cx", p.x.toFixed(1)); c.setAttribute("cy", p.y.toFixed(1)); c.style.opacity = litNow ? "1" : "0";
@@ -203,7 +206,7 @@ export default function LandingMotion() {
         });
       };
       raf = requestAnimationFrame(step);
-      return () => { cancelAnimationFrame(raf); off.forEach((f) => f()); root.style.cursor = ""; };
+      return () => { cancelAnimationFrame(raf); knotAnim?.cancel(); knot.style.strokeDashoffset = ""; off.forEach((f) => f()); root.style.cursor = ""; };
     };
     /* 모바일 푸른선(960 이하): 장면 영역 왼쪽 여백을 따라 내려오다 장면 3 위에서 리본으로 묶이고 끝난다 */
     {

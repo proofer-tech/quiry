@@ -41,7 +41,7 @@
 .lp .hero .txt{position:relative;z-index:2;text-align:center}
 .lp .hero h1{font-size:96px;line-height:1.1;letter-spacing:-.035em;font-weight:700}
 .lp .hero h1 .hl{padding:0 .06em}
-.lp .lead-thread{position:absolute;left:50%;top:0;width:1440px;height:3400px;margin-left:-720px;z-index:0;pointer-events:none;overflow:visible}
+.lp .lead-thread{position:absolute;left:50%;top:0;width:1440px;height:3760px;margin-left:-720px;z-index:0;pointer-events:none;overflow:visible}
 .lp .lead-thread path{fill:none;stroke:var(--p);stroke-width:4;stroke-linecap:round}
 @media (max-width:1439px){.lp .lead-thread{display:none}
 .lp .hero h1 .hl{background:linear-gradient(transparent 84%,var(--p) 84%,var(--p) 92%,transparent 92%)}
@@ -208,6 +208,8 @@
 .lp .hero h1 .ln{display:block;overflow:hidden;padding:0 .04em .06em}
 .lp .hero h1 .li{display:inline-block}
 .lp .lead-thread .base{visibility:hidden}
+.lp .lead-thread .knot{stroke-width:3;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1}
+@media (prefers-reduced-motion:reduce){.lp .lead-thread .knot{stroke-dashoffset:0}}
 .lp .lead-thread circle{fill:var(--p);transition:r .3s var(--ease-out)}
 .lp .lead-thread circle.lit{r:9}
 @media (min-width:1440px){.lp .scenes .thread{display:none}
