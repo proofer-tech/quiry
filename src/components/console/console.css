@@ -396,12 +396,65 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 .q-wslist { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 
 /* 좁은 화면: 고객 패널, 필터 열 순서로 접는다 */
-@media (max-width: 1199px) { .q-inbox > .q-panel-card:not(.keep) { display: none; } }
-@media (max-width: 1024px) {
-  .q-inbox .q-side { display: none; }
-  .q-inbox > .q-panel-card.keep { flex-basis: 280px; }
-  .q-list { flex-basis: 280px; }
+.q-drawer-head, .q-back, .q-info-btn { display: none; }
+@media (max-width: 1199px) {
+  /* 고객 패널 열은 숨고, 대화 머리의 고객 정보 버튼이 오른쪽 360px 서랍으로 같은 패널을 연다(panel=contact) */
+  .q-inbox > .q-panel-card { display: none; }
+  .q-inbox[data-view="info"] > .q-panel-card { display: flex; flex-direction: column; position: fixed; z-index: 30; top: 0; right: 0; bottom: 0; width: 360px; border-radius: 0; border-width: 0 0 0 var(--q-line-w); box-shadow: var(--q-shadow-pop); }
+  .q-inbox[data-view="info"] > .q-panel-card > .q-panel { flex: 1 1 auto; min-height: 0; }
+  .q-drawer-head { display: flex; align-items: center; gap: 8px; flex: none; padding: 12px 12px 12px 20px; border-bottom: var(--q-line-w) solid var(--q-line); }
+  .q-drawer-head h2 { flex: 1; min-width: 0; font-size: var(--q-fs-title); }
+  .q-info-btn { display: inline-flex; flex: none; }
+  .q-conv-head .q-info-btn { margin-left: auto; }
+  .q-conv-head .q-info-btn + .acts { margin-left: 0; }
+}
+@media (max-width: 1023px) {
+  /* 필터 열은 목록 위 가로 스크롤 칩 줄이 된다 */
+  .q-inbox > .q-card.main { display: grid; grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .q-inbox .q-side { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 8px 12px; overflow: auto hidden; border-right: 0; border-bottom: var(--q-line-w) solid var(--q-line); scrollbar-width: none; }
+  .q-inbox .q-side::-webkit-scrollbar { display: none; }
+  .q-inbox .q-side > h1 { flex: none; padding: 0 8px 0 4px; font-size: var(--q-fs-title); white-space: nowrap; }
+  .q-inbox .q-side-group { flex-direction: row; flex: none; gap: 6px; }
+  .q-inbox .q-side-label { display: none; }
+  .q-inbox .q-side-group + .q-side-label + .q-side-group { align-self: stretch; margin-left: 2px; padding-left: 10px; border-left: 1px solid var(--q-line); }
+  .q-inbox .q-nav-item { flex: none; min-height: 32px; padding: 0 12px; border-radius: var(--q-radius-chip); white-space: nowrap; }
+  .q-inbox .q-nav-item > span:not(.q-fav):not(.n) { overflow: visible; }
+  .q-list { flex-basis: auto; }
   .q-preview { position: static; }
+}
+@media (max-width: 767px) {
+  /* 한 번에 한 화면: list / conv / info 는 data-view 가 고르고 아래 탭은 conv 와 info 에서 숨는다 */
+  .q-inbox > .q-card.main { grid-template-columns: minmax(0, 1fr); }
+  .q-inbox .q-side > h1 { font-size: 20px; }
+  .q-inbox[data-view="list"] .q-card.main > :not(.q-side):not(.q-list) { display: none; }
+  .q-inbox[data-view="conv"] .q-side, .q-inbox[data-view="conv"] .q-list { display: none; }
+  .q-inbox[data-view="info"] > .q-card.main { display: none; }
+  .qc:has(.q-inbox:not([data-view="list"])) .q-rail { display: none; }
+  .q-list { border-right: 0; }
+  .q-list-head .q-tab { min-height: 44px; }
+  .q-list-head .q-search { height: 44px; }
+  .q-list-head .q-search input { font-size: 16px; }
+  .q-inbox[data-view="info"] > .q-panel-card { width: auto; left: 0; border-width: 0; box-shadow: none; padding-bottom: env(safe-area-inset-bottom); }
+  .q-drawer-head { padding: 4px 12px 4px 4px; }
+  .q-drawer-x { display: none; }
+  .q-back { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--q-radius-control); color: var(--q-ink); }
+  .q-back svg { width: 20px; height: 20px; }
+  .q-conv-head { gap: 4px 8px; min-height: 0; padding: 4px 12px 8px 4px; }
+  .q-conv-head > h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .q-conv-head .q-info-btn { margin-left: 0; width: 44px; height: 44px; }
+  .q-conv-head .acts { order: 2; width: 100%; margin-left: 0; padding-left: 8px; }
+  .q-conv-head .acts > :first-child { margin-right: auto; }
+  .q-conv-head .acts .q-btn, .q-conv-head .q-asg { height: 44px; }
+  .q-conv-head .sub { order: 3; }
+  .q-menu .q-pop { position: fixed; top: auto; right: 8px; left: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); min-width: 0; max-height: 70dvh; overflow-y: auto; }
+  .q-menu .q-pop-item { min-height: 48px; }
+  .q-compose-wrap { padding: 0 12px calc(12px + env(safe-area-inset-bottom)); }
+  .q-compose .q-tab { min-height: 44px; }
+  .q-compose textarea { font-size: 16px; }
+  .q-compose-foot { justify-content: flex-end; }
+  .q-compose-foot .hint { display: none; }
+  .q-compose-foot .q-err { margin-right: auto; }
+  .q-compose-foot .q-btn { height: 44px; }
 }
 @media (max-width: 900px) {
   .q-shell { flex-direction: column; overflow-y: auto; }

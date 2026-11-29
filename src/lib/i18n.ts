@@ -638,6 +638,7 @@ export const ko: Record<string, string> = {
   // src/components/console/ConversationView.tsx:130 | Action button (status label is console.common.status.closed)
   "console.conversation.close": "종료",
   // src/components/console/ConversationView.tsx:111
+  "console.conversation.back": "목록으로",
   "console.conversation.emailVerified": "이메일 확인됨",
   // src/components/console/ConversationView.tsx:108, src/components/console/Skeleton.tsx:43 | aria-label of the conversation column
   "console.conversation.label": "문의",
@@ -2525,6 +2526,7 @@ export const en: Record<string, string> = {
   "console.conversation.assigneeOptionMe": "Assigned to {name} (you)",
   "console.conversation.assigneeChange": "Assignee {name}, change",
   "console.conversation.close": "Close",
+  "console.conversation.back": "Back to list",
   "console.conversation.emailVerified": "Email verified",
   "console.conversation.label": "Conversation",
   "console.conversation.migrationRecord": "Migration record",

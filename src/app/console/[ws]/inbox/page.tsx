@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 const FILTERS: [Filter, string][] = [["mine", "console.inbox.filter.mine"], ["all", "common.all"], ["unassigned", "console.common.unassigned"], ["unread", "console.inbox.filter.unread"]];
 const STATUSES: [Status, string][] = [["open", "console.common.status.open"], ["snoozed", "console.common.status.snoozed"], ["closed", "console.common.status.closed"]];
 
-type SP = { f?: string; s?: string; w?: string; c?: string; q?: string };
+type SP = { f?: string; s?: string; w?: string; c?: string; q?: string; panel?: string };
 
 // 받은 문의함: 필터 열 / 목록 / 대화 / 고객 패널(채널톡 데스크 배치)
 export default async function Inbox({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<SP> }) {
@@ -33,7 +33,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
   const base = `/console/${ws}/inbox`;
   const href = (o: Partial<SP>) => {
     const p = new URLSearchParams();
-    const m = { f: filter, s: status, w: sp.w, q: sp.q, c: sp.c, ...o };
+    const m = { f: filter, s: status, w: sp.w, q: sp.q, c: sp.c, panel: undefined, ...o };
     Object.entries(m).forEach(([k, v]) => { if (v) p.set(k, v); });
     return `${base}?${p.toString()}`;
   };
@@ -45,11 +45,13 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
   const L = ctx.locale;
   const filters = FILTERS.filter(([k]) => all || k === "mine" || k === "unread");
   // 링크마다 바뀐 부분만 경계를 새로 연다: 필터 열은 유지, 목록은 필터·탭·위젯·검색, 대화와 고객 패널은 선택한 문의(c)
+  // 좁은 화면의 화면 상태는 주소가 정한다: c 없음 = list, c = conv, c + panel=contact = info
+  const view = !sp.c ? "list" : sp.panel === "contact" ? "info" : "conv";
   const listKey = JSON.stringify([filter, status, sp.w, sp.q]);
   return (
     <div className="q-inbox-wrap">
       <LegalNotice ctx={ctx} />
-    <div className="q-inbox">
+    <div className="q-inbox" data-view={view}>
       <div className="q-card main">
         <Suspense fallback={<SideSkeleton locale={L} filters={filters.map(([, l]) => t(L, l))} />}>
           <Side ctx={ctx} sp={sp} filter={filter} filters={filters} href={href} />
@@ -78,7 +80,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
           </Suspense>
         </section>
         <Suspense key={sp.c ?? ""} fallback={sp.c ? <Late><ConversationSkeleton locale={L} /></Late> : null}>
-          <Conversation ctx={ctx} ws={ws} sp={sp} />
+          <Conversation ctx={ctx} ws={ws} sp={sp} href={href} />
         </Suspense>
       </div>
       {sp.c && (
@@ -87,6 +89,17 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
         </Suspense>
       )}
     </div>
+    </div>
+  );
+}
+
+// 1199 이하에서만 보이는 고객 정보 머리: 서랍은 X, 767 이하 전체 화면은 뒤로 버튼(둘 다 대화로 돌아가는 같은 주소)
+function DrawerHead({ L, to }: { L: Ctx["locale"]; to: string }) {
+  return (
+    <div className="q-drawer-head">
+      <Link href={to} className="q-back" aria-label={t(L, "console.conversation.back")}><Icon name="chevronLeft" /></Link>
+      <h2>{t(L, "console.common.customerDetails")}</h2>
+      <Link href={to} className="q-btn outline icon q-drawer-x" aria-label={t(L, "common.close")}><Icon name="x" /></Link>
     </div>
   );
 }
@@ -172,7 +185,7 @@ async function List({ ctx, sp, filter, status, href }: { ctx: Ctx; sp: SP; filte
   );
 }
 
-async function Conversation({ ctx, ws, sp }: { ctx: Ctx; ws: string; sp: SP }) {
+async function Conversation({ ctx, ws, sp, href }: { ctx: Ctx; ws: string; sp: SP; href: Href }) {
   const L = ctx.locale;
   if (!sp.c) return <div className="q-empty-page">{t(L, "console.inbox.selectConversation")}</div>;
   const [detail, members] = await Promise.all([detailC(ctx, sp.c), membersC(ctx)]);
@@ -181,6 +194,8 @@ async function Conversation({ ctx, ws, sp }: { ctx: Ctx; ws: string; sp: SP }) {
     <ConversationView
       ws={ws}
       locale={L}
+      backHref={href({ c: undefined })}
+      infoHref={href({ panel: "contact" })}
       detail={detail}
       members={members}
       me={ctx.account.id}
@@ -195,6 +210,7 @@ async function Panel({ ctx, ws, sp, href }: { ctx: Ctx; ws: string; sp: SP; href
   const nameOf = nameIn(members);
   return (
     <div className="q-card q-panel-card">
+      <DrawerHead L={ctx.locale} to={href({})} />
       <ContactPanel locale={ctx.locale} ws={ws} contact={detail.contact} currentConversation={detail.conversation.id}
         conversation={{ widget: detail.conversation.widget_key ?? widgets.find((w) => w.id === detail.conversation.widget_id)?.name ?? null, page: detail.conversation.page_url, startedAt: detail.conversation.created_at, assignee: nameOf(detail.conversation.assignee_account_id) }}
         canEdit={ctx.can("contact.edit")} canPii={ctx.can("contact.pii.read")} inboxHref={(c) => href({ c })} />

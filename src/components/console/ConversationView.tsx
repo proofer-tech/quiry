@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { consoleApi } from "./api";
@@ -34,7 +35,7 @@ function snoozeUntil(h: number) {
 }
 
 // 대화 열: 헤더(이름, 확인됨, 담당자, 보류, 종료) / 기록 / 작성창. 고객은 파란 말풍선, 운영자는 회색 말풍선, 내부 메모는 노란 면.
-export default function ConversationView({ ws, locale, detail, members, me, perms }: { ws: string; locale: Locale; detail: Detail; members: Member[]; me: string; perms: Perms }) {
+export default function ConversationView({ ws, locale, detail, members, me, perms, backHref, infoHref }: { ws: string; locale: Locale; backHref: string; infoHref: string; detail: Detail; members: Member[]; me: string; perms: Perms }) {
   const router = useRouter();
   const t = (key: string, vars?: Record<string, string | number>) => tr(locale, key, vars);
   const c = detail.conversation;
@@ -112,10 +113,12 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
   return (
     <section className="q-conv" aria-label={t("console.conversation.label")}>
       <header className="q-conv-head">
+        <Link href={backHref} className="q-back" aria-label={t("console.conversation.back")}><Icon name="chevronLeft" /></Link>
         <h2>{who}</h2>
         {verified && <span className="q-chip success dot">{verified.kind === "email" ? t("console.conversation.emailVerified") : t("console.conversation.mobileVerified")}</span>}
         {c.status === "snoozed" && <span className="q-chip dot">{t("console.conversation.snoozedUntil", { date: fmtFull(c.snoozed_until, locale) })}</span>}
         {c.status === "closed" && <span className="q-chip dot">{t("console.common.status.closed")}</span>}
+        <Link href={infoHref} className="q-btn outline icon q-info-btn" aria-label={t("console.common.customerDetails")}><Icon name="user" /></Link>
         <span className="acts">
           <Popover className="q-menu" summary={<summary className="q-asg" role="button" aria-haspopup="listbox" aria-disabled={!perms.assign || acting} aria-busy={acting && actKey === "assign"}
             aria-label={t("console.conversation.assigneeChange", { name: cur ? cur.name ?? cur.email : t("console.common.unassigned") })}
