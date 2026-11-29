@@ -91,6 +91,10 @@ python3 design/snapshot/stamp.py --check
 | Login | 콘솔 로그인 | src/app/login/ | /login |
 | LoginSent | 로그인 링크 메일을 보낸 뒤 | src/app/login/ | /login (보낸 뒤) |
 | Legal | 정책 페이지(이용약관, 개인정보 처리위탁 약관, 개인정보 처리방침 탭. 원문은 WS 프로젝트/quiry/법무) | src/app/terms/, src/app/privacy/ | /terms, /terms/dpa, /privacy |
+| Manual | 매뉴얼 처음(목차, 묶음별 장 목록) | src/components/manual/ManualPage.tsx, src/manual/index.*.md | /docs, /en/docs |
+| ManualChapter | 매뉴얼 장(위젯 설치하기). 왼쪽 목차, 본문, 이전/다음 | 같은 컴포넌트, src/manual/install.ko.md | /docs/:장 |
+| ManualChapterEn | 매뉴얼 장 영어 | 같은 컴포넌트, src/manual/install.en.md | /en/docs/:장 |
+| CompactManual | 매뉴얼 장 휴대폰(390). ManualChapter 를 불러오는 보드 | 같은 컴포넌트 | 같은 주소 |
 | WorkspacePick | 콘솔 워크스페이스 선택(둘 이상일 때) | src/app/console/page.tsx | /console |
 | WorkspaceNone | 들어갈 워크스페이스가 없을 때 | src/app/console/page.tsx | /console |
 | MobileInstall | 고객 앱 첫 방문. 서비스 주소로 들어온 브라우저 화면 위 설치 안내 시트(안드로이드 설치 버튼, iOS 홈 화면에 추가 3단계. 보드의 platform 값으로 바꿔 봄) | 새로 만듦 | /c/:site (브라우저) |

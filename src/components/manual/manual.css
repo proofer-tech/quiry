@@ -1,0 +1,72 @@
+/* 매뉴얼(/docs, /en/docs). 정책 페이지(legal.css)와 같은 색과 글자 크기를 쓴다 */
+.mn :where(b,strong){font-weight:700}
+.mn{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--soft:#F6F7FA;
+  min-height:100vh;display:flex;flex-direction:column;background:#fff;color:var(--ink);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15.5px;line-height:1.75;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+.mn *{box-sizing:border-box}
+.mn :where(a){color:inherit;text-decoration:none}
+.mn :where(h1,h2,h3,p,ul,ol,table,pre){margin:0}
+.mn a:focus-visible,.mn summary:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:4px}
+.mn .wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 40px}
+.mn .top{border-bottom:1px solid var(--line)}
+.mn .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
+.mn .brand{display:flex;align-items:center;gap:14px;min-width:0}
+.mn .top .wm{height:26px;width:auto;display:block}
+.mn .brand .lbl{padding-left:14px;border-left:1px solid var(--line);font-size:15px;font-weight:700;white-space:nowrap}
+.mn .acts{display:flex;align-items:center;gap:20px}
+.mn .top .in{font-size:14px;color:var(--sub);white-space:nowrap}
+.mn .top .in:hover{color:var(--ink)}
+.mn .body{flex:1;display:grid;grid-template-columns:220px minmax(0,1fr);gap:64px;padding-top:48px;padding-bottom:120px}
+.mn .side{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow-y:auto;font-size:14px;line-height:1.5}
+.mn .side .menu{display:none}
+.mn .side .grp{margin-top:20px}
+.mn .side .grp p{padding:0 10px 6px;font-size:13px;color:var(--sub)}
+.mn .ni{display:block;padding:6px 10px;border-radius:8px;color:var(--sub)}
+.mn .ni:hover{background:var(--soft);color:var(--ink)}
+.mn .ni[aria-current]{background:var(--ps);color:var(--p)}
+.mn main{min-width:0;max-width:720px}
+.mn article h1{font-size:36px;line-height:1.25;font-weight:700;letter-spacing:-0.035em}
+.mn article h2{margin-top:48px;font-size:21px;line-height:1.4;font-weight:700;letter-spacing:-0.02em;scroll-margin-top:24px}
+.mn article h3{margin-top:28px;font-size:16.5px;line-height:1.5;font-weight:700;letter-spacing:-0.01em}
+.mn article :is(p,ul,ol,.tb,pre){margin-top:14px}
+.mn article h1+p{margin-top:20px}
+.mn article :is(h2,h3)+:is(p,ul,ol,.tb,pre){margin-top:10px}
+.mn article :is(ul,ol){padding-left:20px}
+.mn article li+li{margin-top:6px}
+.mn article ul ul{margin-top:6px}
+.mn .lead{font-size:16.5px}
+.mn article a{color:var(--p);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--p) 40%,transparent)}
+.mn article a:hover{text-decoration-color:currentColor}
+.mn code{padding:1px 6px;border-radius:6px;background:var(--soft);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.88em;word-break:break-all}
+.mn pre{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--soft);overflow-x:auto;line-height:1.6}
+.mn pre code{padding:0;background:none;font-size:13px;white-space:pre;word-break:normal}
+.mn .note{padding:14px 16px;border-radius:12px;background:var(--soft);font-size:14.5px;color:var(--sub)}
+.mn .tb{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.mn table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.6}
+.mn th,.mn td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.mn th{font-weight:700;font-size:13px;color:var(--sub);background:var(--soft);white-space:nowrap}
+.mn tr:last-child td{border-bottom:0}
+.mn .pager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:64px}
+.mn .pager a{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;font-weight:700}
+.mn .pager a:hover{border-color:var(--p);color:var(--p)}
+.mn .pager a span{font-size:13px;font-weight:400;color:var(--sub)}
+.mn .pager .nx{text-align:right}
+.mn .ft{border-top:1px solid var(--line);padding:32px 0 40px;font-size:13.5px;color:var(--sub)}
+@media (max-width:960px){
+.mn .wrap{padding:0 20px}
+.mn .body{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:20px;padding-bottom:80px}
+.mn .side{position:static;max-height:none}
+.mn .side .full{display:none}
+.mn .side .menu{display:block;border:1px solid var(--line);border-radius:12px;padding:0 6px}
+.mn .side .menu[open]{padding-bottom:10px}
+.mn .side summary{display:flex;align-items:center;min-height:44px;padding:0 10px;font-weight:700;cursor:pointer}
+.mn .ni{padding:10px}
+.mn article h1{font-size:30px}
+.mn .acts{gap:14px}
+.mn table{font-size:13.5px}
+.mn th,.mn td{padding:10px 12px}
+}
+@media (max-width:480px){
+.mn .pager{grid-template-columns:minmax(0,1fr)}
+.mn .pager>span{display:none}
+.mn .pager .nx{text-align:left}
+}

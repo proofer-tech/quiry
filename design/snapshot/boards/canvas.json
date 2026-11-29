@@ -86,6 +86,13 @@
       "x": 0,
       "y": 4000
     },
+    "CompactManual.dc.html": {
+      "h": 844,
+      "title": "휴대폰 매뉴얼 (/docs/install)",
+      "w": 390,
+      "x": 470,
+      "y": 4000
+    },
     "CompactProfile.dc.html": {
       "h": 844,
       "title": "휴대폰 내 정보",
@@ -211,6 +218,30 @@
       "w": 400,
       "x": 0,
       "y": 0
+    },
+    "Manual.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "title": "매뉴얼 처음 (/docs)",
+      "w": 1440,
+      "x": 9120,
+      "y": 8800
+    },
+    "ManualChapter.dc.html": {
+      "expand": "fill",
+      "h": 2100,
+      "title": "매뉴얼 장 (/docs/install)",
+      "w": 1440,
+      "x": 10640,
+      "y": 8800
+    },
+    "ManualChapterEn.dc.html": {
+      "expand": "fill",
+      "h": 2100,
+      "title": "매뉴얼 장 영어 (/en/docs/install)",
+      "w": 1440,
+      "x": 12160,
+      "y": 8800
     },
     "MobileChat.dc.html": {
       "h": 844,
@@ -708,8 +739,8 @@
     },
     "rt-land": {
       "kind": "title1",
-      "maxW": 390,
-      "text": "랜딩 휴대폰 (390)",
+      "maxW": 860,
+      "text": "랜딩과 매뉴얼 휴대폰 (390)",
       "w": 240,
       "x": 0,
       "y": 3760
@@ -780,7 +811,7 @@
     },
     "t6": {
       "kind": "title1",
-      "maxW": 4480,
+      "maxW": 13600,
       "text": "사이트와 로그인",
       "w": 240,
       "x": 0,
@@ -804,6 +835,16 @@
     }
   },
   "order": [
+    "WidgetErrorUnavailable.dc.html",
+    "WidgetErrorLoad.dc.html",
+    "WidgetErrorConvGone.dc.html",
+    "WidgetErrorOffline.dc.html",
+    "MobileErrorServiceGone.dc.html",
+    "MobileErrorOffline.dc.html",
+    "ErrorNotFound.dc.html",
+    "ErrorServer.dc.html",
+    "ErrorForbidden.dc.html",
+    "ErrorLinkExpired.dc.html",
     "Main.dc.html",
     "WidgetList.dc.html",
     "WidgetChat.dc.html",
@@ -876,16 +917,10 @@
     "TabletWideInboxInfo.dc.html",
     "TabletWideContactDetail.dc.html",
     "CompactLanding.dc.html",
-    "WidgetErrorUnavailable.dc.html",
-    "WidgetErrorLoad.dc.html",
-    "WidgetErrorConvGone.dc.html",
-    "WidgetErrorOffline.dc.html",
-    "MobileErrorServiceGone.dc.html",
-    "MobileErrorOffline.dc.html",
-    "ErrorNotFound.dc.html",
-    "ErrorServer.dc.html",
-    "ErrorForbidden.dc.html",
-    "ErrorLinkExpired.dc.html"
+    "Manual.dc.html",
+    "ManualChapter.dc.html",
+    "ManualChapterEn.dc.html",
+    "CompactManual.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",
