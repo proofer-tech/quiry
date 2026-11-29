@@ -153,6 +153,8 @@ export async function listMyConversations(v: Visitor) {
 }
 
 export async function myConversation(v: Visitor, id: string) {
+  // uuid 가 아닌 값도 없는 문의와 같은 응답(DB 오류로 다른 응답이 나가면 문의 id 의 모양이 드러난다)
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new HttpError(404, "conversation_not_found");
   const c = must(await db().from("conversations").select("id,status,contact_id,created_at,contact_last_read_at,has_full_history")
     .eq("id", id).maybeSingle()) as { contact_id: string } | null;
   if (!c || c.contact_id !== v.contactId) throw new HttpError(404, "conversation_not_found");

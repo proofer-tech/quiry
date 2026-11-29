@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
+import { originAllowed } from "@/lib/favicon";
 import { headers } from "next/headers";
 import { isLocale } from "@/lib/i18n";
 import { widgetLocale, widgetSetting } from "@/lib/locale";
-import { loadWidget, siteOf, widgetTheme } from "@/lib/widget";
+import { HttpError, loadWidget, siteOf, widgetTheme } from "@/lib/widget";
 import { CUSTOMER_POLICY_PATH, privacyOn } from "@/lib/legal";
 import { themeCss } from "@/lib/theme";
 import WidgetApp from "./WidgetApp";
@@ -17,8 +18,16 @@ export default async function WidgetPage({ params, searchParams }: { params: Pro
   const { ws, widget } = await params;
   const sp = await searchParams;
   const preview = sp.preview === "1";
-  const ctx = await loadWidget(ws, widget).catch(() => null);
+  // 사이트가 없을 때(404)만 위젯 없음 화면. DB 장애 같은 오류는 그대로 던져 w/error.tsx 의 불러오기 실패 화면이 받는다
+  const ctx = await loadWidget(ws, widget).catch((e) => { if (e instanceof HttpError && e.status === 404) return null; throw e; });
   if (!ctx) notFound();
+  // 허용 도메인을 정해 둔 사이트는 그 밖의 페이지에 심은 위젯을 열지 않는다(Referer 가 있을 때만 판정. 미리보기는 제외)
+  // ponytail: Referer 를 안 보내는 브라우저 설정은 통과한다. 엄격히 막으려면 로더가 host 를 쿼리로 넘기고 서명한다
+  const allowed = ctx.widget.allowed_origins ?? [];
+  const ref = (await headers()).get("referer");
+  let refOrigin: string | null = null;
+  try { refOrigin = ref ? new URL(ref).origin : null; } catch { /* 형식이 틀린 Referer 는 없는 것으로 */ }
+  if (!preview && allowed.length && refOrigin && refOrigin !== new URL(process.env.PUBLIC_BASE_URL ?? "http://x").origin && !originAllowed(refOrigin, allowed)) notFound();
   const theme = widgetTheme(ctx);
   // 위젯 언어: widget_locale(auto 면 Accept-Language 로 먼저 그리고 클라이언트가 navigator.language 로 다시 고른다).
   // 미리보기는 콘솔 언어대로 보이도록 ?lang= 을 우선한다.

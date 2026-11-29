@@ -9,6 +9,7 @@ import { sanitizeTheme } from "@/lib/settings/theme-validate";
 import { type Faq } from "@/lib/widget-faq";
 import { faqOf, type Attachment } from "@/lib/attachments";
 import type { BusinessHours } from "./page";
+import WidgetErrorView from "./WidgetError";
 
 type Conv = {
   id: string; status: string; last_message_at: string; last_message_preview: string | null; last_message_sender: string | null;
@@ -18,7 +19,7 @@ type Msg = { id: string; sender_type: string; body: string; attachments?: Attach
 type Local = { key: string; body: string; state: "sending" | "failed"; at: string };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
 type Op = { id: string; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
-type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" };
+type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" } | { name: "gone" };
 type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null; faq: Faq; intro?: { title: string; body: string } | null;
   // 고객 앱(/c/:site): 위젯 화면을 iframe 없이 전체 화면으로 쓴다. 닫기 버튼이 없고 뒤로만 있다. conv 가 있으면 그 대화를 바로 연다
   app?: { slug: string; conv?: string } };
@@ -154,6 +155,7 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenRef.current}`, "x-quiry-workspace": ws, "x-quiry-widget": widget },
       body: body ? JSON.stringify({ ...body, locale: L }) : undefined, // locale: 서버가 연락처 언어(contacts.locale)로 저장한다
       cache: "no-store",
+      signal: op === "boot" ? AbortSignal.timeout(15000) : undefined, // 첫 요청이 15초 넘게 답이 없으면 불러오기 실패 화면
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error ?? `http_${r.status}`);
@@ -282,7 +284,7 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
 
   const openConv = (id: string | null) => {
     setMsgs([]); setOps([]); setView({ name: "conv", id });
-    if (id) { setConvLoading(true); loadConv(id).catch(() => setView({ name: "home" })).finally(() => setConvLoading(false)); }
+    if (id) { setConvLoading(true); loadConv(id).catch((e) => setView(String(e?.message).includes("conversation_not_found") ? { name: "gone" } : { name: "home" })).finally(() => setConvLoading(false)); }
   };
   // 열쇠(quiry_key)가 있으면 서버가 확인한다: 맞으면 이 기기를 그 연락처에 붙여 열고, 만료면 이메일을 채운 확인 화면으로, 틀리면 홈에 머문다
   const openLinked = (id: string, key?: string) => {
@@ -309,12 +311,10 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
   const closed = convs.filter((c) => c.status === "closed");
   const contact = identities.find((i) => i.kind === "email") ?? identities[0] ?? null;
 
-  if (bootError) return (
-    <div className="qw plain">
-      <div className="qw-center">
-        <span>{t("widget.error.loadFailed")}</span>
-        <button className="qw-btn sm" onClick={() => location.reload()}>{t("widget.error.reload")}</button>
-      </div>
+  const brandHead = (
+    <div className="qw-brand">
+      <span className="qw-logo">{theme.logo?.light ? <img src={theme.logo.light} alt="" /> : initial(theme.name).toLowerCase()}</span>
+      <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}><strong>{theme.name}</strong>{status}</div>
     </div>
   );
 
@@ -352,8 +352,11 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
   }, [preview]);
 
   const tabs = view.name === "home" || view.name === "list";
+  // 모든 훅 뒤에서 반환한다(앞에서 반환하면 훅 개수가 달라져 오류 경계로 떨어진다)
+  if (bootError) return <WidgetErrorView kind="load" L={L} head={brandHead} onClose={close} onRetry={() => location.reload()} />;
   return (
     <div className={`qw${app ? " qw-app" : ""}${view.name === "conv" || view.name === "recover" || view.name === "contact" ? " plain" : ""}`}>
+      {view.name === "gone" && <WidgetErrorView kind="gone" L={L} head={brandHead} onClose={close} onList={() => { setView({ name: "list" }); refreshList().catch(() => {}); }} onNew={() => openConv(null)} />}
       {view.name === "home" && (
         <>
           <header className="qw-top">
