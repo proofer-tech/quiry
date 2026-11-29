@@ -149,7 +149,7 @@ export const ko: Record<string, string> = {
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:317 | Home card heading; shows the latest open conversation.
   "widget.home.openConversationsTitle": "진행 중인 문의",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:345, src/app/w/[ws]/[widget]/WidgetApp.tsx:466 | Link on home (no conversations) and at the bottom of the list screen; opens the verify (recover) flow.
-  "widget.home.poweredBy": "quiry로 만든 상담창 · 우리 사이트에도 달기",
+  "widget.home.poweredBy": "quiry CRM · 우리 사이트에도 추가하기",
   "widget.home.recoverLink": "다른 기기에서 남긴 문의 불러오기",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:414 | Sender name in the home conversation row when the last message is from the customer.
   "widget.home.sentByMe": "내가 보낸 문의",
@@ -1866,7 +1866,7 @@ export const en: Record<string, string> = {
   "widget.home.newConversation": "Start a new conversation",
   "widget.home.notVerified": "Not verified",
   "widget.home.openConversationsTitle": "Open conversations",
-  "widget.home.poweredBy": "Chat by quiry · Add it to your site",
+  "widget.home.poweredBy": "quiry CRM · Add it to your site",
   "widget.home.recoverLink": "Load conversations from another device",
   "widget.home.sentByMe": "You",
   "widget.home.statusAway": "Away",
