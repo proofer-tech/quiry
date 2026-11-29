@@ -161,12 +161,17 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
     <div class="shell" style="min-height: 1084px;">
       <nav class="side" aria-label="설정 메뉴">
         <h2>설정</h2>
+        <div class="slbl" style="padding-top: 4px;">워크스페이스</div>
         <div class="sgrp">
           <a class="ni" href="SettingsGeneral.dc.html">일반</a>
-          <a class="ni" href="SettingsWidgets.dc.html">위젯과 설치</a>
-          <a class="ni" href="SettingsTheme.dc.html" aria-current="page">테마</a>
-          <a class="ni" href="SettingsNotifications.dc.html">알림</a>
           <a class="ni" href="SettingsLegal.dc.html">약관과 개인정보</a>
+        </div>
+        <div class="slbl">사이트</div>
+        <div class="sgrp">
+          <a class="ni" href="SiteBasic.dc.html" aria-current="page"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1;">p</span>프루퍼</a>
+          <a class="ni" href="#"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1;">P</span>pofol</a>
+          <a class="ni" href="#"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1;">H</span>에이치알어벤져스</a>
+          <a class="ni" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px; margin: 0 12px 0 2px; flex: none;"><path d="M12 5v14M5 12h14"/></svg>사이트 추가</a>
         </div>
         <div class="slbl">사람</div>
         <div class="sgrp">
@@ -177,26 +182,25 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
         <div class="slbl">내 계정</div>
         <div class="sgrp">
           <a class="ni" href="SettingsProfile.dc.html">내 정보</a>
+          <a class="ni" href="SettingsNotifications.dc.html">내 알림</a>
         </div>
       </nav>
       <main class="content">
         <div class="wrap" style="max-width: 600px;">
-          <header class="head"><h1>테마</h1></header>
+          <header class="head" style="padding-bottom: 20px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 17px; line-height: 1;">p</span>
+              <div style="display: flex; flex-direction: column; gap: 2px;"><h1>프루퍼</h1><span class="muted">proofer.tech</span></div>
+            </div>
+          </header>
+          <div class="tabs" role="tablist" aria-label="사이트 설정" style="margin-bottom: 28px;">
+            <a class="tab" role="tab" href="SiteBasic.dc.html" aria-selected="false">기본</a>
+            <a class="tab" role="tab" href="SettingsTheme.dc.html" aria-selected="true">디자인</a>
+            <a class="tab" role="tab" href="SiteConversation.dc.html" aria-selected="false">새 대화</a>
+            <a class="tab" role="tab" href="SiteNotifications.dc.html" aria-selected="false">알림</a>
+            <a class="tab" role="tab" href="SettingsWidgets.dc.html" aria-selected="false">설치</a>
+          </div>
           <form>
-            <section class="sec">
-              <h2>로고와 이름</h2>
-              <div class="frow"><span class="lbl">로고</span>
-                <div class="ctl" style="gap: 16px;">
-                  <span class="wlogo" aria-hidden="true">p</span>
-                  <span class="ctl" style="gap: 12px;">
-                    <label class="btn outline xs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>파일 올리기<input type="file" class="sr" accept="image/png,image/svg+xml,image/jpeg,image/webp"></label>
-                    <span class="muted">png, svg, jpg, webp · 800KB 이하</span>
-                  </span>
-                </div>
-              </div>
-              <label class="frow"><span class="lbl">이름</span><input class="input" value="프루퍼" maxlength="40"></label>
-              <label class="frow top"><span class="lbl">인사말</span><textarea class="ta" style="min-height: 72px;" maxlength="200">안녕하세요. 무엇이든 편하게 남겨 주세요.</textarea></label>
-            </section>
             <section class="sec">
               <h2>색</h2>
               <div class="frow"><span class="lbl">주 색</span>
@@ -289,11 +293,10 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
       <a href="#" style="color: var(--sub);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>내 문의</a>
     </nav>
   </section>
-  <section class="tpop" role="dialog" aria-label="로고와 이름" style="right: 488px; top: 352px;">
-    <div class="tpop-h"><b>로고와 이름</b><button type="button" class="btn ghost" aria-label="닫기" style="width: 32px; height: 32px; padding: 0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-    <div class="tpop-r"><span class="lbl">로고</span><span class="ctl" style="gap: 8px;"><span class="wlogo" aria-hidden="true">p</span><span class="btn outline xs">파일 올리기</span></span></div>
+  <section class="tpop" role="dialog" aria-label="사이트 파비콘과 이름" style="right: 488px; top: 352px;">
+    <div class="tpop-h"><b>파비콘과 이름</b><button type="button" class="btn ghost" aria-label="닫기" style="width: 32px; height: 32px; padding: 0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="tpop-r"><span class="lbl">파비콘</span><span class="ctl" style="gap: 8px;"><span class="wlogo" aria-hidden="true">p</span><span class="btn outline xs">파일 올리기</span></span></div>
     <label class="tpop-r"><span class="lbl">이름</span><input class="input sm" value="프루퍼"></label>
-    <label class="tpop-r top"><span class="lbl">인사말</span><textarea class="ta" style="min-height: 64px;">안녕하세요. 무엇이든 편하게 남겨 주세요.</textarea></label>
   </section>
   <span class="gh" aria-hidden="true" style="right: 0; bottom: 84px; width: 72px;"></span>
   <span class="gl" aria-hidden="true" style="right: 36px; bottom: 92px; transform: translateX(50%);">가로 72px</span>

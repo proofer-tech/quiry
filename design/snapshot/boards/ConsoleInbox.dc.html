@@ -182,6 +182,12 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
 .q-pop-item{display:block;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:var(--q-radius-item);background:none;text-align:left;cursor:pointer;font-size:var(--q-fs-ui)}
 .q-pop-item:hover{background:var(--q-surface-soft)}
 .av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
+.q-asg{display:inline-flex;align-items:center;gap:8px;height:var(--q-control-sm);padding:0 8px 0 4px;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink);font-size:var(--q-fs-ui);cursor:pointer;transition:background var(--q-duration)}
+.q-asg:hover{background:var(--q-surface-soft)}
+.q-asg .q-av{width:28px;height:28px;font-size:11px}
+.q-asg>svg{width:16px;height:16px;color:var(--q-ink-sub)}
+.q-btn.outline.destructive{color:var(--q-danger);box-shadow:inset 0 0 0 1px var(--q-danger)}
+.q-btn.outline.destructive:hover{background:var(--q-danger-soft)}
 </style>
 </helmet>
 <div class="qc">
@@ -205,9 +211,9 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
             <a class="q-nav-item" href="ConsoleInbox.dc.html"><span>담당자 없음</span><span class="n">4</span></a>
             <a class="q-nav-item" href="ConsoleInbox.dc.html"><span>안 읽음</span><span class="n">2</span></a>
           </div>
-          <div class="q-side-label">위젯</div>
+          <div class="q-side-label">사이트</div>
           <div class="q-side-group">
-            <a class="q-nav-item" href="ConsoleInbox.dc.html" aria-current="page"><span class="q-fav all" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span>전체 위젯</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html" aria-current="page"><span class="q-fav all" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span>전체 사이트</span></a>
             <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/0246f80620eddfd9d7343d27704d7ba2" alt="" width="16" height="16"></span><span>proofer.tech</span><span class="n">9</span></a>
             <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/102fd12e50a6bf8c800624c1e69b8106" alt="" width="16" height="16"></span><span>hravengers.co.kr</span><span class="n">2</span></a>
             <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/6975af3ad232edbcff9870dbdcfe87c4" alt="" width="16" height="16"></span><span>pofol.works</span><span class="n">1</span></a>
@@ -260,8 +266,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
             <h2>김서연</h2>
             <span class="q-chip success dot">이메일 확인됨</span>
             <span class="acts">
-              <label class="sr-only" for="assignee">담당자</label>
-              <span class="q-sel"><select id="assignee" class="q-input sm" style="max-width: 160px;"><option>담당 이지원</option><option>담당자 없음</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+              <button type="button" class="q-asg" aria-haspopup="listbox" aria-label="담당자 이지원, 바꾸기"><span class="q-av" aria-hidden="true" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span>이지원</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
               <details class="q-menu">
                 <summary class="q-btn outline">보류<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
                 <div class="q-pop">
@@ -271,7 +276,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
                   <button type="button" class="q-pop-item">3일</button>
                 </div>
               </details>
-              <button type="button" class="q-btn outline">종료</button>
+              <button type="button" class="q-btn outline destructive">종료</button>
             </span>
           </header>
 
@@ -339,7 +344,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
 
           <h3>이 문의</h3>
           <dl>
-            <div class="q-kv"><dt>위젯</dt><dd>proofer.tech</dd></div>
+            <div class="q-kv"><dt>사이트</dt><dd>proofer.tech</dd></div>
             <div class="q-kv"><dt>시작 페이지</dt><dd>/consulting</dd></div>
             <div class="q-kv"><dt>시작</dt><dd class="q-num">11월 27일 오후 1:52</dd></div>
             <div class="q-kv"><dt>담당자</dt><dd>이지원</dd></div>

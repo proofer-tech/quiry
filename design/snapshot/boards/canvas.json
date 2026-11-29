@@ -97,8 +97,8 @@
     },
     "SettingsGeneral.dc.html": {
       "expand": "fill",
-      "h": 1300,
-      "title": "콘솔 설정 일반",
+      "h": 700,
+      "title": "콘솔 설정 일반(워크스페이스)",
       "w": 1440,
       "x": 0,
       "y": 3560
@@ -108,7 +108,7 @@
       "h": 1330,
       "title": "콘솔 설정 약관과 개인정보",
       "w": 1440,
-      "x": 16720,
+      "x": 1520,
       "y": 3560
     },
     "SettingsMemberList.dc.html": {
@@ -116,23 +116,23 @@
       "h": 960,
       "title": "콘솔 설정 멤버",
       "w": 1440,
-      "x": 9120,
+      "x": 13680,
       "y": 3560
     },
     "SettingsMembers.dc.html": {
       "expand": "fill",
-      "h": 1440,
-      "title": "콘솔 설정 권한 그룹",
+      "h": 1720,
+      "title": "콘솔 설정 권한 그룹(사이트 범위)",
       "w": 1440,
-      "x": 10640,
+      "x": 15200,
       "y": 3560
     },
     "SettingsNotifications.dc.html": {
       "expand": "fill",
-      "h": 1300,
-      "title": "콘솔 설정 알림",
+      "h": 800,
+      "title": "콘솔 내 알림",
       "w": 1440,
-      "x": 4560,
+      "x": 19760,
       "y": 3560
     },
     "SettingsProfile.dc.html": {
@@ -140,15 +140,15 @@
       "h": 1060,
       "title": "콘솔 설정 내 정보",
       "w": 1440,
-      "x": 13680,
+      "x": 18240,
       "y": 3560
     },
     "SettingsTheme.dc.html": {
       "expand": "fill",
       "h": 1100,
-      "title": "콘솔 설정 테마",
+      "title": "콘솔 사이트 디자인",
       "w": 1440,
-      "x": 3040,
+      "x": 4560,
       "y": 3560
     },
     "SettingsTokens.dc.html": {
@@ -156,29 +156,53 @@
       "h": 1290,
       "title": "콘솔 설정 API 토큰",
       "w": 1440,
-      "x": 12160,
+      "x": 16720,
       "y": 3560
     },
     "SettingsWebhook.dc.html": {
       "h": 2400,
-      "title": "콘솔 설정 웹훅 추가와 편집",
+      "title": "콘솔 사이트 알림 웹훅 추가와 편집",
       "w": 1440,
-      "x": 6080,
+      "x": 9120,
       "y": 3560
     },
     "SettingsWebhookPreset.dc.html": {
       "h": 1500,
-      "title": "콘솔 설정 웹훅 프리셋(Slack 선택)",
+      "title": "콘솔 사이트 알림 웹훅 프리셋(Slack 선택)",
       "w": 1440,
-      "x": 7600,
+      "x": 10640,
       "y": 3560
     },
     "SettingsWidgets.dc.html": {
       "expand": "fill",
-      "h": 1760,
-      "title": "콘솔 설정 위젯과 설치",
+      "h": 1000,
+      "title": "콘솔 사이트 설치",
       "w": 1440,
-      "x": 1520,
+      "x": 12160,
+      "y": 3560
+    },
+    "SiteBasic.dc.html": {
+      "expand": "fill",
+      "h": 2000,
+      "title": "콘솔 사이트 기본",
+      "w": 1440,
+      "x": 3040,
+      "y": 3560
+    },
+    "SiteConversation.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "title": "콘솔 사이트 새 대화",
+      "w": 1440,
+      "x": 6080,
+      "y": 3560
+    },
+    "SiteNotifications.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "title": "콘솔 사이트 알림",
+      "w": 1440,
+      "x": 7600,
       "y": 3560
     },
     "SkeletonContactDetail.dc.html": {
@@ -210,7 +234,7 @@
       "h": 900,
       "title": "스켈레톤 설정(공통)",
       "w": 1440,
-      "x": 15200,
+      "x": 21280,
       "y": 3560
     },
     "SkeletonWidgetChat.dc.html": {
@@ -369,7 +393,7 @@
     },
     "t4": {
       "kind": "title1",
-      "maxW": 8000,
+      "maxW": 22720,
       "text": "설정",
       "w": 240,
       "x": 0,
@@ -410,16 +434,19 @@
     "ConsoleContactDetail.dc.html",
     "SkeletonContactDetail.dc.html",
     "SettingsGeneral.dc.html",
-    "SettingsWidgets.dc.html",
+    "SettingsLegal.dc.html",
+    "SiteBasic.dc.html",
     "SettingsTheme.dc.html",
-    "SettingsNotifications.dc.html",
+    "SiteConversation.dc.html",
+    "SiteNotifications.dc.html",
     "SettingsWebhook.dc.html",
     "SettingsWebhookPreset.dc.html",
+    "SettingsWidgets.dc.html",
     "SettingsMemberList.dc.html",
     "SettingsMembers.dc.html",
     "SettingsTokens.dc.html",
     "SettingsProfile.dc.html",
-    "SettingsLegal.dc.html",
+    "SettingsNotifications.dc.html",
     "SkeletonSettings.dc.html",
     "Emails.dc.html",
     "Sms.dc.html",

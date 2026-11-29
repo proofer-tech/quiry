@@ -60,15 +60,18 @@ python3 design/snapshot/stamp.py --check
 | ConsoleInbox | 받은 문의 | src/app/console/[ws]/inbox/page.tsx, src/components/console/ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
 | ConsoleContacts | 고객 목록(검색 사이드바) | src/app/console/[ws]/contacts/page.tsx | /console/:ws/contacts |
 | ConsoleContactDetail | 고객 상세 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id |
-| SettingsGeneral | 설정 일반 | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
-| SettingsWidgets | 설정 위젯과 설치(자주 묻는 질문 편집 포함) | settings/widgets/page.tsx | /console/:ws/settings/widgets |
-| SettingsTheme | 설정 테마 | settings/theme/page.tsx, ThemeEditor.tsx | /console/:ws/settings/theme |
-| SettingsNotifications | 설정 알림 | settings/notifications/page.tsx | /console/:ws/settings/notifications |
-| SettingsLegal | 설정 약관과 개인정보(quiry 약관 판과 동의 기록, 우리 처리방침 주소, 처리방침에 넣을 문구 복사) | src/app/console/[ws]/settings/legal/ | /console/:ws/settings/legal |
+| SettingsGeneral | 설정 워크스페이스 일반(워크스페이스 로고와 이름만) | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
+| SettingsWidgets | 설정 사이트 > 설치 탭(설치 코드, 허용 도메인, 로그인 사이트 연결) | settings/widgets/ 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/install |
+| SettingsTheme | 설정 사이트 > 디자인 탭(색, 런처, 미리보기 팝오버로 파비콘과 이름) | settings/theme/page.tsx, ThemeEditor.tsx 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/design |
+| SiteBasic | 설정 사이트 > 기본 탭(파비콘과 이름, 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소, 사이트 삭제) | 새로 만듦 | /console/:ws/settings/sites/:site |
+| SiteConversation | 설정 사이트 > 새 대화 탭(소개 카드, 자주 묻는 질문) | 새로 만듦. 지금 위젯과 설치의 FAQ 편집을 옮김 | /console/:ws/settings/sites/:site/conversation |
+| SiteNotifications | 설정 사이트 > 알림 탭(알림 시간, 고객에게 보내는 방법, 보내는 알림, 알림 메일) | settings/notifications/page.tsx 의 사이트 설정 부분 | /console/:ws/settings/sites/:site/notifications |
+| SettingsNotifications | 설정 내 계정 > 내 알림(받을 사이트, 받는 방법) | settings/notifications/page.tsx 에서 개인 설정만 남김 | /console/:ws/settings/me/notifications |
+| SettingsLegal | 설정 약관과 개인정보(quiry 약관 판과 동의 기록, 처리방침에 넣을 문구 복사. 우리 처리방침 주소는 사이트 기본 탭으로 옮김) | src/app/console/[ws]/settings/legal/ | /console/:ws/settings/legal |
 | SettingsMemberList | 설정 멤버 | settings/members/page.tsx | /console/:ws/settings/members |
-| SettingsMembers | 설정 권한 그룹 | settings/groups/page.tsx | /console/:ws/settings/groups |
+| SettingsMembers | 설정 권한 그룹(적용할 사이트, 사이트 권한과 워크스페이스 권한, 묶음별 모두 선택) | settings/groups/page.tsx | /console/:ws/settings/groups |
 | SettingsTokens | 설정 API 토큰 | settings/tokens/page.tsx, TokenCreate.tsx | /console/:ws/settings/tokens |
-| SettingsWebhook | 설정 웹훅 추가와 편집(직접 설정) | settings/notifications/webhooks/ (새로 만듦) | /console/:ws/settings/notifications/webhooks/new, /:id |
+| SettingsWebhook | 설정 사이트 > 알림 > 웹훅 추가와 편집(직접 설정) | settings/notifications/webhooks/ 를 사이트 아래로 | /console/:ws/settings/sites/:site/notifications/webhooks/new, /:id |
 | SettingsWebhookPreset | 설정 웹훅 프리셋 선택 상태(Slack) | 같은 화면 | 같은 주소 |
 | Emails | 이메일 4종(고객 답변 알림, 멤버 새 문의, 고객 확인 코드, 멤버 초대) | lib/mail.ts, notify/adapters/email.ts, lib/widget.ts, settings/members/page.tsx | 메일 |
 | Sms | 문자 2종(고객 답변 알림, 고객 확인 코드) | notify/adapters/sms.ts | 문자 |

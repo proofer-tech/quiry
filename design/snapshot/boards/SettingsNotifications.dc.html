@@ -149,12 +149,17 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
     <div class="shell" style="min-height: 1284px;">
       <nav class="side" aria-label="설정 메뉴">
         <h2>설정</h2>
+        <div class="slbl" style="padding-top: 4px;">워크스페이스</div>
         <div class="sgrp">
           <a class="ni" href="SettingsGeneral.dc.html">일반</a>
-          <a class="ni" href="SettingsWidgets.dc.html">위젯과 설치</a>
-          <a class="ni" href="SettingsTheme.dc.html">테마</a>
-          <a class="ni" href="SettingsNotifications.dc.html" aria-current="page">알림</a>
           <a class="ni" href="SettingsLegal.dc.html">약관과 개인정보</a>
+        </div>
+        <div class="slbl">사이트</div>
+        <div class="sgrp">
+          <a class="ni" href="SiteBasic.dc.html"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1;">p</span>프루퍼</a>
+          <a class="ni" href="#"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1;">P</span>pofol</a>
+          <a class="ni" href="#"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1;">H</span>에이치알어벤져스</a>
+          <a class="ni" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px; margin: 0 12px 0 2px; flex: none;"><path d="M12 5v14M5 12h14"/></svg>사이트 추가</a>
         </div>
         <div class="slbl">사람</div>
         <div class="sgrp">
@@ -165,42 +170,19 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
         <div class="slbl">내 계정</div>
         <div class="sgrp">
           <a class="ni" href="SettingsProfile.dc.html">내 정보</a>
+          <a class="ni" href="SettingsNotifications.dc.html" aria-current="page">내 알림</a>
         </div>
       </nav>
       <main class="content">
         <div class="wrap">
-          <header class="head"><h1>알림</h1></header>
-          <form class="sec">
-            <h2>기본값</h2>
-            <div class="grid2">
-              <label class="frow"><span class="lbl">답장 후 고객 알림 대기</span><span class="ctl"><input class="input num" type="number" value="180" style="width: 120px; text-align: right;"><span class="muted">초</span></span></label>
-              <label class="frow"><span class="lbl">고객 알림 최소 간격</span><span class="ctl"><input class="input num" type="number" value="1800" style="width: 120px; text-align: right;"><span class="muted">초</span></span></label>
-              <label class="frow"><span class="lbl">보는 중 판단 시간</span><span class="ctl"><input class="input num" type="number" value="45" style="width: 120px; text-align: right;"><span class="muted">초</span></span></label>
-              <label class="frow"><span class="lbl">멤버 알림 묶음 시간</span><span class="ctl"><input class="input num" type="number" value="60" style="width: 120px; text-align: right;"><span class="muted">초</span></span></label>
-            </div>
-            <div class="frow cfrow"><span class="lbl">고객에게 보내는 방법</span>
-              <span class="ctl" role="group" aria-label="고객에게 보내는 방법"><label class="check"><input type="checkbox" checked> 이메일</label><label class="check off"><input type="checkbox" disabled> 문자</label><span class="chip memo">준비 중</span></span>
-            </div>
+          <header class="head"><h1>내 알림</h1></header>
+          <section class="sec first">
+            <h2>받을 사이트</h2>
+            <div class="ctl" role="group" aria-label="받을 사이트" style="gap: 16px;"><label class="check"><input type="checkbox" checked> <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1; margin-right: 2px;">p</span>프루퍼</label><label class="check"><input type="checkbox" checked> <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1; margin-right: 2px;">P</span>pofol</label><label class="check"><input type="checkbox"> <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1; margin-right: 2px;">H</span>에이치알어벤져스</label></div>
             <div class="actions"><button type="button" class="btn">저장</button></div>
-          </form>
-          <section class="sec">
-            <h2>보내는 알림</h2>
-            <div class="tw">
-              <table class="tb" style="min-width: 760px;">
-                <thead><tr><th>이름</th><th>보내는 때</th><th>받는 사람</th><th>방법</th><th>사용</th><th><span class="sr">동작</span></th></tr></thead>
-                <tbody>
-                    <tr><td><b>멤버 이메일 알림</b></td><td>새 문의, 고객 메시지</td><td>멤버</td><td>이메일</td><td><label class="sw"><input type="checkbox" role="switch" checked aria-label="멤버 이메일 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">켜짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
-                    <tr><td><b>멤버 브라우저 알림</b></td><td>새 문의, 고객 메시지</td><td>멤버</td><td>브라우저</td><td><label class="sw"><input type="checkbox" role="switch" checked aria-label="멤버 브라우저 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">켜짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
-                    <tr><td><b>고객 이메일 알림</b></td><td>멤버 답장</td><td>고객</td><td>이메일</td><td><label class="sw"><input type="checkbox" role="switch" checked aria-label="고객 이메일 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">켜짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
-                    <tr><td><b>고객 문자 알림</b></td><td>멤버 답장</td><td>고객</td><td>문자 <span class="chip memo">준비 중</span></td><td><label class="sw"><input type="checkbox" role="switch" disabled aria-label="고객 문자 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">꺼짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
-                    <tr><td><b>Slack 문의 알림</b></td><td>새 문의, 고객 메시지</td><td>멤버</td><td>다른 서비스(웹훅)</td><td><label class="sw"><input type="checkbox" role="switch" checked aria-label="Slack 문의 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">켜짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"><a class="btn outline xs" href="SettingsWebhook.dc.html">편집</a><button type="button" class="btn danger xs">삭제</button></span></td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div class="actions"><a class="btn outline" href="SettingsWebhook.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>웹훅 추가</a></div>
           </section>
           <section class="sec">
-            <div class="sech"><h2>내 알림</h2><button type="button" class="btn outline xs">이 브라우저에서 알림 끄기</button></div>
+            <div class="sech"><h2>받는 방법</h2><button type="button" class="btn outline xs">이 브라우저에서 알림 끄기</button></div>
             <div class="mlist">
               <form class="mrow">
                 <b>이메일 알림</b>
@@ -225,7 +207,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":800}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
