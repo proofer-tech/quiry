@@ -5,6 +5,7 @@ import { db, rpc } from "./db";
 import { randomBytes } from "node:crypto";
 import { parseFaq } from "./widget-faq";
 import * as S from "./site-settings";
+import { sanitizeTheme } from "./settings/theme-validate";
 
 // 사이트(widgets) 설정 저장 op. route.ts 의 콘솔 op 가 이 함수로 넘긴다. 이 파일의 모든 op 는
 //   1) 워크스페이스 범위: 모든 update/delete 가 workspace_id = ctx.workspace.id 를 함께 건다
@@ -54,11 +55,18 @@ export async function siteOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
   }
 
   const spec = SPECS[op];
-  if (!spec && !["widget-faq", "site-delete", "site-identity-rotate"].includes(op)) return null;
+  if (!spec && !["widget-faq", "site-delete", "site-identity-rotate", "site-theme"].includes(op)) return null;
   if (!id) return err(400, "bad_request");
-  const perm = spec?.perm ?? SITE_KEY;
+  const perm = op === "site-theme" ? "site.design" : spec?.perm ?? SITE_KEY;
   await assertCanSite(ctx, perm, id);
 
+  if (op === "site-theme") {
+    // 사이트 > 디자인: 색, 모서리, 서체, 런처만 사이트에 저장한다. 이름과 로고(파비콘)는 기본 탭 값을 쓰므로 버린다
+    const { theme, errors } = sanitizeTheme(b.theme, ctx.locale);
+    if (errors.length) return err(400, "bad_request", { errors });
+    const { name: _n, greeting: _g, logo: _l, ...override } = theme;
+    return patchSite(ctx, id, { theme_override: override }, ["theme_override"]);
+  }
   if (op === "widget-faq") {
     const faq = parseFaq(b.faq);
     if (!faq) return err(400, "bad_request");

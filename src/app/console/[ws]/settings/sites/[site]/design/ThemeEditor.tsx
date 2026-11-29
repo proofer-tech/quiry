@@ -19,7 +19,7 @@ const LAUNCHER = 56;
 const POP_W = 320;
 type Target = "brand" | "color" | "launcher";
 type Pop = { target: Target; top: number; left: number; pinned: boolean };
-const POP_KEY: Record<Target, string> = { brand: "settings.theme.brandSection", color: "settings.theme.colorSection", launcher: "settings.theme.launcher" };
+const POP_KEY: Record<Target, string> = { brand: "settings.site.faviconAndName", color: "settings.theme.colorSection", launcher: "settings.theme.launcher" };
 const clamp = (v: number) => Math.max(0, Math.min(200, Math.round(v)));
 
 // WCAG 대비(상대 휘도)
@@ -54,8 +54,9 @@ export default function ThemeEditor(p: {
   locale: Locale;
   initial: Theme;
   preview: { ws: string; widget: string } | null;
+  site: { name: string; icon: string | null; basicHref: string };
+  canEdit: boolean;
   saveTheme: (raw: string) => Promise<{ ok: boolean; errors?: string[] }>;
-  uploadLogo: (f: FormData) => Promise<{ url?: string; error?: string }>;
 }) {
   const L = p.locale;
   const t$ = (key: string, vars?: Record<string, string | number>) => tr(L, key, vars);
@@ -117,7 +118,7 @@ export default function ThemeEditor(p: {
   const keepOpen = () => { if (closeTimer.current) clearTimeout(closeTimer.current); };
 
   useEffect(() => {
-    if (!pvWidget) return;
+    if (!pvWidget || !p.canEdit) return;
     const onMsg = (e: MessageEvent) => {
       const d = e.data;
       if (e.origin !== location.origin || !d || d.quiry !== true || typeof d.type !== "string" || !d.type.startsWith("edit-")) return;
@@ -131,11 +132,11 @@ export default function ThemeEditor(p: {
     window.addEventListener("message", onMsg);
     window.addEventListener("keydown", onKey);
     return () => { window.removeEventListener("message", onMsg); window.removeEventListener("keydown", onKey); };
-  }, [pvWidget, openPop, closeSoon]);
+  }, [pvWidget, p.canEdit, openPop, closeSoon]);
 
   // 런처 끌기: 놓는 자리에 따라 왼쪽, 오른쪽과 여백이 정해진다
   useEffect(() => {
-    if (!pvWidget) return;
+    if (!pvWidget || !p.canEdit) return;
     let el: HTMLElement | null = null;
     let grab = { dx: 0, dy: 0 };
     const move = (e: PointerEvent) => {
@@ -174,15 +175,6 @@ export default function ThemeEditor(p: {
     return () => { clearInterval(timer); el?.removeEventListener("pointerdown", down); el?.removeEventListener("mouseenter", enter); el?.removeEventListener("mouseleave", leave); };
   }, [pvWidget, openPop, closeSoon]);
 
-  async function upload(kind: "light" | "dark", file: File | undefined) {
-    if (!file) return;
-    const f = new FormData();
-    f.append("file", file); f.append("kind", kind);
-    setErr(null);
-    const r = await p.uploadLogo(f);
-    if (r.error) setErr(r.error); else setT((cur) => ({ ...cur, logo: { ...cur.logo, [kind]: r.url } }));
-  }
-
   const applyPreset = useCallback((c: [string, string, string]) => {
     setT((cur) => ({ ...cur, color: { ...cur.color, primary: c[0], primaryHover: c[1], primarySoft: c[2] } }));
     setMsg(null);
@@ -193,33 +185,8 @@ export default function ThemeEditor(p: {
   const lp = t.launcher?.position ?? "right", lx = t.launcher?.offsetX ?? 24, ly = t.launcher?.offsetY ?? 24;
 
   return (
-    <div className="q-split" style={{ gap: 40 }}>
-      <div style={{ flex: "1 1 480px", maxWidth: 600, minWidth: 0 }}>
-        <section className="q-sec">
-          <h2>{t$("settings.theme.brandSection")}</h2>
-          <div className="q-frow">
-            <span className="lbl">{t$("settings.general.logo")}</span>
-            <span className="q-frow-ctl" style={{ gap: 16 }}>
-              {t.logo?.light
-                ? <img src={t.logo.light} alt={t$("settings.general.currentLogo")} style={{ height: 40, maxWidth: 160, objectFit: "contain" }} />
-                : <span className="q-rail-logo" style={{ width: 40, height: 40, margin: 0, fontSize: 17 }} aria-hidden="true">{(t.name ?? "q").slice(0, 1)}</span>}
-              <label className="q-btn outline xs" style={{ cursor: "pointer" }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m17 8-5-5-5 5" /><path d="M12 3v12" /></svg>{t$("settings.general.uploadFile")}
-                <input type="file" className="sr-only" accept="image/png,image/svg+xml,image/jpeg,image/webp" onChange={(e) => upload("light", e.target.files?.[0])} />
-              </label>
-              {t.logo?.light && <button type="button" className="q-btn ghost" onClick={() => set("logo", { ...t.logo, light: null })}>{t$("settings.general.removeLogo")}</button>}
-              <span className="q-muted">{t$("settings.general.logoHint")}</span>
-            </span>
-          </div>
-          <label className="q-frow"><span className="lbl">{t$("common.name")}</span><input className="q-input" value={t.name ?? ""} onChange={(e) => set("name", e.target.value)} maxLength={40} /></label>
-          <label className="q-frow top">
-            <span className="lbl">{t$("settings.theme.greeting")}</span>
-            <span className="q-field">
-              <textarea className="q-textarea" style={{ minHeight: 72 }} value={t.greeting ?? ""} onChange={(e) => set("greeting", e.target.value)} maxLength={200} />
-            </span>
-          </label>
-        </section>
-
+    <div>
+      <fieldset disabled={!p.canEdit} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <section className="q-sec">
           <h2>{t$("settings.theme.colorSection")}</h2>
           {MAIN_COLORS.map(([k, label]) => <ColorRow key={k} k={k} label={label} value={color(k)} onChange={(v) => setColor(k, v)} />)}
@@ -280,14 +247,6 @@ export default function ThemeEditor(p: {
               <label className="q-frow"><span className="lbl">{t$("settings.theme.fontWeight.700")}</span><input className="q-input sm" value={t.font?.src?.["700"] ?? ""} onChange={(e) => setFont({ src: { ...t.font?.src, 700: e.target.value } })} placeholder="https://.../font-bold.woff2" /></label>
               <label className="q-frow"><span className="lbl">{t$("settings.theme.fallbackFont")}</span><input className="q-input sm" value={t.font?.fallback ?? ""} onChange={(e) => setFont({ fallback: e.target.value })} /></label>
               <p className="q-field-desc">{t$("settings.theme.fontUrlHint")}</p>
-              <div className="q-frow">
-                <span className="lbl">{t$("settings.theme.logoOnPrimary")}</span>
-                <span className="q-frow-ctl">
-                  {t.logo?.dark ? <img src={t.logo.dark} alt={t$("settings.theme.logoOnPrimary")} style={{ height: 28, background: color("primary"), padding: 4, borderRadius: 6 }} /> : <span className="q-none">{t$("common.none")}</span>}
-                  <label className="q-btn outline" style={{ cursor: "pointer" }}>{t$("settings.general.uploadFile")}<input type="file" className="sr-only" accept="image/png,image/svg+xml,image/jpeg,image/webp" onChange={(e) => upload("dark", e.target.files?.[0])} /></label>
-                  {t.logo?.dark && <button type="button" className="q-btn ghost" onClick={() => set("logo", { ...t.logo, dark: null })}>{t$("settings.general.removeLogo")}</button>}
-                </span>
-              </div>
             </div>
           </details>
         </section>
@@ -304,11 +263,9 @@ export default function ThemeEditor(p: {
             {err ? <span className="q-err">{err}</span> : msg ? <span className="q-chip success">{msg}</span> : dirty ? <span className="q-muted">{t$("settings.theme.unsavedChanges", { count: changes })}</span> : null}
           </span>
         </div>
-      </div>
+      </fieldset>
 
-      {!p.preview && <p className="q-empty" style={{ flex: "1 1 300px" }}>{t$("settings.theme.noWidget")}</p>}
-
-      {pop && (
+      {pop && p.canEdit && (
         <div className="q-tpop" role="dialog" aria-label={t$(POP_KEY[pop.target])} style={{ top: pop.top, left: pop.left, width: POP_W }}
           onMouseEnter={() => { hover.current = "pop"; keepOpen(); }} onMouseLeave={() => { if (hover.current === "pop") hover.current = null; if (!pop.pinned) closeSoon(); }} onFocus={keepOpen}>
           <div className="q-tpop-head">
@@ -319,15 +276,13 @@ export default function ThemeEditor(p: {
           </div>
           {pop.target === "brand" && <>
             <div className="q-tpop-row">
-              <span className="lbl">{t$("settings.general.logo")}</span>
+              <span className="lbl">{t$("settings.site.favicon")}</span>
               <span className="ctl">
-                {t.logo?.light ? <img src={t.logo.light} alt={t$("settings.general.currentLogo")} className="q-tpop-logo" /> : <span className="q-rail-logo" style={{ width: 32, height: 32, margin: 0 }} aria-hidden="true">{(t.name ?? "q").slice(0, 1)}</span>}
-                <label className="q-btn outline sm-h" style={{ cursor: "pointer" }}>{t$("settings.general.uploadFile")}<input type="file" className="sr-only" accept="image/png,image/svg+xml,image/jpeg,image/webp" onChange={(e) => upload("light", e.target.files?.[0])} /></label>
-                {t.logo?.light && <button type="button" className="q-btn ghost sm-h" onClick={() => set("logo", { ...t.logo, light: null })}>{t$("settings.general.removeLogo")}</button>}
+                {p.site.icon ? <img src={p.site.icon} alt="" className="q-tpop-logo" /> : <span className="q-rail-logo" style={{ width: 32, height: 32, margin: 0 }} aria-hidden="true">{(p.site.name.trim()[0] ?? "?").toUpperCase()}</span>}
+                <a className="q-btn outline xs" href={p.site.basicHref}>{t$("settings.site.editInBasic")}</a>
               </span>
             </div>
-            <label className="q-tpop-row"><span className="lbl">{t$("common.name")}</span><input className="q-input sm" value={t.name ?? ""} maxLength={40} onChange={(e) => set("name", e.target.value)} /></label>
-            <label className="q-tpop-row top"><span className="lbl">{t$("settings.theme.greeting")}</span><textarea className="q-textarea" style={{ minHeight: 64 }} maxLength={200} value={t.greeting ?? ""} onChange={(e) => set("greeting", e.target.value)} /></label>
+            <label className="q-tpop-row"><span className="lbl">{t$("common.name")}</span><input className="q-input sm" value={p.site.name} readOnly /></label>
           </>}
           {(pop.target === "color" || pop.target === "launcher") && <>
             <div className="q-tpop-row">

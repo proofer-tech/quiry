@@ -85,6 +85,17 @@ assert.equal((await siteOp(m, "site-agent", { site_id: id1, agent_source: "x" })
 assert.equal((await siteOp(m, "site-notify", { site_id: id1, mail_from_name: "a@b" }))?.status, 400);
 assert.equal((await siteOp(m, "site-basic", { site_id: id1 }))?.status, 400, "바꿀 값이 없으면 400");
 assert.equal(await siteOp(m, "send", {}), null, "사이트 op 가 아니면 null");
+// 사이트 디자인: site.design 이 없으면 거부, 있으면 색과 런처만 사이트에 저장(이름과 로고는 버림), 잘못된 값은 400, 다른 워크스페이스는 404
+const o2 = { ...(owner as object), locale: "ko" } as never;
+await assert.rejects(siteOp(m, "site-theme", { site_id: id1, theme: { color: { primary: "#112233" } } }), Forbidden);
+assert.equal(widgets[id1].theme_override, undefined, "권한 없으면 불변");
+assert.equal((await siteOp(o2, "site-theme", { site_id: id1, theme: { name: "x", color: { primary: "#112233" }, logo: { light: "https://a.co/l.png" }, launcher: { position: "left", offsetX: 8, offsetY: 9 } } }))?.status, 200);
+const ov = widgets[id1].theme_override as Record<string, unknown>;
+assert.equal((ov.color as { primary: string }).primary, "#112233");
+assert.deepEqual([ov.name, ov.logo, ov.greeting], [undefined, undefined, undefined], "이름, 로고, 인사말은 저장하지 않는다");
+assert.equal(widgets[id2].theme_override, undefined, "다른 사이트에 섞이지 않는다");
+assert.equal((await siteOp(o2, "site-theme", { site_id: id1, theme: { color: { primary: "red;}" } } }))?.status, 400);
+assert.equal((await siteOp(o2, "site-theme", { site_id: idB, theme: {} }))?.status, 404);
 // 파서
 assert.deepEqual(S.parseHours({ tz: "Asia/Seoul", days: [1, 1, 0], start: "09:00", end: "18:00" }), { tz: "Asia/Seoul", days: [0, 1], start: "09:00", end: "18:00" });
 assert.equal(S.parseHours({ tz: "Asia/Seoul", days: [7], start: "09:00", end: "18:00" }), undefined);

@@ -1,2 +1,39 @@
-// 탭 내용은 다른 티켓이 채운다(틀만 있다)
-export default function Tab() { return null; }
+import { notFound } from "next/navigation";
+import { db, must } from "@/lib/db";
+import { requireAccount } from "@/lib/console-auth";
+import { canSite } from "@/lib/site-scope";
+import { siteOp } from "@/lib/site-ops";
+import { visibleSites } from "@/lib/settings/sites";
+import { t } from "@/lib/i18n";
+import { mergeTheme, type Theme } from "@/lib/theme";
+import { done } from "@/lib/settings";
+import ThemeEditor from "./ThemeEditor";
+
+export const dynamic = "force-dynamic";
+
+// 사이트 > 디자인: 색, 런처, 미리보기. 값은 사이트(widgets.theme_override)에 저장하고, 디자인 수정 권한(site.design)이 없으면 읽기만 한다
+export default async function DesignTab({ params }: { params: Promise<{ ws: string; site: string }> }) {
+  const { ws, site } = await params;
+  const base = `/console/${ws}/settings/sites/${site}`;
+  const ctx = await requireAccount(ws, `${base}/design`);
+  const s = (await visibleSites(ctx)).find((x) => x.key === site);
+  if (!s) notFound();
+  const w = must(await db().from("widgets").select("theme_override").eq("id", s.id).eq("workspace_id", ctx.workspace.id).single()) as { theme_override: Theme | null };
+  const canEdit = await canSite(ctx, "site.design", s.id);
+
+  async function saveTheme(raw: string): Promise<{ ok: boolean; errors?: string[] }> {
+    "use server";
+    const c = await requireAccount(ws, `${base}/design`);
+    let parsed: unknown;
+    try { parsed = JSON.parse(raw); } catch { return { ok: false, errors: [t(c.locale, "settings.validation.themeFormat")] }; }
+    const r = await siteOp(c, "site-theme", { site_id: s!.id, theme: parsed }); // 권한(site.design)과 워크스페이스 범위는 op 가 확인한다
+    const body = r?.body as { errors?: string[] } | undefined;
+    if (r?.status !== 200) return { ok: false, errors: body?.errors ?? [t(c.locale, "settings.validation.themeFormat")] };
+    done(ws, `sites/${site}/design`);
+    return { ok: true };
+  }
+
+  // 이름, 인사말, 로고는 사이트 기본 값을 쓰므로 편집 값에서 뺀다
+  const { name: _n, greeting: _g, logo: _l, ...initial } = mergeTheme(ctx.workspace.theme, w.theme_override);
+  return <ThemeEditor locale={ctx.locale} initial={initial} preview={{ ws, widget: site }} site={{ name: s.name, icon: s.icon, basicHref: base }} canEdit={canEdit} saveTheme={saveTheme} />;
+}
