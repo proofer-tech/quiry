@@ -43,10 +43,9 @@ export function fetchDoc(url: URL): Promise<unknown> {
     const done = (v: unknown) => resolve(v);
     const req = request(url, {
       method: "GET", headers: { accept: "application/json" }, timeout: DOC_TIMEOUT,
-      lookup: (host, opts, cb) => lookup(host, { ...opts, all: false }, (e, addr, fam) => {
-        const ip = Array.isArray(addr) ? addr[0]?.address : addr;
-        if (e || !ip || privateIp(ip)) return cb(e ?? new Error("blocked"), "", 4);
-        cb(null, ip, fam);
+      lookup: (host, opts, cb) => lookup(host, { ...opts, all: true }, (e, addrs) => {
+        if (e || !addrs.length || addrs.some((a) => privateIp(a.address))) return cb(e ?? new Error("blocked"), "", 4);
+        if (opts.all) cb(null, addrs); else cb(null, addrs[0].address, addrs[0].family);
       }),
     }, (res) => {
       if (res.statusCode !== 200) { res.resume(); return done(null); }
