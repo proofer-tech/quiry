@@ -1072,7 +1072,7 @@ export const ko: Record<string, string> = {
   // src/app/console/[ws]/settings/SettingsNav.tsx:11
   "settings.nav.ariaLabel": "설정 메뉴",
   // src/app/console/[ws]/settings/layout.tsx:12, src/app/console/[ws]/settings/page.tsx:94
-  "settings.nav.general": "일반",
+  "settings.nav.general": "기본",
   // src/app/console/[ws]/settings/layout.tsx:22
   "settings.nav.groupAccount": "내 계정",
   // src/app/console/[ws]/settings/layout.tsx:17
@@ -2426,6 +2426,8 @@ export const ko: Record<string, string> = {
   "settings.nav.groupSites": "사이트",
   "settings.nav.addSite": "사이트 추가",
   "settings.nav.myNotifications": "내 알림",
+  "settings.nav.design": "디자인",
+  "settings.nav.conversation": "새 대화",
   "settings.site.tabsLabel": "사이트 설정",
   "settings.site.favicon": "파비콘",
   "settings.site.faviconAndName": "파비콘과 이름",
@@ -3166,7 +3168,7 @@ export const en: Record<string, string> = {
   "settings.members.suspend": "Suspend",
   "settings.members.unsuspend": "Reactivate",
   "settings.nav.ariaLabel": "Settings menu",
-  "settings.nav.general": "General",
+  "settings.nav.general": "Basics",
   "settings.nav.groupAccount": "My account",
   "settings.nav.groupPeople": "People",
   "settings.nav.groups": "Permission groups",
@@ -4016,6 +4018,8 @@ export const en: Record<string, string> = {
   "console.legal.view": "View",
   "console.legal.agree": "Agree and continue",
   "console.legal.label": "Policy notice",
+  "settings.nav.design": "Design",
+  "settings.nav.conversation": "New conversation",
   "settings.nav.legal": "Terms and privacy",
   "settings.nav.groupWorkspace": "Workspace",
   "settings.nav.groupSites": "Sites",

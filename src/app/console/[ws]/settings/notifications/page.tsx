@@ -1,6 +1,10 @@
-import { redirect } from "next/navigation";
+import { settingsCtx } from "@/lib/settings";
+import { t } from "@/lib/i18n";
 
-// 옛 주소(알림): 내 알림으로 넘긴다. 사이트 알림 설정은 사이트 > 알림 탭으로 간다. 옛 화면 코드는 Legacy.tsx 에 둔다
-export default async function Old({ params }: { params: Promise<{ ws: string }> }) {
-  redirect(`/console/${(await params).ws}/settings/me/notifications`);
+export const dynamic = "force-dynamic";
+
+// 워크스페이스 기본값 화면 자리. 내용은 다른 티켓이 채운다
+export default async function Page({ params }: { params: Promise<{ ws: string }> }) {
+  const ctx = await settingsCtx((await params).ws, "workspace.settings", "settings/notifications");
+  return <header className="q-head"><div><h1>{t(ctx.locale, "settings.nav.notifications")}</h1></div></header>;
 }
