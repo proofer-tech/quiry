@@ -1,5 +1,5 @@
 /* quiry 로더. <script src="https://quiry.me/w.js" data-workspace="proofer" data-widget="proofer" async></script>
- * 첫 로드에는 네트워크 요청이 없다. iframe 은 런처에 손이 가거나(hover, focus, click), Quiry.open 이 불리거나,
+ * 첫 로드에는 테마 config 한 번만 받는다(캐시가 있으면 캐시로 먼저 그리고 뒤에서 갱신). iframe 은 런처에 손이 가거나(hover, focus, click), Quiry.open 이 불리거나,
  * 이전에 대화한 방문자라 안 읽은 배지가 필요할 때(로드 뒤 유휴 시간)만 만든다. */
 (function (w, d) {
   if (w.Quiry && w.Quiry.__q) return;
@@ -52,7 +52,7 @@
   var reveal = function () { btn.style.visibility = ""; };
   place(left ? "left" : "right", store.x, store.y);
   if (s.getAttribute("data-launcher") === "false") btn.style.display = "none";
-  else if (!pv && (store.g == null || !store.n)) {
+  else if (!pv) {
     if (store.g == null) { btn.style.visibility = "hidden"; setTimeout(reveal, 1500); }
     img.onload = reveal; // 로고 이미지까지 받은 뒤에 보인다
     fetch(base + "/api/widget/config?ws=" + encodeURIComponent(ws) + "&w=" + encodeURIComponent(wk)).then(function (r) { return r.json(); }).then(function (c) {
