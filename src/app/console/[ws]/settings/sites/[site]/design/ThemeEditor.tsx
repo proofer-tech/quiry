@@ -1,10 +1,12 @@
 "use client";
 
 import { useEscape } from "@/hooks/useEscape";
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { DEFAULT_THEME, type ColorKey, type RadiusKey, type Theme } from "@/lib/theme";
 import { colorLabel, radiusLabel } from "@/lib/settings/theme-validate";
 import { t as tr, type Locale } from "@/lib/i18n";
+import InheritSection from "@/components/console/InheritSection";
 import { mountQuiry, quiry } from "@/components/embed/quiry";
 
 const MAIN_KEYS: ColorKey[] = ["primary", "primaryHover", "primarySoft"];
@@ -50,6 +52,16 @@ function ColorRow({ k, label, value, onChange }: { k: string; label: string; val
   );
 }
 
+// 섹션 틀. 컴포넌트 밖에 둬야 렌더마다 다시 만들어지지 않아 입력 포커스가 유지된다
+function Sec({ p, title, sec, children }: { p: { locale: Locale; canEdit: boolean; inherit?: { own: { color: boolean; launcher: boolean }; setOwn: (s: "color" | "launcher", own: boolean) => Promise<boolean>; wsHref: string } }; title: string; sec: "color" | "launcher"; children: ReactNode }) {
+  const t$ = (key: string, vars?: Record<string, string | number>) => tr(p.locale, key, vars);
+  return p.inherit ? (
+    <InheritSection title={title} own={p.inherit.own[sec]} locked={!p.canEdit} setOwn={(on) => p.inherit!.setOwn(sec, on)} wsHref={p.inherit.wsHref}
+      wsLabel={t$("settings.site.inherit.from", { where: t$("settings.site.inherit.whereDesign") })} same={t$("settings.site.inherit.same")} ownLabel={t$("settings.site.inherit.own")}
+      ariaLabel={t$("settings.site.inherit.aria", { name: title })}>{children}</InheritSection>
+  ) : <section className="q-sec"><h2>{title}</h2>{children}</section>;
+}
+
 // 테마 편집: 폼과 이 페이지에 실제로 뜬 위젯. 런처를 끌어 위치를 정하고, 위젯에 마우스를 올리면 그 자리의 설정 팝오버가 뜬다
 export default function ThemeEditor(p: {
   locale: Locale;
@@ -57,6 +69,8 @@ export default function ThemeEditor(p: {
   preview: { ws: string; widget: string } | null;
   site: { name: string; icon: string | null; basicHref: string };
   canEdit: boolean;
+  // 사이트 디자인 탭만 준다(섹션마다 같게/따로). 워크스페이스 디자인은 없이 쓴다
+  inherit?: { own: { color: boolean; launcher: boolean }; setOwn: (section: "color" | "launcher", own: boolean) => Promise<boolean>; wsHref: string };
   saveTheme: (raw: string) => Promise<{ ok: boolean; errors?: string[] }>;
 }) {
   const L = p.locale;
@@ -64,6 +78,8 @@ export default function ThemeEditor(p: {
   const MAIN_COLORS = MAIN_KEYS.map((k): [ColorKey, string] => [k, colorLabel(L, k)]);
   const MORE_COLORS = MORE_KEYS.map((k): [ColorKey, string] => [k, colorLabel(L, k)]);
   const RADII = RADIUS_KEYS.map((k): [RadiusKey, string] => [k, radiusLabel(L, k)]);
+  // 같게인 섹션은 잠겨 있어 값을 바꿀 수 없다(폼, 팝오버, 런처 끌기 모두)
+  const canColor = p.canEdit && (p.inherit?.own.color ?? true), canLauncher = p.canEdit && (p.inherit?.own.launcher ?? true);
   const [t, setT] = useState<Theme>(p.initial);
   const [saved, setSaved] = useState<Theme>(p.initial);
   const [msg, setMsg] = useState<string | null>(null);
@@ -77,7 +93,7 @@ export default function ThemeEditor(p: {
   tRef.current = t;
 
   const color = (k: ColorKey) => t.color?.[k] ?? DEFAULT_THEME.color[k] ?? "";
-  const set = <K extends keyof Theme>(k: K, v: Theme[K]) => { setT((x) => ({ ...x, [k]: v })); setMsg(null); };
+  const set = <K extends keyof Theme>(k: K, v: Theme[K]) => { if (!(k === "launcher" ? canLauncher : canColor)) return; setT((x) => ({ ...x, [k]: v })); setMsg(null); };
   const setColor = (k: ColorKey, v: string) => set("color", { ...t.color, [k]: v });
   const setRadius = (k: RadiusKey, v: string) => set("radius", { ...t.radius, [k]: v });
   const setFont = (patch: Partial<NonNullable<Theme["font"]>>) => set("font", { ...t.font, ...patch });
@@ -104,6 +120,7 @@ export default function ThemeEditor(p: {
 
   // 팝오버: 위젯 옆, 마우스를 올린 자리 높이에 띄운다
   const openPop = useCallback((target: Target, y: number, pinned: boolean) => {
+    if ((target === "color" && !canColor) || (target === "launcher" && !canLauncher)) return;
     if (closeTimer.current) clearTimeout(closeTimer.current);
     const pr = parts().panel?.getBoundingClientRect() ?? parts().launcher?.getBoundingClientRect();
     if (!pr) return;
@@ -111,7 +128,7 @@ export default function ThemeEditor(p: {
     const left = onRight ? Math.max(8, pr.left - POP_W - 12) : Math.min(window.innerWidth - POP_W - 8, pr.right + 12);
     const top = Math.max(16, Math.min(y, window.innerHeight - 380));
     setPop((cur) => ({ target, top, left, pinned: pinned || (cur?.pinned && cur.target === target) || false }));
-  }, []);
+  }, [canColor, canLauncher]);
   const closeSoon = useCallback(() => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
     closeTimer.current = setTimeout(() => { if (!hover.current) setPop((cur) => (cur?.pinned ? cur : null)); }, 280);
@@ -140,6 +157,7 @@ export default function ThemeEditor(p: {
     let el: HTMLElement | null = null;
     let grab = { dx: 0, dy: 0 };
     const move = (e: PointerEvent) => {
+      if (!canLauncher) return;
       const x = e.clientX - grab.dx, y = e.clientY - grab.dy;
       const left = x + LAUNCHER / 2 < window.innerWidth / 2;
       setT((cur) => ({ ...cur, launcher: { position: left ? "left" : "right", offsetX: clamp(left ? x : window.innerWidth - x - LAUNCHER), offsetY: clamp(window.innerHeight - y - LAUNCHER) } }));
@@ -173,22 +191,20 @@ export default function ThemeEditor(p: {
     const timer = setInterval(attach, 300);
     attach();
     return () => { clearInterval(timer); el?.removeEventListener("pointerdown", down); el?.removeEventListener("mouseenter", enter); el?.removeEventListener("mouseleave", leave); };
-  }, [pvWidget, openPop, closeSoon]);
+  }, [pvWidget, openPop, closeSoon, canLauncher]);
 
   const applyPreset = useCallback((c: [string, string, string]) => {
+    if (!canColor) return;
     setT((cur) => ({ ...cur, color: { ...cur.color, primary: c[0], primaryHover: c[1], primarySoft: c[2] } }));
     setMsg(null);
-  }, []);
-
-
+  }, [canColor]);
 
   const lp = t.launcher?.position ?? "right", lx = t.launcher?.offsetX ?? 24, ly = t.launcher?.offsetY ?? 24;
 
   return (
     <div>
       <fieldset disabled={!p.canEdit} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        <section className="q-sec">
-          <h2>{t$("settings.theme.colorSection")}</h2>
+        <Sec p={p} title={t$("settings.theme.colorSection")} sec="color">
           {MAIN_COLORS.map(([k, label]) => <ColorRow key={k} k={k} label={label} value={color(k)} onChange={(v) => setColor(k, v)} />)}
           <div className="q-frow">
             <span className="lbl">{t$("settings.theme.presets")}</span>
@@ -206,10 +222,25 @@ export default function ThemeEditor(p: {
               : ratio >= 4.5 ? <span className="q-chip success"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>{t$("settings.theme.contrastPass", { ratio: ratio.toFixed(1) })}</span>
               : <span className="q-chip danger">{t$("settings.theme.contrastFail", { ratio: ratio.toFixed(1) })}</span>}
           </div>
-        </section>
+          <details className="q-details">
+            <summary>{t$("settings.theme.advanced")}</summary>
+            <div className="q-details-body">
+              {MORE_COLORS.map(([k, label]) => <ColorRow key={k} k={k} label={label} value={color(k)} onChange={(v) => setColor(k, v)} />)}
+              {RADII.map(([k, label]) => (
+                <label key={k} className="q-frow"><span className="lbl">{label}</span>
+                  <input className="q-input sm q-num" value={t.radius?.[k] ?? ""} placeholder={DEFAULT_THEME.radius[k]} onChange={(e) => setRadius(k, e.target.value)} style={{ width: 120 }} />
+                </label>
+              ))}
+              <label className="q-frow"><span className="lbl">{t$("settings.theme.fontName")}</span><input className="q-input sm" value={t.font?.family ?? ""} onChange={(e) => setFont({ family: e.target.value })} placeholder="LINESeedKR" /></label>
+              <label className="q-frow"><span className="lbl">{t$("settings.theme.fontWeight.400")}</span><input className="q-input sm" value={t.font?.src?.["400"] ?? ""} onChange={(e) => setFont({ src: { ...t.font?.src, 400: e.target.value } })} placeholder="https://.../font.woff2" /></label>
+              <label className="q-frow"><span className="lbl">{t$("settings.theme.fontWeight.700")}</span><input className="q-input sm" value={t.font?.src?.["700"] ?? ""} onChange={(e) => setFont({ src: { ...t.font?.src, 700: e.target.value } })} placeholder="https://.../font-bold.woff2" /></label>
+              <label className="q-frow"><span className="lbl">{t$("settings.theme.fallbackFont")}</span><input className="q-input sm" value={t.font?.fallback ?? ""} onChange={(e) => setFont({ fallback: e.target.value })} /></label>
+              <p className="q-field-desc">{t$("settings.theme.fontUrlHint")}</p>
+            </div>
+          </details>
+        </Sec>
 
-        <section className="q-sec">
-          <h2>{t$("settings.theme.launcher")}</h2>
+        <Sec p={p} title={t$("settings.theme.launcher")} sec="launcher">
           <div className="q-frow">
             <span className="lbl">{t$("settings.theme.position")}</span>
             <div className="q-tabs" role="tablist" aria-label={t$("settings.theme.positionAria")}>
@@ -230,26 +261,8 @@ export default function ThemeEditor(p: {
               <span className="q-muted">px</span>
             </span>
           </div>
-        </section>
+        </Sec>
 
-        <section className="q-sec">
-          <details className="q-details">
-            <summary>{t$("settings.theme.advanced")}</summary>
-            <div className="q-details-body">
-              {MORE_COLORS.map(([k, label]) => <ColorRow key={k} k={k} label={label} value={color(k)} onChange={(v) => setColor(k, v)} />)}
-              {RADII.map(([k, label]) => (
-                <label key={k} className="q-frow"><span className="lbl">{label}</span>
-                  <input className="q-input sm q-num" value={t.radius?.[k] ?? ""} placeholder={DEFAULT_THEME.radius[k]} onChange={(e) => setRadius(k, e.target.value)} style={{ width: 120 }} />
-                </label>
-              ))}
-              <label className="q-frow"><span className="lbl">{t$("settings.theme.fontName")}</span><input className="q-input sm" value={t.font?.family ?? ""} onChange={(e) => setFont({ family: e.target.value })} placeholder="LINESeedKR" /></label>
-              <label className="q-frow"><span className="lbl">{t$("settings.theme.fontWeight.400")}</span><input className="q-input sm" value={t.font?.src?.["400"] ?? ""} onChange={(e) => setFont({ src: { ...t.font?.src, 400: e.target.value } })} placeholder="https://.../font.woff2" /></label>
-              <label className="q-frow"><span className="lbl">{t$("settings.theme.fontWeight.700")}</span><input className="q-input sm" value={t.font?.src?.["700"] ?? ""} onChange={(e) => setFont({ src: { ...t.font?.src, 700: e.target.value } })} placeholder="https://.../font-bold.woff2" /></label>
-              <label className="q-frow"><span className="lbl">{t$("settings.theme.fallbackFont")}</span><input className="q-input sm" value={t.font?.fallback ?? ""} onChange={(e) => setFont({ fallback: e.target.value })} /></label>
-              <p className="q-field-desc">{t$("settings.theme.fontUrlHint")}</p>
-            </div>
-          </details>
-        </section>
 
         <div className="q-actions q-foot">
           <button type="button" className="q-btn" disabled={pending || !dirty} aria-busy={pending} onClick={() => start(async () => {
@@ -258,7 +271,6 @@ export default function ThemeEditor(p: {
             if (r.ok) { setSaved(t); setMsg(t$("common.saved")); }
             else setErr(t$("settings.theme.saveErrors", { fields: (r.errors ?? []).join(", ") }));
           })}>{pending ? t$("common.saving") : t$("common.save")}</button>
-          <button type="button" className="q-btn outline" onClick={() => { setT((cur) => ({ ...cur, color: {}, radius: {}, font: {}, launcher: { position: "right", offsetX: 24, offsetY: 24 } })); setMsg(null); }}>{t$("settings.theme.resetDefaults")}</button>
           <span className="end" role="status">
             {err ? <span className="q-err">{err}</span> : msg ? <span className="q-chip success">{msg}</span> : dirty ? <span className="q-muted">{t$("settings.theme.unsavedChanges", { count: changes })}</span> : null}
           </span>

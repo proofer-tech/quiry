@@ -115,5 +115,9 @@ assert.equal((await siteOp(ctx, "ws-intro", { intro_title: "제목", intro_body:
 assert.equal(wsRow.intro_title, "제목");
 assert.equal((await siteOp(ctx, "ws-intro", { intro_title: "x".repeat(81) }))?.status, 400);
 assert.equal(await siteOp({ ...(ctx as object), can: () => false } as never, "ws-intro", { intro_title: "z" }).then((r) => r?.status, () => 403), 403, "권한이 없으면 저장이 막힌다");
+// 디자인 탭 저장: 따로인 섹션(런처)만 바꾸고 같게인 섹션(색)의 사이트 값은 남는다
+w.overrides = ["launcher"]; w.theme_override = { color: { primary: "#222222" }, launcher: { position: "right" } };
+assert.equal((await siteOp(ctx, "site-theme", { site_id: ID1, theme: { color: { primary: "#999999" }, launcher: { position: "left" } } }))?.status, 200);
+assert.deepEqual(w.theme_override, { color: { primary: "#222222" }, launcher: { position: "left", offsetX: 24, offsetY: 24 } }, "같게인 색의 사이트 값은 보존, 따로인 런처만 저장");
 srv.close();
 console.log("test-workspace-defaults: ok");

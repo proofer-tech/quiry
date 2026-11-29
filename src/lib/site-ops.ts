@@ -7,7 +7,7 @@ import { parseFaq } from "./widget-faq";
 import * as S from "./site-settings";
 import { purgeWidgetConfig } from "./widget";
 import { sanitizeTheme } from "./settings/theme-validate";
-import { endOverridePatch, isSection, startOverridePatch, WS_DEFAULT_COLS, type SiteRow } from "./site-view";
+import { endOverridePatch, isSection, startOverridePatch, THEME_SECTION_KEYS, WS_DEFAULT_COLS, type SiteRow } from "./site-view";
 
 // 사이트(widgets) 설정 저장 op. route.ts 의 콘솔 op 가 이 함수로 넘긴다. 이 파일의 모든 op 는
 //   1) 워크스페이스 범위: 모든 update/delete 가 workspace_id = ctx.workspace.id 를 함께 건다
@@ -113,7 +113,17 @@ export async function siteOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
     // 사이트 > 디자인: 색, 모서리, 서체, 런처만 사이트에 저장한다. 이름과 로고(파비콘)는 기본 탭 값을 쓰므로 버린다
     const { theme, errors } = sanitizeTheme(b.theme, ctx.locale);
     if (errors.length) return err(400, "bad_request", { errors });
-    const { name: _n, greeting: _g, logo: _l, ...override } = theme;
+    const { name: _n, greeting: _g, logo: _l, ...sent } = theme;
+    // 같게인 섹션의 사이트 값은 그대로 둔다(다시 따로로 오면 보이는 값). 따로인 섹션만 보낸 값으로 바꾼다
+    const cur = await db().from("widgets").select("overrides,theme_override").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle();
+    if (cur.error) throw cur.error;
+    if (!cur.data) return err(404, "not_found");
+    const own = new Set((cur.data.overrides as string[] | null) ?? []);
+    const override: Record<string, unknown> = { ...((cur.data.theme_override as Record<string, unknown> | null) ?? {}) };
+    for (const [sec, keys] of Object.entries(THEME_SECTION_KEYS)) {
+      if (!own.has(sec)) continue;
+      for (const k of keys) { const v = (sent as Record<string, unknown>)[k]; if (v === undefined) delete override[k]; else override[k] = v; }
+    }
     return patchSite(ctx, id, { theme_override: override }, ["theme_override"]);
   }
   if (op === "widget-faq") {
