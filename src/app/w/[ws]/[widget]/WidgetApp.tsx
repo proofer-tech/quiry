@@ -55,7 +55,11 @@ function hoursLabel(L: Locale, bh: BusinessHours) {
 }
 const timeOf = (L: Locale, iso: string) => new Date(iso).toLocaleTimeString(INTL_LOCALE[L], { hour: "numeric", minute: "2-digit" });
 const fullOf = (L: Locale, iso: string) => new Date(iso).toLocaleString(INTL_LOCALE[L], { dateStyle: "medium", timeStyle: "short" });
-const dayOf = (L: Locale, iso: string) => new Date(iso).toLocaleDateString(INTL_LOCALE[L], { month: "long", day: "numeric", weekday: "long" });
+const dayOf = (L: Locale, iso: string, today: string) => {
+  const d = new Date(iso);
+  if (d.toDateString() === new Date().toDateString()) return today;
+  return d.toLocaleDateString(INTL_LOCALE[L], { month: "long", day: "numeric", weekday: "long" });
+};
 const shortWhen = (L: Locale, iso: string) => {
   const d = new Date(iso), now = new Date();
   if (d.toDateString() === now.toDateString()) return timeOf(L, iso);
@@ -535,8 +539,8 @@ function Conversation(p: {
   const [local, setLocal] = useState<Local[]>([]);
   const [skipNotify, setSkipNotify] = useState(false);
   const [pick, setPick] = useState<{ i: number; at: string } | null>(null); // 누른 FAQ. 서버에 가지 않는 화면 안 상태
-  const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [p.msgs.length, local.length, pick]);
+  const threadRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { const el = threadRef.current; if (el) el.scrollTop = el.scrollHeight; }, [p.msgs.length, local.length, pick]);
   const op = (id: string | null) => p.ops.find((o) => o.id === id);
   const busy = local.some((l) => l.state === "sending");
 
@@ -598,7 +602,7 @@ function Conversation(p: {
     }
   };
   for (const m of p.msgs) {
-    const day = dayOf(L, m.created_at);
+    const day = dayOf(L, m.created_at, t("widget.chat.today"));
     if (day !== lastDay) { flush(); rows.push(<div className="qw-marker" key={`d-${m.id}`}>{day}</div>); lastDay = day; }
     if (m.sender_type === "system") {
       flush();
@@ -619,11 +623,11 @@ function Conversation(p: {
   return (
     <>
       <Bar back={t("widget.chat.backToList")} title={p.theme.name ?? ""} sub={p.status} onBack={p.onBack} onClose={p.onClose} preview={p.preview} />
-      <div className={`qw-thread${fresh && !pick ? " start" : ""}`} aria-live="polite">
+      <div ref={threadRef} className={`qw-thread${fresh && !pick ? " start" : ""}`} aria-live="polite">
         {p.loading && !p.msgs.length && <ThreadSkeleton />}
         {!p.id && !p.msgs.length && (!local.length || pick) && (
           <>
-            {pick && <div className="qw-marker">{dayOf(L, pick.at)}</div>}
+            {pick && <div className="qw-marker">{dayOf(L, pick.at, t("widget.chat.today"))}</div>}
             <section className="qw-intro" aria-labelledby="qw-intro-t"><h2 id="qw-intro-t">{t("widget.chat.introTitle", { name: p.theme.name ?? "" })}</h2><p>{!p.theme.greeting || p.theme.greeting === KO_GREETING ? t("widget.chat.defaultGreeting") : p.theme.greeting}</p></section>
           </>
         )}
@@ -645,7 +649,6 @@ function Conversation(p: {
             </div>
           </div>
         ))}
-        <div ref={endRef} />
       </div>
       <div className="qw-foot">
         <div className="qw-compose">

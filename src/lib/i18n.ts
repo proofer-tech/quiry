@@ -128,6 +128,7 @@ export const ko: Record<string, string> = {
   "widget.chat.sampleOperatorReply": "자료 확인했습니다. 내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:571 | Inline alert under a failed message, followed by the resend button. Label, no period.
   "widget.chat.sendFailed": "보내지 못했어요",
+  "widget.chat.today": "오늘",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:622 | Server error code_expired.
   "widget.error.codeExpired": "코드가 만료됐어요. 다시 받아 주세요.",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:621 | Server error code_mismatch.
@@ -2161,6 +2162,7 @@ export const en: Record<string, string> = {
   "widget.chat.sampleOperatorName": "Jiwon Lee",
   "widget.chat.sampleOperatorReply": "Thanks, we've reviewed the materials. We'll put together a proposed schedule and send it here by tomorrow morning.",
   "widget.chat.sendFailed": "Couldn't send",
+  "widget.chat.today": "Today",
   "widget.error.codeExpired": "This code has expired. Please request a new one.",
   "widget.error.codeMismatch": "That code is incorrect. Please try again.",
   "widget.error.generic": "Something went wrong. Please try again.",
