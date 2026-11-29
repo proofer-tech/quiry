@@ -46,16 +46,17 @@
 /* 767 이하: 같은 nav 가 아래 탭이 된다. 페이지 안에 .q-hide-tabs 요소가 있으면 탭이 숨는다(받은 문의 conv/info, 고객 필터 서랍). */
 @media (max-width: 767px) {
   .qc { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
-  .qc-main { grid-row: 1; height: auto; min-height: 0; padding: 8px; }
+  .qc-main { grid-row: 1; height: auto; min-height: 0; padding: 0; }
+  .qc-main .q-card { border: 0; border-radius: 0; }
   .q-rail { grid-row: 2; flex-direction: row; align-items: stretch; gap: 0; padding: 0 0 env(safe-area-inset-bottom); background: var(--q-surface); border-top: var(--q-line-w) solid var(--q-line); }
   .qc:has(.q-hide-tabs) > .q-rail { display: none; }
-  .qc:has(.q-hide-tabs) > .qc-main { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .qc:has(.q-hide-tabs) > .qc-main { padding-bottom: env(safe-area-inset-bottom); }
   .q-rail-logo, .q-rail-spacer, .q-me, .q-rail-item[href$="/settings"] { display: none; }
-  .q-rail-item, .q-rail-m { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: auto; min-height: 44px; height: auto; padding: 6px 0; border-top: 2px solid transparent; border-radius: 0; }
+  .q-rail-item, .q-rail-m { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: auto; height: 56px; padding: 0; border-top: 2px solid transparent; border-radius: 0; }
   .q-rail-item:hover, .q-rail-item[aria-current="page"] { background: none; }
   .q-rail-item[aria-current="page"] { border-top-color: var(--q-primary); color: var(--q-primary-hover); }
-  .q-rail-label { display: block; font-size: 11px; line-height: 1.2; }
-  .q-rail-item .q-av { width: 20px; height: 20px; font-size: 10px; }
+  .q-rail-label { display: block; font-size: var(--q-fs-meta); line-height: 1.2; }
+  .q-rail-item .q-av { width: 24px; height: 24px; font-size: 10px; }
   .q-rail-dot { top: 6px; right: calc(50% - 18px); }
 }
 .q-me-head { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; }
@@ -397,7 +398,7 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 .q-wslist { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 
 /* 좁은 화면: 고객 패널, 필터 열 순서로 접는다 */
-.q-drawer-head, .q-back, .q-info-btn { display: none; }
+.q-drawer-head, .q-back, .q-icon-btn.q-info-btn { display: none; }
 /* 설치/알림 안내와 홈 화면 추가 다이얼로그(767 이하에서는 아래 붙음) */
 .q-notice { display: flex; gap: 12px; align-items: flex-start; padding: 12px 8px 12px 14px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface-soft); }
 .q-notice > svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--q-primary); }
@@ -429,28 +430,34 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
   .q-inbox[data-view="info"] > .q-panel-card > .q-panel { flex: 1 1 auto; min-height: 0; }
   .q-drawer-head { display: flex; align-items: center; gap: 8px; flex: none; padding: 12px 12px 12px 20px; border-bottom: var(--q-line-w) solid var(--q-line); }
   .q-drawer-head h2 { flex: 1; min-width: 0; font-size: var(--q-fs-title); }
-  .q-info-btn { display: inline-flex; flex: none; }
-  .q-conv-head .q-info-btn { margin-left: auto; }
-  .q-conv-head .q-info-btn + .acts { margin-left: 0; }
+  .q-icon-btn.q-info-btn { display: inline-grid; }
+  .q-conv-head .q-info-btn { width: 36px; height: 36px; color: var(--q-ink); } /* ConsoleInbox: 이름 뒤 아이콘 버튼 */
 }
 @media (max-width: 1023px) {
   /* 필터 열은 목록 위 가로 스크롤 칩 줄이 된다 */
+  /* ConsoleInbox 1023 이하 규칙 */
   .q-inbox > .q-card.main { display: grid; grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .q-inbox .q-side { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 8px 12px; overflow: auto hidden; border-right: 0; border-bottom: var(--q-line-w) solid var(--q-line); scrollbar-width: none; }
-  .q-inbox .q-side::-webkit-scrollbar { display: none; }
-  .q-inbox .q-side > h1 { flex: none; padding: 0 8px 0 4px; font-size: var(--q-fs-title); white-space: nowrap; }
-  .q-inbox .q-side-group { flex-direction: row; flex: none; gap: 6px; }
-  .q-inbox .q-side-label { display: none; }
-  .q-inbox .q-side-group + .q-side-label + .q-side-group { align-self: stretch; margin-left: 2px; padding-left: 10px; border-left: 1px solid var(--q-line); }
-  .q-inbox .q-nav-item { flex: none; min-height: 32px; padding: 0 12px; border-radius: var(--q-radius-chip); white-space: nowrap; }
+  .q-inbox .q-side { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; background: var(--q-surface); border-right: 0; border-bottom: var(--q-line-w) solid var(--q-line); overflow: hidden; }
+  .q-inbox .q-side > h1 { flex: none; padding: 0; white-space: nowrap; }
+  .q-inbox .q-side-scroll { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .q-inbox .q-side-scroll::-webkit-scrollbar { display: none; }
+  .q-inbox .q-side-group { flex: none; flex-direction: row; gap: 6px; }
+  .q-inbox .q-side-label { flex: none; width: 1px; height: 20px; margin: 0 4px; padding: 0; overflow: hidden; font-size: 0; background: var(--q-line); }
+  .q-inbox .q-nav-item { flex: none; gap: 6px; min-height: 36px; padding: 0 12px; border: var(--q-line-w) solid var(--q-line); background: var(--q-surface); white-space: nowrap; }
+  .q-inbox .q-nav-item[aria-current="page"] { border-color: var(--q-line-strong); } /* 시안 그대로: 토큰이 정의돼 있지 않아 글자색 테두리가 된다 */
+  .q-inbox .q-nav-item .n { margin-left: 2px; }
   .q-inbox .q-nav-item > span:not(.q-fav):not(.n) { overflow: visible; }
   .q-list { flex-basis: auto; }
   .q-preview { position: static; }
 }
 @media (max-width: 767px) {
   /* 한 번에 한 화면: list / conv / info 는 data-view 가 고르고 아래 탭은 conv 와 info 에서 숨는다 */
-  .q-inbox > .q-card.main { grid-template-columns: minmax(0, 1fr); }
-  .q-inbox .q-side > h1 { font-size: 20px; }
+  .q-inbox > .q-card.main { display: flex; flex-direction: column; }
+  .q-inbox .q-side { flex: none; flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 0 10px; }
+  .q-inbox .q-side > h1 { padding: 0 16px; font-size: 20px; }
+  .q-inbox .q-side-scroll { padding: 0 16px; }
+  .q-inbox .q-list { flex: 1; }
+  .q-inbox .q-conv { flex: 1; min-height: 0; }
   .q-inbox[data-view="list"] .q-card.main > :not(.q-side):not(.q-list) { display: none; }
   .q-inbox[data-view="conv"] .q-side, .q-inbox[data-view="conv"] .q-list { display: none; }
   .q-inbox[data-view="info"] > .q-card.main { display: none; }
@@ -477,19 +484,21 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
   .q-conv-head .sub { order: 3; }
   .q-menu .q-pop { position: fixed; top: auto; right: 8px; left: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); min-width: 0; max-height: 70dvh; overflow-y: auto; }
   .q-menu .q-pop-item { min-height: 48px; }
-  .q-compose-wrap { padding: 0 12px calc(12px + env(safe-area-inset-bottom)); }
+  .q-thread { padding: 16px 12px; gap: 14px; }
+  .q-msg-body { max-width: 86%; }
+  .q-compose-wrap { padding: 0 8px calc(8px + env(safe-area-inset-bottom)); }
   .q-compose .q-tab { min-height: 44px; }
-  .q-compose textarea { font-size: 16px; }
+  .q-compose textarea { min-height: 44px; font-size: 16px; }
   .q-compose-foot { justify-content: flex-end; }
   .q-compose-foot .hint { display: none; }
   .q-compose-foot .q-err { margin-right: auto; }
-  .q-compose-foot .q-btn { height: 44px;   /* 문의 머리: 윗줄 뒤로|이름과 상태 줄|고객 정보, 아랫줄 담당자|보류|종료 (CompactInboxConv) */
+  .q-compose-foot .q-btn { height: 44px; padding: 0 20px; }
+  /* 문의 머리: 윗줄 뒤로|이름과 상태 줄|고객 정보, 아랫줄 담당자|보류|종료 (CompactInboxConv) */
   .q-conv-head { gap: 8px; padding: 6px 8px 10px; }
   .q-conv-title { flex-direction: column; align-items: flex-start; gap: 0; }
   .q-conv-title h2 { max-width: 100%; }
   .q-conv-title .q-chip { height: auto; padding: 0; background: none; font-size: var(--q-fs-meta); }
   .q-conv-title .q-chip.success { color: var(--q-success); }
-  .q-conv-head .q-info-btn { border: 0; background: none; box-shadow: none; color: var(--q-ink-sub); }
   .q-conv-head .acts { flex: 1 0 100%; gap: 8px; padding-left: 0; }
   .q-conv-head .acts .q-btn, .q-conv-head .q-asg { height: 40px; border-radius: 8px; flex: none; }
   .q-conv-head .acts .q-menu { flex: none; }
@@ -498,8 +507,7 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
   .q-conv-head .q-asg > span:not(.q-av) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
   .q-conv-head .acts .q-btn.outline.destructive { box-shadow: inset 0 0 0 1px var(--q-line-input); }
 }
-}
-@media (max-width: 900px) {
+@media (max-width: 767px) { /* SettingsProfile: 768 이상은 설정 메뉴 열을 그대로 둔다 */
   .q-shell { flex-direction: column; overflow-y: auto; }
   .q-shell > .q-side { flex: none; display: flex; flex-wrap: wrap; gap: 4px; border-right: 0; border-bottom: var(--q-line-w) solid var(--q-line); }
   .q-shell > .q-side > h2, .q-shell > .q-side .q-side-label { display: none; }
@@ -511,13 +519,13 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 .q-logout-m { display: none; }
 /* 767 이하: 설정은 내 계정(내 정보, 내 알림)만 쓴다. 제목 20px + 밑줄 탭, 라벨 위 입력 아래 폼, 맨 아래 로그아웃 */
 @media (max-width: 767px) {
-  .q-shell:not(.q-crm) > .q-side { display: block; padding: 16px 16px 0; }
+  .q-shell:not(.q-crm) > .q-side { display: block; padding: 16px 16px 0; background: var(--q-surface); border-bottom: var(--q-line-w) solid var(--q-line); }
   .q-shell:not(.q-crm) > .q-side > div:not(.q-nav-acct) { display: none; }
-  .q-shell > .q-side .q-nav-acct .q-side-label { display: block; padding: 0 0 8px; font-size: 20px; font-weight: 700; color: var(--q-ink); letter-spacing: var(--q-tracking-tight); }
-  .q-shell > .q-side .q-nav-acct .q-side-group { flex-wrap: nowrap; gap: 20px; border-bottom: var(--q-line-w) solid var(--q-line); }
+  .q-shell > .q-side .q-nav-acct .q-side-label { display: block; padding: 0 0 4px; font-size: 20px; font-weight: 700; color: var(--q-ink); letter-spacing: var(--q-tracking-tight); }
+  .q-shell > .q-side .q-nav-acct .q-side-group { flex-wrap: nowrap; gap: 20px; }
   .q-shell > .q-side .q-nav-acct .q-nav-item { min-height: 44px; padding: 0 2px; margin-bottom: -1px; border-radius: 0; background: none; border-bottom: var(--q-line-strong-w) solid transparent; }
   .q-shell > .q-side .q-nav-acct .q-nav-item[aria-current="page"] { border-bottom-color: var(--q-primary); color: var(--q-ink); }
-  .q-settings { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+  .q-settings { padding: 20px 16px calc(32px + env(safe-area-inset-bottom)); }
   .q-settings .q-head { display: none; }
   .q-settings .q-frow > .lbl { font-size: 13.5px; font-weight: 700; color: var(--q-ink); padding-top: 0; }
   .q-settings .q-input, .q-settings select.q-input { height: 44px; font-size: 16px; max-width: none !important; width: 100% !important; }
@@ -593,17 +601,18 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 /* 1023 이하: 필터 사이드바가 검색 줄로 접히고 같은 묶음이 왼쪽 서랍으로 열린다. 체크박스(.q-fdr-t)가 상태다 */
 @media (max-width: 1023px) {
   .q-crm { flex-direction: column; overflow-y: auto; }
-  .q-crm > .q-fside-form { flex: none; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border-right: 0; border-bottom: var(--q-line-w) solid var(--q-line); overflow: visible; }
-  .q-crm > .q-fside-form > h1 { padding: 0; }
+  .q-crm > .q-fside-form { flex: none; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; background: var(--q-surface); border-right: 0; border-bottom: var(--q-line-w) solid var(--q-line); overflow: visible; }
+  .q-crm > .q-fside-form > h1 { flex: none; padding: 0 8px 0 0; }
   .q-crm > .q-fside-form > div:not(.q-fdr) { flex: 1; min-width: 160px; }
-  .q-crm > .q-fside-form .q-search { margin: 0; }
+  .q-crm > .q-fside-form .q-search { margin: 0; height: 40px; }
+  .q-crm .q-fdr-open { height: 40px; }
   .q-fdr-open { display: inline-flex; flex: none; align-items: center; height: 36px; padding: 0 14px; cursor: pointer; }
   .q-fdr-t:focus-visible ~ .q-fside-form .q-fdr-open { outline: 2px solid var(--q-primary); outline-offset: 2px; }
-  .q-fdr { position: fixed; z-index: 40; top: 0; bottom: 0; left: 0; width: 360px; max-width: 100%; display: flex; flex-direction: column; background: var(--q-surface); box-shadow: var(--q-shadow-pop); transform: translateX(-100%); visibility: hidden; transition: transform var(--q-duration), visibility 0s linear var(--q-duration); }
+  .q-fdr { position: fixed; z-index: 40; top: 0; bottom: 0; left: 0; width: 360px; max-width: 100%; display: flex; flex-direction: column; background: var(--q-surface-soft); box-shadow: var(--q-shadow-pop); transform: translateX(-100%); visibility: hidden; transition: transform var(--q-duration), visibility 0s linear var(--q-duration); }
   .q-fdr-t:checked ~ .q-fside-form .q-fdr { transform: none; visibility: visible; transition-delay: 0s; }
   .q-fdr-bd { position: fixed; z-index: 39; inset: 0; background: rgba(0, 0, 0, .4); }
   .q-fdr-t:checked ~ .q-fdr-bd { display: block; }
-  .q-fdr-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 12px 20px; border-bottom: var(--q-line-w) solid var(--q-line); }
+  .q-fdr-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 4px 6px 16px; background: var(--q-surface-soft); border-bottom: var(--q-line-w) solid var(--q-line); }
   .q-fdr-head b { font-size: var(--q-fs-title); }
   .q-fdr-head .q-btn { cursor: pointer; }
   .q-crm .q-fdr .q-side-body { padding: 8px 10px; overflow-y: auto; max-height: none; }
@@ -619,26 +628,27 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 /* 767 이하: 서랍이 전체 화면이고 아래 탭이 숨는다. 표는 같은 table 을 두 줄 그리드 행으로 보여 준다 */
 @media (max-width: 767px) {
   .qc:has(.q-fdr-t:checked) > .q-rail { display: none; }
-  .qc:has(.q-fdr-t:checked) > .qc-main { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .qc:has(.q-fdr-t:checked) > .qc-main { padding-bottom: env(safe-area-inset-bottom); }
   .q-fdr { width: 100%; }
-  .q-crm > .q-fside-form .q-search { height: 44px; }
+  .q-crm > .q-fside-form > h1 { flex: 0 0 100%; padding: 2px 0 4px; font-size: 20px; }
   .q-crm > .q-fside-form .q-search input, .q-crm .q-res-head select { font-size: 16px; }
-  .q-fdr-open, .q-fdr-head .q-btn, .q-crm .q-fdr .q-side-foot > * { min-height: 44px; }
+  .q-fdr-head .q-btn, .q-crm .q-fdr .q-side-foot > * { min-height: 44px; }
   .q-fdr-head .q-btn.icon { width: 44px; }
   .q-crm .q-fdr .q-nav-item { min-height: 44px; }
   .q-crm .q-res-head { padding: 12px 16px 8px; }
   .q-crm .q-res-head select { min-height: 44px; }
-  .q-crm .q-spots { flex-wrap: nowrap; overflow-x: auto; padding: 0 16px 12px; }
-  .q-crm .q-spot { flex: none; height: 44px; }
-  .q-crm .q-active { padding: 12px 16px; }
+  .q-crm .q-res > header, .q-crm .q-spots, .q-crm .q-active { flex: none; }
+  .q-crm .q-spots { flex-wrap: nowrap; overflow-x: auto; padding: 0 16px 12px; scrollbar-width: none; }
+  .q-crm .q-spot { flex: none; height: 36px; }
+  .q-crm .q-active { padding: 10px 16px; }
   .q-crm-table, .q-crm-table tbody { display: block; }
   .q-crm-table thead { display: none; }
-  .q-crm-table tr { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; min-height: 44px; padding: 12px 16px; border-bottom: var(--q-line-w) solid var(--q-line); }
+  .q-crm-table tr { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; min-height: 44px; padding: 14px 16px; border-bottom: var(--q-line-w) solid var(--q-line); }
   .q-crm-table td { display: block; padding: 0; border: 0; min-width: 0; }
   .q-crm-table .c-sites, .q-crm-table .c-first, .q-crm-table .c-src { display: none; }
   .q-crm-table .c-who { grid-area: 1 / 1; }
   .q-crm-table .c-seen { grid-area: 1 / 2; text-align: right; }
-  .q-crm-table .c-conv { grid-area: 2 / 1; }
+  .q-crm-table .c-conv { grid-area: 2 / 1; padding-left: 38px; } /* 이름 글자 줄에 맞춘다(아바타 28 + 간격 10) */
   .q-crm-table .c-last { grid-area: 2 / 2; text-align: right; }
   .q-crm-table .c-seen::before, .q-crm-table .c-last::before { content: attr(data-l) " "; color: var(--q-ink-sub); }
   .q-crm-table .q-who::after { content: ""; position: absolute; inset: 0; }
@@ -714,19 +724,19 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 @media (max-width: 1199px) { .q-cd-two { grid-template-columns: minmax(0, 1fr); } .q-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1023px) { .q-cd-side { flex-basis: 296px; } }
 @media (max-width: 767px) {
-  .q-cd-top { position: sticky; top: 0; z-index: 5; flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 8px; background: var(--q-surface); }
+  .q-cd-top { position: sticky; top: 0; z-index: 5; flex-wrap: wrap; height: auto; padding: 6px 16px 12px; gap: 8px; background: var(--q-surface); }
   .q-cd-top > .q-muted { display: none; }
-  .q-cd-top .q-btn.icon { width: 44px; height: 44px; }
+  .q-cd-top .q-btn.icon { width: 44px; height: 44px; margin-left: -10px; border: 0; background: none; }
   .q-cd-top h1 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .q-cd-top .end { flex: 0 0 100%; margin-left: 0; }
   .q-cd-top .end > * { flex: 1; min-height: 44px; }
   .q-cd-body { flex: none; flex-direction: column; overflow: visible; }
-  .q-cd-side { flex: none; overflow: visible; border-right: 0; border-bottom: var(--q-line-w) solid var(--q-line); padding: 16px 12px; }
+  .q-cd-side { flex: none; overflow: visible; gap: 20px; border-right: 0; border-bottom: var(--q-line-w) solid var(--q-line); padding: 20px 16px; }
   .q-ckv { min-height: 44px; }
   .q-cd-side .q-ok-mark .q-tip { display: none; }
   .q-cd-side input, .q-cd-side textarea { font-size: 16px; }
-  .q-cd-tabs { padding: 0 12px; }
-  .q-cd-pane { overflow: visible; padding: 16px 12px calc(16px + env(safe-area-inset-bottom)); }
+  .q-cd-tabs { gap: 20px; padding: 0 16px; }
+  .q-cd-pane { overflow: visible; gap: 20px; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
 }
 
 /* 테마 편집: 실제 위젯 위 끌어 놓기 */
@@ -945,11 +955,9 @@ form:has(input[name="responder"][value="workspace"]:checked) .q-by-site { displa
 
 /* 767 이하 터치 대상 44px 와 입력 16px (iOS 포커스 확대 방지). 1200 이상은 그대로 */
 @media (max-width: 767px) {
-  .q-inbox .q-nav-item { min-height: 44px; }
   .q-list-head .q-search { min-height: 44px; box-sizing: border-box; }
   .q-input, .q-textarea, select.q-input, .q-search input { font-size: 16px; }
   .q-input.sm, .q-panel .q-btn, .q-cd-side .q-btn { min-height: 44px; }
   .q-cd-h .q-link, .q-cd-h2 .q-link { display: inline-flex; align-items: center; min-height: 44px; }
-  .q-settings .q-btn { min-height: 44px; }
-  .q-avopt.sm { width: 44px; height: 44px; }
+  .q-settings .q-btn { min-height: 40px; } /* SettingsProfile 767: 버튼 40, 저장 줄과 로그아웃만 44 */
 }

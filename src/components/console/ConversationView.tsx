@@ -120,7 +120,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
           {c.status === "snoozed" && <span className="q-chip dot">{t("console.conversation.snoozedUntil", { date: fmtFull(c.snoozed_until, locale) })}</span>}
           {c.status === "closed" && <span className="q-chip dot">{t("console.common.status.closed")}</span>}
         </div>
-        <Link href={infoHref} className="q-btn outline icon q-info-btn" aria-label={t("console.common.customerDetails")}><Icon name="user" /></Link>
+        <Link href={infoHref} className="q-icon-btn q-info-btn" aria-label={t("console.common.customerDetails")}><Icon name="user" /></Link>
         <span className="acts">
           <Popover className="q-menu" summary={<summary className="q-asg" role="button" aria-haspopup="listbox" aria-disabled={!perms.assign || acting} aria-busy={acting && actKey === "assign"}
             aria-label={t("console.conversation.assigneeChange", { name: cur ? cur.name ?? cur.email : t("console.common.unassigned") })}

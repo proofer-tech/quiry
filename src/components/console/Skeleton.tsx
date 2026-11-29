@@ -91,7 +91,7 @@ export function SideSkeleton({ filters, locale = "ko" }: { filters: string[]; lo
   return (
     <aside className="q-side" aria-label={t(locale, "console.inbox.filtersLabel")}>
       <h1>{t(locale, "console.inbox.title")}</h1>
-      <div className="q-side-group">{filters.map((l, i) => <span key={l} className="q-nav-item" aria-current={i === 0 ? "page" : undefined}><span>{l}</span></span>)}</div>
+      <div className="q-side-scroll"><div className="q-side-group">{filters.map((l, i) => <span key={l} className="q-nav-item" aria-current={i === 0 ? "page" : undefined}><span>{l}</span></span>)}</div></div>
     </aside>
   );
 }

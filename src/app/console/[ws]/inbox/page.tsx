@@ -128,6 +128,7 @@ async function Side({ ctx, sp, filter, filters, href }: { ctx: Ctx; sp: SP; filt
   return (
     <aside className="q-side" aria-label={t(L, "console.inbox.filtersLabel")}>
       <h1>{t(L, "console.inbox.title")}</h1>
+      <div className="q-side-scroll">
       <div className="q-side-group">
         {filters.map(([k, label]) => (
           <Link key={k} href={href({ f: k, c: undefined })} className="q-nav-item" aria-current={filter === k ? "page" : undefined}>
@@ -146,6 +147,7 @@ async function Side({ ctx, sp, filter, filters, href }: { ctx: Ctx; sp: SP; filt
           ))}
         </div>
       </>}
+      </div>
     </aside>
   );
 }
