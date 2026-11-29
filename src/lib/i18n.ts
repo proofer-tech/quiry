@@ -380,6 +380,11 @@ export const ko: Record<string, string> = {
   "console.common.conversations": "문의",
   // src/app/console/[ws]/contacts/page.tsx:184, src/components/console/Skeleton.tsx:120, src/components/console/ConversationView.tsx:81 | Customers table column header; also the name shown in a conversation that has no contact. Plural nav/heading use console.contacts.title
   "console.common.customer": "고객",
+  "console.att.prev": "이전 이미지",
+  "console.att.next": "다음 이미지",
+  "console.att.download": "원본 받기",
+  "console.att.close": "닫기",
+  "console.att.open": "{name} 크게 보기",
   // src/components/console/ContactPanel.tsx:29, src/app/console/[ws]/contacts/[id]/page.tsx:95, src/app/console/[ws]/contacts/[id]/page.tsx:103, src/components/console/Skeleton.tsx:76, src/components/console/Skeleton.tsx:149 | aria-label of the customer panel/aside and heading on detail page
   "console.common.customerDetails": "고객 정보",
   // src/app/console/[ws]/contacts/[id]/page.tsx:133, src/components/console/Skeleton.tsx:159 | aria-label of the right-hand pane on customer detail
@@ -2820,6 +2825,11 @@ export const en: Record<string, string> = {
   "console.common.conversationCount#one": "{count} conversation",
   "console.common.conversations": "Conversations",
   "console.common.customer": "Customer",
+  "console.att.prev": "Previous image",
+  "console.att.next": "Next image",
+  "console.att.download": "Download original",
+  "console.att.close": "Close",
+  "console.att.open": "View {name}",
   "console.common.customerDetails": "Customer details",
   "console.common.customerHistory": "Customer history",
   "console.common.customerList": "Customer list",

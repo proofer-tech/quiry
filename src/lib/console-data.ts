@@ -3,6 +3,7 @@ import "server-only";
 import { db, must, rpc } from "./db";
 import type { ConsoleCtx } from "./console-auth";
 import type { Attachment } from "./attachments";
+import { attachmentPathOk, signAttachmentUrl } from "./attachment-storage";
 import { maskIdentity } from "./identity";
 import { accountSiteIds, canSite } from "./site-scope";
 import { t, type Locale } from "./i18n";
@@ -142,6 +143,10 @@ export async function conversationDetail(ctx: ConsoleCtx, id: string) {
   if (!c) return null;
   const messages = must(await db().from("messages").select("id,sender_type,sender_account_id,kind,body,attachments,created_at")
     .eq("conversation_id", id).order("created_at")) as { id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments: Attachment[]; created_at: string }[];
+  // 비공개 버킷의 image, file 은 서명 주소(10분)를 붙여 내려준다. 이 대화가 속한 워크스페이스 경로만 서명한다
+  await Promise.all(messages.flatMap((m) => (m.attachments ?? []).map(async (a) => {
+    if ((a.type === "image" || a.type === "file") && attachmentPathOk(a.path, ctx.workspace.id)) a.url = (await signAttachmentUrl(a.path)) ?? undefined;
+  })));
   const contact = await contactDetail(ctx, c.contact_id);
   const viewers = must(await db().from("operator_presence").select("account_id,last_seen_at").eq("conversation_id", id)
     .gt("last_seen_at", new Date(Date.now() - 45_000).toISOString())) as { account_id: string }[];

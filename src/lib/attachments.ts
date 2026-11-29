@@ -2,8 +2,8 @@
 // body 는 늘 사람이 읽는 평문이고(검색, 미리보기, 알림), 화면이 모르는 종류는 그리지 않는다.
 export type Attachment = { type: "faq"; q: string; a: string }
   | { type: "link"; url: string; title?: string; description?: string; image?: string; site?: string; favicon?: string }
-  | { type: "image"; path: string; name: string; size: number; mime: string; width?: number; height?: number }
-  | { type: "file"; path: string; name: string; size: number; mime: string };
+  | { type: "image"; path: string; name: string; size: number; mime: string; width?: number; height?: number; url?: string }
+  | { type: "file"; path: string; name: string; size: number; mime: string; url?: string };
 
 export const faqOf = (m: { attachments?: Attachment[] | null }) => m.attachments?.find((x) => x.type === "faq") ?? null;
 
@@ -18,3 +18,6 @@ export function attachmentSummary(atts: Attachment[]): string {
   if (files.length) parts.push(`파일: ${files[0].name}${files.length > 1 ? ` 외 ${files.length - 1}개` : ""}`);
   return parts.join(", ");
 }
+
+// 첨부가 body 요약과 같은 평문뿐이면 화면은 요약 글을 또 그리지 않는다.
+export const bodyIsSummary = (m: { body: string; attachments?: Attachment[] | null }) => !!m.attachments?.length && m.body === attachmentSummary(m.attachments);

@@ -9,7 +9,7 @@ import { t as tr, tn as trn, type Locale } from "@/lib/i18n";
 import { fmtDay, fmtFull, fmtTime, initial, tjsx } from "./fmt";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
-import { faqOf, linkOf, type Attachment } from "@/lib/attachments";
+import { bodyIsSummary, faqOf, linkOf, type Attachment } from "@/lib/attachments";
 import { linkify } from "@/lib/linkify";
 import { LinkCard } from "@/components/LinkCard";
 
@@ -37,6 +37,31 @@ function snoozeUntil(h: number) {
 }
 
 // 대화 열: 헤더(이름, 확인됨, 담당자, 보류, 종료) / 기록 / 작성창. 고객은 파란 말풍선, 운영자는 회색 말풍선, 내부 메모는 노란 면.
+type ImgAtt = Extract<Attachment, { type: "image" }>;
+const imagesOf = (m: { attachments?: Attachment[] }) => (m.attachments ?? []).filter((a): a is ImgAtt => a.type === "image" && !!a.url);
+const filesOf = (m: { attachments?: Attachment[] }) => (m.attachments ?? []).filter((a): a is Extract<Attachment, { type: "file" }> => a.type === "file" && !!a.url);
+const fmtSize = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))}KB` : `${(n / 1024 / 1024).toFixed(1)}MB`);
+
+// 이미지 크게 보기. ←, → 로 넘기고 Esc 로 닫으며, 닫으면 누른 이미지로 포커스를 돌린다.
+function Lightbox({ lb, onClose, t }: { lb: { list: ImgAtt[]; i: number; from: HTMLElement }; onClose: () => void; t: (k: string) => string }) {
+  const [i, setI] = useState(lb.i);
+  const box = useRef<HTMLDivElement>(null);
+  const n = lb.list.length;
+  const go = (d: number) => setI((x) => (x + d + n) % n);
+  useEffect(() => { box.current?.focus(); }, []);
+  const close = () => { onClose(); lb.from.focus(); };
+  const a = lb.list[i];
+  return (
+    <div ref={box} className="q-lb" role="dialog" aria-modal="true" aria-label={a.name} tabIndex={-1}
+      onKeyDown={(e) => { if (e.key === "Escape") close(); else if (e.key === "ArrowLeft") go(-1); else if (e.key === "ArrowRight") go(1); }}>
+      <div className="q-lb-bar"><span>{a.name}{n > 1 && ` (${i + 1}/${n})`}</span><a className="q-lb-btn" href={a.url} download={a.name} target="_blank" rel="noopener noreferrer">{t("console.att.download")}</a><button type="button" className="q-lb-btn" onClick={close}>{t("console.att.close")}</button></div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={a.url} alt={a.name} />
+      {n > 1 && <><button type="button" className="q-lb-nav prev" aria-label={t("console.att.prev")} onClick={() => go(-1)}>‹</button><button type="button" className="q-lb-nav next" aria-label={t("console.att.next")} onClick={() => go(1)}>›</button></>}
+    </div>
+  );
+}
+
 export default function ConversationView({ ws, locale, detail, members, me, perms, backHref, infoHref }: { ws: string; locale: Locale; backHref: string; infoHref: string; detail: Detail; members: Member[]; me: string; perms: Perms }) {
   const router = useRouter();
   const t = (key: string, vars?: Record<string, string | number>) => tr(locale, key, vars);
@@ -48,6 +73,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
   const [acting, startAct] = useTransition();
   const [actKey, setActKey] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
+  const [lb, setLb] = useState<{ list: ImgAtt[]; i: number; from: HTMLElement } | null>(null);
   const nameOf = (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? t("console.common.memberFallback"); };
 
   // 열면 읽음 처리, 보는 동안 20초마다 접속 신호
@@ -172,13 +198,14 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
               <div className="q-msg-body">
                 <div className="q-msg-meta"><b>{op ? nameOf(first.sender_account_id) : who}</b><time dateTime={first.created_at} title={fmtFull(first.created_at, locale)}>{fmtTime(first.created_at, locale)}</time></div>
                 <div className="q-bubbles">
-                  {it.msgs.map((m) => { const fq = faqOf(m), lk = linkOf(m); return <div key={m.id} className="q-bubble" title={fmtFull(m.created_at, locale)}>{linkify(m.body)}{fq && <><br /><span className="q-chip">{t("widget.chat.faqTag")}</span> {fq.a}</>}{lk && <LinkCard l={lk} p="q" />}</div>; })}
+                  {it.msgs.map((m) => { const fq = faqOf(m), lk = linkOf(m), imgs = imagesOf(m), files = filesOf(m); return <div key={m.id} className="q-bubble" title={fmtFull(m.created_at, locale)}>{!bodyIsSummary(m) && linkify(m.body)}{fq && <><br /><span className="q-chip">{t("widget.chat.faqTag")}</span> {fq.a}</>}{lk && <LinkCard l={lk} p="q" />}{imgs.length > 0 && <div className="q-att-imgs">{imgs.map((a) => <button key={a.path} type="button" className="q-att-img" aria-label={t("console.att.open", { name: a.name })} onClick={(e) => setLb({ list: imgs, i: imgs.indexOf(a), from: e.currentTarget })}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={a.url} alt={a.name} width={a.width} height={a.height} loading="lazy" /></button>)}</div>}{files.map((a) => <a key={a.path} className="q-att-file" href={a.url} download={a.name} target="_blank" rel="noopener noreferrer"><b>{a.name}</b><small>{fmtSize(a.size)}</small></a>)}</div>; })}
                 </div>
               </div>
             </div>
           );
         })}
         <div ref={endRef} />
+        {lb && <Lightbox lb={lb} onClose={() => setLb(null)} t={t} />}
       </div>
 
       <div className="q-compose-wrap">
