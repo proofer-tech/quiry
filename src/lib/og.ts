@@ -80,8 +80,16 @@ export function parseOg(html: string, pageUrl: string): Omit<Link, "type" | "url
   if (meta["og:image"]) {
     try { const i = new URL(meta["og:image"], pageUrl); if (i.protocol === "http:" || i.protocol === "https:") image = i.href; } catch { /* 잘못된 주소는 버린다 */ }
   }
-  const out = { title: title.slice(0, 200) || undefined, description: (meta["og:description"] || meta.description)?.slice(0, 300) || undefined, image: image?.slice(0, 500), site: meta["og:site_name"]?.slice(0, 100) || undefined };
-  return out.title || out.description || out.image ? out : null;
+  // 파비콘: rel 에 icon 이 들어간 첫 link, 없으면 /favicon.ico
+  let favicon: string | undefined;
+  for (const tag of head.match(/<link\b[^>]*>/gi) ?? []) {
+    if (!/\brel\s*=\s*["'][^"']*\bicon\b/i.test(tag)) continue;
+    const h = tag.match(/\bhref\s*=\s*"([^"]*)"|\bhref\s*=\s*'([^']*)'/i);
+    if (h) { favicon = h[1] ?? h[2]; break; }
+  }
+  try { const f = new URL(unesc(favicon ?? "/favicon.ico"), pageUrl); favicon = f.protocol === "http:" || f.protocol === "https:" ? f.href : undefined; } catch { favicon = undefined; }
+  const out = { favicon: favicon?.slice(0, 500), title: title.slice(0, 200) || undefined, description: (meta["og:description"] || meta.description)?.slice(0, 300) || undefined, image: image?.slice(0, 500), site: meta["og:site_name"]?.slice(0, 100) || undefined };
+  return out.title || out.description || out.image ? out : null; // 파비콘만 있는 경우는 카드로 치지 않는다
 }
 
 // 실패하거나 느리면(기본 3초) null. 메시지 저장을 막지 않는다

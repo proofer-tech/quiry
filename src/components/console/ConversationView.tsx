@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { consoleApi } from "./api";
 import { Popover } from "./Popover";
 import { t as tr, tn as trn, type Locale } from "@/lib/i18n";
@@ -172,7 +172,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
               <div className="q-msg-body">
                 <div className="q-msg-meta"><b>{op ? nameOf(first.sender_account_id) : who}</b><time dateTime={first.created_at} title={fmtFull(first.created_at, locale)}>{fmtTime(first.created_at, locale)}</time></div>
                 <div className="q-bubbles">
-                  {it.msgs.map((m) => { const fq = faqOf(m), lk = linkOf(m); return <Fragment key={m.id}>{(m.body || !lk) && <div className="q-bubble" title={fmtFull(m.created_at, locale)}>{linkify(m.body)}{fq && <><br /><span className="q-chip">{t("widget.chat.faqTag")}</span> {fq.a}</>}</div>}{lk && <LinkCard l={lk} p="q" />}</Fragment>; })}
+                  {it.msgs.map((m) => { const fq = faqOf(m), lk = linkOf(m); return <div key={m.id} className="q-bubble" title={fmtFull(m.created_at, locale)}>{linkify(m.body)}{fq && <><br /><span className="q-chip">{t("widget.chat.faqTag")}</span> {fq.a}</>}{lk && <LinkCard l={lk} p="q" />}</div>; })}
                 </div>
               </div>
             </div>

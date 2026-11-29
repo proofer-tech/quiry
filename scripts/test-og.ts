@@ -9,13 +9,14 @@ for (const ip of ["8.8.8.8", "93.184.216.34", "2606:4700::1111"]) assert.ok(!isP
 assert.equal(firstUrl("보세요 https://a.com/x). 그리고 https://b.com"), "https://a.com/x");
 assert.equal(firstUrl("링크 없음"), null);
 
-const og = parseOg('<head><meta property="og:title" content="제목 &amp; 하나"><meta property="og:image" content="/img/a.png"><meta property="og:site_name" content="사이트"></head>', "https://e.com/p/q");
-assert.deepEqual(og, { title: "제목 & 하나", description: undefined, image: "https://e.com/img/a.png", site: "사이트" });
+const og = parseOg('<head><meta property="og:title" content="제목 &amp; 하나"><meta property="og:image" content="/img/a.png"><meta property="og:site_name" content="사이트"><link rel="shortcut icon" href="/f.png"></head>', "https://e.com/p/q");
+assert.deepEqual(og, { favicon: "https://e.com/f.png", title: "제목 & 하나", description: undefined, image: "https://e.com/img/a.png", site: "사이트" });
 
 // 사설 IP(loopback 서버)는 거부: 서버가 떠 있어도 가져오지 않는다
 let hit = 0;
 const srv = http.createServer((_, res) => { hit++; res.setHeader("content-type", "text/html"); res.end('<meta property="og:title" content="x">'); });
 await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
+assert.equal(parseOg('<title>t</title>', "https://e.com/a")?.favicon, "https://e.com/favicon.ico");
 const port = (srv.address() as { port: number }).port;
 assert.equal(await fetchLink(`http://127.0.0.1:${port}/`), null);
 assert.equal(await fetchLink(`http://localhost:${port}/`), null);
