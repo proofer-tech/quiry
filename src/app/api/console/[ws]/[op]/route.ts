@@ -3,6 +3,8 @@ import { contactScope, convScope } from "@/lib/console-data";
 import { db, must, rpc } from "@/lib/db";
 import { siteOp } from "@/lib/site-ops";
 import { linkAttachments } from "@/lib/og";
+import { attachmentSummary, type Attachment } from "@/lib/attachments";
+import { clientAttachments } from "@/lib/attachment-storage";
 import { logProcessing } from "@/lib/processing-log";
 import { mergeContactsCore } from "@/lib/contact-merge";
 
@@ -39,9 +41,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
       case "send": {
         const kind = b.kind === "note" ? "note" : "message";
         await canConv(kind === "note" ? "conversation.note" : "conversation.reply");
-        const body = str(b.body)?.trim();
-        if (!conv || !body) return Response.json({ error: "bad_request" }, { status: 400 });
-        return Response.json(await rpc("cmd_operator_send", { p_account: ctx.account.id, p_conversation: conv, p_body: body, p_kind: kind, p_attachments: kind === "note" ? [] : await linkAttachments(body) }));
+        // 첨부만 보내면 body 는 첨부 요약 평문이다(목록, 이메일, 알림, 웹훅, MCP 가 body 를 그대로 쓴다)
+        const files = kind === "note" ? [] : clientAttachments(b.attachments, ctx.workspace.id);
+        const text = str(b.body)?.trim() ?? "";
+        const body = text || (files ? attachmentSummary(files) : "");
+        if (!conv || !body || !files) return Response.json({ error: "bad_request" }, { status: 400 });
+        const atts: Attachment[] = kind === "note" ? [] : [...(await linkAttachments(text)), ...files];
+        return Response.json(await rpc("cmd_operator_send", { p_account: ctx.account.id, p_conversation: conv, p_body: body, p_kind: kind, p_attachments: atts }));
       }
       case "read":
         if (!conv) break;

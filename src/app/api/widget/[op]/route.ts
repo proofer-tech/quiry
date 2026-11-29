@@ -6,8 +6,9 @@ import { db, rpc } from "@/lib/db";
 import { originAllowed, refreshFavicon } from "@/lib/favicon";
 import { isLocale, t as tr } from "@/lib/i18n";
 import { widgetLocale } from "@/lib/locale";
-import type { Attachment } from "@/lib/attachments";
+import { attachmentSummary, type Attachment } from "@/lib/attachments";
 import { linkAttachments } from "@/lib/og";
+import { clientAttachments } from "@/lib/attachment-storage";
 import { normIdentity } from "@/lib/identity";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
@@ -105,8 +106,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         });
       }
       case "send": {
-        const body = str(b.body, 4000)?.trim();
+        const files = clientAttachments(b.attachments, v.workspace.id);
+        if (!files) throw new HttpError(400, "bad_attachments");
+        const text = str(b.body, 4000)?.trim() ?? "";
+        const body = text || attachmentSummary(files);
         if (!body) throw new HttpError(400, "empty_body");
+        const withLinks = async () => [...(await linkAttachments(text)), ...files];
         const since = new Date(Date.now() - 60_000).toISOString();
         const recent = await db().from("messages").select("id", { count: "exact", head: true })
           .eq("sender_contact_id", v.contactId).gte("created_at", since);
@@ -120,8 +125,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         let r;
         if (fq) {
           const first = await send(null, fq.q, [{ type: "faq", q: fq.q, a: fq.a }]);
-          r = { ...(await send(first.conversation_id, body, await linkAttachments(body))), created: first.created };
-        } else r = await send(str(b.conversation_id, 40), body, await linkAttachments(body));
+          r = { ...(await send(first.conversation_id, body, await withLinks())), created: first.created };
+        } else r = await send(str(b.conversation_id, 40), body, await withLinks());
         if (r.created && isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
         return Response.json(r);
       }
