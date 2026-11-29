@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>quiry 앱 서비스 서랍</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qw{--q-primary:#344FE0;--q-primary-hover:#0020B6;--q-primary-soft:#EEF2FF;--q-on-primary:#FFFFFF;--q-ink:#0B1020;--q-ink-sub:#5B6172;--q-surface:#FFFFFF;--q-surface-soft:#F6F7FA;--q-line:#E9EBF2;--q-line-input:#8A90A2;--q-success:#2C7A47;
+  --q-radius-control:8px;--q-radius-card:12px;
+  --q-font:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --q-fs-meta:12px;--q-fs-help:14px;--q-fs-ui:15px;--q-fs-input:16px;--q-fs-screen:22px;--q-tracking-tight:-0.02em;--q-safe-top:12px;--q-safe-bottom:24px;
+  position:relative;width:390px;height:844px;display:flex;flex-direction:column;background:var(--q-surface-soft);color:var(--q-ink);font-family:var(--q-font);font-size:var(--q-fs-ui);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased;overflow:hidden}
+.qw *,.qw *::before,.qw *::after{box-sizing:border-box}
+:where(.qw) :where(button,input){font:inherit;color:inherit}
+:where(.qw) :where(a){color:inherit;text-decoration:none}
+.qw :where(a,button,input):focus-visible{outline:2px solid var(--q-primary);outline-offset:2px}
+.qw .num{font-variant-numeric:tabular-nums}
+.qw .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.qw-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:calc(var(--q-safe-top) + 20px) 20px 12px}
+.qw-title{margin:0;font-size:var(--q-fs-screen);font-weight:700;letter-spacing:var(--q-tracking-tight)}
+.qw-head .sub{font-size:var(--q-fs-help);color:var(--q-ink-sub)}
+.qw-main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:24px;padding:0 16px 16px}
+.qw-search{position:relative;display:flex}
+.qw-search input{width:100%;height:44px;padding:0 14px 0 40px;border:1px solid var(--q-line);border-radius:var(--q-radius-control);background:var(--q-surface);font-size:var(--q-fs-input);outline:none}
+.qw-search input::placeholder{color:var(--q-ink-sub);opacity:1}
+.qw-search input:focus-visible{border-color:var(--q-primary);box-shadow:0 0 0 1px var(--q-primary)}
+.qw-search svg{position:absolute;left:12px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--q-ink-sub);pointer-events:none}
+.qw-sec{display:flex;flex-direction:column;gap:14px}
+.qw-sec h2{margin:0;padding:0 4px;font-size:var(--q-fs-meta);font-weight:700;color:var(--q-ink-sub)}
+.qw-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 8px;margin:0;padding:0;list-style:none}
+.qw-app{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0;border-radius:var(--q-radius-card);text-align:center}
+.qw-app:hover{background:var(--q-surface)}
+.qw-icon{position:relative;display:grid;place-items:center;width:60px;height:60px;border-radius:14px;color:#FFFFFF;font-size:24px;font-weight:700;box-shadow:inset 0 0 0 1px rgba(11,16,32,.06)}
+.qw-icon.dim{opacity:.55}
+.qw-badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--q-primary);color:#FFFFFF;font-size:12px;line-height:22px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--q-surface-soft)}
+.qw-open{position:absolute;right:-2px;bottom:-2px;width:14px;height:14px;border-radius:50%;background:var(--q-success);box-shadow:0 0 0 2px var(--q-surface-soft)}
+.qw-name{max-width:100%;font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qw-legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 4px;font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
+.qw-legend span{display:inline-flex;align-items:center;gap:6px}
+.qw-legend i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.qw-nav{display:flex;height:calc(60px + var(--q-safe-bottom));padding-bottom:var(--q-safe-bottom);flex:none;background:var(--q-surface);border-top:1px solid var(--q-line)}
+.qw-nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--q-ink-sub);font-size:var(--q-fs-meta)}
+.qw-nav a[aria-current="page"]{color:var(--q-primary)}
+.qw-nav a:focus-visible{outline-offset:-4px}
+.qw-nav .ic{position:relative;display:inline-flex}
+.qw-nav svg{width:24px;height:24px}
+.qw-nav .ic .dot{position:absolute;top:-1px;right:-3px;width:8px;height:8px;border-radius:50%;background:var(--q-primary);box-shadow:0 0 0 2px var(--q-surface)}
+</style>
+</helmet>
+<div class="qw">
+  <div class="qw-head">
+    <h1 class="qw-title">서비스</h1>
+    <span class="sub">서비스 <span class="num">6</span>곳</span>
+  </div>
+
+  <main class="qw-main">
+    <label class="qw-search">
+      <span class="sr">서비스 찾기</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" placeholder="서비스 찾기">
+    </label>
+
+    <section class="qw-sec" aria-labelledby="sv-open">
+      <h2 id="sv-open">진행 중</h2>
+      <ul class="qw-grid">
+        <li><a class="qw-app" href="MobileList.dc.html" aria-label="프루퍼, 새 답변 1개, 운영 중"><span class="qw-icon" style="background: #344FE0;" aria-hidden="true">프<span class="qw-badge">1</span><span class="qw-open"></span></span><span class="qw-name" aria-hidden="true">프루퍼</span></a></li>
+        <li><a class="qw-app" href="MobileList.dc.html" aria-label="pofol, 새 답변 1개, 운영 중"><span class="qw-icon" style="background: #0B1020;" aria-hidden="true">P<span class="qw-badge">1</span><span class="qw-open"></span></span><span class="qw-name" aria-hidden="true">pofol</span></a></li>
+        <li><a class="qw-app" href="MobileList.dc.html" aria-label="에이치알어벤져스, 운영 시간 아님"><span class="qw-icon" style="background: #2C7A47;" aria-hidden="true">H</span><span class="qw-name" aria-hidden="true">에이치알어벤져스</span></a></li>
+      </ul>
+    </section>
+
+    <section class="qw-sec" aria-labelledby="sv-past">
+      <h2 id="sv-past">종료</h2>
+      <ul class="qw-grid">
+        <li><a class="qw-app" href="MobileList.dc.html" aria-label="북스테이"><span class="qw-icon dim" style="background: #9A6400;" aria-hidden="true">북</span><span class="qw-name" aria-hidden="true">북스테이</span></a></li>
+        <li><a class="qw-app" href="MobileList.dc.html" aria-label="그린마켓"><span class="qw-icon dim" style="background: #5B6172;" aria-hidden="true">그</span><span class="qw-name" aria-hidden="true">그린마켓</span></a></li>
+        <li><a class="qw-app" href="MobileList.dc.html" aria-label="하루필라테스"><span class="qw-icon dim" style="background: #0020B6;" aria-hidden="true">하</span><span class="qw-name" aria-hidden="true">하루필라테스</span></a></li>
+      </ul>
+    </section>  </main>
+
+  <nav class="qw-nav" aria-label="앱 메뉴">
+    <a href="MobileHome.dc.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg><span class="dot"></span></span>문의함<span class="sr">, 새 답변 있음</span></a>
+    <a href="MobileServices.dc.html" aria-current="page"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>서비스</a>
+    <a href="MobileMe.dc.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>내 정보</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

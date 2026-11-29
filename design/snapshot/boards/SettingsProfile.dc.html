@@ -137,16 +137,50 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 .pv .nm{font-size:12px;color:var(--sub)}
 .pv .bb{padding:10px 14px;border-radius:4px 16px 16px 16px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);font-size:14px;line-height:1.5}
 .av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
+/* 반응형: 768 이상은 위 규칙 그대로 */
+.rl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.logout-sec{display:none}
+/* 767 이하: 설정 메뉴 중 내 계정만 밑줄 탭으로, 라벨 칸 폼은 위아래로, 레일은 아래 탭 */
+@media (max-width:767px){
+  .qc{flex-direction:column;flex-wrap:nowrap;min-height:100vh!important}
+  .rail{order:2;position:sticky;bottom:0;z-index:5;flex-direction:row;align-items:stretch;width:auto;gap:0;padding:0 0 env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--line)}
+  .rlogo,.rsp,.rset{display:none}
+  .ri{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;height:56px;border-radius:0;font-size:12px}
+  .ri:hover{background:none}
+  .ri.cur{box-shadow:inset 0 2px 0 var(--p);color:var(--ph)}
+  .ri .av.sm{width:24px;height:24px}
+  .rl{position:static;width:auto;height:auto;overflow:visible;clip:auto}
+  .main{flex:1 0 auto;padding:0}
+  .shell{flex-direction:column;flex-wrap:nowrap;border:0;border-radius:0;min-height:0!important}
+  .side{flex:none;padding:16px 16px 0;background:#fff;border-right:0;border-bottom:1px solid var(--line)}
+  .side>:not(.acct){display:none}
+  .slbl.acct{padding:0 0 4px;font-size:20px;font-weight:700;letter-spacing:-0.02em;color:var(--ink)}
+  .sgrp.acct{flex-direction:row;gap:20px}
+  .sgrp.acct .ni{min-height:44px;padding:0 2px;margin-bottom:-1px;border-radius:0;border-bottom:2px solid transparent;background:none}
+  .sgrp.acct .ni[aria-current="page"]{border-bottom-color:var(--p);background:none;color:var(--ink)}
+  .content{flex:none;padding:20px 16px 32px}
+  .head{display:none}
+  .sec{padding:20px 0}
+  .frow{grid-template-columns:minmax(0,1fr);gap:8px}
+  .frow>.lbl,.frow.top>.lbl{padding-top:0!important;font-size:13.5px;font-weight:700;color:var(--ink)}
+  .input{height:44px;font-size:16px}
+  .btn{height:40px}
+  .btn.xs{height:36px}
+  .bar .btn,.logout-sec .btn{flex:1;height:44px}
+  .logout-sec{display:flex}
+  .check{min-height:44px}
+  .link-desk{color:inherit!important;pointer-events:none}
+}
 </style>
 </helmet>
 <div class="qc" style="min-height: 900px;">
   <nav class="rail" aria-label="콘솔 메뉴">
     <span class="rlogo" aria-label="프루퍼 워크스페이스">프</span>
-    <a class="ri" href="ConsoleInbox.dc.html" aria-label="받은 문의"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg></a>
-    <a class="ri" href="ConsoleContacts.dc.html" aria-label="고객"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></a>
+    <a class="ri" href="{{inboxHref}}" aria-label="받은 문의"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg><span class="rl" aria-hidden="true">받은 문의</span></a>
+    <a class="ri" href="{{contactsHref}}" aria-label="고객"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span class="rl" aria-hidden="true">고객</span></a>
     <span class="rsp"></span>
-    <a class="ri" href="SettingsGeneral.dc.html" aria-current="page" aria-label="설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
-    <span class="av sm" aria-label="내 계정, 이지원" style="margin-top: 6px; background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>
+    <a class="ri rset" href="SettingsGeneral.dc.html" aria-current="page" aria-label="설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+    <a class="ri me cur" href="{{meHref}}" aria-label="내 계정, 이지원"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="rl" aria-hidden="true">내 정보</span></a>
   </nav>
   <div class="main">
     <div class="shell" style="min-height: 884px;">
@@ -170,10 +204,10 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
           <a class="ni" href="SettingsMembers.dc.html">권한 그룹</a>
           <a class="ni" href="SettingsTokens.dc.html">API 토큰</a>
         </div>
-        <div class="slbl">내 계정</div>
-        <div class="sgrp">
-          <a class="ni" href="SettingsProfile.dc.html" aria-current="page">내 정보</a>
-          <a class="ni" href="SettingsNotifications.dc.html">내 알림</a>
+        <div class="slbl acct">내 계정</div>
+        <div class="sgrp acct">
+          <a class="ni" href="{{profileHref}}" aria-current="page">내 정보</a>
+          <a class="ni" href="{{notiHref}}">내 알림</a>
         </div>
       </nav>
       <main class="content">
@@ -220,7 +254,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
               <div class="frow top"><label class="lbl" for="pname" style="padding-top: 9px;">이름</label>
                 <div class="field">
                   <div class="ctl"><input id="pname" class="input" name="name" value="이지원" maxlength="40" style="max-width: 320px;"><button type="button" class="btn ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/><circle cx="8.5" cy="15.5" r="1"/></svg>다른 이름 추천</button></div>
-                  <span class="hint">상담할 때 고객에게 이 이름과 사진이 보여요. 이름과 사진을 어떻게 보일지는 <a class="link" href="SettingsGeneral.dc.html">일반 설정</a>에서 정해요</span>
+                  <span class="hint">상담할 때 고객에게 이 이름과 사진이 보여요. 이름과 사진을 어떻게 보일지는 <a class="link link-desk" href="SettingsGeneral.dc.html">일반 설정</a>에서 정해요</span>
                 </div>
               </div>
               <div class="frow top"><label class="lbl" for="pemail" style="padding-top: 9px;">이메일</label>
@@ -245,6 +279,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
             </section>
             <div class="actions bar"><button type="button" class="btn">저장</button></div>
           </form>
+          <section class="sec logout-sec" aria-label="계정"><button type="button" class="btn outline">로그아웃</button></section>
         </div>
       </main>
     </div>
@@ -252,9 +287,18 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+<script type="text/x-dc" data-dc-script data-props='{"compact":{"editor":null,"default":false},"$preview":{"width":1440,"height":1060}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  renderVals() {
+    const c = !!this.props.compact;
+    return {
+      inboxHref: c ? 'CompactInboxList.dc.html' : 'ConsoleInbox.dc.html',
+      contactsHref: c ? 'CompactContacts.dc.html' : 'ConsoleContacts.dc.html',
+      meHref: c ? 'CompactProfile.dc.html' : 'AccountMenu.dc.html',
+      profileHref: c ? 'CompactProfile.dc.html' : 'SettingsProfile.dc.html',
+      notiHref: c ? 'CompactNotifications.dc.html' : 'SettingsNotifications.dc.html'
+    };
+  }
 }
 </script>
 </body>

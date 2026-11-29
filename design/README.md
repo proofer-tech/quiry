@@ -19,7 +19,7 @@ dira 워커는 claude.ai 에 접근할 수 없습니다. 그래서 개발자가 
   src/, loader/             코드 반영. main 에 합치면 운영(quiry.me)으로 배포된다
 ```
 
-캔버스에 페이지가 없어 모든 보드를 떠 옵니다. 캔버스는 메뉴별 줄(고객 위젯, 받은 문의, 고객, 설정, 메일과 문자)로 놓고, 쓰지 않는 보드는 캔버스에서 뺍니다(2026-11-29 정리 때 결정 결과와 글자 굵기 비교 보드를 뺐습니다. 결정은 WS 결정이력에 있습니다).
+캔버스에 페이지가 없어 모든 보드를 떠 옵니다. 캔버스는 메뉴별 줄(고객 위젯, 받은 문의, 고객, 설정, 메일과 문자, quiry 고객 앱)로 놓고, 쓰지 않는 보드는 캔버스에서 뺍니다(2026-11-29 정리 때 결정 결과와 글자 굵기 비교 보드를 뺐습니다. 결정은 WS 결정이력에 있습니다).
 
 ## 스냅샷을 새로 뜨는 법
 
@@ -61,7 +61,7 @@ python3 design/snapshot/stamp.py --check
 | ConsoleContacts | 고객 목록(검색 사이드바) | src/app/console/[ws]/contacts/page.tsx | /console/:ws/contacts |
 | ConsoleContactDetail | 고객 상세 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id |
 | SettingsGeneral | 설정 워크스페이스 일반(워크스페이스 로고와 이름만) | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
-| SettingsWidgets | 설정 사이트 > 설치 탭(설치 코드, 허용 도메인, 로그인 사이트 연결) | settings/widgets/ 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/install |
+| SettingsWidgets | 설정 사이트 > 설치 탭(설치 코드, 문의 페이지 주소와 quiry 앱 문의함 표시, 허용 도메인, 로그인 사이트 연결) | settings/widgets/ 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/install |
 | SettingsTheme | 설정 사이트 > 디자인 탭(색, 런처, 미리보기 팝오버로 파비콘과 이름) | settings/theme/page.tsx, ThemeEditor.tsx 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/design |
 | SiteBasic | 설정 사이트 > 기본 탭(파비콘과 이름, 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소, 사이트 삭제) | 새로 만듦 | /console/:ws/settings/sites/:site |
 | SiteConversation | 설정 사이트 > 새 대화 탭(소개 카드, 자주 묻는 질문) | 새로 만듦. 지금 위젯과 설치의 FAQ 편집을 옮김 | /console/:ws/settings/sites/:site/conversation |
@@ -90,6 +90,16 @@ python3 design/snapshot/stamp.py --check
 | Legal | 정책 페이지(이용약관, 개인정보 처리위탁 약관, 개인정보 처리방침 탭. 원문은 WS 프로젝트/quiry/법무) | src/app/terms/, src/app/privacy/ | /terms, /terms/dpa, /privacy |
 | WorkspacePick | 콘솔 워크스페이스 선택(둘 이상일 때) | src/app/console/page.tsx | /console |
 | WorkspaceNone | 들어갈 워크스페이스가 없을 때 | src/app/console/page.tsx | /console |
+| MobileInstall | 고객 앱 첫 방문. 서비스 주소로 들어온 브라우저 화면 위 설치 안내 시트(안드로이드 설치 버튼, iOS 홈 화면에 추가 3단계. 보드의 platform 값으로 바꿔 봄) | 새로 만듦 | /c/:site (브라우저) |
+| MobileSignedOut | 고객 앱 로그인(로그아웃 상태로 앱을 열었을 때. 하단 탭 없음) | 새로 만듦 | /c/ (로그아웃) |
+| MobileSignInVerify | 고객 앱 로그인 확인 코드 | 새로 만듦 | /c/ (로그인 중) |
+| MobileHome | 고객 앱 문의함(여러 서비스 문의를 한 목록에. 서비스 셀렉트로 거르기) | 새로 만듦 | /c/ |
+| MobileServices | 고객 앱 서비스 서랍(문의한 서비스 아이콘 그리드, 진행 중과 종료) | 새로 만듦 | /c/services |
+| MobileList | 고객 앱 서비스 화면(한 서비스의 문의 목록, 새 문의, 알림) | 새로 만듦 | /c/:site |
+| MobileChat | 고객 앱 문의(대화와 앱 알림, 이메일 알림 받기) | 새로 만듦. 위젯 문의 화면과 같은 구성 | /c/:site/:conversation |
+| MobileVerify | 고객 앱 이메일 추가 확인 코드 | 새로 만듦 | /c/verify |
+| MobileMe | 고객 앱 내 정보(이메일, 알림, quiry.me, 약관, 개인정보 처리방침, 로그아웃) | 새로 만듦 | /c/me |
+| AppManifest | 고객 앱 manifest, head 태그, 아이콘 규격(화면 아님) | public/c/manifest.webmanifest, /c 레이아웃 head (새로 만듦) | /c/manifest.webmanifest |
 
 ## 시안을 읽을 때 지켜야 할 것
 
@@ -97,6 +107,25 @@ python3 design/snapshot/stamp.py --check
 2. **문구는 화면 문구 기준을 따릅니다.** 워크스페이스 `프로젝트/quiry/설계/UX라이팅.md`. 보드 문구와 기준이 어긋나면 기준을 따르고 티켓에 적습니다
 3. **보드의 이름, 숫자, 문의 내용은 예시입니다.** 실제 데이터로 채웁니다. 데이터가 없는 지표를 만들어 넣지 않습니다
 4. **하나의 보드에 여러 순간을 겹쳐 그린 경우가 있습니다.** SettingsTheme 은 런처를 끌어 옮기는 중과 로고와 이름에 마우스를 올린 팝오버를 한 화면에 그렸습니다. 동시에 일어나는 상태가 아닙니다
+
+## 콘솔 반응형 (멤버 모바일 웹)
+
+멤버가 이동 중에 휴대폰 브라우저나 홈 화면에 설치한 앱(PWA)으로 상담을 처리하는 용도입니다. 휴대폰에서는 받은 문의, 고객, 내 정보만 씁니다. 설정은 빠집니다.
+
+모바일 전용 화면이나 컴포넌트는 없습니다. ConsoleInbox, ConsoleContacts, ConsoleContactDetail, SettingsProfile 보드는 한 파일이 폭에 따라 바뀝니다. 각 보드 `<style>` 끝의 `/* 반응형 */` 아래 미디어 쿼리가 기준이고, 1440 모양은 그대로입니다.
+
+| 폭 | 바뀌는 것 |
+|---|---|
+| 1200 이상 | 데스크톱 그대로 |
+| 1199 이하 | 받은 문의의 고객 패널이 열 대신 오른쪽 서랍(360). 대화 머리에 고객 정보 버튼. 고객 상세의 지표 칸 4개가 2개씩 |
+| 1023 이하 | 받은 문의의 필터 열이 목록 위 가로 칩 줄로. 고객 목록의 필터 열이 검색 줄과 필터 버튼, 왼쪽 서랍으로 |
+| 767 이하 | 한 번에 한 화면(목록, 대화, 고객 정보). 왼쪽 레일이 아래 탭 3개(받은 문의, 고객, 내 정보)로, 설정 아이콘은 숨김. 대화와 고객 정보 화면에서는 아래 탭을 숨기고 뒤로 버튼. 담당자, 보류, 종료는 둘째 줄로. 메뉴와 다이얼로그는 화면 아래에 붙음. 고객 표는 두 줄 목록 행으로. 라벨 칸 폼은 위아래로. 내 정보에서는 설정 메뉴 중 내 계정(내 정보, 내 알림)만 밑줄 탭으로, 맨 아래 로그아웃 |
+
+- 터치 대상 44px, 입력 글자 16px(iOS 확대 방지), 아래 여백은 `env(safe-area-inset-bottom)`.
+- 보드의 tweak `view`(ConsoleInbox: list, conv, info / ConsoleContacts: list, filter)는 767 이하에서 어느 화면이 보이는지 고르는 시안용 값입니다. 코드에서는 주소가 정합니다(`/inbox` 목록, `/inbox/:id` 대화). 넓은 화면에서는 무시됩니다.
+- ConsoleInbox 의 `notice`(install, push)와 `sheet`(install)는 설치 안내, 알림 켜기 안내, 아이폰 홈 화면 추가 다이얼로그입니다. 기본은 꺼져 있습니다.
+- `compact` 는 캔버스에서 휴대폰 아트보드끼리 링크를 잇는 값이라 코드와 상관없습니다.
+- SettingsNotifications(내 알림)의 휴대폰 앱 알림 기기 행과 휴대폰·태블릿 폭 보드는 아직 캔버스에 반영되지 않아 이 스냅샷에 없습니다.
 
 ## 역할별로 무엇을 보는가
 

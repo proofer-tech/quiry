@@ -171,7 +171,6 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
 .q-mini b{font-size:var(--q-fs-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .q-mini small{font-size:var(--q-fs-meta);color:var(--q-ink-sub);font-variant-numeric:tabular-nums}
 @media (max-width:1199px){.q-inbox>.q-panel-card{display:none}}
-@media (max-width:1024px){.q-inbox .q-side{display:none}.q-list{flex-basis:280px}}
 .q-fav.all{background:none;box-shadow:none}
 .q-fav.all svg{width:16px;height:16px}
 .q-menu{position:relative}
@@ -188,16 +187,123 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
 .q-asg>svg{width:16px;height:16px;color:var(--q-ink-sub)}
 .q-btn.outline.destructive{color:var(--q-danger);box-shadow:inset 0 0 0 1px var(--q-danger)}
 .q-btn.outline.destructive:hover{background:var(--q-danger-soft)}
+/* 반응형: 같은 마크업이 폭에 따라 바뀐다. 1200 이상은 위 규칙 그대로 */
+.qc{position:relative}
+.q-rail-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.q-icon-btn{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink);cursor:pointer;transition:background-color var(--q-duration)}
+.q-icon-btn:hover{background:var(--q-surface-soft)}
+.q-icon-btn svg{width:20px;height:20px}
+.q-back,.q-info-btn,.q-sub-head,.q-sub-head .ic-back{display:none}
+.q-notice{display:flex;gap:12px;align-items:flex-start;padding:12px 8px 12px 14px;border:var(--q-line-w) solid var(--q-line);border-radius:var(--q-radius-card);background:var(--q-surface-soft)}
+.q-notice>svg{flex:none;width:20px;height:20px;margin-top:2px;color:var(--q-primary)}
+.q-notice-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.q-notice-body b{font-weight:700}
+.q-notice-body p{font-size:var(--q-fs-help);color:var(--q-ink-sub)}
+.q-notice-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.q-notice>.q-icon-btn{width:32px;height:32px;margin-top:-4px;color:var(--q-ink-sub)}
+.q-scrim{position:absolute;inset:0;z-index:40;background:rgba(11,16,32,.4)}
+.q-dialog{position:absolute;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));display:flex;flex-direction:column;gap:16px;padding:20px 24px 24px;background:var(--q-surface);border:var(--q-line-w) solid var(--q-line);border-radius:var(--q-radius-card);box-shadow:var(--q-shadow-pop)}
+.q-dialog-grab{display:none;width:36px;height:4px;margin:0 auto -4px;border-radius:2px;background:var(--q-line)}
+.q-dialog-head{display:flex;align-items:center;gap:8px}
+.q-dialog-head h2{flex:1;font-size:20px}
+.q-dialog-head .q-icon-btn{margin-right:-8px;color:var(--q-ink-sub)}
+.q-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.q-steps li{display:flex;gap:12px;align-items:flex-start}
+.q-step-n{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--q-primary-soft);color:var(--q-primary-hover);font-size:var(--q-fs-meta);font-weight:700;font-variant-numeric:tabular-nums}
+.q-steps b{display:block;font-weight:700}
+.q-steps small{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:var(--q-fs-help);color:var(--q-ink-sub)}
+.q-steps small svg{width:16px;height:16px;flex:none;color:var(--q-ink)}
+.q-btn.block{width:100%;height:var(--q-control)}
+/* 1199 이하: 고객 패널은 열 대신 오른쪽 서랍, 대화 머리에 고객 정보 버튼 */
+@media (max-width:1199px){
+  .qc{grid-template-rows:minmax(0,1fr);height:100vh;min-height:0}
+  .qc-main{height:auto;min-height:0}
+  .q-info-btn{display:inline-grid}
+  .q-inbox{position:relative}
+  .qc[data-view="info"] .q-inbox>.q-panel-card{display:flex;position:absolute;z-index:10;top:0;right:0;bottom:0;width:360px;box-shadow:var(--q-shadow-pop)}
+  .qc[data-view="info"] .q-panel{flex:1}
+  .q-sub-head{display:flex;align-items:center;gap:8px;position:sticky;top:-20px;z-index:1;margin:-20px -20px 8px;padding:10px 12px 10px 20px;background:var(--q-surface);border-bottom:var(--q-line-w) solid var(--q-line)}
+  .q-sub-head h2{flex:1;font-size:var(--q-fs-title)}
+}
+/* 1023 이하: 필터 열이 목록 위 가로 칩 줄로 */
+@media (max-width:1023px){
+  .q-inbox>.q-card.main{display:grid;grid-template-columns:280px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .q-side{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;background:var(--q-surface);border-right:0;border-bottom:var(--q-line-w) solid var(--q-line);overflow:hidden}
+  .q-side>h1{flex:none;padding:0}
+  .q-side-scroll{flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .q-side-scroll::-webkit-scrollbar{display:none}
+  .q-side-group{flex:none;flex-direction:row;gap:6px}
+  .q-side-label{flex:none;width:1px;height:20px;margin:0 4px;padding:0;overflow:hidden;font-size:0;background:var(--q-line)}
+  .q-nav-item{flex:none;gap:6px;min-height:36px;padding:0 12px;border:var(--q-line-w) solid var(--q-line);background:var(--q-surface);white-space:nowrap}
+  .q-nav-item[aria-current="page"]{border-color:var(--q-line-strong)}
+  .q-nav-item .n{margin-left:2px}
+  .q-list{min-height:0}
+}
+/* 767 이하: 한 번에 한 화면(목록, 대화, 고객 정보). 레일은 아래 탭, 설정은 빠진다 */
+@media (max-width:767px){
+  .qc{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;height:100vh;height:100dvh}
+  .qc-main{grid-row:1;padding:0}
+  .q-rail{grid-row:2;flex-direction:row;align-items:stretch;gap:0;padding:0 0 env(safe-area-inset-bottom);background:var(--q-surface);border-top:var(--q-line-w) solid var(--q-line)}
+  .q-rail-logo,.q-rail-spacer,.q-rail-settings{display:none}
+  .q-rail-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;height:56px;margin:0;border-radius:0;color:var(--q-ink-sub);font-size:var(--q-fs-meta)}
+  .q-rail-item:hover{background:none}
+  .q-rail-item[aria-current="page"]{background:none;color:var(--q-primary-hover);box-shadow:inset 0 var(--q-line-strong-w) 0 var(--q-primary)}
+  .q-rail-label{position:static;width:auto;height:auto;overflow:visible;clip:auto}
+  .q-rail-dot{top:7px;right:calc(50% - 15px);box-shadow:0 0 0 2px var(--q-surface)}
+  .q-me .q-av.sm{width:24px;height:24px}
+  .qc[data-view="conv"] .q-rail,.qc[data-view="info"] .q-rail{display:none}
+  .q-inbox{gap:0}
+  .q-inbox>.q-card.main{display:flex;flex-direction:column;border:0;border-radius:0}
+  .qc:not([data-view="list"]) .q-side,.qc:not([data-view="list"]) .q-list,.qc[data-view="list"] .q-conv{display:none}
+  .qc[data-view="info"] .q-inbox>.q-card.main{display:none}
+  .q-side{flex:none;flex-direction:column;align-items:stretch;gap:10px;padding:14px 0 10px}
+  .q-side>h1{padding:0 16px;font-size:20px}
+  .q-side-scroll{padding:0 16px}
+  .q-list{flex:1;border-right:0}
+  .q-list-head{padding:8px 16px}
+  .q-list-body{padding:0 8px 12px}
+  .q-search{height:var(--q-control)}
+  .q-search input{font-size:16px}
+  .q-list-head .q-tab{height:44px}
+  .q-conv{flex:1}
+  .q-back{display:inline-grid;margin-left:-4px}
+  .q-back,.q-info-btn{width:44px;height:44px}
+  .q-conv-head{gap:4px 6px;min-height:56px;padding:6px 12px 8px 8px}
+  .q-conv-head .q-info-btn{margin-left:auto}
+  .q-conv-head .acts{order:3;flex:1 0 100%;margin-left:0;padding-left:4px}
+  .q-conv-head .acts .q-menu{margin-left:auto}
+  .q-conv-head .acts .q-btn,.q-asg{height:40px}
+  .q-thread{padding:16px 12px;gap:14px}
+  .q-msg-body{max-width:86%}
+  .q-compose-wrap{padding:0 8px calc(8px + env(safe-area-inset-bottom))}
+  .q-compose .q-tab{height:40px}
+  .q-compose textarea{min-height:44px;font-size:16px}
+  .q-compose-foot{justify-content:flex-end}
+  .q-compose-foot .hint{display:none}
+  .q-compose-foot .q-btn{height:var(--q-control);padding:0 20px}
+  .q-menu .q-pop{position:fixed;z-index:30;left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));min-width:0;padding:8px}
+  .q-pop-item{min-height:48px}
+  .qc[data-view="info"] .q-inbox>.q-panel-card{position:static;flex:1;width:auto;border:0;border-radius:0;box-shadow:none}
+  .q-panel{padding:20px 16px 24px}
+  .q-sub-head{min-height:56px;margin:-20px -16px 8px;padding:6px 16px 6px 4px}
+  .q-sub-head .ic-back{display:inline-grid;width:44px;height:44px}
+  .q-sub-head .ic-close{display:none}
+  .q-kv{min-height:44px}
+  .q-mini{margin:0 -8px;padding:12px 8px}
+  .q-notice .q-btn{height:40px}
+  .q-dialog{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;padding:12px 20px calc(20px + env(safe-area-inset-bottom));border-bottom:0;border-radius:var(--q-radius-panel) var(--q-radius-panel) 0 0}
+  .q-dialog-grab{display:block}
+}
 </style>
 </helmet>
-<div class="qc">
+<div class="qc" data-view="{{view}}">
   <nav class="q-rail" aria-label="콘솔 메뉴">
     <a class="q-rail-logo" href="ConsoleInbox.dc.html" aria-label="프루퍼, 받은 문의"><span aria-hidden="true">프</span></a>
-    <a class="q-rail-item" href="ConsoleInbox.dc.html" aria-current="page" aria-label="받은 문의, 안 읽음 2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span class="q-rail-dot" aria-hidden="true"></span></a>
-    <a class="q-rail-item" href="ConsoleContacts.dc.html" aria-label="고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></a>
+    <a class="q-rail-item" href="{{inboxHref}}" aria-current="page" aria-label="받은 문의, 안 읽음 2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg><span class="q-rail-dot" aria-hidden="true"></span><span class="q-rail-label" aria-hidden="true">받은 문의</span></a>
+    <a class="q-rail-item" href="{{contactsHref}}" aria-label="고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span class="q-rail-label" aria-hidden="true">고객</span></a>
     <div class="q-rail-spacer"></div>
-    <a class="q-rail-item" href="SettingsGeneral.dc.html" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
-    <details class="q-me"><summary aria-label="내 계정, 이지원"><span class="q-av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span></summary></details>
+    <a class="q-rail-item q-rail-settings" href="SettingsGeneral.dc.html" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></a>
+    <a class="q-rail-item q-me" href="{{meHref}}" aria-label="내 계정, 이지원"><span class="q-av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="q-rail-label" aria-hidden="true">내 정보</span></a>
   </nav>
 
   <div class="qc-main">
@@ -205,6 +311,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
       <div class="q-card main">
         <aside class="q-side" aria-label="문의 필터">
           <h1>받은 문의</h1>
+          <div class="q-side-scroll">
           <div class="q-side-group">
             <a class="q-nav-item" href="ConsoleInbox.dc.html" aria-current="page"><span>내 담당</span><span class="n">3</span></a>
             <a class="q-nav-item" href="ConsoleInbox.dc.html"><span>전체</span><span class="n">12</span></a>
@@ -213,10 +320,11 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
           </div>
           <div class="q-side-label">사이트</div>
           <div class="q-side-group">
-            <a class="q-nav-item" href="ConsoleInbox.dc.html" aria-current="page"><span class="q-fav all" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span>전체 사이트</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html" aria-current="page"><span class="q-fav all" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg></span><span>전체 사이트</span></a>
             <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/0246f80620eddfd9d7343d27704d7ba2" alt="" width="16" height="16"></span><span>proofer.tech</span><span class="n">9</span></a>
             <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/102fd12e50a6bf8c800624c1e69b8106" alt="" width="16" height="16"></span><span>hravengers.co.kr</span><span class="n">2</span></a>
             <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/6975af3ad232edbcff9870dbdcfe87c4" alt="" width="16" height="16"></span><span>pofol.works</span><span class="n">1</span></a>
+          </div>
           </div>
         </aside>
 
@@ -228,13 +336,34 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
               <a class="q-tab" href="ConsoleInbox.dc.html">종료</a>
             </nav>
             <label class="q-search">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
               <span class="sr-only">검색</span>
               <input placeholder="이름, 이메일, 내용 검색">
             </label>
+            <sc-if value="{{noticeInstall}}" hint-placeholder-val="{{false}}">
+            <div class="q-notice" role="status">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg>
+              <div class="q-notice-body">
+                <b>앱으로 설치하고 알림 받기</b>
+                <p>홈 화면에 추가하면 새 문의와 고객의 새 메시지를 휴대폰 알림으로 받을 수 있어요.</p>
+                <div class="q-notice-acts"><a class="q-btn" href="{{installHref}}">설치 방법 보기</a></div>
+              </div>
+              <button type="button" class="q-icon-btn" aria-label="안내 닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+            </div>
+            </sc-if>
+            <sc-if value="{{noticePush}}" hint-placeholder-val="{{false}}">
+            <div class="q-notice" role="status">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+              <div class="q-notice-body">
+                <b>새 문의를 알림으로 받을까요?</b>
+                <p>이 기기에서 알림을 켜면 새 문의와 고객의 새 메시지를 바로 알려 드려요.</p>
+                <div class="q-notice-acts"><button type="button" class="q-btn">알림 켜기</button><button type="button" class="q-btn ghost">나중에</button></div>
+              </div>
+            </div>
+            </sc-if>
           </div>
           <div class="q-list-body">
-            <a class="q-item" href="ConsoleInbox.dc.html" aria-current="true">
+            <a class="q-item" href="{{convHref}}" aria-current="true">
               <span class="q-av" aria-hidden="true">김</span>
               <span class="q-item-body">
                 <span class="q-item-top"><span class="who">김서연</span><span class="src">proofer.tech</span><span class="when">오후 2:14</span></span>
@@ -242,7 +371,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
                 <span class="q-item-meta">이지원</span>
               </span>
             </a>
-            <a class="q-item unread" href="ConsoleInbox.dc.html">
+            <a class="q-item unread" href="{{convHref}}">
               <span class="q-av" aria-hidden="true">박</span>
               <span class="q-item-body">
                 <span class="q-item-top"><span class="who">박도윤</span><span class="src">hravengers.co.kr</span><span class="when">오후 1:40</span></span>
@@ -250,7 +379,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
                 <span class="q-item-meta">이지원</span>
               </span>
             </a>
-            <a class="q-item" href="ConsoleInbox.dc.html">
+            <a class="q-item" href="{{convHref}}">
               <span class="q-av" aria-hidden="true">정</span>
               <span class="q-item-body">
                 <span class="q-item-top"><span class="who">정하은</span><span class="src">proofer.tech</span><span class="when">어제</span></span>
@@ -263,12 +392,14 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
 
         <section class="q-conv" aria-label="문의">
           <header class="q-conv-head">
+            <a class="q-icon-btn q-back" href="{{listHref}}" aria-label="문의 목록으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
             <h2>김서연</h2>
             <span class="q-chip success dot">이메일 확인됨</span>
+            <a class="q-icon-btn q-info-btn" href="{{infoHref}}" aria-label="고객 정보"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg></a>
             <span class="acts">
-              <button type="button" class="q-asg" aria-haspopup="listbox" aria-label="담당자 이지원, 바꾸기"><span class="q-av" aria-hidden="true" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span>이지원</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+              <button type="button" class="q-asg" aria-haspopup="listbox" aria-label="담당자 이지원, 바꾸기"><span class="q-av" aria-hidden="true" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span>이지원</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
               <details class="q-menu">
-                <summary class="q-btn outline">보류<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+                <summary class="q-btn outline">보류<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></summary>
                 <div class="q-pop">
                   <button type="button" class="q-pop-item">1시간</button>
                   <button type="button" class="q-pop-item">3시간</button>
@@ -291,10 +422,10 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
               </div>
             </div>
 
-            <div class="q-marker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>이메일 확인 · <time datetime="2026-11-27T13:55">오후 1:55</time></div>
+            <div class="q-marker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>이메일 확인 · <time datetime="2026-11-27T13:55">오후 1:55</time></div>
 
             <section class="q-memo" aria-label="내부 메모">
-              <span class="q-memo-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>내부 메모 · 이지원 <time datetime="2026-11-27T14:05">오후 2:05</time></span>
+              <span class="q-memo-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>내부 메모 · 이지원 <time datetime="2026-11-27T14:05">오후 2:05</time></span>
               <p>12월 둘째 주는 컨설팅팀 일정 확인 필요. 소개 자료는 공유 드라이브 리드 폴더에 저장함.</p>
             </section>
 
@@ -317,7 +448,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
               <textarea id="compose" rows="2" placeholder="김서연 님에게 답장"></textarea>
               <div class="q-compose-foot">
                 <span class="hint"><kbd class="q-kbd">Enter</kbd> 보내기 · <kbd class="q-kbd">Shift</kbd>+<kbd class="q-kbd">Enter</kbd> 줄바꿈 · <kbd class="q-kbd">Tab</kbd> 답장/메모 바꾸기</span>
-                <button type="button" class="q-btn" disabled>보내기</button>
+                <button type="button" class="q-btn" disabled="">보내기</button>
               </div>
             </div>
           </div>
@@ -326,18 +457,23 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
 
       <div class="q-card q-panel-card">
         <aside class="q-panel" aria-label="고객 정보">
+          <div class="q-sub-head">
+            <a class="q-icon-btn ic-back" href="{{convHref}}" aria-label="대화로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+            <h2>고객 정보</h2>
+            <a class="q-icon-btn ic-close" href="{{convHref}}" aria-label="고객 정보 닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></a>
+          </div>
           <a class="q-panel-head" href="ConsoleContactDetail.dc.html">
             <span class="q-av lg" aria-hidden="true">김</span>
             <div style="min-width: 0;">
               <strong>김서연</strong>
               <small>문의 3건 · 처음 11월 20일</small>
             </div>
-            <svg class="q-panel-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            <svg class="q-panel-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
           </a>
 
           <h3>연락처</h3>
           <dl>
-            <div class="q-kv"><dt>이메일</dt><dd><span style="display: inline-flex; align-items: center;">seoyeon@example.com<span class="q-ok-mark" role="img" aria-label="확인됨"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></span></dd></div>
+            <div class="q-kv"><dt>이메일</dt><dd><span style="display: inline-flex; align-items: center;">seoyeon@example.com<span class="q-ok-mark" role="img" aria-label="확인됨"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span></span></dd></div>
             <div class="q-kv"><dt>휴대폰</dt><dd><span class="q-none">없음</span></dd></div>
             <div class="q-kv"><dt>알림</dt><dd>이메일</dd></div>
           </dl>
@@ -357,11 +493,49 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
       </div>
     </div>
   </div>
+  <sc-if value="{{sheetInstall}}" hint-placeholder-val="{{false}}">
+  <div class="q-scrim" aria-hidden="true"></div>
+  <section class="q-dialog" role="dialog" aria-modal="true" aria-labelledby="install-title">
+    <span class="q-dialog-grab" aria-hidden="true"></span>
+    <header class="q-dialog-head"><h2 id="install-title">홈 화면에 추가하기</h2><a class="q-icon-btn" href="{{closeInstallHref}}" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></a></header>
+    <p class="q-muted">설치한 앱에서만 휴대폰 알림을 받을 수 있어요. 아이폰은 iOS 16.4 이상에서 돼요.</p>
+    <div class="q-tabs fill" role="tablist" aria-label="기기">
+      <button type="button" role="tab" class="q-tab" aria-selected="true">iPhone</button>
+      <button type="button" role="tab" class="q-tab" aria-selected="false">Android</button>
+    </div>
+    <ol class="q-steps">
+      <li><span class="q-step-n">1</span><div><b>Safari 아래쪽의 공유 버튼을 눌러 주세요</b><small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><path d="m16 6-4-4-4 4"></path><path d="M12 2v13"></path></svg>네모에서 화살표가 위로 나온 버튼이에요</small></div></li>
+      <li><span class="q-step-n">2</span><div><b>‘홈 화면에 추가’를 눌러 주세요</b><small>안 보이면 목록을 아래로 내려 주세요</small></div></li>
+      <li><span class="q-step-n">3</span><div><b>홈 화면의 quiry 앱을 열고 알림을 켜 주세요</b><small>앱에서 한 번 더 로그인해야 할 수 있어요</small></div></li>
+    </ol>
+    <a class="q-btn block" href="{{closeInstallHref}}">확인했어요</a>
+  </section>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["list","conv","info"],"default":"conv","section":"반응형"},"notice":{"editor":"enum","options":["none","install","push"],"default":"none","section":"반응형"},"sheet":{"editor":"enum","options":["none","install"],"default":"none","section":"반응형"},"compact":{"editor":null,"default":false},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  // view: 767px 이하에서 보일 한 화면(list, conv, info). 1199px 이하에서 info 는 고객 정보 서랍. 넓은 화면에서는 무시된다
+  // compact: 휴대폰 시안에서 불러올 때 링크를 휴대폰 아트보드로 잇는다
+  renderVals() {
+    const c = !!this.props.compact;
+    const notice = this.props.notice ?? 'none';
+    const sheet = this.props.sheet ?? 'none';
+    return {
+      view: this.props.view ?? 'conv',
+      noticeInstall: notice === 'install',
+      noticePush: notice === 'push',
+      sheetInstall: sheet === 'install',
+      inboxHref: c ? 'CompactInboxList.dc.html' : 'ConsoleInbox.dc.html',
+      contactsHref: c ? 'CompactContacts.dc.html' : 'ConsoleContacts.dc.html',
+      meHref: c ? 'CompactProfile.dc.html' : 'AccountMenu.dc.html',
+      convHref: c ? 'CompactInboxConv.dc.html' : 'ConsoleInbox.dc.html',
+      listHref: c ? 'CompactInboxList.dc.html' : 'ConsoleInbox.dc.html',
+      infoHref: c ? 'CompactInboxInfo.dc.html' : 'ConsoleInbox.dc.html',
+      installHref: c ? 'CompactInstallGuide.dc.html' : 'ConsoleInbox.dc.html',
+      closeInstallHref: c ? 'CompactInboxBrowser.dc.html' : 'ConsoleInbox.dc.html'
+    };
+  }
 }
 </script>
 </body>
