@@ -199,7 +199,7 @@ const authed = withMcpAuth(
     if (!tok) return undefined;
     return { token, clientId: `api_token:${tok.tokenId}`, scopes: [...tok.keys], extra: { tok } };
   },
-  { required: true },
+  { required: true, resourceMetadataPath: "/.well-known/oauth-protected-resource/api/mcp" },
 );
 
 export { authed as GET, authed as POST, authed as DELETE };
