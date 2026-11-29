@@ -6,6 +6,7 @@ import { db, must, rpc } from "./db";
 import { initialProfile } from "./avatar";
 import { signAvatar } from "./avatar-sign";
 import { accountLocale } from "./locale";
+import { recordSignupConsent } from "./legal-data";
 import type { Locale } from "./i18n";
 
 // 운영자 콘솔 공통 인증 규격(모든 콘솔 화면, 서버 액션, 콘솔 API 가 이것만 쓴다)
@@ -54,6 +55,7 @@ export async function requireAccount(wsSlug: string, next?: string): Promise<Con
     await db().from("accounts").upsert({ id: user.id, email, ...initialProfile((user.user_metadata ?? {}) as { full_name?: string; name?: string; avatar_url?: string }) },
       { onConflict: "id", ignoreDuplicates: true });
     account = must(await db().from("accounts").select(ACCOUNT_COLS).eq("id", user.id).single()) as Account;
+    await recordSignupConsent(user.id); // 가입 때 이용약관과 처리위탁 약관 판을 기록(초안 상태면 건너뜀)
   } else if (email && account.email !== email) {
     must(await db().from("accounts").update({ email }).eq("id", user.id).select("id"));
     account = { ...account, email };

@@ -1,0 +1,78 @@
+/* 정책 페이지(시안 Legal). 보드 CSS 를 .lg 아래로 옮긴 것 */
+.lg :where(b,strong){font-weight:inherit}
+.lg{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--soft:#F6F7FA;--memo:#9A6400;--memo-soft:#FFF3E0;
+  min-height:100vh;background:#fff;color:var(--ink);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15.5px;line-height:1.75;-webkit-font-smoothing:antialiased}
+.lg *{box-sizing:border-box}
+.lg :where(a){color:inherit;text-decoration:none}
+.lg :where(h1,h2,h3,p,ul,ol,table){margin:0}
+.lg a:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:4px}
+.lg .wrap{max-width:1120px;margin:0 auto;padding:0 40px}
+.lg .top{border-bottom:1px solid var(--line)}
+.lg .top .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
+.lg .top .wm{height:26px;width:auto;display:block}
+.lg .top .in{font-size:14px;color:var(--sub)}
+.lg .top .in:hover{color:var(--ink)}
+.lg .hd{padding:56px 0 0}
+.lg .eb{font-size:13.5px;color:var(--sub)}
+.lg .hd h1{margin-top:8px;font-size:40px;line-height:1.25;font-weight:700;letter-spacing:-0.035em}
+.lg .meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:14px;font-size:14px;color:var(--sub)}
+.lg .meta select{height:34px;padding:0 30px 0 12px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;color:var(--ink);appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235B6172' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.lg .tabs{display:flex;gap:28px;margin-top:36px;border-bottom:1px solid var(--line)}
+.lg .tabs a{position:relative;padding:12px 0 14px;font-size:15px;color:var(--sub)}
+.lg .tabs a:hover{color:var(--ink)}
+.lg .tabs a[aria-current]{color:var(--ink);font-weight:700}
+.lg .tabs a[aria-current]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink)}
+.lg .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:40px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.lg .sum div{padding:20px 22px 22px;background:#fff}
+.lg .sum dt{font-size:13px;color:var(--sub)}
+.lg .sum dd{margin:6px 0 0;font-size:15px;line-height:1.6}
+.lg .body{display:grid;grid-template-columns:220px minmax(0,1fr);gap:64px;padding:56px 0 120px}
+.lg .toc{position:sticky;top:24px;align-self:start;font-size:14px;line-height:1.5}
+.lg .toc p{font-size:13px;color:var(--sub);margin-bottom:10px}
+.lg .toc ol{list-style:none;padding:0;display:flex;flex-direction:column;gap:2px;counter-reset:t}
+.lg .toc a{display:block;padding:6px 10px;margin-left:-10px;border-radius:8px;color:var(--sub)}
+.lg .toc a:hover{background:var(--soft);color:var(--ink)}
+.lg .toc a[aria-current]{background:var(--ps);color:var(--p)}
+.lg article{max-width:720px}
+.lg article .lead+section{margin-top:40px}
+.lg article section+section{margin-top:56px}
+.lg article h2{font-size:21px;line-height:1.4;font-weight:700;letter-spacing:-0.02em;scroll-margin-top:24px}
+.lg article h2 .n{color:var(--sub);font-weight:400;margin-right:8px}
+.lg article :is(p,.lg ul,.lg ol,.lg .tb){margin-top:14px}
+.lg article :is(ul,.lg ol){padding-left:20px}
+.lg article li+li{margin-top:6px}
+.lg .lead{font-size:16.5px;line-height:1.75}
+.lg .tb{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.lg table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.6}
+.lg th,.lg td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.lg th{font-weight:700;font-size:13px;color:var(--sub);background:var(--soft);white-space:nowrap}
+.lg tr:last-child td{border-bottom:0}
+.lg .tbd{display:inline-block;padding:0 6px;border-radius:6px;background:var(--memo-soft);color:var(--memo);font-size:.9em;white-space:nowrap}
+.lg .note{padding:14px 16px;border-radius:12px;background:var(--soft);font-size:14.5px;color:var(--sub)}
+.lg .ft{border-top:1px solid var(--line);padding:32px 0 40px;font-size:13.5px;color:var(--sub)}
+
+@media (max-width:760px){
+.lg .wrap{padding:0 20px}
+.lg .hd{padding-top:36px}
+.lg .hd h1{font-size:30px}
+.lg .tabs{gap:20px;overflow-x:auto;scrollbar-width:none}
+.lg .tabs a{white-space:nowrap}
+.lg .sum{grid-template-columns:minmax(0,1fr)}
+.lg table{font-size:13.5px}
+.lg th,.lg td{padding:10px 12px}
+
+}
+.lg .hd .draft{margin:0 0 10px}
+.lg .hd .draft+.eb{margin-top:20px}
+.lg article ul ul{margin-top:6px}
+.lg .tbd{font-style:normal}
+.lg .top .in:focus-visible,.lg .tabs a:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:4px}
+@media (max-width:960px){
+.lg .body{grid-template-columns:minmax(0,1fr);gap:32px;padding:40px 0 80px}
+.lg .toc{position:static}
+.lg .toc ol{flex-direction:row;flex-wrap:wrap;gap:6px}
+.lg .toc a{margin-left:0;padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px}
+}
+.lg article h3{margin-top:28px;font-size:16.5px;line-height:1.5;font-weight:700;letter-spacing:-0.01em;scroll-margin-top:24px}
+.lg article :is(h2,h3)+:is(p,ul,ol,.tb){margin-top:10px}
+.lg article section>h3:first-child{margin-top:0}

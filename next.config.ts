@@ -20,7 +20,11 @@ const config: NextConfig = {
   // 로고와 내 사진 업로드(서버 액션) 본문 한도. 사진은 2MB 까지라 폼 여유를 둔다.
   experimental: { serverActions: { bodySizeLimit: "3mb" } },
   // 메일용 아바타 PNG 합성이 읽는 기본 그림을 함수 번들에 넣는다
-  outputFileTracingIncludes: { "/api/avatar/[id]": ["./public/avatars/**"] },
+  outputFileTracingIncludes: {
+    "/api/avatar/[id]": ["./public/avatars/**"],
+    // 약관 본문(마크다운)을 런타임에 읽는 페이지
+    "/terms": ["./src/legal/**"], "/terms/dpa": ["./src/legal/**"], "/privacy": ["./src/legal/**"], "/console/[ws]/settings/legal": ["./src/legal/**"],
+  },
   // 옛 주소(quiry.vercel.app)로 들어온 콘솔과 로그인만 quiry.me 로 보낸다.
   // 고객 사이트에 심어 둔 /w.js, /w/*, /api/* 와 메일에 나간 링크(/api/*)는 그대로 열린다.
   async redirects() {

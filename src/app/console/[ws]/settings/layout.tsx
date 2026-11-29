@@ -1,5 +1,6 @@
 import { requireAccount } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
+import { legalDraft } from "@/lib/legal";
 import SettingsNav from "./SettingsNav";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,8 @@ export default async function SettingsLayout({ children, params }: { children: R
       { href: "/widgets", label: t(ctx.locale, "settings.nav.widgets"), perm: "widget.read" },
       { href: "/theme", label: t(ctx.locale, "settings.nav.theme"), perm: "theme.manage" },
       { href: "/notifications", label: t(ctx.locale, "settings.nav.notifications"), perm: null },
+      // 시행일이 정해지기 전(초안)에는 숨긴다
+      ...(legalDraft() ? [] : [{ href: "/legal", label: t(ctx.locale, "settings.nav.legal"), perm: null }]),
     ] },
     { label: t(ctx.locale, "settings.nav.groupPeople"), items: [
       { href: "/members", label: t(ctx.locale, "settings.nav.members"), perm: "member.read" },

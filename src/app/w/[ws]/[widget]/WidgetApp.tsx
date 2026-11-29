@@ -17,7 +17,7 @@ type Local = { key: string; body: string; state: "sending" | "failed" };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
 type Op = { id: string; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" };
-type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean };
+type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null };
 
 // 미리보기(?preview=1) 전용 예시 데이터. 화면 안에서만 쓰고 서버로 보내지 않는다.
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
@@ -85,6 +85,14 @@ const Icon = {
 
 const KO_GREETING = ko["widget.chat.defaultGreeting"]; // theme.ts 기본값. 이 값이거나 비면 기본 인사말을 로케일대로 보인다
 const LocaleCtx = createContext<Locale>("ko");
+// 고객사 개인정보 처리방침 링크(초안 상태면 null 이라 안 보인다)
+const LegalCtx = createContext<{ name: string; url: string } | null>(null);
+function LegalLine({ className = "qw-legal" }: { className?: string }) {
+  const { t } = useT();
+  const lg = useContext(LegalCtx);
+  if (!lg) return null;
+  return <p className={className}>{t("widget.legal.notify")} <a href={lg.url} target="_blank" rel="noopener">{t("widget.legal.policy", { name: lg.name })}</a></p>;
+}
 /** 위젯 하위 컴포넌트 공통: 로케일과 t, tn 을 한 번에 */
 function useT() {
   const L = useContext(LocaleCtx);
@@ -96,7 +104,7 @@ export default function WidgetApp(props: Props) {
   const [L, setL] = useState<Locale>(props.locale);
   useEffect(() => { if (props.auto && !props.preview) setL(navigator.language?.toLowerCase().startsWith("ko") ? "ko" : "en"); }, [props.auto, props.preview]);
   useEffect(() => { document.documentElement.lang = L; }, [L]);
-  return <LocaleCtx.Provider value={L}><WidgetInner {...props} /></LocaleCtx.Provider>;
+  return <LocaleCtx.Provider value={L}><LegalCtx.Provider value={props.legal}><WidgetInner {...props} /></LegalCtx.Provider></LocaleCtx.Provider>;
 }
 
 function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme, businessHours, preview = false }: Props) {
@@ -647,6 +655,7 @@ function NotifyCard({ add, onSkip }: { add: (kind: string, value: string) => Pro
           onKeyDown={(e) => { if (e.key === "Enter" && value.trim() && !busy) save(); }} />
         <button className="qw-btn sm" disabled={!value.trim() || busy} aria-busy={busy || undefined} onClick={save}>{t("widget.notify.submit")}</button>
       </label>
+      <LegalLine />
       {err && <p className="qw-err" role="alert">{err}</p>}
       <button className="qw-link sub" style={{ alignSelf: "flex-start" }} onClick={onSkip}>{t("widget.notify.skip")}</button>
     </section>
@@ -763,6 +772,7 @@ function ContactEdit(p: { preview?: boolean; current: Identity | null; onBack: (
             aria-invalid={err ? true : undefined} onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && value.trim() && !busy) go(); }} />
         </label>
+        <LegalLine className="qw-legal form" />
         {err && <p className="qw-err" role="alert">{err}</p>}
         <button className="qw-btn block" disabled={!value.trim() || busy} aria-busy={busy || undefined} onClick={go}>{t("common.save")}</button>
       </div>

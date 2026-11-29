@@ -10,6 +10,7 @@ import {
 import { fmtShort, initial } from "@/components/console/fmt";
 import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
+import LegalNotice from "@/components/console/LegalNotice";
 import ConversationView from "@/components/console/ConversationView";
 import ContactPanel from "@/components/console/ContactPanel";
 import { ContactPanelSkeleton, ConversationSkeleton, InboxListSkeleton, Late, SideSkeleton } from "@/components/console/Skeleton";
@@ -46,6 +47,8 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
   // 링크마다 바뀐 부분만 경계를 새로 연다: 필터 열은 유지, 목록은 필터·탭·위젯·검색, 대화와 고객 패널은 선택한 문의(c)
   const listKey = JSON.stringify([filter, status, sp.w, sp.q]);
   return (
+    <div className="q-inbox-wrap">
+      <LegalNotice ctx={ctx} />
     <div className="q-inbox">
       <div className="q-card main">
         <Suspense fallback={<SideSkeleton locale={L} filters={filters.map(([, l]) => t(L, l))} />}>
@@ -83,6 +86,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
           <Panel ctx={ctx} ws={ws} sp={sp} href={href} />
         </Suspense>
       )}
+    </div>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { t } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
 import { currentUser } from "@/lib/console-auth";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
+import { legalDraft } from "@/lib/legal";
 import LoginForm from "./LoginForm";
 import "./login.css";
 
@@ -19,7 +20,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
     <div className="ln" lang={locale}>
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <a href="/" aria-label={t(locale, "landing.nav.home")}><img className="wm" src="/brand/quiry-wordmark.svg" alt="quiry" /></a>
-      <LoginForm url={process.env.SUPABASE_URL!} pk={process.env.SUPABASE_PUBLISHABLE_KEY!} next={next} locale={locale} failed={!!sp.error} />
+      <LoginForm url={process.env.SUPABASE_URL!} pk={process.env.SUPABASE_PUBLISHABLE_KEY!} next={next} locale={locale} failed={!!sp.error} legal={!legalDraft()} />
     </div>
   );
 }

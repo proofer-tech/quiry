@@ -245,3 +245,4 @@
 @media (prefers-reduced-motion:reduce){.lp .typing span{animation:none}
 .lp .faq details::details-content{transition:none}
 }
+.lp .ft nav .pv{font-weight:700;color:var(--ink)}

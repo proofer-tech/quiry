@@ -190,3 +190,8 @@ html, body { height: 100%; margin: 0; background: transparent; }
 @keyframes qw-sk-pulse { 50% { opacity: .5; } }
 @keyframes qw-sk-late { from { visibility: hidden; } to { visibility: visible; } }
 @media (prefers-reduced-motion: reduce) { .qw-sk { animation: none; } }
+.qw-legal { margin: 0; font-size: var(--q-fs-meta); line-height: 1.5; color: var(--q-ink-sub); }
+.qw-legal a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--q-ink-sub) 50%, transparent); }
+.qw-legal a:hover { color: var(--q-ink); text-decoration-color: currentColor; }
+.qw-legal.form { margin-top: -4px; }
+.qw-notify .qw-legal { margin-top: -4px; }

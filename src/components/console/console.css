@@ -656,3 +656,23 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 img.q-wl { background: var(--q-surface); }
 .q-av-sm { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; overflow: hidden; }
 .q-av-sm img { width: 100%; height: 100%; object-fit: cover; }
+
+/* 설정 > 약관과 개인정보, 받은 문의 위 약관 안내(시안 SettingsLegal) */
+.q-sech { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.q-sech h2 { font-size: 15px; }
+.q-sec.first { border-top: 0; padding-top: 0; }
+.q-docs { border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface); }
+.q-doc { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 14px 16px; border-bottom: var(--q-hair) solid var(--q-line); }
+.q-doc:last-child { border-bottom: 0; }
+.q-doc b { font-size: var(--q-fs-ui); font-weight: 400; }
+.q-doc small { grid-column: 1; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.q-doc .q-btn { grid-row: 1 / span 2; grid-column: 2; }
+.q-snip { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface-soft); }
+.q-snip h3 { margin: 0; font-size: 13px; font-weight: 400; color: var(--q-ink-sub); }
+.q-snip .q-table { font-size: 13px; }
+.q-snip .q-table td, .q-snip .q-table th { padding: 10px 12px; vertical-align: top; }
+.q-snip .q-table tbody tr:hover { background: transparent; }
+.q-legal-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 8px 8px 0 0; padding: 12px 16px; border-radius: var(--q-radius-card); background: var(--q-primary-soft); color: var(--q-ink); font-size: var(--q-fs-ui); }
+.q-legal-notice form { display: flex; gap: 8px; }
+.q-inbox-wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.q-inbox-wrap > .q-inbox { flex: 1; height: auto; }
