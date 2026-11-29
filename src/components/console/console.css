@@ -51,7 +51,7 @@
   .q-rail { grid-row: 2; flex-direction: row; align-items: stretch; gap: 0; padding: 0 0 env(safe-area-inset-bottom); background: var(--q-surface); border-top: var(--q-line-w) solid var(--q-line); }
   .qc:has(.q-hide-tabs) > .q-rail { display: none; }
   .qc:has(.q-hide-tabs) > .qc-main { padding-bottom: env(safe-area-inset-bottom); }
-  .q-rail-logo, .q-rail-spacer, .q-me, .q-rail-item[href$="/settings"] { display: none; }
+  .q-rail-logo, .q-rail-spacer, .q-me, .q-rail-doc, .q-rail-item[href$="/settings"] { display: none; }
   .q-rail-item, .q-rail-m { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: auto; height: 56px; padding: 0; border-top: 2px solid transparent; border-radius: 0; }
   .q-rail-item:hover, .q-rail-item[aria-current="page"] { background: none; }
   .q-rail-item[aria-current="page"] { border-top-color: var(--q-primary); color: var(--q-primary-hover); }
