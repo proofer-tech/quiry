@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { copyText } from "@/hooks/useCopy";
 
 // 랜딩 인터랙션과 모션. 기준 코드는 시안 Landing 보드 스크립트(componentDidMount)이고 설명은 LandingMotion 보드.
 // 라이브러리 없이 Web Animations API, IntersectionObserver, requestAnimationFrame 만 쓴다.
@@ -28,7 +29,7 @@ export default function LandingMotion() {
     const badge = $(".la.pin .b");
     let ct: ReturnType<typeof setTimeout> | undefined;
     if (copy) on(copy, "click", () => {
-      navigator.clipboard?.writeText(SNIPPET).catch(() => {});
+      void copyText(SNIPPET);
       copy.textContent = copy.dataset.done ?? "";
       copy.classList.add("done");
       anim(badge, [{ transform: "scale(0)" }, { transform: "scale(1.35)", offset: .6 }, { transform: "scale(.92)", offset: .8 }, { transform: "scale(1)" }], { duration: 520, easing: "ease-out" });

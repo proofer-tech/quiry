@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { t, type Locale } from "@/lib/i18n";
+import { useCopy } from "@/hooks/useCopy";
 
 type P = { key: string; area: string; areaLabel: string; description: string; hint: string | null };
 
@@ -13,6 +14,7 @@ export default function TokenCreate({ create, perms, locale }: { create: (name: 
   const [token, setToken] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const { copied, copy } = useCopy();
   const ORDER = ["conversation", "contact", "widget", "theme", "notification", "member", "workspace"];
   const rank = (a: string) => (ORDER.includes(a) ? ORDER.indexOf(a) : ORDER.length);
   const areas = [...new Set(perms.map((p) => p.area))].sort((a, b) => rank(a) - rank(b));
@@ -26,7 +28,7 @@ export default function TokenCreate({ create, perms, locale }: { create: (name: 
           <p className="q-note warn" role="status">{T("settings.tokens.copyNow")}</p>
           <code className="q-code">{token}</code>
           <div className="q-actions">
-            <button className="q-btn" onClick={() => navigator.clipboard?.writeText(token)}>{T("common.copy")}</button>
+            <button className="q-btn" onClick={() => copy(token)}>{copied !== null ? T("common.copied") : T("common.copy")}</button>
             <button className="q-btn outline" onClick={() => { setToken(null); setName(""); }}>{T("common.close")}</button>
           </div>
         </>
@@ -64,10 +66,11 @@ export default function TokenCreate({ create, perms, locale }: { create: (name: 
   );
 }
 
-export function CopyCmd({ text, label }: { text: string; label: string }) {
+export function CopyCmd({ text, label, copiedLabel }: { text: string; label: string; copiedLabel?: string }) {
+  const { copied, copy } = useCopy();
   return (
-    <button type="button" className="q-btn outline xs" onClick={() => navigator.clipboard?.writeText(text)}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></svg>{label}
+    <button type="button" className="q-btn outline xs" onClick={() => copy(text)}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></svg>{copied !== null && copiedLabel ? copiedLabel : label}
     </button>
   );
 }
@@ -80,6 +83,7 @@ export function OAuthClientCreate({ create, locale }: { create: (name: string, s
   const [res, setRes] = useState<{ clientId: string; secret?: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const { copied, copy } = useCopy();
   return (
     <section className="q-sec">
       <h2>{T("settings.tokens.oauthClientNew")}</h2>
@@ -90,8 +94,8 @@ export function OAuthClientCreate({ create, locale }: { create: (name: string, s
           <code className="q-code">{res.clientId}</code>
           {res.secret && <><span className="lbl">{T("settings.tokens.oauthClientSecret")}</span><code className="q-code">{res.secret}</code></>}
           <div className="q-actions">
-            <button className="q-btn" onClick={() => navigator.clipboard?.writeText(res.clientId)}>{T("settings.tokens.oauthCopyId")}</button>
-            {res.secret && <button className="q-btn" onClick={() => navigator.clipboard?.writeText(res.secret!)}>{T("settings.tokens.oauthCopySecret")}</button>}
+            <button className="q-btn" onClick={() => copy(res.clientId, "id")}>{copied === "id" ? T("common.copied") : T("settings.tokens.oauthCopyId")}</button>
+            {res.secret && <button className="q-btn" onClick={() => copy(res.secret!, "secret")}>{copied === "secret" ? T("common.copied") : T("settings.tokens.oauthCopySecret")}</button>}
             <button className="q-btn outline" onClick={() => { setRes(null); setName(""); }}>{T("common.close")}</button>
           </div>
         </>

@@ -103,7 +103,7 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
         </div>
       </header>
       <section className="q-sec">
-        <div className="q-sech"><h2>{T("settings.tokens.mcp")}</h2><CopyCmd text={cmd} label={T("settings.tokens.copyCommand")} /></div>
+        <div className="q-sech"><h2>{T("settings.tokens.mcp")}</h2><CopyCmd text={cmd} label={T("settings.tokens.copyCommand")} copiedLabel={T("common.copied")} /></div>
         <code className="q-code">{cmd}</code>
       </section>
       <TokenCreate create={create} locale={ctx.locale} perms={perms.filter((p) => ctx.can(p.key)).map((p) => ({ ...p, description: permLabel(ctx.locale, p.key, p.description), hint: permHint(ctx.locale, p.key) ?? null, areaLabel: areaLabel(ctx.locale, p.area) }))} />
