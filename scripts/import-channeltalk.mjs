@@ -3,6 +3,7 @@
 // 같은 파일을 여러 번 돌려도 (source, source_id) upsert 라 중복이 생기지 않는다.
 import { readFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
+import { restoreLines } from "./channeltalk-lines.mjs";
 
 const [chatsPath, contactsPath] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const DRY = process.argv.includes("--dry");
@@ -101,7 +102,7 @@ for (const ch of chats) {
   if (lastText) {
     const fromOp = /^Me:\s*/.test(lastText);
     msgs.push({ source: S, source_id: `${ch.channeltalk_id}:last`, conversation_id: c.data.id,
-      sender: fromOp ? "operator" : "contact", body: lastText.replace(/^Me:\s*/, "").slice(0, 8000), created_at: conv.last_message_at });
+      sender: fromOp ? "operator" : "contact", body: (restoreLines(lastText.replace(/^Me:\s*/, ""), ch.pane_text) ?? lastText.replace(/^Me:\s*/, "")).slice(0, 8000), created_at: conv.last_message_at });
   }
   if (msgs.length) {
     const m = await sb.from("messages").upsert(msgs, { onConflict: "source,source_id" });

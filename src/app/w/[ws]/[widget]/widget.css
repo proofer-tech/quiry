@@ -116,7 +116,7 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-bubbles { display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
 .qw-msg:not(.me) .qw-bubbles { align-items: flex-start; }
 .qw-msg.me .qw-bubbles { align-items: flex-end; }
-.qw-bubble { max-width: 100%; padding: 10px 14px; border-radius: var(--q-radius-bubble); background: var(--q-surface-soft); color: var(--q-ink); font-size: var(--q-fs-bubble); line-height: 1.6; white-space: pre-wrap; }
+.qw-bubble { max-width: 100%; padding: 10px 14px; border-radius: var(--q-radius-bubble); background: var(--q-surface-soft); color: var(--q-ink); font-size: var(--q-fs-bubble); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .qw-msg:not(.me) .qw-bubble:last-child { border-bottom-left-radius: 4px; }
 .qw-msg.me .qw-bubble { background: var(--q-primary); color: var(--q-on-primary); }
 .qw-msg.me .qw-bubble:last-child { border-bottom-right-radius: 4px; }
