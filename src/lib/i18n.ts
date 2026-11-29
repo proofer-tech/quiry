@@ -1345,6 +1345,8 @@ export const ko: Record<string, string> = {
   "settings.theme.radius.item": "메뉴 항목",
   // src/lib/settings/theme-validate.ts:10 | Corner radius field label and name in validation errors
   "settings.theme.radius.panel": "위젯 패널",
+  // src/lib/settings/theme-validate.ts:10 | Corner radius field label and name in validation errors
+  "settings.theme.radius.launcher": "런처 버튼",
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:296
   "settings.theme.resetDefaults": "기본값으로 되돌리기",
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:294 | {fields} is a comma-separated list of settings.validation.* items
@@ -2634,6 +2636,7 @@ export const en: Record<string, string> = {
   "settings.theme.radius.field": "Multiline inputs",
   "settings.theme.radius.item": "Menu items",
   "settings.theme.radius.panel": "Widget panel",
+  "settings.theme.radius.launcher": "Launcher button",
   "settings.theme.resetDefaults": "Reset to defaults",
   "settings.theme.saveErrors": "Check these values: {fields}",
   "settings.theme.unsavedChanges": "{count} unsaved changes",
