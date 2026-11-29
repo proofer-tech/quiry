@@ -1,0 +1,53 @@
+import { HttpError, fail } from "@/lib/widget";
+import { addEmail, authCustomer, logout, myEmails, sendCode, verifyLogin, type DeviceRef } from "@/lib/customer";
+import { clearCookies, sessionCookies } from "@/lib/customer-core";
+
+export const dynamic = "force-dynamic";
+
+type Body = Record<string, unknown>;
+const str = (v: unknown, max = 200) => (typeof v === "string" ? v.slice(0, max) : "");
+// 이 기기에서 쓴 위젯 방문자 토큰들. 로그인 때 연락처 이메일이 같은 문의만 계정에 합친다
+const devicesOf = (v: unknown): DeviceRef[] => (Array.isArray(v) ? v : []).slice(0, 20).map((d) => ({ ws: str(d?.ws), w: str(d?.w), token: str(d?.token, 4000) })).filter((d) => d.ws && d.w && d.token);
+const withCookies = (res: Response, cookies: string[]) => { for (const c of cookies) res.headers.append("Set-Cookie", c); return res; };
+const secure = (req: Request) => new URL(req.url).protocol === "https:";
+
+// 고객 계정 API(/c/ 앱용). 로그인 코드: POST login-code, login-verify. 세션: GET me, POST logout. 이메일 추가: POST email-code, email-verify
+export async function GET(req: Request, { params }: { params: Promise<{ op: string }> }) {
+  try {
+    const { op } = await params;
+    if (op !== "me") throw new HttpError(404, "not_found");
+    const s = await authCustomer(req);
+    return Response.json({ emails: await myEmails(s) });
+  } catch (e) { return fail(e); }
+}
+
+export async function POST(req: Request, { params }: { params: Promise<{ op: string }> }) {
+  try {
+    const { op } = await params;
+    const b = ((await req.json().catch(() => ({}))) ?? {}) as Body;
+    const lang = req.headers.get("accept-language");
+    switch (op) {
+      case "login-code":
+        await sendCode(str(b.email), "login", null, lang);
+        return Response.json({ ok: true });
+      case "login-verify": {
+        const r = await verifyLogin(str(b.email), str(b.code, 20), devicesOf(b.devices));
+        return withCookies(Response.json({ ok: true, merged: r.merged }), sessionCookies(r.token, secure(req)));
+      }
+      case "email-code":
+        await sendCode(str(b.email), "add", (await authCustomer(req)).accountId, lang);
+        return Response.json({ ok: true });
+      case "email-verify": {
+        const r = await addEmail(await authCustomer(req), str(b.email), str(b.code, 20), devicesOf(b.devices));
+        return Response.json({ ok: true, ...r });
+      }
+      case "logout": {
+        // 쿠키가 없거나 이미 끝난 세션이어도 쿠키는 지운다
+        const s = await authCustomer(req).catch(() => null);
+        if (s) await logout(s);
+        return withCookies(Response.json({ ok: true }), clearCookies(secure(req)));
+      }
+      default: throw new HttpError(404, "not_found");
+    }
+  } catch (e) { return fail(e); }
+}
