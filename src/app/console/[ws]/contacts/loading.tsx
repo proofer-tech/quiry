@@ -8,8 +8,8 @@ export default async function Loading() {
   const locale = isLocale(c) ? c : anonLocale((await headers()).get("accept-language"));
   return (
     <div className="q-card q-shell q-crm">
-      <aside className="q-fside" aria-hidden="true" />
-      <section className="q-res" aria-label={t(locale, "console.common.customerList")}><header className="q-res-head"><h1>{t(locale, "console.contacts.title")}</h1></header><ContactsBodySkeleton locale={locale} /></section>
+      <aside className="q-side" aria-hidden="true" />
+      <section className="q-res" aria-label={t(locale, "console.common.customerList")}><header className="q-res-head" /><ContactsBodySkeleton locale={locale} /></section>
     </div>
   );
 }

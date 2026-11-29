@@ -44,7 +44,7 @@ export default async function Contacts({ params, searchParams }: { params: Promi
 function ContactsFallback({ locale }: { locale: Locale }) {
   return (
     <div className="q-card q-shell q-crm">
-      <aside className="q-fside" aria-hidden="true" />
+      <aside className="q-side" aria-hidden="true" />
       <section className="q-res" aria-label={t(locale, "console.common.customerList")}><header className="q-res-head"><h1>{t(locale, "console.contacts.title")}</h1></header><ContactsBodySkeleton /></section>
     </div>
   );
@@ -89,33 +89,38 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   ];
 
   const Check = ({ name, value, label, n, checked, icon }: { name: string; value: string; label: string; n?: number; checked: boolean; icon?: React.ReactNode }) => (
-    <label className="q-check q-fopt"><input type="checkbox" name={name} value={value} defaultChecked={checked} />{icon}<span className="t">{label}</span>{n !== undefined && <span className="n">{n}</span>}</label>
+    <label className={`q-nav-item q-opt${checked ? " on" : ""}`}><input type="checkbox" name={name} value={value} defaultChecked={checked} />{icon}<span>{label}</span>{n !== undefined && <span className="n">{n}</span>}</label>
   );
   const Radio = ({ name, value, label, checked }: { name: string; value: string; label: string; checked: boolean }) => (
-    <label className="q-check q-fopt"><input type="radio" name={name} value={value} defaultChecked={checked} /><span className="t">{label}</span></label>
+    <label className={`q-nav-item q-opt${checked ? " on" : ""}`}><input type="radio" name={name} value={value} defaultChecked={checked} /><span>{label}</span></label>
   );
-  const Sec = ({ title, count, open, children }: { title: string; count?: number; open?: boolean; children: React.ReactNode }) => (
-    <details className="q-fsec" open={open || !!count}>
-      <summary>{title}{count ? <span className="cnt">{tn(L, "console.contacts.selectedCount", count)}</span> : null}<Icon name="chevronDown" /></summary>
-      <div className="q-fopts">{children}</div>
+  const Sec = ({ title, count, value, open, children }: { title: string; count?: number; value?: string; open?: boolean; children: React.ReactNode }) => (
+    <details className="q-side-sec" open={open || !!count}>
+      <summary className="q-side-label">{title}{value ? <span className="cnt">{value}</span> : count ? <span className="cnt">{tn(L, "console.contacts.selectedCount", count)}</span> : null}<Icon name="chevronDown" /></summary>
+      <div className="q-side-group">{children}</div>
     </details>
   );
+  const SHOWN = 4;
+  const siteItems = sites.map((s) => <Check key={s.id} name="site" value={s.id} label={s.name} checked={f.sites!.includes(s.id)} n={facet("sites", (r) => r.sites.includes(s.id))} icon={<span className="q-fav" aria-hidden="true"><SiteIcon src={s.favicon} name={s.name} /></span>} />);
+  const hiddenSelected = sites.slice(SHOWN).some((s) => f.sites!.includes(s.id));
 
   return (
     <div className="q-card q-shell q-crm">
-      <AutoForm action={base} className="q-fside">
+      <AutoForm action={base} className="q-side q-fside-form" aria-label={t(L, "console.contacts.filtersLabel")}>
         {f.view !== "all" && <input type="hidden" name="view" value={f.view} />}
         {f.sort !== "seen" && <input type="hidden" name="sort" value={f.sort} />}
-        <div className="q-fsearch">
+        <h1>{t(L, "console.contacts.title")}</h1>
+        <div>
           <label className="q-search">
             <Icon name="search" />
             <span className="sr-only">{t(L, "console.contacts.searchLabel")}</span>
             <input type="search" name="q" defaultValue={f.q ?? ""} placeholder={t(L, ctx.can("contact.pii.read") ? "console.contacts.searchPlaceholderPii" : "console.contacts.searchPlaceholder")} />
           </label>
         </div>
-        <div className="q-fbody">
+        <div className="q-side-body">
           <Sec title={t(L, "console.common.sites")} count={f.sites!.length} open>
-            {sites.map((s) => <Check key={s.id} name="site" value={s.id} label={s.name} checked={f.sites!.includes(s.id)} n={facet("sites", (r) => r.sites.includes(s.id))} icon={<SiteIcon src={s.favicon} name={s.name} />} />)}
+            {siteItems.slice(0, SHOWN)}
+            {sites.length > SHOWN && <details className="q-more-wrap" open={hiddenSelected}><summary className="q-more">{t(L, "console.contacts.moreSites", { n: sites.length - SHOWN })}</summary>{siteItems.slice(SHOWN)}</details>}
           </Sec>
           <Sec title={t(L, "console.contacts.facet.status")} count={f.status!.length} open>
             {STATUS.map(([k, l]) => <Check key={k} name="st" value={k} label={t(L, l)} checked={f.status!.includes(k)}
@@ -126,7 +131,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
               {members.map((m) => <Check key={m.id} name="who" value={m.id} label={m.name ?? m.email} checked={f.who!.includes(m.id)} n={facet("who", (r) => r.assignees.includes(m.id))} />)}
             </Sec>
           )}
-          <Sec title={t(L, "console.common.lastSeen")} count={f.seen ? 1 : 0}>
+          <Sec title={t(L, "console.common.lastSeen")} count={f.seen ? 1 : 0} value={f.seen ? lab(SEEN, f.seen) : undefined}>
             {SEEN.map(([k, l]) => <Radio key={k} name="seen" value={k} label={t(L, l)} checked={(f.seen ?? "") === k} />)}
           </Sec>
           <Sec title={t(L, "console.common.contactInfo")} count={f.contact!.length}>
@@ -136,11 +141,11 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
           <Sec title={t(L, "console.common.source")} count={f.src!.length}>
             {SRC.map(([k, l]) => <Check key={k} name="src" value={k} label={t(L, l)} checked={f.src!.includes(k)} n={facet("src", (r) => (r.source === "channeltalk" ? "channeltalk" : "widget") === k)} />)}
           </Sec>
-          <Sec title={t(L, "console.common.firstVisit")} count={f.first ? 1 : 0}>
+          <Sec title={t(L, "console.common.firstVisit")} count={f.first ? 1 : 0} value={f.first ? lab(FIRST, f.first) : undefined}>
             {FIRST.map(([k, l]) => <Radio key={k} name="first" value={k} label={t(L, l)} checked={(f.first ?? "") === k} />)}
           </Sec>
         </div>
-        <div className="q-ffoot">
+        <div className="q-side-foot">
           <Link className="q-btn outline" href={base}>{t(L, "console.contacts.reset")}</Link>
           {saved ? <button className="q-btn outline" formAction={saveSearch.bind(null, ws, chips.map((c) => c.label).join(", ") || t(L, "console.contacts.savedSearchAllName"))}>{t(L, "console.contacts.saveSearch")}</button> : <button className="q-btn">{t(L, "common.search")}</button>}
         </div>
@@ -148,7 +153,6 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
 
       <section className="q-res" aria-label={t(L, "console.common.customerList")}>
         <header className="q-res-head">
-          <h1>{t(L, "console.contacts.title")}</h1>
           <span className="q-muted q-num">{matched === total ? tn(L, "console.contacts.totalCount", total) : t(L, "console.contacts.matchedCount", { matched, total })}</span>
           <AutoForm action={base} className="end">
             {Object.entries(sp).filter(([k]) => k !== "sort").flatMap(([k, v]) => list(v).map((x, i) => <input key={`${k}${i}`} type="hidden" name={k} value={x} />))}
