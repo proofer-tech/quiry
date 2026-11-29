@@ -1,30 +1,17 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useSaveState, type SaveState } from "@/hooks/useSaveState";
+import { SaveStatus } from "@/components/console/SaveStatus";
 import { t, type Locale } from "@/lib/i18n";
 
 type Contact = { channels: string[]; delaySec: number; minIntervalSec: number; activeWindowSec: number };
 
 // 사이트 > 알림의 저장 폼 둘: 시간 기본값과 고객 발송 방법, 알림 메일. 둘 다 site-notify op 로 저장한다.
 function useSave(ws: string, siteId: string) {
-  const router = useRouter();
-  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const save = async (body: Record<string, unknown>) => {
-    setState("saving");
-    try {
-      const r = await fetch(`/api/console/${ws}/site-notify`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ site_id: siteId, ...body }) });
-      if (!r.ok) throw new Error(String(r.status));
-      setState("saved"); router.refresh();
-    } catch { setState("error"); }
-  };
-  return { state, save, reset: () => setState("idle") };
+  const { state, save, reset } = useSaveState(ws, "site-notify");
+  return { state, save: (body: Record<string, unknown>) => save({ site_id: siteId, ...body }), reset };
 }
-const Status = ({ state, L }: { state: string; L: Locale }) => (
-  <>
-    {state === "saved" && <span className="q-muted" role="status">{t(L, "common.saved")}</span>}
-    {state === "error" && <span className="q-muted" role="alert" style={{ color: "var(--q-danger)" }}>{t(L, "settings.site.notify.saveFailed")}</span>}
-  </>
-);
+const Status = ({ state, L }: { state: SaveState; L: Locale }) => <SaveStatus state={state} failKey="settings.site.notify.saveFailed" locale={L} />;
 
 export function TimingForm({ ws, siteId, contact, debounceSec, manage, locale: L }: { ws: string; siteId: string; contact: Contact; debounceSec: number; manage: boolean; locale: Locale }) {
   const { state, save, reset } = useSave(ws, siteId);

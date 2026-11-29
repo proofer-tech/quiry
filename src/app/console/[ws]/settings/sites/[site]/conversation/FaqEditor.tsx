@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useSaveState } from "@/hooks/useSaveState";
+import { SaveStatus } from "@/components/console/SaveStatus";
 import { t, type Locale } from "@/lib/i18n";
 import { FAQ_A_MAX, FAQ_MAX, FAQ_Q_MAX, type Faq } from "@/lib/widget-faq";
 
@@ -11,11 +12,10 @@ const GRIP = [[9, 6], [15, 6], [9, 12], [15, 12], [9, 18], [15, 18]];
 
 // 위젯별 FAQ 편집. 펼친 항목만 편집하고 순서는 손잡이를 끌거나 위 아래 화살표 키로 바꾼다.
 export default function FaqEditor({ ws, widgetId, initial, manage, locale }: { ws: string; widgetId: string; initial: Faq; manage: boolean; locale: Locale }) {
-  const router = useRouter();
   const [items, setItems] = useState<Faq>(initial);
   const [open, setOpen] = useState<number | null>(null);
   const [drag, setDrag] = useState<number | null>(null);
-  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const { state, save: post, reset } = useSaveState(ws, "widget-faq");
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const grips = useRef<(HTMLButtonElement | null)[]>([]);
   const focusAt = useRef<number | null>(null);
@@ -26,19 +26,11 @@ export default function FaqEditor({ ws, widgetId, initial, manage, locale }: { w
   const move = (from: number, to: number) => {
     if (to < 0 || to >= items.length || from === to) return;
     const n = [...items]; const [x] = n.splice(from, 1); n.splice(to, 0, x);
-    setItems(n); setOpen((o) => (o === from ? to : o === to ? (from < to ? to - 1 : to + 1) : o)); setState("idle");
+    setItems(n); setOpen((o) => (o === from ? to : o === to ? (from < to ? to - 1 : to + 1) : o)); reset();
   };
-  const edit = (i: number, p: Partial<Faq[number]>) => { setItems(items.map((x, j) => (j === i ? { ...x, ...p } : x))); setState("idle"); };
+  const edit = (i: number, p: Partial<Faq[number]>) => { setItems(items.map((x, j) => (j === i ? { ...x, ...p } : x))); reset(); };
 
-  async function save() {
-    setState("saving");
-    const faq = items.filter((x) => x.q.trim() || x.a.trim());
-    try {
-      const r = await fetch(`/api/console/${ws}/widget-faq`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ widget_id: widgetId, faq }) });
-      if (!r.ok) throw new Error(String(r.status));
-      setItems((await r.json()).faq); setOpen(null); setState("saved"); router.refresh();
-    } catch { setState("error"); }
-  }
+  const save = () => post<{ faq: Faq }>({ widget_id: widgetId, faq: items.filter((x) => x.q.trim() || x.a.trim()) }, (r) => { setItems(r.faq); setOpen(null); });
 
   return (
     <section className="q-sec" aria-labelledby="faq-h">
@@ -47,7 +39,7 @@ export default function FaqEditor({ ws, widgetId, initial, manage, locale }: { w
         {manage && (
           <span className="tipw q-tipr">
             <button type="button" className="q-btn outline xs" disabled={full} aria-describedby={full ? "faq-tip" : undefined}
-              onClick={() => { setItems([...items, { q: "", a: "" }]); setOpen(items.length); setState("idle"); }}>
+              onClick={() => { setItems([...items, { q: "", a: "" }]); setOpen(items.length); reset(); }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{T("settings.widgets.faqAdd")}
             </button>
             {full && <span className="tip" role="tooltip" id="faq-tip">{T("settings.widgets.faqLimit", { n: FAQ_MAX })}</span>}
@@ -76,7 +68,7 @@ export default function FaqEditor({ ws, widgetId, initial, manage, locale }: { w
                     <textarea className="q-textarea" style={{ minHeight: 96 }} value={it.a} maxLength={FAQ_A_MAX} onChange={(e) => edit(i, { a: e.target.value })} /></label>
                   <div className="q-faqrow">
                     <span className="cnt">{[...it.a].length}/{FAQ_A_MAX}</span>
-                    <button type="button" className="q-btn danger xs" onClick={() => { setItems(items.filter((_, j) => j !== i)); setOpen(null); setState("idle"); }}>
+                    <button type="button" className="q-btn danger xs" onClick={() => { setItems(items.filter((_, j) => j !== i)); setOpen(null); reset(); }}>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>{T("common.delete")}
                     </button>
                     <button type="button" className="q-btn outline xs" onClick={() => setOpen(null)}>{T("settings.widgets.faqCollapse")}</button>
@@ -97,8 +89,7 @@ export default function FaqEditor({ ws, widgetId, initial, manage, locale }: { w
       {manage && (
         <div className="q-actions">
           <button type="button" className="q-btn" disabled={state === "saving"} onClick={save}>{T("common.save")}</button>
-          {state === "saved" && <span className="q-muted" role="status">{T("common.saved")}</span>}
-          {state === "error" && <span className="q-muted" role="alert" style={{ color: "var(--q-danger)" }}>{T("settings.widgets.faqSaveFailed")}</span>}
+          <SaveStatus state={state} failKey="settings.widgets.faqSaveFailed" locale={locale} />
         </div>
       )}
     </section>
