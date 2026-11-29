@@ -39,13 +39,13 @@ export default async function SiteBasic({ params, searchParams }: { params: Prom
   const siteName = w.display_name || w.name;
   const auto = w.favicon_url ?? w.favicon;
 
+  // 서버 액션이 클로저로 잡는 값은 직렬화되어 클라이언트 컴포넌트로 넘어간다. 일반 함수(예: refresh 헬퍼)를 잡으면 렌더가 실패하므로 액션 안에서 직접 부른다
   // 서버 액션마다 로그인과 사이트 범위 권한을 다시 확인한다(site-ops 의 assertCanSite)
   async function run(op: string, body: Record<string, unknown>) {
     "use server";
     const c = await requireAccount(ws, here);
     return siteOp(c, op, { site_id: s!.id, ...body });
   }
-  const refresh = () => revalidatePath(`/console/${ws}`, "layout");
 
   async function save(f: FormData) {
     "use server";
@@ -57,7 +57,7 @@ export default async function SiteBasic({ params, searchParams }: { params: Prom
     if (!a || a.status !== 200) redirect(`${here}?e=${(a?.body as { field?: string })?.field === "privacy_url" ? "url" : "hours"}`);
     const b = await run("site-agent", { agent_source: f.get("responder"), agent_display: f.get("agent_name"), agent_avatar: f.get("agent_avatar") });
     if (!b || b.status !== 200) redirect(`${here}?e=1`);
-    refresh();
+    revalidatePath(`/console/${ws}`, "layout");
     redirect(`${here}?ok=1`);
   }
 
@@ -79,7 +79,7 @@ export default async function SiteBasic({ params, searchParams }: { params: Prom
     }
     const r = await siteOp(c, "site-basic", { site_id: s!.id, favicon_url: url });
     if (!r || r.status !== 200) return { error: t(c.locale, "common.retryFailed") };
-    refresh();
+    revalidatePath(`/console/${ws}`, "layout");
     return { url: url ?? w.favicon };
   }
 
@@ -89,7 +89,7 @@ export default async function SiteBasic({ params, searchParams }: { params: Prom
     const st = r?.status;
     if (st === 409) redirect(`${here}?e=${(r!.body as { error?: string }).error === "last_site" ? "last" : "convs"}`);
     if (st !== 200) redirect(`${here}?e=1`);
-    refresh();
+    revalidatePath(`/console/${ws}`, "layout");
     redirect(`/console/${ws}/settings`);
   }
 
