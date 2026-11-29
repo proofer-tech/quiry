@@ -9,4 +9,5 @@ public/w.js
 .shots/
 .dira
 __pycache__/
-graphify-out/cache/
+graphify-out/
+supabase/.temp/
