@@ -2,7 +2,7 @@ import "server-only";
 import { INTL_LOCALE, t as tr, tn, type Locale } from "./i18n";
 import { db, must } from "./db";
 import type { ConsoleCtx } from "./console-auth";
-import { canReadAll, canReadAny, labelOf, type Identity } from "./console-data";
+import { canReadAny, contactScope, convScope, labelOf, type Identity } from "./console-data";
 import { maskIdentity } from "./identity";
 
 // 고객 목록(검색 사이드바)과 고객 상세(CRM) 조회. 쓰기는 하지 않는다.
@@ -31,15 +31,17 @@ export type ContactQuery = {
 // 접근 가능한 문의: 전체 보기 권한이 없으면 내 담당만
 async function convsOf(ctx: ConsoleCtx, contactIds?: string[]) {
   if (!canReadAny(ctx)) return [] as Conv[];
-  let q = db().from("conversations").select("id,contact_id,status,widget_id,assignee_account_id,last_message_at,last_message_sender,created_at")
+  let q = (await convScope(ctx)).apply(db().from("conversations").select("id,contact_id,status,widget_id,assignee_account_id,last_message_at,last_message_sender,created_at"))
     .eq("workspace_id", ctx.workspace.id).limit(5000);
   if (contactIds) q = q.in("contact_id", contactIds);
-  if (!canReadAll(ctx)) q = q.eq("assignee_account_id", ctx.account.id);
   return must(await q) as Conv[];
 }
 
+// 권한 범위 안 사이트만(사이트 필터와 고객 상세의 사이트 칩)
 export async function sitesOf(ctx: ConsoleCtx) {
-  return must(await db().from("widgets").select("id,name,favicon").eq("workspace_id", ctx.workspace.id).order("key")) as SiteRef[];
+  const ids = (await convScope(ctx)).sites;
+  if (!ids.length) return [] as SiteRef[];
+  return must(await db().from("widgets").select("id,name,favicon").eq("workspace_id", ctx.workspace.id).in("id", ids).order("key")) as SiteRef[];
 }
 
 // 처음 방문: 이관한 고객은 가져온 시각이 created_at 이라, 가장 이른 문의 시각과 비교해 앞선 쪽
@@ -79,8 +81,7 @@ async function messageMatches(ctx: ConsoleCtx, q: string) {
   const s = q.replace(/[%,()]/g, "");
   const m = must(await db().from("messages").select("conversation_id").eq("workspace_id", ctx.workspace.id).ilike("body", `%${s}%`).limit(500)) as { conversation_id: string }[];
   if (!m.length) return new Set<string>();
-  let cq = db().from("conversations").select("contact_id").in("id", [...new Set(m.map((x) => x.conversation_id))]);
-  if (!canReadAll(ctx)) cq = cq.eq("assignee_account_id", ctx.account.id);
+  const cq = (await convScope(ctx)).apply(db().from("conversations").select("contact_id")).in("id", [...new Set(m.map((x) => x.conversation_id))]);
   return new Set((must(await cq) as { contact_id: string }[]).map((x) => x.contact_id));
 }
 
@@ -95,6 +96,8 @@ export const VIEWS = [
 export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
   const contacts = must(await db().from("contacts").select("id,name,source,created_at,last_seen_at").eq("workspace_id", ctx.workspace.id)
     .is("merged_into", null).limit(2000)) as { id: string; name: string | null; source: string; created_at: string; last_seen_at: string | null }[];
+  const cs = await contactScope(ctx);
+  if (cs) contacts.splice(0, contacts.length, ...contacts.filter((c) => cs.has(c.id)));
   const live = new Set(contacts.map((c) => c.id));
   const [identRows, convs] = await Promise.all([
     must(await db().from("contact_identities").select("contact_id,kind,value,verified_at").eq("workspace_id", ctx.workspace.id).limit(20000)) as { contact_id: string; kind: string; value: string; verified_at: string | null }[],
@@ -169,10 +172,10 @@ export type ConvCard = {
 export type Activity = { at: string; kind: "start" | "reply" | "notice" | "status" | "assign" | "identity" | "merge" | "edit"; text: string; sub?: string };
 
 export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf: (id: string | null) => string | null) {
+  const scope = await convScope(ctx);
   const convs = must(await (() => {
-    let q = db().from("conversations").select("id,status,widget_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,created_at,page_url")
+    const q = scope.apply(db().from("conversations").select("id,status,widget_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,created_at,page_url"))
       .eq("workspace_id", ctx.workspace.id).eq("contact_id", contactId).order("last_message_at", { ascending: false }).limit(200);
-    if (!canReadAll(ctx)) q = q.eq("assignee_account_id", ctx.account.id);
     return canReadAny(ctx) ? q : q.limit(0);
   })()) as (Conv & { last_message_preview: string | null; page_url: string | null })[];
   const convIds = convs.map((c) => c.id);

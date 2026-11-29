@@ -57,7 +57,7 @@ export default function ContactPanel({ ws, contact, currentConversation, convers
       {conversation && <>
         <h3>{t(locale, "console.contactPanel.thisConversation")}</h3>
         <dl style={{ margin: 0 }}>
-          <div className="q-kv"><dt>{t(locale, "console.common.widget")}</dt><dd>{conversation.widget ?? <span className="q-none">{t(locale, "common.none")}</span>}</dd></div>
+          <div className="q-kv"><dt>{t(locale, "console.common.site")}</dt><dd>{conversation.widget ?? <span className="q-none">{t(locale, "common.none")}</span>}</dd></div>
           <div className="q-kv"><dt>{t(locale, "console.contactPanel.startPage")}</dt><dd title={conversation.page ?? undefined}>{path(conversation.page) ?? <span className="q-none">{t(locale, "common.none")}</span>}</dd></div>
           <div className="q-kv"><dt>{t(locale, "console.contactPanel.started")}</dt><dd className="q-num">{fmtFull(conversation.startedAt, locale)}</dd></div>
           <div className="q-kv"><dt>{t(locale, "console.common.assignee")}</dt><dd>{conversation.assignee ?? <span className="q-none">{t(locale, "common.none")}</span>}</dd></div>

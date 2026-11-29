@@ -379,6 +379,7 @@ export const ko: Record<string, string> = {
   "console.common.waitingForReply": "답변 대기",
   // src/components/console/ContactPanel.tsx:59, src/app/console/[ws]/contacts/page.tsx:23, src/app/console/[ws]/contacts/page.tsx:201, src/app/console/[ws]/contacts/[id]/page.tsx:99 | Contact panel row label, source facet option, source table cell, source chip
   "console.common.widget": "위젯",
+  "console.common.site": "사이트",
   // src/components/console/ConversationView.tsx:184, src/components/console/Skeleton.tsx:61 | {enter}/{shift} are <kbd>Enter</kbd>/<kbd>Shift</kbd> elements; currently separate JSX text nodes
   "console.compose.hint": "{enter} 보내기 · {shift}+{enter} 줄바꿈",
   // src/components/console/ConversationView.tsx:184, src/components/console/Skeleton.tsx:61 | Appended after ' · ' when both reply and note are allowed; {tab} is <kbd>Tab</kbd>
@@ -628,6 +629,7 @@ export const ko: Record<string, string> = {
   "console.conversation.assigneeOption": "담당 {name}",
   // src/components/console/ConversationView.tsx:119 | Same option for the current user
   "console.conversation.assigneeOptionMe": "담당 {name} (나)",
+  "console.conversation.assigneeChange": "담당자 {name}, 바꾸기",
   // src/components/console/ConversationView.tsx:130 | Action button (status label is console.common.status.closed)
   "console.conversation.close": "종료",
   // src/components/console/ConversationView.tsx:111
@@ -669,7 +671,7 @@ export const ko: Record<string, string> = {
   // src/components/console/ConversationView.tsx:132 | {names} = other members' names joined with ', '; pick plural by the number of viewers (others.length) - code needs a {count}
   "console.conversation.viewers": "{names} 님이 보는 중",
   // src/app/console/[ws]/inbox/page.tsx:84
-  "console.inbox.allWidgets": "전체 위젯",
+  "console.inbox.allWidgets": "전체 사이트",
   // src/app/console/[ws]/inbox/loading.tsx:4, src/app/console/[ws]/inbox/page.tsx:18
   "console.inbox.filter.mine": "내 담당",
   // src/app/console/[ws]/inbox/loading.tsx:4, src/app/console/[ws]/inbox/page.tsx:18
@@ -699,7 +701,7 @@ export const ko: Record<string, string> = {
   // src/app/console/[ws]/inbox/page.tsx:125 | aria-label of the unread dot
   "console.inbox.unreadCount": "안 읽음 {count}",
   // src/app/console/[ws]/inbox/page.tsx:82 | Sidebar group label (list of widgets)
-  "console.inbox.widgetsLabel": "위젯",
+  "console.inbox.widgetsLabel": "사이트",
   // src/app/login/page.tsx:23
   "console.login.failed": "로그인하지 못했어요. 로그인 링크를 다시 받아 주세요.",
   // src/app/login/LoginForm.tsx:36
@@ -2314,6 +2316,7 @@ export const en: Record<string, string> = {
   "console.common.viewing": "Viewing",
   "console.common.waitingForReply": "Waiting for reply",
   "console.common.widget": "Widget",
+  "console.common.site": "Site",
   "console.compose.hint": "{enter} to send · {shift}+{enter} for new line",
   "console.compose.hintSwitch": "{tab} to switch between reply and note",
   "console.compose.internalNote": "Internal note",
@@ -2453,6 +2456,7 @@ export const en: Record<string, string> = {
   "console.contacts.waitingFor": "Waiting {duration}",
   "console.conversation.assigneeOption": "Assigned to {name}",
   "console.conversation.assigneeOptionMe": "Assigned to {name} (you)",
+  "console.conversation.assigneeChange": "Assignee {name}, change",
   "console.conversation.close": "Close",
   "console.conversation.emailVerified": "Email verified",
   "console.conversation.label": "Conversation",
@@ -2474,7 +2478,7 @@ export const en: Record<string, string> = {
   "console.conversation.snoozedUntil": "Snoozed · Until {date}",
   "console.conversation.viewers": "{names} are viewing",
   "console.conversation.viewers#one": "{names} is viewing",
-  "console.inbox.allWidgets": "All widgets",
+  "console.inbox.allWidgets": "All sites",
   "console.inbox.filter.mine": "Assigned to me",
   "console.inbox.filter.unread": "Unread",
   "console.inbox.filtersLabel": "Conversation filters",
@@ -2490,7 +2494,7 @@ export const en: Record<string, string> = {
   "console.inbox.title": "Inbox",
   "console.inbox.unreadCount": "{count} unread",
   "console.inbox.unreadCount#one": "{count} unread",
-  "console.inbox.widgetsLabel": "Widgets",
+  "console.inbox.widgetsLabel": "Sites",
   "console.login.failed": "Couldn't log you in. Request a new login link.",
   "console.login.google": "Log in with Google",
   "console.login.googleFailed": "Couldn't log in with Google. Get a login link by email instead.",

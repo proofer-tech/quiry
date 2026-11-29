@@ -3,6 +3,7 @@ import "server-only";
 import { db, must, rpc } from "./db";
 import type { ConsoleCtx } from "./console-auth";
 import { maskIdentity } from "./identity";
+import { accountSiteIds, canSite } from "./site-scope";
 import { t, type Locale } from "./i18n";
 
 // 콘솔 조회. 쓰기는 하지 않는다(쓰기는 /api/console 의 명령 함수 호출).
@@ -21,6 +22,46 @@ export type Identity = { kind: string; value: string; verified_at: string | null
 
 export function canReadAll(ctx: ConsoleCtx) { return ctx.can("conversation.read.all"); }
 export function canReadAny(ctx: ConsoleCtx) { return ctx.can("conversation.read.all") || ctx.can("conversation.read.assigned"); }
+
+
+// 사이트 범위: 권한 그룹의 사이트 권한은 고른 사이트에만 적용된다. 문의는 (보기 전체 권한이 있는 사이트) 또는 (내 담당이면서 담당 보기 권한이 있는 사이트)만 보인다.
+// 사이트 없는 옛 문의(widget_id null)는 모든 사이트 범위 그룹만 본다. 서버는 서비스 키라 RLS 를 건너뛰어 여기서 직접 건다.
+export type ConvScope = { any: boolean; apply: <T extends { or: (f: string) => T }>(q: T) => T; sites: string[] };
+const scopeCache = new WeakMap<ConsoleCtx, Promise<ConvScope>>();
+export function convScope(ctx: ConsoleCtx): Promise<ConvScope> {
+  let p = scopeCache.get(ctx);
+  if (!p) { p = buildScope(ctx); scopeCache.set(ctx, p); }
+  return p;
+}
+async function buildScope(ctx: ConsoleCtx): Promise<ConvScope> {
+  if (ctx.isOwner) return { any: true, apply: (q) => q, sites: await accountSiteIds(ctx, []) };
+  const part = async (key: string) => {
+    const [ids, nul] = await Promise.all([accountSiteIds(ctx, [key]), canSite(ctx, key, null)]);
+    return [ids.length ? `widget_id.in.(${ids.join(",")})` : "", nul ? "widget_id.is.null" : ""].filter(Boolean).join(",");
+  };
+  const [all, asg, sites] = await Promise.all([part("conversation.read.all"), part("conversation.read.assigned"), accountSiteIds(ctx, ["conversation.read.all", "conversation.read.assigned"])]);
+  const clauses = [all, asg ? `and(assignee_account_id.eq.${ctx.account.id},or(${asg}))` : ""].filter(Boolean);
+  if (!clauses.length) return { any: false, apply: (q) => q.or("id.is.null"), sites: [] };
+  return { any: true, apply: (q) => q.or(clauses.join(",")), sites };
+}
+
+// 고객 범위: 모든 사이트 범위의 고객 권한이 있으면 전체(null), 아니면 고른 사이트에서 문의한 고객만
+// ponytail: 문의 5000건까지만 훑는다. 더 커지면 account_site_ids 기반 rpc 로 옮긴다
+const contactCache = new WeakMap<ConsoleCtx, Promise<Set<string> | null>>();
+export function contactScope(ctx: ConsoleCtx): Promise<Set<string> | null> {
+  let p = contactCache.get(ctx);
+  if (!p) {
+    p = (async () => {
+      if (await canSite(ctx, "contact.read", null)) return null;
+      const ids = await accountSiteIds(ctx, ["contact.read"]);
+      if (!ids.length) return new Set<string>();
+      const rows = must(await db().from("conversations").select("contact_id").eq("workspace_id", ctx.workspace.id).in("widget_id", ids).limit(5000)) as { contact_id: string }[];
+      return new Set(rows.map((r) => r.contact_id));
+    })();
+    contactCache.set(ctx, p);
+  }
+  return p;
+}
 
 export async function identitiesOf(ctx: ConsoleCtx, contactIds: string[]) {
   if (!contactIds.length) return new Map<string, Identity[]>();
@@ -46,8 +87,11 @@ export type WidgetRow = {
   id: string; key: string; name: string; favicon: string | null;
   allowed_origins: string[]; favicon_origin: string | null; favicon_fetched_at: string | null;
 };
+// 권한 범위 안 사이트만
 export async function widgetsOf(ctx: ConsoleCtx) {
-  return must(await db().from("widgets").select("id,key,name,favicon,allowed_origins,favicon_origin,favicon_fetched_at").eq("workspace_id", ctx.workspace.id).order("key")) as WidgetRow[];
+  const ids = (await convScope(ctx)).sites;
+  if (!ids.length) return [] as WidgetRow[];
+  return must(await db().from("widgets").select("id,key,name,favicon,allowed_origins,favicon_origin,favicon_fetched_at").eq("workspace_id", ctx.workspace.id).in("id", ids).order("key")) as WidgetRow[];
 }
 
 export async function membersOf(ctx: ConsoleCtx) {
@@ -58,11 +102,12 @@ export async function membersOf(ctx: ConsoleCtx) {
 
 export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; status: Status; widget?: string | null; q?: string | null }) {
   if (!canReadAny(ctx)) return [] as ConvRow[];
-  let q = db().from("conversations")
-    .select("id,status,contact_id,widget_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,contacts!inner(name,merged_into),widgets(key)")
+  const scope = await convScope(ctx);
+  let q = scope.apply(db().from("conversations")
+    .select("id,status,contact_id,widget_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,contacts!inner(name,merged_into),widgets(key)"))
     .eq("workspace_id", ctx.workspace.id).eq("status", o.status)
     .order("last_message_at", { ascending: false }).limit(100);
-  if (!canReadAll(ctx) || o.filter === "mine") q = q.eq("assignee_account_id", ctx.account.id);
+  if (o.filter === "mine") q = q.eq("assignee_account_id", ctx.account.id);
   if (o.filter === "unassigned") q = q.is("assignee_account_id", null);
   if (o.filter === "unread") q = q.gt("operator_unread_count", 0);
   if (o.widget) q = q.eq("widget_id", o.widget);
@@ -74,27 +119,26 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
 }
 
 export async function counts(ctx: ConsoleCtx) {
-  const base = () => db().from("conversations").select("id", { count: "exact", head: true }).eq("workspace_id", ctx.workspace.id).eq("status", "open");
-  const all = canReadAll(ctx);
+  const scope = await convScope(ctx);
+  const base = () => scope.apply(db().from("conversations").select("id", { count: "exact", head: true })).eq("workspace_id", ctx.workspace.id).eq("status", "open");
   const [mine, every, unassigned, unread] = await Promise.all([
     base().eq("assignee_account_id", ctx.account.id),
-    all ? base() : Promise.resolve({ count: 0 }),
-    all ? base().is("assignee_account_id", null) : Promise.resolve({ count: 0 }),
-    (all ? base() : base().eq("assignee_account_id", ctx.account.id)).gt("operator_unread_count", 0),
+    base(),
+    base().is("assignee_account_id", null),
+    base().gt("operator_unread_count", 0),
   ]);
-  // 위젯별 진행 중 문의 수(내 범위 안에서)
-  let wq = db().from("conversations").select("widget_id").eq("workspace_id", ctx.workspace.id).eq("status", "open").limit(5000);
-  if (!all) wq = wq.eq("assignee_account_id", ctx.account.id);
+  // 사이트별 진행 중 문의 수(내 범위 안에서)
+  const wq = scope.apply(db().from("conversations").select("widget_id")).eq("workspace_id", ctx.workspace.id).eq("status", "open").limit(5000);
   const byWidget: Record<string, number> = {};
   for (const r of must(await wq) as { widget_id: string | null }[]) if (r.widget_id) byWidget[r.widget_id] = (byWidget[r.widget_id] ?? 0) + 1;
   return { mine: mine.count ?? 0, all: every.count ?? 0, unassigned: unassigned.count ?? 0, unread: unread.count ?? 0, byWidget };
 }
 
 export async function conversationDetail(ctx: ConsoleCtx, id: string) {
-  const c = must(await db().from("conversations").select("*").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
+  const scope = await convScope(ctx);
+  const c = must(await scope.apply(db().from("conversations").select("*")).eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
     (ConvRow & { page_url: string | null; spot: string | null; created_at: string; has_full_history: boolean; contact_last_read_at: string | null }) | null;
   if (!c) return null;
-  if (!canReadAll(ctx) && !(ctx.can("conversation.read.assigned") && c.assignee_account_id === ctx.account.id)) return null;
   const messages = must(await db().from("messages").select("id,sender_type,sender_account_id,kind,body,created_at")
     .eq("conversation_id", id).order("created_at")) as { id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; created_at: string }[];
   const contact = await contactDetail(ctx, c.contact_id);
@@ -117,12 +161,13 @@ export async function contactDetail(ctx: ConsoleCtx, contactId: string) {
     .eq("id", contactId).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
     { id: string; name: string | null; memo: string | null; external_id: string | null; last_seen_at: string | null; created_at: string; merged_into: string | null; source: string } | null;
   if (!c) return null;
+  const cs = await contactScope(ctx);
+  if (cs && !cs.has(c.id)) return null;
   const ids = (await identitiesOf(ctx, [c.id])).get(c.id) ?? [];
   const devices = must(await db().from("devices").select("id,user_agent,last_active_at,panel_open,created_at").eq("contact_id", c.id)
     .order("last_active_at", { ascending: false, nullsFirst: false }).limit(10)) as { id: string; user_agent: string | null; last_active_at: string | null; panel_open: boolean }[];
-  let convQ = db().from("conversations").select("id,status,last_message_at,last_message_preview,assignee_account_id").eq("contact_id", c.id)
+  const convQ = (await convScope(ctx)).apply(db().from("conversations").select("id,status,last_message_at,last_message_preview,assignee_account_id")).eq("contact_id", c.id)
     .order("last_message_at", { ascending: false }).limit(50);
-  if (!canReadAll(ctx)) convQ = convQ.eq("assignee_account_id", ctx.account.id);
   const conversations = canReadAny(ctx) ? (must(await convQ) as { id: string; status: string; last_message_at: string; last_message_preview: string | null }[]) : [];
   return { ...c, label: labelOf(c.name, ids, ctx.locale), identities: ids, devices, conversations };
 }
@@ -141,7 +186,8 @@ export async function listContacts(ctx: ConsoleCtx, q?: string | null) {
     if (!matchIds.length) return [];
     query = query.in("id", matchIds);
   }
-  const rows = must(await query) as { id: string; name: string | null; last_seen_at: string | null; created_at: string; source: string }[];
+  const cs = await contactScope(ctx);
+  const rows = (must(await query) as { id: string; name: string | null; last_seen_at: string | null; created_at: string; source: string }[]).filter((r) => !cs || cs.has(r.id));
   const ids = await identitiesOf(ctx, rows.map((r) => r.id));
   const convCounts = rows.length
     ? (must(await db().from("conversations").select("contact_id").in("contact_id", rows.map((r) => r.id))) as { contact_id: string }[])
@@ -159,8 +205,7 @@ export async function mergeCandidates(ctx: ConsoleCtx, contactId: string) {
 
 export async function timeline(ctx: ConsoleCtx, contactId: string) {
   if (!canReadAny(ctx)) return [];
-  let cq = db().from("conversations").select("id,status,created_at").eq("contact_id", contactId).eq("workspace_id", ctx.workspace.id);
-  if (!canReadAll(ctx)) cq = cq.eq("assignee_account_id", ctx.account.id);
+  const cq = (await convScope(ctx)).apply(db().from("conversations").select("id,status,created_at")).eq("contact_id", contactId).eq("workspace_id", ctx.workspace.id);
   const convs = must(await cq) as { id: string; status: string; created_at: string }[];
   if (!convs.length) return [];
   const msgs = must(await db().from("messages").select("id,conversation_id,sender_type,sender_account_id,kind,body,created_at")
@@ -170,7 +215,6 @@ export async function timeline(ctx: ConsoleCtx, contactId: string) {
 }
 
 export async function unreadTotal(ctx: ConsoleCtx) {
-  let q = db().from("conversations").select("id", { count: "exact", head: true }).eq("workspace_id", ctx.workspace.id).neq("status", "closed").gt("operator_unread_count", 0);
-  if (!canReadAll(ctx)) q = q.eq("assignee_account_id", ctx.account.id);
-  return (await q).count ?? 0;
+  if (!canReadAny(ctx)) return 0;
+  return (await (await convScope(ctx)).apply(db().from("conversations").select("id", { count: "exact", head: true })).eq("workspace_id", ctx.workspace.id).neq("status", "closed").gt("operator_unread_count", 0)).count ?? 0;
 }

@@ -87,6 +87,15 @@
 .q-btn.ghost:active:not(:disabled), .q-btn.danger:active:not(:disabled) { background: var(--q-surface-soft); }
 .q-btn.danger { background: transparent; color: var(--q-danger); }
 .q-btn.danger:hover { background: var(--q-danger-soft); }
+.q-btn.outline.destructive { color: var(--q-danger); box-shadow: inset 0 0 0 1px var(--q-danger); }
+.q-btn.outline.destructive:hover:not(:disabled) { background: var(--q-danger-soft); }
+.q-asg { display: inline-flex; align-items: center; gap: 8px; height: var(--q-control-sm); padding: 0 8px 0 4px; border: 0; border-radius: var(--q-radius-control); background: transparent; color: var(--q-ink); font-size: var(--q-fs-ui); cursor: pointer; transition: background var(--q-duration); }
+.q-asg:hover:not(:disabled) { background: var(--q-surface-soft); }
+.q-asg:disabled { cursor: default; }
+.q-asg .q-av { width: 28px; height: 28px; font-size: 11px; }
+.q-asg > svg { width: 16px; height: 16px; color: var(--q-ink-sub); }
+.q-pop-item.asg { display: flex; align-items: center; gap: 8px; }
+.q-pop-item.asg[aria-selected="true"] { background: var(--q-primary-soft); }
 .q-btn.danger-fill { background: var(--q-danger-fill); color: var(--q-on-primary); }
 .q-btn.danger-fill:hover { background: var(--q-danger); }
 .q-btn.icon { width: var(--q-control-sm); padding: 0; }

@@ -1,5 +1,5 @@
-import { assertCan, Forbidden, requireAccount } from "@/lib/console-auth";
-import { canReadAll } from "@/lib/console-data";
+import { assertCan, assertCanSite, Forbidden, requireAccount } from "@/lib/console-auth";
+import { contactScope, convScope } from "@/lib/console-data";
 import { db, must, rpc } from "@/lib/db";
 import { siteOp } from "@/lib/site-ops";
 import { logProcessing } from "@/lib/processing-log";
@@ -17,13 +17,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
     const ctx = await requireAccount(ws);
     const b = ((await req.json().catch(() => ({}))) ?? {}) as Body;
     const conv = uuid(b.conversation_id);
+    let convSite: string | null = null;
 
     // 대화를 다루는 요청은 그 대화를 볼 수 있어야 한다
     if (conv) {
-      const c = must(await db().from("conversations").select("workspace_id,assignee_account_id").eq("id", conv).maybeSingle()) as { workspace_id: string; assignee_account_id: string | null } | null;
-      if (!c || c.workspace_id !== ctx.workspace.id) return Response.json({ error: "not_found" }, { status: 404 });
-      if (!canReadAll(ctx) && !(ctx.can("conversation.read.assigned") && c.assignee_account_id === ctx.account.id)) throw new Forbidden("conversation.read.all");
+      // 사이트 범위와 담당 범위를 같이 건다. 범위 밖이면 없는 대화와 같게 404
+      const c = must(await (await convScope(ctx)).apply(db().from("conversations").select("id,widget_id")).eq("id", conv).eq("workspace_id", ctx.workspace.id).maybeSingle());
+      if (!c) return Response.json({ error: "not_found" }, { status: 404 });
+      convSite = (c as { widget_id: string | null }).widget_id;
     }
+    // 문의를 바꾸는 권한(답장, 메모, 담당, 상태)도 그 문의의 사이트 범위에서 판정한다
+    const canConv = (key: string) => assertCanSite(ctx, key, convSite);
 
     // 사이트 설정(site-*, widget-faq): 워크스페이스와 사이트 범위를 모두 확인한다
     const site = await siteOp(ctx, op, b);
@@ -32,7 +36,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
     switch (op) {
       case "send": {
         const kind = b.kind === "note" ? "note" : "message";
-        assertCan(ctx, kind === "note" ? "conversation.note" : "conversation.reply");
+        await canConv(kind === "note" ? "conversation.note" : "conversation.reply");
         const body = str(b.body)?.trim();
         if (!conv || !body) return Response.json({ error: "bad_request" }, { status: 400 });
         return Response.json(await rpc("cmd_operator_send", { p_account: ctx.account.id, p_conversation: conv, p_body: body, p_kind: kind }));
@@ -42,12 +46,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
         await rpc("cmd_operator_read", { p_account: ctx.account.id, p_conversation: conv });
         return Response.json({ ok: true });
       case "assign":
-        assertCan(ctx, "conversation.assign");
+        await canConv("conversation.assign");
         if (!conv) break;
         await rpc("cmd_assign", { p_account: ctx.account.id, p_conversation: conv, p_assignee: uuid(b.assignee) });
         return Response.json({ ok: true });
       case "status": {
-        assertCan(ctx, "conversation.status");
+        await canConv("conversation.status");
         const status = String(b.status);
         if (!conv || !["open", "snoozed", "closed"].includes(status)) break;
         const until = status === "snoozed" && typeof b.until === "string" ? new Date(b.until).toISOString() : null;
@@ -67,6 +71,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
         assertCan(ctx, "contact.edit");
         const id = uuid(b.contact_id);
         if (!id) break;
+        const cs = await contactScope(ctx);
+        if (cs && !cs.has(id)) return Response.json({ error: "not_found" }, { status: 404 });
         const patch: Record<string, string | null> = {};
         if ("name" in b) patch.name = str(b.name, 100)?.trim() || null;
         if ("memo" in b) patch.memo = str(b.memo, 4000) || null;
@@ -80,6 +86,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
         assertCan(ctx, "contact.merge");
         const from = uuid(b.from), into = uuid(b.into);
         if (!from || !into || from === into) break;
+        const cs = await contactScope(ctx);
+        if (cs && !(cs.has(from) && cs.has(into))) return Response.json({ error: "not_found" }, { status: 404 });
         const both = must(await db().from("contacts").select("id").eq("workspace_id", ctx.workspace.id).in("id", [from, into])) as unknown[];
         if (both.length !== 2) return Response.json({ error: "not_found" }, { status: 404 });
         // 함수가 인증된 이메일을 옮길 때 상대의 미인증 같은 이메일과 부딪힌다(contact_identities_verified_uq). 그 방향이면 뒤집어 합친다.

@@ -7,8 +7,9 @@ import { Popover } from "./Popover";
 import { t as tr, tn as trn, type Locale } from "@/lib/i18n";
 import { fmtDay, fmtFull, fmtTime, initial, tjsx } from "./fmt";
 import Icon from "./Icon";
+import Avatar from "./Avatar";
 
-type Member = { id: string; email: string; name: string | null; avatar_url: string | null };
+type Member = { id: string; email: string; name: string | null; avatar_url: string | null; avatar_animal: string | null; avatar_color: string | null };
 type Msg = { id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; created_at: string };
 type Detail = {
   conversation: { id: string; status: string; assignee_account_id: string | null; snoozed_until: string | null; page_url: string | null; spot: string | null; created_at: string; has_full_history: boolean; source: string; operator_unread_count: number; contact_last_read_at: string | null };
@@ -80,6 +81,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
     ...detail.messages.map((m) => ({ at: m.created_at, msg: m })),
     ...(detail.notices ?? []).map((n) => ({ at: n.sent_at, notice: { kind: n.kind } })),
   ].sort((a, b) => a.at.localeCompare(b.at));
+  const cur = members.find((m) => m.id === c.assignee_account_id) ?? null;
   const who = detail.contact?.label ?? t("console.common.customer");
   // 같은 보낸 사람의 일반 메시지가 5분 안에 이어지면 한 묶음이다. 이벤트 줄, 메모, 날짜 구분이 끼면 끊긴다.
   type Item =
@@ -114,12 +116,20 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
         {c.status === "snoozed" && <span className="q-chip dot">{t("console.conversation.snoozedUntil", { date: fmtFull(c.snoozed_until, locale) })}</span>}
         {c.status === "closed" && <span className="q-chip dot">{t("console.common.status.closed")}</span>}
         <span className="acts">
-          <label className="sr-only" htmlFor={`assignee-${c.id}`}>{t("console.common.assignee")}</label>
-          <select id={`assignee-${c.id}`} className="q-input sm" style={{ maxWidth: 160 }} value={c.assignee_account_id ?? ""} disabled={!perms.assign || acting} aria-busy={acting && actKey === "assign"}
-            onChange={(e) => act("assign", "assign", { assignee: e.target.value || null })}>
-            <option value="">{t("console.common.unassigned")}</option>
-            {members.map((m) => <option key={m.id} value={m.id}>{t(m.id === me ? "console.conversation.assigneeOptionMe" : "console.conversation.assigneeOption", { name: m.name ?? m.email })}</option>)}
-          </select>
+          <Popover className="q-menu" summary={<summary className="q-asg" role="button" aria-haspopup="listbox" aria-disabled={!perms.assign || acting} aria-busy={acting && actKey === "assign"}
+            aria-label={t("console.conversation.assigneeChange", { name: cur ? cur.name ?? cur.email : t("console.common.unassigned") })}
+            onClick={(e) => { if (!perms.assign || acting) e.preventDefault(); }}>
+            {cur ? <Avatar who={cur} label={cur.name ?? cur.email} /> : <span className="q-av" aria-hidden="true" />}
+            <span>{cur ? cur.name ?? cur.email : t("console.common.unassigned")}</span><Icon name="chevronDown" /></summary>}>
+            <div className="q-pop" role="listbox">
+              <button type="button" role="option" aria-selected={!c.assignee_account_id} className="q-pop-item asg" onClick={() => act("assign", "assign", { assignee: null })}>{t("console.common.unassigned")}</button>
+              {members.map((m) => (
+                <button key={m.id} type="button" role="option" aria-selected={m.id === c.assignee_account_id} className="q-pop-item asg" onClick={() => act("assign", "assign", { assignee: m.id })}>
+                  <Avatar who={m} label={m.name ?? m.email} /><span>{t(m.id === me ? "console.conversation.assigneeOptionMe" : "console.conversation.assigneeOption", { name: m.name ?? m.email })}</span>
+                </button>
+              ))}
+            </div>
+          </Popover>
           {perms.status && c.status !== "closed" && (
             <Popover className="q-menu" summary={<summary className="q-btn outline" aria-busy={acting && actKey === "snooze"}>{t("console.conversation.snooze")}<Icon name="chevronDown" /></summary>}>
               <div className="q-pop">
@@ -129,7 +139,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
           )}
           {perms.status && (c.status === "closed"
             ? <button className="q-btn outline" disabled={acting} aria-busy={acting && actKey === "open"} onClick={() => act("open", "status", { status: "open" })}>{t("console.conversation.reopen")}</button>
-            : <button className="q-btn outline" disabled={acting} aria-busy={acting && actKey === "closed"} onClick={() => act("closed", "status", { status: "closed" })}>{t("console.conversation.close")}</button>)}
+            : <button className="q-btn outline destructive" disabled={acting} aria-busy={acting && actKey === "closed"} onClick={() => act("closed", "status", { status: "closed" })}>{t("console.conversation.close")}</button>)}
         </span>
         {others.length > 0 && <p className="sub">{trn(locale, "console.conversation.viewers", others.length, { names: others.map(nameOf).join(", ") })}</p>}
       </header>
