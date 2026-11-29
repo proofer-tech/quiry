@@ -49,8 +49,12 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   const email = contact.identities.filter((i) => i.kind === "email");
   const phone = contact.identities.filter((i) => i.kind !== "email");
 
+  const shortDate = (iso: string, l: typeof L) => { const d = new Date(iso); return l === "ko" ? `${d.getMonth() + 1}. ${d.getDate()}` : d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); };
+  const OkMark = ({ id, label, tip }: { id: string; label: string; tip: string }) => (
+    <span className="q-ok-mark" role="img" tabIndex={0} aria-label={label} aria-describedby={id}><span className="q-tip" role="tooltip" id={id}>{tip}</span><Icon name="check" /></span>
+  );
   const Ident = ({ list }: { list: typeof contact.identities }) => list.length ? (
-    <>{list.map((i, n) => <span key={n} className="q-ident">{i.display}{i.verified_at && <span className="q-ok-mark" aria-label={t(L, "console.common.verified")}><Icon name="check" /></span>}</span>)}</>
+    <>{list.map((i, n) => <span key={n} className="q-ident">{i.display}{i.verified_at && <OkMark id={`okm-${n}`} label={t(L, "console.common.verified")} tip={i.verified_at ? t(L, "console.contactDetail.verifiedTip", { date: shortDate(i.verified_at, L) }) : t(L, "console.contactDetail.verifiedTipNoDate")} />}</span>)}</>
   ) : <span className="q-none">{t(L, "common.none")}</span>;
   const Row = ({ icon, label, children }: { icon: React.ComponentProps<typeof Icon>["name"]; label: string; children: React.ReactNode }) => (
     <div className="q-ckv"><span className="ic" aria-hidden="true"><Icon name={icon} /></span><dt>{label}</dt><dd>{children}</dd></div>

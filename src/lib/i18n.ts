@@ -373,6 +373,9 @@ export const ko: Record<string, string> = {
   "console.common.userId": "회원 ID",
   // src/components/console/ContactPanel.tsx:25, src/app/console/[ws]/contacts/[id]/page.tsx:46, src/app/console/[ws]/contacts/page.tsx:22 | aria-label of the check mark next to a verified identity; contact-info facet option
   "console.common.verified": "확인됨",
+  // src/app/console/[ws]/contacts/[id]/page.tsx | Tooltip on the green check next to a verified email; {date} is the verified date (M. D)
+  "console.contactDetail.verifiedTip": "확인 코드로 확인한 이메일 · {date}",
+  "console.contactDetail.verifiedTipNoDate": "확인 코드로 확인한 이메일",
   // src/components/console/ContactPanel.tsx:74, src/app/console/[ws]/contacts/[id]/page.tsx:87, src/app/console/[ws]/contacts/[id]/page.tsx:128 | Live chip: customer has the widget open right now
   "console.common.viewing": "보는 중",
   // src/app/console/[ws]/contacts/page.tsx:19, src/lib/crm-data.ts:91 | Status facet option and quick view: open conversation whose last message is from the customer
@@ -2371,6 +2374,8 @@ export const en: Record<string, string> = {
   "console.common.unnamedCustomer": "Unnamed customer",
   "console.common.userId": "User ID",
   "console.common.verified": "Verified",
+  "console.contactDetail.verifiedTip": "Email verified by code · {date}",
+  "console.contactDetail.verifiedTipNoDate": "Email verified by code",
   "console.common.viewing": "Viewing",
   "console.common.waitingForReply": "Waiting for reply",
   "console.common.widget": "Widget",
