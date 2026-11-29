@@ -696,3 +696,6 @@ img.q-wl { background: var(--q-surface); }
 .q-faqed .lb { font-size: 12px; color: var(--q-ink-sub); }
 .q-faqrow { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .q-faqrow .cnt { margin-right: auto; font-size: 12px; color: var(--q-ink-sub); }
+
+.q-conv-count { display: inline-flex; align-items: center; gap: 10px; }
+.q-conv-count .q-conv-total { min-width: 28px; font-variant-numeric: tabular-nums; }

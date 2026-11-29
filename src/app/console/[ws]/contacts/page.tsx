@@ -198,7 +198,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                         </Link>
                       </td>
                       <td><span className="q-favs">{r.sites.map((s) => siteOf.get(s)).filter(Boolean).map((s) => <span key={s!.id} title={s!.name}><SiteIcon src={s!.favicon} name={s!.name} /></span>)}</span></td>
-                      <td>{r.open > 0 ? <span className="q-chip brand dot">{tn(L, "console.contacts.openCount", r.open)}</span> : r.total > 0 ? <span className="q-muted">{r.snoozed ? tn(L, "console.contacts.snoozedCount", r.snoozed) : tn(L, "console.contacts.closedCount", r.closed)}</span> : <span className="q-none">{t(L, "common.none")}</span>}{r.total > r.open && r.open > 0 && <span className="q-muted q-num"> / {r.total}</span>}</td>
+                      <td>{r.total > 0 ? <span className="q-conv-count"><span className="q-conv-total">{tn(L, "console.contacts.convCount", r.total)}</span>{r.open + r.snoozed > 0 ? <span className="q-chip brand dot">{tn(L, "console.contacts.openCount", r.open + r.snoozed)}</span> : <span className="q-muted">{t(L, "console.contacts.allClosed")}</span>}</span> : <span className="q-none">{t(L, "common.none")}</span>}</td>
                       <td className="q-num">{r.waitingSince ? <span className="q-wait">{t(L, "console.contacts.waitingFor", { duration: fmtDuration(Date.now() - Date.parse(r.waitingSince), L) })}</span> : r.lastConvAt ? fmtShort(r.lastConvAt, L) : <span className="q-none">{t(L, "common.none")}</span>}</td>
                       <td className="q-num">{r.last_seen_at ? fmtShort(r.last_seen_at, L) : <span className="q-none">{t(L, "common.none")}</span>}</td>
                       <td className="q-num">{fmtShort(r.firstSeen, L)}</td>

@@ -540,7 +540,8 @@ export const ko: Record<string, string> = {
   // src/app/console/[ws]/contacts/page.tsx:176
   "console.contacts.clearAll": "모두 지우기",
   // src/app/console/[ws]/contacts/page.tsx:197
-  "console.contacts.closedCount": "종료 {count}",
+  "console.contacts.allClosed": "모두 종료",
+  "console.contacts.convCount": "{count}건",
   // src/app/console/[ws]/contacts/page.tsx:22 | Facet option and chip
   "console.contacts.contactFacet.hasEmail": "이메일 있음",
   // src/app/console/[ws]/contacts/page.tsx:22
@@ -2380,8 +2381,9 @@ export const en: Record<string, string> = {
   "console.contacts.chip.site": "Site: {name}",
   "console.contacts.chip.source": "Source: {source}",
   "console.contacts.clearAll": "Clear all",
-  "console.contacts.closedCount": "{count} closed",
-  "console.contacts.closedCount#one": "{count} closed",
+  "console.contacts.allClosed": "All closed",
+  "console.contacts.convCount": "{count}",
+  "console.contacts.convCount#one": "{count}",
   "console.contacts.contactFacet.hasEmail": "Has email",
   "console.contacts.contactFacet.hasMobile": "Has mobile",
   "console.contacts.deleteSavedSearch": "Delete {name}",
