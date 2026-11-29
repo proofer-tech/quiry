@@ -69,6 +69,8 @@ export default async function ConsoleLayout({ children, params }: { children: Re
         <NavLink href={`${base}/contacts`} label={t(L, "console.contacts.title")} icon="contacts" locale={L} />
         <div className="q-rail-spacer" />
         <NavLink href={`${base}/settings`} label={t(L, "console.shell.settings")} icon="settings" locale={L} />
+        {/* 767 이하: 계정 메뉴 대신 내 정보로 바로 이동하는 탭(CSS 로 그 폭에서만 보인다) */}
+        <NavLink href={`${base}/settings/profile`} match={`${base}/settings`} label={t(L, "console.shell.profile")} locale={L} mobile><Avatar who={ctx.account} label={me} /></NavLink>
         <Popover className="q-me" summary={<summary aria-label={t(L, "console.shell.accountButton", { name: me })} aria-haspopup="menu">
             <Avatar who={ctx.account} label={me} />
           </summary>}>

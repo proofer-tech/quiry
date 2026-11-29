@@ -42,6 +42,22 @@
 .q-pop { position: absolute; z-index: 20; min-width: 220px; padding: 6px; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); box-shadow: var(--q-shadow-pop); display: flex; flex-direction: column; gap: 2px; }
 .q-me .q-pop { left: 44px; bottom: 0; width: 280px; padding: 8px; gap: 2px; }
 .q-me summary[aria-expanded="true"], .q-me[open] > summary { box-shadow: 0 0 0 2px var(--q-surface), 0 0 0 4px var(--q-primary-soft); }
+.q-rail-label, .q-rail-m { display: none; }
+/* 767 이하: 같은 nav 가 아래 탭이 된다. 페이지 안에 .q-hide-tabs 요소가 있으면 탭이 숨는다(받은 문의 conv/info, 고객 필터 서랍). */
+@media (max-width: 767px) {
+  .qc { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .qc-main { grid-row: 1; padding: 8px; }
+  .q-rail { grid-row: 2; flex-direction: row; align-items: stretch; gap: 0; padding: 0 0 env(safe-area-inset-bottom); background: var(--q-surface); border-top: var(--q-line-w) solid var(--q-line); }
+  .qc:has(.q-hide-tabs) > .q-rail { display: none; }
+  .qc:has(.q-hide-tabs) > .qc-main { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .q-rail-logo, .q-rail-spacer, .q-me, .q-rail-item[href$="/settings"] { display: none; }
+  .q-rail-item, .q-rail-m { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: auto; min-height: 44px; height: auto; padding: 6px 0; border-top: 2px solid transparent; border-radius: 0; }
+  .q-rail-item:hover, .q-rail-item[aria-current="page"] { background: none; }
+  .q-rail-item[aria-current="page"] { border-top-color: var(--q-primary); color: var(--q-primary-hover); }
+  .q-rail-label { display: block; font-size: 11px; line-height: 1.2; }
+  .q-rail-item .q-av { width: 20px; height: 20px; font-size: 10px; }
+  .q-rail-dot { top: 6px; right: calc(50% - 18px); }
+}
 .q-me-head { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; }
 .q-me-who { display: flex; flex-direction: column; min-width: 0; }
 .q-me-who b { font-size: 15px; font-weight: 700; }

@@ -6,13 +6,15 @@ import { t, type Locale } from "@/lib/i18n";
 import Icon from "./Icon";
 
 // 아이콘 레일 항목. 안 읽은 문의는 숫자 대신 파랑 점(경보 빨강을 쓰지 않는다), 개수는 접근성 이름에 넣는다.
-export default function NavLink({ href, label, icon, unread, locale = "ko" }: { href: string; label: string; icon: string; unread?: number; locale?: Locale }) {
+// 767 이하에서는 같은 nav 가 아래 탭이 되어 아이콘 아래에 이름(.q-rail-label)이 보인다. mobile: 그 폭에서만 보이는 항목.
+export default function NavLink({ href, label, icon, unread, locale = "ko", match = href, mobile, children }: { href: string; label: string; icon?: string; unread?: number; locale?: Locale; match?: string; mobile?: boolean; children?: React.ReactNode }) {
   const path = usePathname();
-  const on = path === href || path.startsWith(href + "/");
+  const on = path === match || path.startsWith(match + "/");
   const name = unread ? t(locale, "console.shell.navUnread", { label, count: unread }) : label;
   return (
-    <Link href={href} className="q-rail-item" title={name} aria-label={name} aria-current={on ? "page" : undefined}>
-      <Icon name={icon} />
+    <Link href={href} className={mobile ? "q-rail-item q-rail-m" : "q-rail-item"} title={name} aria-label={name} aria-current={on ? "page" : undefined}>
+      {children ?? <Icon name={icon ?? ""} />}
+      <span className="q-rail-label" aria-hidden="true">{label}</span>
       {unread ? <span className="q-rail-dot" aria-hidden="true" /> : null}
     </Link>
   );
