@@ -12,6 +12,7 @@ import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
 import LegalNotice from "@/components/console/LegalNotice";
 import ConversationView from "@/components/console/ConversationView";
+import InstallNotice from "@/components/console/InstallNotice";
 import ContactPanel from "@/components/console/ContactPanel";
 import { ContactPanelSkeleton, ConversationSkeleton, InboxListSkeleton, Late, SideSkeleton } from "@/components/console/Skeleton";
 
@@ -74,6 +75,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
                 <input key={sp.q ?? ""} name="q" defaultValue={sp.q ?? ""} placeholder={t(L, "console.inbox.searchPlaceholder")} />
               </label>
             </form>
+            <InstallNotice ws={ws} locale={L} vapidPublicKey={process.env.VAPID_PUBLIC_KEY ?? null} />
           </div>
           <Suspense key={listKey} fallback={<Late><InboxListSkeleton locale={L} /></Late>}>
             <List ctx={ctx} sp={sp} filter={filter} status={status} href={href} />

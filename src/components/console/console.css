@@ -397,6 +397,30 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 
 /* 좁은 화면: 고객 패널, 필터 열 순서로 접는다 */
 .q-drawer-head, .q-back, .q-info-btn { display: none; }
+/* 설치/알림 안내와 홈 화면 추가 다이얼로그(767 이하에서는 아래 붙음) */
+.q-notice { display: flex; gap: 12px; align-items: flex-start; padding: 12px 8px 12px 14px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface-soft); }
+.q-notice > svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--q-primary); }
+.q-notice-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.q-notice-body b { font-weight: 700; }
+.q-notice-body p { font-size: var(--q-fs-help); color: var(--q-ink-sub); }
+.q-notice-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.q-icon-btn { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border: 0; border-radius: var(--q-radius-control); background: none; color: var(--q-ink-sub); cursor: pointer; }
+.q-icon-btn:hover { background: var(--q-surface-soft); color: var(--q-ink); }
+.q-icon-btn svg { width: 20px; height: 20px; }
+.q-notice > .q-icon-btn { margin-top: -4px; }
+.q-btn.block { width: 100%; justify-content: center; }
+.q-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(11, 16, 32, .4); }
+.q-dialog { position: fixed; z-index: 41; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100% - 32px)); display: flex; flex-direction: column; gap: 16px; padding: 20px 24px 24px; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); box-shadow: var(--q-shadow-pop); }
+.q-dialog-grab { display: none; width: 36px; height: 4px; margin: 0 auto -4px; border-radius: 2px; background: var(--q-line); }
+.q-dialog-head { display: flex; align-items: center; gap: 8px; }
+.q-dialog-head h2 { flex: 1; font-size: 20px; }
+.q-dialog-head .q-icon-btn { margin-right: -8px; }
+.q-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.q-steps li { display: flex; gap: 12px; align-items: flex-start; }
+.q-step-n { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--q-primary-soft); color: var(--q-primary-hover); font-size: var(--q-fs-meta); font-weight: 700; font-variant-numeric: tabular-nums; }
+.q-steps b { display: block; font-weight: 700; }
+.q-steps small { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: var(--q-fs-help); color: var(--q-ink-sub); }
+.q-steps small svg { width: 16px; height: 16px; flex: none; color: var(--q-ink); }
 @media (max-width: 1199px) {
   /* 고객 패널 열은 숨고, 대화 머리의 고객 정보 버튼이 오른쪽 360px 서랍으로 같은 패널을 연다(panel=contact) */
   .q-inbox > .q-panel-card { display: none; }
@@ -432,6 +456,9 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
   .qc:has(.q-inbox:not([data-view="list"])) .q-rail { display: none; }
   .q-list { border-right: 0; }
   .q-list-head .q-tab { min-height: 44px; }
+  .q-notice .q-btn { height: 40px; }
+  .q-dialog { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: auto; padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); border-bottom: 0; border-radius: 16px 16px 0 0; }
+  .q-dialog-grab { display: block; }
   .q-list-head .q-search { height: 44px; }
   .q-list-head .q-search input { font-size: 16px; }
   .q-inbox[data-view="info"] > .q-panel-card { width: auto; left: 0; border-width: 0; box-shadow: none; padding-bottom: env(safe-area-inset-bottom); }
