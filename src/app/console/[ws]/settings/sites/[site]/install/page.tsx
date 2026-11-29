@@ -9,6 +9,7 @@ import { firstConcreteOrigin, refreshFavicon } from "@/lib/favicon";
 import { baseUrl } from "@/lib/base-url";
 import { t } from "@/lib/i18n";
 import { done } from "@/lib/settings";
+import PageAddress from "./PageAddress";
 import CopyButton from "../../../widgets/CopyButton";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export default async function InstallTab({ params, searchParams }: { params: Pro
   const ctx = await requireAccount(ws, here);
   const s = (await visibleSites(ctx)).find((x) => x.key === site);
   if (!s) notFound();
-  const w = must(await db().from("widgets").select("allowed_origins,identity_secret").eq("id", s.id).eq("workspace_id", ctx.workspace.id).single()) as { allowed_origins: string[]; identity_secret: string };
+  const w = must(await db().from("widgets").select("allowed_origins,identity_secret,page_slug,app_listed").eq("id", s.id).eq("workspace_id", ctx.workspace.id).single()) as { allowed_origins: string[]; identity_secret: string; page_slug: string | null; app_listed: boolean };
   const manage = await canSite(ctx, "site.manage", s.id);
   const T = (k: string) => t(ctx.locale, k);
 
@@ -33,6 +34,17 @@ export default async function InstallTab({ params, searchParams }: { params: Pro
     if (r?.status !== 200) redirect(`${here}?e=1`);
     const o = firstConcreteOrigin(raw.split(/[\s,]+/).filter(Boolean)); // 허용 도메인이 바뀌었을 수 있으니 파비콘을 다시 받는다
     if (o) after(() => refreshFavicon({ id: s!.id }, o, true));
+    done(ws, `sites/${site}/install`);
+    redirect(`${here}?ok=1`);
+  }
+
+  async function savePage(f: FormData) {
+    "use server";
+    const c = await requireAccount(ws, here);
+    const r = await siteOp(c, "site-page", { site_id: s!.id, page_slug: String(f.get("page_slug") ?? "").slice(0, 60), app_listed: f.get("app_listed") === "on" });
+    if (r?.status === 409) redirect(`${here}?e=slug`);
+    if (r?.status === 400) redirect(`${here}?e=slugbad`);
+    if (r?.status !== 200) redirect(`${here}?e=1`);
     done(ws, `sites/${site}/install`);
     redirect(`${here}?ok=1`);
   }
@@ -54,12 +66,23 @@ export default async function InstallTab({ params, searchParams }: { params: Pro
   return (
     <div style={{ maxWidth: 760, minWidth: 0 }}>
       {msg && <p className="q-flash" role="status">{msg}</p>}
-      {sp.e && <p className="q-flash err" role="alert">{T("common.retryFailed")}</p>}
+      {sp.e && <p className="q-flash err" role="alert">{sp.e === "slug" ? T("settings.widgets.slugTaken") : sp.e === "slugbad" ? T("settings.widgets.slugBad") : T("common.retryFailed")}</p>}
       <section className="q-sec" style={{ borderTop: 0, paddingTop: 0 }}>
         <div className="q-sech"><h2>{T("settings.widgets.installCode")}</h2><CopyButton className="q-btn outline xs" label={T("settings.widgets.copyCode")} locale={ctx.locale} text={installCode} /></div>
         <code className="q-code">{installCode}</code>
         <p className="q-muted">{T("settings.widgets.pageUrl")} <a className="q-link" href={`${BASE}/w/${ws}/${site}`} target="_blank" rel="noreferrer">{`${BASE}/w/${ws}/${site}`}</a></p>
       </section>
+
+      <form action={savePage} className="q-sec">
+        <div className="q-sech"><h2>{T("settings.widgets.contactPage")}</h2>{w.page_slug && <span className="q-chip success dot">{T("settings.widgets.contactPageLive")}</span>}</div>
+        <div className="q-frow"><label className="lbl" htmlFor="cp-slug">{T("settings.widgets.slugLabel")}</label>
+          <PageAddress slug={w.page_slug ?? ""} origin={BASE} locale={ctx.locale} disabled={!manage} />
+        </div>
+        <div className="q-frow top"><span className="lbl">{T("settings.widgets.appLabel")}</span>
+          <label className="q-check"><input type="checkbox" name="app_listed" defaultChecked={w.app_listed} disabled={!manage} />{T("settings.widgets.appListed")}</label>
+        </div>
+        {manage && <div className="q-actions"><button className="q-btn">{T("common.save")}</button>{w.page_slug && <a className="q-link end" href={`${BASE}/c/${w.page_slug}`} target="_blank" rel="noreferrer">{T("settings.widgets.pagePreview")}</a>}</div>}
+      </form>
 
       <form action={saveOrigins} className="q-sec">
         <h2>{T("settings.widgets.allowedDomains")}</h2>

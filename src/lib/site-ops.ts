@@ -32,6 +32,14 @@ const SPECS: Record<string, { perm: string; spec: S.Spec; cols?: Record<string, 
   "site-origins": { perm: SITE_KEY, spec: { allowed_origins: S.parseOrigins } },
 };
 
+// /c/ 아래 고정 경로와 겹치지 않는 주소. 빈 문자열은 "주소는 그대로", 형식이 틀리면 null
+const RESERVED_SLUGS = new Set(["services", "me", "verify", "new", "last", "sw", "api", "manifest"]);
+export const pageSlug = (v: unknown): string | null => {
+  const x = typeof v === "string" ? v.trim().toLowerCase() : "";
+  if (!x) return "";
+  return /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(x) && !RESERVED_SLUGS.has(x) ? x : null;
+};
+
 async function patchSite(ctx: ConsoleCtx, id: string, patch: Record<string, unknown>, fields: string[]): Promise<SiteResult> {
   const w = await db().from("widgets").update(patch).eq("id", id).eq("workspace_id", ctx.workspace.id).select("id").maybeSingle();
   if (w.error) throw w.error;
@@ -51,13 +59,14 @@ export async function siteOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
     if (!key || !name || !origins) return err(400, "bad_request");
     const r = await db().from("widgets").insert({ workspace_id: ctx.workspace.id, key, name, display_name: name, allowed_origins: origins }).select("id").single();
     if (r.error) return err(r.error.code === "23505" ? 409 : 500, r.error.code === "23505" ? "duplicate_key" : "server_error");
+    if (pageSlug(key)) await rpc("set_page_slug", { p_ws: ctx.workspace.id, p_widget: r.data.id, p_slug: key }).catch(() => null); // 겹치면 비워 두고 설치 탭에서 정한다
     await rpc("emit_event", { p_ws: ctx.workspace.id, p_type: "widget.created", p_agg_type: "widget", p_agg_id: r.data.id,
       p_actor: { type: "operator", id: ctx.account.id }, p_payload: { widget_id: r.data.id, key, name, visibility: "internal" } });
     return ok({ id: r.data.id, key });
   }
 
   const spec = SPECS[op];
-  if (!spec && !["widget-faq", "site-delete", "site-identity-rotate", "site-theme"].includes(op)) return null;
+  if (!spec && !["widget-faq", "site-page", "site-delete", "site-identity-rotate", "site-theme"].includes(op)) return null;
   if (!id) return err(400, "bad_request");
   const perm = op === "site-theme" ? "site.design" : spec?.perm ?? SITE_KEY;
   await assertCanSite(ctx, perm, id);
@@ -74,6 +83,17 @@ export async function siteOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
     if (!faq) return err(400, "bad_request");
     const r = await patchSite(ctx, id, { faq }, ["faq"]);
     return r.status === 200 ? ok({ faq }) : r;
+  }
+  if (op === "site-page") {
+    // 문의 페이지: 주소(전체에서 유일, 예전 주소는 별칭으로 남음)와 quiry 앱 문의함 표시
+    const slug = pageSlug(b.page_slug), listed = b.app_listed;
+    if (slug === null || typeof listed !== "boolean") return err(400, "bad_request");
+    if (slug) {
+      const r = await rpc<string>("set_page_slug", { p_ws: ctx.workspace.id, p_widget: id, p_slug: slug });
+      if (r === "taken") return err(409, "slug_taken");
+      if (r !== "ok") return err(404, "not_found");
+    }
+    return patchSite(ctx, id, { app_listed: listed }, slug ? ["page_slug", "app_listed"] : ["app_listed"]);
   }
   if (op === "site-identity-rotate") return patchSite(ctx, id, { identity_secret: randomBytes(32).toString("hex") }, ["identity_secret"]);
   if (op === "site-delete") {
