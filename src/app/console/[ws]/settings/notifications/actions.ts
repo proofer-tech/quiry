@@ -5,9 +5,8 @@ import { redirect } from "next/navigation";
 import { db, must } from "@/lib/db";
 import { t, type Locale } from "@/lib/i18n";
 import { requireAccount, requirePermission } from "@/lib/console-auth";
-import { BASE_URL, adaptersOf, deliver, defaultDeps, readSettings, type DeliveryPlan } from "@/lib/notify/core";
-import { OPERATOR_TYPES, mySubscriptions, newWebhookSecret } from "@/lib/notify/subscriptions";
-import type { NotificationRow } from "@/lib/notify/types";
+import { OPERATOR_TYPES, newWebhookSecret } from "@/lib/notify/subscriptions";
+import { isHttpsUrl, saveMyEmailSubscription, saveRuleSettings, sendMyTest } from "@/lib/notify/self-service";
 import { accountSiteIds } from "@/lib/site-scope";
 import * as W from "@/lib/notify/webhook-admin";
 import { assertCanSite } from "@/lib/site-scope";
@@ -15,10 +14,6 @@ import { assertCanSite } from "@/lib/site-scope";
 const back = (ws: string, msg?: string) => {
   revalidatePath(`/console/${ws}/settings/me/notifications`);
   redirect(`/console/${ws}/settings/me/notifications${msg ? `?m=${encodeURIComponent(msg)}` : ""}`);
-};
-const num = (f: FormData, k: string, min: number, max: number, d: number) => {
-  const v = Number(f.get(k));
-  return Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d;
 };
 const typesFrom = (f: FormData) => OPERATOR_TYPES.map((t) => t.key).filter((k) => f.get(`type:${k}`) === "on");
 
@@ -41,21 +36,10 @@ function resultText(L: Locale, status: string, error?: string) {
 export async function saveRules(ws: string, f: FormData) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.rule.manage");
-  const cur = readSettings(ctx.workspace.settings);
-  const settings = {
-    ...ctx.workspace.settings,
-    contactNotify: {
-      delaySec: num(f, "delaySec", 0, 86400, cur.contact.delaySec),
-      minIntervalSec: num(f, "minIntervalSec", 0, 86400, cur.contact.minIntervalSec),
-      activeWindowSec: num(f, "activeWindowSec", 15, 600, cur.contact.activeWindowSec),
-      channels: ["email", "sms"].filter((c) => f.get(`ch:${c}`) === "on"),
-    },
-    operatorNotify: {
-      debounceSec: num(f, "debounceSec", 0, 3600, cur.operator.debounceSec),
-      viewingWindowSec: cur.operator.viewingWindowSec,
-    },
-  };
-  must(await db().from("workspaces").update({ settings }).eq("id", ctx.workspace.id).select("id"));
+  await saveRuleSettings(ctx, {
+    delaySec: f.get("delaySec"), minIntervalSec: f.get("minIntervalSec"), activeWindowSec: f.get("activeWindowSec"), debounceSec: f.get("debounceSec"),
+    channels: ["email", "sms"].filter((c) => f.get(`ch:${c}`) === "on"),
+  });
   back(ws, t(ctx.locale, "common.saved"));
 }
 
@@ -79,7 +63,7 @@ export async function addWebhook(ws: string, f: FormData) {
   await requirePermission(ctx, "notification.adapter.manage");
   const name = String(f.get("name") ?? "").trim().slice(0, 60) || t(ctx.locale, "notify.adapter.webhook");
   const url = String(f.get("url") ?? "").trim();
-  try { if (!/^https:\/\//.test(url)) throw new Error(); new URL(url); } catch { return back(ws, t(ctx.locale, "webhook.error.httpsOnly")); }
+  if (!isHttpsUrl(url)) return back(ws, t(ctx.locale, "webhook.error.httpsOnly"));
   must(await db().from("channel_adapters").insert({
     workspace_id: ctx.workspace.id, kind: "webhook", name, audience: "operator", config: { url, secret: newWebhookSecret() },
   }).select("id"));
@@ -90,7 +74,7 @@ export async function updateWebhookUrl(ws: string, id: string, f: FormData) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.adapter.manage");
   const url = String(f.get("url") ?? "").trim();
-  try { if (!/^https:\/\//.test(url)) throw new Error(); new URL(url); } catch { return back(ws, t(ctx.locale, "webhook.error.httpsOnly")); }
+  if (!isHttpsUrl(url)) return back(ws, t(ctx.locale, "webhook.error.httpsOnly"));
   const a = must(await db().from("channel_adapters").select("config").eq("id", id).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook").single()) as { config: Record<string, unknown> };
   must(await db().from("channel_adapters").update({ config: { ...a.config, url } }).eq("id", id).select("id"));
   back(ws, t(ctx.locale, "settings.notifications.webhookUrlChanged"));
@@ -120,15 +104,7 @@ export async function saveNotifySites(ws: string, f: FormData) {
 export async function saveEmailSubscription(ws: string, f: FormData) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.subscribe.self");
-  const email = ctx.account.email; // 알림은 계정 이메일로 간다(내 정보에서 바꾼다)
-  const adapter = (await adaptersOf(ctx.workspace.id, "operator")).find((a) => a.kind === "email");
-  const all = must(await db().from("channel_adapters").select("id").eq("workspace_id", ctx.workspace.id).eq("kind", "email").eq("audience", "operator").limit(1)) as { id: string }[];
-  const adapterId = adapter?.id ?? all[0]?.id;
-  if (!adapterId) return back(ws, t(ctx.locale, "settings.notifications.noEmailChannel"));
-  const mine = (await mySubscriptions(ctx.workspace.id, ctx.account.id)).find((s) => s.adapter_id === adapterId);
-  const row = { target: { email }, notification_types: typesFrom(f), enabled: f.get("enabled") === "on" };
-  if (mine) must(await db().from("subscriptions").update(row).eq("id", mine.id).select("id"));
-  else must(await db().from("subscriptions").insert({ ...row, workspace_id: ctx.workspace.id, adapter_id: adapterId, account_id: ctx.account.id }).select("id"));
+  if (!(await saveMyEmailSubscription(ctx, typesFrom(f), f.get("enabled") === "on"))) return back(ws, t(ctx.locale, "settings.notifications.noEmailChannel"));
   back(ws, t(ctx.locale, "settings.notifications.emailSaved"));
 }
 
@@ -151,16 +127,8 @@ export async function removeSubscription(ws: string, id: string) {
 export async function sendTest(ws: string) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.subscribe.self");
-  const subs = (await mySubscriptions(ctx.workspace.id, ctx.account.id)).filter((s) => s.enabled);
-  const adapters = await adaptersOf(ctx.workspace.id, "operator");
-  const plans: DeliveryPlan[] = subs.map((s) => ({ adapter: adapters.find((a) => a.id === s.adapter_id)!, target: s.target, subscriptionId: s.id })).filter((p) => !!p.adapter)
-    .map((p) => (p.adapter.kind === "email" ? { ...p, target: { ...p.target, email: ctx.account.email } } : p));
-  if (!plans.length) return back(ws, t(ctx.locale, "settings.notifications.noneEnabled"));
-  const n = must(await db().from("notifications").insert({
-    workspace_id: ctx.workspace.id, type: "test", audience: "operator", recipient_account_id: ctx.account.id,
-    payload: { workspace_name: ctx.workspace.name, title: t(ctx.locale, "settings.notifications.testTitle"), lines: [t(ctx.locale, "settings.notifications.testBody")], url: `${BASE_URL()}/console/${ws}/settings/notifications` },
-  }).select("*").single()) as NotificationRow;
-  const res = await deliver(n, plans, defaultDeps);
+  const res = await sendMyTest(ctx);
+  if (!res) return back(ws, t(ctx.locale, "settings.notifications.noneEnabled"));
   back(ws, t(ctx.locale, "settings.notifications.testSummary", { results: res.map((r) => t(ctx.locale, "settings.notifications.testItem", { channel: t(ctx.locale, KIND[r.adapter] ?? "settings.nav.notifications"), result: resultText(ctx.locale, r.status, r.error) })).join(", ") }));
 }
 
