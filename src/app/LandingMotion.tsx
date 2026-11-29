@@ -161,7 +161,7 @@ export default function LandingMotion() {
         bind(window, "pointerup", () => { drag = -1; root.style.cursor = ""; });
       }
       bind(window, "scroll", () => { const n = performance.now(), y = scrollY; sv = sv * .6 + ((y - lastY) / Math.max(8, n - lastT)) * .4 * 16; lastY = y; lastT = n; }, { passive: true });
-      const K = .045, C = .32, D = .86, R = 130, F = 2.2;
+      const K = .045, C = .32, D = .80, R = 90, F = .8;
       let raf = 0;
       const step = () => {
         raf = requestAnimationFrame(step);
@@ -180,8 +180,8 @@ export default function LandingMotion() {
           let ay = (p.y0 - p.y) * K + ((a.y + c.y) / 2 - p.y) * C;
           const dx = p.x - mx, dy = p.y - my, d = Math.hypot(dx, dy);
           if (d < R && d > .1 && drag < 0) { const f = (1 - d / R) * F; ax += dx / d * f; ay += dy / d * f; }
-          ax += sv * .05 * Math.sin(i * .35); ay += -sv * .02;
-          ax += amb * .012 * Math.sin(i * .7 + now / 900);
+          ax += sv * .02 * Math.sin(i * .35); ay += -sv * .008;
+          ax += amb * .004 * Math.sin(i * .7 + now / 900);
           p.vx = (p.vx + ax) * D; p.vy = (p.vy + ay) * D; p.x += p.vx; p.y += p.vy;
         }
         if (drag > 0 && drag < P.length - 1) {
