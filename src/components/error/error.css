@@ -27,3 +27,13 @@
 .scn .stk{position:absolute;display:block;aspect-ratio:1;border-radius:50%;background:var(--bg);border:var(--stk-b,6px) solid #fff;box-shadow:0 10px 24px -10px rgba(40,30,10,.35);transform:translate(-50%,-50%) rotate(var(--r,0deg));overflow:hidden}
 .scn .stk img{display:block;width:100%;height:100%;object-fit:contain;padding:8%}
 .scn .stk.dim{opacity:.45;filter:grayscale(.6)}
+
+.er-top .who{font-size:13.5px;color:var(--er-sub)}
+
+.er-form{display:flex;flex-direction:column;gap:10px;width:100%;max-width:380px;margin-top:20px;text-align:left}
+.er-form label{font-size:13.5px;color:var(--er-sub)}
+.er-form input{width:100%;height:48px;padding:0 14px;border-radius:10px;border:1px solid var(--er-inp);background:#fff;font:inherit;color:var(--er-ink);outline:none}
+.er-form input:focus-visible{border-color:var(--er-p);box-shadow:0 0 0 1px var(--er-p);outline:none}
+.er-form .btn{width:100%}
+.er-form .msg{font-size:13.5px;color:var(--er-sub)}
+.er-sub{margin-top:8px;font-size:13.5px;color:var(--er-sub)}

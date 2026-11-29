@@ -3,12 +3,39 @@ import { useEffect, useState } from "react";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import { isLocale, pickLocale, t, type Locale } from "@/lib/i18n";
 import { privacyOn, termsOn } from "@/lib/legal";
+import { browserSupabase } from "@/lib/supabase-browser";
 import ErrorScene from "./ErrorScene";
 import "./error.css";
 
-/** 오류 화면 한 장(시안 ErrorNotFound, ErrorServer). 상태 코드, 서버, 원인은 쓰지 않는다.
+/** 로그인 링크 만료 화면의 다시 받기 폼. 로그인 화면과 같은 경로(signInWithOtp)로 보낸다 */
+function Resend({ L, url, pk, next, email: e0 }: { L: Locale; url: string; pk: string; next: string; email: string }) {
+  const [email, setEmail] = useState(e0);
+  const [st, setSt] = useState<"idle" | "sending" | "sent">("idle");
+  const [err, setErr] = useState("");
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    setSt("sending"); setErr("");
+    const { error } = await browserSupabase(url, pk).auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`, shouldCreateUser: true } });
+    if (!error) return setSt("sent");
+    const m = error.message.toLowerCase();
+    setErr(t(L, m.includes("rate") ? "console.login.rateLimited" : m.includes("invalid") ? "login.badEmail" : "console.login.sendFailed"));
+    setSt("idle");
+  }
+  return (
+    <form className="er-form" onSubmit={send}>
+      <label htmlFor="er-em">{t(L, "console.common.email")}</label>
+      <input id="er-em" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={err ? true : undefined} />
+      <button className="btn" disabled={st === "sending" || !email.trim()} aria-busy={st === "sending"}>{st === "sending" ? t(L, "common.sending") : t(L, "error.expired.send")}</button>
+      <p className="msg" role={err ? "alert" : "status"} aria-live="polite">{err || (st === "sent" ? t(L, "error.expired.sent") : "")}</p>
+    </form>
+  );
+}
+
+/** 오류 화면 한 장(시안 ErrorNotFound, ErrorServer, ErrorForbidden, ErrorLinkExpired). 상태 코드, 서버, 원인은 쓰지 않는다.
  *  locale 은 서버가 알면 넘기고(not-found), 모르면 q_locale 쿠키와 브라우저 언어에서 마운트 뒤에 고른다(error, global-error) */
-export default function ErrorScreen({ kind, locale, reset }: { kind: "notFound" | "server"; locale?: Locale; reset?: () => void }) {
+export default function ErrorScreen({ kind, locale, reset, who, email, next, sb }: {
+  kind: "notFound" | "server" | "forbidden" | "linkExpired"; locale?: Locale; reset?: () => void;
+  /** forbidden: 가린 로그인 이메일 */ who?: string; /** linkExpired: 미리 채울 이메일, 로그인 뒤 갈 곳, 브라우저 Supabase 키 */ email?: string; next?: string; sb?: { url: string; pk: string } }) {
   const [L, setL] = useState<Locale>(locale ?? "ko");
   useEffect(() => {
     if (locale) return;
@@ -16,16 +43,23 @@ export default function ErrorScreen({ kind, locale, reset }: { kind: "notFound" 
     setL(isLocale(c) ? c : pickLocale(navigator.language));
   }, [locale]);
   const nf = kind === "notFound";
+  const scene = { notFound: "cut", server: "tangle", forbidden: "lock", linkExpired: "clock" } as const;
   return (
     <div className="er" lang={L}>
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
-      <header className="er-top"><a href="/" aria-label={t(L, "landing.nav.home")}><img src="/brand/quiry-wordmark.svg" alt="quiry" /></a></header>
+      <header className="er-top"><a href="/" aria-label={t(L, "landing.nav.home")}><img src="/brand/quiry-wordmark.svg" alt="quiry" /></a>{who && <span className="who num">{who}</span>}</header>
       <main className="er-main"><div className="er-box">
-        <ErrorScene scene={nf ? "cut" : "tangle"} />
-        <h1>{t(L, nf ? "error.notFound.title" : "error.server.title")}</h1>
-        <p>{t(L, nf ? "error.notFound.body" : "error.server.body")}</p>
-        <div className="er-acts">
-          {nf ? <>
+        <ErrorScene scene={scene[kind]} />
+        <h1>{t(L, `error.${kind === "linkExpired" ? "expired" : kind}.title`)}</h1>
+        <p>{t(L, `error.${kind === "linkExpired" ? "expired" : kind}.body`)}</p>
+        {kind === "linkExpired" && sb ? <>
+          <Resend L={L} url={sb.url} pk={sb.pk} next={next ?? "/console"} email={email ?? ""} />
+          <p className="er-sub">{t(L, "error.expired.invite")}</p>
+        </> : <div className="er-acts">
+          {kind === "forbidden" ? <>
+            <a className="btn" href={next ?? "/console"}>{t(L, "error.openInbox")}</a>
+            <form action="/auth/logout" method="post" className="er-acts" style={{ margin: 0 }}><button className="btn line">{t(L, "error.otherAccount")}</button></form>
+          </> : nf ? <>
             <a className="btn" href="/">{t(L, "error.home")}</a>
             <a className="btn line" href="/console">{t(L, "error.openConsole")}</a>
           </> : <>
@@ -35,7 +69,7 @@ export default function ErrorScreen({ kind, locale, reset }: { kind: "notFound" 
             </button>
             <a className="btn line" href="/">{t(L, "error.home")}</a>
           </>}
-        </div>
+        </div>}
       </div></main>
       <footer className="er-foot">
         {termsOn() && <a href="/terms">{t(L, "legal.doc.terms")}</a>}

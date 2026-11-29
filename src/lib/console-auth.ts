@@ -77,7 +77,7 @@ export async function requireAccount(wsSlug: string, next?: string): Promise<Con
   let member = must(await db().from("memberships").select("status").eq("workspace_id", ws.id).eq("account_id", user.id).maybeSingle()) as { status: string } | null;
   const isOwner = ws.owner_account_id === user.id;
   if (!isOwner && !member && email) member = await acceptInvitation(ws.id, user.id, email);
-  if (!isOwner && member?.status !== "active") redirect("/console?denied=1");
+  if (!isOwner && member?.status !== "active") redirect("/console/forbidden");
 
   const keys = await rpc<string[] | { account_permissions: string }[]>("account_permissions", { p_account: user.id, p_ws: ws.id });
   const permissions = new Set((keys as unknown[]).map((k) => (typeof k === "string" ? k : (k as { account_permissions: string }).account_permissions)));
@@ -104,7 +104,7 @@ async function acceptInvitation(wsId: string, accountId: string, email: string):
 }
 
 export async function requirePermission(ctx: ConsoleCtx, key: string) {
-  if (!ctx.can(key)) redirect(`/console/${ctx.workspace.slug}?forbidden=${encodeURIComponent(key)}`);
+  if (!ctx.can(key)) redirect("/console/forbidden");
 }
 
 // 콘솔 API 라우트용: 리다이렉트 대신 예외

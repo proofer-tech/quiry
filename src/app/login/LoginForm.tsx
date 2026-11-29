@@ -40,6 +40,7 @@ export default function LoginForm({ url, pk, next, locale, failed, legal }: { ur
       setState(again ? "sent" : "idle");
       return;
     }
+    document.cookie = `q_login_email=${encodeURIComponent(email.trim())};path=/;max-age=3600;samesite=lax`; // 만료 화면이 이메일을 미리 채운다
     setState("sent"); setWait(COOLDOWN);
   }
 

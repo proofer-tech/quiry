@@ -15,5 +15,5 @@ export async function GET(req: Request) {
   let ok = false;
   if (code) ok = !(await sb.auth.exchangeCodeForSession(code)).error;
   else if (tokenHash && type) ok = !(await sb.auth.verifyOtp({ token_hash: tokenHash, type: type as "magiclink" | "email" })).error;
-  return NextResponse.redirect(new URL(ok ? safeNext : `/login?error=1&next=${encodeURIComponent(safeNext)}`, u.origin));
+  return NextResponse.redirect(new URL(ok ? safeNext : `/login/expired?next=${encodeURIComponent(safeNext)}`, u.origin));
 }
