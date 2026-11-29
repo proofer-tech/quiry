@@ -1120,7 +1120,8 @@ export const ko: Record<string, string> = {
   // src/app/console/[ws]/settings/notifications/page.tsx:68
   "settings.notifications.debounceSec": "멤버 알림 묶음 시간",
   // src/app/console/[ws]/settings/notifications/page.tsx:57
-  "settings.notifications.defaults": "기본값",
+  "settings.notifications.defaults": "알림 간격",
+  "settings.notifications.addWebhookAll": "모든 사이트에 웹훅 추가",
   // src/app/console/[ws]/settings/notifications/page.tsx:59
   "settings.notifications.delaySec": "답장 후 고객 알림 대기",
   // src/app/console/[ws]/settings/notifications/page.tsx:118, src/app/console/[ws]/settings/notifications/actions.ts:23 | Row title; also the channel name in the test result toast ('Test notification: Email notifications: sent')
@@ -3200,7 +3201,8 @@ export const en: Record<string, string> = {
   "settings.notifications.comingSoon": "Coming soon",
   "settings.notifications.contactChannels": "How to notify customers",
   "settings.notifications.debounceSec": "Member notification batching window",
-  "settings.notifications.defaults": "Defaults",
+  "settings.notifications.defaults": "Notification intervals",
+  "settings.notifications.addWebhookAll": "Add webhook to all sites",
   "settings.notifications.delaySec": "Customer notification delay after a reply",
   "settings.notifications.emailNotifications": "Email notifications",
   "settings.notifications.emailSaved": "Email notifications saved.",

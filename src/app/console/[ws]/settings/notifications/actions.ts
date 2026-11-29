@@ -10,6 +10,9 @@ import { isHttpsUrl, saveMyEmailSubscription, saveRuleSettings, sendMyTest } fro
 import { accountSiteIds } from "@/lib/site-scope";
 import * as W from "@/lib/notify/webhook-admin";
 import { assertCanSite } from "@/lib/site-scope";
+import { audit } from "@/lib/settings";
+import { purgeWidgetConfig } from "@/lib/widget";
+import { buildPatch, parseContactNotify, parseOperatorNotify, mailFromName, mailReplyTo } from "@/lib/site-settings";
 
 const back = (ws: string, msg?: string) => {
   revalidatePath(`/console/${ws}/settings/me/notifications`);
@@ -152,3 +155,23 @@ export async function testWebhookConfig(ws: string, id: string) { const c = awai
 export async function webhookDeliveries(ws: string, id: string) { return W.recentDeliveries(await manage(ws, id), id); }
 export async function revealWebhookSecret(ws: string, id: string) { return W.getSecret(await manage(ws, id), id); }
 export async function rotateWebhookSecret(ws: string, id: string) { return W.rotateSecret(await manage(ws, id), id); }
+
+// 워크스페이스 알림 기본값(알림 간격, 알림 메일). 따르는 사이트는 합친 설정 읽기로 바로 반영된다. 권한은 워크스페이스 일반 화면과 같다
+export async function saveWsNotify(ws: string, body: Record<string, unknown>): Promise<boolean> {
+  const ctx = await requireAccount(ws);
+  await requirePermission(ctx, "workspace.settings");
+  const built = buildPatch(body, { notify_contact: parseContactNotify, notify_operator: parseOperatorNotify, mail_from_name: mailFromName, mail_reply_to: mailReplyTo });
+  if ("bad" in built || !Object.keys(built.patch).length) return false;
+  must(await db().from("workspaces").update(built.patch).eq("id", ctx.workspace.id).select("id").single());
+  await purgeWidgetConfig(ctx.workspace.slug);
+  await audit(ctx, "workspace.settings_updated", "workspace", ctx.workspace.id, { keys: Object.keys(built.patch) });
+  return true;
+}
+
+// 모든 사이트 웹훅 삭제 후 워크스페이스 알림 화면으로
+export async function removeWsWebhook(ws: string, id: string) {
+  const ctx = await guardAdapter(ws, id);
+  must(await db().from("channel_adapters").delete().eq("id", id).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook").is("widget_id", null).select("id"));
+  revalidatePath(`/console/${ws}/settings/notifications`);
+  redirect(`/console/${ws}/settings/notifications`);
+}

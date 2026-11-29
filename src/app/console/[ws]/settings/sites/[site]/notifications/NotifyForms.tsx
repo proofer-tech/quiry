@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSaveState, type SaveState } from "@/hooks/useSaveState";
 import { SaveStatus } from "@/components/console/SaveStatus";
 import { t, type Locale } from "@/lib/i18n";
@@ -7,14 +8,22 @@ import { t, type Locale } from "@/lib/i18n";
 type Contact = { channels: string[]; delaySec: number; minIntervalSec: number; activeWindowSec: number };
 
 // 사이트 > 알림의 저장 폼 둘: 시간 기본값과 고객 발송 방법, 알림 메일. 둘 다 site-notify op 로 저장한다.
-function useSave(ws: string, siteId: string) {
+// action 이 있으면(워크스페이스 알림 화면) 그 서버 액션으로 저장한다
+export type WsSave = (body: Record<string, unknown>) => Promise<boolean>;
+function useSave(ws: string, siteId: string, action?: WsSave) {
   const { state, save, reset } = useSaveState(ws, "site-notify");
+  const router = useRouter();
+  const [st, setSt] = useState<SaveState>("idle");
+  if (action) return {
+    state: st, reset: () => setSt("idle"),
+    save: async (body: Record<string, unknown>) => { setSt("saving"); const ok = await action(body).catch(() => false); setSt(ok ? "saved" : "error"); if (ok) router.refresh(); },
+  };
   return { state, save: (body: Record<string, unknown>) => save({ site_id: siteId, ...body }), reset };
 }
 const Status = ({ state, L }: { state: SaveState; L: Locale }) => <SaveStatus state={state} failKey="settings.site.notify.saveFailed" locale={L} />;
 
-export function TimingForm({ ws, siteId, contact, debounceSec, manage, locale: L }: { ws: string; siteId: string; contact: Contact; debounceSec: number; manage: boolean; locale: Locale }) {
-  const { state, save, reset } = useSave(ws, siteId);
+export function TimingForm({ ws, siteId, contact, debounceSec, manage, locale: L, action }: { ws: string; siteId: string; contact: Contact; debounceSec: number; manage: boolean; locale: Locale; action?: WsSave }) {
+  const { state, save, reset } = useSave(ws, siteId, action);
   const [c, setC] = useState(contact);
   const [d, setD] = useState(debounceSec);
   const num = (key: keyof Omit<Contact, "channels">, min: number) => (
@@ -46,8 +55,8 @@ export function TimingForm({ ws, siteId, contact, debounceSec, manage, locale: L
   );
 }
 
-export function MailForm({ ws, siteId, fromName, replyTo, manage, locale: L }: { ws: string; siteId: string; fromName: string; replyTo: string; manage: boolean; locale: Locale }) {
-  const { state, save, reset } = useSave(ws, siteId);
+export function MailForm({ ws, siteId, fromName, replyTo, manage, locale: L, action }: { ws: string; siteId: string; fromName: string; replyTo: string; manage: boolean; locale: Locale; action?: WsSave }) {
+  const { state, save, reset } = useSave(ws, siteId, action);
   const [v, setV] = useState({ fromName, replyTo });
   return (
     <form className="q-sec" onSubmit={(e) => { e.preventDefault(); if (manage) void save({ mail_from_name: v.fromName, mail_reply_to: v.replyTo }); }}>
