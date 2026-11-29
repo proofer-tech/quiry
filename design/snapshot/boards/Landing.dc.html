@@ -141,6 +141,26 @@ body{margin:0}
   .hd nav{display:none}
   .hero h1{font-size:40px}
 }
+.proof{padding:28px 0;border-bottom:1px solid var(--line)}
+.proof .wrap{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.proof p{font-size:14.5px;color:var(--sub)}
+.proof ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.proof li{padding:6px 12px;border-radius:999px;background:var(--soft);font-size:13.5px;color:var(--ink)}
+.pains{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:44px}
+.pain{padding:28px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.pain b{display:block;font-size:18px;line-height:1.45;font-weight:700;letter-spacing:-0.02em}
+.pain p{margin-top:10px;font-size:15px;color:var(--sub)}
+.faqw{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:56px;align-items:start}
+.faq{display:flex;flex-direction:column}
+.faq details{border-top:1px solid var(--line);padding:4px 0}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;font-size:17px;cursor:pointer;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:22px;line-height:1;color:var(--sub)}
+.faq details[open] summary::after{content:"-"}
+.faq summary:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:6px}
+.faq p{margin:0 0 18px;font-size:15.5px;color:var(--sub);max-width:40em}
+@media (max-width:960px){.pains,.faqw{grid-template-columns:minmax(0,1fr)}}
 </style>
 </helmet>
 <div class="lp">
@@ -148,9 +168,9 @@ body{margin:0}
     <div class="wrap">
       <a href="#" aria-label="quiry 홈"><img class="wm" src="/_blob/dc0e8a5ef661cdd7f6fe85425b64f3c4" alt="quiry"></a>
       <nav aria-label="메뉴">
+        <a href="#features">왜 quiry</a>
         <a href="#how">붙이는 법</a>
-        <a href="#features">기능</a>
-        <a href="#mcp">MCP</a>
+        <a href="#faq">자주 묻는 질문</a>
       </nav>
       <span class="sp"></span>
       <a class="btn line sm" href="Login.dc.html">콘솔 로그인</a>
@@ -162,13 +182,13 @@ body{margin:0}
     <div class="wrap">
       <div>
         <span class="eyebrow">사이트에 붙이는 문의 채팅</span>
-        <h1>고객 문의를 <span class="ac">한곳에서</span><br>받고 답하세요</h1>
-        <p class="lead">스크립트 한 줄을 붙이면 사이트에 상담창이 생깁니다. 들어온 문의는 콘솔에 모이고, 고객이 창을 닫아도 답장은 메일로 이어집니다.</p>
+        <h1>고객이 창을 닫아도<br><span class="ac">대화는 이어집니다</span></h1>
+        <p class="lead">사이트에 상담창을 붙이면 문의가 팀의 받은 편지함 하나로 모입니다. 답을 기다리다 떠난 고객에게는 답장이 메일로 찾아가고, 고객은 그 메일에서 같은 대화를 이어 갑니다.</p>
         <div class="cta">
-          <a class="btn" href="#contact">도입 문의하기</a>
-          <a class="btn line" href="#how">설치 코드 보기</a>
+          <a class="btn" href="#contact">우리 사이트에 붙여 보기</a>
+          <a class="btn line" href="#how">어떻게 붙이나요?</a>
         </div>
-        <p class="note">지금 오른쪽 아래 상담창도 quiry 입니다. 눌러서 바로 물어보세요.</p>
+        <p class="note">오른쪽 아래 상담창도 quiry 입니다. 궁금한 걸 바로 물어보세요.</p>
       </div>
       <div class="vis" aria-hidden="true">
         <div class="con">
@@ -192,33 +212,57 @@ body{margin:0}
     </div>
   </section>
 
-  <section class="sec" id="how">
+  <section class="proof" aria-label="쓰는 곳">
     <div class="wrap">
-      <span class="kick">붙이는 법</span>
-      <h2>만들고, 붙이고, 답하면 됩니다</h2>
-      <div class="steps">
-        <div class="step"><span class="no">1</span><h3>위젯 만들기</h3><p>콘솔에서 사이트 주소를 넣고 위젯을 만듭니다. 색과 로고, 인사말은 테마에서 바꿉니다.</p></div>
-        <div class="step"><span class="no">2</span><h3>코드 한 줄 붙이기</h3><p>사이트 body 끝에 붙입니다.</p><div class="code"><span class="k">&lt;script</span> src=<span class="s">"https://quiry.me/w.js"</span>
-  data-workspace=<span class="s">"my-team"</span>
-  data-widget=<span class="s">"my-site"</span> async<span class="k">&gt;&lt;/script&gt;</span></div></div>
-        <div class="step"><span class="no">3</span><h3>콘솔에서 답하기</h3><p>새 문의가 오면 메일과 브라우저 알림이 갑니다. 팀원과 담당을 나누고 내부 메모를 남깁니다.</p></div>
+      <p>프루퍼는 사이트 8곳의 문의를 quiry 하나로 받습니다</p>
+      <ul>
+        <li>proofer.tech</li><li>ax.proofer.tech</li><li>blog.proofer.tech</li><li>sism.proofer.tech</li><li>hravengers.co.kr</li><li>pofol.works</li><li>with CTO</li><li>quiry.me</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <span class="kick">이런 적 있으셨나요</span>
+      <h2>문의는 들어왔는데,<br>답이 고객에게 닿지 않았던 적</h2>
+      <div class="pains">
+        <div class="pain"><b>답장을 보냈는데 고객은 이미 나갔어요</b><p>상담창을 닫은 고객은 답을 볼 길이 없습니다. 다시 찾아오지 않으면 그 문의는 거기서 끝납니다.</p></div>
+        <div class="pain"><b>사이트마다 문의함이 따로예요</b><p>사이트가 늘수록 확인할 곳도 늘어납니다. 어느 사이트에서 온 문의인지 매번 찾아야 합니다.</p></div>
+        <div class="pain"><b>누가 답하고 있는지 몰라요</b><p>같은 문의에 두 사람이 답하거나, 모두 누군가 답했겠지 하고 넘어갑니다.</p></div>
       </div>
     </div>
   </section>
 
   <section class="sec alt" id="features">
     <div class="wrap">
-      <span class="kick">기능</span>
-      <h2>문의 하나를 끝까지 챙깁니다</h2>
+      <span class="kick">quiry 를 붙이면</span>
+      <h2>문의 하나를 끝까지 책임집니다</h2>
 
       <div class="feat">
         <div class="tx">
-          <h3>받은 문의와 고객 기록</h3>
-          <p>누가 어느 사이트에서 무엇을 물었는지 한 화면에서 봅니다.</p>
+          <h3>떠난 고객에게도 답이 닿습니다</h3>
+          <p>고객이 창을 닫으면 답장을 메일로 보냅니다. 메일의 버튼을 누르면 같은 대화가 그대로 열려서, 고객은 처음부터 다시 설명하지 않아도 됩니다.</p>
           <ul>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>내 담당, 담당자 없음, 안 읽음으로 나눠 보기</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>답장과 내부 메모, 보류와 종료</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>고객마다 연락처, 기기, 지난 문의</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>3분 안에 읽지 않은 답장만 메일로 보냅니다</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Slack, Discord, Teams, Google Chat 으로 팀에게도 바로 알립니다</li>
+          </ul>
+        </div>
+        <div class="card pad">
+          <div class="ch"><span class="lg2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><span><b>고객 답변 알림 메일</b><span>창을 닫은 고객에게 3분 뒤</span></span><span class="sw"></span></div>
+          <div class="ch"><span class="lg2"><img src="/_blob/c1013c0e18662db7b5e0222fa22f9212" alt=""></span><span><b>Slack</b><span>새 문의, 고객의 새 메시지</span></span><span class="sw"></span></div>
+          <div class="ch"><span class="lg2"><img src="/_blob/5607a2956ad8c886ac19e44e1fffbd50" alt=""></span><span><b>Discord</b><span>새 문의</span></span><span class="sw off"></span></div>
+          <div class="ch"><span class="lg2"><img src="/_blob/110aed97b5089e6111f4c1dee2681d15" alt=""></span><span><b>Microsoft Teams</b><span>새 문의</span></span><span class="sw off"></span></div>
+          <div class="ch"><span class="lg2"><img src="/_blob/1966c77a0e37ce11517b5e905b221f34" alt=""></span><span><b>Google Chat</b><span>새 문의</span></span><span class="sw off"></span></div>
+        </div>
+      </div>
+
+      <div class="feat rev">
+        <div class="tx">
+          <h3>사이트가 몇 개든, 받은 편지함은 하나</h3>
+          <p>사이트마다 위젯을 만들어도 문의는 한곳에 모입니다. 어느 사이트, 어느 페이지에서 온 문의인지는 목록에 바로 보입니다.</p>
+          <ul>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>내 담당, 담당자 없음, 안 읽음으로 할 일만 봅니다</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>고객의 지난 문의와 연락처가 대화 옆에 있습니다</li>
           </ul>
         </div>
         <div class="card pad">
@@ -231,32 +275,13 @@ body{margin:0}
         </div>
       </div>
 
-      <div class="feat rev">
-        <div class="tx">
-          <h3>놓치지 않게 알려 줍니다</h3>
-          <p>고객에게는 답변 알림 메일을, 팀에게는 새 문의 알림을 보냅니다. 쓰는 메신저로도 받습니다.</p>
-          <ul>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>메일 링크로 고객이 같은 대화를 이어 갑니다</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>Slack, Discord, Teams, Google Chat 프리셋</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>직접 만드는 웹훅(method, headers, body)</li>
-          </ul>
-        </div>
-        <div class="card pad">
-          <div class="ch"><span class="lg2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><span><b>고객 답변 알림 메일</b><span>창을 닫은 고객에게 3분 뒤</span></span><span class="sw"></span></div>
-          <div class="ch"><span class="lg2"><img src="/_blob/c1013c0e18662db7b5e0222fa22f9212" alt=""></span><span><b>Slack</b><span>새 문의, 고객의 새 메시지</span></span><span class="sw"></span></div>
-          <div class="ch"><span class="lg2"><img src="/_blob/5607a2956ad8c886ac19e44e1fffbd50" alt=""></span><span><b>Discord</b><span>새 문의</span></span><span class="sw off"></span></div>
-          <div class="ch"><span class="lg2"><img src="/_blob/110aed97b5089e6111f4c1dee2681d15" alt=""></span><span><b>Microsoft Teams</b><span>새 문의</span></span><span class="sw off"></span></div>
-          <div class="ch"><span class="lg2"><img src="/_blob/1966c77a0e37ce11517b5e905b221f34" alt=""></span><span><b>Google Chat</b><span>새 문의</span></span><span class="sw off"></span></div>
-        </div>
-      </div>
-
       <div class="feat" id="mcp">
         <div class="tx">
-          <h3>AI 에게 문의를 맡겨도 됩니다</h3>
-          <p>MCP 로 연결하면 Claude 같은 AI 가 문의를 읽고, 답장 초안을 쓰고, 고객을 찾습니다. 고객에게 보내기 전에는 사람이 확인합니다.</p>
+          <h3>같은 문의를 두 번 답하지 않습니다</h3>
+          <p>담당자를 정하고, 고객에게 보이지 않는 내부 메모로 의논합니다. 다른 사람이 같은 문의를 보고 있으면 화면에 표시됩니다. 반복되는 문의는 AI 에게 초안을 맡기고, 보내기 전에 사람이 확인합니다.</p>
           <ul>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>토큰마다 권한을 따로 줍니다</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>문의 목록, 답장, 메모, 담당, 고객 찾기</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>MCP 로 Claude 같은 AI 와 연결합니다</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>토큰마다 할 수 있는 일을 따로 정합니다</li>
           </ul>
         </div>
         <div class="card">
@@ -269,14 +294,44 @@ body{margin:0}
     </div>
   </section>
 
+  <section class="sec" id="how">
+    <div class="wrap">
+      <span class="kick">붙이는 법</span>
+      <h2>개발자가 없어도 오늘 붙일 수 있어요</h2>
+      <div class="steps">
+        <div class="step"><span class="no">1</span><h3>위젯 만들기</h3><p>사이트 이름과 주소만 넣으면 됩니다. 색과 로고, 인사말은 우리 브랜드에 맞춥니다.</p></div>
+        <div class="step"><span class="no">2</span><h3>코드 한 줄 붙이기</h3><p>사이트 편집기의 코드 넣기 칸에 붙여 넣습니다.</p><div class="code"><span class="k">&lt;script</span> src=<span class="s">"https://quiry.me/w.js"</span>
+  data-workspace=<span class="s">"my-team"</span>
+  data-widget=<span class="s">"my-site"</span> async<span class="k">&gt;&lt;/script&gt;</span></div></div>
+        <div class="step"><span class="no">3</span><h3>첫 문의에 답하기</h3><p>새 문의가 오면 메일과 브라우저 알림으로 알려 드립니다.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec alt" id="faq">
+    <div class="wrap faqw">
+      <div>
+        <span class="kick">자주 묻는 질문</span>
+        <h2>도입 전에 많이 물어보세요</h2>
+      </div>
+      <div class="faq">
+        <details open><summary>지금 쓰는 채널톡에서 옮길 수 있나요?</summary><p>네. 프루퍼도 채널톡을 쓰다가 quiry 로 옮겼고, 지난 대화 기록을 가져왔습니다. 옮기는 과정은 도입 상담 때 같이 정합니다.</p></details>
+        <details><summary>우리 사이트 디자인과 어울릴까요?</summary><p>상담창의 색, 로고, 이름, 인사말, 글꼴, 런처 위치를 우리 브랜드에 맞게 바꿀 수 있습니다.</p></details>
+        <details><summary>고객 데이터는 어디에 저장되나요?</summary><p>서울 리전의 데이터베이스에 저장되고, 앱 서버만 접근합니다.</p></details>
+        <details><summary>영어로 문의하는 고객도 있어요.</summary><p>상담창과 알림 메일을 한국어와 영어로 쓸 수 있고, 방문자 브라우저 언어에 맞출 수도 있습니다.</p></details>
+        <details><summary>비용은 어떻게 되나요?</summary><p>사이트 수와 쓰는 방식에 따라 도입 상담 때 안내해 드립니다.</p></details>
+      </div>
+    </div>
+  </section>
+
   <section class="band" id="contact">
     <div class="wrap">
       <div>
         <h2>우리 사이트에도 붙여 볼까요?</h2>
-        <p>어떤 사이트에 붙일지 알려 주시면 설정을 도와드릴게요.</p>
+        <p>어떤 사이트인지 알려 주시면 설정부터 같이 봐 드릴게요.</p>
       </div>
       <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-        <a class="btn" href="#">상담창으로 문의하기</a>
+        <a class="btn" href="#">상담창으로 물어보기</a>
         <a class="btn line" href="Login.dc.html">콘솔 로그인</a>
       </div>
     </div>
@@ -297,7 +352,7 @@ body{margin:0}
   </footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3310}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4580}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
