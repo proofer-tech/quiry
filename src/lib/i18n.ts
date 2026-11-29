@@ -2564,6 +2564,7 @@ export const ko: Record<string, string> = {
   "settings.legal.rowResendPurpose": "이메일 발송",
   "settings.legal.snipNote": "이전 시기와 방법, 보유 기간까지 담긴 전체 문구는 복사하면 함께 들어가요.",
   // src/components/manual/ManualPage.tsx | 매뉴얼(/docs)
+  "console.shell.manual": "매뉴얼",
   "manual.title": "매뉴얼",
   "manual.meta.home": "quiry 매뉴얼",
   "manual.meta.title": "{title} · quiry 매뉴얼",
@@ -4217,6 +4218,7 @@ export const en: Record<string, string> = {
   "settings.legal.rowResendItems": "Email address, part of the conversation in alerts",
   "settings.legal.rowResendPurpose": "Sending email",
   "settings.legal.snipNote": "Copying includes the full text with transfer timing, method and retention period.",
+  "console.shell.manual": "Manual",
   "manual.title": "Manual",
   "manual.meta.home": "quiry Manual",
   "manual.meta.title": "{title} · quiry Manual",
