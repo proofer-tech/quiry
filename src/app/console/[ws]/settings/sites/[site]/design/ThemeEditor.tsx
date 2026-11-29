@@ -7,7 +7,7 @@ import { t as tr, type Locale } from "@/lib/i18n";
 import { mountQuiry, quiry } from "@/components/embed/quiry";
 
 const MAIN_KEYS: ColorKey[] = ["primary", "primaryHover", "primarySoft"];
-const MORE_KEYS: ColorKey[] = ["onPrimary", "ink", "inkSub", "surface", "surfaceSoft", "page", "line", "lineStrong", "lineInput", "success", "successSoft", "danger", "dangerSoft", "dangerFill", "memo", "memoSoft"];
+const MORE_KEYS: ColorKey[] = ["onPrimary", "ink", "inkSub", "surface", "surfaceSoft", "page", "line", "lineStrong", "lineInput", "success", "successSoft", "danger", "dangerSoft", "dangerFill", "memo", "memoSoft", "memoInk"];
 const RADIUS_KEYS: RadiusKey[] = ["control", "card", "panel", "field", "item", "chip", "bubble", "launcher"];
 
 // 색 묶음(주 색, 눌렀을 때, 옅은 면)

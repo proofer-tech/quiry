@@ -15,7 +15,7 @@ export type Theme = {
 export type ColorKey =
   | "primary" | "primaryHover" | "primarySoft" | "onPrimary"
   | "ink" | "inkSub" | "surface" | "surfaceSoft" | "page" | "line" | "lineStrong" | "lineInput"
-  | "success" | "successSoft" | "danger" | "dangerSoft" | "dangerFill" | "memo" | "memoSoft";
+  | "success" | "successSoft" | "danger" | "dangerSoft" | "dangerFill" | "memo" | "memoSoft" | "memoInk";
 export type RadiusKey = "control" | "card" | "panel" | "field" | "item" | "chip" | "bubble" | "launcher";
 
 export const DEFAULT_THEME: Required<Pick<Theme, "color" | "radius" | "font">> & Theme = {
@@ -27,7 +27,7 @@ export const DEFAULT_THEME: Required<Pick<Theme, "color" | "radius" | "font">> &
     line: "#E9EBF2", lineStrong: "#CDD6FF", lineInput: "#8A90A2",
     success: "#2C7A47", successSoft: "#E7F6EC",
     danger: "#B42318", dangerSoft: "#FDECEB", dangerFill: "#D92D20",
-    memo: "#9A6400", memoSoft: "#FFF3E0",
+    memo: "#9A6400", memoSoft: "#FFF3E0", memoInk: "#3D2A00",
   },
   // 로고 톤(2026-11-28): 각진 컨트롤과 카드, 둥근 것은 점, 아바타, 숫자 배지, 런처만
   radius: { control: "8px", card: "12px", panel: "16px", field: "8px", item: "8px", chip: "6px", bubble: "12px", launcher: "999px" },

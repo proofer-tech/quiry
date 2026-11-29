@@ -126,7 +126,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
             {editing ? <ContactEditor ws={ws} contactId={contact.id} name={contact.name} memo={contact.memo} canEdit locale={L} /> : (
               <>
                 <h3>{t(L, "console.common.customerNote")}</h3>
-                <p style={{ whiteSpace: "pre-wrap" }}>{contact.memo || <span className="q-none">{t(L, "common.none")}</span>}</p>
+                {contact.memo ? <p className="q-cnote">{contact.memo}</p> : <p><span className="q-none">{t(L, "common.none")}</span></p>}
               </>
             )}
           </section>

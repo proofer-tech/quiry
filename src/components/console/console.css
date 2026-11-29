@@ -465,7 +465,8 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 .q-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .q-cd-h { display: flex; align-items: center; justify-content: space-between; }
 .q-cd-h a { font-weight: 400; }
-.q-cd-h, .q-cd-memo h3 { margin: 0 0 8px; padding: 0; border: 0; font-size: var(--q-fs-meta); font-weight: 700; color: var(--q-ink-sub); }
+.q-cd-h, .q-cd-memo h3 { margin: 0 0 8px; padding: 0; border: 0; font-size: var(--q-fs-meta); font-weight: 700; color: var(--q-ink-sub); letter-spacing: .02em; }
+.q-cnote { margin: 0; padding: 12px 14px; border-radius: var(--q-radius-card); background: var(--q-memo-soft); color: var(--q-memo-ink); font-size: var(--q-fs-help); white-space: pre-wrap; overflow-wrap: anywhere; }
 .q-ckvs { margin: 0; }
 .q-ckv { display: grid; grid-template-columns: 18px 92px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 34px; font-size: var(--q-fs-help); }
 .q-ckv .ic { display: flex; color: var(--q-line-input); }

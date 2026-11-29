@@ -1303,6 +1303,7 @@ export const ko: Record<string, string> = {
   "settings.theme.color.memo": "내부 메모 글자",
   // src/lib/settings/theme-validate.ts:8 | Color field label in the theme editor and color name in validation errors
   "settings.theme.color.memoSoft": "내부 메모 면",
+  "settings.theme.color.memoInk": "내부 메모 글자",
   // src/lib/settings/theme-validate.ts:7 | Color field label in the theme editor and color name in validation errors
   "settings.theme.color.onPrimary": "주 색 위 글자",
   // src/lib/settings/theme-validate.ts:7 | Color field label in the theme editor and color name in validation errors
@@ -2870,6 +2871,7 @@ export const en: Record<string, string> = {
   "settings.theme.color.lineStrong": "Strong border",
   "settings.theme.color.memo": "Internal note text",
   "settings.theme.color.memoSoft": "Internal note fill",
+  "settings.theme.color.memoInk": "Internal note text",
   "settings.theme.color.onPrimary": "Text on primary",
   "settings.theme.color.page": "Console background",
   "settings.theme.color.primary": "Primary",

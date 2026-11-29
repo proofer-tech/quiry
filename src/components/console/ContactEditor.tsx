@@ -17,7 +17,7 @@ export default function ContactEditor({ ws, contactId, name, memo, canEdit, loca
     return (
       <>
         <h3>{t(locale, "console.common.customerNote")}</h3>
-        <p style={{ whiteSpace: "pre-wrap" }}>{memo || <span className="q-none">{t(locale, "common.none")}</span>}</p>
+        {memo ? <p className="q-cnote">{memo}</p> : <p><span className="q-none">{t(locale, "common.none")}</span></p>}
       </>
     );
   }

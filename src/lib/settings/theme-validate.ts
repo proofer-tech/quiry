@@ -2,7 +2,7 @@ import { t, type Locale } from "../i18n";
 import type { ColorKey, RadiusKey, Theme } from "../theme";
 
 // 테마 저장 전 검증: 아는 키만, 값 형식 확인(CSS 주입 방지)
-const COLOR_KEYS: ColorKey[] = ["primary", "primaryHover", "primarySoft", "onPrimary", "ink", "inkSub", "surface", "surfaceSoft", "page", "line", "lineStrong", "lineInput", "success", "successSoft", "danger", "dangerSoft", "dangerFill", "memo", "memoSoft"];
+const COLOR_KEYS: ColorKey[] = ["primary", "primaryHover", "primarySoft", "onPrimary", "ink", "inkSub", "surface", "surfaceSoft", "page", "line", "lineStrong", "lineInput", "success", "successSoft", "danger", "dangerSoft", "dangerFill", "memo", "memoSoft", "memoInk"];
 // 저장 오류에 영문 키가 나오지 않도록 키별 이름을 둔다. 편집기 라벨도 여기서 가져간다
 export const colorLabel = (locale: Locale, k: ColorKey) => t(locale, `settings.theme.color.${k}`);
 export const radiusLabel = (locale: Locale, k: RadiusKey) => t(locale, `settings.theme.radius.${k}`);
