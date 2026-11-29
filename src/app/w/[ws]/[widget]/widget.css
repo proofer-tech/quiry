@@ -204,3 +204,8 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-legal a:hover { color: var(--q-ink); text-decoration-color: currentColor; }
 .qw-legal.form { margin-top: -4px; }
 .qw-notify .qw-legal { margin-top: -4px; }
+
+/* 고객 앱(/c/:site): 닫기 버튼이 없고 뒤로만 있다. 안전 영역을 지킨다 */
+.qw-app .qw-x { display: none; }
+.qw-app .qw-top { padding-top: calc(12px + env(safe-area-inset-top)); }
+.qw-app .qw-main { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }

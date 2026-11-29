@@ -19,7 +19,9 @@ type Local = { key: string; body: string; state: "sending" | "failed" };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
 type Op = { id: string; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" };
-type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null; faq: Faq; intro?: { title: string; body: string } | null };
+type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null; faq: Faq; intro?: { title: string; body: string } | null;
+  // 고객 앱(/c/:site): 위젯 화면을 iframe 없이 전체 화면으로 쓴다. 닫기 버튼이 없고 뒤로만 있다. conv 가 있으면 그 대화를 바로 연다
+  app?: { slug: string; conv?: string } };
 
 // 미리보기(?preview=1) 전용 예시 데이터. 화면 안에서만 쓰고 서버로 보내지 않는다.
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
@@ -113,7 +115,7 @@ export default function WidgetApp(props: Props) {
   return <LocaleCtx.Provider value={L}><LegalCtx.Provider value={props.legal}><WidgetInner {...props} /></LegalCtx.Provider></LocaleCtx.Provider>;
 }
 
-function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme, businessHours, preview = false, faq, intro = null }: Props) {
+function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme, businessHours, preview = false, faq, intro = null, app }: Props) {
   const { L, t, tn } = useT();
   const [theme, setTheme] = useState<Theme>(baseTheme);
   const sb = useMemo<SupabaseClient>(() => createClient(supabaseUrl, publishableKey, {
@@ -184,6 +186,7 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
     setIdentities(r.identities);
     setConvs(r.conversations);
     setReady(true);
+    if (app) setPanelOpen(true);
     toParent({ type: "ready", hasSession: true, label: t("widget.launcher.label"), close: t("common.close"), color: theme.color?.primary, logo: theme.logo?.light ?? null, launcher: theme.launcher });
   }, [sb, api, theme.color?.primary, theme.launcher]);
 
@@ -276,6 +279,9 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
   };
   openConvRef.current = (id: string, key?: string) => { if (tokenRef.current) openLinked(id, key); else pendingOpen.current = { id, key }; };
   useEffect(() => { if (ready && pendingOpen.current) { const p = pendingOpen.current; pendingOpen.current = null; openLinked(p.id, p.key); } });
+  // 고객 앱: 주소의 대화를 바로 열고, 화면이 바뀌면 주소를 맞춘다(뒤로 가기 없이 replace)
+  useEffect(() => { if (app?.conv && !pendingOpen.current) pendingOpen.current = { id: app.conv }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (app && ready) history.replaceState(null, "", view.name === "conv" && view.id ? `/c/${app.slug}/${view.id}` : `/c/${app.slug}`); }, [app, ready, view]);
   const close = () => { if (preview) return; setPanelOpen(false); toParent({ type: "close" }); };
   const goHome = () => { setView({ name: "home" }); refreshList().catch(() => {}); };
 
@@ -331,22 +337,23 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
 
   const tabs = view.name === "home" || view.name === "list";
   return (
-    <div className={`qw${view.name === "conv" || view.name === "recover" || view.name === "contact" ? " plain" : ""}`}>
+    <div className={`qw${app ? " qw-app" : ""}${view.name === "conv" || view.name === "recover" || view.name === "contact" ? " plain" : ""}`}>
       {view.name === "home" && (
         <>
           <header className="qw-top">
-            <div className="qw-brand" data-edit={preview ? "brand" : undefined}>
+            {app && <a className="qw-icon" href="/c/" aria-label={t("widget.app.back")}>{Icon.back}</a>}
+            <div className="qw-brand" style={app ? { flex: 1, minWidth: 0 } : undefined} data-edit={preview ? "brand" : undefined}>
               <span className="qw-logo">{theme.logo?.light ? <img src={theme.logo.light} alt="" /> : initial(theme.name).toLowerCase()}</span>
               <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
                 <strong>{theme.name}</strong>
                 {status}
               </div>
             </div>
-            <button className="qw-icon" aria-label={t("widget.home.closeWidget")} onClick={close}>{Icon.close}</button>
+            <button className="qw-icon qw-x" aria-label={t("widget.home.closeWidget")} onClick={close}>{Icon.close}</button>
           </header>
           <main className="qw-main">
             {!ready && <HomeSkeleton />}
-            {ready && ongoing[0] && (
+            {ready && !app && ongoing[0] && (
               <section className="qw-card">
                 <h2>{t("widget.home.openConversationsTitle")}</h2>
                 <ConvRow c={ongoing[0]} theme={theme} home onOpen={() => openConv(ongoing[0].id)} />
@@ -359,6 +366,17 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
             <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <button className="qw-btn block" data-edit={preview ? "color" : undefined} onClick={() => openConv(null)} disabled={!ready}>{t("widget.home.newConversation")}</button>
             </section>
+            {ready && app && convs.length > 0 && (
+              <section className="qw-card" style={{ display: "flex", flexDirection: "column" }}>
+                <h2>{t("widget.app.convsTitle")} <span className="num">{convs.length}</span></h2>
+                {[...ongoing, ...closed].map((c, i) => (
+                  <div key={c.id}>
+                    {i > 0 && <div className="qw-sep" />}
+                    <ConvRow c={c} theme={theme} onOpen={() => openConv(c.id)} />
+                  </div>
+                ))}
+              </section>
+            )}
             {ready && contact && (
               <section className="qw-card">
                 <h2>{t("widget.notify.contactInfoTitle")}</h2>
@@ -390,7 +408,7 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
           onOpen={openConv} onRecover={() => setView({ name: "recover" })} />
       )}
 
-      {tabs && (
+      {tabs && !app && (
         <nav className="qw-nav" aria-label={t("widget.home.navMyConversations") && t("widget.home.navLabel")}>
           <button aria-current={view.name === "home" ? "page" : undefined} onClick={goHome}><span className="ic">{Icon.home}</span>{t("widget.home.navHome")}</button>
           <button aria-current={view.name === "list" ? "page" : undefined} onClick={() => { setView({ name: "list" }); refreshList().catch(() => {}); }}>
@@ -403,7 +421,7 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
         <Conversation
           key={view.id ?? "new"}
           theme={theme} faq={faq} intro={intro} id={view.id} loading={convLoading} msgs={msgs} ops={ops} identities={identities} status={status} preview={preview}
-          onBack={() => { setView(ongoing.length > 1 || closed.length ? { name: "list" } : { name: "home" }); refreshList().catch(() => {}); }} onClose={close}
+          onBack={() => { setView(app ? { name: "home" } : ongoing.length > 1 || closed.length ? { name: "list" } : { name: "home" }); refreshList().catch(() => {}); }} onClose={close} app={!!app}
           send={async (body, faqIdx) => {
             const r = await api<{ conversation_id: string }>("send", { conversation_id: view.id, body, faq: view.id ? undefined : faqIdx, spot: meta.current.spot, page_url: meta.current.page_url });
             if (!view.id) setView({ name: "conv", id: r.conversation_id });
@@ -525,14 +543,14 @@ function Bar({ title, sub, onBack, onClose, preview, back }: { title: string; su
     <header className="qw-bar">
       <button className="qw-icon" aria-label={back} onClick={onBack}>{Icon.back}</button>
       <div className="t"><strong>{title}</strong>{sub}</div>
-      <button className="qw-icon" aria-label={t("widget.home.closeWidget")} onClick={onClose}>{Icon.close}</button>
+      <button className="qw-icon qw-x" aria-label={t("widget.home.closeWidget")} onClick={onClose}>{Icon.close}</button>
     </header>
   );
 }
 
 function Conversation(p: {
   theme: Theme; faq: Faq; intro?: { title: string; body: string } | null; id: string | null; loading?: boolean; msgs: Msg[]; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
-  onBack: () => void; onClose: () => void; send: (body: string, faq?: number) => Promise<void>;
+  onBack: () => void; onClose: () => void; app?: boolean; send: (body: string, faq?: number) => Promise<void>;
   addIdentity: (kind: string, value: string) => Promise<{ needs_verification: boolean }>;
 }) {
   const { L, t } = useT();
@@ -599,7 +617,7 @@ function Conversation(p: {
       </div>,
     );
     if (g.me && g.msgs.includes(firstContact!) && !p.identities.length && !skipNotify) {
-      rows.push(<NotifyCard key="notify" add={p.addIdentity} onSkip={() => setSkipNotify(true)} />);
+      rows.push(<NotifyCard key="notify" app={p.app} add={p.addIdentity} onSkip={() => setSkipNotify(true)} />);
     }
   };
   for (const m of p.msgs) {
@@ -666,7 +684,7 @@ function Conversation(p: {
   );
 }
 
-function NotifyCard({ add, onSkip }: { add: (kind: string, value: string) => Promise<{ needs_verification: boolean }>; onSkip: () => void }) {
+function NotifyCard({ add, onSkip, app }: { app?: boolean; add: (kind: string, value: string) => Promise<{ needs_verification: boolean }>; onSkip: () => void }) {
   const { L, t, tn } = useT();
   const [value, setValue] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -682,6 +700,7 @@ function NotifyCard({ add, onSkip }: { add: (kind: string, value: string) => Pro
         <h2 id="qw-notify-t">{t("widget.notify.title")}</h2>
         <p>{t("widget.notify.body")}</p>
       </div>
+      {app && <AppPush />}
       <label className="qw-group" aria-invalid={err ? true : undefined}>
         <span className="sr">{t("widget.notify.emailLabel")}</span>
         <input type="email" placeholder="name@company.com" value={value} onChange={(e) => setValue(e.target.value)}
@@ -692,6 +711,20 @@ function NotifyCard({ add, onSkip }: { add: (kind: string, value: string) => Pro
       {err && <p className="qw-err" role="alert">{err}</p>}
       <button className="qw-link sub" style={{ alignSelf: "flex-start" }} onClick={onSkip}>{t("widget.notify.skip")}</button>
     </section>
+  );
+}
+
+// 고객 앱 전용: 앱 알림 켜기. 브라우저 알림 권한까지만 받고, 푸시 구독 저장은 고객 앱 알림 티켓(2b433035)이 이 버튼에 잇는다.
+function AppPush() {
+  const { t } = useT();
+  const [perm, setPerm] = useState<NotificationPermission | "none">("default");
+  useEffect(() => { setPerm(typeof Notification === "undefined" ? "none" : Notification.permission); }, []);
+  if (perm === "none" || perm === "denied") return null;
+  return (
+    <>
+      <button className="qw-btn block" disabled={perm === "granted"} onClick={() => Notification.requestPermission().then(setPerm)}>{perm === "granted" ? t("widget.notify.appOn") : t("widget.notify.appEnable")}</button>
+      <p className="qw-help" style={{ textAlign: "center" }}>{t("widget.notify.orEmail")}</p>
+    </>
   );
 }
 

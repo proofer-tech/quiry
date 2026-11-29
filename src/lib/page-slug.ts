@@ -13,3 +13,14 @@ export async function resolvePageSlug(slug: string): Promise<{ widget_id: string
   if (cur.error) throw cur.error;
   return cur.data?.page_slug ? { widget_id: a.data.widget_id, slug: cur.data.page_slug, moved: true } : null;
 }
+
+// 주소로 사이트를 찾는다: 위젯 로더가 쓰는 워크스페이스 slug 와 사이트 key
+export async function siteByPageSlug(slug: string): Promise<{ ws: string; widget: string; slug: string } | { redirect: string } | null> {
+  const r = await resolvePageSlug(slug);
+  if (!r) return null;
+  if (r.moved) return { redirect: r.slug };
+  const w = await db().from("widgets").select("key,workspaces(slug)").eq("id", r.widget_id).maybeSingle();
+  if (w.error) throw w.error;
+  const ws = (w.data?.workspaces as unknown as { slug: string } | null)?.slug;
+  return w.data && ws ? { ws, widget: w.data.key, slug: r.slug } : null;
+}
