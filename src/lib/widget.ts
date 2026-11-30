@@ -20,7 +20,7 @@ export type WidgetCtx = {
   workspace: { id: string; slug: string; name: string; theme: Theme; settings: Record<string, unknown> };
   widget: SiteRow & {
     id: string; key: string; name: string; theme_override: Theme; settings: Record<string, unknown>; identity_secret: string;
-    allowed_origins: string[]; favicon_origin: string | null; favicon_fetched_at: string | null; faq: { q: string; a: string }[];
+    allowed_origins: string[]; page_slug: string | null; favicon_origin: string | null; favicon_fetched_at: string | null; faq: { q: string; a: string }[];
   };
 };
 
@@ -31,7 +31,7 @@ export async function loadWidget(wsSlug: string, widgetKey: string): Promise<Wid
   if (hit && Date.now() - hit.at < 60_000) return hit.v;
   const ws = must(await db().from("workspaces").select("*").eq("slug", wsSlug).maybeSingle()) as (WidgetCtx["workspace"] & { deleted_at?: string | null }) | null;
   if (!ws || ws.deleted_at) throw new HttpError(404, "workspace_not_found"); // 삭제 예약된 워크스페이스는 위젯을 닫는다
-  const w = must(await db().from("widgets").select("id,key,name,theme_override,settings,identity_secret,allowed_origins,favicon_origin,favicon_fetched_at,faq,overrides,display_name,favicon_url,agent_source,agent_display,agent_avatar,widget_locale,business_hours,privacy_url,intro_title,intro_body,notify_operator,notify_contact,mail_from_name,mail_reply_to").eq("workspace_id", ws.id).eq("key", widgetKey).maybeSingle()) as WidgetCtx["widget"] | null;
+  const w = must(await db().from("widgets").select("id,key,name,theme_override,settings,identity_secret,allowed_origins,page_slug,favicon_origin,favicon_fetched_at,faq,overrides,display_name,favicon_url,agent_source,agent_display,agent_avatar,widget_locale,business_hours,privacy_url,intro_title,intro_body,notify_operator,notify_contact,mail_from_name,mail_reply_to").eq("workspace_id", ws.id).eq("key", widgetKey).maybeSingle()) as WidgetCtx["widget"] | null;
   if (!w) throw new HttpError(404, "widget_not_found");
   const v = { workspace: ws, widget: effectiveSite(ws as never, w) }; // 이 뒤로는 합친 값만 쓴다
   cache.set(k, { at: Date.now(), v });

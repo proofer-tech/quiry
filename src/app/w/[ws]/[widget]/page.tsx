@@ -49,7 +49,7 @@ export default async function WidgetPage({ params, searchParams }: { params: Pro
         faq={ctx.widget.faq ?? []}
         intro={ctx.widget.intro_title || ctx.widget.intro_body ? { title: ctx.widget.intro_title ?? "", body: ctx.widget.intro_body ?? "" } : null}
         locale={locale}
-        pageSlug={(ctx.widget as { page_slug?: string | null }).page_slug ?? null}
+        pageSlug={ctx.widget.page_slug}
         auto={widgetSetting(settings) === "auto"}
         businessHours={(settings as { businessHours?: BusinessHours }).businessHours ?? null}
       />
