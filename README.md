@@ -138,5 +138,7 @@ pnpm dev                     # http://localhost:3030
 node --env-file=.env.local scripts/import-channeltalk.mjs <chats.json> <contacts.json>
 ```
 
+유료 플랜 공식 내보내기(JSON 또는 비밀번호 zip)는 파일 하나만 넘긴다. zip 비밀번호는 환경변수 `CHANNELTALK_ZIP_PASSWORD` 로 준다.
+
 2026-11-26 수집본(워크스페이스 `프로젝트/quiry/이관/`)을 2026-11-28 에 넣었습니다. 대화 25건, 메시지 27건.
 (source, source_id) upsert 라 다시 돌려도 중복이 생기지 않습니다.
