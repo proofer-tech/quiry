@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { t, type Locale } from "@/lib/i18n";
 import { privacyOn, termsOn } from "@/lib/legal";
 import { shareMeta } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
+import { DEFAULT_BASE_URL } from "@/lib/base-url";
 import OpenWidget from "../OpenWidget";
 import "./channeltalk.css";
 
@@ -25,6 +27,7 @@ export function meta(L: "ko" | "en", url: string): Metadata {
 
 export function ChannelTalkPage({ L }: { L: Locale }) {
   const T = (k: string) => t(L, `ct.${k}`);
+  const home = L === "en" ? "/en" : "/", path = L === "en" ? "/en/channeltalk" : "/channeltalk";
   const docs = L === "en" ? "/en/docs" : "/docs";
   const manual = `${docs}/from-channeltalk`;
   const mapHead = <thead><tr><th scope="col">{T("map.h1")}</th><th scope="col">{T("map.h2")}</th><th scope="col">{T("map.h3")}</th></tr></thead>;
@@ -32,6 +35,14 @@ export function ChannelTalkPage({ L }: { L: Locale }) {
   const row = [["otter", "sky", -6], ["fox", "orange", 5], ["rabbit", "pink", -4], ["penguin", "blue", 7], ["panda", "yellow", -7]] as const;
   return (
     <div className="ct" lang={L}>
+      <JsonLd data={{ "@context": "https://schema.org", "@graph": [
+        { "@type": "WebPage", name: T("meta.title"), description: T("meta.desc"), url: DEFAULT_BASE_URL + path, inLanguage: L },
+        { "@type": "BreadcrumbList", itemListElement: [
+          { "@type": "ListItem", position: 1, name: "quiry", item: DEFAULT_BASE_URL + home },
+          { "@type": "ListItem", position: 2, name: T("meta.title"), item: DEFAULT_BASE_URL + path },
+        ] },
+        { "@type": "FAQPage", mainEntity: [1, 2, 3, 4, 5].map((i) => ({ "@type": "Question", name: T(`faq.q${i}`), acceptedAnswer: { "@type": "Answer", text: T(`faq.a${i}`) } })) },
+      ] }} />
       <header className="hd">
         <div className="wrap">
           <a href={L === "en" ? "/en" : "/"} aria-label={T("nav.home")}>{wm("wm")}</a>

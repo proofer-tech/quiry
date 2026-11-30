@@ -5,6 +5,8 @@ import { anonLocale } from "@/lib/locale";
 import { privacyOn, termsOn } from "@/lib/legal";
 import { shareMeta } from "@/lib/seo";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
+import { JsonLd } from "@/components/JsonLd";
+import { DEFAULT_BASE_URL } from "@/lib/base-url";
 import OpenWidget from "./OpenWidget";
 import LandingMotion from "./LandingMotion";
 import "./landing.css";
@@ -45,6 +47,10 @@ export default async function Home() {
   const band = [["otter", "sky", -6], ["fox", "orange", 5], ["rabbit", "pink", -4], ["penguin", "blue", 7], ["panda", "yellow", -7], ["deer", "lime", 4], ["duck", "orange", -5], ["seal", "mint", 6], ["sparrow", "red", -3], ["giraffe", "green", 8]] as const;
   return (
     <div className="lp" lang={L} style={{ position: "relative" }}>
+      <JsonLd data={{ "@context": "https://schema.org", "@graph": [
+        { "@type": "Organization", "@id": `${DEFAULT_BASE_URL}/#org`, name: "quiry", url: DEFAULT_BASE_URL, logo: `${DEFAULT_BASE_URL}/brand/quiry-app-icon-512.png` },
+        { "@type": "SoftwareApplication", name: "quiry", url: DEFAULT_BASE_URL, description: t(L, "landing.meta.desc"), applicationCategory: "BusinessApplication", operatingSystem: "Web", publisher: { "@id": `${DEFAULT_BASE_URL}/#org` } },
+      ] }} />
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <svg className="lead-thread" viewBox={`0 0 1440 ${THREAD_H}`} style={{ height: THREAD_H }} aria-hidden="true">
         <path className="base" d={CABLE} />

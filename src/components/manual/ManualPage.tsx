@@ -4,6 +4,7 @@ import { t, type Locale } from "@/lib/i18n";
 import { MANUAL_GROUPS, MANUAL_INDEX, MANUAL_SLUGS, manualPath, manualTitle, readManual } from "@/lib/manual";
 import { inlineManual, parseManual, plain, type MBlock } from "@/lib/manual-md";
 import { shareMeta } from "@/lib/seo";
+import { JsonLd } from "@/components/JsonLd";
 import "./manual.css";
 
 // 매뉴얼 한 장. /docs/[[...slug]] 는 한국어, /en/docs/[[...slug]] 는 영어로 이 컴포넌트를 부른다(주소가 언어를 정한다).
@@ -62,6 +63,13 @@ export default function ManualPage({ locale: L, slug }: { locale: Locale; slug: 
   );
   return (
     <div className="mn" lang={L}>
+      <JsonLd data={{ "@context": "https://schema.org", "@graph": [
+        { "@type": "TechArticle", headline: title, url: BASE + manualPath(L, slug), inLanguage: L, publisher: { "@type": "Organization", name: "quiry", url: BASE } },
+        { "@type": "BreadcrumbList", itemListElement: [
+          { "@type": "ListItem", position: 1, name: t(L, "manual.title"), item: BASE + manualPath(L, MANUAL_INDEX) },
+          ...(slug === MANUAL_INDEX ? [] : [{ "@type": "ListItem", position: 2, name: title, item: BASE + manualPath(L, slug) }]),
+        ] },
+      ] }} />
       <header className="top"><div className="wrap">
         <span className="brand">
           <a href="/" aria-label={t(L, "landing.nav.home")}><img className="wm" src="/brand/quiry-wordmark.svg" alt="quiry" /></a>
