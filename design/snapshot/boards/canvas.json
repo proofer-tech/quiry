@@ -658,6 +658,20 @@
       "x": 480,
       "y": 0
     },
+    "WidgetMobileInstall.dc.html": {
+      "h": 844,
+      "title": "모바일 위젯 첫 열기 (앱 설치 안내, Android)",
+      "w": 390,
+      "x": 11170,
+      "y": 1000
+    },
+    "WidgetMobileInstallIos.dc.html": {
+      "h": 844,
+      "title": "모바일 위젯 첫 열기 (앱 설치 안내, iOS)",
+      "w": 390,
+      "x": 11640,
+      "y": 1000
+    },
     "WidgetVerify.dc.html": {
       "h": 700,
       "radius": 16,
@@ -743,7 +757,8 @@
     "t8",
     "n5",
     "n-lp",
-    "n-att"
+    "n-att",
+    "n-wmi"
   ],
   "notes": {
     "n-att": {
@@ -760,6 +775,14 @@
       "text": "링크 미리보기 (코드에서 가져옴)\n- 메시지의 첫 링크를 서버가 읽어 카드로 붙인다. 카드는 말풍선 안, 링크 글자 아래에 들어간다.\n- 이미지가 있으면 위에 이미지, 아래에 제목, 설명 두 줄, 파비콘과 사이트 이름.\n- 이미지가 없거나 못 불러오면 이미지만 빠진다. 파비콘도 같다.\n- 3초 안에 못 읽거나 제목, 설명, 이미지가 다 없으면 카드 없이 링크만 남는다.\n- 카드 전체가 새 탭 링크다. 색은 말풍선 글자색(currentColor)을 따른다.",
       "w": 440,
       "x": 5600,
+      "y": 1000
+    },
+    "n-wmi": {
+      "fill": "gray",
+      "size": 24,
+      "text": "모바일 위젯 첫 열기 앱 안내\n- 휴대폰에서 위젯을 처음 열 때 한 번만, 위젯 홈 위에 quiry 앱 첫 방문과 같은 시트를 띄운다. 닫거나 \"여기서 계속\"을 누르면 다시 띄우지 않는다(위젯 저장소에 기록).\n- 위젯은 고객사 사이트 안이라 그 자리에서 앱을 설치할 수 없다. Android \"콰이어리 앱 설치\"는 quiry.me/c/<사이트>를 새 탭으로 열고, 거기서 설치 창을 띄운다.\n- iOS에서 바로 홈 화면에 추가하면 고객사 사이트가 추가되므로, 먼저 quiry.me를 Safari에서 열게 한다.\n- 이미 quiry 앱 안이거나 데스크톱이면 띄우지 않는다.",
+      "w": 460,
+      "x": 12110,
       "y": 1000
     },
     "n1": {
@@ -1000,7 +1023,9 @@
     "AppManifest.dc.html",
     "Manual.dc.html",
     "ManualChapter.dc.html",
-    "ManualChapterEn.dc.html"
+    "ManualChapterEn.dc.html",
+    "WidgetMobileInstall.dc.html",
+    "WidgetMobileInstallIos.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",
