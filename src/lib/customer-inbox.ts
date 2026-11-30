@@ -1,7 +1,7 @@
 import "server-only";
 import { db, must } from "./db";
 import { HttpError } from "./widget";
-import { buildDrawer, buildInbox, type CustomerSessionLike, type InboxConv, type InboxSite } from "./customer-core";
+import { buildDrawer, buildInbox, buildNewSheet, type CustomerSessionLike, type InboxConv, type InboxSite } from "./customer-core";
 
 const CONV_COLS = "id,workspace_id,widget_id,status,last_message_at,last_message_preview,last_message_sender,contact_unread_count";
 const SITE_COLS = "id,workspace_id,key,page_slug,name,display_name,favicon_url,favicon_origin,show_in_app,business_hours";
@@ -38,4 +38,17 @@ export async function setLastSeen(s: CustomerSessionLike, convId: string) {
 export async function getLastSeen(s: CustomerSessionLike) {
   const r = must(await db().from("customer_last_seen").select("conversation_id").eq("account_id", s.accountId).maybeSingle()) as { conversation_id: string | null } | null;
   return r?.conversation_id ?? null;
+}
+
+// 새 문의 시트용: 대화 생성 시각과 대화별 마지막 고객 메시지 시각을 더 읽어 서비스별 마지막 문의 시각을 구한다
+export async function newSheet(s: CustomerSessionLike) {
+  const { convs, sites } = await loadAccount(s);
+  if (!convs.length) return [];
+  const ids = convs.map((c) => c.id);
+  const created = new Map((must(await db().from("conversations").select("id,created_at").in("id", ids)) as { id: string; created_at: string }[]).map((r) => [r.id, r.created_at]));
+  // ponytail: 최근 메시지 2000건만 본다. 넘치면 오래된 서비스의 고객 메시지 시각이 빠져 대화 생성 시각으로 대신한다
+  const msgs = must(await db().from("messages").select("conversation_id,created_at").in("conversation_id", ids).eq("sender_type", "contact").order("created_at", { ascending: false }).limit(2000)) as { conversation_id: string; created_at: string }[];
+  const lastMsg = new Map<string, string>();
+  for (const m of msgs) if (!lastMsg.has(m.conversation_id)) lastMsg.set(m.conversation_id, m.created_at);
+  return buildNewSheet(convs, sites, created, lastMsg);
 }

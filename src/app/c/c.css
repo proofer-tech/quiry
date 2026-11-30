@@ -117,3 +117,15 @@ a.qw-item:focus-visible{outline-offset:-2px}
 .qw-cbrand img{display:block;height:22px;width:auto}
 .qw-out{align-self:center;min-height:44px;padding:0 12px;border:0;border-radius:var(--q-radius-control);background:transparent;color:#B42318;font-size:var(--q-fs-help);cursor:pointer}
 .qw-out:hover{background:#FDECEB}
+/* 새 문의 시트(NewSheet) */
+.qw-scrim{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;background:rgba(0,0,0,.4)}
+.qw-sheet{width:100%;max-height:85vh;overflow:auto;padding:8px 20px calc(20px + env(safe-area-inset-bottom));background:var(--q-surface);border-radius:16px 16px 0 0;outline:0;transition:transform .2s}
+.qw-grab{width:36px;height:4px;margin:0 auto 8px;border-radius:2px;background:var(--q-line)}
+.qw-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.qw-sheet-head h2{margin:0;font-size:17px}
+.qw-sheet h3{margin:16px 0 4px;font-size:13px;font-weight:600;color:var(--q-ink-sub)}
+.qw-sheet ul{margin:0;padding:0;list-style:none}
+.qw-nrow{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 0;color:inherit;text-decoration:none}
+.qw-nrow .body{display:flex;flex-direction:column;min-width:0}
+.qw-nrow .state{font-size:13px;color:var(--q-ink-sub)}
+.qw-note{margin:16px 0 0;font-size:13px;color:var(--q-ink-sub)}

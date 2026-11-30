@@ -101,3 +101,12 @@ import { HANDOFF_TTL_MS, exchangeHandoff, hashHandoff, newHandoffCode, type Hand
   assert.equal(buildInbox([cv("x", "A", "2026-11-01T00:00:00Z")], [{ ...sk, page_slug: null }]).length, 0);
   console.log("inbox page_slug: ok");
 }
+{
+  // 새 문의 시트: 마지막 문의가 30일 이내면 최근, 넘으면 예전. 문의 없는 서비스는 없다
+  const { buildNewSheet } = await import("../src/lib/customer-core");
+  const n = Date.parse("2026-11-30T00:00:00Z"), day = (k: number) => new Date(n - k * 86400_000).toISOString();
+  const r = buildNewSheet([cv("1", "A", day(0)), cv("2", "B", day(0))], [site("A"), site("B"), site("C")],
+    new Map([["1", day(60)], ["2", day(90)]]), new Map([["1", day(10)]]), n);
+  assert.deepEqual(r.map((x) => [x.site_id, x.recent]), [["A", true], ["B", false]]);
+  console.log("new sheet: ok");
+}

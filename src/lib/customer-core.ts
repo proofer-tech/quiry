@@ -88,6 +88,23 @@ export function buildDrawer(convs: InboxConv[], sites: InboxSite[], now = Date.n
   });
 }
 
+// "어디에 문의할까요?" 시트의 최근/예전 기준: 그 서비스에 마지막으로 문의한 시각이 이 일수 이내면 최근
+export const RECENT_INQUIRY_DAYS = 30;
+// 문의한 적 있는 서비스를 마지막 문의 시각(대화 생성과 고객 메시지 중 늦은 쪽) 최근순으로. lastByConv 는 대화별 마지막 고객 메시지 시각
+export function buildNewSheet(convs: InboxConv[], sites: InboxSite[], createdByConv: Map<string, string>, lastByConv: Map<string, string>, now = Date.now()) {
+  const shown = new Map(sites.filter((s) => s.show_in_app && s.page_slug).map((s) => [s.id, s]));
+  const last = new Map<string, number>();
+  for (const c of convs) {
+    if (!shown.has(c.widget_id)) continue;
+    const at = Math.max(Date.parse(createdByConv.get(c.id) ?? "") || 0, Date.parse(lastByConv.get(c.id) ?? "") || 0);
+    if (at > (last.get(c.widget_id) ?? 0)) last.set(c.widget_id, at);
+  }
+  return [...last].sort((a, b) => b[1] - a[1]).map(([id, at]) => {
+    const w = shown.get(id)!;
+    return { site_id: id, slug: w.page_slug!, name: w.display_name || w.name, favicon_url: w.favicon_url, open_now: isOpenNow(w.business_hours, now), recent: now - at <= RECENT_INQUIRY_DAYS * 86400_000 };
+  });
+}
+
 // 답장 푸시 내용. 누르면 그 문의 화면(/c/:사이트/:문의)이 열린다. tag 가 문의 id 라 같은 문의 알림은 한 줄로 갱신된다
 export function replyPush(site: { page_slug: string; name: string; display_name: string | null }, convId: string, body: string) {
   return { title: site.display_name || site.name, body: body.slice(0, 300), url: `/c/${site.page_slug}/${convId}`, tag: convId };
