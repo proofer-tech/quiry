@@ -7,6 +7,18 @@ import { t, type Locale } from "@/lib/i18n";
 const KEY = "quiry-c-install-dismissed";
 type BIP = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
+// 위젯에서 넘어온 일회용 코드를 한 번 교환하고 주소창에서 지운다. 실패해도 화면에는 영향이 없다.
+export function HandoffExchange() {
+  useEffect(() => {
+    const u = new URL(location.href); const code = u.searchParams.get("code");
+    if (!code) return;
+    fetch("/api/c/handoff", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) })
+      .then((r) => { if (r.ok) { u.searchParams.delete("code"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); } })
+      .catch(() => { /* 첫 방문 화면 그대로 */ });
+  }, []);
+  return null;
+}
+
 export default function InstallSheet({ locale }: { locale: Locale }) {
   const [mode, setMode] = useState<"ios" | "android" | null>(null);
   const [bip, setBip] = useState<BIP | null>(null);
@@ -17,7 +29,13 @@ export default function InstallSheet({ locale }: { locale: Locale }) {
     if (standalone || seen) return;
     const ua = navigator.userAgent;
     if (/iP(hone|ad|od)/.test(ua) && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua)) { setMode("ios"); return; }
-    const on = (e: Event) => { e.preventDefault(); setBip(e as BIP); setMode("android"); };
+    const direct = new URLSearchParams(location.search).get("install") === "1";
+    // install=1: 시트를 거치지 않고 바로 설치 창을 띄운다. 띄우지 못하면(사용자 활성화 만료 등) 기존 시트로 간다.
+    const on = (e: Event) => {
+      e.preventDefault(); const b = e as BIP; setBip(b);
+      if (!direct) { setMode("android"); return; }
+      b.prompt().then(() => b.userChoice.catch(() => null)).then(() => { try { localStorage.setItem(KEY, "1"); } catch { /* 무시 */ } }, () => setMode("android"));
+    };
     window.addEventListener("beforeinstallprompt", on);
     return () => window.removeEventListener("beforeinstallprompt", on);
   }, []);

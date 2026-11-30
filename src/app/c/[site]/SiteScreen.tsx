@@ -7,7 +7,7 @@ import { themeCss } from "@/lib/theme";
 import { siteByPageSlug } from "@/lib/page-slug";
 import WidgetApp from "../../w/[ws]/[widget]/WidgetApp";
 import type { BusinessHours } from "../../w/[ws]/[widget]/page";
-import InstallSheet from "./InstallSheet";
+import InstallSheet, { HandoffExchange } from "./InstallSheet";
 import "@/styles/q-base.css";
 import "../../w/[ws]/[widget]/widget.css";
 
@@ -35,6 +35,7 @@ export default async function SiteScreen({ site, conversation }: { site: string;
         businessHours={(settings as { businessHours?: BusinessHours }).businessHours ?? null}
         app={{ slug: found.slug, conv: conversation && /^[0-9a-f-]{36}$/.test(conversation) ? conversation : undefined }}
       />
+      <HandoffExchange />
       <InstallSheet locale={locale} />
     </>
   );
