@@ -17,7 +17,7 @@ export default async function CServices() {
   const drawer = buildDrawer(convs, sites);
   const unreadAny = buildInbox(convs, sites, { view: "unread" }).length > 0;
   const svc = (d: (typeof drawer)[number]): Svc => ({
-    id: d.site_id, href: `/c/${d.key}`, name: d.name, initial: initialOf(d.name), tone: toneOf(d.site_id), favicon: d.favicon_url,
+    id: d.site_id, href: `/c/${d.slug}`, name: d.name, initial: initialOf(d.name), tone: toneOf(d.site_id), favicon: d.favicon_url,
     unread: d.unread, open: d.open_now, dim: d.active === 0,
     aria: [d.unread ? t(L, "app.services.aria", { name: d.name, count: d.unread }) : d.name, t(L, d.open_now ? "app.services.ariaOpenNow" : "app.services.ariaClosedNow")].join(", "),
   });

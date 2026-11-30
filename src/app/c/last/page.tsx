@@ -12,5 +12,5 @@ export default async function CLast() {
   const id = await getLastSeen(s);
   const { convs, sites } = await loadAccount(s);
   const c = id ? buildInbox(convs, sites).find((x) => x.id === id) : null;
-  redirect(c ? `/c/${c.site_key}/${c.id}` : "/c");
+  redirect(c ? `/c/${c.site_slug}/${c.id}` : "/c");
 }

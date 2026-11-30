@@ -51,16 +51,16 @@ export function pickMergeable(deviceContactIds: string[], identities: { contact_
 // ---- 문의함(/c/) 순수 규칙 ----
 export type CustomerSessionLike = { id: string; accountId: string };
 export type InboxConv = { id: string; workspace_id: string; widget_id: string; status: string; last_message_at: string; last_message_preview: string | null; last_message_sender: string | null; contact_unread_count: number };
-export type InboxSite = { id: string; workspace_id: string; key: string; name: string; display_name: string | null; favicon_url: string | null; show_in_app: boolean; business_hours: Hours | null };
+export type InboxSite = { id: string; workspace_id: string; key: string; page_slug: string | null; name: string; display_name: string | null; favicon_url: string | null; show_in_app: boolean; business_hours: Hours | null };
 export type Hours = { tz: string; days: number[]; start: string; end: string };
 
-// 표시를 끈 사이트의 문의는 빼고(사이트 정보가 없는 문의도 뺀다) 최근순으로 모은다. site 로 거르고, view=unread 면 새 답변만 준다
+// 표시를 끈 사이트와 주소(page_slug)가 없는 사이트의 문의는 빼고(링크가 깨지지 않게)(사이트 정보가 없는 문의도 뺀다) 최근순으로 모은다. site 로 거르고, view=unread 면 새 답변만 준다
 export function buildInbox(convs: InboxConv[], sites: InboxSite[], o: { site?: string | null; view?: string | null } = {}) {
-  const shown = new Map(sites.filter((s) => s.show_in_app).map((s) => [s.id, s]));
+  const shown = new Map(sites.filter((s) => s.show_in_app && s.page_slug).map((s) => [s.id, s]));
   return convs
     .filter((c) => shown.has(c.widget_id) && (!o.site || c.widget_id === o.site) && (o.view !== "unread" || c.contact_unread_count > 0))
     .sort((a, b) => Date.parse(b.last_message_at) - Date.parse(a.last_message_at))
-    .map((c) => { const w = shown.get(c.widget_id)!; return { ...c, site_name: w.display_name || w.name, site_key: w.key, favicon_url: w.favicon_url }; });
+    .map((c) => { const w = shown.get(c.widget_id)!; return { ...c, site_name: w.display_name || w.name, site_slug: w.page_slug!, favicon_url: w.favicon_url }; });
 }
 
 // 운영 중 여부: 사이트 운영 시간(요일, 시작과 끝, 시간대) 안이면 true
@@ -77,10 +77,10 @@ export function isOpenNow(h: Hours | null, now = Date.now()): boolean {
 // 서비스 서랍: 사이트별로 진행 중(open, snoozed)과 종료(closed) 묶음, 새 답변 수, 운영 중 여부. 표시를 끈 사이트는 없다
 export function buildDrawer(convs: InboxConv[], sites: InboxSite[], now = Date.now()) {
   const list = buildInbox(convs, sites);
-  return sites.filter((s) => s.show_in_app && list.some((c) => c.widget_id === s.id)).map((s) => {
+  return sites.filter((s) => s.show_in_app && s.page_slug && list.some((c) => c.widget_id === s.id)).map((s) => {
     const mine = list.filter((c) => c.widget_id === s.id);
     return {
-      site_id: s.id, workspace_id: s.workspace_id, key: s.key, name: s.display_name || s.name, favicon_url: s.favicon_url,
+      site_id: s.id, workspace_id: s.workspace_id, slug: s.page_slug!, name: s.display_name || s.name, favicon_url: s.favicon_url,
       open_now: isOpenNow(s.business_hours, now),
       unread: mine.reduce((n, c) => n + (c.contact_unread_count > 0 ? c.contact_unread_count : 0), 0),
       active: mine.filter((c) => c.status !== "closed").length, closed: mine.filter((c) => c.status === "closed").length,
@@ -89,8 +89,8 @@ export function buildDrawer(convs: InboxConv[], sites: InboxSite[], now = Date.n
 }
 
 // 답장 푸시 내용. 누르면 그 문의 화면(/c/:사이트/:문의)이 열린다. tag 가 문의 id 라 같은 문의 알림은 한 줄로 갱신된다
-export function replyPush(site: { key: string; name: string; display_name: string | null }, convId: string, body: string) {
-  return { title: site.display_name || site.name, body: body.slice(0, 300), url: `/c/${site.key}/${convId}`, tag: convId };
+export function replyPush(site: { page_slug: string; name: string; display_name: string | null }, convId: string, body: string) {
+  return { title: site.display_name || site.name, body: body.slice(0, 300), url: `/c/${site.page_slug}/${convId}`, tag: convId };
 }
 
 // ---- 위젯 방문자 -> /c/ 일회용 이어받기 코드 ----

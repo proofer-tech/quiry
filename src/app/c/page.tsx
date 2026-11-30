@@ -32,7 +32,7 @@ export default async function CHome({ searchParams }: { searchParams: Promise<{ 
   const row = (c: (typeof list)[number]) => {
     const fresh = c.contact_unread_count > 0;
     return (
-      <Link key={c.id} className="qw-row" href={`/c/${c.site_key}/${c.id}`}>
+      <Link key={c.id} className="qw-row" href={`/c/${c.site_slug}/${c.id}`}>
         <span className="qw-clogo" aria-hidden="true" style={{ background: toneOf(c.widget_id) }}>{c.favicon_url ? <img src={c.favicon_url} alt="" /> : initialOf(c.site_name)}</span>
         <span className="body">
           <span className="svc"><b>{c.site_name}</b><span className="when">{fmt(c.last_message_at)}</span></span>

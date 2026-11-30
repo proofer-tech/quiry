@@ -4,7 +4,7 @@ import { HttpError } from "./widget";
 import { buildDrawer, buildInbox, type CustomerSessionLike, type InboxConv, type InboxSite } from "./customer-core";
 
 const CONV_COLS = "id,workspace_id,widget_id,status,last_message_at,last_message_preview,last_message_sender,contact_unread_count";
-const SITE_COLS = "id,workspace_id,key,name,display_name,favicon_url,favicon_origin,show_in_app,business_hours";
+const SITE_COLS = "id,workspace_id,key,page_slug,name,display_name,favicon_url,favicon_origin,show_in_app,business_hours";
 
 // 이 계정의 문의 전부: 확인한 이메일 전부로 남긴 연락처와 로그인 때 합친 연락처의 문의(사이트와 워크스페이스를 가로지른다)
 export async function loadAccount(s: CustomerSessionLike) {

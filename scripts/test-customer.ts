@@ -37,7 +37,7 @@ console.log("customer: ok");
 // 문의함: 같은 이메일로 두 사이트에 남긴 문의가 둘 다 나오고, 한쪽 표시를 끄면 그쪽이 빠진다
 import { buildDrawer, buildInbox, isOpenNow, type InboxConv, type InboxSite } from "../src/lib/customer-core";
 const H = { tz: "Asia/Seoul", days: [0, 1, 2, 3, 4, 5, 6], start: "09:00", end: "18:00" };
-const site = (id: string, show = true, hours = H): InboxSite => ({ id, workspace_id: "w" + id, key: "k" + id, name: "N" + id, display_name: null, favicon_url: null, show_in_app: show, business_hours: hours });
+const site = (id: string, show = true, hours = H): InboxSite => ({ id, workspace_id: "w" + id, key: "k" + id, page_slug: "p" + id, name: "N" + id, display_name: null, favicon_url: null, show_in_app: show, business_hours: hours });
 const cv = (id: string, widget_id: string, at: string, unread = 0, status = "open"): InboxConv => ({ id, workspace_id: "w" + widget_id, widget_id, status, last_message_at: at, last_message_preview: null, last_message_sender: null, contact_unread_count: unread });
 const cs = [cv("a", "A", "2026-11-01T00:00:00Z", 2), cv("b", "B", "2026-11-03T00:00:00Z"), cv("c", "A", "2026-11-02T00:00:00Z", 0, "closed")];
 assert.deepEqual(buildInbox(cs, [site("A"), site("B")]).map((c) => c.id), ["b", "c", "a"]); // 최근순 한 목록, 두 사이트 모두
@@ -54,7 +54,7 @@ console.log("inbox: ok");
 // 앱 알림: 푸시 내용, /c/sw.js 의 push 와 notificationclick
 import { readFileSync } from "node:fs";
 import { replyPush } from "../src/lib/customer-core";
-const psite = { key: "acme", name: "Acme", display_name: null as string | null };
+const psite = { page_slug: "acme", name: "Acme", display_name: null as string | null };
 assert.deepEqual(replyPush(psite, "c1", "안녕"), { title: "Acme", body: "안녕", url: "/c/acme/c1", tag: "c1" });
 assert.equal(replyPush({ ...psite, display_name: "에이크미" }, "c1", "x").title, "에이크미");
 assert.equal(replyPush(psite, "c1", "가".repeat(500)).body.length, 300);
@@ -90,4 +90,14 @@ import { HANDOFF_TTL_MS, exchangeHandoff, hashHandoff, newHandoffCode, type Hand
   await bad(exchangeHandoff(store, "short", S, null, now));
   assert.equal((await exchangeHandoff(store, issue("wsA", "c2"), S, null, now + HANDOFF_TTL_MS - 1)).contact_id, "c2"); // 10분 안
   console.log("handoff: ok");
+}
+
+// key 와 page_slug 가 다른 사이트: 문의 행과 서랍, 푸시는 page_slug 로 간다. page_slug 가 비면 숨긴다
+{
+  const sk = { ...site("A"), key: "wkey", page_slug: "my-page" };
+  const row = buildInbox([cv("x", "A", "2026-11-01T00:00:00Z")], [sk])[0];
+  assert.equal(`/c/${row.site_slug}/${row.id}`, "/c/my-page/x");
+  assert.equal(buildDrawer([cv("x", "A", "2026-11-01T00:00:00Z")], [sk])[0].slug, "my-page");
+  assert.equal(buildInbox([cv("x", "A", "2026-11-01T00:00:00Z")], [{ ...sk, page_slug: null }]).length, 0);
+  console.log("inbox page_slug: ok");
 }

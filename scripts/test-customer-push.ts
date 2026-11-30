@@ -11,7 +11,7 @@ const count = async (ep: string) => ((must(await db().from("customer_push_subs")
 
 async function main() {
   const ws = must(await db().from("workspaces").select("id").eq("slug", "proofer").single()) as { id: string };
-  const widget = must(await db().from("widgets").select("id,key,show_in_app").eq("workspace_id", ws.id).eq("key", "proofer").single()) as { id: string; key: string; show_in_app: boolean };
+  const widget = must(await db().from("widgets").select("id,key,page_slug,show_in_app").eq("workspace_id", ws.id).eq("key", "proofer").single()) as { id: string; key: string; page_slug: string | null; show_in_app: boolean };
   const contact = must(await db().from("contacts").insert({ workspace_id: ws.id, name: "test-cp", source: "quiry", source_id: "test-cp-contact" }).select("id").single()) as { id: string };
   must(await db().from("contact_identities").insert({ workspace_id: ws.id, contact_id: contact.id, kind: "email", value: EMAIL }).select("id"));
   const device = must(await db().from("devices").insert({ workspace_id: ws.id, contact_id: contact.id, user_agent: "test-cp" }).select("id").single()) as { id: string };
@@ -34,7 +34,7 @@ async function main() {
     assert.equal(await count(sub("a").endpoint), 1);
     // 발송: 연락처 이메일이 같은 계정의 구독으로만, 누르면 그 문의 화면
     assert.equal((await pushReply(conv, "답장", fake)).sent, 1);
-    assert.deepEqual(sent, [{ ep: sub("a").endpoint, url: `/c/${widget.key}/${conv.id}`, tag: conv.id }]);
+    assert.deepEqual(sent, [{ ep: sub("a").endpoint, url: `/c/${widget.page_slug}/${conv.id}`, tag: conv.id }]);
     // 표시를 끈 사이트는 보내지 않는다
     await db().from("widgets").update({ show_in_app: false }).eq("id", widget.id);
     assert.equal((await pushReply(conv, "답장", fake)).sent, 0);
