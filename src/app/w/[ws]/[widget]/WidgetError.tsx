@@ -46,5 +46,5 @@ export default function WidgetErrorView({ kind, L, head, onClose, onRetry, onLis
 
 /** 서버가 사이트를 못 찾았거나 허용하지 않은 도메인일 때 page.tsx 가 그리는 화면. 닫기는 로더(w.js)가 받는 close 메시지 */
 export function WidgetUnavailable({ locale }: { locale: Locale }) {
-  return <WidgetErrorView kind="unavailable" L={locale} onClose={() => { if (window.parent !== window) window.parent.postMessage({ quiry: true, type: "close" }, "*"); }} />;
+  return <WidgetErrorView kind="unavailable" L={locale} onClose={() => { if (window.parent !== window) window.parent.postMessage({ quiry: true, type: "close" }, "*"); else window.close(); }} />;
 }

@@ -317,7 +317,14 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
   // 고객 앱: 주소의 대화를 바로 열고, 화면이 바뀌면 주소를 맞춘다(뒤로 가기 없이 replace)
   useEffect(() => { if (app?.conv && !pendingOpen.current) pendingOpen.current = { id: app.conv }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (app && ready) history.replaceState(null, "", view.name === "conv" && view.id ? `/c/${app.slug}/${view.id}` : `/c/${app.slug}`); }, [app, ready, view]);
-  const close = () => { if (preview) return; setPanelOpen(false); toParent({ type: "close" }); };
+  const close = () => {
+    if (preview) return;
+    setPanelOpen(false);
+    if (window.parent !== window) { toParent({ type: "close" }); return; }
+    // 독립 창(앱 모드)은 부모가 없으므로 창을 직접 닫고, 닫히지 않으면 홈으로 돌아간다.
+    window.close();
+    setTimeout(() => { if (!window.closed) { setView({ name: "home" }); refreshList().catch(() => {}); } }, 150);
+  };
   const goHome = () => { setView({ name: "home" }); refreshList().catch(() => {}); };
 
   const open = isOpenHours(businessHours);

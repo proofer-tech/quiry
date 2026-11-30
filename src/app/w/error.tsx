@@ -7,5 +7,5 @@ import WidgetErrorView from "./[ws]/[widget]/WidgetError";
 export default function WidgetServerError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const [L, setL] = useState<Locale>("ko");
   useEffect(() => setL(pickLocale(navigator.language)), []);
-  return <WidgetErrorView kind="load" L={L} onClose={() => { if (window.parent !== window) window.parent.postMessage({ quiry: true, type: "close" }, "*"); }} onRetry={reset} />;
+  return <WidgetErrorView kind="load" L={L} onClose={() => { if (window.parent !== window) window.parent.postMessage({ quiry: true, type: "close" }, "*"); else window.close(); }} onRetry={reset} />;
 }
