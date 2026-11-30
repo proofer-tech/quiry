@@ -29,10 +29,14 @@ export default function MobileInstall({ L, ws, widget, slug, onDone }: { L: Loca
   const href = `https://quiry.me/c/${encodeURIComponent(slug)}?source=widget&install=1${code ? `&code=${encodeURIComponent(code)}` : ""}`;
   return (
     <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={T("widget.install.title")} style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, display: "flex", flexDirection: "column", gap: 12, padding: "20px 20px calc(16px + env(safe-area-inset-bottom))", background: "var(--q-surface)", borderTop: "1px solid var(--q-line)", borderRadius: "16px 16px 0 0", boxShadow: "0 -8px 24px rgba(0,0,0,.12)", outline: "none" }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <strong style={{ fontSize: 17 }}>{T("widget.install.title")}</strong>
-        <span style={{ color: "var(--q-ink-sub)", fontSize: 14 }}>{T("widget.install.lead")}</span>
+      <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+        <img src="/brand/quiry-app-icon-192.png" alt="" width={60} height={60} style={{ display: "block", width: 60, height: 60, borderRadius: 14, flex: "none" }} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+          <strong style={{ fontSize: 17 }}>{T("widget.install.title")}</strong>
+          <span style={{ color: "var(--q-ink-sub)", fontSize: 13 }}>quiry.me</span>
+        </div>
       </div>
+      <span style={{ color: "var(--q-ink-sub)", fontSize: 14, lineHeight: 1.6 }}>{T("widget.install.lead")}</span>
       {mode === "ios" ? (
         <>
           <a className="qw-btn block" style={{ minHeight: 44 }} href={href} target="_blank" rel="noopener">{T("widget.install.open")}</a>
