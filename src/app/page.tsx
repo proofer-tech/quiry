@@ -206,18 +206,23 @@ export default async function Home() {
       </section>
 
       <section className="sec pricing" id="pricing" aria-labelledby="pricing-t">
+        <div className="pstk" aria-hidden="true">
+          {stk("rabbit", "pink", -7, { left: 132, top: 120, width: 96 })}
+          {stk("seal", "mint", 6, { right: 140, top: 96, width: 88 })}
+          {stk("duck", "orange", -5, { right: 220, bottom: 96, width: 80 })}
+        </div>
         <div className="wrap">
           <div className="head"><h2 id="pricing-t">{T("pricing.t1")}<br />{T("pricing.t2")}</h2><p>{T("pricing.desc")}</p></div>
           <div className="plans">
             <article className="plan">
-              <h3>{T("pricing.free.name")}</h3>
+              <h3><img className="pav" src="/avatars/otter.webp" alt="" />{T("pricing.free.name")}</h3>
               <p className="price">{T("pricing.free.price")}</p>
               <p className="for">{T("pricing.free.for")}</p>
               <ul>{[1, 2, 3, 4].map((i) => <li key={i}>{T(`pricing.free.i${i}`)}</li>)}</ul>
               <a className="btn big dark" href="/login">{T("pricing.free.cta")}</a>
             </article>
             <article className="plan">
-              <h3>{T("pricing.partner.name")}</h3>
+              <h3>{T("pricing.partner.name")}<svg className="heart" viewBox="0 0 32 30" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 27 C6 20 3 14 3 9.5 C3 5.5 6 3 9.5 3 C12.5 3 15 5 16 7.5 C17 5 19.5 3 22.5 3 C26 3 29 5.5 29 9.5 C29 14 26 20 16 27 Z" /></svg></h3>
               <p className="price">{T("pricing.partner.price")}</p>
               <p className="for">{T("pricing.partner.for")}</p>
               <ul>

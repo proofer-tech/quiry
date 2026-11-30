@@ -293,3 +293,10 @@
 .lp .pricing .head{margin-bottom:36px}
 .lp .plan{padding:28px}}
 @media (prefers-reduced-motion:reduce){.lp .plan .next::after{animation:none;display:none}}
+.lp .pricing{position:relative}
+.lp .pricing .pstk .stk{position:absolute}
+.lp .plan h3{display:flex;align-items:center;gap:10px}
+.lp .plan .pav{width:36px;height:36px;border-radius:50%;background:var(--c-sky);object-fit:contain;padding:3px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.lp .plan .heart{width:26px;height:24px;color:var(--p);margin-left:2px}
+@media (max-width:960px){.lp .pricing .pstk{display:flex;justify-content:center;gap:14px;margin-bottom:28px}
+.lp .pricing .pstk .stk{position:relative;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:56px!important;border-width:4px}}
