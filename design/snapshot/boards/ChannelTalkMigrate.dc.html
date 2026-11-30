@@ -106,6 +106,14 @@ body{margin:0}
 .end .btn.line:hover{background:color-mix(in srgb,#fff 12%,transparent)}
 .end .btn:focus-visible{outline-color:#fff}
 .sec>.wrap{position:relative}
+.diff .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px;margin-top:56px}
+.diff .it{display:grid;grid-template-columns:72px minmax(0,1fr);gap:20px;align-items:start;padding:32px 0 36px;border-top:1.5px solid var(--ink)}
+.diff .it .stk{position:relative;width:72px}
+.diff .it h3{font-size:24px;line-height:1.35;letter-spacing:-.025em;font-weight:700}
+.diff .it p{margin-top:10px;font-size:17px;color:var(--sub)}
+.diff .it .big{display:block;margin-bottom:6px;font-size:15px;color:var(--p)}
+.alt .step{background:var(--paper);box-shadow:none}
+
 .orn{position:absolute;top:0;right:60px;width:260px;height:150px;pointer-events:none}
 .orn .cord{left:0;top:0;width:100%;height:100%}
 .orn .cord path{stroke-width:3}
@@ -160,7 +168,11 @@ body{margin:0}
   .steps::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;border-radius:2px;background:var(--p)}
   .end .row{margin-bottom:32px}
   .sh p{font-size:17px}
-  .case,.steps,.tl{grid-template-columns:minmax(0,1fr)}
+  .case,.steps,.tl,.diff .grid{grid-template-columns:minmax(0,1fr)}
+  .diff .it{grid-template-columns:52px minmax(0,1fr);gap:16px;padding:24px 0 28px}
+  .diff .it .stk{width:52px;border-width:4px}
+  .diff .it h3{font-size:20px}
+  .diff .it p{font-size:15.5px}
   .tl{border-left:4px solid var(--p);gap:28px;padding-left:24px}
   .tl li{padding:0}
   .tl li::before{left:-34px;top:4px}
@@ -215,8 +227,25 @@ body{margin:0}
     </div>
   </section>
 
-  <section class="sec alt" id="case" aria-labelledby="case-t">
+  <section class="sec alt diff" id="diff" aria-labelledby="diff-t">
     <div class="wrap">
+      <div class="orn" aria-hidden="true"><svg class="cord" viewBox="0 0 260 150" aria-hidden="true"><path d="M14 118 C64 146 104 92 146 100 C174 105 186 86 194 66"/><g transform="translate(200 58) scale(.85)"><path d="M0 0 C-10 -22 -46 -26 -44 -4 C-42 14 -16 10 0 0"/><path d="M0 0 C10 -22 46 -26 44 -4 C42 14 16 10 0 0"/><path d="M2 2 C8 18 18 34 28 48"/><circle cx="0" cy="0" r="6"/></g></svg></div>
+      <div class="sh">
+        <span class="k">quiry 소개</span>
+        <h2 id="diff-t">문의를 받고 답하는 데<br>필요한 것만 골라 써요</h2>
+      </div>
+      <div class="grid">
+        <div class="it"><span class="stk" style="--bg:var(--c-yellow);--r:-5deg" aria-hidden="true"><img src="/_blob/7b06240f6b3312aaa435d9fd4a90be21" alt=""></span><div><span class="big">설치</span><h3>어디든 가볍게 설치해 써요</h3><p>설치 코드를 붙여 넣으면 문의 버튼이 생겨요. 페이지 속도는 그대로예요.</p></div></div>
+        <div class="it"><span class="stk" style="--bg:var(--c-sky);--r:4deg" aria-hidden="true"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><div><span class="big">quiry 앱</span><h3>고객은 앱 하나로 답을 받아요</h3><p>고객이 여러 서비스에 남긴 문의를 quiry 앱 한곳에서 보고, 답이 오면 알림을 받아요.</p></div></div>
+        <div class="it"><span class="stk" style="--bg:var(--c-green);--r:6deg" aria-hidden="true"><img src="/_blob/1fb75b9edb3bae22beec3290040f1b04" alt=""></span><div><span class="big">API · MCP</span><h3>쓰던 AI에 그대로 붙여요</h3><p>Claude나 ChatGPT처럼 팀이 쓰던 AI에 MCP로 연결해 문의를 보고 답장해요.</p></div></div>
+        <div class="it"><span class="stk" style="--bg:var(--c-pink);--r:-4deg" aria-hidden="true"><img src="/_blob/7d34f2057c987af8e6512f58ca7e3a02" alt=""></span><div><span class="big">데이터와 약관</span><h3>고객 데이터는 고객사 것이에요</h3><p>무료로 쓰는 동안에도 고객, 대화, 메시지를 언제든 파일로 내려받을 수 있어요. 학습, 광고, 판매에는 쓰지 않아요.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="case" aria-labelledby="case-t">
+    <div class="wrap">
+      <div class="orn" aria-hidden="true"><svg class="cord" viewBox="0 0 260 150" aria-hidden="true"><path d="M200 70 C176 112 120 124 96 100 C72 76 52 96 30 120"/><circle cx="30" cy="120" r="6"/></svg><span class="stk" style="--bg:var(--c-green);--r:-6deg;left:176px;top:8px"><img src="/_blob/0cbcb0b4cf2050648e2ce4d50fc0ba8b" alt=""></span></div>
       <div class="sh">
         <span class="k">프루퍼 사례</span>
         <h2 id="case-t">우리가 먼저 옮겼어요</h2>
@@ -245,7 +274,7 @@ body{margin:0}
     </div>
   </section>
 
-  <section class="sec" id="steps" aria-labelledby="steps-t">
+  <section class="sec alt" id="steps" aria-labelledby="steps-t">
     <div class="wrap">
       <div class="orn" aria-hidden="true"><svg class="cord" viewBox="0 0 260 150" aria-hidden="true"><path d="M222 44 C250 90 210 128 160 118 C110 108 96 70 40 84"/><circle cx="40" cy="84" r="6"/></svg><span class="stk" style="--bg:var(--c-yellow);--r:6deg;left:176px;top:6px"><img src="/_blob/418f80ca24e9fbcf6d5a5c644dcf3c6a" alt=""></span></div>
       <div class="sh">
@@ -261,7 +290,7 @@ body{margin:0}
     </div>
   </section>
 
-  <section class="sec alt" id="code" aria-labelledby="code-t">
+  <section class="sec" id="code" aria-labelledby="code-t">
     <div class="wrap">
       <div class="orn" aria-hidden="true"><svg class="cord" viewBox="0 0 260 150" aria-hidden="true"><path d="M40 40 C30 90 80 130 140 110 S220 80 230 130"/><circle cx="230" cy="130" r="6"/></svg><span class="stk" style="--bg:var(--c-green);--r:-5deg;left:8px;top:4px"><img src="/_blob/1fb75b9edb3bae22beec3290040f1b04" alt=""></span></div>
       <div class="sh">
@@ -286,7 +315,7 @@ body{margin:0}
     </div>
   </section>
 
-  <section class="sec" aria-labelledby="what-t">
+  <section class="sec alt" aria-labelledby="what-t">
     <div class="wrap">
       <div class="orn" aria-hidden="true"><svg class="cord" viewBox="0 0 260 150" aria-hidden="true"><path d="M210 70 C170 40 120 60 120 96 C120 130 70 140 30 120"/><circle cx="30" cy="120" r="6"/></svg><span class="stk" style="--bg:var(--c-pink);--r:4deg;left:180px;top:30px"><img src="/_blob/c763bfcd8038a0bd271776bf4d3d5806" alt=""></span></div>
       <div class="sh">
@@ -307,7 +336,7 @@ body{margin:0}
     </div>
   </section>
 
-  <section class="sec alt faq" id="faq" aria-labelledby="faq-t">
+  <section class="sec faq" id="faq" aria-labelledby="faq-t">
     <div class="wrap grid">
       <div><h2 id="faq-t">자주 묻는 질문</h2><div class="orn" aria-hidden="true"><svg class="cord" viewBox="0 0 260 150" aria-hidden="true"><path d="M40 36 C20 80 60 120 110 110 S190 70 200 120"/><circle cx="200" cy="120" r="6"/></svg><span class="stk" style="--bg:var(--c-sky);--r:-6deg;left:4px;top:0px"><img src="/_blob/e9d3326d6526f2bd487e1d6237cf7023" alt=""></span></div></div>
       <div>
@@ -340,7 +369,7 @@ body{margin:0}
   </footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":5600}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":6700}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
