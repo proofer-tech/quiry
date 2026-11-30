@@ -25,17 +25,31 @@ export default function LandingMotion() {
     const later = (fn: () => void, ms: number) => { timers.push(setTimeout(fn, ms)); };
 
     /* 설치: 코드 복사(성공 상태) + 로고 버튼 배지 팝, 테마 색 미리보기 */
-    const copy = $<HTMLButtonElement>(".code .copy");
     const badge = $(".la.pin .b");
     let ct: ReturnType<typeof setTimeout> | undefined;
-    if (copy) on(copy, "click", () => {
-      void copyText(SNIPPET);
+    const tabs = $$<HTMLButtonElement>('.ctabs [role="tab"]');
+    const pick = (t: HTMLButtonElement) => tabs.forEach((x) => {
+      const sel = x === t; x.setAttribute("aria-selected", String(sel)); x.tabIndex = sel ? 0 : -1;
+      const pnl = document.getElementById(x.getAttribute("aria-controls") ?? ""); if (pnl) pnl.hidden = !sel;
+    });
+    tabs.forEach((t, i) => {
+      on(t, "click", () => pick(t));
+      on(t, "keydown", (e) => {
+        const k = (e as KeyboardEvent).key;
+        if (k !== "ArrowRight" && k !== "ArrowLeft") return;
+        e.preventDefault();
+        const n = tabs[(i + (k === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; pick(n); n.focus();
+      });
+    });
+    $$<HTMLButtonElement>(".code .copy").forEach((copy) => on(copy, "click", () => {
+      const pnl = copy.closest<HTMLElement>(".code");
+      void copyText(pnl?.classList.contains("prompt") ? (pnl.querySelector(".ln")?.textContent ?? "").trim() : SNIPPET);
       copy.textContent = copy.dataset.done ?? "";
       copy.classList.add("done");
       anim(badge, [{ transform: "scale(0)" }, { transform: "scale(1.35)", offset: .6 }, { transform: "scale(.92)", offset: .8 }, { transform: "scale(1)" }], { duration: 520, easing: "ease-out" });
       clearTimeout(ct);
       ct = setTimeout(() => { copy.textContent = copy.dataset.copy ?? ""; copy.classList.remove("done"); }, 1600);
-    });
+    }));
     offs.push(() => clearTimeout(ct));
     const site = $(".site");
     const themes = $$(".themes .la.sm");

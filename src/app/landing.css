@@ -203,6 +203,7 @@
 .lp .talk{padding:28px 20px}
 .lp .code{padding:60px 20px 22px;font-size:13px}
 .lp .code .ln{white-space:normal}
+.lp .code.prompt{padding:60px 20px 22px;font-size:15px}
 .lp .faq summary{font-size:18px}
 .lp .band h2{font-size:38px}
 .lp .band .row .stk{width:52px;border-width:3px}
@@ -232,6 +233,18 @@
 .lp .themes .la.sm{cursor:pointer;transition:transform .2s var(--ease-out)}
 .lp .themes .la.sm:hover,.lp .themes .la.sm.sel{transform:translateY(-3px);box-shadow:0 0 0 3px #fff,0 10px 24px -10px rgba(20,30,80,.45)}
 .lp .code .copy.done{background:var(--c-mint)}
+.lp .install .kick{display:inline-flex;align-items:center;gap:8px;margin-bottom:20px;padding:6px 14px;border-radius:999px;background:var(--ink);color:#fff;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.lp .install .kick::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c-yellow)}
+.lp .ctabs{display:flex;gap:6px;margin-top:32px}
+.lp .ctabs button{min-height:40px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--sub);font:inherit;font-size:15px;cursor:pointer}
+.lp .ctabs button:hover{color:var(--ink)}
+.lp .ctabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+.lp .ctabs button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.lp .ctabs+.code{margin-top:12px}
+.lp .code[hidden]{display:none}
+.lp .code.prompt{padding-right:96px;font-family:var(--font-kr,"LINESeedKR"),sans-serif;font-size:17px;line-height:1.75}
+.lp .code.prompt .ln{white-space:normal}
+.lp .code.prompt .k{color:var(--code-str);text-decoration:underline;text-underline-offset:3px}
 .lp .moments li .big{transition:color .5s var(--ease-out)}
 .lp.m-on .moments li .big{color:color-mix(in srgb,var(--ink) 28%,var(--c-pink))}
 .lp.m-on .moments li.on .big{color:var(--ink)}

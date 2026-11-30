@@ -2,6 +2,21 @@
 
 사이트를 추가하고, 설치 코드를 복사해 웹사이트에 붙여 넣으면 끝이에요. 코드 넣는 칸이 있는 사이트라면 어디든 돼요.
 
+## 코딩 AI에게 맡기기
+
+Cursor, Claude Code, Lovable 같은 코딩 AI에게 `quiry.me/docs`를 읽고 위젯을 붙여 달라고 해도 돼요. 이 문서의 원문은 `quiry.me/docs/install.md`이고, 전체 목록은 [quiry.me/llms.txt](/llms.txt)에 있어요.
+
+1. 모든 페이지에 한 번만 들어가는 자리에 설치 코드를 넣어요. Next.js라면 `app/layout.tsx`의 `</body>` 앞이에요. 코드에는 설정 > 위젯에서 정한 **워크스페이스**와 **키**가 들어가요.
+2. `data-workspace`와 `data-widget`은 꼭 필요해요. 선택 속성은 `data-launcher="false"`(런처 숨김, `Quiry.open()`으로만 열기), `data-position`(`left` 또는 `right`), `data-color`(런처 색)예요.
+3. `Quiry.open()`, `Quiry.close()`, `Quiry.identify()`는 스크립트가 로딩되기 전에 불러도 돼요. 아래 두 줄을 설치 코드 앞에 두면 호출이 쌓였다가 로딩된 뒤 실행돼요.
+
+```
+<script>window.Quiry=window.Quiry||{q:[]};["open","close","identify","onReady","onError","onUnread"].forEach(function(m){Quiry[m]=Quiry[m]||function(){Quiry.q.push([m,arguments])}});</script>
+<script src="https://quiry.me/w.js" data-workspace="my-team" data-widget="my-site" async></script>
+```
+
+> 허용 도메인에 사이트 주소가 없으면 위젯이 뜨지 않아요. 새 사이트를 붙일 때 먼저 확인해 주세요.
+
 ## 사이트 추가하기
 
 1. **설정**을 열고 왼쪽 **사이트** 묶음에서 **사이트 추가**를 눌러요.
@@ -53,5 +68,13 @@ const hash = createHmac("sha256", process.env.QUIRY_IDENTITY_SECRET).update(Stri
 ```
 
 > 서명 비밀값은 브라우저 코드에 넣지 마세요. 새어 나갔다면 **비밀값 재발급**을 누르고 서버의 값도 바꿔요. 재발급하면 기존 서명은 바로 무효가 돼요.
+
+회원 연결에서 코딩 AI가 알아 둘 점이에요.
+
+- `hash`는 필수예요. 없거나 틀리면 회원 연결이 무시되고 익명 고객으로 남아요. 서명은 회원 id에 대해서만 만들어서, 이름과 이메일은 서명으로 보호되지 않아요.
+- 서명은 서버에서만 만들어요. 서명 비밀값은 서버 환경 변수(이름은 `QUIRY_IDENTITY_SECRET` 처럼 마음대로 정해도 돼요)에만 두고, 브라우저 코드, 저장소, 클라이언트 번들에 넣지 않아요.
+- `Quiry.identify`는 로그인이 끝난 뒤에 불러요. 서버가 내려 준 `hash`를 그대로 넘겨요.
+- 로그아웃을 알리는 호출은 없어요. 로그아웃하면 페이지를 새로 불러 위젯이 회원 정보 없이 다시 시작하게 해 주세요.
+- 페이지를 옮기는 SPA(Next.js, React Router 등)에서는 설치 코드를 레이아웃에 한 번만 넣어요. 라우트가 바뀔 때마다 다시 넣으면 안 돼요. 회원 정보가 바뀌었을 때만 `Quiry.identify`를 다시 불러요.
 
 다음은 [채널톡에서 옮겨 오기](/docs/from-channeltalk)예요.

@@ -2,6 +2,21 @@
 
 Add a site, copy the install code, and paste it into your website. It works on any site that lets you add code.
 
+## Let your coding AI do it
+
+You can ask a coding AI such as Cursor, Claude Code, or Lovable to read `quiry.me/docs` and add the widget. The raw text of this page is at `quiry.me/docs/install.md`, and the full list is at [quiry.me/llms.txt](/llms.txt).
+
+1. Put the install code in the one place that every page shares. In Next.js, that is before `</body>` in `app/layout.tsx`. The code contains the **workspace** and **key** chosen in Settings > Widgets.
+2. `data-workspace` and `data-widget` are required. Optional attributes are `data-launcher="false"` (hide the launcher and open only with `Quiry.open()`), `data-position` (`left` or `right`), and `data-color` (launcher color).
+3. You can call `Quiry.open()`, `Quiry.close()`, and `Quiry.identify()` before the script has loaded. Put the first line below ahead of the install code and the calls are queued and run after loading.
+
+```
+<script>window.Quiry=window.Quiry||{q:[]};["open","close","identify","onReady","onError","onUnread"].forEach(function(m){Quiry[m]=Quiry[m]||function(){Quiry.q.push([m,arguments])}});</script>
+<script src="https://quiry.me/w.js" data-workspace="my-team" data-widget="my-site" async></script>
+```
+
+> The widget does not appear if your site address is missing from the allowed domains. Check this first when you add a new site.
+
 ## Add a site
 
 1. Open **Settings** and select **Add site** under **Sites** on the left.
@@ -53,5 +68,13 @@ const hash = createHmac("sha256", process.env.QUIRY_IDENTITY_SECRET).update(Stri
 ```
 
 > Never put the signing secret in browser code. If it leaks, select **Regenerate secret** and update the value on your server. Regenerating makes existing signatures invalid immediately.
+
+What a coding AI should know about connecting users:
+
+- `hash` is required. If it is missing or wrong, the link is ignored and the visitor stays anonymous. The signature covers the user id only, so name and email are not protected by it.
+- Create the signature on the server only. Keep the signing secret in a server environment variable (any name works, such as `QUIRY_IDENTITY_SECRET`), never in browser code, the repository, or a client bundle.
+- Call `Quiry.identify` after sign-in finishes, passing the `hash` the server returned as is.
+- There is no call to announce a sign-out. On sign-out, reload the page so the widget restarts without user details.
+- In an SPA that swaps pages (Next.js, React Router, and so on), put the install code in the layout once. Do not add it again on every route change. Call `Quiry.identify` again only when the user's details change.
 
 Next: [Move from Channel Talk](/docs/from-channeltalk).

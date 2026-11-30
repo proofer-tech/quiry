@@ -161,9 +161,18 @@ export default async function Home() {
       <section className="sec install" id="install" aria-labelledby="install-t">
         <div className="wrap grid">
           <div className="txt">
+            <span className="kick">{T("install.kick")}</span>
             <h2 id="install-t">{T("install.t1")}<br />{T("install.t2")}</h2>
             <p>{T("install.desc")}</p>
-            <div className="code">
+            <div className="ctabs" role="tablist" aria-label={T("install.tabs")}>
+              <button type="button" role="tab" id="ct-ai" aria-selected="true" aria-controls="cp-ai">{T("install.tabAi")}</button>
+              <button type="button" role="tab" id="ct-code" aria-selected="false" aria-controls="cp-code" tabIndex={-1}>{T("install.tabCode")}</button>
+            </div>
+            <div className="code prompt" id="cp-ai" role="tabpanel" aria-labelledby="ct-ai">
+              <button type="button" className="copy" data-copy={T("install.copy")} data-done={T("install.copied")}>{T("install.copy")}</button>
+              <span className="ln"><span className="k">quiry.me/docs</span>{T("install.prompt1")}<span className="s">my-team</span>{T("install.prompt2")}<span className="s">my-site</span>{T("install.prompt3")}</span>
+            </div>
+            <div className="code" id="cp-code" role="tabpanel" aria-labelledby="ct-code" hidden>
               <button type="button" className="copy" data-copy={T("install.copy")} data-done={T("install.copied")}>{T("install.copy")}</button>
               <span className="ln"><span className="k">&lt;script</span> src=<span className="s">&quot;https://quiry.me/w.js&quot;</span></span>
               <span className="ln">&nbsp;&nbsp;data-workspace=<span className="s">&quot;my-team&quot;</span></span>
