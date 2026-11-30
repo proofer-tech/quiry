@@ -15,6 +15,20 @@
       "x": 4700,
       "y": 1264
     },
+    "ChannelTalkMigrate.dc.html": {
+      "h": 5600,
+      "title": "채널톡 이관 페이지 (quiry.me/channeltalk)",
+      "w": 1440,
+      "x": 16720,
+      "y": 11964
+    },
+    "CompactChannelTalk.dc.html": {
+      "h": 844,
+      "title": "휴대폰 채널톡 이관 페이지",
+      "w": 390,
+      "x": 940,
+      "y": 4000
+    },
     "CompactContactDetail.dc.html": {
       "h": 844,
       "title": "휴대폰 고객 상세",
@@ -265,6 +279,13 @@
       "title": "매뉴얼 장 영어 (/en/docs/install)",
       "w": 1440,
       "x": 13680,
+      "y": 11964
+    },
+    "ManualChapterMigrate.dc.html": {
+      "h": 2300,
+      "title": "매뉴얼 장 채널톡에서 옮겨 오기 (/docs/from-channeltalk)",
+      "w": 1440,
+      "x": 15200,
       "y": 11964
     },
     "MobileChat.dc.html": {
@@ -758,7 +779,8 @@
     "n5",
     "n-lp",
     "n-att",
-    "n-wmi"
+    "n-wmi",
+    "n-kit"
   ],
   "notes": {
     "n-att": {
@@ -768,6 +790,14 @@
       "w": 460,
       "x": 8680,
       "y": 3644
+    },
+    "n-kit": {
+      "fill": "gray",
+      "size": 24,
+      "text": "채널톡 온보딩킷 (시안, 확정 전)\n- 대상: 채널톡을 쓰는 회사. 이관은 프루퍼가 해 준다(고객이 파일을 올리는 화면은 만들지 않음).\n- 구성: 매뉴얼 장 \"채널톡에서 옮겨 오기\"(ko, en, 정본은 워크스페이스 매뉴얼/원고), 이관 페이지 quiry.me/channeltalk(휴대폰은 반응형 페이지).\n- 숫자 근거: 운영/성능측정-20261128(Lighthouse 3회 중앙값, proofer.tech), 이관/수집결과(상담 25건, 연락처 24명), action-log 11-29(사이트 5곳 교체, 실제 문의 확인).\n- 이관 상담 버튼은 Quiry.open({ spot: \"channeltalk\" }).\n- 채널톡 플랜 제약은 2026-11-26 실측 기준이라 날짜를 같이 적는다.",
+      "w": 460,
+      "x": 18240,
+      "y": 11964
     },
     "n-lp": {
       "fill": "gray",
@@ -835,8 +865,8 @@
     },
     "rt-land": {
       "kind": "title1",
-      "maxW": 860,
-      "text": "랜딩과 매뉴얼 휴대폰 (390)",
+      "maxW": 1330,
+      "text": "랜딩, 매뉴얼, 이관 페이지 휴대폰 (390)",
       "w": 240,
       "x": 0,
       "y": 3760
@@ -875,7 +905,7 @@
     },
     "t2": {
       "kind": "title1",
-      "maxW": 9140,
+      "maxW": 8000,
       "text": "받은 문의",
       "w": 240,
       "x": 0,
@@ -891,7 +921,7 @@
     },
     "t4": {
       "kind": "title1",
-      "maxW": 27280,
+      "maxW": 8000,
       "text": "설정",
       "w": 240,
       "x": 0,
@@ -907,7 +937,7 @@
     },
     "t6": {
       "kind": "title1",
-      "maxW": 15120,
+      "maxW": 8000,
       "text": "사이트와 로그인",
       "w": 240,
       "x": 0,
@@ -923,7 +953,7 @@
     },
     "t8": {
       "kind": "title1",
-      "maxW": 9400,
+      "maxW": 8000,
       "text": "오류 화면",
       "w": 240,
       "x": 0,
@@ -1025,7 +1055,10 @@
     "ManualChapter.dc.html",
     "ManualChapterEn.dc.html",
     "WidgetMobileInstall.dc.html",
-    "WidgetMobileInstallIos.dc.html"
+    "WidgetMobileInstallIos.dc.html",
+    "ManualChapterMigrate.dc.html",
+    "ChannelTalkMigrate.dc.html",
+    "CompactChannelTalk.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",
