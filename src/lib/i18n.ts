@@ -2326,7 +2326,7 @@ export const ko: Record<string, string> = {
   "login.sent.other": "다른 이메일로 로그인",
   "login.badEmail": "이메일 주소를 확인해 주세요.",
   // ---- landing (quiry.me 첫 화면) ----
-  "landing.meta.title": "quiry - 바이브 코더들을 위한 고객센터",
+  "landing.meta.title": "콰이어리 - 바이브 코더들을 위한 고객센터",
   "landing.meta.desc": "Cursor, Claude Code, Lovable로 만든 사이트에 코딩 AI가 바로 붙이는 바이브 코더들을 위한 고객센터. 늦게 보낸 답장도 고객의 메일이나 문자로 닿고, 고객은 같은 대화로 돌아옵니다.",
   "landing.nav.home": "quiry 홈",
   "landing.nav.menu": "주요 메뉴",
