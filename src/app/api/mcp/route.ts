@@ -38,6 +38,17 @@ async function lookupOauth(token: string): Promise<Tok | null> {
   return { tokenId: t.id, workspaceId: t.workspace_id, accountId: t.account_id, keys: new Set(t.permission_keys.filter((k) => held.has(k))) };
 }
 
+// 커넥터 목록 아이콘(MCP Implementation.icons). 없으면 클라이언트가 도메인 파비콘 캐시를 써서 예전 로고가 보인다.
+// mcp-handler 의 serverInfo 타입은 name, version 만 적혀 있지만 McpServer 에 그대로 넘긴다
+const SERVER_INFO = {
+  name: "quiry", title: "quiry", version: "2.0.0", websiteUrl: "https://quiry.me",
+  icons: [
+    { src: "https://quiry.me/brand/quiry-app-icon.svg", mimeType: "image/svg+xml", sizes: ["any"] },
+    { src: "https://quiry.me/brand/quiry-app-icon-512.png", mimeType: "image/png", sizes: ["512x512"] },
+    { src: "https://quiry.me/brand/quiry-app-icon-192.png", mimeType: "image/png", sizes: ["192x192"] },
+  ],
+};
+
 const handler = createMcpHandler(
   (server) => {
     registerConversations(server);
@@ -50,7 +61,7 @@ const handler = createMcpHandler(
     registerWorkspaceSettings(server);
     registerSites(server);
   },
-  { serverInfo: { name: "quiry", version: "2.0.0" } },
+  { serverInfo: SERVER_INFO },
 );
 
 const authed = withMcpAuth(
