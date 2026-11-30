@@ -39,6 +39,12 @@
 .ct .sh .k{font-size:15px;color:var(--p)}
 .ct .sh h2{font-size:52px;line-height:1.18;letter-spacing:-.03em;font-weight:700}
 .ct .sh p{font-size:20px;color:var(--sub)}
+.ct .diff .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px;margin-top:56px}
+.ct .diff .it{display:grid;grid-template-columns:72px minmax(0,1fr);gap:20px;align-items:start;padding:32px 0 36px;border-top:1.5px solid var(--ink)}
+.ct .diff .it .stk{position:relative;width:72px}
+.ct .diff .it h3{font-size:24px;line-height:1.35;letter-spacing:-.025em;font-weight:700}
+.ct .diff .it p{margin-top:10px;font-size:17px;color:var(--sub)}
+.ct .diff .it .big{display:block;margin-bottom:6px;font-size:15px;color:var(--p)}
 .ct .case{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:56px}
 .ct .stat{display:flex;flex-direction:column;gap:10px;padding:32px;border-radius:24px;background:var(--bg)}
 .ct .stat .v{display:flex;align-items:baseline;gap:12px;font-size:48px;line-height:1.1;letter-spacing:-.03em;font-weight:700}
@@ -148,7 +154,11 @@
   .ct .steps::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;border-radius:2px;background:var(--p)}
   .ct .end .row{margin-bottom:32px}
   .ct .sh p{font-size:17px}
-  .ct .case,.ct .steps,.ct .tl{grid-template-columns:minmax(0,1fr)}
+  .ct .case,.ct .steps,.ct .tl,.ct .diff .grid{grid-template-columns:minmax(0,1fr)}
+  .ct .diff .it{grid-template-columns:52px minmax(0,1fr);gap:16px;padding:24px 0 28px}
+  .ct .diff .it .stk{width:52px;border-width:4px}
+  .ct .diff .it h3{font-size:20px}
+  .ct .diff .it p{font-size:15.5px}
   .ct .tl{border-left:4px solid var(--p);gap:28px;padding-left:24px}
   .ct .tl li{padding:0}
   .ct .tl li::before{left:-34px;top:4px}

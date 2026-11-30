@@ -67,8 +67,24 @@ export function ChannelTalkPage({ L }: { L: Locale }) {
         </div>
       </section>
 
-      <section className="sec alt" id="case" aria-labelledby="case-t">
+      <section className="sec alt diff" id="diff" aria-labelledby="diff-t">
         <div className="wrap">
+          {orn(<><path d="M14 118 C64 146 104 92 146 100 C174 105 186 86 194 66" /><g transform="translate(200 58) scale(.85)"><path d="M0 0 C-10 -22 -46 -26 -44 -4 C-42 14 -16 10 0 0" /><path d="M0 0 C10 -22 46 -26 44 -4 C42 14 16 10 0 0" /><path d="M2 2 C8 18 18 34 28 48" /><circle cx="0" cy="0" r="6" /></g></>, null)}
+          <div className="sh">
+            <span className="k">{T("diff.k")}</span>
+            <h2 id="diff-t">{T("diff.t1")}<br />{T("diff.t2")}</h2>
+          </div>
+          <div className="grid">
+            {([["panda", "yellow", -5], ["otter", "sky", 4], ["seal", "green", 6], ["rabbit", "pink", -4]] as const).map(([a, bg, r], i) => (
+              <div className="it" key={a}>{stk(a, bg, r)}<div><span className="big">{T(`diff.${i + 1}.k`)}</span><h3>{T(`diff.${i + 1}.t`)}</h3><p>{T(`diff.${i + 1}.p`)}</p></div></div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="sec" id="case" aria-labelledby="case-t">
+        <div className="wrap">
+          {orn(<><path d="M200 70 C176 112 120 124 96 100 C72 76 52 96 30 120" /><circle cx="30" cy="120" r="6" /></>, stk("giraffe", "green", -6, { left: 176, top: 8 }))}
           <div className="sh">
             <span className="k">{T("case.k")}</span>
             <h2 id="case-t">{T("case.t")}</h2>
@@ -89,7 +105,7 @@ export function ChannelTalkPage({ L }: { L: Locale }) {
         </div>
       </section>
 
-      <section className="sec" id="steps" aria-labelledby="steps-t">
+      <section className="sec alt" id="steps" aria-labelledby="steps-t">
         <div className="wrap">
           {orn(<><path d="M222 44 C250 90 210 128 160 118 C110 108 96 70 40 84" /><circle cx="40" cy="84" r="6" /></>, stk("panda", "yellow", 6, { left: 176, top: 6 }))}
           <div className="sh">
@@ -104,7 +120,7 @@ export function ChannelTalkPage({ L }: { L: Locale }) {
         </div>
       </section>
 
-      <section className="sec alt" id="code" aria-labelledby="code-t">
+      <section className="sec" id="code" aria-labelledby="code-t">
         <div className="wrap">
           {orn(<><path d="M40 40 C30 90 80 130 140 110 S220 80 230 130" /><circle cx="230" cy="130" r="6" /></>, stk("deer", "green", -5, { left: 8, top: 4 }))}
           <div className="sh">
@@ -132,7 +148,7 @@ export function ChannelTalkPage({ L }: { L: Locale }) {
         </div>
       </section>
 
-      <section className="sec" aria-labelledby="what-t">
+      <section className="sec alt" aria-labelledby="what-t">
         <div className="wrap">
           {orn(<><path d="M210 70 C170 40 120 60 120 96 C120 130 70 140 30 120" /><circle cx="30" cy="120" r="6" /></>, stk("rabbit", "pink", 4, { left: 180, top: 30 }))}
           <div className="sh">
@@ -148,7 +164,7 @@ export function ChannelTalkPage({ L }: { L: Locale }) {
         </div>
       </section>
 
-      <section className="sec alt faq" id="faq" aria-labelledby="faq-t">
+      <section className="sec faq" id="faq" aria-labelledby="faq-t">
         <div className="wrap grid">
           <div><h2 id="faq-t">{T("faq.t")}</h2>{orn(<><path d="M40 36 C20 80 60 120 110 110 S190 70 200 120" /><circle cx="200" cy="120" r="6" /></>, stk("seal", "sky", -6, { left: 4, top: 0 }))}</div>
           <div>
