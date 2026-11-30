@@ -27,7 +27,9 @@ type Op = { id: string; name: string | null; avatar_url: string | null; avatar_b
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" } | { name: "gone" };
 type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null; faq: Faq; intro?: { title: string; body: string } | null;
   // 고객 앱(/c/:site): 위젯 화면을 iframe 없이 전체 화면으로 쓴다. 닫기 버튼이 없고 뒤로만 있다. conv 가 있으면 그 대화를 바로 연다
-  app?: { slug: string; conv?: string }; pageSlug?: string | null };
+  app?: { slug: string; conv?: string }; pageSlug?: string | null;
+  // 고객 앱 하단 탭(서버 컴포넌트 AppNav). 홈과 목록 화면 아래에 붙는다
+  nav?: ReactNode };
 
 // 미리보기(?preview=1) 전용 예시 데이터. 화면 안에서만 쓰고 서버로 보내지 않는다.
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
@@ -122,7 +124,7 @@ export default function WidgetApp(props: Props) {
   return <LocaleCtx.Provider value={L}><LegalCtx.Provider value={props.legal}><WidgetInner {...props} /></LegalCtx.Provider></LocaleCtx.Provider>;
 }
 
-function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme, businessHours, preview = false, faq, intro = null, app, pageSlug }: Props) {
+function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme, businessHours, preview = false, faq, intro = null, app, pageSlug, nav }: Props) {
   const { L, t, tn } = useT();
   const [theme, setTheme] = useState<Theme>(baseTheme);
   const sb = useMemo<SupabaseClient>(() => createClient(supabaseUrl, publishableKey, {
@@ -443,6 +445,8 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
       {tabs && (
         <button className="qw-btn qw-fab" data-edit={preview ? "color" : undefined} onClick={() => openConv(null)} disabled={!ready}>{Icon.plus}{t("widget.home.newConversation")}</button>
       )}
+
+      {tabs && app && nav}
 
       {tabs && !app && (
         <nav className="qw-nav" aria-label={t("widget.home.navMyConversations") && t("widget.home.navLabel")}>

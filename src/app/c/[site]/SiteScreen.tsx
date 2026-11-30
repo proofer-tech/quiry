@@ -7,6 +7,10 @@ import { themeCss } from "@/lib/theme";
 import { siteByPageSlug } from "@/lib/page-slug";
 import WidgetApp from "../../w/[ws]/[widget]/WidgetApp";
 import type { BusinessHours } from "../../w/[ws]/[widget]/page";
+import AppNav from "../AppNav";
+import { appCtx } from "../data";
+import { buildInbox } from "@/lib/customer-core";
+import { loadAccount } from "@/lib/customer-inbox";
 import InstallSheet, { HandoffExchange } from "./InstallSheet";
 import "@/styles/q-base.css";
 import "../../w/[ws]/[widget]/widget.css";
@@ -23,6 +27,8 @@ export default async function SiteScreen({ site, conversation }: { site: string;
   const settings = siteOf(ctx);
   const locale = widgetLocale(settings, (await headers()).get("accept-language"));
   const legal = privacyOn() ? { name: ctx.workspace.name, url: ctx.widget.privacy_url ?? CUSTOMER_POLICY_PATH } : null;
+  const { s, L } = await appCtx();
+  const unread = s ? await loadAccount(s).then(({ convs, sites }) => buildInbox(convs, sites, { view: "unread" }).length > 0).catch(() => false) : false;
   return (
     <>
       <style id="qw-theme" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
@@ -33,6 +39,7 @@ export default async function SiteScreen({ site, conversation }: { site: string;
         intro={ctx.widget.intro_title || ctx.widget.intro_body ? { title: ctx.widget.intro_title ?? "", body: ctx.widget.intro_body ?? "" } : null}
         locale={locale} auto={widgetSetting(settings) === "auto"}
         businessHours={(settings as { businessHours?: BusinessHours }).businessHours ?? null}
+        nav={<AppNav L={L} cur="services" unread={unread} />}
         app={{ slug: found.slug, conv: conversation && /^[0-9a-f-]{36}$/.test(conversation) ? conversation : undefined }}
       />
       <HandoffExchange />
