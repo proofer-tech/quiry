@@ -206,34 +206,38 @@ export default async function Home() {
       </section>
 
       <section className="sec pricing" id="pricing" aria-labelledby="pricing-t">
-        <div className="pstk" aria-hidden="true">
-          {stk("rabbit", "pink", -7, { left: 132, top: 120, width: 96 })}
-          {stk("seal", "mint", 6, { right: 140, top: 96, width: 88 })}
-          {stk("duck", "orange", -5, { right: 220, bottom: 96, width: 80 })}
-        </div>
         <div className="wrap">
+          <div className="deco" aria-hidden="true">
+            {stk("seal", "mint", -6, { left: 40, top: -8 })}
+            {stk("rabbit", "pink", 7, { right: 56, top: 40 })}
+            <span className="s3">{stk("fox", "orange", -4, { right: 190, top: -20, width: 56 })}</span>
+          </div>
           <div className="head"><h2 id="pricing-t">{T("pricing.t1")}<br />{T("pricing.t2")}</h2><p>{T("pricing.desc")}</p></div>
           <div className="plans">
             <article className="plan">
-              <h3><img className="pav" src="/avatars/otter.webp" alt="" />{T("pricing.free.name")}</h3>
-              <p className="price">{T("pricing.free.price")}</p>
-              <p className="for">{T("pricing.free.for")}</p>
-              <ul>{[1, 2, 3, 4].map((i) => <li key={i}>{T(`pricing.free.i${i}`)}</li>)}</ul>
-              <a className="btn big dark" href="/login">{T("pricing.free.cta")}</a>
+              {stk("otter", "sky", -6, {})}
+              <span className="nm">{T("pricing.free.name")}</span>
+              <span className="pr num">{T("pricing.free.price")}</span>
+              <span className="for">{T("pricing.free.for")}</span>
+              <ul>{[1, 2, 3, 4].map((i) => <li key={i}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>{T(`pricing.free.i${i}`)}</li>)}</ul>
+              <a className="btn line" href="/login">{T("pricing.free.cta")}</a>
             </article>
-            <article className="plan">
-              <h3>{T("pricing.partner.name")}<svg className="heart" viewBox="0 0 32 30" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 27 C6 20 3 14 3 9.5 C3 5.5 6 3 9.5 3 C12.5 3 15 5 16 7.5 C17 5 19.5 3 22.5 3 C26 3 29 5.5 29 9.5 C29 14 26 20 16 27 Z" /></svg></h3>
-              <p className="price">{T("pricing.partner.price")}</p>
-              <p className="for">{T("pricing.partner.for")}</p>
+            <article className="plan pro">
+              <svg className="heart" viewBox="0 0 120 100" aria-hidden="true"><path d="M8 92 C26 98 44 92 58 80 C30 60 16 44 20 28 C24 12 46 8 58 26 C70 8 94 12 98 28 C102 44 86 60 58 80" /><circle cx="8" cy="92" r="6" /></svg>
+              <span className="nm">{T("pricing.partner.name")}</span>
+              <span className="pr">{T("pricing.partner.price")}</span>
+              <span className="for">{T("pricing.partner.for")}</span>
               <ul>
-                {[1, 2, 3].map((i) => <li key={i}>{T(`pricing.partner.i${i}`)}</li>)}
-                <li>{T("pricing.partner.i4")} <span className="soon">{T("pricing.soon")}</span></li>
+                <li className="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>{T("pricing.partner.i1")}</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>{T("pricing.partner.i2")}</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>{T("pricing.partner.i3")}</li>
+                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg><span>{T("pricing.partner.i4")}<span className="soon">{T("pricing.soon")}</span></span></li>
+                <li className="next" aria-label={T("pricing.next")}>
+                  <span className="lb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{T("pricing.next")}</span>
+                  <span className="ghost" aria-hidden="true"><i style={{ width: "62%" }} /></span><span className="ghost" aria-hidden="true"><i style={{ width: "48%" }} /></span><span className="ghost" aria-hidden="true"><i style={{ width: "55%" }} /></span>
+                </li>
               </ul>
-              <div className="next">
-                <p>{T("pricing.next")}</p>
-                <span className="ghost-ln" aria-hidden="true" /><span className="ghost-ln" aria-hidden="true" /><span className="ghost-ln" aria-hidden="true" />
-              </div>
-              <OpenWidget spot="landing-pricing" className="btn big light">{T("pricing.partner.cta")}</OpenWidget>
+              <OpenWidget spot="landing-pricing" className="btn">{T("pricing.partner.cta")}</OpenWidget>
             </article>
           </div>
         </div>
