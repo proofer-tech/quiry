@@ -10,6 +10,7 @@ import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import { baseUrl } from "@/lib/base-url";
 import StartForm from "./StartForm";
 import Setup from "./Setup";
+import { TrackOnMount } from "@/components/track";
 import "@/app/login/login.css";
 
 export const dynamic = "force-dynamic";
@@ -95,6 +96,7 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
       <main className="card">
         <h1>{t(locale, "console.start.title")}</h1>
         {who}
+        {!list.length && <TrackOnMount name="signup_start" />}
         <StartForm locale={locale} />
         <p className="plan"><span className="tag">Free</span>{t(locale, "console.start.plan")}</p>
         <div className="sep" />

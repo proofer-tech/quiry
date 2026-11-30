@@ -37,7 +37,7 @@ export default function WidgetErrorView({ kind, L, head, onClose, onRetry, onLis
           </>}
         </div>
       </main>
-      <a className="qw-powered" href="https://quiry.me/?utm_source=widget&utm_medium=footer" target="_blank" rel="noopener">
+      <a className="qw-powered" href="https://quiry.me/?utm_source=widget&utm_medium=badge" target="_blank" rel="noopener">
         <span><img src="/brand/quiry-wordmark.svg" alt="quiry" height={20} className="wm" /> <span className="cta">{t(L, "widget.home.poweredBy")}</span></span>
       </a>
     </div>

@@ -76,3 +76,5 @@
 .lg article h3{margin-top:28px;font-size:16.5px;line-height:1.5;font-weight:700;letter-spacing:-0.01em;scroll-margin-top:24px}
 .lg article :is(h2,h3)+:is(p,ul,ol,.tb){margin-top:10px}
 .lg article section>h3:first-child{margin-top:0}
+.lg .eds{display:inline-flex;gap:12px;flex-wrap:wrap}
+.lg .eds a[aria-current]{font-weight:600;text-decoration:none}

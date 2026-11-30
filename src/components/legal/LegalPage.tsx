@@ -2,7 +2,7 @@ import { cookies, headers } from "next/headers";
 import type { Metadata } from "next";
 import { t, isLocale, type Locale } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
-import { DOCS, EDITION, LEGAL, docOn, effectiveOf, fmtLegalDate, type LegalDoc } from "@/lib/legal";
+import { DOCS, EDITION, PRIVACY_EDITIONS, LEGAL, docOn, effectiveOf, fmtLegalDate, type LegalDoc } from "@/lib/legal";
 import { inline, parseMd, readLegalFile, type Block } from "@/lib/legal-md";
 import { shareMeta } from "@/lib/seo";
 import "./legal.css";
@@ -24,9 +24,10 @@ export async function legalMetadata(doc: LegalDoc): Promise<Metadata> {
 type Group = { head?: { text: string }; blocks: Block[] };
 const PRIVACY_SUMMARY = ["collect", "why", "keep", "who", "abroad", "ask"];
 
-export default async function LegalPage({ doc }: { doc: LegalDoc }) {
+export default async function LegalPage({ doc, v }: { doc: LegalDoc; v?: string }) {
   const L = await legalLocale();
-  const blocks = parseMd(readLegalFile(`${doc}.ko.md`));
+  const ed = doc === "privacy" ? PRIVACY_EDITIONS.find((e) => e.date === v) ?? PRIVACY_EDITIONS[0] : null;
+  const blocks = parseMd(readLegalFile(ed ? ed.file : `${doc}.ko.md`));
   const groups: Group[] = [{ blocks: [] }];
   for (const b of blocks) {
     if (b.t === "h2") groups.push({ head: { text: b.text }, blocks: [] });
@@ -49,7 +50,7 @@ export default async function LegalPage({ doc }: { doc: LegalDoc }) {
   });
   const draft = !docOn(doc);
   const key = doc === "privacy" ? "privacyEffectiveDate" : "termsEffectiveDate";
-  const date = fmtLegalDate(EDITION[doc], L);
+  const date = fmtLegalDate(ed ? ed.date : EDITION[doc], L);
   const title = t(L, DOCS.find((d) => d.key === doc)!.titleKey);
   const render = (b: Block, k: number) => {
     if (b.t === "h3") return <h3 key={k} id={arts.get(b)}>{inline(b.text, L)}</h3>;
@@ -75,8 +76,8 @@ export default async function LegalPage({ doc }: { doc: LegalDoc }) {
           <h1>{title}</h1>
           <div className="meta">
             <span>{t(L, "legal.edition", { date })}</span>
-            <span>{t(L, "legal.effective")} {inline(effectiveOf(doc) ? "{{" + key + "}}" : "{{" + key + ":" + t(L, "legal.tbd") + "}}", L)}</span>
-            <select aria-label={t(L, "legal.editionSelect")} defaultValue={EDITION[doc]}><option value={EDITION[doc]}>{t(L, "legal.editionCurrent", { date })}</option></select>
+            <span>{t(L, "legal.effective")} {ed ? fmtLegalDate(ed.effective, L) : inline(effectiveOf(doc) ? "{{" + key + "}}" : "{{" + key + ":" + t(L, "legal.tbd") + "}}", L)}</span>
+            {ed ? <span className="eds" aria-label={t(L, "legal.editionSelect")}>{PRIVACY_EDITIONS.map((e, i) => <a key={e.date} href={i ? `/privacy?v=${e.date}` : "/privacy"} aria-current={e === ed ? "true" : undefined}>{t(L, i ? "legal.edition" : "legal.editionCurrent", { date: fmtLegalDate(e.date, L) })}</a>)}</span> : <select aria-label={t(L, "legal.editionSelect")} defaultValue={EDITION[doc]}><option value={EDITION[doc]}>{t(L, "legal.editionCurrent", { date })}</option></select>}
           </div>
           <nav className="tabs" aria-label={t(L, "legal.tabs")}>
             {DOCS.map((d) => <a key={d.key} href={d.path} aria-current={d.key === doc ? "page" : undefined}>{t(L, d.titleKey)}</a>)}

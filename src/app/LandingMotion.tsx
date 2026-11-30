@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { copyText } from "@/hooks/useCopy";
+import { trackEvent } from "@/components/track";
 
 // 랜딩 인터랙션과 모션. 기준 코드는 시안 Landing 보드 스크립트(componentDidMount)이고 설명은 LandingMotion 보드.
 // 라이브러리 없이 Web Animations API, IntersectionObserver, requestAnimationFrame 만 쓴다.
@@ -43,6 +44,7 @@ export default function LandingMotion() {
     });
     $$<HTMLButtonElement>(".code .copy").forEach((copy) => on(copy, "click", () => {
       const pnl = copy.closest<HTMLElement>(".code");
+      if (pnl?.classList.contains("prompt")) trackEvent({ name: "prompt_copy", spot: "landing-install" });
       void copyText(pnl?.classList.contains("prompt") ? (pnl.querySelector(".ln")?.textContent ?? "").trim() : SNIPPET);
       copy.textContent = copy.dataset.done ?? "";
       copy.classList.add("done");

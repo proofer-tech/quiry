@@ -438,7 +438,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
                 <button className="qw-link" onClick={() => setView({ name: "recover" })}>{t("widget.home.recoverLink")}</button>
               </div>
             )}
-            {!hideBrand && <PoweredBy ws={ws} preview={preview} />}
+            {!hideBrand && <PoweredBy preview={preview} />}
           </main>
         </>
       )}
@@ -511,9 +511,9 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
 }
 
 // 요금제로 끌 수 있게 컴포넌트 하나로 둔다. iframe 안이라 새 탭으로만 연다.
-function PoweredBy({ ws, preview }: { ws: string; preview: boolean }) {
+function PoweredBy({ preview }: { preview: boolean }) {
   const { t } = useT();
-  const href = `https://quiry.me/?utm_source=widget&utm_medium=footer&utm_campaign=${encodeURIComponent(ws)}`;
+  const href = `https://quiry.me/?utm_source=widget&utm_medium=badge`;
   return (
     <a className="qw-powered" href={href} target="_blank" rel="noopener" onClick={preview ? (e) => e.preventDefault() : undefined}>
       <span><img src="/brand/quiry-wordmark.svg" alt="quiry" height={20} className="wm" /> <span className="cta">{t("widget.home.poweredBy")}</span></span>
