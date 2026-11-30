@@ -144,6 +144,11 @@ body{margin:0}
 .qw-lcard-desc { color: color-mix(in srgb, currentColor 65%, transparent); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .qw-lcard-text small { display: flex; align-items: center; gap: 6px; font-size: var(--q-fs-meta); font-weight: 700; color: color-mix(in srgb, currentColor 75%, transparent); }
 .qw-lcard-text small img { width: 16px; height: 16px; flex: none; border-radius: 3px; }
+.qw-clip{display:grid;place-items:center;width:36px;height:36px;flex:none;padding:0;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink-sub);cursor:pointer}
+.qw-clip:hover{background:var(--q-primary-soft);color:var(--q-ink)}
+.qw-clip:disabled{opacity:.5;cursor:default}
+.qw-clip svg{width:20px;height:20px}
+.qw-compose:has(.qw-clip){gap:4px;padding-left:4px}
 </style>
 </helmet>
 <div class="qw plain">
@@ -162,7 +167,7 @@ body{margin:0}
     <div class="qw-msg me">
       <div class="b">
         <div class="qw-meta"><time datetime="2026-11-27T13:52">오후 1:52</time></div>
-        <div class="qw-bubbles"><div class="qw-bubble">이 위젯 저희 사이트에도 붙일 수 있나요?</div><div class="qw-bubble"><a class="q-link" href="https://quiry.me" target="_blank" rel="noopener noreferrer nofollow">https://quiry.me</a><a class="qw-lcard" href="https://quiry.me" target="_blank" rel="noopener noreferrer nofollow"><img class="qw-lcard-img" src="/_blob/5edc000a12df8a11814a013021e14d9e" alt=""><span class="qw-lcard-text"><b>quiry - 고객이 창을 닫아도 대화는 이어집니다</b><span class="qw-lcard-desc">늦게 보낸 답장도 고객이 남긴 메일이나 문자로 닿고, 고객은 그 링크로 같은 대화에 돌아옵니다.</span><small><img src="/_blob/0f173abf60e8340e43579bb63c0142b0" alt=""><span>quiry</span></small></span></a></div></div>
+        <div class="qw-bubbles"><div class="qw-bubble">이 위젯 저희 사이트에도 붙일 수 있나요?</div><div class="qw-bubble"><a class="q-link" href="https://quiry.me" target="_blank" rel="noopener noreferrer nofollow">https://quiry.me</a><a class="qw-lcard" href="https://quiry.me" target="_blank" rel="noopener noreferrer nofollow"><img class="qw-lcard-img" src="/_blob/e84d36b5b05d322bd1d2b52e06228a43" alt=""><span class="qw-lcard-text"><b>quiry - 고객이 창을 닫아도 대화는 이어집니다</b><span class="qw-lcard-desc">늦게 보낸 답장도 고객이 남긴 메일이나 문자로 닿고, 고객은 그 링크로 같은 대화에 돌아옵니다.</span><small><img src="/_blob/0f173abf60e8340e43579bb63c0142b0" alt=""><span>quiry</span></small></span></a></div></div>
       </div>
     </div>
 
@@ -178,6 +183,7 @@ body{margin:0}
 
   <div class="qw-foot">
     <div class="qw-compose">
+      <button type="button" class="qw-clip" aria-label="파일 첨부"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
       <label style="flex: 1; display: flex;">
         <span class="sr">메시지</span>
         <textarea rows="1" placeholder="메시지 입력"></textarea>

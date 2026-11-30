@@ -12,7 +12,7 @@
       "h": 1960,
       "title": "quiry 고객 앱 manifest",
       "w": 760,
-      "x": 9970,
+      "x": 11208,
       "y": 0
     },
     "CompactContactDetail.dc.html": {
@@ -116,12 +116,28 @@
       "x": 0,
       "y": 2200
     },
+    "ConsoleImageViewer.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "콘솔 이미지 크게 보기",
+      "w": 1440,
+      "x": 7720,
+      "y": 1000
+    },
     "ConsoleInbox.dc.html": {
       "expand": "fill",
       "h": 900,
       "title": "콘솔 받은 문의함",
       "w": 1440,
       "x": 0,
+      "y": 1000
+    },
+    "ConsoleInboxAttach.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "콘솔 받은 문의 첨부 (이미지, 파일, 보내기 전 첨부, 고객 정보의 파일)",
+      "w": 1440,
+      "x": 6200,
       "y": 1000
     },
     "ConsoleInboxLink.dc.html": {
@@ -257,6 +273,13 @@
       "w": 390,
       "x": 8020,
       "y": 0
+    },
+    "MobileChatAttach.dc.html": {
+      "h": 844,
+      "title": "모바일 문의 앱 대화 첨부 (이미지, 파일, 보내기 실패, 보내기 전 첨부)",
+      "w": 390,
+      "x": 10700,
+      "y": 1000
     },
     "MobileErrorOffline.dc.html": {
       "h": 844,
@@ -555,6 +578,22 @@
       "x": 960,
       "y": 0
     },
+    "WidgetChatAttach.dc.html": {
+      "h": 700,
+      "radius": 16,
+      "title": "위젯 대화 첨부 (이미지 한 장, 여러 장, 파일)",
+      "w": 400,
+      "x": 9240,
+      "y": 1000
+    },
+    "WidgetChatAttachSend.dc.html": {
+      "h": 700,
+      "radius": 16,
+      "title": "위젯 첨부 보내기 (올리는 중, 용량 초과, 보내기 실패)",
+      "w": 400,
+      "x": 9720,
+      "y": 1000
+    },
     "WidgetChatFaqSent.dc.html": {
       "h": 700,
       "radius": 16,
@@ -702,9 +741,19 @@
     "rn1",
     "rt-land",
     "t8",
-    "n5"
+    "n5",
+    "n-lp",
+    "n-att"
   ],
   "notes": {
+    "n-att": {
+      "fill": "gray",
+      "size": 24,
+      "text": "파일과 이미지 첨부 (시안 제안, 확정 전)\n- 위젯과 콘솔 입력창 왼쪽 클립 버튼, 끌어 놓기, 붙여 넣기로 첨부한다. 한 번에 5개까지, 파일 하나 10MB까지.\n- 이미지(jpg, png, webp, gif)는 말풍선 밖에 그림으로, 여러 장이면 두 칸 격자. 누르면 크게 보기.\n- 그 밖의 파일은 이름, 형식, 크기와 내려받기 카드.\n- 보내기 전에는 입력창 위에 미리보기가 쌓이고 올리는 동안 막대가 찬다. 넘는 파일은 빨간 칸으로 남고 보내지 않는다.\n- 못 보낸 첨부는 아래에 \"보내지 못했어요 다시 보내기\".\n- 콘솔 고객 정보에 이 문의의 파일을 모아 보여 준다.\n- 평문 본문이 비어도 첨부만으로 보낼 수 있다(메시지-본문 구조). 알림과 미리보기 평문은 \"사진 2장\", \"파일: 주문서_1127.pdf\" 꼴.",
+      "w": 460,
+      "x": 10200,
+      "y": 1000
+    },
     "n-lp": {
       "fill": "gray",
       "size": 24,
@@ -803,7 +852,7 @@
     },
     "t2": {
       "kind": "title1",
-      "maxW": 5520,
+      "maxW": 11200,
       "text": "받은 문의",
       "w": 240,
       "x": 0,
@@ -835,7 +884,7 @@
     },
     "t6": {
       "kind": "title1",
-      "maxW": 13600,
+      "maxW": 8000,
       "text": "사이트와 로그인",
       "w": 240,
       "x": 0,
@@ -851,7 +900,7 @@
     },
     "t8": {
       "kind": "title1",
-      "maxW": 9400,
+      "maxW": 8000,
       "text": "오류 화면",
       "w": 240,
       "x": 0,
@@ -859,6 +908,26 @@
     }
   },
   "order": [
+    "CompactInboxList.dc.html",
+    "CompactInboxConv.dc.html",
+    "CompactInboxInfo.dc.html",
+    "CompactInboxBrowser.dc.html",
+    "CompactInstallGuide.dc.html",
+    "CompactInboxPush.dc.html",
+    "CompactContacts.dc.html",
+    "CompactContactsFilter.dc.html",
+    "CompactContactDetail.dc.html",
+    "CompactProfile.dc.html",
+    "TabletInboxConv.dc.html",
+    "TabletInboxInfo.dc.html",
+    "TabletContacts.dc.html",
+    "TabletContactDetail.dc.html",
+    "TabletProfile.dc.html",
+    "TabletWideInboxConv.dc.html",
+    "TabletWideInboxInfo.dc.html",
+    "TabletWideContactDetail.dc.html",
+    "CompactLanding.dc.html",
+    "CompactManual.dc.html",
     "WidgetErrorUnavailable.dc.html",
     "WidgetErrorLoad.dc.html",
     "WidgetErrorConvGone.dc.html",
@@ -873,6 +942,8 @@
     "WidgetList.dc.html",
     "WidgetChat.dc.html",
     "WidgetChatLink.dc.html",
+    "WidgetChatAttach.dc.html",
+    "WidgetChatAttachSend.dc.html",
     "WidgetChatNew.dc.html",
     "WidgetChatFaqSent.dc.html",
     "WidgetVerify.dc.html",
@@ -881,6 +952,8 @@
     "SkeletonWidgetChat.dc.html",
     "ConsoleInbox.dc.html",
     "ConsoleInboxLink.dc.html",
+    "ConsoleInboxAttach.dc.html",
+    "ConsoleImageViewer.dc.html",
     "SkeletonInbox.dc.html",
     "AccountMenu.dc.html",
     "ConsoleContacts.dc.html",
@@ -921,32 +994,13 @@
     "MobileServices.dc.html",
     "MobileList.dc.html",
     "MobileChat.dc.html",
+    "MobileChatAttach.dc.html",
     "MobileVerify.dc.html",
     "MobileMe.dc.html",
     "AppManifest.dc.html",
-    "CompactInboxList.dc.html",
-    "CompactInboxConv.dc.html",
-    "CompactInboxInfo.dc.html",
-    "CompactInboxBrowser.dc.html",
-    "CompactInstallGuide.dc.html",
-    "CompactInboxPush.dc.html",
-    "CompactContacts.dc.html",
-    "CompactContactsFilter.dc.html",
-    "CompactContactDetail.dc.html",
-    "CompactProfile.dc.html",
-    "TabletInboxConv.dc.html",
-    "TabletInboxInfo.dc.html",
-    "TabletContacts.dc.html",
-    "TabletContactDetail.dc.html",
-    "TabletProfile.dc.html",
-    "TabletWideInboxConv.dc.html",
-    "TabletWideInboxInfo.dc.html",
-    "TabletWideContactDetail.dc.html",
-    "CompactLanding.dc.html",
     "Manual.dc.html",
     "ManualChapter.dc.html",
-    "ManualChapterEn.dc.html",
-    "CompactManual.dc.html"
+    "ManualChapterEn.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",

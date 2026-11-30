@@ -138,6 +138,11 @@ body{margin:0}
 .sk-col{display:flex;flex-direction:column;gap:8px;min-width:0;flex:1}
 @keyframes sk-pulse{50%{opacity:.5}}
 @media (prefers-reduced-motion:reduce){.sk{animation:none}}
+.qw-clip{display:grid;place-items:center;width:36px;height:36px;flex:none;padding:0;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink-sub);cursor:pointer}
+.qw-clip:hover{background:var(--q-primary-soft);color:var(--q-ink)}
+.qw-clip:disabled{opacity:.5;cursor:default}
+.qw-clip svg{width:20px;height:20px}
+.qw-compose:has(.qw-clip){gap:4px;padding-left:4px}
 </style>
 </helmet>
 <div class="qw plain">
@@ -171,6 +176,7 @@ body{margin:0}
 
   <div class="qw-foot">
     <div class="qw-compose">
+      <button type="button" class="qw-clip" aria-label="파일 첨부" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
       <label style="flex: 1; display: flex;">
         <span class="sr">메시지</span>
         <textarea rows="1" placeholder="메시지 입력" disabled></textarea>

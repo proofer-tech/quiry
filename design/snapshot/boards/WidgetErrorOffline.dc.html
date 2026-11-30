@@ -75,6 +75,11 @@ body{margin:0}
 .qw-compose textarea::placeholder{color:var(--q-ink-sub);opacity:1}
 .qw-send{display:grid;place-items:center;width:var(--q-control-sm);height:var(--q-control-sm);flex:none;border:0;border-radius:var(--q-radius-control);background:var(--q-primary);color:var(--q-on-primary);cursor:pointer}
 .qw-send svg{width:18px;height:18px}
+.qw-clip{display:grid;place-items:center;width:36px;height:36px;flex:none;padding:0;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink-sub);cursor:pointer}
+.qw-clip:hover{background:var(--q-primary-soft);color:var(--q-ink)}
+.qw-clip:disabled{opacity:.5;cursor:default}
+.qw-clip svg{width:20px;height:20px}
+.qw-compose:has(.qw-clip){gap:4px;padding-left:4px}
 </style>
 </helmet>
 <div class="qw">
@@ -91,7 +96,7 @@ body{margin:0}
     <div class="qw-msg me fail"><div class="b"><div class="qw-bubble">견적서도 같이 받을 수 있을까요?</div><span class="qw-failrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>보내지 못했어요<button type="button">다시 보내기</button></span></div></div>
   </main>
   <footer class="qw-foot">
-    <div class="qw-compose"><textarea rows="1" aria-label="메시지" placeholder="메시지를 입력해 주세요"></textarea><button type="button" class="qw-send" aria-label="보내기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+    <div class="qw-compose"><button type="button" class="qw-clip" aria-label="파일 첨부"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button><textarea rows="1" aria-label="메시지" placeholder="메시지를 입력해 주세요"></textarea><button type="button" class="qw-send" aria-label="보내기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
   </footer>
 </div>
 </x-dc>

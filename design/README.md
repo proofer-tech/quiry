@@ -54,12 +54,16 @@ python3 design/snapshot/stamp.py --check
 | WidgetList | 위젯 내 문의 목록 | 같은 파일 | 같은 주소 |
 | WidgetChat | 위젯 문의 화면과 알림 연락처 | 같은 파일 | 같은 주소 |
 | WidgetChatLink | 위젯 대화의 링크 미리보기(이미지 카드, 이미지 없는 카드, 링크만) | src/components/LinkCard.tsx, widget.css .qw-lcard | /w/:ws/:widget |
+| WidgetChatAttach | 위젯 대화의 첨부(받은 이미지 1장, 2장 격자, 파일, 보내지 못한 첨부). 입력창 왼쪽 클립 버튼 | 새로 만듦. widget.css .qw-att-*, .qw-clip | /w/:ws/:widget |
+| WidgetChatAttachSend | 위젯에서 보내기 전 첨부(올리는 중 막대, 10MB 넘는 파일 안내 줄) | 같은 파일 | 같은 주소 |
 | WidgetChatNew | 위젯 새 대화(소개 카드와 자주 묻는 질문) | 같은 파일 | 같은 주소 |
 | WidgetChatFaqSent | 위젯 새 대화에서 자주 묻는 질문을 누른 뒤(질문과 답변) | 같은 파일 | 같은 주소 |
 | WidgetVerify | 위젯 이메일 확인 코드 | 같은 파일 | 같은 주소 |
 | Launcher | 런처 상태 | loader/w.js | /w.js |
 | ConsoleInbox | 받은 문의 | src/app/console/[ws]/inbox/page.tsx, src/components/console/ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
 | ConsoleInboxLink | 받은 문의 대화의 링크 미리보기(이미지 카드, 이미지 없는 카드, 링크만). 고객 파란 말풍선 안 링크는 말풍선 글자색 | src/components/LinkCard.tsx, console.css .q-lcard | /console/:ws/inbox |
+| ConsoleInboxAttach | 받은 문의 대화의 첨부(이미지, 파일, 보내기 전 첨부 줄, 보내기 옆 클립), 고객 패널의 이 문의의 파일 | 새로 만듦. console.css .q-att-*, .q-clip | /console/:ws/inbox |
+| ConsoleImageViewer | 받은 문의에서 이미지를 눌렀을 때 크게 보기(이전, 다음, 원본 받기, 닫기) | 새로 만듦. console.css .q-lb | /console/:ws/inbox |
 | ConsoleContacts | 고객 목록(검색 사이드바) | src/app/console/[ws]/contacts/page.tsx | /console/:ws/contacts |
 | ConsoleContactDetail | 고객 상세 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id |
 | SettingsGeneral | 설정 워크스페이스 > 기본(로고와 이름, 그리고 모든 사이트의 기본값: 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소) | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
@@ -106,6 +110,7 @@ python3 design/snapshot/stamp.py --check
 | MobileServices | 고객 앱 서비스 서랍(문의한 서비스 아이콘 그리드, 진행 중과 종료) | 새로 만듦 | /c/services |
 | MobileList | 고객 앱 서비스 화면(한 서비스의 문의 목록, 새 문의, 알림) | 새로 만듦 | /c/:site |
 | MobileChat | 고객 앱 문의(대화와 앱 알림, 이메일 알림 받기) | 새로 만듦. 위젯 문의 화면과 같은 구성 | /c/:site/:conversation |
+| MobileChatAttach | 고객 앱 대화의 첨부(이미지, 파일, 보내기 전 첨부). 위젯 첨부와 같은 구성 | 위젯과 같은 컴포넌트 | /c/:site/:conversation |
 | MobileVerify | 고객 앱 이메일 추가 확인 코드 | 새로 만듦 | /c/verify |
 | MobileMe | 고객 앱 내 정보(이메일, 알림, quiry.me, 약관, 개인정보 처리방침, 로그아웃) | 새로 만듦 | /c/me |
 | AppManifest | 고객 앱 manifest, head 태그, 아이콘 규격(화면 아님) | public/c/manifest.webmanifest, /c 레이아웃 head (새로 만듦) | /c/manifest.webmanifest |
