@@ -250,7 +250,7 @@ export const ko: Record<string, string> = {
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:362 | Screen-reader-only suffix after the 'My conversations' tab label; keep the leading comma and space.
   "widget.home.navUnreadSr": ", 새 답변 {count}개",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:326 | Primary button on home.
-  "widget.home.newConversation": "새 문의하기",
+  "widget.home.newConversation": "새 문의",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:335 | Badge next to an unverified contact on the home card.
   "widget.home.notVerified": "확인 전",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:317 | Home card heading; shows the latest open conversation.
@@ -281,7 +281,6 @@ export const ko: Record<string, string> = {
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:462 | Empty state on the Open tab.
   "widget.list.emptyOpen": "진행 중인 문의가 없어요.",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:443 | Small button with a plus icon in the list header.
-  "widget.list.newConversation": "새 문의",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:429 | Status label on an unread row when there is no operator name.
   "widget.list.newReply": "새 답변",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:429 | Status label on an unread row; {name} = operator display name (or theme name).
@@ -2900,7 +2899,7 @@ export const en: Record<string, string> = {
   "widget.home.navMyConversations": "My conversations",
   "widget.home.navUnreadSr": ", {count} new replies",
   "widget.home.navUnreadSr#one": ", {count} new reply",
-  "widget.home.newConversation": "Start a new conversation",
+  "widget.home.newConversation": "New conversation",
   "widget.home.notVerified": "Not verified",
   "widget.home.openConversationsTitle": "Open conversations",
   "widget.home.poweredBy": "Add it to your service",
@@ -2916,7 +2915,6 @@ export const en: Record<string, string> = {
   "widget.list.closed": "Closed",
   "widget.list.emptyClosed": "You have no closed conversations.",
   "widget.list.emptyOpen": "You have no open conversations.",
-  "widget.list.newConversation": "New conversation",
   "widget.list.newReply": "New reply",
   "widget.list.newReplyFrom": "New reply from {name}",
   "widget.list.replied": "Replied",

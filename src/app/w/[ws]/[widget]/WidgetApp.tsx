@@ -398,9 +398,6 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
                 </button>
               </section>
             )}
-            <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <button className="qw-btn block" data-edit={preview ? "color" : undefined} onClick={() => openConv(null)} disabled={!ready}>{t("widget.home.newConversation")}</button>
-            </section>
             {ready && app && convs.length > 0 && (
               <section className="qw-card" style={{ display: "flex", flexDirection: "column" }}>
                 <h2>{t("widget.app.convsTitle")} <span className="num">{convs.length}</span></h2>
@@ -441,6 +438,10 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
         <ListView preview={preview} convs={convs} ongoing={ongoing} closed={closed} theme={theme} ready={ready}
           canRecover={preview || !identities.some((i) => i.verified_at)}
           onOpen={openConv} onRecover={() => setView({ name: "recover" })} />
+      )}
+
+      {tabs && (
+        <button className="qw-btn qw-fab" data-edit={preview ? "color" : undefined} onClick={() => openConv(null)} disabled={!ready}>{Icon.plus}{t("widget.home.newConversation")}</button>
       )}
 
       {tabs && !app && (
@@ -549,7 +550,6 @@ function ListView(p: { preview?: boolean; convs: Conv[]; ongoing: Conv[]; closed
     <>
       <header className="qw-top" style={{ paddingBottom: 16 }}>
         <h1 className="qw-title">{t("widget.home.navMyConversations")}</h1>
-        <button className="qw-btn sm" onClick={() => p.onOpen(null)} disabled={!p.ready}>{Icon.plus}{t("widget.list.newConversation")}</button>
       </header>
       <main className="qw-main">
         <div className="qw-tabs" role="tablist" aria-label={t("widget.list.tabsLabel")}>

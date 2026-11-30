@@ -1,7 +1,7 @@
 /* 위젯 UI. 배치는 채널톡 위젯 실측, 표면은 quiry Design System(로고 톤: 8px 컨트롤, 12px 카드, 1px 선, 2px 강조, 둥근 것은 점과 아바타만).
    색과 모서리는 --q-* 테마 변수, 크기는 q-base.css 변수만 쓴다. 근거: WS 프로젝트/quiry/설계/디자인.md */
 html, body { height: 100%; margin: 0; background: transparent; }
-.qw { height: 100dvh; display: flex; flex-direction: column; background: var(--q-surface-soft); color: var(--q-ink); font-family: var(--q-font); font-size: var(--q-fs-ui); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; overflow: hidden; }
+.qw { position: relative; height: 100dvh; display: flex; flex-direction: column; background: var(--q-surface-soft); color: var(--q-ink); font-family: var(--q-font); font-size: var(--q-fs-ui); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; overflow: hidden; }
 .qw.plain { background: var(--q-surface); }
 .qw *, .qw *::before, .qw *::after { box-sizing: border-box; }
 :where(.qw) :where(button, input, textarea) { font: inherit; color: inherit; }
@@ -34,6 +34,9 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-btn:hover { background: var(--q-primary-hover); }
 .qw-btn:active { background: var(--q-primary-hover); }
 .qw-btn.sm { height: var(--q-control-sm); padding: 0 14px; font-size: var(--q-fs-ui); }
+.qw-fab { position: absolute; right: 16px; bottom: calc(60px + 16px); height: var(--q-control); padding: 0 20px 0 16px; border-radius: 999px; box-shadow: 0 4px 12px rgba(11, 16, 32, .18); z-index: 5; }
+.qw-app .qw-fab { bottom: calc(16px + env(safe-area-inset-bottom)); }
+.qw:has(.qw-fab) .qw-main { padding-bottom: calc(16px + var(--q-control) + 16px); }
 .qw-btn.block { width: 100%; }
 .qw-btn:disabled { opacity: .5; cursor: not-allowed; }
 .qw-btn[aria-busy="true"] { opacity: .7; cursor: progress; }
