@@ -135,6 +135,10 @@ body{margin:0}
 .qw-by .go{color:var(--q-primary)}
 .qw-by:hover .go{text-decoration:underline}
 .qw-by:focus-visible{outline:2px solid var(--q-primary);outline-offset:2px;border-radius:6px}
+.qw-fab{position:absolute;right:16px;bottom:76px;z-index:2;display:inline-flex;align-items:center;gap:6px;height:48px;padding:0 18px 0 14px;border:0;border-radius:999px;background:var(--q-primary);color:var(--q-on-primary);font-size:var(--q-fs-ui);text-decoration:none;box-shadow:0 6px 20px rgba(11,16,32,.18);cursor:pointer}
+.qw-fab:hover{background:var(--q-primary-hover)}
+.qw-fab svg{width:20px;height:20px;flex:none}
+.qw-main{padding-bottom:84px}
 </style>
 </helmet>
 <div class="qw">
@@ -167,10 +171,6 @@ body{margin:0}
       </a>
     </section>
 
-    <section style="display: flex; flex-direction: column; gap: 10px;">
-      <a class="qw-btn block" href="WidgetChat.dc.html">새 문의하기</a>
-    </section>
-
     <section class="qw-card">
       <h2>알림 받을 연락처</h2>
       <div class="qw-contact">
@@ -184,6 +184,8 @@ body{margin:0}
     </section>
     <a class="qw-by" href="https://quiry.me/?utm_source=widget&amp;utm_medium=footer&amp;utm_campaign=proofer" target="_blank" rel="noopener"><img class="wmk" src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry"><span class="go">우리 서비스에도 추가하기</span></a>
   </main>
+
+  <a class="qw-fab" href="WidgetChatNew.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 문의</a>
 
   <nav class="qw-nav" aria-label="위젯 메뉴">
     <a href="Main.dc.html" aria-current="page"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>홈</a>

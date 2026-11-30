@@ -112,6 +112,7 @@ python3 design/snapshot/stamp.py --check
 | MobileSignedOut | 고객 앱 로그인(로그아웃 상태로 앱을 열었을 때. 하단 탭 없음) | 새로 만듦 | /c/ (로그아웃) |
 | MobileSignInVerify | 고객 앱 로그인 확인 코드 | 새로 만듦 | /c/ (로그인 중) |
 | MobileHome | 고객 앱 문의함(여러 서비스 문의를 한 목록에. 서비스 셀렉트로 거르기) | 새로 만듦 | /c/ |
+| MobileHomeNew | 고객 앱 문의함에서 떠 있는 "새 문의" 버튼을 눌렀을 때 "어디에 문의할까요?" 시트(최근 문의한 곳과 운영 상태, 예전에 문의한 곳) | 새로 만듦 | /c/, /c/new |
 | MobileServices | 고객 앱 서비스 서랍(문의한 서비스 아이콘 그리드, 진행 중과 종료) | 새로 만듦 | /c/services |
 | MobileList | 고객 앱 서비스 화면(한 서비스의 문의 목록, 새 문의, 알림) | 새로 만듦 | /c/:site |
 | MobileChat | 고객 앱 문의(대화와 앱 알림, 이메일 알림 받기) | 새로 만듦. 위젯 문의 화면과 같은 구성 | /c/:site/:conversation |

@@ -127,12 +127,15 @@ body{margin:0}
 .qw-otp input.is-focus{outline:2px solid var(--q-primary);outline-offset:2px}
 .qw-otp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px;font-size:var(--q-fs-help);color:var(--q-ink-sub)}
 .qw-form .tail{margin:auto 0 0;padding:0 4px;font-size:var(--q-fs-help);line-height:1.5;color:var(--q-ink-sub);text-align:center}
+.qw-fab{position:absolute;right:16px;bottom:var(--qw-fab-bottom,76px);z-index:2;display:inline-flex;align-items:center;gap:6px;height:var(--q-control);padding:0 18px 0 14px;border:0;border-radius:999px;background:var(--q-primary);color:var(--q-on-primary);font-size:var(--q-fs-ui);text-decoration:none;box-shadow:0 6px 20px rgba(11,16,32,.18);cursor:pointer;transition:background var(--q-duration)}
+.qw-fab:hover{background:var(--q-primary-hover)}
+.qw-fab svg{width:20px;height:20px;flex:none}
+.qw-main{padding-bottom:84px}
 </style>
 </helmet>
 <div class="qw">
   <header class="qw-top" style="padding-bottom: 16px;">
     <h1 class="qw-title">내 문의</h1>
-    <a class="qw-btn sm" href="WidgetChat.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 문의</a>
   </header>
 
   <main class="qw-main">
@@ -163,6 +166,8 @@ body{margin:0}
       <a class="qw-link" href="WidgetVerify.dc.html">다른 기기에서 남긴 문의 불러오기</a>
     </div>
   </main>
+
+  <a class="qw-fab" href="WidgetChatNew.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 문의</a>
 
   <nav class="qw-nav" aria-label="위젯 메뉴">
     <a href="Main.dc.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>홈</a>

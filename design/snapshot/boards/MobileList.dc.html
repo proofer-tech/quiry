@@ -65,6 +65,10 @@ body{margin:0}
 .qw-nav .ic{position:relative;display:inline-flex}
 .qw-nav svg{width:24px;height:24px}
 .qw-nav .ic .qw-dot{position:absolute;top:-1px;right:-3px;box-shadow:0 0 0 2px var(--q-surface)}
+.qw-fab{position:absolute;right:16px;bottom:calc(60px + var(--q-safe-bottom) + 16px);z-index:2;display:inline-flex;align-items:center;gap:6px;height:48px;padding:0 18px 0 14px;border:0;border-radius:999px;background:var(--q-primary);color:var(--q-on-primary);font-size:var(--q-fs-ui);text-decoration:none;box-shadow:0 6px 20px rgba(11,16,32,.18);cursor:pointer}
+.qw-fab:hover{background:var(--q-primary-hover)}
+.qw-fab svg{width:20px;height:20px;flex:none}
+.qw-main{padding-bottom:84px}
 </style>
 </helmet>
 <div class="qw">
@@ -80,8 +84,6 @@ body{margin:0}
   </header>
 
   <main class="qw-main">
-    <a class="qw-btn block" href="MobileChat.dc.html">새 문의하기</a>
-
     <section class="qw-card" style="display: flex; flex-direction: column;">
       <h2>문의 <span class="num">3</span></h2>
       <a class="qw-row" href="MobileChat.dc.html">
@@ -116,6 +118,8 @@ body{margin:0}
       </div>
     </section>
   </main>
+
+  <a class="qw-fab" href="MobileChat.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 문의</a>
 
   <nav class="qw-nav" aria-label="앱 메뉴">
     <a href="MobileHome.dc.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg><span class="qw-dot new"></span></span>문의함<span class="sr">, 새 답변 있음</span></a>
