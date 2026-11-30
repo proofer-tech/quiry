@@ -119,7 +119,7 @@ a.qw-item:focus-visible{outline-offset:-2px}
 .qw-out:hover{background:#FDECEB}
 /* 새 문의 시트(NewSheet) */
 .qw-scrim{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;background:rgba(0,0,0,.4)}
-.qw-sheet{width:100%;max-height:85vh;overflow:auto;padding:8px 20px calc(20px + env(safe-area-inset-bottom));background:var(--q-surface);border-radius:16px 16px 0 0;outline:0;transition:transform .2s}
+.qw-sheet{box-sizing:border-box;width:100%;max-width:480px;margin:0 auto;max-height:85vh;overflow:auto;padding:8px 20px calc(20px + env(safe-area-inset-bottom));background:var(--q-surface);border-radius:16px 16px 0 0;outline:0;transition:transform .2s}
 .qw-grab{width:36px;height:4px;margin:0 auto 8px;border-radius:2px;background:var(--q-line)}
 .qw-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .qw-sheet-head h2{margin:0;font-size:17px}
