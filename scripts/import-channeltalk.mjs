@@ -1,21 +1,25 @@
 // 채널톡 무료 플랜 화면 수집 JSON(2026-11-26 형식)을 현재 스키마(contacts, conversations, messages)에 바로 넣는다.
 // 사용: node --env-file=.env.local scripts/import-channeltalk.mjs --workspace <slug> --site <위젯 key> <chats.json> <contacts.json> [--dry-run]
+//       또는 <공식 내보내기.json|.zip> (zip 비밀번호: 환경변수 CHANNELTALK_ZIP_PASSWORD 또는 --password) [--format free|official]
 // - 옮긴 문의는 status=closed, source=channeltalk(콘솔에 "채널톡에서 이관" 표시)다.
 // - 테이블에 직접 넣고 events 를 만들지 않는다. 알림(메일, 문자, 웹훅)은 events 를 따라 나가므로 고객에게 아무것도 가지 않는다.
 // - 행마다 (workspace_id, source, source_id) 안정 키로 넣고 이미 있으면 건드리지 않아 같은 파일을 다시 돌려도 행이 늘지 않는다.
+// - 공식 내보내기(유료 플랜) 입력은 channeltalk-official.mjs 가 해석한다. zip 비밀번호는 출력하지 않는다.
 // - 서버 전용 키는 SUPABASE_URL, SUPABASE_SECRET_KEY 환경변수로만 읽고 출력하지 않는다.
 import { readFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
 import { restoreLines } from "./channeltalk-lines.mjs";
+import { looksOfficial, parseOfficial, readZip } from "./channeltalk-official.mjs";
+import { writeAll } from "./channeltalk-write.mjs";
 
 const argv = process.argv.slice(2);
 const flag = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
 const DRY = argv.includes("--dry-run");
 const WS = flag("--workspace"), SITE = flag("--site");
-const files = argv.filter((a, i) => !a.startsWith("--") && !["--workspace", "--site"].includes(argv[i - 1]));
+const files = argv.filter((a, i) => !a.startsWith("--") && !["--workspace", "--site", "--format", "--password"].includes(argv[i - 1]));
 const [chatsPath, contactsPath] = files;
-if (!WS || !SITE || !chatsPath || !contactsPath) {
-  console.error("usage: import-channeltalk.mjs --workspace <slug> --site <위젯 key> <chats.json> <contacts.json> [--dry-run]");
+if (!WS || !SITE || !chatsPath) {
+  console.error("usage: import-channeltalk.mjs --workspace <slug> --site <위젯 key> <chats.json> <contacts.json> [--dry-run]\n       또는 <공식 내보내기.json|.zip> (zip 비밀번호: 환경변수 CHANNELTALK_ZIP_PASSWORD 또는 --password) [--format free|official]");
   process.exit(1);
 }
 for (const k of ["SUPABASE_URL", "SUPABASE_SECRET_KEY"]) if (!process.env[k]) { console.error(`환경변수 ${k} 가 없습니다`); process.exit(1); }
@@ -50,8 +54,7 @@ if (!ws) { console.error(`워크스페이스 ${WS} 를 찾지 못했습니다`);
 const widget = ok(await sb.from("widgets").select("id").eq("workspace_id", ws.id).eq("key", SITE).maybeSingle());
 if (!widget) { console.error(`사이트 ${SITE} 를 워크스페이스 ${WS} 에서 찾지 못했습니다`); process.exit(1); }
 
-const chats = JSON.parse(await readFile(chatsPath, "utf8")).chats;
-const contacts = JSON.parse(await readFile(contactsPath, "utf8")).contacts;
+const buildFree = (chats, contacts) => {
 const keyOfChat = (ch) => none(ch.member_id) ?? (none(ch.email) ? `email:${ch.email}` : `chat:${ch.channeltalk_id}`);
 
 // 1) 고객: 연락처 목록 + 대화에만 있는 사람. 같은 source_id 는 하나로 합친다
@@ -78,7 +81,7 @@ for (const ch of chats) {
   const last = lastText ? (restoreLines(lastText.replace(/^Me:\s*/, ""), ch.pane_text) ?? lastText.replace(/^Me:\s*/, "")).slice(0, 8000) : "";
   const lastMessageAt = lastAt > openedAt ? lastAt : openedAt;
   convs.push({
-    workspace_id: ws.id, widget_id: widget.id, source: S, source_id: ch.channeltalk_id, contact_key: keyOfChat(ch),
+    source_id: ch.channeltalk_id, contact_key: keyOfChat(ch),
     page_url: ch.page_url ?? null, status: "closed", has_full_history: !!ch.full_messages,
     created_at: openedAt, last_message_at: lastMessageAt,
     last_message_preview: last ? last.slice(0, 120) : null, last_message_sender: last ? (fromOp ? "operator" : "contact") : null,
@@ -91,38 +94,22 @@ for (const ch of chats) {
   }
   if (last) msgs.push({ conv: ch.channeltalk_id, source_id: `${ch.channeltalk_id}:last`, sender_type: fromOp ? "operator" : "contact", body: last, created_at: lastMessageAt });
 }
+  return { people, convs, msgs };
+};
 
-console.log(`${DRY ? "[dry-run] " : ""}workspace=${WS} site=${SITE} 문의 ${convs.length}, 고객 ${people.size}, 메시지 ${msgs.length}`);
+// 입력 판별: --format free|official, 없으면 첫 파일 모양으로. zip 은 공식 형식이다.
+const FORMAT = flag("--format");
+let built;
+const rd = async (f) => (f.toLowerCase().endsWith(".zip") ? readZip(f, flag("--password") ?? process.env.CHANNELTALK_ZIP_PASSWORD) : readFile(f, "utf8"));
+const first = JSON.parse(await rd(chatsPath));
+const fmt = FORMAT ?? (looksOfficial(first) ? "official" : "free");
+if (fmt === "official") built = parseOfficial(first);
+else {
+  if (!contactsPath) { console.error("무료 형식은 <chats.json> <contacts.json> 두 파일이 필요합니다"); process.exit(1); }
+  built = buildFree(first.chats, JSON.parse(await readFile(contactsPath, "utf8")).contacts);
+}
+
+console.log(`${DRY ? "[dry-run] " : ""}format=${fmt} workspace=${WS} site=${SITE} 문의 ${built.convs.length}, 고객 ${built.people.size}, 메시지 ${built.msgs.length}`);
 if (DRY) process.exit(0);
-
-// 이미 있는 행은 건드리지 않고(ignoreDuplicates), 키로 다시 읽어 id 를 얻는다
-const CH = 200;
-const chunks = (a) => Array.from({ length: Math.ceil(a.length / CH) }, (_, i) => a.slice(i * CH, (i + 1) * CH));
-async function put(table, rows, conflict) {
-  for (const part of chunks(rows)) ok(await sb.from(table).upsert(part, { onConflict: conflict, ignoreDuplicates: true }));
-}
-async function ids(table, sourceIds) {
-  const m = new Map();
-  for (const part of chunks(sourceIds)) {
-    for (const r of ok(await sb.from(table).select("id,source_id").eq("workspace_id", ws.id).eq("source", S).in("source_id", part))) m.set(r.source_id, r.id);
-  }
-  return m;
-}
-const KEY = "workspace_id,source,source_id";
-
-await put("contacts", [...people.values()].map((p) => ({ workspace_id: ws.id, source: S, source_id: p.source_id, name: p.name, raw: p.raw })), KEY);
-const contactId = await ids("contacts", [...people.keys()]);
-
-const identities = [];
-for (const p of people.values()) {
-  const cid = contactId.get(p.source_id);
-  if (p.email) identities.push({ workspace_id: ws.id, contact_id: cid, kind: "email", value: p.email.trim().toLowerCase() });
-  if (p.mobile) identities.push({ workspace_id: ws.id, contact_id: cid, kind: "phone", value: p.mobile.trim() });
-}
-await put("contact_identities", identities, "workspace_id,kind,value,contact_id");
-
-await put("conversations", convs.map(({ contact_key, ...c }) => ({ ...c, contact_id: contactId.get(contact_key) })), KEY);
-const convId = await ids("conversations", convs.map((c) => c.source_id));
-
-await put("messages", msgs.map(({ conv, ...m }) => ({ ...m, workspace_id: ws.id, source: S, conversation_id: convId.get(conv), kind: "message" })), KEY);
-console.log(`done: 고객 ${contactId.size}, 문의 ${convId.size}, 메시지 ${msgs.length}`);
+const n = await writeAll(sb, ws, widget, built);
+console.log(`done: 고객 ${n.contacts}, 문의 ${n.convs}, 메시지 ${n.msgs}`);
