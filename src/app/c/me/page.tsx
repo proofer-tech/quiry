@@ -53,7 +53,7 @@ export default async function CMe() {
             <Link className="qw-item" href="/privacy"><span className="v"><span>{t(L, "app.me.privacy")}</span></span>{go}</Link>
           </div>
         </section>
-        <div className="qw-brand">
+        <div className="qw-cbrand">
           <img src="/c/quiry-logo.svg" alt="quiry" />
           <LogoutButton label={t(L, "app.me.logout")} />
         </div>

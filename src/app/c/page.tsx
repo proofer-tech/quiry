@@ -33,7 +33,7 @@ export default async function CHome({ searchParams }: { searchParams: Promise<{ 
     const fresh = c.contact_unread_count > 0;
     return (
       <Link key={c.id} className="qw-row" href={`/c/${c.site_key}/${c.id}`}>
-        <span className="qw-logo" aria-hidden="true" style={{ background: toneOf(c.widget_id) }}>{c.favicon_url ? <img src={c.favicon_url} alt="" /> : initialOf(c.site_name)}</span>
+        <span className="qw-clogo" aria-hidden="true" style={{ background: toneOf(c.widget_id) }}>{c.favicon_url ? <img src={c.favicon_url} alt="" /> : initialOf(c.site_name)}</span>
         <span className="body">
           <span className="svc"><b>{c.site_name}</b><span className="when">{fmt(c.last_message_at)}</span></span>
           <span className="pv">{c.last_message_preview}</span>
