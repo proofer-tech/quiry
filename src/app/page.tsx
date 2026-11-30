@@ -63,6 +63,7 @@ export default async function Home() {
           <nav aria-label={T("nav.menu")}>
             <a href="#story">{T("nav.story")}</a>
             <a href="#install">{T("nav.install")}</a>
+            <a href="#pricing">{T("nav.pricing")}</a>
             <a href="#faq">{T("nav.faq")}</a>
           </nav>
           <span className="sp" />
@@ -200,6 +201,35 @@ export default async function Home() {
               </ol>
             </div>
             <div className="draft"><b>{T("ai.draft.title")}</b>{T("ai.draft.body")}</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="sec pricing" id="pricing" aria-labelledby="pricing-t">
+        <div className="wrap">
+          <div className="head"><h2 id="pricing-t">{T("pricing.t1")}<br />{T("pricing.t2")}</h2><p>{T("pricing.desc")}</p></div>
+          <div className="plans">
+            <article className="plan">
+              <h3>{T("pricing.free.name")}</h3>
+              <p className="price">{T("pricing.free.price")}</p>
+              <p className="for">{T("pricing.free.for")}</p>
+              <ul>{[1, 2, 3, 4].map((i) => <li key={i}>{T(`pricing.free.i${i}`)}</li>)}</ul>
+              <a className="btn big dark" href="/login">{T("pricing.free.cta")}</a>
+            </article>
+            <article className="plan">
+              <h3>{T("pricing.partner.name")}</h3>
+              <p className="price">{T("pricing.partner.price")}</p>
+              <p className="for">{T("pricing.partner.for")}</p>
+              <ul>
+                {[1, 2, 3].map((i) => <li key={i}>{T(`pricing.partner.i${i}`)}</li>)}
+                <li>{T("pricing.partner.i4")} <span className="soon">{T("pricing.soon")}</span></li>
+              </ul>
+              <div className="next">
+                <p>{T("pricing.next")}</p>
+                <span className="ghost-ln" aria-hidden="true" /><span className="ghost-ln" aria-hidden="true" /><span className="ghost-ln" aria-hidden="true" />
+              </div>
+              <OpenWidget spot="landing-pricing" className="btn big light">{T("pricing.partner.cta")}</OpenWidget>
+            </article>
           </div>
         </div>
       </section>
