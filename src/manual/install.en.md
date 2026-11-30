@@ -54,4 +54,4 @@ const hash = createHmac("sha256", process.env.QUIRY_IDENTITY_SECRET).update(Stri
 
 > Never put the signing secret in browser code. If it leaks, select **Regenerate secret** and update the value on your server. Regenerating makes existing signatures invalid immediately.
 
-Next: [Inbox](/docs/inbox).
+Next: [Move from Channel Talk](/docs/from-channeltalk).

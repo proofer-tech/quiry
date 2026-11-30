@@ -54,4 +54,4 @@ const hash = createHmac("sha256", process.env.QUIRY_IDENTITY_SECRET).update(Stri
 
 > 서명 비밀값은 브라우저 코드에 넣지 마세요. 새어 나갔다면 **비밀값 재발급**을 누르고 서버의 값도 바꿔요. 재발급하면 기존 서명은 바로 무효가 돼요.
 
-다음은 [받은 문의](/docs/inbox)예요.
+다음은 [채널톡에서 옮겨 오기](/docs/from-channeltalk)예요.

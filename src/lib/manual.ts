@@ -6,7 +6,7 @@ import type { Locale } from "./i18n";
 // 매뉴얼(/docs 한국어, /en/docs 영어). 원고는 src/manual/<장>.<언어>.md 이고 목차는 아래 한 곳이다.
 // 장을 더하면 여기와 index.*.md 에 같이 넣는다(pnpm manual:check 가 빠진 곳을 잡는다).
 export const MANUAL_GROUPS: { key: string; slugs: string[] }[] = [
-  { key: "start", slugs: ["about", "login", "install"] },
+  { key: "start", slugs: ["about", "login", "install", "from-channeltalk"] },
   { key: "reply", slugs: ["inbox", "contacts", "my-notifications", "customer-side"] },
   { key: "settings", slugs: ["settings", "basic", "design", "conversation", "notifications"] },
   { key: "team", slugs: ["members", "tokens"] },

@@ -9,7 +9,7 @@ const slugs = ["index", ...[...groups.matchAll(/slugs: \[([^\]]*)\]/g)].flatMap(
 const LOCALES = ["ko", "en"];
 const errors = [];
 const read = (s, l) => { try { return readFileSync(`${DIR}/${s}.${l}.md`, "utf8"); } catch { errors.push(`${s}.${l}.md 가 없어요`); return ""; } };
-const links = (md) => [...md.matchAll(/\]\((\/docs[^)#]*)/g)].map((m) => m[1].replace(/^\/docs\/?/, "") || "index");
+const links = (md) => [...md.matchAll(/\]\(\/(?:en\/)?(docs[^)#]*)/g)].map((m) => m[1].replace(/^docs\/?/, "") || "index");
 const shape = (md) => ({
   h1: (md.match(/^# /gm) ?? []).length, h2: (md.match(/^## /gm) ?? []).length, h3: (md.match(/^### /gm) ?? []).length,
   table: (md.match(/^\|---/gm) ?? []).length, code: (md.match(/^```/gm) ?? []).length, note: (md.match(/^> /gm) ?? []).length,
