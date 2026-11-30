@@ -21,6 +21,21 @@ Picking from **Color presets** sets all three at once.
 
 If it overlaps another button on your site (back to top, a cookie notice), increase the offset.
 
+## Hide the launcher and open from your own button
+
+Turn **Show** off under **Launcher** and the launcher button no longer appears on your site. The position and offset rows disappear and **How to open** appears.
+
+The widget opens only when your site's code calls `Quiry.open()`. Select the close button in the widget header or call `Quiry.close()`, and the widget disappears from the screen, leaving nothing behind.
+
+```html
+<button onclick="Quiry.open()">Contact us</button>
+```
+
+- Select **Copy code** on the screen to copy this snippet.
+- The preview on the right shows only the widget, without the launcher.
+- No unread badge is drawn. If you need one, receive the count with `Quiry.onUnread` and show it on your own button.
+- If your install code already uses the `data-launcher` attribute, that attribute takes priority over the console setting.
+
 ## Advanced
 
 Open **Advanced: other colors, corners, fonts** to change the remaining colors such as text, lines, and backgrounds, plus corner radius and fonts. For most sites, changing the primary color is enough.

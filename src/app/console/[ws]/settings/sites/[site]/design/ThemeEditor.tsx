@@ -8,6 +8,7 @@ import { colorLabel, radiusLabel } from "@/lib/settings/theme-validate";
 import { t as tr, type Locale } from "@/lib/i18n";
 import InheritSection from "@/components/console/InheritSection";
 import { mountQuiry, quiry } from "@/components/embed/quiry";
+import { useCopy } from "@/hooks/useCopy";
 
 const MAIN_KEYS: ColorKey[] = ["primary", "primaryHover", "primarySoft"];
 const MORE_KEYS: ColorKey[] = ["onPrimary", "ink", "inkSub", "surface", "surfaceSoft", "page", "line", "lineStrong", "lineInput", "success", "successSoft", "danger", "dangerSoft", "dangerFill", "memo", "memoSoft", "memoInk"];
@@ -86,6 +87,7 @@ export default function ThemeEditor(p: {
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [drag, setDrag] = useState(false);
+  const { copied, copy } = useCopy();
   const [pop, setPop] = useState<Pop | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hover = useRef<"frame" | "launcher" | "pop" | null>(null);
@@ -199,6 +201,7 @@ export default function ThemeEditor(p: {
     setMsg(null);
   }, [canColor]);
 
+  const shown = t.launcher?.visible !== false;
   const lp = t.launcher?.position ?? "right", lx = t.launcher?.offsetX ?? 24, ly = t.launcher?.offsetY ?? 24;
 
   return (
@@ -242,6 +245,28 @@ export default function ThemeEditor(p: {
 
         <Sec p={p} title={t$("settings.theme.launcher")} sec="launcher">
           <div className="q-frow">
+            <span className="lbl">{t$("settings.theme.visible")}</span>
+            <label className="q-sw">
+              <input type="checkbox" role="switch" checked={shown} aria-label={t$("settings.theme.launcherVisible")} onChange={(e) => set("launcher", { ...t.launcher, visible: e.target.checked })} />
+              <span className="q-sw-t" aria-hidden="true" />
+              <span className="q-sw-l">{t$(shown ? "console.common.switchOn" : "console.common.switchOff")}</span>
+            </label>
+          </div>
+          {!shown && (
+            <div className="q-frow top">
+              <span className="lbl">{t$("settings.theme.openHow")}</span>
+              <div className="q-field" style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
+                <p className="q-field-desc">{t$("settings.theme.openHowDesc")}</p>
+                <pre className="q-code">{t$("settings.theme.openCode")}</pre>
+                <span className="q-actions">
+                  <button type="button" className="q-btn outline xs" onClick={() => copy(t$("settings.theme.openCode"), "open")}>{copied === "open" ? t$("common.copied") : t$("settings.widgets.copyCode")}</button>
+                  <a className="q-link" href={L === "en" ? "/en/docs/install" : "/docs/install"} target="_blank" rel="noreferrer">{t$("settings.theme.installGuide")}</a>
+                </span>
+              </div>
+            </div>
+          )}
+          {shown && <>
+          <div className="q-frow">
             <span className="lbl">{t$("settings.theme.position")}</span>
             <div className="q-tabs" role="tablist" aria-label={t$("settings.theme.positionAria")}>
               {(["left", "right"] as const).map((pos) => (
@@ -261,8 +286,8 @@ export default function ThemeEditor(p: {
               <span className="q-muted">px</span>
             </span>
           </div>
+          </>}
         </Sec>
-
 
         <div className="q-actions q-foot">
           <button type="button" className="q-btn" disabled={pending || !dirty} aria-busy={pending} onClick={() => start(async () => {
@@ -337,6 +362,9 @@ export default function ThemeEditor(p: {
             </div>
           </>}
         </div>
+      )}
+      {!shown && pvWidget && (
+        <span className="q-chip brand" style={{ position: "fixed", zIndex: 4, [lp]: lx, bottom: `calc(${ly}px + min(700px, 100vh - 120px) + 8px)` }}>{t$("settings.theme.openedByCode")}</span>
       )}
       {drag && (
         <div className="q-guides" aria-hidden="true">

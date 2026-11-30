@@ -1526,6 +1526,13 @@ export const ko: Record<string, string> = {
   "settings.theme.horizontalOffset": "가로 여백",
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:22, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:239, src/lib/settings/theme-validate.ts:10 | Section heading, popover title, and the launcher corner radius label
   "settings.theme.launcher": "런처",
+  "settings.theme.launcherVisible": "런처 보이기",
+  "settings.theme.visible": "보이기",
+  "settings.theme.openHow": "여는 방법",
+  "settings.theme.openHowDesc": "사이트 버튼에서 아래 코드를 부르면 위젯이 열려요. 닫으면 화면에서 사라져요.",
+  "settings.theme.openCode": "<button onclick=\"Quiry.open()\">문의하기</button>",
+  "settings.theme.openedByCode": "코드로 연 위젯",
+  "settings.theme.installGuide": "설치 안내 보기",
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:278, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:280, src/lib/settings/theme-validate.ts:45 | Field label, img alt, and field name in validation errors
   "settings.theme.logoOnPrimary": "주 색 위 로고",
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:161 | aria-label set on the live preview launcher
@@ -3677,6 +3684,13 @@ export const en: Record<string, string> = {
   "settings.theme.horizontal": "Horizontal",
   "settings.theme.horizontalOffset": "Horizontal offset",
   "settings.theme.launcher": "Launcher",
+  "settings.theme.launcherVisible": "Show launcher",
+  "settings.theme.visible": "Show",
+  "settings.theme.openHow": "How to open",
+  "settings.theme.openHowDesc": "Call the code below from a button on your site to open the widget. Closing it removes it from the screen.",
+  "settings.theme.openCode": "<button onclick=\"Quiry.open()\">Contact us</button>",
+  "settings.theme.openedByCode": "Widget opened by code",
+  "settings.theme.installGuide": "View install guide",
   "settings.theme.logoOnPrimary": "Logo on primary color",
   "settings.theme.moveLauncher": "Move launcher",
   "settings.theme.noWidget": "There's no widget yet. Add one in Widgets & install.",

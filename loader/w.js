@@ -23,7 +23,7 @@
     ".l:focus-visible{outline:2px solid " + color + ";outline-offset:2px}.l svg{width:30px;height:30px}.l .x{display:none;width:22px;height:22px}" +
     ".l.o{background:#fff!important;color:#0b1020;box-shadow:inset 0 0 0 1px #e9ebf2,0 18px 50px -22px rgba(20,30,80,.34)}.l.o .c,.l.o .b,.l.o .i{display:none!important}.l.o .x{display:block}" +
     ".b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;box-sizing:border-box;border-radius:10px;background:#fff;color:" + color + ";box-shadow:0 0 0 1.6px;font:400 12px/20px sans-serif;text-align:center;padding:0 6px;display:none}" +
-    ".p{bottom:calc(var(--y) + 72px);width:400px;height:min(700px,calc(100vh - 120px));border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #e9ebf2,0 18px 50px -22px rgba(20,30,80,.34);background:#fff;display:none}" +
+    ":host([data-h]) .p{bottom:var(--y)}.p{bottom:calc(var(--y) + 72px);width:400px;height:min(700px,calc(100vh - 120px));border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #e9ebf2,0 18px 50px -22px rgba(20,30,80,.34);background:#fff;display:none}" +
     ".p.on{display:block}iframe{border:0;width:100%;height:100%}@media (max-width:480px){.p{left:0;right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}.p.on~.l{display:none}}</style>" +
     "<div class='p'></div><button class='l' type='button'><svg class='c' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='30' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path transform='matrix(0.0982 0 0 0.0982 -0.37 -11.02)' d='M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216'/></svg><svg class='x' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg><img class='i' alt=''><span class='b'></span></button>";
   var panel = root.querySelector(".p"), btn = root.querySelector(".l"), badge = root.querySelector(".b"), img = root.querySelector(".i"), cur;
@@ -33,6 +33,10 @@
     left = p == "left"; x = (x == null ? 24 : x) + "px";
     host.style.cssText = "--l:" + (left ? x : "auto") + ";--r:" + (left ? "auto" : x) + ";--y:" + (y == null ? 24 : y) + "px";
   }
+  // 런처 보이기: data-launcher 속성이 있으면 콘솔 설정보다 우선(기존 설치 호환). 숨기면 Quiry.open() 으로만 열리고 위젯은 런처 자리 높이에 뜬다
+  var da = s.getAttribute("data-launcher");
+  function vis(v) { if (da != null) v = da !== "false"; btn.style.display = v ? "" : "none"; host.toggleAttribute("data-h", !v); }
+  vis(store.v !== false);
   function paint(c) { btn.style.background = c; badge.style.color = c; }
   // 테마 로고: 있으면 흰 바탕에 로고, 이미지가 깨지면 quiry 표시로 돌아간다
   function logo(u) { if (u === cur) return; cur = u; btn.classList.toggle("g", !!u); if (u) img.src = u; }
@@ -43,6 +47,7 @@
     if (m.color) { store.c = m.color; paint(m.color); }
     if (m.label) { store.n = m.label; store.q = m.close; lb(); }
     var l = m.launcher;
+    if (l && !pv) { store.v = l.visible !== false; vis(store.v); }
     if (l && !pv && !s.getAttribute("data-position")) { store.p = l.position; store.x = l.offsetX; store.y = l.offsetY; place(l.position, l.offsetX, l.offsetY); }
     store.g = m.logo || ""; logo(m.logo || null); save();
   }
@@ -51,9 +56,9 @@
   lb();
   var reveal = function () { btn.style.visibility = ""; };
   place(left ? "left" : "right", store.x, store.y);
-  if (s.getAttribute("data-launcher") === "false") btn.style.display = "none";
-  else if (!pv) {
-    if (store.g == null) { btn.style.visibility = "hidden"; setTimeout(reveal, 1500); }
+  if (!pv && da !== "false") {
+    // 깜빡임 방지: 캐시(g, v)가 없는 첫 방문은 설정을 받을 때까지 런처를 감춘다(최대 1.5초). 이후 방문은 캐시된 v 로 처음부터 맞게 그린다
+    if (store.g == null || (store.v == null && da == null)) { btn.style.visibility = "hidden"; setTimeout(reveal, 1500); }
     img.onload = reveal; // 로고 이미지까지 받은 뒤에 보인다
     fetch(base + "/api/widget/config?ws=" + encodeURIComponent(ws) + "&w=" + encodeURIComponent(wk)).then(function (r) { return r.json(); }).then(function (c) {
       apply(c); c.logo || reveal();
@@ -110,6 +115,7 @@
     theme: function (t) {
       var l = t.launcher || {};
       logo(t.logo && t.logo.light || null);
+      vis(l.visible !== false);
       post({ type: "preview-theme", theme: t }); place(l.position, l.offsetX, l.offsetY);
       t.color && t.color.primary && paint(t.color.primary);
     },

@@ -8,7 +8,7 @@ export type Theme = {
   radius?: Partial<Record<RadiusKey, string>>;
   font?: { family?: string; fallback?: string; weights?: number[]; src?: Record<string, string> };
   logo?: { light?: string | null; dark?: string | null };
-  launcher?: { position?: "left" | "right"; offsetX?: number; offsetY?: number };
+  launcher?: { position?: "left" | "right"; offsetX?: number; offsetY?: number; visible?: boolean }; // visible=false: 런처 없이 Quiry.open() 으로만 연다
 };
 
 // 값의 근거: 팀 프루퍼 WS 프로젝트/quiry/설계/디자인.md, quiry Design System (로고 톤, 2026-11-28 결정)
@@ -37,7 +37,7 @@ export const DEFAULT_THEME: Required<Pick<Theme, "color" | "radius" | "font">> &
     src: { "400": "/fonts/LINESeedKR-Rg.woff2", "700": "/fonts/LINESeedKR-Bd.woff2" },
   },
   logo: { light: null, dark: null },
-  launcher: { position: "right", offsetX: 24, offsetY: 24 },
+  launcher: { position: "right", offsetX: 24, offsetY: 24, visible: true },
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);

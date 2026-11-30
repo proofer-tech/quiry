@@ -44,6 +44,6 @@ export function sanitizeTheme(input: unknown, locale: Locale): { theme: Theme; e
   };
   const pos = th.launcher?.position === "left" ? "left" : "right";
   const num = (v: unknown, d: number) => (Number.isFinite(Number(v)) ? Math.max(0, Math.min(200, Math.round(Number(v)))) : d);
-  out.launcher = { position: pos, offsetX: num(th.launcher?.offsetX, 24), offsetY: num(th.launcher?.offsetY, 24) };
+  out.launcher = { position: pos, offsetX: num(th.launcher?.offsetX, 24), offsetY: num(th.launcher?.offsetY, 24), visible: th.launcher?.visible !== false };
   return { theme: out, errors };
 }
