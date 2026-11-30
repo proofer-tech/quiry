@@ -84,6 +84,10 @@ body{margin:0}
 .qw-by .go{color:var(--q-primary)}
 .qw-host{font-size:var(--q-fs-help);color:var(--q-ink-sub)}
 .qw-steps .go{color:var(--q-primary);text-decoration:underline;text-underline-offset:3px}
+.qw-fab{position:absolute;right:16px;bottom:calc(60px + var(--q-safe-bottom) + 16px);display:inline-flex;align-items:center;gap:6px;height:48px;padding:0 18px 0 14px;border:0;border-radius:999px;background:var(--q-primary);color:var(--q-on-primary);font-size:var(--q-fs-ui);text-decoration:none;box-shadow:0 6px 20px rgba(11,16,32,.18);cursor:pointer}
+.qw-fab:hover{background:var(--q-primary-hover)}
+.qw-fab svg{width:20px;height:20px;flex:none}
+.qw-main{padding-bottom:84px}
 </style>
 </helmet>
 <div class="qw">
@@ -103,9 +107,10 @@ body{margin:0}
       <strong style="font-size: var(--q-fs-title); letter-spacing: var(--q-tracking-tight);">무엇이든 물어보세요</strong>
       <span class="qw-host">보통 1시간 안에 답해요. 답이 오면 알려 드려요.</span>
     </section>
-    <a class="qw-btn block" href="WidgetChatNew.dc.html" tabindex="-1">새 문의하기</a>
     <span class="qw-by"><img class="wmk" src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry"><span class="go">우리 서비스에도 추가하기</span></span>
   </main>
+
+  <a class="qw-fab" href="WidgetChatNew.dc.html" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 문의</a>
 
   <nav class="qw-nav" aria-hidden="true">
     <a href="#" aria-current="page" tabindex="-1"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg></span>홈</a>
