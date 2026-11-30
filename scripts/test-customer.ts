@@ -72,3 +72,22 @@ assert.equal(replyPush(psite, "c1", "가".repeat(500)).body.length, 300);
   await run({ notification: { close() {}, data: shown[0].opts.data } }, "notificationclick");
   assert.deepEqual(opened, ["/c/acme/c1"]); // 열린 앱 창이 없으면 그 문의 화면을 연다
 })().then(() => console.log("push: ok"));
+
+// 위젯 -> /c/ 이어받기 코드: 메모리 저장소로 발급과 교환을 돌린다(저장소는 꺼내면 지우는 실제 동작과 같다)
+import { HANDOFF_TTL_MS, exchangeHandoff, hashHandoff, newHandoffCode, type HandoffRow } from "../src/lib/customer-core";
+{
+  const rows = new Map<string, HandoffRow>();
+  const store = { take: async (h: string) => { const r = rows.get(h) ?? null; rows.delete(h); return r; } };
+  const issue = (ws: string, contact: string, at = now) => { const code = newHandoffCode(); rows.set(hashHandoff(code, S), { workspace_id: ws, contact_id: contact, expires_at: new Date(at + HANDOFF_TTL_MS).toISOString() }); return code; };
+  assert.match(newHandoffCode(), /^[2-9A-HJKMNP-Z]{8}$/);
+  const bad = (p: Promise<unknown>) => assert.rejects(p, /handoff_invalid/);
+  const a = issue("wsA", "c1");
+  assert.deepEqual((await exchangeHandoff(store, a.toLowerCase(), S, "wsA", now)).contact_id, "c1"); // 같은 contact
+  await bad(exchangeHandoff(store, a, S, "wsA", now)); // 두 번째 교환
+  await bad(exchangeHandoff(store, issue("wsA", "c1"), S, "wsA", now + HANDOFF_TTL_MS)); // 10분 뒤
+  await bad(exchangeHandoff(store, issue("wsA", "c1"), S, "wsB", now)); // 다른 워크스페이스
+  await bad(exchangeHandoff(store, "ABCDEFGH", S, null, now)); // 없는 코드
+  await bad(exchangeHandoff(store, "short", S, null, now));
+  assert.equal((await exchangeHandoff(store, issue("wsA", "c2"), S, null, now + HANDOFF_TTL_MS - 1)).contact_id, "c2"); // 10분 안
+  console.log("handoff: ok");
+}

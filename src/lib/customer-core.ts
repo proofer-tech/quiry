@@ -92,3 +92,22 @@ export function buildDrawer(convs: InboxConv[], sites: InboxSite[], now = Date.n
 export function replyPush(site: { key: string; name: string; display_name: string | null }, convId: string, body: string) {
   return { title: site.display_name || site.name, body: body.slice(0, 300), url: `/c/${site.key}/${convId}`, tag: convId };
 }
+
+// ---- 위젯 방문자 -> /c/ 일회용 이어받기 코드 ----
+export const HANDOFF_TTL_MS = 10 * 60 * 1000;
+// 헷갈리는 글자(0 O 1 I L)를 뺀 32자
+const HANDOFF_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+export const newHandoffCode = () => Array.from({ length: 8 }, () => HANDOFF_ALPHABET[randomInt(0, HANDOFF_ALPHABET.length)]).join("");
+export function hashHandoff(code: string, secret: string) {
+  if (!secret) throw new Error("link_secret_missing");
+  return createHmac("sha256", secret).update(`handoff:${code.trim().toUpperCase()}`).digest("hex");
+}
+export type HandoffRow = { workspace_id: string; contact_id: string; expires_at: string };
+// 저장소가 해시로 한 번만 꺼내 준다(꺼내는 순간 폐기). 없음, 재사용, 만료, 다른 워크스페이스는 모두 handoff_invalid
+export type HandoffStore = { take(hash: string): Promise<HandoffRow | null> };
+export async function exchangeHandoff(store: HandoffStore, code: string, secret: string, ws: string | null, now = Date.now()): Promise<HandoffRow> {
+  if (!/^[2-9A-Za-z]{8}$/.test(code.trim())) throw new Error("handoff_invalid");
+  const row = await store.take(hashHandoff(code, secret));
+  if (!row || Date.parse(row.expires_at) <= now || (ws && ws !== row.workspace_id)) throw new Error("handoff_invalid");
+  return row;
+}

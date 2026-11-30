@@ -1,5 +1,5 @@
 import { HttpError, fail } from "@/lib/widget";
-import { addEmail, authCustomer, dropPush, logout, myEmails, myPrefs, savePush, setEmailNotify, sendCode, verifyLogin, type DeviceRef } from "@/lib/customer";
+import { addEmail, authCustomer, dropPush, logout, myEmails, myPrefs, redeemHandoff, savePush, setEmailNotify, sendCode, verifyLogin, type DeviceRef } from "@/lib/customer";
 import { drawer, getLastSeen, inbox, setLastSeen } from "@/lib/customer-inbox";
 import { clearCookies, sessionCookies } from "@/lib/customer-core";
 
@@ -40,6 +40,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
       case "login-verify": {
         const r = await verifyLogin(str(b.email), str(b.code, 20), devicesOf(b.devices));
         return withCookies(Response.json({ ok: true, merged: r.merged }), sessionCookies(r.token, secure(req)));
+      }
+      case "handoff": {
+        // 위젯에서 받은 일회용 코드로 세션을 연다. 실패하면 /c/ 는 첫 방문 화면으로 간다
+        const r = await redeemHandoff(str(b.code, 20), str(b.ws, 40) || null);
+        return withCookies(Response.json({ ok: true }), sessionCookies(r.token, secure(req)));
       }
       case "email-code":
         await sendCode(str(b.email), "add", (await authCustomer(req)).accountId, lang);

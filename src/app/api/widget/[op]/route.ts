@@ -11,6 +11,7 @@ import { linkAttachments } from "@/lib/og";
 import { clientAttachments } from "@/lib/attachment-storage";
 import { UploadError } from "@/lib/attachment-rules";
 import { draftAttachments, readBody, signForConversation, storeAttachments } from "@/lib/attachment-storage";
+import { issueHandoff } from "@/lib/customer";
 import { normIdentity } from "@/lib/identity";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
@@ -155,6 +156,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         if (r.created && isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
         return Response.json(r);
       }
+      // /c/ 로 이어 주는 일회용 코드(10분, 한 번). 교환은 POST /api/c/handoff
+      case "handoff":
+        return Response.json({ code: await issueHandoff(v.workspace.id, v.contactId) });
       case "read":
         await rpc("cmd_contact_read", { p_device: v.deviceId, p_conversation: str(b.conversation_id, 40) });
         return Response.json({ ok: true });

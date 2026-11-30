@@ -6,7 +6,7 @@ import { t } from "./i18n";
 import { anonLocale } from "./locale";
 import { HttpError, loadWidget } from "./widget";
 import {
-  CODES_PER_HOUR, CODE_MAX_ATTEMPTS, COOKIE, SESSION_DAYS, hashCode, hashToken, judgeCode, newCode, newToken, pickMergeable, readCookie, type CodeRow,
+  CODES_PER_HOUR, CODE_MAX_ATTEMPTS, HANDOFF_TTL_MS, exchangeHandoff, hashHandoff, newHandoffCode, COOKIE, SESSION_DAYS, hashCode, hashToken, judgeCode, newCode, newToken, pickMergeable, readCookie, type CodeRow,
 } from "./customer-core";
 
 const secret = () => process.env.QUIRY_LINK_SECRET || process.env.CRON_SECRET || "";
@@ -138,4 +138,31 @@ export async function myEmails(s: CustomerSession) {
 export async function logout(s: CustomerSession) {
   await db().from("customer_push_subs").delete().eq("session_id", s.id);
   await db().from("customer_sessions").delete().eq("id", s.id);
+}
+
+// 위젯 방문자 -> /c/. 발급은 위젯 인증을 통과한 방문자의 연락처에 묶고, 교환은 코드를 지우며(한 번만) 그 연락처의 계정 세션을 만든다
+export async function issueHandoff(workspaceId: string, contactId: string) {
+  const since = new Date(Date.now() - 3600_000).toISOString();
+  const sent = await db().from("customer_handoffs").select("id", { count: "exact", head: true }).eq("contact_id", contactId).gte("created_at", since);
+  if ((sent.count ?? 0) >= 30) throw new HttpError(429, "too_many_codes");
+  const code = newHandoffCode();
+  must(await db().from("customer_handoffs").insert({ workspace_id: workspaceId, contact_id: contactId, code_hash: hashHandoff(code, secret()), expires_at: new Date(Date.now() + HANDOFF_TTL_MS).toISOString() }).select("id").single());
+  return code;
+}
+
+export async function redeemHandoff(code: string, ws: string | null) {
+  // delete ... returning 이라 동시에 두 번 보내도 한 쪽만 행을 받는다
+  const store = { take: async (hash: string) => (must(await db().from("customer_handoffs").delete().eq("code_hash", hash).select("workspace_id,contact_id,expires_at").maybeSingle()) as { workspace_id: string; contact_id: string; expires_at: string } | null) };
+  let row;
+  try { row = await exchangeHandoff(store, code, secret(), ws); } catch (e) { if ((e as Error).message === "handoff_invalid") throw new HttpError(400, "handoff_invalid"); throw e; }
+  // 이 연락처가 이미 계정에 묶여 있으면 그 계정을 쓴다. 없으면 이메일 없는 계정을 새로 만든다
+  let link = must(await db().from("customer_contacts").select("account_id").eq("contact_id", row.contact_id).limit(1).maybeSingle()) as { account_id: string } | null;
+  if (!link) {
+    const a = must(await db().from("customer_accounts").insert({}).select("id").single()) as { id: string };
+    must(await db().from("customer_contacts").insert({ account_id: a.id, contact_id: row.contact_id }));
+    link = { account_id: a.id };
+  }
+  const token = newToken();
+  must(await db().from("customer_sessions").insert({ account_id: link.account_id, token_hash: hashToken(token), expires_at: new Date(Date.now() + SESSION_DAYS * 86400_000).toISOString() }).select("id").single());
+  return { token, accountId: link.account_id };
 }
