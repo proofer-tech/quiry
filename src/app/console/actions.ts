@@ -1,0 +1,32 @@
+"use server";
+import { redirect } from "next/navigation";
+import { currentUser, ensureAccount } from "@/lib/console-auth";
+import { createFreeWorkspace, type StartError } from "@/lib/self-signup";
+import { db } from "@/lib/db";
+
+export type StartState = { error?: StartError; values?: { name: string; slug: string; url: string } };
+
+// 만들기. 로그인 계정만, Free 제한과 빈도 제한은 DB 함수가 확인한다(화면에서 막는 것은 안내일 뿐이다)
+export async function startWorkspace(_prev: StartState, f: FormData): Promise<StartState> {
+  const user = await currentUser();
+  if (!user) redirect("/login?next=/console");
+  const values = { name: String(f.get("name") ?? "").slice(0, 200), slug: String(f.get("slug") ?? "").slice(0, 100), url: String(f.get("url") ?? "").slice(0, 2048) };
+  await ensureAccount(user); // 새 계정이면 accounts 행과 약관 동의 기록을 먼저 만든다
+  const r = await createFreeWorkspace(user, values);
+  if (!r.ok) return { error: r.error, values };
+  redirect(`/console?setup=${r.slug}/${r.widgetKey}`);
+}
+
+// 첫 설치 화면이 2초마다 묻는다: 이 위젯의 config 요청이 한 번이라도 왔는가. 이 워크스페이스의 멤버만 답을 받는다
+export async function widgetSeen(slug: string, key: string): Promise<boolean> {
+  const user = await currentUser();
+  if (!user) return false;
+  const ws = await db().from("workspaces").select("id,owner_account_id").eq("slug", slug).maybeSingle();
+  if (!ws.data) return false;
+  if (ws.data.owner_account_id !== user.id) {
+    const m = await db().from("memberships").select("status").eq("workspace_id", ws.data.id).eq("account_id", user.id).eq("status", "active").maybeSingle();
+    if (!m.data) return false;
+  }
+  const w = await db().from("widgets").select("first_seen_at").eq("workspace_id", ws.data.id).eq("key", key).maybeSingle();
+  return !!w.data?.first_seen_at;
+}

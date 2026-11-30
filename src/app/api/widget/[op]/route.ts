@@ -51,6 +51,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ op: stri
     // 로더가 첫 방문에 런처 모양을 알기 위한 공개 응답(로그인 없음). 색, 로고 주소, 위치만 내보낸다
     if (op === "config") {
       const wc = await loadWidget(u.searchParams.get("ws") ?? "", u.searchParams.get("w") ?? "");
+      // 첫 설치 화면이 "붙었어요"로 바뀌는 신호: 처음 닿은 config 요청 시각만 남긴다(이미 있으면 0행이라 값은 그대로)
+      // ponytail: 누구의 요청이든 표시한다. 사이트가 맞는지(Origin)까지는 보지 않는다. 필요하면 허용 도메인과 대조
+      after(() => { void db().from("widgets").update({ first_seen_at: new Date().toISOString() }).eq("id", wc.widget.id).is("first_seen_at", null).then(() => null, () => null); });
       const t = widgetTheme(wc);
       const g = t.logo?.light;
       // 런처 이름은 위젯 언어대로(auto 는 요청한 브라우저의 Accept-Language). 캐시도 언어별로 나눈다

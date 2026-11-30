@@ -7,16 +7,20 @@ import { avatarView } from "@/lib/avatar";
 import { signAvatar } from "@/lib/avatar-sign";
 import { db } from "@/lib/db";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
+import { baseUrl } from "@/lib/base-url";
+import StartForm from "./StartForm";
+import Setup from "./Setup";
 import "@/app/login/login.css";
 
 export const dynamic = "force-dynamic";
 
-type Ws = { slug: string; name: string; theme: { logo?: { light?: string } } | null; widgets: { count: number }[] };
+type Ws = { id: string; slug: string; name: string; theme: { logo?: { light?: string } } | null; widgets: { count: number }[] };
 
+const PLUS = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>;
 const ARROW = <svg className="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>;
 
 // 콘솔 입구: 들어갈 곳이 하나면 바로, 둘 이상이면 선택 카드(시안 WorkspacePick), 없으면 안내 카드(WorkspaceNone)
-export default async function ConsoleHome({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
+export default async function ConsoleHome({ searchParams }: { searchParams: Promise<{ denied?: string; new?: string; setup?: string }> }) {
   const sp = await searchParams;
   const store = await cookies();
   const c = store.get("q_locale")?.value;
@@ -28,11 +32,11 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
   // 소유 + 멤버십을 한 번에 가져오므로 같은 워크스페이스가 두 번 세어지지 않는다
   const mem = await db().from("memberships").select("workspace_id").eq("account_id", user.id).eq("status", "active");
   const ids = (mem.data ?? []).map((m) => m.workspace_id as string);
-  const q = db().from("workspaces").select("slug,name,theme,widgets(count)").order("name");
+  const q = db().from("workspaces").select("id,slug,name,theme,widgets(count)").order("name");
   const { data } = await (ids.length ? q.or(`owner_account_id.eq.${user.id},id.in.(${ids.join(",")})`) : q.eq("owner_account_id", user.id));
   const list = (data ?? []) as unknown as Ws[];
 
-  if (list.length === 1 && !sp.denied) redirect(`/console/${list[0].slug}/inbox`);
+  if (list.length === 1 && !sp.denied && !sp.new && !sp.setup) redirect(`/console/${list[0].slug}/inbox`);
   if (!list.length && !sp.denied) {
     // 초대는 워크스페이스에 들어갈 때 수락되므로 받은 초대가 있으면 그 곳으로 보낸다
     if (email) {
@@ -44,34 +48,60 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
     if (email && email === (process.env.OWNER_EMAIL ?? "").toLowerCase()) redirect("/console/proofer/inbox");
   }
 
+  // Free 는 소유한 워크스페이스 1개까지(초대받은 것은 세지 않는다). 막는 것은 서버(create_free_workspace)이고 여기는 안내다
+  const owned = await db().from("workspaces").select("id", { count: "exact", head: true }).eq("owner_account_id", user.id).eq("plan", "free").is("deleted_at", null);
+  const freeFull = (owned.count ?? 0) >= 1;
+
   const acc = (await db().from("accounts").select("name,email,avatar_url,avatar_animal,avatar_color").eq("id", user.id).maybeSingle()).data as
     { name: string | null; email: string; avatar_url: string | null; avatar_animal: string | null; avatar_color: string | null } | null;
   const av = avatarView(await signAvatar(acc));
   const who = (
     <div className="who">
       {av.src && <img src={av.src} alt="" style={{ background: av.bg }} />}
-      <span><b>{acc?.name ?? email}</b> · {acc?.email ?? email}</span>
+      <span>{acc?.name ? <><b>{acc.name}</b> · {acc.email}</> : <b>{acc?.email ?? email}</b>}</span>
     </div>
   );
   const other = (cls: string) => <form action="/auth/logout" method="post"><button className={cls}>{t(locale, "console.workspaces.other")}</button></form>;
 
-  if (!list.length) {
-    return (
-      <div className="ln" lang={locale}>
-        <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
-        <a href="/" aria-label={t(locale, "landing.nav.home")}><img className="wm" src="/brand/quiry-wordmark.svg" alt="quiry" /></a>
-        <main className="card">
-          <div className="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /><path d="M9 21v-6h6v6" /></svg></div>
-          <h1>{t(locale, "console.workspaces.noneTitle")}</h1>
-          <p className="d">{t(locale, "console.workspaces.noneDesc")}</p>
-          {who}
-          <div className="f">{other("btn line")}</div>
-        </main>
-        <p className="foot">{t(locale, "console.workspaces.first")} <a href="/#contact">{t(locale, "console.workspaces.firstLink")}</a></p>
-      </div>
-    );
+  const shell = (children: React.ReactNode) => (
+    <div className="ln" lang={locale}>
+      <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
+      <a href="/" aria-label={t(locale, "landing.nav.home")}><img className="wm" src="/brand/quiry-wordmark.svg" alt="quiry" /></a>
+      {children}
+    </div>
+  );
+
+  // 첫 설치(시안 WorkspaceStart): 방금 만든 워크스페이스의 위젯 설치 안내. 내 워크스페이스일 때만 그린다
+  const [setupWs, setupKey] = (sp.setup ?? "").split("/");
+  const setupW = list.find((w) => w.slug === setupWs);
+  if (setupW && setupKey) {
+    const w = (await db().from("widgets").select("name,key").eq("workspace_id", setupW.id).eq("key", setupKey).maybeSingle()).data as { name: string; key: string } | null;
+    if (w) {
+      const stub = `<script>window.Quiry=window.Quiry||{q:[]};["open","close","identify","onReady","onError","onUnread"].forEach(function(m){Quiry[m]=Quiry[m]||function(){Quiry.q.push([m,arguments])}});</script>`;
+      const code = `${stub}\n<script src="${baseUrl()}/w.js" data-workspace="${setupW.slug}" data-widget="${w.key}" async></script>`;
+      return shell(
+        <main className="card wide">
+          <h1>{t(locale, "console.start.setupTitle")}</h1>
+          <p className="d">{t(locale, "console.start.setupDesc")}</p>
+          <Setup locale={locale} ws={setupW.slug} widget={w.key} host={w.name} code={code} inbox={`/console/${setupW.slug}/inbox`} />
+        </main>,
+      );
+    }
   }
 
+  // 시작하기(시안 WorkspaceNone): 워크스페이스가 없거나 선택 화면에서 새로 만들 때. 서버가 Free 제한을 다시 확인한다
+  if ((!list.length || sp.new) && !freeFull) {
+    return shell(
+      <main className="card">
+        <h1>{t(locale, "console.start.title")}</h1>
+        {who}
+        <StartForm locale={locale} />
+        <p className="plan"><span className="tag">Free</span>{t(locale, "console.start.plan")}</p>
+        <div className="sep" />
+        <div className="foot">{t(locale, "console.start.invited")} <form action="/auth/logout" method="post" style={{ display: "inline" }}><button className="lk">{t(locale, "console.start.invitedLink")}</button></form></div>
+      </main>,
+    );
+  }
   // 위젯 수는 위 조회에 같이 왔고, 안 읽은 수는 이 워크스페이스들의 안 읽은 대화를 한 번에 센다
   const { data: un } = await db().from("conversations").select("workspaces!inner(slug)").neq("status", "closed").gt("operator_unread_count", 0).in("workspaces.slug", list.map((w) => w.slug));
   const unread = new Map<string, number>();
@@ -102,6 +132,11 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
               </li>
             );
           })}
+          <li>
+            {freeFull
+              ? <div className="add" aria-disabled="true"><span className="lo" aria-hidden="true">{PLUS}</span><span className="nm"><b>{t(locale, "console.workspaces.add")}</b><span>{t(locale, "console.workspaces.addFull")}</span></span><a className="up" href="/#pricing">{t(locale, "console.workspaces.addUpgrade")}</a></div>
+              : <a className="add" href="/console?new=1"><span className="lo" aria-hidden="true">{PLUS}</span><span className="nm"><b>{t(locale, "console.workspaces.add")}</b><span>{t(locale, "console.workspaces.addFree")}</span></span>{ARROW}</a>}
+          </li>
         </ul>
         <div className="sep" />
         <div className="out">{other("lk")}</div>

@@ -60,3 +60,43 @@
 .ln .terms a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--sub) 50%,transparent)}
 .ln .terms a:hover{text-decoration-color:currentColor}
 .ln .terms a:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:4px}
+/* 셀프 가입(시안 WorkspaceNone, WorkspaceStart)과 선택 화면의 새 워크스페이스 칸(WorkspacePick) */
+.ln .slug{display:flex;align-items:center;height:46px;border-radius:10px;border:1px solid var(--inp);background:#fff;overflow:hidden}
+.ln .slug:focus-within{border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.ln .slug .pre{flex:none;height:100%;display:flex;align-items:center;padding:0 2px 0 14px;color:var(--sub);font-size:14.5px}
+.ln .slug .input{border:0;height:100%;padding-left:0;box-shadow:none;min-width:0}
+.ln .fld{display:flex;flex-direction:column;gap:8px}
+.ln .hint{font-size:13px;color:var(--sub)}
+.ln .fld .err{margin:0}
+.ln .plan{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:13.5px;color:var(--sub)}
+.ln .plan .tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--ps);color:var(--p);font-size:12px}
+.ln .card.wide{max-width:560px}
+.ln .ctabs{display:flex;gap:6px;margin-top:24px}
+.ln .ctabs button{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--sub);font:inherit;font-size:14px;cursor:pointer}
+.ln .ctabs button:hover{color:var(--ink)}
+.ln .ctabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+.ln .ctabs button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.ln .code{word-break:keep-all;overflow-wrap:anywhere;position:relative;margin-top:10px;border-radius:14px;background:#0B1020;color:#E6E9F5;padding:20px 84px 20px 22px;font-size:15px;line-height:1.75}
+.ln .code pre{margin:0;font:inherit;font-size:13px;white-space:pre-wrap;word-break:break-all}
+.ln .code .k{color:#8A93B2}
+.ln .code .s{color:#FCE7A1}
+.ln .code .copy{position:absolute;right:14px;top:14px;min-height:32px;padding:0 12px;border-radius:999px;border:0;background:#fff;color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
+.ln .code .copy:hover{background:#FCE7A1}
+.ln .wait{display:flex;align-items:center;gap:10px;margin-top:20px;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:14px;color:var(--sub)}
+.ln .wait i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--p);animation:lnpulse 1.4s ease-in-out infinite}
+.ln .wait.on{background:var(--ps);color:var(--p)}
+.ln .wait.on i{animation:none}
+@keyframes lnpulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.ln .wait i{animation:none}}
+.ln .acts{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:24px;flex-wrap:wrap}
+.ln .acts .lk{font-size:14px}
+.ln .acts .btn{width:auto;padding:0 20px}
+.ln .ws .add{display:flex;align-items:center;gap:14px;padding:14px;border-radius:12px;border:1px dashed var(--inp);color:var(--sub);flex-wrap:wrap}
+.ln .ws a.add{box-shadow:none;border:1px dashed var(--inp)}
+.ln .ws .add .lo{background:var(--soft);color:var(--sub)}
+.ln .ws .add .nm b{color:var(--sub)}
+.ln .ws .add .up{flex:none;display:inline;padding:0;box-shadow:none;background:none;font-size:13.5px;color:var(--p)}
+.ln .ws .add .up:hover{background:none;box-shadow:none;text-decoration:underline}
+@media (max-width:420px){.ln .code{padding:20px 16px 64px}.ln .code .copy{top:auto;bottom:14px}}
+.ln .ws .add .nm{word-break:keep-all}
+@media (max-width:420px){.ln .ws .add .up{flex-basis:100%;padding-left:54px}}

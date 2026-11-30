@@ -1,12 +1,23 @@
 # Log in
 
-You enter the console with the email you were invited at. There is no password. You log in with a link sent to your email, or with a Google account.
+You enter the console with the email you were invited at, or create your own workspace if you are new. There is no password. You log in with a link sent to your email, or with a Google account.
 
 ## Get invited
 
 A member of the workspace sends an invite to your email from **Settings > Members**. Invites expire after 14 days. Log in with the invited address and you are in the workspace right away.
 
-If your company does not use quiry yet, leave a message at [quiry.me](https://quiry.me).
+No invite is fine. If you are new, create one yourself as described in **Get started** below.
+
+## Get started
+
+If you log in without an invite, the **Get started with quiry** screen opens.
+
+1. Enter a **Workspace name**. The **Address** (the name after quiry.me/console/) is filled in from the name, and you can edit it. Use lowercase letters, numbers, and hyphens only. An address already in use cannot be taken.
+2. Enter the address of the **Site to add the widget to** and select **Get started**.
+3. Send the sentence you see to your coding AI as it is. To add it yourself, choose **Paste code**. When the widget shows up on your site, the screen changes to **The widget is live**.
+4. Select **Go to inbox**. You can add the widget later.
+
+Free includes 1 workspace you created and up to 1,000 customer contacts. Workspaces you were invited to do not count. If you need more, select **Learn about Partner** on the **Choose a workspace** screen.
 
 ## Log in
 
@@ -22,7 +33,7 @@ If the email does not show up, check your spam folder. If it is still missing, s
 
 If you can enter more than one workspace, the **Choose a workspace** screen comes first. Pick one and the **Inbox** opens.
 
-If you see "No workspace to enter", you logged in with a different address from the one that was invited. Select **Log in with another account** and use the address that received the invite.
+If you do not see the workspace you were invited to, you logged in with a different address from the one that was invited. Select **Log in with another account** and use the address that received the invite.
 
 ## Set your name, photo, and language
 

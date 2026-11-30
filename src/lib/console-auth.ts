@@ -48,11 +48,9 @@ export async function currentUser() {
   return data.user;
 }
 
-export async function requireAccount(wsSlug: string, next?: string): Promise<ConsoleCtx> {
-  const user = await currentUser();
-  if (!user) redirect(`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+// 로그인 계정의 accounts 행을 보장한다. 이름과 사진은 처음 만들 때만 채우고, 그 뒤에는 사용자가 바꾼 값을 지키며 이메일만 로그인 계정과 맞춘다.
+export async function ensureAccount(user: { id: string; email?: string | null; user_metadata?: unknown }): Promise<Account> {
   const email = (user.email ?? "").toLowerCase();
-  // 이름과 사진은 처음 만들 때만 채운다. 그 뒤에는 사용자가 바꾼 값을 지키고, 이메일만 로그인 계정과 맞춘다.
   let account = must(await db().from("accounts").select(ACCOUNT_COLS).eq("id", user.id).maybeSingle()) as Account | null;
   if (!account) {
     await db().from("accounts").upsert({ id: user.id, email, ...initialProfile((user.user_metadata ?? {}) as { full_name?: string; name?: string; avatar_url?: string }) },
@@ -63,6 +61,14 @@ export async function requireAccount(wsSlug: string, next?: string): Promise<Con
     must(await db().from("accounts").update({ email }).eq("id", user.id).select("id"));
     account = { ...account, email };
   }
+  return account;
+}
+
+export async function requireAccount(wsSlug: string, next?: string): Promise<ConsoleCtx> {
+  const user = await currentUser();
+  if (!user) redirect(`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+  const email = (user.email ?? "").toLowerCase();
+  let account = await ensureAccount(user);
 
   const ws = must(await db().from("workspaces").select("*").eq("slug", wsSlug).maybeSingle()) as ConsoleCtx["workspace"] | null;
   if (!ws) redirect("/console");
