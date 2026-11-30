@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>워크스페이스 첫 설치</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.lg{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--inp:#C9CDD8;--soft:#F6F7FA;--pop:0 18px 50px -22px rgba(20,30,80,.34);
+  min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:48px 20px;background:var(--ps);color:var(--ink);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.lg *{box-sizing:border-box}
+.lg :where(a){color:inherit;text-decoration:none}
+.lg :where(h1,p){margin:0}
+.wm{display:block;height:36px;width:auto}
+.card{width:100%;max-width:420px;padding:36px 36px 32px;border-radius:16px;background:#fff;box-shadow:var(--pop),inset 0 0 0 1px var(--line)}
+.card h1{font-size:24px;line-height:1.35;font-weight:700;letter-spacing:-0.03em}
+.card .d{margin-top:8px;color:var(--sub);font-size:14.5px}
+.f{display:flex;flex-direction:column;gap:12px;margin-top:28px}
+.lbl{font-size:13.5px;color:var(--sub)}
+.input{width:100%;height:46px;padding:0 14px;border-radius:10px;border:1px solid var(--inp);background:#fff;font:inherit;color:var(--ink);outline:none}
+.input::placeholder{color:#9AA0AE}
+.input:focus-visible{border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:46px;border-radius:10px;border:0;background:var(--p);color:#fff;font:inherit;font-size:15px;cursor:pointer}
+.btn:hover{background:var(--ph)}
+.btn.line{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--inp)}
+.btn.line:hover{background:var(--soft)}
+.btn:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.or{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--sub);font-size:13px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.foot{font-size:13.5px;color:var(--sub);text-align:center}
+.foot a{color:var(--p)}
+.foot a:hover{text-decoration:underline}
+.ok{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--ps);color:var(--p);margin-bottom:20px}
+.ok svg{width:26px;height:26px}
+.mailto{display:inline;font-weight:700;color:var(--ink)}
+.tips{margin:20px 0 0;padding:16px 18px;border-radius:12px;background:var(--soft);font-size:13.5px;color:var(--sub);line-height:1.7}
+.lk{background:none;border:0;padding:0;font:inherit;color:var(--p);cursor:pointer}
+.lk:hover{text-decoration:underline}
+.who{display:flex;align-items:center;gap:10px;margin-top:20px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px;color:var(--sub)}
+.who img{width:28px;height:28px;border-radius:50%;background:#C7E6F8}
+.who b{color:var(--ink);font-weight:700}
+.ws{list-style:none;margin:24px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ws a{display:flex;align-items:center;gap:14px;padding:14px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .15s,background .15s}
+.ws a:hover{background:var(--soft);box-shadow:inset 0 0 0 1px var(--inp)}
+.ws a:active{background:var(--ps)}
+.ws a:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.ws .lo{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--p);color:#fff;font-weight:700;font-size:16px;overflow:hidden}
+.ws .lo img{width:100%;height:100%;object-fit:cover}
+.ws .lo.alt{background:#FCD3AE;color:var(--ink)}
+.ws .nm{flex:1;min-width:0}
+.ws .nm b{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:700}
+.ws .nm span{display:block;margin-top:2px;font-size:13px;color:var(--sub)}
+.ws .tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;background:var(--ps);color:var(--p);font-size:11.5px;font-weight:400}
+.ws .new{flex:none;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--p);color:#fff;font-size:12px;display:grid;place-items:center}
+.ws .chev{flex:none;color:#9AA0AE}
+.sep{height:1px;background:var(--line);margin:24px 0 16px}
+.out{display:flex;justify-content:center}
+.ic{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--soft);color:var(--sub);margin-bottom:20px}
+.ic svg{width:26px;height:26px}
+.slug{display:flex;align-items:center;height:46px;border-radius:10px;border:1px solid var(--inp);background:#fff;overflow:hidden}
+.slug:focus-within{border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.slug .pre{flex:none;height:100%;display:flex;align-items:center;padding:0 2px 0 14px;color:var(--sub);font-size:14.5px}
+.slug .input{border:0;height:100%;padding-left:0;box-shadow:none}
+.fld{display:flex;flex-direction:column;gap:8px}
+.hint{font-size:13px;color:var(--sub)}
+.plan{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:13.5px;color:var(--sub)}
+.plan .tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--ps);color:var(--p);font-size:12px}
+.card.wide{max-width:560px}
+.ctabs{display:flex;gap:6px;margin-top:24px}
+.ctabs button{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--sub);font:inherit;font-size:14px;cursor:pointer}
+.ctabs button:hover{color:var(--ink)}
+.ctabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+.ctabs button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.code{word-break:keep-all;position:relative;margin-top:10px;border-radius:14px;background:#0B1020;color:#E6E9F5;padding:20px 84px 20px 22px;font-size:15px;line-height:1.75}
+.code .k{color:#8A93B2}
+.code .s{color:#FCE7A1}
+.code .copy{position:absolute;right:14px;top:14px;min-height:32px;padding:0 12px;border-radius:999px;border:0;background:#fff;color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
+.code .copy:hover{background:#FCE7A1}
+.wait{display:flex;align-items:center;gap:10px;margin-top:20px;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:14px;color:var(--sub)}
+.wait i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--p);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.wait i{animation:none}}
+.acts{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:24px}
+.acts .lk{font-size:14px}
+</style>
+</helmet>
+<div class="lg">
+  <a href="Landing.dc.html" aria-label="quiry 홈"><img class="wm" src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry"></a>
+  <main class="card wide">
+    <h1>위젯을 붙여 주세요</h1>
+    <p class="d">코딩 AI에게 아래 문장을 그대로 보내면 돼요.</p>
+    <div class="ctabs" role="tablist" aria-label="설치 방법"><button type="button" role="tab" aria-selected="true">AI에게 부탁</button><button type="button" role="tab" aria-selected="false" tabindex="-1">코드로 넣기</button></div>
+    <div class="code" role="tabpanel">
+      <button type="button" class="copy">복사</button>
+      <span><span class="k">quiry.me/docs</span> 를 읽고 우리 사이트 모든 페이지에 quiry 위젯을 붙여 줘. 워크스페이스는 <span class="s">today-table</span>, 위젯은 <span class="s">todaytable-lovable-app</span> 야. 로그인한 회원이면 이름과 이메일도 quiry에 넘겨 줘.</span>
+    </div>
+    <div class="wait" role="status"><i aria-hidden="true"></i>todaytable.lovable.app 에서 위젯이 뜨기를 기다리고 있어요</div>
+    <div class="acts"><a class="lk" href="ConsoleInbox.dc.html">나중에 붙일게요</a><a class="btn" href="ConsoleInbox.dc.html" style="width:auto;padding:0 20px">문의함으로 가기</a></div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
