@@ -17,7 +17,7 @@ export class HttpError extends Error {
 }
 
 export type WidgetCtx = {
-  workspace: { id: string; slug: string; name: string; theme: Theme; settings: Record<string, unknown> };
+  workspace: { id: string; slug: string; name: string; plan?: string; theme: Theme; settings: Record<string, unknown> };
   widget: SiteRow & {
     id: string; key: string; name: string; theme_override: Theme; settings: Record<string, unknown>; identity_secret: string;
     allowed_origins: string[]; page_slug: string | null; favicon_origin: string | null; favicon_fetched_at: string | null; faq: { q: string; a: string }[];
@@ -127,7 +127,7 @@ export async function startVerification(v: Visitor, kind: "email" | "phone", val
     html: mailLayout({
       brand: { name: brand, logo }, preheader: t(L, "mail.verifyCode.preheader"), title: t(L, "mail.verifyCode.title"),
       body: `<table role="presentation" cellpadding="0" cellspacing="0" aria-label="${esc(t(L, "mail.verifyCode.ariaLabel", { code }))}" style="margin:0 0 16px"><tr>${digits}</tr></table><p style="margin:0;color:#5B6172">${esc(t(L, "mail.verifyCode.instruction"))}</p>`,
-      footNote: t(L, "mail.verifyCode.footNote"), sentBy: true,
+      footNote: t(L, "mail.verifyCode.footNote"), sentBy: true, hideBrand: v.workspace.plan === "partner",
     }, L),
   });
 }

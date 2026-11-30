@@ -46,7 +46,7 @@ export const emailAdapter: Adapter = {
         + (m?.firstQuestion ? `<p style="margin:8px 0 0;padding-top:12px;border-top:1px solid #E9EBF2;font-size:13px;color:#5B6172">${esc(t(L, "mail.customerReply.myQuestion", { question: m.firstQuestion }))}</p>` : "");
       const mute = m?.contactId ? { label: t(L, "mail.customerReply.muteLink"), url: muteUrl(m.contactId, to) } : undefined;
       html = mailLayout({
-        brand, preheader: `${last.name}: ${last.body}`.slice(0, 100), title: t(L, "mail.customerReply.title"), body,
+        hideBrand: p.hide_brand === true, brand, preheader: `${last.name}: ${last.body}`.slice(0, 100), title: t(L, "mail.customerReply.title"), body,
         hint: m ? (([a, b]) => `${esc(a)}${faviconBox(m, site)}${noLink(site)}${esc(b ?? "")}`)(t(L, "mail.customerReply.hint", { site: "\u0000" }).split("\u0000")) : undefined,
         button: { label: t(L, "mail.customerReply.button"), url: p.url },
         footNote: t(L, "mail.customerReply.footNote", { site }),
@@ -70,7 +70,7 @@ export const emailAdapter: Adapter = {
       const settings = String(p.settings_url ?? "");
       const inbox = t(L, "mail.memberNewConversation.inbox");
       html = mailLayout({
-        brand, headRight: inbox, preheader: last.slice(0, 100), title, body,
+        hideBrand: p.hide_brand === true, brand, headRight: inbox, preheader: last.slice(0, 100), title, body,
         hint: inbox, button: { label: t(L, "mail.member.replyButton"), url: p.url },
         footNote: t(L, "mail.member.footNote", { workspace: p.workspace_name }),
         footLink: settings ? { label: t(L, "mail.member.settingsLink"), url: settings } : undefined,

@@ -15,7 +15,8 @@ export async function createInvite(
   const inviter = c.account.name ?? c.account.email;
   const gnames = valid.map((g) => g.name).join(", ") || t(c.locale, "mail.common.none");
   const exp = new Date(Date.now() + 14 * 86400_000).toLocaleDateString(INTL_LOCALE[c.locale], { month: "long", day: "numeric", timeZone: "Asia/Seoul" });
-  const logo = ((await db().from("workspaces").select("theme").eq("id", c.workspace.id).maybeSingle()).data as { theme?: { logo?: { light?: string | null } } } | null)?.theme?.logo?.light ?? null;
+  const wsRow = (await db().from("workspaces").select("theme,plan").eq("id", c.workspace.id).maybeSingle()).data as { plan?: string; theme?: { logo?: { light?: string | null } } } | null;
+  const logo = wsRow?.theme?.logo?.light ?? null;
   await sendMail({
     to: email,
     locale: c.locale, // 초대 메일은 초대한 사람의 언어
@@ -25,7 +26,7 @@ export async function createInvite(
       brand: { name: c.workspace.name, logo }, preheader: t(c.locale, "mail.invite.preheader"), title: t(c.locale, "mail.invite.title", { workspace: c.workspace.name }),
       body: `<p style="margin:0 0 16px;color:#5B6172">${esc(t(c.locale, "mail.invite.body", { inviter }))}</p>${facts([[t(c.locale, "mail.invite.fact.workspace"), esc(c.workspace.name)], [t(c.locale, "mail.invite.fact.groups"), esc(gnames)], [t(c.locale, "mail.invite.fact.expires"), exp]])}`,
       hint: t(c.locale, "mail.invite.hint", { date: exp }), button: { label: t(c.locale, "mail.invite.button"), url: link },
-      footNote: t(c.locale, "mail.invite.footNote"),
+      footNote: t(c.locale, "mail.invite.footNote"), hideBrand: wsRow?.plan === "partner",
     }, c.locale),
   });
   return { id: r.id, groupIds: valid.map((g) => g.id) };

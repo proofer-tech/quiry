@@ -38,6 +38,7 @@ export type MailParts = {
   brand: Brand; preheader: string; headRight?: string; title: string; body: string;
   hint?: string; button?: { label: string; url: string };
   footNote: string; footLink?: { label: string; url: string }; sentBy?: boolean;
+  hideBrand?: boolean; // Partner 워크스페이스: 푸터의 quiry 표시를 뺀다
 };
 
 const logoBox = (b: Brand) => b.logo
@@ -59,7 +60,7 @@ export function mailLayout(m: MailParts, locale: Locale = "ko") {
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background:#ffffff;border:1px solid ${C.line};border-radius:12px">
 <tr><td style="padding:20px 32px;border-bottom:1px solid ${C.line}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="42" valign="middle">${logoBox(m.brand)}</td><td valign="middle" style="font-size:15px;font-weight:700;color:${C.ink};font-family:${FONT}">${esc(m.brand.name)}</td>${m.headRight ? `<td align="right" valign="middle" style="font-size:13px;color:${C.sub}">${esc(m.headRight)}</td>` : ""}</tr></table></td></tr>
 <tr><td style="padding:32px"><h1 style="margin:0 0 20px;font-size:22px;font-weight:700;letter-spacing:-0.02em;line-height:1.4;color:${C.ink}">${esc(m.title)}</h1>${card}</td></tr>
-<tr><td style="padding:20px 32px;border-top:1px solid ${C.line};background:${C.soft};font-size:12.5px;line-height:1.6;color:${C.sub};border-radius:0 0 12px 12px"><p style="margin:0 0 6px">${esc(m.footNote)}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="22">${qmark()}</td><td>${esc(m.sentBy ? t(locale, "mail.shell.sentBy", { brand: "quiry" }) : "quiry")}</td>${link}</tr></table></td></tr>
+<tr><td style="padding:20px 32px;border-top:1px solid ${C.line};background:${C.soft};font-size:12.5px;line-height:1.6;color:${C.sub};border-radius:0 0 12px 12px"><p style="margin:0 0 6px">${esc(m.footNote)}</p>${m.hideBrand ? (link ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${link}</tr></table>` : "") : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="22">${qmark()}</td><td>${esc(m.sentBy ? t(locale, "mail.shell.sentBy", { brand: "quiry" }) : "quiry")}</td>${link}</tr></table>`}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 

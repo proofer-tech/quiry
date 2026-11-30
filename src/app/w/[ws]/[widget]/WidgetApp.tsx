@@ -25,7 +25,7 @@ type Local = { key: string; body: string; state: "sending" | "failed"; at: strin
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
 type Op = { id: string; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" } | { name: "gone" };
-type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null; faq: Faq; intro?: { title: string; body: string } | null;
+type Props = { ws: string; hideBrand?: boolean; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null; faq: Faq; intro?: { title: string; body: string } | null;
   // 고객 앱(/c/:site): 위젯 화면을 iframe 없이 전체 화면으로 쓴다. 닫기 버튼이 없고 뒤로만 있다. conv 가 있으면 그 대화를 바로 연다
   app?: { slug: string; conv?: string }; pageSlug?: string | null;
   // 고객 앱 하단 탭(서버 컴포넌트 AppNav). 홈과 목록 화면 아래에 붙는다
@@ -124,7 +124,7 @@ export default function WidgetApp(props: Props) {
   return <LocaleCtx.Provider value={L}><LegalCtx.Provider value={props.legal}><WidgetInner {...props} /></LegalCtx.Provider></LocaleCtx.Provider>;
 }
 
-function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme, businessHours, preview = false, faq, intro = null, app, pageSlug, nav }: Props) {
+function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme: baseTheme, businessHours, preview = false, faq, intro = null, app, pageSlug, nav }: Props) {
   const { L, t, tn } = useT();
   const [theme, setTheme] = useState<Theme>(baseTheme);
   const sb = useMemo<SupabaseClient>(() => createClient(supabaseUrl, publishableKey, {
@@ -438,7 +438,7 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
                 <button className="qw-link" onClick={() => setView({ name: "recover" })}>{t("widget.home.recoverLink")}</button>
               </div>
             )}
-            <PoweredBy ws={ws} preview={preview} />
+            {!hideBrand && <PoweredBy ws={ws} preview={preview} />}
           </main>
         </>
       )}
