@@ -16,7 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // html lang: 콘솔은 내 정보에서 저장할 때 심은 q_locale 쿠키를 따르고, 없으면 ko
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const c = (await cookies()).get("q_locale")?.value;
+  // /en 경로는 쿠키보다 경로가 우선이다(프록시가 x-path-locale 을 심는다)
+  const c = (await headers()).get("x-path-locale") ?? (await cookies()).get("q_locale")?.value;
   return (
     <html lang={isLocale(c) ? c : "ko"}>
       <body>{children}<SiteWidget /><SiteAnalytics /><SiteSpeedInsights /></body>

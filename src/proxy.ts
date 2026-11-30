@@ -8,7 +8,12 @@ export function proxy(req: NextRequest) {
   } catch {
     return NextResponse.rewrite(new URL("/_404-bad-encoding", req.url));
   }
+  // /en 아래는 html lang 을 en 으로 내기 위해 루트 레이아웃에 알린다
+  const h = new Headers(req.headers);
+  if (req.nextUrl.pathname === "/en" || req.nextUrl.pathname.startsWith("/en/")) h.set("x-path-locale", "en");
+  else h.delete("x-path-locale");
+  return NextResponse.next({ request: { headers: h } });
 }
 
 // ponytail: 동적 세그먼트가 있는 접두어만 검사한다. 새 동적 경로가 생기면 여기에 더한다
-export const config = { matcher: ["/c/:path*", "/w/:path*", "/console/:path*"] };
+export const config = { matcher: ["/c/:path*", "/w/:path*", "/console/:path*", "/en", "/en/:path*"] };
