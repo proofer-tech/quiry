@@ -44,6 +44,7 @@ const config: NextConfig = {
           { key: "Access-Control-Allow-Origin", value: "*" },
         ],
       },
+      { source: "/api/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
       {
         source: "/console/:path*",
         headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "X-Robots-Tag", value: "noindex" }],

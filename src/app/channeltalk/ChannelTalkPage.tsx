@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { t, type Locale } from "@/lib/i18n";
 import { privacyOn, termsOn } from "@/lib/legal";
+import { shareMeta } from "@/lib/seo";
 import OpenWidget from "../OpenWidget";
 import "./channeltalk.css";
 
@@ -18,8 +19,7 @@ export function meta(L: "ko" | "en", url: string): Metadata {
     title, description,
     alternates: { canonical: url, languages: { ko: "https://quiry.me/channeltalk", en: "https://quiry.me/en/channeltalk" } },
     robots: { index: true, follow: true },
-    openGraph: { title, description, url, siteName: "quiry", images: [{ url: "/og.png", width: 1280, height: 640 }] },
-    twitter: { card: "summary_large_image", images: ["/og.png"] },
+    ...shareMeta(L, title, description, url),
   };
 }
 

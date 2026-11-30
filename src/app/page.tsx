@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
 import { privacyOn, termsOn } from "@/lib/legal";
+import { shareMeta } from "@/lib/seo";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import OpenWidget from "./OpenWidget";
 import LandingMotion from "./LandingMotion";
@@ -20,8 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t(L, "landing.meta.desc"),
     alternates: { canonical: "https://quiry.me" },
     robots: { index: true, follow: true },
-    openGraph: { title: t(L, "landing.meta.title"), description: t(L, "landing.meta.desc"), url: "https://quiry.me", siteName: "quiry", images: [{ url: "/og.png", width: 1280, height: 640 }] },
-    twitter: { card: "summary_large_image", images: ["/og.png"] },
+    ...shareMeta(L, t(L, "landing.meta.title"), t(L, "landing.meta.desc"), "https://quiry.me"),
   };
 }
 

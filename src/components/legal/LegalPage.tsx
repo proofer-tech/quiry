@@ -4,6 +4,7 @@ import { t, isLocale, type Locale } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
 import { DOCS, EDITION, LEGAL, docOn, effectiveOf, fmtLegalDate, type LegalDoc } from "@/lib/legal";
 import { inline, parseMd, readLegalFile, type Block } from "@/lib/legal-md";
+import { shareMeta } from "@/lib/seo";
 import "./legal.css";
 
 // 정책 페이지 공통 틀(시안 Legal). 본문은 한국어만 있고, 영어 화면에서는 그 사실을 한 줄로 알린다.
@@ -15,7 +16,9 @@ export async function legalLocale(): Promise<Locale> {
 export async function legalMetadata(doc: LegalDoc): Promise<Metadata> {
   const L = await legalLocale();
   const d = DOCS.find((x) => x.key === doc)!;
-  return { title: t(L, "legal.meta.title", { doc: t(L, d.titleKey) }), description: t(L, d.descKey), robots: !docOn(doc) ? { index: false, follow: false } : { index: true, follow: true } };
+  const title = t(L, "legal.meta.title", { doc: t(L, d.titleKey) }), description = t(L, d.descKey);
+  const path = d.path;
+  return { title, description, alternates: { canonical: "https://quiry.me" + path }, ...shareMeta(L, title, description, "https://quiry.me" + path), robots: !docOn(doc) ? { index: false, follow: false } : { index: true, follow: true } };
 }
 
 type Group = { head?: { text: string }; blocks: Block[] };

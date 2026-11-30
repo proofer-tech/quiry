@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
 import { MANUAL_GROUPS, MANUAL_INDEX, MANUAL_SLUGS, manualPath, manualTitle, readManual } from "@/lib/manual";
 import { inlineManual, parseManual, plain, type MBlock } from "@/lib/manual-md";
+import { shareMeta } from "@/lib/seo";
 import "./manual.css";
 
 // 매뉴얼 한 장. /docs/[[...slug]] 는 한국어, /en/docs/[[...slug]] 는 영어로 이 컴포넌트를 부른다(주소가 언어를 정한다).
@@ -13,9 +14,12 @@ export function manualMetadata(locale: Locale, slug: string | null): Metadata {
   if (!slug) return {};
   const title = manualTitle(slug, locale);
   const first = parseManual(readManual(slug, locale)).find((b) => b.t === "p");
+  const mt = slug === MANUAL_INDEX ? t(locale, "manual.meta.home") : t(locale, "manual.meta.title", { title });
+  const md = first && first.t === "p" ? plain(first.text) : t(locale, "manual.meta.desc");
   return {
-    title: slug === MANUAL_INDEX ? t(locale, "manual.meta.home") : t(locale, "manual.meta.title", { title }),
-    description: first && first.t === "p" ? plain(first.text) : t(locale, "manual.meta.desc"),
+    title: mt,
+    description: md,
+    ...shareMeta(locale, mt, md, BASE + manualPath(locale, slug)),
     alternates: { canonical: BASE + manualPath(locale, slug), languages: { ko: BASE + manualPath("ko", slug), en: BASE + manualPath("en", slug) } },
     robots: { index: true, follow: true },
   };

@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { headers } from "next/headers";
 import { isLocale, t } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
+import { META_BASE } from "@/lib/seo";
 import SiteWidget from "@/components/embed/SiteWidget";
 import SiteAnalytics from "@/components/SiteAnalytics";
 import SiteSpeedInsights from "@/components/SiteSpeedInsights";
@@ -11,7 +12,7 @@ import SiteSpeedInsights from "@/components/SiteSpeedInsights";
 export async function generateMetadata(): Promise<Metadata> {
   const c = (await cookies()).get("q_locale")?.value;
   const locale = isLocale(c) ? c : anonLocale((await headers()).get("accept-language"));
-  return { title: t(locale, "common.app.title"), robots: { index: false, follow: false } };
+  return { metadataBase: META_BASE, title: t(locale, "common.app.title"), robots: { index: false, follow: false } };
 }
 
 // html lang: 콘솔은 내 정보에서 저장할 때 심은 q_locale 쿠키를 따르고, 없으면 ko
