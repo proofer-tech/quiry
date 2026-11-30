@@ -23,6 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t(L, "landing.meta.desc"),
     alternates: { canonical: "https://quiry.me" },
     robots: { index: true, follow: true },
+    verification: { other: { "naver-site-verification": "d052536b8ed542aaaa90b8dfd7250a76661601aa" } }, // 네이버 서치어드바이저 소유 확인
     ...shareMeta(L, t(L, "landing.meta.title"), t(L, "landing.meta.desc"), "https://quiry.me"),
   };
 }
