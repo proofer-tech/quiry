@@ -59,6 +59,8 @@ python3 design/snapshot/stamp.py --check
 | WidgetChatNew | 위젯 새 대화(소개 카드와 자주 묻는 질문) | 같은 파일 | 같은 주소 |
 | WidgetChatFaqSent | 위젯 새 대화에서 자주 묻는 질문을 누른 뒤(질문과 답변) | 같은 파일 | 같은 주소 |
 | WidgetVerify | 위젯 이메일 확인 코드 | 같은 파일 | 같은 주소 |
+| WidgetMobileInstall | 휴대폰에서 위젯을 처음 열 때 위젯 홈 위 quiry 앱 설치 안내 시트(Android 는 quiry.me/c/:site 새 탭에서 설치, 여기서 계속) | 새로 만듦 | /w/:ws/:widget (휴대폰, 첫 열기) |
+| WidgetMobileInstallIos | 같은 시트의 iOS(quiry.me 를 Safari 에서 연 뒤 홈 화면에 추가 3단계). WidgetMobileInstall 을 platform="ios" 로 부름 | 같은 파일 | 같은 주소 |
 | Launcher | 런처 상태 | loader/w.js | /w.js |
 | ConsoleInbox | 받은 문의 | src/app/console/[ws]/inbox/page.tsx, src/components/console/ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
 | ConsoleInboxLink | 받은 문의 대화의 링크 미리보기(이미지 카드, 이미지 없는 카드, 링크만). 고객 파란 말풍선 안 링크는 말풍선 글자색 | src/components/LinkCard.tsx, console.css .q-lcard | /console/:ws/inbox |

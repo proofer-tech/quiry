@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>모바일 위젯 첫 열기 앱 안내</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qw{--q-primary:#344FE0;--q-primary-hover:#0020B6;--q-primary-soft:#EEF2FF;--q-on-primary:#FFFFFF;--q-ink:#0B1020;--q-ink-sub:#5B6172;--q-surface:#FFFFFF;--q-surface-soft:#F6F7FA;--q-line:#E9EBF2;--q-line-input:#8A90A2;--q-success:#2C7A47;
+  --q-radius-control:8px;--q-radius-card:12px;--q-radius-panel:16px;--q-radius-field:8px;--q-radius-item:8px;--q-radius-bubble:12px;
+  --q-font:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --q-fs-meta:12px;--q-fs-help:14px;--q-fs-ui:15px;--q-fs-bubble:15px;--q-fs-input:16px;--q-fs-title:18px;--q-fs-screen:22px;--q-tracking-tight:-0.02em;--q-control-sm:44px;--q-control:48px;--q-duration:180ms;--q-safe-top:12px;--q-safe-bottom:24px;
+  position:relative;width:390px;height:844px;display:flex;flex-direction:column;background:var(--q-surface-soft);color:var(--q-ink);font-family:var(--q-font);font-size:var(--q-fs-ui);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased;overflow:hidden}
+.qw.plain{background:var(--q-surface)}
+.qw *,.qw *::before,.qw *::after{box-sizing:border-box}
+:where(.qw) :where(button,input,textarea){font:inherit;color:inherit}
+:where(.qw) :where(a){color:inherit;text-decoration:none}
+.qw :where(a,button,input,textarea,[tabindex]):focus-visible{outline:2px solid var(--q-primary);outline-offset:2px}
+.qw .num{font-variant-numeric:tabular-nums}
+.qw .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.qw-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(var(--q-safe-top) + 16px) 20px 20px}
+.qw-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.qw-logo{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:var(--q-radius-item);background:var(--q-primary);color:var(--q-on-primary);font-size:var(--q-fs-title);font-weight:700;overflow:hidden}
+.qw-logo.lg{width:60px;height:60px;border-radius:14px;font-size:26px}
+.qw-brand strong{display:block;font-size:var(--q-fs-title);font-weight:700;letter-spacing:var(--q-tracking-tight)}
+.qw-status{display:flex;align-items:center;gap:6px;font-size:var(--q-fs-help);color:var(--q-ink-sub)}
+.qw-dot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--q-ink-sub)}
+.qw-dot.on{background:var(--q-success)}
+.qw-dot.new{background:var(--q-primary)}
+.qw-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--q-control);padding:0 20px;border:0;border-radius:var(--q-radius-control);background:var(--q-primary);color:var(--q-on-primary);font-weight:400;font-size:var(--q-fs-input);cursor:pointer;text-decoration:none;transition:background var(--q-duration)}
+.qw-btn:hover{background:var(--q-primary-hover)}
+.qw-btn.block{width:100%}
+.qw-ghost{display:inline-flex;align-items:center;justify-content:center;height:var(--q-control-sm);padding:0 14px;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink);font-size:var(--q-fs-help);font-weight:400;cursor:pointer}
+.qw-ghost:hover{background:var(--q-primary-soft)}
+.qw-ghost.block{width:100%;height:var(--q-control);font-size:var(--q-fs-ui)}
+.qw-main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;padding:0 16px 16px}
+.qw-card{background:var(--q-surface);border:1px solid var(--q-line);border-radius:var(--q-radius-card);padding:6px}
+.qw-card>h2{margin:0;padding:10px 12px 6px;font-size:var(--q-fs-meta);font-weight:700;color:var(--q-ink-sub)}
+.qw-sep{height:1px;margin:0 12px;background:var(--q-line)}
+.qw-row{display:flex;gap:12px;width:100%;padding:14px 12px;border:0;border-radius:var(--q-radius-field);background:transparent;text-align:left;color:inherit;cursor:pointer;text-decoration:none}
+.qw-row .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.qw-row .head{display:flex;align-items:baseline;gap:8px}
+.qw-row .when{flex:none;font-size:var(--q-fs-meta);color:var(--q-ink-sub);font-variant-numeric:tabular-nums}
+.qw-row .pv{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qw-row.more{align-items:center;justify-content:space-between;color:var(--q-ink-sub);font-size:var(--q-fs-help)}
+.qw-row.more svg{width:16px;height:16px}
+.qw-av{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;flex:none;border-radius:50%;overflow:hidden;background:var(--q-primary-soft)}
+.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
+.qw-contact{display:flex;align-items:center;gap:12px;padding:8px 12px 12px}
+.qw-contact .ic{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:50%;background:var(--q-surface-soft);color:var(--q-ink-sub)}
+.qw-contact .ic svg{width:16px;height:16px}
+.qw-contact .v{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.qw-ok{display:inline-flex;align-items:center;gap:6px;font-size:var(--q-fs-meta);color:var(--q-success)}
+.qw-nav{display:flex;height:calc(60px + var(--q-safe-bottom));padding-bottom:var(--q-safe-bottom);flex:none;background:var(--q-surface);border-top:1px solid var(--q-line)}
+.qw-nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--q-ink-sub);font-size:var(--q-fs-meta)}
+.qw-nav a[aria-current="page"]{color:var(--q-primary)}
+.qw-nav .ic{position:relative;display:inline-flex}
+.qw-nav svg{width:24px;height:24px}
+.qw-nav .ic .qw-dot{position:absolute;top:-1px;right:-3px;box-shadow:0 0 0 2px var(--q-surface)}
+.qw-scrim{position:absolute;inset:0;background:rgba(11,16,32,.44)}
+.qw-sheet{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:20px;padding:12px 20px calc(var(--q-safe-bottom) + 12px);background:var(--q-surface);border-radius:var(--q-radius-panel) var(--q-radius-panel) 0 0;box-shadow:0 -18px 50px -22px rgba(20,30,80,.34)}
+.qw-grab{align-self:center;width:36px;height:4px;border-radius:2px;background:var(--q-line)}
+.qw-app{display:flex;align-items:center;gap:14px}
+.qw-app strong{display:block;font-size:var(--q-fs-title);font-weight:700;letter-spacing:var(--q-tracking-tight)}
+.qw-app span.num{font-size:var(--q-fs-help);color:var(--q-ink-sub)}
+.qw-sheet p{margin:0;font-size:var(--q-fs-bubble);line-height:1.6;color:var(--q-ink-sub)}
+.qw-acts{display:flex;flex-direction:column;gap:4px}
+.qw-steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px;border:1px solid var(--q-line);border-radius:var(--q-radius-card)}
+.qw-steps li{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;border-top:1px solid var(--q-line)}
+.qw-steps li:first-child{border-top:0}
+.qw-steps .n{display:grid;place-items:center;width:24px;height:24px;flex:none;border-radius:50%;background:var(--q-primary-soft);color:var(--q-primary-hover);font-size:var(--q-fs-meta);font-variant-numeric:tabular-nums}
+.qw-steps svg{width:18px;height:18px;vertical-align:-3px;color:var(--q-primary)}
+.qw-steps b{font-weight:700}
+.qw-icon{display:grid;place-items:center;width:var(--q-control-sm);height:var(--q-control-sm);flex:none;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink)}
+.qw-icon svg{width:22px;height:22px}
+.qw-by{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:auto;padding:10px 0 2px;color:var(--q-ink-sub);font-size:12.5px;line-height:1.4}
+.qw-by img.wmk{width:auto;height:20px;display:block}
+.qw-by .go{color:var(--q-primary)}
+.qw-host{font-size:var(--q-fs-help);color:var(--q-ink-sub)}
+.qw-steps .go{color:var(--q-primary);text-decoration:underline;text-underline-offset:3px}
+</style>
+</helmet>
+<div class="qw">
+  <header class="qw-top">
+    <div class="qw-brand">
+      <span class="qw-logo" aria-hidden="true">프</span>
+      <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+        <strong>프루퍼</strong>
+        <span class="qw-status"><span class="qw-dot on"></span>운영 중 · <span class="num">평일 10:00-19:00</span></span>
+      </div>
+    </div>
+    <button type="button" class="qw-icon" aria-label="위젯 닫기" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </header>
+
+  <main class="qw-main" aria-hidden="true">
+    <section class="qw-card" style="padding: 20px 18px; display: flex; flex-direction: column; gap: 6px;">
+      <strong style="font-size: var(--q-fs-title); letter-spacing: var(--q-tracking-tight);">무엇이든 물어보세요</strong>
+      <span class="qw-host">보통 1시간 안에 답해요. 답이 오면 알려 드려요.</span>
+    </section>
+    <a class="qw-btn block" href="WidgetChatNew.dc.html" tabindex="-1">새 문의하기</a>
+    <span class="qw-by"><img class="wmk" src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry"><span class="go">우리 서비스에도 추가하기</span></span>
+  </main>
+
+  <nav class="qw-nav" aria-hidden="true">
+    <a href="#" aria-current="page" tabindex="-1"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>홈</a>
+    <a href="#" tabindex="-1"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span>내 문의</a>
+  </nav>
+
+  <div class="qw-scrim"></div>
+  <section class="qw-sheet" role="dialog" aria-modal="true" aria-labelledby="wins-title">
+    <span class="qw-grab" aria-hidden="true"></span>
+    <div class="qw-app">
+      <span class="qw-logo lg" aria-hidden="true" style="background: none;"><img src="/_blob/14858aade1a66768ddfcad3cd51a3dd1" alt="" style="display: block; width: 100%; height: 100%;"></span>
+      <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+        <strong id="wins-title">콰이어리</strong>
+        <span class="num">quiry.me</span>
+      </div>
+    </div>
+    <p>문의는 남기고 잊으세요. 답이 오면 quiry가 먼저 알려 드려요.</p>
+
+    <sc-if value="{{ isAndroid }}" hint-placeholder-val="{{ true }}">
+      <div class="qw-acts">
+        <a class="qw-btn block" href="MobileInstall.dc.html">콰이어리 앱 설치</a>
+        <button type="button" class="qw-ghost block">여기서 계속</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isIos }}" hint-placeholder-val="{{ false }}">
+      <ol class="qw-steps">
+        <li><span class="n">1</span><span><a class="go" href="MobileInstall.dc.html">quiry.me 열기</a>를 눌러 Safari에서 열어 주세요</span></li>
+        <li><span class="n">2</span><span>아래쪽 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="공유"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg> 공유 버튼에서 <b>홈 화면에 추가</b></span></li>
+        <li><span class="n">3</span><span>오른쪽 위 <b>추가</b>를 눌러 주세요</span></li>
+      </ol>
+      <div class="qw-acts">
+        <button type="button" class="qw-ghost block">여기서 계속</button>
+      </div>
+    </sc-if>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"platform":{"editor":"enum","options":["android","ios"],"default":"android"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props.platform ?? 'android';
+    return { isAndroid: p === 'android', isIos: p === 'ios' };
+  }
+}
+</script>
+</body>
+</html>
