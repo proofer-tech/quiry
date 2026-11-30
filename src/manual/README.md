@@ -8,6 +8,7 @@ quiry.me/docs(한국어)와 quiry.me/en/docs(영어)에 보이는 매뉴얼입�
 
 - 장 하나가 `<장>.ko.md`와 `<장>.en.md` 두 파일입니다. 한 장을 고치면 두 파일을 같은 커밋에서 같이 고칩니다.
 - 목차와 순서는 `src/lib/manual.ts`의 `MANUAL_GROUPS` 한 곳입니다. 장을 더하면 여기와 `index.*.md`에 같이 넣습니다.
+- 모든 장의 마크다운 원문은 `/docs/<장>.md`, `/en/docs/<장>.md`로 열리고(`next.config.ts` rewrites, `src/app/manual-md`) `/llms.txt`가 이 주소를 나열해요.
 - 묶음 이름과 화면 틀의 문구는 사전(`src/lib/i18n.ts`의 `manual.*`)에 있습니다.
 - `pnpm manual:check`가 빠진 언어, 두 언어의 뼈대 차이(제목 수, 표, 코드 블록, 링크), 없는 장을 가리키는 링크를 잡습니다.
 

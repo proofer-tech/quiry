@@ -7,7 +7,21 @@ quiry 콘솔로 문의를 받고 답하는 방법을 화면 순서대로 적었�
 - [quiry에 대하여](/docs/about): quiry가 하는 일과 화면에 나오는 말
 - [로그인하기](/docs/login): 초대받은 이메일로 콘솔에 들어가기
 - [위젯 설치하기](/docs/install): 사이트를 추가하고 설치 코드를 붙여 넣기
-- [채널톡에서 옮겨 오기](/docs/from-channeltalk): 설치 코드와 호출을 바꾸고 지난 상담 보내기
+- [채널톡 대안: 채널톡에서 옮겨 오기](/docs/from-channeltalk): 설치 코드와 호출을 바꾸고 지난 상담 보내기
+
+## 빌더별 설치
+
+- [Lovable 앱에 고객 문의 채팅 붙이기](/docs/lovable): Lovable에 붙여 넣을 프롬프트와 Supabase 로그인 연결
+- [Cursor, Claude Code, Codex로 고객 문의 채팅 붙이기](/docs/cursor): 코딩 에이전트에 줄 프롬프트
+- [Bolt 앱에 고객 문의 채팅 붙이기](/docs/bolt): Bolt에 붙여 넣을 프롬프트
+- [v0 앱에 고객 문의 채팅 붙이기](/docs/v0): v0에 붙여 넣을 프롬프트
+- [Replit 앱에 고객 문의 채팅 붙이기](/docs/replit): Replit에 붙여 넣을 프롬프트
+
+## 작업별 안내
+
+- [Next.js 앱에 고객 문의 채팅 붙이기](/docs/add-chat-nextjs): 루트 레이아웃에 한 번 넣기
+- [고객 문의 채팅에서 로그인한 회원 알아보기](/docs/identify-users): 서버 서명과 Quiry.identify
+- [고객이 떠난 뒤 이메일로 답장하기](/docs/email-reply): 창을 닫은 고객에게 답변 알림 보내기
 
 ## 문의에 답하기
 
@@ -28,6 +42,7 @@ quiry 콘솔로 문의를 받고 답하는 방법을 화면 순서대로 적었�
 
 - [멤버와 권한 그룹](/docs/members): 멤버를 초대하고 할 수 있는 일을 정하기
 - [API 토큰과 MCP](/docs/tokens): 다른 도구에서 quiry를 쓰기
+- [Claude, ChatGPT, Cursor에서 문의 확인하고 답하기](/docs/mcp-clients): MCP로 문의 읽고 답장하기
 
 ## 운영
 

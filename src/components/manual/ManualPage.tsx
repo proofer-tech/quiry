@@ -21,7 +21,7 @@ export function manualMetadata(locale: Locale, slug: string | null): Metadata {
     title: mt,
     description: md,
     ...shareMeta(locale, mt, md, BASE + manualPath(locale, slug)),
-    alternates: { canonical: BASE + manualPath(locale, slug), languages: { ko: BASE + manualPath("ko", slug), en: BASE + manualPath("en", slug) } },
+    alternates: { canonical: BASE + manualPath(locale, slug), languages: { ko: BASE + manualPath("ko", slug), en: BASE + manualPath("en", slug) }, types: slug === MANUAL_INDEX ? undefined : { "text/markdown": BASE + manualPath(locale, slug) + ".md" } },
     robots: { index: true, follow: true },
   };
 }
@@ -30,6 +30,8 @@ export default function ManualPage({ locale: L, slug }: { locale: Locale; slug: 
   if (!slug) notFound();
   const blocks = parseManual(readManual(slug, L));
   const title = manualTitle(slug, L);
+  const first = blocks.find((b) => b.t === "p");
+  const lead = first && first.t === "p" ? plain(first.text) : undefined;
   const href = (url: string) => (url.startsWith("/docs") ? (L === "en" ? "/en" : "") + url : url);
   const il = (s: string) => inlineManual(s, href);
   const other: Locale = L === "ko" ? "en" : "ko";
@@ -64,7 +66,7 @@ export default function ManualPage({ locale: L, slug }: { locale: Locale; slug: 
   return (
     <div className="mn" lang={L}>
       <JsonLd data={{ "@context": "https://schema.org", "@graph": [
-        { "@type": "TechArticle", headline: title, url: BASE + manualPath(L, slug), inLanguage: L, publisher: { "@type": "Organization", name: "quiry", url: BASE } },
+        { "@type": "TechArticle", headline: title, description: lead, mainEntityOfPage: BASE + manualPath(L, slug), url: BASE + manualPath(L, slug), inLanguage: L, publisher: { "@type": "Organization", name: "quiry", url: BASE } },
         { "@type": "BreadcrumbList", itemListElement: [
           { "@type": "ListItem", position: 1, name: t(L, "manual.title"), item: BASE + manualPath(L, MANUAL_INDEX) },
           ...(slug === MANUAL_INDEX ? [] : [{ "@type": "ListItem", position: 2, name: title, item: BASE + manualPath(L, slug) }]),

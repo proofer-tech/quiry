@@ -26,10 +26,12 @@ quiry는 MCP 서버를 제공해요. Claude 같은 AI 도구에 연결하면 그
 claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authorization: Bearer <토큰>"
 ```
 
+Claude, ChatGPT, Cursor별 연결 방법은 [Claude, ChatGPT, Cursor에서 문의 확인하고 답하기](/docs/mcp-clients)에 있어요.
+
 ## 연결된 앱
 
 토큰 대신 로그인으로 연결한 앱은 **연결된 앱**에 보여요. 앱이 연결을 요청하면 quiry가 어떤 권한을 줄지 묻는 화면을 띄우고, 허용한 앱만 여기에 남아요.
 
 **OAuth 클라이언트**는 로그인으로 연결하는 앱을 직접 등록할 때 써요. 만들면 **클라이언트 ID**가 나오고, 필요하면 **클라이언트 시크릿**도 함께 발급해요.
 
-다음은 [약관과 데이터](/docs/legal)예요.
+다음은 [Claude, ChatGPT, Cursor에서 문의 확인하고 답하기](/docs/mcp-clients)예요.

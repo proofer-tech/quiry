@@ -7,7 +7,21 @@ How to receive and answer conversations in the quiry console, in the order you m
 - [About quiry](/docs/about): what quiry does, and the words you will see on screen
 - [Log in](/docs/login): enter the console with the email you were invited at
 - [Install the widget](/docs/install): add a site and paste the install code
-- [Move from Channel Talk](/docs/from-channeltalk): swap the code and calls, and send past chats
+- [Channel Talk alternative: moving from Channel Talk](/docs/from-channeltalk): swap the code and calls, and send past chats
+
+## Install by builder
+
+- [Add a support chat to your Lovable app](/docs/lovable): The prompt to paste into Lovable and Supabase sign-in linking
+- [Add a support chat with Cursor, Claude Code or Codex](/docs/cursor): The prompt for coding agents
+- [Add a support chat to your Bolt app](/docs/bolt): The prompt to paste into Bolt
+- [Add a support chat to your v0 app](/docs/v0): The prompt to paste into v0
+- [Add a support chat to your Replit app](/docs/replit): The prompt to paste into Replit
+
+## How-to guides
+
+- [Add a support chat to a Next.js app](/docs/add-chat-nextjs): Add it once in the root layout
+- [Identify logged-in users in the support chat](/docs/identify-users): Server signature and Quiry.identify
+- [Reply to users by email after they leave](/docs/email-reply): Send reply notifications to customers who closed the window
 
 ## Answer conversations
 
@@ -28,6 +42,7 @@ How to receive and answer conversations in the quiry console, in the order you m
 
 - [Members and permission groups](/docs/members): invite members and decide what they can do
 - [API tokens and MCP](/docs/tokens): use quiry from other tools
+- [Check and reply to conversations from Claude, ChatGPT and Cursor](/docs/mcp-clients): Read and reply to conversations over MCP
 
 ## Operations
 

@@ -26,10 +26,12 @@ Select **Copy command** under **MCP connection**, put your token in place of `<t
 claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authorization: Bearer <token>"
 ```
 
+Connection steps per tool are in [Check and reply to conversations from Claude, ChatGPT and Cursor](/docs/mcp-clients).
+
 ## Connected apps
 
 Apps connected by logging in, instead of with a token, appear under **Connected apps**. When an app asks to connect, quiry shows a screen asking which permissions to grant, and only apps you allowed stay listed.
 
 **OAuth clients** are for registering an app of your own that connects by login. Creating one gives you a **Client ID**, and a **Client secret** as well if you need one.
 
-Next: [Policies and data](/docs/legal).
+Next is [Check and reply to conversations from Claude, ChatGPT and Cursor](/docs/mcp-clients).

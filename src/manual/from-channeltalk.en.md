@@ -1,6 +1,6 @@
-# Moving from Channel Talk
+# Channel Talk alternative: moving from Channel Talk
 
-Swap the Channel Talk code for the quiry install code, and send your past inquiries and customer contacts to Proofer.
+If you are looking for a Channel Talk alternative or a free replacement, you can move to quiry. Swap the Channel Talk code for the quiry install code, and send your past inquiries and customer contacts to Proofer.
 
 ## Steps
 
@@ -48,4 +48,4 @@ Tags, workflows, support bots, marketing messages, team chat, phone, and Kakao c
 - Click every inquiry button and check that the quiry window opens.
 - Turn off Channel Talk app notifications.
 
-Next is [Inbox](/en/docs/inbox).
+Next is [Add a support chat to your Lovable app](/docs/lovable).

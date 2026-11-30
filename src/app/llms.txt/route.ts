@@ -2,10 +2,37 @@ import { baseUrl } from "@/lib/base-url";
 import { t } from "@/lib/i18n";
 import { MANUAL_GROUPS, manualPath, manualTitle } from "@/lib/manual";
 
-// 코딩 AI 를 위한 목록. 설치 문서 원문을 맨 앞에 두고 나머지 매뉴얼 장을 잇는다.
+// 코딩 AI 를 위한 목록. 손으로 다듬은 소개와 "Use when" 문장 뒤에 모든 매뉴얼 장을 마크다운 원문 주소로 잇는다.
+const useWhen = (l: "ko" | "en") => [1, 2, 3, 4].map((n) => `- ${t(l, `llms.useWhen${n}` as never)}`).join("\n");
 export const GET = () => {
   const b = baseUrl();
-  const rows = MANUAL_GROUPS.flatMap((g) => g.slugs).filter((s) => s !== "install").map((s) => `- [${manualTitle(s, "ko")}](${b}${manualPath("ko", s)})`);
-  const body = `# quiry\n\n> ${t("ko", "llms.summary")}\n\n## ${t("ko", "llms.install")}\n\n- [${t("ko", "llms.installDoc")}](${b}/docs/install.md): ${t("ko", "llms.installNote")}\n\n## ${t("ko", "llms.manual")}\n\n${rows.join("\n")}\n`;
+  const slugs = MANUAL_GROUPS.flatMap((g) => g.slugs);
+  const rows = (l: "ko" | "en") => slugs.map((s) => `- [${manualTitle(s, l)}](${b}${manualPath(l, s)}.md)`).join("\n");
+  const body = `# quiry
+
+> ${t("ko", "llms.summary")}
+> ${t("en", "llms.summary")}
+
+## Use when
+
+${useWhen("ko")}
+
+## Start here
+
+- [${manualTitle("install", "ko")}](${b}/docs/install.md): ${t("ko", "llms.installNote")}
+- [${manualTitle("install", "en")}](${b}/en/docs/install.md): ${t("en", "llms.installNote")}
+
+## Manual (ko)
+
+${rows("ko")}
+
+## Use when (en)
+
+${useWhen("en")}
+
+## Manual (en)
+
+${rows("en")}
+`;
   return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=300" } });
 };
