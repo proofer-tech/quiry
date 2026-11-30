@@ -34,6 +34,7 @@ const SYMBOL = <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><
 // ponytail: .moments 윗변 y 는 1440 이상 레이아웃에서 고정이라 상수로 둔다. 문단 높이가 바뀌면 이 값을 다시 잰다
 const END = { x: 720, y: 3715 };
 const THREAD_H = END.y + 40;
+const FAQ = [1, 2, 3, 4, 5, 6, 7, 8];
 const CABLE = `M306 374 C520 360 800 382 1134 364 C1290 356 1396 390 1396 540 L1396 1490 C1396 1660 1000 1660 1000 1847 L1000 2327 C1000 2407 440 2367 440 2447 L440 2927 C440 3007 1000 2967 1000 3047 C1000 3340 ${END.x} 3420 ${END.x} ${END.y}`;
 
 const stk = (animal: string, bg: string, r: number, pos: React.CSSProperties) => (
@@ -49,6 +50,7 @@ export default async function Home() {
     <div className="lp" lang={L} style={{ position: "relative" }}>
       <JsonLd data={{ "@context": "https://schema.org", "@graph": [
         { "@type": "Organization", "@id": `${DEFAULT_BASE_URL}/#org`, name: "quiry", url: DEFAULT_BASE_URL, logo: `${DEFAULT_BASE_URL}/brand/quiry-app-icon-512.png` },
+        { "@type": "FAQPage", mainEntity: FAQ.map((i) => ({ "@type": "Question", name: T(`faq.q${i}`), acceptedAnswer: { "@type": "Answer", text: T(`faq.a${i}`) } })) },
         { "@type": "SoftwareApplication", name: "quiry", url: DEFAULT_BASE_URL, description: t(L, "landing.meta.desc"), applicationCategory: "BusinessApplication", operatingSystem: "Web", publisher: { "@id": `${DEFAULT_BASE_URL}/#org` } },
       ] }} />
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
@@ -228,7 +230,7 @@ export default async function Home() {
               <span className="nm">{T("pricing.free.name")}</span>
               <span className="pr num">{T("pricing.free.price")}</span>
               <span className="for">{T("pricing.free.for")}</span>
-              <ul>{[1, 2, 3, 4].map((i) => <li key={i}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>{T(`pricing.free.i${i}`)}</li>)}</ul>
+              <ul>{[1, 2, 3, 4, 5].map((i) => <li key={i}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>{T(`pricing.free.i${i}`)}</li>)}</ul>
               <a className="btn line" href="/login">{T("pricing.free.cta")}</a>
             </article>
             <article className="plan pro">
@@ -256,7 +258,7 @@ export default async function Home() {
         <div className="wrap grid">
           <h2 id="faq-t">{T("faq.t1")}<br />{T("faq.t2")}</h2>
           <div>
-            {[1, 2, 3, 4, 5].map((i) => <details key={i} open={i === 1}><summary>{T(`faq.q${i}`)}</summary><p>{T(`faq.a${i}`)}</p></details>)}
+            {FAQ.map((i) => <details key={i} open={i === 1}><summary>{T(`faq.q${i}`)}</summary><p>{T(`faq.a${i}`)}</p></details>)}
           </div>
         </div>
       </section>
