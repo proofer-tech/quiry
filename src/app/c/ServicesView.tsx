@@ -23,7 +23,7 @@ export default function ServicesView({ placeholder, secs }: { placeholder: strin
             <ul className="qw-grid">
               {items.map((i) => (
                 <li key={i.id}>
-                  <Link className="qw-app" href={i.href} aria-label={i.aria}>
+                  <Link className="qw-svc" href={i.href} aria-label={i.aria}>
                     <span className={`qw-icon${i.dim ? " dim" : ""}`} style={{ background: i.tone }} aria-hidden="true">
                       {i.favicon ? <img src={i.favicon} alt="" /> : i.initial}
                       {i.unread > 0 && <span className="qw-badge">{i.unread}</span>}
