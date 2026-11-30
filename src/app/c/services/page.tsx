@@ -2,6 +2,7 @@ import "../c.css";
 import { redirect } from "next/navigation";
 import { appCtx, initialOf, toneOf } from "../data";
 import AppNav from "../AppNav";
+import NewFab from "../NewFab";
 import ServicesView, { type Svc } from "../ServicesView";
 import { buildDrawer, buildInbox } from "@/lib/customer-core";
 import { loadAccount } from "@/lib/customer-inbox";
@@ -35,6 +36,7 @@ export default async function CServices() {
         {drawer.length ? <ServicesView placeholder={t(L, "app.services.search")} secs={secs} /> : <p className="qw-empty">{t(L, "app.services.empty")}</p>}
       </main>
       <AppNav L={L} cur="services" unread={unreadAny} />
+      <NewFab s={s} L={L} />
     </div>
   );
 }

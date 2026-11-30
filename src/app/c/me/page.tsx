@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import "../c.css";
 import { appCtx } from "../data";
 import AppNav from "../AppNav";
+import NewFab from "../NewFab";
 import MeSwitches, { LogoutButton } from "./MeSwitches";
 import { buildInbox } from "@/lib/customer-core";
 import { loadAccount } from "@/lib/customer-inbox";
@@ -59,6 +60,7 @@ export default async function CMe() {
         </div>
       </main>
       <AppNav L={L} cur="me" unread={unread} />
+      <NewFab s={s} L={L} />
     </div>
   );
 }

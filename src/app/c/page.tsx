@@ -2,6 +2,7 @@ import Link from "next/link";
 import "./c.css";
 import { appCtx, initialOf, toneOf } from "./data";
 import AppNav from "./AppNav";
+import NewFab from "./NewFab";
 import SignedOut from "./SignedOut";
 import ServiceFilter from "./ServiceFilter";
 import { buildDrawer, buildInbox } from "@/lib/customer-core";
@@ -62,6 +63,7 @@ export default async function CHome({ searchParams }: { searchParams: Promise<{ 
           : <p className="qw-empty">{t(L, view ? "app.home.emptyUnread" : "app.home.empty")}</p>}
       </main>
       <AppNav L={L} cur="inbox" unread={unread > 0} />
+      <NewFab s={s} L={L} />
     </div>
   );
 }
