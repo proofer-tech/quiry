@@ -311,6 +311,68 @@ body{margin:0}
 .faq details[open]::details-content{height:auto}
 .faq{interpolate-size:allow-keywords}
 @media (prefers-reduced-motion:reduce){.typing span{animation:none}.la.fixed.ring::after{animation:none}.faq details::details-content{transition:none}}
+
+.price{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.price .head{display:flex;flex-direction:column;align-items:center;gap:16px;max-width:760px;margin:0 auto;text-align:center}
+.price .head h2{font-size:56px;line-height:1.18;letter-spacing:-.03em;font-weight:700}
+.price .head p{font-size:20px;color:var(--sub)}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:64px}
+.plan{position:relative;display:flex;flex-direction:column;padding:40px;border-radius:28px;background:var(--paper)}
+.plan.pro{background:var(--ink);color:#fff}
+.plan .nm{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.plan .pr{margin-top:12px;font-size:48px;line-height:1.1;letter-spacing:-.03em;font-weight:700}
+.plan .pr small{margin-left:6px;font-size:18px;font-weight:400;color:var(--sub)}
+.plan.pro .pr{font-size:28px;line-height:1.3;padding:11px 0 6px}
+.plan .for{margin-top:12px;font-size:17px;color:var(--sub)}
+.plan.pro .for,.plan.pro .pr small{color:color-mix(in srgb,#fff 66%,transparent)}
+.plan ul{list-style:none;display:flex;flex-direction:column;gap:14px;margin:32px 0 36px;padding:28px 0 0;border-top:1.5px solid var(--line)}
+.plan.pro ul{border-top-color:color-mix(in srgb,#fff 18%,transparent)}
+.plan li{display:flex;align-items:flex-start;gap:12px;font-size:17px}
+.plan li svg{flex:none;width:20px;height:20px;margin-top:4px;color:var(--p)}
+.plan.pro li svg{color:var(--c-yellow)}
+.plan li.base{color:color-mix(in srgb,#fff 66%,transparent)}
+.plan li.next{flex-direction:column;align-items:stretch;gap:10px;margin-top:4px;padding-top:18px;border-top:1px dashed color-mix(in srgb,#fff 22%,transparent)}
+.plan li.next .lb{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--c-yellow)}
+.plan li.next .lb svg{margin-top:0;color:var(--c-yellow)}
+.plan li.next .ghost{display:flex;align-items:center;gap:12px;padding-left:32px}
+.plan li.next .ghost i{display:block;height:12px;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,#fff 26%,transparent),color-mix(in srgb,#fff 8%,transparent));filter:blur(.4px)}
+@keyframes nextShine{0%,100%{opacity:.55}50%{opacity:1}}
+.plan li.next .ghost i{animation:nextShine 2.4s ease-in-out infinite}
+.plan li.next .ghost:nth-child(3) i{animation-delay:.4s}
+.plan li.next .ghost:nth-child(4) i{animation-delay:.8s}
+@media (prefers-reduced-motion:reduce){.plan li.next .ghost i{animation:none}}
+.plan .soon{display:inline-flex;align-items:center;height:24px;margin-left:8px;padding:0 10px;border-radius:999px;background:color-mix(in srgb,#fff 14%,transparent);font-size:13px;color:#fff;vertical-align:2px}
+.plan .btn{margin-top:auto;align-self:stretch;min-height:64px;font-size:19px}
+.plan .btn::after{content:"→";margin-left:4px;transition:transform var(--dur,.2s)}
+.plan .btn:hover::after{transform:translateX(4px)}
+.plan:not(.pro) .btn{background:var(--ink);color:#fff;box-shadow:none}
+.plan:not(.pro) .btn:hover{background:var(--p)}
+.plan.pro .btn{background:#fff;color:var(--ink)}
+.plan.pro .btn:hover{background:var(--c-yellow)}
+.plan .stk{position:absolute;right:28px;top:-26px;width:72px}
+@media (max-width:960px){
+  .price .head h2{font-size:34px}
+  .price .head p{font-size:17px}
+  .plans{grid-template-columns:minmax(0,1fr);margin-top:40px}
+  .plan{padding:28px 24px;border-radius:22px}
+  .plan .pr{font-size:40px}
+  .plan .stk{width:56px;right:20px;top:-20px}
+}
+.price{position:relative;overflow:hidden}
+.price .wrap{position:relative}
+.price .deco{position:absolute;inset:0;pointer-events:none}
+.price .deco .stk{position:absolute;width:76px}
+.price .head{position:relative;z-index:1}
+.plans{position:relative}
+.plans .tie{position:absolute;left:0;top:-70px;width:100%;height:150px;overflow:visible;pointer-events:none;z-index:2}
+.plans .tie path{fill:none;stroke:var(--p);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.plans .tie circle{fill:var(--p)}
+@media (max-width:960px){.price .deco .stk{width:44px;border-width:3px}.price .deco .stk:nth-child(1){left:20px!important;top:-64px!important}.price .deco .stk:nth-child(2){right:24px!important;top:-52px!important}.price .deco .s3{display:none}.plans .tie{display:none}}
+.plan .heart{position:absolute;right:16px;top:-58px;width:124px;height:104px;overflow:visible;transform:rotate(8deg)}
+.plan .heart path{fill:none;stroke:var(--p);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.plan .heart path.halo{stroke:#fff;stroke-width:12}
+.plan .heart circle{fill:var(--p)}
+@media (max-width:960px){.plan .heart{width:72px;height:60px;top:-32px;right:16px}}
 </style>
 </helmet>
 
@@ -323,6 +385,7 @@ body{margin:0}
       <nav aria-label="주요 메뉴">
         <a href="#story">이어지는 대화</a>
         <a href="#install">설치</a>
+        <a href="#pricing">요금</a>
         <a href="#faq">자주 묻는 질문</a>
       </nav>
       <span class="sp"></span>
@@ -444,10 +507,10 @@ body{margin:0}
           <span class="gbtn" aria-hidden="true">새 문의하기</span>
         </div>
         <div class="themes" aria-label="테마 색">
-          <span class="la sm" style="--th:var(--p)"><svg viewBox="-12.2 96.3 276.5 276.5" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216"/></svg></span>
-          <span class="la sm" style="--th:var(--th-green)"><svg viewBox="-12.2 96.3 276.5 276.5" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216"/></svg></span>
-          <span class="la sm" style="--th:var(--th-orange)"><svg viewBox="-12.2 96.3 276.5 276.5" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216"/></svg></span>
-          <span class="la sm" style="--th:var(--ink)"><svg viewBox="-12.2 96.3 276.5 276.5" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216"/></svg></span>
+          <span class="la sm" style="--th:var(--p)"><svg viewBox="-12.2 96.3 276.5 276.5" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216"></path></svg></span>
+          <span class="la sm" style="--th:var(--th-green)"><svg viewBox="-12.2 96.3 276.5 276.5" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216"></path></svg></span>
+          <span class="la sm" style="--th:var(--th-orange)"><svg viewBox="-12.2 96.3 276.5 276.5" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216"></path></svg></span>
+          <span class="la sm" style="--th:var(--ink)"><svg viewBox="-12.2 96.3 276.5 276.5" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216"></path></svg></span>
         </div>
         <span class="la logo pin"><img src="/_blob/90e22116ed7319f3cdc05c61b3dd051a" alt=""><span class="b">2</span></span>
       </div>
@@ -476,6 +539,49 @@ body{margin:0}
     </div>
   </section>
 
+  <section class="sec price" id="pricing" aria-labelledby="price-t">
+    <div class="wrap">
+      <div class="deco" aria-hidden="true">
+        <span class="stk" style="--bg:var(--c-mint);--r:-6deg;left:40px;top:-8px"><img src="/_blob/1fb75b9edb3bae22beec3290040f1b04" alt=""></span>
+        <span class="stk" style="--bg:var(--c-pink);--r:7deg;right:56px;top:40px"><img src="/_blob/7d34f2057c987af8e6512f58ca7e3a02" alt=""></span>
+        <span class="stk s3" style="--bg:var(--c-orange);--r:-4deg;right:190px;top:-20px;width:56px"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></span>
+      </div>
+      <div class="head">
+        <h2 id="price-t">무료로 시작해도 좋고,<br>함께 키우면 더 좋습니다</h2>
+        <p>첫 문의는 오늘, 바로 설치하여 받으세요.<br>고객이 몰려오는 날엔 파트너로써 곁에 서드리겠습니다.</p>
+      </div>
+      <div class="plans">
+        <div class="plan">
+          <span class="stk" style="--bg:var(--c-sky);--r:-6deg" aria-hidden="true"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>
+          <span class="nm">Free</span>
+          <span class="pr num">0원</span>
+          <span class="for">작은 팀과 처음 쓰는 팀</span>
+          <ul>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>위젯 설치와 CRM</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>범용 AI MCP 지원</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>데이터 내보내기</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>고객 연락처 1,000명까지</li>
+          </ul>
+          <a class="btn line" href="Login.dc.html">Free로 시작하기</a>
+        </div>
+        <div class="plan pro">
+          <svg class="heart" viewBox="0 0 120 100" aria-hidden="true"><path class="halo" d="M8 92 C26 98 44 92 58 80 C30 60 16 44 20 28 C24 12 46 8 58 26 C70 8 94 12 98 28 C102 44 86 60 58 80"/><path d="M8 92 C26 98 44 92 58 80 C30 60 16 44 20 28 C24 12 46 8 58 26 C70 8 94 12 98 28 C102 44 86 60 58 80"/><circle cx="8" cy="92" r="6"/></svg>
+          <span class="nm">Partner</span>
+          <span class="pr">협의 후 결정</span>
+          <span class="for">quiry와 함께합니다</span>
+          <ul>
+            <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Free의 모든 기능</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>고객 연락처 제한 없음</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>위젯과 알림 메일의 quiry 표시 끄기</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>문자 알림<span class="soon">준비 중</span></span></li>
+            <li class="next" aria-label="더 많은 기능을 준비하고 있어요"><span class="lb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Partner에게 먼저 열리는 기능을 준비하고 있어요</span><span class="ghost" aria-hidden="true"><i style="width:62%"></i></span><span class="ghost" aria-hidden="true"><i style="width:48%"></i></span><span class="ghost" aria-hidden="true"><i style="width:55%"></i></span></li>
+          </ul>
+          <a class="btn" href="#">도입 문의</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="sec faq" id="faq" aria-labelledby="faq-t">
     <div class="wrap grid">
       <h2 id="faq-t">도입 전에<br>자주 묻는 질문</h2>
@@ -498,7 +604,7 @@ body{margin:0}
         </details>
         <details>
           <summary>비용은 어떻게 되나요?</summary>
-          <p>사이트 수와 쓰는 방식에 따라 도입 상담 때 안내해 드립니다.</p>
+          <p>문의를 받고 답하는 기본 기능은 Free로 씁니다. Free는 고객 연락처 1,000명까지이고, 연락처가 더 많거나 quiry 표시 끄기, 문자 알림처럼 비용이 드는 기능을 쓰려면 Partner를 씁니다. Partner 요금은 도입 상담 때 안내해 드립니다.</p>
         </details>
       </div>
     </div>
@@ -526,7 +632,7 @@ body{margin:0}
     </div>
   </section>
 
-  <button type="button" class="la fixed" aria-label="문의하기"><svg viewBox="-12.2 96.3 276.5 276.5" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216"/></svg></button>
+  <button type="button" class="la fixed" aria-label="문의하기"><svg viewBox="-12.2 96.3 276.5 276.5" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216"></path></svg></button>
 
   <footer class="ft">
     <div class="wrap">
@@ -544,7 +650,7 @@ body{margin:0}
   </footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":7781}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":9030}}'>
 class Component extends DCLogic {
   renderVals() {
     if (!this.setRoot) this.setRoot = (el) => { this.root = el; };
