@@ -22,9 +22,9 @@ export default function Setup({ locale, ws, widget, host, code, inbox }: { local
         <button type="button" role="tab" id="su-t-ai" aria-selected={tab === "ai"} aria-controls="su-p" tabIndex={tab === "ai" ? 0 : -1} onClick={() => setTab("ai")}>{T("landing.install.tabAi")}</button>
         <button type="button" role="tab" id="su-t-code" aria-selected={tab === "code"} aria-controls="su-p" tabIndex={tab === "code" ? 0 : -1} onClick={() => setTab("code")}>{T("landing.install.tabCode")}</button>
       </div>
-      <div className="code" role="tabpanel" id="su-p" aria-labelledby={tab === "ai" ? "su-t-ai" : "su-t-code"}>
+      <div className={`code stack ${tab}`} role="tabpanel" id="su-p" aria-labelledby={tab === "ai" ? "su-t-ai" : "su-t-code"}>
         <button type="button" className="copy" onClick={() => copy(tab === "ai" ? prompt : code)}>{copied !== null ? T("landing.install.copied") : T("landing.install.copy")}</button>
-        {tab === "ai" ? <span><span className="k">quiry.me/docs</span>{T("landing.install.prompt1")}<span className="s">{ws}</span>{T("landing.install.prompt2")}<span className="s">{widget}</span>{T("landing.install.prompt3")}</span> : <pre>{code}</pre>}
+        <span className="pane" aria-hidden={tab !== "ai"}><span className="k">quiry.me/docs</span>{T("landing.install.prompt1")}<span className="s">{ws}</span>{T("landing.install.prompt2")}<span className="s">{widget}</span>{T("landing.install.prompt3")}</span><pre className="pane" aria-hidden={tab !== "code"}>{code}</pre>
       </div>
       <div className={`wait${seen ? " on" : ""}`} role="status"><i aria-hidden="true" />{seen ? T("console.start.seen") : t(locale, "console.start.waiting", { host })}</div>
       <div className="acts"><a className="lk" href={inbox}>{T("console.start.later")}</a><a className="btn" href={inbox}>{T("console.start.toInbox")}</a></div>

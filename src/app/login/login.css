@@ -78,6 +78,9 @@
 .ln .ctabs button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .ln .code{word-break:keep-all;overflow-wrap:anywhere;position:relative;margin-top:10px;border-radius:14px;background:#0B1020;color:#E6E9F5;padding:20px 84px 20px 22px;font-size:15px;line-height:1.75}
 .ln .code pre{margin:0;font:inherit;font-size:13px;white-space:pre-wrap;word-break:break-all}
+.ln .code.stack{display:grid}
+.ln .code.stack>.pane{grid-area:1/1;min-width:0}
+.ln .code.stack.ai>pre.pane,.ln .code.stack.code>span.pane{visibility:hidden}
 .ln .code .k{color:#8A93B2}
 .ln .code .s{color:#FCE7A1}
 .ln .code .copy{position:absolute;right:14px;top:14px;min-height:32px;padding:0 12px;border-radius:999px;border:0;background:#fff;color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
