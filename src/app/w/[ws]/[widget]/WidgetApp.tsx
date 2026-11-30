@@ -9,6 +9,7 @@ import { sanitizeTheme } from "@/lib/settings/theme-validate";
 import { type Faq } from "@/lib/widget-faq";
 import { attachmentSummary, faqOf, linkOf, type Attachment } from "@/lib/attachments";
 import { ATTACHMENT_LIMITS } from "@/lib/attachment-rules";
+import MobileInstall from "./MobileInstall";
 import { LinkCard } from "@/components/LinkCard";
 import { AttachmentFiles, AttachmentImages, filesOf, imagesOf } from "@/components/AttachmentView";
 import type { BusinessHours } from "./page";
@@ -26,7 +27,7 @@ type Op = { id: string; name: string | null; avatar_url: string | null; avatar_b
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" } | { name: "gone" };
 type Props = { ws: string; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null; faq: Faq; intro?: { title: string; body: string } | null;
   // 고객 앱(/c/:site): 위젯 화면을 iframe 없이 전체 화면으로 쓴다. 닫기 버튼이 없고 뒤로만 있다. conv 가 있으면 그 대화를 바로 연다
-  app?: { slug: string; conv?: string } };
+  app?: { slug: string; conv?: string }; pageSlug?: string | null };
 
 // 미리보기(?preview=1) 전용 예시 데이터. 화면 안에서만 쓰고 서버로 보내지 않는다.
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
@@ -121,7 +122,7 @@ export default function WidgetApp(props: Props) {
   return <LocaleCtx.Provider value={L}><LegalCtx.Provider value={props.legal}><WidgetInner {...props} /></LegalCtx.Provider></LocaleCtx.Provider>;
 }
 
-function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme, businessHours, preview = false, faq, intro = null, app }: Props) {
+function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme, businessHours, preview = false, faq, intro = null, app, pageSlug }: Props) {
   const { L, t, tn } = useT();
   const [theme, setTheme] = useState<Theme>(baseTheme);
   const sb = useMemo<SupabaseClient>(() => createClient(supabaseUrl, publishableKey, {
@@ -371,6 +372,7 @@ function WidgetInner({ ws, widget, supabaseUrl, publishableKey, theme: baseTheme
   return (
     <div className={`qw${app ? " qw-app" : ""}${view.name === "conv" || view.name === "recover" || view.name === "contact" ? " plain" : ""}`}>
       {view.name === "gone" && <WidgetErrorView kind="gone" L={L} head={brandHead} onClose={close} onList={() => { setView({ name: "list" }); refreshList().catch(() => {}); }} onNew={() => openConv(null)} />}
+      {view.name === "home" && !preview && !app && ready && pageSlug && <MobileInstall L={L} ws={ws} widget={widget} slug={pageSlug} onDone={() => document.querySelector<HTMLElement>(".qw-main button")?.focus()} />}
       {view.name === "home" && (
         <>
           <header className="qw-top">
