@@ -249,6 +249,8 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-notify .qw-legal { margin-top: -4px; }
 
 /* 고객 앱(/c/:site): 닫기 버튼이 없고 뒤로만 있다. 안전 영역을 지킨다 */
+/* c.css 의 .qw 는 max-width:480px 열이다. 위젯 화면은 창 폭을 채운다(.qw.qw-app 은 c.css 의 .qw 보다 구체적이다) */
+.qw.qw-app { max-width: none; margin: 0; }
 .qw-app .qw-x { display: none; }
 .qw-app .qw-top { padding-top: calc(12px + env(safe-area-inset-top)); }
 .qw-app .qw-main { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
