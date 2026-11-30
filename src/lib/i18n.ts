@@ -4167,8 +4167,8 @@ export const en: Record<string, string> = {
   "login.sent.other": "Log in with a different email",
   "login.badEmail": "Check the email address.",
   // ---- landing ----
-  "landing.meta.title": "quiry - Customer support for vibe coders",
-  "landing.meta.desc": "Customer support for vibe coders: your coding AI adds it to sites built with Cursor, Claude Code or Lovable. Even a late reply reaches customers by email or text, and brings them back to the same conversation.",
+  "landing.meta.title": "quiry - Support chat for vibe coders",
+  "landing.meta.desc": "Support chat for vibe coders: your coding AI adds it to sites built with Cursor, Claude Code or Lovable. Even a late reply reaches customers by email or text, and brings them back to the same conversation.",
   "landing.nav.home": "quiry home",
   "landing.nav.menu": "Main menu",
   "landing.nav.story": "Ongoing conversations",
