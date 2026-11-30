@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>워크스페이스 없음</title>
+<title>워크스페이스 만들기</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
 </head>
@@ -63,18 +63,33 @@ body{margin:0}
 .out{display:flex;justify-content:center}
 .ic{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--soft);color:var(--sub);margin-bottom:20px}
 .ic svg{width:26px;height:26px}
+.slug{display:flex;align-items:center;height:46px;border-radius:10px;border:1px solid var(--inp);background:#fff;overflow:hidden}
+.slug:focus-within{border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.slug .pre{flex:none;height:100%;display:flex;align-items:center;padding:0 2px 0 14px;color:var(--sub);font-size:14.5px}
+.slug .input{border:0;height:100%;padding-left:0;box-shadow:none}
+.fld{display:flex;flex-direction:column;gap:8px}
+.hint{font-size:13px;color:var(--sub)}
+.plan{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:13.5px;color:var(--sub)}
+.plan .tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--ps);color:var(--p);font-size:12px}
 </style>
 </helmet>
 <div class="lg">
   <a href="Landing.dc.html" aria-label="quiry 홈"><img class="wm" src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry"></a>
   <main class="card">
-    <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6"/></svg></div>
-    <h1>들어갈 워크스페이스가 없어요</h1>
-    <p class="d">이 계정으로 받은 초대가 없어요. 초대 메일을 받은 주소로 로그인했는지 확인해 주세요.</p>
+    <h1>quiry 시작하기</h1>
     <div class="who"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""><span><b>임한솔</b> · hsol@gmail.com</span></div>
-    <div class="f"><a class="btn line" href="Login.dc.html">다른 계정으로 로그인</a></div>
+    <form class="f">
+      <label class="fld"><span class="lbl">워크스페이스 이름</span><input class="input" value="오늘의 식탁" autocomplete="organization"></label>
+      <div class="fld"><span class="lbl" id="slug-l">주소</span>
+        <span class="slug"><span class="pre">quiry.me/console/</span><input class="input" value="today-table" aria-labelledby="slug-l" spellcheck="false"></span>
+      </div>
+      <label class="fld"><span class="lbl">위젯을 붙일 사이트</span><input class="input" value="https://todaytable.lovable.app" inputmode="url" spellcheck="false"><span class="hint">나중에 더 추가할 수 있어요</span></label>
+      <a class="btn" href="WorkspaceStart.dc.html">시작하기</a>
+    </form>
+    <p class="plan"><span class="tag">Free</span>워크스페이스 1개, 고객 연락처 1,000명까지</p>
+    <div class="sep"></div>
+    <p class="foot">초대를 받으셨나요? <a href="Login.dc.html">초대받은 주소로 로그인</a></p>
   </main>
-  <p class="foot">처음이신가요? <a href="Landing.dc.html#contact">우리 서비스에 quiry 붙이기</a></p>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>

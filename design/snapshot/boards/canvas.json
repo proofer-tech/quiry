@@ -711,7 +711,7 @@
     "WorkspaceNone.dc.html": {
       "expand": "fill",
       "h": 900,
-      "title": "콘솔 워크스페이스 없음",
+      "title": "콘솔 워크스페이스 만들기 (셀프 가입)",
       "w": 1440,
       "x": 7600,
       "y": 11964
@@ -723,6 +723,14 @@
       "w": 1440,
       "x": 6080,
       "y": 11964
+    },
+    "WorkspaceStart.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "콘솔 워크스페이스 첫 설치",
+      "w": 1440,
+      "x": 7600,
+      "y": 12944
     },
     "WsConversation.dc.html": {
       "expand": "fill",
@@ -747,6 +755,14 @@
       "w": 1440,
       "x": 1520,
       "y": 6484
+    },
+    "WsThemeHidden.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "title": "콘솔 설정 워크스페이스 디자인 (런처 끔)",
+      "w": 1440,
+      "x": 1520,
+      "y": 7664
     }
   },
   "createdOnFiles": {
@@ -1023,6 +1039,7 @@
     "SkeletonContactDetail.dc.html",
     "SettingsGeneral.dc.html",
     "WsTheme.dc.html",
+    "WsThemeHidden.dc.html",
     "WsConversation.dc.html",
     "WsNotifications.dc.html",
     "SettingsLegal.dc.html",
@@ -1047,6 +1064,7 @@
     "LoginSent.dc.html",
     "WorkspacePick.dc.html",
     "WorkspaceNone.dc.html",
+    "WorkspaceStart.dc.html",
     "Legal.dc.html",
     "MobileInstall.dc.html",
     "MobileSignedOut.dc.html",
