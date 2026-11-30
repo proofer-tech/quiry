@@ -11,3 +11,8 @@ public/w.js
 __pycache__/
 graphify-out/
 supabase/.temp/
+
+# 이관 원본(개인정보). 보관 위치는 저장소 밖이다. docs/migration-source-handling.md
+/import-source/
+/migration-source/
+*.channeltalk-export.*
