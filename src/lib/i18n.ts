@@ -2326,8 +2326,8 @@ export const ko: Record<string, string> = {
   "login.sent.other": "다른 이메일로 로그인",
   "login.badEmail": "이메일 주소를 확인해 주세요.",
   // ---- landing (quiry.me 첫 화면) ----
-  "landing.meta.title": "quiry - 고객이 창을 닫아도 대화는 이어집니다",
-  "landing.meta.desc": "늦게 보낸 답장도 고객이 남긴 메일이나 문자로 닿고, 고객은 그 링크로 같은 대화에 돌아옵니다.",
+  "landing.meta.title": "콰이어리 - 바이브 코더들을 위한 고객센터",
+  "landing.meta.desc": "Cursor, Claude Code, Lovable로 만든 사이트에 코딩 AI가 바로 붙이는 바이브 코더들을 위한 고객센터. 늦게 보낸 답장도 고객의 메일이나 문자로 닿고, 고객은 같은 대화로 돌아옵니다.",
   "landing.nav.home": "quiry 홈",
   "landing.nav.menu": "주요 메뉴",
   "landing.nav.story": "이어지는 대화",
@@ -4179,8 +4179,8 @@ export const en: Record<string, string> = {
   "login.sent.other": "Log in with a different email",
   "login.badEmail": "Check the email address.",
   // ---- landing ----
-  "landing.meta.title": "quiry - The conversation continues after the window closes",
-  "landing.meta.desc": "Even a late reply reaches the customer by the email or phone number they left, and a link brings them back to the same conversation.",
+  "landing.meta.title": "quiry - Support chat for vibe coders",
+  "landing.meta.desc": "Support chat for vibe coders: your coding AI adds it to sites built with Cursor, Claude Code or Lovable. Even a late reply reaches customers by email or text, and brings them back to the same conversation.",
   "landing.nav.home": "quiry home",
   "landing.nav.menu": "Main menu",
   "landing.nav.story": "Ongoing conversations",
