@@ -226,6 +226,7 @@ export default async function Home() {
           </div>
           <nav aria-label={T("foot.menu")}>
             <a href={L === "en" ? "/en/docs" : "/docs"}>{T("foot.docs")}</a>
+            <a href={L === "en" ? "/en/channeltalk" : "/channeltalk"}>{T("foot.ct")}</a>
             {termsOn() && <a href="/terms">{t(L, "legal.doc.terms")}</a>}
             {privacyOn() && <a href="/privacy"><b className="pv">{t(L, "legal.doc.privacy")}</b></a>}
             <a href="https://proofer.tech" target="_blank" rel="noopener">proofer.tech</a></nav>

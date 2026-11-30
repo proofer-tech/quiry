@@ -2606,6 +2606,7 @@ export const ko: Record<string, string> = {
   "manual.group.team": "팀과 연동",
   "manual.group.ops": "운영",
   "landing.foot.docs": "매뉴얼",
+  "landing.foot.ct": "채널톡에서 옮기기",
   // ---- 채널톡 이관 페이지 (quiry.me/channeltalk) ----
   "ct.meta.title": "채널톡에서 quiry로 옮겨 오기 - quiry",
   "ct.meta.desc": "채널톡 문의 기록은 프루퍼가 옮겨 드려요. 사이트에서는 채널톡 코드 자리에 quiry 설치 코드를 넣어요.",
@@ -4393,6 +4394,7 @@ export const en: Record<string, string> = {
   "manual.group.team": "Team and integrations",
   "manual.group.ops": "Operations",
   "landing.foot.docs": "Manual",
+  "landing.foot.ct": "Moving from Channel Talk",
   // ---- Channel Talk migration page (quiry.me/en/channeltalk) ----
   "ct.meta.title": "Move from Channel Talk to quiry - quiry",
   "ct.meta.desc": "We move your Channel Talk conversation history for you. On your site, you swap the Channel Talk code for the quiry install code.",

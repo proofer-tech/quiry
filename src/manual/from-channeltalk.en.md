@@ -2,6 +2,8 @@
 
 If you've been using Channel Talk, all you change is the install code. Proofer imports your past chats and customer contacts for you.
 
+Have questions about moving? Ask on the [Channel Talk migration page](/en/channeltalk).
+
 ## Steps
 
 1. Add a site as in [Install the widget](/en/docs/install). Put every domain that ran Channel Talk in **Allowed domains**.
