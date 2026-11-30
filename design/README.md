@@ -104,7 +104,7 @@ python3 design/snapshot/stamp.py --check
 | ManualChapterEn | 매뉴얼 장 영어 | 같은 컴포넌트, src/manual/install.en.md | /en/docs/:장 |
 | CompactManual | 매뉴얼 장 휴대폰(390). ManualChapter 를 불러오는 보드 | 같은 컴포넌트 | 같은 주소 |
 | ManualChapterMigrate | 매뉴얼 장 "채널톡에서 옮겨 오기"(시작하기 묶음, 위젯 설치하기 다음). 원고 정본은 워크스페이스 `매뉴얼/원고/from-channeltalk.*.md` | 같은 컴포넌트, src/manual/from-channeltalk.*.md(새로 만듦) | /docs/from-channeltalk |
-| ChannelTalkMigrate | 채널톡 이관 페이지(히어로, 프루퍼 사례 숫자와 날짜 흐름, 네 단계, 코드 대응표, 옮기는 범위 표, 자주 묻는 질문, 파란 띠 CTA). 랜딩과 같은 종이색, 동물 프로필, 파란 끈 | 새로 만듦 | /channeltalk |
+| ChannelTalkMigrate | 채널톡 이관 페이지(히어로, quiry 소개 네 항목, 프루퍼 사례 숫자와 날짜 흐름, 네 단계, 코드 대응표, 옮기는 범위 표, 자주 묻는 질문, 파란 띠 CTA). 랜딩과 같은 종이색, 동물 프로필, 파란 끈 | 새로 만듦 | /channeltalk |
 | CompactChannelTalk | 채널톡 이관 페이지 휴대폰(390). ChannelTalkMigrate 를 불러오는 보드 | 같은 페이지 | 같은 주소 |
 | WorkspacePick | 콘솔 워크스페이스 선택(둘 이상일 때) | src/app/console/page.tsx | /console |
 | WorkspaceNone | 들어갈 워크스페이스가 없을 때 | src/app/console/page.tsx | /console |
