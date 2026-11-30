@@ -33,7 +33,15 @@ export default function NewInquiry({ L, items, trigger, className, defaultOpen }
           <div ref={sheet} className="qw-sheet" role="dialog" aria-modal="true" aria-labelledby="qw-new-t" tabIndex={-1}
             style={dy ? { transform: `translateY(${dy}px)`, transition: "none" } : undefined}
             onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => { if (e.key === "Escape") close(); }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") return close();
+              if (e.key !== "Tab" || !sheet.current) return;
+              const f = [...sheet.current.querySelectorAll<HTMLElement>("a[href],button:not([disabled])")];
+              if (!f.length) return;
+              const first = f[0], last = f[f.length - 1], a = document.activeElement;
+              if (e.shiftKey && (a === first || a === sheet.current)) { e.preventDefault(); last.focus(); }
+              else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+            }}
             onTouchStart={(e) => { y0.current = e.touches[0].clientY; }}
             onTouchMove={(e) => { if (y0.current !== null && sheet.current && sheet.current.scrollTop <= 0) setDy(Math.max(0, e.touches[0].clientY - y0.current)); }}
             onTouchEnd={() => { y0.current = null; if (dy > 80) close(); else setDy(0); }}>
