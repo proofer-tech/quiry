@@ -1,0 +1,33 @@
+import "server-only";
+import { db, must } from "./db";
+import { esc, mailLayout, sendMail } from "./mail";
+import { t, type Locale } from "./i18n";
+import { baseUrl } from "./base-url";
+
+// 한도에 도달한 워크스페이스 소유자에게 안내 메일을 보낸다. 큐 잡은 DB 트리거가 한 번만 넣는다(contacts_plan_notify).
+export async function runContactLimitJob(j: Record<string, unknown>) {
+  const ws = must(await db().from("workspaces").select("id,slug,name,owner_account_id,theme").eq("id", String(j.workspace_id)).maybeSingle()) as
+    { id: string; slug: string; name: string; owner_account_id: string | null; theme: { logo?: { light?: string | null } } } | null;
+  if (!ws?.owner_account_id) return;
+  const owner = must(await db().from("accounts").select("email,locale").eq("id", ws.owner_account_id).maybeSingle()) as { email: string; locale: string } | null;
+  if (!owner) return;
+  const L: Locale = owner.locale === "en" ? "en" : "ko";
+  const url = `${baseUrl()}/console/${ws.slug}/contacts`;
+  const title = t(L, "mail.contactLimit.title");
+  await sendMail({
+    to: owner.email, locale: L,
+    subject: t(L, "mail.contactLimit.subject", { workspace: ws.name }),
+    text: `${title}\n${t(L, "mail.contactLimit.body")}\n\n${t(L, "mail.contactLimit.button")}: ${url}\n\n${t(L, "mail.contactLimit.footNote")}`,
+    html: mailLayout({
+      brand: { name: ws.name, logo: ws.theme?.logo?.light ?? null }, preheader: t(L, "mail.contactLimit.preheader"), title,
+      body: `<p style="margin:0 0 16px;color:#5B6172">${esc(t(L, "mail.contactLimit.body"))}</p>`,
+      button: { label: t(L, "mail.contactLimit.button"), url }, footNote: t(L, "mail.contactLimit.footNote"),
+    }, L),
+  });
+}
+
+// 콘솔 배너용: free 이고 한도에 도달했는가
+export async function contactLimitReached(workspaceId: string) {
+  const w = must(await db().from("workspaces").select("plan,contact_limit_notified_at").eq("id", workspaceId).maybeSingle()) as { plan: string; contact_limit_notified_at: string | null } | null;
+  return w?.plan === "free" && !!w.contact_limit_notified_at;
+}

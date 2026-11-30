@@ -103,6 +103,9 @@ Claude 커스텀 커넥터(설정 > 커넥터 추가)는 인증 방식을 셋 �
 - `src/lib/i18n.ts`: 한국어, 영어 문구 사전. 화면 문구는 모두 여기서 꺼내 씁니다(`t(locale, key)`)
 - `supabase/migrations`: DB 변경. 운영 적용은 사람이 승인합니다
 
+## 플랜
+워크스페이스는 기본 `free`(고객 연락처 1,000명, DB 트리거가 강제, 도달하면 소유자에게 메일과 콘솔 배너). Partner 는 협의 뒤 운영이 `psql "$POSTGRES_URL_NON_POOLING" -v slug=<슬러그> -v plan=partner -f scripts/set-plan.sql` 로 켭니다(서비스 키 접속, 서버 전용). 시험은 로컬 QA DB 에서 `sh scripts/test-plan-limit.sh`.
+
 ## 로컬 QA DB
 
 `.env.local` 의 Supabase 는 운영 DB 라서 아직 적용하지 않은 마이그레이션을 QA 에 쓸 수 없습니다. docker 로 로컬 DB 를 띄워 씁니다(docker 와 `supabase login` 필요).

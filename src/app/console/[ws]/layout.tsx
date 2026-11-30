@@ -4,6 +4,7 @@ import { requireAccount } from "@/lib/console-auth";
 import { deleteWorkspaceData } from "@/lib/privacy";
 import { RETENTION } from "@/lib/legal";
 import ConfirmDialog from "@/components/console/ConfirmDialog";
+import { contactLimitReached } from "@/lib/plan";
 import { unreadTotal } from "@/lib/console-data";
 import { t } from "@/lib/i18n";
 import { mergeTheme, themeCss } from "@/lib/theme";
@@ -50,6 +51,7 @@ export default async function ConsoleLayout({ children, params }: { children: Re
     );
   }
   const unread = await unreadTotal(ctx);
+  const limitHit = ctx.isOwner && await contactLimitReached(ctx.workspace.id);
   const theme = mergeTheme(ctx.workspace.theme);
   const base = `/console/${ctx.workspace.slug}`;
   const me = ctx.account.name ?? ctx.account.email;
@@ -87,7 +89,10 @@ export default async function ConsoleLayout({ children, params }: { children: Re
           </div>
         </Popover>
       </nav>
-      <div className="qc-main">{children}</div>
+      <div className="qc-main">
+        {limitHit && <div className="q-notice" role="status" style={{ margin: 12 }}><div className="q-notice-body"><b>{t(L, "console.plan.contactLimitTitle")}</b><p>{t(L, "console.plan.contactLimitBody")}</p></div></div>}
+        {children}
+      </div>
     </div>
   );
 }
