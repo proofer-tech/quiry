@@ -882,6 +882,14 @@
       "x": 4320,
       "y": 0
     },
+    "WorkspaceDowngradePick.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "title": "콘솔 워크스페이스 선택 Partner 끝남 (남길 1개 고르기)",
+      "w": 1440,
+      "x": 6080,
+      "y": 13924
+    },
     "WorkspaceNone.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -905,6 +913,14 @@
       "w": 1440,
       "x": 6080,
       "y": 12944
+    },
+    "WorkspacePickLocked.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "콘솔 워크스페이스 선택 고른 뒤 (잠긴 워크스페이스)",
+      "w": 1440,
+      "x": 7600,
+      "y": 13924
     },
     "WorkspaceStart.dc.html": {
       "expand": "fill",
@@ -989,7 +1005,8 @@
     "n-limit",
     "n-closed",
     "n-import",
-    "n-cmp"
+    "n-cmp",
+    "n-downgrade"
   ],
   "notes": {
     "n-att": {
@@ -1015,6 +1032,14 @@
       "w": 480,
       "x": 440,
       "y": -1200
+    },
+    "n-downgrade": {
+      "fill": "gray",
+      "size": 24,
+      "text": "Partner 끝남, 남길 워크스페이스 고르기 (2026-12-01, 가정 4개 확인, 위젯 숨김 반영)\n- 언제: plan 은 워크스페이스마다 있다. set-plan.sql 로 한 워크스페이스를 free 로 되돌렸는데 그 소유자의 free 워크스페이스가 2개 이상이 되면 시작한다. Partner 워크스페이스는 목록에 넣지 않고 그대로 열린다. 초대받은 워크스페이스는 세지 않는다.\n- 고르기 전: 아무것도 잠그지 않는다(멤버는 평소대로). 소유자는 /console 에 들어오면 이 화면이 먼저 뜨고, 고르기 전에는 자기 free 워크스페이스로 들어가지 못한다. 7일 안에 고르지 않으면 최근 문의가 들어온 1개를 남기고 나머지를 잠근다.\n- 고른 뒤: 나머지는 workspaces.locked_at. 고객 쪽에서는 사라진다: 위젯 로더는 아무것도 띄우지 않고, quiry 앱 서비스 목록과 지난 대화에서도 빠진다. 열려 있던 위젯이나 직접 링크는 \"위젯 열 수 없음\" 화면. 새 문의는 받지 않고 지금까지의 문의와 고객 정보는 그대로 둔다. 콘솔에서는 목록에 \"잠김\", 들어가면 잠금 안내와 내보내기만. 알림 메일과 푸시는 보내지 않는다. 멤버에게도 같은 잠금. Partner 로 다시 바꾸면 바로 풀린다. 남길 것을 바꾸려면 도입 문의(사람이 처리).\n- MCP: 계정 MCP 에 keep_workspace(workspace) 추가, 내 워크스페이스 목록에 locked 와 choose_required 표시. 잠긴 워크스페이스 토큰은 export_workspace, export_contacts_csv 만 되고 나머지는 workspace_locked 로 거절.\n- 이벤트: workspace.keep_required { free_count }, workspace.kept { workspace }, workspace.locked { reason: \"free_limit\" }, workspace.unlocked { reason: \"plan_changed\" }. 고르기와 잠금은 한 트랜잭션.",
+      "w": 1440,
+      "x": 6080,
+      "y": 15004
     },
     "n-import": {
       "fill": "gray",
@@ -1327,7 +1352,9 @@
     "CmpErrorTop.dc.html",
     "CmpErrorFoot.dc.html",
     "CmpWidgetComposer.dc.html",
-    "CmpInboxComposer.dc.html"
+    "CmpInboxComposer.dc.html",
+    "WorkspaceDowngradePick.dc.html",
+    "WorkspacePickLocked.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",

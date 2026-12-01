@@ -133,6 +133,8 @@ python3 design/snapshot/stamp.py --check
 | CompactChannelTalk | 채널톡 이관 페이지 휴대폰(390). ChannelTalkMigrate 를 불러오는 보드 | 같은 페이지 | 같은 주소 |
 | WorkspacePick | 콘솔 워크스페이스 선택(둘 이상일 때) | src/app/console/page.tsx | /console |
 | WorkspaceNone | 들어갈 워크스페이스가 없을 때 | src/app/console/page.tsx | /console |
+| WorkspaceDowngradePick | Partner 가 끝나 소유한 Free 워크스페이스가 2개 이상일 때 남길 1개 고르기 | src/app/console/page.tsx (예정) | /console |
+| WorkspacePickLocked | 고른 뒤 워크스페이스 선택(잠긴 워크스페이스는 내보내기만) | src/app/console/page.tsx (예정) | /console |
 | MobileInstall | 고객 앱 첫 방문. 서비스 주소로 들어온 브라우저 화면 위 설치 안내 시트(안드로이드 설치 버튼, iOS 홈 화면에 추가 3단계. 보드의 platform 값으로 바꿔 봄) | 새로 만듦 | /c/:site (브라우저) |
 | MobileSignedOut | 고객 앱 로그인(로그아웃 상태로 앱을 열었을 때. 하단 탭 없음) | 새로 만듦 | /c/ (로그아웃) |
 | MobileSignInVerify | 고객 앱 로그인 확인 코드 | 새로 만듦 | /c/ (로그인 중) |
