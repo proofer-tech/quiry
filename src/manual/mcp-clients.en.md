@@ -37,6 +37,7 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 | Tokens and apps | `list_api_tokens` `create_api_token` `revoke_api_token` `list_oauth_clients` `create_oauth_client` `revoke_oauth_client` `list_connected_apps` `revoke_connected_app` |
 | My account | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | History and export | `list_events` `export_workspace` `export_contacts_csv` |
+| Import | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
 
 To send a file, upload it first with `upload_attachment`, then add the returned path to `reply` or `add_note`. Up to 5 files per message, 10MB each.
 

@@ -6,6 +6,7 @@ import { registerContactAdmin } from "@/lib/mcp/contact-admin";
 import { registerConversations } from "@/lib/mcp/conversations";
 import { registerEvents } from "@/lib/mcp/events";
 import { registerExport } from "@/lib/mcp/export";
+import { registerImport } from "@/lib/mcp/import";
 import { registerNotifications } from "@/lib/mcp/notifications";
 import { registerWorkspaceSettings } from "@/lib/mcp/workspace-settings";
 import { registerSites } from "@/lib/mcp/sites";
@@ -58,6 +59,7 @@ const handler = createMcpHandler(
     registerAccount(server);
     registerNotifications(server);
     registerExport(server);
+    registerImport(server);
     registerWorkspaceSettings(server);
     registerSites(server);
   },

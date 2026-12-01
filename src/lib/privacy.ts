@@ -4,6 +4,9 @@ import { removeTree } from "./attachment-rules";
 import { RETENTION } from "./legal";
 import { purgeProcessingLog } from "./processing-log";
 import { zipPathOf, zipWriter } from "./zip";
+import { t, type Locale } from "./i18n";
+import { colLabel, IMPORT_COLS, toCsv } from "./import-csv";
+import { purgeStalePlans } from "./import";
 
 // 개인정보 권리 기능의 서버 로직: 고객 삭제, 워크스페이스 삭제, 계정 탈퇴, 내보내기, 자동 파기.
 // 지운 내용은 남기지 않고 deletion_log 에 누가, 언제, 몇 건인지만 남긴다.
@@ -366,24 +369,20 @@ function attachmentFiles(rows: Record<string, unknown>[]): FileRef[] {
   return out;
 }
 
-const csvCell = (v: unknown) => {
-  let s = v == null ? "" : String(v);
-  if (s && "=+-@\t\r".includes(s[0])) s = "'" + s; // 엑셀 수식으로 읽히지 않게
-  return ['"', ",", "\n", "\r"].some((ch) => s.includes(ch)) ? `"${s.replaceAll('"', '""')}"` : s;
-};
-export function contactsCsv(x: { contacts: Record<string, unknown>[]; identities: Record<string, unknown>[] }): string {
+// 고객 CSV: 머리글을 가져오기 템플릿과 같게(워크스페이스 언어) 맞춘다. 내보낸 파일을 고쳐 그대로 다시 가져올 수 있다(뒤의 두 열은 가져올 때 무시한다).
+export function contactsCsv(x: { contacts: Record<string, unknown>[]; identities: Record<string, unknown>[] }, locale: Locale = "ko"): string {
   const by = new Map<string, { email: string[]; phone: string[] }>();
   for (const i of x.identities) {
     const e = by.get(String(i.contact_id)) ?? { email: [], phone: [] };
     (i.kind === "email" ? e.email : e.phone).push(String(i.value));
     by.set(String(i.contact_id), e);
   }
-  const head = ["id", "name", "email", "phone", "external_id", "created_at", "last_seen_at", "memo"];
+  const head = [...IMPORT_COLS.contacts.map((c) => colLabel("contacts", c, locale)), t(locale, "import.col.contacts.createdAt"), t(locale, "import.col.contacts.lastSeenAt")];
   const rows = x.contacts.map((c) => {
     const e = by.get(String(c.id));
-    return [c.id, c.name, e?.email.join(" "), e?.phone.join(" "), c.external_id, c.created_at, c.last_seen_at, c.memo].map(csvCell).join(",");
+    return [c.name, e?.email.join(" "), e?.phone.join(" "), c.external_id, c.memo, c.created_at, c.last_seen_at];
   });
-  return "﻿" + [head.join(","), ...rows].join("\r\n") + "\r\n";
+  return toCsv([head, ...rows]);
 }
 
 // ---- 자동 파기(하루 한 번) ----
@@ -417,6 +416,7 @@ export async function runPurge(): Promise<{ counts: Counts; errors: string[] }> 
     try { await purgeAccount(a.id); add(counts, "accounts", 1); } catch (e) { errors.push(`account ${a.id}: ${(e as Error).message}`); }
   }
   await step("processing_log", purgeProcessingLog);
+  await step("import_plans", purgeStalePlans); // 끝내지 않은 가져오기 계획 파일(개인정보가 든 CSV 내용)
   await logDeletion("purge", null, null, counts);
   return { counts, errors };
 }

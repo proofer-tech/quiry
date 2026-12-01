@@ -1,0 +1,379 @@
+import "server-only";
+import { db, must, rpc } from "./db";
+import { t, type Locale } from "./i18n";
+import { normEmail, normPhone } from "./identity";
+import { isParseError, parseLocalTime, readImport, toCsv, colLabel, type ImportKind, type ParsedFile, type ParsedRow } from "./import-csv";
+
+// 데이터 가져오기 서버 쪽. 미리보기와 반영은 같은 계획(plan)을 쓴다: 파일 전체를 한 번에 읽고 기존 고객 색인과 맞춰 작업(ops)을 만들면,
+// 미리보기는 그 수를 보여 주고 반영은 같은 작업을 조각으로 나눠 cmd_import_chunk 에 넘긴다(한 트랜잭션 단위).
+// 계획은 저장소(attachments 버킷 <ws>/imports/<토큰>.json)에 둔다. 요청 한 번에 끝나지 않는 큰 파일을 조각으로 이어 받기 위해서다.
+// 반영이 끝나거나 취소하면 지우고, 끝내지 않은 것은 파기 크론이 하루 뒤 지운다(privacy.ts runPurge).
+
+export const IMPORT_PERM: Record<ImportKind, string> = { contacts: "contact.edit", conversations: "workspace.settings" };
+export const IMPORT_UNDO_MS = 24 * 3600_000;
+const FREE_LIMIT = 1000;
+const LEN = { name: 100, memo: 4000, external_id: 200, body: 8000 };
+const CHUNK = { contacts: 200, messages: 1000 };
+
+type Idents = { emails: string[]; phones: string[] };
+export type Op =
+  | ({ t: "c_new"; ref: string; name: string | null; memo: string | null; external_id: string | null } & Idents)
+  | ({ t: "c_upd"; id: string; name?: string; memo?: string; external_id?: string } & Idents)
+  | { t: "conv"; contact: string; status: "open" | "closed"; msgs: { s: "contact" | "operator"; k: "message" | "note"; a: string | null; b: string; at: string }[] };
+export type Skip = { row: number; reason: string; cells: string[] };
+export type FirstConv = { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] };
+export type Summary = { first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number };
+export type Plan = { v: 1; kind: ImportKind; file_name: string; header: string[]; skips: Skip[]; chunks: Op[][]; summary: Summary };
+export type PlanFail = { error: "empty" | "missingColumn" | "tooManyRows" | "tooLarge"; message: string };
+
+// ---- 고객 색인 ----
+type Rec = { id: string; name: string | null; memo: string | null; external_id: string | null; email: Set<string>; phone: Set<string>; op?: Extract<Op, { t: "c_new" }>; upd?: Extract<Op, { t: "c_upd" }> };
+class Index {
+  by = new Map<string, Rec>();
+  recs = new Map<string, Rec>();
+  add(r: Rec) {
+    this.recs.set(r.id, r);
+    for (const e of r.email) this.by.set(`e:${e}`, r);
+    for (const p of r.phone) this.by.set(`p:${p}`, r);
+    if (r.external_id) this.by.set(`x:${r.external_id}`, r);
+  }
+  find(i: { emails: string[]; phones: string[]; ext: string | null }): Rec | null {
+    for (const e of i.emails) { const r = this.by.get(`e:${e}`); if (r) return r; }
+    for (const p of i.phones) { const r = this.by.get(`p:${p}`); if (r) return r; }
+    return i.ext ? this.by.get(`x:${i.ext}`) ?? null : null;
+  }
+}
+const batches = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+
+async function loadIndex(ws: string, keys: { emails: string[]; phones: string[]; ext: string[] }): Promise<Index> {
+  const ids = new Set<string>();
+  for (const [kind, vals] of [["email", keys.emails], ["phone", keys.phones]] as const) {
+    for (const b of batches([...new Set(vals)], 150)) {
+      const r = must(await db().from("contact_identities").select("contact_id").eq("workspace_id", ws).eq("kind", kind).in("value", b)) as { contact_id: string }[];
+      r.forEach((x) => ids.add(x.contact_id));
+    }
+  }
+  for (const b of batches([...new Set(keys.ext)], 150)) {
+    const r = must(await db().from("contacts").select("id").eq("workspace_id", ws).is("merged_into", null).in("external_id", b)) as { id: string }[];
+    r.forEach((x) => ids.add(x.id));
+  }
+  const idx = new Index();
+  for (const b of batches([...ids], 150)) {
+    const cs = must(await db().from("contacts").select("id,name,memo,external_id").eq("workspace_id", ws).is("merged_into", null).in("id", b)) as Omit<Rec, "email" | "phone">[];
+    const is = must(await db().from("contact_identities").select("contact_id,kind,value").in("contact_id", cs.map((c) => c.id))) as { contact_id: string; kind: string; value: string }[];
+    for (const c of cs) {
+      const mine = is.filter((x) => x.contact_id === c.id);
+      idx.add({ ...c, email: new Set(mine.filter((x) => x.kind === "email").map((x) => x.value)), phone: new Set(mine.filter((x) => x.kind === "phone").map((x) => x.value)) });
+    }
+  }
+  return idx;
+}
+
+// ---- 줄 검사 ----
+const words = (s: string) => s.split(/\s+/).filter(Boolean);
+type Who = { emails: string[]; phones: string[]; ext: string | null };
+type Bad = { bad: string };
+const isBad = (x: unknown): x is Bad => !!x && typeof x === "object" && "bad" in x;
+
+function whoOf(v: Record<string, string>, L: Locale): Who | Bad {
+  const emails: string[] = [], phones: string[] = [];
+  for (const w of words(v.email ?? "")) { const e = normEmail(w); if (!e) return { bad: t(L, "import.skip.emailFormat", { value: w }) }; emails.push(e); }
+  // 한국 번호(+82)는 국번을 뺀 자리가 8자리 이상이어야 한다(010-123-45 같은 짧은 번호를 거른다)
+  for (const w of words(v.phone ?? "")) { const p = normPhone(w); if (!p || (p.startsWith("+82") && p.length < 11)) return { bad: t(L, "import.skip.phoneFormat", { value: w }) }; phones.push(p); }
+  const ext = (v.external_id ?? "").trim() || null;
+  if (ext && ext.length > LEN.external_id) return { bad: t(L, "import.skip.tooLong", { field: colLabel("contacts", "external_id", L) }) };
+  return { emails: [...new Set(emails)], phones: [...new Set(phones)], ext };
+}
+const hasWho = (w: Who) => !!(w.emails.length || w.phones.length || w.ext);
+
+// 새 고객 작업을 만들고 색인에 가상 고객으로 올린다(같은 파일의 뒤 줄이 같은 고객이면 이 작업에 합친다)
+let refSeq = 0;
+function createContact(idx: Index, w: Who, name: string | null, memo: string | null): Rec {
+  const ref = `n${++refSeq}`;
+  const op: Extract<Op, { t: "c_new" }> = { t: "c_new", ref, name, memo, external_id: w.ext, emails: [...w.emails], phones: [...w.phones] };
+  const r: Rec = { id: ref, name, memo, external_id: w.ext, email: new Set(w.emails), phone: new Set(w.phones), op };
+  idx.add(r);
+  return r;
+}
+
+// 이미 있는 고객(가상 포함)에 줄의 값을 합친다. 바뀐 칸이 없으면 false
+function mergeInto(idx: Index, r: Rec, w: Who, name: string | null, memo: string | null, L: Locale): true | false | Bad {
+  const patch: { name?: string; memo?: string; external_id?: string; emails: string[]; phones: string[] } = { emails: [], phones: [] };
+  if (name && name !== r.name) patch.name = name;
+  if (w.ext && w.ext !== r.external_id) {
+    const other = idx.by.get(`x:${w.ext}`);
+    if (other && other !== r) return { bad: t(L, "import.skip.externalConflict", { value: w.ext }) };
+    patch.external_id = w.ext;
+  }
+  for (const e of w.emails) if (!r.email.has(e) && !idx.by.has(`e:${e}`)) patch.emails.push(e);
+  for (const p of w.phones) if (!r.phone.has(p) && !idx.by.has(`p:${p}`)) patch.phones.push(p);
+  if (memo && !(r.memo ?? "").includes(memo)) {
+    const next = r.memo ? `${r.memo}\n${memo}` : memo;
+    if (next.length > LEN.memo) return { bad: t(L, "import.skip.tooLong", { field: colLabel("contacts", "memo", L) }) };
+    patch.memo = next;
+  }
+  if (!patch.name && !patch.memo && !patch.external_id && !patch.emails.length && !patch.phones.length) return false;
+  if (patch.name) r.name = patch.name;
+  if (patch.memo) r.memo = patch.memo;
+  if (patch.external_id) { r.external_id = patch.external_id; idx.by.set(`x:${patch.external_id}`, r); }
+  for (const e of patch.emails) { r.email.add(e); idx.by.set(`e:${e}`, r); }
+  for (const p of patch.phones) { r.phone.add(p); idx.by.set(`p:${p}`, r); }
+  const o = r.op;
+  if (o) { // 이 파일이 만드는 새 고객: 새 고객 작업에 합친다
+    if (patch.name) o.name = patch.name;
+    if (patch.memo) o.memo = patch.memo;
+    if (patch.external_id) o.external_id = patch.external_id;
+    o.emails.push(...patch.emails); o.phones.push(...patch.phones);
+  } else {
+    const u = (r.upd ??= { t: "c_upd", id: r.id, emails: [], phones: [] });
+    if (patch.name) u.name = patch.name;
+    if (patch.memo) u.memo = patch.memo;
+    if (patch.external_id) u.external_id = patch.external_id;
+    u.emails.push(...patch.emails); u.phones.push(...patch.phones);
+  }
+  return true;
+}
+
+const skipOf = (file: ParsedFile, p: ParsedRow, reason: string): Skip => ({ row: p.row, reason, cells: file.cells.get(p.row) ?? [] });
+
+// ---- 고객 계획 ----
+async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: string): Promise<Plan> {
+  const skips: Skip[] = [], ok: { p: ParsedRow; w: Who }[] = [];
+  for (const p of file.rows) {
+    const w = whoOf(p.v, L);
+    if (isBad(w)) { skips.push(skipOf(file, p, w.bad)); continue; }
+    const name = p.v.name ?? "", memo = p.v.memo ?? "";
+    if (name.length > LEN.name) { skips.push(skipOf(file, p, t(L, "import.skip.tooLong", { field: colLabel("contacts", "name", L) }))); continue; }
+    if (memo.length > LEN.memo) { skips.push(skipOf(file, p, t(L, "import.skip.tooLong", { field: colLabel("contacts", "memo", L) }))); continue; }
+    if (!name && !hasWho(w)) { skips.push(skipOf(file, p, t(L, "import.skip.allEmpty"))); continue; }
+    if (!hasWho(w)) { skips.push(skipOf(file, p, t(L, "import.skip.noKey"))); continue; } // 이름만으로는 같은 고객인지 알 수 없다
+    ok.push({ p, w });
+  }
+  const idx = await loadIndex(ws, { emails: ok.flatMap((x) => x.w.emails), phones: ok.flatMap((x) => x.w.phones), ext: ok.flatMap((x) => x.w.ext ? [x.w.ext] : []) });
+  const order: Rec[] = [], seen = new Set<Rec>();
+  for (const { p, w } of ok) {
+    const name = p.v.name || null, memo = p.v.memo || null;
+    const r = idx.find(w);
+    if (!r) { const c = createContact(idx, w, name, memo); order.push(c); seen.add(c); continue; }
+    const m = mergeInto(idx, r, w, name, memo, L);
+    if (isBad(m)) skips.push(skipOf(file, p, m.bad));
+    else if (m === false && !r.op) skips.push(skipOf(file, p, t(L, "import.skip.unchanged")));
+    if (m === true && !seen.has(r)) { seen.add(r); order.push(r); }
+  }
+  const ops: Op[] = order.map((r) => r.op ?? r.upd!).filter(Boolean);
+  skips.sort((a, b) => a.row - b.row);
+  const nNew = ops.filter((o) => o.t === "c_new").length;
+  const summary: Summary = { kind: "contacts", rows: file.rows.length, new: nNew, updated: ops.length - nNew, skipped: skips.length, locked: await lockedOf(ws, nNew), conversations: 0, messages: 0, contacts_created: nNew };
+  return { v: 1, kind: "contacts", file_name: fileName, header: file.header, skips, chunks: batches(ops, CHUNK.contacts), summary };
+}
+
+// Free 한도(d9b9ee02): 1,000명을 넘는 새 고객은 잠긴 채 들어간다. 병합된 고객은 세지 않는다
+async function lockedOf(ws: string, nNew: number): Promise<number> {
+  if (!nNew) return 0;
+  const w = must(await db().from("workspaces").select("plan").eq("id", ws).maybeSingle()) as { plan: string | null } | null;
+  if (w?.plan !== "free") return 0;
+  const r = await db().from("contacts").select("id", { count: "exact", head: true }).eq("workspace_id", ws).is("merged_into", null);
+  return Math.max(0, nNew - Math.max(0, FREE_LIMIT - (r.count ?? 0)));
+}
+
+// ---- 대화 기록 계획 ----
+const nrm = (s: string) => s.toLowerCase().replace(/[\s_\-()]/g, "");
+const labelSet = (key: string, extra: string[]) => new Set([...["ko", "en"].map((l) => nrm(t(l as Locale, key))), ...extra]);
+const SENDER = { contact: labelSet("import.sender.contact", ["customer", "contact", "visitor"]), operator: labelSet("import.sender.operator", ["agent", "staff", "admin"]), note: labelSet("import.sender.note", ["note", "memo", "internal"]) };
+const STATUS = { open: labelSet("import.status.open", ["open", "opened", "active"]), closed: labelSet("import.status.closed", ["closed", "close", "done", "resolved"]) };
+
+async function operatorsOf(ws: string): Promise<Map<string, string>> {
+  const ms = must(await db().from("memberships").select("account_id").eq("workspace_id", ws).eq("status", "active")) as { account_id: string }[];
+  const m = new Map<string, string>();
+  if (!ms.length) return m;
+  const as = must(await db().from("accounts").select("id,name").in("id", ms.map((x) => x.account_id))) as { id: string; name: string | null }[];
+  for (const a of as) if (a.name) m.set(nrm(a.name), a.id);
+  return m;
+}
+
+async function planConversations(ws: string, file: ParsedFile, L: Locale, fileName: string, tz: string): Promise<Plan> {
+  type Line = { p: ParsedRow; w: Who; s: "contact" | "operator" | "note"; at: string; body: string; status: "open" | "closed" | null };
+  const skips: Skip[] = [], groups = new Map<string, Line[]>();
+  for (const p of file.rows) {
+    const key = p.v.conv ?? "";
+    if (!key) { skips.push(skipOf(file, p, t(L, "import.skip.noConv"))); continue; }
+    const w = whoOf(p.v, L);
+    if (isBad(w)) { skips.push(skipOf(file, p, w.bad)); continue; }
+    const sn = nrm(p.v.sender ?? "");
+    const s = SENDER.contact.has(sn) ? "contact" : SENDER.operator.has(sn) ? "operator" : SENDER.note.has(sn) ? "note" : null;
+    if (!s) { skips.push(skipOf(file, p, t(L, "import.skip.sender", { value: p.v.sender ?? "" }))); continue; }
+    const at = parseLocalTime(p.v.at ?? "", tz);
+    if (!at) { skips.push(skipOf(file, p, t(L, "import.skip.time", { value: p.v.at ?? "" }))); continue; }
+    const body = p.v.body ?? "";
+    if (!body) { skips.push(skipOf(file, p, t(L, "import.skip.bodyEmpty"))); continue; }
+    if (body.length > LEN.body) { skips.push(skipOf(file, p, t(L, "import.skip.tooLong", { field: colLabel("conversations", "body", L) }))); continue; }
+    const st = (p.v.status ?? "").trim();
+    const status = !st ? null : STATUS.open.has(nrm(st)) ? "open" : STATUS.closed.has(nrm(st)) ? "closed" : "bad";
+    if (status === "bad") { skips.push(skipOf(file, p, t(L, "import.skip.status", { value: st }))); continue; }
+    (groups.get(key) ?? groups.set(key, []).get(key)!).push({ p, w, s, at, body, status });
+  }
+  // 고객: 대화마다 처음으로 고객 값이 있는 줄의 값. 값이 하나도 없는 대화는 통째로 건너뛴다
+  const whoOfGroup = new Map<string, Who>();
+  for (const [k, ls] of groups) { const w = ls.map((l) => l.w).find(hasWho); if (w) whoOfGroup.set(k, w); }
+  for (const [k, ls] of groups) if (!whoOfGroup.has(k)) { ls.forEach((l) => skips.push(skipOf(file, l.p, t(L, "import.skip.noCustomer")))); groups.delete(k); }
+  const all = [...whoOfGroup.values()];
+  const idx = await loadIndex(ws, { emails: all.flatMap((w) => w.emails), phones: all.flatMap((w) => w.phones), ext: all.flatMap((w) => w.ext ? [w.ext] : []) });
+  const ops = await operatorsOf(ws);
+  type Unit = Op[];
+  const units: Unit[] = [], unitOf = new Map<string, Unit>();
+  let nConv = 0, nMsg = 0, created = 0;
+  for (const [k, ls] of groups) {
+    const w = whoOfGroup.get(k)!;
+    let r = idx.find(w);
+    if (!r) { r = createContact(idx, w, null, null); created++; const u: Unit = [r.op!]; units.push(u); unitOf.set(r.id, u); }
+    const sorted = [...ls].sort((a, b) => a.at.localeCompare(b.at));
+    const msgs = sorted.map((l) => ({
+      s: l.s === "contact" ? "contact" as const : "operator" as const, k: l.s === "note" ? "note" as const : "message" as const,
+      a: l.s === "contact" ? null : ops.get(nrm(l.p.v.operator ?? "")) ?? null, b: l.body, at: l.at,
+    }));
+    const status = ls.map((l) => l.status).find(Boolean) ?? "open";
+    const conv: Op = { t: "conv", contact: r.id, status, msgs };
+    const u = unitOf.get(r.id) ?? (units.push([]), units[units.length - 1]);
+    unitOf.set(r.id, u); u.push(conv);
+    nConv++; nMsg += msgs.length;
+  }
+  // 첫 대화 미리 보기(열이 제대로 읽혔는지 확인용), 잠기는 새 고객의 대화 수
+  const fmtAt = (iso: string) => new Intl.DateTimeFormat(L === "en" ? "en-US" : "ko-KR", { timeZone: tz, month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+  const [fk, fls] = [...groups.entries()][0] ?? [];
+  let first: FirstConv | undefined;
+  if (fk !== undefined) {
+    const fr = idx.find(whoOfGroup.get(fk)!);
+    const sorted = [...fls].sort((a, b) => a.at.localeCompare(b.at));
+    first = {
+      conv: fk, name: fr?.name || [...(fr?.email ?? [])][0] || [...(fr?.phone ?? [])][0] || fr?.external_id || "",
+      status: t(L, `import.status.${fls.map((l) => l.status).find(Boolean) ?? "closed"}`),
+      msgs: sorted.slice(0, 3).map((l) => ({ who: l.s === "contact" ? t(L, "import.sender.contact") : l.s === "note" ? t(L, "import.sender.note") : l.p.v.operator || t(L, "import.sender.operator"), at: fmtAt(l.at), body: l.body.replace(/\s+/g, " ").slice(0, 80) })),
+    };
+  }
+  const lockedN = await lockedOf(ws, created);
+  const newRefs = units.map((u) => u[0]).filter((o): o is Extract<Op, { t: "c_new" }> => o.t === "c_new").map((o) => o.ref);
+  const lockedRefs = new Set(newRefs.slice(newRefs.length - lockedN));
+  const lockedConvs = units.filter((u) => u[0].t === "c_new" && lockedRefs.has((u[0] as Extract<Op, { t: "c_new" }>).ref)).reduce((n, u) => n + u.filter((o) => o.t === "conv").length, 0);
+  // 새 고객 작업과 그 고객의 대화는 같은 조각에 둔다(참조가 조각을 넘지 못한다)
+  const chunks: Op[][] = [];
+  let cur: Op[] = [], curMsgs = 0;
+  for (const u of units) {
+    const n = u.reduce((s, o) => s + (o.t === "conv" ? o.msgs.length : 0), 0);
+    if (cur.length && curMsgs + n > CHUNK.messages) { chunks.push(cur); cur = []; curMsgs = 0; }
+    cur.push(...u); curMsgs += n;
+  }
+  if (cur.length) chunks.push(cur);
+  skips.sort((a, b) => a.row - b.row);
+  const summary: Summary = { kind: "conversations", rows: file.rows.length, new: nConv, updated: 0, skipped: skips.length, locked: lockedN, locked_conversations: lockedConvs, first, conversations: nConv, messages: nMsg, contacts_created: created };
+  return { v: 1, kind: "conversations", file_name: fileName, header: file.header, skips, chunks, summary };
+}
+
+// 파일 -> 계획. 오류는 머리글이나 크기 같은 파일 전체 문제(사람이 파일을 고쳐 다시 올린다)
+export async function buildPlan(ws: string, kind: ImportKind, text: string, L: Locale, fileName = "", tz = "Asia/Seoul"): Promise<Plan | PlanFail> {
+  const file = readImport(kind, text);
+  if (isParseError(file)) {
+    return { error: file.error, message: t(L, `import.err.${file.error}`, { columns: file.columns ?? "", limit: String(file.limit ?? "") }) };
+  }
+  return kind === "contacts" ? planContacts(ws, file, L, fileName) : planConversations(ws, file, L, fileName, tz);
+}
+export const isFail = (x: Plan | PlanFail): x is PlanFail => "error" in x;
+
+// 템플릿과 내보내기 머리글의 언어: 워크스페이스 위젯 언어(en 이면 영어, 그 밖에는 ko)
+export async function importLocale(ws: string): Promise<Locale> {
+  const w = must(await db().from("workspaces").select("widget_locale").eq("id", ws).maybeSingle()) as { widget_locale: string | null } | null;
+  return w?.widget_locale === "en" ? "en" : "ko";
+}
+
+export async function workspaceTz(ws: string): Promise<string> {
+  const w = must(await db().from("workspaces").select("business_hours").eq("id", ws).maybeSingle()) as { business_hours: { tz?: string } | null } | null;
+  return w?.business_hours?.tz || "Asia/Seoul";
+}
+
+// 건너뛴 줄 CSV: 원래 열 + "건너뛴 이유". 내보내기와 같은 csvCell 규칙(엑셀 수식 막기)
+export function skipsCsv(plan: Pick<Plan, "header" | "skips">, L: Locale): string {
+  return toCsv([[...plan.header, t(L, "import.skipReasonCol")], ...plan.skips.map((s) => [...s.cells, s.reason])]);
+}
+
+// ---- 저장소의 계획 ----
+const planPath = (ws: string, token: string) => `${ws}/imports/${token}.json`;
+export const tokenOk = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/.test(v);
+
+export async function savePlan(ws: string, token: string, plan: Plan) {
+  const r = await db().storage.from("attachments").upload(planPath(ws, token), Buffer.from(JSON.stringify(plan)), { contentType: "application/json", upsert: false });
+  if (r.error) throw new Error(`import plan: ${r.error.message}`);
+}
+export async function loadPlan(ws: string, token: string): Promise<Plan | null> {
+  const r = await db().storage.from("attachments").download(planPath(ws, token));
+  if (r.error || !r.data) return null;
+  return JSON.parse(await r.data.text()) as Plan;
+}
+export async function dropPlan(ws: string, token: string) {
+  await db().storage.from("attachments").remove([planPath(ws, token)]);
+}
+
+// import.previewed: 개인정보 없이 수만 남긴다(미리보기는 상태를 바꾸지 않아 이벤트만 쓴다)
+export async function emitPreviewed(ws: string, actor: { type: string; id: string }, via: "console" | "mcp", s: Summary) {
+  await rpc("emit_event", { p_ws: ws, p_type: "import.previewed", p_agg_type: "workspace", p_agg_id: ws, p_actor: actor,
+    p_payload: { kind: s.kind, via, rows: s.rows, new: s.new, updated: s.updated, skipped: s.skipped, locked: s.locked, visibility: "internal" } });
+}
+
+// ---- 반영 ----
+export type ApplyStep = { import_id: string; n: number; total: number; done: boolean; counts?: Record<string, number> };
+
+// 조각 n(0부터)을 반영한다. 0번이면 가져오기를 시작하고(import_id 발급), 마지막 조각이면 끝낸다(import.applied)
+export async function applyChunk(a: { ws: string; account: string; via: "console" | "mcp"; plan: Plan; importId: string | null; n: number }): Promise<ApplyStep> {
+  const total = Math.max(a.plan.chunks.length, 1);
+  let id = a.importId;
+  if (a.n === 0 && !id) id = await rpc<string>("cmd_import_begin", { p_account: a.account, p_ws: a.ws, p_kind: a.plan.kind, p_file: a.plan.file_name, p_via: a.via });
+  if (!id) throw new Error("import_not_found");
+  await rpc("cmd_import_chunk", { p_account: a.account, p_import: id, p_chunk: a.n, p_ops: a.plan.chunks[a.n] ?? [] });
+  const done = a.n >= total - 1;
+  let counts: Record<string, number> | undefined;
+  if (done) {
+    try { counts = await rpc<Record<string, number>>("cmd_import_finish", { p_account: a.account, p_import: id, p_skipped: a.plan.skips.length }); }
+    catch (e) { // 마지막 조각을 다시 보낸 경우: 이미 끝난 가져오기의 결과를 돌려준다
+      if ((e as Error).message !== "import_not_running") throw e;
+      counts = (await belongsTo(a.ws, id))?.counts;
+    }
+  }
+  return { import_id: id, n: a.n, total, done, counts };
+}
+
+// 한 번에 끝까지(MCP). 사람 화면은 조각마다 요청한다
+export async function applyAll(ws: string, account: string, via: "console" | "mcp", plan: Plan): Promise<Record<string, number>> {
+  let id: string | null = null, last: ApplyStep | null = null;
+  for (let n = 0; n < Math.max(plan.chunks.length, 1); n++) { last = await applyChunk({ ws, account, via, plan, importId: id, n }); id = last.import_id; }
+  return { ...(last!.counts ?? {}), import_id: id } as unknown as Record<string, number>;
+}
+
+export async function belongsTo(ws: string, importId: string) {
+  return must(await db().from("imports").select("id,kind,status,counts,created_at,applied_at").eq("id", importId).eq("workspace_id", ws).maybeSingle()) as
+    { id: string; kind: ImportKind; status: string; counts: Record<string, number>; created_at: string; applied_at: string | null } | null;
+}
+
+export async function undoImport(ws: string, account: string, importId: string) {
+  return rpc<Record<string, number>>("cmd_import_undo", { p_account: account, p_import: importId });
+}
+
+// 설정 화면의 "최근 가져오기"
+export type RecentImport = { id: string; kind: ImportKind; counts: Record<string, number>; at: string; undoable: boolean };
+export async function recentImport(ws: string): Promise<RecentImport | null> {
+  const r = must(await db().from("imports").select("id,kind,counts,applied_at,created_at").eq("workspace_id", ws).eq("status", "applied").order("created_at", { ascending: false }).limit(1)) as
+    { id: string; kind: ImportKind; counts: Record<string, number>; applied_at: string | null; created_at: string }[];
+  const x = r[0];
+  if (!x) return null;
+  const at = x.applied_at ?? x.created_at;
+  return { id: x.id, kind: x.kind, counts: x.counts, at, undoable: Date.now() - Date.parse(at) < IMPORT_UNDO_MS };
+}
+
+// 끝내지 않은 계획 파일을 하루 뒤 지운다(파기 크론). 지운 수를 돌려준다
+export async function purgeStalePlans(): Promise<number> {
+  let n = 0;
+  const top = await db().storage.from("attachments").list("", { limit: 1000 });
+  for (const d of (top.data ?? []).filter((x) => !x.id)) {
+    const l = await db().storage.from("attachments").list(`${d.name}/imports`, { limit: 1000 });
+    const old = (l.data ?? []).filter((f) => f.id && Date.now() - Date.parse(f.created_at ?? "") > 24 * 3600_000).map((f) => `${d.name}/imports/${f.name}`);
+    if (old.length) { await db().storage.from("attachments").remove(old); n += old.length; }
+  }
+  return n;
+}

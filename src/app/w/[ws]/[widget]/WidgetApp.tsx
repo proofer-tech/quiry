@@ -141,6 +141,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
   const [convs, setConvs] = useState<Conv[]>([]);
   const [view, setView] = useState<View>({ name: "home" });
   const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [imported, setImported] = useState(false); // 데이터 가져오기로 옮겨 온 대화
   const [convLoading, setConvLoading] = useState(false);
   const [ops, setOps] = useState<Op[]>([]);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -187,7 +188,8 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
   }, [api]);
 
   const loadConv = useCallback(async (id: string) => {
-    const r = await api<{ messages: Msg[]; operators: Op[] }>("conversation", undefined, `?id=${id}`);
+    const r = await api<{ messages: Msg[]; operators: Op[]; conversation?: { import_id?: string | null } }>("conversation", undefined, `?id=${id}`);
+    setImported(!!r.conversation?.import_id);
     setMsgs(r.messages);
     setOps(r.operators);
     return r.messages;
@@ -307,7 +309,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
   const sentConv = useRef<string | null>(null);
   const openConv = (id: string | null) => {
     sentConv.current = null; setConvSeq((n) => n + 1);
-    setMsgs([]); setOps([]); setView({ name: "conv", id });
+    setMsgs([]); setOps([]); setImported(false); setView({ name: "conv", id });
     if (id) { setConvLoading(true); loadConv(id).catch((e) => setView(String(e?.message).includes("conversation_not_found") ? { name: "gone" } : { name: "home" })).finally(() => setConvLoading(false)); }
   };
   // 열쇠(quiry_key)가 있으면 서버가 확인한다: 맞으면 이 기기를 그 연락처에 붙여 열고, 만료면 이메일을 채운 확인 화면으로, 틀리면 홈에 머문다
@@ -474,7 +476,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
       {view.name === "conv" && (
         <Conversation
           key={convSeq}
-          theme={theme} faq={faq} intro={intro} id={view.id} loading={convLoading} msgs={msgs} ops={ops} identities={identities} status={status} preview={preview}
+          theme={theme} faq={faq} intro={intro} id={view.id} loading={convLoading} msgs={msgs} imported={imported} ops={ops} identities={identities} status={status} preview={preview}
           onBack={() => { setView(app ? { name: "home" } : ongoing.length > 1 || closed.length ? { name: "list" } : { name: "home" }); refreshList().catch(() => {}); }} onClose={close} app={!!app}
           offline={offline}
           sign={async (path) => (await api<{ url: string }>("attachment-url", { conversation_id: view.id, path })).url}
@@ -610,7 +612,7 @@ function Bar({ title, sub, onBack, onClose, preview, back }: { title: string; su
 }
 
 function Conversation(p: {
-  theme: Theme; faq: Faq; intro?: { title: string; body: string } | null; id: string | null; loading?: boolean; msgs: Msg[]; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
+  theme: Theme; faq: Faq; intro?: { title: string; body: string } | null; id: string | null; loading?: boolean; msgs: Msg[]; imported?: boolean; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
   onBack: () => void; onClose: () => void; app?: boolean; offline?: boolean; send: (body: string, faq: number | undefined, files: File[], key: string) => Promise<{ message_id?: string }>; typing: (on: boolean) => void; sign: (path: string) => Promise<string>;
   addIdentity: (kind: string, value: string) => Promise<{ needs_verification: boolean }>;
 }) {
@@ -679,6 +681,7 @@ function Conversation(p: {
   const faqOn = fresh && !pick && p.faq.length > 0;
   let lastDay = "";
   const rows: ReactNode[] = [];
+  if (p.imported) rows.push(<div className="qw-marker" key="imported">{t("import.marker")}</div>);
   const firstContact = all.find((x) => x.sender_type === "contact" && !faqOf(x));
   let grp: { me: boolean; sid: string | null; msgs: Row[] } | null = null;
   const flush = () => {

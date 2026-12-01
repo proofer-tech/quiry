@@ -209,6 +209,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
 
       <div className="q-thread" ref={stick.ref}>
         {!c.has_full_history && <p className="q-note">{t("console.conversation.noEarlierMessages")}</p>}
+        {(c as { import_id?: string | null }).import_id && <div className="q-marker sep">{t("import.marker")}</div>}
         {items.map((it) => {
           if (it.t === "sep") return <div key={it.key} className="q-marker sep">{it.day}</div>;
           if (it.t === "notice") return <div key={it.key} className="q-marker"><Icon name="mail" />{t("console.conversation.noticeSent", { kind: t(`console.conversation.noticeKind.${NOTICE_KIND[it.kind] ?? "email"}`) })} · <time dateTime={it.at} title={fmtFull(it.at, locale)}>{fmtTime(it.at, locale)}</time></div>;

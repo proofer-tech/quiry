@@ -1,0 +1,124 @@
+import { NextResponse } from "next/server";
+import { gunzipSync } from "node:zlib";
+import { requireAccount, Forbidden, assertCan, type ConsoleCtx } from "@/lib/console-auth";
+import { logProcessing } from "@/lib/processing-log";
+import { decodeCsv, IMPORT_LIMITS, templateCsv, type ImportKind } from "@/lib/import-csv";
+import {
+  applyChunk, belongsTo, buildPlan, dropPlan, emitPreviewed, importLocale, IMPORT_PERM, isFail, loadPlan, savePlan, skipsCsv, tokenOk, undoImport, workspaceTz,
+} from "@/lib/import";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const kindOf = (v: unknown): ImportKind | null => (v === "contacts" || v === "conversations" ? v : null);
+const csvHeaders = (name: string) => ({ "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${name}"`, "cache-control": "no-store" });
+const SKIP_SHOWN = 50;
+
+// 가져오기(콘솔). 고객은 contact.edit, 대화 기록은 workspace.settings 권한(콘솔 권한 키와 같다).
+// GET ?template=<종류> 템플릿, GET ?skips=<토큰> 건너뛸 줄 CSV
+// POST ?action=preview&kind=<종류> (본문: 파일 바이트, x-gzip: 1 이면 gzip)  -> 미리보기와 계획 토큰. DB 에 쓰지 않는다
+// POST ?action=apply (본문 JSON {token, n, import_id})  -> 조각 n 반영. 마지막 조각이면 끝낸다
+// POST ?action=undo {import_id}, POST ?action=cancel {token}
+async function guard(params: Promise<{ ws: string }>, kind: ImportKind | null): Promise<ConsoleCtx | Response> {
+  const { ws } = await params;
+  const ctx = await requireAccount(ws);
+  if (!kind) return NextResponse.json({ error: "bad_request" }, { status: 400 });
+  try { assertCan(ctx, IMPORT_PERM[kind]); } catch (e) { if (e instanceof Forbidden) return NextResponse.json({ error: "forbidden" }, { status: 403 }); throw e; }
+  if (ctx.workspace.deleted_at) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  return ctx;
+}
+
+export async function GET(req: Request, { params }: { params: Promise<{ ws: string }> }) {
+  const q = new URL(req.url).searchParams;
+  const tpl = kindOf(q.get("template"));
+  if (tpl) {
+    const ctx = await guard(params, tpl);
+    if (ctx instanceof Response) return ctx;
+    return new NextResponse(templateCsv(tpl, await importLocale(ctx.workspace.id)), { headers: csvHeaders(`${ctx.workspace.slug}-import-${tpl}.csv`) });
+  }
+  const token = q.get("skips");
+  if (!tokenOk(token)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
+  const { ws } = await params;
+  const ctx0 = await requireAccount(ws);
+  const plan = await loadPlan(ctx0.workspace.id, token);
+  if (!plan) return NextResponse.json({ error: "plan_gone" }, { status: 410 });
+  const ctx = await guard(params, plan.kind);
+  if (ctx instanceof Response) return ctx;
+  return new NextResponse(skipsCsv(plan, ctx.locale), { headers: csvHeaders(`${ctx.workspace.slug}-import-skipped.csv`) });
+}
+
+export async function POST(req: Request, { params }: { params: Promise<{ ws: string }> }) {
+  try {
+    const q = new URL(req.url).searchParams;
+    const action = q.get("action");
+    if (action === "preview") {
+      const kind = kindOf(q.get("kind"));
+      const ctx = await guard(params, kind);
+      if (ctx instanceof Response) return ctx;
+      let buf = Buffer.from(await req.arrayBuffer());
+      if (req.headers.get("x-gzip") === "1") {
+        try { buf = gunzipSync(buf, { maxOutputLength: IMPORT_LIMITS.bytes + 1 }); } catch { return NextResponse.json({ error: "too_large" }, { status: 413 }); }
+      }
+      if (buf.length > IMPORT_LIMITS.bytes) return NextResponse.json({ error: "too_large" }, { status: 413 });
+      const wsId = ctx.workspace.id;
+      const plan = await buildPlan(wsId, kind!, decodeCsv(buf), ctx.locale, (q.get("name") ?? "").slice(0, 200), await workspaceTz(wsId));
+      if (isFail(plan)) return NextResponse.json({ error: plan.error, message: plan.message }, { status: 422 });
+      const token = crypto.randomUUID();
+      await savePlan(wsId, token, plan);
+      await emitPreviewed(wsId, { type: "operator", id: ctx.account.id }, "console", plan.summary);
+      return NextResponse.json({
+        token, file_name: plan.file_name, summary: plan.summary, chunks: plan.chunks.length,
+        skips: plan.skips.slice(0, SKIP_SHOWN).map((s) => ({ row: s.row, reason: s.reason })),
+      });
+    }
+    const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    if (action === "apply" || action === "cancel") {
+      const { ws } = await params;
+      const wsCtx = await requireAccount(ws);
+      if (!tokenOk(b.token)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
+      const plan = await loadPlan(wsCtx.workspace.id, b.token);
+      if (!plan) return NextResponse.json({ error: "plan_gone" }, { status: 410 });
+      const ctx = await guard(params, plan.kind);
+      if (ctx instanceof Response) return ctx;
+      if (action === "cancel") { await dropPlan(ctx.workspace.id, b.token); return NextResponse.json({ ok: true }); }
+      const n = Number(b.n);
+      if (!Number.isInteger(n) || n < 0 || n >= Math.max(plan.chunks.length, 1)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
+      let importId: string | null = null;
+      if (b.import_id !== undefined && b.import_id !== null) {
+        if (!tokenOk(b.import_id)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
+        const imp = await belongsTo(ctx.workspace.id, b.import_id);
+        if (!imp || imp.kind !== plan.kind) return NextResponse.json({ error: "not_found" }, { status: 404 });
+        importId = imp.id;
+      } else if (n > 0) return NextResponse.json({ error: "bad_request" }, { status: 400 });
+      const step = await applyChunk({ ws: ctx.workspace.id, account: ctx.account.id, via: "console", plan, importId, n });
+      if (step.done) {
+        await dropPlan(ctx.workspace.id, b.token);
+        await logProcessing(ctx, "contact.edit", { type: "import", id: step.import_id }, { import: plan.kind, ...(step.counts ?? {}) });
+      }
+      return NextResponse.json(step);
+    }
+    if (action === "undo") {
+      const { ws } = await params;
+      const wsCtx = await requireAccount(ws);
+      if (!tokenOk(b.import_id)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
+      const imp = await belongsTo(wsCtx.workspace.id, b.import_id);
+      if (!imp) return NextResponse.json({ error: "not_found" }, { status: 404 });
+      const ctx = await guard(params, imp.kind);
+      if (ctx instanceof Response) return ctx;
+      const r = await undoImport(ctx.workspace.id, ctx.account.id, imp.id);
+      await logProcessing(ctx, "contact.edit", { type: "import", id: imp.id }, { undo: imp.kind, ...r });
+      return NextResponse.json({ ok: true, ...r });
+    }
+    return NextResponse.json({ error: "bad_request" }, { status: 400 });
+  } catch (e) {
+    if (e instanceof Forbidden) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    const msg = (e as Error).message ?? "";
+    if (msg.startsWith("forbidden:")) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    if (msg === "import_undo_expired") return NextResponse.json({ error: "undo_expired" }, { status: 409 });
+    if (msg === "import_already_undone") return NextResponse.json({ error: "undo_done" }, { status: 409 });
+    if (msg === "import_chunk_order" || msg === "import_not_running") return NextResponse.json({ error: "order" }, { status: 409 });
+    if (msg === "NEXT_REDIRECT" || (e as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+    console.error("import failed", { code: (e as { code?: string }).code, msg });
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
+  }
+}

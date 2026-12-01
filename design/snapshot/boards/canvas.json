@@ -169,6 +169,14 @@
       "x": 3040,
       "y": 3644
     },
+    "ConsoleInboxClosed.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "콘솔 받은 문의 종료된 문의 (입력창 위 안내, 다시 열기)",
+      "w": 1440,
+      "x": 12780,
+      "y": 3644
+    },
     "ConsoleInboxLink.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -412,10 +420,26 @@
     },
     "SettingsGeneral.dc.html": {
       "expand": "fill",
-      "h": 1900,
+      "h": 2220,
       "title": "콘솔 설정 워크스페이스 기본",
       "w": 1440,
       "x": 0,
+      "y": 6484
+    },
+    "SettingsImportConvPreview.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "title": "콘솔 설정 데이터 가져오기 미리보기 (대화 기록)",
+      "w": 1440,
+      "x": 28880,
+      "y": 6484
+    },
+    "SettingsImportPreview.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "title": "콘솔 설정 데이터 가져오기 미리보기 (고객)",
+      "w": 1440,
+      "x": 27360,
       "y": 6484
     },
     "SettingsLegal.dc.html": {
@@ -452,7 +476,7 @@
     },
     "SettingsProfile.dc.html": {
       "expand": "fill",
-      "h": 1060,
+      "h": 1110,
       "title": "콘솔 설정 내 정보",
       "w": 1440,
       "x": 22800,
@@ -850,7 +874,9 @@
     "n-att",
     "n-wmi",
     "n-kit",
-    "n-limit"
+    "n-limit",
+    "n-closed",
+    "n-import"
   ],
   "notes": {
     "n-att": {
@@ -860,6 +886,22 @@
       "w": 460,
       "x": 11720,
       "y": 3644
+    },
+    "n-closed": {
+      "fill": "gray",
+      "size": 24,
+      "text": "종료된 문의 (확정 2026-12-01)\n- 종료된 문의도 답장과 내부 메모를 쓸 수 있다. 입력창 위에 한 줄 안내: 답장 탭 \"종료된 문의예요. 답장을 보내면 다시 열려요.\", 내부 메모 탭 \"종료된 문의예요. 메모는 종료된 채로 남겨요.\"\n- 운영자가 답장하면 문의가 다시 열린다(conversation.reopened, 고객이 보낼 때와 같다). 내부 메모는 다시 열지 않는다.\n- 보내기 버튼: 입력이 비어 있으면 흐린 모양(aria-disabled)이지만 눌린다. 누르면 입력창에 커서를 옮기고 버튼 위에 \"내용을 입력해 주세요\" 툴팁을 2초 띄운다. 콘솔, 위젯, quiry 앱 모두(채팅 공통 모듈). MCP 는 빈 본문 거절 문구를 같은 뜻으로.\n- MCP: reply 는 종료된 문의를 다시 열고, add_note 는 그대로 둔다. 같은 이벤트.",
+      "w": 460,
+      "x": 14300,
+      "y": 3644
+    },
+    "n-import": {
+      "fill": "gray",
+      "size": 24,
+      "text": "데이터 가져오기 (확정 2026-12-01)\n- 자리: 설정 > 기본의 \"데이터 가져오기\"(내보내기 위). 고객과 대화 기록을 따로 가져온다. 고객만 가져와도 된다.\n- 대화 기록 미리보기(보드 \"미리보기 (대화 기록)\"): 대화, 메시지, 새 고객, 건너뛸 줄 수, 첫 대화 미리 보기(보낸 사람, 시각, 내용이 제대로 읽혔는지 확인), 잠기는 고객과 대화 수, 건너뛸 줄. \"대화 N개 가져오기\".\n- 템플릿(CSV, UTF-8 BOM, 엑셀에서 바로 열림, 머리글은 워크스페이스 언어, 업로드는 한글과 영어 머리글 둘 다 받음). 예시 두 줄은 \"(예시)\"로 시작하고 가져올 때 건너뛴다.\n  고객: 이름, 이메일, 휴대폰, 외부 ID, 메모 (이메일, 휴대폰은 여러 개면 공백으로)\n  대화 기록: 대화 번호, 고객 이메일(또는 휴대폰, 외부 ID), 보낸 사람(고객/운영자/메모), 운영자 이름, 보낸 시각(2026-11-27 13:52), 내용, 상태(진행 중/종료, 대화의 첫 줄만). 메시지 한 줄씩, 같은 대화 번호끼리 묶는다. 상태가 비어 있으면 종료로 들어간다. 운영자 이름이 멤버 이름과 같으면 그 멤버로, 다르면 이름만 남긴다. 잠긴 고객의 대화는 함께 잠긴다.\n- 업로드: UTF-8 과 엑셀 한국어 기본 저장(CP949) 둘 다 읽는다. 파일 10MB, 고객 1만 줄, 메시지 5만 줄까지.\n- 올리면 바로 넣지 않고 미리보기: 새 고객, 바뀌는 고객, 건너뛸 줄(이유, 줄 번호), 건너뛸 줄 CSV 받기. \"N명 가져오기\"를 눌러야 들어간다.\n- 같은 고객: 이메일, 휴대폰, 외부 ID 중 하나가 같으면. 파일에 값이 있는 칸만 바꾸고 메모는 덧붙인다. 대화 기록의 고객이 없으면 새 고객으로 만든다.\n- Free 한도: 넘는 고객은 잠긴 채로 들어간다(미리보기에 수 표시).\n- 가져온 고객과 대화에는 알림을 보내지 않는다(고객, 운영자 모두). 가져온 대화는 고객 위젯과 quiry 앱에도 보인다. 고객이 그 이메일(또는 휴대폰)을 확인하면 지금의 \"문의 모아 오기\"처럼 예전 대화가 내 문의에 함께 뜬다(확인 전에는 안 보임). 대화 첫 줄 위에 \"가져온 대화\" 표시.\n- 되돌리기: 가져오기 한 번 단위로 24시간 안에(그 뒤 바뀐 값은 남긴다).\n- 엑셀 수식 막기: 내보내기와 같은 규칙. 내보내기 CSV 의 머리글을 템플릿과 같게 맞춰 내보내기, 고쳐서 다시 가져오기가 되게.\n- MCP: get_import_template, import_contacts_csv / import_conversations_csv(dry_run 이 미리보기, apply 가 반영), undo_import. 같은 한도와 같은 오류 문구.\n- 이벤트: import.previewed, import.applied(종류, 새로/바뀜/건너뜀 수), import.undone. 가져온 contact.created, message.created 는 payload 에 imported: true, 알림 소비자는 건너뛴다.",
+      "w": 520,
+      "x": 30400,
+      "y": 6484
     },
     "n-kit": {
       "fill": "gray",
@@ -1145,7 +1187,10 @@
     "ConsoleInboxMotion.dc.html",
     "WorkspacePickLimit.dc.html",
     "ConsoleInboxLocked.dc.html",
-    "ConsoleContactsLocked.dc.html"
+    "ConsoleContactsLocked.dc.html",
+    "ConsoleInboxClosed.dc.html",
+    "SettingsImportPreview.dc.html",
+    "SettingsImportConvPreview.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",

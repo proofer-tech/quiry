@@ -37,6 +37,7 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 | 토큰과 앱 | `list_api_tokens` `create_api_token` `revoke_api_token` `list_oauth_clients` `create_oauth_client` `revoke_oauth_client` `list_connected_apps` `revoke_connected_app` |
 | 내 계정 | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | 기록과 내보내기 | `list_events` `export_workspace` `export_contacts_csv` |
+| 가져오기 | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
 
 파일을 보낼 때는 `upload_attachment`로 먼저 올리고, 받은 경로를 `reply`나 `add_note`에 붙여요. 한 메시지에 5개, 파일 하나에 10MB까지예요.
 

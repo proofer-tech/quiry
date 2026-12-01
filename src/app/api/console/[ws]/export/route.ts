@@ -4,6 +4,7 @@ import { audit } from "@/lib/settings";
 import { logProcessing } from "@/lib/processing-log";
 import { attachmentPathOk } from "@/lib/attachment-rules";
 import { signAttachmentUrl } from "@/lib/attachment-storage";
+import { importLocale } from "@/lib/import";
 import { contactsCsv, exportContacts, exportChunk, exportZipStream, getExport, recentExport, startExport, EXPORT_TTL_MS, type ExportActor } from "@/lib/privacy";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +37,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
     const data = await exportContacts(ctx.workspace.id);
     await audit(ctx, "workspace.exported", "workspace", ctx.workspace.id, { format: "csv", contacts: data.contacts.length });
     await logProcessing(ctx, "contact.export", { type: "workspace", id: ctx.workspace.id }, { format: "csv", contacts: data.contacts.length });
-    return new NextResponse(contactsCsv(data), {
+    return new NextResponse(contactsCsv(data, await importLocale(ctx.workspace.id)), {
       headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${fileName(ctx, "contacts", "csv")}"`, "cache-control": "no-store" },
     });
   }

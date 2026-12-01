@@ -89,7 +89,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 .qc .link:hover{text-decoration:underline;text-underline-offset:3px}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .actions .end{margin-left:auto}
-.bar{padding-top:24px;border-top:1px solid var(--line)}
+.bar{padding:24px 0 40px;border-top:1px solid var(--line)}
 .tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
 .tb{width:100%;border-collapse:collapse;font-size:14px}
 .tb th{padding:12px 16px;border-bottom:1px solid var(--line);font-size:12px;font-weight:400;color:var(--sub);text-align:left;white-space:nowrap}
@@ -136,6 +136,16 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 .av{overflow:hidden}
 
 @media (max-width:767px){.rdoc{display:none!important}}
+
+/* 데이터 가져오기 */
+.imp{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px}
+.imp-row{display:flex;align-items:center;gap:16px;padding:14px 16px}
+.imp-row+.imp-row{border-top:1px solid var(--line)}
+.imp-row>div:first-child{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.imp-row b{font-size:14.5px;font-weight:700}
+.imp-row small{font-size:12.5px;color:var(--sub)}
+.imp-last{font-size:13px;color:var(--sub)}
+.imp-last a{color:var(--p);text-decoration:none}
 </style>
 </helmet>
 <div class="qc" style="min-height: 1900px;">
@@ -286,6 +296,15 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
             <div class="actions bar"><button type="button" class="btn">저장</button></div>
           </form>
           <section class="sec">
+            <h2>데이터 가져오기</h2>
+            <span class="muted">다른 곳에서 쓰던 고객과 대화 기록을 CSV로 옮겨 와요. 템플릿을 받아 엑셀에서 채운 뒤 올려 주세요. 고객만 따로 가져와도 돼요.</span>
+            <div class="imp">
+              <div class="imp-row"><div><b>고객</b><small>이름, 이메일, 휴대폰, 외부 ID, 메모</small></div><div class="actions"><a class="btn outline" href="#">템플릿 받기</a><button type="button" class="btn">파일 올리기</button></div></div>
+              <div class="imp-row"><div><b>대화 기록</b><small>대화 번호, 고객 이메일, 보낸 사람, 보낸 시각, 내용</small></div><div class="actions"><a class="btn outline" href="#">템플릿 받기</a><button type="button" class="btn">파일 올리기</button></div></div>
+            </div>
+            <span class="imp-last">최근 가져오기: 11월 30일 오후 4:12, 고객 120명 · <a href="#">되돌리기</a> (24시간 안에 할 수 있어요)</span>
+          </section>
+          <section class="sec">
             <h2>데이터 내보내기</h2>
             <span class="muted">고객, 연락처, 대화, 메시지를 파일로 내려받아요.</span>
             <div class="actions"><a class="btn outline" href="#">전체 내려받기 (JSON)</a><a class="btn outline" href="#">고객 목록 내려받기 (CSV)</a></div>
@@ -302,7 +321,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2220}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }

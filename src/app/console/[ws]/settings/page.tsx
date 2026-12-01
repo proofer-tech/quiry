@@ -10,6 +10,9 @@ import { avatarView } from "@/lib/avatar";
 import { buildPatch, oneOf, httpUrl, parseHours } from "@/lib/site-settings";
 import { t } from "@/lib/i18n";
 import LogoRow from "./LogoRow";
+import ImportSection from "./ImportSection";
+import { recentImport } from "@/lib/import";
+import { t as tr, tn } from "@/lib/i18n";
 import ConfirmDialog from "@/components/console/ConfirmDialog";
 
 export const dynamic = "force-dynamic";
@@ -77,6 +80,22 @@ export default async function General({ params, searchParams }: { params: Promis
   }
 
   const T = (key: string, vars?: Record<string, string | number>) => t(ctx.locale, key, vars);
+
+  // 데이터 가져오기: 문구를 서버에서 골라 클라이언트 컴포넌트에 내린다
+  const importKeys = ["title", "hint", "contacts.title", "contacts.cols", "conversations.title", "conversations.cols", "template", "upload", "uploading", "undo", "undoHint", "undoConfirm", "cancel", "consent", "nothing", "progress",
+    "preview.contacts", "preview.conversations", "preview.rows", "preview.other", "preview.new", "preview.updated", "preview.skipped", "preview.newConv", "preview.messages", "preview.newContacts",
+    "preview.ruleContacts", "preview.ruleConversations", "preview.first", "preview.firstHead", "preview.lockedConv", "preview.noteConv", "preview.locked", "preview.rowCol", "preview.reasonCol", "preview.moreSkips", "preview.download",
+    "err.planGone", "err.undoExpired", "err.undoDone", "err.notFound", "err.tooLarge", "err.failed", "apply.contacts", "apply.conversations"];
+  const importLabels = Object.fromEntries(importKeys.map((k) => [k, tr(ctx.locale, `import.${k}`)]));
+  for (const k of ["apply.contacts", "apply.conversations"]) importLabels[`${k}.one`] = tn(ctx.locale, `import.${k}`, 1, { n: "{n}" });
+  const rec = await recentImport(ctx.workspace.id);
+  const recent = rec && {
+    id: rec.id, undoable: rec.undoable,
+    text: tr(ctx.locale, "import.recent", {
+      at: new Intl.DateTimeFormat(ctx.locale === "en" ? "en-US" : "ko-KR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(rec.at)),
+      summary: tr(ctx.locale, `import.recent.${rec.kind}`, { n: rec.kind === "contacts" ? (rec.counts.contacts_new ?? 0) + (rec.counts.contacts_updated ?? 0) : rec.counts.conversations ?? 0 }),
+    }),
+  };
   const theme = mergeTheme(ctx.workspace.theme);
   const w = must(await db().from("workspaces").select("agent_source,agent_display,agent_avatar,widget_locale,business_hours,privacy_url").eq("id", ctx.workspace.id).single()) as unknown as { agent_source: string; agent_display: string; agent_avatar: string; widget_locale: string; business_hours: BH; privacy_url: string | null };
   const bh = w.business_hours;
@@ -187,8 +206,9 @@ export default async function General({ params, searchParams }: { params: Promis
               </span>
             </label>
           </section>
-        <div className="q-actions q-foot"><button className="q-btn">{T("common.save")}</button></div>
+        <div className="q-actions q-foot" style={{ marginBottom: 40 }}><button className="q-btn">{T("common.save")}</button></div>
       </form>
+      <ImportSection ws={ws} labels={importLabels} recent={recent} canContacts={ctx.can("contact.edit")} canConversations={ctx.can("workspace.settings")} />
       {ctx.can("workspace.export") && (
         <section className="q-sec">
           <h2>{T("settings.privacy.exportTitle")}</h2>

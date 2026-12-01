@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { db } from "../db";
+import { importLocale } from "../import";
 import { contactsCsv, exportContacts, exportChunk, getExport, nextChunkOf, recentExport, startExport } from "../privacy";
 import { auditMcp, convInScope, err, json, notFound, logProcessingMcp, requireAnyKey, requireKey, T, tokOf, type Srv, type Tok } from "./guard";
 
@@ -77,12 +78,13 @@ export function registerExport(server: Srv) {
     const data = await exportContacts(t.workspaceId);
     const start = Number(a.cursor ?? 0);
     if (start >= data.contacts.length && start > 0) return err(T("export.cursorInvalid"));
+    const loc = await importLocale(t.workspaceId);
     if (!a.cursor) await record(t, "csv", data.contacts.length, 0);
     // ponytail: 반으로 줄이며 상한에 맞춘다. 고객이 아주 많으면 이진 탐색으로 바꾼다.
     let n = data.contacts.length - start, text = "";
     for (;;) {
       const ids = new Set(data.contacts.slice(start, start + n).map((c) => String(c.id)));
-      text = contactsCsv({ contacts: data.contacts.slice(start, start + n), identities: data.identities.filter((i) => ids.has(String(i.contact_id))) });
+      text = contactsCsv({ contacts: data.contacts.slice(start, start + n), identities: data.identities.filter((i) => ids.has(String(i.contact_id))) }, loc);
       if (text.length <= EXPORT_CAP || n <= 1) break;
       n = Math.floor(n / 2);
     }

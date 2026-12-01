@@ -158,6 +158,8 @@ body{margin:0}
 .qw-newpill{position:absolute;left:50%;bottom:88px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border:0;border-radius:999px;background:var(--q-primary);color:var(--q-on-primary);font-size:var(--q-fs-help);box-shadow:0 6px 18px -8px rgba(20,30,80,.45);cursor:pointer;animation:qw-in .16s ease-out both}
 .qw-newpill svg{width:16px;height:16px}
 @media (prefers-reduced-motion:reduce){.qw-msg.in,.qw-newpill{animation:none}.qw-typing i{animation:none;opacity:.6}}
+
+.qw-send[aria-disabled="true"]{opacity:.5;cursor:default}
 </style>
 </helmet>
 <div class="mb">
@@ -188,7 +190,7 @@ body{margin:0}
     <div class="qw-compose">
       <button type="button" class="qw-clip" aria-label="파일 첨부"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
       <label style="flex: 1; display: flex;"><span class="sr">메시지</span><textarea rows="1" placeholder="메시지 입력"></textarea></label>
-      <button type="button" class="qw-send" aria-label="보내기" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      <button type="button" class="qw-send" aria-label="보내기" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </div>
   </div>
 </div></div>
@@ -221,7 +223,7 @@ body{margin:0}
     <div class="qw-compose">
       <button type="button" class="qw-clip" aria-label="파일 첨부"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
       <label style="flex: 1; display: flex;"><span class="sr">메시지</span><textarea rows="1" placeholder="메시지 입력"></textarea></label>
-      <button type="button" class="qw-send" aria-label="보내기" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      <button type="button" class="qw-send" aria-label="보내기" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </div>
   </div>
 </div></div>

@@ -18,6 +18,7 @@ export function isOperatorTrigger(e: EventRow) {
 
 export async function onOperatorEvent(e: EventRow, deps: Deps = defaultDeps) {
   if (!isOperatorTrigger(e)) return { result: "ignored" as const };
+  if (e.payload.imported === true) return { result: "ignored" as const }; // 가져온 대화와 메시지는 알리지 않는다(데이터 가져오기)
   const convId = String(e.payload.conversation_id ?? e.aggregate_id);
   const ws = await loadWorkspace(e.workspace_id);
   const cw = must(await db().from("conversations").select("widget_id").eq("id", convId).maybeSingle()) as { widget_id: string | null } | null;
@@ -44,7 +45,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
 
   const since = st.last_sent_at ?? new Date(new Date(conv.created_at).getTime() - 1000).toISOString();
   const msgs = must(await db().from("messages").select("body,created_at").eq("conversation_id", convId)
-    .eq("sender_type", "contact").eq("kind", "message").gt("created_at", since).order("created_at")) as { body: string; created_at: string }[];
+    .eq("sender_type", "contact").eq("kind", "message").is("import_id", null).gt("created_at", since).order("created_at")) as { body: string; created_at: string }[];
   const isNew = !st.last_sent_at || new Date(conv.created_at) > new Date(st.last_sent_at);
   const type = isNew ? "conversation.opened" : "message.from_contact";
 

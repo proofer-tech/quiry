@@ -24,6 +24,7 @@ export function isContactTrigger(e: EventRow) {
 
 export async function onContactEvent(e: EventRow, deps: Deps = defaultDeps) {
   if (!isContactTrigger(e)) return { result: "ignored" as const };
+  if (e.payload.imported === true) return { result: "ignored" as const }; // 가져온 메시지는 고객에게 알리지 않는다(앱 푸시와 이메일 모두)
   const convId = String(e.payload.conversation_id ?? e.aggregate_id);
   const ws = await loadWorkspace(e.workspace_id);
   const cw = must(await db().from("conversations").select("widget_id,contact_id").eq("id", convId).maybeSingle()) as { widget_id: string | null; contact_id: string } | null;
@@ -100,7 +101,7 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
   const floor = new Date(new Date(conv.created_at).getTime() - 1000).toISOString();
   const since = [conv.contact_last_read_at, st.last_sent_at, floor].filter(Boolean).sort().pop()!;
   const msgs = must(await db().from("messages").select("body,created_at,sender_account_id").eq("conversation_id", convId)
-    .eq("sender_type", "operator").eq("kind", "message").gt("created_at", since).order("created_at")) as { body: string; created_at: string; sender_account_id: string | null }[];
+    .eq("sender_type", "operator").eq("kind", "message").is("import_id", null).gt("created_at", since).order("created_at")) as { body: string; created_at: string; sender_account_id: string | null }[];
   if (!msgs.length) {
     await finishPending("contact_notify_state", convId, now, false);
     return { result: "nothing_to_send" as const };

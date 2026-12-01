@@ -1,0 +1,135 @@
+// 데이터 가져오기 CSV 읽기와 템플릿. 서버와 브라우저가 같이 쓰므로 server-only 를 붙이지 않는다.
+// CSV 내용은 데이터로만 다룬다(수식을 실행하지 않는다). 내보내는 CSV 는 csvCell 이 엑셀 수식을 막는다.
+import { t, type Locale } from "./i18n";
+
+export type ImportKind = "contacts" | "conversations";
+export const IMPORT_LIMITS = { bytes: 10 * 1024 * 1024, contacts: 10_000, messages: 50_000 };
+
+// 열 키. 머리글 문구는 사전의 import.col.<종류>.<키> (ko, en 모두 받는다)
+export const IMPORT_COLS = {
+  contacts: ["name", "email", "phone", "external_id", "memo"],
+  conversations: ["conv", "email", "phone", "external_id", "sender", "operator", "at", "body", "status"],
+} as const;
+export type ContactCol = (typeof IMPORT_COLS.contacts)[number];
+export type ConvCol = (typeof IMPORT_COLS.conversations)[number];
+
+// 한글과 영어 머리글 말고 받아 주는 영어 별칭(엑셀에서 흔히 쓰는 이름)
+const ALIASES: Record<string, string[]> = {
+  "contacts.email": ["e-mail", "mail"], "contacts.phone": ["mobile", "phone number", "tel"], "contacts.external_id": ["externalid", "external id", "id"],
+  "contacts.memo": ["note", "notes"], "conversations.email": ["customer email", "e-mail"], "conversations.phone": ["customer phone", "mobile"],
+  "conversations.external_id": ["customer external id", "customer id"], "conversations.conv": ["conversation", "conversation id", "conversation no"],
+  "conversations.operator": ["operator", "agent"], "conversations.at": ["time", "sent at", "timestamp", "date"], "conversations.body": ["message", "text", "content"],
+};
+
+export const colLabel = (kind: ImportKind, col: string, locale: Locale) => t(locale, `import.col.${kind}.${col}`);
+const norm = (s: string) => s.replace(/^﻿/, "").toLowerCase().replace(/[\s_\-()（）]/g, "");
+
+// 머리글 문구 -> 열 키 표(한글, 영어, 별칭)
+function headerMap(kind: ImportKind): Map<string, string> {
+  const m = new Map<string, string>();
+  for (const col of IMPORT_COLS[kind]) {
+    for (const l of ["ko", "en"] as const) m.set(norm(colLabel(kind, col, l)), col);
+    for (const a of ALIASES[`${kind}.${col}`] ?? []) m.set(norm(a), col);
+  }
+  return m;
+}
+
+// 바이트 -> 글자. UTF-8(BOM 유무)을 먼저 보고, 깨지면 CP949(엑셀 한국어 기본 저장)로 읽는다
+export function decodeCsv(buf: Uint8Array): string {
+  let b = buf;
+  if (b.length >= 3 && b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) b = b.subarray(3);
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { return new TextDecoder("euc-kr").decode(b); }
+}
+
+// RFC 4180: 따옴표 안의 쉼표와 줄바꿈, "" 이스케이프, CRLF 와 LF
+export function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", q = false, i = 0;
+  const s = text.replace(/^﻿/, "");
+  while (i < s.length) {
+    const c = s[i];
+    if (q) {
+      if (c === '"') { if (s[i + 1] === '"') { cell += '"'; i += 2; continue; } q = false; i++; continue; }
+      cell += c; i++; continue;
+    }
+    if (c === '"' && cell === "") { q = true; i++; continue; }
+    if (c === ",") { row.push(cell); cell = ""; i++; continue; }
+    if (c === "\r" || c === "\n") {
+      if (c === "\r" && s[i + 1] === "\n") i++;
+      row.push(cell); rows.push(row); row = []; cell = ""; i++; continue;
+    }
+    cell += c; i++;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+export const csvCell = (v: unknown) => {
+  let s = v == null ? "" : String(v);
+  if (s && "=+-@\t\r".includes(s[0])) s = "'" + s; // 엑셀 수식으로 읽히지 않게
+  return ['"', ",", "\n", "\r"].some((ch) => s.includes(ch)) ? `"${s.replaceAll('"', '""')}"` : s;
+};
+export const toCsv = (rows: unknown[][]) => "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+
+// 템플릿: UTF-8 BOM, 워크스페이스 언어 머리글, "(예시)" 로 시작하는 예시 두 줄
+export function templateCsv(kind: ImportKind, locale: Locale): string {
+  const head = IMPORT_COLS[kind].map((c) => colLabel(kind, c, locale));
+  const ex = (n: 1 | 2) => IMPORT_COLS[kind].map((c) => t(locale, `import.sample${n}.${kind}.${c}`));
+  return toCsv([head, ex(1), ex(2)]);
+}
+
+export type ParsedRow = { row: number; v: Record<string, string> }; // row: 파일의 줄 번호(머리글이 1)
+export type ParsedFile = { header: string[]; cols: Record<string, number>; rows: ParsedRow[]; cells: Map<number, string[]> };
+export type ParseError = { error: "empty" | "missingColumn" | "tooManyRows" | "tooLarge"; columns?: string; limit?: number };
+
+const isSample = (cells: string[]) => {
+  const first = (cells.find((c) => c.trim()) ?? "").trim();
+  return ["ko", "en"].some((l) => first.startsWith(t(l as Locale, "import.sample.prefix")));
+};
+
+// 파일 하나를 읽는다. 머리글은 한글과 영어 모두, 열 순서는 상관없다. 예시 줄과 빈 줄은 건너뛴다(건너뛴 줄 수에 넣지 않는다).
+export function readImport(kind: ImportKind, text: string): ParsedFile | ParseError {
+  const all = parseCsv(text);
+  const hi = all.findIndex((r) => r.some((c) => c.trim()));
+  if (hi < 0) return { error: "empty" };
+  const map = headerMap(kind);
+  const cols: Record<string, number> = {};
+  all[hi].forEach((h, i) => { const k = map.get(norm(h)); if (k && !(k in cols)) cols[k] = i; });
+  const need: string[] = kind === "contacts"
+    ? (["name", "email", "phone", "external_id"].some((k) => k in cols) ? [] : ["name", "email", "phone", "external_id"])
+    : [...["conv", "sender", "at", "body"].filter((k) => !(k in cols)), ...(["email", "phone", "external_id"].some((k) => k in cols) ? [] : ["email"])];
+  if (need.length) return { error: "missingColumn", columns: need.map((k) => colLabel(kind, k, "en")).join(", ") };
+  const rows: ParsedRow[] = [], cells = new Map<number, string[]>();
+  for (let r = hi + 1; r < all.length; r++) {
+    const c = all[r];
+    if (!c.some((x) => x.trim()) || isSample(c)) continue;
+    const v: Record<string, string> = {};
+    for (const [k, i] of Object.entries(cols)) v[k] = (c[i] ?? "").trim();
+    rows.push({ row: r - hi + 1, v });
+    cells.set(r - hi + 1, c);
+  }
+  const limit = kind === "contacts" ? IMPORT_LIMITS.contacts : IMPORT_LIMITS.messages;
+  if (rows.length > limit) return { error: "tooManyRows", limit };
+  return { header: all[hi], cols, rows, cells };
+}
+
+export const isParseError = (x: ParsedFile | ParseError): x is ParseError => "error" in x;
+
+// 시각 "YYYY-MM-DD HH:mm"(초와 T 구분도 받는다)를 워크스페이스 시간대로 읽어 UTC ISO 로 바꾼다
+export function parseLocalTime(s: string, tz: string): string | null {
+  const m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s.trim());
+  if (!m) return null;
+  const [y, mo, d, h, mi, se] = [m[1], m[2], m[3], m[4] ?? "0", m[5] ?? "0", m[6] ?? "0"].map(Number);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || se > 59) return null;
+  const want = Date.UTC(y, mo - 1, d, h, mi, se);
+  if (new Date(want).getUTCDate() !== d) return null; // 2월 31일 같은 날짜
+  let fmt: Intl.DateTimeFormat;
+  try { fmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }); } catch { return null; }
+  const offsetAt = (utc: number) => {
+    const p = Object.fromEntries(fmt.formatToParts(new Date(utc)).map((x) => [x.type, Number(x.value)]));
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - utc;
+  };
+  let utc = want - offsetAt(want);
+  utc = want - offsetAt(utc); // 서머타임 경계에서 한 번 더 맞춘다
+  return new Date(utc).toISOString();
+}
