@@ -411,7 +411,7 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 .q-wslist { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 
 /* 좁은 화면: 고객 패널, 필터 열 순서로 접는다 */
-.q-drawer-head, .q-back, .q-icon-btn.q-info-btn { display: none; }
+.q-drawer-head, .q-back, .q-conv-link { display: none; }
 /* 설치/알림 안내와 홈 화면 추가 다이얼로그(767 이하에서는 아래 붙음) */
 .q-notice { display: flex; gap: 12px; align-items: flex-start; padding: 12px 8px 12px 14px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface-soft); }
 .q-notice > svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--q-primary); }
@@ -443,8 +443,10 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
   .q-inbox[data-view="info"] > .q-panel-card > .q-panel { flex: 1 1 auto; min-height: 0; }
   .q-drawer-head { display: flex; align-items: center; gap: 8px; flex: none; padding: 12px 12px 12px 20px; border-bottom: var(--q-line-w) solid var(--q-line); }
   .q-drawer-head h2 { flex: 1; min-width: 0; font-size: var(--q-fs-title); }
-  .q-icon-btn.q-info-btn { display: inline-grid; }
-  .q-conv-head .q-info-btn { width: 36px; height: 36px; color: var(--q-ink); } /* ConsoleInbox: 이름 뒤 아이콘 버튼 */
+  .q-conv-plain { display: none; }
+  .q-conv-link { display: flex; color: inherit; text-decoration: none; }
+  .q-conv-link:hover h2 { text-decoration: underline; }
+  .q-conv-link > svg { flex: none; width: 16px; height: 16px; color: var(--q-ink-sub); }
 }
 @media (max-width: 1023px) {
   /* 필터 열은 목록 위 가로 스크롤 칩 줄이 된다 */
@@ -490,7 +492,6 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
   .q-conv-head { gap: 4px 8px; min-height: 0; padding: 4px 12px 8px 4px; }
   .q-conv-title { flex: 1; min-width: 0; }
   .q-conv-title h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .q-conv-head .q-info-btn { margin-left: 0; width: 44px; height: 44px; }
   .q-conv-head .acts { order: 2; width: 100%; margin-left: 0; padding-left: 8px; }
   .q-conv-head .acts > :first-child { margin-right: auto; }
   .q-conv-head .acts .q-btn, .q-conv-head .q-asg { height: 44px; }
@@ -511,6 +512,9 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
   /* 문의 머리: 윗줄 뒤로|이름과 상태 줄|고객 정보, 아랫줄 담당자|보류|종료 (CompactInboxConv) */
   .q-conv-head { gap: 8px; padding: 6px 8px 10px; }
   .q-conv-title { flex-direction: column; align-items: flex-start; gap: 0; }
+  .q-conv-link { display: grid; grid-template-columns: minmax(0, 1fr) 16px; column-gap: 4px; align-items: center; }
+  .q-conv-link > svg { grid-column: 2; grid-row: 1 / span 3; }
+  .q-conv-link > :not(svg) { grid-column: 1; justify-self: start; }
   .q-conv-title h2 { max-width: 100%; }
   .q-conv-title .q-chip { height: auto; padding: 0; background: none; font-size: var(--q-fs-meta); }
   .q-conv-title .q-chip.success { color: var(--q-success); }

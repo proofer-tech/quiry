@@ -171,13 +171,18 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
     <section className="q-conv" aria-label={t("console.conversation.label")}>
       <header className="q-conv-head">
         <Link href={backHref} className="q-back" aria-label={t("console.conversation.back")}><Icon name="chevronLeft" /></Link>
-        <div className="q-conv-title">
-          <h2>{who}</h2>
-          {verified && <span className="q-chip success dot">{verified.kind === "email" ? t("console.conversation.emailVerified") : t("console.conversation.mobileVerified")}</span>}
-          {c.status === "snoozed" && <span className="q-chip dot">{t("console.conversation.snoozedUntil", { date: fmtFull(c.snoozed_until, locale) })}</span>}
-          {c.status === "closed" && <span className="q-chip dot">{t("console.common.status.closed")}</span>}
-        </div>
-        <Link href={infoHref} className="q-icon-btn q-info-btn" aria-label={t("console.common.customerDetails")}><Icon name="user" /></Link>
+        {(() => {
+          const body = (<>
+            <h2>{who}</h2>
+            {verified && <span className="q-chip success dot">{verified.kind === "email" ? t("console.conversation.emailVerified") : t("console.conversation.mobileVerified")}</span>}
+            {c.status === "snoozed" && <span className="q-chip dot">{t("console.conversation.snoozedUntil", { date: fmtFull(c.snoozed_until, locale) })}</span>}
+            {c.status === "closed" && <span className="q-chip dot">{t("console.common.status.closed")}</span>}
+          </>);
+          return (<>
+            <Link href={infoHref} className="q-conv-title q-conv-link" aria-label={t("console.conversation.viewCustomer", { name: who })}>{body}<Icon name="chevronRight" /></Link>
+            <div className="q-conv-title q-conv-plain">{body}</div>
+          </>);
+        })()}
         <span className="acts">
           <Popover className="q-menu" summary={<summary className="q-asg" role="button" aria-haspopup="listbox" aria-disabled={!perms.assign || acting} aria-busy={acting && actKey === "assign"}
             aria-label={t("console.conversation.assigneeChange", { name: cur ? cur.name ?? cur.email : t("console.common.unassigned") })}
