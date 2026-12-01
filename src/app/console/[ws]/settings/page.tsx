@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { ExportButton } from "@/components/console/ExportButton";
 import { revalidatePath } from "next/cache";
 import { db, must } from "@/lib/db";
 import { audit, done, settingsCtx, str } from "@/lib/settings";
@@ -193,7 +194,7 @@ export default async function General({ params, searchParams }: { params: Promis
           <h2>{T("settings.privacy.exportTitle")}</h2>
           <span className="q-muted">{T("settings.privacy.exportHint")}</span>
           <div className="q-actions" style={{ display: "flex", gap: 8 }}>
-            <a className="q-btn outline" href={`/api/console/${ws}/export`}>{T("settings.privacy.exportJson")}</a>
+            <ExportButton ws={ws} name={ctx.workspace.name} label={T("settings.privacy.exportJson")} />
             <a className="q-btn outline" href={`/api/console/${ws}/export?format=csv`}>{T("settings.privacy.exportCsv")}</a>
           </div>
         </section>

@@ -31,6 +31,8 @@ Download from **Export data** near the bottom of **Settings > Workspace > Basics
 - **Download everything (JSON)**: customers, contact info, conversations, messages
 - **Download customer list (CSV)**: the customer list
 
+Partner workspaces can also request settings, members, and activity records.
+
 ## Erase one customer's data
 
 When a customer asks you to erase their data, select **Delete customer** in their [Customers](/docs/contacts) detail. Their contact info, devices, conversations, messages, and notification records are all removed.

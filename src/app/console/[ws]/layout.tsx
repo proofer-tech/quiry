@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ExportButton } from "@/components/console/ExportButton";
 import { redirect } from "next/navigation";
 import { requireAccount } from "@/lib/console-auth";
 import { deleteWorkspaceData } from "@/lib/privacy";
@@ -39,7 +40,7 @@ export default async function ConsoleLayout({ children, params }: { children: Re
         <p>{t(L0, "settings.privacy.pendingBody", { date: when })}</p>
         {ctx.can("workspace.export") && (
           <div style={{ display: "flex", gap: 8 }}>
-            <a className="q-btn outline" href={`/api/console/${ws}/export`}>{t(L0, "settings.privacy.exportJson")}</a>
+            <ExportButton ws={ws} name={ctx.workspace.name} label={t(L0, "settings.privacy.exportJson")} />
             <a className="q-btn outline" href={`/api/console/${ws}/export?format=csv`}>{t(L0, "settings.privacy.exportCsv")}</a>
           </div>
         )}

@@ -1,8 +1,9 @@
 import "server-only";
-import { db, must } from "./db";
+import { db, must, rpc } from "./db";
 import { removeTree } from "./attachment-rules";
 import { RETENTION } from "./legal";
 import { purgeProcessingLog } from "./processing-log";
+import { zipPathOf, zipWriter } from "./zip";
 
 // 개인정보 권리 기능의 서버 로직: 고객 삭제, 워크스페이스 삭제, 계정 탈퇴, 내보내기, 자동 파기.
 // 지운 내용은 남기지 않고 deletion_log 에 누가, 언제, 몇 건인지만 남긴다.
@@ -162,7 +163,8 @@ async function pageAll(table: string, wsId: string, order = "id"): Promise<Recor
   }
 }
 
-// ponytail: 전부 메모리에 올린다. 메시지가 수십만 건이 되면 스트리밍으로 바꾼다.
+// MCP 내보내기용(응답이 EXPORT_CAP 으로 잘린다). 콘솔은 아래 조각 내보내기를 쓴다.
+// ponytail: 전부 메모리에 올린다. MCP 도 조각으로 바꿀 때 readExportChunk 를 쓴다.
 export async function exportWorkspace(wsId: string) {
   const [contacts, identities, conversations, messages] = await Promise.all([
     pageAll("contacts", wsId), pageAll("contact_identities", wsId, "contact_id"), pageAll("conversations", wsId), pageAll("messages", wsId),
@@ -170,12 +172,217 @@ export async function exportWorkspace(wsId: string) {
   return { contacts, identities, conversations, messages };
 }
 
+// 고객 CSV 용: 고객과 연락처만 읽는다(제한 없음, 1,000명이어도 약 0.2MB)
+export async function exportContacts(wsId: string) {
+  const [contacts, identities] = await Promise.all([pageAll("contacts", wsId), pageAll("contact_identities", wsId, "contact_id")]);
+  return { contacts, identities };
+}
+
+// ---- 조각 내보내기(콘솔) ----
+// 시작 시각(cutoff)까지의 행만 표 순서 + keyset(created_at, id) 로 자른다. 조각의 끝 커서는 조각 완료 이벤트에 남겨
+// 다음 조각이 그 커서에서 시작한다(서버가 커서를 정하므로 여러 요청에 걸쳐도 빠지거나 겹치지 않는다).
+// 상태는 events(aggregate_type "export", aggregate_id = 내보내기 id)에만 둔다. 새 테이블이 없다.
+export const EXPORT_TABLES = [["contacts", "contacts"], ["contact_identities", "identities"], ["conversations", "conversations"], ["messages", "messages"]] as const;
+export type ExportKey = (typeof EXPORT_TABLES)[number][1];
+// 조각 하나의 행 수 상한. 운영 행의 JSON 평균 크기(474, 278, 2080, 744B, 2026-12-01 측정)로 조각 하나가 약 3MB 가 되게 잡았다.
+// 긴 행이 몰려도 Vercel 응답 4.5MB 를 넘지 않게 EXPORT_CHUNK_BYTES 에서 한 번 더 자른다(그때는 조각 수가 시작 때 센 것보다 늘 수 있다).
+export const EXPORT_CHUNK_ROWS: Record<ExportKey, number> = { contacts: 6000, identities: 10000, conversations: 1400, messages: 4000 };
+export const EXPORT_CHUNK_BYTES = 4_000_000;
+export const EXPORT_TTL_MS = DAY;
+const PAGE = 1000;
+export type ExportCursor = { t: number; after: [string, string] | null };
+export type ExportChunk = { key: ExportKey; rows: Record<string, unknown>[]; next: ExportCursor | null };
+
+function keyset(table: string, wsId: string, cutoff: string, after: [string, string] | null, limit: number) {
+  let q = db().from(table).select("*").eq("workspace_id", wsId).lte("created_at", cutoff);
+  if (after) q = q.or(`created_at.gt."${after[0]}",and(created_at.eq."${after[0]}",id.gt.${after[1]})`);
+  return q.order("created_at").order("id").limit(limit);
+}
+
+// 메시지 첨부(이미지, 파일)에 zip 안 경로를 적는다. 이름, 크기, 대화 id(행의 conversation_id)는 원래 행에 있다
+function withZipPaths(rows: Record<string, unknown>[]) {
+  for (const r of rows) {
+    if (!Array.isArray(r.attachments)) continue;
+    r.attachments = (r.attachments as Record<string, unknown>[]).map((a) => (typeof a?.path === "string" ? { ...a, zip_path: zipPathOf(a.path) } : a));
+  }
+}
+
+// 커서에서 조각 하나를 읽는다. 빈 표는 건너뛰고, 표 끝이면 다음 커서는 다음 표의 처음이다.
+export async function readExportChunk(wsId: string, cutoff: string, cur: ExportCursor): Promise<ExportChunk> {
+  let { t, after } = cur;
+  for (;;) {
+    const [table, key] = EXPORT_TABLES[t];
+    const cap = EXPORT_CHUNK_ROWS[key];
+    const rows: Record<string, unknown>[] = [];
+    let a = after, bytes = 0, full = false;
+    while (rows.length < cap && !full) {
+      const want = Math.min(PAGE, cap - rows.length);
+      const page = must(await keyset(table, wsId, cutoff, a, want)) as Record<string, unknown>[];
+      for (const r of page) {
+        bytes += Buffer.byteLength(JSON.stringify(r)) + 1;
+        if (bytes > EXPORT_CHUNK_BYTES && rows.length) { full = true; break; }
+        rows.push(r);
+      }
+      if (page.length < want) break;
+      const last = rows[rows.length - 1];
+      a = [String(last.created_at), String(last.id)];
+    }
+    if (full) {
+      // 크기로 잘랐으면 남은 행이 있다. 다음 조각은 마지막으로 담은 행 뒤에서 시작한다
+      const last = rows[rows.length - 1];
+      if (key === "messages") withZipPaths(rows);
+      return { key, rows, next: { t, after: [String(last.created_at), String(last.id)] } };
+    }
+    if (key === "messages") withZipPaths(rows);
+    const nextTable: ExportCursor | null = t + 1 < EXPORT_TABLES.length ? { t: t + 1, after: null } : null;
+    if (!rows.length && nextTable) { t = nextTable.t; after = null; continue; }
+    if (rows.length < cap) return { key, rows, next: nextTable };
+    // 상한만큼 찼으면 남은 행이 있는지 한 줄만 본다(정확히 상한 배수일 때 빈 조각을 만들지 않게)
+    const last = rows[rows.length - 1];
+    const end: [string, string] = [String(last.created_at), String(last.id)];
+    const more = (must(await keyset(table, wsId, cutoff, end, 1)) as unknown[]).length > 0;
+    return { key, rows, next: more ? { t, after: end } : nextTable };
+  }
+}
+
+// 표마다 cutoff 까지의 행 수를 세서 전체 조각 수를 낸다(진행 표시용, 최소 1)
+export async function countExportChunks(wsId: string, cutoff: string): Promise<{ chunks: number; rows: Record<ExportKey, number> }> {
+  const rows = {} as Record<ExportKey, number>;
+  let chunks = 0;
+  for (const [table, key] of EXPORT_TABLES) {
+    const r = await db().from(table).select("id", { count: "exact", head: true }).eq("workspace_id", wsId).lte("created_at", cutoff);
+    if (r.error) throw new Error(`${table}: ${r.error.message}`);
+    rows[key] = r.count ?? 0;
+    chunks += Math.ceil(rows[key] / EXPORT_CHUNK_ROWS[key]);
+  }
+  return { chunks: Math.max(1, chunks), rows };
+}
+
+export type ExportActor = { type: string; id: string | null };
+type ExportEvent = { id: number; type: string; payload: Record<string, unknown>; created_at: string };
+const emit = (wsId: string, exportId: string, actor: ExportActor, type: string, payload: Record<string, unknown>) =>
+  rpc("emit_event", { p_ws: wsId, p_type: type, p_agg_type: "export", p_agg_id: exportId, p_actor: actor, p_payload: { ...payload, visibility: "internal" } });
+
+export type ExportInfo = { id: string; cutoff: string; chunks: number; startedAt: string };
+const infoOf = (e: ExportEvent & { aggregate_id: string }): ExportInfo =>
+  ({ id: e.aggregate_id, cutoff: String(e.payload.cutoff), chunks: Number(e.payload.chunks), startedAt: e.created_at });
+
+// 하루 1회 판단: 24시간 안에 시작한 내보내기(있으면 그것을 이어 받게 돌려준다)
+export async function recentExport(wsId: string): Promise<ExportInfo | null> {
+  const r = must(await db().from("events").select("id,type,payload,created_at,aggregate_id").eq("workspace_id", wsId)
+    .eq("type", "workspace.export_started").gt("created_at", new Date(Date.now() - EXPORT_TTL_MS).toISOString())
+    .order("id", { ascending: false }).limit(1)) as (ExportEvent & { aggregate_id: string })[];
+  return r[0] ? infoOf(r[0]) : null;
+}
+
+export async function startExport(wsId: string, actor: ExportActor, mode: "chunks" | "stream"): Promise<ExportInfo> {
+  const id = crypto.randomUUID();
+  const cutoff = new Date().toISOString();
+  const { chunks, rows } = await countExportChunks(wsId, cutoff);
+  await emit(wsId, id, actor, "workspace.export_started", { cutoff, chunks, rows, mode });
+  return { id, cutoff, chunks, startedAt: cutoff };
+}
+
+export async function getExport(wsId: string, id: string): Promise<ExportInfo | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const r = must(await db().from("events").select("id,type,payload,created_at,aggregate_id").eq("workspace_id", wsId)
+    .eq("aggregate_type", "export").eq("aggregate_id", id).eq("type", "workspace.export_started").limit(1)) as (ExportEvent & { aggregate_id: string })[];
+  return r[0] ? infoOf(r[0]) : null;
+}
+
+const exportEvents = (wsId: string, id: string) => db().from("events").select("id,type,payload,created_at").eq("workspace_id", wsId).eq("aggregate_type", "export").eq("aggregate_id", id);
+
+export const EXPORT_INFLIGHT_MS = 70_000; // maxDuration(60s 조각) + 여유. 그 안에 끝나지 않은 조각은 죽은 것으로 본다
+
+// 조각 n 의 시작 커서. n=1 이면 처음, 아니면 조각 n-1 의 완료 이벤트가 있어야 한다(없으면 순서 위반)
+async function cursorFor(wsId: string, id: string, n: number): Promise<ExportCursor | null | "order"> {
+  if (n === 1) return { t: 0, after: null };
+  const r = must(await exportEvents(wsId, id).eq("type", "workspace.export_chunk").eq("payload->>n", String(n - 1)).order("id", { ascending: false }).limit(1)) as ExportEvent[];
+  if (!r[0]) return "order";
+  return (r[0].payload.next as ExportCursor | null) ?? null;
+}
+
+export type ChunkResult = { ok: true; n: number; total: number; exported_at: string; key: ExportKey; rows: Record<string, unknown>[]; done: boolean } | { ok: false; error: "expired" | "order" | "busy" | "past_end" };
+
+// 조각 하나를 받는다. sequential 이면 같은 내보내기의 조각이 진행 중일 때 거절한다(Free 의 한 번에 한 조각).
+export async function exportChunk(wsId: string, exp: ExportInfo, n: number, actor: ExportActor, opts: { sequential: boolean }): Promise<ChunkResult> {
+  if (Date.now() - Date.parse(exp.startedAt) > EXPORT_TTL_MS) return { ok: false, error: "expired" };
+  const cur = await cursorFor(wsId, exp.id, n);
+  if (cur === "order") return { ok: false, error: "order" };
+  if (cur === null) return { ok: false, error: "past_end" };
+  if (opts.sequential) {
+    // ponytail: 확인과 표시 사이가 원자적이지 않다. 같은 순간 두 요청은 둘 다 통과할 수 있다(조각을 다시 받는 것과 같은 결과라 데이터는 안 깨진다).
+    const last = must(await exportEvents(wsId, exp.id).order("id", { ascending: false }).limit(1)) as ExportEvent[];
+    if (last[0]?.type === "workspace.export_chunk_started" && Date.now() - Date.parse(last[0].created_at) < EXPORT_INFLIGHT_MS) return { ok: false, error: "busy" };
+    await emit(wsId, exp.id, actor, "workspace.export_chunk_started", { n });
+  }
+  const c = await readExportChunk(wsId, exp.cutoff, cur);
+  await emit(wsId, exp.id, actor, "workspace.export_chunk", { n, rows: c.rows.length, next: c.next });
+  if (!c.next) await emit(wsId, exp.id, actor, "workspace.export_completed", { chunks: n });
+  return { ok: true, n, total: exp.chunks, exported_at: exp.cutoff, key: c.key, rows: c.rows, done: !c.next };
+}
+
+// Partner: export.json 과 첨부파일 원본을 zip 하나로 흘려보낸다(조각 하나와 파일 하나만 메모리에 둔다).
+// export.json 은 지금과 같은 JSON 구조이고 행 하나가 한 줄이다. 끊기면 클라이언트가 같은 내보내기로 조각과 파일을 하나씩 다시 받는다.
+// ponytail: 이어 받기는 같은 기준 시점으로 처음부터 다시 받는다. 받은 파일을 건너뛰려면 클라이언트가 zip 을 읽어야 한다.
+type FileRef = { path: string; zip: string };
+async function* exportJsonLines(wsId: string, exp: ExportInfo, head: Record<string, unknown>, actor: ExportActor, files: FileRef[]) {
+  yield JSON.stringify(head).slice(0, -1) + "\n";
+  let cur: ExportCursor | null = { t: 0, after: null }, n = 0, opened = -1, first = true;
+  const open = (t: number) => { let s = ""; while (opened < t) { if (opened >= 0) s += "]\n"; opened++; s += `,"${EXPORT_TABLES[opened][1]}":[\n`; first = true; } return s; };
+  while (cur) {
+    const c: ExportChunk = await readExportChunk(wsId, exp.cutoff, cur);
+    n++;
+    await emit(wsId, exp.id, actor, "workspace.export_chunk", { n, rows: c.rows.length, next: c.next });
+    if (c.key === "messages") files.push(...attachmentFiles(c.rows));
+    let s = open(EXPORT_TABLES.findIndex((x) => x[1] === c.key));
+    for (const r of c.rows) { s += (first ? "" : ",") + JSON.stringify(r) + "\n"; first = false; }
+    yield s;
+    cur = c.next;
+  }
+  yield open(EXPORT_TABLES.length - 1) + "]\n}\n";
+}
+
+export function exportZipStream(wsId: string, exp: ExportInfo, head: Record<string, unknown>, actor: ExportActor): ReadableStream<Uint8Array> {
+  const enc = new TextEncoder();
+  async function* parts() {
+    const z = zipWriter(), files: FileRef[] = [];
+    yield z.begin("export.json");
+    for await (const s of exportJsonLines(wsId, exp, head, actor, files)) yield z.data(enc.encode(s));
+    yield z.end();
+    let missing = 0;
+    for (const f of files) {
+      const r = await db().storage.from("attachments").download(f.path);
+      if (r.error || !r.data) { missing++; continue; } // 저장소에서 지워진 파일은 건너뛰고 완료 기록에 수만 남긴다
+      yield z.begin(f.zip);
+      yield z.data(new Uint8Array(await r.data.arrayBuffer()));
+      yield z.end();
+    }
+    yield z.finish();
+    await emit(wsId, exp.id, actor, "workspace.export_completed", { files: files.length - missing, missing });
+  }
+  const it = parts();
+  return new ReadableStream({
+    async pull(ctl) { const r = await it.next(); if (r.done) ctl.close(); else ctl.enqueue(r.value); },
+    async cancel() { await it.return(undefined); },
+  });
+}
+
+// 메시지 행의 이미지, 파일 첨부(저장소 경로가 있는 것)
+function attachmentFiles(rows: Record<string, unknown>[]): FileRef[] {
+  const out: FileRef[] = [];
+  for (const r of rows) for (const a of (Array.isArray(r.attachments) ? r.attachments : []) as { path?: unknown; zip_path?: unknown }[]) {
+    if (typeof a?.path === "string" && typeof a.zip_path === "string") out.push({ path: a.path, zip: a.zip_path });
+  }
+  return out;
+}
+
 const csvCell = (v: unknown) => {
   let s = v == null ? "" : String(v);
   if (s && "=+-@\t\r".includes(s[0])) s = "'" + s; // 엑셀 수식으로 읽히지 않게
   return ['"', ",", "\n", "\r"].some((ch) => s.includes(ch)) ? `"${s.replaceAll('"', '""')}"` : s;
 };
-export function contactsCsv(x: Awaited<ReturnType<typeof exportWorkspace>>): string {
+export function contactsCsv(x: { contacts: Record<string, unknown>[]; identities: Record<string, unknown>[] }): string {
   const by = new Map<string, { email: string[]; phone: string[] }>();
   for (const i of x.identities) {
     const e = by.get(String(i.contact_id)) ?? { email: [], phone: [] };
