@@ -5,7 +5,11 @@ import { anonLocale } from "@/lib/locale";
 import { currentUser } from "@/lib/console-auth";
 import { avatarView } from "@/lib/avatar";
 import { signAvatar } from "@/lib/avatar-sign";
-import { db } from "@/lib/db";
+import { db, rpc } from "@/lib/db";
+import { keepCandidates } from "@/lib/keep-free";
+import { ExportButton } from "@/components/console/ExportButton";
+import { keepWorkspaceAction } from "./actions";
+import Inquiry from "./Inquiry";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import { baseUrl } from "@/lib/base-url";
 import StartForm from "./StartForm";
@@ -16,13 +20,13 @@ import "@/app/login/login.css";
 
 export const dynamic = "force-dynamic";
 
-type Ws = { id: string; slug: string; name: string; theme: { logo?: { light?: string } } | null; widgets: { count: number }[] };
+type Ws = { id: string; slug: string; name: string; theme: { logo?: { light?: string } } | null; widgets: { count: number }[]; owner_account_id: string | null; locked_at: string | null };
 
 const PLUS = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>;
 const ARROW = <svg className="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>;
 
 // 콘솔 입구: 들어갈 곳이 하나면 바로, 둘 이상이면 선택 카드(시안 WorkspacePick), 없으면 안내 카드(WorkspaceNone)
-export default async function ConsoleHome({ searchParams }: { searchParams: Promise<{ denied?: string; new?: string; setup?: string; limit?: string }> }) {
+export default async function ConsoleHome({ searchParams }: { searchParams: Promise<{ denied?: string; new?: string; setup?: string; limit?: string; keeperr?: string }> }) {
   const sp = await searchParams;
   const store = await cookies();
   const c = store.get("q_locale")?.value;
@@ -34,11 +38,11 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
   // 소유 + 멤버십을 한 번에 가져오므로 같은 워크스페이스가 두 번 세어지지 않는다
   const mem = await db().from("memberships").select("workspace_id").eq("account_id", user.id).eq("status", "active");
   const ids = (mem.data ?? []).map((m) => m.workspace_id as string);
-  const q = db().from("workspaces").select("id,slug,name,theme,widgets(count)").order("name");
+  const q = db().from("workspaces").select("id,slug,name,theme,locked_at,owner_account_id,widgets(count)").order("name");
   const { data } = await (ids.length ? q.or(`owner_account_id.eq.${user.id},id.in.(${ids.join(",")})`) : q.eq("owner_account_id", user.id));
   const list = (data ?? []) as unknown as Ws[];
 
-  if (list.length === 1 && !sp.denied && !sp.new && !sp.setup) redirect(`/console/${list[0].slug}/inbox`);
+  if (list.length === 1 && !list[0].locked_at && !sp.denied && !sp.new && !sp.setup) redirect(`/console/${list[0].slug}/inbox`);
   if (!list.length && !sp.denied) {
     // 초대는 워크스페이스에 들어갈 때 수락되므로 받은 초대가 있으면 그 곳으로 보낸다
     if (email) {
@@ -73,6 +77,47 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
     </div>
   );
 
+  // Partner 끝남(시안 WorkspaceDowngradePick): 소유 Free 가 2개 이상이면 남길 1개를 먼저 고른다. 고르기 전에는 자기 Free 워크스페이스로 들어가지 못한다
+  const pick = await keepCandidates(user.id);
+  if (pick.length) {
+    const info = await Promise.all(pick.map(async (w) => ({
+      w,
+      convs: (await db().from("conversations").select("id", { count: "exact", head: true }).eq("workspace_id", w.id)).count ?? 0,
+      last: ((await db().from("conversations").select("created_at").eq("workspace_id", w.id).order("created_at", { ascending: false }).limit(1).maybeSingle()).data as { created_at: string } | null)?.created_at ?? "",
+    })));
+    info.sort((a, b) => (b.last || "").localeCompare(a.last || "") || b.w.created_at.localeCompare(a.w.created_at)); // 자동 선택(cron)과 같은 순서: 최근 문의가 들어온 곳이 먼저
+    const CHECK = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>;
+    return shell(
+      <main className="card pickw">
+        <h1>{t(locale, "console.keep.title")}</h1>
+        <p className="d">{t(locale, "console.keep.desc", { count: String(pick.length) })}</p>
+        {sp.keeperr && <p className="err" role="alert" style={{ marginTop: 16 }}>{t(locale, "console.keep.error")}</p>}
+        {who}
+        <form action={keepWorkspaceAction}>
+          <fieldset className="pk"><legend>{t(locale, "console.keep.legend", { count: String(pick.length) })}</legend>
+            {info.map(({ w, convs }, i) => {
+              const logo = w.theme?.logo?.light;
+              return (
+                <label className="opt" key={w.id}>
+                  <input type="radio" name="keep" value={w.slug} defaultChecked={i === 0} />
+                  <span className="rd" aria-hidden="true" />
+                  <span className={`lo${!logo && i % 3 === 1 ? " alt" : !logo && i % 3 === 2 ? " alt2" : ""}`}>{logo ? <img src={logo} alt="" /> : (w.name.trim()[0] ?? "?").toUpperCase()}</span>
+                  <span className="nm"><b>{w.name}{i === 0 && <span className="tag">{t(locale, "console.workspaces.recent")}</span>}</b>
+                    <span>{t(locale, "console.keep.meta", { widgets: String(w.widgets?.[0]?.count ?? 0), members: String(w.memberships?.[0]?.count ?? 0), convs: convs.toLocaleString(locale === "en" ? "en-US" : "ko-KR") })}</span></span>
+                </label>
+              );
+            })}
+          </fieldset>
+          <div className="lockinfo"><b>{t(locale, "console.keep.lockTitle")}</b>
+            <ul>{[1, 2, 3, 4].map((n) => <li key={n}>{CHECK}<span>{t(locale, `console.keep.lock${n}`)}</span></li>)}</ul>
+          </div>
+          <button className="btn go">{t(locale, "console.keep.submit")}</button>
+        </form>
+        <p className="foot mt">{t(locale, "console.keep.partner")} <Inquiry label={t(locale, "console.keep.inquiry")} spot="downgrade_pick" /></p>
+      </main>,
+    );
+  }
+
   // 첫 설치(시안 WorkspaceStart): 방금 만든 워크스페이스의 위젯 설치 안내. 내 워크스페이스일 때만 그린다
   const [setupWs, setupKey] = (sp.setup ?? "").split("/");
   const setupW = list.find((w) => w.slug === setupWs);
@@ -106,7 +151,15 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
     );
   }
   // 위젯 수는 위 조회에 같이 왔고, 안 읽은 수는 이 워크스페이스들의 안 읽은 대화를 한 번에 센다
-  const { data: un } = await db().from("conversations").select("workspaces!inner(slug)").neq("status", "closed").gt("operator_unread_count", 0).in("workspaces.slug", list.map((w) => w.slug));
+  const open = list.filter((w) => !w.locked_at), lockedList = list.filter((w) => w.locked_at);
+  // 잠긴 워크스페이스(시안 WorkspacePickLocked)는 들어가지 못하고 내보내기만 된다. 소유자가 아니면 내보내기 권한이 있을 때만 버튼이 보인다
+  const canExport = new Map<string, boolean>();
+  for (const w of lockedList) {
+    if (w.owner_account_id === user.id) { canExport.set(w.id, true); continue; }
+    const keys = await rpc<unknown[]>("account_permissions", { p_account: user.id, p_ws: w.id });
+    canExport.set(w.id, keys.some((k) => (typeof k === "string" ? k : (k as { account_permissions: string }).account_permissions) === "workspace.export"));
+  }
+  const { data: un } = await db().from("conversations").select("workspaces!inner(slug)").neq("status", "closed").gt("operator_unread_count", 0).in("workspaces.slug", open.map((w) => w.slug));
   const unread = new Map<string, number>();
   for (const r of (un ?? []) as unknown as { workspaces: { slug: string } }[]) unread.set(r.workspaces.slug, (unread.get(r.workspaces.slug) ?? 0) + 1);
   const last = store.get("q_last_ws")?.value;
@@ -115,13 +168,13 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
     <div className="ln" lang={locale}>
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <a href="/" aria-label={t(locale, "landing.nav.home")}><img className="wm" src="/brand/quiry-wordmark.svg" alt="quiry" /></a>
-      <main className="card">
+      <main className={lockedList.length ? "card pickw" : "card"}>
         <h1>{t(locale, "console.workspaces.title")}</h1>
         <p className="d">{t(locale, "console.workspaces.desc")}</p>
         {sp.denied && <p className="err" role="alert" style={{ marginTop: 16 }}>{t(locale, "console.workspaces.denied")}</p>}
         {who}
         <ul className="ws" aria-label={t(locale, "console.workspaces.list")}>
-          {list.map((w, i) => {
+          {open.map((w, i) => {
             const n = unread.get(w.slug) ?? 0;
             const logo = w.theme?.logo?.light;
             return (
@@ -135,6 +188,15 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
               </li>
             );
           })}
+          {lockedList.map((w) => (
+            <li key={w.slug}>
+              <div className="row">
+                <span className="lo lock" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span>
+                <span className="nm"><b>{w.name}<span className="tag lk">{t(locale, "console.workspaces.locked")}</span></b><span>{t(locale, "console.workspaces.lockedDesc")}</span></span>
+                {canExport.get(w.id) && <ExportButton ws={w.slug} name={w.name} label={t(locale, "console.workspaces.export")} className="ex" />}
+              </div>
+            </li>
+          ))}
           <li>
             {/* 시안 WorkspacePick: 칸이 버튼이다. Free 로 이미 1개를 소유했으면 만들기 대신 Partner 안내(WorkspacePickLimit) */}
             {freeFull
@@ -142,6 +204,7 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
               : <a className="add" href="/console?new=1"><span className="lo" aria-hidden="true">{PLUS}</span><span className="nm"><b>{t(locale, "console.workspaces.add")}</b><span>{t(locale, "console.workspaces.addFree")}</span></span>{ARROW}</a>}
           </li>
         </ul>
+        {lockedList.length > 0 && <p className="locknote">{t(locale, "console.workspaces.lockNote")} · <Inquiry label={t(locale, "console.keep.inquiry")} spot="workspace_locked" /></p>}
       </main>
       {sp.limit && freeFull && <PartnerDialog locale={locale} kind="workspace" closeHref="/console" login />}
     </div>

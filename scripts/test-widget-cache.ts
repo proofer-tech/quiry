@@ -21,4 +21,10 @@ offset = 4; await purgeWidgetConfig("other"); assert.equal(await off(), 3, "다�
 process.env.VERCEL = "1"; offset = 5;
 await purgeWidgetConfig("acme", "main"); assert.equal(await off(), 5);
 assert.equal(widgetCacheTags("a/b", "k.1"), "qw-a_b,qw-a_b-k_1");
+// 잠긴 워크스페이스(locked_at)는 삭제 예약처럼 위젯 로더가 닫는다
+const real = globalThis.fetch;
+globalThis.fetch = (async (u: string | URL | Request) => String(u).includes("/workspaces")
+  ? new Response(JSON.stringify({ id: "w", slug: "locked", name: "L", theme: {}, settings: {}, locked_at: "2026-12-01T00:00:00Z" }), { status: 200, headers: { "content-type": "application/json" } })
+  : real(u)) as typeof fetch;
+await assert.rejects(() => loadWidget("locked", "main"), (e: { status?: number }) => e.status === 404, "잠긴 워크스페이스는 404");
 console.log("ok");

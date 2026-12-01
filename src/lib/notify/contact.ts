@@ -27,6 +27,7 @@ export async function onContactEvent(e: EventRow, deps: Deps = defaultDeps) {
   if (e.payload.imported === true) return { result: "ignored" as const }; // 가져온 메시지는 고객에게 알리지 않는다(앱 푸시와 이메일 모두)
   const convId = String(e.payload.conversation_id ?? e.aggregate_id);
   const ws = await loadWorkspace(e.workspace_id);
+  if (ws.locked_at) return { result: "ignored" as const }; // 잠긴 워크스페이스는 고객 알림과 앱 푸시도 보내지 않는다
   const cw = must(await db().from("conversations").select("widget_id,contact_id").eq("id", convId).maybeSingle()) as { widget_id: string | null; contact_id: string } | null;
   const s = readSettings(ws.settings, await loadSite(cw?.widget_id)); // 보내는 시간은 그 문의가 속한 사이트 값
   // 앱 알림은 답장마다 바로 간다(이메일 3분 묶음과 별개). 고객이 푸시를 눌러 읽으면 아래 예약 잡이 read_cancelled 로 이메일을 건너뛴다
@@ -66,6 +67,7 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
     .eq("id", convId).maybeSingle()) as Conv | null;
   if (!conv) return { result: "gone" as const };
   const ws = await loadWorkspace(conv.workspace_id);
+  if (ws.locked_at) { await finishPending("contact_notify_state", convId, now, false); return { result: "locked" as const }; }
   const site = await loadSite(conv.widget_id);
   const s = readSettings(ws.settings, site);
   const payload = { conversation_id: convId, workspace_id: ws.id };

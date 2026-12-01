@@ -11,7 +11,7 @@ import { registerNotifications } from "@/lib/mcp/notifications";
 import { registerWorkspaceSettings } from "@/lib/mcp/workspace-settings";
 import { registerSites } from "@/lib/mcp/sites";
 import { registerAccount } from "@/lib/mcp/account";
-import type { Tok } from "@/lib/mcp/guard";
+import { guardLocked, type Tok } from "@/lib/mcp/guard";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +52,7 @@ const SERVER_INFO = {
 
 const handler = createMcpHandler(
   (server) => {
+    guardLocked(server);
     registerConversations(server);
     registerContacts(server);
     registerContactAdmin(server);

@@ -32,7 +32,7 @@ function save(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 }
 
-export function ExportButton({ ws, name, label }: { ws: string; name: string; label: string }) {
+export function ExportButton({ ws, name, label, className = "q-btn outline" }: { ws: string; name: string; label: string; className?: string }) {
   const [busy, setBusy] = useState(false);
   const base = `/api/console/${ws}/export`;
   const file = (ext: string) => `${ws}-export-${new Date().toISOString().slice(0, 10)}.${ext}`;
@@ -88,5 +88,5 @@ export function ExportButton({ ws, name, label }: { ws: string; name: string; la
     }
   }
 
-  return <button type="button" className="q-btn outline" disabled={busy} aria-busy={busy} onClick={run}>{label}</button>;
+  return <button type="button" className={className} disabled={busy} aria-busy={busy} onClick={run}>{label}</button>;
 }

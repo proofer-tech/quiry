@@ -6,6 +6,7 @@ import { rand, sha } from "../oauth";
 import { withdrawAccount } from "../privacy";
 import { putAvatar, removeMyPush, saveAccountProfile, saveMyPush, AVATAR_MAX } from "../account-self";
 import { t as tr } from "../i18n";
+import { keepWorkspace } from "../keep-free";
 import { auditMcp, denied, json, mcpCtx, notFound, requireKey, T, tokOf, type Srv, type Tok } from "./guard";
 
 // API 토큰, OAuth 클라이언트, 연결된 앱, 내 프로필, 웹 푸시, 탈퇴 도구. 콘솔 settings/tokens, settings/profile 과 같은 검사와 기록을 쓴다.
@@ -149,6 +150,23 @@ export function registerAccount(server: Srv) {
     if (no) return no;
     await removeMyPush(t.workspaceId, t.accountId, a.endpoint);
     return json({ ok: true });
+  });
+
+  // ---- 내 워크스페이스와 남길 1개 고르기: 토큰 소유 계정 본인만(Partner 가 끝나 소유 Free 가 2개 이상일 때). 키는 필요 없고 DB 함수가 소유를 확인한다 ----
+  tool("list_my_workspaces", "listMyWorkspaces", {}, async (_a, t) => {
+    const rows = must(await db().from("workspaces").select("slug,name,plan,locked_at,keep_required_at,owner_account_id").eq("owner_account_id", t.accountId).is("deleted_at", null).order("name")) as
+      { slug: string; name: string; plan: string; locked_at: string | null; keep_required_at: string | null }[];
+    return json(rows.map((w) => ({ slug: w.slug, name: w.name, plan: w.plan, locked: !!w.locked_at, keep_required: !!w.keep_required_at })));
+  });
+
+  tool("keep_workspace", "keepWorkspace", { workspace: z.string() }, async (a, t) => {
+    const ws = must(await db().from("workspaces").select("id,slug").eq("slug", a.workspace).eq("owner_account_id", t.accountId).maybeSingle()) as { id: string; slug: string } | null;
+    if (!ws) return notFound();
+    try { await keepWorkspace(t.accountId, ws.id, "mcp"); } catch (e) {
+      if ((e as { message?: string }).message?.includes("not_keepable")) return bad("not_keepable: this workspace is not waiting to be kept.");
+      throw e;
+    }
+    return json({ ok: true, kept: ws.slug });
   });
 
   // ---- 탈퇴: 토큰 소유 계정 본인만. confirm_email 이 계정 이메일과 같아야 하고, 워크스페이스를 소유한 계정은 콘솔처럼 막힌다 ----

@@ -33,6 +33,8 @@ If the email does not show up, check your spam folder. If it is still missing, s
 
 If you can enter more than one workspace, the **Choose a workspace** screen comes first. Pick one and the **Inbox** opens.
 
+If a Partner plan ends and you own 2 or more Free workspaces, a screen asks which one to keep. Choose one and the others get **locked**. A locked workspace is hidden from customers and stops taking new inquiries. Existing inquiries and customer info stay as they are, and you can export them from the **Choose a workspace** screen or the locked workspace's address. If you don't choose within 7 days, the workspace with the most recent inquiry is kept. Switch a locked workspace back to Partner and it opens right away. To change which workspace is kept, contact us.
+
 If you do not see the workspace you were invited to, you logged in with a different address from the one that was invited. Select **Log in with another account** and use the address that received the invite.
 
 ## Set your name, photo, and language

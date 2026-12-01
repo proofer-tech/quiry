@@ -25,7 +25,7 @@ export type ConsoleCtx = {
   account: Account;
   /** 콘솔 화면 언어(accounts.locale). 화면 문구는 t(ctx.locale, key) 로만 읽는다 */
   locale: Locale;
-  workspace: { id: string; slug: string; name: string; theme: Record<string, unknown>; settings: Record<string, unknown>; owner_account_id: string | null; deleted_at: string | null };
+  workspace: { id: string; slug: string; name: string; theme: Record<string, unknown>; settings: Record<string, unknown>; owner_account_id: string | null; deleted_at: string | null; locked_at?: string | null; keep_required_at?: string | null; plan?: string };
   permissions: Set<string>;
   isOwner: boolean;
   can: (key: string) => boolean;
@@ -67,7 +67,8 @@ export async function ensureAccount(user: { id: string; email?: string | null; u
   return account;
 }
 
-export async function requireAccount(wsSlug: string, next?: string): Promise<ConsoleCtx> {
+// allowLocked: 소유 Free 가 2개 이상일 때 잠긴 워크스페이스는 내보내기만 된다. 그 화면과 내보내기 경로만 true 로 부르고, 나머지는 콘솔 첫 화면(잠금 안내)으로 보낸다.
+export async function requireAccount(wsSlug: string, next?: string, opts: { allowLocked?: boolean } = {}): Promise<ConsoleCtx> {
   const user = await currentUser();
   if (!user) redirect(`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`);
   const email = (user.email ?? "").toLowerCase();
@@ -87,6 +88,9 @@ export async function requireAccount(wsSlug: string, next?: string): Promise<Con
   const isOwner = ws.owner_account_id === user.id;
   if (!isOwner && !member && email) member = await acceptInvitation(ws.id, user.id, email);
   if (!isOwner && member?.status !== "active") redirect("/console/forbidden");
+
+  if (ws.locked_at && !opts.allowLocked) redirect(`/console/${ws.slug}/inbox`);
+  if (isOwner && ws.keep_required_at) redirect("/console"); // 소유 Free 가 2개 이상: 남길 1개를 고르기 전에는 들어가지 못한다(콘솔 첫 화면이 고르기 화면)
 
   const keys = await rpc<string[] | { account_permissions: string }[]>("account_permissions", { p_account: user.id, p_ws: ws.id });
   const permissions = new Set((keys as unknown[]).map((k) => (typeof k === "string" ? k : (k as { account_permissions: string }).account_permissions)));

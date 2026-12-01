@@ -21,6 +21,7 @@ export async function onOperatorEvent(e: EventRow, deps: Deps = defaultDeps) {
   if (e.payload.imported === true) return { result: "ignored" as const }; // 가져온 대화와 메시지는 알리지 않는다(데이터 가져오기)
   const convId = String(e.payload.conversation_id ?? e.aggregate_id);
   const ws = await loadWorkspace(e.workspace_id);
+  if (ws.locked_at) return { result: "ignored" as const }; // 잠긴 워크스페이스(Free 1개만 남김)는 알림 메일, 푸시, 웹훅을 보내지 않는다
   const cw = must(await db().from("conversations").select("widget_id").eq("id", convId).maybeSingle()) as { widget_id: string | null } | null;
   const s = readSettings(ws.settings, await loadSite(cw?.widget_id)); // 묶음 시간은 그 문의가 속한 사이트 값
   const token = await beginPending("operator_notify_state", convId, deps.now());
@@ -40,6 +41,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
   const conv = must(await db().from("conversations").select("id,workspace_id,widget_id,contact_id,assignee_account_id,created_at").eq("id", convId).maybeSingle()) as Conv | null;
   if (!conv) return { result: "gone" as const };
   const ws = await loadWorkspace(conv.workspace_id);
+  if (ws.locked_at) { await finishPending("operator_notify_state", convId, now, false); return { result: "locked" as const }; }
   const site = await loadSite(conv.widget_id);
   const s = readSettings(ws.settings, site);
 

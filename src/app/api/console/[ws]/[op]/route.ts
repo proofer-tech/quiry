@@ -21,7 +21,7 @@ const uuid = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/.test(v)
 export async function POST(req: Request, { params }: { params: Promise<{ ws: string; op: string }> }) {
   try {
     const { ws, op } = await params;
-    const ctx = await requireAccount(ws);
+    const ctx = await requireAccount(ws, undefined, { allowLocked: op === "attachment-url" });
     const { b, files } = await readBody(req);
     const conv = uuid(b.conversation_id);
     let convSite: string | null = null;
@@ -48,7 +48,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
       case "attachment-url":
         if (!conv) break;
         // 삭제 예약 중에는 내보내기 권한으로 원본 받기만 연다(올리기는 막는다)
-        if (op === "attachment-url" && ctx.workspace.deleted_at) assertCan(ctx, "workspace.export");
+        if (op === "attachment-url" && (ctx.workspace.deleted_at || ctx.workspace.locked_at)) assertCan(ctx, "workspace.export");
         else await canConv(b.kind === "note" ? "conversation.note" : "conversation.reply");
         if (op === "upload") return Response.json({ attachments: await storeAttachments(ctx.workspace.id, conv, files) });
         return Response.json({ url: await signForConversation(ctx.workspace.id, conv, b.path, b.thumb === true || b.thumb === "1") });

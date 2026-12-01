@@ -1,0 +1,23 @@
+// 잠긴 워크스페이스 토큰: 내보내기 도구만 되고 나머지는 workspace_locked 로 거절된다.
+// 실행: npx -y tsx --conditions=react-server scripts/test-mcp-locked.ts
+import assert from "node:assert/strict";
+process.env.SUPABASE_URL = "http://fake.local"; process.env.SUPABASE_SECRET_KEY = "x";
+let locked: string | null = "2026-12-01T00:00:00Z";
+globalThis.fetch = (async (u: string | URL | Request) => {
+  const url = String(u);
+  const body = url.includes("/workspaces") ? { id: "w", slug: "a", name: "A", theme: {}, settings: {}, owner_account_id: "u", deleted_at: null, locked_at: locked } : { id: "u", email: "a@b.c", name: null, avatar_url: null, avatar_animal: null, avatar_color: null, locale: "ko" };
+  return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+}) as typeof fetch;
+const { guardLocked } = await import("../src/lib/mcp/guard");
+const tools = new Map<string, (...a: unknown[]) => Promise<unknown>>();
+const server = { registerTool: (n: string, _c: unknown, cb: (...a: unknown[]) => Promise<unknown>) => { tools.set(n, cb); } };
+guardLocked(server as never);
+for (const n of ["export_workspace", "export_contacts_csv", "list_conversations"]) server.registerTool(n, {}, async () => "ran");
+const call = (n: string) => tools.get(n)!({}, { http: { authInfo: { extra: { tok: { tokenId: "t", workspaceId: "w", accountId: "u", keys: new Set() } } } } });
+assert.equal(await call("export_workspace"), "ran");
+assert.equal(await call("export_contacts_csv"), "ran");
+const r = await call("list_conversations") as { isError: boolean; content: { text: string }[] };
+assert.equal(r.isError, true); assert.match(r.content[0].text, /workspace_locked/);
+locked = null; // 풀린 워크스페이스는 그대로 통과(토큰마다 새로 읽는다)
+assert.equal(await call("list_conversations"), "ran");
+console.log("ok");

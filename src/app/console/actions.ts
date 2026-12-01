@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { currentUser, ensureAccount } from "@/lib/console-auth";
 import { createFreeWorkspace, type StartError } from "@/lib/self-signup";
 import { db } from "@/lib/db";
+import { keepWorkspace } from "@/lib/keep-free";
 
 export type StartState = { error?: StartError; values?: { name: string; slug: string; url: string } };
 
@@ -29,4 +30,15 @@ export async function widgetSeen(slug: string, key: string): Promise<boolean> {
   }
   const w = await db().from("widgets").select("first_seen_at").eq("workspace_id", ws.data.id).eq("key", key).maybeSingle();
   return !!w.data?.first_seen_at;
+}
+
+// Partner 끝남: 남길 워크스페이스 고르기(시안 WorkspaceDowngradePick). 소유자 본인만, DB 함수가 소유와 상태를 다시 확인한다
+export async function keepWorkspaceAction(f: FormData) {
+  const user = await currentUser();
+  if (!user) redirect("/login?next=/console");
+  const slug = String(f.get("keep") ?? "");
+  const ws = (await db().from("workspaces").select("id,slug").eq("slug", slug).eq("owner_account_id", user.id).maybeSingle()).data as { id: string; slug: string } | null;
+  if (!ws) redirect("/console?keeperr=1");
+  try { await keepWorkspace(user.id, ws.id, "console"); } catch { redirect("/console?keeperr=1"); }
+  redirect(`/console/${ws.slug}/inbox`);
 }

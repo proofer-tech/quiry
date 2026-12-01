@@ -16,9 +16,9 @@ export async function runContactLimitJob(j: Record<string, unknown>) {
 }
 
 async function sendLimitMail(j: Record<string, unknown>) {
-  const ws = must(await db().from("workspaces").select("id,slug,name,owner_account_id,theme").eq("id", String(j.workspace_id)).maybeSingle()) as
-    { id: string; slug: string; name: string; owner_account_id: string | null; theme: { logo?: { light?: string | null } } } | null;
-  if (!ws?.owner_account_id) return;
+  const ws = must(await db().from("workspaces").select("id,slug,name,owner_account_id,theme,locked_at").eq("id", String(j.workspace_id)).maybeSingle()) as
+    { id: string; slug: string; name: string; owner_account_id: string | null; locked_at: string | null; theme: { logo?: { light?: string | null } } } | null;
+  if (!ws?.owner_account_id || ws.locked_at) return; // 잠긴 워크스페이스는 알림 메일을 보내지 않는다
   const owner = must(await db().from("accounts").select("email,locale").eq("id", ws.owner_account_id).maybeSingle()) as { email: string; locale: string } | null;
   if (!owner) return;
   const L: Locale = owner.locale === "en" ? "en" : "ko";

@@ -18,7 +18,7 @@ const fileName = (ctx: Ctx, kind: string, ext: string) => `${ctx.workspace.slug}
 
 async function auth(params: Promise<{ ws: string }>): Promise<Ctx | Response> {
   const { ws } = await params;
-  const ctx = (await requireAccount(ws)) as Ctx;
+  const ctx = (await requireAccount(ws, undefined, { allowLocked: true })) as Ctx;
   try { assertCan(ctx, "workspace.export"); } catch (e) {
     if (e instanceof Forbidden) return NextResponse.json({ error: "forbidden" }, { status: 403 });
     throw e;

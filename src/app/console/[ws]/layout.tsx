@@ -23,7 +23,7 @@ export const dynamic = "force-dynamic";
 // 콘솔 공통 틀: 아이콘 레일, 계정 메뉴, 실시간 갱신. 색, 모서리, 서체는 워크스페이스 테마(--q-*) 하나에서 온다.
 export default async function ConsoleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ ws: string }> }) {
   const { ws } = await params;
-  const ctx = await requireAccount(ws, `/console/${ws}/inbox`);
+  const ctx = await requireAccount(ws, `/console/${ws}/inbox`, { allowLocked: true });
   // 삭제 예약된 워크스페이스: 30일 동안 내보내기와(소유자만) 바로 지우기만 보인다
   if (ctx.workspace.deleted_at) {
     const L0 = ctx.locale;
@@ -63,6 +63,23 @@ export default async function ConsoleLayout({ children, params }: { children: Re
           <div><ConfirmDialog locale={L0} trigger={t(L0, "settings.privacy.deleteNow")} title={t(L0, "settings.privacy.deleteNowTitle")} body={t(L0, "settings.privacy.deleteNowBody")}
             confirm={t(L0, "settings.privacy.deleteConfirm")} expect={ctx.workspace.name} expectHint={t(L0, "settings.privacy.typeName", { name: ctx.workspace.name })} action={deleteNow} /></div>
         ) : <span className="q-muted">{t(L0, "settings.privacy.deleteNowOwnerOnly")}</span>}
+      </div></div></div>
+    );
+  }
+  // 잠긴 워크스페이스(Free 1개만 남김, 시안 WorkspacePickLocked): 잠금 안내와 내보내기만 보인다. 멤버에게도 같다
+  if (ctx.workspace.locked_at) {
+    const L0 = ctx.locale;
+    return (
+      <div className="qc"><div className="qc-main"><div className="q-card q-shell" style={{ padding: 32, display: "flex", flexDirection: "column", gap: 12, maxWidth: 560, margin: "48px auto" }}>
+        <h1>{t(L0, "console.locked.title")}</h1>
+        <p>{t(L0, "console.locked.body")}</p>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {ctx.can("workspace.export") && <>
+            <ExportButton ws={ws} name={ctx.workspace.name} label={t(L0, "settings.privacy.exportJson")} />
+            <a className="q-btn outline" href={`/api/console/${ws}/export?format=csv`}>{t(L0, "settings.privacy.exportCsv")}</a>
+          </>}
+          <Link className="q-btn outline" href="/console">{t(L0, "console.locked.back")}</Link>
+        </div>
       </div></div></div>
     );
   }
