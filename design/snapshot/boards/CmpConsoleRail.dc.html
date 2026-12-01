@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 콘솔 레일</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+/* 불러 쓰는 보드에서는 감싸는 div 를 레이아웃에서 빼고 nav 가 바로 그 보드의 칸이 되게 */
+.sc-host[data-sc-name="CmpConsoleRail"]:not(#dc-root>*){display:contents}
+.cr{--cr-p:#344FE0;--cr-ph:#0020B6;--cr-ps:#EEF2FF;--cr-on:#FFFFFF;--cr-ink:#0B1020;--cr-sub:#5B6172;--cr-soft:#F6F7FA;--cr-page:#F8F8F8;--cr-line:#E9EBF2;
+  box-sizing:border-box;flex:none;width:64px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0;
+  font-family:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;line-height:1.5;color:var(--cr-ink);-webkit-font-smoothing:antialiased}
+.cr *{box-sizing:border-box}
+.cr a{color:inherit;text-decoration:none}
+.cr-logo{display:grid;place-items:center;width:32px;height:32px;margin-bottom:10px;border-radius:8px;background:var(--cr-p);color:var(--cr-on);font-size:14px;font-weight:700;overflow:hidden}
+.cr-item{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:8px;color:var(--cr-sub);transition:background-color 180ms,color 180ms}
+.cr-item svg{width:20px;height:20px}
+.cr-item:hover{background:var(--cr-soft);color:var(--cr-ink)}
+.cr-item[data-on]:not(.cr-me){background:var(--cr-ps);color:var(--cr-ph)}
+.cr-item:focus-visible{outline:2px solid var(--cr-p);outline-offset:-2px}
+.cr-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--cr-p);box-shadow:0 0 0 2px var(--cr-page)}
+.cr-sp{flex:1}
+.cr-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cr-me{margin-top:6px}
+.cr-av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden;background:var(--cr-ps)}
+.cr-av img{display:block;width:100%;height:100%;object-fit:cover}
+@media (min-width:320px) and (max-width:767px){
+  .cr{order:2;grid-row:2;position:sticky;top:auto;bottom:0;z-index:5;flex:none;width:100%;height:auto;min-height:0;flex-direction:row;align-items:stretch;gap:0;padding:0 0 env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--cr-line)}
+  .cr-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;height:56px;margin:0;border-radius:0;font-size:12px}
+  .cr-item:hover{background:none}
+  .cr-item[data-on],.cr-item[data-on]:not(.cr-me){background:none;color:var(--cr-ph);box-shadow:inset 0 2px 0 var(--cr-p)}
+  .cr-label{position:static;width:auto;height:auto;overflow:visible;clip:auto}
+  .cr-dot{top:7px;right:calc(50% - 15px);box-shadow:0 0 0 2px #fff}
+  .cr-me .cr-av{width:24px;height:24px}
+  .cr .cr-logo,.cr .cr-sp,.cr .cr-set,.cr .cr-doc{display:none}
+}
+</style>
+</helmet>
+<nav class="cr" aria-label="콘솔 메뉴">
+  <a class="cr-logo" href="ConsoleInbox.dc.html" aria-label="프루퍼, 받은 문의"><span aria-hidden="true">프</span></a>
+  <a class="cr-item" href="{{ inboxHref }}" aria-current="{{ inboxCur }}" data-on="{{ inboxOn }}" aria-label="{{ inboxLabel }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><sc-if value="{{ unread }}" hint-placeholder-val="{{ false }}"><span class="cr-dot" aria-hidden="true"></span></sc-if><span class="cr-label" aria-hidden="true">받은 문의</span></a>
+  <a class="cr-item" href="{{ contactsHref }}" aria-current="{{ contactsCur }}" data-on="{{ contactsOn }}" aria-label="고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="cr-label" aria-hidden="true">고객</span></a>
+  <div class="cr-sp"></div>
+  <a class="cr-item cr-doc" href="Manual.dc.html" aria-label="매뉴얼" title="매뉴얼"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></a>
+  <a class="cr-item cr-set" href="SettingsGeneral.dc.html" aria-current="{{ settingsCur }}" data-on="{{ settingsOn }}" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+  <a class="cr-item cr-me" href="{{ meHref }}" aria-current="{{ meCur }}" data-on="{{ meOn }}" aria-label="내 계정, 이지원"><span class="cr-av" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="cr-label" aria-hidden="true">내 정보</span></a>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["inbox","contacts","settings","me","none"],"default":"inbox"},"unread":{"editor":"boolean","default":false},"inboxHref":{"editor":null},"contactsHref":{"editor":null},"meHref":{"editor":null},"$preview":{"width":64,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const c = this.props.current ?? 'inbox';
+    const unread = this.props.unread ?? false;
+    const cur = (k) => (c === k ? 'page' : undefined);
+    const on = (ks) => (ks.indexOf(c) >= 0 ? '' : undefined);
+    return {
+      unread,
+      inboxHref: this.props.inboxHref ?? 'ConsoleInbox.dc.html',
+      contactsHref: this.props.contactsHref ?? 'ConsoleContacts.dc.html',
+      meHref: this.props.meHref ?? 'SettingsProfile.dc.html',
+      inboxLabel: unread ? '받은 문의, 안 읽음 있음' : '받은 문의',
+      inboxCur: cur('inbox'), contactsCur: cur('contacts'), settingsCur: cur('settings'), meCur: cur('me'),
+      inboxOn: on(['inbox']), contactsOn: on(['contacts']), settingsOn: on(['settings', 'me']), meOn: on(['me'])
+    };
+  }
+}
+</script>
+</body>
+</html>
