@@ -220,6 +220,8 @@ export const ko: Record<string, string> = {
   "widget.chat.sampleOperatorReply": "자료 확인했습니다. 내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:571 | Inline alert under a failed message, followed by the resend button. Label, no period.
   "widget.chat.sendFailed": "보내지 못했어요",
+  "widget.chat.typingSr": "{name} 님이 입력하고 있어요",
+  "widget.chat.newMessages": "새 메시지 {n}개",
   "widget.attach.clip": "파일 첨부",
   "widget.attach.pending": "보낼 첨부",
   "widget.attach.uploading": "올리는 중",
@@ -513,6 +515,12 @@ export const ko: Record<string, string> = {
   "console.compose.attachFailed": "올리지 못했어요. 다시 시도해 주세요.",
   // src/components/console/ConversationView.tsx:184, src/components/console/Skeleton.tsx:61 | {enter}/{shift} are <kbd>Enter</kbd>/<kbd>Shift</kbd> elements; currently separate JSX text nodes
   "console.compose.hint": "{enter} 보내기 · {shift}+{enter} 줄바꿈",
+  "console.compose.coTyping": "{name} 님이 이 대화에 답장을 쓰고 있어요",
+  "console.chat.typingSr": "{name} 님이 입력하고 있어요",
+  "console.chat.typingPreview": "입력 중...",
+  "console.chat.newMessages": "새 메시지 {n}개",
+  "console.chat.sendFailed": "보내지 못했어요",
+  "console.chat.resend": "다시 보내기",
   // src/components/console/ConversationView.tsx:184, src/components/console/Skeleton.tsx:61 | Appended after ' · ' when both reply and note are allowed; {tab} is <kbd>Tab</kbd>
   "console.compose.hintSwitch": "{tab} 답장/메모 바꾸기",
   // src/components/console/ConversationView.tsx:142, src/components/console/ConversationView.tsx:169, src/components/console/ConversationView.tsx:171, src/components/console/Skeleton.tsx:57 | Compose tab, sr-only textarea label, aria-label of a note in the thread
@@ -2991,6 +2999,8 @@ export const en: Record<string, string> = {
   "widget.chat.sampleOperatorName": "Jiwon Lee",
   "widget.chat.sampleOperatorReply": "Thanks, we've reviewed the materials. We'll put together a proposed schedule and send it here by tomorrow morning.",
   "widget.chat.sendFailed": "Couldn't send",
+  "widget.chat.typingSr": "{name} is typing",
+  "widget.chat.newMessages": "{n} new messages",
   "widget.attach.clip": "Attach a file",
   "widget.attach.pending": "Attachments to send",
   "widget.attach.uploading": "Uploading",
@@ -3158,6 +3168,12 @@ export const en: Record<string, string> = {
   "console.common.widget": "Widget",
   "console.common.site": "Site",
   "console.compose.hint": "{enter} to send · {shift}+{enter} for new line",
+  "console.compose.coTyping": "{name} is writing a reply in this conversation",
+  "console.chat.typingSr": "{name} is typing",
+  "console.chat.typingPreview": "Typing...",
+  "console.chat.newMessages": "{n} new messages",
+  "console.chat.sendFailed": "Couldn't send",
+  "console.chat.resend": "Send again",
   "console.compose.hintSwitch": "{tab} to switch between reply and note",
   "console.compose.internalNote": "Internal note",
   "console.compose.noPermission": "You don't have permission to reply. Ask an admin for a permission group.",

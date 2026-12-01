@@ -129,7 +129,8 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-msg:not(.me) .qw-bubble:last-child { border-bottom-left-radius: 4px; }
 .qw-msg.me .qw-bubble { background: var(--q-primary); color: var(--q-on-primary); }
 .qw-msg.me .qw-bubble:last-child { border-bottom-right-radius: 4px; }
-.qw-msg.me.sending .qw-bubble { opacity: .6; }
+.qw-msg.pending .qw-bubble:last-child { opacity: .6; }
+.qw-msg .qw-bubble { transition: opacity .15s ease-out; }
 .qw-msg.me.failed .qw-bubble { background: var(--q-danger-soft); color: var(--q-danger); }
 .qw-fail { display: flex; align-items: center; gap: 8px; font-size: var(--q-fs-meta); color: var(--q-danger); font-weight: 400; }
 .qw-fail button { padding: 0; border: 0; background: none; color: var(--q-primary); font-size: var(--q-fs-meta); font-weight: 400; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
@@ -297,3 +298,17 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-att-name { text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .qw-att-file small { font-size: var(--q-fs-help); opacity: .75; }
 .qw-att-file[aria-disabled="true"] { pointer-events: none; opacity: .7; }
+
+/* 채팅 공통 모듈(src/lib/chat): 즉시 표시, 입력 중, 새 메시지. 움직이는 것은 transform 과 opacity 뿐 */
+.chat-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.qw-msg.in { animation: qw-in .16s ease-out both; }
+.qw-typing { display: inline-flex; align-items: center; gap: 4px; height: 42px; padding: 0 16px; border-radius: var(--q-radius-bubble); border-bottom-left-radius: 4px; background: var(--q-surface-soft); }
+.qw-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--q-ink-sub); animation: qw-dot 1.2s ease-in-out infinite; }
+.qw-typing i:nth-child(2) { animation-delay: .15s; }
+.qw-typing i:nth-child(3) { animation-delay: .3s; }
+.qw-newpill { position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--q-primary); color: var(--q-on-primary); font-size: var(--q-fs-help); box-shadow: 0 6px 18px -8px rgba(20,30,80,.45); cursor: pointer; animation: qw-pill .16s ease-out both; }
+.qw-newpill svg { width: 16px; height: 16px; }
+@keyframes qw-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes qw-pill { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes qw-dot { 0%, 60%, 100% { opacity: .35; transform: none; } 30% { opacity: 1; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .qw-msg.in, .qw-newpill { animation: none; } .qw-msg .qw-bubble { transition: none; } .qw-typing i { animation: none; opacity: .6; } }

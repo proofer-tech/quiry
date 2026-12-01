@@ -12,6 +12,7 @@ import { clientAttachments } from "@/lib/attachment-storage";
 import { UploadError } from "@/lib/attachment-rules";
 import { draftAttachments, readBody, signForConversation, storeAttachments } from "@/lib/attachment-storage";
 import { issueHandoff } from "@/lib/customer";
+import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { normIdentity } from "@/lib/identity";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
@@ -79,6 +80,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
     const { b, files: upFiles } = await readBody(req);
 
     switch (op) {
+      // 입력 중 신호: 내 대화에서만, 운영자 채널로 상태만 보낸다
+      case "typing": {
+        const cv = str(b.conversation_id, 40);
+        if (!cv || !/^[0-9a-f-]{36}$/.test(cv)) throw new HttpError(404, "conversation_not_found");
+        const own = must(await db().from("conversations").select("contact_id").eq("id", cv).maybeSingle()) as { contact_id: string } | null;
+        if (!own || own.contact_id !== v.contactId) throw new HttpError(404, "conversation_not_found");
+        await broadcastTyping([`op:${v.workspace.id}`], { conversation_id: cv, who: "contact", on: b.on === true });
+        return Response.json({ ok: true });
+      }
       // 첨부 올리기와 읽기 주소: 로그인한 고객 본인의 대화에서만(남의 대화는 없는 대화와 같게 404)
       case "upload":
       case "attachment-url": {
@@ -129,6 +139,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         const body = text || attachmentSummary([...files, ...(upFiles.length ? await draftAttachments(upFiles) : [])]);
         if (!body) throw new HttpError(400, "empty_body");
         const withLinks = async () => [...(await linkAttachments(text)), ...files!];
+        // 같은 client key 로 이미 저장됐으면 다시 저장하지 않는다(다시 보내기 중복 방지)
+        const ckey = keyOf(b.client_key);
+        const dup = ckey ? await savedByKey(ckey, { contact: v.contactId }) : null;
+        if (dup) return Response.json({ conversation_id: dup.conversation_id, message_id: dup.id, created: false });
         const since = new Date(Date.now() - 60_000).toISOString();
         const recent = await db().from("messages").select("id", { count: "exact", head: true })
           .eq("sender_contact_id", v.contactId).gte("created_at", since);
@@ -156,6 +170,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           const stored = await storeAttachments(v.workspace.id, r.conversation_id, upFiles);
           must(await db().from("messages").update({ attachments: [...await linkAttachments(text), ...stored] }).eq("id", r.message_id));
         } else r = await send(conv0, body, await withLinks());
+        if (ckey) await tagKey(r.message_id, ckey);
         if (r.created && isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
         return Response.json(r);
       }

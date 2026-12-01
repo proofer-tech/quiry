@@ -12,6 +12,7 @@ import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
 import LegalNotice from "@/components/console/LegalNotice";
+import TypingPreview from "@/components/console/TypingPreview";
 import ConversationView from "@/components/console/ConversationView";
 import InstallNotice from "@/components/console/InstallNotice";
 import ContactPanel from "@/components/console/ContactPanel";
@@ -178,7 +179,7 @@ async function List({ ctx, sp, filter, status, href }: { ctx: Ctx; sp: SP; filte
                 <span className="when">{fmtShort(r.last_message_at, L)}</span>
               </span>
               <span className="q-item-pv">
-                <span>{r.last_message_sender === "operator" ? t(L, "console.inbox.previewMe", { preview: r.last_message_preview ?? "" }) : r.last_message_preview ?? ""}</span>
+                <TypingPreview conv={r.id} label={t(L, "console.chat.typingPreview")} text={r.last_message_sender === "operator" ? t(L, "console.inbox.previewMe", { preview: r.last_message_preview ?? "" }) : r.last_message_preview ?? ""} />
                 {unread && <span className="q-dot" aria-label={tn(L, "console.inbox.unreadCount", r.operator_unread_count)} />}
               </span>
               <span className="q-item-meta">{r.source === "channeltalk" ? t(L, "console.inbox.metaMigrated", { assignee }) : assignee}</span>

@@ -15,9 +15,11 @@ import { linkify } from "@/lib/linkify";
 import { fmtSize } from "./Lightbox";
 import { Lightbox, type ImgAtt } from "./Lightbox";
 import { LinkCard } from "@/components/LinkCard";
+import { NewMessagesPill, TypingBubble, useSendQueue, useStickToBottom, useTypingPeers, useTypingSender, type QItem } from "@/lib/chat/chat";
 
 type Member = { id: string; email: string; name: string | null; avatar_url: string | null; avatar_animal: string | null; avatar_color: string | null };
-type Msg = { id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments?: Attachment[]; created_at: string };
+type Msg = { id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments?: Attachment[]; created_at: string; client_key?: string | null };
+type Row = Msg & { rk: string; item?: QItem<{ attachments: Attachment[] }> };
 type Detail = {
   conversation: { id: string; status: string; assignee_account_id: string | null; snoozed_until: string | null; page_url: string | null; spot: string | null; created_at: string; has_full_history: boolean; source: string; operator_unread_count: number; contact_last_read_at: string | null };
   messages: Msg[];
@@ -26,7 +28,7 @@ type Detail = {
   notices?: { sent_at: string; kind: string }[];
 };
 type Perms = { reply: boolean; note: boolean; assign: boolean; status: boolean };
-type Entry = { at: string; msg?: Msg; notice?: { kind: string } };
+type Entry = { at: string; msg?: Row; notice?: { kind: string } };
 
 const SNOOZE = [["console.conversation.snooze1h", 1], ["console.conversation.snooze3h", 3], ["console.conversation.snoozeTomorrow", -1], ["console.conversation.snooze3d", 72]] as const;
 const NOTICE_KIND: Record<string, string> = { email: "email", sms: "sms", web_push: "webPush", webhook: "webhook" };
@@ -53,13 +55,22 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
   const [sending, startSend] = useTransition();
   const [acting, startAct] = useTransition();
   const [actKey, setActKey] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
   const [lb, setLb] = useState<{ list: ImgAtt[]; i: number; from: HTMLElement } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   // 보내기 전 첨부 줄: 고르는 즉시 올리고, 올린 것만 보낸다
   type Pend = { id: number; name: string; ratio: number; att?: Attachment; error?: string };
   const [pend, setPend] = useState<Pend[]>([]);
   const pendId = useRef(0);
+  // 고객에게 답장은 즉시 표시 + 줄 세우기. 내부 메모는 예전처럼 서버 왕복 뒤에 뜬다
+  const q = useSendQueue<{ attachments: Attachment[] }>(async (it) => {
+    const r = await consoleApi<{ message_id?: string }>(ws, "send", { conversation_id: c.id, body: it.text, kind: "message", attachments: it.payload.attachments, client_key: it.key });
+    router.refresh();
+    return r;
+  }, detail.messages);
+  const tsend = useTypingSender((on) => { consoleApi(ws, "typing", { conversation_id: c.id, on, kind: "message" }).catch(() => {}); }, perms.reply && mode === "message");
+  const peers = useTypingPeers((e) => e.conversation_id === c.id && !(e.who === "operator" && e.account_id === me));
+  const customerTyping = peers.some((e) => e.who === "contact");
+  const coTyper = peers.find((e) => e.who === "operator");
   const nameOf = (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? t("console.common.memberFallback"); };
 
   // 열면 읽음 처리, 보는 동안 20초마다 접속 신호
@@ -81,7 +92,6 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
     if (c.operator_unread_count > 0) consoleApi(ws, "read", { conversation_id: c.id }).catch(() => {});
   }, [ws, c.id, c.operator_unread_count]);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [detail.messages.length, c.id]);
 
   // 보내기와 머리 동작은 진행 상태를 따로 가진다. 머리 동작이 보내기 버튼을 건드리지 않게 한다.
   const run = (start: typeof startSend, op: string, body: Record<string, unknown>, after?: () => void) => start(async () => {
@@ -112,12 +122,21 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
   const canSend = !uploading && (!!text.trim() || ready.length > 0);
   const send = () => {
     const body = text.trim();
-    if (canSend) run(startSend, "send", { body, kind: mode, attachments: ready }, () => { setText(""); setPend([]); });
+    if (!canSend) return;
+    if (mode === "note") return run(startSend, "send", { body, kind: mode, attachments: ready }, () => { setText(""); setPend([]); });
+    // 누르면 입력창을 바로 비우고 말풍선을 최종 자리에 띄운다. 앞 메시지가 가는 중이어도 입력을 잠그지 않는다
+    setErr(null); setText(""); setPend([]); tsend.stop();
+    q.enqueue(body, { attachments: ready });
   };
   const others = detail.viewers.filter((v) => v !== me);
   const verified = detail.contact?.identities.find((i) => i.verified_at);
+  const rows: Row[] = [
+    ...detail.messages.map((m) => ({ ...m, rk: q.keyFor(m) })),
+    ...q.items.map((i): Row => ({ id: `l-${i.key}`, rk: i.key, item: i, sender_type: "operator", sender_account_id: me, kind: "message", body: i.text, attachments: i.payload.attachments, created_at: i.at, client_key: i.key })),
+  ];
+  const stick = useStickToBottom<HTMLDivElement>(rows.filter((m) => m.kind !== "note" || m.item).map((m) => ({ key: m.rk, mine: m.sender_type === "operator" })), customerTyping);
   const entries: Entry[] = [
-    ...detail.messages.map((m) => ({ at: m.created_at, msg: m })),
+    ...rows.map((m) => ({ at: m.created_at, msg: m })),
     ...(detail.notices ?? []).map((n) => ({ at: n.sent_at, notice: { kind: n.kind } })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   const cur = members.find((m) => m.id === c.assignee_account_id) ?? null;
@@ -128,7 +147,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
     | { t: "notice"; key: string; at: string; kind: string }
     | { t: "sys"; key: string; msg: Msg }
     | { t: "memo"; key: string; msg: Msg }
-    | { t: "group"; key: string; me: boolean; who: string; msgs: Msg[] };
+    | { t: "group"; key: string; me: boolean; who: string; msgs: Row[] };
   const items: Item[] = [];
   let lastDay = "";
   entries.forEach((e, i) => {
@@ -144,7 +163,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
     const prev = items[items.length - 1];
     const last = prev?.t === "group" ? prev.msgs[prev.msgs.length - 1] : null;
     if (prev?.t === "group" && last && prev.me === me && prev.who === sid && new Date(m.created_at).getTime() - new Date(last.created_at).getTime() <= 5 * 60_000) prev.msgs.push(m);
-    else items.push({ t: "group", key: m.id, me, who: sid, msgs: [m] });
+    else items.push({ t: "group", key: m.rk, me, who: sid, msgs: [m] });
   });
 
   return (
@@ -187,7 +206,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
         {others.length > 0 && <p className="sub">{trn(locale, "console.conversation.viewers", others.length, { names: others.map(nameOf).join(", ") })}</p>}
       </header>
 
-      <div className="q-thread">
+      <div className="q-thread" ref={stick.ref}>
         {!c.has_full_history && <p className="q-note">{t("console.conversation.noEarlierMessages")}</p>}
         {items.map((it) => {
           if (it.t === "sep") return <div key={it.key} className="q-marker sep">{it.day}</div>;
@@ -201,23 +220,30 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
           );
           const first = it.msgs[0];
           const op = it.me;
+          const qi = it.msgs.flatMap((m) => (m.item ? [m.item] : []));
+          const waiting = qi.some((i) => i.status === "queued" || i.status === "sending");
           return (
-            <div key={it.key} className={`q-msg${op ? " me" : ""}`}>
+            <div key={it.key} className={`q-msg${op ? " me" : ""}${waiting ? " pending" : ""}${stick.fresh.has(it.key) ? " in" : ""}`}>
               {!op && <Avatar who={detail.contact ?? {}} label={who} />}
               <div className="q-msg-body">
                 <div className="q-msg-meta"><b>{op ? nameOf(first.sender_account_id) : who}</b><time dateTime={first.created_at} title={fmtFull(first.created_at, locale)}>{fmtTime(first.created_at, locale)}</time></div>
                 <div className="q-bubbles">
-                  {it.msgs.map((m) => { const fq = faqOf(m), lk = linkOf(m), imgs = imagesOf(m), files = filesOf(m); return <div key={m.id} className="q-bubble" title={fmtFull(m.created_at, locale)}>{!bodyIsSummary(m) && linkify(m.body)}{fq && <><br /><span className="q-chip">{t("widget.chat.faqTag")}</span> {fq.a}</>}{lk && <LinkCard l={lk} p="q" />}{imgs.length > 0 && <div className="q-att-imgs">{imgs.map((a) => <button key={a.path} type="button" className="q-att-img" aria-label={t("console.att.open", { name: a.name })} onClick={(e) => setLb({ list: imgs, i: imgs.indexOf(a), from: e.currentTarget })}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={a.url} alt={a.name} width={a.width} height={a.height} loading="lazy" /></button>)}</div>}{files.map((a) => <a key={a.path} className="q-att-file" href={a.url} download={a.name} target="_blank" rel="noopener noreferrer"><b>{a.name}</b><small>{fmtSize(a.size)}</small></a>)}</div>; })}
+                  {it.msgs.map((m) => { const fq = faqOf(m), lk = linkOf(m), imgs = imagesOf(m), files = filesOf(m); return <div key={m.rk} className="q-bubble" title={fmtFull(m.created_at, locale)}>{!bodyIsSummary(m) && linkify(m.body)}{fq && <><br /><span className="q-chip">{t("widget.chat.faqTag")}</span> {fq.a}</>}{lk && <LinkCard l={lk} p="q" />}{imgs.length > 0 && <div className="q-att-imgs">{imgs.map((a) => <button key={a.path} type="button" className="q-att-img" aria-label={t("console.att.open", { name: a.name })} onClick={(e) => setLb({ list: imgs, i: imgs.indexOf(a), from: e.currentTarget })}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={a.url} alt={a.name} width={a.width} height={a.height} loading="lazy" /></button>)}</div>}{files.map((a) => <a key={a.path} className="q-att-file" href={a.url} download={a.name} target="_blank" rel="noopener noreferrer"><b>{a.name}</b><small>{fmtSize(a.size)}</small></a>)}</div>; })}
                 </div>
+                {qi.map((i) => i.status === "failed"
+                  ? <div key={i.key} className="q-fail" role="alert"><Icon name="alert" />{t("console.chat.sendFailed")} · <button type="button" onClick={() => q.retry(i.key)}>{t("console.chat.resend")}</button></div>
+                  : i.slow && i.status === "sending" ? <div key={i.key} className="q-msg-foot">{t("common.sending")}</div> : null)}
               </div>
             </div>
           );
         })}
-        <div ref={endRef} />
+        {customerTyping && <TypingBubble skin={{ wrap: "q-msg in", body: "q-msg-body", meta: "q-msg-meta", dots: "q-typing", name: "b" }} label={t("console.chat.typingSr", { name: who })} name={who} avatar={<Avatar who={detail.contact ?? {}} label={who} />} />}
         {lb && <Lightbox lb={lb} onClose={() => setLb(null)} t={t} />}
       </div>
 
+      {stick.more > 0 && <NewMessagesPill cls="q-newpill" label={t("console.chat.newMessages", { n: stick.more })} icon={<Icon name="chevronDown" />} onClick={stick.down} />}
       <div className="q-compose-wrap">
+        {coTyper && mode === "message" && (() => { const m = members.find((x) => x.id === coTyper.account_id); const n = m ? m.name ?? m.email : t("console.common.memberFallback"); return <p className="q-cotype" role="status">{m ? <Avatar who={m} label={n} /> : null}{t("console.compose.coTyping", { name: n })}</p>; })()}
         {perms.reply || perms.note ? (
           <div className={`q-compose${mode === "note" ? " note" : ""}`}
             onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
@@ -229,7 +255,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
             <label className="sr-only" htmlFor={`compose-${c.id}`}>{mode === "note" ? t("console.compose.internalNote") : t("console.compose.reply")}</label>
             <textarea id={`compose-${c.id}`} rows={2} value={text} maxLength={8000}
               placeholder={mode === "note" ? t("console.compose.notePlaceholder") : t("console.compose.replyPlaceholder", { name: who })}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => { setText(e.target.value); tsend.input(e.target.value); }}
               onPaste={(e) => { const fs = [...e.clipboardData.files]; if (fs.length) { e.preventDefault(); addFiles(fs); } }}
               onKeyDown={(e) => {
                 if (e.nativeEvent.isComposing) return;

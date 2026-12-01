@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { takeTyping } from "@/lib/chat/chat";
 import { useDebounce } from "@/hooks/useTimeout";
 import { browserSupabase } from "@/lib/supabase-browser";
 
@@ -25,6 +26,7 @@ export default function RealtimeBridge({ url, pk, workspaceId, unread }: { url: 
       await sb.realtime.setAuth(data.session.access_token);
       channel = sb.channel(`op:${workspaceId}`, { config: { private: true } })
         .on("broadcast", { event: "*" }, (m) => {
+          if (takeTyping(m)) return; // 입력 중 신호는 화면을 다시 그리지 않는다
           window.dispatchEvent(new CustomEvent("quiry:event", { detail: m.payload }));
           refresh();
         })

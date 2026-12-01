@@ -1030,3 +1030,24 @@ form:has(input[name="responder"][value="workspace"]:checked) .q-by-site { displa
 .q-att-row span { display: flex; flex-direction: column; min-width: 0; }
 .q-att-row b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .q-att-row small { color: var(--q-ink-sub); font-size: var(--q-fs-meta); }
+
+/* 채팅 공통 모듈(src/lib/chat): 즉시 표시, 입력 중, 새 메시지 */
+.chat-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.q-msg.pending .q-bubble:last-child { opacity: .6; }
+.q-msg .q-bubble { transition: opacity .15s ease-out; }
+.q-msg.in { animation: q-in .16s ease-out both; }
+.q-typing { display: inline-flex; align-items: center; gap: 4px; height: 42px; padding: 0 16px; border-radius: var(--q-radius-bubble); border-bottom-left-radius: 4px; background: var(--q-primary-soft); }
+.q-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--q-primary); animation: q-dot 1.2s ease-in-out infinite; }
+.q-typing i:nth-child(2) { animation-delay: .15s; }
+.q-typing i:nth-child(3) { animation-delay: .3s; }
+.q-item .q-item-pv .typing { color: var(--q-primary); }
+.q-cotype { display: flex; align-items: center; gap: 6px; padding: 0 4px 8px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.q-cotype .q-av { width: 18px; height: 18px; font-size: 9px; }
+.q-conv { position: relative; }
+.q-newpill { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--q-primary); color: var(--q-on-primary); font-size: var(--q-fs-help); box-shadow: 0 6px 18px -8px rgba(20,30,80,.45); cursor: pointer; animation: q-pill .16s ease-out both; }
+.q-fail { display: flex; align-items: center; gap: 6px; font-size: var(--q-fs-meta); color: var(--q-danger); }
+.q-fail button { padding: 0; border: 0; background: none; color: var(--q-primary); font-size: var(--q-fs-meta); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+@keyframes q-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes q-pill { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes q-dot { 0%, 60%, 100% { opacity: .35; transform: none; } 30% { opacity: 1; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .q-msg.in, .q-newpill { animation: none; } .q-msg .q-bubble { transition: none; } .q-typing i { animation: none; opacity: .6; } }

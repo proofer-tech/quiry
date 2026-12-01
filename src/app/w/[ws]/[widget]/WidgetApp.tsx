@@ -15,13 +15,14 @@ import { AttachmentFiles, AttachmentImages, filesOf, imagesOf } from "@/componen
 import type { BusinessHours } from "./page";
 import WidgetErrorView from "./WidgetError";
 import { linkify } from "@/lib/linkify";
+import { NewMessagesPill, takeTyping, TypingBubble, useSendQueue, useStickToBottom, useTypingPeers, useTypingSender, type QItem } from "@/lib/chat/chat";
 
 type Conv = {
   id: string; status: string; last_message_at: string; last_message_preview: string | null; last_message_sender: string | null;
   contact_unread_count: number; first_message?: string | null; last_operator_name?: string | null; last_operator_avatar?: string | null; last_operator_bg?: string | null; last_operator_letter?: string | null;
 };
-type Msg = { id: string; sender_type: string; body: string; attachments?: Attachment[]; created_at: string; sender_account_id: string | null };
-type Local = { key: string; body: string; state: "sending" | "failed"; at: string; files: File[] };
+type Msg = { id: string; sender_type: string; body: string; attachments?: Attachment[]; created_at: string; sender_account_id: string | null; client_key?: string | null };
+type Row = Msg & { rk: string; item?: QItem<{ files: File[]; faq?: number }> };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
 type Op = { id: string; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" } | { name: "gone" };
@@ -90,6 +91,7 @@ const Icon = {
   back: svg(<path d="m15 18-6-6 6-6" />),
   next: svg(<path d="m9 18 6-6-6-6" />),
   up: svg(<path d="M12 19V5M5 12l7-7 7 7" />),
+  down: svg(<path d="M12 5v14M19 12l-7 7-7-7" />),
   plus: svg(<path d="M12 5v14M5 12h14" />),
   home: svg(<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />),
   chat: svg(<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />),
@@ -267,6 +269,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     if (!contactId) return;
     const ch: RealtimeChannel = sb.channel(`contact:${contactId}`, { config: { private: true } })
       .on("broadcast", { event: "*" }, (m) => {
+        if (takeTyping(m)) return; // 입력 중 신호는 목록과 대화를 다시 읽지 않는다
         refreshList().catch(() => {});
         const p = (m.payload as { payload?: { conversation_id?: string } })?.payload;
         const v = viewRef.current;
@@ -299,7 +302,11 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     if (c && c.contact_unread_count > 0) api("read", { conversation_id: view.id }).then(refreshList).catch(() => {});
   }, [ready, panelOpen, view, convs, api, refreshList]);
 
+  // convSeq: 대화 화면을 새로 여는 때만 바뀐다. 새 대화의 첫 메시지로 id 가 생겨도 화면(보내기 줄)은 그대로 둔다
+  const [convSeq, setConvSeq] = useState(0);
+  const sentConv = useRef<string | null>(null);
   const openConv = (id: string | null) => {
+    sentConv.current = null; setConvSeq((n) => n + 1);
     setMsgs([]); setOps([]); setView({ name: "conv", id });
     if (id) { setConvLoading(true); loadConv(id).catch((e) => setView(String(e?.message).includes("conversation_not_found") ? { name: "gone" } : { name: "home" })).finally(() => setConvLoading(false)); }
   };
@@ -466,22 +473,22 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
 
       {view.name === "conv" && (
         <Conversation
-          key={view.id ?? "new"}
+          key={convSeq}
           theme={theme} faq={faq} intro={intro} id={view.id} loading={convLoading} msgs={msgs} ops={ops} identities={identities} status={status} preview={preview}
           onBack={() => { setView(app ? { name: "home" } : ongoing.length > 1 || closed.length ? { name: "list" } : { name: "home" }); refreshList().catch(() => {}); }} onClose={close} app={!!app}
           offline={offline}
           sign={async (path) => (await api<{ url: string }>("attachment-url", { conversation_id: view.id, path })).url}
-          send={async (body, faqIdx, since, files) => {
-            // 다시 보내기: 끊기기 전에 서버가 이미 저장했다면 다시 저장하지 않는다
-            // ponytail: 열린 대화에서만 확인한다. 새 대화의 첫 메시지는 서버 키가 없어 확인하지 못한다
-            if (since && view.id && !files.length) {
-              const cur = await loadConv(view.id);
-              if (cur.some((m) => m.sender_type === "contact" && m.body === body && m.created_at >= since)) return;
-            }
-            const r = await api<{ conversation_id: string }>("send", { conversation_id: view.id, body, faq: view.id ? undefined : faqIdx, spot: meta.current.spot, page_url: meta.current.page_url, files });
-            if (!view.id) setView({ name: "conv", id: r.conversation_id });
+          typing={(on) => { const id = viewRef.current.name === "conv" ? viewRef.current.id : null; if (id && !preview) api("typing", { conversation_id: id, on }).catch(() => {}); }}
+          send={async (body, faqIdx, files, key) => {
+            // 같은 key 로 다시 보내면 서버가 이미 저장한 메시지를 돌려준다(중복 없음)
+            const cur = viewRef.current;
+            const cid = cur.name === "conv" ? cur.id ?? sentConv.current : null;
+            const r = await api<{ conversation_id: string; message_id: string }>("send", { conversation_id: cid, body, client_key: key, faq: cid ? undefined : faqIdx, spot: meta.current.spot, page_url: meta.current.page_url, files });
+            sentConv.current = r.conversation_id;
+            if (!cid) setView({ name: "conv", id: r.conversation_id });
             await loadConv(r.conversation_id);
             refreshList().catch(() => {});
+            return { message_id: r.message_id };
           }}
           addIdentity={addIdentity}
         />
@@ -604,18 +611,24 @@ function Bar({ title, sub, onBack, onClose, preview, back }: { title: string; su
 
 function Conversation(p: {
   theme: Theme; faq: Faq; intro?: { title: string; body: string } | null; id: string | null; loading?: boolean; msgs: Msg[]; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
-  onBack: () => void; onClose: () => void; app?: boolean; offline?: boolean; send: (body: string, faq: number | undefined, since: string | undefined, files: File[]) => Promise<void>; sign: (path: string) => Promise<string>;
+  onBack: () => void; onClose: () => void; app?: boolean; offline?: boolean; send: (body: string, faq: number | undefined, files: File[], key: string) => Promise<{ message_id?: string }>; typing: (on: boolean) => void; sign: (path: string) => Promise<string>;
   addIdentity: (kind: string, value: string) => Promise<{ needs_verification: boolean }>;
 }) {
   const { L, t } = useT();
   const [text, setText] = useState("");
-  const [local, setLocal] = useState<Local[]>([]);
+  const q = useSendQueue<{ files: File[]; faq?: number }>((it) => p.send(it.text, it.payload.faq, it.payload.files, it.key), p.msgs);
+  const tsend = useTypingSender(p.typing, !!p.id && !p.preview);
+  const peers = useTypingPeers((e) => e.who === "operator" && e.conversation_id === p.id);
   const [skipNotify, setSkipNotify] = useState(false);
   const [pick, setPick] = useState<{ i: number; at: string } | null>(null); // 누른 FAQ. 서버에 가지 않는 화면 안 상태
-  const threadRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { const el = threadRef.current; if (el) el.scrollTop = el.scrollHeight; }, [p.msgs.length, local.length, pick]);
+  // 화면에 그릴 메시지: 서버 메시지 + 아직 서버에 없는 내가 보낸 것(같은 client key 로 같은 자리에서 바뀐다)
+  const all: Row[] = [
+    ...p.msgs.map((m) => ({ ...m, rk: q.keyFor(m) })),
+    ...q.items.map((i): Row => ({ id: `l-${i.key}`, rk: i.key, item: i, sender_type: "contact", body: i.text, attachments: [], created_at: i.at, sender_account_id: null, client_key: i.key })),
+  ];
+  const stick = useStickToBottom<HTMLDivElement>(all.map((m) => ({ key: m.rk, mine: m.sender_type === "contact" })), peers.length);
+  useEffect(() => { stick.down(); }, [pick]); // eslint-disable-line react-hooks/exhaustive-deps
   const op = (id: string | null) => p.ops.find((o) => o.id === id);
-  const busy = local.some((l) => l.state === "sending");
   const [files, setFiles] = useState<File[]>([]);
   const [note, setNote] = useState("");
   const [drop, setDrop] = useState(false);
@@ -638,22 +651,13 @@ function Conversation(p: {
     onDrop: (e: React.DragEvent) => { if (off) return; e.preventDefault(); setDrop(false); addFiles(e.dataTransfer.files); },
   };
 
-  async function deliver(body: string, key: string, faq?: number, retry?: Local, sendFiles: File[] = []) {
-    const at = retry?.at ?? new Date().toISOString();
-    setLocal((ls) => [...ls.filter((l) => l.key !== key), { key, body, state: "sending", at, files: sendFiles }]);
-    try {
-      await p.send(body, faq, sendFiles.length ? undefined : retry?.at, sendFiles);
-      setLocal((ls) => ls.filter((l) => l.key !== key));
-    } catch {
-      setLocal((ls) => ls.map((l) => (l.key === key ? { ...l, state: "failed" } : l)));
-    }
-  }
+  // 누르면 입력창을 바로 비우고 말풍선을 최종 자리에 띄운다. 앞 메시지가 가는 중이어도 입력을 잠그지 않는다(줄 서서 하나씩 간다)
   function submit() {
     const body = text.trim();
-    if ((!body && !files.length) || busy) return;
+    if (!body && !files.length) return;
     const sendFiles = files;
-    setText(""); setFiles([]); setNote("");
-    deliver(body, `l-${Date.now()}`, pick?.i, undefined, sendFiles);
+    setText(""); setFiles([]); setNote(""); tsend.stop();
+    q.enqueue(body, { files: sendFiles, faq: pick?.i });
   }
 
   // 같은 보낸 사람의 메시지가 5분 안에 이어지면 한 묶음이다. 날짜 구분과 이전 문의 기록이 끼면 끊긴다.
@@ -670,31 +674,34 @@ function Conversation(p: {
       </div>
     </div>,
   ];
-  const fresh = !p.id && !p.msgs.length && (!local.length || !!pick);
+  const fresh = !p.id && !p.msgs.length && (!q.items.length || !!pick);
   const faqOn = fresh && !pick && p.faq.length > 0;
   let lastDay = "";
   const rows: ReactNode[] = [];
-  const firstContact = p.msgs.find((x) => x.sender_type === "contact" && !faqOf(x));
-  let grp: { me: boolean; sid: string | null; msgs: Msg[] } | null = null;
+  const firstContact = all.find((x) => x.sender_type === "contact" && !faqOf(x));
+  let grp: { me: boolean; sid: string | null; msgs: Row[] } | null = null;
   const flush = () => {
     if (!grp) return;
     const g = grp, first = g.msgs[0];
     grp = null;
     const o = op(g.sid);
     const name = o?.name ?? p.theme.name ?? "";
+    const items = g.msgs.flatMap((m) => (m.item ? [m.item] : []));
+    const waiting = items.some((i) => i.status === "queued" || i.status === "sending"), failed = items.some((i) => i.status === "failed");
     rows.push(
-      <div key={first.id} className={`qw-msg${g.me ? " me" : ""}`}>
+      <div key={first.rk} className={`qw-msg${g.me ? " me" : ""}${waiting ? " pending" : ""}${failed ? " failed" : ""}${stick.fresh.has(first.rk) ? " in" : ""}`}>
         {!g.me && <span className="qw-av" aria-hidden="true" style={o?.avatar_url && o.avatar_bg ? { background: o.avatar_bg } : undefined}>{o?.avatar_url ? <img src={o.avatar_url} alt="" /> : initial(o?.avatar_letter ?? name)}</span>}
         <div className="b">
           <div className="qw-meta">{!g.me && <strong>{name}</strong>}<time dateTime={first.created_at} title={fullOf(L, first.created_at)}>{timeOf(L, first.created_at)}</time></div>
           <div className="qw-bubbles">
             {g.msgs.map((m) => {
+              if (m.item) return <div key={m.rk} className="qw-bubble">{m.body && linkify(m.body)}{m.item.payload.files.length > 0 && <PendingFiles files={m.item.payload.files} busy={m.item.status === "sending"} />}</div>;
               const lk = linkOf(m), im = imagesOf(m.attachments), fl = filesOf(m.attachments);
               // 첨부만 보낸 메시지의 body 는 요약 평문이라 말풍선에 다시 쓰지 않는다. 그림을 못 그리는 종류면 body 가 그대로 보인다
               const own = [...im, ...fl];
               const bodyShown = !own.length || m.body !== attachmentSummary(own);
               return (
-                <Fragment key={m.id}>
+                <Fragment key={m.rk}>
                   {im.length > 0 && <AttachmentImages atts={im} sign={p.sign} mine={g.me} labels={{ photo: t("widget.chat.photo"), photoOf: t("widget.chat.photoMine") }} />}
                   {(bodyShown || fl.length > 0 || lk) && (
                     <div className="qw-bubble" title={fullOf(L, m.created_at)}>
@@ -706,6 +713,10 @@ function Conversation(p: {
               );
             })}
           </div>
+          {items.map((i) => i.status === "failed"
+            ? <div key={i.key} className="qw-fail" role="alert"><span style={{ width: 14, height: 14, display: "inline-flex" }}>{Icon.alert}</span>{t("widget.chat.sendFailed")} · <button onClick={() => q.retry(i.key)}>{t("widget.chat.resend")}</button></div>
+            : i.payload.files.length && i.status === "sending" ? <div key={i.key} className="qw-meta">{t("widget.attach.uploading")}</div>
+            : i.slow && i.status === "sending" ? <div key={i.key} className="qw-meta">{t("common.sending")}</div> : null)}
         </div>
       </div>,
     );
@@ -713,9 +724,9 @@ function Conversation(p: {
       rows.push(<NotifyCard key="notify" app={p.app} add={p.addIdentity} onSkip={() => setSkipNotify(true)} />);
     }
   };
-  for (const m of p.msgs) {
+  for (const m of all) {
     const day = dayOf(L, m.created_at, t("widget.chat.today"));
-    if (day !== lastDay) { flush(); rows.push(<div className="qw-marker" key={`d-${m.id}`}>{day}</div>); lastDay = day; }
+    if (day !== lastDay) { flush(); rows.push(<div className="qw-marker" key={`d-${m.rk}`}>{day}</div>); lastDay = day; }
     if (m.sender_type === "system") {
       flush();
       rows.push(<div className="qw-marker note" key={m.id}>{t("widget.chat.historyMarker", { time: timeOf(L, m.created_at) })}</div>);
@@ -725,7 +736,7 @@ function Conversation(p: {
     if (fq) { flush(); rows.push(...faqRows(m.id, fq.q, fq.a, m.created_at)); continue; }
     const me = m.sender_type === "contact";
     const sid = me ? null : m.sender_account_id;
-    const cur = grp as { me: boolean; sid: string | null; msgs: Msg[] } | null;
+    const cur = grp as { me: boolean; sid: string | null; msgs: Row[] } | null;
     const last = cur?.msgs[cur.msgs.length - 1];
     if (cur && last && cur.me === me && cur.sid === sid && new Date(m.created_at).getTime() - new Date(last.created_at).getTime() <= 5 * 60_000) cur.msgs.push(m);
     else { flush(); grp = { me, sid, msgs: [m] }; }
@@ -736,9 +747,9 @@ function Conversation(p: {
     <>
       <Bar back={t("widget.chat.backToList")} title={p.theme.name ?? ""} sub={p.status} onBack={p.onBack} onClose={p.onClose} preview={p.preview} />
       {p.offline && !p.preview && <div className="qw-banner" role="status"><span className="spin" aria-hidden="true" />{t("widget.chat.offline")}</div>}
-      <div ref={threadRef} className={`qw-thread${fresh && !pick ? " start" : ""}`} aria-live="polite" {...dropProps}>
+      <div ref={stick.ref} className={`qw-thread${fresh && !pick ? " start" : ""}`} aria-live="polite" {...dropProps}>
         {p.loading && !p.msgs.length && <ThreadSkeleton />}
-        {!p.id && !p.msgs.length && (!local.length || pick) && (
+        {!p.id && !p.msgs.length && (!q.items.length || pick) && (
           <>
             {pick && <div className="qw-marker">{dayOf(L, pick.at, t("widget.chat.today"))}</div>}
             <section className="qw-intro" aria-labelledby="qw-intro-t"><h2 id="qw-intro-t">{p.intro?.title || t("widget.chat.introTitle", { name: p.theme.name ?? "" })}</h2><p>{p.intro?.body ? p.intro.body : !p.theme.greeting || p.theme.greeting === KO_GREETING ? t("widget.chat.defaultGreeting") : p.theme.greeting}</p></section>
@@ -752,17 +763,13 @@ function Conversation(p: {
         )}
         {!p.id && !p.msgs.length && pick && p.faq[pick.i] && faqRows("pick", p.faq[pick.i].q, p.faq[pick.i].a, pick.at)}
         {rows}
-        {local.map((l) => (
-          <div key={l.key} className={`qw-msg me ${l.state}`}>
-            <div className="b">
-              <div className="qw-bubbles">{l.body && <div className="qw-bubble">{linkify(l.body)}</div>}{l.files.length > 0 && <PendingFiles files={l.files} busy={l.state === "sending"} />}</div>
-              {l.state === "sending"
-                ? <div className="qw-meta">{l.files.length ? t("widget.attach.uploading") : t("common.sending")}</div>
-                : <div className="qw-fail" role="alert"><span style={{ width: 14, height: 14, display: "inline-flex" }}>{Icon.alert}</span>{t("widget.chat.sendFailed")}<button onClick={() => deliver(l.body, l.key, undefined, l, l.files)}>{t("widget.chat.resend")}</button></div>}
-            </div>
-          </div>
-        ))}
+        {peers.length > 0 && (() => {
+          const o = op(peers[0].account_id ?? null), name = o?.name ?? p.theme.name ?? "";
+          return <TypingBubble skin={{ wrap: "qw-msg in", body: "b", meta: "qw-meta", dots: "qw-typing", name: "strong" }} label={t("widget.chat.typingSr", { name })} name={name}
+            avatar={<span className="qw-av" aria-hidden="true" style={o?.avatar_url && o.avatar_bg ? { background: o.avatar_bg } : undefined}>{o?.avatar_url ? <img src={o.avatar_url} alt="" /> : initial(o?.avatar_letter ?? name)}</span>} />;
+        })()}
       </div>
+      {stick.more > 0 && <NewMessagesPill cls="qw-newpill" label={t("widget.chat.newMessages", { n: stick.more })} icon={Icon.down} onClick={stick.down} />}
       <div className="qw-foot" {...dropProps}>
         <div className={`qw-compose${drop ? " drop" : ""}`}>
           {files.length > 0 && (
@@ -771,7 +778,6 @@ function Conversation(p: {
             </div>
           )}
           {note && <p className="qw-pend-note" role="alert">{note}</p>}
-          {busy && local.some((l) => l.state === "sending" && l.files.length) && <span className="sr" role="status">{t("widget.attach.uploading")}</span>}
           <div className="qw-compose-row">
             {/* accept 에 image/* 를 넣으면 휴대폰이 사진 보관함과 카메라를 함께 고르게 해 준다 */}
             <input ref={fileRef} type="file" multiple hidden accept="image/*,application/*,text/*" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
@@ -779,11 +785,11 @@ function Conversation(p: {
             <label style={{ flex: 1, display: "flex" }}>
               <span className="sr">{t("widget.chat.messageLabel")}</span>
               <textarea rows={1} placeholder={p.preview ? t("widget.chat.previewPlaceholder") : t("widget.chat.placeholder")} value={text} maxLength={4000} disabled={off}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => { setText(e.target.value); tsend.input(e.target.value); }}
                 onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); addFiles(e.clipboardData.files); } }}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
             </label>
-            <button className="qw-send" aria-label={t("common.send")} disabled={(!text.trim() && !files.length) || busy} aria-busy={busy || undefined} onClick={submit}>{Icon.up}</button>
+            <button className="qw-send" aria-label={t("common.send")} disabled={!text.trim() && !files.length} onClick={submit}>{Icon.up}</button>
           </div>
         </div>
       </div>

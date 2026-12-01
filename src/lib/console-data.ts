@@ -1,5 +1,6 @@
 import { signAvatar } from "./avatar-sign";
 import "server-only";
+import { selectMsgs } from "@/lib/chat/server";
 import { db, must, rpc } from "./db";
 import type { ConsoleCtx } from "./console-auth";
 import type { Attachment } from "./attachments";
@@ -141,8 +142,8 @@ export async function conversationDetail(ctx: ConsoleCtx, id: string) {
   const c = must(await scope.apply(db().from("conversations").select("*")).eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
     (ConvRow & { page_url: string | null; spot: string | null; created_at: string; has_full_history: boolean; contact_last_read_at: string | null }) | null;
   if (!c) return null;
-  const messages = must(await db().from("messages").select("id,sender_type,sender_account_id,kind,body,attachments,created_at")
-    .eq("conversation_id", id).order("created_at")) as { id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments: Attachment[]; created_at: string }[];
+  const messages = await selectMsgs<{ id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments: Attachment[]; created_at: string; client_key?: string | null }>("id,sender_type,sender_account_id,kind,body,attachments,created_at",
+    (cols) => db().from("messages").select(cols).eq("conversation_id", id).order("created_at"));
   // 비공개 버킷의 image, file 은 서명 주소(10분)를 붙여 내려준다. 이 대화가 속한 워크스페이스 경로만 서명한다
   await Promise.all(messages.flatMap((m) => (m.attachments ?? []).map(async (a) => {
     if ((a.type === "image" || a.type === "file") && attachmentPathOk(a.path, ctx.workspace.id)) a.url = (await signAttachmentUrl(a.path)) ?? undefined;
