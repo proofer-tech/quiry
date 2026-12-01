@@ -3,9 +3,28 @@ import { z } from "zod";
 import { db, must, rpc } from "../db";
 import { identitiesOf as mcpIdentities } from "./contacts";
 import { identitiesOf, labelOf } from "../console-data";
-import { convScopeOf, convForWrite, mcpCtx, convInScope, denied, json, notFound, requireAnyKey, T, tokOf, type Srv } from "./guard";
+import { canSiteMcp, convScopeOf, convForWrite, mcpCtx, convInScope, denied, err, json, notFound, requireAnyKey, T, tokOf, type Srv, type Tok } from "./guard";
+import { signAttachmentUrl, signedUploadUrl, storeAttachments, storedAttachments } from "../attachment-storage";
+import { ATTACHMENT_LIMITS, UploadError } from "../attachment-rules";
+import { attachmentSummary, type Attachment } from "../attachments";
+import { linkAttachments } from "../og";
+import { broadcastTyping } from "../chat/server";
 
 const READ = ["conversation.read.all", "conversation.read.assigned"];
+const uploadErr = (e: unknown) => { if (e instanceof UploadError) return err(T(`mcp.attachment.${e.code}`)); throw e; };
+
+// 입력 중 신호: 콘솔 useTyping 과 같은 규칙. 받는 쪽은 6초(TYPING_EXPIRE_MS) 동안 신호가 없으면 끄고, 켜는 신호는 3초(TYPING_EVERY_MS)에 한 번만 보낸다.
+// ponytail: 간격은 서버 인스턴스 메모리로 센다. 인스턴스가 여럿이면 3초 안에 두 번 갈 수 있지만 받는 쪽 결과는 같다
+const TYPING_EVERY_MS = 3000;
+const typingAt = new Map<string, number>();
+async function sendTyping(t: Tok, conv: string, contactId: string, on: boolean) {
+  const k = `${t.tokenId}:${conv}`, now = Date.now();
+  if (on && now - (typingAt.get(k) ?? 0) < TYPING_EVERY_MS) return false;
+  if (on) typingAt.set(k, now); else typingAt.delete(k);
+  if (typingAt.size > 5000) typingAt.clear();
+  await broadcastTyping([`contact:${contactId}`, `op:${t.workspaceId}`], { conversation_id: conv, who: "operator", account_id: t.accountId, on });
+  return true;
+}
 
 // 문의 6개 도구. 보기는 콘솔 convScope(사이트 범위, read.assigned 면 내 담당만), 쓰기는 그 문의의 사이트에서 키를 판정한다.
 export function registerConversations(server: Srv) {
@@ -62,7 +81,16 @@ export function registerConversations(server: Srv) {
     const contact = must(await db().from("contacts").select("id,name,memo,external_id,last_seen_at,created_at").eq("id", c.contact_id as string).single());
     const ids = await mcpIdentities([c.contact_id as string], t.keys.has("contact.pii.read"));
     if (a.mark_read) await rpc("cmd_operator_read", { p_account: t.accountId, p_conversation: a.id });
-    return json({ conversation: { ...c, raw: undefined }, contact: { ...(contact as unknown as Record<string, unknown>), identities: ids.get(c.contact_id as string) ?? [] }, messages: msgs });
+    // 첨부 읽기 주소(10분): 콘솔 attachment-url 과 같은 권한. 삭제 예약 중이면 내보내기 권한, 아니면 그 문의 사이트의 답장(메모는 메모) 권한
+    const w = await mcpCtx(t);
+    const canOpen = w.workspace.deleted_at
+      ? (() => { const x = t.keys.has("workspace.export"); return { message: x, note: x }; })()
+      : { message: await canSiteMcp(t, "conversation.reply", c.widget_id as string | null), note: await canSiteMcp(t, "conversation.note", c.widget_id as string | null) };
+    const withUrls = await Promise.all((msgs as { kind: string; attachments: Attachment[] | null }[]).map(async (m) => ({
+      ...m,
+      attachments: await Promise.all((m.attachments ?? []).map(async (x) => (x.type === "image" || x.type === "file") && canOpen[m.kind === "note" ? "note" : "message"] ? { ...x, url: await signAttachmentUrl(x.path) } : x)),
+    })));
+    return json({ conversation: { ...c, raw: undefined }, contact: { ...(contact as unknown as Record<string, unknown>), identities: ids.get(c.contact_id as string) ?? [] }, messages: withUrls });
   });
 
   server.registerTool("mark_conversation_read", {
@@ -82,15 +110,59 @@ export function registerConversations(server: Srv) {
     server.registerTool(name, {
       title: T(name === "reply" ? "mcp.reply.title" : "mcp.addNote.title"),
       description: T(name === "reply" ? "mcp.reply.description" : "mcp.addNote.description"),
-      inputSchema: z.object({ id: z.string().uuid(), body: z.string().min(1).max(8000) }),
+      inputSchema: z.object({
+        id: z.string().uuid(), body: z.string().max(8000).default(""),
+        attachments: z.array(z.object({ path: z.string().max(400), name: z.string().max(200).optional() })).max(ATTACHMENT_LIMITS.maxPerMessage).default([]).describe(T("mcp.reply.param.attachments")),
+      }),
     }, async (a, ctx) => {
       const t = tokOf(ctx);
       if (!t.keys.has(key)) return denied(key);
       const r = await convForWrite(t, a.id, key);
       if (r.res) return r.res;
-      return json(await rpc("cmd_operator_send", { p_account: t.accountId, p_conversation: a.id, p_body: a.body, p_kind: kind }));
+      // 콘솔 send 와 같다: 첨부만 보내면 body 는 첨부 요약 평문, 고객 답장에는 첫 링크 미리보기를 붙인다
+      let files: Attachment[] = [];
+      if (a.attachments.length) { try { files = await storedAttachments(t.workspaceId, a.id, a.attachments); } catch (e) { return uploadErr(e); } }
+      const text = a.body.trim();
+      const body = text || (files.length ? attachmentSummary(files) : "");
+      if (!body) return err(T("mcp.error.invalid"));
+      const atts = kind === "note" ? files : [...(await linkAttachments(text)), ...files];
+      const sent = await rpc("cmd_operator_send", { p_account: t.accountId, p_conversation: a.id, p_body: body, p_kind: kind, p_attachments: atts });
+      if (kind === "message") await sendTyping(t, a.id, r.conv.contact_id as string, false); // 답장을 보내면 입력 중을 끈다
+      return json(sent);
     });
   }
+
+  // 첨부 올리기: data_base64 를 주면 바로 저장하고, 없으면 서명 업로드 주소를 준다(셸이 있는 클라이언트는 curl 로 올린다). 둘 다 path 를 돌려주고
+  // reply/add_note 의 attachments 로 넘기면 그때 콘솔 upload 와 같은 규칙(5개, 10MB, 형식)으로 확인한다
+  server.registerTool("upload_attachment", {
+    title: T("mcp.upload_attachment.title"), description: T("mcp.upload_attachment.description"),
+    inputSchema: z.object({
+      conversation_id: z.string().uuid(), kind: z.enum(["message", "note"]).default("message"), name: z.string().min(1).max(200),
+      data_base64: z.string().max(Math.ceil(ATTACHMENT_LIMITS.maxBytes / 3) * 4 + 4).optional(),
+    }),
+  }, async (a, ctx) => {
+    const t = tokOf(ctx);
+    const key = a.kind === "note" ? "conversation.note" : "conversation.reply";
+    if (!t.keys.has(key)) return denied(key);
+    const r = await convForWrite(t, a.conversation_id, key);
+    if (r.res) return r.res;
+    if (!a.data_base64) return json({ ...(await signedUploadUrl(t.workspaceId, a.conversation_id, a.name)), method: "PUT", expires_in_sec: 7200 });
+    try {
+      const [x] = await storeAttachments(t.workspaceId, a.conversation_id, [new File([Buffer.from(a.data_base64, "base64")], a.name)]);
+      return json({ path: (x as { path: string }).path, name: (x as { name: string }).name });
+    } catch (e) { return uploadErr(e); }
+  });
+
+  server.registerTool("set_typing", {
+    title: T("mcp.set_typing.title"), description: T("mcp.set_typing.description"),
+    inputSchema: z.object({ conversation_id: z.string().uuid(), on: z.boolean() }),
+  }, async (a, ctx) => {
+    const t = tokOf(ctx);
+    if (!t.keys.has("conversation.reply")) return denied("conversation.reply");
+    const r = await convForWrite(t, a.conversation_id, "conversation.reply");
+    if (r.res) return r.res;
+    return json({ ok: true, sent: await sendTyping(t, a.conversation_id, r.conv.contact_id as string, a.on) });
+  });
 
   server.registerTool("set_status", {
     title: T("mcp.setStatus.title"),

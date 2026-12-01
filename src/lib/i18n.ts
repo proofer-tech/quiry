@@ -2062,7 +2062,7 @@ export const ko: Record<string, string> = {
   // ---- api ----
   // ---- mcp ----
   // src/app/api/mcp/route.ts:100 | MCP client. Tool description.
-  "mcp.addNote.description": "고객에게 보이지 않는 내부 메모를 남긴다.",
+  "mcp.addNote.description": "고객에게 보이지 않는 내부 메모를 남긴다. attachments 로 upload_attachment(kind=note) 파일을 붙일 수 있다.",
   // src/app/api/mcp/route.ts:99 | MCP client. Tool title (add_note).
   "mcp.addNote.title": "내부 메모",
   // src/app/api/mcp/route.ts:123 | MCP client. Tool description.
@@ -2221,7 +2221,7 @@ export const ko: Record<string, string> = {
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
   "mcp.deleteSearch.description": "내가 저장한 검색 하나를 지운다. 남이 저장한 검색은 지울 수 없다.",
   // src/lib/mcp/workspace-settings.ts | MCP client. Tool description.
-  "mcp.updateWorkspace.description": "워크스페이스 이름을 바꾼다. workspace.settings 권한이 필요하다.",
+  "mcp.updateWorkspace.description": "워크스페이스 이름과 콘솔 설정 > 기본 값(응대 표시 agent_source, agent_display, agent_avatar, 위젯 언어, 운영 시간, 처리방침 주소)을 바꾼다. 넘긴 항목만 바뀌고 privacy_url 의 null 은 비운다. workspace.settings 권한이 필요하다.",
   // src/lib/mcp/workspace-settings.ts | MCP client. Tool title.
   "mcp.updateWorkspace.title": "워크스페이스 저장",
   // src/lib/mcp/workspace-settings.ts | MCP client. Tool description.
@@ -2277,7 +2277,7 @@ export const ko: Record<string, string> = {
   // src/app/api/mcp/route.ts:159 | MCP client. Tool title (get_contact).
   "mcp.getContact.title": "고객 보기",
   // src/app/api/mcp/route.ts:74 | MCP client. Tool description.
-  "mcp.getConversation.description": "대화 하나의 전체 메시지(내부 메모 포함)와 고객. mark_read 가 true 면 토큰 소유자 기준으로 읽음 처리.",
+  "mcp.getConversation.description": "대화 하나의 전체 메시지(내부 메모 포함)와 고객. mark_read 가 true 면 토큰 소유자 기준으로 읽음 처리. 열 수 있는 첨부에는 10분짜리 url 이 붙는다.",
   // src/app/api/mcp/route.ts:73 | MCP client. Tool title (get_conversation).
   "mcp.getConversation.title": "대화 보기",
   // src/app/api/mcp/route.ts:51 | MCP client. Tool description read by the AI model.
@@ -2324,8 +2324,36 @@ export const ko: Record<string, string> = {
   "mcp.rotateIdentitySecret.title": "로그인 연결 비밀 키 재발급",
   "mcp.rotateIdentitySecret.description": "로그인 연결(identity) 비밀 키를 새로 만들고 이 응답에서만 보여 준다. 이전 키는 즉시 무효가 된다.",
   "mcp.deleteSite.confirmMismatch": "confirm_slug 가 사이트 key 와 다릅니다",
+  "mcp.set_workspace_theme.title": "워크스페이스 디자인 수정",
+  "mcp.set_workspace_theme.description": "워크스페이스 기본 테마(color, radius, font, launcher)를 저장한다. 넘긴 키만 바뀌고 이름과 로고는 무시한다. launcher.visible 을 false 로 하면 런처 없이 Quiry.open() 으로만 연다. workspace.settings 권한이 필요하다.",
+  "mcp.set_workspace_notify.title": "워크스페이스 알림 기본값 수정",
+  "mcp.set_workspace_notify.description": "고객 알림(notify_contact), 운영자 알림(notify_operator), 알림 메일 보내는 이름과 회신 주소의 워크스페이스 기본값을 바꾼다. 넘긴 항목만 바뀐다. workspace.settings 권한이 필요하다.",
+  "mcp.set_workspace_intro.title": "워크스페이스 소개 카드 수정",
+  "mcp.set_workspace_intro.description": "새 대화 소개 카드(intro_title, intro_body)의 워크스페이스 기본값을 바꾼다. 기본을 따르는 사이트에 바로 반영된다. workspace.settings 권한이 필요하다.",
+  "mcp.set_workspace_faq.title": "워크스페이스 FAQ 수정",
+  "mcp.set_workspace_faq.description": "새 대화 FAQ 의 워크스페이스 기본값을 통째로 바꾼다. 기본을 따르는 사이트에 바로 반영된다. workspace.settings 권한이 필요하다.",
+  "mcp.set_site_notify.title": "사이트 알림 수정",
+  "mcp.set_site_notify.description": "사이트의 고객 알림, 운영자 알림, 알림 메일 설정을 바꾼다. 알림 섹션을 따로 둔 사이트에서만 보인다(set_site_override). notification.rule.manage 권한이 필요하다.",
+  "mcp.set_site_override.title": "사이트 따로 두기",
+  "mcp.set_site_override.description": "섹션별로 사이트가 워크스페이스 기본을 따를지(own=false) 따로 둘지(own=true) 정한다. 따로 두면 지금 기본값이 사이트 값으로 복사된다. color, launcher 는 site.design, 나머지는 site.manage 권한이 필요하다.",
+  "mcp.list_members.title": "멤버 목록",
+  "mcp.list_members.description": "멤버의 이름, 이메일, 상태, 소유자 여부, 권한 그룹. member.read 권한이 필요하다.",
+  "mcp.list_invitations.title": "초대 목록",
+  "mcp.list_invitations.description": "받지 않았고 만료되지 않은 초대. member.read 권한이 필요하다.",
+  "mcp.list_permission_groups.title": "권한 그룹 목록",
+  "mcp.list_permission_groups.description": "권한 그룹과 그룹별 권한 키, 사이트 범위, 멤버. permission_group.manage 권한이 필요하다.",
+  "mcp.upload_attachment.title": "첨부 올리기",
+  "mcp.upload_attachment.description": "대화에 보낼 파일을 올린다. 셸이 있으면 data_base64 없이 불러 upload_url 을 받고 curl -X PUT --data-binary @파일 로 올린다. 셸이 없으면 data_base64 로 넘긴다. 받은 path 와 name 을 reply 나 add_note 의 attachments 에 넣는다. 한 메시지 5개, 파일 10MB, 실행 파일은 받지 않는다.",
+  "mcp.reply.param.attachments": "upload_attachment 로 받은 path(와 name). 5개까지. 첨부만 보내면 body 는 비워도 된다.",
+  "mcp.set_typing.title": "입력 중 표시",
+  "mcp.set_typing.description": "고객 화면에 입력 중을 켜거나 끈다. 켠 신호는 6초 뒤 저절로 꺼지므로 계속 보이려면 3초마다 다시 부른다. reply 를 보내면 저절로 꺼진다. 내부 메모에는 쓰지 않는다.",
+  "mcp.attachment.bad_request": "첨부를 읽을 수 없습니다",
+  "mcp.attachment.not_found": "올린 첨부를 찾을 수 없습니다. upload_attachment 부터 다시 하세요",
+  "mcp.attachment.too_many_files": "한 메시지에 5개까지 보낼 수 있습니다",
+  "mcp.attachment.file_too_large": "파일은 10MB 까지입니다",
+  "mcp.attachment.unsupported_type": "보낼 수 없는 형식입니다(실행 파일)",
   // src/app/api/mcp/route.ts:89 | MCP client. Tool description (safety instruction for the model; keep the 'only after a person reviewed' meaning).
-  "mcp.reply.description": "고객에게 답장한다. 고객에게 발송되므로 사람이 내용을 확인한 뒤에만 부른다. 고객이 화면을 보고 있지 않으면 디바운스 뒤 고객 연락처로 알림이 간다.",
+  "mcp.reply.description": "고객에게 답장한다. 고객에게 발송되므로 사람이 내용을 확인한 뒤에만 부른다. 고객이 화면을 보고 있지 않으면 디바운스 뒤 고객 연락처로 알림이 간다. attachments 로 upload_attachment 파일을 붙인다.",
   // src/app/api/mcp/route.ts:88 | MCP client. Tool title (reply).
   "mcp.reply.title": "답장 보내기",
   // src/app/api/mcp/route.ts:141 | MCP client. Tool description.
@@ -4091,7 +4119,7 @@ export const en: Record<string, string> = {
   "webhook.sample.workspaceName": "Example workspace",
   "webhook.teams.openLink": "Open",
   // ---- mcp ----
-  "mcp.addNote.description": "Leaves an internal note that the customer can't see.",
+  "mcp.addNote.description": "Leaves an internal note that the customer can't see. attachments can carry files from upload_attachment (kind=note).",
   "mcp.addNote.title": "Internal note",
   "mcp.assign.description": "Sets the assignee by member account id or email. If neither is given, the conversation becomes unassigned.",
   "mcp.assign.memberNotFound": "No member has that email",
@@ -4117,7 +4145,7 @@ export const en: Record<string, string> = {
   "mcp.saveSearch.defaultName": "All customers",
   "mcp.deleteSearch.title": "Delete saved search",
   "mcp.deleteSearch.description": "Deletes one of your saved searches. You cannot delete someone else's.",
-  "mcp.updateWorkspace.description": "Renames the workspace. Requires the workspace.settings permission.",
+  "mcp.updateWorkspace.description": "Changes the workspace name and the console Settings > General defaults (responder agent_source, agent_display, agent_avatar, widget language, business hours, privacy URL). Only the fields you pass change; null privacy_url clears it. Requires the workspace.settings permission.",
   "mcp.updateWorkspace.title": "Update workspace",
   "mcp.setWorkspaceLogo.description": "Uploads the workspace logo (data_base64 and content_type) or removes it with remove. PNG, SVG, JPG, or WebP up to 800KB.",
   "mcp.setWorkspaceLogo.title": "Set workspace logo",
@@ -4145,7 +4173,7 @@ export const en: Record<string, string> = {
   "mcp.getContact.description": "One customer and all of their conversations (most recent first).",
   "mcp.getContact.notFound": "Customer not found",
   "mcp.getContact.title": "View customer",
-  "mcp.getConversation.description": "All messages in one conversation (including internal notes) and its customer. If mark_read is true, marks it as read for the token owner.",
+  "mcp.getConversation.description": "All messages in one conversation (including internal notes) and its customer. If mark_read is true, marks it as read for the token owner. Attachments you can open carry a url valid for 10 minutes.",
   "mcp.getConversation.title": "View conversation",
   "mcp.listApiTokens.title": "API tokens",
   "mcp.listApiTokens.description": "Lists the workspace API tokens (names, permission keys, last use). Token values and hashes are never shown.",
@@ -4271,7 +4299,35 @@ export const en: Record<string, string> = {
   "mcp.rotateIdentitySecret.title": "Rotate login-link secret",
   "mcp.rotateIdentitySecret.description": "Rotate the login-link (identity) secret. The new secret is shown only in this response and the old one stops working immediately.",
   "mcp.deleteSite.confirmMismatch": "confirm_slug does not match the site key",
-  "mcp.reply.description": "Replies to the customer. This is sent to the customer, so call it only after a person has reviewed the content. If the customer isn't viewing the chat, a notification goes to their contact info after a debounce delay.",
+  "mcp.set_workspace_theme.title": "Set workspace theme",
+  "mcp.set_workspace_theme.description": "Save the workspace default theme (color, radius, font, launcher). Only the keys you pass change; name and logo are ignored. launcher.visible=false hides the launcher so the chat opens only with Quiry.open(). Requires workspace.settings.",
+  "mcp.set_workspace_notify.title": "Set workspace notification defaults",
+  "mcp.set_workspace_notify.description": "Change workspace defaults for customer notifications (notify_contact), operator notifications (notify_operator), and the notification email sender name and reply-to. Only the fields you pass change. Requires workspace.settings.",
+  "mcp.set_workspace_intro.title": "Set workspace intro card",
+  "mcp.set_workspace_intro.description": "Change the workspace default intro card for new chats (intro_title, intro_body). Sites that follow the default update immediately. Requires workspace.settings.",
+  "mcp.set_workspace_faq.title": "Set workspace FAQ",
+  "mcp.set_workspace_faq.description": "Replace the workspace default FAQ for new chats. Sites that follow the default update immediately. Requires workspace.settings.",
+  "mcp.set_site_notify.title": "Set site notifications",
+  "mcp.set_site_notify.description": "Change a site's customer notifications, operator notifications, and notification email settings. Used only when the site keeps its own notification sections (set_site_override). Requires notification.rule.manage.",
+  "mcp.set_site_override.title": "Keep site settings separate",
+  "mcp.set_site_override.description": "Per section, choose whether a site follows the workspace default (own=false) or keeps its own values (own=true). Switching to own copies the current default into the site. color and launcher need site.design; other sections need site.manage.",
+  "mcp.list_members.title": "List members",
+  "mcp.list_members.description": "Members with name, email, status, owner flag, and permission groups. Requires member.read.",
+  "mcp.list_invitations.title": "List invitations",
+  "mcp.list_invitations.description": "Invitations that are not accepted and not expired. Requires member.read.",
+  "mcp.list_permission_groups.title": "List permission groups",
+  "mcp.list_permission_groups.description": "Permission groups with their permission keys, site scope, and members. Requires permission_group.manage.",
+  "mcp.upload_attachment.title": "Upload attachment",
+  "mcp.upload_attachment.description": "Upload a file to send in a conversation. With a shell, call it without data_base64 to get upload_url, then upload with curl -X PUT --data-binary @file. Without a shell, pass data_base64. Put the returned path and name in attachments of reply or add_note. Up to 5 files per message, 10MB each; executables are rejected.",
+  "mcp.reply.param.attachments": "path (and name) returned by upload_attachment. Up to 5. body may be empty when sending only attachments.",
+  "mcp.set_typing.title": "Show typing",
+  "mcp.set_typing.description": "Turn the typing indicator on or off in the customer's chat. An on signal expires after 6 seconds, so call again every 3 seconds to keep it. Sending a reply turns it off. Not for internal notes.",
+  "mcp.attachment.bad_request": "Couldn't read the attachment",
+  "mcp.attachment.not_found": "Uploaded attachment not found. Start again with upload_attachment",
+  "mcp.attachment.too_many_files": "Up to 5 attachments per message",
+  "mcp.attachment.file_too_large": "Files can be up to 10MB",
+  "mcp.attachment.unsupported_type": "This file type can't be sent (executable)",
+  "mcp.reply.description": "Replies to the customer. This is sent to the customer, so call it only after a person has reviewed the content. If the customer isn't viewing the chat, a notification goes to their contact info after a debounce delay. attachments carry files from upload_attachment.",
   "mcp.reply.title": "Send reply",
   "mcp.searchContacts.description": "Finds customers with the same filters and sort as the console customer list. query matches part of a name, email, mobile number, or conversation text. Full contact info is shown only with the contact.pii.read permission.",
   "mcp.searchContacts.title": "Search customers",

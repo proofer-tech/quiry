@@ -81,3 +81,32 @@ export async function signForConversation(ws: string, conversation: string, path
   if (!url) throw new UploadError(404, "not_found");
   return url;
 }
+
+// 서명 업로드 주소(MCP upload_attachment)로 먼저 올라온 파일을 보낼 때 다시 확인한다. 올리는 쪽은 형식과 크기를 속일 수 있어서
+// 저장된 내용을 받아 storeAttachments 와 같은 checkFile 로 가리고, 거절이면 그 파일을 지운다. 경로는 그 대화 아래만 받는다.
+export async function storedAttachments(ws: string, conversation: string, items: { path: string; name?: string }[]): Promise<Attachment[]> {
+  checkCount(items.length);
+  const out: Attachment[] = [];
+  for (const { path, name } of items) {
+    if (!attachmentPathOk(path, ws) || path.split("/")[1] !== conversation) throw new UploadError(400, "bad_request");
+    const r = await db().storage.from("attachments").download(path);
+    if (r.error || !r.data) throw new UploadError(404, "not_found");
+    const buf = new Uint8Array(await r.data.arrayBuffer());
+    const shown = safeFileName(name || path.split("/")[2].slice(37));
+    let c;
+    try { c = checkFile(buf.subarray(0, 16), buf.length, shown); } catch (e) { await db().storage.from("attachments").remove([path]); throw e; }
+    // 올리는 쪽이 정한 Content-Type(예: text/html)으로 읽기 주소가 나가지 않게, 가린 형식으로 다시 저장한다
+    const u = await db().storage.from("attachments").update(path, buf, { contentType: c.mime, upsert: true });
+    if (u.error) throw new Error(`upload_failed: ${u.error.message}`);
+    out.push({ type: c.type, path, name: shown, size: buf.length, mime: c.mime } as Attachment);
+  }
+  return out;
+}
+
+// 서명 업로드 주소(2시간). 올린 뒤 storedAttachments 가 확인하기 전에는 메시지에 붙지 않는다
+export async function signedUploadUrl(ws: string, conversation: string, name: string) {
+  const path = attachmentPath(ws, conversation, name);
+  const r = await db().storage.from("attachments").createSignedUploadUrl(path);
+  if (r.error || !r.data) throw new Error(`upload_failed: ${r.error?.message}`);
+  return { path, upload_url: r.data.signedUrl };
+}

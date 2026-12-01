@@ -21,6 +21,34 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 연결한 뒤 Claude Code에 "quiry의 진행 중인 문의를 보여 줘"처럼 말하면 돼요. 할 수 있는 일은 토큰에 준 권한까지예요.
 
+## MCP로 할 수 있는 일
+
+콘솔에서 할 수 있는 일은 MCP로도 할 수 있어요. 권한도 콘솔과 같아서, 토큰에 없는 권한이 필요한 도구는 거절돼요.
+
+| 영역 | 도구 |
+|---|---|
+| 문의 | `list_conversations` `get_conversation` `mark_conversation_read` `reply` `add_note` `upload_attachment` `set_typing` `set_status` `assign` |
+| 고객 | `search_contacts` `get_contact` `update_contact` `list_merge_candidates` `merge_contacts` `delete_contact` `list_saved_searches` `save_search` `delete_search` |
+| 워크스페이스 | `update_workspace` `set_workspace_logo` `set_workspace_theme` `set_workspace_intro` `set_workspace_faq` `set_workspace_notify` `delete_workspace` |
+| 사이트 | `list_sites` `add_site` `delete_site` `update_site_info` `set_site_agent_display` `set_site_intro` `set_site_faq` `set_site_theme` `set_site_notify` `set_site_override` `set_site_app_visibility` `set_site_origins` `set_site_page` `rotate_site_identity_secret` |
+| 멤버와 권한 | `list_members` `list_invitations` `invite_member` `cancel_invitation` `set_member_status` `list_permission_groups` `save_permission_group` `delete_permission_group` `assign_member_groups` |
+| 알림 | `list_notification_settings` `save_notification_rules` `set_notify_sites` `save_email_subscription` `update_subscription` `remove_subscription` `send_test_notification` `subscribe_web_push` `unsubscribe_web_push` `set_adapter_enabled` |
+| 웹훅 | `add_webhook` `update_webhook_url` `save_webhook_config` `delete_webhook` `preview_webhook` `test_webhook` `list_webhook_deliveries` `reveal_webhook_secret` `rotate_webhook_secret` |
+| 토큰과 앱 | `list_api_tokens` `create_api_token` `revoke_api_token` `list_oauth_clients` `create_oauth_client` `revoke_oauth_client` `list_connected_apps` `revoke_connected_app` |
+| 내 계정 | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
+| 기록과 내보내기 | `list_events` `export_workspace` `export_contacts_csv` |
+
+파일을 보낼 때는 `upload_attachment`로 먼저 올리고, 받은 경로를 `reply`나 `add_note`에 붙여요. 한 메시지에 5개, 파일 하나에 10MB까지예요.
+
+## MCP로 할 수 없는 것
+
+아래 네 가지는 본인이 직접 해야 해서 콘솔에서만 해요.
+
+- 약관 동의
+- MCP 연결 승인
+- 로그인과 로그아웃
+- 워크스페이스 만들기
+
 ## 다른 도구
 
 MCP 주소는 `https://quiry.me/api/mcp`이고 토큰은 `Authorization: Bearer` 헤더로 보내요. 토큰 대신 로그인으로 연결하는 앱은 [API 토큰과 MCP](/docs/tokens)의 **연결된 앱**에 보여요. 도구마다 연결 화면이 다르므로, 연결이 확인된 도구만 위 표에 더해 갈게요.

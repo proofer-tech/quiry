@@ -3,6 +3,8 @@ import { z } from "zod";
 import { db, must } from "../db";
 import { accountSiteIds, Forbidden } from "../site-scope";
 import { siteOp } from "../site-ops";
+import { NOTIFY_SHAPE } from "./workspace-settings";
+import { SECTION_COLS, THEME_SECTION_KEYS } from "../site-view";
 import { auditMcp, canSiteMcp, denied, json, mcpCtx, notFound, requireKey, T, tokOf, type Srv, type Tok } from "./guard";
 
 // 사이트 관리 도구. 검증, 사이트 범위 판정, 캐시 비우기, widget.* 이벤트는 콘솔과 같은 siteOp(site-ops.ts)를 그대로 부른다.
@@ -45,6 +47,10 @@ export function registerSites(server: Srv) {
     ["set_site_origins", "site-origins", "site.manage", { ...SITE, allowed_origins: z.array(z.string()) }],
     ["set_site_page", "site-page", "site.manage", { ...SITE, page_slug: z.string().optional(), app_listed: z.boolean() }],
     ["set_site_theme", "site-theme", "site.design", { ...SITE, theme: z.record(z.string(), z.unknown()) }],
+    ["set_site_notify", "site-notify", "notification.rule.manage", { ...SITE, ...NOTIFY_SHAPE }],
+    // 워크스페이스 새 대화 기본값: 따르는 사이트에 바로 반영된다(콘솔 설정 > 새 대화와 같은 op, 권한 workspace.settings)
+    ["set_workspace_intro", "ws-intro", "workspace.settings", { intro_title: z.string().nullable().optional(), intro_body: z.string().nullable().optional() }],
+    ["set_workspace_faq", "ws-faq", "workspace.settings", { faq: z.array(z.object({ q: z.string(), a: z.string() })) }],
   ];
   for (const [name, op, key, shape] of simple) {
     server.registerTool(name, {
@@ -54,6 +60,17 @@ export function registerSites(server: Srv) {
       return "res" in out ? out.res : out;
     });
   }
+
+  // 사이트가 워크스페이스 기본을 따를지 따로 둘지(콘솔 사이트 화면의 setOwn 과 같은 섹션 단위). 색과 런처는 디자인 권한, 나머지(알림 섹션 포함)는 siteOp 와 같게 사이트 관리 권한
+  const SECTIONS = [...Object.keys(SECTION_COLS), ...Object.keys(THEME_SECTION_KEYS)] as [string, ...string[]];
+  server.registerTool("set_site_override", {
+    title: T("mcp.set_site_override.title"), description: T("mcp.set_site_override.description"),
+    inputSchema: z.object({ ...SITE, section: z.enum(SECTIONS), own: z.boolean() }),
+  }, async (a, ctx) => {
+    const key = a.section === "color" || a.section === "launcher" ? "site.design" : "site.manage";
+    const out = await run(tokOf(ctx), key, "site-override", a);
+    return "res" in out ? out.res : out;
+  });
 
   server.registerTool("add_site", {
     title: T("mcp.addSite.title"), description: T("mcp.addSite.description"),
