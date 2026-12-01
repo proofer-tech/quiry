@@ -4,9 +4,10 @@ import { redirect } from "next/navigation";
 import { requireAccount } from "@/lib/console-auth";
 import { deleteWorkspaceData } from "@/lib/privacy";
 import { RETENTION } from "@/lib/legal";
+import AttachmentGet from "@/components/console/AttachmentGet";
 import ConfirmDialog from "@/components/console/ConfirmDialog";
 import { contactLimitReached } from "@/lib/plan";
-import { unreadTotal } from "@/lib/console-data";
+import { attachmentList, unreadTotal } from "@/lib/console-data";
 import { t } from "@/lib/i18n";
 import { mergeTheme, themeCss } from "@/lib/theme";
 import RealtimeBridge from "@/components/console/RealtimeBridge";
@@ -34,6 +35,7 @@ export default async function ConsoleLayout({ children, params }: { children: Re
       await deleteWorkspaceData(c.workspace.id, c.account.id);
       redirect("/console");
     }
+    const files = ctx.can("workspace.export") ? await attachmentList(ctx.workspace.id) : [];
     return (
       <div className="qc"><div className="qc-main"><div className="q-card q-shell" style={{ padding: 32, display: "flex", flexDirection: "column", gap: 12, maxWidth: 560, margin: "48px auto" }}>
         <h1>{t(L0, "settings.privacy.pendingTitle")}</h1>
@@ -43,6 +45,19 @@ export default async function ConsoleLayout({ children, params }: { children: Re
             <ExportButton ws={ws} name={ctx.workspace.name} label={t(L0, "settings.privacy.exportJson")} />
             <a className="q-btn outline" href={`/api/console/${ws}/export?format=csv`}>{t(L0, "settings.privacy.exportCsv")}</a>
           </div>
+        )}
+        {files.length > 0 && (
+          <section aria-label={t(L0, "settings.privacy.filesTitle")}>
+            <h2>{t(L0, "settings.privacy.filesTitle")}</h2>
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8, maxHeight: 280, overflowY: "auto" }}>
+              {files.map((f) => (
+                <li key={f.path} style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
+                  <span style={{ minWidth: 0 }}><b style={{ wordBreak: "break-all" }}>{f.name}</b><br /><span className="q-muted">{[f.who, new Date(f.at).toLocaleDateString(L0 === "en" ? "en-US" : "ko-KR")].filter(Boolean).join(" · ")}</span></span>
+                  <AttachmentGet ws={ws} conversation={f.conversation} path={f.path} name={f.name} label={t(L0, "settings.privacy.fileGet")} fail={t(L0, "settings.privacy.fileFail")} />
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         {ctx.isOwner ? (
           <div><ConfirmDialog locale={L0} trigger={t(L0, "settings.privacy.deleteNow")} title={t(L0, "settings.privacy.deleteNowTitle")} body={t(L0, "settings.privacy.deleteNowBody")}

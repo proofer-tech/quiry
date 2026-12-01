@@ -44,7 +44,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
       case "upload":
       case "attachment-url":
         if (!conv) break;
-        await canConv(b.kind === "note" ? "conversation.note" : "conversation.reply");
+        // 삭제 예약 중에는 내보내기 권한으로 원본 받기만 연다(올리기는 막는다)
+        if (op === "attachment-url" && ctx.workspace.deleted_at) assertCan(ctx, "workspace.export");
+        else await canConv(b.kind === "note" ? "conversation.note" : "conversation.reply");
         if (op === "upload") return Response.json({ attachments: await storeAttachments(ctx.workspace.id, conv, files) });
         return Response.json({ url: await signForConversation(ctx.workspace.id, conv, b.path, b.thumb === true || b.thumb === "1") });
       case "send": {

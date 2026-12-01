@@ -224,3 +224,21 @@ export async function unreadTotal(ctx: ConsoleCtx) {
   if (!canReadAny(ctx)) return 0;
   return (await (await convScope(ctx)).apply(db().from("conversations").select("id", { count: "exact", head: true })).eq("workspace_id", ctx.workspace.id).neq("status", "closed").gt("operator_unread_count", 0)).count ?? 0;
 }
+
+// 삭제 예약 안내 화면용: 워크스페이스의 첨부 원본 목록(최근 200개). 대화 범위 판정은 attachment-url 이 한다.
+// ponytail: 메시지를 최근순으로 읽어 JS 에서 거른다. 첨부 전용 표나 인덱스는 규모가 커지면.
+export async function attachmentList(wsId: string) {
+  const rows = must(await db().from("messages").select("conversation_id,attachments,created_at").eq("workspace_id", wsId)
+    .not("attachments", "eq", "[]").order("created_at", { ascending: false }).limit(1000)) as { conversation_id: string; attachments: Attachment[] | null; created_at: string }[];
+  const out: { conversation: string; path: string; name: string; at: string; who?: string }[] = [];
+  for (const r of rows) for (const a of r.attachments ?? []) {
+    if ((a.type === "image" || a.type === "file") && out.length < 200) out.push({ conversation: r.conversation_id, path: a.path, name: a.name, at: r.created_at });
+  }
+  const ids = [...new Set(out.map((o) => o.conversation))];
+  if (!ids.length) return out;
+  const convs = must(await db().from("conversations").select("id,contact_id").in("id", ids)) as { id: string; contact_id: string }[];
+  const cids = [...new Set(convs.map((c) => c.contact_id))];
+  const names = new Map((must(await db().from("contacts").select("id,name").in("id", cids)) as { id: string; name: string | null }[]).map((c) => [c.id, c.name]));
+  const who = new Map(convs.map((c) => [c.id, names.get(c.contact_id) ?? undefined]));
+  return out.map((o) => ({ ...o, who: who.get(o.conversation) }));
+}
