@@ -307,6 +307,10 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
 .q-clip:hover{background:var(--q-primary-soft);color:var(--q-ink)}
 .q-clip svg{width:20px;height:20px}
 .q-compose-foot .acts{display:flex;align-items:center;gap:8px}
+
+.q-btn[aria-disabled="true"]{opacity:.5;cursor:default}
+.q-send-wrap{position:relative;display:inline-flex}
+.q-tip{position:absolute;right:0;bottom:calc(100% + 8px);padding:6px 10px;border-radius:6px;background:#0B1020;color:#fff;font-size:12px;line-height:1.4;white-space:nowrap;box-shadow:0 6px 18px -8px rgba(20,30,80,.45)}
 </style>
 </helmet>
 <div class="qc" data-view="{{view}}">
@@ -464,7 +468,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
               <textarea id="compose" rows="2" placeholder="김서연 님에게 답장"></textarea>
               <div class="q-compose-foot">
                 <span class="hint"><kbd class="q-kbd">Enter</kbd> 보내기 · <kbd class="q-kbd">Shift</kbd>+<kbd class="q-kbd">Enter</kbd> 줄바꿈 · <kbd class="q-kbd">Tab</kbd> 답장/메모 바꾸기</span>
-                <span class="acts"><button type="button" class="q-clip" aria-label="파일 첨부" title="파일 첨부"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button><button type="button" class="q-btn" disabled="">보내기</button></span>
+                <span class="acts"><button type="button" class="q-clip" aria-label="파일 첨부" title="파일 첨부"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button><button type="button" class="q-btn" aria-disabled="true">보내기</button></span>
               </div>
             </div>
           </div>
