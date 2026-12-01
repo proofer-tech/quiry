@@ -22,7 +22,7 @@
 .qc .q-inset:focus-visible { outline-offset: -2px; }
 
 /* ── 틀 ── */
-.qc { display: grid; grid-template-columns: 64px minmax(0, 1fr); height: 100dvh; overflow: hidden; background: var(--q-page); }
+.qc { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); height: 100dvh; overflow: hidden; background: var(--q-page); }
 .qc-main { min-width: 0; height: 100dvh; overflow: hidden; padding: 8px 8px 8px 0; }
 
 .q-rail { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0; }
