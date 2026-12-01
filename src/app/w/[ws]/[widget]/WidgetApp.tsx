@@ -15,7 +15,7 @@ import { AttachmentFiles, AttachmentImages, filesOf, imagesOf } from "@/componen
 import type { BusinessHours } from "./page";
 import WidgetErrorView from "./WidgetError";
 import { linkify } from "@/lib/linkify";
-import { NewMessagesPill, takeTyping, TypingBubble, useSendQueue, useStickToBottom, useTypingPeers, useTypingSender, type QItem } from "@/lib/chat/chat";
+import { NewMessagesPill, takeTyping, TypingBubble, useSendQueue, useSendTip, useStickToBottom, useTypingPeers, useTypingSender, type QItem } from "@/lib/chat/chat";
 
 type Conv = {
   id: string; status: string; last_message_at: string; last_message_preview: string | null; last_message_sender: string | null;
@@ -652,9 +652,10 @@ function Conversation(p: {
   };
 
   // 누르면 입력창을 바로 비우고 말풍선을 최종 자리에 띄운다. 앞 메시지가 가는 중이어도 입력을 잠그지 않는다(줄 서서 하나씩 간다)
+  const sendTip = useSendTip(); const taRef = useRef<HTMLTextAreaElement>(null);
   function submit() {
     const body = text.trim();
-    if (!body && !files.length) return;
+    if (!body && !files.length) { sendTip.show(t("common.sendEmpty"), taRef.current); return; }
     const sendFiles = files;
     setText(""); setFiles([]); setNote(""); tsend.stop();
     q.enqueue(body, { files: sendFiles, faq: pick?.i });
@@ -784,12 +785,15 @@ function Conversation(p: {
             <button type="button" className="qw-clip" aria-label={t("widget.attach.clip")} disabled={off} onClick={() => fileRef.current?.click()}>{Icon.clip}</button>
             <label style={{ flex: 1, display: "flex" }}>
               <span className="sr">{t("widget.chat.messageLabel")}</span>
-              <textarea rows={1} placeholder={p.preview ? t("widget.chat.previewPlaceholder") : t("widget.chat.placeholder")} value={text} maxLength={4000} disabled={off}
+              <textarea ref={taRef} rows={1} placeholder={p.preview ? t("widget.chat.previewPlaceholder") : t("widget.chat.placeholder")} value={text} maxLength={4000} disabled={off}
                 onChange={(e) => { setText(e.target.value); tsend.input(e.target.value); }}
                 onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); addFiles(e.clipboardData.files); } }}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
             </label>
-            <button className="qw-send" aria-label={t("common.send")} disabled={!text.trim() && !files.length} onClick={submit}>{Icon.up}</button>
+            <span className="qw-tipwrap">
+              {sendTip.tip && <span className="qw-tip" role="status">{sendTip.tip}</span>}
+              <button className="qw-send" aria-label={t("common.send")} aria-disabled={(!text.trim() && !files.length) || undefined} onClick={submit}>{Icon.up}</button>
+            </span>
           </div>
         </div>
       </div>

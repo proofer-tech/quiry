@@ -124,7 +124,7 @@ export function registerConversations(server: Srv) {
       if (a.attachments.length) { try { files = await storedAttachments(t.workspaceId, a.id, a.attachments); } catch (e) { return uploadErr(e); } }
       const text = a.body.trim();
       const body = text || (files.length ? attachmentSummary(files) : "");
-      if (!body) return err(T("mcp.error.invalid"));
+      if (!body) return err(`empty_body: ${T("common.sendEmpty")}`);
       const atts = kind === "note" ? files : [...(await linkAttachments(text)), ...files];
       const sent = await rpc("cmd_operator_send", { p_account: t.accountId, p_conversation: a.id, p_body: body, p_kind: kind, p_attachments: atts });
       if (kind === "message") await sendTyping(t, a.id, r.conv.contact_id as string, false); // 답장을 보내면 입력 중을 끈다

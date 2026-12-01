@@ -15,7 +15,7 @@ import { linkify } from "@/lib/linkify";
 import { fmtSize } from "./Lightbox";
 import { Lightbox, type ImgAtt } from "./Lightbox";
 import { LinkCard } from "@/components/LinkCard";
-import { NewMessagesPill, TypingBubble, useSendQueue, useStickToBottom, useTypingPeers, useTypingSender, type QItem } from "@/lib/chat/chat";
+import { NewMessagesPill, TypingBubble, useSendQueue, useSendTip, useStickToBottom, useTypingPeers, useTypingSender, type QItem } from "@/lib/chat/chat";
 
 type Member = { id: string; email: string; name: string | null; avatar_url: string | null; avatar_animal: string | null; avatar_color: string | null };
 type Msg = { id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments?: Attachment[]; created_at: string; client_key?: string | null };
@@ -119,10 +119,11 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
         });
     });
   };
+  const sendTip = useSendTip(); const taRef = useRef<HTMLTextAreaElement>(null);
   const canSend = !uploading && (!!text.trim() || ready.length > 0);
   const send = () => {
     const body = text.trim();
-    if (!canSend) return;
+    if (!canSend) { sendTip.show(uploading ? t("console.compose.attachUploading") : t("common.sendEmpty"), taRef.current); return; }
     if (mode === "note") return run(startSend, "send", { body, kind: mode, attachments: ready }, () => { setText(""); setPend([]); });
     // 누르면 입력창을 바로 비우고 말풍선을 최종 자리에 띄운다. 앞 메시지가 가는 중이어도 입력을 잠그지 않는다
     setErr(null); setText(""); setPend([]); tsend.stop();
@@ -245,6 +246,8 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
       <div className="q-compose-wrap">
         {coTyper && mode === "message" && (() => { const m = members.find((x) => x.id === coTyper.account_id); const n = m ? m.name ?? m.email : t("console.common.memberFallback"); return <p className="q-cotype" role="status">{m ? <Avatar who={m} label={n} /> : null}{t("console.compose.coTyping", { name: n })}</p>; })()}
         {perms.reply || perms.note ? (
+          <>
+          {c.status === "closed" && <p className="q-closed-note">{mode === "note" ? t("console.compose.closedNoteNote") : t("console.compose.closedNoteReply")}</p>}
           <div className={`q-compose${mode === "note" ? " note" : ""}`}
             onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
             onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); addFiles([...e.dataTransfer.files]); } }}>
@@ -253,7 +256,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
               {perms.note && <button type="button" role="tab" className="q-tab" aria-selected={mode === "note"} onClick={() => setMode("note")}>{t("console.compose.internalNote")}</button>}
             </div>
             <label className="sr-only" htmlFor={`compose-${c.id}`}>{mode === "note" ? t("console.compose.internalNote") : t("console.compose.reply")}</label>
-            <textarea id={`compose-${c.id}`} rows={2} value={text} maxLength={8000}
+            <textarea ref={taRef} id={`compose-${c.id}`} rows={2} value={text} maxLength={8000}
               placeholder={mode === "note" ? t("console.compose.notePlaceholder") : t("console.compose.replyPlaceholder", { name: who })}
               onChange={(e) => { setText(e.target.value); tsend.input(e.target.value); }}
               onPaste={(e) => { const fs = [...e.clipboardData.files]; if (fs.length) { e.preventDefault(); addFiles(fs); } }}
@@ -280,9 +283,13 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
                 : <span className="hint">{tjsx(t("console.compose.hint"), { enter: <kbd className="q-kbd">Enter</kbd>, shift: <kbd className="q-kbd">Shift</kbd> })}{perms.reply && perms.note && <> · {tjsx(t("console.compose.hintSwitch"), { tab: <kbd className="q-kbd">Tab</kbd> })}</>}</span>}
               <input ref={fileRef} type="file" multiple hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ""; }} />
               <button type="button" className="q-clip" aria-label={t("console.compose.attach")} title={t("console.compose.attach")} disabled={pend.length >= ATTACHMENT_LIMITS.maxPerMessage} onClick={() => fileRef.current?.click()}><Icon name="clip" /></button>
-              <button className="q-btn" disabled={sending || !canSend} aria-busy={sending} onClick={send}>{sending ? t("common.sending") : mode === "note" ? t("console.compose.saveNote") : t("common.send")}</button>
+              <span className="q-tipwrap">
+                {sendTip.tip && <span className="q-tip" role="status">{sendTip.tip}</span>}
+                <button className="q-btn" disabled={sending} aria-disabled={!canSend || undefined} aria-busy={sending} onClick={send}>{sending ? t("common.sending") : mode === "note" ? t("console.compose.saveNote") : t("common.send")}</button>
+              </span>
             </div>
           </div>
+          </>
         ) : <p className="q-note">{t("console.compose.noPermission")}</p>}
       </div>
     </section>

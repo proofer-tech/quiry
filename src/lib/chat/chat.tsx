@@ -190,3 +190,18 @@ export function TypingBubble({ skin, label, name, avatar }: { skin: { wrap: stri
 export function NewMessagesPill({ cls, label, onClick, icon }: { cls: string; label: string; onClick: () => void; icon?: ReactNode }) {
   return <button type="button" className={cls} onClick={onClick}>{icon}{label}</button>;
 }
+
+// ---- 보낼 수 없을 때 안내 ----
+export const SEND_TIP_MS = 2000;
+/** 보내기 버튼이 흐려도(aria-disabled) 눌리게 두고, 누르면 입력창에 커서를 옮기고 버튼 위에 이유를 2초 띄운다. */
+export function useSendTip() {
+  const [tip, setTip] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const show = useCallback((msg: string, input?: HTMLElement | null) => {
+    input?.focus();
+    setTip(msg); clearTimeout(timer.current);
+    timer.current = setTimeout(() => setTip(null), SEND_TIP_MS);
+  }, []);
+  return { tip, show };
+}

@@ -1063,3 +1063,6 @@ form:has(input[name="responder"][value="workspace"]:checked) .q-by-site { displa
 .q-up-acts { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .q-up-later { padding: 6px 8px; border: 0; background: none; color: var(--q-ink-sub); font-size: var(--q-fs-help); cursor: pointer; }
 .q-up-note { margin: 0; text-align: center; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.q-closed-note { margin: 0 0 8px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.q-tipwrap { position: relative; display: inline-flex; }
+.q-tip { position: absolute; bottom: calc(100% + 6px); right: 0; padding: 6px 10px; white-space: nowrap; font-size: var(--q-fs-meta); color: var(--q-on-primary); background: var(--q-ink); border-radius: var(--q-radius-control); pointer-events: none; }

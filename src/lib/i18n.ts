@@ -186,6 +186,7 @@ export const ko: Record<string, string> = {
   "common.search": "검색",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:585, src/components/console/ConversationView.tsx:185, src/components/console/Skeleton.tsx:62 | aria-label of the send (arrow) button.
   "common.send": "보내기",
+  "common.sendEmpty": "내용을 입력해 주세요",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:570, src/components/console/ConversationView.tsx:185, src/app/login/LoginForm.tsx:33 | Meta line under a message being sent.
   "common.sending": "보내는 중",
   // ---- widget ----
@@ -535,6 +536,8 @@ export const ko: Record<string, string> = {
   "console.compose.replyPlaceholder": "{name} 님에게 답장",
   // src/components/console/ConversationView.tsx:168, src/components/console/Skeleton.tsx:56
   "console.compose.replyTab": "고객에게 답장",
+  "console.compose.closedNoteReply": "종료된 문의예요. 답장을 보내면 다시 열려요.",
+  "console.compose.closedNoteNote": "종료된 문의예요. 메모는 종료된 채로 남겨요.",
   // src/components/console/ConversationView.tsx:185
   "console.compose.saveNote": "메모 저장",
   // src/components/console/ConversationView.tsx:167, src/components/console/Skeleton.tsx:55 | aria-label of the reply/note tablist
@@ -3047,6 +3050,7 @@ export const en: Record<string, string> = {
   "common.saving": "Saving...",
   "common.search": "Search",
   "common.send": "Send",
+  "common.sendEmpty": "Enter a message",
   "common.sending": "Sending...",
   // ---- widget ----
   "widget.chat.back": "Back",
@@ -3248,6 +3252,8 @@ export const en: Record<string, string> = {
   "console.compose.reply": "Reply",
   "console.compose.replyPlaceholder": "Reply to {name}",
   "console.compose.replyTab": "Reply to customer",
+  "console.compose.closedNoteReply": "This conversation is closed. Sending a reply reopens it.",
+  "console.compose.closedNoteNote": "This conversation is closed. Notes keep it closed.",
   "console.compose.saveNote": "Save note",
   "console.compose.targetLabel": "Compose mode",
   "console.contactDetail.activity.assigned": "Assignee set",
