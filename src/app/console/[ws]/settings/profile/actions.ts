@@ -40,6 +40,6 @@ export async function withdraw(ws: string, f: FormData) {
   let r: Awaited<ReturnType<typeof withdrawAccount>>;
   try { r = await withdrawAccount(ctx.account.id); } catch { redirect(`${back}?e=failed`); }
   if ("blocked" in r) redirect(`${back}?e=owner`);
-  try { await (await supabaseServer()).auth.signOut(); } catch { /* 계정이 이미 지워져 세션만 남은 경우 */ }
+  try { await (await supabaseServer()).auth.signOut(); } catch { /* 탈퇴 예약으로 이미 세션이 끊긴 경우 */ }
   redirect("/login");
 }

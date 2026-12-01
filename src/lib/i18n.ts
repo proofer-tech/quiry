@@ -890,6 +890,7 @@ export const ko: Record<string, string> = {
   // src/app/console/[ws]/inbox/page.tsx:82 | Sidebar group label (list of widgets)
   "console.inbox.widgetsLabel": "사이트",
   // src/app/login/page.tsx:23
+  "console.login.withdrawn": "탈퇴한 계정이에요.",
   "console.login.failed": "로그인하지 못했어요. 로그인 링크를 다시 받아 주세요.",
   // src/app/login/LoginForm.tsx:36
   "console.login.google": "구글 계정으로 로그인",
@@ -2124,7 +2125,7 @@ export const ko: Record<string, string> = {
   "mcp.unsubscribeWebPush.title": "웹 푸시 구독 해제",
   "mcp.unsubscribeWebPush.description": "이 endpoint 의 웹 푸시 구독을 지웁니다.",
   "mcp.deleteMyAccount.title": "내 계정 탈퇴",
-  "mcp.deleteMyAccount.description": "토큰 소유 계정과 개인정보를 영구 삭제합니다. 되돌릴 수 없습니다. confirm_email 이 계정 이메일과 같아야 하고 워크스페이스를 소유한 계정은 거부됩니다. 사람이 분명히 확인한 뒤에만 부르세요.",
+  "mcp.deleteMyAccount.description": "토큰 소유 계정의 탈퇴를 예약하고 30일 뒤 지웁니다. confirm_email 이 계정 이메일과 같아야 하고 워크스페이스를 소유한 계정은 거부됩니다. 사람이 분명히 확인한 뒤에만 부르세요.",
   "mcp.error.mintForbidden": "MCP 로는 줄 수 없는 권한입니다: {permissions}",
   "mcp.error.mintExceeds": "이 토큰에 없는 권한이라 줄 수 없습니다: {permissions}",
   "mcp.error.selfRevoke": "토큰은 자기 자신을 폐기할 수 없습니다. 다른 토큰이나 콘솔을 쓰세요.",
@@ -3388,6 +3389,7 @@ export const en: Record<string, string> = {
   "console.inbox.unreadCount": "{count} unread",
   "console.inbox.unreadCount#one": "{count} unread",
   "console.inbox.widgetsLabel": "Sites",
+  "console.login.withdrawn": "This account has been withdrawn.",
   "console.login.failed": "Couldn't log you in. Request a new login link.",
   "console.login.google": "Log in with Google",
   "console.login.googleFailed": "Couldn't log in with Google. Get a login link by email instead.",
@@ -4092,7 +4094,7 @@ export const en: Record<string, string> = {
   "mcp.unsubscribeWebPush.title": "Unsubscribe web push",
   "mcp.unsubscribeWebPush.description": "Removes the token owner's web push subscription with this endpoint.",
   "mcp.deleteMyAccount.title": "Delete my account",
-  "mcp.deleteMyAccount.description": "Permanently deletes the token owner's own account and personal data. Irreversible. confirm_email must equal the account email. Accounts that still own a workspace are refused. Call only after the person has explicitly confirmed.",
+  "mcp.deleteMyAccount.description": "Schedules the token owner's own account for withdrawal and deletes it after 30 days. confirm_email must equal the account email. Accounts that still own a workspace are refused. Call only after the person has explicitly confirmed.",
   "mcp.error.mintForbidden": "These permissions cannot be granted through MCP: {permissions}",
   "mcp.error.mintExceeds": "This token does not hold these permissions, so it cannot grant them: {permissions}",
   "mcp.error.selfRevoke": "A token cannot revoke itself. Use a different token or the console.",

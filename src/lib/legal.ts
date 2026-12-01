@@ -7,6 +7,7 @@
 // 보관 기간(일). 파기 크론(privacy.ts)과 처리 기록(processing-log.ts)이 읽고, 처리방침 숫자도 같은 값에서 나온다
 export const RETENTION = {
   workspaceGraceDays: 30, // 삭제 예약 뒤 내보내기만 되는 기간(이용약관 제19조)
+  accountGraceDays: 30, // 탈퇴 예약 뒤 계정과 개인정보를 지우기까지
   inviteExpiredDays: 14, // 만료된 초대를 지우기까지
   pushDisabledDays: 30, // 꺼진 웹 푸시 구독을 지우기까지
   notificationDays: 90, // notifications, deliveries 보관

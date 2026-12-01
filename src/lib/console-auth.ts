@@ -45,6 +45,9 @@ export async function currentUser() {
   const sb = await supabaseServer();
   const { data } = await sb.auth.getUser();
   if (!data.user || data.user.is_anonymous) return null;
+  // 탈퇴 예약 계정은 로그인하지 않은 것으로 본다
+  const a = must(await db().from("accounts").select("deleted_at").eq("id", data.user.id).maybeSingle()) as { deleted_at: string | null } | null;
+  if (a?.deleted_at) return null;
   return data.user;
 }
 

@@ -79,8 +79,17 @@ check("탈퇴: 소유자는 막힘", "blocked" in blocked, blocked);
 s0 = await snap();
 try { await withdrawAccount(M); } catch (e) { console.log("(예상) auth 서버 없음:", (e as Error).message.slice(0, 80)); }
 s1 = await snap();
-console.log("2 탈퇴 전후", diff(s0, s1));
-check("탈퇴: 계정과 멤버십 삭제, 메시지 작성자는 null", (await count("accounts", (q) => q.eq("id", M))) === 0 && (await count("memberships", (q) => q.eq("account_id", M))) === 0 && (await count("messages", (q) => q.eq("sender_type", "operator").is("sender_account_id", null))) >= 2);
+console.log("2 탈퇴 예약 전후", diff(s0, s1));
+const mAcc = (must(await db().from("accounts").select("deleted_at").eq("id", M)) as any[])[0];
+check("탈퇴 예약: 계정은 남고 deleted_at 이 찍힘, 멤버십은 withdrawn", !!mAcc?.deleted_at && (await count("memberships", (q) => q.eq("account_id", M).eq("status", "active"))) === 0 && (await count("memberships", (q) => q.eq("account_id", M).eq("status", "withdrawn"))) > 0);
+// 소유 워크스페이스가 전부 삭제 예약이면 탈퇴를 막지 않는다
+must(await db().from("workspaces").update({ deleted_at: days(1) }).eq("id", A.ws.id).select("id"));
+check("탈퇴: 소유 워크스페이스가 전부 삭제 예약이면 안 막힘", !("blocked" in (await withdrawAccount(O).catch(() => ({ counts: {} })))));
+// 31일 지난 예약 계정은 runPurge 가 지운다(로컬엔 Auth 서버가 없어 auth 삭제 오류는 errors 로 남는다)
+must(await db().from("accounts").update({ deleted_at: days(31) }).eq("id", M).select("id"));
+const pr = await runPurge();
+console.log("파기 결과", JSON.stringify(pr));
+check("파기: 31일 지난 탈퇴 계정이 지워지고 메시지 작성자는 null", (await count("accounts", (q) => q.eq("id", M))) === 0 && (await count("messages", (q) => q.eq("sender_type", "operator").is("sender_account_id", null))) >= 2);
 
 const log = must(await db().from("deletion_log").select("kind,counts,actor_account_id")) as any[];
 console.log("삭제 기록", JSON.stringify(log.map((l) => [l.kind, l.counts])));

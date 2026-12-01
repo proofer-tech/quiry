@@ -158,7 +158,7 @@ export function registerAccount(server: Srv) {
     const r = await withdrawAccount(t.accountId);
     if ("blocked" in r) return bad(T("mcp.error.ownerBlocked", { workspaces: r.blocked.map((w) => w.slug).join(", ") }));
     // 계정이 지워진 뒤라 이벤트는 id 만 쓴다. 이 토큰도 만든 계정이 사라져 더는 통하지 않는다
-    await auditMcp(t, "account.deleted", "account", t.accountId, { counts: r.counts });
+    await auditMcp(t, "account.withdraw_scheduled", "account", t.accountId, { counts: r.counts });
     return json({ ok: true });
   });
 }

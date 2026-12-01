@@ -36,7 +36,7 @@ export default function LoginForm({ url, pk, next, locale, failed, legal }: { ur
     setResending(false);
     if (error) {
       const m = error.message.toLowerCase();
-      setErr(m.includes("rate") ? t("console.login.rateLimited") : m.includes("invalid") ? t("login.badEmail") : t("console.login.sendFailed"));
+      setErr(m.includes("banned") ? t("console.login.withdrawn") : m.includes("rate") ? t("console.login.rateLimited") : m.includes("invalid") ? t("login.badEmail") : t("console.login.sendFailed"));
       setState(again ? "sent" : "idle");
       return;
     }

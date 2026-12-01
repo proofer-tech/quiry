@@ -98,10 +98,40 @@ export async function deleteWorkspaceData(wsId: string, actor: string | null): P
   return c;
 }
 
-// 소유한 워크스페이스가 있으면 이름을 돌려주고 아무것도 지우지 않는다
+// 소유한 워크스페이스(삭제 예약된 것 제외)가 있으면 이름을 돌려주고 아무것도 하지 않는다
+async function liveOwned(accountId: string) {
+  return must(await db().from("workspaces").select("slug,name").eq("owner_account_id", accountId).is("deleted_at", null)) as { slug: string; name: string }[];
+}
+
+// 탈퇴 예약(soft delete): deleted_at 을 찍고 로그인 차단(ban), API 토큰 폐기, 푸시 끄기, 멤버십 비활성. 30일 뒤 runPurge 가 purgeAccount 로 지운다.
 export async function withdrawAccount(accountId: string): Promise<{ blocked: { slug: string; name: string }[] } | { counts: Counts }> {
-  const owned = must(await db().from("workspaces").select("slug,name").eq("owner_account_id", accountId)) as { slug: string; name: string }[];
+  const owned = await liveOwned(accountId);
   if (owned.length) return { blocked: owned };
+  const now = new Date().toISOString();
+  const c: Counts = {};
+  const n = (k: string, r: { data: unknown[] | null; error: { message: string } | null }) => { if (r.error) throw new Error(`${k}: ${r.error.message}`); add(c, k, r.data?.length ?? 0); };
+  n("accounts", await db().from("accounts").update({ deleted_at: now }).eq("id", accountId).is("deleted_at", null).select("id"));
+  n("api_tokens_revoked", await db().from("api_tokens").update({ revoked_at: now }).eq("created_by", accountId).is("revoked_at", null).select("id"));
+  n("oauth_tokens_revoked", await db().from("oauth_tokens").update({ revoked_at: now }).eq("account_id", accountId).is("revoked_at", null).select("id"));
+  n("subscriptions_off", await db().from("subscriptions").update({ enabled: false }).eq("account_id", accountId).eq("enabled", true).select("id"));
+  n("memberships_inactive", await db().from("memberships").update({ status: "withdrawn" }).eq("account_id", accountId).eq("status", "active").select("account_id"));
+  // 로그인 차단: ban 이 걸리면 새 로그인과 토큰 갱신이 거절된다. 열려 있는 세션은 currentUser 가 deleted_at 으로 거른다
+  const b = await db().auth.admin.updateUserById(accountId, { ban_duration: "876000h" });
+  if (b.error && !/not.?found/i.test(b.error.message)) throw new Error(`auth: ${b.error.message}`);
+  await logDeletion("account", null, accountId, { ...c, scheduled: 1 });
+  return { counts: c };
+}
+
+// 운영자가 30일 안에 되돌린다(scripts/restore-account.ts)
+export async function restoreAccount(accountId: string) {
+  must(await db().from("accounts").update({ deleted_at: null }).eq("id", accountId).select("id"));
+  must(await db().from("memberships").update({ status: "active" }).eq("account_id", accountId).eq("status", "withdrawn").select("account_id"));
+  const b = await db().auth.admin.updateUserById(accountId, { ban_duration: "none" });
+  if (b.error) throw new Error(`auth: ${b.error.message}`);
+}
+
+// 30일 지난 탈퇴 예약 계정을 실제로 지운다(예전 withdrawAccount 의 hard 경로)
+export async function purgeAccount(accountId: string): Promise<Counts> {
   const c: Counts = {};
   const cnt = async (q: PromiseLike<{ count: number | null; error: { message: string } | null }>, k: string) => {
     const r = await q; if (r.error) throw new Error(`${k}: ${r.error.message}`); add(c, k, r.count ?? 0);
@@ -119,7 +149,7 @@ export async function withdrawAccount(accountId: string): Promise<{ blocked: { s
   const au = await db().auth.admin.deleteUser(accountId);
   if (au.error && !/not.?found/i.test(au.error.message)) throw new Error(`auth: ${au.error.message}`);
   await logDeletion("account", null, accountId, c);
-  return { counts: c };
+  return c;
 }
 
 // ---- 내보내기 ----
@@ -185,6 +215,10 @@ export async function runPurge(): Promise<{ counts: Counts; errors: string[] }> 
   const due = must(await db().from("workspaces").select("id").lt("deleted_at", ago(RETENTION.workspaceGraceDays))) as { id: string }[];
   for (const w of due) {
     try { await deleteWorkspaceData(w.id, null); add(counts, "workspaces", 1); } catch (e) { errors.push(`workspace ${w.id}: ${(e as Error).message}`); }
+  }
+  const dueAcc = must(await db().from("accounts").select("id").lt("deleted_at", ago(RETENTION.accountGraceDays))) as { id: string }[];
+  for (const a of dueAcc) {
+    try { await purgeAccount(a.id); add(counts, "accounts", 1); } catch (e) { errors.push(`account ${a.id}: ${(e as Error).message}`); }
   }
   await step("processing_log", purgeProcessingLog);
   await logDeletion("purge", null, null, counts);
