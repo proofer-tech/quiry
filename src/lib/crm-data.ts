@@ -21,6 +21,7 @@ export type ContactRow = {
   firstSeen: string; total: number; open: number; snoozed: number; closed: number;
   lastConvAt: string | null; waitingSince: string | null;
   sites: string[]; assignees: string[];
+  locked?: boolean; // Free 한도로 잠긴 고객: 이름, 연락처, 내용 없이 사이트와 처음 방문, 문의 건수만 담는다
 };
 
 export type ContactQuery = {
@@ -94,11 +95,11 @@ export const VIEWS = [
 ] as const;
 
 export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
-  const contacts = must(await db().from("contacts").select("id,name,source,created_at,last_seen_at,avatar_animal,avatar_color").eq("workspace_id", ctx.workspace.id)
-    .is("merged_into", null).limit(2000)) as { id: string; name: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null }[];
+  const contacts = must(await db().from("contacts").select("id,name,source,created_at,last_seen_at,avatar_animal,avatar_color,locked_at").eq("workspace_id", ctx.workspace.id)
+    .is("merged_into", null).limit(2000)) as { id: string; name: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null }[];
   const cs = await contactScope(ctx);
   if (cs) contacts.splice(0, contacts.length, ...contacts.filter((c) => cs.has(c.id)));
-  const live = new Set(contacts.map((c) => c.id));
+  const live = new Set(contacts.filter((c) => !c.locked_at).map((c) => c.id)); // 잠긴 고객의 연락처는 읽지 않는다(같은 고객 후보에도 안 들어간다)
   const [identRows, convs] = await Promise.all([
     must(await db().from("contact_identities").select("contact_id,kind,value,verified_at").eq("workspace_id", ctx.workspace.id).limit(20000)) as { contact_id: string; kind: string; value: string; verified_at: string | null }[],
     convsOf(ctx),
@@ -114,15 +115,19 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
   const dups = duplicateIds(identRows.filter((r) => live.has(r.contact_id)));
 
   // 이름, 연락처, 문의가 모두 없는 방문 기록은 목록에서 뺀다
-  let all: ContactRow[] = contacts.map((c) => ({ ...c, label: labelOf(c.name, ids.get(c.id), ctx.locale), identities: ids.get(c.id) ?? [], ...aggregate(c, convs) }))
-    .filter((r) => r.name || r.identities.length || r.total || r.source === "channeltalk");
+  let all: ContactRow[] = contacts.map(({ locked_at, ...c }) => {
+    const ag = aggregate(c, convs);
+    return locked_at
+      ? { id: c.id, name: null, label: "", source: "", created_at: c.created_at, last_seen_at: null, identities: [], ...ag, open: 0, snoozed: 0, closed: 0, lastConvAt: null, waitingSince: null, assignees: [], locked: true }
+      : { ...c, label: labelOf(c.name, ids.get(c.id), ctx.locale), identities: ids.get(c.id) ?? [], ...ag };
+  }).filter((r) => r.name || r.identities.length || r.total || r.source === "channeltalk");
 
   // 검색: 이름, 연락처(열람 권한이 있을 때), 문의 내용
   const q = f.q?.trim().toLowerCase();
   if (q) {
     const byMsg = await messageMatches(ctx, q);
     const pii = ctx.can("contact.pii.read");
-    all = all.filter((r) => (r.name ?? "").toLowerCase().includes(q) || (pii && r.identities.some((i) => i.value.toLowerCase().includes(q))) || byMsg.has(r.id));
+    all = all.filter((r) => !r.locked && ((r.name ?? "").toLowerCase().includes(q) || (pii && r.identities.some((i) => i.value.toLowerCase().includes(q))) || byMsg.has(r.id)));
   }
 
   const viewMatch: Record<string, (r: ContactRow) => boolean> = {
@@ -148,17 +153,20 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
     src: (r) => !f.src?.length || f.src.includes(r.source === "channeltalk" ? "channeltalk" : "widget"),
     first: (r) => !f.first || !FIRST[f.first] || within(r.firstSeen, FIRST[f.first]),
   };
-  const pass = (r: ContactRow, skip?: string) => Object.entries(tests).every(([k, t]) => k === skip || t(r));
+  // 잠긴 고객은 숨긴 값(상태, 담당, 접속, 연락처, 유입)이 필요한 필터가 걸리면 빠진다. 사이트, 처음 방문, 빠른 보기만 통과한다
+  const active: Record<string, boolean> = { status: !!f.status?.length, who: !!f.who?.length, seen: !!f.seen && !!SEEN[f.seen], contact: !!f.contact?.length, src: !!f.src?.length };
+  const pass = (r: ContactRow, skip?: string) => Object.entries(tests).every(([k, t]) => k === skip || (r.locked && k in active ? !active[k] : t(r)));
   const rows = all.filter((r) => pass(r));
-  const facet = (key: string, test: (r: ContactRow) => boolean) => all.filter((r) => pass(r, key) && test(r)).length;
+  const facet = (key: string, test: (r: ContactRow) => boolean) => all.filter((r) => (!r.locked || key === "sites") && pass(r, key) && test(r)).length;
 
   const sort = f.sort ?? "seen";
   const t = (s: string | null) => (s ? Date.parse(s) : 0);
+  const seenAt = (r: ContactRow) => t(r.locked ? r.created_at : r.last_seen_at); // 잠긴 고객은 값을 숨겨 처음 온 시각으로 자리를 잡는다
   rows.sort((a, b) =>
-    sort === "conv" ? t(b.lastConvAt) - t(a.lastConvAt)
+    sort === "conv" ? (b.locked ? t(b.created_at) : t(b.lastConvAt)) - (a.locked ? t(a.created_at) : t(a.lastConvAt))
       : sort === "first" ? t(b.firstSeen) - t(a.firstSeen)
         : sort === "name" ? a.label.localeCompare(b.label, INTL_LOCALE[ctx.locale])
-          : t(b.last_seen_at) - t(a.last_seen_at));
+          : seenAt(b) - seenAt(a));
 
   return { rows: rows.slice(0, 300), total: all.length, matched: rows.length, viewCounts, facet };
 }

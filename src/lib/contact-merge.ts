@@ -5,7 +5,7 @@ import { db, must, rpc } from "./db";
 // 함수가 인증된 이메일을 옮길 때 상대의 미인증 같은 이메일과 부딪힌다(contact_identities_verified_uq). 그 방향이면 뒤집어 합친다.
 // 같은 워크스페이스에 둘 다 없으면 null, 합쳤으면 { from, into }(뒤집힌 뒤의 방향)
 export async function mergeContactsCore(wsId: string, accountId: string, from: string, into: string) {
-  const both = must(await db().from("contacts").select("id").eq("workspace_id", wsId).in("id", [from, into])) as unknown[];
+  const both = must(await db().from("contacts").select("id").eq("workspace_id", wsId).is("locked_at", null).in("id", [from, into])) as unknown[]; // 잠긴 고객(Free 한도)은 없는 것으로 본다
   if (both.length !== 2) return null;
   const ids = must(await db().from("contact_identities").select("contact_id,kind,value,verified_at").in("contact_id", [from, into])) as { contact_id: string; kind: string; value: string; verified_at: string | null }[];
   const clash = ids.some((a) => a.contact_id === from && a.verified_at && ids.some((o) => o.contact_id === into && !o.verified_at && o.kind === a.kind && o.value === a.value));

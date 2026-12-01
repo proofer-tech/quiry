@@ -1,5 +1,5 @@
 import { assertCan, assertCanSite, Forbidden, requireAccount } from "@/lib/console-auth";
-import { contactScope, convScope } from "@/lib/console-data";
+import { contactScope, convScope, isLocked } from "@/lib/console-data";
 import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { db, must, rpc } from "@/lib/db";
 import { siteOp } from "@/lib/site-ops";
@@ -29,8 +29,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
     // 대화를 다루는 요청은 그 대화를 볼 수 있어야 한다
     if (conv) {
       // 사이트 범위와 담당 범위를 같이 건다. 범위 밖이면 없는 대화와 같게 404
-      const c = must(await (await convScope(ctx)).apply(db().from("conversations").select("id,widget_id")).eq("id", conv).eq("workspace_id", ctx.workspace.id).maybeSingle());
+      const c = must(await (await convScope(ctx)).apply(db().from("conversations").select("id,widget_id,contact_id")).eq("id", conv).eq("workspace_id", ctx.workspace.id).maybeSingle());
       if (!c) return Response.json({ error: "not_found" }, { status: 404 });
+      // Free 한도로 잠긴 고객의 대화는 열람과 응대를 서버에서 막는다(읽기, 답장, 배정, 상태, 첨부)
+      if (await isLocked((c as { contact_id: string }).contact_id)) return Response.json({ error: "locked" }, { status: 403 });
       convSite = (c as { widget_id: string | null }).widget_id;
     }
     // 문의를 바꾸는 권한(답장, 메모, 담당, 상태)도 그 문의의 사이트 범위에서 판정한다
@@ -106,6 +108,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
         if (!id) break;
         const cs = await contactScope(ctx);
         if (cs && !cs.has(id)) return Response.json({ error: "not_found" }, { status: 404 });
+        if (await isLocked(id)) return Response.json({ error: "locked" }, { status: 403 });
         const patch: Record<string, string | null> = {};
         if ("name" in b) patch.name = str(b.name, 100)?.trim() || null;
         if ("memo" in b) patch.memo = str(b.memo, 4000) || null;

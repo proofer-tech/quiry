@@ -2,6 +2,7 @@
 import { useActionState, useState } from "react";
 import { startWorkspace, type StartState } from "./actions";
 import { t, type Locale } from "@/lib/i18n";
+import PartnerDialog from "@/components/console/PartnerDialog";
 
 // 이름에서 주소 제안: 영문 소문자, 숫자, 하이픈만 남긴다. 한글 이름이면 사이트 호스트의 첫 마디로 대신한다
 const suggest = (name: string, url: string) => {
@@ -18,7 +19,7 @@ export default function StartForm({ locale }: { locale: Locale }) {
   const T = (k: string) => t(locale, k);
   const e = st.error;
   const slugErr = e === "slug" || e === "slugTaken" || e === "slugReserved" ? e : null;
-  const generic = e === "freeLimit" || e === "rateLimited" || e === "server" ? e : null;
+  const generic = e === "rateLimited" || e === "server" ? e : null;
   return (
     <form className="f" action={act}>
       <label className="fld"><span className="lbl">{T("console.start.name")}</span>
@@ -39,6 +40,8 @@ export default function StartForm({ locale }: { locale: Locale }) {
       </label>
       {generic && <p className="err" role="alert">{T(`console.start.err.${generic}`)}</p>}
       <button className="btn" disabled={pending}>{T("console.start.submit")}</button>
+      {/* 서버가 free_limit 으로 막으면 일반 오류 대신 Partner 안내 팝업(닫으면 워크스페이스 선택 화면) */}
+      {e === "freeLimit" && <PartnerDialog locale={locale} kind="workspace" closeHref="/console" login />}
     </form>
   );
 }

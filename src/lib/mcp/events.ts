@@ -14,6 +14,13 @@ export function registerEvents(server: Srv) {
     if (!t.keys.has("audit.read")) return denied("audit.read");
     let q = db().from("events").select("id,type,aggregate_type,aggregate_id,actor,payload,created_at").eq("workspace_id", t.workspaceId).order("id", { ascending: false }).limit(a.limit);
     if (a.type) q = q.eq("type", a.type);
-    return json(must(await q));
+    const rows = must(await q) as { payload: Record<string, unknown> | null }[];
+    // 잠긴 고객의 문의 이벤트는 미리보기 글을 뺀다(콘솔 화면이 숨기는 값)
+    const convIds = [...new Set(rows.flatMap((r) => (typeof r.payload?.preview === "string" && typeof r.payload.conversation_id === "string" ? [r.payload.conversation_id] : [])))];
+    if (convIds.length) {
+      const lockedConvs = new Set((must(await db().from("conversations").select("id,contacts!inner(locked_at)").in("id", convIds).not("contacts.locked_at", "is", null)) as { id: string }[]).map((c) => c.id));
+      for (const r of rows) if (lockedConvs.has(String(r.payload?.conversation_id))) r.payload = { ...r.payload, preview: null };
+    }
+    return json(rows);
   });
 }

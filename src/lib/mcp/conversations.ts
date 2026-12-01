@@ -26,7 +26,7 @@ export function registerConversations(server: Srv) {
     const t = tokOf(ctx);
     const no = requireAnyKey(t, READ);
     if (no) return no;
-    let q = (await convScopeOf(t)).apply(db().from("conversations").select("id,status,widget_id,contact_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,source,created_at, contact:contacts(name), widget:widgets(key)"))
+    let q = (await convScopeOf(t)).apply(db().from("conversations").select("id,status,widget_id,contact_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,source,created_at, contact:contacts(name,locked_at), widget:widgets(key)"))
       .eq("workspace_id", t.workspaceId).order("operator_unread_count", { ascending: false }).order("last_message_at", { ascending: false }).limit(a.q ? 200 : a.limit);
     if (a.assigned_to_me) q = q.eq("assignee_account_id", t.accountId);
     if (a.unassigned) q = q.is("assignee_account_id", null);
@@ -35,14 +35,17 @@ export function registerConversations(server: Srv) {
     if (a.since) q = q.gte("last_message_at", a.since);
     let rows = must(await q) as unknown as Record<string, unknown>[];
     if (a.widget) rows = rows.filter((r) => (r.widget as { key?: string } | null)?.key === a.widget);
+    // 잠긴 고객: 화면과 같은 값만 내보낸다(이름은 "새 고객", 내용과 미리보기 없음). 검색은 숨긴 값으로 찾지 않는다
+    const lockedRow = (r: Record<string, unknown>) => !!(r.contact as { locked_at?: string | null } | null)?.locked_at;
+    const mask = (r: Record<string, unknown>) => ({ id: r.id, locked: true, status: r.status, widget_id: r.widget_id, assignee_account_id: r.assignee_account_id, last_message_at: r.last_message_at, operator_unread_count: r.operator_unread_count, source: r.source, created_at: r.created_at, contact: { name: T("limit.lockedName") }, widget: r.widget, last_message_preview: null });
     if (a.q) {
       // 콘솔 inbox?q= 와 같은 규칙: 고객 표시 이름(이름, 없으면 식별자; PII 권한이 없으면 마스킹된 값)과 미리보기에서 대소문자 무시 부분 일치
       const c = await mcpCtx(t);
       const ids = await identitiesOf(c, [...new Set(rows.map((r) => r.contact_id as string))]);
       const needle = a.q.toLowerCase();
-      rows = rows.filter((r) => labelOf((r.contact as { name: string | null } | null)?.name ?? null, ids.get(r.contact_id as string), c.locale).toLowerCase().includes(needle) || String(r.last_message_preview ?? "").toLowerCase().includes(needle)).slice(0, a.limit);
+      rows = rows.filter((r) => !lockedRow(r) && labelOf((r.contact as { name: string | null } | null)?.name ?? null, ids.get(r.contact_id as string), c.locale).toLowerCase().includes(needle) || String(r.last_message_preview ?? "").toLowerCase().includes(needle)).slice(0, a.limit);
     }
-    return json(rows);
+    return json(rows.map((r) => (lockedRow(r) ? mask(r) : { ...r, locked: false, contact: { name: (r.contact as { name: string | null } | null)?.name ?? null } })));
   });
 
   server.registerTool("get_conversation", {

@@ -1,14 +1,16 @@
 import { cache, Suspense } from "react";
 import Link from "next/link";
 import { after } from "next/server";
+import { redirect } from "next/navigation";
 import { firstConcreteOrigin, refreshFavicon } from "@/lib/favicon";
 import { requireAccount } from "@/lib/console-auth";
 import { t, tn } from "@/lib/i18n";
 import {
-  canReadAll, canReadAny, conversationDetail, counts, listConversations, membersOf, widgetsOf, type Filter, type Status,
+  canReadAll, canReadAny, conversationDetail, counts, listConversations, lockedCount, membersOf, widgetsOf, type Filter, type Status,
 } from "@/lib/console-data";
 import { fmtShort, initial } from "@/components/console/fmt";
 import Avatar from "@/components/console/Avatar";
+import PartnerDialog from "@/components/console/PartnerDialog";
 import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
 import LegalNotice from "@/components/console/LegalNotice";
@@ -23,7 +25,7 @@ export const dynamic = "force-dynamic";
 const FILTERS: [Filter, string][] = [["mine", "console.inbox.filter.mine"], ["all", "common.all"], ["unassigned", "console.common.unassigned"], ["unread", "console.inbox.filter.unread"]];
 const STATUSES: [Status, string][] = [["open", "console.common.status.open"], ["snoozed", "console.common.status.snoozed"], ["closed", "console.common.status.closed"]];
 
-type SP = { f?: string; s?: string; w?: string; c?: string; q?: string; panel?: string; to?: string };
+type SP = { lock?: string; f?: string; s?: string; w?: string; c?: string; q?: string; panel?: string; to?: string };
 
 // 받은 문의함: 필터 열 / 목록 / 대화 / 고객 패널(채널톡 데스크 배치)
 export default async function Inbox({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<SP> }) {
@@ -59,6 +61,11 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
   const filters = FILTERS.filter(([k]) => all || k === "mine" || k === "unread");
   // 링크마다 바뀐 부분만 경계를 새로 연다: 필터 열은 유지, 목록은 필터·탭·위젯·검색, 대화와 고객 패널은 선택한 문의(c)
   // 좁은 화면의 화면 상태는 주소가 정한다: c 없음 = list, c = conv, c + panel=contact = info
+ // 잠긴 대화 주소로 들어오면 대화를 그리지 않고 목록으로 보내며 팝업을 띄운다(안내 팝업은 잠긴 것을 열려 할 때만)
+  if (sp.c) {
+    const d = await detailC(ctx, sp.c);
+    if (d === "locked") redirect(href({ c: undefined, lock: "1" }));
+  }
   const view = !sp.c ? "list" : sp.panel === "contact" ? "info" : "conv";
   const listKey = JSON.stringify([filter, status, sp.w, sp.q]);
   return (
@@ -103,6 +110,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
         </Suspense>
       )}
     </div>
+    {sp.lock && <PartnerDialog locale={L} kind="contacts" n={await lockedCount(ctx.workspace.id)} note="inbox" closeHref={href({})} />}
     </div>
   );
 }
@@ -177,6 +185,15 @@ async function List({ ctx, sp, filter, status, href }: { ctx: Ctx; sp: SP; filte
     <div className="q-list-body">
       {rows.length === 0 && <p className="q-empty">{sp.q ? t(L, "console.inbox.noResults") : t(L, "console.common.noConversations")}</p>}
       {rows.map((r) => {
+        if (r.locked) return (
+          <Link key={r.id} href={href({ lock: "1" })} className="q-item locked" aria-label={t(L, "limit.lockedConvLabel")}>
+            <span className="q-av lock" aria-hidden="true"><Icon name="lock" /></span>
+            <span className="q-item-body">
+              <span className="q-item-top"><span className="who">{t(L, "limit.lockedName")}</span>{r.widget_key && <span className="src">{r.widget_key}</span>}<span className="when">{fmtShort(r.last_message_at, L)}</span></span>
+              <span className="q-item-pv"><span>{t(L, "limit.lockedConv")}</span></span>
+            </span>
+          </Link>
+        );
         const unread = r.operator_unread_count > 0;
         const assignee = r.assignee_account_id ? nameOf(r.assignee_account_id) ?? t(L, "console.common.assignee") : t(L, "console.common.unassigned");
         return (
@@ -205,7 +222,7 @@ async function Conversation({ ctx, ws, sp, href }: { ctx: Ctx; ws: string; sp: S
   const L = ctx.locale;
   if (!sp.c) return <div className="q-empty-page">{t(L, "console.inbox.selectConversation")}</div>;
   const [detail, members] = await Promise.all([detailC(ctx, sp.c), membersC(ctx)]);
-  if (!detail) return <div className="q-empty-page">{t(L, "console.inbox.notFound")}</div>;
+  if (!detail || detail === "locked") return <div className="q-empty-page">{t(L, "console.inbox.notFound")}</div>;
   return (
     <ConversationView
       ws={ws}
@@ -222,7 +239,7 @@ async function Conversation({ ctx, ws, sp, href }: { ctx: Ctx; ws: string; sp: S
 
 async function Panel({ ctx, ws, sp, href }: { ctx: Ctx; ws: string; sp: SP; href: Href }) {
   const [detail, members, widgets] = await Promise.all([detailC(ctx, sp.c!), membersC(ctx), widgetsC(ctx)]);
-  if (!detail?.contact) return null;
+  if (!detail || detail === "locked" || !detail.contact) return null;
   const nameOf = nameIn(members);
   return (
     <div className="q-card q-panel-card">

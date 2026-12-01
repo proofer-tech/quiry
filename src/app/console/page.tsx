@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import { baseUrl } from "@/lib/base-url";
 import StartForm from "./StartForm";
+import PartnerDialog from "@/components/console/PartnerDialog";
 import Setup from "./Setup";
 import { TrackOnMount } from "@/components/track";
 import "@/app/login/login.css";
@@ -21,7 +22,7 @@ const PLUS = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke=
 const ARROW = <svg className="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>;
 
 // 콘솔 입구: 들어갈 곳이 하나면 바로, 둘 이상이면 선택 카드(시안 WorkspacePick), 없으면 안내 카드(WorkspaceNone)
-export default async function ConsoleHome({ searchParams }: { searchParams: Promise<{ denied?: string; new?: string; setup?: string }> }) {
+export default async function ConsoleHome({ searchParams }: { searchParams: Promise<{ denied?: string; new?: string; setup?: string; limit?: string }> }) {
   const sp = await searchParams;
   const store = await cookies();
   const c = store.get("q_locale")?.value;
@@ -135,12 +136,14 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
             );
           })}
           <li>
+            {/* 시안 WorkspacePick: 칸이 버튼이다. Free 로 이미 1개를 소유했으면 만들기 대신 Partner 안내(WorkspacePickLimit) */}
             {freeFull
-              ? <div className="add" aria-disabled="true"><span className="lo" aria-hidden="true">{PLUS}</span><span className="nm"><b>{t(locale, "console.workspaces.add")}</b><span>{t(locale, "console.workspaces.addFull")}</span></span><a className="up" href="/#pricing">{t(locale, "console.workspaces.addUpgrade")}</a></div>
+              ? <a className="add" href="/console?limit=1" role="button" aria-haspopup="dialog"><span className="lo" aria-hidden="true">{PLUS}</span><span className="nm"><b>{t(locale, "console.workspaces.add")}</b><span>{t(locale, "console.workspaces.addFull")}</span></span></a>
               : <a className="add" href="/console?new=1"><span className="lo" aria-hidden="true">{PLUS}</span><span className="nm"><b>{t(locale, "console.workspaces.add")}</b><span>{t(locale, "console.workspaces.addFree")}</span></span>{ARROW}</a>}
           </li>
         </ul>
       </main>
+      {sp.limit && freeFull && <PartnerDialog locale={locale} kind="workspace" closeHref="/console" login />}
     </div>
   );
 }

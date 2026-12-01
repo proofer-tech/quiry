@@ -48,10 +48,13 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
   const isNew = !st.last_sent_at || new Date(conv.created_at) > new Date(st.last_sent_at);
   const type = isNew ? "conversation.opened" : "message.from_contact";
 
-  const contact = must(await db().from("contacts").select("name").eq("id", conv.contact_id).maybeSingle()) as { name: string | null } | null;
-  const ids = must(await db().from("contact_identities").select("kind,value").eq("contact_id", conv.contact_id)) as { kind: string; value: string }[];
+  const contact0 = must(await db().from("contacts").select("name,locked_at").eq("id", conv.contact_id).maybeSingle()) as { name: string | null; locked_at: string | null } | null;
+  // Free 한도로 잠긴 고객: 이름, 연락처, 메시지 내용, 페이지 주소를 알림에 싣지 않는다(콘솔 링크와 "잠김" 안내만)
+  const locked = !!contact0?.locked_at;
+  const contact = locked ? null : contact0;
+  const ids = locked ? [] : must(await db().from("contact_identities").select("kind,value").eq("contact_id", conv.contact_id)) as { kind: string; value: string }[];
   const whoIn = (L: Locale) => contactLabel(contact, ids, L);
-  const titleIn = (L: Locale, n: number) => (isNew ? t(L, "notify.operator.titleNewConversation", { name: whoIn(L) }) : tn(L, "notify.operator.titleNewMessages", n, { name: whoIn(L) }));
+  const titleIn = (L: Locale, n: number) => locked ? t(L, "notify.operator.titleLocked") : (isNew ? t(L, "notify.operator.titleNewConversation", { name: whoIn(L) }) : tn(L, "notify.operator.titleNewMessages", n, { name: whoIn(L) }));
 
   // 수신자: 담당자가 있으면 담당자, 없으면 모든 대화를 볼 수 있는 활성 구성원(소유자 포함)
   let recipients: string[] = [];
@@ -88,7 +91,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
 
   const adapters = await adaptersOf(ws.id, "operator", conv.widget_id);
   const report: { account: string; skipped?: string; deliveries?: unknown[] }[] = [];
-  const linesIn = (L: Locale) => { const l = msgs.slice(-5).map((m) => m.body.slice(0, 400)); return l.length ? l : [t(L, "notify.operator.fallbackLine")]; };
+  const linesIn = (L: Locale) => { if (locked) return [t(L, "notify.operator.lockedLine")]; const l = msgs.slice(-5).map((m) => m.body.slice(0, 400)); return l.length ? l : [t(L, "notify.operator.fallbackLine")]; };
 
   const mail = await loadMailCtx(ws.id, convId);
   const msgTimes = msgs.map((m) => m.created_at);
@@ -125,7 +128,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
   const hooks = adapters.filter((a) => a.kind === "webhook" && Array.isArray(a.config.events) && (a.config.events as string[]).includes(type));
   if (hooks.length) {
     const email = ids.find((i) => i.kind === "email")?.value ?? "";
-    const pg = must(await db().from("conversations").select("page_url").eq("id", convId).maybeSingle()) as { page_url: string | null } | null;
+    const pg = locked ? null : must(await db().from("conversations").select("page_url").eq("id", convId).maybeSingle()) as { page_url: string | null } | null;
     const w = site;
     const OL = ws.owner_account_id ? accountLoc.get(ws.owner_account_id) ?? memberLocale(null) : memberLocale(null); // 웹훅 기본 문구는 워크스페이스 소유자 언어
     const { row, created } = await createNotification({

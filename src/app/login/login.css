@@ -106,3 +106,19 @@
 @media (max-width:420px){.ln .code{padding:20px 16px 64px}.ln .code .copy{top:auto;bottom:14px}}
 .ln .ws .add .nm{word-break:keep-all}
 @media (max-width:420px){.ln .ws .add .up{flex-basis:100%;padding-left:54px}}
+
+/* Free 워크스페이스 한도: Partner 안내(시안 WorkspacePickLimit) */
+.ln .ws button.add{width:100%;background:none;font:inherit;text-align:left;cursor:pointer;transition:background .15s}
+.ln .ws button.add:hover{background:var(--soft)}
+.ln .ws button.add:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.ln .scrim{position:fixed;inset:0;z-index:40;background:rgba(11,16,32,.4)}
+.ln .dlg{position:fixed;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));display:flex;flex-direction:column;gap:18px;padding:24px 28px;border-radius:16px;background:#fff;box-shadow:var(--pop),inset 0 0 0 1px var(--line)}
+.ln .dlg-head{display:flex;align-items:flex-start;gap:8px}
+.ln .dlg-head h2{flex:1;margin:0;font-size:20px;line-height:1.4;font-weight:700;letter-spacing:-0.02em}
+.ln .dlg-x{display:grid;place-items:center;width:32px;height:32px;margin:-4px -8px 0 0;border:0;border-radius:8px;background:none;color:var(--sub);cursor:pointer}
+.ln .dlg-x:hover{background:var(--soft)}
+.ln .dlg p{margin:0;font-size:14.5px;color:var(--sub)}
+.ln .dlg ul{display:flex;flex-direction:column;gap:10px;margin:0;padding:14px 16px;border-radius:12px;background:var(--soft);list-style:none}
+.ln .dlg li{display:flex;align-items:center;gap:10px;font-size:14px}
+.ln .dlg li svg{width:16px;height:16px;flex:none;color:var(--p)}
+.ln .dlg .later{align-self:center;padding:6px 8px;border:0;background:none;font:inherit;font-size:13.5px;color:var(--sub);cursor:pointer}

@@ -5,7 +5,7 @@ import { mergeContactsCore } from "../contact-merge";
 import { mergeCandidates } from "../console-data";
 import { deleteContactData, logDeletion } from "../privacy";
 import type { ContactQuery } from "../crm-data";
-import { auditMcp, contactInScope, contactScopeOf, json, logProcessingMcp, mcpCtx, notFound, requireKey, T, tokOf, type Srv } from "./guard";
+import { assertOpen, auditMcp, contactInScope, contactScopeOf, json, logProcessingMcp, mcpCtx, notFound, requireKey, T, tokOf, type Srv } from "./guard";
 
 // 고객 목록 필터와 정렬 인자(콘솔 고객 목록과 같은 값). search_contacts 와 save_search 가 같이 쓴다.
 export const contactFilterShape = {
@@ -54,6 +54,7 @@ export function registerContactAdmin(server: Srv) {
     if (a.memo !== undefined) patch.memo = a.memo || null;
     if (!Object.keys(patch).length) return notFound(T("mcp.updateContact.nothing"));
     if (!(await contactInScope(t, a.id))) return notFound(T("mcp.getContact.notFound"));
+    await assertOpen(t, a.id);
     const row = must(await db().from("contacts").update(patch).eq("id", a.id).eq("workspace_id", t.workspaceId).select("id").maybeSingle()) as { id: string } | null;
     if (!row) return notFound(T("mcp.getContact.notFound"));
     await auditMcp(t, "contact.updated", "contact", a.id, { contact_id: a.id, fields: Object.keys(patch) });
@@ -72,6 +73,7 @@ export function registerContactAdmin(server: Srv) {
     if (!(await contactInScope(t, a.id))) return notFound(T("mcp.getContact.notFound"));
     const own = must(await db().from("contacts").select("id").eq("id", a.id).eq("workspace_id", t.workspaceId).maybeSingle());
     if (!own) return notFound(T("mcp.getContact.notFound"));
+    await assertOpen(t, a.id);
     const cs = await contactScopeOf(t);
     // 콘솔과 같은 함수(contact.pii.read 가 없으면 연락처가 마스킹된다). 범위 밖 고객은 뺀다
     const rows = (await mergeCandidates(await mcpCtx(t), a.id)).filter((r) => !cs || cs.has(r.contact_id));
@@ -91,6 +93,7 @@ export function registerContactAdmin(server: Srv) {
     if (cs && !(cs.has(a.from) && cs.has(a.into))) return notFound(T("mcp.getContact.notFound"));
     const rows = must(await db().from("contacts").select("id,name").eq("workspace_id", t.workspaceId).is("merged_into", null).in("id", [a.from, a.into])) as { id: string; name: string | null }[];
     if (rows.length !== 2) return notFound(T("mcp.getContact.notFound"));
+    await assertOpen(t, a.from, a.into);
     if (!a.confirm) {
       const [cFrom, cInto] = await Promise.all([a.from, a.into].map((id) => count(db().from("conversations").select("id", head).eq("contact_id", id))));
       return json({ confirm_required: true, message: T("mcp.mergeContacts.preview"), from: { id: a.from, name: rows.find((r) => r.id === a.from)?.name ?? null, conversations: cFrom }, into: { id: a.into, name: rows.find((r) => r.id === a.into)?.name ?? null, conversations: cInto } });
@@ -112,6 +115,7 @@ export function registerContactAdmin(server: Srv) {
     if (!(await contactInScope(t, a.id))) return notFound(T("mcp.getContact.notFound"));
     const own = must(await db().from("contacts").select("id").eq("id", a.id).eq("workspace_id", t.workspaceId).maybeSingle()) as { id: string } | null;
     if (!own) return notFound(T("mcp.getContact.notFound"));
+    await assertOpen(t, a.id);
     if (!a.confirm) {
       const merged = must(await db().from("contacts").select("id").eq("workspace_id", t.workspaceId).eq("merged_into", a.id)) as { id: string }[];
       const cids = [a.id, ...merged.map((m) => m.id)];

@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { t, tn, type Locale } from "@/lib/i18n";
 import { requireAccount } from "@/lib/console-auth";
-import { membersOf } from "@/lib/console-data";
+import { lockedCount, membersOf } from "@/lib/console-data";
+import PartnerDialog from "@/components/console/PartnerDialog";
 import { contactsIndex, savedSearches, sitesOf, VIEWS, fmtDuration, type ContactQuery } from "@/lib/crm-data";
 import { fmtShort, initial } from "@/components/console/fmt";
 import Avatar from "@/components/console/Avatar";
@@ -202,6 +203,22 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
               <thead><tr><th>{t(L, "console.common.customer")}</th><th>{t(L, "console.common.sites")}</th><th>{t(L, "console.common.conversations")}</th><th>{t(L, "console.common.lastConversation")}</th><th>{t(L, "console.common.lastSeen")}</th><th>{t(L, "console.common.firstVisit")}</th><th>{t(L, "console.common.source")}</th></tr></thead>
               <tbody>
                 {rows.map((r) => {
+                  if (r.locked) return (
+                    <tr key={r.id} className="locked">
+                      <td className="c-who">
+                        <Link href={href({ lock: "1" })} className="q-who" aria-label={t(L, "limit.lockedContactLabel")}>
+                          <span className="q-av lock" aria-hidden="true"><Icon name="lock" /></span>
+                          <span className="q-who-t"><b>{t(L, "limit.lockedName")}</b><small>{t(L, "limit.lockedContact")}</small></span>
+                        </Link>
+                      </td>
+                      <td className="c-sites"><span className="q-favs">{r.sites.map((s) => siteOf.get(s)).filter(Boolean).map((s) => <span key={s!.id} title={s!.name}><SiteIcon src={s!.favicon} name={s!.name} /></span>)}</span></td>
+                      <td className="c-conv q-muted">{r.total > 0 ? tn(L, "console.contacts.convCount", r.total) : <span className="q-none">{t(L, "common.none")}</span>}</td>
+                      <td className="q-num c-last q-muted" data-l={t(L, "console.common.lastConversation")}>-</td>
+                      <td className="q-num c-seen q-muted" data-l={t(L, "console.contacts.seenShort")}>-</td>
+                      <td className="q-num c-first">{fmtShort(r.firstSeen, L)}</td>
+                      <td className="q-muted c-src">-</td>
+                    </tr>
+                  );
                   const sub = r.identities.find((i) => i.kind === "email")?.display ?? r.identities[0]?.display;
                   return (
                     <tr key={r.id}>
@@ -226,6 +243,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
           {matched > rows.length && <p className="q-muted" style={{ padding: "12px 24px" }}>{tn(L, "console.contacts.truncated", rows.length)}</p>}
         </div>
       </section>
+      {one(sp.lock) && <PartnerDialog locale={L} kind="contacts" n={await lockedCount(ctx.workspace.id)} note="contacts" closeHref={href({})} />}
     </div>
   );
 }

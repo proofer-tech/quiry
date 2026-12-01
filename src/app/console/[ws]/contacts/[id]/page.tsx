@@ -38,6 +38,8 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
     contactDetail(ctx, id), mergeCandidates(ctx, id), membersOf(ctx),
   ]);
   if (m.data?.merged_into) redirect(`/console/${ws}/contacts/${m.data.merged_into}`);
+  // 잠긴 고객(Free 한도): 상세는 그리지 않고 고객 목록으로 보내며 Partner 안내 팝업을 띄운다
+  if (contact === "locked") redirect(`/console/${ws}/contacts?lock=1`);
   if (!contact) return <div className="q-card q-shell"><div className="q-empty-page">{t(L, "console.contactDetail.notFound")}</div></div>;
   await logProcessing(ctx, "contact.view", { type: "contact", id });
   const nameOf = (aid: string | null) => { if (!aid) return null; const x = members.find((y) => y.id === aid); return x?.name ?? x?.email ?? t(L, "console.common.memberFallback"); };

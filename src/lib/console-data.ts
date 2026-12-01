@@ -8,6 +8,7 @@ import { attachmentPathOk, signAttachmentUrl } from "./attachment-storage";
 import { maskIdentity } from "./identity";
 import { accountSiteIds, canSite } from "./site-scope";
 import { t, type Locale } from "./i18n";
+import { baseUrl } from "./base-url";
 
 // 콘솔 조회. 쓰기는 하지 않는다(쓰기는 /api/console 의 명령 함수 호출).
 
@@ -19,6 +20,7 @@ export type ConvRow = {
   last_message_at: string; last_message_preview: string | null; last_message_sender: string | null;
   operator_unread_count: number; snoozed_until: string | null; source: string;
   contact_label: string; widget_key: string | null; contact_avatar: { avatar_animal: string | null; avatar_color: string | null };
+  locked: boolean; // Free 한도를 넘어 받아 둔 고객: 이름, 연락처, 내용을 내려주지 않는다
 };
 
 export type Identity = { kind: string; value: string; verified_at: string | null; display: string };
@@ -66,6 +68,25 @@ export function contactScope(ctx: ConsoleCtx): Promise<Set<string> | null> {
   return p;
 }
 
+// 잠긴 고객인가(Free 연락처 한도 초과). 콘솔의 열람 경로는 이 값이 참이면 내용을 내려주지 않는다.
+export async function isLocked(contactId: string) {
+  const r = must(await db().from("contacts").select("locked_at").eq("id", contactId).maybeSingle()) as { locked_at: string | null } | null;
+  return !!r?.locked_at;
+}
+
+// MCP, API 가 잠긴 고객을 열거나 바꾸려 할 때 던지는 오류 문구. 사람 팝업(PartnerDialog)과 같은 i18n 키 묶음(limit.contacts.*)을 쓴다.
+// 기계가 읽는 코드(contact_limit_locked)가 앞에 붙고 도구 호출은 isError 로 멈춘다. 도구 설명과 같이 영어 고정.
+export async function lockedMessage(workspaceId: string) {
+  const n = await lockedCount(workspaceId);
+  return `contact_limit_locked: ${t("en", "limit.contacts.title")}. ${t("en", "limit.contacts.body", { n: String(n) })} ${t("en", "limit.contacts.cta")}: ${baseUrl()}/#pricing`;
+}
+
+// 이 워크스페이스에서 잠긴 고객 수(Partner 안내 팝업의 N)
+export async function lockedCount(workspaceId: string) {
+  const r = await db().from("contacts").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).is("merged_into", null).not("locked_at", "is", null);
+  return r.count ?? 0;
+}
+
 export async function identitiesOf(ctx: ConsoleCtx, contactIds: string[]) {
   if (!contactIds.length) return new Map<string, Identity[]>();
   const rows = must(await db().from("contact_identities").select("contact_id,kind,value,verified_at").in("contact_id", contactIds)) as
@@ -107,17 +128,20 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   if (!canReadAny(ctx)) return [] as ConvRow[];
   const scope = await convScope(ctx);
   let q = scope.apply(db().from("conversations")
-    .select("id,status,contact_id,widget_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,contacts!inner(name,merged_into,avatar_animal,avatar_color),widgets(key)"))
+    .select("id,status,contact_id,widget_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,contacts!inner(name,merged_into,avatar_animal,avatar_color,locked_at),widgets(key)"))
     .eq("workspace_id", ctx.workspace.id).eq("status", o.status)
     .order("last_message_at", { ascending: false }).limit(100);
   if (o.filter === "mine") q = q.eq("assignee_account_id", ctx.account.id);
   if (o.filter === "unassigned") q = q.is("assignee_account_id", null);
   if (o.filter === "unread") q = q.gt("operator_unread_count", 0);
   if (o.widget) q = q.eq("widget_id", o.widget);
-  const rows = must(await q) as unknown as (Omit<ConvRow, "contact_label" | "widget_key" | "contact_avatar"> & { contacts: { name: string | null; avatar_animal: string | null; avatar_color: string | null }; widgets: { key: string } | null })[];
-  const ids = await identitiesOf(ctx, [...new Set(rows.map((r) => r.contact_id))]);
-  let out = rows.map(({ contacts, widgets, ...r }) => ({ ...r, contact_label: labelOf(contacts?.name ?? null, ids.get(r.contact_id), ctx.locale), contact_avatar: { avatar_animal: contacts?.avatar_animal ?? null, avatar_color: contacts?.avatar_color ?? null }, widget_key: widgets?.key ?? null }));
-  if (o.q) { const s = o.q.toLowerCase(); out = out.filter((r) => r.contact_label.toLowerCase().includes(s) || (r.last_message_preview ?? "").toLowerCase().includes(s)); }
+  const rows = must(await q) as unknown as (Omit<ConvRow, "contact_label" | "widget_key" | "contact_avatar" | "locked"> & { contacts: { name: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null }; widgets: { key: string } | null })[];
+  // 잠긴 고객은 이름, 연락처, 내용을 여기서 비운다(아래 검색은 잠긴 줄을 건너뛰어 숨긴 값으로 찾지 않는다)
+  const ids = await identitiesOf(ctx, [...new Set(rows.filter((r) => !r.contacts?.locked_at).map((r) => r.contact_id))]);
+  let out: ConvRow[] = rows.map(({ contacts, widgets, ...r }) => contacts?.locked_at
+    ? { ...r, last_message_preview: null, last_message_sender: null, contact_label: "", contact_avatar: { avatar_animal: null, avatar_color: null }, widget_key: widgets?.key ?? null, locked: true }
+    : { ...r, contact_label: labelOf(contacts?.name ?? null, ids.get(r.contact_id), ctx.locale), contact_avatar: { avatar_animal: contacts?.avatar_animal ?? null, avatar_color: contacts?.avatar_color ?? null }, widget_key: widgets?.key ?? null, locked: false });
+  if (o.q) { const s = o.q.toLowerCase(); out = out.filter((r) => !r.locked && (r.contact_label.toLowerCase().includes(s) || (r.last_message_preview ?? "").toLowerCase().includes(s))); }
   return out;
 }
 
@@ -142,6 +166,7 @@ export async function conversationDetail(ctx: ConsoleCtx, id: string) {
   const c = must(await scope.apply(db().from("conversations").select("*")).eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
     (ConvRow & { page_url: string | null; spot: string | null; created_at: string; has_full_history: boolean; contact_last_read_at: string | null }) | null;
   if (!c) return null;
+  if (await isLocked(c.contact_id)) return "locked" as const; // 대화 내용은 서버에서 그리지 않는다
   const messages = await selectMsgs<{ id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments: Attachment[]; created_at: string; client_key?: string | null }>("id,sender_type,sender_account_id,kind,body,attachments,created_at",
     (cols) => db().from("messages").select(cols).eq("conversation_id", id).order("created_at"));
   // 비공개 버킷의 image, file 은 서명 주소(10분)를 붙여 내려준다. 이 대화가 속한 워크스페이스 경로만 서명한다
@@ -149,6 +174,7 @@ export async function conversationDetail(ctx: ConsoleCtx, id: string) {
     if ((a.type === "image" || a.type === "file") && attachmentPathOk(a.path, ctx.workspace.id)) a.url = (await signAttachmentUrl(a.path)) ?? undefined;
   })));
   const contact = await contactDetail(ctx, c.contact_id);
+  if (contact === "locked") return "locked" as const;
   const viewers = must(await db().from("operator_presence").select("account_id,last_seen_at").eq("conversation_id", id)
     .gt("last_seen_at", new Date(Date.now() - 45_000).toISOString())) as { account_id: string }[];
   return { conversation: c, messages, contact, viewers: viewers.map((v) => v.account_id), notices: await contactNotices(id) };
@@ -164,12 +190,13 @@ async function contactNotices(conversationId: string) {
 }
 
 export async function contactDetail(ctx: ConsoleCtx, contactId: string) {
-  const c = must(await db().from("contacts").select("id,name,memo,external_id,last_seen_at,created_at,merged_into,source,avatar_animal,avatar_color")
+  const c = must(await db().from("contacts").select("id,name,memo,external_id,last_seen_at,created_at,merged_into,source,avatar_animal,avatar_color,locked_at")
     .eq("id", contactId).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
-    { id: string; name: string | null; memo: string | null; external_id: string | null; last_seen_at: string | null; created_at: string; merged_into: string | null; source: string; avatar_animal: string | null; avatar_color: string | null } | null;
+    { id: string; name: string | null; memo: string | null; external_id: string | null; last_seen_at: string | null; created_at: string; merged_into: string | null; source: string; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null } | null;
   if (!c) return null;
   const cs = await contactScope(ctx);
   if (cs && !cs.has(c.id)) return null;
+  if (c.locked_at) return "locked" as const;
   const ids = (await identitiesOf(ctx, [c.id])).get(c.id) ?? [];
   const devices = must(await db().from("devices").select("id,user_agent,last_active_at,panel_open,created_at").eq("contact_id", c.id)
     .order("last_active_at", { ascending: false, nullsFirst: false }).limit(10)) as { id: string; user_agent: string | null; last_active_at: string | null; panel_open: boolean }[];
@@ -181,7 +208,7 @@ export async function contactDetail(ctx: ConsoleCtx, contactId: string) {
 
 export async function listContacts(ctx: ConsoleCtx, q?: string | null) {
   let query = db().from("contacts").select("id,name,last_seen_at,created_at,source,avatar_animal,avatar_color").eq("workspace_id", ctx.workspace.id)
-    .is("merged_into", null).order("last_seen_at", { ascending: false, nullsFirst: false }).limit(200);
+    .is("merged_into", null).is("locked_at", null).order("last_seen_at", { ascending: false, nullsFirst: false }).limit(200);
   let matchIds: string[] | null = null;
   if (q && q.trim()) {
     const s = q.trim().toLowerCase().replace(/[%,()]/g, "");
@@ -207,7 +234,10 @@ export async function listContacts(ctx: ConsoleCtx, q?: string | null) {
 export async function mergeCandidates(ctx: ConsoleCtx, contactId: string) {
   const rows = await rpc<{ contact_id: string; name: string | null; kind: string; value: string; last_seen_at: string | null }[]>("c_merge_candidates", { p_contact: contactId });
   const pii = ctx.can("contact.pii.read");
-  return rows.map((r) => ({ ...r, value: pii ? r.value : maskIdentity(r.kind, r.value) }));
+  // 잠긴 고객은 같은 고객 후보에 넣지 않는다(숨긴 연락처가 후보로 드러나면 안 된다)
+  const ids = [...new Set(rows.map((r) => r.contact_id))];
+  const locked = new Set(ids.length ? (must(await db().from("contacts").select("id,locked_at").in("id", ids)) as { id: string; locked_at: string | null }[]).filter((r) => r.locked_at).map((r) => r.id) : []);
+  return rows.filter((r) => !locked.has(r.contact_id)).map((r) => ({ ...r, value: pii ? r.value : maskIdentity(r.kind, r.value) }));
 }
 
 export async function timeline(ctx: ConsoleCtx, contactId: string) {

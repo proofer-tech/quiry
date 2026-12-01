@@ -1051,3 +1051,15 @@ form:has(input[name="responder"][value="workspace"]:checked) .q-by-site { displa
 @keyframes q-pill { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translateX(-50%); } }
 @keyframes q-dot { 0%, 60%, 100% { opacity: .35; transform: none; } 30% { opacity: 1; transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .q-msg.in, .q-newpill { animation: none; } .q-msg .q-bubble { transition: none; } .q-typing i { animation: none; opacity: .6; } }
+
+/* Free 연락처 한도: 잠긴 문의와 Partner 안내(시안 ConsoleInboxLocked) */
+.q-item.locked .who, .q-item.locked .q-item-pv { color: var(--q-ink-sub); }
+.q-av.lock { background: var(--q-surface-soft); color: var(--q-ink-sub); }
+.q-av.lock svg { width: 16px; height: 16px; }
+.q-up { gap: 20px; }
+.q-up-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 14px 16px; border-radius: var(--q-radius-card); background: var(--q-surface-soft); list-style: none; }
+.q-up-list li { display: flex; align-items: center; gap: 10px; font-size: var(--q-fs-ui); }
+.q-up-list svg { width: 16px; height: 16px; flex: none; color: var(--q-primary); }
+.q-up-acts { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.q-up-later { padding: 6px 8px; border: 0; background: none; color: var(--q-ink-sub); font-size: var(--q-fs-help); cursor: pointer; }
+.q-up-note { margin: 0; text-align: center; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }

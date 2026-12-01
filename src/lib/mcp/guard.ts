@@ -1,7 +1,7 @@
 import "server-only";
 import { db, must, rpc } from "../db";
 import { accountLocale } from "../locale";
-import { contactScope, convScope } from "../console-data";
+import { contactScope, convScope, isLocked, lockedMessage } from "../console-data";
 import { canSite, Forbidden } from "../site-scope";
 import { logProcessing, type ProcessingAction } from "../processing-log";
 import { t as tr } from "../i18n";
@@ -63,7 +63,14 @@ export async function canSiteMcp(t: Tok, key: string, siteId: string | null) {
 // 문의 한 건: 같은 워크스페이스, 사이트 범위, 담당 범위(read.assigned 만 있으면 내 담당만) 안에 있어야 한다. 밖이면 null(없는 문의와 같다)
 export async function convInScope(t: Tok, id: string, cols = "*") {
   const scope = await convScope(await mcpCtx(t));
-  return must(await scope.apply(db().from("conversations").select(cols)).eq("id", id).eq("workspace_id", t.workspaceId).maybeSingle()) as Record<string, unknown> | null;
+  const c = must(await scope.apply(db().from("conversations").select(cols === "*" || cols.includes("contact_id") ? cols : `${cols},contact_id`)).eq("id", id).eq("workspace_id", t.workspaceId).maybeSingle()) as Record<string, unknown> | null;
+  if (c) await assertOpen(t, c.contact_id as string); // 잠긴 고객의 문의는 사람이 팝업에 막히는 자리에서 오류로 멈춘다
+  return c;
+}
+
+// Free 한도로 잠긴 고객이면 던진다(MCP SDK 가 isError 응답으로 바꾼다). 문구는 사람 팝업과 같은 키 묶음
+export async function assertOpen(t: Tok, ...contactIds: string[]) {
+  for (const id of contactIds) if (await isLocked(id)) throw new Error(await lockedMessage(t.workspaceId));
 }
 
 // 문의 목록 조회에 범위를 거는 객체(콘솔 listConversations 와 같다): (await convScopeOf(t)).apply(query)
