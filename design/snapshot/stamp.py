@@ -14,12 +14,14 @@
 5. 보드와 그 CSS 가 참조하는 assets/, ds/, _blob/ 파일이 boards/ 아래에 다 있는가
 6. boards/ 에 참조되지 않는 파일이 없는가
 7. SOURCE.json 에 캔버스 주소, 버전, 떠 온 시각이 있는가
+8. 보드가 불러 쓰는 컴포넌트(`<dc-import name="X">`)마다 boards/X.dc.html 이 있는가
 
 스냅샷이 캔버스보다 오래됐는지는 여기서 따지지 않는다. 캔버스를 읽을 수 있는 세션만 알 수
 있어서다. SOURCE.json 의 버전을 캔버스 버전과 견주는 것은 그 세션의 몫이다.
 """
 import json
 import pathlib
+import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -72,6 +74,11 @@ def main():
         rel = p.relative_to(BOARDS).as_posix()
         if p.is_file() and rel not in known:
             problems.append("있으면 안 되는 파일: %s" % rel)
+
+    for n in sorted(files):
+        for name in sorted(set(re.findall(r'<dc-import\b[^>]*\bname="([^"{}]+)"', (BOARDS / n).read_text()))):
+            if name + ".dc.html" not in files:
+                problems.append("불러 쓰는 컴포넌트 파일이 없음: %s 가 %s.dc.html 을 씀" % (n, name))
 
     try:
         source = json.loads(SOURCE.read_text())

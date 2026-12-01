@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 설정 사이드 메뉴</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+/* 불러 쓰는 보드에서는 감싸는 div 를 레이아웃에서 빼고 nav 가 바로 그 보드의 칸이 되게 */
+.sc-host[data-sc-name="CmpSettingsSide"]:not(#dc-root>*){display:contents}
+.ss{--ss-p:#344FE0;--ss-ph:#0020B6;--ss-ps:#EEF2FF;--ss-ink:#0B1020;--ss-sub:#5B6172;--ss-soft:#F6F7FA;--ss-line:#E9EBF2;
+  box-sizing:border-box;flex:0 0 216px;min-height:100%;padding:16px 10px;background:var(--ss-soft);border-right:1px solid var(--ss-line);
+  font-family:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;line-height:1.5;color:var(--ss-ink);word-break:keep-all;-webkit-font-smoothing:antialiased}
+.ss *{box-sizing:border-box}
+#dc-root>.sc-host[data-sc-name="CmpSettingsSide"] .ss{min-height:100vh}
+.ss h2{margin:0;padding:4px 10px 12px;font-size:17px;font-weight:700;letter-spacing:-0.02em}
+.ss-lbl{padding:18px 12px 6px;font-size:12px;font-weight:400;color:var(--ss-sub)}
+.ss>div:first-of-type .ss-lbl{padding-top:4px}
+.ss-grp{display:flex;flex-direction:column;gap:2px}
+.ss-i{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 12px;border-radius:8px;color:var(--ss-sub);text-decoration:none}
+.ss-i:hover{background:#fff;color:var(--ss-ink)}
+.ss-i[aria-current="page"]{background:var(--ss-ps);color:var(--ss-ph)}
+.ss-i:focus-visible{outline:2px solid var(--ss-p);outline-offset:-2px}
+.ss-fav{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex:none;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px var(--ss-line);color:var(--ss-sub);font-size:11px;line-height:1}
+.ss-plus{width:16px;height:16px;margin:0 2px;flex:none}
+@media (min-width:320px) and (max-width:767px){
+  .ss{flex:none;min-height:0;padding:16px 16px 0;background:#fff;border-right:0;border-bottom:1px solid var(--ss-line)}
+  .ss>:not(.ss-acct){display:none}
+  .ss-acct .ss-lbl{padding:0 0 4px;font-size:20px;font-weight:700;letter-spacing:-0.02em;color:var(--ss-ink)}
+  .ss-acct .ss-grp{flex-direction:row;gap:20px}
+  .ss-acct .ss-i{min-height:44px;padding:0 2px;margin-bottom:-1px;border-radius:0;border-bottom:2px solid transparent;background:none}
+  .ss-acct .ss-i[aria-current="page"]{border-bottom-color:var(--ss-p);background:none;color:var(--ss-ink)}
+}
+</style>
+</helmet>
+<nav class="ss" aria-label="설정 메뉴">
+  <h2>설정</h2>
+  <div>
+    <div class="ss-lbl">워크스페이스</div>
+    <div class="ss-grp">
+      <a class="ss-i" href="SettingsGeneral.dc.html" aria-current="{{ cur.general }}"><span>기본</span></a>
+      <a class="ss-i" href="WsTheme.dc.html" aria-current="{{ cur.theme }}"><span>디자인</span></a>
+      <a class="ss-i" href="WsConversation.dc.html" aria-current="{{ cur.conversation }}"><span>새 대화</span></a>
+      <a class="ss-i" href="WsNotifications.dc.html" aria-current="{{ cur.notifications }}"><span>알림</span></a>
+      <a class="ss-i" href="SettingsLegal.dc.html" aria-current="{{ cur.legal }}"><span>약관과 개인정보</span></a>
+    </div>
+  </div>
+  <div>
+    <div class="ss-lbl">사이트</div>
+    <div class="ss-grp">
+      <a class="ss-i" href="SiteBasic.dc.html" aria-current="{{ cur.site }}"><span class="ss-fav" aria-hidden="true">p</span><span>프루퍼</span></a>
+      <a class="ss-i" href="#" aria-current="{{ cur.site2 }}"><span class="ss-fav" aria-hidden="true">P</span><span>pofol</span></a>
+      <a class="ss-i" href="#" aria-current="{{ cur.site3 }}"><span class="ss-fav" aria-hidden="true">H</span><span>에이치알어벤져스</span></a>
+      <a class="ss-i" href="#" aria-current="{{ cur.siteadd }}"><svg class="ss-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>사이트 추가</span></a>
+    </div>
+  </div>
+  <div>
+    <div class="ss-lbl">사람</div>
+    <div class="ss-grp">
+      <a class="ss-i" href="SettingsMemberList.dc.html" aria-current="{{ cur.members }}"><span>멤버</span></a>
+      <a class="ss-i" href="SettingsMembers.dc.html" aria-current="{{ cur.groups }}"><span>권한 그룹</span></a>
+      <a class="ss-i" href="SettingsTokens.dc.html" aria-current="{{ cur.tokens }}"><span>API 토큰</span></a>
+    </div>
+  </div>
+  <div class="ss-acct">
+    <div class="ss-lbl">내 계정</div>
+    <div class="ss-grp">
+      <a class="ss-i" href="{{ profileHref }}" aria-current="{{ cur.profile }}"><span>내 정보</span></a>
+      <a class="ss-i" href="{{ notiHref }}" aria-current="{{ cur.mynoti }}"><span>내 알림</span></a>
+    </div>
+  </div>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["general", "theme", "conversation", "notifications", "legal", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"],"default":"general"},"profileHref":{"editor":null},"notiHref":{"editor":null},"$preview":{"width":216,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const c = this.props.current ?? 'general';
+    const keys = ["general", "theme", "conversation", "notifications", "legal", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"];
+    const cur = {};
+    keys.forEach((k) => { cur[k] = c === k ? 'page' : undefined; });
+    return { cur, profileHref: this.props.profileHref ?? 'SettingsProfile.dc.html', notiHref: this.props.notiHref ?? 'SettingsNotifications.dc.html' };
+  }
+}
+</script>
+</body>
+</html>
