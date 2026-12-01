@@ -42,7 +42,7 @@ When a customer asks you to erase their data, select **Delete customer** in thei
 This is in the **Danger zone** at the bottom of **Settings > Workspace > Basics**. You type the workspace name to confirm.
 
 - The widget and console close as soon as you delete.
-- For 30 days you can only export data.
+- For 30 days you can export data and download the original attachments. Nothing else is available.
 - After 30 days all data is erased and cannot be recovered. The owner can use **Delete now** to erase without waiting.
 
 ## Delete your account
