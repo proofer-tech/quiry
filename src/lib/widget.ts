@@ -185,7 +185,7 @@ export async function openByLinkKey(v: Visitor, convId: string, key: string) {
   if (Date.now() >= k.exp) return { status: "expired" as const, kind: k.kind, value: k.value };
   if (v.contactId !== k.contact) {
     // 이 기기가 이미 확인된 이메일이나 전화번호를 가진 다른 고객이면 합치지 않는다(합치면 두 고객이 한 연락처가 된다)
-    const own = must(await db().from("contact_identities").select("id").eq("contact_id", v.contactId).not("verified_at", "is", null).limit(1)) as unknown[];
+    const own = must(await db().from("contact_identities").select("kind").eq("contact_id", v.contactId).not("verified_at", "is", null).limit(1)) as unknown[];
     if (own.length) return { status: "invalid" as const };
     const r = await rpc<{ contact_id: string }>("cmd_contact_verified", { p_device: v.deviceId, p_kind: k.kind, p_value: k.value });
     v.contactId = r.contact_id;
