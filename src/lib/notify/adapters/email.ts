@@ -78,7 +78,7 @@ export const emailAdapter: Adapter = {
       text = `${title}\n\n${p.lines.slice(-3).join("\n\n")}\n\n${m ? `${t(L, "mail.member.fact.site")}: ${m.site}\n${t(L, "mail.member.fact.startPage")}: ${m.startPath}\n${t(L, "mail.member.fact.contact")}: ${m.contactEmail ?? "-"}${m.contactEmail ? ` · ${vf}` : ""}\n${t(L, "mail.member.fact.assignee")}: ${m.assignee ?? t(L, "mail.common.none")}\n\n` : ""}${t(L, "mail.member.replyButton")}: ${p.url}${settings ? `\n${t(L, "mail.member.settingsLink")}: ${settings}` : ""}`;
     }
     try {
-      await sendMail({ to, subject, html, text, from, replyTo, locale: L });
+      await sendMail({ to, subject, html, text, from, replyTo, locale: L, workspaceId: n.workspace_id });
       return { status: "sent" };
     } catch (e) {
       return { status: "failed", error: (e as Error).message.slice(0, 300) };

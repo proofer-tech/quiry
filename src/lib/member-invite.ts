@@ -18,7 +18,7 @@ export async function createInvite(
   const wsRow = (await db().from("workspaces").select("theme,plan").eq("id", c.workspace.id).maybeSingle()).data as { plan?: string; theme?: { logo?: { light?: string | null } } } | null;
   const logo = wsRow?.theme?.logo?.light ?? null;
   await sendMail({
-    to: email,
+    to: email, workspaceId: c.workspace.id,
     locale: c.locale, // 초대 메일은 초대한 사람의 언어
     subject: t(c.locale, "mail.invite.subject", { inviter, workspace: c.workspace.name }),
     text: `${t(c.locale, "mail.invite.title", { workspace: c.workspace.name })}\n${t(c.locale, "mail.invite.body", { inviter })}\n\n${t(c.locale, "mail.invite.fact.workspace")}: ${c.workspace.name}\n${t(c.locale, "mail.invite.fact.groups")}: ${gnames}\n${t(c.locale, "mail.invite.fact.expires")}: ${exp}\n\n${t(c.locale, "mail.invite.button")}: ${link}\n\n${t(c.locale, "mail.invite.footNote")}`,

@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { db } from "./db";
+import { db, rpc } from "./db";
 import { DEFAULT_LOCALE, INTL_LOCALE, t, type Locale } from "./i18n";
 import { baseUrl } from "@/lib/base-url";
 
@@ -8,7 +8,8 @@ export const esc = (s: string) =>
   s.replace(/[&<>\x22\x27]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 // 메일 발송 저수준 함수. 알림 어댑터(email)와 확인 코드 메일이 쓴다.
-export async function sendMail(p: { to: string; subject: string; html: string; text: string; from?: string; replyTo?: string; locale?: Locale }) {
+// workspaceId: 그 워크스페이스 때문에 나간 메일이면 넘긴다. 보내기에 성공하면 월별 사용량(mail_usage)에 1을 더한다(운영 알림 기준, src/lib/usage.ts).
+export async function sendMail(p: { to: string; subject: string; html: string; text: string; from?: string; replyTo?: string; locale?: Locale; workspaceId?: string }) {
   const key = process.env.RESEND_API_KEY;
   if (!key) throw new Error(t(DEFAULT_LOCALE, "mail.error.noApiKey"));
   const res = await fetch("https://api.resend.com/emails", {
@@ -24,6 +25,8 @@ export async function sendMail(p: { to: string; subject: string; html: string; t
     }),
   });
   if (!res.ok) throw new Error(t(DEFAULT_LOCALE, "mail.error.sendFailed", { status: res.status, detail: (await res.text()).slice(0, 200) }));
+  // 집계 실패는 발송을 실패로 만들지 않는다(마이그레이션 20261201090000 전에도 메일은 나간다)
+  if (p.workspaceId) await rpc("mail_usage_bump", { p_ws: p.workspaceId }).catch(() => null);
   return (await res.json()) as { id: string };
 }
 

@@ -25,7 +25,7 @@ async function sendLimitMail(j: Record<string, unknown>) {
   const url = `${baseUrl()}/console/${ws.slug}/contacts`;
   const title = t(L, "mail.contactLimit.title");
   await sendMail({
-    to: owner.email, locale: L,
+    to: owner.email, locale: L, workspaceId: ws.id,
     subject: t(L, "mail.contactLimit.subject", { workspace: ws.name }),
     text: `${title}\n${t(L, "mail.contactLimit.body")}\n\n${t(L, "mail.contactLimit.button")}: ${url}\n\n${t(L, "mail.contactLimit.footNote")}`,
     html: mailLayout({
