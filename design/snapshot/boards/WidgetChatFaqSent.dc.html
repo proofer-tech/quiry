@@ -150,6 +150,8 @@ body{margin:0}
 .qw-clip:disabled{opacity:.5;cursor:default}
 .qw-clip svg{width:20px;height:20px}
 .qw-compose:has(.qw-clip){gap:4px;padding-left:4px}
+
+.qw-send[aria-disabled="true"]{opacity:.5;cursor:default}
 </style>
 </helmet>
 <div class="qw plain">
@@ -193,7 +195,7 @@ body{margin:0}
         <span class="sr">메시지</span>
         <textarea rows="1" placeholder="메시지 입력"></textarea>
       </label>
-      <button type="button" class="qw-send" aria-label="보내기" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      <button type="button" class="qw-send" aria-label="보내기" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </div>
   </div>
 </div>
