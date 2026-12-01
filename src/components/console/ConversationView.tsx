@@ -7,7 +7,7 @@ import { ATTACHMENT_LIMITS } from "@/lib/attachment-rules";
 import { consoleApi, uploadAttachment } from "./api";
 import { Popover } from "./Popover";
 import { t as tr, tn as trn, type Locale } from "@/lib/i18n";
-import { fmtDay, fmtFull, fmtTime, initial, tjsx } from "./fmt";
+import { fmtDay, fmtFull, fmtTime, tjsx } from "./fmt";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
 import { bodyIsSummary, faqOf, linkOf, type Attachment } from "@/lib/attachments";
@@ -21,7 +21,7 @@ type Msg = { id: string; sender_type: string; sender_account_id: string | null; 
 type Detail = {
   conversation: { id: string; status: string; assignee_account_id: string | null; snoozed_until: string | null; page_url: string | null; spot: string | null; created_at: string; has_full_history: boolean; source: string; operator_unread_count: number; contact_last_read_at: string | null };
   messages: Msg[];
-  contact: { label: string; identities: { kind: string; verified_at: string | null }[] } | null;
+  contact: { label: string; avatar_animal: string | null; avatar_color: string | null; identities: { kind: string; verified_at: string | null }[] } | null;
   viewers: string[];
   notices?: { sent_at: string; kind: string }[];
 };
@@ -203,7 +203,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
           const op = it.me;
           return (
             <div key={it.key} className={`q-msg${op ? " me" : ""}`}>
-              {!op && <span className="q-av sm" aria-hidden="true">{initial(who)}</span>}
+              {!op && <Avatar who={detail.contact ?? {}} label={who} />}
               <div className="q-msg-body">
                 <div className="q-msg-meta"><b>{op ? nameOf(first.sender_account_id) : who}</b><time dateTime={first.created_at} title={fmtFull(first.created_at, locale)}>{fmtTime(first.created_at, locale)}</time></div>
                 <div className="q-bubbles">
