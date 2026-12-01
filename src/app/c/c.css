@@ -115,8 +115,8 @@ a.qw-item:focus-visible{outline-offset:-2px}
 .qw-note{margin:0;padding:0 4px;font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
 .qw-cbrand{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0 0;text-align:center}
 .qw-cbrand img{display:block;height:22px;width:auto}
-.qw-out{align-self:center;min-height:44px;padding:0 12px;border:0;border-radius:var(--q-radius-control);background:transparent;color:#B42318;font-size:var(--q-fs-help);cursor:pointer}
-.qw-out:hover{background:#FDECEB}
+.qw-out{align-self:center;min-height:44px;padding:0 12px;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink-sub);font-size:var(--q-fs-help);cursor:pointer}
+.qw-out:hover{background:var(--q-surface-soft)}
 /* 새 문의 시트(NewSheet) */
 .qw-scrim{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;background:rgba(0,0,0,.4)}
 .qw-sheet{box-sizing:border-box;width:100%;max-width:480px;margin:0 auto;max-height:85vh;overflow:auto;padding:8px 20px calc(20px + env(safe-area-inset-bottom));background:var(--q-surface);border-radius:16px 16px 0 0;outline:0;transition:transform .2s}

@@ -60,9 +60,9 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
     <div className="who">
       {av.src && <img src={av.src} alt="" style={{ background: av.bg }} />}
       <span>{acc?.name ? <><b>{acc.name}</b> · {acc.email}</> : <b>{acc?.email ?? email}</b>}</span>
+      <form action="/auth/logout" method="post"><button className="so">{t(locale, "console.shell.logout")}</button></form>
     </div>
   );
-  const other = (cls: string) => <form action="/auth/logout" method="post"><button className={cls}>{t(locale, "console.workspaces.other")}</button></form>;
 
   const shell = (children: React.ReactNode) => (
     <div className="ln" lang={locale}>
@@ -140,8 +140,6 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
               : <a className="add" href="/console?new=1"><span className="lo" aria-hidden="true">{PLUS}</span><span className="nm"><b>{t(locale, "console.workspaces.add")}</b><span>{t(locale, "console.workspaces.addFree")}</span></span>{ARROW}</a>}
           </li>
         </ul>
-        <div className="sep" />
-        <div className="out">{other("lk")}</div>
       </main>
     </div>
   );

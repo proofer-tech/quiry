@@ -47,7 +47,7 @@ export default function ErrorScreen({ kind, locale, reset, who, email, next, sb 
   return (
     <div className="er" lang={L}>
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
-      <header className="er-top"><a href="/" aria-label={t(L, "landing.nav.home")}><img src="/brand/quiry-wordmark.svg" alt="quiry" /></a>{who && <span className="who num">{who}</span>}</header>
+      <header className="er-top"><a href="/" aria-label={t(L, "landing.nav.home")}><img src="/brand/quiry-wordmark.svg" alt="quiry" /></a>{who && <span className="who"><span className="num">{who}</span><form action="/auth/logout" method="post"><button className="so">{t(L, "console.shell.logout")}</button></form></span>}</header>
       <main className="er-main"><div className="er-box">
         <ErrorScene scene={scene[kind]} />
         <h1>{t(L, `error.${kind === "linkExpired" ? "expired" : kind}.title`)}</h1>
@@ -58,7 +58,6 @@ export default function ErrorScreen({ kind, locale, reset, who, email, next, sb 
         </> : <div className="er-acts">
           {kind === "forbidden" ? <>
             <a className="btn" href={next ?? "/console"}>{t(L, "error.openInbox")}</a>
-            <form action="/auth/logout" method="post" className="er-acts" style={{ margin: 0 }}><button className="btn line">{t(L, "error.otherAccount")}</button></form>
           </> : nf ? <>
             <a className="btn" href="/">{t(L, "error.home")}</a>
             <a className="btn line" href="/console">{t(L, "error.openConsole")}</a>

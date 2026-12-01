@@ -38,6 +38,9 @@
 .ln .who{display:flex;align-items:center;gap:10px;margin-top:20px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px;color:var(--sub)}
 .ln .who img{width:28px;height:28px;border-radius:50%;background:#C7E6F8}
 .ln .who b{color:var(--ink);font-weight:700}
+.ln .who form{margin-left:auto;flex:none}
+.ln .who .so{background:none;border:0;padding:4px 0;font:inherit;font-size:13px;color:var(--sub);cursor:pointer}
+.ln .who .so:hover{text-decoration:underline}
 .ln .ws{list-style:none;margin:24px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
 .ln .ws a{display:flex;align-items:center;gap:14px;padding:14px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .15s,background .15s}
 .ln .ws a:hover{background:var(--soft);box-shadow:inset 0 0 0 1px var(--inp)}

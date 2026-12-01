@@ -28,7 +28,9 @@
 .scn .stk img{display:block;width:100%;height:100%;object-fit:contain;padding:8%}
 .scn .stk.dim{opacity:.45;filter:grayscale(.6)}
 
-.er-top .who{font-size:13.5px;color:var(--er-sub)}
+.er-top .who{display:flex;align-items:center;gap:12px;font-size:13.5px;color:var(--er-sub)}
+.er-top .so{background:none;border:0;padding:4px 0;font:inherit;color:var(--er-sub);cursor:pointer}
+.er-top .so:hover{text-decoration:underline}
 
 .er-form{display:flex;flex-direction:column;gap:10px;width:100%;max-width:380px;margin-top:20px;text-align:left}
 .er-form label{font-size:13.5px;color:var(--er-sub)}
