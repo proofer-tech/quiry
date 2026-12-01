@@ -187,7 +187,7 @@ export default async function Home() {
             <div className="greet">
               <div className="gh"><img src="/landing/proofer.png" alt="" /><span><b>{T("greet.name")}</b><span>{T("greet.status")}</span></span></div>
               <p className="gb">{T("greet.body")}</p>
-              <span className="gbtn" aria-hidden="true">{T("greet.btn")}</span>
+              <span className="gbtn" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{T("greet.btn")}</span>
             </div>
             <div className="themes" aria-label={T("site.themes")}>
               {["var(--p)", "var(--th-green)", "var(--th-orange)", "var(--ink)"].map((c) => <span key={c} className="la sm" style={{ "--th": c } as React.CSSProperties}>{SYMBOL}</span>)}
