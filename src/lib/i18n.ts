@@ -2571,7 +2571,7 @@ export const ko: Record<string, string> = {
   "landing.nav.pricing": "요금",
   "landing.pricing.t1": "무료로 시작해도 좋고,",
   "landing.pricing.t2": "함께 키우면 더 좋습니다",
-  "landing.pricing.desc": "첫 문의는 오늘, 바로 설치하여 받으세요. 고객이 몰려오는 날엔 파트너로써 곁에 서드리겠습니다.",
+  "landing.pricing.desc": "첫 문의는 오늘, 바로 설치하여 받으세요. 고객이 몰려오는 날엔 파트너로서 곁에 서드리겠습니다.",
   "landing.pricing.free.name": "Free",
   "landing.pricing.free.price": "0원",
   "landing.pricing.free.for": "작은 팀과 처음 쓰는 팀",
