@@ -111,6 +111,7 @@ python3 design/snapshot/stamp.py --check
 | SettingsWebhookPreset | 설정 웹훅 프리셋 선택 상태(Slack) | 같은 화면 | 같은 주소 |
 | Emails | 이메일 4종(고객 답변 알림, 멤버 새 문의, 고객 확인 코드, 멤버 초대) | lib/mail.ts, notify/adapters/email.ts, lib/widget.ts, settings/members/page.tsx | 메일 |
 | Sms | 문자 2종(고객 답변 알림, 고객 확인 코드) | notify/adapters/sms.ts | 문자 |
+| ShareOg | 공유 미리보기 이미지(og:image) 1280x640 | public/og.png, src/lib/seo.ts OG_IMAGE | 모든 공개 페이지 |
 | SettingsProfile | 설정 내 정보(사진, 이름, 이메일, 기본 그림과 배경색) | settings/profile/ (새로 만듦) | /console/:ws/settings/profile |
 | AccountMenu | 레일 아래 내 계정 메뉴(열린 상태) | console/[ws]/layout.tsx 의 내 계정 버튼 | 모든 콘솔 화면 |
 | SkeletonInbox | 받은 문의 불러오는 중(목록, 대화, 고객 정보) | inbox/page.tsx, ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
