@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>채팅 마이크로 인터랙션 정의</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sp{--p:#344FE0;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--soft:#F6F7FA;box-sizing:border-box;width:1200px;padding:56px 64px 64px;background:#fff;color:var(--ink);font-family:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;line-height:1.6;word-break:keep-all}
+.sp *{box-sizing:border-box}
+.sp h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-0.02em}
+.sp .lead{margin:10px 0 0;font-size:15px;color:var(--sub)}
+.sp h2{margin:40px 0 12px;font-size:17px;font-weight:700;letter-spacing:-0.02em}
+.sp table{width:100%;border-collapse:collapse;border-top:2px solid var(--ink)}
+.sp th,.sp td{padding:14px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.sp thead th{padding:10px 12px;font-size:12px;font-weight:700;color:var(--sub);background:var(--soft)}
+.sp tbody th{width:150px;font-weight:700}
+.sp tbody td:nth-child(2){width:200px;color:var(--sub)}
+.sp ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.sp code{padding:1px 6px;border-radius:4px;background:var(--soft);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.sp .two{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.sp .where{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.sp .where span{padding:4px 10px;border-radius:999px;background:var(--ps);color:var(--p);font-size:13px}
+</style>
+</helmet>
+<div class="sp">
+  <h1>채팅 마이크로 인터랙션</h1>
+  <p class="lead">quiry 안에서 대화가 오가는 모든 화면이 하나의 채팅 모듈을 같이 써요. 색과 말풍선 모양은 화면마다 다르고, 동작과 시간은 하나로 맞춰요.</p>
+  <div class="where"><span>위젯</span><span>고객 앱(위젯과 같은 화면)</span><span>콘솔 받은 문의</span></div>
+
+  <h2>정의</h2>
+  <table>
+    <thead><tr><th>이름</th><th>언제</th><th>보이는 것</th><th>시간과 규칙</th></tr></thead>
+    <tbody><tr><th>보내기 즉시 표시</th><td>보내기를 누른 순간</td><td>입력창이 바로 비고, 내 말풍선이 최종 자리에 연하게(불투명도 60%) 나와요.</td><td>확정되면 150ms 동안 진해져요. 확정 메시지는 client key 로 같은 자리에서 바꿔 끼워서 위치가 튀거나 깜빡이지 않아요.</td></tr><tr><th>보내는 중</th><td>확정이 0.3초 넘게 걸릴 때</td><td>말풍선 아래에 "보내는 중".</td><td>0.3초 전에는 아무 글자도 띄우지 않아요. 짧은 전송마다 글자가 깜빡이지 않게 하려는 것이에요.</td></tr><tr><th>보내지 못함</th><td>오류가 나거나 10초 안에 확정이 없을 때</td><td>말풍선은 그대로 두고 아래에 "보내지 못했어요 · 다시 보내기".</td><td>다시 보내기는 같은 client key 로 보내서 두 번 들어가지 않아요. 입력한 내용은 잃지 않아요.</td></tr><tr><th>이어서 보내기</th><td>앞 메시지가 아직 보내는 중일 때</td><td>입력창과 보내기 버튼을 잠그지 않아요.</td><td>보낸 순서대로 줄을 세워 하나씩 확정해요. 화면 순서와 서버 순서가 같아요.</td></tr><tr><th>상대 입력 중</th><td>상대가 입력창에 글자를 넣는 동안</td><td>맨 아래에 점 세 개 말풍선(상대 쪽, 아바타와 이름). 콘솔 목록 미리보기는 "입력 중...".</td><td>신호는 3초에 한 번까지, 6초 동안 신호가 없으면 사라져요. 입력창을 비우거나 보내거나 창을 떠나면 바로 꺼요. 입력 내용은 보내지 않고 상태만 보내요.</td></tr><tr><th>다른 운영자 작성 중</th><td>같은 대화에서 다른 운영자가 고객 답장을 쓸 때(콘솔)</td><td>입력창 위에 "OO 님이 이 대화에 답장을 쓰고 있어요".</td><td>답장이 겹치는 것을 막는 안내예요. 내부 메모를 쓰는 동안에는 고객에게 입력 중 신호를 보내지 않아요.</td></tr><tr><th>새 메시지 도착</th><td>맨 아래를 보고 있을 때 상대 메시지가 오면</td><td>아래에서 8px 올라오며 나타나고 화면이 따라 내려가요. 입력 중 말풍선이 있었으면 그 자리에서 메시지로 바뀌어요.</td><td>160ms, ease-out. 맨 아래에서 80px 안에 있으면 맨 아래를 보고 있는 것으로 봐요.</td></tr><tr><th>새 메시지 알림</th><td>위로 올려 읽는 중에 메시지가 오면</td><td>하단에 "새 메시지 N개" 알약. 누르면 맨 아래로 가요.</td><td>읽던 자리는 움직이지 않아요. 맨 아래에 닿으면 알약이 사라져요.</td></tr></tbody>
+  </table>
+
+  <div class="two">
+    <div>
+      <h2>모션 원칙</h2>
+      <ul>
+        <li>transform 과 opacity 만 움직여요. 120~200ms, ease-out.</li>
+        <li>말풍선이 한 번 자리를 잡으면 다시 움직이지 않아요.</li>
+        <li>움직임 줄이기 설정이 켜져 있으면 이동 없이 바로 보여 주고, 점 세 개는 멈춘 채로 둬요.</li>
+        <li>스크린 리더: 입력 중은 role=status 로 한 번만 읽고 반복하지 않아요. 보내지 못함은 role=alert.</li>
+        <li>점 세 개 말풍선은 상대 말풍선보다 한 단계 연하게 그려서 실제 메시지와 헷갈리지 않게 해요.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>공통 모듈 구성</h2>
+      <ul>
+        <li><code>src/lib/chat/</code> 한 곳에 동작을 모아요.</li>
+        <li><code>useSendQueue</code> 즉시 표시, 순서, 0.3초 지연 문구, 10초 실패, 다시 보내기, client key.</li>
+        <li><code>useTyping</code> 실시간 채널 신호(3초 간격, 6초 만료), 답장과 내부 메모 구분.</li>
+        <li><code>useStickToBottom</code> 맨 아래 판단(80px), 새 메시지 수, 맨 아래로 가기.</li>
+        <li><code>TypingBubble</code>, <code>NewMessagesPill</code> 컴포넌트. 위젯은 qw-, 콘솔은 q- 스킨으로 감싸요.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":1280}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
