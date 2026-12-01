@@ -19,7 +19,9 @@ export const LEGAL = {
   /** 개인정보 처리방침 시행일 "YYYY-MM-DD". 비어 있으면 /privacy 는 초안이고 처리방침 링크와 고지, 설정 메뉴가 숨는다 */
   privacyEffectiveDate: "2026-11-30",
   /** 이용약관과 처리위탁 약관 시행일. 비어 있으면 /terms, /terms/dpa 는 초안이고 로그인 동의 한 줄, 동의 기록과 안내, 바닥 이용약관 링크가 숨는다 */
-  termsEffectiveDate: "2026-11-30",
+  termsEffectiveDate: "2026-12-01",
+  /** 처리위탁 약관 시행일(이용약관 새 판과 따로 둔다) */
+  dpaEffectiveDate: "2026-11-30",
   /** 개인정보 보호책임자 표시(이름, 직책) */
   officer: "임한솔, 대표이사",
   email: "hsol@proofer.tech",
@@ -35,20 +37,26 @@ export const LEGAL = {
   vercelLogRetention: "",
   resendRetention: "",
   backupDays: "",
-  /** 요금제와 환불: 유료 정책이 정해지면 채운다 */
-  refund: "",
 } as const;
 
 export type LegalKey = keyof typeof LEGAL;
 
 /** 문서마다 지금 공개할 판. 문서를 고쳐 새로 시행할 때 그 문서의 판만 더한다(이전 판 보기는 판 하나일 때 비활성) */
-export const EDITION = { terms: "2026-11-29", dpa: "2026-11-29", privacy: "2026-12-02" } as const;
+export const EDITION = { terms: "2026-12-01", dpa: "2026-11-29", privacy: "2026-12-02" } as const;
 /** 처리방침 판 목록(새 판이 앞). file 은 src/legal 아래 본문, effective 는 그 판의 시행일. 방침 10절: 새 판은 시행 7일 전에 올리고 이전 판도 둔다 */
 export const PRIVACY_EDITIONS = [
   { date: "2026-12-02", effective: "2026-12-09", file: "privacy.ko.md" },
   { date: "2026-12-01", effective: "2026-12-08", file: "privacy.2026-12-01.ko.md" },
   { date: "2026-11-29", effective: "2026-11-30", file: "privacy.2026-11-29.ko.md" },
 ] as const;
+
+/** 이용약관 판 목록(새 판이 앞). 처리방침과 같은 형식 */
+export const TERMS_EDITIONS = [
+  { date: "2026-12-01", effective: "2026-12-01", file: "terms.ko.md" },
+  { date: "2026-11-29", effective: "2026-11-30", file: "terms.2026-11-29.ko.md" },
+] as const;
+/** 이전 판 보기를 쓰는 문서의 판 목록 */
+export const EDITIONS_OF = { terms: TERMS_EDITIONS, privacy: PRIVACY_EDITIONS } as const;
 
 export type LegalDoc = "terms" | "dpa" | "privacy";
 export const DOCS: { key: LegalDoc; path: string; titleKey: string; descKey: string }[] = [
@@ -63,7 +71,7 @@ export const privacyOn = () => !!LEGAL.privacyEffectiveDate;
 export const termsOn = () => !!LEGAL.termsEffectiveDate;
 /** 문서별 시행 여부와 시행일. 처리위탁 약관은 이용약관과 같이 시행한다 */
 export const docOn = (doc: LegalDoc) => (doc === "privacy" ? privacyOn() : termsOn());
-export const effectiveOf = (doc: LegalDoc) => (doc === "privacy" ? LEGAL.privacyEffectiveDate : LEGAL.termsEffectiveDate);
+export const effectiveOf = (doc: LegalDoc) => (doc === "privacy" ? LEGAL.privacyEffectiveDate : doc === "dpa" ? LEGAL.dpaEffectiveDate : LEGAL.termsEffectiveDate);
 
 /** 고객사 처리방침 주소를 비웠을 때 위젯이 가리키는 곳 */
 export const CUSTOMER_POLICY_PATH = "/privacy#customer";

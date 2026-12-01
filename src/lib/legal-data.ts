@@ -16,12 +16,12 @@ export async function recordSignupConsent(accountId: string) {
   );
 }
 
-/** 현재 판에 동의하지 않은 계정에 안내를 띄울지 */
+/** 한 번도 동의하지 않은 계정에 안내를 띄울지. 판이 바뀌어도 이미 동의한 계정에는 다시 묻지 않는다(처리방침 판 변경과 같게, 변경은 알림으로 한다) */
 export async function needsConsentNotice(accountId: string): Promise<boolean> {
   if (!termsOn()) return false;
   const r = await db().from("terms_acceptances").select("doc,edition").eq("account_id", accountId);
   if (r.error) return false;
-  return CONSENT_DOCS.some((d) => !(r.data ?? []).some((x) => x.doc === d && x.edition === editionOf(d)));
+  return CONSENT_DOCS.some((d) => !(r.data ?? []).some((x) => x.doc === d));
 }
 
 export async function acceptConsent(accountId: string, workspaceId: string) {
