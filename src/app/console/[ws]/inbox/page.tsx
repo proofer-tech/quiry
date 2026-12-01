@@ -136,7 +136,7 @@ const detailC = cache(conversationDetail);
 const nameIn = (members: Awaited<ReturnType<typeof membersOf>>) => (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? null; };
 
 async function Side({ ctx, sp, filter, filters, href }: { ctx: Ctx; sp: SP; filter: Filter; filters: [Filter, string][]; href: Href }) {
-  const [cnt, widgets] = await Promise.all([counts(ctx), widgetsC(ctx)]);
+  const [cnt, widgets] = await Promise.all([counts(ctx, { widget: sp.w ?? null, filter }), widgetsC(ctx)]);
   // 파비콘이 없거나 오래된 위젯은 응답 뒤에 받아 둔다(다음 화면부터 보인다)
   after(async () => {
     for (const w of widgets) {

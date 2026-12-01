@@ -145,17 +145,25 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   return out;
 }
 
-export async function counts(ctx: ConsoleCtx) {
+// 받은 문의 왼쪽 숫자 = 그 항목을 누르면 목록에 보일 진행 중 문의 수.
+// 보기 숫자는 고른 사이트 안에서, 사이트 숫자는 고른 보기 안에서 센다(listConversations 와 같은 조건).
+export async function counts(ctx: ConsoleCtx, o: { widget?: string | null; filter?: Filter } = {}) {
   const scope = await convScope(ctx);
-  const base = () => scope.apply(db().from("conversations").select("id", { count: "exact", head: true })).eq("workspace_id", ctx.workspace.id).eq("status", "open");
+  const base = () => {
+    const q = scope.apply(db().from("conversations").select("id", { count: "exact", head: true })).eq("workspace_id", ctx.workspace.id).eq("status", "open");
+    return o.widget ? q.eq("widget_id", o.widget) : q;
+  };
   const [mine, every, unassigned, unread] = await Promise.all([
     base().eq("assignee_account_id", ctx.account.id),
     base(),
     base().is("assignee_account_id", null),
     base().gt("operator_unread_count", 0),
   ]);
-  // 사이트별 진행 중 문의 수(내 범위 안에서)
-  const wq = scope.apply(db().from("conversations").select("widget_id")).eq("workspace_id", ctx.workspace.id).eq("status", "open").limit(5000);
+  // 사이트별 진행 중 문의 수(내 범위, 고른 보기 안에서)
+  let wq = scope.apply(db().from("conversations").select("widget_id")).eq("workspace_id", ctx.workspace.id).eq("status", "open").limit(5000);
+  if (o.filter === "mine") wq = wq.eq("assignee_account_id", ctx.account.id);
+  if (o.filter === "unassigned") wq = wq.is("assignee_account_id", null);
+  if (o.filter === "unread") wq = wq.gt("operator_unread_count", 0);
   const byWidget: Record<string, number> = {};
   for (const r of must(await wq) as { widget_id: string | null }[]) if (r.widget_id) byWidget[r.widget_id] = (byWidget[r.widget_id] ?? 0) + 1;
   return { mine: mine.count ?? 0, all: every.count ?? 0, unassigned: unassigned.count ?? 0, unread: unread.count ?? 0, byWidget };
