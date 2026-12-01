@@ -26,6 +26,7 @@ dira 워커는 claude.ai 에 접근할 수 없습니다. 그래서 개발자가 
 여러 보드에 나오는 공통 요소는 캔버스 "컴포넌트 (원본)" 페이지의 `Cmp*.dc.html` 한 곳에만 그리고, 각 보드는 `<dc-import name="CmpConsoleRail" current="settings">` 처럼 불러 씁니다. 피그마 컴포넌트와 같은 구조입니다.
 
 - 스냅샷에도 `boards/Cmp*.dc.html` 로 같이 떠 옵니다. 보드를 읽다가 `dc-import` 를 만나면 그 이름의 파일을 열어 보세요. 속성(current, unread 등)이 화면마다 다른 값입니다.
+- 팝업 보드(SettingsImportPreview, SettingsImportConvPreview, WorkspacePickLimit)는 바탕 보드(SettingsGeneral, WorkspacePick)를 통째로 불러오고 그 위에 팝업만 그립니다.
 - 코드에서도 같은 단위의 공통 컴포넌트 하나로 만듭니다(예: CmpConsoleRail 은 콘솔 레일, CmpSettingsSide 는 SettingsNav). 원본이 바뀌면 그 컴포넌트 하나만 고치면 됩니다.
 - `stamp.py --check` 가 불러 쓰는 컴포넌트 파일이 빠지지 않았는지도 봅니다.
 
@@ -60,6 +61,20 @@ python3 design/snapshot/stamp.py --check
 |---|---|---|---|
 | CmpConsoleRail | 컴포넌트 원본: 콘솔 레일(current, unread). 휴대폰 폭에서 아래 탭 바 | 콘솔 레일 컴포넌트 | 콘솔 전체 |
 | CmpSettingsSide | 컴포넌트 원본: 설정 사이드 메뉴(current). 휴대폰 폭에서 내 계정 탭만 | src/app/console/[ws]/settings/SettingsNav.tsx | /console/:ws/settings/* |
+| CmpTabBar | 컴포넌트 원본: 위젯과 quiry 앱 아래 탭 바(kind, current, dot) | WidgetApp.tsx 탭, src/app/c/AppNav.tsx | 위젯, /c |
+| CmpNewFab | 컴포넌트 원본: 새 문의 떠 있는 버튼(href) | WidgetApp.tsx, src/app/c/NewFab.tsx | 위젯, /c |
+| CmpWidgetBar | 컴포넌트 원본: 위젯 대화 머리(title, status, hours, close) | WidgetApp.tsx | 위젯 |
+| CmpWidgetHead | 컴포넌트 원본: 위젯 홈 머리(사이트 이름, 운영 상태) | WidgetApp.tsx | 위젯 |
+| CmpWidgetComposer | 컴포넌트 원본: 위젯 입력창(send, pend) | src/lib/chat, WidgetApp.tsx | 위젯, /c |
+| CmpInboxSide | 컴포넌트 원본: 받은 문의 왼쪽 필터 | 콘솔 받은 문의 | /console/:ws |
+| CmpInboxPanel | 컴포넌트 원본: 받은 문의 오른쪽 고객 정보(files) | 콘솔 받은 문의 | /console/:ws |
+| CmpInboxComposer | 컴포넌트 원본: 받은 문의 입력창(mode, send, closed, tip, pend, cotype) | src/lib/chat, 콘솔 받은 문의 | /console/:ws |
+| CmpDocsHeader | 컴포넌트 원본: 매뉴얼, 약관 머리(lang, kind) | 매뉴얼, 약관 레이아웃 | /docs, /legal |
+| CmpManualToc | 컴포넌트 원본: 매뉴얼 목차(current) | 매뉴얼 레이아웃 | /docs |
+| CmpManualPager | 컴포넌트 원본: 매뉴얼 이전 장, 다음 장 | 매뉴얼 레이아웃 | /docs |
+| CmpSiteFooter | 컴포넌트 원본: 사이트 바닥(lang, maxw, pad, line). 랜딩, 채널톡 이관, 매뉴얼, 약관 공통 | src/app/page.tsx 바닥, 매뉴얼, 약관 | /, /docs, /legal |
+| CmpErrorTop | 컴포넌트 원본: 오류 화면 머리(email) | src/app/error 계열 | 오류 화면 |
+| CmpErrorFoot | 컴포넌트 원본: 오류 화면 바닥 | 같은 곳 | 오류 화면 |
 | Main | 위젯 홈 | src/app/w/[ws]/[widget]/WidgetApp.tsx | /w/:ws/:widget |
 | WidgetList | 위젯 내 문의 목록 | 같은 파일 | 같은 주소 |
 | WidgetChat | 위젯 문의 화면과 알림 연락처 | 같은 파일 | 같은 주소 |

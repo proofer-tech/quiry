@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 위젯 입력창 (보내기, 첨부)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sc-host[data-sc-name="CmpWidgetComposer"]:not(#dc-root>*){display:contents}
+#dc-root>.sc-host[data-sc-name="CmpWidgetComposer"]{--q-primary:#344FE0;--q-primary-hover:#0020B6;--q-primary-soft:#EEF2FF;--q-on-primary:#FFFFFF;--q-ink:#0B1020;--q-ink-sub:#5B6172;--q-surface:#FFFFFF;--q-surface-soft:#F6F7FA;--q-page:#F8F8F8;--q-line:#E9EBF2;--q-line-strong:#CDD6FF;--q-line-input:#8A90A2;--q-success:#2C7A47;--q-success-soft:#E7F6EC;--q-danger:#B42318;--q-danger-soft:#FDECEB;--q-memo:#9A6400;--q-memo-soft:#FFF3E0;--q-radius-control:8px;--q-radius-card:12px;--q-radius-panel:16px;--q-radius-field:8px;--q-radius-item:8px;--q-radius-chip:6px;--q-radius-bubble:12px;--q-font:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;--q-line-w:1px;--q-line-strong-w:2px;--q-hair:1px;--q-fs-meta:12px;--q-fs-help:13.5px;--q-fs-ui:14px;--q-fs-bubble:14.5px;--q-fs-input:15px;--q-fs-title:17px;--q-fs-screen:20px;--q-tracking-tight:-0.02em;--q-control-sm:36px;--q-control:44px;--q-duration:180ms;position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:100vh;padding:16px;background:var(--q-page);font-family:var(--q-font);color:var(--q-ink)}
+#dc-root>.sc-host[data-sc-name="CmpWidgetComposer"] *{box-sizing:border-box}
+#dc-root>.sc-host[data-sc-name="CmpWidgetComposer"] :where(p){margin:0}
+.cwc-compose{display:flex;align-items:flex-end;gap:8px;padding:8px 8px 8px 16px;border:var(--q-line-w) solid var(--q-line-input);border-radius:var(--q-radius-field);background:var(--q-surface)}
+.cwc-compose:focus-within{border-color:var(--q-primary);box-shadow:0 0 0 1px var(--q-primary)}
+.cwc-compose textarea{flex:1;min-height:36px;max-height:140px;padding:8px 0;border:0;outline:none;resize:none;background:transparent;font-size:var(--q-fs-input);line-height:1.33}
+.cwc-send{display:grid;place-items:center;width:var(--q-control-sm);height:var(--q-control-sm);flex:none;border:0;border-radius:var(--q-radius-control);background:var(--q-primary);color:var(--q-on-primary);cursor:pointer;transition:background var(--q-duration)}
+.cwc-send:hover{background:var(--q-primary-hover)}
+.cwc-send:disabled{opacity:.5;cursor:not-allowed}
+.cwc-send svg{width:18px;height:18px}
+.cwc-pend{display:flex;gap:6px;overflow-x:auto}
+.cwc-pend-img{position:relative;width:48px;height:48px;flex:none;border-radius:var(--q-radius-item);overflow:hidden;background:var(--q-surface-soft)}
+.cwc-pend-img img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.cwc-pend-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(11,16,32,.15)}
+.cwc-pend-bar i{display:block;height:100%;background:var(--q-primary)}
+.cwc-pend-file{position:relative;display:flex;flex-direction:column;justify-content:center;width:120px;height:48px;flex:none;padding:0 22px 0 10px;border-radius:var(--q-radius-item);background:var(--q-surface-soft);line-height:1.3}
+.cwc-pend-file b{font-weight:400;font-size:var(--q-fs-meta);color:var(--q-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cwc-pend-file small{font-size:11px;color:var(--q-ink-sub)}
+.cwc-pend-x{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:rgba(11,16,32,.55);color:#fff;cursor:pointer}
+.cwc-pend-file .cwc-pend-x{background:transparent;color:var(--q-ink-sub)}
+.cwc-pend-x svg{width:12px;height:12px}
+.cwc-pend-note{margin:0;font-size:var(--q-fs-meta);color:var(--q-danger)}
+.cwc-clip{display:grid;place-items:center;width:36px;height:36px;flex:none;padding:0;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink-sub);cursor:pointer}
+.cwc-clip:hover{background:var(--q-primary-soft);color:var(--q-ink)}
+.cwc-clip svg{width:20px;height:20px}
+.cwc-compose-row{display:flex;align-items:flex-end;gap:4px}
+.cwc-compose .cwc-pend{padding:4px 4px 0 0}
+.cwc-clip:disabled{opacity:.5;cursor:default}
+.cwc-compose:has(.cwc-clip){gap:4px;padding-left:4px}
+.cwc-send[aria-disabled="true"]{opacity:.5;cursor:default}
+.cwc-compose .cwc-pend-note{padding:0 6px}
+.cwc-compose-row label{min-width:0}
+.cwc-compose-row textarea{width:100%;min-width:0}
+.cwc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cwc-compose{flex-direction:column;align-items:stretch;gap:8px;font-family:var(--q-font,"LINESeedKR",sans-serif)}
+.cwc-compose textarea::placeholder{color:var(--q-ink-sub);opacity:1}
+.cwc-compose textarea:focus-visible{outline:none}
+
+</style>
+</helmet>
+<div class="cwc-compose">
+  <sc-if value="{{ pendImageFile }}" hint-placeholder-val="{{ false }}"><div class="cwc-pend" aria-label="보낼 첨부">
+        <span class="cwc-pend-img"><img src="/_blob/a3a485b5453390e6793ea6b9ee11b59d" alt="주문 내역 캡처"><span class="cwc-pend-bar" role="progressbar" aria-label="올리는 중" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"><i style="width:60%"></i></span><button type="button" class="cwc-pend-x" aria-label="빼기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg></button></span>
+        <span class="cwc-pend-file"><b>주문서_1127.pdf</b><small>1.2MB</small><button type="button" class="cwc-pend-x" aria-label="빼기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg></button></span>
+      </div>
+  <p class="cwc-pend-note" role="alert">매장_영상.mov 는 10MB가 넘어 넣지 못했어요</p></sc-if>
+  <sc-if value="{{ pendImages }}" hint-placeholder-val="{{ false }}"><div class="cwc-pend" aria-label="보낼 첨부">
+        <span class="cwc-pend-img"><img src="/_blob/a3a485b5453390e6793ea6b9ee11b59d" alt="주문 내역 캡처"><span class="cwc-pend-bar" role="progressbar" aria-label="올리는 중" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"><i style="width:60%"></i></span><button type="button" class="cwc-pend-x" aria-label="빼기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg></button></span>
+        <span class="cwc-pend-img"><img src="/_blob/e6dc1295adc1e8bb5ccecfd749668c07" alt="결제 화면 캡처"><button type="button" class="cwc-pend-x" aria-label="빼기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg></button></span>
+      </div></sc-if>
+  <div class="cwc-compose-row">
+        <button type="button" class="cwc-clip" aria-label="{{ clipLabel }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
+        <label style="flex: 1; display: flex;"><span class="cwc-sr">메시지</span><textarea rows="1" disabled="{{ off }}" placeholder="{{ placeholder }}"></textarea></label>
+        <button type="button" class="cwc-send" aria-label="보내기" aria-disabled="{{ idle }}" disabled="{{ off }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"send":{"editor":"enum","options":["idle","ready","disabled"],"default":"idle"},"pend":{"editor":"enum","options":["none","images","image-file"],"default":"none"},"placeholder":{"editor":"text","default":"메시지 입력"},"$preview":{"width":400,"height":200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const send = this.props.send ?? 'idle';
+    const pend = this.props.pend ?? 'none';
+    return { idle: send === 'idle' ? 'true' : undefined, off: send === 'disabled' ? true : undefined, pendImages: pend === 'images', pendImageFile: pend === 'image-file', placeholder: this.props.placeholder ?? '메시지 입력', clipLabel: pend === 'images' ? '사진이나 파일 첨부' : '파일 첨부' };
+  }
+}
+</script>
+</body>
+</html>

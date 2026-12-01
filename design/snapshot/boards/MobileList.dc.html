@@ -75,13 +75,7 @@ body{margin:0}
   <div class="qw-bar">
     <a class="qw-icon" href="MobileServices.dc.html" aria-label="서비스로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
   </div>
-  <header class="qw-top">
-    <span class="qw-logo" aria-hidden="true">프</span>
-    <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
-      <strong>프루퍼</strong>
-      <span class="qw-status"><span class="qw-dot on"></span>운영 중 · <span class="num">평일 10:00-19:00</span></span>
-    </div>
-  </header>
+  <dc-import name="CmpWidgetHead" close="{{ false }}" hint-size="100%,88px"></dc-import>
 
   <main class="qw-main">
     <section class="qw-card" style="display: flex; flex-direction: column;">
@@ -119,13 +113,9 @@ body{margin:0}
     </section>
   </main>
 
-  <a class="qw-fab" href="MobileChat.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 문의</a>
+  <dc-import name="CmpNewFab" href="MobileChat.dc.html" hint-size="120px,48px"></dc-import>
 
-  <nav class="qw-nav" aria-label="앱 메뉴">
-    <a href="MobileHome.dc.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg><span class="qw-dot new"></span></span>문의함<span class="sr">, 새 답변 있음</span></a>
-    <a href="MobileServices.dc.html" aria-current="page"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>서비스</a>
-    <a href="MobileMe.dc.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>내 정보</a>
-  </nav>
+  <dc-import name="CmpTabBar" kind="app" current="services" dot="inbox" hint-size="100%,60px"></dc-import>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>

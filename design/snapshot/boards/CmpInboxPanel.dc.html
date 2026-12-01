@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 받은 문의 오른쪽 고객 정보</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sc-host[data-sc-name="CmpInboxPanel"]:not(#dc-root>*){display:contents}
+#dc-root>.sc-host[data-sc-name="CmpInboxPanel"]{--q-primary:#344FE0;--q-primary-hover:#0020B6;--q-primary-soft:#EEF2FF;--q-on-primary:#FFFFFF;--q-ink:#0B1020;--q-ink-sub:#5B6172;--q-surface:#FFFFFF;--q-surface-soft:#F6F7FA;--q-page:#F8F8F8;--q-line:#E9EBF2;--q-line-strong:#CDD6FF;--q-line-input:#8A90A2;--q-success:#2C7A47;--q-success-soft:#E7F6EC;--q-danger:#B42318;--q-danger-soft:#FDECEB;--q-danger-fill:#D92D20;--q-memo:#9A6400;--q-memo-soft:#FFF3E0;--q-radius-control:8px;--q-radius-card:12px;--q-radius-panel:16px;--q-radius-field:8px;--q-radius-item:8px;--q-radius-chip:6px;--q-radius-bubble:12px;--q-font:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;--q-line-w:1px;--q-line-strong-w:2px;--q-hair:1px;--q-shadow-pop:0 18px 50px -22px rgba(20,30,80,.34);--q-fs-meta:12px;--q-fs-help:13.5px;--q-fs-ui:14px;--q-fs-bubble:14.5px;--q-fs-input:15px;--q-fs-title:17px;--q-fs-page:24px;--q-tracking-tight:-0.02em;--q-control-sm:36px;--q-control:44px;--q-duration:180ms;display:flex;min-height:100vh;background:#fff;font-family:var(--q-font);color:var(--q-ink);font-size:var(--q-fs-ui);line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+#dc-root>.sc-host[data-sc-name="CmpInboxPanel"] *{box-sizing:border-box}
+#dc-root>.sc-host[data-sc-name="CmpInboxPanel"] :where(a){color:inherit;text-decoration:none}
+#dc-root>.sc-host[data-sc-name="CmpInboxPanel"] :where(h1,h2,h3,p,dl,dd){margin:0}
+.q-num{font-variant-numeric:tabular-nums}
+.q-av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--q-primary-soft);color:var(--q-primary-hover);font-size:13px;font-weight:400;line-height:1;overflow:hidden}
+.q-av.sm{width:28px;height:28px;font-size:11px}
+.q-av.lg{width:48px;height:48px;font-size:16px}
+.q-none{color:var(--q-ink-sub)}
+.q-ok-mark{display:inline-flex;vertical-align:-2px;margin-left:6px;color:var(--q-success)}
+.q-ok-mark svg{width:14px;height:14px}
+.q-panel-card{flex:0 0 300px;display:flex;min-height:0;overflow:hidden}
+.q-panel{flex:0 0 300px;display:flex;flex-direction:column;gap:4px;padding:20px;overflow-y:auto}
+.q-panel-head{display:flex;align-items:center;gap:12px;padding-bottom:12px}
+.q-panel-head strong{display:block;font-size:var(--q-fs-title);letter-spacing:var(--q-tracking-tight);word-break:break-all}
+.q-panel-head small{font-size:var(--q-fs-help);color:var(--q-ink-sub)}
+a.q-panel-head{color:inherit;text-decoration:none;border-radius:var(--q-radius-item)}
+a.q-panel-head > div{flex:1}
+.q-panel-chev{flex:none;width:20px;height:20px;color:var(--q-ink-sub)}
+a.q-panel-head:hover strong{text-decoration:underline;text-underline-offset:3px}
+a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
+.q-panel h3{padding:16px 0 4px;border-top:var(--q-hair) solid var(--q-line);font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
+.q-kv{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;margin:0}
+.q-kv>dt{flex:none;font-size:var(--q-fs-help);color:var(--q-ink-sub)}
+.q-kv>dd{margin:0;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:6px;text-align:right;word-break:break-all}
+.q-icon-btn{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink);cursor:pointer;transition:background-color var(--q-duration)}
+.q-icon-btn:hover{background:var(--q-surface-soft)}
+.q-icon-btn svg{width:20px;height:20px}
+.q-att-file{display:flex;flex-direction:column;gap:2px;max-width:240px;padding:10px 14px;border-radius:var(--q-radius-bubble);background:var(--q-surface-soft);color:var(--q-ink);text-decoration:none;line-height:1.4}
+.q-att-file b{font-weight:400;font-size:var(--q-fs-bubble);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-att-file small{font-size:var(--q-fs-meta);color:color-mix(in srgb,currentColor 70%,transparent);font-variant-numeric:tabular-nums}
+.q-att-file:hover b{text-decoration-color:currentColor}
+.q-files{display:flex;flex-direction:column;gap:6px}
+.q-files .q-att-file{max-width:none;padding:8px 12px}
+.q-files-img{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.q-files-img a{display:block;aspect-ratio:1;border-radius:var(--q-radius-item);overflow:hidden;box-shadow:inset 0 0 0 1px var(--q-line)}
+.q-files-img img{display:block;width:100%;height:100%;object-fit:cover}
+.q-sub-head,.q-sub-head .ic-back{display:none}
+@media (min-width:320px) and (max-width:1199px){
+  .q-sub-head{display:flex;align-items:center;gap:8px;position:sticky;top:-20px;z-index:1;margin:-20px -20px 8px;padding:10px 12px 10px 20px;background:var(--q-surface);border-bottom:var(--q-line-w) solid var(--q-line)}
+  .q-sub-head h2{flex:1;font-size:var(--q-fs-title)}
+}
+@media (min-width:320px) and (max-width:767px){
+  .q-panel{padding:20px 16px 24px}
+  .q-sub-head{min-height:56px;margin:-20px -16px 8px;padding:6px 16px 6px 4px}
+  .q-sub-head .ic-back{display:inline-grid;width:44px;height:44px}
+  .q-sub-head .ic-close{display:none}
+  .q-kv{min-height:44px}
+}
+
+.q-mini{display:flex;flex-direction:column;gap:2px;margin:0 -10px;padding:10px;border-radius:var(--q-radius-field)}
+.q-mini:hover{background:var(--q-surface-soft)}
+.q-mini b{font-size:var(--q-fs-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-mini small{font-size:var(--q-fs-meta);color:var(--q-ink-sub);font-variant-numeric:tabular-nums}
+@media (min-width:320px) and (max-width:767px){
+  .q-mini{margin:0 -8px;padding:12px 8px}
+}
+</style>
+</helmet>
+<aside class="q-panel" aria-label="고객 정보">
+          <div class="q-sub-head">
+            <a class="q-icon-btn ic-back" href="{{ convHref }}" aria-label="대화로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+            <h2>고객 정보</h2>
+            <a class="q-icon-btn ic-close" href="{{ convHref }}" aria-label="고객 정보 닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></a>
+          </div>
+          <a class="q-panel-head" href="ConsoleContactDetail.dc.html">
+            <span class="q-av lg" aria-hidden="true" style="background:#FCE7A1"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></span>
+            <div style="min-width: 0;">
+              <strong>김서연</strong>
+              <small>문의 3건 · 처음 11월 20일</small>
+            </div>
+            <svg class="q-panel-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+          </a>
+
+          <h3>연락처</h3>
+          <dl>
+            <div class="q-kv"><dt>이메일</dt><dd><span style="display: inline-flex; align-items: center;">seoyeon@example.com<span class="q-ok-mark" role="img" aria-label="확인됨"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span></span></dd></div>
+            <div class="q-kv"><dt>휴대폰</dt><dd><span class="q-none">없음</span></dd></div>
+            <div class="q-kv"><dt>알림</dt><dd>이메일</dd></div>
+          </dl>
+
+          <h3>이 문의</h3>
+          <dl>
+            <div class="q-kv"><dt>사이트</dt><dd>proofer.tech</dd></div>
+            <div class="q-kv"><dt>시작 페이지</dt><dd>/consulting</dd></div>
+            <div class="q-kv"><dt>시작</dt><dd class="q-num">11월 27일 오후 1:52</dd></div>
+            <div class="q-kv"><dt>담당자</dt><dd>이지원</dd></div>
+          </dl>
+
+          <sc-if value="{{ files }}" hint-placeholder-val="{{ false }}"><h3>이 문의의 파일 4개</h3>
+          <div class="q-files">
+            <div class="q-files-img"><a href="ConsoleImageViewer.dc.html" aria-label="결제 화면 캡처 크게 보기"><img src="/_blob/e6dc1295adc1e8bb5ccecfd749668c07" alt=""></a><a href="ConsoleImageViewer.dc.html" aria-label="주문 내역 캡처 크게 보기"><img src="/_blob/a3a485b5453390e6793ea6b9ee11b59d" alt=""></a><a href="ConsoleImageViewer.dc.html" aria-label="오류 안내 캡처 크게 보기"><img src="/_blob/e6dc1295adc1e8bb5ccecfd749668c07" alt=""></a></div>
+            <a class="q-att-file" href="#" download><b>주문서_1127.pdf</b><small>PDF · 1.2MB</small></a>
+          </div></sc-if>
+
+          <h3>다른 문의 2건</h3>
+          <a class="q-mini" href="ConsoleInbox.dc.html"><b>견적서 2안으로 진행 요청</b><small>진행 중 · 11월 26일</small></a>
+          <a class="q-mini" href="ConsoleInbox.dc.html"><b>서비스 소개서 요청</b><small>종료 · 11월 20일</small></a>
+        </aside>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"files":{"editor":"boolean","default":false},"convHref":{"editor":null},"$preview":{"width":300,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { files: this.props.files ?? false, convHref: this.props.convHref ?? 'ConsoleInbox.dc.html' };
+  }
+}
+</script>
+</body>
+</html>
