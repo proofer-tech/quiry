@@ -113,6 +113,9 @@ async function main() {
     check("(e) 운영자 디바운스, 보는 중 제외", o1.join() === "scheduled,batched" && viewingSkipped && o2 === "scheduled"
       && rec[0]?.account === opId && rec[0]?.deliveries?.[0]?.status === "sent", { o1, e1, o2, e2 });
 
+    const nOp = must(await db().from("notifications").select("payload").eq("conversation_id", conv).eq("audience", "operator").eq("recipient_account_id", opId).order("created_at", { ascending: false }).limit(1).single()) as { payload: { url: string } };
+    check("(e2) 구성원 알림 url 에 to=<받는 계정 id>", nOp.payload.url.includes(`&c=${conv}&to=${opId}`), { url: nOp.payload.url });
+
     // (f) 웹훅 서명
     const secret = "test-n-secret-0123456789abcdef";
     let got: { sig: string; body: string } | null = null;

@@ -879,6 +879,8 @@ export const ko: Record<string, string> = {
   "console.inbox.metaMigrated": "{assignee} · 채널톡에서 이관",
   // src/app/console/[ws]/inbox/page.tsx:40
   "console.inbox.noPermission": "문의를 볼 권한이 없어요. 관리자에게 권한 그룹을 요청해 주세요.",
+  "console.inbox.wrongAccount": "이 링크는 다른 계정으로 받은 알림이에요. 알림을 받은 계정으로 로그인하면 문의를 볼 수 있어요.",
+  "console.inbox.wrongAccountAction": "로그아웃하고 다시 로그인",
   // src/app/console/[ws]/inbox/page.tsx:110
   "console.inbox.noResults": "검색 결과가 없어요",
   // src/app/console/[ws]/inbox/page.tsx:144
@@ -3398,6 +3400,8 @@ export const en: Record<string, string> = {
   "console.inbox.listLabel": "Conversation list",
   "console.inbox.metaMigrated": "{assignee} · Migrated from Channel Talk",
   "console.inbox.noPermission": "You don't have permission to view conversations. Ask an admin for a permission group.",
+  "console.inbox.wrongAccount": "This link was sent to a different account. Sign in with the account that received the notification to view the conversation.",
+  "console.inbox.wrongAccountAction": "Log out and sign in again",
   "console.inbox.noResults": "No results",
   "console.inbox.notFound": "Conversation not found, or you don't have permission to view it",
   "console.inbox.previewMe": "You: {preview}",

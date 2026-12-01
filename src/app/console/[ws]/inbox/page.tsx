@@ -23,13 +23,23 @@ export const dynamic = "force-dynamic";
 const FILTERS: [Filter, string][] = [["mine", "console.inbox.filter.mine"], ["all", "common.all"], ["unassigned", "console.common.unassigned"], ["unread", "console.inbox.filter.unread"]];
 const STATUSES: [Status, string][] = [["open", "console.common.status.open"], ["snoozed", "console.common.status.snoozed"], ["closed", "console.common.status.closed"]];
 
-type SP = { f?: string; s?: string; w?: string; c?: string; q?: string; panel?: string };
+type SP = { f?: string; s?: string; w?: string; c?: string; q?: string; panel?: string; to?: string };
 
 // 받은 문의함: 필터 열 / 목록 / 대화 / 고객 패널(채널톡 데스크 배치)
 export default async function Inbox({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<SP> }) {
   const { ws } = await params;
   const sp = await searchParams;
   const ctx = await requireAccount(ws, `/console/${ws}/inbox`);
+  // 알림 메일 링크는 받는 계정 id(to)를 달고 온다: 다른 계정이면 목록과 대화를 렌더하지 않는다
+  if (sp.to && sp.to !== ctx.account.id) {
+    const next = `${`/console/${ws}/inbox`}?${new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : []))).toString()}`;
+    return (
+      <div className="q-card q-shell"><div className="q-empty-page">
+        <p>{t(ctx.locale, "console.inbox.wrongAccount")}</p>
+        <form action="/auth/logout" method="post"><input type="hidden" name="next" value={next} /><button className="q-btn outline">{t(ctx.locale, "console.inbox.wrongAccountAction")}</button></form>
+      </div></div>
+    );
+  }
   const all = canReadAll(ctx);
   const filter: Filter = (FILTERS.some(([k]) => k === sp.f) ? sp.f : all ? "all" : "mine") as Filter;
   const status: Status = (STATUSES.some(([k]) => k === sp.s) ? sp.s : "open") as Status;
