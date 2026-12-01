@@ -253,7 +253,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
   .q-rail-label{position:static;width:auto;height:auto;overflow:visible;clip:auto}
   .q-rail-dot{top:7px;right:calc(50% - 15px);box-shadow:0 0 0 2px var(--q-surface)}
   .q-me .q-av.sm{width:24px;height:24px}
-  .qc[data-view="conv"] .q-rail,.qc[data-view="info"] .q-rail{display:none}
+  .qc[data-view="conv"] .cr,.qc[data-view="info"] .cr{display:none}
   .q-inbox{gap:0}
   .q-inbox>.q-card.main{display:flex;flex-direction:column;border:0;border-radius:0}
   .qc:not([data-view="list"]) .q-side,.qc:not([data-view="list"]) .q-list,.qc[data-view="list"] .q-conv{display:none}
@@ -359,15 +359,7 @@ a.q-panel-head:hover .q-panel-chev{color:var(--q-ink)}
 </style>
 </helmet>
 <div class="qc" data-view="{{view}}">
-  <nav class="q-rail" aria-label="콘솔 메뉴">
-    <a class="q-rail-logo" href="ConsoleInbox.dc.html" aria-label="프루퍼, 받은 문의"><span aria-hidden="true">프</span></a>
-    <a class="q-rail-item" href="{{inboxHref}}" aria-current="page" aria-label="받은 문의, 안 읽음 2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg><span class="q-rail-dot" aria-hidden="true"></span><span class="q-rail-label" aria-hidden="true">받은 문의</span></a>
-    <a class="q-rail-item" href="{{contactsHref}}" aria-label="고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg><span class="q-rail-label" aria-hidden="true">고객</span></a>
-    <div class="q-rail-spacer"></div>
-    <a class="q-rail-item rdoc" href="Manual.dc.html" aria-label="매뉴얼" title="매뉴얼"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></a>
-    <a class="q-rail-item q-rail-settings" href="SettingsGeneral.dc.html" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></a>
-    <a class="q-rail-item q-me" href="{{meHref}}" aria-label="내 계정, 이지원"><span class="q-av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="q-rail-label" aria-hidden="true">내 정보</span></a>
-  </nav>
+  <dc-import name="CmpConsoleRail" current="inbox" unread="{{ true }}" inbox-href="{{ inboxHref }}" contacts-href="{{ contactsHref }}" me-href="{{ meHref }}" hint-size="64px,100%"></dc-import>
 
   <div class="qc-main">
     <div class="q-inbox">

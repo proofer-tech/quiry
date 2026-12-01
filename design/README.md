@@ -21,6 +21,14 @@ dira 워커는 claude.ai 에 접근할 수 없습니다. 그래서 개발자가 
 
 캔버스에 페이지가 없어 모든 보드를 떠 옵니다. 캔버스는 메뉴별 줄(고객 위젯, 받은 문의, 고객, 설정, 메일과 문자, quiry 고객 앱)로 놓고, 쓰지 않는 보드는 캔버스에서 뺍니다(2026-11-29 정리 때 결정 결과와 글자 굵기 비교 보드를 뺐습니다. 결정은 WS 결정이력에 있습니다).
 
+## 컴포넌트 원본 (2026-12-01부터)
+
+여러 보드에 나오는 공통 요소는 캔버스 "컴포넌트 (원본)" 페이지의 `Cmp*.dc.html` 한 곳에만 그리고, 각 보드는 `<dc-import name="CmpConsoleRail" current="settings">` 처럼 불러 씁니다. 피그마 컴포넌트와 같은 구조입니다.
+
+- 스냅샷에도 `boards/Cmp*.dc.html` 로 같이 떠 옵니다. 보드를 읽다가 `dc-import` 를 만나면 그 이름의 파일을 열어 보세요. 속성(current, unread 등)이 화면마다 다른 값입니다.
+- 코드에서도 같은 단위의 공통 컴포넌트 하나로 만듭니다(예: CmpConsoleRail 은 콘솔 레일, CmpSettingsSide 는 SettingsNav). 원본이 바뀌면 그 컴포넌트 하나만 고치면 됩니다.
+- `stamp.py --check` 가 불러 쓰는 컴포넌트 파일이 빠지지 않았는지도 봅니다.
+
 ## 스냅샷을 새로 뜨는 법
 
 캔버스를 읽을 수 있는 Claude 세션이 합니다. 캔버스를 고친 뒤에 스냅샷을 다시 뜹니다.
@@ -42,7 +50,7 @@ dira 워커는 claude.ai 에 접근할 수 없습니다. 그래서 개발자가 
 python3 design/snapshot/stamp.py --check
 ```
 
-보드 목록과 canvas.json 이 맞는지, 보드마다 프레임과 제목이 있는지, 페이지 흔적이 남지 않았는지, 보드와 CSS 가 참조하는 파일이 다 있는지, 쓰이지 않는 파일이 없는지, SOURCE.json 이 있는지 봅니다. 아무 파일도 쓰지 않습니다.
+보드 목록과 canvas.json 이 맞는지, 보드마다 프레임과 제목이 있는지, 페이지 흔적이 남지 않았는지, 보드와 CSS 가 참조하는 파일이 다 있는지, 쓰이지 않는 파일이 없는지, 불러 쓰는 컴포넌트 파일이 다 있는지, SOURCE.json 이 있는지 봅니다. 아무 파일도 쓰지 않습니다.
 
 스냅샷이 캔버스보다 오래됐는지는 이 검사가 알 수 없습니다. `snapshot/SOURCE.json` 의 버전과 떠 온 시각을 보고, 의심되면 사람에게 다시 떠 달라고 요청합니다.
 
@@ -50,6 +58,8 @@ python3 design/snapshot/stamp.py --check
 
 | 보드 | 화면 | 코드 | 주소 |
 |---|---|---|---|
+| CmpConsoleRail | 컴포넌트 원본: 콘솔 레일(current, unread). 휴대폰 폭에서 아래 탭 바 | 콘솔 레일 컴포넌트 | 콘솔 전체 |
+| CmpSettingsSide | 컴포넌트 원본: 설정 사이드 메뉴(current). 휴대폰 폭에서 내 계정 탭만 | src/app/console/[ws]/settings/SettingsNav.tsx | /console/:ws/settings/* |
 | Main | 위젯 홈 | src/app/w/[ws]/[widget]/WidgetApp.tsx | /w/:ws/:widget |
 | WidgetList | 위젯 내 문의 목록 | 같은 파일 | 같은 주소 |
 | WidgetChat | 위젯 문의 화면과 알림 연락처 | 같은 파일 | 같은 주소 |

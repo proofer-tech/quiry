@@ -29,6 +29,20 @@
       "x": 8140,
       "y": 0
     },
+    "CmpConsoleRail.dc.html": {
+      "h": 844,
+      "title": "콘솔 레일",
+      "w": 64,
+      "x": 0,
+      "y": -1200
+    },
+    "CmpSettingsSide.dc.html": {
+      "h": 844,
+      "title": "설정 사이드 메뉴",
+      "w": 216,
+      "x": 144,
+      "y": -1200
+    },
     "CompactChannelTalk.dc.html": {
       "h": 844,
       "title": "휴대폰 채널톡 이관 페이지",
@@ -876,7 +890,8 @@
     "n-kit",
     "n-limit",
     "n-closed",
-    "n-import"
+    "n-import",
+    "n-cmp"
   ],
   "notes": {
     "n-att": {
@@ -894,6 +909,14 @@
       "w": 460,
       "x": 14300,
       "y": 3644
+    },
+    "n-cmp": {
+      "fill": "blue",
+      "size": 24,
+      "text": "컴포넌트 원본 (2026-12-01)\n- 여러 보드에 나오는 공통 요소는 이 페이지의 원본 한 곳만 고친다. 각 보드는 원본을 불러 쓴다(dc-import).\n- 콘솔 레일(CmpConsoleRail): current = inbox | contacts | settings | me | none, unread = 안 읽음 점. 34개 보드가 씀.\n- 설정 사이드 메뉴(CmpSettingsSide): current = general, theme, conversation, notifications, legal, site, members, groups, tokens, profile, mynoti. 21개 보드가 씀. 767 이하에서는 내 계정 탭만 보인다(구현과 같음).\n- 다음 차례: 위젯 탭 바, 앱 탭 바, 새 문의 버튼, 보내기 버튼.\n- 새 보드를 그릴 때 여기 있는 요소는 복사하지 말고 불러 쓴다. 원본에 없는 변형이 필요하면 원본에 속성을 더한다.\n- 원본 보드는 폭이 좁아도 데스크톱 모양으로 보이게, 휴대폰 모양은 320~767 폭에서만 켠다(원본 보드가 찌그러져 보이지 않게).",
+      "w": 480,
+      "x": 440,
+      "y": -1200
     },
     "n-import": {
       "fill": "gray",
@@ -1190,7 +1213,9 @@
     "ConsoleContactsLocked.dc.html",
     "ConsoleInboxClosed.dc.html",
     "SettingsImportPreview.dc.html",
-    "SettingsImportConvPreview.dc.html"
+    "SettingsImportConvPreview.dc.html",
+    "CmpConsoleRail.dc.html",
+    "CmpSettingsSide.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",
