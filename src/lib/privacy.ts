@@ -163,15 +163,6 @@ async function pageAll(table: string, wsId: string, order = "id"): Promise<Recor
   }
 }
 
-// MCP 내보내기용(응답이 EXPORT_CAP 으로 잘린다). 콘솔은 아래 조각 내보내기를 쓴다.
-// ponytail: 전부 메모리에 올린다. MCP 도 조각으로 바꿀 때 readExportChunk 를 쓴다.
-export async function exportWorkspace(wsId: string) {
-  const [contacts, identities, conversations, messages] = await Promise.all([
-    pageAll("contacts", wsId), pageAll("contact_identities", wsId, "contact_id"), pageAll("conversations", wsId), pageAll("messages", wsId),
-  ]);
-  return { contacts, identities, conversations, messages };
-}
-
 // 고객 CSV 용: 고객과 연락처만 읽는다(제한 없음, 1,000명이어도 약 0.2MB)
 export async function exportContacts(wsId: string) {
   const [contacts, identities] = await Promise.all([pageAll("contacts", wsId), pageAll("contact_identities", wsId, "contact_id")]);
@@ -302,7 +293,14 @@ async function cursorFor(wsId: string, id: string, n: number): Promise<ExportCur
   return (r[0].payload.next as ExportCursor | null) ?? null;
 }
 
-export type ChunkResult = { ok: true; n: number; total: number; exported_at: string; key: ExportKey; rows: Record<string, unknown>[]; done: boolean } | { ok: false; error: "expired" | "order" | "busy" | "past_end" };
+// 이어 받을 조각 번호: 완료한 마지막 조각 + 1(없으면 1). 다 받았으면 null
+export async function nextChunkOf(wsId: string, id: string): Promise<number | null> {
+  const r = must(await exportEvents(wsId, id).eq("type", "workspace.export_chunk").order("id", { ascending: false }).limit(1)) as ExportEvent[];
+  if (!r[0]) return 1;
+  return r[0].payload.next ? Number(r[0].payload.n) + 1 : null;
+}
+
+export type ChunkResult ={ ok: true; n: number; total: number; exported_at: string; key: ExportKey; rows: Record<string, unknown>[]; done: boolean } | { ok: false; error: "expired" | "order" | "busy" | "past_end" };
 
 // 조각 하나를 받는다. sequential 이면 같은 내보내기의 조각이 진행 중일 때 거절한다(Free 의 한 번에 한 조각).
 export async function exportChunk(wsId: string, exp: ExportInfo, n: number, actor: ExportActor, opts: { sequential: boolean }): Promise<ChunkResult> {

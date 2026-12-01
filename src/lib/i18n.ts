@@ -2056,13 +2056,30 @@ export const ko: Record<string, string> = {
   // src/lib/mcp/export.ts | MCP client. Tool title (export_workspace).
   "mcp.exportWorkspace.title": "워크스페이스 내보내기",
   // src/lib/mcp/export.ts | MCP client. Tool description; {cap} is a character count.
-  "mcp.exportWorkspace.description": "워크스페이스의 고객, 연락처, 문의, 메시지를 JSON 으로 내보냅니다. 응답은 {cap}자까지이고 넘으면 큰 표부터 앞쪽 행만 남기며 truncated 가 true 가 됩니다. total 과 included 로 빠진 양을 알 수 있습니다. 처리 기록이 남습니다.",
+  "mcp.exportWorkspace.description": "워크스페이스의 고객, 연락처, 문의, 메시지를 콘솔과 같은 조각으로 내보냅니다. 한 번에 한 조각이고 part, total_parts, next_cursor 를 돌려줍니다. next_cursor 가 null 이 될 때까지 그 값을 cursor 로 넘겨 이어 받습니다. Free 는 하루 한 번만 시작할 수 있고 시작한 내보내기는 24시간 안에 이어 받을 수 있습니다. 처리 기록이 남습니다.",
   // src/lib/mcp/export.ts | MCP client. Tool title (export_contacts_csv).
   "mcp.exportContactsCsv.title": "고객 CSV 내보내기",
   // src/lib/mcp/export.ts | MCP client. Tool description; {cap} is a character count.
-  "mcp.exportContactsCsv.description": "고객 목록을 CSV 로 내보냅니다. 응답은 {cap}자까지이고 넘으면 줄 단위로 잘리며 안내 문장이 뒤에 붙습니다. 처리 기록이 남습니다.",
+  "mcp.exportContactsCsv.description": "고객 목록을 CSV 로 내보냅니다. 횟수 제한은 없습니다. 응답은 {cap}자까지이고 넘으면 고객 줄 단위로 조각이 나뉘며, 뒤에 붙는 안내의 cursor 로 이어 받습니다. 처리 기록이 남습니다.",
   // src/lib/mcp/export.ts | MCP client. Note after a truncated CSV; {cap} chars, {total} customers.
-  "mcp.export.truncated": "CSV 가 {cap}자에서 잘렸습니다. 전체 고객 수는 {total}명입니다. 전체가 필요하면 콘솔에서 내려받으세요.",
+  "mcp.exportWorkspace.param.cursor": "이어 받을 조각의 cursor. 처음 시작할 때는 생략합니다.",
+  "mcp.exportContactsCsv.param.cursor": "이어 받을 시작 위치. 안내에 적힌 값을 그대로 넘깁니다.",
+  // src/lib/mcp/export.ts | MCP client. Export text shared with the console.
+  "export.dailyLimit": "export_daily_limit: 오늘은 이미 전체 내보내기를 시작했어요. 시작한 내보내기는 24시간 안에 이어 받을 수 있어요. 이어 받을 cursor: {cursor}",
+  // src/lib/mcp/export.ts | MCP client. Export text shared with the console.
+  "export.allReceived": "(모두 받았어요)",
+  // src/lib/mcp/export.ts | MCP client. Export text shared with the console.
+  "export.cursorInvalid": "cursor 를 확인할 수 없어요. 처음 받은 next_cursor 를 그대로 써 주세요.",
+  // src/lib/mcp/export.ts | MCP client. Export text shared with the console.
+  "export.expired": "내보내기를 시작한 지 24시간이 지났어요. 새로 시작해 주세요.",
+  // src/lib/mcp/export.ts | MCP client. Export text shared with the console.
+  "export.order": "앞 조각을 먼저 받아 주세요.",
+  // src/lib/mcp/export.ts | MCP client. Export text shared with the console.
+  "export.busy": "같은 내보내기의 다른 조각을 받는 중이에요. 끝난 뒤 다시 요청해 주세요.",
+  // src/lib/mcp/export.ts | MCP client. Export text shared with the console.
+  "export.past_end": "더 받을 조각이 없어요.",
+  // src/lib/mcp/export.ts | MCP client. Export text shared with the console.
+  "export.csvNext": "다음 고객 줄부터 이어 받으려면 cursor {end} 를 넘겨 주세요. 전체 고객은 {total}명이에요.",
   // src/lib/mcp/export.ts | MCP client. Tool title (set_presence).
   "mcp.setPresence.title": "대화 보는 중 표시",
   // src/lib/mcp/export.ts | MCP client. Tool description.
@@ -4161,10 +4178,19 @@ export const en: Record<string, string> = {
   "mcp.sendTestNotification.description": "Sends a test notification to all of the token owner's enabled subscriptions.",
   "mcp.webhook.param.config": "Webhook config object (url, method, headers, body, ...)",
   "mcp.exportWorkspace.title": "Export workspace",
-  "mcp.exportWorkspace.description": "Exports the workspace's customers, identities, conversations and messages as JSON. The response is capped at {cap} characters; beyond that the largest tables keep only their first rows and truncated is true. total and included show how much was left out. Leaves a processing-log entry.",
+  "mcp.exportWorkspace.description": "Exports the workspace's customers, identities, conversations and messages in the same chunks as the console. One chunk per call; the result has part, total_parts and next_cursor. Pass next_cursor back as cursor until it is null. Free workspaces can start one export a day and resume it for 24 hours. Leaves a processing-log entry.",
   "mcp.exportContactsCsv.title": "Export customers CSV",
-  "mcp.exportContactsCsv.description": "Exports the customer list as CSV. The response is capped at {cap} characters; beyond that it is cut at a line boundary and a note follows. Leaves a processing-log entry.",
-  "mcp.export.truncated": "The CSV was cut at {cap} characters. The workspace has {total} customers in total. Download from the console if you need everything.",
+  "mcp.exportContactsCsv.description": "Exports the customer list as CSV, with no daily limit. The response is capped at {cap} characters; beyond that it is split by customer rows and a note with the cursor to continue follows. Leaves a processing-log entry.",
+  "mcp.exportWorkspace.param.cursor": "Cursor of the chunk to resume. Omit it to start.",
+  "mcp.exportContactsCsv.param.cursor": "Start position to resume from. Pass the value from the note as is.",
+  "export.dailyLimit": "export_daily_limit: You already started a full export today. You can resume an export you started within 24 hours. Cursor to resume: {cursor}",
+  "export.allReceived": "(all chunks received)",
+  "export.cursorInvalid": "The cursor is not valid. Use the next_cursor you received as is.",
+  "export.expired": "It has been over 24 hours since this export started. Start a new one.",
+  "export.order": "Receive the previous chunk first.",
+  "export.busy": "Another chunk of this export is in progress. Try again when it finishes.",
+  "export.past_end": "There are no more chunks.",
+  "export.csvNext": "To continue from the next customer row, pass cursor \"{end}\". The workspace has {total} customers.",
   "mcp.setPresence.title": "Mark viewing",
   "mcp.setPresence.description": "Marks that you are viewing this conversation. It expires unless called again within about 20 seconds. Customer-reply notifications are delayed meanwhile.",
   "mcp.clearPresence.title": "Clear viewing mark",

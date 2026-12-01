@@ -3,7 +3,7 @@
 // 실행: SUPABASE_URL=http://127.0.0.1:54397 SUPABASE_SECRET_KEY=<service_role jwt> npx -y tsx --conditions=react-server scripts/test-privacy.ts
 // 운영 DB 에는 절대 돌리지 않는다(URL 이 로컬이 아니면 중단).
 import { db, must } from "../src/lib/db";
-import { contactsCsv, deleteContactData, exportWorkspace, logDeletion, runPurge, withdrawAccount } from "../src/lib/privacy";
+import { contactsCsv, deleteContactData, exportContacts, logDeletion, runPurge, withdrawAccount } from "../src/lib/privacy";
 
 if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(process.env.SUPABASE_URL ?? "")) throw new Error("로컬 DB 에서만 돌린다");
 let fail = 0;
@@ -60,8 +60,8 @@ const c2conv = (must(await db().from("conversations").select("id").eq("contact_i
 check("고객 삭제: 다른 고객 c2 는 남음", (await count("contacts", (q) => q.eq("id", A.c2.id))) === 1 && (await count("messages", (q) => q.eq("conversation_id", c2conv))) === 2);
 
 // 3. 내보내기
-const ex = await exportWorkspace(A.ws.id); const csv = contactsCsv(ex);
-check("내보내기: 남은 고객 1, 메시지 2", ex.contacts.length === 1 && ex.messages.length === 2, { contacts: ex.contacts.length, messages: ex.messages.length });
+const ex = await exportContacts(A.ws.id); const csv = contactsCsv(ex);
+check("내보내기: 남은 고객 1", ex.contacts.length === 1, { contacts: ex.contacts.length });
 check("내보내기: CSV 머리 + 1행", csv.trim().split("\r\n").length === 2, csv);
 
 // 7. 파기 작업
