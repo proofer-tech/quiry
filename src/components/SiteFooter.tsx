@@ -1,0 +1,24 @@
+import { t, type Locale } from "@/lib/i18n";
+import { privacyOn, termsOn } from "@/lib/legal";
+import "./site-footer.css";
+
+// 사이트 바닥(회사 정보와 약관 링크). 보드 CmpSiteFooter 하나를 랜딩, 채널톡, 매뉴얼, 약관이 같이 쓴다
+export default function SiteFooter({ L, maxw = 1320, pad = 60, line = true }: { L: Locale; maxw?: number; pad?: number; line?: boolean }) {
+  const T = (k: string) => t(L, `landing.foot.${k}`);
+  return (
+    <footer className={line ? "csf" : "csf noline"}>
+      <div className="csf-wrap" style={{ maxWidth: maxw, ["--pad" as string]: `${pad}px` }}>
+        <div>
+          <img className="wm" src="/brand/quiry-wordmark.svg" alt="quiry" />
+          <div className="co"><a className="nw co-link" href="https://proofer.tech" target="_blank" rel="noopener">{T("co")}</a> · <span className="nw">{T("ceo")}</span> · <span className="nw">{T("biz")}</span><br />{T("addr")}</div>
+        </div>
+        <nav aria-label={T("menu")}>
+          <a href={L === "en" ? "/en/docs" : "/docs"}>{T("docs")}</a>
+          {termsOn() && <a href="/terms">{t(L, "legal.doc.terms")}</a>}
+          {privacyOn() && <a href="/privacy"><b className="pv">{t(L, "legal.doc.privacy")}</b></a>}
+          <a href="https://proofer.tech" target="_blank" rel="noopener">proofer.tech</a>
+        </nav>
+      </div>
+    </footer>
+  );
+}

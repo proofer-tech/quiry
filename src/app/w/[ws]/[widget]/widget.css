@@ -34,15 +34,6 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-btn:hover { background: var(--q-primary-hover); }
 .qw-btn:active { background: var(--q-primary-hover); }
 .qw-btn.sm { height: var(--q-control-sm); padding: 0 14px; font-size: var(--q-fs-ui); }
-.qw-fab { position: absolute; right: 16px; bottom: calc(60px + 16px); height: var(--q-control); padding: 0 20px 0 16px; border-radius: 999px; box-shadow: 0 4px 12px rgba(11, 16, 32, .18); z-index: 5; }
-.qw-app .qw-fab { bottom: calc(60px + env(safe-area-inset-bottom, 0px) + 16px); }
-.qw-app .qw-nav { height: calc(60px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
-/* AppNav(서버 컴포넌트)는 button 이 아니라 a 를 쓴다. c.css 를 불러오면 .qw-app 이 겹치므로 필요한 줄만 둔다 */
-.qw-app .qw-nav a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 44px; color: var(--q-ink-sub); font-size: var(--q-fs-meta); text-decoration: none; }
-.qw-app .qw-nav a[aria-current="page"] { color: var(--q-primary); }
-.qw-app .qw-nav a:focus-visible { outline-offset: -4px; }
-.qw-app .qw-nav .ic .dot { position: absolute; top: -1px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--q-primary); box-shadow: 0 0 0 2px var(--q-surface); }
-.qw:has(.qw-fab) .qw-main { padding-bottom: calc(16px + var(--q-control) + 16px); }
 .qw-btn.block { width: 100%; }
 .qw-btn:disabled { opacity: .5; cursor: not-allowed; }
 .qw-btn[aria-busy="true"] { opacity: .7; cursor: progress; }
@@ -101,14 +92,6 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-tabs button[aria-selected="true"] { border-bottom-color: var(--q-primary); color: var(--q-ink); font-weight: 400; }
 .qw-tabs button:focus-visible { outline-offset: -2px; }
 
-/* 아래 탭 */
-.qw-nav { display: flex; height: 60px; flex: none; background: var(--q-surface); border-top: var(--q-line-w) solid var(--q-line); }
-.qw-nav button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: var(--q-ink-sub); font-size: var(--q-fs-meta); cursor: pointer; }
-.qw-nav button[aria-current="page"] { color: var(--q-primary); font-weight: 400; }
-.qw-nav button:focus-visible { outline-offset: -4px; }
-.qw-nav .ic { position: relative; display: inline-flex; }
-.qw-nav svg { width: 22px; height: 22px; }
-.qw-nav .ic .qw-dot { position: absolute; top: -1px; right: -3px; box-shadow: 0 0 0 2px var(--q-surface); }
 
 /* 대화 */
 .qw-thread { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 16px; padding: 16px; background: var(--q-surface); }

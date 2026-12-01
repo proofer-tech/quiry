@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
-import { privacyOn, termsOn } from "@/lib/legal";
+import SiteFooter from "@/components/SiteFooter";
 import { shareMeta } from "@/lib/seo";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import { JsonLd } from "@/components/JsonLd";
@@ -276,20 +276,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <footer className="ft">
-        <div className="wrap">
-          <div>
-            {wordmark("wm")}
-            <div className="co"><a className="nw co-link" href="https://proofer.tech" target="_blank" rel="noopener">{T("foot.co")}</a> · <span className="nw">{T("foot.ceo")}</span> · <span className="nw">{T("foot.biz")}</span><br />{T("foot.addr")}</div>
-          </div>
-          <nav aria-label={T("foot.menu")}>
-            <a href={L === "en" ? "/en/docs" : "/docs"}>{T("foot.docs")}</a>
-            <a href={L === "en" ? "/en/channeltalk" : "/channeltalk"}>{T("foot.ct")}</a>
-            {termsOn() && <a href="/terms">{t(L, "legal.doc.terms")}</a>}
-            {privacyOn() && <a href="/privacy"><b className="pv">{t(L, "legal.doc.privacy")}</b></a>}
-            <a href="https://proofer.tech" target="_blank" rel="noopener">proofer.tech</a></nav>
-        </div>
-      </footer>
+      <SiteFooter L={L} line={false} />
       <LandingMotion />
     </div>
   );

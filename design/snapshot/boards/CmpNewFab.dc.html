@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 새 문의 버튼</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sc-host[data-sc-name="CmpNewFab"]:not(#dc-root>*){display:contents}
+.cnf{position:absolute;right:16px;bottom:calc(60px + var(--q-safe-bottom,0px) + 16px);z-index:2;display:inline-flex;align-items:center;gap:6px;height:var(--q-control,48px);padding:0 18px 0 14px;border-radius:999px;background:var(--q-primary,#344FE0);color:var(--q-on-primary,#fff);font-size:var(--q-fs-ui,14px);line-height:1;text-decoration:none;box-shadow:0 6px 20px rgba(11,16,32,.18);font-family:var(--q-font,"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif);-webkit-font-smoothing:antialiased;word-break:keep-all}
+.cnf:hover{background:var(--q-primary-hover,#0020B6)}
+.cnf:focus-visible{outline:2px solid var(--q-primary,#344FE0);outline-offset:2px}
+.cnf svg{width:20px;height:20px;flex:none}
+#dc-root>.sc-host[data-sc-name="CmpNewFab"] .cnf{position:static;margin:16px}
+</style>
+</helmet>
+<a class="cnf" href="{{ href }}" tabindex="{{ tabindex }}" aria-hidden="{{ hidden }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 문의</a>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"href":{"editor":null},"decorative":{"editor":"boolean","default":false},"$preview":{"width":160,"height":80}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const deco = this.props.decorative ?? false;
+    return { href: this.props.href ?? 'WidgetChatNew.dc.html', tabindex: deco ? '-1' : undefined, hidden: deco ? 'true' : undefined };
+  }
+}
+</script>
+</body>
+</html>

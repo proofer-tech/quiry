@@ -7,14 +7,6 @@
 .mn :where(h1,h2,h3,p,ul,ol,table,pre){margin:0}
 .mn a:focus-visible,.mn summary:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:4px}
 .mn .wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 40px}
-.mn .top{border-bottom:1px solid var(--line)}
-.mn .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
-.mn .brand{display:flex;align-items:center;gap:14px;min-width:0}
-.mn .top .wm{height:26px;width:auto;display:block}
-.mn .brand .lbl{padding-left:14px;border-left:1px solid var(--line);font-size:15px;font-weight:700;white-space:nowrap}
-.mn .acts{display:flex;align-items:center;gap:20px}
-.mn .top .in{font-size:14px;color:var(--sub);white-space:nowrap}
-.mn .top .in:hover{color:var(--ink)}
 .mn .body{flex:1;display:grid;grid-template-columns:220px minmax(0,1fr);gap:64px;padding-top:48px;padding-bottom:120px}
 .mn .side{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow-y:auto;font-size:14px;line-height:1.5}
 .mn .side .menu{display:none}
@@ -50,7 +42,6 @@
 .mn .pager a:hover{border-color:var(--p);color:var(--p)}
 .mn .pager a span{font-size:13px;font-weight:400;color:var(--sub)}
 .mn .pager .nx{text-align:right}
-.mn .ft{border-top:1px solid var(--line);padding:32px 0 40px;font-size:13.5px;color:var(--sub)}
 @media (max-width:960px){
 .mn .wrap{padding:0 20px}
 .mn .body{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:20px;padding-bottom:80px}
@@ -61,7 +52,6 @@
 .mn .side summary{display:flex;align-items:center;min-height:44px;padding:0 10px;font-weight:700;cursor:pointer}
 .mn .ni{padding:10px}
 .mn article h1{font-size:30px}
-.mn .acts{gap:14px}
 .mn table{font-size:13.5px}
 .mn th,.mn td{padding:10px 12px}
 }

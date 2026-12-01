@@ -1,3 +1,5 @@
+import DocsHeader from "@/components/DocsHeader";
+import SiteFooter from "@/components/SiteFooter";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
@@ -72,16 +74,7 @@ export default function ManualPage({ locale: L, slug }: { locale: Locale; slug: 
           ...(slug === MANUAL_INDEX ? [] : [{ "@type": "ListItem", position: 2, name: title, item: BASE + manualPath(L, slug) }]),
         ] },
       ] }} />
-      <header className="top"><div className="wrap">
-        <span className="brand">
-          <a href="/" aria-label={t(L, "landing.nav.home")}><img className="wm" src="/brand/quiry-wordmark.svg" alt="quiry" /></a>
-          <a className="lbl" href={manualPath(L, MANUAL_INDEX)}>{t(L, "manual.title")}</a>
-        </span>
-        <span className="acts">
-          <a className="in" href={manualPath(other, slug)} lang={other} hrefLang={other}>{t(other, `settings.language.${other}`)}</a>
-          <a className="in" href="/login">{t(L, "legal.login")}</a>
-        </span>
-      </div></header>
+      <DocsHeader L={L} manualSlug={slug} />
       <div className="wrap body">
         <nav className="side" aria-label={t(L, "manual.nav")}>
           <details className="menu"><summary>{t(L, "manual.menu")}</summary>{nav}</details>
@@ -98,7 +91,7 @@ export default function ManualPage({ locale: L, slug }: { locale: Locale; slug: 
           </nav>
         </main>
       </div>
-      <footer className="ft"><div className="wrap">{t(L, "legal.footer")}</div></footer>
+      <SiteFooter L={L} maxw={1120} pad={40} />
     </div>
   );
 }

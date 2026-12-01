@@ -1,0 +1,11 @@
+/* 보드 CmpDocsHeader. 색 변수(--line, --ink, --sub, --p)는 쓰는 화면이 정한다 */
+.cdh{box-sizing:border-box;border-bottom:1px solid var(--line);background:#fff;color:var(--ink)}
+.cdh-wrap{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px;width:100%;max-width:1120px;margin:0 auto;padding:0 40px}
+.cdh .brand{display:flex;align-items:center;gap:12px;min-width:0}
+.cdh .wm{height:26px;width:auto;display:block}
+.cdh .lbl{font-size:15px;font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap}
+.cdh .acts{display:flex;align-items:center;gap:20px}
+.cdh .in{font-size:14px;color:var(--sub);white-space:nowrap;text-decoration:none}
+.cdh .in:hover{color:var(--ink)}
+.cdh a:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:4px}
+@media (max-width:960px){.cdh-wrap{padding:0 20px}}

@@ -150,16 +150,6 @@
 .lp .band .btn.line{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px #fff}
 .lp .band .btn.line:hover{background:color-mix(in srgb,#fff 12%,transparent)}
 .lp .band .btn:focus-visible{outline-color:#fff}
-.lp .ft{padding:56px 0 64px}
-.lp .ft .wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:40px}
-.lp .ft .wm{height:28px;width:auto}
-.lp .ft .co{margin-top:18px;font-size:14px;line-height:1.7;color:var(--sub)}
-.lp .ft nav{display:flex;gap:24px;font-size:14px;color:var(--sub)}
-.lp .ft nav a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--sub) 50%,transparent)}
-.lp .ft nav a:hover{color:var(--ink);text-decoration-color:currentColor}
-.lp .ft .co-link{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--sub) 50%,transparent)}
-.lp .ft .co-link:hover{text-decoration-color:currentColor}
-.lp .ft a:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:4px}
 .lp .nw{white-space:nowrap}
 @media (max-width:960px){.lp .wrap{padding:0 24px}
 .lp .hd .wrap{gap:16px}
@@ -208,7 +198,6 @@
 .lp .band h2{font-size:38px}
 .lp .band .row .stk{width:52px;border-width:3px}
 .lp .band .row .stk:nth-child(n+7){display:none}
-.lp .ft .wrap{flex-direction:column;align-items:flex-start}
 }
 @media (prefers-reduced-motion:reduce){.lp .stk,.lp .btn,.lp .faq summary::after{transition:none}
 }
@@ -265,7 +254,6 @@
 @media (prefers-reduced-motion:reduce){.lp .typing span{animation:none}
 .lp .faq details::details-content{transition:none}
 }
-.lp .ft nav .pv{font-weight:700;color:var(--ink)}
 .lp .fit-thread{position:absolute;left:0;top:0;z-index:0;pointer-events:none;overflow:visible}
 .lp .fit-thread path{fill:none;stroke:var(--p);stroke-width:3;stroke-linecap:round}
 .lp .fit-thread .base{visibility:hidden}

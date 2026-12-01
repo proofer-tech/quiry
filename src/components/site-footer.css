@@ -1,0 +1,16 @@
+/* 보드 CmpSiteFooter. 색 변수(--ink, --sub, --line, --p)는 쓰는 화면이 정한다 */
+.csf{box-sizing:border-box;padding:56px 0 64px;border-top:1px solid var(--line);color:var(--ink);word-break:keep-all}
+.csf.noline{border-top:0}
+.csf-wrap{box-sizing:border-box;display:flex;justify-content:space-between;align-items:flex-end;gap:40px;width:100%;margin:0 auto;padding:0 var(--pad)}
+.csf .wm{display:block;height:28px;width:auto}
+.csf .co{margin-top:18px;font-size:14px;line-height:1.7;color:var(--sub)}
+.csf .nw{white-space:nowrap}
+.csf a{color:inherit}
+.csf .co-link{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--sub) 50%,transparent)}
+.csf nav{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px;color:var(--sub)}
+.csf nav a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--sub) 50%,transparent)}
+.csf nav a:hover,.csf .co-link:hover{color:var(--ink);text-decoration-color:currentColor}
+.csf nav .pv{font-weight:700;color:var(--ink)}
+.csf a:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:4px}
+@media (max-width:960px){.csf-wrap{flex-direction:column;align-items:flex-start}}
+@media (max-width:767px){.csf{padding:40px 0 48px}.csf-wrap{padding:0 20px}}

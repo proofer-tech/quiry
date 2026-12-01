@@ -142,16 +142,7 @@ body{margin:0}
 </style>
 </helmet>
 <div class="qw">
-  <header class="qw-top">
-    <div class="qw-brand">
-      <span class="qw-logo" aria-hidden="true">프</span>
-      <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
-        <strong>프루퍼</strong>
-        <span class="qw-status"><span class="qw-dot on"></span>운영 중 · <span class="num">평일 10:00-19:00</span></span>
-      </div>
-    </div>
-    <button type="button" class="qw-icon" aria-label="위젯 닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-  </header>
+  <dc-import name="CmpWidgetHead"  hint-size="100%,88px"></dc-import>
 
   <main class="qw-main">
     <section class="qw-card">
@@ -185,12 +176,9 @@ body{margin:0}
     <a class="qw-by" href="https://quiry.me/?utm_source=widget&amp;utm_medium=footer&amp;utm_campaign=proofer" target="_blank" rel="noopener"><img class="wmk" src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry"><span class="go">우리 서비스에도 추가하기</span></a>
   </main>
 
-  <a class="qw-fab" href="WidgetChatNew.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 문의</a>
+  <dc-import name="CmpNewFab" href="WidgetChatNew.dc.html" hint-size="120px,48px"></dc-import>
 
-  <nav class="qw-nav" aria-label="위젯 메뉴">
-    <a href="Main.dc.html" aria-current="page"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>홈</a>
-    <a href="WidgetList.dc.html"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><span class="qw-dot new"></span></span>내 문의<span class="sr">, 새 답변 1개</span></a>
-  </nav>
+  <dc-import name="CmpTabBar" kind="widget" current="home" dot="list" hint-size="100%,60px"></dc-import>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":400,"height":700}}'>

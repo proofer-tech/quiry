@@ -1,6 +1,6 @@
+import SiteFooter from "@/components/SiteFooter";
 import type { Metadata } from "next";
 import { t, type Locale } from "@/lib/i18n";
-import { privacyOn, termsOn } from "@/lib/legal";
 import { shareMeta } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 import { DEFAULT_BASE_URL } from "@/lib/base-url";
@@ -195,19 +195,7 @@ export function ChannelTalkPage({ L }: { L: Locale }) {
         </div>
       </section>
 
-      <footer className="ft">
-        <div className="wrap">
-          <div>
-            {wm("wm")}
-            <div className="co">{t(L, "landing.foot.co")} · {t(L, "landing.foot.ceo")} · {t(L, "landing.foot.biz")}<br />{t(L, "landing.foot.addr")}</div>
-          </div>
-          <nav aria-label={T("foot.menu")}>
-            <a href={docs}>{t(L, "landing.foot.docs")}</a>
-            {termsOn() && <a href="/terms">{t(L, "legal.doc.terms")}</a>}
-            {privacyOn() && <a href="/privacy">{t(L, "legal.doc.privacy")}</a>}
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter L={L} maxw={1200} />
     </div>
   );
 }

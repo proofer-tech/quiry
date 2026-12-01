@@ -7,11 +7,6 @@
 .lg :where(h1,h2,h3,p,ul,ol,table){margin:0}
 .lg a:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:4px}
 .lg .wrap{max-width:1120px;margin:0 auto;padding:0 40px}
-.lg .top{border-bottom:1px solid var(--line)}
-.lg .top .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
-.lg .top .wm{height:26px;width:auto;display:block}
-.lg .top .in{font-size:14px;color:var(--sub)}
-.lg .top .in:hover{color:var(--ink)}
 .lg .hd{padding:56px 0 0}
 .lg .eb{font-size:13.5px;color:var(--sub)}
 .lg .hd h1{margin-top:8px;font-size:40px;line-height:1.25;font-weight:700;letter-spacing:-0.035em}
@@ -49,7 +44,6 @@
 .lg tr:last-child td{border-bottom:0}
 .lg .tbd{display:inline-block;padding:0 6px;border-radius:6px;background:var(--memo-soft);color:var(--memo);font-size:.9em;white-space:nowrap}
 .lg .note{padding:14px 16px;border-radius:12px;background:var(--soft);font-size:14.5px;color:var(--sub)}
-.lg .ft{border-top:1px solid var(--line);padding:32px 0 40px;font-size:13.5px;color:var(--sub)}
 
 @media (max-width:760px){
 .lg .wrap{padding:0 20px}
@@ -66,7 +60,6 @@
 .lg .hd .draft+.eb{margin-top:20px}
 .lg article ul ul{margin-top:6px}
 .lg .tbd{font-style:normal}
-.lg .top .in:focus-visible,.lg .tabs a:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:4px}
 @media (max-width:960px){
 .lg .body{grid-template-columns:minmax(0,1fr);gap:32px;padding:40px 0 80px}
 .lg .toc{position:static}

@@ -1,5 +1,6 @@
 "use client";
 
+import { TabBar, NewFabLabel } from "@/components/AppChrome";
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createContext, useContext } from "react";
@@ -92,9 +93,6 @@ const Icon = {
   next: svg(<path d="m9 18 6-6-6-6" />),
   up: svg(<path d="M12 19V5M5 12l7-7 7 7" />),
   down: svg(<path d="M12 5v14M19 12l-7 7-7-7" />),
-  plus: svg(<path d="M12 5v14M5 12h14" />),
-  home: svg(<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />),
-  chat: svg(<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />),
   mail: svg(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>),
   phone: svg(<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />),
   check: svg(<path d="M20 6 9 17l-5-5" />, 2.25),
@@ -459,18 +457,16 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
       )}
 
       {tabs && (
-        <button className="qw-btn qw-fab" data-edit={preview ? "color" : undefined} onClick={() => openConv(null)} disabled={!ready}>{Icon.plus}{t("widget.home.newConversation")}</button>
+        <button className="qw-btn qw-fab" data-edit={preview ? "color" : undefined} onClick={() => openConv(null)} disabled={!ready}><NewFabLabel text={t("widget.home.newConversation")} /></button>
       )}
 
       {tabs && app && nav}
 
       {tabs && !app && (
-        <nav className="qw-nav" aria-label={t("widget.home.navMyConversations") && t("widget.home.navLabel")}>
-          <button aria-current={view.name === "home" ? "page" : undefined} onClick={goHome}><span className="ic">{Icon.home}</span>{t("widget.home.navHome")}</button>
-          <button aria-current={view.name === "list" ? "page" : undefined} onClick={() => { setView({ name: "list" }); refreshList().catch(() => {}); }}>
-            <span className="ic">{Icon.chat}{unread > 0 && <span className="qw-dot new" />}</span>{t("widget.home.navMyConversations")}{unread > 0 && <span className="sr">{tn("widget.home.navUnreadSr", unread)}</span>}
-          </button>
-        </nav>
+        <TabBar kind="widget" label={t("widget.home.navLabel")} tabs={[
+          { icon: "home", label: t("widget.home.navHome"), current: view.name === "home", onClick: goHome },
+          { icon: "chat", label: t("widget.home.navMyConversations"), current: view.name === "list", dot: unread > 0, sr: tn("widget.home.navUnreadSr", unread), onClick: () => { setView({ name: "list" }); refreshList().catch(() => {}); } },
+        ]} />
       )}
 
       {view.name === "conv" && (

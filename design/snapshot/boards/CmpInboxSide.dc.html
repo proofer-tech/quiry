@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 받은 문의 왼쪽 필터</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sc-host[data-sc-name="CmpInboxSide"]:not(#dc-root>*){display:contents}
+#dc-root>.sc-host[data-sc-name="CmpInboxSide"]{--q-primary:#344FE0;--q-primary-hover:#0020B6;--q-primary-soft:#EEF2FF;--q-on-primary:#FFFFFF;--q-ink:#0B1020;--q-ink-sub:#5B6172;--q-surface:#FFFFFF;--q-surface-soft:#F6F7FA;--q-page:#F8F8F8;--q-line:#E9EBF2;--q-line-strong:#CDD6FF;--q-line-input:#8A90A2;--q-success:#2C7A47;--q-success-soft:#E7F6EC;--q-danger:#B42318;--q-danger-soft:#FDECEB;--q-danger-fill:#D92D20;--q-memo:#9A6400;--q-memo-soft:#FFF3E0;--q-radius-control:8px;--q-radius-card:12px;--q-radius-panel:16px;--q-radius-field:8px;--q-radius-item:8px;--q-radius-chip:6px;--q-radius-bubble:12px;--q-font:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;--q-line-w:1px;--q-line-strong-w:2px;--q-hair:1px;--q-shadow-pop:0 18px 50px -22px rgba(20,30,80,.34);--q-fs-meta:12px;--q-fs-help:13.5px;--q-fs-ui:14px;--q-fs-bubble:14.5px;--q-fs-input:15px;--q-fs-title:17px;--q-fs-page:24px;--q-tracking-tight:-0.02em;--q-control-sm:36px;--q-control:44px;--q-duration:180ms;display:flex;min-height:100vh;background:#fff;font-family:var(--q-font);color:var(--q-ink);font-size:var(--q-fs-ui);line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+#dc-root>.sc-host[data-sc-name="CmpInboxSide"] *{box-sizing:border-box}
+#dc-root>.sc-host[data-sc-name="CmpInboxSide"] :where(a){color:inherit;text-decoration:none}
+#dc-root>.sc-host[data-sc-name="CmpInboxSide"] :where(h1,h2,h3,p,dl,dd){margin:0}
+.q-num{font-variant-numeric:tabular-nums}
+.q-side{flex:0 0 216px;padding:16px 10px;background:var(--q-surface-soft);border-right:var(--q-line-w) solid var(--q-line);overflow-y:auto}
+.q-side>h1,.q-side>h2{padding:4px 10px 12px;font-size:var(--q-fs-title)}
+.q-side-group{display:flex;flex-direction:column;gap:2px}
+.q-side-label{padding:18px 12px 6px;font-size:var(--q-fs-meta);font-weight:400;color:var(--q-ink-sub)}
+.q-nav-item{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 12px;border-radius:var(--q-radius-item);color:var(--q-ink-sub);font-size:var(--q-fs-ui);transition:background-color var(--q-duration),color var(--q-duration)}
+.q-nav-item:hover{background:var(--q-surface);color:var(--q-ink)}
+.q-nav-item[aria-current="page"]{background:var(--q-primary-soft);color:var(--q-primary-hover);font-weight:400}
+.q-nav-item:focus-visible{outline-offset:-2px}
+.q-nav-item>span:not(.q-fav):not(.n){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-nav-item .n{margin-left:auto;font-size:var(--q-fs-meta);font-weight:400;font-variant-numeric:tabular-nums}
+.q-av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--q-primary-soft);color:var(--q-primary-hover);font-size:13px;font-weight:400;line-height:1;overflow:hidden}
+.q-av.sm{width:28px;height:28px;font-size:11px}
+.q-av.lg{width:48px;height:48px;font-size:16px}
+.q-icon-btn{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink);cursor:pointer;transition:background-color var(--q-duration)}
+.q-icon-btn:hover{background:var(--q-surface-soft)}
+.q-icon-btn svg{width:20px;height:20px}
+.q-att-file{display:flex;flex-direction:column;gap:2px;max-width:240px;padding:10px 14px;border-radius:var(--q-radius-bubble);background:var(--q-surface-soft);color:var(--q-ink);text-decoration:none;line-height:1.4}
+.q-att-file b{font-weight:400;font-size:var(--q-fs-bubble);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-att-file small{font-size:var(--q-fs-meta);color:color-mix(in srgb,currentColor 70%,transparent);font-variant-numeric:tabular-nums}
+.q-att-file:hover b{text-decoration-color:currentColor}
+
+@media (min-width:320px) and (max-width:1023px){
+  .q-side{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;background:var(--q-surface);border-right:0;border-bottom:var(--q-line-w) solid var(--q-line);overflow:hidden}
+  .q-side>h1{flex:none;padding:0}
+  .q-side-scroll{flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .q-side-scroll::-webkit-scrollbar{display:none}
+  .q-side-group{flex:none;flex-direction:row;gap:6px}
+  .q-side-label{flex:none;width:1px;height:20px;margin:0 4px;padding:0;overflow:hidden;font-size:0;background:var(--q-line)}
+  .q-nav-item{flex:none;gap:6px;min-height:36px;padding:0 12px;border:var(--q-line-w) solid var(--q-line);background:var(--q-surface);white-space:nowrap}
+  .q-nav-item[aria-current="page"]{border-color:var(--q-line-strong)}
+  .q-nav-item .n{margin-left:2px}
+}
+@media (min-width:320px) and (max-width:767px){
+  .q-side{flex:none;flex-direction:column;align-items:stretch;gap:10px;padding:14px 0 10px}
+  .q-side>h1{padding:0 16px;font-size:20px}
+  .q-side-scroll{padding:0 16px}
+}
+
+.q-fav{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:var(--q-radius-chip);background:var(--q-surface);box-shadow:inset 0 0 0 var(--q-line-w) var(--q-line);color:var(--q-ink-sub);font-size:11px;font-weight:400;line-height:1;overflow:hidden}
+.q-fav img{width:16px;height:16px;object-fit:contain}
+.q-fav.all{background:none;box-shadow:none}
+.q-fav.all svg{width:16px;height:16px}
+</style>
+</helmet>
+<aside class="q-side" aria-label="문의 필터">
+          <h1>받은 문의</h1>
+          <div class="q-side-scroll">
+          <div class="q-side-group">
+            <a class="q-nav-item" href="ConsoleInbox.dc.html" aria-current="page"><span>내 담당</span><span class="n">3</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span>전체</span><span class="n">12</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span>담당자 없음</span><span class="n">4</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span>안 읽음</span><span class="n">2</span></a>
+          </div>
+          <div class="q-side-label">사이트</div>
+          <div class="q-side-group">
+            <a class="q-nav-item" href="ConsoleInbox.dc.html" aria-current="page"><span class="q-fav all" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg></span><span>전체 사이트</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/0246f80620eddfd9d7343d27704d7ba2" alt="" width="16" height="16"></span><span>proofer.tech</span><span class="n">9</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/102fd12e50a6bf8c800624c1e69b8106" alt="" width="16" height="16"></span><span>hravengers.co.kr</span><span class="n">2</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/6975af3ad232edbcff9870dbdcfe87c4" alt="" width="16" height="16"></span><span>pofol.works</span><span class="n">1</span></a>
+          </div>
+          </div>
+        </aside>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":240,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

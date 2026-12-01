@@ -1,0 +1,13 @@
+/* 아래 탭 바(CmpTabBar)와 새 문의 버튼(CmpNewFab). 위젯, quiry 앱, 콘솔 미리보기가 같이 쓴다 */
+.ctb{box-sizing:border-box;display:flex;flex:none;width:100%;height:calc(60px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:var(--q-surface);border-top:var(--q-line-w,1px) solid var(--q-line)}
+.ctb :is(a,button){flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;border:0;background:transparent;color:var(--q-ink-sub);font:inherit;font-size:var(--q-fs-meta);line-height:1.4;text-decoration:none;cursor:pointer}
+.ctb :is(a,button)[aria-current="page"]{color:var(--q-primary)}
+.ctb :is(a,button):focus-visible{outline-offset:-4px}
+.ctb .ic{position:relative;display:inline-flex}
+.ctb svg{width:22px;height:22px}
+.ctb.app svg{width:24px;height:24px}
+.ctb-dot{position:absolute;top:-1px;right:-3px;width:8px;height:8px;border-radius:50%;background:var(--q-primary);box-shadow:0 0 0 2px var(--q-surface)}
+.ctb-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.qw-fab{position:absolute;right:16px;bottom:calc(60px + env(safe-area-inset-bottom,0px) + 16px);z-index:5;display:inline-flex;align-items:center;gap:6px;height:var(--q-control);padding:0 18px 0 14px;border-radius:999px;box-shadow:0 6px 20px rgba(11,16,32,.18)}
+.qw-fab svg{width:20px;height:20px;flex:none}
+.qw:has(.qw-fab) .qw-main{padding-bottom:calc(var(--q-control) + 32px)}

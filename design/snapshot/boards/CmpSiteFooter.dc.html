@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 사이트 바닥 (회사 정보와 약관 링크)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sc-host[data-sc-name="CmpSiteFooter"]:not(#dc-root>*){display:contents}
+.csf{box-sizing:border-box;padding:56px 0 64px;border-top:1px solid var(--line,#E9EBF2);background:transparent;color:var(--ink,#0B1020);font-family:var(--font-kr,"LINESeedKR"),"LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
+.csf.noline{border-top:0}
+.csf-wrap{box-sizing:border-box;display:flex;justify-content:space-between;align-items:flex-end;gap:40px;width:100%;margin:0 auto}
+.csf .wm{display:block;height:28px;width:auto}
+.csf .co{margin-top:18px;font-size:14px;line-height:1.7;color:var(--sub,#5B6172)}
+.csf .nw{white-space:nowrap}
+.csf a{color:inherit}
+.csf .co-link{color:var(--ink,#0B1020);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--sub,#5B6172) 50%,transparent)}
+.csf nav{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px;color:var(--sub,#5B6172)}
+.csf nav a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--sub,#5B6172) 50%,transparent)}
+.csf nav a:hover,.csf .co-link:hover{color:var(--ink,#0B1020);text-decoration-color:currentColor}
+.csf nav .pv{font-weight:700;color:var(--ink,#0B1020)}
+.csf a:focus-visible{outline:2px solid var(--p,#344FE0);outline-offset:2px;border-radius:4px}
+@media (min-width:320px) and (max-width:960px){.csf-wrap{flex-direction:column;align-items:flex-start}}
+@media (min-width:320px) and (max-width:767px){.csf{padding:40px 0 48px}.csf-wrap{padding:0 20px!important}}
+</style>
+</helmet>
+<footer class="csf {{ lineCls }}">
+  <div class="csf-wrap" style="max-width: {{ maxw }}px; padding: 0 {{ pad }}px;">
+    <div>
+      <img class="wm" src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry">
+      <sc-if value="{{ ko }}" hint-placeholder-val="{{ true }}"><div class="co"><a class="nw co-link" href="https://proofer.tech" target="_blank" rel="noopener">프루퍼 주식회사</a> · <span class="nw">대표 임한솔</span> · <span class="nw">사업자등록번호 337-81-03650</span><br>서울 강남구 강남대로112길 47, 2층 421A</div></sc-if>
+      <sc-if value="{{ en }}" hint-placeholder-val="{{ false }}"><div class="co"><a class="nw co-link" href="https://proofer.tech" target="_blank" rel="noopener">Proofer Inc.</a> · <span class="nw">CEO Hansol Lim</span> · <span class="nw">Business registration no. 337-81-03650</span><br>47 Gangnam-daero 112-gil, Gangnam-gu, Seoul, 2F 421A</div></sc-if>
+    </div>
+    <sc-if value="{{ ko }}" hint-placeholder-val="{{ true }}"><nav aria-label="바닥 메뉴"><a href="Manual.dc.html">매뉴얼</a><a href="Legal.dc.html">이용약관</a><a href="Legal.dc.html"><b class="pv">개인정보 처리방침</b></a><a href="https://proofer.tech" target="_blank" rel="noopener">proofer.tech</a></nav></sc-if>
+    <sc-if value="{{ en }}" hint-placeholder-val="{{ false }}"><nav aria-label="Footer"><a href="ManualChapterEn.dc.html">Manual</a><a href="Legal.dc.html">Terms</a><a href="Legal.dc.html"><b class="pv">Privacy policy</b></a><a href="https://proofer.tech" target="_blank" rel="noopener">proofer.tech</a></nav></sc-if>
+  </div>
+</footer>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lang":{"editor":"enum","options":["ko","en"],"default":"ko"},"maxw":{"editor":"int","default":1320},"pad":{"editor":"int","default":60},"line":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const lang = this.props.lang ?? 'ko';
+    return { ko: lang === 'ko', en: lang === 'en', maxw: this.props.maxw ?? 1320, pad: this.props.pad ?? 60, lineCls: (this.props.line ?? true) ? '' : 'noline' };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 문서 머리 (매뉴얼, 약관)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sc-host[data-sc-name="CmpDocsHeader"]:not(#dc-root>*){display:contents}
+.cdh{box-sizing:border-box;border-bottom:1px solid var(--line,#E9EBF2);background:#fff;color:var(--ink,#0B1020);font-family:var(--font-kr,"LINESeedKR"),"LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
+.cdh-wrap{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px;width:100%;max-width:1120px;margin:0 auto;padding:0 40px}
+.cdh .brand{display:flex;align-items:center;gap:12px}
+.cdh .wm{height:26px;width:auto;display:block}
+.cdh .lbl{font-size:15px;font-weight:700;color:var(--ink,#0B1020);text-decoration:none}
+.cdh .acts{display:flex;align-items:center;gap:20px}
+.cdh .in{font-size:14px;color:var(--sub,#5B6172);white-space:nowrap;text-decoration:none}
+.cdh .in:hover{color:var(--ink,#0B1020)}
+.cdh a:focus-visible{outline:2px solid var(--p,#344FE0);outline-offset:2px;border-radius:4px}
+@media (min-width:320px) and (max-width:960px){.cdh-wrap{padding:0 20px}}
+</style>
+</helmet>
+<header class="cdh"><div class="cdh-wrap">
+  <span class="brand"><a href="Landing.dc.html" aria-label="{{ homeLabel }}"><img class="wm" src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry"></a><sc-if value="{{ manual }}" hint-placeholder-val="{{ true }}"><a class="lbl" href="{{ manualHref }}">{{ manualText }}</a></sc-if></span>
+  <span class="acts"><sc-if value="{{ manual }}" hint-placeholder-val="{{ true }}"><a class="in" href="{{ altHref }}" lang="{{ altLang }}" hrefLang="{{ altLang }}">{{ altText }}</a></sc-if><a class="in" href="Login.dc.html">{{ loginText }}</a></span>
+</div></header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lang":{"editor":"enum","options":["ko","en"],"default":"ko"},"kind":{"editor":"enum","options":["manual","legal"],"default":"manual"},"altHref":{"editor":null},"$preview":{"width":1280,"height":68}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const en = (this.props.lang ?? 'ko') === 'en';
+    return { manual: (this.props.kind ?? 'manual') === 'manual', homeLabel: en ? 'quiry home' : 'quiry 홈', manualText: en ? 'Manual' : '매뉴얼', manualHref: en ? 'ManualChapterEn.dc.html' : 'Manual.dc.html', altText: en ? '한국어' : 'English', altLang: en ? 'ko' : 'en', altHref: this.props.altHref ?? (en ? 'ManualChapter.dc.html' : 'ManualChapterEn.dc.html'), loginText: en ? 'Console login' : '콘솔 로그인' };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 위젯 홈 머리 (사이트 이름과 운영 상태)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sc-host[data-sc-name="CmpWidgetHead"]:not(#dc-root>*){display:contents}
+.cwh{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:24px 20px 20px;color:var(--q-ink,#0B1020);font-family:var(--q-font,"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif);-webkit-font-smoothing:antialiased;word-break:keep-all}
+.cwh-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.cwh-logo{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:var(--q-radius-item,8px);background:var(--q-primary,#344FE0);color:var(--q-on-primary,#fff);font-size:var(--q-fs-title,17px);font-weight:700;overflow:hidden}
+.cwh-brand>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cwh-brand strong{display:block;font-size:var(--q-fs-title,17px);font-weight:700;letter-spacing:-0.02em}
+.cwh .cw-status{display:flex;align-items:center;gap:6px;font-size:var(--q-fs-help,13.5px);color:var(--q-ink-sub,#5B6172)}
+.cwh .cw-on{width:8px;height:8px;flex:none;border-radius:50%;background:var(--q-success,#2C7A47)}
+.cwh .cw-num{font-variant-numeric:tabular-nums}
+.cwh .cw-icon{display:grid;place-items:center;width:var(--q-control-sm,36px);height:var(--q-control-sm,36px);flex:none;border:0;border-radius:var(--q-radius-control,8px);background:transparent;color:var(--q-ink,#0B1020);cursor:pointer}
+.cwh .cw-icon:hover{background:var(--q-primary-soft,#EEF2FF)}
+.cwh .cw-icon svg{width:18px;height:18px}
+</style>
+</helmet>
+<header class="cwh">
+  <div class="cwh-brand">
+    <span class="cwh-logo" aria-hidden="true">프</span>
+    <div><strong>{{ title }}</strong><span class="cw-status"><span class="cw-on"></span>운영 중<sc-if value="{{ hours }}" hint-placeholder-val="{{ true }}"> · <span class="cw-num">{{ hours }}</span></sc-if></span></div>
+  </div>
+  <sc-if value="{{ close }}" hint-placeholder-val="{{ true }}"><button type="button" class="cw-icon" aria-label="위젯 닫기" tabindex="{{ tabindex }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></sc-if>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"title":{"editor":"text","default":"프루퍼"},"hours":{"editor":"text","default":"평일 10:00-19:00"},"close":{"editor":"boolean","default":true},"decorative":{"editor":"boolean","default":false},"$preview":{"width":400,"height":88}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { title: this.props.title ?? '프루퍼', hours: this.props.hours ?? '평일 10:00-19:00', close: this.props.close ?? true, tabindex: (this.props.decorative ?? false) ? '-1' : undefined };
+  }
+}
+</script>
+</body>
+</html>

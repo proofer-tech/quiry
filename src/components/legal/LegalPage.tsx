@@ -1,3 +1,5 @@
+import DocsHeader from "@/components/DocsHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { cookies, headers } from "next/headers";
 import type { Metadata } from "next";
 import { t, isLocale, type Locale } from "@/lib/i18n";
@@ -64,10 +66,7 @@ export default async function LegalPage({ doc, v }: { doc: LegalDoc; v?: string 
   };
   return (
     <div className="lg">
-      <header className="top"><div className="wrap">
-        <a href="/" aria-label={t(L, "landing.nav.home")}><img className="wm" src="/brand/quiry-wordmark.svg" alt="quiry" /></a>
-        <a className="in" href="/login">{t(L, "legal.login")}</a>
-      </div></header>
+      <DocsHeader L={L} />
       <div className="wrap">
         <div className="hd">
           {draft && <p className="note draft" role="status">{t(L, "legal.draft")}</p>}
@@ -108,7 +107,7 @@ export default async function LegalPage({ doc, v }: { doc: LegalDoc; v?: string 
           </article>
         </div>
       </div>
-      <footer className="ft"><div className="wrap">{t(L, "legal.footer")}</div></footer>
+      <SiteFooter L={L} maxw={1120} pad={40} />
     </div>
   );
 }

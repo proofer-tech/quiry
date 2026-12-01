@@ -36,11 +36,109 @@
       "x": 0,
       "y": -1200
     },
+    "CmpDocsHeader.dc.html": {
+      "h": 68,
+      "title": "문서 머리 (매뉴얼, 약관)",
+      "w": 1280,
+      "x": 700,
+      "y": -2300
+    },
+    "CmpErrorFoot.dc.html": {
+      "h": 70,
+      "title": "오류 화면 바닥",
+      "w": 600,
+      "x": 6020,
+      "y": -2300
+    },
+    "CmpErrorTop.dc.html": {
+      "h": 90,
+      "title": "오류 화면 머리",
+      "w": 1200,
+      "x": 4740,
+      "y": -2300
+    },
+    "CmpInboxComposer.dc.html": {
+      "h": 260,
+      "title": "받은 문의 입력창",
+      "w": 640,
+      "x": 3150,
+      "y": -1200
+    },
+    "CmpInboxPanel.dc.html": {
+      "h": 900,
+      "title": "받은 문의 오른쪽 고객 정보",
+      "w": 300,
+      "x": 320,
+      "y": -2300
+    },
+    "CmpInboxSide.dc.html": {
+      "h": 900,
+      "title": "받은 문의 왼쪽 필터",
+      "w": 240,
+      "x": 0,
+      "y": -2300
+    },
+    "CmpManualPager.dc.html": {
+      "h": 110,
+      "title": "매뉴얼 이전 장, 다음 장",
+      "w": 760,
+      "x": 2380,
+      "y": -2300
+    },
+    "CmpManualToc.dc.html": {
+      "h": 900,
+      "title": "매뉴얼 목차",
+      "w": 240,
+      "x": 2060,
+      "y": -2300
+    },
+    "CmpNewFab.dc.html": {
+      "h": 80,
+      "title": "새 문의 버튼",
+      "w": 160,
+      "x": 1470,
+      "y": -1200
+    },
     "CmpSettingsSide.dc.html": {
       "h": 844,
       "title": "설정 사이드 메뉴",
       "w": 216,
       "x": 144,
+      "y": -1200
+    },
+    "CmpSiteFooter.dc.html": {
+      "h": 200,
+      "title": "사이트 바닥",
+      "w": 1440,
+      "x": 3220,
+      "y": -2300
+    },
+    "CmpTabBar.dc.html": {
+      "h": 60,
+      "title": "위젯과 앱 아래 탭 바",
+      "w": 390,
+      "x": 1000,
+      "y": -1200
+    },
+    "CmpWidgetBar.dc.html": {
+      "h": 60,
+      "title": "위젯 대화 머리",
+      "w": 400,
+      "x": 1710,
+      "y": -1200
+    },
+    "CmpWidgetComposer.dc.html": {
+      "h": 200,
+      "title": "위젯 입력창",
+      "w": 400,
+      "x": 2670,
+      "y": -1200
+    },
+    "CmpWidgetHead.dc.html": {
+      "h": 88,
+      "title": "위젯 홈 머리",
+      "w": 400,
+      "x": 2190,
       "y": -1200
     },
     "CompactChannelTalk.dc.html": {
@@ -913,7 +1011,7 @@
     "n-cmp": {
       "fill": "blue",
       "size": 24,
-      "text": "컴포넌트 원본 (2026-12-01)\n- 여러 보드에 나오는 공통 요소는 이 페이지의 원본 한 곳만 고친다. 각 보드는 원본을 불러 쓴다(dc-import).\n- 콘솔 레일(CmpConsoleRail): current = inbox | contacts | settings | me | none, unread = 안 읽음 점. 34개 보드가 씀.\n- 설정 사이드 메뉴(CmpSettingsSide): current = general, theme, conversation, notifications, legal, site, members, groups, tokens, profile, mynoti. 21개 보드가 씀. 767 이하에서는 내 계정 탭만 보인다(구현과 같음).\n- 다음 차례: 위젯 탭 바, 앱 탭 바, 새 문의 버튼, 보내기 버튼.\n- 새 보드를 그릴 때 여기 있는 요소는 복사하지 말고 불러 쓴다. 원본에 없는 변형이 필요하면 원본에 속성을 더한다.\n- 원본 보드는 폭이 좁아도 데스크톱 모양으로 보이게, 휴대폰 모양은 320~767 폭에서만 켠다(원본 보드가 찌그러져 보이지 않게).",
+      "text": "컴포넌트 원본 (2026-12-01)\n- 여러 보드에 나오는 공통 요소는 이 페이지의 원본 한 곳만 고친다. 각 보드는 원본을 불러 쓴다(dc-import).\n- 콘솔 레일(CmpConsoleRail): current = inbox | contacts | settings | me | none, unread = 안 읽음 점. 34개 보드가 씀.\n- 설정 사이드 메뉴(CmpSettingsSide): current = general, theme, conversation, notifications, legal, site, members, groups, tokens, profile, mynoti. 21개 보드가 씀. 767 이하에서는 내 계정 탭만 보인다(구현과 같음).\n- 위젯과 앱 탭 바(CmpTabBar): kind = widget | app, current, dot = 점 찍을 탭, decorative = 그림용(누를 수 없음).\n- 새 문의 버튼(CmpNewFab): href. 위젯, 앱, 콘솔 디자인 미리보기가 같이 씀.\n- 위젯 대화 머리(CmpWidgetBar): title, status, hours, close, backHref.\n- 위젯 홈 머리(CmpWidgetHead): title, hours, close.\n- 받은 문의 필터(CmpInboxSide), 고객 정보(CmpInboxPanel: files = 파일 칸).\n- 문서: 머리(CmpDocsHeader: lang, kind = manual | legal), 목차(CmpManualToc: current), 이전/다음(CmpManualPager), 사이트 바닥(CmpSiteFooter: lang, maxw, pad, line). 랜딩, 채널톡 이관, 매뉴얼, 약관이 같은 바닥을 씀.\n- 오류 화면 머리(CmpErrorTop: email), 바닥(CmpErrorFoot).\n- 입력창: 위젯(CmpWidgetComposer: send = idle | ready | disabled, pend = none | images | image-file), 받은 문의(CmpInboxComposer: name, mode, send, closed, tip, pend, cotype). 상태는 피그마 variant 처럼 속성으로 고른다.\n- 팝업 보드(데이터 가져오기 미리보기 두 개, 워크스페이스 한도)는 바탕 화면 보드(설정 기본, 워크스페이스 선택)를 통째로 불러와 그 위에 팝업만 그린다.\n- 새 보드를 그릴 때 여기 있는 요소는 복사하지 말고 불러 쓴다. 원본에 없는 변형이 필요하면 원본에 속성을 더한다.\n- 원본 보드는 폭이 좁아도 데스크톱 모양으로 보이게, 휴대폰 모양은 320~767 폭에서만 켠다(원본 보드가 찌그러져 보이지 않게).",
       "w": 480,
       "x": 440,
       "y": -1200
@@ -1215,7 +1313,21 @@
     "SettingsImportPreview.dc.html",
     "SettingsImportConvPreview.dc.html",
     "CmpConsoleRail.dc.html",
-    "CmpSettingsSide.dc.html"
+    "CmpSettingsSide.dc.html",
+    "CmpTabBar.dc.html",
+    "CmpNewFab.dc.html",
+    "CmpWidgetBar.dc.html",
+    "CmpWidgetHead.dc.html",
+    "CmpInboxSide.dc.html",
+    "CmpInboxPanel.dc.html",
+    "CmpDocsHeader.dc.html",
+    "CmpManualToc.dc.html",
+    "CmpManualPager.dc.html",
+    "CmpSiteFooter.dc.html",
+    "CmpErrorTop.dc.html",
+    "CmpErrorFoot.dc.html",
+    "CmpWidgetComposer.dc.html",
+    "CmpInboxComposer.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",

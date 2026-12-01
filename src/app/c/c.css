@@ -50,13 +50,6 @@
 .qw-badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--q-primary);color:var(--q-on-primary);font-size:12px;line-height:22px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--q-surface-soft)}
 .qw-open{position:absolute;right:-2px;bottom:-2px;width:14px;height:14px;border-radius:50%;background:var(--q-success);box-shadow:0 0 0 2px var(--q-surface-soft)}
 .qw-name{max-width:100%;font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.qw-nav{display:flex;height:calc(60px + var(--q-safe-bottom));padding-bottom:var(--q-safe-bottom);flex:none;background:var(--q-surface);border-top:1px solid var(--q-line)}
-.qw-nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;color:var(--q-ink-sub);font-size:var(--q-fs-meta)}
-.qw-nav a[aria-current="page"]{color:var(--q-primary)}
-.qw-nav a:focus-visible{outline-offset:-4px}
-.qw-nav .ic{position:relative;display:inline-flex}
-.qw-nav svg{width:24px;height:24px}
-.qw-nav .ic .dot{position:absolute;top:-1px;right:-3px;width:8px;height:8px;border-radius:50%;background:var(--q-primary);box-shadow:0 0 0 2px var(--q-surface)}
 
 /* 이메일 추가 확인(MobileVerify) */
 .qw.white{background:var(--q-surface)}
@@ -130,5 +123,3 @@ a.qw-item:focus-visible{outline-offset:-2px}
 .qw-nrow .state{font-size:13px;color:var(--q-ink-sub)}
 .qw-note{margin:16px 0 0;font-size:13px;color:var(--q-ink-sub)}
 /* 떠 있는 새 문의 버튼: 하단 탭 바로 위 오른쪽 */
-.qw-nfab{position:absolute;right:16px;bottom:calc(60px + var(--q-safe-bottom) + 16px);gap:6px;padding:0 20px 0 16px;border-radius:999px;box-shadow:0 4px 12px rgba(11,16,32,.18);z-index:5}
-.qw:has(.qw-nfab) .qw-main{padding-bottom:calc(var(--q-control) + 32px)}
