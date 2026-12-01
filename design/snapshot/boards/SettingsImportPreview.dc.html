@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콘솔 설정 데이터 가져오기 미리보기 (고객)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qc{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--on:#FFFFFF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--strong:#CDD6FF;--inp:#8A90A2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;--dg:#B42318;--dgs:#FDECEB;--dgf:#D92D20;--memo:#9A6400;--memos:#FFF3E0;--pop:0 18px 50px -22px rgba(20,30,80,.34);
+  position:relative;box-sizing:border-box;display:flex;flex-wrap:wrap;background:var(--page);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.qc *{box-sizing:border-box}
+.qc :where(a){color:inherit;text-decoration:none}
+.qc h1,.qc h2,.qc h3{margin:0;font-weight:700;letter-spacing:-0.02em}
+.qc p{margin:0}
+.qc :where(button,input,textarea,select){font:inherit;color:inherit}
+.qc .num{font-variant-numeric:tabular-nums}
+.qc .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.rail{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.rlogo{display:grid;place-items:center;width:32px;height:32px;margin-bottom:10px;border-radius:8px;background:var(--p);color:var(--on);font-weight:700}
+.ri{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;color:var(--sub)}
+.ri:hover{background:var(--soft);color:var(--ink)}
+.ri[aria-current="page"]{background:var(--ps);color:var(--ph)}
+.ri svg{width:20px;height:20px}
+.rsp{flex:1}
+.av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--ps);color:var(--ph);font-size:13px;font-weight:400;line-height:1}
+.av.sm{width:28px;height:28px;font-size:11px}
+.av.muted{background:var(--soft);color:var(--sub)}
+.main{flex:999 1 900px;min-width:0;padding:8px 8px 8px 0;display:flex}
+.shell{flex:1;display:flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.side{flex:0 0 216px;padding:16px 10px;background:var(--soft);border-right:1px solid var(--line)}
+.side h2{padding:4px 10px 12px;font-size:17px}
+.sgrp{display:flex;flex-direction:column;gap:2px}
+.slbl{padding:18px 12px 6px;font-size:12px;font-weight:400;color:var(--sub)}
+.ni{display:flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;color:var(--sub)}
+.ni:hover{background:#fff;color:var(--ink)}
+.ni[aria-current="page"]{background:var(--ps);color:var(--ph);font-weight:400}
+.content{flex:999 1 560px;min-width:0;padding:32px 40px 64px}
+.wrap{max-width:960px;display:flex;flex-direction:column}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:24px}
+.head h1{font-size:24px}
+.sec{display:flex;flex-direction:column;gap:16px;padding:24px 0;border-top:1px solid var(--line)}
+.sec.first{border-top:0;padding-top:0}
+.sec>h2,.sech h2{font-size:15px}
+.sech{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.frow{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:16px}
+.frow.top{align-items:start}
+.frow.top>.lbl{padding-top:9px}
+.frow>.lbl{color:var(--sub)}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0}
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.input{width:100%;height:40px;padding:0 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px}
+.input:focus-visible,.ta:focus-visible{outline:none;border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.input.sm{height:36px}
+.input::placeholder,.ta::placeholder{color:var(--sub);opacity:1}
+.input.mono,.ta.mono,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px}
+.input.live{border-color:var(--p);background:var(--ps);color:var(--ph);font-weight:400}
+select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6172' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
+.ta{display:block;width:100%;min-height:88px;padding:10px 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px;line-height:1.6;resize:vertical}
+.code{display:block;margin:0;padding:12px 14px;white-space:pre-wrap;word-break:break-all;background:var(--soft);border:1px solid var(--line);border-radius:8px;line-height:1.6}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--p);color:var(--on);font-size:14px;font-weight:400;white-space:nowrap;cursor:pointer}
+.btn:hover{background:var(--ph)}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.outline{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--inp)}
+.btn.outline:hover,.btn.ghost:hover{background:var(--soft)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.danger{background:transparent;color:var(--dg)}
+.btn.danger:hover{background:var(--dgs)}
+.btn.xs{height:30px;padding:0 10px;font-size:13.5px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:400;white-space:nowrap;background:var(--soft);color:var(--sub)}
+.chip.brand{background:var(--ps);color:var(--ph)}
+.chip.ok{background:var(--oks);color:var(--ok)}
+.chip.memo{background:var(--memos);color:var(--memo)}
+.chip.dg{background:var(--dgs);color:var(--dg)}
+.chip.dot::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.chip svg{width:12px;height:12px}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.check input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--p);cursor:pointer}
+.check.off{color:var(--sub)}
+.muted{color:var(--sub);font-size:13.5px}
+.none{color:var(--sub)}
+.qc .link{color:var(--p);font-size:13.5px}
+.qc .link:hover{text-decoration:underline;text-underline-offset:3px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.actions .end{margin-left:auto}
+.bar{padding-top:24px;border-top:1px solid var(--line)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th{padding:12px 16px;border-bottom:1px solid var(--line);font-size:12px;font-weight:400;color:var(--sub);text-align:left;white-space:nowrap}
+.tb td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tb tbody tr:last-child td{border-bottom:0}
+.tb tbody tr:hover{background:var(--soft)}
+.tb .r{text-align:right}
+.tb tr.dim td{opacity:.5}
+.tabs{display:flex;align-items:stretch;gap:20px;border-bottom:1px solid var(--line)}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 2px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--sub);white-space:nowrap;cursor:pointer}
+.tab[aria-selected="true"]{border-bottom-color:var(--p);color:var(--ink);font-weight:400}
+.split{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.glist{flex:0 0 240px;display:flex;flex-direction:column;gap:2px}
+.gi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:8px}
+.gi:hover{background:var(--soft)}
+.gi[aria-current="true"]{background:var(--ps)}
+.gi b{display:flex;align-items:center;gap:8px;font-size:14px}
+.gi small{font-size:12px;color:var(--sub)}
+.fav{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--sub);font-size:11px;font-weight:400;line-height:1}
+.details>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-weight:400}
+.details>summary::-webkit-details-marker{display:none}
+.details>summary svg{width:16px;height:16px}
+.note{padding:12px 16px;border-radius:8px;background:var(--soft);font-size:13.5px}
+.note.warn{background:var(--memos)}
+.pop{position:absolute;z-index:5;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--pop);display:flex;flex-direction:column;gap:4px}
+.day{display:inline-flex;align-items:center;justify-content:center;width:44px;height:36px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--inp);background:#fff;color:var(--sub);cursor:pointer}
+.day.on{background:var(--ps);box-shadow:inset 0 0 0 1px var(--strong);color:var(--ph);font-weight:400}
+.wslogo{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:12px;background:var(--p);color:var(--on);font-size:20px;font-weight:700}
+
+.av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
+.nopts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:720px}
+.nopt{position:relative;display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);background:#fff;cursor:pointer}
+.nopt:hover{box-shadow:inset 0 0 0 1px var(--inp)}
+.nopt:has(input:checked){box-shadow:inset 0 0 0 2px var(--p);background:var(--ps)}
+.nopt:has(input:focus-visible){outline:2px solid var(--p);outline-offset:2px}
+.nopt .nt{display:flex;align-items:center;gap:8px;font-size:14px}
+.nopt .nt input{width:18px;height:18px;margin:0;accent-color:var(--p)}
+.nopt .code{padding:0;border:0;background:none;font-size:12px;color:var(--sub)}
+.npv{display:flex;align-items:flex-end;gap:8px;min-width:0}
+.npv .who{display:flex;flex-direction:column;gap:4px;min-width:0}
+.npv .nm{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.npv .bb{padding:8px 12px;border-radius:4px 14px 14px 14px;background:var(--soft);font-size:13px;line-height:1.4;white-space:nowrap}
+.npv .wl{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:8px;background:var(--p);color:#fff;font-size:12px;font-weight:700}
+.av{overflow:hidden}
+
+@media (max-width:767px){.rdoc{display:none!important}}
+
+/* 데이터 가져오기 */
+.imp{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px}
+.imp-row{display:flex;align-items:center;gap:16px;padding:14px 16px}
+.imp-row+.imp-row{border-top:1px solid var(--line)}
+.imp-row>div:first-child{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.imp-row b{font-size:14.5px;font-weight:700}
+.imp-row small{font-size:12.5px;color:var(--sub)}
+.imp-last{font-size:13px;color:var(--sub)}
+.imp-last a{color:var(--p);text-decoration:none}
+
+.scrim{position:absolute;inset:0;z-index:40;background:rgba(11,16,32,.4)}
+.ip{position:absolute;z-index:41;left:50%;top:80px;transform:translateX(-50%);width:560px;display:flex;flex-direction:column;gap:18px;padding:24px 28px;border-radius:16px;background:#fff;box-shadow:0 18px 50px -22px rgba(20,30,80,.34),inset 0 0 0 1px var(--line);font-size:14px}
+.ip-head{display:flex;align-items:center;gap:8px}
+.ip-head h2{flex:1;margin:0;font-size:20px;font-weight:700;letter-spacing:-0.02em}
+.ip-x{display:grid;place-items:center;width:32px;height:32px;margin-right:-8px;border:0;border-radius:8px;background:none;color:var(--sub);cursor:pointer}
+.ip-file{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:13.5px}
+.ip-file b{font-weight:700}.ip-file span{color:var(--sub)}.ip-file a{margin-left:auto;color:var(--p);text-decoration:none}
+.ip-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ip-sum div{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line)}
+.ip-sum b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.ip-sum span{font-size:12.5px;color:var(--sub)}
+.ip-sum .warn b{color:#B42318}
+.ip-note{margin:0;font-size:13.5px;color:var(--sub)}
+.ip-lock{margin:0;padding:10px 12px;border-radius:10px;background:#FFF7E6;color:#7A4B00;font-size:13.5px}
+.ip-err{width:100%;border-collapse:collapse;font-size:13px}
+.ip-err th{text-align:left;font-weight:400;color:var(--sub);padding:6px 8px;border-bottom:1px solid var(--line)}
+.ip-err td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.ip-err td:first-child{width:56px;color:var(--sub);font-variant-numeric:tabular-nums}
+.ip-more{font-size:13px;color:var(--p);text-decoration:none}
+.ip-acts{display:flex;justify-content:flex-end;gap:8px}
+</style>
+</helmet>
+<div class="qc" style="min-height: 1900px;">
+  <nav class="rail" aria-label="콘솔 메뉴">
+    <span class="rlogo" aria-label="프루퍼 워크스페이스">프</span>
+    <a class="ri" href="ConsoleInbox.dc.html" aria-label="받은 문의"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg></a>
+    <a class="ri" href="ConsoleContacts.dc.html" aria-label="고객"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></a>
+    <span class="rsp"></span>
+    <a class="ri rdoc" href="Manual.dc.html" aria-label="매뉴얼" title="매뉴얼"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></a>
+    <a class="ri" href="SettingsGeneral.dc.html" aria-current="page" aria-label="설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+    <span class="av sm" aria-label="내 계정, 이지원" style="margin-top: 6px; background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>
+  </nav>
+  <div class="main">
+    <div class="shell" style="min-height: 1884px;">
+      <nav class="side" aria-label="설정 메뉴">
+        <h2>설정</h2>
+        <div class="slbl" style="padding-top: 4px;">워크스페이스</div>
+        <div class="sgrp">
+          <a class="ni" href="SettingsGeneral.dc.html" aria-current="page">기본</a>
+          <a class="ni" href="WsTheme.dc.html">디자인</a>
+          <a class="ni" href="WsConversation.dc.html">새 대화</a>
+          <a class="ni" href="WsNotifications.dc.html">알림</a>
+          <a class="ni" href="SettingsLegal.dc.html">약관과 개인정보</a>
+        </div>
+        <div class="slbl">사이트</div>
+        <div class="sgrp">
+          <a class="ni" href="SiteBasic.dc.html"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1;">p</span>프루퍼</a>
+          <a class="ni" href="#"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1;">P</span>pofol</a>
+          <a class="ni" href="#"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1;">H</span>에이치알어벤져스</a>
+          <a class="ni" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 16px; height: 16px; margin: 0 12px 0 2px; flex: none;"><path d="M12 5v14M5 12h14"/></svg>사이트 추가</a>
+        </div>
+        <div class="slbl">사람</div>
+        <div class="sgrp">
+          <a class="ni" href="SettingsMemberList.dc.html">멤버</a>
+          <a class="ni" href="SettingsMembers.dc.html">권한 그룹</a>
+          <a class="ni" href="SettingsTokens.dc.html">API 토큰</a>
+        </div>
+        <div class="slbl">내 계정</div>
+        <div class="sgrp">
+          <a class="ni" href="SettingsProfile.dc.html">내 정보</a>
+          <a class="ni" href="SettingsNotifications.dc.html">내 알림</a>
+        </div>
+      </nav>
+      <main class="content">
+        <div class="wrap">
+          <header class="head"><h1>기본</h1></header>
+          <form>
+            <section class="sec">
+              <h2>워크스페이스</h2>
+              <div class="frow"><span class="lbl">로고</span>
+                <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+                  <span class="wslogo" aria-hidden="true">프</span>
+                  <label class="btn outline">파일 올리기<input type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" style="position: absolute; width: 1px; height: 1px; opacity: 0;"></label>
+                  <button type="button" class="btn ghost">빼기</button>
+                  <span style="font-size: 13.5px; color: var(--sub);">png, svg, jpg, webp · 800KB 이하</span>
+                </span>
+              </div>
+              <label class="frow"><span class="lbl">이름</span><input class="input" name="name" value="프루퍼" maxlength="80" style="max-width: 400px;"></label>
+            </section>
+            <section class="sec">
+              <h2>응대 표시</h2>
+              <div class="field" style="gap: 12px;">
+                <span style="font-weight: 400;">누구로 응대할지</span>
+                <div class="nopts" role="radiogroup" aria-label="누구로 응대할지" style="grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 480px;">
+                  <label class="nopt">
+                    <span class="nt"><input type="radio" name="responder" value="site" checked>사이트</span>
+                    <span class="npv" aria-hidden="true"><span class="wl" style="background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); color: var(--sub);">p</span><span class="who"><span class="nm">프루퍼</span><span class="bb">안녕하세요</span></span></span>
+                  </label>
+                  <label class="nopt">
+                    <span class="nt"><input type="radio" name="responder" value="workspace">워크스페이스</span>
+                    <span class="npv" aria-hidden="true"><span class="wl">프</span><span class="who"><span class="nm">프루퍼</span><span class="bb">안녕하세요</span></span></span>
+                  </label>
+                </div>
+              </div>
+              <div class="field" style="gap: 12px;">
+                <span style="font-weight: 400;">보이는 이름</span>
+                <div class="nopts" role="radiogroup" aria-label="고객에게 보이는 이름">
+                  <label class="nopt">
+                    <span class="nt"><input type="radio" name="agent_name" value="company">사이트 이름만</span>
+                    <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">프루퍼</span><span class="bb">안녕하세요</span></span></span>
+                  </label>
+                  <label class="nopt">
+                    <span class="nt"><input type="radio" name="agent_name" value="company_name">사이트 이름과 멤버 이름</span>
+                    <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">프루퍼 (이지원)</span><span class="bb">안녕하세요</span></span></span>
+                  </label>
+                  <label class="nopt">
+                    <span class="nt"><input type="radio" name="agent_name" value="name" checked>멤버 이름만</span>
+                    <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">이지원</span><span class="bb">안녕하세요</span></span></span>
+                  </label>
+                </div>
+              </div>
+              <div class="field" style="gap: 12px;">
+                <span style="font-weight: 400;">보이는 사진</span>
+                <div class="nopts" role="radiogroup" aria-label="고객에게 보이는 사진">
+                  <label class="nopt">
+                    <span class="nt"><input type="radio" name="agent_avatar" value="logo">사이트 파비콘</span>
+                    <span class="npv" aria-hidden="true"><span class="wl" style="background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); color: var(--sub);">p</span><span class="who"><span class="nm">이지원</span><span class="bb">안녕하세요</span></span></span>
+                  </label>
+                  <label class="nopt">
+                    <span class="nt"><input type="radio" name="agent_avatar" value="member" checked>멤버 사진</span>
+                    <span class="npv" aria-hidden="true"><span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="who"><span class="nm">이지원</span><span class="bb">안녕하세요</span></span></span>
+                  </label>
+                </div>
+              </div>
+            </section>
+            <section class="sec">
+              <h2>위젯 언어</h2>
+              <div class="field">
+                <label class="sr" for="wlang">위젯 언어</label>
+                <select id="wlang" class="input" name="widget_locale" style="width: 280px;"><option value="ko" selected>한국어</option><option value="en">English</option><option value="auto">방문자 브라우저 언어 따르기</option></select>
+                <span class="muted">위젯과 고객에게 가는 알림 메일, 문자에 써요. 브라우저 언어를 따르면 한국어가 아닌 방문자에게는 영어로 보여요. 위젯 이름과 인사말은 입력한 그대로 보여요</span>
+              </div>
+            </section>
+            <section class="sec">
+              <h2>운영 시간</h2>
+              <div class="frow"><span class="lbl">운영 요일</span>
+                <div class="ctl" role="group" aria-label="운영 요일" style="gap: 6px;">
+                <label class="day"><input class="sr" type="checkbox" name="days">일</label>
+                <label class="day on"><input class="sr" type="checkbox" name="days" checked>월</label>
+                <label class="day on"><input class="sr" type="checkbox" name="days" checked>화</label>
+                <label class="day on"><input class="sr" type="checkbox" name="days" checked>수</label>
+                <label class="day on"><input class="sr" type="checkbox" name="days" checked>목</label>
+                <label class="day on"><input class="sr" type="checkbox" name="days" checked>금</label>
+                <label class="day"><input class="sr" type="checkbox" name="days">토</label>
+                </div>
+              </div>
+              <div class="frow"><span class="lbl">시간</span>
+                <div class="ctl">
+                  <label class="sr" for="start">시작</label>
+                  <input class="input num" id="start" value="09:00" inputmode="numeric" style="width: 140px;">
+                  <span class="muted">부터</span>
+                  <label class="sr" for="end">끝</label>
+                  <input class="input num" id="end" value="18:00" inputmode="numeric" style="width: 140px;">
+                  <span class="muted">까지</span>
+                </div>
+              </div>
+              <label class="frow"><span class="lbl">시간대</span><select class="input" name="tz" style="width: 240px;"><option value="Asia/Seoul" selected>(GMT+09:00) 서울</option><option value="Asia/Tokyo">(GMT+09:00) 도쿄</option><option value="Asia/Singapore">(GMT+08:00) 싱가포르</option><option value="Asia/Ho_Chi_Minh">(GMT+07:00) 호찌민</option><option value="Europe/London">(GMT+00:00) 런던</option><option value="America/New_York">(GMT-05:00) 뉴욕</option><option value="America/Los_Angeles">(GMT-08:00) 로스앤젤레스</option><option value="UTC">(GMT+00:00) UTC</option></select></label>
+            </section>
+            <section class="sec">
+              <h2>개인정보 처리방침</h2>
+              <label class="frow top"><span class="lbl">주소</span>
+                <span class="field">
+                  <input class="input" type="url" name="privacy_url" value="https://proofer.tech/privacy" placeholder="https://" style="max-width: 480px;">
+                  <span class="muted">위젯에서 이메일을 받는 칸 아래 링크로 보여요. 비워 두면 quiry 안내 페이지로 연결돼요.</span>
+                </span>
+              </label>
+            </section>
+            <div class="actions bar"><button type="button" class="btn">저장</button></div>
+          </form>
+          <section class="sec">
+            <h2>데이터 가져오기</h2>
+            <span class="muted">다른 곳에서 쓰던 고객과 대화 기록을 CSV로 옮겨 와요. 템플릿을 받아 엑셀에서 채운 뒤 올려 주세요. 고객만 따로 가져와도 돼요.</span>
+            <div class="imp">
+              <div class="imp-row"><div><b>고객</b><small>이름, 이메일, 휴대폰, 외부 ID, 메모</small></div><div class="actions"><a class="btn outline" href="#">템플릿 받기</a><button type="button" class="btn">파일 올리기</button></div></div>
+              <div class="imp-row"><div><b>대화 기록</b><small>대화 번호, 고객 이메일, 보낸 사람, 보낸 시각, 내용</small></div><div class="actions"><a class="btn outline" href="#">템플릿 받기</a><button type="button" class="btn">파일 올리기</button></div></div>
+            </div>
+            <span class="imp-last">최근 가져오기: 11월 30일 오후 4:12, 고객 120명 · <a href="#">되돌리기</a> (24시간 안에 할 수 있어요)</span>
+          </section>
+          <section class="sec">
+            <h2>데이터 내보내기</h2>
+            <span class="muted">고객, 연락처, 대화, 메시지를 파일로 내려받아요.</span>
+            <div class="actions"><a class="btn outline" href="#">전체 내려받기 (JSON)</a><a class="btn outline" href="#">고객 목록 내려받기 (CSV)</a></div>
+          </section>
+          <section class="sec">
+            <h2>워크스페이스 삭제</h2>
+            <span class="muted">삭제하면 위젯과 콘솔이 바로 닫혀요. 30일 동안은 데이터 내보내기만 할 수 있고, 30일이 지나면 모든 데이터가 지워져요.</span>
+            <div class="actions"><button type="button" class="btn danger" style="padding: 0;">워크스페이스 삭제</button></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+  <div class="scrim" aria-hidden="true"></div>
+  <section class="ip" role="dialog" aria-modal="true" aria-labelledby="ip-title">
+    <header class="ip-head"><h2 id="ip-title">고객 가져오기</h2><button type="button" class="ip-x" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+    <div class="ip-file"><b>고객목록_1130.csv</b><span>128줄</span><a href="#">다른 파일 올리기</a></div>
+    <div class="ip-sum">
+      <div><b>96</b><span>새 고객</span></div>
+      <div><b>24</b><span>바뀌는 고객</span></div>
+      <div class="warn"><b>8</b><span>건너뛸 줄</span></div>
+    </div>
+    <p class="ip-note">이메일, 휴대폰, 외부 ID 중 하나가 같으면 같은 고객으로 봐요. 바뀌는 고객은 파일에 값이 있는 칸만 바꾸고, 메모는 기존 메모 아래에 붙여요.</p>
+    <p class="ip-lock">새 고객 중 12명은 고객 연락처 1,000명을 넘어 잠긴 채로 들어가요. Partner로 바꾸면 바로 열 수 있어요.</p>
+    <table class="ip-err">
+      <thead><tr><th>줄</th><th>건너뛰는 이유</th></tr></thead>
+      <tbody>
+        <tr><td>14</td><td>이메일 형식이 맞지 않아요 (seoyeon@example)</td></tr>
+        <tr><td>37</td><td>이름, 이메일, 휴대폰, 외부 ID가 모두 비어 있어요</td></tr>
+        <tr><td>52</td><td>휴대폰 번호 자리 수가 맞지 않아요 (010-123-45)</td></tr>
+      </tbody>
+    </table>
+    <a class="ip-more" href="#">건너뛸 줄 8개를 CSV로 받기</a>
+    <p class="ip-note">고객에게 받은 동의 범위 안의 연락처만 올려 주세요. 가져온 고객에게는 알림을 보내지 않아요.</p>
+    <div class="ip-acts"><button type="button" class="btn outline">취소</button><button type="button" class="btn">120명 가져오기</button></div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
