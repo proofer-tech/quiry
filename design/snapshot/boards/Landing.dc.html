@@ -287,7 +287,8 @@ body{margin:0}
 .typing span{width:8px;height:8px;border-radius:50%;background:var(--sub);animation:qdot 1s infinite var(--ease-io)}
 .typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
 @keyframes qdot{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
-.gbtn{display:flex;align-items:center;justify-content:center;height:40px;margin-top:12px;border-radius:10px;background:var(--th-sel,var(--p));color:#fff;font-size:14px;font-weight:700;transition:background .25s var(--ease-out)}
+.gbtn svg{width:18px;height:18px;flex:none}
+.gbtn{display:flex;align-items:center;gap:6px;width:max-content;height:40px;margin:12px 0 0 auto;padding:0 16px 0 12px;border-radius:999px;background:var(--th-sel,var(--p));color:#fff;font-size:14px;font-weight:700;transition:background .25s var(--ease-out)}
 .themes .la.sm{cursor:pointer;transition:transform .2s var(--ease-out)}
 .themes .la.sm:hover,.themes .la.sm.sel{transform:translateY(-3px);box-shadow:0 0 0 3px #fff,0 10px 24px -10px rgba(20,30,80,.45)}
 .code .copy.done{background:var(--c-mint)}
@@ -527,7 +528,7 @@ body{margin:0}
         <div class="greet">
           <div class="gh"><img src="/_blob/90e22116ed7319f3cdc05c61b3dd051a" alt=""><span><b>프루퍼</b><span>운영 중 · 평일 10:00-19:00</span></span></div>
           <p class="gb">안녕하세요. 견적이나 일정 문의를 남겨 주시면 영업일 안에 답해 드려요.</p>
-          <span class="gbtn" aria-hidden="true">새 문의하기</span>
+          <span class="gbtn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>새 문의</span>
         </div>
         <div class="themes" aria-label="테마 색">
           <span class="la sm" style="--th:var(--p)"><svg viewBox="-12.2 96.3 276.5 276.5" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216"></path></svg></span>

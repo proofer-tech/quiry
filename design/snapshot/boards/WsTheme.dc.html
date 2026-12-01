@@ -131,6 +131,9 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 .wpm{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:4px 16px 16px}
 .wcard{background:#fff;border:1px solid var(--line);border-radius:12px}
 .wpn{display:flex;height:60px;flex:none;background:#fff;border-top:1px solid var(--line)}
+.wfab{position:absolute;right:16px;bottom:76px;z-index:2;display:inline-flex;align-items:center;gap:6px;height:48px;padding:0 18px 0 14px;border-radius:999px;background:var(--p);color:var(--on);font-size:14px;box-shadow:0 6px 20px rgba(11,16,32,.18)}
+.wfab:hover{background:var(--ph)}
+.wfab svg{width:20px;height:20px;flex:none}
 .wpn a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px}
 .wl{position:absolute;z-index:4;display:grid;place-items:center;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:var(--p);color:var(--on);cursor:grab}
 .wl.is-drag{cursor:grabbing;box-shadow:0 10px 22px -10px rgba(52,79,224,.85),var(--pop)}
@@ -283,7 +286,6 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
           <span style="align-self: center; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--p);" aria-label="읽지 않음"></span>
         </a>
       </div>
-      <a class="btn" href="#" style="height: 44px; width: 100%;">새 문의하기</a>
       <div class="wcard" style="padding: 6px;">
         <span style="display: block; padding: 10px 12px 6px; font-size: 12px; font-weight: 400; color: var(--sub);">알림 받을 연락처</span>
         <span style="display: flex; align-items: center; gap: 12px; padding: 6px 12px 10px;">
@@ -293,6 +295,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
         </span>
       </div>
     </div>
+    <a class="wfab" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 문의</a>
     <nav class="wpn" aria-label="위젯 메뉴">
       <a href="#" aria-current="page" style="color: var(--p); font-weight: 400;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</a>
       <a href="#" style="color: var(--sub);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>내 문의</a>
