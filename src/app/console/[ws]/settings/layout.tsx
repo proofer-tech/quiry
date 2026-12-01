@@ -46,7 +46,7 @@ export default async function SettingsLayout({ children, params }: { children: R
       <SettingsNav base={`/console/${ws}/settings`} groups={groups} title={T("settings.nav.title")} ariaLabel={T("settings.nav.ariaLabel")} />
       <main className="q-settings"><div className="wrap">{children}
         {/* 767 이하에서만 보이는 로그아웃(계정 메뉴의 로그아웃과 같은 동작) */}
-        <form action="/auth/logout" method="post" className="q-logout-m"><button className="q-btn outline">{T("console.shell.logout")}</button></form>
+        <form action="/auth/logout" method="post" className="q-logout-m"><button className="q-btn ghost" style={{ color: "var(--q-ink-sub)" }}>{T("console.shell.logout")}</button></form>
       </div></main>
     </div>
   );

@@ -71,7 +71,7 @@ export default async function Members({ params, searchParams }: { params: Promis
       await db().from("memberships").delete().eq("workspace_id", c.workspace.id).eq("account_id", id);
       await audit(c, "member.removed", "account", id);
     } else if (status === "suspended" || status === "active") {
-      await db().from("memberships").update({ status }).eq("workspace_id", c.workspace.id).eq("account_id", id);
+      await db().from("memberships").update({ status }).eq("workspace_id", c.workspace.id).eq("account_id", id).neq("status", "withdrawn"); // 탈퇴 예약 멤버는 되살리지 않는다(restore-account.ts 만)
       await audit(c, status === "suspended" ? "member.suspended" : "member.reactivated", "account", id);
     }
     done(ws, "members");
