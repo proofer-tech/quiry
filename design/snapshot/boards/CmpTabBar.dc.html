@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 위젯과 앱 아래 탭 바</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sc-host[data-sc-name="CmpTabBar"]:not(#dc-root>*){display:contents}
+.ctb{box-sizing:border-box;display:flex;flex:none;width:100%;height:calc(60px + var(--q-safe-bottom,0px));padding-bottom:var(--q-safe-bottom,0px);background:var(--q-surface,#fff);border-top:1px solid var(--q-line,#E9EBF2);font-family:var(--q-font,"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif);-webkit-font-smoothing:antialiased;word-break:keep-all}
+.ctb a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--q-ink-sub,#5B6172);font-size:var(--q-fs-meta,12px);line-height:1.4;text-decoration:none}
+.ctb a[aria-current="page"]{color:var(--q-primary,#344FE0)}
+.ctb a:focus-visible{outline:2px solid var(--q-primary,#344FE0);outline-offset:-4px}
+.ctb .ic{position:relative;display:inline-flex}
+.ctb svg{width:22px;height:22px}
+.ctb.app svg{width:24px;height:24px}
+.ctb-dot{position:absolute;top:-1px;right:-3px;width:8px;height:8px;border-radius:50%;background:var(--q-primary,#344FE0);box-shadow:0 0 0 2px var(--q-surface,#fff)}
+.ctb-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</helmet>
+<nav class="ctb {{ kind }}" aria-label="{{ label }}" aria-hidden="{{ hidden }}">
+  <sc-for list="{{ items }}" as="it" hint-placeholder-count="2"><a href="{{ it.href }}" aria-current="{{ it.cur }}" tabindex="{{ tabindex }}"><span class="ic"><sc-if value="{{ it.i_home }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></sc-if><sc-if value="{{ it.i_chat }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></sc-if><sc-if value="{{ it.i_inbox }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg></sc-if><sc-if value="{{ it.i_grid }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></sc-if><sc-if value="{{ it.i_user }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></sc-if><sc-if value="{{ it.dot }}" hint-placeholder-val="{{ false }}"><span class="ctb-dot"></span></sc-if></span>{{ it.text }}<sc-if value="{{ it.dot }}" hint-placeholder-val="{{ false }}"><span class="ctb-sr">, 새 답변 있음</span></sc-if></a></sc-for>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"enum","options":["widget","app"],"default":"widget"},"current":{"editor":"enum","options":["home","list","inbox","services","me","none"],"default":"home"},"dot":{"editor":"enum","options":["none","list","inbox"],"default":"none"},"decorative":{"editor":"boolean","default":false},"homeHref":{"editor":null},"listHref":{"editor":null},"$preview":{"width":390,"height":60}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const kind = this.props.kind ?? 'widget';
+    const cur = this.props.current ?? (kind === 'app' ? 'inbox' : 'home');
+    const dot = this.props.dot ?? 'none';
+    const deco = this.props.decorative ?? false;
+    const defs = kind === 'app'
+      ? [['inbox', 'MobileHome.dc.html', '문의함', 'inbox'], ['services', 'MobileServices.dc.html', '서비스', 'grid'], ['me', 'MobileMe.dc.html', '내 정보', 'user']]
+      : [['home', this.props.homeHref ?? 'Main.dc.html', '홈', 'home'], ['list', this.props.listHref ?? 'WidgetList.dc.html', '내 문의', 'chat']];
+    const items = defs.map(([k, href, text, icon]) => {
+      const o = { href, text, cur: cur === k ? 'page' : undefined, dot: dot === k };
+      ['home', 'chat', 'inbox', 'grid', 'user'].forEach((n) => { o['i_' + n] = icon === n; });
+      return o;
+    });
+    return { kind, items, label: kind === 'app' ? '앱 메뉴' : '위젯 메뉴', hidden: deco ? 'true' : undefined, tabindex: deco ? '-1' : undefined };
+  }
+}
+</script>
+</body>
+</html>

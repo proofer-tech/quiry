@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 매뉴얼 목차</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sc-host[data-sc-name="CmpManualToc"]:not(#dc-root>*){display:contents}
+.cmt{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow-y:auto;font-size:14px;line-height:1.5;color:var(--ink,#0B1020);font-family:var(--font-kr,"LINESeedKR"),"LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
+.cmt a{text-decoration:none}
+.cmt .menu{display:none}
+.cmt .grp{margin-top:20px}
+.cmt .grp p{margin:0;padding:0 10px 6px;font-size:13px;color:var(--sub,#5B6172)}
+.cmt .ni{display:block;padding:6px 10px;border-radius:8px;color:var(--sub,#5B6172)}
+.cmt .ni:hover{background:var(--soft,#F6F7FA);color:var(--ink,#0B1020)}
+.cmt .ni[aria-current]{background:var(--ps,#EEF2FF);color:var(--p,#344FE0)}
+.cmt a:focus-visible,.cmt summary:focus-visible{outline:2px solid var(--p,#344FE0);outline-offset:2px;border-radius:4px}
+@media (min-width:320px) and (max-width:960px){
+  .cmt{position:static;max-height:none}
+  .cmt .full{display:none}
+  .cmt .menu{display:block;border:1px solid var(--line,#E9EBF2);border-radius:12px;padding:0 6px}
+  .cmt .menu[open]{padding-bottom:10px}
+  .cmt summary{display:flex;align-items:center;min-height:44px;padding:0 10px;font-weight:700;cursor:pointer}
+  .cmt .ni{padding:10px}
+}
+</style>
+</helmet>
+<nav class="cmt" aria-label="매뉴얼 목차"><details class="menu"><summary>목차</summary><a class="ni" href="Manual.dc.html" aria-current="{{ cur.index }}">quiry 매뉴얼</a><div class="grp"><p>시작하기</p><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.about }}">quiry에 대하여</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.login }}">로그인하기</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.install }}">위젯 설치하기</a><a class="ni" href="ManualChapterMigrate.dc.html" aria-current="{{ cur.migrate }}">채널톡에서 옮겨 오기</a></div><div class="grp"><p>문의에 답하기</p><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.inbox }}">받은 문의</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.contacts }}">고객</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.mynoti }}">내 알림</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.customer }}">고객이 보는 화면</a></div><div class="grp"><p>설정하기</p><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.values }}">워크스페이스 값과 사이트 값</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.general }}">기본</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.theme }}">디자인</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.conversation }}">새 대화</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.notifications }}">알림</a></div><div class="grp"><p>팀과 연동</p><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.members }}">멤버와 권한 그룹</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.mcp }}">API 토큰과 MCP</a></div><div class="grp"><p>운영</p><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.data }}">약관과 데이터</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.trouble }}">문제가 생겼을 때</a></div></details><div class="full"><a class="ni" href="Manual.dc.html" aria-current="{{ cur.index }}">quiry 매뉴얼</a><div class="grp"><p>시작하기</p><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.about }}">quiry에 대하여</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.login }}">로그인하기</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.install }}">위젯 설치하기</a><a class="ni" href="ManualChapterMigrate.dc.html" aria-current="{{ cur.migrate }}">채널톡에서 옮겨 오기</a></div><div class="grp"><p>문의에 답하기</p><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.inbox }}">받은 문의</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.contacts }}">고객</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.mynoti }}">내 알림</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.customer }}">고객이 보는 화면</a></div><div class="grp"><p>설정하기</p><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.values }}">워크스페이스 값과 사이트 값</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.general }}">기본</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.theme }}">디자인</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.conversation }}">새 대화</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.notifications }}">알림</a></div><div class="grp"><p>팀과 연동</p><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.members }}">멤버와 권한 그룹</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.mcp }}">API 토큰과 MCP</a></div><div class="grp"><p>운영</p><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.data }}">약관과 데이터</a><a class="ni" href="ManualChapter.dc.html" aria-current="{{ cur.trouble }}">문제가 생겼을 때</a></div></div></nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["index", "about", "login", "install", "migrate", "inbox", "contacts", "mynoti", "customer", "values", "general", "theme", "conversation", "notifications", "members", "mcp", "data", "trouble"],"default":"index"},"$preview":{"width":240,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const c = this.props.current ?? 'index';
+    const cur = {};
+    ["index", "about", "login", "install", "migrate", "inbox", "contacts", "mynoti", "customer", "values", "general", "theme", "conversation", "notifications", "members", "mcp", "data", "trouble"].forEach((k) => { cur[k] = c === k ? 'page' : undefined; });
+    return { cur };
+  }
+}
+</script>
+</body>
+</html>

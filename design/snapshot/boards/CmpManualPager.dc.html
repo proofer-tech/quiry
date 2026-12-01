@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 매뉴얼 이전 장, 다음 장</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sc-host[data-sc-name="CmpManualPager"]:not(#dc-root>*){display:contents}
+.cpg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:64px;font-family:var(--font-kr,"LINESeedKR"),"LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
+.cpg a{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line,#E9EBF2);border-radius:12px;font-weight:700;color:var(--ink,#0B1020);text-decoration:none}
+.cpg a:hover{border-color:var(--p,#344FE0);color:var(--p,#344FE0)}
+.cpg a span{font-size:13px;font-weight:400;color:var(--sub,#5B6172)}
+.cpg .nx{text-align:right}
+.cpg a:focus-visible{outline:2px solid var(--p,#344FE0);outline-offset:2px}
+#dc-root>.sc-host[data-sc-name="CmpManualPager"] .cpg{margin:16px}
+@media (min-width:320px) and (max-width:480px){.cpg{grid-template-columns:minmax(0,1fr)}.cpg>span{display:none}.cpg .nx{text-align:left}}
+</style>
+</helmet>
+<nav class="cpg" aria-label="{{ label }}">
+  <sc-if value="{{ hasPrev }}" hint-placeholder-val="{{ true }}"><a href="{{ prevHref }}"><span>{{ prevWord }}</span>{{ prevText }}</a></sc-if>
+  <sc-if value="{{ noPrev }}" hint-placeholder-val="{{ false }}"><span></span></sc-if>
+  <sc-if value="{{ hasNext }}" hint-placeholder-val="{{ true }}"><a class="nx" href="{{ nextHref }}"><span>{{ nextWord }}</span>{{ nextText }}</a></sc-if>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lang":{"editor":"enum","options":["ko","en"],"default":"ko"},"prevText":{"editor":"text","default":""},"prevHref":{"editor":null},"nextText":{"editor":"text","default":"quiry에 대하여"},"nextHref":{"editor":null},"$preview":{"width":760,"height":110}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const en = (this.props.lang ?? 'ko') === 'en';
+    const prevText = this.props.prevText ?? '';
+    const nextText = this.props.nextText ?? 'quiry에 대하여';
+    return { label: en ? 'Previous and next chapter' : '이전 장과 다음 장', prevWord: en ? 'Previous' : '이전', nextWord: en ? 'Next' : '다음', prevText, nextText, hasPrev: !!prevText, noPrev: !prevText, hasNext: !!nextText, prevHref: this.props.prevHref ?? 'ManualChapter.dc.html', nextHref: this.props.nextHref ?? 'ManualChapter.dc.html' };
+  }
+}
+</script>
+</body>
+</html>

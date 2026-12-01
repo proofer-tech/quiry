@@ -83,15 +83,7 @@ body{margin:0}
 </style>
 </helmet>
 <div class="qw">
-  <header class="qw-top">
-    <div class="qw-brand">
-      <span class="qw-logo" aria-hidden="true">프</span>
-      <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
-        <strong>프루퍼</strong>
-        <span class="qw-status"><span class="qw-dot on"></span>운영 중 · <span class="num">평일 10:00-19:00</span></span>
-      </div>
-    </div>
-  </header>
+  <dc-import name="CmpWidgetHead" close="{{ false }}" hint-size="100%,88px"></dc-import>
 
   <main class="qw-main" aria-hidden="true">
     <section class="qw-card">
@@ -112,11 +104,8 @@ body{margin:0}
     </section>
   </main>
 
-  <a class="qw-fab" href="MobileHomeNew.dc.html" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 문의</a>
-  <nav class="qw-nav" aria-hidden="true">
-    <a href="MobileHome.dc.html" aria-current="page" tabindex="-1"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>홈</a>
-    <a href="MobileList.dc.html" tabindex="-1"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><span class="qw-dot new"></span></span>내 문의</a>
-  </nav>
+  <dc-import name="CmpNewFab" href="MobileHomeNew.dc.html" decorative="{{ true }}" hint-size="120px,48px"></dc-import>
+  <dc-import name="CmpTabBar" kind="widget" current="home" dot="list" decorative="{{ true }}" home-href="MobileHome.dc.html" list-href="MobileList.dc.html" hint-size="100%,60px"></dc-import>
 
   <div class="qw-scrim"></div>
   <section class="qw-sheet" role="dialog" aria-modal="true" aria-labelledby="ins-title">
