@@ -426,6 +426,7 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 .q-btn.block { width: 100%; justify-content: center; }
 .q-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(11, 16, 32, .4); }
 .q-dialog { position: fixed; z-index: 41; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100% - 32px)); display: flex; flex-direction: column; gap: 16px; padding: 20px 24px 24px; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); box-shadow: var(--q-shadow-pop); }
+dialog.q-dialog:not([open]) { display: none; }
 .q-dialog-grab { display: none; width: 36px; height: 4px; margin: 0 auto -4px; border-radius: 2px; background: var(--q-line); }
 .q-dialog-head { display: flex; align-items: center; gap: 8px; }
 .q-dialog-head h2 { flex: 1; font-size: 20px; }
