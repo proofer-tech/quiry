@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>공유 미리보기 이미지 (og)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.og{--p:#344FE0;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--page:#F1F2F6;
+  box-sizing:border-box;width:1360px;padding:40px;display:flex;flex-direction:column;gap:24px;background:var(--page);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:15px;line-height:1.55;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.og *{box-sizing:border-box}
+.og p{margin:0}
+.hd{display:flex;flex-direction:column;gap:4px}
+.hd b{font-size:20px;font-weight:700}
+.hd span{color:var(--sub)}
+.frame{width:1280px;height:640px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.frame img{display:block;width:1280px;height:640px}
+.spec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.spec div{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:14px;color:var(--sub)}
+.spec b{font-size:14px;font-weight:700;color:var(--ink)}
+.spec code{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--ink)}
+</style>
+</helmet>
+<div class="og">
+  <div class="hd">
+    <b>공유 미리보기 이미지 (og:image)</b>
+    <span>링크를 LinkedIn, 카카오톡, 슬랙에 붙이면 뜨는 카드. 모든 공개 페이지가 같은 이미지를 쓴다.</span>
+  </div>
+  <div class="frame"><img src="/_blob/70d8f0127e31e714a598db1a99389b54" alt="quiry 공유 미리보기: 바이브 코더들을 위한 고객센터" width="1280" height="640"></div>
+  <div class="spec">
+    <div><b>파일</b><code>public/og.png</code>1280 x 640 PNG. 주소는 src/lib/seo.ts OG_IMAGE</div>
+    <div><b>바꿀 때</b>og.png 를 바꾸면 OG_IMAGE 주소의 <code>?v=</code> 값을 올린다. LinkedIn 은 이미지를 주소로 캐시한다(지금 v=20261201)</div>
+    <div><b>문구와 글꼴</b>"바이브 코더들을 위한 고객센터", 부제 "위젯과 운영 콘솔, 알림, MCP까지 한곳에서". LINE Seed KR. 오른쪽 버튼은 quiry 끈 로고(파랑 원)</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
