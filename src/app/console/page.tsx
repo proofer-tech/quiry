@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
-import { isLocale, t, tn } from "@/lib/i18n";
+import { isLocale, t, tn, type Locale } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
 import { currentUser } from "@/lib/console-auth";
 import { avatarView } from "@/lib/avatar";
@@ -9,6 +9,10 @@ import { db, rpc } from "@/lib/db";
 import { keepCandidates } from "@/lib/keep-free";
 import { ExportButton } from "@/components/console/ExportButton";
 import { keepWorkspaceAction } from "./actions";
+import KeepSubmit from "./keep-submit";
+
+// 조사 로/으로: 받침 없음 또는 ㄹ 받침이면 로, 그 밖의 한글은 으로, 한글이 아니면 (으)로
+const ro = (n: string, L: Locale) => { const c = n.trim().codePointAt(n.trim().length - 1) ?? 0; const j = (c - 0xac00) % 28; return t(L, c < 0xac00 || c > 0xd7a3 ? "console.keep.ro.any" : j === 0 || j === 8 ? "console.keep.ro.a" : "console.keep.ro.b"); };
 import Inquiry from "./Inquiry";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import { baseUrl } from "@/lib/base-url";
@@ -111,7 +115,7 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
           <div className="lockinfo"><b>{t(locale, "console.keep.lockTitle")}</b>
             <ul>{[1, 2, 3, 4].map((n) => <li key={n}>{CHECK}<span>{t(locale, `console.keep.lock${n}`)}</span></li>)}</ul>
           </div>
-          <button className="btn go">{t(locale, "console.keep.submit")}</button>
+          <KeepSubmit initial={info[0].w.slug} labels={Object.fromEntries(info.map(({ w }) => [w.slug, t(locale, "console.keep.submit", { name: w.name, ro: ro(w.name, locale) })]))} />
         </form>
         <p className="foot mt">{t(locale, "console.keep.partner")} <Inquiry label={t(locale, "console.keep.inquiry")} spot="downgrade_pick" /></p>
       </main>,
