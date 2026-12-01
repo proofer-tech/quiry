@@ -195,7 +195,7 @@ select.q-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor
 .q-icon-btn{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;border:0;border-radius:var(--q-radius-control);background:transparent;color:var(--q-ink);cursor:pointer;transition:background-color var(--q-duration)}
 .q-icon-btn:hover{background:var(--q-surface-soft)}
 .q-icon-btn svg{width:20px;height:20px}
-.q-back,.q-info-btn,.q-sub-head,.q-sub-head .ic-back{display:none}
+.q-back,.q-sub-head,.q-sub-head .ic-back{display:none}
 .q-notice{display:flex;gap:12px;align-items:flex-start;padding:12px 8px 12px 14px;border:var(--q-line-w) solid var(--q-line);border-radius:var(--q-radius-card);background:var(--q-surface-soft)}
 .q-notice>svg{flex:none;width:20px;height:20px;margin-top:2px;color:var(--q-primary)}
 .q-notice-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -220,7 +220,6 @@ select.q-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor
 @media (max-width:1199px){
   .qc{grid-template-rows:minmax(0,1fr);height:100vh;min-height:0}
   .qc-main{height:auto;min-height:0}
-  .q-info-btn{display:inline-grid}
   .q-inbox{position:relative}
   .qc[data-view="info"] .q-inbox>.q-panel-card{display:flex;position:absolute;z-index:10;top:0;right:0;bottom:0;width:360px;box-shadow:var(--q-shadow-pop)}
   .qc[data-view="info"] .q-panel{flex:1}
@@ -269,12 +268,11 @@ select.q-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor
   .q-list-head .q-tab{height:44px}
   .q-conv{flex:1}
   .q-back{display:inline-grid;margin-left:-4px}
-  .q-back,.q-info-btn{width:44px;height:44px}
+  .q-back{width:44px;height:44px}
   .q-conv-head{gap:8px 4px;min-height:56px;padding:6px 8px 10px}
   .q-conv-title{flex:1;flex-direction:column;align-items:flex-start;gap:0}
   .q-conv-title h2{max-width:100%;line-height:1.3}
   .q-conv-title .q-chip{height:auto;padding:0;background:none}
-  .q-conv-head .q-info-btn{margin-left:0}
   .q-conv-head .acts{order:3;flex:1 0 100%;margin-left:0;gap:8px;padding:0 4px}
   .q-conv-head .acts .q-menu{margin-left:0}
   .q-asg{flex:1;min-width:0;height:40px;padding:0 10px 0 6px;box-shadow:inset 0 0 0 var(--q-line-w) var(--q-line-input)}
@@ -311,6 +309,16 @@ select.q-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor
 .q-btn[aria-disabled="true"]{opacity:.5;cursor:default}
 .q-send-wrap{position:relative;display:inline-flex}
 .q-tip{position:absolute;right:0;bottom:calc(100% + 8px);padding:6px 10px;border-radius:6px;background:#0B1020;color:#fff;font-size:12px;line-height:1.4;white-space:nowrap;box-shadow:0 6px 18px -8px rgba(20,30,80,.45)}
+
+a.q-conv-title{color:inherit;text-decoration:none;pointer-events:none}
+.q-conv-name{display:flex;align-items:center;gap:2px;min-width:0;max-width:100%}
+.q-conv-more{display:none;flex:none;width:16px;height:16px;color:var(--q-ink-sub,#5B6172)}
+@media (max-width:1199px){
+  a.q-conv-title{pointer-events:auto;cursor:pointer;border-radius:8px}
+  a.q-conv-title:hover h2{text-decoration:underline}
+  a.q-conv-title:focus-visible{outline:2px solid var(--q-primary,#344FE0);outline-offset:2px}
+  .q-conv-more{display:inline-block}
+}
 </style>
 </helmet>
 <div class="qc" data-view="{{view}}">
@@ -386,11 +394,10 @@ select.q-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor
         <section class="q-conv" aria-label="문의">
           <header class="q-conv-head">
             <a class="q-icon-btn q-back" href="{{listHref}}" aria-label="문의 목록으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
-            <div class="q-conv-title">
-              <h2>김서연</h2>
+            <a class="q-conv-title" href="{{infoHref}}" aria-label="김서연, 고객 정보 보기">
+              <span class="q-conv-name"><h2>김서연</h2><svg class="q-conv-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
               <span class="q-chip success dot">이메일 확인됨</span>
-            </div>
-            <a class="q-icon-btn q-info-btn" href="{{infoHref}}" aria-label="고객 정보"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg></a>
+            </a>
             <span class="acts">
               <button type="button" class="q-asg" aria-haspopup="listbox" aria-label="담당자 이지원, 바꾸기"><span class="q-av" aria-hidden="true" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span>이지원</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
               <details class="q-menu">
