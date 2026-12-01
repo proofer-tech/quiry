@@ -6,6 +6,16 @@ import { baseUrl } from "./base-url";
 
 // 한도에 도달한 워크스페이스 소유자에게 안내 메일을 보낸다. 큐 잡은 DB 트리거가 한 번만 넣는다(contacts_plan_notify).
 export async function runContactLimitJob(j: Record<string, unknown>) {
+  // 중복 방지: mailed_at 을 먼저 선점한 쪽만 보낸다. 보내기 실패하면 되돌려 재시도가 다시 보내게 한다.
+  const claimed = must(await db().from("workspaces").update({ contact_limit_mailed_at: new Date().toISOString() }).eq("id", String(j.workspace_id)).is("contact_limit_mailed_at", null).select("id")) as { id: string }[];
+  if (!claimed.length) return;
+  try { await sendLimitMail(j); } catch (e) {
+    await db().from("workspaces").update({ contact_limit_mailed_at: null }).eq("id", String(j.workspace_id));
+    throw e;
+  }
+}
+
+async function sendLimitMail(j: Record<string, unknown>) {
   const ws = must(await db().from("workspaces").select("id,slug,name,owner_account_id,theme").eq("id", String(j.workspace_id)).maybeSingle()) as
     { id: string; slug: string; name: string; owner_account_id: string | null; theme: { logo?: { light?: string | null } } } | null;
   if (!ws?.owner_account_id) return;

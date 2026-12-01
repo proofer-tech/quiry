@@ -9,4 +9,7 @@ registerEvent({ name: "operator-notify", on: ["conversation.opened", "message.cr
 registerEvent({ name: "contact-notify", on: ["message.created"], handle: async (e) => { await onContactEvent(e); } });
 registerJob({ kind: "operator_notify", handle: async (j) => { await runOperatorJob(j); } });
 registerJob({ kind: "contact_notify", handle: async (j) => { await runContactJob(j); } });
+// 한도 도달 알림: workspace.contact_limit_reached 이벤트에서 보낸다. 같은 이벤트가 두 번 와도 mailed_at 선점으로 한 번만 보낸다.
+registerEvent({ name: "contact-limit-notify", on: ["workspace.contact_limit_reached"], handle: async (e) => { await runContactLimitJob({ workspace_id: e.workspace_id }); } });
+// 이전 배포가 jobs 큐에 넣은 잡이 남아 있을 수 있어 소비자를 유지한다.
 registerJob({ kind: "contact_limit", handle: async (j) => { await runContactLimitJob(j); } });
