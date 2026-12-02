@@ -977,6 +977,12 @@ img.q-wl { background: var(--q-surface); }
 /* 사이트 기본 탭 응대 표시: 누구로 응대할지 고른 값에 맞는 미리보기만 보인다(저장 전에도) */
 form:has(input[name="responder"][value="site"]:checked) .q-by-ws,
 form:has(input[name="responder"][value="workspace"]:checked) .q-by-site { display: none; }
+/* 보이는 이름 라디오는 보이는 사진 미리보기의 이름을, 보이는 사진 라디오는 보이는 이름 미리보기의 그림을 따라가게 한다 */
+form:has(input[name="agent_name"]:not([value="company"]):checked) .q-pnm-company,
+form:has(input[name="agent_name"]:not([value="company_name"]):checked) .q-pnm-company_name,
+form:has(input[name="agent_name"]:not([value="name"]):checked) .q-pnm-name,
+form:has(input[name="agent_avatar"]:not([value="logo"]):checked) .q-pav-logo,
+form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member { display: none; }
 
 /* 767 이하 터치 대상 44px 와 입력 16px (iOS 포커스 확대 방지). 1200 이상은 그대로 */
 @media (max-width: 767px) {
@@ -1076,3 +1082,9 @@ form:has(input[name="responder"][value="workspace"]:checked) .q-by-site { displa
 .q-closed-note { margin: 0 0 8px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
 .q-tipwrap { position: relative; display: inline-flex; }
 .q-tip { position: absolute; bottom: calc(100% + 6px); right: 0; padding: 6px 10px; white-space: nowrap; font-size: var(--q-fs-meta); color: var(--q-on-primary); background: var(--q-ink); border-radius: var(--q-radius-control); pointer-events: none; }
+
+/* 운영자 이름 칸: 점선 밑줄, 올리거나 초점을 주면 보낸 사람 툴팁 */
+.q-who { position: relative; display: inline-flex; cursor: default; }
+.q-who > b { color: var(--q-ink); border-bottom: 1px dotted var(--q-line-input); }
+.q-who .tt { position: absolute; z-index: 5; bottom: calc(100% + 6px); right: 0; white-space: nowrap; padding: 6px 10px; border-radius: 8px; background: #0B1020; color: #fff; font-size: 12px; line-height: 1.4; opacity: 0; pointer-events: none; transition: opacity 120ms; }
+.q-who:hover .tt, .q-who:focus-within .tt { opacity: 1; }

@@ -46,6 +46,10 @@ function snoozeUntil(h: number) {
 const imagesOf = (m: { attachments?: Attachment[] }) => (m.attachments ?? []).filter((a): a is ImgAtt => a.type === "image" && !!a.url);
 const filesOf = (m: { attachments?: Attachment[] }) => (m.attachments ?? []).filter((a): a is Extract<Attachment, { type: "file" }> => a.type === "file" && !!a.url);
 
+function Who({ id, name, tip }: { id: string; name: string; tip: string }) {
+  return <span className="q-who" tabIndex={0} aria-describedby={id}><b>{name}</b><span className="tt" role="tooltip" id={id}>{tip}</span></span>;
+}
+
 export default function ConversationView({ ws, locale, detail, members, me, perms, backHref, infoHref }: { ws: string; locale: Locale; backHref: string; infoHref: string; detail: Detail; members: Member[]; me: string; perms: Perms }) {
   const router = useRouter();
   const t = (key: string, vars?: Record<string, string | number>) => tr(locale, key, vars);
@@ -72,6 +76,12 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
   const peers = useTypingPeers((e) => e.conversation_id === c.id && !(e.who === "operator" && e.account_id === me));
   const customerTyping = peers.some((e) => e.who === "contact");
   const coTyper = peers.find((e) => e.who === "operator");
+  // 운영자 이름 칸의 툴팁: 실제로 보낸 멤버(API 토큰이면 토큰 이름과 만든 멤버). 멤버가 지워졌으면 지운 멤버로
+  const tipOf = (m: Msg) => {
+    const mem = members.find((x) => x.id === m.sender_account_id), n = mem ? mem.name ?? mem.email : "";
+    if (m.sender_token_name) return mem ? t("console.conversation.tipToken", { token: m.sender_token_name, name: n }) : t("console.conversation.tipTokenDeleted", { token: m.sender_token_name });
+    return mem ? t("console.conversation.tipHuman", { name: n, i: locale === "ko" && /[가-힣]/.test(n.slice(-1)) && (n.charCodeAt(n.length - 1) - 0xac00) % 28 === 0 ? "가" : "이" }) : t("console.conversation.tipDeleted");
+  };
   const nameOf = (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? t("console.common.memberFallback"); };
 
   // 열면 읽음 처리, 보는 동안 20초마다 접속 신호
@@ -255,7 +265,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
             <div key={it.key} className={`q-msg${op ? " me" : ""}${waiting ? " pending" : ""}${stick.fresh.has(it.key) ? " in" : ""}`}>
               {!op && <Avatar who={detail.contact ?? {}} label={who} />}
               <div className="q-msg-body">
-                <div className="q-msg-meta"><b>{op ? (first.ai && first.sender_view?.name ? first.sender_view.name : nameOf(first.sender_account_id)) : who}</b>{op && first.ai && <span className="q-ai">{t("common.aiReply")}</span>}<time dateTime={first.created_at} title={fmtFull(first.created_at, locale)}>{fmtTime(first.created_at, locale)}</time></div>
+                <div className="q-msg-meta">{op ? <Who id={`tt-${it.key}`} name={first.sender_view?.name ?? nameOf(first.sender_account_id)} tip={tipOf(first)} /> : <b>{who}</b>}{op && first.ai && <span className="q-ai">{t("common.aiReply")}</span>}<time dateTime={first.created_at} title={fmtFull(first.created_at, locale)}>{fmtTime(first.created_at, locale)}</time></div>
                 <div className="q-bubbles">
                   {it.msgs.map((m) => { const fq = faqOf(m), lk = linkOf(m), imgs = imagesOf(m), files = filesOf(m); return <div key={m.rk} className="q-bubble" title={fmtFull(m.created_at, locale)}>{!bodyIsSummary(m) && linkify(m.body)}{fq && <><br /><span className="q-chip">{t("widget.chat.faqTag")}</span> {fq.a}</>}{lk && <LinkCard l={lk} p="q" />}{imgs.length > 0 && <div className="q-att-imgs">{imgs.map((a) => <button key={a.path} type="button" className="q-att-img" aria-label={t("console.att.open", { name: a.name })} onClick={(e) => setLb({ list: imgs, i: imgs.indexOf(a), from: e.currentTarget })}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={a.url} alt={a.name} width={a.width} height={a.height} loading="lazy" /></button>)}</div>}{files.map((a) => <a key={a.path} className="q-att-file" href={a.url} download={a.name} target="_blank" rel="noopener noreferrer"><b>{a.name}</b><small>{fmtSize(a.size)}</small></a>)}</div>; })}
                 </div>

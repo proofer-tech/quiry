@@ -170,7 +170,7 @@ export default async function SiteBasic({ params, searchParams }: { params: Prom
                 <span>{T("settings.site.basic.agentName")}</span>
                 <div className="q-nopts" role="radiogroup" aria-label={T("settings.site.basic.agentNameAria")}>
                   {NAMES.map(([v, l, nm]) => (
-                    <label key={v} className="q-nopt"><span className="nt"><input type="radio" name="agent_name" value={v} defaultChecked={w.agent_display === v} />{l}</span>{BOTH.map(([c, src]) => <Pv key={c} cls={c} nm={nm(src.name)} logoAv={w.agent_avatar === "logo"} src={src} />)}</label>
+                    <label key={v} className="q-nopt"><span className="nt"><input type="radio" name="agent_name" value={v} defaultChecked={w.agent_display === v} />{l}</span>{BOTH.flatMap(([c, src]) => (["logo", "member"] as const).map((av) => <Pv key={c + av} cls={`${c} q-pav-${av}`} nm={nm(src.name)} logoAv={av === "logo"} src={src} />))}</label>
                   ))}
                 </div>
               </div>
@@ -178,7 +178,7 @@ export default async function SiteBasic({ params, searchParams }: { params: Prom
                 <span>{T("settings.site.basic.agentAvatar")}</span>
                 <div className="q-nopts" role="radiogroup" aria-label={T("settings.site.basic.agentAvatarAria")}>
                   {([["logo", <><span className="q-by-site">{T("settings.site.basic.avatarSite")}</span><span className="q-by-ws">{T("settings.site.basic.avatarWorkspace")}</span></>], ["member", T("settings.site.basic.avatarMember")]] as const).map(([v, l]) => (
-                    <label key={v} className="q-nopt"><span className="nt"><input type="radio" name="agent_avatar" value={v} defaultChecked={w.agent_avatar === v} />{l}</span>{BOTH.map(([c, src]) => <Pv key={c} cls={c} nm={me} logoAv={v === "logo"} src={src} />)}</label>
+                    <label key={v} className="q-nopt"><span className="nt"><input type="radio" name="agent_avatar" value={v} defaultChecked={w.agent_avatar === v} />{l}</span>{BOTH.flatMap(([c, src]) => NAMES.map(([n, , nm]) => <Pv key={c + n} cls={`${c} q-pnm-${n}`} nm={nm(src.name)} logoAv={v === "logo"} src={src} />))}</label>
                   ))}
                 </div>
               </div>

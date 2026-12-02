@@ -890,6 +890,10 @@ export const ko: Record<string, string> = {
   // src/components/console/ConversationView.tsx:143 | Followed by the time
   "console.conversation.noteHeader": "내부 메모 · {name}",
   "console.conversation.sentByToken": "API 토큰 '{name}'으로 보냄",
+  "console.conversation.tipHuman": "{name}{i} 보냄",
+  "console.conversation.tipDeleted": "지운 멤버가 보냄",
+  "console.conversation.tipToken": "{token} · {name}의 API 토큰",
+  "console.conversation.tipTokenDeleted": "{token} · 지운 멤버의 API 토큰",
   // src/components/console/ConversationView.tsx:23, src/components/console/ConversationView.tsx:139 | Lowercase: inserted mid-sentence into noticeSent. Also the fallback for unknown kinds
   "console.conversation.noticeKind.email": "이메일",
   // src/components/console/ConversationView.tsx:23
@@ -3729,6 +3733,10 @@ export const en: Record<string, string> = {
   "console.conversation.noEarlierMessages": "Earlier messages not available",
   "console.conversation.noteHeader": "Internal note · {name}",
   "console.conversation.sentByToken": "Sent with API token '{name}'",
+  "console.conversation.tipHuman": "Sent by {name}",
+  "console.conversation.tipDeleted": "Sent by a deleted member",
+  "console.conversation.tipToken": "{token} · {name}'s API token",
+  "console.conversation.tipTokenDeleted": "{token} · a deleted member's API token",
   "console.conversation.noticeKind.email": "email",
   "console.conversation.noticeKind.sms": "SMS",
   "console.conversation.noticeKind.webPush": "app push",

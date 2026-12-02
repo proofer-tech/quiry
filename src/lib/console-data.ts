@@ -9,6 +9,7 @@ import { maskIdentity } from "./identity";
 import { accountSiteIds, canSite } from "./site-scope";
 import { t, type Locale } from "./i18n";
 import { baseUrl } from "./base-url";
+import { senderViewOf } from "./reply";
 
 // 콘솔 조회. 쓰기는 하지 않는다(쓰기는 /api/console 의 명령 함수 호출).
 
@@ -177,6 +178,13 @@ export async function conversationDetail(ctx: ConsoleCtx, id: string) {
   if (await isLocked(c.contact_id)) return "locked" as const; // 대화 내용은 서버에서 그리지 않는다
   const messages = await selectMsgs<{ id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments: Attachment[]; created_at: string; client_key?: string | null; ai?: boolean; via?: string | null; sender_view?: { name?: string } | null; sender_token_name?: string | null }>("id,sender_type,sender_account_id,kind,body,attachments,created_at,ai,via,sender_view,sender_token_name",
     (cols) => db().from("messages").select(cols).eq("conversation_id", id).order("created_at"));
+  // 저장된 sender_view 가 없는 옛 운영자 답장은 지금 응대 표시 설정으로 계산한 고객용 이름을 채운다(계정과 토큰이 같으면 한 번만 계산)
+  const legacy = new Map<string, Promise<{ name: string }>>();
+  await Promise.all(messages.filter((m) => m.sender_type === "operator" && m.kind === "message" && !m.sender_view?.name && m.sender_account_id).map(async (m) => {
+    const k = `${m.sender_account_id}|${m.ai ? 1 : 0}|${m.sender_token_name ?? ""}`;
+    if (!legacy.has(k)) legacy.set(k, senderViewOf(ctx.workspace.id, c.widget_id, m.sender_account_id!, m.ai ? { tokenName: m.sender_token_name ?? null } : undefined));
+    m.sender_view = { name: (await legacy.get(k)!).name };
+  }));
   // 비공개 버킷의 image, file 은 서명 주소(10분)를 붙여 내려준다. 이 대화가 속한 워크스페이스 경로만 서명한다
   await Promise.all(messages.flatMap((m) => (m.attachments ?? []).map(async (a) => {
     if ((a.type === "image" || a.type === "file") && attachmentPathOk(a.path, ctx.workspace.id)) a.url = (await signAttachmentUrl(a.path)) ?? undefined;
