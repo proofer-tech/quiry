@@ -619,6 +619,10 @@ dialog.q-dialog:not([open]) { display: none; }
 .q-res-body { flex: 1; overflow: auto; }
 .q-crm-table th { position: sticky; top: 0; z-index: 1; background: var(--q-surface-soft); }
 .q-crm-table td { padding-top: 10px; padding-bottom: 10px; }
+/* 행 전체를 이름 링크가 덮는다(서버 컴포넌트 유지). 잠긴 행도 같은 구조다 */
+.q-crm-table tbody tr { position: relative; cursor: pointer; }
+.q-crm-table .q-who { position: static; }
+.q-crm-table .q-who::after { content: ""; position: absolute; inset: 0; }
 .q-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .q-who-t { display: flex; flex-direction: column; min-width: 0; }
 .q-who-t b { font-size: var(--q-fs-ui); }
@@ -681,7 +685,6 @@ dialog.q-dialog:not([open]) { display: none; }
   .q-crm-table .c-conv { grid-area: 2 / 1; padding-left: 38px; } /* 이름 글자 줄에 맞춘다(아바타 28 + 간격 10) */
   .q-crm-table .c-last { grid-area: 2 / 2; text-align: right; }
   .q-crm-table .c-seen::before, .q-crm-table .c-last::before { content: attr(data-l) " "; color: var(--q-ink-sub); }
-  .q-crm-table .q-who::after { content: ""; position: absolute; inset: 0; }
   .q-crm-table td { font-size: var(--q-fs-meta); }
   .q-crm-table .c-who { font-size: var(--q-fs-ui); }
 }
