@@ -3,7 +3,7 @@ import { contactScope, convScope, isLocked } from "@/lib/console-data";
 import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { db, must, rpc } from "@/lib/db";
 import { siteOp } from "@/lib/site-ops";
-import { linkAttachments } from "@/lib/og";
+import { sendOperatorMessage } from "@/lib/reply";
 import { attachmentSummary, type Attachment } from "@/lib/attachments";
 import { clientAttachments } from "@/lib/attachment-storage";
 import { UploadError } from "@/lib/attachment-rules";
@@ -60,11 +60,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
         const text = str(b.body)?.trim() ?? "";
         const body = text || (files ? attachmentSummary(files) : "");
         if (!conv || !body || !files) return Response.json({ error: "bad_request" }, { status: 400 });
-        const atts: Attachment[] = kind === "note" ? files : [...(await linkAttachments(text)), ...files];
         const ckey = keyOf(b.client_key);
         const dup = ckey ? await savedByKey(ckey, { conversation: conv }) : null;
         if (dup) return Response.json({ conversation_id: conv, message_id: dup.id });
-        const sent = await rpc<{ message_id: string }>("cmd_operator_send", { p_account: ctx.account.id, p_conversation: conv, p_body: body, p_kind: kind, p_attachments: atts });
+        const sent = await sendOperatorMessage({ workspaceId: ctx.workspace.id, conversationId: conv, widgetId: convSite, accountId: ctx.account.id, text, attachments: files, kind, via: "console" });
         if (ckey) await tagKey(sent.message_id, ckey);
         return Response.json(sent);
       }

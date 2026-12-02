@@ -1,6 +1,7 @@
 import "server-only";
 import { db, must, type EventRow } from "../db";
 import { avatarMailUrl, loadMailCtx } from "../mail";
+import { signedView } from "../reply";
 import { customerView, readAgentDisplay } from "../agent-display";
 import { agentSubject, siteSettings } from "../site-view";
 import { pushReply } from "../customer-push";
@@ -102,8 +103,8 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
   // 마지막 읽음 뒤, 그리고 지난번 알림에 이미 담긴 것은 빼고
   const floor = new Date(new Date(conv.created_at).getTime() - 1000).toISOString();
   const since = [conv.contact_last_read_at, st.last_sent_at, floor].filter(Boolean).sort().pop()!;
-  const msgs = must(await db().from("messages").select("body,created_at,sender_account_id").eq("conversation_id", convId)
-    .eq("sender_type", "operator").eq("kind", "message").is("import_id", null).gt("created_at", since).order("created_at")) as { body: string; created_at: string; sender_account_id: string | null }[];
+  const msgs = must(await db().from("messages").select("body,created_at,sender_account_id,ai,sender_view").eq("conversation_id", convId)
+    .eq("sender_type", "operator").eq("kind", "message").is("import_id", null).gt("created_at", since).order("created_at")) as { body: string; created_at: string; sender_account_id: string | null; ai: boolean; sender_view: unknown }[];
   if (!msgs.length) {
     await finishPending("contact_notify_state", convId, now, false);
     return { result: "nothing_to_send" as const };
@@ -143,11 +144,15 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
   const subj = agentSubject({ name: ws.name, theme: wsRow.theme, settings: ws.settings }, site); // 사이트면 사이트 이름과 파비콘, 워크스페이스면 워크스페이스 이름과 로고
   const brandName = subj.theme.name, brandLogo = (subj.theme.logo.light as string | null) ?? null;
   const logoMode = readAgentDisplay(subj.settings).avatar === "logo";
-  const replies = msgs.map((m) => {
+  const replies = await Promise.all(msgs.map(async (m) => {
+    // 보낸 때 이름과 사진을 저장해 둔 메시지는 그 값으로(AI 답변은 로고라 사진 주소를 그대로 쓴다). 옛 메시지는 지금 값으로 계산
+    const sv = await signedView(m.sender_view);
+    // 멤버 사진 방식은 서명 주소가 메일 안에서 만료되므로 공개 사진 주소를 쓴다(메일은 보낸 직후라 사진이 달라질 틈이 거의 없다)
+    if (sv) return { name: sv.name, at: m.created_at, body: m.body.slice(0, 1000), letter: sv.letter, avatar: sv.letter || !m.sender_account_id ? sv.avatar : avatarMailUrl(m.sender_account_id), ai: m.ai };
     const acc = accs.find((a) => a.id === m.sender_account_id) ?? null;
     const x = customerView(subj, acc);
-    return { name: x.name, at: m.created_at, body: m.body.slice(0, 1000), letter: x.letter, avatar: logoMode ? x.avatar : acc ? avatarMailUrl(acc.id) : null };
-  });
+    return { name: x.name, at: m.created_at, body: m.body.slice(0, 1000), letter: x.letter, avatar: logoMode ? x.avatar : acc ? avatarMailUrl(acc.id) : null, ai: false };
+  }));
   const { row, created } = await createNotification({
     workspace_id: ws.id, type: "message.from_operator", audience: "contact", conversation_id: convId,
     recipient_account_id: null, recipient_contact_id: conv.contact_id,

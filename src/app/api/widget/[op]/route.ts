@@ -1,4 +1,5 @@
 import { customerView } from "@/lib/agent-display";
+import { signedView } from "@/lib/reply";
 import { signAvatar } from "@/lib/avatar-sign";
 import type { AvatarFields } from "@/lib/avatar";
 import { after } from "next/server";
@@ -30,19 +31,20 @@ const str = (v: unknown, max = 500) => (typeof v === "string" ? v.slice(0, max) 
 async function withTitles(v: Visitor, convs: Record<string, unknown>[]) {
   const ids = convs.map((c) => c.id as string);
   if (!ids.length) return convs;
-  const { data: rows } = await db().from("messages").select("conversation_id,sender_type,sender_account_id,body,created_at")
+  const { data: rows } = await db().from("messages").select("conversation_id,sender_type,sender_account_id,body,created_at,sender_view")
     .in("conversation_id", ids).eq("kind", "message").in("sender_type", ["contact", "operator"]).order("created_at").limit(2000);
-  const first = new Map<string, string>(), lastOp = new Map<string, string>();
+  const first = new Map<string, string>(), lastOp = new Map<string, string>(), lastView = new Map<string, unknown>();
   for (const m of rows ?? []) {
     if (m.sender_type === "contact" && !first.has(m.conversation_id)) first.set(m.conversation_id, String(m.body ?? "").slice(0, 120));
-    if (m.sender_type === "operator" && m.sender_account_id) lastOp.set(m.conversation_id, m.sender_account_id);
+    if (m.sender_type === "operator" && m.sender_account_id) { lastOp.set(m.conversation_id, m.sender_account_id); lastView.set(m.conversation_id, m.sender_view); }
   }
   const accIds = [...new Set(lastOp.values())];
   const { data: accs } = accIds.length ? await db().from("accounts").select("id,name,avatar_url,avatar_animal,avatar_color").in("id", accIds) : { data: [] as ({ id: string; name: string | null } & AvatarFields)[] };
   const accOf = new Map(await Promise.all((accs ?? []).map(async (a) => [a.id, await signAvatar(a)] as const)));
+  const stored = new Map(await Promise.all([...lastView].map(async ([k, sv]) => [k, await signedView(sv)] as const)));
   return convs.map((c) => {
     const a = accOf.get(lastOp.get(c.id as string) ?? "");
-    const x = a ? customerView(subjectOf(v), a) : null;
+    const x = stored.get(c.id as string) ?? (a ? customerView(subjectOf(v), a) : null); // 보낸 때 이름이 있으면 그 값
     return { ...c, first_message: first.get(c.id as string) ?? null, last_operator_name: x?.name ?? null, last_operator_avatar: x?.avatar ?? null, last_operator_bg: x?.bg ?? null, last_operator_letter: x?.letter ?? null };
   });
 }

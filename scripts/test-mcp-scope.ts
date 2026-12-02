@@ -113,15 +113,15 @@ assert.match((await call("u2", "get_conversation", { id: V3, mark_read: false })
 
 // reply: 키 없음 거부, 범위 안 허용, 범위 밖 not_found, 쓰기 키 없는 계정(u2 에 reply 를 토큰만 줘도 그룹 범위에 없으면 거부)
 writes.length = 0;
-assert.equal((await call("u2", "reply", { id: V1, body: "hi" })).isError, true, "reply 키 없음");
-assert.equal((await call("u1", "reply", { id: V1, body: "hi" })).isError, undefined, "reply 허용");
+assert.equal((await call("u2", "reply", { id: V1, body: "hi", ai: false, attachments: [] })).isError, true, "reply 키 없음");
+assert.equal((await call("u1", "reply", { id: V1, body: "hi", ai: false, attachments: [] })).isError, undefined, "reply 허용");
 assert.equal(writes.filter((w) => w.kind === "cmd_operator_send").length, 1);
-assert.match((await call("u1", "reply", { id: V2, body: "hi" })).content[0].text, /Not found/, "범위 밖 문의");
-assert.match((await call("u2", "reply", { id: V1, body: "hi" }, ["conversation.reply"])).content[0].text, /permission/, "사이트에 reply 키 없음");
+assert.match((await call("u1", "reply", { id: V2, body: "hi", ai: false, attachments: [] })).content[0].text, /Not found/, "범위 밖 문의");
+assert.match((await call("u2", "reply", { id: V1, body: "hi", ai: false, attachments: [] }, ["conversation.reply"])).content[0].text, /permission/, "사이트에 reply 키 없음");
 assert.equal((await call("u1", "set_status", { id: V1, status: "closed" })).isError, undefined, "status 허용");
 assert.equal((await call("u3", "set_status", { id: V1, status: "closed" })).isError, true, "status 키 없음");
 assert.equal((await call("u1", "assign", { id: V1 }, ["conversation.assign"])).isError, true, "assign 은 사이트 권한이 없으면 거부");
-assert.equal((await call("u1", "add_note", { id: V1, body: "n" }, ["conversation.note"])).isError, true, "note 사이트 권한 없음");
+assert.equal((await call("u1", "add_note", { id: V1, body: "n", attachments: [] }, ["conversation.note"])).isError, true, "note 사이트 권한 없음");
 
 // 고객: contact.read 없음 거부, 범위 안만 허용, 범위 밖 not_found, 검색에서 제외
 assert.equal((await call("u3", "get_contact", { id: C1 })).isError, true, "contact.read 없음");

@@ -175,7 +175,7 @@ export async function conversationDetail(ctx: ConsoleCtx, id: string) {
     (ConvRow & { page_url: string | null; spot: string | null; created_at: string; has_full_history: boolean; contact_last_read_at: string | null }) | null;
   if (!c) return null;
   if (await isLocked(c.contact_id)) return "locked" as const; // 대화 내용은 서버에서 그리지 않는다
-  const messages = await selectMsgs<{ id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments: Attachment[]; created_at: string; client_key?: string | null }>("id,sender_type,sender_account_id,kind,body,attachments,created_at",
+  const messages = await selectMsgs<{ id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments: Attachment[]; created_at: string; client_key?: string | null; ai?: boolean; via?: string | null; sender_view?: { name?: string } | null; sender_token_name?: string | null }>("id,sender_type,sender_account_id,kind,body,attachments,created_at,ai,via,sender_view,sender_token_name",
     (cols) => db().from("messages").select(cols).eq("conversation_id", id).order("created_at"));
   // 비공개 버킷의 image, file 은 서명 주소(10분)를 붙여 내려준다. 이 대화가 속한 워크스페이스 경로만 서명한다
   await Promise.all(messages.flatMap((m) => (m.attachments ?? []).map(async (a) => {

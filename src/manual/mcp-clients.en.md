@@ -43,6 +43,8 @@ In `get_conversation`, `conversation.notify_declined_at` is when the customer ch
 
 To send a file, upload it first with `upload_attachment`, then add the returned path to `reply` or `add_note`. Up to 5 files per message, 10MB each.
 
+Always pass `ai` to `reply`: `true` if an AI wrote the reply, `false` if you are sending words a person wrote. When `true`, customers see an **AI reply** badge and the token name in place of a person's name.
+
 ## What you can't do with MCP
 
 Site setting tools cannot write to a site that follows the workspace for that section; they return a `section_follows_workspace` error. Turn that section to own first with `set_site_override`. When you turn it on, the site keeps its existing value and the workspace value is copied only if the site value is empty. Going back to following does not erase the site value.

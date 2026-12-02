@@ -6,8 +6,8 @@ import { identitiesOf, labelOf } from "../console-data";
 import { canSiteMcp, convScopeOf, convForWrite, mcpCtx, convInScope, denied, err, json, notFound, requireAnyKey, T, tokOf, type Srv, type Tok } from "./guard";
 import { signAttachmentUrl, signedUploadUrl, storeAttachments, storedAttachments } from "../attachment-storage";
 import { ATTACHMENT_LIMITS, UploadError } from "../attachment-rules";
-import { attachmentSummary, type Attachment } from "../attachments";
-import { linkAttachments } from "../og";
+import type { Attachment } from "../attachments";
+import { ReplyError, sendOperatorMessage } from "../reply";
 import { broadcastTyping } from "../chat/server";
 
 const READ = ["conversation.read.all", "conversation.read.assigned"];
@@ -17,7 +17,7 @@ const uploadErr = (e: unknown) => { if (e instanceof UploadError) return err(T(`
 // ponytail: 간격은 서버 인스턴스 메모리로 센다. 인스턴스가 여럿이면 3초 안에 두 번 갈 수 있지만 받는 쪽 결과는 같다
 const TYPING_EVERY_MS = 3000;
 const typingAt = new Map<string, number>();
-async function sendTyping(t: Tok, conv: string, contactId: string, on: boolean) {
+export async function sendTyping(t: Tok, conv: string, contactId: string, on: boolean) {
   const k = `${t.tokenId}:${conv}`, now = Date.now();
   if (on && now - (typingAt.get(k) ?? 0) < TYPING_EVERY_MS) return false;
   if (on) typingAt.set(k, now); else typingAt.delete(k);
@@ -77,7 +77,7 @@ export function registerConversations(server: Srv) {
     if (no) return no;
     const c = await convInScope(t, a.id);
     if (!c) return notFound();
-    const msgs = must(await db().from("messages").select("id,sender_type,kind,body,attachments,created_at,sender_account_id").eq("conversation_id", a.id).order("created_at"));
+    const msgs = must(await db().from("messages").select("id,sender_type,kind,body,attachments,created_at,sender_account_id,ai,via,sender_view,sender_token_name").eq("conversation_id", a.id).order("created_at"));
     const contact = must(await db().from("contacts").select("id,name,memo,external_id,last_seen_at,created_at").eq("id", c.contact_id as string).single());
     const ids = await mcpIdentities([c.contact_id as string], t.keys.has("contact.pii.read"));
     if (a.mark_read) await rpc("cmd_operator_read", { p_account: t.accountId, p_conversation: a.id });
@@ -86,8 +86,9 @@ export function registerConversations(server: Srv) {
     const canOpen = w.workspace.deleted_at
       ? (() => { const x = t.keys.has("workspace.export"); return { message: x, note: x }; })()
       : { message: await canSiteMcp(t, "conversation.reply", c.widget_id as string | null), note: await canSiteMcp(t, "conversation.note", c.widget_id as string | null) };
-    const withUrls = await Promise.all((msgs as { kind: string; attachments: Attachment[] | null }[]).map(async (m) => ({
+    const withUrls = await Promise.all((msgs as { kind: string; attachments: Attachment[] | null; sender_view: { name?: string } | null }[]).map(async (m) => ({
       ...m,
+      sender_view: m.sender_view?.name ? { name: m.sender_view.name } : null, // 고객에게 보인 이름만(사진 주소는 내보내지 않는다)
       attachments: await Promise.all((m.attachments ?? []).map(async (x) => (x.type === "image" || x.type === "file") && canOpen[m.kind === "note" ? "note" : "message"] ? { ...x, url: await signAttachmentUrl(x.path) } : x)),
     })));
     return json({ conversation: { ...c, raw: undefined }, contact: { ...(contact as unknown as Record<string, unknown>), identities: ids.get(c.contact_id as string) ?? [] }, messages: withUrls });
@@ -106,27 +107,27 @@ export function registerConversations(server: Srv) {
     return json({ ok: true });
   });
 
+  // reply: ai 는 생략할 수 없다(AI 가 쓴 글이면 true, 사람이 쓴 글을 대신 보내면 false). add_note 는 고객에게 안 보이므로 ai 가 없다.
+  const common = {
+    id: z.string().uuid(), body: z.string().max(8000).default(""),
+    attachments: z.array(z.object({ path: z.string().max(400), name: z.string().max(200).optional() })).max(ATTACHMENT_LIMITS.maxPerMessage).default([]).describe(T("mcp.reply.param.attachments")),
+  };
   for (const [name, key, kind] of [["reply", "conversation.reply", "message"], ["add_note", "conversation.note", "note"]] as const) {
     server.registerTool(name, {
       title: T(name === "reply" ? "mcp.reply.title" : "mcp.addNote.title"),
       description: T(name === "reply" ? "mcp.reply.description" : "mcp.addNote.description"),
-      inputSchema: z.object({
-        id: z.string().uuid(), body: z.string().max(8000).default(""),
-        attachments: z.array(z.object({ path: z.string().max(400), name: z.string().max(200).optional() })).max(ATTACHMENT_LIMITS.maxPerMessage).default([]).describe(T("mcp.reply.param.attachments")),
-      }),
+      inputSchema: z.object(name === "reply" ? { ...common, ai: z.boolean().describe(T("mcp.reply.param.ai")) } : common),
     }, async (a, ctx) => {
       const t = tokOf(ctx);
       if (!t.keys.has(key)) return denied(key);
       const r = await convForWrite(t, a.id, key);
       if (r.res) return r.res;
-      // 콘솔 send 와 같다: 첨부만 보내면 body 는 첨부 요약 평문, 고객 답장에는 첫 링크 미리보기를 붙인다
       let files: Attachment[] = [];
       if (a.attachments.length) { try { files = await storedAttachments(t.workspaceId, a.id, a.attachments); } catch (e) { return uploadErr(e); } }
-      const text = a.body.trim();
-      const body = text || (files.length ? attachmentSummary(files) : "");
-      if (!body) return err(`empty_body: ${T("common.sendEmpty")}`);
-      const atts = kind === "note" ? files : [...(await linkAttachments(text)), ...files];
-      const sent = await rpc("cmd_operator_send", { p_account: t.accountId, p_conversation: a.id, p_body: body, p_kind: kind, p_attachments: atts });
+      let sent;
+      try {
+        sent = await sendOperatorMessage({ workspaceId: t.workspaceId, conversationId: a.id, widgetId: r.conv.widget_id as string | null, accountId: t.accountId, text: a.body, attachments: files, kind, ai: "ai" in a ? a.ai : false, via: "mcp", token: { id: t.apiTokenId, name: t.apiTokenName } });
+      } catch (e) { if (e instanceof ReplyError) return err(`empty_body: ${T("common.sendEmpty")}`); throw e; }
       if (kind === "message") await sendTyping(t, a.id, r.conv.contact_id as string, false); // 답장을 보내면 입력 중을 끈다
       return json(sent);
     });

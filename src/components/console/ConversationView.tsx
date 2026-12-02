@@ -18,7 +18,7 @@ import { LinkCard } from "@/components/LinkCard";
 import { NewMessagesPill, TypingBubble, useSendQueue, useSendTip, useStickToBottom, useTypingPeers, useTypingSender, type QItem } from "@/lib/chat/chat";
 
 type Member = { id: string; email: string; name: string | null; avatar_url: string | null; avatar_animal: string | null; avatar_color: string | null };
-type Msg = { id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments?: Attachment[]; created_at: string; client_key?: string | null };
+type Msg = { id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments?: Attachment[]; created_at: string; client_key?: string | null; ai?: boolean; via?: string | null; sender_view?: { name?: string } | null; sender_token_name?: string | null };
 type Row = Msg & { rk: string; item?: QItem<{ attachments: Attachment[] }> };
 type Detail = {
   conversation: { id: string; status: string; assignee_account_id: string | null; snoozed_until: string | null; page_url: string | null; spot: string | null; created_at: string; has_full_history: boolean; source: string; operator_unread_count: number; contact_last_read_at: string | null };
@@ -162,7 +162,8 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
     if (m.sender_type === "system") { items.push({ t: "sys", key: m.id, msg: m }); return; }
     if (m.kind === "note") { items.push({ t: "memo", key: m.id, msg: m }); return; }
     const me = m.sender_type === "operator";
-    const sid = me ? m.sender_account_id ?? "" : "";
+    // AI 답장과 API 로 보낸 답장은 사람 답장과 묶지 않는다(이름 칩과 아래 줄이 다르다)
+    const sid = me ? `${m.sender_account_id ?? ""}|${m.ai ? `ai:${m.sender_view?.name ?? ""}` : ""}|${m.sender_token_name ?? ""}` : "";
     const prev = items[items.length - 1];
     const last = prev?.t === "group" ? prev.msgs[prev.msgs.length - 1] : null;
     if (prev?.t === "group" && last && prev.me === me && prev.who === sid && new Date(m.created_at).getTime() - new Date(last.created_at).getTime() <= 5 * 60_000) prev.msgs.push(m);
@@ -245,10 +246,11 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
             <div key={it.key} className={`q-msg${op ? " me" : ""}${waiting ? " pending" : ""}${stick.fresh.has(it.key) ? " in" : ""}`}>
               {!op && <Avatar who={detail.contact ?? {}} label={who} />}
               <div className="q-msg-body">
-                <div className="q-msg-meta"><b>{op ? nameOf(first.sender_account_id) : who}</b><time dateTime={first.created_at} title={fmtFull(first.created_at, locale)}>{fmtTime(first.created_at, locale)}</time></div>
+                <div className="q-msg-meta"><b>{op ? (first.ai && first.sender_view?.name ? first.sender_view.name : nameOf(first.sender_account_id)) : who}</b>{op && first.ai && <span className="q-ai">{t("common.aiReply")}</span>}<time dateTime={first.created_at} title={fmtFull(first.created_at, locale)}>{fmtTime(first.created_at, locale)}</time></div>
                 <div className="q-bubbles">
                   {it.msgs.map((m) => { const fq = faqOf(m), lk = linkOf(m), imgs = imagesOf(m), files = filesOf(m); return <div key={m.rk} className="q-bubble" title={fmtFull(m.created_at, locale)}>{!bodyIsSummary(m) && linkify(m.body)}{fq && <><br /><span className="q-chip">{t("widget.chat.faqTag")}</span> {fq.a}</>}{lk && <LinkCard l={lk} p="q" />}{imgs.length > 0 && <div className="q-att-imgs">{imgs.map((a) => <button key={a.path} type="button" className="q-att-img" aria-label={t("console.att.open", { name: a.name })} onClick={(e) => setLb({ list: imgs, i: imgs.indexOf(a), from: e.currentTarget })}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={a.url} alt={a.name} width={a.width} height={a.height} loading="lazy" /></button>)}</div>}{files.map((a) => <a key={a.path} className="q-att-file" href={a.url} download={a.name} target="_blank" rel="noopener noreferrer"><b>{a.name}</b><small>{fmtSize(a.size)}</small></a>)}</div>; })}
                 </div>
+                {op && first.sender_token_name && <span className="q-msg-foot">{t("console.conversation.sentByToken", { name: first.sender_token_name })}</span>}
                 {qi.map((i) => i.status === "failed"
                   ? <div key={i.key} className="q-fail" role="alert"><Icon name="alert" />{t("console.chat.sendFailed")} · <button type="button" onClick={() => q.retry(i.key)}>{t("console.chat.resend")}</button></div>
                   : i.slow && i.status === "sending" ? <div key={i.key} className="q-msg-foot">{t("common.sending")}</div> : null)}

@@ -31,7 +31,7 @@ export const emailAdapter: Adapter = {
     let subject: string, html: string, text: string, from = (config.from as string | undefined) ?? mailFrom({ mail_from_name: p.mail_from_name as string | null }, addr);
     const replyTo = (p.mail_reply_to as string | null) || (config.replyTo as string | undefined);
     if (n.audience === "contact") {
-      const replies = (p.replies as { name: string; at: string; body: string; avatar?: string | null; letter?: string | null }[] | undefined) ?? p.lines.map((b) => ({ name: p.workspace_name, at: now, body: b, avatar: null as string | null, letter: null as string | null }));
+      const replies = (p.replies as { name: string; at: string; body: string; avatar?: string | null; letter?: string | null; ai?: boolean }[] | undefined) ?? p.lines.map((b) => ({ name: p.workspace_name, at: now, body: b, avatar: null as string | null, letter: null as string | null, ai: false }));
       const shown = replies.slice(-3), more = replies.length - shown.length;
       const last = replies[replies.length - 1];
       // 보낸 사람 표시도 고객에게 보이는 이름으로 바꾼다(주소는 그대로)
@@ -41,7 +41,7 @@ export const emailAdapter: Adapter = {
       }
       subject = t(L, "mail.customerReply.subject", { workspace: p.workspace_name });
       const site = m?.site || p.workspace_name;
-      const body = shown.map((r) => bubble(r.name, timeKo(r.at, L), r.body, false, r.avatar, r.letter)).join("")
+      const body = shown.map((r) => bubble(r.name, timeKo(r.at, L), r.body, false, r.avatar, r.letter, r.ai ? t(L, "common.aiReply") : null)).join("")
         + (more > 0 ? `<p style="margin:0 0 12px;font-size:13px;color:#5B6172">${esc(tn(L, "mail.customerReply.more", more))}</p>` : "")
         + (m?.firstQuestion ? `<p style="margin:8px 0 0;padding-top:12px;border-top:1px solid #E9EBF2;font-size:13px;color:#5B6172">${esc(t(L, "mail.customerReply.myQuestion", { question: m.firstQuestion }))}</p>` : "");
       const mute = m?.contactId ? { label: t(L, "mail.customerReply.muteLink"), url: muteUrl(m.contactId, to) } : undefined;

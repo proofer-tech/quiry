@@ -11,6 +11,7 @@ import { customerView } from "./agent-display";
 import { signAvatar } from "./avatar-sign";
 import { t } from "./i18n";
 import { widgetLocale } from "./locale";
+import { signedView } from "./reply";
 import { agentSubject, effectiveSite, siteSettings, type SiteRow } from "./site-view";
 
 export class HttpError extends Error {
@@ -159,12 +160,23 @@ export async function myConversation(v: Visitor, id: string) {
   const c = must(await db().from("conversations").select("id,status,contact_id,created_at,contact_last_read_at,has_full_history,import_id,notify_declined_at")
     .eq("id", id).maybeSingle()) as { contact_id: string } | null;
   if (!c || c.contact_id !== v.contactId) throw new HttpError(404, "conversation_not_found");
-  const msgs = await selectMsgs<{ sender_account_id: string | null }>("id,sender_type,body,attachments,created_at,sender_account_id",
+  const msgs = await selectMsgs<{ sender_type: string; sender_account_id: string | null; ai?: boolean; sender_view?: unknown }>("id,sender_type,body,attachments,created_at,sender_account_id,ai,sender_view",
     (cols) => db().from("messages").select(cols).eq("conversation_id", id).eq("kind", "message").order("created_at"));
-  const ids = [...new Set(msgs.map((m) => m.sender_account_id).filter(Boolean))] as string[];
+  const ids = [...new Set(msgs.filter((m) => !m.sender_view).map((m) => m.sender_account_id).filter(Boolean))] as string[];
   const accs = ids.length ? (must(await db().from("accounts").select("id,name,avatar_url,avatar_animal,avatar_color").in("id", ids)) as ({ id: string; name: string | null } & AvatarFields)[]) : [];
   // 위젯에는 설정한 방식으로 바꾼 이름과 그림만 내린다(실명과 멤버 사진 주소는 방식에 따라 빠진다)
-  const ops = (await Promise.all(accs.map((a) => signAvatar(a)))).map((a) => { const x = customerView(subjectOf(v), a); return { id: a.id, name: x.name, avatar_url: x.avatar, avatar_bg: x.bg, avatar_letter: x.letter }; });
+  const ops: { id: string; name: string; avatar_url: string | null; avatar_bg: string | null; avatar_letter: string | null; ai?: boolean }[] =
+    (await Promise.all(accs.map((a) => signAvatar(a)))).map((a) => { const x = customerView(subjectOf(v), a); return { id: a.id, name: x.name, avatar_url: x.avatar, avatar_bg: x.bg, avatar_letter: x.letter }; });
+  // 보낸 때 이름을 저장해 둔 메시지는 저장된 값으로 그린다. 같은 값끼리 묶어 sender_account_id 자리에 묶음 키를 넣으면 화면은 그대로 같은 사람 묶음으로 센다
+  const keyOf = new Map<string, string>();
+  for (const m of msgs) {
+    const sv = m.sender_type === "operator" ? await signedView(m.sender_view) : null;
+    delete m.sender_view;
+    if (!sv) continue;
+    const k = `v:${sv.name}|${sv.avatar ?? ""}|${sv.bg ?? ""}|${m.ai ? 1 : 0}`;
+    if (!keyOf.has(k)) { keyOf.set(k, `v${keyOf.size}`); ops.push({ id: `v${keyOf.size - 1}`, name: sv.name, avatar_url: sv.avatar, avatar_bg: sv.bg, avatar_letter: sv.letter, ai: !!m.ai }); }
+    m.sender_account_id = keyOf.get(k)!;
+  }
   return { conversation: c, messages: msgs, operators: ops };
 }
 

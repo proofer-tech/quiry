@@ -1,4 +1,5 @@
 import "server-only";
+import { tokenUpdatePayload } from "../token-update";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { db, must } from "../db";
@@ -55,17 +56,20 @@ export function registerAccount(server: Srv) {
   });
 
   // 토큰 권한 수정: 발급과 같은 규칙. 호출 토큰이 가진 키까지만 더하고 뺀다(못 가진 키는 그대로 둔다). 결과가 비면 거부한다
-  tool("update_api_token", "updateApiToken", { id: z.string().uuid(), permission_keys: z.array(z.string()).max(100) }, async (a, t) => {
+  tool("update_api_token", "updateApiToken", { id: z.string().uuid(), name: z.string().max(60).optional(), permission_keys: z.array(z.string()).max(100).optional() }, async (a, t) => {
     const no = requireKey(t, MANAGE);
     if (no) return no;
-    const bannedOver = checkMintKeys(t, a.permission_keys);
-    if (bannedOver) return bannedOver;
-    const cur = must(await db().from("api_tokens").select("permission_keys").eq("id", a.id).eq("workspace_id", t.workspaceId).is("revoked_at", null).maybeSingle()) as { permission_keys: string[] } | null;
+    const name = a.name?.trim();
+    if (a.name !== undefined && !name) return bad(tr("en", "settings.tokens.errorName"));
+    if (name === undefined && a.permission_keys === undefined) return bad(T("mcp.error.nothingToUpdate"));
+    if (a.permission_keys) { const bannedOver = checkMintKeys(t, a.permission_keys); if (bannedOver) return bannedOver; }
+    const cur = must(await db().from("api_tokens").select("name,permission_keys").eq("id", a.id).eq("workspace_id", t.workspaceId).is("revoked_at", null).maybeSingle()) as { name: string; permission_keys: string[] } | null;
     if (!cur) return notFound();
-    const next = [...cur.permission_keys.filter((k) => !t.keys.has(k)), ...new Set(a.permission_keys)];
-    must(await db().from("api_tokens").update({ permission_keys: next }).eq("id", a.id).eq("workspace_id", t.workspaceId).is("revoked_at", null).select("id"));
-    await auditMcp(t, "api_token.updated", "api_token", a.id, { before: cur.permission_keys, after: next });
-    return json({ ok: true, permission_keys: next });
+    const next = { name: name ?? cur.name, permission_keys: a.permission_keys ? [...cur.permission_keys.filter((k) => !t.keys.has(k)), ...new Set(a.permission_keys)] : cur.permission_keys };
+    must(await db().from("api_tokens").update(next).eq("id", a.id).eq("workspace_id", t.workspaceId).is("revoked_at", null).select("id"));
+    const ev = tokenUpdatePayload(cur, next);
+    if (ev.changed.length) await auditMcp(t, "api_token.updated", "api_token", a.id, ev);
+    return json({ ok: true, ...next });
   });
 
   tool("revoke_api_token", "revokeApiToken", { id: z.string().uuid() }, async (a, t) => {

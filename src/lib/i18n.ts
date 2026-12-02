@@ -112,15 +112,18 @@ export const ko: Record<string, string> = {
   "oauth.authorize.emptyTips": "토큰을 만들 때 {app}에게 줄 권한을 골라요. 만들고 나면 이 화면으로 돌아와서 그 토큰으로 연결해요.",
   "oauth.authorize.makeToken": "토큰 만들러 가기",
   "settings.tokens.claudeConns": "Claude 연결 {count}개",
-  "settings.tokens.editPerms": "권한 수정",
-  "settings.tokens.editNote": "저장하면 이 토큰과, 이 토큰으로 연결한 Claude {count}개에 바로 반영돼요. 내가 가진 권한까지만 고를 수 있어요.",
-  "settings.tokens.editNoteNone": "저장하면 이 토큰에 바로 반영돼요. 내가 가진 권한까지만 고를 수 있어요.",
+  "settings.tokens.editPerms": "수정",
+  "settings.tokens.edit": "수정",
+  "settings.tokens.editTitle": "토큰 수정",
+  "settings.tokens.nameHint": "이 토큰으로 AI 답변을 보내면 고객에게 이 이름으로 보여요. 예: 프루퍼(Claude MCP)",
+  "settings.tokens.editNote": "저장하면 이 토큰과, 이 토큰으로 연결한 Claude {count}개에 바로 반영돼요. 내가 가진 권한까지만 고를 수 있어요. 이름을 바꿔도 이미 보낸 답변은 보낸 때 이름 그대로예요.",
+  "settings.tokens.editNoteNone": "저장하면 이 토큰에 바로 반영돼요. 내가 가진 권한까지만 고를 수 있어요. 이름을 바꿔도 이미 보낸 답변은 보낸 때 이름 그대로예요.",
   "settings.tokens.save": "저장",
   "settings.tokens.saveFailed": "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
   "settings.tokens.backToConnect": "연결 화면으로 돌아가기",
   "settings.tokens.oauthToken": "토큰",
   "mcp.updateApiToken.title": "API 토큰 권한 수정",
-  "mcp.updateApiToken.description": "API 토큰의 권한을 바꿉니다. 내가 가진 권한까지만 줄 수 있고 1개 이상이어야 합니다. 이 토큰으로 연결한 Claude 에도 바로 반영됩니다.",
+  "mcp.updateApiToken.description": "API 토큰의 이름이나 권한을 바꿉니다(name, permission_keys 중 하나는 있어야 합니다). 이름은 이 토큰으로 보낸 AI 답변이 고객에게 보일 때 쓰입니다. 내가 가진 권한까지만 줄 수 있고 1개 이상이어야 합니다. 이 토큰으로 연결한 Claude 에도 바로 반영됩니다.",
   "oauth.authorize.allow": "허용",
   "oauth.authorize.deny": "취소",
   "oauth.authorize.otherWs": "다른 워크스페이스",
@@ -234,6 +237,7 @@ export const ko: Record<string, string> = {
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:585, src/components/console/ConversationView.tsx:185, src/components/console/Skeleton.tsx:62 | aria-label of the send (arrow) button.
   "common.send": "보내기",
   "common.sendEmpty": "내용을 입력해 주세요",
+  "common.aiReply": "AI 답변",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:570, src/components/console/ConversationView.tsx:185, src/app/login/LoginForm.tsx:33 | Meta line under a message being sent.
   "common.sending": "보내는 중",
   // ---- widget ----
@@ -886,6 +890,7 @@ export const ko: Record<string, string> = {
   "console.conversation.noEarlierMessages": "이전 메시지 없음",
   // src/components/console/ConversationView.tsx:143 | Followed by the time
   "console.conversation.noteHeader": "내부 메모 · {name}",
+  "console.conversation.sentByToken": "API 토큰 '{name}'으로 보냄",
   // src/components/console/ConversationView.tsx:23, src/components/console/ConversationView.tsx:139 | Lowercase: inserted mid-sentence into noticeSent. Also the fallback for unknown kinds
   "console.conversation.noticeKind.email": "이메일",
   // src/components/console/ConversationView.tsx:23
@@ -2164,6 +2169,7 @@ export const ko: Record<string, string> = {
   "mcp.assign.title": "담당자 지정",
   // src/app/api/mcp/route.ts:24 | MCP client (member's AI tool). Tool error text; {permission} is a permission key like conversation.read.all.
   "mcp.error.permissionDenied": "이 토큰에 {permission} 권한이 없습니다",
+  "mcp.error.nothingToUpdate": "바꿀 항목을 하나 이상 주세요",
   // src/lib/mcp/export.ts | MCP client. Tool title (export_workspace).
   "mcp.exportWorkspace.title": "워크스페이스 내보내기",
   // src/lib/mcp/export.ts | MCP client. Tool description; {cap} is a character count.
@@ -2436,6 +2442,7 @@ export const ko: Record<string, string> = {
   "mcp.upload_attachment.title": "첨부 올리기",
   "mcp.upload_attachment.description": "대화에 보낼 파일을 올린다. 셸이 있으면 data_base64 없이 불러 upload_url 을 받고 curl -X PUT --data-binary @파일 로 올린다. 셸이 없으면 data_base64 로 넘긴다. 받은 path 와 name 을 reply 나 add_note 의 attachments 에 넣는다. 한 메시지 5개, 파일 10MB, 실행 파일은 받지 않는다.",
   "mcp.reply.param.attachments": "upload_attachment 로 받은 path(와 name). 5개까지. 첨부만 보내면 body 는 비워도 된다.",
+  "mcp.reply.param.ai": "필수. AI 가 쓴 글이면 true, 사람이 쓴 글을 대신 보내면 false. true 면 고객 화면에 AI 답변 표시가 붙는다.",
   "mcp.set_typing.title": "입력 중 표시",
   "mcp.set_typing.description": "고객 화면에 입력 중을 켜거나 끈다. 켠 신호는 6초 뒤 저절로 꺼지므로 계속 보이려면 3초마다 다시 부른다. reply 를 보내면 저절로 꺼진다. 내부 메모에는 쓰지 않는다.",
   "mcp.attachment.bad_request": "첨부를 읽을 수 없습니다",
@@ -2444,7 +2451,7 @@ export const ko: Record<string, string> = {
   "mcp.attachment.file_too_large": "파일은 10MB 까지입니다",
   "mcp.attachment.unsupported_type": "보낼 수 없는 형식입니다(실행 파일)",
   // src/app/api/mcp/route.ts:89 | MCP client. Tool description (safety instruction for the model; keep the 'only after a person reviewed' meaning).
-  "mcp.reply.description": "고객에게 답장한다. 고객에게 발송되므로 사람이 내용을 확인한 뒤에만 부른다. 고객이 화면을 보고 있지 않으면 디바운스 뒤 고객 연락처로 알림이 간다. attachments 로 upload_attachment 파일을 붙인다.",
+  "mcp.reply.description": "고객에게 답장한다. 고객에게 발송되므로 사람이 내용을 확인한 뒤에만 부른다. 고객이 화면을 보고 있지 않으면 디바운스 뒤 고객 연락처로 알림이 간다. attachments 로 upload_attachment 파일을 붙인다. ai 는 필수다: AI 가 쓴 글이면 true, 사람이 쓴 글을 대신 보내면 false.",
   // src/app/api/mcp/route.ts:88 | MCP client. Tool title (reply).
   "mcp.reply.title": "답장 보내기",
   // src/app/api/mcp/route.ts:141 | MCP client. Tool description.
@@ -3214,15 +3221,18 @@ export const en: Record<string, string> = {
   "oauth.authorize.emptyTips": "When you create the token, you choose which permissions {app} gets. Afterwards you'll come back to this screen and connect with that token.",
   "oauth.authorize.makeToken": "Go create a token",
   "settings.tokens.claudeConns": "{count} Claude connections",
-  "settings.tokens.editPerms": "Edit permissions",
-  "settings.tokens.editNote": "Saving applies right away to this token and the {count} Claude connections that use it. You can only choose permissions you hold.",
-  "settings.tokens.editNoteNone": "Saving applies right away to this token. You can only choose permissions you hold.",
+  "settings.tokens.editPerms": "Edit",
+  "settings.tokens.edit": "Edit",
+  "settings.tokens.editTitle": "Edit token",
+  "settings.tokens.nameHint": "Customers see this name when this token sends an AI reply. Example: Acme (Claude MCP)",
+  "settings.tokens.editNote": "Saving applies right away to this token and the {count} Claude connections that use it. You can only choose permissions you hold. Renaming does not change replies already sent; they keep the name they were sent with.",
+  "settings.tokens.editNoteNone": "Saving applies right away to this token. You can only choose permissions you hold. Renaming does not change replies already sent; they keep the name they were sent with.",
   "settings.tokens.save": "Save",
   "settings.tokens.saveFailed": "Couldn't save. Try again in a moment.",
   "settings.tokens.backToConnect": "Back to the connection screen",
   "settings.tokens.oauthToken": "Token",
   "mcp.updateApiToken.title": "Update API token permissions",
-  "mcp.updateApiToken.description": "Changes the permissions of an API token. You can only grant permissions you hold, and at least one. Claude connections that use this token follow right away.",
+  "mcp.updateApiToken.description": "Changes the name and/or permissions of an API token (give at least one of name, permission_keys). The name is what customers see on AI replies sent with this token. You can only grant permissions you hold, and at least one. Claude connections that use this token follow right away.",
   "oauth.authorize.allow": "Allow",
   "oauth.authorize.deny": "Cancel",
   "oauth.authorize.otherWs": "Another workspace",
@@ -3321,6 +3331,7 @@ export const en: Record<string, string> = {
   "common.search": "Search",
   "common.send": "Send",
   "common.sendEmpty": "Enter a message",
+  "common.aiReply": "AI reply",
   "common.sending": "Sending...",
   // ---- widget ----
   "widget.chat.back": "Back",
@@ -3717,6 +3728,7 @@ export const en: Record<string, string> = {
   "console.conversation.mobileVerified": "Mobile verified",
   "console.conversation.noEarlierMessages": "Earlier messages not available",
   "console.conversation.noteHeader": "Internal note · {name}",
+  "console.conversation.sentByToken": "Sent with API token '{name}'",
   "console.conversation.noticeKind.email": "email",
   "console.conversation.noticeKind.sms": "SMS",
   "console.conversation.noticeKind.webPush": "browser",
@@ -4440,6 +4452,7 @@ export const en: Record<string, string> = {
   "mcp.assign.memberNotFound": "No member has that email",
   "mcp.assign.title": "Assign",
   "mcp.error.permissionDenied": "This token doesn't have the {permission} permission",
+  "mcp.error.nothingToUpdate": "Give at least one field to change",
   "mcp.error.notFound": "Not found",
   "mcp.updateContact.title": "Edit customer",
   "mcp.updateContact.description": "Changes a customer's name and memo. Only the fields you pass change; null or an empty string clears the value. The edit is written to the processing log.",
@@ -4635,6 +4648,7 @@ export const en: Record<string, string> = {
   "mcp.upload_attachment.title": "Upload attachment",
   "mcp.upload_attachment.description": "Upload a file to send in a conversation. With a shell, call it without data_base64 to get upload_url, then upload with curl -X PUT --data-binary @file. Without a shell, pass data_base64. Put the returned path and name in attachments of reply or add_note. Up to 5 files per message, 10MB each; executables are rejected.",
   "mcp.reply.param.attachments": "path (and name) returned by upload_attachment. Up to 5. body may be empty when sending only attachments.",
+  "mcp.reply.param.ai": "Required. true if an AI wrote this reply, false if you are sending words a person wrote. The customer sees an AI reply badge when true.",
   "mcp.set_typing.title": "Show typing",
   "mcp.set_typing.description": "Turn the typing indicator on or off in the customer's chat. An on signal expires after 6 seconds, so call again every 3 seconds to keep it. Sending a reply turns it off. Not for internal notes.",
   "mcp.attachment.bad_request": "Couldn't read the attachment",
@@ -4642,7 +4656,7 @@ export const en: Record<string, string> = {
   "mcp.attachment.too_many_files": "Up to 5 attachments per message",
   "mcp.attachment.file_too_large": "Files can be up to 10MB",
   "mcp.attachment.unsupported_type": "This file type can't be sent (executable)",
-  "mcp.reply.description": "Replies to the customer. This is sent to the customer, so call it only after a person has reviewed the content. If the customer isn't viewing the chat, a notification goes to their contact info after a debounce delay. attachments carry files from upload_attachment.",
+  "mcp.reply.description": "Replies to the customer. This is sent to the customer, so call it only after a person has reviewed the content. If the customer isn't viewing the chat, a notification goes to their contact info after a debounce delay. attachments carry files from upload_attachment. ai is required: true if an AI wrote the reply, false if you are sending words a person wrote.",
   "mcp.reply.title": "Send reply",
   "mcp.searchContacts.description": "Finds customers with the same filters and sort as the console customer list. query matches part of a name, email, mobile number, or conversation text. Full contact info is shown only with the contact.pii.read permission.",
   "mcp.searchContacts.title": "Search customers",

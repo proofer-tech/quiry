@@ -43,6 +43,8 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 파일을 보낼 때는 `upload_attachment`로 먼저 올리고, 받은 경로를 `reply`나 `add_note`에 붙여요. 한 메시지에 5개, 파일 하나에 10MB까지예요.
 
+`reply`에는 `ai`를 꼭 넣어요. AI가 쓴 글이면 `true`, 사람이 쓴 글을 대신 보내면 `false`예요. `true`면 고객에게 **AI 답변** 표시가 붙고, 이름 자리에는 토큰 이름이 들어가요.
+
 ## MCP로 할 수 없는 것
 
 사이트 설정 도구는 그 섹션을 워크스페이스와 같게 따르는 사이트에는 쓸 수 없고 `section_follows_workspace` 오류를 돌려줘요. 먼저 `set_site_override`로 그 섹션을 따로 켜세요. 따로를 켤 때 사이트에 값이 이미 있으면 그 값을 쓰고, 비어 있을 때만 워크스페이스 값을 복사해요. 따르기로 돌아가도 사이트 값은 지워지지 않아요.

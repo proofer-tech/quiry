@@ -171,6 +171,7 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-faq-q:hover { background: var(--q-primary-soft); border-color: var(--q-primary); }
 .qw-logo.sm { width: 28px; height: 28px; font-size: 12px; border-radius: 50%; }
 .qw-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: var(--q-radius-chip); background: var(--q-surface-soft); color: var(--q-ink-sub); font-size: 11px; }
+.qw-ai { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-chip); background: var(--q-surface-soft); color: var(--q-ink-sub); font-size: 11px; line-height: 1; letter-spacing: 0; }
 .qw-notify { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface); }
 .qw-notify h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: var(--q-tracking-tight); }
 .qw-notify p { margin: 0; font-size: var(--q-fs-help); line-height: 1.5; color: var(--q-ink-sub); }

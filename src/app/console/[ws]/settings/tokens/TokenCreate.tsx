@@ -31,27 +31,29 @@ export function PermPicker({ perms, keys, setKeys, idp = "" }: { perms: P[]; key
 }
 
 // 토큰 권한 수정 창(시안 SettingsTokensEdit). 저장하면 이 토큰을 가리키는 Claude 연결에도 바로 반영된다.
-export function TokenEdit({ id, name, owner, initial, conns, perms, update, locale }: { id: string; name: string; owner: string; initial: string[]; conns: number; perms: P[]; update: (id: string, keys: string[]) => Promise<{ ok?: boolean; error?: string }>; locale: Locale }) {
+export function TokenEdit({ id, name, owner, initial, conns, perms, update, locale }: { id: string; name: string; owner: string; initial: string[]; conns: number; perms: P[]; update: (id: string, name: string, keys: string[]) => Promise<{ ok?: boolean; error?: string }>; locale: Locale }) {
   const T = (key: string, vars?: Record<string, string | number>) => t(locale, key, vars);
   const [open, setOpen] = useState(false);
   const [keys, setKeys] = useState<string[]>([]);
+  const [nm, setNm] = useState(name);
   const { pending, error: err, run } = useConsoleAction();
   const shown = keys.filter((k) => perms.some((p) => p.key === k));
   return (
     <>
-      <button type="button" className="q-btn outline xs" onClick={() => { setKeys(initial.filter((k) => perms.some((p) => p.key === k))); setOpen(true); }}>{T("settings.tokens.editPerms")}</button>
+      <button type="button" className="q-btn outline xs" onClick={() => { setKeys(initial.filter((k) => perms.some((p) => p.key === k))); setNm(name); setOpen(true); }}>{T("settings.tokens.edit")}</button>
       {open && (
         <>
           <div className="q-scrim" aria-hidden="true" onClick={() => setOpen(false)} />
           <section className="q-dialog" role="dialog" aria-modal="true" aria-labelledby={`ed-${id}`} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} style={{ textAlign: "left", maxWidth: 760, maxHeight: "86vh", overflowY: "auto" }}>
-            <header className="q-dialog-head"><h2 id={`ed-${id}`}>{T("settings.tokens.editPerms")}<span className="q-muted" style={{ display: "block", fontSize: 14, fontWeight: 400 }}>{name} · {owner}</span></h2><button type="button" className="q-icon-btn" aria-label={T("common.close")} onClick={() => setOpen(false)}>×</button></header>
+            <header className="q-dialog-head"><h2 id={`ed-${id}`}>{T("settings.tokens.editTitle")}<span className="q-muted" style={{ display: "block", fontSize: 14, fontWeight: 400 }}>{owner}</span></h2><button type="button" className="q-icon-btn" aria-label={T("common.close")} onClick={() => setOpen(false)}>×</button></header>
+            <label className="q-field"><span className="lbl">{T("common.name")}</span><input className="q-input" value={nm} onChange={(e) => setNm(e.target.value)} maxLength={60} style={{ maxWidth: 400 }} /><span className="q-muted" style={{ fontSize: 13 }}>{T("settings.tokens.nameHint")}</span></label>
             <p className="q-note" role="note">{conns ? T("settings.tokens.editNote", { count: conns }) : T("settings.tokens.editNoteNone")}</p>
             <PermPicker perms={perms} keys={keys} setKeys={setKeys} idp={`e${id}-`} />
             <div className="q-actions">
               <span className="q-muted q-num" style={{ marginRight: "auto" }}>{T("settings.tokens.selectedCount", { total: perms.length, count: shown.length })}</span>
               <button type="button" className="q-btn ghost" onClick={() => setOpen(false)}>{T("common.cancel")}</button>
-              <button type="button" className="q-btn" disabled={pending || !shown.length} aria-busy={pending} onClick={() => run(async () => {
-                const r = await update(id, keys);
+              <button type="button" className="q-btn" disabled={pending || !shown.length || !nm.trim()} aria-busy={pending} onClick={() => run(async () => {
+                const r = await update(id, nm, keys);
                 if (!r.ok) throw new Error(r.error ?? T("settings.tokens.saveFailed"));
                 setOpen(false);
               })}>{T("settings.tokens.save")}</button>

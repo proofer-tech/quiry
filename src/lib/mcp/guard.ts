@@ -16,7 +16,8 @@ export type Srv = Parameters<Parameters<typeof createMcpHandler>[0]>[0];
 // 도구 설명을 읽는 쪽은 LLM 이라 영어로 고정한다
 export const T = (k: string, v?: Record<string, string>) => tr("en", k, v);
 
-export type Tok = { tokenId: string; workspaceId: string; accountId: string; keys: Set<string> };
+// tokenId 는 요청한 토큰(OAuth 면 oauth_tokens.id), apiTokenId 와 apiTokenName 은 권한을 쥔 API 토큰(보낸 메시지에 남긴다)
+export type Tok = { tokenId: string; apiTokenId: string; apiTokenName: string; workspaceId: string; accountId: string; keys: Set<string> };
 
 export const json = (v: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(v, null, 2) }] });
 export const err = (text: string) => ({ isError: true, content: [{ type: "text" as const, text }] });

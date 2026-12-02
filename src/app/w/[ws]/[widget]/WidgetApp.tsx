@@ -25,7 +25,7 @@ type Conv = {
 type Msg = { id: string; sender_type: string; body: string; attachments?: Attachment[]; created_at: string; sender_account_id: string | null; client_key?: string | null };
 type Row = Msg & { rk: string; item?: QItem<{ files: File[]; faq?: number }> };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
-type Op = { id: string; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
+type Op = { id: string; ai?: boolean; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" } | { name: "gone" };
 type Props = { ws: string; hideBrand?: boolean; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null; faq: Faq; intro?: { title: string; body: string } | null;
   // 고객 앱(/c/:site): 위젯 화면을 iframe 없이 전체 화면으로 쓴다. 닫기 버튼이 없고 뒤로만 있다. conv 가 있으면 그 대화를 바로 연다
@@ -727,7 +727,7 @@ function Conversation(p: {
       <div key={first.rk} className={`qw-msg${g.me ? " me" : ""}${waiting ? " pending" : ""}${failed ? " failed" : ""}${stick.fresh.has(first.rk) ? " in" : ""}`}>
         {!g.me && <span className="qw-av" aria-hidden="true" style={o?.avatar_url && o.avatar_bg ? { background: o.avatar_bg } : undefined}>{o?.avatar_url ? <img src={o.avatar_url} alt="" /> : initial(o?.avatar_letter ?? name)}</span>}
         <div className="b">
-          <div className="qw-meta">{!g.me && <strong>{name}</strong>}<time dateTime={first.created_at} title={fullOf(L, first.created_at)}>{timeOf(L, first.created_at)}</time></div>
+          <div className="qw-meta">{!g.me && <strong>{name}</strong>}{!g.me && o?.ai && <span className="qw-ai">{t("common.aiReply")}</span>}<time dateTime={first.created_at} title={fullOf(L, first.created_at)}>{timeOf(L, first.created_at)}</time></div>
           <div className="qw-bubbles">
             {g.msgs.map((m) => {
               if (m.item) return <div key={m.rk} className="qw-bubble">{m.body && linkify(m.body)}{m.item.payload.files.length > 0 && <PendingFiles files={m.item.payload.files} busy={m.item.status === "sending"} />}</div>;

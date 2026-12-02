@@ -24,10 +24,11 @@ const logoUrl = (ws: Ws, override?: unknown) => {
 
 // 답한 멤버를 고객 화면에 보일 이름과 그림으로 바꾼다. 실명은 name 방식과 company_name 방식에서만 나간다.
 // 회사명 방식에서 멤버가 지워졌거나 이름이 없어도 같은 모양이 되도록 real 은 비어 있을 수 있다.
-export function customerView(ws: Ws, real: ({ name: string | null } & AvatarFields) | null | undefined, override?: unknown) {
+// ai 답장: real 자리에 { name: 토큰 이름 }을 넘기고 ai 를 true 로 준다. 회사 방식과 이름 방식은 회사 이름, 회사와 이름 방식은 "회사 (토큰 이름)", 사진은 설정과 상관없이 로고.
+export function customerView(ws: Ws, real: ({ name: string | null } & AvatarFields) | null | undefined, override?: unknown, ai = false) {
   const mode = readAgentDisplay(ws.settings), company = companyName(ws, override);
-  const name = mode.name === "company" || !real?.name ? company : mode.name === "company_name" ? `${company} (${real.name})` : real.name;
-  if (mode.avatar === "logo") return { name, avatar: logoUrl(ws, override), bg: null as string | null, letter: [...company][0] ?? "q" };
+  const name = mode.name === "company" || !real?.name || (ai && mode.name === "name") ? company : mode.name === "company_name" ? `${company} (${real.name})` : real.name;
+  if (ai || mode.avatar === "logo") return { name, avatar: logoUrl(ws, override), bg: null as string | null, letter: [...company][0] ?? "q" };
   const v = real ? avatarView(real) : null;
   return { name, avatar: v?.src ?? null, bg: v?.bg ?? null, letter: null as string | null };
 }
