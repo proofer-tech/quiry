@@ -67,6 +67,7 @@ python3 design/snapshot/stamp.py --check
 | CmpWidgetHead | 컴포넌트 원본: 위젯 홈 머리(사이트 이름, 운영 상태) | WidgetApp.tsx | 위젯 |
 | CmpWidgetComposer | 컴포넌트 원본: 위젯 입력창(send, pend) | src/lib/chat, WidgetApp.tsx | 위젯, /c |
 | CmpWidgetNotify | 컴포넌트 원본: 첫 메시지 뒤 기다림 안내와 알림 연락처 카드(state open, closed, done, app) | WidgetApp.tsx 알림 카드 | 위젯, /c |
+| CmpContactCard | 컴포넌트 원본: 고객 요약 카드(콘솔 어디서든 고객 이름에 올렸을 때) | 새로 만듦 | 콘솔 |
 | CmpInboxSide | 컴포넌트 원본: 받은 문의 왼쪽 필터 | 콘솔 받은 문의 | /console/:ws |
 | CmpInboxPanel | 컴포넌트 원본: 받은 문의 오른쪽 고객 정보(files) | 콘솔 받은 문의 | /console/:ws |
 | CmpInboxComposer | 컴포넌트 원본: 받은 문의 입력창(mode, send, closed, tip, pend, cotype) | src/lib/chat, 콘솔 받은 문의 | /console/:ws |
@@ -95,6 +96,7 @@ python3 design/snapshot/stamp.py --check
 | Launcher | 위젯 상태 | loader/w.js | /w.js |
 | ConsoleInbox | 받은 문의 | src/app/console/[ws]/inbox/page.tsx, src/components/console/ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
 | ConsoleInboxAi | 받은 문의의 AI 답변(이름 옆 AI 답변 칩, 아래 줄에 보낸 토큰). 운영자 메시지 이름은 고객에게 보인 이름, 실제 보낸 멤버나 토큰은 이름에 올리면 툴팁 | ConversationView.tsx | /console/:ws/inbox |
+| ConsoleContactHover | 받은 문의에서 고객 이름에 올렸을 때 요약 카드. 고객 이름은 어디서든 고객 상세 링크 | 고객 이름이 나오는 콘솔 화면 전부 | /console/:ws/... |
 | ConsoleInboxLink | 받은 문의 대화의 링크 미리보기(이미지 카드, 이미지 없는 카드, 링크만). 고객 파란 말풍선 안 링크는 말풍선 글자색 | src/components/LinkCard.tsx, console.css .q-lcard | /console/:ws/inbox |
 | ConsoleInboxAttach | 받은 문의 대화의 첨부(이미지, 파일, 보내기 전 첨부 줄, 보내기 옆 클립), 고객 패널의 이 문의의 파일 | 새로 만듦. console.css .q-att-*, .q-clip | /console/:ws/inbox |
 | ConsoleImageViewer | 받은 문의에서 이미지를 눌렀을 때 크게 보기(이전, 다음, 원본 받기, 닫기) | 새로 만듦. console.css .q-lb | /console/:ws/inbox |
