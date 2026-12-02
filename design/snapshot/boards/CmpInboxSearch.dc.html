@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 받은 문의 검색과 상세 필터 버튼</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sc-host[data-sc-name="CmpInboxSearch"]:not(#dc-root>*){display:contents}
+.cis{display:flex;align-items:center;gap:6px;min-width:0;font-family:var(--q-font,"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif);-webkit-font-smoothing:antialiased;word-break:keep-all}
+.cis *{box-sizing:border-box}
+.cis-box{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:var(--q-control-sm,36px);padding:0 12px;border:var(--q-line-w,1px) solid var(--q-line-input,#8A90A2);border-radius:var(--q-radius-control,8px);background:var(--q-surface,#fff);color:var(--q-ink-sub,#5B6172)}
+.cis-box:focus-within{border-color:var(--q-primary,#344FE0);box-shadow:0 0 0 1px var(--q-primary,#344FE0)}
+.cis-box svg{width:16px;height:16px;flex:none}
+.cis-box input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:none;background:transparent;color:var(--q-ink,#0B1020);font:inherit;font-size:var(--q-fs-ui,14px)}
+.cis-box input::placeholder{color:var(--q-ink-sub,#5B6172)}
+.cis-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.cis-btn{position:relative;flex:none;display:grid;place-items:center;width:var(--q-control-sm,36px);height:var(--q-control-sm,36px);border:var(--q-line-w,1px) solid var(--q-line-input,#8A90A2);border-radius:var(--q-radius-control,8px);background:var(--q-surface,#fff);color:var(--q-ink-sub,#5B6172);text-decoration:none}
+.cis-btn:hover{background:var(--q-surface-soft,#F6F7FA);color:var(--q-ink,#0B1020)}
+.cis-btn:focus-visible{outline:2px solid var(--q-primary,#344FE0);outline-offset:2px}
+.cis-btn svg{width:18px;height:18px}
+.cis-btn[data-on="true"]{border-color:#CDD6FF;background:var(--q-primary-soft,#EEF2FF);color:var(--q-primary-hover,#0020B6)}
+.cis-bd{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--q-primary,#344FE0);color:var(--q-on-primary,#fff);font-size:11px;line-height:18px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--q-surface,#fff)}
+@media (max-width:767px){
+  .cis-box,.cis-btn{height:var(--q-control,44px)}
+  .cis-btn{width:var(--q-control,44px)}
+  .cis-box input{font-size:16px}
+}
+#dc-root>.sc-host[data-sc-name="CmpInboxSearch"] .cis{width:300px;margin:12px}
+</style>
+</helmet>
+<div class="cis">
+  <label class="cis-box">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span class="cis-sr">문의 검색</span>
+    <input type="search" placeholder="이름, 이메일, 내용 검색" value="{{ value }}">
+  </label>
+  <a class="cis-btn" href="{{ href }}" data-on="{{ on }}" aria-label="{{ label }}" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><sc-if value="{{ on }}" hint-placeholder-val="{{ false }}"><span class="cis-bd" aria-hidden="true">{{ count }}</span></sc-if></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"value":{"editor":"text","default":""},"count":{"editor":"number","default":0},"href":{"editor":null},"$preview":{"width":324,"height":60}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const n = Number(this.props.count ?? 0) || 0;
+    const v = this.props.value ?? '';
+    return {
+      value: v === '' ? undefined : v,
+      count: n,
+      on: n > 0,
+      label: n > 0 ? `상세 필터, ${n}개 적용 중` : '상세 필터',
+      href: this.props.href ?? 'ConsoleInboxFilter.dc.html'
+    };
+  }
+}
+</script>
+</body>
+</html>
