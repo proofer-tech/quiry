@@ -7,7 +7,6 @@ import { t, tn, type Locale } from "@/lib/i18n";
 import type { ContactCard } from "@/lib/console-data";
 import Avatar from "./Avatar";
 import Icon from "./Icon";
-import SiteIcon from "./SiteIcon";
 import { consoleApi } from "./api";
 import { fmtShort } from "./fmt";
 
@@ -73,11 +72,14 @@ export default function ContactLink({ ws, id, locale, children, className, bare 
                   <Avatar who={card.avatar} label={card.label} size="lg" />
                   <div className="q-cc-id">
                     <Link href={href} className="q-clink q-cc-name">{card.label}</Link>
-                    {card.email && <span className="q-cc-mail">{card.email.display}{card.email.verified && <span className="q-ok-mark" role="img" aria-label={t(locale, "console.common.verified")}><Icon name="check" /></span>}</span>}
+                    {card.email?.verified && <span className="q-cc-ok">{t(locale, "console.conversation.emailVerified")}</span>}
                   </div>
                 </div>
-                {card.sites.length > 0 && <p className="q-cc-row">{card.sites.map((s) => <span key={s} className="q-site"><SiteIcon src={null} name={s} />{s}</span>)}</p>}
-                {card.count > 0 && card.first_at && <p className="q-cc-row q-muted">{tn(locale, "console.contactCard.summary", card.count, { date: fmtShort(card.first_at, locale) })}</p>}
+                <dl className="q-cc-dl">
+                  {card.email && <><dt>{t(locale, "console.contactCard.email")}</dt><dd>{card.email.display}</dd></>}
+                  {card.sites.length > 0 && <><dt>{t(locale, "console.contactCard.site")}</dt><dd>{card.sites.join(", ")}</dd></>}
+                  {card.count > 0 && card.first_at && <><dt>{t(locale, "console.contactCard.inquiries")}</dt><dd>{tn(locale, "console.contactCard.summary", card.count, { date: fmtShort(card.first_at, locale) })}</dd></>}
+                </dl>
                 {card.last && (
                   <p className="q-cc-last">
                     <small>{t(locale, "console.contactCard.recent")} · {t(locale, STATUS[card.last.status] ?? STATUS.open)} · {fmtShort(card.last.at, locale)}</small>
