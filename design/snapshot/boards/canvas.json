@@ -141,6 +141,13 @@
       "x": 2190,
       "y": -1200
     },
+    "CmpWidgetNotify.dc.html": {
+      "h": 300,
+      "title": "위젯 기다림 안내와 알림 연락처",
+      "w": 400,
+      "x": 3870,
+      "y": -1200
+    },
     "CompactChannelTalk.dc.html": {
       "h": 844,
       "title": "휴대폰 채널톡 이관 페이지",
@@ -843,6 +850,30 @@
       "x": 960,
       "y": 0
     },
+    "WidgetChatWait.dc.html": {
+      "h": 700,
+      "radius": 16,
+      "title": "위젯 기다림 안내 (운영 중, 이어 보낸 뒤)",
+      "w": 400,
+      "x": 10440,
+      "y": 0
+    },
+    "WidgetChatWaitDone.dc.html": {
+      "h": 700,
+      "radius": 16,
+      "title": "위젯 기다림 안내 (이메일 남긴 뒤)",
+      "w": 400,
+      "x": 11400,
+      "y": 0
+    },
+    "WidgetChatWaitOff.dc.html": {
+      "h": 700,
+      "radius": 16,
+      "title": "위젯 기다림 안내 (운영 시간 외)",
+      "w": 400,
+      "x": 10920,
+      "y": 0
+    },
     "WidgetErrorConvGone.dc.html": {
       "h": 700,
       "radius": 16,
@@ -1032,7 +1063,8 @@
     "n-downgrade",
     "n-console-help",
     "n-preview-toggle",
-    "n-webhook-limit"
+    "n-webhook-limit",
+    "n-wait"
   ],
   "notes": {
     "n-att": {
@@ -1114,6 +1146,14 @@
       "w": 1440,
       "x": 9120,
       "y": 9040
+    },
+    "n-wait": {
+      "fill": "gray",
+      "size": 24,
+      "text": "위젯 기다림 안내와 이메일 요청 (확정 2026-12-02)\n- 근거: 12-01 ~ 12-02 quiry.me 문의 4건 중 연락처 1건, 고객이 우리 답을 본 대화 0건. 보내고 1 ~ 40초 안에 떠남. \"하이?\", \"응답이 없네\", \"대답\" 처럼 즉답을 기대함.\n- 바꾸는 것: 첫 메시지 뒤 알림 카드의 첫 줄을 \"알림 받을까요?\" 에서 \"담당자가 직접 답해 드려요\" 로. 기다려야 하는 이유가 곧 이메일을 남길 이유가 되게 한 덩어리로 묶는다.\n- 운영 시간 외: 머리 상태 줄을 숨기고 카드에 \"운영 시간이 아니에요\", \"내일 10:00부터\" 처럼 다음 운영 시작을 넣는다(사이트 운영 시간 설정에서 계산).\n- 카드는 고객의 마지막 메시지 아래를 따라간다. 이어 보내면 위로 밀려 사라지지 않고 다시 맨 아래. 운영자 답이 오거나, 이메일을 남기거나, \"다음에 할게요\" 를 누르면 멈춘다.\n- 이메일을 남기면 한 줄 확인(\"a***@naver.com 으로 알려 드릴게요\", 바꾸기)으로 접힌다.\n- 응답 시간 숫자(\"보통 N시간\")는 첫 응답 데이터가 쌓이기 전이라 넣지 않았다.\n- 원본 CmpWidgetNotify(state open/closed/done, quiry 앱은 app 으로 \"앱 알림 켜기\"를 먼저). 옛 알림 카드를 쓰던 WidgetChat, MobileChat 도 원본으로 바꿨다. 콘솔 위젯 미리보기와 스켈레톤에는 이 카드가 없다.\n\n측정 (A안 유지: 위젯에 추적 코드 없음, 운영 DB 집계만)\n- 노출: 고객 메시지가 있는 대화 수(카드는 첫 메시지 뒤 항상 뜬다).\n- 남김: 운영자 첫 답 전에 contact.identified 가 난 대화 수. payload 에 via: \"notify_card\" 를 더해 위젯 홈, 확인 코드에서 남긴 것과 가른다.\n- 이탈: 마지막 고객 메시지와 기기 last_seen 의 차이, 운영자 답을 고객이 읽었는지(contact_last_read_at).\n- \"다음에 할게요\" 수 (2026-12-02 결정: 저장): 누르면 대화에 notify_declined_at 을 저장하고 같은 트랜잭션에서 conversation.notify_declined { conversation } 을 남긴다(internal, 소비자 없음, 집계용). 그 대화에서는 카드를 다시 띄우지 않는다. 이메일이 없는 대화는 그 기기에서만 열리므로 저장 목적은 세기 하나다.\n- 집계: scripts/funnel.sql 에 위젯 단계 추가, 내부 계정 제외.\n- MCP: get_conversation 의 contact.identities 로 알림 받을 연락처가 있는지 본다. list_events 에 via 와 notify_declined 가 그대로 보이고, get_conversation 에 notify_declined_at 이 나온다.",
+      "w": 520,
+      "x": 11880,
+      "y": 0
     },
     "n-webhook-limit": {
       "fill": "yellow",
@@ -1407,7 +1447,11 @@
     "WorkspaceDowngradePick.dc.html",
     "WorkspacePickLocked.dc.html",
     "SettingsThemePreviewOff.dc.html",
-    "SiteNotificationsWebhookLimit.dc.html"
+    "SiteNotificationsWebhookLimit.dc.html",
+    "WidgetChatWait.dc.html",
+    "WidgetChatWaitOff.dc.html",
+    "WidgetChatWaitDone.dc.html",
+    "CmpWidgetNotify.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",
