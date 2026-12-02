@@ -18,7 +18,7 @@ export async function sendMail(p: { to: string; subject: string; html: string; t
     body: JSON.stringify({
       from: p.from ?? process.env.MAIL_FROM ?? `${t(p.locale ?? DEFAULT_LOCALE, "mail.shell.fromName")} <noreply@no-reply.proofer.tech>`,
       to: [p.to],
-      reply_to: p.replyTo ?? process.env.MAIL_REPLY_TO ?? undefined,
+      reply_to: p.replyTo || undefined, // 사이트나 워크스페이스에 값이 있을 때만. env 로 채우지 않는다
       subject: p.subject,
       text: p.text,
       html: p.html,
@@ -69,8 +69,8 @@ export function mailLayout(m: MailParts, locale: Locale = "ko") {
 
 export const avatarMailUrl = (accountId: string) => `${BASE()}/api/avatar/${accountId}.png`;
 // avatar 가 있으면 운영자 사진(32px 원), 없으면 이름 첫 글자
-export const bubble = (name: string, time: string, body: string, blue = false, avatar?: string | null, letter?: string | null) =>
-  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 12px"><tr><td width="42" valign="top"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="32" height="32" align="center" valign="middle" style="width:32px;height:32px;border-radius:16px;background:${C.ps};color:${C.ph};font-size:13px">${avatar ? `<img src="${esc(avatar)}" alt="" width="32" height="32" style="display:block;width:32px;height:32px;border:0;border-radius:16px">` : esc([...(letter ?? name)][0] ?? "?")}</td></tr></table></td><td valign="top"><div style="font-size:13px;color:${C.sub};margin:0 0 4px"><span style="color:${C.ink}">${esc(name)}</span> ${esc(time)}</div><div style="padding:12px 16px;border-radius:4px 12px 12px 12px;background:${blue ? C.p : C.soft};color:${blue ? "#ffffff" : C.ink};font-size:15px;line-height:1.65;white-space:pre-wrap">${esc(body)}</div></td></tr></table>`;
+export const bubble = (name: string, time: string, body: string, blue = false, avatar?: string | null, letter?: string | null, aiLabel?: string | null) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 12px"><tr><td width="42" valign="top"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="32" height="32" align="center" valign="middle" style="width:32px;height:32px;border-radius:16px;background:${C.ps};color:${C.ph};font-size:13px">${avatar ? `<img src="${esc(avatar)}" alt="" width="32" height="32" style="display:block;width:32px;height:32px;border:0;border-radius:16px">` : esc([...(letter ?? name)][0] ?? "?")}</td></tr></table></td><td valign="top"><div style="font-size:13px;color:${C.sub};margin:0 0 4px"><span style="color:${C.ink}">${esc(name)}</span> ${aiLabel ? `<span style="display:inline-block;padding:1px 6px;border:1px solid ${C.line};border-radius:4px;background:${C.soft};font-size:11px;line-height:16px">${esc(aiLabel)}</span> ` : ""}${esc(time)}</div><div style="padding:12px 16px;border-radius:4px 12px 12px 12px;background:${blue ? C.p : C.soft};color:${blue ? "#ffffff" : C.ink};font-size:15px;line-height:1.65;white-space:pre-wrap">${esc(body)}</div></td></tr></table>`;
 
 export const facts = (rows: [string, string][]) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${C.line};margin-top:4px"><tr><td style="padding-top:16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">${rows.map(([k, v]) => `<tr><td width="96" valign="top" style="padding:3px 12px 3px 0;color:${C.sub}">${esc(k)}</td><td valign="top" style="padding:3px 0">${v}</td></tr>`).join("")}</table></td></tr></table>`;
@@ -110,19 +110,19 @@ export async function loadMailCtx(wsId: string, convId: string): Promise<MailCtx
   const c = conv as { widget_id: string | null; page_url: string | null; contact_id: string; assignee_account_id: string | null } | null;
   const logo = ((ws as { theme?: { logo?: { light?: string | null } } } | null)?.theme?.logo?.light) ?? null;
   const [w, first, a, ids] = await Promise.all([
-    c?.widget_id ? db().from("widgets").select("name,favicon_origin,favicon_png,allowed_origins").eq("id", c.widget_id).maybeSingle() : Promise.resolve({ data: null }),
+    c?.widget_id ? db().from("widgets").select("name,favicon_origin,favicon_png,favicon_url,allowed_origins").eq("id", c.widget_id).maybeSingle() : Promise.resolve({ data: null }),
     db().from("messages").select("body").eq("conversation_id", convId).eq("sender_type", "contact").eq("kind", "message").order("created_at").limit(1).maybeSingle(),
     c?.assignee_account_id ? db().from("accounts").select("name,email").eq("id", c.assignee_account_id).maybeSingle() : Promise.resolve({ data: null }),
     c ? db().from("contact_identities").select("value,verified_at").eq("contact_id", c.contact_id).eq("kind", "email").limit(1) : Promise.resolve({ data: null }),
   ]);
-  const wd = w.data as { name: string; favicon_origin: string | null; favicon_png: string | null; allowed_origins: string[] } | null;
+  const wd = w.data as { name: string; favicon_origin: string | null; favicon_png: string | null; favicon_url: string | null; allowed_origins: string[] } | null;
   let host = "", path = "";
   try { const u = new URL(c?.page_url ?? ""); host = u.host; path = u.pathname; } catch { /* 페이지 주소 없음 */ }
   const acc = a.data as { name: string | null; email: string } | null;
   const id = (ids.data as { value: string; verified_at: string | null }[] | null)?.[0];
   return {
     logo, site: host || wd?.favicon_origin?.replace(/^https?:\/\//, "") || wd?.allowed_origins?.[0]?.replace(/^https?:\/\//, "") || wd?.name || "",
-    favicon: wd?.favicon_png ? faviconUrl(c?.widget_id) : null, startPath: path || "-",
+    favicon: wd?.favicon_url || wd?.favicon_png ? faviconUrl(c?.widget_id) : null, startPath: path || "-",
     firstQuestion: String((first.data as { body?: string } | null)?.body ?? "").slice(0, 200),
     assignee: acc ? (acc.name ?? acc.email) : null, contactId: c?.contact_id ?? null,
     contactEmail: id?.value ?? null, contactVerified: !!id?.verified_at,

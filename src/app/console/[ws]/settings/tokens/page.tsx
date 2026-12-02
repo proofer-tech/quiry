@@ -3,6 +3,7 @@ import { INTL_LOCALE, t, tn } from "@/lib/i18n";
 import { permHint, permLabel } from "@/lib/permission-hints";
 import { rand, sha } from "@/lib/oauth";
 import { db, must } from "@/lib/db";
+import { tokenUpdatePayload } from "@/lib/token-update";
 import { areaLabel, audit, done, mergeTokenKeys, newApiToken, settingsCtx, sha256, str } from "@/lib/settings";
 import TokenCreate, { CopyCmd, OAuthClientCreate, TokenEdit } from "./TokenCreate";
 import { baseUrl } from "@/lib/base-url";
@@ -51,15 +52,18 @@ export default async function Tokens({ params, searchParams }: { params: Promise
     return { token, id: r.id };
   }
 
-  async function updatePerms(id: string, keys: string[]): Promise<{ ok?: boolean; error?: string }> {
+  async function updateToken(id: string, name: string, keys: string[]): Promise<{ ok?: boolean; error?: string }> {
     "use server";
     const c = await settingsCtx(ws, "api_token.manage", "settings/tokens");
-    const cur = must(await db().from("api_tokens").select("permission_keys").eq("id", id).eq("workspace_id", c.workspace.id).is("revoked_at", null).maybeSingle()) as { permission_keys: string[] } | null;
+    const n = name.trim().slice(0, 60);
+    if (!n) return { error: t(c.locale, "settings.tokens.errorName") };
+    const cur = must(await db().from("api_tokens").select("name,permission_keys").eq("id", id).eq("workspace_id", c.workspace.id).is("revoked_at", null).maybeSingle()) as { name: string; permission_keys: string[] } | null;
     if (!cur) return { error: t(c.locale, "settings.tokens.saveFailed") };
-    const next = mergeTokenKeys(cur.permission_keys, keys, c.can);
-    if (!next.length) return { error: t(c.locale, "settings.tokens.errorPerms") };
-    must(await db().from("api_tokens").update({ permission_keys: next }).eq("id", id).eq("workspace_id", c.workspace.id).is("revoked_at", null).select("id"));
-    await audit(c, "api_token.updated", "api_token", id, { before: cur.permission_keys, after: next });
+    const next = { name: n, permission_keys: mergeTokenKeys(cur.permission_keys, keys, c.can) };
+    if (!next.permission_keys.length) return { error: t(c.locale, "settings.tokens.errorPerms") };
+    must(await db().from("api_tokens").update(next).eq("id", id).eq("workspace_id", c.workspace.id).is("revoked_at", null).select("id"));
+    const ev = tokenUpdatePayload(cur, next);
+    if (ev.changed.length) await audit(c, "api_token.updated", "api_token", id, ev);
     done(ws, "tokens");
     return { ok: true };
   }
@@ -139,7 +143,7 @@ export default async function Tokens({ params, searchParams }: { params: Promise
                     <td><b>{tk.name}</b><br /><span className="q-muted q-num">{tk.creator?.email} · {new Date(tk.created_at).toLocaleDateString(INTL_LOCALE[ctx.locale])}</span>{!tk.revoked_at && conns.get(tk.id) ? <><br /><span className="q-chip brand" style={{ marginTop: 4 }}>{T("settings.tokens.claudeConns", { count: conns.get(tk.id)! })}</span></> : null}</td>
                     <td><span className="q-muted">{tn(ctx.locale, "settings.tokens.permCount", tk.permission_keys.length)}</span> <span className="q-kc">{tk.permission_keys.slice(0, 2).map((k) => desc.get(k) ?? T("settings.tokens.unknownPerm")).join(", ")}{tk.permission_keys.length > 2 ? ` ${T("settings.tokens.andMore")}` : ""}</span></td>
                     <td className="q-muted q-num">{tk.last_used_at ? new Date(tk.last_used_at).toLocaleString(INTL_LOCALE[ctx.locale]) : T("common.none")}</td>
-                    <td style={{ textAlign: "right" }}>{tk.revoked_at ? <span className="q-chip dot">{T("settings.tokens.revoked")}</span> : <span style={{ display: "inline-flex", gap: 4 }}><TokenEdit id={tk.id} name={tk.name} owner={tk.creator?.email ?? ""} initial={tk.permission_keys} conns={conns.get(tk.id) ?? 0} perms={mine} update={updatePerms} locale={ctx.locale} /><form action={revoke}><input type="hidden" name="id" value={tk.id} /><button className="q-btn danger xs">{T("settings.tokens.revoke")}</button></form></span>}</td>
+                    <td style={{ textAlign: "right" }}>{tk.revoked_at ? <span className="q-chip dot">{T("settings.tokens.revoked")}</span> : <span style={{ display: "inline-flex", gap: 4 }}><TokenEdit id={tk.id} name={tk.name} owner={tk.creator?.email ?? ""} initial={tk.permission_keys} conns={conns.get(tk.id) ?? 0} perms={mine} update={updateToken} locale={ctx.locale} /><form action={revoke}><input type="hidden" name="id" value={tk.id} /><button className="q-btn danger xs">{T("settings.tokens.revoke")}</button></form></span>}</td>
                   </tr>
                 ))}
               </tbody>

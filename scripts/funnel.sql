@@ -49,3 +49,31 @@ select email, account_at, terms_at, workspace_at, install_at, conversation_at, r
 from f_stage
 where account_at >= :'from'::timestamptz and account_at < :'to'::timestamptz
 order by account_at;
+
+-- 3) 위젯 기다림 안내와 알림 연락처 카드(quiry.me 위젯 = slug proofer 워크스페이스로 온 문의). 위젯에는 추적 코드가 없고 아래는 모두 DB 기록이다.
+-- 내부 계정 제외: 이메일 신원이 @proofer.tech 인 고객의 대화는 세지 않는다. 기간은 대화 생성 시각(KST 날짜 from/to).
+create temp view w_conv as
+select c.id, c.workspace_id, c.contact_id, c.created_at, c.contact_last_read_at, c.notify_declined_at
+from public.conversations c
+join public.workspaces w on w.id = c.workspace_id and w.slug = 'proofer'
+where c.created_at >= :'from'::timestamptz and c.created_at < :'to'::timestamptz
+  and not exists (select 1 from public.contact_identities i where i.contact_id = c.contact_id and i.kind = 'email' and lower(i.value) like '%@proofer.tech');
+
+-- 운영자 첫 공개 답(note 는 고객에게 안 보이므로 kind = 'message' 만)
+create temp view w_first_reply as
+select m.conversation_id, min(m.created_at) as at
+from public.messages m join w_conv c on c.id = m.conversation_id
+where m.sender_type = 'operator' and m.kind = 'message'
+group by m.conversation_id;
+
+select
+  count(*) filter (where exists (select 1 from public.messages m where m.conversation_id = c.id and m.sender_type = 'contact')) as with_customer_message,
+  -- 운영자 첫 답보다 앞서(답이 아직 없으면 지금까지) 이 카드에서 연락처를 남긴 대화
+  count(*) filter (where exists (
+    select 1 from public.events e left join w_first_reply r on r.conversation_id = c.id
+    where e.workspace_id = c.workspace_id and e.type = 'contact.identified' and e.payload->>'via' = 'notify_card' and e.payload->>'contact_id' = c.contact_id::text
+      and e.created_at >= c.created_at and (r.at is null or e.created_at < r.at))) as left_contact_on_card,
+  count(*) filter (where c.notify_declined_at is not null) as notify_declined,
+  -- 운영자 첫 답 뒤에 고객이 읽은 대화
+  count(*) filter (where exists (select 1 from w_first_reply r where r.conversation_id = c.id and c.contact_last_read_at >= r.at)) as customer_read_reply
+from w_conv c;

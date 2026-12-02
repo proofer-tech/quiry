@@ -16,6 +16,8 @@ import { AttachmentFiles, AttachmentImages, filesOf, imagesOf } from "@/componen
 import type { BusinessHours } from "./page";
 import WidgetErrorView from "./WidgetError";
 import { linkify } from "@/lib/linkify";
+import { normIdentity } from "@/lib/identity";
+import { checkFields, contactFields, type ContactFields, type FieldErrors, type FieldKey } from "@/lib/contact-fields";
 import { NewMessagesPill, takeTyping, TypingBubble, useSendQueue, useSendTip, useStickToBottom, useTypingPeers, useTypingSender, type QItem } from "@/lib/chat/chat";
 
 type Conv = {
@@ -25,7 +27,7 @@ type Conv = {
 type Msg = { id: string; sender_type: string; body: string; attachments?: Attachment[]; created_at: string; sender_account_id: string | null; client_key?: string | null };
 type Row = Msg & { rk: string; item?: QItem<{ files: File[]; faq?: number }> };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
-type Op = { id: string; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
+type Op = { id: string; ai?: boolean; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" } | { name: "gone" };
 type Props = { ws: string; hideBrand?: boolean; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null; faq: Faq; intro?: { title: string; body: string } | null;
   // 고객 앱(/c/:site): 위젯 화면을 iframe 없이 전체 화면으로 쓴다. 닫기 버튼이 없고 뒤로만 있다. conv 가 있으면 그 대화를 바로 연다
@@ -60,6 +62,21 @@ function isOpenHours(bh: BusinessHours | null) {
   const [sh, sm] = bh.start.split(":").map(Number), [eh, em] = bh.end.split(":").map(Number);
   return bh.days.includes(now.getDay()) && hm >= sh * 60 + sm && hm < eh * 60 + em;
 }
+// 다음 운영 시작: 지금이 운영 시간 안이거나 운영 시간 설정이 없으면 null. 오늘 남았으면 "오늘 10:00", 내일이면 "내일 10:00", 그 뒤면 요일(워크스페이스 시간대 기준)
+function nextOpenWhen(L: Locale, bh: BusinessHours | null) {
+  if (!bh || !bh.days.length || isOpenHours(bh) !== false) return null;
+  const now = new Date(new Date().toLocaleString("en-US", { timeZone: bh.tz }));
+  const hm = now.getHours() * 60 + now.getMinutes();
+  const [sh, sm] = bh.start.split(":").map(Number);
+  for (let d = 0; d <= 7; d++) {
+    const day = (now.getDay() + d) % 7;
+    if (!bh.days.includes(day) || (d === 0 && hm >= sh * 60 + sm)) continue;
+    if (d === 0) return tr(L, "widget.notify.whenToday", { time: bh.start });
+    if (d === 1) return tr(L, "widget.notify.whenTomorrow", { time: bh.start });
+    return tr(L, "widget.notify.whenDay", { day: new Date(Date.UTC(2023, 0, 1 + day)).toLocaleDateString(INTL_LOCALE[L], { weekday: "long", timeZone: "UTC" }), time: bh.start });
+  }
+  return null;
+}
 const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function hoursLabel(L: Locale, bh: BusinessHours) {
   const d = [...bh.days].sort();
@@ -82,6 +99,7 @@ const shortWhen = (L: Locale, iso: string) => {
 };
 function mask(kind: string, v: string) {
   if (kind === "email") { const [u, d] = v.split("@"); return `${u.slice(0, 2)}***@${d ?? ""}`; }
+  if (kind === "phone" && v.startsWith("+82")) { const l = `0${v.slice(3)}`; return `${l.slice(0, 3)}-****-${l.slice(-4)}`; } // E.164 를 010-****-5678 모양으로
   return v.length > 4 ? `${v.slice(0, -4).replace(/\d/g, "*")}${v.slice(-4)}` : v;
 }
 const initial = (s: string | null | undefined) => (s ?? "?").trim().slice(0, 1) || "?";
@@ -97,6 +115,7 @@ const Icon = {
   phone: svg(<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />),
   check: svg(<path d="M20 6 9 17l-5-5" />, 2.25),
   clip: svg(<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />),
+  bell: svg(<><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></>),
   alert: svg(<><circle cx="12" cy="12" r="9" /><path d="M12 8v4M12 16h.01" /></>),
 };
 
@@ -136,10 +155,13 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
   const [bootError, setBootError] = useState<string | null>(null);
   const [contactId, setContactId] = useState<string | null>(null);
   const [identities, setIdentities] = useState<Identity[]>([]);
+  const [fields, setFields] = useState<ContactFields>(() => contactFields(undefined, ["email"])); // 연락처 카드 칸(필수 여부는 서버가 알림 채널까지 합쳐 내려 준다)
+  const [contactName, setContactName] = useState<string | null>(null);
   const [convs, setConvs] = useState<Conv[]>([]);
   const [view, setView] = useState<View>({ name: "home" });
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [imported, setImported] = useState(false); // 데이터 가져오기로 옮겨 온 대화
+  const [declined, setDeclined] = useState(false); // 알림 연락처 카드에서 다음에 할게요를 누른 대화(서버 값)
   const [convLoading, setConvLoading] = useState(false);
   const [ops, setOps] = useState<Op[]>([]);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -186,8 +208,9 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
   }, [api]);
 
   const loadConv = useCallback(async (id: string) => {
-    const r = await api<{ messages: Msg[]; operators: Op[]; conversation?: { import_id?: string | null } }>("conversation", undefined, `?id=${id}`);
+    const r = await api<{ messages: Msg[]; operators: Op[]; conversation?: { import_id?: string | null; notify_declined_at?: string | null } }>("conversation", undefined, `?id=${id}`);
     setImported(!!r.conversation?.import_id);
+    setDeclined(!!r.conversation?.notify_declined_at);
     setMsgs(r.messages);
     setOps(r.operators);
     return r.messages;
@@ -218,8 +241,10 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     }
     tokenRef.current = data.session!.access_token;
     sb.realtime.setAuth(tokenRef.current);
-    const r = await api<{ contactId: string; identities: Identity[]; conversations: Conv[] }>("boot", { user: pendingUser.current ?? undefined, host: hostPage() });
+    const r = await api<{ contactId: string; name?: string | null; identities: Identity[]; conversations: Conv[]; site?: { contactFields?: ContactFields } }>("boot", { user: pendingUser.current ?? undefined, host: hostPage() });
     setContactId(r.contactId);
+    setContactName(r.name ?? null);
+    if (r.site?.contactFields) setFields(r.site.contactFields);
     setIdentities(r.identities);
     setConvs(r.conversations);
     setReady(true);
@@ -295,19 +320,25 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", beat); };
   }, [ready, panelOpen, activeConv, api]);
 
-  // 대화를 보고 있으면 읽음 처리
+  // 대화를 보고 있으면 읽음 처리. 탭이 숨겨져 있으면 보내지 않고, 다시 보이는 때 안 읽은 게 있으면 보낸다
+  const [tabVisible, setTabVisible] = useState(() => typeof document === "undefined" || document.visibilityState === "visible");
   useEffect(() => {
-    if (!ready || preview || !panelOpen || view.name !== "conv" || !view.id) return;
+    const f = () => setTabVisible(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", f);
+    return () => document.removeEventListener("visibilitychange", f);
+  }, []);
+  useEffect(() => {
+    if (!ready || preview || !panelOpen || !tabVisible || view.name !== "conv" || !view.id) return;
     const c = convs.find((x) => x.id === view.id);
     if (c && c.contact_unread_count > 0) api("read", { conversation_id: view.id }).then(refreshList).catch(() => {});
-  }, [ready, panelOpen, view, convs, api, refreshList]);
+  }, [ready, preview, panelOpen, tabVisible, view, convs, api, refreshList]);
 
   // convSeq: 대화 화면을 새로 여는 때만 바뀐다. 새 대화의 첫 메시지로 id 가 생겨도 화면(보내기 줄)은 그대로 둔다
   const [convSeq, setConvSeq] = useState(0);
   const sentConv = useRef<string | null>(null);
   const openConv = (id: string | null) => {
     sentConv.current = null; setConvSeq((n) => n + 1);
-    setMsgs([]); setOps([]); setImported(false); setView({ name: "conv", id });
+    setMsgs([]); setOps([]); setImported(false); setDeclined(false); setView({ name: "conv", id });
     if (id) { setConvLoading(true); loadConv(id).catch((e) => setView(String(e?.message).includes("conversation_not_found") ? { name: "gone" } : { name: "home" })).finally(() => setConvLoading(false)); }
   };
   // 열쇠(quiry_key)가 있으면 서버가 확인한다: 맞으면 이 기기를 그 연락처에 붙여 열고, 만료면 이메일을 채운 확인 화면으로, 틀리면 홈에 머문다
@@ -349,9 +380,10 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     </div>
   );
 
-  const addIdentity = async (kind: string, value: string) => {
-    const r = await api<{ needs_verification: boolean; kind: string; value: string; identities: Identity[] }>("identity", { kind, value });
+  const addContact = async (v: Vals, via: string, replaceName?: boolean) => {
+    const r = await api<{ needs_verification: boolean; identities: Identity[] }>("contact-info", { ...v, via, replace_name: replaceName });
     setIdentities(r.identities);
+    if (v.name.trim() && (replaceName || !contactName)) setContactName(v.name.trim());
     return r;
   };
 
@@ -472,7 +504,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
       {view.name === "conv" && (
         <Conversation
           key={convSeq}
-          theme={theme} faq={faq} intro={intro} id={view.id} loading={convLoading} msgs={msgs} imported={imported} ops={ops} identities={identities} status={status} preview={preview}
+          theme={theme} faq={faq} intro={intro} id={view.id} loading={convLoading} msgs={msgs} imported={imported} ops={ops} identities={identities} status={open === false ? null : status} preview={preview}
           onBack={() => { setView(app ? { name: "home" } : ongoing.length > 1 || closed.length ? { name: "list" } : { name: "home" }); refreshList().catch(() => {}); }} onClose={close} app={!!app}
           offline={offline}
           sign={async (path) => (await api<{ url: string }>("attachment-url", { conversation_id: view.id, path })).url}
@@ -488,7 +520,13 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
             refreshList().catch(() => {});
             return { message_id: r.message_id };
           }}
-          addIdentity={addIdentity}
+          addContact={addContact} fields={fields} contactName={contactName}
+          install={!app && !preview && pageSlug ? { ws, widget, slug: pageSlug } : null} nextOpen={nextOpenWhen(L, businessHours)} closed={open === false} declined={declined}
+          onDecline={() => {
+            const cur = viewRef.current, cid = cur.name === "conv" ? cur.id ?? sentConv.current : null;
+            setDeclined(true);
+            if (cid && !preview) api("decline-notify", { conversation_id: cid }).catch(() => {});
+          }}
         />
       )}
 
@@ -508,8 +546,8 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
       )}
 
       {view.name === "contact" && (
-        <ContactEdit preview={preview} current={contact} onBack={goHome} onClose={close}
-          save={async (value) => { await addIdentity("email", value); setView({ name: "home" }); }} />
+        <ContactEdit preview={preview} fields={fields} identities={identities} name={contactName} onBack={goHome} onClose={close}
+          save={async (v) => { await addContact(v, "home_email", true); setView({ name: "home" }); }} />
       )}
     </div>
   );
@@ -610,14 +648,16 @@ function Bar({ title, sub, onBack, onClose, preview, back }: { title: string; su
 function Conversation(p: {
   theme: Theme; faq: Faq; intro?: { title: string; body: string } | null; id: string | null; loading?: boolean; msgs: Msg[]; imported?: boolean; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
   onBack: () => void; onClose: () => void; app?: boolean; offline?: boolean; send: (body: string, faq: number | undefined, files: File[], key: string) => Promise<{ message_id?: string }>; typing: (on: boolean) => void; sign: (path: string) => Promise<string>;
-  addIdentity: (kind: string, value: string) => Promise<{ needs_verification: boolean }>;
+  addContact: (v: Vals, via: string) => Promise<{ needs_verification: boolean }>; fields: ContactFields; contactName: string | null;
+  nextOpen: string | null; closed: boolean; declined: boolean; onDecline: () => void; install?: { ws: string; widget: string; slug: string } | null;
 }) {
   const { L, t } = useT();
   const [text, setText] = useState("");
   const q = useSendQueue<{ files: File[]; faq?: number }>((it) => p.send(it.text, it.payload.faq, it.payload.files, it.key), p.msgs);
   const tsend = useTypingSender(p.typing, !!p.id && !p.preview);
   const peers = useTypingPeers((e) => e.who === "operator" && e.conversation_id === p.id);
-  const [skipNotify, setSkipNotify] = useState(false);
+  const [doneEmail, setDoneEmail] = useState<{ kind: "email" | "phone" | "name"; value: string } | null>(null); // 이 카드에서 방금 남긴 연락처(그 자리에서만 접힌 줄로 보인다)
+  const [changing, setChanging] = useState(false);
   const [pick, setPick] = useState<{ i: number; at: string } | null>(null); // 누른 FAQ. 서버에 가지 않는 화면 안 상태
   // 화면에 그릴 메시지: 서버 메시지 + 아직 서버에 없는 내가 보낸 것(같은 client key 로 같은 자리에서 바뀐다)
   const all: Row[] = [
@@ -678,7 +718,10 @@ function Conversation(p: {
   let lastDay = "";
   const rows: ReactNode[] = [];
   if (p.imported) rows.push(<div className="qw-marker" key="imported">{t("import.marker")}</div>);
-  const firstContact = all.find((x) => x.sender_type === "contact" && !faqOf(x));
+  // 카드는 고객의 마지막 메시지 묶음 바로 아래에 둔다. 운영자 첫 공개 답이 오면 그 앞 자리에 머문다
+  const firstOp = all.findIndex((x) => x.sender_type === "operator");
+  const anchor = [...(firstOp < 0 ? all : all.slice(0, firstOp))].reverse().find((x) => x.sender_type === "contact" && !faqOf(x));
+  const showCard = !!anchor && !p.declined && (!p.identities.length || !!doneEmail || changing);
   let grp: { me: boolean; sid: string | null; msgs: Row[] } | null = null;
   const flush = () => {
     if (!grp) return;
@@ -692,7 +735,7 @@ function Conversation(p: {
       <div key={first.rk} className={`qw-msg${g.me ? " me" : ""}${waiting ? " pending" : ""}${failed ? " failed" : ""}${stick.fresh.has(first.rk) ? " in" : ""}`}>
         {!g.me && <span className="qw-av" aria-hidden="true" style={o?.avatar_url && o.avatar_bg ? { background: o.avatar_bg } : undefined}>{o?.avatar_url ? <img src={o.avatar_url} alt="" /> : initial(o?.avatar_letter ?? name)}</span>}
         <div className="b">
-          <div className="qw-meta">{!g.me && <strong>{name}</strong>}<time dateTime={first.created_at} title={fullOf(L, first.created_at)}>{timeOf(L, first.created_at)}</time></div>
+          <div className="qw-meta">{!g.me && <strong>{name}</strong>}{!g.me && o?.ai && <span className="qw-ai">{t("common.aiReply")}</span>}<time dateTime={first.created_at} title={fullOf(L, first.created_at)}>{timeOf(L, first.created_at)}</time></div>
           <div className="qw-bubbles">
             {g.msgs.map((m) => {
               if (m.item) return <div key={m.rk} className="qw-bubble">{m.body && linkify(m.body)}{m.item.payload.files.length > 0 && <PendingFiles files={m.item.payload.files} busy={m.item.status === "sending"} />}</div>;
@@ -720,8 +763,11 @@ function Conversation(p: {
         </div>
       </div>,
     );
-    if (g.me && g.msgs.includes(firstContact!) && !p.identities.length && !skipNotify) {
-      rows.push(<NotifyCard key="notify" app={p.app} add={p.addIdentity} onSkip={() => setSkipNotify(true)} />);
+    if (showCard && g.me && g.msgs.includes(anchor!)) {
+      rows.push(<NotifyCard key="notify" app={p.app} closed={p.closed} nextOpen={p.nextOpen} done={doneEmail && !changing ? doneEmail : null}
+        fields={p.fields} nameKnown={!!p.contactName}
+        install={p.install} add={async (v) => { const r = await p.addContact(v, "notify_card"); const e = normIdentity("email", v.email), ph = normIdentity("phone", v.phone); setDoneEmail(e ? { kind: "email", value: e.value } : ph ? { kind: "phone", value: ph.value } : { kind: "name", value: v.name.trim() }); setChanging(false); return r; }}
+        onChange={() => setChanging(true)} onSkip={p.onDecline} />);
     }
   };
   for (const m of all) {
@@ -823,33 +869,110 @@ function PendingFiles({ files, busy }: { files: File[]; busy?: boolean }) {
   return <div className="qw-pend" aria-label={t("widget.attach.pending")}>{files.map((f, i) => <PendingChip key={`${f.name}-${i}`} f={f} busy={busy} />)}</div>;
 }
 
-function NotifyCard({ add, onSkip, app }: { app?: boolean; add: (kind: string, value: string) => Promise<{ needs_verification: boolean }>; onSkip: () => void }) {
-  const { L, t, tn } = useT();
-  const [value, setValue] = useState("");
+// 연락처 카드 칸 값. 이름, 이메일, 휴대폰
+type Vals = { name: string; email: string; phone: string };
+const NO_VALS: Vals = { name: "", email: "", phone: "" };
+const checkVals = (f: ContactFields, v: Vals, hidden: FieldKey[]): FieldErrors => checkFields(f, v, (k, x) => !!normIdentity(k, x), hidden);
+
+// 이름, 이메일, 휴대폰 칸(시안 CmpWidgetNotify). 필수 칸은 *, 선택 칸은 '선택', 알림이 켜진 칸은 칩. 오류는 그 칸 아래에 보인다
+function FieldInputs({ fields, hidden, v, set, errs, firstRef, onEnter }: { fields: ContactFields; hidden: FieldKey[]; v: Vals; set: (p: Partial<Vals>) => void; errs: FieldErrors; firstRef?: React.RefObject<HTMLInputElement | null>; onEnter: () => void }) {
+  const { t } = useT();
+  const rows: { k: FieldKey; label: string; type: string; ph: string; auto: string }[] = [
+    { k: "name", label: t("widget.notify.nameLabel"), type: "text", ph: t("widget.notify.namePlaceholder"), auto: "name" },
+    { k: "email", label: t("widget.notify.emailLabel"), type: "email", ph: "name@company.com", auto: "email" },
+    { k: "phone", label: t("widget.notify.phoneLabel"), type: "tel", ph: "010-0000-0000", auto: "tel" },
+  ];
+  let first = true;
+  return (
+    <>
+      {rows.filter((r) => !hidden.includes(r.k)).map((r) => {
+        const st = fields[r.k], e = errs[r.k], ref = first ? firstRef : undefined;
+        first = false;
+        return (
+          <label key={r.k} className="qw-fld">
+            <span className="lb">{r.label}
+              {st.required && <span className="req" aria-hidden="true">*</span>}
+              {st.locked && <span className="on"><span aria-hidden="true">{Icon.bell}</span>{t("widget.notify.onChip")}</span>}
+              {!st.required && <span className="opt">{t("widget.notify.optional")}</span>}
+            </span>
+            <input ref={ref} type={r.type} inputMode={r.k === "phone" ? "tel" : undefined} placeholder={r.ph} autoComplete={r.auto} value={v[r.k]} aria-required={st.required || undefined} aria-invalid={e ? true : undefined}
+              onChange={(x) => set({ [r.k]: x.target.value })} onKeyDown={(x) => { if (x.key === "Enter") onEnter(); }} />
+            {e && <span className="err" role="alert">{t(e === "empty" ? `widget.notify.err.${r.k}Empty` : r.k === "email" ? "widget.error.invalidEmail" : "widget.notify.err.phoneInvalid")}</span>}
+          </label>
+        );
+      })}
+    </>
+  );
+}
+
+// 대화 안 기다림 안내와 알림 연락처 카드(시안 CmpWidgetNotify). 위젯과 고객 앱(/c)이 함께 쓴다. done 이면 접힌 한 줄
+function NotifyCard({ add, onSkip, onChange, app, closed, nextOpen, done, install, fields, nameKnown }: { install?: { ws: string; widget: string; slug: string } | null; app?: boolean; closed: boolean; nextOpen: string | null; done: { kind: "email" | "phone" | "name"; value: string } | null; fields: ContactFields; nameKnown: boolean; add: (v: Vals) => Promise<{ needs_verification: boolean }>; onSkip: () => void; onChange: () => void }) {
+  const { t } = useT();
+  const [v, setV] = useState<Vals>(NO_VALS);
+  const [errs, setErrs] = useState<FieldErrors>({});
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const wasDone = useRef(false);
+  const hidden: FieldKey[] = nameKnown ? ["name"] : [];
+  useEffect(() => { if (!done && wasDone.current) inputRef.current?.focus(); wasDone.current = !!done; }, [done]);
   async function save() {
-    setBusy(true); setErr(null);
-    try { await add("email", value); } catch (e) { setErr((e as Error).message === "invalid_identity" ? t("widget.error.invalidEmail") : t("widget.notify.saveFailed")); }
+    if (busy) return;
+    const e = checkVals(fields, v, hidden);
+    setErrs(e); setErr(null);
+    if (Object.keys(e).length) { setErr(e.none ? t("widget.notify.err.none") : null); return; }
+    setBusy(true);
+    try { await add(v); setV(NO_VALS); } catch { setErr(t("widget.notify.saveFailed")); }
     finally { setBusy(false); }
   }
+  if (done) return (
+    <section className={`qw-notify done${install && !app ? " hooked" : ""}`} aria-label={t("widget.notify.contactInfoTitle")}>
+      <div className="row">
+        <span className="ok" aria-hidden="true">{Icon.check}</span>
+        <div className="dv">
+          <b>{done.kind === "email" ? t("widget.notify.doneLine", { email: mask("email", done.value) }) : done.kind === "phone" ? t("widget.notify.doneLinePhone", { phone: mask("phone", done.value) }) : t("widget.notify.doneLineName")}</b>
+          <p>{done.kind === "phone" ? t("widget.notify.doneSubPhone") : done.kind === "name" ? t("widget.notify.doneSubName") : t("widget.notify.doneSub")}</p>
+        </div>
+        <button className="qw-link" onClick={onChange}>{t("widget.notify.change")}</button>
+      </div>
+      {!app && install && <PushHook {...install} />}
+    </section>
+  );
+  const off = closed && !!nextOpen; // 운영 시간 설정이 없거나 계산할 수 없으면 운영 중과 같게
   return (
     <section className="qw-notify" aria-labelledby="qw-notify-t">
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <h2 id="qw-notify-t">{t("widget.notify.title")}</h2>
-        <p>{t("widget.notify.body")}</p>
+        <span className="who"><span className={`qw-dot${off ? "" : " on"}`} />{t(off ? "widget.notify.offHours" : "widget.notify.received")}</span>
+        <h2 id="qw-notify-t">{off ? t("widget.notify.nextOpen", { when: nextOpen! }) : t("widget.notify.title")}</h2>
+        <p>{t(app ? "widget.notify.bodyApp" : "widget.notify.bodyContact")}</p>
       </div>
       {app && <AppPush />}
-      <label className="qw-group" aria-invalid={err ? true : undefined}>
-        <span className="sr">{t("widget.notify.emailLabel")}</span>
-        <input type="email" placeholder="name@company.com" value={value} onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && value.trim() && !busy) save(); }} />
-        <button className="qw-btn sm" disabled={!value.trim() || busy} aria-busy={busy || undefined} onClick={save}>{t("widget.notify.submit")}</button>
-      </label>
-      <LegalLine />
+      <FieldInputs fields={fields} hidden={hidden} v={v} set={(p) => setV({ ...v, ...p })} errs={errs} firstRef={inputRef} onEnter={save} />
       {err && <p className="qw-err" role="alert">{err}</p>}
-      <button className="qw-link sub" style={{ alignSelf: "flex-start" }} onClick={onSkip}>{t("widget.notify.skip")}</button>
+      <button className={`qw-btn block${app ? " sub" : ""}`} aria-busy={busy || undefined} onClick={save}>{t("widget.notify.save")}</button>
+      <div className="foot"><LegalLine /><button className="qw-link sub" onClick={onSkip}>{t("widget.notify.skip")}</button></div>
     </section>
+  );
+}
+
+// 이메일을 남긴 뒤 앱 푸시 안내 한 줄. 데스크톱을 포함해 기기를 가리지 않고, 이미 앱으로 열었으면(standalone) 그리지 않는다.
+// 설치 안내는 첫 열기 시트(MobileInstall)와 같다: quiry.me/c/{사이트} 를 새 탭으로 연다. 코드는 미리 받아 둔다(새 탭 열기가 사용자 동작 안에서 끝나야 해서)
+function PushHook({ ws, widget, slug }: { ws: string; widget: string; slug: string }) {
+  const { t } = useT();
+  const [code, setCode] = useState<string | null>(null);
+  const [installed, setInstalled] = useState(false);
+  useEffect(() => {
+    if (matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true) { setInstalled(true); return; }
+    fetch("/api/widget/handoff", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ws, widget }) })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && typeof j.code === "string") setCode(j.code); }).catch(() => {});
+  }, [ws, widget]);
+  if (installed) return null;
+  return (
+    <div className="hook">
+      <span className="bell" aria-hidden="true">{Icon.bell}</span>
+      <div className="dv"><b>{t("widget.notify.pushHook.title")}</b><p>{t("widget.notify.pushHook.body")}</p></div>
+      <a className="qw-btn sm sub" href={`https://quiry.me/c/${encodeURIComponent(slug)}?source=widget&install=1${code ? `&code=${encodeURIComponent(code)}` : ""}`} target="_blank" rel="noopener">{t("widget.notify.pushHook.cta")}</a>
+    </div>
   );
 }
 
@@ -862,7 +985,7 @@ function AppPush() {
   return (
     <>
       <button className="qw-btn block" disabled={perm === "granted"} onClick={() => Notification.requestPermission().then(setPerm)}>{perm === "granted" ? t("widget.notify.appOn") : t("widget.notify.appEnable")}</button>
-      <p className="qw-help" style={{ textAlign: "center" }}>{t("widget.notify.orEmail")}</p>
+      <div className="or">{t("widget.notify.orContact")}</div>
     </>
   );
 }
@@ -954,32 +1077,29 @@ function Recover(p: { preview?: boolean; initial?: string; onBack: () => void; o
   );
 }
 
-function ContactEdit(p: { preview?: boolean; current: Identity | null; onBack: () => void; onClose: () => void; save: (value: string) => Promise<void> }) {
-  const { L, t, tn } = useT();
-  const [value, setValue] = useState("");
+function ContactEdit(p: { preview?: boolean; fields: ContactFields; identities: Identity[]; name: string | null; onBack: () => void; onClose: () => void; save: (v: Vals) => Promise<void> }) {
+  const { L, t } = useT();
+  const cur = (k: string) => p.identities.find((i) => i.kind === k)?.value ?? "";
+  const [v, setV] = useState<Vals>({ name: p.name ?? "", email: cur("email"), phone: cur("phone") });
+  const [errs, setErrs] = useState<FieldErrors>({});
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   async function go() {
-    setBusy(true); setErr(null);
-    try { await p.save(value); } catch (e) { setErr(errText(L, e)); } finally { setBusy(false); }
+    if (busy) return;
+    const e = checkVals(p.fields, v, []);
+    setErrs(e); setErr(null);
+    if (Object.keys(e).length) { setErr(e.none ? t("widget.notify.err.none") : null); return; }
+    setBusy(true);
+    try { await p.save(v); } catch (x) { setErr(errText(L, x)); } finally { setBusy(false); }
   }
   return (
     <>
       <Bar title={t("widget.notify.contactInfoTitle")} onBack={p.onBack} onClose={p.onClose} preview={p.preview} />
       <div className="qw-form">
-        <div className="lead">
-          <h1 className="qw-title">{t("widget.notify.newEmailTitle")}</h1>
-          {p.current && <p>{t("widget.notify.currentContact", { contact: mask(p.current.kind, p.current.value) })}</p>}
-        </div>
-        <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <span className="sr">{t("widget.notify.emailLabel")}</span>
-          <input className="qw-field" type="email" autoComplete="email" placeholder="name@company.com" value={value}
-            aria-invalid={err ? true : undefined} onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && value.trim() && !busy) go(); }} />
-        </label>
+        <FieldInputs fields={p.fields} hidden={[]} v={v} set={(x) => setV({ ...v, ...x })} errs={errs} onEnter={go} />
         <LegalLine className="qw-legal form" />
         {err && <p className="qw-err" role="alert">{err}</p>}
-        <button className="qw-btn block" disabled={!value.trim() || busy} aria-busy={busy || undefined} onClick={go}>{t("common.save")}</button>
+        <button className="qw-btn block" aria-busy={busy || undefined} onClick={go}>{t("common.save")}</button>
       </div>
     </>
   );

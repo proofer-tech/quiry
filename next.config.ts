@@ -1,20 +1,5 @@
 import type { NextConfig } from "next";
 
-// 위젯 iframe(/w/...)을 띄워도 되는 사이트. 워크스페이스가 프루퍼 하나라 정적 목록으로 둔다.
-// 위젯별 allowed_origins 는 설정 화면에서 관리하고, 새 도메인은 여기에도 더한다.
-const FRAME_ANCESTORS = [
-  "'self'",
-  "https://proofer.tech",
-  "https://*.proofer.tech",
-  "https://hravengers.co.kr",
-  "https://*.hravengers.co.kr",
-  "https://pofol.works",
-  "https://*.pofol.works",
-  "https://*.vercel.app",
-  "http://localhost:*",
-  "http://127.0.0.1:*",
-].join(" ");
-
 const config: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   // 로고와 내 사진 업로드(서버 액션) 본문 한도. 사진은 2MB 까지라 폼 여유를 둔다.
@@ -40,7 +25,6 @@ const config: NextConfig = {
   },
   async headers() {
     return [
-      { source: "/w/:path*", headers: [{ key: "Content-Security-Policy", value: `frame-ancestors ${FRAME_ANCESTORS}` }] },
       {
         source: "/w.js",
         headers: [
@@ -49,6 +33,11 @@ const config: NextConfig = {
         ],
       },
       { source: "/api/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
+      // MCP OAuth 동의 화면: 다른 사이트가 iframe 으로 띄워 허용 버튼을 누르게 하는 클릭재킹 방지
+      {
+        source: "/api/oauth/authorize",
+        headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: "frame-ancestors 'none'" }, { key: "Cache-Control", value: "no-store" }],
+      },
       {
         source: "/console/:path*",
         headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "X-Robots-Tag", value: "noindex" }],

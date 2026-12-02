@@ -80,6 +80,7 @@ export function MailForm({ ws, siteId, fromName, replyTo, manage, locale: L, act
         <input className="q-input" value={v.fromName} maxLength={40} disabled={!manage} style={{ maxWidth: 400 }} onChange={(e) => { setV({ ...v, fromName: e.target.value }); reset(); }} /></label>
       <label className="q-frow"><span className="lbl">{t(L, "settings.site.notify.replyTo")}</span>
         <input className="q-input" type="email" value={v.replyTo} disabled={!manage} style={{ maxWidth: 400 }} onChange={(e) => { setV({ ...v, replyTo: e.target.value }); reset(); }} /></label>
+      <p className="q-muted" style={{ margin: 0 }}>{t(L, "settings.site.notify.mailHint")}</p>
       {manage && (!inh || inh.own) && <div className="q-actions"><button className="q-btn" disabled={state === "saving"}>{t(L, "common.save")}</button><Status state={state} L={L} /></div>}
       </Sec>
     </form>

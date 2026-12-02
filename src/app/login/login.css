@@ -83,7 +83,7 @@
 .ln .code pre{margin:0;font:inherit;font-size:13px;white-space:pre-wrap;word-break:break-all}
 .ln .code.stack{display:grid}
 .ln .code.stack>.pane{grid-area:1/1;min-width:0}
-.ln .code.stack.ai>pre.pane,.ln .code.stack.code>span.pane{visibility:hidden}
+.ln .code.stack.is-ai>pre.pane,.ln .code.stack.is-code>span.pane{visibility:hidden} /* 탭 클래스는 is- 를 붙인다. "code" 는 상자 자체 클래스와 겹쳐 AI 탭 글이 늘 숨었다 */
 .ln .code .k{color:#8A93B2}
 .ln .code .s{color:#FCE7A1}
 .ln .code .copy{position:absolute;right:14px;top:14px;min-height:32px;padding:0 12px;border-radius:999px;border:0;background:#fff;color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}

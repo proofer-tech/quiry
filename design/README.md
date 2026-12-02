@@ -66,8 +66,10 @@ python3 design/snapshot/stamp.py --check
 | CmpWidgetBar | 컴포넌트 원본: 위젯 대화 머리(title, status, hours, close) | WidgetApp.tsx | 위젯 |
 | CmpWidgetHead | 컴포넌트 원본: 위젯 홈 머리(사이트 이름, 운영 상태) | WidgetApp.tsx | 위젯 |
 | CmpWidgetComposer | 컴포넌트 원본: 위젯 입력창(send, pend) | src/lib/chat, WidgetApp.tsx | 위젯, /c |
-| CmpWidgetNotify | 컴포넌트 원본: 첫 메시지 뒤 기다림 안내와 알림 연락처 카드(state open, closed, done, app) | WidgetApp.tsx 알림 카드 | 위젯, /c |
-| CmpInboxSide | 컴포넌트 원본: 받은 문의 왼쪽 필터 | 콘솔 받은 문의 | /console/:ws |
+| CmpWidgetNotify | 컴포넌트 원본: 첫 메시지 뒤 기다림 안내와 알림 연락처 카드(state open, closed, done, app). 이름, 이메일, 휴대폰 칸은 새 대화 설정의 선택/필수를 따르고, 고객 알림을 켠 채널은 필수 + 답이 오면 알림 칩(channels, nameRequired, emailRequired, phoneRequired) | WidgetApp.tsx 알림 카드 | 위젯, /c |
+| CmpContactCard | 컴포넌트 원본: 고객 요약 카드(콘솔 어디서든 고객 이름에 올렸을 때) | 새로 만듦 | 콘솔 |
+| CmpInboxSearch | 컴포넌트 원본: 받은 문의 검색창과 상세 필터 버튼(value, count, href). 조건을 걸면 버튼이 파랗고 개수 배지 | src/app/console/[ws]/inbox/page.tsx 의 검색창 | 콘솔 |
+| CmpInboxSide | 컴포넌트 원본: 받은 문의 왼쪽 필터(mine, all, none, unread 개수, siteCounts. 0이면 숫자 숨김) | 콘솔 받은 문의 | /console/:ws |
 | CmpInboxPanel | 컴포넌트 원본: 받은 문의 오른쪽 고객 정보(files) | 콘솔 받은 문의 | /console/:ws |
 | CmpInboxComposer | 컴포넌트 원본: 받은 문의 입력창(mode, send, closed, tip, pend, cotype) | src/lib/chat, 콘솔 받은 문의 | /console/:ws |
 | CmpDocsHeader | 컴포넌트 원본: 매뉴얼, 약관 머리(lang, kind) | 매뉴얼, 약관 레이아웃 | /docs, /legal |
@@ -94,21 +96,30 @@ python3 design/snapshot/stamp.py --check
 | WidgetMobileInstallIos | 같은 시트의 iOS(quiry.me 를 Safari 에서 연 뒤 홈 화면에 추가 3단계). WidgetMobileInstall 을 platform="ios" 로 부름 | 같은 파일 | 같은 주소 |
 | Launcher | 위젯 상태 | loader/w.js | /w.js |
 | ConsoleInbox | 받은 문의 | src/app/console/[ws]/inbox/page.tsx, src/components/console/ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
-| ConsoleInboxAi | 받은 문의의 AI 답변(이름 옆 AI 답변 칩, 아래 줄에 보낸 토큰) | ConversationView.tsx | /console/:ws/inbox |
+| ConsoleInboxAi | 받은 문의의 AI 답변(이름 옆 AI 답변 칩, 아래 줄에 보낸 토큰). 운영자 메시지 이름은 고객에게 보인 이름, 실제 보낸 멤버나 토큰은 이름에 올리면 툴팁 | ConversationView.tsx | /console/:ws/inbox |
+| ConsoleContactHover | 받은 문의에서 고객 이름에 올렸을 때 요약 카드. 고객 이름은 어디서든 고객 상세 링크 | 고객 이름이 나오는 콘솔 화면 전부 | /console/:ws/... |
+| ConsoleInboxEmpty | 받은 문의 빈 상태: 지금 보기만 비었을 때(다른 곳 문의로 가는 버튼) + 오른쪽 오늘 현황(새 문의, 답장 필요, 평균 첫 응답, 오래 기다린 문의) | 새로 만듦 | /console/:ws/inbox |
+| ConsoleInboxZero | 받은 문의 빈 상태: 진행 중 0건(끈 매듭 그림, 모두 답했어요) + 오늘 끝낸 문의 | 새로 만듦 | /console/:ws/inbox |
+| ConsoleInboxFirst | 받은 문의 빈 상태: 문의가 한 번도 없는 워크스페이스(설치 코드 복사, 테스트 문의) + 오른쪽 시작하기 단계 | 새로 만듦 | /console/:ws/inbox |
+| ConsoleInboxQuiet | 받은 문의 빈 상태: 고른 사이트에 문의가 한 번도 없음(목록 안내 + 오른쪽 사이트 점검 단계, 위젯이 안 보이나요) | 새로 만듦 | /console/:ws/inbox?w= |
+| ConsoleInboxFilter | 받은 문의 상세 필터 다이얼로그(검색창 옆 버튼). 검색어와 찾을 곳, 상태, 답장, 사이트, 담당자(나, 담당 없음 칩 + 멤버 찾기 칸), 기간, 그 밖. 결과 N건 보기 | 새로 만듦 | /console/:ws/inbox |
 | ConsoleInboxLink | 받은 문의 대화의 링크 미리보기(이미지 카드, 이미지 없는 카드, 링크만). 고객 파란 말풍선 안 링크는 말풍선 글자색 | src/components/LinkCard.tsx, console.css .q-lcard | /console/:ws/inbox |
 | ConsoleInboxAttach | 받은 문의 대화의 첨부(이미지, 파일, 보내기 전 첨부 줄, 보내기 옆 클립), 고객 패널의 이 문의의 파일 | 새로 만듦. console.css .q-att-*, .q-clip | /console/:ws/inbox |
 | ConsoleImageViewer | 받은 문의에서 이미지를 눌렀을 때 크게 보기(이전, 다음, 원본 받기, 닫기) | 새로 만듦. console.css .q-lb | /console/:ws/inbox |
 | ConsoleContacts | 고객 목록(검색 사이드바) | src/app/console/[ws]/contacts/page.tsx | /console/:ws/contacts |
 | ConsoleContactDetail | 고객 상세 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id |
+| ConsoleContactDetailEdit | 고객 상세 고객 정보를 그 자리에서 편집(이름, 이메일, 휴대폰. 회원 ID 잠금, 메모는 따로) | src/app/console/[ws]/contacts/[id]/page.tsx, ContactEditor.tsx | /console/:ws/contacts/:id |
+| ConsoleContactDetailConvs | 고객 상세 문의 탭의 검색과 필터(상태, 사이트, 담당자, 기간, 정렬) | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id?tab=convs |
+| ConsoleContactDetailActivity | 고객 상세 활동 탭의 검색과 필터(종류, 누가, 사이트, 기간), 날짜별 묶음 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id?tab=activity |
 | SettingsGeneral | 설정 워크스페이스 > 기본(로고와 이름, 그리고 모든 사이트의 기본값: 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소) | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
 | WsTheme | 설정 워크스페이스 > 디자인(모든 사이트의 기본 색, 위젯, 고급. 머리 오른쪽 미리보기 스위치) | 새로 만듦. 사이트 디자인 탭과 같은 편집기 | /console/:ws/settings/design |
-| WsConversation | 설정 워크스페이스 > 새 대화(모든 사이트의 기본 소개 카드, 자주 묻는 질문) | 새로 만듦 | /console/:ws/settings/conversation |
+| WsConversation | 설정 워크스페이스 > 새 대화(모든 사이트의 기본 소개 카드, 연락처 받기, 자주 묻는 질문) | 새로 만듦 | /console/:ws/settings/conversation |
 | WsNotifications | 설정 워크스페이스 > 알림(알림 간격, 고객에게 보내는 방법, 모든 사이트에 보내는 알림과 웹훅, 알림 메일) | 새로 만듦 | /console/:ws/settings/notifications |
 | SettingsWidgets | 설정 사이트 > 설치 탭(설치 코드, 문의 페이지 주소와 quiry 앱 문의함 표시, 허용 도메인, 로그인 사이트 연결) | settings/widgets/ 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/install |
 | SettingsTheme | 설정 사이트 > 디자인 탭(색과 고급, 위젯. 머리 오른쪽 미리보기 스위치. 섹션마다 워크스페이스와 같게/이 사이트만 따로) | settings/theme/page.tsx, ThemeEditor.tsx 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/design |
 | SettingsThemePreviewOff | SettingsTheme 에서 미리보기 스위치를 끈 상태(위젯과 위젯 창이 사라짐. 끈 상태는 브라우저에 기억) | SettingsTheme 와 같은 편집기 | /console/:ws/settings/sites/:site/design, /console/:ws/settings/design |
 | SiteBasic | 설정 사이트 > 기본 탭(파비콘과 이름, 사이트 삭제는 사이트 전용. 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소는 워크스페이스 값을 따르거나 덮어씀) | 새로 만듦 | /console/:ws/settings/sites/:site |
-| SiteConversation | 설정 사이트 > 새 대화 탭(소개 카드, 자주 묻는 질문. 각각 워크스페이스 값을 따르거나 덮어씀) | 새로 만듦. 지금 위젯과 설치의 FAQ 편집을 옮김 | /console/:ws/settings/sites/:site/conversation |
+| SiteConversation | 설정 사이트 > 새 대화 탭(소개 카드, 연락처 받기, 자주 묻는 질문. 각각 워크스페이스 값을 따르거나 덮어씀) | 새로 만듦. 지금 위젯과 설치의 FAQ 편집을 옮김 | /console/:ws/settings/sites/:site/conversation |
 | SiteNotifications | 설정 사이트 > 알림 탭(알림 간격과 알림 메일은 워크스페이스 값을 따르거나 덮어씀. 보내는 알림은 워크스페이스 것과 이 사이트 것을 함께 보여 줌) | settings/notifications/page.tsx 의 사이트 설정 부분 | /console/:ws/settings/sites/:site/notifications |
 | SiteNotificationsWebhookLimit | SiteNotifications 위 Free 웹훅 한도 안내 창(Free 는 워크스페이스당 웹훅 1개, 워크스페이스 공통과 사이트별 합산. 워크스페이스 알림의 웹훅 추가에서도 같은 창) | 새로 만듦. 웹훅 추가 버튼에서 띄움 | /console/:ws/settings/sites/:site/notifications, /console/:ws/settings/notifications |
 | SettingsNotifications | 설정 내 계정 > 내 알림(받을 사이트, 받는 방법) | settings/notifications/page.tsx 에서 개인 설정만 남김 | /console/:ws/settings/me/notifications |

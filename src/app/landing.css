@@ -151,18 +151,20 @@
 .lp .band .btn.line:hover{background:color-mix(in srgb,#fff 12%,transparent)}
 .lp .band .btn:focus-visible{outline-color:#fff}
 .lp .nw{white-space:nowrap}
+@media (max-width:1279px){
+  .lp .hero .deco .bub{display:none}
+  .lp .hero .deco .stk{border-width:4px}
+  .lp .hero .deco .stk:nth-of-type(1){left:22px!important;right:auto!important;top:30px!important;width:78px!important;--r:-6deg}
+  .lp .hero .deco .stk:nth-of-type(2){right:26px!important;left:auto!important;top:18px!important;width:62px!important;--r:6deg}
+  .lp .hero .deco .stk:nth-of-type(3){left:calc(50% - 6px)!important;right:auto!important;top:56px!important;width:48px!important;--r:-4deg}
+}
 @media (max-width:960px){.lp .wrap{padding:0 24px}
 .lp .hd .wrap{gap:16px}
 .lp .hd nav{display:none}
 .lp .hero{padding-top:150px}
-.lp .hero h1{font-size:min(44px,9vw)}
+.lp .hero h1{font-size:min(44px,calc((100vw - 48px)/10.8))}
 .lp .hero .lead{font-size:18px}
 .lp .hero .cta,.lp .band .cta{flex-direction:column;align-items:stretch}
-.lp .hero .deco .bub{display:none}
-.lp .hero .deco .stk{border-width:4px}
-.lp .hero .deco .stk:nth-of-type(1){left:22px!important;right:auto!important;top:30px!important;width:78px!important;--r:-6deg}
-.lp .hero .deco .stk:nth-of-type(2){right:26px!important;left:auto!important;top:18px!important;width:62px!important;--r:6deg}
-.lp .hero .deco .stk:nth-of-type(3){left:calc(50% - 6px)!important;right:auto!important;top:74px!important;width:48px!important;--r:-4deg}
 .lp .tile{padding:20px;margin-top:48px;border-radius:24px}
 .lp .tile .sc{width:100%}
 .lp .hero + .sec{padding-top:96px}
@@ -172,9 +174,9 @@
 .lp .scenes{margin-top:56px}
 .lp .scene,.lp .scene.rev,.lp .ai .grid,.lp .faq .grid,.lp .install .grid{grid-template-columns:minmax(0,1fr);gap:28px}
 .lp .install h2{font-size:34px}
-.lp .site{height:380px}
-.lp .greet{right:20px;left:20px;width:auto;bottom:104px}
-.lp .themes{left:20px;top:24px}
+.lp .site{height:auto;display:flex;flex-direction:column;gap:20px;padding:24px 20px 104px}
+.lp .greet{position:static;width:auto}
+.lp .themes{position:static;flex-wrap:wrap;order:-1}
 .lp .la.pin{right:20px;bottom:28px}
 .lp .ai .txt p,.lp .install .txt p{font-size:17px}
 .lp .faq h2{position:static}

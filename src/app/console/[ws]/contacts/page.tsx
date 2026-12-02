@@ -6,6 +6,7 @@ import { lockedCount, membersOf } from "@/lib/console-data";
 import PartnerDialog from "@/components/console/PartnerDialog";
 import { contactsIndex, savedSearches, sitesOf, VIEWS, fmtDuration, type ContactQuery } from "@/lib/crm-data";
 import { fmtShort, initial } from "@/components/console/fmt";
+import ContactLink from "@/components/console/ContactLink";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
@@ -225,7 +226,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                       <td className="c-who">
                         <Link href={`/console/${ws}/contacts/${r.id}`} className="q-who">
                           <Avatar who={r} label={r.label} />
-                          <span className="q-who-t"><b>{r.label}</b>{sub && sub !== r.label && <small>{sub}</small>}</span>
+                          <span className="q-who-t"><b><ContactLink bare ws={ws} id={r.id} locale={L}>{r.label}</ContactLink></b>{sub && sub !== r.label && <small>{sub}</small>}</span>
                         </Link>
                       </td>
                       <td className="c-sites"><span className="q-favs">{r.sites.map((s) => siteOf.get(s)).filter(Boolean).map((s) => <span key={s!.id} title={s!.name}><SiteIcon src={s!.favicon} name={s!.name} /></span>)}</span></td>

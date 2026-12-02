@@ -9,6 +9,7 @@ import {
   canReadAll, canReadAny, conversationDetail, counts, listConversations, lockedCount, membersOf, widgetsOf, type Filter, type Status,
 } from "@/lib/console-data";
 import { fmtShort, initial } from "@/components/console/fmt";
+import ContactLink from "@/components/console/ContactLink";
 import Avatar from "@/components/console/Avatar";
 import PartnerDialog from "@/components/console/PartnerDialog";
 import Icon from "@/components/console/Icon";
@@ -17,6 +18,9 @@ import LegalNotice from "@/components/console/LegalNotice";
 import TypingPreview from "@/components/console/TypingPreview";
 import ConversationView from "@/components/console/ConversationView";
 import InstallNotice from "@/components/console/InstallNotice";
+import InboxFilter from "@/components/console/InboxFilter";
+import { advancedCount, inboxParams, parseInbox, type InboxQuery } from "@/lib/inbox-filter";
+import { ListEmpty, RightPanel } from "./Empty";
 import ContactPanel from "@/components/console/ContactPanel";
 import { ContactPanelSkeleton, ConversationSkeleton, InboxListSkeleton, Late, SideSkeleton } from "@/components/console/Skeleton";
 
@@ -25,7 +29,7 @@ export const dynamic = "force-dynamic";
 const FILTERS: [Filter, string][] = [["mine", "console.inbox.filter.mine"], ["all", "common.all"], ["unassigned", "console.common.unassigned"], ["unread", "console.inbox.filter.unread"]];
 const STATUSES: [Status, string][] = [["open", "console.common.status.open"], ["snoozed", "console.common.status.snoozed"], ["closed", "console.common.status.closed"]];
 
-type SP = { lock?: string; f?: string; s?: string; w?: string; c?: string; q?: string; panel?: string; to?: string };
+type SP = { lock?: string; f?: string; s?: string; w?: string; c?: string; q?: string; panel?: string; to?: string; in?: string; r?: string; a?: string; dk?: string; dp?: string; df?: string; dt?: string; un?: string; at?: string; ai?: string; nt?: string; im?: string };
 
 // 받은 문의함: 필터 열 / 목록 / 대화 / 고객 패널(채널톡 데스크 배치)
 export default async function Inbox({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<SP> }) {
@@ -44,11 +48,14 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
   }
   const all = canReadAll(ctx);
   const filter: Filter = (FILTERS.some(([k]) => k === sp.f) ? sp.f : all ? "all" : "mine") as Filter;
-  const status: Status = (STATUSES.some(([k]) => k === sp.s) ? sp.s : "open") as Status;
+  const adv = parseInbox(sp);
+  // 상태 탭은 하나만 고른 상태를 가리키고, 여럿을 고른 상태(상세 필터)에서는 어느 탭도 켜지 않는다
+  const status: Status = adv.statuses[0] ?? "open";
+  const advKey = JSON.stringify(adv);
   const base = `/console/${ws}/inbox`;
   const href = (o: Partial<SP>) => {
     const p = new URLSearchParams();
-    const m = { f: filter, s: status, w: sp.w, q: sp.q, c: sp.c, panel: undefined, ...o };
+    const m = { ...inboxParams(adv), f: filter, s: adv.statuses.join() || "open", c: sp.c, panel: undefined, ...o };
     Object.entries(m).forEach(([k, v]) => { if (v) p.set(k, v); });
     return `${base}?${p.toString()}`;
   };
@@ -67,7 +74,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
     if (d === "locked") redirect(href({ c: undefined, lock: "1" }));
   }
   const view = !sp.c ? "list" : sp.panel === "contact" ? "info" : "conv";
-  const listKey = JSON.stringify([filter, status, sp.w, sp.q]);
+  const listKey = JSON.stringify([filter, advKey]);
   return (
     <div className="q-inbox-wrap">
       <LegalNotice ctx={ctx} />
@@ -80,27 +87,30 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
           <div className="q-list-head">
             <nav className="q-tabs fill" aria-label={t(L, "console.inbox.statusLabel")}>
               {STATUSES.map(([k, key]) => (
-                <Link key={k} href={href({ s: k, c: undefined })} className="q-tab" aria-current={status === k ? "page" : undefined}>
-                  {status === k ? <Suspense key={listKey} fallback={t(L, key)}><TabCount ctx={ctx} sp={sp} filter={filter} status={status} label={t(L, key)} /></Suspense> : t(L, key)}
+                <Link key={k} href={href({ s: k, c: undefined })} className="q-tab" aria-current={adv.statuses.length <= 1 && status === k ? "page" : undefined}>
+                  {adv.statuses.length <= 1 && status === k ? <Suspense key={listKey} fallback={t(L, key)}><TabCount ctx={ctx} filter={filter} status={status} label={t(L, key)} adv={advKey} /></Suspense> : t(L, key)}
                 </Link>
               ))}
             </nav>
             <form action={base} role="search">
-              <input type="hidden" name="f" value={filter} /><input type="hidden" name="s" value={status} />
-              {sp.w && <input type="hidden" name="w" value={sp.w} />}
+              <input type="hidden" name="f" value={filter} />
+              {Object.entries({ ...inboxParams({ ...adv, q: "x" }), s: adv.statuses.join() || "open" }).filter(([k]) => k !== "q").map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
               <label className="q-search">
                 <Icon name="search" />
                 <span className="sr-only">{t(L, "common.search")}</span>
                 <input key={sp.q ?? ""} name="q" defaultValue={sp.q ?? ""} placeholder={t(L, "console.inbox.searchPlaceholder")} />
               </label>
+              <Suspense fallback={<InboxFilter locale={L} ws={ws} view={filter} query={adv} sites={[]} members={[]} me={ctx.account.id} />}>
+                <FilterButton ctx={ctx} ws={ws} filter={filter} adv={adv} />
+              </Suspense>
             </form>
             <InstallNotice ws={ws} locale={L} vapidPublicKey={process.env.VAPID_PUBLIC_KEY ?? null} />
           </div>
           <Suspense key={listKey} fallback={<Late><InboxListSkeleton locale={L} /></Late>}>
-            <List ctx={ctx} sp={sp} filter={filter} status={status} href={href} />
+            <List ctx={ctx} sp={sp} filter={filter} status={status} adv={advKey} href={href} />
           </Suspense>
         </section>
-        <Suspense key={sp.c ?? ""} fallback={sp.c ? <Late><ConversationSkeleton locale={L} /></Late> : null}>
+        <Suspense key={`${sp.c ?? ""}|${sp.w ?? ""}`} fallback={sp.c ? <Late><ConversationSkeleton locale={L} /></Late> : null}>
           <Conversation ctx={ctx} ws={ws} sp={sp} href={href} />
         </Suspense>
       </div>
@@ -129,11 +139,16 @@ function DrawerHead({ L, to }: { L: Ctx["locale"]; to: string }) {
 type Ctx = Awaited<ReturnType<typeof requireAccount>>;
 type Href = (o: Partial<SP>) => string;
 // 한 요청 안에서 여러 경계가 같은 조회를 나눠 쓴다
-const rowsOf = cache((ctx: Ctx, filter: Filter, status: Status, widget: string | null, q: string | null) => listConversations(ctx, { filter, status, widget, q }));
+const rowsOf = cache((ctx: Ctx, filter: Filter, status: Status, adv: string) => listConversations(ctx, { filter, status, adv: JSON.parse(adv) as InboxQuery }));
 const widgetsC = cache(widgetsOf);
 const membersC = cache(membersOf);
 const detailC = cache(conversationDetail);
 const nameIn = (members: Awaited<ReturnType<typeof membersOf>>) => (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? null; };
+
+async function FilterButton({ ctx, ws, filter, adv }: { ctx: Ctx; ws: string; filter: Filter; adv: InboxQuery }) {
+  const [widgets, members] = await Promise.all([widgetsC(ctx), membersC(ctx)]);
+  return <InboxFilter locale={ctx.locale} ws={ws} view={filter} query={adv} sites={widgets.map((w) => ({ id: w.id, name: w.name }))} members={members.map((m) => ({ id: m.id, name: m.name, email: m.email }))} me={ctx.account.id} />;
+}
 
 async function Side({ ctx, sp, filter, filters, href }: { ctx: Ctx; sp: SP; filter: Filter; filters: [Filter, string][]; href: Href }) {
   const [cnt, widgets] = await Promise.all([counts(ctx, { widget: sp.w ?? null, filter }), widgetsC(ctx)]);
@@ -172,18 +187,22 @@ async function Side({ ctx, sp, filter, filters, href }: { ctx: Ctx; sp: SP; filt
   );
 }
 
-async function TabCount({ ctx, sp, filter, status, label }: { ctx: Ctx; sp: SP; filter: Filter; status: Status; label: string }) {
-  const rows = await rowsOf(ctx, filter, status, sp.w ?? null, sp.q ?? null);
-  return rows.length ? <span className="q-num">{label} {rows.length}</span> : <>{label}</>;
+async function TabCount({ ctx, filter, status, label, adv }: { ctx: Ctx; filter: Filter; status: Status; label: string; adv: string }) {
+  const rows = await rowsOf(ctx, filter, status, adv);
+  return <span className="q-num">{label} {rows.length}</span>;
 }
 
-async function List({ ctx, sp, filter, status, href }: { ctx: Ctx; sp: SP; filter: Filter; status: Status; href: Href }) {
-  const [rows, members] = await Promise.all([rowsOf(ctx, filter, status, sp.w ?? null, sp.q ?? null), membersC(ctx)]);
+async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; filter: Filter; status: Status; adv: string; href: Href }) {
+  const [rows, members, widgets] = await Promise.all([rowsOf(ctx, filter, status, adv), membersC(ctx), widgetsC(ctx)]);
   const L = ctx.locale;
   const nameOf = nameIn(members);
+  const widgetName = (id: string) => widgets.find((x) => x.id === id)?.name ?? "";
+  // 검색어와 상세 조건만 지운 주소(보기, 상태 탭, 사이트는 유지)
+  const clearHref = `/console/${ctx.workspace.slug}/inbox?${new URLSearchParams({ f: filter, s: status, ...(sp.w ? { w: sp.w } : {}) }).toString()}`;
   return (
     <div className="q-list-body">
-      {rows.length === 0 && <p className="q-empty">{sp.q ? t(L, "console.inbox.noResults") : t(L, "console.common.noConversations")}</p>}
+      {rows.length === 0 && <ListEmpty ctx={ctx} site={sp.w ?? null} filter={filter} filterLabel={filter === "all" && sp.w ? widgetName(sp.w) : t(L, FILTERS.find(([k]) => k === filter)![1])} status={status} statusLabel={t(L, STATUSES.find(([k]) => k === status)![1])}
+        q={sp.q ?? ""} hasAdv={advancedCount(JSON.parse(adv)) > 0} href={href} clearHref={clearHref} />}
       {rows.map((r) => {
         if (r.locked) return (
           <Link key={r.id} href={href({ lock: "1" })} className="q-item locked" aria-label={t(L, "limit.lockedConvLabel")}>
@@ -197,11 +216,13 @@ async function List({ ctx, sp, filter, status, href }: { ctx: Ctx; sp: SP; filte
         const unread = r.operator_unread_count > 0;
         const assignee = r.assignee_account_id ? nameOf(r.assignee_account_id) ?? t(L, "console.common.assignee") : t(L, "console.common.unassigned");
         return (
-          <Link key={r.id} href={href({ c: r.id })} className={`q-item${unread ? " unread" : ""}`} aria-current={sp.c === r.id ? "true" : undefined}>
+          <div key={r.id} className={`q-item${unread ? " unread" : ""}`} aria-current={sp.c === r.id ? "true" : undefined}>
+            {/* 행 전체는 대화 열기(겹친 링크), 이름만 고객 상세. 링크 안에 링크를 넣지 않는 구조 */}
+            <Link href={href({ c: r.id })} className="q-item-hit" aria-label={`${r.contact_label}${r.last_message_preview ? `, ${r.last_message_preview}` : ""}`} aria-current={sp.c === r.id ? "true" : undefined} />
             <Avatar who={r.contact_avatar} label={r.contact_label} size="" />
             <span className="q-item-body">
               <span className="q-item-top">
-                <span className="who">{r.contact_label}</span>
+                <span className="who"><ContactLink ws={ctx.workspace.slug} id={r.contact_id} locale={L}>{r.contact_label}</ContactLink></span>
                 {r.widget_key && <span className="src">{r.widget_key}</span>}
                 <span className="when">{fmtShort(r.last_message_at, L)}</span>
               </span>
@@ -211,7 +232,7 @@ async function List({ ctx, sp, filter, status, href }: { ctx: Ctx; sp: SP; filte
               </span>
               <span className="q-item-meta">{r.source === "channeltalk" ? t(L, "console.inbox.metaMigrated", { assignee }) : assignee}</span>
             </span>
-          </Link>
+          </div>
         );
       })}
     </div>
@@ -220,7 +241,7 @@ async function List({ ctx, sp, filter, status, href }: { ctx: Ctx; sp: SP; filte
 
 async function Conversation({ ctx, ws, sp, href }: { ctx: Ctx; ws: string; sp: SP; href: Href }) {
   const L = ctx.locale;
-  if (!sp.c) return <div className="q-empty-page">{t(L, "console.inbox.selectConversation")}</div>;
+  if (!sp.c) return <RightPanel ctx={ctx} href={href} siteId={sp.w ?? null} vapid={process.env.VAPID_PUBLIC_KEY ?? null} />;
   const [detail, members] = await Promise.all([detailC(ctx, sp.c), membersC(ctx)]);
   if (!detail || detail === "locked") return <div className="q-empty-page">{t(L, "console.inbox.notFound")}</div>;
   return (

@@ -1,4 +1,5 @@
 import { customerView } from "@/lib/agent-display";
+import { signedView } from "@/lib/reply";
 import { signAvatar } from "@/lib/avatar-sign";
 import type { AvatarFields } from "@/lib/avatar";
 import { after } from "next/server";
@@ -14,6 +15,7 @@ import { draftAttachments, readBody, signForConversation, storeAttachments } fro
 import { issueHandoff } from "@/lib/customer";
 import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { normIdentity } from "@/lib/identity";
+import { checkFields, contactFields } from "@/lib/contact-fields";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
   startVerification, verifyIdentityHash, widgetTheme, siteOf, subjectOf, widgetCacheTags,
@@ -22,25 +24,28 @@ import {
 export const dynamic = "force-dynamic";
 
 type Body = Record<string, unknown>;
+// contact.identified 의 via 로 남길 수 있는 값(화면 이름만. 그 밖의 값은 widget 으로 남는다)
+const VIA = new Set(["notify_card", "home_email"]);
 const str = (v: unknown, max = 500) => (typeof v === "string" ? v.slice(0, max) : null);
 
 // 위젯 목록용: 대화마다 고객의 첫 메시지(제목으로 씀)와 마지막으로 답한 운영자 이름을 붙인다
 async function withTitles(v: Visitor, convs: Record<string, unknown>[]) {
   const ids = convs.map((c) => c.id as string);
   if (!ids.length) return convs;
-  const { data: rows } = await db().from("messages").select("conversation_id,sender_type,sender_account_id,body,created_at")
+  const { data: rows } = await db().from("messages").select("conversation_id,sender_type,sender_account_id,body,created_at,sender_view")
     .in("conversation_id", ids).eq("kind", "message").in("sender_type", ["contact", "operator"]).order("created_at").limit(2000);
-  const first = new Map<string, string>(), lastOp = new Map<string, string>();
+  const first = new Map<string, string>(), lastOp = new Map<string, string>(), lastView = new Map<string, unknown>();
   for (const m of rows ?? []) {
     if (m.sender_type === "contact" && !first.has(m.conversation_id)) first.set(m.conversation_id, String(m.body ?? "").slice(0, 120));
-    if (m.sender_type === "operator" && m.sender_account_id) lastOp.set(m.conversation_id, m.sender_account_id);
+    if (m.sender_type === "operator" && m.sender_account_id) { lastOp.set(m.conversation_id, m.sender_account_id); lastView.set(m.conversation_id, m.sender_view); }
   }
   const accIds = [...new Set(lastOp.values())];
   const { data: accs } = accIds.length ? await db().from("accounts").select("id,name,avatar_url,avatar_animal,avatar_color").in("id", accIds) : { data: [] as ({ id: string; name: string | null } & AvatarFields)[] };
   const accOf = new Map(await Promise.all((accs ?? []).map(async (a) => [a.id, await signAvatar(a)] as const)));
+  const stored = new Map(await Promise.all([...lastView].map(async ([k, sv]) => [k, await signedView(sv)] as const)));
   return convs.map((c) => {
     const a = accOf.get(lastOp.get(c.id as string) ?? "");
-    const x = a ? customerView(subjectOf(v), a) : null;
+    const x = stored.get(c.id as string) ?? (a ? customerView(subjectOf(v), a) : null); // 보낸 때 이름이 있으면 그 값
     return { ...c, first_message: first.get(c.id as string) ?? null, last_operator_name: x?.name ?? null, last_operator_avatar: x?.avatar ?? null, last_operator_bg: x?.bg ?? null, last_operator_letter: x?.letter ?? null };
   });
 }
@@ -127,7 +132,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           identities,
           conversations,
           workspace: { name: v.workspace.name, settings: { businessHours: (siteOf(v) as Body).businessHours ?? null } },
-          site: { privacyUrl: v.widget.privacy_url ?? null, introTitle: v.widget.intro_title ?? null, introBody: v.widget.intro_body ?? null },
+          site: { contactFields: contactFields(v.widget.contact_required, (siteOf(v) as { contactNotify?: { channels?: string[] } }).contactNotify?.channels), privacyUrl: v.widget.privacy_url ?? null, introTitle: v.widget.intro_title ?? null, introBody: v.widget.intro_body ?? null },
           theme: widgetTheme(v),
         });
       }
@@ -180,6 +185,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
       case "read":
         await rpc("cmd_contact_read", { p_device: v.deviceId, p_conversation: str(b.conversation_id, 40) });
         return Response.json({ ok: true });
+      // 알림 연락처 카드의 "다음에 할게요". 값이 이미 있으면 서버가 아무것도 하지 않는다
+      case "decline-notify":
+        await rpc("cmd_contact_decline_notify", { p_device: v.deviceId, p_conversation: str(b.conversation_id, 40) });
+        return Response.json({ ok: true });
       case "heartbeat":
         await rpc("device_heartbeat", { p_device: v.deviceId, p_conversation: str(b.conversation_id, 40), p_open: !!b.open });
         return Response.json({ ok: true });
@@ -187,10 +196,32 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         const id = normIdentity(String(b.kind), String(b.value ?? ""));
         if (!id) throw new HttpError(400, "invalid_identity");
         const r = await rpc<{ needs_verification: boolean; already_verified: boolean }>("cmd_contact_add_identity", {
-          p_device: v.deviceId, p_kind: id.kind, p_value: id.value, p_name: str(b.name, 100),
+          p_device: v.deviceId, p_kind: id.kind, p_value: id.value, p_name: str(b.name, 100), p_via: VIA.has(String(b.via)) ? String(b.via) : null,
         });
         if (isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
         return Response.json({ ...r, kind: id.kind, value: id.value, identities: await myIdentities(v) });
+      }
+      // 연락처 카드: 이름, 이메일, 휴대폰을 한 번에. 필수 규칙(저장 값 OR 알림 채널 켜짐)은 서버가 다시 계산해 막는다
+      case "contact-info": {
+        const f = contactFields(v.widget.contact_required, (siteOf(v) as { contactNotify?: { channels?: string[] } }).contactNotify?.channels);
+        const own = must(await db().from("contacts").select("name").eq("id", v.contactId).single()) as { name: string | null };
+        const val = { name: str(b.name, 100)?.trim() ?? "", email: str(b.email, 200) ?? "", phone: str(b.phone, 40) ?? "" };
+        const errs = checkFields(f, val, (k, x) => !!normIdentity(k, x), own.name && b.replace_name !== true ? ["name"] : []);
+        if (Object.keys(errs).length) return Response.json({ error: "invalid_contact", fields: errs }, { status: 400 });
+        const via = VIA.has(String(b.via)) ? String(b.via) : null;
+        const replace = b.replace_name === true && !!val.name; // 연락처 수정 화면: 이미 있는 이름도 바꾼다
+        if (replace) must(await db().from("contacts").update({ name: val.name }).eq("id", v.contactId));
+        let name: string | null = val.name && !own.name && !replace ? val.name : null;
+        let r: { needs_verification: boolean; already_verified: boolean } | null = null;
+        for (const k of ["email", "phone"] as const) {
+          const id = val[k] ? normIdentity(k, val[k]) : null;
+          if (!id) continue;
+          r = await rpc<{ needs_verification: boolean; already_verified: boolean }>("cmd_contact_add_identity", { p_device: v.deviceId, p_kind: id.kind, p_value: id.value, p_name: name, p_via: via });
+          name = null; // 이름은 첫 호출에서만 넣는다
+        }
+        if (name) must(await db().from("contacts").update({ name }).eq("id", v.contactId).is("name", null));
+        if (isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
+        return Response.json({ ...(r ?? { needs_verification: false, already_verified: false }), identities: await myIdentities(v) });
       }
       case "verify-start": {
         const id = normIdentity(String(b.kind), String(b.value ?? ""));
@@ -202,7 +233,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         const id = normIdentity(String(b.kind), String(b.value ?? ""));
         if (!id) throw new HttpError(400, "invalid_identity");
         await checkVerification(v, id.kind, id.value, String(b.code ?? ""));
-        const r = await rpc<{ contact_id: string; merged: number }>("cmd_contact_verified", { p_device: v.deviceId, p_kind: id.kind, p_value: id.value });
+        const r = await rpc<{ contact_id: string; merged: number }>("cmd_contact_verified", { p_device: v.deviceId, p_kind: id.kind, p_value: id.value, p_via: "recover" });
         v.contactId = r.contact_id;
         return Response.json({ contactId: r.contact_id, merged: r.merged, conversations: await withTitles(v, await listMyConversations(v)), identities: await myIdentities(v) });
       }

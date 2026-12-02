@@ -11,7 +11,8 @@ import { customerView } from "./agent-display";
 import { signAvatar } from "./avatar-sign";
 import { t } from "./i18n";
 import { widgetLocale } from "./locale";
-import { agentSubject, effectiveSite, siteSettings, type SiteRow } from "./site-view";
+import { signedView } from "./reply";
+import { agentSubject, effectiveSite, mailFrom, siteSettings, type SiteRow } from "./site-view";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -32,7 +33,7 @@ export async function loadWidget(wsSlug: string, widgetKey: string): Promise<Wid
   if (hit && Date.now() - hit.at < 60_000) return hit.v;
   const ws = must(await db().from("workspaces").select("*").eq("slug", wsSlug).maybeSingle()) as (WidgetCtx["workspace"] & { deleted_at?: string | null; locked_at?: string | null }) | null;
   if (!ws || ws.deleted_at || ws.locked_at) throw new HttpError(404, "workspace_not_found"); // 삭제 예약되거나 잠긴(Free 1개만 남김) 워크스페이스는 위젯을 닫는다
-  const w = must(await db().from("widgets").select("id,key,name,theme_override,settings,identity_secret,allowed_origins,page_slug,favicon_origin,favicon_fetched_at,faq,overrides,display_name,favicon_url,agent_source,agent_display,agent_avatar,widget_locale,business_hours,privacy_url,intro_title,intro_body,notify_operator,notify_contact,mail_from_name,mail_reply_to").eq("workspace_id", ws.id).eq("key", widgetKey).maybeSingle()) as WidgetCtx["widget"] | null;
+  const w = must(await db().from("widgets").select("id,key,name,theme_override,settings,identity_secret,allowed_origins,page_slug,favicon_origin,favicon_fetched_at,faq,overrides,display_name,favicon_url,agent_source,agent_display,agent_avatar,widget_locale,business_hours,privacy_url,intro_title,intro_body,contact_required,notify_operator,notify_contact,mail_from_name,mail_reply_to").eq("workspace_id", ws.id).eq("key", widgetKey).maybeSingle()) as WidgetCtx["widget"] | null;
   if (!w) throw new HttpError(404, "widget_not_found");
   const v = { workspace: ws, widget: effectiveSite(ws as never, w) }; // 이 뒤로는 합친 값만 쓴다
   cache.set(k, { at: Date.now(), v });
@@ -119,9 +120,12 @@ export async function startVerification(v: Visitor, kind: "email" | "phone", val
   const subj = subjectOf(v);
   const brand = subj.theme.name;
   const logo = (subj.theme.logo.light as string | null) ?? null;
+  const addr = (process.env.MAIL_FROM ?? "").match(/<([^>]+)>/)?.[1] ?? "noreply@no-reply.proofer.tech";
   const digits = [...code].map((d) => `<td width="52" height="64" align="center" valign="middle" style="width:52px;height:64px;border-radius:10px;border:1px solid #E9EBF2;background:#F6F7FA;color:#0B1020;font-size:28px;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace">${esc(d)}</td><td width="8"></td>`).join("");
   await sendMail({
     to: value, workspaceId: v.workspace.id,
+    from: mailFrom(v.widget, addr) ?? `${brand.replace(/[<>"\\\r\n,;:@]/g, " ").replace(/\s+/g, " ").trim() || "quiry"} <${addr}>`,
+    replyTo: v.widget.mail_reply_to ?? undefined,
     subject: t(L, "mail.verifyCode.subject", { workspace: brand, code }),
     locale: L,
     text: `${t(L, "mail.verifyCode.textCode", { code })}\n${t(L, "mail.verifyCode.instruction")}\n${t(L, "mail.verifyCode.footNote")}`,
@@ -156,15 +160,26 @@ export async function listMyConversations(v: Visitor) {
 export async function myConversation(v: Visitor, id: string) {
   // uuid 가 아닌 값도 없는 문의와 같은 응답(DB 오류로 다른 응답이 나가면 문의 id 의 모양이 드러난다)
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new HttpError(404, "conversation_not_found");
-  const c = must(await db().from("conversations").select("id,status,contact_id,created_at,contact_last_read_at,has_full_history,import_id")
+  const c = must(await db().from("conversations").select("id,status,contact_id,created_at,contact_last_read_at,has_full_history,import_id,notify_declined_at")
     .eq("id", id).maybeSingle()) as { contact_id: string } | null;
   if (!c || c.contact_id !== v.contactId) throw new HttpError(404, "conversation_not_found");
-  const msgs = await selectMsgs<{ sender_account_id: string | null }>("id,sender_type,body,attachments,created_at,sender_account_id",
+  const msgs = await selectMsgs<{ sender_type: string; sender_account_id: string | null; ai?: boolean; sender_view?: unknown }>("id,sender_type,body,attachments,created_at,sender_account_id,ai,sender_view",
     (cols) => db().from("messages").select(cols).eq("conversation_id", id).eq("kind", "message").order("created_at"));
-  const ids = [...new Set(msgs.map((m) => m.sender_account_id).filter(Boolean))] as string[];
+  const ids = [...new Set(msgs.filter((m) => !m.sender_view).map((m) => m.sender_account_id).filter(Boolean))] as string[];
   const accs = ids.length ? (must(await db().from("accounts").select("id,name,avatar_url,avatar_animal,avatar_color").in("id", ids)) as ({ id: string; name: string | null } & AvatarFields)[]) : [];
   // 위젯에는 설정한 방식으로 바꾼 이름과 그림만 내린다(실명과 멤버 사진 주소는 방식에 따라 빠진다)
-  const ops = (await Promise.all(accs.map((a) => signAvatar(a)))).map((a) => { const x = customerView(subjectOf(v), a); return { id: a.id, name: x.name, avatar_url: x.avatar, avatar_bg: x.bg, avatar_letter: x.letter }; });
+  const ops: { id: string; name: string; avatar_url: string | null; avatar_bg: string | null; avatar_letter: string | null; ai?: boolean }[] =
+    (await Promise.all(accs.map((a) => signAvatar(a)))).map((a) => { const x = customerView(subjectOf(v), a); return { id: a.id, name: x.name, avatar_url: x.avatar, avatar_bg: x.bg, avatar_letter: x.letter }; });
+  // 보낸 때 이름을 저장해 둔 메시지는 저장된 값으로 그린다. 같은 값끼리 묶어 sender_account_id 자리에 묶음 키를 넣으면 화면은 그대로 같은 사람 묶음으로 센다
+  const keyOf = new Map<string, string>();
+  for (const m of msgs) {
+    const sv = m.sender_type === "operator" ? await signedView(m.sender_view) : null;
+    delete m.sender_view;
+    if (!sv) continue;
+    const k = `v:${sv.name}|${sv.avatar ?? ""}|${sv.bg ?? ""}|${m.ai ? 1 : 0}`;
+    if (!keyOf.has(k)) { keyOf.set(k, `v${keyOf.size}`); ops.push({ id: `v${keyOf.size - 1}`, name: sv.name, avatar_url: sv.avatar, avatar_bg: sv.bg, avatar_letter: sv.letter, ai: !!m.ai }); }
+    m.sender_account_id = keyOf.get(k)!;
+  }
   return { conversation: c, messages: msgs, operators: ops };
 }
 
@@ -187,7 +202,7 @@ export async function openByLinkKey(v: Visitor, convId: string, key: string) {
     // 이 기기가 이미 확인된 이메일이나 전화번호를 가진 다른 고객이면 합치지 않는다(합치면 두 고객이 한 연락처가 된다)
     const own = must(await db().from("contact_identities").select("kind").eq("contact_id", v.contactId).not("verified_at", "is", null).limit(1)) as unknown[];
     if (own.length) return { status: "invalid" as const };
-    const r = await rpc<{ contact_id: string }>("cmd_contact_verified", { p_device: v.deviceId, p_kind: k.kind, p_value: k.value });
+    const r = await rpc<{ contact_id: string }>("cmd_contact_verified", { p_device: v.deviceId, p_kind: k.kind, p_value: k.value, p_via: "link" });
     v.contactId = r.contact_id;
   }
   await rpc("emit_event", {

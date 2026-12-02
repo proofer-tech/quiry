@@ -29,7 +29,11 @@ export default async function SiteLayout({ children, params }: { children: React
       <header className="q-head" style={{ paddingBottom: 20 }}>
         <div style={{ display: "flex", flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
           <span className="q-sitelogo" aria-hidden="true">{s.icon ? <img src={s.icon} alt="" /> : (s.name.trim()[0] ?? "?").toUpperCase()}</span>
-          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}><h1>{s.name}</h1>{domain && <span className="q-muted">{domain}</span>}</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}><h1>{s.name}</h1>{domain && (
+            <a className="q-site-link" href={`https://${domain}`} target="_blank" rel="noopener noreferrer">{domain}
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+            </a>
+          )}</div>
         </div>
       </header>
       <SiteTabs base={`/console/${ws}/settings/sites/${site}`} tabs={tabs} ariaLabel={T("settings.site.tabsLabel")} />

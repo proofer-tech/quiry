@@ -171,6 +171,7 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-faq-q:hover { background: var(--q-primary-soft); border-color: var(--q-primary); }
 .qw-logo.sm { width: 28px; height: 28px; font-size: 12px; border-radius: 50%; }
 .qw-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: var(--q-radius-chip); background: var(--q-surface-soft); color: var(--q-ink-sub); font-size: 11px; }
+.qw-ai { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-chip); background: var(--q-surface-soft); color: var(--q-ink-sub); font-size: 11px; line-height: 1; letter-spacing: 0; }
 .qw-notify { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface); }
 .qw-notify h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: var(--q-tracking-tight); }
 .qw-notify p { margin: 0; font-size: var(--q-fs-help); line-height: 1.5; color: var(--q-ink-sub); }
@@ -239,7 +240,26 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-legal a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--q-ink-sub) 50%, transparent); }
 .qw-legal a:hover { color: var(--q-ink); text-decoration-color: currentColor; }
 .qw-legal.form { margin-top: -4px; }
-.qw-notify .qw-legal { margin-top: -4px; }
+.qw-notify .qw-legal { margin: 0; }
+.qw-notify .who { display: flex; align-items: center; gap: 6px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.qw-notify .qw-dot { width: 6px; height: 6px; }
+.qw-notify .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.qw-notify .foot .qw-link { flex: none; }
+.qw-notify .or { display: flex; align-items: center; gap: 8px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.qw-notify .or::before, .qw-notify .or::after { content: ""; flex: 1; height: 1px; background: var(--q-line); }
+.qw-notify .qw-btn.sub { background: var(--q-surface); color: var(--q-ink); box-shadow: inset 0 0 0 1px var(--q-line-input); }
+.qw-notify .qw-btn.sub:hover { background: var(--q-primary-soft); }
+.qw-notify.done { padding: 0; gap: 0; }
+.qw-notify.done .row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.qw-notify .hook { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--q-line); background: var(--q-primary-soft); border-radius: 0 0 var(--q-radius-card) var(--q-radius-card); }
+.qw-notify .bell { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--q-surface); color: var(--q-primary); }
+.qw-notify .bell svg { width: 16px; height: 16px; }
+.qw-notify .hook .qw-btn { flex: none; }
+.qw-notify .ok { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--q-success-soft, #E7F6EC); color: var(--q-success); }
+.qw-notify .ok svg { width: 16px; height: 16px; }
+.qw-notify .dv { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.qw-notify .dv b { font-weight: 400; font-size: var(--q-fs-ui); }
+.qw-notify.done .row .qw-link { flex: none; }
 
 /* 고객 앱(/c/:site): 닫기 버튼이 없고 뒤로만 있다. 안전 영역을 지킨다 */
 /* c.css 의 .qw 는 max-width:480px 열이다. 위젯 화면은 창 폭을 채운다(.qw.qw-app 은 c.css 의 .qw 보다 구체적이다) */
@@ -298,3 +318,16 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-tipwrap { position: relative; display: inline-flex; }
 .qw-tip { position: absolute; bottom: calc(100% + 6px); right: 0; padding: 6px 10px; white-space: nowrap; font-size: 12px; color: var(--q-on-primary); background: var(--q-ink, #111); border-radius: var(--q-radius-control); pointer-events: none; z-index: 2; }
 .qw-send[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+
+/* 연락처 카드 칸(시안 CmpWidgetNotify): 이름, 이메일, 휴대폰 */
+.qw-fld { display: flex; flex-direction: column; gap: 6px; }
+.qw-fld .lb { font-size: var(--q-fs-help); color: var(--q-ink); }
+.qw-fld .req { margin-left: 2px; color: var(--q-primary); }
+.qw-fld .opt { margin-left: 6px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.qw-fld input { height: 44px; padding: 0 16px; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-control); background: var(--q-surface); font: inherit; font-size: var(--q-fs-input); color: var(--q-ink); outline: none; min-width: 0; width: 100%; }
+.qw-fld input::placeholder { color: var(--q-ink-sub); opacity: 1; }
+.qw-fld input:focus { border-color: var(--q-primary); box-shadow: 0 0 0 1px var(--q-primary); }
+.qw-fld input[aria-invalid="true"] { border-color: var(--q-danger); box-shadow: 0 0 0 1px var(--q-danger); }
+.qw-fld .err { font-size: var(--q-fs-meta); color: var(--q-danger); }
+.qw-fld .on { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; padding: 1px 8px 1px 6px; border-radius: 999px; background: var(--q-primary-soft); color: var(--q-primary-hover); font-size: var(--q-fs-meta); line-height: 18px; vertical-align: 1px; }
+.qw-fld .on svg { width: 12px; height: 12px; flex: none; }

@@ -1,16 +1,20 @@
 import Link from "next/link";
+import { fmtPhone } from "@/lib/identity";
 import { redirect } from "next/navigation";
 import { t, tn } from "@/lib/i18n";
 import { requireAccount } from "@/lib/console-auth";
 import { contactDetail, membersOf, mergeCandidates } from "@/lib/console-data";
-import { contactOverview, fmtDuration, type Activity, type ConvCard } from "@/lib/crm-data";
+import { ACT_GROUP, contactOverview, fmtDuration, type Activity, type ConvCard } from "@/lib/crm-data";
+import { filterActivity, filterCards, matchCount, parseTab, tabActive } from "@/lib/contact-filter";
+import ListFilterBar, { type Group } from "@/components/console/ListFilterBar";
 import { db } from "@/lib/db";
 import { logProcessing } from "@/lib/processing-log";
-import ContactEditor from "@/components/console/ContactEditor";
+import { ContactInfo, ContactMemo, MemoButton } from "@/components/console/ContactEditor";
 import MergeButton from "@/components/console/MergeButton";
 import ConfirmDialog from "@/components/console/ConfirmDialog";
 import { deleteContact } from "../actions";
 import { deviceLabel, fmtFull, fmtShort, initial } from "@/components/console/fmt";
+import ContactLink from "@/components/console/ContactLink";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
@@ -25,9 +29,10 @@ const ACT_ICON: Record<Activity["kind"], React.ComponentProps<typeof Icon>["name
 const watching = (d: { panel_open: boolean; last_active_at: string | null }) => d.panel_open && !!d.last_active_at && Date.now() - Date.parse(d.last_active_at) < 45_000;
 
 // 고객 상세: 왼쪽 프로필과 고객 정보, 오른쪽 개요/문의/활동
-export default async function ContactPage({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<{ tab?: string; edit?: string; e?: string }> }) {
+export default async function ContactPage({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { ws, id } = await params;
-  const { tab: tabParam, edit, e } = await searchParams;
+  const spAll = await searchParams;
+  const { tab: tabParam, e } = spAll;
   const tab = TABS.some(([k]) => k === tabParam) ? tabParam! : "overview";
   const ctx = await requireAccount(ws, `/console/${ws}/contacts/${id}`);
   const L = ctx.locale;
@@ -45,10 +50,10 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   const nameOf = (aid: string | null) => { if (!aid) return null; const x = members.find((y) => y.id === aid); return x?.name ?? x?.email ?? t(L, "console.common.memberFallback"); };
   const ov = await contactOverview(ctx, id, nameOf);
   const base = `/console/${ws}/contacts/${id}`;
-  const editing = edit === "1" && ctx.can("contact.edit");
   const inboxHref = (c: ConvCard | { id: string; status: string }) => `/console/${ws}/inbox?f=all&s=${c.status}&c=${c.id}`;
   const open = ov.cards.find((c) => c.status === "open");
   const live = contact.devices.some(watching);
+  const canPiiEdit = ctx.can("contact.edit") && ctx.can("contact.pii.read");
   const email = contact.identities.filter((i) => i.kind === "email");
   const phone = contact.identities.filter((i) => i.kind !== "email");
 
@@ -62,25 +67,29 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   const Row = ({ icon, label, children }: { icon: React.ComponentProps<typeof Icon>["name"]; label: string; children: React.ReactNode }) => (
     <div className="q-ckv"><span className="ic" aria-hidden="true"><Icon name={icon} /></span><dt>{label}</dt><dd>{children}</dd></div>
   );
-  const ConvList = ({ items }: { items: ConvCard[] }) => items.length === 0 ? <p className="q-empty">{t(L, "console.common.noConversations")}</p> : (
+  const Mark = ({ text, q }: { text: string; q: string }) => {
+    const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+    return i < 0 ? <>{text}</> : <>{text.slice(0, i)}<mark>{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>;
+  };
+  const ConvList = ({ items, q = "", empty }: { items: ConvCard[]; q?: string; empty?: string }) => items.length === 0 ? <p className="q-empty">{empty ?? t(L, "console.common.noConversations")}</p> : (
     <div className="q-clist">
       {items.map((c) => (
         <Link key={c.id} href={inboxHref(c)} className="q-citem">
           <span className={`q-cst${c.status === "open" ? " on" : ""}`} aria-label={st(c.status)} />
           <span className="q-cm">
-            <span className="q-ct"><b>{c.title}</b><time dateTime={c.at} title={fmtFull(c.at, L)}>{fmtShort(c.at, L)}</time></span>
-            {c.preview && <span className="q-cp">{c.previewMine ? t(L, "console.contactDetail.previewMember", { preview: c.preview }) : c.preview}</span>}
+            <span className="q-ct"><b><Mark text={c.title} q={q} /></b><time dateTime={c.at} title={fmtFull(c.at, L)}>{fmtShort(c.at, L)}</time></span>
+            {c.preview && <span className="q-cp">{c.previewMine ? <>{t(L, "console.contactDetail.previewMember", { preview: "" })}<Mark text={c.preview} q={q} /></> : <Mark text={c.preview} q={q} />}</span>}
             <span className="q-cf">
               {c.site && <span className="q-site"><SiteIcon src={c.site.favicon} name={c.site.name} />{c.site.name}</span>}
               <span>{st(c.status)} · {c.assignee ?? t(L, "console.common.unassigned")}</span>
-              <span>{tn(L, "console.contactDetail.messageCount", c.messages)}</span>
+              <span>{tn(L, "console.contactDetail.messageCount", c.messages)}{q && matchCount(c, q) > 0 ? ` · ${t(L, "console.listFilter.matches", { n: String(matchCount(c, q)) })}` : ""}</span>
             </span>
           </span>
         </Link>
       ))}
     </div>
   );
-  const Feed = ({ items }: { items: Activity[] }) => items.length === 0 ? <p className="q-empty">{t(L, "console.contactDetail.noActivity")}</p> : (
+  const Feed = ({ items, empty }: { items: Activity[]; empty?: string }) => items.length === 0 ? <p className="q-empty">{empty ?? t(L, "console.contactDetail.noActivity")}</p> : (
     <ol className="q-feed">
       {items.map((a, i) => (
         <li key={i} className={`q-ev ${a.kind}`}>
@@ -92,6 +101,47 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
     </ol>
   );
 
+  const tf = parseTab(spAll);
+  const nm = (id: string) => nameOf(id) ?? t(L, "console.common.memberFallback");
+  const siteOpts = (used: { id: string; name: string }[], n: (id: string) => number) => [...new Map(used.map((x) => [x.id, x])).values()].map((x) => ({ value: x.id, label: x.name, n: n(x.id) }));
+  const Results = ({ total, n, act }: { total: number; n: number; act?: boolean }) => <div className="q-lfres"><span>{t(L, act ? "console.listFilter.resultAct" : "console.listFilter.resultConv", { total: String(total), n: String(n) })}</span>{tabActive(tf) && <Link href={`${base}?tab=${tab}`} className="q-link">{t(L, "console.listFilter.clear")}</Link>}</div>;
+  const ConvTab = () => {
+    const shown = filterCards(ov.cards, tf, ctx.account.id);
+    const sit = ov.cards.flatMap((c) => (c.site ? [c.site] : []));
+    const asg = [...new Set(ov.cards.flatMap((c) => (c.assigneeId ? [c.assigneeId] : [])))];
+    const groups: Group[] = [
+      { key: "st", label: t(L, "console.listFilter.status"), seg: true, options: (["open", "snoozed", "closed"] as const).map((v) => ({ value: v, label: st(v), n: filterCards(ov.cards, { ...tf, st: [v] }, ctx.account.id, "st").length })) },
+      ...(sit.length > 1 ? [{ key: "site", label: t(L, "console.listFilter.site"), options: siteOpts(sit, (id) => filterCards(ov.cards, { ...tf, site: id }, ctx.account.id, "site").length) }] : []),
+      { key: "as", label: t(L, "console.listFilter.assignee"), find: t(L, "console.listFilter.findMember"), caption: t(L, "console.listFilter.assigneeCap"),
+        head: [{ value: "me", label: t(L, "console.listFilter.me") }, { value: "none", label: t(L, "console.listFilter.none"), n: filterCards(ov.cards, { ...tf, as: "none" }, ctx.account.id, "as").length }],
+        options: asg.map((id) => ({ value: id, label: nm(id), n: filterCards(ov.cards, { ...tf, as: id }, ctx.account.id, "as").length })) },
+      { key: "p", label: t(L, "console.listFilter.period"), options: (["7", "30", "90"] as const).map((v) => ({ value: v, label: t(L, `console.listFilter.p${v}`), n: filterCards(ov.cards, { ...tf, p: v }, ctx.account.id, "p").length })) },
+    ];
+    return <>
+      <ListFilterBar locale={L} tab="convs" params={{ q: tf.q, st: tf.st.join(), site: tf.site, as: tf.as, p: tf.p }} searchLabel={t(L, "console.listFilter.convSearch")} placeholder={t(L, "console.listFilter.convPlaceholder")} groups={groups} />
+      <Results total={ov.cards.length} n={shown.length} />
+      <ConvList items={shown} q={tf.q} empty={tabActive(tf) ? t(L, "console.listFilter.emptyConv") : undefined} />
+    </>;
+  };
+  const ActTab = () => {
+    const shown = filterActivity(ov.activity, tf);
+    const sit = ov.activity.flatMap((a) => { const x = a.siteId ? ov.sites.find((y) => y.id === a.siteId) : null; return x ? [x] : []; });
+    const whoIds = [...new Set(ov.activity.flatMap((a) => (a.who && a.who !== "contact" && a.who !== "auto" ? [a.who] : [])))];
+    const whoN = (v: string) => filterActivity(ov.activity, { ...tf, who: v }, "who").length;
+    const KINDS = ["conv", "assign", "contact", "notice", "memo"] as const;
+    const groups: Group[] = [
+      { key: "k", label: t(L, "console.listFilter.kind"), multi: true, wide: true, options: KINDS.map((v) => ({ value: v, label: t(L, `console.listFilter.k.${v}`), n: ov.activity.filter((a) => ACT_GROUP[a.kind] === v && filterActivity([a], tf, "k").length).length })) },
+      { key: "who", label: t(L, "console.listFilter.who"), find: t(L, "console.listFilter.findMember"), head: [{ value: "contact", label: t(L, "console.listFilter.contact"), n: whoN("contact") }, { value: "auto", label: t(L, "console.listFilter.auto"), n: whoN("auto") }], options: whoIds.map((id) => ({ value: id, label: nm(id), n: whoN(id) })) },
+      ...(sit.length > 0 ? [{ key: "site", label: t(L, "console.listFilter.site"), options: siteOpts(sit, (id) => filterActivity(ov.activity, { ...tf, site: id }, "site").length) }] : []),
+      { key: "p", label: t(L, "console.listFilter.period"), options: (["7", "30", "90"] as const).map((v) => ({ value: v, label: t(L, `console.listFilter.p${v}`), n: filterActivity(ov.activity, { ...tf, p: v }, "p").length })) },
+    ];
+    return <>
+      <ListFilterBar locale={L} tab="activity" params={{ q: tf.q, k: tf.k.join(), who: tf.who, site: tf.site, p: tf.p }} searchLabel={t(L, "console.listFilter.actSearch")} placeholder={t(L, "console.listFilter.actPlaceholder")} groups={groups} />
+      <Results act total={ov.activity.length} n={shown.length} />
+      <Feed items={shown} empty={tabActive(tf) ? t(L, "console.listFilter.emptyAct") : undefined} />
+    </>;
+  };
+
   return (
     <div className="q-card q-shell q-cdetail">
       <header className="q-cd-top">
@@ -100,7 +150,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         <h1>{contact.label}</h1>
         {live && <span className="q-chip success dot">{t(L, "console.common.viewing")}</span>}
         <span className="end">
-          {ctx.can("contact.edit") && <Link href={`${base}?edit=1#contact-edit`} className="q-btn outline"><Icon name="pencil" />{t(L, "console.contactDetail.addNote")}</Link>}
+          {ctx.can("contact.edit") && <MemoButton locale={L} />}
           {ctx.can("contact.delete") && <ConfirmDialog locale={L} trigger={t(L, "console.contactDetail.delete")} title={t(L, "console.contactDetail.deleteTitle")} body={t(L, "console.contactDetail.deleteBody")} confirm={t(L, "common.delete")} action={deleteContact.bind(null, ws, id)} />}
           {open && <Link href={inboxHref(open)} className="q-btn">{t(L, "console.contactDetail.openActive")}</Link>}
         </span>
@@ -113,32 +163,22 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
             <Avatar who={contact} label={contact.label} size="" />
             <div className="pt">
             <div><strong>{contact.label}</strong><small>{tn(L, "console.contactDetail.profileSummary", ov.kpi.total, { date: fmtShort(ov.firstSeen(contact.created_at), L) })}</small></div>
-            <div className="q-chips"><span className="q-chip brand">{t(L, contact.source === "channeltalk" ? "console.common.channelTalk" : "console.common.widget")}</span>{contact.external_id && <span className="q-chip">{t(L, "console.contactDetail.registeredUser")}</span>}</div>
+            <div className="q-chips">{contact.source === "channeltalk" && <span className="q-chip brand">{t(L, "console.common.channelTalk")}</span>}{ov.sites.slice(0, ov.sites.length > 3 ? 2 : 3).map((s) => <span key={s.id} className="q-chip brand q-chip-site"><SiteIcon src={s.favicon} name={s.name} /><span>{s.name}</span></span>)}{ov.sites.length > 3 && <span className="q-chip brand" title={ov.sites.slice(2).map((s) => s.name).join(", ")}>+{ov.sites.length - 2}</span>}{contact.external_id && <span className="q-chip">{t(L, "console.contactDetail.registeredUser")}</span>}</div>
             </div>
           </div>
 
-          <section>
-            <h2 className="q-cd-h">{t(L, "console.common.customerDetails")}{ctx.can("contact.edit") && <Link href={editing ? base : `${base}?edit=1#contact-edit`} className="q-link">{t(L, editing ? "common.close" : "common.edit")}</Link>}</h2>
-            <dl className="q-ckvs">
-              <Row icon="user" label={t(L, "console.common.name")}>{contact.name ?? <span className="q-none">{t(L, "common.none")}</span>}</Row>
-              <Row icon="mail" label={t(L, "console.common.email")}><Ident list={email} /></Row>
-              <Row icon="phone" label={t(L, "console.common.mobile")}><Ident list={phone} /></Row>
-              <Row icon="hash" label={t(L, "console.common.userId")}>{contact.external_id ?? <span className="q-none">{t(L, "common.none")}</span>}</Row>
+          <ContactInfo ws={ws} contactId={contact.id} variant="page" locale={L} canEdit={ctx.can("contact.edit")} name={contact.name} userId={contact.external_id}
+            email={canPiiEdit ? { value: email[0]?.value ?? "", verified: !!email[0]?.verified_at } : undefined}
+            phone={canPiiEdit ? { value: phone[0]?.value ?? "", verified: !!phone[0]?.verified_at } : undefined}
+            viewName={contact.name ?? <span className="q-none">{t(L, "common.none")}</span>} viewEmail={<Ident list={email} />} viewPhone={<Ident list={phone} />}
+            rest={<>
               <Row icon="clock" label={t(L, "console.common.lastSeen")}>{contact.last_seen_at ? fmtShort(contact.last_seen_at, L) : <span className="q-none">{t(L, "common.none")}</span>}</Row>
               <Row icon="globe" label={t(L, "console.common.sites")}>{ov.sites.length ? ov.sites.map((s) => <span key={s.id} className="q-site"><SiteIcon src={s.favicon} name={s.name} />{s.name}</span>) : <span className="q-none">{t(L, "common.none")}</span>}</Row>
               <Row icon="file" label={t(L, "console.contactDetail.firstPage")}><span title={ov.firstPage ?? undefined}>{ov.firstPage ?? <span className="q-none">{t(L, "common.none")}</span>}</span></Row>
-            </dl>
-            {!ctx.can("contact.pii.read") && contact.identities.length > 0 && <p className="q-muted">{t(L, "console.contactDetail.piiHidden")}</p>}
-          </section>
+            </>} />
+          {!ctx.can("contact.pii.read") && contact.identities.length > 0 && <p className="q-muted">{t(L, "console.contactDetail.piiHidden")}</p>}
 
-          <section id="contact-edit" className="q-cd-memo">
-            {editing ? <ContactEditor ws={ws} contactId={contact.id} name={contact.name} memo={contact.memo} canEdit locale={L} /> : (
-              <>
-                <h3>{t(L, "console.common.customerNote")}</h3>
-                {contact.memo ? <p className="q-cnote">{contact.memo}</p> : <p><span className="q-none">{t(L, "common.none")}</span></p>}
-              </>
-            )}
-          </section>
+          <ContactMemo ws={ws} contactId={contact.id} memo={contact.memo} canEdit={ctx.can("contact.edit")} locale={L} variant="page" />
 
           <section>
             <h2 className="q-cd-h">{contact.devices.length ? tn(L, "console.contactDetail.devicesCount", contact.devices.length) : t(L, "console.contactDetail.devicesCount", { count: "" })}</h2>
@@ -163,8 +203,8 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
                   <b>{tn(L, "console.contactDetail.dupTitle", cands.length)}</b>
                   {cands.map((c) => (
                     <div key={c.contact_id} className="q-cd-duprow">
-                      <Link href={`/console/${ws}/contacts/${c.contact_id}`}>{c.name ?? c.value}</Link>
-                      <span className="q-muted">{t(L, c.kind === "email" ? "console.contactDetail.dupSameEmail" : "console.contactDetail.dupSameMobile", { value: c.value })}</span>
+                      <ContactLink ws={ws} id={c.contact_id} locale={L}>{c.name ?? c.value}</ContactLink>
+                      <span className="q-muted">{t(L, c.kind === "email" ? "console.contactDetail.dupSameEmail" : "console.contactDetail.dupSameMobile", { value: c.kind === "phone" ? fmtPhone(c.value) : c.value })}</span>
                       {ctx.can("contact.merge") ? <MergeButton ws={ws} from={c.contact_id} into={contact.id} locale={L} /> : null}
                     </div>
                   ))}
@@ -190,8 +230,8 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
                 </div>
               </div>
             </>}
-            {tab === "convs" && <ConvList items={ov.cards} />}
-            {tab === "activity" && <Feed items={ov.activity} />}
+            {tab === "convs" && <ConvTab />}
+            {tab === "activity" && <ActTab />}
           </div>
         </section>
       </div>

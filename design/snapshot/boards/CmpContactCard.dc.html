@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>고객 요약 카드</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.cc{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--soft:#F6F7FA;--ok:#2C7A47;--oks:#E7F6EC;--pop:0 18px 50px -22px rgba(20,30,80,.34);box-sizing:border-box;width:320px;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:12px;background:#fff;box-shadow:var(--pop),inset 0 0 0 1px var(--line);color:var(--ink);font-family:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo",sans-serif;font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.cc *{box-sizing:border-box}
+.cc-head{display:flex;align-items:center;gap:12px}
+.cc-av{width:44px;height:44px;flex:none;border-radius:50%;overflow:hidden;background:#FCE7A1}
+.cc-av img{display:block;width:100%;height:100%;object-fit:cover}
+.cc-nm{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cc-nm a{color:var(--ink);font-size:16px;font-weight:700;letter-spacing:-.02em;text-decoration:none}
+.cc-nm a:hover{color:var(--p);text-decoration:underline;text-underline-offset:3px}
+.cc-ok{display:inline-flex;align-items:center;gap:4px;width:fit-content;padding:0 6px;border-radius:6px;background:var(--oks);color:var(--ok);font-size:11.5px}
+.cc-ok::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.cc dl{display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px 10px;margin:0;font-size:13px}
+.cc dt{color:var(--sub)}
+.cc dd{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc-last{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:8px;background:var(--soft);font-size:13px}
+.cc-last .m{color:var(--sub);font-size:12px}
+.cc-last .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc-go{display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--line);color:var(--p);font-size:13.5px;text-decoration:none}
+.cc-go:hover{text-decoration:underline;text-underline-offset:3px}
+.cc-go svg{width:16px;height:16px}
+</style>
+</helmet>
+<div class="cc" role="dialog" aria-label="김서연 고객 요약">
+  <div class="cc-head"><span class="cc-av"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></span><div class="cc-nm"><a href="ConsoleContactDetail.dc.html">김서연</a><span class="cc-ok">이메일 확인됨</span></div></div>
+  <dl><dt>이메일</dt><dd>seoyeon@example.com</dd><dt>사이트</dt><dd>proofer.tech</dd><dt>문의</dt><dd>3건 · 처음 11월 20일</dd></dl>
+  <div class="cc-last"><span class="m">최근 문의 · 진행 중 · 11월 27일</span><span class="t">12월 둘째 주에 시작할 수 있을까요?</span></div>
+  <a class="cc-go" href="ConsoleContactDetail.dc.html">고객 상세 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":320,"height":276}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -4,6 +4,8 @@ import { t } from "@/lib/i18n";
 import { parseFaq } from "@/lib/widget-faq";
 import FaqEditor from "../sites/[site]/conversation/FaqEditor";
 import IntroForm from "../sites/[site]/conversation/IntroForm";
+import ContactForm from "../sites/[site]/conversation/ContactForm";
+import { parseRequired, DEFAULT_REQUIRED } from "@/lib/contact-fields";
 
 export const dynamic = "force-dynamic";
 
@@ -11,13 +13,15 @@ export const dynamic = "force-dynamic";
 export default async function Page({ params }: { params: Promise<{ ws: string }> }) {
   const ws = (await params).ws;
   const ctx = await settingsCtx(ws, undefined, "settings/conversation");
-  const w = must(await db().from("workspaces").select("intro_title,intro_body,faq").eq("id", ctx.workspace.id).single()) as
-    { intro_title: string | null; intro_body: string | null; faq: unknown };
+  const w = must(await db().from("workspaces").select("intro_title,intro_body,faq,contact_required,notify_contact").eq("id", ctx.workspace.id).single()) as
+    { intro_title: string | null; intro_body: string | null; faq: unknown; contact_required: unknown; notify_contact: { channels?: string[] } | null };
+  const ch = w.notify_contact?.channels ?? ["email"];
   const manage = ctx.can("workspace.settings");
   return (
     <>
       <header className="q-head"><div><h1>{t(ctx.locale, "settings.nav.conversation")}</h1></div></header>
       <IntroForm ws={ws} title={w.intro_title ?? ""} body={w.intro_body ?? ""} manage={manage} locale={ctx.locale} />
+      <ContactForm ws={ws} initial={parseRequired(w.contact_required) ?? DEFAULT_REQUIRED} locked={{ email: ch.includes("email"), phone: ch.includes("sms") }} notifyHref={`/console/${ws}/settings/notifications`} manage={manage} locale={ctx.locale} />
       <FaqEditor ws={ws} initial={parseFaq(w.faq) ?? []} manage={manage} locale={ctx.locale} />
     </>
   );

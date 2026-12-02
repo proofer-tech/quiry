@@ -2,13 +2,16 @@ import "server-only";
 import { z } from "zod";
 import { db, must, rpc } from "../db";
 import { identitiesOf as mcpIdentities } from "./contacts";
-import { identitiesOf, labelOf } from "../console-data";
+import { identitiesOf, labelOf, listConversations } from "../console-data";
+import { parseInbox, type InboxQuery } from "../inbox-filter";
 import { canSiteMcp, convScopeOf, convForWrite, mcpCtx, convInScope, denied, err, json, notFound, requireAnyKey, T, tokOf, type Srv, type Tok } from "./guard";
 import { signAttachmentUrl, signedUploadUrl, storeAttachments, storedAttachments } from "../attachment-storage";
 import { ATTACHMENT_LIMITS, UploadError } from "../attachment-rules";
-import { attachmentSummary, type Attachment } from "../attachments";
-import { linkAttachments } from "../og";
+import type { Attachment } from "../attachments";
+import { ReplyError, sendOperatorMessage } from "../reply";
 import { broadcastTyping } from "../chat/server";
+import { inboxToday, siteQuiet } from "../inbox-today";
+import { widgetsOf } from "../console-data";
 
 const READ = ["conversation.read.all", "conversation.read.assigned"];
 const uploadErr = (e: unknown) => { if (e instanceof UploadError) return err(T(`mcp.attachment.${e.code}`)); throw e; };
@@ -17,7 +20,7 @@ const uploadErr = (e: unknown) => { if (e instanceof UploadError) return err(T(`
 // ponytail: 간격은 서버 인스턴스 메모리로 센다. 인스턴스가 여럿이면 3초 안에 두 번 갈 수 있지만 받는 쪽 결과는 같다
 const TYPING_EVERY_MS = 3000;
 const typingAt = new Map<string, number>();
-async function sendTyping(t: Tok, conv: string, contactId: string, on: boolean) {
+export async function sendTyping(t: Tok, conv: string, contactId: string, on: boolean) {
   const k = `${t.tokenId}:${conv}`, now = Date.now();
   if (on && now - (typingAt.get(k) ?? 0) < TYPING_EVERY_MS) return false;
   if (on) typingAt.set(k, now); else typingAt.delete(k);
@@ -40,11 +43,38 @@ export function registerConversations(server: Srv) {
       q: z.string().max(200).optional().describe(T("mcp.listConversations.param.q")),
       since: z.string().optional().describe(T("mcp.listConversations.param.since")),
       limit: z.number().int().min(1).max(200).default(50),
+      // 콘솔 받은 문의 상세 필터와 같은 조건(하나라도 주면 콘솔 목록과 같은 규칙으로 찾는다)
+      statuses: z.array(z.enum(["open", "snoozed", "closed"])).optional().describe(T("mcp.listConversations.param.statuses")),
+      reply: z.enum(["need", "done"]).optional().describe(T("mcp.listConversations.param.reply")),
+      widgets: z.array(z.string()).optional().describe(T("mcp.listConversations.param.widgets")),
+      assignee_ids: z.array(z.string()).optional().describe(T("mcp.listConversations.param.assigneeIds")),
+      date_by: z.enum(["last_message", "started"]).default("last_message").describe(T("mcp.listConversations.param.dateBy")),
+      until: z.string().optional().describe(T("mcp.listConversations.param.until")),
+      has_attachment: z.boolean().optional(), has_ai_reply: z.boolean().optional(), has_note: z.boolean().optional(),
+      imported: z.boolean().optional().describe(T("mcp.listConversations.param.imported")),
+      search_in: z.array(z.enum(["message", "customer", "note", "attachment"])).optional().describe(T("mcp.listConversations.param.searchIn")),
+      contact_id: z.string().uuid().optional().describe(T("mcp.listConversations.param.contactId")),
     }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
     const no = requireAnyKey(t, READ);
     if (no) return no;
+    if (a.statuses || a.reply || a.widgets || a.assignee_ids || a.until || a.has_attachment || a.has_ai_reply || a.has_note || a.imported || a.search_in || a.contact_id) {
+      const c = await mcpCtx(t);
+      const keys = a.widgets ?? (a.widget ? [a.widget] : []);
+      const siteIds = keys.length ? (must(await db().from("widgets").select("id").eq("workspace_id", t.workspaceId).in("key", keys)) as { id: string }[]).map((w) => w.id) : [];
+      if (keys.length && !siteIds.length) return json([]);
+      const IN = { message: "m", customer: "c", note: "n", attachment: "a" } as const;
+      const adv: InboxQuery = { ...parseInbox({}), q: a.q ?? "", in: a.search_in?.map((x) => IN[x]) ?? ["m", "c"], statuses: a.status !== "all" && !a.statuses ? [a.status] : (a.statuses ?? ["open", "snoozed", "closed"]),
+        reply: a.reply ?? "", sites: siteIds, assignees: [...(a.assigned_to_me ? ["me"] : []), ...(a.unassigned ? ["none"] : []), ...(a.assignee_ids ?? [])],
+        unread: a.unread_only, attach: !!a.has_attachment, ai: !!a.has_ai_reply, note: !!a.has_note, imported: !!a.imported };
+      const col = a.date_by === "started" ? "created_at" : "last_message_at";
+      const lo = a.since ? Date.parse(a.since) : 0, hi = a.until ? Date.parse(a.until) : Infinity;
+      const got = (await listConversations(c, { filter: "all", status: "open", adv, limit: 1000, contactId: a.contact_id }) as unknown as (Record<string, unknown> & { contact_label: string; locked: boolean })[])
+        .filter((r) => { const x = Date.parse(String(r[col])); return x >= lo && x < hi; }).slice(0, a.limit);
+      return json(got.map((r) => ({ id: r.id, locked: r.locked, status: r.status, widget_id: r.widget_id, contact_id: r.locked ? undefined : r.contact_id, assignee_account_id: r.assignee_account_id, last_message_at: r.last_message_at, last_message_preview: r.locked ? null : r.last_message_preview,
+        last_message_sender: r.locked ? null : r.last_message_sender, operator_unread_count: r.operator_unread_count, source: r.source, created_at: r.created_at, contact: { name: r.locked ? T("limit.lockedName") : r.contact_label }, widget: { key: r.widget_key } })));
+    }
     let q = (await convScopeOf(t)).apply(db().from("conversations").select("id,status,widget_id,contact_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,source,created_at, contact:contacts(name,locked_at), widget:widgets(key)"))
       .eq("workspace_id", t.workspaceId).order("operator_unread_count", { ascending: false }).order("last_message_at", { ascending: false }).limit(a.q ? 200 : a.limit);
     if (a.assigned_to_me) q = q.eq("assignee_account_id", t.accountId);
@@ -67,6 +97,32 @@ export function registerConversations(server: Srv) {
     return json(rows.map((r) => (lockedRow(r) ? mask(r) : { ...r, locked: false, contact: { name: (r.contact as { name: string | null } | null)?.name ?? null } })));
   });
 
+  // 콘솔 받은 문의 오른쪽 칸(오늘 현황)과 같은 숫자. 조회만 하므로 이벤트는 없다
+  server.registerTool("get_inbox_summary", {
+    title: T("mcp.getInboxSummary.title"),
+    description: T("mcp.getInboxSummary.description"),
+    inputSchema: z.object({ site: z.string().optional().describe(T("mcp.getInboxSummary.param.site")) }),
+  }, async (a, ctx) => {
+    const t = tokOf(ctx);
+    const no = requireAnyKey(t, READ);
+    if (no) return no;
+    const c = await mcpCtx(t);
+    const site = a.site ? (await widgetsOf(c)).find((w) => w.key === a.site) : null;
+    if (a.site && !site) return notFound();
+    const [d, quiet] = await Promise.all([inboxToday(c, site?.id ?? null), site ? siteQuiet(c, site.id) : null]);
+    const min = (ms: number | null) => (ms === null ? null : Math.round(ms / 60000));
+    const row = (r: (typeof d.waiting)[number]) => ({ conversation_id: r.id, contact: r.label, site: r.site, last_message_preview: r.preview, at: r.at, closed_by: r.by });
+    return json({
+      date: d.date, time_zone: d.tz, site: site?.key ?? null,
+      new_today: d.newToday, new_yesterday: d.newYesterday, needs_reply: d.needReply, needs_reply_unassigned: d.needReplyUnassigned,
+      avg_first_response_minutes: min(d.avgFirstMs), avg_first_response_yesterday_minutes: min(d.avgFirstYesterdayMs),
+      longest_waiting: d.waiting.map((r) => ({ ...row(r), waiting_minutes: Math.floor((Date.now() - Date.parse(r.at)) / 60000) })),
+      closed_today: d.done.map(row),
+      // site 를 주면 콘솔 점검 단계(문의가 한 번도 없는 사이트)와 같은 상태
+      ...(quiet ? { setup_check: { widget_seen_at: quiet.widgetSeenAt, intro_inherited: quiet.introInherited, theme_inherited: quiet.themeInherited } } : {}),
+    });
+  });
+
   server.registerTool("get_conversation", {
     title: T("mcp.getConversation.title"),
     description: T("mcp.getConversation.description"),
@@ -77,7 +133,7 @@ export function registerConversations(server: Srv) {
     if (no) return no;
     const c = await convInScope(t, a.id);
     if (!c) return notFound();
-    const msgs = must(await db().from("messages").select("id,sender_type,kind,body,attachments,created_at,sender_account_id").eq("conversation_id", a.id).order("created_at"));
+    const msgs = must(await db().from("messages").select("id,sender_type,kind,body,attachments,created_at,sender_account_id,ai,via,sender_view,sender_token_name").eq("conversation_id", a.id).order("created_at"));
     const contact = must(await db().from("contacts").select("id,name,memo,external_id,last_seen_at,created_at").eq("id", c.contact_id as string).single());
     const ids = await mcpIdentities([c.contact_id as string], t.keys.has("contact.pii.read"));
     if (a.mark_read) await rpc("cmd_operator_read", { p_account: t.accountId, p_conversation: a.id });
@@ -86,8 +142,9 @@ export function registerConversations(server: Srv) {
     const canOpen = w.workspace.deleted_at
       ? (() => { const x = t.keys.has("workspace.export"); return { message: x, note: x }; })()
       : { message: await canSiteMcp(t, "conversation.reply", c.widget_id as string | null), note: await canSiteMcp(t, "conversation.note", c.widget_id as string | null) };
-    const withUrls = await Promise.all((msgs as { kind: string; attachments: Attachment[] | null }[]).map(async (m) => ({
+    const withUrls = await Promise.all((msgs as { kind: string; attachments: Attachment[] | null; sender_view: { name?: string } | null }[]).map(async (m) => ({
       ...m,
+      sender_view: m.sender_view?.name ? { name: m.sender_view.name } : null, // 고객에게 보인 이름만(사진 주소는 내보내지 않는다)
       attachments: await Promise.all((m.attachments ?? []).map(async (x) => (x.type === "image" || x.type === "file") && canOpen[m.kind === "note" ? "note" : "message"] ? { ...x, url: await signAttachmentUrl(x.path) } : x)),
     })));
     return json({ conversation: { ...c, raw: undefined }, contact: { ...(contact as unknown as Record<string, unknown>), identities: ids.get(c.contact_id as string) ?? [] }, messages: withUrls });
@@ -106,27 +163,27 @@ export function registerConversations(server: Srv) {
     return json({ ok: true });
   });
 
+  // reply: ai 는 생략할 수 없다(AI 가 쓴 글이면 true, 사람이 쓴 글을 대신 보내면 false). add_note 는 고객에게 안 보이므로 ai 가 없다.
+  const common = {
+    id: z.string().uuid(), body: z.string().max(8000).default(""),
+    attachments: z.array(z.object({ path: z.string().max(400), name: z.string().max(200).optional() })).max(ATTACHMENT_LIMITS.maxPerMessage).default([]).describe(T("mcp.reply.param.attachments")),
+  };
   for (const [name, key, kind] of [["reply", "conversation.reply", "message"], ["add_note", "conversation.note", "note"]] as const) {
     server.registerTool(name, {
       title: T(name === "reply" ? "mcp.reply.title" : "mcp.addNote.title"),
       description: T(name === "reply" ? "mcp.reply.description" : "mcp.addNote.description"),
-      inputSchema: z.object({
-        id: z.string().uuid(), body: z.string().max(8000).default(""),
-        attachments: z.array(z.object({ path: z.string().max(400), name: z.string().max(200).optional() })).max(ATTACHMENT_LIMITS.maxPerMessage).default([]).describe(T("mcp.reply.param.attachments")),
-      }),
+      inputSchema: z.object(name === "reply" ? { ...common, ai: z.boolean().describe(T("mcp.reply.param.ai")) } : common),
     }, async (a, ctx) => {
       const t = tokOf(ctx);
       if (!t.keys.has(key)) return denied(key);
       const r = await convForWrite(t, a.id, key);
       if (r.res) return r.res;
-      // 콘솔 send 와 같다: 첨부만 보내면 body 는 첨부 요약 평문, 고객 답장에는 첫 링크 미리보기를 붙인다
       let files: Attachment[] = [];
       if (a.attachments.length) { try { files = await storedAttachments(t.workspaceId, a.id, a.attachments); } catch (e) { return uploadErr(e); } }
-      const text = a.body.trim();
-      const body = text || (files.length ? attachmentSummary(files) : "");
-      if (!body) return err(`empty_body: ${T("common.sendEmpty")}`);
-      const atts = kind === "note" ? files : [...(await linkAttachments(text)), ...files];
-      const sent = await rpc("cmd_operator_send", { p_account: t.accountId, p_conversation: a.id, p_body: body, p_kind: kind, p_attachments: atts });
+      let sent;
+      try {
+        sent = await sendOperatorMessage({ workspaceId: t.workspaceId, conversationId: a.id, widgetId: r.conv.widget_id as string | null, accountId: t.accountId, text: a.body, attachments: files, kind, ai: "ai" in a ? a.ai : false, via: "mcp", token: { id: t.apiTokenId, name: t.apiTokenName } });
+      } catch (e) { if (e instanceof ReplyError) return err(`empty_body: ${T("common.sendEmpty")}`); throw e; }
       if (kind === "message") await sendTyping(t, a.id, r.conv.contact_id as string, false); // 답장을 보내면 입력 중을 끈다
       return json(sent);
     });

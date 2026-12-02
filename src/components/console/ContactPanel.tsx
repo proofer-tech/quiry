@@ -1,6 +1,6 @@
 import Link from "next/link";
 import ConversationFiles, { type FileAtt } from "./ConversationFiles";
-import ContactEditor from "./ContactEditor";
+import { ContactInfo, ContactMemo } from "./ContactEditor";
 import Avatar from "./Avatar";
 import Icon from "./Icon";
 import { t, tn, type Locale } from "@/lib/i18n";
@@ -8,7 +8,7 @@ import { deviceLabel, fmtFull, fmtShort, initial } from "./fmt";
 
 type Contact = {
   id: string; name: string | null; memo: string | null; label: string; external_id: string | null; last_seen_at: string | null; created_at: string; source: string; avatar_animal?: string | null; avatar_color?: string | null;
-  identities: { kind: string; display: string; verified_at: string | null }[];
+  identities: { kind: string; value: string; display: string; verified_at: string | null }[];
   devices: { id: string; user_agent: string | null; last_active_at: string | null; panel_open: boolean }[];
   conversations: { id: string; status: string; last_message_at: string; last_message_preview: string | null }[];
 };
@@ -48,13 +48,11 @@ export default function ContactPanel({ ws, contact, currentConversation, convers
         ) : <div className="q-panel-head">{body}</div>;
       })()}
 
-      <h3>{t(locale, "console.common.contactInfo")}</h3>
-      <dl style={{ margin: 0 }}>
-        <div className="q-kv"><dt>{t(locale, "console.common.email")}</dt><dd><Ident list={email} /></dd></div>
-        <div className="q-kv"><dt>{t(locale, "console.common.mobile")}</dt><dd><Ident list={phone} /></dd></div>
-        {contact.external_id && <div className="q-kv"><dt>{t(locale, "console.common.userId")}</dt><dd>{contact.external_id}</dd></div>}
-        <div className="q-kv"><dt>{t(locale, "console.common.lastSeen")}</dt><dd className="q-num">{contact.last_seen_at ? fmtShort(contact.last_seen_at, locale) : <span className="q-none">{t(locale, "common.none")}</span>}</dd></div>
-      </dl>
+      <ContactInfo ws={ws} contactId={contact.id} variant="panel" locale={locale} canEdit={canEdit} name={contact.name} userId={contact.external_id}
+        email={canEdit && canPii ? { value: email[0]?.value ?? "", verified: !!email[0]?.verified_at } : undefined}
+        phone={canEdit && canPii ? { value: phone[0]?.value ?? "", verified: !!phone[0]?.verified_at } : undefined}
+        viewName={contact.name ?? <span className="q-none">{t(locale, "common.none")}</span>} viewEmail={<Ident list={email} />} viewPhone={<Ident list={phone} />}
+        rest={<div className="q-kv"><dt>{t(locale, "console.common.lastSeen")}</dt><dd className="q-num">{contact.last_seen_at ? fmtShort(contact.last_seen_at, locale) : <span className="q-none">{t(locale, "common.none")}</span>}</dd></div>} />
       {!canPii && contact.identities.length > 0 && <p className="q-muted">{t(locale, "console.contactPanel.noPiiPermission")}</p>}
 
       {conversation && <>
@@ -69,7 +67,7 @@ export default function ContactPanel({ ws, contact, currentConversation, convers
 
       {files && <ConversationFiles files={files} locale={locale} />}
 
-      <ContactEditor ws={ws} contactId={contact.id} name={contact.name} memo={contact.memo} canEdit={canEdit} locale={locale} />
+      <ContactMemo ws={ws} contactId={contact.id} memo={contact.memo} canEdit={canEdit} locale={locale} variant="panel" />
 
       <h3>{t(locale, "console.contactPanel.devices")}</h3>
       {contact.devices.length === 0 && <p className="q-muted">{t(locale, "common.none")}</p>}
