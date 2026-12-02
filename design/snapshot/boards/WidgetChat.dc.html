@@ -156,19 +156,7 @@ body{margin:0}
       </div>
     </div>
 
-    <section class="qw-notify" aria-labelledby="notify-title">
-      <div style="display: flex; flex-direction: column; gap: 4px;">
-        <h2 id="notify-title">답변이 오면 알려 드릴까요?</h2>
-        <p>창을 닫아도 이메일로 알려 드려요.</p>
-      </div>
-      <label class="qw-group">
-        <span class="sr">이메일</span>
-        <input type="email" placeholder="name@company.com">
-        <button type="button" class="qw-btn sm">알림 받기</button>
-      </label>
-      <p class="qw-legal"><a href="Legal.dc.html#customer" target="_blank" rel="noopener">프루퍼 개인정보 처리방침</a></p>
-      <button type="button" class="qw-link sub" style="align-self: flex-start;">다음에 할게요</button>
-    </section>
+    <dc-import name="CmpWidgetNotify" state="open" hint-size="100%,220px"></dc-import>
 
     <div class="qw-msg">
       <span class="qw-av" aria-hidden="true" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>

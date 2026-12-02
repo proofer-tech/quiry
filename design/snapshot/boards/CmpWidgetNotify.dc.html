@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 위젯 기다림 안내와 알림 연락처</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sc-host[data-sc-name="CmpWidgetNotify"]:not(#dc-root>*){display:contents}
+#dc-root>.sc-host[data-sc-name="CmpWidgetNotify"]{--q-primary:#344FE0;--q-primary-hover:#0020B6;--q-primary-soft:#EEF2FF;--q-on-primary:#FFFFFF;--q-ink:#0B1020;--q-ink-sub:#5B6172;--q-surface:#FFFFFF;--q-surface-soft:#F6F7FA;--q-page:#F8F8F8;--q-line:#E9EBF2;--q-line-strong:#CDD6FF;--q-line-input:#8A90A2;--q-success:#2C7A47;--q-success-soft:#E7F6EC;--q-radius-control:8px;--q-radius-card:12px;--q-font:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;--q-line-w:1px;--q-fs-meta:12px;--q-fs-help:13.5px;--q-fs-ui:14px;--q-fs-input:15px;--q-tracking-tight:-0.02em;--q-control-sm:36px;--q-duration:180ms;display:flex;flex-direction:column;justify-content:center;min-height:100vh;padding:16px;background:var(--q-page);font-family:var(--q-font);color:var(--q-ink);font-size:var(--q-fs-ui);line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.cwn,.cwn *{box-sizing:border-box}
+.cwn{display:flex;flex-direction:column;gap:12px;padding:16px;border:var(--q-line-w,1px) solid var(--q-line,#E9EBF2);border-radius:var(--q-radius-card,12px);background:var(--q-surface,#FFFFFF);font-family:var(--q-font,"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif)}
+.cwn-who{display:flex;align-items:center;gap:6px;font-size:var(--q-fs-meta,12px);color:var(--q-ink-sub,#5B6172)}
+.cwn-dot{width:6px;height:6px;flex:none;border-radius:50%;background:var(--q-success,#2C7A47)}
+.cwn-dot.off{background:var(--q-ink-sub,#5B6172)}
+.cwn-t{display:flex;flex-direction:column;gap:4px}
+.cwn h2{margin:0;font-size:15px;font-weight:700;letter-spacing:var(--q-tracking-tight,-0.02em);line-height:1.45}
+.cwn p{margin:0;font-size:var(--q-fs-help,13.5px);line-height:1.5;color:var(--q-ink-sub,#5B6172)}
+.cwn-group{display:flex;align-items:center;gap:8px;height:44px;padding:0 4px 0 16px;border:var(--q-line-w,1px) solid var(--q-line-input,#8A90A2);border-radius:var(--q-radius-control,8px);background:var(--q-surface,#FFFFFF)}
+.cwn-group:focus-within{border-color:var(--q-primary,#344FE0);box-shadow:0 0 0 1px var(--q-primary,#344FE0)}
+.cwn-group input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:none;background:transparent;font:inherit;font-size:var(--q-fs-input,15px);color:var(--q-ink,#0B1020)}
+.cwn-group input::placeholder{color:var(--q-ink-sub,#5B6172);opacity:1}
+.cwn-btn{display:inline-flex;align-items:center;justify-content:center;height:var(--q-control-sm,36px);padding:0 14px;border:0;border-radius:var(--q-radius-control,8px);background:var(--q-primary,#344FE0);color:var(--q-on-primary,#FFFFFF);font:inherit;font-size:var(--q-fs-ui,14px);cursor:pointer;white-space:nowrap;transition:background var(--q-duration,180ms)}
+.cwn-btn:hover{background:var(--q-primary-hover,#0020B6)}
+.cwn-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cwn-legal{font-size:var(--q-fs-meta,12px);color:var(--q-ink-sub,#5B6172)}
+.cwn-legal a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.cwn-link{padding:0;border:0;background:none;font:inherit;font-size:var(--q-fs-help,13.5px);color:var(--q-ink-sub,#5B6172);cursor:pointer}
+.cwn-link:hover{color:var(--q-ink,#0B1020);text-decoration:underline;text-underline-offset:4px}
+.cwn-link.pri{color:var(--q-primary,#344FE0)}
+.cwn.done{flex-direction:row;align-items:center;gap:12px;padding:12px 16px}
+.cwn-ok{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--q-success-soft,#E7F6EC);color:var(--q-success,#2C7A47)}
+.cwn-ok svg{width:16px;height:16px}
+.cwn-dv{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cwn-dv b{font-weight:400;font-size:var(--q-fs-ui,14px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cwn-app{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;padding:0 20px;border:0;border-radius:var(--q-radius-control,8px);background:var(--q-primary,#344FE0);color:var(--q-on-primary,#FFFFFF);font:inherit;font-size:var(--q-fs-input,15px);cursor:pointer;transition:background var(--q-duration,180ms)}
+.cwn-app:hover{background:var(--q-primary-hover,#0020B6)}
+.cwn-app svg{width:18px;height:18px;flex:none}
+.cwn-or{display:flex;align-items:center;gap:8px;font-size:var(--q-fs-meta,12px);color:var(--q-ink-sub,#5B6172)}
+.cwn-or::before,.cwn-or::after{content:"";flex:1;height:1px;background:var(--q-line,#E9EBF2)}
+.cwn-btn.sub{background:var(--q-surface,#FFFFFF);color:var(--q-ink,#0B1020);box-shadow:inset 0 0 0 1px var(--q-line-input,#8A90A2)}
+.cwn-btn.sub:hover{background:var(--q-primary-soft,#EEF2FF)}
+</style>
+</helmet>
+<sc-if value="{{ ask }}" hint-placeholder-val="{{ true }}"><section class="cwn" aria-labelledby="cwn-title">
+  <div class="cwn-t">
+    <span class="cwn-who"><span class="{{ dotClass }}"></span>{{ who }}</span>
+    <h2 id="cwn-title">{{ heading }}</h2>
+    <p>{{ body }}</p>
+  </div>
+  <sc-if value="{{ app }}" hint-placeholder-val="{{ false }}"><button type="button" class="cwn-app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>앱 알림 켜기</button>
+  <div class="cwn-or">또는 이메일로</div></sc-if>
+  <label class="cwn-group">
+    <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;">이메일</span>
+    <input type="email" placeholder="name@company.com" autocomplete="email">
+    <button type="button" class="{{ mailBtn }}">알림 받기</button>
+  </label>
+  <div class="cwn-foot">
+    <span class="cwn-legal"><a href="Legal.dc.html#customer" target="_blank" rel="noopener">{{ company }} 개인정보 처리방침</a></span>
+    <button type="button" class="cwn-link">다음에 할게요</button>
+  </div>
+</section></sc-if>
+<sc-if value="{{ done }}" hint-placeholder-val="{{ false }}"><section class="cwn done" aria-label="알림 받을 연락처">
+  <span class="cwn-ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+  <div class="cwn-dv"><b>{{ email }} 으로 알려 드릴게요</b><p>창을 닫아도 괜찮아요.</p></div>
+  <button type="button" class="cwn-link pri">바꾸기</button>
+</section></sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["open","closed","done"],"default":"open"},"company":{"editor":"text","default":"프루퍼"},"nextOpen":{"editor":"text","default":"평일 10:00"},"email":{"editor":"text","default":"a***@naver.com"},"app":{"editor":"boolean","default":false},"$preview":{"width":400,"height":300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const state = this.props.state ?? 'open';
+    const next = this.props.nextOpen ?? '평일 10:00';
+    const closed = state === 'closed';
+    const app = this.props.app ?? false;
+    return {
+      ask: state !== 'done',
+      done: state === 'done',
+      dotClass: closed ? 'cwn-dot off' : 'cwn-dot',
+      who: closed ? '운영 시간이 아니에요' : '메시지를 받았어요',
+      heading: closed ? next + '부터 담당자가 직접 답해 드려요' : '담당자가 확인하고 직접 답해 드려요',
+      body: app ? '답이 오면 앱 알림이나 이메일로 알려 드릴게요.' : '답이 오면 이메일로 알려 드릴게요. 창을 닫아도 이 대화로 다시 들어올 수 있어요.',
+      app: app,
+      mailBtn: app ? 'cwn-btn sub' : 'cwn-btn',
+      company: this.props.company ?? '프루퍼',
+      email: this.props.email ?? 'a***@naver.com'
+    };
+  }
+}
+</script>
+</body>
+</html>

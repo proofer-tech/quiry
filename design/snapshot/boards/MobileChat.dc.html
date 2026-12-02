@@ -98,18 +98,7 @@ body{margin:0}
       </div>
     </div>
 
-    <section class="qw-notify" aria-labelledby="notify-title">
-      <h2 id="notify-title">답변이 오면 알려 드릴까요?</h2>
-      <button type="button" class="qw-btn block"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>앱 알림 켜기</button>
-      <div class="qw-or">또는 이메일로</div>
-      <label class="qw-group">
-        <span class="sr">이메일</span>
-        <input type="email" inputmode="email" autocomplete="email" placeholder="name@company.com">
-        <button type="button" class="qw-btn sm" style="background: #FFFFFF; color: #0B1020; box-shadow: inset 0 0 0 1px #8A90A2;">알림 받기</button>
-      </label>
-      <p class="qw-legal"><a href="Legal.dc.html#customer" target="_blank" rel="noopener">프루퍼 개인정보 처리방침</a></p>
-      <button type="button" class="qw-link" style="align-self: flex-start;">다음에 할게요</button>
-    </section>
+    <dc-import name="CmpWidgetNotify" state="open" app="{{ true }}" hint-size="100%,300px"></dc-import>
 
     <div class="qw-msg">
       <span class="qw-av" aria-hidden="true" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>

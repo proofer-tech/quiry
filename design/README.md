@@ -66,6 +66,7 @@ python3 design/snapshot/stamp.py --check
 | CmpWidgetBar | 컴포넌트 원본: 위젯 대화 머리(title, status, hours, close) | WidgetApp.tsx | 위젯 |
 | CmpWidgetHead | 컴포넌트 원본: 위젯 홈 머리(사이트 이름, 운영 상태) | WidgetApp.tsx | 위젯 |
 | CmpWidgetComposer | 컴포넌트 원본: 위젯 입력창(send, pend) | src/lib/chat, WidgetApp.tsx | 위젯, /c |
+| CmpWidgetNotify | 컴포넌트 원본: 첫 메시지 뒤 기다림 안내와 알림 연락처 카드(state open, closed, done, app) | WidgetApp.tsx 알림 카드 | 위젯, /c |
 | CmpInboxSide | 컴포넌트 원본: 받은 문의 왼쪽 필터 | 콘솔 받은 문의 | /console/:ws |
 | CmpInboxPanel | 컴포넌트 원본: 받은 문의 오른쪽 고객 정보(files) | 콘솔 받은 문의 | /console/:ws |
 | CmpInboxComposer | 컴포넌트 원본: 받은 문의 입력창(mode, send, closed, tip, pend, cotype) | src/lib/chat, 콘솔 받은 문의 | /console/:ws |
@@ -83,6 +84,9 @@ python3 design/snapshot/stamp.py --check
 | WidgetChatAttachSend | 위젯에서 보내기 전 첨부(올리는 중 막대, 10MB 넘는 파일 안내 줄) | 같은 파일 | 같은 주소 |
 | WidgetChatNew | 위젯 새 대화(소개 카드와 자주 묻는 질문) | 같은 파일 | 같은 주소 |
 | WidgetChatFaqSent | 위젯 새 대화에서 자주 묻는 질문을 누른 뒤(질문과 답변) | 같은 파일 | 같은 주소 |
+| WidgetChatWait | 위젯 기다림 안내(운영 중, 고객이 이어 보낸 뒤 카드가 마지막 메시지 아래로) | WidgetApp.tsx | /w/:ws/:widget |
+| WidgetChatWaitOff | 위젯 기다림 안내(운영 시간 외, 다음 운영 시작 시각) | 같은 파일 | 같은 주소 |
+| WidgetChatWaitDone | 위젯 기다림 안내(이메일 남긴 뒤 한 줄 확인과 바꾸기) | 같은 파일 | 같은 주소 |
 | WidgetVerify | 위젯 이메일 확인 코드 | 같은 파일 | 같은 주소 |
 | WidgetMobileInstall | 휴대폰에서 위젯을 처음 열 때 위젯 홈 위 quiry 앱 설치 안내 시트(Android 는 quiry.me/c/:site 새 탭에서 설치, 여기서 계속) | 새로 만듦 | /w/:ws/:widget (휴대폰, 첫 열기) |
 | WidgetMobileInstallIos | 같은 시트의 iOS(quiry.me 를 Safari 에서 연 뒤 홈 화면에 추가 3단계). WidgetMobileInstall 을 platform="ios" 로 부름 | 같은 파일 | 같은 주소 |
