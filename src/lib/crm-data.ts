@@ -3,7 +3,7 @@ import { INTL_LOCALE, t as tr, tn, type Locale } from "./i18n";
 import { db, must } from "./db";
 import type { ConsoleCtx } from "./console-auth";
 import { siteIconOf, canReadAny, contactScope, convScope, labelOf, type Identity } from "./console-data";
-import { maskIdentity } from "./identity";
+import { displayIdentity, identityMatches } from "./identity";
 
 // 고객 목록(검색 사이드바)과 고객 상세(CRM) 조회. 쓰기는 하지 않는다.
 
@@ -109,7 +109,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
   for (const r of identRows) {
     if (!live.has(r.contact_id)) continue;
     const l = ids.get(r.contact_id) ?? [];
-    l.push({ kind: r.kind, value: pii ? r.value : "", verified_at: r.verified_at, display: pii ? r.value : maskIdentity(r.kind, r.value) });
+    l.push({ kind: r.kind, value: pii ? r.value : "", verified_at: r.verified_at, display: displayIdentity(r.kind, r.value, pii) });
     ids.set(r.contact_id, l);
   }
   const dups = duplicateIds(identRows.filter((r) => live.has(r.contact_id)));
@@ -127,7 +127,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
   if (q) {
     const byMsg = await messageMatches(ctx, q);
     const pii = ctx.can("contact.pii.read");
-    all = all.filter((r) => !r.locked && ((r.name ?? "").toLowerCase().includes(q) || (pii && r.identities.some((i) => i.value.toLowerCase().includes(q))) || byMsg.has(r.id)));
+    all = all.filter((r) => !r.locked && ((r.name ?? "").toLowerCase().includes(q) || (pii && r.identities.some((i) => identityMatches(i.kind, i.value, q))) || byMsg.has(r.id)));
   }
 
   const viewMatch: Record<string, (r: ContactRow) => boolean> = {

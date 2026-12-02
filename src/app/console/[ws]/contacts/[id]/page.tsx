@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { fmtPhone } from "@/lib/identity";
 import { redirect } from "next/navigation";
 import { t, tn } from "@/lib/i18n";
 import { requireAccount } from "@/lib/console-auth";
@@ -203,7 +204,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
                   {cands.map((c) => (
                     <div key={c.contact_id} className="q-cd-duprow">
                       <ContactLink ws={ws} id={c.contact_id} locale={L}>{c.name ?? c.value}</ContactLink>
-                      <span className="q-muted">{t(L, c.kind === "email" ? "console.contactDetail.dupSameEmail" : "console.contactDetail.dupSameMobile", { value: c.value })}</span>
+                      <span className="q-muted">{t(L, c.kind === "email" ? "console.contactDetail.dupSameEmail" : "console.contactDetail.dupSameMobile", { value: c.kind === "phone" ? fmtPhone(c.value) : c.value })}</span>
                       {ctx.can("contact.merge") ? <MergeButton ws={ws} from={c.contact_id} into={contact.id} locale={L} /> : null}
                     </div>
                   ))}

@@ -1,4 +1,5 @@
 "use client";
+import { fmtPhone, fmtPhoneInput } from "@/lib/identity";
 
 import { useEffect, useRef, useState } from "react";
 import { t, type Locale } from "@/lib/i18n";
@@ -20,7 +21,7 @@ export function ContactInfo({ ws, contactId, variant, locale, canEdit, name, ema
   const nameRef = useRef<HTMLInputElement>(null);
   const { pending, error, clear, call } = useConsoleAction();
   const canEmail = email !== undefined, canPhone = phone !== undefined;
-  const cur = { name: name ?? "", email: email?.value ?? "", phone: phone?.value ?? "" };
+  const cur = { name: name ?? "", email: email?.value ?? "", phone: fmtPhone(phone?.value ?? "") };
   const dirty = n !== cur.name || (canEmail && e !== cur.email) || (canPhone && p !== cur.phone);
   const emailVerified = !!email?.verified && e === cur.email;
 
@@ -57,7 +58,7 @@ export function ContactInfo({ ws, contactId, variant, locale, canEdit, name, ema
   const rows = editing ? <>
     <Row icon="user" label={t(locale, "console.common.name")} id={`${idUser}-n-l`}>{field(`${idUser}-n`, "", n, setN, { max: 100, ref: nameRef })}</Row>
     <Row icon="mail" label={t(locale, "console.common.email")} id={`${idUser}-e-l`}>{canEmail ? field(`${idUser}-e`, "", e, setE, { type: "email", max: 200, mark: emailVerified }) : viewEmail}</Row>
-    <Row icon="phone" label={t(locale, "console.common.mobile")} id={`${idUser}-p-l`}>{canPhone ? field(`${idUser}-p`, "", p, setP, { type: "tel", max: 40 }) : viewPhone}</Row>
+    <Row icon="phone" label={t(locale, "console.common.mobile")} id={`${idUser}-p-l`}>{canPhone ? field(`${idUser}-p`, "", p, (x) => setP((o) => (x.length < o.length && fmtPhoneInput(x) === o ? fmtPhoneInput(x.slice(0, -1)) : fmtPhoneInput(x))), { type: "tel", max: 40 }) : viewPhone}</Row>
     <Row icon="hash" label={t(locale, "console.common.userId")}>{userId ? <><span>{userId}</span><span className="q-lock" role="img" tabIndex={0} aria-label={t(locale, "console.contactEdit.lockedTip")} title={t(locale, "console.contactEdit.lockedTip")}><Icon name="lock" /></span></> : none}</Row>
   </> : <>
     <Row icon="user" label={t(locale, "console.common.name")}>{viewName}</Row>

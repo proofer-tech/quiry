@@ -1,4 +1,5 @@
 import "server-only";
+import { fmtPhone } from "./identity";
 import { db, must, rpc } from "./db";
 import { removeTree } from "./attachment-rules";
 import { RETENTION } from "./legal";
@@ -374,7 +375,7 @@ export function contactsCsv(x: { contacts: Record<string, unknown>[]; identities
   const by = new Map<string, { email: string[]; phone: string[] }>();
   for (const i of x.identities) {
     const e = by.get(String(i.contact_id)) ?? { email: [], phone: [] };
-    (i.kind === "email" ? e.email : e.phone).push(String(i.value));
+    (i.kind === "email" ? e.email : e.phone).push(i.kind === "email" || !String(i.value).startsWith("+82") ? String(i.value) : fmtPhone(String(i.value)));
     by.set(String(i.contact_id), e);
   }
   const head = [...IMPORT_COLS.contacts.map((c) => colLabel("contacts", c, locale)), t(locale, "import.col.contacts.createdAt"), t(locale, "import.col.contacts.lastSeenAt")];

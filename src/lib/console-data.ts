@@ -6,7 +6,7 @@ import { db, must, rpc } from "./db";
 import type { ConsoleCtx } from "./console-auth";
 import type { Attachment } from "./attachments";
 import { attachmentPathOk, signAttachmentUrl } from "./attachment-storage";
-import { maskIdentity } from "./identity";
+import { maskIdentity, displayIdentity, identityMatches, phoneNeedle } from "./identity";
 import { accountSiteIds, canSite } from "./site-scope";
 import { t, type Locale } from "./i18n";
 import { baseUrl } from "./base-url";
@@ -97,7 +97,7 @@ export async function identitiesOf(ctx: ConsoleCtx, contactIds: string[]) {
   const map = new Map<string, Identity[]>();
   for (const r of rows) {
     const list = map.get(r.contact_id) ?? [];
-    list.push({ kind: r.kind, value: pii ? r.value : "", verified_at: r.verified_at, display: pii ? r.value : maskIdentity(r.kind, r.value) });
+    list.push({ kind: r.kind, value: pii ? r.value : "", verified_at: r.verified_at, display: displayIdentity(r.kind, r.value, pii) });
     map.set(r.contact_id, list);
   }
   return map;
@@ -169,7 +169,7 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   const where = adv ? adv.in : ["m", "c"];
   const needle = text?.toLowerCase();
   if (!msgNeeds) {
-    if (needle) out = out.filter((r) => !r.locked && ((where.includes("c") && r.contact_label.toLowerCase().includes(needle)) || (where.includes("m") && (r.last_message_preview ?? "").toLowerCase().includes(needle))));
+    if (needle) out = out.filter((r) => !r.locked && ((where.includes("c") && (r.contact_label.toLowerCase().includes(needle) || (ids.get(r.contact_id) ?? []).some((i) => identityMatches(i.kind, i.value, needle)))) || (where.includes("m") && (r.last_message_preview ?? "").toLowerCase().includes(needle))));
     return out;
   }
   // 메시지 조건: 후보 문의의 메시지를 모아 문의별 사실을 만든다
@@ -188,7 +188,7 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
     if (adv!.ai && !ms.some((m) => m.ai)) return false;
     if (adv!.note && !ms.some((m) => m.kind === "note")) return false;
     if (!needle) return true;
-    return (where.includes("c") && r.contact_label.toLowerCase().includes(needle))
+    return (where.includes("c") && (r.contact_label.toLowerCase().includes(needle) || (ids.get(r.contact_id) ?? []).some((i) => identityMatches(i.kind, i.value, needle))))
       || (where.includes("m") && ((r.last_message_preview ?? "").toLowerCase().includes(needle) || ms.some((m) => m.kind === "message" && m.body.toLowerCase().includes(needle))))
       || (where.includes("n") && ms.some((m) => m.kind === "note" && m.body.toLowerCase().includes(needle)))
       || (where.includes("a") && ms.some((m) => (m.attachments ?? []).some((a) => (a.name ?? "").toLowerCase().includes(needle))));
@@ -336,7 +336,7 @@ export async function listContacts(ctx: ConsoleCtx, q?: string | null) {
   if (q && q.trim()) {
     const s = q.trim().toLowerCase().replace(/[%,()]/g, "");
     const byIdent = ctx.can("contact.pii.read")
-      ? (must(await db().from("contact_identities").select("contact_id").eq("workspace_id", ctx.workspace.id).ilike("value", `%${s}%`).limit(200)) as { contact_id: string }[]).map((r) => r.contact_id)
+      ? (must(await db().from("contact_identities").select("contact_id").eq("workspace_id", ctx.workspace.id).or(phoneNeedle(s) ? `value.ilike.%${s}%,value.ilike.%${phoneNeedle(s)}%` : `value.ilike.%${s}%`).limit(200)) as { contact_id: string }[]).map((r) => r.contact_id)
       : [];
     const byName = (must(await db().from("contacts").select("id").eq("workspace_id", ctx.workspace.id).ilike("name", `%${s}%`).limit(200)) as { id: string }[]).map((r) => r.id);
     matchIds = [...new Set([...byIdent, ...byName])];
