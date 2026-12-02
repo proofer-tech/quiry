@@ -10,6 +10,8 @@ import { ATTACHMENT_LIMITS, UploadError } from "../attachment-rules";
 import type { Attachment } from "../attachments";
 import { ReplyError, sendOperatorMessage } from "../reply";
 import { broadcastTyping } from "../chat/server";
+import { inboxToday } from "../inbox-today";
+import { widgetsOf } from "../console-data";
 
 const READ = ["conversation.read.all", "conversation.read.assigned"];
 const uploadErr = (e: unknown) => { if (e instanceof UploadError) return err(T(`mcp.attachment.${e.code}`)); throw e; };
@@ -93,6 +95,30 @@ export function registerConversations(server: Srv) {
       rows = rows.filter((r) => !lockedRow(r) && labelOf((r.contact as { name: string | null } | null)?.name ?? null, ids.get(r.contact_id as string), c.locale).toLowerCase().includes(needle) || String(r.last_message_preview ?? "").toLowerCase().includes(needle)).slice(0, a.limit);
     }
     return json(rows.map((r) => (lockedRow(r) ? mask(r) : { ...r, locked: false, contact: { name: (r.contact as { name: string | null } | null)?.name ?? null } })));
+  });
+
+  // 콘솔 받은 문의 오른쪽 칸(오늘 현황)과 같은 숫자. 조회만 하므로 이벤트는 없다
+  server.registerTool("get_inbox_summary", {
+    title: T("mcp.getInboxSummary.title"),
+    description: T("mcp.getInboxSummary.description"),
+    inputSchema: z.object({ site: z.string().optional().describe(T("mcp.getInboxSummary.param.site")) }),
+  }, async (a, ctx) => {
+    const t = tokOf(ctx);
+    const no = requireAnyKey(t, READ);
+    if (no) return no;
+    const c = await mcpCtx(t);
+    const site = a.site ? (await widgetsOf(c)).find((w) => w.key === a.site) : null;
+    if (a.site && !site) return notFound();
+    const d = await inboxToday(c, site?.id ?? null);
+    const min = (ms: number | null) => (ms === null ? null : Math.round(ms / 60000));
+    const row = (r: (typeof d.waiting)[number]) => ({ conversation_id: r.id, contact: r.label, site: r.site, last_message_preview: r.preview, at: r.at, closed_by: r.by });
+    return json({
+      date: d.date, time_zone: d.tz, site: site?.key ?? null,
+      new_today: d.newToday, new_yesterday: d.newYesterday, needs_reply: d.needReply, needs_reply_unassigned: d.needReplyUnassigned,
+      avg_first_response_minutes: min(d.avgFirstMs), avg_first_response_yesterday_minutes: min(d.avgFirstYesterdayMs),
+      longest_waiting: d.waiting.map((r) => ({ ...row(r), waiting_minutes: Math.floor((Date.now() - Date.parse(r.at)) / 60000) })),
+      closed_today: d.done.map(row),
+    });
   });
 
   server.registerTool("get_conversation", {

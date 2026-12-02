@@ -1,0 +1,125 @@
+import Link from "next/link";
+import { t, type Locale } from "@/lib/i18n";
+import { everConversation, inboxEmptyInfo, inboxToday, startState, type TodayRow } from "@/lib/inbox-today";
+import { installCode } from "@/lib/install-code";
+import { baseUrl } from "@/lib/base-url";
+import Avatar from "@/components/console/Avatar";
+import Icon from "@/components/console/Icon";
+import InboxStart from "@/components/console/InboxStart";
+import CopyButton from "../settings/widgets/CopyButton";
+
+type Ctx = Parameters<typeof inboxEmptyInfo>[0];
+type Href = (o: Record<string, string | undefined>) => string;
+const E = (L: Locale, k: string, v?: Record<string, string | number>) => t(L, `console.inboxEmpty.${k}`, v);
+
+// 목록 칸이 비어 있을 때: 왜 비었는지에 따라 안내가 다르다(시안 ConsoleInboxEmpty, Zero, First)
+export async function ListEmpty({ ctx, site, filterLabel, filter, status, statusLabel, q, hasAdv, href, clearHref }: {
+  ctx: Ctx; site: string | null; filterLabel: string; filter: string; status: string; statusLabel: string; q: string; hasAdv: boolean; href: Href; clearHref: string;
+}) {
+  const L = ctx.locale;
+  if (q || hasAdv) {
+    return (
+      <div className="es" role="status">
+        <b>{q ? E(L, "noMatch", { q }) : t(L, "console.listFilter.emptyConv")}</b>
+        <div className="es-acts"><Link className="q-btn outline" href={clearHref}>{t(L, "console.listFilter.clear")}</Link></div>
+      </div>
+    );
+  }
+  const info = await inboxEmptyInfo(ctx, site);
+  if (!info.ever) {
+    const s = (await startState(ctx)).first;
+    return (
+      <div className="es" role="status">
+        <span className="es-ic"><Icon name="inbox" /></span>
+        <b>{E(L, "firstTitle")}</b><p>{E(L, "firstBody")}</p>
+        <div className="es-acts">
+          {s ? <>
+            <CopyButton className="q-btn" label={E(L, "copyCode")} locale={L} text={installCode(ctx.workspace.slug, s.key)} />
+            <a className="q-btn outline" href={`${baseUrl()}/w/${ctx.workspace.slug}/${s.key}`} target="_blank" rel="noreferrer">{E(L, "testSend")}</a>
+          </> : <Link className="q-btn" href={`/console/${ctx.workspace.slug}/settings/sites/new`}>{E(L, "stepSite")}</Link>}
+        </div>
+      </div>
+    );
+  }
+  if (status === "open" && info.open === 0) {
+    const snz = info.snoozed > 0 ? href({ s: "snoozed", f: filter === "unassigned" || filter === "unread" ? "all" : filter, c: undefined }) : null;
+    return (
+      <div className="es" role="status">
+        <svg className="es-art" viewBox="0 0 220 120" aria-hidden="true">
+          <circle className="es-bg" cx="110" cy="60" r="56" />
+          <path className="es-draw" pathLength="1" d="M 22 78 C 52 40 78 96 104 66" fill="none" strokeWidth="6" strokeLinecap="round" />
+          <path className="es-draw2" pathLength="1" d="M 116 66 C 142 96 168 40 198 78" fill="none" strokeWidth="6" strokeLinecap="round" />
+          <g className="es-bow"><path d="M110 64 C 92 44 84 66 104 68 Z" /><path d="M110 64 C 128 44 136 66 116 68 Z" /><circle className="es-knot" cx="110" cy="66" r="6" /><path d="M106 70 l-8 18 M114 70 l8 18" fill="none" strokeWidth="5" strokeLinecap="round" /></g>
+        </svg>
+        <b>{E(L, "zeroTitle")}</b><p>{E(L, "zeroBody")}</p>
+        {snz && <div className="es-acts"><Link className="q-btn ghost" href={snz}>{E(L, "showSnoozed", { n: info.snoozed })}</Link></div>}
+      </div>
+    );
+  }
+  const others = info.open > 0;
+  return (
+    <div className="es" role="status">
+      <span className="es-ic"><Icon name="inbox" /></span>
+      <b>{E(L, "viewEmpty", { view: filterLabel, status: L === "en" ? statusLabel.toLowerCase() : statusLabel })}</b>
+      {others && <p>{E(L, "othersWaiting")}</p>}
+      {others && (
+        <div className="es-acts">
+          {filter !== "unassigned" && info.unassigned > 0 && <Link className="q-btn outline" href={href({ f: "unassigned", s: "open", c: undefined })}>{E(L, "showUnassigned", { n: info.unassigned })}</Link>}
+          {(filter !== "all" || status !== "open") && <Link className="q-btn ghost" href={href({ f: "all", s: "open", c: undefined })}>{E(L, "showAllOpen", { n: info.open })}</Link>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const minutesOf = (ms: number, L: Locale) => { const m = Math.max(1, Math.round(ms / 60000)), h = Math.floor(m / 60); return h ? E(L, m % 60 ? "hoursMin" : "hours", { h, m: m % 60 }) : E(L, "minutes", { n: m }); };
+const waitOf = (iso: string, L: Locale) => { const m = Math.max(1, Math.floor((Date.now() - Date.parse(iso)) / 60000)); return m < 60 ? E(L, "waitMin", { n: m }) : E(L, "waitHour", { n: Math.floor(m / 60) }); };
+
+function Row({ r, L, href, tz, ok }: { r: TodayRow; L: Locale; href: string; tz: string; ok: boolean }) {
+  const who = r.site ? `${r.label} · ${r.site}` : r.label;
+  const time = new Intl.DateTimeFormat(L === "en" ? "en-US" : "ko-KR", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(new Date(r.at));
+  return (
+    <Link className="td-row" href={href}>
+      <Avatar who={r.avatar} label={r.label} size="sm" />
+      <span><b>{who}</b><small>{r.preview}</small></span>
+      {ok ? <span className="td-ok"><Icon name="check" />{r.by ? `${time} · ${r.by}` : time}</span> : <span className="td-wait"><Icon name="clock" />{waitOf(r.at, L)}</span>}
+    </Link>
+  );
+}
+
+// 문의를 고르지 않았을 때 오른쪽 큰 칸. 문의가 한 번도 없는 워크스페이스는 시작하기, 그 밖에는 오늘 현황
+export async function RightPanel({ ctx, href, siteId, vapid }: { ctx: Ctx; href: Href; siteId: string | null; vapid: string | null }) {
+  const L = ctx.locale, ws = ctx.workspace.slug;
+  if (!(await everConversation(ctx))) {
+    const st = await startState(ctx);
+    const first = st.first;
+    return (
+      <section className="q-conv" aria-label={E(L, "label")}>
+        <InboxStart locale={L} ws={ws} vapidPublicKey={vapid} siteName={first?.name ?? null} widgetSeen={st.widgetSeen} addSiteHref={`/console/${ws}/settings/sites/new`}
+          installHref={`/console/${ws}/settings/sites/${first?.key ?? ""}/install`} testHref={first ? `${baseUrl()}/w/${ws}/${first.key}` : null} inviteHref={`/console/${ws}/settings/members`} />
+      </section>
+    );
+  }
+  const d = await inboxToday(ctx, siteId);
+  const diff = d.newToday - d.newYesterday;
+  const need = d.needReply > 0;
+  const rows = need ? d.waiting : d.done;
+  return (
+    <section className="q-conv" aria-label={E(L, "label")}>
+      <div className="td">
+        <div className="td-h"><h2>{E(L, "today")}</h2><span>{d.date} · {d.siteName ?? t(L, "console.inbox.allWidgets")}</span></div>
+        <div className="td-stats">
+          <div className="td-stat"><small>{E(L, "statNew")}</small><b>{d.newToday}</b><em>{diff > 0 ? E(L, "newMore", { n: diff }) : diff < 0 ? E(L, "newLess", { n: -diff }) : E(L, "newSame")}</em></div>
+          <div className={`td-stat${need ? " hot" : ""}`}><small>{E(L, "statNeed")}</small><b>{d.needReply}</b><em>{need ? E(L, "needUnassigned", { n: d.needReplyUnassigned }) : E(L, "needNone")}</em></div>
+          <div className="td-stat"><small>{E(L, "statAvg")}</small><b>{d.avgFirstMs === null ? "-" : minutesOf(d.avgFirstMs, L)}</b><em>{d.avgFirstYesterdayMs === null ? E(L, "avgPrevNone") : E(L, "avgPrev", { v: minutesOf(d.avgFirstYesterdayMs, L) })}</em></div>
+        </div>
+        {rows.length > 0 && (
+          <div className="td-sec">
+            <h3>{E(L, need ? "waitingTitle" : "doneTitle")} <Link href={need ? href({ f: "all", s: "open", r: "need", w: siteId ?? undefined, c: undefined }) : href({ f: "all", s: "closed", c: undefined })}>{E(L, need ? "waitingAll" : "doneAll")}</Link></h3>
+            {rows.map((r) => <Row key={r.id} r={r} L={L} tz={d.tz} ok={!need} href={href({ c: r.id })} />)}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

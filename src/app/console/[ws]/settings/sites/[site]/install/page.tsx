@@ -7,6 +7,7 @@ import { siteOp } from "@/lib/site-ops";
 import { visibleSites } from "@/lib/settings/sites";
 import { firstConcreteOrigin, refreshFavicon } from "@/lib/favicon";
 import { baseUrl } from "@/lib/base-url";
+import { installCode as installCodeOf } from "@/lib/install-code";
 import { t } from "@/lib/i18n";
 import { done } from "@/lib/settings";
 import PageAddress from "./PageAddress";
@@ -59,8 +60,7 @@ export default async function InstallTab({ params, searchParams }: { params: Pro
   }
 
   const BASE = baseUrl();
-  const stub = `<script>window.Quiry=window.Quiry||{q:[]};["open","close","identify","onReady","onError","onUnread"].forEach(function(m){Quiry[m]=Quiry[m]||function(){Quiry.q.push([m,arguments])}});</script>`;
-  const installCode = `${stub}\n<script src="${BASE}/w.js" data-workspace="${ws}" data-widget="${site}" async></script>`;
+  const installCode = installCodeOf(ws, site);
   const msg = sp.ok === "rotated" ? T("settings.widgets.secretRotated") : sp.ok === "1" ? T("common.saved") : null;
 
   return (

@@ -27,7 +27,7 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 | 영역 | 도구 |
 |---|---|
-| 문의 | `list_conversations` `get_conversation` `mark_conversation_read` `reply` `add_note` `upload_attachment` `set_typing` `set_status` `assign` |
+| 문의 | `list_conversations` `get_conversation` `get_inbox_summary` `mark_conversation_read` `reply` `add_note` `upload_attachment` `set_typing` `set_status` `assign` |
 | 고객 | `search_contacts` `get_contact` `update_contact` `list_merge_candidates` `merge_contacts` `delete_contact` `list_saved_searches` `save_search` `delete_search` |
 | 워크스페이스 | `update_workspace` `set_workspace_logo` `set_workspace_theme` `set_workspace_intro` `set_workspace_contact_fields` `set_workspace_faq` `set_workspace_notify` `delete_workspace` |
 | 사이트 | `list_sites` `add_site` `delete_site` `update_site_info` `set_site_agent_display` `set_site_intro` `set_site_contact_fields` `set_site_faq` `set_site_theme` `set_site_notify` `set_site_override` `set_site_app_visibility` `set_site_origins` `set_site_page` `rotate_site_identity_secret` |

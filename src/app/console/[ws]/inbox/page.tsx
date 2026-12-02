@@ -20,6 +20,7 @@ import ConversationView from "@/components/console/ConversationView";
 import InstallNotice from "@/components/console/InstallNotice";
 import InboxFilter from "@/components/console/InboxFilter";
 import { advancedCount, inboxParams, parseInbox, type InboxQuery } from "@/lib/inbox-filter";
+import { ListEmpty, RightPanel } from "./Empty";
 import ContactPanel from "@/components/console/ContactPanel";
 import { ContactPanelSkeleton, ConversationSkeleton, InboxListSkeleton, Late, SideSkeleton } from "@/components/console/Skeleton";
 
@@ -109,7 +110,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
             <List ctx={ctx} sp={sp} filter={filter} status={status} adv={advKey} href={href} />
           </Suspense>
         </section>
-        <Suspense key={sp.c ?? ""} fallback={sp.c ? <Late><ConversationSkeleton locale={L} /></Late> : null}>
+        <Suspense key={`${sp.c ?? ""}|${sp.w ?? ""}`} fallback={sp.c ? <Late><ConversationSkeleton locale={L} /></Late> : null}>
           <Conversation ctx={ctx} ws={ws} sp={sp} href={href} />
         </Suspense>
       </div>
@@ -188,16 +189,20 @@ async function Side({ ctx, sp, filter, filters, href }: { ctx: Ctx; sp: SP; filt
 
 async function TabCount({ ctx, filter, status, label, adv }: { ctx: Ctx; filter: Filter; status: Status; label: string; adv: string }) {
   const rows = await rowsOf(ctx, filter, status, adv);
-  return rows.length ? <span className="q-num">{label} {rows.length}</span> : <>{label}</>;
+  return <span className="q-num">{label} {rows.length}</span>;
 }
 
 async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; filter: Filter; status: Status; adv: string; href: Href }) {
-  const [rows, members] = await Promise.all([rowsOf(ctx, filter, status, adv), membersC(ctx)]);
+  const [rows, members, widgets] = await Promise.all([rowsOf(ctx, filter, status, adv), membersC(ctx), widgetsC(ctx)]);
   const L = ctx.locale;
   const nameOf = nameIn(members);
+  const widgetName = (id: string) => widgets.find((x) => x.id === id)?.name ?? "";
+  // 검색어와 상세 조건만 지운 주소(보기, 상태 탭, 사이트는 유지)
+  const clearHref = `/console/${ctx.workspace.slug}/inbox?${new URLSearchParams({ f: filter, s: status, ...(sp.w ? { w: sp.w } : {}) }).toString()}`;
   return (
     <div className="q-list-body">
-      {rows.length === 0 && <p className="q-empty">{advancedCount(JSON.parse(adv)) || sp.q ? t(L, "console.inbox.noResults") : t(L, "console.common.noConversations")}</p>}
+      {rows.length === 0 && <ListEmpty ctx={ctx} site={sp.w ?? null} filter={filter} filterLabel={filter === "all" && sp.w ? widgetName(sp.w) : t(L, FILTERS.find(([k]) => k === filter)![1])} status={status} statusLabel={t(L, STATUSES.find(([k]) => k === status)![1])}
+        q={sp.q ?? ""} hasAdv={advancedCount(JSON.parse(adv)) > 0} href={href} clearHref={clearHref} />}
       {rows.map((r) => {
         if (r.locked) return (
           <Link key={r.id} href={href({ lock: "1" })} className="q-item locked" aria-label={t(L, "limit.lockedConvLabel")}>
@@ -236,7 +241,7 @@ async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; 
 
 async function Conversation({ ctx, ws, sp, href }: { ctx: Ctx; ws: string; sp: SP; href: Href }) {
   const L = ctx.locale;
-  if (!sp.c) return <div className="q-empty-page">{t(L, "console.inbox.selectConversation")}</div>;
+  if (!sp.c) return <RightPanel ctx={ctx} href={href} siteId={sp.w ?? null} vapid={process.env.VAPID_PUBLIC_KEY ?? null} />;
   const [detail, members] = await Promise.all([detailC(ctx, sp.c), membersC(ctx)]);
   if (!detail || detail === "locked") return <div className="q-empty-page">{t(L, "console.inbox.notFound")}</div>;
   return (
