@@ -221,7 +221,12 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
     const o0 = c0 && ms.find((m) => m.sender_type === "operator" && m.created_at > c0.created_at);
     if (c0 && o0) gaps.push(Date.parse(o0.created_at) - Date.parse(c0.created_at));
   }
-  const sent = notices.flatMap((n) => n.deliveries.filter((d) => d.status === "sent" && d.sent_at).map((d) => ({ conversation_id: n.conversation_id, at: d.sent_at!, kind: d.channel_adapters?.kind ?? "email" })));
+  // 알림 1건(같은 답장으로 나간 것)을 한 항목으로 묶고, 보낸 수단을 나열한다
+  const KIND_KEY: Record<string, string> = { email: "email", sms: "sms", web_push: "webPush", webhook: "webhook" };
+  const sent = notices.flatMap((n) => {
+    const ds = n.deliveries.filter((d) => d.status === "sent" && d.sent_at).map((d) => ({ at: d.sent_at!, kind: d.channel_adapters?.kind ?? "email" })).sort((a, b) => a.at.localeCompare(b.at));
+    return ds.length ? [{ conversation_id: n.conversation_id, at: ds[0].at, kinds: [...new Set(ds.map((d) => d.kind))] }] : [];
+  });
 
   // 활동
   const act: Activity[] = [];
@@ -233,7 +238,7 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
     const o0 = msgs.find((m) => m.conversation_id === id && m.sender_type === "operator" && m.kind === "message");
     if (o0) act.push({ at: o0.created_at, kind: "reply", text: tr(L, "console.contactDetail.activity.firstReply", { name: nameOf(o0.sender_account_id) ?? memberName }) });
   }
-  for (const s of sent) act.push({ at: s.at, kind: "notice", text: tr(L, s.kind === "sms" ? "console.contactDetail.activity.smsNotice" : "console.contactDetail.activity.emailNotice") });
+  for (const s of sent) act.push({ at: s.at, kind: "notice", text: tr(L, "console.contactDetail.activity.replyNotice", { kinds: s.kinds.map((k) => tr(L, `console.conversation.noticeKind.${KIND_KEY[k] ?? "email"}`)).join(", ") }) });
   const STATUS_EV: Record<string, string> = { "conversation.closed": tr(L, "console.contactDetail.activity.closed"), "conversation.snoozed": tr(L, "console.contactDetail.activity.snoozed"), "conversation.reopened": tr(L, "console.contactDetail.activity.reopened") };
   for (const e of events) {
     const who = e.actor?.type === "operator" && typeof e.actor.id === "string" ? nameOf(e.actor.id) : null;

@@ -621,7 +621,7 @@ export const ko: Record<string, string> = {
   // src/lib/crm-data.ts:228 | Composed in code from the kind word (이메일/휴대폰) + 확인/남김; split per kind
   "console.contactDetail.activity.emailLeft": "이메일 남김",
   // src/lib/crm-data.ts:222
-  "console.contactDetail.activity.emailNotice": "답변 이메일 알림 보냄",
+  "console.contactDetail.activity.replyNotice": "답변 {kinds} 알림 보냄",
   // src/lib/crm-data.ts:228 | Composed in code from the kind word (이메일/휴대폰) + 확인/남김; split per kind
   "console.contactDetail.activity.emailVerified": "이메일 확인",
   // src/lib/crm-data.ts:220
@@ -637,7 +637,6 @@ export const ko: Record<string, string> = {
   // src/lib/crm-data.ts:226
   "console.contactDetail.activity.reopenedBy": "{name}이(가) 문의 재개",
   // src/lib/crm-data.ts:222
-  "console.contactDetail.activity.smsNotice": "답변 문자 알림 보냄",
   // src/lib/crm-data.ts:223
   "console.contactDetail.activity.snoozed": "문의 보류",
   // src/lib/crm-data.ts:226
@@ -896,13 +895,15 @@ export const ko: Record<string, string> = {
   // src/components/console/ConversationView.tsx:23
   "console.conversation.noticeKind.sms": "문자",
   // src/components/console/ConversationView.tsx:23
-  "console.conversation.noticeKind.webPush": "브라우저",
+  "console.conversation.noticeKind.webPush": "앱 푸시",
   // src/components/console/ConversationView.tsx:23
   "console.conversation.noticeKind.webhook": "웹훅",
   // src/components/console/ConversationView.tsx:139 | Thread marker, followed by ' · {time}'. {kind} from console.conversation.noticeKind.*
   "console.conversation.noticeSent": "고객에게 {kind} 알림 보냄",
   // src/components/console/ConversationView.tsx | Marker line under the last operator reply once the customer has read it; followed by " · time".
   "console.conversation.contactRead": "고객이 읽음",
+  // src/components/console/ConversationView.tsx | Suffix on a notice line when the customer read the reply: ' · 읽음'
+  "console.conversation.noticeRead": "읽음",
   // src/components/console/ConversationView.tsx:129
   "console.conversation.reopen": "다시 열기",
   // src/components/console/ConversationView.tsx:122 | Action button opening the snooze menu
@@ -3557,7 +3558,7 @@ export const en: Record<string, string> = {
   "console.contactDetail.activity.edited": "Customer details edited",
   "console.contactDetail.activity.editedBy": "{name} edited customer details",
   "console.contactDetail.activity.emailLeft": "Left an email address",
-  "console.contactDetail.activity.emailNotice": "Reply notification sent by email",
+  "console.contactDetail.activity.replyNotice": "Reply notification sent by {kinds}",
   "console.contactDetail.activity.emailVerified": "Email verified",
   "console.contactDetail.activity.firstReply": "{name} sent the first reply",
   "console.contactDetail.activity.merged": "Merged with another customer",
@@ -3565,7 +3566,6 @@ export const en: Record<string, string> = {
   "console.contactDetail.activity.mobileVerified": "Mobile verified",
   "console.contactDetail.activity.reopened": "Conversation reopened",
   "console.contactDetail.activity.reopenedBy": "{name} reopened the conversation",
-  "console.contactDetail.activity.smsNotice": "Reply notification sent by SMS",
   "console.contactDetail.activity.snoozed": "Conversation snoozed",
   "console.contactDetail.activity.snoozedBy": "{name} snoozed the conversation",
   "console.contactDetail.activity.started": "Conversation started",
@@ -3731,10 +3731,11 @@ export const en: Record<string, string> = {
   "console.conversation.sentByToken": "Sent with API token '{name}'",
   "console.conversation.noticeKind.email": "email",
   "console.conversation.noticeKind.sms": "SMS",
-  "console.conversation.noticeKind.webPush": "browser",
+  "console.conversation.noticeKind.webPush": "app push",
   "console.conversation.noticeKind.webhook": "webhook",
   "console.conversation.noticeSent": "Sent {kind} notification to customer",
   "console.conversation.contactRead": "Read by customer",
+  "console.conversation.noticeRead": "Read",
   "console.conversation.reopen": "Reopen",
   "console.conversation.snooze": "Snooze",
   "console.conversation.snooze1h": "1 hour",

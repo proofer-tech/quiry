@@ -28,7 +28,7 @@ Common problems and where to look first.
 
 - Check the customer details in the [Inbox](/docs/inbox) to see whether they left an email. Without one there is nowhere to send it.
 - Look for "Sent Email notification to customer" in the conversation. If it is missing, the customer already read the reply in the widget, or the delay under [Notification intervals](/docs/notifications) has not passed yet.
-  - Once the customer reads it, "Read by customer" appears under your last reply, and no email notification goes out for a reply they have read.
+  - Once the customer reads your last reply, " · Read" is added to the end of the notification line (or "Read by customer" if none went out), and no email notification goes out for a reply they have read.
 - If it was sent but not received, ask them to check their spam folder.
 - Check that **Customer email notification** is not turned off under **Outgoing notifications**.
 

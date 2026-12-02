@@ -260,7 +260,7 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 .q-conv-head .acts select { text-overflow: ellipsis; }
 .q-thread { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 24px; }
 .q-marker { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 1.5; color: var(--q-ink-sub); }
-.q-marker svg { width: 16px; height: 16px; flex: none; }
+.q-marker svg { width: 16px; height: 16px; flex: none; stroke-width: 2.25; }
 .q-marker.sep { justify-content: center; font-size: var(--q-fs-meta); font-weight: 400; }
 .q-marker.sep::before, .q-marker.sep::after { content: ""; flex: 1; height: var(--q-hair); background: var(--q-line); }
 .q-marker a { color: var(--q-primary); font-weight: 400; }

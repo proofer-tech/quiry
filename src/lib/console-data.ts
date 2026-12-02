@@ -188,13 +188,17 @@ export async function conversationDetail(ctx: ConsoleCtx, id: string) {
   return { conversation: c, messages, contact, viewers: viewers.map((v) => v.account_id), notices: await contactNotices(id), contactReads: await contactReads(id) };
 }
 
-// 이 대화에서 고객에게 실제로 나간 답변 알림(전송 완료된 것만). 대화 기록에 "이메일 알림 보냄"으로 보인다.
+// 이 대화에서 고객에게 실제로 나간 답변 알림. 알림 1건(같은 답장으로 나간 것)의 전송 완료된 수단을 한 묶음으로 돌려준다.
 async function contactNotices(conversationId: string) {
   const r = await db().from("notifications").select("id,deliveries(status,sent_at,channel_adapters(kind))")
     .eq("conversation_id", conversationId).eq("audience", "contact").order("created_at");
-  if (r.error) return [] as { sent_at: string; kind: string }[];
+  const none = [] as { first_sent_at: string; kinds: string[]; times: { kind: string; at: string }[] }[];
+  if (r.error) return none;
   const rows = (r.data ?? []) as unknown as { deliveries: { status: string; sent_at: string | null; channel_adapters: { kind: string } | null }[] }[];
-  return rows.flatMap((n) => n.deliveries.filter((d) => d.status === "sent" && d.sent_at).map((d) => ({ sent_at: d.sent_at!, kind: d.channel_adapters?.kind ?? "email" })));
+  return rows.flatMap((n) => {
+    const times = n.deliveries.filter((d) => d.status === "sent" && d.sent_at).map((d) => ({ kind: d.channel_adapters?.kind ?? "email", at: d.sent_at! })).sort((x, y) => x.at.localeCompare(y.at));
+    return times.length ? [{ first_sent_at: times[0].at, kinds: [...new Set(times.map((x) => x.kind))], times }] : [];
+  });
 }
 
 // 고객이 이 대화를 읽은 시각들(최근 30건, 오래된 것부터). 마지막 상담원 답장 이후 첫 읽음을 화면에서 고른다.

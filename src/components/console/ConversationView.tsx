@@ -25,11 +25,11 @@ type Detail = {
   messages: Msg[];
   contact: { label: string; avatar_animal: string | null; avatar_color: string | null; identities: { kind: string; verified_at: string | null }[] } | null;
   viewers: string[];
-  notices?: { sent_at: string; kind: string }[];
+  notices?: { first_sent_at: string; kinds: string[]; times: { kind: string; at: string }[] }[];
   contactReads?: string[];
 };
 type Perms = { reply: boolean; note: boolean; assign: boolean; status: boolean };
-type Entry = { at: string; msg?: Row; notice?: { kind: string } };
+type Entry = { at: string; msg?: Row; notice?: { kinds: string[]; times: { kind: string; at: string }[] } };
 
 const SNOOZE = [["console.conversation.snooze1h", 1], ["console.conversation.snooze3h", 3], ["console.conversation.snoozeTomorrow", -1], ["console.conversation.snooze3d", 72]] as const;
 const NOTICE_KIND: Record<string, string> = { email: "email", sms: "sms", web_push: "webPush", webhook: "webhook" };
@@ -139,14 +139,14 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
   const stick = useStickToBottom<HTMLDivElement>(rows.filter((m) => m.kind !== "note" || m.item).map((m) => ({ key: m.rk, mine: m.sender_type === "operator" })), customerTyping);
   const entries: Entry[] = [
     ...rows.map((m) => ({ at: m.created_at, msg: m })),
-    ...(detail.notices ?? []).map((n) => ({ at: n.sent_at, notice: { kind: n.kind } })),
+    ...(detail.notices ?? []).map((n) => ({ at: n.first_sent_at, notice: { kinds: n.kinds, times: n.times } })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   const cur = members.find((m) => m.id === c.assignee_account_id) ?? null;
   const who = detail.contact?.label ?? t("console.common.customer");
   // 같은 보낸 사람의 일반 메시지가 5분 안에 이어지면 한 묶음이다. 이벤트 줄, 메모, 날짜 구분이 끼면 끊긴다.
   type Item =
     | { t: "sep"; key: string; day: string }
-    | { t: "notice"; key: string; at: string; kind: string }
+    | { t: "notice"; key: string; at: string; kinds: string[]; times: { kind: string; at: string }[]; read?: boolean }
     | { t: "read"; key: string; at: string }
     | { t: "sys"; key: string; msg: Msg }
     | { t: "memo"; key: string; msg: Msg }
@@ -157,7 +157,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
     const day = fmtDay(e.at, locale);
     if (day !== lastDay) items.push({ t: "sep", key: `d${i}`, day });
     lastDay = day;
-    if (e.notice) { items.push({ t: "notice", key: `n${i}`, at: e.at, kind: e.notice.kind }); return; }
+    if (e.notice) { items.push({ t: "notice", key: `n${i}`, at: e.at, kinds: e.notice.kinds, times: e.notice.times }); return; }
     const m = e.msg!;
     if (m.sender_type === "system") { items.push({ t: "sys", key: m.id, msg: m }); return; }
     if (m.kind === "note") { items.push({ t: "memo", key: m.id, msg: m }); return; }
@@ -169,14 +169,18 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
     if (prev?.t === "group" && last && prev.me === me && prev.who === sid && new Date(m.created_at).getTime() - new Date(last.created_at).getTime() <= 5 * 60_000) prev.msgs.push(m);
     else items.push({ t: "group", key: m.rk, me, who: sid, msgs: [m] });
   });
-  // '고객이 읽음': 마지막 공개 메시지가 상담원 것일 때, 그 묶음 아래(이메일 알림 줄이 있으면 그 줄 다음)에만 한 줄
+  // 읽음: 마지막 공개 메시지가 상담원 것일 때, 그 묶음 아래에만 보인다. 바로 뒤에 알림 줄이 있으면 그 줄에 합치고, 없으면 '고객이 읽음' 줄을 따로 둔다
   const lastMsg = [...rows].reverse().find((m) => m.kind !== "note" && m.sender_type !== "system");
   const readAt = lastMsg && lastMsg.sender_type === "operator" && !lastMsg.item ? (detail.contactReads ?? []).find((r) => r > lastMsg.created_at) : undefined;
   if (readAt) {
     let at = items.length;
     while (at > 0 && items[at - 1].t === "notice") at--;
     const gi = at - 1;
-    if (gi >= 0 && items[gi].t === "group") items.push({ t: "read", key: "read", at: readAt });
+    if (gi >= 0 && items[gi].t === "group") {
+      const nt = items[at];
+      if (nt && nt.t === "notice") nt.read = true; // 알림 줄이 여럿이면 같은 답장 뒤 첫 줄
+      else items.push({ t: "read", key: "read", at: readAt });
+    }
   }
 
   return (
@@ -229,7 +233,12 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
         {(c as { import_id?: string | null }).import_id && <div className="q-marker sep">{t("import.marker")}</div>}
         {items.map((it) => {
           if (it.t === "sep") return <div key={it.key} className="q-marker sep">{it.day}</div>;
-          if (it.t === "notice") return <div key={it.key} className="q-marker"><Icon name="mail" />{t("console.conversation.noticeSent", { kind: t(`console.conversation.noticeKind.${NOTICE_KIND[it.kind] ?? "email"}`) })} · <time dateTime={it.at} title={fmtFull(it.at, locale)}>{fmtTime(it.at, locale)}</time></div>;
+          if (it.t === "notice") {
+            const names = it.kinds.map((k) => t(`console.conversation.noticeKind.${NOTICE_KIND[k] ?? "email"}`)).join(", ");
+            const icon = it.kinds.length > 1 ? (it.read ? "bellCheck" : "bell") : (it.read ? "mailCheck" : "mail");
+            const tip = it.times.length > 1 ? it.times.map((x) => `${t(`console.conversation.noticeKind.${NOTICE_KIND[x.kind] ?? "email"}`)} ${fmtTime(x.at, locale)}`).join(", ") : fmtFull(it.at, locale);
+            return <div key={it.key} className="q-marker"><Icon name={icon} />{t("console.conversation.noticeSent", { kind: names })} · <time dateTime={it.at} title={tip}>{fmtTime(it.at, locale)}</time>{it.read && <> · {t("console.conversation.noticeRead")}</>}</div>;
+          }
           if (it.t === "read") return <div key={it.key} className="q-marker"><Icon name="check" />{t("console.conversation.contactRead")} · <time dateTime={it.at} title={fmtFull(it.at, locale)}>{fmtTime(it.at, locale)}</time></div>;
           if (it.t === "sys") return <div key={it.key} className="q-sys"><b>{t("console.conversation.migrationRecord")}</b><span>{it.msg.body.trim()}</span></div>;
           if (it.t === "memo") return (
