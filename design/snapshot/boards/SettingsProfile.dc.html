@@ -167,7 +167,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
   .btn{height:40px}
   .btn.xs{height:36px}
   .bar .btn,.logout-sec .btn{flex:1;height:44px}
-  .logout-sec{display:flex}
+  .logout-sec{display:flex;flex-direction:column;gap:8px}
   .check{min-height:44px}
   .link-desk{color:inherit!important;pointer-events:none}
 }
@@ -253,7 +253,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
             <span class="muted">탈퇴하면 바로 로그아웃되고 이 계정으로 들어올 수 없어요. 30일이 지나면 계정과 개인정보가 모두 지워져요. 다른 워크스페이스의 대화 기록에는 작성자가 탈퇴한 멤버로 보여요.</span>
             <div class="actions"><button type="button" class="btn danger" style="padding: 0;">탈퇴하기</button></div>
           </section>
-          <section class="sec logout-sec" aria-label="계정"><button type="button" class="btn ghost" style="color: var(--sub);">로그아웃</button></section>
+          <section class="sec logout-sec" aria-label="계정"><button type="button" class="btn">프루퍼에 문의하기</button><button type="button" class="btn ghost" style="color: var(--sub);">로그아웃</button></section>
         </div>
       </main>
     </div>

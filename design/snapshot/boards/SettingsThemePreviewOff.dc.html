@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콘솔 사이트 디자인 미리보기 끔</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qc{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--on:#FFFFFF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--strong:#CDD6FF;--inp:#8A90A2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;--dg:#B42318;--dgs:#FDECEB;--dgf:#D92D20;--memo:#9A6400;--memos:#FFF3E0;--pop:0 18px 50px -22px rgba(20,30,80,.34);
+  position:relative;box-sizing:border-box;display:flex;flex-wrap:wrap;background:var(--page);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.qc *{box-sizing:border-box}
+.qc :where(a){color:inherit;text-decoration:none}
+.qc h1,.qc h2,.qc h3{margin:0;font-weight:700;letter-spacing:-0.02em}
+.qc p{margin:0}
+.qc :where(button,input,textarea,select){font:inherit;color:inherit}
+.qc .num{font-variant-numeric:tabular-nums}
+.qc .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.rail{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.rlogo{display:grid;place-items:center;width:32px;height:32px;margin-bottom:10px;border-radius:8px;background:var(--p);color:var(--on);font-weight:700}
+.ri{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;color:var(--sub)}
+.ri:hover{background:var(--soft);color:var(--ink)}
+.ri[aria-current="page"]{background:var(--ps);color:var(--ph)}
+.ri svg{width:20px;height:20px}
+.rsp{flex:1}
+.av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--ps);color:var(--ph);font-size:13px;font-weight:400;line-height:1}
+.av.sm{width:28px;height:28px;font-size:11px}
+.av.muted{background:var(--soft);color:var(--sub)}
+.main{flex:999 1 600px;min-width:0;padding:8px 8px 8px 0;display:flex}
+.shell{flex:1;display:flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.side{flex:0 0 216px;padding:16px 10px;background:var(--soft);border-right:1px solid var(--line)}
+.side h2{padding:4px 10px 12px;font-size:17px}
+.sgrp{display:flex;flex-direction:column;gap:2px}
+.slbl{padding:18px 12px 6px;font-size:12px;font-weight:400;color:var(--sub)}
+.ni{display:flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;color:var(--sub)}
+.ni:hover{background:#fff;color:var(--ink)}
+.ni[aria-current="page"]{background:var(--ps);color:var(--ph);font-weight:400}
+.content{flex:999 1 480px;min-width:0;padding:32px 40px 64px}
+.wrap{max-width:960px;display:flex;flex-direction:column}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:24px}
+.head h1{font-size:24px}
+.sec{display:flex;flex-direction:column;gap:16px;padding:24px 0;border-top:1px solid var(--line)}
+.sec.first{border-top:0;padding-top:0}
+.sec>h2,.sech h2{font-size:15px}
+.sech{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.frow{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:16px}
+.frow.top{align-items:start}
+.frow.top>.lbl{padding-top:9px}
+.frow>.lbl{color:var(--sub)}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0}
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.input{width:100%;height:40px;padding:0 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px}
+.input:focus-visible,.ta:focus-visible{outline:none;border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.input.sm{height:36px}
+.input::placeholder,.ta::placeholder{color:var(--sub);opacity:1}
+.input.mono,.ta.mono,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px}
+.input.live{border-color:var(--p);background:var(--ps);color:var(--ph);font-weight:400}
+select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6172' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
+.ta{display:block;width:100%;min-height:88px;padding:10px 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px;line-height:1.6;resize:vertical}
+.code{display:block;margin:0;padding:12px 14px;white-space:pre-wrap;word-break:break-all;background:var(--soft);border:1px solid var(--line);border-radius:8px;line-height:1.6}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--p);color:var(--on);font-size:14px;font-weight:400;white-space:nowrap;cursor:pointer}
+.btn:hover{background:var(--ph)}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.outline{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--inp)}
+.btn.outline:hover,.btn.ghost:hover{background:var(--soft)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.danger{background:transparent;color:var(--dg)}
+.btn.danger:hover{background:var(--dgs)}
+.btn.xs{height:30px;padding:0 10px;font-size:13.5px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:400;white-space:nowrap;background:var(--soft);color:var(--sub)}
+.chip.brand{background:var(--ps);color:var(--ph)}
+.chip.ok{background:var(--oks);color:var(--ok)}
+.chip.memo{background:var(--memos);color:var(--memo)}
+.chip.dg{background:var(--dgs);color:var(--dg)}
+.chip.dot::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.chip svg{width:12px;height:12px}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.check input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--p);cursor:pointer}
+.check.off{color:var(--sub)}
+.muted{color:var(--sub);font-size:13.5px}
+.none{color:var(--sub)}
+.qc .link{color:var(--p);font-size:13.5px}
+.qc .link:hover{text-decoration:underline;text-underline-offset:3px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.actions .end{margin-left:auto}
+.bar{padding-top:24px;border-top:1px solid var(--line)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th{padding:12px 16px;border-bottom:1px solid var(--line);font-size:12px;font-weight:400;color:var(--sub);text-align:left;white-space:nowrap}
+.tb td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tb tbody tr:last-child td{border-bottom:0}
+.tb tbody tr:hover{background:var(--soft)}
+.tb .r{text-align:right}
+.tb tr.dim td{opacity:.5}
+.tabs{display:flex;align-items:stretch;gap:20px;border-bottom:1px solid var(--line)}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 2px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--sub);white-space:nowrap;cursor:pointer}
+.tab[aria-selected="true"]{border-bottom-color:var(--p);color:var(--ink);font-weight:400}
+.split{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.glist{flex:0 0 240px;display:flex;flex-direction:column;gap:2px}
+.gi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:8px}
+.gi:hover{background:var(--soft)}
+.gi[aria-current="true"]{background:var(--ps)}
+.gi b{display:flex;align-items:center;gap:8px;font-size:14px}
+.gi small{font-size:12px;color:var(--sub)}
+.fav{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--sub);font-size:11px;font-weight:400;line-height:1}
+.details>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-weight:400}
+.details>summary::-webkit-details-marker{display:none}
+.details>summary svg{width:16px;height:16px}
+.note{padding:12px 16px;border-radius:8px;background:var(--soft);font-size:13.5px}
+.note.warn{background:var(--memos)}
+.pop{position:absolute;z-index:5;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--pop);display:flex;flex-direction:column;gap:4px}
+.drop{display:flex;align-items:center;gap:16px;padding:14px 16px;border:1px dashed var(--inp);border-radius:12px;background:#fff}
+.wlogo{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:8px;background:var(--p);color:var(--on);font-size:17px;font-weight:700}
+.sw{position:relative;display:grid;place-items:center;width:28px;height:28px;flex:none;padding:0;border:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(11,16,32,.12);color:rgba(255,255,255,.85);cursor:pointer}
+.sw[style*="#EEF2FF"]{color:var(--ph)}
+.sw svg{opacity:.9}
+.pre{width:24px;height:24px;flex:none;padding:0;border:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(11,16,32,.12);cursor:grab}
+.pre.empty{background:#fff;box-shadow:none;border:1px dashed var(--inp)}
+.wp{--q-primary:var(--p);--q-primary-hover:var(--ph);--q-primary-soft:var(--ps)}
+.wp{position:absolute;z-index:3;display:flex;flex-direction:column;background:var(--soft);border:1px solid var(--line);border-radius:16px;box-shadow:var(--pop);overflow:hidden}
+.wph{position:relative;display:flex;align-items:center;gap:12px;padding:20px 16px 16px 20px}
+.wph.is-hover{box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px var(--p);border-radius:16px 16px 0 0}
+.gdot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.ghostfile{position:absolute;left:150px;top:52px;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;background:#fff;border:1px solid var(--line);box-shadow:var(--pop);font-size:13px;font-weight:400;color:var(--ink);white-space:nowrap}
+.ghostfile svg{color:var(--p)}
+.wpm{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:4px 16px 16px}
+.wcard{background:#fff;border:1px solid var(--line);border-radius:12px}
+.wpn{display:flex;height:60px;flex:none;background:#fff;border-top:1px solid var(--line)}
+.wfab{position:absolute;right:16px;bottom:76px;z-index:2;display:inline-flex;align-items:center;gap:6px;height:48px;padding:0 18px 0 14px;border-radius:999px;background:var(--p);color:var(--on);font-size:14px;box-shadow:0 6px 20px rgba(11,16,32,.18)}
+.wfab:hover{background:var(--ph)}
+.wfab svg{width:20px;height:20px;flex:none}
+.wpn a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px}
+.wl{position:absolute;z-index:4;display:grid;place-items:center;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:var(--p);color:var(--on);cursor:grab}
+.wl.is-drag{cursor:grabbing;box-shadow:0 10px 22px -10px rgba(52,79,224,.85),var(--pop)}
+.wl.is-target{outline:2px solid var(--p);outline-offset:4px}
+.ghostsw{position:absolute;z-index:5;width:32px;height:32px;border-radius:50%;background:#45AF66;border:3px solid #fff;box-shadow:var(--pop)}
+.gh{position:absolute;z-index:2;height:0;border-top:1px dashed var(--p)}
+.gv{position:absolute;z-index:2;width:0;border-left:1px dashed var(--p)}
+.gl{position:absolute;z-index:2;display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:6px;background:var(--p);color:var(--on);font-size:11px;font-weight:400;white-space:nowrap}
+.movechip{position:absolute;z-index:4}
+.tpop{position:absolute;z-index:6;width:320px;display:flex;flex-direction:column;gap:4px;padding:12px 16px 16px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px var(--line),var(--pop)}
+.tpop-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;font-size:14px}
+.tpop-r{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;min-height:40px}
+.tpop-r.top{align-items:start;padding-top:6px}
+.tpop-r .lbl{font-size:13.5px;color:var(--sub)}
+.av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
+
+.inh{position:relative;display:inline-flex;flex:none;padding:2px;border-radius:8px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.inh label{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:6px;font-size:13px;color:var(--sub);white-space:nowrap;cursor:pointer}
+.inh label:hover{color:var(--ink)}
+.inh input{position:absolute;width:1px;height:1px;opacity:0}
+.inh label:has(input:checked){background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(11,16,32,.08),inset 0 0 0 1px var(--line)}
+.inh label:has(input:focus-visible){outline:2px solid var(--p);outline-offset:1px}
+.fbody{display:flex;flex-direction:column;gap:16px;min-width:0;margin:0;padding:0;border:0}
+.fbody:disabled{opacity:.6}
+.fbody:disabled .btn{display:none}
+.from{display:flex;align-items:center;gap:6px}
+.from svg{width:14px;height:14px;flex:none;color:var(--sub)}
+.tg{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.tg input{position:absolute;opacity:0;width:1px;height:1px}
+.tg-t{position:relative;flex:none;width:36px;height:20px;border-radius:10px;background:var(--inp);transition:background .18s}
+.tg-t::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .18s}
+.tg input:checked+.tg-t{background:var(--p)}
+.tg input:checked+.tg-t::after{transform:translateX(16px)}
+.tg input:focus-visible+.tg-t{outline:2px solid var(--p);outline-offset:2px}
+.tg-l{font-size:13.5px;line-height:20px;color:var(--sub)}
+@media (max-width:767px){.rdoc{display:none!important}}
+</style>
+</helmet>
+<div class="qc" style="min-height: 1100px;">
+  <dc-import name="CmpConsoleRail" current="settings" hint-size="64px,100%"></dc-import>
+  <div class="main">
+    <div class="shell" style="min-height: 1084px;">
+      <dc-import name="CmpSettingsSide" current="site" hint-size="216px,100%"></dc-import>
+      <main class="content">
+        <div class="wrap" style="max-width: 600px;">
+          <header class="head" style="padding-bottom: 20px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 17px; line-height: 1;">p</span>
+              <div style="display: flex; flex-direction: column; gap: 2px;"><h1>프루퍼</h1><span class="muted">proofer.tech</span></div>
+            </div>
+            <label class="tg pvtg" title="오른쪽 아래 위젯 미리보기를 켜고 꺼요"><input type="checkbox" role="switch" aria-label="미리보기"><span class="tg-t" aria-hidden="true"></span><span class="tg-l">미리보기</span></label>
+          </header>
+          <div class="tabs" role="tablist" aria-label="사이트 설정" style="margin-bottom: 28px;">
+            <a class="tab" role="tab" href="SiteBasic.dc.html" aria-selected="false">기본</a>
+            <a class="tab" role="tab" href="SettingsTheme.dc.html" aria-selected="true">디자인</a>
+            <a class="tab" role="tab" href="SiteConversation.dc.html" aria-selected="false">새 대화</a>
+            <a class="tab" role="tab" href="SiteNotifications.dc.html" aria-selected="false">알림</a>
+            <a class="tab" role="tab" href="SettingsWidgets.dc.html" aria-selected="false">설치</a>
+          </div>
+          <form>
+            <section class="sec">
+              <div class="sech"><h2>색</h2><span class="inh" role="radiogroup" aria-label="색 값"><label><input type="radio" name="inh-color" value="workspace">워크스페이스와 같게</label><label><input type="radio" name="inh-color" value="site" checked>이 사이트만 따로</label></span></div>
+              <fieldset class="fbody">
+                <div class="frow"><span class="lbl">주 색</span>
+                  <span class="ctl">
+                    <button type="button" class="sw" style="background: #344FE0;" aria-label="주 색 색"></button>
+                    <input class="input sm mono" value="#344FE0" aria-label="주 색 값" style="width: 140px;">
+                  </span>
+                </div>
+                <div class="frow"><span class="lbl">눌렀을 때</span>
+                  <span class="ctl">
+                    <button type="button" class="sw" style="background: #0020B6;" aria-label="눌렀을 때 색"></button>
+                    <input class="input sm mono" value="#0020B6" aria-label="눌렀을 때 값" style="width: 140px;">
+                  </span>
+                </div>
+                <div class="frow"><span class="lbl">옅은 면</span>
+                  <span class="ctl">
+                    <button type="button" class="sw" style="background: #EEF2FF;" aria-label="옅은 면 색"></button>
+                    <input class="input sm mono" value="#EEF2FF" aria-label="옅은 면 값" style="width: 140px;">
+                  </span>
+                </div>
+                <div class="frow"><span class="lbl">색 묶음</span><span class="ctl" style="gap: 8px;"><button type="button" class="pre" style="background: #344FE0;" aria-label="#344FE0"></button><button type="button" class="pre" style="background: #1F7A4D;" aria-label="#1F7A4D"></button><button type="button" class="pre" style="background: #0B1020;" aria-label="#0B1020"></button><button type="button" class="pre" style="background: #E8590C;" aria-label="#E8590C"></button><button type="button" class="pre" style="background: #7A5AF8;" aria-label="#7A5AF8"></button><button type="button" class="pre" style="background: #0E7C86;" aria-label="#0E7C86"></button></span></div>
+                <div class="frow"><span class="lbl">글자 대비</span><span><span class="chip ok"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>주 색 위 글자 6.3:1 통과</span></span></div>
+                <details class="details"><summary><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>고급: 나머지 색, 모서리, 서체</summary></details>
+              </fieldset>
+            </section>
+            <section class="sec">
+              <div class="sech"><h2>위젯</h2><span class="inh" role="radiogroup" aria-label="위젯 값"><label><input type="radio" name="inh-launcher" value="workspace" checked>워크스페이스와 같게</label><label><input type="radio" name="inh-launcher" value="site">이 사이트만 따로</label></span></div>
+              <fieldset class="fbody" disabled>
+                <div class="frow"><span class="lbl">위치</span>
+                  <div class="tabs" role="tablist" aria-label="위젯 위치" style="width: max-content;">
+                    <button type="button" class="tab" role="tab" aria-selected="false">왼쪽 아래</button>
+                    <button type="button" class="tab" role="tab" aria-selected="true">오른쪽 아래</button>
+                  </div>
+                </div>
+                <div class="frow"><span class="lbl">여백</span>
+                  <span class="ctl">
+                    <label class="muted" for="lx">가로</label>
+                    <input id="lx" class="input sm num live" type="number" value="72" style="width: 88px; text-align: right;">
+                    <span class="muted">px</span>
+                    <label class="muted" for="ly" style="margin-left: 8px;">세로</label>
+                    <input id="ly" class="input sm num live" type="number" value="56" style="width: 88px; text-align: right;">
+                    <span class="muted">px</span>
+                  </span>
+                </div>
+              </fieldset>
+              <a class="link from" href="WsTheme.dc.html">워크스페이스 디자인에서 바꾸기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+            </section>
+            <div class="actions bar">
+              <button type="button" class="btn">저장</button>
+                            <span class="end muted">저장하지 않은 변경 2개</span>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

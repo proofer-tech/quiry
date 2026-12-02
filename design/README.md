@@ -59,7 +59,7 @@ python3 design/snapshot/stamp.py --check
 
 | 보드 | 화면 | 코드 | 주소 |
 |---|---|---|---|
-| CmpConsoleRail | 컴포넌트 원본: 콘솔 레일(current, unread). 휴대폰 폭에서 아래 탭 바 | 콘솔 레일 컴포넌트 | 콘솔 전체 |
+| CmpConsoleRail | 컴포넌트 원본: 콘솔 레일(current, unread, helpUnread). 매뉴얼 위 '프루퍼에 문의하기'(위젯 창 열기, 답장 오면 점). 휴대폰 폭에서 아래 탭 바(문의하기, 매뉴얼, 설정 빠짐) | 콘솔 레일 컴포넌트 | 콘솔 전체 |
 | CmpSettingsSide | 컴포넌트 원본: 설정 사이드 메뉴(current). 휴대폰 폭에서 내 계정 탭만 | src/app/console/[ws]/settings/SettingsNav.tsx | /console/:ws/settings/* |
 | CmpTabBar | 컴포넌트 원본: 위젯과 quiry 앱 아래 탭 바(kind, current, dot) | WidgetApp.tsx 탭, src/app/c/AppNav.tsx | 위젯, /c |
 | CmpNewFab | 컴포넌트 원본: 새 문의 떠 있는 버튼(href) | WidgetApp.tsx, src/app/c/NewFab.tsx | 위젯, /c |
@@ -86,7 +86,7 @@ python3 design/snapshot/stamp.py --check
 | WidgetVerify | 위젯 이메일 확인 코드 | 같은 파일 | 같은 주소 |
 | WidgetMobileInstall | 휴대폰에서 위젯을 처음 열 때 위젯 홈 위 quiry 앱 설치 안내 시트(Android 는 quiry.me/c/:site 새 탭에서 설치, 여기서 계속) | 새로 만듦 | /w/:ws/:widget (휴대폰, 첫 열기) |
 | WidgetMobileInstallIos | 같은 시트의 iOS(quiry.me 를 Safari 에서 연 뒤 홈 화면에 추가 3단계). WidgetMobileInstall 을 platform="ios" 로 부름 | 같은 파일 | 같은 주소 |
-| Launcher | 런처 상태 | loader/w.js | /w.js |
+| Launcher | 위젯 상태 | loader/w.js | /w.js |
 | ConsoleInbox | 받은 문의 | src/app/console/[ws]/inbox/page.tsx, src/components/console/ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
 | ConsoleInboxLink | 받은 문의 대화의 링크 미리보기(이미지 카드, 이미지 없는 카드, 링크만). 고객 파란 말풍선 안 링크는 말풍선 글자색 | src/components/LinkCard.tsx, console.css .q-lcard | /console/:ws/inbox |
 | ConsoleInboxAttach | 받은 문의 대화의 첨부(이미지, 파일, 보내기 전 첨부 줄, 보내기 옆 클립), 고객 패널의 이 문의의 파일 | 새로 만듦. console.css .q-att-*, .q-clip | /console/:ws/inbox |
@@ -94,11 +94,12 @@ python3 design/snapshot/stamp.py --check
 | ConsoleContacts | 고객 목록(검색 사이드바) | src/app/console/[ws]/contacts/page.tsx | /console/:ws/contacts |
 | ConsoleContactDetail | 고객 상세 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id |
 | SettingsGeneral | 설정 워크스페이스 > 기본(로고와 이름, 그리고 모든 사이트의 기본값: 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소) | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
-| WsTheme | 설정 워크스페이스 > 디자인(모든 사이트의 기본 색, 런처, 고급) | 새로 만듦. 사이트 디자인 탭과 같은 편집기 | /console/:ws/settings/design |
+| WsTheme | 설정 워크스페이스 > 디자인(모든 사이트의 기본 색, 위젯, 고급. 머리 오른쪽 미리보기 스위치) | 새로 만듦. 사이트 디자인 탭과 같은 편집기 | /console/:ws/settings/design |
 | WsConversation | 설정 워크스페이스 > 새 대화(모든 사이트의 기본 소개 카드, 자주 묻는 질문) | 새로 만듦 | /console/:ws/settings/conversation |
 | WsNotifications | 설정 워크스페이스 > 알림(알림 간격, 고객에게 보내는 방법, 모든 사이트에 보내는 알림과 웹훅, 알림 메일) | 새로 만듦 | /console/:ws/settings/notifications |
 | SettingsWidgets | 설정 사이트 > 설치 탭(설치 코드, 문의 페이지 주소와 quiry 앱 문의함 표시, 허용 도메인, 로그인 사이트 연결) | settings/widgets/ 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/install |
-| SettingsTheme | 설정 사이트 > 디자인 탭(색과 고급, 런처. 섹션마다 워크스페이스와 같게/이 사이트만 따로) | settings/theme/page.tsx, ThemeEditor.tsx 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/design |
+| SettingsTheme | 설정 사이트 > 디자인 탭(색과 고급, 위젯. 머리 오른쪽 미리보기 스위치. 섹션마다 워크스페이스와 같게/이 사이트만 따로) | settings/theme/page.tsx, ThemeEditor.tsx 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/design |
+| SettingsThemePreviewOff | SettingsTheme 에서 미리보기 스위치를 끈 상태(위젯과 위젯 창이 사라짐. 끈 상태는 브라우저에 기억) | SettingsTheme 와 같은 편집기 | /console/:ws/settings/sites/:site/design, /console/:ws/settings/design |
 | SiteBasic | 설정 사이트 > 기본 탭(파비콘과 이름, 사이트 삭제는 사이트 전용. 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소는 워크스페이스 값을 따르거나 덮어씀) | 새로 만듦 | /console/:ws/settings/sites/:site |
 | SiteConversation | 설정 사이트 > 새 대화 탭(소개 카드, 자주 묻는 질문. 각각 워크스페이스 값을 따르거나 덮어씀) | 새로 만듦. 지금 위젯과 설치의 FAQ 편집을 옮김 | /console/:ws/settings/sites/:site/conversation |
 | SiteNotifications | 설정 사이트 > 알림 탭(알림 간격과 알림 메일은 워크스페이스 값을 따르거나 덮어씀. 보내는 알림은 워크스페이스 것과 이 사이트 것을 함께 보여 줌) | settings/notifications/page.tsx 의 사이트 설정 부분 | /console/:ws/settings/sites/:site/notifications |
@@ -112,7 +113,7 @@ python3 design/snapshot/stamp.py --check
 | Emails | 이메일 4종(고객 답변 알림, 멤버 새 문의, 고객 확인 코드, 멤버 초대) | lib/mail.ts, notify/adapters/email.ts, lib/widget.ts, settings/members/page.tsx | 메일 |
 | Sms | 문자 2종(고객 답변 알림, 고객 확인 코드) | notify/adapters/sms.ts | 문자 |
 | ShareOg | 공유 미리보기 이미지(og:image) 1280x640 | public/og.png, src/lib/seo.ts OG_IMAGE | 모든 공개 페이지 |
-| SettingsProfile | 설정 내 정보(사진, 이름, 이메일, 기본 그림과 배경색) | settings/profile/ (새로 만듦) | /console/:ws/settings/profile |
+| SettingsProfile | 설정 내 정보(사진, 이름, 이메일, 기본 그림과 배경색). 767 이하 맨 아래 '프루퍼에 문의하기'와 로그아웃 | settings/profile/ (새로 만듦) | /console/:ws/settings/profile |
 | AccountMenu | 레일 아래 내 계정 메뉴(열린 상태) | console/[ws]/layout.tsx 의 내 계정 버튼 | 모든 콘솔 화면 |
 | SkeletonInbox | 받은 문의 불러오는 중(목록, 대화, 고객 정보) | inbox/page.tsx, ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
 | SkeletonContacts | 고객 목록 불러오는 중(표만) | contacts/page.tsx | /console/:ws/contacts |
@@ -165,7 +166,7 @@ python3 design/snapshot/stamp.py --check
 1. **시안과 정확히 똑같게 만듭니다.** 배치, 구성, 문구, 모서리, 선, 그림자, 색, 글자 크기까지 보드와 같아야 합니다. 예외는 없습니다. 보드끼리 값이 어긋나거나 보드대로 만들 수 없으면 구현하지 말고 보드, 요소, 이유를 티켓에 적어 사람에게 올립니다
 2. **문구는 화면 문구 기준을 따릅니다.** 워크스페이스 `프로젝트/quiry/설계/UX라이팅.md`. 보드 문구와 기준이 어긋나면 기준을 따르고 티켓에 적습니다
 3. **보드의 이름, 숫자, 문의 내용은 예시입니다.** 실제 데이터로 채웁니다. 데이터가 없는 지표를 만들어 넣지 않습니다
-4. **하나의 보드에 여러 순간을 겹쳐 그린 경우가 있습니다.** SettingsTheme 은 런처를 끌어 옮기는 중과 로고와 이름에 마우스를 올린 팝오버를 한 화면에 그렸습니다. 동시에 일어나는 상태가 아닙니다
+4. **하나의 보드에 여러 순간을 겹쳐 그린 경우가 있습니다.** SettingsTheme 은 위젯을 끌어 옮기는 중과 로고와 이름에 마우스를 올린 팝오버를 한 화면에 그렸습니다. 동시에 일어나는 상태가 아닙니다
 
 ## 콘솔 반응형 (멤버 모바일 웹)
 
