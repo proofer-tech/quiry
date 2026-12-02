@@ -82,15 +82,10 @@ select.q-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor
 
 
 
-
-
-
-
 .q-av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--q-primary-soft);color:var(--q-primary-hover);font-size:13px;font-weight:400;line-height:1;overflow:hidden}
 .q-av.sm{width:28px;height:28px;font-size:11px}
 .q-av.lg{width:48px;height:48px;font-size:16px}
 .q-muted{color:var(--q-ink-sub);font-size:var(--q-fs-help)}
-
 
 
 .q-me summary{list-style:none;cursor:pointer;border-radius:50%}
@@ -159,10 +154,7 @@ select.q-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor
 
 
 
-
-
 .q-panel-chev{flex:none;width:20px;height:20px;color:var(--q-ink-sub)}
-
 
 .q-panel h3{padding:16px 0 4px;border-top:var(--q-hair) solid var(--q-line);font-size:var(--q-fs-meta);color:var(--q-ink-sub)}
 
@@ -170,10 +162,7 @@ select.q-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor
 
 
 
-
-
 @media (max-width:1199px){.q-inbox>.q-panel-card{display:none}}
-
 
 .q-menu{position:relative}
 .q-menu>summary{list-style:none}
@@ -395,7 +384,7 @@ a.q-conv-title{color:inherit;text-decoration:none;pointer-events:none}
           <header class="q-conv-head">
             <a class="q-icon-btn q-back" href="{{listHref}}" aria-label="문의 목록으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
             <a class="q-conv-title" href="{{infoHref}}" aria-label="김서연, 고객 정보 보기">
-              <span class="q-conv-name"><h2>김서연</h2><svg class="q-conv-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+              <span class="q-conv-name"><h2>김서연</h2><svg class="q-conv-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></span>
               <span class="q-chip success dot">이메일 확인됨</span>
             </a>
             <span class="acts">
@@ -424,8 +413,6 @@ a.q-conv-title{color:inherit;text-decoration:none;pointer-events:none}
               </div>
             </div>
 
-            <div class="q-marker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>이메일 확인 · <time datetime="2026-11-27T13:55">오후 1:55</time></div>
-
             <section class="q-memo" aria-label="내부 메모">
               <span class="q-memo-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>내부 메모 · 이지원 <time datetime="2026-11-27T14:05">오후 2:05</time></span>
               <p>12월 둘째 주는 컨설팅팀 일정 확인 필요. 소개 자료는 공유 드라이브 리드 폴더에 저장함.</p>
@@ -435,12 +422,13 @@ a.q-conv-title{color:inherit;text-decoration:none;pointer-events:none}
               <div class="q-msg-body">
                 <div class="q-msg-meta"><b>이지원</b><time datetime="2026-11-27T14:14">오후 2:14</time></div>
                 <div class="q-bubbles"><div class="q-bubble">자료 확인했습니다.</div><div class="q-bubble">내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.</div><div class="q-bubble">혹시 선호하시는 미팅 요일이 있으면 알려 주세요.</div></div>
-                <span class="q-msg-foot">이메일 알림 보냄 · 오후 2:17</span>
               </div>
             </div>
+
+            <div class="q-marker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 13V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h8"></path><path d="m22 7-10 6L2 7"></path><path d="m16 19 2 2 4-4"></path></svg><span>고객에게 이메일 알림 보냄 ·</span> <time datetime="2026-11-27T14:17">오후 2:17</time> <span>· 읽음</span></div>
           </div>
 
-          <dc-import name="CmpInboxComposer"  hint-size="100%,150px"></dc-import>
+          <dc-import name="CmpInboxComposer" hint-size="100%,150px"></dc-import>
         </section>
       </div>
 
