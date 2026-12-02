@@ -359,6 +359,13 @@
       "x": 2860,
       "y": 22796
     },
+    "ErrorSceneMotion.dc.html": {
+      "h": 1760,
+      "title": "오류 화면 끈 움직임 (진입과 반복)",
+      "w": 1440,
+      "x": 9480,
+      "y": 22796
+    },
     "ErrorServer.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -1505,7 +1512,8 @@
     "CmpErrorFoot.dc.html",
     "CmpWidgetComposer.dc.html",
     "CmpInboxComposer.dc.html",
-    "CmpWidgetNotify.dc.html"
+    "CmpWidgetNotify.dc.html",
+    "ErrorSceneMotion.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",
