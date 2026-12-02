@@ -276,6 +276,13 @@
       "x": 4560,
       "y": 6844
     },
+    "ConsoleContactDetailEdit.dc.html": {
+      "h": 1000,
+      "title": "콘솔 고객 상세 고객 정보 편집 (그 자리에서)",
+      "w": 1440,
+      "x": 12340,
+      "y": 6844
+    },
     "ConsoleContactHover.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -1158,7 +1165,8 @@
     "n-ai-reply",
     "n-contact-link",
     "n-inbox-filter",
-    "n-contact-filter"
+    "n-contact-filter",
+    "n-contact-edit"
   ],
   "notes": {
     "n-ai-reply": {
@@ -1200,6 +1208,13 @@
       "w": 900,
       "x": 0,
       "y": -300
+    },
+    "n-contact-edit": {
+      "size": 24,
+      "text": "고객 정보 편집 (2026-12-02 임한솔: 편집을 누르면 아래로 내려가고 두 칸만 바뀌어 헷갈림)\n- '편집'을 누르면 고객 정보 블록이 그 자리에서 편집 상태가 된다. 스크롤 이동 없음, 블록에 옅은 파란 바탕과 '편집 중'.\n- 바꿀 수 있는 칸: 이름, 이메일, 휴대폰. 보기 상태와 같은 줄에서 값 자리만 입력칸으로 바뀌고 이름 칸에 포커스.\n- 회원 ID는 사이트가 넘겨주는 값이라 잠금 아이콘(툴팁 '사이트가 넘겨주는 값이에요'). 최근 접속, 사이트, 첫 방문 페이지는 그대로 글자.\n- 확인된 이메일은 입력칸 안에 확인 표시(툴팁 '확인된 이메일이에요. 바꾸면 다시 확인이 필요해요'). 값을 바꾸면 표시가 사라진다. 칸 아래 안내 줄은 두지 않는다(어느 칸 이야기인지 헷갈림). 이메일, 휴대폰은 고객 연락처(확인 안 됨)로 저장, 같은 값의 다른 고객이 있으면 저장 뒤 '같은 고객 후보'.\n- 아래 취소, 저장. Esc 는 취소, 바꾼 게 없으면 저장 비활성. 저장하면 보기 상태로 돌아오고 '저장했어요'.\n- 고객 메모는 따로: 메모 블록 제목 옆 '편집'으로 그 자리에서 고친다. 상단 '메모 쓰기'는 메모 블록에서 바로 입력칸을 연다(이름 칸과 묶지 않음).\n- 받은 문의 오른쪽 고객 패널(CmpInboxPanel)도 같은 방식.\n- 이벤트 contact.updated(바뀐 칸), MCP update_contact 에 email, phone 도 받는다.",
+      "w": 520,
+      "x": 13820,
+      "y": 6844
     },
     "n-contact-filter": {
       "fill": "yellow",
@@ -1589,7 +1604,8 @@
     "CmpInboxSearch.dc.html",
     "ConsoleInboxFilter.dc.html",
     "ConsoleContactDetailConvs.dc.html",
-    "ConsoleContactDetailActivity.dc.html"
+    "ConsoleContactDetailActivity.dc.html",
+    "ConsoleContactDetailEdit.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",

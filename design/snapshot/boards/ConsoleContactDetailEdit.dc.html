@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콘솔 고객 상세 고객 정보 편집</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.cx{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;--memo:#9A6400;--memos:#FFF3E0;--warn:#B42318;
+  box-sizing:border-box;min-height:1000px;display:flex;background:var(--page);font-family:var(--font-kr),'LINE Seed Sans KR',sans-serif;color:var(--ink);word-break:keep-all;font-size:14px;line-height:1.5}
+.cx *{box-sizing:border-box}
+.cx :where(a){color:inherit;text-decoration:none}
+.rail{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.logo{width:32px;height:32px;border-radius:8px;background:var(--p);color:#fff;display:grid;place-items:center;font-weight:700;margin-bottom:10px}
+.ri{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;color:var(--sub)}
+.ri.on{background:var(--ps);color:var(--ph);box-shadow:inset 0 0 0 1px #CDD6FF}
+.ri svg,.ic svg{width:20px;height:20px}
+.rsp{flex:1}
+.rme{display:grid;place-items:center;width:28px;height:28px;margin-top:6px;border-radius:50%;overflow:hidden;background:var(--ps);color:var(--ph);font-size:11px;font-weight:400}
+.rme img{display:block;width:100%;height:100%;object-fit:cover}
+.main{flex:1;min-width:0;padding:8px 8px 8px 0;display:flex}
+.card{flex:1;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;height:60px;padding:0 20px;border-bottom:1px solid var(--line)}
+.top h2{margin:0;font-size:17px;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;font-size:14px;font-weight:400;border:1px solid var(--line);background:#fff;color:var(--ink);white-space:nowrap}
+.btn.pri{background:var(--p);border-color:var(--p);color:#fff}
+.btn.icon{width:36px;padding:0;justify-content:center}
+.btn svg{width:16px;height:16px}
+.chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:400;background:var(--soft);color:var(--sub);white-space:nowrap}
+.chip.brand{background:var(--ps);color:var(--ph)}
+.chip.ok{background:var(--oks);color:var(--ok)}
+.chip.memo{background:var(--memos);color:var(--memo)}
+.chip.dot::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.body{flex:1;display:flex;min-height:0}
+.side{flex:none;width:340px;border-right:1px solid var(--line);padding:24px 20px;display:flex;flex-direction:column;gap:22px}
+.prof{display:flex;align-items:flex-start;gap:12px}
+.prof .av{width:40px;height:40px;flex:none;font-size:15px}
+.av{overflow:hidden}.av img{display:block;width:100%;height:100%;object-fit:cover}
+.prof .pt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.prof .chips{display:flex;gap:6px;flex-wrap:wrap}
+.av{width:56px;height:56px;border-radius:50%;background:var(--ps);color:var(--ph);display:grid;place-items:center;font-size:20px;font-weight:400}
+.prof strong{display:block;font-size:18px;line-height:1.3}
+.prof small{display:block;color:var(--sub);font-size:13px}
+.qa{display:flex;gap:8px}
+.sec h3{margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.02em}
+.kv{display:grid;grid-template-columns:20px 84px 1fr;align-items:center;gap:8px;min-height:34px;font-size:13.5px}
+.kv .ic{color:#8A90A2;display:flex}
+.kv .ic svg{width:16px;height:16px}
+.kv dt{color:var(--sub)}
+.kv dd{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.none{color:var(--sub)}
+.okm{position:relative;display:inline-flex;vertical-align:-3px;margin-left:4px;color:var(--ok);border-radius:4px;cursor:help}
+.okm .tip{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:3;padding:6px 10px;border-radius:6px;background:var(--ink);color:#fff;font-size:12px;line-height:1.4;white-space:nowrap;box-shadow:0 18px 50px -22px rgba(20,30,80,.34)}
+.okm .tip::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink)}
+.fav{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;font-size:9px;font-weight:400;color:#fff;flex:none}
+.site{display:inline-flex;align-items:center;gap:6px;margin-right:10px}
+.memo{background:var(--memos);border-radius:12px;padding:12px 14px;font-size:13.5px;color:#3D2A00}
+.memo small{display:flex;gap:6px;align-items:center;color:var(--memo);font-weight:400;font-size:12px;margin-bottom:4px}
+.dev{display:flex;justify-content:space-between;align-items:center;min-height:32px;font-size:13.5px}
+.content{flex:1;min-width:0;display:flex;flex-direction:column}
+.tabs{display:flex;gap:24px;padding:0 28px;border-bottom:1px solid var(--line)}
+.tab{height:48px;display:flex;align-items:center;gap:6px;font-weight:400;color:var(--sub);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--ink);border-color:var(--p)}
+.tab .n{font-size:12px;color:var(--sub);font-weight:400}
+.pane{padding:24px 28px;display:flex;flex-direction:column;gap:24px}
+.alert{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid #CDD6FF;background:var(--ps);border-radius:12px;font-size:13.5px}
+.alert b{color:var(--ph)}
+.h4{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 10px;font-size:15px;font-weight:700}
+.h4 a{font-size:13px;color:var(--p);font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.tile small{color:var(--sub);font-size:12.5px;display:flex;justify-content:space-between;align-items:center}
+.tile small svg{width:15px;height:15px;color:#8A90A2}
+.tile b{font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
+.tile span{font-size:12.5px;color:var(--sub)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12.5px;color:var(--sub)}
+.list{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:grid;grid-template-columns:118px minmax(0,1fr) 52px 44px 52px;align-items:center;gap:12px;min-height:48px;padding:0 16px;font-size:13.5px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.head{min-height:36px;background:var(--soft);font-size:12px;color:var(--sub);font-weight:400}
+.row .ttl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .r{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)}
+.feed{display:flex;flex-direction:column}
+.ev{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:start;padding:8px 0;position:relative}
+.ev::before{content:"";position:absolute;left:13.5px;top:30px;bottom:-8px;width:1px;background:var(--line)}
+.ev:last-child::before{display:none}
+.ev .dot{width:28px;height:28px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--sub)}
+.ev .dot svg{width:14px;height:14px}
+.ev .dot.b{background:var(--ps);color:var(--ph)}
+.ev .dot.g{background:var(--oks);color:var(--ok)}
+.ev p{margin:4px 0 0;font-size:13.5px}
+.ev p em{font-style:normal;color:var(--sub)}
+.ev time{font-size:12.5px;color:var(--sub);margin-top:4px;font-variant-numeric:tabular-nums}
+.cl{border-top:1px solid var(--line)}
+.ci{display:flex;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line)}
+.ci:hover{background:var(--soft)}
+.st{flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #8A90A2}
+.st.on{background:var(--p);box-shadow:none}
+.cm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ct{display:flex;justify-content:space-between;gap:12px}
+.ct b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct time{flex:none;font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.cp{font-size:13.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cf{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:12.5px;color:var(--sub);margin-top:2px}
+.cf .site{margin-right:0}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px}
+/* 반응형: 1200 이상은 위 규칙 그대로 */
+.rl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ri.me .rme{margin:0}
+@media (max-width:1199px){
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:1023px){
+  .side{width:296px}
+  .pane{padding:20px}
+}
+/* 767 이하: 한 열로 쌓고, 머리 동작은 둘째 줄로, 레일은 아래 탭 */
+@media (max-width:767px){
+  .cx{flex-direction:column;min-height:100vh}
+  .rail{order:2;position:sticky;bottom:0;z-index:5;flex-direction:row;align-items:stretch;width:auto;gap:0;padding:0 0 env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--line)}
+  .logo,.rsp,.rset{display:none}
+  .ri{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;height:56px;border-radius:0;font-size:12px}
+  .ri.on{background:none;box-shadow:inset 0 2px 0 var(--p);color:var(--ph)}
+  .rl{position:static;width:auto;height:auto;overflow:visible;clip:auto}
+  .ri.me .rme{width:24px;height:24px}
+  .main{flex:1 0 auto;display:block;padding:0}
+  .card{border:0;border-radius:0;overflow:visible}
+  .top{position:sticky;top:0;z-index:3;flex-wrap:wrap;height:auto;gap:8px;padding:6px 16px 12px;background:#fff}
+  .top .crumb,.top .sp1{display:none}
+  .top .btn.icon{width:44px;height:44px;margin-left:-10px;border:0}
+  .top h2{flex:1;min-width:0}
+  .top .tact{order:3;flex:1 1 0;justify-content:center;height:44px}
+  .top::after{content:"";order:2;flex-basis:100%;height:0;margin-top:-8px}
+  .body{flex-direction:column}
+  .side{width:auto;gap:20px;padding:20px 16px;border-right:0;border-bottom:1px solid var(--line)}
+  .kv{grid-template-columns:20px 96px minmax(0,1fr);min-height:44px}
+  .okm .tip{display:none}
+  .tabs{gap:20px;padding:0 16px}
+  .pane{gap:20px;padding:16px 16px 24px}
+  .alert{flex-wrap:wrap;gap:4px 12px}
+  .tiles{gap:8px}
+  .tile{padding:12px 14px}
+  .ci{padding:14px 0}
+  .ct b{white-space:normal}
+}
+@media (max-width:767px){.rdoc{display:none!important}}
+.sec.editing{margin:0 -12px;padding:12px;border-radius:10px;background:#F6F8FF;box-shadow:inset 0 0 0 1px #CDD6FF}
+.edhint{font-weight:400;letter-spacing:0;color:var(--p)}
+.kv.ed{min-height:38px}
+.kv.ed dd{overflow:visible}
+.kv dt label{cursor:pointer}
+.fin{width:100%;height:32px;padding:0 8px;border:1px solid var(--inp,#8A90A2);border-radius:6px;background:#fff;font:inherit;font-size:13px;color:var(--ink,#0B1020);outline:none;box-sizing:border-box}
+.fin:focus{border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.fin::placeholder{color:var(--sub)}
+.fwrap{position:relative;display:block}
+.fwrap .fin{padding-right:22px}
+.okin{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:flex;color:var(--ok)}
+.kv.ro{color:var(--sub)}
+.lk{display:inline-flex;vertical-align:-2px;margin-left:4px;color:#8A90A2;cursor:help}
+.fh{grid-column:3;margin:-2px 0 2px;font-size:12px;color:var(--sub)}
+.eact{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
+.eact button{height:32px;padding:0 14px;border-radius:6px;font:inherit;font-size:13.5px;cursor:pointer}
+.eact .tb{border:1px solid var(--line);background:#fff;color:var(--ink,#0B1020)}
+.eact .pb{border:0;background:var(--p);color:#fff}
+</style>
+</helmet>
+<div class="cx">
+  <dc-import name="CmpConsoleRail" current="contacts" inbox-href="{{ inboxHref }}" contacts-href="{{ contactsHref }}" me-href="{{ meHref }}" hint-size="64px,100%"></dc-import>
+
+  <div class="main"><div class="card">
+    <header class="top">
+      <a class="btn icon" href="{{contactsHref}}" aria-label="고객 목록으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a>
+      <span class="crumb" style="color:var(--sub);font-size:13.5px">고객</span><span class="crumb" style="color:var(--sub)">/</span>
+      <h2>김서연</h2>
+      <span class="chip ok dot">보는 중</span>
+      <span class="sp1" style="flex:1"></span>
+      <a class="btn tact" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>메모 쓰기</a>
+      <a class="btn pri tact" href="{{openConvHref}}">진행 중 문의 열기</a>
+    </header>
+
+    <div class="body">
+      <aside class="side" aria-label="고객 정보">
+        <div class="prof">
+          <span class="av" aria-hidden="true" style="background:#FCE7A1"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></span>
+          <div class="pt">
+            <div><strong>김서연</strong><small>처음 방문 2026. 10. 26 · 문의 3건</small></div>
+            <div class="chips"><span class="chip brand">위젯</span><span class="chip">채널톡에서 이관</span></div>
+          </div>
+        </div>
+
+        <form class="sec editing" aria-labelledby="ci-h">
+          <h3 id="ci-h">고객 정보 <span class="edhint">편집 중</span></h3>
+          <dl style="margin:0">
+            <div class="kv ed"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><dt><label for="ce-name">이름</label></dt><dd><input id="ce-name" class="fin" value="김서연" maxlength="100" autofocus></dd></div>
+            <div class="kv ed"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><dt><label for="ce-mail">이메일</label></dt><dd><span class="fwrap"><input id="ce-mail" class="fin" type="email" value="seoyeon@example.com"><span class="okin" role="img" tabindex="0" aria-label="확인된 이메일. 바꾸면 다시 확인이 필요해요" title="확인된 이메일이에요. 바꾸면 다시 확인이 필요해요"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25"><path d="M20 6 9 17l-5-5"/></svg></span></span></dd></div>
+            <div class="kv ed"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span><dt><label for="ce-tel">휴대폰</label></dt><dd><input id="ce-tel" class="fin" type="tel" inputmode="tel" placeholder="010-0000-0000"></dd></div>
+            <div class="kv ro"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg></span><dt>회원 ID</dt><dd class="none">없음 <span class="lk" title="사이트가 넘겨주는 값이에요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></dd></div>
+            <div class="kv"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><dt>최근 접속</dt><dd>오늘 08:53</dd></div>
+            <div class="kv"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><dt>사이트</dt><dd><span class="site"><span class="fav" style="background:#1F2937">P</span>pofol</span><span class="site"><span class="fav" style="background:#344FE0">p</span>proofer.tech</span></dd></div>
+            <div class="kv"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span><dt>첫 방문 페이지</dt><dd>pofol.works/apply</dd></div>
+          </dl>
+          
+          <div class="eact"><button type="button" class="tb">취소</button><button type="submit" class="pb">저장</button></div>
+        </form>
+
+        <div class="sec">
+          <h3>고객 메모</h3>
+          <div class="memo"><small><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5M9 3h6l-1 7 4 3H6l4-3Z"/></svg>고정 · 이지원 · 11. 10</small>포트폴리오 사이트 2건 진행. 수정 요청은 메일보다 채팅을 선호함.</div>
+        </div>
+
+        <div class="sec">
+          <h3>기기 2</h3>
+          <div class="dev"><span>iOS · Safari</span><span class="chip ok dot">보는 중</span></div>
+          <div class="dev"><span>macOS · Chrome</span><span style="color:var(--sub);font-size:13px">11. 10</span></div>
+        </div>
+      </aside>
+
+      <section class="content" aria-label="고객 기록">
+        <nav class="tabs" aria-label="보기">
+          <a class="tab on" href="#">개요</a>
+          <a class="tab" href="#">문의 <span class="n">3</span></a>
+          <a class="tab" href="#">활동</a>
+        </nav>
+        <div class="pane">
+          <div class="alert"><b>같은 고객 후보 1명</b><span style="color:var(--sub)">같은 이메일 seoyeon@example.com</span><span style="flex:1"></span><a class="btn" href="#" style="height:30px">비교하기</a></div>
+
+          <div>
+            
+            <div class="tiles">
+              <div class="tile"><small>문의</small><b>3건</b><span>진행 중 1 · 종료 2</span></div>
+              <div class="tile"><small>평균 첫 응답</small><b>2시간 14분</b><span>답한 문의 2건</span></div>
+              <div class="tile"><small>최근 문의</small><b>오늘</b><span>08:53 · pofol</span></div>
+              <div class="tile"><small>메일 알림</small><b>4회</b><span>마지막 11. 10</span></div>
+            </div>
+          </div>
+
+          <div class="two">
+            <div>
+              <div class="h4">문의 <a href="#">전체 3건</a></div>
+              <div class="cl">
+                <a class="ci" href="ConsoleInbox.dc.html">
+                  <span class="st on" aria-label="진행 중"></span>
+                  <span class="cm">
+                    <span class="ct"><b>포트폴리오 사이트 문구 수정 요청</b><time>08:53</time></span>
+                    <span class="cp">강점 섹션에 들어갈 문구를 첨부한 내용으로 바꿔 주실 수 있을까요? 다음 주 면접 전에…</span>
+                    <span class="cf"><span class="site"><span class="fav" style="background:#1F2937">P</span>pofol</span><span>진행 중 · 담당 없음</span><span>메시지 4</span></span>
+                  </span>
+                </a>
+                <a class="ci" href="#">
+                  <span class="st" aria-label="종료"></span>
+                  <span class="cm">
+                    <span class="ct"><b>등재 해제 요청드립니다</b><time>11. 10</time></span>
+                    <span class="cp">나: 등재 해제 처리해 드렸습니다.</span>
+                    <span class="cf"><span class="site"><span class="fav" style="background:#1F2937">P</span>pofol</span><span>종료 · 이지원</span><span>메시지 6</span></span>
+                  </span>
+                </a>
+                <a class="ci" href="#">
+                  <span class="st" aria-label="종료"></span>
+                  <span class="cm">
+                    <span class="ct"><b>기업 교육 견적 문의</b><time>10. 26</time></span>
+                    <span class="cp">나: 견적서 2안 보내 드렸습니다. 확인 부탁드려요.</span>
+                    <span class="cf"><span class="site"><span class="fav" style="background:#344FE0">p</span>proofer.tech</span><span>종료 · 이지원</span><span>메시지 9</span></span>
+                  </span>
+                </a>
+              </div>
+            </div>
+            <div>
+              <div class="h4">최근 활동 <a href="#">활동 전체</a></div>
+              <div class="feed">
+                <div class="ev"><span class="dot b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><p>pofol 에서 문의 시작 <em>/me/edit</em></p><time>08:41</time></div>
+                <div class="ev"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><p>답변 메일 알림 보냄 <em>2건 묶음</em></p><time>11. 10</time></div>
+                <div class="ev"><span class="dot g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25"><path d="M20 6 9 17l-5-5"/></svg></span><p>이지원이 문의 종료</p><time>11. 10</time></div>
+                <div class="ev"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><p>이메일 확인 코드로 연락처 확인</p><time>10. 26</time></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"compact":{"editor":null,"default":false},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const c = !!this.props.compact;
+    return {
+      inboxHref: c ? 'CompactInboxList.dc.html' : 'ConsoleInbox.dc.html',
+      contactsHref: c ? 'CompactContacts.dc.html' : 'ConsoleContacts.dc.html',
+      meHref: c ? 'CompactProfile.dc.html' : 'AccountMenu.dc.html',
+      openConvHref: c ? 'CompactInboxConv.dc.html' : 'ConsoleInbox.dc.html'
+    };
+  }
+}
+</script>
+</body>
+</html>
