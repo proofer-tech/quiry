@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { safeNext } from "@/lib/safe-next";
 import { t } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
 import { currentUser } from "@/lib/console-auth";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const sp = await searchParams;
   const locale = anonLocale((await headers()).get("accept-language"));
-  const next = sp.next && sp.next.startsWith("/") ? sp.next : "/console";
+  const next = safeNext(sp.next);
   if (await currentUser()) redirect(next);
   return (
     <div className="ln" lang={locale}>

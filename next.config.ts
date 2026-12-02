@@ -33,6 +33,11 @@ const config: NextConfig = {
         ],
       },
       { source: "/api/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
+      // MCP OAuth 동의 화면: 다른 사이트가 iframe 으로 띄워 허용 버튼을 누르게 하는 클릭재킹 방지
+      {
+        source: "/api/oauth/authorize",
+        headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: "frame-ancestors 'none'" }, { key: "Cache-Control", value: "no-store" }],
+      },
       {
         source: "/console/:path*",
         headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "X-Robots-Tag", value: "noindex" }],
