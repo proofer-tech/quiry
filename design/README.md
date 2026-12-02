@@ -101,6 +101,7 @@ python3 design/snapshot/stamp.py --check
 | ConsoleInboxEmpty | 받은 문의 빈 상태: 지금 보기만 비었을 때(다른 곳 문의로 가는 버튼) + 오른쪽 오늘 현황(새 문의, 답장 필요, 평균 첫 응답, 오래 기다린 문의) | 새로 만듦 | /console/:ws/inbox |
 | ConsoleInboxZero | 받은 문의 빈 상태: 진행 중 0건(끈 매듭 그림, 모두 답했어요) + 오늘 끝낸 문의 | 새로 만듦 | /console/:ws/inbox |
 | ConsoleInboxFirst | 받은 문의 빈 상태: 문의가 한 번도 없는 워크스페이스(설치 코드 복사, 테스트 문의) + 오른쪽 시작하기 단계 | 새로 만듦 | /console/:ws/inbox |
+| ConsoleInboxQuiet | 받은 문의 빈 상태: 고른 사이트에 문의가 한 번도 없음(목록 안내 + 오른쪽 사이트 점검 단계, 위젯이 안 보이나요) | 새로 만듦 | /console/:ws/inbox?w= |
 | ConsoleInboxFilter | 받은 문의 상세 필터 다이얼로그(검색창 옆 버튼). 검색어와 찾을 곳, 상태, 답장, 사이트, 담당자(나, 담당 없음 칩 + 멤버 찾기 칸), 기간, 그 밖. 결과 N건 보기 | 새로 만듦 | /console/:ws/inbox |
 | ConsoleInboxLink | 받은 문의 대화의 링크 미리보기(이미지 카드, 이미지 없는 카드, 링크만). 고객 파란 말풍선 안 링크는 말풍선 글자색 | src/components/LinkCard.tsx, console.css .q-lcard | /console/:ws/inbox |
 | ConsoleInboxAttach | 받은 문의 대화의 첨부(이미지, 파일, 보내기 전 첨부 줄, 보내기 옆 클립), 고객 패널의 이 문의의 파일 | 새로 만듦. console.css .q-att-*, .q-clip | /console/:ws/inbox |
