@@ -1223,7 +1223,18 @@ form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member
 .q-rq-help { margin: 0; font-size: 13px; line-height: 1.55; color: var(--q-ink-sub); }
 
 /* 고객 정보, 메모 블록 그 자리 편집 */
-.q-editing { background: var(--q-primary-soft); border-radius: 8px; padding: 8px 10px; }
+.q-editing { background: #F6F8FF; border-radius: 10px; padding: 12px; box-shadow: inset 0 0 0 1px #CDD6FF; }
+.q-cd-side .q-editing { margin: 0 -12px; }
+.q-editing .q-ckv { min-height: 34px; }
+.q-editing .q-ckv:has(.q-edit-field) { min-height: 38px; }
+.q-editing .q-input.sm { height: 32px; padding: 0 8px; font-size: 13px; }
+.q-editing .q-edit-field .q-input { padding-right: 22px; }
+.q-editing .q-edit-field .q-ok-mark { right: 5px; }
+.q-editing .q-actions .q-btn { height: 32px; padding: 0 14px; border-radius: 6px; }
+.q-editing .q-actions .q-btn.ghost { background: var(--q-surface); box-shadow: inset 0 0 0 1px var(--q-line); }
+.q-editing .q-actions .q-btn.outline { background: var(--q-primary); color: #fff; box-shadow: none; }
+.q-editing .q-actions .q-btn.outline:disabled { opacity: .5; }
+.q-cd-h .q-chip.brand { height: auto; padding: 0; background: none; color: var(--q-primary); font-weight: 400; letter-spacing: 0; }
 .q-cd-h .q-chip, .q-panel h3 .q-chip { margin-left: 6px; }
 .q-cd-h button.q-link { margin-left: auto; background: none; border: 0; padding: 0; cursor: pointer; font-weight: 400; }
 .q-edit-field { position: relative; flex: 1; min-width: 0; display: flex; }
