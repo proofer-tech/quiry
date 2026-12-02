@@ -79,6 +79,7 @@ python3 design/snapshot/stamp.py --check
 | Main | 위젯 홈 | src/app/w/[ws]/[widget]/WidgetApp.tsx | /w/:ws/:widget |
 | WidgetList | 위젯 내 문의 목록 | 같은 파일 | 같은 주소 |
 | WidgetChat | 위젯 문의 화면과 알림 연락처 | 같은 파일 | 같은 주소 |
+| WidgetChatAi | 위젯 문의 화면의 AI 답변(응대 표시 설정대로 프루퍼(토큰 이름), 로고, AI 답변 칩) | WidgetChat 과 같은 파일 | 같은 주소 |
 | WidgetChatLink | 위젯 대화의 링크 미리보기(이미지 카드, 이미지 없는 카드, 링크만) | src/components/LinkCard.tsx, widget.css .qw-lcard | /w/:ws/:widget |
 | WidgetChatAttach | 위젯 대화의 첨부(받은 이미지 1장, 2장 격자, 파일, 보내지 못한 첨부). 입력창 왼쪽 클립 버튼 | 새로 만듦. widget.css .qw-att-*, .qw-clip | /w/:ws/:widget |
 | WidgetChatAttachSend | 위젯에서 보내기 전 첨부(올리는 중 막대, 10MB 넘는 파일 안내 줄) | 같은 파일 | 같은 주소 |
@@ -92,6 +93,7 @@ python3 design/snapshot/stamp.py --check
 | WidgetMobileInstallIos | 같은 시트의 iOS(quiry.me 를 Safari 에서 연 뒤 홈 화면에 추가 3단계). WidgetMobileInstall 을 platform="ios" 로 부름 | 같은 파일 | 같은 주소 |
 | Launcher | 위젯 상태 | loader/w.js | /w.js |
 | ConsoleInbox | 받은 문의 | src/app/console/[ws]/inbox/page.tsx, src/components/console/ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
+| ConsoleInboxAi | 받은 문의의 AI 답변(이름 옆 AI 답변 칩, 아래 줄에 보낸 토큰) | ConversationView.tsx | /console/:ws/inbox |
 | ConsoleInboxLink | 받은 문의 대화의 링크 미리보기(이미지 카드, 이미지 없는 카드, 링크만). 고객 파란 말풍선 안 링크는 말풍선 글자색 | src/components/LinkCard.tsx, console.css .q-lcard | /console/:ws/inbox |
 | ConsoleInboxAttach | 받은 문의 대화의 첨부(이미지, 파일, 보내기 전 첨부 줄, 보내기 옆 클립), 고객 패널의 이 문의의 파일 | 새로 만듦. console.css .q-att-*, .q-clip | /console/:ws/inbox |
 | ConsoleImageViewer | 받은 문의에서 이미지를 눌렀을 때 크게 보기(이전, 다음, 원본 받기, 닫기) | 새로 만듦. console.css .q-lb | /console/:ws/inbox |
@@ -113,6 +115,7 @@ python3 design/snapshot/stamp.py --check
 | SettingsMemberList | 설정 멤버 | settings/members/page.tsx | /console/:ws/settings/members |
 | SettingsMembers | 설정 권한 그룹(적용할 사이트, 사이트 권한과 워크스페이스 권한, 묶음별 모두 선택) | settings/groups/page.tsx | /console/:ws/settings/groups |
 | SettingsTokens | 설정 API 토큰 | settings/tokens/page.tsx, TokenCreate.tsx | /console/:ws/settings/tokens |
+| SettingsTokensEdit | 설정 API 토큰 수정 창(이름, 권한) | settings/tokens/page.tsx, TokenCreate.tsx | /console/:ws/settings/tokens |
 | SettingsWebhook | 설정 사이트 > 알림 > 웹훅 추가와 편집(직접 설정) | settings/notifications/webhooks/ 를 사이트 아래로 | /console/:ws/settings/sites/:site/notifications/webhooks/new, /:id |
 | SettingsWebhookPreset | 설정 웹훅 프리셋 선택 상태(Slack) | 같은 화면 | 같은 주소 |
 | Emails | 이메일 4종(고객 답변 알림, 멤버 새 문의, 고객 확인 코드, 멤버 초대) | lib/mail.ts, notify/adapters/email.ts, lib/widget.ts, settings/members/page.tsx | 메일 |
