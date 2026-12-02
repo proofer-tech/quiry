@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콘솔 사이트 알림 웹훅 Free 한도 (Partner 안내)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.lg{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--inp:#C9CDD8;--soft:#F6F7FA;--pop:0 18px 50px -22px rgba(20,30,80,.34);
+  position:relative;color:var(--ink);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:46px;border-radius:10px;border:0;background:var(--p);color:#fff;font:inherit;font-size:15px;cursor:pointer}
+.btn:hover{background:var(--ph)}
+.btn:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+/* Free 웹훅 한도: 워크스페이스에 웹훅이 1개 있을 때 '웹훅 추가'를 누르면 */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(11,16,32,.4)}
+.dlg{position:fixed;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 32px));display:flex;flex-direction:column;gap:18px;padding:24px 28px 24px;border-radius:16px;background:#fff;box-shadow:var(--pop),inset 0 0 0 1px var(--line)}
+.dlg-head{display:flex;align-items:flex-start;gap:8px}
+.dlg-head h2{flex:1;margin:0;font-size:20px;line-height:1.4;font-weight:700;letter-spacing:-0.02em}
+.dlg-x{display:grid;place-items:center;width:32px;height:32px;margin:-4px -8px 0 0;border:0;border-radius:8px;background:none;color:var(--sub);cursor:pointer}
+.dlg-x:hover{background:var(--soft)}
+.dlg p{margin:0;font-size:14.5px;color:var(--sub)}
+.dlg ul{display:flex;flex-direction:column;gap:10px;margin:0;padding:14px 16px;border-radius:12px;background:var(--soft);list-style:none}
+.dlg li{display:flex;align-items:center;gap:10px;font-size:14px}
+.dlg li svg{width:16px;height:16px;flex:none;color:var(--p)}
+.dlg .later{align-self:center;padding:6px 8px;border:0;background:none;font:inherit;font-size:13.5px;color:var(--sub);cursor:pointer}
+</style>
+</helmet>
+<div class="lg">
+  <dc-import name="SiteNotifications" hint-size="100%,1420px"></dc-import>
+  <div class="scrim" aria-hidden="true"></div>
+  <section class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+    <header class="dlg-head"><h2 id="dlg-title">Free는 웹훅 1개까지예요</h2><button type="button" class="dlg-x" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+    <p>웹훅을 더 두려면 Partner로 바꿔 주세요. 지금 있는 웹훅은 그대로 보내요.</p>
+    <ul>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>워크스페이스, 고객 연락처, 웹훅 제한 없음</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>위젯과 알림 메일의 quiry 표시 끄기</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>문자 알림</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>데이터 한 번에 내려받기</li>
+    </ul>
+    <button type="button" class="btn">Partner 도입 문의</button>
+    <button type="button" class="later">나중에 할게요</button>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1420}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -26,7 +26,7 @@ dira 워커는 claude.ai 에 접근할 수 없습니다. 그래서 개발자가 
 여러 보드에 나오는 공통 요소는 캔버스 "컴포넌트 (원본)" 페이지의 `Cmp*.dc.html` 한 곳에만 그리고, 각 보드는 `<dc-import name="CmpConsoleRail" current="settings">` 처럼 불러 씁니다. 피그마 컴포넌트와 같은 구조입니다.
 
 - 스냅샷에도 `boards/Cmp*.dc.html` 로 같이 떠 옵니다. 보드를 읽다가 `dc-import` 를 만나면 그 이름의 파일을 열어 보세요. 속성(current, unread 등)이 화면마다 다른 값입니다.
-- 팝업 보드(SettingsImportPreview, SettingsImportConvPreview, WorkspacePickLimit)는 바탕 보드(SettingsGeneral, WorkspacePick)를 통째로 불러오고 그 위에 팝업만 그립니다.
+- 팝업 보드(SettingsImportPreview, SettingsImportConvPreview, WorkspacePickLimit, SiteNotificationsWebhookLimit)는 바탕 보드(SettingsGeneral, WorkspacePick, SiteNotifications)를 통째로 불러오고 그 위에 팝업만 그립니다.
 - 코드에서도 같은 단위의 공통 컴포넌트 하나로 만듭니다(예: CmpConsoleRail 은 콘솔 레일, CmpSettingsSide 는 SettingsNav). 원본이 바뀌면 그 컴포넌트 하나만 고치면 됩니다.
 - `stamp.py --check` 가 불러 쓰는 컴포넌트 파일이 빠지지 않았는지도 봅니다.
 
@@ -103,6 +103,7 @@ python3 design/snapshot/stamp.py --check
 | SiteBasic | 설정 사이트 > 기본 탭(파비콘과 이름, 사이트 삭제는 사이트 전용. 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소는 워크스페이스 값을 따르거나 덮어씀) | 새로 만듦 | /console/:ws/settings/sites/:site |
 | SiteConversation | 설정 사이트 > 새 대화 탭(소개 카드, 자주 묻는 질문. 각각 워크스페이스 값을 따르거나 덮어씀) | 새로 만듦. 지금 위젯과 설치의 FAQ 편집을 옮김 | /console/:ws/settings/sites/:site/conversation |
 | SiteNotifications | 설정 사이트 > 알림 탭(알림 간격과 알림 메일은 워크스페이스 값을 따르거나 덮어씀. 보내는 알림은 워크스페이스 것과 이 사이트 것을 함께 보여 줌) | settings/notifications/page.tsx 의 사이트 설정 부분 | /console/:ws/settings/sites/:site/notifications |
+| SiteNotificationsWebhookLimit | SiteNotifications 위 Free 웹훅 한도 안내 창(Free 는 워크스페이스당 웹훅 1개, 워크스페이스 공통과 사이트별 합산. 워크스페이스 알림의 웹훅 추가에서도 같은 창) | 새로 만듦. 웹훅 추가 버튼에서 띄움 | /console/:ws/settings/sites/:site/notifications, /console/:ws/settings/notifications |
 | SettingsNotifications | 설정 내 계정 > 내 알림(받을 사이트, 받는 방법) | settings/notifications/page.tsx 에서 개인 설정만 남김 | /console/:ws/settings/me/notifications |
 | SettingsLegal | 설정 약관과 개인정보(quiry 약관 판과 동의 기록, 처리방침에 넣을 문구 복사. 우리 처리방침 주소는 사이트 기본 탭으로 옮김) | src/app/console/[ws]/settings/legal/ | /console/:ws/settings/legal |
 | SettingsMemberList | 설정 멤버 | settings/members/page.tsx | /console/:ws/settings/members |
