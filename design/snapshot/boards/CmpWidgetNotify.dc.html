@@ -51,6 +51,24 @@ body{margin:0}
 .cwn-bell{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--q-surface,#FFFFFF);color:var(--q-primary,#344FE0)}
 .cwn-bell svg{width:16px;height:16px}
 a.cwn-btn{text-decoration:none;flex:none}
+.cwn-field{display:flex;flex-direction:column;gap:6px}
+.cwn-lb{font-size:var(--q-fs-help,13.5px);color:var(--q-ink,#0B1020)}
+.cwn-req{margin-left:2px;color:var(--q-primary,#344FE0)}
+.cwn-field input{height:44px;padding:0 16px;border:var(--q-line-w,1px) solid var(--q-line-input,#8A90A2);border-radius:var(--q-radius-control,8px);background:var(--q-surface,#FFFFFF);font:inherit;font-size:var(--q-fs-input,15px);color:var(--q-ink,#0B1020);outline:none}
+.cwn-field input::placeholder{color:var(--q-ink-sub,#5B6172);opacity:1}
+.cwn-field input:focus{border-color:var(--q-primary,#344FE0);box-shadow:0 0 0 1px var(--q-primary,#344FE0)}
+.cwn-field input[aria-invalid="true"]{border-color:#C8312B;box-shadow:0 0 0 1px #C8312B}
+.cwn-err{font-size:var(--q-fs-meta,12px);color:#C8312B}
+.cwn-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.cwn-row .cwn-field{min-width:0}
+.cwn-row .cwn-field input{min-width:0;width:100%}
+.cwn-opt{margin-left:6px;font-size:var(--q-fs-meta,12px);color:var(--q-ink-sub,#5B6172)}
+.cwn-save{display:inline-flex;align-items:center;justify-content:center;width:100%;height:44px;border:0;border-radius:var(--q-radius-control,8px);background:var(--q-primary,#344FE0);color:var(--q-on-primary,#FFFFFF);font:inherit;font-size:var(--q-fs-input,15px);cursor:pointer;transition:background var(--q-duration,180ms)}
+.cwn-save:hover{background:var(--q-primary-hover,#0020B6)}
+.cwn-save.sub{background:var(--q-surface,#FFFFFF);color:var(--q-ink,#0B1020);box-shadow:inset 0 0 0 1px var(--q-line-input,#8A90A2)}
+.cwn-save.sub:hover{background:var(--q-primary-soft,#EEF2FF)}
+.cwn-on{display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:1px 8px 1px 6px;border-radius:999px;background:var(--q-primary-soft,#EEF2FF);color:var(--q-primary-hover,#0020B6);font-size:var(--q-fs-meta,12px);line-height:18px;vertical-align:1px}
+.cwn-on svg{width:12px;height:12px;flex:none}
 </style>
 </helmet>
 <sc-if value="{{ ask }}" hint-placeholder-val="{{ true }}"><section class="cwn" aria-labelledby="cwn-title">
@@ -59,13 +77,24 @@ a.cwn-btn{text-decoration:none;flex:none}
     <h2 id="cwn-title">{{ heading }}</h2>
     <p>{{ body }}</p>
   </div>
+  <sc-if value="{{ askName }}" hint-placeholder-val="{{ true }}"><label class="cwn-field">
+    <span class="cwn-lb">이름<sc-if value="{{ nameReq }}" hint-placeholder-val="{{ true }}"><span class="cwn-req" aria-hidden="true">*</span></sc-if><sc-if value="{{ nameOpt }}" hint-placeholder-val="{{ false }}"><span class="cwn-opt">선택</span></sc-if></span>
+    <input type="text" placeholder="담당자가 부를 이름" autocomplete="name" aria-required="{{ nameReq }}" aria-invalid="{{ nameInvalid }}" aria-describedby="cwn-name-err">
+    <sc-if value="{{ nameErr }}" hint-placeholder-val="{{ false }}"><span class="cwn-err" id="cwn-name-err">이름을 입력해 주세요</span></sc-if>
+  </label></sc-if>
   <sc-if value="{{ app }}" hint-placeholder-val="{{ false }}"><button type="button" class="cwn-app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>앱 알림 켜기</button>
-  <div class="cwn-or">또는 이메일로</div></sc-if>
-  <label class="cwn-group">
-    <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;">이메일</span>
-    <input type="email" placeholder="name@company.com" autocomplete="email">
-    <button type="button" class="{{ mailBtn }}">알림 받기</button>
+  <div class="cwn-or">또는 연락처로</div></sc-if>
+  <label class="cwn-field">
+    <span class="cwn-lb">이메일<sc-if value="{{ emailReq }}" hint-placeholder-val="{{ true }}"><span class="cwn-req" aria-hidden="true">*</span></sc-if><sc-if value="{{ emailOn }}" hint-placeholder-val="{{ true }}"><span class="cwn-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>답이 오면 알림</span></sc-if><sc-if value="{{ emailOpt }}" hint-placeholder-val="{{ false }}"><span class="cwn-opt">선택</span></sc-if></span>
+    <input type="email" placeholder="name@company.com" autocomplete="email" aria-required="{{ emailReq }}" aria-invalid="{{ emailInvalid }}">
+    <sc-if value="{{ emailErr }}" hint-placeholder-val="{{ false }}"><span class="cwn-err">이메일을 입력해 주세요</span></sc-if>
   </label>
+  <label class="cwn-field">
+    <span class="cwn-lb">휴대폰<sc-if value="{{ phoneReq }}" hint-placeholder-val="{{ false }}"><span class="cwn-req" aria-hidden="true">*</span></sc-if><sc-if value="{{ phoneOn }}" hint-placeholder-val="{{ false }}"><span class="cwn-on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>답이 오면 알림</span></sc-if><sc-if value="{{ phoneOpt }}" hint-placeholder-val="{{ true }}"><span class="cwn-opt">선택</span></sc-if></span>
+    <input type="tel" inputmode="tel" placeholder="010-0000-0000" autocomplete="tel" aria-required="{{ phoneReq }}" aria-invalid="{{ phoneInvalid }}">
+    <sc-if value="{{ phoneErr }}" hint-placeholder-val="{{ false }}"><span class="cwn-err">휴대폰 번호를 입력해 주세요</span></sc-if>
+  </label>
+  <button type="button" class="{{ saveBtn }}">연락처 남기기</button>
   <div class="cwn-foot">
     <span class="cwn-legal"><a href="Legal.dc.html#customer" target="_blank" rel="noopener">{{ company }} 개인정보 처리방침</a></span>
     <button type="button" class="cwn-link">다음에 할게요</button>
@@ -74,7 +103,7 @@ a.cwn-btn{text-decoration:none;flex:none}
 <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}"><section class="cwn cwn-dw" aria-label="알림 받을 연락처">
   <div class="cwn done">
     <span class="cwn-ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
-    <div class="cwn-dv"><b>{{ email }} 으로 알려 드릴게요</b><p>창을 닫아도 괜찮아요.</p></div>
+    <div class="cwn-dv"><b>{{ doneLine }}</b><p>{{ doneSub }}</p></div>
     <button type="button" class="cwn-link pri">바꾸기</button>
   </div>
   <sc-if value="{{ hook }}" hint-placeholder-val="{{ true }}"><div class="cwn-hook">
@@ -84,25 +113,47 @@ a.cwn-btn{text-decoration:none;flex:none}
   </div></sc-if>
 </section></sc-if>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["open","closed","done"],"default":"open"},"company":{"editor":"text","default":"프루퍼"},"nextOpen":{"editor":"text","default":"평일 10:00"},"email":{"editor":"text","default":"a***@naver.com"},"app":{"editor":"boolean","default":false},"hook":{"editor":"boolean","default":true},"$preview":{"width":400,"height":300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["open","closed","done"],"default":"open"},"company":{"editor":"text","default":"프루퍼"},"nextOpen":{"editor":"text","default":"평일 10:00"},"email":{"editor":"text","default":"a***@naver.com"},"app":{"editor":"boolean","default":false},"hook":{"editor":"boolean","default":true},"nameKnown":{"editor":"boolean","default":false},"nameError":{"editor":"boolean","default":false},"contactError":{"editor":"boolean","default":false},"channels":{"editor":"enum","options":["email","sms","both","none"],"default":"email"},"nameRequired":{"editor":"boolean","default":true},"emailRequired":{"editor":"boolean","default":false},"phoneRequired":{"editor":"boolean","default":false},"via":{"editor":"enum","options":["email","phone"],"default":"email"},"phone":{"editor":"text","default":"010-****-5678"},"$preview":{"width":400,"height":300}}'>
 class Component extends DCLogic {
   renderVals() {
     const state = this.props.state ?? 'open';
     const next = this.props.nextOpen ?? '평일 10:00';
     const closed = state === 'closed';
     const app = this.props.app ?? false;
+    const ch = this.props.channels ?? 'email';
+    const err = !!this.props.contactError;
+    const eOn = ch === 'email' || ch === 'both', pOn = ch === 'sms' || ch === 'both';
+    const nReq = this.props.nameRequired ?? true;
+    const eReq = eOn || !!this.props.emailRequired, pReq = pOn || !!this.props.phoneRequired;
     return {
       ask: state !== 'done',
       done: state === 'done',
       dotClass: closed ? 'cwn-dot off' : 'cwn-dot',
       who: closed ? '운영 시간이 아니에요' : '메시지를 받았어요',
       heading: closed ? next + '부터 담당자가 직접 답해 드려요' : '담당자가 확인하고 직접 답해 드려요',
-      body: app ? '답이 오면 앱 알림이나 이메일로 알려 드릴게요.' : '답이 오면 이메일로 알려 드릴게요. 창을 닫아도 이 대화로 다시 들어올 수 있어요.',
+      body: app ? '답이 오면 앱 알림이나 이메일로 알려 드릴게요.' : '연락처를 남기면 답이 왔을 때 알려 드릴게요. 창을 닫아도 이 대화로 다시 들어올 수 있어요.',
       app: app,
       hook: state === 'done' && !app && (this.props.hook ?? true),
-      mailBtn: app ? 'cwn-btn sub' : 'cwn-btn',
       company: this.props.company ?? '프루퍼',
-      email: this.props.email ?? 'a***@naver.com'
+      email: this.props.email ?? 'a***@naver.com',
+      askName: !(this.props.nameKnown ?? false),
+      nameErr: !!this.props.nameError,
+      nameInvalid: this.props.nameError ? 'true' : 'false',
+      emailOn: eOn,
+      phoneOn: pOn,
+      nameReq: nReq,
+      nameOpt: !nReq,
+      emailReq: eReq,
+      phoneReq: pReq,
+      emailOpt: !eReq,
+      phoneOpt: !pReq,
+      emailErr: err && eReq,
+      phoneErr: err && pReq && !eReq,
+      emailInvalid: err && eReq ? 'true' : 'false',
+      phoneInvalid: err && pReq && !eReq ? 'true' : 'false',
+      saveBtn: app ? 'cwn-save sub' : 'cwn-save',
+      doneLine: (this.props.via ?? 'email') === 'phone' ? (this.props.phone ?? '010-****-5678') + ' 로 연락드릴게요' : (this.props.email ?? 'a***@naver.com') + ' 으로 알려 드릴게요',
+      doneSub: (this.props.via ?? 'email') === 'phone' ? '답은 이 대화에도 남아요. 창을 닫아도 괜찮아요.' : '창을 닫아도 괜찮아요.'
     };
   }
 }

@@ -66,7 +66,7 @@ python3 design/snapshot/stamp.py --check
 | CmpWidgetBar | 컴포넌트 원본: 위젯 대화 머리(title, status, hours, close) | WidgetApp.tsx | 위젯 |
 | CmpWidgetHead | 컴포넌트 원본: 위젯 홈 머리(사이트 이름, 운영 상태) | WidgetApp.tsx | 위젯 |
 | CmpWidgetComposer | 컴포넌트 원본: 위젯 입력창(send, pend) | src/lib/chat, WidgetApp.tsx | 위젯, /c |
-| CmpWidgetNotify | 컴포넌트 원본: 첫 메시지 뒤 기다림 안내와 알림 연락처 카드(state open, closed, done, app) | WidgetApp.tsx 알림 카드 | 위젯, /c |
+| CmpWidgetNotify | 컴포넌트 원본: 첫 메시지 뒤 기다림 안내와 알림 연락처 카드(state open, closed, done, app). 이름, 이메일, 휴대폰 칸은 새 대화 설정의 선택/필수를 따르고, 고객 알림을 켠 채널은 필수 + 답이 오면 알림 칩(channels, nameRequired, emailRequired, phoneRequired) | WidgetApp.tsx 알림 카드 | 위젯, /c |
 | CmpContactCard | 컴포넌트 원본: 고객 요약 카드(콘솔 어디서든 고객 이름에 올렸을 때) | 새로 만듦 | 콘솔 |
 | CmpInboxSearch | 컴포넌트 원본: 받은 문의 검색창과 상세 필터 버튼(value, count, href). 조건을 걸면 버튼이 파랗고 개수 배지 | src/app/console/[ws]/inbox/page.tsx 의 검색창 | 콘솔 |
 | CmpInboxSide | 컴포넌트 원본: 받은 문의 왼쪽 필터 | 콘솔 받은 문의 | /console/:ws |
@@ -108,13 +108,13 @@ python3 design/snapshot/stamp.py --check
 | ConsoleContactDetailActivity | 고객 상세 활동 탭의 검색과 필터(종류, 누가, 사이트, 기간), 날짜별 묶음 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id?tab=activity |
 | SettingsGeneral | 설정 워크스페이스 > 기본(로고와 이름, 그리고 모든 사이트의 기본값: 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소) | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
 | WsTheme | 설정 워크스페이스 > 디자인(모든 사이트의 기본 색, 위젯, 고급. 머리 오른쪽 미리보기 스위치) | 새로 만듦. 사이트 디자인 탭과 같은 편집기 | /console/:ws/settings/design |
-| WsConversation | 설정 워크스페이스 > 새 대화(모든 사이트의 기본 소개 카드, 자주 묻는 질문) | 새로 만듦 | /console/:ws/settings/conversation |
+| WsConversation | 설정 워크스페이스 > 새 대화(모든 사이트의 기본 소개 카드, 연락처 받기, 자주 묻는 질문) | 새로 만듦 | /console/:ws/settings/conversation |
 | WsNotifications | 설정 워크스페이스 > 알림(알림 간격, 고객에게 보내는 방법, 모든 사이트에 보내는 알림과 웹훅, 알림 메일) | 새로 만듦 | /console/:ws/settings/notifications |
 | SettingsWidgets | 설정 사이트 > 설치 탭(설치 코드, 문의 페이지 주소와 quiry 앱 문의함 표시, 허용 도메인, 로그인 사이트 연결) | settings/widgets/ 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/install |
 | SettingsTheme | 설정 사이트 > 디자인 탭(색과 고급, 위젯. 머리 오른쪽 미리보기 스위치. 섹션마다 워크스페이스와 같게/이 사이트만 따로) | settings/theme/page.tsx, ThemeEditor.tsx 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/design |
 | SettingsThemePreviewOff | SettingsTheme 에서 미리보기 스위치를 끈 상태(위젯과 위젯 창이 사라짐. 끈 상태는 브라우저에 기억) | SettingsTheme 와 같은 편집기 | /console/:ws/settings/sites/:site/design, /console/:ws/settings/design |
 | SiteBasic | 설정 사이트 > 기본 탭(파비콘과 이름, 사이트 삭제는 사이트 전용. 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소는 워크스페이스 값을 따르거나 덮어씀) | 새로 만듦 | /console/:ws/settings/sites/:site |
-| SiteConversation | 설정 사이트 > 새 대화 탭(소개 카드, 자주 묻는 질문. 각각 워크스페이스 값을 따르거나 덮어씀) | 새로 만듦. 지금 위젯과 설치의 FAQ 편집을 옮김 | /console/:ws/settings/sites/:site/conversation |
+| SiteConversation | 설정 사이트 > 새 대화 탭(소개 카드, 연락처 받기, 자주 묻는 질문. 각각 워크스페이스 값을 따르거나 덮어씀) | 새로 만듦. 지금 위젯과 설치의 FAQ 편집을 옮김 | /console/:ws/settings/sites/:site/conversation |
 | SiteNotifications | 설정 사이트 > 알림 탭(알림 간격과 알림 메일은 워크스페이스 값을 따르거나 덮어씀. 보내는 알림은 워크스페이스 것과 이 사이트 것을 함께 보여 줌) | settings/notifications/page.tsx 의 사이트 설정 부분 | /console/:ws/settings/sites/:site/notifications |
 | SiteNotificationsWebhookLimit | SiteNotifications 위 Free 웹훅 한도 안내 창(Free 는 워크스페이스당 웹훅 1개, 워크스페이스 공통과 사이트별 합산. 워크스페이스 알림의 웹훅 추가에서도 같은 창) | 새로 만듦. 웹훅 추가 버튼에서 띄움 | /console/:ws/settings/sites/:site/notifications, /console/:ws/settings/notifications |
 | SettingsNotifications | 설정 내 계정 > 내 알림(받을 사이트, 받는 방법) | settings/notifications/page.tsx 에서 개인 설정만 남김 | /console/:ws/settings/me/notifications |

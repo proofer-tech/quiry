@@ -141,12 +141,28 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 .tip::after{content:"";position:absolute;right:16px;top:100%;border:5px solid transparent;border-top-color:var(--ink)}
 .av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
 @media (max-width:767px){.rdoc{display:none!important}}
+.rq{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rq-row{display:grid;grid-template-columns:96px auto minmax(0,1fr);align-items:center;gap:16px;min-height:56px;padding:8px 16px}
+.rq-row+.rq-row{border-top:1px solid var(--line)}
+.rq-k{font-size:14px}
+.rq-seg{display:inline-flex;padding:2px;border-radius:8px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.rq-seg label{display:inline-flex;align-items:center;height:30px;padding:0 14px;border-radius:6px;font-size:13px;color:var(--sub);cursor:pointer}
+.rq-seg input{position:absolute;opacity:0;pointer-events:none}
+.rq-seg label:has(input:checked){background:#fff;color:var(--ink,#0B1020);box-shadow:0 1px 2px rgba(11,16,32,.08)}
+.rq-seg label:has(input:focus-visible){outline:2px solid var(--p,#344FE0);outline-offset:1px}
+.rq-seg.lock label{cursor:not-allowed}
+.rq-seg.lock label:not(:has(input:checked)){color:#B4B8C5}
+.rq-note{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
+.rq-on{text-decoration:none;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px 0 8px;border-radius:999px;background:#EEF2FF;color:#0020B6;font-size:12.5px;white-space:nowrap}
+.rq-on svg{width:13px;height:13px;flex:none}
+.rq-a{font-size:13px;color:var(--sub);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.rq-help{margin:0;font-size:13px;line-height:1.55;color:var(--sub)}
 </style>
 </helmet>
-<div class="qc" style="min-height: 1300px;">
+<div class="qc" style="min-height: 1640px;">
   <dc-import name="CmpConsoleRail" current="settings" hint-size="64px,100%"></dc-import>
   <div class="main">
-    <div class="shell" style="min-height: 1284px;">
+    <div class="shell" style="min-height: 1624px;">
       <dc-import name="CmpSettingsSide" current="conversation" hint-size="216px,100%"></dc-import>
       <main class="content">
         <div class="wrap" style="max-width: 760px;">
@@ -155,6 +171,16 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
             <h2>소개 카드</h2>
             <label class="frow"><span class="lbl">제목</span><input class="input" value="프루퍼에 문의하기" maxlength="40"></label>
             <label class="frow top"><span class="lbl">내용</span><textarea class="ta" style="min-height: 72px;" maxlength="200">안녕하세요, 프루퍼입니다. 무엇이든 편하게 남겨 주세요.</textarea></label>
+            <div class="actions"><button type="button" class="btn">저장</button></div>
+          </form>
+          <form class="sec" aria-labelledby="rq-h">
+            <h2 id="rq-h">연락처 받기</h2>
+            <div class="rq">
+                <div class="rq-row"><span class="rq-k">이름</span><span class="rq-seg" role="radiogroup" aria-label="req-name"><label><input type="radio" name="req-name" value="optional">선택</label><label><input type="radio" name="req-name" value="required" checked>필수</label></span><span class="rq-note"></span></div>
+                <div class="rq-row"><span class="rq-k">이메일</span><span class="rq-seg lock" role="radiogroup" aria-label="req-email"><label><input type="radio" name="req-email" value="optional" disabled>선택</label><label><input type="radio" name="req-email" value="required" checked disabled>필수</label></span><span class="rq-note"><a class="rq-on" href="WsNotifications.dc.html" title="알림 설정에서 끌 수 있어요" aria-label="알림 켜짐, 알림 설정 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>알림 켜짐</a></span></div>
+                <div class="rq-row"><span class="rq-k">휴대폰</span><span class="rq-seg" role="radiogroup" aria-label="req-phone"><label><input type="radio" name="req-phone" value="optional" checked>선택</label><label><input type="radio" name="req-phone" value="required">필수</label></span><span class="rq-note"></span></div>
+              </div>
+              <p class="rq-help">첫 메시지 뒤 연락처 카드에서 받는 칸이에요. 알림을 켠 연락처는 필수예요.</p>
             <div class="actions"><button type="button" class="btn">저장</button></div>
           </form>
           <section class="sec" aria-labelledby="faq-h">
@@ -182,7 +208,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1640}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
