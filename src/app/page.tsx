@@ -29,8 +29,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// 시안의 위젯 로고 심볼(런처 모형과 테마 색 동그라미)
-const SYMBOL = <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M 19.3 8.6 L 19.3 16.2 L 15.4 16.2 L 15.4 15.3 C 14.3 15.9 13.1 16.2 11.8 16.2 C 7.6 16.2 4.3 12.8 4.3 8.6 C 4.3 4.3 7.6 0.9 11.8 0.9 C 15.9 0.9 19.3 4.3 19.3 8.6 Z M 15.4 8.6 C 15.4 5.6 13.8 3.2 11.8 3.2 C 9.8 3.2 8.2 5.6 8.2 8.6 C 8.2 11.5 9.8 13.9 11.8 13.9 C 13.8 13.9 15.4 11.5 15.4 8.6 Z M 19.7 20.7 C 19.7 21.9 18.6 23 17.3 23 C 16 23 15 21.9 15 20.7 C 15 19.4 16 18.3 17.3 18.3 C 18.6 18.3 19.7 19.4 19.7 20.7 Z" /></svg>;
+// 시안의 끈 로고(테마 색 동그라미)
+const SYMBOL = <svg viewBox="-12.2 96.3 276.5 276.5" fill="none" stroke="currentColor" strokeWidth="30" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216" /></svg>;
 
 // 실의 끝점: .moments 윗변 가운데(svg 는 폭 1440 으로 가운데 정렬이라 x 는 늘 720). 리본이 같은 값을 쓴다
 // ponytail: .moments 윗변 y 는 1440 이상 레이아웃에서 고정이라 상수로 둔다. 문단 높이가 바뀌면 이 값을 다시 잰다
