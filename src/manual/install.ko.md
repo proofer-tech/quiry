@@ -36,7 +36,7 @@ Cursor, Claude Code, Lovable 같은 코딩 AI에게 `quiry.me/docs`를 읽고 �
 
 ## 허용 도메인
 
-위젯은 **허용 도메인**에 적은 주소에서만 떠요. 한 줄에 하나씩 `https://`부터 적어요.
+위젯은 **허용 도메인**에 적은 주소에서만 떠요. 비워 두면 어디서든 떠요. 한 줄에 하나씩 `https://`부터 적어요.
 
 ```
 https://example.com

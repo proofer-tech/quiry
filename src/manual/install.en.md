@@ -36,7 +36,7 @@ Reload your site and the contact button (the widget) appears at the bottom right
 
 ## Allowed domains
 
-The widget only loads on addresses listed under **Allowed domains**. Enter one per line, starting with `https://`.
+The widget only loads on addresses listed under **Allowed domains**. Leave it empty and it loads anywhere. Enter one per line, starting with `https://`.
 
 ```
 https://example.com
