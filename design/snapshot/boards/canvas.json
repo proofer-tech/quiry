@@ -671,6 +671,14 @@
       "x": 12160,
       "y": 6484
     },
+    "SiteNotificationsWebhookLimit.dc.html": {
+      "expand": "fill",
+      "h": 1420,
+      "title": "콘솔 사이트 알림 웹훅 Free 한도 (Partner 안내)",
+      "w": 1440,
+      "x": 12160,
+      "y": 7964
+    },
     "SkeletonContactDetail.dc.html": {
       "expand": "fill",
       "h": 1000,
@@ -1023,7 +1031,8 @@
     "n-cmp",
     "n-downgrade",
     "n-console-help",
-    "n-preview-toggle"
+    "n-preview-toggle",
+    "n-webhook-limit"
   ],
   "notes": {
     "n-att": {
@@ -1105,6 +1114,14 @@
       "w": 1440,
       "x": 9120,
       "y": 9040
+    },
+    "n-webhook-limit": {
+      "fill": "yellow",
+      "size": 24,
+      "text": "Free 웹훅 1개 (2026-12-02 확정)\n- Free 워크스페이스는 웹훅을 워크스페이스당 1개까지 둔다(워크스페이스 공통과 사이트별을 합쳐서). Partner 는 제한 없음.\n- 1개가 있는 상태에서 '웹훅 추가'(워크스페이스 알림, 사이트 알림 모두)를 누르면 이 Partner 안내 창. MCP add_webhook 도 같은 이유로 거절하고 안내 문구를 돌려준다.\n- Partner 에서 Free 로 내려가 웹훅이 2개 이상이면 가장 오래된 1개만 켜 두고 나머지는 끈다(지우지 않음). 목록에 'Free 는 1개까지' 같은 표시는 따로 하지 않는다. Partner 로 바꾸면 이때 꺼진 웹훅은 다시 켜진다.\n- 요금표 Free 에 '웹훅 1개', Partner 와 Partner 안내 창에 '워크스페이스, 고객 연락처, 웹훅 제한 없음', 랜딩 FAQ 비용 답에 웹훅 1개.",
+      "w": 1440,
+      "x": 12160,
+      "y": 9440
     },
     "n-wmi": {
       "fill": "gray",
@@ -1389,7 +1406,8 @@
     "CmpInboxComposer.dc.html",
     "WorkspaceDowngradePick.dc.html",
     "WorkspacePickLocked.dc.html",
-    "SettingsThemePreviewOff.dc.html"
+    "SettingsThemePreviewOff.dc.html",
+    "SiteNotificationsWebhookLimit.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",
