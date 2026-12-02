@@ -65,25 +65,27 @@ body{margin:0}
           <h1>받은 문의</h1>
           <div class="q-side-scroll">
           <div class="q-side-group">
-            <a class="q-nav-item" href="ConsoleInbox.dc.html" aria-current="page"><span>내 담당</span><span class="n">3</span></a>
-            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span>전체</span><span class="n">12</span></a>
-            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span>담당자 없음</span><span class="n">4</span></a>
-            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span>안 읽음</span><span class="n">2</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html" aria-current="page"><span>내 담당</span><sc-if value="{{ mineOn }}" hint-placeholder-val="{{ true }}"><span class="n">{{ mine }}</span></sc-if></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span>전체</span><sc-if value="{{ allOn }}" hint-placeholder-val="{{ true }}"><span class="n">{{ all }}</span></sc-if></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span>담당자 없음</span><sc-if value="{{ noneOn }}" hint-placeholder-val="{{ true }}"><span class="n">{{ none }}</span></sc-if></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span>안 읽음</span><sc-if value="{{ unreadOn }}" hint-placeholder-val="{{ true }}"><span class="n">{{ unread }}</span></sc-if></a>
           </div>
           <div class="q-side-label">사이트</div>
           <div class="q-side-group">
             <a class="q-nav-item" href="ConsoleInbox.dc.html" aria-current="page"><span class="q-fav all" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg></span><span>전체 사이트</span></a>
-            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/0246f80620eddfd9d7343d27704d7ba2" alt="" width="16" height="16"></span><span>proofer.tech</span><span class="n">9</span></a>
-            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/102fd12e50a6bf8c800624c1e69b8106" alt="" width="16" height="16"></span><span>hravengers.co.kr</span><span class="n">2</span></a>
-            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/6975af3ad232edbcff9870dbdcfe87c4" alt="" width="16" height="16"></span><span>pofol.works</span><span class="n">1</span></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/0246f80620eddfd9d7343d27704d7ba2" alt="" width="16" height="16"></span><span>proofer.tech</span><sc-if value="{{ sitesOn }}" hint-placeholder-val="{{ true }}"><span class="n">9</span></sc-if></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/102fd12e50a6bf8c800624c1e69b8106" alt="" width="16" height="16"></span><span>hravengers.co.kr</span><sc-if value="{{ sitesOn }}" hint-placeholder-val="{{ true }}"><span class="n">2</span></sc-if></a>
+            <a class="q-nav-item" href="ConsoleInbox.dc.html"><span class="q-fav" aria-hidden="true"><img src="/_blob/6975af3ad232edbcff9870dbdcfe87c4" alt="" width="16" height="16"></span><span>pofol.works</span><sc-if value="{{ sitesOn }}" hint-placeholder-val="{{ true }}"><span class="n">1</span></sc-if></a>
           </div>
           </div>
         </aside>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":240,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"mine":{"editor":"number","default":3},"all":{"editor":"number","default":12},"none":{"editor":"number","default":4},"unread":{"editor":"number","default":2},"siteCounts":{"editor":"boolean","default":true},"$preview":{"width":240,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
-    return {};
+    const n = (k, d) => { const v = this.props[k]; return v === undefined || v === null ? d : Number(v); };
+    const mine = n('mine', 3), all = n('all', 12), none = n('none', 4), unread = n('unread', 2);
+    return { mine, all, none, unread, mineOn: mine > 0, allOn: all > 0, noneOn: none > 0, unreadOn: unread > 0, sitesOn: this.props.siteCounts ?? true };
   }
 }
 </script>
