@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { webhookAddBlocked } from "@/lib/notify/webhook-admin";
 import { requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
 import { visibleSites } from "@/lib/settings/sites";
@@ -11,5 +12,6 @@ export default async function NewWebhook({ params }: { params: Promise<{ ws: str
   const ctx = await requireAccount(ws, `/console/${ws}/settings/sites/${site}/notifications/webhooks/new`);
   const s = (await visibleSites(ctx)).find((x) => x.key === site);
   if (!s || !(await canSite(ctx, "notification.adapter.manage", s.id))) notFound();
+  if (await webhookAddBlocked(ctx.workspace.id)) redirect(`/console/${ws}/settings/sites/${site}/notifications?lock=webhook`);
   return <WebhookForm locale={ctx.locale} ws={ws} site={site} siteId={s.id} id={null} initial={NEW_STATE} deliveries={[]} />;
 }

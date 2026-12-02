@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>권한 수정 · 콘솔 설정 API 토큰</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qc{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--on:#FFFFFF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--strong:#CDD6FF;--inp:#8A90A2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;--dg:#B42318;--dgs:#FDECEB;--dgf:#D92D20;--memo:#9A6400;--memos:#FFF3E0;--pop:0 18px 50px -22px rgba(20,30,80,.34);
+  position:relative;box-sizing:border-box;display:flex;flex-wrap:wrap;background:var(--page);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.qc *{box-sizing:border-box}
+.qc :where(a){color:inherit;text-decoration:none}
+.qc h1,.qc h2,.qc h3{margin:0;font-weight:700;letter-spacing:-0.02em}
+.qc p{margin:0}
+.qc :where(button,input,textarea,select){font:inherit;color:inherit}
+.qc .num{font-variant-numeric:tabular-nums}
+.qc .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.rail{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.rlogo{display:grid;place-items:center;width:32px;height:32px;margin-bottom:10px;border-radius:8px;background:var(--p);color:var(--on);font-weight:700}
+.ri{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;color:var(--sub)}
+.ri:hover{background:var(--soft);color:var(--ink)}
+.ri[aria-current="page"]{background:var(--ps);color:var(--ph)}
+.ri svg{width:20px;height:20px}
+.rsp{flex:1}
+.av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--ps);color:var(--ph);font-size:13px;font-weight:400;line-height:1}
+.av.sm{width:28px;height:28px;font-size:11px}
+.av.muted{background:var(--soft);color:var(--sub)}
+.main{flex:999 1 600px;min-width:0;padding:8px 8px 8px 0;display:flex}
+.shell{flex:1;display:flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.side{flex:0 0 216px;padding:16px 10px;background:var(--soft);border-right:1px solid var(--line)}
+.side h2{padding:4px 10px 12px;font-size:17px}
+.sgrp{display:flex;flex-direction:column;gap:2px}
+.slbl{padding:18px 12px 6px;font-size:12px;font-weight:400;color:var(--sub)}
+.ni{display:flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;color:var(--sub)}
+.ni:hover{background:#fff;color:var(--ink)}
+.ni[aria-current="page"]{background:var(--ps);color:var(--ph);font-weight:400}
+.content{flex:999 1 480px;min-width:0;padding:32px 40px 64px}
+.wrap{max-width:960px;display:flex;flex-direction:column}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:24px}
+.head h1{font-size:24px}
+.sec{display:flex;flex-direction:column;gap:16px;padding:24px 0;border-top:1px solid var(--line)}
+.sec.first{border-top:0;padding-top:0}
+.sec>h2,.sech h2{font-size:15px}
+.sech{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.frow{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:16px}
+.frow.top{align-items:start}
+.frow.top>.lbl{padding-top:9px}
+.frow>.lbl{color:var(--sub)}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0}
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.input{width:100%;height:40px;padding:0 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px}
+.input:focus-visible,.ta:focus-visible{outline:none;border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.input.sm{height:36px}
+.input::placeholder,.ta::placeholder{color:var(--sub);opacity:1}
+.input.mono,.ta.mono,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px}
+.input.live{border-color:var(--p);background:var(--ps);color:var(--ph);font-weight:400}
+select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6172' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
+.ta{display:block;width:100%;min-height:88px;padding:10px 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px;line-height:1.6;resize:vertical}
+.code{display:block;margin:0;padding:12px 14px;white-space:pre-wrap;word-break:break-all;background:var(--soft);border:1px solid var(--line);border-radius:8px;line-height:1.6}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--p);color:var(--on);font-size:14px;font-weight:400;white-space:nowrap;cursor:pointer}
+.btn:hover{background:var(--ph)}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.outline{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--inp)}
+.btn.outline:hover,.btn.ghost:hover{background:var(--soft)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.danger{background:transparent;color:var(--dg)}
+.btn.danger:hover{background:var(--dgs)}
+.btn.xs{height:30px;padding:0 10px;font-size:13.5px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:400;white-space:nowrap;background:var(--soft);color:var(--sub)}
+.chip.brand{background:var(--ps);color:var(--ph)}
+.chip.ok{background:var(--oks);color:var(--ok)}
+.chip.memo{background:var(--memos);color:var(--memo)}
+.chip.dg{background:var(--dgs);color:var(--dg)}
+.chip.dot::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.chip svg{width:12px;height:12px}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.check input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--p);cursor:pointer}
+.check.off{color:var(--sub)}
+.muted{color:var(--sub);font-size:13.5px}
+.none{color:var(--sub)}
+.qc .link{color:var(--p);font-size:13.5px}
+.qc .link:hover{text-decoration:underline;text-underline-offset:3px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.actions .end{margin-left:auto}
+.bar{padding-top:24px;border-top:1px solid var(--line)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th{padding:12px 16px;border-bottom:1px solid var(--line);font-size:12px;font-weight:400;color:var(--sub);text-align:left;white-space:nowrap}
+.tb td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tb tbody tr:last-child td{border-bottom:0}
+.tb tbody tr:hover{background:var(--soft)}
+.tb .r{text-align:right}
+.tb tr.dim td{opacity:.5}
+.tabs{display:flex;align-items:stretch;gap:20px;border-bottom:1px solid var(--line)}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 2px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--sub);white-space:nowrap;cursor:pointer}
+.tab[aria-selected="true"]{border-bottom-color:var(--p);color:var(--ink);font-weight:400}
+.split{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.glist{flex:0 0 240px;display:flex;flex-direction:column;gap:2px}
+.gi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:8px}
+.gi:hover{background:var(--soft)}
+.gi[aria-current="true"]{background:var(--ps)}
+.gi b{display:flex;align-items:center;gap:8px;font-size:14px}
+.gi small{font-size:12px;color:var(--sub)}
+.fav{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--sub);font-size:11px;font-weight:400;line-height:1}
+.details>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-weight:400}
+.details>summary::-webkit-details-marker{display:none}
+.details>summary svg{width:16px;height:16px}
+.note{padding:12px 16px;border-radius:8px;background:var(--soft);font-size:13.5px}
+.note.warn{background:var(--memos)}
+.pop{position:absolute;z-index:5;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--pop);display:flex;flex-direction:column;gap:4px}
+.plist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px}
+.prow{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:start;margin:0;padding:10px 16px;border:0;border-top:1px solid var(--line);min-width:0}
+.prow:first-child{border-top:0}
+.plbl{padding-top:5px;font-weight:400;white-space:nowrap}
+.flbl{color:var(--sub)}
+.tb .nw{white-space:nowrap}
+.plbl .num{font-weight:400;color:var(--sub);font-size:13px;margin-left:4px}
+.kc{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12px;color:var(--sub)}
+.tipw{position:relative}
+.tip{position:absolute;left:0;bottom:calc(100% + 8px);z-index:6;width:max-content;max-width:260px;padding:8px 10px;border-radius:8px;background:#0B1020;color:#fff;font-size:12.5px;line-height:1.5;font-weight:400;white-space:normal;pointer-events:none;opacity:0;transform:translateY(2px);transition:opacity .12s,transform .12s}
+.tip::after{content:"";position:absolute;left:14px;top:100%;border:5px solid transparent;border-top-color:#0B1020}
+.tipw:hover>.tip,.tipw:focus-within>.tip,.tipw.tip-open>.tip{opacity:1;transform:none}
+.av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
+@media (max-width:767px){.rdoc{display:none!important}}
+.qc{position:relative}
+.scrim{position:absolute;inset:0;z-index:40;background:rgba(11,16,32,.4)}
+.dlg{position:absolute;z-index:41;left:50%;top:120px;transform:translateX(-50%);width:min(760px,calc(100% - 32px));display:flex;flex-direction:column;gap:18px;padding:24px 28px;border-radius:16px;background:#fff;box-shadow:0 18px 50px -22px rgba(20,30,80,.34),inset 0 0 0 1px var(--line)}
+.dlg-head{display:flex;align-items:flex-start;gap:8px}
+.dlg-head h2{flex:1;margin:0;font-size:20px;line-height:1.4;font-weight:700;letter-spacing:-0.02em}
+.dlg-head .muted{display:block;margin-top:2px;font-weight:400;letter-spacing:0}
+.dlg-x{display:grid;place-items:center;width:32px;height:32px;margin:-4px -8px 0 0;border:0;border-radius:8px;background:none;color:var(--sub);cursor:pointer}
+.dlg-x:hover{background:var(--soft)}
+.dlg .info{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--ps);color:#2B40B8;font-size:13.5px;line-height:1.6}
+.dlg .info svg{flex:none;width:16px;height:16px;margin-top:3px}
+.dlg-foot{display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.dlg-foot .muted{margin-right:auto}
+</style>
+</helmet>
+<div class="qc" style="min-height: 1290px;">
+  <dc-import name="CmpConsoleRail" current="settings" hint-size="64px,100%"></dc-import>
+  <div class="main">
+    <div class="shell" style="min-height: 1274px;">
+      <dc-import name="CmpSettingsSide" current="tokens" hint-size="216px,100%"></dc-import>
+      <main class="content">
+        <div class="wrap">
+          <header class="head"><h1>API 토큰</h1></header>
+          <section class="sec">
+            <div class="sech"><h2>MCP 연결</h2><button type="button" class="btn outline xs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>명령 복사</button></div>
+            <code class="code">claude mcp add --transport http quiry https://quiry.vercel.app/api/mcp --header "Authorization: Bearer &lt;토큰&gt;"</code>
+          </section>
+          <section class="sec">
+            <h2>새 토큰</h2>
+            <label class="frow"><span class="lbl">이름</span><input class="input" value="Claude MCP" maxlength="60" style="max-width: 400px;"></label>
+            <div class="field"><span class="flbl">권한</span>
+              <div class="plist">
+                <fieldset class="prow"><legend class="sr">문의</legend><span class="plbl" aria-hidden="true">문의 <span class="num">2/7</span></span><span class="ctl" style="gap: 2px 20px;"><label class="check tipw tip-open"><input type="checkbox" checked aria-describedby="tip-conversation-read-all"> 모든 문의 보기<span class="tip" role="tooltip" id="tip-conversation-read-all">담당자와 상관없이 모든 문의와 대화를 볼 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-conversation-read-assigned"> 내 담당 문의 보기<span class="tip" role="tooltip" id="tip-conversation-read-assigned">내가 담당자인 문의만 볼 수 있어요</span></label><label class="check tipw"><input type="checkbox" checked aria-describedby="tip-conversation-reply"> 고객에게 답장<span class="tip" role="tooltip" id="tip-conversation-reply">고객에게 답장을 보낼 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-conversation-note"> 내부 메모 쓰기<span class="tip" role="tooltip" id="tip-conversation-note">고객에게 보이지 않는 내부 메모를 남길 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-conversation-assign"> 담당자 지정<span class="tip" role="tooltip" id="tip-conversation-assign">문의의 담당자를 정하거나 바꿀 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-conversation-status"> 문의 상태 바꾸기<span class="tip" role="tooltip" id="tip-conversation-status">문의를 보류, 종료하거나 다시 열 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-conversation-delete"> 문의 삭제<span class="tip" role="tooltip" id="tip-conversation-delete">문의와 대화 기록을 지울 수 있어요. 되돌릴 수 없어요</span></label></span></fieldset>
+                <fieldset class="prow"><legend class="sr">고객</legend><span class="plbl" aria-hidden="true">고객 <span class="num">1/6</span></span><span class="ctl" style="gap: 2px 20px;"><label class="check tipw"><input type="checkbox" checked aria-describedby="tip-contact-read"> 고객 보기<span class="tip" role="tooltip" id="tip-contact-read">고객 목록과 고객 상세를 볼 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-contact-pii-read"> 연락처 전체 보기<span class="tip" role="tooltip" id="tip-contact-pii-read">고객의 이메일과 휴대폰 번호를 볼 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-contact-edit"> 고객 정보 수정<span class="tip" role="tooltip" id="tip-contact-edit">고객 이름과 메모를 고칠 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-contact-merge"> 고객 합치기<span class="tip" role="tooltip" id="tip-contact-merge">같은 사람의 고객 기록을 하나로 합칠 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-contact-export"> 고객 내보내기<span class="tip" role="tooltip" id="tip-contact-export">고객 목록을 파일로 내려받을 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-contact-delete"> 고객 삭제<span class="tip" role="tooltip" id="tip-contact-delete">고객과 그 고객의 문의를 지울 수 있어요. 되돌릴 수 없어요</span></label></span></fieldset>
+                <fieldset class="prow"><legend class="sr">위젯</legend><span class="plbl" aria-hidden="true">위젯 <span class="num">0/2</span></span><span class="ctl" style="gap: 2px 20px;"><label class="check tipw"><input type="checkbox"None aria-describedby="tip-widget-read"> 위젯 설정 보기<span class="tip" role="tooltip" id="tip-widget-read">위젯 설정과 설치 코드를 볼 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-widget-manage"> 위젯 관리<span class="tip" role="tooltip" id="tip-widget-manage">위젯을 만들고 허용 주소와 설정을 바꿀 수 있어요</span></label></span></fieldset>
+                <fieldset class="prow"><legend class="sr">테마</legend><span class="plbl" aria-hidden="true">테마 <span class="num">0/1</span></span><span class="ctl" style="gap: 2px 20px;"><label class="check tipw"><input type="checkbox"None aria-describedby="tip-theme-manage"> 테마 수정<span class="tip" role="tooltip" id="tip-theme-manage">위젯의 색, 로고, 위치를 바꿀 수 있어요</span></label></span></fieldset>
+                <fieldset class="prow"><legend class="sr">알림</legend><span class="plbl" aria-hidden="true">알림 <span class="num">0/3</span></span><span class="ctl" style="gap: 2px 20px;"><label class="check tipw"><input type="checkbox"None aria-describedby="tip-notification-subscribe-self"> 내 알림 설정<span class="tip" role="tooltip" id="tip-notification-subscribe-self">내가 받을 이메일, 브라우저 알림을 정할 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-notification-rule-manage"> 알림 규칙 관리<span class="tip" role="tooltip" id="tip-notification-rule-manage">워크스페이스의 알림 기본값을 바꿀 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-notification-adapter-manage"> 알림 채널 관리<span class="tip" role="tooltip" id="tip-notification-adapter-manage">보내는 알림을 켜고 끄고 웹훅을 관리할 수 있어요</span></label></span></fieldset>
+                <fieldset class="prow"><legend class="sr">멤버</legend><span class="plbl" aria-hidden="true">멤버 <span class="num">0/5</span></span><span class="ctl" style="gap: 2px 20px;"><label class="check tipw"><input type="checkbox"None aria-describedby="tip-member-read"> 멤버 보기<span class="tip" role="tooltip" id="tip-member-read">멤버 목록을 볼 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-member-invite"> 멤버 초대<span class="tip" role="tooltip" id="tip-member-invite">이메일로 멤버를 초대할 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-member-remove"> 멤버 내보내기<span class="tip" role="tooltip" id="tip-member-remove">멤버를 워크스페이스에서 내보낼 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-permission-group-manage"> 권한 그룹 관리<span class="tip" role="tooltip" id="tip-permission-group-manage">권한 그룹을 만들고 그룹의 권한을 바꿀 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-permission-group-assign"> 멤버 권한 지정<span class="tip" role="tooltip" id="tip-permission-group-assign">멤버에게 권한 그룹을 주거나 뺄 수 있어요</span></label></span></fieldset>
+                <fieldset class="prow"><legend class="sr">워크스페이스</legend><span class="plbl" aria-hidden="true">워크스페이스 <span class="num">0/4</span></span><span class="ctl" style="gap: 2px 20px;"><label class="check tipw"><input type="checkbox"None aria-describedby="tip-workspace-settings"> 워크스페이스 설정<span class="tip" role="tooltip" id="tip-workspace-settings">워크스페이스 이름, 로고, 운영 시간을 바꿀 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-api-token-manage"> API 토큰 관리<span class="tip" role="tooltip" id="tip-api-token-manage">API 토큰을 만들고 지울 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-audit-read"> 활동 기록 보기<span class="tip" role="tooltip" id="tip-audit-read">누가 언제 무엇을 바꿨는지 활동 기록을 볼 수 있어요</span></label><label class="check tipw"><input type="checkbox"None aria-describedby="tip-workspace-delete"> 워크스페이스 삭제<span class="tip" role="tooltip" id="tip-workspace-delete">워크스페이스와 모든 데이터를 지울 수 있어요. 되돌릴 수 없어요</span></label></span></fieldset>
+              </div>
+            </div>
+            <div class="actions"><button type="button" class="btn">토큰 만들기</button><span class="muted num">28개 중 3개</span></div>
+          </section>
+          <section class="sec">
+            <h2>토큰 목록</h2>
+            <div class="tw">
+              <table class="tb" style="min-width: 640px;">
+                <thead><tr><th>이름</th><th>권한</th><th>마지막 사용</th><th><span class="sr">동작</span></th></tr></thead>
+                <tbody>
+                  <tr><td><b>Claude MCP</b><br><span class="muted num nw">jiwon@proofer.tech · 2026. 11. 20.</span><br><span class="chip brand" style="margin-top: 4px;">Claude 연결 1개</span></td><td><span class="muted">3개</span> <code class="kc">conversation.read.all, conversation.reply 외</code></td><td class="muted num nw">2026. 11. 28. 오후 2:14</td><td class="r"><span style="display: inline-flex; gap: 4px;"><button type="button" class="btn outline xs">권한 수정</button><button type="button" class="btn danger xs">폐기</button></span></td></tr>
+                  <tr><td><b>견적 시트 연동</b><br><span class="muted num nw">hansol@proofer.tech · 2026. 11. 12.</span></td><td><span class="muted">2개</span> <code class="kc">conversation.read.all, contact.read</code></td><td class="muted num">없음</td><td class="r"><span style="display: inline-flex; gap: 4px;"><button type="button" class="btn outline xs">권한 수정</button><button type="button" class="btn danger xs">폐기</button></span></td></tr>
+                  <tr class="dim"><td><b>Slack 봇</b><br><span class="muted num nw">hansol@proofer.tech · 2026. 11. 3.</span></td><td><span class="muted">5개</span> <code class="kc">conversation.read.all, conversation.reply 외</code></td><td class="muted num nw">2026. 11. 10. 오전 9:02</td><td class="r"><span class="chip dot">폐기됨</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="scrim" aria-hidden="true"></div>
+  <section class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+    <header class="dlg-head"><h2 id="dlg-title">권한 수정<span class="muted">Claude MCP · jiwon@proofer.tech</span></h2><button type="button" class="dlg-x" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+    <div class="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>저장하면 이 토큰과, 이 토큰으로 연결한 Claude 1개에 바로 반영돼요. 내가 가진 권한까지만 고를 수 있어요.</span></div>
+    <div class="plist">
+      <fieldset class="prow"><legend class="sr">문의</legend><span class="plbl" aria-hidden="true">문의 <span class="num">4/7</span></span><span class="ctl" style="gap: 2px 20px;"><label class="check tipw"><input type="checkbox" checked aria-describedby="e-tip-conversation-read-all"> 모든 문의 보기<span class="tip" role="tooltip" id="e-tip-conversation-read-all">담당자와 상관없이 모든 문의와 대화를 볼 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-conversation-read-assigned"> 내 담당 문의 보기<span class="tip" role="tooltip" id="e-tip-conversation-read-assigned">내가 담당자인 문의만 볼 수 있어요</span></label><label class="check tipw"><input type="checkbox" checked aria-describedby="e-tip-conversation-reply"> 고객에게 답장<span class="tip" role="tooltip" id="e-tip-conversation-reply">고객에게 답장을 보낼 수 있어요</span></label><label class="check tipw"><input type="checkbox" checked aria-describedby="e-tip-conversation-note"> 내부 메모 쓰기<span class="tip" role="tooltip" id="e-tip-conversation-note">고객에게 보이지 않는 내부 메모를 남길 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-conversation-assign"> 담당자 지정<span class="tip" role="tooltip" id="e-tip-conversation-assign">문의의 담당자를 정하거나 바꿀 수 있어요</span></label><label class="check tipw"><input type="checkbox" checked aria-describedby="e-tip-conversation-status"> 문의 상태 바꾸기<span class="tip" role="tooltip" id="e-tip-conversation-status">문의를 보류, 종료하거나 다시 열 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-conversation-delete"> 문의 삭제<span class="tip" role="tooltip" id="e-tip-conversation-delete">문의와 대화 기록을 지울 수 있어요. 되돌릴 수 없어요</span></label></span></fieldset>
+      <fieldset class="prow"><legend class="sr">고객</legend><span class="plbl" aria-hidden="true">고객 <span class="num">2/6</span></span><span class="ctl" style="gap: 2px 20px;"><label class="check tipw"><input type="checkbox" checked aria-describedby="e-tip-contact-read"> 고객 보기<span class="tip" role="tooltip" id="e-tip-contact-read">고객 목록과 고객 상세를 볼 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-contact-pii-read"> 연락처 전체 보기<span class="tip" role="tooltip" id="e-tip-contact-pii-read">고객의 이메일과 휴대폰 번호를 볼 수 있어요</span></label><label class="check tipw"><input type="checkbox" checked aria-describedby="e-tip-contact-edit"> 고객 정보 수정<span class="tip" role="tooltip" id="e-tip-contact-edit">고객 이름과 메모를 고칠 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-contact-merge"> 고객 합치기<span class="tip" role="tooltip" id="e-tip-contact-merge">같은 사람의 고객 기록을 하나로 합칠 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-contact-export"> 고객 내보내기<span class="tip" role="tooltip" id="e-tip-contact-export">고객 목록을 파일로 내려받을 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-contact-delete"> 고객 삭제<span class="tip" role="tooltip" id="e-tip-contact-delete">고객과 그 고객의 문의를 지울 수 있어요. 되돌릴 수 없어요</span></label></span></fieldset>
+      <fieldset class="prow"><legend class="sr">위젯</legend><span class="plbl" aria-hidden="true">위젯 <span class="num">0/2</span></span><span class="ctl" style="gap: 2px 20px;"><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-widget-read"> 위젯 설정 보기<span class="tip" role="tooltip" id="e-tip-widget-read">위젯 설정과 설치 코드를 볼 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-widget-manage"> 위젯 관리<span class="tip" role="tooltip" id="e-tip-widget-manage">위젯을 만들고 허용 주소와 설정을 바꿀 수 있어요</span></label></span></fieldset>
+      <fieldset class="prow"><legend class="sr">테마</legend><span class="plbl" aria-hidden="true">테마 <span class="num">0/1</span></span><span class="ctl" style="gap: 2px 20px;"><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-theme-manage"> 테마 수정<span class="tip" role="tooltip" id="e-tip-theme-manage">위젯의 색, 로고, 위치를 바꿀 수 있어요</span></label></span></fieldset>
+      <fieldset class="prow"><legend class="sr">알림</legend><span class="plbl" aria-hidden="true">알림 <span class="num">0/3</span></span><span class="ctl" style="gap: 2px 20px;"><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-notification-subscribe-self"> 내 알림 설정<span class="tip" role="tooltip" id="e-tip-notification-subscribe-self">내가 받을 이메일, 브라우저 알림을 정할 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-notification-rule-manage"> 알림 규칙 관리<span class="tip" role="tooltip" id="e-tip-notification-rule-manage">워크스페이스의 알림 기본값을 바꿀 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-notification-adapter-manage"> 알림 채널 관리<span class="tip" role="tooltip" id="e-tip-notification-adapter-manage">보내는 알림을 켜고 끄고 웹훅을 관리할 수 있어요</span></label></span></fieldset>
+      <fieldset class="prow"><legend class="sr">멤버</legend><span class="plbl" aria-hidden="true">멤버 <span class="num">0/5</span></span><span class="ctl" style="gap: 2px 20px;"><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-member-read"> 멤버 보기<span class="tip" role="tooltip" id="e-tip-member-read">멤버 목록을 볼 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-member-invite"> 멤버 초대<span class="tip" role="tooltip" id="e-tip-member-invite">이메일로 멤버를 초대할 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-member-remove"> 멤버 내보내기<span class="tip" role="tooltip" id="e-tip-member-remove">멤버를 워크스페이스에서 내보낼 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-permission-group-manage"> 권한 그룹 관리<span class="tip" role="tooltip" id="e-tip-permission-group-manage">권한 그룹을 만들고 그룹의 권한을 바꿀 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-permission-group-assign"> 멤버 권한 지정<span class="tip" role="tooltip" id="e-tip-permission-group-assign">멤버에게 권한 그룹을 주거나 뺄 수 있어요</span></label></span></fieldset>
+      <fieldset class="prow"><legend class="sr">워크스페이스</legend><span class="plbl" aria-hidden="true">워크스페이스 <span class="num">0/4</span></span><span class="ctl" style="gap: 2px 20px;"><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-workspace-settings"> 워크스페이스 설정<span class="tip" role="tooltip" id="e-tip-workspace-settings">워크스페이스 이름, 로고, 운영 시간을 바꿀 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-api-token-manage"> API 토큰 관리<span class="tip" role="tooltip" id="e-tip-api-token-manage">API 토큰을 만들고 지울 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-audit-read"> 활동 기록 보기<span class="tip" role="tooltip" id="e-tip-audit-read">누가 언제 무엇을 바꿨는지 활동 기록을 볼 수 있어요</span></label><label class="check tipw"><input type="checkbox" aria-describedby="e-tip-workspace-delete"> 워크스페이스 삭제<span class="tip" role="tooltip" id="e-tip-workspace-delete">워크스페이스와 모든 데이터를 지울 수 있어요. 되돌릴 수 없어요</span></label></span></fieldset>
+    </div>
+    <footer class="dlg-foot"><span class="muted num">6개 고름</span><button type="button" class="btn ghost">취소</button><button type="button" class="btn">저장</button></footer>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1290}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

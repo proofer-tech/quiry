@@ -151,7 +151,7 @@ export default function WebhookForm({ ws, site, siteId, id, initial, deliveries:
     setBusy(true); setErr("");
     const r = await saveWebhookConfig(ws, id, s.name, payload(s), siteId);
     setBusy(false);
-    if (!r.ok) { setErr(r.error); return; }
+    if (!r.ok) { if (r.error === "webhook_limit") router.replace(`${back}?lock=webhook`); else setErr(r.error); return; }
     router.push(back);
     router.refresh();
   };
@@ -159,7 +159,7 @@ export default function WebhookForm({ ws, site, siteId, id, initial, deliveries:
     if (!id) return;
     setBusy(true); setErr(""); setResult(null);
     const sv = await saveWebhookConfig(ws, id, s.name, payload(s), siteId);
-    if (!sv.ok) { setBusy(false); setErr(sv.error); return; }
+    if (!sv.ok) { setBusy(false); if (sv.error === "webhook_limit") router.replace(`${back}?lock=webhook`); else setErr(sv.error); return; }
     const r = await testWebhookConfig(ws, id);
     setBusy(false);
     if (!r.ok) setResult({ ok: false, text: r.error === "invalid_json" ? t(L, "settings.webhook.testInvalidJson") : t(L, "settings.webhook.testFailed") });

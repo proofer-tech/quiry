@@ -4,6 +4,7 @@ import { db, must } from "../db";
 import { newWebhookSecret, OPERATOR_TYPES, mySubscriptions } from "../notify/subscriptions";
 import { isHttpsUrl, saveMyEmailSubscription, saveRuleSettings, sendMyTest, typesOnly } from "../notify/self-service";
 import * as W from "../notify/webhook-admin";
+import { isWebhookLimit } from "../notify/webhook-admin";
 import { readSettings } from "../notify/core";
 import { accountSiteIds } from "../site-scope";
 import { t as tr } from "../i18n";
@@ -29,6 +30,9 @@ async function newSiteOk(t: Tok, siteId: string | null) {
   return (await canSiteMcp(t, ADAPTER, siteId)) ? null : denied(ADAPTER);
 }
 
+// Free 웹훅 1개 한도. 안내 문구는 콘솔 안내 창 설명과 같은 뜻이다
+const limitRes = () => json({ ok: false, error: "webhook_limit", message: tr("en", "limit.webhook.body") });
+
 const webhookConfig = z.record(z.string(), z.unknown()).describe(T("mcp.webhook.param.config"));
 
 export function registerNotifications(server: Srv) {
@@ -38,12 +42,12 @@ export function registerNotifications(server: Srv) {
   tool("list_notification_settings", "listNotificationSettings", {}, async (_a, t) => {
     if (![RULE, ADAPTER, SELF].some((k) => t.keys.has(k))) return denied(RULE);
     const ctx = await mcpCtx(t);
-    const channels = must(await db().from("channel_adapters").select("id,kind,name,audience,enabled,widget_id,config").eq("workspace_id", t.workspaceId).order("created_at")) as { kind: string; config: Record<string, unknown> }[];
+    const channels = must(await db().from("channel_adapters").select("id,kind,name,audience,enabled,widget_id,config,plan_disabled_at").eq("workspace_id", t.workspaceId).order("created_at")) as { kind: string; config: Record<string, unknown>; plan_disabled_at: string | null }[];
     const mine = t.keys.has(SELF) ? await mySubscriptions(t.workspaceId, t.accountId) : [];
     return json({
       rules: readSettings(ctx.workspace.settings), types: TYPES,
       // 시크릿은 보여 주지 않는다(reveal_webhook_secret 만 연다)
-      channels: channels.map((c) => ({ ...c, config: c.kind === "webhook" ? { url: c.config.url } : undefined })),
+      channels: channels.map(({ plan_disabled_at, ...c }) => ({ ...c, config: c.kind === "webhook" ? { url: c.config.url } : undefined, ...(c.kind === "webhook" ? { plan_disabled: plan_disabled_at !== null } : {}) })),
       my_subscriptions: mine,
     });
   });
@@ -63,7 +67,8 @@ export function registerNotifications(server: Srv) {
     if (no) return no;
     const g = await adapterFor(t, a.id);
     if (g.res) return g.res;
-    must(await db().from("channel_adapters").update({ enabled: a.enabled }).eq("id", a.id).eq("workspace_id", t.workspaceId).select("id"));
+    try { must(await db().from("channel_adapters").update({ enabled: a.enabled }).eq("id", a.id).eq("workspace_id", t.workspaceId).select("id")); }
+    catch (e) { if (isWebhookLimit(e)) return limitRes(); throw e; }
     return json({ ok: true });
   });
 
@@ -73,8 +78,9 @@ export function registerNotifications(server: Srv) {
     const url = a.url.trim();
     if (!isHttpsUrl(url)) return json({ ok: false, error: tr("en", "webhook.error.httpsOnly") });
     const name = (a.name ?? "").trim().slice(0, 60) || tr("en", "notify.adapter.webhook");
-    const row = must(await db().from("channel_adapters").insert({ workspace_id: t.workspaceId, kind: "webhook", name, audience: "operator", config: { url, secret: newWebhookSecret() }, widget_id: a.site_id }).select("id").single()) as { id: string };
-    return json({ ok: true, id: row.id });
+    const ins = await db().from("channel_adapters").insert({ workspace_id: t.workspaceId, kind: "webhook", name, audience: "operator", config: { url, secret: newWebhookSecret() }, widget_id: a.site_id }).select("id").single();
+    if (ins.error && isWebhookLimit(Object.assign(new Error(ins.error.message), { code: ins.error.code }))) return limitRes();
+    return json({ ok: true, id: (must(ins) as { id: string }).id });
   });
 
   tool("update_webhook_url", "updateWebhookUrl", { id: z.string().uuid(), url: z.string() }, async (a, t) => {
@@ -94,7 +100,8 @@ export function registerNotifications(server: Srv) {
     if (no) return no;
     const g = a.id ? await adapterFor(t, a.id, "webhook") : { res: await newSiteOk(t, a.site_id) };
     if (g.res) return g.res;
-    return json(await W.saveWebhook(t.workspaceId, a.id, a.name, a.config, "en", a.id ? null : a.site_id));
+    const r = await W.saveWebhook(t.workspaceId, a.id, a.name, a.config, "en", a.id ? null : a.site_id);
+    return r.ok === false && r.error === "webhook_limit" ? limitRes() : json(r);
   });
 
   tool("delete_webhook", "deleteWebhook", { id: z.string().uuid() }, async (a, t) => {

@@ -232,7 +232,7 @@ export default async function Home() {
               <span className="nm">{T("pricing.free.name")}</span>
               <span className="pr num">{T("pricing.free.price")}</span>
               <span className="for">{T("pricing.free.for")}</span>
-              <ul>{[1, 2, 3, 4, 5].map((i) => <li key={i}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>{T(`pricing.free.i${i}`)}</li>)}</ul>
+              <ul>{[1, 2, 3, 4, 5, 6].map((i) => <li key={i}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>{T(`pricing.free.i${i}`)}</li>)}</ul>
               <CtaLink cta="start_free" spot="landing-pricing" className="btn line" href="/login">{T("pricing.free.cta")}</CtaLink>
             </article>
             <article className="plan pro">
