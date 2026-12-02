@@ -17,7 +17,7 @@ If you log in without an invite, the **Get started with quiry** screen opens.
 3. Send the sentence you see to your coding AI as it is. To add it yourself, choose **Paste code**. When the widget shows up on your site, the screen changes to **The widget is live**.
 4. Select **Go to inbox**. You can add the widget later.
 
-Free includes 1 workspace you created and up to 1,000 customer contacts. Workspaces you were invited to do not count. If you need more, select **Learn about Partner** on the **Choose a workspace** screen.
+Free includes 1 workspace you created, up to 1,000 customer contacts, and 1 webhook. Workspaces you were invited to do not count. If you need more, select **Learn about Partner** on the **Choose a workspace** screen.
 
 ## Log in
 

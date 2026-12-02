@@ -4,6 +4,7 @@ import { settingsCtx } from "@/lib/settings";
 import { canSite } from "@/lib/site-scope";
 import { t, type Locale } from "@/lib/i18n";
 import AdapterSwitch from "@/components/console/AdapterSwitch";
+import PartnerDialog from "@/components/console/PartnerDialog";
 import { removeWsWebhook, saveWsNotify } from "./actions";
 import { MailForm, TimingForm } from "../sites/[site]/notifications/NotifyForms";
 
@@ -19,8 +20,9 @@ const adapterName = (L: Locale, name: string) => { const k = SEEDED.get(name); r
 type Adapter = { id: string; name: string; kind: string; audience: string; enabled: boolean; widget_id: string | null };
 
 // 워크스페이스 > 알림: 모든 사이트의 기본값(알림 간격, 알림 메일)과 모든 사이트에 보내는 알림. 권한이 없으면 읽기만 한다.
-export default async function WsNotifications({ params }: { params: Promise<{ ws: string }> }) {
+export default async function WsNotifications({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ lock?: string }> }) {
   const { ws } = await params;
+  const { lock } = await searchParams;
   const ctx = await settingsCtx(ws, undefined, "settings/notifications");
   const L = ctx.locale;
   const canRules = ctx.can("workspace.settings"), canAdapters = await canSite(ctx, "notification.adapter.manage", null);
@@ -61,6 +63,7 @@ export default async function WsNotifications({ params }: { params: Promise<{ ws
         {canAdapters && <div className="q-actions"><Link className="q-btn outline" href={`/console/${ws}/settings/notifications/webhooks/new`}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{t(L, "settings.notifications.addWebhookAll")}</Link></div>}
       </section>
       <MailForm key="m" ws={ws} siteId="" fromName={w.mail_from_name ?? ""} replyTo={w.mail_reply_to ?? ""} manage={canRules} locale={L} action={save} />
+      {lock === "webhook" && <PartnerDialog locale={L} kind="webhook" closeHref={`/console/${ws}/settings/notifications`} />}
     </>
   );
 }

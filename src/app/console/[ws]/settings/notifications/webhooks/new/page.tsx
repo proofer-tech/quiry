@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { webhookAddBlocked } from "@/lib/notify/webhook-admin";
 import { requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
 import WebhookForm, { NEW_STATE } from "../WebhookForm";
@@ -10,5 +11,6 @@ export default async function NewWebhook({ params }: { params: Promise<{ ws: str
   const { ws } = await params;
   const ctx = await requireAccount(ws, `/console/${ws}/settings/notifications/webhooks/new`);
   if (!(await canSite(ctx, "notification.adapter.manage", null))) notFound();
+  if (await webhookAddBlocked(ctx.workspace.id)) redirect(`/console/${ws}/settings/notifications?lock=webhook`); // Free 한도: 편집 화면 대신 안내 창
   return <WebhookForm locale={ctx.locale} ws={ws} site={null} siteId={null} id={null} initial={NEW_STATE} deliveries={[]} />;
 }

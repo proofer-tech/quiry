@@ -6,6 +6,7 @@ import { canSite } from "@/lib/site-scope";
 import { visibleSites } from "@/lib/settings/sites";
 import { t, type Locale } from "@/lib/i18n";
 import AdapterSwitch from "@/components/console/AdapterSwitch";
+import PartnerDialog from "@/components/console/PartnerDialog";
 import { removeWebhook } from "../../../notifications/actions";
 import { effectiveSite, WS_DEFAULT_COLS, type SiteRow } from "@/lib/site-view";
 import { MailForm, TimingForm } from "./NotifyForms";
@@ -22,8 +23,9 @@ const adapterName = (L: Locale, name: string) => { const k = SEEDED.get(name); r
 type Adapter = { id: string; name: string; kind: string; audience: string; enabled: boolean; widget_id: string | null };
 
 // 사이트 > 알림: 시간 기본값, 고객에게 보내는 방법, 보내는 알림 표, 알림 메일. 알림 권한이 없으면 읽기만 한다.
-export default async function SiteNotifications({ params }: { params: Promise<{ ws: string; site: string }> }) {
+export default async function SiteNotifications({ params, searchParams }: { params: Promise<{ ws: string; site: string }>; searchParams: Promise<{ lock?: string }> }) {
   const { ws, site } = await params;
+  const { lock } = await searchParams;
   const ctx = await requireAccount(ws, `/console/${ws}/settings/sites/${site}/notifications`);
   const s = (await visibleSites(ctx)).find((x) => x.key === site);
   if (!s) notFound();
@@ -67,6 +69,7 @@ export default async function SiteNotifications({ params }: { params: Promise<{ 
         {canAdapters && <div className="q-actions"><Link className="q-btn outline" href={`/console/${ws}/settings/sites/${site}/notifications/webhooks/new`}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{t(L, "settings.notifications.addWebhook")}</Link></div>}
       </section>
       <MailForm key={`m${s.id}${own.has("mail")}`} ws={ws} siteId={s.id} fromName={w.mail_from_name ?? ""} replyTo={w.mail_reply_to ?? ""} manage={canRules} locale={L} inh={inh("mail")} />
+      {lock === "webhook" && <PartnerDialog locale={L} kind="webhook" closeHref={`/console/${ws}/settings/sites/${site}/notifications`} />}
     </>
   );
 }

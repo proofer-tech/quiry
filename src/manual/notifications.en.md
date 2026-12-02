@@ -38,6 +38,8 @@ You can receive new conversations and customer messages in another service such 
 3. Paste the webhook URL that service gave you.
 4. Save, then select **Send test** to confirm it actually arrives.
 
+Free includes 1 webhook per workspace. To have more, switch to Partner.
+
 - Turn off **Include the customer's name and contact info** to leave customer details out. Do this for channels many people can see.
 - With **Custom** you set the method, headers, query parameters, and body, and use **Insert variable** to add things like the customer's name or message. Use the **HMAC-SHA256 signature** if the receiving side needs to verify the sender.
 - **Recent deliveries** shows when each was sent, the result, and the response. If failures continue, check that the URL has not changed.

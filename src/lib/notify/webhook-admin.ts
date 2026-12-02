@@ -8,6 +8,16 @@ import { buildRequest, maskRequest, sendRequest, varsFor, webhookConfigSchema, t
 import type { NotificationRow } from "./types";
 
 // 웹훅 설정 저장, 미리 보기, 시험 보내기, 기록. 권한 검사는 호출하는 서버 액션이 한다.
+// Free 웹훅 1개 한도(DB 트리거 webhooks_limit_check 가 던지는 오류)
+export const isWebhookLimit = (e: unknown) => (e as { code?: string })?.code === "P0001" && String((e as Error).message).includes("webhook_limit");
+// 새로 추가하기 전에 화면이 미리 묻는 용도: Free 이고 웹훅이 이미 있으면 true(최종 판정은 DB 트리거)
+export async function webhookAddBlocked(wsId: string) {
+  const w = must(await db().from("workspaces").select("plan").eq("id", wsId).single()) as { plan: string };
+  if (w.plan !== "free") return false;
+  const n = must(await db().from("channel_adapters").select("id").eq("workspace_id", wsId).eq("kind", "webhook").limit(1)) as unknown[];
+  return n.length > 0;
+}
+
 export type WebhookInput = Omit<WebhookConfig, "secret">;
 
 // 예시 데이터는 보는 사람(웹훅을 설정하는 멤버)의 언어로 만든다
@@ -38,7 +48,11 @@ export async function saveWebhook(wsId: string, id: string | null, name: string,
   if (!p.ok) return p;
   const nm = name.trim().slice(0, 60) || t(L, "notify.adapter.webhook");
   if (id) must(await db().from("channel_adapters").update({ name: nm, config: p.config }).eq("id", id).eq("workspace_id", wsId).select("id"));
-  else id = (must(await db().from("channel_adapters").insert({ workspace_id: wsId, kind: "webhook", name: nm, audience: "operator", config: p.config, widget_id: siteId }).select("id").single()) as { id: string }).id;
+  else {
+    const ins = await db().from("channel_adapters").insert({ workspace_id: wsId, kind: "webhook", name: nm, audience: "operator", config: p.config, widget_id: siteId }).select("id").single();
+    if (ins.error && isWebhookLimit(Object.assign(new Error(ins.error.message), { code: ins.error.code }))) return { ok: false as const, error: "webhook_limit" };
+    id = (must(ins) as { id: string }).id;
+  }
   return { ok: true as const, id };
 }
 

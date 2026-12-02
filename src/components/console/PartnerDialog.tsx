@@ -11,7 +11,7 @@ import Icon from "./Icon";
 // 서버가 주소의 lock 값으로 띄운다: 잠긴 줄을 누르거나 잠긴 주소로 들어오면 열리고, 닫으면 closeHref(보던 화면)로 간다.
 // "Partner 도입 문의"는 랜딩과 같은 경로(프루퍼 quiry 위젯 open, spot 으로 어느 한도인지 남긴다).
 export default function PartnerDialog({ locale, kind, n, note, closeHref, replace = true, login = false }: {
-  locale: Locale; kind: "contacts" | "workspace"; n?: number; note?: "inbox" | "contacts"; closeHref: string; replace?: boolean; login?: boolean; // login: 워크스페이스 선택 화면(콘솔 틀 밖)의 스타일
+  locale: Locale; kind: "contacts" | "workspace" | "webhook"; n?: number; note?: "inbox" | "contacts"; closeHref: string; replace?: boolean; login?: boolean; // login: 워크스페이스 선택 화면(콘솔 틀 밖)의 스타일
 }) {
   const router = useRouter();
   const ref = useRef<HTMLElement>(null);
@@ -22,9 +22,9 @@ export default function PartnerDialog({ locale, kind, n, note, closeHref, replac
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   });
-  const spot = kind === "contacts" ? "free_limit_contacts" : "free_limit_workspace";
-  const title = t(locale, kind === "contacts" ? "limit.contacts.title" : "limit.workspace.title");
-  const body = kind === "contacts" ? t(locale, "limit.contacts.body", { n: String(n ?? 0) }) : t(locale, "limit.workspace.body");
+  const spot = `free_limit_${kind}`;
+  const title = t(locale, `limit.${kind}.title`);
+  const body = t(locale, `limit.${kind}.body`, { n: String(n ?? 0) });
   // 콘솔 틀(console.css)과 선택 화면(login.css)은 클래스 이름이 달라 같은 구조에 이름만 바꿔 입힌다
   const c = login
     ? { scrim: "scrim", box: "dlg", head: "dlg-head", x: "dlg-x", list: "", cta: "btn go", later: "later", note: "" }

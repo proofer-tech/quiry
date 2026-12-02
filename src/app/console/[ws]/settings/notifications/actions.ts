@@ -9,6 +9,7 @@ import { OPERATOR_TYPES, newWebhookSecret } from "@/lib/notify/subscriptions";
 import { isHttpsUrl, saveMyEmailSubscription, saveRuleSettings, sendMyTest } from "@/lib/notify/self-service";
 import { accountSiteIds } from "@/lib/site-scope";
 import * as W from "@/lib/notify/webhook-admin";
+import { isWebhookLimit } from "@/lib/notify/webhook-admin";
 import { assertCanSite } from "@/lib/site-scope";
 import { audit } from "@/lib/settings";
 import { purgeWidgetConfig } from "@/lib/widget";
@@ -57,8 +58,10 @@ async function guardAdapter(ws: string, id: string) {
 }
 export async function toggleAdapter(ws: string, id: string, enabled: boolean) {
   const ctx = await guardAdapter(ws, id);
-  must(await db().from("channel_adapters").update({ enabled }).eq("id", id).eq("workspace_id", ctx.workspace.id).select("id"));
+  try { must(await db().from("channel_adapters").update({ enabled }).eq("id", id).eq("workspace_id", ctx.workspace.id).select("id")); }
+  catch (e) { if (isWebhookLimit(e)) return "webhook_limit" as const; throw e; } // 안내 창은 화면이 띄운다
   revalidatePath(`/console/${ws}/settings/notifications`);
+  return "ok" as const;
 }
 
 export async function addWebhook(ws: string, f: FormData) {
@@ -67,9 +70,11 @@ export async function addWebhook(ws: string, f: FormData) {
   const name = String(f.get("name") ?? "").trim().slice(0, 60) || t(ctx.locale, "notify.adapter.webhook");
   const url = String(f.get("url") ?? "").trim();
   if (!isHttpsUrl(url)) return back(ws, t(ctx.locale, "webhook.error.httpsOnly"));
-  must(await db().from("channel_adapters").insert({
-    workspace_id: ctx.workspace.id, kind: "webhook", name, audience: "operator", config: { url, secret: newWebhookSecret() },
-  }).select("id"));
+  try {
+    must(await db().from("channel_adapters").insert({
+      workspace_id: ctx.workspace.id, kind: "webhook", name, audience: "operator", config: { url, secret: newWebhookSecret() },
+    }).select("id"));
+  } catch (e) { if (isWebhookLimit(e)) redirect(`/console/${ws}/settings/notifications?lock=webhook`); throw e; }
   back(ws, t(ctx.locale, "settings.notifications.webhookAdded"));
 }
 
