@@ -2,7 +2,7 @@
 // 실행: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SECRET_KEY=<로컬 키> npx -y tsx --conditions=react-server scripts/test-inbox-today.ts
 import assert from "node:assert/strict";
 import { db, must } from "../src/lib/db";
-import { everConversation, inboxEmptyInfo, inboxToday, startState } from "../src/lib/inbox-today";
+import { everConversation, inboxEmptyInfo, inboxToday, siteQuiet, startState } from "../src/lib/inbox-today";
 
 assert.match(process.env.SUPABASE_URL ?? "", /127\.0\.0\.1|localhost/, "로컬 QA DB 에서만 돈다");
 const acc = (must(await db().from("accounts").select("id").limit(1).single()) as { id: string }).id;
@@ -50,6 +50,11 @@ try {
   // 빈 이유 숫자(사이트 B): 진행 중 0, 보류 0 / 전체: 진행 중 1, 담당자 없음 1
   assert.deepEqual(await inboxEmptyInfo(ctx, b.id), { open: 0, mine: 0, unassigned: 0, snoozed: 0, ever: true });
   assert.deepEqual(await inboxEmptyInfo(ctx, null), { open: 1, mine: 0, unassigned: 1, snoozed: 0, ever: true });
+  // 사이트 점검 상태: A 는 문의가 있고 B 도 있다. 문의 없는 사이트 C 를 만들어 본다
+  const c = must(await db().from("widgets").insert({ workspace_id: ws.id, key: "site-c", name: "C", overrides: ["faq"], first_seen_at: "2026-12-01T06:20:00Z" }).select("id").single()) as { id: string };
+  const qc = await siteQuiet(ctx, c.id);
+  assert.deepEqual([qc.never, qc.key, qc.widgetSeenAt, qc.introInherited, qc.themeInherited], [true, "site-c", "2026-12-01T06:20:00+00:00", false, true], "문의 없는 사이트");
+  assert.equal((await siteQuiet(ctx, a.id)).never, false);
   console.log("ok");
 } finally {
   await db().from("workspaces").delete().eq("id", ws.id);

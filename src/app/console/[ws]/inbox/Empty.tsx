@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { t, type Locale } from "@/lib/i18n";
-import { everConversation, inboxEmptyInfo, inboxToday, startState, type TodayRow } from "@/lib/inbox-today";
+import { everConversation, inboxEmptyInfo, inboxToday, siteQuiet, startState, workspaceTz, type TodayRow } from "@/lib/inbox-today";
 import { installCode } from "@/lib/install-code";
 import { baseUrl } from "@/lib/base-url";
 import Avatar from "@/components/console/Avatar";
@@ -24,6 +24,19 @@ export async function ListEmpty({ ctx, site, filterLabel, filter, status, status
         <div className="es-acts"><Link className="q-btn outline" href={clearHref}>{t(L, "console.listFilter.clear")}</Link></div>
       </div>
     );
+  }
+  // 사이트를 골랐는데 그 사이트에 문의가 한 번도 없으면(워크스페이스 전체에 있을 때) 그 사이트 안내
+  if (site) {
+    const sq = await siteQuiet(ctx, site);
+    if (sq.never && (await everConversation(ctx))) {
+      return (
+        <div className="es" role="status">
+          <span className="es-ic"><Icon name="inbox" /></span>
+          <b>{E(L, "quietTitle", { site: sq.name ?? "" })}</b><p>{E(L, "quietBody")}</p>
+          <div className="es-acts"><Link className="q-btn outline" href={href({ w: undefined, c: undefined })}>{E(L, "quietAll")}</Link></div>
+        </div>
+      );
+    }
   }
   const info = await inboxEmptyInfo(ctx, site);
   if (!info.ever) {
@@ -100,6 +113,8 @@ export async function RightPanel({ ctx, href, siteId, vapid }: { ctx: Ctx; href:
       </section>
     );
   }
+  const sq = siteId ? await siteQuiet(ctx, siteId) : null;
+  if (sq?.never && sq.key) return <SiteQuiet ctx={ctx} sq={sq as Quiet} />;
   const d = await inboxToday(ctx, siteId);
   const diff = d.newToday - d.newYesterday;
   const need = d.needReply > 0;
@@ -119,6 +134,52 @@ export async function RightPanel({ ctx, href, siteId, vapid }: { ctx: Ctx; href:
             {rows.map((r) => <Row key={r.id} r={r} L={L} tz={d.tz} ok={!need} href={href({ c: r.id })} />)}
           </div>
         )}
+      </div>
+    </section>
+  );
+}
+
+type Quiet = Awaited<ReturnType<typeof siteQuiet>> & { key: string; name: string };
+const Arrow = () => <Icon name="chevronRight" />;
+
+// 고른 사이트에 문의가 한 번도 없을 때 오른쪽 칸(시안 ConsoleInboxQuiet): 이 사이트의 점검 단계. 첫 문의가 들어오면 오늘 현황으로 바뀐다
+function SiteQuiet({ ctx, sq }: { ctx: Ctx; sq: Quiet }) {
+  const L = ctx.locale, base = `/console/${ctx.workspace.slug}/settings/sites/${sq.key}`;
+  const seen = sq.widgetSeenAt ? new Intl.DateTimeFormat(L === "en" ? "en-US" : "ko-KR", { timeZone: workspaceTz(ctx), month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(sq.widgetSeenAt)) : null;
+  const steps = [
+    { done: !!seen, title: E(L, "stepWidget"), sub: seen ? E(L, "quietSeen", { at: seen }) : E(L, "stepWidgetSub"), act: <Link className="q-btn outline" href={`${base}/install`}>{E(L, "stepWidgetBtn")}</Link> },
+    { done: false, title: E(L, "stepTest"), sub: E(L, "quietTestSub"), act: <a className="q-btn outline" href={`${baseUrl()}/w/${ctx.workspace.slug}/${sq.key}`} target="_blank" rel="noreferrer">{E(L, "stepTestBtn")}</a> },
+    { done: !sq.introInherited, title: E(L, "quietIntro"), sub: E(L, sq.introInherited ? "quietIntroInherited" : "quietIntroOwn"), act: <Link className="q-btn outline" href={`${base}/conversation`}>{E(L, "quietIntroBtn")}</Link> },
+    { done: !sq.themeInherited, title: E(L, "quietTheme"), sub: E(L, sq.themeInherited ? "quietThemeSub" : "quietThemeOwn"), act: <Link className="q-btn outline" href={`${base}/design`}>{E(L, "quietThemeBtn")}</Link> },
+  ];
+  const help = [
+    { icon: "copy", title: E(L, "quietCode"), sub: E(L, "stepWidgetSub"), href: `${base}/install` },
+    { icon: "chevronRight", title: E(L, "quietDomain"), sub: E(L, "quietDomainSub"), href: base },
+  ] as const;
+  return (
+    <section className="q-conv" aria-label={E(L, "label")}>
+      <div className="td">
+        <div className="td-h"><h2>{sq.name}</h2><span>{E(L, "quietHead")}</span></div>
+        <p className="td-lead">{E(L, "quietLead")}</p>
+        <ol className="td-steps">
+          {steps.map((s, i) => (
+            <li key={i} className={s.done ? "done" : undefined}>
+              <span className="td-n">{s.done ? <Icon name="check" /> : i + 1}</span>
+              <span><b>{s.title}</b><small>{s.sub}</small></span>
+              {s.done ? <span className="td-ok">{i === 0 ? E(L, "quietConfirmed") : E(L, "stepDone")}</span> : s.act}
+            </li>
+          ))}
+        </ol>
+        <div className="td-sec">
+          <h3>{E(L, "quietHelp")}</h3>
+          {help.map((h) => (
+            <Link key={h.href} className="td-row" href={h.href}>
+              <span className="av" aria-hidden="true" style={{ background: "var(--q-primary-soft)", color: "var(--q-primary)" }}><Icon name={h.icon} /></span>
+              <span><b>{h.title}</b><small>{h.sub}</small></span>
+              <Arrow />
+            </Link>
+          ))}
+        </div>
       </div>
     </section>
   );

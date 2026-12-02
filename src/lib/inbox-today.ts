@@ -106,3 +106,19 @@ export async function startState(ctx: ConsoleCtx) {
   const seen = widgets.length ? (must(await db().from("widgets").select("id").eq("workspace_id", ctx.workspace.id).in("id", widgets.map((w) => w.id)).not("first_seen_at", "is", null).limit(1)) as { id: string }[]).length > 0 : false;
   return { first: widgets[0] ?? null, hasSite: widgets.length > 0, widgetSeen: seen };
 }
+
+// 고른 사이트의 점검 상태: 그 사이트에 문의가 한 번이라도 있었는지(권한 범위 안, 모든 상태)와 설치-설정 단계.
+// 소개 카드와 자주 묻는 질문은 둘 다 워크스페이스 값을 따를 때만 inherited, 위젯 디자인은 색과 런처 둘 다 따를 때만 inherited 다
+export async function siteQuiet(ctx: ConsoleCtx, siteId: string) {
+  const scope = await convScope(ctx);
+  const [n, w] = await Promise.all([
+    scope.apply(db().from("conversations").select("id", { count: "exact", head: true })).eq("workspace_id", ctx.workspace.id).eq("widget_id", siteId),
+    db().from("widgets").select("key,name,first_seen_at,overrides").eq("workspace_id", ctx.workspace.id).eq("id", siteId).maybeSingle(),
+  ]);
+  const row = must(w) as { key: string; name: string; first_seen_at: string | null; overrides: string[] | null } | null;
+  const own = new Set(row?.overrides ?? []);
+  return {
+    never: (n.count ?? 0) === 0, key: row?.key ?? null, name: row?.name ?? null, widgetSeenAt: row?.first_seen_at ?? null,
+    introInherited: !own.has("intro") && !own.has("faq"), themeInherited: !own.has("color") && !own.has("launcher"),
+  };
+}

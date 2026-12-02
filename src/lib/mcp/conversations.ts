@@ -10,7 +10,7 @@ import { ATTACHMENT_LIMITS, UploadError } from "../attachment-rules";
 import type { Attachment } from "../attachments";
 import { ReplyError, sendOperatorMessage } from "../reply";
 import { broadcastTyping } from "../chat/server";
-import { inboxToday } from "../inbox-today";
+import { inboxToday, siteQuiet } from "../inbox-today";
 import { widgetsOf } from "../console-data";
 
 const READ = ["conversation.read.all", "conversation.read.assigned"];
@@ -109,7 +109,7 @@ export function registerConversations(server: Srv) {
     const c = await mcpCtx(t);
     const site = a.site ? (await widgetsOf(c)).find((w) => w.key === a.site) : null;
     if (a.site && !site) return notFound();
-    const d = await inboxToday(c, site?.id ?? null);
+    const [d, quiet] = await Promise.all([inboxToday(c, site?.id ?? null), site ? siteQuiet(c, site.id) : null]);
     const min = (ms: number | null) => (ms === null ? null : Math.round(ms / 60000));
     const row = (r: (typeof d.waiting)[number]) => ({ conversation_id: r.id, contact: r.label, site: r.site, last_message_preview: r.preview, at: r.at, closed_by: r.by });
     return json({
@@ -118,6 +118,8 @@ export function registerConversations(server: Srv) {
       avg_first_response_minutes: min(d.avgFirstMs), avg_first_response_yesterday_minutes: min(d.avgFirstYesterdayMs),
       longest_waiting: d.waiting.map((r) => ({ ...row(r), waiting_minutes: Math.floor((Date.now() - Date.parse(r.at)) / 60000) })),
       closed_today: d.done.map(row),
+      // site 를 주면 콘솔 점검 단계(문의가 한 번도 없는 사이트)와 같은 상태
+      ...(quiet ? { setup_check: { widget_seen_at: quiet.widgetSeenAt, intro_inherited: quiet.introInherited, theme_inherited: quiet.themeInherited } } : {}),
     });
   });
 
