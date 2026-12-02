@@ -172,9 +172,9 @@
 .lp .scenes{margin-top:56px}
 .lp .scene,.lp .scene.rev,.lp .ai .grid,.lp .faq .grid,.lp .install .grid{grid-template-columns:minmax(0,1fr);gap:28px}
 .lp .install h2{font-size:34px}
-.lp .site{height:380px}
-.lp .greet{right:20px;left:20px;width:auto;bottom:104px}
-.lp .themes{left:20px;top:24px}
+.lp .site{height:auto;display:flex;flex-direction:column;gap:20px;padding:24px 20px 104px}
+.lp .greet{position:static;width:auto}
+.lp .themes{position:static;flex-wrap:wrap;order:-1}
 .lp .la.pin{right:20px;bottom:28px}
 .lp .ai .txt p,.lp .install .txt p{font-size:17px}
 .lp .faq h2{position:static}
