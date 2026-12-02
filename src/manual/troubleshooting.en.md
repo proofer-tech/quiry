@@ -7,7 +7,7 @@ Common problems and where to look first.
 1. Check that the site's current address is under **Allowed domains** in the **Install** tab. `https://www.example.com` and `https://example.com` are different addresses.
 2. Check that the install code is really on that page. If you added it to some pages only, it will not load on the others.
 3. Select the **Widget page URL** in the **Install** tab. If the widget opens there, quiry is fine and the installation on your site needs a look.
-4. The launcher may be hidden behind another button. Try increasing the offset in [Design](/docs/design).
+4. The widget may be hidden behind another button. Try increasing the offset in [Design](/docs/design).
 
 ## I cannot log in
 

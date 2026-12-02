@@ -1126,7 +1126,7 @@ export const ko: Record<string, string> = {
   "settings.permissions.site_manage.label": "사이트 관리",
   "settings.permissions.site_manage.hint": "사이트를 만들고 허용 주소와 설정을 바꿀 수 있어요",
   "settings.permissions.site_design.label": "디자인 수정",
-  "settings.permissions.site_design.hint": "사이트 위젯의 색, 런처, 미리보기를 바꿀 수 있어요",
+  "settings.permissions.site_design.hint": "사이트 위젯의 색, 위치, 미리보기를 바꿀 수 있어요",
   // src/app/console/[ws]/settings/groups/page.tsx:148
   "settings.groups.selectedCount": "{total}개 중 {count}개 선택",
   // src/app/console/[ws]/settings/members/page.tsx:118
@@ -1594,9 +1594,10 @@ export const ko: Record<string, string> = {
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:360 | aria-label
   "settings.theme.horizontalOffset": "가로 여백",
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:22, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:239, src/lib/settings/theme-validate.ts:10 | Section heading, popover title, and the launcher corner radius label
-  "settings.theme.launcher": "런처",
-  "settings.theme.launcherVisible": "런처 보이기",
+  "settings.theme.launcher": "위젯",
+  "settings.theme.launcherVisible": "위젯 보이기",
   "settings.theme.visible": "보이기",
+  "settings.theme.preview": "미리보기",
   "settings.theme.openHow": "여는 방법",
   "settings.theme.openHowDesc": "사이트 버튼에서 아래 코드를 부르면 위젯이 열려요. 닫으면 화면에서 사라져요.",
   "settings.theme.openCode": "<button onclick=\"Quiry.open()\">문의하기</button>",
@@ -1605,7 +1606,7 @@ export const ko: Record<string, string> = {
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:278, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:280, src/lib/settings/theme-validate.ts:45 | Field label, img alt, and field name in validation errors
   "settings.theme.logoOnPrimary": "주 색 위 로고",
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:161 | aria-label set on the live preview launcher
-  "settings.theme.moveLauncher": "런처 위치 옮기기",
+  "settings.theme.moveLauncher": "위젯 위치 옮기기",
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:303
   "settings.theme.noWidget": "위젯이 없어요. 위젯과 설치에서 위젯을 추가해 주세요.",
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:250, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:358
@@ -1613,7 +1614,7 @@ export const ko: Record<string, string> = {
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:241, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:350
   "settings.theme.position": "위치",
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:242, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:351 | tablist aria-label
-  "settings.theme.positionAria": "런처 위치",
+  "settings.theme.positionAria": "위젯 위치",
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:224, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:331 | aria-label of each preset swatch button; {hex} is the primary color hex
   "settings.theme.presetAria": "색 묶음 {hex}",
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:221, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:328
@@ -1633,7 +1634,7 @@ export const ko: Record<string, string> = {
   // src/lib/settings/theme-validate.ts:10 | Corner radius field label and name in validation errors
   "settings.theme.radius.panel": "위젯 패널",
   // src/lib/settings/theme-validate.ts:10 | Corner radius field label and name in validation errors
-  "settings.theme.radius.launcher": "런처 버튼",
+  "settings.theme.radius.launcher": "위젯 버튼",
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:296
   "settings.theme.resetDefaults": "기본값으로 되돌리기",
   // src/app/console/[ws]/settings/theme/ThemeEditor.tsx:294 | {fields} is a comma-separated list of settings.validation.* items
@@ -2370,7 +2371,7 @@ export const ko: Record<string, string> = {
   "mcp.set_site_page.title": "문의 페이지 주소 수정",
   "mcp.set_site_page.description": "문의 페이지 주소(page_slug, 비우면 그대로)와 앱 문의함 표시를 바꾼다. 이미 쓰는 주소면 slug_taken.",
   "mcp.set_site_theme.title": "디자인 테마 수정",
-  "mcp.set_site_theme.description": "색, 모서리, 서체, 런처 테마를 사이트에 저장한다(이름과 로고는 무시).",
+  "mcp.set_site_theme.description": "색, 모서리, 서체, 위젯 테마를 사이트에 저장한다(이름과 로고는 무시).",
   "mcp.addSite.title": "사이트 추가",
   "mcp.addSite.description": "사이트를 새로 만든다. 모든 사이트 범위 권한이 있어야 한다.",
   "mcp.deleteSite.title": "사이트 삭제",
@@ -2379,7 +2380,7 @@ export const ko: Record<string, string> = {
   "mcp.rotateIdentitySecret.description": "로그인 연결(identity) 비밀 키를 새로 만들고 이 응답에서만 보여 준다. 이전 키는 즉시 무효가 된다.",
   "mcp.deleteSite.confirmMismatch": "confirm_slug 가 사이트 key 와 다릅니다",
   "mcp.set_workspace_theme.title": "워크스페이스 디자인 수정",
-  "mcp.set_workspace_theme.description": "워크스페이스 기본 테마(color, radius, font, launcher)를 저장한다. 넘긴 키만 바뀌고 이름과 로고는 무시한다. launcher.visible 을 false 로 하면 런처 없이 Quiry.open() 으로만 연다. workspace.settings 권한이 필요하다.",
+  "mcp.set_workspace_theme.description": "워크스페이스 기본 테마(color, radius, font, launcher)를 저장한다. 넘긴 키만 바뀌고 이름과 로고는 무시한다. launcher.visible 을 false 로 하면 위젯 없이 Quiry.open() 으로만 연다. workspace.settings 권한이 필요하다.",
   "mcp.set_workspace_notify.title": "워크스페이스 알림 기본값 수정",
   "mcp.set_workspace_notify.description": "고객 알림(notify_contact), 운영자 알림(notify_operator), 알림 메일 보내는 이름과 회신 주소의 워크스페이스 기본값을 바꾼다. 넘긴 항목만 바뀐다. workspace.settings 권한이 필요하다.",
   "mcp.set_workspace_intro.title": "워크스페이스 소개 카드 수정",
@@ -2600,9 +2601,9 @@ export const ko: Record<string, string> = {
   "landing.faq.q3": "지금 쓰는 채널톡에서 옮길 수 있나요?",
   "landing.faq.a3": "네. quiry를 만든 프루퍼도 채널톡을 쓰다가 옮겼습니다. 지난 대화 기록을 옮기는 방법은 도입 상담 때 같이 정합니다.",
   "landing.faq.q4": "우리 사이트 디자인과 어울릴까요?",
-  "landing.faq.a4": "위젯의 색, 로고, 이름, 인사말, 글꼴, 런처 위치를 우리 브랜드에 맞게 바꿀 수 있습니다.",
-  "landing.faq.q5": "런처 없이 우리 버튼으로 열 수 있나요?",
-  "landing.faq.a5": "네. 설정에서 런처를 끄고 사이트 버튼에서 Quiry.open()을 부르면 위젯이 열리고, 닫으면 사라집니다.",
+  "landing.faq.a4": "위젯의 색, 로고, 이름, 인사말, 글꼴, 위젯 위치를 우리 브랜드에 맞게 바꿀 수 있습니다.",
+  "landing.faq.q5": "떠 있는 위젯 없이 우리 버튼으로 열 수 있나요?",
+  "landing.faq.a5": "네. 설정에서 위젯 보이기를 끄고 사이트 버튼에서 Quiry.open()을 부르면 위젯이 열리고, 닫으면 사라집니다.",
   "landing.faq.q6": "고객 데이터는 어디에 저장되나요?",
   "landing.faq.a6": "서울 리전의 데이터베이스에 저장되고, 앱 서버만 접근합니다.",
   "landing.faq.q7": "영어로 문의하는 고객도 받을 수 있나요?",
@@ -3807,7 +3808,7 @@ export const en: Record<string, string> = {
   "settings.permissions.site_manage.label": "Manage sites",
   "settings.permissions.site_manage.hint": "Can create sites and change allowed domains and settings",
   "settings.permissions.site_design.label": "Edit design",
-  "settings.permissions.site_design.hint": "Can change the site widget's colors, launcher, and preview",
+  "settings.permissions.site_design.hint": "Can change the site widget's colors, position, and preview",
   "settings.groups.selectedCount": "{count} of {total} selected",
   "settings.members.applied": "Changes applied.",
   "settings.members.cancelInvite": "Cancel invite",
@@ -4044,20 +4045,21 @@ export const en: Record<string, string> = {
   "settings.theme.guideVertical": "Vertical {value}px",
   "settings.theme.horizontal": "Horizontal",
   "settings.theme.horizontalOffset": "Horizontal offset",
-  "settings.theme.launcher": "Launcher",
-  "settings.theme.launcherVisible": "Show launcher",
+  "settings.theme.launcher": "Widget",
+  "settings.theme.widgetVisible": "Show widget",
   "settings.theme.visible": "Show",
+  "settings.theme.preview": "Preview",
   "settings.theme.openHow": "How to open",
   "settings.theme.openHowDesc": "Call the code below from a button on your site to open the widget. Closing it removes it from the screen.",
   "settings.theme.openCode": "<button onclick=\"Quiry.open()\">Contact us</button>",
   "settings.theme.openedByCode": "Widget opened by code",
   "settings.theme.installGuide": "View install guide",
   "settings.theme.logoOnPrimary": "Logo on primary color",
-  "settings.theme.moveLauncher": "Move launcher",
+  "settings.theme.moveLauncher": "Move widget",
   "settings.theme.noWidget": "There's no widget yet. Add one in Widgets & install.",
   "settings.theme.offset": "Offset",
   "settings.theme.position": "Position",
-  "settings.theme.positionAria": "Launcher position",
+  "settings.theme.positionAria": "Widget position",
   "settings.theme.presetAria": "Color preset {hex}",
   "settings.theme.presets": "Color presets",
   "settings.theme.radius.bubble": "Messages",
@@ -4067,7 +4069,7 @@ export const en: Record<string, string> = {
   "settings.theme.radius.field": "Multiline inputs",
   "settings.theme.radius.item": "Menu items",
   "settings.theme.radius.panel": "Widget panel",
-  "settings.theme.radius.launcher": "Launcher button",
+  "settings.theme.radius.launcher": "Widget button",
   "settings.theme.resetDefaults": "Reset to defaults",
   "settings.theme.saveErrors": "Check these values: {fields}",
   "settings.theme.unsavedChanges": "{count} unsaved changes",
@@ -4538,7 +4540,7 @@ export const en: Record<string, string> = {
   "mcp.rotateIdentitySecret.description": "Rotate the login-link (identity) secret. The new secret is shown only in this response and the old one stops working immediately.",
   "mcp.deleteSite.confirmMismatch": "confirm_slug does not match the site key",
   "mcp.set_workspace_theme.title": "Set workspace theme",
-  "mcp.set_workspace_theme.description": "Save the workspace default theme (color, radius, font, launcher). Only the keys you pass change; name and logo are ignored. launcher.visible=false hides the launcher so the chat opens only with Quiry.open(). Requires workspace.settings.",
+  "mcp.set_workspace_theme.description": "Save the workspace default theme (color, radius, font, launcher). Only the keys you pass change; name and logo are ignored. launcher.visible=false hides the widget so the chat opens only with Quiry.open(). Requires workspace.settings.",
   "mcp.set_workspace_notify.title": "Set workspace notification defaults",
   "mcp.set_workspace_notify.description": "Change workspace defaults for customer notifications (notify_contact), operator notifications (notify_operator), and the notification email sender name and reply-to. Only the fields you pass change. Requires workspace.settings.",
   "mcp.set_workspace_intro.title": "Set workspace intro card",
@@ -4750,9 +4752,9 @@ export const en: Record<string, string> = {
   "landing.faq.q3": "Can I move from the Channel Talk I use now?",
   "landing.faq.a3": "Yes. Proofer, who built quiry, also used Channel Talk and moved. We'll decide how to bring over past conversations during the intro consultation.",
   "landing.faq.q4": "Will it match my site's design?",
-  "landing.faq.a4": "You can change the widget's colors, logo, name, greeting, font, and launcher position to fit your brand.",
-  "landing.faq.q5": "Can I open it from my own button instead of the launcher?",
-  "landing.faq.a5": "Yes. Turn off the launcher in settings and call Quiry.open() from a button on your site. The widget opens, and it goes away when closed.",
+  "landing.faq.a4": "You can change the widget's colors, logo, name, greeting, font, and widget position to fit your brand.",
+  "landing.faq.q5": "Can I open it from my own button instead of a floating widget?",
+  "landing.faq.a5": "Yes. Turn off widget visibility in settings and call Quiry.open() from a button on your site. The widget opens, and it goes away when closed.",
   "landing.faq.q6": "Where is customer data stored?",
   "landing.faq.a6": "It is stored in a database in the Seoul region, and only the app server can access it.",
   "landing.faq.q7": "Can I receive inquiries from customers who write in English?",

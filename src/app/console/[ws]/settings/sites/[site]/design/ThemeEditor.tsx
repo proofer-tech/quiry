@@ -104,7 +104,11 @@ export default function ThemeEditor(p: {
   const ratio = contrast(color("primary"), color("onPrimary"));
 
   // 편집 중인 위젯을 이 페이지에 미리보기 모드로 띄운다
-  const pvWs = p.preview?.ws, pvWidget = p.preview?.widget;
+  // 미리보기 스위치: 끈 상태는 이 브라우저에 기억한다(두 디자인 화면 공통 키)
+  const [pvOn, setPvOn] = useState(true);
+  useEffect(() => { try { if (localStorage.getItem("quiry.themePreview") === "off") setPvOn(false); } catch {} }, []);
+  const togglePv = (on: boolean) => { setPvOn(on); try { localStorage.setItem("quiry.themePreview", on ? "on" : "off"); } catch {} if (!on) setPop(null); };
+  const pvWs = pvOn ? p.preview?.ws : undefined, pvWidget = pvOn ? p.preview?.widget : undefined;
   useEffect(() => {
     if (!pvWs || !pvWidget) return;
     const off = mountQuiry({ "data-workspace": pvWs, "data-widget": pvWidget, "data-preview": "1" });
@@ -206,6 +210,15 @@ export default function ThemeEditor(p: {
 
   return (
     <div>
+      {p.preview && (
+        <div className="pvtg" style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
+          <label className="q-sw">
+            <span className="q-sw-l">{t$("settings.theme.preview")}</span>
+            <input type="checkbox" role="switch" checked={pvOn} onChange={(e) => togglePv(e.target.checked)} />
+            <span className="q-sw-t" aria-hidden="true" />
+          </label>
+        </div>
+      )}
       <fieldset disabled={!p.canEdit} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <Sec p={p} title={t$("settings.theme.colorSection")} sec="color">
           {MAIN_COLORS.map(([k, label]) => <ColorRow key={k} k={k} label={label} value={color(k)} onChange={(v) => setColor(k, v)} />)}

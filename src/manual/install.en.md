@@ -7,7 +7,7 @@ Add a site, copy the install code, and paste it into your website. It works on a
 You can ask a coding AI such as Cursor, Claude Code, or Lovable to read `quiry.me/docs` and add the widget. The raw text of this page is at `quiry.me/docs/install.md`, and the full list is at [quiry.me/llms.txt](/llms.txt).
 
 1. Put the install code in the one place that every page shares. In Next.js, that is before `</body>` in `app/layout.tsx`. The code contains the **workspace** and **key** chosen in Settings > Widgets.
-2. `data-workspace` and `data-widget` are required. Optional attributes are `data-launcher="false"` (hide the launcher and open only with `Quiry.open()`), `data-position` (`left` or `right`), and `data-color` (launcher color).
+2. `data-workspace` and `data-widget` are required. Optional attributes are `data-launcher="false"` (hide the widget and open only with `Quiry.open()`), `data-position` (`left` or `right`), and `data-color` (launcher color).
 3. You can call `Quiry.open()`, `Quiry.close()`, and `Quiry.identify()` before the script has loaded. Put the first line below ahead of the install code and the calls are queued and run after loading.
 
 ```
@@ -32,7 +32,7 @@ If you do not see Add site, you do not have permission to manage sites. Ask an a
 2. Under **Install code**, select **Copy code**.
 3. Paste it where it will load on every page of your website, just before `</body>`.
 
-Reload your site and the contact button (the launcher) appears at the bottom right. Send a test message and check that it arrives in the console **Inbox**.
+Reload your site and the contact button (the widget) appears at the bottom right. Send a test message and check that it arrives in the console **Inbox**.
 
 ## Allowed domains
 

@@ -7,7 +7,7 @@
 Cursor, Claude Code, Lovable 같은 코딩 AI에게 `quiry.me/docs`를 읽고 위젯을 붙여 달라고 해도 돼요. 이 문서의 원문은 `quiry.me/docs/install.md`이고, 전체 목록은 [quiry.me/llms.txt](/llms.txt)에 있어요.
 
 1. 모든 페이지에 한 번만 들어가는 자리에 설치 코드를 넣어요. Next.js라면 `app/layout.tsx`의 `</body>` 앞이에요. 코드에는 설정 > 위젯에서 정한 **워크스페이스**와 **키**가 들어가요.
-2. `data-workspace`와 `data-widget`은 꼭 필요해요. 선택 속성은 `data-launcher="false"`(런처 숨김, `Quiry.open()`으로만 열기), `data-position`(`left` 또는 `right`), `data-color`(런처 색)예요.
+2. `data-workspace`와 `data-widget`은 꼭 필요해요. 선택 속성은 `data-launcher="false"`(위젯 숨김, `Quiry.open()`으로만 열기), `data-position`(`left` 또는 `right`), `data-color`(위젯 색)예요.
 3. `Quiry.open()`, `Quiry.close()`, `Quiry.identify()`는 스크립트가 로딩되기 전에 불러도 돼요. 아래 두 줄을 설치 코드 앞에 두면 호출이 쌓였다가 로딩된 뒤 실행돼요.
 
 ```
@@ -32,7 +32,7 @@ Cursor, Claude Code, Lovable 같은 코딩 AI에게 `quiry.me/docs`를 읽고 �
 2. **설치 코드**의 **코드 복사**를 눌러요.
 3. 웹사이트의 모든 페이지에 들어가는 자리(`</body>` 바로 앞)에 붙여 넣어요.
 
-붙여 넣고 사이트를 새로 고치면 오른쪽 아래에 문의 버튼(런처)이 보여요. 버튼을 눌러 시험 문의를 보내고, 콘솔 **받은 문의**에 들어오는지 확인해요.
+붙여 넣고 사이트를 새로 고치면 오른쪽 아래에 문의 버튼(위젯)이 보여요. 버튼을 눌러 시험 문의를 보내고, 콘솔 **받은 문의**에 들어오는지 확인해요.
 
 ## 허용 도메인
 

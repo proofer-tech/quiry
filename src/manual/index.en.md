@@ -34,7 +34,7 @@ How to receive and answer conversations in the quiry console, in the order you m
 
 - [Workspace values and site values](/docs/settings): set something once, then override it per site
 - [Basics](/docs/basic): responder display, widget language, business hours, privacy policy URL
-- [Design](/docs/design): widget colors and launcher position
+- [Design](/docs/design): widget colors and widget position
 - [New conversation](/docs/conversation): the intro card and FAQ
 - [Notifications](/docs/notifications): customer notification timing, webhooks, notification email
 

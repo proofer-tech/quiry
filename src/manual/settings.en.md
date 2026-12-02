@@ -31,7 +31,7 @@ In one site, business hours can follow the workspace while only the colors are s
 | Tab | Sections you can override |
 |---|---|
 | Basics | Responder display, Widget language, Business hours, Privacy policy |
-| Design | Colors, Launcher |
+| Design | Colors, Widget |
 | New conversation | Intro card, FAQ |
 | Notifications | Notification intervals, Notification email |
 
