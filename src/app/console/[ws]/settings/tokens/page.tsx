@@ -3,8 +3,8 @@ import { INTL_LOCALE, t, tn } from "@/lib/i18n";
 import { permHint, permLabel } from "@/lib/permission-hints";
 import { rand, sha } from "@/lib/oauth";
 import { db, must } from "@/lib/db";
-import { areaLabel, audit, done, newApiToken, settingsCtx, sha256, str } from "@/lib/settings";
-import TokenCreate, { CopyCmd, OAuthClientCreate } from "./TokenCreate";
+import { areaLabel, audit, done, mergeTokenKeys, newApiToken, settingsCtx, sha256, str } from "@/lib/settings";
+import TokenCreate, { CopyCmd, OAuthClientCreate, TokenEdit } from "./TokenCreate";
 import { baseUrl } from "@/lib/base-url";
 
 export const dynamic = "force-dynamic";
@@ -12,8 +12,11 @@ export const dynamic = "force-dynamic";
 type Tok = { id: string; name: string; permission_keys: string[]; last_used_at: string | null; revoked_at: string | null; created_at: string; creator: { email: string } | null };
 const BASE = baseUrl();
 
-export default async function Tokens({ params }: { params: Promise<{ ws: string }> }) {
+export default async function Tokens({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ return?: string }> }) {
   const { ws } = await params;
+  // 연결 화면에서 넘어왔을 때만 돌아갈 주소를 받는다: 같은 출처의 /api/oauth/authorize 로 시작할 때만(열린 리다이렉트 금지)
+  const rt = (await searchParams).return;
+  const returnTo = typeof rt === "string" && /^\/api\/oauth\/authorize\?[^\\\s]*$/.test(rt) ? rt : undefined;
   const ctx = await settingsCtx(ws, "api_token.manage", "settings/tokens");
   const [lr, pr] = await Promise.all([
     db().from("api_tokens").select("id,name,permission_keys,last_used_at,revoked_at,created_at,creator:accounts(email)")
@@ -21,15 +24,17 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
     db().from("permissions").select("key,area,description").order("key"),
   ]);
   const list = must(lr) as unknown as Tok[];
-  const apps = must(await db().from("oauth_tokens").select("id,permission_keys,last_used_at,revoked_at,created_at,refresh_expires_at,client:oauth_clients(client_name),account:accounts(email)")
+  const apps = must(await db().from("oauth_tokens").select("id,api_token_id,last_used_at,created_at,client:oauth_clients(client_name),account:accounts(email),api:api_tokens(name,permission_keys)")
     .eq("workspace_id", ctx.workspace.id).is("revoked_at", null).gt("refresh_expires_at", new Date().toISOString()).order("created_at", { ascending: false })) as unknown as
-    { id: string; permission_keys: string[]; last_used_at: string | null; created_at: string; client: { client_name: string | null } | null; account: { email: string } | null }[];
+    { id: string; api_token_id: string | null; last_used_at: string | null; created_at: string; client: { client_name: string | null } | null; account: { email: string } | null; api: { name: string; permission_keys: string[] } | null }[];
+  const conns = new Map<string, number>(); // 토큰별 살아 있는 Claude 연결 수
+  for (const a of apps) if (a.api_token_id) conns.set(a.api_token_id, (conns.get(a.api_token_id) ?? 0) + 1);
   const perms = must(pr) as { key: string; area: string; description: string }[];
 
   const cmd = `claude mcp add --transport http quiry ${BASE}/api/mcp --header "Authorization: Bearer ${t(ctx.locale, "settings.tokens.tokenPlaceholder")}"`;
   const desc = new Map(perms.map((p) => [p.key, permLabel(ctx.locale, p.key, p.description)]));
 
-  async function create(name: string, keys: string[]): Promise<{ token?: string; error?: string }> {
+  async function create(name: string, keys: string[]): Promise<{ token?: string; id?: string; error?: string }> {
     "use server";
     const c = await settingsCtx(ws, "api_token.manage", "settings/tokens");
     const n = name.trim().slice(0, 60);
@@ -43,7 +48,20 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
     }).select("id").single()) as { id: string };
     await audit(c, "api_token.created", "api_token", r.id, { name: n, permission_keys: allowed });
     done(ws, "tokens");
-    return { token };
+    return { token, id: r.id };
+  }
+
+  async function updatePerms(id: string, keys: string[]): Promise<{ ok?: boolean; error?: string }> {
+    "use server";
+    const c = await settingsCtx(ws, "api_token.manage", "settings/tokens");
+    const cur = must(await db().from("api_tokens").select("permission_keys").eq("id", id).eq("workspace_id", c.workspace.id).is("revoked_at", null).maybeSingle()) as { permission_keys: string[] } | null;
+    if (!cur) return { error: t(c.locale, "settings.tokens.saveFailed") };
+    const next = mergeTokenKeys(cur.permission_keys, keys, c.can);
+    if (!next.length) return { error: t(c.locale, "settings.tokens.errorPerms") };
+    must(await db().from("api_tokens").update({ permission_keys: next }).eq("id", id).eq("workspace_id", c.workspace.id).is("revoked_at", null).select("id"));
+    await audit(c, "api_token.updated", "api_token", id, { before: cur.permission_keys, after: next });
+    done(ws, "tokens");
+    return { ok: true };
   }
 
   async function revoke(f: FormData) {
@@ -51,6 +69,7 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
     const c = await settingsCtx(ws, "api_token.manage", "settings/tokens");
     const id = str(f, "id", 40);
     await db().from("api_tokens").update({ revoked_at: new Date().toISOString() }).eq("id", id).eq("workspace_id", c.workspace.id).is("revoked_at", null);
+    await db().from("oauth_tokens").update({ revoked_at: new Date().toISOString() }).eq("api_token_id", id).is("revoked_at", null); // 이 토큰으로 연결한 Claude 도 함께 끊는다
     await audit(c, "api_token.revoked", "api_token", id);
     done(ws, "tokens");
     redirect(`/console/${ws}/settings/tokens`);
@@ -95,6 +114,7 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
   }
 
   const T = (key: string, vars?: Record<string, string | number>) => t(ctx.locale, key, vars);
+  const mine = perms.filter((p) => ctx.can(p.key)).map((p) => ({ ...p, description: permLabel(ctx.locale, p.key, p.description), hint: permHint(ctx.locale, p.key) ?? null, areaLabel: areaLabel(ctx.locale, p.area) }));
   return (
     <>
       <header className="q-head">
@@ -106,7 +126,7 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
         <div className="q-sech"><h2>{T("settings.tokens.mcp")}</h2><CopyCmd text={cmd} label={T("settings.tokens.copyCommand")} copiedLabel={T("common.copied")} /></div>
         <code className="q-code">{cmd}</code>
       </section>
-      <TokenCreate create={create} locale={ctx.locale} perms={perms.filter((p) => ctx.can(p.key)).map((p) => ({ ...p, description: permLabel(ctx.locale, p.key, p.description), hint: permHint(ctx.locale, p.key) ?? null, areaLabel: areaLabel(ctx.locale, p.area) }))} />
+      <TokenCreate create={create} locale={ctx.locale} returnTo={returnTo} perms={mine} />
       <section className="q-sec">
         <h2>{T("settings.tokens.list")}</h2>
         {list.length === 0 ? <p className="q-muted">{T("settings.tokens.empty")}</p> : (
@@ -116,10 +136,10 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
               <tbody>
                 {list.map((tk) => (
                   <tr key={tk.id} style={{ opacity: tk.revoked_at ? 0.5 : 1 }}>
-                    <td><b>{tk.name}</b><br /><span className="q-muted q-num">{tk.creator?.email} · {new Date(tk.created_at).toLocaleDateString(INTL_LOCALE[ctx.locale])}</span></td>
+                    <td><b>{tk.name}</b><br /><span className="q-muted q-num">{tk.creator?.email} · {new Date(tk.created_at).toLocaleDateString(INTL_LOCALE[ctx.locale])}</span>{!tk.revoked_at && conns.get(tk.id) ? <><br /><span className="q-chip brand" style={{ marginTop: 4 }}>{T("settings.tokens.claudeConns", { count: conns.get(tk.id)! })}</span></> : null}</td>
                     <td><span className="q-muted">{tn(ctx.locale, "settings.tokens.permCount", tk.permission_keys.length)}</span> <span className="q-kc">{tk.permission_keys.slice(0, 2).map((k) => desc.get(k) ?? T("settings.tokens.unknownPerm")).join(", ")}{tk.permission_keys.length > 2 ? ` ${T("settings.tokens.andMore")}` : ""}</span></td>
                     <td className="q-muted q-num">{tk.last_used_at ? new Date(tk.last_used_at).toLocaleString(INTL_LOCALE[ctx.locale]) : T("common.none")}</td>
-                    <td style={{ textAlign: "right" }}>{tk.revoked_at ? <span className="q-chip dot">{T("settings.tokens.revoked")}</span> : <form action={revoke}><input type="hidden" name="id" value={tk.id} /><button className="q-btn danger xs">{T("settings.tokens.revoke")}</button></form>}</td>
+                    <td style={{ textAlign: "right" }}>{tk.revoked_at ? <span className="q-chip dot">{T("settings.tokens.revoked")}</span> : <span style={{ display: "inline-flex", gap: 4 }}><TokenEdit id={tk.id} name={tk.name} owner={tk.creator?.email ?? ""} initial={tk.permission_keys} conns={conns.get(tk.id) ?? 0} perms={mine} update={updatePerms} locale={ctx.locale} /><form action={revoke}><input type="hidden" name="id" value={tk.id} /><button className="q-btn danger xs">{T("settings.tokens.revoke")}</button></form></span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -152,12 +172,13 @@ export default async function Tokens({ params }: { params: Promise<{ ws: string 
         {apps.length === 0 ? <p className="q-muted">{T("settings.tokens.oauthEmpty")}</p> : (
           <div className="q-table-wrap">
             <table className="q-table" style={{ minWidth: 640 }}>
-              <thead><tr><th>{T("common.name")}</th><th>{T("settings.tokens.permissions")}</th><th>{T("settings.tokens.lastUsed")}</th><th><span className="sr-only">{T("settings.notifications.colActions")}</span></th></tr></thead>
+              <thead><tr><th>{T("common.name")}</th><th>{T("settings.tokens.oauthToken")}</th><th>{T("settings.tokens.permissions")}</th><th>{T("settings.tokens.lastUsed")}</th><th><span className="sr-only">{T("settings.notifications.colActions")}</span></th></tr></thead>
               <tbody>
                 {apps.map((a) => (
                   <tr key={a.id}>
                     <td><b>{a.client?.client_name ?? T("oauth.authorize.unnamed")}</b><br /><span className="q-muted q-num">{a.account?.email} · {new Date(a.created_at).toLocaleDateString(INTL_LOCALE[ctx.locale])}</span></td>
-                    <td><span className="q-muted">{tn(ctx.locale, "settings.tokens.permCount", a.permission_keys.length)}</span></td>
+                    <td>{a.api?.name ?? "-"}</td>
+                    <td><span className="q-muted">{a.api ? tn(ctx.locale, "settings.tokens.permCount", a.api.permission_keys.length) : "-"}</span></td>
                     <td className="q-muted q-num">{a.last_used_at ? new Date(a.last_used_at).toLocaleString(INTL_LOCALE[ctx.locale]) : T("common.none")}</td>
                     <td style={{ textAlign: "right" }}><form action={revokeApp}><input type="hidden" name="id" value={a.id} /><button className="q-btn danger xs">{T("settings.tokens.revoke")}</button></form></td>
                   </tr>

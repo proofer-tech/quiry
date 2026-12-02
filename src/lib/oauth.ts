@@ -11,7 +11,6 @@ export const rand = (prefix: string) => `${prefix}${randomBytes(32).toString("ba
 export const ACCESS_TTL = 3600;               // 초
 export const REFRESH_TTL = 30 * 86400;        // 초
 export const CODE_TTL = 600;                  // 초
-export const MCP_KEYS = ["conversation.read.all", "conversation.reply", "conversation.note", "conversation.status", "conversation.assign", "contact.read", "contact.pii.read", "audit.read"];
 export const pkce = (verifier: string) => createHash("sha256").update(verifier).digest("base64url");
 export const inSec = (s: number) => new Date(Date.now() + s * 1000).toISOString();
 

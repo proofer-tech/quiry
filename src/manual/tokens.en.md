@@ -30,7 +30,9 @@ Connection steps per tool are in [Check and reply to conversations from Claude, 
 
 ## Connected apps
 
-Apps connected by logging in, instead of with a token, appear under **Connected apps**. When an app asks to connect, quiry shows a screen asking which permissions to grant, and only apps you allowed stay listed.
+Apps connected by logging in, instead of with a token, appear under **Connected apps**. When an app asks to connect, quiry shows a screen asking which API token to connect with, and only apps you allowed stay listed. The list shows which token each app connected with.
+
+**Claude connects with an API token you choose, and changing the token's permissions carries over to the connection.** You can only choose tokens you created. If you have none, you can go create one right from that screen. Changing permissions with the token's **Edit permissions** applies right away to the Claude connected with it, and revoking the token stops the connection from working.
 
 **OAuth clients** are for registering an app of your own that connects by login. Creating one gives you a **Client ID**, and a **Client secret** as well if you need one.
 

@@ -28,15 +28,17 @@ async function lookup(token: string): Promise<Tok | null> {
   return { tokenId: t.id, workspaceId: t.workspace_id, accountId: t.created_by, keys: new Set(t.permission_keys.filter((k) => held.has(k))) };
 }
 
-// OAuth 액세스 토큰: api_tokens 와 같은 규칙(동의한 권한 키와 동의한 계정의 현재 권한의 교집합, 워크스페이스 범위)
+// OAuth 액세스 토큰: 가리키는 API 토큰의 지금 권한과 연결한 계정의 지금 권한의 교집합(요청마다 다시 읽는다). 토큰이 폐기되면 못 쓴다.
 async function lookupOauth(token: string): Promise<Tok | null> {
-  const t = must(await db().from("oauth_tokens").select("id,workspace_id,permission_keys,account_id,revoked_at,access_expires_at")
-    .eq("access_hash", sha256(token)).maybeSingle()) as { id: string; workspace_id: string; permission_keys: string[]; account_id: string; revoked_at: string | null; access_expires_at: string } | null;
+  const t = must(await db().from("oauth_tokens").select("id,workspace_id,account_id,api_token_id,revoked_at,access_expires_at,api:api_tokens(permission_keys,revoked_at,workspace_id)")
+    .eq("access_hash", sha256(token)).maybeSingle()) as unknown as { id: string; workspace_id: string; account_id: string; api_token_id: string | null; revoked_at: string | null; access_expires_at: string; api: { permission_keys: string[]; revoked_at: string | null; workspace_id: string } | null } | null;
   if (!t || t.revoked_at || new Date(t.access_expires_at).getTime() <= Date.now()) return null;
+  if (!t.api_token_id || !t.api || t.api.revoked_at || t.api.workspace_id !== t.workspace_id) return null;
   const raw = await rpc<unknown[]>("account_permissions", { p_account: t.account_id, p_ws: t.workspace_id });
   const held = new Set(raw.map((k) => (typeof k === "string" ? k : (k as { account_permissions: string }).account_permissions)));
   await db().from("oauth_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", t.id);
-  return { tokenId: t.id, workspaceId: t.workspace_id, accountId: t.account_id, keys: new Set(t.permission_keys.filter((k) => held.has(k))) };
+  await db().from("api_tokens").update({ last_used_at: new Date().toISOString() }).eq("id", t.api_token_id);
+  return { tokenId: t.id, workspaceId: t.workspace_id, accountId: t.account_id, keys: new Set(t.api.permission_keys.filter((k) => held.has(k))) };
 }
 
 // 커넥터 목록 아이콘(MCP Implementation.icons). 없으면 클라이언트가 도메인 파비콘 캐시를 써서 예전 로고가 보인다.

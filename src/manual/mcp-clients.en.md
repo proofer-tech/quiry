@@ -34,7 +34,7 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 | Members and permissions | `list_members` `list_invitations` `invite_member` `cancel_invitation` `set_member_status` `list_permission_groups` `save_permission_group` `delete_permission_group` `assign_member_groups` |
 | Notifications | `list_notification_settings` `save_notification_rules` `set_notify_sites` `save_email_subscription` `update_subscription` `remove_subscription` `send_test_notification` `subscribe_web_push` `unsubscribe_web_push` `set_adapter_enabled` |
 | Webhooks | `add_webhook` `update_webhook_url` `save_webhook_config` `delete_webhook` `preview_webhook` `test_webhook` `list_webhook_deliveries` `reveal_webhook_secret` `rotate_webhook_secret` |
-| Tokens and apps | `list_api_tokens` `create_api_token` `revoke_api_token` `list_oauth_clients` `create_oauth_client` `revoke_oauth_client` `list_connected_apps` `revoke_connected_app` |
+| Tokens and apps | `list_api_tokens` `create_api_token` `update_api_token` `revoke_api_token` `list_oauth_clients` `create_oauth_client` `revoke_oauth_client` `list_connected_apps` `revoke_connected_app` |
 | My account | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | History and export | `list_events` `export_workspace` `export_contacts_csv` |
 | Import | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
@@ -52,7 +52,7 @@ These four need you in person, so they stay in the console.
 
 ## Other tools
 
-The MCP address is `https://quiry.me/api/mcp` and the token goes in an `Authorization: Bearer` header. Apps that connect through sign-in instead of a token appear under **Connected apps** in [API tokens and MCP](/docs/tokens). Each tool has its own connection screen, so I will add a tool to the table above only once its connection is confirmed.
+The MCP address is `https://quiry.me/api/mcp` and the token goes in an `Authorization: Bearer` header. Apps that connect through sign-in instead of a token connect with an API token you choose, and appear under **Connected apps** in [API tokens and MCP](/docs/tokens). Claude connects with an API token you choose, and changing the token's permissions carries over to the connection. Each tool has its own connection screen, so I will add a tool to the table above only once its connection is confirmed.
 
 > Treat a token like a password. Do not paste it into a repository or a chat.
 

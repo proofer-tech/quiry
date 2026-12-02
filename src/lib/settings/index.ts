@@ -23,6 +23,9 @@ export async function audit(ctx: ConsoleCtx, type: string, aggType: string, aggI
   if (/^(member\.(groups_assigned|removed|suspended|reactivated|invited)|permission_group\.)/.test(type)) await logProcessing(ctx, `permission.${type}`, { type: aggType, id: aggId }, payload);
 }
 
+/** 토큰 권한 수정의 새 키 목록: 내가 가진 권한은 고른 대로, 내가 갖지 못한 권한은 그대로 둔다(내가 가진 권한까지만 줄 수 있고 뺄 수 있다) */
+export const mergeTokenKeys = (old: string[], wanted: string[], can: (k: string) => boolean) => [...old.filter((k) => !can(k)), ...new Set(wanted.filter((k) => can(k)))];
+
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 export const newApiToken = () => `qry_${randomBytes(24).toString("base64url")}`;
 export const newSecret = () => randomBytes(32).toString("hex");

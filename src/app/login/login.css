@@ -158,3 +158,32 @@
 .ln .locknote{margin-top:16px;font-size:13.5px;color:var(--sub);text-align:center}
 .ln .locknote a,.ln .foot .lk{color:var(--p)}
 @media (max-width:480px){.ln .ws .row{flex-wrap:wrap}.ln .ws .ex{margin-left:54px}}
+
+/* Claude 연결 동의 화면(시안 OAuthConsent, OAuthConsentEmpty): 워크스페이스 줄, 토큰 라디오 목록 */
+.ln .wsr{display:flex;align-items:center;gap:10px;margin-top:20px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px;color:var(--sub)}
+.ln .wsr .lo{flex:none;width:28px;height:28px;border-radius:8px;overflow:hidden;background:var(--p);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.ln .wsr .lo img{width:100%;height:100%;object-fit:cover}
+.ln .wsr b{color:var(--ink);font-weight:700}
+.ln .wsr .so{margin-left:auto;flex:none;font-size:13px;color:var(--sub)}
+.ln .wsr .so:hover{text-decoration:underline}
+.ln .tks{margin:24px 0 0;padding:0;border:0;min-width:0}
+.ln .tks legend{padding:0;margin-bottom:10px;font-size:13.5px;color:var(--sub)}
+.ln .tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ln .tk{position:relative;display:block;padding:14px 14px 14px 46px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;transition:box-shadow .15s,background .15s}
+.ln .tk:hover{background:var(--soft);box-shadow:inset 0 0 0 1px var(--inp)}
+.ln .tk input{position:absolute;left:16px;top:17px;width:18px;height:18px;margin:0;accent-color:var(--p);cursor:pointer}
+.ln .tk input:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.ln .tk.on{background:#fff;box-shadow:inset 0 0 0 1.5px var(--p)}
+.ln .tk .nm{display:block;font-size:15px;font-weight:700;line-height:1.4}
+.ln .tk .mt{display:block;margin-top:2px;font-size:13px;color:var(--sub)}
+.ln .tk .ps{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ln .tk .ps span{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;background:var(--ps);color:#2B40B8;font-size:12.5px}
+.ln .tl .add{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px dashed var(--inp);color:var(--sub);font-size:14px;transition:background .15s}
+.ln .tl .add:hover{background:var(--soft)}
+.ln .tl .add:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.ln .tl .add .pl{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--soft);color:var(--sub)}
+.ln .tl .add b{color:var(--p);font-weight:400}
+.ln .tl .add .sub{margin-left:auto;font-size:12.5px}
+.ln .hint{margin-top:16px;font-size:13px;line-height:1.6;color:var(--sub);word-break:keep-all}
+.ln .acts{display:flex;flex-direction:column;gap:10px;margin-top:24px}
+.ln a.btn{text-decoration:none}

@@ -34,7 +34,7 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 | 멤버와 권한 | `list_members` `list_invitations` `invite_member` `cancel_invitation` `set_member_status` `list_permission_groups` `save_permission_group` `delete_permission_group` `assign_member_groups` |
 | 알림 | `list_notification_settings` `save_notification_rules` `set_notify_sites` `save_email_subscription` `update_subscription` `remove_subscription` `send_test_notification` `subscribe_web_push` `unsubscribe_web_push` `set_adapter_enabled` |
 | 웹훅 | `add_webhook` `update_webhook_url` `save_webhook_config` `delete_webhook` `preview_webhook` `test_webhook` `list_webhook_deliveries` `reveal_webhook_secret` `rotate_webhook_secret` |
-| 토큰과 앱 | `list_api_tokens` `create_api_token` `revoke_api_token` `list_oauth_clients` `create_oauth_client` `revoke_oauth_client` `list_connected_apps` `revoke_connected_app` |
+| 토큰과 앱 | `list_api_tokens` `create_api_token` `update_api_token` `revoke_api_token` `list_oauth_clients` `create_oauth_client` `revoke_oauth_client` `list_connected_apps` `revoke_connected_app` |
 | 내 계정 | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | 기록과 내보내기 | `list_events` `export_workspace` `export_contacts_csv` |
 | 가져오기 | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
@@ -52,7 +52,7 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 ## 다른 도구
 
-MCP 주소는 `https://quiry.me/api/mcp`이고 토큰은 `Authorization: Bearer` 헤더로 보내요. 토큰 대신 로그인으로 연결하는 앱은 [API 토큰과 MCP](/docs/tokens)의 **연결된 앱**에 보여요. 도구마다 연결 화면이 다르므로, 연결이 확인된 도구만 위 표에 더해 갈게요.
+MCP 주소는 `https://quiry.me/api/mcp`이고 토큰은 `Authorization: Bearer` 헤더로 보내요. 토큰 대신 로그인으로 연결하는 앱은 연결할 API 토큰을 골라서 하고, [API 토큰과 MCP](/docs/tokens)의 **연결된 앱**에 보여요. Claude 연결은 API 토큰을 골라서 하고, 토큰 권한을 바꾸면 연결에도 반영돼요. 도구마다 연결 화면이 다르므로, 연결이 확인된 도구만 위 표에 더해 갈게요.
 
 > 토큰은 비밀번호처럼 다뤄요. 저장소나 채팅에 붙여 넣지 마세요.
 

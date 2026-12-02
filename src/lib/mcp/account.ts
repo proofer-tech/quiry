@@ -54,6 +54,20 @@ export function registerAccount(server: Srv) {
     return json({ id: r.id, token, note: T("mcp.secret.once") });
   });
 
+  // 토큰 권한 수정: 발급과 같은 규칙. 호출 토큰이 가진 키까지만 더하고 뺀다(못 가진 키는 그대로 둔다). 결과가 비면 거부한다
+  tool("update_api_token", "updateApiToken", { id: z.string().uuid(), permission_keys: z.array(z.string()).max(100) }, async (a, t) => {
+    const no = requireKey(t, MANAGE);
+    if (no) return no;
+    const bannedOver = checkMintKeys(t, a.permission_keys);
+    if (bannedOver) return bannedOver;
+    const cur = must(await db().from("api_tokens").select("permission_keys").eq("id", a.id).eq("workspace_id", t.workspaceId).is("revoked_at", null).maybeSingle()) as { permission_keys: string[] } | null;
+    if (!cur) return notFound();
+    const next = [...cur.permission_keys.filter((k) => !t.keys.has(k)), ...new Set(a.permission_keys)];
+    must(await db().from("api_tokens").update({ permission_keys: next }).eq("id", a.id).eq("workspace_id", t.workspaceId).is("revoked_at", null).select("id"));
+    await auditMcp(t, "api_token.updated", "api_token", a.id, { before: cur.permission_keys, after: next });
+    return json({ ok: true, permission_keys: next });
+  });
+
   tool("revoke_api_token", "revokeApiToken", { id: z.string().uuid() }, async (a, t) => {
     const no = requireKey(t, MANAGE);
     if (no) return no;
@@ -64,7 +78,7 @@ export function registerAccount(server: Srv) {
     return json({ ok: true });
   });
 
-  // ---- OAuth 클라이언트: 클라이언트 자체는 키를 갖지 않는다. 키는 동의 화면이 MCP_KEYS(토큰 관리와 workspace.delete 제외)에서만 고른다 ----
+  // ---- OAuth 클라이언트: 클라이언트 자체는 키를 갖지 않는다. 연결의 권한은 동의 화면에서 고른 API 토큰의 지금 권한을 따른다 ----
   tool("list_oauth_clients", "listOauthClients", {}, async (_a, t) => {
     const no = requireKey(t, MANAGE);
     if (no) return no;
@@ -102,7 +116,7 @@ export function registerAccount(server: Srv) {
   tool("list_connected_apps", "listConnectedApps", {}, async (_a, t) => {
     const no = requireKey(t, MANAGE);
     if (no) return no;
-    return json(must(await db().from("oauth_tokens").select("id,permission_keys,last_used_at,created_at,client:oauth_clients(client_name),account:accounts(email)")
+    return json(must(await db().from("oauth_tokens").select("id,api_token_id,last_used_at,created_at,client:oauth_clients(client_name),account:accounts(email),api_token:api_tokens(name,permission_keys)")
       .eq("workspace_id", t.workspaceId).is("revoked_at", null).gt("refresh_expires_at", new Date().toISOString()).order("created_at", { ascending: false })));
   });
 
