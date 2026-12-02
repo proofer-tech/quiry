@@ -36,6 +36,13 @@
       "x": 0,
       "y": -1200
     },
+    "CmpContactCard.dc.html": {
+      "h": 276,
+      "title": "고객 요약 카드 (이름에 올렸을 때)",
+      "w": 320,
+      "x": 4350,
+      "y": -1200
+    },
     "CmpDocsHeader.dc.html": {
       "h": 68,
       "title": "문서 머리 (매뉴얼, 약관)",
@@ -247,6 +254,14 @@
       "w": 1440,
       "x": 3040,
       "y": 6844
+    },
+    "ConsoleContactHover.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "콘솔 고객 이름에 올렸을 때 (요약 카드, 누르면 고객 상세)",
+      "w": 1440,
+      "x": 17180,
+      "y": 5044
     },
     "ConsoleContacts.dc.html": {
       "expand": "fill",
@@ -1112,7 +1127,8 @@
     "n-preview-toggle",
     "n-webhook-limit",
     "n-wait",
-    "n-ai-reply"
+    "n-ai-reply",
+    "n-contact-link"
   ],
   "notes": {
     "n-ai-reply": {
@@ -1154,6 +1170,14 @@
       "w": 900,
       "x": 0,
       "y": -300
+    },
+    "n-contact-link": {
+      "fill": "yellow",
+      "size": 24,
+      "text": "고객 이름 링크와 요약 카드 (시안, 2026-12-02)\n- 콘솔 어디서든 고객 이름은 고객 상세(/console/:ws/contacts/:id) 링크. 이름이 없어 이메일, 휴대폰, 방문자 번호로 보일 때도 같다.\n- 자리: 받은 문의 목록 행, 대화 머리, 메시지 위 이름, 고객 정보 패널, 고객 목록, 고객 상세의 다른 문의, 합치기 후보, 내부 메모 안 언급 등. 목록 행은 이름만 따로 누르면 고객 상세, 행 나머지는 지금처럼 대화 열기.\n- 마우스를 0.4초 올려 두거나 키보드 초점이 가면 요약 카드(CmpContactCard). 카드로 마우스를 옮겨도 닫히지 않고, 벗어나면 0.15초 뒤 닫힘. Esc 로 닫힘.\n- 카드: 사진, 이름(링크), 이메일 확인 표시, 이메일, 사이트, 문의 수와 처음 문의일, 최근 문의 한 줄과 상태, '고객 상세 보기'. 휴대폰은 연락처 전체 보기 권한이 있을 때만, 없으면 가린 값.\n- Free 한도로 잠긴 고객은 카드에 이름 대신 잠김 안내만, 링크는 고객 상세(잠김 화면).\n- 휴대폰과 태블릿(마우스 없음)은 카드 없이 누르면 바로 고객 상세.\n- 카드는 고객에 대한 카드다. 문의 하나에 대한 내용(담당자 등)은 넣지 않는다.",
+      "w": 560,
+      "x": 18700,
+      "y": 5044
     },
     "n-downgrade": {
       "fill": "gray",
@@ -1513,7 +1537,9 @@
     "CmpWidgetComposer.dc.html",
     "CmpInboxComposer.dc.html",
     "CmpWidgetNotify.dc.html",
-    "ErrorSceneMotion.dc.html"
+    "ErrorSceneMotion.dc.html",
+    "CmpContactCard.dc.html",
+    "ConsoleContactHover.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",
