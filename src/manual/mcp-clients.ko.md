@@ -29,8 +29,8 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 |---|---|
 | 문의 | `list_conversations` `get_conversation` `mark_conversation_read` `reply` `add_note` `upload_attachment` `set_typing` `set_status` `assign` |
 | 고객 | `search_contacts` `get_contact` `update_contact` `list_merge_candidates` `merge_contacts` `delete_contact` `list_saved_searches` `save_search` `delete_search` |
-| 워크스페이스 | `update_workspace` `set_workspace_logo` `set_workspace_theme` `set_workspace_intro` `set_workspace_faq` `set_workspace_notify` `delete_workspace` |
-| 사이트 | `list_sites` `add_site` `delete_site` `update_site_info` `set_site_agent_display` `set_site_intro` `set_site_faq` `set_site_theme` `set_site_notify` `set_site_override` `set_site_app_visibility` `set_site_origins` `set_site_page` `rotate_site_identity_secret` |
+| 워크스페이스 | `update_workspace` `set_workspace_logo` `set_workspace_theme` `set_workspace_intro` `set_workspace_contact_fields` `set_workspace_faq` `set_workspace_notify` `delete_workspace` |
+| 사이트 | `list_sites` `add_site` `delete_site` `update_site_info` `set_site_agent_display` `set_site_intro` `set_site_contact_fields` `set_site_faq` `set_site_theme` `set_site_notify` `set_site_override` `set_site_app_visibility` `set_site_origins` `set_site_page` `rotate_site_identity_secret` |
 | 멤버와 권한 | `list_members` `list_invitations` `invite_member` `cancel_invitation` `set_member_status` `list_permission_groups` `save_permission_group` `delete_permission_group` `assign_member_groups` |
 | 알림 | `list_notification_settings` `save_notification_rules` `set_notify_sites` `save_email_subscription` `update_subscription` `remove_subscription` `send_test_notification` `subscribe_web_push` `unsubscribe_web_push` `set_adapter_enabled` |
 | 웹훅 | `add_webhook` `update_webhook_url` `save_webhook_config` `delete_webhook` `preview_webhook` `test_webhook` `list_webhook_deliveries` `reveal_webhook_secret` `rotate_webhook_secret` |

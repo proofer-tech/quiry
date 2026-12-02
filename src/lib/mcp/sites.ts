@@ -4,7 +4,8 @@ import { db, must } from "../db";
 import { accountSiteIds, Forbidden } from "../site-scope";
 import { siteOp } from "../site-ops";
 import { NOTIFY_SHAPE } from "./workspace-settings";
-import { SECTION_COLS, THEME_SECTION_KEYS } from "../site-view";
+import { effectiveSite, SECTION_COLS, THEME_SECTION_KEYS } from "../site-view";
+import { contactFields } from "../contact-fields";
 import { auditMcp, canSiteMcp, denied, json, mcpCtx, notFound, requireKey, T, tokOf, type Srv, type Tok } from "./guard";
 
 // 사이트 관리 도구. 검증, 사이트 범위 판정, 캐시 비우기, widget.* 이벤트는 콘솔과 같은 siteOp(site-ops.ts)를 그대로 부른다.
@@ -22,6 +23,8 @@ async function run(t: Tok, key: string, op: string, body: Record<string, unknown
 }
 // 값이 있는 인자만 본문에 싣는다(null 은 "비움"이라 그대로 싣는다)
 const only = (a: Record<string, unknown>) => Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined));
+// 연락처 받기: 칸마다 필수 여부(저장 값). 알림을 켠 채널의 칸은 조회 결과의 contact_fields 에서 실제 필수로 올라간다
+const CONTACT_REQ = z.object({ name: z.boolean().optional(), email: z.boolean().optional(), phone: z.boolean().optional() });
 const SITE = { site_id: z.string().uuid() };
 
 export function registerSites(server: Srv) {
@@ -34,7 +37,12 @@ export function registerSites(server: Srv) {
     const ids = await accountSiteIds(await mcpCtx(t), ["site.settings.read"]);
     if (!ids.length) return json([]);
     const rows = must(await db().from("widgets").select("*").eq("workspace_id", t.workspaceId).in("id", ids).order("created_at")) as Record<string, unknown>[];
-    return json(rows.map(({ identity_secret: _s, ...w }) => w)); // 로그인 연결 비밀 키는 재발급 응답에서만 보인다
+    const ws = must(await db().from("workspaces").select("contact_required,notify_contact,defaults_seeded_at").eq("id", t.workspaceId).single());
+    // 실제 필수(알림 켜짐 반영): 합친 사이트 값으로 계산한다
+    return json(rows.map(({ identity_secret: _s, ...w }) => {
+      const e = effectiveSite(ws as never, w as never) as unknown as { contact_required: unknown; notify_contact: { channels?: string[] } | null };
+      return { ...w, contact_fields: contactFields(e.contact_required, e.notify_contact?.channels) };
+    })); // 로그인 연결 비밀 키는 재발급 응답에서만 보인다
   });
 
   // [도구, 콘솔 op, 권한 키, 인자 스키마]. 인자 이름은 콘솔 요청 본문 필드와 같다
@@ -42,6 +50,7 @@ export function registerSites(server: Srv) {
     ["update_site_info", "site-basic", "site.manage", { ...SITE, name: z.string().nullable().optional(), favicon_url: z.string().nullable().optional(), widget_locale: z.enum(["ko", "en", "auto"]).optional(), business_hours: z.object({ tz: z.string(), days: z.array(z.number().int()), start: z.string(), end: z.string() }).optional(), privacy_url: z.string().nullable().optional() }],
     ["set_site_agent_display", "site-agent", "site.manage", { ...SITE, agent_source: z.enum(["site", "workspace"]).optional(), agent_display: z.enum(["company", "company_name", "name"]).optional(), agent_avatar: z.enum(["logo", "member"]).optional() }],
     ["set_site_intro", "site-intro", "site.manage", { ...SITE, intro_title: z.string().nullable().optional(), intro_body: z.string().nullable().optional() }],
+    ["set_site_contact_fields", "site-contact", "site.manage", { ...SITE, contact_required: CONTACT_REQ }],
     ["set_site_faq", "widget-faq", "site.manage", { ...SITE, faq: z.array(z.object({ q: z.string(), a: z.string() })) }],
     ["set_site_app_visibility", "site-app", "site.manage", { ...SITE, show_in_app: z.boolean() }],
     ["set_site_origins", "site-origins", "site.manage", { ...SITE, allowed_origins: z.array(z.string()) }],
@@ -50,6 +59,7 @@ export function registerSites(server: Srv) {
     ["set_site_notify", "site-notify", "notification.rule.manage", { ...SITE, ...NOTIFY_SHAPE }],
     // 워크스페이스 새 대화 기본값: 따르는 사이트에 바로 반영된다(콘솔 설정 > 새 대화와 같은 op, 권한 workspace.settings)
     ["set_workspace_intro", "ws-intro", "workspace.settings", { intro_title: z.string().nullable().optional(), intro_body: z.string().nullable().optional() }],
+    ["set_workspace_contact_fields", "ws-contact", "workspace.settings", { contact_required: CONTACT_REQ }],
     ["set_workspace_faq", "ws-faq", "workspace.settings", { faq: z.array(z.object({ q: z.string(), a: z.string() })) }],
   ];
   for (const [name, op, key, shape] of simple) {

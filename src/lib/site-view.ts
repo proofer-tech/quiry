@@ -3,7 +3,7 @@
 export type SiteRow = {
   name?: string | null; display_name?: string | null; favicon_url?: string | null;
   agent_source?: string | null; agent_display?: string | null; agent_avatar?: string | null; widget_locale?: string | null;
-  business_hours?: unknown; privacy_url?: string | null; intro_title?: string | null; intro_body?: string | null;
+  business_hours?: unknown; privacy_url?: string | null; intro_title?: string | null; intro_body?: string | null; contact_required?: unknown;
   notify_operator?: unknown; notify_contact?: unknown; mail_from_name?: string | null; mail_reply_to?: string | null;
   faq?: unknown; theme_override?: unknown; overrides?: string[] | null; overrides_seen?: string[] | null;
 };
@@ -48,13 +48,13 @@ export const mailFrom = (site: SiteRow | null | undefined, addr: string) => {
 // 섹션 키 -> 묶는 컬럼. color, launcher 는 테마(workspaces.theme, widgets.theme_override)의 키다.
 export const SECTION_COLS = {
   responder: ["agent_source", "agent_display", "agent_avatar"], locale: ["widget_locale"], hours: ["business_hours"], privacy: ["privacy_url"],
-  intro: ["intro_title", "intro_body"], faq: ["faq"], timing: ["notify_contact", "notify_operator"], mail: ["mail_from_name", "mail_reply_to"],
+  intro: ["intro_title", "intro_body"], contact: ["contact_required"], faq: ["faq"], timing: ["notify_contact", "notify_operator"], mail: ["mail_from_name", "mail_reply_to"],
 } as const;
 export const THEME_SECTION_KEYS = { color: ["color", "radius", "font"], launcher: ["launcher"] } as const;
 export type Section = keyof typeof SECTION_COLS | keyof typeof THEME_SECTION_KEYS;
 export const isSection = (v: unknown): v is Section => typeof v === "string" && (v in SECTION_COLS || v in THEME_SECTION_KEYS);
 // 워크스페이스에서 읽는 컬럼(기본값). theme 은 이름과 로고도 담는다
-export const WS_DEFAULT_COLS = "defaults_seeded_at,theme,privacy_url,agent_source,agent_display,agent_avatar,widget_locale,business_hours,intro_title,intro_body,faq,notify_operator,notify_contact,mail_from_name,mail_reply_to";
+export const WS_DEFAULT_COLS = "defaults_seeded_at,theme,privacy_url,agent_source,agent_display,agent_avatar,widget_locale,business_hours,intro_title,intro_body,contact_required,faq,notify_operator,notify_contact,mail_from_name,mail_reply_to";
 export type WsDefaults = SiteRow & { theme?: unknown; defaults_seeded_at?: string | null };
 
 // 사이트가 실제로 쓰는 값. 섹션이 overrides 에 있으면 사이트 값, 없으면 워크스페이스 값을 담아 돌려준다.
@@ -77,7 +77,9 @@ export function effectiveSite<S extends SiteRow>(ws: WsDefaults | null | undefin
 // 사이트에 그 섹션의 값이 없다고 보는 기준(섹션마다). 비어 있을 때만 따로로 켜면서 워크스페이스 값을 복사하고, 값이 있으면 그 값을 쓴다.
 // 문자열은 null 이나 공백뿐, 배열은 길이 0, 객체는 null. 묶음 섹션(responder, intro, timing, mail)은 묶은 컬럼이 모두 비어야 비어 있다.
 // 색은 theme_override 에 color, radius, font 가 하나도 없을 때, 런처는 launcher 가 없을 때 비어 있다.
-const blank = (v: unknown) => v == null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && !v.length);
+const DEFAULT_CONTACT = JSON.stringify({ name: true, email: false, phone: false });
+// contact_required 는 기본값 그대로면 비어 있다고 본다(항상 값이 있는 칸이라)
+const blank = (v: unknown) => v == null || (v && typeof v === "object" && !Array.isArray(v) && JSON.stringify({ name: true, email: false, phone: false, ...(v as object) }) === DEFAULT_CONTACT) || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && !v.length);
 export function sectionBlank(site: SiteRow, sec: Section): boolean {
   if (sec in SECTION_COLS) return SECTION_COLS[sec as keyof typeof SECTION_COLS].every((c) => blank((site as Record<string, unknown>)[c]));
   const to = obj(site.theme_override);

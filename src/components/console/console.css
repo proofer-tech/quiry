@@ -1202,3 +1202,19 @@ form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member
 .q-lfres a { color: var(--q-primary); }
 .q-cd-pane mark { background: #FFF3C4; color: inherit; border-radius: 2px; }
 @media (max-width: 767px) { .q-lfb { height: var(--q-control); } .q-lfbar .q-search { height: var(--q-control); } .q-lfbar .q-search input { font-size: 16px; } }
+
+/* 새 대화 > 연락처 받기: 칸마다 선택/필수 (시안 WsConversation) */
+.q-rq { display: flex; flex-direction: column; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); overflow: hidden; }
+.q-rq-row { display: grid; grid-template-columns: 96px auto minmax(0, 1fr); align-items: center; gap: 16px; min-height: 56px; padding: 8px 16px; }
+.q-rq-row + .q-rq-row { border-top: var(--q-line-w) solid var(--q-line); }
+.q-rq-seg { position: relative; display: inline-flex; padding: 2px; border-radius: var(--q-radius-control); background: var(--q-surface-soft); box-shadow: inset 0 0 0 1px var(--q-line); }
+.q-rq-seg label { display: inline-flex; align-items: center; height: 30px; padding: 0 14px; border-radius: 6px; font-size: 13px; color: var(--q-ink-sub); cursor: pointer; }
+.q-rq-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.q-rq-seg label:has(input:checked) { background: var(--q-surface); color: var(--q-ink); box-shadow: 0 1px 2px rgba(11, 16, 32, .08); }
+.q-rq-seg label:has(input:focus-visible) { outline: 2px solid var(--q-primary); outline-offset: 1px; }
+.q-rq-seg.lock label { cursor: not-allowed; }
+.q-rq-seg.lock label:not(:has(input:checked)) { color: #B4B8C5; }
+.q-rq-note { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.q-rq-on { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px 0 8px; border-radius: 999px; background: var(--q-primary-soft); color: var(--q-primary-hover); font-size: 12.5px; white-space: nowrap; }
+.q-rq-on svg { width: 13px; height: 13px; flex: none; }
+.q-rq-help { margin: 0; font-size: 13px; line-height: 1.55; color: var(--q-ink-sub); }

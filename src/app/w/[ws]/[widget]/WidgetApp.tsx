@@ -16,6 +16,8 @@ import { AttachmentFiles, AttachmentImages, filesOf, imagesOf } from "@/componen
 import type { BusinessHours } from "./page";
 import WidgetErrorView from "./WidgetError";
 import { linkify } from "@/lib/linkify";
+import { normIdentity } from "@/lib/identity";
+import { checkFields, contactFields, type ContactFields, type FieldErrors, type FieldKey } from "@/lib/contact-fields";
 import { NewMessagesPill, takeTyping, TypingBubble, useSendQueue, useSendTip, useStickToBottom, useTypingPeers, useTypingSender, type QItem } from "@/lib/chat/chat";
 
 type Conv = {
@@ -97,6 +99,7 @@ const shortWhen = (L: Locale, iso: string) => {
 };
 function mask(kind: string, v: string) {
   if (kind === "email") { const [u, d] = v.split("@"); return `${u.slice(0, 2)}***@${d ?? ""}`; }
+  if (kind === "phone" && v.startsWith("+82")) { const l = `0${v.slice(3)}`; return `${l.slice(0, 3)}-****-${l.slice(-4)}`; } // E.164 를 010-****-5678 모양으로
   return v.length > 4 ? `${v.slice(0, -4).replace(/\d/g, "*")}${v.slice(-4)}` : v;
 }
 const initial = (s: string | null | undefined) => (s ?? "?").trim().slice(0, 1) || "?";
@@ -152,6 +155,8 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
   const [bootError, setBootError] = useState<string | null>(null);
   const [contactId, setContactId] = useState<string | null>(null);
   const [identities, setIdentities] = useState<Identity[]>([]);
+  const [fields, setFields] = useState<ContactFields>(() => contactFields(undefined, ["email"])); // 연락처 카드 칸(필수 여부는 서버가 알림 채널까지 합쳐 내려 준다)
+  const [contactName, setContactName] = useState<string | null>(null);
   const [convs, setConvs] = useState<Conv[]>([]);
   const [view, setView] = useState<View>({ name: "home" });
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -236,8 +241,10 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     }
     tokenRef.current = data.session!.access_token;
     sb.realtime.setAuth(tokenRef.current);
-    const r = await api<{ contactId: string; identities: Identity[]; conversations: Conv[] }>("boot", { user: pendingUser.current ?? undefined, host: hostPage() });
+    const r = await api<{ contactId: string; name?: string | null; identities: Identity[]; conversations: Conv[]; site?: { contactFields?: ContactFields } }>("boot", { user: pendingUser.current ?? undefined, host: hostPage() });
     setContactId(r.contactId);
+    setContactName(r.name ?? null);
+    if (r.site?.contactFields) setFields(r.site.contactFields);
     setIdentities(r.identities);
     setConvs(r.conversations);
     setReady(true);
@@ -373,9 +380,10 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     </div>
   );
 
-  const addIdentity = async (kind: string, value: string, via?: string) => {
-    const r = await api<{ needs_verification: boolean; kind: string; value: string; identities: Identity[] }>("identity", { kind, value, via });
+  const addContact = async (v: Vals, via: string, replaceName?: boolean) => {
+    const r = await api<{ needs_verification: boolean; identities: Identity[] }>("contact-info", { ...v, via, replace_name: replaceName });
     setIdentities(r.identities);
+    if (v.name.trim() && (replaceName || !contactName)) setContactName(v.name.trim());
     return r;
   };
 
@@ -512,7 +520,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
             refreshList().catch(() => {});
             return { message_id: r.message_id };
           }}
-          addIdentity={addIdentity}
+          addContact={addContact} fields={fields} contactName={contactName}
           install={!app && !preview && pageSlug ? { ws, widget, slug: pageSlug } : null} nextOpen={nextOpenWhen(L, businessHours)} closed={open === false} declined={declined}
           onDecline={() => {
             const cur = viewRef.current, cid = cur.name === "conv" ? cur.id ?? sentConv.current : null;
@@ -538,8 +546,8 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
       )}
 
       {view.name === "contact" && (
-        <ContactEdit preview={preview} current={contact} onBack={goHome} onClose={close}
-          save={async (value) => { await addIdentity("email", value, "home_email"); setView({ name: "home" }); }} />
+        <ContactEdit preview={preview} fields={fields} identities={identities} name={contactName} onBack={goHome} onClose={close}
+          save={async (v) => { await addContact(v, "home_email", true); setView({ name: "home" }); }} />
       )}
     </div>
   );
@@ -640,7 +648,7 @@ function Bar({ title, sub, onBack, onClose, preview, back }: { title: string; su
 function Conversation(p: {
   theme: Theme; faq: Faq; intro?: { title: string; body: string } | null; id: string | null; loading?: boolean; msgs: Msg[]; imported?: boolean; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
   onBack: () => void; onClose: () => void; app?: boolean; offline?: boolean; send: (body: string, faq: number | undefined, files: File[], key: string) => Promise<{ message_id?: string }>; typing: (on: boolean) => void; sign: (path: string) => Promise<string>;
-  addIdentity: (kind: string, value: string, via?: string) => Promise<{ needs_verification: boolean }>;
+  addContact: (v: Vals, via: string) => Promise<{ needs_verification: boolean }>; fields: ContactFields; contactName: string | null;
   nextOpen: string | null; closed: boolean; declined: boolean; onDecline: () => void; install?: { ws: string; widget: string; slug: string } | null;
 }) {
   const { L, t } = useT();
@@ -648,7 +656,7 @@ function Conversation(p: {
   const q = useSendQueue<{ files: File[]; faq?: number }>((it) => p.send(it.text, it.payload.faq, it.payload.files, it.key), p.msgs);
   const tsend = useTypingSender(p.typing, !!p.id && !p.preview);
   const peers = useTypingPeers((e) => e.who === "operator" && e.conversation_id === p.id);
-  const [doneEmail, setDoneEmail] = useState<string | null>(null); // 이 카드에서 방금 남긴 이메일(그 자리에서만 접힌 줄로 보인다)
+  const [doneEmail, setDoneEmail] = useState<{ kind: "email" | "phone" | "name"; value: string } | null>(null); // 이 카드에서 방금 남긴 연락처(그 자리에서만 접힌 줄로 보인다)
   const [changing, setChanging] = useState(false);
   const [pick, setPick] = useState<{ i: number; at: string } | null>(null); // 누른 FAQ. 서버에 가지 않는 화면 안 상태
   // 화면에 그릴 메시지: 서버 메시지 + 아직 서버에 없는 내가 보낸 것(같은 client key 로 같은 자리에서 바뀐다)
@@ -757,7 +765,8 @@ function Conversation(p: {
     );
     if (showCard && g.me && g.msgs.includes(anchor!)) {
       rows.push(<NotifyCard key="notify" app={p.app} closed={p.closed} nextOpen={p.nextOpen} done={doneEmail && !changing ? doneEmail : null}
-        install={p.install} add={async (v) => { const r = await p.addIdentity("email", v, "notify_card"); setDoneEmail(v.trim()); setChanging(false); return r; }}
+        fields={p.fields} nameKnown={!!p.contactName}
+        install={p.install} add={async (v) => { const r = await p.addContact(v, "notify_card"); const e = normIdentity("email", v.email), ph = normIdentity("phone", v.phone); setDoneEmail(e ? { kind: "email", value: e.value } : ph ? { kind: "phone", value: ph.value } : { kind: "name", value: v.name.trim() }); setChanging(false); return r; }}
         onChange={() => setChanging(true)} onSkip={p.onDecline} />);
     }
   };
@@ -860,25 +869,70 @@ function PendingFiles({ files, busy }: { files: File[]; busy?: boolean }) {
   return <div className="qw-pend" aria-label={t("widget.attach.pending")}>{files.map((f, i) => <PendingChip key={`${f.name}-${i}`} f={f} busy={busy} />)}</div>;
 }
 
-// 대화 안 기다림 안내와 알림 연락처 카드(시안 CmpWidgetNotify). 위젯과 고객 앱(/c)이 함께 쓴다. done 이면 접힌 한 줄
-function NotifyCard({ add, onSkip, onChange, app, closed, nextOpen, done, install }: { install?: { ws: string; widget: string; slug: string } | null; app?: boolean; closed: boolean; nextOpen: string | null; done: string | null; add: (value: string) => Promise<{ needs_verification: boolean }>; onSkip: () => void; onChange: () => void }) {
+// 연락처 카드 칸 값. 이름, 이메일, 휴대폰
+type Vals = { name: string; email: string; phone: string };
+const NO_VALS: Vals = { name: "", email: "", phone: "" };
+const checkVals = (f: ContactFields, v: Vals, hidden: FieldKey[]): FieldErrors => checkFields(f, v, (k, x) => !!normIdentity(k, x), hidden);
+
+// 이름, 이메일, 휴대폰 칸(시안 CmpWidgetNotify). 필수 칸은 *, 선택 칸은 '선택', 알림이 켜진 칸은 칩. 오류는 그 칸 아래에 보인다
+function FieldInputs({ fields, hidden, v, set, errs, firstRef, onEnter }: { fields: ContactFields; hidden: FieldKey[]; v: Vals; set: (p: Partial<Vals>) => void; errs: FieldErrors; firstRef?: React.RefObject<HTMLInputElement | null>; onEnter: () => void }) {
   const { t } = useT();
-  const [value, setValue] = useState("");
+  const rows: { k: FieldKey; label: string; type: string; ph: string; auto: string }[] = [
+    { k: "name", label: t("widget.notify.nameLabel"), type: "text", ph: t("widget.notify.namePlaceholder"), auto: "name" },
+    { k: "email", label: t("widget.notify.emailLabel"), type: "email", ph: "name@company.com", auto: "email" },
+    { k: "phone", label: t("widget.notify.phoneLabel"), type: "tel", ph: "010-0000-0000", auto: "tel" },
+  ];
+  let first = true;
+  return (
+    <>
+      {rows.filter((r) => !hidden.includes(r.k)).map((r) => {
+        const st = fields[r.k], e = errs[r.k], ref = first ? firstRef : undefined;
+        first = false;
+        return (
+          <label key={r.k} className="qw-fld">
+            <span className="lb">{r.label}
+              {st.required && <span className="req" aria-hidden="true">*</span>}
+              {st.locked && <span className="on"><span aria-hidden="true">{Icon.bell}</span>{t("widget.notify.onChip")}</span>}
+              {!st.required && <span className="opt">{t("widget.notify.optional")}</span>}
+            </span>
+            <input ref={ref} type={r.type} inputMode={r.k === "phone" ? "tel" : undefined} placeholder={r.ph} autoComplete={r.auto} value={v[r.k]} aria-required={st.required || undefined} aria-invalid={e ? true : undefined}
+              onChange={(x) => set({ [r.k]: x.target.value })} onKeyDown={(x) => { if (x.key === "Enter") onEnter(); }} />
+            {e && <span className="err" role="alert">{t(e === "empty" ? `widget.notify.err.${r.k}Empty` : r.k === "email" ? "widget.error.invalidEmail" : "widget.notify.err.phoneInvalid")}</span>}
+          </label>
+        );
+      })}
+    </>
+  );
+}
+
+// 대화 안 기다림 안내와 알림 연락처 카드(시안 CmpWidgetNotify). 위젯과 고객 앱(/c)이 함께 쓴다. done 이면 접힌 한 줄
+function NotifyCard({ add, onSkip, onChange, app, closed, nextOpen, done, install, fields, nameKnown }: { install?: { ws: string; widget: string; slug: string } | null; app?: boolean; closed: boolean; nextOpen: string | null; done: { kind: "email" | "phone" | "name"; value: string } | null; fields: ContactFields; nameKnown: boolean; add: (v: Vals) => Promise<{ needs_verification: boolean }>; onSkip: () => void; onChange: () => void }) {
+  const { t } = useT();
+  const [v, setV] = useState<Vals>(NO_VALS);
+  const [errs, setErrs] = useState<FieldErrors>({});
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const wasDone = useRef(false);
+  const hidden: FieldKey[] = nameKnown ? ["name"] : [];
   useEffect(() => { if (!done && wasDone.current) inputRef.current?.focus(); wasDone.current = !!done; }, [done]);
   async function save() {
-    setBusy(true); setErr(null);
-    try { await add(value); setValue(""); } catch (e) { setErr((e as Error).message === "invalid_identity" ? t("widget.error.invalidEmail") : t("widget.notify.saveFailed")); }
+    if (busy) return;
+    const e = checkVals(fields, v, hidden);
+    setErrs(e); setErr(null);
+    if (Object.keys(e).length) { setErr(e.none ? t("widget.notify.err.none") : null); return; }
+    setBusy(true);
+    try { await add(v); setV(NO_VALS); } catch { setErr(t("widget.notify.saveFailed")); }
     finally { setBusy(false); }
   }
   if (done) return (
     <section className={`qw-notify done${install && !app ? " hooked" : ""}`} aria-label={t("widget.notify.contactInfoTitle")}>
       <div className="row">
         <span className="ok" aria-hidden="true">{Icon.check}</span>
-        <div className="dv"><b>{t("widget.notify.doneLine", { email: mask("email", done) })}</b><p>{t("widget.notify.doneSub")}</p></div>
+        <div className="dv">
+          <b>{done.kind === "email" ? t("widget.notify.doneLine", { email: mask("email", done.value) }) : done.kind === "phone" ? t("widget.notify.doneLinePhone", { phone: mask("phone", done.value) }) : t("widget.notify.doneLineName")}</b>
+          <p>{done.kind === "phone" ? t("widget.notify.doneSubPhone") : done.kind === "name" ? t("widget.notify.doneSubName") : t("widget.notify.doneSub")}</p>
+        </div>
         <button className="qw-link" onClick={onChange}>{t("widget.notify.change")}</button>
       </div>
       {!app && install && <PushHook {...install} />}
@@ -890,16 +944,12 @@ function NotifyCard({ add, onSkip, onChange, app, closed, nextOpen, done, instal
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
         <span className="who"><span className={`qw-dot${off ? "" : " on"}`} />{t(off ? "widget.notify.offHours" : "widget.notify.received")}</span>
         <h2 id="qw-notify-t">{off ? t("widget.notify.nextOpen", { when: nextOpen! }) : t("widget.notify.title")}</h2>
-        <p>{t(app ? "widget.notify.bodyApp" : "widget.notify.body")}</p>
+        <p>{t(app ? "widget.notify.bodyApp" : "widget.notify.bodyContact")}</p>
       </div>
       {app && <AppPush />}
-      <label className="qw-group" aria-invalid={err ? true : undefined}>
-        <span className="sr">{t("widget.notify.emailLabel")}</span>
-        <input ref={inputRef} type="email" placeholder="name@company.com" autoComplete="email" value={value} onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && value.trim() && !busy) save(); }} />
-        <button className={`qw-btn sm${app ? " sub" : ""}`} disabled={!value.trim() || busy} aria-busy={busy || undefined} onClick={save}>{t("widget.notify.submit")}</button>
-      </label>
+      <FieldInputs fields={fields} hidden={hidden} v={v} set={(p) => setV({ ...v, ...p })} errs={errs} firstRef={inputRef} onEnter={save} />
       {err && <p className="qw-err" role="alert">{err}</p>}
+      <button className={`qw-btn block${app ? " sub" : ""}`} aria-busy={busy || undefined} onClick={save}>{t("widget.notify.save")}</button>
       <div className="foot"><LegalLine /><button className="qw-link sub" onClick={onSkip}>{t("widget.notify.skip")}</button></div>
     </section>
   );
@@ -935,7 +985,7 @@ function AppPush() {
   return (
     <>
       <button className="qw-btn block" disabled={perm === "granted"} onClick={() => Notification.requestPermission().then(setPerm)}>{perm === "granted" ? t("widget.notify.appOn") : t("widget.notify.appEnable")}</button>
-      <div className="or">{t("widget.notify.orEmail")}</div>
+      <div className="or">{t("widget.notify.orContact")}</div>
     </>
   );
 }
@@ -1027,32 +1077,29 @@ function Recover(p: { preview?: boolean; initial?: string; onBack: () => void; o
   );
 }
 
-function ContactEdit(p: { preview?: boolean; current: Identity | null; onBack: () => void; onClose: () => void; save: (value: string) => Promise<void> }) {
-  const { L, t, tn } = useT();
-  const [value, setValue] = useState("");
+function ContactEdit(p: { preview?: boolean; fields: ContactFields; identities: Identity[]; name: string | null; onBack: () => void; onClose: () => void; save: (v: Vals) => Promise<void> }) {
+  const { L, t } = useT();
+  const cur = (k: string) => p.identities.find((i) => i.kind === k)?.value ?? "";
+  const [v, setV] = useState<Vals>({ name: p.name ?? "", email: cur("email"), phone: cur("phone") });
+  const [errs, setErrs] = useState<FieldErrors>({});
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   async function go() {
-    setBusy(true); setErr(null);
-    try { await p.save(value); } catch (e) { setErr(errText(L, e)); } finally { setBusy(false); }
+    if (busy) return;
+    const e = checkVals(p.fields, v, []);
+    setErrs(e); setErr(null);
+    if (Object.keys(e).length) { setErr(e.none ? t("widget.notify.err.none") : null); return; }
+    setBusy(true);
+    try { await p.save(v); } catch (x) { setErr(errText(L, x)); } finally { setBusy(false); }
   }
   return (
     <>
       <Bar title={t("widget.notify.contactInfoTitle")} onBack={p.onBack} onClose={p.onClose} preview={p.preview} />
       <div className="qw-form">
-        <div className="lead">
-          <h1 className="qw-title">{t("widget.notify.newEmailTitle")}</h1>
-          {p.current && <p>{t("widget.notify.currentContact", { contact: mask(p.current.kind, p.current.value) })}</p>}
-        </div>
-        <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <span className="sr">{t("widget.notify.emailLabel")}</span>
-          <input className="qw-field" type="email" autoComplete="email" placeholder="name@company.com" value={value}
-            aria-invalid={err ? true : undefined} onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && value.trim() && !busy) go(); }} />
-        </label>
+        <FieldInputs fields={p.fields} hidden={[]} v={v} set={(x) => setV({ ...v, ...x })} errs={errs} onEnter={go} />
         <LegalLine className="qw-legal form" />
         {err && <p className="qw-err" role="alert">{err}</p>}
-        <button className="qw-btn block" disabled={!value.trim() || busy} aria-busy={busy || undefined} onClick={go}>{t("common.save")}</button>
+        <button className="qw-btn block" aria-busy={busy || undefined} onClick={go}>{t("common.save")}</button>
       </div>
     </>
   );

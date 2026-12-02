@@ -5,6 +5,7 @@ import { db, rpc } from "./db";
 import { randomBytes } from "node:crypto";
 import { parseFaq } from "./widget-faq";
 import * as S from "./site-settings";
+import { parseRequired } from "./contact-fields";
 import { purgeWidgetConfig } from "./widget";
 import { sanitizeTheme } from "./settings/theme-validate";
 import { t } from "./i18n";
@@ -27,6 +28,8 @@ const SPECS: Record<string, { perm: string; spec: S.Spec; cols?: Record<string, 
   "site-agent": { perm: SITE_KEY, spec: { agent_source: S.oneOf("site", "workspace"), agent_display: S.oneOf("company", "company_name", "name"), agent_avatar: S.oneOf("logo", "member") } },
   // 사이트 > 새 대화: 소개 카드(FAQ 는 widget-faq)
   "site-intro": { perm: SITE_KEY, spec: { intro_title: S.text(S.INTRO_TITLE_MAX), intro_body: S.text(S.INTRO_BODY_MAX) } },
+  // 사이트 > 새 대화: 연락처 받기(이름, 이메일, 휴대폰 필수 여부)
+  "site-contact": { perm: SITE_KEY, spec: { contact_required: parseRequired } },
   // 사이트 > 알림: 시간 기본값, 고객에게 보내는 방법, 알림 메일
   "site-notify": { perm: NOTIFY_KEY, spec: { notify_operator: S.parseOperatorNotify, notify_contact: S.parseContactNotify, mail_from_name: S.mailFromName, mail_reply_to: S.mailReplyTo } },
   // 사이트 > 기본: quiry 앱 문의함에 표시(끄면 앱 문의함과 서비스 서랍에서만 빠진다)
@@ -73,10 +76,11 @@ export async function siteOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
   const id = uuid(b.site_id) ?? uuid(b.widget_id); // 옛 widget-faq 호출은 widget_id 로 온다
 
   // 워크스페이스 기본값(새 대화): 따르는 사이트에 바로 반영되고 따로 둔 사이트는 그대로다. 권한은 워크스페이스 설정 화면과 같다
-  if (op === "ws-intro" || op === "ws-faq") {
+  if (op === "ws-intro" || op === "ws-faq" || op === "ws-contact") {
     if (!ctx.can("workspace.settings")) throw new Forbidden("workspace.settings");
     const built = op === "ws-faq"
       ? (() => { const faq = parseFaq(b.faq); return faq ? { patch: { faq } } : { bad: "faq" }; })()
+      : op === "ws-contact" ? S.buildPatch(b, { contact_required: parseRequired })
       : S.buildPatch(b, { intro_title: S.text(S.INTRO_TITLE_MAX), intro_body: S.text(S.INTRO_BODY_MAX) });
     if ("bad" in built) return err(400, "bad_request");
     const r = await db().from("workspaces").update(built.patch).eq("id", ctx.workspace.id).select("id").maybeSingle();
@@ -113,7 +117,7 @@ export async function siteOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
     // 같게 -> 따로: 워크스페이스 값을 사이트 값으로 복사하고 overrides 에 넣는다(전에 따로 둔 적이 있으면 그때 값을 다시 쓴다).
     // 따로 -> 같게: overrides 에서만 뺀다. 사이트 값은 지우지 않는다
     // ponytail: 읽고 쓰는 사이에 다른 저장이 끼면 overrides 가 되돌아간다. 거의 일어나지 않아 잠그지 않는다(사이트 값은 남는다)
-    const w = await db().from("widgets").select("id,overrides,overrides_seen,theme_override,agent_source,agent_display,agent_avatar,widget_locale,business_hours,privacy_url,intro_title,intro_body,faq,notify_operator,notify_contact,mail_from_name,mail_reply_to")
+    const w = await db().from("widgets").select("id,overrides,overrides_seen,theme_override,agent_source,agent_display,agent_avatar,widget_locale,business_hours,privacy_url,intro_title,intro_body,contact_required,faq,notify_operator,notify_contact,mail_from_name,mail_reply_to")
       .eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle();
     if (w.error) throw w.error;
     if (!w.data) return err(404, "not_found");

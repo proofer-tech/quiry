@@ -15,6 +15,7 @@ import { draftAttachments, readBody, signForConversation, storeAttachments } fro
 import { issueHandoff } from "@/lib/customer";
 import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { normIdentity } from "@/lib/identity";
+import { checkFields, contactFields } from "@/lib/contact-fields";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
   startVerification, verifyIdentityHash, widgetTheme, siteOf, subjectOf, widgetCacheTags,
@@ -131,7 +132,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           identities,
           conversations,
           workspace: { name: v.workspace.name, settings: { businessHours: (siteOf(v) as Body).businessHours ?? null } },
-          site: { privacyUrl: v.widget.privacy_url ?? null, introTitle: v.widget.intro_title ?? null, introBody: v.widget.intro_body ?? null },
+          site: { contactFields: contactFields(v.widget.contact_required, (siteOf(v) as { contactNotify?: { channels?: string[] } }).contactNotify?.channels), privacyUrl: v.widget.privacy_url ?? null, introTitle: v.widget.intro_title ?? null, introBody: v.widget.intro_body ?? null },
           theme: widgetTheme(v),
         });
       }
@@ -199,6 +200,28 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         });
         if (isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
         return Response.json({ ...r, kind: id.kind, value: id.value, identities: await myIdentities(v) });
+      }
+      // 연락처 카드: 이름, 이메일, 휴대폰을 한 번에. 필수 규칙(저장 값 OR 알림 채널 켜짐)은 서버가 다시 계산해 막는다
+      case "contact-info": {
+        const f = contactFields(v.widget.contact_required, (siteOf(v) as { contactNotify?: { channels?: string[] } }).contactNotify?.channels);
+        const own = must(await db().from("contacts").select("name").eq("id", v.contactId).single()) as { name: string | null };
+        const val = { name: str(b.name, 100)?.trim() ?? "", email: str(b.email, 200) ?? "", phone: str(b.phone, 40) ?? "" };
+        const errs = checkFields(f, val, (k, x) => !!normIdentity(k, x), own.name && b.replace_name !== true ? ["name"] : []);
+        if (Object.keys(errs).length) return Response.json({ error: "invalid_contact", fields: errs }, { status: 400 });
+        const via = VIA.has(String(b.via)) ? String(b.via) : null;
+        const replace = b.replace_name === true && !!val.name; // 연락처 수정 화면: 이미 있는 이름도 바꾼다
+        if (replace) must(await db().from("contacts").update({ name: val.name }).eq("id", v.contactId));
+        let name: string | null = val.name && !own.name && !replace ? val.name : null;
+        let r: { needs_verification: boolean; already_verified: boolean } | null = null;
+        for (const k of ["email", "phone"] as const) {
+          const id = val[k] ? normIdentity(k, val[k]) : null;
+          if (!id) continue;
+          r = await rpc<{ needs_verification: boolean; already_verified: boolean }>("cmd_contact_add_identity", { p_device: v.deviceId, p_kind: id.kind, p_value: id.value, p_name: name, p_via: via });
+          name = null; // 이름은 첫 호출에서만 넣는다
+        }
+        if (name) must(await db().from("contacts").update({ name }).eq("id", v.contactId).is("name", null));
+        if (isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
+        return Response.json({ ...(r ?? { needs_verification: false, already_verified: false }), identities: await myIdentities(v) });
       }
       case "verify-start": {
         const id = normIdentity(String(b.kind), String(b.value ?? ""));

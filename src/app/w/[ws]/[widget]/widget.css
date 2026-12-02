@@ -318,3 +318,16 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-tipwrap { position: relative; display: inline-flex; }
 .qw-tip { position: absolute; bottom: calc(100% + 6px); right: 0; padding: 6px 10px; white-space: nowrap; font-size: 12px; color: var(--q-on-primary); background: var(--q-ink, #111); border-radius: var(--q-radius-control); pointer-events: none; z-index: 2; }
 .qw-send[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+
+/* 연락처 카드 칸(시안 CmpWidgetNotify): 이름, 이메일, 휴대폰 */
+.qw-fld { display: flex; flex-direction: column; gap: 6px; }
+.qw-fld .lb { font-size: var(--q-fs-help); color: var(--q-ink); }
+.qw-fld .req { margin-left: 2px; color: var(--q-primary); }
+.qw-fld .opt { margin-left: 6px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.qw-fld input { height: 44px; padding: 0 16px; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-control); background: var(--q-surface); font: inherit; font-size: var(--q-fs-input); color: var(--q-ink); outline: none; min-width: 0; width: 100%; }
+.qw-fld input::placeholder { color: var(--q-ink-sub); opacity: 1; }
+.qw-fld input:focus { border-color: var(--q-primary); box-shadow: 0 0 0 1px var(--q-primary); }
+.qw-fld input[aria-invalid="true"] { border-color: var(--q-danger); box-shadow: 0 0 0 1px var(--q-danger); }
+.qw-fld .err { font-size: var(--q-fs-meta); color: var(--q-danger); }
+.qw-fld .on { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; padding: 1px 8px 1px 6px; border-radius: 999px; background: var(--q-primary-soft); color: var(--q-primary-hover); font-size: var(--q-fs-meta); line-height: 18px; vertical-align: 1px; }
+.qw-fld .on svg { width: 12px; height: 12px; flex: none; }
