@@ -97,6 +97,8 @@
 .ln .acts{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:24px;flex-wrap:wrap}
 .ln .acts .lk{font-size:14px}
 .ln .acts .btn{width:auto;padding:0 20px}
+.ln .acts.stk{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;flex-wrap:nowrap}
+.ln .acts.stk .btn{width:100%;padding:0}
 .ln .ws .add{display:flex;align-items:center;gap:14px;padding:14px;border-radius:12px;border:1px dashed var(--inp);color:var(--sub);flex-wrap:wrap}
 .ln .ws a.add{box-shadow:none;border:1px dashed var(--inp)}
 .ln .ws .add .lo{background:var(--soft);color:var(--sub)}

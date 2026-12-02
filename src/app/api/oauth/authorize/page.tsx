@@ -118,7 +118,7 @@ export default async function Authorize({ searchParams }: { searchParams: Promis
       <p className="d">{t(locale, "oauth.authorize.emptyDesc", { app })}</p>
       {wsLine}
       <p className="tips">{t(locale, "oauth.authorize.emptyTips", { app })}</p>
-      <form className="acts" action={decide}>
+      <form className="acts stk" action={decide}>
         {hidden}
         <input type="hidden" name="ws" value={ws.slug} />
         <a className="btn" href={tokensHref}>{t(locale, "oauth.authorize.makeToken")}</a>
@@ -144,7 +144,7 @@ export default async function Authorize({ searchParams }: { searchParams: Promis
         } />
       </fieldset>
       <p className="hint">{t(locale, "oauth.authorize.hint", { app })}</p>
-      <div className="acts">
+      <div className="acts stk">
         <button className="btn">{t(locale, "oauth.authorize.allow")}</button>
         <button className="btn line" name="deny" value="1">{t(locale, "oauth.authorize.deny")}</button>
       </div>
