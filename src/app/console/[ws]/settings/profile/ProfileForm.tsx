@@ -91,12 +91,10 @@ export default function ProfileForm(p: {
           </div>
         </div>
         <div className="q-frow top"><label className="lbl" htmlFor="pname">{T("common.name")}</label>
-          <div className="q-frow-ctl" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
-            <div className="q-frow-ctl">
-              <input id="pname" className="q-input" name="name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} style={{ maxWidth: 320 }} />
-              <button type="button" className="q-btn ghost" onClick={() => setName(randomName(p.locale))}><Icon name="dice" />{T("settings.profile.suggestName")}</button>
-            </div>
-            <span className="q-muted">{T("settings.profile.nameHint")}</span>
+          <div className="q-frow-ctl" style={{ gap: "8px 10px" }}>
+            <input id="pname" className="q-input" name="name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} style={{ maxWidth: 320 }} />
+            <button type="button" className="q-btn ghost" onClick={() => setName(randomName(p.locale))}><Icon name="dice" />{T("settings.profile.suggestName")}</button>
+            <span className="q-muted" style={{ flexBasis: "100%" }}>{T("settings.profile.nameHint")}</span>
           </div>
         </div>
         <div className="q-frow top"><label className="lbl" htmlFor="pemail">{T("settings.notifications.kind.email")}</label>
