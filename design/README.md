@@ -76,6 +76,7 @@ python3 design/snapshot/stamp.py --check
 | CmpSiteFooter | 컴포넌트 원본: 사이트 바닥(lang, maxw, pad, line). 랜딩, 채널톡 이관, 매뉴얼, 약관 공통 | src/app/page.tsx 바닥, 매뉴얼, 약관 | /, /docs, /legal |
 | CmpErrorTop | 컴포넌트 원본: 오류 화면 머리(email) | src/app/error 계열 | 오류 화면 |
 | CmpErrorFoot | 컴포넌트 원본: 오류 화면 바닥 | 같은 곳 | 오류 화면 |
+| ErrorSceneMotion | 오류 화면 끈 그림 5종(끊긴 끝, 엉킨 매듭, 자물쇠, 시계, 떨어진 두 끝)의 진입과 반복 움직임. SVG 와 CSS 애니메이션으로 구현(Lottie 안 씀) | src/components/error/ErrorScene.tsx, error.css | 오류 화면 10개 |
 | Main | 위젯 홈 | src/app/w/[ws]/[widget]/WidgetApp.tsx | /w/:ws/:widget |
 | WidgetList | 위젯 내 문의 목록 | 같은 파일 | 같은 주소 |
 | WidgetChat | 위젯 문의 화면과 알림 연락처 | 같은 파일 | 같은 주소 |
