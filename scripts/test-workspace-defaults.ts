@@ -16,12 +16,14 @@ const wsRow: Record<string, unknown> = { defaults_seeded_at: "t", theme: { color
   mail_from_name: "프루퍼", mail_reply_to: null };
 const widgets: Record<string, Record<string, unknown>> = { [ID1]: { id: ID1, workspace_id: "wA", overrides: [], overrides_seen: [], theme_override: { color: { primary: "#222222" }, name: "유지" }, hours_marker: 1,
   ...Object.fromEntries(["business_hours", "notify_contact", "mail_from_name"].map((k) => [k, "사이트 옛 값"])) } };
+const rpcs: Record<string, any>[] = [];
 const srv = createServer((req, res) => {
   let raw = ""; req.on("data", (c) => (raw += c));
   req.on("end", () => {
     const u = new URL(req.url!, "http://x"), last = u.pathname.split("/").pop()!;
     const one = String(req.headers.accept).includes("pgrst.object");
     const json = (v: unknown) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(v)); };
+    if (u.pathname.includes("/rpc/")) { if (last === "emit_event") rpcs.push(JSON.parse(raw)); }
     if (u.pathname.includes("/rpc/")) return json(last === "account_has_site_permission" ? true : 1);
     if (last === "channel_adapters") {
       const or = u.searchParams.get("or"), m = or && /widget_id\.eq\.([^,)]+)/.exec(or);
@@ -87,16 +89,37 @@ assert.deepEqual(await ids("s3"), ["wsHook"], "웹훅 없는 사이트도 워크
 // ---- 같게/따로 전환 서버 함수 ----
 const ctx = { account: { id: "o" }, workspace: { id: "wA", slug: "acme" }, isOwner: true, permissions: new Set<string>(), can: () => true, locale: "ko" } as never;
 const w = widgets[ID1];
+// 사이트에 값이 있으면(여기서는 "사이트 옛 값") 따로로 켜도 그 값이 유지된다. 이벤트 source 는 kept_site
 assert.equal((await siteOp(ctx, "site-override", { site_id: ID1, section: "hours", own: true }))?.status, 200);
-assert.deepEqual(w.business_hours, wsRow.business_hours, "따로로 바꾸면 워크스페이스 값이 사이트 값으로 복사된다");
+assert.equal(w.business_hours, "사이트 옛 값", "사이트 값이 있으면 워크스페이스 값으로 덮지 않는다");
 assert.deepEqual(w.overrides, ["hours"]);
+assert.equal(rpcs.at(-1)?.p_payload.source, "kept_site"); assert.equal(rpcs.at(-1)?.p_payload.section, "hours");
 w.business_hours = H2; // 사이트 값을 저장
 assert.equal((await siteOp(ctx, "site-override", { site_id: ID1, section: "hours", own: false }))?.status, 200);
 assert.deepEqual(w.overrides, []); assert.deepEqual(w.business_hours, H2, "같게로 바꿔도 사이트 값은 지우지 않는다");
 await siteOp(ctx, "site-override", { site_id: ID1, section: "hours", own: true });
-assert.deepEqual(w.business_hours, H2, "다시 따로로 바꾸면 전에 저장한 사이트 값이 보인다(복사로 덮지 않는다)");
+assert.deepEqual(w.business_hours, H2, "따로 -> 같게 -> 따로 왕복 뒤 값이 그대로");
+// 비어 있으면 워크스페이스 값을 복사한다(faq: 빈 배열). source 는 copied_workspace
+w.faq = [];
+assert.equal((await siteOp(ctx, "site-override", { site_id: ID1, section: "faq", own: true }))?.status, 200);
+assert.deepEqual(w.faq, wsRow.faq, "비어 있는 섹션은 워크스페이스 값이 복사된다");
+assert.equal(rpcs.at(-1)?.p_payload.source, "copied_workspace");
+// 따르는 섹션에 쓰기는 409, 값은 그대로. 따로인 섹션과 섹션에 묶이지 않은 값은 쓴다
+await siteOp(ctx, "site-override", { site_id: ID1, section: "faq", own: false });
+const mine = [{ q: "내", a: "값" }]; w.faq = mine; const n = rpcs.length;
+const rej = await siteOp(ctx, "widget-faq", { site_id: ID1, faq: [{ q: "x", a: "y" }] });
+assert.equal(rej?.status, 409); assert.equal((rej?.body as { error: string }).error, "section_follows_workspace"); assert.equal((rej?.body as { section: string }).section, "faq");
+assert.deepEqual(w.faq, mine, "거절하면 DB 값이 안 바뀐다"); assert.equal(rpcs.length, n, "거절은 이벤트가 없다");
+assert.equal((await siteOp(ctx, "site-intro", { site_id: ID1, intro_title: "t" }))?.status, 409, "섹션에 묶인 다른 op 도 같다");
+assert.equal((await siteOp(ctx, "site-notify", { site_id: ID1, mail_from_name: "m" }))?.status, 409);
+assert.equal((await siteOp(ctx, "site-basic", { site_id: ID1, widget_locale: "en" }))?.status, 409);
+assert.equal((await siteOp(ctx, "site-basic", { site_id: ID1, name: "새 이름" }))?.status, 200, "이름은 섹션에 묶이지 않아 쓴다");
+await siteOp(ctx, "site-override", { site_id: ID1, section: "faq", own: true });
+assert.equal((await siteOp(ctx, "widget-faq", { site_id: ID1, faq: [{ q: "x", a: "y" }] }))?.status, 200, "따로면 쓴다");
 await siteOp(ctx, "site-override", { site_id: ID1, section: "color", own: true });
-assert.deepEqual(w.theme_override, { color: { primary: "#111111" }, name: "유지" }, "색 섹션 복사는 색 키만 바꾸고 다른 키는 둔다");
+assert.deepEqual(w.theme_override, { color: { primary: "#222222" }, name: "유지" }, "사이트 색이 있으면 유지한다");
+await siteOp(ctx, "site-override", { site_id: ID1, section: "launcher", own: true });
+assert.deepEqual(w.theme_override, { color: { primary: "#222222" }, name: "유지", launcher: { position: "left" } }, "런처는 사이트 값이 없어 워크스페이스 값을 복사하고 다른 키는 둔다");
 assert.equal((await siteOp(ctx, "site-override", { site_id: ID1, section: "nope", own: true }))?.status, 400);
 // 권한: 디자인 섹션은 site.design, 나머지는 site.manage 를 요구한다(그 키만 가진 계정으로 판정)
 const only = (key: string) => ({ ...(ctx as object), isOwner: false, permissions: new Set([key]) }) as never;

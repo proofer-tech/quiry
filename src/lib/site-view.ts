@@ -74,21 +74,31 @@ export function effectiveSite<S extends SiteRow>(ws: WsDefaults | null | undefin
   return out as S;
 }
 
-// 같게 -> 따로: overrides 에 섹션을 넣는다. 처음이면 지금 워크스페이스 값을 사이트 값으로 복사하고,
-// 전에 따로 둔 적이 있으면 복사하지 않고 그때 저장한 사이트 값을 다시 쓴다. 이미 따로면 null
-export function startOverridePatch(ws: WsDefaults, site: SiteRow, sec: Section): Record<string, unknown> | null {
+// 사이트에 그 섹션의 값이 없다고 보는 기준(섹션마다). 비어 있을 때만 따로로 켜면서 워크스페이스 값을 복사하고, 값이 있으면 그 값을 쓴다.
+// 문자열은 null 이나 공백뿐, 배열은 길이 0, 객체는 null. 묶음 섹션(responder, intro, timing, mail)은 묶은 컬럼이 모두 비어야 비어 있다.
+// 색은 theme_override 에 color, radius, font 가 하나도 없을 때, 런처는 launcher 가 없을 때 비어 있다.
+const blank = (v: unknown) => v == null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && !v.length);
+export function sectionBlank(site: SiteRow, sec: Section): boolean {
+  if (sec in SECTION_COLS) return SECTION_COLS[sec as keyof typeof SECTION_COLS].every((c) => blank((site as Record<string, unknown>)[c]));
+  const to = obj(site.theme_override);
+  return THEME_SECTION_KEYS[sec as keyof typeof THEME_SECTION_KEYS].every((k) => to[k] === undefined);
+}
+
+// 같게 -> 따로: overrides 에 섹션을 넣는다. 사이트에 이미 값이 있으면 그 값으로 시작하고(kept_site),
+// 비어 있을 때만 워크스페이스 값을 복사한다(copied_workspace). 이미 따로면 null
+export function startOverridePatch(ws: WsDefaults, site: SiteRow, sec: Section): { patch: Record<string, unknown>; source: "kept_site" | "copied_workspace" } | null {
   const cur = site.overrides ?? [], seen = site.overrides_seen ?? [];
   if (cur.includes(sec)) return null;
   const patch: Record<string, unknown> = { overrides: [...cur, sec] };
-  if (seen.includes(sec)) return patch;
-  patch.overrides_seen = [...seen, sec];
+  if (!seen.includes(sec)) patch.overrides_seen = [...seen, sec];
+  if (!sectionBlank(site, sec)) return { patch, source: "kept_site" };
   if (sec in SECTION_COLS) for (const c of SECTION_COLS[sec as keyof typeof SECTION_COLS]) patch[c] = (ws as Record<string, unknown>)[c] ?? null;
   else {
     const wt = obj(ws.theme), to = { ...obj(site.theme_override) };
     for (const k of THEME_SECTION_KEYS[sec as keyof typeof THEME_SECTION_KEYS]) { if (wt[k] !== undefined) to[k] = wt[k]; else delete to[k]; }
     patch.theme_override = to;
   }
-  return patch;
+  return { patch, source: "copied_workspace" };
 }
 // 따로 -> 같게: overrides 에서만 뺀다. 사이트 값은 지우지 않는다
 export const endOverridePatch = (site: SiteRow, sec: Section) => ({ overrides: (site.overrides ?? []).filter((x) => x !== sec) });

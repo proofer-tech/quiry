@@ -64,6 +64,10 @@ for (const [n, a] of Object.entries({ update_site_info: { site_id: S1, name: "z"
 // 허용: 범위 안 사이트
 assert.equal((await call("m", "update_site_info", { site_id: S1, name: "신규 이름" })).isError, undefined);
 assert.equal(widgets[S1].display_name, "신규 이름");
+// 따르는 섹션(overrides 에 없음)에 쓰면 isError 와 오류 코드, 값 불변. 따로를 켜면 쓸 수 있다
+const fr = await call("m", "set_site_faq", { site_id: S1, faq: [{ q: "q", a: "a" }] });
+assert.equal(fr.isError, true); assert.match(txt(fr), /section_follows_workspace/); assert.equal(widgets[S1].faq, undefined, "거절하면 값 불변");
+widgets[S1].overrides = ["responder", "locale", "hours", "privacy", "intro", "faq", "timing", "mail"];
 assert.equal((await call("m", "set_site_faq", { site_id: S1, faq: [{ q: "q", a: "a" }] })).isError, undefined);
 assert.equal((await call("m", "set_site_origins", { site_id: S1, allowed_origins: ["https://a.com", "bad"] })).isError, undefined);
 assert.deepEqual(widgets[S1].allowed_origins, ["https://a.com"], "origin 검증은 콘솔과 같다");

@@ -24,6 +24,8 @@ Next to each section title in a site tab there is a two-way choice.
 
 When you change a workspace value, sites set to **Same as workspace** follow right away, and sites set to **This site only** stay as they are.
 
+When you turn on **This site only**, the site starts from its existing value for that section, and the workspace value is copied only if the site value is empty. Going back to **Same as workspace** does not erase the site value, so turning it on again brings the old value back.
+
 ## You choose per section
 
 In one site, business hours can follow the workspace while only the colors are set separately. These sections can be split that way.

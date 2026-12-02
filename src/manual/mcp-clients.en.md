@@ -43,6 +43,8 @@ To send a file, upload it first with `upload_attachment`, then add the returned 
 
 ## What you can't do with MCP
 
+Site setting tools cannot write to a site that follows the workspace for that section; they return a `section_follows_workspace` error. Turn that section to own first with `set_site_override`. When you turn it on, the site keeps its existing value and the workspace value is copied only if the site value is empty. Going back to following does not erase the site value.
+
 These four need you in person, so they stay in the console.
 
 - Agreeing to the terms

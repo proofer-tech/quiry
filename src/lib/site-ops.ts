@@ -7,7 +7,8 @@ import { parseFaq } from "./widget-faq";
 import * as S from "./site-settings";
 import { purgeWidgetConfig } from "./widget";
 import { sanitizeTheme } from "./settings/theme-validate";
-import { endOverridePatch, isSection, startOverridePatch, THEME_SECTION_KEYS, WS_DEFAULT_COLS, type SiteRow } from "./site-view";
+import { t } from "./i18n";
+import { endOverridePatch, isSection, startOverridePatch, SECTION_COLS, THEME_SECTION_KEYS, WS_DEFAULT_COLS, type SiteRow } from "./site-view";
 
 // 사이트(widgets) 설정 저장 op. route.ts 의 콘솔 op 가 이 함수로 넘긴다. 이 파일의 모든 op 는
 //   1) 워크스페이스 범위: 모든 update/delete 가 workspace_id = ctx.workspace.id 를 함께 건다
@@ -42,14 +43,29 @@ export const pageSlug = (v: unknown): string | null => {
   return /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(x) && !RESERVED_SLUGS.has(x) ? x : null;
 };
 
-async function patchSite(ctx: ConsoleCtx, id: string, patch: Record<string, unknown>, fields: string[]): Promise<SiteResult> {
+async function patchSite(ctx: ConsoleCtx, id: string, patch: Record<string, unknown>, fields: string[], extra: Record<string, unknown> = {}): Promise<SiteResult> {
   const w = await db().from("widgets").update(patch).eq("id", id).eq("workspace_id", ctx.workspace.id).select("id,key").maybeSingle();
   if (w.error) throw w.error;
   if (!w.data) return err(404, "not_found");
   await purgeWidgetConfig(ctx.workspace.slug, w.data.key);
   await rpc("emit_event", { p_ws: ctx.workspace.id, p_type: "widget.updated", p_agg_type: "widget", p_agg_id: id,
-    p_actor: { type: "operator", id: ctx.account.id }, p_payload: { widget_id: id, fields, visibility: "internal" } });
+    p_actor: { type: "operator", id: ctx.account.id }, p_payload: { widget_id: id, fields, visibility: "internal", ...extra } });
   return ok();
+}
+
+// 사이트 값을 쓰는 op 의 컬럼이 묶인 섹션. 그 섹션이 overrides 에 없으면(워크스페이스를 따르면) 쓰지 않고 409 로 거절한다(콘솔은 그 폼을 잠가 두므로 같은 경험이다).
+// 이름, 파비콘, 허용 도메인 같이 섹션에 묶이지 않은 값은 따르는 것과 상관없이 쓴다. site-theme 은 따르는 섹션을 조용히 버리는 동작을 유지한다(디자인 폼이 모든 섹션을 한꺼번에 보내기 때문이다)
+const COL_SECTION: Record<string, string> = {};
+for (const [sec, cols] of Object.entries(SECTION_COLS)) for (const c of cols) COL_SECTION[c] = sec;
+async function followsWorkspace(ctx: ConsoleCtx, id: string, cols: string[]): Promise<SiteResult | null> {
+  const secs = [...new Set(cols.map((c) => COL_SECTION[c]).filter(Boolean))];
+  if (!secs.length) return null;
+  const r = await db().from("widgets").select("overrides").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle();
+  if (r.error) throw r.error;
+  if (!r.data) return err(404, "not_found");
+  const own = (r.data.overrides as string[] | null) ?? [];
+  const sec = secs.find((x) => !own.includes(x));
+  return sec ? err(409, "section_follows_workspace", { section: sec, message: t(ctx.locale, "settings.site.followsWorkspace") }) : null;
 }
 
 // 이 op 가 아니면 null(route 가 다음 case 로 진행)
@@ -105,8 +121,8 @@ export async function siteOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
     if (!b.own) return patchSite(ctx, id, endOverridePatch(site, sec), ["overrides"]);
     const wsr = await db().from("workspaces").select(WS_DEFAULT_COLS).eq("id", ctx.workspace.id).single();
     if (wsr.error) throw wsr.error;
-    const patch = startOverridePatch(wsr.data as never, site, sec);
-    return patch ? patchSite(ctx, id, patch, Object.keys(patch)) : ok();
+    const start = startOverridePatch(wsr.data as never, site, sec);
+    return start ? patchSite(ctx, id, start.patch, Object.keys(start.patch), { section: sec, own: true, source: start.source }) : ok();
   }
 
   if (op === "site-theme") {
@@ -129,6 +145,8 @@ export async function siteOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
   if (op === "widget-faq") {
     const faq = parseFaq(b.faq);
     if (!faq) return err(400, "bad_request");
+    const no = await followsWorkspace(ctx, id, ["faq"]);
+    if (no) return no;
     const r = await patchSite(ctx, id, { faq }, ["faq"]);
     return r.status === 200 ? ok({ faq }) : r;
   }
@@ -164,5 +182,7 @@ export async function siteOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
   const built = S.buildPatch(b, spec.spec, spec.cols);
   if ("bad" in built) return err(400, "bad_request", { field: built.bad });
   if (!Object.keys(built.patch).length) return err(400, "bad_request");
+  const no = await followsWorkspace(ctx, id, Object.keys(built.patch));
+  if (no) return no;
   return patchSite(ctx, id, built.patch, Object.keys(built.patch));
 }
