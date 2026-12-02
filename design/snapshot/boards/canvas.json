@@ -371,7 +371,7 @@
     },
     "Launcher.dc.html": {
       "h": 470,
-      "title": "런처 상태",
+      "title": "위젯 상태",
       "w": 400,
       "x": 0,
       "y": 0
@@ -602,6 +602,14 @@
       "x": 9120,
       "y": 6484
     },
+    "SettingsThemePreviewOff.dc.html": {
+      "expand": "fill",
+      "h": 1220,
+      "title": "콘솔 사이트 디자인 (미리보기 끔)",
+      "w": 1440,
+      "x": 9120,
+      "y": 7764
+    },
     "SettingsTokens.dc.html": {
       "expand": "fill",
       "h": 1290,
@@ -704,7 +712,7 @@
     },
     "SkeletonWidgetHome.dc.html": {
       "h": 700,
-      "title": "스켈레톤 위젯 홈(런처 패널 포함)",
+      "title": "스켈레톤 위젯 홈(위젯 창 포함)",
       "w": 400,
       "x": 5740,
       "y": 0
@@ -964,7 +972,7 @@
     "WsThemeHidden.dc.html": {
       "expand": "fill",
       "h": 1100,
-      "title": "콘솔 설정 워크스페이스 디자인 (런처 끔)",
+      "title": "콘솔 설정 워크스페이스 디자인 (위젯 끔)",
       "w": 1440,
       "x": 1520,
       "y": 7664
@@ -1013,7 +1021,9 @@
     "n-closed",
     "n-import",
     "n-cmp",
-    "n-downgrade"
+    "n-downgrade",
+    "n-console-help",
+    "n-preview-toggle"
   ],
   "notes": {
     "n-att": {
@@ -1039,6 +1049,14 @@
       "w": 480,
       "x": 440,
       "y": -1200
+    },
+    "n-console-help": {
+      "fill": "yellow",
+      "size": 24,
+      "text": "콘솔에서 프루퍼에 문의하기 (2026-12-02 확정)\n- 이유: 콘솔에 붙은 프루퍼 quiry 위젯의 떠 있는 위젯이 오른쪽 아래 버튼(보내기, 저장 등)을 가린다.\n- 콘솔(/console/*)에서는 위젯을 data-launcher=\"false\" 로 붙여 떠 있는 위젯을 숨긴다. 랜딩, 문서, 로그인 등 다른 화면은 그대로.\n- 데스크톱, 태블릿: 레일의 매뉴얼 위에 '프루퍼에 문의하기' 아이콘. 누르면 위젯 창이 오른쪽 아래에 열리고(Quiry.open, spot console-rail) 다시 누르면 닫힌다. 프루퍼 답장이 오면 받은 문의와 같은 점(Quiry.onUnread). 레일 props helpUnread.\n- 767 이하(확정): 아래 탭에는 넣지 않고, 설정 화면 맨 아래 로그아웃 위에 '프루퍼에 문의하기' 버튼(SettingsProfile 보드, 모바일 전용 줄).\n- 도입 문의, Partner 문의 버튼은 지금처럼 같은 위젯을 연다.\n- 숨김은 위젯 설정(보이기)이 아니라 콘솔에서 붙이는 설치 코드에 data-launcher=\"false\". 랜딩, 매뉴얼, 콘솔이 같은 사이트(quiry)라 설정을 끄면 다 사라지기 때문.",
+      "w": 900,
+      "x": 0,
+      "y": -300
     },
     "n-downgrade": {
       "fill": "gray",
@@ -1079,6 +1097,14 @@
       "w": 440,
       "x": 11200,
       "y": 3644
+    },
+    "n-preview-toggle": {
+      "fill": "yellow",
+      "size": 24,
+      "text": "디자인 미리보기 토글, '런처' 용어 정리 (2026-12-02 확정)\n- 문제: 사이트 디자인과 워크스페이스 디자인 화면은 편집 중인 위젯을 오른쪽 아래에 열어 두는데, 그 창이 오른쪽 입력칸(색 묶음 옆 '워크스페이스와 같게' 등)을 계속 가린다.\n- 머리 오른쪽에 '미리보기' 스위치. 켜면 지금처럼 위젯 창과 위젯이 뜨고 끄면 둘 다 사라진다. 기본은 켜짐, 끈 상태는 이 브라우저에 기억(사이트 디자인, 워크스페이스 디자인 공통).\n- 보드: SettingsTheme(켜짐), SettingsThemePreviewOff(꺼짐), WsTheme, WsThemeHidden.\n- 용어: 화면, 매뉴얼, 랜딩, MCP 설명에서 '런처'를 지우고 '위젯'으로 쓴다. 섹션 '런처' -> '위젯', '런처 보이기' -> '위젯 보이기', '런처 위치' -> '위젯 위치', 위젯이 열린 큰 화면은 '창'. 코드 키(launcher, data-launcher)는 그대로.",
+      "w": 1440,
+      "x": 9120,
+      "y": 9040
     },
     "n-wmi": {
       "fill": "gray",
@@ -1362,7 +1388,8 @@
     "CmpWidgetComposer.dc.html",
     "CmpInboxComposer.dc.html",
     "WorkspaceDowngradePick.dc.html",
-    "WorkspacePickLocked.dc.html"
+    "WorkspacePickLocked.dc.html",
+    "SettingsThemePreviewOff.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",
