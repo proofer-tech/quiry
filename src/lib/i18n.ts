@@ -749,6 +749,12 @@ export const ko: Record<string, string> = {
   "console.contactPanel.files": "이 문의의 파일 {count}개",
   // src/components/console/ContactEditor.tsx:34
   "console.contactPanel.saved": "저장했어요",
+  "console.contactEdit.editing": "편집 중",
+  "console.contactEdit.verifiedTip": "확인된 이메일이에요. 바꾸면 다시 확인이 필요해요",
+  "console.contactEdit.lockedTip": "사이트가 넘겨주는 값이에요",
+  "console.contactEdit.invalidEmail": "이메일 형식을 확인해 주세요.",
+  "console.contactEdit.invalidPhone": "휴대폰 번호를 확인해 주세요.",
+  "console.contactEdit.duplicate": "이미 등록된 연락처예요.",
   // src/components/console/ContactPanel.tsx:60 | Page URL where the conversation started
   "console.contactPanel.startPage": "시작 페이지",
   // src/components/console/ContactPanel.tsx:61 | Row label; value is the start date/time
@@ -2393,9 +2399,9 @@ export const ko: Record<string, string> = {
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
   "mcp.updateContact.title": "고객 정보 수정",
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
-  "mcp.updateContact.description": "고객 이름과 메모를 바꾼다. 넘긴 항목만 바뀌고 null 이나 빈 문자열은 값을 지운다. 수정은 처리 기록에 남는다.",
+  "mcp.updateContact.description": "고객 이름, 메모, 대표 이메일, 대표 휴대폰을 바꾼다. 이메일과 휴대폰은 연락처 열람 권한도 필요하고, 바뀐 값은 확인 안 됨으로 저장된다. 넘긴 항목만 바뀌고 null 이나 빈 문자열은 값을 지운다. 수정은 처리 기록에 남는다.",
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
-  "mcp.updateContact.nothing": "바꿀 항목이 없습니다. name 이나 memo 를 넘기세요",
+  "mcp.updateContact.nothing": "바꿀 항목이 없습니다. name, memo, email, phone 중 하나를 넘기세요",
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
   "mcp.listMergeCandidates.title": "병합 후보 보기",
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
@@ -3783,6 +3789,12 @@ export const en: Record<string, string> = {
   "console.contactPanel.files": "{count} files in this conversation",
   "console.contactPanel.files#one": "{count} file in this conversation",
   "console.contactPanel.saved": "Saved",
+  "console.contactEdit.editing": "Editing",
+  "console.contactEdit.verifiedTip": "Verified email. Changing it requires verifying again",
+  "console.contactEdit.lockedTip": "Provided by your site",
+  "console.contactEdit.invalidEmail": "Check the email format.",
+  "console.contactEdit.invalidPhone": "Check the phone number.",
+  "console.contactEdit.duplicate": "That contact is already registered.",
   "console.contactPanel.startPage": "Start page",
   "console.contactPanel.started": "Started",
   "console.contactPanel.summary": "{count} conversations · First seen {date}",
@@ -4704,8 +4716,8 @@ export const en: Record<string, string> = {
   "mcp.error.nothingToUpdate": "Give at least one field to change",
   "mcp.error.notFound": "Not found",
   "mcp.updateContact.title": "Edit customer",
-  "mcp.updateContact.description": "Changes a customer's name and memo. Only the fields you pass change; null or an empty string clears the value. The edit is written to the processing log.",
-  "mcp.updateContact.nothing": "Nothing to change. Pass name or memo",
+  "mcp.updateContact.description": "Changes a customer's name, memo, primary email and primary phone. Email and phone also need the contact.pii.read key, and a changed value is stored as unverified. Only the fields you pass change; null or an empty string clears the value. The edit is written to the processing log.",
+  "mcp.updateContact.nothing": "Nothing to change. Pass name, memo, email or phone",
   "mcp.listMergeCandidates.title": "List merge candidates",
   "mcp.listMergeCandidates.description": "Finds customers that may be the same person because a name or contact detail overlaps. Full contact info is shown only with the contact.pii.read permission.",
   "mcp.mergeContacts.title": "Merge customers",

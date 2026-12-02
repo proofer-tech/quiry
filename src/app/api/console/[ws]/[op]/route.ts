@@ -9,6 +9,7 @@ import { clientAttachments } from "@/lib/attachment-storage";
 import { UploadError } from "@/lib/attachment-rules";
 import { readBody, signForConversation, storeAttachments } from "@/lib/attachment-storage";
 import { logProcessing } from "@/lib/processing-log";
+import { editContact } from "@/lib/contact-edit";
 import { mergeContactsCore } from "@/lib/contact-merge";
 
 export const dynamic = "force-dynamic";
@@ -108,13 +109,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
         const cs = await contactScope(ctx);
         if (cs && !cs.has(id)) return Response.json({ error: "not_found" }, { status: 404 });
         if (await isLocked(id)) return Response.json({ error: "locked" }, { status: 403 });
-        const patch: Record<string, string | null> = {};
-        if ("name" in b) patch.name = str(b.name, 100)?.trim() || null;
-        if ("memo" in b) patch.memo = str(b.memo, 4000) || null;
-        must(await db().from("contacts").update(patch).eq("id", id).eq("workspace_id", ctx.workspace.id).select("id").single());
+        const r = await editContact(ctx.workspace.id, id, {
+          ...("name" in b ? { name: str(b.name, 100) } : {}), ...("memo" in b ? { memo: str(b.memo, 4000) } : {}),
+          // 이메일, 휴대폰은 연락처 열람 권한까지 있어야 고친다
+          ...(("email" in b || "phone" in b) ? (assertCan(ctx, "contact.pii.read"), { ...("email" in b ? { email: str(b.email, 200) } : {}), ...("phone" in b ? { phone: str(b.phone, 40) } : {}) }) : {}),
+        });
+        if ("error" in r) return Response.json({ error: r.error }, { status: r.error === "not_found" ? 404 : 400 });
         await rpc("emit_event", { p_ws: ctx.workspace.id, p_type: "contact.updated", p_agg_type: "contact", p_agg_id: id,
-          p_actor: { type: "operator", id: ctx.account.id }, p_payload: { contact_id: id, fields: Object.keys(patch), visibility: "internal" } });
-        await logProcessing(ctx, "contact.edit", { type: "contact", id }, { fields: Object.keys(patch) });
+          p_actor: { type: "operator", id: ctx.account.id }, p_payload: { contact_id: id, fields: r.fields, visibility: "internal" } });
+        await logProcessing(ctx, "contact.edit", { type: "contact", id }, { fields: r.fields });
         return Response.json({ ok: true });
       }
       // 고객 요약 카드: 고객 상세를 볼 수 있는 멤버만(고객 상세와 같은 범위)

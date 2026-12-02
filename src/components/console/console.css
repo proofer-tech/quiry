@@ -1221,3 +1221,13 @@ form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member
 .q-rq-on { text-decoration: none; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px 0 8px; border-radius: 999px; background: var(--q-primary-soft); color: var(--q-primary-hover); font-size: 12.5px; white-space: nowrap; }
 .q-rq-on svg { width: 13px; height: 13px; flex: none; }
 .q-rq-help { margin: 0; font-size: 13px; line-height: 1.55; color: var(--q-ink-sub); }
+
+/* 고객 정보, 메모 블록 그 자리 편집 */
+.q-editing { background: var(--q-primary-soft); border-radius: 8px; padding: 8px 10px; }
+.q-cd-h .q-chip, .q-panel h3 .q-chip { margin-left: 6px; }
+.q-cd-h button.q-link { margin-left: auto; background: none; border: 0; padding: 0; cursor: pointer; font-weight: 400; }
+.q-edit-field { position: relative; flex: 1; min-width: 0; display: flex; }
+.q-edit-field .q-input { width: 100%; padding-right: 34px; }
+.q-edit-field .q-ok-mark { position: absolute; right: 10px; top: 50%; margin: 0; transform: translateY(-50%); }
+.q-lock { display: inline-flex; color: var(--q-ink-sub); margin-left: 6px; }
+.q-lock svg { width: 14px; height: 14px; }

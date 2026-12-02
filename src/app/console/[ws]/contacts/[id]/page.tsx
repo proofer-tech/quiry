@@ -8,7 +8,7 @@ import { filterActivity, filterCards, matchCount, parseTab, tabActive } from "@/
 import ListFilterBar, { type Group } from "@/components/console/ListFilterBar";
 import { db } from "@/lib/db";
 import { logProcessing } from "@/lib/processing-log";
-import ContactEditor from "@/components/console/ContactEditor";
+import { ContactInfo, ContactMemo, MemoButton } from "@/components/console/ContactEditor";
 import MergeButton from "@/components/console/MergeButton";
 import ConfirmDialog from "@/components/console/ConfirmDialog";
 import { deleteContact } from "../actions";
@@ -31,7 +31,7 @@ const watching = (d: { panel_open: boolean; last_active_at: string | null }) => 
 export default async function ContactPage({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { ws, id } = await params;
   const spAll = await searchParams;
-  const { tab: tabParam, edit, e } = spAll;
+  const { tab: tabParam, e } = spAll;
   const tab = TABS.some(([k]) => k === tabParam) ? tabParam! : "overview";
   const ctx = await requireAccount(ws, `/console/${ws}/contacts/${id}`);
   const L = ctx.locale;
@@ -49,10 +49,10 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   const nameOf = (aid: string | null) => { if (!aid) return null; const x = members.find((y) => y.id === aid); return x?.name ?? x?.email ?? t(L, "console.common.memberFallback"); };
   const ov = await contactOverview(ctx, id, nameOf);
   const base = `/console/${ws}/contacts/${id}`;
-  const editing = edit === "1" && ctx.can("contact.edit");
   const inboxHref = (c: ConvCard | { id: string; status: string }) => `/console/${ws}/inbox?f=all&s=${c.status}&c=${c.id}`;
   const open = ov.cards.find((c) => c.status === "open");
   const live = contact.devices.some(watching);
+  const canPiiEdit = ctx.can("contact.edit") && ctx.can("contact.pii.read");
   const email = contact.identities.filter((i) => i.kind === "email");
   const phone = contact.identities.filter((i) => i.kind !== "email");
 
@@ -149,7 +149,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         <h1>{contact.label}</h1>
         {live && <span className="q-chip success dot">{t(L, "console.common.viewing")}</span>}
         <span className="end">
-          {ctx.can("contact.edit") && <Link href={`${base}?edit=1#contact-edit`} className="q-btn outline"><Icon name="pencil" />{t(L, "console.contactDetail.addNote")}</Link>}
+          {ctx.can("contact.edit") && <MemoButton locale={L} />}
           {ctx.can("contact.delete") && <ConfirmDialog locale={L} trigger={t(L, "console.contactDetail.delete")} title={t(L, "console.contactDetail.deleteTitle")} body={t(L, "console.contactDetail.deleteBody")} confirm={t(L, "common.delete")} action={deleteContact.bind(null, ws, id)} />}
           {open && <Link href={inboxHref(open)} className="q-btn">{t(L, "console.contactDetail.openActive")}</Link>}
         </span>
@@ -166,28 +166,18 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
             </div>
           </div>
 
-          <section>
-            <h2 className="q-cd-h">{t(L, "console.common.customerDetails")}{ctx.can("contact.edit") && <Link href={editing ? base : `${base}?edit=1#contact-edit`} className="q-link">{t(L, editing ? "common.close" : "common.edit")}</Link>}</h2>
-            <dl className="q-ckvs">
-              <Row icon="user" label={t(L, "console.common.name")}>{contact.name ?? <span className="q-none">{t(L, "common.none")}</span>}</Row>
-              <Row icon="mail" label={t(L, "console.common.email")}><Ident list={email} /></Row>
-              <Row icon="phone" label={t(L, "console.common.mobile")}><Ident list={phone} /></Row>
-              <Row icon="hash" label={t(L, "console.common.userId")}>{contact.external_id ?? <span className="q-none">{t(L, "common.none")}</span>}</Row>
+          <ContactInfo ws={ws} contactId={contact.id} variant="page" locale={L} canEdit={ctx.can("contact.edit")} name={contact.name} userId={contact.external_id}
+            email={canPiiEdit ? { value: email[0]?.value ?? "", verified: !!email[0]?.verified_at } : undefined}
+            phone={canPiiEdit ? { value: phone[0]?.value ?? "", verified: !!phone[0]?.verified_at } : undefined}
+            viewName={contact.name ?? <span className="q-none">{t(L, "common.none")}</span>} viewEmail={<Ident list={email} />} viewPhone={<Ident list={phone} />}
+            rest={<>
               <Row icon="clock" label={t(L, "console.common.lastSeen")}>{contact.last_seen_at ? fmtShort(contact.last_seen_at, L) : <span className="q-none">{t(L, "common.none")}</span>}</Row>
               <Row icon="globe" label={t(L, "console.common.sites")}>{ov.sites.length ? ov.sites.map((s) => <span key={s.id} className="q-site"><SiteIcon src={s.favicon} name={s.name} />{s.name}</span>) : <span className="q-none">{t(L, "common.none")}</span>}</Row>
               <Row icon="file" label={t(L, "console.contactDetail.firstPage")}><span title={ov.firstPage ?? undefined}>{ov.firstPage ?? <span className="q-none">{t(L, "common.none")}</span>}</span></Row>
-            </dl>
-            {!ctx.can("contact.pii.read") && contact.identities.length > 0 && <p className="q-muted">{t(L, "console.contactDetail.piiHidden")}</p>}
-          </section>
+            </>} />
+          {!ctx.can("contact.pii.read") && contact.identities.length > 0 && <p className="q-muted">{t(L, "console.contactDetail.piiHidden")}</p>}
 
-          <section id="contact-edit" className="q-cd-memo">
-            {editing ? <ContactEditor ws={ws} contactId={contact.id} name={contact.name} memo={contact.memo} canEdit locale={L} /> : (
-              <>
-                <h3>{t(L, "console.common.customerNote")}</h3>
-                {contact.memo ? <p className="q-cnote">{contact.memo}</p> : <p><span className="q-none">{t(L, "common.none")}</span></p>}
-              </>
-            )}
-          </section>
+          <ContactMemo ws={ws} contactId={contact.id} memo={contact.memo} canEdit={ctx.can("contact.edit")} locale={L} variant="page" />
 
           <section>
             <h2 className="q-cd-h">{contact.devices.length ? tn(L, "console.contactDetail.devicesCount", contact.devices.length) : t(L, "console.contactDetail.devicesCount", { count: "" })}</h2>

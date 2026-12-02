@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { db, must } from "../db";
+import { editContact } from "../contact-edit";
 import { mergeContactsCore } from "../contact-merge";
 import { mergeCandidates } from "../console-data";
 import { deleteContactData, logDeletion } from "../privacy";
@@ -44,22 +45,21 @@ export function registerContactAdmin(server: Srv) {
   server.registerTool("update_contact", {
     title: T("mcp.updateContact.title"),
     description: T("mcp.updateContact.description"),
-    inputSchema: z.object({ id: z.string().uuid(), name: z.string().max(100).nullable().optional(), memo: z.string().max(4000).nullable().optional() }),
+    inputSchema: z.object({ id: z.string().uuid(), name: z.string().max(100).nullable().optional(), memo: z.string().max(4000).nullable().optional(), email: z.string().max(200).nullable().optional(), phone: z.string().max(40).nullable().optional() }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
     const no = requireKey(t, "contact.edit");
     if (no) return no;
-    const patch: Record<string, string | null> = {};
-    if (a.name !== undefined) patch.name = a.name?.trim() || null;
-    if (a.memo !== undefined) patch.memo = a.memo || null;
-    if (!Object.keys(patch).length) return notFound(T("mcp.updateContact.nothing"));
+    const edit = { name: a.name, memo: a.memo, email: a.email, phone: a.phone };
+    if (Object.values(edit).every((v) => v === undefined)) return notFound(T("mcp.updateContact.nothing"));
+    if (a.email !== undefined || a.phone !== undefined) { const nop = requireKey(t, "contact.pii.read"); if (nop) return nop; }
     if (!(await contactInScope(t, a.id))) return notFound(T("mcp.getContact.notFound"));
     await assertOpen(t, a.id);
-    const row = must(await db().from("contacts").update(patch).eq("id", a.id).eq("workspace_id", t.workspaceId).select("id").maybeSingle()) as { id: string } | null;
-    if (!row) return notFound(T("mcp.getContact.notFound"));
-    await auditMcp(t, "contact.updated", "contact", a.id, { contact_id: a.id, fields: Object.keys(patch) });
-    await logProcessingMcp(t, "contact.edit", { type: "contact", id: a.id }, { fields: Object.keys(patch) });
-    return json({ ok: true, id: a.id, fields: Object.keys(patch) });
+    const r = await editContact(t.workspaceId, a.id, edit);
+    if ("error" in r) return notFound(r.error === "not_found" ? T("mcp.getContact.notFound") : r.error);
+    await auditMcp(t, "contact.updated", "contact", a.id, { contact_id: a.id, fields: r.fields });
+    await logProcessingMcp(t, "contact.edit", { type: "contact", id: a.id }, { fields: r.fields });
+    return json({ ok: true, id: a.id, fields: r.fields });
   });
 
   server.registerTool("list_merge_candidates", {

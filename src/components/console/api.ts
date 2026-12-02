@@ -8,6 +8,9 @@ const MESSAGES: Record<string, string> = {
   unauthorized: "console.common.error.unauthorized",
   not_found: "console.common.error.notFound",
   bad_request: "console.common.error.badRequest",
+  invalid_email: "console.contactEdit.invalidEmail",
+  invalid_phone: "console.contactEdit.invalidPhone",
+  duplicate: "console.contactEdit.duplicate",
   server_error: "console.common.error.serverError",
 };
 

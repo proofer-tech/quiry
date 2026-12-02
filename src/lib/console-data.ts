@@ -91,7 +91,7 @@ export async function lockedCount(workspaceId: string) {
 
 export async function identitiesOf(ctx: ConsoleCtx, contactIds: string[]) {
   if (!contactIds.length) return new Map<string, Identity[]>();
-  const rows = must(await db().from("contact_identities").select("contact_id,kind,value,verified_at").in("contact_id", contactIds)) as
+  const rows = must(await db().from("contact_identities").select("contact_id,kind,value,verified_at").in("contact_id", contactIds).order("created_at").order("id")) as
     { contact_id: string; kind: string; value: string; verified_at: string | null }[];
   const pii = ctx.can("contact.pii.read");
   const map = new Map<string, Identity[]>();
