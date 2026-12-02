@@ -23,7 +23,7 @@ export default function Setup({ locale, ws, widget, host, code, inbox }: { local
         <button type="button" role="tab" id="su-t-ai" aria-selected={tab === "ai"} aria-controls="su-p" tabIndex={tab === "ai" ? 0 : -1} onClick={() => setTab("ai")}>{T("landing.install.tabAi")}</button>
         <button type="button" role="tab" id="su-t-code" aria-selected={tab === "code"} aria-controls="su-p" tabIndex={tab === "code" ? 0 : -1} onClick={() => setTab("code")}>{T("landing.install.tabCode")}</button>
       </div>
-      <div className={`code stack ${tab}`} role="tabpanel" id="su-p" aria-labelledby={tab === "ai" ? "su-t-ai" : "su-t-code"}>
+      <div className={`code stack is-${tab}`} role="tabpanel" id="su-p" aria-labelledby={tab === "ai" ? "su-t-ai" : "su-t-code"}>
         <button type="button" className="copy" onClick={() => { if (tab === "ai") trackEvent({ name: "prompt_copy", spot: "console-setup" }); copy(tab === "ai" ? prompt : code); }}>{copied !== null ? T("landing.install.copied") : T("landing.install.copy")}</button>
         <span className="pane" aria-hidden={tab !== "ai"}><span className="k">quiry.me/docs</span>{T("landing.install.prompt1")}<span className="s">{ws}</span>{T("landing.install.prompt2")}<span className="s">{widget}</span>{T("landing.install.prompt3")}</span><pre className="pane" aria-hidden={tab !== "code"}>{code}</pre>
       </div>
