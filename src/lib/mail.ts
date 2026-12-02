@@ -18,7 +18,7 @@ export async function sendMail(p: { to: string; subject: string; html: string; t
     body: JSON.stringify({
       from: p.from ?? process.env.MAIL_FROM ?? `${t(p.locale ?? DEFAULT_LOCALE, "mail.shell.fromName")} <noreply@no-reply.proofer.tech>`,
       to: [p.to],
-      reply_to: p.replyTo ?? process.env.MAIL_REPLY_TO ?? undefined,
+      reply_to: p.replyTo || undefined, // 사이트나 워크스페이스에 값이 있을 때만. env 로 채우지 않는다
       subject: p.subject,
       text: p.text,
       html: p.html,

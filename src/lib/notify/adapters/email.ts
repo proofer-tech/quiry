@@ -28,8 +28,9 @@ export const emailAdapter: Adapter = {
     const now = new Date().toISOString();
     const addr = (process.env.MAIL_FROM ?? "noreply@no-reply.proofer.tech").match(/<([^>]+)>/)?.[1] ?? process.env.MAIL_FROM ?? "noreply@no-reply.proofer.tech";
     // 사이트의 알림 메일 설정(보내는 이름, 답장 주소)이 먼저, 없으면 어댑터 설정
-    let subject: string, html: string, text: string, from = (config.from as string | undefined) ?? mailFrom({ mail_from_name: p.mail_from_name as string | null }, addr);
-    const replyTo = (p.mail_reply_to as string | null) || (config.replyTo as string | undefined);
+    let subject: string, html: string, text: string, from = (config.from as string | undefined) ?? (n.audience === "contact" ? mailFrom({ mail_from_name: p.mail_from_name as string | null }, addr) : undefined);
+    // 고객 메일만 사이트의 답장 주소를 쓴다. 운영자 알림은 보내는 이름 기본값(quiry)이고 Reply-To 가 없다
+    const replyTo = n.audience === "contact" ? (p.mail_reply_to as string | null) || (config.replyTo as string | undefined) : (config.replyTo as string | undefined);
     if (n.audience === "contact") {
       const replies = (p.replies as { name: string; at: string; body: string; avatar?: string | null; letter?: string | null; ai?: boolean }[] | undefined) ?? p.lines.map((b) => ({ name: p.workspace_name, at: now, body: b, avatar: null as string | null, letter: null as string | null, ai: false }));
       const shown = replies.slice(-3), more = replies.length - shown.length;

@@ -12,7 +12,7 @@ import { signAvatar } from "./avatar-sign";
 import { t } from "./i18n";
 import { widgetLocale } from "./locale";
 import { signedView } from "./reply";
-import { agentSubject, effectiveSite, siteSettings, type SiteRow } from "./site-view";
+import { agentSubject, effectiveSite, mailFrom, siteSettings, type SiteRow } from "./site-view";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -120,9 +120,12 @@ export async function startVerification(v: Visitor, kind: "email" | "phone", val
   const subj = subjectOf(v);
   const brand = subj.theme.name;
   const logo = (subj.theme.logo.light as string | null) ?? null;
+  const addr = (process.env.MAIL_FROM ?? "").match(/<([^>]+)>/)?.[1] ?? "noreply@no-reply.proofer.tech";
   const digits = [...code].map((d) => `<td width="52" height="64" align="center" valign="middle" style="width:52px;height:64px;border-radius:10px;border:1px solid #E9EBF2;background:#F6F7FA;color:#0B1020;font-size:28px;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace">${esc(d)}</td><td width="8"></td>`).join("");
   await sendMail({
     to: value, workspaceId: v.workspace.id,
+    from: mailFrom(v.widget, addr) ?? `${brand.replace(/[<>"\\\r\n,;:@]/g, " ").replace(/\s+/g, " ").trim() || "quiry"} <${addr}>`,
+    replyTo: v.widget.mail_reply_to ?? undefined,
     subject: t(L, "mail.verifyCode.subject", { workspace: brand, code }),
     locale: L,
     text: `${t(L, "mail.verifyCode.textCode", { code })}\n${t(L, "mail.verifyCode.instruction")}\n${t(L, "mail.verifyCode.footNote")}`,
