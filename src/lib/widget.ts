@@ -156,7 +156,7 @@ export async function listMyConversations(v: Visitor) {
 export async function myConversation(v: Visitor, id: string) {
   // uuid 가 아닌 값도 없는 문의와 같은 응답(DB 오류로 다른 응답이 나가면 문의 id 의 모양이 드러난다)
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new HttpError(404, "conversation_not_found");
-  const c = must(await db().from("conversations").select("id,status,contact_id,created_at,contact_last_read_at,has_full_history,import_id")
+  const c = must(await db().from("conversations").select("id,status,contact_id,created_at,contact_last_read_at,has_full_history,import_id,notify_declined_at")
     .eq("id", id).maybeSingle()) as { contact_id: string } | null;
   if (!c || c.contact_id !== v.contactId) throw new HttpError(404, "conversation_not_found");
   const msgs = await selectMsgs<{ sender_account_id: string | null }>("id,sender_type,body,attachments,created_at,sender_account_id",
@@ -187,7 +187,7 @@ export async function openByLinkKey(v: Visitor, convId: string, key: string) {
     // 이 기기가 이미 확인된 이메일이나 전화번호를 가진 다른 고객이면 합치지 않는다(합치면 두 고객이 한 연락처가 된다)
     const own = must(await db().from("contact_identities").select("kind").eq("contact_id", v.contactId).not("verified_at", "is", null).limit(1)) as unknown[];
     if (own.length) return { status: "invalid" as const };
-    const r = await rpc<{ contact_id: string }>("cmd_contact_verified", { p_device: v.deviceId, p_kind: k.kind, p_value: k.value });
+    const r = await rpc<{ contact_id: string }>("cmd_contact_verified", { p_device: v.deviceId, p_kind: k.kind, p_value: k.value, p_via: "link" });
     v.contactId = r.contact_id;
   }
   await rpc("emit_event", {

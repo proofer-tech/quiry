@@ -39,6 +39,8 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 | History and export | `list_events` `export_workspace` `export_contacts_csv` |
 | Import | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
 
+In `get_conversation`, `conversation.notify_declined_at` is when the customer chose "Maybe later" on the notification contact card. Choosing it also adds one `conversation.notify_declined` entry to `list_events`.
+
 To send a file, upload it first with `upload_attachment`, then add the returned path to `reply` or `add_note`. Up to 5 files per message, 10MB each.
 
 ## What you can't do with MCP

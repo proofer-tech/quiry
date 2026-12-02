@@ -39,6 +39,8 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 | 기록과 내보내기 | `list_events` `export_workspace` `export_contacts_csv` |
 | 가져오기 | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
 
+`get_conversation`의 `conversation.notify_declined_at`은 고객이 알림 연락처 카드에서 "다음에 할게요"를 누른 시각이고, 누르면 `list_events`에 `conversation.notify_declined`가 한 줄 남아요.
+
 파일을 보낼 때는 `upload_attachment`로 먼저 올리고, 받은 경로를 `reply`나 `add_note`에 붙여요. 한 메시지에 5개, 파일 하나에 10MB까지예요.
 
 ## MCP로 할 수 없는 것

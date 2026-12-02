@@ -239,7 +239,26 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-legal a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--q-ink-sub) 50%, transparent); }
 .qw-legal a:hover { color: var(--q-ink); text-decoration-color: currentColor; }
 .qw-legal.form { margin-top: -4px; }
-.qw-notify .qw-legal { margin-top: -4px; }
+.qw-notify .qw-legal { margin: 0; }
+.qw-notify .who { display: flex; align-items: center; gap: 6px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.qw-notify .qw-dot { width: 6px; height: 6px; }
+.qw-notify .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.qw-notify .foot .qw-link { flex: none; }
+.qw-notify .or { display: flex; align-items: center; gap: 8px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.qw-notify .or::before, .qw-notify .or::after { content: ""; flex: 1; height: 1px; background: var(--q-line); }
+.qw-notify .qw-btn.sub { background: var(--q-surface); color: var(--q-ink); box-shadow: inset 0 0 0 1px var(--q-line-input); }
+.qw-notify .qw-btn.sub:hover { background: var(--q-primary-soft); }
+.qw-notify.done { padding: 0; gap: 0; }
+.qw-notify.done .row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.qw-notify .hook { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--q-line); background: var(--q-primary-soft); border-radius: 0 0 var(--q-radius-card) var(--q-radius-card); }
+.qw-notify .bell { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--q-surface); color: var(--q-primary); }
+.qw-notify .bell svg { width: 16px; height: 16px; }
+.qw-notify .hook .qw-btn { flex: none; }
+.qw-notify .ok { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--q-success-soft, #E7F6EC); color: var(--q-success); }
+.qw-notify .ok svg { width: 16px; height: 16px; }
+.qw-notify .dv { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.qw-notify .dv b { font-weight: 400; font-size: var(--q-fs-ui); }
+.qw-notify.done .row .qw-link { flex: none; }
 
 /* 고객 앱(/c/:site): 닫기 버튼이 없고 뒤로만 있다. 안전 영역을 지킨다 */
 /* c.css 의 .qw 는 max-width:480px 열이다. 위젯 화면은 창 폭을 채운다(.qw.qw-app 은 c.css 의 .qw 보다 구체적이다) */

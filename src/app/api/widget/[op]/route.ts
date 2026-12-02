@@ -22,6 +22,8 @@ import {
 export const dynamic = "force-dynamic";
 
 type Body = Record<string, unknown>;
+// contact.identified 의 via 로 남길 수 있는 값(화면 이름만. 그 밖의 값은 widget 으로 남는다)
+const VIA = new Set(["notify_card", "home_email"]);
 const str = (v: unknown, max = 500) => (typeof v === "string" ? v.slice(0, max) : null);
 
 // 위젯 목록용: 대화마다 고객의 첫 메시지(제목으로 씀)와 마지막으로 답한 운영자 이름을 붙인다
@@ -180,6 +182,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
       case "read":
         await rpc("cmd_contact_read", { p_device: v.deviceId, p_conversation: str(b.conversation_id, 40) });
         return Response.json({ ok: true });
+      // 알림 연락처 카드의 "다음에 할게요". 값이 이미 있으면 서버가 아무것도 하지 않는다
+      case "decline-notify":
+        await rpc("cmd_contact_decline_notify", { p_device: v.deviceId, p_conversation: str(b.conversation_id, 40) });
+        return Response.json({ ok: true });
       case "heartbeat":
         await rpc("device_heartbeat", { p_device: v.deviceId, p_conversation: str(b.conversation_id, 40), p_open: !!b.open });
         return Response.json({ ok: true });
@@ -187,7 +193,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         const id = normIdentity(String(b.kind), String(b.value ?? ""));
         if (!id) throw new HttpError(400, "invalid_identity");
         const r = await rpc<{ needs_verification: boolean; already_verified: boolean }>("cmd_contact_add_identity", {
-          p_device: v.deviceId, p_kind: id.kind, p_value: id.value, p_name: str(b.name, 100),
+          p_device: v.deviceId, p_kind: id.kind, p_value: id.value, p_name: str(b.name, 100), p_via: VIA.has(String(b.via)) ? String(b.via) : null,
         });
         if (isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
         return Response.json({ ...r, kind: id.kind, value: id.value, identities: await myIdentities(v) });
@@ -202,7 +208,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         const id = normIdentity(String(b.kind), String(b.value ?? ""));
         if (!id) throw new HttpError(400, "invalid_identity");
         await checkVerification(v, id.kind, id.value, String(b.code ?? ""));
-        const r = await rpc<{ contact_id: string; merged: number }>("cmd_contact_verified", { p_device: v.deviceId, p_kind: id.kind, p_value: id.value });
+        const r = await rpc<{ contact_id: string; merged: number }>("cmd_contact_verified", { p_device: v.deviceId, p_kind: id.kind, p_value: id.value, p_via: "recover" });
         v.contactId = r.contact_id;
         return Response.json({ contactId: r.contact_id, merged: r.merged, conversations: await withTitles(v, await listMyConversations(v)), identities: await myIdentities(v) });
       }
