@@ -45,6 +45,12 @@ body{margin:0}
 .cwn-or::before,.cwn-or::after{content:"";flex:1;height:1px;background:var(--q-line,#E9EBF2)}
 .cwn-btn.sub{background:var(--q-surface,#FFFFFF);color:var(--q-ink,#0B1020);box-shadow:inset 0 0 0 1px var(--q-line-input,#8A90A2)}
 .cwn-btn.sub:hover{background:var(--q-primary-soft,#EEF2FF)}
+.cwn-dw{padding:0;gap:0}
+.cwn-dw .cwn.done{border:0;border-radius:0;background:transparent}
+.cwn-hook{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--q-line,#E9EBF2);background:var(--q-primary-soft,#EEF2FF);border-radius:0 0 var(--q-radius-card,12px) var(--q-radius-card,12px)}
+.cwn-bell{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--q-surface,#FFFFFF);color:var(--q-primary,#344FE0)}
+.cwn-bell svg{width:16px;height:16px}
+a.cwn-btn{text-decoration:none;flex:none}
 </style>
 </helmet>
 <sc-if value="{{ ask }}" hint-placeholder-val="{{ true }}"><section class="cwn" aria-labelledby="cwn-title">
@@ -65,13 +71,20 @@ body{margin:0}
     <button type="button" class="cwn-link">다음에 할게요</button>
   </div>
 </section></sc-if>
-<sc-if value="{{ done }}" hint-placeholder-val="{{ false }}"><section class="cwn done" aria-label="알림 받을 연락처">
-  <span class="cwn-ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
-  <div class="cwn-dv"><b>{{ email }} 으로 알려 드릴게요</b><p>창을 닫아도 괜찮아요.</p></div>
-  <button type="button" class="cwn-link pri">바꾸기</button>
+<sc-if value="{{ done }}" hint-placeholder-val="{{ false }}"><section class="cwn cwn-dw" aria-label="알림 받을 연락처">
+  <div class="cwn done">
+    <span class="cwn-ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+    <div class="cwn-dv"><b>{{ email }} 으로 알려 드릴게요</b><p>창을 닫아도 괜찮아요.</p></div>
+    <button type="button" class="cwn-link pri">바꾸기</button>
+  </div>
+  <sc-if value="{{ hook }}" hint-placeholder-val="{{ true }}"><div class="cwn-hook">
+    <span class="cwn-bell" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+    <div class="cwn-dv"><b>앱 푸시로도 받아 보세요</b><p>quiry 앱을 설치하면 답이 오자마자 푸시 메시지로 알려 드려요.</p></div>
+    <a class="cwn-btn sub" href="WidgetMobileInstall.dc.html">앱 설치</a>
+  </div></sc-if>
 </section></sc-if>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["open","closed","done"],"default":"open"},"company":{"editor":"text","default":"프루퍼"},"nextOpen":{"editor":"text","default":"평일 10:00"},"email":{"editor":"text","default":"a***@naver.com"},"app":{"editor":"boolean","default":false},"$preview":{"width":400,"height":300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["open","closed","done"],"default":"open"},"company":{"editor":"text","default":"프루퍼"},"nextOpen":{"editor":"text","default":"평일 10:00"},"email":{"editor":"text","default":"a***@naver.com"},"app":{"editor":"boolean","default":false},"hook":{"editor":"boolean","default":true},"$preview":{"width":400,"height":300}}'>
 class Component extends DCLogic {
   renderVals() {
     const state = this.props.state ?? 'open';
@@ -86,6 +99,7 @@ class Component extends DCLogic {
       heading: closed ? next + '부터 담당자가 직접 답해 드려요' : '담당자가 확인하고 직접 답해 드려요',
       body: app ? '답이 오면 앱 알림이나 이메일로 알려 드릴게요.' : '답이 오면 이메일로 알려 드릴게요. 창을 닫아도 이 대화로 다시 들어올 수 있어요.',
       app: app,
+      hook: state === 'done' && !app && (this.props.hook ?? true),
       mailBtn: app ? 'cwn-btn sub' : 'cwn-btn',
       company: this.props.company ?? '프루퍼',
       email: this.props.email ?? 'a***@naver.com'

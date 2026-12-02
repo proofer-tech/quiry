@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Claude 연결 (토큰 고르기)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.lg{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--inp:#C9CDD8;--soft:#F6F7FA;--pop:0 18px 50px -22px rgba(20,30,80,.34);
+  min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:48px 20px;background:var(--ps);color:var(--ink);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.lg *{box-sizing:border-box}
+.lg :where(a){color:inherit;text-decoration:none}
+.lg :where(h1,p){margin:0}
+.wm{display:block;height:36px;width:auto}
+.card{width:100%;max-width:420px;padding:36px 36px 32px;border-radius:16px;background:#fff;box-shadow:var(--pop),inset 0 0 0 1px var(--line)}
+.card h1{font-size:24px;line-height:1.35;font-weight:700;letter-spacing:-0.03em}
+.card .d{margin-top:8px;color:var(--sub);font-size:14.5px}
+.f{display:flex;flex-direction:column;gap:12px;margin-top:28px}
+.lbl{font-size:13.5px;color:var(--sub)}
+.input{width:100%;height:46px;padding:0 14px;border-radius:10px;border:1px solid var(--inp);background:#fff;font:inherit;color:var(--ink);outline:none}
+.input::placeholder{color:#9AA0AE}
+.input:focus-visible{border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:46px;border-radius:10px;border:0;background:var(--p);color:#fff;font:inherit;font-size:15px;cursor:pointer}
+.btn:hover{background:var(--ph)}
+.btn.line{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--inp)}
+.btn.line:hover{background:var(--soft)}
+.btn:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.or{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--sub);font-size:13px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.foot{font-size:13.5px;color:var(--sub);text-align:center}
+.foot a{color:var(--p)}
+.foot a:hover{text-decoration:underline}
+.ok{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--ps);color:var(--p);margin-bottom:20px}
+.ok svg{width:26px;height:26px}
+.mailto{display:inline;font-weight:700;color:var(--ink)}
+.tips{margin:20px 0 0;padding:16px 18px;border-radius:12px;background:var(--soft);font-size:13.5px;color:var(--sub);line-height:1.7}
+.lk{background:none;border:0;padding:0;font:inherit;color:var(--p);cursor:pointer}
+.lk:hover{text-decoration:underline}
+.who{display:flex;align-items:center;gap:10px;margin-top:20px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px;color:var(--sub)}
+.who img{width:28px;height:28px;border-radius:50%;background:#C7E6F8}
+.who b{color:var(--ink);font-weight:700}
+.who .so{margin-left:auto;flex:none;background:none;border:0;padding:4px 0;font:inherit;font-size:13px;color:var(--sub);cursor:pointer}
+.who .so:hover{text-decoration:underline}
+.ws{list-style:none;margin:24px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ws a{display:flex;align-items:center;gap:14px;padding:14px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .15s,background .15s}
+.ws a:hover{background:var(--soft);box-shadow:inset 0 0 0 1px var(--inp)}
+.ws a:active{background:var(--ps)}
+.ws a:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.ws .lo{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--p);color:#fff;font-weight:700;font-size:16px;overflow:hidden}
+.ws .lo img{width:100%;height:100%;object-fit:cover}
+.ws .lo.alt{background:#FCD3AE;color:var(--ink)}
+.ws .nm{flex:1;min-width:0}
+.ws .nm b{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:700}
+.ws .nm span{display:block;margin-top:2px;font-size:13px;color:var(--sub)}
+.ws .tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;background:var(--ps);color:var(--p);font-size:11.5px;font-weight:400}
+.ws .new{flex:none;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--p);color:#fff;font-size:12px;display:grid;place-items:center}
+.ws .chev{flex:none;color:#9AA0AE}
+.sep{height:1px;background:var(--line);margin:24px 0 16px}
+.out{display:flex;justify-content:center}
+.ic{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--soft);color:var(--sub);margin-bottom:20px}
+.ic svg{width:26px;height:26px}
+.ws .add{display:flex;align-items:center;gap:14px;width:100%;padding:14px;border-radius:12px;border:1px dashed var(--inp);background:none;font:inherit;text-align:left;color:var(--sub);cursor:pointer;transition:background .15s}
+.ws .add:hover{background:var(--soft)}
+.ws .add:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.ws .add .lo{background:var(--soft);color:var(--sub)}
+.ws .add .nm b{color:var(--sub)}
+.ws .add .up{flex:none;display:inline;padding:0;box-shadow:none;background:none;font-size:13.5px;color:var(--p)}
+.ws .add .up:hover{background:none;box-shadow:none}
+.ws .add .up:hover{text-decoration:underline}
+
+.wsr{display:flex;align-items:center;gap:10px;margin-top:20px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:14px;color:var(--sub)}
+.wsr .lo{flex:none;width:28px;height:28px;border-radius:8px;overflow:hidden;background:var(--p)}
+.wsr .lo img{width:100%;height:100%;object-fit:cover}
+.wsr b{color:var(--ink);font-weight:700}
+.wsr .so{margin-left:auto;flex:none;font-size:13px;color:var(--sub)}
+.wsr .so:hover{text-decoration:underline}
+.tks{margin:24px 0 0;padding:0;border:0;min-width:0}
+.tks legend{padding:0;margin-bottom:10px;font-size:13.5px;color:var(--sub)}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tk{position:relative;display:block;padding:14px 14px 14px 46px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;transition:box-shadow .15s,background .15s}
+.tk:hover{background:var(--soft);box-shadow:inset 0 0 0 1px var(--inp)}
+.tk input{position:absolute;left:16px;top:17px;width:18px;height:18px;margin:0;accent-color:var(--p);cursor:pointer}
+.tk input:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.tk.on{background:#fff;box-shadow:inset 0 0 0 1.5px var(--p)}
+.tk .nm{display:block;font-size:15px;font-weight:700;line-height:1.4}
+.tk .mt{display:block;margin-top:2px;font-size:13px;color:var(--sub)}
+.tk .ps{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tk .ps span{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;background:var(--ps);color:#2B40B8;font-size:12.5px}
+.add{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px dashed var(--inp);color:var(--sub);font-size:14px;transition:background .15s}
+.add:hover{background:var(--soft)}
+.add:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.add .pl{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--soft);color:var(--sub)}
+.add b{color:var(--p);font-weight:400}
+.add .sub{margin-left:auto;font-size:12.5px}
+.hint{margin-top:16px;font-size:13px;line-height:1.6;color:var(--sub);word-break:keep-all}
+.acts{display:flex;flex-direction:column;gap:10px;margin-top:24px}
+a.btn{text-decoration:none}
+</style>
+</helmet>
+<div class="lg">
+  <a href="Landing.dc.html" aria-label="quiry 홈"><img class="wm" src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry"></a>
+  <main class="card">
+    <h1>Claude 연결</h1>
+    <p class="d">Claude가 이 워크스페이스에 접근하려고 해요. 연결에 쓸 API 토큰을 골라 주세요.</p>
+    <div class="wsr"><span class="lo"><img src="/_blob/90e22116ed7319f3cdc05c61b3dd051a" alt=""></span><span><b>프루퍼 주식회사</b> 워크스페이스</span><a class="so" href="WorkspacePick.dc.html">다른 워크스페이스</a></div>
+    <form>
+      <fieldset class="tks">
+        <legend>API 토큰</legend>
+        <ul class="tl">
+          <li><label class="tk on"><input type="radio" name="token" value="t1" checked><span class="nm">Claude MCP</span><span class="mt">권한 6개 · 마지막 사용 11월 28일</span><span class="ps"><span>모든 문의 보기</span><span>고객에게 답장</span><span>내부 메모 쓰기</span><span>문의 상태 바꾸기</span><span>고객 보기</span><span>고객 정보 수정</span></span></label></li>
+          <li><label class="tk"><input type="radio" name="token" value="t2"><span class="nm">견적 시트 연동</span><span class="mt">권한 2개 · 사용한 적 없음</span></label></li>
+          <li><a class="add" href="SettingsTokens.dc.html"><span class="pl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><b>새 토큰 만들기</b><span class="sub">만든 뒤 이 화면으로 돌아와요</span></a></li>
+        </ul>
+      </fieldset>
+      <p class="hint">Claude는 고른 토큰의 권한만 써요. 토큰의 권한을 바꾸거나 토큰을 폐기하면 연결에도 바로 반영돼요.</p>
+      <div class="acts">
+        <button type="button" class="btn">허용</button>
+        <button type="button" class="btn line">취소</button>
+      </div>
+    </form>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
