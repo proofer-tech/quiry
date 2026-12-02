@@ -2,7 +2,7 @@ import "server-only";
 import { INTL_LOCALE, t as tr, tn, type Locale } from "./i18n";
 import { db, must } from "./db";
 import type { ConsoleCtx } from "./console-auth";
-import { canReadAny, contactScope, convScope, labelOf, type Identity } from "./console-data";
+import { siteIconOf, canReadAny, contactScope, convScope, labelOf, type Identity } from "./console-data";
 import { maskIdentity } from "./identity";
 
 // 고객 목록(검색 사이드바)과 고객 상세(CRM) 조회. 쓰기는 하지 않는다.
@@ -42,7 +42,7 @@ async function convsOf(ctx: ConsoleCtx, contactIds?: string[]) {
 export async function sitesOf(ctx: ConsoleCtx) {
   const ids = (await convScope(ctx)).sites;
   if (!ids.length) return [] as SiteRef[];
-  return must(await db().from("widgets").select("id,name,favicon").eq("workspace_id", ctx.workspace.id).in("id", ids).order("key")) as SiteRef[];
+  return (must(await db().from("widgets").select("id,name,favicon,favicon_url").eq("workspace_id", ctx.workspace.id).in("id", ids).order("key")) as (SiteRef & { favicon_url: string | null })[]).map(({ favicon_url, ...s }) => ({ ...s, favicon: siteIconOf({ favicon: s.favicon, favicon_url }) }));
 }
 
 // 처음 방문: 이관한 고객은 가져온 시각이 created_at 이라, 가장 이른 문의 시각과 비교해 앞선 쪽

@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 // 서버 액션은 함수를 클로저로 잡을 수 없어 모듈 수준에 둔다
 const backTo = (ws: string, q: string) => `/console/${ws}/settings/widgets?${q}`;
 
-type W = { id: string; key: string; name: string; allowed_origins: string[]; favicon: string | null; theme_override: Record<string, unknown>; identity_secret: string; created_at: string };
+type W = { id: string; key: string; name: string; allowed_origins: string[]; favicon: string | null; favicon_url: string | null; theme_override: Record<string, unknown>; identity_secret: string; created_at: string };
 const BASE = baseUrl();
 
 function origins(raw: string) {
@@ -27,7 +27,7 @@ export default async function Widgets({ params, searchParams }: { params: Promis
   const sp = await searchParams;
   const ctx = await settingsCtx(ws, "widget.read", "settings/widgets");
   const manage = ctx.can("widget.manage");
-  const list = must(await db().from("widgets").select("id,key,name,allowed_origins,favicon,theme_override,identity_secret,created_at")
+  const list = must(await db().from("widgets").select("id,key,name,allowed_origins,favicon,favicon_url,theme_override,identity_secret,created_at")
     .eq("workspace_id", ctx.workspace.id).order("created_at")) as W[];
   const cur = list.find((w) => w.key === sp.w) ?? list[0];
 
@@ -99,7 +99,7 @@ export default async function Widgets({ params, searchParams }: { params: Promis
         <nav className="q-glist" aria-label={T("settings.widgets.listLabel")}>
           {list.map((w) => (
             <Link key={w.id} href={backTo(ws, `w=${w.key}`)} className="q-gitem" aria-current={w.id === cur?.id ? "true" : undefined}>
-              <b className="q-gitem-title"><SiteIcon src={w.favicon} name={w.name} />{w.name}</b><small>{w.key} · {tn(ctx.locale, "settings.widgets.domainCount", w.allowed_origins.length)}</small>
+              <b className="q-gitem-title"><SiteIcon src={w.favicon_url ?? w.favicon} name={w.name} />{w.name}</b><small>{w.key} · {tn(ctx.locale, "settings.widgets.domainCount", w.allowed_origins.length)}</small>
             </Link>
           ))}
           {list.length === 0 && <p className="q-muted">{T("settings.widgets.empty")}</p>}

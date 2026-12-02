@@ -110,19 +110,19 @@ export async function loadMailCtx(wsId: string, convId: string): Promise<MailCtx
   const c = conv as { widget_id: string | null; page_url: string | null; contact_id: string; assignee_account_id: string | null } | null;
   const logo = ((ws as { theme?: { logo?: { light?: string | null } } } | null)?.theme?.logo?.light) ?? null;
   const [w, first, a, ids] = await Promise.all([
-    c?.widget_id ? db().from("widgets").select("name,favicon_origin,favicon_png,allowed_origins").eq("id", c.widget_id).maybeSingle() : Promise.resolve({ data: null }),
+    c?.widget_id ? db().from("widgets").select("name,favicon_origin,favicon_png,favicon_url,allowed_origins").eq("id", c.widget_id).maybeSingle() : Promise.resolve({ data: null }),
     db().from("messages").select("body").eq("conversation_id", convId).eq("sender_type", "contact").eq("kind", "message").order("created_at").limit(1).maybeSingle(),
     c?.assignee_account_id ? db().from("accounts").select("name,email").eq("id", c.assignee_account_id).maybeSingle() : Promise.resolve({ data: null }),
     c ? db().from("contact_identities").select("value,verified_at").eq("contact_id", c.contact_id).eq("kind", "email").limit(1) : Promise.resolve({ data: null }),
   ]);
-  const wd = w.data as { name: string; favicon_origin: string | null; favicon_png: string | null; allowed_origins: string[] } | null;
+  const wd = w.data as { name: string; favicon_origin: string | null; favicon_png: string | null; favicon_url: string | null; allowed_origins: string[] } | null;
   let host = "", path = "";
   try { const u = new URL(c?.page_url ?? ""); host = u.host; path = u.pathname; } catch { /* 페이지 주소 없음 */ }
   const acc = a.data as { name: string | null; email: string } | null;
   const id = (ids.data as { value: string; verified_at: string | null }[] | null)?.[0];
   return {
     logo, site: host || wd?.favicon_origin?.replace(/^https?:\/\//, "") || wd?.allowed_origins?.[0]?.replace(/^https?:\/\//, "") || wd?.name || "",
-    favicon: wd?.favicon_png ? faviconUrl(c?.widget_id) : null, startPath: path || "-",
+    favicon: wd?.favicon_url || wd?.favicon_png ? faviconUrl(c?.widget_id) : null, startPath: path || "-",
     firstQuestion: String((first.data as { body?: string } | null)?.body ?? "").slice(0, 200),
     assignee: acc ? (acc.name ?? acc.email) : null, contactId: c?.contact_id ?? null,
     contactEmail: id?.value ?? null, contactVerified: !!id?.verified_at,

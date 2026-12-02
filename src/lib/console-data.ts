@@ -108,15 +108,18 @@ export function labelOf(name: string | null, ids: Identity[] | undefined, locale
   return e ? e.display : t(locale, "console.common.unnamedCustomer");
 }
 
+// 사이트 아이콘: 직접 올린 파비콘(favicon_url) > 읽어 온 파비콘(favicon) > 없음(첫 글자)
+export const siteIconOf = (w: { favicon?: string | null; favicon_url?: string | null }) => w.favicon_url || w.favicon || null;
+
 export type WidgetRow = {
-  id: string; key: string; name: string; favicon: string | null;
+  id: string; key: string; name: string; favicon: string | null; favicon_url?: string | null;
   allowed_origins: string[]; favicon_origin: string | null; favicon_fetched_at: string | null;
 };
 // 권한 범위 안 사이트만
 export async function widgetsOf(ctx: ConsoleCtx) {
   const ids = (await convScope(ctx)).sites;
   if (!ids.length) return [] as WidgetRow[];
-  return must(await db().from("widgets").select("id,key,name,favicon,allowed_origins,favicon_origin,favicon_fetched_at").eq("workspace_id", ctx.workspace.id).in("id", ids).order("key")) as WidgetRow[];
+  return (must(await db().from("widgets").select("id,key,name,favicon,favicon_url,allowed_origins,favicon_origin,favicon_fetched_at").eq("workspace_id", ctx.workspace.id).in("id", ids).order("key")) as WidgetRow[]).map((w) => ({ ...w, favicon: siteIconOf(w) }));
 }
 
 export async function membersOf(ctx: ConsoleCtx) {
