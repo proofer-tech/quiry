@@ -698,6 +698,13 @@ export const ko: Record<string, string> = {
   // src/app/console/[ws]/contacts/[id]/page.tsx:58 | Conversation card preview when the last message is from an operator (inbox uses 'You: ')
   "console.contactDetail.previewMember": "멤버: {preview}",
   // src/app/console/[ws]/contacts/[id]/page.tsx:98
+  "console.contactCard.label": "{name} 고객 요약",
+  "console.contactCard.view": "고객 상세 보기",
+  "console.contactCard.summary": "처음 문의 {date} · 문의 {count}건",
+  "console.contactCard.recent": "최근 문의",
+  "console.contactCard.locked": "Partner에서 열 수 있는 고객이에요",
+  "console.contactCard.failed": "고객 정보를 불러오지 못했어요",
+  "console.contactCard.loading": "불러오는 중",
   "console.contactDetail.profileSummary": "처음 방문 {date} · 문의 {count}건",
   // src/app/console/[ws]/contacts/[id]/page.tsx:170
   "console.contactDetail.recentActivity": "최근 활동",
@@ -3605,6 +3612,14 @@ export const en: Record<string, string> = {
   "console.contactDetail.openActive": "Go to open conversation",
   "console.contactDetail.piiHidden": "Some contact info is hidden.",
   "console.contactDetail.previewMember": "Member: {preview}",
+  "console.contactCard.label": "{name} summary",
+  "console.contactCard.view": "View customer",
+  "console.contactCard.summary": "First inquiry {date} · {count} inquiries",
+  "console.contactCard.summary#one": "First inquiry {date} · {count} inquiry",
+  "console.contactCard.recent": "Latest inquiry",
+  "console.contactCard.locked": "This customer opens on Partner",
+  "console.contactCard.failed": "Couldn't load customer info",
+  "console.contactCard.loading": "Loading",
   "console.contactDetail.profileSummary": "First visit {date} · {count} conversations",
   "console.contactDetail.profileSummary#one": "First visit {date} · {count} conversation",
   "console.contactDetail.recentActivity": "Recent activity",

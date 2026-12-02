@@ -13,6 +13,7 @@ import Avatar from "./Avatar";
 import { bodyIsSummary, faqOf, linkOf, type Attachment } from "@/lib/attachments";
 import { linkify } from "@/lib/linkify";
 import { fmtSize } from "./Lightbox";
+import ContactLink from "./ContactLink";
 import { Lightbox, type ImgAtt } from "./Lightbox";
 import { LinkCard } from "@/components/LinkCard";
 import { NewMessagesPill, TypingBubble, useSendQueue, useSendTip, useStickToBottom, useTypingPeers, useTypingSender, type QItem } from "@/lib/chat/chat";
@@ -21,7 +22,7 @@ type Member = { id: string; email: string; name: string | null; avatar_url: stri
 type Msg = { id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments?: Attachment[]; created_at: string; client_key?: string | null; ai?: boolean; via?: string | null; sender_view?: { name?: string } | null; sender_token_name?: string | null };
 type Row = Msg & { rk: string; item?: QItem<{ attachments: Attachment[] }> };
 type Detail = {
-  conversation: { id: string; status: string; assignee_account_id: string | null; snoozed_until: string | null; page_url: string | null; spot: string | null; created_at: string; has_full_history: boolean; source: string; operator_unread_count: number; contact_last_read_at: string | null };
+  conversation: { id: string; contact_id: string; status: string; assignee_account_id: string | null; snoozed_until: string | null; page_url: string | null; spot: string | null; created_at: string; has_full_history: boolean; source: string; operator_unread_count: number; contact_last_read_at: string | null };
   messages: Msg[];
   contact: { label: string; avatar_animal: string | null; avatar_color: string | null; identities: { kind: string; verified_at: string | null }[] } | null;
   viewers: string[];
@@ -198,15 +199,15 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
       <header className="q-conv-head">
         <Link href={backHref} className="q-back" aria-label={t("console.conversation.back")}><Icon name="chevronLeft" /></Link>
         {(() => {
-          const body = (<>
-            <h2>{who}</h2>
+          const body = (nm: React.ReactNode) => (<>
+            <h2>{nm}</h2>
             {verified && <span className="q-chip success dot">{verified.kind === "email" ? t("console.conversation.emailVerified") : t("console.conversation.mobileVerified")}</span>}
             {c.status === "snoozed" && <span className="q-chip dot">{t("console.conversation.snoozedUntil", { date: fmtFull(c.snoozed_until, locale) })}</span>}
             {c.status === "closed" && <span className="q-chip dot">{t("console.common.status.closed")}</span>}
           </>);
           return (<>
-            <Link href={infoHref} className="q-conv-title q-conv-link" aria-label={t("console.conversation.viewCustomer", { name: who })}>{body}<Icon name="chevronRight" /></Link>
-            <div className="q-conv-title q-conv-plain">{body}</div>
+            <Link href={infoHref} className="q-conv-title q-conv-link" aria-label={t("console.conversation.viewCustomer", { name: who })}>{body(who)}<Icon name="chevronRight" /></Link>
+            <div className="q-conv-title q-conv-plain">{body(detail.contact ? <ContactLink ws={ws} id={c.contact_id} locale={locale}>{who}</ContactLink> : who)}</div>
           </>);
         })()}
         <span className="acts">
@@ -265,7 +266,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
             <div key={it.key} className={`q-msg${op ? " me" : ""}${waiting ? " pending" : ""}${stick.fresh.has(it.key) ? " in" : ""}`}>
               {!op && <Avatar who={detail.contact ?? {}} label={who} />}
               <div className="q-msg-body">
-                <div className="q-msg-meta">{op ? <Who id={`tt-${it.key}`} name={first.sender_view?.name ?? nameOf(first.sender_account_id)} tip={tipOf(first)} /> : <b>{who}</b>}{op && first.ai && <span className="q-ai">{t("common.aiReply")}</span>}<time dateTime={first.created_at} title={fmtFull(first.created_at, locale)}>{fmtTime(first.created_at, locale)}</time></div>
+                <div className="q-msg-meta">{op ? <Who id={`tt-${it.key}`} name={first.sender_view?.name ?? nameOf(first.sender_account_id)} tip={tipOf(first)} /> : <b>{detail.contact ? <ContactLink ws={ws} id={c.contact_id} locale={locale}>{who}</ContactLink> : who}</b>}{op && first.ai && <span className="q-ai">{t("common.aiReply")}</span>}<time dateTime={first.created_at} title={fmtFull(first.created_at, locale)}>{fmtTime(first.created_at, locale)}</time></div>
                 <div className="q-bubbles">
                   {it.msgs.map((m) => { const fq = faqOf(m), lk = linkOf(m), imgs = imagesOf(m), files = filesOf(m); return <div key={m.rk} className="q-bubble" title={fmtFull(m.created_at, locale)}>{!bodyIsSummary(m) && linkify(m.body)}{fq && <><br /><span className="q-chip">{t("widget.chat.faqTag")}</span> {fq.a}</>}{lk && <LinkCard l={lk} p="q" />}{imgs.length > 0 && <div className="q-att-imgs">{imgs.map((a) => <button key={a.path} type="button" className="q-att-img" aria-label={t("console.att.open", { name: a.name })} onClick={(e) => setLb({ list: imgs, i: imgs.indexOf(a), from: e.currentTarget })}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={a.url} alt={a.name} width={a.width} height={a.height} loading="lazy" /></button>)}</div>}{files.map((a) => <a key={a.path} className="q-att-file" href={a.url} download={a.name} target="_blank" rel="noopener noreferrer"><b>{a.name}</b><small>{fmtSize(a.size)}</small></a>)}</div>; })}
                 </div>

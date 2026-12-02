@@ -11,6 +11,7 @@ import MergeButton from "@/components/console/MergeButton";
 import ConfirmDialog from "@/components/console/ConfirmDialog";
 import { deleteContact } from "../actions";
 import { deviceLabel, fmtFull, fmtShort, initial } from "@/components/console/fmt";
+import ContactLink from "@/components/console/ContactLink";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
@@ -163,7 +164,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
                   <b>{tn(L, "console.contactDetail.dupTitle", cands.length)}</b>
                   {cands.map((c) => (
                     <div key={c.contact_id} className="q-cd-duprow">
-                      <Link href={`/console/${ws}/contacts/${c.contact_id}`}>{c.name ?? c.value}</Link>
+                      <ContactLink ws={ws} id={c.contact_id} locale={L}>{c.name ?? c.value}</ContactLink>
                       <span className="q-muted">{t(L, c.kind === "email" ? "console.contactDetail.dupSameEmail" : "console.contactDetail.dupSameMobile", { value: c.value })}</span>
                       {ctx.can("contact.merge") ? <MergeButton ws={ws} from={c.contact_id} into={contact.id} locale={L} /> : null}
                     </div>

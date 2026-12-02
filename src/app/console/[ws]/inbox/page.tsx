@@ -9,6 +9,7 @@ import {
   canReadAll, canReadAny, conversationDetail, counts, listConversations, lockedCount, membersOf, widgetsOf, type Filter, type Status,
 } from "@/lib/console-data";
 import { fmtShort, initial } from "@/components/console/fmt";
+import ContactLink from "@/components/console/ContactLink";
 import Avatar from "@/components/console/Avatar";
 import PartnerDialog from "@/components/console/PartnerDialog";
 import Icon from "@/components/console/Icon";
@@ -197,11 +198,13 @@ async function List({ ctx, sp, filter, status, href }: { ctx: Ctx; sp: SP; filte
         const unread = r.operator_unread_count > 0;
         const assignee = r.assignee_account_id ? nameOf(r.assignee_account_id) ?? t(L, "console.common.assignee") : t(L, "console.common.unassigned");
         return (
-          <Link key={r.id} href={href({ c: r.id })} className={`q-item${unread ? " unread" : ""}`} aria-current={sp.c === r.id ? "true" : undefined}>
+          <div key={r.id} className={`q-item${unread ? " unread" : ""}`} aria-current={sp.c === r.id ? "true" : undefined}>
+            {/* 행 전체는 대화 열기(겹친 링크), 이름만 고객 상세. 링크 안에 링크를 넣지 않는 구조 */}
+            <Link href={href({ c: r.id })} className="q-item-hit" aria-label={`${r.contact_label}${r.last_message_preview ? `, ${r.last_message_preview}` : ""}`} aria-current={sp.c === r.id ? "true" : undefined} />
             <Avatar who={r.contact_avatar} label={r.contact_label} size="" />
             <span className="q-item-body">
               <span className="q-item-top">
-                <span className="who">{r.contact_label}</span>
+                <span className="who"><ContactLink ws={ctx.workspace.slug} id={r.contact_id} locale={L}>{r.contact_label}</ContactLink></span>
                 {r.widget_key && <span className="src">{r.widget_key}</span>}
                 <span className="when">{fmtShort(r.last_message_at, L)}</span>
               </span>
@@ -211,7 +214,7 @@ async function List({ ctx, sp, filter, status, href }: { ctx: Ctx; sp: SP; filte
               </span>
               <span className="q-item-meta">{r.source === "channeltalk" ? t(L, "console.inbox.metaMigrated", { assignee }) : assignee}</span>
             </span>
-          </Link>
+          </div>
         );
       })}
     </div>

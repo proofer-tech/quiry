@@ -234,6 +234,37 @@ export async function contactDetail(ctx: ConsoleCtx, contactId: string) {
   return { ...c, label: labelOf(c.name, ids, ctx.locale), identities: ids, devices, conversations };
 }
 
+// 고객 요약 카드(이름 위에 올렸을 때). 고객 상세와 같은 권한, 사이트 범위, 연락처 가림 규칙을 따른다.
+// 고객에 대한 값만 내려준다(문의 하나에 붙은 담당자 등은 넣지 않는다). Free 한도로 잠긴 고객은 잠김 표시만.
+export type ContactCard = {
+  id: string; locked: boolean; label: string; avatar: { avatar_animal: string | null; avatar_color: string | null };
+  email: { display: string; verified: boolean } | null; sites: string[]; count: number; first_at: string | null;
+  last: { preview: string | null; status: Status; at: string } | null;
+};
+export async function contactCard(ctx: ConsoleCtx, contactId: string): Promise<ContactCard | null> {
+  const c = must(await db().from("contacts").select("id,name,created_at,avatar_animal,avatar_color,locked_at")
+    .eq("id", contactId).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { id: string; name: string | null; created_at: string; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null } | null;
+  if (!c) return null;
+  const cs = await contactScope(ctx);
+  if (cs && !cs.has(c.id)) return null;
+  const none = { avatar_animal: null, avatar_color: null };
+  if (c.locked_at) return { id: c.id, locked: true, label: "", avatar: none, email: null, sites: [], count: 0, first_at: null, last: null };
+  const ids = (await identitiesOf(ctx, [c.id])).get(c.id) ?? [];
+  const em = ids.find((i) => i.kind === "email");
+  const convs = canReadAny(ctx)
+    ? (must(await (await convScope(ctx)).apply(db().from("conversations").select("status,widget_id,created_at,last_message_at,last_message_preview")).eq("contact_id", c.id).order("last_message_at", { ascending: false }).limit(200)) as { status: Status; widget_id: string | null; created_at: string; last_message_at: string; last_message_preview: string | null }[])
+    : [];
+  const wids = [...new Set(convs.map((v) => v.widget_id).filter(Boolean) as string[])];
+  const sites = wids.length ? (must(await db().from("widgets").select("name,display_name").in("id", wids)) as { name: string; display_name: string | null }[]).map((w) => w.display_name || w.name) : [];
+  const first = convs.length ? convs.reduce((m, v) => (v.created_at < m ? v.created_at : m), convs[0].created_at) : null;
+  const l = convs[0];
+  return {
+    id: c.id, locked: false, label: labelOf(c.name, ids, ctx.locale), avatar: { avatar_animal: c.avatar_animal, avatar_color: c.avatar_color },
+    email: em ? { display: em.display, verified: !!em.verified_at } : null, sites, count: convs.length, first_at: first ?? (convs.length ? null : c.created_at),
+    last: l ? { preview: l.last_message_preview, status: l.status, at: l.last_message_at } : null,
+  };
+}
+
 export async function listContacts(ctx: ConsoleCtx, q?: string | null) {
   let query = db().from("contacts").select("id,name,last_seen_at,created_at,source,avatar_animal,avatar_color").eq("workspace_id", ctx.workspace.id)
     .is("merged_into", null).is("locked_at", null).order("last_seen_at", { ascending: false, nullsFirst: false }).limit(200);

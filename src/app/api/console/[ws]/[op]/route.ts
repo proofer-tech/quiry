@@ -1,5 +1,5 @@
 import { assertCan, assertCanSite, Forbidden, requireAccount } from "@/lib/console-auth";
-import { contactScope, convScope, isLocked } from "@/lib/console-data";
+import { contactCard, contactScope, convScope, isLocked } from "@/lib/console-data";
 import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { db, must, rpc } from "@/lib/db";
 import { siteOp } from "@/lib/site-ops";
@@ -116,6 +116,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
           p_actor: { type: "operator", id: ctx.account.id }, p_payload: { contact_id: id, fields: Object.keys(patch), visibility: "internal" } });
         await logProcessing(ctx, "contact.edit", { type: "contact", id }, { fields: Object.keys(patch) });
         return Response.json({ ok: true });
+      }
+      // 고객 요약 카드: 고객 상세를 볼 수 있는 멤버만(고객 상세와 같은 범위)
+      case "contact-card": {
+        assertCan(ctx, "contact.read");
+        const id = uuid(b.id);
+        const card = id ? await contactCard(ctx, id) : null;
+        return card ? Response.json(card) : Response.json({ error: "not_found" }, { status: 404 });
       }
       case "merge": {
         assertCan(ctx, "contact.merge");
