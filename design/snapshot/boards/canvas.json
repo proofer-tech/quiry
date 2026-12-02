@@ -537,6 +537,22 @@
       "x": 3760,
       "y": 1264
     },
+    "OAuthConsent.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "title": "Claude 연결 (MCP OAuth) API 토큰 고르기",
+      "w": 1440,
+      "x": 3040,
+      "y": 12944
+    },
+    "OAuthConsentEmpty.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "title": "Claude 연결 (MCP OAuth) 토큰 없음",
+      "w": 1440,
+      "x": 4560,
+      "y": 12944
+    },
     "SettingsGeneral.dc.html": {
       "expand": "fill",
       "h": 2220,
@@ -624,6 +640,14 @@
       "w": 1440,
       "x": 21280,
       "y": 6484
+    },
+    "SettingsTokensEdit.dc.html": {
+      "expand": "fill",
+      "h": 1290,
+      "title": "콘솔 설정 API 토큰 권한 수정",
+      "w": 1440,
+      "x": 21280,
+      "y": 7894
     },
     "SettingsWebhook.dc.html": {
       "h": 2400,
@@ -1451,7 +1475,10 @@
     "WidgetChatWait.dc.html",
     "WidgetChatWaitOff.dc.html",
     "WidgetChatWaitDone.dc.html",
-    "CmpWidgetNotify.dc.html"
+    "CmpWidgetNotify.dc.html",
+    "OAuthConsent.dc.html",
+    "OAuthConsentEmpty.dc.html",
+    "SettingsTokensEdit.dc.html"
   ],
   "pages": [],
   "title": "quiry 재디자인 시안",
