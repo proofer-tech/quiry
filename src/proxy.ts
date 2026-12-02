@@ -22,7 +22,7 @@ export async function proxy(req: NextRequest) {
     try { allowed = (await loadWidget(decodeURIComponent(m[1]), decodeURIComponent(m[2]))).widget.allowed_origins ?? []; } catch { allowed = null; }
     if (allowed === null || allowed.length) {
       const list = (allowed ?? []).filter((o) => /^[^\s;,']+$/.test(o));
-      res.headers.set("Content-Security-Policy", `frame-ancestors 'self' ${list.join(" ")}`.trim());
+      res.headers.set("Content-Security-Policy", `frame-ancestors 'self' ${list.join(" ")} ${allowed?.length ? "http://localhost:* https://localhost:* http://127.0.0.1:* https://127.0.0.1:*" : ""}`.trim());
     }
   }
   return res;

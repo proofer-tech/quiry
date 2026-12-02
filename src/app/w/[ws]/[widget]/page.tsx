@@ -23,11 +23,12 @@ export default async function WidgetPage({ params, searchParams }: { params: Pro
   if (!ctx) notFound();
   // 허용 도메인을 정해 둔 사이트는 그 밖의 페이지에 심은 위젯을 열지 않는다(Referer 가 있을 때만 판정. 미리보기는 제외)
   // ponytail: Referer 를 안 보내는 브라우저 설정은 통과한다. 엄격히 막으려면 로더가 host 를 쿼리로 넘기고 서명한다
+  const isLocalOrigin = (o: string) => ["localhost", "127.0.0.1"].includes(new URL(o).hostname); // 로컬 개발 주소는 허용 도메인과 상관없이 연다
   const allowed = ctx.widget.allowed_origins ?? [];
   const ref = (await headers()).get("referer");
   let refOrigin: string | null = null;
   try { refOrigin = ref ? new URL(ref).origin : null; } catch { /* 형식이 틀린 Referer 는 없는 것으로 */ }
-  if (!preview && allowed.length && refOrigin && refOrigin !== new URL(process.env.PUBLIC_BASE_URL ?? "http://x").origin && !originAllowed(refOrigin, allowed)) notFound();
+  if (!preview && allowed.length && refOrigin && refOrigin !== new URL(process.env.PUBLIC_BASE_URL ?? "http://x").origin && !originAllowed(refOrigin, allowed) && !isLocalOrigin(refOrigin)) notFound();
   const theme = widgetTheme(ctx);
   // 위젯 언어: widget_locale(auto 면 Accept-Language 로 먼저 그리고 클라이언트가 navigator.language 로 다시 고른다).
   // 미리보기는 콘솔 언어대로 보이도록 ?lang= 을 우선한다.
