@@ -68,6 +68,7 @@ python3 design/snapshot/stamp.py --check
 | CmpWidgetComposer | 컴포넌트 원본: 위젯 입력창(send, pend) | src/lib/chat, WidgetApp.tsx | 위젯, /c |
 | CmpWidgetNotify | 컴포넌트 원본: 첫 메시지 뒤 기다림 안내와 알림 연락처 카드(state open, closed, done, app) | WidgetApp.tsx 알림 카드 | 위젯, /c |
 | CmpContactCard | 컴포넌트 원본: 고객 요약 카드(콘솔 어디서든 고객 이름에 올렸을 때) | 새로 만듦 | 콘솔 |
+| CmpInboxSearch | 컴포넌트 원본: 받은 문의 검색창과 상세 필터 버튼(value, count, href). 조건을 걸면 버튼이 파랗고 개수 배지 | src/app/console/[ws]/inbox/page.tsx 의 검색창 | 콘솔 |
 | CmpInboxSide | 컴포넌트 원본: 받은 문의 왼쪽 필터 | 콘솔 받은 문의 | /console/:ws |
 | CmpInboxPanel | 컴포넌트 원본: 받은 문의 오른쪽 고객 정보(files) | 콘솔 받은 문의 | /console/:ws |
 | CmpInboxComposer | 컴포넌트 원본: 받은 문의 입력창(mode, send, closed, tip, pend, cotype) | src/lib/chat, 콘솔 받은 문의 | /console/:ws |
@@ -97,11 +98,14 @@ python3 design/snapshot/stamp.py --check
 | ConsoleInbox | 받은 문의 | src/app/console/[ws]/inbox/page.tsx, src/components/console/ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
 | ConsoleInboxAi | 받은 문의의 AI 답변(이름 옆 AI 답변 칩, 아래 줄에 보낸 토큰). 운영자 메시지 이름은 고객에게 보인 이름, 실제 보낸 멤버나 토큰은 이름에 올리면 툴팁 | ConversationView.tsx | /console/:ws/inbox |
 | ConsoleContactHover | 받은 문의에서 고객 이름에 올렸을 때 요약 카드. 고객 이름은 어디서든 고객 상세 링크 | 고객 이름이 나오는 콘솔 화면 전부 | /console/:ws/... |
+| ConsoleInboxFilter | 받은 문의 상세 필터 다이얼로그(검색창 옆 버튼). 검색어와 찾을 곳, 상태, 답장, 사이트, 담당자(나, 담당 없음 칩 + 멤버 찾기 칸), 기간, 그 밖. 결과 N건 보기 | 새로 만듦 | /console/:ws/inbox |
 | ConsoleInboxLink | 받은 문의 대화의 링크 미리보기(이미지 카드, 이미지 없는 카드, 링크만). 고객 파란 말풍선 안 링크는 말풍선 글자색 | src/components/LinkCard.tsx, console.css .q-lcard | /console/:ws/inbox |
 | ConsoleInboxAttach | 받은 문의 대화의 첨부(이미지, 파일, 보내기 전 첨부 줄, 보내기 옆 클립), 고객 패널의 이 문의의 파일 | 새로 만듦. console.css .q-att-*, .q-clip | /console/:ws/inbox |
 | ConsoleImageViewer | 받은 문의에서 이미지를 눌렀을 때 크게 보기(이전, 다음, 원본 받기, 닫기) | 새로 만듦. console.css .q-lb | /console/:ws/inbox |
 | ConsoleContacts | 고객 목록(검색 사이드바) | src/app/console/[ws]/contacts/page.tsx | /console/:ws/contacts |
 | ConsoleContactDetail | 고객 상세 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id |
+| ConsoleContactDetailConvs | 고객 상세 문의 탭의 검색과 필터(상태, 사이트, 담당자, 기간, 정렬) | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id?tab=convs |
+| ConsoleContactDetailActivity | 고객 상세 활동 탭의 검색과 필터(종류, 누가, 사이트, 기간), 날짜별 묶음 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id?tab=activity |
 | SettingsGeneral | 설정 워크스페이스 > 기본(로고와 이름, 그리고 모든 사이트의 기본값: 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소) | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
 | WsTheme | 설정 워크스페이스 > 디자인(모든 사이트의 기본 색, 위젯, 고급. 머리 오른쪽 미리보기 스위치) | 새로 만듦. 사이트 디자인 탭과 같은 편집기 | /console/:ws/settings/design |
 | WsConversation | 설정 워크스페이스 > 새 대화(모든 사이트의 기본 소개 카드, 자주 묻는 질문) | 새로 만듦 | /console/:ws/settings/conversation |

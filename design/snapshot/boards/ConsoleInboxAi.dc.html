@@ -341,11 +341,7 @@ a.q-conv-title{color:inherit;text-decoration:none;pointer-events:none}
               <a class="q-tab" href="ConsoleInbox.dc.html">보류</a>
               <a class="q-tab" href="ConsoleInbox.dc.html">종료</a>
             </nav>
-            <label class="q-search">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-              <span class="sr-only">검색</span>
-              <input placeholder="이름, 이메일, 내용 검색">
-            </label>
+            <dc-import name="CmpInboxSearch" hint-size="100%,36px"></dc-import>
             <sc-if value="{{noticeInstall}}" hint-placeholder-val="{{false}}">
             <div class="q-notice" role="status">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg>
