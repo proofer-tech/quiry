@@ -163,7 +163,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
             <Avatar who={contact} label={contact.label} size="" />
             <div className="pt">
             <div><strong>{contact.label}</strong><small>{tn(L, "console.contactDetail.profileSummary", ov.kpi.total, { date: fmtShort(ov.firstSeen(contact.created_at), L) })}</small></div>
-            <div className="q-chips"><span className="q-chip brand">{t(L, contact.source === "channeltalk" ? "console.common.channelTalk" : "console.common.widget")}</span>{contact.external_id && <span className="q-chip">{t(L, "console.contactDetail.registeredUser")}</span>}</div>
+            <div className="q-chips">{contact.source === "channeltalk" && <span className="q-chip brand">{t(L, "console.common.channelTalk")}</span>}{ov.sites.slice(0, ov.sites.length > 3 ? 2 : 3).map((s) => <span key={s.id} className="q-chip brand q-chip-site"><SiteIcon src={s.favicon} name={s.name} /><span>{s.name}</span></span>)}{ov.sites.length > 3 && <span className="q-chip brand" title={ov.sites.slice(2).map((s) => s.name).join(", ")}>+{ov.sites.length - 2}</span>}{contact.external_id && <span className="q-chip">{t(L, "console.contactDetail.registeredUser")}</span>}</div>
             </div>
           </div>
 

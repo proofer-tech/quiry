@@ -703,6 +703,8 @@ dialog.q-dialog:not([open]) { display: none; }
 .q-cd-prof strong { display: block; font-size: 18px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .q-cd-prof small { display: block; font-size: 13px; color: var(--q-ink-sub); }
 .q-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.q-chip-site { max-width: 100%; min-width: 0; gap: 4px; }
+.q-chip-site > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .q-cd-h { display: flex; align-items: center; justify-content: space-between; }
 .q-cd-h a { font-weight: 400; }
 .q-cd-h, .q-cd-memo h3 { margin: 0 0 8px; padding: 0; border: 0; font-size: var(--q-fs-meta); font-weight: 700; color: var(--q-ink-sub); letter-spacing: .02em; }
