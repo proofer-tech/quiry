@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>콘솔 받은 문의함 (AI 답변)</title>
+<title>콘솔 받은 문의함 (AI 답변, 보낸 사람 툴팁)</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
 </head>
@@ -320,6 +320,10 @@ a.q-conv-title{color:inherit;text-decoration:none;pointer-events:none}
   .q-conv-more{display:inline-block}
 }
 .q-ai{display:inline-flex;align-items:center;height:20px;padding:0 6px;border:var(--q-line-w) solid var(--q-line);border-radius:var(--q-radius-chip);background:var(--q-surface-soft);color:var(--q-ink-sub);font-size:11px;line-height:1;letter-spacing:0}
+.q-who{position:relative;display:inline-flex;cursor:default}
+.q-who>b{color:var(--q-ink);border-bottom:1px dotted var(--q-line-input,#8A90A2)}
+.q-who .tt{position:absolute;z-index:5;bottom:calc(100% + 6px);right:0;white-space:nowrap;padding:6px 10px;border-radius:8px;background:#0B1020;color:#fff;font-size:12px;line-height:1.4;opacity:0;pointer-events:none;transition:opacity 120ms}
+.q-who:hover .tt,.q-who:focus-within .tt,.q-who.open .tt{opacity:1}
 </style>
 </helmet>
 <div class="qc" data-view="{{view}}">
@@ -427,7 +431,7 @@ a.q-conv-title{color:inherit;text-decoration:none;pointer-events:none}
 
             <div class="q-msg me">
               <div class="q-msg-body">
-                <div class="q-msg-meta"><b>프루퍼(상담 봇)</b><span class="q-ai">AI 답변</span><time datetime="2026-11-27T13:53">오후 1:53</time></div>
+                <div class="q-msg-meta"><span class="q-who" tabindex="0"><b>프루퍼</b><span class="tt" role="tooltip">상담 봇 · 이지원의 API 토큰</span></span><span class="q-ai">AI 답변</span><time datetime="2026-11-27T13:53">오후 1:53</time></div>
                 <div class="q-bubbles"><div class="q-bubble">12월 둘째 주 시작이 가능한지는 담당자가 일정을 확인한 뒤 이 대화로 알려 드릴게요.</div><div class="q-bubble">보내 주신 회사 소개 자료도 담당자에게 함께 전달했어요.</div></div>
                 <span class="q-msg-foot">API 토큰 '상담 봇'으로 보냄</span>
               </div>
@@ -442,7 +446,7 @@ a.q-conv-title{color:inherit;text-decoration:none;pointer-events:none}
 
             <div class="q-msg me">
               <div class="q-msg-body">
-                <div class="q-msg-meta"><b>이지원</b><time datetime="2026-11-27T14:14">오후 2:14</time></div>
+                <div class="q-msg-meta"><span class="q-who open" tabindex="0"><b>프루퍼</b><span class="tt" role="tooltip">이지원이 보냄</span></span><time datetime="2026-11-27T14:14">오후 2:14</time></div>
                 <div class="q-bubbles"><div class="q-bubble">자료 확인했습니다.</div><div class="q-bubble">내일 오전까지 일정안을 정리해서 이 대화로 다시 보내 드릴게요.</div><div class="q-bubble">혹시 선호하시는 미팅 요일이 있으면 알려 주세요.</div></div>
                 <span class="q-msg-foot">이메일 알림 보냄 · 오후 2:17</span>
               </div>
