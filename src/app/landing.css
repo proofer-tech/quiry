@@ -174,7 +174,7 @@
 .lp .install h2{font-size:34px}
 .lp .site{height:auto;display:flex;flex-direction:column;gap:20px;padding:24px 20px 104px}
 .lp .greet{position:static;width:auto}
-.lp .themes{position:static;flex-wrap:wrap}
+.lp .themes{position:static;flex-wrap:wrap;order:-1}
 .lp .la.pin{right:20px;bottom:28px}
 .lp .ai .txt p,.lp .install .txt p{font-size:17px}
 .lp .faq h2{position:static}
