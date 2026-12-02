@@ -26,6 +26,7 @@ type Detail = {
   contact: { label: string; avatar_animal: string | null; avatar_color: string | null; identities: { kind: string; verified_at: string | null }[] } | null;
   viewers: string[];
   notices?: { sent_at: string; kind: string }[];
+  contactReads?: string[];
 };
 type Perms = { reply: boolean; note: boolean; assign: boolean; status: boolean };
 type Entry = { at: string; msg?: Row; notice?: { kind: string } };
@@ -146,6 +147,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
   type Item =
     | { t: "sep"; key: string; day: string }
     | { t: "notice"; key: string; at: string; kind: string }
+    | { t: "read"; key: string; at: string }
     | { t: "sys"; key: string; msg: Msg }
     | { t: "memo"; key: string; msg: Msg }
     | { t: "group"; key: string; me: boolean; who: string; msgs: Row[] };
@@ -166,6 +168,15 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
     if (prev?.t === "group" && last && prev.me === me && prev.who === sid && new Date(m.created_at).getTime() - new Date(last.created_at).getTime() <= 5 * 60_000) prev.msgs.push(m);
     else items.push({ t: "group", key: m.rk, me, who: sid, msgs: [m] });
   });
+  // '고객이 읽음': 마지막 공개 메시지가 상담원 것일 때, 그 묶음 아래(이메일 알림 줄이 있으면 그 줄 다음)에만 한 줄
+  const lastMsg = [...rows].reverse().find((m) => m.kind !== "note" && m.sender_type !== "system");
+  const readAt = lastMsg && lastMsg.sender_type === "operator" && !lastMsg.item ? (detail.contactReads ?? []).find((r) => r > lastMsg.created_at) : undefined;
+  if (readAt) {
+    let at = items.length;
+    while (at > 0 && items[at - 1].t === "notice") at--;
+    const gi = at - 1;
+    if (gi >= 0 && items[gi].t === "group") items.push({ t: "read", key: "read", at: readAt });
+  }
 
   return (
     <section className="q-conv" aria-label={t("console.conversation.label")}>
@@ -218,6 +229,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
         {items.map((it) => {
           if (it.t === "sep") return <div key={it.key} className="q-marker sep">{it.day}</div>;
           if (it.t === "notice") return <div key={it.key} className="q-marker"><Icon name="mail" />{t("console.conversation.noticeSent", { kind: t(`console.conversation.noticeKind.${NOTICE_KIND[it.kind] ?? "email"}`) })} · <time dateTime={it.at} title={fmtFull(it.at, locale)}>{fmtTime(it.at, locale)}</time></div>;
+          if (it.t === "read") return <div key={it.key} className="q-marker"><Icon name="check" />{t("console.conversation.contactRead")} · <time dateTime={it.at} title={fmtFull(it.at, locale)}>{fmtTime(it.at, locale)}</time></div>;
           if (it.t === "sys") return <div key={it.key} className="q-sys"><b>{t("console.conversation.migrationRecord")}</b><span>{it.msg.body.trim()}</span></div>;
           if (it.t === "memo") return (
             <section key={it.key} className="q-memo" aria-label={t("console.compose.internalNote")}>

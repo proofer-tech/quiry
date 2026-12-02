@@ -896,6 +896,8 @@ export const ko: Record<string, string> = {
   "console.conversation.noticeKind.webhook": "웹훅",
   // src/components/console/ConversationView.tsx:139 | Thread marker, followed by ' · {time}'. {kind} from console.conversation.noticeKind.*
   "console.conversation.noticeSent": "고객에게 {kind} 알림 보냄",
+  // src/components/console/ConversationView.tsx | Marker line under the last operator reply once the customer has read it; followed by " · time".
+  "console.conversation.contactRead": "고객이 읽음",
   // src/components/console/ConversationView.tsx:129
   "console.conversation.reopen": "다시 열기",
   // src/components/console/ConversationView.tsx:122 | Action button opening the snooze menu
@@ -3720,6 +3722,7 @@ export const en: Record<string, string> = {
   "console.conversation.noticeKind.webPush": "browser",
   "console.conversation.noticeKind.webhook": "webhook",
   "console.conversation.noticeSent": "Sent {kind} notification to customer",
+  "console.conversation.contactRead": "Read by customer",
   "console.conversation.reopen": "Reopen",
   "console.conversation.snooze": "Snooze",
   "console.conversation.snooze1h": "1 hour",

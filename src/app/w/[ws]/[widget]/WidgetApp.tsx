@@ -313,12 +313,18 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", beat); };
   }, [ready, panelOpen, activeConv, api]);
 
-  // 대화를 보고 있으면 읽음 처리
+  // 대화를 보고 있으면 읽음 처리. 탭이 숨겨져 있으면 보내지 않고, 다시 보이는 때 안 읽은 게 있으면 보낸다
+  const [tabVisible, setTabVisible] = useState(() => typeof document === "undefined" || document.visibilityState === "visible");
   useEffect(() => {
-    if (!ready || preview || !panelOpen || view.name !== "conv" || !view.id) return;
+    const f = () => setTabVisible(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", f);
+    return () => document.removeEventListener("visibilitychange", f);
+  }, []);
+  useEffect(() => {
+    if (!ready || preview || !panelOpen || !tabVisible || view.name !== "conv" || !view.id) return;
     const c = convs.find((x) => x.id === view.id);
     if (c && c.contact_unread_count > 0) api("read", { conversation_id: view.id }).then(refreshList).catch(() => {});
-  }, [ready, panelOpen, view, convs, api, refreshList]);
+  }, [ready, preview, panelOpen, tabVisible, view, convs, api, refreshList]);
 
   // convSeq: 대화 화면을 새로 여는 때만 바뀐다. 새 대화의 첫 메시지로 id 가 생겨도 화면(보내기 줄)은 그대로 둔다
   const [convSeq, setConvSeq] = useState(0);

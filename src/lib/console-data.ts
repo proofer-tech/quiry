@@ -185,7 +185,7 @@ export async function conversationDetail(ctx: ConsoleCtx, id: string) {
   if (contact === "locked") return "locked" as const;
   const viewers = must(await db().from("operator_presence").select("account_id,last_seen_at").eq("conversation_id", id)
     .gt("last_seen_at", new Date(Date.now() - 45_000).toISOString())) as { account_id: string }[];
-  return { conversation: c, messages, contact, viewers: viewers.map((v) => v.account_id), notices: await contactNotices(id) };
+  return { conversation: c, messages, contact, viewers: viewers.map((v) => v.account_id), notices: await contactNotices(id), contactReads: await contactReads(id) };
 }
 
 // 이 대화에서 고객에게 실제로 나간 답변 알림(전송 완료된 것만). 대화 기록에 "이메일 알림 보냄"으로 보인다.
@@ -195,6 +195,14 @@ async function contactNotices(conversationId: string) {
   if (r.error) return [] as { sent_at: string; kind: string }[];
   const rows = (r.data ?? []) as unknown as { deliveries: { status: string; sent_at: string | null; channel_adapters: { kind: string } | null }[] }[];
   return rows.flatMap((n) => n.deliveries.filter((d) => d.status === "sent" && d.sent_at).map((d) => ({ sent_at: d.sent_at!, kind: d.channel_adapters?.kind ?? "email" })));
+}
+
+// 고객이 이 대화를 읽은 시각들(최근 30건, 오래된 것부터). 마지막 상담원 답장 이후 첫 읽음을 화면에서 고른다.
+async function contactReads(conversationId: string) {
+  const r = await db().from("events").select("created_at").eq("type", "conversation.read").eq("aggregate_id", conversationId)
+    .eq("actor->>type", "contact").order("created_at", { ascending: false }).limit(30);
+  if (r.error) return [] as string[];
+  return ((r.data ?? []) as { created_at: string }[]).map((e) => e.created_at).reverse();
 }
 
 export async function contactDetail(ctx: ConsoleCtx, contactId: string) {

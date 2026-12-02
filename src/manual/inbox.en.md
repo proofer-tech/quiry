@@ -14,7 +14,7 @@ This is the first screen you see in the console. The conversation list is on the
 
 Select a conversation and type in the box at the bottom. `Enter` sends, and `Shift`+`Enter` starts a new line.
 
-If the customer still has the widget open, they see your reply right away. If they closed it, a reply notification goes to the email they left, and "Sent Email notification to customer" appears in the conversation. You set when that notification goes out in [Notifications](/docs/notifications).
+If the customer still has the widget open, they see your reply right away. If they closed it, a reply notification goes to the email they left, and "Sent Email notification to customer" appears in the conversation. You set when that notification goes out in [Notifications](/docs/notifications). Once the customer reads it, "Read by customer" appears under your last reply, and no email notification goes out for a reply they have read.
 
 ## Send and receive files
 
