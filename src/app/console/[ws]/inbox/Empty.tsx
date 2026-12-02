@@ -48,7 +48,7 @@ export async function ListEmpty({ ctx, site, filterLabel, filter, status, status
         <svg className="es-art" viewBox="0 0 220 120" aria-hidden="true">
           <circle className="es-bg" cx="110" cy="60" r="56" />
           <path className="es-draw" pathLength="1" d="M 22 78 C 52 40 78 96 104 66" fill="none" strokeWidth="6" strokeLinecap="round" />
-          <path className="es-draw2" pathLength="1" d="M 116 66 C 142 96 168 40 198 78" fill="none" strokeWidth="6" strokeLinecap="round" />
+          <path className="es-draw2" pathLength="1" d="M 198 78 C 168 40 142 96 116 66" fill="none" strokeWidth="6" strokeLinecap="round" />
           <g className="es-bow"><path d="M110 64 C 92 44 84 66 104 68 Z" /><path d="M110 64 C 128 44 136 66 116 68 Z" /><circle className="es-knot" cx="110" cy="66" r="6" /><path d="M106 70 l-8 18 M114 70 l8 18" fill="none" strokeWidth="5" strokeLinecap="round" /></g>
         </svg>
         <b>{E(L, "zeroTitle")}</b><p>{E(L, "zeroBody")}</p>

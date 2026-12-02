@@ -1260,7 +1260,6 @@ form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member
 .es-art .es-bow path[stroke-width] { fill: none; stroke: var(--q-primary); }
 .es-art .es-knot { fill: var(--q-primary-hover); }
 .es-draw, .es-draw2 { stroke-dasharray: 1; stroke-dashoffset: 0; animation: esdraw 1s cubic-bezier(.2, .7, .2, 1) .01s; }
-.es-draw2 { animation-duration: 1.3s; }
 @keyframes esdraw { 0%, 20% { stroke-dashoffset: 1; } 100% { stroke-dashoffset: 0; } }
 .es-bow { transform-box: fill-box; transform-origin: center; animation: esbow 1.6s cubic-bezier(.3, 1.4, .5, 1) .01s; }
 @keyframes esbow { 0%, 70% { opacity: 0; transform: scale(.4); } 100% { opacity: 1; transform: scale(1); } }
