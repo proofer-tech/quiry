@@ -175,9 +175,18 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
 
 export type ConvCard = {
   id: string; status: string; title: string; preview: string | null; previewMine: boolean; site: SiteRef | null;
-  assignee: string | null; messages: number; at: string; created_at: string; page_url: string | null;
+  assignee: string | null; assigneeId: string | null; messages: number; at: string; created_at: string; page_url: string | null;
+  bodies: string[]; // 검색용: 메시지 본문과 첨부 파일 이름(화면에는 안 내린다)
 };
-export type Activity = { at: string; kind: "start" | "reply" | "notice" | "status" | "assign" | "identity" | "merge" | "edit"; text: string; sub?: string };
+export type Activity = {
+  at: string; kind: "start" | "reply" | "notice" | "status" | "assign" | "identity" | "merge" | "edit"; text: string; sub?: string;
+  who?: string; // "contact" | "auto" | 멤버 계정 id (필터용)
+  siteId?: string | null; // 문의 사이트(필터용)
+};
+// 활동 종류 묶음(필터): 문의 / 담당자 변경 / 연락처 / 알림 / 고객 메모
+export const ACT_GROUP: Record<Activity["kind"], "conv" | "assign" | "contact" | "notice" | "memo"> = {
+  start: "conv", reply: "conv", status: "conv", assign: "assign", identity: "contact", merge: "contact", notice: "notice", edit: "memo",
+};
 
 export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf: (id: string | null) => string | null) {
   const scope = await convScope(ctx);
@@ -189,8 +198,8 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
   const convIds = convs.map((c) => c.id);
   const [sites, msgs, notices, events] = await Promise.all([
     sitesOf(ctx),
-    convIds.length ? must(await db().from("messages").select("conversation_id,sender_type,sender_account_id,kind,body,created_at").in("conversation_id", convIds).order("created_at").limit(5000)) as
-      { conversation_id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; created_at: string }[] : [],
+    convIds.length ? must(await db().from("messages").select("conversation_id,sender_type,sender_account_id,kind,body,created_at,attachments").in("conversation_id", convIds).order("created_at").limit(5000)) as
+      { conversation_id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; created_at: string; attachments: { name?: string }[] | null }[] : [],
     convIds.length ? (must(await db().from("notifications").select("conversation_id,deliveries(status,sent_at,channel_adapters(kind))").eq("audience", "contact").in("conversation_id", convIds)) as unknown as
       { conversation_id: string; deliveries: { status: string; sent_at: string | null; channel_adapters: { kind: string } | null }[] }[]) : [],
     must(await db().from("events").select("type,aggregate_id,actor,payload,created_at").eq("workspace_id", ctx.workspace.id)
@@ -207,7 +216,8 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
     return {
       id: c.id, status: c.status, title: (first?.body ?? c.last_message_preview ?? "").split("\n")[0].slice(0, 80) || tr(L, "console.common.noContent"),
       preview: c.last_message_preview, previewMine: c.last_message_sender === "operator", site: c.widget_id ? siteOf.get(c.widget_id) ?? null : null,
-      assignee: nameOf(c.assignee_account_id), messages: ms.length, at: c.last_message_at, created_at: c.created_at, page_url: c.page_url,
+      assignee: nameOf(c.assignee_account_id), assigneeId: c.assignee_account_id, messages: ms.length,
+      bodies: [...ms.map((m) => m.body), ...ms.flatMap((m) => (m.attachments ?? []).map((a) => a.name ?? ""))].filter(Boolean), at: c.last_message_at, created_at: c.created_at, page_url: c.page_url,
     };
   });
   const order = (s: string) => (s === "open" ? 0 : s === "snoozed" ? 1 : 2);
@@ -230,23 +240,25 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
 
   // 활동
   const act: Activity[] = [];
+  const siteByConv = new Map(convs.map((c) => [c.id, c.widget_id]));
   for (const c of convs) {
     const site = c.widget_id ? siteOf.get(c.widget_id)?.name : null;
-    act.push({ at: c.created_at, kind: "start", text: site ? tr(L, "console.contactDetail.activity.startedOn", { site }) : tr(L, "console.contactDetail.activity.started"), sub: pathOf(c.page_url) ?? undefined });
+    act.push({ at: c.created_at, kind: "start", text: site ? tr(L, "console.contactDetail.activity.startedOn", { site }) : tr(L, "console.contactDetail.activity.started"), sub: pathOf(c.page_url) ?? undefined, who: "contact", siteId: c.widget_id });
   }
   for (const id of convIds) {
     const o0 = msgs.find((m) => m.conversation_id === id && m.sender_type === "operator" && m.kind === "message");
-    if (o0) act.push({ at: o0.created_at, kind: "reply", text: tr(L, "console.contactDetail.activity.firstReply", { name: nameOf(o0.sender_account_id) ?? memberName }) });
+    if (o0) act.push({ at: o0.created_at, kind: "reply", text: tr(L, "console.contactDetail.activity.firstReply", { name: nameOf(o0.sender_account_id) ?? memberName }), who: o0.sender_account_id ?? "auto", siteId: siteByConv.get(id) ?? null });
   }
-  for (const s of sent) act.push({ at: s.at, kind: "notice", text: tr(L, "console.contactDetail.activity.replyNotice", { kinds: s.kinds.map((k) => tr(L, `console.conversation.noticeKind.${KIND_KEY[k] ?? "email"}`)).join(", ") }) });
+  for (const s of sent) act.push({ at: s.at, kind: "notice", text: tr(L, "console.contactDetail.activity.replyNotice", { kinds: s.kinds.map((k) => tr(L, `console.conversation.noticeKind.${KIND_KEY[k] ?? "email"}`)).join(", ") }), who: "auto", siteId: siteByConv.get(s.conversation_id) ?? null });
   const STATUS_EV: Record<string, string> = { "conversation.closed": tr(L, "console.contactDetail.activity.closed"), "conversation.snoozed": tr(L, "console.contactDetail.activity.snoozed"), "conversation.reopened": tr(L, "console.contactDetail.activity.reopened") };
   for (const e of events) {
     const who = e.actor?.type === "operator" && typeof e.actor.id === "string" ? nameOf(e.actor.id) : null;
-    if (STATUS_EV[e.type]) act.push({ at: e.created_at, kind: "status", text: who ? tr(L, "crm.activity.statusBy", { name: who, status: STATUS_EV[e.type] }) : STATUS_EV[e.type] });
-    else if (e.type === "conversation.assigned") act.push({ at: e.created_at, kind: "assign", text: typeof e.payload?.assignee_account_id === "string" ? tr(L, "console.contactDetail.activity.assignedTo", { name: nameOf(e.payload.assignee_account_id as string) ?? memberName }) : tr(L, "console.contactDetail.activity.assigned") });
-    else if (e.type === "contact.identified") act.push({ at: e.created_at, kind: "identity", text: tr(L, e.payload?.kind === "email" ? (e.payload?.verified ? "console.contactDetail.activity.emailVerified" : "console.contactDetail.activity.emailLeft") : (e.payload?.verified ? "console.contactDetail.activity.mobileVerified" : "console.contactDetail.activity.mobileLeft")) });
-    else if (e.type === "contact.merged") act.push({ at: e.created_at, kind: "merge", text: tr(L, "console.contactDetail.activity.merged") });
-    else if (e.type === "contact.updated") act.push({ at: e.created_at, kind: "edit", text: who ? tr(L, "console.contactDetail.activity.editedBy", { name: who }) : tr(L, "console.contactDetail.activity.edited") });
+    const wid = e.actor?.type === "operator" && typeof e.actor.id === "string" ? e.actor.id : "auto", sid = siteByConv.get(e.aggregate_id) ?? null;
+    if (STATUS_EV[e.type]) act.push({ at: e.created_at, kind: "status", text: who ? tr(L, "crm.activity.statusBy", { name: who, status: STATUS_EV[e.type] }) : STATUS_EV[e.type], who: wid, siteId: sid });
+    else if (e.type === "conversation.assigned") act.push({ at: e.created_at, kind: "assign", text: typeof e.payload?.assignee_account_id === "string" ? tr(L, "console.contactDetail.activity.assignedTo", { name: nameOf(e.payload.assignee_account_id as string) ?? memberName }) : tr(L, "console.contactDetail.activity.assigned"), who: wid, siteId: sid });
+    else if (e.type === "contact.identified") act.push({ at: e.created_at, kind: "identity", text: tr(L, e.payload?.kind === "email" ? (e.payload?.verified ? "console.contactDetail.activity.emailVerified" : "console.contactDetail.activity.emailLeft") : (e.payload?.verified ? "console.contactDetail.activity.mobileVerified" : "console.contactDetail.activity.mobileLeft")), who: wid, siteId: sid });
+    else if (e.type === "contact.merged") act.push({ at: e.created_at, kind: "merge", text: tr(L, "console.contactDetail.activity.merged"), who: wid, siteId: sid });
+    else if (e.type === "contact.updated") act.push({ at: e.created_at, kind: "edit", text: who ? tr(L, "console.contactDetail.activity.editedBy", { name: who }) : tr(L, "console.contactDetail.activity.edited"), who: wid, siteId: sid });
   }
   act.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 

@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { t, tn } from "@/lib/i18n";
 import { requireAccount } from "@/lib/console-auth";
 import { contactDetail, membersOf, mergeCandidates } from "@/lib/console-data";
-import { contactOverview, fmtDuration, type Activity, type ConvCard } from "@/lib/crm-data";
+import { ACT_GROUP, contactOverview, fmtDuration, type Activity, type ConvCard } from "@/lib/crm-data";
+import { filterActivity, filterCards, matchCount, parseTab, tabActive } from "@/lib/contact-filter";
+import ListFilterBar, { type Group } from "@/components/console/ListFilterBar";
 import { db } from "@/lib/db";
 import { logProcessing } from "@/lib/processing-log";
 import ContactEditor from "@/components/console/ContactEditor";
@@ -26,9 +28,10 @@ const ACT_ICON: Record<Activity["kind"], React.ComponentProps<typeof Icon>["name
 const watching = (d: { panel_open: boolean; last_active_at: string | null }) => d.panel_open && !!d.last_active_at && Date.now() - Date.parse(d.last_active_at) < 45_000;
 
 // 고객 상세: 왼쪽 프로필과 고객 정보, 오른쪽 개요/문의/활동
-export default async function ContactPage({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<{ tab?: string; edit?: string; e?: string }> }) {
+export default async function ContactPage({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { ws, id } = await params;
-  const { tab: tabParam, edit, e } = await searchParams;
+  const spAll = await searchParams;
+  const { tab: tabParam, edit, e } = spAll;
   const tab = TABS.some(([k]) => k === tabParam) ? tabParam! : "overview";
   const ctx = await requireAccount(ws, `/console/${ws}/contacts/${id}`);
   const L = ctx.locale;
@@ -63,25 +66,29 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   const Row = ({ icon, label, children }: { icon: React.ComponentProps<typeof Icon>["name"]; label: string; children: React.ReactNode }) => (
     <div className="q-ckv"><span className="ic" aria-hidden="true"><Icon name={icon} /></span><dt>{label}</dt><dd>{children}</dd></div>
   );
-  const ConvList = ({ items }: { items: ConvCard[] }) => items.length === 0 ? <p className="q-empty">{t(L, "console.common.noConversations")}</p> : (
+  const Mark = ({ text, q }: { text: string; q: string }) => {
+    const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+    return i < 0 ? <>{text}</> : <>{text.slice(0, i)}<mark>{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>;
+  };
+  const ConvList = ({ items, q = "", empty }: { items: ConvCard[]; q?: string; empty?: string }) => items.length === 0 ? <p className="q-empty">{empty ?? t(L, "console.common.noConversations")}</p> : (
     <div className="q-clist">
       {items.map((c) => (
         <Link key={c.id} href={inboxHref(c)} className="q-citem">
           <span className={`q-cst${c.status === "open" ? " on" : ""}`} aria-label={st(c.status)} />
           <span className="q-cm">
-            <span className="q-ct"><b>{c.title}</b><time dateTime={c.at} title={fmtFull(c.at, L)}>{fmtShort(c.at, L)}</time></span>
-            {c.preview && <span className="q-cp">{c.previewMine ? t(L, "console.contactDetail.previewMember", { preview: c.preview }) : c.preview}</span>}
+            <span className="q-ct"><b><Mark text={c.title} q={q} /></b><time dateTime={c.at} title={fmtFull(c.at, L)}>{fmtShort(c.at, L)}</time></span>
+            {c.preview && <span className="q-cp">{c.previewMine ? <>{t(L, "console.contactDetail.previewMember", { preview: "" })}<Mark text={c.preview} q={q} /></> : <Mark text={c.preview} q={q} />}</span>}
             <span className="q-cf">
               {c.site && <span className="q-site"><SiteIcon src={c.site.favicon} name={c.site.name} />{c.site.name}</span>}
               <span>{st(c.status)} · {c.assignee ?? t(L, "console.common.unassigned")}</span>
-              <span>{tn(L, "console.contactDetail.messageCount", c.messages)}</span>
+              <span>{tn(L, "console.contactDetail.messageCount", c.messages)}{q && matchCount(c, q) > 0 ? ` · ${t(L, "console.listFilter.matches", { n: String(matchCount(c, q)) })}` : ""}</span>
             </span>
           </span>
         </Link>
       ))}
     </div>
   );
-  const Feed = ({ items }: { items: Activity[] }) => items.length === 0 ? <p className="q-empty">{t(L, "console.contactDetail.noActivity")}</p> : (
+  const Feed = ({ items, empty }: { items: Activity[]; empty?: string }) => items.length === 0 ? <p className="q-empty">{empty ?? t(L, "console.contactDetail.noActivity")}</p> : (
     <ol className="q-feed">
       {items.map((a, i) => (
         <li key={i} className={`q-ev ${a.kind}`}>
@@ -92,6 +99,47 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
       ))}
     </ol>
   );
+
+  const tf = parseTab(spAll);
+  const nm = (id: string) => nameOf(id) ?? t(L, "console.common.memberFallback");
+  const siteOpts = (used: { id: string; name: string }[], n: (id: string) => number) => [...new Map(used.map((x) => [x.id, x])).values()].map((x) => ({ value: x.id, label: x.name, n: n(x.id) }));
+  const Results = ({ total, n, act }: { total: number; n: number; act?: boolean }) => <div className="q-lfres"><span>{t(L, act ? "console.listFilter.resultAct" : "console.listFilter.resultConv", { total: String(total), n: String(n) })}</span>{tabActive(tf) && <Link href={`${base}?tab=${tab}`} className="q-link">{t(L, "console.listFilter.clear")}</Link>}</div>;
+  const ConvTab = () => {
+    const shown = filterCards(ov.cards, tf, ctx.account.id);
+    const sit = ov.cards.flatMap((c) => (c.site ? [c.site] : []));
+    const asg = [...new Set(ov.cards.flatMap((c) => (c.assigneeId ? [c.assigneeId] : [])))];
+    const groups: Group[] = [
+      { key: "st", label: t(L, "console.listFilter.status"), seg: true, options: (["open", "snoozed", "closed"] as const).map((v) => ({ value: v, label: st(v), n: filterCards(ov.cards, { ...tf, st: [v] }, ctx.account.id, "st").length })) },
+      ...(sit.length > 1 ? [{ key: "site", label: t(L, "console.listFilter.site"), options: siteOpts(sit, (id) => filterCards(ov.cards, { ...tf, site: id }, ctx.account.id, "site").length) }] : []),
+      { key: "as", label: t(L, "console.listFilter.assignee"), find: t(L, "console.listFilter.findMember"), caption: t(L, "console.listFilter.assigneeCap"),
+        head: [{ value: "me", label: t(L, "console.listFilter.me") }, { value: "none", label: t(L, "console.listFilter.none"), n: filterCards(ov.cards, { ...tf, as: "none" }, ctx.account.id, "as").length }],
+        options: asg.map((id) => ({ value: id, label: nm(id), n: filterCards(ov.cards, { ...tf, as: id }, ctx.account.id, "as").length })) },
+      { key: "p", label: t(L, "console.listFilter.period"), options: (["7", "30", "90"] as const).map((v) => ({ value: v, label: t(L, `console.listFilter.p${v}`), n: filterCards(ov.cards, { ...tf, p: v }, ctx.account.id, "p").length })) },
+    ];
+    return <>
+      <ListFilterBar locale={L} tab="convs" params={{ q: tf.q, st: tf.st.join(), site: tf.site, as: tf.as, p: tf.p }} searchLabel={t(L, "console.listFilter.convSearch")} placeholder={t(L, "console.listFilter.convPlaceholder")} groups={groups} />
+      <Results total={ov.cards.length} n={shown.length} />
+      <ConvList items={shown} q={tf.q} empty={tabActive(tf) ? t(L, "console.listFilter.emptyConv") : undefined} />
+    </>;
+  };
+  const ActTab = () => {
+    const shown = filterActivity(ov.activity, tf);
+    const sit = ov.activity.flatMap((a) => { const x = a.siteId ? ov.sites.find((y) => y.id === a.siteId) : null; return x ? [x] : []; });
+    const whoIds = [...new Set(ov.activity.flatMap((a) => (a.who && a.who !== "contact" && a.who !== "auto" ? [a.who] : [])))];
+    const whoN = (v: string) => filterActivity(ov.activity, { ...tf, who: v }, "who").length;
+    const KINDS = ["conv", "assign", "contact", "notice", "memo"] as const;
+    const groups: Group[] = [
+      { key: "k", label: t(L, "console.listFilter.kind"), multi: true, wide: true, options: KINDS.map((v) => ({ value: v, label: t(L, `console.listFilter.k.${v}`), n: ov.activity.filter((a) => ACT_GROUP[a.kind] === v && filterActivity([a], tf, "k").length).length })) },
+      { key: "who", label: t(L, "console.listFilter.who"), find: t(L, "console.listFilter.findMember"), head: [{ value: "contact", label: t(L, "console.listFilter.contact"), n: whoN("contact") }, { value: "auto", label: t(L, "console.listFilter.auto"), n: whoN("auto") }], options: whoIds.map((id) => ({ value: id, label: nm(id), n: whoN(id) })) },
+      ...(sit.length > 0 ? [{ key: "site", label: t(L, "console.listFilter.site"), options: siteOpts(sit, (id) => filterActivity(ov.activity, { ...tf, site: id }, "site").length) }] : []),
+      { key: "p", label: t(L, "console.listFilter.period"), options: (["7", "30", "90"] as const).map((v) => ({ value: v, label: t(L, `console.listFilter.p${v}`), n: filterActivity(ov.activity, { ...tf, p: v }, "p").length })) },
+    ];
+    return <>
+      <ListFilterBar locale={L} tab="activity" params={{ q: tf.q, k: tf.k.join(), who: tf.who, site: tf.site, p: tf.p }} searchLabel={t(L, "console.listFilter.actSearch")} placeholder={t(L, "console.listFilter.actPlaceholder")} groups={groups} />
+      <Results act total={ov.activity.length} n={shown.length} />
+      <Feed items={shown} empty={tabActive(tf) ? t(L, "console.listFilter.emptyAct") : undefined} />
+    </>;
+  };
 
   return (
     <div className="q-card q-shell q-cdetail">
@@ -191,8 +239,8 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
                 </div>
               </div>
             </>}
-            {tab === "convs" && <ConvList items={ov.cards} />}
-            {tab === "activity" && <Feed items={ov.activity} />}
+            {tab === "convs" && <ConvTab />}
+            {tab === "activity" && <ActTab />}
           </div>
         </section>
       </div>

@@ -2,7 +2,8 @@ import "server-only";
 import { z } from "zod";
 import { db, must, rpc } from "../db";
 import { identitiesOf as mcpIdentities } from "./contacts";
-import { identitiesOf, labelOf } from "../console-data";
+import { identitiesOf, labelOf, listConversations } from "../console-data";
+import { parseInbox, type InboxQuery } from "../inbox-filter";
 import { canSiteMcp, convScopeOf, convForWrite, mcpCtx, convInScope, denied, err, json, notFound, requireAnyKey, T, tokOf, type Srv, type Tok } from "./guard";
 import { signAttachmentUrl, signedUploadUrl, storeAttachments, storedAttachments } from "../attachment-storage";
 import { ATTACHMENT_LIMITS, UploadError } from "../attachment-rules";
@@ -40,11 +41,38 @@ export function registerConversations(server: Srv) {
       q: z.string().max(200).optional().describe(T("mcp.listConversations.param.q")),
       since: z.string().optional().describe(T("mcp.listConversations.param.since")),
       limit: z.number().int().min(1).max(200).default(50),
+      // 콘솔 받은 문의 상세 필터와 같은 조건(하나라도 주면 콘솔 목록과 같은 규칙으로 찾는다)
+      statuses: z.array(z.enum(["open", "snoozed", "closed"])).optional().describe(T("mcp.listConversations.param.statuses")),
+      reply: z.enum(["need", "done"]).optional().describe(T("mcp.listConversations.param.reply")),
+      widgets: z.array(z.string()).optional().describe(T("mcp.listConversations.param.widgets")),
+      assignee_ids: z.array(z.string()).optional().describe(T("mcp.listConversations.param.assigneeIds")),
+      date_by: z.enum(["last_message", "started"]).default("last_message").describe(T("mcp.listConversations.param.dateBy")),
+      until: z.string().optional().describe(T("mcp.listConversations.param.until")),
+      has_attachment: z.boolean().optional(), has_ai_reply: z.boolean().optional(), has_note: z.boolean().optional(),
+      imported: z.boolean().optional().describe(T("mcp.listConversations.param.imported")),
+      search_in: z.array(z.enum(["message", "customer", "note", "attachment"])).optional().describe(T("mcp.listConversations.param.searchIn")),
+      contact_id: z.string().uuid().optional().describe(T("mcp.listConversations.param.contactId")),
     }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
     const no = requireAnyKey(t, READ);
     if (no) return no;
+    if (a.statuses || a.reply || a.widgets || a.assignee_ids || a.until || a.has_attachment || a.has_ai_reply || a.has_note || a.imported || a.search_in || a.contact_id) {
+      const c = await mcpCtx(t);
+      const keys = a.widgets ?? (a.widget ? [a.widget] : []);
+      const siteIds = keys.length ? (must(await db().from("widgets").select("id").eq("workspace_id", t.workspaceId).in("key", keys)) as { id: string }[]).map((w) => w.id) : [];
+      if (keys.length && !siteIds.length) return json([]);
+      const IN = { message: "m", customer: "c", note: "n", attachment: "a" } as const;
+      const adv: InboxQuery = { ...parseInbox({}), q: a.q ?? "", in: a.search_in?.map((x) => IN[x]) ?? ["m", "c"], statuses: a.status !== "all" && !a.statuses ? [a.status] : (a.statuses ?? ["open", "snoozed", "closed"]),
+        reply: a.reply ?? "", sites: siteIds, assignees: [...(a.assigned_to_me ? ["me"] : []), ...(a.unassigned ? ["none"] : []), ...(a.assignee_ids ?? [])],
+        unread: a.unread_only, attach: !!a.has_attachment, ai: !!a.has_ai_reply, note: !!a.has_note, imported: !!a.imported };
+      const col = a.date_by === "started" ? "created_at" : "last_message_at";
+      const lo = a.since ? Date.parse(a.since) : 0, hi = a.until ? Date.parse(a.until) : Infinity;
+      const got = (await listConversations(c, { filter: "all", status: "open", adv, limit: 1000, contactId: a.contact_id }) as unknown as (Record<string, unknown> & { contact_label: string; locked: boolean })[])
+        .filter((r) => { const x = Date.parse(String(r[col])); return x >= lo && x < hi; }).slice(0, a.limit);
+      return json(got.map((r) => ({ id: r.id, locked: r.locked, status: r.status, widget_id: r.widget_id, contact_id: r.locked ? undefined : r.contact_id, assignee_account_id: r.assignee_account_id, last_message_at: r.last_message_at, last_message_preview: r.locked ? null : r.last_message_preview,
+        last_message_sender: r.locked ? null : r.last_message_sender, operator_unread_count: r.operator_unread_count, source: r.source, created_at: r.created_at, contact: { name: r.locked ? T("limit.lockedName") : r.contact_label }, widget: { key: r.widget_key } })));
+    }
     let q = (await convScopeOf(t)).apply(db().from("conversations").select("id,status,widget_id,contact_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,source,created_at, contact:contacts(name,locked_at), widget:widgets(key)"))
       .eq("workspace_id", t.workspaceId).order("operator_unread_count", { ascending: false }).order("last_message_at", { ascending: false }).limit(a.q ? 200 : a.limit);
     if (a.assigned_to_me) q = q.eq("assignee_account_id", t.accountId);
