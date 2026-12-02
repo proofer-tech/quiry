@@ -536,7 +536,7 @@ dialog.q-dialog:not([open]) { display: none; }
   .q-frow { grid-template-columns: 1fr; gap: 8px; }
   .q-checks { grid-template-columns: 1fr; }
 }
-.q-logout-m { display: none; }
+.q-logout-m, .q-help-m { display: none; }
 /* 767 이하: 설정은 내 계정(내 정보, 내 알림)만 쓴다. 제목 20px + 밑줄 탭, 라벨 위 입력 아래 폼, 맨 아래 로그아웃 */
 @media (max-width: 767px) {
   .q-shell:not(.q-crm) > .q-side { display: block; padding: 16px 16px 0; background: var(--q-surface); border-bottom: var(--q-line-w) solid var(--q-line); }
@@ -550,8 +550,12 @@ dialog.q-dialog:not([open]) { display: none; }
   .q-settings .q-frow > .lbl { font-size: 13.5px; font-weight: 700; color: var(--q-ink); padding-top: 0; }
   .q-settings .q-input, .q-settings select.q-input { height: 44px; font-size: 16px; max-width: none !important; width: 100% !important; }
   .q-settings form > .q-actions > .q-btn:first-child { flex: 1 1 100%; min-height: 44px; }
-  .q-logout-m { display: block; padding-top: 24px; }
-  .q-logout-m .q-btn { width: 100%; min-height: 44px; }
+  .q-help-m { display: block; padding-top: 24px; }
+  .q-logout-m { display: block; padding-top: 8px; }
+  .q-help-m .q-btn, .q-logout-m .q-btn { width: 100%; min-height: 44px; }
+  .q-help-m .q-btn { position: relative; gap: 8px; color: var(--q-ink-sub); }
+  .q-help-m .q-btn svg { width: 20px; height: 20px; }
+  .q-help-m .q-rail-dot { top: 10px; right: 12px; }
 }
 /* 불러오는 중: 점 세 개 */
 .q-dots { display: inline-flex; gap: 4px; vertical-align: middle; }

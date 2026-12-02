@@ -15,6 +15,7 @@ import NavLink from "@/components/console/NavLink";
 import { Popover } from "@/components/console/Popover";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
+import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
 
@@ -103,6 +104,7 @@ export default async function ConsoleLayout({ children, params }: { children: Re
         <NavLink href={`${base}/inbox`} label={t(L, "console.inbox.title")} icon="inbox" unread={unread} locale={L} />
         <NavLink href={`${base}/contacts`} label={t(L, "console.contacts.title")} icon="contacts" locale={L} />
         <div className="q-rail-spacer" />
+        <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
         {/* 매뉴얼(/docs)은 새 탭으로 연다. 767 이하 아래 탭에는 넣지 않는다 */}
         <a className="q-rail-item q-rail-doc" href={L === "en" ? "/en/docs" : "/docs"} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>
         <NavLink href={`${base}/settings`} label={t(L, "console.shell.settings")} icon="settings" locale={L} />

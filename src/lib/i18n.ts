@@ -2806,6 +2806,8 @@ export const ko: Record<string, string> = {
   "settings.legal.snipNote": "이전 시기와 방법, 보유 기간까지 담긴 전체 문구는 복사하면 함께 들어가요.",
   // src/components/manual/ManualPage.tsx | 매뉴얼(/docs)
   "console.shell.manual": "매뉴얼",
+  "console.shell.contactProofer": "프루퍼에 문의하기",
+  "console.shell.contactProoferUnread": "프루퍼에 문의하기, 새 답장 있음",
   "llms.summary": "바이브 코더들을 위한 고객센터. 웹사이트나 앱에 위젯 한 줄을 붙이면 방문자의 문의가 콘솔로 들어오고, 답장은 이메일로도 닿습니다.",
   "llms.installNote": "위젯 script, data 속성, Quiry.identify와 서버 서명, 로그아웃, SPA 주의",
   "llms.useWhen1": "사용자가 자기 웹사이트나 앱(Lovable, Cursor, Claude Code, Codex, Bolt, v0, Replit, Next.js)에 고객 문의 채팅을 붙여 달라고 할 때",
@@ -4955,6 +4957,8 @@ export const en: Record<string, string> = {
   "settings.legal.rowResendPurpose": "Sending email",
   "settings.legal.snipNote": "Copying includes the full text with transfer timing, method and retention period.",
   "console.shell.manual": "Manual",
+  "console.shell.contactProofer": "Contact Proofer",
+  "console.shell.contactProoferUnread": "Contact Proofer, new reply",
   "llms.summary": "Support chat for vibe coders. Add one widget line to your site or app, receive visitors' messages in a console, and reach them by email after they leave.",
   "llms.installNote": "Widget script, data attributes, Quiry.identify with a server signature, sign-out, and SPA notes",
   "llms.useWhen1": "The user asks to add a customer support chat to their website or app (Lovable, Cursor, Claude Code, Codex, Bolt, v0, Replit, Next.js)",
