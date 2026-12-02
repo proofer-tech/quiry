@@ -10,6 +10,8 @@ const FRAME_ANCESTORS = [
   "https://*.hravengers.co.kr",
   "https://pofol.works",
   "https://*.pofol.works",
+  "https://convoke.space",
+  "https://*.convoke.space",
   "https://*.vercel.app",
   "http://localhost:*",
   "http://127.0.0.1:*",
