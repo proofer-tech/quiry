@@ -56,6 +56,7 @@ export const FORM_LANDING_HTML = `
             <div class="rep">남겨 주신 내용으로 견적을 정리해 내일 오전까지 메일로 보내 드릴게요.<small>이지원 · 오후 2:14 · 이메일로 알림 보냄</small></div>
           </div>
         </div>
+        <button type="button" class="replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>다시 보기</button>
       </figure>
     </div>
   </section>

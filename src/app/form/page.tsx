@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   ...shareMeta("ko", TITLE, DESC, URL),
 };
 
-// form.quiry.me / : 시안 FormLanding. 움직임은 P2 티켓 몫이라 끝난 모습으로 그린다.
+// form.quiry.me / : 시안 FormLanding. 움직임은 FormLandingTabs 가 붙인다(움직임 줄이기면 끝난 모습).
 export default function FormLanding() {
   return (
     <div className="fl" lang="ko">

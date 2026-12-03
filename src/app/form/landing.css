@@ -283,6 +283,9 @@
 .fl .ibox .typing span,.fl .fin.typing-now::after{animation:none}}
 /* ===== 반응형(보드는 1440 고정이라 아래는 구현 몫): 절대 배치 그림은 좁은 폭에서 쌓는다 ===== */
 .fl .lead-thread,.fl .bow{display:none}
+@media (min-width:1280px){.fl .lead-thread,.fl .bow{display:block}}
+.fl .tile .replay{display:inline-flex}
+@media (max-width:1279px){.fl .replay{right:16px;bottom:12px}}
 .fl .hd{position:sticky;top:0;backdrop-filter:saturate(1.3) blur(12px)}
 .fl .hero h1{font-size:min(92px,7.4vw)}
 @media (max-width:1279px){
