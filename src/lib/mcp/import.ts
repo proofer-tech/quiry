@@ -1,10 +1,11 @@
 import "server-only";
 import { z } from "zod";
 import { t as tr } from "../i18n";
-import { templateCsv, type ImportKind, type TableKind } from "../import-csv";
+import { decodeCsv, questionTemplateCsv, readQuestionPlan, templateCsv, warningText, type ImportKind, type TableKind } from "../import-csv";
+import { formOp } from "../form-ops";
 import { applyAll, belongsTo, buildFormPlan, buildPlan, emitPreviewed, formQuestions, formTemplateCsv, importLocale, IMPORT_PERM, isFail, tokenOk, undoImport, workspaceTz, type Plan } from "../import";
 import { db, must } from "../db";
-import { canSiteMcp, denied, err, json, logProcessingMcp, mcpCtx, notFound, requireKey, T, tokOf, type Srv, type Tok } from "./guard";
+import { canSiteMcp, Forbidden, denied, err, json, logProcessingMcp, mcpCtx, notFound, requireKey, T, tokOf, type Srv, type Tok } from "./guard";
 
 // 데이터 가져오기 MCP 짝. 콘솔 /import 와 같은 계획 함수(buildPlan)와 같은 반영 함수(applyAll)를 쓰므로 dry_run 의 수는 사람 미리보기와 같다.
 // 고객은 contact.edit, 대화 기록은 workspace.settings(콘솔과 같은 키). 응답은 모델 컨텍스트로 들어가므로 CSV 는 1MB 로 줄인다.
@@ -40,7 +41,52 @@ async function run(t: Tok, kind: ImportKind, csv: string, dry: boolean, formId?:
   return json({ dry_run: false, import_id: counts.import_id, applied: counts, ...view(plan) });
 }
 
+// 설문 질문 가져오기(설문 만들기). 콘솔 form-import 라우트와 같은 계획 함수(readQuestionPlan)와 같은 만들기 명령(formOp form-import)을 쓴다.
+// 권한은 그 사이트의 form.manage. 만들어진 설문은 비공개이고 form.created(via import)를 낸다.
+async function formImportRun(t: Tok, siteId: string, title: string, csv: string, dry: boolean) {
+  const no = requireKey(t, "form.manage");
+  if (no) return no;
+  const ctx = await mcpCtx(t);
+  if (ctx.workspace.deleted_at) return denied("form.manage");
+  const w = must(await db().from("widgets").select("id").eq("id", siteId).eq("workspace_id", t.workspaceId).maybeSingle());
+  if (!w) return notFound();
+  if (!(await canSiteMcp(t, "form.manage", siteId))) return denied("form.manage");
+  const plan = readQuestionPlan(decodeCsv(Buffer.from(csv, "utf8")));
+  if ("error" in plan) return err(plan.error === "missingColumn" ? `missing column: ${plan.columns}` : plan.error === "tooManyRows" ? `too many questions (max ${plan.limit})` : plan.error);
+  const view = { total: plan.total, required: plan.required, changed: plan.changed, questions: plan.questions, warnings: plan.warnings.map((x) => ({ row: x.row, code: x.code, text: warningText(x, ctx.locale) })) };
+  if (dry) return json({ dry_run: true, ...view });
+  if (!title.trim()) return err("invalid_title");
+  if (!plan.total) return err("empty");
+  let r;
+  try { r = await formOp(ctx, "form-import", { site_id: siteId, title, questions: plan.questions, _meta: { token_id: t.tokenId } }); } catch (e) { if (e instanceof Forbidden) return denied(e.key); throw e; }
+  if (!r) return err("unsupported");
+  if (r.status !== 200) return err(JSON.stringify(r.body));
+  return json({ dry_run: false, ...(r.body as object), ...view });
+}
+
 export function registerImport(server: Srv) {
+  server.registerTool("get_form_question_template", {
+    title: T("mcp.getFormQuestionTemplate.title"),
+    description: T("mcp.getFormQuestionTemplate.description"),
+    inputSchema: z.object({}),
+  }, async (_a, ctx) => {
+    const t = tokOf(ctx);
+    const no = requireKey(t, "form.manage");
+    if (no) return no;
+    return { content: [{ type: "text" as const, text: questionTemplateCsv(await importLocale(t.workspaceId)) }] };
+  });
+
+  server.registerTool("import_form_csv", {
+    title: T("mcp.importFormCsv.title"),
+    description: T("mcp.importFormCsv.description"),
+    inputSchema: z.object({
+      site_id: z.string().uuid().describe(T("mcp.importFormCsv.param.siteId")),
+      title: z.string().max(60).describe(T("mcp.importFormCsv.param.title")),
+      csv: z.string().max(CSV_MAX).describe(T("mcp.importFormCsv.param.csv")),
+      dry_run: z.boolean().default(true).describe(T("mcp.importFormCsv.param.dryRun")),
+    }),
+  }, async (a, ctx) => formImportRun(tokOf(ctx), a.site_id, a.title, a.csv, a.dry_run));
+
   server.registerTool("get_import_template", {
     title: T("mcp.getImportTemplate.title"),
     description: T("mcp.getImportTemplate.description"),

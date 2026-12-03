@@ -35,11 +35,12 @@ const srv = createServer((req, res) => {
     if (p.includes("/rpc/")) {
       const fn = p.split("/rpc/")[1], args = raw.length ? JSON.parse(raw.toString()) : {};
       rpcs.push({ fn, args });
-      return json(fn === "cmd_import_begin" ? IMP : fn === "cmd_import_finish" ? { responses: 2, skipped: 5 } : fn === "cmd_import_undo" ? { removed_contacts: 1 } : fn === "cmd_import_chunk" ? {} : null);
+      return json(fn === "cmd_import_begin" ? IMP : fn === "cmd_import_finish" ? { responses: 2, skipped: 5 } : fn === "cmd_import_undo" ? { removed_contacts: 1 } : fn === "cmd_import_chunk" ? {} : fn === "cmd_form_import" ? { form_id: FORM, count: (args.p_questions as unknown[]).length } : null);
     }
     const t = p.split("/").pop();
     if (req.method !== "GET") return json(null);
     if (t === "forms") return rows(formExists ? [{ id: FORM, widget_id: SITE }] : []);
+    if (t === "widgets") return rows([{ id: SITE }]);
     if (t === "form_questions") return rows(QS);
     if (t === "workspaces") return rows([{ id: "w", slug: "acme", plan: "pro", widget_locale: "ko", business_hours: null, owner_account_id: "o", deleted_at: null, locked_at: null }]);
     if (t === "accounts") return rows([{ id: "a", email: "a@x.com", name: "a", locale: "ko" }]);
@@ -54,7 +55,7 @@ const srv = createServer((req, res) => {
   let siteOk = true;
   const sp = require.resolve("../src/lib/site-scope.ts");
   class Forbidden extends Error {}
-  require.cache[sp] = { id: sp, filename: sp, loaded: true, exports: { Forbidden, canSite: async () => siteOk } } as never;
+  require.cache[sp] = { id: sp, filename: sp, loaded: true, exports: { Forbidden, canSite: async () => siteOk, assertCanSite: async () => { if (!siteOk) throw new Forbidden("form.manage"); } } } as never;
   const { registerImport } = require("../src/lib/mcp/import.ts");
   const tools = new Map<string, (a: unknown, c: unknown) => Promise<{ isError?: boolean; content: { text: string }[] }>>();
   registerImport({ registerTool: (n: string, c: { description: string }, cb: never) => tools.set(n, Object.assign(cb, { desc: c.description })) });
@@ -93,6 +94,28 @@ const srv = createServer((req, res) => {
   assert.ok(!un.isError && JSON.parse(un.content[0].text).undone === true);
   assert.ok(rpcs.some((r) => r.fn === "cmd_import_undo" && r.args.p_import === IMP));
   siteOk = false; assert.equal((await call("undo_import", K, { import_id: IMP })).isError, true, "사이트 범위 밖은 되돌리기도 거절"); siteOk = true;
+
+  // 설문 질문 가져오기: 템플릿, dry_run 계획(콘솔 미리 보기와 같은 readQuestionPlan), dry_run=false 는 cmd_form_import 와 form.created via import
+  const { readQuestionPlan, decodeCsv } = require("../src/lib/import-csv.ts");
+  for (const k of ["mcp.getFormQuestionTemplate.description", "mcp.importFormCsv.description"]) {
+    assert.match(tr("ko", k), /[가-힣]/); assert.match(tr("en", k), /^[\x20-\x7e]+$/);
+  }
+  const qt = await call("get_form_question_template", K, {});
+  assert.ok(!qt.isError); const qrows = qt.content[0].text.trim().split(/\r?\n/); assert.equal(qrows.length, 3, "머리글과 예시 두 줄"); assert.ok(qrows[1].includes("(예시)"));
+  assert.equal((await call("get_form_question_template", [], {})).isError, true, "form.manage 없으면 거절");
+  const qcsv = "질문,유형,필수,선택지\r\n이름,이름,예,\r\n만족도,하나 고르기,,좋음|보통\r\n기타,모름,,\r\n";
+  const nRpc = rpcs.length;
+  const qd = JSON.parse((await call("import_form_csv", K, { site_id: SITE, title: "새 설문", csv: qcsv, dry_run: true })).content[0].text);
+  const want = readQuestionPlan(decodeCsv(Buffer.from(qcsv)));
+  assert.equal(qd.dry_run, true); assert.deepEqual(qd.questions, want.questions); assert.equal(qd.total, 3); assert.equal(qd.changed, 1);
+  assert.ok(qd.warnings[0].text.length > 0, "짧은 글로 바꿈과 이유");
+  assert.ok(!rpcs.slice(nRpc).some((r) => r.fn === "cmd_form_import"), "dry_run 은 만들지 않는다");
+  const qa = JSON.parse((await call("import_form_csv", K, { site_id: SITE, title: "새 설문", csv: qcsv, dry_run: false })).content[0].text);
+  assert.equal(qa.dry_run, false); assert.equal(qa.form_id, FORM); assert.equal(qa.count, 3);
+  assert.ok(rpcs.some((r) => r.fn === "cmd_form_import" && r.args.p_title === "새 설문"));
+  assert.ok(rpcs.some((r) => r.fn === "emit_event" && r.args.p_type === "form.created" && (r.args.p_payload as { via?: string }).via === "import"), "form.created via import");
+  assert.equal((await call("import_form_csv", [], { site_id: SITE, title: "x", csv: qcsv, dry_run: false })).isError, true);
+  siteOk = false; assert.equal((await call("import_form_csv", K, { site_id: SITE, title: "x", csv: qcsv, dry_run: false })).isError, true, "사이트 범위 밖"); siteOk = true;
 
   srv.close();
   console.log("test-mcp-form-import ok");
