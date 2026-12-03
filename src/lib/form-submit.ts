@@ -101,6 +101,17 @@ async function loadForm(v: Visitor, b: Record<string, unknown>) {
   return f;
 }
 
+// 방문자 상태: 인증한 이메일과(있으면) 이 설문에 이미 낸 응답. 인증 전이면 둘 다 비어 있다
+export async function getFormState(v: Visitor, b: Record<string, unknown>) {
+  const f = await loadForm(v, b);
+  const ids = must(await db().from("contact_identities").select("value").eq("contact_id", v.contactId).eq("kind", "email").not("verified_at", "is", null).limit(1)) as { value: string }[];
+  const verified = await hasVerifiedContact(v);
+  const r = verified && f.one_per_person
+    ? (must(await db().from("form_responses").select("answers,submitted_at").eq("form_id", f.id).eq("contact_id", v.contactId).eq("draft", false).order("submitted_at", { ascending: false }).limit(1).maybeSingle()) as { answers: unknown; submitted_at: string } | null)
+    : null;
+  return { ok: true, verified, email: ids[0]?.value ?? null, responded: r ? { at: r.submitted_at, answers: r.answers } : null };
+}
+
 // 임시저장 열기: 인증한 연락처의 작성 중 답. 없으면 values 가 null
 export async function getDraft(v: Visitor, b: Record<string, unknown>) {
   const f = await loadForm(v, b);

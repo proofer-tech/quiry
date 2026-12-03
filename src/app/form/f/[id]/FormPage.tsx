@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { t, type Locale } from "@/lib/i18n";
 
 export type PubQuestion = { key: string; kind: string; label: string; required: boolean; placeholder: string | null; help_text: string | null; hidden: boolean; options: unknown };
-export type PubForm = { id: string; title: string; done: string; questions: PubQuestion[]; closeAfter?: number | null };
+export type PubForm = { id: string; title: string; done: string; gate: boolean; once: boolean; draft: boolean; questions: PubQuestion[]; closeAfter?: number | null };
 type Answers = Record<string, string | string[]>;
 
 // 함정 칸 이름(서버 form-submit.ts 의 TRAP_FIELD 와 같다. 서버 전용 모듈이라 값만 맞춘다)
@@ -50,6 +50,55 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
   }, [embed, layer, done]);
   const closeBtn = embed && layer ? <button type="button" className="x" aria-label={tt("form.page.close")} onClick={() => window.parent.postMessage({ quiry: true, type: "form-close" }, parentOrigin())}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button> : null;
+  // 인증 단계: load(확인 중) verify(코드 입력) form(쓰기) once(이미 응답함). 인증이 필요 없는 설문은 바로 form
+  const [stage, setStage] = useState<"load" | "verify" | "form" | "once">(form?.gate ? "load" : "form");
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+  const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
+  const [prior, setPrior] = useState<{ at: string; answers: Answers } | null>(null);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
+  const otp = useRef<(HTMLInputElement | null)[]>([]);
+  const ready = useRef(false); // 임시저장을 불러온 뒤에만 자동 저장한다
+
+  async function call(op: string, body: Record<string, unknown>) {
+    const sb = (sbRef.current ??= createClient(supabase!.url, supabase!.key, { auth: { storageKey: `quiry-${site!.ws}` } }));
+    let { data } = await sb.auth.getSession();
+    if (!data.session) {
+      const r = await sb.auth.signInAnonymously();
+      if (r.error) throw r.error;
+      data = { session: r.data.session! };
+    }
+    return fetch(`/api/widget/${op}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${data.session!.access_token}`, "x-quiry-workspace": site!.ws, "x-quiry-widget": site!.widget, "accept-language": locale },
+      body: JSON.stringify({ form_id: form?.id, locale, ...body }),
+    });
+  }
+  // 인증 상태를 읽어 단계를 정한다. 임시저장이 켜져 있으면 쓰던 답도 불러온다
+  async function enter() {
+    try {
+      const st = (await (await call("form-state", {})).json()) as { verified?: boolean; email?: string | null; responded?: { at: string; answers: Answers } | null };
+      if (!st.verified) { setStage("verify"); return; }
+      if (st.email) setEmail(st.email);
+      if (st.responded) { setPrior(st.responded); setStage("once"); return; }
+      if (form!.draft) {
+        const d = (await (await call("form-draft", {})).json()) as { values?: Answers | null };
+        if (d.values) { setVals(d.values); setSavedAt(new Date()); }
+      }
+      ready.current = true;
+      setStage("form");
+    } catch { setStage("verify"); setErr(tt("form.page.errorGeneric")); }
+  }
+  useEffect(() => { if (form?.gate && supabase && site) void enter(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  // 쓰다가 멈추면 1.2초 뒤에 임시저장
+  useEffect(() => {
+    if (stage !== "form" || !form?.draft || !ready.current || !Object.keys(vals).length) return;
+    const h = setTimeout(async () => {
+      try { if ((await call("form-draft-save", { values: vals })).ok) setSavedAt(new Date()); } catch { /* 다음 입력 때 다시 */ }
+    }, 1200);
+    return () => clearTimeout(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vals, stage]);
 
   const Brand = brand ? (
     <div className="brand"><a href="https://quiry.me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M8 8h8M8 12h8M8 16h4" /></svg>
@@ -75,27 +124,81 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
     </div></main></div>;
   }
 
+  if (stage === "load") return <div className="pg">{head}<main className="pb"><div className="pc vf" role="status"><p className="m">{tt("form.verify.loading")}</p></div></main></div>;
+
+  async function sendCode() {
+    if (busy) return;
+    setBusy(true); setErr(null);
+    try {
+      const r = await call("verify-start", { kind: "email", value: email.trim() });
+      if (!r.ok) { setErr(tt(r.status === 400 ? "form.verify.errEmail" : r.status === 429 ? "form.verify.errMany" : "form.page.errorGeneric")); return; }
+      setSent(true); setDigits(["", "", "", "", "", ""]); setTimeout(() => otp.current[0]?.focus(), 0);
+    } catch { setErr(tt("form.page.errorGeneric")); } finally { setBusy(false); }
+  }
+  async function confirmCode() {
+    if (busy) return;
+    setBusy(true); setErr(null);
+    try {
+      const r = await call("verify", { kind: "email", value: email.trim(), code: digits.join("") });
+      if (!r.ok) {
+        const m = ((await r.json().catch(() => ({}))) as { error?: string }).error ?? "";
+        setErr(tt(m === "code_mismatch" ? "form.verify.errCode" : m === "code_expired" ? "form.verify.errExpired" : m === "too_many_attempts" ? "form.verify.errAttempts" : "form.page.errorGeneric"));
+        return;
+      }
+      await enter();
+    } catch { setErr(tt("form.page.errorGeneric")); } finally { setBusy(false); }
+  }
+  const typeDigit = (i: number, v: string) => {
+    const d = v.replace(/\D/g, "");
+    if (!d) { setDigits((p) => p.map((x, k) => (k === i ? "" : x))); return; }
+    setDigits((p) => { const n = [...p]; [...d].slice(0, 6 - i).forEach((c, k) => { n[i + k] = c; }); return n; });
+    otp.current[Math.min(i + d.length, 5)]?.focus();
+  };
+
+  if (stage === "verify") {
+    const full = digits.every(Boolean);
+    return <div className="pg">{head}<main className="pb"><form className="pc vf" onSubmit={(e) => { e.preventDefault(); void (sent ? confirmCode() : sendCode()); }}>
+      <div className="lead"><h2>{form.title}</h2></div>
+      <div className="fl">
+        <label className="f"><span className="lb">{tt("form.verify.email")}<span className="req" aria-label={tt("form.page.required")}>*</span></span>
+          <input className="in" type="email" required value={email} onChange={(e) => { setEmail(e.target.value); setSent(false); }} autoComplete="email" />
+          <span className="help">{tt("form.verify.help")}{form.once ? ` ${tt("form.verify.helpOnce")}` : ""}</span></label>
+        {sent ? <fieldset className="f vcode"><legend className="lb">{tt("form.verify.code")}</legend>
+          <div className="otp">{digits.map((d, i) => <input key={i} ref={(el) => { otp.current[i] = el; }} value={d} inputMode="numeric" autoComplete={i === 0 ? "one-time-code" : "off"} maxLength={6}
+            aria-label={tt("form.verify.digit", { n: i + 1 })} onChange={(e) => typeDigit(i, e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Backspace" && !d && i > 0) otp.current[i - 1]?.focus(); }} />)}</div>
+          <div className="foot2"><span>{tt("form.verify.attempts")}</span><button type="button" onClick={() => void sendCode()} disabled={busy}>{tt("form.verify.resend")}</button></div>
+        </fieldset> : null}
+      </div>
+      {err ? <p className="err" role="alert">{err}</p> : null}
+      <button type="submit" className="send" disabled={busy || (sent ? !full : !email.trim())}>{sent ? tt("form.verify.confirm") : tt("form.verify.getCode")}</button>
+      {Brand}
+    </form></main></div>;
+  }
+
+  if (stage === "once" && prior) {
+    const when = new Date(prior.at).toLocaleString(locale, { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
+    const rows = form.questions.filter((q) => prior.answers[q.key] !== undefined).slice(0, 3);
+    return <div className="pg">{head}<main className="pb"><div className="pc vf" role="status">
+      <div className="donev2"><span className="ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
+        <h2>{tt("form.once.title")}</h2><p className="m">{tt("form.once.body", { email, when })}<br />{tt("form.once.once")}</p></div>
+      {rows.length ? <dl className="sum">{rows.map((q) => <Fragment key={q.key}><dt>{q.label}</dt><dd>{[prior.answers[q.key]].flat().join(", ")}</dd></Fragment>)}</dl> : null}
+      {site ? <a className="send" href={`/w/${site.ws}/${site.widget}`}>{tt("form.once.app")}</a> : null}
+      {Brand}
+    </div></main></div>;
+  }
+
   const set = (k: string, v: string | string[]) => setVals((p) => ({ ...p, [k]: v }));
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy || !supabase || !site) return;
     setBusy(true); setErr(null);
     try {
-      const sb = (sbRef.current ??= createClient(supabase.url, supabase.key, { auth: { storageKey: `quiry-${site.ws}` } }));
-      let { data } = await sb.auth.getSession();
-      if (!data.session) {
-        const r = await sb.auth.signInAnonymously();
-        if (r.error) throw r.error;
-        data = { session: r.data.session! };
-      }
-      const res = await fetch("/api/widget/form-submit", {
-        method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${data.session!.access_token}`, "x-quiry-workspace": site.ws, "x-quiry-widget": site.widget },
-        body: JSON.stringify({ form_id: form!.id, values: { ...hid.current, ...vals }, [TRAP]: trap.current?.value ?? "", page_url: location.href, locale }),
-      });
+      const res = await call("form-submit", { values: { ...hid.current, ...vals }, [TRAP]: trap.current?.value ?? "", page_url: location.href });
       if (!res.ok) {
         const m = ((await res.json().catch(() => ({}))) as { error?: string }).error ?? "";
         if (m.startsWith("form_closed")) { location.reload(); return; }
+        if (m === "already_responded" || m === "verify_required") { await enter(); return; }
         setErr(tt(m.startsWith("invalid_answer") ? "form.page.errorInvalid" : res.status === 429 ? "form.page.errorFast" : "form.page.errorGeneric"));
         return;
       }
@@ -110,8 +213,10 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
   }
 
   return <div className="pg" ref={root}>{head}<main className="pb">
-    <form className="pc vf" onSubmit={submit}>
+    <form id="vf-form" className="pc vf" onSubmit={submit}>
       <div className="lead"><h2>{form.title}</h2></div>
+      {form.gate && email ? <div className="who"><span className="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>{email}</span>
+        <a href="#" onClick={(e) => { e.preventDefault(); ready.current = false; setSent(false); setStage("verify"); }}>{tt("form.verify.change")}</a></div> : null}
       <div className="fl">
         {form.questions.map((q) => {
           const opts = Array.isArray(q.options) ? q.options.map(String) : [];
@@ -138,8 +243,10 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
       </div>
       <input ref={trap} name={TRAP} className="trap" tabIndex={-1} autoComplete="off" aria-hidden="true" defaultValue="" />
       {err ? <p className="err" role="alert">{err}</p> : null}
-      <button type="submit" className="send" disabled={busy}>{busy ? tt("form.page.sending") : tt("form.page.send")}</button>
-      {Brand}
+      {form.draft ? null : <><button type="submit" className="send" disabled={busy}>{busy ? tt("form.page.sending") : tt("form.page.send")}</button>{Brand}</>}
     </form>
-  </main></div>;
+  </main>
+  {form.draft ? <div className="bar vf"><span className="st">{savedAt ? <><b>{tt("form.draft.saved")}</b> · {savedAt.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}</> : null}</span>
+    <button type="submit" form="vf-form" className="send" disabled={busy}>{busy ? tt("form.page.sending") : tt("form.page.send")}</button></div> : null}
+  </div>;
 }

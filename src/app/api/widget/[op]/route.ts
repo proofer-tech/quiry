@@ -15,7 +15,7 @@ import { draftAttachments, readBody, signForConversation, storeAttachments } fro
 import { issueHandoff } from "@/lib/customer";
 import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { normIdentity } from "@/lib/identity";
-import { submitForm, getDraft, saveDraft } from "@/lib/form-submit";
+import { submitForm, getDraft, saveDraft, getFormState } from "@/lib/form-submit";
 import { checkFields, contactFields } from "@/lib/contact-fields";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
@@ -89,6 +89,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
       // 설문 제출: 응답 저장, 받은 문의 대화 생성(시작점 = 설문 id), 새 문의 알림
       case "form-submit":
         return Response.json(await submitForm(v, req, b));
+      case "form-state":
+        return Response.json(await getFormState(v, b));
       case "form-draft":
         return Response.json(await getDraft(v, b));
       case "form-draft-save":
