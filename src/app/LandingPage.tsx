@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { t, type Locale } from "@/lib/i18n";
 import SiteFooter from "@/components/SiteFooter";
+import FamilySection from "@/components/FamilySection";
 import { shareMeta } from "@/lib/seo";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import { JsonLd } from "@/components/JsonLd";
@@ -273,6 +274,7 @@ export default function LandingPage({ L }: { L: Locale }) {
         </div>
       </section>
 
+      {L === "ko" && <FamilySection current="quiry" />}
       <SiteFooter L={L} line={false} switchTo />
       <LandingMotion />
     </div>
