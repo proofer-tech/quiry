@@ -13,17 +13,20 @@ const state = {
     { key: "src", kind: "short_text", label: "유입", required: false, hidden: true, options: [], position: 3 },
   ] as Q[],
   external: null as string | null, verifiedIdentity: null as null | { kind: string; value: string },
-  recent: 0, saveCalls: [] as Record<string, unknown>[], draft: null as null | Record<string, unknown>, rpcError: "", rpcCalls: [] as Record<string, unknown>[], urls: [] as string[],
+  recent: 0, saveCalls: [] as Record<string, unknown>[], draft: null as null | Record<string, unknown>, rpcError: "", rpcCalls: [] as Record<string, unknown>[], urls: [] as string[], events: [] as { type: string; payload: Record<string, unknown> }[],
 };
 const json = (b: unknown, h: Record<string, string> = {}) => new Response(JSON.stringify(b), { status: 200, headers: { "content-type": "application/json", ...h } });
 globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
   const url = String(u); state.urls.push(url);
+  if (url.includes("/rpc/emit_event")) { const a = JSON.parse(String(init?.body)); state.events.push({ type: a.p_type, payload: a.p_payload }); return json(1); }
   if (url.includes("/rpc/cmd_form_save")) { const a = JSON.parse(String(init?.body)); state.saveCalls.push(a); const keys = a.p_questions.map((q: { key: string }) => q.key); if (new Set(keys).size < keys.length) return new Response(JSON.stringify({ message: "duplicate_key:" + keys[0] }), { status: 400, headers: { "content-type": "application/json" } }); return json({ count: keys.length }); }
   if (url.includes("/rpc/cmd_form_submit")) { if (state.rpcError) return new Response(JSON.stringify({ message: state.rpcError }), { status: 400, headers: { "content-type": "application/json" } }); state.rpcCalls.push(JSON.parse(String(init?.body))); return json({ response_id: "r1", conversation_id: "c1" }); }
   if (url.includes("/form_responses") && url.includes("draft=eq.true") && (init?.method ?? "GET") === "GET" && !url.includes("select=id%2Cdraft")) return json(state.draft ? { id: "dr1", answers: state.draft } : null);
   if (url.includes("/form_responses") && (init?.method === "POST" || init?.method === "PATCH")) { const row = JSON.parse(String(init.body)); state.draft = row.answers; return json([row]); }
   if (url.includes("/form_responses")) return new Response(null, { status: 200, headers: { "content-range": `*/${state.recent}` } });
   if (url.includes("/form_questions")) return json(state.questions);
+  if (url.includes("/widgets")) return json({ id: "s1" });
+  if (url.includes("/forms") && init?.method === "POST") return json({ id: "new1" });
   if (url.includes("/forms")) return json(state.form);
   if (url.includes("/contact_identities")) return json(state.verifiedIdentity ? [state.verifiedIdentity] : []);
   if (url.includes("/contacts")) return json({ external_id: state.external });
@@ -97,7 +100,7 @@ reset(); assert.equal(await status(getDraft(v, body())), 403, "임시저장을 �
 
 // 질문 저장 op: 종류 검증, 선택지는 고르기 종류만, 키 중복은 400 duplicate_key, 다른 워크스페이스 설문은 404
 const { formOp } = await import("../src/lib/form-ops");
-const ctx = { workspace: { id: "w1" }, isOwner: true, permissions: new Set() } as never;
+const ctx = { workspace: { id: "w1" }, account: { id: "a1" }, isOwner: true, permissions: new Set() } as never;
 const q = (key: string, o: Record<string, unknown> = {}) => ({ key, kind: "short_text", label: key, ...o });
 reset(); state.form.status = "open";
 let r = await formOp(ctx, "form-save", { form_id: state.form.id, title: "t", questions: [q("a"), q("b", { kind: "single_choice", options: ["x", " ", "y"] }), q("c", { options: ["z"], reply_contact: true })] });
@@ -110,6 +113,15 @@ const keep = state.form; state.form = null as never; // 다른 워크스페이�
 r = await formOp(ctx, "form-save", { form_id: "22222222-2222-2222-2222-222222222222", title: "t", questions: [] }); assert.equal(r?.status, 404); state.form = keep;
 state.form.status = "locked"; r = await formOp(ctx, "form-save", { form_id: state.form.id, title: "t", questions: [] }); assert.equal(r?.status, 403, "잠긴 설문은 고칠 수 없다"); state.form.status = "open";
 assert.equal(await formOp(ctx, "other", {}), null);
+// form.* 이벤트: 성공한 op 만 낸다(위 저장은 form.updated 한 번, 실패한 저장은 없음)
+assert.deepEqual(state.events.map((e) => e.type), ["form.updated"]); assert.equal(state.events[0].payload.change, "save"); assert.equal(state.events[0].payload.form_id, state.form.id);
+state.events.length = 0; state.form.status = "closed";
+await formOp(ctx, "form-status", { form_id: state.form.id, status: "open" }); await formOp(ctx, "form-archive", { form_id: state.form.id });
+assert.deepEqual(state.events.map((e) => e.type), ["form.status_changed", "form.status_changed"]); assert.equal(state.events[1].payload.status, "archived");
+state.events.length = 0; state.form.status = "open";
+await formOp(ctx, "form-create", { site_id: "11111111-1111-1111-1111-111111111111" }); await formOp(ctx, "form-delete", { form_id: state.form.id });
+assert.deepEqual(state.events.map((e) => e.type), ["form.created", "form.deleted"]); assert.equal(state.events[0].payload.form_id, "new1");
+state.form.status = "open";
 
 // 알림: 설문 '이 설문만 따로' 끔이면 무시, '사이트와 같게'면 사이트와 워크스페이스 판정으로 넘어간다
 const ev = { id: 1, workspace_id: "w1", type: "conversation.opened", aggregate_type: "conversation", aggregate_id: "c1", actor: {}, payload: { conversation_id: "c1", form_id: state.form.id }, created_at: "" };
