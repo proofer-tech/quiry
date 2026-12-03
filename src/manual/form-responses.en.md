@@ -8,12 +8,12 @@ Open a survey and click the **Responses** tab. Each row is one response, and eac
 
 - **quiry customer**: The customer the respondent is linked to. Hover over the name to see the same summary card as in the inbox, and click it to go to the customer's details.
 - A green check next to an email means the email was verified with a code.
-- **Conversation**: The status of the conversation started by that response. Click **View conversation** to open it in the inbox.
+- **Conversation**: The reply status (Needs reply, Replied) of the conversation started by that response. Click **View conversation** to open it in the inbox.
 
 ## Search and filter
 
 - **Search responses** looks through every answer.
-- Click **Filter** to add criteria. You can filter by conversation status, question, quiry customer, and submitted date.
+- Click **Filter** to add criteria. You can filter by the same conversation status as the inbox (Open, On hold, Closed) and reply (Needs reply, Replied), plus question, quiry customer, and submitted date. To see only responses you haven't answered yet, pick **Needs reply** under reply.
 - For choice questions, you see the response count for each option and pick from them. For text questions, you enter a condition such as Contains or Equals, and a value.
 - For submitted date, use a quick pick such as Today or Last 7 days, or click a start and end date on the calendar.
 - Added filters stay above the table as chips. Click a chip to edit it, and click × to remove it.
