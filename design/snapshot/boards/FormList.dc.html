@@ -130,12 +130,22 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
 .newwrap .tip{right:0;bottom:calc(100% + 8px)}
 .newwrap .tip::after{right:20px}
 
+.nudge{display:flex;align-items:center;gap:14px;padding:14px 12px 14px 16px;border:1px solid #BFE3E6;border-radius:12px;background:var(--ps)}
+.nudge .nic{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:10px;background:#fff;color:var(--p)}
+.nudge .nic svg{width:20px;height:20px}
+.nudge .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nudge .t b{font-size:14.5px;font-weight:700}
+.nudge .t small{font-size:13px;color:var(--sub)}
+.nudge .x{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--sub);cursor:pointer}
+.nudge .x:hover{background:#fff}
+.nudge .x svg{width:16px;height:16px}
 </style>
 </helmet>
 <div class="qf" style="width:1440px;height:900px">
   <nav class="rail" aria-label="quiry 폼 메뉴">
     <a class="rlogo" href="FormList.dc.html" aria-label="프루퍼 워크스페이스, 설문 목록" title="프루퍼 워크스페이스"><span aria-hidden="true">프</span></a>
     <a class="ri" href="FormList.dc.html" aria-current="page" aria-label="설문"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></a>
+    <a class="ri" href="FormInstall.dc.html" aria-label="사이트에 설치" title="사이트에 설치"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg></a>
     <div class="rsp"></div>
     <a class="ri q" href="ConsoleInbox.dc.html" aria-label="quiry 받은 문의로 가기" title="quiry 받은 문의"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></a>
     <button type="button" class="ri" aria-label="프루퍼에 문의하기" title="프루퍼에 문의하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
@@ -158,6 +168,7 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
             </div>
           </header>
           <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Free는 설문 1개까지 쓸 수 있어요. 보관한 설문도 세고, 기본 설문은 세지 않아요. <a class="link" href="Landing.dc.html#pricing">Partner 알아보기</a></span></div>
+          <div class="nudge" role="status"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg></span><span class="t"><b>proofer.tech 에서 설문을 띄우려면 설문 모듈이 필요해요</b><small>quiry 설치 코드 아래에 한 줄만 더하면 돼요. 단독 주소와 QR은 지금도 쓸 수 있어요.</small></span><a class="btn xs" href="FormInstall.dc.html">설치 안내</a><button type="button" class="x" aria-label="안내 닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
           <div class="tools">
             <label class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">설문 검색</span><input placeholder="설문 이름 검색"></label>
 

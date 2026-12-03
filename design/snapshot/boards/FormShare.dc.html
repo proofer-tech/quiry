@@ -161,6 +161,16 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
 .th.m i::before,.th.p::after{content:"";position:absolute;left:8px;right:8px;top:10px;height:3px;border-radius:2px;background:#C9CEDA;box-shadow:0 7px 0 #C9CEDA,0 14px 0 #C9CEDA}
 .th.p::after{left:30%;right:30%;top:22px}
 
+.inst{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px}
+.ir{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.ir+.ir{border-top:1px solid var(--line)}
+.ir .st{display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:50%}
+.ir .st svg{width:13px;height:13px}
+.ir .st.ok{background:var(--oks);color:var(--ok)}
+.ir .st.no{background:var(--memos);color:var(--memo)}
+.ir .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.ir .t b{font-size:13.5px}
+.ir .t small{font-size:12px;color:var(--sub)}
 </style>
 </helmet>
 <div class="stage">
@@ -178,15 +188,19 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
     </div>
     <div class="blk emb">
       <div class="codeh"><h3 style="font-size:14px">사이트에 넣기</h3><button type="button" class="btn ghost xs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>코드 복사</button></div>
+      <div class="inst" aria-label="proofer.tech 설치 상태">
+        <div class="ir"><span class="st ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="t"><b>quiry 설치 코드</b><small>proofer.tech 에서 확인했어요 · 오늘 오후 2:31</small></span></div>
+        <div class="ir"><span class="st no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v6M12 17h.01"/></svg></span><span class="t"><b>설문 모듈</b><small>아직 확인하지 못했어요. 설치 코드 아래에 한 줄을 더해 주세요</small></span><a class="link" href="FormInstall.dc.html">설치 안내</a></div>
+      </div>
       <div class="modes" role="radiogroup" aria-label="여는 방식">
         <label class="md"><input type="radio" name="fmode" id="fm-modal" checked><span class="th m" aria-hidden="true"><i></i></span><b>모달</b><small>채팅창처럼 가운데 떠요. 휴대폰은 전체 화면</small></label>
         <label class="md"><input type="radio" name="fmode" id="fm-layer"><span class="th l" aria-hidden="true"><i></i></span><b>전체 레이어</b><small>사이트 위를 덮고 닫으면 그대로예요</small></label>
         <label class="md"><input type="radio" name="fmode" id="fm-page"><span class="th p" aria-hidden="true"><i></i><em>form.quiry.me</em></span><b>페이지 이동</b><small>단독 주소로 넘어가요</small></label>
       </div>
-      <code class="code mono c-modal">Quiry.openForm("7Kp2xQ", { mode: "modal", values: { email: user.email } });</code>
-      <code class="code mono c-layer">Quiry.openForm("7Kp2xQ", { mode: "layer", values: { email: user.email } });</code>
-      <code class="code mono c-page">Quiry.openForm("7Kp2xQ", { mode: "page", values: { email: user.email } });</code>
-      <span class="muted" style="font-size:12.5px">quiry 위젯 설치 코드가 있는 페이지에서 써요. values 는 질문의 키에 맞춰 넘겨요.</span>
+      <code class="code mono c-modal">Quiry.form.open("7Kp2xQ", { mode: "modal", values: { email: user.email } });</code>
+      <code class="code mono c-layer">Quiry.form.open("7Kp2xQ", { mode: "layer", values: { email: user.email } });</code>
+      <code class="code mono c-page">Quiry.form.open("7Kp2xQ", { mode: "page", values: { email: user.email } });</code>
+      <span class="muted" style="font-size:12.5px">설문 모듈을 넣은 페이지에서 써요. values 는 질문의 키에 맞춰 넘겨요. 코드 없이 버튼에 data-quiry-form="7Kp2xQ" 만 달아도 열려요.</span>
     </div>
     <footer class="df">
       <button type="button" class="btn outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 10a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></svg>링크 복사</button>
