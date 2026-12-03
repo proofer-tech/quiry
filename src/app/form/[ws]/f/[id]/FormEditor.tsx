@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { consoleApi } from "@/components/console/api";
 import { t, type Locale } from "@/lib/i18n";
-import FormShare, { type Access } from "./FormShare";
+import FormShare, { type Access, type Install } from "./FormShare";
 import type { AvatarStackItem } from "@/components/AvatarStack";
 
 export type Kind = "name" | "email" | "phone" | "short_text" | "long_text" | "single_choice" | "multi_choice";
@@ -33,8 +33,8 @@ const Ic = ({ n, fill }: { n: string; fill?: boolean }) => (
 let seq = 0;
 const cid = () => `c${++seq}`;
 
-export default function FormEditor({ ws, locale, formId, title: title0, statusOpen, access: access0, wsName, members, manage, initial }: {
-  ws: string; locale: Locale; formId: string; title: string; statusOpen: boolean; access: Access; wsName: string; members: { items: AvatarStackItem[]; count: number }; manage: boolean; initial: Omit<EditQuestion, "cid">[];
+export default function FormEditor({ ws, locale, formId, title: title0, statusOpen, access: access0, wsName, members, manage, install, initial }: {
+  ws: string; locale: Locale; formId: string; title: string; statusOpen: boolean; access: Access; wsName: string; members: { items: AvatarStackItem[]; count: number }; manage: boolean; install: Install; initial: Omit<EditQuestion, "cid">[];
 }) {
   const [access, setAccess] = useState<Access>(access0);
   const [sharing, setSharing] = useState(false);
@@ -191,7 +191,7 @@ export default function FormEditor({ ws, locale, formId, title: title0, statusOp
           {manage && <button type="button" className="qe-add" onClick={add}><Ic n="plus" />{T("form.edit.add")}</button>}
         </div>
       </div>
-      {sharing && <FormShare ws={ws} wsName={wsName} locale={locale} formId={formId} title={title} manage={manage} initial={access} members={members} onClose={() => setSharing(false)} onSaved={setAccess} />}
+      {sharing && <FormShare ws={ws} wsName={wsName} locale={locale} formId={formId} title={title} manage={manage} initial={access} members={members} install={install} onClose={() => setSharing(false)} onSaved={setAccess} />}
     </div>
   );
 }

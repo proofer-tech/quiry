@@ -5,6 +5,7 @@ import type { Access } from "./FormShare";
 import type { AvatarStackItem } from "@/components/AvatarStack";
 import { db, must } from "@/lib/db";
 import { memberAvatars } from "@/lib/avatar";
+import { formInstall } from "@/lib/install-status";
 import FormEditor, { type EditQuestion } from "./FormEditor";
 
 export const dynamic = "force-dynamic";
@@ -26,5 +27,5 @@ export default async function Page({ params }: { params: Promise<{ ws: string; i
   const ms = must(await db().from("memberships").select("account_id").eq("workspace_id", ctx.workspace.id).eq("status", "active")) as { account_id: string }[];
   const accs = ms.length ? must(await db().from("accounts").select("id,avatar_animal,avatar_color").in("id", ms.map((m) => m.account_id))) as { id: string; avatar_animal: string | null; avatar_color: string | null }[] : [];
   const items = memberAvatars(accs);
-  return <FormEditor ws={ctx.workspace.slug} locale={ctx.locale} formId={f.id} title={f.title} statusOpen={f.status === "open"} access={f.submit_by as Access} wsName={ctx.workspace.name} members={{ items, count: ms.length }} manage={manage} initial={questions} />;
+  return <FormEditor ws={ctx.workspace.slug} locale={ctx.locale} formId={f.id} title={f.title} statusOpen={f.status === "open"} access={f.submit_by as Access} wsName={ctx.workspace.name} members={{ items, count: ms.length }} manage={manage} install={await formInstall(ctx, f.widget_id)} initial={questions} />;
 }

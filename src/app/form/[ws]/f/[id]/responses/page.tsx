@@ -13,6 +13,7 @@ import FilterBar from "./FilterBar";
 import TopActions from "./TopActions";
 import { memberAvatars } from "@/lib/avatar";
 import type { Access } from "../FormShare";
+import { formInstall } from "@/lib/install-status";
 import type { AvatarStackItem } from "@/components/AvatarStack";
 import { STATES, filterParams, kstDay, matches, parseFilter, show, type FRow } from "@/lib/forms-filter";
 import "@/styles/q-base.css";
@@ -90,7 +91,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <b className="qr-title">{f.title}</b>
           <span className={`qe-chip ${open ? "ok" : ""}`}>{open ? "공개 중" : "비공개"}</span>
         </div>
-        <TopActions ws={ctx.workspace.slug} wsName={ctx.workspace.name} locale={ctx.locale} formId={f.id} title={f.title} manage={manage} access={f.submit_by as Access} members={{ items, count: ms.length }} />
+        <TopActions ws={ctx.workspace.slug} wsName={ctx.workspace.name} locale={ctx.locale} formId={f.id} title={f.title} manage={manage} access={f.submit_by as Access} members={{ items, count: ms.length }} install={await formInstall(ctx, f.widget_id)} />
       </header>
       <nav className="qe-tabs" role="tablist" aria-label="설문 편집">
         <Link className="qe-tab" role="tab" href={base} aria-selected="false">질문</Link>

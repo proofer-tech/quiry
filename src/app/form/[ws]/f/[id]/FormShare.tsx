@@ -5,6 +5,7 @@ import { consoleApi } from "@/components/console/api";
 import AvatarStack, { type AvatarStackItem } from "@/components/AvatarStack";
 import { t, type Locale } from "@/lib/i18n";
 
+export type Install = { core: boolean; form: boolean };
 export type Access = "anyone" | "verified" | "members" | "private";
 const ACC: Access[] = ["anyone", "verified", "members", "private"];
 const MODES = ["modal", "layer", "page"] as const;
@@ -23,8 +24,8 @@ const P: Record<string, React.ReactNode> = {
 const Ic = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[n]}</svg>;
 
 // 공유 창(시안 FormShare, FormShareWho). 단독 주소는 form.quiry.me/f/:id. 접근 범위는 고르는 즉시 서버에 저장하고 단독 주소 제출은 서버가 막는다.
-export default function FormShare({ ws, wsName, locale, formId, title, manage, initial, members, onClose, onSaved }: {
-  ws: string; wsName: string; locale: Locale; formId: string; title: string; manage: boolean; initial: Access; members: { items: AvatarStackItem[]; count: number }; onClose: () => void; onSaved: (a: Access) => void;
+export default function FormShare({ ws, wsName, locale, formId, title, manage, initial, members, install, onClose, onSaved }: {
+  ws: string; wsName: string; locale: Locale; formId: string; title: string; manage: boolean; initial: Access; members: { items: AvatarStackItem[]; count: number }; install: Install; onClose: () => void; onSaved: (a: Access) => void;
 }) {
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const [acc, setAcc] = useState<Access>(initial);
@@ -35,7 +36,8 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
   const [svg, setSvg] = useState("");
   const dlg = useRef<HTMLElement>(null);
   const url = `https://form.quiry.me/f/${formId}`;
-  const code = `Quiry.openForm("${formId}", { mode: "${mode}", values: { email: user.email } });`;
+  const code = `Quiry.form.open("${formId}", { mode: "${mode}", values: { email: user.email } });`;
+  const tag = `<button data-quiry-form="${formId}">`;
   useEffect(() => { dlg.current?.focus(); }, []);
   useEffect(() => { QRCode.toString(url, { type: "svg", margin: 0, color: { dark: "#0B1020", light: "#FFFFFF" } }).then(setSvg); }, [url]);
   const save = async (kind: "png" | "svg") => {
@@ -103,8 +105,15 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
                 <b>{T(`form.share.m.${m}`)}</b><small>{T(`form.share.m.${m}Help`)}</small></label>
             ))}
           </div>
+          <div className="qsh-inst" role="list">
+            <span role="listitem" className={install.core ? "ok" : ""}><Ic n="check" />{T("form.share.inst.core")}<small>{T(install.core ? "form.share.inst.on" : "form.share.inst.off")}</small></span>
+            <span role="listitem" className={install.form ? "ok" : ""}><Ic n="check" />{T("form.share.inst.form")}<small>{T(install.form ? "form.share.inst.on" : "form.share.inst.off")}</small></span>
+            <a className="qsh-link" href="https://quiry.me/docs/form-install" target="_blank" rel="noopener">{T("form.share.inst.guide")}</a>
+          </div>
           <code className="qsh-code">{code}</code>
           <span className="qsh-muted">{T("form.share.embedHelp")}</span>
+          <code className="qsh-code">{tag}</code>
+          <span className="qsh-muted">{T("form.share.tagHelp")}</span>
         </div>
         <footer className="qsh-df">
           <button type="button" className="qsh-btn outline" onClick={() => copy(url)}><Ic n="link" />{T("form.share.copyLink")}</button>

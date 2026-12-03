@@ -27,3 +27,9 @@ export async function siteInstallStatus(ctx: ConsoleCtx, siteId: string) {
   const m = must(await db().from("widget_modules").select("name,seen_at").eq("widget_id", w.id).order("name")) as { name: string; seen_at: string }[];
   return { core: { seen_at: w.core_seen_at }, modules: m.map((x) => ({ name: x.name, seen_at: x.seen_at })) };
 }
+
+// 설문 화면용 요약: 코어를 본 적이 있는지, 설문 모듈(form)을 본 적이 있는지. 사이트를 못 찾으면 둘 다 false
+export async function formInstall(ctx: ConsoleCtx, siteId: string) {
+  const st = await siteInstallStatus(ctx, siteId);
+  return { core: !!st?.core.seen_at, form: !!st?.modules.some((m) => m.name === "form") };
+}

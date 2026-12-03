@@ -101,3 +101,4 @@ a.qf-pb:hover { background: var(--q-surface-soft); }
   .qf-row > .qf-cnt, .qf-acts { display: none; }
   .qf-srch { width: auto; flex: 1; }
 }
+.qf-note .qf-x { margin-left: auto; flex: none; border: 0; background: none; padding: 2px; cursor: pointer; color: var(--q-ink-sub); } .qf-note .qf-x svg { margin: 0; }
