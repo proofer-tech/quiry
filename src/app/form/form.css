@@ -293,3 +293,8 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .qsh-row { display: flex; gap: 6px; width: 100%; } .qsh-row .qsh-btn { flex: 1; }
 .qsh-qrpop small { text-align: center; font-size: 12px; }
 .vf.donev .close { font-size: 12.5px; color: var(--q-ink-sub); }
+.qe-reqt { position: relative; }
+.qe-reqt[data-locked] { cursor: default; }
+.qe-tip { display: none; position: absolute; right: -6px; top: -40px; padding: 6px 10px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; }
+.qe-tip::after { content: ""; position: absolute; right: 22px; top: 100%; border: 5px solid transparent; border-top-color: var(--ink); }
+.qe-reqt[data-locked]:hover .qe-tip, .qe-reqt[data-locked]:focus-within .qe-tip { display: block; }

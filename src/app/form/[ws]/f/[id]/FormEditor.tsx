@@ -180,8 +180,9 @@ export default function FormEditor({ ws, locale, formId, title: title0, statusOp
                     <button type="button" className="qe-ib" aria-label={q.hidden ? T("form.edit.show") : T("form.edit.hide")} title={q.hidden ? T("form.edit.show") : T("form.edit.hide")} onClick={() => patch(q.cid, { hidden: !q.hidden })}><Ic n={q.hidden ? "eye" : "eyeOff"} /></button>
                     <button type="button" className="qe-ib" aria-label={T("form.edit.remove")} title={T("form.edit.remove")} onClick={() => remove(q)}><Ic n="trash" /></button>
                     <span className="qe-vbar" aria-hidden="true" />
-                    <label className="qe-reqt">{T("form.edit.required")}
-                      <input type="checkbox" role="switch" className="qe-sw" checked={q.required} onChange={(e) => patch(q.cid, { required: e.target.checked })} /></label>
+                    <label className="qe-reqt" data-locked={q.reply_contact || undefined}>{T("form.edit.required")}
+                      <input type="checkbox" role="switch" className="qe-sw" checked={q.required || q.reply_contact} disabled={q.reply_contact} onChange={(e) => patch(q.cid, { required: e.target.checked })} />
+                      {q.reply_contact && <span className="qe-tip" role="tooltip">{T("form.edit.requiredLocked")}</span>}</label>
                   </div>
                 </fieldset>
               </div>
