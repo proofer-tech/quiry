@@ -34,7 +34,7 @@ export async function formInstall(ctx: ConsoleCtx, siteId: string) {
   const st = await siteInstallStatus(ctx, siteId);
   const site = (await formSites(ctx)).find((s) => s.id === siteId);
   const at = (iso?: string | null) => (iso ? (ctx.locale === "en" ? whenEn(iso) : whenKo(iso, new Date(), true)) : null);
-  return { domain: site?.domain ?? site?.name ?? "", core: at(st?.core.seen_at), form: at(st?.modules.find((m) => m.name === "form")?.seen_at) };
+  return { href: site ? `/${ctx.workspace.slug}/${site.key}/install` : null, domain: site?.domain ?? site?.name ?? "", core: at(st?.core.seen_at), form: at(st?.modules.find((m) => m.name === "form")?.seen_at) };
 }
 
 function whenEn(iso: string) {

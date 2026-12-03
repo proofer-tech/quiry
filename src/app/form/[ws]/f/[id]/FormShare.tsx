@@ -5,7 +5,7 @@ import { consoleApi } from "@/components/console/api";
 import AvatarStack, { type AvatarStackItem } from "@/components/AvatarStack";
 import { t, type Locale } from "@/lib/i18n";
 
-export type Install = { domain: string; core: string | null; form: string | null };
+export type Install = { href: string | null; domain: string; core: string | null; form: string | null };
 export type Access = "anyone" | "verified" | "members" | "private";
 const ACC: Access[] = ["anyone", "verified", "members", "private"];
 const MODES = ["modal", "layer", "page"] as const;
@@ -103,7 +103,7 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
               <div key={k} role="listitem" className="qsh-ir">
                 <span className={`qsh-st ${at ? "ok" : "no"}`} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">{at ? <path d="M20 6 9 17l-5-5" /> : <path d="M12 7v6M12 17h.01" />}</svg></span>
                 <span className="qsh-t"><b>{T(`form.share.inst.${k}`)}</b><small>{at ? T("form.share.inst.on", { domain: install.domain, at }) : T(`form.share.inst.off.${k}`)}</small></span>
-                {k === "form" && <a className="qsh-link" href="https://quiry.me/docs/form-install" target="_blank" rel="noopener">{T("form.share.inst.guide")}</a>}
+                {k === "form" && <a className="qsh-link" href={install.href ?? "https://quiry.me/docs/form-install"}>{T("form.share.inst.guide")}</a>}
               </div>
             ))}
           </div>

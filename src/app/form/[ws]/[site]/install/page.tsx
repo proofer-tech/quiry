@@ -6,6 +6,7 @@ import { siteInstallStatus } from "@/lib/install-status";
 import { baseUrl } from "@/lib/base-url";
 import { Popover } from "@/components/console/Popover";
 import Icon from "@/components/console/Icon";
+import InstallChip from "../../../InstallChip";
 import { Code, ModuleStep } from "./InstallSteps";
 import "@/styles/q-base.css";
 import "../../../form-list.css";
@@ -42,9 +43,10 @@ export default async function Page({ params }: { params: Promise<{ ws: string; s
           <span className="qf-fav" aria-hidden="true">{site.name.slice(0, 1).toLowerCase()}</span><span>{site.name}</span>{site.domain && <small>{site.domain}</small>}<Icon name="down" /></summary>}>
           <div className="qf-menu qf-sites" role="menu">{sites.map((s) => <Link key={s.id} className="qf-menu-item" role="menuitem" href={`${base}/${s.key}/install`}>{s.name}{s.domain && <small>{s.domain}</small>}</Link>)}</div>
         </Popover>
+        <InstallChip href={`${base}/${site.key}/install`} ok={!!coreAt && !!formAt} here />
       </header>
       <main className="qf-content"><div className="qf-wrap" style={{ gap: 24 }}>
-        <header className="qf-head"><div><h1>사이트에 설치</h1><p className="qf-sub">{site.name} 사이트{site.domain ? `(${site.domain})` : ""} 안에서 설문을 띄우는 방법이에요. 단독 주소와 QR은 설치하지 않아도 돼요.</p></div></header>
+        <header className="qf-head"><div><Link className="qf-back" href={`${base}/${site.key}`}><Icon name="left" />설문</Link><h1>사이트에 설치</h1><p className="qf-sub">{site.name} 사이트{site.domain ? `(${site.domain})` : ""} 안에서 설문을 띄우는 방법이에요. 단독 주소와 QR은 설치하지 않아도 돼요.</p></div></header>
         <div className="qi-g2">
           <ol className="qi-steps">
             <li className={`qi-step ${coreAt ? "done" : "now"}`}>
