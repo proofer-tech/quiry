@@ -87,7 +87,8 @@ python3 design/snapshot/stamp.py --check
 | WidgetChatAttach | 위젯 대화의 첨부(받은 이미지 1장, 2장 격자, 파일, 보내지 못한 첨부). 입력창 왼쪽 클립 버튼 | 새로 만듦. widget.css .qw-att-*, .qw-clip | /w/:ws/:widget |
 | WidgetChatAttachSend | 위젯에서 보내기 전 첨부(올리는 중 막대, 10MB 넘는 파일 안내 줄) | 같은 파일 | 같은 주소 |
 | WidgetChatNew | 위젯 새 대화(소개 카드와 자주 묻는 질문) | 같은 파일 | 같은 주소 |
-| WidgetChatFaqSent | 위젯 새 대화에서 자주 묻는 질문을 누른 뒤(질문과 답변) | 같은 파일 | 같은 주소 |
+| WidgetChatFaqSent | 위젯 새 대화에서 자주 묻는 질문을 누른 뒤(질문과 답변, 아래에 다른 질문과 직접 문의하기) | 같은 파일 | 같은 주소 |
+| WidgetChatFaqDirect | 직접 문의하기를 누른 뒤(입력창 포커스와 툴팁) | 같은 파일 | 같은 주소 |
 | WidgetChatWait | 위젯 기다림 안내(운영 중, 고객이 이어 보낸 뒤 카드가 마지막 메시지 아래로) | WidgetApp.tsx | /w/:ws/:widget |
 | WidgetChatWaitOff | 위젯 기다림 안내(운영 시간 외, 다음 운영 시작 시각) | 같은 파일 | 같은 주소 |
 | WidgetChatWaitDone | 위젯 기다림 안내(이메일 남긴 뒤 한 줄 확인과 바꾸기) | 같은 파일 | 같은 주소 |
