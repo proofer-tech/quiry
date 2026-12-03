@@ -328,7 +328,7 @@
   .fl .hero{padding-top:150px}
   .fl .thread{display:none}
   .fl .ibox .ih .svc{display:none}
-  .fl .hero h1{font-size:min(44px,calc((100vw - 48px)/8.6))}
+  .fl .hero h1{font-size:min(44px,calc((100vw - 48px)/10.4))}
   .fl .hero .lead{font-size:18px}
   .fl .hero .cta,.fl .band .cta{flex-direction:column;align-items:stretch}
   .fl .tile{margin-top:48px;border-radius:24px;padding:32px 16px}

@@ -7,8 +7,8 @@ import FormLandingTabs from "./FormLandingTabs";
 import { FORM_LANDING_HTML } from "./landing-html";
 import "./landing.css";
 
-const TITLE = "quiry 폼 - 답변이 대화가 되는 설문";
-const DESC = "설문에 답한 고객과 받은 문의에서 바로 대화를 이어 가세요. 답변은 표로 모으고 CSV로 내려받아요. 설문 하나는 무료예요.";
+const TITLE = "quiry 폼 - 응답이 들어온 자리에서 바로 답장하는 설문";
+const DESC = "견적 요청이 들어온 그 자리에서 답장하세요. 답한 고객과의 대화가 받은 문의에 바로 열려요. 답변은 표로 모으고 CSV로 내려받아요. 설문 하나는 무료예요.";
 const URL = "https://form.quiry.me";
 
 export const metadata: Metadata = {
