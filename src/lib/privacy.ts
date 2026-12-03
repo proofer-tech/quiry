@@ -387,6 +387,35 @@ export function contactsCsv(x: { contacts: Record<string, unknown>[]; identities
 }
 
 // ---- 자동 파기(하루 한 번) ----
+// 마지막 연락(대화는 last_message_at, 대화 없는 폼 응답은 submitted_at)이 RETENTION.chatYears 년 지난 문의를 지운다(처리방침 chatRetention).
+// 대화를 지울 때 첨부 파일, 메시지, 알림, 이벤트, 그 대화에 붙은 form_responses 도 함께 지운다.
+export async function purgeStaleChats(): Promise<Counts> {
+  const c: Counts = {};
+  const d = new Date(); d.setFullYear(d.getFullYear() - RETENTION.chatYears);
+  const cut = d.toISOString();
+  for (;;) {
+    const rows = must(await db().from("conversations").select("id,workspace_id")
+      .or(`last_message_at.lt.${cut},and(last_message_at.is.null,created_at.lt.${cut})`).limit(200)) as { id: string; workspace_id: string }[];
+    if (!rows.length) break;
+    const convs = rows.map((r) => r.id);
+    const notifs = (await idsIn("notifications", "conversation_id", convs)).map((r) => r.id);
+    const msgs = await idsIn("messages", "conversation_id", convs, "id,event_id");
+    const events = [...new Set(msgs.map((m) => m.event_id).filter(Boolean))];
+    for (const r of rows) add(c, "attachment_files", await removeAttachmentFolder(`${r.workspace_id}/${r.id}`));
+    add(c, "deliveries", await delIn("deliveries", "notification_id", notifs));
+    add(c, "notifications", await delIn("notifications", "id", notifs));
+    add(c, "messages", await delIn("messages", "conversation_id", convs));
+    add(c, "events", await delIn("events", "id", events) + await delIn("events", "aggregate_id", convs));
+    add(c, "form_responses", await delIn("form_responses", "conversation_id", convs));
+    add(c, "conversations", await delIn("conversations", "id", convs));
+  }
+  const o = await db().from("form_responses").delete({ count: "exact" }).is("conversation_id", null)
+    .or(`submitted_at.lt.${cut},and(submitted_at.is.null,created_at.lt.${cut})`);
+  if (o.error) throw new Error(`form_responses: ${o.error.message}`);
+  add(c, "form_responses", o.count ?? 0);
+  return c;
+}
+
 export async function runPurge(): Promise<{ counts: Counts; errors: string[] }> {
   const counts: Counts = {}, errors: string[] = [];
   const step = async (name: string, f: () => Promise<number>) => { try { add(counts, name, await f()); } catch (e) { errors.push(`${name}: ${(e as Error).message}`); } };
@@ -416,6 +445,7 @@ export async function runPurge(): Promise<{ counts: Counts; errors: string[] }> 
   for (const a of dueAcc) {
     try { await purgeAccount(a.id); add(counts, "accounts", 1); } catch (e) { errors.push(`account ${a.id}: ${(e as Error).message}`); }
   }
+  try { for (const [k, n] of Object.entries(await purgeStaleChats())) add(counts, `chat_${k}`, n); } catch (e) { errors.push(`stale_chats: ${(e as Error).message}`); }
   await step("processing_log", purgeProcessingLog);
   await step("import_plans", purgeStalePlans); // 끝내지 않은 가져오기 계획 파일(개인정보가 든 CSV 내용)
   await logDeletion("purge", null, null, counts);

@@ -13,6 +13,7 @@ export const RETENTION = {
   notificationDays: 90, // notifications, deliveries 보관
   processingLogDays: 730, // 개인정보 처리 기록(열람, 수정, 내보내기, 삭제): 2년
   permissionLogDays: 1095, // 권한 부여와 변경 기록: 3년
+  chatYears: 3, // 문의 대화와 폼 응답: 마지막 연락 뒤 파기까지(처리방침 2번 4호 chatRetention)
 };
 
 export const LEGAL = {
@@ -31,7 +32,7 @@ export const LEGAL = {
   /** 아래는 단위까지 쓴다. 예: "30일", "3개월", "3년". 구현된 기간은 RETENTION 에서 가져온다 */
   inviteDays: `${RETENTION.inviteExpiredDays}일`,
   pushDays: `${RETENTION.pushDisabledDays}일`,
-  chatRetention: "",
+  chatRetention: `${RETENTION.chatYears}년`,
   notifyLogRetention: `${RETENTION.notificationDays}일`,
   accessLogRetention: "",
   vercelLogRetention: "",
