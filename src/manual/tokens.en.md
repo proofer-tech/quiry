@@ -32,6 +32,16 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 Connection steps per tool are in [Check and reply to conversations from Claude, ChatGPT and Cursor](/docs/mcp-clients).
 
+## Survey tools and events
+
+Surveys can also be handled with MCP tools and webhook events. The tools work only within the survey permissions of the token.
+
+| Area | Names |
+|---|---|
+| Tools | `list_forms` `get_form` `create_form` `update_form` `set_form_status` `delete_form` `list_form_responses` `export_form_responses_csv` `get_form_install_status` |
+| Filter conversations | `started_via` and `form_id` in `list_conversations` |
+| Events | `conversation.created` (carries `started_via`, `form_id`, and `response_id`) `form.created` `form.updated` `form.status_changed` `form.deleted` |
+
 ## Send messages API
 
 A token can send a reply to a customer. Use it, for example, from an AI server that receives a notification webhook and answers through this API. The token needs the **Reply to conversations** permission, and it can only reach conversations within the site scope of the member who created it.

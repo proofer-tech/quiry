@@ -32,6 +32,16 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 Claude, ChatGPT, Cursor별 연결 방법은 [Claude, ChatGPT, Cursor에서 문의 확인하고 답하기](/docs/mcp-clients)에 있어요.
 
+## 설문 도구와 이벤트
+
+설문은 MCP 도구와 웹훅 이벤트로도 다뤄요. 도구는 토큰의 설문 권한 안에서만 돼요.
+
+| 영역 | 이름 |
+|---|---|
+| 도구 | `list_forms` `get_form` `create_form` `update_form` `set_form_status` `delete_form` `list_form_responses` `export_form_responses_csv` `get_form_install_status` |
+| 문의 거르기 | `list_conversations`의 `started_via`, `form_id` |
+| 이벤트 | `conversation.created`(`started_via`, `form_id`, `response_id`가 붙어요) `form.created` `form.updated` `form.status_changed` `form.deleted` |
+
 ## 메시지 보내기 API
 
 토큰으로 고객에게 답장을 보낼 수 있어요. 알림 웹훅을 받은 AI 서버가 이 API로 답하는 식으로 써요. 토큰에 **문의에 답장하기** 권한이 있어야 하고, 토큰을 만든 멤버의 사이트 범위 안의 문의에만 보낼 수 있어요.

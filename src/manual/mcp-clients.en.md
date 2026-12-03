@@ -29,6 +29,7 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 |---|---|
 | Conversations | `list_conversations` `get_conversation` `get_inbox_summary` `mark_conversation_read` `reply` `add_note` `upload_attachment` `set_typing` `set_status` `assign` |
 | Customers | `search_contacts` `get_contact` `update_contact` `list_merge_candidates` `merge_contacts` `delete_contact` `list_saved_searches` `save_search` `delete_search` |
+| Surveys | `list_forms` `get_form` `create_form` `update_form` `set_form_status` `delete_form` `list_form_responses` `export_form_responses_csv` `get_form_install_status` |
 | Workspace | `update_workspace` `set_workspace_logo` `set_workspace_theme` `set_workspace_intro` `set_workspace_contact_fields` `set_workspace_faq` `set_workspace_notify` `delete_workspace` |
 | Sites | `list_sites` `add_site` `delete_site` `update_site_info` `set_site_agent_display` `set_site_intro` `set_site_contact_fields` `set_site_faq` `set_site_theme` `set_site_notify` `set_site_override` `set_site_app_visibility` `set_site_origins` `set_site_page` `rotate_site_identity_secret` |
 | Members and permissions | `list_members` `list_invitations` `invite_member` `cancel_invitation` `set_member_status` `list_permission_groups` `save_permission_group` `delete_permission_group` `assign_member_groups` |
@@ -40,6 +41,8 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 | Import | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
 
 In `get_conversation`, `conversation.notify_declined_at` is when the customer chose "Maybe later" on the notification contact card. Choosing it also adds one `conversation.notify_declined` entry to `list_events`.
+
+Conversations started by a survey can be filtered with `started_via` and `form_id` in `list_conversations`. In the history (`list_events`) and webhook events, `conversation.created` carries `started_via`, `form_id`, and `response_id`, and the survey events are `form.created`, `form.updated`, `form.status_changed`, and `form.deleted`.
 
 To send a file, upload it first with `upload_attachment`, then add the returned path to `reply` or `add_note`. Up to 5 files per message, 10MB each.
 

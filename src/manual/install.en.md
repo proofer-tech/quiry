@@ -17,6 +17,10 @@ You can ask a coding AI such as Cursor, Claude Code, or Lovable to read `quiry.m
 
 > The widget does not appear if your site address is missing from the allowed domains. Check this first when you add a new site.
 
+## Add modules
+
+The install code carries the inquiry widget and the basic `Quiry` functions. For other features such as surveys, add one more line for the module right below the install code. How to add the survey module is in [Show a survey on your site](/docs/form-install).
+
 ## Add a site
 
 1. Open **Settings** and select **Add site** under **Sites** on the left.

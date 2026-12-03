@@ -28,4 +28,8 @@ Prompts for each builder and agent are in [Add a support chat with Cursor, Claud
 
 In an app that moves between pages, like Next.js, putting the install code in every route can make the widget appear twice. Put it once in the root layout. Call `Quiry.identify` again only when the member's info changes. To link signed-in members, see [Identify logged-in users in the support chat](/docs/identify-users).
 
+## Show a survey too
+
+To show a survey inside your site, add one survey module line right below the install code. The steps are in [Show a survey on your site](/docs/form-install). Add `Read quiry.me/docs/form-install and add the survey module too` to the prompt.
+
 Next is [Identify logged-in users in the support chat](/docs/identify-users).

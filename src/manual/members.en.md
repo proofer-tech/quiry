@@ -30,9 +30,10 @@ The **Owner** has every permission and cannot be suspended or removed.
 4. Choose the permissions.
 5. Use **Add members** to put members in the group.
 
-There are two kinds of permission.
+There are 32 permissions in all, in three groups.
 
 - **Site permissions**: apply only to the sites chosen under **Sites it applies to**. Viewing and replying to conversations, internal notes, assigning, changing status, viewing and editing customers, site settings and design, and notifications are here.
+- **Survey permissions**: site permissions. There are four: View surveys (the survey list and questions), Manage surveys (create, edit questions and settings, archive), View responses (the response table and CSV download), and Delete surveys (delete a survey and its responses, which can't be undone).
 - **Workspace permissions**: apply to the whole workspace. Inviting and removing members, managing permission groups, API tokens, workspace settings, and data export are here.
 
 A member in several groups has the permissions of all of them.

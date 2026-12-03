@@ -40,6 +40,16 @@ Look at the result and response under **Recent deliveries** on the webhook's edi
 
 Permission groups decide what you can do. Ask an admin to add you to a group with the permission you need. Admins change this in [Members and permission groups](/docs/members).
 
+## A survey won't open
+
+If a survey doesn't open on your site, look for a quiry message in the browser developer tools console.
+
+- Check that the survey module line is under the install code. Without it, calling `Quiry.form` doesn't open anything.
+- In the survey's **Share** window, check that the **survey module** is confirmed. If not, open your site once and click **Check again**.
+- A locked survey shows visitors that it isn't accepting responses now. Free includes 1 survey.
+
+The full steps are in [Show a survey on your site](/docs/form-install).
+
 ## If your problem is not here
 
 Tell us through the contact button at the bottom right of [quiry.me](https://quiry.me). quiry takes its own conversations through quiry.

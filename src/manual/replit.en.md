@@ -27,6 +27,10 @@ Add the quiry support chat to this app.
 
 If the button does not appear, first check that **Allowed domains** includes the address you opened. The rest is in [Troubleshooting](/docs/troubleshooting).
 
+## Show a survey too
+
+To show a survey inside your site, add one survey module line right below the install code. The steps are in [Show a survey on your site](/docs/form-install). Add `Read quiry.me/docs/form-install and add the survey module too` to the prompt.
+
 ## Identify signed-in members
 
 If your app has sign-in, you can link the signed-in member to a quiry customer. Create the signature on the server only. The prompt and the rules to give a coding AI are in [Identify logged-in users in the support chat](/docs/identify-users).
