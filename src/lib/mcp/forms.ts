@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db, must } from "../db";
 import { accountSiteIds, Forbidden } from "../site-scope";
 import { formOp } from "../form-ops";
-import { auditMcp, denied, err, json, mcpCtx, notFound, requireAnyKey, requireKey, T, tokOf, type Srv, type Tok } from "./guard";
+import { denied, err, json, mcpCtx, notFound, requireAnyKey, requireKey, T, tokOf, type Srv, type Tok } from "./guard";
 
 // 설문 도구. 한도(form_limit), 잠김(form_closed:locked), 검증은 콘솔과 같은 formOp(form-ops.ts)를 부른다.
 const READ = ["form.read", "form.manage"];
@@ -28,16 +28,14 @@ async function readable(t: Tok, id: string): Promise<FormRow | null> {
   return ids.includes(f.widget_id) ? f : null;
 }
 
-async function run(t: Tok, key: string, op: string, body: Record<string, unknown>, audit?: [string, string]) {
+async function run(t: Tok, key: string, op: string, body: Record<string, unknown>) { // 감사 기록(form.* 이벤트)은 formOp 가 via: mcp 와 함께 남긴다
   const no = requireKey(t, key);
   if (no) return no;
   let r;
-  try { r = await formOp(await mcpCtx(t), op, body); } catch (e) { if (e instanceof Forbidden) return denied(e.key); throw e; }
+  try { r = await formOp(await mcpCtx(t), op, { ...body, _meta: { via: "mcp", token_id: t.tokenId } }); } catch (e) { if (e instanceof Forbidden) return denied(e.key); throw e; }
   if (!r) return err("unsupported");
   if (r.status === 404) return notFound();
   if (r.status !== 200) return err(JSON.stringify(r.body));
-  const id = String(body.form_id ?? (r.body as { form_id?: string }).form_id);
-  if (audit) await auditMcp(t, audit[0], "form", id, { form_id: id, ...(audit[1] ? { status: audit[1] } : {}) });
   return { ok: r.body as Record<string, unknown> };
 }
 
@@ -67,7 +65,7 @@ export function registerForms(server: Srv) {
   });
 
   reg("create_form", { site_id: z.string().uuid(), title: z.string().optional() }, async (a: { site_id: string; title?: string }, ctx: unknown) => {
-    const out = await run(tokOf(ctx), "form.manage", "form-create", a, ["form.created", ""]);
+    const out = await run(tokOf(ctx), "form.manage", "form-create", a);
     return "ok" in out ? json(out.ok) : out;
   });
 
@@ -95,7 +93,6 @@ export function registerForms(server: Srv) {
       if (!("ok" in out)) return out;
       last = { ...last, ...out.ok };
     }
-    await auditMcp(t, "form.updated", "form", a.form_id, { form_id: a.form_id, ops: steps.map(([o]) => o) });
     return json(last);
   });
 
@@ -103,12 +100,12 @@ export function registerForms(server: Srv) {
     const t = tokOf(ctx);
     const no = requireKey(t, "form.manage");
     if (no) return no;
-    const out = await run(t, "form.manage", "form-status", a, ["form.status_changed", a.status]);
+    const out = await run(t, "form.manage", "form-status", a);
     return "ok" in out ? json(out.ok) : out;
   });
 
   reg("delete_form", { form_id: z.string().uuid() }, async (a: { form_id: string }, ctx: unknown) => {
-    const out = await run(tokOf(ctx), "form.delete", "form-delete", a, ["form.deleted", ""]);
+    const out = await run(tokOf(ctx), "form.delete", "form-delete", a);
     return "ok" in out ? json(out.ok) : out;
   });
 }

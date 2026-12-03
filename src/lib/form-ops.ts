@@ -3,6 +3,11 @@ import { assertCanSite } from "./site-scope";
 import type { ConsoleCtx } from "./console-auth";
 import { db, must, rpc } from "./db";
 
+// 설문 변경 이벤트(form.created, form.updated, form.status_changed, form.deleted). 콘솔과 MCP 가 같은 곳에서 낸다. MCP 는 b._meta 로 via, token_id 를 싣는다.
+export async function formEvent(ctx: ConsoleCtx, type: string, formId: string, payload: Record<string, unknown> = {}, meta: Record<string, unknown> = {}) {
+  await rpc("emit_event", { p_ws: ctx.workspace.id, p_type: type, p_agg_type: "form", p_agg_id: formId, p_actor: { type: "operator", id: ctx.account.id }, p_payload: { form_id: formId, ...payload, visibility: "internal", ...meta } });
+}
+
 // 설문 편집 op(콘솔 route 가 넘긴다). 워크스페이스 범위(설문 조회에 workspace_id)와 사이트 범위(form.manage, form.delete)를 모두 확인한다.
 export type FormOpResult = { status: number; body: unknown };
 export const KINDS = ["name", "email", "phone", "short_text", "long_text", "single_choice", "multi_choice"] as const;
@@ -10,6 +15,18 @@ const uuid = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/.test(v)
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 
 export async function formOp(ctx: ConsoleCtx, op: string, b: Record<string, unknown>): Promise<FormOpResult | null> {
+  const r = await formOpRun(ctx, op, b);
+  if (r && r.status === 200) {
+    const meta = (b._meta ?? {}) as Record<string, unknown>;
+    const id = String(b.form_id ?? (r.body as { form_id?: string }).form_id);
+    const ev = op === "form-create" ? ["form.created", {}] : op === "form-delete" ? ["form.deleted", {}] : op === "form-archive" ? ["form.status_changed", { status: "archived" }]
+      : op === "form-status" ? ["form.status_changed", { status: (r.body as { status: string }).status }] : ["form.updated", { change: op.slice(5) }];
+    await formEvent(ctx, ev[0] as string, id, ev[1] as Record<string, unknown>, meta);
+  }
+  return r;
+}
+
+async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>): Promise<FormOpResult | null> {
   if (op === "form-create") { // 새 설문: 질문 없는 비공개 설문. Free 한도는 DB 트리거(form_limit)가 거절한다
     const site = uuid(b.site_id);
     if (!site) return { status: 400, body: { error: "bad_request" } };

@@ -107,6 +107,8 @@ assert.match((await call("u1", "create_form", { site_id: S1 })).content[0].text,
 const types = events.map((e) => e.p_type);
 for (const t of ["form.created", "form.updated", "form.status_changed", "form.deleted"]) assert.ok(types.includes(t), t);
 assert.equal(types.filter((t) => t === "form.status_changed").length, 3);
+for (const t of ["form.created", "form.deleted"]) assert.equal(types.filter((x) => x === t).length, 1, t + " 한 번");
+assert.equal(types.filter((t) => t === "form.updated").length, 3, "수정 op 마다 한 번(질문 저장, 설정, 접근)");
 assert.ok(events.every((e) => e.p_payload.via === "mcp"));
 console.log("test-mcp-form ok");
 srv.close();

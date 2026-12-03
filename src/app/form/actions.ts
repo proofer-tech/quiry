@@ -5,6 +5,7 @@ import { currentUser, requireAccount } from "@/lib/console-auth";
 import { assertCanSite } from "@/lib/site-scope";
 import { db, must } from "@/lib/db";
 import { formSites } from "@/lib/forms-data";
+import { formEvent } from "@/lib/form-ops";
 
 // 설문 쓰기. 로그인과 워크스페이스 멤버, 설문 관리 권한(form.manage)은 서버가 다시 확인한다(화면에서 막는 것은 안내일 뿐이다).
 async function siteCtx(ws: string, siteKey: string) {
@@ -21,6 +22,7 @@ export async function createForm(ws: string, siteKey: string) {
   const { ctx, site } = await siteCtx(ws, siteKey);
   const r = await db().from("forms").insert({ workspace_id: ctx.workspace.id, widget_id: site.id, title: "새 설문", status: "closed" }).select("id").single();
   if (r.error) redirect(`/${ws}/${siteKey}?error=${/form_limit/.test(r.error.message) ? "limit" : "fail"}`);
+  await formEvent(ctx, "form.created", r.data.id);
   redirect(`/${ws}/f/${r.data.id}`);
 }
 
@@ -29,6 +31,7 @@ export async function archiveForm(ws: string, siteKey: string, id: string) {
   const { ctx, site } = await siteCtx(ws, siteKey);
   must(await db().from("forms").update({ status: "archived", archived_at: new Date().toISOString(), archived_by: ctx.account.id })
     .eq("id", id).eq("workspace_id", ctx.workspace.id).eq("widget_id", site.id).neq("status", "archived").select("id"));
+  await formEvent(ctx, "form.status_changed", id, { status: "archived" });
   revalidatePath(`/${ws}/${siteKey}`);
 }
 
@@ -37,5 +40,6 @@ export async function unarchiveForm(ws: string, siteKey: string, id: string) {
   const { ctx, site } = await siteCtx(ws, siteKey);
   must(await db().from("forms").update({ status: "closed", archived_at: null, archived_by: null })
     .eq("id", id).eq("workspace_id", ctx.workspace.id).eq("widget_id", site.id).eq("status", "archived").select("id"));
+  await formEvent(ctx, "form.status_changed", id, { status: "closed" });
   revalidatePath(`/${ws}/${siteKey}`);
 }

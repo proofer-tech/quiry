@@ -20,6 +20,7 @@ create function account_has_site_permission(a uuid, w uuid, s uuid, k text[]) re
 \i supabase/migrations/20261204020000_form_submit.sql
 \i supabase/migrations/20261204030000_form_verify.sql
 \i supabase/migrations/20261204040000_form_save.sql
+\i supabase/migrations/20261204060000_conversation_opened_form.sql
 
 do $$ declare w uuid; s uuid; c uuid; d uuid; f uuid; r jsonb; n int; begin
   insert into workspaces default values returning id into w;
@@ -34,6 +35,11 @@ do $$ declare w uuid; s uuid; c uuid; d uuid; f uuid; r jsonb; n int; begin
   assert (select count(*) from conversations where id = (r->>'conversation_id')::uuid and form_id = f) = 1, '응답이 가리키는 대화';
   assert (select count(*) from events where type = 'conversation.opened' and payload->>'form_id' = f::text) = 1, '새 문의 이벤트 1건';
   assert (select count(*) from events where type = 'message.created' and payload->>'form_id' = f::text) = 1, '메시지 이벤트(알림 대상 아님, 같은 대화로 묶임)';
+  assert (select payload->>'started_via' from events where type = 'conversation.opened' and payload->>'form_id' = f::text) = 'form', 'started_via=form';
+  assert (select payload->>'response_id' from events where type = 'conversation.opened' and payload->>'form_id' = f::text) = (select id::text from form_responses where form_id = f), 'response_id';
+  -- 일반 채팅: 기존 필드 그대로, started_via=chat, form_id 와 response_id 는 null
+  perform emit_event(w, 'conversation.opened', 'conversation', gen_random_uuid(), '{}', '{"conversation_id":"x","contact_id":"y","widget_id":"z"}');
+  assert (select payload->>'started_via' = 'chat' and payload->'form_id' = 'null'::jsonb and payload->'response_id' = 'null'::jsonb and payload->>'widget_id' = 'z' from events where type = 'conversation.opened' and payload->>'conversation_id' = 'x'), '채팅 payload';
   assert (select contact_id from form_responses where form_id = f) is null, '확인 안 된 응답은 고객 연결 없음';
   assert (select contact_id from conversations where form_id = f) = c, '대화는 기기의 고객';
 
