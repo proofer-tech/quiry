@@ -733,6 +733,14 @@
       "x": 6080,
       "y": 1600
     },
+    "FormResponsesDetail.dc.html": {
+      "h": 900,
+      "page": "form",
+      "title": "quiry 폼 응답: 한 줄 누르면 오른쪽에 응답 전체 (잘린 답변 보기, 이전/다음, 대화 보기)",
+      "w": 1440,
+      "x": 12160,
+      "y": 1600
+    },
     "FormResponsesFilter.dc.html": {
       "h": 900,
       "page": "form",
@@ -2332,7 +2340,8 @@
     "ManualChapterForm.dc.html",
     "ManualChapterFormResp.dc.html",
     "ConsoleInboxFormIntro.dc.html",
-    "ShareOgForm.dc.html"
+    "ShareOgForm.dc.html",
+    "FormResponsesDetail.dc.html"
   ],
   "pages": [
     {
