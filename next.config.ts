@@ -28,6 +28,8 @@ const config: NextConfig = {
       { source: "/", destination: "/form" },
       { source: "/f/:id", destination: "/form/f/:id" },
       { source: `/:ws(${skip})/f/:id`, destination: "/form/:ws/f/:id" },
+      { source: `/:ws(${skip})/f/:id/:tab(responses|settings)`, destination: "/form/:ws/f/:id/:tab" },
+      { source: `/:ws(${skip})/f/:id/responses/csv`, destination: "/form/:ws/f/:id/responses/csv" },
       { source: `/:ws(${skip})/:site/archive`, destination: "/form/:ws/:site/archive" },
       { source: `/:ws(${skip})/:site`, destination: "/form/:ws/:site" },
       { source: `/:ws(${skip})`, destination: "/form/:ws" },
