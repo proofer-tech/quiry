@@ -21,7 +21,7 @@ export async function formOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
   if (r && r.status === 200) {
     const meta = (b._meta ?? {}) as Record<string, unknown>;
     const id = String(b.form_id ?? (r.body as { form_id?: string }).form_id);
-    const ev = op === "form-create" ? ["form.created", {}] : op === "form-delete" ? ["form.deleted", {}] : op === "form-archive" ? ["form.status_changed", { status: "archived" }]
+    const ev = op === "form-create" ? ["form.created", {}] : op === "form-import" ? ["form.created", { via: "import" }] : op === "form-delete" ? ["form.deleted", {}] : op === "form-archive" ? ["form.status_changed", { status: "archived" }]
       : op === "form-status" ? ["form.status_changed", { status: (r.body as { status: string }).status }] : ["form.updated", { change: op.slice(5) }];
     await formEvent(ctx, ev[0] as string, id, { ...(ev[1] as Record<string, unknown>), ...(pre ? { form_name: pre.title, site_id: pre.widget_id } : {}) }, meta);
   }
@@ -38,6 +38,21 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
     const r = await db().from("forms").insert({ workspace_id: ctx.workspace.id, widget_id: site, title: str(b.title, 100).trim() || "새 설문", status: "closed" }).select("id").single();
     if (r.error) { if (/form_limit/.test(r.error.message)) return { status: 403, body: { error: "form_limit" } }; throw new Error(r.error.message); }
     return { status: 200, body: { ok: true, form_id: r.data.id } };
+  }
+  if (op === "form-import") { // 계획(readQuestionPlan 결과)으로 비공개 설문과 질문을 한 트랜잭션에 만든다. 되돌리기는 없다(설문을 지운다)
+    const site = uuid(b.site_id);
+    if (!site || !Array.isArray(b.questions)) return { status: 400, body: { error: "bad_request" } };
+    const w = must(await db().from("widgets").select("id").eq("id", site).eq("workspace_id", ctx.workspace.id).maybeSingle());
+    if (!w) return { status: 404, body: { error: "not_found" } };
+    await assertCanSite(ctx, "form.manage", site);
+    try {
+      const r = await rpc<{ form_id: string; count: number }>("cmd_form_import", { p_ws: ctx.workspace.id, p_site: site, p_title: str(b.title, 60), p_questions: b.questions });
+      return { status: 200, body: { ok: true, ...r } };
+    } catch (e) {
+      const m = /(form_limit|duplicate_key|invalid_key|invalid_title|too_many_questions):?([^\s]*)/.exec((e as Error).message);
+      if (m) return { status: m[1] === "form_limit" ? 403 : 400, body: { error: m[1], ...(m[2] ? { key: m[2] } : {}) } };
+      throw e;
+    }
   }
   if (op !== "form-save" && op !== "form-settings" && op !== "form-access" && op !== "form-archive" && op !== "form-delete" && op !== "form-status") return null;
   const id = uuid(b.form_id);
