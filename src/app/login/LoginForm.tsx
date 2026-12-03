@@ -20,7 +20,6 @@ export default function LoginForm({ url, pk, next, locale, failed, legal }: { ur
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [err, setErr] = useState<string | null>(failed ? t("console.login.failed") : null);
   const [wait, setWait] = useState(0);
-  const sb = browserSupabase(url, pk);
   const redirectTo = () => `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
 
   useTimeout(() => setWait(wait - 1), wait > 0 ? 1000 : null, [wait]);
@@ -32,7 +31,7 @@ export default function LoginForm({ url, pk, next, locale, failed, legal }: { ur
     const again = state === "sent";
     again ? setResending(true) : setState("sending");
     setErr(null);
-    const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirectTo(), shouldCreateUser: true } });
+    const { error } = await browserSupabase(url, pk).auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: redirectTo(), shouldCreateUser: true } });
     setResending(false);
     if (error) {
       const m = error.message.toLowerCase();
@@ -46,7 +45,7 @@ export default function LoginForm({ url, pk, next, locale, failed, legal }: { ur
 
   async function google() {
     setErr(null);
-    const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } });
+    const { error } = await browserSupabase(url, pk).auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } });
     if (error) setErr(t("console.login.googleFailed"));
   }
 
