@@ -15,6 +15,7 @@ import { draftAttachments, readBody, signForConversation, storeAttachments } fro
 import { issueHandoff } from "@/lib/customer";
 import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { normIdentity } from "@/lib/identity";
+import { submitForm } from "@/lib/form-submit";
 import { checkFields, contactFields } from "@/lib/contact-fields";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
@@ -85,6 +86,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
     const { b, files: upFiles } = await readBody(req);
 
     switch (op) {
+      // 설문 제출: 응답 저장, 받은 문의 대화 생성(시작점 = 설문 id), 새 문의 알림
+      case "form-submit":
+        return Response.json(await submitForm(v, req, b));
       // 입력 중 신호: 내 대화에서만, 운영자 채널로 상태만 보낸다
       case "typing": {
         const cv = str(b.conversation_id, 40);

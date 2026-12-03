@@ -1,0 +1,81 @@
+// 설문 제출 경로 시험(DB 불필요, PostgREST 를 가짜로 바꾼다). DB 쪽은 scripts/test-form-submit.sql.
+// 실행: NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-form-submit.ts
+import assert from "node:assert/strict";
+process.env.SUPABASE_URL = "http://fake.local"; process.env.SUPABASE_SECRET_KEY = "x";
+
+type Q = { key: string; kind: string; label: string; required: boolean; hidden: boolean; options: unknown; position: number };
+const state = {
+  form: { id: "11111111-1111-1111-1111-111111111111", workspace_id: "w1", widget_id: "s1", title: "문의", status: "open", submit_by: "anyone", notify_mode: "site", notify_config: {} as { enabled?: boolean } },
+  questions: [
+    { key: "name", kind: "name", label: "이름", required: true, hidden: false, options: [], position: 0 },
+    { key: "email", kind: "email", label: "이메일", required: true, hidden: false, options: [], position: 1 },
+    { key: "plan", kind: "single_choice", label: "플랜", required: false, hidden: false, options: ["a", "b"], position: 2 },
+    { key: "src", kind: "short_text", label: "유입", required: false, hidden: true, options: [], position: 3 },
+  ] as Q[],
+  external: null as string | null, verifiedIdentity: null as null | { kind: string; value: string },
+  recent: 0, rpcCalls: [] as Record<string, unknown>[], urls: [] as string[],
+};
+const json = (b: unknown, h: Record<string, string> = {}) => new Response(JSON.stringify(b), { status: 200, headers: { "content-type": "application/json", ...h } });
+globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
+  const url = String(u); state.urls.push(url);
+  if (url.includes("/rpc/cmd_form_submit")) { state.rpcCalls.push(JSON.parse(String(init?.body))); return json({ response_id: "r1", conversation_id: "c1" }); }
+  if (url.includes("/form_responses")) return new Response(null, { status: 200, headers: { "content-range": `*/${state.recent}` } });
+  if (url.includes("/form_questions")) return json(state.questions);
+  if (url.includes("/forms")) return json(state.form);
+  if (url.includes("/contact_identities")) return json(state.verifiedIdentity ? [state.verifiedIdentity] : []);
+  if (url.includes("/contacts")) return json({ external_id: state.external });
+  if (url.includes("/workspaces")) return json({ id: "w1", slug: "a", name: "A", settings: {}, locked_at: "2026-01-01T00:00:00Z" });
+  return json(null);
+}) as typeof fetch;
+
+const { submitForm, validateAnswers, closedReason, composeBody } = await import("../src/lib/form-submit");
+const { onOperatorEvent } = await import("../src/lib/notify/operator");
+const v = { workspace: { id: "w1" }, widget: {}, deviceId: "d1", contactId: "k1" } as never;
+const req = (ip = "1.1.1.1") => new Request("http://x/api/widget/form-submit", { headers: { "x-forwarded-for": ip } });
+const body = (o: Record<string, unknown> = {}) => ({ form_id: state.form.id, values: { name: "하나", email: "a@b.co", src: "ad-1" }, ...o });
+const status = async (p: Promise<unknown>) => { try { await p; return 200; } catch (e) { return (e as { status: number }).status; } };
+const reset = () => { state.rpcCalls.length = 0; state.recent = 0; state.form.status = "open"; state.form.submit_by = "anyone"; state.external = null; state.verifiedIdentity = null; };
+
+// 검증
+assert.deepEqual(validateAnswers(state.questions, { name: "하나", email: "a@b.co", src: "x", extra: "버림" }), { name: "하나", email: "a@b.co", src: "x" });
+assert.throws(() => validateAnswers(state.questions, { email: "a@b.co" }), /invalid_answer:name/, "필수 누락");
+assert.throws(() => validateAnswers(state.questions, { name: "n", email: "nope" }), /invalid_answer:email/, "이메일 형식");
+assert.throws(() => validateAnswers(state.questions, { name: "n", email: "a@b.co", plan: "z" }), /invalid_answer:plan/, "선택지 밖");
+assert.deepEqual(validateAnswers([{ ...state.questions[0], key: "tel", kind: "phone", required: false }], { tel: "010-1234-5678" }), { tel: "010-1234-5678" });
+assert.throws(() => validateAnswers([{ ...state.questions[0], key: "tel", kind: "phone" }], { tel: "12" }), /invalid_answer:tel/, "전화 형식");
+// 숨긴 질문은 필수여도 값을 그대로 저장하고 없어도 막지 않는다
+assert.deepEqual(validateAnswers([{ ...state.questions[3], required: true }], { src: "그대로 <b>" }), { src: "그대로 <b>" });
+assert.deepEqual(validateAnswers([{ ...state.questions[3], required: true }], {}), {});
+assert.equal(composeBody(state.questions, { name: "하나", src: "x" }, "문의"), "이름: 하나", "숨긴 질문은 본문에 안 넣는다");
+assert.equal(closedReason({ status: "locked", submit_by: "anyone" }, true), "locked");
+assert.equal(closedReason({ status: "open", submit_by: "verified" }, false), "verified");
+assert.equal(closedReason({ status: "open", submit_by: "private" }, true), "private");
+
+// 정상 제출: rpc 한 번. 확인 안 된 이메일은 고객 연결 없음
+reset(); assert.equal((await submitForm(v, req(), body()) as { ok: boolean }).ok, true);
+assert.equal(state.rpcCalls.length, 1); assert.equal(state.rpcCalls[0].p_verified, false, "확인 안 된 이메일은 합치지 않는다");
+assert.equal(state.rpcCalls[0].p_form, state.form.id);
+// 회원 ID 로 확인된 제출
+reset(); state.external = "user-9"; await submitForm(v, req(), body()); assert.equal(state.rpcCalls[0].p_verified, true);
+// 인증한 연락처와 같은 이메일
+reset(); state.verifiedIdentity = { kind: "email", value: "a@b.co" }; await submitForm(v, req(), body()); assert.equal(state.rpcCalls[0].p_verified, true);
+reset(); state.verifiedIdentity = { kind: "email", value: "other@b.co" }; await submitForm(v, req(), body()); assert.equal(state.rpcCalls[0].p_verified, false);
+// 함정 칸: 200, 저장 안 함
+reset(); assert.deepEqual(await submitForm(v, req(), body({ website: "http://spam" })), { ok: true }); assert.equal(state.rpcCalls.length, 0);
+// 횟수 제한: 429
+reset(); state.recent = 5; assert.equal(await status(submitForm(v, req(), body())), 429); assert.equal(state.rpcCalls.length, 0);
+// 잠김, 보관됨, 비공개, 확인 필요
+for (const st of ["locked", "archived"]) { reset(); state.form.status = st; assert.equal(await status(submitForm(v, req(), body())), 403, st); assert.equal(state.rpcCalls.length, 0, st); }
+reset(); state.form.submit_by = "private"; assert.equal(await status(submitForm(v, req(), body())), 403);
+reset(); state.form.submit_by = "verified"; assert.equal(await status(submitForm(v, req(), body())), 403); state.external = "u"; assert.equal(await status(submitForm(v, req(), body())), 200);
+// 다른 워크스페이스 설문은 없는 설문과 같다
+reset(); state.form = { ...state.form, id: "zz" }; assert.equal(await status(submitForm(v, req(), { ...body(), form_id: "zz" })), 404); state.form.id = "11111111-1111-1111-1111-111111111111";
+
+// 알림: 설문 '이 설문만 따로' 끔이면 무시, '사이트와 같게'면 사이트와 워크스페이스 판정으로 넘어간다
+const ev = { id: 1, workspace_id: "w1", type: "conversation.opened", aggregate_type: "conversation", aggregate_id: "c1", actor: {}, payload: { conversation_id: "c1", form_id: state.form.id }, created_at: "" };
+const wsCalls = () => state.urls.filter((x) => x.includes("/workspaces")).length;
+reset(); state.form.notify_mode = "custom"; state.form.notify_config = { enabled: false };
+let n0 = wsCalls(); assert.equal((await onOperatorEvent(ev as never)).result, "ignored"); assert.equal(wsCalls(), n0, "끈 설문은 사이트 판정까지 가지 않는다");
+state.form.notify_mode = "site"; n0 = wsCalls(); await onOperatorEvent(ev as never); assert.equal(wsCalls(), n0 + 1, "사이트와 같게면 사이트 설정으로 넘어간다");
+state.form.notify_mode = "custom"; state.form.notify_config = { enabled: true }; n0 = wsCalls(); await onOperatorEvent(ev as never); assert.equal(wsCalls(), n0 + 1, "따로 켬이면 보낸다");
+console.log("form-submit ok");

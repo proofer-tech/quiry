@@ -1,0 +1,50 @@
+-- cmd_form_submit 시험. 기초 테이블 뼈대를 임시 DB 에 만들고 마이그레이션 forms, form_submit 을 적용해 돌린다.
+-- 실행: sh scripts/test-form-submit.sh   (임시 postgres 를 띄워 끝나면 지운다)
+\set ON_ERROR_STOP on
+create extension if not exists pgcrypto;
+create role authenticated; create role anon; create role service_role;
+create schema auth; create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
+create table workspaces (id uuid primary key default gen_random_uuid());
+create table widgets (id uuid primary key default gen_random_uuid(), workspace_id uuid);
+create table contacts (id uuid primary key default gen_random_uuid(), workspace_id uuid, last_seen_at timestamptz);
+create table devices (id uuid primary key default gen_random_uuid(), workspace_id uuid, contact_id uuid, last_active_at timestamptz);
+create table conversations (id uuid primary key default gen_random_uuid(), workspace_id uuid, widget_id uuid, contact_id uuid, page_url text,
+  last_message_at timestamptz, last_message_preview text, last_message_sender text, operator_unread_count int default 0, contact_unread_count int default 0,
+  contact_last_read_at timestamptz, status text default 'open');
+create table messages (id uuid primary key default gen_random_uuid(), workspace_id uuid, conversation_id uuid, sender_type text, sender_contact_id uuid, body text, created_at timestamptz default now());
+create table events (id bigserial primary key, workspace_id uuid, type text, aggregate_id uuid, payload jsonb);
+create function preview(t text) returns text language sql as $$ select left(t, 80) $$;
+create function emit_event(ws uuid, t text, at text, aid uuid, actor jsonb, p jsonb) returns void language sql as $$ insert into events (workspace_id, type, aggregate_id, payload) values (ws, t, aid, p) $$;
+create function account_has_site_permission(a uuid, w uuid, s uuid, k text[]) returns boolean language sql as $$ select true $$;
+\i supabase/migrations/20261204010000_forms.sql
+\i supabase/migrations/20261204020000_form_submit.sql
+
+do $$ declare w uuid; s uuid; c uuid; d uuid; f uuid; r jsonb; n int; begin
+  insert into workspaces default values returning id into w;
+  insert into widgets (workspace_id) values (w) returning id into s;
+  insert into contacts (workspace_id) values (w) returning id into c;
+  insert into devices (workspace_id, contact_id) values (w, c) returning id into d;
+  insert into forms (workspace_id, widget_id, title) values (w, s, '문의') returning id into f;
+
+  r := cmd_form_submit(d, f, '{"name":"하나"}', '이름: 하나', 'https://x/', false, 'iphash');
+  assert (select count(*) from form_responses where form_id = f) = 1, '응답 1행';
+  assert (select count(*) from conversations where form_id = f) = 1, '대화 1개, 시작점 = 설문 id';
+  assert (select count(*) from conversations where id = (r->>'conversation_id')::uuid and form_id = f) = 1, '응답이 가리키는 대화';
+  assert (select count(*) from events where type = 'conversation.opened' and payload->>'form_id' = f::text) = 1, '새 문의 이벤트 1건';
+  assert (select count(*) from events where type = 'message.created' and payload->>'form_id' = f::text) = 1, '메시지 이벤트(알림 대상 아님, 같은 대화로 묶임)';
+  assert (select contact_id from form_responses where form_id = f) is null, '확인 안 된 응답은 고객 연결 없음';
+  assert (select contact_id from conversations where form_id = f) = c, '대화는 기기의 고객';
+
+  r := cmd_form_submit(d, f, '{}', '', null, true, null);
+  assert (select count(*) from form_responses where form_id = f and contact_id = c and contact_verified) = 1, '확인된 제출은 그 고객에 잇는다';
+
+  update forms set status = 'locked' where id = f;
+  begin perform cmd_form_submit(d, f, '{}', 'x', null, false, null); assert false, '잠김은 거부';
+  exception when others then assert sqlerrm = 'form_closed:locked', sqlerrm; end;
+  update forms set status = 'archived' where id = f;
+  begin perform cmd_form_submit(d, f, '{}', 'x', null, false, null); assert false, '보관됨은 거부';
+  exception when others then assert sqlerrm = 'form_closed:archived', sqlerrm; end;
+  assert (select count(*) from form_responses where form_id = f) = 2, '거부된 제출은 응답 행이 안 생긴다';
+  assert (select count(*) from conversations where form_id = f) = 2, '대화도 안 생긴다';
+  raise notice 'form-submit sql ok';
+end $$;

@@ -20,6 +20,11 @@ export async function onOperatorEvent(e: EventRow, deps: Deps = defaultDeps) {
   if (!isOperatorTrigger(e)) return { result: "ignored" as const };
   if (e.payload.imported === true) return { result: "ignored" as const }; // 가져온 대화와 메시지는 알리지 않는다(데이터 가져오기)
   const convId = String(e.payload.conversation_id ?? e.aggregate_id);
+  // 설문으로 들어온 문의: 설문이 '이 설문만 따로'로 알림을 껐으면 보내지 않는다('사이트와 같게'면 아래 사이트, 워크스페이스 설정을 따른다)
+  if (typeof e.payload.form_id === "string") {
+    const f = must(await db().from("forms").select("notify_mode,notify_config").eq("id", e.payload.form_id).maybeSingle()) as { notify_mode: string; notify_config: { enabled?: boolean } } | null;
+    if (f?.notify_mode === "custom" && f.notify_config?.enabled === false) return { result: "ignored" as const };
+  }
   const ws = await loadWorkspace(e.workspace_id);
   if (ws.locked_at) return { result: "ignored" as const }; // 잠긴 워크스페이스(Free 1개만 남김)는 알림 메일, 푸시, 웹훅을 보내지 않는다
   const cw = must(await db().from("conversations").select("widget_id").eq("id", convId).maybeSingle()) as { widget_id: string | null } | null;
