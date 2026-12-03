@@ -226,7 +226,7 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | ConsoleInboxForm | quiry.me 받은 문의: 설문으로 시작한 대화(목록 표시, 설문 카드 미리 보기 4개) | src/app/console/[ws]/inbox | /console/:ws/inbox |
 | ConsoleInboxFormLong | 받은 문의: 질문이 많은 설문(미리 보기만, 전체는 응답에서) | 같음 | 같음 |
 | ConsoleInboxFormIntro | quiry.me 콘솔 첫 안내: 레일의 청록 'quiry 폼으로 가기' 아이콘을 가리키는 말풍선 'quiry 폼에서 설문도 받을 수 있어요'(알겠어요 / quiry 폼 둘러보기). 계정마다 한 번, 설문 보기 권한 없는 멤버와 휴대폰 폭에는 안 띄움 | src/app/console/[ws]/inbox | /console/:ws/inbox |
-| FormLanding | form.quiry.me 랜딩(quiry.me 랜딩 톤, 청록, 끈 로고 'form', 히어로 '응답은 쌓이는데 / 연락은 늦어지고 있나요?', 시그니처 '답변이 대화로' 데모(그림 속 설문 카드는 FormPopup, 대화 카드는 ConsoleInboxForm 모양 그대로), 한 가닥 실과 리본, FAQ 에 Tally 비교, 맨 끝 바닥 위에 'quiry 패밀리' 두 서비스 로고 카드) | 새로 만듦 | form.quiry.me |
+| FormLanding | form.quiry.me 랜딩(quiry.me 랜딩 톤, 청록, 끈 로고 'form', 히어로 '응답은 쌓이는데 / 연락은 늦어지고 있나요?', 시그니처 '답변이 대화로' 데모(그림 속 설문 카드는 FormPopup, 대화 카드는 ConsoleInboxForm 모양 그대로), 위에서 아래로 한 이야기: 설문에 답변이 들어오면(누가 보냈는지 확인, 답변 아래에서 답장, 표와 CSV) -> 시트와 메일로 받던 때는(큰 글자 4줄, '설문은 사이트 안에서 받으세요') -> 설치는 코딩 AI에게 -> 요금 -> 끝 띠 '다음 답변부터는 늦지 않게 답장하세요'. 문구는 noslop 검토를 거침(숫자로 가리키는 말, 은유 없이), 한 가닥 실과 리본, FAQ 에 Tally 비교, 맨 끝 바닥 위에 'quiry 패밀리' 두 서비스 로고 카드) | 새로 만듦 | form.quiry.me |
 | FormLandingMotion | 랜딩 인터랙션과 모션 가이드(화면 아님) | FormLanding 과 같음 | |
 | TallyMigrate | Tally 사용자를 데려오는 마케팅 페이지. 'Tally 쓰고 계세요?'(Tally 로고를 어퍼스트로피처럼, Tally 이름은 여기 한 번만) → 바로 옮겨 와요(세 단계, 가져온 모습) → 그런데 더 좋은 것도 있어요(큰 글자 띠 4줄, '이제 한곳에서 끝나요', 한계 한 줄) → 반론 FAQ → 끝 띠. form 랜딩 브랜드 문법(실, 매듭, 스티커, 말풍선, 리본) 그대로 | 새로 만듦 | form.quiry.me/tally |
 
