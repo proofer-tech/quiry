@@ -13,7 +13,7 @@ Open a survey and click the **Responses** tab. Each row is one response, and eac
 ## Search and filter
 
 - **Search responses** looks through every answer.
-- Click **Filter** to add criteria. You can filter by the same conversation status as the inbox (Open, On hold, Closed) and reply (Needs reply, Replied), plus question, quiry customer, and submitted date. To see only responses you haven't answered yet, pick **Needs reply** under reply.
+- Click **Filter** to add criteria. You can filter by the same conversation status as the inbox (Open, Snoozed, Closed) and reply (Needs reply, Replied), plus question, quiry customer, and submitted date. To see only responses you haven't answered yet, pick **Needs reply** under reply.
 - For choice questions, you see the response count for each option and pick from them. For text questions, you enter a condition such as Contains or Equals, and a value.
 - For submitted date, use a quick pick such as Today or Last 7 days, or click a start and end date on the calendar.
 - Added filters stay above the table as chips. Click a chip to edit it, and click × to remove it.
