@@ -10,6 +10,7 @@ import { HttpError, type Visitor } from "./widget";
 export type FormRow = {
   id: string; workspace_id: string; widget_id: string; title: string; status: string; submit_by: string;
   notify_mode: string; notify_config: { enabled?: boolean };
+  verify_contact: boolean; one_per_person: boolean; allow_draft: boolean;
 };
 export type QuestionRow = { key: string; kind: string; label: string; required: boolean; hidden: boolean; options: unknown };
 
@@ -81,12 +82,56 @@ const ipHash = (req: Request) => {
   return ip ? createHash("sha256").update(`form-ip:${ip}`).digest("hex").slice(0, 32) : null;
 };
 
-export async function submitForm(v: Visitor, req: Request, b: Record<string, unknown>) {
+const FORM_COLS = "id,workspace_id,widget_id,title,status,submit_by,notify_mode,notify_config,verify_contact,one_per_person,allow_draft";
+
+// 연락처 인증: 기존 verify-start/verify(6자리 코드, 10분, 5회)로 인증한 이메일이나 전화가 이 고객에 있으면 확인된 것이다.
+// 인증하면 고객이 합쳐지므로 인증 연락처 하나 = contact_id 하나이고, 한 사람당 하나와 임시저장이 이 키를 쓴다.
+async function hasVerifiedContact(v: Visitor) {
+  const r = must(await db().from("contact_identities").select("kind").eq("contact_id", v.contactId).not("verified_at", "is", null).limit(1)) as unknown[];
+  return r.length > 0;
+}
+const needsContact = (f: Pick<FormRow, "verify_contact" | "one_per_person">) => f.verify_contact || f.one_per_person; // 한 사람은 인증 연락처로만 가를 수 있다
+
+async function loadForm(v: Visitor, b: Record<string, unknown>) {
   const id = typeof b.form_id === "string" ? b.form_id : "";
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(404, "form_not_found");
-  const f = must(await db().from("forms").select("id,workspace_id,widget_id,title,status,submit_by,notify_mode,notify_config")
-    .eq("id", id).eq("workspace_id", v.workspace.id).maybeSingle()) as FormRow | null;
+  const f = must(await db().from("forms").select(FORM_COLS).eq("id", id).eq("workspace_id", v.workspace.id).maybeSingle()) as FormRow | null;
   if (!f) throw new HttpError(404, "form_not_found");
+  return f;
+}
+
+// 임시저장 열기: 인증한 연락처의 작성 중 답. 없으면 values 가 null
+export async function getDraft(v: Visitor, b: Record<string, unknown>) {
+  const f = await loadForm(v, b);
+  if (!f.allow_draft) throw new HttpError(403, "draft_off");
+  if (!(await hasVerifiedContact(v))) throw new HttpError(403, "verify_required");
+  const r = must(await db().from("form_responses").select("answers").eq("form_id", f.id).eq("contact_id", v.contactId).eq("draft", true).maybeSingle()) as { answers: unknown } | null;
+  return { ok: true, values: r?.answers ?? null };
+}
+
+// 임시저장: 필수와 형식은 제출 때 검사하므로 여기서는 설문에 있는 키만 길이를 잘라 저장한다
+export async function saveDraft(v: Visitor, b: Record<string, unknown>) {
+  const f = await loadForm(v, b);
+  if (!f.allow_draft) throw new HttpError(403, "draft_off");
+  const early = closedReason(f, true);
+  if (early) throw new HttpError(403, `form_closed:${early}`);
+  if (!(await hasVerifiedContact(v))) throw new HttpError(403, "verify_required");
+  const qs = must(await db().from("form_questions").select("key,kind,hidden").eq("form_id", f.id)) as { key: string; kind: string; hidden: boolean }[];
+  const src = b.values && typeof b.values === "object" && !Array.isArray(b.values) ? (b.values as Record<string, unknown>) : {};
+  const answers: Record<string, string | string[]> = {};
+  for (const q of qs) {
+    const raw = src[q.key];
+    if (q.kind === "multi_choice" && Array.isArray(raw)) { const a = raw.map((x) => text(x, 200)).filter(Boolean); if (a.length) answers[q.key] = a; }
+    else if (typeof raw === "string" && text(raw, 4000)) answers[q.key] = text(raw, q.kind === "long_text" ? 4000 : 500);
+  }
+  const row = must(await db().from("form_responses").select("id").eq("form_id", f.id).eq("contact_id", v.contactId).eq("draft", true).maybeSingle()) as { id: string } | null;
+  if (row) must(await db().from("form_responses").update({ answers }).eq("id", row.id));
+  else must(await db().from("form_responses").insert({ form_id: f.id, workspace_id: f.workspace_id, widget_id: f.widget_id, answers, draft: true, contact_id: v.contactId, contact_verified: true, device_id: v.deviceId }));
+  return { ok: true };
+}
+
+export async function submitForm(v: Visitor, req: Request, b: Record<string, unknown>) {
+  const f = await loadForm(v, b);
   // 함정 칸: 채워졌으면 성공처럼 답하고 아무것도 저장하지 않는다
   if (typeof b[TRAP_FIELD] === "string" && b[TRAP_FIELD] !== "") return { ok: true };
 
@@ -100,7 +145,12 @@ export async function submitForm(v: Visitor, req: Request, b: Record<string, unk
 
   const questions = must(await db().from("form_questions").select("key,kind,label,required,hidden,options").eq("form_id", f.id).order("position")) as QuestionRow[];
   const answers = validateAnswers(questions, b.values);
-  const verified = await isVerified(v, answers, questions);
+  let verified = await isVerified(v, answers, questions);
+  if (needsContact(f)) {
+    // 코드 확인 전 제출은 거부한다. 확인했으면 응답을 이 고객(인증 연락처)에 잇는다(C1)
+    if (!(await hasVerifiedContact(v))) throw new HttpError(403, "verify_required");
+    verified = true;
+  }
   const why = closedReason(f, verified);
   if (why) throw new HttpError(403, `form_closed:${why}`);
   try {
@@ -112,6 +162,7 @@ export async function submitForm(v: Visitor, req: Request, b: Record<string, unk
   } catch (e) {
     const m = /form_closed:(\w+)/.exec((e as Error).message); // 읽은 뒤 닫힌 경우
     if (m) throw new HttpError(403, `form_closed:${m[1]}`);
+    if (/already_responded/.test((e as Error).message)) throw new HttpError(409, "already_responded");
     throw e;
   }
 }

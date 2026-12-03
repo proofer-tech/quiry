@@ -5,7 +5,7 @@ process.env.SUPABASE_URL = "http://fake.local"; process.env.SUPABASE_SECRET_KEY 
 
 type Q = { key: string; kind: string; label: string; required: boolean; hidden: boolean; options: unknown; position: number };
 const state = {
-  form: { id: "11111111-1111-1111-1111-111111111111", workspace_id: "w1", widget_id: "s1", title: "문의", status: "open", submit_by: "anyone", notify_mode: "site", notify_config: {} as { enabled?: boolean } },
+  form: { id: "11111111-1111-1111-1111-111111111111", workspace_id: "w1", widget_id: "s1", title: "문의", status: "open", submit_by: "anyone", notify_mode: "site", notify_config: {} as { enabled?: boolean }, verify_contact: false, one_per_person: false, allow_draft: false },
   questions: [
     { key: "name", kind: "name", label: "이름", required: true, hidden: false, options: [], position: 0 },
     { key: "email", kind: "email", label: "이메일", required: true, hidden: false, options: [], position: 1 },
@@ -13,12 +13,14 @@ const state = {
     { key: "src", kind: "short_text", label: "유입", required: false, hidden: true, options: [], position: 3 },
   ] as Q[],
   external: null as string | null, verifiedIdentity: null as null | { kind: string; value: string },
-  recent: 0, rpcCalls: [] as Record<string, unknown>[], urls: [] as string[],
+  recent: 0, draft: null as null | Record<string, unknown>, rpcError: "", rpcCalls: [] as Record<string, unknown>[], urls: [] as string[],
 };
 const json = (b: unknown, h: Record<string, string> = {}) => new Response(JSON.stringify(b), { status: 200, headers: { "content-type": "application/json", ...h } });
 globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
   const url = String(u); state.urls.push(url);
-  if (url.includes("/rpc/cmd_form_submit")) { state.rpcCalls.push(JSON.parse(String(init?.body))); return json({ response_id: "r1", conversation_id: "c1" }); }
+  if (url.includes("/rpc/cmd_form_submit")) { if (state.rpcError) return new Response(JSON.stringify({ message: state.rpcError }), { status: 400, headers: { "content-type": "application/json" } }); state.rpcCalls.push(JSON.parse(String(init?.body))); return json({ response_id: "r1", conversation_id: "c1" }); }
+  if (url.includes("/form_responses") && url.includes("draft=eq.true") && (init?.method ?? "GET") === "GET" && !url.includes("select=id%2Cdraft")) return json(state.draft ? { id: "dr1", answers: state.draft } : null);
+  if (url.includes("/form_responses") && (init?.method === "POST" || init?.method === "PATCH")) { const row = JSON.parse(String(init.body)); state.draft = row.answers; return json([row]); }
   if (url.includes("/form_responses")) return new Response(null, { status: 200, headers: { "content-range": `*/${state.recent}` } });
   if (url.includes("/form_questions")) return json(state.questions);
   if (url.includes("/forms")) return json(state.form);
@@ -28,13 +30,13 @@ globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
   return json(null);
 }) as typeof fetch;
 
-const { submitForm, validateAnswers, closedReason, composeBody } = await import("../src/lib/form-submit");
+const { submitForm, getDraft, saveDraft, validateAnswers, closedReason, composeBody } = await import("../src/lib/form-submit");
 const { onOperatorEvent } = await import("../src/lib/notify/operator");
 const v = { workspace: { id: "w1" }, widget: {}, deviceId: "d1", contactId: "k1" } as never;
 const req = (ip = "1.1.1.1") => new Request("http://x/api/widget/form-submit", { headers: { "x-forwarded-for": ip } });
 const body = (o: Record<string, unknown> = {}) => ({ form_id: state.form.id, values: { name: "하나", email: "a@b.co", src: "ad-1" }, ...o });
 const status = async (p: Promise<unknown>) => { try { await p; return 200; } catch (e) { return (e as { status: number }).status; } };
-const reset = () => { state.rpcCalls.length = 0; state.recent = 0; state.form.status = "open"; state.form.submit_by = "anyone"; state.external = null; state.verifiedIdentity = null; };
+const reset = () => { state.rpcCalls.length = 0; state.recent = 0; state.form.status = "open"; state.form.submit_by = "anyone"; state.external = null; state.verifiedIdentity = null; state.draft = null; state.rpcError = ""; Object.assign(state.form, { verify_contact: false, one_per_person: false, allow_draft: false }); };
 
 // 검증
 assert.deepEqual(validateAnswers(state.questions, { name: "하나", email: "a@b.co", src: "x", extra: "버림" }), { name: "하나", email: "a@b.co", src: "x" });
@@ -70,6 +72,27 @@ reset(); state.form.submit_by = "private"; assert.equal(await status(submitForm(
 reset(); state.form.submit_by = "verified"; assert.equal(await status(submitForm(v, req(), body())), 403); state.external = "u"; assert.equal(await status(submitForm(v, req(), body())), 200);
 // 다른 워크스페이스 설문은 없는 설문과 같다
 reset(); state.form = { ...state.form, id: "zz" }; assert.equal(await status(submitForm(v, req(), { ...body(), form_id: "zz" })), 404); state.form.id = "11111111-1111-1111-1111-111111111111";
+
+// 연락처 인증: 코드 확인(인증된 연락처) 전 제출 거부, 확인 뒤 제출 허용하고 응답을 고객에 잇는다
+reset(); state.form.verify_contact = true;
+assert.equal(await status(submitForm(v, req(), body())), 403); assert.equal(state.rpcCalls.length, 0, "인증 전 제출은 저장 안 함");
+state.verifiedIdentity = { kind: "email", value: "other@b.co" };
+assert.equal(await status(submitForm(v, req(), body())), 200); assert.equal(state.rpcCalls[0].p_verified, true, "인증 연락처가 있으면 고객에 잇는다");
+// 한 사람당 하나: 인증 연락처가 없으면 거부, 둘째 제출은 이미 응답함(409)
+reset(); state.form.one_per_person = true;
+assert.equal(await status(submitForm(v, req(), body())), 403, "인증 없이는 한 사람을 가를 수 없다");
+state.verifiedIdentity = { kind: "email", value: "a@b.co" };
+assert.equal(await status(submitForm(v, req(), body())), 200);
+state.rpcError = "already_responded";
+let dup: { status: number; message: string } | null = null; try { await submitForm(v, req(), body()); } catch (e) { dup = e as never; }
+assert.equal(dup?.status, 409); assert.match(String(dup?.message), /already_responded/);
+// 임시저장: 인증 연락처로 저장하고 다시 열면 그대로
+reset(); state.form.allow_draft = true;
+assert.equal(await status(saveDraft(v, body({ values: { name: "하나" } }))), 403, "인증 전 임시저장 거부");
+state.verifiedIdentity = { kind: "email", value: "a@b.co" };
+await saveDraft(v, body({ values: { name: "하나", email: "a@b.co", extra: "버림", plan: "b" } }));
+assert.deepEqual((await getDraft(v, body()) as { values: unknown }).values, { name: "하나", email: "a@b.co", plan: "b" });
+reset(); assert.equal(await status(getDraft(v, body())), 403, "임시저장을 끈 설문");
 
 // 알림: 설문 '이 설문만 따로' 끔이면 무시, '사이트와 같게'면 사이트와 워크스페이스 판정으로 넘어간다
 const ev = { id: 1, workspace_id: "w1", type: "conversation.opened", aggregate_type: "conversation", aggregate_id: "c1", actor: {}, payload: { conversation_id: "c1", form_id: state.form.id }, created_at: "" };

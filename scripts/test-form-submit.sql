@@ -18,6 +18,7 @@ create function emit_event(ws uuid, t text, at text, aid uuid, actor jsonb, p js
 create function account_has_site_permission(a uuid, w uuid, s uuid, k text[]) returns boolean language sql as $$ select true $$;
 \i supabase/migrations/20261204010000_forms.sql
 \i supabase/migrations/20261204020000_form_submit.sql
+\i supabase/migrations/20261204030000_form_verify.sql
 
 do $$ declare w uuid; s uuid; c uuid; d uuid; f uuid; r jsonb; n int; begin
   insert into workspaces default values returning id into w;
@@ -46,5 +47,15 @@ do $$ declare w uuid; s uuid; c uuid; d uuid; f uuid; r jsonb; n int; begin
   exception when others then assert sqlerrm = 'form_closed:archived', sqlerrm; end;
   assert (select count(*) from form_responses where form_id = f) = 2, '거부된 제출은 응답 행이 안 생긴다';
   assert (select count(*) from conversations where form_id = f) = 2, '대화도 안 생긴다';
+  -- 한 사람당 하나: 같은 연락처 둘째 제출은 거부, 임시저장은 제출하면 지운다
+  update forms set status = 'open', one_per_person = true where id = f;
+  insert into form_responses (form_id, workspace_id, widget_id, answers, draft, contact_id) select f, workspace_id, widget_id, '{"a":"1"}', true, c from forms where id = f;
+  begin insert into form_responses (form_id, workspace_id, widget_id, answers, draft, contact_id) select f, workspace_id, widget_id, '{}', true, c from forms where id = f;
+    assert false, '임시저장은 설문 x 고객 하나'; exception when unique_violation then null; end;
+  delete from form_responses where form_id = f;
+  perform cmd_form_submit(d, f, '{}', 'x', null, true, null);
+  begin perform cmd_form_submit(d, f, '{}', 'x', null, true, null); assert false, '둘째는 거부';
+  exception when others then assert sqlerrm = 'already_responded', sqlerrm; end;
+  assert (select count(*) from form_responses where form_id = f and not draft) = 1, '둘째 응답 행 없음';
   raise notice 'form-submit sql ok';
 end $$;
