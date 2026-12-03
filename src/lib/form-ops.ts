@@ -84,10 +84,20 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
     if (!(KINDS as readonly string[]).includes(kind)) return { status: 400, body: { error: "bad_request" } };
     const choice = kind === "single_choice" || kind === "multi_choice";
     const options = choice && Array.isArray(q.options) ? q.options.map((o) => str(o, 200).trim()).filter(Boolean).slice(0, 50) : [];
+    // 질문 설정 네 가지. 종류에 안 맞는 설정은 버리고, 맞는 설정의 잘못된 값은 거절한다(invalid_setting:<키>:<설정>)
+    const bad = (name: string) => ({ status: 400, body: { error: "invalid_setting", key: str(q.key, 40), setting: name } });
+    const intIn = (v: unknown, lo: number, hi: number) => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
+    const text = kind === "short_text" || kind === "long_text";
+    if (text && q.max_length != null && !intIn(q.max_length, 1, kind === "short_text" ? 500 : 4000)) return bad("max_length");
+    if (choice && q.display != null && q.display !== "buttons" && q.display !== "select") return bad("display");
+    if (kind === "multi_choice" && q.max_choices != null && !intIn(q.max_choices, 1, 50)) return bad("max_choices");
+    if (choice && q.allow_other != null && typeof q.allow_other !== "boolean") return bad("allow_other");
     questions.push({
       key: str(q.key, 40), kind, label: str(q.label, 200), required: q.required === true, hidden: q.hidden === true,
       reply_contact: q.reply_contact === true && (kind === "email" || kind === "phone"),
       placeholder: str(q.placeholder, 200), help_text: str(q.help_text, 300), options,
+      max_length: text ? q.max_length ?? null : null, display: choice ? q.display ?? "buttons" : "buttons",
+      max_choices: kind === "multi_choice" ? q.max_choices ?? null : null, allow_other: choice && q.allow_other === true,
     });
   }
   try {

@@ -13,7 +13,11 @@ export type FormRow = {
   verify_contact: boolean; one_per_person: boolean; allow_draft: boolean;
   done_message: string; popup_close_seconds: number | null;
 };
-export type QuestionRow = { key: string; kind: string; label: string; required: boolean; hidden: boolean; options: unknown };
+export type QuestionRow = { key: string; kind: string; label: string; required: boolean; hidden: boolean; options: unknown; max_length?: number | null; max_choices?: number | null; allow_other?: boolean };
+export const QUESTION_COLS = "key,kind,label,required,hidden,options,max_length,max_choices,allow_other";
+// 글자 수 상한: 짧은 글 100, 긴 글 2000(설정이 없으면). 이름, 이메일, 전화는 500 고정
+export const maxLen = (q: Pick<QuestionRow, "kind" | "max_length">) => q.kind === "short_text" ? q.max_length ?? 100 : q.kind === "long_text" ? q.max_length ?? 2000 : 500;
+const OTHER_MAX = 200; // 기타 답과 보기 한 개의 길이 상한
 
 // 제한: 같은 기기 또는 같은 IP 가 10분에 5번(함정 칸이 채워진 시도는 저장하지 않아 세지 않는다)
 export const RATE = { windowMs: 10 * 60_000, max: 5 };
@@ -34,17 +38,21 @@ export function validateAnswers(questions: QuestionRow[], values: unknown): Reco
     const bad = () => new HttpError(400, `invalid_answer:${q.key}`);
     if (q.kind === "multi_choice") {
       const opts = Array.isArray(q.options) ? q.options.map(String) : [];
-      const arr = Array.isArray(raw) ? raw.map((x) => text(x, 200)).filter(Boolean) : [];
-      if (arr.some((x) => !opts.includes(x))) throw bad();
+      const arr = Array.isArray(raw) ? raw.map((x) => text(x, OTHER_MAX + 1)).filter(Boolean) : [];
+      if (arr.some((x) => x.length > OTHER_MAX || (!q.allow_other && !opts.includes(x)))) throw bad(); // 보기에 없는 값은 기타를 허용할 때만
       if (!arr.length) { if (q.required) throw bad(); continue; }
-      out[q.key] = [...new Set(arr)];
+      const uniq = [...new Set(arr)];
+      if (q.max_choices && uniq.length > q.max_choices) throw bad();
+      out[q.key] = uniq;
       continue;
     }
-    const s = text(raw, q.kind === "long_text" ? 4000 : 500);
+    const lim = q.kind === "single_choice" ? OTHER_MAX : maxLen(q);
+    const s = text(raw, lim + 1);
+    if (s.length > lim) throw bad(); // 자르지 않고 거절한다
     if (!s) { if (q.required) throw bad(); continue; }
     if (q.kind === "email" && !EMAIL.test(s)) throw bad();
     if (q.kind === "phone" && !normIdentity("phone", s)) throw bad();
-    if (q.kind === "single_choice" && !(Array.isArray(q.options) ? q.options.map(String) : []).includes(s)) throw bad();
+    if (q.kind === "single_choice" && !q.allow_other && !(Array.isArray(q.options) ? q.options.map(String) : []).includes(s)) throw bad();
     out[q.key] = s;
   }
   return out;
@@ -128,13 +136,13 @@ export async function saveDraft(v: Visitor, b: Record<string, unknown>) {
   const early = closedReason(f, true);
   if (early) throw new HttpError(403, `form_closed:${early}`);
   if (!(await hasVerifiedContact(v))) throw new HttpError(403, "verify_required");
-  const qs = must(await db().from("form_questions").select("key,kind,hidden").eq("form_id", f.id)) as { key: string; kind: string; hidden: boolean }[];
+  const qs = must(await db().from("form_questions").select("key,kind,hidden,max_length").eq("form_id", f.id)) as { key: string; kind: string; hidden: boolean; max_length: number | null }[];
   const src = b.values && typeof b.values === "object" && !Array.isArray(b.values) ? (b.values as Record<string, unknown>) : {};
   const answers: Record<string, string | string[]> = {};
   for (const q of qs) {
     const raw = src[q.key];
     if (q.kind === "multi_choice" && Array.isArray(raw)) { const a = raw.map((x) => text(x, 200)).filter(Boolean); if (a.length) answers[q.key] = a; }
-    else if (typeof raw === "string" && text(raw, 4000)) answers[q.key] = text(raw, q.kind === "long_text" ? 4000 : 500);
+    else if (typeof raw === "string" && text(raw, maxLen(q))) answers[q.key] = text(raw, maxLen(q));
   }
   const row = must(await db().from("form_responses").select("id").eq("form_id", f.id).eq("contact_id", v.contactId).eq("draft", true).maybeSingle()) as { id: string } | null;
   if (row) must(await db().from("form_responses").update({ answers }).eq("id", row.id));
@@ -155,7 +163,7 @@ export async function submitForm(v: Visitor, req: Request, b: Record<string, unk
     (await db().from("form_responses").select("id", { count: "exact", head: true }).eq(col, val).gte("created_at", since)).count ?? 0;
   if ((hash && (await counted("ip_hash", hash)) >= RATE.max) || (await counted("device_id", v.deviceId)) >= RATE.max) throw new HttpError(429, "too_fast");
 
-  const questions = must(await db().from("form_questions").select("key,kind,label,required,hidden,options").eq("form_id", f.id).order("position")) as QuestionRow[];
+  const questions = must(await db().from("form_questions").select(QUESTION_COLS).eq("form_id", f.id).order("position")) as QuestionRow[];
   const answers = validateAnswers(questions, b.values);
   let verified = await isVerified(v, answers, questions);
   if (needsContact(f)) {

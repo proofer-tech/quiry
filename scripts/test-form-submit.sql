@@ -21,6 +21,7 @@ create function account_has_site_permission(a uuid, w uuid, s uuid, k text[]) re
 \i supabase/migrations/20261204030001_form_verify.sql
 \i supabase/migrations/20261204040000_form_save.sql
 \i supabase/migrations/20261204060000_conversation_opened_form.sql
+\i supabase/migrations/20261204080000_form_question_settings.sql
 
 do $$ declare w uuid; s uuid; c uuid; d uuid; f uuid; r jsonb; n int; begin
   insert into workspaces default values returning id into w;
@@ -72,5 +73,14 @@ do $$ declare w uuid; s uuid; c uuid; d uuid; f uuid; r jsonb; n int; begin
   begin perform cmd_form_save((select workspace_id from forms where id = f), f, 't', '[{"key":"a","kind":"email"},{"key":"a","kind":"phone"}]');
     assert false, '키 중복은 거부'; exception when others then assert sqlerrm = 'duplicate_key:a', sqlerrm; end;
   assert (select count(*) from form_questions where form_id = f) = 2, '거부되면 기존 질문 유지';
+  -- 질문 설정 네 가지: 저장, 기본값, 범위 밖 값은 check 로 거절
+  perform cmd_form_save((select workspace_id from forms where id = f), f, 't',
+    '[{"key":"a","kind":"short_text","max_length":30},{"key":"b","kind":"single_choice","options":["x"],"display":"select","allow_other":true},{"key":"c","kind":"multi_choice","options":["x"],"max_choices":2},{"key":"d","kind":"email"}]');
+  assert (select max_length from form_questions where form_id = f and key = 'a') = 30, 'max_length';
+  assert (select display || allow_other::text from form_questions where form_id = f and key = 'b') = 'selecttrue', 'display, allow_other';
+  assert (select max_choices from form_questions where form_id = f and key = 'c') = 2, 'max_choices';
+  assert (select display || allow_other::text || coalesce(max_length::text, 'n') from form_questions where form_id = f and key = 'd') = 'buttonsfalsen', '기본값';
+  begin perform cmd_form_save((select workspace_id from forms where id = f), f, 't', '[{"key":"a","kind":"short_text","max_length":5000}]');
+    assert false, '범위 밖 거부'; exception when check_violation then null; end;
   raise notice 'form-submit sql ok';
 end $$;

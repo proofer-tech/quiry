@@ -30,7 +30,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const theme = widgetTheme(ctx);
   const open = row.status === "open" && row.submit_by === "anyone";
   const qs = open
-    ? (must(await db().from("form_questions").select("key,kind,label,required,placeholder,help_text,hidden,options").eq("form_id", row.id).order("position")) as PubForm["questions"])
+    ? (must(await db().from("form_questions").select("key,kind,label,required,placeholder,help_text,hidden,options,max_length,display,max_choices,allow_other").eq("form_id", row.id).order("position")) as PubForm["questions"])
     : [];
   const form: PubForm = { id: row.id, title: row.title, done: row.done_message, gate: row.verify_contact || row.one_per_person || row.allow_draft, once: row.one_per_person, draft: row.allow_draft, questions: qs.filter((q) => !q.hidden), closeAfter: row.popup_close_seconds };
   return (

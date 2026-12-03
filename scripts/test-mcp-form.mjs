@@ -110,5 +110,25 @@ assert.equal(types.filter((t) => t === "form.status_changed").length, 3);
 for (const t of ["form.created", "form.deleted"]) assert.equal(types.filter((x) => x === t).length, 1, t + " 한 번");
 assert.equal(types.filter((t) => t === "form.updated").length, 3, "수정 op 마다 한 번(질문 저장, 설정, 접근)");
 assert.ok(events.every((e) => e.p_payload.via === "mcp"));
+// 질문 설정 네 가지: get_form 이 돌려주고 update_form 이 cmd_form_save 로 넘기며 잘못된 값은 오류
+if (!db.forms.some((f) => f.id === F1)) db.forms.push(mk(F1, "wA", S1, "closed")); // 앞 시험이 지웠다
+Object.assign(questions[0], { max_length: 50, display: "buttons", max_choices: null, allow_other: false });
+assert.equal(data(await call("u1", "get_form", { form_id: F1 })).questions[0].max_length, 50, "get_form 이 설정을 돌려준다");
+saves.length = 0;
+const ok = await call("u1", "update_form", { form_id: F1, questions: [
+  { key: "a", kind: "short_text", label: "A", max_length: 30 },
+  { key: "p", kind: "single_choice", label: "P", options: ["x", "y"], display: "select", allow_other: true },
+  { key: "m", kind: "multi_choice", label: "M", options: ["x", "y"], max_choices: 2 },
+] });
+assert.equal(ok.isError, undefined, "설정 저장");
+const sq = saves[0].p_questions;
+assert.deepEqual([sq[0].max_length, sq[1].display, sq[1].allow_other, sq[2].max_choices], [30, "select", true, 2], "저장 본문");
+assert.deepEqual([sq[1].max_length, sq[2].display, sq[0].allow_other], [null, "buttons", false], "해당 없는 설정은 기본값");
+const before = saves.length;
+for (const bad of [{ key: "a", kind: "short_text", label: "A", max_length: 501 }, { key: "a", kind: "long_text", label: "A", max_length: 0 }, { key: "m", kind: "multi_choice", label: "M", options: ["x"], max_choices: 0 }, { key: "p", kind: "single_choice", label: "P", options: ["x"], display: "grid" }]) {
+  const r = await call("u1", "update_form", { form_id: F1, questions: [bad] });
+  assert.equal(r.isError, true, "잘못된 값은 오류: " + JSON.stringify(bad));
+}
+assert.equal(saves.length, before, "잘못된 값은 저장하지 않는다");
 console.log("test-mcp-form ok");
 srv.close();

@@ -130,4 +130,33 @@ reset(); state.form.notify_mode = "custom"; state.form.notify_config = { enabled
 let n0 = wsCalls(); assert.equal((await onOperatorEvent(ev as never)).result, "ignored"); assert.equal(wsCalls(), n0, "끈 설문은 사이트 판정까지 가지 않는다");
 state.form.notify_mode = "site"; n0 = wsCalls(); await onOperatorEvent(ev as never); assert.equal(wsCalls(), n0 + 1, "사이트와 같게면 사이트 설정으로 넘어간다");
 state.form.notify_mode = "custom"; state.form.notify_config = { enabled: true }; n0 = wsCalls(); await onOperatorEvent(ev as never); assert.equal(wsCalls(), n0 + 1, "따로 켬이면 보낸다");
+
+// 질문 설정 네 가지: 최대 글자 수(기본 100/2000), 개수 제한, 기타 허용
+{
+  const Q = (o: Record<string, unknown>) => ({ required: false, hidden: false, label: "q", options: [], ...o }) as never;
+  const sh = Q({ key: "s", kind: "short_text" }), lg = Q({ key: "l", kind: "long_text" }), sh5 = Q({ key: "s", kind: "short_text", max_length: 5 });
+  assert.deepEqual(validateAnswers([sh], { s: "가".repeat(100) }), { s: "가".repeat(100) }, "짧은 글 기본 100자는 통과");
+  assert.throws(() => validateAnswers([sh], { s: "가".repeat(101) }), /invalid_answer:s/, "짧은 글 기본 100자 초과는 거절");
+  assert.equal((validateAnswers([lg], { l: "a".repeat(2000) }).l as string).length, 2000);
+  assert.throws(() => validateAnswers([lg], { l: "a".repeat(2001) }), /invalid_answer:l/, "긴 글 기본 2000자 초과는 거절");
+  assert.throws(() => validateAnswers([sh5], { s: "abcdef" }), /invalid_answer:s/, "설정한 5자 초과는 거절");
+  assert.deepEqual(validateAnswers([sh5], { s: "abcde" }), { s: "abcde" });
+  const multi = (o: Record<string, unknown>) => Q({ key: "m", kind: "multi_choice", options: ["a", "b", "c"], ...o });
+  assert.deepEqual(validateAnswers([multi({})], { m: ["a", "b", "c"] }), { m: ["a", "b", "c"] }, "제한 없음");
+  assert.throws(() => validateAnswers([multi({ max_choices: 2 })], { m: ["a", "b", "c"] }), /invalid_answer:m/, "개수 초과는 거절");
+  assert.deepEqual(validateAnswers([multi({ max_choices: 2 })], { m: ["a", "b"] }), { m: ["a", "b"] });
+  assert.throws(() => validateAnswers([multi({})], { m: ["a", "직접"] }), /invalid_answer:m/, "기타 없는 설문의 기타 값은 거절");
+  assert.deepEqual(validateAnswers([multi({ allow_other: true })], { m: ["a", "직접"] }), { m: ["a", "직접"] }, "기타 허용");
+  assert.throws(() => validateAnswers([multi({ allow_other: true, max_choices: 2 })], { m: ["a", "b", "직접"] }), /invalid_answer:m/, "기타도 개수에 센다");
+  assert.throws(() => validateAnswers([multi({ allow_other: true })], { m: ["가".repeat(201)] }), /invalid_answer:m/, "기타 200자 초과");
+  const one = (o: Record<string, unknown>) => Q({ key: "o", kind: "single_choice", options: ["a", "b"], ...o });
+  assert.throws(() => validateAnswers([one({})], { o: "직접" }), /invalid_answer:o/, "기타 없는 하나 고르기");
+  assert.deepEqual(validateAnswers([one({ allow_other: true })], { o: "직접" }), { o: "직접" });
+  // 기타 답이 본문과 CSV 셀에서 깨지지 않는다(쉼표, 따옴표, 줄바꿈)
+  const { csvCell } = await import("../src/lib/import-csv");
+  const odd = '직접, "인용"\n둘째 줄';
+  const cell = csvCell(odd);
+  assert.ok(cell.startsWith('"') && cell.endsWith('"') && cell.includes('""인용""'), `csv 셀: ${cell}`);
+  assert.ok(composeBody([multi({ allow_other: true })], { m: ["a", odd] }, "t").includes(odd));
+}
 console.log("form-submit ok");

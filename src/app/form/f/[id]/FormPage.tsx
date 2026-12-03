@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { t, type Locale } from "@/lib/i18n";
 
-export type PubQuestion = { key: string; kind: string; label: string; required: boolean; placeholder: string | null; help_text: string | null; hidden: boolean; options: unknown };
+export type PubQuestion = { key: string; kind: string; label: string; required: boolean; placeholder: string | null; help_text: string | null; hidden: boolean; options: unknown; max_length: number | null; display: string; max_choices: number | null; allow_other: boolean };
 export type PubForm = { id: string; title: string; done: string; gate: boolean; once: boolean; draft: boolean; questions: PubQuestion[]; closeAfter?: number | null };
 type Answers = Record<string, string | string[]>;
 
@@ -197,6 +197,8 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
     </div></main></div>;
   }
 
+  const [other, setOtherMap] = useState<Record<string, boolean>>({}); // 기타를 골라 입력 칸이 열린 질문
+  const setOtherOn = (k: string, on: boolean) => setOtherMap((p) => ({ ...p, [k]: on }));
   const set = (k: string, v: string | string[]) => setVals((p) => ({ ...p, [k]: v }));
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -235,16 +237,38 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
             const multi = q.kind === "multi_choice";
             const cur = vals[q.key];
             const on = (o: string) => (Array.isArray(cur) ? cur.includes(o) : cur === o);
+            // 기타: 보기에 없는 값이 기타 답이다. 고르는 순간 빈 칸으로 열고, 입력 칸에서 적는다
+            const curList = Array.isArray(cur) ? cur : cur ? [cur] : [];
+            const otherVal = curList.find((x) => !opts.includes(x));
+            const otherOn = otherVal !== undefined || other[q.key] === true;
+            const full = multi && !!q.max_choices && curList.length >= q.max_choices;
+            const setOther = (v: string) => set(q.key, multi ? [...curList.filter((x) => opts.includes(x)), ...(v ? [v] : [])] : v);
+            if (!multi && q.display === "select") {
+              return <label key={q.key} className="f">{label}
+                <select className="in" name={q.key} required={q.required} value={otherOn ? "\u0001other" : (cur as string) ?? ""}
+                  onChange={(e) => { const v = e.target.value; setOtherOn(q.key, v === "\u0001other"); set(q.key, v === "\u0001other" ? "" : v); }}>
+                  <option value="">{tt("form.page.pick")}</option>
+                  {opts.map((o) => <option key={o} value={o}>{o}</option>)}
+                  {q.allow_other ? <option value={"\u0001other"}>{tt("form.page.other")}</option> : null}
+                </select>
+                {otherOn ? <input className="in" name={`${q.key}_other`} maxLength={200} placeholder={tt("form.page.otherHint")} value={otherVal ?? ""} onChange={(e) => setOther(e.target.value)} /> : null}
+                {help}</label>;
+            }
             return <fieldset key={q.key} className="f">
               <legend>{label}</legend>
               <div className="opts">{opts.map((o) => <label key={o} className={on(o) ? "opt on" : "opt"}>
-                <input type={multi ? "checkbox" : "radio"} name={q.key} checked={on(o)} className="sr"
-                  onChange={() => set(q.key, multi ? (on(o) ? (cur as string[]).filter((x) => x !== o) : [...(Array.isArray(cur) ? cur : []), o]) : o)} />
-                <i aria-hidden="true" />{o}</label>)}</div>
+                <input type={multi ? "checkbox" : "radio"} name={q.key} checked={on(o)} className="sr" disabled={full && !on(o)}
+                  onChange={() => { if (!multi) setOtherOn(q.key, false); set(q.key, multi ? (on(o) ? (cur as string[]).filter((x) => x !== o) : [...curList, o]) : o); }} />
+                <i aria-hidden="true" />{o}</label>)}
+                {q.allow_other ? <label className={otherOn ? "opt on" : "opt"}>
+                  <input type={multi ? "checkbox" : "radio"} name={q.key} checked={otherOn} className="sr" disabled={full && !otherOn}
+                    onChange={() => { if (multi && otherOn) { setOtherOn(q.key, false); setOther(""); } else { setOtherOn(q.key, true); if (!multi) set(q.key, ""); } }} />
+                  <i aria-hidden="true" />{tt("form.page.other")}</label> : null}</div>
+              {otherOn ? <input className="in" name={`${q.key}_other`} maxLength={200} placeholder={tt("form.page.otherHint")} value={otherVal ?? ""} onChange={(e) => setOther(e.target.value)} /> : null}
               {help}
             </fieldset>;
           }
-          const common = { name: q.key, placeholder: q.placeholder ?? "", required: q.required, value: (vals[q.key] as string) ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement & HTMLTextAreaElement>) => set(q.key, e.target.value) };
+          const common = { name: q.key, maxLength: q.kind === "short_text" ? q.max_length ?? 100 : q.kind === "long_text" ? q.max_length ?? 2000 : undefined, placeholder: q.placeholder ?? "", required: q.required, value: (vals[q.key] as string) ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement & HTMLTextAreaElement>) => set(q.key, e.target.value) };
           return <label key={q.key} className="f">{label}
             {q.kind === "long_text" ? <textarea className="in" {...common} /> : <input className="in" type={q.kind === "email" ? "email" : q.kind === "phone" ? "tel" : "text"} {...common} />}
             {help}</label>;

@@ -11,6 +11,7 @@ const Q = z.object({
   key: z.string(), kind: z.enum(["name", "email", "phone", "short_text", "long_text", "single_choice", "multi_choice"]), label: z.string(),
   required: z.boolean().optional(), hidden: z.boolean().optional(), reply_contact: z.boolean().optional(),
   placeholder: z.string().optional(), help_text: z.string().optional(), options: z.array(z.string()).optional(),
+  max_length: z.number().int().nullable().optional(), display: z.enum(["buttons", "select"]).optional(), max_choices: z.number().int().nullable().optional(), allow_other: z.boolean().optional(),
 });
 const SETTINGS = z.object({
   done_message: z.string().optional(), popup_close_seconds: z.number().int().nullable().optional(), verify_contact: z.boolean().optional(),
@@ -60,7 +61,7 @@ export function registerForms(server: Srv) {
     if (no) return no;
     const f = await readable(t, a.form_id);
     if (!f) return notFound();
-    const questions = must(await db().from("form_questions").select("key,kind,label,required,hidden,reply_contact,placeholder,help_text,options,position").eq("form_id", f.id).order("position"));
+    const questions = must(await db().from("form_questions").select("key,kind,label,required,hidden,reply_contact,placeholder,help_text,options,max_length,display,max_choices,allow_other,position").eq("form_id", f.id).order("position"));
     return json({ ...f, questions });
   });
 
@@ -81,7 +82,7 @@ export function registerForms(server: Srv) {
     const body = { form_id: a.form_id };
     const steps: [string, Record<string, unknown>][] = [];
     if (a.title !== undefined || a.questions || a.add_questions) {
-      const cur = a.questions ?? (must(await db().from("form_questions").select("key,kind,label,required,hidden,reply_contact,placeholder,help_text,options").eq("form_id", f.id).order("position")) as z.infer<typeof Q>[]);
+      const cur = a.questions ?? (must(await db().from("form_questions").select("key,kind,label,required,hidden,reply_contact,placeholder,help_text,options,max_length,display,max_choices,allow_other").eq("form_id", f.id).order("position")) as z.infer<typeof Q>[]);
       steps.push(["form-save", { ...body, title: a.title ?? f.title, questions: [...cur, ...(a.add_questions ?? [])] }]);
     }
     if (a.settings) steps.push(["form-settings", { ...body, ...(({ ...f, ...a.settings, notify_config: { ...(f.notify_config as object), ...a.settings.notify_config } })) }]);
