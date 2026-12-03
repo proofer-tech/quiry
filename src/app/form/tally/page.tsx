@@ -77,8 +77,8 @@ export default function TallyPage() {
         </div>
         <div className="wrap">
           <span className="eyebrow"><span className="from">Tally</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>quiry 폼으로 옮기기</span>
-          <h1 id="mg-t"><img className="tlogo" src="/brands/from-tool.png" alt="" />Tally 쓰고 계세요?<br /><span className="hl">받은 응답 그대로 보여 드려요<svg className="ul" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C18 2 34 9 52 5 S84 2 100 5" /></svg><span className="knot" aria-hidden="true" /></span></h1>
-          <p className="lead">설문은 다시 만들고, 지난 응답은 고객과 함께 가져와요. 옮기고 나면 전에 없던 것도 생겨요.</p>
+          <h1 id="mg-t"><img className="tlogo" src="/brands/from-tool.png" alt="" />Tally 설문 응답,<br /><span className="hl">콰이어리가 옮겨 드려요<svg className="ul" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C18 2 34 9 52 5 S84 2 100 5" /></svg><span className="knot" aria-hidden="true" /></span></h1>
+          <p className="lead">보이던 그대로 설문과 함께 지난 응답을 고객 데이터와 함께 가져와요.</p>
           <div className="cta"><a className="btn" href={START}>지금 옮기기</a><a className="btn line" href="#better">뭐가 더 좋은지 보기</a></div>
         </div>
       </section>
