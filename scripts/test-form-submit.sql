@@ -23,6 +23,7 @@ create function account_has_site_permission(a uuid, w uuid, s uuid, k text[]) re
 \i supabase/migrations/20261204060000_conversation_opened_form.sql
 \i supabase/migrations/20261204080000_form_question_settings.sql
 \i supabase/migrations/20261204090000_form_page_url.sql
+\i supabase/migrations/20261204110000_deleted_forms.sql
 
 do $$ declare w uuid; s uuid; c uuid; d uuid; f uuid; r jsonb; n int; begin
   insert into workspaces default values returning id into w;
@@ -89,5 +90,7 @@ do $$ declare w uuid; s uuid; c uuid; d uuid; f uuid; r jsonb; n int; begin
   assert (select display || allow_other::text || coalesce(max_length::text, 'n') from form_questions where form_id = f and key = 'd') = 'buttonsfalsen', '기본값';
   begin perform cmd_form_save((select workspace_id from forms where id = f), f, 't', '[{"key":"a","kind":"short_text","max_length":5000}]');
     assert false, '범위 밖 거부'; exception when check_violation then null; end;
+  delete from forms where id = f;
+  assert (select count(*) from deleted_forms where id = f and workspace_id = w) = 1, '지운 설문 id 기록';
   raise notice 'form-submit sql ok';
 end $$;

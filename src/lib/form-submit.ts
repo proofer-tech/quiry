@@ -101,12 +101,25 @@ async function hasVerifiedContact(v: Visitor) {
 }
 const needsContact = (f: Pick<FormRow, "verify_contact" | "one_per_person">) => f.verify_contact || f.one_per_person; // 한 사람은 인증 연락처로만 가를 수 있다
 
+// 닫힘 신호(공개 설문 조회가 질문 대신 돌려준다): { closed: true, name }. 비공개와 보관함은 설문 이름을, 지운 설문은 null 을 담는다. 세 경우는 이유를 밝히지 않는다.
+// 거절 응답(제출, 임시저장): HttpError 403 "form_closed:<사유>" (사유는 locked, archived, private, verified, members, deleted)
+export type ClosedSignal = { closed: true; name: string | null };
+export const closedSignal = (name: string | null): ClosedSignal => ({ closed: true, name });
+
+// 지운 설문인가(deleted_forms 에 id 가 있다). workspace 를 주면 그 워크스페이스의 설문만 센다
+export async function isDeletedForm(id: string, workspaceId?: string) {
+  let q = db().from("deleted_forms").select("id").eq("id", id);
+  if (workspaceId) q = q.eq("workspace_id", workspaceId);
+  return !!must(await q.maybeSingle());
+}
+
 async function loadForm(v: Visitor, b: Record<string, unknown>) {
   const id = typeof b.form_id === "string" ? b.form_id : "";
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(404, "form_not_found");
   const f = must(await db().from("forms").select(FORM_COLS).eq("id", id).eq("workspace_id", v.workspace.id).maybeSingle()) as FormRow | null;
-  if (!f) throw new HttpError(404, "form_not_found");
-  return f;
+  if (f) return f;
+  if (await isDeletedForm(id, v.workspace.id)) throw new HttpError(403, "form_closed:deleted");
+  throw new HttpError(404, "form_not_found");
 }
 
 // 방문자 상태: 인증한 이메일과(있으면) 이 설문에 이미 낸 응답. 인증 전이면 둘 다 비어 있다

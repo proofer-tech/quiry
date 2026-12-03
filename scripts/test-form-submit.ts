@@ -12,7 +12,7 @@ const state = {
     { key: "plan", kind: "single_choice", label: "플랜", required: false, hidden: false, options: ["a", "b"], position: 2 },
     { key: "src", kind: "short_text", label: "유입", required: false, hidden: true, options: [], position: 3 },
   ] as Q[],
-  external: null as string | null, verifiedIdentity: null as null | { kind: string; value: string },
+  deleted: [] as string[], external: null as string | null, verifiedIdentity: null as null | { kind: string; value: string },
   recent: 0, saveCalls: [] as Record<string, unknown>[], draft: null as null | Record<string, unknown>, rpcError: "", rpcCalls: [] as Record<string, unknown>[], urls: [] as string[], events: [] as { type: string; payload: Record<string, unknown> }[],
 };
 const json = (b: unknown, h: Record<string, string> = {}) => new Response(JSON.stringify(b), { status: 200, headers: { "content-type": "application/json", ...h } });
@@ -21,13 +21,14 @@ globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
   if (url.includes("/rpc/emit_event")) { const a = JSON.parse(String(init?.body)); state.events.push({ type: a.p_type, payload: a.p_payload }); return json(1); }
   if (url.includes("/rpc/cmd_form_save")) { const a = JSON.parse(String(init?.body)); state.saveCalls.push(a); const keys = a.p_questions.map((q: { key: string }) => q.key); if (new Set(keys).size < keys.length) return new Response(JSON.stringify({ message: "duplicate_key:" + keys[0] }), { status: 400, headers: { "content-type": "application/json" } }); return json({ count: keys.length }); }
   if (url.includes("/rpc/cmd_form_submit")) { if (state.rpcError) return new Response(JSON.stringify({ message: state.rpcError }), { status: 400, headers: { "content-type": "application/json" } }); state.rpcCalls.push(JSON.parse(String(init?.body))); return json({ response_id: "r1", conversation_id: "c1" }); }
+  if (url.includes("/deleted_forms")) return json(state.deleted.some((d) => url.includes(d)) ? { id: "x" } : null);
   if (url.includes("/form_responses") && url.includes("draft=eq.true") && (init?.method ?? "GET") === "GET" && !url.includes("select=id%2Cdraft")) return json(state.draft ? { id: "dr1", answers: state.draft } : null);
   if (url.includes("/form_responses") && (init?.method === "POST" || init?.method === "PATCH")) { const row = JSON.parse(String(init.body)); state.draft = row.answers; return json([row]); }
   if (url.includes("/form_responses")) return new Response(null, { status: 200, headers: { "content-range": `*/${state.recent}` } });
   if (url.includes("/form_questions")) return json(state.questions);
   if (url.includes("/widgets")) return json({ id: "s1" });
   if (url.includes("/forms") && init?.method === "POST") return json({ id: "new1" });
-  if (url.includes("/forms")) return json(state.form);
+  if (url.includes("/forms")) return json(state.form && url.includes(state.form.id) ? state.form : null);
   if (url.includes("/contact_identities")) return json(state.verifiedIdentity ? [state.verifiedIdentity] : []);
   if (url.includes("/contacts")) return json({ external_id: state.external });
   if (url.includes("/workspaces")) return json({ id: "w1", slug: "a", name: "A", settings: {}, locked_at: "2026-01-01T00:00:00Z" });
@@ -74,6 +75,11 @@ reset(); state.recent = 5; assert.equal(await status(submitForm(v, req(), body()
 for (const st of ["locked", "archived"]) { reset(); state.form.status = st; assert.equal(await status(submitForm(v, req(), body())), 403, st); assert.equal(state.rpcCalls.length, 0, st); }
 reset(); state.form.submit_by = "private"; assert.equal(await status(submitForm(v, req(), body())), 403);
 reset(); state.form.submit_by = "verified"; assert.equal(await status(submitForm(v, req(), body())), 403); state.external = "u"; assert.equal(await status(submitForm(v, req(), body())), 200);
+// 지운 설문: 403 form_closed:deleted, 저장 안 함. 없는 id 는 404
+reset(); state.deleted = ["22222222-2222-2222-2222-222222222222"];
+{ const e = await submitForm(v, req(), { ...body(), form_id: "22222222-2222-2222-2222-222222222222" }).catch((x) => x); assert.equal(e.status, 403); assert.match(e.message, /form_closed:deleted/); }
+assert.equal(await status(submitForm(v, req(), { ...body(), form_id: "44444444-4444-4444-4444-444444444444" })), 404);
+assert.equal(state.rpcCalls.length, 0); state.deleted = [];
 // 다른 워크스페이스 설문은 없는 설문과 같다
 reset(); state.form = { ...state.form, id: "zz" }; assert.equal(await status(submitForm(v, req(), { ...body(), form_id: "zz" })), 404); state.form.id = "11111111-1111-1111-1111-111111111111";
 

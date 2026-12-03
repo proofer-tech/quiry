@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import "@/styles/q-base.css";
 import "../../form.css";
 import { db, must } from "@/lib/db";
+import { isDeletedForm } from "@/lib/form-submit";
 import { widgetLocale } from "@/lib/locale";
 import { loadWidget, siteOf, widgetTheme } from "@/lib/widget";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
@@ -24,6 +25,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const site = row ? (must(await db().from("widgets").select("key,workspaces(slug)").eq("id", row.widget_id).maybeSingle()) as { key: string; workspaces: { slug: string } | { slug: string }[] } | null) : null;
   const slug = site ? (Array.isArray(site.workspaces) ? site.workspaces[0]?.slug : site.workspaces?.slug) : null;
   const ctx = site && slug ? await loadWidget(slug, site.key).catch(() => null) : null;
+  // 지운 설문은 이름 없는 닫힘 안내(404 가 아니다). 닫힘 신호는 lib/form-submit.ts 의 ClosedSignal 과 같은 뜻이다
+  if (!row && /^[0-9a-f-]{36}$/i.test(id) && (await isDeletedForm(id))) return <Frame css={themeCss(DEFAULT_THEME)} embed={embed}><FormPage embed={embed} layer={layer} locale={widgetLocale(null, accept)} closed="closed" form={null} brand /></Frame>;
   if (!row || !ctx) return <Frame css={themeCss(DEFAULT_THEME)} embed={embed}><FormPage embed={embed} layer={layer} locale={widgetLocale(null, accept)} closed="missing" form={null} brand /></Frame>;
 
   const locale = widgetLocale(siteOf(ctx), accept);
