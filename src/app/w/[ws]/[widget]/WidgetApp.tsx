@@ -816,7 +816,7 @@ function Conversation(p: {
         )}
         {!p.id && !p.msgs.length && picks.map((x) => p.faq[x.i] && faqRows(`pick${x.i}`, p.faq[x.i].q, p.faq[x.i].a, x.at))}
         {nextOn && (
-          <section className="qw-faq" aria-labelledby="qw-next-t">
+          <section className="qw-faq next" aria-labelledby="qw-next-t">
             <h3 id="qw-next-t">{t("widget.chat.faqNext")}</h3>
             <ul>
               {restIdx.map((i) => <li key={i}><button type="button" className="qw-faq-q" onClick={() => setPicks((ps) => [...ps, { i, at: new Date().toISOString() }])}>{p.faq[i].q}</button></li>)}
@@ -833,6 +833,7 @@ function Conversation(p: {
       </div>
       {stick.more > 0 && <NewMessagesPill cls="qw-newpill" label={t("widget.chat.newMessages", { n: stick.more })} icon={Icon.down} onClick={stick.down} />}
       <div className="qw-foot" {...dropProps}>
+        {direct && nextOn && <div className="qw-tip start" role="status">{t("widget.chat.faqDirectTip")}</div>}
         <div className={`qw-compose${drop ? " drop" : ""}`}>
           {files.length > 0 && (
             <div className="qw-pend" aria-label={t("widget.attach.pending")}>
@@ -845,7 +846,6 @@ function Conversation(p: {
             <input ref={fileRef} type="file" multiple hidden accept="image/*,application/*,text/*" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
             <button type="button" className="qw-clip" aria-label={t("widget.attach.clip")} disabled={off} onClick={() => fileRef.current?.click()}>{Icon.clip}</button>
             <label style={{ flex: 1, display: "flex", position: "relative" }}>
-              {direct && nextOn && <span className="qw-tip start" role="status">{t("widget.chat.faqDirectTip")}</span>}
               <span className="sr">{t("widget.chat.messageLabel")}</span>
               <textarea ref={taRef} rows={1} placeholder={p.preview ? t("widget.chat.previewPlaceholder") : t("widget.chat.placeholder")} value={text} maxLength={4000} disabled={off}
                 onChange={(e) => { setText(e.target.value); tsend.input(e.target.value); if (e.target.value) setDirect(false); }} onBlur={() => setDirect(false)}

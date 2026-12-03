@@ -168,9 +168,13 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-faq h3 { margin: 0; font-size: var(--q-fs-meta); font-weight: 400; color: var(--q-ink-sub); }
 .qw-faq ul { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin: 0; padding: 0; list-style: none; max-width: 85%; }
 .qw-faq-q { display: inline-flex; align-items: center; min-height: 40px; padding: 9px 14px; border: var(--q-line-w) solid var(--q-line-strong); border-radius: var(--q-radius-bubble); border-bottom-right-radius: 4px; background: var(--q-surface); color: var(--q-primary-hover); font-size: var(--q-fs-bubble); line-height: 1.45; text-align: right; cursor: pointer; transition: background var(--q-duration), border-color var(--q-duration); }
-.qw-faq-q.direct { gap: 6px; background: var(--q-primary-soft); border-color: var(--q-primary); }
-.qw-faq-q.direct svg { width: 14px; height: 14px; flex: none; }
-.qw-tip.start { right: auto; left: 0; bottom: calc(100% + 10px); }
+.qw-faq.next { padding-top: 4px; }
+.qw-faq-q.direct { gap: 6px; border-color: transparent; background: var(--q-primary-soft); color: var(--q-primary-hover); }
+.qw-faq-q.direct:hover { border-color: var(--q-primary); }
+.qw-faq-q.direct svg { width: 16px; height: 16px; flex: none; }
+.qw-foot { position: relative; }
+.qw-tip.start { right: auto; left: 20px; bottom: calc(100% - 4px); padding: 8px 12px; border-radius: var(--q-radius-control); font-size: var(--q-fs-help); line-height: 1.4; box-shadow: 0 4px 12px rgba(11,16,32,.16); }
+.qw-tip.start::after { content: ""; position: absolute; left: 20px; top: 100%; border: 6px solid transparent; border-top-color: var(--q-ink); }
 .qw-faq-q:hover { background: var(--q-primary-soft); border-color: var(--q-primary); }
 .qw-logo.sm { width: 28px; height: 28px; font-size: 12px; border-radius: 50%; }
 .qw-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: var(--q-radius-chip); background: var(--q-surface-soft); color: var(--q-ink-sub); font-size: 11px; }
