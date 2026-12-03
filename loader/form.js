@@ -1,11 +1,12 @@
-/* Quiry.openForm(id, { mode, values, onSubmit }). w.js 의 openForm 이 처음 불릴 때만 내려받는다(w.js 3KB 예산 밖에서 늦게 로드).
+/* 설문 모듈(/m/form.js): Quiry.form.open(id, { mode, values, onSubmit }), Quiry.form.close(), data-quiry-form="<설문 id>" 요소 클릭.
+ * <script src="https://quiry.me/m/form.js" async> 로 붙고 코어(w.js)보다 먼저 와도 된다. 등록은 Quiry.module(이름, 버전, 구현).
  * mode: modal(기본, 휴대폰은 전체 화면) | layer(전체 레이어) | page(form 호스트 단독 주소로 이동).
  * 설문 내용은 form 호스트 /f/<id>?embed 를 iframe 으로 띄운다. values 는 주소 해시(#v=JSON)로 넘겨 서버 로그에 남기지 않는다. */
 (function (w, d) {
-  var s = d.currentScript, Q = w.Quiry;
-  if (!s || !Q) return;
+  var s = d.currentScript;
+  if (!s) return;
   var fb = new URL(s.src).origin.replace("://", "://form."), cur;
-  Q.openForm = function (id, o) {
+  function open(id, o) {
     o = o || {};
     if (!/^[0-9a-f-]{36}$/i.test(id)) return;
     var mode = o.mode == "layer" || o.mode == "page" ? o.mode : "modal", v = o.values && Object.keys(o.values).length ? "#v=" + encodeURIComponent(JSON.stringify(o.values)) : "";
@@ -44,5 +45,15 @@
     d.body.style.overflow = "hidden"; d.body.appendChild(host); root.querySelector(".x").focus();
     cur = close;
     return close;
-  };
+  }
+  var impl = { open: open, close: function () { cur && cur(); } },
+    Q = w.Quiry = w.Quiry || { q: [] };
+  // 코드 없이: data-quiry-form 요소를 누르면 연다. 문서에 걸어 두어 나중에 추가된 요소도 된다
+  d.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("[data-quiry-form]");
+    if (t && /^[0-9a-f-]{36}$/i.test(t.getAttribute("data-quiry-form"))) { e.preventDefault(); open(t.getAttribute("data-quiry-form")); }
+  });
+  if (Q.module) return Q.module("form", "0.1.0", impl);
+  (Q.m = Q.m || []).push(["form", "0.1.0", impl]);
+  setTimeout(function () { w.Quiry.__q || console.warn("[quiry] 설치 코드가 먼저 필요해요. 설치 코드(w.js)를 붙인 뒤 모듈을 더하세요"); }, 3000);
 })(window, document);

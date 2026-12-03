@@ -26,7 +26,7 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
   const hid = useRef<Answers>({}); // 숨긴 질문 값(사이트가 values 로 넘긴다). 화면에 없고 제출에만 실린다
   const root = useRef<HTMLDivElement>(null);
 
-  // Quiry.openForm 의 values 는 주소 해시(#v=JSON)로 온다. 해시는 서버로 가지 않는다. 보이는 질문은 미리 채우고 나머지는 숨긴 값으로 쥔다
+  // Quiry.form.open 의 values 는 주소 해시(#v=JSON)로 온다. 해시는 서버로 가지 않는다. 보이는 질문은 미리 채우고 나머지는 숨긴 값으로 쥔다
   useEffect(() => {
     if (!form) return;
     let v: Record<string, unknown> = {};

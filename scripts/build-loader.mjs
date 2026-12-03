@@ -1,12 +1,12 @@
-// loader/w.js, f.js, m.js 를 압축해 public/ 으로 낸다(빌드 전에 자동 실행). 셋 다 gzip 3KB 예산이다
+// loader/w.js, m.js, form.js(public/m/form.js) 를 압축해 public/ 으로 낸다(빌드 전에 자동 실행). 셋 다 gzip 3KB 예산이다
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { minify } from "terser";
-await mkdir(new URL("../public/", import.meta.url), { recursive: true });
+await mkdir(new URL("../public/m/", import.meta.url), { recursive: true });
 await writeFile(new URL("../public/w.css", import.meta.url), (await readFile(new URL("../loader/w.css", import.meta.url), "utf8")).trim()); // 패널 스타일(w.js 가 처음 연결할 때 받는다)
 let over = false;
-for (const name of ["w", "f", "m"]) {
-  const src = await readFile(new URL(`../loader/${name}.js`, import.meta.url), "utf8");
+for (const name of ["w", "m", "m/form"]) {
+  const src = await readFile(new URL(`../loader/${name.replace("m/", "")}.js`, import.meta.url), "utf8");
   const out = await minify(src, { compress: { passes: 2 }, mangle: true, format: { comments: false, ascii_only: true } });
   await writeFile(new URL(`../public/${name}.js`, import.meta.url), out.code);
   const gz = gzipSync(out.code).length;

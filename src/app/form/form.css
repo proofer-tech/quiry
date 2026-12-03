@@ -159,7 +159,7 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .vf .ok svg { width: 28px; height: 28px; }
 .vf.donev .m { color: var(--q-ink-sub); font-size: var(--q-fs-bubble); line-height: 1.6; }
 
-/* Quiry.openForm 레이어(시안 FormLayer): 머리줄에 사이트 이름과 닫기, 본문은 560 폭 가운데 */
+/* Quiry.form.open 레이어(시안 FormLayer): 머리줄에 사이트 이름과 닫기, 본문은 560 폭 가운데 */
 .vf-root.embed .ph .x { margin-left: auto; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: var(--q-radius-control); background: transparent; color: var(--q-ink-sub); cursor: pointer; }
 .vf-root.embed .ph .x:hover { background: var(--q-surface-soft); }
 .vf-root.embed .ph .x svg { width: 20px; height: 20px; }

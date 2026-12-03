@@ -23,7 +23,7 @@ export const TRAP_FIELD = "website";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
-// 보이는 질문은 필수와 종류별 형식을 검사하고, 숨긴 질문은 openForm values 로 받은 값을 그대로(길이만 자르고) 저장한다.
+// 보이는 질문은 필수와 종류별 형식을 검사하고, 숨긴 질문은 Quiry.form.open values 로 받은 값을 그대로(길이만 자르고) 저장한다.
 // 설문에 없는 키는 버린다. 틀리면 HttpError(400, "invalid_answer:<키>")
 export function validateAnswers(questions: QuestionRow[], values: unknown): Record<string, string | string[]> {
   const src = values && typeof values === "object" && !Array.isArray(values) ? (values as Record<string, unknown>) : {};

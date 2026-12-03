@@ -6,7 +6,7 @@ node_modules
 *.tsbuildinfo
 next-env.d.ts
 public/w.js
-public/f.js
+public/m/
 .shots/
 .dira
 __pycache__/

@@ -7,7 +7,7 @@
   <title>quiry 위젯 시험</title>
   <script>
     window.Quiry = window.Quiry || { q: [] };
-    ["open", "close", "identify", "onReady", "onError", "onUnread", "openForm"].forEach(function (m) {
+    ["open", "close", "identify", "onReady", "onError", "onUnread"].forEach(function (m) {
       Quiry[m] = Quiry[m] || function () { Quiry.q.push([m, arguments]); };
     });
     Quiry.onReady(function () { document.getElementById("s").textContent = "위젯 준비됨"; });
@@ -15,6 +15,7 @@
     Quiry.onUnread(function (n) { document.getElementById("u").textContent = "안 읽은 답변 " + n; });
   </script>
   <script src="/w.js" data-workspace="proofer" data-widget="proofer" async></script>
+  <script src="/m/form.js" async></script>
   <style>body{font-family:-apple-system,sans-serif;padding:40px;max-width:640px}</style>
 </head>
 <body>
@@ -23,8 +24,8 @@
   <p id="u"></p>
   <button onclick="Quiry.open({ spot: 'demo-button' })">무료상담 신청 (코드로 열기)</button>
   <p>설문 id: <input id="fid" size="40" placeholder="설문 id(uuid)"></p>
-  <button onclick="Quiry.openForm(document.getElementById('fid').value, { onSubmit: function (v) { console.log('submit', v); } })">설문 열기(모달)</button>
-  <button onclick="Quiry.openForm(document.getElementById('fid').value, { mode: 'layer', values: { email: 'jiwon@acme.co' } })">설문 열기(레이어)</button>
-  <button onclick="Quiry.openForm(document.getElementById('fid').value, { mode: 'page' })">설문 열기(페이지)</button>
+  <button onclick="Quiry.form.open(document.getElementById('fid').value, { onSubmit: function (v) { console.log('submit', v); } })">설문 열기(모달)</button>
+  <button onclick="Quiry.form.open(document.getElementById('fid').value, { mode: 'layer', values: { email: 'jiwon@acme.co' } })">설문 열기(레이어)</button>
+  <button onclick="Quiry.form.open(document.getElementById('fid').value, { mode: 'page' })">설문 열기(페이지)</button>
 </body>
 </html>
