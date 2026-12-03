@@ -15,7 +15,7 @@
     "build:loader": "node scripts/build-loader.mjs",
     "i18n:check": "node scripts/i18n-check.mjs",
     "manual:check": "node scripts/manual-check.mjs",
-    "test": "npx -y tsx scripts/test-form-install.tsx && NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-install-status.ts && NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-form-submit.ts && NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-form-perms.ts && NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-mcp-form.mjs && sh scripts/test-form-submit.sh",
+    "test": "npx -y tsx scripts/test-form-install.tsx && NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-install-status.ts && NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-form-submit.ts && NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-form-perms.ts && NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-mcp-form.mjs && NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-open-link.ts && sh scripts/test-form-submit.sh",
     "test:locale": "npx -y tsx scripts/test-locale.ts"
   },
   "dependencies": {
