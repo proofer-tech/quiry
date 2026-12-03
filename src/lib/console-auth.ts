@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { cookieDomain } from "./cookie-domain";
 import { redirect } from "next/navigation";
 import { db, must, rpc } from "./db";
 import { initialProfile } from "./avatar";
@@ -33,7 +34,9 @@ export type ConsoleCtx = {
 
 export async function supabaseServer() {
   const store = await cookies();
+  const domain = cookieDomain((await headers()).get("host"));
   return createServerClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    cookieOptions: domain ? { domain } : undefined,
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => { try { list.forEach(({ name, value, options }) => store.set(name, value, options)); } catch { /* 서버 컴포넌트에서는 쓰기 불가 */ } },

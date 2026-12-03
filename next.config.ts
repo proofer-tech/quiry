@@ -21,7 +21,20 @@ const config: NextConfig = {
   },
   // 매뉴얼 장의 마크다운 원문(/docs/<장>.md, /en/docs/<장>.md)
   async rewrites() {
-    return [{ source: "/docs/:slug.md", destination: "/manual-md/ko/:slug" }, { source: "/en/docs/:slug.md", destination: "/manual-md/en/:slug" }];
+    // form.quiry.me(로컬은 form.localhost): 같은 앱의 /form 아래 화면으로 다시 쓴다. 정적 파일, api, 로그인은 그대로 둔다.
+    const has = [{ type: "host" as const, value: "form\\.(quiry\\.me|localhost)" }];
+    const skip = "(?!_next|api|login|auth|brand|brands|fonts|landing|avatars|c|form)[^/]+";
+    const form = [
+      { source: "/", destination: "/form" },
+      { source: "/f/:id", destination: "/form/f/:id" },
+      { source: `/:ws(${skip})/f/:id`, destination: "/form/:ws/f/:id" },
+      { source: `/:ws(${skip})/:site`, destination: "/form/:ws/:site" },
+    ].map((r) => ({ ...r, has }));
+    return {
+      beforeFiles: form,
+      afterFiles: [{ source: "/docs/:slug.md", destination: "/manual-md/ko/:slug" }, { source: "/en/docs/:slug.md", destination: "/manual-md/en/:slug" }],
+      fallback: [],
+    };
   },
   async headers() {
     return [

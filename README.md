@@ -123,7 +123,7 @@ scripts/qa-local.sh down
 ```bash
 pnpm i
 vercel env pull .env.local   # 또는 .env.example 을 채웁니다
-pnpm dev                     # http://localhost:3030
+pnpm dev                     # http://localhost:3030 (quiry 폼: http://form.localhost:3030, 호스트별로 따로 로그인)
 ```
 
 | 명령 | 하는 일 |

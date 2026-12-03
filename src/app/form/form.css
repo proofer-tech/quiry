@@ -1,0 +1,8 @@
+.qf { min-height: 100vh; display: grid; place-items: center; background: var(--q-page); color: var(--q-ink); font-family: var(--q-font, inherit); }
+.qf-card { display: grid; gap: 12px; justify-items: start; padding: 32px; max-width: 420px; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); }
+.qf-card h1 { margin: 0; font-size: var(--q-fs-page); letter-spacing: var(--q-tracking-tight); }
+.qf-card p { margin: 0; font-size: var(--q-fs-ui); color: var(--q-ink-sub); }
+.qf-chip { padding: 2px 8px; font-size: var(--q-fs-meta); color: var(--q-form-hover); background: var(--q-form-soft); border-radius: var(--q-radius-chip); }
+.qf-btn { display: inline-flex; align-items: center; height: var(--q-control); padding: 0 16px; color: var(--q-on-primary); background: var(--q-form); border-radius: var(--q-radius-control); text-decoration: none; }
+.qf-btn:hover { background: var(--q-form-hover); }
+.qf-link { font-size: var(--q-fs-help); color: var(--q-primary); }
