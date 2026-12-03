@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Icon from "@/components/console/Icon";
-import { STATES, TEXT_OPS, filterParams, matches, parseFilter, show, type FFilter, type FRow, type TextOp } from "@/lib/forms-filter";
+import { REPLIES, STATES, TEXT_OPS, filterParams, matches, parseFilter, show, type FFilter, type FRow, type TextOp } from "@/lib/forms-filter";
 
 export type FQ = { key: string; label: string; kind: string; hidden: boolean; options: string[] };
 const EMPTY = "(비어 있음)";
@@ -60,7 +60,7 @@ export default function FilterBar({ questions, rows, today }: { questions: FQ[];
   const commit = (n: FFilter) => {
     live.current = n;
     const q = new URLSearchParams(sp);
-    for (const k of [...q.keys()]) if (k === "st" || k === "cu" || k === "from" || k === "to" || k.startsWith("k.") || k.startsWith("t.")) q.delete(k);
+    for (const k of [...q.keys()]) if (k === "st" || k === "rp" || k === "cu" || k === "from" || k === "to" || k.startsWith("k.") || k.startsWith("t.")) q.delete(k);
     for (const [k, v] of filterParams(n)) q.append(k, v);
     q.delete("page");
     go(() => r.replace(q.size ? `${path}?${q}` : path));
@@ -77,7 +77,9 @@ export default function FilterBar({ questions, rows, today }: { questions: FQ[];
   const isK = !!tq && (tq.kind === "single_choice" || tq.kind === "multi_choice" || tq.hidden);
 
   const counts = (get: (x: FRow) => string[]) => { const m = new Map<string, number>(); for (const x of rows) for (const v of new Set(get(x))) m.set(v, (m.get(v) ?? 0) + 1); return m; };
-  const stN = useMemo(() => counts((x) => [x.state]), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stN = useMemo(() => counts((x) => [x.state]), [rows]);
+  const rpN = useMemo(() => counts((x) => [x.reply]), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rpLabel = (c: string) => REPLIES.find(([x]) => x === c)?.[1] ?? c; // eslint-disable-line react-hooks/exhaustive-deps
   const linkedN = useMemo(() => rows.filter((x) => x.linked).length, [rows]);
   const vals = useMemo(() => {
     if (!tq || !isK) return [] as [string, number][];
@@ -96,24 +98,25 @@ export default function FilterBar({ questions, rows, today }: { questions: FQ[];
   const presets: [string, string, string][] = [["오늘", today, today], ["이번 주", addDays(today, -dow), today], ["이번 달", `${today.slice(0, 8)}01`, today], ["지난 30일", addDays(today, -29), today]];
 
   const chips: { id: string; name: string; val: string }[] = [];
-  if (f.st.length) chips.push({ id: "st", name: "대화", val: f.st.map(stLabel).join(", ") });
+  if (f.st.length) chips.push({ id: "st", name: "대화 상태", val: f.st.map(stLabel).join(", ") });
+  if (f.rp) chips.push({ id: "rp", name: "답장", val: rpLabel(f.rp) });
   if (f.cu) chips.push({ id: "cu", name: "quiry 고객", val: f.cu === "linked" ? "고객에 이어진 응답" : "확인 안 된 응답" });
   for (const [k, vs] of Object.entries(f.k)) chips.push({ id: `k.${k}`, name: label(k), val: vs.map((v) => v || EMPTY).join(", ") });
   for (const [k, c] of Object.entries(f.t)) chips.push({ id: `t.${k}`, name: label(k), val: `${TEXT_OPS.find(([o]) => o === c.op)![1]}${c.v ? ` ${c.v}` : ""}` });
   const clear = (id: string) => {
-    if (id === "st") set({ st: [] }); else if (id === "cu") set({ cu: "" });
+    if (id === "st") set({ st: [] }); else if (id === "rp") set({ rp: "" }); else if (id === "cu") set({ cu: "" });
     else if (id === "date") set({ from: "", to: "" });
     else if (id.startsWith("k.")) { const k = { ...f.k }; delete k[id.slice(2)]; set({ k }); }
     else { const t = { ...f.t }; delete t[id.slice(2)]; set({ t }); }
   };
-  const tabOf = (id: string) => (id === "st" || id === "cu" ? id : `q:${id.slice(2)}`);
+  const tabOf = (id: string) => (id === "st" || id === "rp" || id === "cu" ? id : `q:${id.slice(2)}`);
   const dateVal = f.from || f.to ? `${full(f.from || f.to)}${f.to && f.to !== f.from ? ` – ${f.to.slice(0, 4) === f.from.slice(0, 4) ? md(f.to) : full(f.to)}` : ""}` : "";
 
   const range = pend || f.from, rangeTo = pend ? "" : f.to;
   const sel = f.t[tabKey];
-  const nothing = (tab === "st" && !f.st.length) || (tab === "cu" && !f.cu) || (tab === "date" && !f.from && !f.to) || (!!tabKey && !f.k[tabKey] && !f.t[tabKey]);
-  const reset = () => clear(tab === "st" || tab === "cu" || tab === "date" ? tab : isK ? `k.${tabKey}` : `t.${tabKey}`);
-  const tabs: [string, string, string][] = [["st", "대화 상태", ""], ...questions.map((x) => [`q:${x.key}`, x.label || x.key, x.key] as [string, string, string]), ["cu", "quiry 고객", ""], ["date", "제출 날짜", ""]];
+  const nothing = (tab === "st" && !f.st.length) || (tab === "rp" && !f.rp) || (tab === "cu" && !f.cu) || (tab === "date" && !f.from && !f.to) || (!!tabKey && !f.k[tabKey] && !f.t[tabKey]);
+  const reset = () => clear(tab === "st" || tab === "rp" || tab === "cu" || tab === "date" ? tab : isK ? `k.${tabKey}` : `t.${tabKey}`);
+  const tabs: [string, string, string][] = [["st", "대화 상태", ""], ["rp", "답장", ""], ...questions.map((x) => [`q:${x.key}`, x.label || x.key, x.key] as [string, string, string]), ["cu", "quiry 고객", ""], ["date", "제출 날짜", ""]];
   const op = sel?.op ?? "inc";
 
   return (
@@ -136,6 +139,9 @@ export default function FilterBar({ questions, rows, today }: { questions: FQ[];
               {tab === "st" && <label className="srch"><Icon name="search" /><span className="sr-only">값 찾기</span><input value={find} onChange={(e) => setFind(e.target.value)} placeholder="값 찾기" /></label>}
               {tab === "st" && STATES.filter(([, name]) => name.includes(find.trim())).map(([c, name]) => (
                 <label key={c} className="vi"><input type="checkbox" checked={f.st.includes(c)} onChange={() => set({ st: f.st.includes(c) ? f.st.filter((s) => s !== c) : [...f.st, c] })} /><span className={`dot ${c}`} /><span className="t">{name}</span><span className="n qe-num">{stN.get(c) ?? 0}</span></label>
+              ))}
+              {tab === "rp" && REPLIES.map(([c, name]) => (
+                <label key={c} className="vi"><input type="radio" name="rp" checked={f.rp === c} onChange={() => set({ rp: f.rp === c ? "" : c })} onClick={() => f.rp === c && set({ rp: "" })} /><span className="t">{name}</span><span className="n qe-num">{rpN.get(c) ?? 0}</span></label>
               ))}
               {tab === "cu" && ([["", "전체", rows.length, ""], ["linked", "고객에 이어진 응답", linkedN, "회원 ID나 인증한 연락처로 확인"], ["unverified", "확인 안 된 응답", rows.length - linkedN, ""]] as [string, string, number, string][]).map(([v, name, n, sub]) => (
                 <label key={v} className="vi"><input type="radio" name="cu" checked={f.cu === v} onChange={() => set({ cu: v as FFilter["cu"] })} /><span className="t">{name}{sub && <small>{sub}</small>}</span><span className="n qe-num">{n}</span></label>

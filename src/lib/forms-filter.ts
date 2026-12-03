@@ -1,21 +1,23 @@
 // 설문 응답 필터. 주소 파라미터 <-> 조건 <-> 응답 거르기. 서버(응답 표)와 클라이언트(값별 응답 수)와 CSV 가 같은 판정을 쓴다.
-// 주소: st=wait,open  cu=linked|unverified  from=YYYY-MM-DD  to=YYYY-MM-DD  k.<키>=값(반복, 빈 값은 비어 있음)  t.<키>=<op>:<글>
-export type FRow = { answers: Record<string, unknown>; submitted_at: string; state: string; linked: boolean };
+// 주소: st=open,snoozed,closed  rp=need|done  cu=linked|unverified  from=YYYY-MM-DD  to=YYYY-MM-DD  k.<키>=값(반복, 빈 값은 비어 있음)  t.<키>=<op>:<글>
+export type FRow = { answers: Record<string, unknown>; submitted_at: string; state: string; reply: string; linked: boolean };
 export type TextOp = "inc" | "eq" | "ninc" | "empty" | "nempty";
-export type FFilter = { st: string[]; cu: "" | "linked" | "unverified"; from: string; to: string; k: Record<string, string[]>; t: Record<string, { op: TextOp; v: string }> };
+export type FFilter = { st: string[]; rp: "" | "need" | "done"; cu: "" | "linked" | "unverified"; from: string; to: string; k: Record<string, string[]>; t: Record<string, { op: TextOp; v: string }> };
 
-export const STATES = [["wait", "답장 대기"], ["open", "진행 중"], ["snoozed", "보류"], ["closed", "끝남"]] as const;
+export const STATES = [["open", "진행 중"], ["snoozed", "보류"], ["closed", "종료"]] as const;
+export const REPLIES = [["need", "답장 필요"], ["done", "답장함"]] as const;
 export const TEXT_OPS: [TextOp, string][] = [["inc", "포함"], ["eq", "같음"], ["ninc", "포함 안 함"], ["empty", "비어 있음"], ["nempty", "비어 있지 않음"]];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export const show = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v));
 export const kstDay = (iso: string) => new Date(new Date(iso).getTime() + 9 * 3_600_000).toISOString().slice(0, 10);
-export const emptyFilter = (): FFilter => ({ st: [], cu: "", from: "", to: "", k: {}, t: {} });
+export const emptyFilter = (): FFilter => ({ st: [], rp: "", cu: "", from: "", to: "", k: {}, t: {} });
 
 export function parseFilter(get: { all: (k: string) => string[]; keys: () => string[] }): FFilter {
   const f = emptyFilter();
   const one = (k: string) => get.all(k)[0] ?? "";
   f.st = one("st").split(",").filter((s) => STATES.some(([c]) => c === s));
+  f.rp = one("rp") === "need" || one("rp") === "done" ? (one("rp") as "need" | "done") : "";
   f.cu = one("cu") === "linked" || one("cu") === "unverified" ? (one("cu") as "linked" | "unverified") : "";
   f.from = DAY.test(one("from")) ? one("from") : "";
   f.to = DAY.test(one("to")) ? one("to") : "";
@@ -33,6 +35,7 @@ export function parseFilter(get: { all: (k: string) => string[]; keys: () => str
 export function filterParams(f: FFilter): URLSearchParams {
   const n = new URLSearchParams();
   if (f.st.length) n.set("st", f.st.join(","));
+  if (f.rp) n.set("rp", f.rp);
   if (f.cu) n.set("cu", f.cu);
   if (f.from) n.set("from", f.from);
   if (f.to) n.set("to", f.to);
@@ -41,10 +44,11 @@ export function filterParams(f: FFilter): URLSearchParams {
   return n;
 }
 
-export const filterCount = (f: FFilter) => (f.st.length ? 1 : 0) + (f.cu ? 1 : 0) + (f.from || f.to ? 1 : 0) + Object.keys(f.k).length + Object.keys(f.t).length;
+export const filterCount = (f: FFilter) => (f.st.length ? 1 : 0) + (f.rp ? 1 : 0) + (f.cu ? 1 : 0) + (f.from || f.to ? 1 : 0) + Object.keys(f.k).length + Object.keys(f.t).length;
 
 export function matches(r: FRow, f: FFilter): boolean {
   if (f.st.length && !f.st.includes(r.state)) return false;
+  if (f.rp && r.reply !== f.rp) return false;
   if (f.cu === "linked" && !r.linked) return false;
   if (f.cu === "unverified" && r.linked) return false;
   if (f.from || f.to) { const d = kstDay(r.submitted_at); if ((f.from && d < f.from) || (f.to && d > f.to)) return false; }

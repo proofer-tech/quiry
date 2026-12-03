@@ -60,7 +60,7 @@
 .fpop .vi small { font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
 .fpop .vi .n { font-size: 12.5px; color: var(--q-ink-sub); font-variant-numeric: tabular-nums; }
 .fpop .dot { width: 7px; height: 7px; border-radius: 50%; background: #B5BAC6; }
-.fpop .dot.wait { background: var(--q-memo, #9A6400); }
+.fpop .dot.closed { background: var(--q-memo, #9A6400); }
 .fpop .dot.open { background: #344FE0; }
 .fpop .more { align-self: flex-start; padding: 6px 10px; border: 0; background: transparent; font: inherit; font-size: 12.5px; color: var(--q-form-hover); cursor: pointer; }
 .fpop .cond { display: flex; gap: 6px; margin-top: 2px; }

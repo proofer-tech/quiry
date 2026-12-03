@@ -7,13 +7,17 @@ import { STATES } from "../forms-filter";
 import { canSiteMcp, mcpCtx, notFound, requireKey, T, tokOf, json, denied, type Srv, type Tok } from "./guard";
 
 const FILTER = {
-  states: z.array(z.enum(["wait", "open", "snoozed", "closed"])).optional().describe(T("mcp.formResponses.param.filter")),
+  statuses: z.array(z.enum(["open", "snoozed", "closed"])).optional().describe(T("mcp.formResponses.param.filter")),
+  reply: z.enum(["need", "done"]).optional(),
+  states: z.array(z.string()).optional(), // 옛 이름. 받아서 오류로 알린다(조용히 무시하면 필터가 풀린 채 전부 돌려준다)
   customer: z.enum(["linked", "unverified"]).optional(),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   answers: z.record(z.string(), z.array(z.string())).optional(),
   text: z.record(z.string(), z.string()).optional(),
   q: z.string().max(200).default(""),
 };
+
+const STALE = { isError: true, content: [{ type: "text" as const, text: "states 는 없어졌어요. 받은 문의 필터와 같게 statuses(open, snoozed, closed)와 reply(need, done)를 쓰세요." }] };
 
 // 설문 하나를 읽을 수 있는지: 같은 워크스페이스, 그 설문 사이트의 form.response.read. 밖이면 없는 설문과 같다
 async function formFor(t: Tok, id: string) {
@@ -29,6 +33,7 @@ export function registerFormResponses(server: Srv) {
     const t = tokOf(ctx);
     const no = requireKey(t, "form.response.read");
     if (no) return no;
+    if (a.states) return STALE;
     const f = await formFor(t, a.form_id);
     if (!f) return notFound();
     const c = await mcpCtx(t);
@@ -36,7 +41,7 @@ export function registerFormResponses(server: Srv) {
     const shown = rows.slice((a.page - 1) * a.per_page, a.page * a.per_page);
     const names = await customerNames(c, shown);
     return json({ total: rows.length, total_all, page: a.page, per_page: a.per_page, responses: shown.map((r) => ({
-      id: r.id, submitted_at: r.submitted_at, answers: r.answers, conversation_id: r.conversation_id, conversation_state: STATES.find(([s]) => s === r.state)?.[0] ?? null,
+      id: r.id, submitted_at: r.submitted_at, answers: r.answers, conversation_id: r.conversation_id, conversation_status: STATES.find(([s]) => s === r.state)?.[0] ?? null, conversation_reply: r.reply || null,
       contact_id: r.contact_id && r.contact_verified && names.has(r.contact_id) ? r.contact_id : null, contact: r.contact_id && r.contact_verified ? names.get(r.contact_id) ?? null : null, contact_verified: r.contact_verified,
     })) });
   });
@@ -48,6 +53,7 @@ export function registerFormResponses(server: Srv) {
     const t = tokOf(ctx);
     const no = requireKey(t, "form.response.read");
     if (no) return no;
+    if (a.states) return STALE;
     const f = await formFor(t, a.form_id);
     if (!f) return notFound();
     const c = await mcpCtx(t);

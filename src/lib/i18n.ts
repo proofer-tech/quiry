@@ -2659,7 +2659,7 @@ export const ko: Record<string, string> = {
   "mcp.exportFormResponsesCsv.description": "지금 거른 결과만 콘솔 응답 CSV 와 같은 열로 돌려준다. 이메일, 전화 질문 답은 contact.pii.read 가 없으면 가려진다. form.response.read 권한이 필요하다.",
   "mcp.getFormInstallStatus.title": "사이트 설치 상태",
   "mcp.getFormInstallStatus.description": "사이트에 코어와 모듈(form 등)이 마지막으로 확인된 때. form.read 권한이 필요하다.",
-  "mcp.formResponses.param.filter": "응답 필터. states(wait, open, snoozed, closed), customer(linked, unverified), from/to(YYYY-MM-DD, KST), answers({질문키:[값]}), text({질문키:\"inc:글\"}, 연산 inc eq ninc empty nempty), q(답 전체 검색)",
+  "mcp.formResponses.param.filter": "응답 필터. statuses(open, snoozed, closed), reply(need, done), customer(linked, unverified), from/to(YYYY-MM-DD, KST), answers({질문키:[값]}), text({질문키:\"inc:글\"}, 연산 inc eq ninc empty nempty), q(답 전체 검색)",
   "mcp.listEvents.param.types": "이벤트 종류 여러 개",
   "mcp.listEvents.param.contactId": "이 고객과 이 고객 문의에 붙은 이벤트만",
   // src/lib/mcp/conversations.ts | MCP client. Tool parameter / title / description.
@@ -5338,7 +5338,7 @@ export const en: Record<string, string> = {
   "mcp.exportFormResponsesCsv.description": "Returns only the currently filtered responses as CSV with the same columns as the console download. Email and phone answers are masked without contact.pii.read. Requires form.response.read.",
   "mcp.getFormInstallStatus.title": "Site install status",
   "mcp.getFormInstallStatus.description": "When the core and modules (such as form) were last seen on a site. Requires form.read.",
-  "mcp.formResponses.param.filter": "Response filter. states (wait, open, snoozed, closed), customer (linked, unverified), from/to (YYYY-MM-DD, KST), answers ({questionKey:[values]}), text ({questionKey:\"inc:text\"}, ops inc eq ninc empty nempty), q (search all answers)",
+  "mcp.formResponses.param.filter": "Response filter. statuses (open, snoozed, closed), reply (need, done), customer (linked, unverified), from/to (YYYY-MM-DD, KST), answers ({questionKey:[values]}), text ({questionKey:\"inc:text\"}, ops inc eq ninc empty nempty), q (search all answers)",
   "mcp.listEvents.param.types": "Several event types",
   "mcp.listEvents.param.contactId": "Only events on this customer and their conversations",
   "mcp.listConversations.param.assignedToMe": "Only conversations assigned to the token owner.",
