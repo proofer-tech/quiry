@@ -17,3 +17,5 @@ supabase/.temp/
 /import-source/
 /migration-source/
 *.channeltalk-export.*
+public/m.js
+public/w.css

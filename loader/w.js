@@ -22,11 +22,11 @@
     ".i{display:none;width:44px;height:44px;object-fit:contain;border-radius:50%}.l.g{background:#fff!important;border:1px solid #e9ebf2}.l.g .c{display:none}.l.g .i{display:block}" +
     ".l:focus-visible{outline:2px solid " + color + ";outline-offset:2px}.l svg{width:30px;height:30px}.l .x{display:none;width:22px;height:22px}" +
     ".l.o{background:#fff!important;color:#0b1020;box-shadow:inset 0 0 0 1px #e9ebf2,0 18px 50px -22px rgba(20,30,80,.34)}.l.o .c,.l.o .b,.l.o .i{display:none!important}.l.o .x{display:block}" +
-    ".b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;box-sizing:border-box;border-radius:10px;background:#fff;color:" + color + ";box-shadow:0 0 0 1.6px;font:400 12px/20px sans-serif;text-align:center;padding:0 6px;display:none}" +
-    ":host([data-h]) .p{bottom:var(--y)}.p{bottom:calc(var(--y) + 72px);width:400px;height:min(700px,calc(100vh - 120px));border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #e9ebf2,0 18px 50px -22px rgba(20,30,80,.34);background:#fff;display:none}" +
-    ".p.on{display:block}iframe{border:0;width:100%;height:100%}@media (max-width:480px){.p{left:0;right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}.p.on~.l{display:none}}</style>" +
+    ".b{display:none}" +
+    ".p{display:none}</style>" +
     "<div class='p'></div><button class='l' type='button'><svg class='c' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='30' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path transform='matrix(0.0982 0 0 0.0982 -0.37 -11.02)' d='M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216'/></svg><svg class='x' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg><img class='i' alt=''><span class='b'></span></button>";
   var panel = root.querySelector(".p"), btn = root.querySelector(".l"), badge = root.querySelector(".b"), img = root.querySelector(".i"), cur;
+  badge.style.color = color;
   host.setAttribute("data-quiry", "");
   // 런처 위치: 테마(위젯 ready, 테마 편집기 미리보기)가 정한 쪽과 여백
   function place(p, x, y) {
@@ -73,6 +73,7 @@
     f.title = btn.ariaLabel || "Contact us"; f.allow = "clipboard-write";
     f.src = base + "/w/" + encodeURIComponent(ws) + "/" + encodeURIComponent(wk) + (pv ? "?preview=1" : "");
     panel.appendChild(f);
+    fetch(base + "/w.css").then(r => r.text()).then(t => { var e = d.createElement("style"); e.textContent = t; root.append(e); });
     setTimeout(function () { if (!st.ready && !st.failed) { st.failed = 1; fire("error"); } }, 15000);
   }
   function open(o) {
@@ -104,8 +105,13 @@
   }
   w.addEventListener("message", onMsg);
 
-  var api = w.Quiry = {
-    __q: 1, open: open, close: close,
+  // 모듈: <script src=".../m/<이름>.js" async> 가 Quiry.module(이름, 버전, 구현) 을 부른다. 코어보다 먼저 오면 Quiry.m 에 쌓여 있다.
+  // 모듈 등록, 점 이름 호출('form.open') 재실행, 경고, 설치 보고는 /m.js(런타임)가 맡고 api.r 에 호출기를 건다. 모듈 호출이 없으면 받지 않는다
+  var held = [], ex;
+  function ext() { ex || (ex = d.createElement("script"), ex.src = base + "/m.js", d.head.append(ex)); }
+  var api = w.Quiry = function (n) { var c = [n, [].slice.call(arguments, 1)]; api.r ? api.r(c) : (held.push(c), ext()); };
+  Object.assign(api, {
+    __q: 1, held: held, module: function () { api.m.push(arguments); ext(); }, open: open, close: close,
     identify: function (u) { if (u) post({ type: "identify", user: u }); },
     onReady: function (f) { st.ready ? f() : st.cb.ready.push(f); },
     onError: function (f) { st.failed ? f() : st.cb.error.push(f); },
@@ -122,11 +128,13 @@
       t.color && t.color.primary && paint(t.color.primary);
     },
     destroy: function () { w.removeEventListener("message", onMsg); host.remove(); delete w.Quiry; }
-  };
+  });
+  api.form = new Proxy({}, { get: (_, k) => function () { held.push(["form." + k, arguments]); ext(); } });
+  Q.m && ext(); api.m = Q.m || [];
 
   function start() {
     d.body.appendChild(host);
-    queued.forEach(function (c) { var f = api[c[0]]; f && f.apply(null, [].slice.call(c[1])); });
+    queued.forEach(function (c) { var f = api[c[0]]; f ? f.apply(null, [].slice.call(c[1])) : (held.push(c), ext()); });
     if (pv) return open({ spot: "preview" });
     var q = new URLSearchParams(location.search), cid = q.get("quiry_open"), qk = q.get("quiry_key");
     if (cid) {
