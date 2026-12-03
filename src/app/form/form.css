@@ -176,6 +176,7 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .vf-root.embed .pg:has(.ph) .pb { display: flex; justify-content: center; overflow: auto; padding: 40px 24px; }
 .vf-root.embed .pg:has(.ph) .pc { width: 560px; max-width: 100%; height: fit-content; padding: 16px 0 20px; }
 .vf-root.embed .pg:not(:has(.ph)) .pc { padding: 32px 28px 18px; }
+.vf-root.embed .pg:not(:has(.ph)) .pc.cl { padding-top: 40px; }
 
 /* 설문 설정 탭(시안 FormSettings) */
 .qe-btn.danger { background: transparent; color: var(--q-danger); }
@@ -355,7 +356,7 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .vf .closed { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .vf .closed .ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--q-surface-soft); color: var(--q-ink-sub); }
 .vf .closed .ic svg { width: 28px; height: 28px; }
-.vf .closed .nm { font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.vf .closed .nm { font-size: 13px; color: var(--q-ink-sub); }
 .vf .closed p.m { color: var(--q-ink-sub); font-size: var(--q-fs-bubble); line-height: 1.6; }
 .vf .ghost { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 48px; border: 1px solid var(--q-line); border-radius: var(--q-radius-control); background: var(--q-surface); color: var(--q-ink); font-size: var(--q-fs-input); text-decoration: none; }
 .vf .ghost:hover { background: var(--q-surface-soft); }

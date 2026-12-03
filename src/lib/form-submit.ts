@@ -107,15 +107,21 @@ export type ClosedSignal = { closed: true; name: string | null };
 export const closedSignal = (name: string | null): ClosedSignal => ({ closed: true, name });
 
 // 지운 설문인가(deleted_forms 에 id 가 있다). workspace 를 주면 그 워크스페이스의 설문만 센다
+// 테이블이 아직 없는 DB(PGRST205)에서는 지운 설문이 없는 것으로 본다
+const noTable = (e: unknown) => (e as { code?: string })?.code === "PGRST205";
 export async function isDeletedForm(id: string, workspaceId?: string) {
   let q = db().from("deleted_forms").select("id").eq("id", id);
   if (workspaceId) q = q.eq("workspace_id", workspaceId);
-  return !!must(await q.maybeSingle());
+  const r = await q.maybeSingle();
+  if (r.error && noTable(r.error)) return false;
+  return !!must(r);
 }
 
 // 지운 설문이 속했던 워크스페이스 id. 지운 설문이 아니면 null
 export async function deletedFormWorkspace(id: string) {
-  return (must(await db().from("deleted_forms").select("workspace_id").eq("id", id).maybeSingle()) as { workspace_id: string } | null)?.workspace_id ?? null;
+  const r = await db().from("deleted_forms").select("workspace_id").eq("id", id).maybeSingle();
+  if (r.error && noTable(r.error)) return null;
+  return (must(r) as { workspace_id: string } | null)?.workspace_id ?? null;
 }
 
 async function loadForm(v: Visitor, b: Record<string, unknown>) {

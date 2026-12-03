@@ -12,6 +12,13 @@ const TRAP = "website";
 
 // 방문자 설문 화면(FormPage)과 제출 뒤 화면(FormDone), 닫힘 안내.
 // embed: 바깥 틀(머리줄) 없이 그리고, 제출이 끝나면 부모 창에 postMessage 로 알린다. 받는 쪽은 부모 창의 origin 으로만 보낸다.
+// 주어 표지: 한국어는 끝 글자 받침에 따라 이/가를 붙인다
+const subj = (n: string, locale: string) => {
+  if (!locale.startsWith("ko")) return n;
+  const c = n.charCodeAt(n.length - 1) - 0xac00;
+  return n + (c >= 0 && c < 11172 && c % 28 ? "이" : "가");
+};
+
 export default function FormPage({ embed, layer, locale, closed, form, brand, site, supabase }: {
   embed: boolean; layer?: boolean; locale: Locale; closed: "closed" | "missing" | null; form: PubForm | null; brand: boolean;
   site?: { name: string; ws: string; widget: string; url?: string | null }; supabase?: { url: string; key: string };
@@ -136,7 +143,7 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
     return <div className="pg" ref={root}>{head}<main className="pb"><div className="pc vf cl" role="status" aria-labelledby="ct">
       <div className="closed"><span className="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M8 8h8M8 12h5" /><circle cx="17" cy="17" r="5" fill="var(--q-surface-soft)" /><path d="M15.5 15.5v3M18.5 15.5v3" /></svg></span>
         {form?.title ? <span className="nm">{form.title}</span> : null}
-        <h2 id="ct">{tt("form.closed.title")}</h2><p className="m">{tt("form.closed.body").split("\n").map((l, i) => <Fragment key={i}>{i ? <br /> : null}{l}</Fragment>)}</p></div>
+        <h2 id="ct">{tt("form.closed.title")}</h2><p className="m">{(site?.name ? tt("form.closed.bodyNamed", { who: subj(site.name, locale), name: site.name }) : tt("form.closed.body")).split("\n").map((l, i) => <Fragment key={i}>{i ? <br /> : null}{l}</Fragment>)}</p></div>
       {site && embed ? (ctxOn ? <button type="button" className="send" onClick={() => window.parent.postMessage({ quiry: true, type: "form-contact" }, parentOrigin())}>{tt("form.closed.contact", { name: site.name })}</button> : null)
         : site ? <a className="send" href={`/w/${site.ws}/${site.widget}`}>{tt("form.closed.contact", { name: site.name })}</a> : null}
       {host && !embed ? <a className="ghost" href={site!.url!} rel="noopener">{tt("form.closed.site", { host })}</a> : null}
