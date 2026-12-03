@@ -169,7 +169,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
             </div>
             <label class="frow"><span class="lbl">이름</span><input class="input" value="사내 CRM 연동" style="max-width: 360px;"></label>
             <div class="frow"><span class="lbl">보낼 때</span>
-              <span class="ctl" role="group" aria-label="보낼 때"><label class="check"><input type="checkbox" checked> 새 문의</label><label class="check"><input type="checkbox" checked> 고객 메시지</label></span>
+              <span class="ctl" role="group" aria-label="보낼 때"><label class="check"><input type="checkbox" checked> 새 문의</label><label class="check"><input type="checkbox" checked> 고객 메시지</label><label class="check"><input type="checkbox"> 설문 변경</label></span>
             </div>
             <div class="frow"><span class="lbl">고객 정보</span>
               <label class="check"><input type="checkbox"> 고객 이름과 연락처를 보내기</label>
@@ -242,6 +242,9 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
                 <button type="button" class="var">{{conversation.id}}</button>
                 <button type="button" class="var">{{widget.name}}</button>
                 <button type="button" class="var">{{sent_at}}</button>
+                <button type="button" class="var">{{started_via}}</button>
+                <button type="button" class="var">{{form.id}}</button>
+                <button type="button" class="var">{{form.name}}</button>
                 <button type="button" class="var" disabled>{{contact.name}}</button>
                 <button type="button" class="var" disabled>{{contact.email}}</button>
               </div>
