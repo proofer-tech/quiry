@@ -196,6 +196,8 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | FormListMany | 설문 목록 Partner(설문 많을 때, 공개 중·비공개) | 새로 만듦 | form.quiry.me/:ws/:site |
 | FormListArchive | 보관함 Free(보관됨 칩, 응답 보기, 꺼내기, 보관한 설문도 Free 한도에 셈) | 새로 만듦 | form.quiry.me/:ws/:site/archive |
 | FormListInboxIntro | form.quiry.me 콘솔 첫 안내: 레일의 파란 'quiry 받은 문의' 아이콘을 가리키는 말풍선 '답변은 quiry 받은 문의로 들어와요'(알겠어요 / 받은 문의 열기). 계정마다 한 번 | 새로 만듦 | form.quiry.me/:ws/:site |
+| FormListImport | 설문 가져오기 1: 목록 '가져오기' 창. 우리 질문 템플릿 CSV(한 줄에 질문 하나: 질문, 유형, 키, 필수, 선택지 '\|', 안내 문구, 숨김), 질문 200개까지 | 새로 만듦 | form.quiry.me/:ws |
+| FormListImportPreview | 설문 가져오기 2: 미리 보기(설문 이름, 사이트, 질문 목록, 짧은 글로 바꾼 유형). 비공개로 만들고 편집으로 | 새로 만듦 | 같음 |
 | FormEdit | 설문 편집 질문 탭(누른 질문을 그 자리에서 펼쳐 고침, 질문 종류, 예시 문구, 안내 문구, 키, 필수, 숨기기, 답장 연락처) | 새로 만듦 | form.quiry.me/:ws/f/:id |
 | FormEditTitle | 설문 편집: 제목과 설명을 질문처럼 눌러 그 자리에서 고침(제목 60자, 설명 300자, 위쪽 이름 칸과 같은 값) | 새로 만듦 | form.quiry.me/:ws/f/:id |
 | FormEditTypes | 질문 종류별로 펼친 모습(이름, 전화, 짧은 글·긴 글 최대 글자 수, 하나 고르기 보기와 기타·보여 주는 방식, 여러 개 고르기 개수 제한, 숨긴 질문, 종류 바꾸기 메뉴) | 새로 만듦 | 같은 화면 |
