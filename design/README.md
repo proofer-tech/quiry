@@ -192,17 +192,19 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | 보드 | 화면 | 코드 | 주소 |
 |---|---|---|---|
 | CmpAvatarStack | 컴포넌트 원본: 여러 프로필 묶음(size, label). 하나씩 번갈아 튐 | 새로 만듦 | 공유 창 등 |
-| FormList | 설문 목록 Free(기본 설문 맨 위 고정, 잠김, 한도 안내, 설문 모듈 넛지(못 본 사이트만, 닫기), 검색·상태·정렬·페이지, 보관함 버튼). 레일 맨 위 워크스페이스 로고, 설문, 사이트에 설치, 프루퍼에 문의하기 | 새로 만듦 | form.quiry.me/:ws/:site |
+| FormList | 설문 목록 Free(기본 설문 맨 위 고정, 잠김, 한도 안내, 설문 모듈 넛지(못 본 사이트만, 닫기), 검색·상태·정렬·페이지, 보관함 버튼). 사이트 고르기 옆 설치 상태 칩('설문 모듈 필요' / '설치됨'). 레일 맨 위 워크스페이스 로고, 설문, 프루퍼에 문의하기 | 새로 만듦 | form.quiry.me/:ws/:site |
 | FormListMany | 설문 목록 Partner(설문 많을 때, 공개 중·비공개) | 새로 만듦 | form.quiry.me/:ws/:site |
 | FormListArchive | 보관함 Free(보관됨 칩, 응답 보기, 꺼내기, 보관한 설문도 Free 한도에 셈) | 새로 만듦 | form.quiry.me/:ws/:site/archive |
 | FormEdit | 설문 편집 질문 탭(누른 질문을 그 자리에서 펼쳐 고침, 질문 종류, 예시 문구, 안내 문구, 키, 필수, 숨기기, 답장 연락처) | 새로 만듦 | form.quiry.me/:ws/f/:id |
+| FormEditTitle | 설문 편집: 제목과 설명을 질문처럼 눌러 그 자리에서 고침(제목 60자, 설명 300자, 위쪽 이름 칸과 같은 값) | 새로 만듦 | form.quiry.me/:ws/f/:id |
+| FormEditTypes | 질문 종류별로 펼친 모습(이름, 전화, 짧은 글·긴 글 최대 글자 수, 하나 고르기 보기와 기타·보여 주는 방식, 여러 개 고르기 개수 제한, 숨긴 질문, 종류 바꾸기 메뉴) | 새로 만듦 | 같은 화면 |
 | FormSettings | 설문 설정(제출 뒤 문구와 팝업 닫기, 연락처 인증·한 사람당 하나·임시저장, 알림 사이트와 같게/따로, 보관하기, 지우기) | 새로 만듦 | form.quiry.me/:ws/f/:id/settings |
 | FormResponses | 응답 표(답변 검색, 필터 칩, 대화 상태, quiry 고객 열, 확인된 이메일 체크, CSV 는 거른 결과대로, 페이지) | 새로 만듦 | form.quiry.me/:ws/f/:id/responses |
-| FormResponsesFilter | 응답 필터 더하기(대화 상태, 질문 키, quiry 고객, 제출 날짜 / 값과 응답 수) | 새로 만듦 | 같은 화면 |
+| FormResponsesFilter | 응답 필터 더하기(대화 상태 진행 중·보류·종료, 답장 답장 필요·답장함, 질문 키, quiry 고객, 제출 날짜 / 값과 응답 수). 용어는 받은 문의와 같음 | 새로 만듦 | 같은 화면 |
 | FormResponsesFilterVars | 필터 종류별 오른쪽(값 체크 목록, 글 조건, quiry 고객, 제출 날짜 레인지피커) | 새로 만듦 | 같은 화면 |
 | FormResponsesHover | 응답 표 고객 이름 호버(받은 문의와 같은 CmpContactCard, 누르면 고객 상세) | 새로 만듦 | 같은 화면 |
 | FormShare | 공유 창(편집할 수 있는 사람, 제출할 수 있는 사람, 사이트에 넣기: 설치 코드·설문 모듈 설치 상태, 모달/전체 레이어/페이지 이동과 Quiry.form.open 코드, 링크 복사, QR) | 새로 만듦 | 편집 화면 위 다이얼로그 |
-| FormInstall | 사이트에 설치(설치 코드 확인, 설문 모듈 붙이기 AI에게 부탁/코드와 다시 확인, 설문 띄우기 data-quiry-form / Quiry.form.open, 오른쪽 모듈 목록). 레일, 목록 넛지, 공유 창에서 들어옴 | 새로 만듦, 모듈 public/m/form.js | form.quiry.me/:ws/:site/install |
+| FormInstall | 사이트에 설치(설치 코드 확인, 설문 모듈 붙이기 AI에게 부탁/코드와 다시 확인, 설문 띄우기 data-quiry-form / Quiry.form.open, 오른쪽 모듈 목록). 레일 메뉴가 아닌 사이트 하위 화면('‹ 설문'), 설치 상태 칩·목록 넛지·공유 창에서 들어옴 | 새로 만듦, 모듈 public/m/form.js | form.quiry.me/:ws/:site/install |
 | FormShareWho | 제출할 수 있는 사람 고르기(링크가 있는 모든 사람, 연락처를 인증한 사람, 워크스페이스 멤버만, 비공개) | 새로 만듦 | 같은 다이얼로그 |
 | FormShareQr | QR 팝오버(단독 주소, PNG·SVG 저장) | 새로 만듦 | 같은 다이얼로그 |
 | FormPopup | 방문자: 모달(Quiry.form.open mode modal, 값 미리 채움) | 설문 모듈 quiry.me/m/form.js (새로 만듦) | 고객 사이트 |
@@ -214,7 +216,7 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | FormPageOnce | 방문자: 이미 응답함(한 사람당 하나) | 새로 만듦 | form.quiry.me/f/:id |
 | ConsoleInboxForm | quiry.me 받은 문의: 설문으로 시작한 대화(목록 표시, 설문 카드 미리 보기 4개) | src/app/console/[ws]/inbox | /console/:ws/inbox |
 | ConsoleInboxFormLong | 받은 문의: 질문이 많은 설문(미리 보기만, 전체는 응답에서) | 같음 | 같음 |
-| FormLanding | form.quiry.me 랜딩(quiry.me 랜딩 톤, 청록, 끈 로고 'form', 시그니처 '답변이 대화로' 데모, 한 가닥 실과 리본, FAQ 에 Tally 비교) | 새로 만듦 | form.quiry.me |
+| FormLanding | form.quiry.me 랜딩(quiry.me 랜딩 톤, 청록, 끈 로고 'form', 시그니처 '답변이 대화로' 데모(그림 속 설문 카드는 FormPopup, 대화 카드는 ConsoleInboxForm 모양 그대로), 한 가닥 실과 리본, FAQ 에 Tally 비교) | 새로 만듦 | form.quiry.me |
 | FormLandingMotion | 랜딩 인터랙션과 모션 가이드(화면 아님) | FormLanding 과 같음 | |
 
 ## 시안을 읽을 때 지켜야 할 것
