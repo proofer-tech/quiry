@@ -9,6 +9,8 @@ import { PER_OPTIONS, whenKo } from "@/lib/forms-data";
 import ContactLink from "@/components/console/ContactLink";
 import Icon from "@/components/console/Icon";
 import PerPage from "../../../../PerPage";
+import FilterBar from "./FilterBar";
+import { STATES, filterParams, kstDay, matches, parseFilter, show, type FRow } from "@/lib/forms-filter";
 import "@/styles/q-base.css";
 import "../../../../form-list.css";
 import "../../../../form.css";
@@ -17,9 +19,8 @@ import "./responses.css";
 export const dynamic = "force-dynamic";
 
 type Row = { id: string; answers: Record<string, unknown>; submitted_at: string; conversation_id: string | null; contact_id: string | null; contact_verified: boolean };
-const show = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v));
 
-// 설문 응답 표(시안 FormResponses). 필터 칩과 CSV 는 다른 티켓이다.
+// 설문 응답 표(시안 FormResponses, FormResponsesFilter). 거른 조건은 주소에 남고 CSV 가 같은 파서를 쓴다.
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { ws, id } = await params;
   const sp = await searchParams;
@@ -34,11 +35,21 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const readable = (await canSite(ctx, "conversation.read.all", f.widget_id)) || (await canSite(ctx, "conversation.read.assigned", f.widget_id));
   if (!readable) notFound();
 
-  const questions = must(await db().from("form_questions").select("key,label,hidden,position").eq("form_id", f.id).order("position")) as { key: string; label: string; hidden: boolean }[];
+  const questions = must(await db().from("form_questions").select("key,label,hidden,kind,options,position").eq("form_id", f.id).order("position")) as { key: string; label: string; hidden: boolean; kind: string; options: string[] | null }[];
   // ponytail: 응답 전부를 읽어 메모리에서 거르고 자른다(상한 2000). 수천 건이 되면 jsonb 검색과 range 로 DB 에서 자른다
   const all = must(await db().from("form_responses").select("id,answers,submitted_at,conversation_id,contact_id,contact_verified").eq("form_id", f.id).eq("draft", false).order("submitted_at", { ascending: false }).limit(2000)) as Row[];
+  // 대화 상태는 거르기 전에 전부 필요하다. 응답이 가리키는 대화를 200개씩 읽는다.
+  const convIds = [...new Set(all.flatMap((r) => (r.conversation_id ? [r.conversation_id] : [])))];
+  const conv = new Map<string, { status: string; last_message_sender: string | null }>();
+  for (let i = 0; i < convIds.length; i += 200) for (const c of must(await db().from("conversations").select("id,status,last_message_sender").eq("workspace_id", ctx.workspace.id).in("id", convIds.slice(i, i + 200))) as { id: string; status: string; last_message_sender: string | null }[]) conv.set(c.id, c);
+  const stateCode = (cid: string | null) => { const c = cid ? conv.get(cid) : null; return !c ? "" : c.status === "closed" ? "closed" : c.status === "snoozed" ? "snoozed" : c.last_message_sender === "contact" ? "wait" : "open"; };
+  const stateOf = (cid: string | null) => STATES.find(([c]) => c === stateCode(cid))?.[1] ?? "";
+  const frows: FRow[] = all.map((r) => ({ answers: r.answers ?? {}, submitted_at: r.submitted_at, state: stateCode(r.conversation_id), linked: !!r.contact_id && r.contact_verified }));
+  const flt = parseFilter({ all: (k) => (Array.isArray(sp[k]) ? (sp[k] as string[]) : typeof sp[k] === "string" ? [sp[k] as string] : []), keys: () => Object.keys(sp) });
   const q = one("q").trim().toLowerCase();
-  const rows = q ? all.filter((r) => Object.values(r.answers ?? {}).some((v) => show(v).toLowerCase().includes(q))) : all;
+  const rows = all.filter((r, i) => matches(frows[i], flt) && (!q || Object.values(r.answers ?? {}).some((v) => show(v).toLowerCase().includes(q))));
+  const fOn = flt.st.length || flt.cu || flt.from || flt.to || Object.keys(flt.k).length || Object.keys(flt.t).length;
+  const today = kstDay(new Date().toISOString());
   const per = PER_OPTIONS.includes(Number(one("per"))) ? Number(one("per")) : PER_OPTIONS[0];
   const pages = Math.max(1, Math.ceil(rows.length / per));
   const page = Math.min(pages, Math.max(1, Math.floor(Number(one("page"))) || 1));
@@ -53,14 +64,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const ids = await identitiesOf(ctx, cr.map((c) => c.id));
     for (const c of cr) if (!c.locked_at && (!cs || cs.has(c.id))) names.set(c.id, labelOf(c.name, ids.get(c.id), ctx.locale));
   }
-  const convIds = shown.flatMap((r) => (r.conversation_id ? [r.conversation_id] : []));
-  const conv = new Map<string, { status: string; last_message_sender: string | null }>();
-  if (convIds.length) for (const c of must(await db().from("conversations").select("id,status,last_message_sender").eq("workspace_id", ctx.workspace.id).in("id", convIds)) as { id: string; status: string; last_message_sender: string | null }[]) conv.set(c.id, c);
-  const stateOf = (cid: string | null) => { const c = cid ? conv.get(cid) : null; return !c ? "" : c.status === "closed" ? "종료" : c.status === "snoozed" ? "보류" : c.last_message_sender === "contact" ? "답장 대기" : "진행 중"; };
-
   const emailKeys = new Set((must(await db().from("form_questions").select("key").eq("form_id", f.id).eq("kind", "email")) as { key: string }[]).map((k) => k.key));
   const Q = baseUrl();
-  const link = (over: Record<string, string | number>) => { const n = new URLSearchParams(); for (const [k, v] of Object.entries({ q: one("q"), per, ...over })) if (v !== "" && v !== undefined) n.set(k, String(v)); return `${here}?${n}`; };
+  const link = (over: Record<string, string | number>) => { const n = new URLSearchParams(); for (const [k, v] of Object.entries({ q: one("q"), per, ...over })) if (v !== "" && v !== undefined) n.set(k, String(v)); for (const [k, v] of filterParams(flt)) n.append(k, v); return `${here}?${n}`; };
   const base = `/${ctx.workspace.slug}/f/${f.id}`;
   const open = f.status === "open" && f.submit_by !== "private";
 
@@ -82,7 +88,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <form method="get" className="qr-tools">
           <label className="qf-srch"><Icon name="search" /><span className="sr-only">응답 검색</span><input name="q" defaultValue={one("q")} placeholder="답변 전체에서 검색" /></label>
           <input type="hidden" name="per" value={per} />
-          <div className="qr-chips" role="group" aria-label="필터" />
+          {[...filterParams(flt)].map(([k, v], i) => <input key={i} type="hidden" name={k} value={v} />)}
+          <FilterBar questions={questions.map((k) => ({ key: k.key, label: k.label, kind: k.kind, hidden: k.hidden, options: k.options ?? [] }))} rows={frows} today={today} />
         </form>
         <div className="qr-tw">
           <table className="qr-tb">
@@ -120,7 +127,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               })}
             </tbody>
           </table>
-          {!shown.length && <p className="qf-empty">{q ? "조건에 맞는 응답이 없어요." : "아직 받은 응답이 없어요."}</p>}
+          {!shown.length && <p className="qf-empty">{q || fOn ? "조건에 맞는 응답이 없어요." : "아직 받은 응답이 없어요."}</p>}
         </div>
         <nav className="qf-foot" aria-label="응답 페이지">
           <span className="qf-num">{rows.length ? `${rows.length}개 중 ${(page - 1) * per + 1}-${(page - 1) * per + shown.length}` : "0개"}</span>
