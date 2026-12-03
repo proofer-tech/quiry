@@ -71,7 +71,7 @@ export default function FormSettings({ ws, locale, formId, title, isOpen, manage
       <nav className="qe-tabs" role="tablist" aria-label={T("form.edit.tabs")}>
         <Link className="qe-tab" role="tab" href={base} aria-selected="false">{T("form.edit.tabQuestions")}</Link>
         <Link className="qe-tab" role="tab" href={`${base}/settings`} aria-selected="true">{T("form.edit.tabSettings")}</Link>
-        <Link className="qe-tab" role="tab" href={`${base}/responses`} aria-selected="false">{T("form.edit.tabResponses")}</Link>
+        {!isDefault && <Link className="qe-tab" role="tab" href={`${base}/responses`} aria-selected="false">{T("form.edit.tabResponses")}</Link>}
       </nav>
       <main className="qs-body">
         <div className="qs-wrap">
