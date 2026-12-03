@@ -23,7 +23,7 @@ create function contacts_unlock(uuid, text) returns void language sql as $$ sele
 create function workspaces_keep_sync(uuid) returns void language sql as $$ select $$;
 create function webhooks_plan_sync(uuid) returns void language sql as $$ select $$;
 SQL
-cat $M/20261204010000_forms.sql $M/20261204020000_forms_plan_limit.sql $M/20261204070000_forms_lock_events.sql
+cat $M/20261204010000_forms.sql $M/20261204020001_forms_plan_limit.sql $M/20261204070000_forms_lock_events.sql
 cat <<'SQL'
 create trigger ws_plan after update of plan on workspaces for each row execute function workspaces_unlock_trg();
 insert into workspaces(id, plan) values ('00000000-0000-0000-0000-0000000000a1', 'free');

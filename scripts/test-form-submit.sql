@@ -18,7 +18,7 @@ create function emit_event(ws uuid, t text, at text, aid uuid, actor jsonb, p js
 create function account_has_site_permission(a uuid, w uuid, s uuid, k text[]) returns boolean language sql as $$ select true $$;
 \i supabase/migrations/20261204010000_forms.sql
 \i supabase/migrations/20261204020000_form_submit.sql
-\i supabase/migrations/20261204030000_form_verify.sql
+\i supabase/migrations/20261204030001_form_verify.sql
 \i supabase/migrations/20261204040000_form_save.sql
 \i supabase/migrations/20261204060000_conversation_opened_form.sql
 
