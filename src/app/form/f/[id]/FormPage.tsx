@@ -64,6 +64,16 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
   }, [done, embed, layer, form?.closeAfter]);
   const closeBtn = embed && layer ? <button type="button" className="x" aria-label={tt("form.page.close")} onClick={() => window.parent.postMessage({ quiry: true, type: "form-close" }, parentOrigin())}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button> : null;
+  // 사이트 팝업(embed)의 닫힘 화면은 로더에 알리고, 로더가 문의 위젯이 있다고 답하면(form-ctx) 문의 버튼을 보인다
+  const [ctxOn, setCtxOn] = useState(false);
+  const shut = closed === "closed" || closedNow;
+  useEffect(() => {
+    if (!embed || window.parent === window || !shut) return;
+    const on = (e: MessageEvent) => { if (e.source === window.parent && e.data?.quiry === true && e.data.type === "form-ctx") setCtxOn(!!e.data.widget); };
+    window.addEventListener("message", on);
+    window.parent.postMessage({ quiry: true, type: "form-closed" }, parentOrigin());
+    return () => window.removeEventListener("message", on);
+  }, [embed, shut]);
   // 인증 단계: load(확인 중) verify(코드 입력) form(쓰기) once(이미 응답함). 인증이 필요 없는 설문은 바로 form
   const [stage, setStage] = useState<"load" | "verify" | "form" | "once">(form?.gate ? "load" : "form");
   const [email, setEmail] = useState("");
@@ -127,8 +137,9 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
       <div className="closed"><span className="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M8 8h8M8 12h5" /><circle cx="17" cy="17" r="5" fill="var(--q-surface-soft)" /><path d="M15.5 15.5v3M18.5 15.5v3" /></svg></span>
         {form?.title ? <span className="nm">{form.title}</span> : null}
         <h2 id="ct">{tt("form.closed.title")}</h2><p className="m">{tt("form.closed.body").split("\n").map((l, i) => <Fragment key={i}>{i ? <br /> : null}{l}</Fragment>)}</p></div>
-      {site ? <a className="send" href={`/w/${site.ws}/${site.widget}`}>{tt("form.closed.contact", { name: site.name })}</a> : null}
-      {host ? <a className="ghost" href={site!.url!} rel="noopener">{tt("form.closed.site", { host })}</a> : null}
+      {site && embed ? (ctxOn ? <button type="button" className="send" onClick={() => window.parent.postMessage({ quiry: true, type: "form-contact" }, parentOrigin())}>{tt("form.closed.contact", { name: site.name })}</button> : null)
+        : site ? <a className="send" href={`/w/${site.ws}/${site.widget}`}>{tt("form.closed.contact", { name: site.name })}</a> : null}
+      {host && !embed ? <a className="ghost" href={site!.url!} rel="noopener">{tt("form.closed.site", { host })}</a> : null}
       {Brand}
     </div></main></div>;
   }

@@ -34,6 +34,9 @@
       if (e.origin != fb || !m || m.quiry !== true || e.source != f.contentWindow) return;
       if (m.type == "form-height" && m.h > 0) f.style.setProperty("--h", m.h + "px");
       if (m.type == "form-close") close();
+      // 닫힌 설문: 같은 사이트의 문의 위젯(코어 w.js)이 있을 때만 문의 버튼을 보이고, 누르면 팝업을 닫고 위젯 창을 연다
+      if (m.type == "form-closed") f.contentWindow.postMessage({ quiry: true, type: "form-ctx", widget: !!(w.Quiry && w.Quiry.__q) }, fb);
+      if (m.type == "form-contact") { close(); w.Quiry.open && w.Quiry.open({ spot: "form-closed" }); }
       if (m.type == "form-submitted" && !fired) {
         fired = 1;
         try { o.onSubmit && o.onSubmit(m.values); } catch (x) {}
