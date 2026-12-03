@@ -223,6 +223,7 @@ async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; 
             <span className="q-item-body">
               <span className="q-item-top">
                 <span className="who"><ContactLink ws={ctx.workspace.slug} id={r.contact_id} locale={L}>{r.contact_label}</ContactLink></span>
+                {r.form_id && <span className="q-src-form"><Icon name="form" />{t(L, "console.inbox.formBadge")}</span>}
                 {r.widget_key && <span className="src">{r.widget_key}</span>}
                 <span className="when">{fmtShort(r.last_message_at, L)}</span>
               </span>

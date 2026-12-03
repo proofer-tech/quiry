@@ -922,6 +922,11 @@ export const ko: Record<string, string> = {
   "console.conversation.label": "문의",
   // src/components/console/ConversationView.tsx:140 | Label of a system message holding imported (Channel Talk) history; the body next to it is user content
   "console.conversation.migrationRecord": "이관 기록",
+  "console.inbox.formBadge": "설문",
+  "console.form.card.label": "제출한 설문, {title}",
+  "console.form.card.head": "설문으로 문의",
+  "console.form.card.count": "질문 {total}개 중 {shown}개",
+  "console.form.card.all": "응답 전체 보기",
   // src/components/console/ConversationView.tsx:111
   "console.conversation.mobileVerified": "휴대폰 확인됨",
   // src/components/console/ConversationView.tsx:136 | Shown when has_full_history is false (e.g. imported conversation without full history)
@@ -3988,6 +3993,11 @@ export const en: Record<string, string> = {
   "console.conversation.emailVerified": "Email verified",
   "console.conversation.label": "Conversation",
   "console.conversation.migrationRecord": "Migration record",
+  "console.inbox.formBadge": "Form",
+  "console.form.card.label": "Submitted form, {title}",
+  "console.form.card.head": "inquired through a form",
+  "console.form.card.count": "{shown} of {total} questions",
+  "console.form.card.all": "View all responses",
   "console.conversation.mobileVerified": "Mobile verified",
   "console.conversation.noEarlierMessages": "Earlier messages not available",
   "console.conversation.noteHeader": "Internal note · {name}",

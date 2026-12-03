@@ -9,7 +9,7 @@ import { attachmentPathOk, signAttachmentUrl } from "./attachment-storage";
 import { maskIdentity, displayIdentity, identityMatches, phoneNeedle } from "./identity";
 import { accountSiteIds, canSite } from "./site-scope";
 import { t, type Locale } from "./i18n";
-import { baseUrl } from "./base-url";
+import { baseUrl, formBaseUrl } from "./base-url";
 import { senderViewOf } from "./reply";
 
 // 콘솔 조회. 쓰기는 하지 않는다(쓰기는 /api/console 의 명령 함수 호출).
@@ -20,7 +20,7 @@ export type Status = "open" | "snoozed" | "closed";
 export type ConvRow = {
   id: string; status: Status; contact_id: string; widget_id: string | null; assignee_account_id: string | null;
   last_message_at: string; last_message_preview: string | null; last_message_sender: string | null;
-  operator_unread_count: number; snoozed_until: string | null; source: string;
+  operator_unread_count: number; snoozed_until: string | null; source: string; form_id: string | null; // 설문으로 시작한 대화면 그 설문 id
   contact_label: string; widget_key: string | null; contact_avatar: { avatar_animal: string | null; avatar_color: string | null };
   locked: boolean; // Free 한도를 넘어 받아 둔 고객: 이름, 연락처, 내용을 내려주지 않는다
 };
@@ -137,7 +137,7 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   const msgNeeds = !!adv && (adv.attach || adv.ai || adv.note || (!!adv.q && (adv.in.includes("m") || adv.in.includes("n") || adv.in.includes("a"))));
   const scope = await convScope(ctx);
   let q = scope.apply(db().from("conversations")
-    .select("id,status,contact_id,widget_id,assignee_account_id,last_message_at,created_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,contacts!inner(name,merged_into,avatar_animal,avatar_color,locked_at),widgets(key)"))
+    .select("id,status,contact_id,widget_id,assignee_account_id,last_message_at,created_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,form_id,contacts!inner(name,merged_into,avatar_animal,avatar_color,locked_at),widgets(key)"))
     .eq("workspace_id", ctx.workspace.id)
     .order("last_message_at", { ascending: false }).limit(msgNeeds ? 500 : o.limit ?? 100);
   if (o.contactId) q = q.eq("contact_id", o.contactId);
@@ -257,7 +257,25 @@ export async function conversationDetail(ctx: ConsoleCtx, id: string) {
   if (contact === "locked") return "locked" as const;
   const viewers = must(await db().from("operator_presence").select("account_id,last_seen_at").eq("conversation_id", id)
     .gt("last_seen_at", new Date(Date.now() - 45_000).toISOString())) as { account_id: string }[];
-  return { conversation: c, messages, contact, viewers: viewers.map((v) => v.account_id), notices: await contactNotices(id), contactReads: await contactReads(id) };
+  return { conversation: c, messages, contact, viewers: viewers.map((v) => v.account_id), notices: await contactNotices(id), contactReads: await contactReads(id), formCard: await formCardOf(ctx, c) };
+}
+
+// 설문으로 시작한 대화의 카드: 미리 보기는 질문 4개까지, 전체는 form 호스트 응답 화면으로 간다.
+export const FORM_CARD_MAX = 4;
+async function formCardOf(ctx: ConsoleCtx, c: { id: string; form_id?: string | null }) {
+  if (!c.form_id) return null;
+  const [form, qs, res] = await Promise.all([
+    db().from("forms").select("id,title").eq("id", c.form_id).eq("workspace_id", ctx.workspace.id).maybeSingle(),
+    db().from("form_questions").select("key,label,hidden,position").eq("form_id", c.form_id).order("position"),
+    db().from("form_responses").select("answers").eq("form_id", c.form_id).eq("conversation_id", c.id).eq("draft", false).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const f = must(form) as { id: string; title: string } | null;
+  if (!f) return null;
+  const questions = must(qs) as { key: string; label: string; hidden: boolean }[];
+  const answers = ((must(res) as { answers: Record<string, unknown> } | null)?.answers ?? {}) as Record<string, unknown>;
+  const val = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v));
+  const rows = questions.slice(0, FORM_CARD_MAX).map((q) => ({ label: q.hidden ? q.key : q.label || q.key, hidden: q.hidden, value: val(answers[q.key]) }));
+  return { id: f.id, title: f.title, rows, total: questions.length, href: `${formBaseUrl()}/${ctx.workspace.slug}/f/${f.id}/responses` };
 }
 
 // 이 대화에서 고객에게 실제로 나간 답변 알림. 알림 1건(같은 답장으로 나간 것)의 전송 완료된 수단을 한 묶음으로 돌려준다.

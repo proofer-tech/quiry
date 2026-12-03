@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import { ATTACHMENT_LIMITS } from "@/lib/attachment-rules";
 import { consoleApi, uploadAttachment } from "./api";
 import { Popover } from "./Popover";
@@ -26,6 +26,7 @@ type Detail = {
   messages: Msg[];
   contact: { label: string; avatar_animal: string | null; avatar_color: string | null; identities: { kind: string; verified_at: string | null }[] } | null;
   viewers: string[];
+  formCard?: { id: string; title: string; rows: { label: string; hidden: boolean; value: string }[]; total: number; href: string } | null;
   notices?: { first_sent_at: string; kinds: string[]; times: { kind: string; at: string }[] }[];
   contactReads?: string[];
 };
@@ -242,6 +243,18 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
       <div className="q-thread" ref={stick.ref}>
         {!c.has_full_history && <p className="q-note">{t("console.conversation.noEarlierMessages")}</p>}
         {(c as { import_id?: string | null }).import_id && <div className="q-marker sep">{t("import.marker")}</div>}
+        {detail.formCard && (() => { const fc = detail.formCard; return (
+          <div className="q-msg">
+            <Avatar who={detail.contact ?? {}} label={who} />
+            <div className="q-msg-body">
+              <section className="q-formcard" aria-label={t("console.form.card.label", { title: fc.title })}>
+                <header className="q-formcard-h"><Icon name="form" /><span><b>{fc.title}</b> {t("console.form.card.head")}</span></header>
+                <dl>{fc.rows.map((r, i) => <Fragment key={i}><dt className={r.hidden ? "hid" : undefined}>{r.label}</dt><dd className={r.hidden ? "hid" : i === fc.rows.length - 1 ? "clamp2" : undefined}>{r.value}</dd></Fragment>)}</dl>
+                <footer className="q-formcard-f"><span>{t("console.form.card.count", { total: fc.total, shown: fc.rows.length })}</span><a href={fc.href} target="_blank" rel="noopener noreferrer">{t("console.form.card.all")}<Icon name="arrowUpRight" /></a></footer>
+              </section>
+            </div>
+          </div>
+        ); })()}
         {items.map((it) => {
           if (it.t === "sep") return <div key={it.key} className="q-marker sep">{it.day}</div>;
           if (it.t === "notice") {

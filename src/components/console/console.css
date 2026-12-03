@@ -1299,3 +1299,22 @@ form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member
 .td-steps b { display: block; font-weight: 400; }
 .td-steps small { display: block; color: var(--q-ink-sub); font-size: var(--q-fs-meta); }
 .td-lead { margin: -16px 0 0; color: var(--q-ink-sub); font-size: var(--q-fs-help); }
+
+/* 설문으로 시작한 대화: 목록 표시와 대화 안 설문 카드(ConsoleInboxForm). 청록은 quiry 폼 서비스 색이다 */
+.q-src-form { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 20px; padding: 0 6px; border-radius: 6px; background: #E8F6F7; color: #0B5860; font-size: 11.5px; white-space: nowrap; }
+.q-src-form svg { width: 12px; height: 12px; }
+.q-formcard { width: min(460px, 100%); border: 1px solid var(--q-line); border-radius: 12px; background: #fff; overflow: hidden; }
+.q-formcard-h { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #F0F8F9; border-bottom: 1px solid var(--q-line); font-size: 13px; }
+.q-formcard-h svg { width: 16px; height: 16px; color: #0E7581; }
+.q-formcard-h b { font-weight: 700; }
+.q-formcard dl { margin: 0; padding: 6px 14px 10px; display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 12px; }
+.q-formcard dt, .q-formcard dd { margin: 0; padding: 7px 0; border-top: 1px solid var(--q-line); font-size: 13.5px; line-height: 1.55; }
+.q-formcard dt:first-of-type, .q-formcard dt:first-of-type + dd { border-top: 0; }
+.q-formcard dt { color: var(--q-ink-sub); }
+.q-formcard dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.q-formcard dd.hid { color: var(--q-ink-sub); font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+.q-formcard dd.clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.q-formcard-f { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--q-line); font-size: 12.5px; color: var(--q-ink-sub); }
+.q-formcard-f a { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border: 1px solid var(--q-line); border-radius: 8px; background: #fff; color: #0B5860; font-size: 13px; }
+.q-formcard-f a:hover { background: #F0F8F9; }
+.q-formcard-f a svg { width: 12px; height: 12px; }
