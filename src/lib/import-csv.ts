@@ -2,8 +2,9 @@
 // CSV 내용은 데이터로만 다룬다(수식을 실행하지 않는다). 내보내는 CSV 는 csvCell 이 엑셀 수식을 막는다.
 import { t, type Locale } from "./i18n";
 
-export type ImportKind = "contacts" | "conversations";
-export const IMPORT_LIMITS = { bytes: 10 * 1024 * 1024, contacts: 10_000, messages: 50_000 };
+export type TableKind = "contacts" | "conversations"; // 열이 고정인 가져오기. 설문 응답(form_responses)은 설문 질문이 열이라 import.ts 가 따로 읽는다
+export type ImportKind = TableKind | "form_responses";
+export const IMPORT_LIMITS = { bytes: 10 * 1024 * 1024, contacts: 10_000, messages: 50_000, responses: 5_000 };
 
 // 열 키. 머리글 문구는 사전의 import.col.<종류>.<키> (ko, en 모두 받는다)
 export const IMPORT_COLS = {
@@ -21,11 +22,11 @@ const ALIASES: Record<string, string[]> = {
   "conversations.operator": ["operator", "agent"], "conversations.at": ["time", "sent at", "timestamp", "date"], "conversations.body": ["message", "text", "content"],
 };
 
-export const colLabel = (kind: ImportKind, col: string, locale: Locale) => t(locale, `import.col.${kind}.${col}`);
+export const colLabel = (kind: TableKind, col: string, locale: Locale) => t(locale, `import.col.${kind}.${col}`);
 const norm = (s: string) => s.replace(/^﻿/, "").toLowerCase().replace(/[\s_\-()（）]/g, "");
 
 // 머리글 문구 -> 열 키 표(한글, 영어, 별칭)
-function headerMap(kind: ImportKind): Map<string, string> {
+function headerMap(kind: TableKind): Map<string, string> {
   const m = new Map<string, string>();
   for (const col of IMPORT_COLS[kind]) {
     for (const l of ["ko", "en"] as const) m.set(norm(colLabel(kind, col, l)), col);
@@ -72,7 +73,7 @@ export const csvCell = (v: unknown) => {
 export const toCsv = (rows: unknown[][]) => "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 
 // 템플릿: UTF-8 BOM, 워크스페이스 언어 머리글, "(예시)" 로 시작하는 예시 두 줄
-export function templateCsv(kind: ImportKind, locale: Locale): string {
+export function templateCsv(kind: TableKind, locale: Locale): string {
   const head = IMPORT_COLS[kind].map((c) => colLabel(kind, c, locale));
   const ex = (n: 1 | 2) => IMPORT_COLS[kind].map((c) => t(locale, `import.sample${n}.${kind}.${c}`));
   return toCsv([head, ex(1), ex(2)]);
@@ -88,7 +89,7 @@ const isSample = (cells: string[]) => {
 };
 
 // 파일 하나를 읽는다. 머리글은 한글과 영어 모두, 열 순서는 상관없다. 예시 줄과 빈 줄은 건너뛴다(건너뛴 줄 수에 넣지 않는다).
-export function readImport(kind: ImportKind, text: string): ParsedFile | ParseError {
+export function readImport(kind: TableKind, text: string): ParsedFile | ParseError {
   const all = parseCsv(text);
   const hi = all.findIndex((r) => r.some((c) => c.trim()));
   if (hi < 0) return { error: "empty" };

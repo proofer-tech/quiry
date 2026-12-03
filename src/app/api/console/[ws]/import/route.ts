@@ -1,30 +1,38 @@
 import { NextResponse } from "next/server";
 import { gunzipSync } from "node:zlib";
-import { requireAccount, Forbidden, assertCan, type ConsoleCtx } from "@/lib/console-auth";
+import { requireAccount, Forbidden, assertCan, canSite, type ConsoleCtx } from "@/lib/console-auth";
+import { db, must } from "@/lib/db";
 import { logProcessing } from "@/lib/processing-log";
-import { decodeCsv, IMPORT_LIMITS, templateCsv, type ImportKind } from "@/lib/import-csv";
+import { decodeCsv, IMPORT_LIMITS, templateCsv, type ImportKind, type TableKind } from "@/lib/import-csv";
 import {
-  applyChunk, belongsTo, buildPlan, dropPlan, emitPreviewed, importLocale, IMPORT_PERM, isFail, loadPlan, savePlan, skipsCsv, tokenOk, undoImport, workspaceTz,
+  applyChunk, belongsTo, buildFormPlan, buildPlan, dropPlan, formQuestions, formTemplateCsv, emitPreviewed, importLocale, IMPORT_PERM, isFail, loadPlan, savePlan, skipsCsv, tokenOk, undoImport, workspaceTz,
 } from "@/lib/import";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const kindOf = (v: unknown): ImportKind | null => (v === "contacts" || v === "conversations" ? v : null);
+const kindOf = (v: unknown): ImportKind | null => (v === "contacts" || v === "conversations" || v === "form_responses" ? v : null);
 const csvHeaders = (name: string) => ({ "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${name}"`, "cache-control": "no-store" });
 const SKIP_SHOWN = 50;
 
 // 가져오기(콘솔). 고객은 contact.edit, 대화 기록은 workspace.settings 권한(콘솔 권한 키와 같다).
+// 설문 응답(kind form_responses)은 form_id 도 받는다: 권한은 form.manage(그 설문의 사이트 범위까지)
 // GET ?template=<종류> 템플릿, GET ?skips=<토큰> 건너뛸 줄 CSV
 // POST ?action=preview&kind=<종류> (본문: 파일 바이트, x-gzip: 1 이면 gzip)  -> 미리보기와 계획 토큰. DB 에 쓰지 않는다
 // POST ?action=apply (본문 JSON {token, n, import_id})  -> 조각 n 반영. 마지막 조각이면 끝낸다
 // POST ?action=undo {import_id}, POST ?action=cancel {token}
-async function guard(params: Promise<{ ws: string }>, kind: ImportKind | null): Promise<ConsoleCtx | Response> {
+// 설문 응답은 설문 하나(form_id)에 붙는다: 이 워크스페이스의 설문이어야 하고 그 사이트에서 form.manage 가 있어야 한다
+async function guard(params: Promise<{ ws: string }>, kind: ImportKind | null, formId?: string | null): Promise<ConsoleCtx | Response> {
   const { ws } = await params;
   const ctx = await requireAccount(ws);
   if (!kind) return NextResponse.json({ error: "bad_request" }, { status: 400 });
   try { assertCan(ctx, IMPORT_PERM[kind]); } catch (e) { if (e instanceof Forbidden) return NextResponse.json({ error: "forbidden" }, { status: 403 }); throw e; }
   if (ctx.workspace.deleted_at) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  if (kind === "form_responses") {
+    const f = tokenOk(formId) ? must(await db().from("forms").select("widget_id").eq("id", formId).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { widget_id: string } | null : null;
+    if (!f) return NextResponse.json({ error: "not_found" }, { status: 404 });
+    if (!(await canSite(ctx, "form.manage", f.widget_id))) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
   return ctx;
 }
 
@@ -32,9 +40,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
   const q = new URL(req.url).searchParams;
   const tpl = kindOf(q.get("template"));
   if (tpl) {
-    const ctx = await guard(params, tpl);
+    const ctx = await guard(params, tpl, q.get("form_id"));
     if (ctx instanceof Response) return ctx;
-    return new NextResponse(templateCsv(tpl, await importLocale(ctx.workspace.id)), { headers: csvHeaders(`${ctx.workspace.slug}-import-${tpl}.csv`) });
+    const L = await importLocale(ctx.workspace.id);
+    const body = tpl === "form_responses" ? formTemplateCsv(await formQuestions(q.get("form_id")!), L) : templateCsv(tpl as TableKind, L);
+    return new NextResponse(body, { headers: csvHeaders(`${ctx.workspace.slug}-import-${tpl}.csv`) });
   }
   const token = q.get("skips");
   if (!tokenOk(token)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
@@ -42,7 +52,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
   const ctx0 = await requireAccount(ws);
   const plan = await loadPlan(ctx0.workspace.id, token);
   if (!plan) return NextResponse.json({ error: "plan_gone" }, { status: 410 });
-  const ctx = await guard(params, plan.kind);
+  const ctx = await guard(params, plan.kind, plan.form_id);
   if (ctx instanceof Response) return ctx;
   return new NextResponse(skipsCsv(plan, ctx.locale), { headers: csvHeaders(`${ctx.workspace.slug}-import-skipped.csv`) });
 }
@@ -53,7 +63,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
     const action = q.get("action");
     if (action === "preview") {
       const kind = kindOf(q.get("kind"));
-      const ctx = await guard(params, kind);
+      const formId = q.get("form_id");
+      const ctx = await guard(params, kind, formId);
       if (ctx instanceof Response) return ctx;
       let buf = Buffer.from(await req.arrayBuffer());
       if (req.headers.get("x-gzip") === "1") {
@@ -61,7 +72,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
       }
       if (buf.length > IMPORT_LIMITS.bytes) return NextResponse.json({ error: "too_large" }, { status: 413 });
       const wsId = ctx.workspace.id;
-      const plan = await buildPlan(wsId, kind!, decodeCsv(buf), ctx.locale, (q.get("name") ?? "").slice(0, 200), await workspaceTz(wsId));
+      const [text, fname, tz] = [decodeCsv(buf), (q.get("name") ?? "").slice(0, 200), await workspaceTz(wsId)];
+      const plan = kind === "form_responses" ? await buildFormPlan(wsId, formId!, text, ctx.locale, fname, tz) : await buildPlan(wsId, kind as TableKind, text, ctx.locale, fname, tz);
       if (isFail(plan)) return NextResponse.json({ error: plan.error, message: plan.message }, { status: 422 });
       const token = crypto.randomUUID();
       await savePlan(wsId, token, plan);
@@ -78,7 +90,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
       if (!tokenOk(b.token)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
       const plan = await loadPlan(wsCtx.workspace.id, b.token);
       if (!plan) return NextResponse.json({ error: "plan_gone" }, { status: 410 });
-      const ctx = await guard(params, plan.kind);
+      const ctx = await guard(params, plan.kind, plan.form_id);
       if (ctx instanceof Response) return ctx;
       if (action === "cancel") { await dropPlan(ctx.workspace.id, b.token); return NextResponse.json({ ok: true }); }
       const n = Number(b.n);
@@ -103,7 +115,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
       if (!tokenOk(b.import_id)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
       const imp = await belongsTo(wsCtx.workspace.id, b.import_id);
       if (!imp) return NextResponse.json({ error: "not_found" }, { status: 404 });
-      const ctx = await guard(params, imp.kind);
+      const ctx = await guard(params, imp.kind, imp.form_id);
       if (ctx instanceof Response) return ctx;
       const r = await undoImport(ctx.workspace.id, ctx.account.id, imp.id);
       await logProcessing(ctx, "contact.edit", { type: "import", id: imp.id }, { undo: imp.kind, ...r });

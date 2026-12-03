@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { t as tr } from "../i18n";
-import { templateCsv, type ImportKind } from "../import-csv";
+import { templateCsv, type TableKind as ImportKind } from "../import-csv";
 import { applyAll, belongsTo, buildPlan, emitPreviewed, importLocale, IMPORT_PERM, isFail, undoImport, workspaceTz, type Plan } from "../import";
 import { err, json, logProcessingMcp, mcpCtx, notFound, requireKey, T, tokOf, type Srv, type Tok } from "./guard";
 

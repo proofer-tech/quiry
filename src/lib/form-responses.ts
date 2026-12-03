@@ -1,7 +1,7 @@
 import "server-only";
-import { db, must } from "./db";
-import type { ConsoleCtx } from "./console-auth";
-import { contactScope, identitiesOf, labelOf } from "./console-data";
+import { db, must, rpc } from "./db";
+import { Forbidden, assertCanSite, type ConsoleCtx } from "./console-auth";
+import { contactScope, identitiesOf, isLocked, labelOf } from "./console-data";
 import { csvCell } from "./import-csv";
 import { maskIdentity } from "./identity";
 import { REPLIES, STATES, kstDay, matches, parseFilter, show, type FFilter } from "./forms-filter";
@@ -78,4 +78,19 @@ export function csvOf(qs: Q[], rows: (RespRow & { state: string; reply: string }
   const line = (cells: unknown[]) => cells.map(csvCell).join(",") + "\r\n";
   return "﻿" + line([...qs.map((k) => k.key), "제출 시각", "대화 상태", "답장", "quiry 고객"])
     + rows.map((r) => line([...qs.map((k) => show(r.answers?.[k.key])), submitted(r.submitted_at), STATES.find(([s]) => s === r.state)?.[1] ?? "", REPLIES.find(([s]) => s === r.reply)?.[1] ?? "", (r.contact_id && r.contact_verified && names.get(r.contact_id)) || ""])).join("");
+}
+
+// 가져온 응답에서 대화 열기(콘솔 op form-response-open). 응답을 볼 수 있고 그 사이트에서 답장할 수 있으며 고객이 범위 안이고 잠기지 않았을 때만 연다.
+// 결과 { status, body }: 없거나 범위 밖은 404, 고객이 없는 응답은 409
+export async function openResponseConversation(ctx: ConsoleCtx, responseId: string): Promise<{ status: number; body: unknown }> {
+  const r = must(await db().from("form_responses").select("id,widget_id,contact_id,import_id").eq("id", responseId).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { id: string; widget_id: string | null; contact_id: string | null; import_id: string | null } | null;
+  if (!r || !r.import_id) return { status: 404, body: { error: "not_found" } };
+  await assertCanSite(ctx, "form.response.read", r.widget_id);
+  await assertCanSite(ctx, "conversation.reply", r.widget_id);
+  if (!r.contact_id) return { status: 409, body: { error: "no_contact" } };
+  const cs = await contactScope(ctx);
+  if (cs && !cs.has(r.contact_id)) return { status: 404, body: { error: "not_found" } };
+  if (await isLocked(r.contact_id)) throw new Forbidden("locked");
+  const out = await rpc<{ conversation_id: string; already?: boolean }>("cmd_form_response_open", { p_account: ctx.account.id, p_response: r.id });
+  return { status: 200, body: { ok: true, ...out } };
 }

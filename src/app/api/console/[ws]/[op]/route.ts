@@ -4,6 +4,7 @@ import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { db, must, rpc } from "@/lib/db";
 import { siteOp } from "@/lib/site-ops";
 import { formOp } from "@/lib/form-ops";
+import { openResponseConversation } from "@/lib/form-responses";
 import { sendOperatorMessage } from "@/lib/reply";
 import { attachmentSummary, type Attachment } from "@/lib/attachments";
 import { clientAttachments } from "@/lib/attachment-storage";
@@ -46,6 +47,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
 
     const fm = await formOp(ctx, op, b);
     if (fm) return Response.json(fm.body, { status: fm.status });
+
+    if (op === "form-response-open") {
+      const id = uuid(b.response_id);
+      if (!id) return Response.json({ error: "bad_request" }, { status: 400 });
+      const r = await openResponseConversation(ctx, id);
+      return Response.json(r.body, { status: r.status });
+    }
 
     switch (op) {
       // 첨부 올리기와 읽기 주소: 대화 범위(위에서 확인)와 답장 권한이 있는 멤버만
