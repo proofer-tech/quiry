@@ -7,7 +7,7 @@ export type AvatarStackItem = { animal: string; color: "sky" | "yellow" | "orang
 export default function AvatarStack({ items, size = "sm", label, more }: { items: AvatarStackItem[]; size?: "sm" | "md"; label: string; more?: number }) {
   return (
     <span className="cas" data-size={size} role="img" aria-label={label}>
-      {items.map((it) => <span key={it.animal} className="cas-i" data-c={it.color}><img src={`/avatars/${it.animal}.webp`} alt="" /></span>)}
+      {items.map((it, i) => <span key={`${it.animal}${i}`} className="cas-i" data-c={it.color}><img src={`/avatars/${it.animal}.webp`} alt="" /></span>)}
       {!!more && <span className="cas-more">+{more}</span>}
     </span>
   );

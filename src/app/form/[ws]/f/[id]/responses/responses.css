@@ -2,7 +2,10 @@
 .qr-title { font-size: var(--q-fs-input); letter-spacing: var(--q-tracking-tight); padding: 0 8px; }
 .qr-n { margin-left: 6px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
 .qr-content { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px 24px 16px; overflow: hidden; }
-.qr-tools { display: flex; align-items: center; gap: 8px; }
+.qr-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.qr-end { flex: 1; }
+.qr-csv { white-space: nowrap; }
+@media (max-width: 600px) { .qr-tools .qf-srch { width: 100%; } .qr-end { display: none; } .qr-csv { margin-left: auto; } }
 .qr-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .qr-tw { flex: 1; min-height: 0; overflow: auto; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface); }
 .qr-tb { width: 100%; border-collapse: collapse; font-size: var(--q-fs-ui); }

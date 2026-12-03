@@ -4,7 +4,7 @@ import { canSite } from "@/lib/site-scope";
 import type { Access } from "./FormShare";
 import type { AvatarStackItem } from "@/components/AvatarStack";
 import { db, must } from "@/lib/db";
-import { isAnimal, isColor } from "@/lib/avatar";
+import { memberAvatars } from "@/lib/avatar";
 import FormEditor, { type EditQuestion } from "./FormEditor";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ export default async function Page({ params }: { params: Promise<{ ws: string; i
   const manage = (await canSite(ctx, "site.manage", f.widget_id)) && !ctx.workspace.locked_at && f.status !== "locked" && f.status !== "archived";
   // 편집할 수 있는 사람 = 워크스페이스의 활성 멤버(공유 창 아바타 묶음). 아바타를 고르지 않은 계정은 묶음에서만 빠지고 인원수에는 센다
   const ms = must(await db().from("memberships").select("account_id").eq("workspace_id", ctx.workspace.id).eq("status", "active")) as { account_id: string }[];
-  const accs = ms.length ? must(await db().from("accounts").select("id,avatar_animal,avatar_color").in("id", ms.map((m) => m.account_id))) as { avatar_animal: string | null; avatar_color: string | null }[] : [];
-  const items = accs.filter((a) => isAnimal(a.avatar_animal) && isColor(a.avatar_color)).slice(0, 4).map((a) => ({ animal: a.avatar_animal!, color: a.avatar_color! })) as AvatarStackItem[];
+  const accs = ms.length ? must(await db().from("accounts").select("id,avatar_animal,avatar_color").in("id", ms.map((m) => m.account_id))) as { id: string; avatar_animal: string | null; avatar_color: string | null }[] : [];
+  const items = memberAvatars(accs);
   return <FormEditor ws={ctx.workspace.slug} locale={ctx.locale} formId={f.id} title={f.title} statusOpen={f.status === "open"} access={f.submit_by as Access} wsName={ctx.workspace.name} members={{ items, count: ms.length }} manage={manage} initial={questions} />;
 }

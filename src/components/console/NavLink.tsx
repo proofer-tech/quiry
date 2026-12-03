@@ -9,7 +9,8 @@ import Icon from "./Icon";
 // 767 이하에서는 같은 nav 가 아래 탭이 되어 아이콘 아래에 이름(.q-rail-label)이 보인다. mobile: 그 폭에서만 보이는 항목.
 export default function NavLink({ href, label, icon, unread, locale = "ko", match = href, mobile, children }: { href: string; label: string; icon?: string; unread?: number; locale?: Locale; match?: string; mobile?: boolean; children?: React.ReactNode }) {
   const path = usePathname();
-  const on = path === match || path.startsWith(match + "/");
+  // form.quiry.me 는 /form 아래 화면으로 다시 쓰이므로 다시 쓴 경로로도 맞춰 본다
+  const on = [match, `/form${match}`].some((m) => path === m || path.startsWith(m + "/"));
   const name = unread ? t(locale, "console.shell.navUnread", { label, count: unread }) : label;
   return (
     <Link href={href} className={mobile ? "q-rail-item q-rail-m" : "q-rail-item"} title={name} aria-label={name} aria-current={on ? "page" : undefined}>

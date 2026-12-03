@@ -10,6 +10,10 @@ import ContactLink from "@/components/console/ContactLink";
 import Icon from "@/components/console/Icon";
 import PerPage from "../../../../PerPage";
 import FilterBar from "./FilterBar";
+import TopActions from "./TopActions";
+import { memberAvatars } from "@/lib/avatar";
+import type { Access } from "../FormShare";
+import type { AvatarStackItem } from "@/components/AvatarStack";
 import { STATES, filterParams, kstDay, matches, parseFilter, show, type FRow } from "@/lib/forms-filter";
 import "@/styles/q-base.css";
 import "../../../../form-list.css";
@@ -73,6 +77,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const Q = baseUrl();
   const link = (over: Record<string, string | number>) => { const n = new URLSearchParams(); for (const [k, v] of Object.entries({ q: one("q"), per, ...over })) if (v !== "" && v !== undefined) n.set(k, String(v)); for (const [k, v] of filterParams(flt)) n.append(k, v); return `${here}?${n}`; };
   const base = `/${ctx.workspace.slug}/f/${f.id}`;
+  const manage = (await canSite(ctx, "site.manage", f.widget_id)) && !ctx.workspace.locked_at && f.status !== "locked" && f.status !== "archived";
+  const ms = must(await db().from("memberships").select("account_id").eq("workspace_id", ctx.workspace.id).eq("status", "active")) as { account_id: string }[];
+  const accs = ms.length ? must(await db().from("accounts").select("id,avatar_animal,avatar_color").in("id", ms.map((m) => m.account_id))) as { id: string; avatar_animal: string | null; avatar_color: string | null }[] : [];
+  const items = memberAvatars(accs);
   const open = f.status === "open" && f.submit_by !== "private";
 
   return (
@@ -83,6 +91,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <b className="qr-title">{f.title}</b>
           <span className={`qe-chip ${open ? "ok" : ""}`}>{open ? "공개 중" : "비공개"}</span>
         </div>
+        <TopActions ws={ctx.workspace.slug} wsName={ctx.workspace.name} locale={ctx.locale} formId={f.id} title={f.title} manage={manage} access={f.submit_by as Access} members={{ items, count: ms.length }} />
       </header>
       <nav className="qe-tabs" role="tablist" aria-label="설문 편집">
         <Link className="qe-tab" role="tab" href={base} aria-selected="false">질문</Link>
@@ -94,14 +103,15 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <label className="qf-srch"><Icon name="search" /><span className="sr-only">응답 검색</span><input name="q" defaultValue={one("q")} placeholder="답변 전체에서 검색" /></label>
           <input type="hidden" name="per" value={per} />
           {[...filterParams(flt)].map(([k, v], i) => <input key={i} type="hidden" name={k} value={v} />)}
-          <a className="qf-pb" href={`${here}/csv?${new URLSearchParams([...(one("q") ? [["q", one("q")]] : []), ...filterParams(flt)])}`} download>CSV 내려받기</a>
           <FilterBar questions={questions.map((k) => ({ key: k.key, label: k.label, kind: k.kind, hidden: k.hidden, options: k.options ?? [] }))} rows={frows} today={today} />
+          <span className="qr-end" />
+          <a className="qe-btn outline qr-csv" href={`${here}/csv?${new URLSearchParams([...(one("q") ? [["q", one("q")]] : []), ...filterParams(flt)])}`} download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4" /><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>CSV 내려받기 <span className="qf-num">({rows.length})</span></a>
         </form>
         <div className="qr-tw">
           <table className="qr-tb">
             <thead><tr>
               <th>제출</th>
-              {questions.map((k) => <th key={k.key} className={k.hidden ? "hidc" : undefined}>{k.hidden && <Icon name="lock" />}{k.label || k.key}<span className="mono">{k.key}</span></th>)}
+              {questions.map((k) => <th key={k.key} className={k.hidden ? "hidc" : undefined}>{k.hidden && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-label="숨김 질문" role="img"><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.4 0 10 7 10 7a18 18 0 0 1-2.16 3.19M6.6 6.6A17.6 17.6 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M14.1 14.1a3 3 0 0 1-4.2-4.2" /><path d="m2 2 20 20" /></svg>}{k.label || k.key}<span className="mono">{k.key}</span></th>)}
               <th title="회원 ID나 인증한 연락처로 확인된 응답은 quiry 고객에 이어져요. 이름에 올리면 요약 카드, 누르면 고객 상세">quiry 고객</th>
               <th>대화</th>
             </tr></thead>
@@ -111,7 +121,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 const st = stateOf(r.conversation_id);
                 return (
                   <tr key={r.id}>
-                    <td className="qf-num dim">{whenKo(r.submitted_at)}</td>
+                    <td className="qf-num dim">{whenKo(r.submitted_at, new Date(), true)}</td>
                     {questions.map((k) => {
                       const v = show(r.answers?.[k.key]);
                       const okMail = emailKeys.has(k.key) && r.contact_verified && !!v;
@@ -136,7 +146,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           {!shown.length && <p className="qf-empty">{q || fOn ? "조건에 맞는 응답이 없어요." : "아직 받은 응답이 없어요."}</p>}
         </div>
         <nav className="qf-foot" aria-label="응답 페이지">
-          <span className="qf-num">{rows.length ? `${rows.length}개 중 ${(page - 1) * per + 1}-${(page - 1) * per + shown.length}` : "0개"}</span>
+          <span className="qf-num">{rows.length ? `${rows.length}개 중 ${(page - 1) * per + 1}-${(page - 1) * per + shown.length}${rows.length !== all.length ? ` (전체 ${all.length}개)` : ""}` : "0개"}</span>
           <div className="qf-pg">
             {page > 1 ? <Link className="qf-pb" aria-label="이전 페이지" href={link({ page: page - 1 })}><Icon name="left" /></Link> : <span className="qf-pb" aria-label="이전 페이지" aria-disabled="true"><Icon name="left" /></span>}
             {Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 1).map((n, i, a) => (

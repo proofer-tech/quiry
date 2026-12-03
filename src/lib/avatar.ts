@@ -41,3 +41,11 @@ export function initialProfile(meta: { full_name?: string; name?: string; avatar
   const name = (meta?.full_name ?? meta?.name ?? "").trim().slice(0, 40);
   return { name: name || d.name, avatar_url: meta?.avatar_url || null, avatar_animal: d.avatar_animal, avatar_color: d.avatar_color };
 }
+
+// 공유 창 아바타 묶음: 앞 4명. 그림을 안 고른 계정은 id 로 정한 기본 그림으로 채워 인원수와 맞춘다
+export function memberAvatars(accs: { id: string; avatar_animal: string | null; avatar_color: string | null }[], max = 4) {
+  const h = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const out: { animal: string; color: string }[] = [];
+  for (const a of accs.slice(0, max)) out.push(isAnimal(a.avatar_animal) && isColor(a.avatar_color) ? { animal: a.avatar_animal, color: a.avatar_color } : { animal: ANIMALS[h(a.id) % ANIMALS.length].key, color: COLORS[(h(a.id) >> 3) % COLORS.length].key });
+  return out as import("@/components/AvatarStack").AvatarStackItem[];
+}

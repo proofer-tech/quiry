@@ -84,12 +84,13 @@ export function applyQuery(items: FormItem[], q: ListQuery) {
   return { total, pages, page, rows: r.slice((page - 1) * q.per, page * q.per) };
 }
 
-// 오늘 오후 2:20, 어제, 11월 18일(작년이면 연도 포함). 시각은 한국 시간
-export function whenKo(iso: string, now = new Date()) {
+// 오늘 오후 2:20, 어제(withTime 이면 어제 오후 6:41), 11월 18일(작년이면 연도 포함). 시각은 한국 시간
+export function whenKo(iso: string, now = new Date(), withTime = false) {
   const kst = (d: Date) => new Date(d.getTime() + 9 * 3_600_000);
   const d = kst(new Date(iso)), n = kst(now);
   const day = (x: Date) => Math.floor(x.getTime() / 86_400_000);
-  if (day(d) === day(n)) { const h = d.getUTCHours(); return `오늘 ${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")}`; }
-  if (day(d) === day(n) - 1) return "어제";
+  const at = () => { const h = d.getUTCHours(); return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+  if (day(d) === day(n)) return `오늘 ${at()}`;
+  if (day(d) === day(n) - 1) return withTime ? `어제 ${at()}` : "어제";
   return `${d.getUTCFullYear() === n.getUTCFullYear() ? "" : `${d.getUTCFullYear()}년 `}${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
 }

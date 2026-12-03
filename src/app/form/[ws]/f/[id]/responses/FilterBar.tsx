@@ -133,7 +133,8 @@ export default function FilterBar({ questions, rows, today }: { questions: FQ[];
               ))}
             </div>
             <div className="fv">
-              {tab === "st" && STATES.map(([c, name]) => (
+              {tab === "st" && <label className="srch"><Icon name="search" /><span className="sr-only">값 찾기</span><input value={find} onChange={(e) => setFind(e.target.value)} placeholder="값 찾기" /></label>}
+              {tab === "st" && STATES.filter(([, name]) => name.includes(find.trim())).map(([c, name]) => (
                 <label key={c} className="vi"><input type="checkbox" checked={f.st.includes(c)} onChange={() => set({ st: f.st.includes(c) ? f.st.filter((s) => s !== c) : [...f.st, c] })} /><span className={`dot ${c}`} /><span className="t">{name}</span><span className="n qe-num">{stN.get(c) ?? 0}</span></label>
               ))}
               {tab === "cu" && ([["", "전체", rows.length, ""], ["linked", "고객에 이어진 응답", linkedN, "회원 ID나 인증한 연락처로 확인"], ["unverified", "확인 안 된 응답", rows.length - linkedN, ""]] as [string, string, number, string][]).map(([v, name, n, sub]) => (

@@ -37,6 +37,8 @@
 .qe-btn:hover:not(:disabled) { background: var(--q-form-hover); }
 .qe-btn svg { width: 16px; height: 16px; }
 .qe-btn:disabled, .qe-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.qe-btn.ghost { background: transparent; color: var(--q-ink); }
+.qe-btn.ghost:hover { background: var(--q-surface-soft); }
 .qe-btn.outline { background: var(--q-surface); color: var(--q-ink); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line-input); }
 .qe-tabs { display: flex; gap: 20px; padding: 0 24px; border-bottom: var(--q-line-w) solid var(--q-line); flex: none; }
 .qe-tab { display: inline-flex; align-items: center; height: 44px; padding: 0 2px; margin-bottom: -1px; border-bottom: var(--q-line-strong-w) solid transparent; color: var(--q-ink-sub); white-space: nowrap; }
@@ -272,12 +274,26 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .qsh-md:has(input:checked) { border-color: var(--q-form); background: var(--q-form-soft); }
 .qsh-md:has(input:focus-visible) { outline: 2px solid var(--q-form); outline-offset: 2px; }
 .qsh-md small { font-size: 12px; }
-.qsh-th { position: relative; display: block; height: 56px; border-radius: 6px; background: var(--q-surface-soft); overflow: hidden; }
-.qsh-th i { position: absolute; background: var(--q-surface); box-shadow: 0 1px 4px rgba(11, 16, 32, .25); }
-.qsh-th.m i { left: 30%; right: 30%; top: 22%; bottom: 22%; border-radius: 4px; }
-.qsh-th.l i { inset: 14% 0 0; border-radius: 6px 6px 0 0; }
-.qsh-th.p i { inset: 0; } .qsh-th.p em { position: absolute; left: 8px; top: 6px; font-style: normal; font-size: 10px; color: var(--q-ink-sub); }
-.qsh-md:has(input:checked) .qsh-th { background: #C3C8D4; }
+.qsh-th { position: relative; display: block; height: 56px; border-radius: 6px; background: #E3E6EE; overflow: hidden; transition: background .3s; }
+.qsh-th i { position: absolute; background: var(--q-surface); border-radius: 3px; box-shadow: 0 1px 3px rgba(11, 16, 32, .18); }
+.qsh-th.m i { left: 34%; right: 34%; top: 10px; bottom: 10px; }
+.qsh-th.l i { inset: 0; border-radius: 0; }
+.qsh-th.l i::before { content: ""; position: absolute; left: 30%; right: 30%; top: 12px; height: 4px; border-radius: 2px; background: #C9CEDA; box-shadow: 0 9px 0 #C9CEDA, 0 18px 0 #C9CEDA, 0 27px 0 #C9CEDA; }
+.qsh-th.p { background: var(--q-surface); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line); }
+.qsh-th.p i { left: 6px; right: 6px; top: 6px; height: 8px; border-radius: 2px; background: #E3E6EE; box-shadow: none; }
+.qsh-th.p em { position: absolute; right: 8px; bottom: 6px; font-style: normal; font-size: 10px; color: var(--q-ink-sub); }
+.qsh-th.m i::before, .qsh-th.p::after { content: ""; position: absolute; left: 8px; right: 8px; top: 10px; height: 3px; border-radius: 2px; background: #C9CEDA; box-shadow: 0 7px 0 #C9CEDA, 0 14px 0 #C9CEDA; }
+.qsh-th.p::after { left: 30%; right: 30%; top: 22px; }
+.qsh-md:has(input:checked) .qsh-th.m { background: #C3C8D4; }
+.qsh-md:has(input:checked) .qsh-th.m i { animation: qshModal .55s cubic-bezier(.2, .8, .2, 1) both; }
+.qsh-md:has(input:checked) .qsh-th.l i { animation: qshLayer .55s cubic-bezier(.2, .8, .2, 1) both; }
+.qsh-md:has(input:checked) .qsh-th.p i, .qsh-md:has(input:checked) .qsh-th.p em { animation: qshFade .5s ease-out both; }
+.qsh-md:has(input:checked) .qsh-th.p::after { animation: qshPage .55s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes qshModal { 0% { opacity: 0; transform: scale(.6); } 60% { opacity: 1; transform: scale(1.05); } 100% { opacity: 1; transform: none; } }
+@keyframes qshLayer { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes qshPage { from { opacity: 0; transform: translateX(60%); } to { opacity: 1; transform: none; } }
+@keyframes qshFade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .qsh-md .qsh-th i, .qsh-md .qsh-th em, .qsh-md .qsh-th.p::after { animation: none !important; } }
 .qsh-code { display: block; margin: 0; padding: 12px 14px; white-space: pre-wrap; word-break: break-all; background: var(--q-surface-soft); border: var(--q-line-w) solid var(--q-line); border-radius: 8px; line-height: 1.6; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; }
 .qsh-muted { font-size: 12.5px; color: var(--q-ink-sub); }
 .qsh-df { display: flex; align-items: center; gap: 8px; padding-top: 4px; }
