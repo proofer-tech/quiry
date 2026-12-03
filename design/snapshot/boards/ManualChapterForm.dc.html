@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>매뉴얼 장 (/docs/form-install)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+/* 매뉴얼(/docs, /en/docs). 정책 페이지(legal.css)와 같은 색과 글자 크기를 쓴다 */
+.mn :where(b,strong){font-weight:700}
+.mn{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--soft:#F6F7FA;
+  min-height:100vh;display:flex;flex-direction:column;background:#fff;color:var(--ink);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15.5px;line-height:1.75;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+.mn *{box-sizing:border-box}
+.mn :where(a){color:inherit;text-decoration:none}
+.mn :where(h1,h2,h3,p,ul,ol,table,pre){margin:0}
+.mn a:focus-visible,.mn summary:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:4px}
+.mn .wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 40px}
+.mn .top{border-bottom:1px solid var(--line)}
+.mn .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
+.mn .brand{display:flex;align-items:center;gap:14px;min-width:0}
+.mn .top .wm{height:26px;width:auto;display:block}
+.mn .brand .lbl{padding-left:14px;border-left:1px solid var(--line);font-size:15px;font-weight:700;white-space:nowrap}
+.mn .acts{display:flex;align-items:center;gap:20px}
+.mn .top .in{font-size:14px;color:var(--sub);white-space:nowrap}
+.mn .top .in:hover{color:var(--ink)}
+.mn .body{flex:1;display:grid;grid-template-columns:220px minmax(0,1fr);gap:64px;padding-top:48px;padding-bottom:120px}
+.mn .side{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow-y:auto;font-size:14px;line-height:1.5}
+.mn .side .menu{display:none}
+.mn .side .grp{margin-top:20px}
+.mn .side .grp p{padding:0 10px 6px;font-size:13px;color:var(--sub)}
+.mn .ni{display:block;padding:6px 10px;border-radius:8px;color:var(--sub)}
+.mn .ni:hover{background:var(--soft);color:var(--ink)}
+.mn .ni[aria-current]{background:var(--ps);color:var(--p)}
+.mn main{min-width:0;max-width:720px}
+.mn article h1{font-size:36px;line-height:1.25;font-weight:700;letter-spacing:-0.035em}
+.mn article h2{margin-top:48px;font-size:21px;line-height:1.4;font-weight:700;letter-spacing:-0.02em;scroll-margin-top:24px}
+.mn article h3{margin-top:28px;font-size:16.5px;line-height:1.5;font-weight:700;letter-spacing:-0.01em}
+.mn article :is(p,ul,ol,.tb,pre){margin-top:14px}
+.mn article h1+p{margin-top:20px}
+.mn article :is(h2,h3)+:is(p,ul,ol,.tb,pre){margin-top:10px}
+.mn article :is(ul,ol){padding-left:20px}
+.mn article li+li{margin-top:6px}
+.mn article ul ul{margin-top:6px}
+.mn .lead{font-size:16.5px}
+.mn article a{color:var(--p);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--p) 40%,transparent)}
+.mn article a:hover{text-decoration-color:currentColor}
+.mn code{padding:1px 6px;border-radius:6px;background:var(--soft);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.88em;word-break:break-all}
+.mn pre{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--soft);overflow-x:auto;line-height:1.6}
+.mn pre code{padding:0;background:none;font-size:13px;white-space:pre;word-break:normal}
+.mn .note{padding:14px 16px;border-radius:12px;background:var(--soft);font-size:14.5px;color:var(--sub)}
+.mn .tb{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.mn table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.6}
+.mn th,.mn td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.mn th{font-weight:700;font-size:13px;color:var(--sub);background:var(--soft);white-space:nowrap}
+.mn tr:last-child td{border-bottom:0}
+.mn td code{white-space:nowrap;word-break:normal}
+.mn .pager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:64px}
+.mn .pager a{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;font-weight:700}
+.mn .pager a:hover{border-color:var(--p);color:var(--p)}
+.mn .pager a span{font-size:13px;font-weight:400;color:var(--sub)}
+.mn .pager .nx{text-align:right}
+.mn .ft{border-top:1px solid var(--line);padding:32px 0 40px;font-size:13.5px;color:var(--sub)}
+@media (max-width:960px){
+.mn .wrap{padding:0 20px}
+.mn .body{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:20px;padding-bottom:80px}
+.mn .side{position:static;max-height:none}
+.mn .side .full{display:none}
+.mn .side .menu{display:block;border:1px solid var(--line);border-radius:12px;padding:0 6px}
+.mn .side .menu[open]{padding-bottom:10px}
+.mn .side summary{display:flex;align-items:center;min-height:44px;padding:0 10px;font-weight:700;cursor:pointer}
+.mn .ni{padding:10px}
+.mn article h1{font-size:30px}
+.mn .acts{gap:14px}
+.mn table{font-size:13.5px}
+.mn th,.mn td{padding:10px 12px}
+}
+@media (max-width:480px){
+.mn .pager{grid-template-columns:minmax(0,1fr)}
+.mn .pager>span{display:none}
+.mn .pager .nx{text-align:left}
+}
+</style>
+</helmet>
+<div class="mn" lang="ko"><dc-import name="CmpDocsHeader"  hint-size="100%,68px"></dc-import><div class="wrap body"><dc-import name="CmpManualToc" current="formsite" hint-size="240px,760px"></dc-import><main><article><h1>사이트에 설문 띄우기</h1><p class="lead">설문은 단독 주소와 QR로 바로 쓸 수 있어요. 사이트 안에서 모달이나 레이어로 띄우려면 quiry 설치 코드 아래에 설문 모듈을 한 줄 더해요.</p><h2 id="s1">설치 코드와 모듈</h2><p>quiry는 설치 코드 하나에 필요한 기능을 모듈로 더해 써요. 설치 코드에는 문의 위젯과 <code>Quiry</code> 기본 기능이 들어 있고, 설문 같은 기능은 모듈을 넣은 사이트에서만 불러와요.</p><div class="tb"><table><thead><tr><th>기능</th><th>넣는 코드</th><th>부르는 이름</th></tr></thead><tbody><tr><td>문의 위젯</td><td>설치 코드에 들어 있어요</td><td><code>Quiry.open</code> <code>Quiry.identify</code> 등</td></tr><tr><td>설문</td><td><code>quiry.me/m/form.js</code></td><td><code>Quiry.form</code></td></tr></tbody></table></div><p>설치 코드가 아직 없다면 <a href="ManualChapter.dc.html">위젯 설치하기</a>를 먼저 해 주세요.</p><h2 id="s2">설문 모듈 넣기</h2><ol><li>사이트의 quiry 설치 코드를 찾아요.</li><li>바로 아래에 이 한 줄을 붙여 넣어요. 모든 페이지에 한 번만 넣으면 돼요.</li></ol><pre><code>&lt;script src="https://quiry.me/m/form.js" async&gt;&lt;/script&gt;</code></pre><p>넣은 뒤 사이트를 한 번 열고, form.quiry.me <b>사이트에 설치</b>에서 <b>다시 확인</b>을 눌러요. 설문 모듈 옆에 확인한 시각이 보이면 끝이에요.</p><h2 id="s3">설문 열기</h2><h3>버튼에 달기</h3><p>코드를 쓰지 않아도 돼요. 누르면 설문을 열 요소에 <code>data-quiry-form</code>과 설문 id를 달아요. 설문 id는 설문의 <b>공유</b> 창에 있어요.</p><pre><code>&lt;button data-quiry-form="7Kp2xQ"&gt;상담 신청&lt;/button&gt;</code></pre><h3>스크립트로 열기</h3><pre><code>Quiry.form.open("7Kp2xQ", {
+  mode: "modal",
+  values: { email: user.email, plan: "partner" },
+  onSubmit: (r) =&gt; console.log(r.conversationId)
+});</code></pre><div class="tb"><table><thead><tr><th>옵션</th><th>값</th><th>설명</th></tr></thead><tbody><tr><td><code>mode</code></td><td><code>modal</code> <code>layer</code> <code>page</code></td><td>가운데 모달(휴대폰은 전체 화면), 사이트를 덮는 레이어, 단독 주소로 이동. 기본은 <code>modal</code></td></tr><tr><td><code>values</code></td><td>키와 값</td><td>질문의 키에 맞춰 미리 채워요. 숨긴 질문은 이 값 그대로 제출돼요</td></tr><tr><td><code>onSubmit</code></td><td>함수</td><td>제출이 끝나면 불려요. 응답 id와 대화 id를 받아요</td></tr></tbody></table></div><p>닫을 때는 <code>Quiry.form.close()</code>를 불러요.</p><h2 id="s4">AI에게 부탁하기</h2><p>Cursor, Claude Code, Lovable 같은 도구로 사이트를 만든다면 이 장의 주소를 함께 알려 주세요.</p><pre><code>quiry.me/docs/form-install 을 읽고 quiry 설치 코드 아래에 설문 모듈을 넣어 줘.
+'상담 신청' 버튼을 누르면 설문 7Kp2xQ 를 모달로 열고, 로그인한 회원이면 이메일을 미리 채워 줘.</code></pre><h2 id="s5">잘 안 될 때</h2><ul><li><b>설문이 열리지 않아요</b>: 브라우저 개발자 도구 콘솔에 quiry 안내가 있는지 봐요. 모듈 없이 <code>Quiry.form</code>을 부르면 모듈을 넣으라는 안내가, 설치 코드 없이 모듈만 넣으면 설치 코드가 먼저 필요하다는 안내가 나와요.</li><li><b>잠긴 설문이에요</b>: Free는 설문 1개까지예요. 잠긴 설문을 열면 방문자에게 지금은 받지 않는다는 안내가 보여요.</li><li><b>사이트에서만 받는 설문</b>: 제출할 수 있는 사람을 '사이트에서만'으로 두면 <code>mode: "page"</code>와 단독 주소는 쓸 수 없어요.</li></ul><p class="note">MCP로 설문을 만들고 응답을 읽을 수도 있어요. 쓸 수 있는 도구는 <a href="ManualChapter.dc.html">API 토큰과 MCP</a>에 있어요.</p><p>다음은 <a href="ManualChapter.dc.html">응답과 받은 문의</a>예요.</p></article><dc-import name="CmpManualPager" prev-text="설문 만들기" next-text="응답과 받은 문의" hint-size="100%,110px"></dc-import></main></div><dc-import name="CmpSiteFooter" maxw="{{ 1120 }}" pad="{{ 40 }}" hint-size="100%,200px"></dc-import></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
