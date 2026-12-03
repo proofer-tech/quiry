@@ -1,6 +1,6 @@
 #!/bin/sh
 # QA 용 로컬 DB(docker Supabase). 운영 .env.local 은 쓰지 않는다. 사용법은 README 의 "로컬 QA DB".
-#   scripts/qa-local.sh up     DB 기동 + 운영 스키마 적재 + 미적용 마이그레이션 적용 + 시드
+#   scripts/qa-local.sh up     DB 기동 + 운영 스키마 적재 + pgmq 큐 생성 + 시드
 #   scripts/qa-local.sh dev    로컬 DB 에 붙여 3031 포트로 앱 실행
 #   scripts/qa-local.sh down   중지
 set -e
@@ -19,9 +19,9 @@ up)
   fi
   supabase start -x studio,imgproxy,edge-runtime,vector,logflare,mailpit
   if [ "$(psql "$U" -Atc "select to_regclass('public.widgets')")" = "" ]; then psql "$U" -q -f schema.sql; fi
-  for m in "$R"/supabase/migrations/2026112914*.sql "$R"/supabase/migrations/2026112915*.sql "$R"/supabase/migrations/2026112916*.sql; do
-    psql "$U" -q -v ON_ERROR_STOP=1 -f "$m" >/dev/null
-  done
+  # 덤프는 public 스키마만 담아서 pgmq 확장과 큐(events, jobs)를 따로 만든다. 운영에 모두 적용된 마이그레이션은 다시 적용하지 않는다
+  psql "$U" -q -v ON_ERROR_STOP=1 -c "create extension if not exists pgmq" \
+    -c "select pgmq.create(q) from unnest(array['events','jobs']) q where q not in (select queue_name from pgmq.list_queues())" >/dev/null
   psql "$U" -q -f "$R/scripts/qa-seed.sql"
   echo "ok: http://127.0.0.1:54321"
   ;;
