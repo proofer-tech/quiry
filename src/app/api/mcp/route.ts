@@ -9,7 +9,10 @@ import { registerImport } from "@/lib/mcp/import";
 import { registerNotifications } from "@/lib/mcp/notifications";
 import { registerWorkspaceSettings } from "@/lib/mcp/workspace-settings";
 import { registerForms } from "@/lib/mcp/forms";
+import { registerFormResponses } from "@/lib/mcp/form-responses";
 import { registerSites } from "@/lib/mcp/sites";
+import { registerForms } from "@/lib/mcp/forms";
+import { registerFormResponses } from "@/lib/mcp/form-responses";
 import { registerAccount } from "@/lib/mcp/account";
 import { guardLocked } from "@/lib/mcp/guard";
 
@@ -40,6 +43,7 @@ const handler = createMcpHandler(
     registerWorkspaceSettings(server);
     registerSites(server);
     registerForms(server);
+    registerFormResponses(server);
   },
   { serverInfo: SERVER_INFO },
 );

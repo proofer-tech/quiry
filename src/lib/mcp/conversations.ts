@@ -12,6 +12,7 @@ import { ReplyError, sendOperatorMessage } from "../reply";
 import { broadcastTyping } from "../chat/server";
 import { inboxToday, siteQuiet } from "../inbox-today";
 import { widgetsOf } from "../console-data";
+import { maskAnswers } from "../form-responses";
 
 const READ = ["conversation.read.all", "conversation.read.assigned"];
 const uploadErr = (e: unknown) => { if (e instanceof UploadError) return err(T(`mcp.attachment.${e.code}`)); throw e; };
@@ -54,12 +55,16 @@ export function registerConversations(server: Srv) {
       imported: z.boolean().optional().describe(T("mcp.listConversations.param.imported")),
       search_in: z.array(z.enum(["message", "customer", "note", "attachment"])).optional().describe(T("mcp.listConversations.param.searchIn")),
       contact_id: z.string().uuid().optional().describe(T("mcp.listConversations.param.contactId")),
+      started_via: z.enum(["chat", "faq", "form"]).optional().describe(T("mcp.listConversations.param.startedVia")),
+      form_id: z.string().uuid().optional().describe(T("mcp.listConversations.param.formId")),
     }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
     const no = requireAnyKey(t, READ);
     if (no) return no;
-    if (a.statuses || a.reply || a.widgets || a.assignee_ids || a.until || a.has_attachment || a.has_ai_reply || a.has_note || a.imported || a.search_in || a.contact_id) {
+    const via = a.form_id ? "form" : a.started_via;
+    if (via === "faq") return json([]); // ponytail: faq 로 시작했다는 기록이 DB 에 없다. 신호가 생기면 여기서 거른다
+    if (a.statuses || a.reply || a.widgets || a.assignee_ids || a.until || a.has_attachment || a.has_ai_reply || a.has_note || a.imported || a.search_in || a.contact_id || via) {
       const c = await mcpCtx(t);
       const keys = a.widgets ?? (a.widget ? [a.widget] : []);
       const siteIds = keys.length ? (must(await db().from("widgets").select("id").eq("workspace_id", t.workspaceId).in("key", keys)) as { id: string }[]).map((w) => w.id) : [];
@@ -70,13 +75,24 @@ export function registerConversations(server: Srv) {
         unread: a.unread_only, attach: !!a.has_attachment, ai: !!a.has_ai_reply, note: !!a.has_note, imported: !!a.imported };
       const col = a.date_by === "started" ? "created_at" : "last_message_at";
       const lo = a.since ? Date.parse(a.since) : 0, hi = a.until ? Date.parse(a.until) : Infinity;
+      // 설문 대화 id: form_id 가 있는 대화(form_id 를 주면 그 설문만). chat 은 그 밖의 대화
+      let formConv: Set<string> | null = null;
+      if (via) {
+        let fq = db().from("conversations").select("id").eq("workspace_id", t.workspaceId).not("form_id", "is", null).limit(20000);
+        if (a.form_id) fq = fq.eq("form_id", a.form_id);
+        formConv = new Set((must(await fq) as { id: string }[]).map((x) => x.id));
+      }
       const got = (await listConversations(c, { filter: "all", status: "open", adv, limit: 1000, contactId: a.contact_id }) as unknown as (Record<string, unknown> & { contact_label: string; locked: boolean })[])
+        .filter((r) => !formConv || formConv.has(r.id as string) === (via === "form"))
         .filter((r) => { const x = Date.parse(String(r[col])); return x >= lo && x < hi; }).slice(0, a.limit);
       return json(got.map((r) => ({ id: r.id, locked: r.locked, status: r.status, widget_id: r.widget_id, contact_id: r.locked ? undefined : r.contact_id, assignee_account_id: r.assignee_account_id, last_message_at: r.last_message_at, last_message_preview: r.locked ? null : r.last_message_preview,
-        last_message_sender: r.locked ? null : r.last_message_sender, operator_unread_count: r.operator_unread_count, source: r.source, created_at: r.created_at, contact: { name: r.locked ? T("limit.lockedName") : r.contact_label }, widget: { key: r.widget_key } })));
+        last_message_sender: r.locked ? null : r.last_message_sender, operator_unread_count: r.operator_unread_count, source: r.source, started_via: via, form_id: a.form_id, created_at: r.created_at, contact: { name: r.locked ? T("limit.lockedName") : r.contact_label }, widget: { key: r.widget_key } })));
     }
-    let q = (await convScopeOf(t)).apply(db().from("conversations").select("id,status,widget_id,contact_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,source,created_at, contact:contacts(name,locked_at), widget:widgets(key)"))
+    let q = (await convScopeOf(t)).apply(db().from("conversations").select("id,status,widget_id,contact_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,source,created_at,form_id, contact:contacts(name,locked_at), widget:widgets(key)"))
       .eq("workspace_id", t.workspaceId).order("operator_unread_count", { ascending: false }).order("last_message_at", { ascending: false }).limit(a.q ? 200 : a.limit);
+    if (a.form_id) q = q.eq("form_id", a.form_id);
+    else if (via === "form") q = q.not("form_id", "is", null);
+    else if (via === "chat") q = q.is("form_id", null);
     if (a.assigned_to_me) q = q.eq("assignee_account_id", t.accountId);
     if (a.unassigned) q = q.is("assignee_account_id", null);
     if (a.status !== "all") q = q.eq("status", a.status);
@@ -94,7 +110,7 @@ export function registerConversations(server: Srv) {
       const needle = a.q.toLowerCase();
       rows = rows.filter((r) => !lockedRow(r) && labelOf((r.contact as { name: string | null } | null)?.name ?? null, ids.get(r.contact_id as string), c.locale).toLowerCase().includes(needle) || String(r.last_message_preview ?? "").toLowerCase().includes(needle)).slice(0, a.limit);
     }
-    return json(rows.map((r) => (lockedRow(r) ? mask(r) : { ...r, locked: false, contact: { name: (r.contact as { name: string | null } | null)?.name ?? null } })));
+    return json(rows.map((r) => (lockedRow(r) ? mask(r) : { ...r, started_via: r.form_id ? "form" : "chat", locked: false, contact: { name: (r.contact as { name: string | null } | null)?.name ?? null } })));
   });
 
   // 콘솔 받은 문의 오른쪽 칸(오늘 현황)과 같은 숫자. 조회만 하므로 이벤트는 없다
@@ -147,7 +163,19 @@ export function registerConversations(server: Srv) {
       sender_view: m.sender_view?.name ? { name: m.sender_view.name } : null, // 고객에게 보인 이름만(사진 주소는 내보내지 않는다)
       attachments: await Promise.all((m.attachments ?? []).map(async (x) => (x.type === "image" || x.type === "file") && canOpen[m.kind === "note" ? "note" : "message"] ? { ...x, url: await signAttachmentUrl(x.path) } : x)),
     })));
-    return json({ conversation: { ...c, raw: undefined }, contact: { ...(contact as unknown as Record<string, unknown>), identities: ids.get(c.contact_id as string) ?? [] }, messages: withUrls });
+    // 설문으로 시작한 대화: 첫 메시지에 설문 첨부(설문 id, 답 전체). 응답 보기 권한이 있어야 하고, 연락처 질문 답은 contact.pii.read 가 없으면 가린다
+    const formId = (c.form_id as string | null | undefined) ?? null;
+    let form: Record<string, unknown> | null = null;
+    if (formId && (await canSiteMcp(t, "form.response.read", c.widget_id as string | null))) {
+      const [fr, qs, rs] = await Promise.all([
+        db().from("forms").select("id,title").eq("id", formId).eq("workspace_id", t.workspaceId).maybeSingle(),
+        db().from("form_questions").select("key,label,kind").eq("form_id", formId).order("position"),
+        db().from("form_responses").select("answers,contact_verified,submitted_at").eq("form_id", formId).eq("conversation_id", a.id).eq("draft", false).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      ]);
+      const f = must(fr) as { id: string; title: string } | null, questions = must(qs) as { key: string; label: string; kind: string }[], r = must(rs) as { answers: Record<string, unknown>; contact_verified: boolean; submitted_at: string } | null;
+      if (f) form = { form_id: f.id, title: f.title, submitted_at: r?.submitted_at ?? null, contact_verified: r?.contact_verified ?? null, answers: questions.map((q) => ({ key: q.key, label: q.label, value: maskAnswers(r?.answers ?? null, questions, t.keys.has("contact.pii.read"))[q.key] ?? null })) };
+    }
+    return json({ conversation: { ...c, raw: undefined, started_via: formId ? "form" : "chat" }, contact: { ...(contact as unknown as Record<string, unknown>), identities: ids.get(c.contact_id as string) ?? [] }, messages: withUrls.map((m, i) => (i === 0 && form ? { ...m, form } : m)) });
   });
 
   server.registerTool("mark_conversation_read", {
