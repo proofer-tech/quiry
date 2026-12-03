@@ -214,6 +214,7 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | FormPageVerify | 방문자: 연락처 인증 코드 | 새로 만듦 | form.quiry.me/f/:id |
 | FormPageDraft | 방문자: 임시저장하며 쓰기 | 새로 만듦 | form.quiry.me/f/:id |
 | FormPageOnce | 방문자: 이미 응답함(한 사람당 하나) | 새로 만듦 | form.quiry.me/f/:id |
+| FormMailOpen | 고객: 답장 메일 '문의 보기'로 연 설문 대화(단독 주소·QR이거나 설치 코드가 확인되지 않은 사이트일 때). 위에 '메일 링크로 열었어요 · 7일 동안 확인 코드 없이'와 앱에 추가, 보낸 설문 카드(머리는 테마와 상관없는 고정 색), 답장, 입력창 | quiry 앱 대화 src/app/c/[site]/[conversation] | quiry.me/c/:site/:conversation?quiry_key= |
 | ConsoleInboxForm | quiry.me 받은 문의: 설문으로 시작한 대화(목록 표시, 설문 카드 미리 보기 4개) | src/app/console/[ws]/inbox | /console/:ws/inbox |
 | ConsoleInboxFormLong | 받은 문의: 질문이 많은 설문(미리 보기만, 전체는 응답에서) | 같음 | 같음 |
 | FormLanding | form.quiry.me 랜딩(quiry.me 랜딩 톤, 청록, 끈 로고 'form', 시그니처 '답변이 대화로' 데모(그림 속 설문 카드는 FormPopup, 대화 카드는 ConsoleInboxForm 모양 그대로), 한 가닥 실과 리본, FAQ 에 Tally 비교) | 새로 만듦 | form.quiry.me |
