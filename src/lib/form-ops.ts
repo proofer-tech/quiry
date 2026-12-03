@@ -10,11 +10,31 @@ const uuid = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/.test(v)
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 
 export async function formOp(ctx: ConsoleCtx, op: string, b: Record<string, unknown>): Promise<FormOpResult | null> {
-  if (op !== "form-save" && op !== "form-settings" && op !== "form-access" && op !== "form-archive" && op !== "form-delete") return null;
+  if (op === "form-create") { // 새 설문: 질문 없는 비공개 설문. Free 한도는 DB 트리거(form_limit)가 거절한다
+    const site = uuid(b.site_id);
+    if (!site) return { status: 400, body: { error: "bad_request" } };
+    const w = must(await db().from("widgets").select("id").eq("id", site).eq("workspace_id", ctx.workspace.id).maybeSingle());
+    if (!w) return { status: 404, body: { error: "not_found" } };
+    await assertCanSite(ctx, "form.manage", site);
+    const r = await db().from("forms").insert({ workspace_id: ctx.workspace.id, widget_id: site, title: str(b.title, 100).trim() || "새 설문", status: "closed" }).select("id").single();
+    if (r.error) { if (/form_limit/.test(r.error.message)) return { status: 403, body: { error: "form_limit" } }; throw new Error(r.error.message); }
+    return { status: 200, body: { ok: true, form_id: r.data.id } };
+  }
+  if (op !== "form-save" && op !== "form-settings" && op !== "form-access" && op !== "form-archive" && op !== "form-delete" && op !== "form-status") return null;
   const id = uuid(b.form_id);
   const f = id ? must(await db().from("forms").select("id,widget_id,status").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { id: string; widget_id: string; status: string } | null : null;
   if (!f) return { status: 404, body: { error: "not_found" } };
   await assertCanSite(ctx, op === "form-delete" ? "form.delete" : "form.manage", f.widget_id); // 지우기만 form.delete, 나머지 편집은 form.manage
+  if (op === "form-status") { // open, closed, archived, unarchive(보관에서 비공개로). 한도로 잠긴 설문은 손으로 못 바꾼다
+    const to = b.status === "unarchive" ? "closed" : b.status;
+    if (to !== "open" && to !== "closed" && to !== "archived") return { status: 400, body: { error: "bad_request" } };
+    if (f.status === "locked") return { status: 403, body: { error: "form_closed:locked" } };
+    if (b.status === "unarchive" ? f.status !== "archived" : f.status === "archived") return { status: 403, body: { error: "form_closed:archived" } };
+    const patch = to === "archived" ? { status: to, archived_at: new Date().toISOString(), archived_by: ctx.account.id } : { status: to, archived_at: null, archived_by: null };
+    const r = await db().from("forms").update(patch).eq("id", f.id).eq("workspace_id", ctx.workspace.id);
+    if (r.error) { if (/form_limit/.test(r.error.message)) return { status: 403, body: { error: "form_limit" } }; throw new Error(r.error.message); }
+    return { status: 200, body: { ok: true, status: to } };
+  }
   if (f.status === "locked" || f.status === "archived") return { status: 403, body: { error: `form_closed:${f.status}` } };
   if (op === "form-delete") { must(await db().from("forms").delete().eq("id", f.id).eq("workspace_id", ctx.workspace.id)); return { status: 200, body: { ok: true } }; } // 응답은 cascade, 대화는 form_id 만 비운다
   if (op === "form-archive") { must(await db().from("forms").update({ status: "archived" }).eq("id", f.id).eq("workspace_id", ctx.workspace.id)); return { status: 200, body: { ok: true } }; }
