@@ -37,6 +37,9 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
   const locale = isLocale(c) ? c : anonLocale((await headers()).get("accept-language"));
   const user = await currentUser();
   if (!user) redirect("/login?next=/console");
+  // form.quiry.me 에서 로그인하면 next 기본값 /console 로 여기 온다. 그 호스트에서는 워크스페이스의 설문 목록(/:ws)으로 들어간다
+  const formHost = /^form\./.test((await headers()).get("host") ?? "");
+  const enter = (slug: string) => (formHost ? `/${slug}` : `/console/${slug}/inbox`);
   const email = (user.email ?? "").toLowerCase();
 
   // 소유 + 멤버십을 한 번에 가져오므로 같은 워크스페이스가 두 번 세어지지 않는다
@@ -46,7 +49,7 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
   const { data } = await (ids.length ? q.or(`owner_account_id.eq.${user.id},id.in.(${ids.join(",")})`) : q.eq("owner_account_id", user.id));
   const list = (data ?? []) as unknown as Ws[];
 
-  if (list.length === 1 && !list[0].locked_at && !sp.denied && !sp.new && !sp.setup) redirect(`/console/${list[0].slug}/inbox`);
+  if (list.length === 1 && !list[0].locked_at && !sp.denied && !sp.new && !sp.setup) redirect(enter(list[0].slug));
   if (!list.length && !sp.denied) {
     // 초대는 워크스페이스에 들어갈 때 수락되므로 받은 초대가 있으면 그 곳으로 보낸다
     if (email) {
@@ -183,7 +186,7 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
             const logo = w.theme?.logo?.light;
             return (
               <li key={w.slug}>
-                <a href={`/console/${w.slug}/inbox`}>
+                <a href={enter(w.slug)}>
                   <span className={`lo${!logo && i % 2 ? " alt" : ""}`}>{logo ? <img src={logo} alt="" /> : (w.name.trim()[0] ?? "?").toUpperCase()}</span>
                   <span className="nm"><b>{w.name}{w.slug === last && <span className="tag">{t(locale, "console.workspaces.recent")}</span>}</b><span>{tn(locale, "console.workspaces.widgets", w.widgets?.[0]?.count ?? 0)}</span></span>
                   {n > 0 && <span className="new" aria-label={tn(locale, "console.workspaces.unread", n)}>{n}</span>}

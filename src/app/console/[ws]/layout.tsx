@@ -107,10 +107,10 @@ export default async function ConsoleLayout({ children, params }: { children: Re
         <div className="q-rail-spacer" />
         {/* quiry 폼 바로가기(시안 CmpConsoleRail). 767 이하 아래 탭에는 넣지 않는다(.q-rail-doc) */}
         {(() => {
-          const formLink = <a className="q-rail-item q-rail-doc q-rail-form" href={`https://form.quiry.me/${ctx.workspace.slug}`} title={t(L, "console.shell.toFormTip")} aria-label={t(L, "console.shell.toForm")}><Icon name="file" /></a>;
+          const formLink = <a className="q-rail-item q-rail-doc q-rail-form" href={`https://form.quiry.me/${ctx.workspace.slug}`} title={t(L, "console.shell.toFormTip")} aria-label={t(L, "console.shell.toForm")}><Icon name="form" /></a>;
           // 설문 보기 권한이 없는 멤버에게는 첫 안내를 띄우지 않는다
           return ctx.can("form.read") || ctx.can("form.manage")
-            ? <RailIntro kind="form_shortcut" icon="file" accent="var(--q-form)" title={t(L, "intro.form.title")} body={t(L, "intro.form.body")} ok={t(L, "intro.ok")} go={t(L, "intro.form.go")} href={`https://form.quiry.me/${ctx.workspace.slug}`}>{formLink}</RailIntro>
+            ? <RailIntro kind="form_shortcut" icon="form" accent="var(--q-form)" title={t(L, "intro.form.title")} body={t(L, "intro.form.body")} ok={t(L, "intro.ok")} go={t(L, "intro.form.go")} href={`https://form.quiry.me/${ctx.workspace.slug}`}>{formLink}</RailIntro>
             : formLink;
         })()}
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
