@@ -6,3 +6,8 @@
 .qf-btn { display: inline-flex; align-items: center; height: var(--q-control); padding: 0 16px; color: var(--q-on-primary); background: var(--q-form); border-radius: var(--q-radius-control); text-decoration: none; }
 .qf-btn:hover { background: var(--q-form-hover); }
 .qf-link { font-size: var(--q-fs-help); color: var(--q-primary); }
+
+/* 콘솔 틀: 현재 항목은 청록, quiry.me 로 가는 바로가기는 파랑 */
+.qf-console .q-rail-item[aria-current="page"] { background: var(--q-form-soft); color: var(--q-form-hover); }
+.qf-console .qf-to-quiry { color: var(--q-primary); }
+.qf-console .qf-to-quiry:hover { background: var(--q-primary-soft); color: var(--q-primary); }
