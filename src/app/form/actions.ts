@@ -43,3 +43,17 @@ export async function unarchiveForm(ws: string, siteKey: string, id: string) {
   await formEvent(ctx, "form.status_changed", id, { status: "closed" });
   revalidatePath(`/${ws}/${siteKey}`);
 }
+
+// 단독 주소 맨 위 줄의 공개하기: 열림과 누구나로 바꾼다. 보관함과 한도로 잠긴 설문은 못 바꾼다(막히면 false)
+export async function publishForm(ws: string, id: string) {
+  if (!(await currentUser())) redirect("/login");
+  const ctx = await requireAccount(ws, undefined, { allowLocked: true });
+  const f = must(await db().from("forms").select("id,widget_id,status").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { id: string; widget_id: string; status: string } | null;
+  if (!f) return false;
+  await assertCanSite(ctx, "form.manage", f.widget_id);
+  if (f.status === "locked" || f.status === "archived") return false;
+  const r = await db().from("forms").update({ status: "open", submit_by: "anyone" }).eq("id", f.id).eq("workspace_id", ctx.workspace.id);
+  if (r.error) return false; // 무료 한도(form_limit)도 여기서 거절된다
+  await formEvent(ctx, "form.status_changed", f.id, { status: "open" });
+  return true;
+}

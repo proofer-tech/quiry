@@ -113,6 +113,11 @@ export async function isDeletedForm(id: string, workspaceId?: string) {
   return !!must(await q.maybeSingle());
 }
 
+// 지운 설문이 속했던 워크스페이스 id. 지운 설문이 아니면 null
+export async function deletedFormWorkspace(id: string) {
+  return (must(await db().from("deleted_forms").select("workspace_id").eq("id", id).maybeSingle()) as { workspace_id: string } | null)?.workspace_id ?? null;
+}
+
 async function loadForm(v: Visitor, b: Record<string, unknown>) {
   const id = typeof b.form_id === "string" ? b.form_id : "";
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(404, "form_not_found");
