@@ -42,7 +42,7 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 
 In `get_conversation`, `conversation.notify_declined_at` is when the customer chose "Maybe later" on the notification contact card. Choosing it also adds one `conversation.notify_declined` entry to `list_events`.
 
-Conversations started by a survey can be filtered with `started_via` and `form_id` in `list_conversations`. In the history (`list_events`) and webhook events, `conversation.created` carries `started_via`, `form_id`, and `response_id`, and the survey events are `form.created`, `form.updated`, `form.status_changed`, and `form.deleted`.
+Conversations started by a survey can be filtered with `started_via` and `form_id` in `list_conversations`. In the history (`list_events`) and webhook events, `conversation.created` carries `started_via`, `form_id`, and `response_id`, and the survey events are `form.created`, `form.updated`, `form.status_changed`, `form.deleted`, `form.locked`, and `form.unlocked`. A webhook receives survey events only when **Form changes** is turned on.
 
 To send a file, upload it first with `upload_attachment`, then add the returned path to `reply` or `add_note`. Up to 5 files per message, 10MB each.
 

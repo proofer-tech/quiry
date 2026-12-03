@@ -40,7 +40,7 @@ Claude, ChatGPT, Cursor별 연결 방법은 [Claude, ChatGPT, Cursor에서 문�
 |---|---|
 | 도구 | `list_forms` `get_form` `create_form` `update_form` `set_form_status` `delete_form` `list_form_responses` `export_form_responses_csv` `get_form_install_status` |
 | 문의 거르기 | `list_conversations`의 `started_via`, `form_id` |
-| 이벤트 | `conversation.created`(`started_via`, `form_id`, `response_id`가 붙어요) `form.created` `form.updated` `form.status_changed` `form.deleted` |
+| 이벤트 | `conversation.created`(`started_via`, `form_id`, `response_id`가 붙어요) `form.created` `form.updated` `form.status_changed` `form.deleted` `form.locked` `form.unlocked` |
 
 ## 메시지 보내기 API
 

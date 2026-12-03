@@ -42,7 +42,7 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 `get_conversation`의 `conversation.notify_declined_at`은 고객이 알림 연락처 카드에서 "다음에 할게요"를 누른 시각이고, 누르면 `list_events`에 `conversation.notify_declined`가 한 줄 남아요.
 
-설문으로 시작한 문의는 `list_conversations`의 `started_via`와 `form_id` 필터로 거를 수 있어요. 기록(`list_events`)과 웹훅 이벤트에는 `conversation.created`에 `started_via`, `form_id`, `response_id`가 붙고, 설문 이벤트로 `form.created`, `form.updated`, `form.status_changed`, `form.deleted`가 있어요.
+설문으로 시작한 문의는 `list_conversations`의 `started_via`와 `form_id` 필터로 거를 수 있어요. 기록(`list_events`)과 웹훅 이벤트에는 `conversation.created`에 `started_via`, `form_id`, `response_id`가 붙고, 설문 이벤트로 `form.created`, `form.updated`, `form.status_changed`, `form.deleted`, `form.locked`, `form.unlocked`가 있어요. 웹훅에서는 **설문 변경**을 켜야 설문 이벤트를 받아요.
 
 파일을 보낼 때는 `upload_attachment`로 먼저 올리고, 받은 경로를 `reply`나 `add_note`에 붙여요. 한 메시지에 5개, 파일 하나에 10MB까지예요.
 
