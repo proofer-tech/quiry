@@ -1,6 +1,31 @@
-import FormShell from "./FormShell";
+import type { Metadata } from "next";
+import SiteFooter from "@/components/SiteFooter";
+import { shareMeta } from "@/lib/seo";
+import { DEFAULT_THEME, themeCss } from "@/lib/theme";
+import FormLandingTabs from "./FormLandingTabs";
+import { FORM_LANDING_HTML } from "./landing-html";
+import "./landing.css";
 
-export const metadata = { title: "quiry 폼" };
+const TITLE = "quiry 폼 - 답변이 대화가 되는 설문";
+const DESC = "설문에 답한 고객과 받은 문의에서 바로 대화를 이어 가세요. 답변은 표로 모으고 CSV로 내려받아요. 설문 하나는 무료예요.";
+const URL = "https://form.quiry.me";
+
+export const metadata: Metadata = {
+  title: TITLE,
+  description: DESC,
+  alternates: { canonical: URL },
+  robots: { index: true, follow: true },
+  ...shareMeta("ko", TITLE, DESC, URL),
+};
+
+// form.quiry.me / : 시안 FormLanding. 움직임은 P2 티켓 몫이라 끝난 모습으로 그린다.
 export default function FormLanding() {
-  return <FormShell title="quiry 폼"><p>설문을 만들고 응답을 모아요. 곧 열어요.</p></FormShell>;
+  return (
+    <div className="fl" lang="ko">
+      <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
+      <div dangerouslySetInnerHTML={{ __html: FORM_LANDING_HTML }} />
+      <SiteFooter L="ko" />
+      <FormLandingTabs />
+    </div>
+  );
 }
