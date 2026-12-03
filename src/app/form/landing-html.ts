@@ -155,23 +155,27 @@ export const FORM_LANDING_HTML = `
       <div class="txt">
         <span class="kick">바이브 코딩 최적화</span>
         <h2 id="fill-t">코딩 AI한테<br>붙여 달라고 하세요</h2>
-        <p>Cursor, Claude Code, Lovable로 만든 사이트라면 이 문장 하나면 돼요. 버튼에 설문을 달고, 로그인한 회원의 이메일처럼 사이트가 이미 아는 값은 미리 채워 줘요.</p>
+        <p>Cursor, Claude Code, Lovable로 만든 사이트라면 이 문장 하나면 돼요. 설치 코드 아래에 폼 모듈 한 줄을 더하고 버튼에 설문을 달고, 로그인한 회원의 이메일처럼 사이트가 이미 아는 값은 미리 채워 줘요.</p>
         <div class="ctabs" role="tablist" aria-label="넣는 방법">
           <button type="button" role="tab" id="ft-ai" aria-selected="true" aria-controls="fp-ai">AI에게 부탁</button>
           <button type="button" role="tab" id="ft-code" aria-selected="false" aria-controls="fp-code" tabindex="-1">코드로 넣기</button>
         </div>
         <div class="code prompt" id="fp-ai" role="tabpanel" aria-labelledby="ft-ai">
           <button type="button" class="copy">복사</button>
-          <span class="ln"><span class="k">form.quiry.me/docs</span> 를 읽고 '요금제 상담' 버튼을 누르면 quiry 설문 <span class="s">7Kp2xQ</span> 를 모달로 열어 줘. 로그인한 회원이면 이메일을 미리 채우고, 보고 있던 요금제는 숨긴 질문 <span class="s">plan</span> 으로 넘겨 줘.</span>
+          <span class="ln"><span class="k">quiry.me/docs</span> 를 읽고 quiry 설치 코드 아래에 폼 모듈(<span class="s">quiry.me/m/form.js</span>)을 더해 줘. '요금제 상담' 버튼을 누르면 quiry 설문 <span class="s">7Kp2xQ</span> 를 모달로 열고(<span class="s">Quiry.form.open</span>), 로그인한 회원이면 이메일을 미리 채우고, 보고 있던 요금제는 숨긴 질문 <span class="s">plan</span> 으로 넘겨 줘.</span>
         </div>
         <div class="code" id="fp-code" role="tabpanel" aria-labelledby="ft-code" hidden>
           <button type="button" class="copy">복사</button>
-          <span class="ln">Quiry.openForm(<span class="s">"7Kp2xQ"</span>, {</span>
+          <span class="ln"><span class="k">&lt;script</span> src=<span class="s">"https://quiry.me/w.js"</span></span>
+          <span class="ln">  data-workspace=<span class="s">"my-team"</span> <span class="k">async&gt;&lt;/script&gt;</span></span>
+          <span class="ln"><span class="k">&lt;script</span> src=<span class="s">"https://quiry.me/m/form.js"</span> <span class="k">async&gt;&lt;/script&gt;</span></span>
+          <span class="ln"></span>
+          <span class="ln"><span class="k">&lt;button</span> data-quiry-form=<span class="s">"7Kp2xQ"</span><span class="k">&gt;</span>요금제 상담<span class="k">&lt;/button&gt;</span></span>
+          <span class="ln"></span>
+          <span class="ln"><span class="k">// 값을 넘기려면 코드로</span></span>
+          <span class="ln">Quiry.form.open(<span class="s">"7Kp2xQ"</span>, {</span>
           <span class="ln">  mode: <span class="s">"modal"</span>,</span>
-          <span class="ln">  values: {</span>
-          <span class="ln">    email: user.email,</span>
-          <span class="ln">    plan: <span class="s">"partner"</span>  <span class="k">// 숨긴 질문</span></span>
-          <span class="ln">  }</span>
+          <span class="ln">  values: { email: user.email, plan: <span class="s">"partner"</span> }</span>
           <span class="ln">});</span>
         </div>
       </div>
@@ -235,7 +239,7 @@ export const FORM_LANDING_HTML = `
       <div>
         <details open=""><summary>Tally나 구글 설문과 뭐가 다른가요?</summary><p>만드는 건 비슷하게 쉽습니다. 다른 건 받은 다음입니다. 다른 도구에서는 답변이 시트나 메일에 쌓이고 연락은 따로 해야 합니다. quiry 폼은 답변 하나하나가 받은 문의의 대화가 되어 그 자리에서 답장하고, 답한 사람은 quiry 고객에 이어집니다. 대신 결제, 서명, 조건 분기 같은 복잡한 설문 기능은 아직 없습니다.</p></details>
         <details><summary>설문에 답한 고객에게 답장할 수 있나요?</summary><p>네. 받은 문의에서 답장하면 고객이 남긴 이메일로 알림이 가고, 고객은 그 링크로 같은 대화에 돌아옵니다.</p></details>
-        <details><summary>quiry 문의 위젯 없이도 쓸 수 있나요?</summary><p>단독 주소와 QR은 위젯 없이도 됩니다. 사이트 위에 모달이나 레이어로 띄우려면 quiry 설치 코드가 필요합니다.</p></details>
+        <details><summary>quiry 문의 위젯 없이도 쓸 수 있나요?</summary><p>단독 주소와 QR은 위젯 없이도 됩니다. 사이트 위에 모달이나 레이어로 띄우려면 quiry 설치 코드 아래에 폼 모듈(<code>quiry.me/m/form.js</code>) 한 줄을 더해야 합니다.</p></details>
         <details><summary>한 사람이 여러 번 답하지 못하게 할 수 있나요?</summary><p>연락처 인증을 켜면 연락처마다 한 번만 받습니다. 쓰다가 나가도 같은 연락처로 다시 열면 이어서 씁니다.</p></details>
         <details><summary>스팸은 어떻게 막나요?</summary><p>보이지 않는 함정 칸과 제출 횟수 제한으로 막습니다. 고객에게 캡차를 풀게 하지 않습니다.</p></details>
         <details><summary>Tally나 구글 설문에서 옮겨 올 수 있나요?</summary><p>지금은 질문을 새로 만듭니다. 질문을 그 자리에서 바로 고치는 방식이라 짧은 설문은 몇 분이면 옮깁니다.</p></details>
