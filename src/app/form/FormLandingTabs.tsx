@@ -111,7 +111,7 @@ function motion(root: HTMLElement): () => void {
     const reset = () => {
       typed.forEach((el) => { el.textContent = ""; el.classList.remove("typing-now"); });
       pick?.classList.remove("on");
-      if (send) { send.classList.remove("sent", "press"); send.textContent = "제출"; }
+      if (send) { send.classList.remove("sent", "press"); send.textContent = "보내기"; }
       if (line) line.style.strokeDashoffset = "180";
       if (dot) dot.style.opacity = "0";
       if (box) { box.style.opacity = "0"; box.style.transform = "translateY(16px)"; }
@@ -142,7 +142,7 @@ function motion(root: HTMLElement): () => void {
       await wait(300, id);
       if (typed[1]) await type(typed[1], typed[1].dataset.type ?? "", 38, id);
       await wait(250, id);
-      if (send) { send.classList.add("press"); await wait(160, id); send.classList.remove("press"); send.classList.add("sent"); send.textContent = "제출했어요"; }
+      if (send) { send.classList.add("press"); await wait(160, id); send.classList.remove("press"); send.classList.add("sent"); send.textContent = "보냈어요"; }
       await wait(200, id);
       anim(line, [{ strokeDashoffset: 180 }, { strokeDashoffset: 0 }], { duration: 620, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
       await wait(560, id);

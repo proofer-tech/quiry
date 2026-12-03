@@ -44,16 +44,18 @@ export const FORM_LANDING_HTML = `
           <label class="fq"><span>이메일 <i>*</i></span><span class="fin pre dm-pre">seoyeon@hanbit.kr<span class="tg">사이트가 채움</span></span></label>
           <div class="fq"><span>필요한 일</span><div class="chips"><span class="on dm-pick">채용 대행</span><span>평판 조회</span><span>기타</span></div></div>
           <label class="fq"><span>상황을 알려 주세요</span><span class="fin ta" data-type="개발자 2명, 12월 둘째 주부터 시작하고 싶어요.">개발자 2명, 12월 둘째 주부터 시작하고 싶어요.</span></label>
-          <span class="fsend dm-send">제출</span>
+          <span class="fsend dm-send">보내기</span>
+          <span class="fby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span><b>quiry</b> 폼으로 만들었어요</span></span>
         </div>
-        <svg class="dm-line" style="position:absolute;left:520px;top:300px;width:140px;height:80px;overflow:visible" viewBox="0 0 140 80" aria-hidden="true"><path d="M0 60 C50 70 80 10 136 16" fill="none" stroke="#0E7581" stroke-width="4" stroke-linecap="round"></path><circle cx="136" cy="16" r="7" fill="#0E7581"></circle></svg>
-        <div class="ibox dm-box" style="left:668px;top:120px;width:500px">
-          <div class="ih"><img src="/avatars/fox.webp" alt=""><span><b>김서연</b><small>seoyeon@hanbit.kr · 방금</small></span><span class="svc">quiry.me 받은 문의</span></div>
+        <svg class="dm-line" style="position:absolute;left:520px;top:318px;width:140px;height:80px;overflow:visible" viewBox="0 0 140 80" aria-hidden="true"><path d="M0 60 C50 70 80 10 136 16" fill="none" stroke="#0E7581" stroke-width="4" stroke-linecap="round"></path><circle cx="136" cy="16" r="7" fill="#0E7581"></circle></svg>
+        <div class="ibox dm-box" style="left:668px;top:110px;width:500px">
+          <div class="ih"><h5>김서연</h5><span class="svc">quiry.me 받은 문의</span></div>
           <div class="ib">
-            <span class="from"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"></rect><path d="M8 8h8M8 12h8M8 16h4"></path></svg>설문 '견적 요청'으로 시작</span>
-            <div class="ans"><span class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"></rect><path d="M8 8h8M8 12h8M8 16h4"></path></svg>견적 요청</span><dl><dt>필요한 일</dt><dd>채용 대행</dd><dt>상황</dt><dd>개발자 2명, 12월 둘째 주부터…</dd></dl><a class="more" href="#how">응답 전체 보기</a></div>
+            <span class="sep from">오늘</span>
+            <div class="msg ans"><img src="/avatars/fox.webp" alt="" style="background:#FCE7A1"><div class="mb"><div class="meta"><b>김서연</b><span>오후 1:52 · hanbit.kr</span></div>
+              <section class="fc" aria-label="제출한 설문, 견적 요청"><header class="fc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span><b>견적 요청</b> 설문으로 문의</span></header><dl><dt>이름</dt><dd>김서연</dd><dt>이메일</dt><dd>seoyeon@hanbit.kr</dd><dt>필요한 일</dt><dd>채용 대행</dd><dt>상황</dt><dd>개발자 2명, 12월 둘째 주부터 시작하고 싶어요.</dd></dl><footer class="fc-f"><span>질문 4개 중 4개</span><a href="#how">응답 전체 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></footer></section></div></div>
             <div class="typing" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div class="rep">남겨 주신 내용으로 견적을 정리해 내일 오전까지 메일로 보내 드릴게요.<small>이지원 · 오후 2:14 · 이메일로 알림 보냄</small></div>
+            <div class="rep"><div class="msg me"><div class="mb"><div class="meta"><b>이지원</b><span>오후 2:14</span></div><div class="qbub">남겨 주신 내용으로 견적을 정리해 내일 오전까지 메일로 보내 드릴게요.</div></div></div><p class="note">고객에게 이메일 알림 보냄 · 오후 2:14</p></div>
           </div>
         </div>
         <button type="button" class="replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>다시 보기</button>
@@ -77,13 +79,13 @@ export const FORM_LANDING_HTML = `
             <p>질문마다 페이지를 넘기지 않습니다. 이름부터 긴 글까지 한눈에 보이고, 휴대폰에서도 그대로입니다.</p>
           </div>
           <div class="pic" style="--bg:var(--c-yellow)">
-            <div class="fcard" style="left:150px;top:44px;width:340px;transform:scale(.96)">
+            <div class="fcard" style="left:150px;top:8px;width:340px;transform:scale(.92)">
               <h4>다목적 문의</h4>
               <label class="fq"><span>이름 <i>*</i></span><span class="fin ph">홍길동</span></label>
               <label class="fq"><span>이메일 <i>*</i></span><span class="fin ph">name@company.com</span></label>
               <label class="fq"><span>문의 내용</span><span class="fin ta ph">궁금한 점이나 상황을 적어 주세요</span></label>
-              <span class="fsend">제출</span>
-              <span class="fby">Powered by <b>quiry</b></span>
+              <span class="fsend">보내기</span>
+              <span class="fby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span><b>quiry</b> 폼으로 만들었어요</span></span>
             </div>
             <span class="stk" style="--bg:var(--c-sky);--r:-8deg;left:36px;top:32px" aria-hidden="true"><img src="/avatars/otter.webp" alt=""></span>
           </div>
@@ -97,11 +99,12 @@ export const FORM_LANDING_HTML = `
           </div>
           <div class="pic" style="--bg:var(--c-pink)">
             <div class="ibox" style="left:90px;top:56px;width:460px">
-              <div class="ih"><img src="/avatars/rabbit.webp" alt="" style="background:var(--c-pink)"><span><b>박도윤</b><small>doyoon@park.studio · 3분 전</small></span><span class="svc">받은 문의</span></div>
+              <div class="ih"><h5>박도윤</h5><span class="chip">이메일 인증 안 됨</span></div>
               <div class="ib">
-                <span class="from"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"></rect><path d="M8 8h8M8 12h8M8 16h4"></path></svg>설문 '다목적 문의'로 시작</span>
-                <div class="ans"><span class="t">다목적 문의</span><dl><dt>회사명</dt><dd>박스튜디오</dd><dt>문의 내용</dt><dd>세금계산서 발행 되나요?</dd></dl></div>
-                <div class="rep">네, 결제하시면 바로 발행해 드려요.<small>이지원 · 이메일로 알림 보냄</small></div>
+                <span class="sep from">오늘</span>
+                <div class="msg ans"><img src="/avatars/rabbit.webp" alt="" style="background:var(--c-pink)"><div class="mb"><div class="meta"><b>박도윤</b><span>오전 10:12 · proofer.tech</span></div>
+                  <section class="fc" aria-label="제출한 설문, 다목적 문의"><header class="fc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span><b>다목적 문의</b> 설문으로 문의</span></header><dl><dt>회사명</dt><dd>박스튜디오</dd><dt>문의 내용</dt><dd>세금계산서 발행 되나요?</dd></dl><footer class="fc-f"><span>질문 5개 중 2개</span><a href="#how">응답 전체 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></footer></section></div></div>
+                <div class="rep"><div class="msg me"><div class="mb"><div class="meta"><b>이지원</b><span>오전 10:15</span></div><div class="qbub">네, 결제하시면 바로 발행해 드려요.</div></div></div><p class="note">고객에게 이메일 알림 보냄 · 오전 10:15</p></div>
               </div>
             </div>
             <span class="stk" style="--bg:var(--c-orange);--r:9deg;right:36px;top:32px" aria-hidden="true"><img src="/avatars/fox.webp" alt=""></span>
@@ -155,27 +158,26 @@ export const FORM_LANDING_HTML = `
       <div class="txt">
         <span class="kick">바이브 코딩 최적화</span>
         <h2 id="fill-t">코딩 AI한테<br>붙여 달라고 하세요</h2>
-        <p>Cursor, Claude Code, Lovable로 만든 사이트라면 이 문장 하나면 돼요. 설치 코드 아래에 폼 모듈 한 줄을 더하고 버튼에 설문을 달고, 로그인한 회원의 이메일처럼 사이트가 이미 아는 값은 미리 채워 줘요.</p>
+        <p>Cursor, Claude Code, Lovable로 만든 사이트라면 이 문장 하나면 돼요. 버튼에 설문을 달고, 로그인한 회원의 이메일처럼 사이트가 이미 아는 값은 미리 채워 줘요.</p>
         <div class="ctabs" role="tablist" aria-label="넣는 방법">
           <button type="button" role="tab" id="ft-ai" aria-selected="true" aria-controls="fp-ai">AI에게 부탁</button>
           <button type="button" role="tab" id="ft-code" aria-selected="false" aria-controls="fp-code" tabindex="-1">코드로 넣기</button>
         </div>
         <div class="code prompt" id="fp-ai" role="tabpanel" aria-labelledby="ft-ai">
           <button type="button" class="copy">복사</button>
-          <span class="ln"><span class="k">quiry.me/docs</span> 를 읽고 quiry 설치 코드 아래에 폼 모듈(<span class="s">quiry.me/m/form.js</span>)을 더해 줘. '요금제 상담' 버튼을 누르면 quiry 설문 <span class="s">7Kp2xQ</span> 를 모달로 열고(<span class="s">Quiry.form.open</span>), 로그인한 회원이면 이메일을 미리 채우고, 보고 있던 요금제는 숨긴 질문 <span class="s">plan</span> 으로 넘겨 줘.</span>
+          <span class="ln"><span class="k">form.quiry.me/docs</span> 를 읽고 quiry 설문 모듈을 붙인 뒤, '요금제 상담' 버튼을 누르면 설문 <span class="s">7Kp2xQ</span> 를 모달로 열어 줘. 로그인한 회원이면 이메일을 미리 채우고, 보고 있던 요금제는 숨긴 질문 <span class="s">plan</span> 으로 넘겨 줘.</span>
         </div>
         <div class="code" id="fp-code" role="tabpanel" aria-labelledby="ft-code" hidden>
           <button type="button" class="copy">복사</button>
-          <span class="ln"><span class="k">&lt;script</span> src=<span class="s">"https://quiry.me/w.js"</span></span>
-          <span class="ln">  data-workspace=<span class="s">"my-team"</span> <span class="k">async&gt;&lt;/script&gt;</span></span>
-          <span class="ln"><span class="k">&lt;script</span> src=<span class="s">"https://quiry.me/m/form.js"</span> <span class="k">async&gt;&lt;/script&gt;</span></span>
-          <span class="ln"></span>
-          <span class="ln"><span class="k">&lt;button</span> data-quiry-form=<span class="s">"7Kp2xQ"</span><span class="k">&gt;</span>요금제 상담<span class="k">&lt;/button&gt;</span></span>
-          <span class="ln"></span>
-          <span class="ln"><span class="k">// 값을 넘기려면 코드로</span></span>
+          <span class="ln"><span class="k">&lt;!-- quiry 설치 코드 아래에 --&gt;</span></span>
+          <span class="ln">&lt;script src=<span class="s">"https://quiry.me/m/form.js"</span> async&gt;&lt;/script&gt;</span>
+          <span class="ln">&nbsp;</span>
           <span class="ln">Quiry.form.open(<span class="s">"7Kp2xQ"</span>, {</span>
           <span class="ln">  mode: <span class="s">"modal"</span>,</span>
-          <span class="ln">  values: { email: user.email, plan: <span class="s">"partner"</span> }</span>
+          <span class="ln">  values: {</span>
+          <span class="ln">    email: user.email,</span>
+          <span class="ln">    plan: <span class="s">"partner"</span>  <span class="k">// 숨긴 질문</span></span>
+          <span class="ln">  }</span>
           <span class="ln">});</span>
         </div>
       </div>
@@ -187,7 +189,8 @@ export const FORM_LANDING_HTML = `
           <label class="fq"><span>이름 <i>*</i></span><span class="fin">김서연</span></label>
           <label class="fq"><span>이메일 <i>*</i></span><span class="fin pre fl-pre"><span class="v">seoyeon@hanbit.kr</span><span class="tg">사이트가 채움</span></span></label>
           <label class="fq"><span>궁금한 점</span><span class="fin ta ph">무엇이든 남겨 주세요</span></label>
-          <span class="fsend">제출</span>
+          <span class="fsend">보내기</span>
+          <span class="fby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span><b>quiry</b> 폼으로 만들었어요</span></span>
         </div>
       </div>
     </div>
