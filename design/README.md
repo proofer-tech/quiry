@@ -142,7 +142,7 @@ python3 design/snapshot/stamp.py --check
 | SkeletonSettings | 설정 화면 불러오는 중(모든 설정 화면 공통) | settings/loading.tsx (새로 만듦) | /console/:ws/settings/* |
 | SkeletonWidgetHome | 위젯 홈 불러오는 중. 머리까지 그린 것은 w.js 패널이 iframe 을 그리기 전 모습 | WidgetApp.tsx, loader/w.js | /w/:ws/:widget, /w.js |
 | SkeletonWidgetChat | 위젯 문의 열 때 대화 불러오는 중 | WidgetApp.tsx | /w/:ws/:widget |
-| Landing | quiry.me 첫 화면(이어지는 대화 이야기, 설치, 내 AI, 요금(Free·Partner), 자주 묻는 질문, 위젯 열기) | src/app/page.tsx | / |
+| Landing | quiry.me 첫 화면(이어지는 대화 이야기, 설치, 내 AI, 요금(Free·Partner), 자주 묻는 질문, 위젯 열기). 맨 끝 바닥 위에 'quiry 패밀리' 두 서비스 로고 카드(지금 사이트는 '지금 보고 있어요' 칩, 다른 쪽은 둘러보기 링크, 도메인은 오른쪽 아래) | src/app/page.tsx | / |
 | LandingMotion | 랜딩 인터랙션과 모션 가이드(구현 기준은 Landing 보드 스크립트) | src/app/page.tsx, 랜딩 모션 클라이언트 컴포넌트 | / |
 | Login | 콘솔 로그인 | src/app/login/ | /login |
 | LoginSent | 로그인 링크 메일을 보낸 뒤 | src/app/login/ | /login (보낸 뒤) |
@@ -219,7 +219,7 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | ConsoleInboxForm | quiry.me 받은 문의: 설문으로 시작한 대화(목록 표시, 설문 카드 미리 보기 4개) | src/app/console/[ws]/inbox | /console/:ws/inbox |
 | ConsoleInboxFormLong | 받은 문의: 질문이 많은 설문(미리 보기만, 전체는 응답에서) | 같음 | 같음 |
 | ConsoleInboxFormIntro | quiry.me 콘솔 첫 안내: 레일의 청록 'quiry 폼으로 가기' 아이콘을 가리키는 말풍선 'quiry 폼에서 설문도 받을 수 있어요'(알겠어요 / quiry 폼 둘러보기). 계정마다 한 번, 설문 보기 권한 없는 멤버와 휴대폰 폭에는 안 띄움 | src/app/console/[ws]/inbox | /console/:ws/inbox |
-| FormLanding | form.quiry.me 랜딩(quiry.me 랜딩 톤, 청록, 끈 로고 'form', 시그니처 '답변이 대화로' 데모(그림 속 설문 카드는 FormPopup, 대화 카드는 ConsoleInboxForm 모양 그대로), 한 가닥 실과 리본, FAQ 에 Tally 비교) | 새로 만듦 | form.quiry.me |
+| FormLanding | form.quiry.me 랜딩(quiry.me 랜딩 톤, 청록, 끈 로고 'form', 시그니처 '답변이 대화로' 데모(그림 속 설문 카드는 FormPopup, 대화 카드는 ConsoleInboxForm 모양 그대로), 한 가닥 실과 리본, FAQ 에 Tally 비교, 맨 끝 바닥 위에 'quiry 패밀리' 두 서비스 로고 카드) | 새로 만듦 | form.quiry.me |
 | FormLandingMotion | 랜딩 인터랙션과 모션 가이드(화면 아님) | FormLanding 과 같음 | |
 
 ## 시안을 읽을 때 지켜야 할 것

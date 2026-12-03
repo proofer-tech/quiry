@@ -388,6 +388,36 @@ body{margin:0}
 .plan .heart path.halo{stroke:#fff;stroke-width:12}
 .plan .heart circle{fill:var(--p)}
 @media (max-width:960px){.plan .heart{width:72px;height:60px;top:-32px;right:16px}}
+
+/* 패밀리 사이트: 맨 끝, 바닥 바로 위. 두 랜딩이 같은 모양이고 지금 보는 곳에는 링크 대신 칩 */
+.fam{padding:112px 0 104px;background:#fff}
+.fam .fhd{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:40px}
+.fam .kick{display:block;font-size:15px;font-weight:700;color:var(--sub)}
+.fam h2{margin:10px 0 0;font-size:44px;line-height:1.2;letter-spacing:-.03em;font-weight:700}
+.fam .fhd p{margin:0;max-width:440px;font-size:17px;line-height:1.6;color:var(--sub)}
+.fam .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.fam .fc2{position:relative;display:flex;align-items:flex-start;gap:20px;padding:28px 32px 24px;border-radius:24px;border:1px solid #E9EBF2;background:#fff;color:inherit;text-decoration:none;transition:border-color .2s,transform .2s}
+a.fc2:hover{border-color:var(--fa);transform:translateY(-2px)}
+a.fc2:focus-visible{outline:2px solid var(--fa);outline-offset:3px}
+.fam .fic{display:grid;place-items:center;width:56px;height:56px;flex:none;border-radius:16px;background:var(--fs);color:var(--fa)}
+.fam .fic svg{width:28px;height:28px}
+.fam .ft2{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.fam .ft2 b{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.fam .ft2 .dm{font-size:14px;color:var(--sub);font-family:ui-monospace,Menlo,monospace}
+.fam .ft2 p{margin:6px 0 0;font-size:16.5px;line-height:1.6;color:#2B3040}
+.fam .go{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:15px;color:var(--fa)}
+.fam .go svg{width:16px;height:16px;transition:transform .2s}
+a.fc2:hover .go svg{transform:translateX(3px)}
+.fam .here{display:inline-flex;align-items:center;gap:6px;width:fit-content;height:26px;margin-top:12px;padding:0 10px;border-radius:999px;background:var(--fs);color:var(--fa);font-size:13px}
+.fam .here::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+@media (max-width:960px){.fam{padding:72px 0}.fam .fhd{flex-direction:column;align-items:flex-start;margin-bottom:28px}.fam h2{font-size:32px}.fam .cards{grid-template-columns:minmax(0,1fr)}.fam .fc2{padding:24px 24px 20px;gap:16px}.fam .fic{width:48px;height:48px;border-radius:14px}.fam .ft2 b{font-size:19px}}
+.fam .flogo{display:block;align-self:flex-start;height:32px;width:auto;max-width:100%;object-fit:contain;object-position:left center}
+.fam .flogo svg{display:block;height:32px;width:auto}
+.fam .ft2 .flogo+p{margin-top:14px}
+@media (max-width:960px){.fam .flogo,.fam .flogo svg{height:28px}}
+.fam .fdm{position:absolute;right:32px;bottom:24px;font-size:14px;line-height:26px;color:var(--sub);font-family:ui-monospace,Menlo,monospace}
+@media (max-width:960px){.fam .fdm{right:24px;bottom:20px}}
+@media (prefers-reduced-motion:reduce){.fam .fc2,.fam .go svg{transition:none}}
 </style>
 </helmet>
 
@@ -667,6 +697,13 @@ body{margin:0}
       <div class="cta">
         <a class="btn" href="#">위젯으로 물어보기</a>
       </div>
+    </div>
+  </section>
+
+  <section class="fam" aria-labelledby="fam-t">
+    <div class="wrap">
+      <div class="fhd"><div><span class="kick">quiry 패밀리</span><h2 id="fam-t">한 계정으로 같이 써요</h2></div><p>워크스페이스와 사이트, 고객을 함께 써요. 따로 가입하거나 옮겨 담을 게 없어요.</p></div>
+      <div class="cards"><div class="fc2" style="--fa:#344FE0;--fs:#EEF2FF"><span class="ft2"><img class="flogo" src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry"><p>사이트에 문의 위젯을 달아요. 창을 닫고 떠난 고객에게도 답장이 메일과 문자로 따라가요.</p><span class="here">지금 보고 있어요</span></span><span class="fdm">quiry.me</span></div><a class="fc2" href="FormLanding.dc.html" style="--fa:#0E7581;--fs:#E8F6F7"><span class="ft2"><span class="flogo" role="img" aria-label="quiry 폼"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 20 932 370"><path d="M150,140 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V300 C150,340 192,340 192,310 C192,290 174,272 152,264 C182,256 210,210 222,142" fill="none" stroke="#344FE0" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"/><circle cx="150" cy="140" r="12.0" fill="#344FE0"/><path d="M222,142 V228 A32,32 0 0 0 286,228 V142 V234 A26,26 0 0 0 338,234 V152 C338,128 312,112 312,88 C312,54 364,54 364,88 C364,112 338,128 338,152 V234 A26,26 0 0 0 390,234 V188 C390,154 416,138 442,146 C462,153 456,184 472,184 C484,184 488,162 490,142 V228 A32,32 0 0 0 554,228 V142 V326 C554,372 512,378 490,354" fill="none" stroke="#5B6172" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(646 284) scale(0.58) translate(0 -260)"><path d="M70,84 C62,60 26,58 26,96 V260 M0,152 H58 C80,152 92,158 100,170 M158,142 A58,58 0 1 0 158.1,142 M240,260 V190 C240,158 262,142 292,146 M318,260 V176 A30,30 0 0 1 378,176 V260 M378,176 A30,30 0 0 1 438,176 V260" fill="none" stroke="#0E7581" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/></g></svg></span><p>보던 페이지 위에 설문을 띄워요. 답변 하나하나가 받은 문의의 대화로 들어와요.</p><span class="go">둘러보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></span><span class="fdm">form.quiry.me</span></a></div>
     </div>
   </section>
 
