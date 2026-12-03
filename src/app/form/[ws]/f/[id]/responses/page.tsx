@@ -36,8 +36,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!readable) notFound();
 
   const questions = must(await db().from("form_questions").select("key,label,hidden,kind,options,position").eq("form_id", f.id).order("position")) as { key: string; label: string; hidden: boolean; kind: string; options: string[] | null }[];
-  // ponytail: 응답 전부를 읽어 메모리에서 거르고 자른다(상한 2000). 수천 건이 되면 jsonb 검색과 range 로 DB 에서 자른다
-  const all = must(await db().from("form_responses").select("id,answers,submitted_at,conversation_id,contact_id,contact_verified").eq("form_id", f.id).eq("draft", false).order("submitted_at", { ascending: false }).limit(2000)) as Row[];
+  // ponytail: 응답 전부를 500건씩 읽어 메모리에서 거르고 자른다(CSV 와 같은 정렬과 판정). 수만 건이 되면 jsonb 검색과 count 로 DB 에서 센다
+  const all: Row[] = [];
+  for (let from = 0; ; from += 500) {
+    const part = must(await db().from("form_responses").select("id,answers,submitted_at,conversation_id,contact_id,contact_verified").eq("form_id", f.id).eq("draft", false).order("submitted_at", { ascending: false }).order("id").range(from, from + 499)) as Row[];
+    all.push(...part);
+    if (part.length < 500) break;
+  }
   // 대화 상태는 거르기 전에 전부 필요하다. 응답이 가리키는 대화를 200개씩 읽는다.
   const convIds = [...new Set(all.flatMap((r) => (r.conversation_id ? [r.conversation_id] : [])))];
   const conv = new Map<string, { status: string; last_message_sender: string | null }>();
