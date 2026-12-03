@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import QRCode from "qrcode";
 import { consoleApi } from "@/components/console/api";
 import AvatarStack, { type AvatarStackItem } from "@/components/AvatarStack";
 import { t, type Locale } from "@/lib/i18n";
@@ -13,6 +14,7 @@ const P: Record<string, React.ReactNode> = {
   verified: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /><path d="M15 15l1.5 1.5L20 13" /></>,
   members: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></>,
   private: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
+  dl: <><path d="M12 3v12m0 0-4-4m4 4 4-4" /><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></>,
   x: <path d="M18 6 6 18M6 6l12 12" />, chevron: <path d="m6 9 6 6 6-6" />, check: <path d="m5 12 5 5 9-10" />,
   copy: <><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></>,
   link: <><path d="M10 14a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1" /><path d="M14 10a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1" /></>,
@@ -29,11 +31,19 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
   const [menu, setMenu] = useState(false);
   const [mode, setMode] = useState<(typeof MODES)[number]>("modal");
   const [note, setNote] = useState("");
+  const [qr, setQr] = useState(false);
+  const [svg, setSvg] = useState("");
   const dlg = useRef<HTMLElement>(null);
   const url = `https://form.quiry.me/f/${formId}`;
   const code = `Quiry.openForm("${formId}", { mode: "${mode}", values: { email: user.email } });`;
   useEffect(() => { dlg.current?.focus(); }, []);
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") { if (menu) setMenu(false); else onClose(); } }; document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [menu, onClose]);
+  useEffect(() => { QRCode.toString(url, { type: "svg", margin: 0, color: { dark: "#0B1020", light: "#FFFFFF" } }).then(setSvg); }, [url]);
+  const save = async (kind: "png" | "svg") => {
+    const href = kind === "png" ? await QRCode.toDataURL(url, { width: 1024, margin: 4 }) : URL.createObjectURL(new Blob([await QRCode.toString(url, { type: "svg", margin: 4 })], { type: "image/svg+xml" }));
+    const a = document.createElement("a"); a.href = href; a.download = `quiry-form-${formId}.${kind}`; a.click();
+    if (kind === "svg") URL.revokeObjectURL(href);
+  };
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") { if (qr) setQr(false); else if (menu) setMenu(false); else onClose(); } }; document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [menu, qr, onClose]);
 
   const pick = async (a: Access) => {
     setMenu(false);
@@ -98,7 +108,20 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
         </div>
         <footer className="qsh-df">
           <button type="button" className="qsh-btn outline" onClick={() => copy(url)}><Ic n="link" />{T("form.share.copyLink")}</button>
-          <button type="button" className="qsh-btn ghost" aria-label={T("form.share.qr")} aria-disabled="true"><Ic n="qr" />{T("form.share.qr")}</button>
+          <span className="qsh-qrw">
+            {qr && (
+              <div className="qsh-qrpop" role="dialog" aria-label={T("form.share.qr")}>
+                <div className="qsh-qrbox" role="img" aria-label={url} dangerouslySetInnerHTML={{ __html: svg }} />
+                <span className="qsh-mono">form.quiry.me/f/{formId}</span>
+                <div className="qsh-row">
+                  <button type="button" className="qsh-btn outline xs" onClick={() => save("png")}><Ic n="dl" />{T("form.share.qrPng")}</button>
+                  <button type="button" className="qsh-btn outline xs" onClick={() => save("svg")}><Ic n="dl" />{T("form.share.qrSvg")}</button>
+                </div>
+                <small>{T("form.share.qrHelp")}</small>
+              </div>
+            )}
+            <button type="button" className="qsh-btn ghost" aria-haspopup="dialog" aria-expanded={qr} onClick={() => setQr(!qr)}><Ic n="qr" />{T("form.share.qr")}</button>
+          </span>
           <span className="qsh-note" role="status" aria-live="polite">{note}</span>
           <button type="button" className="qsh-btn end" onClick={onClose}>{T("form.share.done")}</button>
         </footer>
