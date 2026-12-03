@@ -41,6 +41,8 @@ const stk = (animal: string, bg: string, r: number, pos: React.CSSProperties) =>
 export default function LandingPage({ L }: { L: Locale }) {
   const url = L === "en" ? `${DEFAULT_BASE_URL}/en` : DEFAULT_BASE_URL;
   const T = (k: string) => t(L, `landing.${k}`);
+  // 화면 캡처 이미지는 언어마다 따로 둔다(영어판은 public/landing/en)
+  const shot = (n: string) => (L === "en" ? `/landing/en/${n}` : `/landing/${n}`);
   const wordmark = (cls: string) => <img className={cls} src="/brand/quiry-wordmark.svg" alt="quiry" />;
   const band = [["otter", "sky", -6], ["fox", "orange", 5], ["rabbit", "pink", -4], ["penguin", "blue", 7], ["panda", "yellow", -7], ["deer", "lime", 4], ["duck", "orange", -5], ["seal", "mint", 6], ["sparrow", "red", -3], ["giraffe", "green", 8]] as const;
   return (
@@ -91,7 +93,7 @@ export default function LandingPage({ L }: { L: Locale }) {
         </div>
         <div className="wrap">
           <figure className="tile">
-            <picture><source media="(max-width:960px)" srcSet="/landing/console-m.webp" /><img className="sc" src="/landing/console.webp" alt={T("hero.alt")} width={1123} height={690} loading="eager" /></picture>
+            <picture><source media="(max-width:960px)" srcSet={shot("console-m.webp")} /><img className="sc" src={shot("console.webp")} alt={T("hero.alt")} width={1123} height={690} loading="eager" /></picture>
           </figure>
         </div>
       </section>
@@ -112,7 +114,7 @@ export default function LandingPage({ L }: { L: Locale }) {
                 <p>{T("sc1.desc")}</p>
               </div>
               <div className="pic" style={{ "--bg": "var(--c-yellow)" } as React.CSSProperties}>
-                <img className="w1" src="/landing/scene1.webp" alt={T("sc1.alt")} width={800} height={750} />
+                <img className="w1" src={shot("scene1.webp")} alt={T("sc1.alt")} width={800} height={750} />
                 {stk("otter", "sky", -8, { left: 36, top: 32 })}
               </div>
             </div>
@@ -125,8 +127,8 @@ export default function LandingPage({ L }: { L: Locale }) {
               </div>
               <div className="pic" style={{ "--bg": "var(--c-pink)" } as React.CSSProperties}>
                 <span className="mailbadge" aria-hidden="true">{T("sc2.badge")}</span>
-                <img className="w2" src="/landing/scene2-mail.webp" alt={T("sc2.alt")} width={1200} height={1052} />
-                <img className="smscard" src="/landing/scene2-sms.webp" alt={T("sc2.smsAlt")} width={848} height={382} />
+                <img className="w2" src={shot("scene2-mail.webp")} alt={T("sc2.alt")} width={1200} height={1052} />
+                <img className="smscard" src={shot("scene2-sms.webp")} alt={T("sc2.smsAlt")} width={848} height={382} />
                 {stk("fox", "orange", 9, { right: 36, top: 32 })}
               </div>
             </div>
@@ -138,7 +140,7 @@ export default function LandingPage({ L }: { L: Locale }) {
                 <p>{T("sc3.desc")}</p>
               </div>
               <div className="pic" style={{ "--bg": "var(--c-mint)" } as React.CSSProperties}>
-                <img className="w3" src="/landing/scene3.webp" alt={T("sc3.alt")} width={800} height={1400} />
+                <img className="w3" src={shot("scene3.webp")} alt={T("sc3.alt")} width={800} height={1400} />
                 {stk("penguin", "blue", -6, { left: 18, bottom: 28 })}
               </div>
             </div>

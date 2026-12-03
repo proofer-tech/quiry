@@ -16,7 +16,7 @@ body{margin:0}
 #dc-root>.sc-host[data-sc-name="CmpWidgetComposer"] *{box-sizing:border-box}
 #dc-root>.sc-host[data-sc-name="CmpWidgetComposer"] :where(p){margin:0}
 .cwc-compose{display:flex;align-items:flex-end;gap:8px;padding:8px 8px 8px 16px;border:var(--q-line-w) solid var(--q-line-input);border-radius:var(--q-radius-field);background:var(--q-surface)}
-.cwc-compose:focus-within{border-color:var(--q-primary);box-shadow:0 0 0 1px var(--q-primary)}
+.cwc-compose[data-focus],.cwc-compose:focus-within{border-color:var(--q-primary);box-shadow:0 0 0 1px var(--q-primary)}
 .cwc-compose textarea{flex:1;min-height:36px;max-height:140px;padding:8px 0;border:0;outline:none;resize:none;background:transparent;font-size:var(--q-fs-input);line-height:1.33}
 .cwc-send{display:grid;place-items:center;width:var(--q-control-sm);height:var(--q-control-sm);flex:none;border:0;border-radius:var(--q-radius-control);background:var(--q-primary);color:var(--q-on-primary);cursor:pointer;transition:background var(--q-duration)}
 .cwc-send:hover{background:var(--q-primary-hover)}
@@ -52,7 +52,7 @@ body{margin:0}
 
 </style>
 </helmet>
-<div class="cwc-compose">
+<div class="cwc-compose" data-focus="{{ focusOn }}">
   <sc-if value="{{ pendImageFile }}" hint-placeholder-val="{{ false }}"><div class="cwc-pend" aria-label="보낼 첨부">
         <span class="cwc-pend-img"><img src="/_blob/a3a485b5453390e6793ea6b9ee11b59d" alt="주문 내역 캡처"><span class="cwc-pend-bar" role="progressbar" aria-label="올리는 중" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100"><i style="width:60%"></i></span><button type="button" class="cwc-pend-x" aria-label="빼기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg></button></span>
         <span class="cwc-pend-file"><b>주문서_1127.pdf</b><small>1.2MB</small><button type="button" class="cwc-pend-x" aria-label="빼기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg></button></span>
@@ -69,12 +69,12 @@ body{margin:0}
       </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"send":{"editor":"enum","options":["idle","ready","disabled"],"default":"idle"},"pend":{"editor":"enum","options":["none","images","image-file"],"default":"none"},"placeholder":{"editor":"text","default":"메시지 입력"},"$preview":{"width":400,"height":200}}'>
+<script type="text/x-dc" data-dc-script data-props='{"send":{"editor":"enum","options":["idle","ready","disabled"],"default":"idle"},"pend":{"editor":"enum","options":["none","images","image-file"],"default":"none"},"placeholder":{"editor":"text","default":"메시지 입력"},"focus":{"editor":"enum","options":["off","on"],"default":"off"},"$preview":{"width":400,"height":200}}'>
 class Component extends DCLogic {
   renderVals() {
     const send = this.props.send ?? 'idle';
     const pend = this.props.pend ?? 'none';
-    return { idle: send === 'idle' ? 'true' : undefined, off: send === 'disabled' ? true : undefined, pendImages: pend === 'images', pendImageFile: pend === 'image-file', placeholder: this.props.placeholder ?? '메시지 입력', clipLabel: pend === 'images' ? '사진이나 파일 첨부' : '파일 첨부' };
+    return { idle: send === 'idle' ? 'true' : undefined, off: send === 'disabled' ? true : undefined, pendImages: pend === 'images', pendImageFile: pend === 'image-file', placeholder: this.props.placeholder ?? '메시지 입력', focusOn: this.props.focus === 'on' ? 'true' : undefined, clipLabel: pend === 'images' ? '사진이나 파일 첨부' : '파일 첨부' };
   }
 }
 </script>
