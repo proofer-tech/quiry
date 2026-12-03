@@ -69,7 +69,7 @@ export default async function FormListView({ params, searchParams, kind }: { par
           )}
           {kind === "list" && manage && <NewButton action={createForm.bind(null, ctx.workspace.slug, site.key)} blocked={blocked} tip="Free는 설문 1개까지예요" />}
         </header>
-        {nudge && <ModuleNudge siteKey={site.key} text={t(ctx.locale, "form.list.nudge")} go={t(ctx.locale, "form.list.nudgeGo")} close={t(ctx.locale, "form.list.nudgeClose")} />}
+        {nudge && <ModuleNudge siteKey={site.key} title={t(ctx.locale, "form.list.nudge", { site: site.domain || site.name })} body={t(ctx.locale, "form.list.nudgeBody")} go={t(ctx.locale, "form.list.nudgeGo")} close={t(ctx.locale, "form.list.nudgeClose")} />}
         {err === "limit" && <div className="qf-note warn" role="alert"><Icon name="info" /><span>Free는 설문 1개까지 만들 수 있어요.</span></div>}
         {err === "fail" && <div className="qf-note warn" role="alert"><Icon name="info" /><span>설문을 만들지 못했어요. 잠시 뒤 다시 해 주세요.</span></div>}
         {free && kind === "list" && (
