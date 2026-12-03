@@ -20,7 +20,7 @@ export default async function Page({ params }: { params: Promise<{ ws: string; i
     { id: string; title: string; description: string | null; status: string; submit_by: string; widget_id: string } | null;
   if (!f) notFound();
   if (!(await canSite(ctx, "form.read", f.widget_id)) && !(await canSite(ctx, "form.manage", f.widget_id))) notFound();
-  const questions = must(await db().from("form_questions").select("key,kind,label,required,placeholder,help_text,hidden,reply_contact,options").eq("form_id", f.id).order("position")) as
+  const questions = must(await db().from("form_questions").select("key,kind,label,required,placeholder,help_text,hidden,reply_contact,options,max_length,display,max_choices,allow_other").eq("form_id", f.id).order("position")) as
     Omit<EditQuestion, "cid">[];
   const manage = (await canSite(ctx, "form.manage", f.widget_id)) && !ctx.workspace.locked_at && f.status !== "locked" && f.status !== "archived";
   // 편집할 수 있는 사람 = 워크스페이스의 활성 멤버(공유 창 아바타 묶음). 아바타를 고르지 않은 계정은 묶음에서만 빠지고 인원수에는 센다

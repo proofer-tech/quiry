@@ -82,9 +82,6 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .qe-grow { flex: 1; min-width: 0; display: flex; }
 .qe-qt { flex: 1; min-width: 0; height: var(--q-control); padding: 0 2px; border: 0; border-bottom: var(--q-line-strong-w) solid var(--q-form); border-radius: 0; background: transparent; font-size: var(--q-fs-title); }
 .qe-qt:focus { outline: none; }
-.qe-ty { position: relative; display: inline-flex; align-items: center; }
-.qe-ty select { appearance: none; height: var(--q-control); padding: 0 36px 0 12px; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-field); background: var(--q-surface); white-space: nowrap; cursor: pointer; }
-.qe-ty svg { position: absolute; right: 12px; width: 16px; height: 16px; color: var(--q-ink-sub); pointer-events: none; }
 .qe-phl { display: flex; flex-direction: column; gap: 4px; }
 .qe-ph { pointer-events: auto; border-style: dashed; }
 .qe-ph:focus { outline: none; border-style: solid; border-color: var(--q-form); }
@@ -330,3 +327,26 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .qe-tip { display: none; position: absolute; right: -6px; top: -40px; padding: 6px 10px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; }
 .qe-tip::after { content: ""; position: absolute; right: 22px; top: 100%; border: 5px solid transparent; border-top-color: var(--ink); }
 .qe-reqt[data-locked]:hover .qe-tip, .qe-reqt[data-locked]:focus-within .qe-tip { display: block; }
+
+/* 설문 편집 질문 종류별 펼침(시안 FormEditTypes) */
+.qe-ty { position: relative; }
+.qe-tyb { display: inline-flex; align-items: center; gap: 8px; height: var(--q-control); padding: 0 12px; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-field); background: var(--q-surface); white-space: nowrap; cursor: pointer; }
+.qe-tyb svg { width: 16px; height: 16px; color: var(--q-ink-sub); }
+.qe-tymenu { position: absolute; z-index: 5; top: calc(100% + 4px); right: 0; width: 220px; padding: 6px; border-radius: var(--q-radius-card); background: var(--q-surface); box-shadow: 0 0 0 var(--q-hair) var(--q-line), var(--q-shadow-pop); }
+.qe-tyi { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 36px; padding: 0 10px; border: 0; border-radius: var(--q-radius-chip); background: transparent; text-align: left; cursor: pointer; }
+.qe-tyi:hover, .qe-tyi[aria-selected="true"] { background: var(--q-form-soft); }
+.qe-tyi small { color: var(--q-ink-sub); font-size: var(--q-fs-meta); }
+.qe-tysep { height: 1px; margin: 4px 0; background: var(--q-line); }
+.qe-tyfoot { margin: 6px 10px 4px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.qe-radio.sq { border-radius: 4px; }
+.qe-optin.etc { display: flex; align-items: center; gap: 6px; height: 36px; }
+.qe-optin small, .qe-muted { color: var(--q-ink-sub); font-size: var(--q-fs-meta); }
+.qe-oadd { display: flex; align-items: center; gap: 8px; }
+.qe-limrow { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--q-ink-sub); }
+.qe-limrow input, .qe-limrow select { height: 32px; padding: 0 10px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-chip); background: var(--q-surface); color: var(--q-ink); }
+.qe-limrow input { width: 96px; font-variant-numeric: tabular-nums; }
+.qe-tnote { margin: 0; font-size: 12.5px; color: var(--q-ink-sub); }
+.qe-pill.off { background: transparent; border: var(--q-line-w) dashed var(--q-line-input); cursor: not-allowed; }
+.qe-hidbox { display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--q-radius-field); background: var(--q-surface-soft); font-size: 13px; color: var(--q-ink-sub); }
+.qe-hidbox svg { width: 18px; height: 18px; flex: none; }
+.qe-hidbox .qe-mono { display: block; margin: 6px 0 0; color: var(--q-ink); overflow-wrap: anywhere; }
