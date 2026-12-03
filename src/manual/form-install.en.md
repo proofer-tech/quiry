@@ -65,7 +65,7 @@ When the "Request a consultation" button is clicked, open survey 7Kp2xQ as a mod
 
 - **The survey doesn't open**: Check the browser developer tools console for a quiry message. Calling `Quiry.form` without the module tells you to add the module. Adding the module without the install code tells you the install code is needed first.
 - **The survey is locked**: Free includes 1 survey. Visitors who open a locked survey see that it isn't accepting responses now.
-- **A survey that only accepts from your site**: If who can submit is set to site only, `mode: "page"` and the standalone address don't work.
+- **It says the survey isn't accepting responses now**: In the survey's **Share** window, check whether **Who can submit** is set to **Not public**. Archived surveys don't accept responses either.
 
 > You can also create surveys and read responses over MCP. The available tools are in [API tokens and MCP](/docs/tokens).
 

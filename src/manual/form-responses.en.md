@@ -1,57 +1,41 @@
 # Responses and conversations
 
-On a survey's **Responses** tab, view the responses you received, filter them, download them, and continue them as conversations. The tab appears only if you have the View responses permission.
+One survey response becomes one new conversation in your inbox. You review responses together as a table at form.quiry.me, and you reply in the inbox of the quiry console.
 
 ## Response table
 
-Open the **Responses** tab to see submitted responses as a table. Each question is a column, with its key under the column name. The first column is the **Submitted** time.
+Open a survey and click the **Responses** tab. Each row is one response, and each question has a column. The small text under a column name is the question's key.
 
-- **Search responses**: find text inside responses
-- **All time**: narrow the submitted period
-- **Conversation**: shows the status of the conversation started by the response
-- **quiry customer**: shows the customer's name when the response is linked to one
+- **quiry customer**: The customer the respondent is linked to. Hover over the name to see the same summary card as in the inbox, and click it to go to the customer's details.
+- A green check next to an email means the email was verified with a code.
+- **Conversation**: The status of the conversation started by that response. Click **View conversation** to open it in the inbox.
 
-Under the table, choose **Per page**: 20, 50, or 100.
+## Search and filter
 
-## Filter
+- **Search responses** looks through every answer.
+- Click **Filter** to add criteria. You can filter by conversation status, question, quiry customer, and submitted date.
+- For choice questions, you see the response count for each option and pick from them. For text questions, you enter a condition such as Contains or Equals, and a value.
+- For submitted date, use a quick pick such as Today or Last 7 days, or click a start and end date on the calendar.
+- Added filters stay above the table as chips. Click a chip to edit it, and click × to remove it.
 
-Click **Filter** to see the items you can filter by on the left. Pick an item, then set its value on the right.
+## Download CSV
 
-| Item | Setting the value |
-|---|---|
-| Conversation status | Choose from Awaiting reply, In progress, and Closed |
-| Choice questions, hidden questions | Pick from the values shown, and narrow them with **Find value** |
-| Text questions | Choose from Contains, Equals, Does not contain, Is empty, and Is not empty |
-| quiry customer | Choose from All, Linked to a customer, and Not verified |
-| Submitted date | Choose Today, This week, This month, Last 30 days, or a range on the calendar |
+**Download CSV** downloads exactly the results you have filtered. The number next to the button is how many responses you will download. Column names are the question keys.
 
-The count of **Responses with selected values** appears at the bottom. Click **Clear** to remove it.
+## In the inbox
 
-## Download as CSV
-
-Click **Download CSV** to download the responses you see now. Column names are the question keys.
-
-## Conversations started by a survey
-
-When a survey is submitted, one new conversation appears in your inbox. Click **View conversation** on a response row to go to it. In the inbox, the **Inquired through a form** card shows the submitted questions and answers, and **View all responses** brings you back to this table.
-
-| Response row | Meaning |
-|---|---|
-| Awaiting reply | A conversation you haven't replied to yet |
-| View conversation | Open the conversation and reply |
-
-Notifications follow the survey's notification settings. See the notifications section of [Create a survey](/docs/forms).
+- A conversation started by a survey shows **Survey** in the inbox list.
+- The first message of the conversation is a survey card. It previews up to 4 questions, and you see the rest in the form.quiry.me responses with **View all responses**.
+- Replying works the same as for any other conversation. The customer gets the alert at the contact they entered in the reply contact question.
 
 ## Link to a quiry customer
 
-When the person who responded is identified by a member ID or a verified contact, the customer's name appears under **quiry customer**. Click the name to continue with their earlier conversations and history in [Customers](/docs/contacts). For responses that aren't verified, the customer name is empty.
+When we can tell who responded, the response is attached to the quiry customer who already exists.
 
-Use **Linked to a customer** and **Not verified** to view them separately.
+- A response from a signed-in member: It joins the same customer as the member your site reported with `Quiry.identify`. The method is under connecting signed-in sites in [Install the widget](/docs/install).
+- A survey with contact verification on: The response attaches to the customer with the same verified email.
+- A response that isn't verified isn't merged automatically, even with the same email. It becomes a new customer. If it's the same person, merge them in [Customers](/docs/contacts).
 
-## When responses don't show
-
-- **No Responses tab**: You don't have the View responses permission. Ask an admin for a permission group.
-- **Responses of an archived survey**: Open them from **View responses** in the **Archive**.
-- **A locked survey**: It no longer accepts new responses, but you can still view the ones you received.
+> Viewing responses and downloading them as CSV needs the **View responses** permission. Without the permission to see full contacts, email and phone answers are masked. How to read responses over MCP is in [API tokens and MCP](/docs/tokens).
 
 Next: [Members and permission groups](/docs/members).

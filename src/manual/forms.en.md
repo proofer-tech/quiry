@@ -1,78 +1,63 @@
 # Create a survey
 
-Create a survey, fill in its questions, and open it for responses. You manage surveys in the **Surveys** list in **quiry Form**. To view and edit surveys you need the View surveys and Manage surveys permissions.
+You create surveys at form.quiry.me. Surveys belong to a site, and when someone submits one, it lands in that site's inbox. You sign in with the same account as the quiry console.
 
-## Create a survey
+## Survey list
 
-1. In the **Surveys** list, click **New survey**.
-2. Enter a **Survey name** at the top.
-3. Fill in the questions on the **Questions** tab.
-4. Click **Save**.
+When you open form.quiry.me, you see the surveys of the site picked at the top. To switch to another site's surveys, click the site name.
 
-Free includes 1 survey. Archived surveys count, and the default survey does not. When you reach the limit, **Learn about Partner** appears.
+- The **Default survey** comes with every site from the start. It collects a name and contact in the widget, so it stays pinned to the top of the list. You can try editing it, but changes aren't saved, and it doesn't count toward your survey limit.
+- Click **New survey** to create an empty survey. Free includes 1 survey. Archived surveys count too.
+- A survey marked **Locked** is over the Free limit. You can still view the responses it received, and it opens again when you upgrade to Partner.
 
-## Questions and keys
+## Build questions
 
-Click **Add question** and choose a question type: Name, Email, Phone, Short text, Long text, Choose one, or Choose many.
+1. Open a survey and you see the **Questions** tab, exactly as visitors will see it.
+2. Click the question you want to change and it expands in place. Set the question text, type, example text, help text, and key.
+3. Drag the handle above a question to reorder. Add a new question with **Add question** at the bottom.
+4. When you're done, click **Save** at the top.
 
-Click a question to edit it in place. Drag the handle above it to reorder.
-
-| Field | Used for |
+| Type | What the visitor does |
 |---|---|
-| Question | The text visitors see |
-| Example text | Faint text shown before typing |
-| Help text | Text shown under the question |
-| Required | The visitor cannot submit without it |
-| Key | Passing values from your site, and the CSV column name |
+| Name | Enters their name |
+| Email, Phone | Enters a contact. It can serve as the reply contact |
+| Short text, Long text | Writes in one line, or in several lines |
+| Choose one, Choose many | Picks from the options |
 
-A **Key** starts with a lowercase letter and may use lowercase letters, digits, and `_`. It can be up to 40 characters, and each key is used once per survey. Set one question as the **Reply contact** to send reply notifications to the customer. That question is required when reply notifications are on.
+### Key
 
-For questions with choices, add items with **Add option**.
+A key is the name used when your site passes values and as the CSV column name. For example, a question with the key `email` can be prefilled with `values: { email: … }`.
 
-## Hidden questions
+### Hidden questions
 
-Click **Make it a hidden question** to hide a question from visitors. When you open the survey, the `values` you pass are submitted as they are. Use it to keep the traffic source. To show it again, click **Show to visitors**.
+Turn on hide in the row below an expanded question and visitors no longer see it. The value your site passes is submitted as it is. Use it for values the visitor doesn't need to type, such as the traffic source or the plan they were looking at. How to pass values is in [Show a survey on your site](/docs/form-install).
 
-## After submit
+### Reply contact
 
-Set these under **After submit** on the **Settings** tab.
+Turn it on for the email or phone question that reply notifications go to. In a survey with customer notifications on, this question becomes required.
 
-- **Done message**: the text shown when the submit finishes
-- **Close popup**: close after 3 seconds, close after 5 seconds, or don't close
+## Settings
 
-## Collect responses
+- **After submit**: Set the done message, and how many seconds before a modal closes.
+- **Collecting responses**: Turn on **Verify contact** and the visitor enters the 6-digit code from their email before writing. With verification on, you can also use **One response per person** and **Save drafts**.
+- **Notifications**: When a survey is submitted, one new conversation appears in your inbox, and the alert goes out once, as a new conversation alert. Usually keep **Same as site**, and choose **This survey only** when you want this survey to differ.
 
-Set these under **Collecting responses** on the **Settings** tab.
+## Share
 
-- **Verify contact**: the visitor enters the 6-digit code from their email before writing
-- **One response per person**: each verified contact can submit once
-- **Save drafts**: if the visitor leaves midway, reopening with the same contact continues where they stopped
+Click **Share** at the top of the survey.
 
-**One response per person** and **Save drafts** need **Verify contact** turned on.
+- **Who can edit**: Every workspace member can edit the survey. Manage members in the quiry console.
+- **Who can submit**: Choose from Anyone with the link, People who verified their contact, Workspace members only, and Not public. If it's Not public, no one can submit.
+- Share the standalone address with **Copy link** and **QR code**. Save the QR as PNG or SVG.
+- To show the survey inside your site, see [Show a survey on your site](/docs/form-install).
 
-## Notifications
+## Archive and delete
 
-Choose **Same as site** or **This survey only**. With **This survey only**, you turn each row on or off. Turning on customer notifications makes the reply contact question required.
+Both are under **Manage survey** at the bottom of the **Settings** tab.
 
-## Open it
+- **Archive**: Stops receiving responses and hides the survey from the list. Received responses and conversations stay, and you can take it out again from the list's **Archive**. On Free, archived surveys count toward the limit of 1.
+- **Delete survey**: Deletes the survey and all its responses. It can't be undone. Conversations started from responses stay in your inbox.
 
-Click **Share** at the top right of the survey and choose **Who can submit**.
-
-| Choice | Who can submit |
-|---|---|
-| Anyone with the link | Anyone who gets the link |
-| People who verified their contact | People who enter the 6-digit code from their email |
-| Workspace members only | Members signed in to quiry |
-| Not public | No one. It opens only as a preview |
-
-Share the standalone address with **Copy link** and **QR code**. To show the survey inside your site, see [Show a survey on your site](/docs/form-install). An open survey shows **Open** in the list.
-
-## Archive
-
-Click **Archive** under **Manage survey** on the **Settings** tab to stop receiving responses and remove the survey from the list. Received responses and conversations stay. Click **Take out** in the **Archive** to bring it back. On Free, archived surveys count toward the limit of 1.
-
-**Delete survey** deletes the survey and all its responses. It can't be undone. Conversations started from responses stay in your inbox.
-
-> Delete appears only if you have the Delete surveys permission.
+> Creating and editing surveys needs the **Manage surveys** permission, and deleting needs **Delete surveys**. You set permissions in [Members and permission groups](/docs/members).
 
 Next: [Show a survey on your site](/docs/form-install).
