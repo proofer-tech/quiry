@@ -59,7 +59,7 @@ python3 design/snapshot/stamp.py --check
 
 | 보드 | 화면 | 코드 | 주소 |
 |---|---|---|---|
-| CmpConsoleRail | 컴포넌트 원본: 콘솔 레일(current, unread, helpUnread). 매뉴얼 위 '프루퍼에 문의하기'(위젯 창 열기, 답장 오면 점). 휴대폰 폭에서 아래 탭 바(문의하기, 매뉴얼, 설정 빠짐) | 콘솔 레일 컴포넌트 | 콘솔 전체 |
+| CmpConsoleRail | 컴포넌트 원본: 콘솔 레일(current, unread, helpUnread). 아래 묶음 맨 위 'quiry 폼으로 가기'(청록 설문 아이콘, form.quiry.me 설문 목록), 그 아래 '프루퍼에 문의하기'(위젯 창 열기, 답장 오면 점). 휴대폰 폭에서 아래 탭 바(quiry 폼, 문의하기, 매뉴얼, 설정 빠짐) | 콘솔 레일 컴포넌트 | 콘솔 전체 |
 | CmpSettingsSide | 컴포넌트 원본: 설정 사이드 메뉴(current). 휴대폰 폭에서 내 계정 탭만 | src/app/console/[ws]/settings/SettingsNav.tsx | /console/:ws/settings/* |
 | CmpTabBar | 컴포넌트 원본: 위젯과 quiry 앱 아래 탭 바(kind, current, dot) | WidgetApp.tsx 탭, src/app/c/AppNav.tsx | 위젯, /c |
 | CmpNewFab | 컴포넌트 원본: 새 문의 떠 있는 버튼(href) | WidgetApp.tsx, src/app/c/NewFab.tsx | 위젯, /c |
