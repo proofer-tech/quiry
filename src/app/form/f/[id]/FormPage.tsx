@@ -48,6 +48,14 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
     const ro = new ResizeObserver(send); ro.observe(el); send();
     return () => ro.disconnect();
   }, [embed, layer, done]);
+  // 모달(embed, layer 아님)이고 닫는 초가 있으면 완료 화면에서 1초마다 줄인다. 실제로 닫는 일은 로더가 한다
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    if (!done || !embed || layer || !form?.closeAfter) return;
+    setLeft(form.closeAfter);
+    const t = setInterval(() => setLeft((n) => (n && n > 1 ? n - 1 : n)), 1000);
+    return () => clearInterval(t);
+  }, [done, embed, layer, form?.closeAfter]);
   const closeBtn = embed && layer ? <button type="button" className="x" aria-label={tt("form.page.close")} onClick={() => window.parent.postMessage({ quiry: true, type: "form-close" }, parentOrigin())}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button> : null;
   // 인증 단계: load(확인 중) verify(코드 입력) form(쓰기) once(이미 응답함). 인증이 필요 없는 설문은 바로 form
@@ -120,6 +128,7 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
       <span className="ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
       <h2>{form.done}</h2>
       <p className="m">{tt("form.done.reply")}{email ? <><br />{tt("form.done.replyTo", { email })}</> : null}</p>
+      {left ? <span className="close" role="status">{tt("form.done.closing", { n: left })}</span> : null}
       {Brand}
     </div></main></div>;
   }
