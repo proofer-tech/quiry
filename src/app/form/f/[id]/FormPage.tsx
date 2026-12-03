@@ -69,6 +69,7 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const otp = useRef<(HTMLInputElement | null)[]>([]);
   const ready = useRef(false); // 임시저장을 불러온 뒤에만 자동 저장한다
+  const [other, setOtherMap] = useState<Record<string, boolean>>({}); // 기타를 골라 입력 칸이 열린 질문
 
   async function call(op: string, body: Record<string, unknown>) {
     const sb = (sbRef.current ??= createClient(supabase!.url, supabase!.key, { auth: { storageKey: `quiry-${site!.ws}` } }));
@@ -199,7 +200,6 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
     </div></main></div>;
   }
 
-  const [other, setOtherMap] = useState<Record<string, boolean>>({}); // 기타를 골라 입력 칸이 열린 질문
   const setOtherOn = (k: string, on: boolean) => setOtherMap((p) => ({ ...p, [k]: on }));
   const set = (k: string, v: string | string[]) => setVals((p) => ({ ...p, [k]: v }));
   async function submit(e: React.FormEvent) {

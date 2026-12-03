@@ -167,7 +167,7 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
     recipient_account_id: null, recipient_contact_id: conv.contact_id,
     payload: {
       batch_key: st.pending_since, workspace_name: brandName, hide_brand: ws.plan === "partner", title: tn(L, "notify.contact.title", msgs.length, { workspace: brandName }), locale: L,
-      lines: msgs.map((m) => m.body.slice(0, 1000)), url: openLink({ pageUrl: conv.page_url, installed: !!w?.core_seen_at, fallbackOrigin: w?.allowed_origins?.[0] ?? null, slug: w?.page_slug, convId, key }), message_count: msgs.length, mail: { ...mail, logo: brandLogo }, mail_from_name: site?.mail_from_name ?? null, mail_reply_to: site?.mail_reply_to ?? null, replies,
+      lines: msgs.map((m) => m.body.slice(0, 1000)), url: openLink({ pageUrl: conv.page_url, installed: !!w?.core_seen_at, fallbackOrigin: formId ? null : w?.allowed_origins?.[0] ?? null, slug: w?.page_slug, convId, key }), message_count: msgs.length, mail: { ...mail, logo: brandLogo }, mail_from_name: site?.mail_from_name ?? null, mail_reply_to: site?.mail_reply_to ?? null, replies,
     },
   });
   const deliveries = created ? await deliver(row, plans, deps) : [];
