@@ -168,6 +168,15 @@ const srv = createServer((req, res) => {
   keys = [];
   assert.equal((await call("POST", "action=undo", { import_id: IMP })).status, 403, "form.manage 없으면 되돌리기 거절");
 
+  // NFD(macOS) 머리글과 값도 NFC 와 같은 계획이 나온다
+  {
+    const { readQuestionPlan } = require("../src/lib/import-csv.ts");
+    const csv = "질문,유형,키,필수,선택지,안내 문구,숨김\n휴대폰,휴대폰,,예,,,\n";
+    assert.deepEqual(readQuestionPlan(csv.normalize("NFD")), readQuestionPlan(csv.normalize("NFC")), "NFD == NFC");
+    const q = readQuestionPlan(csv.normalize("NFD")).questions[0];
+    assert.equal(q.kind, "phone"); assert.equal(q.required, true);
+  }
+
   srv.close();
   console.log("test-form-import-plan ok");
 })().catch((e) => { console.error(e); process.exit(1); });

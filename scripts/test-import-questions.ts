@@ -44,4 +44,8 @@ check("201번째 질문은 거절, 200개는 통과", () => {
   assert.deepEqual(readQuestionPlan(rows(201)), { error: "tooManyRows", limit: 200 });
 });
 check("필수 열이 없으면 missingColumn", () => assert.deepEqual(readQuestionPlan("질문\na\n"), { error: "missingColumn", columns: "Type" }));
+check("NFD 머리글과 값도 NFC 와 같은 계획", () => {
+  const csv = KO + "휴대폰,휴대폰,,예,,,\n";
+  assert.deepEqual(readQuestionPlan(csv.normalize("NFD")), readQuestionPlan(csv.normalize("NFC")));
+});
 process.exit(fail ? 1 : 0);

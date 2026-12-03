@@ -157,7 +157,7 @@ function slugKey(src: string, n: number): string {
 }
 
 export function readQuestionPlan(text: string): QuestionPlan | ParseError {
-  const all = parseCsv(text);
+  const all = parseCsv(text.normalize("NFC")); // macOS 는 한글을 NFD 로 저장하기도 한다
   const hi = all.findIndex((r) => r.some((c) => c.trim()));
   if (hi < 0) return { error: "empty" };
   const hmap = new Map<string, QCol>();
