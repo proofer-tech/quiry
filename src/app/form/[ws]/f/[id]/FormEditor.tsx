@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { consoleApi } from "@/components/console/api";
 import { t, type Locale } from "@/lib/i18n";
+import FormShare, { type Access } from "./FormShare";
+import type { AvatarStackItem } from "@/components/AvatarStack";
 
 export type Kind = "name" | "email" | "phone" | "short_text" | "long_text" | "single_choice" | "multi_choice";
 export type EditQuestion = { cid: string; key: string; kind: Kind; label: string; required: boolean; placeholder: string | null; help_text: string | null; hidden: boolean; reply_contact: boolean; options: string[] };
@@ -31,9 +33,12 @@ const Ic = ({ n, fill }: { n: string; fill?: boolean }) => (
 let seq = 0;
 const cid = () => `c${++seq}`;
 
-export default function FormEditor({ ws, locale, formId, title: title0, isOpen, manage, initial }: {
-  ws: string; locale: Locale; formId: string; title: string; isOpen: boolean; manage: boolean; initial: Omit<EditQuestion, "cid">[];
+export default function FormEditor({ ws, locale, formId, title: title0, statusOpen, access: access0, wsName, members, manage, initial }: {
+  ws: string; locale: Locale; formId: string; title: string; statusOpen: boolean; access: Access; wsName: string; members: { items: AvatarStackItem[]; count: number }; manage: boolean; initial: Omit<EditQuestion, "cid">[];
 }) {
+  const [access, setAccess] = useState<Access>(access0);
+  const [sharing, setSharing] = useState(false);
+  const isOpen = statusOpen && access !== "private";
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const [qs, setQs] = useState<EditQuestion[]>(() => initial.map((q) => ({ ...q, cid: cid(), options: Array.isArray(q.options) ? q.options.map(String) : [] })));
   const [title, setTitle] = useState(title0);
@@ -89,7 +94,7 @@ export default function FormEditor({ ws, locale, formId, title: title0, isOpen, 
         </div>
         <div className="qe-end">
           <span className="qe-saved" role="status" aria-live="polite" data-state={state}>{status}</span>
-          <button type="button" className="qe-btn outline" aria-disabled="true" title={T("form.edit.share")}><Ic n="share" />{T("form.edit.share")}</button>
+          <button type="button" className="qe-btn outline" aria-haspopup="dialog" onClick={() => setSharing(true)}><Ic n="share" />{T("form.edit.share")}</button>
           <button type="button" className="qe-btn" disabled={!manage || state === "saving" || !dirty} onClick={save}>{T("form.edit.save")}</button>
         </div>
       </header>
@@ -185,6 +190,7 @@ export default function FormEditor({ ws, locale, formId, title: title0, isOpen, 
           {manage && <button type="button" className="qe-add" onClick={add}><Ic n="plus" />{T("form.edit.add")}</button>}
         </div>
       </div>
+      {sharing && <FormShare ws={ws} wsName={wsName} locale={locale} formId={formId} title={title} manage={manage} initial={access} members={members} onClose={() => setSharing(false)} onSaved={setAccess} />}
     </div>
   );
 }

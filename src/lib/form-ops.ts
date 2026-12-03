@@ -10,7 +10,7 @@ const uuid = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/.test(v)
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 
 export async function formOp(ctx: ConsoleCtx, op: string, b: Record<string, unknown>): Promise<FormOpResult | null> {
-  if (op !== "form-save" && op !== "form-settings" && op !== "form-archive" && op !== "form-delete") return null;
+  if (op !== "form-save" && op !== "form-settings" && op !== "form-access" && op !== "form-archive" && op !== "form-delete") return null;
   const id = uuid(b.form_id);
   const f = id ? must(await db().from("forms").select("id,widget_id,status").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { id: string; widget_id: string; status: string } | null : null;
   if (!f) return { status: 404, body: { error: "not_found" } };
@@ -18,6 +18,11 @@ export async function formOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
   if (f.status === "locked" || f.status === "archived") return { status: 403, body: { error: `form_closed:${f.status}` } };
   if (op === "form-delete") { must(await db().from("forms").delete().eq("id", f.id).eq("workspace_id", ctx.workspace.id)); return { status: 200, body: { ok: true } }; } // 응답은 cascade, 대화는 form_id 만 비운다
   if (op === "form-archive") { must(await db().from("forms").update({ status: "archived" }).eq("id", f.id).eq("workspace_id", ctx.workspace.id)); return { status: 200, body: { ok: true } }; }
+  if (op === "form-access") {
+    if (typeof b.submit_by !== "string" || !["anyone", "verified", "members", "private"].includes(b.submit_by)) return { status: 400, body: { error: "bad_request" } };
+    must(await db().from("forms").update({ submit_by: b.submit_by }).eq("id", f.id).eq("workspace_id", ctx.workspace.id));
+    return { status: 200, body: { ok: true } };
+  }
   if (op === "form-settings") {
     const nc = (b.notify_config ?? {}) as Record<string, unknown>;
     const verify = b.verify_contact === true;
