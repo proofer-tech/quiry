@@ -1321,3 +1321,21 @@ form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member
 .q-formcard-f a { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border: 1px solid var(--q-line); border-radius: 8px; background: #fff; color: #0B5860; font-size: 13px; }
 .q-formcard-f a:hover { background: #F0F8F9; }
 .q-formcard-f a svg { width: 12px; height: 12px; }
+
+/* 레일 첫 안내 말풍선(RailIntro). 767 이하에서는 띄우지 않는다 */
+.q-intro { position: relative; display: grid; }
+.q-intro-ring { position: absolute; inset: -2px; border-radius: 10px; pointer-events: none; z-index: 40; box-shadow: 0 0 0 2px var(--a), 0 0 0 6px color-mix(in srgb, var(--a) 22%, transparent); }
+.q-intro-coach { position: absolute; z-index: 41; left: calc(100% + 18px); bottom: -18px; width: 340px; display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 16px; border-radius: 14px; background: var(--q-page, #fff); color: var(--q-ink); text-align: left; font-size: 14px; line-height: 1.55; word-break: keep-all; box-shadow: 0 0 0 1px var(--q-line, #E9EBF2), 0 18px 50px -12px rgba(11, 16, 32, .35); }
+.q-intro-coach::before { content: ""; position: absolute; left: -7px; bottom: 33px; width: 14px; height: 14px; background: var(--q-page, #fff); transform: rotate(45deg); box-shadow: -1px 1px 0 var(--q-line, #E9EBF2); }
+.q-intro-coach .hd { display: flex; align-items: center; gap: 10px; }
+.q-intro-coach .tile { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 8px; background: color-mix(in srgb, var(--a) 12%, #fff); color: var(--a); }
+.q-intro-coach .tile svg { width: 18px; height: 18px; }
+.q-intro-coach h3 { margin: 0; font-size: 15.5px; font-weight: 700; letter-spacing: -.02em; }
+.q-intro-coach p { margin: 0; color: var(--q-ink-sub); font-size: 13.5px; }
+.q-intro-coach .acts { display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px; }
+.q-intro-coach .b { display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border: 0; border-radius: 8px; font: inherit; font-size: 13.5px; cursor: pointer; text-decoration: none; }
+.q-intro-coach .b.pri { background: var(--a); color: #fff; }
+.q-intro-coach .b.pri:hover { filter: brightness(.85); }
+.q-intro-coach .b.gh { background: transparent; color: var(--q-ink); }
+.q-intro-coach .b.gh:hover { background: var(--q-surface-soft); }
+@media (max-width: 767px) { .q-intro { display: none; } }
