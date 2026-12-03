@@ -1198,6 +1198,14 @@
       "x": 1480,
       "y": 13156
     },
+    "ShareOgForm.dc.html": {
+      "h": 980,
+      "page": "form",
+      "title": "form.quiry.me 공유 미리보기 이미지 (og)",
+      "w": 1360,
+      "x": 1520,
+      "y": 9720
+    },
     "SiteBasic.dc.html": {
       "expand": "fill",
       "h": 2120,
@@ -2323,7 +2331,8 @@
     "ManualChapterForms.dc.html",
     "ManualChapterForm.dc.html",
     "ManualChapterFormResp.dc.html",
-    "ConsoleInboxFormIntro.dc.html"
+    "ConsoleInboxFormIntro.dc.html",
+    "ShareOgForm.dc.html"
   ],
   "pages": [
     {
