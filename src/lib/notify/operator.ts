@@ -163,6 +163,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
 export const FORM_EVENT_TYPES = ["form.created", "form.updated", "form.status_changed", "form.deleted", "form.locked", "form.unlocked"];
 export async function onFormEvent(e: EventRow, deps: Deps = defaultDeps) {
   if (!FORM_EVENT_TYPES.includes(e.type)) return { result: "ignored" as const };
+  if (e.payload.imported === true) return { result: "ignored" as const }; // 가져온 이벤트는 웹훅을 보내지 않는다
   const formId = String(e.payload.form_id ?? e.aggregate_id);
   const f = must(await db().from("forms").select("title,widget_id").eq("id", formId).maybeSingle()) as { title: string; widget_id: string } | null;
   const name = f?.title ?? String(e.payload.form_name ?? "");
