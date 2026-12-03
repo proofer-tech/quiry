@@ -38,6 +38,12 @@ quiry 콘솔로 문의를 받고 답하는 방법을 화면 순서대로 적었�
 - [새 대화](/docs/conversation): 소개 카드와 자주 묻는 질문
 - [알림](/docs/notifications): 고객 알림 간격, 웹훅, 알림 메일
 
+## quiry 폼
+
+- [설문 만들기](/docs/forms): 질문과 키, 숨긴 질문, 제출 뒤 설정, 보관
+- [사이트에 설문 띄우기](/docs/form-install): 설문 모듈 넣기, 버튼에 달기, Quiry.form.open
+- [응답과 받은 문의](/docs/form-responses): 응답 표와 필터, CSV, 설문으로 시작한 대화
+
 ## 팀과 연동
 
 - [멤버와 권한 그룹](/docs/members): 멤버를 초대하고 할 수 있는 일을 정하기

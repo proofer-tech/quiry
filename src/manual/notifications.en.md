@@ -48,4 +48,4 @@ Free includes 1 webhook per workspace. To have more, switch to Partner.
 
 Set the **Sender name** and **Reply-to address** of notification emails to customers. If you leave **Sender name** empty, the responder display name is used. If you enter a **Reply-to address**, a customer who replies directly to a notification email reaches that address. If you leave it empty, replies from customers are not received.
 
-Next: [Members and permission groups](/docs/members).
+Next: [Create a survey](/docs/forms).

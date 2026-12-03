@@ -38,6 +38,12 @@ How to receive and answer conversations in the quiry console, in the order you m
 - [New conversation](/docs/conversation): the intro card and FAQ
 - [Notifications](/docs/notifications): customer notification timing, webhooks, notification email
 
+## quiry Form
+
+- [Create a survey](/docs/forms): questions and keys, hidden questions, after-submit settings, archive
+- [Show a survey on your site](/docs/form-install): add the survey module, attach it to a button, Quiry.form.open
+- [Responses and conversations](/docs/form-responses): response table and filters, CSV, conversations started by a survey
+
 ## Team and integrations
 
 - [Members and permission groups](/docs/members): invite members and decide what they can do
