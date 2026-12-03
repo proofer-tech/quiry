@@ -64,13 +64,19 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
   const now = deps.now();
 
   const conv = must(await db().from("conversations")
-    .select("id,workspace_id,widget_id,contact_id,page_url,contact_unread_count,contact_last_read_at,created_at")
+    .select("id,workspace_id,widget_id,contact_id,page_url,contact_unread_count,contact_last_read_at,created_at,form_id")
     .eq("id", convId).maybeSingle()) as Conv | null;
   if (!conv) return { result: "gone" as const };
   const ws = await loadWorkspace(conv.workspace_id);
   if (ws.locked_at) { await finishPending("contact_notify_state", convId, now, false); return { result: "locked" as const }; }
   const site = await loadSite(conv.widget_id);
   const s = readSettings(ws.settings, site);
+  // 설문으로 시작한 대화: 설문이 '이 설문만 따로'면 고객 알림 채널을 설문 값으로 바꾼다
+  const formId = (conv as { form_id?: string | null }).form_id;
+  if (formId) {
+    const f = must(await db().from("forms").select("notify_mode,notify_config").eq("id", formId).maybeSingle()) as { notify_mode: string; notify_config: { customer_email?: boolean; customer_sms?: boolean } } | null;
+    if (f?.notify_mode === "custom") s.contact.channels = ["email", "sms"].filter((c) => (c === "email" ? f.notify_config.customer_email : f.notify_config.customer_sms) === true);
+  }
   const payload = { conversation_id: convId, workspace_id: ws.id };
 
   // 고객이 이미 읽었다

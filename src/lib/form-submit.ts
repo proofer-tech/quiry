@@ -11,6 +11,7 @@ export type FormRow = {
   id: string; workspace_id: string; widget_id: string; title: string; status: string; submit_by: string;
   notify_mode: string; notify_config: { enabled?: boolean };
   verify_contact: boolean; one_per_person: boolean; allow_draft: boolean;
+  done_message: string; popup_close_seconds: number | null;
 };
 export type QuestionRow = { key: string; kind: string; label: string; required: boolean; hidden: boolean; options: unknown };
 
@@ -82,7 +83,7 @@ const ipHash = (req: Request) => {
   return ip ? createHash("sha256").update(`form-ip:${ip}`).digest("hex").slice(0, 32) : null;
 };
 
-const FORM_COLS = "id,workspace_id,widget_id,title,status,submit_by,notify_mode,notify_config,verify_contact,one_per_person,allow_draft";
+const FORM_COLS = "done_message,popup_close_seconds,id,workspace_id,widget_id,title,status,submit_by,notify_mode,notify_config,verify_contact,one_per_person,allow_draft";
 
 // 연락처 인증: 기존 verify-start/verify(6자리 코드, 10분, 5회)로 인증한 이메일이나 전화가 이 고객에 있으면 확인된 것이다.
 // 인증하면 고객이 합쳐지므로 인증 연락처 하나 = contact_id 하나이고, 한 사람당 하나와 임시저장이 이 키를 쓴다.
@@ -158,7 +159,7 @@ export async function submitForm(v: Visitor, req: Request, b: Record<string, unk
       p_device: v.deviceId, p_form: f.id, p_answers: answers, p_body: composeBody(questions, answers, f.title),
       p_page_url: typeof b.page_url === "string" ? b.page_url.slice(0, 500) : null, p_verified: verified, p_ip_hash: hash,
     });
-    return { ok: true, ...r };
+    return { ok: true, ...r, done_message: f.done_message, popup_close_seconds: f.popup_close_seconds };
   } catch (e) {
     const m = /form_closed:(\w+)/.exec((e as Error).message); // 읽은 뒤 닫힌 경우
     if (m) throw new HttpError(403, `form_closed:${m[1]}`);

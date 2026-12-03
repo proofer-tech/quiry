@@ -10,12 +10,28 @@ const uuid = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/.test(v)
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 
 export async function formOp(ctx: ConsoleCtx, op: string, b: Record<string, unknown>): Promise<FormOpResult | null> {
-  if (op !== "form-save") return null;
+  if (op !== "form-save" && op !== "form-settings" && op !== "form-archive" && op !== "form-delete") return null;
   const id = uuid(b.form_id);
   const f = id ? must(await db().from("forms").select("id,widget_id,status").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { id: string; widget_id: string; status: string } | null : null;
   if (!f) return { status: 404, body: { error: "not_found" } };
   await assertCanSite(ctx, "site.manage", f.widget_id);
   if (f.status === "locked" || f.status === "archived") return { status: 403, body: { error: `form_closed:${f.status}` } };
+  if (op === "form-delete") { must(await db().from("forms").delete().eq("id", f.id).eq("workspace_id", ctx.workspace.id)); return { status: 200, body: { ok: true } }; } // 응답은 cascade, 대화는 form_id 만 비운다
+  if (op === "form-archive") { must(await db().from("forms").update({ status: "archived" }).eq("id", f.id).eq("workspace_id", ctx.workspace.id)); return { status: 200, body: { ok: true } }; }
+  if (op === "form-settings") {
+    const nc = (b.notify_config ?? {}) as Record<string, unknown>;
+    const verify = b.verify_contact === true;
+    const secs = b.popup_close_seconds;
+    const patch = {
+      done_message: str(b.done_message, 300).trim() || "문의가 접수됐어요",
+      popup_close_seconds: typeof secs === "number" && Number.isInteger(secs) && secs >= 0 && secs <= 60 ? secs : null,
+      verify_contact: verify, one_per_person: verify && b.one_per_person === true, allow_draft: verify && b.allow_draft === true, // 둘은 연락처 인증이 있어야 한다
+      notify_mode: b.notify_mode === "custom" ? "custom" : "site",
+      notify_config: { enabled: nc.enabled !== false, customer_email: nc.customer_email === true, customer_sms: nc.customer_sms === true },
+    };
+    must(await db().from("forms").update(patch).eq("id", f.id).eq("workspace_id", ctx.workspace.id));
+    return { status: 200, body: { ok: true } };
+  }
   if (!Array.isArray(b.questions)) return { status: 400, body: { error: "bad_request" } };
   const questions = [];
   for (const raw of b.questions) {
