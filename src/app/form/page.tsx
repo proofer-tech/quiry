@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import FamilySection from "@/components/FamilySection";
 import SiteFooter from "@/components/SiteFooter";
-import { shareMeta } from "@/lib/seo";
+import { OG_IMAGE_FORM, shareMeta } from "@/lib/seo";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import FormLandingTabs from "./FormLandingTabs";
 import { FORM_LANDING_HTML } from "./landing-html";
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   description: DESC,
   alternates: { canonical: URL },
   robots: { index: true, follow: true },
-  ...shareMeta("ko", TITLE, DESC, URL),
+  ...shareMeta("ko", TITLE, DESC, URL, OG_IMAGE_FORM),
 };
 
 // form.quiry.me / : 시안 FormLanding. 움직임은 FormLandingTabs 가 붙인다(움직임 줄이기면 끝난 모습).

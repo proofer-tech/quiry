@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import SiteFooter from "@/components/SiteFooter";
 import { JsonLd } from "@/components/JsonLd";
-import { shareMeta } from "@/lib/seo";
+import { OG_IMAGE_FORM, shareMeta } from "@/lib/seo";
 import MotionBand from "./MotionBand";
 import "../../channeltalk/channeltalk.css";
 import "./tally.css";
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   title: TITLE, description: DESC,
   alternates: { canonical: URL },
   robots: { index: true, follow: true },
-  ...shareMeta("ko", TITLE, DESC, URL),
+  ...shareMeta("ko", TITLE, DESC, URL, OG_IMAGE_FORM),
 };
 
 const stk = (animal: string, bg: string, r: number, style?: React.CSSProperties) => (
