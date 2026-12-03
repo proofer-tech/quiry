@@ -266,16 +266,19 @@ async function formCardOf(ctx: ConsoleCtx, c: { id: string; form_id?: string | n
   if (!c.form_id) return null;
   const [form, qs, res] = await Promise.all([
     db().from("forms").select("id,title").eq("id", c.form_id).eq("workspace_id", ctx.workspace.id).maybeSingle(),
-    db().from("form_questions").select("key,label,hidden,position").eq("form_id", c.form_id).order("position"),
-    db().from("form_responses").select("answers").eq("form_id", c.form_id).eq("conversation_id", c.id).eq("draft", false).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    db().from("form_questions").select("key,label,hidden,position,kind").eq("form_id", c.form_id).order("position"),
+    db().from("form_responses").select("answers,contact_verified,created_at").eq("form_id", c.form_id).eq("conversation_id", c.id).eq("draft", false).order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const f = must(form) as { id: string; title: string } | null;
   if (!f) return null;
-  const questions = must(qs) as { key: string; label: string; hidden: boolean }[];
-  const answers = ((must(res) as { answers: Record<string, unknown> } | null)?.answers ?? {}) as Record<string, unknown>;
+  const questions = must(qs) as { key: string; label: string; hidden: boolean; kind: string }[];
+  const resp = must(res) as { answers: Record<string, unknown>; contact_verified: boolean | null; created_at: string } | null;
+  const answers = (resp?.answers ?? {}) as Record<string, unknown>;
+  // 확인 안 된 응답의 이메일은 identity 로 합치지 않고, 칩만 이 응답을 근거로 보인다
+  const unverifiedEmail = !!resp && resp.contact_verified === false && questions.some((q) => q.kind === "email" && typeof answers[q.key] === "string" && !!(answers[q.key] as string).trim());
   const val = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v));
   const rows = questions.slice(0, FORM_CARD_MAX).map((q) => ({ label: q.hidden ? q.key : q.label || q.key, hidden: q.hidden, value: val(answers[q.key]) }));
-  return { id: f.id, title: f.title, rows, total: questions.length, href: `${formBaseUrl()}/${ctx.workspace.slug}/f/${f.id}/responses` };
+  return { id: f.id, title: f.title, unverifiedEmail, at: resp?.created_at ?? null, rows, total: questions.length, href: `${formBaseUrl()}/${ctx.workspace.slug}/f/${f.id}/responses` };
 }
 
 // 이 대화에서 고객에게 실제로 나간 답변 알림. 알림 1건(같은 답장으로 나간 것)의 전송 완료된 수단을 한 묶음으로 돌려준다.

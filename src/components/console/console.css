@@ -1303,6 +1303,7 @@ form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member
 /* 설문으로 시작한 대화: 목록 표시와 대화 안 설문 카드(ConsoleInboxForm). 청록은 quiry 폼 서비스 색이다 */
 .q-src-form { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 20px; padding: 0 6px; border-radius: 6px; background: #E8F6F7; color: #0B5860; font-size: 11.5px; white-space: nowrap; }
 .q-src-form svg { width: 12px; height: 12px; }
+.q-msg-body.form { flex: 1 1 auto; max-width: 460px; }
 .q-formcard { width: min(460px, 100%); border: 1px solid var(--q-line); border-radius: 12px; background: #fff; overflow: hidden; }
 .q-formcard-h { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #F0F8F9; border-bottom: 1px solid var(--q-line); font-size: 13px; }
 .q-formcard-h svg { width: 16px; height: 16px; color: #0E7581; }

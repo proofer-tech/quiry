@@ -26,7 +26,7 @@ type Detail = {
   messages: Msg[];
   contact: { label: string; avatar_animal: string | null; avatar_color: string | null; identities: { kind: string; verified_at: string | null }[] } | null;
   viewers: string[];
-  formCard?: { id: string; title: string; rows: { label: string; hidden: boolean; value: string }[]; total: number; href: string } | null;
+  formCard?: { id: string; title: string; unverifiedEmail: boolean; at: string | null; rows: { label: string; hidden: boolean; value: string }[]; total: number; href: string } | null;
   notices?: { first_sent_at: string; kinds: string[]; times: { kind: string; at: string }[] }[];
   contactReads?: string[];
 };
@@ -144,13 +144,18 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
   };
   const others = detail.viewers.filter((v) => v !== me);
   const verified = detail.contact?.identities.find((i) => i.verified_at);
+  const formUnverified = !verified && !!detail.formCard?.unverifiedEmail;
+  const site = (() => { try { return c.page_url ? new URL(c.page_url).hostname : ""; } catch { return ""; } })();
   const rows: Row[] = [
     ...detail.messages.map((m) => ({ ...m, rk: q.keyFor(m) })),
     ...q.items.map((i): Row => ({ id: `l-${i.key}`, rk: i.key, item: i, sender_type: "operator", sender_account_id: me, kind: "message", body: i.text, attachments: i.payload.attachments, created_at: i.at, client_key: i.key })),
   ];
   const stick = useStickToBottom<HTMLDivElement>(rows.filter((m) => m.kind !== "note" || m.item).map((m) => ({ key: m.rk, mine: m.sender_type === "operator" })), customerTyping);
+  // 설문 카드가 첫 메시지를 대신한다: 설문으로 시작한 대화의 맨 앞 고객 메시지는 말풍선을 그리지 않는다
+  const first0 = detail.formCard ? rows.find((m) => m.kind !== "note" && m.sender_type !== "system") : undefined;
+  const skipId = first0 && first0.sender_type === "customer" && !first0.attachments?.length ? first0.rk : null;
   const entries: Entry[] = [
-    ...rows.map((m) => ({ at: m.created_at, msg: m })),
+    ...rows.filter((m) => m.rk !== skipId).map((m) => ({ at: m.created_at, msg: m })),
     ...(detail.notices ?? []).map((n) => ({ at: n.first_sent_at, notice: { kinds: n.kinds, times: n.times } })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   const cur = members.find((m) => m.id === c.assignee_account_id) ?? null;
@@ -202,6 +207,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
         {(() => {
           const body = (nm: React.ReactNode) => (<>
             <h2>{nm}</h2>
+            {formUnverified && <span className="q-chip">{t("console.conversation.emailUnverified")}</span>}
             {verified && <span className="q-chip success dot">{verified.kind === "email" ? t("console.conversation.emailVerified") : t("console.conversation.mobileVerified")}</span>}
             {c.status === "snoozed" && <span className="q-chip dot">{t("console.conversation.snoozedUntil", { date: fmtFull(c.snoozed_until, locale) })}</span>}
             {c.status === "closed" && <span className="q-chip dot">{t("console.common.status.closed")}</span>}
@@ -246,7 +252,8 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
         {detail.formCard && (() => { const fc = detail.formCard; return (
           <div className="q-msg">
             <Avatar who={detail.contact ?? {}} label={who} />
-            <div className="q-msg-body">
+            <div className="q-msg-body form">
+              <div className="q-msg-meta"><b>{detail.contact ? <ContactLink ws={ws} id={c.contact_id} locale={locale}>{who}</ContactLink> : who}</b>{fc.at && <time dateTime={fc.at} title={fmtFull(fc.at, locale)}>{fmtTime(fc.at, locale)}</time>}{site && <span>· {site}</span>}</div>
               <section className="q-formcard" aria-label={t("console.form.card.label", { title: fc.title })}>
                 <header className="q-formcard-h"><Icon name="form" /><span><b>{fc.title}</b> {t("console.form.card.head")}</span></header>
                 <dl>{fc.rows.map((r, i) => <Fragment key={i}><dt className={r.hidden ? "hid" : undefined}>{r.label}</dt><dd className={r.hidden ? "hid" : i === fc.rows.length - 1 ? "clamp2" : undefined}>{r.value}</dd></Fragment>)}</dl>

@@ -918,6 +918,7 @@ export const ko: Record<string, string> = {
   "console.conversation.back": "목록으로",
   "console.conversation.viewCustomer": "{name}, 고객 정보 보기",
   "console.conversation.emailVerified": "이메일 확인됨",
+  "console.conversation.emailUnverified": "이메일 인증 안 됨",
   // src/components/console/ConversationView.tsx:108, src/components/console/Skeleton.tsx:43 | aria-label of the conversation column
   "console.conversation.label": "문의",
   // src/components/console/ConversationView.tsx:140 | Label of a system message holding imported (Channel Talk) history; the body next to it is user content
@@ -4169,6 +4170,7 @@ export const en: Record<string, string> = {
   "console.conversation.back": "Back to list",
   "console.conversation.viewCustomer": "{name}, view customer details",
   "console.conversation.emailVerified": "Email verified",
+  "console.conversation.emailUnverified": "Email not verified",
   "console.conversation.label": "Conversation",
   "console.conversation.migrationRecord": "Migration record",
   "console.inbox.formBadge": "Form",
