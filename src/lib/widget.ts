@@ -160,8 +160,8 @@ export async function listMyConversations(v: Visitor) {
 export async function myConversation(v: Visitor, id: string) {
   // uuid 가 아닌 값도 없는 문의와 같은 응답(DB 오류로 다른 응답이 나가면 문의 id 의 모양이 드러난다)
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new HttpError(404, "conversation_not_found");
-  const c = must(await db().from("conversations").select("id,status,contact_id,created_at,contact_last_read_at,has_full_history,import_id,notify_declined_at")
-    .eq("id", id).maybeSingle()) as { contact_id: string } | null;
+  const c = must(await db().from("conversations").select("id,status,contact_id,created_at,contact_last_read_at,has_full_history,import_id,notify_declined_at,form_id")
+    .eq("id", id).maybeSingle()) as { contact_id: string; form_id: string | null } | null;
   if (!c || c.contact_id !== v.contactId) throw new HttpError(404, "conversation_not_found");
   const msgs = await selectMsgs<{ sender_type: string; sender_account_id: string | null; ai?: boolean; sender_view?: unknown }>("id,sender_type,body,attachments,created_at,sender_account_id,ai,sender_view",
     (cols) => db().from("messages").select(cols).eq("conversation_id", id).eq("kind", "message").order("created_at"));
@@ -180,7 +180,27 @@ export async function myConversation(v: Visitor, id: string) {
     if (!keyOf.has(k)) { keyOf.set(k, `v${keyOf.size}`); ops.push({ id: `v${keyOf.size - 1}`, name: sv.name, avatar_url: sv.avatar, avatar_bg: sv.bg, avatar_letter: sv.letter, ai: !!m.ai }); }
     m.sender_account_id = keyOf.get(k)!;
   }
-  return { conversation: c, messages: msgs, operators: ops };
+  return { conversation: c, messages: msgs, operators: ops, formCard: await customerFormCard(c.form_id, id, msgs[0]) };
+}
+
+// 설문으로 시작한 대화의 카드: 고객이 보낸 보이는 질문과 답 전체(숨긴 질문은 뺀다). 첫 메시지 대신 이 카드를 그린다.
+// 보이는 질문만, 답이 있는 것만 질문 순서대로. 숨긴 질문은 어떤 경우에도 넣지 않는다
+export function cardRows(questions: { key: string; label: string; hidden: boolean }[], answers: Record<string, unknown> | null | undefined) {
+  const val = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v));
+  return questions.filter((q) => !q.hidden).map((q) => ({ label: q.label || q.key, value: val(answers?.[q.key]) })).filter((x) => x.value);
+}
+export type CustomerFormCard = { title: string; at: string; message_id: string; rows: { label: string; value: string }[] };
+async function customerFormCard(formId: string | null, convId: string, first?: { id?: string; sender_type: string; created_at?: string }): Promise<CustomerFormCard | null> {
+  if (!formId || !first?.id || first.sender_type !== "contact") return null;
+  const [form, qs, res] = await Promise.all([
+    db().from("forms").select("title").eq("id", formId).maybeSingle(),
+    db().from("form_questions").select("key,label,hidden,position").eq("form_id", formId).eq("hidden", false).order("position"),
+    db().from("form_responses").select("answers,created_at").eq("form_id", formId).eq("conversation_id", convId).eq("draft", false).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const f = must(form) as { title: string } | null, r = must(res) as { answers: Record<string, unknown>; created_at: string } | null;
+  if (!f || !r) return null;
+  const rows = cardRows(must(qs) as { key: string; label: string; hidden: boolean }[], r.answers);
+  return { title: f.title, at: first.created_at ?? r.created_at, message_id: first.id, rows };
 }
 
 export async function myIdentities(v: Visitor) {

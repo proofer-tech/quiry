@@ -24,6 +24,7 @@ type Conv = {
   id: string; status: string; last_message_at: string; last_message_preview: string | null; last_message_sender: string | null;
   contact_unread_count: number; first_message?: string | null; last_operator_name?: string | null; last_operator_avatar?: string | null; last_operator_bg?: string | null; last_operator_letter?: string | null;
 };
+type FormCard = { title: string; at: string; message_id: string; rows: { label: string; value: string }[] };
 type Msg = { id: string; sender_type: string; body: string; attachments?: Attachment[]; created_at: string; sender_account_id: string | null; client_key?: string | null };
 type Row = Msg & { rk: string; item?: QItem<{ files: File[]; faq?: number[] }> };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
@@ -111,6 +112,7 @@ const Icon = {
   next: svg(<path d="m9 18 6-6-6-6" />),
   up: svg(<path d="M12 19V5M5 12l7-7 7 7" />),
   down: svg(<path d="M12 5v14M19 12l-7 7-7-7" />),
+  form: svg(<><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></>),
   mail: svg(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>),
   phone: svg(<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />),
   check: svg(<path d="M20 6 9 17l-5-5" />, 2.25),
@@ -209,7 +211,8 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
   }, [api]);
 
   const loadConv = useCallback(async (id: string) => {
-    const r = await api<{ messages: Msg[]; operators: Op[]; conversation?: { import_id?: string | null; notify_declined_at?: string | null } }>("conversation", undefined, `?id=${id}`);
+    const r = await api<{ messages: Msg[]; operators: Op[]; formCard?: FormCard | null; conversation?: { import_id?: string | null; notify_declined_at?: string | null } }>("conversation", undefined, `?id=${id}`);
+    setFormCard(r.formCard ?? null);
     setImported(!!r.conversation?.import_id);
     setDeclined(!!r.conversation?.notify_declined_at);
     setMsgs(r.messages);
@@ -336,10 +339,12 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
 
   // convSeq: 대화 화면을 새로 여는 때만 바뀐다. 새 대화의 첫 메시지로 id 가 생겨도 화면(보내기 줄)은 그대로 둔다
   const [convSeq, setConvSeq] = useState(0);
+  const [formCard, setFormCard] = useState<FormCard | null>(null); // 설문으로 시작한 대화의 첫 메시지 카드
+  const [viaMail, setViaMail] = useState(false); // 메일 링크(열쇠)로 열린 대화면 안내 띠를 보인다
   const sentConv = useRef<string | null>(null);
   const openConv = (id: string | null) => {
     sentConv.current = null; setConvSeq((n) => n + 1);
-    setMsgs([]); setOps([]); setImported(false); setDeclined(false); setView({ name: "conv", id });
+    setMsgs([]); setOps([]); setFormCard(null); setViaMail(false); setImported(false); setDeclined(false); setView({ name: "conv", id });
     if (id) { setConvLoading(true); loadConv(id).catch((e) => setView(String(e?.message).includes("conversation_not_found") ? { name: "gone" } : { name: "home" })).finally(() => setConvLoading(false)); }
   };
   // 열쇠(quiry_key)가 있으면 서버가 확인한다: 맞으면 이 기기를 그 연락처에 붙여 열고, 만료면 이메일을 채운 확인 화면으로, 틀리면 홈에 머문다
@@ -347,7 +352,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     if (!key) return openConv(id);
     api<{ status: string; value?: string; kind?: string; contactId?: string; conversations?: Conv[]; identities?: Identity[] }>("open-link", { conversation_id: id, key })
       .then((r) => {
-        if (r.status === "opened") { setContactId(r.contactId!); setConvs(r.conversations!); setIdentities(r.identities!); openConv(id); }
+        if (r.status === "opened") { setContactId(r.contactId!); setConvs(r.conversations!); setIdentities(r.identities!); openConv(id); setViaMail(true); }
         else if (r.status === "expired") { afterVerify.current = id; setView({ name: "recover", value: r.kind === "email" ? r.value : undefined }); }
       }).catch(() => {});
   };
@@ -505,7 +510,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
       {view.name === "conv" && (
         <Conversation
           key={convSeq}
-          theme={theme} faq={faq} intro={intro} id={view.id} loading={convLoading} msgs={msgs} imported={imported} ops={ops} identities={identities} status={open === false ? null : status} preview={preview}
+          theme={theme} faq={faq} intro={intro} id={view.id} loading={convLoading} msgs={msgs} formCard={formCard} viaMail={viaMail ? { value: contact?.value ?? null, slug: app?.slug ?? "" } : null} imported={imported} ops={ops} identities={identities} status={open === false ? null : status} preview={preview}
           onBack={() => { setView(app ? { name: "home" } : ongoing.length > 1 || closed.length ? { name: "list" } : { name: "home" }); refreshList().catch(() => {}); }} onClose={close} app={!!app}
           offline={offline}
           sign={async (path) => (await api<{ url: string }>("attachment-url", { conversation_id: view.id, path })).url}
@@ -647,7 +652,7 @@ function Bar({ title, sub, onBack, onClose, preview, back }: { title: string; su
 }
 
 function Conversation(p: {
-  theme: Theme; faq: Faq; intro?: { title: string; body: string } | null; id: string | null; loading?: boolean; msgs: Msg[]; imported?: boolean; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
+  theme: Theme; faq: Faq; intro?: { title: string; body: string } | null; id: string | null; loading?: boolean; msgs: Msg[]; formCard?: FormCard | null; viaMail?: { value: string | null; slug: string } | null; imported?: boolean; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
   onBack: () => void; onClose: () => void; app?: boolean; offline?: boolean; send: (body: string, faq: number[] | undefined, files: File[], key: string) => Promise<{ message_id?: string }>; typing: (on: boolean) => void; sign: (path: string) => Promise<string>;
   addContact: (v: Vals, via: string) => Promise<{ needs_verification: boolean }>; fields: ContactFields; contactName: string | null;
   nextOpen: string | null; closed: boolean; declined: boolean; onDecline: () => void; install?: { ws: string; widget: string; slug: string } | null;
@@ -664,7 +669,7 @@ function Conversation(p: {
   const pick = picks.length ? picks[0] : null;
   // 화면에 그릴 메시지: 서버 메시지 + 아직 서버에 없는 내가 보낸 것(같은 client key 로 같은 자리에서 바뀐다)
   const all: Row[] = [
-    ...p.msgs.map((m) => ({ ...m, rk: q.keyFor(m) })),
+    ...p.msgs.filter((m) => m.id !== p.formCard?.message_id).map((m) => ({ ...m, rk: q.keyFor(m) })),
     ...q.items.map((i): Row => ({ id: `l-${i.key}`, rk: i.key, item: i, sender_type: "contact", body: i.text, attachments: [], created_at: i.at, sender_account_id: null, client_key: i.key })),
   ];
   const stick = useStickToBottom<HTMLDivElement>(all.map((m) => ({ key: m.rk, mine: m.sender_type === "contact" })), peers.length);
@@ -801,6 +806,22 @@ function Conversation(p: {
       <Bar back={t("widget.chat.backToList")} title={p.theme.name ?? ""} sub={p.status} onBack={p.onBack} onClose={p.onClose} preview={p.preview} />
       {p.offline && !p.preview && <div className="qw-banner" role="status"><span className="spin" aria-hidden="true" />{t("widget.chat.offline")}</div>}
       <div ref={stick.ref} className={`qw-thread${fresh && !pick ? " start" : ""}`} aria-live="polite" {...dropProps}>
+        {p.viaMail && (
+          <div className="qw-key" role="note">
+            <span aria-hidden="true">{Icon.mail}</span>
+            <span className="t"><span>{t("widget.mailOpen.title")}</span><small>{p.viaMail.value ? t("widget.mailOpen.bodyTo", { value: p.viaMail.value }) : t("widget.mailOpen.body")}</small></span>
+            <a href={`/c/${encodeURIComponent(p.viaMail.slug)}?install=1`}>{t("widget.mailOpen.install")}</a>
+          </div>
+        )}
+        {p.formCard && (
+          <div className="qw-msg me"><div className="b wide">
+            <div className="qw-meta"><time dateTime={p.formCard.at} title={fullOf(L, p.formCard.at)}>{timeOf(L, p.formCard.at)}</time></div>
+            <section className="qw-sv" aria-label={t("widget.formCard.label", { title: p.formCard.title })}>
+              <header className="qw-sv-h"><span aria-hidden="true">{Icon.form}</span><span><b>{p.formCard.title}</b> {t("widget.formCard.head")}</span></header>
+              <dl>{p.formCard.rows.map((r, i) => <Fragment key={i}><dt>{r.label}</dt><dd>{r.value}</dd></Fragment>)}</dl>
+            </section>
+          </div></div>
+        )}
         {p.loading && !p.msgs.length && <ThreadSkeleton />}
         {!p.id && !p.msgs.length && (!q.items.length || pick) && (
           <>
