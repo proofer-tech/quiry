@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     ...pair("", "/en"),
     ...pair("/channeltalk", "/en/channeltalk"),
+    { url: "https://form.quiry.me/tally" },
     ...MANUAL_SLUGS.flatMap((s) => pair(manualPath("ko", s), manualPath("en", s))),
   ];
 }

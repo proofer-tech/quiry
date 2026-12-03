@@ -26,7 +26,7 @@ export default function FormLanding() {
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <div dangerouslySetInnerHTML={{ __html: FORM_LANDING_HTML }} />
       <FamilySection current="form" />
-      <SiteFooter L="ko" />
+      <SiteFooter L="ko" links={[{ href: "/tally", label: "Tally에서 옮기기" }]} />
       <FormLandingTabs />
     </div>
   );

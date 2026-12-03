@@ -30,6 +30,7 @@ const config: NextConfig = {
     const skip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|form)(?:/|$))[^/.]+";
     const form = [
       { source: "/", destination: "/form" },
+      { source: "/tally", destination: "/form/tally" },
       { source: "/f/:id", destination: "/form/f/:id" },
       { source: `/:ws(${skip})/f/:id`, destination: "/form/:ws/f/:id" },
       { source: `/:ws(${skip})/f/:id/:tab(responses|settings)`, destination: "/form/:ws/f/:id/:tab" },
