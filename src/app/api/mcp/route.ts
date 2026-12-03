@@ -11,8 +11,6 @@ import { registerWorkspaceSettings } from "@/lib/mcp/workspace-settings";
 import { registerForms } from "@/lib/mcp/forms";
 import { registerFormResponses } from "@/lib/mcp/form-responses";
 import { registerSites } from "@/lib/mcp/sites";
-import { registerForms } from "@/lib/mcp/forms";
-import { registerFormResponses } from "@/lib/mcp/form-responses";
 import { registerAccount } from "@/lib/mcp/account";
 import { guardLocked } from "@/lib/mcp/guard";
 
