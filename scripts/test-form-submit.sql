@@ -22,6 +22,7 @@ create function account_has_site_permission(a uuid, w uuid, s uuid, k text[]) re
 \i supabase/migrations/20261204040000_form_save.sql
 \i supabase/migrations/20261204060000_conversation_opened_form.sql
 \i supabase/migrations/20261204080000_form_question_settings.sql
+\i supabase/migrations/20261204090000_form_page_url.sql
 
 do $$ declare w uuid; s uuid; c uuid; d uuid; f uuid; r jsonb; n int; begin
   insert into workspaces default values returning id into w;
@@ -65,6 +66,12 @@ do $$ declare w uuid; s uuid; c uuid; d uuid; f uuid; r jsonb; n int; begin
   begin perform cmd_form_submit(d, f, '{}', 'x', null, true, null); assert false, '둘째는 거부';
   exception when others then assert sqlerrm = 'already_responded', sqlerrm; end;
   assert (select count(*) from form_responses where form_id = f and not draft) = 1, '둘째 응답 행 없음';
+  update forms set one_per_person = false where id = f;
+  r := cmd_form_submit(d, f, '{}', '', 'https://site.example/p?a=1#v=%7B%22x%22%3A1%7D', false, null);
+  assert (select page_url from conversations where id = (r->>'conversation_id')::uuid) = 'https://site.example/p?a=1', 'page_url 해시 제거';
+  r := cmd_form_submit(d, f, '{}', '', '#v=1', false, null);
+  assert (select page_url from conversations where id = (r->>'conversation_id')::uuid) is null, '해시만 있으면 null';
+  update forms set one_per_person = true where id = f;
   -- 질문 저장: 순서 보존, 키 중복 거부(거부되면 기존 질문 유지)
   perform cmd_form_save((select workspace_id from forms where id = f), f, '새 제목',
     '[{"key":"b","kind":"email","label":"B"},{"key":"a","kind":"single_choice","label":"A","options":["x","y"],"hidden":true}]');

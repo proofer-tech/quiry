@@ -176,7 +176,7 @@ export async function submitForm(v: Visitor, req: Request, b: Record<string, unk
   try {
     const r = await rpc<{ response_id: string; conversation_id: string }>("cmd_form_submit", {
       p_device: v.deviceId, p_form: f.id, p_answers: answers, p_body: composeBody(questions, answers, f.title),
-      p_page_url: typeof b.page_url === "string" ? b.page_url.slice(0, 500) : null, p_verified: verified, p_ip_hash: hash,
+      p_page_url: typeof b.page_url === "string" ? b.page_url.split("#")[0].slice(0, 500) : null, p_verified: verified, p_ip_hash: hash,
     });
     return { ok: true, ...r, done_message: f.done_message, popup_close_seconds: f.popup_close_seconds };
   } catch (e) {

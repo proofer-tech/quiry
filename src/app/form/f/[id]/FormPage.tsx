@@ -41,6 +41,8 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
   }, [form]);
 
   // 모달 높이를 부모(로더)에 알린다. 부모 origin 은 제출 알림과 같은 방식으로 정한다
+  // 시작 페이지: 로더가 site 쿼리로 넘긴 사이트 주소(해시 없음)만 쓴다. 단독 주소와 QR 은 비운다. iframe 자신의 주소는 보내지 않는다
+  const siteUrl = () => { const u = new URLSearchParams(location.search).get("site") ?? ""; return /^https?:\/\//i.test(u) ? u.split("#")[0].slice(0, 500) : null; };
   const parentOrigin = () => { try { if (document.referrer) return new URL(document.referrer).origin; } catch { /* 같은 origin */ } return location.origin; };
   useEffect(() => {
     if (!embed || layer || window.parent === window || !root.current) return;
@@ -205,7 +207,7 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
     if (busy || !supabase || !site) return;
     setBusy(true); setErr(null);
     try {
-      const res = await call("form-submit", { values: { ...hid.current, ...vals }, [TRAP]: trap.current?.value ?? "", page_url: location.href });
+      const res = await call("form-submit", { values: { ...hid.current, ...vals }, [TRAP]: trap.current?.value ?? "", page_url: embed ? siteUrl() : null });
       if (!res.ok) {
         const m = ((await res.json().catch(() => ({}))) as { error?: string }).error ?? "";
         if (m.startsWith("form_closed")) { location.reload(); return; }

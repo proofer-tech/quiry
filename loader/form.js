@@ -1,7 +1,7 @@
 /* 설문 모듈(/m/form.js): Quiry.form.open(id, { mode, values, onSubmit }), Quiry.form.close(), data-quiry-form="<설문 id>" 요소 클릭.
  * <script src="https://quiry.me/m/form.js" async> 로 붙고 코어(w.js)보다 먼저 와도 된다. 등록은 Quiry.module(이름, 버전, 구현).
  * mode: modal(기본, 휴대폰은 전체 화면) | layer(전체 레이어) | page(form 호스트 단독 주소로 이동).
- * 설문 내용은 form 호스트 /f/<id>?embed 를 iframe 으로 띄운다. values 는 주소 해시(#v=JSON)로 넘겨 서버 로그에 남기지 않는다. */
+ * 설문 내용은 form 호스트 /f/<id>?embed 를 iframe 으로 띄운다. values 는 주소 해시(#v=JSON)로 넘겨 서버 로그에 남기지 않는다. 시작 페이지는 site 쿼리(해시 없는 사이트 주소)로 넘긴다. */
 (function (w, d) {
   var s = d.currentScript;
   if (!s) return;
@@ -22,7 +22,7 @@
       "<div class='o" + (mode == "layer" ? " l" : "") + "' role='dialog' aria-modal='true'><div class='c'><button class='x' type='button' aria-label='" + (/^ko/i.test(navigator.language) ? "닫기" : "Close") + "'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='M18 6 6 18M6 6l12 12'/></svg></button></div></div>";
     var c = root.querySelector(".c"), f = d.createElement("iframe");
     f.title = "quiry"; f.allow = "clipboard-write";
-    f.src = fb + "/f/" + id + "?embed=" + (mode == "layer" ? "layer" : "1") + v;
+    f.src = fb + "/f/" + id + "?embed=" + (mode == "layer" ? "layer" : "1") + "&site=" + encodeURIComponent(location.href.split("#")[0]) + v;
     c.appendChild(f);
     function close() {
       clearTimeout(timer); w.removeEventListener("message", onMsg); d.removeEventListener("keydown", key);
