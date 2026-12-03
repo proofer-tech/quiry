@@ -36,8 +36,8 @@ const Ic = ({ n, fill }: { n: string; fill?: boolean }) => (
 let seq = 0;
 const cid = () => `c${++seq}`;
 
-export default function FormEditor({ ws, locale, formId, title: title0, description: desc0, statusOpen, access: access0, wsName, members, manage, install, initial }: {
-  ws: string; locale: Locale; formId: string; title: string; description: string; statusOpen: boolean; access: Access; wsName: string; members: { items: AvatarStackItem[]; count: number }; manage: boolean; install: Install; initial: Omit<EditQuestion, "cid">[];
+export default function FormEditor({ ws, locale, formId, title: title0, description: desc0, statusOpen, access: access0, wsName, members, manage, install, initial, isDefault }: {
+  ws: string; locale: Locale; formId: string; title: string; description: string; statusOpen: boolean; access: Access; wsName: string; members: { items: AvatarStackItem[]; count: number }; manage: boolean; install: Install; initial: Omit<EditQuestion, "cid">[]; isDefault?: boolean;
 }) {
   const [access, setAccess] = useState<Access>(access0);
   const [sharing, setSharing] = useState(false);
@@ -102,14 +102,14 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
         </div>
         <div className="qe-end">
           <span className="qe-saved" role="status" aria-live="polite" data-state={state}>{status}</span>
-          <button type="button" className="qe-btn outline" aria-haspopup="dialog" onClick={() => setSharing(true)}><Ic n="share" />{T("form.edit.share")}</button>
+          {!isDefault && <button type="button" className="qe-btn outline" aria-haspopup="dialog" onClick={() => setSharing(true)}><Ic n="share" />{T("form.edit.share")}</button>}
           <button type="button" className="qe-btn" disabled={!manage || state === "saving" || !dirty} onClick={save}>{T("form.edit.save")}</button>
         </div>
       </header>
       <nav className="qe-tabs" role="tablist" aria-label={T("form.edit.tabs")}>
         <Link className="qe-tab" role="tab" href={base} aria-selected="true">{T("form.edit.tabQuestions")}</Link>
         <Link className="qe-tab" role="tab" href={`${base}/settings`} aria-selected="false">{T("form.edit.tabSettings")}</Link>
-        <Link className="qe-tab" role="tab" href={`${base}/responses`} aria-selected="false">{T("form.edit.tabResponses")}</Link>
+        {!isDefault && <Link className="qe-tab" role="tab" href={`${base}/responses`} aria-selected="false">{T("form.edit.tabResponses")}</Link>}
       </nav>
       <div className="qe-body">
         <div className="qe-col">

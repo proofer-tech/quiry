@@ -6,15 +6,18 @@ import type { AvatarStackItem } from "@/components/AvatarStack";
 import { db, must } from "@/lib/db";
 import { memberAvatars } from "@/lib/avatar";
 import { formInstall } from "@/lib/install-status";
+import { defaultQuestions, formSites } from "@/lib/forms-data";
+import { t } from "@/lib/i18n";
 import FormEditor, { type EditQuestion } from "./FormEditor";
 
 export const dynamic = "force-dynamic";
 
 // 설문 편집 질문 탭(시안 FormEdit). 레이아웃이 레일과 멤버 확인을 맡는다.
-export default async function Page({ params }: { params: Promise<{ ws: string; id: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { ws, id } = await params;
   if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/f/${id}`)}`);
   const ctx = await requireAccount(ws, undefined, { allowLocked: true });
+  if (id === "default") return DefaultQuestions(ctx, (await searchParams).site);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const f = must(await db().from("forms").select("id,title,description,status,submit_by,widget_id").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
     { id: string; title: string; description: string | null; status: string; submit_by: string; widget_id: string } | null;
@@ -28,4 +31,14 @@ export default async function Page({ params }: { params: Promise<{ ws: string; i
   const accs = ms.length ? must(await db().from("accounts").select("id,avatar_animal,avatar_color").in("id", ms.map((m) => m.account_id))) as { id: string; avatar_animal: string | null; avatar_color: string | null }[] : [];
   const items = memberAvatars(accs);
   return <FormEditor ws={ctx.workspace.slug} locale={ctx.locale} formId={f.id} title={f.title} description={f.description ?? ""} statusOpen={f.status === "open"} access={f.submit_by as Access} wsName={ctx.workspace.name} members={{ items, count: ms.length }} manage={manage} install={await formInstall(ctx, f.widget_id)} initial={questions} />;
+}
+
+// 기본 설문(위젯 연락처 받기): DB 행 없이 사이트 설정에서 만든 이름, 이메일, 휴대폰 세 칸을 읽기 전용으로 보여 준다(저장하지 않음).
+async function DefaultQuestions(ctx: Awaited<ReturnType<typeof requireAccount>>, siteKey: string | string[] | undefined) {
+  const sites = await formSites(ctx);
+  const site = sites.find((s) => s.key === siteKey) ?? sites[0];
+  if (!site) notFound();
+  const kind = { name: "name", email: "email", phone: "phone" } as const;
+  const initial: Omit<EditQuestion, "cid">[] = defaultQuestions(site).map((q) => ({ key: q.key, kind: kind[q.key as keyof typeof kind], label: q.label, required: q.required, placeholder: null, help_text: null, hidden: false, reply_contact: false, options: [], max_length: null, display: "buttons", max_choices: null, allow_other: false }));
+  return <FormEditor ws={ctx.workspace.slug} locale={ctx.locale} formId="default" title={t(ctx.locale, "form.settings.defaultTitle")} description="" statusOpen access="anyone" wsName={ctx.workspace.name} members={{ items: [], count: 0 }} manage={false} isDefault install={await formInstall(ctx, site.id)} initial={initial} />;
 }
