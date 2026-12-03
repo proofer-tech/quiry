@@ -554,10 +554,26 @@
       "x": 4560,
       "y": 0
     },
+    "FormEditTitle.dc.html": {
+      "h": 1180,
+      "page": "form",
+      "title": "설문 편집: 제목과 설명 고치기 (질문처럼 눌러서 그 자리에서, 위쪽 이름과 같은 값)",
+      "w": 1440,
+      "x": 6080,
+      "y": 1600
+    },
+    "FormEditTypes.dc.html": {
+      "h": 2100,
+      "page": "form",
+      "title": "설문 편집: 질문 종류별로 펼쳤을 때 (이름, 전화, 짧은 글, 긴 글, 하나 고르기, 여러 개 고르기, 숨긴 질문, 종류 바꾸기)",
+      "w": 1440,
+      "x": 7600,
+      "y": 1600
+    },
     "FormInstall.dc.html": {
       "h": 900,
       "page": "form",
-      "title": "사이트에 설치 (quiry 설치 코드 + 설문 모듈, 넛지와 공유 창에서 들어옴)",
+      "title": "사이트에 설치 (사이트 고르기 옆 설치 상태 칩, 목록 넛지, 공유 창에서 들어옴. 레일 메뉴 아님)",
       "w": 1440,
       "x": 4560,
       "y": 1600
@@ -1767,7 +1783,7 @@
     "n-module": {
       "page": "form",
       "size": 24,
-      "text": "코어 + 모듈 구조 (2026-12-04)\n- quiry 설치 코드(스텁 + w.js)가 코어다. 문의 위젯과 Quiry 기본 API(open, close, identify, onReady 등)를 담는다.\n- 기능은 따로 불러오는 모듈로 더한다: 설치 코드 아래에 <script src=\"https://quiry.me/m/<이름>.js\" async></script> 한 줄. 첫 모듈은 설문(form.js). 앞으로 나오는 기능도 같은 규칙.\n- 모듈은 코어에 이름 공간을 등록한다: Quiry.form.open(id, { mode, values, onSubmit }), Quiry.form.close(). 모듈이 늦게 와도 되게 코어 스텁 큐가 'form.open' 같은 점 이름 호출을 받아 두었다가 모듈이 등록되면 다시 실행한다.\n- 코드 없이: 아무 요소에 data-quiry-form=\"<설문 id>\" 를 달면 누를 때 모달로 연다.\n- 잘못 넣었을 때: 모듈 없이 Quiry.form 을 부르면 콘솔 경고와 설치 안내 링크. 코어 없이 모듈만 있으면 설치 코드가 먼저 필요하다는 경고. 둘 다 사이트를 멈추지 않는다.\n- 설치 확인: 코어가 불러온 모듈 목록을 함께 보고하고, 콘솔은 사이트별로 마지막으로 본 때를 보여 준다(FormInstall, 공유 창 설치 상태, 목록 넛지).\n- 넛지: 모듈을 아직 못 본 사이트면 설문 목록 위에 안내(닫을 수 있음), 공유 창 '사이트에 넣기'에 설치 상태 두 줄. 레일 '사이트에 설치'에서 언제든 다시 본다.\n- 단독 주소와 QR은 모듈 없이 된다.",
+      "text": "코어 + 모듈 구조 (2026-12-04)\n- quiry 설치 코드(스텁 + w.js)가 코어다. 문의 위젯과 Quiry 기본 API(open, close, identify, onReady 등)를 담는다.\n- 기능은 따로 불러오는 모듈로 더한다: 설치 코드 아래에 <script src=\"https://quiry.me/m/<이름>.js\" async></script> 한 줄. 첫 모듈은 설문(form.js). 앞으로 나오는 기능도 같은 규칙.\n- 모듈은 코어에 이름 공간을 등록한다: Quiry.form.open(id, { mode, values, onSubmit }), Quiry.form.close(). 모듈이 늦게 와도 되게 코어 스텁 큐가 'form.open' 같은 점 이름 호출을 받아 두었다가 모듈이 등록되면 다시 실행한다.\n- 코드 없이: 아무 요소에 data-quiry-form=\"<설문 id>\" 를 달면 누를 때 모달로 연다.\n- 잘못 넣었을 때: 모듈 없이 Quiry.form 을 부르면 콘솔 경고와 설치 안내 링크. 코어 없이 모듈만 있으면 설치 코드가 먼저 필요하다는 경고. 둘 다 사이트를 멈추지 않는다.\n- 설치 확인: 코어가 불러온 모듈 목록을 함께 보고하고, 콘솔은 사이트별로 마지막으로 본 때를 보여 준다(FormInstall, 공유 창 설치 상태, 목록 넛지).\n- 넛지: 모듈을 아직 못 본 사이트면 설문 목록 위에 안내(닫을 수 있음), 공유 창 '사이트에 넣기'에 설치 상태 두 줄. 사이트 단위 하위 화면이라 레일에 두지 않고, 위쪽 사이트 고르기 옆 설치 상태 칩('설문 모듈 필요' / '설치됨')에서 언제든 다시 본다.\n- 단독 주소와 QR은 모듈 없이 된다.",
       "w": 520,
       "x": 14880,
       "y": 0
@@ -2172,6 +2188,8 @@
     "FormListMany.dc.html",
     "FormListArchive.dc.html",
     "FormEdit.dc.html",
+    "FormEditTitle.dc.html",
+    "FormEditTypes.dc.html",
     "FormSettings.dc.html",
     "FormResponses.dc.html",
     "FormResponsesFilter.dc.html",

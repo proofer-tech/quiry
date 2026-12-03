@@ -87,43 +87,58 @@ body{margin:0}
 .hero .deco{position:absolute;inset:0;z-index:1;pointer-events:none}
 
 /* 히어로 그림: 설문 한 장이 받은 문의 대화가 된다 */
-.tile{position:relative;margin-top:80px;height:640px;border-radius:32px;background:var(--c-teal);overflow:hidden}
-.fcard{position:absolute;display:flex;flex-direction:column;gap:14px;padding:28px 28px 24px;border-radius:20px;background:#fff;border:5px solid #fff;box-shadow:var(--sh-shot);font-size:15px}
-.fcard h4{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
-.fcard .d{margin-top:-8px;font-size:14px;color:var(--sub)}
+.tile{position:relative;margin-top:80px;height:712px;border-radius:32px;background:var(--c-teal);overflow:hidden}
+/* 데모 설문 카드: 방문자 설문 시안(FormPopup)과 같은 모양. 사이트 위젯 테마 색(기본 파랑)을 따르고 청록은 'quiry 폼으로 만들었어요' 표시에만 */
+.fcard{--fp:#344FE0;--fph:#0020B6;--fps:#EEF2FF;--finp:#8A90A2;--fdg:#B42318;position:absolute;display:flex;flex-direction:column;gap:16px;padding:32px 28px 18px;border-radius:16px;background:#fff;box-shadow:var(--sh-shot);font-size:14px;line-height:1.5}
+.fcard h4{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.fcard .d{margin-top:-10px;font-size:14.5px;line-height:1.6;color:var(--sub)}
 .fq{display:flex;flex-direction:column;gap:6px}
-.fq>span{font-size:14px}
-.fq>span i{font-style:normal;color:var(--p)}
-.fin{display:flex;align-items:center;height:44px;padding:0 14px;border:1px solid #C9CEDA;border-radius:10px;font-size:15px;color:var(--ink)}
+.fq>span{font-size:13.5px}
+.fq>span i{font-style:normal;color:var(--fdg)}
+.fin{display:flex;align-items:center;height:44px;padding:0 14px;border:1px solid var(--finp);border-radius:8px;background:#fff;font-size:15px;color:var(--ink)}
 .fin.ta{height:84px;align-items:flex-start;padding-top:11px;line-height:1.5}
-.fin.ph{color:#8A90A2}
-.fin.pre{background:var(--ps);border-color:#A3D6DC}
-.fin .tg{margin-left:auto;font-size:12px;color:var(--ph)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips span{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;box-shadow:inset 0 0 0 1px #C9CEDA;font-size:14px}
-.chips span.on{background:var(--p);color:#fff;box-shadow:none}
-.fsend{display:flex;align-items:center;justify-content:center;height:48px;margin-top:4px;border-radius:12px;background:var(--p);color:#fff;font-weight:700}
-.fby{text-align:center;font-size:12px;color:var(--sub)}
+.fin.ph{color:var(--sub)}
+.fin .tg{margin-left:auto;font-size:12px;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px}
+.chips span::before{content:"";width:16px;height:16px;box-sizing:border-box;border:1.5px solid var(--finp);border-radius:50%}
+.chips span.on{border-color:var(--fp);background:var(--fps);color:var(--fph)}
+.chips span.on::before{border:5px solid var(--fp)}
+.fsend{display:flex;align-items:center;justify-content:center;height:48px;border-radius:8px;background:var(--fp);color:#fff;font-size:15px}
+.fby{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:-4px;font-size:12px;color:var(--sub)}
 .fby b{font-weight:700;color:var(--ink)}
+.fby svg{width:13px;height:13px;color:#0E7581}
 
-.ibox{position:absolute;display:flex;flex-direction:column;border-radius:20px;background:#fff;border:5px solid #fff;box-shadow:var(--sh-shot);overflow:hidden;font-size:14.5px}
-.ibox .ih{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #E9EBF2}
-.ibox .ih img{width:34px;height:34px;border-radius:50%;background:var(--c-orange)}
-.ibox .ih b{font-weight:700}
-.ibox .ih small{display:block;font-size:12.5px;color:var(--sub)}
-.ibox .ih .svc{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:var(--qs);color:var(--q);font-size:12.5px}
-.ibox .ib{display:flex;flex-direction:column;gap:12px;padding:18px;background:#F8F8F8}
-.from{display:inline-flex;align-items:center;gap:6px;align-self:center;height:26px;padding:0 12px;border-radius:999px;background:var(--ps);color:var(--ph);font-size:12.5px}
-.from svg{width:13px;height:13px}
-.ans{align-self:flex-start;width:300px;display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:16px 16px 16px 6px;background:#fff;box-shadow:inset 0 0 0 1px #E9EBF2}
-.ans .t{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
-.ans .t svg{width:14px;height:14px;color:var(--p)}
-.ans dl{margin:0;display:grid;grid-template-columns:72px 1fr;gap:4px 10px;font-size:13px}
-.ans dt{color:var(--sub)}
-.ans dd{margin:0}
-.ans .more{font-size:12.5px;color:var(--p)}
-.rep{align-self:flex-end;max-width:280px;padding:12px 14px;border-radius:16px 16px 6px 16px;background:var(--q);color:#fff;line-height:1.5}
-.rep small{display:block;margin-top:4px;font-size:11.5px;opacity:.75}
+/* 받은 문의 대화 그림: quiry.me 받은 문의 시안(ConsoleInboxForm)의 대화 칸과 같은 모양 */
+.ibox{--qp:#344FE0;--qline:#E9EBF2;--qsoft:#F6F7FA;position:absolute;display:flex;flex-direction:column;border-radius:12px;background:#fff;box-shadow:var(--sh-shot);overflow:hidden;font-size:14px;line-height:1.5}
+.ibox .ih{display:flex;align-items:center;gap:8px;min-height:56px;padding:10px 14px 10px 20px;border-bottom:1px solid var(--qline)}
+.ibox .ih h5{margin:0;font-size:17px;font-weight:700;letter-spacing:-.02em}
+.ibox .ih .chip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;background:var(--qsoft);color:var(--sub);font-size:12px}
+.ibox .ih .svc{margin-left:auto;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;background:var(--qs);color:var(--q);font-size:12px}
+.ibox .ib{display:flex;flex-direction:column;gap:14px;padding:18px 20px 20px}
+.ibox .sep{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub)}
+.ibox .sep::before,.ibox .sep::after{content:"";flex:1;height:1px;background:var(--qline)}
+.ibox .msg{display:flex;align-items:flex-end;gap:10px}
+.ibox .msg.me{flex-direction:row-reverse}
+.ibox .msg>img{flex:none;width:28px;height:28px;border-radius:50%;object-fit:cover}
+.ibox .mb{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;max-width:86%}
+.ibox .msg.me .mb{align-items:flex-end}
+.ibox .meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub)}
+.ibox .meta b{font-weight:700;color:var(--ink)}
+.ibox .qbub{padding:10px 14px;border-radius:12px 12px 4px 12px;background:var(--qsoft);font-size:14.5px;line-height:1.6}
+.ibox .note{display:flex;justify-content:flex-end;margin:6px 0 0;font-size:12px;color:var(--sub)}
+.fc{width:100%;border:1px solid var(--qline);border-radius:12px;background:#fff;overflow:hidden}
+.fc-h{display:flex;align-items:center;gap:8px;padding:9px 14px;background:#F0F8F9;border-bottom:1px solid var(--qline);font-size:13px}
+.fc-h svg{width:16px;height:16px;color:#0E7581}
+.fc-h b{font-weight:700}
+.fc dl{margin:0;padding:4px 14px 6px;display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:12px}
+.fc dt,.fc dd{margin:0;padding:6px 0;border-top:1px solid var(--qline);font-size:13.5px;line-height:1.55}
+.fc dt:first-of-type,.fc dt:first-of-type+dd{border-top:0}
+.fc dt{color:var(--sub)}
+.fc dd{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-f{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;border-top:1px solid var(--qline);font-size:12.5px;color:var(--sub)}
+.fc-f a{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:1px solid var(--qline);border-radius:8px;color:#0B5860;font-size:13px}
+.fc-f a svg{width:12px;height:12px}
 
 /* 섹션 머리 */
 .sec{padding:152px 0}
@@ -253,17 +268,17 @@ body{margin:0}
 .hero .deco>*{pointer-events:auto}
 /* 히어로 데모: 답변 → 제출 → 대화 */
 .fin{transition:border-color .2s,box-shadow .2s}
-.fin.typing-now{border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.fin.typing-now{border-color:var(--fp);box-shadow:0 0 0 1px var(--fp)}
 .fin.typing-now::after{content:"";width:1.5px;height:1.1em;margin-left:1px;background:var(--ink);animation:fcaret .8s steps(1) infinite}
 .fin.ta.typing-now::after{display:inline-block;vertical-align:-2px}
 @keyframes fcaret{50%{opacity:0}}
 .chips span{transition:background .2s,color .2s,box-shadow .2s}
 .fsend{transition:transform .15s var(--ease-out),background .2s}
-.fsend.press{transform:scale(.97);background:var(--ph)}
-.fsend.sent{background:var(--ph)}
+.fsend.press{transform:scale(.97);background:var(--fph)}
+.fsend.sent{background:var(--fph)}
 .fsend.sent::before{content:"";width:14px;height:8px;margin:-4px 8px 0 0;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg)}
 .dm-line path{stroke-dasharray:180;stroke-dashoffset:0}
-.ibox .typing{display:none;align-self:flex-start;gap:5px;padding:12px 14px;border-radius:16px 16px 16px 6px;background:#fff;box-shadow:inset 0 0 0 1px #E9EBF2}
+.ibox .typing{display:none;align-self:flex-end;gap:5px;padding:13px 14px;border-radius:12px 12px 4px 12px;background:var(--qsoft)}
 .ibox .typing span{width:7px;height:7px;border-radius:50%;background:var(--sub);animation:qdot 1s infinite var(--ease-io)}
 .ibox .typing span:nth-child(2){animation-delay:.15s}.ibox .typing span:nth-child(3){animation-delay:.3s}
 @keyframes qdot{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
@@ -307,7 +322,7 @@ body{margin:0}
 .fl-pre.wait .v{color:transparent}
 .fl-pre.wait .tg{opacity:0;transform:scale(.6)}
 .fl-pre.glow{animation:flglow 1.2s var(--ease-out)}
-@keyframes flglow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--p) 50%,transparent)}100%{box-shadow:0 0 0 12px color-mix(in srgb,var(--p) 0%,transparent)}}
+@keyframes flglow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--fp) 50%,transparent)}100%{box-shadow:0 0 0 12px color-mix(in srgb,var(--fp) 0%,transparent)}}
 .code .copy{transition:background .15s}
 .code .copy.done{background:var(--c-teal)}
 .fill .kick{display:inline-flex;align-items:center;gap:8px;margin-bottom:20px;padding:6px 14px;border-radius:999px;background:var(--ink);color:#fff;font-size:15px;font-weight:700;letter-spacing:-.01em}
@@ -378,16 +393,18 @@ body{margin:0}
           <label class="fq"><span>이메일 <i>*</i></span><span class="fin pre dm-pre">seoyeon@hanbit.kr<span class="tg">사이트가 채움</span></span></label>
           <div class="fq"><span>필요한 일</span><div class="chips"><span class="on dm-pick">채용 대행</span><span>평판 조회</span><span>기타</span></div></div>
           <label class="fq"><span>상황을 알려 주세요</span><span class="fin ta" data-type="개발자 2명, 12월 둘째 주부터 시작하고 싶어요.">개발자 2명, 12월 둘째 주부터 시작하고 싶어요.</span></label>
-          <span class="fsend dm-send">제출</span>
+          <span class="fsend dm-send">보내기</span>
+          <span class="fby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span><b>quiry</b> 폼으로 만들었어요</span></span>
         </div>
-        <svg class="dm-line" style="position:absolute;left:520px;top:300px;width:140px;height:80px;overflow:visible" viewBox="0 0 140 80" aria-hidden="true"><path d="M0 60 C50 70 80 10 136 16" fill="none" stroke="#0E7581" stroke-width="4" stroke-linecap="round"></path><circle cx="136" cy="16" r="7" fill="#0E7581"></circle></svg>
-        <div class="ibox dm-box" style="left:668px;top:120px;width:500px">
-          <div class="ih"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""><span><b>김서연</b><small>seoyeon@hanbit.kr · 방금</small></span><span class="svc">quiry.me 받은 문의</span></div>
+        <svg class="dm-line" style="position:absolute;left:520px;top:318px;width:140px;height:80px;overflow:visible" viewBox="0 0 140 80" aria-hidden="true"><path d="M0 60 C50 70 80 10 136 16" fill="none" stroke="#0E7581" stroke-width="4" stroke-linecap="round"></path><circle cx="136" cy="16" r="7" fill="#0E7581"></circle></svg>
+        <div class="ibox dm-box" style="left:668px;top:110px;width:500px">
+          <div class="ih"><h5>김서연</h5><span class="svc">quiry.me 받은 문의</span></div>
           <div class="ib">
-            <span class="from"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"></rect><path d="M8 8h8M8 12h8M8 16h4"></path></svg>설문 '견적 요청'으로 시작</span>
-            <div class="ans"><span class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"></rect><path d="M8 8h8M8 12h8M8 16h4"></path></svg>견적 요청</span><dl><dt>필요한 일</dt><dd>채용 대행</dd><dt>상황</dt><dd>개발자 2명, 12월 둘째 주부터…</dd></dl><a class="more" href="FormResponses.dc.html">응답 전체 보기</a></div>
+            <span class="sep from">오늘</span>
+            <div class="msg ans"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt="" style="background:#FCE7A1"><div class="mb"><div class="meta"><b>김서연</b><span>오후 1:52 · hanbit.kr</span></div>
+              <section class="fc" aria-label="제출한 설문, 견적 요청"><header class="fc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span><b>견적 요청</b> 설문으로 문의</span></header><dl><dt>이름</dt><dd>김서연</dd><dt>이메일</dt><dd>seoyeon@hanbit.kr</dd><dt>필요한 일</dt><dd>채용 대행</dd><dt>상황</dt><dd>개발자 2명, 12월 둘째 주부터 시작하고 싶어요.</dd></dl><footer class="fc-f"><span>질문 4개 중 4개</span><a href="FormResponses.dc.html">응답 전체 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></footer></section></div></div>
             <div class="typing" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div class="rep">남겨 주신 내용으로 견적을 정리해 내일 오전까지 메일로 보내 드릴게요.<small>이지원 · 오후 2:14 · 이메일로 알림 보냄</small></div>
+            <div class="rep"><div class="msg me"><div class="mb"><div class="meta"><b>이지원</b><span>오후 2:14</span></div><div class="qbub">남겨 주신 내용으로 견적을 정리해 내일 오전까지 메일로 보내 드릴게요.</div></div></div><p class="note">고객에게 이메일 알림 보냄 · 오후 2:14</p></div>
           </div>
         </div>
         <button type="button" class="replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>다시 보기</button>
@@ -411,13 +428,13 @@ body{margin:0}
             <p>질문마다 페이지를 넘기지 않습니다. 이름부터 긴 글까지 한눈에 보이고, 휴대폰에서도 그대로입니다.</p>
           </div>
           <div class="pic" style="--bg:var(--c-yellow)">
-            <div class="fcard" style="left:150px;top:44px;width:340px;transform:scale(.96)">
+            <div class="fcard" style="left:150px;top:8px;width:340px;transform:scale(.92)">
               <h4>다목적 문의</h4>
               <label class="fq"><span>이름 <i>*</i></span><span class="fin ph">홍길동</span></label>
               <label class="fq"><span>이메일 <i>*</i></span><span class="fin ph">name@company.com</span></label>
               <label class="fq"><span>문의 내용</span><span class="fin ta ph">궁금한 점이나 상황을 적어 주세요</span></label>
-              <span class="fsend">제출</span>
-              <span class="fby">Powered by <b>quiry</b></span>
+              <span class="fsend">보내기</span>
+              <span class="fby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span><b>quiry</b> 폼으로 만들었어요</span></span>
             </div>
             <span class="stk" style="--bg:var(--c-sky);--r:-8deg;left:36px;top:32px" aria-hidden="true"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>
           </div>
@@ -431,11 +448,12 @@ body{margin:0}
           </div>
           <div class="pic" style="--bg:var(--c-pink)">
             <div class="ibox" style="left:90px;top:56px;width:460px">
-              <div class="ih"><img src="/_blob/7d34f2057c987af8e6512f58ca7e3a02" alt="" style="background:var(--c-pink)"><span><b>박도윤</b><small>doyoon@park.studio · 3분 전</small></span><span class="svc">받은 문의</span></div>
+              <div class="ih"><h5>박도윤</h5><span class="chip">이메일 인증 안 됨</span></div>
               <div class="ib">
-                <span class="from"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"></rect><path d="M8 8h8M8 12h8M8 16h4"></path></svg>설문 '다목적 문의'로 시작</span>
-                <div class="ans"><span class="t">다목적 문의</span><dl><dt>회사명</dt><dd>박스튜디오</dd><dt>문의 내용</dt><dd>세금계산서 발행 되나요?</dd></dl></div>
-                <div class="rep">네, 결제하시면 바로 발행해 드려요.<small>이지원 · 이메일로 알림 보냄</small></div>
+                <span class="sep from">오늘</span>
+                <div class="msg ans"><img src="/_blob/7d34f2057c987af8e6512f58ca7e3a02" alt="" style="background:var(--c-pink)"><div class="mb"><div class="meta"><b>박도윤</b><span>오전 10:12 · proofer.tech</span></div>
+                  <section class="fc" aria-label="제출한 설문, 다목적 문의"><header class="fc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span><b>다목적 문의</b> 설문으로 문의</span></header><dl><dt>회사명</dt><dd>박스튜디오</dd><dt>문의 내용</dt><dd>세금계산서 발행 되나요?</dd></dl><footer class="fc-f"><span>질문 5개 중 2개</span><a href="FormResponses.dc.html">응답 전체 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></footer></section></div></div>
+                <div class="rep"><div class="msg me"><div class="mb"><div class="meta"><b>이지원</b><span>오전 10:15</span></div><div class="qbub">네, 결제하시면 바로 발행해 드려요.</div></div></div><p class="note">고객에게 이메일 알림 보냄 · 오전 10:15</p></div>
               </div>
             </div>
             <span class="stk" style="--bg:var(--c-orange);--r:9deg;right:36px;top:32px" aria-hidden="true"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></span>
@@ -520,7 +538,8 @@ body{margin:0}
           <label class="fq"><span>이름 <i>*</i></span><span class="fin">김서연</span></label>
           <label class="fq"><span>이메일 <i>*</i></span><span class="fin pre fl-pre"><span class="v">seoyeon@hanbit.kr</span><span class="tg">사이트가 채움</span></span></label>
           <label class="fq"><span>궁금한 점</span><span class="fin ta ph">무엇이든 남겨 주세요</span></label>
-          <span class="fsend">제출</span>
+          <span class="fsend">보내기</span>
+          <span class="fby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span><b>quiry</b> 폼으로 만들었어요</span></span>
         </div>
       </div>
     </div>
@@ -692,7 +711,7 @@ class Component extends DCLogic {
       const reset = () => {
         typed.forEach((el) => { el.textContent = ''; el.classList.remove('typing-now'); });
         if (pick) pick.classList.remove('on');
-        if (send) { send.classList.remove('sent', 'press'); send.textContent = '제출'; }
+        if (send) { send.classList.remove('sent', 'press'); send.textContent = '보내기'; }
         if (line) line.style.strokeDashoffset = '180';
         if (dot) dot.style.opacity = '0';
         if (box) { box.style.opacity = '0'; box.style.transform = 'translateY(16px)'; }
@@ -716,7 +735,7 @@ class Component extends DCLogic {
         await wait(300, id);
         if (typed[1]) await type(typed[1], typed[1].dataset.type, 38, id);
         await wait(250, id);
-        if (send) { send.classList.add('press'); await wait(160, id); send.classList.remove('press'); send.classList.add('sent'); send.textContent = '제출했어요'; }
+        if (send) { send.classList.add('press'); await wait(160, id); send.classList.remove('press'); send.classList.add('sent'); send.textContent = '보냈어요'; }
         await wait(200, id);
         if (line) anim(line, [{ strokeDashoffset: 180 }, { strokeDashoffset: 0 }], { duration: 620, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
         await wait(560, id);
