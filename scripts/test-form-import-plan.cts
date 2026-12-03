@@ -107,6 +107,12 @@ const srv = createServer((req, res) => {
   const sk = imp.skipsCsv(plan, "ko");
   assert.ok(sk.includes("건너뛴 이유") && sk.includes("not-mail") && sk.includes("2026-13-45"), "건너뛴 줄 CSV");
 
+  // 2-1) 맞춘 열과 첫 응답: foo 는 질문에 없어 건너뛰고, 첫 응답은 첫 성공 줄(철수)이며 이름 질문은 답 목록에서 뺀다
+  const fc = plan.summary.form_cols, fr = plan.summary.first_resp;
+  assert.deepEqual(fc, { mapped: ["이름", "이메일", "휴대폰", "만족도", "관심사", "메모"], unmapped: ["foo"], time: true });
+  assert.equal(fr.at, "11월 20일 10:00"); assert.equal(fr.name, "철수");
+  assert.deepEqual(fr.answers.map((a: { label: string; value: string }) => `${a.label}=${a.value}`), ["이메일=a@example.com", "휴대폰=010-1111-2222", "만족도=좋음", "관심사=x, y", "메모=안녕"]);
+
   // 3) 영어 머리글(키, 순서 뒤섞임)도 받는다
   const en2 = await imp.buildFormPlan("w", FORM, "email,Submitted at,name\r\nz@example.com,2026-11-20 10:00,Zed\r\n", "en", "", "Asia/Seoul");
   assert.equal(en2.summary.responses, 1);

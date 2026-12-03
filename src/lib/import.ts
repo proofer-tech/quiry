@@ -24,7 +24,7 @@ export type Op =
   | { t: "conv"; contact: string; status: "open" | "closed"; msgs: { s: "contact" | "operator"; k: "message" | "note"; a: string | null; b: string; at: string }[] };
 export type Skip = { row: number; reason: string; cells: string[] };
 export type FirstConv = { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] };
-export type Summary = { first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number };
+export type Summary = { first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] } };
 export type Plan = { v: 1; kind: ImportKind; form_id?: string; file_name: string; header: string[]; skips: Skip[]; chunks: Op[][]; summary: Summary };
 export type PlanFail = { error: "empty" | "missingColumn" | "tooManyRows" | "tooLarge"; message: string };
 
@@ -347,6 +347,9 @@ export async function buildFormPlan(ws: string, formId: string, text: string, L:
     const k = byHead.get(nrm(h));
     if (k && !cols.has(k)) cols.set(k, i);
   });
+  const mappedQs = qs.filter((q) => cols.has(q.key));
+  const mappedIdx = new Set([...cols.values(), ...(timeCol >= 0 ? [timeCol] : [])]);
+  const unmapped = all[hi].map((h, i) => ({ h: h.trim(), i })).filter(({ h, i }) => h && !mappedIdx.has(i)).map(({ h }) => h);
   const missing = qs.filter((q) => q.required && !q.hidden && !cols.has(q.key)).map(qName);
   if (!cols.size || missing.length) return fail("missingColumn", (cols.size ? missing : [t(L, "import.form.submittedAt"), ...qs.map(qName)]).slice(0, 6).join(", "));
   const body = all.slice(hi + 1).map((c, i) => ({ c, row: i + 2 })).filter(({ c }) => c.some((x) => x.trim()) && !["ko", "en"].some((l) => (c.find((x) => x.trim()) ?? "").trim().startsWith(t(l as Locale, "import.sample.prefix"))));
@@ -399,7 +402,10 @@ export async function buildFormPlan(ws: string, formId: string, text: string, L:
   if (cur.length) chunks.push(cur);
   const created = [...units.keys()].filter((r) => r?.op).length;
   skips.sort((a, b) => a.row - b.row);
-  const summary: Summary = { kind: "form_responses", rows: body.length, new: ok.length, updated: 0, skipped: skips.length, locked: await lockedOf(ws, created), conversations: 0, messages: 0, contacts_created: created, responses: ok.length };
+  const f0 = ok[0];
+  const atLabel = f0 && new Intl.DateTimeFormat("ko-KR", { timeZone: tz, month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(f0.at));
+  const first_resp = f0 && { at: atLabel!, name: f0.name, answers: mappedQs.filter((q) => q.kind !== "name" && f0.answers[q.key] !== undefined).map((q) => ({ label: qName(q), value: [f0.answers[q.key]].flat().join(", ").slice(0, 200) })) };
+  const summary: Summary = { form_cols: { mapped: mappedQs.map(qName), unmapped, time: timeCol >= 0 }, first_resp, kind: "form_responses", rows: body.length, new: ok.length, updated: 0, skipped: skips.length, locked: await lockedOf(ws, created), conversations: 0, messages: 0, contacts_created: created, responses: ok.length };
   return { v: 1, kind: "form_responses", form_id: formId, file_name: fileName, header: all[hi], skips, chunks, summary };
 }
 

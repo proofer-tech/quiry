@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 // 응답 가져오기 3단계(시안 FormResponsesImport, FormResponsesImportPreview): 템플릿과 올리기 -> 미리 보기 -> 반영.
 // 서버는 /api/console/[ws]/import(kind=form_responses)의 preview, apply, cancel, undo 를 쓴다.
 type Q = { key: string; label: string; kind: string; hidden: boolean };
-type Summary = { rows: number; contacts_created: number; skipped: number; responses?: number };
+type Summary = { rows: number; contacts_created: number; skipped: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] } };
 type Preview = { token: string; file_name: string; summary: Summary; chunks: number; skips: { row: number; reason: string }[] };
 
 const ERR: Record<string, string> = {
@@ -116,6 +116,19 @@ export default function ImportFlow({ ws, formId, title, questions }: { ws: strin
               <div><b>{Math.max(0, n - s.contacts_created)}</b><span>이어진 고객</span></div>
               <div className={s.skipped ? "warn" : undefined}><b>{s.skipped}</b><span>건너뛸 줄</span></div>
             </div>
+            {s.form_cols && (
+              <div className="ip-map" aria-label="맞춘 열">
+                {s.form_cols.time && <span className="chip ok">제출 시각</span>}
+                {s.form_cols.mapped.map((m) => <span key={m} className="chip ok">{m}</span>)}
+                {s.form_cols.unmapped.map((u) => <span key={u} className="chip">{u} · 질문에 없어 건너뜀</span>)}
+              </div>
+            )}
+            {s.first_resp && (
+              <div className="ip-resp">
+                <div className="ip-conv-h"><b>첫 응답 미리 보기</b><span>{s.first_resp.at}{s.first_resp.name ? ` · ${s.first_resp.name}` : ""}</span></div>
+                <dl>{s.first_resp.answers.map((a) => <><dt key={`t${a.label}`}>{a.label}</dt><dd key={`d${a.label}`}>{a.value}</dd></>)}</dl>
+              </div>
+            )}
             {s.skipped > 0 && (
               <>
                 <table className="ip-err">
