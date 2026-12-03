@@ -129,7 +129,7 @@ python3 design/snapshot/stamp.py --check
 | SettingsMembers | 설정 권한 그룹(적용할 사이트, 사이트 권한과 워크스페이스 권한, 묶음별 모두 선택). 사이트 권한에 설문 4개(form.read, form.manage, form.response.read, form.delete), 전체 32개 | settings/groups/page.tsx | /console/:ws/settings/groups |
 | SettingsTokens | 설정 API 토큰 | settings/tokens/page.tsx, TokenCreate.tsx | /console/:ws/settings/tokens |
 | SettingsTokensEdit | 설정 API 토큰 수정 창(이름, 권한). 권한에 설문 줄 | settings/tokens/page.tsx, TokenCreate.tsx | /console/:ws/settings/tokens |
-| SettingsWebhook | 설정 사이트 > 알림 > 웹훅 추가와 편집(직접 설정) | settings/notifications/webhooks/ 를 사이트 아래로 | /console/:ws/settings/sites/:site/notifications/webhooks/new, /:id |
+| SettingsWebhook | 설정 사이트 > 알림 > 웹훅 추가와 편집(직접 설정). 보낼 때에 '설문 변경'(form.*, 기본 꺼짐), 변수 {{started_via}} {{form.id}} {{form.name}} | settings/notifications/webhooks/ 를 사이트 아래로 | /console/:ws/settings/sites/:site/notifications/webhooks/new, /:id |
 | SettingsWebhookPreset | 설정 웹훅 프리셋 선택 상태(Slack) | 같은 화면 | 같은 주소 |
 | Emails | 이메일 4종(고객 답변 알림, 멤버 새 문의, 고객 확인 코드, 멤버 초대) | lib/mail.ts, notify/adapters/email.ts, lib/widget.ts, settings/members/page.tsx | 메일 |
 | Sms | 문자 2종(고객 답변 알림, 고객 확인 코드) | notify/adapters/sms.ts | 문자 |
