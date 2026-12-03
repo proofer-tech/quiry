@@ -12,6 +12,7 @@ import { Popover } from "@/components/console/Popover";
 import Icon from "@/components/console/Icon";
 import { archiveForm, createForm, unarchiveForm } from "./actions";
 import FormTools from "./FormTools";
+import ImportButton from "./ImportButton";
 import NewButton from "./NewButton";
 import PerPage from "./PerPage";
 import RowMenu from "./RowMenu";
@@ -70,7 +71,7 @@ export default async function FormListView({ params, searchParams, kind }: { par
           ) : (
             <div><Link className="qf-back" href={`${base}/${site.key}`}><Icon name="left" />설문</Link><h1>보관함</h1><p className="qf-sub">응답을 받지 않는 설문이에요. 받은 응답과 대화는 그대로 볼 수 있어요.</p></div>
           )}
-          {kind === "list" && manage && <NewButton action={createForm.bind(null, ctx.workspace.slug, site.key)} blocked={blocked} tip="Free는 설문 1개까지예요" />}
+          {kind === "list" && manage && <div className="qf-actions"><ImportButton ws={ctx.workspace.slug} siteId={site.id} sites={sites.map((s) => ({ id: s.id, name: s.name, domain: s.domain ?? "" }))} blocked={blocked} tip="Free는 설문 1개까지예요" /><NewButton action={createForm.bind(null, ctx.workspace.slug, site.key)} blocked={blocked} tip="Free는 설문 1개까지예요" /></div>}
         </header>
         {nudge && <ModuleNudge siteKey={site.key} href={`${base}/${site.key}/install`} title={t(ctx.locale, "form.list.nudge", { site: site.domain || site.name })} body={t(ctx.locale, "form.list.nudgeBody")} go={t(ctx.locale, "form.list.nudgeGo")} close={t(ctx.locale, "form.list.nudgeClose")} />}
         {err === "limit" && <div className="qf-note warn" role="alert"><Icon name="info" /><span>Free는 설문 1개까지 만들 수 있어요.</span></div>}
