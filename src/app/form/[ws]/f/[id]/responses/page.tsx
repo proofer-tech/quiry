@@ -89,6 +89,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <label className="qf-srch"><Icon name="search" /><span className="sr-only">응답 검색</span><input name="q" defaultValue={one("q")} placeholder="답변 전체에서 검색" /></label>
           <input type="hidden" name="per" value={per} />
           {[...filterParams(flt)].map(([k, v], i) => <input key={i} type="hidden" name={k} value={v} />)}
+          <a className="qf-pb" href={`${here}/csv?${new URLSearchParams([...(one("q") ? [["q", one("q")]] : []), ...filterParams(flt)])}`} download>CSV 내려받기</a>
           <FilterBar questions={questions.map((k) => ({ key: k.key, label: k.label, kind: k.kind, hidden: k.hidden, options: k.options ?? [] }))} rows={frows} today={today} />
         </form>
         <div className="qr-tw">
