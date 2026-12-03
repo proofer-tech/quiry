@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import FamilySection from "@/components/FamilySection";
 import SiteFooter from "@/components/SiteFooter";
 import { shareMeta } from "@/lib/seo";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
@@ -24,6 +25,7 @@ export default function FormLanding() {
     <div className="fl" lang="ko">
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <div dangerouslySetInnerHTML={{ __html: FORM_LANDING_HTML }} />
+      <FamilySection current="form" />
       <SiteFooter L="ko" />
       <FormLandingTabs />
     </div>
