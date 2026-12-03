@@ -104,6 +104,8 @@ export default async function ConsoleLayout({ children, params }: { children: Re
         <NavLink href={`${base}/inbox`} label={t(L, "console.inbox.title")} icon="inbox" unread={unread} locale={L} />
         <NavLink href={`${base}/contacts`} label={t(L, "console.contacts.title")} icon="contacts" locale={L} />
         <div className="q-rail-spacer" />
+        {/* quiry 폼 바로가기(시안 CmpConsoleRail). 767 이하 아래 탭에는 넣지 않는다(.q-rail-doc) */}
+        <a className="q-rail-item q-rail-doc q-rail-form" href={`https://form.quiry.me/${ctx.workspace.slug}`} title={t(L, "console.shell.toFormTip")} aria-label={t(L, "console.shell.toForm")}><Icon name="file" /></a>
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
         {/* 매뉴얼(/docs)은 새 탭으로 연다. 767 이하 아래 탭에는 넣지 않는다 */}
         <a className="q-rail-item q-rail-doc" href={L === "en" ? "/en/docs" : "/docs"} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>

@@ -3163,6 +3163,8 @@ export const ko: Record<string, string> = {
   "settings.legal.snipNote": "이전 시기와 방법, 보유 기간까지 담긴 전체 문구는 복사하면 함께 들어가요.",
   // src/components/manual/ManualPage.tsx | 매뉴얼(/docs)
   "console.shell.manual": "매뉴얼",
+  "console.shell.toFormTip": "quiry 폼",
+  "console.shell.toForm": "quiry 폼으로 가기",
   "form.rail.label": "quiry 폼 메뉴",
   "form.rail.surveys": "설문",
   "form.rail.logo": "{workspace}, 설문 목록",
@@ -5851,6 +5853,8 @@ export const en: Record<string, string> = {
   "settings.legal.rowResendPurpose": "Sending email",
   "settings.legal.snipNote": "Copying includes the full text with transfer timing, method and retention period.",
   "console.shell.manual": "Manual",
+  "console.shell.toFormTip": "quiry Form",
+  "console.shell.toForm": "Go to quiry Form",
   "form.rail.label": "quiry Form menu",
   "form.rail.surveys": "Surveys",
   "form.rail.logo": "{workspace}, survey list",
