@@ -1,6 +1,5 @@
-import { ConsolePlace } from "../../place";
+import FormListView from "../../FormListView";
 export const dynamic = "force-dynamic";
-export default async function Page({ params }: { params: Promise<{ ws: string; site: string }> }) {
-  const { ws, site } = await params;
-  return ConsolePlace(`/${encodeURIComponent(ws)}/${encodeURIComponent(site)}`, "설문 목록");
+export default function Page(p: { params: Promise<{ ws: string; site: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return <FormListView {...p} kind="list" />;
 }

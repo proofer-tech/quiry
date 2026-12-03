@@ -1,0 +1,95 @@
+import "server-only";
+import { db, must, rpc } from "./db";
+import { contactFields } from "./contact-fields";
+import type { ConsoleCtx } from "./console-auth";
+import { accountSiteIds } from "./site-scope";
+
+// quiry 폼 목록 화면 데이터. 설문은 사이트(widgets)에 속하고, 기본 설문(위젯 연락처 받기)은 DB 에 없이 위젯 설정에서 만든다.
+// ponytail: 사이트의 설문을 모두 읽어 메모리에서 검색, 정렬, 쪽 나누기를 한다. 설문이 수천 개가 되면 DB 쪽으로 옮긴다.
+
+export const FREE_FORM_LIMIT = 1;
+const READ_KEYS = ["conversation.read.all", "conversation.read.assigned", "conversation.reply", "site.manage"];
+
+export type FormSite = { id: string; key: string; name: string; domain: string | null; contact_required: unknown; notify_contact: unknown };
+export type FormItem = {
+  id: string; title: string; status: "open" | "closed" | "locked" | "archived"; created_at: string;
+  archived_at: string | null; archived_by_name: string | null; done_message: string; n: number; last_at: string | null; questions: number; first_label: string | null;
+};
+
+// 이 계정이 볼 수 있는 사이트들(이름 순서는 만든 순서)
+export async function formSites(ctx: ConsoleCtx): Promise<FormSite[]> {
+  const ids = await accountSiteIds(ctx, READ_KEYS);
+  if (!ids.length) return [];
+  const rows = must(await db().from("widgets").select("id,key,name,display_name,favicon_origin,allowed_origins,contact_required,notify_contact").eq("workspace_id", ctx.workspace.id).in("id", ids).order("created_at")) as
+    { id: string; key: string; name: string | null; display_name: string | null; favicon_origin: string | null; allowed_origins: string[] | null; contact_required: unknown; notify_contact: unknown }[];
+  return rows.map((w) => ({ id: w.id, key: w.key, name: w.display_name || w.name || w.key, domain: hostOf(w.favicon_origin ?? w.allowed_origins?.[0] ?? null), contact_required: w.contact_required, notify_contact: w.notify_contact }));
+}
+function hostOf(u: string | null) { try { return u ? new URL(u).host : null; } catch { return u; } }
+
+// 기본 설문의 질문: 위젯 연락처 받기 설정(이름, 이메일, 휴대폰, 필수 여부)에서 만든다
+export function defaultQuestions(site: FormSite) {
+  const ch = (site.notify_contact as { channels?: string[] } | null)?.channels;
+  const f = contactFields(site.contact_required, ch);
+  const label = { name: "이름", email: "이메일", phone: "휴대폰" } as const;
+  return (Object.keys(label) as (keyof typeof label)[]).map((k) => ({ key: k, label: label[k], required: f[k].required }));
+}
+
+export async function loadSiteForms(ctx: ConsoleCtx, site: FormSite): Promise<FormItem[]> {
+  const forms = must(await db().from("forms").select("id,title,status,created_at,archived_at,archived_by,done_message").eq("workspace_id", ctx.workspace.id).eq("widget_id", site.id)) as
+    { id: string; title: string; status: FormItem["status"]; created_at: string; archived_at: string | null; archived_by: string | null; done_message: string }[];
+  if (!forms.length) return [];
+  const ids = forms.map((f) => f.id);
+  const stats = await rpc<{ form_id: string; n: number; last_at: string | null }[]>("form_response_stats", { p_widget: site.id });
+  const st = new Map(stats.map((s) => [s.form_id, s]));
+  const qs = must(await db().from("form_questions").select("form_id,label,position").in("form_id", ids).order("position")) as { form_id: string; label: string }[];
+  const qn = new Map<string, { n: number; first: string | null }>();
+  for (const q of qs) { const c = qn.get(q.form_id) ?? { n: 0, first: null }; c.n++; c.first ??= q.label; qn.set(q.form_id, c); }
+  const by = [...new Set(forms.map((f) => f.archived_by).filter(Boolean))] as string[];
+  const names = new Map<string, string>();
+  if (by.length) for (const a of must(await db().from("accounts").select("id,name,email").in("id", by)) as { id: string; name: string | null; email: string }[]) names.set(a.id, a.name || a.email);
+  return forms.map((f) => ({
+    id: f.id, title: f.title, status: f.status, created_at: f.created_at, archived_at: f.archived_at, archived_by_name: f.archived_by ? names.get(f.archived_by) ?? null : null, done_message: f.done_message,
+    n: Number(st.get(f.id)?.n ?? 0), last_at: st.get(f.id)?.last_at ?? null, questions: qn.get(f.id)?.n ?? 0, first_label: qn.get(f.id)?.first ?? null,
+  }));
+}
+
+export type ListQuery = { q: string; status: string; sort: string; page: number; per: number };
+export const PER_OPTIONS = [20, 50, 100];
+export const SORTS = { list: ["recent", "created", "name", "count"], archive: ["archived", "name", "count"] };
+
+export function parseQuery(sp: Record<string, string | string[] | undefined>, kind: "list" | "archive"): ListQuery {
+  const one = (k: string) => { const v = sp[k]; return (Array.isArray(v) ? v[0] : v) ?? ""; };
+  const per = Number(one("per"));
+  const sort = one("sort");
+  return {
+    q: one("q").trim().slice(0, 100), status: ["open", "closed", "locked"].includes(one("status")) ? one("status") : "",
+    sort: SORTS[kind].includes(sort) ? sort : SORTS[kind][0], page: Math.max(1, Math.floor(Number(one("page"))) || 1), per: PER_OPTIONS.includes(per) ? per : 20,
+  };
+}
+
+// 검색, 상태, 정렬을 적용하고 쪽으로 자른다
+export function applyQuery(items: FormItem[], q: ListQuery) {
+  const needle = q.q.toLowerCase();
+  let r = items.filter((f) => (!needle || f.title.toLowerCase().includes(needle)) && (!q.status || f.status === q.status));
+  const time = (s: string | null) => (s ? Date.parse(s) : 0);
+  const cmp: Record<string, (a: FormItem, b: FormItem) => number> = {
+    recent: (a, b) => time(b.last_at ?? b.created_at) - time(a.last_at ?? a.created_at),
+    created: (a, b) => time(b.created_at) - time(a.created_at),
+    archived: (a, b) => time(b.archived_at) - time(a.archived_at),
+    name: (a, b) => a.title.localeCompare(b.title, "ko"),
+    count: (a, b) => b.n - a.n,
+  };
+  r = [...r].sort(cmp[q.sort]);
+  const total = r.length, pages = Math.max(1, Math.ceil(total / q.per)), page = Math.min(q.page, pages);
+  return { total, pages, page, rows: r.slice((page - 1) * q.per, page * q.per) };
+}
+
+// 오늘 오후 2:20, 어제, 11월 18일(작년이면 연도 포함). 시각은 한국 시간
+export function whenKo(iso: string, now = new Date()) {
+  const kst = (d: Date) => new Date(d.getTime() + 9 * 3_600_000);
+  const d = kst(new Date(iso)), n = kst(now);
+  const day = (x: Date) => Math.floor(x.getTime() / 86_400_000);
+  if (day(d) === day(n)) { const h = d.getUTCHours(); return `오늘 ${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")}`; }
+  if (day(d) === day(n) - 1) return "어제";
+  return `${d.getUTCFullYear() === n.getUTCFullYear() ? "" : `${d.getUTCFullYear()}년 `}${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
+}
