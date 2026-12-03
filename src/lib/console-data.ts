@@ -262,7 +262,7 @@ export async function conversationDetail(ctx: ConsoleCtx, id: string) {
 
 // 설문으로 시작한 대화의 카드: 미리 보기는 질문 4개까지, 전체는 form 호스트 응답 화면으로 간다.
 export const FORM_CARD_MAX = 4;
-async function formCardOf(ctx: ConsoleCtx, c: { id: string; form_id?: string | null }) {
+async function formCardOf(ctx: ConsoleCtx, c: { id: string; form_id?: string | null; widget_id?: string | null }) {
   if (!c.form_id) return null;
   const [form, qs, res] = await Promise.all([
     db().from("forms").select("id,title").eq("id", c.form_id).eq("workspace_id", ctx.workspace.id).maybeSingle(),
@@ -271,6 +271,7 @@ async function formCardOf(ctx: ConsoleCtx, c: { id: string; form_id?: string | n
   ]);
   const f = must(form) as { id: string; title: string } | null;
   if (!f) return null;
+  if (!(await canSite(ctx, "form.response.read", (c as { widget_id?: string | null }).widget_id ?? null))) return null; // 응답 내용은 응답 보기 권한이 있어야 보인다
   const questions = must(qs) as { key: string; label: string; hidden: boolean; kind: string }[];
   const resp = must(res) as { answers: Record<string, unknown>; contact_verified: boolean | null; created_at: string } | null;
   const answers = (resp?.answers ?? {}) as Record<string, unknown>;

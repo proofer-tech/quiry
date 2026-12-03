@@ -7,3 +7,5 @@ trap '"$B"/pg_ctl -D "$D" -m immediate stop >/dev/null 2>&1; rm -rf "$D"' EXIT
 "$B"/initdb -D "$D" -U postgres >/dev/null
 "$B"/pg_ctl -D "$D" -o "-p $P -k $D" -l "$D/log" -w start >/dev/null
 "$B"/psql -h "$D" -p "$P" -U postgres -q -f scripts/test-form-submit.sql postgres
+"$B"/psql -h "$D" -p "$P" -U postgres -q -c "create database fp" postgres
+"$B"/psql -h "$D" -p "$P" -U postgres -q -f scripts/test-form-perms.sql fp

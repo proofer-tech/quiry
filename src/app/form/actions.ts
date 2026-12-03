@@ -6,13 +6,13 @@ import { assertCanSite } from "@/lib/site-scope";
 import { db, must } from "@/lib/db";
 import { formSites } from "@/lib/forms-data";
 
-// 설문 쓰기. 로그인과 워크스페이스 멤버, 사이트 관리 권한은 서버가 다시 확인한다(화면에서 막는 것은 안내일 뿐이다).
+// 설문 쓰기. 로그인과 워크스페이스 멤버, 설문 관리 권한(form.manage)은 서버가 다시 확인한다(화면에서 막는 것은 안내일 뿐이다).
 async function siteCtx(ws: string, siteKey: string) {
   if (!(await currentUser())) redirect("/login");
   const ctx = await requireAccount(ws, undefined, { allowLocked: true });
   const site = (await formSites(ctx)).find((s) => s.key === siteKey);
   if (!site) redirect(`/${ws}`);
-  await assertCanSite(ctx, "site.manage", site.id);
+  await assertCanSite(ctx, "form.manage", site.id);
   return { ctx, site };
 }
 

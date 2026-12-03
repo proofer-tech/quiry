@@ -28,7 +28,7 @@ export default async function FormListView({ params, searchParams, kind }: { par
   const sites = await formSites(ctx);
   const site = sites.find((s) => s.key === siteKey);
   if (!site) { if (sites[0]) redirect(`/${ctx.workspace.slug}/${sites[0].key}`); notFound(); }
-  const manage = await canSite(ctx, "site.manage", site.id);
+  const manage = await canSite(ctx, "form.manage", site.id);
   const base = `/${ctx.workspace.slug}`;
 
   const all = await loadSiteForms(ctx, site);

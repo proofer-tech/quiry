@@ -36,8 +36,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const f = must(await db().from("forms").select("id,title,status,submit_by,widget_id").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
     { id: string; title: string; status: string; submit_by: string; widget_id: string } | null;
   if (!f) notFound();
-  const readable = (await canSite(ctx, "conversation.read.all", f.widget_id)) || (await canSite(ctx, "conversation.read.assigned", f.widget_id));
-  if (!readable) notFound();
+  if (!(await canSite(ctx, "form.response.read", f.widget_id))) notFound(); // 응답 보기 권한(CSV 포함)
 
   const questions = must(await db().from("form_questions").select("key,label,hidden,kind,options,position").eq("form_id", f.id).order("position")) as { key: string; label: string; hidden: boolean; kind: string; options: string[] | null }[];
   // ponytail: 응답 전부를 500건씩 읽어 메모리에서 거르고 자른다(CSV 와 같은 정렬과 판정). 수만 건이 되면 jsonb 검색과 count 로 DB 에서 센다
@@ -77,7 +76,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const Q = baseUrl();
   const link = (over: Record<string, string | number>) => { const n = new URLSearchParams(); for (const [k, v] of Object.entries({ q: one("q"), per, ...over })) if (v !== "" && v !== undefined) n.set(k, String(v)); for (const [k, v] of filterParams(flt)) n.append(k, v); return `${here}?${n}`; };
   const base = `/${ctx.workspace.slug}/f/${f.id}`;
-  const manage = (await canSite(ctx, "site.manage", f.widget_id)) && !ctx.workspace.locked_at && f.status !== "locked" && f.status !== "archived";
+  const manage = (await canSite(ctx, "form.manage", f.widget_id)) && !ctx.workspace.locked_at && f.status !== "locked" && f.status !== "archived";
   const ms = must(await db().from("memberships").select("account_id").eq("workspace_id", ctx.workspace.id).eq("status", "active")) as { account_id: string }[];
   const accs = ms.length ? must(await db().from("accounts").select("id,avatar_animal,avatar_color").in("id", ms.map((m) => m.account_id))) as { id: string; avatar_animal: string | null; avatar_color: string | null }[] : [];
   const items = memberAvatars(accs);

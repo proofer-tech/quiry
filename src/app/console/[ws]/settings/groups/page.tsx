@@ -16,7 +16,7 @@ type Perm = { key: string; area: string; description: string; scope: "site" | "w
 type Group = { id: string; name: string; description: string | null; site_scope: "all" | "selected" };
 type Site = { id: string; name: string; display_name: string | null; favicon: string | null; favicon_url: string | null };
 // 사이트 권한 묶음의 area. permissions.scope 가 없는 옛 행의 대비이고, 있으면 scope 를 따른다
-const SITE_AREAS = ["conversation", "contact", "site", "notification"];
+const SITE_AREAS = ["conversation", "contact", "form", "site", "notification"];
 
 export default async function Groups({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ g?: string; ok?: string; e?: string }> }) {
   const { ws } = await params;
@@ -105,9 +105,9 @@ export default async function Groups({ params, searchParams }: { params: Promise
   const bySite = (areas: string[]) => plist.filter((p) => isSite(p) && areas.includes(p.area));
   const siteDefs: [string, Perm[]][] = [
     [T("settings.groups.sectionConversation"), bySite(["conversation"])], [T("settings.notifications.audience.contact"), bySite(["contact"])],
-    [T("settings.groups.sectionSite"), bySite(["site"])], [T("settings.nav.notifications"), bySite(["notification"])],
+    [T("settings.groups.sectionForm"), bySite(["form"])], [T("settings.groups.sectionSite"), bySite(["site"])], [T("settings.nav.notifications"), bySite(["notification"])],
   ];
-  const knownSite = new Set(["conversation", "contact", "site", "notification"]);
+  const knownSite = new Set(["conversation", "contact", "form", "site", "notification"]);
   for (const a of new Set(plist.filter((p) => isSite(p) && !knownSite.has(p.area)).map((p) => p.area))) siteDefs.push([a, bySite([a])]);
   const wsAll = plist.filter((p) => !isSite(p));
   const isMember = (p: Perm) => p.key.startsWith("member.") || p.key.startsWith("permission_group.");

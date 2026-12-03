@@ -18,9 +18,10 @@ export default async function Page({ params }: { params: Promise<{ ws: string; i
   const row = dflt ? null : (must(await db().from("forms").select("id,title,status,submit_by,widget_id,done_message,popup_close_seconds,verify_contact,one_per_person,allow_draft,notify_mode,notify_config").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
     (Settings & { id: string; title: string; status: string; submit_by: string; widget_id: string }) | null);
   if (!dflt && !row) notFound();
+  if (row && !(await canSite(ctx, "form.read", row.widget_id)) && !(await canSite(ctx, "form.manage", row.widget_id))) notFound();
   const site = await loadSite(row?.widget_id ?? null);
   const ch = readSettings(ctx.workspace.settings, site).contact.channels;
-  const manage = !dflt && !!row && (await canSite(ctx, "site.manage", row.widget_id)) && !ctx.workspace.locked_at && row.status !== "locked" && row.status !== "archived";
+  const manage = !dflt && !!row && (await canSite(ctx, "form.manage", row.widget_id)) && !ctx.workspace.locked_at && row.status !== "locked" && row.status !== "archived";
   const init: Settings = row
     ? { done_message: row.done_message, popup_close_seconds: row.popup_close_seconds, verify_contact: row.verify_contact, one_per_person: row.one_per_person, allow_draft: row.allow_draft, notify_mode: row.notify_mode, notify_config: row.notify_config ?? {} }
     : { done_message: t(ctx.locale, "form.settings.defaultDone"), popup_close_seconds: 3, verify_contact: false, one_per_person: false, allow_draft: false, notify_mode: "site", notify_config: {} };

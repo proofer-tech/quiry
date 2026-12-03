@@ -3,7 +3,7 @@ import { assertCanSite } from "./site-scope";
 import type { ConsoleCtx } from "./console-auth";
 import { db, must, rpc } from "./db";
 
-// 설문 편집 op(콘솔 route 가 넘긴다). 워크스페이스 범위(설문 조회에 workspace_id)와 사이트 범위(site.manage)를 모두 확인한다.
+// 설문 편집 op(콘솔 route 가 넘긴다). 워크스페이스 범위(설문 조회에 workspace_id)와 사이트 범위(form.manage, form.delete)를 모두 확인한다.
 export type FormOpResult = { status: number; body: unknown };
 export const KINDS = ["name", "email", "phone", "short_text", "long_text", "single_choice", "multi_choice"] as const;
 const uuid = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/.test(v) ? v : null);
@@ -14,7 +14,7 @@ export async function formOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
   const id = uuid(b.form_id);
   const f = id ? must(await db().from("forms").select("id,widget_id,status").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { id: string; widget_id: string; status: string } | null : null;
   if (!f) return { status: 404, body: { error: "not_found" } };
-  await assertCanSite(ctx, "site.manage", f.widget_id);
+  await assertCanSite(ctx, op === "form-delete" ? "form.delete" : "form.manage", f.widget_id); // 지우기만 form.delete, 나머지 편집은 form.manage
   if (f.status === "locked" || f.status === "archived") return { status: 403, body: { error: `form_closed:${f.status}` } };
   if (op === "form-delete") { must(await db().from("forms").delete().eq("id", f.id).eq("workspace_id", ctx.workspace.id)); return { status: 200, body: { ok: true } }; } // 응답은 cascade, 대화는 form_id 만 비운다
   if (op === "form-archive") { must(await db().from("forms").update({ status: "archived" }).eq("id", f.id).eq("workspace_id", ctx.workspace.id)); return { status: 200, body: { ok: true } }; }

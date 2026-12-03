@@ -38,7 +38,7 @@ export const str = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "")
 
 // 권한 영역 이름(권한 키 앞부분). 모르는 영역은 키 그대로 보인다
 const AREA_KEY: Record<string, string> = {
-  conversation: "settings.groups.sectionConversation", contact: "settings.notifications.audience.contact", widget: "settings.groups.areaWidget",
+  conversation: "settings.groups.sectionConversation", form: "settings.groups.sectionForm", contact: "settings.notifications.audience.contact", widget: "settings.groups.areaWidget",
   theme: "settings.nav.theme", notification: "settings.nav.notifications", member: "settings.nav.members", workspace: "settings.general.workspace",
 };
 export const areaLabel = (locale: Locale, area: string) => (AREA_KEY[area] ? t(locale, AREA_KEY[area]) : area);

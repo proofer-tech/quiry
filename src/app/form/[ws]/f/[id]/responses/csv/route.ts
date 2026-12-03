@@ -21,7 +21,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
   const wsId = ctx.workspace.id;
   const f = must(await db().from("forms").select("id,widget_id").eq("id", id).eq("workspace_id", wsId).maybeSingle()) as { id: string; widget_id: string } | null;
   if (!f) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  if (!((await canSite(ctx, "conversation.read.all", f.widget_id)) || (await canSite(ctx, "conversation.read.assigned", f.widget_id)))) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (!(await canSite(ctx, "form.response.read", f.widget_id))) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   const sp = new URL(req.url).searchParams;
   const flt = parseFilter({ all: (k) => sp.getAll(k), keys: () => [...sp.keys()] });

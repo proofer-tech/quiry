@@ -5,7 +5,7 @@ import { useConsoleAction } from "@/hooks/useConsoleAction";
 import { t, type Locale } from "@/lib/i18n";
 import { useCopy } from "@/hooks/useCopy";
 
-const ORDER = ["conversation", "contact", "widget", "theme", "notification", "member", "workspace"];
+const ORDER = ["conversation", "contact", "form", "widget", "theme", "notification", "member", "workspace"];
 const rank = (a: string) => (ORDER.includes(a) ? ORDER.indexOf(a) : ORDER.length);
 
 // 권한 묶음 고르기: 새 토큰 만들기와 권한 수정 창이 같이 쓴다
