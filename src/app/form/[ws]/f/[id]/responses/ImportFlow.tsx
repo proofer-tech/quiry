@@ -1,4 +1,5 @@
 "use client";
+import Icon from "@/components/console/Icon";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -79,14 +80,14 @@ export default function ImportFlow({ ws, formId, title, questions }: { ws: strin
   const n = s?.responses ?? 0;
   return (
     <>
-      <button type="button" className="qe-btn ghost" onClick={() => dlg.current?.showModal()}>가져오기</button>
+      <button type="button" className="qe-btn ghost" onClick={() => dlg.current?.showModal()}><Icon name="upload" />가져오기</button>
       <dialog ref={dlg} className="ip-dlg" aria-labelledby="ip-title" onCancel={(e) => { e.preventDefault(); void close(true); }}>
         <header className="ip-head"><h2 id="ip-title">응답 가져오기</h2><button type="button" className="ip-x" aria-label="닫기" onClick={() => close(true)}>×</button></header>
         {!pv || !s ? (
           <>
             <p className="ip-lead">다른 설문 도구에서 받던 응답을 이 설문으로 옮겨요. 이 설문의 템플릿에 맞춰 채운 CSV를 올려 주세요.</p>
             <div className="tpl">
-              <div className="tpl-h"><b>{title} 템플릿</b><a className="qe-btn outline xs" href={`${base}?template=form_responses&form_id=${formId}`}>템플릿 받기</a></div>
+              <div className="tpl-h"><b>{title} 템플릿</b><a className="qe-btn outline xs" href={`${base}?template=form_responses&form_id=${formId}`}><Icon name="download" />템플릿 받기</a></div>
               <table>
                 <thead><tr><th>열</th><th>넣는 값</th></tr></thead>
                 <tbody>
@@ -98,6 +99,7 @@ export default function ImportFlow({ ws, formId, title, questions }: { ws: strin
               </table>
             </div>
             <div className={`drop${over ? " over" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); void onFile(e.dataTransfer.files[0]); }}>
+              <span aria-hidden="true"><Icon name="upload" /></span>
               <b>{busy ?? <>CSV 파일을 여기로 끌어 오거나 <button type="button" className="link" onClick={() => picker.current?.click()}>골라 주세요</button></>}</b>
               <span>머리글은 질문 이름이나 키 둘 다 돼요. 한 번에 5,000줄, 10MB까지</span>
               <input ref={picker} type="file" accept=".csv,text/csv" hidden onChange={(e) => onFile(e.target.files?.[0])} />
@@ -163,7 +165,7 @@ export function ImportedBand({ ws, importId, text, until }: { ws: string; import
     router.refresh();
   }
   return (
-    <div className="impd" role="status"><span>{text}</span><small>{until}까지</small><button type="button" disabled={busy} onClick={undo}>되돌리기</button>{error && <em role="alert">{error}</em>}</div>
+    <div className="impd" role="status"><Icon name="tick" /><span>{text}</span><small>{until}까지</small><button type="button" disabled={busy} onClick={undo}>되돌리기</button>{error && <em role="alert">{error}</em>}</div>
   );
 }
 

@@ -115,6 +115,7 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .qe-hidq svg { width: 16px; height: 16px; }
 .qe-mono { margin-left: auto; font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; }
 .qe-add { display: flex; align-items: center; gap: 6px; height: 44px; margin: 6px 12px 0; padding: 0 14px; border: 0; border-radius: var(--q-radius-card); background: transparent; color: var(--q-form-hover); cursor: pointer; }
+.qe-ib.ox svg, .qe-add.sm svg { width: 16px; height: 16px; }
 .qe-add.sm { height: 36px; margin: 0; align-self: flex-start; }
 .qe-add:hover { background: var(--q-form-soft); }
 .qe-add svg { width: 18px; height: 18px; }
@@ -333,6 +334,10 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .qe-ty { position: relative; }
 .qe-tyb { display: inline-flex; align-items: center; gap: 8px; height: var(--q-control); padding: 0 12px; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-field); background: var(--q-surface); white-space: nowrap; cursor: pointer; }
 .qe-tyb svg { width: 16px; height: 16px; color: var(--q-ink-sub); }
+.qe-tyb .qe-lead svg { color: var(--q-ink); }
+.qe-lead { display: grid; place-items: center; }
+.qe-tyl { display: flex; align-items: center; gap: 10px; }
+.qe-tyi .qe-lead svg { width: 16px; height: 16px; }
 .qe-tymenu { position: absolute; z-index: 5; top: calc(100% + 4px); right: 0; width: 220px; padding: 6px; border-radius: var(--q-radius-card); background: var(--q-surface); box-shadow: 0 0 0 var(--q-hair) var(--q-line), var(--q-shadow-pop); }
 .qe-tyi { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 36px; padding: 0 10px; border: 0; border-radius: var(--q-radius-chip); background: transparent; text-align: left; cursor: pointer; }
 .qe-tyi:hover, .qe-tyi[aria-selected="true"] { background: var(--q-form-soft); }
@@ -349,7 +354,7 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .qe-tnote { margin: 0; font-size: 12.5px; color: var(--q-ink-sub); }
 .qe-pill.off { background: transparent; border: var(--q-line-w) dashed var(--q-line-input); cursor: not-allowed; }
 .qe-hidbox { display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--q-radius-field); background: var(--q-surface-soft); font-size: 13px; color: var(--q-ink-sub); }
-.qe-hidbox svg { width: 18px; height: 18px; flex: none; }
+.qe-hidbox svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
 .qe-hidbox .qe-mono { display: block; margin: 6px 0 0; color: var(--q-ink); overflow-wrap: anywhere; }
 
 /* 받지 않는 설문 화면(FormPageClosed 시안) */

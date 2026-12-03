@@ -155,3 +155,8 @@
 .ip-conv-h { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
 .ip-conv-h b { font-weight: 700; }
 .ip-conv-h span { color: var(--q-ink-sub); }
+
+/* 시안 FormResponses, FormResponsesImport, FormResponsesImported 의 아이콘 선 굵기와 크기 */
+.qr-tb .go svg, .qr-fx svg { stroke-width: 2; }
+.drop > span:first-child svg { width: 24px; height: 24px; color: var(--q-primary); }
+.impd svg { width: 16px; height: 16px; flex: none; stroke-width: 2.2; }

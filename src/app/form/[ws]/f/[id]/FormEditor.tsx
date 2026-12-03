@@ -28,6 +28,13 @@ const G: Record<string, React.ReactNode> = {
   back: <path d="m15 18-6-6 6-6" />,
   share: <><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></>,
   x: <path d="M18 6 6 18M6 6l12 12" />,
+  eyeSlash: <><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.4 0 10 7 10 7a18 18 0 0 1-2.16 3.19M6.6 6.6A17.6 17.6 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="m2 2 20 20" /></>,
+  name: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
+  phone: <><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18h2" /></>,
+  short_text: <path d="M4 9h16M4 15h10" />,
+  long_text: <path d="M4 6h16M4 10h16M4 14h16M4 18h10" />,
+  single_choice: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.5" fill="currentColor" /></>,
+  multi_choice: <><rect x="4" y="4" width="16" height="16" rx="3" /><path d="m8 12 3 3 5-6" /></>,
 };
 const Ic = ({ n, fill }: { n: string; fill?: boolean }) => (
   <svg viewBox="0 0 24 24" fill={fill ? "currentColor" : "none"} stroke={fill ? "none" : "currentColor"} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{G[n]}</svg>
@@ -166,13 +173,13 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
                     <label className="qe-grow"><span className="qe-sr">{T("form.edit.questionLabel")}</span>
                       <input className="qe-qt" autoFocus value={q.label} maxLength={200} placeholder={T(`form.kind.${q.kind}`)} onChange={(e) => patch(q.cid, { label: e.target.value })} /></label>
                     <div className="qe-ty" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setTyOpen(false); }} onKeyDown={(e) => { if (e.key === "Escape") setTyOpen(false); }}>
-                      <button type="button" className="qe-tyb" aria-haspopup="listbox" aria-expanded={tyOpen} aria-label={T("form.edit.type")} onClick={() => setTyOpen(!tyOpen)}>{T(`form.kind.${q.kind}`)}<Ic n="chevron" /></button>
+                      <button type="button" className="qe-tyb" aria-haspopup="listbox" aria-expanded={tyOpen} aria-label={T("form.edit.type")} onClick={() => setTyOpen(!tyOpen)}><span className="qe-lead"><Ic n={q.kind === "email" ? "mail" : q.kind} /></span>{T(`form.kind.${q.kind}`)}<Ic n="chevron" /></button>
                       {tyOpen && (
                         <div className="qe-tymenu" role="listbox" aria-label={T("form.edit.type")}>
                           {KINDS.map((k) => (
                             <div key={k}>
                               {k === "short_text" && <div className="qe-tysep" role="separator" />}
-                              <button type="button" role="option" aria-selected={k === q.kind} className="qe-tyi" onClick={() => { setTyOpen(false); changeKind(q, k); }}>{T(`form.kind.${k}`)}{SUBS.includes(k) && <small>{T(`form.edit.typeSub.${k}`)}</small>}</button>
+                              <button type="button" role="option" aria-selected={k === q.kind} className="qe-tyi" onClick={() => { setTyOpen(false); changeKind(q, k); }}><span className="qe-tyl"><span className="qe-lead"><Ic n={k === "email" ? "mail" : k} /></span>{T(`form.kind.${k}`)}</span>{SUBS.includes(k) && <small>{T(`form.edit.typeSub.${k}`)}</small>}</button>
                             </div>
                           ))}
                           <p className="qe-tyfoot">{T("form.edit.typeFoot")}</p>
@@ -184,13 +191,13 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
                       {q.options.map((o, i) => (
                         <div key={i} className="qe-optrow"><i className={q.kind === "multi_choice" ? "qe-radio sq" : "qe-radio"} aria-hidden="true" />
                           <input className="qe-optin" value={o} maxLength={200} aria-label={T("form.edit.optionN", { n: i + 1 })} onChange={(e) => patch(q.cid, { options: q.options.map((x, j) => (j === i ? e.target.value : x)) })} />
-                          <button type="button" className="qe-ib" aria-label={T("form.edit.removeOption")} onClick={() => patch(q.cid, { options: q.options.filter((_, j) => j !== i) })}><Ic n="x" /></button>
+                          <button type="button" className="qe-ib ox" aria-label={T("form.edit.removeOption")} onClick={() => patch(q.cid, { options: q.options.filter((_, j) => j !== i) })}><Ic n="x" /></button>
                         </div>
                       ))}
                       {q.allow_other && (
                         <div className="qe-optrow"><i className={q.kind === "multi_choice" ? "qe-radio sq" : "qe-radio"} aria-hidden="true" />
                           <span className="qe-optin etc">{T("form.edit.optOther")} <small>{T("form.edit.optOtherHint")}</small></span>
-                          <button type="button" className="qe-ib" aria-label={T("form.edit.removeOther")} onClick={() => patch(q.cid, { allow_other: false })}><Ic n="x" /></button>
+                          <button type="button" className="qe-ib ox" aria-label={T("form.edit.removeOther")} onClick={() => patch(q.cid, { allow_other: false })}><Ic n="x" /></button>
                         </div>
                       )}
                       <div className="qe-oadd">
@@ -199,7 +206,7 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
                       </div>
                     </div>
                   ) : q.hidden ? (
-                    <div className="qe-hidbox"><Ic n="eyeOff" /><span>{T("form.edit.hidNote")}<code className="qe-mono">{`Quiry.form.open("${formId.slice(0, 6)}", { values: { ${q.key || "key"}: "..." } })`}</code></span></div>
+                    <div className="qe-hidbox"><Ic n="eyeSlash" /><span>{T("form.edit.hidNote")}<code className="qe-mono">{`Quiry.form.open("${formId.slice(0, 6)}", { values: { ${q.key || "key"}: "..." } })`}</code></span></div>
                   ) : (
                     <label className="qe-phl"><span className="qe-sr">{T("form.edit.placeholder")}</span>
                       <input className="qe-in qe-ph" value={q.placeholder ?? ""} maxLength={200} onChange={(e) => patch(q.cid, { placeholder: e.target.value })} />

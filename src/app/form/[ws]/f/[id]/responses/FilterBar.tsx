@@ -148,7 +148,7 @@ export default function FilterBar({ questions, rows, today }: { questions: FQ[];
               ))}
               {tab === "date" && <>
                 <div className="pre">{presets.map(([name, a, b]) => <button key={name} type="button" className={`pc${f.from === a && f.to === b ? " on" : ""}`} onClick={() => preset(a, b)}>{name}</button>)}</div>
-                <div className="rngf"><Icon name="clock" /><span className="qe-num">{range ? full(range) : "시작"}</span><span className="to">–</span><span className="qe-num">{rangeTo ? md(rangeTo) : pend ? "끝 날짜를 골라요" : range ? md(range) : "끝"}</span></div>
+                <div className="rngf"><Icon name="calendar" /><span className="qe-num">{range ? full(range) : "시작"}</span><span className="to">–</span><span className="qe-num">{rangeTo ? md(rangeTo) : pend ? "끝 날짜를 골라요" : range ? md(range) : "끝"}</span></div>
                 <Cal from={range} to={rangeTo} today={today} onPick={pickDay} />
               </>}
               {isK && tq && <>

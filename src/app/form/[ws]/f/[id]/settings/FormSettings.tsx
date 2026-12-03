@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import Icon from "@/components/console/Icon";
 import { consoleApi } from "@/components/console/api";
 import { t, type Locale } from "@/lib/i18n";
 
@@ -112,7 +113,7 @@ export default function FormSettings({ ws, locale, formId, title, isOpen, manage
           <section className="qs-sec">
             <h2>{T("form.settings.tidy")}</h2>
             <div className="qs-arow"><span className="qs-t"><span>{T("form.settings.archive")}</span><small>{T("form.settings.archiveHelp")}</small></span>
-              <button type="button" className="qe-btn outline" disabled={!manage} onClick={archive}>{T("form.settings.archiveBtn")}</button></div>
+              <button type="button" className="qe-btn outline" disabled={!manage} onClick={archive}><Icon name="archive" />{T("form.settings.archiveBtn")}</button></div>
             <div className="qs-arow"><span className="qs-t"><span>{T("form.settings.delete")}</span><small>{T("form.settings.deleteHelp")}</small></span>
               <button type="button" className="qe-btn danger" disabled={!manage} onClick={remove}>{T("form.settings.deleteBtn")}</button></div>
           </section>
