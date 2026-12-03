@@ -16,8 +16,12 @@ const config: NextConfig = {
   // 고객 사이트에 심어 둔 /w.js, /w/*, /api/* 와 메일에 나간 링크(/api/*)는 그대로 열린다.
   async redirects() {
     const has = [{ type: "host" as const, value: "quiry.vercel.app" }];
+    // form.quiry.me(로컬은 form.localhost)의 /docs 와 그 하위는 본 사이트의 폼 설치 장으로 영구 이동(308)
+    const formHas = [{ type: "host" as const, value: "form\\.(quiry\\.me|localhost)" }];
+    const formDocs = ["/docs", "/docs/:path*"].map((source) => ({ source, has: formHas, destination: "https://quiry.me/docs/form-install", permanent: true }));
     return ["/login", "/auth/:path*", "/console/:path*"].map((source) => ({ source, has, destination: `https://quiry.me${source}`, permanent: true }))
-      .concat([{ source: "/", has, destination: "https://quiry.me/", permanent: true }]);
+      .concat([{ source: "/", has, destination: "https://quiry.me/", permanent: true }])
+      .concat(formDocs);
   },
   // 매뉴얼 장의 마크다운 원문(/docs/<장>.md, /en/docs/<장>.md)
   async rewrites() {
