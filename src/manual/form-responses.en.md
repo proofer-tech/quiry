@@ -22,6 +22,46 @@ Open a survey and click the **Responses** tab. Each row is one response, and eac
 
 **Download CSV** downloads exactly the results you have filtered. The number next to the button is how many responses you will download. Column names are the question keys.
 
+## Move responses from another tool
+
+Responses you already collected elsewhere don't need to be collected again. Click **Import** in the response table. The only format is the quiry template, so don't upload a CSV exported from another tool as is. Copy the answers into the template. For Tally, see [Move from Tally](https://form.quiry.me/tally).
+
+1. Click **Get template** in the dialog. It has a column for each question in this survey.
+2. Fill in one response per row. The dialog lists what goes in each column.
+3. Drag the CSV into the dialog, or choose it.
+4. Check the preview, then click **Import N responses**.
+
+### Filling in the columns
+
+- Write **Submitted at** like `2026-11-27 13:52`. If you leave it empty, the time of the import is used.
+- A header can be the question name or the question key.
+- Text answers go in as written, line breaks included.
+- For choice questions, write the option name exactly. Separate several options with `|`, for example `Email|Phone`.
+- You can also add a column for a hidden question.
+- Columns that match no question are skipped, so set up your questions first and then get the template.
+- Rows that start with `(example)` are not read.
+- One import takes up to 5,000 rows and 10 MB.
+
+quiry finds the customer from the email in the contact question and links to them. If there is no matching customer, it creates a new one. When email is a required question, rows with an empty email are not imported.
+
+### Preview
+
+After you upload, a preview comes first instead of an import. It shows the number of responses, new customers, linked customers, and rows to skip, plus how the first response will look. If any rows are skipped, a table lists each row number and the reason: a malformed email, a malformed submit time, or an empty required question.
+
+**Download N skipped rows as CSV** downloads only the skipped rows. Fix them and upload again. To swap the file, click **Upload another file**.
+
+### Import and undo
+
+Click **Import N responses** and they go into the response table. Imported responses carry an **Imported** mark, and their submit time is the one in your CSV.
+
+Imported responses don't open a conversation. No notifications, webhooks, or reply emails are sent either. For a response that needs a reply, click **Open conversation** to start one.
+
+If you imported the wrong file, click **Undo** in the notice above the table. You can undo within 24 hours of the import, and the notice shows the deadline.
+
+### Import with MCP
+
+You can do the same without the screen, through MCP. Get the template with `get_form_import_template` and upload the filled CSV with `import_form_responses_csv`. To undo, use `undo_import`. Tokens and setup are in [API tokens and MCP](/docs/tokens).
+
 ## In the inbox
 
 - A conversation started by a survey shows **Survey** in the inbox list.
