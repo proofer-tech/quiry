@@ -1,0 +1,16 @@
+/* 보드 CmpAvatarStack. 마우스를 올리면 그 프로필만 들리고, 움직임 줄이기면 멈춘다 */
+.cas{--cas-s:28px;--cas-b:2px;display:inline-flex;align-items:center;padding:4px 0}
+.cas[data-size="md"]{--cas-s:36px;--cas-b:3px}
+.cas-i{--bg:#EEF2FF;position:relative;display:block;width:var(--cas-s);height:var(--cas-s);flex:none;margin-left:calc(var(--cas-s) * -.22);border-radius:50%;border:var(--cas-b) solid #fff;background:var(--bg);box-shadow:0 4px 10px -6px rgba(40,30,10,.4);overflow:hidden;transform-origin:50% 100%;transition:transform .25s cubic-bezier(.2,.8,.2,1);animation:cashop 4.8s linear infinite}
+.cas-i[data-c="sky"]{--bg:#C7E6F8}.cas-i[data-c="yellow"]{--bg:#FCE7A1}.cas-i[data-c="orange"]{--bg:#FCD3AE}.cas-i[data-c="green"]{--bg:#C6E6CD}
+.cas-i[data-c="blue"]{--bg:#C3D0FB}.cas-i[data-c="red"]{--bg:#F9C2BC}.cas-i[data-c="pink"]{--bg:#F8CFE0}.cas-i[data-c="purple"]{--bg:#D9CEF5}
+.cas-i[data-c="lime"]{--bg:#DCEDB6}.cas-i[data-c="mint"]{--bg:#BFEBDF}
+.cas-i:first-child{margin-left:0}
+.cas-i img{display:block;width:100%;height:100%;object-fit:contain;padding:6%}
+.cas-i:hover{z-index:1;transform:translateY(-4px) scale(1.08);animation-play-state:paused}
+.cas-i:nth-child(2){animation-delay:1.2s}
+.cas-i:nth-child(3){animation-delay:2.4s}
+.cas-i:nth-child(4){animation-delay:3.6s}
+@keyframes cashop{0%,16%,100%{transform:translateY(0) scale(1,1)}2%{transform:translateY(1px) scale(1.06,.92)}7%{transform:translateY(-7px) scale(.96,1.05)}11%{transform:translateY(0) scale(1.07,.9)}14%{transform:translateY(-2px) scale(.99,1.01)}}
+.cas-more{display:grid;place-items:center;height:var(--cas-s);min-width:var(--cas-s);margin-left:calc(var(--cas-s) * -.22);padding:0 6px;border-radius:999px;border:var(--cas-b) solid #fff;background:#F6F7FA;color:#5B6172;font:12px/1 "LINESeedKR",-apple-system,sans-serif}
+@media (prefers-reduced-motion:reduce){.cas-i{animation:none;transition:none}}
