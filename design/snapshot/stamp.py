@@ -10,7 +10,8 @@
 1. boards/ 의 `*.dc.html` 과 canvas.json 의 `boards` 가 같은 목록인가
 2. `order` 가 `boards` 와 같은 목록이고 겹치는 이름이 없는가
 3. 보드마다 프레임(x, y, w, h)과 제목이 있는가
-4. 캔버스 페이지 흔적(`page` 키, 비어 있지 않은 `pages`)이 남지 않았는가
+4. 보드와 메모의 `page` 가 `pages` 에 있는 페이지인가. 페이지가 있으면 보드마다 `page` 가 있는가
+   (`pages` 가 비어 있는 예전 스냅샷은 `page` 키가 없으면 통과한다)
 5. 보드와 그 CSS 가 참조하는 assets/, ds/, _blob/ 파일이 boards/ 아래에 다 있는가
 6. boards/ 에 참조되지 않는 파일이 없는가
 7. SOURCE.json 에 캔버스 주소, 버전, 떠 온 시각이 있는가
@@ -57,13 +58,17 @@ def main():
             problems.append("프레임 값이 빠진 보드: %s (%s)" % (n, ", ".join(miss)))
         if not f.get("title"):
             problems.append("제목이 없는 보드: %s" % n)
-        if "page" in f:
-            problems.append("page 키가 남은 보드: %s" % n)
+    page_ids = [p.get("id") for p in (canvas.get("pages") or []) if isinstance(p, dict)]
+    for i in sorted({i for i in page_ids if page_ids.count(i) > 1 or not i}, key=str):
+        problems.append("pages 에 id 가 없거나 겹치는 페이지: %s" % i)
+    for n, f in sorted(frames.items()):
+        if "page" in f and f["page"] not in page_ids:
+            problems.append("pages 에 없는 페이지를 가리키는 보드: %s (%s)" % (n, f["page"]))
+        elif page_ids and "page" not in f:
+            problems.append("page 가 없는 보드: %s" % n)
     for k, note in sorted((canvas.get("notes") or {}).items()):
-        if isinstance(note, dict) and "page" in note:
-            problems.append("page 키가 남은 메모: %s" % k)
-    if canvas.get("pages"):
-        problems.append("canvas.json 의 pages 가 비어 있지 않습니다")
+        if isinstance(note, dict) and "page" in note and note["page"] not in page_ids:
+            problems.append("pages 에 없는 페이지를 가리키는 메모: %s (%s)" % (k, note["page"]))
 
     refs = refs_of(BOARDS, files)
     for r in sorted(refs):

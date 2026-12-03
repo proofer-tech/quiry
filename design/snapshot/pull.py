@@ -6,12 +6,12 @@
 캔버스(Claude Design 아티팩트)를 읽을 수 있는 Claude 세션이 부른다. 그 세션이 아티팩트의
 `project/` 를 내려받아 디렉터리로 넘긴다.
 
-캔버스에 페이지가 있으면 그 페이지(인자, 없으면 canvas.json 의 `launch.page`)의 보드만,
-페이지가 없으면 모든 보드를 떠 온다. EXCLUDE 의 보드(결정 기록처럼 화면이 아닌 것)는 넣지 않는다.
+모든 페이지의 보드를 떠 온다. 페이지 id 를 주면 그 페이지의 보드와, 그 보드가 불러 쓰는 컴포넌트만 떠 온다. EXCLUDE 의 보드(결정 기록처럼 화면이 아닌 것)는 넣지 않는다.
 
 하는 일
 1. 보드(`*.dc.html`)를 boards/ 로 복사한다
-2. canvas.json 을 그 보드, 순서, 메모만 남겨 boards/canvas.json 으로 쓴다. `page` 키와 `pages` 는 지운다
+2. canvas.json 을 그 보드, 순서, 메모, 페이지만 남겨 boards/canvas.json 으로 쓴다. 보드와 메모의 `page` 키는
+   그대로 둔다. 페이지마다 좌표가 따로라 이 키를 지우면 다른 페이지의 보드끼리 겹친다
 3. 보드가 참조하는 assets/, ds/ 파일, 캔버스 에셋(/_blob/<id>, 받은 디렉터리의 _blob/<id>), 그 CSS 가 url() 로 참조하는 파일을 boards/ 아래 같은 경로로 복사한다
 4. SOURCE.json 에 캔버스 주소, 버전, 페이지, 떠 온 시각을 적는다
 
@@ -56,18 +56,22 @@ def main(src, version, page=None):
     src = pathlib.Path(src).resolve()
     canvas = json.loads((src / "canvas.json").read_text())
     pages = canvas.get("pages") or []
-    page = page or ((canvas.get("launch") or {}).get("page") if pages else None)
     pick = (lambda f: f.get("page") == page) if page else (lambda f: True)
 
     boards = {n: dict(f) for n, f in canvas["boards"].items() if pick(f) and n not in EXCLUDE}
     if not boards:
         print("떠 올 보드가 없습니다")
         return 1
-    for f in boards.values():
-        f.pop("page", None)
+    # 한 페이지만 떠 와도 그 보드가 불러 쓰는 컴포넌트는 다른 페이지에서 함께 가져온다
+    todo = list(boards)
+    while todo:
+        for name in re.findall(r'<dc-import\b[^>]*\bname="([^"{}]+)"', (src / todo.pop()).read_text()):
+            n = name + ".dc.html"
+            if n not in boards and n in canvas["boards"] and n not in EXCLUDE:
+                boards[n] = dict(canvas["boards"][n])
+                todo.append(n)
+    used = {f.get("page") for f in boards.values()}
     notes = {k: dict(v) for k, v in (canvas.get("notes") or {}).items() if isinstance(v, dict) and pick(v)}
-    for v in notes.values():
-        v.pop("page", None)
 
     if BOARDS.exists():
         shutil.rmtree(BOARDS)
@@ -89,7 +93,7 @@ def main(src, version, page=None):
     out["order"] = [n for n in canvas.get("order", []) if n in boards]
     out["notes"] = notes
     out["noteOrder"] = [k for k in canvas.get("noteOrder", []) if k in notes]
-    out["pages"] = []
+    out["pages"] = [p for p in pages if not page or (isinstance(p, dict) and p.get("id") in used)]
     out["launch"] = {"view": "canvas"}
     (BOARDS / "canvas.json").write_text(json.dumps(out, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
 
