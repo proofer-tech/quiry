@@ -126,7 +126,7 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
 .pb[aria-current="page"]{background:var(--ps);color:var(--ph)}
 .pb[aria-disabled="true"]{color:#C2C6D0;cursor:default}
 .gap{width:24px;text-align:center;color:var(--sub)}
-.newwrap{position:relative}
+.newwrap{position:relative;display:flex;align-items:center;gap:8px}
 .newwrap .tip{right:0;bottom:calc(100% + 8px)}
 .newwrap .tip::after{right:20px}
 
@@ -170,7 +170,7 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
             <div><h1>설문</h1><p class="sub">프루퍼 사이트에서 띄우는 설문이에요. 제출되면 quiry 받은 문의로 들어가요.</p></div>
             <div class="newwrap">
               <span class="tip" role="tooltip" id="new-tip">Free는 설문 1개까지예요</span>
-              <button type="button" class="btn" aria-disabled="true" aria-describedby="new-tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 설문</button>
+              <button type="button" class="btn ghost" aria-disabled="true" aria-describedby="new-tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0-4 4m4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>가져오기</button><button type="button" class="btn" aria-disabled="true" aria-describedby="new-tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 설문</button>
             </div>
           </header>
           <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Free는 설문 1개까지 쓸 수 있어요. 보관한 설문도 세고, 기본 설문은 세지 않아요. <a class="link" href="Landing.dc.html#pricing">Partner 알아보기</a></span></div>

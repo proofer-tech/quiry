@@ -126,7 +126,7 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
 .pb[aria-current="page"]{background:var(--ps);color:var(--ph)}
 .pb[aria-disabled="true"]{color:#C2C6D0;cursor:default}
 .gap{width:24px;text-align:center;color:var(--sub)}
-.newwrap{position:relative}
+.newwrap{position:relative;display:flex;align-items:center;gap:8px}
 .newwrap .tip{right:0;bottom:calc(100% + 8px)}
 .newwrap .tip::after{right:20px}
 
@@ -159,7 +159,7 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
         <div class="wrap">
           <header class="head">
             <div><h1>설문</h1><p class="sub">프루퍼 사이트에서 띄우는 설문이에요. 제출되면 quiry 받은 문의로 들어가요.</p></div>
-            <button type="button" class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 설문</button>
+            <div class="newwrap"><a class="btn ghost" href="FormListImport.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0-4 4m4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>가져오기</a><button type="button" class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 설문</button></div>
           </header>
           <div class="tools">
             <label class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">설문 검색</span><input placeholder="설문 이름 검색"></label>
