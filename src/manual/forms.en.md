@@ -58,6 +58,8 @@ Both are under **Manage survey** at the bottom of the **Settings** tab.
 - **Archive**: Stops receiving responses and hides the survey from the list. Received responses and conversations stay, and you can take it out again from the list's **Archive**. On Free, archived surveys count toward the limit of 1.
 - **Delete survey**: Deletes the survey and all its responses. It can't be undone. Conversations started from responses stay in your inbox.
 
+This is what a survey that isn't taking responses looks like when opened. If sharing is Not public, or the survey is archived or deleted, every visitor sees the same screen saying the survey isn't taking responses right now. It doesn't say why, and a deleted survey doesn't show its name.
+
 > Creating and editing surveys needs the **Manage surveys** permission, and deleting needs **Delete surveys**. You set permissions in [Members and permission groups](/docs/members).
 
 Next: [Show a survey on your site](/docs/form-install).
