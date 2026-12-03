@@ -24,7 +24,7 @@ export default function FamilySection({ current }: { current: "quiry" | "form" }
                   {s.id === "quiry"
                     ? <img className="flogo" src="/brand/quiry-wordmark.svg" alt="quiry" />
                     : <span className="flogo" role="img" aria-label="quiry 폼" dangerouslySetInnerHTML={{ __html: FORM_LOGO }} />}
-                  <p>{s.desc}</p>
+                  <p>{s.id === "form" && current === "form" ? "보던 페이지 위에 설문을 띄워요. 답변마다 받은 문의에 대화가 열려요." : s.desc}</p>
                   {here ? <span className="here">지금 보고 있어요</span> : <span className="go">둘러보기{GO}</span>}
                 </span>
                 <span className="fdm">{s.dm}</span>

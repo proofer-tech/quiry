@@ -130,6 +130,19 @@
 .fl .pic{position:relative;height:480px;border-radius:28px;background:var(--bg);overflow:hidden}
 .fl .pic .stk{width:84px}
 .fl .pic .fcard,.fl .pic .ibox,.fl .pic .tbl{position:absolute}
+.fl .hcard{position:absolute;display:flex;flex-direction:column;gap:16px;padding:26px 28px;border-radius:18px;background:#fff;box-shadow:0 24px 60px -24px rgba(40,30,10,.35);font-size:16px}
+.fl .hcard .hh{display:flex;align-items:center;gap:12px}
+.fl .hcard .hh img{width:44px;height:44px;border-radius:50%;object-fit:contain;padding:4px}
+.fl .hcard .hh b{display:block;font-size:17px;font-weight:700}
+.fl .hcard .hh span{font-size:13px;color:var(--sub)}
+.fl .hcard ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.fl .hcard li{display:grid;grid-template-columns:76px auto minmax(0,1fr);align-items:center;gap:12px;padding:12px;border-radius:10px}
+.fl .hcard li.now{background:var(--ps)}
+.fl .hcard time{font-size:12.5px;color:var(--sub)}
+.fl .hcard .t{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:12px}
+.fl .hcard .t.f{background:var(--ps);color:var(--ph)}
+.fl .hcard li.now .t.f{background:#fff}
+.fl .hcard .t.q{background:var(--qs);color:var(--q)}
 .fl .tbl{border-radius:18px;background:#fff;border:5px solid #fff;box-shadow:var(--sh-shot);overflow:hidden;font-size:13.5px}
 .fl .tbl .th{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #E9EBF2}
 .fl .tbl .th b{font-weight:700}
@@ -308,7 +321,7 @@
   .fl .hero .deco .stk:nth-of-type(2){right:26px!important;top:18px!important;width:62px!important}
   .fl .tile{height:auto;display:flex;flex-direction:column;align-items:center;gap:28px;padding:48px 24px}
   .fl .dm-line{display:none}
-  .fl .tile .fcard,.fl .tile .ibox,.fl .pic .fcard,.fl .pic .ibox,.fl .pic .tbl{position:relative;left:auto!important;top:auto!important;width:100%!important;max-width:500px;transform:none!important}
+  .fl .tile .fcard,.fl .tile .ibox,.fl .pic .fcard,.fl .pic .hcard,.fl .pic .ibox,.fl .pic .tbl{position:relative;left:auto!important;top:auto!important;width:100%!important;max-width:500px;transform:none!important}
   .fl .pic{height:auto;display:flex;justify-content:center;padding:56px 24px 40px}
   .fl .pic .stk{width:64px}
   .fl .tbl{overflow-x:auto}

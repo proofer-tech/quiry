@@ -29,7 +29,7 @@ export const FORM_LANDING_HTML = `
     </div>
     <div class="wrap txt">
       <h1 id="hero-t"><span class="ln"><span class="li">응답은 쌓이는데</span></span><span class="ln"><span class="li hl">연락은 늦어지고 있나요?<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C18 2 34 9 52 5 S84 2 100 5"></path></svg><b aria-hidden="true"></b></span></span></h1>
-      <p class="lead">견적 요청이 들어온 그 자리에서 답장하세요.<br>답한 고객과의 대화가 받은 문의에 바로 열려요.</p>
+      <p class="lead">설문이 들어온 그 자리에서 답장하세요.<br>답한 고객과의 대화가 받은 문의에 바로 열려요.</p>
       <div class="cta">
         <a class="btn" href="/login">무료로 시작하기</a>
         <a class="btn line" href="#how">예시 설문 열어 보기</a>
@@ -65,7 +65,7 @@ export const FORM_LANDING_HTML = `
 
   <section class="sec" id="how" aria-labelledby="how-t">
     <div class="wrap">
-      <div class="head"><h2 id="how-t">한 장으로 받고<br>대화로 잇습니다</h2></div>
+      <div class="head"><h2 id="how-t">설문에<br>답변이 들어오면</h2></div>
       <div class="scenes">
         <svg class="thread" viewBox="0 0 1200 1680" preserveAspectRatio="none" aria-hidden="true">
           <path d="M880 480 C880 560 320 520 320 600 L320 1080 C320 1160 880 1120 880 1200"></path>
@@ -74,18 +74,18 @@ export const FORM_LANDING_HTML = `
 
         <div class="scene">
           <div class="st">
-            <span class="when"><b>1</b>한 장에 적기</span>
-            <h3>다음, 다음 없이<br>한 화면에 다 적습니다</h3>
-            <p>질문마다 페이지를 넘기지 않습니다. 이름부터 긴 글까지 한눈에 보이고, 휴대폰에서도 그대로입니다.</p>
+            <span class="when"><b>1</b>누가 냈는지</span>
+            <h3>누가 보냈는지<br>먼저 확인합니다</h3>
+            <p>회원 ID나 인증한 연락처로 quiry에 있던 고객을 찾아 그 기록에 답변을 합칩니다. 11월에 남긴 교육 일정 문의도 함께 보여서 앞뒤 사정을 알고 답합니다.</p>
           </div>
           <div class="pic" style="--bg:var(--c-yellow)">
-            <div class="fcard" style="left:150px;top:8px;width:340px;transform:scale(.92)">
-              <h4>다목적 문의</h4>
-              <label class="fq"><span>이름 <i>*</i></span><span class="fin ph">홍길동</span></label>
-              <label class="fq"><span>이메일 <i>*</i></span><span class="fin ph">name@company.com</span></label>
-              <label class="fq"><span>문의 내용</span><span class="fin ta ph">궁금한 점이나 상황을 적어 주세요</span></label>
-              <span class="fsend">보내기</span>
-              <span class="fby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span><b>quiry</b> 폼으로 만들었어요</span></span>
+            <div class="hcard" style="left:80px;top:96px;width:480px">
+              <div class="hh"><img src="/avatars/fox.webp" alt="" style="background:var(--c-orange)"><div><b>김서연</b><span>브라이트랩 · 회원 ID 확인됨</span></div></div>
+              <ol>
+                <li class="now"><time>방금</time><span class="t f">설문</span><span>견적 요청에 답변</span></li>
+                <li><time>11월 12일</time><span class="t q">문의</span><span>교육 일정 문의, 종료</span></li>
+                <li><time>10월 30일</time><span class="t f">설문</span><span>뉴스레터 구독 신청</span></li>
+              </ol>
             </div>
             <span class="stk" style="--bg:var(--c-sky);--r:-8deg;left:36px;top:32px" aria-hidden="true"><img src="/avatars/otter.webp" alt=""></span>
           </div>
@@ -94,8 +94,8 @@ export const FORM_LANDING_HTML = `
         <div class="scene rev">
           <div class="st">
             <span class="when"><b>2</b>대화로 받기</span>
-            <h3>답변이 들어오면<br>받은 문의에 대화가 열립니다</h3>
-            <p>어느 설문에서 왔는지 대화에 남고, 팀에는 새 문의 알림이 한 번만 갑니다. 답장은 고객이 남긴 연락처로 찾아갑니다.</p>
+            <h3>답변 아래에서<br>답장을 씁니다</h3>
+            <p>답변은 받은 문의에 대화로 들어오고 팀에는 새 문의 알림이 갑니다. 답장을 보내면 고객은 이메일 알림을 받고 그 링크로 같은 대화에 돌아옵니다.</p>
           </div>
           <div class="pic" style="--bg:var(--c-pink)">
             <div class="ibox" style="left:90px;top:56px;width:460px">
@@ -114,8 +114,8 @@ export const FORM_LANDING_HTML = `
         <div class="scene">
           <div class="st">
             <span class="when"><b>3</b>표로 모으기</span>
-            <h3>답변은 표로 모으고<br>CSV로 내려받습니다</h3>
-            <p>질문의 키가 그대로 열 이름이 됩니다. 줄마다 그 고객과 나눈 대화로 바로 건너갑니다.</p>
+            <h3>모아 둔 답변은<br>표로 보고 CSV로 내려받습니다</h3>
+            <p>질문의 키가 열 이름이 됩니다. 줄을 누르면 그 고객과 나눈 대화를 엽니다.</p>
           </div>
           <div class="pic" style="--bg:var(--c-sky)">
             <div class="tbl" style="left:40px;top:72px;width:560px">
@@ -138,27 +138,27 @@ export const FORM_LANDING_HTML = `
     </div>
   </section>
 
-  <section class="moments" id="open" aria-label="설문 도구를 쓰며 번거롭던 것들">
+  <section class="moments" id="open" aria-label="시트와 메일로 받던 때는">
     <span class="stk" style="--bg:var(--c-yellow);--r:-10deg;right:56px;top:20px;width:104px" aria-hidden="true"><img src="/avatars/panda.webp" alt=""></span>
     <span class="stk" style="--bg:var(--c-lime);--r:8deg;right:196px;bottom:72px;width:96px" aria-hidden="true"><img src="/avatars/deer.webp" alt=""></span>
     <div class="wrap">
-      <span class="kick">설문 도구를 쓰며 번거롭던 것들</span>
+      <span class="kick">시트와 메일로 받던 때는</span>
       <ul>
-        <li><span class="big">시트에만 쌓이던 답변</span><span class="note">누가 냈는지 시트를 뒤지지 않아도 됩니다. 답변 하나하나가 받은 문의의 대화로 열립니다.</span></li>
-        <li><span class="big">메일로 따로 쓰던 답장</span><span class="note">답변 바로 아래에서 답장하면 고객이 남긴 이메일로 알림이 갑니다.</span></li>
-        <li><span class="big">사이트 밖으로 새던 방문자</span><span class="note">다른 주소로 보내지 않고 보던 페이지 위에 설문을 띄웁니다.</span></li>
-        <li><span class="big">회원에게 또 묻던 이메일</span><span class="note">사이트가 이미 아는 값은 미리 채워 두고, 원래 있던 고객에 이어 붙입니다.</span></li>
+        <li><span class="big">시트에만 쌓이던 답변</span><span class="note">누가 보냈는지 시트에서 찾아야 했습니다.</span></li>
+        <li><span class="big">메일 창에 따로 쓰던 답장</span><span class="note">답변을 복사해 메일에 옮겨 적었습니다.</span></li>
+        <li><span class="big">사이트를 떠나던 방문자</span><span class="note">다른 주소에서 설문을 쓰고 사이트로 돌아오지 않았습니다.</span></li>
+        <li><span class="big">회원에게 또 받던 이메일</span><span class="note">회원 정보가 있어도 고객이 다시 입력했습니다.</span></li>
       </ul>
-      <p class="end">이제 한곳에서 끝냅니다</p>
+      <p class="end">설문은 사이트 안에서 받으세요</p>
     </div>
   </section>
 
   <section class="sec fill" id="ai" aria-labelledby="fill-t">
     <div class="wrap grid">
       <div class="txt">
-        <span class="kick">바이브 코딩 최적화</span>
-        <h2 id="fill-t">코딩 AI한테<br>붙여 달라고 하세요</h2>
-        <p>Cursor, Claude Code, Lovable로 만든 사이트라면 이 문장 하나면 돼요. 버튼에 설문을 달고, 로그인한 회원의 이메일처럼 사이트가 이미 아는 값은 미리 채워 줘요.</p>
+        <span class="kick">코딩 AI로 붙이기</span>
+        <h2 id="fill-t">설치는<br>코딩 AI에게 맡기세요</h2>
+        <p>Cursor, Claude Code, Lovable로 만든 사이트라면 아래 문장을 코딩 AI에 보내세요. 버튼을 누르면 설문이 모달로 열리고 로그인한 회원의 이메일은 미리 채워집니다.</p>
         <div class="ctabs" role="tablist" aria-label="넣는 방법">
           <button type="button" role="tab" id="ft-ai" aria-selected="true" aria-controls="fp-ai">AI에게 부탁</button>
           <button type="button" role="tab" id="ft-code" aria-selected="false" aria-controls="fp-code" tabindex="-1">코드로 넣기</button>
@@ -203,15 +203,15 @@ export const FORM_LANDING_HTML = `
         <span class="stk" style="--bg:var(--c-pink);--r:7deg;right:56px;top:40px"><img src="/avatars/rabbit.webp" alt=""></span>
       </div>
       <div class="head">
-        <h2 id="price-t">설문 하나는 무료로,<br>더 필요하면 함께</h2>
-        <p>사이트에 <a class="sib" href="https://quiry.me">quiry 문의 위젯</a>을 쓰고 있다면 같은 워크스페이스, 같은 요금제로 바로 씁니다.</p>
+        <h2 id="price-t">무료로 설문을 만들어 보세요</h2>
+        <p>사이트에서 <a class="sib" href="https://quiry.me">quiry 문의 위젯</a>을 쓰는 팀은 지금 워크스페이스와 요금제 그대로 씁니다.</p>
       </div>
       <div class="plans">
         <div class="plan">
           <span class="stk" style="--bg:var(--c-sky);--r:-6deg" aria-hidden="true"><img src="/avatars/otter.webp" alt=""></span>
           <span class="nm">Free</span>
           <span class="pr">0원</span>
-          <span class="for">설문 하나로 시작하는 팀</span>
+          <span class="for">처음 설문을 받아 보는 팀</span>
           <ul>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>설문 1개<small>사이트 기본 설문은 개수에서 빠집니다</small></span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>모달, 레이어, 단독 주소와 QR</li>
@@ -224,7 +224,7 @@ export const FORM_LANDING_HTML = `
         <div class="plan pro">
           <span class="nm">Partner</span>
           <span class="pr">협의 후 결정</span>
-          <span class="for">quiry와 함께합니다</span>
+          <span class="for">설문이 더 필요한 팀</span>
           <ul>
             <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Free의 모든 기능</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>설문 개수 제한 없음</li>
@@ -240,12 +240,12 @@ export const FORM_LANDING_HTML = `
     <div class="wrap grid">
       <h2 id="faq-t">도입 전에<br>자주 묻는 질문</h2>
       <div>
-        <details open=""><summary>Tally나 구글 설문과 뭐가 다른가요?</summary><p>만드는 건 비슷하게 쉽습니다. 다른 건 받은 다음입니다. 다른 도구에서는 답변이 시트나 메일에 쌓이고 연락은 따로 해야 합니다. quiry 폼은 답변 하나하나가 받은 문의의 대화가 되어 그 자리에서 답장하고, 답한 사람은 quiry 고객에 이어집니다. 대신 결제, 서명, 조건 분기 같은 복잡한 설문 기능은 아직 없습니다.</p></details>
-        <details><summary>설문에 답한 고객에게 답장할 수 있나요?</summary><p>네. 받은 문의에서 답장하면 고객이 남긴 이메일로 알림이 가고, 고객은 그 링크로 같은 대화에 돌아옵니다.</p></details>
-        <details><summary>quiry 문의 위젯 없이도 쓸 수 있나요?</summary><p>단독 주소와 QR은 위젯 없이도 됩니다. 사이트 위에 모달이나 레이어로 띄우려면 quiry 설치 코드 아래에 폼 모듈(<code>quiry.me/m/form.js</code>) 한 줄을 더해야 합니다.</p></details>
+        <details open=""><summary>Tally나 구글 설문과 뭐가 다른가요?</summary><p>다른 도구에서는 답변이 시트나 메일에 쌓이고 연락은 따로 해야 합니다. quiry 폼에서는 답변마다 받은 문의에 대화가 열려 그 자리에서 답장하고 답한 사람은 quiry 고객 기록에 연결됩니다. 대신 결제, 서명, 조건 분기 같은 복잡한 설문 기능은 아직 없습니다.</p></details>
+        <details><summary>설문에 답한 고객에게 답장할 수 있나요?</summary><p>네. 받은 문의에서 답장하면 고객이 남긴 이메일로 알림이 가고 고객은 그 링크로 같은 대화에 돌아옵니다.</p></details>
+        <details><summary>quiry 문의 위젯 없이도 쓸 수 있나요?</summary><p>단독 주소와 QR은 위젯 없이도 됩니다. 사이트 위에 모달이나 레이어로 띄우려면 quiry 설치 코드 아래에 설문 모듈 스크립트를 더하면 됩니다. 버튼에 data-quiry-form 만 달아도 열려서 자바스크립트를 몰라도 괜찮아요.</p></details>
         <details><summary>한 사람이 여러 번 답하지 못하게 할 수 있나요?</summary><p>연락처 인증을 켜면 연락처마다 한 번만 받습니다. 쓰다가 나가도 같은 연락처로 다시 열면 이어서 씁니다.</p></details>
         <details><summary>스팸은 어떻게 막나요?</summary><p>보이지 않는 함정 칸과 제출 횟수 제한으로 막습니다. 고객에게 캡차를 풀게 하지 않습니다.</p></details>
-        <details><summary>Tally나 구글 설문에서 옮겨 올 수 있나요?</summary><p>네. 질문은 새로 만들고, 지난 응답은 응답 탭의 가져오기로 고객과 함께 옮겨 옵니다. Tally에서 옮기는 방법은 <a href="/tally" style="color:var(--p);text-decoration:underline;text-underline-offset:3px">Tally에서 옮기기</a>에 있어요.</p></details>
+        <details><summary>Tally나 구글 설문에서 옮겨 올 수 있나요?</summary><p>네. 질문은 새로 만들고 지난 응답은 응답 탭의 가져오기로 고객과 함께 옮겨 옵니다. Tally에서 옮기는 방법은 <a href="/tally" style="color:var(--p);text-decoration:underline;text-underline-offset:3px">Tally에서 옮기기</a>에 있어요.</p></details>
       </div>
     </div>
   </section>
@@ -258,8 +258,8 @@ export const FORM_LANDING_HTML = `
       <span class="stk" style="--bg:var(--c-yellow);--r:7deg"><img src="/avatars/panda.webp" alt=""></span>
       <span class="stk" style="--bg:var(--c-mint);--r:-5deg"><img src="/avatars/seal.webp" alt=""></span>
     </div>
-    <h2 id="band-t">고객 목소리를 듣는<br>가장 쉬운 방법</h2>
-    <p>설문 하나를 무료로 만들고, 들어온 답변에 바로 답장해 보세요.</p>
+    <h2 id="band-t">다음 답변부터는<br>늦지 않게 답장하세요</h2>
+    <p>설문을 만들고 사이트 버튼에 연결해 보세요. 답변이 오면 받은 문의에서 답장할 수 있어요.</p>
     <div class="cta">
       <a class="btn" href="/login">무료로 시작하기</a>
       <a class="btn line" href="https://quiry.me">도입 문의</a>
