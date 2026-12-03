@@ -170,7 +170,7 @@ export function ImportedBand({ ws, importId, text, until }: { ws: string; import
 }
 
 // 가져온 응답의 대화 칸(시안 FormResponsesImported): 누르면 그 고객과 대화를 열고 인박스로 간다
-export function OpenConv({ ws, responseId, inbox }: { ws: string; responseId: string; inbox: string }) {
+export function OpenConv({ ws, responseId, inbox, cls = "opc", label = "대화 열기" }: { ws: string; responseId: string; inbox: string; cls?: string; label?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function open() {
@@ -181,5 +181,5 @@ export function OpenConv({ ws, responseId, inbox }: { ws: string; responseId: st
     setBusy(false);
     setError(j?.error === "no_contact" ? "고객에 이어지지 않은 응답이에요" : "대화를 열지 못했어요");
   }
-  return <><button type="button" className="opc" disabled={busy} onClick={open}>대화 열기</button>{error && <span className="dim opc-e" role="alert"> {error}</span>}</>;
+  return <><button type="button" className={cls} disabled={busy} onClick={open}>{label}</button>{error && <span className="dim opc-e" role="alert"> {error}</span>}</>;
 }

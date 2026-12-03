@@ -12,6 +12,7 @@ import PerPage from "../../../../PerPage";
 import FilterBar from "./FilterBar";
 import TopActions from "./TopActions";
 import ImportFlow, { ImportedBand, OpenConv } from "./ImportFlow";
+import ResponseDetail, { type Item } from "./ResponseDetail";
 import { IMPORT_UNDO_MS } from "@/lib/import";
 import { memberAvatars } from "@/lib/avatar";
 import type { Access } from "../FormShare";
@@ -64,17 +65,19 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const today = kstDay(new Date().toISOString());
   const per = PER_OPTIONS.includes(Number(one("per"))) ? Number(one("per")) : PER_OPTIONS[0];
   const pages = Math.max(1, Math.ceil(rows.length / per));
-  const page = Math.min(pages, Math.max(1, Math.floor(Number(one("page"))) || 1));
+  const sel = rows.findIndex((r) => r.id === one("r")); // 주소에 남은 응답이 있으면 그 응답이 있는 쪽을 연다
+  const page = sel >= 0 ? Math.floor(sel / per) + 1 : Math.min(pages, Math.max(1, Math.floor(Number(one("page"))) || 1));
   const shown = rows.slice((page - 1) * per, page * per);
 
   // 고객 이름과 대화 상태: 보이는 쪽만 읽는다. 고객은 확인된 응답에만 이어져 있고, 고객 범위 밖이면 이름을 숨긴다.
   const cids = [...new Set(shown.flatMap((r) => (r.contact_id && r.contact_verified ? [r.contact_id] : [])))];
   const cs = await contactScope(ctx);
   const names = new Map<string, string>();
+  const avatars = new Map<string, { avatar_animal: string | null; avatar_color: string | null }>();
   if (cids.length) {
-    const cr = must(await db().from("contacts").select("id,name,locked_at").eq("workspace_id", ctx.workspace.id).in("id", cids)) as { id: string; name: string | null; locked_at: string | null }[];
+    const cr = must(await db().from("contacts").select("id,name,locked_at,avatar_animal,avatar_color").eq("workspace_id", ctx.workspace.id).in("id", cids)) as { id: string; name: string | null; locked_at: string | null; avatar_animal: string | null; avatar_color: string | null }[];
     const ids = await identitiesOf(ctx, cr.map((c) => c.id));
-    for (const c of cr) if (!c.locked_at && (!cs || cs.has(c.id))) names.set(c.id, labelOf(c.name, ids.get(c.id), ctx.locale));
+    for (const c of cr) if (!c.locked_at && (!cs || cs.has(c.id))) { names.set(c.id, labelOf(c.name, ids.get(c.id), ctx.locale)); avatars.set(c.id, c); }
   }
   const emailKeys = new Set((must(await db().from("form_questions").select("key").eq("form_id", f.id).eq("kind", "email")) as { key: string }[]).map((k) => k.key));
   const Q = baseUrl();
@@ -91,6 +94,21 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const last = imps.find((i) => i.status === "applied" && i.applied_at && Date.now() - Date.parse(i.applied_at) < IMPORT_UNDO_MS);
   const untilKo = last ? new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(Date.parse(last.applied_at!) + IMPORT_UNDO_MS)) : "";
   const inbox = `${Q}/console/${ctx.workspace.slug}/inbox?f=all&s=open,snoozed,closed&c=`;
+  // 오른쪽 패널(시안 FormResponsesDetail): 지금 쪽 응답을 전부 보낸다. 쪽 끝 이전, 다음은 이웃 쪽 주소로 넘긴다
+  const fullKo = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+  const nameKey = questions.find((k) => k.kind === "name")?.key, coKey = questions.find((k) => k.key === "company" || /회사|소속/.test(k.label))?.key;
+  const details: Item[] = shown.map((r) => {
+    const cid = r.contact_id && r.contact_verified && names.has(r.contact_id) ? r.contact_id : null;
+    const st = stateOf(r.conversation_id);
+    return {
+      id: r.id, name: (cid && names.get(cid)) || (nameKey && show(r.answers?.[nameKey])) || "응답", company: coKey ? show(r.answers?.[coKey]) : "",
+      when: whenKo(r.submitted_at, new Date(), true), full: fullKo.format(new Date(r.submitted_at)), reply: st,
+      contact: cid ? { id: cid, avatar: avatars.get(cid)! } : null,
+      answers: questions.map((k) => { const v = show(r.answers?.[k.key]); return { key: k.key, label: k.label, hidden: k.hidden, value: v, okMail: emailKeys.has(k.key) && r.contact_verified && !!v }; }),
+      imported: r.import_id ? impName.get(r.import_id) ?? "" : null, conv: r.conversation_id, openable: !!r.import_id && !r.conversation_id && !!r.contact_id,
+    };
+  });
+  const at = (i: number) => (rows[i] ? link({ page: Math.floor(i / per) + 1, r: rows[i].id }) : null);
 
   return (
     <div className="qe">
@@ -131,7 +149,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 const name = r.contact_id && r.contact_verified ? names.get(r.contact_id) : null;
                 const st = stateOf(r.conversation_id);
                 return (
-                  <tr key={r.id}>
+                  <tr key={r.id} data-r={r.id} tabIndex={0} className={r.id === one("r") ? "sel" : undefined} aria-selected={r.id === one("r") ? true : undefined}>
                     <td className="qf-num dim">{whenKo(r.submitted_at, new Date(), true)}{r.import_id && <span className="imc" title={`${impName.get(r.import_id) ?? ""} 에서 가져옴`}>가져옴</span>}</td>
                     {questions.map((k) => {
                       const v = show(r.answers?.[k.key]);
@@ -169,6 +187,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <PerPage per={per} options={PER_OPTIONS} />
         </nav>
       </main>
+      <ResponseDetail ws={ctx.workspace.slug} items={details} offset={(page - 1) * per} total={rows.length} selected={sel >= 0 ? one("r") : null} prevHref={at((page - 1) * per - 1)} nextHref={at(page * per)} inbox={inbox} origin={Q} locale={ctx.locale} />
     </div>
   );
 }

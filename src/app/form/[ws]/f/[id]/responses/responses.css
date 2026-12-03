@@ -160,3 +160,49 @@
 .qr-tb .go svg, .qr-fx svg { stroke-width: 2; }
 .drop > span:first-child svg { width: 24px; height: 24px; color: var(--q-primary); }
 .impd svg { width: 16px; height: 16px; flex: none; stroke-width: 2.2; }
+
+/* 한 줄을 누르면 오른쪽에 응답 전체(시안 FormResponsesDetail) */
+.qe { position: relative; }
+.qr-tb tbody tr { cursor: pointer; }
+.qr-tb tbody tr:focus-visible { outline: var(--q-line-strong-w) solid var(--q-form); outline-offset: -2px; }
+.qr-tb tbody tr.sel { background: var(--q-form-soft); }
+.qr-tb tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--q-form); }
+.rd { position: absolute; top: 0; right: 0; bottom: 0; z-index: 20; width: 460px; max-width: 100%; display: flex; flex-direction: column; background: var(--q-surface); border-left: var(--q-line-w) solid var(--q-line); border-radius: 0 var(--q-radius-card) var(--q-radius-card) 0; box-shadow: -18px 0 40px -28px rgba(20, 30, 80, .35); }
+.rd:focus { outline: none; }
+.rd-h { display: flex; align-items: center; gap: 8px; height: 60px; flex: none; padding: 0 12px 0 20px; border-bottom: var(--q-line-w) solid var(--q-line); }
+.rd-h h2 { margin: 0; font-size: var(--q-fs-input); letter-spacing: var(--q-tracking-tight); }
+.rd-n { margin: 2px 0 0; }
+.rd-end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.rd-h .rd-end { gap: 2px; }
+.rd .ib { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--q-radius-control); background: transparent; color: var(--q-ink-sub); cursor: pointer; }
+.rd .ib:hover:not(:disabled) { background: var(--q-surface-soft); color: var(--q-ink); }
+.rd .ib:disabled { opacity: .4; cursor: default; }
+.rd .ib svg { width: 18px; height: 18px; }
+.rd-b { flex: 1; min-height: 0; overflow: auto; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+.rd .who { display: flex; align-items: center; gap: 12px; }
+.rd .who .q-av { width: 40px; height: 40px; }
+.rd .who b { display: block; font-size: var(--q-fs-input); font-weight: 700; }
+.rd-sub { color: var(--q-ink-sub); font-size: var(--q-fs-meta); }
+.rd .who .rd-end { gap: 6px; }
+.qe-chip.memo { background: var(--q-memo-soft); color: var(--q-memo); }
+.qe-chip.dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ans { margin: 0; display: flex; flex-direction: column; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); overflow: hidden; }
+.ans > div { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-top: var(--q-line-w) solid var(--q-line); }
+.ans > div:first-child { border-top: 0; }
+.ans dt { display: flex; align-items: center; gap: 6px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.ans dt .mono { margin: 0; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+.ans dd { margin: 0; font-size: var(--q-fs-ui); line-height: 1.65; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+.ans dd.mono { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+.ans .dim, .meta .dim { color: var(--q-ink-sub); }
+.sub-h { margin: 0 0 -12px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.meta { margin: 0; display: grid; grid-template-columns: 96px minmax(0, 1fr); row-gap: 8px; column-gap: 12px; font-size: 13px; }
+.meta dt { color: var(--q-ink-sub); }
+.meta dd { margin: 0; overflow-wrap: anywhere; }
+.meta .link-q { color: var(--q-primary); }
+.meta .link-q:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rd-f { display: flex; align-items: center; gap: 8px; flex: none; padding: 12px 20px; border-top: var(--q-line-w) solid var(--q-line); }
+.rd-f .qe-btn { height: 36px; }
+.qe-btn.q { background: var(--q-primary); color: var(--q-on-primary); }
+.qe-btn.q:hover:not(:disabled) { background: var(--q-primary-hover); }
+.rd kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: var(--q-line-w) solid var(--q-line); border-bottom-width: var(--q-line-strong-w); border-radius: 4px; font: inherit; font-size: 11px; color: var(--q-ink-sub); }
+@media (max-width: 768px) { .rd { width: 100%; border-left: 0; border-radius: 0; } .rd-f kbd, .rd-f .rd-sub { display: none; } }

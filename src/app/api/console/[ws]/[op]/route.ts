@@ -4,7 +4,7 @@ import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { db, must, rpc } from "@/lib/db";
 import { siteOp } from "@/lib/site-ops";
 import { formOp } from "@/lib/form-ops";
-import { openResponseConversation } from "@/lib/form-responses";
+import { openResponseConversation, responseOpenedOp } from "@/lib/form-responses";
 import { sendOperatorMessage } from "@/lib/reply";
 import { attachmentSummary, type Attachment } from "@/lib/attachments";
 import { clientAttachments } from "@/lib/attachment-storage";
@@ -48,6 +48,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
     const fm = await formOp(ctx, op, b);
     if (fm) return Response.json(fm.body, { status: fm.status });
 
+    if (op === "form-response-opened") {
+      const id = uuid(b.response_id);
+      if (!id) return Response.json({ error: "bad_request" }, { status: 400 });
+      const r = await responseOpenedOp(ctx, id);
+      return Response.json(r.body, { status: r.status });
+    }
     if (op === "form-response-open") {
       const id = uuid(b.response_id);
       if (!id) return Response.json({ error: "bad_request" }, { status: 400 });

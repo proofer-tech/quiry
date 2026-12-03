@@ -94,3 +94,18 @@ export async function openResponseConversation(ctx: ConsoleCtx, responseId: stri
   const out = await rpc<{ conversation_id: string; already?: boolean }>("cmd_form_response_open", { p_account: ctx.account.id, p_response: r.id });
   return { status: 200, body: { ok: true, ...out } };
 }
+
+// 응답 하나를 열어 봤다는 이벤트(콘솔 패널과 MCP get_form_response 가 같은 곳에서 낸다). 읽을 수 있는 응답일 때만 낸다.
+// 결과: 응답 행(없거나 다른 워크스페이스면 null). 사이트 권한은 부르는 쪽이 이미 확인한 뒤에 부른다.
+export async function emitResponseOpened(wsId: string, accountId: string, formId: string, responseId: string, meta: Record<string, unknown> = {}) {
+  await rpc("emit_event", { p_ws: wsId, p_type: "form.response.opened", p_agg_type: "form_response", p_agg_id: responseId, p_actor: { type: "operator", id: accountId }, p_payload: { form_id: formId, response_id: responseId, visibility: "internal", ...meta } });
+}
+
+// 콘솔 op form-response-opened: 응답을 읽을 수 있을 때만 이벤트를 남긴다. 없거나 범위 밖이면 404
+export async function responseOpenedOp(ctx: ConsoleCtx, responseId: string): Promise<{ status: number; body: unknown }> {
+  const r = must(await db().from("form_responses").select("id,form_id,widget_id").eq("id", responseId).eq("workspace_id", ctx.workspace.id).eq("draft", false).maybeSingle()) as { id: string; form_id: string; widget_id: string | null } | null;
+  if (!r) return { status: 404, body: { error: "not_found" } };
+  await assertCanSite(ctx, "form.response.read", r.widget_id);
+  await emitResponseOpened(ctx.workspace.id, ctx.account.id, r.form_id, r.id);
+  return { status: 200, body: { ok: true } };
+}

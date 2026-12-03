@@ -38,7 +38,7 @@ Surveys can also be handled with MCP tools and webhook events. The tools work on
 
 | Area | Names |
 |---|---|
-| Tools | `list_forms` `get_form` `create_form` `update_form` `set_form_status` `delete_form` `list_form_responses` `export_form_responses_csv` `get_form_install_status` |
+| Tools | `list_forms` `get_form` `create_form` `update_form` `set_form_status` `delete_form` `list_form_responses` `get_form_response` `export_form_responses_csv` `get_form_install_status` |
 | Filter conversations | `started_via` and `form_id` in `list_conversations` |
 | Events | `conversation.created` (carries `started_via`, `form_id`, and `response_id`) `form.created` `form.updated` `form.status_changed` `form.deleted` `form.locked` `form.unlocked` |
 

@@ -2,9 +2,9 @@ import "server-only";
 import { z } from "zod";
 import { db, must } from "../db";
 import { siteInstallStatus } from "../install-status";
-import { csvOf, customerNames, filterFromArgs, filteredResponses } from "../form-responses";
+import { csvOf, customerNames, maskAnswers, filterFromArgs, filteredResponses } from "../form-responses";
 import { STATES } from "../forms-filter";
-import { canSiteMcp, mcpCtx, notFound, requireKey, T, tokOf, json, denied, type Srv, type Tok } from "./guard";
+import { auditMcp, canSiteMcp, mcpCtx, notFound, requireKey, T, tokOf, json, denied, type Srv, type Tok } from "./guard";
 
 const FILTER = {
   statuses: z.array(z.enum(["open", "snoozed", "closed"])).optional().describe(T("mcp.formResponses.param.filter")),
@@ -44,6 +44,27 @@ export function registerFormResponses(server: Srv) {
       id: r.id, submitted_at: r.submitted_at, answers: r.answers, conversation_id: r.conversation_id, conversation_status: STATES.find(([s]) => s === r.state)?.[0] ?? null, conversation_reply: r.reply || null,
       contact_id: r.contact_id && r.contact_verified && names.has(r.contact_id) ? r.contact_id : null, contact: r.contact_id && r.contact_verified ? names.get(r.contact_id) ?? null : null, contact_verified: r.contact_verified,
     })) });
+  });
+
+  server.registerTool("get_form_response", {
+    title: T("mcp.getFormResponse.title"), description: T("mcp.getFormResponse.description"),
+    inputSchema: z.object({ form_id: z.string().uuid(), response_id: z.string().uuid() }),
+  }, async (a, ctx) => {
+    const t = tokOf(ctx);
+    const no = requireKey(t, "form.response.read");
+    if (no) return no;
+    const f = await formFor(t, a.form_id);
+    if (!f) return notFound();
+    const r = must(await db().from("form_responses").select("id,answers,submitted_at,conversation_id,import_id,contact_id,contact_verified").eq("id", a.response_id).eq("form_id", f.id).eq("workspace_id", t.workspaceId).eq("draft", false).maybeSingle()) as
+      { id: string; answers: Record<string, unknown> | null; submitted_at: string; conversation_id: string | null; import_id: string | null; contact_id: string | null; contact_verified: boolean } | null;
+    if (!r) return notFound();
+    const qs = must(await db().from("form_questions").select("key,label,hidden,kind").eq("form_id", f.id).order("position")) as { key: string; label: string; hidden: boolean; kind: string }[];
+    const names = await customerNames(await mcpCtx(t), [r]);
+    const answers = maskAnswers(r.answers, qs, t.keys.has("contact.pii.read"));
+    await auditMcp(t, "form.response.opened", "form_response", r.id, { form_id: f.id, response_id: r.id });
+    return json({ id: r.id, submitted_at: r.submitted_at, imported: !!r.import_id, conversation_id: r.conversation_id,
+      contact_id: r.contact_id && r.contact_verified && names.has(r.contact_id) ? r.contact_id : null, contact: r.contact_id && r.contact_verified ? names.get(r.contact_id) ?? null : null, contact_verified: r.contact_verified,
+      answers: qs.map((q) => ({ key: q.key, label: q.label, hidden: q.hidden, value: answers[q.key] ?? null })) });
   });
 
   server.registerTool("export_form_responses_csv", {
