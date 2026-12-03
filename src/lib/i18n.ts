@@ -2395,12 +2395,24 @@ export const ko: Record<string, string> = {
   "webhook.sample.line": "안녕하세요, 문의드려요.",
   // src/lib/notify/webhook-admin.ts:16 | member. Sample {{title}}; should be built from notify.operator.titleNewMessages (count 1) + webhook.sample.contactName.
   "webhook.sample.title": "홍길동 님의 새 메시지 1건",
+  "webhook.sample.formName": "다목적 문의",
   // src/lib/notify/webhook-admin.ts, src/lib/notify/webhook-admin.ts:48, 60 | member. Sample {{widget.name}} in preview/test payloads.
   "webhook.sample.widgetName": "예시 위젯",
   // src/lib/notify/webhook-admin.ts:16 | member. Sample {{workspace.name}} in preview/test payloads.
   "webhook.sample.workspaceName": "예시 워크스페이스",
   // src/lib/notify/adapters/webhook.ts:78 | member (Teams channel). Markdown link text '[열기]({url})' in the Teams preset message.
   "webhook.teams.openLink": "열기",
+  // src/lib/notify/adapters/webhook.ts | member. 웹훅 프리셋(Slack, Discord, Teams, Google Chat)의 설문 변경 한 줄. {name} 은 설문 이름.
+  "webhook.form.created": "설문 '{name}'{eul} 만들었어요",
+  "webhook.form.updated": "설문 '{name}'{eul} 수정했어요",
+  "webhook.form.deleted": "설문 '{name}'{eul} 삭제했어요",
+  "webhook.form.locked": "설문 '{name}'{i} 한도로 잠겼어요",
+  "webhook.form.unlocked": "설문 '{name}'의 잠금이 풀렸어요",
+  "webhook.form.status.open": "설문 '{name}'{eul} 공개했어요",
+  "webhook.form.status.closed": "설문 '{name}'{eul} 비공개로 바꿨어요",
+  "webhook.form.status.archived": "설문 '{name}'{eul} 보관했어요",
+  // src/app/console/[ws]/settings/notifications/webhooks/WebhookForm.tsx | member. '보낼 때' 선택지.
+  "settings.webhook.eventForm": "설문 변경",
   // ---- api ----
   // ---- mcp ----
   // src/app/api/mcp/route.ts:100 | MCP client. Tool description.
@@ -5139,9 +5151,19 @@ export const en: Record<string, string> = {
   "webhook.sample.contactName": "Jane Doe",
   "webhook.sample.line": "Hi, I have a question.",
   "webhook.sample.title": "1 new message from Jane Doe",
+  "webhook.sample.formName": "General inquiry",
   "webhook.sample.widgetName": "Example widget",
   "webhook.sample.workspaceName": "Example workspace",
   "webhook.teams.openLink": "Open",
+  "webhook.form.created": "Form '{name}' was created",
+  "webhook.form.updated": "Form '{name}' was edited",
+  "webhook.form.deleted": "Form '{name}' was deleted",
+  "webhook.form.locked": "Form '{name}' was locked by a plan limit",
+  "webhook.form.unlocked": "Form '{name}' was unlocked",
+  "webhook.form.status.open": "Form '{name}' was published",
+  "webhook.form.status.closed": "Form '{name}' was made private",
+  "webhook.form.status.archived": "Form '{name}' was archived",
+  "settings.webhook.eventForm": "Form changes",
   // ---- mcp ----
   "mcp.addNote.description": "Leaves an internal note that the customer can't see. attachments can carry files from upload_attachment (kind=note).",
   "mcp.addNote.title": "Internal note",

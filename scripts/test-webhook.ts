@@ -1,7 +1,7 @@
 // 웹훅 요청 만들기와 보내기 시험(DB, 외부 전송 없음). 가짜 fetch 를 쓴다.
 // 실행: npx -y tsx --conditions=react-server scripts/test-webhook.ts
 import assert from "node:assert/strict";
-import { buildRequest, maskRequest, sendRequest, signWebhook, varsFor, webhookConfigSchema, webhookAdapter } from "../src/lib/notify/adapters/webhook";
+import { formMessage, buildRequest, maskRequest, sendRequest, signWebhook, varsFor, webhookConfigSchema, webhookAdapter } from "../src/lib/notify/adapters/webhook";
 import { safeUrl } from "../src/lib/favicon";
 import type { NotificationRow } from "../src/lib/notify/types";
 
@@ -89,5 +89,19 @@ await t("옛 설정(url, secret 만)은 예전 고정 JSON 으로 나간다", as
     assert.equal(r.status, "sent"); const b = JSON.parse(String(init!.body)); assert.deepEqual(Object.keys(b), ["id", "type", "audience", "workspace_id", "conversation_id", "title", "lines", "url", "sent_at"]);
     assert.deepEqual(b.lines, n.payload.lines); assert.equal((init!.headers as Record<string, string>)["x-quiry-signature"], signWebhook(base.secret, String(init!.body)));
   } finally { globalThis.fetch = orig; }
+});
+await t("설문 변경: events 기본은 꺼짐, 여섯 이벤트 허용, 변수와 프리셋 문구", () => {
+  assert.deepEqual(cfg({}).events, ["conversation.opened", "message.from_contact"]);
+  const all = ["form.created", "form.updated", "form.status_changed", "form.deleted", "form.locked", "form.unlocked"];
+  assert.deepEqual(cfg({ events: all }).events, all); assert.throws(() => cfg({ events: ["form.x"] }));
+  const fn: NotificationRow = { ...n, type: "form.status_changed", conversation_id: null, payload: { workspace_name: "ws", title: "", lines: [], url: "https://f.test/ws/f/1", form_id: "f1", form_name: "다목적 문의", status: "archived", locale: "ko" } };
+  const v = varsFor(fn, { includeContact: false });
+  assert.equal(v["form.id"], "f1"); assert.equal(v["form.name"], "다목적 문의"); assert.equal(v.started_via, "");
+  assert.equal(vars(false).started_via, ""); assert.equal(vars(false)["form.name"], "");
+  const body = (p: string) => JSON.parse(buildRequest(cfg({ preset: p }), v, "n1").body!);
+  assert.equal(body("slack").text, "설문 '다목적 문의'를 보관했어요");
+  assert.equal(body("discord").content, "**설문 '다목적 문의'를 보관했어요**\nhttps://f.test/ws/f/1");
+  assert.equal(formMessage("ko", "form.created", "", "설문A"), "설문 '설문A'를 만들었어요"); assert.equal(formMessage("ko", "form.locked", "", "견적"), "설문 '견적'이 한도로 잠겼어요"); assert.equal(formMessage("en", "form.deleted", "", "A"), "Form 'A' was deleted");
+  assert.ok(body("teams").text.includes("보관했어요")); assert.ok(body("google_chat").text.startsWith("설문 '다목적 문의'를 보관했어요"));
 });
 console.log(`${pass} passed`);

@@ -9,13 +9,16 @@ export const signWebhook = (secret: string, body: string) => createHmac("sha256"
 
 export const PRESETS = ["custom", "slack", "discord", "teams", "google_chat"] as const;
 export const METHODS = ["POST", "PUT", "PATCH", "GET"] as const;
-export const EVENTS = ["conversation.opened", "message.from_contact"] as const;
+export const CONTACT_EVENTS = ["conversation.opened", "message.from_contact"] as const;
+// 설문 변경: 화면에서는 '설문 변경' 선택지 하나로 여섯 이벤트를 함께 켜고 끈다(기본 꺼짐)
+export const FORM_EVENTS = ["form.created", "form.updated", "form.status_changed", "form.deleted", "form.locked", "form.unlocked"] as const;
+export const EVENTS = [...CONTACT_EVENTS, ...FORM_EVENTS] as const;
 const kv = z.object({ key: z.string().max(200), value: z.string().max(4000), enabled: z.boolean() });
 const noBreak = (s: string) => !/[\r\n]/.test(s);
 
 export const webhookConfigSchema = z.object({
   preset: z.enum(PRESETS).default("custom"),
-  events: z.array(z.enum(EVENTS)).default([...EVENTS]),
+  events: z.array(z.enum(EVENTS)).default([...CONTACT_EVENTS]),
   include_contact: z.boolean().default(false),
   method: z.enum(METHODS).default("POST"),
   url: z.string().url().max(2000),
@@ -40,12 +43,14 @@ export function varsFor(n: NotificationRow, extra: { widget?: string; contact?: 
   const L: Locale = isLocale(n.payload.locale) ? n.payload.locale : DEFAULT_LOCALE; // 기본 프리셋 문구는 워크스페이스 소유자 언어
   return {
     event: n.type, title: n.payload.title, lines: n.payload.lines.join("\n"), url: n.payload.url,
-    "conversation.id": n.conversation_id ?? "", "widget.name": extra.widget ?? "", sent_at: (extra.now ?? new Date()).toISOString(),
+    "conversation.id": n.conversation_id ?? "",
+    // 새 문의가 설문으로 시작했을 때만 채운다. 설문 변경 이벤트에서는 form 변수가 그 설문이다
+    started_via: String(n.payload.started_via ?? ""), "form.id": String(n.payload.form_id ?? ""), "form.name": String(n.payload.form_name ?? ""), "widget.name": extra.widget ?? "", sent_at: (extra.now ?? new Date()).toISOString(),
     "contact.name": c?.name ?? "", "contact.email": c?.email ?? "",
     // Slack 프리셋 전용(사용자 템플릿에도 쓸 수 있다). 이름은 이메일을 쓰지 않는 표시용
     "workspace.name": n.payload.workspace_name ?? "", page_url: String(n.payload.page_url ?? ""), page: siteAndPath(String(n.payload.page_url ?? "")),
     "display.name": (extra.contact?.name || (extra.includeContact ? extra.contact?.email : "") || (extra.includeContact ? t(L, "notify.contact.unnamed") : t(L, "mail.member.customerFallback"))),
-    locale: L,
+    locale: L, "form.status": String(n.payload.status ?? ""),
     ts: String(Math.floor(new Date(String(n.payload.last_at ?? "") || (extra.now ?? new Date())).getTime() / 1000) || Math.floor(Date.now() / 1000)),
   };
 }
@@ -73,7 +78,22 @@ export function slackBody(v: Vars) {
   };
 }
 
+// 설문 변경 한 줄(예: 설문 '다목적 문의'를 보관했어요). 이벤트마다 문구 키가 하나다
+export const formEventKey = (event: string, status?: string) => event === "form.status_changed" ? `webhook.form.status.${status || "closed"}` : `webhook.form.${event.slice(5)}`;
+// 한국어 조사: 이름 끝 글자에 받침이 있으면 을과 이, 없으면 를과 가(영어 문구는 쓰지 않는다)
+const josa = (name: string) => { const c = name.trim().charCodeAt(name.trim().length - 1) - 0xac00; const has = c >= 0 && c <= 11171 ? c % 28 !== 0 : false; return has ? { eul: "을", i: "이" } : { eul: "를", i: "가" }; };
+export const formMessage = (L: Locale, event: string, status: string | undefined, name: string) => t(L, formEventKey(event, status), { name, ...josa(name) });
+function formPresetBody(preset: string, v: Vars): unknown {
+  const L = isLocale(v.locale) ? v.locale : DEFAULT_LOCALE;
+  const msg = formMessage(L, v.event, v["form.status"], v["form.name"]);
+  if (preset === "slack") return { text: slackEsc(msg), attachments: [{ color: "#344FE0", title: slackEsc(v["form.name"]), title_link: v.url, ...(v["workspace.name"] ? { footer: slackEsc(v["workspace.name"]) } : {}), ts: Number(v.ts), mrkdwn_in: ["text"] }] };
+  if (preset === "discord") return { content: `**${msg}**\n${v.url}` };
+  if (preset === "teams") return { text: `**${msg}**\n\n[${t(L, "webhook.teams.openLink")}](${v.url})` };
+  return { text: `${msg}\n${v.url}` };
+}
+
 function presetBody(preset: string, v: Vars): unknown {
+  if (v.event.startsWith("form.")) return formPresetBody(preset, v);
   const text = `${v.title}\n${v.lines}\n${v.url}`;
   if (preset === "slack") return slackBody(v);
   if (preset === "discord") return { content: `**${v.title}**\n${v.lines}\n${v.url}` };

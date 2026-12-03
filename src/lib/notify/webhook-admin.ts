@@ -2,9 +2,10 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { db, must } from "../db";
 import { BASE_URL } from "./core";
+import { formBaseUrl } from "../base-url";
 import { t, type Locale } from "../i18n";
 import { newWebhookSecret } from "./subscriptions";
-import { buildRequest, maskRequest, sendRequest, varsFor, webhookConfigSchema, type WebhookConfig } from "./adapters/webhook";
+import { formMessage, buildRequest, maskRequest, sendRequest, varsFor, webhookConfigSchema, type WebhookConfig } from "./adapters/webhook";
 import type { NotificationRow } from "./types";
 
 // 웹훅 설정 저장, 미리 보기, 시험 보내기, 기록. 권한 검사는 호출하는 서버 액션이 한다.
@@ -22,6 +23,13 @@ export type WebhookInput = Omit<WebhookConfig, "secret">;
 
 // 예시 데이터는 보는 사람(웹훅을 설정하는 멤버)의 언어로 만든다
 const sampleContact = (L: Locale) => ({ name: t(L, "webhook.sample.contactName"), email: "gildong@example.com" });
+// 예시는 새 문의와 고객 메시지를 고른 웹훅이면 고객 메시지, 설문 변경만 고른 웹훅이면 설문 변경(보관) 이벤트다
+const sampleForm = (wsId: string, L: Locale): NotificationRow => {
+  const name = t(L, "webhook.sample.formName");
+  return { id: randomUUID(), workspace_id: wsId, type: "form.status_changed", audience: "operator", conversation_id: null, recipient_account_id: null, recipient_contact_id: null,
+    payload: { workspace_name: t(L, "webhook.sample.workspaceName"), locale: L, title: formMessage(L, "form.status_changed", "archived", name), lines: [], url: `${formBaseUrl()}/example/f/${randomUUID()}`, form_id: randomUUID(), form_name: name, status: "archived", started_via: "" } };
+};
+const sampleFor = (events: readonly string[], wsId: string, L: Locale) => (events.some((e) => !e.startsWith("form.")) || !events.length ? sampleNotification(wsId, L) : sampleForm(wsId, L));
 const sampleNotification = (wsId: string, L: Locale): NotificationRow => ({
   id: randomUUID(), workspace_id: wsId, type: "message.from_contact", audience: "operator", conversation_id: randomUUID(),
   recipient_account_id: null, recipient_contact_id: null,
@@ -59,7 +67,7 @@ export async function saveWebhook(wsId: string, id: string | null, name: string,
 export function previewWebhook(wsId: string, input: unknown, L: Locale = "ko") {
   const p = parseInput(input, "preview-secret-preview", L);
   if (!p.ok) return p;
-  const n = sampleNotification(wsId, L);
+  const n = sampleFor(p.config.events, wsId, L);
   try {
     const v = varsFor(n, { widget: t(L, "webhook.sample.widgetName"), contact: sampleContact(L), includeContact: p.config.include_contact });
     return { ok: true as const, request: maskRequest(buildRequest(p.config, v, n.id)) };
@@ -70,7 +78,7 @@ export async function testWebhook(wsId: string, id: string, L: Locale = "ko") {
   const a = must(await db().from("channel_adapters").select("id,config").eq("id", id).eq("workspace_id", wsId).eq("kind", "webhook").single()) as { id: string; config: unknown };
   const p = webhookConfigSchema.safeParse(a.config);
   if (!p.success) return { ok: false as const, error: t(L, "webhook.error.checkSettings") };
-  const n = sampleNotification(wsId, L);
+  const n = sampleFor(p.data.events, wsId, L);
   const nrow = must(await db().from("notifications").insert({ ...n, id: undefined, type: "test", conversation_id: null, recipient_account_id: null }).select("*").single()) as NotificationRow;
   let req;
   try { req = buildRequest(p.data, varsFor(n, { widget: t(L, "webhook.sample.widgetName"), contact: sampleContact(L), includeContact: p.data.include_contact }), nrow.id); }

@@ -3,6 +3,8 @@ import { db, must, rpc, type EventRow } from "../db";
 import { loadMailCtx } from "../mail";
 import { t, tn, type Locale } from "../i18n";
 import { memberLocale } from "../locale";
+import { formBaseUrl } from "../base-url";
+import { formMessage } from "./adapters/webhook";
 import {
   BASE_URL, adaptersOf, beginPending, contactLabel, createNotification, defaultDeps, deliver, finishPending, getState,
   loadSite, loadWorkspace, readSettings, type DeliveryPlan, type Deps,
@@ -136,7 +138,8 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
   const hooks = adapters.filter((a) => a.kind === "webhook" && Array.isArray(a.config.events) && (a.config.events as string[]).includes(type));
   if (hooks.length) {
     const email = ids.find((i) => i.kind === "email")?.value ?? "";
-    const pg = locked ? null : must(await db().from("conversations").select("page_url").eq("id", convId).maybeSingle()) as { page_url: string | null } | null;
+    const pg = must(await db().from("conversations").select("page_url,form_id").eq("id", convId).maybeSingle()) as { page_url: string | null; form_id: string | null } | null;
+    const fm = pg?.form_id ? must(await db().from("forms").select("title").eq("id", pg.form_id).maybeSingle()) as { title: string } | null : null;
     const w = site;
     const OL = ws.owner_account_id ? accountLoc.get(ws.owner_account_id) ?? memberLocale(null) : memberLocale(null); // 웹훅 기본 문구는 워크스페이스 소유자 언어
     const { row, created } = await createNotification({
@@ -145,7 +148,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
         batch_key: `webhook:${st.pending_since}`, workspace_name: ws.name, widget_name: w?.display_name || w?.name || "", locale: OL,
         title: titleIn(OL, msgs.length),
         lines: linesIn(OL), url: `${BASE_URL()}/console/${ws.slug}/inbox?f=all&c=${convId}`, contact_label: contact?.name ?? "", contact_email: email,
-        page_url: pg?.page_url ?? "", last_at: msgTimes[msgTimes.length - 1] ?? now.toISOString(),
+        page_url: locked ? "" : pg?.page_url ?? "", started_via: pg?.form_id ? "form" : "", form_id: pg?.form_id ?? "", form_name: fm?.title ?? "", last_at: msgTimes[msgTimes.length - 1] ?? now.toISOString(),
       },
     });
     if (created) report.push({ account: "webhook", deliveries: await deliver(row, hooks.map((a) => ({ adapter: a, target: {} })), deps) });
@@ -153,4 +156,30 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
 
   await finishPending("operator_notify_state", convId, now, true);
   return { result: "done" as const, type, recipients: report };
+}
+
+// 설문 변경(form.*): 멤버 메일과 푸시에는 보내지 않고, '설문 변경'을 켠 웹훅(config.events 에 그 이벤트)에만 바로 보낸다.
+// 삭제된 설문은 읽을 수 없어 payload 의 form_name, site_id 를 쓴다. form.locked, form.unlocked 는 SQL 이 내는 이벤트를 받아 보낸다.
+export const FORM_EVENT_TYPES = ["form.created", "form.updated", "form.status_changed", "form.deleted", "form.locked", "form.unlocked"];
+export async function onFormEvent(e: EventRow, deps: Deps = defaultDeps) {
+  if (!FORM_EVENT_TYPES.includes(e.type)) return { result: "ignored" as const };
+  const formId = String(e.payload.form_id ?? e.aggregate_id);
+  const f = must(await db().from("forms").select("title,widget_id").eq("id", formId).maybeSingle()) as { title: string; widget_id: string } | null;
+  const name = f?.title ?? String(e.payload.form_name ?? "");
+  const siteId = f?.widget_id ?? (typeof e.payload.site_id === "string" ? e.payload.site_id : null);
+  const ws = await loadWorkspace(e.workspace_id);
+  const hooks = (await adaptersOf(ws.id, "operator", siteId)).filter((a) => a.kind === "webhook" && Array.isArray(a.config.events) && (a.config.events as string[]).includes(e.type));
+  if (!hooks.length) return { result: "no_webhook" as const };
+  if (ws.locked_at) return { result: "ignored" as const }; // 잠긴 워크스페이스는 웹훅을 보내지 않는다
+  const owner = ws.owner_account_id ? must(await db().from("accounts").select("locale").eq("id", ws.owner_account_id).maybeSingle()) as { locale: string } | null : null;
+  const L = memberLocale(owner?.locale);
+  const { row, created } = await createNotification({
+    workspace_id: ws.id, type: e.type, audience: "operator", conversation_id: null, recipient_account_id: ws.owner_account_id, recipient_contact_id: null,
+    payload: {
+      batch_key: `form:${e.id}`, workspace_name: ws.name, locale: L, title: formMessage(L, e.type, String(e.payload.status ?? ""), name), lines: [],
+      url: `${formBaseUrl()}/${ws.slug}/f/${formId}`, form_id: formId, form_name: name, status: String(e.payload.status ?? ""), started_via: "",
+    },
+  });
+  if (!created) return { result: "duplicate" as const };
+  return { result: "sent" as const, deliveries: await deliver(row, hooks.map((a) => ({ adapter: a, target: {} })), deps) };
 }

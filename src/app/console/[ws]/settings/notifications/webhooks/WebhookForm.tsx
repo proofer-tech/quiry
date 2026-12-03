@@ -60,7 +60,10 @@ export const NEW_STATE: WebhookState = {
   body: { type: "json", form: [], json: '{\n  "type": "{{event}}",\n  "title": "{{title}}",\n  "message": "{{lines}}",\n  "conversation": "{{conversation.id}}",\n  "site": "{{widget.name}}",\n  "link": "{{url}}",\n  "sent_at": "{{sent_at}}"\n}', raw: "", content_type: "text/plain" },
 };
 const EVENT_KEY: Record<string, string> = { "conversation.opened": "settings.notifications.type.conversationOpened", "message.from_contact": "settings.webhook.eventMessage", test: "settings.webhook.test" };
-const VARS = ["event", "title", "lines", "url", "conversation.id", "widget.name", "sent_at", "contact.name", "contact.email"];
+const VARS = ["event", "title", "lines", "url", "conversation.id", "widget.name", "sent_at", "contact.name", "contact.email", "started_via", "form.id", "form.name"];
+// 화면의 선택지 하나가 여섯 이벤트를 함께 켜고 끈다
+const FORM_EVENTS = ["form.created", "form.updated", "form.status_changed", "form.deleted", "form.locked", "form.unlocked"];
+const FORM_EVENT_KEY = "settings.webhook.eventForm";
 const BODY_TYPES = [["none", "common.none"], ["form", "settings.webhook.bodyKeyValue"], ["json", null], ["raw", "settings.webhook.bodyRaw"]] as const;
 const when = (iso: string, L: Locale) => new Date(iso).toLocaleString(INTL_LOCALE[L], { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 const secs = (ms: number | null, L: Locale) => (ms == null ? "" : t(L, "settings.webhook.seconds", { seconds: (ms / 1000).toFixed(1) }));
@@ -202,6 +205,7 @@ export default function WebhookForm({ ws, site, siteId, id, initial, deliveries:
             {(["conversation.opened", "message.from_contact"] as const).map((e) => (
               <label key={e} className="q-check"><input type="checkbox" checked={s.events.includes(e)} onChange={(ev) => up({ events: ev.target.checked ? [...s.events, e] : s.events.filter((x) => x !== e) })} /> {t(L, EVENT_KEY[e])}</label>
             ))}
+            <label className="q-check"><input type="checkbox" checked={s.events.includes("form.created")} onChange={(ev) => up({ events: ev.target.checked ? [...s.events.filter((x) => !FORM_EVENTS.includes(x)), ...FORM_EVENTS] : s.events.filter((x) => !FORM_EVENTS.includes(x)) })} /> {t(L, FORM_EVENT_KEY)}</label>
           </span>
         </div>
         <div className="q-frow"><span className="lbl">{t(L, "settings.webhook.contactInfo")}</span>
@@ -295,7 +299,7 @@ export default function WebhookForm({ ws, site, siteId, id, initial, deliveries:
                 {deliveries.map((d) => (
                   <tr key={d.id}>
                     <td className="q-num">{when(d.created_at, L)}</td>
-                    <td>{d.test ? t(L, "settings.webhook.test") : t(L, EVENT_KEY[d.notifications?.type ?? ""] ?? "settings.nav.notifications")}</td>
+                    <td>{d.test ? t(L, "settings.webhook.test") : t(L, EVENT_KEY[d.notifications?.type ?? ""] ?? (d.notifications?.type.startsWith("form.") ? FORM_EVENT_KEY : "settings.nav.notifications"))}</td>
                     <td><span className={`q-chip dot ${d.status === "sent" ? "success" : "danger"}`}>{d.status === "sent" ? t(L, "settings.webhook.statusSent") : t(L, "settings.webhook.statusFailed")}</span></td>
                     <td className="q-num">{d.response_status ? `${d.response_status} · ${secs(d.duration_ms, L)}` : t(L, "settings.webhook.noResponse")}</td>
                   </tr>

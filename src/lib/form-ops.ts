@@ -15,13 +15,15 @@ const uuid = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/.test(v)
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 
 export async function formOp(ctx: ConsoleCtx, op: string, b: Record<string, unknown>): Promise<FormOpResult | null> {
+  // 지운 뒤에는 이름과 사이트를 읽을 수 없어 웹훅이 쓰도록 미리 읽어 payload 에 싣는다
+  const pre = op === "form-delete" && uuid(b.form_id) ? must(await db().from("forms").select("title,widget_id").eq("id", b.form_id as string).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { title: string; widget_id: string } | null : null;
   const r = await formOpRun(ctx, op, b);
   if (r && r.status === 200) {
     const meta = (b._meta ?? {}) as Record<string, unknown>;
     const id = String(b.form_id ?? (r.body as { form_id?: string }).form_id);
     const ev = op === "form-create" ? ["form.created", {}] : op === "form-delete" ? ["form.deleted", {}] : op === "form-archive" ? ["form.status_changed", { status: "archived" }]
       : op === "form-status" ? ["form.status_changed", { status: (r.body as { status: string }).status }] : ["form.updated", { change: op.slice(5) }];
-    await formEvent(ctx, ev[0] as string, id, ev[1] as Record<string, unknown>, meta);
+    await formEvent(ctx, ev[0] as string, id, { ...(ev[1] as Record<string, unknown>), ...(pre ? { form_name: pre.title, site_id: pre.widget_id } : {}) }, meta);
   }
   return r;
 }
