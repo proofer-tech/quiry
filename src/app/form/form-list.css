@@ -136,5 +136,8 @@ a.qf-pb:hover { background: var(--q-surface-soft); }
 .qf-dlg-qs { display: flex; flex-direction: column; max-height: 280px; overflow: auto; margin: 0; padding: 0; list-style: none; }
 .qf-dlg-qs li { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; padding: 8px 0; border-bottom: var(--q-line-w) solid var(--q-line); }
 .qf-dlg-qs small { display: block; color: var(--q-ink-sub); font-size: var(--q-fs-meta); } .qf-dlg-qs code { color: var(--q-ink-sub); font-size: var(--q-fs-meta); } .qf-dlg-qs em { color: var(--q-ink-sub); font-style: normal; font-size: var(--q-fs-meta); }
+.qf-dlg-lines { color: var(--q-ink-sub); font-size: var(--q-fs-help); margin-right: auto; }
+.qf-dlg-row:has(.qf-dlg-lines) { justify-content: flex-start; } .qf-dlg-again { margin-left: auto; }
+.qf-dlg-qs .qf-chip { margin-left: 6px; } .qf-dlg-qs .qf-ty { margin-left: 0; justify-self: end; align-self: center; }
 .qf-dlg-warn { margin: 0; padding-left: 18px; color: var(--q-memo); font-size: var(--q-fs-help); }
 .qf-dlg-foot { display: flex; justify-content: flex-end; gap: 8px; }

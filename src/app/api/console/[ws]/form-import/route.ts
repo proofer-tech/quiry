@@ -49,9 +49,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
     if ("error" in plan) return NextResponse.json({ error: plan.error, columns: plan.columns, limit: plan.limit }, { status: 422 });
     const { ctx, site } = g;
     if (action === "preview") {
+      // 유형을 바꾼 질문은 그 행에 이유(note)를 붙이고, 행에 붙일 수 없는 경고(질문이 빈 줄)만 warnings 로 둔다
+      const note = new Map(plan.warnings.filter((w) => w.code !== "noLabel").map((w) => [w.row, warningText(w, ctx.locale)]));
       return NextResponse.json({
-        total: plan.total, required: plan.required, changed: plan.changed,
-        questions: plan.questions.slice(0, SHOWN), warnings: plan.warnings.slice(0, SHOWN).map((w) => ({ row: w.row, code: w.code, text: warningText(w, ctx.locale) })),
+        total: plan.total, required: plan.required, changed: plan.changed, lines: plan.lines,
+        questions: plan.questions.slice(0, SHOWN).map((q, i) => ({ ...q, note: note.get(plan.rows[i]) ?? "" })),
+        warnings: plan.warnings.filter((w) => w.code === "noLabel").slice(0, SHOWN).map((w) => ({ row: w.row, code: w.code, text: warningText(w, ctx.locale) })),
       });
     }
     const title = (q.get("title") ?? "").trim();

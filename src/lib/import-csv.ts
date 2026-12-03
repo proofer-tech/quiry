@@ -143,7 +143,7 @@ export type QKind = "name" | "email" | "phone" | "short_text" | "long_text" | "s
 export const QKINDS: readonly QKind[] = ["name", "email", "phone", "short_text", "long_text", "single_choice", "multi_choice"];
 export type PlanQuestion = { key: string; kind: QKind; label: string; required: boolean; hidden: boolean; options: string[]; help_text: string };
 export type PlanWarning = { row: number; code: "unknownKind" | "noOptions" | "noLabel"; detail: string };
-export type QuestionPlan = { questions: PlanQuestion[]; total: number; required: number; changed: number; warnings: PlanWarning[] };
+export type QuestionPlan = { questions: PlanQuestion[]; rows: number[]; lines: number; total: number; required: number; changed: number; warnings: PlanWarning[] };
 
 const qLabel = (col: QCol, l: Locale) => t(l, `import.qcol.${col}`);
 const qKindLabel = (k: QKind, l: Locale) => t(l, `import.qkind.${k}`);
@@ -169,10 +169,12 @@ export function readQuestionPlan(text: string): QuestionPlan | ParseError {
   const kmap = new Map<string, QKind>();
   for (const k of QKINDS) { kmap.set(norm(k), k); for (const l of ["ko", "en"] as const) kmap.set(norm(qKindLabel(k, l)), k); }
   const get = (c: string[], k: QCol) => (cols[k] === undefined ? "" : (c[cols[k]!] ?? "")).trim();
-  const questions: PlanQuestion[] = [], warnings: PlanWarning[] = [], used = new Set<string>();
+  const questions: PlanQuestion[] = [], rows: number[] = [], warnings: PlanWarning[] = [], used = new Set<string>();
+  let lines = 0;
   for (let r = hi + 1; r < all.length; r++) {
     const c = all[r], row = r - hi + 1;
     if (!c.some((x) => x.trim()) || isSample(c)) continue;
+    lines++;
     const label = get(c, "label");
     if (!label) { warnings.push({ row, code: "noLabel", detail: "" }); continue; }
     if (questions.length >= IMPORT_LIMITS.questions) return { error: "tooManyRows", limit: IMPORT_LIMITS.questions };
@@ -185,10 +187,10 @@ export function readQuestionPlan(text: string): QuestionPlan | ParseError {
     const base = slugKey(get(c, "key") || label, questions.length + 1);
     let key = base;
     for (let n = 2; used.has(key); n++) key = `${base}_${n}`;
-    used.add(key);
+    used.add(key); rows.push(row);
     questions.push({ key, kind, label: label.slice(0, 200), required: YES.has(get(c, "required").toLowerCase()), hidden: YES.has(get(c, "hidden").toLowerCase()), options: choice ? options.slice(0, 50) : [], help_text: get(c, "help").slice(0, 300) });
   }
-  return { questions, total: questions.length, required: questions.filter((q) => q.required).length, changed: warnings.filter((w) => w.code !== "noLabel").length, warnings };
+  return { questions, rows, lines, total: questions.length, required: questions.filter((q) => q.required).length, changed: warnings.filter((w) => w.code !== "noLabel").length, warnings };
 }
 
 // 템플릿: UTF-8 BOM, 워크스페이스 언어 머리글, "(예시)" 로 시작하는 예시 두 줄

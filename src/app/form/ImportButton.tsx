@@ -3,8 +3,8 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/console/Icon";
 
-type Q = { key: string; kind: string; label: string; required: boolean; hidden: boolean; options: string[] };
-type Preview = { total: number; required: number; changed: number; questions: Q[]; warnings: { row: number; code: string; text: string }[] };
+type Q = { note: string; key: string; kind: string; label: string; required: boolean; hidden: boolean; options: string[] };
+type Preview = { lines: number; total: number; required: number; changed: number; questions: Q[]; warnings: { row: number; code: string; text: string }[] };
 const KIND: Record<string, string> = { name: "이름", email: "이메일", phone: "휴대폰", short_text: "짧은 글", long_text: "긴 글", single_choice: "하나 고르기", multi_choice: "여러 개 고르기" };
 const COLS: [string, string][] = [["질문", "질문 이름. 응답 표의 열 이름이 돼요"], ["유형", "이름, 이메일, 휴대폰, 짧은 글, 긴 글, 하나 고르기, 여러 개 고르기"], ["키", "영어 소문자와 _. 비우면 질문 이름으로 만들어요"], ["필수", "예 또는 비움"], ["선택지", "고르기 질문만. | 로 나눠요"], ["안내 문구", "질문 아래 작은 글"], ["숨김", "예 면 사이트가 채워 넘기는 숨긴 질문"]];
 const ERR: Record<string, string> = { empty: "질문이 한 줄도 없어요", missingColumn: "질문, 유형 열이 필요해요", tooManyRows: "질문은 200개까지 올릴 수 있어요", too_large: "파일이 너무 커요", forbidden: "설문을 만들 권한이 없어요", form_limit: "Free는 설문 1개까지 만들 수 있어요" };
@@ -56,13 +56,13 @@ export default function ImportButton({ ws, siteId, sites, blocked, tip }: { ws: 
           </div>
         ) : (
           <div className="qf-dlg-body">
-            <div className="qf-dlg-row"><strong>{f?.name}</strong><button type="button" className="qf-btn ghost xs" onClick={reset}>다른 파일 올리기</button></div>
+            <div className="qf-dlg-row"><strong>{f?.name}</strong><span className="qf-dlg-lines">{pv.lines}줄</span><button type="button" className="qf-btn ghost xs qf-dlg-again" onClick={reset}>다른 파일 올리기</button></div>
             <label className="qf-dlg-field">설문 이름<input value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} /></label>
             <label className="qf-dlg-field">사이트<select value={site} onChange={(e) => setSite(e.target.value)}>{sites.map((s) => <option key={s.id} value={s.id}>{s.domain || s.name}</option>)}</select></label>
             <dl className="qf-dlg-stats"><div><dd>{pv.total}</dd><dt>질문</dt></div><div><dd>{pv.required}</dd><dt>필수</dt></div><div><dd>{pv.changed}</dd><dt>유형을 바꾼 질문</dt></div></dl>
             <ol className="qf-dlg-qs">{pv.questions.map((q, i) => {
-              return <li key={q.key}><span>{i + 1}</span><div><b>{q.label}</b> <code>{q.key}</code>{q.required && <em> 필수</em>}{q.hidden && <em> 숨김</em>}
-                {q.options.length > 0 && <small>선택지 {q.options.length}개: {q.options.join(" · ")}</small>}</div><span>{KIND[q.kind]}</span></li>;
+              return <li key={q.key}><span>{i + 1}</span><div><b>{q.label}</b> <code>{q.key}</code>{q.required && <span className="qf-chip memo">필수</span>}{q.hidden && <span className="qf-chip">숨김</span>}
+                {q.note ? <small>{q.note}</small> : q.options.length > 0 && <small>선택지 {q.options.length}개: {q.options.join(" · ")}</small>}</div><span className={`qf-chip qf-ty${q.note ? " memo" : ""}`}>{q.note ? "짧은 글로 바꿈" : KIND[q.kind]}</span></li>;
             })}</ol>
             {pv.warnings.length > 0 && <ul className="qf-dlg-warn">{pv.warnings.map((w) => <li key={`${w.row}${w.code}`}>{w.row}번째 줄: {w.text}</li>)}</ul>}
             <p className="qf-dlg-help">비공개 상태로 만들어요. 편집 화면에서 확인한 뒤 공개해 주세요. 응답은 응답 탭의 가져오기로 옮길 수 있어요.</p>

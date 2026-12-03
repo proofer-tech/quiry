@@ -86,7 +86,6 @@ export default function TallyPage() {
             <div className="step"><span className="n num">3</span><h3>링크 바꾸기</h3><p>쓰던 설문 링크 자리에 quiry 폼 주소를 넣어요. 사이트 팝업은 <code>Quiry.form.open</code> 한 줄이에요.</p></div>
           </div>
           <div className="got2" role="img" aria-label="가져오기를 마친 모습"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>응답 128개를 가져왔어요. 새 고객 41명</span><small>24시간 안에 되돌릴 수 있어요</small></div>
-          <p className="honest2" style={{ textAlign: "center" }}>열 맞추기와 코드 대응은 <a href={MANUAL} style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>매뉴얼의 &lsquo;다른 도구에서 응답 옮기기&rsquo;</a>에 있어요.</p>
         </div>
       </section>
 
