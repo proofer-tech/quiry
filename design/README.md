@@ -133,7 +133,7 @@ python3 design/snapshot/stamp.py --check
 | SettingsWebhookPreset | 설정 웹훅 프리셋 선택 상태(Slack) | 같은 화면 | 같은 주소 |
 | Emails | 이메일 4종(고객 답변 알림, 멤버 새 문의, 고객 확인 코드, 멤버 초대) | lib/mail.ts, notify/adapters/email.ts, lib/widget.ts, settings/members/page.tsx | 메일 |
 | Sms | 문자 2종(고객 답변 알림, 고객 확인 코드) | notify/adapters/sms.ts | 문자 |
-| ShareOg | 공유 미리보기 이미지(og:image) 1280x640 | public/og.png, src/lib/seo.ts OG_IMAGE | 모든 공개 페이지 |
+| ShareOg | 공유 미리보기 이미지(og:image) 1280x640 | public/og.png, src/lib/seo.ts OG_IMAGE | quiry.me 공개 페이지 |
 | SettingsProfile | 설정 내 정보(사진, 이름, 이메일, 기본 그림과 배경색). 767 이하 맨 아래 '프루퍼에 문의하기'와 로그아웃 | settings/profile/ (새로 만듦) | /console/:ws/settings/profile |
 | AccountMenu | 레일 아래 내 계정 메뉴(열린 상태) | console/[ws]/layout.tsx 의 내 계정 버튼 | 모든 콘솔 화면 |
 | SkeletonInbox | 받은 문의 불러오는 중(목록, 대화, 고객 정보) | inbox/page.tsx, ConversationView.tsx, ContactPanel.tsx | /console/:ws/inbox |
@@ -144,7 +144,7 @@ python3 design/snapshot/stamp.py --check
 | SkeletonWidgetChat | 위젯 문의 열 때 대화 불러오는 중 | WidgetApp.tsx | /w/:ws/:widget |
 | Landing | quiry.me 첫 화면(이어지는 대화 이야기, 설치, 내 AI, 요금(Free·Partner), 자주 묻는 질문, 위젯 열기). 맨 끝 바닥 위에 'quiry 패밀리' 두 서비스 로고 카드(지금 사이트는 '지금 보고 있어요' 칩, 다른 쪽은 둘러보기 링크, 도메인은 오른쪽 아래) | src/app/page.tsx | / |
 | LandingMotion | 랜딩 인터랙션과 모션 가이드(구현 기준은 Landing 보드 스크립트) | src/app/page.tsx, 랜딩 모션 클라이언트 컴포넌트 | / |
-| Login | 콘솔 로그인 | src/app/login/ | /login |
+| Login | 로그인(제목, 탭 이름, 랜딩과 문서 머리 버튼 모두 "로그인". "콘솔 로그인"은 쓰지 않음) | src/app/login/ | /login |
 | LoginSent | 로그인 링크 메일을 보낸 뒤 | src/app/login/ | /login (보낸 뒤) |
 | Legal | 정책 페이지(이용약관, 개인정보 처리위탁 약관, 개인정보 처리방침 탭. 원문은 WS 프로젝트/quiry/법무) | src/app/terms/, src/app/privacy/ | /terms, /terms/dpa, /privacy |
 | Manual | 매뉴얼 처음(목차, 묶음별 장 목록) | src/components/manual/ManualPage.tsx, src/manual/index.*.md | /docs, /en/docs |
@@ -228,7 +228,8 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | ConsoleInboxFormIntro | quiry.me 콘솔 첫 안내: 레일의 청록 'quiry 폼으로 가기' 아이콘을 가리키는 말풍선 'quiry 폼에서 설문도 받을 수 있어요'(알겠어요 / quiry 폼 둘러보기). 계정마다 한 번, 설문 보기 권한 없는 멤버와 휴대폰 폭에는 안 띄움 | src/app/console/[ws]/inbox | /console/:ws/inbox |
 | FormLanding | form.quiry.me 랜딩(quiry.me 랜딩 톤, 청록, 끈 로고 'form', 히어로 '응답은 쌓이는데 / 연락은 늦어지고 있나요?', 시그니처 '답변이 대화로' 데모(그림 속 설문 카드는 FormPopup, 대화 카드는 ConsoleInboxForm 모양 그대로), 위에서 아래로 한 이야기: 설문에 답변이 들어오면(누가 보냈는지 확인, 답변 아래에서 답장, 표와 CSV) -> 시트와 메일로 받던 때는(큰 글자 4줄, '설문은 사이트 안에서 받으세요') -> 설치는 코딩 AI에게 -> 요금 -> 끝 띠 '다음 답변부터는 늦지 않게 답장하세요'. 문구는 noslop 검토를 거침(숫자로 가리키는 말, 은유 없이), 한 가닥 실과 리본, FAQ 에 Tally 비교, 맨 끝 바닥 위에 'quiry 패밀리' 두 서비스 로고 카드) | 새로 만듦 | form.quiry.me |
 | FormLandingMotion | 랜딩 인터랙션과 모션 가이드(화면 아님) | FormLanding 과 같음 | |
-| TallyMigrate | Tally 사용자를 데려오는 마케팅 페이지. 'Tally 쓰고 계세요?'(Tally 로고를 어퍼스트로피처럼, Tally 이름은 여기 한 번만) → 바로 옮겨 와요(세 단계, 가져온 모습) → 그런데 더 좋은 것도 있어요(큰 글자 띠 4줄, '이제 한곳에서 끝나요', 한계 한 줄) → 반론 FAQ → 끝 띠. form 랜딩 브랜드 문법(실, 매듭, 스티커, 말풍선, 리본) 그대로 | 새로 만듦 | form.quiry.me/tally |
+| TallyMigrate | Tally 사용자를 데려오는 마케팅 페이지. 채널톡 이관 페이지(ChannelTalkMigrate)와 같은 틀: 제목 위 알약 'Tally -> quiry 폼으로 옮기기', 'Tally 쓰고 계세요? / 받은 응답 그대로 보여 드려요'(Tally 로고를 어퍼스트로피처럼) -> 옮기는 순서(세 단계로 옮겨요, 단계마다 '우리 팀' 칩, 가져온 모습) -> 옮기는 범위(쓰던 설문 / quiry 폼 / 메모 표) -> 그런데 더 좋은 것도 있어요(큰 글자 띠 4줄, '이제 한곳에서 끝나요', 한계 한 줄) -> FAQ(요금은 맨 아래) -> 끝 띠. 히어로 끈은 viewBox 높이를 히어로 실제 높이 700에 맞춰 매듭이 말풍선 윗변에 걸림. form 랜딩 브랜드 문법(실, 매듭, 스티커, 말풍선, 리본) 그대로 | 새로 만듦 | form.quiry.me/tally |
+| ShareOgForm | form.quiry.me 공유 미리보기 이미지(og:image) 1280x640. 종이 바탕, 끈 로고 quiry form, 제목 '설문 답변에 / 바로 답장하세요'(청록 밑줄), 부제 '답한 고객 기록, 이메일 알림, CSV 내려받기까지', form.quiry.me, 오른쪽 청록 판에 견적 요청 설문 카드와 고객, 팀 말풍선. HTML로 그린 카드를 캡처해 PNG로 쓴다 | public/og-form.png(새로), src/lib/seo.ts | form.quiry.me 공개 페이지(랜딩, /tally). 설문 단독 주소 /f/:id 는 제외 |
 
 ## 시안을 읽을 때 지켜야 할 것
 

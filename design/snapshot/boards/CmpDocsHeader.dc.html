@@ -33,7 +33,7 @@ body{margin:0}
 class Component extends DCLogic {
   renderVals() {
     const en = (this.props.lang ?? 'ko') === 'en';
-    return { manual: (this.props.kind ?? 'manual') === 'manual', homeLabel: en ? 'quiry home' : 'quiry 홈', manualText: en ? 'Manual' : '매뉴얼', manualHref: en ? 'ManualChapterEn.dc.html' : 'Manual.dc.html', altText: en ? '한국어' : 'English', altLang: en ? 'ko' : 'en', altHref: this.props.altHref ?? (en ? 'ManualChapter.dc.html' : 'ManualChapterEn.dc.html'), loginText: en ? 'Console login' : '콘솔 로그인' };
+    return { manual: (this.props.kind ?? 'manual') === 'manual', homeLabel: en ? 'quiry home' : 'quiry 홈', manualText: en ? 'Manual' : '매뉴얼', manualHref: en ? 'ManualChapterEn.dc.html' : 'Manual.dc.html', altText: en ? '한국어' : 'English', altLang: en ? 'ko' : 'en', altHref: this.props.altHref ?? (en ? 'ManualChapter.dc.html' : 'ManualChapterEn.dc.html'), loginText: en ? 'Log in' : '로그인' };
   }
 }
 </script>

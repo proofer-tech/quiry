@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>form.quiry.me 공유 미리보기 이미지 (og)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+/* form.quiry.me 공유 미리보기. ShareOg(quiry.me)와 같은 1280 x 640 틀.
+   그림은 FormLanding 히어로를 줄여 옮긴 것: 종이 바탕, 청록 서비스 색, 끈 로고 'form', 스티커와 말풍선 */
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.og{--p:#0E7581;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--page:#F1F2F6;
+  box-sizing:border-box;width:1360px;padding:40px;display:flex;flex-direction:column;gap:24px;background:var(--page);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:15px;line-height:1.55;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.og *{box-sizing:border-box}
+.og p{margin:0}
+.hd{display:flex;flex-direction:column;gap:4px}
+.hd b{font-size:20px;font-weight:700}
+.hd span{color:var(--sub)}
+.spec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.spec div{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:14px;color:var(--sub)}
+.spec b{font-size:14px;font-weight:700;color:var(--ink)}
+.spec code{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--ink)}
+
+/* 1280 x 640 카드 */
+.card{--paper:#FBF6EC;--on-p:#fff;--c-teal:#BFE4E8;--c-yellow:#FCE7A1;--c-orange:#FCD3AE;--c-sky:#C7E6F8;--c-mint:#BFEBDF;
+  --sh-stk:0 10px 24px -10px rgba(40,30,10,.35);--sh-shot:0 30px 60px -28px rgba(20,30,80,.45);
+  position:relative;width:1280px;height:640px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--paper);
+  font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.card .txt{position:absolute;left:88px;top:80px;width:640px;display:flex;flex-direction:column}
+.card .wm{display:block;height:64px;width:auto;align-self:flex-start}
+.card h1{margin:56px 0 0;font-size:58px;line-height:1.16;letter-spacing:-.035em;font-weight:700}
+.card h1 .ln{display:block;white-space:nowrap}
+.card h1 .hl{position:relative;display:inline-block;padding-bottom:.16em}
+.card h1 .hl::after{content:"";position:absolute;left:0;right:.1em;bottom:0;height:6px;border-radius:3px;background:var(--p)}
+.card .sub{margin-top:28px;font-size:25px;line-height:1.45;color:var(--sub)}
+.card .url{position:absolute;left:88px;bottom:64px;font-size:24px;font-weight:700;color:var(--p)}
+
+.card .tile{position:absolute;left:792px;top:56px;width:432px;height:528px;border-radius:28px;background:var(--c-teal)}
+.card .fcard{position:absolute;left:40px;top:44px;width:300px;display:flex;flex-direction:column;gap:12px;padding:24px 22px 18px;border-radius:14px;background:#fff;box-shadow:var(--sh-shot);font-size:12px}
+.card .fcard h4{margin:0;font-size:17px;font-weight:700;letter-spacing:-.02em}
+.card .fq{display:flex;flex-direction:column;gap:5px;color:var(--sub)}
+.card .fin{display:flex;align-items:center;height:34px;padding:0 11px;border:1px solid #8A90A2;border-radius:7px;font-size:13px;color:var(--ink)}
+.card .fsend{display:flex;align-items:center;justify-content:center;height:36px;border-radius:7px;background:#344FE0;color:#fff;font-size:13px}
+.card .pair{position:absolute;display:flex;align-items:flex-end}
+.card .bub{position:relative;max-width:250px;padding:12px 16px;border-radius:20px;border:4px solid #fff;box-shadow:var(--sh-stk);font-size:15px;line-height:1.42}
+.card .bub .who{display:block;margin-bottom:3px;font-size:12px;opacity:.72}
+.card .bub.me{background:var(--p);color:var(--on-p);border-bottom-right-radius:7px}
+.card .bub.team{background:#fff;color:var(--ink);border-bottom-left-radius:7px}
+.card .stk{position:absolute;display:block;aspect-ratio:1;border-radius:50%;background:var(--bg);border:5px solid #fff;box-shadow:var(--sh-stk);transform:rotate(var(--r,0deg))}
+.card .stk img{display:block;width:100%;height:100%;object-fit:contain;padding:8%}
+.card .pair .stk{position:relative;flex:none;width:56px;z-index:1;margin-bottom:-12px}
+.card .pair.me .stk{margin-left:-12px}
+.card .pair.team .stk{margin-right:-12px}
+</style>
+</helmet>
+<div class="og">
+  <div class="hd">
+    <b>form.quiry.me 공유 미리보기 이미지 (og:image)</b>
+    <span>form.quiry.me 링크를 LinkedIn, 카카오톡, 슬랙에 붙이면 뜨는 카드. form.quiry.me 의 공개 페이지(랜딩, Tally 이관 페이지)가 같은 이미지를 쓴다. 설문 단독 주소(/f/:id)는 이 이미지를 쓰지 않는다.</span>
+  </div>
+  <div class="card" role="img" aria-label="quiry 폼 공유 미리보기: 설문 답변에 바로 답장하세요">
+    <div class="txt">
+      <svg class="wm" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 20 932 370"><path d="M150,140 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V300 C150,340 192,340 192,310 C192,290 174,272 152,264 C182,256 210,210 222,142" fill="none" stroke="#344FE0" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"></path><circle cx="150" cy="140" r="12.0" fill="#344FE0"></circle><path d="M222,142 V228 A32,32 0 0 0 286,228 V142 V234 A26,26 0 0 0 338,234 V152 C338,128 312,112 312,88 C312,54 364,54 364,88 C364,112 338,128 338,152 V234 A26,26 0 0 0 390,234 V188 C390,154 416,138 442,146 C462,153 456,184 472,184 C484,184 488,162 490,142 V228 A32,32 0 0 0 554,228 V142 V326 C554,372 512,378 490,354" fill="none" stroke="#5B6172" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"></path><g transform="translate(646 284) scale(0.58) translate(0 -260)"><path d="M70,84 C62,60 26,58 26,96 V260 M0,152 H58 C80,152 92,158 100,170 M158,142 A58,58 0 1 0 158.1,142 M240,260 V190 C240,158 262,142 292,146 M318,260 V176 A30,30 0 0 1 378,176 V260 M378,176 A30,30 0 0 1 438,176 V260" fill="none" stroke="#0E7581" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"></path></g></svg>
+      <h1><span class="ln">설문 답변에</span><span class="ln"><span class="hl">바로 답장하세요</span></span></h1>
+      <p class="sub">답한 고객 기록, 이메일 알림, CSV 내려받기까지</p>
+    </div>
+    <span class="url">form.quiry.me</span>
+    <div class="tile" aria-hidden="true">
+      <div class="fcard">
+        <h4>견적 요청</h4>
+        <div class="fq"><span>이름</span><span class="fin">김서연</span></div>
+        <div class="fq"><span>이메일</span><span class="fin">seoyeon@hanbit.kr</span></div>
+        <span class="fsend">보내기</span>
+      </div>
+      <span class="stk" style="--bg:var(--c-yellow);--r:8deg;right:28px;top:36px;width:76px"><img src="/_blob/7b06240f6b3312aaa435d9fd4a90be21" alt=""></span>
+      <div class="pair me" style="right:24px;top:300px"><p class="bub me"><span class="who">김서연 · 오후 1:52</span>견적 요청 설문에 답했어요</p><span class="stk" style="--bg:var(--c-orange);--r:6deg"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></span></div>
+      <div class="pair team" style="left:24px;top:410px"><span class="stk" style="--bg:var(--c-sky);--r:-4deg"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><p class="bub team"><span class="who">이지원 · 오후 2:14</span>견적을 정리해 드릴게요.</p></div>
+    </div>
+  </div>
+  <div class="spec">
+    <div><b>파일</b><code>public/og-form.png</code>1280 x 640 PNG. 이 카드를 그대로 캡처해 만든다. form.quiry.me 의 공개 페이지 메타데이터에서 quiry.me 의 og.png 대신 쓴다</div>
+    <div><b>바꿀 때</b>og-form.png 를 바꾸면 주소의 <code>?v=</code> 값을 올린다. LinkedIn 은 이미지를 주소로 캐시한다</div>
+    <div><b>문구와 글꼴</b>제목 "설문 답변에 / 바로 답장하세요"(랜딩 맥락 없이 한 번에 읽히게), 부제 "답한 고객 기록, 이메일 알림, CSV 내려받기까지", 아래 form.quiry.me. LINE Seed KR. 오른쪽은 랜딩 히어로의 설문 카드와 말풍선</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
