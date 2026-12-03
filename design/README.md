@@ -195,6 +195,7 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | FormList | 설문 목록 Free(기본 설문 맨 위 고정, 잠김, 한도 안내, 설문 모듈 넛지(못 본 사이트만, 닫기), 검색·상태·정렬·페이지, 보관함 버튼). 사이트 고르기 옆 설치 상태 칩('설문 모듈 필요' / '설치됨'). 레일 맨 위 워크스페이스 로고, 설문, 프루퍼에 문의하기 | 새로 만듦 | form.quiry.me/:ws/:site |
 | FormListMany | 설문 목록 Partner(설문 많을 때, 공개 중·비공개) | 새로 만듦 | form.quiry.me/:ws/:site |
 | FormListArchive | 보관함 Free(보관됨 칩, 응답 보기, 꺼내기, 보관한 설문도 Free 한도에 셈) | 새로 만듦 | form.quiry.me/:ws/:site/archive |
+| FormListInboxIntro | form.quiry.me 콘솔 첫 안내: 레일의 파란 'quiry 받은 문의' 아이콘을 가리키는 말풍선 '답변은 quiry 받은 문의로 들어와요'(알겠어요 / 받은 문의 열기). 계정마다 한 번 | 새로 만듦 | form.quiry.me/:ws/:site |
 | FormEdit | 설문 편집 질문 탭(누른 질문을 그 자리에서 펼쳐 고침, 질문 종류, 예시 문구, 안내 문구, 키, 필수, 숨기기, 답장 연락처) | 새로 만듦 | form.quiry.me/:ws/f/:id |
 | FormEditTitle | 설문 편집: 제목과 설명을 질문처럼 눌러 그 자리에서 고침(제목 60자, 설명 300자, 위쪽 이름 칸과 같은 값) | 새로 만듦 | form.quiry.me/:ws/f/:id |
 | FormEditTypes | 질문 종류별로 펼친 모습(이름, 전화, 짧은 글·긴 글 최대 글자 수, 하나 고르기 보기와 기타·보여 주는 방식, 여러 개 고르기 개수 제한, 숨긴 질문, 종류 바꾸기 메뉴) | 새로 만듦 | 같은 화면 |
@@ -217,6 +218,7 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | FormMailOpen | 고객: 답장 메일 '문의 보기'로 연 설문 대화(단독 주소·QR이거나 설치 코드가 확인되지 않은 사이트일 때). 위에 '메일 링크로 열었어요 · 7일 동안 확인 코드 없이'와 앱에 추가, 보낸 설문 카드(머리는 테마와 상관없는 고정 색), 답장, 입력창 | quiry 앱 대화 src/app/c/[site]/[conversation] | quiry.me/c/:site/:conversation?quiry_key= |
 | ConsoleInboxForm | quiry.me 받은 문의: 설문으로 시작한 대화(목록 표시, 설문 카드 미리 보기 4개) | src/app/console/[ws]/inbox | /console/:ws/inbox |
 | ConsoleInboxFormLong | 받은 문의: 질문이 많은 설문(미리 보기만, 전체는 응답에서) | 같음 | 같음 |
+| ConsoleInboxFormIntro | quiry.me 콘솔 첫 안내: 레일의 청록 'quiry 폼으로 가기' 아이콘을 가리키는 말풍선 'quiry 폼에서 설문도 받을 수 있어요'(알겠어요 / quiry 폼 둘러보기). 계정마다 한 번, 설문 보기 권한 없는 멤버와 휴대폰 폭에는 안 띄움 | src/app/console/[ws]/inbox | /console/:ws/inbox |
 | FormLanding | form.quiry.me 랜딩(quiry.me 랜딩 톤, 청록, 끈 로고 'form', 시그니처 '답변이 대화로' 데모(그림 속 설문 카드는 FormPopup, 대화 카드는 ConsoleInboxForm 모양 그대로), 한 가닥 실과 리본, FAQ 에 Tally 비교) | 새로 만듦 | form.quiry.me |
 | FormLandingMotion | 랜딩 인터랙션과 모션 가이드(화면 아님) | FormLanding 과 같음 | |
 
