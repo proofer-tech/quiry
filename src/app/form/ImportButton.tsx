@@ -66,8 +66,9 @@ export default function ImportButton({ ws, siteId, sites, blocked, tip }: { ws: 
             })}</ol>
             {pv.warnings.length > 0 && <ul className="qf-dlg-warn">{pv.warnings.map((w) => <li key={`${w.row}${w.code}`}>{w.row}번째 줄: {w.text}</li>)}</ul>}
             <p className="qf-dlg-help">비공개 상태로 만들어요. 편집 화면에서 확인한 뒤 공개해 주세요. 응답은 응답 탭의 가져오기로 옮길 수 있어요.</p>
+            {pv.total === 0 && <div className="qf-note warn" role="alert"><Icon name="info" /><span>질문이 한 줄도 없어요. 질문 열에 내용을 채운 파일을 올려 주세요</span></div>}
             {err && <div className="qf-note warn" role="alert"><Icon name="info" /><span>{err}</span></div>}
-            <footer className="qf-dlg-foot"><button type="button" className="qf-btn outline" onClick={close}>취소</button><button type="button" className="qf-btn" disabled={busy || !title.trim()} onClick={make}>질문 {pv.total}개로 설문 만들기</button></footer>
+            <footer className="qf-dlg-foot"><button type="button" className="qf-btn outline" onClick={close}>취소</button><button type="button" className="qf-btn" disabled={busy || !title.trim() || pv.total === 0} onClick={make}>질문 {pv.total}개로 설문 만들기</button></footer>
           </div>
         )}
       </dialog>

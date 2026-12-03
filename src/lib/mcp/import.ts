@@ -54,9 +54,9 @@ async function formImportRun(t: Tok, siteId: string, title: string, csv: string,
   const plan = readQuestionPlan(decodeCsv(Buffer.from(csv, "utf8")));
   if ("error" in plan) return err(plan.error === "missingColumn" ? `missing column: ${plan.columns}` : plan.error === "tooManyRows" ? `too many questions (max ${plan.limit})` : plan.error);
   const view = { total: plan.total, required: plan.required, changed: plan.changed, questions: plan.questions, warnings: plan.warnings.map((x) => ({ row: x.row, code: x.code, text: warningText(x, ctx.locale) })) };
+  if (!plan.total) return err("empty");
   if (dry) return json({ dry_run: true, ...view });
   if (!title.trim()) return err("invalid_title");
-  if (!plan.total) return err("empty");
   let r;
   try { r = await formOp(ctx, "form-import", { site_id: siteId, title, questions: plan.questions, _meta: { token_id: t.tokenId } }); } catch (e) { if (e instanceof Forbidden) return denied(e.key); throw e; }
   if (!r) return err("unsupported");
