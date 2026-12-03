@@ -35,12 +35,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const qs = open
     ? (must(await db().from("form_questions").select("key,kind,label,required,placeholder,help_text,hidden,options,max_length,display,max_choices,allow_other").eq("form_id", row.id).order("position")) as PubForm["questions"])
     : [];
+  const origin = (ctx.widget.allowed_origins ?? []).find((o) => /^https?:\/\//i.test(o)) ?? null; // 워크스페이스 사이트 주소
   const form: PubForm = { id: row.id, title: row.title, done: row.done_message, gate: row.verify_contact || row.one_per_person || row.allow_draft, once: row.one_per_person, draft: row.allow_draft, questions: qs.filter((q) => !q.hidden), closeAfter: row.popup_close_seconds };
   return (
     <Frame css={themeCss(theme)} embed={embed}>
       <FormPage
         embed={embed} layer={layer} locale={locale} closed={open ? null : "closed"} form={form} brand={ctx.workspace.plan !== "partner"}
-        site={{ name: theme.name ?? "", ws: slug!, widget: site!.key }}
+        site={{ name: theme.name ?? "", ws: slug!, widget: site!.key, url: origin }}
         supabase={{ url: process.env.SUPABASE_URL!, key: process.env.SUPABASE_PUBLISHABLE_KEY! }}
       />
     </Frame>

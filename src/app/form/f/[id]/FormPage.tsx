@@ -14,7 +14,7 @@ const TRAP = "website";
 // embed: 바깥 틀(머리줄) 없이 그리고, 제출이 끝나면 부모 창에 postMessage 로 알린다. 받는 쪽은 부모 창의 origin 으로만 보낸다.
 export default function FormPage({ embed, layer, locale, closed, form, brand, site, supabase }: {
   embed: boolean; layer?: boolean; locale: Locale; closed: "closed" | "missing" | null; form: PubForm | null; brand: boolean;
-  site?: { name: string; ws: string; widget: string }; supabase?: { url: string; key: string };
+  site?: { name: string; ws: string; widget: string; url?: string | null }; supabase?: { url: string; key: string };
 }) {
   const tt = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const [vals, setVals] = useState<Answers>({});
@@ -25,6 +25,8 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
   const sbRef = useRef<SupabaseClient | null>(null); // 제출할 때 한 번만 만든다
   const hid = useRef<Answers>({}); // 숨긴 질문 값(사이트가 values 로 넘긴다). 화면에 없고 제출에만 실린다
   const root = useRef<HTMLDivElement>(null);
+  const [closedNow, setClosedNow] = useState(false); // 쓰는 도중 설문이 닫힌 경우
+  const keep = `quiry-form-vals:${form?.id}`; // 닫힌 뒤에도 쓴 답을 그 기기에만 남긴다(서버로 보내지 않는다)
 
   // Quiry.form.open 의 values 는 주소 해시(#v=JSON)로 온다. 해시는 서버로 가지 않는다. 보이는 질문은 미리 채우고 나머지는 숨긴 값으로 쥔다
   useEffect(() => {
@@ -37,8 +39,10 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
       if (val === null) continue;
       if (seen.has(k)) pre[k] = val; else hid.current[k] = val;
     }
-    setVals((p) => ({ ...pre, ...p }));
-  }, [form]);
+    let saved: Answers = {};
+    try { saved = JSON.parse(localStorage.getItem(keep) ?? "{}") ?? {}; } catch { /* 깨진 값은 버린다 */ }
+    setVals((p) => ({ ...pre, ...saved, ...p }));
+  }, [form]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 모달 높이를 부모(로더)에 알린다. 부모 origin 은 제출 알림과 같은 방식으로 정한다
   // 시작 페이지: 로더가 site 쿼리로 넘긴 사이트 주소(해시 없음)만 쓴다. 단독 주소와 QR 은 비운다. iframe 자신의 주소는 보내지 않는다
@@ -117,6 +121,17 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
   ) : null;
   const head = (!embed || layer) && site ? <header className="ph"><span className="fav" aria-hidden="true">{site.name.slice(0, 1)}</span><b>{site.name}</b>{closeBtn}</header> : null;
 
+  if (closed === "closed" || closedNow) {
+    const host = (() => { try { return site?.url ? new URL(site.url).host : null; } catch { return null; } })();
+    return <div className="pg" ref={root}>{head}<main className="pb"><div className="pc vf cl" role="status" aria-labelledby="ct">
+      <div className="closed"><span className="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M8 8h8M8 12h5" /><circle cx="17" cy="17" r="5" fill="var(--q-surface-soft)" /><path d="M15.5 15.5v3M18.5 15.5v3" /></svg></span>
+        {form?.title ? <span className="nm">{form.title}</span> : null}
+        <h2 id="ct">{tt("form.closed.title")}</h2><p className="m">{tt("form.closed.body").split("\n").map((l, i) => <Fragment key={i}>{i ? <br /> : null}{l}</Fragment>)}</p></div>
+      {site ? <a className="send" href={`/w/${site.ws}/${site.widget}`}>{tt("form.closed.contact", { name: site.name })}</a> : null}
+      {host ? <a className="ghost" href={site!.url!} rel="noopener">{tt("form.closed.site", { host })}</a> : null}
+      {Brand}
+    </div></main></div>;
+  }
   if (closed || !form) {
     const miss = closed === "missing";
     return <div className="pg" ref={root}>{head}<main className="pb"><div className="pc vf" role="status">
@@ -210,11 +225,12 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
       const res = await call("form-submit", { values: { ...hid.current, ...vals }, [TRAP]: trap.current?.value ?? "", page_url: embed ? siteUrl() : null });
       if (!res.ok) {
         const m = ((await res.json().catch(() => ({}))) as { error?: string }).error ?? "";
-        if (m.startsWith("form_closed")) { location.reload(); return; }
+        if (m.startsWith("form_closed")) { try { localStorage.setItem(keep, JSON.stringify({ ...vals })); } catch { /* 저장 공간이 없으면 그대로 */ } setClosedNow(true); return; }
         if (m === "already_responded" || m === "verify_required") { await enter(); return; }
         setErr(tt(m.startsWith("invalid_answer") ? "form.page.errorInvalid" : res.status === 429 ? "form.page.errorFast" : "form.page.errorGeneric"));
         return;
       }
+      try { localStorage.removeItem(keep); } catch { /* 없어도 된다 */ }
       setDone(vals);
       if (embed && window.parent !== window) {
         // 부모 창을 연 주소(Referer)의 origin 으로만 보낸다. 모르면 같은 origin 으로 보내 값이 새지 않게 한다
