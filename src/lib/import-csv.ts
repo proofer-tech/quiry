@@ -4,7 +4,7 @@ import { t, type Locale } from "./i18n";
 
 export type TableKind = "contacts" | "conversations"; // 열이 고정인 가져오기. 설문 응답(form_responses)은 설문 질문이 열이라 import.ts 가 따로 읽는다
 export type ImportKind = TableKind | "form_responses";
-export const IMPORT_LIMITS = { bytes: 10 * 1024 * 1024, contacts: 10_000, messages: 50_000, responses: 5_000 };
+export const IMPORT_LIMITS = { bytes: 10 * 1024 * 1024, contacts: 10_000, messages: 50_000, responses: 5_000, questions: 200 };
 
 // 열 키. 머리글 문구는 사전의 import.col.<종류>.<키> (ko, en 모두 받는다)
 export const IMPORT_COLS = {
@@ -133,4 +133,66 @@ export function parseLocalTime(s: string, tz: string): string | null {
   let utc = want - offsetAt(want);
   utc = want - offsetAt(utc); // 서머타임 경계에서 한 번 더 맞춘다
   return new Date(utc).toISOString();
+}
+
+// ---- 설문 질문 템플릿 ----
+// 콘솔 미리 보기와 MCP dry_run 이 같은 함수를 쓴다. 순수 함수라 DB 를 보지 않는다.
+export const QCOLS = ["label", "kind", "key", "required", "options", "help", "hidden"] as const;
+export type QCol = (typeof QCOLS)[number];
+export type QKind = "name" | "email" | "phone" | "short_text" | "long_text" | "single_choice" | "multi_choice";
+export const QKINDS: readonly QKind[] = ["name", "email", "phone", "short_text", "long_text", "single_choice", "multi_choice"];
+export type PlanQuestion = { key: string; kind: QKind; label: string; required: boolean; hidden: boolean; options: string[]; help_text: string };
+export type PlanWarning = { row: number; code: "unknownKind" | "noOptions" | "noLabel"; detail: string };
+export type QuestionPlan = { questions: PlanQuestion[]; total: number; required: number; changed: number; warnings: PlanWarning[] };
+
+const qLabel = (col: QCol, l: Locale) => t(l, `import.qcol.${col}`);
+const qKindLabel = (k: QKind, l: Locale) => t(l, `import.qkind.${k}`);
+const YES = new Set(["예", "네", "o", "y", "yes", "true", "1"]);
+export const warningText = (w: PlanWarning, l: Locale) => t(l, `import.qwarn.${w.code}`, { value: w.detail });
+
+// 키: 영문 소문자로 시작하고 소문자, 숫자, _ 만 40자까지(cmd_form_save 규칙). 못 만들면 q<번호>
+function slugKey(src: string, n: number): string {
+  const s = src.toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
+  return /^[a-z]/.test(s) ? s.slice(0, 36) : `q${n}`;
+}
+
+export function readQuestionPlan(text: string): QuestionPlan | ParseError {
+  const all = parseCsv(text);
+  const hi = all.findIndex((r) => r.some((c) => c.trim()));
+  if (hi < 0) return { error: "empty" };
+  const hmap = new Map<string, QCol>();
+  for (const c of QCOLS) for (const l of ["ko", "en"] as const) hmap.set(norm(qLabel(c, l)), c);
+  const cols: Partial<Record<QCol, number>> = {};
+  all[hi].forEach((h, i) => { const k = hmap.get(norm(h)); if (k && !(k in cols)) cols[k] = i; });
+  const need = (["label", "kind"] as const).filter((k) => !(k in cols));
+  if (need.length) return { error: "missingColumn", columns: need.map((k) => qLabel(k, "en")).join(", ") };
+  const kmap = new Map<string, QKind>();
+  for (const k of QKINDS) { kmap.set(norm(k), k); for (const l of ["ko", "en"] as const) kmap.set(norm(qKindLabel(k, l)), k); }
+  const get = (c: string[], k: QCol) => (cols[k] === undefined ? "" : (c[cols[k]!] ?? "")).trim();
+  const questions: PlanQuestion[] = [], warnings: PlanWarning[] = [], used = new Set<string>();
+  for (let r = hi + 1; r < all.length; r++) {
+    const c = all[r], row = r - hi + 1;
+    if (!c.some((x) => x.trim()) || isSample(c)) continue;
+    const label = get(c, "label");
+    if (!label) { warnings.push({ row, code: "noLabel", detail: "" }); continue; }
+    if (questions.length >= IMPORT_LIMITS.questions) return { error: "tooManyRows", limit: IMPORT_LIMITS.questions };
+    const rawKind = get(c, "kind");
+    let kind = kmap.get(norm(rawKind));
+    const options = [...new Set(get(c, "options").split("|").map((o) => o.trim()).filter(Boolean))];
+    if (!kind) { kind = "short_text"; warnings.push({ row, code: "unknownKind", detail: rawKind }); }
+    else if ((kind === "single_choice" || kind === "multi_choice") && !options.length) { warnings.push({ row, code: "noOptions", detail: rawKind }); kind = "short_text"; }
+    const choice = kind === "single_choice" || kind === "multi_choice";
+    const base = slugKey(get(c, "key") || label, questions.length + 1);
+    let key = base;
+    for (let n = 2; used.has(key); n++) key = `${base}_${n}`;
+    used.add(key);
+    questions.push({ key, kind, label: label.slice(0, 200), required: YES.has(get(c, "required").toLowerCase()), hidden: YES.has(get(c, "hidden").toLowerCase()), options: choice ? options.slice(0, 50) : [], help_text: get(c, "help").slice(0, 300) });
+  }
+  return { questions, total: questions.length, required: questions.filter((q) => q.required).length, changed: warnings.filter((w) => w.code !== "noLabel").length, warnings };
+}
+
+// 템플릿: UTF-8 BOM, 워크스페이스 언어 머리글, "(예시)" 로 시작하는 예시 두 줄
+export function questionTemplateCsv(locale: Locale): string {
+  const ex = (n: 1 | 2) => QCOLS.map((c) => t(locale, `import.qsample${n}.${c}`));
+  return toCsv([QCOLS.map((c) => qLabel(c, locale)), ex(1), ex(2)]);
 }
