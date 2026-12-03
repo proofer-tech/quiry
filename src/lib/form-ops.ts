@@ -91,7 +91,7 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
     });
   }
   try {
-    const r = await rpc<{ count: number }>("cmd_form_save", { p_ws: ctx.workspace.id, p_form: f.id, p_title: str(b.title, 100), p_questions: questions });
+    const r = await rpc<{ count: number }>("cmd_form_save", { p_ws: ctx.workspace.id, p_form: f.id, p_title: str(b.title, 60), p_questions: questions, p_description: str(b.description, 300) });
     return { status: 200, body: { ok: true, ...r } };
   } catch (e) {
     const m = /(duplicate_key|invalid_key|invalid_title|too_many_questions):?([^\s]*)/.exec((e as Error).message);

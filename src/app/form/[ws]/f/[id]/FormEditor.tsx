@@ -33,8 +33,8 @@ const Ic = ({ n, fill }: { n: string; fill?: boolean }) => (
 let seq = 0;
 const cid = () => `c${++seq}`;
 
-export default function FormEditor({ ws, locale, formId, title: title0, statusOpen, access: access0, wsName, members, manage, install, initial }: {
-  ws: string; locale: Locale; formId: string; title: string; statusOpen: boolean; access: Access; wsName: string; members: { items: AvatarStackItem[]; count: number }; manage: boolean; install: Install; initial: Omit<EditQuestion, "cid">[];
+export default function FormEditor({ ws, locale, formId, title: title0, description: desc0, statusOpen, access: access0, wsName, members, manage, install, initial }: {
+  ws: string; locale: Locale; formId: string; title: string; description: string; statusOpen: boolean; access: Access; wsName: string; members: { items: AvatarStackItem[]; count: number }; manage: boolean; install: Install; initial: Omit<EditQuestion, "cid">[];
 }) {
   const [access, setAccess] = useState<Access>(access0);
   const [sharing, setSharing] = useState(false);
@@ -42,6 +42,8 @@ export default function FormEditor({ ws, locale, formId, title: title0, statusOp
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const [qs, setQs] = useState<EditQuestion[]>(() => initial.map((q) => ({ ...q, cid: cid(), options: Array.isArray(q.options) ? q.options.map(String) : [] })));
   const [title, setTitle] = useState(title0);
+  const [desc, setDesc] = useState(desc0);
+  const [headOpen, setHeadOpen] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [dirty, setDirty] = useState(false);
@@ -71,7 +73,7 @@ export default function FormEditor({ ws, locale, formId, title: title0, statusOp
     if (firstBad) { setOpen(firstBad.cid); setErr(T("form.edit.blocked", { reason: keyProblem(firstBad) })); setState("error"); return; }
     setState("saving"); setErr("");
     try {
-      await consoleApi(ws, "form-save", { form_id: formId, title, questions: qs.map(({ cid: _c, ...q }) => q) });
+      await consoleApi(ws, "form-save", { form_id: formId, title, description: desc, questions: qs.map(({ cid: _c, ...q }) => q) });
       setState("saved"); setDirty(false);
     } catch (e) {
       const m = (e as Error).message;
@@ -89,7 +91,7 @@ export default function FormEditor({ ws, locale, formId, title: title0, statusOp
       <header className="qe-top">
         <div className="qe-crumb">
           <Link href={`/${ws}`}><Ic n="back" />{T("form.edit.crumbBack")}</Link><span aria-hidden="true" className="qe-sub">/</span>
-          <label><span className="qe-sr">{T("form.edit.nameLabel")}</span><input value={title} maxLength={100} disabled={!manage} onChange={(e) => { setTitle(e.target.value); setDirty(true); setState("idle"); }} /></label>
+          <label><span className="qe-sr">{T("form.edit.nameLabel")}</span><input value={title} maxLength={60} disabled={!manage} onChange={(e) => { setTitle(e.target.value); setDirty(true); setState("idle"); }} /></label>
           <span className={`qe-chip ${isOpen ? "ok" : ""}`}>{isOpen ? T("form.edit.open") : T("form.edit.notOpen")}</span>
         </div>
         <div className="qe-end">
@@ -106,13 +108,24 @@ export default function FormEditor({ ws, locale, formId, title: title0, statusOp
       <div className="qe-body">
         <div className="qe-col">
           <div className="qe-hint"><span>{manage ? T("form.edit.hint") : T("form.edit.readOnly")}</span><span className="qe-num">{T("form.edit.count", { n: shown })}</span></div>
-          <section className="qe-head"><h2>{title}</h2></section>
+          {headOpen && manage ? (
+            <section className="qe-head on" role="group" aria-label={T("form.edit.headEditing")}>
+              <label><span className="qe-sr">{T("form.edit.titleLabel")}</span><input className="qe-tt" autoFocus value={title} maxLength={60} onChange={(e) => { setTitle(e.target.value); setDirty(true); setState("idle"); }} /></label>
+              <label><span className="qe-sr">{T("form.edit.descLabel")}</span><textarea className="qe-dsc" rows={2} value={desc} maxLength={300} onChange={(e) => { setDesc(e.target.value); setDirty(true); setState("idle"); }} /></label>
+              <p className="qe-hcap"><span>{T("form.edit.headCap")}</span><span className="qe-num">{title.length}/60 · {desc.length}/300</span></p>
+              <button type="button" className="qe-btn outline" onClick={() => setHeadOpen(false)}>{T("form.edit.headDone")}</button>
+            </section>
+          ) : (
+            <section className={`qe-head${manage ? " hov" : ""}`} {...(manage ? { role: "button", tabIndex: 0, "aria-label": T("form.edit.headEdit"), onClick: () => { setOpen(null); setHeadOpen(true); }, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(null); setHeadOpen(true); } } } : {})}>
+              <h2>{title}</h2>{desc && <p>{desc}</p>}
+            </section>
+          )}
           {qs.map((q) => {
             const on = open === q.cid;
             const problem = keyProblem(q);
             const grip = <span className="qe-grip" aria-hidden="true" title={T("form.edit.grip")}><Ic n="grip" fill /></span>;
             if (!on) {
-              const press = () => setOpen(q.cid);
+              const press = () => { setHeadOpen(false); setOpen(q.cid); };
               const dnd = manage ? {
                 draggable: true,
                 onDragStart: (e: React.DragEvent) => { drag.current = q.cid; e.dataTransfer.effectAllowed = "move"; },

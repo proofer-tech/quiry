@@ -47,7 +47,18 @@
 .qe-col { width: 680px; max-width: 100%; display: flex; flex-direction: column; gap: 2px; padding: 12px 12px 24px; border-radius: var(--q-radius-panel); background: var(--q-surface); height: fit-content; }
 .qe-col > * { flex: none; }
 .qe-hint { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--q-ink-sub); padding: 4px 16px 8px; }
-.qe-head { padding: 16px 24px 20px; }
+.qe-head { padding: 16px 24px 20px; border-radius: 12px; display: flex; flex-direction: column; gap: 6px; }
+.qe-head.hov { cursor: pointer; transition: background .15s; }
+.qe-head.hov:hover { background: var(--q-soft, #F6F7FA); }
+.qe-head p { margin: 0; color: var(--q-ink-sub); font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.qe-head.on { gap: 10px; margin: 8px 0; padding: 18px 24px 14px; background: #fff; box-shadow: 0 0 0 1px rgba(11,16,32,.04), 0 2px 4px rgba(11,16,32,.04), 0 12px 32px -14px rgba(11,16,32,.22); }
+.qe-head.on label { display: block; }
+.qe-tt { width: 100%; height: 48px; padding: 0 2px; border: 0; border-bottom: 2px solid #0E7581; background: transparent; font: inherit; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.qe-dsc { display: block; width: 100%; min-height: 52px; padding: 8px 2px; border: 0; border-bottom: 1px dashed var(--q-line, #E9EBF2); background: transparent; font: inherit; font-size: 14.5px; line-height: 1.6; color: var(--q-ink-sub); resize: none; }
+.qe-tt:focus, .qe-dsc:focus { outline: none; }
+.qe-dsc:focus { border-bottom-color: #0E7581; }
+.qe-hcap { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--q-ink-sub); }
+.qe-head.on .qe-btn { align-self: flex-end; }
 .qe-head h2 { margin: 0; font-size: var(--q-fs-screen); font-weight: 700; letter-spacing: var(--q-tracking-tight); overflow-wrap: anywhere; }
 .qe-q { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 16px 24px 18px; border-radius: var(--q-radius-card); cursor: pointer; transition: background var(--q-duration); }
 .qe-q:hover { background: var(--q-surface-soft); }
