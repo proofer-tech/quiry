@@ -204,6 +204,9 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | FormResponsesFilter | 응답 필터 더하기(대화 상태 진행 중·보류·종료, 답장 답장 필요·답장함, 질문 키, quiry 고객, 제출 날짜 / 값과 응답 수). 용어는 받은 문의와 같음 | 새로 만듦 | 같은 화면 |
 | FormResponsesFilterVars | 필터 종류별 오른쪽(값 체크 목록, 글 조건, quiry 고객, 제출 날짜 레인지피커) | 새로 만듦 | 같은 화면 |
 | FormResponsesHover | 응답 표 고객 이름 호버(받은 문의와 같은 CmpContactCard, 누르면 고객 상세) | 새로 만듦 | 같은 화면 |
+| FormResponsesImport | 응답 가져오기 1: 응답 탭 '가져오기' 창. 이 설문 질문으로 만든 우리 템플릿(제출 시각 + 질문마다 한 열, 머리글은 이름이나 키, 고르기는 선택지 이름, 여러 개는 '\|'). Tally 등 다른 도구 형식은 맞추지 않음 | 새로 만듦 | form.quiry.me/:ws/f/:id/responses |
+| FormResponsesImportPreview | 응답 가져오기 2: 미리 보기(응답, 새 고객, 이어진 고객, 건너뛸 줄, 맞춘 열, 첫 응답, 건너뛰는 이유). 대화·알림·웹훅 없음 | 새로 만듦 | 같음 |
+| FormResponsesImported | 응답 가져오기 3: 가져온 뒤(24시간 되돌리기 띠, '가져옴' 표시, '대화 열기') | 새로 만듦 | 같음 |
 | FormShare | 공유 창(편집할 수 있는 사람, 제출할 수 있는 사람, 사이트에 넣기: 설치 코드·설문 모듈 설치 상태, 모달/전체 레이어/페이지 이동과 Quiry.form.open 코드, 링크 복사, QR) | 새로 만듦 | 편집 화면 위 다이얼로그 |
 | FormInstall | 사이트에 설치(설치 코드 확인, 설문 모듈 붙이기 AI에게 부탁/코드와 다시 확인, 설문 띄우기 data-quiry-form / Quiry.form.open, 오른쪽 모듈 목록). 레일 메뉴가 아닌 사이트 하위 화면('‹ 설문'), 설치 상태 칩·목록 넛지·공유 창에서 들어옴 | 새로 만듦, 모듈 public/m/form.js | form.quiry.me/:ws/:site/install |
 | FormShareWho | 제출할 수 있는 사람 고르기(링크가 있는 모든 사람, 연락처를 인증한 사람, 워크스페이스 멤버만, 비공개) | 새로 만듦 | 같은 다이얼로그 |
@@ -223,6 +226,7 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | ConsoleInboxFormIntro | quiry.me 콘솔 첫 안내: 레일의 청록 'quiry 폼으로 가기' 아이콘을 가리키는 말풍선 'quiry 폼에서 설문도 받을 수 있어요'(알겠어요 / quiry 폼 둘러보기). 계정마다 한 번, 설문 보기 권한 없는 멤버와 휴대폰 폭에는 안 띄움 | src/app/console/[ws]/inbox | /console/:ws/inbox |
 | FormLanding | form.quiry.me 랜딩(quiry.me 랜딩 톤, 청록, 끈 로고 'form', 히어로 '응답은 쌓이는데 / 연락은 늦어지고 있나요?', 시그니처 '답변이 대화로' 데모(그림 속 설문 카드는 FormPopup, 대화 카드는 ConsoleInboxForm 모양 그대로), 한 가닥 실과 리본, FAQ 에 Tally 비교, 맨 끝 바닥 위에 'quiry 패밀리' 두 서비스 로고 카드) | 새로 만듦 | form.quiry.me |
 | FormLandingMotion | 랜딩 인터랙션과 모션 가이드(화면 아님) | FormLanding 과 같음 | |
+| TallyMigrate | Tally 이관 페이지(채널톡 이관 페이지 구성, 청록): 네 단계, 코드 대응(Tally.openPopup → Quiry.form.open), 옮기는 범위, 자주 묻는 질문 | 새로 만듦 | form.quiry.me/tally |
 
 ## 시안을 읽을 때 지켜야 할 것
 
