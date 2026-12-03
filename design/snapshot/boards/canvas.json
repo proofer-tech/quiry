@@ -3,6 +3,7 @@
   "boards": {
     "AccountMenu.dc.html": {
       "h": 420,
+      "page": "page-1",
       "title": "콘솔 내 계정 메뉴",
       "w": 480,
       "x": 16720,
@@ -10,6 +11,7 @@
     },
     "AppManifest.dc.html": {
       "h": 1960,
+      "page": "page-1",
       "title": "quiry 고객 앱 manifest",
       "w": 760,
       "x": 4700,
@@ -17,6 +19,7 @@
     },
     "ChannelTalkMigrate.dc.html": {
       "h": 6700,
+      "page": "page-1",
       "title": "채널톡 이관 페이지 (quiry.me/channeltalk)",
       "w": 1440,
       "x": 16720,
@@ -24,13 +27,23 @@
     },
     "ChatMotionSpec.dc.html": {
       "h": 1280,
+      "page": "page-1",
       "title": "채팅 마이크로 인터랙션 정의 (공통 모듈)",
       "w": 1200,
       "x": 9100,
       "y": 0
     },
+    "CmpAvatarStack.dc.html": {
+      "h": 80,
+      "page": "components",
+      "title": "프로필 묶음 (여러 프로필, 번갈아 튐)",
+      "w": 240,
+      "x": 5160,
+      "y": -1200
+    },
     "CmpConsoleRail.dc.html": {
       "h": 844,
+      "page": "components",
       "title": "콘솔 레일",
       "w": 64,
       "x": 0,
@@ -38,6 +51,7 @@
     },
     "CmpContactCard.dc.html": {
       "h": 276,
+      "page": "components",
       "title": "고객 요약 카드 (이름에 올렸을 때)",
       "w": 320,
       "x": 4350,
@@ -45,6 +59,7 @@
     },
     "CmpDocsHeader.dc.html": {
       "h": 68,
+      "page": "components",
       "title": "문서 머리 (매뉴얼, 약관)",
       "w": 1280,
       "x": 700,
@@ -52,6 +67,7 @@
     },
     "CmpErrorFoot.dc.html": {
       "h": 70,
+      "page": "components",
       "title": "오류 화면 바닥",
       "w": 600,
       "x": 6020,
@@ -59,6 +75,7 @@
     },
     "CmpErrorTop.dc.html": {
       "h": 90,
+      "page": "components",
       "title": "오류 화면 머리",
       "w": 1200,
       "x": 4740,
@@ -66,6 +83,7 @@
     },
     "CmpInboxComposer.dc.html": {
       "h": 260,
+      "page": "components",
       "title": "받은 문의 입력창",
       "w": 640,
       "x": 3150,
@@ -73,6 +91,7 @@
     },
     "CmpInboxPanel.dc.html": {
       "h": 900,
+      "page": "components",
       "title": "받은 문의 오른쪽 고객 정보",
       "w": 300,
       "x": 320,
@@ -80,6 +99,7 @@
     },
     "CmpInboxSearch.dc.html": {
       "h": 60,
+      "page": "components",
       "title": "받은 문의 검색과 상세 필터 버튼",
       "w": 324,
       "x": 4750,
@@ -87,6 +107,7 @@
     },
     "CmpInboxSide.dc.html": {
       "h": 900,
+      "page": "components",
       "title": "받은 문의 왼쪽 필터",
       "w": 240,
       "x": 0,
@@ -94,6 +115,7 @@
     },
     "CmpManualPager.dc.html": {
       "h": 110,
+      "page": "components",
       "title": "매뉴얼 이전 장, 다음 장",
       "w": 760,
       "x": 2380,
@@ -101,6 +123,7 @@
     },
     "CmpManualToc.dc.html": {
       "h": 900,
+      "page": "components",
       "title": "매뉴얼 목차",
       "w": 240,
       "x": 2060,
@@ -108,6 +131,7 @@
     },
     "CmpNewFab.dc.html": {
       "h": 80,
+      "page": "components",
       "title": "새 문의 버튼",
       "w": 160,
       "x": 1470,
@@ -115,6 +139,7 @@
     },
     "CmpSettingsSide.dc.html": {
       "h": 844,
+      "page": "components",
       "title": "설정 사이드 메뉴",
       "w": 216,
       "x": 144,
@@ -122,6 +147,7 @@
     },
     "CmpSiteFooter.dc.html": {
       "h": 200,
+      "page": "components",
       "title": "사이트 바닥",
       "w": 1440,
       "x": 3220,
@@ -129,6 +155,7 @@
     },
     "CmpTabBar.dc.html": {
       "h": 60,
+      "page": "components",
       "title": "위젯과 앱 아래 탭 바",
       "w": 390,
       "x": 1000,
@@ -136,6 +163,7 @@
     },
     "CmpWidgetBar.dc.html": {
       "h": 60,
+      "page": "components",
       "title": "위젯 대화 머리",
       "w": 400,
       "x": 1710,
@@ -143,6 +171,7 @@
     },
     "CmpWidgetComposer.dc.html": {
       "h": 200,
+      "page": "components",
       "title": "위젯 입력창",
       "w": 400,
       "x": 2670,
@@ -150,6 +179,7 @@
     },
     "CmpWidgetHead.dc.html": {
       "h": 88,
+      "page": "components",
       "title": "위젯 홈 머리",
       "w": 400,
       "x": 2190,
@@ -157,6 +187,7 @@
     },
     "CmpWidgetNotify.dc.html": {
       "h": 520,
+      "page": "components",
       "title": "위젯 기다림 안내와 알림 연락처",
       "w": 400,
       "x": 3870,
@@ -164,6 +195,7 @@
     },
     "CompactChannelTalk.dc.html": {
       "h": 844,
+      "page": "responsive",
       "title": "휴대폰 채널톡 이관 페이지",
       "w": 390,
       "x": 940,
@@ -171,6 +203,7 @@
     },
     "CompactContactDetail.dc.html": {
       "h": 844,
+      "page": "responsive",
       "title": "휴대폰 고객 상세",
       "w": 390,
       "x": 3760,
@@ -178,6 +211,7 @@
     },
     "CompactContacts.dc.html": {
       "h": 844,
+      "page": "responsive",
       "title": "휴대폰 고객 목록",
       "w": 390,
       "x": 2820,
@@ -185,6 +219,7 @@
     },
     "CompactContactsFilter.dc.html": {
       "h": 844,
+      "page": "responsive",
       "title": "휴대폰 고객 필터",
       "w": 390,
       "x": 3290,
@@ -192,6 +227,7 @@
     },
     "CompactInboxBrowser.dc.html": {
       "h": 844,
+      "page": "responsive",
       "title": "휴대폰 브라우저 앱 설치 알림",
       "w": 390,
       "x": 1410,
@@ -199,6 +235,7 @@
     },
     "CompactInboxConv.dc.html": {
       "h": 844,
+      "page": "responsive",
       "title": "휴대폰 문의 대화",
       "w": 390,
       "x": 470,
@@ -206,6 +243,7 @@
     },
     "CompactInboxInfo.dc.html": {
       "h": 844,
+      "page": "responsive",
       "title": "휴대폰 고객 정보",
       "w": 390,
       "x": 940,
@@ -213,6 +251,7 @@
     },
     "CompactInboxList.dc.html": {
       "h": 844,
+      "page": "responsive",
       "title": "휴대폰 받은 문의 목록",
       "w": 390,
       "x": 0,
@@ -220,6 +259,7 @@
     },
     "CompactInboxPush.dc.html": {
       "h": 844,
+      "page": "responsive",
       "title": "휴대폰 앱 알림 켜기 알림",
       "w": 390,
       "x": 2350,
@@ -227,6 +267,7 @@
     },
     "CompactInstallGuide.dc.html": {
       "h": 844,
+      "page": "responsive",
       "title": "휴대폰 앱 설치 안내",
       "w": 390,
       "x": 1880,
@@ -235,6 +276,7 @@
     "CompactLanding.dc.html": {
       "h": 844,
       "is_interactive": true,
+      "page": "responsive",
       "title": "휴대폰 랜딩 (quiry.me)",
       "w": 390,
       "x": 0,
@@ -242,6 +284,7 @@
     },
     "CompactManual.dc.html": {
       "h": 844,
+      "page": "responsive",
       "title": "휴대폰 매뉴얼 (/docs/install)",
       "w": 390,
       "x": 470,
@@ -249,6 +292,7 @@
     },
     "CompactProfile.dc.html": {
       "h": 844,
+      "page": "responsive",
       "title": "휴대폰 내 정보",
       "w": 390,
       "x": 4230,
@@ -257,6 +301,7 @@
     "ConsoleContactDetail.dc.html": {
       "expand": "fill",
       "h": 1000,
+      "page": "page-1",
       "title": "콘솔 고객 상세 (CRM 시안)",
       "w": 1440,
       "x": 4560,
@@ -264,6 +309,7 @@
     },
     "ConsoleContactDetailActivity.dc.html": {
       "h": 1000,
+      "page": "page-1",
       "title": "콘솔 고객 상세 활동 탭 (검색과 필터)",
       "w": 1440,
       "x": 9120,
@@ -271,6 +317,7 @@
     },
     "ConsoleContactDetailConvs.dc.html": {
       "h": 1000,
+      "page": "page-1",
       "title": "콘솔 고객 상세 문의 탭 (검색과 필터)",
       "w": 1440,
       "x": 7600,
@@ -278,6 +325,7 @@
     },
     "ConsoleContactDetailEdit.dc.html": {
       "h": 1000,
+      "page": "page-1",
       "title": "콘솔 고객 상세 고객 정보 편집 (그 자리에서)",
       "w": 1440,
       "x": 6080,
@@ -286,6 +334,7 @@
     "ConsoleContactHover.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 고객 이름에 올렸을 때 (요약 카드, 누르면 고객 상세)",
       "w": 1440,
       "x": 13680,
@@ -294,6 +343,7 @@
     "ConsoleContacts.dc.html": {
       "expand": "fill",
       "h": 1060,
+      "page": "page-1",
       "title": "콘솔 고객 목록 (검색 사이드바)",
       "w": 1440,
       "x": 0,
@@ -302,6 +352,7 @@
     "ConsoleContactsLocked.dc.html": {
       "expand": "fill",
       "h": 1060,
+      "page": "page-1",
       "title": "콘솔 고객 목록 Free 연락처 한도 (잠긴 고객, Partner 안내)",
       "w": 1440,
       "x": 3040,
@@ -310,6 +361,7 @@
     "ConsoleImageViewer.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 이미지 크게 보기",
       "w": 1440,
       "x": 6080,
@@ -318,6 +370,7 @@
     "ConsoleInbox.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 받은 문의함",
       "w": 1440,
       "x": 0,
@@ -326,6 +379,7 @@
     "ConsoleInboxAi.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 받은 문의함 AI 답변 표시, 보낸 사람 툴팁 (응대 표시: 사이트 이름만)",
       "w": 1440,
       "x": 1520,
@@ -334,6 +388,7 @@
     "ConsoleInboxAttach.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 받은 문의 첨부 (이미지, 파일, 보내기 전 첨부, 고객 정보의 파일)",
       "w": 1440,
       "x": 4560,
@@ -342,6 +397,7 @@
     "ConsoleInboxClosed.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 받은 문의 종료된 문의 (입력창 위 안내, 다시 열기)",
       "w": 1440,
       "x": 9120,
@@ -349,6 +405,7 @@
     },
     "ConsoleInboxEmpty.dc.html": {
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 받은 문의 빈 상태 (내 담당 없음, 오늘 현황)",
       "w": 1440,
       "x": 0,
@@ -356,6 +413,7 @@
     },
     "ConsoleInboxFilter.dc.html": {
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 받은 문의 상세 필터 (검색창 옆 버튼, 다이얼로그)",
       "w": 1440,
       "x": 12160,
@@ -363,14 +421,32 @@
     },
     "ConsoleInboxFirst.dc.html": {
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 받은 문의 빈 상태 (처음 쓰는 워크스페이스)",
       "w": 1440,
       "x": 3040,
       "y": 6024
     },
+    "ConsoleInboxForm.dc.html": {
+      "h": 900,
+      "page": "form",
+      "title": "quiry 받은 문의: 설문으로 시작한 대화 (목록 표시, 설문 카드)",
+      "w": 1440,
+      "x": 0,
+      "y": 4220
+    },
+    "ConsoleInboxFormLong.dc.html": {
+      "h": 900,
+      "page": "form",
+      "title": "quiry 받은 문의: 질문이 많은 설문 (미리 보기만, 전체는 응답에서)",
+      "w": 1440,
+      "x": 1520,
+      "y": 4220
+    },
     "ConsoleInboxLink.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 받은 문의 링크 미리보기 (이미지 카드, 이미지 없는 카드, 미리보기 없는 링크)",
       "w": 1440,
       "x": 3040,
@@ -379,6 +455,7 @@
     "ConsoleInboxLocked.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 받은 문의 Free 연락처 한도 (잠긴 문의, Partner 안내)",
       "w": 1440,
       "x": 10640,
@@ -387,6 +464,7 @@
     "ConsoleInboxMotion.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 대화 마이크로 인터랙션 (고객 입력 중, 다른 운영자 작성 중)",
       "w": 1440,
       "x": 7600,
@@ -394,6 +472,7 @@
     },
     "ConsoleInboxQuiet.dc.html": {
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 받은 문의 빈 상태 (이 사이트에 문의가 한 번도 없음)",
       "w": 1440,
       "x": 4560,
@@ -401,6 +480,7 @@
     },
     "ConsoleInboxZero.dc.html": {
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 받은 문의 빈 상태 (모두 답함)",
       "w": 1440,
       "x": 1520,
@@ -408,6 +488,7 @@
     },
     "Emails.dc.html": {
       "h": 2240,
+      "page": "page-1",
       "title": "이메일 템플릿",
       "w": 1400,
       "x": 0,
@@ -416,6 +497,7 @@
     "ErrorForbidden.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 권한 없음 (403)",
       "w": 1440,
       "x": 5900,
@@ -424,6 +506,7 @@
     "ErrorLinkExpired.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "로그인 링크 만료",
       "w": 1440,
       "x": 7420,
@@ -432,6 +515,7 @@
     "ErrorNotFound.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "페이지 없음 (404)",
       "w": 1440,
       "x": 2860,
@@ -439,6 +523,7 @@
     },
     "ErrorSceneMotion.dc.html": {
       "h": 1760,
+      "page": "page-1",
       "title": "오류 화면 끈 움직임 (진입과 반복)",
       "w": 1440,
       "x": 9480,
@@ -447,15 +532,187 @@
     "ErrorServer.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "페이지 불러오기 실패 (500)",
       "w": 1440,
       "x": 4380,
       "y": 23776
     },
+    "FormDone.dc.html": {
+      "h": 560,
+      "page": "form",
+      "title": "제출 완료 (팝업)",
+      "w": 520,
+      "x": 3040,
+      "y": 2960
+    },
+    "FormEdit.dc.html": {
+      "h": 1180,
+      "page": "form",
+      "title": "설문 편집: 질문 (누른 질문을 그 자리에서 펼쳐 고치기)",
+      "w": 1440,
+      "x": 4560,
+      "y": 0
+    },
+    "FormLanding.dc.html": {
+      "expand": "fill",
+      "h": 8000,
+      "is_interactive": true,
+      "page": "form",
+      "title": "form.quiry.me 랜딩 (quiry.me 랜딩과 같은 톤, 서비스 색 청록, 모션은 FormLandingMotion)",
+      "w": 1440,
+      "x": 0,
+      "y": 5480
+    },
+    "FormLandingMotion.dc.html": {
+      "h": 1700,
+      "page": "form",
+      "title": "form.quiry.me 랜딩 인터랙션과 모션 가이드",
+      "w": 1440,
+      "x": 1520,
+      "y": 5480
+    },
+    "FormLayer.dc.html": {
+      "h": 900,
+      "page": "form",
+      "title": "여는 방식 2: 전체 레이어 (mode \"layer\")",
+      "w": 1440,
+      "x": 1520,
+      "y": 2960
+    },
+    "FormList.dc.html": {
+      "h": 900,
+      "page": "form",
+      "title": "설문 목록 Free (기본 설문과 잠긴 설문, 검색·상태·정렬·페이지)",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "FormListArchive.dc.html": {
+      "h": 900,
+      "page": "form",
+      "title": "설문 보관함 Free (보관한 설문도 한도에 셈, 꺼내기·응답 보기)",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "FormListMany.dc.html": {
+      "h": 1240,
+      "page": "form",
+      "title": "설문 목록 Partner (설문이 많을 때: 검색, 상태, 정렬, 페이지)",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "FormPage.dc.html": {
+      "h": 844,
+      "page": "form",
+      "title": "여는 방식 3: 페이지 이동 · 단독 주소 form.quiry.me/f/... (휴대폰은 모달도 이 모습)",
+      "w": 390,
+      "x": 3640,
+      "y": 2960
+    },
+    "FormPageDraft.dc.html": {
+      "h": 844,
+      "page": "form",
+      "title": "응답 하나만: 임시저장하며 쓰기 (휴대폰)",
+      "w": 390,
+      "x": 4580,
+      "y": 2960
+    },
+    "FormPageOnce.dc.html": {
+      "h": 844,
+      "page": "form",
+      "title": "응답 하나만: 이미 응답함 (휴대폰)",
+      "w": 390,
+      "x": 5050,
+      "y": 2960
+    },
+    "FormPageVerify.dc.html": {
+      "h": 844,
+      "page": "form",
+      "title": "응답 하나만: 연락처 인증 (휴대폰)",
+      "w": 390,
+      "x": 4110,
+      "y": 2960
+    },
+    "FormPopup.dc.html": {
+      "h": 900,
+      "page": "form",
+      "title": "여는 방식 1: 모달 (채팅창처럼, Quiry.openForm mode \"modal\")",
+      "w": 1440,
+      "x": 0,
+      "y": 2960
+    },
+    "FormResponses.dc.html": {
+      "h": 900,
+      "page": "form",
+      "title": "설문 편집: 응답 (검색, 필터 칩, 대화 상태, CSV, 페이지)",
+      "w": 1440,
+      "x": 7600,
+      "y": 0
+    },
+    "FormResponsesFilter.dc.html": {
+      "h": 900,
+      "page": "form",
+      "title": "설문 응답: 필터 더하기 (질문과 대화 상태로 거르기, 값마다 응답 수)",
+      "w": 1440,
+      "x": 9120,
+      "y": 0
+    },
+    "FormResponsesFilterVars.dc.html": {
+      "h": 1100,
+      "page": "form",
+      "title": "설문 응답: 필터 종류별 (고르기 값, 글 조건, quiry 고객, 제출 날짜)",
+      "w": 1440,
+      "x": 10640,
+      "y": 0
+    },
+    "FormResponsesHover.dc.html": {
+      "h": 900,
+      "page": "form",
+      "title": "설문 응답: quiry 고객 이름에 올렸을 때 (받은 문의와 같은 요약 카드, 누르면 고객 상세)",
+      "w": 1440,
+      "x": 12160,
+      "y": 0
+    },
+    "FormSettings.dc.html": {
+      "h": 1240,
+      "page": "form",
+      "title": "설문 편집: 설정 (완료 문구, 응답 받기, 알림)",
+      "w": 1440,
+      "x": 6080,
+      "y": 0
+    },
+    "FormShare.dc.html": {
+      "h": 1000,
+      "page": "form",
+      "title": "설문 공유 (편집할 수 있는 사람, 제출할 수 있는 사람, 사이트에 넣기)",
+      "w": 1440,
+      "x": 0,
+      "y": 1600
+    },
+    "FormShareQr.dc.html": {
+      "h": 1000,
+      "page": "form",
+      "title": "설문 공유: QR 코드 (단독 주소, PNG·SVG 저장)",
+      "w": 1440,
+      "x": 3040,
+      "y": 1600
+    },
+    "FormShareWho.dc.html": {
+      "h": 1000,
+      "page": "form",
+      "title": "설문 공유: 제출할 수 있는 사람 고르기 (모든 사람, 인증한 연락처, 멤버만)",
+      "w": 1440,
+      "x": 1520,
+      "y": 1600
+    },
     "Landing.dc.html": {
       "expand": "fill",
       "h": 8000,
       "is_interactive": true,
+      "page": "page-1",
       "title": "quiry.me 랜딩",
       "w": 1440,
       "x": 0,
@@ -464,6 +721,7 @@
     "LandingMotion.dc.html": {
       "expand": "fill",
       "h": 5140,
+      "page": "page-1",
       "title": "quiry.me 랜딩 인터랙션과 모션 가이드",
       "w": 1440,
       "x": 1520,
@@ -471,6 +729,7 @@
     },
     "Launcher.dc.html": {
       "h": 470,
+      "page": "page-1",
       "title": "위젯 상태",
       "w": 400,
       "x": 0,
@@ -479,6 +738,7 @@
     "Legal.dc.html": {
       "expand": "fill",
       "h": 4430,
+      "page": "page-1",
       "title": "정책 페이지 (/privacy, 탭: 이용약관, 처리위탁 약관)",
       "w": 1440,
       "x": 9120,
@@ -487,6 +747,7 @@
     "Login.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 로그인",
       "w": 1440,
       "x": 3040,
@@ -495,6 +756,7 @@
     "LoginSent.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 로그인 메일 보냄",
       "w": 1440,
       "x": 4560,
@@ -502,6 +764,7 @@
     },
     "Main.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 홈 (진행 중 문의 있음)",
       "w": 400,
@@ -511,6 +774,7 @@
     "Manual.dc.html": {
       "expand": "fill",
       "h": 1500,
+      "page": "page-1",
       "title": "매뉴얼 처음 (/docs)",
       "w": 1440,
       "x": 10640,
@@ -519,6 +783,7 @@
     "ManualChapter.dc.html": {
       "expand": "fill",
       "h": 2100,
+      "page": "page-1",
       "title": "매뉴얼 장 (/docs/install)",
       "w": 1440,
       "x": 12160,
@@ -527,6 +792,7 @@
     "ManualChapterEn.dc.html": {
       "expand": "fill",
       "h": 2100,
+      "page": "page-1",
       "title": "매뉴얼 장 영어 (/en/docs/install)",
       "w": 1440,
       "x": 13680,
@@ -534,6 +800,7 @@
     },
     "ManualChapterMigrate.dc.html": {
       "h": 2300,
+      "page": "page-1",
       "title": "매뉴얼 장 채널톡에서 옮겨 오기 (/docs/from-channeltalk)",
       "w": 1440,
       "x": 15200,
@@ -541,6 +808,7 @@
     },
     "MobileChat.dc.html": {
       "h": 844,
+      "page": "page-1",
       "title": "quiry 앱 대화",
       "w": 390,
       "x": 2820,
@@ -548,6 +816,7 @@
     },
     "MobileChatAttach.dc.html": {
       "h": 844,
+      "page": "page-1",
       "title": "quiry 앱 대화 첨부 (이미지, 파일, 보내기 실패, 보내기 전 첨부)",
       "w": 390,
       "x": 3290,
@@ -555,6 +824,7 @@
     },
     "MobileErrorOffline.dc.html": {
       "h": 844,
+      "page": "page-1",
       "title": "quiry 앱 오프라인",
       "w": 390,
       "x": 2390,
@@ -562,6 +832,7 @@
     },
     "MobileErrorServiceGone.dc.html": {
       "h": 844,
+      "page": "page-1",
       "title": "quiry 앱 서비스 없음 (/c/ 404)",
       "w": 390,
       "x": 1920,
@@ -569,6 +840,7 @@
     },
     "MobileHome.dc.html": {
       "h": 844,
+      "page": "page-1",
       "title": "quiry 앱 문의함 (여러 서비스 모아 보기)",
       "w": 390,
       "x": 1410,
@@ -576,6 +848,7 @@
     },
     "MobileHomeNew.dc.html": {
       "h": 844,
+      "page": "page-1",
       "title": "quiry 앱 새 문의 (서비스 고르기)",
       "w": 390,
       "x": 5540,
@@ -583,6 +856,7 @@
     },
     "MobileInstall.dc.html": {
       "h": 844,
+      "page": "page-1",
       "title": "quiry 앱 첫 방문 (서비스 주소로 들어와 설치 안내)",
       "w": 390,
       "x": 0,
@@ -590,6 +864,7 @@
     },
     "MobileList.dc.html": {
       "h": 844,
+      "page": "page-1",
       "title": "quiry 앱 서비스 화면 (프루퍼)",
       "w": 390,
       "x": 2350,
@@ -597,6 +872,7 @@
     },
     "MobileMe.dc.html": {
       "h": 844,
+      "page": "page-1",
       "title": "quiry 앱 내 정보",
       "w": 390,
       "x": 4230,
@@ -604,6 +880,7 @@
     },
     "MobileServices.dc.html": {
       "h": 844,
+      "page": "page-1",
       "title": "quiry 앱 서비스 서랍",
       "w": 390,
       "x": 1880,
@@ -611,6 +888,7 @@
     },
     "MobileSignInVerify.dc.html": {
       "h": 844,
+      "page": "page-1",
       "title": "quiry 앱 로그인 확인 코드",
       "w": 390,
       "x": 940,
@@ -618,6 +896,7 @@
     },
     "MobileSignedOut.dc.html": {
       "h": 844,
+      "page": "page-1",
       "title": "quiry 앱 로그인 (로그아웃 뒤)",
       "w": 390,
       "x": 470,
@@ -625,6 +904,7 @@
     },
     "MobileVerify.dc.html": {
       "h": 844,
+      "page": "page-1",
       "title": "quiry 앱 이메일 확인 (문의 모아 오기)",
       "w": 390,
       "x": 3760,
@@ -633,6 +913,7 @@
     "OAuthConsent.dc.html": {
       "expand": "fill",
       "h": 1000,
+      "page": "page-1",
       "title": "Claude 연결 (MCP OAuth) API 토큰 고르기",
       "w": 1440,
       "x": 3040,
@@ -641,6 +922,7 @@
     "OAuthConsentEmpty.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "Claude 연결 (MCP OAuth) 토큰 없음",
       "w": 1440,
       "x": 4560,
@@ -649,6 +931,7 @@
     "SettingsGeneral.dc.html": {
       "expand": "fill",
       "h": 2220,
+      "page": "page-1",
       "title": "콘솔 설정 워크스페이스 기본",
       "w": 1440,
       "x": 0,
@@ -657,6 +940,7 @@
     "SettingsImportConvPreview.dc.html": {
       "expand": "fill",
       "h": 1100,
+      "page": "page-1",
       "title": "콘솔 설정 데이터 가져오기 미리보기 (대화 기록)",
       "w": 1440,
       "x": 28880,
@@ -665,6 +949,7 @@
     "SettingsImportPreview.dc.html": {
       "expand": "fill",
       "h": 1100,
+      "page": "page-1",
       "title": "콘솔 설정 데이터 가져오기 미리보기 (고객)",
       "w": 1440,
       "x": 27360,
@@ -673,6 +958,7 @@
     "SettingsLegal.dc.html": {
       "expand": "fill",
       "h": 1330,
+      "page": "page-1",
       "title": "콘솔 설정 약관과 개인정보",
       "w": 1440,
       "x": 6080,
@@ -681,6 +967,7 @@
     "SettingsMemberList.dc.html": {
       "expand": "fill",
       "h": 960,
+      "page": "page-1",
       "title": "콘솔 설정 멤버",
       "w": 1440,
       "x": 18240,
@@ -689,6 +976,7 @@
     "SettingsMembers.dc.html": {
       "expand": "fill",
       "h": 1720,
+      "page": "page-1",
       "title": "콘솔 설정 권한 그룹(사이트 범위)",
       "w": 1440,
       "x": 19760,
@@ -697,6 +985,7 @@
     "SettingsNotifications.dc.html": {
       "expand": "fill",
       "h": 800,
+      "page": "page-1",
       "title": "콘솔 내 알림",
       "w": 1440,
       "x": 24320,
@@ -705,6 +994,7 @@
     "SettingsProfile.dc.html": {
       "expand": "fill",
       "h": 1110,
+      "page": "page-1",
       "title": "콘솔 설정 내 정보",
       "w": 1440,
       "x": 22800,
@@ -713,6 +1003,7 @@
     "SettingsTheme.dc.html": {
       "expand": "fill",
       "h": 1220,
+      "page": "page-1",
       "title": "콘솔 사이트 디자인",
       "w": 1440,
       "x": 9120,
@@ -721,6 +1012,7 @@
     "SettingsThemePreviewOff.dc.html": {
       "expand": "fill",
       "h": 1220,
+      "page": "page-1",
       "title": "콘솔 사이트 디자인 (미리보기 끔)",
       "w": 1440,
       "x": 9120,
@@ -729,6 +1021,7 @@
     "SettingsTokens.dc.html": {
       "expand": "fill",
       "h": 1290,
+      "page": "page-1",
       "title": "콘솔 설정 API 토큰",
       "w": 1440,
       "x": 21280,
@@ -737,6 +1030,7 @@
     "SettingsTokensEdit.dc.html": {
       "expand": "fill",
       "h": 1290,
+      "page": "page-1",
       "title": "콘솔 설정 API 토큰 수정 (이름, 권한)",
       "w": 1440,
       "x": 21280,
@@ -744,6 +1038,7 @@
     },
     "SettingsWebhook.dc.html": {
       "h": 2400,
+      "page": "page-1",
       "title": "콘솔 사이트 알림 웹훅 추가와 편집",
       "w": 1440,
       "x": 13680,
@@ -751,6 +1046,7 @@
     },
     "SettingsWebhookPreset.dc.html": {
       "h": 1500,
+      "page": "page-1",
       "title": "콘솔 사이트 알림 웹훅 프리셋(Slack 선택)",
       "w": 1440,
       "x": 15200,
@@ -759,6 +1055,7 @@
     "SettingsWidgets.dc.html": {
       "expand": "fill",
       "h": 1380,
+      "page": "page-1",
       "title": "콘솔 사이트 설치",
       "w": 1440,
       "x": 16720,
@@ -766,6 +1063,7 @@
     },
     "ShareOg.dc.html": {
       "h": 980,
+      "page": "page-1",
       "title": "공유 미리보기 이미지 (og)",
       "w": 1360,
       "x": 1480,
@@ -774,6 +1072,7 @@
     "SiteBasic.dc.html": {
       "expand": "fill",
       "h": 2120,
+      "page": "page-1",
       "title": "콘솔 사이트 기본",
       "w": 1440,
       "x": 7600,
@@ -782,6 +1081,7 @@
     "SiteConversation.dc.html": {
       "expand": "fill",
       "h": 1640,
+      "page": "page-1",
       "title": "콘솔 사이트 새 대화",
       "w": 1440,
       "x": 10640,
@@ -790,6 +1090,7 @@
     "SiteNotifications.dc.html": {
       "expand": "fill",
       "h": 1420,
+      "page": "page-1",
       "title": "콘솔 사이트 알림",
       "w": 1440,
       "x": 12160,
@@ -798,6 +1099,7 @@
     "SiteNotificationsWebhookLimit.dc.html": {
       "expand": "fill",
       "h": 1420,
+      "page": "page-1",
       "title": "콘솔 사이트 알림 웹훅 Free 한도 (Partner 안내)",
       "w": 1440,
       "x": 12160,
@@ -806,6 +1108,7 @@
     "SkeletonContactDetail.dc.html": {
       "expand": "fill",
       "h": 1000,
+      "page": "page-1",
       "title": "스켈레톤 고객 상세",
       "w": 1440,
       "x": 10640,
@@ -814,6 +1117,7 @@
     "SkeletonContacts.dc.html": {
       "expand": "fill",
       "h": 1060,
+      "page": "page-1",
       "title": "스켈레톤 고객 목록",
       "w": 1440,
       "x": 1520,
@@ -822,6 +1126,7 @@
     "SkeletonInbox.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "스켈레톤 받은 문의",
       "w": 1440,
       "x": 15200,
@@ -830,6 +1135,7 @@
     "SkeletonSettings.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "스켈레톤 설정(공통)",
       "w": 1440,
       "x": 25840,
@@ -837,6 +1143,7 @@
     },
     "SkeletonWidgetChat.dc.html": {
       "h": 700,
+      "page": "page-1",
       "title": "스켈레톤 위젯 대화",
       "w": 400,
       "x": 7180,
@@ -844,6 +1151,7 @@
     },
     "SkeletonWidgetHome.dc.html": {
       "h": 700,
+      "page": "page-1",
       "title": "스켈레톤 위젯 홈(위젯 창 포함)",
       "w": 400,
       "x": 6700,
@@ -851,6 +1159,7 @@
     },
     "Sms.dc.html": {
       "h": 380,
+      "page": "page-1",
       "title": "문자 문구",
       "w": 960,
       "x": 1480,
@@ -858,6 +1167,7 @@
     },
     "TabletContactDetail.dc.html": {
       "h": 1112,
+      "page": "responsive",
       "title": "태블릿 세로 고객 상세",
       "w": 834,
       "x": 2742,
@@ -865,6 +1175,7 @@
     },
     "TabletContacts.dc.html": {
       "h": 1112,
+      "page": "responsive",
       "title": "태블릿 세로 고객 목록",
       "w": 834,
       "x": 1828,
@@ -872,6 +1183,7 @@
     },
     "TabletInboxConv.dc.html": {
       "h": 1112,
+      "page": "responsive",
       "title": "태블릿 세로 받은 문의",
       "w": 834,
       "x": 0,
@@ -879,6 +1191,7 @@
     },
     "TabletInboxInfo.dc.html": {
       "h": 1112,
+      "page": "responsive",
       "title": "태블릿 세로 고객 정보 서랍",
       "w": 834,
       "x": 914,
@@ -886,6 +1199,7 @@
     },
     "TabletProfile.dc.html": {
       "h": 1112,
+      "page": "responsive",
       "title": "태블릿 세로 내 정보",
       "w": 834,
       "x": 3656,
@@ -893,6 +1207,7 @@
     },
     "TabletWideContactDetail.dc.html": {
       "h": 820,
+      "page": "responsive",
       "title": "태블릿 가로 고객 상세",
       "w": 1180,
       "x": 2520,
@@ -900,6 +1215,7 @@
     },
     "TabletWideInboxConv.dc.html": {
       "h": 820,
+      "page": "responsive",
       "title": "태블릿 가로 받은 문의",
       "w": 1180,
       "x": 0,
@@ -907,6 +1223,7 @@
     },
     "TabletWideInboxInfo.dc.html": {
       "h": 820,
+      "page": "responsive",
       "title": "태블릿 가로 고객 정보 서랍",
       "w": 1180,
       "x": 1260,
@@ -914,6 +1231,7 @@
     },
     "WidgetChat.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 대화와 알림 연락처",
       "w": 400,
@@ -922,6 +1240,7 @@
     },
     "WidgetChatAi.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 대화 AI 답변 표시",
       "w": 400,
@@ -930,6 +1249,7 @@
     },
     "WidgetChatAttach.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 대화 첨부 (이미지 한 장, 여러 장, 파일)",
       "w": 400,
@@ -938,6 +1258,7 @@
     },
     "WidgetChatAttachSend.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 첨부 보내기 (올리는 중, 용량 초과, 보내기 실패)",
       "w": 400,
@@ -946,6 +1267,7 @@
     },
     "WidgetChatFaqDirect.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 FAQ 뒤 직접 문의하기 누른 뒤 (입력창 포커스와 툴팁)",
       "w": 400,
@@ -954,6 +1276,7 @@
     },
     "WidgetChatFaqSent.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 새 대화 FAQ 누른 뒤",
       "w": 400,
@@ -962,6 +1285,7 @@
     },
     "WidgetChatLink.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 대화 링크 미리보기 (이미지 카드, 이미지 없는 카드, 미리보기 없는 링크)",
       "w": 400,
@@ -970,6 +1294,7 @@
     },
     "WidgetChatMotion.dc.html": {
       "h": 860,
+      "page": "page-1",
       "title": "위젯 대화 마이크로 인터랙션 (보낸 직후, 상대 입력 중, 새 메시지)",
       "w": 1360,
       "x": 7660,
@@ -977,6 +1302,7 @@
     },
     "WidgetChatNew.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 새 대화 (FAQ)",
       "w": 400,
@@ -985,6 +1311,7 @@
     },
     "WidgetChatWait.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 기다림 안내 (운영 중, 이어 보낸 뒤)",
       "w": 400,
@@ -993,6 +1320,7 @@
     },
     "WidgetChatWaitDone.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 기다림 안내 (이메일 남긴 뒤)",
       "w": 400,
@@ -1001,6 +1329,7 @@
     },
     "WidgetChatWaitOff.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 기다림 안내 (운영 시간 외)",
       "w": 400,
@@ -1009,6 +1338,7 @@
     },
     "WidgetErrorConvGone.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 문의 없음 (404, 남의 문의)",
       "w": 400,
@@ -1017,6 +1347,7 @@
     },
     "WidgetErrorLoad.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 불러오기 실패 (5xx, 시간 초과)",
       "w": 400,
@@ -1025,6 +1356,7 @@
     },
     "WidgetErrorOffline.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 연결 끊김과 보내기 실패",
       "w": 400,
@@ -1033,6 +1365,7 @@
     },
     "WidgetErrorUnavailable.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 열 수 없음 (사이트 없음, 위젯 꺼짐, 허용 안 된 도메인)",
       "w": 400,
@@ -1041,6 +1374,7 @@
     },
     "WidgetList.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 내 문의 목록",
       "w": 400,
@@ -1049,6 +1383,7 @@
     },
     "WidgetMobileInstall.dc.html": {
       "h": 844,
+      "page": "page-1",
       "title": "모바일 위젯 첫 열기 (앱 설치 안내, Android)",
       "w": 390,
       "x": 5760,
@@ -1056,6 +1391,7 @@
     },
     "WidgetMobileInstallIos.dc.html": {
       "h": 844,
+      "page": "page-1",
       "title": "모바일 위젯 첫 열기 (앱 설치 안내, iOS)",
       "w": 390,
       "x": 6230,
@@ -1063,6 +1399,7 @@
     },
     "WidgetVerify.dc.html": {
       "h": 700,
+      "page": "page-1",
       "radius": 16,
       "title": "위젯 확인 코드",
       "w": 400,
@@ -1072,6 +1409,7 @@
     "WorkspaceDowngradePick.dc.html": {
       "expand": "fill",
       "h": 1000,
+      "page": "page-1",
       "title": "콘솔 워크스페이스 선택 Partner 끝남 (남길 1개 고르기)",
       "w": 1440,
       "x": 6080,
@@ -1080,6 +1418,7 @@
     "WorkspaceNone.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 워크스페이스 만들기 (셀프 가입)",
       "w": 1440,
       "x": 7600,
@@ -1088,6 +1427,7 @@
     "WorkspacePick.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 워크스페이스 선택",
       "w": 1440,
       "x": 6080,
@@ -1096,6 +1436,7 @@
     "WorkspacePickLimit.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 워크스페이스 선택 Free 한도 (Partner 안내)",
       "w": 1440,
       "x": 6080,
@@ -1104,6 +1445,7 @@
     "WorkspacePickLocked.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 워크스페이스 선택 고른 뒤 (잠긴 워크스페이스)",
       "w": 1440,
       "x": 7600,
@@ -1112,6 +1454,7 @@
     "WorkspaceStart.dc.html": {
       "expand": "fill",
       "h": 900,
+      "page": "page-1",
       "title": "콘솔 워크스페이스 첫 설치",
       "w": 1440,
       "x": 7600,
@@ -1120,6 +1463,7 @@
     "WsConversation.dc.html": {
       "expand": "fill",
       "h": 1640,
+      "page": "page-1",
       "title": "콘솔 설정 워크스페이스 새 대화",
       "w": 1440,
       "x": 3040,
@@ -1128,6 +1472,7 @@
     "WsNotifications.dc.html": {
       "expand": "fill",
       "h": 1300,
+      "page": "page-1",
       "title": "콘솔 설정 워크스페이스 알림",
       "w": 1440,
       "x": 4560,
@@ -1136,6 +1481,7 @@
     "WsTheme.dc.html": {
       "expand": "fill",
       "h": 1100,
+      "page": "page-1",
       "title": "콘솔 설정 워크스페이스 디자인",
       "w": 1440,
       "x": 1520,
@@ -1144,6 +1490,7 @@
     "WsThemeHidden.dc.html": {
       "expand": "fill",
       "h": 1100,
+      "page": "page-1",
       "title": "콘솔 설정 워크스페이스 디자인 (위젯 끔)",
       "w": 1440,
       "x": 1520,
@@ -1204,10 +1551,19 @@
     "n-inbox-filter",
     "n-contact-edit",
     "n-inbox-empty",
-    "n-faq-next"
+    "n-faq-next",
+    "tf1",
+    "tf2",
+    "tf3",
+    "n-form",
+    "n-hop",
+    "n-color",
+    "tf4",
+    "tf5"
   ],
   "notes": {
     "n-ai-reply": {
+      "page": "page-1",
       "size": 24,
       "text": "메시지 보내기 API 와 AI 답변 표시 (시안, 2026-12-02)\n- 새 API: POST /api/v1/conversations/{id}/messages. API 토큰(Bearer), 권한 conversation.reply, 사이트 범위는 MCP 와 같다. 본문 { body, ai, attachments } 는 MCP reply 와 같은 규칙(8000자, 첨부 5개). 응답은 만든 메시지.\n- AI 답변 여부는 보낼 때마다 ai 값으로 정한다(API 와 MCP reply 모두, 생략할 수 없는 필수 값). 사람이 쓴 글을 Claude 로 보내면 ai: false, AI 가 쓴 글이면 ai: true. 콘솔과 quiry 앱에서 보낸 답장은 언제나 사람 답장.\n- ai: true 답장의 이름은 응대 표시 설정을 따르되 사람 이름 자리에 토큰 이름(연결된 앱이면 앱 이름)이 들어간다. 회사와 이름: 프루퍼(상담 봇). 회사만 또는 이름만: 프루퍼. 사진은 로고. 이름 옆에 'AI 답변'. 위젯, quiry 앱, 답장 알림 메일, 콘솔 모두 같은 이름.\n- ai: false 답장은 지금처럼 토큰 주인 멤버로 보인다(회사와 이름이면 프루퍼(임한솔)).\n- 콘솔: API 나 MCP 로 보낸 답장은 ai 값과 상관없이 아래 줄에 어느 토큰이나 앱으로 보냈는지.\n- 이벤트 message.created 의 payload 에 ai 와 via(console, app, api, mcp)를 넣는다. MCP get_conversation 등의 메시지에도 같은 값.\n- 토큰 이름 바꾸기: 설정 > API 토큰의 '수정'(전에는 '권한 수정') 창 맨 위에 이름 칸(60자). MCP update_api_token 도 name 을 받는다(권한과 따로 바꿀 수 있게 둘 다 선택 값). 이름을 바꿔도 이미 보낸 답장은 보낸 때 이름 그대로 보인다. 이벤트 api_token.updated 에 바뀐 항목.\n- 보낸 때 이름 남기기(사람 답장도 같음): 답장을 저장할 때 그 순간 고객에게 보인 이름과 사진(응대 표시 설정을 적용한 결과)을 메시지에 함께 저장하고, 위젯, quiry 앱, 답장 알림 메일, 콘솔은 저장된 값으로 그린다. 나중에 멤버 이름이나 사진, 토큰 이름, 응대 표시 설정을 바꿔도 지난 메시지는 그대로. 지금 있는 메시지는 마이그레이션 때 지금 값으로 채운다.\n- 콘솔 메시지 이름도 고객에게 보인 이름(저장된 값) 그대로 보인다. 사람 답장도 같음(사이트 이름만 설정이면 콘솔에도 프루퍼). 실제로 보낸 멤버나 토큰은 이름에 마우스를 올리거나 키보드로 초점을 주면 툴팁으로 보인다: 사람 '이지원이 보냄', AI '상담 봇 · 이지원의 API 토큰'. 이름에는 점선 밑줄.",
       "w": 720,
@@ -1216,6 +1572,7 @@
     },
     "n-att": {
       "fill": "gray",
+      "page": "page-1",
       "size": 24,
       "text": "파일과 이미지 첨부 (확정 2026-11-30, 숫자는 제안값)\n- 위젯, quiry 앱, 콘솔 입력창의 클립 버튼, 끌어 놓기, 붙여 넣기로 첨부한다. 한 번에 5개까지, 파일 하나 10MB까지.\n- 이미지(jpg, png, webp, gif)는 말풍선 없이 둥근 그림으로, 여러 장이면 두 칸 격자. 누르면 크게 보기.\n- 그 밖의 파일은 보낸 쪽 말풍선 안에 밑줄 친 이름과 \"PDF · 1.2MB\".\n- 보내기 전에는 입력창 위에 썸네일과 이름 칩이 쌓이고 올리는 동안 아래 막대가 찬다. 10MB 넘는 파일은 빨간 한 줄 안내만 하고 넣지 않는다.\n- 못 보낸 첨부는 아래에 \"보내지 못했어요 · 다시 보내기\".\n- 콘솔 고객 정보에 이 문의의 파일을 모아 보여 준다.\n- 본문이 비어도 첨부만으로 보낼 수 있다. 알림과 미리보기 평문은 \"사진 2장\", \"파일: 주문서_1127.pdf\" 꼴.",
       "w": 460,
@@ -1224,6 +1581,7 @@
     },
     "n-closed": {
       "fill": "gray",
+      "page": "page-1",
       "size": 24,
       "text": "종료된 문의 (확정 2026-12-01)\n- 종료된 문의도 답장과 내부 메모를 쓸 수 있다. 입력창 위에 한 줄 안내: 답장 탭 \"종료된 문의예요. 답장을 보내면 다시 열려요.\", 내부 메모 탭 \"종료된 문의예요. 메모는 종료된 채로 남겨요.\"\n- 운영자가 답장하면 문의가 다시 열린다(conversation.reopened, 고객이 보낼 때와 같다). 내부 메모는 다시 열지 않는다.\n- 보내기 버튼: 입력이 비어 있으면 흐린 모양(aria-disabled)이지만 눌린다. 누르면 입력창에 커서를 옮기고 버튼 위에 \"내용을 입력해 주세요\" 툴팁을 2초 띄운다. 콘솔, 위젯, quiry 앱 모두(채팅 공통 모듈). MCP 는 빈 본문 거절 문구를 같은 뜻으로.\n- MCP: reply 는 종료된 문의를 다시 열고, add_note 는 그대로 둔다. 같은 이벤트.",
       "w": 460,
@@ -1232,13 +1590,23 @@
     },
     "n-cmp": {
       "fill": "blue",
+      "page": "components",
       "size": 24,
       "text": "컴포넌트 원본 (2026-12-01)\n- 여러 보드에 나오는 공통 요소는 이 페이지의 원본 한 곳만 고친다. 각 보드는 원본을 불러 쓴다(dc-import).\n- 콘솔 레일(CmpConsoleRail): current = inbox | contacts | settings | me | none, unread = 안 읽음 점. 34개 보드가 씀.\n- 설정 사이드 메뉴(CmpSettingsSide): current = general, theme, conversation, notifications, legal, site, members, groups, tokens, profile, mynoti. 21개 보드가 씀. 767 이하에서는 내 계정 탭만 보인다(구현과 같음).\n- 위젯과 앱 탭 바(CmpTabBar): kind = widget | app, current, dot = 점 찍을 탭, decorative = 그림용(누를 수 없음).\n- 새 문의 버튼(CmpNewFab): href. 위젯, 앱, 콘솔 디자인 미리보기가 같이 씀.\n- 위젯 대화 머리(CmpWidgetBar): title, status, hours, close, backHref.\n- 위젯 홈 머리(CmpWidgetHead): title, hours, close.\n- 받은 문의 필터(CmpInboxSide), 고객 정보(CmpInboxPanel: files = 파일 칸).\n- 문서: 머리(CmpDocsHeader: lang, kind = manual | legal), 목차(CmpManualToc: current), 이전/다음(CmpManualPager), 사이트 바닥(CmpSiteFooter: lang, maxw, pad, line). 랜딩, 채널톡 이관, 매뉴얼, 약관이 같은 바닥을 씀.\n- 오류 화면 머리(CmpErrorTop: email), 바닥(CmpErrorFoot).\n- 입력창: 위젯(CmpWidgetComposer: send = idle | ready | disabled, pend = none | images | image-file), 받은 문의(CmpInboxComposer: name, mode, send, closed, tip, pend, cotype). 상태는 피그마 variant 처럼 속성으로 고른다.\n- 팝업 보드(데이터 가져오기 미리보기 두 개, 워크스페이스 한도)는 바탕 화면 보드(설정 기본, 워크스페이스 선택)를 통째로 불러와 그 위에 팝업만 그린다.\n- 새 보드를 그릴 때 여기 있는 요소는 복사하지 말고 불러 쓴다. 원본에 없는 변형이 필요하면 원본에 속성을 더한다.\n- 원본 보드는 폭이 좁아도 데스크톱 모양으로 보이게, 휴대폰 모양은 320~767 폭에서만 켠다(원본 보드가 찌그러져 보이지 않게).",
       "w": 480,
       "x": 440,
       "y": -1200
     },
+    "n-color": {
+      "page": "form",
+      "size": 24,
+      "text": "서비스 색 규칙 (2026-12-03)\n- 서비스마다 색상(hue)만 다르게 하고, 채도와 흰 글씨 대비(4.5:1 이상, 목표 5:1)는 같은 기준으로 맞춘다.\n- quiry.me 파랑 #344FE0(231°), quiry 폼 청록 #0E7581(186°, 흰 글씨 5.4:1). 눌렀을 때 #0B5860, 연한 바탕 #E8F6F7.\n- 상태색(성공 초록 #2C7A47, 위험 빨강 #B42318, 메모 주황 #9A6400)은 서비스 색으로 쓰지 않고, 서비스 색은 상태색과 색상환에서 40° 이상 떨어뜨린다.\n- 다른 서비스로 가는 링크는 그 서비스 색으로 칠한다(form.quiry.me 안의 quiry.me 링크는 파랑).\n- 랜딩 스티커 팔레트(민트, 하늘 등)와 같은 계열로 고르면 연한 바탕색을 이어 쓸 수 있다.",
+      "w": 520,
+      "x": 14280,
+      "y": 0
+    },
     "n-console-help": {
+      "page": "components",
       "size": 24,
       "text": "콘솔에서 프루퍼에 문의하기 (2026-12-02 확정)\n- 이유: 콘솔에 붙은 프루퍼 quiry 위젯의 떠 있는 위젯이 오른쪽 아래 버튼(보내기, 저장 등)을 가린다.\n- 콘솔(/console/*)에서는 위젯을 data-launcher=\"false\" 로 붙여 떠 있는 위젯을 숨긴다. 랜딩, 문서, 로그인 등 다른 화면은 그대로.\n- 데스크톱, 태블릿: 레일의 매뉴얼 위에 '프루퍼에 문의하기' 아이콘. 누르면 위젯 창이 오른쪽 아래에 열리고(Quiry.open, spot console-rail) 다시 누르면 닫힌다. 프루퍼 답장이 오면 받은 문의와 같은 점(Quiry.onUnread). 레일 props helpUnread.\n- 767 이하(확정): 아래 탭에는 넣지 않고, 설정 화면 맨 아래 로그아웃 위에 '프루퍼에 문의하기' 버튼(SettingsProfile 보드, 모바일 전용 줄).\n- 도입 문의, Partner 문의 버튼은 지금처럼 같은 위젯을 연다.\n- 숨김은 위젯 설정(보이기)이 아니라 콘솔에서 붙이는 설치 코드에 data-launcher=\"false\". 랜딩, 매뉴얼, 콘솔이 같은 사이트(quiry)라 설정을 끄면 다 사라지기 때문.",
       "w": 900,
@@ -1246,6 +1614,7 @@
       "y": -300
     },
     "n-contact-edit": {
+      "page": "page-1",
       "size": 24,
       "text": "고객 정보 편집 (2026-12-02 임한솔: 편집을 누르면 아래로 내려가고 두 칸만 바뀌어 헷갈림)\n- '편집'을 누르면 고객 정보 블록이 그 자리에서 편집 상태가 된다. 스크롤 이동 없음, 블록에 옅은 파란 바탕과 '편집 중'.\n- 바꿀 수 있는 칸: 이름, 이메일, 휴대폰. 보기 상태와 같은 줄에서 값 자리만 입력칸으로 바뀌고 이름 칸에 포커스.\n- 회원 ID는 사이트가 넘겨주는 값이라 잠금 아이콘(툴팁 '사이트가 넘겨주는 값이에요'). 최근 접속, 사이트, 첫 방문 페이지는 그대로 글자.\n- 확인된 이메일은 입력칸 안에 확인 표시(툴팁 '확인된 이메일이에요. 바꾸면 다시 확인이 필요해요'). 값을 바꾸면 표시가 사라진다. 칸 아래 안내 줄은 두지 않는다(어느 칸 이야기인지 헷갈림). 이메일, 휴대폰은 고객 연락처(확인 안 됨)로 저장, 같은 값의 다른 고객이 있으면 저장 뒤 '같은 고객 후보'.\n- 아래 취소, 저장. Esc 는 취소, 바꾼 게 없으면 저장 비활성. 저장하면 보기 상태로 돌아오고 '저장했어요'.\n- 고객 메모는 따로: 메모 블록 제목 옆 '편집'으로 그 자리에서 고친다. 상단 '메모 쓰기'는 메모 블록에서 바로 입력칸을 연다(이름 칸과 묶지 않음).\n- 받은 문의 오른쪽 고객 패널(CmpInboxPanel)도 같은 방식.\n- 이벤트 contact.updated(바뀐 칸), MCP update_contact 에 email, phone 도 받는다.",
       "w": 520,
@@ -1253,6 +1622,7 @@
       "y": 7824
     },
     "n-contact-filter": {
+      "page": "page-1",
       "size": 24,
       "text": "고객 상세 문의 탭, 활동 탭의 검색과 필터 (시안, 2026-12-02)\n문의 탭\n- 검색: 문의 제목, 메시지 내용(고객, 운영자 모두), 첨부 파일 이름. 결과의 제목과 미리보기 줄에 일치한 글자 표시, 일치한 메시지 수.\n- 상태: 전체, 진행 중, 보류, 종료(개수 표시, 하나 고르기).\n- 사이트: 이 고객이 문의한 사이트가 2개 이상일 때만.\n- 담당자: 전체, 나, 담당 없음, 멤버별(개수). 멤버는 이 고객 문의를 맡은 적 있는 사람만 나오고, 목록 위에 멤버 찾기 칸.\n- 기간: 전체, 최근 7일, 30일, 90일, 직접(문의 시작일 기준).\n- 정렬: 최근 활동순(기본), 시작순.\n활동 탭\n- 검색: 활동 내용, 페이지 주소, 멤버 이름.\n- 종류(여러 개): 문의(시작, 종료, 다시 열기, 보류), 담당자 변경, 연락처(확인, 수정, 합치기), 알림(메일, 문자), 고객 메모, 기기와 방문.\n- 누가: 전체, 고객, 멤버(이름별), 자동(시스템), API와 AI. 멤버는 이 고객 활동에 나온 사람만, 담당자 목록처럼 찾기 칸.\n- 사이트, 기간(기본 최근 90일).\n- 날짜별로 묶어 보여 준다.\n공통\n- 필터가 하나라도 걸리면 'N건 중 M건 · 필터 지우기'. 결과가 없으면 빈 상태 문구와 필터 지우기.\n- 검색어와 필터는 주소(URL)에 남겨 새로고침과 공유에도 유지. 탭을 바꾸면 그 탭 값만.\n- 지금 개요 탭의 '전체 3건', '활동 전체' 링크는 이 탭으로 간다.\n- MCP: list_events 에 contact_id, 종류, 기간 필터, list_conversations 에 contact_id 와 같은 필터를 맞춘다.",
       "w": 620,
@@ -1260,6 +1630,7 @@
       "y": 7824
     },
     "n-contact-link": {
+      "page": "page-1",
       "size": 24,
       "text": "고객 이름 링크와 요약 카드 (시안, 2026-12-02)\n- 콘솔 어디서든 고객 이름은 고객 상세(/console/:ws/contacts/:id) 링크. 이름이 없어 이메일, 휴대폰, 방문자 번호로 보일 때도 같다.\n- 자리: 받은 문의 목록 행, 대화 머리, 메시지 위 이름, 고객 정보 패널, 고객 목록, 고객 상세의 다른 문의, 합치기 후보, 내부 메모 안 언급 등. 목록 행은 이름만 따로 누르면 고객 상세, 행 나머지는 지금처럼 대화 열기.\n- 마우스를 0.4초 올려 두거나 키보드 초점이 가면 요약 카드(CmpContactCard). 카드로 마우스를 옮겨도 닫히지 않고, 벗어나면 0.15초 뒤 닫힘. Esc 로 닫힘.\n- 카드: 사진, 이름(링크), 이메일 확인 표시, 이메일, 사이트, 문의 수와 처음 문의일, 최근 문의 한 줄과 상태, '고객 상세 보기'. 휴대폰은 연락처 전체 보기 권한이 있을 때만, 없으면 가린 값.\n- Free 한도로 잠긴 고객은 카드에 이름 대신 잠김 안내만, 링크는 고객 상세(잠김 화면).\n- 휴대폰과 태블릿(마우스 없음)은 카드 없이 누르면 바로 고객 상세.\n- 카드는 고객에 대한 카드다. 문의 하나에 대한 내용(담당자 등)은 넣지 않는다.",
       "w": 560,
@@ -1268,6 +1639,7 @@
     },
     "n-downgrade": {
       "fill": "gray",
+      "page": "page-1",
       "size": 24,
       "text": "Partner 끝남, 남길 워크스페이스 고르기 (2026-12-01, 가정 4개 확인, 위젯 숨김 반영)\n- 언제: plan 은 워크스페이스마다 있다. set-plan.sql 로 한 워크스페이스를 free 로 되돌렸는데 그 소유자의 free 워크스페이스가 2개 이상이 되면 시작한다. Partner 워크스페이스는 목록에 넣지 않고 그대로 열린다. 초대받은 워크스페이스는 세지 않는다.\n- 고르기 전: 아무것도 잠그지 않는다(멤버는 평소대로). 소유자는 /console 에 들어오면 이 화면이 먼저 뜨고, 고르기 전에는 자기 free 워크스페이스로 들어가지 못한다. 7일 안에 고르지 않으면 최근 문의가 들어온 1개를 남기고 나머지를 잠근다.\n- 고른 뒤: 나머지는 workspaces.locked_at. 고객 쪽에서는 사라진다: 위젯 로더는 아무것도 띄우지 않고, quiry 앱 서비스 목록과 지난 대화에서도 빠진다. 열려 있던 위젯이나 직접 링크는 \"위젯 열 수 없음\" 화면. 새 문의는 받지 않고 지금까지의 문의와 고객 정보는 그대로 둔다. 콘솔에서는 목록에 \"잠김\", 들어가면 잠금 안내와 내보내기만. 알림 메일과 푸시는 보내지 않는다. 멤버에게도 같은 잠금. Partner 로 다시 바꾸면 바로 풀린다. 남길 것을 바꾸려면 도입 문의(사람이 처리).\n- MCP: 계정 MCP 에 keep_workspace(workspace) 추가, 내 워크스페이스 목록에 locked 와 choose_required 표시. 잠긴 워크스페이스 토큰은 export_workspace, export_contacts_csv 만 되고 나머지는 workspace_locked 로 거절.\n- 이벤트: workspace.keep_required { free_count }, workspace.kept { workspace }, workspace.locked { reason: \"free_limit\" }, workspace.unlocked { reason: \"plan_changed\" }. 고르기와 잠금은 한 트랜잭션.",
       "w": 1440,
@@ -1275,14 +1647,32 @@
       "y": 18396
     },
     "n-faq-next": {
+      "page": "page-1",
       "size": 24,
       "text": "FAQ 답 뒤 이어지는 선택지 (2026-12-03)\n- FAQ를 눌러 답을 받으면 답 아래에 '다른 질문'으로 아직 고르지 않은 FAQ와 맨 끝에 '직접 문의하기'를 보여 준다.\n- 고른 FAQ는 누적해서 뺀다. 모두 골랐으면 '직접 문의하기'만 남는다.\n- 선택지는 가장 최근 답 아래에만 있다. 새 FAQ를 고르면 이전 선택지는 사라지고 새 답 아래에 다시 나온다.\n- '직접 문의하기'를 누르면 입력창에 포커스(휴대폰은 키보드가 올라옴)하고, 입력창 위에 '문의 내용을 적어 주세요' 툴팁을 띄운다. 입력창 안내 문구는 '메시지 입력' 그대로. 툴팁은 글자를 입력하거나 입력창에서 포커스가 빠지면 사라진다. 대화에 메시지를 남기지는 않는다.\n- 방문자가 직접 메시지를 보내면 선택지는 사라진다.",
       "w": 440,
       "x": 13420,
       "y": 0
     },
+    "n-form": {
+      "page": "form",
+      "size": 24,
+      "text": "콰이어리 폼 첫 스펙 (용어: 폼 대신 설문, 칸 대신 질문) (2026-12-03 논의, 결정이력 참고)\n- 설문을 다루는 곳은 form.quiry.me, 문의를 다루는 곳은 quiry.me. 계정, 워크스페이스, 고객, DB, 디자인은 함께 쓴다. 서비스 색은 청록(#0E7581, 색상 186°), quiry.me 로 가는 링크는 quiry 파랑.\n- 설문은 사이트에 속한다. 사이트마다 기본 설문(위젯의 이름·연락처 받기)이 자동으로 있고 목록 맨 위. 기본 설문은 고쳐 볼 수 있지만 저장 안 됨, Free 한도에 안 셈.\n- 편집: 오른쪽 설정 패널 없이 구글 설문지처럼 질문을 누르면 그 자리에서 펼쳐 고친다. 펼친 질문 안에 질문 글, 종류(오른쪽 위), 안내 문구, 키, 아래 줄에 답장 연락처 표시·복제·숨기기·지우기·필수. 고르지 않은 질문은 방문자 모습 그대로이고 마우스를 올리면 위쪽 손잡이로 끌어 옮긴다. 숨긴 질문은 빗금 줄로만, 질문 추가는 맨 아래.\n- 질문: 이름, 이메일, 전화, 짧은 글, 긴 글, 하나 고르기, 여러 개 고르기. 질문마다 질문, 안내 문구, 키, 필수, 보이기(끄면 숨긴 질문), 답장 연락처로 쓰기.\n- 알림은 워크스페이스 > 사이트 > 설문 순으로 덮어쓰고, 설문 설정의 알림은 quiry.me 사이트 알림과 같은 모양(사이트와 같게 / 이 설문만 따로, 고객에게 보내는 방법, 보내는 알림 표에 어디서 온 설정인지 칩). 알림 자체를 고치는 곳은 quiry.me. 고객 알림이 켜지면 답장 연락처 질문은 필수.\n- 공유(구글 문서처럼): 편집 머리의 '공유' 버튼으로 연다. 편집할 수 있는 사람은 워크스페이스 멤버 전체(멤버 관리는 quiry.me). 제출할 수 있는 사람은 링크가 있는 모든 사람 / 사이트에서만(팝업만, 단독 주소 닫힘) / 닫힘. 링크 복사, QR 코드, 사이트에 넣기 코드(Quiry.openForm(id, { mode, values, onSubmit })). 여는 방식(mode)은 공유 창에서 고른다: 모달(채팅창처럼 가운데, 휴대폰은 전체 화면) / 전체 레이어(사이트를 덮고 닫으면 그대로) / 페이지 이동(단독 주소로 이동). '사이트에서만'이면 페이지 이동은 고를 수 없다. values 는 키에 맞춰 넘기고 보이는 질문은 미리 채움, 숨긴 질문은 그대로 제출. 따로 있던 '공개' 토글은 '제출할 수 있는 사람'으로 합침.\n- 제출하면 그 사이트로 새 대화가 생기고 첫 메시지는 form 첨부(설문 카드). 대화에 무엇으로 시작했는지(채팅, FAQ, 설문)를 명시해 기록한다. 받은 문의 목록에 '설문' 표시.\n- 설문 연락처는 인증 없이 저장(인증 안 됨 표시). 같은 연락처의 기존 고객에 자동으로 합치지 않는다.\n- 응답은 DB 한 줄씩(jsonb), CSV 는 압축 스트리밍. 응답 표와 대화는 서로 링크.\n- 제출 뒤 완료 문구(설문별), 팝업 자동 닫힘 옵션. 스팸은 함정 질문 + 기기·IP 횟수 제한.\n- Free: 설문 1개 + quiry 표시('quiry 폼으로 만들었어요'). Partner: 제한 없음. Partner→Free 면 가장 오래된 설문 1개만 열고 나머지 잠금(응답은 볼 수 있음).\n- 다음 단계: 운영자가 대화 중에 설문 보내기, 설문 집계, 조건 분기, 여러 페이지, 파일·날짜·동의 질문, 제출 뒤 주소 이동, 설문별 자동응답.\n- 채팅의 설문 카드는 미리 보기만: 이름과 답장 연락처를 맨 앞에 두고 질문 4개까지, 긴 답은 2줄에서 자른다. 채팅 안에서 펼치지 않고 아래 '질문 N개 중 4개 · 응답 전체 보기'로 form.quiry.me 의 그 응답을 새 탭으로 연다. 숨긴 질문은 미리 보기에 넣지 않는다. 위젯·고객 앱의 내 문의도 같은 미리 보기.\n- QR 코드: 공유 창의 QR 코드 버튼을 누르면 위로 작은 창이 열려 단독 주소의 QR과 PNG·SVG 저장. 단독 주소가 닫힌 상태(사이트에서만, 닫힘)면 버튼을 끄고 이유를 툴팁으로.\n- 응답 받기(설정): 연락처 인증 받기를 켜면 쓰기 전에 이메일 6자리 코드(위젯 인증과 같은 방식). 인증을 켠 설문만 '한 사람당 응답 하나만'과 '임시저장'을 켤 수 있다. 임시저장은 인증한 연락처 기준으로 서버에 저장하고 다른 기기에서 같은 연락처로 열어도 이어 쓴다. 하나만인 설문에 다시 오면 '이미 응답했어요'와 낸 응답 미리 보기, quiry 앱에서 문의 이어 보기.",
+      "w": 520,
+      "x": 13680,
+      "y": 0
+    },
+    "n-hop": {
+      "page": "components",
+      "size": 24,
+      "text": "여러 프로필을 보일 때 (전역, 2026-12-03)\n- quiry 어디서든 프로필을 2개 이상 겹쳐 보이면 CmpAvatarStack 을 쓴다(form.quiry.me 포함).\n- 랜딩 동물 스티커처럼 하나씩 번갈아 살짝 튄다(찌그러짐, 뛰어오름, 착지). 한 바퀴 4.8초, 프로필마다 1.2초씩 늦게. 마우스를 올린 프로필은 들리고 튐을 멈춘다.\n- 동물 프로필은 랜딩과 같은 연한 바탕색과 흰 테두리.\n- 동작 줄이기 설정이면 움직이지 않는다.\n- 코드에서도 공통 컴포넌트 하나로 만든다.",
+      "w": 420,
+      "x": 5160,
+      "y": -1080
+    },
     "n-import": {
       "fill": "gray",
+      "page": "page-1",
       "size": 24,
       "text": "데이터 가져오기 (확정 2026-12-01)\n- 자리: 설정 > 기본의 \"데이터 가져오기\"(내보내기 위). 고객과 대화 기록을 따로 가져온다. 고객만 가져와도 된다.\n- 대화 기록 미리보기(보드 \"미리보기 (대화 기록)\"): 대화, 메시지, 새 고객, 건너뛸 줄 수, 첫 대화 미리 보기(보낸 사람, 시각, 내용이 제대로 읽혔는지 확인), 잠기는 고객과 대화 수, 건너뛸 줄. \"대화 N개 가져오기\".\n- 템플릿(CSV, UTF-8 BOM, 엑셀에서 바로 열림, 머리글은 워크스페이스 언어, 업로드는 한글과 영어 머리글 둘 다 받음). 예시 두 줄은 \"(예시)\"로 시작하고 가져올 때 건너뛴다.\n  고객: 이름, 이메일, 휴대폰, 외부 ID, 메모 (이메일, 휴대폰은 여러 개면 공백으로)\n  대화 기록: 대화 번호, 고객 이메일(또는 휴대폰, 외부 ID), 보낸 사람(고객/운영자/메모), 운영자 이름, 보낸 시각(2026-11-27 13:52), 내용, 상태(진행 중/종료, 대화의 첫 줄만). 메시지 한 줄씩, 같은 대화 번호끼리 묶는다. 상태가 비어 있으면 종료로 들어간다. 운영자 이름이 멤버 이름과 같으면 그 멤버로, 다르면 이름만 남긴다. 잠긴 고객의 대화는 함께 잠긴다.\n- 업로드: UTF-8 과 엑셀 한국어 기본 저장(CP949) 둘 다 읽는다. 파일 10MB, 고객 1만 줄, 메시지 5만 줄까지.\n- 올리면 바로 넣지 않고 미리보기: 새 고객, 바뀌는 고객, 건너뛸 줄(이유, 줄 번호), 건너뛸 줄 CSV 받기. \"N명 가져오기\"를 눌러야 들어간다.\n- 같은 고객: 이메일, 휴대폰, 외부 ID 중 하나가 같으면. 파일에 값이 있는 칸만 바꾸고 메모는 덧붙인다. 대화 기록의 고객이 없으면 새 고객으로 만든다.\n- Free 한도: 넘는 고객은 잠긴 채로 들어간다(미리보기에 수 표시).\n- 가져온 고객과 대화에는 알림을 보내지 않는다(고객, 운영자 모두). 가져온 대화는 고객 위젯과 quiry 앱에도 보인다. 고객이 그 이메일(또는 휴대폰)을 확인하면 지금의 \"문의 모아 오기\"처럼 예전 대화가 내 문의에 함께 뜬다(확인 전에는 안 보임). 대화 첫 줄 위에 \"가져온 대화\" 표시.\n- 되돌리기: 가져오기 한 번 단위로 24시간 안에(그 뒤 바뀐 값은 남긴다).\n- 엑셀 수식 막기: 내보내기와 같은 규칙. 내보내기 CSV 의 머리글을 템플릿과 같게 맞춰 내보내기, 고쳐서 다시 가져오기가 되게.\n- MCP: get_import_template, import_contacts_csv / import_conversations_csv(dry_run 이 미리보기, apply 가 반영), undo_import. 같은 한도와 같은 오류 문구.\n- 이벤트: import.previewed, import.applied(종류, 새로/바뀜/건너뜀 수), import.undone. 가져온 contact.created, message.created 는 payload 에 imported: true, 알림 소비자는 건너뛴다.",
       "w": 520,
@@ -1290,6 +1680,7 @@
       "y": 9304
     },
     "n-inbox-empty": {
+      "page": "page-1",
       "size": 24,
       "text": "받은 문의 빈 상태 (2026-12-02 임한솔: 아무것도 없을 때 너무 휑함)\n- 목록 칸은 왜 비었는지에 따라 다르게.\n  - 지금 보기(내 담당, 사이트, 안 읽음 등)만 빈 경우: '내 담당 진행 중 문의는 없어요' + 다른 곳에 있는 문의로 가는 버튼(담당자 없음 N건, 전체 진행 중 N건). 0건인 곳은 버튼을 안 보인다.\n  - 진행 중이 워크스페이스 전체에서 0건: 끈 매듭 그림(그려지며 들어오고 리본이 톡) + '모두 답했어요' / '새 문의가 오면 바로 알려 드릴게요'. 보류가 있으면 '보류 N건 보기'.\n  - 워크스페이스에 문의가 한 번도 없음: '아직 받은 문의가 없어요' + 설치 코드 복사, 테스트 문의 보내 보기.\n  - 검색, 상세 필터 결과 없음: ''견적'에 맞는 문의가 없어요' + 필터 지우기(그림 없이).\n- 오른쪽 큰 칸(문의를 고르지 않았을 때): '오늘' 현황. 새 문의, 답장 필요, 평균 첫 응답(어제와 비교 한 줄) + 오래 기다린 문의 3건(누르면 그 문의). 답장 필요가 0이면 오늘 끝낸 문의 3건. 오늘 끝낸 문의도 없으면 '최근 끝낸 문의' 3건(날짜와 함께).\n- 사이트를 골랐는데 그 사이트에 문의가 한 번도 없으면(워크스페이스에는 있음): 목록 칸 '<사이트> 에는 아직 문의가 없어요' + 전체 사이트 문의 보기. 오른쪽은 오늘 숫자 카드 대신 그 사이트 점검 단계: 위젯 설치(위젯이 처음 열린 시각이 있으면 확인됨), 테스트 문의, 소개 카드와 자주 묻는 질문(워크스페이스 기본값을 쓰는지), 위젯 디자인. 아래 '위젯이 안 보이나요?': 설치 코드 다시 보기, 허용 도메인 확인. 왼쪽 사이드는 그 사이트가 선택된 상태. (2026-12-02 임한솔: 오른쪽 아래가 허전함, 아예 데이터가 없는 경우)\n- 처음 쓰는 워크스페이스는 오른쪽에 '시작하기' 단계(사이트 추가, 위젯 설치, 테스트 문의, 알림 켜기, 멤버 초대). 다 끝나면 오늘 현황으로 바뀐다.\n- 숫자는 지금 보고 있는 사이트 범위(전체 사이트면 전체). 고객 정보 패널은 문의를 고를 때만 보인다.\n- MCP: 오늘 현황 숫자를 주는 도구(예: get_inbox_summary). 이벤트는 없음(조회).",
       "w": 600,
@@ -1297,6 +1688,7 @@
       "y": 6024
     },
     "n-inbox-filter": {
+      "page": "page-1",
       "size": 24,
       "text": "받은 문의 상세 필터 (시안, 2026-12-02)\n- 받은 문의 목록 검색창 오른쪽에 상세 필터 버튼. 누르면 다이얼로그. 적용 중인 조건 수를 버튼에 숫자로.\n- 검색어와 찾을 곳: 메시지(기본), 고객 이름과 연락처(기본), 내부 메모, 첨부 파일 이름.\n- 상태(여러 개): 진행 중, 보류, 종료. 왼쪽 목록 탭(진행 중, 보류, 종료)과 같은 값이라 다이얼로그에서 고르면 탭도 맞춰진다.\n- 답장: 전체, 답장 필요(마지막 메시지를 고객이 보냄), 답장함.\n- 사이트(여러 개). 왼쪽 사이드의 사이트와 같은 값.\n- 담당자: 나, 담당 없음은 칩. 멤버는 이름이나 이메일로 찾아 넣는 칸(고른 멤버는 칸 안에 x 달린 칩, 여러 명). 멤버가 많은 회사에서도 칩이 넘치지 않게.\n- 기간: 기준(마지막 메시지, 시작일) + 오늘, 7일, 30일, 90일, 직접.\n- 그 밖: 안 읽음만, 첨부 있음, AI 답변 있음, 내부 메모 있음, 가져온 대화(채널톡이든 CSV든 어디서 가져왔든).\n- 항목 옆 숫자는 다른 조건을 건 상태에서의 개수. 아래 버튼은 '결과 N건 보기'로 적용, '모두 지우기'로 초기화.\n- 적용한 조건은 주소(URL)에 남긴다. 조건 저장은 이번에 넣지 않는다(고객 목록의 저장한 검색처럼 나중에).",
       "w": 600,
@@ -1305,6 +1697,7 @@
     },
     "n-kit": {
       "fill": "gray",
+      "page": "page-1",
       "size": 24,
       "text": "채널톡 온보딩킷 (시안, 확정 전)\n- 대상: 채널톡을 쓰는 회사. 이관은 프루퍼가 해 준다(고객이 파일을 올리는 화면은 만들지 않음).\n- 구성: 매뉴얼 장 \"채널톡에서 옮겨 오기\"(ko, en, 정본은 워크스페이스 매뉴얼/원고), 이관 페이지 quiry.me/channeltalk(휴대폰은 반응형 페이지).\n- 숫자 근거: 운영/성능측정-20261128(Lighthouse 3회 중앙값, proofer.tech), 이관/수집결과(상담 25건, 연락처 24명), action-log 11-29(사이트 5곳 교체, 실제 문의 확인).\n- 이관 상담 버튼은 Quiry.open({ spot: \"channeltalk\" }).\n- 채널톡 플랜 제약은 2026-11-26 실측 기준이라 날짜를 같이 적는다.",
       "w": 460,
@@ -1313,6 +1706,7 @@
     },
     "n-limit": {
       "fill": "gray",
+      "page": "page-1",
       "size": 24,
       "text": "Free 한도 (확정 2026-12-01)\n- 연락처 1,000명을 넘은 뒤 온 새 고객과 문의도 받아 둔다. 고객 쪽 위젯은 평소와 같다.\n- 콘솔에서는 자물쇠 줄로만 보이고(이름, 연락처, 내용 숨김), 열려고 하면 Partner 안내 팝업. 받은 문의 목록과 고객 목록이 같다(ConsoleInboxLocked, ConsoleContactsLocked).\n- 잠긴 고객의 상세와 대화는 그리지 않는다. 주소로 바로 들어오면 고객 상세는 고객 목록, 대화는 문의 목록으로 보내고 팝업을 띄운다.\n- 잠긴 고객도 전체 건수에는 들어간다. 검색과 필터는 숨긴 값(이름, 연락처, 내용)으로 찾지 않고, 같은 고객 후보에도 넣지 않는다.\n- \"나중에 할게요\", X, Esc, 바깥 누르기: 팝업만 닫고 보던 화면에 남는다. 대화 주소로 들어왔으면 문의 목록으로 간다(대화 내용은 그리지 않음).\n- 팝업은 잠긴 것을 열려고 할 때만 뜬다. 로그인이나 화면 이동 때 먼저 띄우지 않는다.\n- 잠긴 문의도 데이터 내보내기에는 들어간다(약관 제10조). MCP, API, 웹훅, 알림에는 내용을 내보내지 않는다.\n- Partner 가 되면 전부 풀리고, 연락처를 지워 1,000명 아래로 내려가면 먼저 온 순서로 풀린다.\n- 워크스페이스: Free 는 내가 만든 1개까지. \"새 워크스페이스\"를 누르면 같은 꼴의 팝업, 나중에 하면 선택 화면에 남는다.",
       "w": 460,
@@ -1321,6 +1715,7 @@
     },
     "n-lp": {
       "fill": "gray",
+      "page": "page-1",
       "size": 24,
       "text": "링크 미리보기 (코드에서 가져옴)\n- 메시지의 첫 링크를 서버가 읽어 카드로 붙인다. 카드는 말풍선 안, 링크 글자 아래에 들어간다.\n- 이미지가 있으면 위에 이미지, 아래에 제목, 설명 두 줄, 파비콘과 사이트 이름.\n- 이미지가 없거나 못 불러오면 이미지만 빠진다. 파비콘도 같다.\n- 3초 안에 못 읽거나 제목, 설명, 이미지가 다 없으면 카드 없이 링크만 남는다.\n- 카드 전체가 새 탭 링크다. 색은 말풍선 글자색(currentColor)을 따른다.",
       "w": 440,
@@ -1328,6 +1723,7 @@
       "y": 5044
     },
     "n-preview-toggle": {
+      "page": "page-1",
       "size": 24,
       "text": "디자인 미리보기 토글, '런처' 용어 정리 (2026-12-02 확정)\n- 문제: 사이트 디자인과 워크스페이스 디자인 화면은 편집 중인 위젯을 오른쪽 아래에 열어 두는데, 그 창이 오른쪽 입력칸(색 묶음 옆 '워크스페이스와 같게' 등)을 계속 가린다.\n- 머리 오른쪽에 '미리보기' 스위치. 켜면 지금처럼 위젯 창과 위젯이 뜨고 끄면 둘 다 사라진다. 기본은 켜짐, 끈 상태는 이 브라우저에 기억(사이트 디자인, 워크스페이스 디자인 공통).\n- 보드: SettingsTheme(켜짐), SettingsThemePreviewOff(꺼짐), WsTheme, WsThemeHidden.\n- 용어: 화면, 매뉴얼, 랜딩, MCP 설명에서 '런처'를 지우고 '위젯'으로 쓴다. 섹션 '런처' -> '위젯', '런처 보이기' -> '위젯 보이기', '런처 위치' -> '위젯 위치', 위젯이 열린 큰 화면은 '창'. 코드 키(launcher, data-launcher)는 그대로.",
       "w": 1440,
@@ -1336,6 +1732,7 @@
     },
     "n-wait": {
       "fill": "gray",
+      "page": "page-1",
       "size": 24,
       "text": "위젯 기다림 안내와 이메일 요청 (확정 2026-12-02)\n- 근거: 12-01 ~ 12-02 quiry.me 문의 4건 중 연락처 1건, 고객이 우리 답을 본 대화 0건. 보내고 1 ~ 40초 안에 떠남. \"하이?\", \"응답이 없네\", \"대답\" 처럼 즉답을 기대함.\n- 바꾸는 것: 첫 메시지 뒤 알림 카드의 첫 줄을 \"알림 받을까요?\" 에서 \"담당자가 직접 답해 드려요\" 로. 기다려야 하는 이유가 곧 이메일을 남길 이유가 되게 한 덩어리로 묶는다.\n- 운영 시간 외: 머리 상태 줄을 숨기고 카드에 \"운영 시간이 아니에요\", \"내일 10:00부터\" 처럼 다음 운영 시작을 넣는다(사이트 운영 시간 설정에서 계산).\n- 카드는 고객의 마지막 메시지 아래를 따라간다. 이어 보내면 위로 밀려 사라지지 않고 다시 맨 아래. 운영자 답이 오거나, 이메일을 남기거나, \"다음에 할게요\" 를 누르면 멈춘다.\n- 연락처를 남기면 한 줄 확인(\"a***@naver.com 으로 알려 드릴게요\", 바꾸기)으로 접힌다.\n- 이름과 연락처 (2026-12-02 임한솔): 설정 > 새 대화(워크스페이스, 사이트별 따로 가능)의 '연락처 받기'에서 이름, 이메일, 휴대폰마다 선택/필수를 고른다. 기본값은 이름 필수, 이메일 선택, 휴대폰 선택. 알림 설정의 '고객 알림'에서 켠 채널(이메일, 문자)은 필수로 고정되고 바꿀 수 없다. 설정 화면에는 그 줄의 '필수'가 잠기고 '종 아이콘 알림 켜짐' 칩(누르면 알림 설정, 툴팁 '알림 설정에서 끌 수 있어요'). 설명 한 줄: '첫 메시지 뒤 연락처 카드에서 받는 칸이에요. 알림을 켠 연락처는 필수예요.' 지금은 이메일 알림이 켜져 있어 실제로는 이름 필수 + 이메일 필수 + 휴대폰 선택. 위젯 카드는 필수 칸에 *, 선택 칸에 '선택', 알림 채널 칸에 '종 아이콘 답이 오면 알림' 칩. 비우고 누르면 그 칸 아래 '이름을 입력해 주세요' / '이메일을 입력해 주세요' / '휴대폰 번호를 입력해 주세요', 형식이 틀리면 '…를 확인해 주세요'. 필수가 하나도 없으면 칸 하나라도 채워야 버튼이 눌린다. 이름 칸은 사이트가 로그인 사용자 이름을 넘겨줬거나 이미 이름이 있는 고객에게 숨긴다. 저장한 이름은 고객 이름이 되어 콘솔에 이메일 대신 보인다. 휴대폰은 CRM 용으로 저장(확인 안 됨). quiry 앱은 '앱 알림 켜기' 또는 연락처 남기기. 위젯 '알림 받을 연락처' 화면에서도 이름, 이메일, 휴대폰을 고칠 수 있다. 원본 prop: channels(알림 채널), nameRequired, emailRequired, phoneRequired.\n- 응답 시간 숫자(\"보통 N시간\")는 첫 응답 데이터가 쌓이기 전이라 넣지 않았다.\n- 원본 CmpWidgetNotify(state open/closed/done, quiry 앱은 app 으로 \"앱 알림 켜기\"를 먼저). 옛 알림 카드를 쓰던 WidgetChat, MobileChat 도 원본으로 바꿨다. 콘솔 위젯 미리보기와 스켈레톤에는 이 카드가 없다.\n\n측정 (A안 유지: 위젯에 추적 코드 없음, 운영 DB 집계만)\n- 노출: 고객 메시지가 있는 대화 수(카드는 첫 메시지 뒤 항상 뜬다).\n- 남김: 운영자 첫 답 전에 contact.identified 가 난 대화 수. payload 에 via: \"notify_card\" 를 더해 위젯 홈, 확인 코드에서 남긴 것과 가른다.\n- 이탈: 마지막 고객 메시지와 기기 last_seen 의 차이, 운영자 답을 고객이 읽었는지(contact_last_read_at).\n- \"다음에 할게요\" 수 (2026-12-02 결정: 저장): 누르면 대화에 notify_declined_at 을 저장하고 같은 트랜잭션에서 conversation.notify_declined { conversation } 을 남긴다(internal, 소비자 없음, 집계용). 그 대화에서는 카드를 다시 띄우지 않는다. 이메일이 없는 대화는 그 기기에서만 열리므로 저장 목적은 세기 하나다.\n- 집계: scripts/funnel.sql 에 위젯 단계 추가, 내부 계정 제외.\n- MCP: get_conversation 의 contact.identities 로 알림 받을 연락처가 있는지 본다. list_events 에 via 와 notify_declined 가 그대로 보이고, get_conversation 에 notify_declined_at 이 나온다.",
       "w": 520,
@@ -1343,6 +1740,7 @@
       "y": 0
     },
     "n-webhook-limit": {
+      "page": "page-1",
       "size": 24,
       "text": "Free 웹훅 1개 (2026-12-02 확정)\n- Free 워크스페이스는 웹훅을 워크스페이스당 1개까지 둔다(워크스페이스 공통과 사이트별을 합쳐서). Partner 는 제한 없음.\n- 1개가 있는 상태에서 '웹훅 추가'(워크스페이스 알림, 사이트 알림 모두)를 누르면 이 Partner 안내 창. MCP add_webhook 도 같은 이유로 거절하고 안내 문구를 돌려준다.\n- Partner 에서 Free 로 내려가 웹훅이 2개 이상이면 가장 오래된 1개만 켜 두고 나머지는 끈다(지우지 않음). 목록에 'Free 는 1개까지' 같은 표시는 따로 하지 않는다. Partner 로 바꾸면 이때 꺼진 웹훅은 다시 켜진다.\n- 요금표 Free 에 '웹훅 1개', Partner 와 Partner 안내 창에 '워크스페이스, 고객 연락처, 웹훅 제한 없음', 랜딩 FAQ 비용 답에 웹훅 1개.",
       "w": 1440,
@@ -1351,6 +1749,7 @@
     },
     "n-wmi": {
       "fill": "gray",
+      "page": "page-1",
       "size": 24,
       "text": "모바일 위젯 첫 열기 앱 안내\n- 휴대폰에서 위젯을 처음 열 때 한 번만, 위젯 홈 위에 quiry 앱 첫 방문과 같은 시트를 띄운다. 닫거나 \"여기서 계속\"을 누르면 다시 띄우지 않는다(위젯 저장소에 기록).\n- 위젯은 고객사 사이트 안이라 그 자리에서 앱을 설치할 수 없다. Android \"콰이어리 앱 설치\"는 quiry.me/c/<사이트>를 새 탭으로 열고, 거기서 설치 창을 띄운다.\n- iOS에서 바로 홈 화면에 추가하면 고객사 사이트가 추가되므로, 먼저 quiry.me를 Safari에서 열게 한다.\n- 이미 quiry 앱 안이거나 데스크톱이면 띄우지 않는다.",
       "w": 460,
@@ -1359,6 +1758,7 @@
     },
     "n1": {
       "fill": "gray",
+      "page": "page-1",
       "size": 24,
       "text": "이 시안의 기준\n- 구조: 채널톡 위젯과 데스크 실측값\n- 표면: quiry Design System (LINESeedKR, 각진 모서리 8/12/16, 칩 6, 1px 선, 밑줄 탭, 점 상태, 떠 있는 요소에만 그림자 하나)\n- 이름, 시간, 문의 내용, 운영 시간은 예시 데이터입니다\n- 응답 시간 같은 숫자는 실제 데이터가 없어서 넣지 않았습니다",
       "w": 400,
@@ -1367,6 +1767,7 @@
     },
     "n2": {
       "fill": "gray",
+      "page": "page-1",
       "size": 24,
       "text": "고객 상세 CRM 시안 근거 (CHM 고객상세 레퍼런스)\n- 좌 프로필 + 속성 열: HubSpot, Attio, 채널톡 고객상세\n- 상단 핵심 지표 4칸: Attio Highlights, Capsule KPI 타일\n- 고정 메모: Capsule Pins, Intercom User notes\n- 진행 중 문의 카드와 지난 문의 표: Attio Emails, 채널톡 상담 목록\n- 활동 피드(문의 시작, 메일 알림, 종료, 연락처 확인): Kustomer, Gorgias 타임라인\n- 중복 고객 알림: Salesforce Person Account\n\n지표는 지금 있는 데이터로만 계산합니다(문의 수, 첫 응답 평균, 최근 문의, 메일 알림 수). 매출, 태그, 라이프사이클 같은 없는 값은 넣지 않았습니다.\n이름과 내용은 예시입니다.",
       "w": 420,
@@ -1375,6 +1776,7 @@
     },
     "n3": {
       "fill": "gray",
+      "page": "page-1",
       "size": 24,
       "text": "고객 목록(채택, 2026-11-28) 근거 (LinkedIn Recruiter Lite 검색 화면)\n- 왼쪽 고정 사이드바: 맨 위 검색, 아래 접이식 필터 묶음(사이트, 문의 상태, 담당자, 최근 접속, 연락처, 유입, 처음 방문)\n- 필터마다 건수, 선택 수 표시, 값이 많으면 '더 보기'와 '+ 추가'\n- 결과 위 빠른 보기 칩(Recruiter 의 Spotlights 자리): 진행 중 문의, 답변 대기, 이번 주 새 고객, 연락처 확인됨, 같은 고객 후보\n- 적용된 필터는 결과 위 칩으로, 하나씩 지우기와 모두 지우기\n- 사이드바 아래 초기화, 이 검색 저장\n\n이름과 숫자는 예시입니다.",
       "w": 420,
@@ -1383,6 +1785,7 @@
     },
     "n4": {
       "fill": "gray",
+      "page": "page-1",
       "size": 24,
       "text": "quiry 고객 앱 기준\n- 앱은 하나: quiry.me에 quiry 이름으로 설치합니다. 고객은 quiry를 쓰는 여러 서비스의 문의를 이 앱 하나에서 모아 봅니다.\n- 서비스 주소: quiry.me/c/{사이트 주소}. 링크, QR, 문자로 들어오면 그 서비스 화면이 열리고, 앱을 설치했으면 앱 안에서 열립니다.\n- 모으는 기준: 확인된 이메일. 서비스 위젯이나 앱에서 같은 이메일을 확인하면 그 이메일로 남긴 문의가 문의함에 함께 모입니다. 확인 전에는 이 기기에서 남긴 문의만 보입니다.\n- 사이트는 콘솔 설치 탭에서 quiry 앱 문의함에 보일지 끌 수 있습니다. 끄면 그 사이트 문의는 위젯과 서비스 주소에서만 보입니다.\n- 알림: 설치한 앱은 웹 푸시(iOS는 16.4 이상, 홈 화면에 추가한 경우만). 이메일 알림은 그대로 둡니다.\n- 설치한 앱엔 닫기 버튼 없이 뒤로만. 하단 탭과 입력창은 홈 인디케이터만큼 띄우고, 입력칸 글자는 16px.",
       "w": 460,
@@ -1391,6 +1794,7 @@
     },
     "n5": {
       "fill": "gray",
+      "page": "page-1",
       "size": 24,
       "text": "오류 화면 기준\n- 지금은 위젯 iframe 과 quiry.me 에 Next.js 기본 404가 그대로 뜬다. 이 줄의 화면으로 바꾼다.\n- 끈 그림으로 상태를 나눈다: 끊긴 끝(없음), 엉킨 매듭(불러오기 실패), 자물쇠(권한), 시계(만료), 끊어진 두 끝(오프라인), 빈 원(사라진 서비스).\n- 문구는 안 된 것 하나와 할 수 있는 일 하나. 상태 코드, 서버, 원인은 화면에 쓰지 않는다.\n- 위젯은 사이트를 모르면 quiry 워드마크, 알면 사이트 이름을 위에 둔다.\n- 콘솔 안에서 난 오류(목록 불러오기 실패 등)는 화면 전체를 바꾸지 않고 그 영역 안에서 다시 시도로 처리한다.",
       "w": 460,
@@ -1399,6 +1803,7 @@
     },
     "rn1": {
       "fill": "gray",
+      "page": "responsive",
       "size": 24,
       "text": "반응형 보기 기준\n- 이 페이지의 보드는 받은 문의, 고객 목록, 고객 상세, 내 정보 원본 보드를 휴대폰(390), 태블릿 세로(834), 태블릿 가로(1180) 폭으로 불러온 것입니다.\n- 원본을 고치면 여기도 같이 바뀝니다. 여기 보드는 직접 고치지 않습니다.\n- 휴대폰 보드끼리는 링크로 이어져 Play로 넘겨 볼 수 있습니다.",
       "w": 440,
@@ -1408,6 +1813,7 @@
     "rt-land": {
       "kind": "title1",
       "maxW": 1330,
+      "page": "responsive",
       "text": "랜딩, 매뉴얼, 이관 페이지 휴대폰 (390)",
       "w": 240,
       "x": 0,
@@ -1416,6 +1822,7 @@
     "rt-mob": {
       "kind": "title1",
       "maxW": 4620,
+      "page": "responsive",
       "text": "콘솔 휴대폰 (390)",
       "w": 240,
       "x": 0,
@@ -1424,6 +1831,7 @@
     "rt-tabl": {
       "kind": "title1",
       "maxW": 3700,
+      "page": "responsive",
       "text": "콘솔 태블릿 가로 (1180)",
       "w": 240,
       "x": 0,
@@ -1432,6 +1840,7 @@
     "rt-tabp": {
       "kind": "title1",
       "maxW": 4490,
+      "page": "responsive",
       "text": "콘솔 태블릿 세로 (834)",
       "w": 240,
       "x": 0,
@@ -1440,6 +1849,7 @@
     "t1": {
       "kind": "title1",
       "maxW": 7640,
+      "page": "page-1",
       "text": "고객 위젯",
       "w": 240,
       "x": 0,
@@ -1448,6 +1858,7 @@
     "t2": {
       "kind": "title1",
       "maxW": 8000,
+      "page": "page-1",
       "text": "받은 문의",
       "w": 240,
       "x": 0,
@@ -1456,6 +1867,7 @@
     "t3": {
       "kind": "title1",
       "maxW": 7000,
+      "page": "page-1",
       "text": "고객",
       "w": 240,
       "x": 0,
@@ -1464,6 +1876,7 @@
     "t4": {
       "kind": "title1",
       "maxW": 8000,
+      "page": "page-1",
       "text": "설정",
       "w": 240,
       "x": 0,
@@ -1472,6 +1885,7 @@
     "t5": {
       "kind": "title1",
       "maxW": 2440,
+      "page": "page-1",
       "text": "메일과 문자",
       "w": 240,
       "x": 0,
@@ -1480,6 +1894,7 @@
     "t6": {
       "kind": "title1",
       "maxW": 8000,
+      "page": "page-1",
       "text": "사이트와 로그인",
       "w": 240,
       "x": 0,
@@ -1488,6 +1903,7 @@
     "t7": {
       "kind": "title1",
       "maxW": 6000,
+      "page": "page-1",
       "text": "quiry 고객 앱 (PWA)",
       "w": 240,
       "x": 0,
@@ -1496,10 +1912,56 @@
     "t8": {
       "kind": "title1",
       "maxW": 8000,
+      "page": "page-1",
       "text": "오류 화면",
       "w": 240,
       "x": 0,
       "y": 23596
+    },
+    "tf1": {
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "form",
+      "text": "form.quiry.me 설문 관리",
+      "w": 400,
+      "x": 0,
+      "y": -180
+    },
+    "tf2": {
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "form",
+      "text": "방문자 화면",
+      "w": 400,
+      "x": 0,
+      "y": 2780
+    },
+    "tf3": {
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "form",
+      "text": "quiry.me 연동",
+      "w": 400,
+      "x": 0,
+      "y": 4040
+    },
+    "tf4": {
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "form",
+      "text": "공유",
+      "w": 400,
+      "x": 0,
+      "y": 1420
+    },
+    "tf5": {
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "form",
+      "text": "랜딩",
+      "w": 400,
+      "x": 0,
+      "y": 5300
     }
   },
   "order": [
@@ -1655,9 +2117,54 @@
     "ConsoleInboxEmpty.dc.html",
     "ConsoleInboxZero.dc.html",
     "ConsoleInboxFirst.dc.html",
-    "ConsoleInboxQuiet.dc.html"
+    "ConsoleInboxQuiet.dc.html",
+    "FormList.dc.html",
+    "FormListMany.dc.html",
+    "FormListArchive.dc.html",
+    "FormEdit.dc.html",
+    "FormSettings.dc.html",
+    "FormResponses.dc.html",
+    "FormResponsesFilter.dc.html",
+    "FormResponsesFilterVars.dc.html",
+    "FormResponsesHover.dc.html",
+    "FormShare.dc.html",
+    "FormShareWho.dc.html",
+    "FormShareQr.dc.html",
+    "FormPopup.dc.html",
+    "FormLayer.dc.html",
+    "FormDone.dc.html",
+    "FormPage.dc.html",
+    "FormPageVerify.dc.html",
+    "FormPageDraft.dc.html",
+    "FormPageOnce.dc.html",
+    "ConsoleInboxForm.dc.html",
+    "CmpAvatarStack.dc.html",
+    "ConsoleInboxFormLong.dc.html",
+    "FormLanding.dc.html",
+    "FormLandingMotion.dc.html"
   ],
-  "pages": [],
+  "pages": [
+    {
+      "id": "page-1",
+      "name": "콰이어리 (quiry.me)"
+    },
+    {
+      "id": "form",
+      "name": "콰이어리 폼 (form.quiry.me)"
+    },
+    {
+      "id": "page-aef7ax",
+      "name": "---"
+    },
+    {
+      "id": "components",
+      "name": "컴포넌트 (원본)"
+    },
+    {
+      "id": "responsive",
+      "name": "반응형 (휴대폰, 태블릿)"
+    }
+  ],
   "title": "quiry 재디자인 시안",
   "v": 3
 }

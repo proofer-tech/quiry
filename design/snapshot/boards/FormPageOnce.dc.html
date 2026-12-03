@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콰이어리 폼 이미 응답함</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.vf{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--inp:#8A90A2;--soft:#F6F7FA;--dg:#B42318;--ok:#2C7A47;--oks:#E7F6EC;font-family:var(--font-kr,"LINESeedKR"),"LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; box-sizing:border-box;display:flex;flex-direction:column;gap:20px;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.vf *{box-sizing:border-box}
+.vf h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-0.02em}
+.vf p{margin:0}
+.vf :where(button,input,textarea){font:inherit;color:inherit}
+.vf .lead{display:flex;flex-direction:column;gap:6px}
+.vf .lead p{color:var(--sub);font-size:14.5px;line-height:1.6}
+.vf .fl{display:flex;flex-direction:column;gap:16px}
+.vf label.f{display:flex;flex-direction:column;gap:6px}
+.vf .lb{font-size:13.5px}
+.vf .req{color:var(--dg);margin-left:2px}
+.vf .in{width:100%;height:44px;padding:0 14px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:15px}
+.vf .in.filled{color:var(--ink)}
+.vf textarea.in{height:auto;min-height:108px;padding:11px 14px;line-height:1.5;resize:vertical}
+.vf .in::placeholder{color:var(--sub);opacity:1}
+.vf .help{font-size:12.5px;color:var(--sub)}
+.vf .opts{display:flex;flex-wrap:wrap;gap:8px}
+.vf .opt{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px}
+.vf .opt.on{border-color:var(--p);background:var(--ps);color:var(--ph)}
+.vf .opt i{width:16px;height:16px;border:1.5px solid var(--inp);border-radius:50%}
+.vf .opt.on i{border:5px solid var(--p)}
+.vf .send{display:inline-flex;align-items:center;justify-content:center;width:100%;height:48px;border:0;border-radius:8px;background:var(--p);color:#fff;font-size:15px;cursor:pointer}
+.vf .send:hover{background:var(--ph)}
+.vf .brand{display:flex;justify-content:center;font-size:12px;color:var(--sub)}
+.vf .brand a{display:inline-flex;align-items:center;gap:5px;color:inherit;text-decoration:none}
+.vf .brand b{font-weight:700;color:var(--ink)}
+.vf .brand svg{width:13px;height:13px;color:#0E7581}
+
+.pg{width:390px;height:844px;display:flex;flex-direction:column;background:#fff;overflow:hidden;font-family:var(--font-kr,"LINESeedKR"),"LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;}
+.ph{display:flex;align-items:center;gap:10px;height:56px;flex:none;padding:0 20px;background:#fff;border-bottom:1px solid #E9EBF2}
+.ph .fav{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px #E9EBF2;color:#5B6172;font-size:13px}
+.ph b{font-size:15px;font-weight:700}
+.pb{flex:1;overflow:auto;padding:0}
+.pc{padding:28px 20px 20px}
+.who{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:#F6F7FA;font-size:13px}
+.who .ok{display:inline-flex;align-items:center;gap:4px;color:#2C7A47}
+.who .ok svg{width:14px;height:14px}
+.who a{margin-left:auto;color:#5B6172;text-decoration:underline;text-underline-offset:3px}
+.bar{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E9EBF2}
+.bar .st{flex:1;font-size:12.5px;color:#5B6172}
+.bar .st b{color:#2C7A47;font-weight:400}
+.bar .send{width:auto;height:44px;padding:0 22px}
+.otp{display:flex;justify-content:space-between;gap:8px}
+.otp input{width:46px;height:54px;flex:0 1 46px;min-width:0;border:1px solid #8A90A2;border-radius:8px;background:#fff;text-align:center;font-size:20px}
+.otp input.f{border-color:#344FE0;outline:2px solid #344FE0;outline-offset:2px}
+.foot2{display:flex;justify-content:space-between;font-size:13px;color:#5B6172}
+.foot2 button{padding:0;border:0;background:none;color:#344FE0;font-size:13px}
+.done{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:12px 0 4px}
+.done .ic{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#E7F6EC;color:#2C7A47}
+.done .ic svg{width:26px;height:26px}
+.done p{color:#5B6172;font-size:14.5px;line-height:1.6}
+.sum{display:grid;grid-template-columns:88px minmax(0,1fr);gap:0 12px;margin:0;padding:12px 14px;border-radius:10px;background:#F6F7FA;text-align:left;font-size:13.5px}
+.sum dt,.sum dd{margin:0;padding:5px 0}
+.sum dt{color:#5B6172}
+.sum dd{line-height:1.5;max-height:calc(2em*1.5 + 10px);overflow:hidden}
+
+</style>
+</helmet>
+<div class="pg"><header class="ph"><span class="fav" aria-hidden="true">p</span><b>프루퍼</b></header><main class="pb"><div class="pc vf">
+  <div class="done"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><h2>이미 응답했어요</h2><p>seoyeon@brightlab.kr 로 12월 3일 오후 2:40에 낸 응답이 있어요.<br>한 사람당 한 번만 낼 수 있는 설문이에요.</p></div>
+  <dl class="sum"><dt>이름</dt><dd>김서연</dd><dt>회사명</dt><dd>브라이트랩</dd><dt>지금 겪는 문제</dt><dd>팀이 두 배로 늘면서 팀장급 리더가 한꺼번에 생겼고, 팀마다 일하는 방식이 달라 협업에서 마찰이 잦아요.</dd></dl>
+  <a class="send" href="MobileChat.dc.html" style="text-decoration:none">quiry 앱에서 문의 이어 보기</a>
+  <div class="brand"><a href="Landing.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span><b>quiry</b> 폼으로 만들었어요</span></a></div>
+</div></main></div></x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
