@@ -9,6 +9,10 @@ Even if a customer leaves your site after sending a message, your reply still re
 3. If the customer left the widget open, the reply appears right away. If they closed it, a notification goes to the email they left. The console conversation shows "Reply notification sent by email".
 4. The customer clicks the button in the email, returns to the same conversation, and keeps talking.
 
+## Where the email button opens
+
+The button in the email or text takes the customer to the same conversation. If the start page exists and the install code is confirmed on that site, it opens in the widget window on that page. Otherwise, for example when the customer asked through a survey or the install code is not confirmed, it opens in quiry's customer conversation screen.
+
 ## For signed-in members
 
 If you [link signed-in members](/docs/identify-users), customers do not have to leave an email separately. The notification goes to the linked member's email.

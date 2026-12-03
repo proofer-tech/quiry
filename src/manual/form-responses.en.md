@@ -28,6 +28,10 @@ Open a survey and click the **Responses** tab. Each row is one response, and eac
 - The first message of the conversation is a survey card. It previews up to 4 questions, and you see the rest in the form.quiry.me responses with **View all responses**.
 - Replying works the same as for any other conversation. The customer gets the alert at the contact they entered in the reply contact question.
 
+## Where customers get your reply
+
+When a customer who asked through a survey clicks the button in a reply email or text, the conversation opens in the widget window on the start page if that page exists and the install code is confirmed on that site. Otherwise it opens in quiry's customer conversation screen.
+
 ## Link to a quiry customer
 
 When we can tell who responded, the response is attached to the quiry customer who already exists.
