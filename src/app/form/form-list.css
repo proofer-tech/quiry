@@ -122,7 +122,7 @@ a.qf-pb:hover { background: var(--q-surface-soft); }
 
 /* 설문 가져오기 창(시안 FormListImport, FormListImportPreview) */
 .qf-actions { display: flex; align-items: center; gap: 8px; }
-.qf-dlg { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 64px); padding: 0; border: 0; border-radius: var(--q-radius-panel, 12px); background: var(--q-surface); color: var(--q-ink); box-shadow: var(--q-shadow-pop); }
+.qf-dlg { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 64px); padding: 0; border: 0; border-radius: var(--q-radius-control); background: var(--q-surface); color: var(--q-ink); box-shadow: var(--q-shadow-pop); }
 .qf-dlg::backdrop { background: rgba(0, 0, 0, .35); }
 .qf-dlg-head { padding: 20px 24px 0; } .qf-dlg-head h2 { font-size: var(--q-fs-title); }
 .qf-dlg-body { display: flex; flex-direction: column; gap: 14px; padding: 16px 24px 20px; font-size: var(--q-fs-ui); }
