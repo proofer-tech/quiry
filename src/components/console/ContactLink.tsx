@@ -23,13 +23,13 @@ const load = (ws: string, id: string) => {
 const STATUS: Record<string, string> = { open: "console.common.status.open", snoozed: "console.common.status.snoozed", closed: "console.common.status.closed" };
 const W = 320;
 
-export default function ContactLink({ ws, id, locale, children, className, bare }: { ws: string; id: string; locale: Locale; children: ReactNode; className?: string; bare?: boolean }) {
+export default function ContactLink({ ws, id, locale, children, className, bare, origin }: { ws: string; id: string; locale: Locale; children: ReactNode; className?: string; bare?: boolean; origin?: string }) {
   const anchor = useRef<HTMLAnchorElement & HTMLSpanElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number; up: boolean } | null>(null);
   const [card, setCard] = useState<ContactCard | "error" | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const cardId = useId();
-  const href = `/console/${ws}/contacts/${id}`;
+  const href = `${origin ?? ""}/console/${ws}/contacts/${id}`; // origin: quiry 폼 호스트에서는 quiry.me 를 넘긴다
 
   const close = useCallback(() => { clearTimeout(timer.current); setPos(null); }, []);
   const show = useCallback(() => {

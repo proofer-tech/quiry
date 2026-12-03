@@ -1,0 +1,26 @@
+/* 응답 표(시안 FormResponses). 색과 모서리는 --q-* 토큰 */
+.qr-title { font-size: var(--q-fs-input); letter-spacing: var(--q-tracking-tight); padding: 0 8px; }
+.qr-n { margin-left: 6px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.qr-content { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px 24px 16px; overflow: hidden; }
+.qr-tools { display: flex; align-items: center; gap: 8px; }
+.qr-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.qr-tw { flex: 1; min-height: 0; overflow: auto; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface); }
+.qr-tb { width: 100%; border-collapse: collapse; font-size: var(--q-fs-ui); }
+.qr-tb th { position: sticky; top: 0; padding: 11px 14px; border-bottom: var(--q-line-w) solid var(--q-line); background: var(--q-surface); font-size: var(--q-fs-meta); font-weight: 400; color: var(--q-ink-sub); text-align: left; white-space: nowrap; }
+.qr-tb th .mono { margin-left: 4px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+.qr-tb th.hidc svg { width: 12px; height: 12px; vertical-align: -2px; margin-right: 4px; }
+.qr-tb td { padding: 12px 14px; border-bottom: var(--q-line-w) solid var(--q-line); vertical-align: top; white-space: nowrap; }
+.qr-tb td.msg { white-space: normal; min-width: 260px; max-width: 340px; }
+.qr-tb td.msg span:not(.okm):not(.tip) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.qr-tb tbody tr:hover { background: var(--q-surface-soft); }
+.qr-tb .dim { color: var(--q-ink-sub); }
+.qr-tb .st { display: inline-flex; align-items: center; gap: 5px; margin-right: 8px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.qr-tb .st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--q-memo, #9A6400); }
+.qr-tb .go { display: inline-flex; align-items: center; gap: 3px; color: var(--q-primary); }
+.qr-tb .go svg { width: 13px; height: 13px; }
+.qr-tb .go:hover { text-decoration: underline; text-underline-offset: 3px; }
+.qr-tb .cu .q-clink { color: var(--q-primary); }
+.okm { position: relative; display: inline-flex; vertical-align: -2px; margin-left: 4px; color: var(--q-success); border-radius: 4px; cursor: help; }
+.okm svg { width: 14px; height: 14px; }
+.okm .tip { display: none; position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 3; padding: 6px 10px; border-radius: 6px; background: var(--q-ink); color: #fff; font-size: var(--q-fs-meta); line-height: 1.4; white-space: nowrap; }
+.okm:hover .tip, .okm:focus-visible .tip { display: block; }
