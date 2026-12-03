@@ -163,6 +163,20 @@ body{margin:0}
 .pic{position:relative;height:480px;border-radius:28px;background:var(--bg);overflow:hidden}
 .pic .stk{width:84px}
 .pic .fcard,.pic .ibox,.pic .tbl{position:absolute}
+.hcard{position:absolute;display:flex;flex-direction:column;gap:16px;padding:26px 28px;border-radius:18px;background:#fff;box-shadow:0 24px 60px -24px rgba(40,30,10,.35);font-size:16px}
+.hcard .hh{display:flex;align-items:center;gap:12px}
+.hcard .hh img{width:44px;height:44px;border-radius:50%;object-fit:contain;padding:4px}
+.hcard .hh b{display:block;font-size:17px;font-weight:700}
+.hcard .hh span{font-size:13px;color:var(--sub)}
+.hcard ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.hcard li{display:grid;grid-template-columns:76px auto minmax(0,1fr);align-items:center;gap:12px;padding:12px;border-radius:10px}
+.hcard li.now{background:var(--ps)}
+.hcard time{font-size:12.5px;color:var(--sub)}
+.hcard .t{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:12px}
+.hcard .t.f{background:var(--ps);color:var(--ph)}
+.hcard li.now .t.f{background:#fff}
+.hcard .t.q{background:var(--qs);color:var(--q)}
+
 
 /* 응답 표 그림 */
 .tbl{border-radius:18px;background:#fff;border:5px solid #fff;box-shadow:var(--sh-shot);overflow:hidden;font-size:13.5px}
@@ -382,7 +396,7 @@ a.fc2:hover .go svg{transform:translateX(3px)}
 <div class="lp" ref="{{ setRoot }}">
   <header class="hd">
     <div class="wrap">
-      <a class="wm" href="#" aria-label="quiry 폼"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 20 932 370"><path d="M150,140 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V300 C150,340 192,340 192,310 C192,290 174,272 152,264 C182,256 210,210 222,142" fill="none" stroke="#344FE0" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"/><circle cx="150" cy="140" r="12.0" fill="#344FE0"/><path d="M222,142 V228 A32,32 0 0 0 286,228 V142 V234 A26,26 0 0 0 338,234 V152 C338,128 312,112 312,88 C312,54 364,54 364,88 C364,112 338,128 338,152 V234 A26,26 0 0 0 390,234 V188 C390,154 416,138 442,146 C462,153 456,184 472,184 C484,184 488,162 490,142 V228 A32,32 0 0 0 554,228 V142 V326 C554,372 512,378 490,354" fill="none" stroke="#5B6172" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(646 284) scale(0.58) translate(0 -260)"><path d="M70,84 C62,60 26,58 26,96 V260 M0,152 H58 C80,152 92,158 100,170 M158,142 A58,58 0 1 0 158.1,142 M240,260 V190 C240,158 262,142 292,146 M318,260 V176 A30,30 0 0 1 378,176 V260 M378,176 A30,30 0 0 1 438,176 V260" fill="none" stroke="#0E7581" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/></g></svg></a>
+      <a class="wm" href="#" aria-label="quiry 폼"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 20 932 370"><path d="M150,140 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V300 C150,340 192,340 192,310 C192,290 174,272 152,264 C182,256 210,210 222,142" fill="none" stroke="#344FE0" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"></path><circle cx="150" cy="140" r="12.0" fill="#344FE0"></circle><path d="M222,142 V228 A32,32 0 0 0 286,228 V142 V234 A26,26 0 0 0 338,234 V152 C338,128 312,112 312,88 C312,54 364,54 364,88 C364,112 338,128 338,152 V234 A26,26 0 0 0 390,234 V188 C390,154 416,138 442,146 C462,153 456,184 472,184 C484,184 488,162 490,142 V228 A32,32 0 0 0 554,228 V142 V326 C554,372 512,378 490,354" fill="none" stroke="#5B6172" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"></path><g transform="translate(646 284) scale(0.58) translate(0 -260)"><path d="M70,84 C62,60 26,58 26,96 V260 M0,152 H58 C80,152 92,158 100,170 M158,142 A58,58 0 1 0 158.1,142 M240,260 V190 C240,158 262,142 292,146 M318,260 V176 A30,30 0 0 1 378,176 V260 M378,176 A30,30 0 0 1 438,176 V260" fill="none" stroke="#0E7581" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"></path></g></svg></a>
       <nav aria-label="주요 메뉴">
         <a href="#how">답변이 대화로</a>
         <a href="#ai">AI로 붙이기</a>
@@ -397,8 +411,8 @@ a.fc2:hover .go svg{transform:translateX(3px)}
     </div>
   </header>
 
-  <svg class="lead-thread" aria-hidden="true"><path/></svg>
-  <svg class="bow" viewBox="-52 -40 104 96" aria-hidden="true"><path d="M0 0 C-10 -22 -46 -26 -44 -4 C-42 14 -16 10 0 0"/><path d="M0 0 C10 -22 46 -26 44 -4 C42 14 16 10 0 0"/><path d="M-2 2 C-8 18 -18 34 -28 48"/><path d="M2 2 C8 18 18 34 28 48"/><circle cx="0" cy="0" r="6"/></svg>
+  <svg class="lead-thread" aria-hidden="true"><path></path></svg>
+  <svg class="bow" viewBox="-52 -40 104 96" aria-hidden="true"><path d="M0 0 C-10 -22 -46 -26 -44 -4 C-42 14 -16 10 0 0"></path><path d="M0 0 C10 -22 46 -26 44 -4 C42 14 16 10 0 0"></path><path d="M-2 2 C-8 18 -18 34 -28 48"></path><path d="M2 2 C8 18 18 34 28 48"></path><circle cx="0" cy="0" r="6"></circle></svg>
   <section class="hero" aria-labelledby="hero-t">
     <div class="deco" aria-hidden="true">
       <span class="stk" style="--bg:var(--c-teal);--r:-6deg;left:132px;top:104px;width:112px"><img src="/_blob/1fb75b9edb3bae22beec3290040f1b04" alt=""></span>
@@ -408,7 +422,7 @@ a.fc2:hover .go svg{transform:translateX(3px)}
     </div>
     <div class="wrap txt">
       <h1 id="hero-t"><span class="ln"><span class="li">응답은 쌓이는데</span></span><span class="ln"><span class="li hl">연락은 늦어지고 있나요?<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C18 2 34 9 52 5 S84 2 100 5"></path></svg><b aria-hidden="true"></b></span></span></h1>
-      <p class="lead">견적 요청이 들어온 그 자리에서 답장하세요.<br>답한 고객과의 대화가 받은 문의에 바로 열려요.</p>
+      <p class="lead">설문이 들어온 그 자리에서 답장하세요.<br>답한 고객과의 대화가 받은 문의에 바로 열려요.</p>
       <div class="cta">
         <a class="btn" href="Login.dc.html">무료로 시작하기</a>
         <a class="btn line" href="FormPage.dc.html">예시 설문 열어 보기</a>
@@ -424,7 +438,7 @@ a.fc2:hover .go svg{transform:translateX(3px)}
           <div class="fq"><span>필요한 일</span><div class="chips"><span class="on dm-pick">채용 대행</span><span>평판 조회</span><span>기타</span></div></div>
           <label class="fq"><span>상황을 알려 주세요</span><span class="fin ta" data-type="개발자 2명, 12월 둘째 주부터 시작하고 싶어요.">개발자 2명, 12월 둘째 주부터 시작하고 싶어요.</span></label>
           <span class="fsend dm-send">보내기</span>
-          <span class="fby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span><b>quiry</b> 폼으로 만들었어요</span></span>
+          <span class="fby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"></rect><path d="M8 8h8M8 12h8M8 16h4"></path></svg><span><b>quiry</b> 폼으로 만들었어요</span></span>
         </div>
         <svg class="dm-line" style="position:absolute;left:520px;top:318px;width:140px;height:80px;overflow:visible" viewBox="0 0 140 80" aria-hidden="true"><path d="M0 60 C50 70 80 10 136 16" fill="none" stroke="#0E7581" stroke-width="4" stroke-linecap="round"></path><circle cx="136" cy="16" r="7" fill="#0E7581"></circle></svg>
         <div class="ibox dm-box" style="left:668px;top:110px;width:500px">
@@ -432,19 +446,19 @@ a.fc2:hover .go svg{transform:translateX(3px)}
           <div class="ib">
             <span class="sep from">오늘</span>
             <div class="msg ans"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt="" style="background:#FCE7A1"><div class="mb"><div class="meta"><b>김서연</b><span>오후 1:52 · hanbit.kr</span></div>
-              <section class="fc" aria-label="제출한 설문, 견적 요청"><header class="fc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span><b>견적 요청</b> 설문으로 문의</span></header><dl><dt>이름</dt><dd>김서연</dd><dt>이메일</dt><dd>seoyeon@hanbit.kr</dd><dt>필요한 일</dt><dd>채용 대행</dd><dt>상황</dt><dd>개발자 2명, 12월 둘째 주부터 시작하고 싶어요.</dd></dl><footer class="fc-f"><span>질문 4개 중 4개</span><a href="FormResponses.dc.html">응답 전체 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></footer></section></div></div>
+              <section class="fc" aria-label="제출한 설문, 견적 요청"><header class="fc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg><span><b>견적 요청</b> 설문으로 문의</span></header><dl><dt>이름</dt><dd>김서연</dd><dt>이메일</dt><dd>seoyeon@hanbit.kr</dd><dt>필요한 일</dt><dd>채용 대행</dd><dt>상황</dt><dd>개발자 2명, 12월 둘째 주부터 시작하고 싶어요.</dd></dl><footer class="fc-f"><span>질문 4개 중 4개</span><a href="FormResponses.dc.html">응답 전체 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a></footer></section></div></div>
             <div class="typing" aria-hidden="true"><span></span><span></span><span></span></div>
             <div class="rep"><div class="msg me"><div class="mb"><div class="meta"><b>이지원</b><span>오후 2:14</span></div><div class="qbub">남겨 주신 내용으로 견적을 정리해 내일 오전까지 메일로 보내 드릴게요.</div></div></div><p class="note">고객에게 이메일 알림 보냄 · 오후 2:14</p></div>
           </div>
         </div>
-        <button type="button" class="replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>다시 보기</button>
+        <button type="button" class="replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>다시 보기</button>
       </figure>
     </div>
   </section>
 
   <section class="sec" id="how" aria-labelledby="how-t">
     <div class="wrap">
-      <div class="head"><h2 id="how-t">한 장으로 받고<br>대화로 잇습니다</h2></div>
+      <div class="head"><h2 id="how-t">설문에<br>답변이 들어오면</h2></div>
       <div class="scenes">
         <svg class="thread" viewBox="0 0 1200 1680" preserveAspectRatio="none" aria-hidden="true">
           <path d="M880 480 C880 560 320 520 320 600 L320 1080 C320 1160 880 1120 880 1200"></path>
@@ -453,18 +467,18 @@ a.fc2:hover .go svg{transform:translateX(3px)}
 
         <div class="scene">
           <div class="st">
-            <span class="when"><b>1</b>한 장에 적기</span>
-            <h3>다음, 다음 없이<br>한 화면에 다 적습니다</h3>
-            <p>질문마다 페이지를 넘기지 않습니다. 이름부터 긴 글까지 한눈에 보이고, 휴대폰에서도 그대로입니다.</p>
+            <span class="when"><b>1</b>누가 냈는지</span>
+            <h3>누가 보냈는지<br>먼저 확인합니다</h3>
+            <p>회원 ID나 인증한 연락처로 quiry에 있던 고객을 찾아 그 기록에 답변을 합칩니다. 11월에 남긴 교육 일정 문의도 함께 보여서 앞뒤 사정을 알고 답합니다.</p>
           </div>
           <div class="pic" style="--bg:var(--c-yellow)">
-            <div class="fcard" style="left:150px;top:8px;width:340px;transform:scale(.92)">
-              <h4>다목적 문의</h4>
-              <label class="fq"><span>이름 <i>*</i></span><span class="fin ph">홍길동</span></label>
-              <label class="fq"><span>이메일 <i>*</i></span><span class="fin ph">name@company.com</span></label>
-              <label class="fq"><span>문의 내용</span><span class="fin ta ph">궁금한 점이나 상황을 적어 주세요</span></label>
-              <span class="fsend">보내기</span>
-              <span class="fby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span><b>quiry</b> 폼으로 만들었어요</span></span>
+            <div class="hcard" style="left:80px;top:96px;width:480px">
+              <div class="hh"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt="" style="background:var(--c-orange)"><div><b>김서연</b><span>브라이트랩 · 회원 ID 확인됨</span></div></div>
+              <ol>
+                <li class="now"><time>방금</time><span class="t f">설문</span><span>견적 요청에 답변</span></li>
+                <li><time>11월 12일</time><span class="t q">문의</span><span>교육 일정 문의, 종료</span></li>
+                <li><time>10월 30일</time><span class="t f">설문</span><span>뉴스레터 구독 신청</span></li>
+              </ol>
             </div>
             <span class="stk" style="--bg:var(--c-sky);--r:-8deg;left:36px;top:32px" aria-hidden="true"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>
           </div>
@@ -473,8 +487,8 @@ a.fc2:hover .go svg{transform:translateX(3px)}
         <div class="scene rev">
           <div class="st">
             <span class="when"><b>2</b>대화로 받기</span>
-            <h3>답변이 들어오면<br>받은 문의에 대화가 열립니다</h3>
-            <p>어느 설문에서 왔는지 대화에 남고, 팀에는 새 문의 알림이 한 번만 갑니다. 답장은 고객이 남긴 연락처로 찾아갑니다.</p>
+            <h3>답변 아래에서<br>답장을 씁니다</h3>
+            <p>답변은 받은 문의에 대화로 들어오고 팀에는 새 문의 알림이 갑니다. 답장을 보내면 고객은 이메일 알림을 받고 그 링크로 같은 대화에 돌아옵니다.</p>
           </div>
           <div class="pic" style="--bg:var(--c-pink)">
             <div class="ibox" style="left:90px;top:56px;width:460px">
@@ -482,7 +496,7 @@ a.fc2:hover .go svg{transform:translateX(3px)}
               <div class="ib">
                 <span class="sep from">오늘</span>
                 <div class="msg ans"><img src="/_blob/7d34f2057c987af8e6512f58ca7e3a02" alt="" style="background:var(--c-pink)"><div class="mb"><div class="meta"><b>박도윤</b><span>오전 10:12 · proofer.tech</span></div>
-                  <section class="fc" aria-label="제출한 설문, 다목적 문의"><header class="fc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span><b>다목적 문의</b> 설문으로 문의</span></header><dl><dt>회사명</dt><dd>박스튜디오</dd><dt>문의 내용</dt><dd>세금계산서 발행 되나요?</dd></dl><footer class="fc-f"><span>질문 5개 중 2개</span><a href="FormResponses.dc.html">응답 전체 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></footer></section></div></div>
+                  <section class="fc" aria-label="제출한 설문, 다목적 문의"><header class="fc-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg><span><b>다목적 문의</b> 설문으로 문의</span></header><dl><dt>회사명</dt><dd>박스튜디오</dd><dt>문의 내용</dt><dd>세금계산서 발행 되나요?</dd></dl><footer class="fc-f"><span>질문 5개 중 2개</span><a href="FormResponses.dc.html">응답 전체 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a></footer></section></div></div>
                 <div class="rep"><div class="msg me"><div class="mb"><div class="meta"><b>이지원</b><span>오전 10:15</span></div><div class="qbub">네, 결제하시면 바로 발행해 드려요.</div></div></div><p class="note">고객에게 이메일 알림 보냄 · 오전 10:15</p></div>
               </div>
             </div>
@@ -493,8 +507,8 @@ a.fc2:hover .go svg{transform:translateX(3px)}
         <div class="scene">
           <div class="st">
             <span class="when"><b>3</b>표로 모으기</span>
-            <h3>답변은 표로 모으고<br>CSV로 내려받습니다</h3>
-            <p>질문의 키가 그대로 열 이름이 됩니다. 줄마다 그 고객과 나눈 대화로 바로 건너갑니다.</p>
+            <h3>모아 둔 답변은<br>표로 보고 CSV로 내려받습니다</h3>
+            <p>질문의 키가 열 이름이 됩니다. 줄을 누르면 그 고객과 나눈 대화를 엽니다.</p>
           </div>
           <div class="pic" style="--bg:var(--c-sky)">
             <div class="tbl" style="left:40px;top:72px;width:560px">
@@ -517,27 +531,27 @@ a.fc2:hover .go svg{transform:translateX(3px)}
     </div>
   </section>
 
-  <section class="moments" id="open" aria-label="설문 도구를 쓰며 번거롭던 것들">
+  <section class="moments" id="open" aria-label="시트와 메일로 받던 때는">
     <span class="stk" style="--bg:var(--c-yellow);--r:-10deg;right:56px;top:20px;width:104px" aria-hidden="true"><img src="/_blob/7b06240f6b3312aaa435d9fd4a90be21" alt=""></span>
     <span class="stk" style="--bg:var(--c-lime);--r:8deg;right:196px;bottom:72px;width:96px" aria-hidden="true"><img src="/_blob/418f80ca24e9fbcf6d5a5c644dcf3c6a" alt=""></span>
     <div class="wrap">
-      <span class="kick">설문 도구를 쓰며 번거롭던 것들</span>
+      <span class="kick">시트와 메일로 받던 때는</span>
       <ul>
-        <li><span class="big">시트에만 쌓이던 답변</span><span class="note">누가 냈는지 시트를 뒤지지 않아도 됩니다. 답변 하나하나가 받은 문의의 대화로 열립니다.</span></li>
-        <li><span class="big">메일로 따로 쓰던 답장</span><span class="note">답변 바로 아래에서 답장하면 고객이 남긴 이메일로 알림이 갑니다.</span></li>
-        <li><span class="big">사이트 밖으로 새던 방문자</span><span class="note">다른 주소로 보내지 않고 보던 페이지 위에 설문을 띄웁니다.</span></li>
-        <li><span class="big">회원에게 또 묻던 이메일</span><span class="note">사이트가 이미 아는 값은 미리 채워 두고, 원래 있던 고객에 이어 붙입니다.</span></li>
+        <li><span class="big">시트에만 쌓이던 답변</span><span class="note">누가 보냈는지 시트에서 찾아야 했습니다.</span></li>
+        <li><span class="big">메일 창에 따로 쓰던 답장</span><span class="note">답변을 복사해 메일에 옮겨 적었습니다.</span></li>
+        <li><span class="big">사이트를 떠나던 방문자</span><span class="note">다른 주소에서 설문을 쓰고 사이트로 돌아오지 않았습니다.</span></li>
+        <li><span class="big">회원에게 또 받던 이메일</span><span class="note">회원 정보가 있어도 고객이 다시 입력했습니다.</span></li>
       </ul>
-      <p class="end">이제 한곳에서 끝냅니다</p>
+      <p class="end">설문은 사이트 안에서 받으세요</p>
     </div>
   </section>
 
   <section class="sec fill" id="ai" aria-labelledby="fill-t">
     <div class="wrap grid">
       <div class="txt">
-        <span class="kick">바이브 코딩 최적화</span>
-        <h2 id="fill-t">코딩 AI한테<br>붙여 달라고 하세요</h2>
-        <p>Cursor, Claude Code, Lovable로 만든 사이트라면 이 문장 하나면 돼요. 버튼에 설문을 달고, 로그인한 회원의 이메일처럼 사이트가 이미 아는 값은 미리 채워 줘요.</p>
+        <span class="kick">코딩 AI로 붙이기</span>
+        <h2 id="fill-t">설치는<br>코딩 AI에게 맡기세요</h2>
+        <p>Cursor, Claude Code, Lovable로 만든 사이트라면 아래 문장을 코딩 AI에 보내세요. 버튼을 누르면 설문이 모달로 열리고 로그인한 회원의 이메일은 미리 채워집니다.</p>
         <div class="ctabs" role="tablist" aria-label="넣는 방법">
           <button type="button" role="tab" id="ft-ai" aria-selected="true" aria-controls="fp-ai">AI에게 부탁</button>
           <button type="button" role="tab" id="ft-code" aria-selected="false" aria-controls="fp-code" tabindex="-1">코드로 넣기</button>
@@ -546,7 +560,7 @@ a.fc2:hover .go svg{transform:translateX(3px)}
           <button type="button" class="copy">복사</button>
           <span class="ln"><span class="k">form.quiry.me/docs</span> 를 읽고 quiry 설문 모듈을 붙인 뒤, '요금제 상담' 버튼을 누르면 설문 <span class="s">7Kp2xQ</span> 를 모달로 열어 줘. 로그인한 회원이면 이메일을 미리 채우고, 보고 있던 요금제는 숨긴 질문 <span class="s">plan</span> 으로 넘겨 줘.</span>
         </div>
-        <div class="code" id="fp-code" role="tabpanel" aria-labelledby="ft-code" hidden>
+        <div class="code" id="fp-code" role="tabpanel" aria-labelledby="ft-code" hidden="">
           <button type="button" class="copy">복사</button>
           <span class="ln"><span class="k">&lt;!-- quiry 설치 코드 아래에 --&gt;</span></span>
           <span class="ln">&lt;script src=<span class="s">"https://quiry.me/m/form.js"</span> async&gt;&lt;/script&gt;</span>
@@ -569,7 +583,7 @@ a.fc2:hover .go svg{transform:translateX(3px)}
           <label class="fq"><span>이메일 <i>*</i></span><span class="fin pre fl-pre"><span class="v">seoyeon@hanbit.kr</span><span class="tg">사이트가 채움</span></span></label>
           <label class="fq"><span>궁금한 점</span><span class="fin ta ph">무엇이든 남겨 주세요</span></label>
           <span class="fsend">보내기</span>
-          <span class="fby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span><b>quiry</b> 폼으로 만들었어요</span></span>
+          <span class="fby"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"></rect><path d="M8 8h8M8 12h8M8 16h4"></path></svg><span><b>quiry</b> 폼으로 만들었어요</span></span>
         </div>
       </div>
     </div>
@@ -582,15 +596,15 @@ a.fc2:hover .go svg{transform:translateX(3px)}
         <span class="stk" style="--bg:var(--c-pink);--r:7deg;right:56px;top:40px"><img src="/_blob/7d34f2057c987af8e6512f58ca7e3a02" alt=""></span>
       </div>
       <div class="head">
-        <h2 id="price-t">설문 하나는 무료로,<br>더 필요하면 함께</h2>
-        <p>사이트에 <a class="sib" href="Landing.dc.html">quiry 문의 위젯</a>을 쓰고 있다면 같은 워크스페이스, 같은 요금제로 바로 씁니다.</p>
+        <h2 id="price-t">무료로 설문을 만들어 보세요</h2>
+        <p>사이트에서 <a class="sib" href="Landing.dc.html">quiry 문의 위젯</a>을 쓰는 팀은 지금 워크스페이스와 요금제 그대로 씁니다.</p>
       </div>
       <div class="plans">
         <div class="plan">
           <span class="stk" style="--bg:var(--c-sky);--r:-6deg" aria-hidden="true"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>
           <span class="nm">Free</span>
           <span class="pr">0원</span>
-          <span class="for">설문 하나로 시작하는 팀</span>
+          <span class="for">처음 설문을 받아 보는 팀</span>
           <ul>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>설문 1개<small>사이트 기본 설문은 개수에서 빠집니다</small></span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>모달, 레이어, 단독 주소와 QR</li>
@@ -603,7 +617,7 @@ a.fc2:hover .go svg{transform:translateX(3px)}
         <div class="plan pro">
           <span class="nm">Partner</span>
           <span class="pr">협의 후 결정</span>
-          <span class="for">quiry와 함께합니다</span>
+          <span class="for">설문이 더 필요한 팀</span>
           <ul>
             <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Free의 모든 기능</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>설문 개수 제한 없음</li>
@@ -619,12 +633,12 @@ a.fc2:hover .go svg{transform:translateX(3px)}
     <div class="wrap grid">
       <h2 id="faq-t">도입 전에<br>자주 묻는 질문</h2>
       <div>
-        <details open=""><summary>Tally나 구글 설문과 뭐가 다른가요?</summary><p>만드는 건 비슷하게 쉽습니다. 다른 건 받은 다음입니다. 다른 도구에서는 답변이 시트나 메일에 쌓이고 연락은 따로 해야 합니다. quiry 폼은 답변 하나하나가 받은 문의의 대화가 되어 그 자리에서 답장하고, 답한 사람은 quiry 고객에 이어집니다. 대신 결제, 서명, 조건 분기 같은 복잡한 설문 기능은 아직 없습니다.</p></details>
-        <details><summary>설문에 답한 고객에게 답장할 수 있나요?</summary><p>네. 받은 문의에서 답장하면 고객이 남긴 이메일로 알림이 가고, 고객은 그 링크로 같은 대화에 돌아옵니다.</p></details>
-        <details><summary>quiry 문의 위젯 없이도 쓸 수 있나요?</summary><p>단독 주소와 QR은 위젯 없이도 됩니다. 사이트 위에 모달이나 레이어로 띄우려면 quiry 설치 코드 아래에 설문 모듈 한 줄을 더하면 됩니다. 버튼에 data-quiry-form 만 달아도 열려서 자바스크립트를 몰라도 괜찮아요.</p></details>
+        <details open=""><summary>Tally나 구글 설문과 뭐가 다른가요?</summary><p>다른 도구에서는 답변이 시트나 메일에 쌓이고 연락은 따로 해야 합니다. quiry 폼에서는 답변마다 받은 문의에 대화가 열려 그 자리에서 답장하고 답한 사람은 quiry 고객 기록에 연결됩니다. 대신 결제, 서명, 조건 분기 같은 복잡한 설문 기능은 아직 없습니다.</p></details>
+        <details><summary>설문에 답한 고객에게 답장할 수 있나요?</summary><p>네. 받은 문의에서 답장하면 고객이 남긴 이메일로 알림이 가고 고객은 그 링크로 같은 대화에 돌아옵니다.</p></details>
+        <details><summary>quiry 문의 위젯 없이도 쓸 수 있나요?</summary><p>단독 주소와 QR은 위젯 없이도 됩니다. 사이트 위에 모달이나 레이어로 띄우려면 quiry 설치 코드 아래에 설문 모듈 스크립트를 더하면 됩니다. 버튼에 data-quiry-form 만 달아도 열려서 자바스크립트를 몰라도 괜찮아요.</p></details>
         <details><summary>한 사람이 여러 번 답하지 못하게 할 수 있나요?</summary><p>연락처 인증을 켜면 연락처마다 한 번만 받습니다. 쓰다가 나가도 같은 연락처로 다시 열면 이어서 씁니다.</p></details>
         <details><summary>스팸은 어떻게 막나요?</summary><p>보이지 않는 함정 칸과 제출 횟수 제한으로 막습니다. 고객에게 캡차를 풀게 하지 않습니다.</p></details>
-        <details><summary>Tally나 구글 설문에서 옮겨 올 수 있나요?</summary><p>네. 질문은 새로 만들고, 지난 응답은 응답 탭의 가져오기로 고객과 함께 옮겨 옵니다. Tally에서 옮기는 방법은 <a href="TallyMigrate.dc.html" style="color:var(--p);text-decoration:underline;text-underline-offset:3px">Tally에서 옮기기</a>에 있어요.</p></details>
+        <details><summary>Tally나 구글 설문에서 옮겨 올 수 있나요?</summary><p>네. 질문은 새로 만들고 지난 응답은 응답 탭의 가져오기로 고객과 함께 옮겨 옵니다. Tally에서 옮기는 방법은 <a href="TallyMigrate.dc.html" style="color:var(--p);text-decoration:underline;text-underline-offset:3px">Tally에서 옮기기</a>에 있어요.</p></details>
       </div>
     </div>
   </section>
@@ -637,8 +651,8 @@ a.fc2:hover .go svg{transform:translateX(3px)}
       <span class="stk" style="--bg:var(--c-yellow);--r:7deg"><img src="/_blob/7b06240f6b3312aaa435d9fd4a90be21" alt=""></span>
       <span class="stk" style="--bg:var(--c-mint);--r:-5deg"><img src="/_blob/1fb75b9edb3bae22beec3290040f1b04" alt=""></span>
     </div>
-    <h2 id="band-t">고객 목소리를 듣는<br>가장 쉬운 방법</h2>
-    <p>설문 하나를 무료로 만들고, 들어온 답변에 바로 답장해 보세요.</p>
+    <h2 id="band-t">다음 답변부터는<br>늦지 않게 답장하세요</h2>
+    <p>설문을 만들고 사이트 버튼에 연결해 보세요. 답변이 오면 받은 문의에서 답장할 수 있어요.</p>
     <div class="cta">
       <a class="btn" href="Login.dc.html">무료로 시작하기</a>
       <a class="btn line" href="#">도입 문의</a>
@@ -648,7 +662,7 @@ a.fc2:hover .go svg{transform:translateX(3px)}
   <section class="fam" aria-labelledby="fam-t">
     <div class="wrap">
       <div class="fhd"><div><span class="kick">quiry 패밀리</span><h2 id="fam-t">한 계정으로 같이 써요</h2></div><p>워크스페이스와 사이트, 고객을 함께 써요. 따로 가입하거나 옮겨 담을 게 없어요.</p></div>
-      <div class="cards"><a class="fc2" href="Landing.dc.html" style="--fa:#344FE0;--fs:#EEF2FF"><span class="ft2"><img class="flogo" src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry"><p>사이트에 문의 위젯을 달아요. 창을 닫고 떠난 고객에게도 답장이 메일과 문자로 따라가요.</p><span class="go">둘러보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></span><span class="fdm">quiry.me</span></a><div class="fc2" style="--fa:#0E7581;--fs:#E8F6F7"><span class="ft2"><span class="flogo" role="img" aria-label="quiry 폼"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 20 932 370"><path d="M150,140 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V300 C150,340 192,340 192,310 C192,290 174,272 152,264 C182,256 210,210 222,142" fill="none" stroke="#344FE0" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"/><circle cx="150" cy="140" r="12.0" fill="#344FE0"/><path d="M222,142 V228 A32,32 0 0 0 286,228 V142 V234 A26,26 0 0 0 338,234 V152 C338,128 312,112 312,88 C312,54 364,54 364,88 C364,112 338,128 338,152 V234 A26,26 0 0 0 390,234 V188 C390,154 416,138 442,146 C462,153 456,184 472,184 C484,184 488,162 490,142 V228 A32,32 0 0 0 554,228 V142 V326 C554,372 512,378 490,354" fill="none" stroke="#5B6172" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(646 284) scale(0.58) translate(0 -260)"><path d="M70,84 C62,60 26,58 26,96 V260 M0,152 H58 C80,152 92,158 100,170 M158,142 A58,58 0 1 0 158.1,142 M240,260 V190 C240,158 262,142 292,146 M318,260 V176 A30,30 0 0 1 378,176 V260 M378,176 A30,30 0 0 1 438,176 V260" fill="none" stroke="#0E7581" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/></g></svg></span><p>보던 페이지 위에 설문을 띄워요. 답변 하나하나가 받은 문의의 대화로 들어와요.</p><span class="here">지금 보고 있어요</span></span><span class="fdm">form.quiry.me</span></div></div>
+      <div class="cards"><a class="fc2" href="Landing.dc.html" style="--fa:#344FE0;--fs:#EEF2FF"><span class="ft2"><img class="flogo" src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry"><p>사이트에 문의 위젯을 달아요. 창을 닫고 떠난 고객에게도 답장이 메일과 문자로 따라가요.</p><span class="go">둘러보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span></span><span class="fdm">quiry.me</span></a><div class="fc2" style="--fa:#0E7581;--fs:#E8F6F7"><span class="ft2"><span class="flogo" role="img" aria-label="quiry 폼"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 20 932 370"><path d="M150,140 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V300 C150,340 192,340 192,310 C192,290 174,272 152,264 C182,256 210,210 222,142" fill="none" stroke="#344FE0" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"></path><circle cx="150" cy="140" r="12.0" fill="#344FE0"></circle><path d="M222,142 V228 A32,32 0 0 0 286,228 V142 V234 A26,26 0 0 0 338,234 V152 C338,128 312,112 312,88 C312,54 364,54 364,88 C364,112 338,128 338,152 V234 A26,26 0 0 0 390,234 V188 C390,154 416,138 442,146 C462,153 456,184 472,184 C484,184 488,162 490,142 V228 A32,32 0 0 0 554,228 V142 V326 C554,372 512,378 490,354" fill="none" stroke="#5B6172" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"></path><g transform="translate(646 284) scale(0.58) translate(0 -260)"><path d="M70,84 C62,60 26,58 26,96 V260 M0,152 H58 C80,152 92,158 100,170 M158,142 A58,58 0 1 0 158.1,142 M240,260 V190 C240,158 262,142 292,146 M318,260 V176 A30,30 0 0 1 378,176 V260 M378,176 A30,30 0 0 1 438,176 V260" fill="none" stroke="#0E7581" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"></path></g></svg></span><p>보던 페이지 위에 설문을 띄워요. 답변마다 받은 문의에 대화가 열려요.</p><span class="here">지금 보고 있어요</span></span><span class="fdm">form.quiry.me</span></div></div>
     </div>
   </section>
 
@@ -800,7 +814,7 @@ class Component extends DCLogic {
       anim($('.when', sc), [{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 420, delay: 500, easing: 'ease-out' });
       $$('.pic .fq', sc).forEach((f, i) => anim(f, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 520 + i * 110, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
       const sb = $('.pic .fsend', sc); anim(sb, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 960, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
-      $$('.pic .from, .pic .ans, .pic .rep', sc).forEach((p, i) => anim(p, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 620 + i * 320, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+      $$('.pic .from, .pic .ans, .pic .rep, .pic .hcard li', sc).forEach((p, i) => anim(p, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 620 + i * 320, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
       const nr = $('.pic tr.new', sc), csv = $('.pic .csv', sc);
       if (nr) { anim(nr, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 640, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); later(() => { nr.classList.add('flash'); later(() => nr.classList.remove('flash'), 60); }, 1100); }
       if (csv) later(() => { csv.classList.add('pulse'); later(() => csv.classList.remove('pulse'), 700); }, 1500);
