@@ -38,7 +38,7 @@ export default function ImportButton({ ws, siteId, sites, blocked, tip }: { ws: 
       {blocked && <span className="qf-tip" role="tooltip" id="qf-imp-tip">{tip}</span>}
       <button type="button" className="qf-btn outline" aria-disabled={blocked} aria-describedby={blocked ? "qf-imp-tip" : undefined} onClick={() => { if (!blocked) dlg.current?.showModal(); }}><Icon name="upload" />가져오기</button>
       <dialog ref={dlg} className="qf-dlg" onClose={reset} aria-labelledby="qf-imp-h">
-        <header className="qf-dlg-head"><h2 id="qf-imp-h">설문 가져오기</h2></header>
+        <header className="qf-dlg-head"><h2 id="qf-imp-h">설문 가져오기</h2><button type="button" className="qf-dlg-x" aria-label="닫기" onClick={close}><Icon name="x" /></button></header>
         {!pv ? (
           <div className="qf-dlg-body">
             <p>다른 설문 도구에서 쓰던 질문을 옮겨 새 설문을 만들어요. 질문 템플릿에 한 줄에 질문 하나씩 채워 올려 주세요.</p>

@@ -50,7 +50,7 @@ export default async function Page({ params }: { params: Promise<{ ws: string; s
         <div className="qi-g2">
           <ol className="qi-steps">
             <li className={`qi-step ${coreAt ? "done" : "now"}`}>
-              <span className="qi-no" aria-label={coreAt ? "끝남" : undefined}>{coreAt ? <Icon name="check" /> : "1"}</span>
+              <span className="qi-no" aria-label={coreAt ? "끝남" : undefined}>{coreAt ? <Icon name="checkForm" /> : "1"}</span>
               <div className="qi-bd">
                 <div className="qi-hd"><h2>quiry 설치 코드</h2>
                   <span className={`qf-chip ${coreAt ? "ok" : "memo"}`}>{coreAt ? `${where} 에서 확인 · ${whenKo(coreAt, new Date(), true)}` : "아직 확인 못 함"}</span>
@@ -75,8 +75,8 @@ export default async function Page({ params }: { params: Promise<{ ws: string; s
             <h3 id="qi-mods">quiry 는 모듈로 더해 써요</h3>
             <p>설치 코드 하나가 바탕이고, 쓰고 싶은 기능만 한 줄씩 더해요. 필요 없는 기능은 사이트에 싣지 않아요.</p>
             <div className="qi-mods">
-              <div className="qi-mod"><span className={`qf-chip ${coreAt ? "ok" : "memo"}`} style={{ padding: "0 6px" }}>{coreAt ? <Icon name="check" /> : "!"}</span><span className="qi-t"><b>문의 위젯</b><small>설치 코드에 들어 있어요</small></span></div>
-              <div className="qi-mod"><span className={`qf-chip ${formAt ? "ok" : "memo"}`} style={{ padding: "0 6px" }}>{formAt ? <Icon name="check" /> : "!"}</span><span className="qi-t"><b>설문</b><small className="qi-mono">quiry.me/m/form.js</small></span></div>
+              <div className="qi-mod"><span className={`qf-chip ${coreAt ? "ok" : "memo"}`} style={{ padding: "0 6px" }}>{coreAt ? <Icon name="checkForm" /> : "!"}</span><span className="qi-t"><b>문의 위젯</b><small>설치 코드에 들어 있어요</small></span></div>
+              <div className="qi-mod"><span className={`qf-chip ${formAt ? "ok" : "memo"}`} style={{ padding: "0 6px" }}>{formAt ? <Icon name="checkForm" /> : "!"}</span><span className="qi-t"><b>설문</b><small className="qi-mono">quiry.me/m/form.js</small></span></div>
             </div>
             <p>설치 상태는 사이트에서 코드가 마지막으로 불린 때를 보고 알려 드려요.</p>
           </aside>

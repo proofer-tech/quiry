@@ -20,7 +20,7 @@ import "@/styles/q-base.css";
 import "./form-list.css";
 
 const STATUS: Record<string, { text: string; cls: string; icon?: string }> = {
-  open: { text: "공개 중", cls: "ok dot" }, closed: { text: "비공개", cls: "", icon: "lock" }, locked: { text: "잠김", cls: "memo", icon: "lock" }, archived: { text: "보관됨", cls: "", icon: "archive" },
+  open: { text: "공개 중", cls: "ok dot" }, closed: { text: "비공개", cls: "", icon: "lockForm" }, locked: { text: "잠김", cls: "memo", icon: "lockForm" }, archived: { text: "보관됨", cls: "", icon: "archive" },
 };
 const Chip = ({ s }: { s: string }) => { const c = STATUS[s]; return <span className={`qf-chip ${c.cls}`}>{c.icon && <Icon name={c.icon} />}{c.text}</span>; };
 
@@ -80,7 +80,7 @@ export default async function FormListView({ params, searchParams, kind }: { par
           <div className="qf-note"><Icon name="info" /><span>Free는 설문 1개까지 쓸 수 있어요. 보관한 설문도 세고, 기본 설문은 세지 않아요. <a className="qf-link" href="https://quiry.me/#pricing">Partner 알아보기</a></span></div>
         )}
         {free && kind === "archive" && archived.length > 0 && (
-          <div className="qf-note warn"><Icon name="info" /><span>Free는 보관한 설문도 1개 한도에 들어가요. 새 설문을 만들려면 보관한 설문을 지우거나 Partner로 바꿔 주세요. <a className="qf-link" href="https://quiry.me/#pricing">Partner 알아보기</a></span></div>
+          <div className="qf-note warn"><Icon name="warning" /><span>Free는 보관한 설문도 1개 한도에 들어가요. 새 설문을 만들려면 보관한 설문을 지우거나 Partner로 바꿔 주세요. <a className="qf-link" href="https://quiry.me/#pricing">Partner 알아보기</a></span></div>
         )}
         <FormTools q={q.q} status={q.status} sort={q.sort} per={q.per} kind={kind}
           sorts={kind === "list" ? [["recent", "최근 응답순"], ["created", "만든 순"], ["name", "이름순"], ["count", "응답 많은 순"]] : [["archived", "최근 보관순"], ["name", "이름순"], ["count", "응답 많은 순"]]}>
@@ -89,7 +89,7 @@ export default async function FormListView({ params, searchParams, kind }: { par
         <div className="qf-list" role="list">
           {showBase && (
             <Link className="qf-row" role="listitem" href={`${base}/f/default?site=${site.key}`}>
-              <span className="qf-ic base" aria-hidden="true"><Icon name="file" /></span>
+              <span className="qf-ic base" aria-hidden="true"><Icon name="form" /></span>
               <span className="qf-ttl"><b>기본 설문<span className="qf-chip">기본</span></b><small>위젯에서 이름과 연락처를 받는 설문이에요. 고쳐 볼 수 있지만 저장되지 않아요.</small></span>
               <span className="qf-cnt"><b className="qf-num">{dq.length}</b>질문</span>
               <span className="qf-cnt">위젯에서 씀</span><span />
@@ -106,7 +106,7 @@ export default async function FormListView({ params, searchParams, kind }: { par
               <span key={n} style={{ display: "contents" }}>{i > 0 && n - a[i - 1] > 1 && <span className="qf-gap">…</span>}
                 <Link className="qf-pb qf-num" href={link({ page: n })} aria-current={n === page.page ? "page" : undefined}>{n}</Link></span>
             ))}
-            {page.page < page.pages ? <Link className="qf-pb" aria-label="다음 페이지" href={link({ page: page.page + 1 })}><Icon name="link" /></Link> : <span className="qf-pb" aria-label="다음 페이지" aria-disabled="true"><Icon name="link" /></span>}
+            {page.page < page.pages ? <Link className="qf-pb" aria-label="다음 페이지" href={link({ page: page.page + 1 })}><Icon name="chevronRight" /></Link> : <span className="qf-pb" aria-label="다음 페이지" aria-disabled="true"><Icon name="chevronRight" /></span>}
           </div>
           <PerPage per={q.per} options={PER_OPTIONS} />
         </nav>
@@ -122,7 +122,7 @@ function Row({ f, kind, ws, siteKey, manage, free }: { f: FormItem; kind: "list"
     const who = [[f.archived_at ? whenKo(f.archived_at).replace(/^오늘.*/, "오늘") : null, f.archived_by_name ? `${f.archived_by_name} 님이 보관` : "보관함으로 옮김"].filter(Boolean).join(" "), free ? "1개 한도에 들어감" : null].filter(Boolean).join(" · ");
     return (
       <div className="qf-row ar" role="listitem">
-        <span className="qf-ic" aria-hidden="true"><Icon name="file" /></span>
+        <span className="qf-ic" aria-hidden="true"><Icon name="form" /></span>
         <span className="qf-ttl"><b>{f.title}<Chip s="archived" /></b><small>{who}</small></span>
         <span className="qf-cnt"><b className="qf-num">{f.n}</b>응답</span>
         <span className="qf-acts"><Link className="qf-btn outline xs" href={resp}>응답 보기</Link>
@@ -133,7 +133,7 @@ function Row({ f, kind, ws, siteKey, manage, free }: { f: FormItem; kind: "list"
   }
   return (
     <div className={`qf-row${locked ? " lk" : ""}`} role="listitem">
-      <span className="qf-ic" aria-hidden="true"><Icon name="file" /></span>
+      <span className="qf-ic" aria-hidden="true"><Icon name="form" /></span>
       <span className="qf-ttl"><b><Link className="qf-stretch" href={locked ? resp : edit}>{f.title}</Link><Chip s={f.status} /></b>
         <small>{locked ? "Partner가 되면 다시 열려요. 받은 응답은 볼 수 있어요." : f.first_label ?? "질문이 없어요."}</small></span>
       <span className="qf-cnt"><b className="qf-num">{f.n}</b>응답</span>

@@ -32,7 +32,7 @@ export default async function FormConsoleLayout({ children, params }: { children
         <Link href={base} className="q-rail-logo" aria-label={t(L, "form.rail.logo", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>
           {theme.logo?.light ? <img src={theme.logo.light} alt="" /> : <span aria-hidden="true">{(theme.name ?? ctx.workspace.name ?? "q").slice(0, 1)}</span>}
         </Link>
-        <NavLink href={base} label={t(L, "form.rail.surveys")} icon="file" locale={L} />
+        <NavLink href={base} label={t(L, "form.rail.surveys")} icon="form" locale={L} />
         <div className="q-rail-spacer" />
         <RailIntro kind="form_inbox" icon="inbox" accent="var(--q-primary)" title={t(L, "intro.inbox.title")} body={t(L, "intro.inbox.body")} ok={t(L, "intro.ok")} go={t(L, "intro.inbox.go")} href={`${QUIRY}/console/${ctx.workspace.slug}/inbox`}>
           <a className="q-rail-item qf-to-quiry" href={`${QUIRY}/console/${ctx.workspace.slug}/inbox`} title={t(L, "console.inbox.title")} aria-label={t(L, "form.rail.toInbox")}><Icon name="inbox" /></a>

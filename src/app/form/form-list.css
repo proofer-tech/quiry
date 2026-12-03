@@ -124,7 +124,8 @@ a.qf-pb:hover { background: var(--q-surface-soft); }
 .qf-actions { display: flex; align-items: center; gap: 8px; }
 .qf-dlg { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 64px); padding: 0; border: 0; border-radius: var(--q-radius-control); background: var(--q-surface); color: var(--q-ink); box-shadow: var(--q-shadow-pop); }
 .qf-dlg::backdrop { background: rgba(0, 0, 0, .35); }
-.qf-dlg-head { padding: 20px 24px 0; } .qf-dlg-head h2 { font-size: var(--q-fs-title); }
+.qf-dlg-head { display: flex; align-items: center; gap: 8px; padding: 20px 24px 0; } .qf-dlg-head h2 { flex: 1; margin: 0; }
+.qf-dlg-x { display: grid; place-items: center; width: 32px; height: 32px; margin-right: -8px; border: 0; border-radius: 8px; background: none; color: var(--q-ink-sub); cursor: pointer; } .qf-dlg-x:hover { background: var(--q-surface-soft); } .qf-dlg-x svg { width: 20px; height: 20px; } .qf-dlg-head h2 { font-size: var(--q-fs-title); }
 .qf-dlg-body { display: flex; flex-direction: column; gap: 14px; padding: 16px 24px 20px; font-size: var(--q-fs-ui); }
 .qf-dlg-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .qf-dlg-cols { width: 100%; border-collapse: collapse; font-size: var(--q-fs-help); } .qf-dlg-cols th, .qf-dlg-cols td { padding: 6px 8px; text-align: left; border-bottom: var(--q-line-w) solid var(--q-line); } .qf-dlg-cols th { color: var(--q-ink-sub); font-weight: 500; }

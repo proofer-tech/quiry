@@ -18,7 +18,7 @@ export function ModuleStep({ ai, code, seen, chip, no, now }: { ai: string; code
   const [pending, start] = useTransition();
   return (
     <li className={`qi-step ${seen ? "done" : now ? "now" : ""}`}>
-      <span className="qi-no" aria-label={seen ? "끝남" : undefined}>{seen ? <Icon name="check" /> : no}</span>
+      <span className="qi-no" aria-label={seen ? "끝남" : undefined}>{seen ? <Icon name="checkForm" /> : no}</span>
       <div className="qi-bd">
         <div className="qi-hd"><h2>설문 모듈 붙이기</h2><span className={`qf-chip ${seen ? "ok" : "memo"}`}>{chip}</span>
           {/* 다시 확인: 서버에서 지금 상태를 다시 읽는다 */}
