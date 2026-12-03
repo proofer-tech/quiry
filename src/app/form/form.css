@@ -156,3 +156,13 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .vf .ok { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--q-success-soft); color: var(--q-success); }
 .vf .ok svg { width: 28px; height: 28px; }
 .vf.donev .m { color: var(--q-ink-sub); font-size: var(--q-fs-bubble); line-height: 1.6; }
+
+/* Quiry.openForm 레이어(시안 FormLayer): 머리줄에 사이트 이름과 닫기, 본문은 560 폭 가운데 */
+.vf-root.embed .ph .x { margin-left: auto; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: var(--q-radius-control); background: transparent; color: var(--q-ink-sub); cursor: pointer; }
+.vf-root.embed .ph .x:hover { background: var(--q-surface-soft); }
+.vf-root.embed .ph .x svg { width: 20px; height: 20px; }
+.vf-root.embed .ph { height: 64px; padding: 0 24px; }
+.vf-root.embed .pg:has(.ph) { max-width: none; min-height: 100vh; }
+.vf-root.embed .pg:has(.ph) .pb { display: flex; justify-content: center; overflow: auto; padding: 40px 24px; }
+.vf-root.embed .pg:has(.ph) .pc { width: 560px; max-width: 100%; height: fit-content; padding: 16px 0 20px; }
+.vf-root.embed .pg:not(:has(.ph)) .pc { padding: 32px 28px 18px; }

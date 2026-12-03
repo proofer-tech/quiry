@@ -40,13 +40,13 @@ const config: NextConfig = {
   },
   async headers() {
     return [
-      {
-        source: "/w.js",
+      ...["/w.js", "/f.js"].map((source) => ({
+        source,
         headers: [
           { key: "Cache-Control", value: "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400" },
           { key: "Access-Control-Allow-Origin", value: "*" },
         ],
-      },
+      })),
       { source: "/api/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
       // MCP OAuth 동의 화면: 다른 사이트가 iframe 으로 띄워 허용 버튼을 누르게 하는 클릭재킹 방지
       {

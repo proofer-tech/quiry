@@ -111,6 +111,8 @@
     onError: function (f) { st.failed ? f() : st.cb.error.push(f); },
     onUnread: function (f) { st.cb.unread.push(f); },
     isOpen: function () { return !!st.open; },
+    // 설문 띄우기: 처음 부를 때 f.js 를 받아 이 함수를 바꿔 끼운다(w.js 크기 예산 밖)
+    openForm: function () { var a = arguments, e = d.createElement("script"); e.src = base + "/f.js"; e.onload = function () { api.openForm.apply(0, a); }; d.head.append(e); },
     // 테마 편집기 미리보기: 편집 중인 테마를 위젯에 보내고 런처를 바로 옮긴다
     theme: function (t) {
       var l = t.launcher || {};
