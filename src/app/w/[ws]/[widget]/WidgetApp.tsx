@@ -25,7 +25,7 @@ type Conv = {
   contact_unread_count: number; first_message?: string | null; last_operator_name?: string | null; last_operator_avatar?: string | null; last_operator_bg?: string | null; last_operator_letter?: string | null;
 };
 type Msg = { id: string; sender_type: string; body: string; attachments?: Attachment[]; created_at: string; sender_account_id: string | null; client_key?: string | null };
-type Row = Msg & { rk: string; item?: QItem<{ files: File[]; faq?: number }> };
+type Row = Msg & { rk: string; item?: QItem<{ files: File[]; faq?: number[] }> };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
 type Op = { id: string; ai?: boolean; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" } | { name: "gone" };
@@ -114,6 +114,7 @@ const Icon = {
   mail: svg(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>),
   phone: svg(<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />),
   check: svg(<path d="M20 6 9 17l-5-5" />, 2.25),
+  pencil: svg(<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />),
   clip: svg(<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />),
   bell: svg(<><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></>),
   alert: svg(<><circle cx="12" cy="12" r="9" /><path d="M12 8v4M12 16h.01" /></>),
@@ -513,7 +514,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
             // 같은 key 로 다시 보내면 서버가 이미 저장한 메시지를 돌려준다(중복 없음)
             const cur = viewRef.current;
             const cid = cur.name === "conv" ? cur.id ?? sentConv.current : null;
-            const r = await api<{ conversation_id: string; message_id: string }>("send", { conversation_id: cid, body, client_key: key, faq: cid ? undefined : faqIdx, spot: meta.current.spot, page_url: meta.current.page_url, files });
+            const r = await api<{ conversation_id: string; message_id: string }>("send", { conversation_id: cid, body, client_key: key, faq: cid ? undefined : faqIdx?.length ? faqIdx : undefined, spot: meta.current.spot, page_url: meta.current.page_url, files });
             sentConv.current = r.conversation_id;
             if (!cid) setView({ name: "conv", id: r.conversation_id });
             await loadConv(r.conversation_id);
@@ -647,25 +648,27 @@ function Bar({ title, sub, onBack, onClose, preview, back }: { title: string; su
 
 function Conversation(p: {
   theme: Theme; faq: Faq; intro?: { title: string; body: string } | null; id: string | null; loading?: boolean; msgs: Msg[]; imported?: boolean; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
-  onBack: () => void; onClose: () => void; app?: boolean; offline?: boolean; send: (body: string, faq: number | undefined, files: File[], key: string) => Promise<{ message_id?: string }>; typing: (on: boolean) => void; sign: (path: string) => Promise<string>;
+  onBack: () => void; onClose: () => void; app?: boolean; offline?: boolean; send: (body: string, faq: number[] | undefined, files: File[], key: string) => Promise<{ message_id?: string }>; typing: (on: boolean) => void; sign: (path: string) => Promise<string>;
   addContact: (v: Vals, via: string) => Promise<{ needs_verification: boolean }>; fields: ContactFields; contactName: string | null;
   nextOpen: string | null; closed: boolean; declined: boolean; onDecline: () => void; install?: { ws: string; widget: string; slug: string } | null;
 }) {
   const { L, t } = useT();
   const [text, setText] = useState("");
-  const q = useSendQueue<{ files: File[]; faq?: number }>((it) => p.send(it.text, it.payload.faq, it.payload.files, it.key), p.msgs);
+  const q = useSendQueue<{ files: File[]; faq?: number[] }>((it) => p.send(it.text, it.payload.faq, it.payload.files, it.key), p.msgs);
   const tsend = useTypingSender(p.typing, !!p.id && !p.preview);
   const peers = useTypingPeers((e) => e.who === "operator" && e.conversation_id === p.id);
   const [doneEmail, setDoneEmail] = useState<{ kind: "email" | "phone" | "name"; value: string } | null>(null); // 이 카드에서 방금 남긴 연락처(그 자리에서만 접힌 줄로 보인다)
   const [changing, setChanging] = useState(false);
-  const [pick, setPick] = useState<{ i: number; at: string } | null>(null); // 누른 FAQ. 서버에 가지 않는 화면 안 상태
+  const [picks, setPicks] = useState<{ i: number; at: string }[]>([]); // 누른 FAQ(누른 순서). 서버에 가지 않는 화면 안 상태
+  const [direct, setDirect] = useState(false); // '직접 문의하기'를 누른 뒤 입력 전까지 툴팁을 띄운다
+  const pick = picks.length ? picks[0] : null;
   // 화면에 그릴 메시지: 서버 메시지 + 아직 서버에 없는 내가 보낸 것(같은 client key 로 같은 자리에서 바뀐다)
   const all: Row[] = [
     ...p.msgs.map((m) => ({ ...m, rk: q.keyFor(m) })),
     ...q.items.map((i): Row => ({ id: `l-${i.key}`, rk: i.key, item: i, sender_type: "contact", body: i.text, attachments: [], created_at: i.at, sender_account_id: null, client_key: i.key })),
   ];
   const stick = useStickToBottom<HTMLDivElement>(all.map((m) => ({ key: m.rk, mine: m.sender_type === "contact" })), peers.length);
-  useEffect(() => { stick.down(); }, [pick]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { stick.down(); }, [picks.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const op = (id: string | null) => p.ops.find((o) => o.id === id);
   const [files, setFiles] = useState<File[]>([]);
   const [note, setNote] = useState("");
@@ -696,7 +699,8 @@ function Conversation(p: {
     if (!body && !files.length) { sendTip.show(t("common.sendEmpty"), taRef.current); return; }
     const sendFiles = files;
     setText(""); setFiles([]); setNote(""); tsend.stop();
-    q.enqueue(body, { files: sendFiles, faq: pick?.i });
+    q.enqueue(body, { files: sendFiles, faq: picks.map((x) => x.i) });
+    setDirect(false);
   }
 
   // 같은 보낸 사람의 메시지가 5분 안에 이어지면 한 묶음이다. 날짜 구분과 이전 문의 기록이 끼면 끊긴다.
@@ -715,6 +719,9 @@ function Conversation(p: {
   ];
   const fresh = !p.id && !p.msgs.length && (!q.items.length || !!pick);
   const faqOn = fresh && !pick && p.faq.length > 0;
+  const anyMsg = !!(p.id || p.msgs.length || q.items.length);
+  const restIdx = p.faq.slice(0, 5).map((_, i) => i).filter((i) => !picks.some((x) => x.i === i));
+  const nextOn = !!pick && !anyMsg;
   let lastDay = "";
   const rows: ReactNode[] = [];
   if (p.imported) rows.push(<div className="qw-marker" key="imported">{t("import.marker")}</div>);
@@ -804,10 +811,19 @@ function Conversation(p: {
         {faqOn && (
           <section className="qw-faq" aria-labelledby="qw-faq-t">
             <h3 id="qw-faq-t">{t("widget.chat.faqTitle")}</h3>
-            <ul>{p.faq.slice(0, 5).map((f, i) => <li key={i}><button type="button" className="qw-faq-q" onClick={() => setPick({ i, at: new Date().toISOString() })}>{f.q}</button></li>)}</ul>
+            <ul>{p.faq.slice(0, 5).map((f, i) => <li key={i}><button type="button" className="qw-faq-q" onClick={() => setPicks([{ i, at: new Date().toISOString() }])}>{f.q}</button></li>)}</ul>
           </section>
         )}
-        {!p.id && !p.msgs.length && pick && p.faq[pick.i] && faqRows("pick", p.faq[pick.i].q, p.faq[pick.i].a, pick.at)}
+        {!p.id && !p.msgs.length && picks.map((x) => p.faq[x.i] && faqRows(`pick${x.i}`, p.faq[x.i].q, p.faq[x.i].a, x.at))}
+        {nextOn && (
+          <section className="qw-faq" aria-labelledby="qw-next-t">
+            <h3 id="qw-next-t">{t("widget.chat.faqNext")}</h3>
+            <ul>
+              {restIdx.map((i) => <li key={i}><button type="button" className="qw-faq-q" onClick={() => setPicks((ps) => [...ps, { i, at: new Date().toISOString() }])}>{p.faq[i].q}</button></li>)}
+              <li><button type="button" className="qw-faq-q direct" onClick={() => { setDirect(true); taRef.current?.focus(); }}>{Icon.pencil}{t("widget.chat.faqDirect")}</button></li>
+            </ul>
+          </section>
+        )}
         {rows}
         {peers.length > 0 && (() => {
           const o = op(peers[0].account_id ?? null), name = o?.name ?? p.theme.name ?? "";
@@ -828,10 +844,11 @@ function Conversation(p: {
             {/* accept 에 image/* 를 넣으면 휴대폰이 사진 보관함과 카메라를 함께 고르게 해 준다 */}
             <input ref={fileRef} type="file" multiple hidden accept="image/*,application/*,text/*" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
             <button type="button" className="qw-clip" aria-label={t("widget.attach.clip")} disabled={off} onClick={() => fileRef.current?.click()}>{Icon.clip}</button>
-            <label style={{ flex: 1, display: "flex" }}>
+            <label style={{ flex: 1, display: "flex", position: "relative" }}>
+              {direct && nextOn && <span className="qw-tip start" role="status">{t("widget.chat.faqDirectTip")}</span>}
               <span className="sr">{t("widget.chat.messageLabel")}</span>
               <textarea ref={taRef} rows={1} placeholder={p.preview ? t("widget.chat.previewPlaceholder") : t("widget.chat.placeholder")} value={text} maxLength={4000} disabled={off}
-                onChange={(e) => { setText(e.target.value); tsend.input(e.target.value); }}
+                onChange={(e) => { setText(e.target.value); tsend.input(e.target.value); if (e.target.value) setDirect(false); }} onBlur={() => setDirect(false)}
                 onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); addFiles(e.clipboardData.files); } }}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
             </label>

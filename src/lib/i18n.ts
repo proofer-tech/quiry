@@ -252,6 +252,12 @@ export const ko: Record<string, string> = {
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:562 | Bold intro title on a new conversation; {name} = theme name (workspace brand). The theme greeting (user content) follows it.
   "widget.chat.introTitle": "{name}에 문의하기",
   "widget.chat.faqTitle": "자주 묻는 질문",
+  // src/app/w/[ws]/[widget]/WidgetApp.tsx | Heading above the remaining FAQ buttons shown under an FAQ answer.
+  "widget.chat.faqNext": "다른 질문",
+  // src/app/w/[ws]/[widget]/WidgetApp.tsx | Button after the FAQ list that moves focus to the message box.
+  "widget.chat.faqDirect": "직접 문의하기",
+  // src/app/w/[ws]/[widget]/WidgetApp.tsx | Tooltip above the message box after pressing the direct-contact button.
+  "widget.chat.faqDirectTip": "문의 내용을 적어 주세요",
   "widget.chat.faqTag": "자주 묻는 질문",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:755 | Screen-reader status in the conversation skeleton.
   "widget.chat.loadingConversation": "대화를 불러오는 중",
@@ -3558,6 +3564,12 @@ export const en: Record<string, string> = {
   "widget.chat.historyMarker": "Earlier conversation history · {time}",
   "widget.chat.introTitle": "Contact {name}",
   "widget.chat.faqTitle": "Frequently asked questions",
+  // src/app/w/[ws]/[widget]/WidgetApp.tsx | Heading above the remaining FAQ buttons shown under an FAQ answer.
+  "widget.chat.faqNext": "Other questions",
+  // src/app/w/[ws]/[widget]/WidgetApp.tsx | Button after the FAQ list that moves focus to the message box.
+  "widget.chat.faqDirect": "Contact us directly",
+  // src/app/w/[ws]/[widget]/WidgetApp.tsx | Tooltip above the message box after pressing the direct-contact button.
+  "widget.chat.faqDirectTip": "Describe what you need",
   "widget.chat.faqTag": "FAQ",
   "widget.chat.loadingConversation": "Loading conversation",
   "widget.chat.messageLabel": "Message",

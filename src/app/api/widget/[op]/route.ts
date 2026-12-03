@@ -157,7 +157,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           p_body: text, p_attachments: attachments, p_spot: str(b.spot, 60), p_page_url: str(b.page_url, 500),
         });
         // FAQ 를 누른 새 대화: 서버가 가진 질문과 답변(클라이언트 값은 안 믿는다)을 첫 메시지(본문은 질문, faq 첨부에 질문과 답변)로 남겨 멤버가 맥락을 본다
-        const fq = !str(b.conversation_id, 40) && Number.isInteger(Number(b.faq ?? NaN)) ? v.widget.faq?.[Number(b.faq)] : undefined;
+        // faq 는 번호 하나나 번호 배열(고른 순서). 같은 FAQ 가 겹치면 한 번만 남긴다
+        const faqIdx = Array.isArray(b.faq) ? b.faq.slice(0, 5) : [b.faq];
+        const fqs = str(b.conversation_id, 40) ? [] : [...new Set(faqIdx.filter((x: unknown) => x !== null && x !== undefined && x !== "" && Number.isInteger(Number(x))).map(Number))].map((i) => v.widget.faq?.[i]).filter((x): x is NonNullable<typeof x> => !!x);
         const conv0 = str(b.conversation_id, 40);
         if (upFiles.length && conv0) { // 올리기 전에 대화 소유를 확인한다(남의 대화는 없는 대화와 같게 404)
           const own = must(await db().from("conversations").select("contact_id").eq("id", conv0).maybeSingle()) as { contact_id: string } | null;
@@ -165,8 +167,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           files = [...files, ...await storeAttachments(v.workspace.id, conv0, upFiles)];
         }
         let r;
-        if (fq) {
-          const first = await send(null, fq.q, [{ type: "faq", q: fq.q, a: fq.a }]);
+        if (fqs.length) {
+          const first = await send(null, fqs[0].q, [{ type: "faq", q: fqs[0].q, a: fqs[0].a }]);
+          for (const f of fqs.slice(1)) await send(first.conversation_id, f.q, [{ type: "faq", q: f.q, a: f.a }]);
           if (upFiles.length) files = [...files, ...await storeAttachments(v.workspace.id, first.conversation_id, upFiles)];
           r = { ...(await send(first.conversation_id, body, await withLinks())), created: first.created };
         } else if (upFiles.length && !conv0) {
