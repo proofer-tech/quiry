@@ -30,7 +30,7 @@ const MOMENTS = [
   ["회원에게 또 묻던 이메일", "사이트가 아는 값은 미리 채워 두고, 설문은 보던 페이지 위에 띄워요."],
 ] as const;
 const FAQ = [
-  ["쓰던 도구도 무료인데, 옮길 이유가 있어요?", "있어요. quiry 폼도 설문 하나는 무료예요. 같은 0원으로 응답이 온 자리에서 바로 답장하고, 답한 사람이 누구인지까지 보여요."],
+  ["요금은요?", "설문 하나는 무료예요. 더 필요하면 Partner로 설문 개수 제한 없이 써요."],
   ["지난 응답은 버려야 하나요?", "아니요. 응답 탭의 가져오기로 원래 제출 시각 그대로 들어와요. 응답한 사람은 quiry 고객에 이어지고, 잘못 가져오면 24시간 안에 되돌릴 수 있어요."],
   ["내려받은 파일을 그대로 올리면 되나요?", "quiry 폼 템플릿에 열을 맞춰 붙여 넣어 주세요. 쓰던 AI를 MCP로 연결했다면 열 맞추기까지 맡겨도 돼요."],
   ["문의 위젯 없이 설문만 써도 되나요?", "네. 단독 주소와 QR은 위젯 없이도 돼요. 사이트 위에 팝업으로 띄울 때만 설치 코드가 필요해요."],
@@ -81,7 +81,7 @@ export default function TallyPage() {
           {orn(<><path d="M222 44 C250 90 210 128 160 118 C110 108 96 70 40 84" /><circle cx="40" cy="84" r="6" /></>, stk("panda", "yellow", 6, { left: 176, top: 6 }))}
           <div className="sh"><span className="k">바로 옮겨 와요</span><h2 id="move-t">세 번이면 끝나요</h2></div>
           <div className="steps s3"><svg className="cord" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 C120 0 200 60 333 30 S540 0 667 30 S880 60 1000 30" /></svg>
-            <div className="step"><span className="n num">1</span><h3>설문 다시 만들기</h3><p>질문 탭에서 바로 만들어도 되고, 쓰던 AI에게 맡겨도 돼요.</p><p className="say">&quot;쓰던 설문을 quiry 폼으로 만들어 줘&quot;</p></div>
+            <div className="step"><span className="n num">1</span><h3>설문 다시 만들기</h3><p>질문 템플릿으로 한 번에 가져와도 되고, 쓰던 AI에게 맡겨도 돼요.</p><p className="say">&quot;쓰던 설문을 quiry 폼으로 만들어 줘&quot;</p></div>
             <div className="step"><span className="n num">2</span><h3>지난 응답 가져오기</h3><p>쓰던 도구에서 내려받은 응답을 quiry 폼 템플릿에 붙여 올려요. 응답한 사람은 quiry 고객이 되고, 알림은 가지 않아요.</p></div>
             <div className="step"><span className="n num">3</span><h3>링크 바꾸기</h3><p>쓰던 설문 링크 자리에 quiry 폼 주소를 넣어요. 사이트 팝업은 <code>Quiry.form.open</code> 한 줄이에요.</p></div>
           </div>
