@@ -5,6 +5,7 @@ import { mergeTheme, themeCss } from "@/lib/theme";
 import NavLink from "@/components/console/NavLink";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
+import { formSites } from "@/lib/forms-data";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
@@ -24,6 +25,7 @@ export default async function FormConsoleLayout({ children, params }: { children
   const theme = mergeTheme(ctx.workspace.theme);
   const me = ctx.account.name ?? ctx.account.email;
   const base = `/${ctx.workspace.slug}`;
+  const first = (await formSites(ctx))[0]; // 설치 화면은 사이트마다 있어 첫 사이트로 들어간다
   return (
     <div className="qc qf-console">
       <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ":root") }} />
@@ -31,7 +33,8 @@ export default async function FormConsoleLayout({ children, params }: { children
         <Link href={base} className="q-rail-logo" aria-label={t(L, "form.rail.logo", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>
           {theme.logo?.light ? <img src={theme.logo.light} alt="" /> : <span aria-hidden="true">{(theme.name ?? ctx.workspace.name ?? "q").slice(0, 1)}</span>}
         </Link>
-        <NavLink href={base} label={t(L, "form.rail.surveys")} icon="file" locale={L} />
+        <NavLink href={base} label={t(L, "form.rail.surveys")} icon="file" locale={L} not="/install" />
+        {first && <NavLink href={`${base}/${first.key}/install`} label="사이트에 설치" icon="package" locale={L} match={`${base}/${first.key}/install`} />}
         <div className="q-rail-spacer" />
         <a className="q-rail-item qf-to-quiry" href={`${QUIRY}/console/${ctx.workspace.slug}/inbox`} title={t(L, "console.inbox.title")} aria-label={t(L, "form.rail.toInbox")}><Icon name="inbox" /></a>
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
