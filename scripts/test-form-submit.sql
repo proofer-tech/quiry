@@ -19,6 +19,7 @@ create function account_has_site_permission(a uuid, w uuid, s uuid, k text[]) re
 \i supabase/migrations/20261204010000_forms.sql
 \i supabase/migrations/20261204020000_form_submit.sql
 \i supabase/migrations/20261204030000_form_verify.sql
+\i supabase/migrations/20261204040000_form_save.sql
 
 do $$ declare w uuid; s uuid; c uuid; d uuid; f uuid; r jsonb; n int; begin
   insert into workspaces default values returning id into w;
@@ -57,5 +58,13 @@ do $$ declare w uuid; s uuid; c uuid; d uuid; f uuid; r jsonb; n int; begin
   begin perform cmd_form_submit(d, f, '{}', 'x', null, true, null); assert false, '둘째는 거부';
   exception when others then assert sqlerrm = 'already_responded', sqlerrm; end;
   assert (select count(*) from form_responses where form_id = f and not draft) = 1, '둘째 응답 행 없음';
+  -- 질문 저장: 순서 보존, 키 중복 거부(거부되면 기존 질문 유지)
+  perform cmd_form_save((select workspace_id from forms where id = f), f, '새 제목',
+    '[{"key":"b","kind":"email","label":"B"},{"key":"a","kind":"single_choice","label":"A","options":["x","y"],"hidden":true}]');
+  assert (select string_agg(key, ',' order by position) from form_questions where form_id = f) = 'b,a', '질문 순서';
+  assert (select title from forms where id = f) = '새 제목', '제목';
+  begin perform cmd_form_save((select workspace_id from forms where id = f), f, 't', '[{"key":"a","kind":"email"},{"key":"a","kind":"phone"}]');
+    assert false, '키 중복은 거부'; exception when others then assert sqlerrm = 'duplicate_key:a', sqlerrm; end;
+  assert (select count(*) from form_questions where form_id = f) = 2, '거부되면 기존 질문 유지';
   raise notice 'form-submit sql ok';
 end $$;

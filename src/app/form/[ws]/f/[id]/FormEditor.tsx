@@ -1,0 +1,190 @@
+"use client";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { consoleApi } from "@/components/console/api";
+import { t, type Locale } from "@/lib/i18n";
+
+export type Kind = "name" | "email" | "phone" | "short_text" | "long_text" | "single_choice" | "multi_choice";
+export type EditQuestion = { cid: string; key: string; kind: Kind; label: string; required: boolean; placeholder: string | null; help_text: string | null; hidden: boolean; reply_contact: boolean; options: string[] };
+const KINDS: Kind[] = ["name", "email", "phone", "short_text", "long_text", "single_choice", "multi_choice"];
+const KEY_RE = /^[a-z][a-z0-9_]{0,39}$/;
+const isChoice = (k: Kind) => k === "single_choice" || k === "multi_choice";
+
+// 선 1.75 아이콘 몇 개(콘솔 Icon 에 없는 것만 여기서 그린다)
+const G: Record<string, React.ReactNode> = {
+  grip: <><circle cx="9" cy="6" r="1.4" /><circle cx="15" cy="6" r="1.4" /><circle cx="9" cy="12" r="1.4" /><circle cx="15" cy="12" r="1.4" /><circle cx="9" cy="18" r="1.4" /><circle cx="15" cy="18" r="1.4" /></>,
+  mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
+  copy: <><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></>,
+  eyeOff: <><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.4 0 10 7 10 7a18 18 0 0 1-2.16 3.19M6.6 6.6A17.6 17.6 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M14.1 14.1a3 3 0 0 1-4.2-4.2" /><path d="m2 2 20 20" /></>,
+  eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
+  trash: <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  chevron: <path d="m6 9 6 6 6-6" />,
+  back: <path d="m15 18-6-6 6-6" />,
+  share: <><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></>,
+  x: <path d="M18 6 6 18M6 6l12 12" />,
+};
+const Ic = ({ n, fill }: { n: string; fill?: boolean }) => (
+  <svg viewBox="0 0 24 24" fill={fill ? "currentColor" : "none"} stroke={fill ? "none" : "currentColor"} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{G[n]}</svg>
+);
+
+let seq = 0;
+const cid = () => `c${++seq}`;
+
+export default function FormEditor({ ws, locale, formId, title: title0, isOpen, manage, initial }: {
+  ws: string; locale: Locale; formId: string; title: string; isOpen: boolean; manage: boolean; initial: Omit<EditQuestion, "cid">[];
+}) {
+  const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
+  const [qs, setQs] = useState<EditQuestion[]>(() => initial.map((q) => ({ ...q, cid: cid(), options: Array.isArray(q.options) ? q.options.map(String) : [] })));
+  const [title, setTitle] = useState(title0);
+  const [open, setOpen] = useState<string | null>(null);
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [dirty, setDirty] = useState(false);
+  const [err, setErr] = useState("");
+  const drag = useRef<string | null>(null);
+
+  const edit = (next: EditQuestion[]) => { setQs(next); setDirty(true); setState("idle"); setErr(""); };
+  const patch = (id: string, p: Partial<EditQuestion>) => edit(qs.map((q) => (q.cid === id ? { ...q, ...p } : q)));
+  const keyCount = (k: string) => qs.filter((q) => q.key === k).length;
+  const keyProblem = (q: EditQuestion) => (!KEY_RE.test(q.key) ? T("form.edit.keyInvalid") : keyCount(q.key) > 1 ? T("form.edit.keyDup") : "");
+  const firstBad = qs.find((q) => keyProblem(q));
+  const nextKey = () => { let i = qs.length + 1; while (qs.some((q) => q.key === `q${i}`)) i++; return `q${i}`; };
+
+  const add = () => { const q: EditQuestion = { cid: cid(), key: nextKey(), kind: "short_text", label: "", required: false, placeholder: "", help_text: "", hidden: false, reply_contact: false, options: [] }; edit([...qs, q]); setOpen(q.cid); };
+  const dup = (q: EditQuestion) => { const c = { ...q, cid: cid(), key: nextKey(), reply_contact: false, options: [...q.options] }; const i = qs.indexOf(q); edit([...qs.slice(0, i + 1), c, ...qs.slice(i + 1)]); setOpen(c.cid); };
+  const remove = (q: EditQuestion) => { edit(qs.filter((x) => x !== q)); setOpen(null); };
+  const move = (from: string, to: string) => {
+    if (from === to) return;
+    const a = qs.findIndex((q) => q.cid === from), b = qs.findIndex((q) => q.cid === to);
+    if (a < 0 || b < 0) return;
+    const n = [...qs]; const [m] = n.splice(a, 1); n.splice(b, 0, m); edit(n);
+  };
+  const shift = (q: EditQuestion, d: number) => { const i = qs.indexOf(q) + d; if (i >= 0 && i < qs.length) move(q.cid, qs[i].cid); };
+
+  const save = async () => {
+    if (!manage || state === "saving") return;
+    if (firstBad) { setOpen(firstBad.cid); setErr(T("form.edit.blocked", { reason: keyProblem(firstBad) })); setState("error"); return; }
+    setState("saving"); setErr("");
+    try {
+      await consoleApi(ws, "form-save", { form_id: formId, title, questions: qs.map(({ cid: _c, ...q }) => q) });
+      setState("saved"); setDirty(false);
+    } catch (e) {
+      const m = (e as Error).message;
+      setErr(m === "duplicate_key" ? T("form.edit.blocked", { reason: T("form.edit.keyDup") }) : T("form.edit.saveFailed")); setState("error");
+    }
+  };
+
+  const base = `/${ws}/f/${formId}`;
+  const shown = qs.filter((q) => !q.hidden).length;
+  const status = state === "saving" ? "…" : state === "saved" ? T("form.edit.saved") : state === "error" ? err : dirty ? T("form.edit.dirty") : "";
+  const lbl = (q: EditQuestion) => q.label || T(`form.kind.${q.kind}`);
+
+  return (
+    <div className="qe">
+      <header className="qe-top">
+        <div className="qe-crumb">
+          <Link href={`/${ws}`}><Ic n="back" />{T("form.edit.crumbBack")}</Link><span aria-hidden="true" className="qe-sub">/</span>
+          <label><span className="qe-sr">{T("form.edit.nameLabel")}</span><input value={title} maxLength={100} disabled={!manage} onChange={(e) => { setTitle(e.target.value); setDirty(true); setState("idle"); }} /></label>
+          <span className={`qe-chip ${isOpen ? "ok" : ""}`}>{isOpen ? T("form.edit.open") : T("form.edit.notOpen")}</span>
+        </div>
+        <div className="qe-end">
+          <span className="qe-saved" role="status" aria-live="polite" data-state={state}>{status}</span>
+          <button type="button" className="qe-btn outline" aria-disabled="true" title={T("form.edit.share")}><Ic n="share" />{T("form.edit.share")}</button>
+          <button type="button" className="qe-btn" disabled={!manage || state === "saving" || !dirty} onClick={save}>{T("form.edit.save")}</button>
+        </div>
+      </header>
+      <nav className="qe-tabs" role="tablist" aria-label={T("form.edit.tabs")}>
+        <Link className="qe-tab" role="tab" href={base} aria-selected="true">{T("form.edit.tabQuestions")}</Link>
+        <Link className="qe-tab" role="tab" href={`${base}/settings`} aria-selected="false">{T("form.edit.tabSettings")}</Link>
+        <Link className="qe-tab" role="tab" href={`${base}/responses`} aria-selected="false">{T("form.edit.tabResponses")}</Link>
+      </nav>
+      <div className="qe-body">
+        <div className="qe-col">
+          <div className="qe-hint"><span>{manage ? T("form.edit.hint") : T("form.edit.readOnly")}</span><span className="qe-num">{T("form.edit.count", { n: shown })}</span></div>
+          <section className="qe-head"><h2>{title}</h2></section>
+          {qs.map((q) => {
+            const on = open === q.cid;
+            const problem = keyProblem(q);
+            const grip = <span className="qe-grip" aria-hidden="true" title={T("form.edit.grip")}><Ic n="grip" fill /></span>;
+            if (!on) {
+              const press = () => setOpen(q.cid);
+              const dnd = manage ? {
+                draggable: true,
+                onDragStart: (e: React.DragEvent) => { drag.current = q.cid; e.dataTransfer.effectAllowed = "move"; },
+                onDragOver: (e: React.DragEvent) => { if (drag.current) e.preventDefault(); },
+                onDrop: (e: React.DragEvent) => { e.preventDefault(); if (drag.current) move(drag.current, q.cid); drag.current = null; },
+              } : {};
+              const kd = (e: React.KeyboardEvent) => {
+                if (e.altKey && manage && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); shift(q, e.key === "ArrowUp" ? -1 : 1); }
+                else if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); press(); }
+              };
+              if (q.hidden) return (
+                <div key={q.cid} className="qe-hidq" role="button" tabIndex={0} title={T("form.edit.hiddenTitle")} aria-label={T("form.edit.editQuestion", { label: lbl(q) })} onClick={press} onKeyDown={kd} {...dnd}>
+                  <Ic n="eyeOff" />{T("form.edit.hiddenQuestion", { label: lbl(q) })}<span className="qe-mono">{q.key}</span>
+                </div>
+              );
+              return (
+                <div key={q.cid} className="qe-q" role="button" tabIndex={0} aria-label={T("form.edit.editQuestion", { label: lbl(q) })} onClick={press} onKeyDown={kd} {...dnd}>
+                  {grip}
+                  <span className="qe-lb">{lbl(q)}{q.required && <span className="qe-req" aria-hidden="true">*</span>}</span>
+                  {q.kind === "long_text" ? <textarea className="qe-in" placeholder={q.placeholder ?? ""} tabIndex={-1} readOnly />
+                    : isChoice(q.kind) ? <div className="qe-opts">{q.options.map((o) => <span key={o} className="qe-opt"><i />{o}</span>)}</div>
+                    : <input className="qe-in" placeholder={q.placeholder ?? ""} tabIndex={-1} readOnly />}
+                  {q.help_text && <span className="qe-help">{q.help_text}</span>}
+                </div>
+              );
+            }
+            return (
+              <div key={q.cid} className="qe-q on" role="group" aria-label={T("form.edit.editing", { label: lbl(q) })}>
+                {grip}
+                <fieldset className="qe-fs" disabled={!manage}>
+                  <div className="qe-row">
+                    <label className="qe-grow"><span className="qe-sr">{T("form.edit.questionLabel")}</span>
+                      <input className="qe-qt" autoFocus value={q.label} maxLength={200} placeholder={T(`form.kind.${q.kind}`)} onChange={(e) => patch(q.cid, { label: e.target.value })} /></label>
+                    <label className="qe-ty"><span className="qe-sr">{T("form.edit.type")}</span>
+                      <select value={q.kind} onChange={(e) => { const kind = e.target.value as Kind; patch(q.cid, { kind, options: isChoice(kind) && !q.options.length ? [""] : q.options, reply_contact: q.reply_contact && (kind === "email" || kind === "phone") }); }}>
+                        {KINDS.map((k) => <option key={k} value={k}>{T(`form.kind.${k}`)}</option>)}
+                      </select><Ic n="chevron" /></label>
+                  </div>
+                  {isChoice(q.kind) ? (
+                    <div className="qe-optedit" role="group" aria-label={T("form.edit.optionsLabel")}>
+                      {q.options.map((o, i) => (
+                        <div key={i} className="qe-optrow"><i className="qe-radio" aria-hidden="true" />
+                          <input className="qe-optin" value={o} maxLength={200} aria-label={T("form.edit.optionN", { n: i + 1 })} onChange={(e) => patch(q.cid, { options: q.options.map((x, j) => (j === i ? e.target.value : x)) })} />
+                          <button type="button" className="qe-ib" aria-label={T("form.edit.removeOption")} onClick={() => patch(q.cid, { options: q.options.filter((_, j) => j !== i) })}><Ic n="x" /></button>
+                        </div>
+                      ))}
+                      <button type="button" className="qe-add sm" onClick={() => patch(q.cid, { options: [...q.options, ""] })}><Ic n="plus" />{T("form.edit.addOption")}</button>
+                    </div>
+                  ) : (
+                    <label className="qe-phl"><span className="qe-sr">{T("form.edit.placeholder")}</span>
+                      <input className="qe-in qe-ph" value={q.placeholder ?? ""} maxLength={200} onChange={(e) => patch(q.cid, { placeholder: e.target.value })} />
+                      <span className="qe-phcap">{T("form.edit.placeholderCap")}</span></label>
+                  )}
+                  <label><span className="qe-sr">{T("form.edit.helpText")}</span>
+                    <input className="qe-helpin" value={q.help_text ?? ""} maxLength={300} placeholder={T("form.edit.helpText")} onChange={(e) => patch(q.cid, { help_text: e.target.value })} /></label>
+                  <label className="qe-keyrow">{T("form.edit.key")}
+                    <input value={q.key} maxLength={40} spellCheck={false} aria-invalid={!!problem} aria-describedby={`${q.cid}-k`} onChange={(e) => patch(q.cid, { key: e.target.value })} />
+                    <span id={`${q.cid}-k`} className={problem ? "qe-keyerr" : ""} role={problem ? "alert" : undefined}>{problem || T("form.edit.keyHelp")}</span></label>
+                  <div className="qe-bar">
+                    {(q.kind === "email" || q.kind === "phone") && (
+                      <button type="button" className="qe-pill" aria-pressed={q.reply_contact} data-on={q.reply_contact} onClick={() => patch(q.cid, { reply_contact: !q.reply_contact })} title={q.reply_contact ? T("form.edit.replyContactOn") : undefined}><Ic n="mail" />{T("form.edit.replyContact")}</button>
+                    )}
+                    <span className="qe-spacer" />
+                    <button type="button" className="qe-ib" aria-label={T("form.edit.dup")} title={T("form.edit.dup")} onClick={() => dup(q)}><Ic n="copy" /></button>
+                    <button type="button" className="qe-ib" aria-label={q.hidden ? T("form.edit.show") : T("form.edit.hide")} title={q.hidden ? T("form.edit.show") : T("form.edit.hide")} onClick={() => patch(q.cid, { hidden: !q.hidden })}><Ic n={q.hidden ? "eye" : "eyeOff"} /></button>
+                    <button type="button" className="qe-ib" aria-label={T("form.edit.remove")} title={T("form.edit.remove")} onClick={() => remove(q)}><Ic n="trash" /></button>
+                    <span className="qe-vbar" aria-hidden="true" />
+                    <label className="qe-reqt">{T("form.edit.required")}
+                      <input type="checkbox" role="switch" className="qe-sw" checked={q.required} onChange={(e) => patch(q.cid, { required: e.target.checked })} /></label>
+                  </div>
+                </fieldset>
+              </div>
+            );
+          })}
+          {manage && <button type="button" className="qe-add" onClick={add}><Ic n="plus" />{T("form.edit.add")}</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
