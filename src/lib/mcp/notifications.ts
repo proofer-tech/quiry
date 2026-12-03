@@ -47,7 +47,7 @@ export function registerNotifications(server: Srv) {
     return json({
       rules: readSettings(ctx.workspace.settings), types: TYPES,
       // 시크릿은 보여 주지 않는다(reveal_webhook_secret 만 연다)
-      channels: channels.map(({ plan_disabled_at, ...c }) => ({ ...c, config: c.kind === "webhook" ? { url: c.config.url } : undefined, ...(c.kind === "webhook" ? { plan_disabled: plan_disabled_at !== null } : {}) })),
+      channels: channels.map(({ plan_disabled_at, ...c }) => ({ ...c, config: c.kind === "webhook" ? { url: c.config.url, events: Array.isArray(c.config.events) ? c.config.events : ["conversation.opened", "message.from_contact"] } : undefined, ...(c.kind === "webhook" ? { plan_disabled: plan_disabled_at !== null } : {}) })),
       my_subscriptions: mine,
     });
   });
