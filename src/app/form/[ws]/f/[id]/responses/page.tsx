@@ -11,6 +11,8 @@ import Icon from "@/components/console/Icon";
 import PerPage from "../../../../PerPage";
 import FilterBar from "./FilterBar";
 import TopActions from "./TopActions";
+import ImportFlow, { ImportedBand, OpenConv } from "./ImportFlow";
+import { IMPORT_UNDO_MS } from "@/lib/import";
 import { memberAvatars } from "@/lib/avatar";
 import type { Access } from "../FormShare";
 import { formInstall } from "@/lib/install-status";
@@ -23,7 +25,7 @@ import "./responses.css";
 
 export const dynamic = "force-dynamic";
 
-type Row = { id: string; answers: Record<string, unknown>; submitted_at: string; conversation_id: string | null; contact_id: string | null; contact_verified: boolean };
+type Row = { id: string; answers: Record<string, unknown>; submitted_at: string; conversation_id: string | null; import_id: string | null; contact_id: string | null; contact_verified: boolean };
 
 // 설문 응답 표(시안 FormResponses, FormResponsesFilter). 거른 조건은 주소에 남고 CSV 가 같은 파서를 쓴다.
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -43,7 +45,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   // ponytail: 응답 전부를 500건씩 읽어 메모리에서 거르고 자른다(CSV 와 같은 정렬과 판정). 수만 건이 되면 jsonb 검색과 count 로 DB 에서 센다
   const all: Row[] = [];
   for (let from = 0; ; from += 500) {
-    const part = must(await db().from("form_responses").select("id,answers,submitted_at,conversation_id,contact_id,contact_verified").eq("form_id", f.id).eq("draft", false).order("submitted_at", { ascending: false }).order("id").range(from, from + 499)) as Row[];
+    const part = must(await db().from("form_responses").select("id,answers,submitted_at,conversation_id,import_id,contact_id,contact_verified").eq("form_id", f.id).eq("draft", false).order("submitted_at", { ascending: false }).order("id").range(from, from + 499)) as Row[];
     all.push(...part);
     if (part.length < 500) break;
   }
@@ -83,6 +85,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const accs = ms.length ? must(await db().from("accounts").select("id,avatar_animal,avatar_color").in("id", ms.map((m) => m.account_id))) as { id: string; avatar_animal: string | null; avatar_color: string | null }[] : [];
   const items = memberAvatars(accs);
   const open = f.status === "open" && f.submit_by !== "private";
+  // 가져온 파일 이름(응답 표의 '가져옴' 표시)과 24시간 안에 되돌릴 수 있는 가장 최근 가져오기(되돌리기 띠)
+  const imps = must(await db().from("imports").select("id,file_name,status,counts,applied_at").eq("workspace_id", ctx.workspace.id).eq("form_id", f.id).in("status", ["applied", "undone"]).order("applied_at", { ascending: false }).limit(50)) as { id: string; file_name: string | null; status: string; counts: Record<string, number>; applied_at: string | null }[];
+  const impName = new Map(imps.map((i) => [i.id, i.file_name ?? ""]));
+  const last = imps.find((i) => i.status === "applied" && i.applied_at && Date.now() - Date.parse(i.applied_at) < IMPORT_UNDO_MS);
+  const untilKo = last ? new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(Date.parse(last.applied_at!) + IMPORT_UNDO_MS)) : "";
+  const inbox = `${Q}/console/${ctx.workspace.slug}/inbox?f=all&s=open,snoozed,closed&c=`;
 
   return (
     <div className="qe">
@@ -100,12 +108,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <Link className="qe-tab" role="tab" href={here} aria-selected="true">응답<span className="qr-n qe-num">{all.length}</span></Link>
       </nav>
       <main className="qr-content">
+        {last && <ImportedBand ws={ctx.workspace.slug} importId={last.id} until={untilKo} text={`${last.file_name ?? "파일"} 에서 응답 ${last.counts.responses ?? 0}개를 가져왔어요. 새 고객 ${last.counts.contacts_new ?? 0}명, 건너뛴 줄 ${last.counts.skipped ?? 0}개`} />}
         <form method="get" className="qr-tools">
           <label className="qf-srch"><Icon name="search" /><span className="sr-only">응답 검색</span><input name="q" defaultValue={one("q")} placeholder="답변 전체에서 검색" /></label>
           <input type="hidden" name="per" value={per} />
           {[...filterParams(flt)].map(([k, v], i) => <input key={i} type="hidden" name={k} value={v} />)}
           <FilterBar questions={questions.map((k) => ({ key: k.key, label: k.label, kind: k.kind, hidden: k.hidden, options: k.options ?? [] }))} rows={frows} today={today} />
           <span className="qr-end" />
+          {manage && <ImportFlow ws={ctx.workspace.slug} formId={f.id} title={f.title} questions={questions.map((k) => ({ key: k.key, label: k.label, kind: k.kind, hidden: k.hidden }))} />}
           <a className="qe-btn outline qr-csv" href={`${here}/csv?${new URLSearchParams([...(one("q") ? [["q", one("q")]] : []), ...filterParams(flt)])}`} download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4" /><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>CSV 내려받기 <span className="qf-num">({rows.length})</span></a>
         </form>
         <div className="qr-tw">
@@ -122,7 +132,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 const st = stateOf(r.conversation_id);
                 return (
                   <tr key={r.id}>
-                    <td className="qf-num dim">{whenKo(r.submitted_at, new Date(), true)}</td>
+                    <td className="qf-num dim">{whenKo(r.submitted_at, new Date(), true)}{r.import_id && <span className="imc" title={`${impName.get(r.import_id) ?? ""} 에서 가져옴`}>가져옴</span>}</td>
                     {questions.map((k) => {
                       const v = show(r.answers?.[k.key]);
                       const okMail = emailKeys.has(k.key) && r.contact_verified && !!v;
@@ -138,7 +148,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                       );
                     })}
                     <td>{name && r.contact_id ? <span className="cu"><ContactLink ws={ctx.workspace.slug} id={r.contact_id} locale={ctx.locale} origin={Q}>{name}</ContactLink></span> : <span className="dim">-</span>}</td>
-                    <td>{r.conversation_id ? <>{st && <span className="st">{st}</span>}<a className="go" href={`${Q}/console/${ctx.workspace.slug}/inbox?f=all&s=open,snoozed,closed&c=${r.conversation_id}`}>대화 보기<Icon name="arrowUpRight" /></a></> : <span className="dim">-</span>}</td>
+                    <td>{r.import_id && !r.conversation_id ? (r.contact_id ? <OpenConv ws={ctx.workspace.slug} responseId={r.id} inbox={inbox} /> : <span className="dim">-</span>) : r.conversation_id ? <>{st && <span className="st">{st}</span>}<a className="go" href={`${Q}/console/${ctx.workspace.slug}/inbox?f=all&s=open,snoozed,closed&c=${r.conversation_id}`}>대화 보기<Icon name="arrowUpRight" /></a></> : <span className="dim">-</span>}</td>
                   </tr>
                 );
               })}
