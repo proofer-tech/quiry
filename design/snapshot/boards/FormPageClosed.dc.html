@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콰이어리 폼 응답 받지 않음</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.vf{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--inp:#8A90A2;--soft:#F6F7FA;--dg:#B42318;--ok:#2C7A47;--oks:#E7F6EC;font-family:var(--font-kr,"LINESeedKR"),"LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; box-sizing:border-box;display:flex;flex-direction:column;gap:20px;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.vf *{box-sizing:border-box}
+.vf h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-0.02em}
+.vf p{margin:0}
+.vf :where(button,input,textarea){font:inherit;color:inherit}
+.vf .lead{display:flex;flex-direction:column;gap:6px}
+.vf .lead p{color:var(--sub);font-size:14.5px;line-height:1.6}
+.vf .fl{display:flex;flex-direction:column;gap:16px}
+.vf label.f{display:flex;flex-direction:column;gap:6px}
+.vf .lb{font-size:13.5px}
+.vf .req{color:var(--dg);margin-left:2px}
+.vf .in{width:100%;height:44px;padding:0 14px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:15px}
+.vf .in.filled{color:var(--ink)}
+.vf textarea.in{height:auto;min-height:108px;padding:11px 14px;line-height:1.5;resize:vertical}
+.vf .in::placeholder{color:var(--sub);opacity:1}
+.vf .help{font-size:12.5px;color:var(--sub)}
+.vf .opts{display:flex;flex-wrap:wrap;gap:8px}
+.vf .opt{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px}
+.vf .opt.on{border-color:var(--p);background:var(--ps);color:var(--ph)}
+.vf .opt i{width:16px;height:16px;border:1.5px solid var(--inp);border-radius:50%}
+.vf .opt.on i{border:5px solid var(--p)}
+.vf .send{display:inline-flex;align-items:center;justify-content:center;width:100%;height:48px;border:0;border-radius:8px;background:var(--p);color:#fff;font-size:15px;cursor:pointer}
+.vf .send:hover{background:var(--ph)}
+.vf .brand{display:flex;justify-content:center;font-size:12px;color:var(--sub)}
+.vf .brand a{display:inline-flex;align-items:center;gap:5px;color:inherit;text-decoration:none}
+.vf .brand b{font-weight:700;color:var(--ink)}
+.vf .brand svg{width:13px;height:13px;color:#0E7581}
+
+.pg{width:390px;height:844px;display:flex;flex-direction:column;background:#fff;overflow:hidden;font-family:var(--font-kr,"LINESeedKR"),"LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;}
+.ph{display:flex;align-items:center;gap:10px;height:56px;flex:none;padding:0 20px;background:#fff;border-bottom:1px solid #E9EBF2}
+.ph .fav{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px #E9EBF2;color:#5B6172;font-size:13px}
+.ph b{font-size:15px;font-weight:700}
+.pb{flex:1;overflow:auto;padding:0}
+.pc{padding:28px 20px 20px}
+.closed{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.closed .ic{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#F6F7FA;color:#5B6172}
+.closed .ic svg{width:28px;height:28px}
+.closed .nm{font-size:13px;color:#5B6172}
+.closed p.m{color:#5B6172;font-size:14.5px;line-height:1.6}
+.vf .ghost{display:inline-flex;align-items:center;justify-content:center;width:100%;height:48px;border:1px solid #E9EBF2;border-radius:8px;background:#fff;color:#0B1020;font-size:15px;text-decoration:none}
+.vf .ghost:hover{background:#F6F7FA}
+.pc.vf{min-height:100%;justify-content:center;padding-bottom:72px}
+</style>
+</helmet>
+<div class="pg"><header class="ph"><span class="fav" aria-hidden="true">p</span><b>프루퍼</b></header><main class="pb"><div class="pc vf" role="status" aria-labelledby="ct">
+  <div class="closed"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h5"/><circle cx="17" cy="17" r="5" fill="#F6F7FA"/><path d="M15.5 15.5v3M18.5 15.5v3"/></svg></span><span class="nm">다목적 문의</span><h2 id="ct">지금은 응답을 받지 않는 설문이에요</h2><p class="m">프루퍼가 이 설문을 닫아 두었어요.<br>궁금한 점은 프루퍼에 바로 문의해 주세요.</p></div>
+  <a class="send" href="Landing.dc.html" style="text-decoration:none">프루퍼에 문의하기</a>
+  <a class="ghost" href="#">proofer.tech 로 가기</a>
+  <div class="brand"><a href="FormLanding.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span><b>quiry</b> 폼으로 만들었어요</span></a></div>
+</div></main></div></x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

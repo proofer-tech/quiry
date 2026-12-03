@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콰이어리 폼 응답 받지 않음 (팝업)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.vf{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--inp:#8A90A2;--soft:#F6F7FA;--dg:#B42318;--ok:#2C7A47;--oks:#E7F6EC;font-family:var(--font-kr,"LINESeedKR"),"LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; box-sizing:border-box;display:flex;flex-direction:column;gap:20px;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.vf *{box-sizing:border-box}
+.vf h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-0.02em}
+.vf p{margin:0}
+.vf :where(button,input,textarea){font:inherit;color:inherit}
+.vf .lead{display:flex;flex-direction:column;gap:6px}
+.vf .lead p{color:var(--sub);font-size:14.5px;line-height:1.6}
+.vf .fl{display:flex;flex-direction:column;gap:16px}
+.vf label.f{display:flex;flex-direction:column;gap:6px}
+.vf .lb{font-size:13.5px}
+.vf .req{color:var(--dg);margin-left:2px}
+.vf .in{width:100%;height:44px;padding:0 14px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:15px}
+.vf .in.filled{color:var(--ink)}
+.vf textarea.in{height:auto;min-height:108px;padding:11px 14px;line-height:1.5;resize:vertical}
+.vf .in::placeholder{color:var(--sub);opacity:1}
+.vf .help{font-size:12.5px;color:var(--sub)}
+.vf .opts{display:flex;flex-wrap:wrap;gap:8px}
+.vf .opt{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px}
+.vf .opt.on{border-color:var(--p);background:var(--ps);color:var(--ph)}
+.vf .opt i{width:16px;height:16px;border:1.5px solid var(--inp);border-radius:50%}
+.vf .opt.on i{border:5px solid var(--p)}
+.vf .send{display:inline-flex;align-items:center;justify-content:center;width:100%;height:48px;border:0;border-radius:8px;background:var(--p);color:#fff;font-size:15px;cursor:pointer}
+.vf .send:hover{background:var(--ph)}
+.vf .brand{display:flex;justify-content:center;font-size:12px;color:var(--sub)}
+.vf .brand a{display:inline-flex;align-items:center;gap:5px;color:inherit;text-decoration:none}
+.vf .brand b{font-weight:700;color:var(--ink)}
+.vf .brand svg{width:13px;height:13px;color:#0E7581}
+
+.mcard{position:relative;width:440px;padding:32px 28px 18px;border-radius:16px;background:#fff;box-shadow:0 24px 60px -20px rgba(11,16,32,.45)}
+.mx{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:#5B6172;cursor:pointer}
+.mx:hover{background:#F6F7FA}
+.mx svg{width:18px;height:18px}
+
+.wrapd{width:520px;height:560px;display:grid;place-items:center;background:rgba(11,16,32,.45)}
+.donev{align-items:center;text-align:center;gap:14px;padding:40px 28px 18px}
+.ok{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#E7F6EC;color:#2C7A47}
+.ok svg{width:28px;height:28px}
+.donev p.m{color:#5B6172;font-size:14.5px;line-height:1.6}
+.close{font-size:12.5px;color:#5B6172}
+.bar2{width:100%;height:3px;border-radius:2px;background:#EEF0F4;overflow:hidden}
+.bar2 i{display:block;width:40%;height:100%;background:#344FE0}
+
+.closed{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.closed .ic{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#F6F7FA;color:#5B6172}
+.closed .ic svg{width:28px;height:28px}
+.closed .nm{font-size:13px;color:#5B6172}
+.closed p.m{color:#5B6172;font-size:14.5px;line-height:1.6}
+.vf .ghost{display:inline-flex;align-items:center;justify-content:center;width:100%;height:48px;border:1px solid #E9EBF2;border-radius:8px;background:#fff;color:#0B1020;font-size:15px;text-decoration:none}
+.vf .ghost:hover{background:#F6F7FA}
+.donev .send{margin-top:6px}
+</style>
+</helmet>
+<div class="wrapd">
+  <div class="mcard vf donev" role="dialog" aria-modal="true" aria-labelledby="ct">
+    <button type="button" class="mx" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <div class="closed"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h5"/><circle cx="17" cy="17" r="5" fill="#F6F7FA"/><path d="M15.5 15.5v3M18.5 15.5v3"/></svg></span><span class="nm">다목적 문의</span><h2 id="ct">지금은 응답을 받지 않는 설문이에요</h2><p class="m">프루퍼가 이 설문을 닫아 두었어요.<br>궁금한 점은 프루퍼에 바로 문의해 주세요.</p></div>
+    <button type="button" class="send">프루퍼에 문의하기</button>
+    <div class="brand" style="margin-top:6px"><a href="FormLanding.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span><b>quiry</b> 폼으로 만들었어요</span></a></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":520,"height":560}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
