@@ -73,7 +73,7 @@ python3 design/snapshot/stamp.py --check
 | CmpInboxPanel | 컴포넌트 원본: 받은 문의 오른쪽 고객 정보(files) | 콘솔 받은 문의 | /console/:ws |
 | CmpInboxComposer | 컴포넌트 원본: 받은 문의 입력창(mode, send, closed, tip, pend, cotype) | src/lib/chat, 콘솔 받은 문의 | /console/:ws |
 | CmpDocsHeader | 컴포넌트 원본: 매뉴얼, 약관 머리(lang, kind) | 매뉴얼, 약관 레이아웃 | /docs, /legal |
-| CmpManualToc | 컴포넌트 원본: 매뉴얼 목차(current) | 매뉴얼 레이아웃 | /docs |
+| CmpManualToc | 컴포넌트 원본: 매뉴얼 목차(current). quiry 폼 묶음(설문 만들기, 사이트에 설문 띄우기, 응답과 받은 문의) | 매뉴얼 레이아웃 | /docs |
 | CmpManualPager | 컴포넌트 원본: 매뉴얼 이전 장, 다음 장 | 매뉴얼 레이아웃 | /docs |
 | CmpSiteFooter | 컴포넌트 원본: 사이트 바닥(lang, maxw, pad, line). 랜딩, 채널톡 이관, 매뉴얼, 약관 공통 | src/app/page.tsx 바닥, 매뉴얼, 약관 | /, /docs, /legal |
 | CmpErrorTop | 컴포넌트 원본: 오류 화면 머리(email) | src/app/error 계열 | 오류 화면 |
@@ -126,9 +126,9 @@ python3 design/snapshot/stamp.py --check
 | SettingsNotifications | 설정 내 계정 > 내 알림(받을 사이트, 받는 방법) | settings/notifications/page.tsx 에서 개인 설정만 남김 | /console/:ws/settings/me/notifications |
 | SettingsLegal | 설정 약관과 개인정보(quiry 약관 판과 동의 기록, 처리방침에 넣을 문구 복사. 우리 처리방침 주소는 사이트 기본 탭으로 옮김) | src/app/console/[ws]/settings/legal/ | /console/:ws/settings/legal |
 | SettingsMemberList | 설정 멤버 | settings/members/page.tsx | /console/:ws/settings/members |
-| SettingsMembers | 설정 권한 그룹(적용할 사이트, 사이트 권한과 워크스페이스 권한, 묶음별 모두 선택) | settings/groups/page.tsx | /console/:ws/settings/groups |
+| SettingsMembers | 설정 권한 그룹(적용할 사이트, 사이트 권한과 워크스페이스 권한, 묶음별 모두 선택). 사이트 권한에 설문 4개(form.read, form.manage, form.response.read, form.delete), 전체 32개 | settings/groups/page.tsx | /console/:ws/settings/groups |
 | SettingsTokens | 설정 API 토큰 | settings/tokens/page.tsx, TokenCreate.tsx | /console/:ws/settings/tokens |
-| SettingsTokensEdit | 설정 API 토큰 수정 창(이름, 권한) | settings/tokens/page.tsx, TokenCreate.tsx | /console/:ws/settings/tokens |
+| SettingsTokensEdit | 설정 API 토큰 수정 창(이름, 권한). 권한에 설문 줄 | settings/tokens/page.tsx, TokenCreate.tsx | /console/:ws/settings/tokens |
 | SettingsWebhook | 설정 사이트 > 알림 > 웹훅 추가와 편집(직접 설정) | settings/notifications/webhooks/ 를 사이트 아래로 | /console/:ws/settings/sites/:site/notifications/webhooks/new, /:id |
 | SettingsWebhookPreset | 설정 웹훅 프리셋 선택 상태(Slack) | 같은 화면 | 같은 주소 |
 | Emails | 이메일 4종(고객 답변 알림, 멤버 새 문의, 고객 확인 코드, 멤버 초대) | lib/mail.ts, notify/adapters/email.ts, lib/widget.ts, settings/members/page.tsx | 메일 |
@@ -152,6 +152,7 @@ python3 design/snapshot/stamp.py --check
 | ManualChapterEn | 매뉴얼 장 영어 | 같은 컴포넌트, src/manual/install.en.md | /en/docs/:장 |
 | CompactManual | 매뉴얼 장 휴대폰(390). ManualChapter 를 불러오는 보드 | 같은 컴포넌트 | 같은 주소 |
 | ManualChapterMigrate | 매뉴얼 장 "채널톡에서 옮겨 오기"(시작하기 묶음, 위젯 설치하기 다음). 원고 정본은 워크스페이스 `매뉴얼/원고/from-channeltalk.*.md` | 같은 컴포넌트, src/manual/from-channeltalk.*.md(새로 만듦) | /docs/from-channeltalk |
+| ManualChapterForm | 매뉴얼 장 "사이트에 설문 띄우기"(quiry 폼 묶음). 설치 코드와 모듈, 설문 모듈 넣기, data-quiry-form, Quiry.form.open 옵션, AI에게 부탁하기, 잘 안 될 때. 다른 새 장(설문 만들기, 응답과 받은 문의)과 기존 장 보강은 메모 n-mcp | 같은 컴포넌트, src/manual/form-install.*.md | /docs/form-install (form.quiry.me/docs 가 여기로) |
 | ChannelTalkMigrate | 채널톡 이관 페이지(히어로, quiry 소개 네 항목, 프루퍼 사례 숫자와 날짜 흐름, 네 단계, 코드 대응표, 옮기는 범위 표, 자주 묻는 질문, 파란 띠 CTA). 랜딩과 같은 종이색, 동물 프로필, 파란 끈 | 새로 만듦 | /channeltalk |
 | CompactChannelTalk | 채널톡 이관 페이지 휴대폰(390). ChannelTalkMigrate 를 불러오는 보드 | 같은 페이지 | 같은 주소 |
 | WorkspacePick | 콘솔 워크스페이스 선택(둘 이상일 때) | src/app/console/page.tsx | /console |
@@ -184,12 +185,12 @@ python3 design/snapshot/stamp.py --check
 
 ### quiry 폼 보드 (캔버스 "콰이어리 폼 (form.quiry.me)" 페이지)
 
-form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크스페이스, 고객, DB, 디자인은 quiry.me 와 함께 쓰고, 서비스 색만 청록(#0E7581)입니다(메모 n-color). 방문자가 보는 설문 화면은 사이트 위젯 테마 색을 따릅니다. 화면 용어는 설문, 질문, 키입니다. 스펙은 캔버스 메모 n-form 과 결정이력 '콰이어리 폼 (1)~(7)'.
+form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크스페이스, 고객, DB, 디자인은 quiry.me 와 함께 쓰고, 서비스 색만 청록(#0E7581)입니다(메모 n-color). 방문자가 보는 설문 화면은 사이트 위젯 테마 색을 따릅니다. 화면 용어는 설문, 질문, 키입니다. 스펙은 캔버스 메모 n-form, 코어와 모듈 구조는 n-module, MCP·권한·매뉴얼은 n-mcp, 그리고 결정이력 '콰이어리 폼 (1)~(7)'.
 
 | 보드 | 화면 | 코드 | 주소 |
 |---|---|---|---|
 | CmpAvatarStack | 컴포넌트 원본: 여러 프로필 묶음(size, label). 하나씩 번갈아 튐 | 새로 만듦 | 공유 창 등 |
-| FormList | 설문 목록 Free(기본 설문 맨 위 고정, 잠김, 한도 안내, 검색·상태·정렬·페이지, 보관함 버튼). 레일 맨 위 워크스페이스 로고, 프루퍼에 문의하기 | 새로 만듦 | form.quiry.me/:ws/:site |
+| FormList | 설문 목록 Free(기본 설문 맨 위 고정, 잠김, 한도 안내, 설문 모듈 넛지(못 본 사이트만, 닫기), 검색·상태·정렬·페이지, 보관함 버튼). 레일 맨 위 워크스페이스 로고, 설문, 사이트에 설치, 프루퍼에 문의하기 | 새로 만듦 | form.quiry.me/:ws/:site |
 | FormListMany | 설문 목록 Partner(설문 많을 때, 공개 중·비공개) | 새로 만듦 | form.quiry.me/:ws/:site |
 | FormListArchive | 보관함 Free(보관됨 칩, 응답 보기, 꺼내기, 보관한 설문도 Free 한도에 셈) | 새로 만듦 | form.quiry.me/:ws/:site/archive |
 | FormEdit | 설문 편집 질문 탭(누른 질문을 그 자리에서 펼쳐 고침, 질문 종류, 예시 문구, 안내 문구, 키, 필수, 숨기기, 답장 연락처) | 새로 만듦 | form.quiry.me/:ws/f/:id |
@@ -198,10 +199,11 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | FormResponsesFilter | 응답 필터 더하기(대화 상태, 질문 키, quiry 고객, 제출 날짜 / 값과 응답 수) | 새로 만듦 | 같은 화면 |
 | FormResponsesFilterVars | 필터 종류별 오른쪽(값 체크 목록, 글 조건, quiry 고객, 제출 날짜 레인지피커) | 새로 만듦 | 같은 화면 |
 | FormResponsesHover | 응답 표 고객 이름 호버(받은 문의와 같은 CmpContactCard, 누르면 고객 상세) | 새로 만듦 | 같은 화면 |
-| FormShare | 공유 창(편집할 수 있는 사람, 제출할 수 있는 사람, 사이트에 넣기 모달/전체 레이어/페이지 이동과 코드, 링크 복사, QR) | 새로 만듦 | 편집 화면 위 다이얼로그 |
+| FormShare | 공유 창(편집할 수 있는 사람, 제출할 수 있는 사람, 사이트에 넣기: 설치 코드·설문 모듈 설치 상태, 모달/전체 레이어/페이지 이동과 Quiry.form.open 코드, 링크 복사, QR) | 새로 만듦 | 편집 화면 위 다이얼로그 |
+| FormInstall | 사이트에 설치(설치 코드 확인, 설문 모듈 붙이기 AI에게 부탁/코드와 다시 확인, 설문 띄우기 data-quiry-form / Quiry.form.open, 오른쪽 모듈 목록). 레일, 목록 넛지, 공유 창에서 들어옴 | 새로 만듦, 모듈 public/m/form.js | form.quiry.me/:ws/:site/install |
 | FormShareWho | 제출할 수 있는 사람 고르기(링크가 있는 모든 사람, 연락처를 인증한 사람, 워크스페이스 멤버만, 비공개) | 새로 만듦 | 같은 다이얼로그 |
 | FormShareQr | QR 팝오버(단독 주소, PNG·SVG 저장) | 새로 만듦 | 같은 다이얼로그 |
-| FormPopup | 방문자: 모달(Quiry.openForm mode modal, 값 미리 채움) | 위젯 스크립트 Quiry.openForm (새로 만듦) | 고객 사이트 |
+| FormPopup | 방문자: 모달(Quiry.form.open mode modal, 값 미리 채움) | 설문 모듈 quiry.me/m/form.js (새로 만듦) | 고객 사이트 |
 | FormLayer | 방문자: 전체 레이어(mode layer) | 같음 | 고객 사이트 |
 | FormDone | 방문자: 제출 완료(완료 문구, 자동 닫힘) | 같음 | 고객 사이트 |
 | FormPage | 방문자: 단독 주소(휴대폰, 모달도 휴대폰에서는 이 모습) | 새로 만듦 | form.quiry.me/f/:id |
