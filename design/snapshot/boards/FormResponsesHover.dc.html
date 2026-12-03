@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>quiry 폼 응답 고객 이름에 올렸을 때</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.ov{position:relative;width:1440px;height:900px;overflow:hidden}
+.ov .pin{position:absolute;z-index:30;left:1096px;top:270px}
+.ov .hl{position:absolute;z-index:29;left:1151px;top:243px;width:44px;height:22px;border-radius:6px;box-shadow:0 0 0 2px #344FE0;pointer-events:none}
+</style>
+</helmet>
+<div class="ov">
+  <dc-import name="FormResponses" hint-size="1440px,900px"></dc-import>
+  <span class="hl" aria-hidden="true"></span>
+  <div class="pin"><dc-import name="CmpContactCard" hint-size="320px,300px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

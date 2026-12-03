@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 프로필 묶음 (여러 프로필, 랜딩 스티커 튐)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sc-host[data-sc-name="CmpAvatarStack"]:not(#dc-root>*){display:contents}
+#dc-root>.sc-host[data-sc-name="CmpAvatarStack"]{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#F8F8F8}
+/* 여러 프로필을 겹쳐 보일 때 쓰는 묶음. 랜딩 동물 스티커처럼 하나씩 번갈아 살짝 튄다(찌그러졌다 뛰고 착지). 마우스를 올리면 그 프로필만 들린다 */
+.cas{--cas-s:28px;--cas-b:2px;display:inline-flex;align-items:center;padding:4px 0}
+.cas[data-size="md"]{--cas-s:36px;--cas-b:3px}
+.cas-i{position:relative;display:block;width:var(--cas-s);height:var(--cas-s);flex:none;margin-left:calc(var(--cas-s) * -.22);border-radius:50%;border:var(--cas-b) solid #fff;background:var(--bg,#EEF2FF);box-shadow:0 4px 10px -6px rgba(40,30,10,.4);overflow:hidden;transform-origin:50% 100%;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.cas-i:first-child{margin-left:0}
+.cas-i img{display:block;width:100%;height:100%;object-fit:contain;padding:6%}
+.cas-i:hover{z-index:1;transform:translateY(-4px) scale(1.08)}
+.cas-i{animation:cashop 4.8s linear infinite}
+.cas-i:nth-child(2){animation-delay:1.2s}
+.cas-i:nth-child(3){animation-delay:2.4s}
+.cas-i:nth-child(4){animation-delay:3.6s}
+.cas-i:hover{animation-play-state:paused}
+@keyframes cashop{0%,16%,100%{transform:translateY(0) scale(1,1)}2%{transform:translateY(1px) scale(1.06,.92)}7%{transform:translateY(-7px) scale(.96,1.05)}11%{transform:translateY(0) scale(1.07,.9)}14%{transform:translateY(-2px) scale(.99,1.01)}}
+.cas-more{display:grid;place-items:center;height:var(--cas-s);min-width:var(--cas-s);margin-left:calc(var(--cas-s) * -.22);padding:0 6px;border-radius:999px;border:var(--cas-b) solid #fff;background:#F6F7FA;color:#5B6172;font:12px/1 "LINESeedKR",-apple-system,sans-serif}
+@media (prefers-reduced-motion:reduce){.cas-i{animation:none;transition:none}}
+</style>
+</helmet>
+<span class="cas" data-size="{{ size }}" role="img" aria-label="{{ label }}">
+  <span class="cas-i" style="--bg:#C7E6F8"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>
+  <span class="cas-i" style="--bg:#FCE7A1"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></span>
+  <span class="cas-i" style="--bg:#FCD3AE"><img src="/_blob/418f80ca24e9fbcf6d5a5c644dcf3c6a" alt=""></span>
+  <span class="cas-i" style="--bg:#C6E6CD"><img src="/_blob/c763bfcd8038a0bd271776bf4d3d5806" alt=""></span>
+</span>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"size":{"editor":"enum","options":["sm","md"],"default":"sm"},"label":{"editor":"text","default":"멤버 4명"},"$preview":{"width":240,"height":80}}'>
+class Component extends DCLogic {
+  renderVals() { return { size: this.props.size ?? 'sm', label: this.props.label ?? '멤버 4명' }; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>quiry 폼 응답 필터 고르기</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.ov{position:relative;width:1440px;height:900px;overflow:hidden}
+.fpop{--p:#0E7581;--ph:#0B5860;--ps:#E8F6F7;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--soft:#F6F7FA;--memo:#9A6400;--q:#344FE0;position:absolute;z-index:30;left:857px;top:178px;width:520px;display:grid;grid-template-columns:200px 1fr;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 18px 50px -12px rgba(11,16,32,.35);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo",sans-serif;font-size:14px;color:var(--ink);overflow:hidden;-webkit-font-smoothing:antialiased}
+.fpop *{box-sizing:border-box}
+.fl{display:flex;flex-direction:column;gap:2px;padding:8px;border-right:1px solid var(--line);background:#FBFBFC}
+.fl .h{padding:6px 10px 4px;font-size:12px;color:var(--sub)}
+.fi{display:flex;align-items:center;justify-content:space-between;gap:8px;height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.fi:hover{background:var(--soft)}
+.fi.on{background:var(--ps);color:var(--ph)}
+.fi .k{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#8A90A2}
+.fv{display:flex;flex-direction:column;padding:8px}
+.fv .srch{display:flex;align-items:center;gap:8px;height:34px;margin-bottom:6px;padding:0 10px;border:1px solid var(--line);border-radius:8px;color:var(--sub);font-size:13px}
+.fv .srch svg{width:14px;height:14px}
+.vi{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:8px;cursor:pointer}
+.vi:hover{background:var(--soft)}
+.vi input{width:16px;height:16px;margin:0;accent-color:var(--p)}
+.vi .t{flex:1}
+.vi .n{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.dot{width:7px;height:7px;border-radius:50%}
+.dot.memo{background:var(--memo)}.dot.q{background:var(--q)}.dot.sub{background:#B5BAC6}
+.ft{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding:10px 4px 2px;border-top:1px solid var(--line);font-size:12.5px;color:var(--sub)}
+.ft b{color:var(--ink);font-weight:400}
+.ft .clr{border:0;background:transparent;color:var(--ph);font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div class="ov">
+  <dc-import name="FormResponses" hint-size="1440px,900px"></dc-import>
+  <div class="fpop" role="dialog" aria-label="필터 더하기">
+    <div class="fl" role="tablist" aria-label="무엇으로 거를지"><button type="button" class="fi on" role="tab" aria-selected="true"><span>대화 상태</span></button><button type="button" class="fi" role="tab" aria-selected="false"><span>유입 경로</span><span class="k">utm</span></button><button type="button" class="fi" role="tab" aria-selected="false"><span>회사명</span><span class="k">company</span></button><button type="button" class="fi" role="tab" aria-selected="false"><span>quiry 고객</span></button><button type="button" class="fi" role="tab" aria-selected="false"><span>제출 날짜</span></button></div>
+    <div class="fv">
+      <span class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>값 찾기</span>
+      <label class="vi"><input type="checkbox" checked><span class="dot memo"></span><span class="t">답장 대기</span><span class="n num">8</span></label><label class="vi"><input type="checkbox"><span class="dot q"></span><span class="t">진행 중</span><span class="n num">23</span></label><label class="vi"><input type="checkbox"><span class="dot sub"></span><span class="t">끝남</span><span class="n num">97</span></label>
+      <div class="ft"><span>고른 값의 응답 <b class="num">8개</b></span><button type="button" class="clr">지우기</button></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
