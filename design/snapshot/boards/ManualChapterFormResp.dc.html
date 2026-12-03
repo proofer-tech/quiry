@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>매뉴얼 장 (/docs/form-responses)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+/* 매뉴얼(/docs, /en/docs). 정책 페이지(legal.css)와 같은 색과 글자 크기를 쓴다 */
+.mn :where(b,strong){font-weight:700}
+.mn{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--soft:#F6F7FA;
+  min-height:100vh;display:flex;flex-direction:column;background:#fff;color:var(--ink);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15.5px;line-height:1.75;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+.mn *{box-sizing:border-box}
+.mn :where(a){color:inherit;text-decoration:none}
+.mn :where(h1,h2,h3,p,ul,ol,table,pre){margin:0}
+.mn a:focus-visible,.mn summary:focus-visible{outline:2px solid var(--p);outline-offset:2px;border-radius:4px}
+.mn .wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 40px}
+.mn .top{border-bottom:1px solid var(--line)}
+.mn .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
+.mn .brand{display:flex;align-items:center;gap:14px;min-width:0}
+.mn .top .wm{height:26px;width:auto;display:block}
+.mn .brand .lbl{padding-left:14px;border-left:1px solid var(--line);font-size:15px;font-weight:700;white-space:nowrap}
+.mn .acts{display:flex;align-items:center;gap:20px}
+.mn .top .in{font-size:14px;color:var(--sub);white-space:nowrap}
+.mn .top .in:hover{color:var(--ink)}
+.mn .body{flex:1;display:grid;grid-template-columns:220px minmax(0,1fr);gap:64px;padding-top:48px;padding-bottom:120px}
+.mn .side{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow-y:auto;font-size:14px;line-height:1.5}
+.mn .side .menu{display:none}
+.mn .side .grp{margin-top:20px}
+.mn .side .grp p{padding:0 10px 6px;font-size:13px;color:var(--sub)}
+.mn .ni{display:block;padding:6px 10px;border-radius:8px;color:var(--sub)}
+.mn .ni:hover{background:var(--soft);color:var(--ink)}
+.mn .ni[aria-current]{background:var(--ps);color:var(--p)}
+.mn main{min-width:0;max-width:720px}
+.mn article h1{font-size:36px;line-height:1.25;font-weight:700;letter-spacing:-0.035em}
+.mn article h2{margin-top:48px;font-size:21px;line-height:1.4;font-weight:700;letter-spacing:-0.02em;scroll-margin-top:24px}
+.mn article h3{margin-top:28px;font-size:16.5px;line-height:1.5;font-weight:700;letter-spacing:-0.01em}
+.mn article :is(p,ul,ol,.tb,pre){margin-top:14px}
+.mn article h1+p{margin-top:20px}
+.mn article :is(h2,h3)+:is(p,ul,ol,.tb,pre){margin-top:10px}
+.mn article :is(ul,ol){padding-left:20px}
+.mn article li+li{margin-top:6px}
+.mn article ul ul{margin-top:6px}
+.mn .lead{font-size:16.5px}
+.mn article a{color:var(--p);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--p) 40%,transparent)}
+.mn article a:hover{text-decoration-color:currentColor}
+.mn code{padding:1px 6px;border-radius:6px;background:var(--soft);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.88em;word-break:break-all}
+.mn pre{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--soft);overflow-x:auto;line-height:1.6}
+.mn pre code{padding:0;background:none;font-size:13px;white-space:pre;word-break:normal}
+.mn .note{padding:14px 16px;border-radius:12px;background:var(--soft);font-size:14.5px;color:var(--sub)}
+.mn .tb{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.mn table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.6}
+.mn th,.mn td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.mn th{font-weight:700;font-size:13px;color:var(--sub);background:var(--soft);white-space:nowrap}
+.mn tr:last-child td{border-bottom:0}
+.mn td code{white-space:nowrap;word-break:normal}
+.mn .pager{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:64px}
+.mn .pager a{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;font-weight:700}
+.mn .pager a:hover{border-color:var(--p);color:var(--p)}
+.mn .pager a span{font-size:13px;font-weight:400;color:var(--sub)}
+.mn .pager .nx{text-align:right}
+.mn .ft{border-top:1px solid var(--line);padding:32px 0 40px;font-size:13.5px;color:var(--sub)}
+@media (max-width:960px){
+.mn .wrap{padding:0 20px}
+.mn .body{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:20px;padding-bottom:80px}
+.mn .side{position:static;max-height:none}
+.mn .side .full{display:none}
+.mn .side .menu{display:block;border:1px solid var(--line);border-radius:12px;padding:0 6px}
+.mn .side .menu[open]{padding-bottom:10px}
+.mn .side summary{display:flex;align-items:center;min-height:44px;padding:0 10px;font-weight:700;cursor:pointer}
+.mn .ni{padding:10px}
+.mn article h1{font-size:30px}
+.mn .acts{gap:14px}
+.mn table{font-size:13.5px}
+.mn th,.mn td{padding:10px 12px}
+}
+@media (max-width:480px){
+.mn .pager{grid-template-columns:minmax(0,1fr)}
+.mn .pager>span{display:none}
+.mn .pager .nx{text-align:left}
+}
+</style>
+</helmet>
+<div class="mn" lang="ko"><dc-import name="CmpDocsHeader"  hint-size="100%,68px"></dc-import><div class="wrap body"><dc-import name="CmpManualToc" current="formresp" hint-size="240px,760px"></dc-import><main><article><h1>응답과 받은 문의</h1><p class="lead">설문 응답 하나는 받은 문의의 새 대화 하나가 돼요. 응답은 form.quiry.me에서 표로 모아 보고, 답장은 quiry 콘솔 받은 문의에서 해요.</p><h2 id="s1">응답 표</h2><p>설문을 열고 <b>응답</b> 탭을 눌러요. 한 줄이 응답 하나이고, 질문마다 열이 하나씩 있어요. 열 이름 아래 작은 글씨가 질문의 키예요.</p><ul><li><b>quiry 고객</b>: 응답한 사람이 이어진 고객이에요. 이름에 마우스를 올리면 받은 문의와 같은 요약 카드가 뜨고, 누르면 고객 상세로 가요.</li><li>이메일 옆 초록 체크는 확인 코드로 확인한 이메일이에요.</li><li><b>대화</b>: 그 응답으로 시작한 대화의 상태예요. <b>대화 보기</b>를 누르면 받은 문의에서 열려요.</li></ul><h2 id="s2">찾고 거르기</h2><ul><li><b>응답 검색</b>은 모든 답변에서 찾아요.</li><li><b>필터</b>를 누르면 거를 기준을 더해요. 대화 상태, 질문, quiry 고객, 제출 날짜로 거를 수 있어요.</li><li>고르기 질문은 보기마다 응답 수를 보고 골라요. 글 질문은 '포함', '같음' 같은 조건과 값을 적어요.</li><li>제출 날짜는 오늘, 지난 7일 같은 빠른 선택이나 달력에서 시작일과 끝일을 눌러 정해요.</li><li>더한 필터는 표 위에 칩으로 남아요. 칩을 눌러 고치고, × 로 빼요.</li></ul><h2 id="s3">CSV 내려받기</h2><p><b>CSV 내려받기</b>는 지금 거른 결과 그대로 내려받아요. 버튼 옆 숫자가 내려받을 응답 수예요. 열 이름은 질문의 키예요.</p><h2 id="s4">받은 문의에서</h2><ul><li>설문으로 시작한 대화는 받은 문의 목록에 <b>설문</b>이 붙어요.</li><li>대화 첫 메시지는 설문 카드예요. 질문 4개까지 미리 보여 주고, 나머지는 <b>응답 전체 보기</b>로 form.quiry.me 응답에서 봐요.</li><li>답장은 일반 문의와 같아요. 답장 연락처 질문에 적은 연락처로 고객에게 알림이 가요.</li></ul><h2 id="s5">quiry 고객과 잇기</h2><p>응답한 사람이 누구인지 확인되면 원래 있던 quiry 고객에 이어 붙여요.</p><ul><li>로그인한 회원이 낸 응답: 사이트가 <code>Quiry.identify</code>로 알려 준 회원과 같은 고객이 돼요. 방법은 <a href="ManualChapter.dc.html">위젯 설치하기</a>의 로그인 사이트 연결에 있어요.</li><li>연락처 인증을 켠 설문: 인증한 이메일이 같은 고객에 이어 붙여요.</li><li>확인되지 않은 응답은 같은 이메일이어도 자동으로 합치지 않고 새 고객으로 둬요. 같은 사람이면 <a href="ManualChapter.dc.html">고객</a>에서 합쳐요.</li></ul><p class="note">응답을 보고 CSV로 내려받으려면 <b>응답 보기</b> 권한이 필요해요. 연락처 전체 보기 권한이 없으면 이메일과 전화 답이 가려져요. MCP로 응답을 읽는 방법은 <a href="ManualChapter.dc.html">API 토큰과 MCP</a>에 있어요.</p><p>다음은 <a href="ManualChapter.dc.html">멤버와 권한 그룹</a>이에요.</p></article><dc-import name="CmpManualPager" prev-text="사이트에 설문 띄우기" next-text="멤버와 권한 그룹" hint-size="100%,110px"></dc-import></main></div><dc-import name="CmpSiteFooter" maxw="{{ 1120 }}" pad="{{ 40 }}" hint-size="100%,200px"></dc-import></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -152,7 +152,9 @@ python3 design/snapshot/stamp.py --check
 | ManualChapterEn | 매뉴얼 장 영어 | 같은 컴포넌트, src/manual/install.en.md | /en/docs/:장 |
 | CompactManual | 매뉴얼 장 휴대폰(390). ManualChapter 를 불러오는 보드 | 같은 컴포넌트 | 같은 주소 |
 | ManualChapterMigrate | 매뉴얼 장 "채널톡에서 옮겨 오기"(시작하기 묶음, 위젯 설치하기 다음). 원고 정본은 워크스페이스 `매뉴얼/원고/from-channeltalk.*.md` | 같은 컴포넌트, src/manual/from-channeltalk.*.md(새로 만듦) | /docs/from-channeltalk |
-| ManualChapterForm | 매뉴얼 장 "사이트에 설문 띄우기"(quiry 폼 묶음). 설치 코드와 모듈, 설문 모듈 넣기, data-quiry-form, Quiry.form.open 옵션, AI에게 부탁하기, 잘 안 될 때. 다른 새 장(설문 만들기, 응답과 받은 문의)과 기존 장 보강은 메모 n-mcp | 같은 컴포넌트, src/manual/form-install.*.md | /docs/form-install (form.quiry.me/docs 가 여기로) |
+| ManualChapterForms | 매뉴얼 장 "설문 만들기"(quiry 폼 묶음 첫 장). 설문 목록과 기본 설문, 질문 종류, 키, 숨긴 질문, 답장 연락처, 설정, 공유, 보관과 지우기 | 같은 컴포넌트, src/manual/forms.*.md | /docs/forms |
+| ManualChapterForm | 매뉴얼 장 "사이트에 설문 띄우기". 설치 코드와 모듈, 설문 모듈 넣기, data-quiry-form, Quiry.form.open 옵션, AI에게 부탁하기, 잘 안 될 때. 기존 장 보강은 메모 n-mcp | 같은 컴포넌트, src/manual/form-install.*.md | /docs/form-install (form.quiry.me/docs 가 여기로) |
+| ManualChapterFormResp | 매뉴얼 장 "응답과 받은 문의". 응답 표, 찾고 거르기, CSV, 받은 문의의 설문 대화, quiry 고객과 잇기 | 같은 컴포넌트, src/manual/form-responses.*.md | /docs/form-responses |
 | ChannelTalkMigrate | 채널톡 이관 페이지(히어로, quiry 소개 네 항목, 프루퍼 사례 숫자와 날짜 흐름, 네 단계, 코드 대응표, 옮기는 범위 표, 자주 묻는 질문, 파란 띠 CTA). 랜딩과 같은 종이색, 동물 프로필, 파란 끈 | 새로 만듦 | /channeltalk |
 | CompactChannelTalk | 채널톡 이관 페이지 휴대폰(390). ChannelTalkMigrate 를 불러오는 보드 | 같은 페이지 | 같은 주소 |
 | WorkspacePick | 콘솔 워크스페이스 선택(둘 이상일 때) | src/app/console/page.tsx | /console |
