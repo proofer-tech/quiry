@@ -6,6 +6,7 @@ import { customerView, readAgentDisplay } from "../agent-display";
 import { agentSubject, siteSettings } from "../site-view";
 import { pushReply } from "../customer-push";
 import { createLinkToken } from "../linkkey";
+import { formBaseUrl } from "../base-url";
 import { t, tn } from "../i18n";
 import { customerLocale } from "../locale";
 import {
@@ -44,17 +45,23 @@ type Conv = {
   contact_unread_count: number; contact_last_read_at: string | null; created_at: string;
 };
 
-// key 는 7일 열쇠(linkkey.ts). 다른 기기에서도 확인 코드 없이 그 대화를 열게 한다. 메일과 문자 링크가 같은 주소를 쓴다
-export function openLink(pageUrl: string | null, fallbackOrigin: string | null, convId: string, key?: string) {
-  const base = pageUrl || fallbackOrigin || BASE_URL();
+// key 는 7일 열쇠(linkkey.ts). 다른 기기에서도 확인 코드 없이 그 대화를 열게 한다. 메일과 문자 링크가 같은 주소를 쓴다. 해시(#v=)는 싣지 않는다
+// 설치 코드가 확인된 사이트(installed)의 page_url 이면 그 페이지에서 위젯을 연다(런처를 숨겨도 w.js 가 quiry_open 을 처리한다).
+// 그 밖(page_url 없음, form 호스트, 설치 미확인)은 고객용 대화 화면 quiry.me/c/<사이트>/<대화> 로 보낸다
+export function openLink(o: { pageUrl: string | null; installed: boolean; fallbackOrigin?: string | null; slug?: string | null; convId: string; key?: string }) {
+  const { pageUrl, installed, convId, key } = o;
+  const onForm = (() => { try { return !!pageUrl && new URL(pageUrl).host === new URL(formBaseUrl()).host; } catch { return false; } })();
+  const site = installed && !onForm ? pageUrl || o.fallbackOrigin || null : null;
+  const withKey = (u: URL) => { if (key) u.searchParams.set("quiry_key", key); u.hash = ""; return u.toString(); };
   try {
-    const u = new URL(base);
-    u.searchParams.set("quiry_open", convId);
-    if (key) u.searchParams.set("quiry_key", key);
-    return u.toString();
-  } catch {
-    return `${BASE_URL()}/?quiry_open=${convId}${key ? `&quiry_key=${key}` : ""}`;
-  }
+    if (site) {
+      const u = new URL(site);
+      u.searchParams.set("quiry_open", convId);
+      return withKey(u);
+    }
+    if (o.slug) return withKey(new URL(`${BASE_URL()}/c/${encodeURIComponent(o.slug)}/${convId}`));
+  } catch { /* 아래 홈 대체 */ }
+  return `${BASE_URL()}/?quiry_open=${convId}${key ? `&quiry_key=${key}` : ""}`;
 }
 
 export async function runContactJob(job: Record<string, unknown>, deps: Deps = defaultDeps) {
@@ -131,11 +138,7 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
     return { result: "no_target" as const };
   }
 
-  let fallback: string | null = null;
-  if (!conv.page_url && conv.widget_id) {
-    const w = must(await db().from("widgets").select("allowed_origins").eq("id", conv.widget_id).maybeSingle()) as { allowed_origins: string[] } | null;
-    fallback = w?.allowed_origins?.[0] ?? null;
-  }
+  const w = conv.widget_id ? must(await db().from("widgets").select("allowed_origins,core_seen_at,page_slug").eq("id", conv.widget_id).maybeSingle()) as { allowed_origins: string[]; core_seen_at: string | null; page_slug: string | null } | null : null;
   // 열쇠는 알림 받는 첫 식별자(이메일 우선)에 묶는다. 그 식별자가 지워지면 열쇠도 무효
   const keyId = ids.find((i) => i.kind === "email") ?? ids[0];
   const key = keyId ? await createLinkToken({ ws: ws.id, conv: convId, contact: conv.contact_id, kind: keyId.kind, value: keyId.value }) : undefined;
@@ -164,7 +167,7 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
     recipient_account_id: null, recipient_contact_id: conv.contact_id,
     payload: {
       batch_key: st.pending_since, workspace_name: brandName, hide_brand: ws.plan === "partner", title: tn(L, "notify.contact.title", msgs.length, { workspace: brandName }), locale: L,
-      lines: msgs.map((m) => m.body.slice(0, 1000)), url: openLink(conv.page_url, fallback, convId, key), message_count: msgs.length, mail: { ...mail, logo: brandLogo }, mail_from_name: site?.mail_from_name ?? null, mail_reply_to: site?.mail_reply_to ?? null, replies,
+      lines: msgs.map((m) => m.body.slice(0, 1000)), url: openLink({ pageUrl: conv.page_url, installed: !!w?.core_seen_at, fallbackOrigin: w?.allowed_origins?.[0] ?? null, slug: w?.page_slug, convId, key }), message_count: msgs.length, mail: { ...mail, logo: brandLogo }, mail_from_name: site?.mail_from_name ?? null, mail_reply_to: site?.mail_reply_to ?? null, replies,
     },
   });
   const deliveries = created ? await deliver(row, plans, deps) : [];

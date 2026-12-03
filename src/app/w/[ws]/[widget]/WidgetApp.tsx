@@ -31,7 +31,7 @@ type Op = { id: string; ai?: boolean; name: string | null; avatar_url: string | 
 type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" } | { name: "gone" };
 type Props = { ws: string; hideBrand?: boolean; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null; faq: Faq; intro?: { title: string; body: string } | null;
   // 고객 앱(/c/:site): 위젯 화면을 iframe 없이 전체 화면으로 쓴다. 닫기 버튼이 없고 뒤로만 있다. conv 가 있으면 그 대화를 바로 연다
-  app?: { slug: string; conv?: string }; pageSlug?: string | null;
+  app?: { slug: string; conv?: string; key?: string }; pageSlug?: string | null;
   // 고객 앱 하단 탭(서버 컴포넌트 AppNav). 홈과 목록 화면 아래에 붙는다
   nav?: ReactNode };
 
@@ -354,7 +354,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
   openConvRef.current = (id: string, key?: string) => { if (tokenRef.current) openLinked(id, key); else pendingOpen.current = { id, key }; };
   useEffect(() => { if (ready && pendingOpen.current) { const p = pendingOpen.current; pendingOpen.current = null; openLinked(p.id, p.key); } });
   // 고객 앱: 주소의 대화를 바로 열고, 화면이 바뀌면 주소를 맞춘다(뒤로 가기 없이 replace)
-  useEffect(() => { if (app?.conv && !pendingOpen.current) pendingOpen.current = { id: app.conv }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (app?.conv && !pendingOpen.current) pendingOpen.current = { id: app.conv, key: app.key }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (app && ready) history.replaceState(null, "", view.name === "conv" && view.id ? `/c/${app.slug}/${view.id}` : `/c/${app.slug}`); }, [app, ready, view]);
   const close = () => {
     if (preview) return;

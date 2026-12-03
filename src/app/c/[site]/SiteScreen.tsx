@@ -17,7 +17,7 @@ import "../../w/[ws]/[widget]/widget.css";
 
 // /c/:site 와 /c/:site/:conversation 의 공통 본체. 로그인 없이 열리고, 위젯과 같은 방문자 흐름(익명 세션)이다.
 // 예전 주소(별칭)면 새 주소로 넘긴다.
-export default async function SiteScreen({ site, conversation }: { site: string; conversation?: string }) {
+export default async function SiteScreen({ site, conversation, linkKey }: { site: string; conversation?: string; linkKey?: string }) {
   const found = await siteByPageSlug(site.toLowerCase());
   if (!found) notFound();
   if ("redirect" in found) redirect(`/c/${found.redirect}${conversation ? `/${conversation}` : ""}`);
@@ -40,7 +40,7 @@ export default async function SiteScreen({ site, conversation }: { site: string;
         locale={locale} auto={widgetSetting(settings) === "auto"}
         businessHours={(settings as { businessHours?: BusinessHours }).businessHours ?? null}
         nav={<AppNav L={L} cur="services" unread={unread} />}
-        app={{ slug: found.slug, conv: conversation && /^[0-9a-f-]{36}$/.test(conversation) ? conversation : undefined }}
+        app={{ slug: found.slug, conv: conversation && /^[0-9a-f-]{36}$/.test(conversation) ? conversation : undefined, key: typeof linkKey === "string" ? linkKey : undefined }}
       />
       <HandoffExchange />
       <InstallSheet locale={locale} />
