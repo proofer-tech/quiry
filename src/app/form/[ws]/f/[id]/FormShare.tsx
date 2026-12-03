@@ -5,7 +5,7 @@ import { consoleApi } from "@/components/console/api";
 import AvatarStack, { type AvatarStackItem } from "@/components/AvatarStack";
 import { t, type Locale } from "@/lib/i18n";
 
-export type Install = { core: boolean; form: boolean };
+export type Install = { domain: string; core: string | null; form: string | null };
 export type Access = "anyone" | "verified" | "members" | "private";
 const ACC: Access[] = ["anyone", "verified", "members", "private"];
 const MODES = ["modal", "layer", "page"] as const;
@@ -98,17 +98,21 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
         </div>
         <div className="qsh-blk">
           <div className="qsh-codeh"><h3>{T("form.share.embed")}</h3><button type="button" className="qsh-btn ghost xs" onClick={() => copy(code)}><Ic n="copy" />{T("form.share.copyCode")}</button></div>
+          <div className="qsh-inst" role="list" aria-label={T("form.share.inst.label", { domain: install.domain })}>
+            {([["core", install.core], ["form", install.form]] as const).map(([k, at]) => (
+              <div key={k} role="listitem" className="qsh-ir">
+                <span className={`qsh-st ${at ? "ok" : "no"}`} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">{at ? <path d="M20 6 9 17l-5-5" /> : <path d="M12 7v6M12 17h.01" />}</svg></span>
+                <span className="qsh-t"><b>{T(`form.share.inst.${k}`)}</b><small>{at ? T("form.share.inst.on", { domain: install.domain, at }) : T(`form.share.inst.off.${k}`)}</small></span>
+                {k === "form" && <a className="qsh-link" href="https://quiry.me/docs/form-install" target="_blank" rel="noopener">{T("form.share.inst.guide")}</a>}
+              </div>
+            ))}
+          </div>
           <div className="qsh-modes" role="radiogroup" aria-label={T("form.share.mode")}>
             {MODES.map((m) => (
               <label key={m} className="qsh-md"><input type="radio" name="fmode" checked={mode === m} onChange={() => setMode(m)} />
                 <span className={`qsh-th ${m[0]}`} aria-hidden="true"><i />{m === "page" && <em>form.quiry.me</em>}</span>
                 <b>{T(`form.share.m.${m}`)}</b><small>{T(`form.share.m.${m}Help`)}</small></label>
             ))}
-          </div>
-          <div className="qsh-inst" role="list">
-            <span role="listitem" className={install.core ? "ok" : ""}><Ic n="check" />{T("form.share.inst.core")}<small>{T(install.core ? "form.share.inst.on" : "form.share.inst.off")}</small></span>
-            <span role="listitem" className={install.form ? "ok" : ""}><Ic n="check" />{T("form.share.inst.form")}<small>{T(install.form ? "form.share.inst.on" : "form.share.inst.off")}</small></span>
-            <a className="qsh-link" href="https://quiry.me/docs/form-install" target="_blank" rel="noopener">{T("form.share.inst.guide")}</a>
           </div>
           <code className="qsh-code">{code}</code>
           <span className="qsh-muted">{T("form.share.embedHelp")}</span>

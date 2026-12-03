@@ -1,6 +1,7 @@
 import "server-only";
 import { db, must } from "./db";
 import type { ConsoleCtx } from "./console-auth";
+import { formSites, whenKo } from "./forms-data";
 
 const NAME = /^[a-z][a-z0-9_-]{0,31}$/;
 
@@ -28,8 +29,20 @@ export async function siteInstallStatus(ctx: ConsoleCtx, siteId: string) {
   return { core: { seen_at: w.core_seen_at }, modules: m.map((x) => ({ name: x.name, seen_at: x.seen_at })) };
 }
 
-// 설문 화면용 요약: 코어를 본 적이 있는지, 설문 모듈(form)을 본 적이 있는지. 사이트를 못 찾으면 둘 다 false
+// 설문 화면용 요약: 코어와 설문 모듈(form)을 마지막으로 본 때(없으면 null)와 사이트 도메인. 때는 한국 시각 기준 문구로 만든다
 export async function formInstall(ctx: ConsoleCtx, siteId: string) {
   const st = await siteInstallStatus(ctx, siteId);
-  return { core: !!st?.core.seen_at, form: !!st?.modules.some((m) => m.name === "form") };
+  const site = (await formSites(ctx)).find((s) => s.id === siteId);
+  const at = (iso?: string | null) => (iso ? (ctx.locale === "en" ? whenEn(iso) : whenKo(iso, new Date(), true)) : null);
+  return { domain: site?.domain ?? site?.name ?? "", core: at(st?.core.seen_at), form: at(st?.modules.find((m) => m.name === "form")?.seen_at) };
+}
+
+function whenEn(iso: string) {
+  const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", ...o });
+  const same = (a: Date, b: Date) => f({ dateStyle: "short" }).format(a) === f({ dateStyle: "short" }).format(b);
+  const d = new Date(iso), n = new Date();
+  const time = f({ hour: "numeric", minute: "2-digit" }).format(d);
+  if (same(d, n)) return `today ${time}`;
+  if (same(d, new Date(n.getTime() - 86_400_000))) return `yesterday ${time}`;
+  return f({ month: "short", day: "numeric" }).format(d);
 }

@@ -295,9 +295,11 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 @keyframes qshFade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .qsh-md .qsh-th i, .qsh-md .qsh-th em, .qsh-md .qsh-th.p::after { animation: none !important; } }
 .qsh-code { display: block; margin: 0; padding: 12px 14px; white-space: pre-wrap; word-break: break-all; background: var(--q-surface-soft); border: var(--q-line-w) solid var(--q-line); border-radius: 8px; line-height: 1.6; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; }
-.qsh-inst { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 12.5px; color: var(--q-ink-sub); }
-.qsh-inst span { display: inline-flex; align-items: center; gap: 4px; } .qsh-inst svg { width: 14px; height: 14px; opacity: .35; }
-.qsh-inst .ok { color: var(--q-ink); } .qsh-inst .ok svg { opacity: 1; color: var(--q-primary); } .qsh-inst small { color: var(--q-ink-sub); font-size: inherit; } .qsh-inst .qsh-link { margin-left: auto; }
+.qsh-inst { display: flex; flex-direction: column; border: 1px solid var(--q-line); border-radius: 10px; }
+.qsh-ir { display: flex; align-items: center; gap: 10px; padding: 10px 12px; } .qsh-ir + .qsh-ir { border-top: 1px solid var(--q-line); }
+.qsh-st { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%; } .qsh-st svg { width: 13px; height: 13px; }
+.qsh-st.ok { background: var(--q-success-soft); color: var(--q-success); } .qsh-st.no { background: var(--q-memo-soft); color: var(--q-memo); }
+.qsh-inst .qsh-t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .qsh-inst b { font-size: 13.5px; font-weight: 400; } .qsh-inst small { font-size: 12px; color: var(--q-ink-sub); }
 .qsh-muted { font-size: 12.5px; color: var(--q-ink-sub); }
 .qsh-df { display: flex; align-items: center; gap: 8px; padding-top: 4px; }
 .qsh-note { margin-left: auto; font-size: 12.5px; color: var(--q-ink-sub); } .qsh-note + .qsh-btn { margin-left: 8px; }
