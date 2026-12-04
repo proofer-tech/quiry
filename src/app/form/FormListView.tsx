@@ -16,6 +16,7 @@ import ImportButton from "./ImportButton";
 import NewButton from "./NewButton";
 import PerPage from "./PerPage";
 import RowMenu from "./RowMenu";
+import SiteIcon from "@/components/console/SiteIcon";
 import "@/styles/q-base.css";
 import "./form-list.css";
 
@@ -59,7 +60,7 @@ export default async function FormListView({ params, searchParams, kind }: { par
     <div className="qf-shell">
       <header className="qf-top">
         <Popover className="qf-sitepick-wrap" summary={<summary className="qf-sitepick" aria-label={`사이트 고르기, 지금 ${site.name}`} aria-haspopup="menu">
-          <span className="qf-fav" aria-hidden="true">{site.name.slice(0, 1).toLowerCase()}</span><span>{site.name}</span>{site.domain && <small>{site.domain}</small>}<Icon name="down" /></summary>}>
+          <SiteIcon src={site.icon} name={site.name} /><span>{site.name}</span>{site.domain && <small>{site.domain}</small>}<Icon name="down" /></summary>}>
           <div className="qf-menu qf-sites" role="menu">{sites.map((s) => <Link key={s.id} className="qf-menu-item" role="menuitem" href={`${base}/${s.key}`}>{s.name}{s.domain && <small>{s.domain}</small>}</Link>)}</div>
         </Popover>
         <InstallChip href={`${base}/${site.key}/install`} ok={!!inst.core && !!inst.form} />

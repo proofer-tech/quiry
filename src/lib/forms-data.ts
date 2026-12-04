@@ -3,6 +3,7 @@ import { db, must, rpc } from "./db";
 import { contactFields } from "./contact-fields";
 import type { ConsoleCtx } from "./console-auth";
 import { accountSiteIds } from "./site-scope";
+import { siteIconOf } from "./console-data";
 import { isFormOpen } from "./form-submit";
 
 // quiry 폼 목록 화면 데이터. 설문은 사이트(widgets)에 속하고, 기본 설문(위젯 연락처 받기)은 DB 에 없이 위젯 설정에서 만든다.
@@ -11,7 +12,7 @@ import { isFormOpen } from "./form-submit";
 export const FREE_FORM_LIMIT = 1;
 const READ_KEYS = ["form.read", "form.manage"]; // 설문 목록을 볼 수 있는 키(form.manage 는 목록 보기를 포함한다)
 
-export type FormSite = { id: string; key: string; name: string; domain: string | null; contact_required: unknown; notify_contact: unknown };
+export type FormSite = { id: string; key: string; name: string; domain: string | null; icon: string | null; contact_required: unknown; notify_contact: unknown };
 export type FormItem = {
   id: string; title: string; status: "open" | "closed" | "locked" | "archived"; created_at: string;
   archived_at: string | null; archived_by_name: string | null; done_message: string; n: number; last_at: string | null; questions: number; first_label: string | null;
@@ -21,9 +22,9 @@ export type FormItem = {
 export async function formSites(ctx: ConsoleCtx): Promise<FormSite[]> {
   const ids = await accountSiteIds(ctx, READ_KEYS);
   if (!ids.length) return [];
-  const rows = must(await db().from("widgets").select("id,key,name,display_name,favicon_origin,allowed_origins,contact_required,notify_contact").eq("workspace_id", ctx.workspace.id).in("id", ids).order("created_at")) as
-    { id: string; key: string; name: string | null; display_name: string | null; favicon_origin: string | null; allowed_origins: string[] | null; contact_required: unknown; notify_contact: unknown }[];
-  return rows.map((w) => ({ id: w.id, key: w.key, name: w.display_name || w.name || w.key, domain: hostOf(w.favicon_origin ?? w.allowed_origins?.[0] ?? null), contact_required: w.contact_required, notify_contact: w.notify_contact }));
+  const rows = must(await db().from("widgets").select("id,key,name,display_name,favicon,favicon_url,favicon_origin,allowed_origins,contact_required,notify_contact").eq("workspace_id", ctx.workspace.id).in("id", ids).order("created_at")) as
+    { id: string; key: string; name: string | null; display_name: string | null; favicon: string | null; favicon_url: string | null; favicon_origin: string | null; allowed_origins: string[] | null; contact_required: unknown; notify_contact: unknown }[];
+  return rows.map((w) => ({ id: w.id, key: w.key, name: w.display_name || w.name || w.key, domain: hostOf(w.favicon_origin ?? w.allowed_origins?.[0] ?? null), icon: siteIconOf(w), contact_required: w.contact_required, notify_contact: w.notify_contact }));
 }
 function hostOf(u: string | null) { try { return u ? new URL(u).host : null; } catch { return u; } }
 
