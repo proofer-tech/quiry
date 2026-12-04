@@ -4,7 +4,7 @@ import { Forbidden, assertCanSite, type ConsoleCtx } from "./console-auth";
 import { contactScope, identitiesOf, isLocked, labelOf } from "./console-data";
 import { csvCell } from "./import-csv";
 import { maskIdentity } from "./identity";
-import { REPLIES, STATES, kstDay, matches, parseFilter, show, type FFilter } from "./forms-filter";
+import { REPLIES, STATES, kstDay, matches, parseFilter, replyOf, show, type FFilter } from "./forms-filter";
 
 export type RespRow = { id: string; answers: Record<string, unknown> | null; submitted_at: string; conversation_id: string | null; contact_id: string | null; contact_verified: boolean };
 export type Q = { key: string; kind: string };
@@ -18,7 +18,7 @@ export function maskAnswers(answers: Record<string, unknown> | null, qs: Q[], pi
 }
 
 const stateCode = (c: { status: string; last_message_sender: string | null } | undefined) => (!c ? "" : c.status);
-const replyCode = (c: { last_message_sender: string | null } | undefined) => (!c ? "" : c.last_message_sender === "contact" ? "need" : "done");
+const replyCode = (c: { status: string; last_message_sender: string | null } | undefined) => replyOf(c);
 
 // 응답 표(page.tsx)와 CSV 라우트와 같은 판정: 같은 parseFilter, matches, q 검색. 가린 답으로 거르므로 가려진 값으로는 찾아지지 않는다.
 // ponytail: 전체를 500건씩 읽어 메모리에서 거른다(응답 표와 같다). 수만 건이면 DB 쪽 거르기로 바꾼다

@@ -6,6 +6,8 @@ export type FFilter = { st: string[]; rp: "" | "need" | "done"; cu: "" | "linked
 
 export const STATES = [["open", "진행 중"], ["snoozed", "보류"], ["closed", "종료"]] as const;
 export const REPLIES = [["need", "답장 필요"], ["done", "답장함"]] as const;
+// 답장 필요는 받은 문의와 같게 끝나지 않은 대화에서만 센다. 종료한 대화는 마지막이 고객 메시지여도 답장 필요가 아니다
+export const replyOf = (c: { status: string; last_message_sender: string | null } | null | undefined) => (!c || c.status === "closed" ? "" : c.last_message_sender === "contact" ? "need" : "done");
 export const TEXT_OPS: [TextOp, string][] = [["inc", "포함"], ["eq", "같음"], ["ninc", "포함 안 함"], ["empty", "비어 있음"], ["nempty", "비어 있지 않음"]];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
