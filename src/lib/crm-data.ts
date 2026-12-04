@@ -1,4 +1,5 @@
 import "server-only";
+import { firstReplyGap, isAgentReply } from "@/lib/reply-rules";
 import { INTL_LOCALE, t as tr, tn, type Locale } from "./i18n";
 import { db, must } from "./db";
 import type { ConsoleCtx } from "./console-auth";
@@ -212,7 +213,7 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
   // 문의 카드: 제목은 고객의 첫 메시지
   const cards: ConvCard[] = convs.map((c) => {
     const ms = msgs.filter((m) => m.conversation_id === c.id && m.kind === "message");
-    const first = ms.find((m) => m.sender_type === "contact") ?? ms[0];
+    const first = ms.find((m) => m.sender_type === "contact") ?? ms.find(isAgentReply);
     return {
       id: c.id, status: c.status, title: (first?.body ?? c.last_message_preview ?? "").split("\n")[0].slice(0, 80) || tr(L, "console.common.noContent"),
       preview: c.last_message_preview, previewMine: c.last_message_sender === "operator", site: c.widget_id ? siteOf.get(c.widget_id) ?? null : null,
@@ -227,9 +228,8 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
   const gaps: number[] = [];
   for (const id of convIds) {
     const ms = msgs.filter((m) => m.conversation_id === id && m.kind === "message");
-    const c0 = ms.find((m) => m.sender_type === "contact");
-    const o0 = c0 && ms.find((m) => m.sender_type === "operator" && m.created_at > c0.created_at);
-    if (c0 && o0) gaps.push(Date.parse(o0.created_at) - Date.parse(c0.created_at));
+    const g = firstReplyGap(ms);
+    if (g !== null) gaps.push(g);
   }
   // 알림 1건(같은 답장으로 나간 것)을 한 항목으로 묶고, 보낸 수단을 나열한다
   const KIND_KEY: Record<string, string> = { email: "email", sms: "sms", web_push: "webPush", webhook: "webhook" };
@@ -246,7 +246,7 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
     act.push({ at: c.created_at, kind: "start", text: site ? tr(L, "console.contactDetail.activity.startedOn", { site }) : tr(L, "console.contactDetail.activity.started"), sub: pathOf(c.page_url) ?? undefined, who: "contact", siteId: c.widget_id });
   }
   for (const id of convIds) {
-    const o0 = msgs.find((m) => m.conversation_id === id && m.sender_type === "operator" && m.kind === "message");
+    const o0 = msgs.find((m) => m.conversation_id === id && isAgentReply(m) && m.kind === "message");
     if (o0) act.push({ at: o0.created_at, kind: "reply", text: tr(L, "console.contactDetail.activity.firstReply", { name: nameOf(o0.sender_account_id) ?? memberName }), who: o0.sender_account_id ?? "auto", siteId: siteByConv.get(id) ?? null });
   }
   for (const s of sent) act.push({ at: s.at, kind: "notice", text: tr(L, "console.contactDetail.activity.replyNotice", { kinds: s.kinds.map((k) => tr(L, `console.conversation.noticeKind.${KIND_KEY[k] ?? "email"}`)).join(", ") }), who: "auto", siteId: siteByConv.get(s.conversation_id) ?? null });
