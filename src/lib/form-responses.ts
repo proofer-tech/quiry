@@ -4,7 +4,7 @@ import { Forbidden, assertCanSite, type ConsoleCtx } from "./console-auth";
 import { contactScope, identitiesOf, isLocked, labelOf } from "./console-data";
 import { csvCell } from "./import-csv";
 import { maskIdentity } from "./identity";
-import { REPLIES, STATES, kstDay, matches, parseFilter, show, type FFilter } from "./forms-filter";
+import { REPLY_LABELS, replyOf, STATES, kstDay, matches, parseFilter, show, type FFilter } from "./forms-filter";
 
 export type RespRow = { id: string; answers: Record<string, unknown> | null; submitted_at: string; conversation_id: string | null; contact_id: string | null; contact_verified: boolean };
 export type Q = { key: string; kind: string };
@@ -18,7 +18,6 @@ export function maskAnswers(answers: Record<string, unknown> | null, qs: Q[], pi
 }
 
 const stateCode = (c: { status: string; last_message_sender: string | null } | undefined) => (!c ? "" : c.status);
-const replyCode = (c: { last_message_sender: string | null } | undefined) => (!c ? "" : c.last_message_sender === "contact" ? "need" : "done");
 
 // 응답 표(page.tsx)와 CSV 라우트와 같은 판정: 같은 parseFilter, matches, q 검색. 가린 답으로 거르므로 가려진 값으로는 찾아지지 않는다.
 // ponytail: 전체를 500건씩 읽어 메모리에서 거른다(응답 표와 같다). 수만 건이면 DB 쪽 거르기로 바꾼다
@@ -34,7 +33,7 @@ export async function filteredResponses(ctx: ConsoleCtx, formId: string, flt: FF
   const cids = [...new Set(all.flatMap((r) => (r.conversation_id ? [r.conversation_id] : [])))];
   const conv = new Map<string, { status: string; last_message_sender: string | null }>();
   for (let i = 0; i < cids.length; i += 200) for (const c of must(await db().from("conversations").select("id,status,last_message_sender").eq("workspace_id", wsId).in("id", cids.slice(i, i + 200))) as { id: string; status: string; last_message_sender: string | null }[]) conv.set(c.id, c);
-  const rows = shape(all.map((r) => ({ ...r, state: stateCode(r.conversation_id ? conv.get(r.conversation_id) : undefined), reply: replyCode(r.conversation_id ? conv.get(r.conversation_id) : undefined) })), qs, flt, q, pii);
+  const rows = shape(all.map((r) => ({ ...r, state: stateCode(r.conversation_id ? conv.get(r.conversation_id) : undefined), reply: replyOf(r.conversation_id ? conv.get(r.conversation_id) : undefined) })), qs, flt, q, pii);
   return { qs, total_all: all.length, rows };
 }
 
@@ -77,7 +76,7 @@ const submitted = (iso: string) => `${kstDay(iso)} ${new Date(new Date(iso).getT
 export function csvOf(qs: Q[], rows: (RespRow & { state: string; reply: string })[], names: Map<string, string>) {
   const line = (cells: unknown[]) => cells.map(csvCell).join(",") + "\r\n";
   return "﻿" + line([...qs.map((k) => k.key), "제출 시각", "대화 상태", "답장", "quiry 고객"])
-    + rows.map((r) => line([...qs.map((k) => show(r.answers?.[k.key])), submitted(r.submitted_at), STATES.find(([s]) => s === r.state)?.[1] ?? "", REPLIES.find(([s]) => s === r.reply)?.[1] ?? "", (r.contact_id && r.contact_verified && names.get(r.contact_id)) || ""])).join("");
+    + rows.map((r) => line([...qs.map((k) => show(r.answers?.[k.key])), submitted(r.submitted_at), STATES.find(([s]) => s === r.state)?.[1] ?? "", REPLY_LABELS.find(([s]) => s === r.reply)?.[1] ?? "", (r.contact_id && r.contact_verified && names.get(r.contact_id)) || ""])).join("");
 }
 
 // 가져온 응답에서 대화 열기(콘솔 op form-response-open). 응답을 볼 수 있고 그 사이트에서 답장할 수 있으며 고객이 범위 안이고 잠기지 않았을 때만 연다.

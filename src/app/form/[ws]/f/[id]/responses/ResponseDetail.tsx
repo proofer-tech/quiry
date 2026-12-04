@@ -12,7 +12,7 @@ import { OpenConv } from "./ImportFlow";
 // 고른 응답은 주소의 ?r= 에 남긴다(history.replaceState). 쪽 끝에서 J/K 를 누르면 prevHref/nextHref 로 쪽을 넘긴다.
 // ponytail: 패널 내용은 지금 쪽 응답만 서버가 보낸다. 다른 쪽의 응답으로는 쪽을 넘겨 가며 이동한다
 export type Item = {
-  id: string; name: string; company: string; when: string; full: string; reply: string;
+  id: string; name: string; company: string; when: string; full: string; reply: string; replyCode: string;
   contact: { id: string; avatar: { avatar_animal: string | null; avatar_color: string | null } } | null;
   answers: { key: string; label: string; hidden: boolean; value: string; okMail: boolean }[];
   imported: string | null; conv: string | null; openable: boolean;
@@ -112,7 +112,7 @@ export default function ResponseDetail({ ws, items, offset, total, selected, pre
         <div className="who">
           {it.contact ? <Avatar who={it.contact.avatar} label={it.name} size="lg" /> : <span className="q-av lg" aria-hidden="true">{(it.name.trim()[0] ?? "?").toUpperCase()}</span>}
           <div><b>{it.name}</b><span className="rd-sub">{it.company ? `${it.company} · ` : ""}{it.when} 제출</span></div>
-          {it.reply && <span className="rd-end"><span className="qe-chip memo dot">{it.reply}</span></span>}
+          {it.reply && <span className="rd-end"><span className={`qe-chip dot ${it.replyCode === "end" ? "end" : it.replyCode === "done" ? "ok" : "memo"}`}>{it.reply}</span></span>}
         </div>
         <dl className="ans">{vis.map(dl)}</dl>
         {hid.length > 0 && <><p className="sub-h">숨긴 질문</p><dl className="ans">{hid.map(dl)}</dl></>}

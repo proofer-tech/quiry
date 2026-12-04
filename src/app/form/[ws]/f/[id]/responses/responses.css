@@ -19,6 +19,10 @@
 .qr-tb .dim { color: var(--q-ink-sub); }
 .qr-tb .st { display: inline-flex; align-items: center; gap: 5px; margin-right: 8px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
 .qr-tb .st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--q-memo, #9A6400); }
+.qr-tb .st.done::before { background: var(--q-success); }
+.qr-tb .st.end::before { background: #C2C6D0; }
+.qe-chip.end { background: #F1F2F5; color: var(--q-ink-sub); }
+.qe-chip.end::before { background: #C2C6D0; }
 .qr-tb .go { display: inline-flex; align-items: center; gap: 3px; color: var(--q-primary); }
 .qr-tb .go svg { width: 13px; height: 13px; }
 .qr-tb .go:hover { text-decoration: underline; text-underline-offset: 3px; }

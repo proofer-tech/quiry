@@ -19,7 +19,7 @@ import { memberAvatars } from "@/lib/avatar";
 import type { Access } from "../FormShare";
 import { formInstall } from "@/lib/install-status";
 import type { AvatarStackItem } from "@/components/AvatarStack";
-import { REPLIES, filterParams, kstDay, matches, parseFilter, show, type FRow } from "@/lib/forms-filter";
+import { REPLY_LABELS, replyOf, filterParams, kstDay, matches, parseFilter, show, type FRow } from "@/lib/forms-filter";
 import "@/styles/q-base.css";
 import "../../../../form-list.css";
 import "../../../../form.css";
@@ -30,6 +30,7 @@ export const dynamic = "force-dynamic";
 type Row = { id: string; answers: Record<string, unknown>; submitted_at: string; conversation_id: string | null; import_id: string | null; contact_id: string | null; contact_verified: boolean };
 
 // 설문 응답 표(시안 FormResponses, FormResponsesFilter). 거른 조건은 주소에 남고 CSV 가 같은 파서를 쓴다.
+const REPLY_TIP: Record<string, string> = { end: "종료한 대화. 마지막이 고객 메시지여도 답장 필요로 세지 않아요", done: "마지막 메시지가 운영자 답장" };
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { ws, id } = await params;
   const sp = await searchParams;
@@ -56,8 +57,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const conv = new Map<string, { status: string; last_message_sender: string | null }>();
   for (let i = 0; i < convIds.length; i += 200) for (const c of must(await db().from("conversations").select("id,status,last_message_sender").eq("workspace_id", ctx.workspace.id).in("id", convIds.slice(i, i + 200))) as { id: string; status: string; last_message_sender: string | null }[]) conv.set(c.id, c);
   const stateCode = (cid: string | null) => { const c = cid ? conv.get(cid) : null; return !c ? "" : c.status; };
-  const replyCode = (cid: string | null) => { const c = cid ? conv.get(cid) : null; return !c ? "" : c.last_message_sender === "contact" ? "need" : "done"; };
-  const stateOf = (cid: string | null) => REPLIES.find(([c]) => c === replyCode(cid))?.[1] ?? "";
+  const replyCode = (cid: string | null) => replyOf(cid ? conv.get(cid) : null);
+  const stateOf = (cid: string | null) => { const code = replyCode(cid); return { code, label: REPLY_LABELS.find(([c]) => c === code)?.[1] ?? "" }; };
   const frows: FRow[] = all.map((r) => ({ answers: r.answers ?? {}, submitted_at: r.submitted_at, state: stateCode(r.conversation_id), reply: replyCode(r.conversation_id), linked: !!r.contact_id && r.contact_verified }));
   const flt = parseFilter({ all: (k) => (Array.isArray(sp[k]) ? (sp[k] as string[]) : typeof sp[k] === "string" ? [sp[k] as string] : []), keys: () => Object.keys(sp) });
   const q = one("q").trim().toLowerCase();
@@ -103,7 +104,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const st = stateOf(r.conversation_id);
     return {
       id: r.id, name: (cid && names.get(cid)) || (nameKey && show(r.answers?.[nameKey])) || "응답", company: coKey ? show(r.answers?.[coKey]) : "",
-      when: whenKo(r.submitted_at, new Date(), true), full: fullKo.format(new Date(r.submitted_at)), reply: st,
+      when: whenKo(r.submitted_at, new Date(), true), full: fullKo.format(new Date(r.submitted_at)), reply: st.label, replyCode: st.code,
       contact: cid ? { id: cid, avatar: avatars.get(cid)! } : null,
       answers: questions.map((k) => { const v = show(r.answers?.[k.key]); return { key: k.key, label: k.label, hidden: k.hidden, value: v, okMail: emailKeys.has(k.key) && r.contact_verified && !!v }; }),
       imported: r.import_id ? impName.get(r.import_id) ?? "" : null, conv: r.conversation_id, openable: !!r.import_id && !r.conversation_id && !!r.contact_id,
@@ -167,7 +168,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                       );
                     })}
                     <td>{name && r.contact_id ? <span className="cu"><ContactLink ws={ctx.workspace.slug} id={r.contact_id} locale={ctx.locale} origin={Q}>{name}</ContactLink></span> : <span className="dim">-</span>}</td>
-                    <td>{r.import_id && !r.conversation_id ? (r.contact_id ? <OpenConv ws={ctx.workspace.slug} responseId={r.id} inbox={inbox} /> : <span className="dim">-</span>) : r.conversation_id ? <>{st && <span className="st">{st}</span>}<a className="go" href={`${Q}/console/${ctx.workspace.slug}/inbox?f=all&s=open,snoozed,closed&c=${r.conversation_id}`}>대화 보기<Icon name="arrowUpRight" /></a></> : <span className="dim">-</span>}</td>
+                    <td>{r.import_id && !r.conversation_id ? (r.contact_id ? <OpenConv ws={ctx.workspace.slug} responseId={r.id} inbox={inbox} /> : <span className="dim">-</span>) : r.conversation_id ? <>{st.label && <span className={`st ${st.code}`} title={REPLY_TIP[st.code]}>{st.label}</span>}<a className="go" href={`${Q}/console/${ctx.workspace.slug}/inbox?f=all&s=open,snoozed,closed&c=${r.conversation_id}`}>대화 보기<Icon name="arrowUpRight" /></a></> : <span className="dim">-</span>}</td>
                   </tr>
                 );
               })}

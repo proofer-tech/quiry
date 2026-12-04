@@ -8,7 +8,7 @@ Open a survey and click the **Responses** tab. Each row is one response, and eac
 
 - **quiry customer**: The customer the respondent is linked to. Hover over the name to see the same summary card as in the inbox, and click it to go to the customer's details.
 - A green check next to an email means the email was verified with a code.
-- **Conversation**: The reply status (Needs reply, Replied) of the conversation started by that response. Click **View conversation** to open it in the inbox.
+- **Conversation**: The reply status (Needs reply, Replied, Closed) of the conversation started by that response. A closed conversation shows as Closed instead of a reply status and is not counted as needing a reply. Click **View conversation** to open it in the inbox.
 
 ## Search and filter
 
