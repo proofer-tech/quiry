@@ -153,7 +153,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
   const stick = useStickToBottom<HTMLDivElement>(rows.filter((m) => m.kind !== "note" || m.item).map((m) => ({ key: m.rk, mine: m.sender_type === "operator" })), customerTyping);
   // 설문 카드가 첫 메시지를 대신한다: 설문으로 시작한 대화의 맨 앞 고객 메시지는 말풍선을 그리지 않는다
   const first0 = detail.formCard ? rows.find((m) => m.kind !== "note" && m.sender_type !== "system") : undefined;
-  const skipId = first0 && first0.sender_type === "customer" && !first0.attachments?.length ? first0.rk : null;
+  const skipId = first0 && first0.sender_type === "contact" && !first0.attachments?.length ? first0.rk : null;
   const entries: Entry[] = [
     ...rows.filter((m) => m.rk !== skipId).map((m) => ({ at: m.created_at, msg: m })),
     ...(detail.notices ?? []).map((n) => ({ at: n.first_sent_at, notice: { kinds: n.kinds, times: n.times } })),
