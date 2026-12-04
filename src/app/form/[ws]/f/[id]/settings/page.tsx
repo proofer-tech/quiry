@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { isFormOpen } from "@/lib/form-submit";
 import { currentUser, requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
 import { t } from "@/lib/i18n";
@@ -26,6 +27,6 @@ export default async function Page({ params }: { params: Promise<{ ws: string; i
     ? { done_message: row.done_message, popup_close_seconds: row.popup_close_seconds, verify_contact: row.verify_contact, one_per_person: row.one_per_person, allow_draft: row.allow_draft, notify_mode: row.notify_mode, notify_config: row.notify_config ?? {} }
     : { done_message: t(ctx.locale, "form.settings.defaultDone"), popup_close_seconds: 3, verify_contact: false, one_per_person: false, allow_draft: false, notify_mode: "site", notify_config: {} };
   const siteName = (site as { display_name?: string | null; name?: string } | null);
-  return <FormSettings ws={ctx.workspace.slug} locale={ctx.locale} formId={id} title={row?.title ?? t(ctx.locale, "form.settings.defaultTitle")} isOpen={!row || (row.status === "open" && row.submit_by !== "private")}
+  return <FormSettings ws={ctx.workspace.slug} locale={ctx.locale} formId={id} title={row?.title ?? t(ctx.locale, "form.settings.defaultTitle")} isOpen={!row || isFormOpen(row)}
     manage={manage} isDefault={dflt} initial={init} site={{ email: ch.includes("email"), sms: ch.includes("sms"), name: siteName?.display_name ?? siteName?.name ?? "" }} />;
 }

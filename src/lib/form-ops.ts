@@ -23,6 +23,9 @@ export async function formOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
     const id = String(b.form_id ?? (r.body as { form_id?: string }).form_id);
     const ev = op === "form-create" ? ["form.created", {}] : op === "form-import" ? ["form.created", { via: "import" }] : op === "form-delete" ? ["form.deleted", {}] : op === "form-archive" ? ["form.status_changed", { status: "archived" }]
       : op === "form-status" ? ["form.status_changed", { status: (r.body as { status: string }).status }] : ["form.updated", { change: op.slice(5) }];
+    // 공유 창 드롭다운이 공개 상태(status)도 바꿨으면 form.status_changed 를 함께 낸다
+    const sc = op === "form-access" ? (r.body as { status_changed?: string }).status_changed : undefined;
+    if (sc) await formEvent(ctx, "form.status_changed", id, { status: sc }, meta);
     await formEvent(ctx, ev[0] as string, id, { ...(ev[1] as Record<string, unknown>), ...(pre ? { form_name: pre.title, site_id: pre.widget_id } : {}) }, meta);
   }
   return r;
@@ -56,7 +59,7 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
   }
   if (op !== "form-save" && op !== "form-settings" && op !== "form-access" && op !== "form-archive" && op !== "form-delete" && op !== "form-status") return null;
   const id = uuid(b.form_id);
-  const f = id ? must(await db().from("forms").select("id,widget_id,status").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { id: string; widget_id: string; status: string } | null : null;
+  const f = id ? must(await db().from("forms").select("id,widget_id,status,submit_by").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { id: string; widget_id: string; status: string; submit_by: string } | null : null;
   if (!f) return { status: 404, body: { error: "not_found" } };
   await assertCanSite(ctx, op === "form-delete" ? "form.delete" : "form.manage", f.widget_id); // 지우기만 form.delete, 나머지 편집은 form.manage
   if (op === "form-status") { // open, closed, archived, unarchive(보관에서 비공개로). 한도로 잠긴 설문은 손으로 못 바꾼다
@@ -64,7 +67,8 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
     if (to !== "open" && to !== "closed" && to !== "archived") return { status: 400, body: { error: "bad_request" } };
     if (f.status === "locked") return { status: 403, body: { error: "form_closed:locked" } };
     if (b.status === "unarchive" ? f.status !== "archived" : f.status === "archived") return { status: 403, body: { error: "form_closed:archived" } };
-    const patch = to === "archived" ? { status: to, archived_at: new Date().toISOString(), archived_by: ctx.account.id } : { status: to, archived_at: null, archived_by: null };
+    // 공개로 열 때 submit_by 가 private 이면 anyone 으로 바꾼다(화면 값이 비공개로 남지 않게)
+    const patch = to === "archived" ? { status: to, archived_at: new Date().toISOString(), archived_by: ctx.account.id } : { status: to, archived_at: null, archived_by: null, ...(to === "open" && f.submit_by === "private" ? { submit_by: "anyone" } : {}) };
     const r = await db().from("forms").update(patch).eq("id", f.id).eq("workspace_id", ctx.workspace.id);
     if (r.error) { if (/form_limit/.test(r.error.message)) return { status: 403, body: { error: "form_limit" } }; throw new Error(r.error.message); }
     return { status: 200, body: { ok: true, status: to } };
@@ -74,8 +78,11 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
   if (op === "form-archive") { must(await db().from("forms").update({ status: "archived" }).eq("id", f.id).eq("workspace_id", ctx.workspace.id)); return { status: 200, body: { ok: true } }; }
   if (op === "form-access") {
     if (typeof b.submit_by !== "string" || !["anyone", "verified", "members", "private"].includes(b.submit_by)) return { status: 400, body: { error: "bad_request" } };
-    must(await db().from("forms").update({ submit_by: b.submit_by }).eq("id", f.id).eq("workspace_id", ctx.workspace.id));
-    return { status: 200, body: { ok: true } };
+    // 공개 상태도 함께 바꾼다: private -> closed, 그 외 -> open. 무료 한도로 열 수 없으면 DB 트리거가 form_limit 로 거절한다
+    const to = b.submit_by === "private" ? "closed" : "open";
+    const r = await db().from("forms").update({ submit_by: b.submit_by, status: to }).eq("id", f.id).eq("workspace_id", ctx.workspace.id);
+    if (r.error) { if (/form_limit/.test(r.error.message)) return { status: 403, body: { error: "form_limit" } }; throw new Error(r.error.message); }
+    return { status: 200, body: { ok: true, ...(to !== f.status ? { status_changed: to } : {}) } };
   }
   if (op === "form-settings") {
     const nc = (b.notify_config ?? {}) as Record<string, unknown>;

@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import "@/styles/q-base.css";
 import "../../form.css";
 import { db, must } from "@/lib/db";
-import { deletedFormWorkspace } from "@/lib/form-submit";
+import { deletedFormWorkspace, isFormOpen } from "@/lib/form-submit";
 import { viewerCanManageForm } from "@/lib/form-viewer";
 import OwnerBar from "./OwnerBar";
 import { widgetLocale } from "@/lib/locale";
@@ -40,13 +40,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
 
   const locale = widgetLocale(siteOf(ctx), accept);
   const theme = widgetTheme(ctx);
-  const open = row.status === "open" && row.submit_by === "anyone";
+  const open = row.status === "open" && row.submit_by === "anyone"; // 실제 제출 가능 여부(closedReason 규칙 유지)
+  const shown = isFormOpen(row); // OwnerBar 의 공개하기 노출은 공통 판정
   const qs = open
     ? (must(await db().from("form_questions").select("key,kind,label,required,placeholder,help_text,hidden,options,max_length,display,max_choices,allow_other").eq("form_id", row.id).order("position")) as PubForm["questions"])
     : [];
   const origin = (ctx.widget.allowed_origins ?? []).find((o) => /^https?:\/\//i.test(o)) ?? null; // 워크스페이스 사이트 주소
   // 편집 권한이 있는 멤버가 단독 주소(팝업 아님)에서 닫힌 설문을 보면 맨 위 줄을 얹는다
-  const bar = !embed && !open && (await viewerCanManageForm(row.workspace_id, row.widget_id))
+  const bar = !embed && !shown && (await viewerCanManageForm(row.workspace_id, row.widget_id))
     ? <OwnerBar locale={locale} kind={row.status === "archived" ? "archived" : "private"} ws={slug!} id={row.id} listHref={`/${slug}/${site!.key}`} /> : null;
   const form: PubForm = { id: row.id, title: row.title, done: row.done_message, gate: row.verify_contact || row.one_per_person || row.allow_draft, once: row.one_per_person, draft: row.allow_draft, questions: qs.filter((q) => !q.hidden), closeAfter: row.popup_close_seconds };
   return (

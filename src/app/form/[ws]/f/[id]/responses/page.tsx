@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isFormOpen, formAccess } from "@/lib/form-submit";
 import { notFound, redirect } from "next/navigation";
 import { currentUser, requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
@@ -87,7 +88,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const ms = must(await db().from("memberships").select("account_id").eq("workspace_id", ctx.workspace.id).eq("status", "active")) as { account_id: string }[];
   const accs = ms.length ? must(await db().from("accounts").select("id,avatar_animal,avatar_color").in("id", ms.map((m) => m.account_id))) as { id: string; avatar_animal: string | null; avatar_color: string | null }[] : [];
   const items = memberAvatars(accs);
-  const open = f.status === "open" && f.submit_by !== "private";
+  const open = isFormOpen(f);
   // 가져온 파일 이름(응답 표의 '가져옴' 표시)과 24시간 안에 되돌릴 수 있는 가장 최근 가져오기(되돌리기 띠)
   const imps = must(await db().from("imports").select("id,file_name,status,counts,applied_at").eq("workspace_id", ctx.workspace.id).eq("form_id", f.id).in("status", ["applied", "undone"]).order("applied_at", { ascending: false }).limit(50)) as { id: string; file_name: string | null; status: string; counts: Record<string, number>; applied_at: string | null }[];
   const impName = new Map(imps.map((i) => [i.id, i.file_name ?? ""]));
@@ -118,7 +119,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <b className="qr-title">{f.title}</b>
           <span className={`qe-chip ${open ? "ok" : ""}`}>{open ? "공개 중" : "비공개"}</span>
         </div>
-        <TopActions ws={ctx.workspace.slug} wsName={ctx.workspace.name} locale={ctx.locale} formId={f.id} title={f.title} manage={manage} access={f.submit_by as Access} members={{ items, count: ms.length }} install={await formInstall(ctx, f.widget_id)} />
+        <TopActions ws={ctx.workspace.slug} wsName={ctx.workspace.name} locale={ctx.locale} formId={f.id} title={f.title} manage={manage} access={formAccess(f) as Access} members={{ items, count: ms.length }} install={await formInstall(ctx, f.widget_id)} />
       </header>
       <nav className="qe-tabs" role="tablist" aria-label="설문 편집">
         <Link className="qe-tab" role="tab" href={base} aria-selected="false">질문</Link>

@@ -3,6 +3,7 @@ import { db, must, rpc } from "./db";
 import { contactFields } from "./contact-fields";
 import type { ConsoleCtx } from "./console-auth";
 import { accountSiteIds } from "./site-scope";
+import { isFormOpen } from "./form-submit";
 
 // quiry 폼 목록 화면 데이터. 설문은 사이트(widgets)에 속하고, 기본 설문(위젯 연락처 받기)은 DB 에 없이 위젯 설정에서 만든다.
 // ponytail: 사이트의 설문을 모두 읽어 메모리에서 검색, 정렬, 쪽 나누기를 한다. 설문이 수천 개가 되면 DB 쪽으로 옮긴다.
@@ -35,8 +36,8 @@ export function defaultQuestions(site: FormSite) {
 }
 
 export async function loadSiteForms(ctx: ConsoleCtx, site: FormSite): Promise<FormItem[]> {
-  const forms = must(await db().from("forms").select("id,title,status,created_at,archived_at,archived_by,done_message").eq("workspace_id", ctx.workspace.id).eq("widget_id", site.id)) as
-    { id: string; title: string; status: FormItem["status"]; created_at: string; archived_at: string | null; archived_by: string | null; done_message: string }[];
+  const forms = must(await db().from("forms").select("id,title,status,submit_by,created_at,archived_at,archived_by,done_message").eq("workspace_id", ctx.workspace.id).eq("widget_id", site.id)) as
+    { id: string; title: string; status: FormItem["status"]; submit_by: string; created_at: string; archived_at: string | null; archived_by: string | null; done_message: string }[];
   if (!forms.length) return [];
   const ids = forms.map((f) => f.id);
   const stats = await rpc<{ form_id: string; n: number; last_at: string | null }[]>("form_response_stats", { p_widget: site.id });
@@ -48,7 +49,7 @@ export async function loadSiteForms(ctx: ConsoleCtx, site: FormSite): Promise<Fo
   const names = new Map<string, string>();
   if (by.length) for (const a of must(await db().from("accounts").select("id,name,email").in("id", by)) as { id: string; name: string | null; email: string }[]) names.set(a.id, a.name || a.email);
   return forms.map((f) => ({
-    id: f.id, title: f.title, status: f.status, created_at: f.created_at, archived_at: f.archived_at, archived_by_name: f.archived_by ? names.get(f.archived_by) ?? null : null, done_message: f.done_message,
+    id: f.id, title: f.title, status: isFormOpen(f) || f.status !== "open" ? f.status : "closed", created_at: f.created_at, archived_at: f.archived_at, archived_by_name: f.archived_by ? names.get(f.archived_by) ?? null : null, done_message: f.done_message,
     n: Number(st.get(f.id)?.n ?? 0), last_at: st.get(f.id)?.last_at ?? null, questions: qn.get(f.id)?.n ?? 0, first_label: qn.get(f.id)?.first ?? null,
   }));
 }

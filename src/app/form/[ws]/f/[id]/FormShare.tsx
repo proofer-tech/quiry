@@ -52,7 +52,7 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
     if (a === acc) return;
     const prev = acc; setAcc(a); setNote("");
     try { await consoleApi(ws, "form-access", { form_id: formId, submit_by: a }); onSaved(a); }
-    catch { setAcc(prev); setNote(T("form.share.saveFailed")); }
+    catch (e) { setAcc(prev); setNote(T((e as Error).message === "form_limit" ? "form.share.limit" : "form.share.saveFailed")); }
   };
   const copy = async (text: string) => {
     try { await navigator.clipboard.writeText(text); setNote(T("form.share.copied")); } catch { setNote(""); }

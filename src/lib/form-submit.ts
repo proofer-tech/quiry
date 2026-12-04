@@ -65,6 +65,11 @@ export function composeBody(questions: QuestionRow[], answers: Record<string, st
   return lines.join("\n").slice(0, 8000) || title;
 }
 
+// 공개 여부 판정 하나: 화면(머리 칩, 응답 화면, 목록, 단독 주소 OwnerBar)이 모두 이 함수를 쓴다. 공유 창 드롭다운 값(formAccess)이 비공개가 아닐 때만 공개 중이다.
+export const isFormOpen = (f: Pick<FormRow, "status" | "submit_by">) => f.status === "open" && f.submit_by !== "private";
+// 드롭다운이 보여 주는 값: status 가 open 이 아니면(closed 등) 비공개, 아니면 submit_by
+export const formAccess = (f: Pick<FormRow, "status" | "submit_by">) => (f.status === "open" ? f.submit_by : "private");
+
 // 닫힘 사유. 열려 있고 제출할 수 있으면 null
 export function closedReason(f: Pick<FormRow, "status" | "submit_by">, verified: boolean): string | null {
   if (f.status !== "open") return f.status;
