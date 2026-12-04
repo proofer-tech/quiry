@@ -262,7 +262,8 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .qsh-ic svg { width: 18px; height: 18px; }
 .qsh-dd { display: inline-flex; align-items: center; gap: 4px; width: fit-content; height: 30px; padding: 0 6px 0 8px; margin-left: -8px; border: 0; border-radius: 6px; background: transparent; font: inherit; color: inherit; cursor: pointer; }
 .qsh-dd:hover:not(:disabled) { background: var(--q-surface-soft); } .qsh-dd:disabled { cursor: default; } .qsh-dd svg { width: 16px; height: 16px; color: var(--q-ink-sub); }
-.qsh-menu { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 0 48px; padding: 6px; border: var(--q-line-w) solid var(--q-line); border-radius: 12px; background: var(--q-surface); box-shadow: var(--q-shadow-pop); }
+.qsh-acc { position: relative; }
+.qsh-menu { position: absolute; z-index: 6; top: calc(100% + 2px); left: 48px; right: 0; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: var(--q-line-w) solid var(--q-line); border-radius: 12px; background: var(--q-surface); box-shadow: var(--q-shadow-pop); }
 .qsh-wi { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
 .qsh-wi:hover, .qsh-wi:focus-visible { background: var(--q-surface-soft); outline: none; }
 .qsh-wi .qsh-ic { width: 32px; height: 32px; background: var(--q-surface-soft); color: var(--q-ink-sub); } .qsh-wi .qsh-ic svg { width: 16px; height: 16px; }

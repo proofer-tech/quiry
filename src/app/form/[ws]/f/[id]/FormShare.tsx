@@ -35,6 +35,7 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
   const [qr, setQr] = useState(false);
   const [svg, setSvg] = useState("");
   const dlg = useRef<HTMLElement>(null);
+  const accRef = useRef<HTMLDivElement>(null);
   const url = `https://form.quiry.me/f/${formId}`;
   const emb = mode === "embed";
   const code = emb
@@ -48,6 +49,7 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
     const a = document.createElement("a"); a.href = href; a.download = `quiry-form-${formId}.${kind}`; a.click();
     if (kind === "svg") URL.revokeObjectURL(href);
   };
+  useEffect(() => { if (!menu) return; const d = (e: MouseEvent) => { if (!accRef.current?.contains(e.target as Node)) setMenu(false); }; document.addEventListener("mousedown", d); return () => document.removeEventListener("mousedown", d); }, [menu]);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") { if (qr) setQr(false); else if (menu) setMenu(false); else onClose(); } }; document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [menu, qr, onClose]);
 
   const pick = async (a: Access) => {
@@ -77,27 +79,27 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
         </div>
         <div className="qsh-blk">
           <h3>{T("form.share.who")}</h3>
-          <div className="qsh-acc">
+          <div className="qsh-acc" ref={accRef}>
             <span className="qsh-ic"><Ic n={acc} /></span>
             <span className="qsh-t">
               <button type="button" className="qsh-dd" aria-haspopup="listbox" aria-expanded={menu} disabled={!manage} onClick={() => setMenu(!menu)}>{T(`form.share.a.${acc}`, vars)}<Ic n="chevron" /></button>
               <small>{T(`form.share.a.${acc}Help`, vars)}</small>
             </span>
-          </div>
-          {menu && (
-            <div className="qsh-menu" role="listbox" aria-label={T("form.share.who")}>
-              {ACC.map((a) => (
-                <div key={a}>
-                  {a === "private" && <div className="qsh-sep" role="separator" />}
-                  <div className="qsh-wi" role="option" tabIndex={0} aria-selected={a === acc} onClick={() => pick(a)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(a); } }}>
-                    <span className="qsh-ic"><Ic n={a} /></span>
-                    <span className="qsh-t"><span>{T(`form.share.a.${a}`, vars)}</span><small>{T(`form.share.a.${a}Help`, vars)}</small></span>
-                    <span className="qsh-ck"><Ic n="check" /></span>
+            {menu && (
+              <div className="qsh-menu" role="listbox" aria-label={T("form.share.who")}>
+                {ACC.map((a) => (
+                  <div key={a}>
+                    {a === "private" && <div className="qsh-sep" role="separator" />}
+                    <div className="qsh-wi" role="option" tabIndex={0} aria-selected={a === acc} onClick={() => pick(a)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(a); } }}>
+                      <span className="qsh-ic"><Ic n={a} /></span>
+                      <span className="qsh-t"><span>{T(`form.share.a.${a}`, vars)}</span><small>{T(`form.share.a.${a}Help`, vars)}</small></span>
+                      <span className="qsh-ck"><Ic n="check" /></span>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
         </div>
         <div className="qsh-blk">
           <div className="qsh-codeh"><h3>{T("form.share.embed")}</h3><button type="button" className="qsh-btn ghost xs" onClick={() => copy(code)}><Ic n="copy" />{T("form.share.copyCode")}</button></div>
