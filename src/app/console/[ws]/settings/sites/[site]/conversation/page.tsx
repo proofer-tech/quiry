@@ -34,7 +34,8 @@ export default async function Conversation({ params }: { params: Promise<{ ws: s
   async function setOwn(section: string, on: boolean) {
     "use server";
     if (!isSection(section)) return false;
-    const r = await siteOp(ctx, "site-override", { site_id: s!.id, section, own: on });
+    // ctx 는 함수(can)를 담고 있어 서버 액션 클로저로 넘길 수 없다. 액션 안에서 다시 읽는다
+    const r = await siteOp(await requireAccount(ws), "site-override", { site_id: s!.id, section, own: on });
     revalidatePath(`/console/${ws}`, "layout");
     return r?.status === 200;
   }

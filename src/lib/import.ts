@@ -488,8 +488,9 @@ export async function undoImport(ws: string, account: string, importId: string) 
 
 // 설정 화면의 "최근 가져오기"
 export type RecentImport = { id: string; kind: ImportKind; counts: Record<string, number>; at: string; undoable: boolean };
+// 설정 화면의 데이터 가져오기(고객, 대화)만 본다. 설문 응답 가져오기는 그 설문 응답 화면 몫이다
 export async function recentImport(ws: string): Promise<RecentImport | null> {
-  const r = must(await db().from("imports").select("id,kind,counts,applied_at,created_at").eq("workspace_id", ws).eq("status", "applied").order("created_at", { ascending: false }).limit(1)) as
+  const r = must(await db().from("imports").select("id,kind,counts,applied_at,created_at").eq("workspace_id", ws).eq("status", "applied").in("kind", ["contacts", "conversations"]).order("created_at", { ascending: false }).limit(1)) as
     { id: string; kind: ImportKind; counts: Record<string, number>; applied_at: string | null; created_at: string }[];
   const x = r[0];
   if (!x) return null;
