@@ -13,6 +13,7 @@ import {
   BASE_URL, adaptersOf, beginPending, createNotification, defaultDeps, deliver, finishPending, getState, loadSite, loadWorkspace,
   readSettings, reschedule, type DeliveryPlan, type Deps,
 } from "./core";
+import { hideBrandOf } from "@/lib/brand";
 
 // 고객 알림(요구 7). 트리거: 운영자의 공개 메시지(message.created, sender operator, kind message)
 // 1) 대화별 예약 하나(delaySec 뒤). 그 사이 답장은 같은 예약에 묶인다
@@ -166,7 +167,7 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
     workspace_id: ws.id, type: "message.from_operator", audience: "contact", conversation_id: convId,
     recipient_account_id: null, recipient_contact_id: conv.contact_id,
     payload: {
-      batch_key: st.pending_since, workspace_name: brandName, hide_brand: ws.plan === "partner", title: tn(L, "notify.contact.title", msgs.length, { workspace: brandName }), locale: L,
+      batch_key: st.pending_since, workspace_name: brandName, hide_brand: hideBrandOf(ws), title: tn(L, "notify.contact.title", msgs.length, { workspace: brandName }), locale: L,
       lines: msgs.map((m) => m.body.slice(0, 1000)), url: openLink({ pageUrl: conv.page_url, installed: !!w?.core_seen_at, fallbackOrigin: formId ? null : w?.allowed_origins?.[0] ?? null, slug: w?.page_slug, convId, key }), message_count: msgs.length, mail: { ...mail, logo: brandLogo }, mail_from_name: site?.mail_from_name ?? null, mail_reply_to: site?.mail_reply_to ?? null, replies,
     },
   });

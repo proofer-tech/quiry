@@ -3,6 +3,7 @@ import { db, must } from "./db";
 import { esc, facts, mailLayout, sendMail } from "./mail";
 import { INTL_LOCALE, t, type Locale } from "./i18n";
 import { baseUrl } from "./base-url";
+import { hideBrandOf } from "@/lib/brand";
 
 // 초대를 만들고 초대 메일을 보낸다. 콘솔과 MCP 가 같이 쓴다. groupIds 는 이 워크스페이스 그룹만 남긴다(권한 검사는 부르는 쪽 몫).
 export async function createInvite(
@@ -15,7 +16,7 @@ export async function createInvite(
   const inviter = c.account.name ?? c.account.email;
   const gnames = valid.map((g) => g.name).join(", ") || t(c.locale, "mail.common.none");
   const exp = new Date(Date.now() + 14 * 86400_000).toLocaleDateString(INTL_LOCALE[c.locale], { month: "long", day: "numeric", timeZone: "Asia/Seoul" });
-  const wsRow = (await db().from("workspaces").select("theme,plan").eq("id", c.workspace.id).maybeSingle()).data as { plan?: string; theme?: { logo?: { light?: string | null } } } | null;
+  const wsRow = (await db().from("workspaces").select("theme,plan,hide_brand").eq("id", c.workspace.id).maybeSingle()).data as { plan?: string; hide_brand?: boolean; theme?: { logo?: { light?: string | null } } } | null;
   const logo = wsRow?.theme?.logo?.light ?? null;
   await sendMail({
     to: email, workspaceId: c.workspace.id,
@@ -26,7 +27,7 @@ export async function createInvite(
       brand: { name: c.workspace.name, logo }, preheader: t(c.locale, "mail.invite.preheader"), title: t(c.locale, "mail.invite.title", { workspace: c.workspace.name }),
       body: `<p style="margin:0 0 16px;color:#5B6172">${esc(t(c.locale, "mail.invite.body", { inviter }))}</p>${facts([[t(c.locale, "mail.invite.fact.workspace"), esc(c.workspace.name)], [t(c.locale, "mail.invite.fact.groups"), esc(gnames)], [t(c.locale, "mail.invite.fact.expires"), exp]])}`,
       hint: t(c.locale, "mail.invite.hint", { date: exp }), button: { label: t(c.locale, "mail.invite.button"), url: link },
-      footNote: t(c.locale, "mail.invite.footNote"), hideBrand: wsRow?.plan === "partner",
+      footNote: t(c.locale, "mail.invite.footNote"), hideBrand: hideBrandOf(wsRow),
     }, c.locale),
   });
   return { id: r.id, groupIds: valid.map((g) => g.id) };

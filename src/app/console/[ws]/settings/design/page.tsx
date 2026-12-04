@@ -4,6 +4,7 @@ import { visibleSites } from "@/lib/settings/sites";
 import { sanitizeTheme } from "@/lib/settings/theme-validate";
 import { purgeWidgetConfig } from "@/lib/widget";
 import { t } from "@/lib/i18n";
+import { hideBrandDenied, isPartnerPlan } from "@/lib/brand";
 import { mergeTheme } from "@/lib/theme";
 import ThemeEditor from "../sites/[site]/design/ThemeEditor";
 
@@ -36,7 +37,21 @@ export default async function WsDesign({ params }: { params: Promise<{ ws: strin
     return { ok: true };
   }
 
+  async function saveBrand(hide: boolean): Promise<boolean> {
+    "use server";
+    const c = await settingsCtx(ws, "workspace.settings", "settings/design");
+    const cur = must(await db().from("workspaces").select("plan,hide_brand").eq("id", c.workspace.id).single()) as { plan: string; hide_brand: boolean };
+    if (hideBrandDenied(cur, hide)) return false;
+    if (cur.hide_brand === hide) return true;
+    must(await db().from("workspaces").update({ hide_brand: hide }).eq("id", c.workspace.id).select("id").single());
+    await purgeWidgetConfig(c.workspace.slug);
+    await audit(c, "workspace.theme_updated", "workspace", c.workspace.id, { keys: ["hide_brand"], hide_brand: hide });
+    done(ws, "design"); done(ws, "");
+    return true;
+  }
+
   const { name: _n, greeting: _g, logo: _l, ...initial } = mergeTheme(ctx.workspace.theme);
   return <ThemeEditor locale={ctx.locale} initial={initial} preview={first ? { ws, widget: first.key } : null}
-    site={{ name: first?.name ?? ctx.workspace.name, icon: first?.icon ?? null, basicHref: `/console/${ws}/settings` }} canEdit={canEdit} saveTheme={saveTheme} />;
+    site={{ name: first?.name ?? ctx.workspace.name, icon: first?.icon ?? null, basicHref: `/console/${ws}/settings` }} canEdit={canEdit} saveTheme={saveTheme}
+    brand={{ partner: isPartnerPlan(ctx.workspace), hide: ctx.workspace.hide_brand === true, save: saveBrand }} />;
 }

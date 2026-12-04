@@ -9,6 +9,7 @@ import {
   BASE_URL, adaptersOf, beginPending, contactLabel, createNotification, defaultDeps, deliver, finishPending, getState,
   loadSite, loadWorkspace, readSettings, type DeliveryPlan, type Deps,
 } from "./core";
+import { hideBrandOf } from "@/lib/brand";
 
 // 운영자 알림. 트리거: 새 문의(conversation.opened), 고객 메시지(message.created, sender contact, kind message)
 // 대화별로 debounceSec 동안 묶어 한 번 보낸다. 그 대화를 보고 있는 운영자는 뺀다.
@@ -124,7 +125,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
     const { row, created } = await createNotification({
       workspace_id: ws.id, type, audience: "operator", conversation_id: convId, recipient_account_id: acct, recipient_contact_id: null,
       payload: {
-        batch_key: st.pending_since, workspace_name: ws.name, hide_brand: ws.plan === "partner", locale: L,
+        batch_key: st.pending_since, workspace_name: ws.name, hide_brand: hideBrandOf(ws), locale: L,
         title: titleIn(L, msgs.length),
         lines: linesIn(L), url: `${BASE_URL()}/console/${ws.slug}/inbox?f=all&c=${convId}&to=${acct}`, contact_label: whoIn(L),
         is_new: isNew, mail, mail_from_name: site?.mail_from_name ?? null, mail_reply_to: site?.mail_reply_to ?? null, times: msgTimes, settings_url: `${BASE_URL()}/console/${ws.slug}/settings/me/notifications`,

@@ -9,6 +9,7 @@ import { themeCss } from "@/lib/theme";
 import WidgetApp from "./WidgetApp";
 import "@/styles/q-base.css";
 import "./widget.css";
+import { hideBrandOf } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export default async function WidgetPage({ params, searchParams }: { params: Pro
       <style id="qw-theme" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
       <WidgetApp
         ws={ws}
-        hideBrand={ctx.workspace.plan === "partner"}
+        hideBrand={hideBrandOf(ctx.workspace)}
         widget={widget}
         supabaseUrl={process.env.SUPABASE_URL!}
         publishableKey={process.env.SUPABASE_PUBLISHABLE_KEY!}

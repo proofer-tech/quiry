@@ -55,9 +55,9 @@ export function readSettings(wsSettings: Record<string, unknown> | null | undefi
   };
 }
 
-export type Workspace = { id: string; slug: string; name: string; settings: Record<string, unknown>; owner_account_id: string | null; plan?: string; locked_at?: string | null };
+export type Workspace = { id: string; slug: string; name: string; settings: Record<string, unknown>; owner_account_id: string | null; plan?: string; hide_brand?: boolean; locked_at?: string | null };
 export async function loadWorkspace(id: string): Promise<Workspace> {
-  return must(await db().from("workspaces").select("id,slug,name,settings,owner_account_id,plan,locked_at").eq("id", id).single()) as Workspace;
+  return must(await db().from("workspaces").select("id,slug,name,settings,owner_account_id,plan,hide_brand,locked_at").eq("id", id).single()) as Workspace;
 }
 
 // 대화별 묶음 상태(operator_notify_state, contact_notify_state).

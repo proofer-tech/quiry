@@ -73,6 +73,8 @@ export default function ThemeEditor(p: {
   // 사이트 디자인 탭만 준다(섹션마다 같게/따로). 워크스페이스 디자인은 없이 쓴다
   inherit?: { own: { color: boolean; launcher: boolean }; setOwn: (section: "color" | "launcher", own: boolean) => Promise<boolean>; wsHref: string };
   saveTheme: (raw: string) => Promise<{ ok: boolean; errors?: string[] }>;
+  // 워크스페이스 디자인만 준다. quiry 표시는 Partner 만 끌 수 있고 토글은 바로 저장한다
+  brand?: { partner: boolean; hide: boolean; save: (hide: boolean) => Promise<boolean> };
 }) {
   const L = p.locale;
   const t$ = (key: string, vars?: Record<string, string | number>) => tr(L, key, vars);
@@ -81,6 +83,7 @@ export default function ThemeEditor(p: {
   const RADII = RADIUS_KEYS.map((k): [RadiusKey, string] => [k, radiusLabel(L, k)]);
   // 같게인 섹션은 잠겨 있어 값을 바꿀 수 없다(폼, 팝오버, 런처 끌기 모두)
   const canColor = p.canEdit && (p.inherit?.own.color ?? true), canLauncher = p.canEdit && (p.inherit?.own.launcher ?? true);
+  const [brandOff, setBrandOff] = useState(p.brand?.hide ?? false);
   const [t, setT] = useState<Theme>(p.initial);
   const [saved, setSaved] = useState<Theme>(p.initial);
   const [msg, setMsg] = useState<string | null>(null);
@@ -300,6 +303,18 @@ export default function ThemeEditor(p: {
             </span>
           </div>
           </>}
+          {p.brand && (() => { const b = p.brand; const locked = !b.partner; return (
+            <div className="q-frow" style={locked ? { opacity: 0.6 } : undefined}>
+              <span className="lbl">{t$("settings.theme.brand")}{locked && <span className="q-chip" style={{ marginLeft: 8 }}>{t$("settings.theme.brandChip")}</span>}</span>
+              <div className="q-field" style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <input type="checkbox" role="switch" checked={!brandOff} disabled={locked || !p.canEdit || pending}
+                    onChange={(e) => start(async () => { const next = !e.target.checked; setErr(null); if (await b.save(next)) setBrandOff(next); else setErr(t$("settings.theme.brandSaveFail")); })} />
+                  {t$("settings.theme.brand")}
+                </label>
+                <p className="q-field-desc">{t$(locked ? "settings.theme.brandDescFree" : "settings.theme.brandDescPartner")}</p>
+              </div>
+            </div>); })()}
         </Sec>
 
         <div className="q-actions q-foot">

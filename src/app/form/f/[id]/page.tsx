@@ -9,6 +9,7 @@ import { widgetLocale } from "@/lib/locale";
 import { loadWidget, siteOf, widgetTheme } from "@/lib/widget";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import FormPage, { type PubForm } from "./FormPage";
+import { hideBrandOf } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "quiry 폼", robots: { index: false } };
@@ -53,7 +54,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <Frame css={themeCss(theme)} embed={embed} bar={bar}>
       <FormPage
-        embed={embed} layer={layer} locale={locale} closed={open ? null : "closed"} form={form} brand={ctx.workspace.plan !== "partner"}
+        embed={embed} layer={layer} locale={locale} closed={open ? null : "closed"} form={form} brand={!hideBrandOf(ctx.workspace)}
         site={{ name: theme.name ?? "", ws: slug!, widget: site!.key, url: origin }}
         supabase={{ url: process.env.SUPABASE_URL!, key: process.env.SUPABASE_PUBLISHABLE_KEY! }}
       />

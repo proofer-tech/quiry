@@ -5,6 +5,7 @@ import { normEmail } from "../identity";
 import { createInvite } from "../member-invite";
 import { storeLogo } from "../workspace-logo";
 import { purgeWidgetConfig } from "../widget";
+import { hideBrandDenied } from "../brand";
 import * as S from "../site-settings";
 import { sanitizeTheme } from "../settings/theme-validate";
 import { signAvatar } from "../avatar-sign";
@@ -71,12 +72,21 @@ export function registerWorkspaceSettings(server: Srv) {
   // ponytail: 섹션 안 키를 지우는 방법은 없다(넘긴 키만 덮는다). 필요해지면 null 을 "기본값으로"로 받는다
   server.registerTool("set_workspace_theme", {
     title: T("mcp.set_workspace_theme.title"), description: T("mcp.set_workspace_theme.description"),
-    inputSchema: z.object({ theme: z.record(z.string(), z.unknown()) }),
+    inputSchema: z.object({ theme: z.record(z.string(), z.unknown()).optional(), hide_brand: z.boolean().optional() }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
     const no = requireKey(t, "workspace.settings");
     if (no) return no;
     const c = await mcpCtx(t);
+    if (a.theme === undefined && a.hide_brand === undefined) return err(T("mcp.error.invalid"));
+    const brandRow = must(await db().from("workspaces").select("plan,hide_brand").eq("id", t.workspaceId).single()) as { plan: string; hide_brand: boolean };
+    if (a.hide_brand !== undefined && hideBrandDenied(brandRow, a.hide_brand)) return err(T("mcp.error.hideBrandPartnerOnly"));
+    if (a.hide_brand !== undefined && a.hide_brand !== brandRow.hide_brand) {
+      must(await db().from("workspaces").update({ hide_brand: a.hide_brand }).eq("id", t.workspaceId).select("id").single());
+      await purgeWidgetConfig(c.workspace.slug);
+      await auditMcp(t, "workspace.theme_updated", "workspace", t.workspaceId, { keys: ["hide_brand"], hide_brand: a.hide_brand });
+    }
+    if (a.theme === undefined) return json({ ok: true, hide_brand: a.hide_brand });
     const cur = must(await db().from("workspaces").select("theme").eq("id", t.workspaceId).single()) as { theme: Record<string, unknown> | null };
     const base = cur.theme ?? {};
     const merged: Record<string, unknown> = { ...base };

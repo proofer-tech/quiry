@@ -26,7 +26,7 @@ export type ConsoleCtx = {
   account: Account;
   /** 콘솔 화면 언어(accounts.locale). 화면 문구는 t(ctx.locale, key) 로만 읽는다 */
   locale: Locale;
-  workspace: { id: string; slug: string; name: string; theme: Record<string, unknown>; settings: Record<string, unknown>; owner_account_id: string | null; deleted_at: string | null; locked_at?: string | null; keep_required_at?: string | null; plan?: string };
+  workspace: { id: string; slug: string; name: string; theme: Record<string, unknown>; settings: Record<string, unknown>; owner_account_id: string | null; deleted_at: string | null; locked_at?: string | null; keep_required_at?: string | null; plan?: string; hide_brand?: boolean };
   permissions: Set<string>;
   isOwner: boolean;
   can: (key: string) => boolean;
