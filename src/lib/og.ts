@@ -75,10 +75,14 @@ export function parseOg(html: string, pageUrl: string): Omit<Link, "type" | "url
     const v = tag.match(/\bcontent\s*=\s*"([^"]*)"|\bcontent\s*=\s*'([^']*)'/i);
     if (k && v && !(k in meta)) meta[k] = unesc((v[1] ?? v[2]).trim());
   }
+  // <base href>: 첫 것만 쓴다. http(s) 가 아니거나 깨졌으면 무시하고 페이지 주소 기준
+  let base = pageUrl;
+  const bh = head.match(/<base\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+  if (bh) { try { const b = new URL(unesc((bh[1] ?? bh[2]).trim()), pageUrl); if (b.protocol === "http:" || b.protocol === "https:") base = b.href; } catch { /* 무시 */ } }
   const title = meta["og:title"] || unesc(head.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1].trim() ?? "");
   let image: string | undefined;
   if (meta["og:image"]) {
-    try { const i = new URL(meta["og:image"], pageUrl); if (i.protocol === "http:" || i.protocol === "https:") image = i.href; } catch { /* 잘못된 주소는 버린다 */ }
+    try { const i = new URL(meta["og:image"], base); if (i.protocol === "http:" || i.protocol === "https:") image = i.href; } catch { /* 잘못된 주소는 버린다 */ }
   }
   // 파비콘: rel 에 icon 이 들어간 첫 link, 없으면 /favicon.ico
   let favicon: string | undefined;
@@ -87,7 +91,7 @@ export function parseOg(html: string, pageUrl: string): Omit<Link, "type" | "url
     const h = tag.match(/\bhref\s*=\s*"([^"]*)"|\bhref\s*=\s*'([^']*)'/i);
     if (h) { favicon = h[1] ?? h[2]; break; }
   }
-  try { const f = new URL(unesc(favicon ?? "/favicon.ico"), pageUrl); favicon = f.protocol === "http:" || f.protocol === "https:" ? f.href : undefined; } catch { favicon = undefined; }
+  try { const f = new URL(favicon === undefined ? "/favicon.ico" : unesc(favicon), favicon === undefined ? pageUrl : base); favicon = f.protocol === "http:" || f.protocol === "https:" ? f.href : undefined; } catch { favicon = undefined; }
   const out = { favicon: favicon?.slice(0, 500), title: title.slice(0, 200) || undefined, description: (meta["og:description"] || meta.description)?.slice(0, 300) || undefined, image: image?.slice(0, 500), site: meta["og:site_name"]?.slice(0, 100) || undefined };
   return out.title || out.description || out.image ? out : null; // 파비콘만 있는 경우는 카드로 치지 않는다
 }

@@ -12,6 +12,15 @@ assert.equal(firstUrl("링크 없음"), null);
 const og = parseOg('<head><meta property="og:title" content="제목 &amp; 하나"><meta property="og:image" content="/img/a.png"><meta property="og:site_name" content="사이트"><link rel="shortcut icon" href="/f.png"></head>', "https://e.com/p/q");
 assert.deepEqual(og, { favicon: "https://e.com/f.png", title: "제목 & 하나", description: undefined, image: "https://e.com/img/a.png", site: "사이트" });
 
+// <base href>: 상대 파비콘과 og:image 는 base 기준, 기본 favicon.ico 는 origin 루트, 절대 base 도 받고, http(s) 가 아닌 base 는 무시
+const bo = (h: string) => parseOg(`<head><title>t</title>${h}</head>`, "https://e.com/hong?x=1");
+assert.equal(bo('<base href="/hong/"><link rel="icon" href="icon.svg">')?.favicon, "https://e.com/hong/icon.svg");
+assert.equal(bo('<base href="https://cdn.e.com/a/"><link rel="icon" href="i.png">')?.favicon, "https://cdn.e.com/a/i.png");
+assert.equal(bo('<base href="javascript:alert(1)"><link rel="icon" href="i.png">')?.favicon, "https://e.com/i.png");
+assert.equal(bo('<base href="/hong/">')?.favicon, "https://e.com/favicon.ico");
+assert.equal(bo('<base href="/hong/"><meta property="og:image" content="og.png">')?.image, "https://e.com/hong/og.png");
+assert.equal(bo('<base href="/hong/"><meta property="og:image" content="https://x.com/o.png">')?.image, "https://x.com/o.png");
+
 // 사설 IP(loopback 서버)는 거부: 서버가 떠 있어도 가져오지 않는다
 let hit = 0;
 const srv = http.createServer((_, res) => { hit++; res.setHeader("content-type", "text/html"); res.end('<meta property="og:title" content="x">'); });
