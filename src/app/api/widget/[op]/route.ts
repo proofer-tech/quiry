@@ -1,5 +1,6 @@
 import { customerView } from "@/lib/agent-display";
 import { signedView } from "@/lib/reply";
+import { faqPair } from "@/lib/widget-faq";
 import { signAvatar } from "@/lib/avatar-sign";
 import type { AvatarFields } from "@/lib/avatar";
 import { after } from "next/server";
@@ -169,7 +170,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           p_device: v.deviceId, p_widget: v.widget.id, p_conversation: conv,
           p_body: text, p_attachments: attachments, p_spot: str(b.spot, 60), p_page_url: str(b.page_url, 500),
         });
-        // FAQ 를 누른 새 대화: 서버가 가진 질문과 답변(클라이언트 값은 안 믿는다)을 첫 메시지(본문은 질문, faq 첨부에 질문과 답변)로 남겨 멤버가 맥락을 본다
+        // FAQ 를 누른 새 대화: 서버가 가진 질문과 답변(클라이언트 값은 안 믿는다)을 고객 질문과 자동응답 두 건으로 남겨 멤버가 맥락을 본다
         // faq 는 번호 하나나 번호 배열(고른 순서). 같은 FAQ 가 겹치면 한 번만 남긴다
         const faqIdx = Array.isArray(b.faq) ? b.faq.slice(0, 5) : [b.faq];
         const fqs = str(b.conversation_id, 40) ? [] : [...new Set(faqIdx.filter((x: unknown) => x !== null && x !== undefined && x !== "" && Number.isInteger(Number(x))).map(Number))].map((i) => v.widget.faq?.[i]).filter((x): x is NonNullable<typeof x> => !!x);
@@ -181,8 +182,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         }
         let r;
         if (fqs.length) {
-          const first = await send(null, fqs[0].q, [{ type: "faq", q: fqs[0].q, a: fqs[0].a }]);
-          for (const f of fqs.slice(1)) await send(first.conversation_id, f.q, [{ type: "faq", q: f.q, a: f.a }]);
+          // 질문마다 고객 질문(contact, a 없음) 다음 자동응답(bot, q 와 a)을 한 쌍으로 남긴다. bot 은 알림과 안 읽음 수를 바꾸지 않는다
+          const pair = async (conv: string | null, f: { q: string; a: string }) => {
+            const fp = faqPair(f);
+            const r0 = await send(conv, fp.contact.body, fp.contact.attachments);
+            await rpc("cmd_bot_reply", { p_device: v.deviceId, p_conversation: r0.conversation_id, p_body: fp.bot.body, p_attachments: fp.bot.attachments });
+            return r0;
+          };
+          const first = await pair(null, fqs[0]);
+          for (const f of fqs.slice(1)) await pair(first.conversation_id, f);
           if (upFiles.length) files = [...files, ...await storeAttachments(v.workspace.id, first.conversation_id, upFiles)];
           r = { ...(await send(first.conversation_id, body, await withLinks())), created: first.created };
         } else if (upFiles.length && !conv0) {

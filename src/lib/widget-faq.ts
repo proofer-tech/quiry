@@ -17,3 +17,9 @@ export function parseFaq(v: unknown): Faq | null {
   }
   return out.length > FAQ_MAX ? null : out;
 }
+
+// FAQ 하나를 저장할 한 쌍. 고객 질문(contact, a 없음)과 자동응답(bot, q 와 a)이다
+export const faqPair = (f: { q: string; a: string }) => ({
+  contact: { body: f.q, attachments: [{ type: "faq" as const, q: f.q }] },
+  bot: { body: f.a, attachments: [{ type: "faq" as const, q: f.q, a: f.a }] },
+});

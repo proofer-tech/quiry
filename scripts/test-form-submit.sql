@@ -21,7 +21,7 @@ create function account_has_site_permission(a uuid, w uuid, s uuid, k text[]) re
 \i supabase/migrations/20261204030001_form_verify.sql
 \i supabase/migrations/20261204040000_form_save.sql
 \i supabase/migrations/20261204060000_conversation_opened_form.sql
-\i supabase/migrations/20261204080000_form_question_settings.sql
+\i supabase/migrations/20261204080001_form_question_settings.sql
 \i supabase/migrations/20261204090000_form_page_url.sql
 \i supabase/migrations/20261204110000_deleted_forms.sql
 
