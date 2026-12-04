@@ -46,11 +46,23 @@ Quiry.form.open("7Kp2xQ", {
 
 | Option | Value | Description |
 |---|---|---|
-| `mode` | `modal`, `layer`, `page` | A centered modal (full screen on phones), a layer that covers the site, or a move to the standalone address. The default is `modal` |
+| `mode` | `modal`, `layer`, `page`, `embed` | A centered modal (full screen on phones), a layer that covers the site, a move to the standalone address, or an embed placed inside the page. The default is `modal` |
+| `target` | Selector or element | The spot where an `embed` survey is drawn |
 | `values` | Keys and values | Prefill by question key. Hidden questions are submitted with these values as they are |
 | `onSubmit` | Function | Called when the submit finishes. It receives the response id and conversation id |
 
 To close it, call `Quiry.form.close()`.
+
+### Embed it in a page
+
+To put a survey in a spot you choose on the page, open it with `embed`. It is drawn on the Partner plan only.
+
+```
+<div id="survey"></div>
+Quiry.form.open("7Kp2xQ", { mode: "embed", target: "#survey", values: { email: user.email } });
+```
+
+The survey grows in height with its content. You can also place just `<div data-quiry-form="7Kp2xQ" data-mode="embed">` with no code. A modal button and an embed can share a page. On any other plan nothing is drawn and only a console message appears.
 
 ## Where customers get your reply
 

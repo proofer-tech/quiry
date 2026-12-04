@@ -9,7 +9,8 @@ import { widgetLocale } from "@/lib/locale";
 import { loadWidget, siteOf, widgetTheme } from "@/lib/widget";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import FormPage, { type PubForm } from "./FormPage";
-import { hideBrandOf } from "@/lib/brand";
+import { hideBrandOf, isPartnerPlan } from "@/lib/brand";
+import Unavailable from "./Unavailable";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "quiry 폼", robots: { index: false } };
@@ -20,7 +21,7 @@ type Row = { id: string; title: string; status: string; submit_by: string; done_
 // ponytail: submit_by 가 verified, members 인 설문은 여전히 닫힘으로 본다(멤버 세션 연동 전). 연락처 인증, 한 사람당 하나, 임시저장은 인증 화면을 거친다
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ embed?: string }> }) {
   const { id } = await params;
-  const em = (await searchParams).embed, embed = em === "1" || em === "layer", layer = em === "layer";
+  const em = (await searchParams).embed, embed = em === "1" || em === "layer" || em === "inline", layer = em === "layer", inline = em === "inline";
   const accept = (await headers()).get("accept-language");
   const row = /^[0-9a-f-]{36}$/i.test(id)
     ? (must(await db().from("forms").select("id,title,status,submit_by,done_message,popup_close_seconds,widget_id,workspace_id,verify_contact,one_per_person,allow_draft").eq("id", id).maybeSingle()) as Row | null)
@@ -39,6 +40,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   }
   if (!row || !ctx) return <Frame css={themeCss(DEFAULT_THEME)} embed={embed}><FormPage embed={embed} layer={layer} locale={widgetLocale(null, accept)} closed="missing" form={null} brand /></Frame>;
 
+  // 임베드(inline)는 Partner 전용. 아니면(내려간 경우 포함) 설문을 그리지 않고 부모 로더에 알린다
+  if (inline && !isPartnerPlan(ctx.workspace)) return <Unavailable />;
   const locale = widgetLocale(siteOf(ctx), accept);
   const theme = widgetTheme(ctx);
   const open = row.status === "open" && row.submit_by === "anyone"; // 실제 제출 가능 여부(closedReason 규칙 유지)
@@ -50,9 +53,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   // 편집 권한이 있는 멤버가 단독 주소(팝업 아님)에서 닫힌 설문을 보면 맨 위 줄을 얹는다
   const bar = !embed && !shown && (await viewerCanManageForm(row.workspace_id, row.widget_id))
     ? <OwnerBar locale={locale} kind={row.status === "archived" ? "archived" : "private"} ws={slug!} id={row.id} listHref={`/${slug}/${site!.key}`} /> : null;
-  const form: PubForm = { id: row.id, title: row.title, done: row.done_message, gate: row.verify_contact || row.one_per_person || row.allow_draft, once: row.one_per_person, draft: row.allow_draft, questions: qs.filter((q) => !q.hidden), closeAfter: row.popup_close_seconds };
+  const form: PubForm = { id: row.id, title: row.title, done: row.done_message, gate: row.verify_contact || row.one_per_person || row.allow_draft, once: row.one_per_person, draft: row.allow_draft, questions: qs.filter((q) => !q.hidden), closeAfter: inline ? null : row.popup_close_seconds };
   return (
-    <Frame css={themeCss(theme)} embed={embed} bar={bar}>
+    <Frame css={themeCss(theme)} embed={embed} inline={inline} bar={bar}>
       <FormPage
         embed={embed} layer={layer} locale={locale} closed={open ? null : "closed"} form={form} brand={!hideBrandOf(ctx.workspace)}
         site={{ name: theme.name ?? "", ws: slug!, widget: site!.key, url: origin }}
@@ -62,9 +65,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   );
 }
 
-function Frame({ css, embed, bar, children }: { css: string; embed: boolean; bar?: React.ReactNode; children: React.ReactNode }) {
+function Frame({ css, embed, inline, bar, children }: { css: string; embed: boolean; inline?: boolean; bar?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className={embed ? "vf-root embed" : bar ? "vf-root hasbar" : "vf-root"}>
+    <div className={embed ? (inline ? "vf-root embed inline" : "vf-root embed") : bar ? "vf-root hasbar" : "vf-root"}>
       {bar}
       {css ? <style dangerouslySetInnerHTML={{ __html: css }} /> : null}
       {children}

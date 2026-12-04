@@ -8,7 +8,7 @@ import { t, type Locale } from "@/lib/i18n";
 export type Install = { href: string | null; domain: string; core: string | null; form: string | null };
 export type Access = "anyone" | "verified" | "members" | "private";
 const ACC: Access[] = ["anyone", "verified", "members", "private"];
-const MODES = ["modal", "layer", "page"] as const;
+const MODES = ["modal", "layer", "page", "embed"] as const;
 // 선 1.75 아이콘(시안 FormShareWho 의 path 그대로)
 const P: Record<string, React.ReactNode> = {
   anyone: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></>,
@@ -36,7 +36,10 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
   const [svg, setSvg] = useState("");
   const dlg = useRef<HTMLElement>(null);
   const url = `https://form.quiry.me/f/${formId}`;
-  const code = `Quiry.form.open("${formId}", { mode: "${mode}", values: { email: user.email } });`;
+  const emb = mode === "embed";
+  const code = emb
+    ? `<div id="survey"></div>\nQuiry.form.open("${formId}", { mode: "embed", target: "#survey", values: { email: user.email } });`
+    : `Quiry.form.open("${formId}", { mode: "${mode}", values: { email: user.email } });`;
   const tag = `<button data-quiry-form="${formId}">`;
   useEffect(() => { dlg.current?.focus(); }, []);
   useEffect(() => { QRCode.toString(url, { type: "svg", margin: 0, color: { dark: "#0B1020", light: "#FFFFFF" } }).then(setSvg); }, [url]);
@@ -111,13 +114,12 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
             {MODES.map((m) => (
               <label key={m} className="qsh-md"><input type="radio" name="fmode" checked={mode === m} onChange={() => setMode(m)} />
                 <span className={`qsh-th ${m[0]}`} aria-hidden="true"><i />{m === "page" && <em>form.quiry.me</em>}</span>
-                <b>{T(`form.share.m.${m}`)}</b><small>{T(`form.share.m.${m}Help`)}</small></label>
+                <b>{T(`form.share.m.${m}`)}{m === "embed" && <span className="qsh-chip">{T("form.share.m.partner")}</span>}</b><small>{T(`form.share.m.${m}Help`)}</small></label>
             ))}
           </div>
           <code className="qsh-code">{code}</code>
-          <span className="qsh-muted">{T("form.share.embedHelp")}</span>
-          <code className="qsh-code">{tag}</code>
-          <span className="qsh-muted">{T("form.share.tagHelp")}</span>
+          <span className="qsh-muted">{emb ? T("form.share.embedNote", { id: formId }) : T("form.share.embedHelp")}</span>
+          {!emb && <><code className="qsh-code">{tag}</code><span className="qsh-muted">{T("form.share.tagHelp")}</span></>}
         </div>
         <footer className="qsh-df">
           <button type="button" className="qsh-btn outline" onClick={() => copy(url)}><Ic n="link" />{T("form.share.copyLink")}</button>
