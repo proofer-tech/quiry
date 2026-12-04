@@ -116,7 +116,7 @@ scripts/qa-local.sh dev    # 로컬 DB 에 붙여 http://localhost:3031 에서 �
 scripts/qa-local.sh down
 ```
 
-기초 스키마가 저장소에 없어서 첫 `up` 에서 운영 스키마만 덤프해 `/tmp/quiry-qa/schema.sql` 에 둡니다(데이터는 가져오지 않습니다). 로컬 DB 는 `postgresql://postgres:postgres@127.0.0.1:54322/postgres` 입니다. 메일은 `.env.local` 의 키를 그대로 쓰므로 로그인 메일 발송은 실제 발송이 될 수 있습니다. 현재는 운영에 적용되지 않은 마이그레이션이 없어서 `up` 이 마이그레이션을 적용하지 않습니다. 운영 적용 전인 마이그레이션이 생기면 `scripts/qa-local.sh` 의 pgmq 단계 뒤에 `psql "$U" -v ON_ERROR_STOP=1 -f` 로 그 파일을 더하고, 운영에 적용되면 지웁니다.
+기초 스키마가 저장소에 없어서 첫 `up` 에서 운영 스키마만 덤프해 `/tmp/quiry-qa/schema.sql` 에 둡니다(데이터는 가져오지 않습니다). 로컬 DB 는 `postgresql://postgres:postgres@127.0.0.1:54322/postgres` 입니다. 메일은 `.env.local` 의 키를 그대로 쓰므로 로그인 메일 발송은 실제 발송이 될 수 있습니다. 운영에 아직 적용되지 않은 마이그레이션(현재 20261204100000, 20261204150000)은 `up` 이 로컬 DB 에 적용합니다. 운영에 적용되면 `scripts/qa-local.sh` 의 목록에서 지웁니다. 포트는 `supabase status` 가 정한 값을 `dev` 와 `up` 이 읽어 쓰므로 다른 로컬 스택과 겹쳐도 됩니다.
 
 ## 개발
 

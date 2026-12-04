@@ -5,7 +5,8 @@
 #   scripts/qa-local.sh down   중지
 set -e
 D=${QA_DIR:-/tmp/quiry-qa}
-U=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+# 포트는 supabase 가 정한다(다른 프로젝트 스택과 겹치면 54421 등으로 밀린다). 기동 뒤 status 에서 읽는다
+S() { (cd "${QA_DIR:-/tmp/quiry-qa}" && supabase status -o env 2>/dev/null | sed -n "s/^$1=\"\(.*\)\"/\1/p"); }
 R=$(cd "$(dirname "$0")/.." && pwd)
 case "$1" in
 up)
@@ -18,17 +19,24 @@ up)
     rm -rf supabase/.temp
   fi
   supabase start -x studio,imgproxy,edge-runtime,vector,logflare,mailpit
+  U=$(S DB_URL)
   if [ "$(psql "$U" -Atc "select to_regclass('public.widgets')")" = "" ]; then psql "$U" -q -f schema.sql; fi
   # 덤프는 public 스키마만 담아서 pgmq 확장과 큐(events, jobs)를 따로 만든다. 운영에 모두 적용된 마이그레이션은 다시 적용하지 않는다
   psql "$U" -q -v ON_ERROR_STOP=1 -c "create extension if not exists pgmq" \
     -c "select pgmq.create(q) from unnest(array['events','jobs']) q where q not in (select queue_name from pgmq.list_queues())" >/dev/null
+  # 운영에 아직 적용되지 않은 마이그레이션(모두 멱등). 운영에 적용되면 이 목록에서 지운다
+  for m in 20261204100000_account_intros 20261204150000_faq_bot_reply; do psql "$U" -q -v ON_ERROR_STOP=1 -f "$R/supabase/migrations/$m.sql"; done
   psql "$U" -q -f "$R/scripts/qa-seed.sql"
-  echo "ok: http://127.0.0.1:54321"
+  echo "ok: $(S API_URL)"
   ;;
 dev)
   cd "$R"
-  K=$(cd "${QA_DIR:-/tmp/quiry-qa}" && supabase status -o env | sed -n 's/^SECRET_KEY="\(.*\)"/\1/p')
-  SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SECRET_KEY=$K PUBLIC_BASE_URL=http://localhost:3031 exec pnpm exec next dev -p 3031
+  A=$(S API_URL); P=$(S PUBLISHABLE_KEY); N=$(S ANON_KEY)
+  [ -n "$A" ] || { echo "로컬 스택이 꺼져 있어요. 먼저 up"; exit 1; }
+  SUPABASE_URL=$A NEXT_PUBLIC_SUPABASE_URL=$A SUPABASE_SECRET_KEY=$(S SECRET_KEY) \
+  SUPABASE_PUBLISHABLE_KEY=$P NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$P \
+  SUPABASE_ANON_KEY=$N NEXT_PUBLIC_SUPABASE_ANON_KEY=$N \
+  PUBLIC_BASE_URL=http://localhost:3031 exec pnpm exec next dev -p 3031
   ;;
 down) cd "${QA_DIR:-/tmp/quiry-qa}" && supabase stop ;;
 *) echo "usage: $0 up|dev|down"; exit 1 ;;
