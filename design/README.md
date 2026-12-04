@@ -211,7 +211,7 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | FormResponsesImport | 응답 가져오기 1: 응답 탭 '가져오기' 창. 이 설문 질문으로 만든 우리 템플릿(제출 시각 + 질문마다 한 열, 머리글은 이름이나 키, 고르기는 선택지 이름, 여러 개는 '\|'). Tally 등 다른 도구 형식은 맞추지 않음 | 새로 만듦 | form.quiry.me/:ws/f/:id/responses |
 | FormResponsesImportPreview | 응답 가져오기 2: 미리 보기(응답, 새 고객, 이어진 고객, 건너뛸 줄, 맞춘 열, 첫 응답, 건너뛰는 이유). 대화·알림·웹훅 없음 | 새로 만듦 | 같음 |
 | FormResponsesImported | 응답 가져오기 3: 가져온 뒤(24시간 되돌리기 띠, '가져옴' 표시, '대화 열기'). 종료한 대화 줄은 회색 점 '종료' | 새로 만듦 | 같음 |
-| FormShare | 공유 창(편집할 수 있는 사람, 제출할 수 있는 사람, 사이트에 넣기: 설치 코드·설문 모듈 설치 상태, 모달/전체 레이어/페이지 이동과 Quiry.form.open 코드, 링크 복사, QR) | 새로 만듦 | 편집 화면 위 다이얼로그 |
+| FormShare | 공유 창(편집할 수 있는 사람, 제출할 수 있는 사람, 사이트에 넣기: 설치 코드·설문 모듈 설치 상태, 모달/전체 레이어/페이지 이동/임베드(Partner 전용, mode "embed" + target, data-mode="embed")를 2x2 카드로 고르고 Quiry.form.open 코드, 링크 복사, QR) | 새로 만듦 | 편집 화면 위 다이얼로그 |
 | FormInstall | 사이트에 설치(설치 코드 확인, 설문 모듈 붙이기 AI에게 부탁/코드와 다시 확인, 설문 띄우기 data-quiry-form / Quiry.form.open, 오른쪽 모듈 목록). 레일 메뉴가 아닌 사이트 하위 화면('‹ 설문'), 설치 상태 칩·목록 넛지·공유 창에서 들어옴 | 새로 만듦, 모듈 public/m/form.js | form.quiry.me/:ws/:site/install |
 | FormShareWho | 제출할 수 있는 사람 고르기(링크가 있는 모든 사람, 연락처를 인증한 사람, 워크스페이스 멤버만, 비공개) | 새로 만듦 | 같은 다이얼로그 |
 | FormShareQr | QR 팝오버(단독 주소, PNG·SVG 저장) | 새로 만듦 | 같은 다이얼로그 |
