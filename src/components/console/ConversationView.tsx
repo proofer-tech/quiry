@@ -10,7 +10,7 @@ import { t as tr, tn as trn, type Locale } from "@/lib/i18n";
 import { fmtDay, fmtFull, fmtTime, tjsx } from "./fmt";
 import Icon from "./Icon";
 import Avatar from "./Avatar";
-import { bodyIsSummary, faqOf, linkOf, type Attachment } from "@/lib/attachments";
+import { bodyIsSummary, faqOf, linkOf, splitLegacyFaq, type Attachment } from "@/lib/attachments";
 import { linkify } from "@/lib/linkify";
 import { fmtSize } from "./Lightbox";
 import ContactLink from "./ContactLink";
@@ -147,7 +147,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
   const formUnverified = !verified && !!detail.formCard?.unverifiedEmail;
   const site = (() => { try { return c.page_url ? new URL(c.page_url).hostname : ""; } catch { return ""; } })();
   const rows: Row[] = [
-    ...detail.messages.map((m) => ({ ...m, rk: q.keyFor(m) })),
+    ...detail.messages.flatMap((m) => splitLegacyFaq(m).map((x, i): Row => ({ ...x, rk: i ? `${q.keyFor(m)}:a` : q.keyFor(m), id: i ? `${m.id}:a` : m.id }))),
     ...q.items.map((i): Row => ({ id: `l-${i.key}`, rk: i.key, item: i, sender_type: "operator", sender_account_id: me, kind: "message", body: i.text, attachments: i.payload.attachments, created_at: i.at, client_key: i.key })),
   ];
   const stick = useStickToBottom<HTMLDivElement>(rows.filter((m) => m.kind !== "note" || m.item).map((m) => ({ key: m.rk, mine: m.sender_type === "operator" })), customerTyping);
@@ -178,9 +178,10 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
     const m = e.msg!;
     if (m.sender_type === "system") { items.push({ t: "sys", key: m.id, msg: m }); return; }
     if (m.kind === "note") { items.push({ t: "memo", key: m.id, msg: m }); return; }
-    const me = m.sender_type === "operator";
+    const auto = m.sender_type === "bot";
+    const me = m.sender_type === "operator" || auto;
     // AI 답장과 API 로 보낸 답장은 사람 답장과 묶지 않는다(이름 칩과 아래 줄이 다르다)
-    const sid = me ? `${m.sender_account_id ?? ""}|${m.ai ? `ai:${m.sender_view?.name ?? ""}` : ""}|${m.sender_token_name ?? ""}` : "";
+    const sid = auto ? "bot" : me ? `${m.sender_account_id ?? ""}|${m.ai ? `ai:${m.sender_view?.name ?? ""}` : ""}|${m.sender_token_name ?? ""}` : "";
     const prev = items[items.length - 1];
     const last = prev?.t === "group" ? prev.msgs[prev.msgs.length - 1] : null;
     if (prev?.t === "group" && last && prev.me === me && prev.who === sid && new Date(m.created_at).getTime() - new Date(last.created_at).getTime() <= 5 * 60_000) prev.msgs.push(m);
@@ -280,17 +281,18 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
           );
           const first = it.msgs[0];
           const op = it.me;
+          const auto = it.who === "bot";
           const qi = it.msgs.flatMap((m) => (m.item ? [m.item] : []));
           const waiting = qi.some((i) => i.status === "queued" || i.status === "sending");
           return (
-            <div key={it.key} className={`q-msg${op ? " me" : ""}${waiting ? " pending" : ""}${stick.fresh.has(it.key) ? " in" : ""}`}>
+            <div key={it.key} className={`q-msg${op ? " me" : ""}${auto ? " q-auto" : ""}${waiting ? " pending" : ""}${stick.fresh.has(it.key) ? " in" : ""}`}>
               {!op && <Avatar who={detail.contact ?? {}} label={who} />}
               <div className="q-msg-body">
-                <div className="q-msg-meta">{op ? <Who id={`tt-${it.key}`} name={first.sender_view?.name ?? nameOf(first.sender_account_id)} tip={tipOf(first)} /> : <b>{detail.contact ? <ContactLink ws={ws} id={c.contact_id} locale={locale}>{who}</ContactLink> : who}</b>}{op && first.ai && <span className="q-ai">{t("common.aiReply")}</span>}<time dateTime={first.created_at} title={fmtFull(first.created_at, locale)}>{fmtTime(first.created_at, locale)}</time></div>
+                <div className="q-msg-meta">{auto ? <><b>{t("console.conversation.autoReply")}</b><span>{t("widget.chat.faqTag")}</span></> : op ? <Who id={`tt-${it.key}`} name={first.sender_view?.name ?? nameOf(first.sender_account_id)} tip={tipOf(first)} /> : <b>{detail.contact ? <ContactLink ws={ws} id={c.contact_id} locale={locale}>{who}</ContactLink> : who}</b>}{op && !auto && first.ai && <span className="q-ai">{t("common.aiReply")}</span>}<time dateTime={first.created_at} title={fmtFull(first.created_at, locale)}>{fmtTime(first.created_at, locale)}</time></div>
                 <div className="q-bubbles">
-                  {it.msgs.map((m) => { const fq = faqOf(m), lk = linkOf(m), imgs = imagesOf(m), files = filesOf(m); return <div key={m.rk} className="q-bubble" title={fmtFull(m.created_at, locale)}>{!bodyIsSummary(m) && linkify(m.body)}{fq?.a && <><br /><span className="q-chip">{t("widget.chat.faqTag")}</span> {fq.a}</>}{lk && <LinkCard l={lk} p="q" />}{imgs.length > 0 && <div className="q-att-imgs">{imgs.map((a) => <button key={a.path} type="button" className="q-att-img" aria-label={t("console.att.open", { name: a.name })} onClick={(e) => setLb({ list: imgs, i: imgs.indexOf(a), from: e.currentTarget })}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={a.url} alt={a.name} width={a.width} height={a.height} loading="lazy" /></button>)}</div>}{files.map((a) => <a key={a.path} className="q-att-file" href={a.url} download={a.name} target="_blank" rel="noopener noreferrer"><b>{a.name}</b><small>{fmtSize(a.size)}</small></a>)}</div>; })}
+                  {it.msgs.map((m) => { const fq = faqOf(m), lk = linkOf(m), imgs = imagesOf(m), files = filesOf(m); return <div key={m.rk} className="q-bubble" title={fmtFull(m.created_at, locale)}>{fq && !fq.a && <span className="q-faq-tag"><Icon name="circleHelp" />{t("widget.chat.faqTag")}</span>}{!bodyIsSummary(m) && linkify(m.body)}{lk && <LinkCard l={lk} p="q" />}{imgs.length > 0 && <div className="q-att-imgs">{imgs.map((a) => <button key={a.path} type="button" className="q-att-img" aria-label={t("console.att.open", { name: a.name })} onClick={(e) => setLb({ list: imgs, i: imgs.indexOf(a), from: e.currentTarget })}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={a.url} alt={a.name} width={a.width} height={a.height} loading="lazy" /></button>)}</div>}{files.map((a) => <a key={a.path} className="q-att-file" href={a.url} download={a.name} target="_blank" rel="noopener noreferrer"><b>{a.name}</b><small>{fmtSize(a.size)}</small></a>)}</div>; })}
                 </div>
-                {op && first.sender_token_name && <span className="q-msg-foot">{t("console.conversation.sentByToken", { name: first.sender_token_name })}</span>}
+                {op && !auto && first.sender_token_name && <span className="q-msg-foot">{t("console.conversation.sentByToken", { name: first.sender_token_name })}</span>}
                 {qi.map((i) => i.status === "failed"
                   ? <div key={i.key} className="q-fail" role="alert"><Icon name="alert" />{t("console.chat.sendFailed")} · <button type="button" onClick={() => q.retry(i.key)}>{t("console.chat.resend")}</button></div>
                   : i.slow && i.status === "sending" ? <div key={i.key} className="q-msg-foot">{t("common.sending")}</div> : null)}

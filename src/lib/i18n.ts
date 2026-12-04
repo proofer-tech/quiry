@@ -1006,6 +1006,7 @@ export const ko: Record<string, string> = {
   "console.conversation.noticeSent": "고객에게 {kind} 알림 보냄",
   // src/components/console/ConversationView.tsx | Marker line under the last operator reply once the customer has read it; followed by " · time".
   "console.conversation.contactRead": "고객이 읽음",
+  "console.conversation.autoReply": "자동응답",
   // src/components/console/ConversationView.tsx | Suffix on a notice line when the customer read the reply: ' · 읽음'
   "console.conversation.noticeRead": "읽음",
   // src/components/console/ConversationView.tsx:129
@@ -4415,6 +4416,7 @@ export const en: Record<string, string> = {
   "console.conversation.noticeKind.webhook": "webhook",
   "console.conversation.noticeSent": "Sent {kind} notification to customer",
   "console.conversation.contactRead": "Read by customer",
+  "console.conversation.autoReply": "Auto-reply",
   "console.conversation.noticeRead": "Read",
   "console.conversation.reopen": "Reopen",
   "console.conversation.snooze": "Snooze",

@@ -21,3 +21,15 @@ export function attachmentSummary(atts: Attachment[]): string {
 
 // 첨부가 body 요약과 같은 평문뿐이면 화면은 요약 글을 또 그리지 않는다.
 export const bodyIsSummary = (m: { body: string; attachments?: Attachment[] | null }) => !!m.attachments?.length && m.body === attachmentSummary(m.attachments);
+
+// 옛 저장 형식: contact 한 건에 faq 첨부 {q, a} 가 같이 들어 있다. 화면은 고객 질문 + 자동응답(bot) 두 줄로 나눠 보인다(저장은 그대로).
+// 새 형식(contact 는 a 없음, bot 이 따로 저장)과 그 밖의 메시지는 그대로 한 줄이다.
+export function splitLegacyFaq<M extends { sender_type: string; body: string; attachments?: Attachment[] | null }>(m: M): [M] | [M, M] {
+  const fq = m.sender_type === "contact" ? faqOf(m) : null;
+  if (!fq || !fq.a) return [m];
+  const rest = (m.attachments ?? []).filter((x) => x.type !== "faq");
+  return [
+    { ...m, body: fq.q || m.body, attachments: [{ type: "faq", q: fq.q }, ...rest] },
+    { ...m, sender_type: "bot", body: fq.a, attachments: [{ type: "faq", q: fq.q, a: fq.a }] },
+  ];
+}
