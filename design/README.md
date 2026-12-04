@@ -103,6 +103,7 @@ python3 design/snapshot/stamp.py --check
 | ConsoleInboxZero | 받은 문의 빈 상태: 진행 중 0건(끈 매듭 그림, 모두 답했어요) + 오늘 끝낸 문의 | 새로 만듦 | /console/:ws/inbox |
 | ConsoleInboxFirst | 받은 문의 빈 상태: 문의가 한 번도 없는 워크스페이스(설치 코드 복사, 테스트 문의) + 오른쪽 시작하기 단계 | 새로 만듦 | /console/:ws/inbox |
 | ConsoleInboxQuiet | 받은 문의 빈 상태: 고른 사이트에 문의가 한 번도 없음(목록 안내 + 오른쪽 사이트 점검 단계, 위젯이 안 보이나요) | 새로 만듦 | /console/:ws/inbox?w= |
+| ConsoleInboxFaq | 받은 문의: 고객이 위젯에서 자주 묻는 질문을 본 대화. 고른 질문은 고객 말풍선에 질문만(위에 흐린 '자주 묻는 질문' 표시와 옅은 선), 답은 우리 쪽 '자동응답'(흰 바탕, 실선 테두리, 사람 이름 없음). 자동응답은 상담원 답장으로 치지 않음(목록 '나:' 미리보기, 답장 필요 판단 제외) | 받은 문의 대화 | quiry.me/:ws/inbox/:id |
 | ConsoleInboxFilter | 받은 문의 상세 필터 다이얼로그(검색창 옆 버튼). 검색어와 찾을 곳, 상태, 답장, 사이트, 담당자(나, 담당 없음 칩 + 멤버 찾기 칸), 기간, 그 밖. 결과 N건 보기 | 새로 만듦 | /console/:ws/inbox |
 | ConsoleInboxLink | 받은 문의 대화의 링크 미리보기(이미지 카드, 이미지 없는 카드, 링크만). 고객 파란 말풍선 안 링크는 말풍선 글자색 | src/components/LinkCard.tsx, console.css .q-lcard | /console/:ws/inbox |
 | ConsoleInboxAttach | 받은 문의 대화의 첨부(이미지, 파일, 보내기 전 첨부 줄, 보내기 옆 클립), 고객 패널의 이 문의의 파일 | 새로 만듦. console.css .q-att-*, .q-clip | /console/:ws/inbox |
