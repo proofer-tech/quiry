@@ -4,7 +4,7 @@ import { canSite } from "@/lib/site-scope";
 import { db, must } from "@/lib/db";
 import { contactScope, identitiesOf, labelOf } from "@/lib/console-data";
 import { csvCell } from "@/lib/import-csv";
-import { REPLIES, STATES, kstDay, matches, parseFilter, show } from "@/lib/forms-filter";
+import { REPLIES, STATES, kstDay, matches, parseFilter, replyOf, show } from "@/lib/forms-filter";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -43,7 +43,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
       const conv = new Map<string, { status: string; last_message_sender: string | null }>();
       if (cids.length) for (const x of must(await db().from("conversations").select("id,status,last_message_sender").eq("workspace_id", wsId).in("id", cids)) as { id: string; status: string; last_message_sender: string | null }[]) conv.set(x.id, x);
       const code = (cid: string | null) => { const x = cid ? conv.get(cid) : null; return !x ? "" : x.status; };
-      const rep = (cid: string | null) => { const x = cid ? conv.get(cid) : null; return !x ? "" : x.last_message_sender === "contact" ? "need" : "done"; };
+      const rep = (cid: string | null) => replyOf(cid ? conv.get(cid) : null);
       const kept = rows.filter((r) => matches({ answers: r.answers ?? {}, submitted_at: r.submitted_at, state: code(r.conversation_id), reply: rep(r.conversation_id), linked: !!r.contact_id && r.contact_verified }, flt)
         && (!q || Object.values(r.answers ?? {}).some((v) => show(v).toLowerCase().includes(q))));
       const pids = [...new Set(kept.flatMap((r) => (r.contact_id && r.contact_verified ? [r.contact_id] : [])))];
