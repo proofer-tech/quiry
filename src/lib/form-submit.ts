@@ -202,10 +202,14 @@ export async function submitForm(v: Visitor, req: Request, b: Record<string, unk
   }
   const why = closedReason(f, verified);
   if (why) throw new HttpError(403, `form_closed:${why}`);
+  // 예약 키 답: 같은 종류 질문의 답만 고객에 반영한다(키 name 이름, email 이메일, 키 phone 휴대폰)
+  const linked = (k: "name" | "email" | "phone") => { const q = questions.find((x) => x.key === k && x.kind === k && !x.hidden); const a = q && answers[k]; return typeof a === "string" ? a : null; };
+  const em = linked("email"), ph = linked("phone");
   try {
     const r = await rpc<{ response_id: string; conversation_id: string }>("cmd_form_submit", {
       p_device: v.deviceId, p_form: f.id, p_answers: answers, p_body: composeBody(questions, answers, f.title),
       p_page_url: typeof b.page_url === "string" ? b.page_url.split("#")[0].slice(0, 500) : null, p_verified: verified, p_ip_hash: hash,
+      p_name: linked("name"), p_email: em && normIdentity("email", em)?.value, p_phone: ph && normIdentity("phone", ph)?.value,
     });
     return { ok: true, ...r, done_message: f.done_message, popup_close_seconds: f.popup_close_seconds };
   } catch (e) {

@@ -11,18 +11,26 @@ export async function formEvent(ctx: ConsoleCtx, type: string, formId: string, p
 // 설문 편집 op(콘솔 route 가 넘긴다). 워크스페이스 범위(설문 조회에 workspace_id)와 사이트 범위(form.manage, form.delete)를 모두 확인한다.
 export type FormOpResult = { status: number; body: unknown };
 export const KINDS = ["name", "email", "phone", "short_text", "long_text", "single_choice", "multi_choice"] as const;
+// 예약 키: 키 자체가 quiry 고객 연결이다(name 고객 이름, email 고객 이메일, phone 고객 휴대폰). 같은 이름 종류 질문만 쓸 수 있다
+export const RESERVED = ["name", "email", "phone"] as const;
+const linkChange = (a: string[], b: string[]) => {
+  const linked = b.filter((k) => !a.includes(k)), unlinked = a.filter((k) => !b.includes(k));
+  return linked.length || unlinked.length ? { links: { linked, unlinked } } : {};
+};
 const uuid = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/.test(v) ? v : null);
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 
 export async function formOp(ctx: ConsoleCtx, op: string, b: Record<string, unknown>): Promise<FormOpResult | null> {
   // 지운 뒤에는 이름과 사이트를 읽을 수 없어 웹훅이 쓰도록 미리 읽어 payload 에 싣는다
   const pre = op === "form-delete" && uuid(b.form_id) ? must(await db().from("forms").select("title,widget_id").eq("id", b.form_id as string).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { title: string; widget_id: string } | null : null;
+  const links = async () => op === "form-save" && uuid(b.form_id) ? (must(await db().from("form_questions").select("key").eq("form_id", b.form_id as string).in("key", [...RESERVED])) as { key: string }[]).map((x) => x.key) : [];
+  const before = await links().catch(() => []); // 권한 검사는 formOpRun 이 하므로 여기서 실패해도 그쪽 오류가 나가게 둔다
   const r = await formOpRun(ctx, op, b);
   if (r && r.status === 200) {
     const meta = (b._meta ?? {}) as Record<string, unknown>;
     const id = String(b.form_id ?? (r.body as { form_id?: string }).form_id);
     const ev = op === "form-create" ? ["form.created", {}] : op === "form-import" ? ["form.created", { via: "import" }] : op === "form-delete" ? ["form.deleted", {}] : op === "form-archive" ? ["form.status_changed", { status: "archived" }]
-      : op === "form-status" ? ["form.status_changed", { status: (r.body as { status: string }).status }] : ["form.updated", { change: op.slice(5) }];
+      : op === "form-status" ? ["form.status_changed", { status: (r.body as { status: string }).status }] : ["form.updated", { change: op.slice(5), ...(op === "form-save" ? linkChange(before, await links()) : {}) }];
     // 공유 창 드롭다운이 공개 상태(status)도 바꿨으면 form.status_changed 를 함께 낸다
     const sc = op === "form-access" ? (r.body as { status_changed?: string }).status_changed : undefined;
     if (sc) await formEvent(ctx, "form.status_changed", id, { status: sc }, meta);
@@ -114,9 +122,10 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
     if (choice && q.display != null && q.display !== "buttons" && q.display !== "select") return bad("display");
     if (kind === "multi_choice" && q.max_choices != null && !intIn(q.max_choices, 1, 50)) return bad("max_choices");
     if (choice && q.allow_other != null && typeof q.allow_other !== "boolean") return bad("allow_other");
+    // 예약 키(name, email, phone)는 같은 종류 질문만 쓴다. 그 밖 종류가 쓰면 invalid_setting:<키>:key
+    if ((RESERVED as readonly string[]).includes(str(q.key, 40)) && str(q.key, 40) !== kind) return bad("key");
     questions.push({
       key: str(q.key, 40), kind, label: str(q.label, 200), required: q.required === true, hidden: q.hidden === true,
-      reply_contact: q.reply_contact === true && (kind === "email" || kind === "phone"),
       placeholder: str(q.placeholder, 200), help_text: str(q.help_text, 300), options,
       max_length: text ? q.max_length ?? null : null, display: choice ? q.display ?? "buttons" : "buttons",
       max_choices: kind === "multi_choice" ? q.max_choices ?? null : null, allow_other: choice && q.allow_other === true,

@@ -7,8 +7,9 @@ import FormShare, { type Access, type Install } from "./FormShare";
 import type { AvatarStackItem } from "@/components/AvatarStack";
 
 export type Kind = "name" | "email" | "phone" | "short_text" | "long_text" | "single_choice" | "multi_choice";
-export type EditQuestion = { cid: string; key: string; kind: Kind; label: string; required: boolean; placeholder: string | null; help_text: string | null; hidden: boolean; reply_contact: boolean; options: string[]; max_length: number | null; display: "buttons" | "select"; max_choices: number | null; allow_other: boolean };
+export type EditQuestion = { cid: string; key: string; kind: Kind; label: string; required: boolean; placeholder: string | null; help_text: string | null; hidden: boolean; options: string[]; max_length: number | null; display: "buttons" | "select"; max_choices: number | null; allow_other: boolean };
 const KINDS: Kind[] = ["name", "email", "phone", "short_text", "long_text", "single_choice", "multi_choice"];
+const RES: Kind[] = ["name", "email", "phone"]; // 예약 키 = quiry 고객 연결(키가 종류와 같다)
 const KEY_RE = /^[a-z][a-z0-9_]{0,39}$/;
 const SUBS: Kind[] = ["email", "phone", "short_text", "long_text"];
 const TEXT_MAX = { short_text: 500, long_text: 4000 } as const;
@@ -64,14 +65,32 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
   const edit = (next: EditQuestion[]) => { setQs(next); setDirty(true); setState("idle"); setErr(""); };
   const patch = (id: string, p: Partial<EditQuestion>) => edit(qs.map((q) => (q.cid === id ? { ...q, ...p } : q)));
   const keyCount = (k: string) => qs.filter((q) => q.key === k).length;
-  const keyProblem = (q: EditQuestion) => (!KEY_RE.test(q.key) ? T("form.edit.keyInvalid") : keyCount(q.key) > 1 ? T("form.edit.keyDup") : "");
+  const [unlinked, setUnlinked] = useState<string[]>([]); // 연결 안 함으로 바꾼 질문(cid). 이 질문은 예약 키를 쓸 수 없다
+  const [lkOpen, setLkOpen] = useState(false);
+  const isRes = (k: string) => RES.includes(k as Kind);
+  const linked = (q: EditQuestion) => !q.hidden && isRes(q.kind) && q.key === q.kind && !unlinked.includes(q.cid);
+  const usedBy = (q: EditQuestion) => qs.some((x) => x !== q && x.key === q.kind); // 다른 질문이 이 질문 종류의 예약 키를 쓰는 중
+  const keyProblem = (q: EditQuestion) => (!KEY_RE.test(q.key) ? T("form.edit.keyInvalid") : keyCount(q.key) > 1 ? T("form.edit.keyDup") : isRes(q.key) && !linked(q) && !(q.hidden && q.key === q.kind) ? T("form.edit.keyReserved") : "");
   const firstBad = qs.find((q) => keyProblem(q));
   const nextKey = () => { let i = qs.length + 1; while (qs.some((q) => q.key === `q${i}`)) i++; return `q${i}`; };
 
-  const add = () => { const q: EditQuestion = { cid: cid(), key: nextKey(), kind: "short_text", label: "", required: false, placeholder: "", help_text: "", hidden: false, reply_contact: false, options: [], max_length: null, display: "buttons", max_choices: null, allow_other: false }; edit([...qs, q]); setOpen(q.cid); };
-  const dup = (q: EditQuestion) => { const c = { ...q, cid: cid(), key: nextKey(), reply_contact: false, options: [...q.options] }; const i = qs.indexOf(q); edit([...qs.slice(0, i + 1), c, ...qs.slice(i + 1)]); setOpen(c.cid); };
+  const add = () => { const q: EditQuestion = { cid: cid(), key: nextKey(), kind: "short_text", label: "", required: false, placeholder: "", help_text: "", hidden: false, options: [], max_length: null, display: "buttons", max_choices: null, allow_other: false }; edit([...qs, q]); setOpen(q.cid); };
+  const dup = (q: EditQuestion) => { const c = { ...q, cid: cid(), key: nextKey(), options: [...q.options] }; const i = qs.indexOf(q); edit([...qs.slice(0, i + 1), c, ...qs.slice(i + 1)]); setOpen(c.cid); };
   // 종류를 바꿔도 질문 글과 키는 그대로. 새 종류에 없는 설정은 저장할 때 서버가 버린다
-  const changeKind = (q: EditQuestion, kind: Kind) => patch(q.cid, { kind, options: isChoice(kind) && !q.options.length ? [""] : q.options, reply_contact: q.reply_contact && kind === "email" });
+  // 종류를 바꾸면 연결이 풀리고 키는 그대로 둔다(예약 키면 email_1 처럼 바꾼다). 새 질문(키 q숫자)이 이름, 이메일, 전화 종류가 되고 그 연결이 비어 있으면 자동으로 연결한다
+  const freeKey = (base: string, self: EditQuestion) => { let k = `${base}_1`, i = 1; while (qs.some((x) => x !== self && x.key === k)) k = `${base}_${++i}`; return k; };
+  const changeKind = (q: EditQuestion, kind: Kind) => {
+    const key = isRes(q.key) && q.key !== kind ? freeKey(q.key, q) : q.key;
+    const auto = isRes(kind) && /^q\d+$/.test(key) && !qs.some((x) => x !== q && x.key === kind);
+    setUnlinked(unlinked.filter((c) => c !== q.cid));
+    patch(q.cid, { kind, key: auto ? kind : key, options: isChoice(kind) && !q.options.length ? [""] : q.options, ...(kind === "email" && auto ? { required: true } : {}) });
+  };
+  // 연결: 키를 예약 키로 정한다. 연결 안 함: 키를 직접 쓰게 하고 예약 키였으면 email_1 처럼 바꾼다
+  const link = (q: EditQuestion, on: boolean) => {
+    setLkOpen(false);
+    if (on) { setUnlinked(unlinked.filter((c) => c !== q.cid)); patch(q.cid, { key: q.kind, ...(q.kind === "email" ? { required: true } : {}) }); }
+    else { setUnlinked([...unlinked, q.cid]); patch(q.cid, { key: freeKey(q.kind, q) }); }
+  };
   const remove = (q: EditQuestion) => { edit(qs.filter((x) => x !== q)); setOpen(null); };
   const move = (from: string, to: string) => {
     if (from === to) return;
@@ -157,7 +176,7 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
               return (
                 <div key={q.cid} className="qe-q" role="button" tabIndex={0} aria-label={T("form.edit.editQuestion", { label: lbl(q) })} onClick={press} onKeyDown={kd} {...dnd}>
                   {grip}
-                  <span className="qe-lb">{lbl(q)}{q.required && <span className="qe-req" aria-hidden="true">*</span>}</span>
+                  <span className="qe-lb">{lbl(q)}{q.required && <span className="qe-req" aria-hidden="true">*</span>}{linked(q) && <span className="qe-chip">{T(`form.edit.chip.${q.kind}`)}</span>}</span>
                   {q.kind === "long_text" ? <textarea className="qe-in" placeholder={q.placeholder ?? ""} tabIndex={-1} readOnly />
                     : isChoice(q.kind) ? <div className="qe-opts">{q.options.map((o) => <span key={o} className="qe-opt"><i />{o}</span>)}</div>
                     : <input className="qe-in" placeholder={q.placeholder ?? ""} tabIndex={-1} readOnly />}
@@ -215,8 +234,8 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
                   <label><span className="qe-sr">{T("form.edit.helpText")}</span>
                     <input className="qe-helpin" value={q.help_text ?? ""} maxLength={300} placeholder={T("form.edit.helpText")} onChange={(e) => patch(q.cid, { help_text: e.target.value })} /></label>
                   <label className="qe-keyrow">{T("form.edit.key")}
-                    <input value={q.key} maxLength={40} spellCheck={false} aria-invalid={!!problem} aria-describedby={`${q.cid}-k`} onChange={(e) => patch(q.cid, { key: e.target.value })} />
-                    <span id={`${q.cid}-k`} className={problem ? "qe-keyerr" : ""} role={problem ? "alert" : undefined}>{problem || T("form.edit.keyHelp")}</span></label>
+                    <input value={q.key} maxLength={40} spellCheck={false} readOnly={linked(q)} aria-invalid={!!problem} aria-describedby={`${q.cid}-k`} onChange={(e) => patch(q.cid, { key: e.target.value })} />
+                    <span id={`${q.cid}-k`} className={problem ? "qe-keyerr" : ""} role={problem ? "alert" : undefined}>{problem || (linked(q) ? T("form.edit.keyLinked", { key: q.key }) : T("form.edit.keyHelp"))}</span></label>
                   {q.kind === "phone" && !q.hidden && <p className="qe-tnote">{T("form.edit.phoneNote")}</p>}
                   {isText(q.kind) && !q.hidden && (
                     <label className="qe-limrow">{T("form.edit.maxLength")}
@@ -237,20 +256,25 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
                       )}</label>
                   )}
                   <div className="qe-bar">
-                    {q.kind === "email" && !q.hidden && (
-                      <button type="button" className="qe-pill" aria-pressed={q.reply_contact} data-on={q.reply_contact} onClick={() => patch(q.cid, { reply_contact: !q.reply_contact })} title={q.reply_contact ? T("form.edit.replyContactOn") : undefined}><Ic n="mail" />{T("form.edit.replyContact")}</button>
-                    )}
-                    {q.kind === "phone" && !q.hidden && (
-                      <button type="button" className="qe-pill off" aria-disabled="true" title={T("form.edit.replyContactSoon")} onClick={(e) => e.preventDefault()}><Ic n="mail" />{T("form.edit.replyContactUse")}</button>
+                    {isRes(q.kind) && !q.hidden && (
+                      <div className="qe-ty" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setLkOpen(false); }} onKeyDown={(e) => { if (e.key === "Escape") setLkOpen(false); }}>
+                        <button type="button" className="qe-pill" aria-haspopup="listbox" aria-expanded={lkOpen} data-on={linked(q)} onClick={() => setLkOpen(!lkOpen)}><Ic n="mail" />{linked(q) ? T(`form.edit.link.${q.kind}`) : T("form.edit.linkNone")}<Ic n="chevron" /></button>
+                        {lkOpen && (
+                          <div className="qe-tymenu" role="listbox" aria-label={T("form.edit.linkTitle")}>
+                            <button type="button" role="option" aria-selected={linked(q)} aria-disabled={!linked(q) && usedBy(q) || undefined} className="qe-tyi" style={!linked(q) && usedBy(q) ? { opacity: 0.5 } : undefined} onClick={() => { if (linked(q) || !usedBy(q)) link(q, true); }}>
+                              <span className="qe-tyl">{T(`form.edit.link.${q.kind}`)}</span><small>{!linked(q) && usedBy(q) ? T("form.edit.linkUsed") : q.kind}</small></button>
+                            <button type="button" role="option" aria-selected={!linked(q)} className="qe-tyi" onClick={() => link(q, false)}><span className="qe-tyl">{T("form.edit.linkNone")}</span></button>
+                          </div>
+                        )}</div>
                     )}
                     <span className="qe-spacer" />
                     <button type="button" className="qe-ib" aria-label={T("form.edit.dup")} title={T("form.edit.dup")} onClick={() => dup(q)}><Ic n="copy" /></button>
-                    <button type="button" className="qe-ib" aria-label={q.hidden ? T("form.edit.show") : T("form.edit.hide")} title={q.hidden ? T("form.edit.show") : T("form.edit.hide")} onClick={() => patch(q.cid, q.hidden ? { hidden: false } : { hidden: true, required: false, reply_contact: false })}><Ic n={q.hidden ? "eye" : "eyeOff"} /></button>
+                    <button type="button" className="qe-ib" aria-label={q.hidden ? T("form.edit.show") : T("form.edit.hide")} title={q.hidden ? T("form.edit.show") : T("form.edit.hide")} onClick={() => patch(q.cid, q.hidden ? { hidden: false } : { hidden: true, required: false })}><Ic n={q.hidden ? "eye" : "eyeOff"} /></button>
                     <button type="button" className="qe-ib" aria-label={T("form.edit.remove")} title={T("form.edit.remove")} onClick={() => remove(q)}><Ic n="trash" /></button>
                     <span className="qe-vbar" aria-hidden="true" />
-                    <label className="qe-reqt" data-locked={q.reply_contact || q.hidden || undefined}>{T("form.edit.required")}
-                      <input type="checkbox" role="switch" className="qe-sw" checked={q.required || q.reply_contact} disabled={q.reply_contact || q.hidden} title={q.hidden ? T("form.edit.requiredHidden") : undefined} onChange={(e) => patch(q.cid, { required: e.target.checked })} />
-                      {q.reply_contact && <span className="qe-tip" role="tooltip">{T("form.edit.requiredLocked")}</span>}</label>
+                    <label className="qe-reqt" data-locked={(linked(q) && q.kind === "email") || q.hidden || undefined}>{T("form.edit.required")}
+                      <input type="checkbox" role="switch" className="qe-sw" checked={q.required || (linked(q) && q.kind === "email")} disabled={(linked(q) && q.kind === "email") || q.hidden} title={q.hidden ? T("form.edit.requiredHidden") : undefined} onChange={(e) => patch(q.cid, { required: e.target.checked })} />
+                      {linked(q) && q.kind === "email" && <span className="qe-tip" role="tooltip">{T("form.edit.requiredLocked")}</span>}</label>
                   </div>
                 </fieldset>
               </div>

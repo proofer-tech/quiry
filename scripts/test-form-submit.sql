@@ -6,7 +6,8 @@ create role authenticated; create role anon; create role service_role;
 create schema auth; create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
 create table workspaces (id uuid primary key default gen_random_uuid());
 create table widgets (id uuid primary key default gen_random_uuid(), workspace_id uuid);
-create table contacts (id uuid primary key default gen_random_uuid(), workspace_id uuid, last_seen_at timestamptz);
+create table contacts (id uuid primary key default gen_random_uuid(), workspace_id uuid, last_seen_at timestamptz, name text);
+create table contact_identities (id uuid primary key default gen_random_uuid(), workspace_id uuid, contact_id uuid, kind text, value text, notify boolean default false, verified_at timestamptz, unique (workspace_id, kind, value));
 create table devices (id uuid primary key default gen_random_uuid(), workspace_id uuid, contact_id uuid, last_active_at timestamptz);
 create table conversations (id uuid primary key default gen_random_uuid(), workspace_id uuid, widget_id uuid, contact_id uuid, page_url text,
   last_message_at timestamptz, last_message_preview text, last_message_sender text, operator_unread_count int default 0, contact_unread_count int default 0,
@@ -24,6 +25,7 @@ create function account_has_site_permission(a uuid, w uuid, s uuid, k text[]) re
 \i supabase/migrations/20261204080001_form_question_settings.sql
 \i supabase/migrations/20261204090000_form_page_url.sql
 \i supabase/migrations/20261204110000_deleted_forms.sql
+\i supabase/migrations/20261204160001_form_submit_contact.sql
 
 do $$ declare w uuid; s uuid; c uuid; d uuid; f uuid; r jsonb; n int; begin
   insert into workspaces default values returning id into w;
@@ -90,7 +92,41 @@ do $$ declare w uuid; s uuid; c uuid; d uuid; f uuid; r jsonb; n int; begin
   assert (select display || allow_other::text || coalesce(max_length::text, 'n') from form_questions where form_id = f and key = 'd') = 'buttonsfalsen', '기본값';
   begin perform cmd_form_save((select workspace_id from forms where id = f), f, 't', '[{"key":"a","kind":"short_text","max_length":5000}]');
     assert false, '범위 밖 거부'; exception when check_violation then null; end;
+  -- 예약 키 답 반영(20261204160001): 이름은 비어 있을 때만 채우고, 이메일과 휴대폰은 연락처로 더하며, 바뀐 칸을 contact.updated(via form)로 낸다
+  update forms set one_per_person = false where id = f;
+  delete from events;
+  perform cmd_form_submit(d, f, '{}', 'x', null, false, null, ' 김하나 ', 'a@b.co', '+821012345678');
+  assert (select name from contacts where id = c) = '김하나', '이름이 비어 있으면 채운다';
+  assert (select count(*) from contact_identities where contact_id = c and kind = 'email' and value = 'a@b.co' and notify) = 1, '이메일 연락처(알림 켜짐)';
+  assert (select count(*) from contact_identities where contact_id = c and kind = 'phone') = 1, '휴대폰 연락처';
+  assert (select payload->>'via' = 'form' and payload->'fields' = '["name","email","phone"]'::jsonb from events where type = 'contact.updated'), 'contact.updated via form';
+  delete from events;
+  perform cmd_form_submit(d, f, '{}', 'x', null, false, null, '다른이름', 'a@b.co', '+821012345678');
+  assert (select name from contacts where id = c) = '김하나', '이미 있는 이름은 덮지 않는다';
+  assert (select count(*) from contact_identities where contact_id = c) = 2, '같은 연락처는 다시 더하지 않는다';
+  assert (select count(*) from events where type = 'contact.updated') = 0, '바뀐 것이 없으면 이벤트 없음';
   delete from forms where id = f;
   assert (select count(*) from deleted_forms where id = f and workspace_id = w) = 1, '지운 설문 id 기록';
   raise notice 'form-submit sql ok';
+end $$;
+
+-- 예약 키 이동 마이그레이션(20261204160000): reply_contact 이메일은 email 로, 이름 종류는 name 으로, 목표 키가 이미 있으면 옮기지 않는다. 응답 키도 같이 바꾼다
+do $$ declare w uuid; s uuid; f1 uuid; f2 uuid; begin
+  insert into workspaces default values returning id into w;
+  insert into widgets (workspace_id) values (w) returning id into s;
+  insert into forms (workspace_id, widget_id, title) values (w, s, 'A') returning id into f1;
+  insert into forms (workspace_id, widget_id, title) values (w, s, 'B') returning id into f2;
+  insert into form_questions (form_id, position, kind, key, reply_contact) values
+    (f1, 0, 'name', 'company', false), (f1, 1, 'email', 'mail', true), (f1, 2, 'phone', 'tel', false),
+    (f2, 0, 'email', 'mail', true), (f2, 1, 'short_text', 'email', false), (f2, 2, 'name', 'name', false);
+  insert into form_responses (form_id, workspace_id, widget_id, submitted_at, answers) values (f1, w, s, now(), '{"company":"주식회사","mail":"a@b.co"}');
+  insert into form_responses (form_id, workspace_id, widget_id, submitted_at, answers) values (f2, w, s, now(), '{"mail":"c@d.co"}');
+end $$;
+\i supabase/migrations/20261204160000_form_reserved_keys.sql
+\i supabase/migrations/20261204160000_form_reserved_keys.sql
+do $$ begin
+  assert (select string_agg(key, ',' order by position) from form_questions where form_id = (select id from forms where title = 'A')) = 'name,email,tel', '이름 종류와 reply_contact 이메일만 옮긴다(전화는 reply_contact 가 아니라 그대로)';
+  assert (select string_agg(key, ',' order by position) from form_questions where form_id = (select id from forms where title = 'B')) = 'mail,email,name', '목표 키가 이미 있으면 옮기지 않는다(충돌)';
+  assert (select answers from form_responses where form_id = (select id from forms where title = 'A')) = '{"name":"주식회사","email":"a@b.co"}', '응답 키도 옮긴다';
+  raise notice 'reserved-keys migration ok';
 end $$;

@@ -24,7 +24,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     { id: string; title: string; description: string | null; status: string; submit_by: string; widget_id: string } | null;
   if (!f) notFound();
   if (!(await canSite(ctx, "form.read", f.widget_id)) && !(await canSite(ctx, "form.manage", f.widget_id))) notFound();
-  const questions = must(await db().from("form_questions").select("key,kind,label,required,placeholder,help_text,hidden,reply_contact,options,max_length,display,max_choices,allow_other").eq("form_id", f.id).order("position")) as
+  const questions = must(await db().from("form_questions").select("key,kind,label,required,placeholder,help_text,hidden,options,max_length,display,max_choices,allow_other").eq("form_id", f.id).order("position")) as
     Omit<EditQuestion, "cid">[];
   const manage = (await canSite(ctx, "form.manage", f.widget_id)) && !ctx.workspace.locked_at && f.status !== "locked" && f.status !== "archived";
   // 편집할 수 있는 사람 = 워크스페이스의 활성 멤버(공유 창 아바타 묶음). 아바타를 고르지 않은 계정은 묶음에서만 빠지고 인원수에는 센다
@@ -40,6 +40,6 @@ async function DefaultQuestions(ctx: Awaited<ReturnType<typeof requireAccount>>,
   const site = sites.find((s) => s.key === siteKey) ?? sites[0];
   if (!site) notFound();
   const kind = { name: "name", email: "email", phone: "phone" } as const;
-  const initial: Omit<EditQuestion, "cid">[] = defaultQuestions(site).map((q) => ({ key: q.key, kind: kind[q.key as keyof typeof kind], label: q.label, required: q.required, placeholder: null, help_text: null, hidden: false, reply_contact: false, options: [], max_length: null, display: "buttons", max_choices: null, allow_other: false }));
+  const initial: Omit<EditQuestion, "cid">[] = defaultQuestions(site).map((q) => ({ key: q.key, kind: kind[q.key as keyof typeof kind], label: q.label, required: q.required, placeholder: null, help_text: null, hidden: false, options: [], max_length: null, display: "buttons", max_choices: null, allow_other: false }));
   return <FormEditor ws={ctx.workspace.slug} locale={ctx.locale} formId="default" title={t(ctx.locale, "form.settings.defaultTitle")} description="" statusOpen access="anyone" wsName={ctx.workspace.name} members={{ items: [], count: 0 }} manage={false} isDefault install={await formInstall(ctx, site.id)} initial={initial} />;
 }

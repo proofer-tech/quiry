@@ -25,7 +25,7 @@ up)
   psql "$U" -q -v ON_ERROR_STOP=1 -c "create extension if not exists pgmq" \
     -c "select pgmq.create(q) from unnest(array['events','jobs']) q where q not in (select queue_name from pgmq.list_queues())" >/dev/null
   # 운영에 아직 적용되지 않은 마이그레이션(모두 멱등). 운영에 적용되면 이 목록에서 지운다
-  for m in 20261204100000_account_intros 20261204150000_faq_bot_reply; do psql "$U" -q -v ON_ERROR_STOP=1 -f "$R/supabase/migrations/$m.sql"; done
+  for m in 20261204100000_account_intros 20261204150000_faq_bot_reply 20261204160000_form_reserved_keys 20261204160001_form_submit_contact; do psql "$U" -q -v ON_ERROR_STOP=1 -f "$R/supabase/migrations/$m.sql"; done
   psql "$U" -q -f "$R/scripts/qa-seed.sql"
   echo "ok: $(S API_URL)"
   ;;

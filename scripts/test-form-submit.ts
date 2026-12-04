@@ -109,10 +109,11 @@ const { formOp } = await import("../src/lib/form-ops");
 const ctx = { workspace: { id: "w1" }, account: { id: "a1" }, isOwner: true, permissions: new Set() } as never;
 const q = (key: string, o: Record<string, unknown> = {}) => ({ key, kind: "short_text", label: key, ...o });
 reset(); state.form.status = "open";
-let r = await formOp(ctx, "form-save", { form_id: state.form.id, title: "t", questions: [q("a"), q("b", { kind: "single_choice", options: ["x", " ", "y"] }), q("c", { options: ["z"], reply_contact: true })] });
+let r = await formOp(ctx, "form-save", { form_id: state.form.id, title: "t", questions: [q("a"), q("b", { kind: "single_choice", options: ["x", " ", "y"] }), q("c", { options: ["z"] })] });
 assert.equal(r?.status, 200);
-const sent = state.saveCalls.at(-1)!.p_questions as { key: string; options: string[]; reply_contact: boolean }[];
-assert.deepEqual(sent.map((x) => x.key), ["a", "b", "c"], "순서 그대로"); assert.deepEqual(sent[1].options, ["x", "y"]); assert.deepEqual(sent[2].options, []); assert.equal(sent[2].reply_contact, false, "이메일, 전화만 답장 연락처");
+const sent = state.saveCalls.at(-1)!.p_questions as { key: string; options: string[] }[];
+assert.deepEqual(sent.map((x) => x.key), ["a", "b", "c"], "순서 그대로"); assert.deepEqual(sent[1].options, ["x", "y"]); assert.deepEqual(sent[2].options, []); assert.ok(!("reply_contact" in sent[0]), "reply_contact 입력은 받지 않는다");
+r = await formOp(ctx, "form-save", { form_id: state.form.id, title: "t", questions: [q("email")] }); assert.equal(r?.status, 400, "짧은 글이 예약 키 email 을 쓰면 거절"); assert.equal((r?.body as { error: string }).error, "invalid_setting");
 r = await formOp(ctx, "form-save", { form_id: state.form.id, title: "t", questions: [q("a"), q("a")] }); assert.equal(r?.status, 400); assert.equal((r?.body as { error: string }).error, "duplicate_key");
 r = await formOp(ctx, "form-save", { form_id: state.form.id, title: "t", questions: [q("a", { kind: "nope" })] }); assert.equal(r?.status, 400);
 const keep = state.form; state.form = null as never; // 다른 워크스페이스 설문은 조회가 비어 404

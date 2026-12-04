@@ -13,7 +13,7 @@ const grants = {
 };
 const mk = (id, ws, site, status, title = "설문") => ({ id, workspace_id: ws, widget_id: site, title, status, submit_by: "anyone", done_message: "ok", popup_close_seconds: null, verify_contact: false, one_per_person: false, allow_draft: false, notify_mode: "site", notify_config: { enabled: true }, created_at: "2026-12-01", archived_at: null });
 const db = { forms: [mk(F1, "wA", S1, "closed"), mk(F2, "wA", S2, "open"), mk(FL, "wA", S1, "locked"), mk(FB, "wB", S1, "open")] };
-const questions = [{ form_id: F1, key: "a", kind: "short_text", label: "A", required: false, hidden: false, reply_contact: false, placeholder: "", help_text: "", options: [], position: 0 }];
+const questions = [{ form_id: F1, key: "a", kind: "short_text", label: "A", required: false, hidden: false, placeholder: "", help_text: "", options: [], position: 0 }];
 const events = [], saves = [];
 let limit = false;
 const sitesFor = (acc, keys) => [...new Set(keys.flatMap((k) => grants[acc]?.[k] ?? []))];
