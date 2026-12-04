@@ -8,11 +8,13 @@ import { mountQuiry, quiry } from "./quiry";
 // 위젯 화면과 테마 편집기(편집 중인 위젯을 직접 띄움)에서는 붙이지 않는다.
 export default function SiteWidget() {
   const path = usePathname() ?? "/";
-  const skip = path.startsWith("/w/") || path === "/c" || path.startsWith("/c/") || path.endsWith("/settings/theme") || path.endsWith("/settings/design");
-  // 콘솔(/console...)은 떠 있는 버튼을 숨기고 레일의 문의 버튼이 위젯을 연다. 설정(보이기)은 건드리지 않는다.
   // form.quiry.me 도 콘솔 화면(랜딩 /, 방문자 설문 /f/ 를 뺀 나머지)은 같다.
-  const [formHost, setFormHost] = useState(false);
-  useEffect(() => setFormHost(/^form\./.test(location.hostname)), []);
+  // 아무것도 그리지 않으니 첫 렌더부터 호스트를 읽는다(effect 로 미루면 방문자 설문에 위젯이 한 번 붙었다 떨어진다)
+  const [formHost] = useState(() => typeof location !== "undefined" && /^form\./.test(location.hostname));
+  // 방문자 설문(form 호스트 /f/, 본 호스트 /form/f/)은 고객 워크스페이스의 화면이고 고객 사이트 팝업 iframe 으로도 뜨므로 붙이지 않는다
+  const visitorForm = path.startsWith("/form/f/") || (formHost && path.startsWith("/f/"));
+  const skip = visitorForm || path.startsWith("/w/") || path === "/c" || path.startsWith("/c/") || path.endsWith("/settings/theme") || path.endsWith("/settings/design");
+  // 콘솔(/console...)은 떠 있는 버튼을 숨기고 레일의 문의 버튼이 위젯을 연다. 설정(보이기)은 건드리지 않는다.
   const inConsole = path === "/console" || path.startsWith("/console/") || (formHost && path !== "/" && !path.startsWith("/f/"));
   useEffect(() => {
     if (skip) return;
