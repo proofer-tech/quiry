@@ -133,7 +133,7 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
   }, [vals, stage]);
 
   const Brand = brand ? (
-    <div className="brand"><a href="https://quiry.me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M8 8h8M8 12h8M8 16h4" /></svg>
+    <div className="brand"><a href="https://quiry.me/?utm_source=form&utm_medium=badge" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5" /><path d="M8 8h8M8 12h8M8 16h4" /></svg>
       <span><b>quiry</b>{tt("form.page.brand").replace(/^quiry/, "")}</span></a></div>
   ) : null;
   const head = (!embed || layer) && site ? <header className="ph"><span className="fav" aria-hidden="true">{site.name.slice(0, 1)}</span><b>{site.name}</b>{closeBtn}</header> : null;
