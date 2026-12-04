@@ -157,6 +157,9 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 .tg input:checked+.tg-t{background:var(--p)}
 .tg input:checked+.tg-t::after{transform:translateX(16px)}
 .tg input:focus-visible+.tg-t{outline:2px solid var(--p);outline-offset:2px}
+.tg.is-locked{cursor:not-allowed}
+.tg input:disabled+.tg-t{opacity:.45}
+.tg-plan{font-size:11.5px;line-height:18px;padding:0 6px;border-radius:4px;background:var(--soft);border:1px solid var(--line);color:var(--sub)}
 .tg-l{font-size:13.5px;line-height:20px;color:var(--sub)}
 @media (prefers-reduced-motion:reduce){.tg-t,.tg-t::after{transition:none}}
 @media (max-width:767px){.rdoc{display:none!important}}
@@ -215,7 +218,13 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
                   <span class="muted">px</span>
                 </span>
               </div>
-            </section>
+            <div class="frow" style="align-items: flex-start;"><span class="lbl" style="padding-top: 2px;">quiry 표시</span>
+<span style="display: flex; flex-direction: column; gap: 6px;">
+<label class="tg is-locked" title="Partner 요금제에서 바꿀 수 있어요"><input type="checkbox" role="switch" checked disabled aria-label="quiry 표시"><span class="tg-t" aria-hidden="true"></span><span class="tg-l">켜짐</span><span class="tg-plan">Partner</span></label>
+<span class="muted" style="font-size: 12.5px; line-height: 1.5;">위젯 홈, quiry 폼 설문, 고객에게 가는 메일 맨 아래에 quiry 표시를 보여요. 지금 요금제에서는 켜진 채로 두고, Partner 요금제에서 끌 수 있어요.</span>
+</span>
+</div>
+</section>
             <section class="sec">
               <details class="details"><summary><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>고급: 나머지 색, 모서리, 서체</summary></details>
             </section>
@@ -259,7 +268,8 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
           <button type="button" class="btn ghost xs">바꾸기</button>
         </span>
       </div>
-    </div>
+    <a href="#" style="display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px 0 8px; font-size: 12.5px; color: var(--sub);"><img src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry" style="height: 16px; width: auto;"><span>우리 서비스에도 추가하기</span></a>
+</div>
     <dc-import name="CmpNewFab" href="#" decorative="{{ true }}" hint-size="120px,48px"></dc-import>
     <dc-import name="CmpTabBar" kind="widget" current="home" decorative="{{ true }}" home-href="#" list-href="#" hint-size="100%,60px"></dc-import>
   </section>
