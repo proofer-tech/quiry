@@ -114,7 +114,7 @@ python3 design/snapshot/stamp.py --check
 | ConsoleContactDetailConvs | 고객 상세 문의 탭의 검색과 필터(상태, 사이트, 담당자, 기간, 정렬) | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id?tab=convs |
 | ConsoleContactDetailActivity | 고객 상세 활동 탭의 검색과 필터(종류, 누가, 사이트, 기간), 날짜별 묶음 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id?tab=activity |
 | SettingsGeneral | 설정 워크스페이스 > 기본(로고와 이름, 그리고 모든 사이트의 기본값: 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소) | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
-| WsTheme | 설정 워크스페이스 > 디자인(모든 사이트의 기본 색, 위젯, 고급. 머리 오른쪽 미리보기 스위치) | 새로 만듦. 사이트 디자인 탭과 같은 편집기 | /console/:ws/settings/design |
+| WsTheme | 설정 워크스페이스 > 디자인(모든 사이트의 기본 색, 위젯, 고급. 머리 오른쪽 미리보기 스위치). 위젯에 'quiry 표시' 토글(위젯 홈, quiry 폼 설문, 고객 메일 맨 아래 quiry 표시. 기본 켜짐, Free는 잠김과 Partner 칩, Partner만 끌 수 있음) | 새로 만듦. 사이트 디자인 탭과 같은 편집기 | /console/:ws/settings/design |
 | WsConversation | 설정 워크스페이스 > 새 대화(모든 사이트의 기본 소개 카드, 연락처 받기, 자주 묻는 질문) | 새로 만듦 | /console/:ws/settings/conversation |
 | WsNotifications | 설정 워크스페이스 > 알림(알림 간격, 고객에게 보내는 방법, 모든 사이트에 보내는 알림과 웹훅, 알림 메일) | 새로 만듦 | /console/:ws/settings/notifications |
 | SettingsWidgets | 설정 사이트 > 설치 탭(설치 코드, 문의 페이지 주소와 quiry 앱 문의함 표시, 허용 도메인, 로그인 사이트 연결) | settings/widgets/ 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/install |
@@ -155,7 +155,7 @@ python3 design/snapshot/stamp.py --check
 | ManualChapterMigrate | 매뉴얼 장 "채널톡에서 옮겨 오기"(시작하기 묶음, 위젯 설치하기 다음). 원고 정본은 워크스페이스 `매뉴얼/원고/from-channeltalk.*.md` | 같은 컴포넌트, src/manual/from-channeltalk.*.md(새로 만듦) | /docs/from-channeltalk |
 | ManualChapterForms | 매뉴얼 장 "설문 만들기"(quiry 폼 묶음 첫 장). 설문 목록과 기본 설문, 질문 종류, 키, 숨긴 질문, 답장 연락처, 설정, 공유, 보관과 지우기 | 같은 컴포넌트, src/manual/forms.*.md | /docs/forms |
 | ManualChapterForm | 매뉴얼 장 "사이트에 설문 띄우기". 설치 코드와 모듈, 설문 모듈 넣기, data-quiry-form, Quiry.form.open 옵션, AI에게 부탁하기, 잘 안 될 때. 기존 장 보강은 메모 n-mcp | 같은 컴포넌트, src/manual/form-install.*.md | /docs/form-install (form.quiry.me/docs 가 여기로) |
-| ManualChapterFormResp | 매뉴얼 장 "응답과 받은 문의". 응답 표, 찾고 거르기, CSV, 받은 문의의 설문 대화, quiry 고객과 잇기 | 같은 컴포넌트, src/manual/form-responses.*.md | /docs/form-responses |
+| ManualChapterFormResp | 매뉴얼 장 "응답과 받은 문의". 응답 표, 찾고 거르기, CSV, 받은 문의의 설문 대화, quiry 고객과 잇기. 종료한 대화는 답장 상태 대신 종료 | 같은 컴포넌트, src/manual/form-responses.*.md | /docs/form-responses |
 | ChannelTalkMigrate | 채널톡 이관 페이지(히어로, quiry 소개 네 항목, 프루퍼 사례 숫자와 날짜 흐름, 네 단계, 코드 대응표, 옮기는 범위 표, 자주 묻는 질문, 파란 띠 CTA). 랜딩과 같은 종이색, 동물 프로필, 파란 끈 | 새로 만듦 | /channeltalk |
 | CompactChannelTalk | 채널톡 이관 페이지 휴대폰(390). ChannelTalkMigrate 를 불러오는 보드 | 같은 페이지 | 같은 주소 |
 | WorkspacePick | 콘솔 워크스페이스 선택(둘 이상일 때) | src/app/console/page.tsx | /console |
@@ -203,14 +203,14 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | FormEditTitle | 설문 편집: 제목과 설명을 질문처럼 눌러 그 자리에서 고침(제목 60자, 설명 300자, 위쪽 이름 칸과 같은 값) | 새로 만듦 | form.quiry.me/:ws/f/:id |
 | FormEditTypes | 질문 종류별로 펼친 모습(이름과 전화와 이메일은 quiry 고객에 연결, 이름, 이메일, 전화, 짧은 글·긴 글 최대 글자 수, 하나 고르기 보기와 기타·보여 주는 방식, 여러 개 고르기 개수 제한, 숨긴 질문, 종류 바꾸기 메뉴) | 새로 만듦 | 같은 화면 |
 | FormSettings | 설문 설정(제출 뒤 문구와 팝업 닫기, 연락처 인증·한 사람당 하나·임시저장, 알림 사이트와 같게/따로, 보관하기, 지우기) | 새로 만듦 | form.quiry.me/:ws/f/:id/settings |
-| FormResponses | 응답 표(답변 검색, 필터 칩, 대화 상태, quiry 고객 열, 확인된 이메일 체크, CSV 는 거른 결과대로, 페이지) | 새로 만듦 | form.quiry.me/:ws/f/:id/responses |
+| FormResponses | 응답 표(답변 검색, 필터 칩, 대화 상태, quiry 고객 열, 확인된 이메일 체크, CSV 는 거른 결과대로, 페이지). 대화 상태는 답장 필요, 답장함, 종료(종료한 대화는 마지막이 고객 메시지여도 답장 필요로 세지 않음, 회색 점) | 새로 만듦 | form.quiry.me/:ws/f/:id/responses |
 | FormResponsesFilter | 응답 필터 더하기(대화 상태 진행 중·보류·종료, 답장 답장 필요·답장함, 질문 키, quiry 고객, 제출 날짜 / 값과 응답 수). 용어는 받은 문의와 같음 | 새로 만듦 | 같은 화면 |
 | FormResponsesFilterVars | 필터 종류별 오른쪽(값 체크 목록, 글 조건, quiry 고객, 제출 날짜 레인지피커) | 새로 만듦 | 같은 화면 |
 | FormResponsesHover | 응답 표 고객 이름 호버(받은 문의와 같은 CmpContactCard, 누르면 고객 상세) | 새로 만듦 | 같은 화면 |
 | FormResponsesDetail | 응답 표에서 한 줄을 누르면 오른쪽 패널(460px)에 응답 전체: 고객, 회사, 제출 시각, 답장 상태 / 질문마다 이름과 키, 답변 전체(줄바꿈 그대로, 자르지 않음) / 숨긴 질문 따로 / 제출 시각, quiry 고객 링크 / 위아래 화살표와 J, K로 이전 다음, Esc 닫기 / 답변 복사, 대화 보기. 고른 줄은 청록 바탕과 왼쪽 막대. 고객 이름과 대화 보기 링크는 지금처럼 바로 이동 | 새로 만듦 | 같은 화면 |
 | FormResponsesImport | 응답 가져오기 1: 응답 탭 '가져오기' 창. 이 설문 질문으로 만든 우리 템플릿(제출 시각 + 질문마다 한 열, 머리글은 이름이나 키, 고르기는 선택지 이름, 여러 개는 '\|'). Tally 등 다른 도구 형식은 맞추지 않음 | 새로 만듦 | form.quiry.me/:ws/f/:id/responses |
 | FormResponsesImportPreview | 응답 가져오기 2: 미리 보기(응답, 새 고객, 이어진 고객, 건너뛸 줄, 맞춘 열, 첫 응답, 건너뛰는 이유). 대화·알림·웹훅 없음 | 새로 만듦 | 같음 |
-| FormResponsesImported | 응답 가져오기 3: 가져온 뒤(24시간 되돌리기 띠, '가져옴' 표시, '대화 열기') | 새로 만듦 | 같음 |
+| FormResponsesImported | 응답 가져오기 3: 가져온 뒤(24시간 되돌리기 띠, '가져옴' 표시, '대화 열기'). 종료한 대화 줄은 회색 점 '종료' | 새로 만듦 | 같음 |
 | FormShare | 공유 창(편집할 수 있는 사람, 제출할 수 있는 사람, 사이트에 넣기: 설치 코드·설문 모듈 설치 상태, 모달/전체 레이어/페이지 이동과 Quiry.form.open 코드, 링크 복사, QR) | 새로 만듦 | 편집 화면 위 다이얼로그 |
 | FormInstall | 사이트에 설치(설치 코드 확인, 설문 모듈 붙이기 AI에게 부탁/코드와 다시 확인, 설문 띄우기 data-quiry-form / Quiry.form.open, 오른쪽 모듈 목록). 레일 메뉴가 아닌 사이트 하위 화면('‹ 설문'), 설치 상태 칩·목록 넛지·공유 창에서 들어옴 | 새로 만듦, 모듈 public/m/form.js | form.quiry.me/:ws/:site/install |
 | FormShareWho | 제출할 수 있는 사람 고르기(링크가 있는 모든 사람, 연락처를 인증한 사람, 워크스페이스 멤버만, 비공개) | 새로 만듦 | 같은 다이얼로그 |
