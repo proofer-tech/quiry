@@ -17,6 +17,7 @@
 .qe :where(button, input, textarea, select) { font: inherit; color: inherit; }
 .qe-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .qe-num { font-variant-numeric: tabular-nums; }
+.qr-n { margin-left: 6px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); } /* 탭 '응답' 옆 숫자(질문, 설정, 응답 탭 공통) */
 .qe-sub { color: var(--q-ink-sub); }
 .qe-top { display: flex; align-items: center; gap: 12px; height: 60px; flex: none; padding: 0 20px; border-bottom: var(--q-line-w) solid var(--q-line); }
 .qe-crumb { display: flex; align-items: center; gap: 6px; min-width: 0; }

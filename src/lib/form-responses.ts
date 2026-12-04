@@ -17,6 +17,13 @@ export function maskAnswers(answers: Record<string, unknown> | null, qs: Q[], pi
   return out;
 }
 
+// 탭 숫자(질문, 설정, 응답 탭): 행을 읽지 않고 제출된 응답만 센다. 응답 표의 all.length 와 같은 뜻
+export async function responseCount(formId: string): Promise<number> {
+  const { count, error } = await db().from("form_responses").select("id", { count: "exact", head: true }).eq("form_id", formId).eq("draft", false);
+  if (error) throw error;
+  return count ?? 0;
+}
+
 const stateCode = (c: { status: string; last_message_sender: string | null } | undefined) => (!c ? "" : c.status);
 
 // 응답 표(page.tsx)와 CSV 라우트와 같은 판정: 같은 parseFilter, matches, q 검색. 가린 답으로 거르므로 가려진 값으로는 찾아지지 않는다.

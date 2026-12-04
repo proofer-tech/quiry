@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { isFormOpen, formAccess } from "@/lib/form-submit";
 import { notFound, redirect } from "next/navigation";
 import { currentUser, requireAccount } from "@/lib/console-auth";
@@ -9,6 +10,9 @@ import { contactScope, identitiesOf, labelOf } from "@/lib/console-data";
 import { PER_OPTIONS, whenKo } from "@/lib/forms-data";
 import ContactLink from "@/components/console/ContactLink";
 import Icon from "@/components/console/Icon";
+import { Late, Sk } from "@/components/console/Skeleton";
+import { responseCount } from "@/lib/form-responses";
+import type { ConsoleCtx } from "@/lib/console-auth";
 import PerPage from "../../../../PerPage";
 import FilterBar from "./FilterBar";
 import TopActions from "./TopActions";
@@ -34,7 +38,6 @@ const REPLY_TIP: Record<string, string> = { end: "종료한 대화. 마지막이
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { ws, id } = await params;
   const sp = await searchParams;
-  const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
   const here = `/${ws}/f/${id}/responses`;
   if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(here)}`);
   const ctx = await requireAccount(ws, undefined, { allowLocked: true });
@@ -44,6 +47,53 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!f) notFound();
   if (!(await canSite(ctx, "form.response.read", f.widget_id))) notFound(); // 응답 보기 권한(CSV 포함)
 
+  const base = `/${ctx.workspace.slug}/f/${f.id}`;
+  const manage = (await canSite(ctx, "form.manage", f.widget_id)) && !ctx.workspace.locked_at && f.status !== "locked" && f.status !== "archived";
+  // 탭과 숫자를 먼저 그린다: 숫자는 행을 읽지 않는 count, 표(응답 전부와 대화 상태)는 아래 Suspense 로 뒤에 채운다
+  const total = await responseCount(f.id);
+  const ms = must(await db().from("memberships").select("account_id").eq("workspace_id", ctx.workspace.id).eq("status", "active")) as { account_id: string }[];
+  const accs = ms.length ? must(await db().from("accounts").select("id,avatar_animal,avatar_color").in("id", ms.map((m) => m.account_id))) as { id: string; avatar_animal: string | null; avatar_color: string | null }[] : [];
+  const items = memberAvatars(accs);
+  const open = isFormOpen(f);
+  return (
+    <div className="qe">
+      <header className="qe-top">
+        <div className="qe-crumb">
+          <Link href={`/${ctx.workspace.slug}`}><Icon name="left" />설문</Link><span aria-hidden="true" className="qe-sub">/</span>
+          <b className="qr-title">{f.title}</b>
+          <span className={`qe-chip ${open ? "ok" : ""}`}>{open ? "공개 중" : "비공개"}</span>
+        </div>
+        <TopActions ws={ctx.workspace.slug} wsName={ctx.workspace.name} locale={ctx.locale} formId={f.id} title={f.title} manage={manage} access={formAccess(f) as Access} members={{ items, count: ms.length }} install={await formInstall(ctx, f.widget_id)} />
+      </header>
+      <nav className="qe-tabs" role="tablist" aria-label="설문 편집">
+        <Link className="qe-tab" role="tab" href={base} aria-selected="false">질문</Link>
+        <Link className="qe-tab" role="tab" href={`${base}/settings`} aria-selected="false">설정</Link>
+        <Link className="qe-tab" role="tab" href={here} aria-selected="true">응답<span className="qr-n qe-num">{total}</span></Link>
+      </nav>
+      <Suspense fallback={<TableSkeleton />}>
+        <Table ctx={ctx} f={f} sp={sp} here={here} manage={manage} />
+      </Suspense>
+    </div>
+  );
+}
+
+// 표 자리 스켈레톤: 도구 줄 한 줄과 행 몇 줄 회색 막대
+function TableSkeleton() {
+  return (
+    <main className="qr-content" aria-busy="true">
+      <span className="sr-only" role="status">응답을 불러오는 중이에요</span>
+      <Late>
+        <div style={{ display: "flex", gap: 8 }}><Sk w={240} h={32} r="8px" /><Sk w={88} h={32} r="8px" /></div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14, paddingTop: 8 }}>
+          {[72, 88, 64, 80, 70, 84, 60, 76].map((w, i) => <Sk key={i} w={`${w}%`} h={14} />)}
+        </div>
+      </Late>
+    </main>
+  );
+}
+
+async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: string; title: string; widget_id: string }; sp: Record<string, string | string[] | undefined>; here: string; manage: boolean }) {
+  const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
   const questions = must(await db().from("form_questions").select("key,label,hidden,kind,options,position").eq("form_id", f.id).order("position")) as { key: string; label: string; hidden: boolean; kind: string; options: string[] | null }[];
   // ponytail: 응답 전부를 500건씩 읽어 메모리에서 거르고 자른다(CSV 와 같은 정렬과 판정). 수만 건이 되면 jsonb 검색과 count 로 DB 에서 센다
   const all: Row[] = [];
@@ -84,12 +134,6 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const emailKeys = new Set((must(await db().from("form_questions").select("key").eq("form_id", f.id).eq("kind", "email")) as { key: string }[]).map((k) => k.key));
   const Q = baseUrl();
   const link = (over: Record<string, string | number>) => { const n = new URLSearchParams(); for (const [k, v] of Object.entries({ q: one("q"), per, ...over })) if (v !== "" && v !== undefined) n.set(k, String(v)); for (const [k, v] of filterParams(flt)) n.append(k, v); return `${here}?${n}`; };
-  const base = `/${ctx.workspace.slug}/f/${f.id}`;
-  const manage = (await canSite(ctx, "form.manage", f.widget_id)) && !ctx.workspace.locked_at && f.status !== "locked" && f.status !== "archived";
-  const ms = must(await db().from("memberships").select("account_id").eq("workspace_id", ctx.workspace.id).eq("status", "active")) as { account_id: string }[];
-  const accs = ms.length ? must(await db().from("accounts").select("id,avatar_animal,avatar_color").in("id", ms.map((m) => m.account_id))) as { id: string; avatar_animal: string | null; avatar_color: string | null }[] : [];
-  const items = memberAvatars(accs);
-  const open = isFormOpen(f);
   // 가져온 파일 이름(응답 표의 '가져옴' 표시)과 24시간 안에 되돌릴 수 있는 가장 최근 가져오기(되돌리기 띠)
   const imps = must(await db().from("imports").select("id,file_name,status,counts,applied_at").eq("workspace_id", ctx.workspace.id).eq("form_id", f.id).in("status", ["applied", "undone"]).order("applied_at", { ascending: false }).limit(50)) as { id: string; file_name: string | null; status: string; counts: Record<string, number>; applied_at: string | null }[];
   const impName = new Map(imps.map((i) => [i.id, i.file_name ?? ""]));
@@ -113,20 +157,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const at = (i: number) => (rows[i] ? link({ page: Math.floor(i / per) + 1, r: rows[i].id }) : null);
 
   return (
-    <div className="qe">
-      <header className="qe-top">
-        <div className="qe-crumb">
-          <Link href={`/${ctx.workspace.slug}`}><Icon name="left" />설문</Link><span aria-hidden="true" className="qe-sub">/</span>
-          <b className="qr-title">{f.title}</b>
-          <span className={`qe-chip ${open ? "ok" : ""}`}>{open ? "공개 중" : "비공개"}</span>
-        </div>
-        <TopActions ws={ctx.workspace.slug} wsName={ctx.workspace.name} locale={ctx.locale} formId={f.id} title={f.title} manage={manage} access={formAccess(f) as Access} members={{ items, count: ms.length }} install={await formInstall(ctx, f.widget_id)} />
-      </header>
-      <nav className="qe-tabs" role="tablist" aria-label="설문 편집">
-        <Link className="qe-tab" role="tab" href={base} aria-selected="false">질문</Link>
-        <Link className="qe-tab" role="tab" href={`${base}/settings`} aria-selected="false">설정</Link>
-        <Link className="qe-tab" role="tab" href={here} aria-selected="true">응답<span className="qr-n qe-num">{all.length}</span></Link>
-      </nav>
+    <>
       <main className="qr-content">
         {last && <ImportedBand ws={ctx.workspace.slug} importId={last.id} until={untilKo} text={`${last.file_name ?? "파일"} 에서 응답 ${last.counts.responses ?? 0}개를 가져왔어요. 새 고객 ${last.counts.contacts_new ?? 0}명, 건너뛴 줄 ${last.counts.skipped ?? 0}개`} />}
         <form method="get" className="qr-tools">
@@ -190,6 +221,6 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         </nav>
       </main>
       <ResponseDetail ws={ctx.workspace.slug} items={details} offset={(page - 1) * per} total={rows.length} selected={sel >= 0 ? one("r") : null} prevHref={at((page - 1) * per - 1)} nextHref={at(page * per)} inbox={inbox} origin={Q} locale={ctx.locale} />
-    </div>
+    </>
   );
 }

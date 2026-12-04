@@ -13,8 +13,8 @@ export type Settings = {
 type Key = "customer_email" | "customer_sms" | "enabled";
 const CLOSE = [3, 5, 10, null] as const;
 
-export default function FormSettings({ ws, locale, formId, title, isOpen, manage, isDefault, initial, site }: {
-  ws: string; locale: Locale; formId: string; title: string; isOpen: boolean; manage: boolean; isDefault: boolean; initial: Settings; site: { email: boolean; sms: boolean; name: string };
+export default function FormSettings({ ws, locale, formId, title, isOpen, manage, isDefault, initial, site, responses }: {
+  ws: string; locale: Locale; formId: string; title: string; isOpen: boolean; manage: boolean; isDefault: boolean; initial: Settings; site: { email: boolean; sms: boolean; name: string }; responses?: number | null;
 }) {
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const router = useRouter();
@@ -71,7 +71,7 @@ export default function FormSettings({ ws, locale, formId, title, isOpen, manage
       <nav className="qe-tabs" role="tablist" aria-label={T("form.edit.tabs")}>
         <Link className="qe-tab" role="tab" href={base} aria-selected="false">{T("form.edit.tabQuestions")}</Link>
         <Link className="qe-tab" role="tab" href={`${base}/settings`} aria-selected="true">{T("form.edit.tabSettings")}</Link>
-        {!isDefault && <Link className="qe-tab" role="tab" href={`${base}/responses`} aria-selected="false">{T("form.edit.tabResponses")}</Link>}
+        {!isDefault && <Link className="qe-tab" role="tab" href={`${base}/responses`} aria-selected="false">{T("form.edit.tabResponses")}{responses != null && <span className="qr-n qe-num">{responses}</span>}</Link>}
       </nav>
       <main className="qs-body">
         <div className="qs-wrap">

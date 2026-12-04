@@ -1,6 +1,5 @@
 /* 응답 표(시안 FormResponses). 색과 모서리는 --q-* 토큰 */
 .qr-title { font-size: var(--q-fs-input); letter-spacing: var(--q-tracking-tight); padding: 0 8px; }
-.qr-n { margin-left: 6px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
 .qr-content { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 24px 24px 16px; overflow: hidden; }
 .qr-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .qr-end { flex: 1; }

@@ -44,8 +44,8 @@ const Ic = ({ n, fill }: { n: string; fill?: boolean }) => (
 let seq = 0;
 const cid = () => `c${++seq}`;
 
-export default function FormEditor({ ws, locale, formId, title: title0, description: desc0, statusOpen, access: access0, wsName, members, manage, install, initial, isDefault }: {
-  ws: string; locale: Locale; formId: string; title: string; description: string; statusOpen: boolean; access: Access; wsName: string; members: { items: AvatarStackItem[]; count: number }; manage: boolean; install: Install; initial: Omit<EditQuestion, "cid">[]; isDefault?: boolean;
+export default function FormEditor({ ws, locale, formId, title: title0, description: desc0, statusOpen, access: access0, wsName, members, manage, install, initial, isDefault, responses }: {
+  ws: string; locale: Locale; formId: string; title: string; description: string; statusOpen: boolean; access: Access; wsName: string; members: { items: AvatarStackItem[]; count: number }; manage: boolean; install: Install; initial: Omit<EditQuestion, "cid">[]; isDefault?: boolean; responses?: number | null;
 }) {
   const [access, setAccess] = useState<Access>(access0);
   const [sharing, setSharing] = useState(false);
@@ -135,7 +135,7 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
       <nav className="qe-tabs" role="tablist" aria-label={T("form.edit.tabs")}>
         <Link className="qe-tab" role="tab" href={base} aria-selected="true">{T("form.edit.tabQuestions")}</Link>
         <Link className="qe-tab" role="tab" href={`${base}/settings`} aria-selected="false">{T("form.edit.tabSettings")}</Link>
-        {!isDefault && <Link className="qe-tab" role="tab" href={`${base}/responses`} aria-selected="false">{T("form.edit.tabResponses")}</Link>}
+        {!isDefault && <Link className="qe-tab" role="tab" href={`${base}/responses`} aria-selected="false">{T("form.edit.tabResponses")}{responses != null && <span className="qr-n qe-num">{responses}</span>}</Link>}
       </nav>
       <div className="qe-body">
         <div className="qe-col">

@@ -9,6 +9,7 @@ import { memberAvatars } from "@/lib/avatar";
 import { formInstall } from "@/lib/install-status";
 import { defaultQuestions, formSites } from "@/lib/forms-data";
 import { t } from "@/lib/i18n";
+import { responseCount } from "@/lib/form-responses";
 import FormEditor, { type EditQuestion } from "./FormEditor";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const ms = must(await db().from("memberships").select("account_id").eq("workspace_id", ctx.workspace.id).eq("status", "active")) as { account_id: string }[];
   const accs = ms.length ? must(await db().from("accounts").select("id,avatar_animal,avatar_color").in("id", ms.map((m) => m.account_id))) as { id: string; avatar_animal: string | null; avatar_color: string | null }[] : [];
   const items = memberAvatars(accs);
-  return <FormEditor ws={ctx.workspace.slug} locale={ctx.locale} formId={f.id} title={f.title} description={f.description ?? ""} statusOpen={isFormOpen(f)} access={formAccess(f) as Access} wsName={ctx.workspace.name} members={{ items, count: ms.length }} manage={manage} install={await formInstall(ctx, f.widget_id)} initial={questions} />;
+  const responses = (await canSite(ctx, "form.response.read", f.widget_id)) ? await responseCount(f.id) : null; // 응답 보기 권한이 있을 때만 탭 숫자
+  return <FormEditor ws={ctx.workspace.slug} locale={ctx.locale} formId={f.id} title={f.title} description={f.description ?? ""} statusOpen={isFormOpen(f)} access={formAccess(f) as Access} wsName={ctx.workspace.name} members={{ items, count: ms.length }} manage={manage} install={await formInstall(ctx, f.widget_id)} initial={questions} responses={responses} />;
 }
 
 // 기본 설문(위젯 연락처 받기): DB 행 없이 사이트 설정에서 만든 이름, 이메일, 휴대폰 세 칸을 읽기 전용으로 보여 준다(저장하지 않음).
