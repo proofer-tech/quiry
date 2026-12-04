@@ -709,18 +709,21 @@ function Conversation(p: {
   }
 
   // 같은 보낸 사람의 메시지가 5분 안에 이어지면 한 묶음이다. 날짜 구분과 이전 문의 기록이 끼면 끊긴다.
-  const faqRows = (id: string, q: string, a: string, at: string) => [
-    <div key={`fq-${id}`} className="qw-msg me"><div className="b">
-      <div className="qw-meta"><time dateTime={at} title={fullOf(L, at)}>{timeOf(L, at)}</time></div>
-      <div className="qw-bubbles"><div className="qw-bubble">{q}</div></div>
-    </div></div>,
+  const botRow = (id: string, a: string, at: string) => (
     <div key={`fa-${id}`} className="qw-msg">
       <span className="qw-logo sm" aria-hidden="true">{p.theme.logo?.light ? <img src={p.theme.logo.light} alt="" /> : initial(p.theme.name)}</span>
       <div className="b">
         <div className="qw-meta"><strong>{p.theme.name}</strong><span className="qw-tag">{t("widget.chat.faqTag")}</span><time dateTime={at} title={fullOf(L, at)}>{timeOf(L, at)}</time></div>
         <div className="qw-bubbles"><div className="qw-bubble">{a}</div></div>
       </div>
-    </div>,
+    </div>
+  );
+  const faqRows = (id: string, q: string, a: string, at: string) => [
+    <div key={`fq-${id}`} className="qw-msg me"><div className="b">
+      <div className="qw-meta"><time dateTime={at} title={fullOf(L, at)}>{timeOf(L, at)}</time></div>
+      <div className="qw-bubbles"><div className="qw-bubble">{q}</div></div>
+    </div></div>,
+    botRow(id, a, at),
   ];
   const fresh = !p.id && !p.msgs.length && (!q.items.length || !!pick);
   const faqOn = fresh && !pick && p.faq.length > 0;
@@ -790,8 +793,9 @@ function Conversation(p: {
       rows.push(<div className="qw-marker note" key={m.id}>{t("widget.chat.historyMarker", { time: timeOf(L, m.created_at) })}</div>);
       continue;
     }
+    if (m.sender_type === "bot") { flush(); rows.push(botRow(m.id, m.body, m.created_at)); continue; } // 자동응답은 상담원이 아니라 우리 쪽 답이다
     const fq = m.sender_type === "contact" ? faqOf(m) : null;
-    if (fq) { flush(); rows.push(...faqRows(m.id, fq.q, fq.a, m.created_at)); continue; }
+    if (fq?.a) { flush(); rows.push(...faqRows(m.id, fq.q, fq.a, m.created_at)); continue; } // 옛 합쳐진 메시지는 질문과 답 두 줄로 나눠 보인다
     const me = m.sender_type === "contact";
     const sid = me ? null : m.sender_account_id;
     const cur = grp as { me: boolean; sid: string | null; msgs: Row[] } | null;
