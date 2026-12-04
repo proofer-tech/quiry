@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>quiry 폼 사이트 고르기</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qf{--p:#0E7581;--ph:#0B5860;--ps:#E8F6F7;--on:#FFFFFF;--q:#344FE0;--qs:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--inp:#8A90A2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;--dg:#B42318;--dgs:#FDECEB;--memo:#9A6400;--memos:#FFF3E0;--pop:0 18px 50px -22px rgba(20,30,80,.34); position:relative;box-sizing:border-box;display:flex;background:var(--page);font-family:var(--font-kr,"LINESeedKR"),"LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.qf *{box-sizing:border-box}
+.qf :where(a){color:inherit;text-decoration:none}
+.qf h1,.qf h2,.qf h3{margin:0;font-weight:700;letter-spacing:-0.02em}
+.qf p{margin:0}
+.qf :where(button,input,textarea,select){font:inherit;color:inherit}
+.qf .num{font-variant-numeric:tabular-nums}
+.qf .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.qf svg{flex:none}
+.rail{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.rlogo{display:grid;place-items:center;width:32px;height:32px;margin-bottom:10px;border-radius:8px;background:#344FE0;color:#fff;font-size:14px;font-weight:700;overflow:hidden}
+.ri{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:8px;color:var(--sub)}
+button.ri{border:0;padding:0;background:transparent;cursor:pointer}
+.ri:hover{background:var(--soft);color:var(--ink)}
+.ri[aria-current="page"]{background:var(--ps);color:var(--ph)}
+.ri svg{width:20px;height:20px}
+.ri.q{color:var(--q)}
+.ri.q:hover{background:var(--qs)}
+.rsp{flex:1}
+.rav{display:inline-flex;width:28px;height:28px;margin-top:6px;border-radius:50%;overflow:hidden;background:#C7E6F8}
+.rav img{display:block;width:100%;height:100%;object-fit:cover}
+.main{flex:1;min-width:0;padding:8px 8px 8px 0;display:flex}
+.shell{flex:1;min-width:0;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;height:60px;flex:none;padding:0 20px;border-bottom:1px solid var(--line)}
+.prod{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;letter-spacing:-0.02em}
+.prod em{font-style:normal;color:var(--p)}
+.sitepick{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 10px 0 8px;border:0;border-radius:8px;background:transparent;cursor:pointer}
+.sitepick:hover{background:var(--soft)}
+.sitepick small{color:var(--sub);font-size:12.5px}
+.sitepick svg{width:16px;height:16px;color:var(--sub)}
+.sp-wrap{position:relative;display:inline-flex}
+.sm{position:absolute;top:calc(100% + 4px);left:0;z-index:5;min-width:260px;padding:4px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 32px -12px rgba(11,16,32,.25)}
+.sm-item{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px 0 8px;border-radius:6px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.sm-item:hover{background:var(--soft)}
+.sm-item[aria-current]{background:var(--ps)}
+.sm-item small{color:var(--sub);font-size:12.5px}
+.fav{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--sub);font-size:12px;line-height:1}
+.vsep{width:1px;height:20px;background:var(--line)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--p);color:var(--on);font-size:14px;white-space:nowrap;cursor:pointer}
+.btn:hover{background:var(--ph)}
+.btn svg{width:16px;height:16px}
+.btn.outline{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--inp)}
+.btn.outline:hover,.btn.ghost:hover{background:var(--soft)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.danger{background:transparent;color:var(--dg)}
+.btn.danger:hover{background:var(--dgs)}
+.btn.xs{height:30px;padding:0 10px;font-size:13.5px}
+.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;white-space:nowrap;background:var(--soft);color:var(--sub)}
+.chip.brand{background:var(--ps);color:var(--ph)}
+.chip.ok{background:var(--oks);color:var(--ok)}
+.chip.memo{background:var(--memos);color:var(--memo)}
+.chip.dot::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.chip svg{width:12px;height:12px}
+.muted{color:var(--sub);font-size:13.5px}
+.link{color:var(--p);font-size:13.5px}
+.link:hover{text-decoration:underline;text-underline-offset:3px}
+.link.q{color:var(--q)}
+.input{width:100%;height:40px;padding:0 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px}
+.input.sm{height:36px}
+.input:focus-visible,.ta:focus-visible{outline:none;border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.input::placeholder,.ta::placeholder{color:var(--sub);opacity:1}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px}
+select.input{appearance:none;padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6172' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
+.ta{display:block;width:100%;min-height:88px;padding:10px 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px;line-height:1.6;resize:vertical}
+.code{display:block;margin:0;padding:12px 14px;white-space:pre-wrap;word-break:break-all;background:var(--soft);border:1px solid var(--line);border-radius:8px;line-height:1.6}
+.tabs{display:flex;align-items:stretch;gap:20px;padding:0 24px;border-bottom:1px solid var(--line);flex:none}
+.tab{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 2px;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--sub);white-space:nowrap}
+.tab[aria-selected="true"]{border-bottom-color:var(--p);color:var(--ink)}
+.tab .n{font-size:12px;color:var(--sub)}
+.sw{position:relative;display:inline-block;width:36px;height:20px;flex:none;border-radius:999px;background:#C9CEDA}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw.on{background:var(--p)}
+.sw.on::after{left:18px}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
+.tog .t{display:flex;flex-direction:column;gap:2px}
+.tog small{font-size:12.5px;color:var(--sub)}
+.note{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;border-radius:8px;background:var(--soft);font-size:13.5px}
+.note.warn{background:var(--memos)}
+.note svg{width:16px;height:16px;margin-top:2px;color:var(--sub)}
+.note.warn svg{color:var(--memo)}
+.tip{position:absolute;padding:6px 10px;border-radius:6px;background:var(--ink);color:#fff;font-size:12px;white-space:nowrap;box-shadow:var(--pop);z-index:3}
+.tip::after{content:"";position:absolute;top:100%;border:5px solid transparent;border-top-color:var(--ink)}
+
+.content{flex:1;min-height:0;overflow:auto;padding:32px 40px 64px}
+.wrap{max-width:1040px;display:flex;flex-direction:column;gap:20px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.head h1{font-size:24px}
+.head .sub{margin-top:4px;color:var(--sub);font-size:13.5px}
+.list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:#fff}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) 120px 150px 40px;align-items:center;gap:16px;padding:16px 16px 16px 20px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row:hover{background:var(--soft)}
+.row.lk .ttl,.row.lk .ic{opacity:.55}
+.ic{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:var(--ps);color:var(--ph)}
+.ic svg{width:20px;height:20px}
+.ic.base{background:var(--soft);color:var(--sub)}
+.ttl{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ttl b{display:flex;align-items:center;gap:8px;font-size:15px}
+.ttl small{color:var(--sub);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cnt{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--sub)}
+.cnt b{color:var(--ink);font-size:15px}
+.kebab{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:var(--sub);cursor:pointer}
+.kebab:hover{background:#fff}
+.kebab svg{width:18px;height:18px}
+.tools{display:flex;align-items:center;gap:8px}
+.srch{display:flex;align-items:center;gap:8px;width:280px;height:36px;padding:0 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;color:var(--sub)}
+.srch svg{width:16px;height:16px}
+.srch input{flex:1;min-width:0;border:0;outline:none;background:transparent}
+.tools .end{margin-left:auto}
+.foot{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--sub)}
+.pg{display:flex;align-items:center;gap:2px}
+.foot>span{flex:1}
+.per{flex:1;display:flex;justify-content:flex-end}
+.pb{display:grid;place-items:center;min-width:32px;height:32px;padding:0 6px;border:0;border-radius:8px;background:transparent;color:var(--ink);font-size:13.5px;cursor:pointer}
+.pb:hover{background:var(--soft)}
+.pb svg{width:16px;height:16px}
+.pb[aria-current="page"]{background:var(--ps);color:var(--ph)}
+.pb[aria-disabled="true"]{color:#C2C6D0;cursor:default}
+.gap{width:24px;text-align:center;color:var(--sub)}
+.newwrap{position:relative;display:flex;align-items:center;gap:8px}
+.newwrap .tip{right:0;bottom:calc(100% + 8px)}
+.newwrap .tip::after{right:20px}
+
+.nudge{display:flex;align-items:center;gap:14px;padding:14px 12px 14px 16px;border:1px solid #BFE3E6;border-radius:12px;background:var(--ps)}
+.nudge .nic{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:10px;background:#fff;color:var(--p)}
+.nudge .nic svg{width:20px;height:20px}
+.nudge .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nudge .t b{font-size:14.5px;font-weight:700}
+.nudge .t small{font-size:13px;color:var(--sub)}
+.nudge .x{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--sub);cursor:pointer}
+.nudge .x:hover{background:#fff}
+.nudge .x svg{width:16px;height:16px}
+.instc{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 10px;border-radius:6px;font-size:12.5px;white-space:nowrap}
+.instc::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.instc svg{width:14px;height:14px;opacity:.7}
+.instc.memo{background:var(--memos);color:var(--memo)}
+.instc.ok{background:var(--oks);color:var(--ok)}
+.instc:hover{filter:brightness(.97)}
+.instc[aria-current="page"]{box-shadow:inset 0 0 0 1px currentColor}
+</style>
+</helmet>
+<div class="qf" style="width:1440px;height:900px">
+  <nav class="rail" aria-label="quiry 폼 메뉴">
+    <a class="rlogo" href="FormList.dc.html" aria-label="프루퍼 워크스페이스, 설문 목록" title="프루퍼 워크스페이스"><span aria-hidden="true">프</span></a>
+    <a class="ri" href="FormList.dc.html" aria-current="page" aria-label="설문"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></a>
+    <div class="rsp"></div>
+    <a class="ri q" href="ConsoleInbox.dc.html" aria-label="quiry 받은 문의로 가기" title="quiry 받은 문의"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></a>
+    <button type="button" class="ri" aria-label="프루퍼에 문의하기" title="프루퍼에 문의하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
+    <a class="ri" href="Manual.dc.html" aria-label="매뉴얼" title="매뉴얼"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></a>
+    <a class="rav" href="SettingsProfile.dc.html" aria-label="내 계정, 이지원"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></a>
+  </nav>
+  <div class="main">
+    <div class="shell">
+      <header class="top">
+        <span class="sp-wrap"><button type="button" class="sitepick" aria-haspopup="menu" aria-expanded="true" aria-label="사이트 고르기, 지금 프루퍼"><span class="fav" aria-hidden="true">p</span><span>프루퍼</span><small>proofer.tech</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="sm" role="menu" aria-label="사이트"><a class="sm-item" role="menuitem" href="FormList.dc.html" aria-current="page"><span class="fav" aria-hidden="true">p</span><span>프루퍼</span><small>proofer.tech</small></a><a class="sm-item" role="menuitem" href="FormList.dc.html"><span class="fav" aria-hidden="true">b</span><span>blog.proofer.tech</span><small>blog.proofer.tech</small></a><a class="sm-item" role="menuitem" href="FormList.dc.html"><span class="fav" aria-hidden="true">p</span><span>pofol</span><small>pofol.works</small></a><a class="sm-item" role="menuitem" href="FormList.dc.html"><span class="fav" aria-hidden="true">q</span><span>quiry</span><small>quiry.me</small></a><a class="sm-item" role="menuitem" href="FormList.dc.html"><span class="fav" aria-hidden="true">오</span><span>오분만</span><small>obunman.app</small></a></div></span><a class="instc memo" href="FormInstall.dc.html" title="사이트에 설치">설문 모듈 필요<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+        
+      </header>
+      <main class="content">
+        <div class="wrap">
+          <header class="head">
+            <div><h1>설문</h1><p class="sub">프루퍼 사이트에서 띄우는 설문이에요. 제출되면 quiry 받은 문의로 들어가요.</p></div>
+            <div class="newwrap">
+              <span class="tip" role="tooltip" id="new-tip">Free는 설문 1개까지예요</span>
+              <button type="button" class="btn ghost" aria-disabled="true" aria-describedby="new-tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0-4 4m4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>가져오기</button><button type="button" class="btn" aria-disabled="true" aria-describedby="new-tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 설문</button>
+            </div>
+          </header>
+          <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Free는 설문 1개까지 쓸 수 있어요. 보관한 설문도 세고, 기본 설문은 세지 않아요. <a class="link" href="Landing.dc.html#pricing">Partner 알아보기</a></span></div>
+          <div class="nudge" role="status"><span class="nic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg></span><span class="t"><b>proofer.tech 에서 설문을 띄우려면 설문 모듈이 필요해요</b><small>quiry 설치 코드 아래에 한 줄만 더하면 돼요. 단독 주소와 QR은 지금도 쓸 수 있어요.</small></span><a class="btn xs" href="FormInstall.dc.html">설치 안내</a><button type="button" class="x" aria-label="안내 닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+          <div class="tools">
+            <label class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">설문 검색</span><input placeholder="설문 이름 검색"></label>
+
+            <select class="input sm" style="width:140px" aria-label="상태"><option>모든 상태</option><option>공개 중</option><option>비공개</option><option>잠김</option></select>
+            <span class="end"></span>
+            <a class="btn ghost" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg>보관함</a>
+            <select class="input sm" style="width:150px" aria-label="정렬"><option>최근 응답순</option><option>만든 순</option><option>이름순</option><option>응답 많은 순</option></select>
+          </div>
+          <div class="list" role="list">
+            <a class="row" role="listitem" href="FormEdit.dc.html">
+              <span class="ic base" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+              <span class="ttl"><b>기본 설문<span class="chip">기본</span></b><small>위젯에서 이름과 연락처를 받는 설문이에요. 고쳐 볼 수 있지만 저장되지 않아요.</small></span>
+              <span class="cnt"><b class="num">2</b>질문</span>
+              <span class="cnt">위젯에서 씀</span>
+              <span></span>
+            </a>
+            <a class="row" role="listitem" href="FormEdit.dc.html">
+              <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+              <span class="ttl"><b>다목적 문의<span class="chip ok dot">공개 중</span></b><small>먼저, 연락을 드릴 수 있도록 정보를 입력해 주세요.</small></span>
+              <span class="cnt"><b class="num">128</b>응답</span>
+              <span class="cnt"><span>마지막 응답</span><span class="num" style="color:var(--ink)">오늘 오후 2:20</span></span>
+              <button type="button" class="kebab" aria-label="다목적 문의 더 보기"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+            </a>
+            <a class="row lk" role="listitem" href="FormResponses.dc.html">
+              <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+              <span class="ttl"><b>견적 요청<span class="chip memo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>잠김</span></b><small>Partner가 되면 다시 열려요. 받은 응답은 볼 수 있어요.</small></span>
+              <span class="cnt"><b class="num">32</b>응답</span>
+              <span class="cnt"><span>마지막 응답</span><span class="num" style="color:var(--ink)">11월 18일</span></span>
+              <button type="button" class="kebab" aria-label="견적 요청 더 보기"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+            </a>
+          </div>
+          <nav class="foot" aria-label="설문 페이지"><span class="num">3개 중 1-3</span>
+          <div class="pg">
+            <button type="button" class="pb" aria-label="이전 페이지" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+            <a class="pb num" href="#" aria-current="page">1</a>
+            <button type="button" class="pb" aria-label="다음 페이지" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          </div>
+          <label class="per"><span class="sr">한 페이지에</span><select class="input sm" style="width:110px"><option>20개씩</option><option>50개씩</option><option>100개씩</option></select></label>
+        </nav>
+
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

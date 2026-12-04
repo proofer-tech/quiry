@@ -677,6 +677,14 @@
       "x": 1520,
       "y": 0
     },
+    "FormListSitePick.dc.html": {
+      "h": 900,
+      "page": "form",
+      "title": "사이트 고르기 팝오버 (목록에도 사이트 파비콘, 지금 사이트는 강조)",
+      "w": 1440,
+      "x": 10640,
+      "y": 0
+    },
     "FormMailOpen.dc.html": {
       "h": 844,
       "page": "form",
@@ -2231,6 +2239,7 @@
     "FormListInboxIntro.dc.html",
     "FormListImport.dc.html",
     "FormListImportPreview.dc.html",
+    "FormListSitePick.dc.html",
     "Launcher.dc.html",
     "Main.dc.html",
     "WidgetChatNew.dc.html",
