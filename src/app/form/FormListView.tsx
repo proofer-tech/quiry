@@ -61,7 +61,7 @@ export default async function FormListView({ params, searchParams, kind }: { par
       <header className="qf-top">
         <Popover className="qf-sitepick-wrap" summary={<summary className="qf-sitepick" aria-label={`사이트 고르기, 지금 ${site.name}`} aria-haspopup="menu">
           <SiteIcon src={site.icon} name={site.name} /><span>{site.name}</span>{site.domain && <small>{site.domain}</small>}<Icon name="down" /></summary>}>
-          <div className="qf-menu qf-sites" role="menu">{sites.map((s) => <Link key={s.id} className="qf-menu-item" role="menuitem" href={`${base}/${s.key}`}>{s.name}{s.domain && <small>{s.domain}</small>}</Link>)}</div>
+          <div className="qf-menu qf-sites" role="menu">{sites.map((s) => <Link key={s.id} className="qf-menu-item" role="menuitem" aria-current={s.key === site.key ? "page" : undefined} href={`${base}/${s.key}`}><SiteIcon src={s.icon} name={s.name} /><span>{s.name}</span>{s.domain && <small>{s.domain}</small>}</Link>)}</div>
         </Popover>
         <InstallChip href={`${base}/${site.key}/install`} ok={!!inst.core && !!inst.form} />
       </header>
