@@ -1,5 +1,6 @@
 import "server-only";
-import { db, must } from "./db";
+import { db, must, rpc } from "./db";
+import { originAllowed } from "./favicon";
 import type { ConsoleCtx } from "./console-auth";
 import { formSites, whenKo } from "./forms-data";
 
@@ -19,6 +20,26 @@ export async function reportInstall(widgetId: string, modules: unknown) {
   must(await db().from("widgets").update({ core_seen_at: now }).eq("id", widgetId));
   const rows = parseModules(modules).map((m) => ({ widget_id: widgetId, name: m.name, version: m.version, seen_at: now }));
   if (rows.length) must(await db().from("widget_modules").upsert(rows, { onConflict: "widget_id,name" }));
+}
+
+// 모듈이 보낸 sendBeacon 보고(POST /api/widget/seen). Origin(없으면 Referer)이 이 사이트의 허용 도메인이나 파비콘 출처와 맞을 때만 쓴다
+// 같은 모듈은 1분에 한 번만 쓰고, 처음 보인 모듈은 site.module_seen 을 남긴다
+// ponytail: 읽고 쓰는 사이에 두 요청이 겹치면 이벤트가 두 번 남을 수 있다. 문제가 되면 DB 쪽 insert-on-conflict 로 옮긴다
+export async function reportSeen(w: { id: string; allowed_origins?: string[] | null; favicon_origin?: string | null }, workspaceId: string, req: Request, raw: unknown) {
+  let origin: string | null = null;
+  try { const h = req.headers.get("origin") ?? req.headers.get("referer"); origin = h ? new URL(h).origin : null; } catch { origin = null; }
+  if (!origin || !originAllowed(origin, [...(w.allowed_origins ?? []), ...(w.favicon_origin ? [w.favicon_origin] : [])])) return;
+  const mods = parseModules(raw);
+  if (!mods.length) return;
+  const now = Date.now();
+  const have = (must(await db().from("widget_modules").select("name,seen_at").eq("widget_id", w.id).in("name", mods.map((m) => m.name))) as { name: string; seen_at: string }[]);
+  const seen = new Map(have.map((x) => [x.name, Date.parse(x.seen_at)]));
+  const fresh = mods.filter((m) => !(now - (seen.get(m.name) ?? 0) < 60_000));
+  if (!fresh.length) return;
+  await reportInstall(w.id, Object.fromEntries(fresh.map((m) => [m.name, m.version])));
+  for (const m of fresh.filter((m) => !seen.has(m.name))) {
+    await rpc("emit_event", { p_ws: workspaceId, p_type: "site.module_seen", p_agg_type: "site", p_agg_id: w.id, p_actor: { type: "system", id: "widget" }, p_payload: { name: m.name, version: m.version, visibility: "internal" } }).catch(() => null);
+  }
 }
 
 // 콘솔과 MCP 가 읽는다. 이 워크스페이스의 사이트만 답한다(다른 워크스페이스 사이트는 null)

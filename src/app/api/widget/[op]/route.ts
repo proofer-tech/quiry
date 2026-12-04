@@ -14,7 +14,7 @@ import { clientAttachments } from "@/lib/attachment-storage";
 import { UploadError } from "@/lib/attachment-rules";
 import { draftAttachments, readBody, signForConversation, storeAttachments } from "@/lib/attachment-storage";
 import { issueHandoff } from "@/lib/customer";
-import { reportInstall } from "@/lib/install-status";
+import { reportInstall, reportSeen } from "@/lib/install-status";
 import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { normIdentity } from "@/lib/identity";
 import { submitForm, getDraft, saveDraft, getFormState } from "@/lib/form-submit";
@@ -86,6 +86,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ op: stri
 export async function POST(req: Request, { params }: { params: Promise<{ op: string }> }) {
   try {
     const { op } = await params;
+    // 설치 보고(sendBeacon, text/plain JSON): 방문자 인증 없이 받고 항상 204. 맞지 않는 Origin 은 기록하지 않는다
+    if (op === "seen") {
+      const text = await req.text();
+      if (text.length <= 2048) {
+        try {
+          const j = JSON.parse(text) as Body;
+          const wc = await loadWidget(String(j.ws ?? ""), String(j.w ?? ""));
+          await reportSeen(wc.widget, wc.workspace.id, req, j.modules);
+        } catch { /* 보고는 조용히 버린다 */ }
+      }
+      return new Response(null, { status: 204 });
+    }
     const v = await authVisitor(req);
     const { b, files: upFiles } = await readBody(req);
 
