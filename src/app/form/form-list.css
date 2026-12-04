@@ -14,7 +14,6 @@
 .qf-menu-item:hover { background: var(--q-surface-soft); }
 .qf-menu-item[aria-current] { background: var(--q-primary-soft); }
 .qf-menu-item .q-fav { width: 22px; height: 22px; }
-.qf-menu-item small { margin-left: auto; }
 .qf-menu-item svg { width: 16px; height: 16px; color: var(--q-ink-sub); }
 
 .qf-content { flex: 1; min-height: 0; overflow: auto; padding: 32px 40px 64px; }
