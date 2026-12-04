@@ -41,7 +41,7 @@ export default async function Page({ params }: { params: Promise<{ ws: string; s
     <div className="qf-shell">
       <header className="qf-top">
         <Popover className="qf-sitepick-wrap" summary={<summary className="qf-sitepick" aria-label={`사이트 고르기, 지금 ${site.name}`} aria-haspopup="menu">
-          <span className="qf-fav" aria-hidden="true">{site.name.slice(0, 1).toLowerCase()}</span><span>{site.name}</span>{site.domain && <small>{site.domain}</small>}<Icon name="down" /></summary>}>
+          <SiteIcon src={site.icon} name={site.name} /><span>{site.name}</span>{site.domain && <small>{site.domain}</small>}<Icon name="down" /></summary>}>
           <div className="qf-menu qf-sites" role="menu">{sites.map((s) => <Link key={s.id} className="qf-menu-item" role="menuitem" aria-current={s.key === site.key ? "page" : undefined} href={`${base}/${s.key}/install`}><SiteIcon src={s.icon} name={s.name} /><span>{s.name}</span>{s.domain && <small>{s.domain}</small>}</Link>)}</div>
         </Popover>
         <InstallChip href={`${base}/${site.key}/install`} ok={!!coreAt && !!formAt} here />

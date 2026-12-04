@@ -128,6 +128,7 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .vf-root.embed .pg { min-height: 0; }
 .vf-root .ph { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 20px; border-bottom: var(--q-line-w) solid var(--q-line); }
 .vf-root .ph .fav { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--q-radius-control); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line); color: var(--q-ink-sub); font-size: var(--q-fs-help); }
+.vf-root .ph .fav img { width: 100%; height: 100%; border-radius: inherit; object-fit: contain; }
 .vf-root .ph b { font-size: var(--q-fs-input); font-weight: 700; }
 .vf-root .pb { flex: 1; }
 .vf-root .pc { padding: 28px 20px 20px; }
