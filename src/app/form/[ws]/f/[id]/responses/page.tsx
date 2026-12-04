@@ -199,7 +199,7 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
                       );
                     })}
                     <td>{name && r.contact_id ? <span className="cu"><ContactLink ws={ctx.workspace.slug} id={r.contact_id} locale={ctx.locale} origin={Q}>{name}</ContactLink></span> : <span className="dim">-</span>}</td>
-                    <td>{r.import_id && !r.conversation_id ? (r.contact_id ? <OpenConv ws={ctx.workspace.slug} responseId={r.id} inbox={inbox} /> : <span className="dim">-</span>) : r.conversation_id ? <>{st.label && <span className={`st ${st.code}`} title={REPLY_TIP[st.code]}>{st.label}</span>}<a className="go" href={`${Q}/console/${ctx.workspace.slug}/inbox?f=all&s=open,snoozed,closed&c=${r.conversation_id}`}>대화 보기<Icon name="arrowUpRight" /></a></> : <span className="dim">-</span>}</td>
+                    <td>{r.import_id && !r.conversation_id ? (r.contact_id ? <OpenConv ws={ctx.workspace.slug} responseId={r.id} inbox={inbox} /> : <span className="dim">-</span>) : r.conversation_id ? <a className={`cv ${st.label ? st.code : "end"}`} aria-label={st.label ? `${st.label}, 대화 보기` : "대화 보기"} title={REPLY_TIP[st.code]} href={`${Q}/console/${ctx.workspace.slug}/inbox?f=all&s=open,snoozed,closed&c=${r.conversation_id}`}><i />{st.label || "대화 보기"}<Icon name="arrowUpRight" /></a> : <span className="dim">-</span>}</td>
                   </tr>
                 );
               })}

@@ -16,15 +16,18 @@
 .qr-tb td.msg span:not(.okm):not(.tip) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .qr-tb tbody tr:hover { background: var(--q-surface-soft); }
 .qr-tb .dim { color: var(--q-ink-sub); }
-.qr-tb .st { display: inline-flex; align-items: center; gap: 5px; margin-right: 8px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
-.qr-tb .st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--q-memo, #9A6400); }
-.qr-tb .st.done::before { background: var(--q-success); }
-.qr-tb .st.end::before { background: #C2C6D0; }
+.qr-tb .cv { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; width: 84px; height: 20px; font-size: 12.5px; line-height: 1; white-space: nowrap; color: var(--q-ink); text-decoration: none; }
+.qr-tb .cv i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--q-memo, #9A6400); }
+.qr-tb .cv svg { width: 12px; height: 12px; margin-left: auto; color: var(--q-ink-sub); opacity: .6; stroke-width: 2; transition: transform .15s, opacity .15s; }
+.qr-tb .cv:hover { text-decoration: underline; text-underline-offset: 3px; }
+.qr-tb .cv:hover svg { opacity: 1; transform: translate(1px, -1px); }
+.qr-tb .cv.done i { background: var(--q-success); }
+.qr-tb .cv.end i { background: #C2C6D0; }
+.qr-tb .cv.done, .qr-tb .cv.end { color: var(--q-ink-sub); }
+.qr-tb .cv.need { color: var(--q-ink); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { .qr-tb .cv, .qr-tb .cv svg { transition: none; } }
 .qe-chip.end { background: #F1F2F5; color: var(--q-ink-sub); }
 .qe-chip.end::before { background: #C2C6D0; }
-.qr-tb .go { display: inline-flex; align-items: center; gap: 3px; color: var(--q-primary); }
-.qr-tb .go svg { width: 13px; height: 13px; }
-.qr-tb .go:hover { text-decoration: underline; text-underline-offset: 3px; }
 .qr-tb .cu .q-clink { color: var(--q-primary); }
 .okm { position: relative; display: inline-flex; vertical-align: -2px; margin-left: 4px; color: var(--q-success); border-radius: 4px; cursor: help; }
 .okm svg { width: 14px; height: 14px; }
@@ -143,8 +146,8 @@
 .impd button { height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--q-form-hover); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .impd em { flex-basis: 100%; color: #B42318; font-style: normal; }
 .imc { display: inline-flex; align-items: center; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 5px; background: var(--q-surface-soft); color: var(--q-ink-sub); font-size: 11.5px; vertical-align: 1px; }
-.opc { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border: var(--q-line-w) solid var(--q-line); border-radius: 8px; background: var(--q-surface); font: inherit; font-size: 13px; color: var(--q-ink); cursor: pointer; }
-.opc:hover:not(:disabled) { background: var(--q-surface-soft); }
+.opc { display: inline-flex; align-items: center; height: 20px; padding: 0; border: 0; background: none; font: inherit; font-size: 12.5px; line-height: 1; color: var(--q-ink-sub); cursor: pointer; }
+.opc:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
 .opc:disabled { opacity: .5; cursor: wait; }
 .opc-e { font-size: var(--q-fs-meta); }
 
@@ -160,7 +163,6 @@
 .ip-conv-h span { color: var(--q-ink-sub); }
 
 /* 시안 FormResponses, FormResponsesImport, FormResponsesImported 의 아이콘 선 굵기와 크기 */
-.qr-tb .go svg, .qr-fx svg { stroke-width: 2; }
 .drop > span:first-child svg { width: 24px; height: 24px; color: var(--q-primary); }
 .impd svg { width: 16px; height: 16px; flex: none; stroke-width: 2.2; }
 
