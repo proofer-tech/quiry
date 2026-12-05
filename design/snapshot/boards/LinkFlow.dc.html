@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>quiry link 이동과 기록 흐름 (Free 리다이렉트 화면, Partner 바로 이동, qlk 로 고객 연결, 남기는 값)</title>
+<title>quiry link 이동과 기록 흐름 (기본은 3초 이동 화면, Partner 가 링크마다 끄면 바로 이동, qlk 로 고객 연결, 남기는 값)</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
 </head>
@@ -284,18 +284,18 @@ img.favicon{display:inline-block;flex:none;border-radius:3px;background:none;box
 </style>
 </helmet>
 <div class="fl" style="width:1440px;height:820px">
-  <div><span class="wmh"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 20 932 370"><path d="M150,140 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V300 C150,340 192,340 192,310 C192,290 174,272 152,264 C182,256 210,210 222,142" fill="none" stroke="#344FE0" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"></path><circle cx="150" cy="140" r="12.0" fill="#344FE0"></circle><path d="M222,142 V228 A32,32 0 0 0 286,228 V142 V234 A26,26 0 0 0 338,234 V152 C338,128 312,112 312,88 C312,54 364,54 364,88 C364,112 338,128 338,152 V234 A26,26 0 0 0 390,234 V188 C390,154 416,138 442,146 C462,153 456,184 472,184 C484,184 488,162 490,142 V228 A32,32 0 0 0 554,228 V142 V326 C554,372 512,378 490,354" fill="none" stroke="#5B6172" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"></path><g transform="translate(646 284) scale(0.58) translate(0 -260)"><path d="M26,60 V230 C26,256 44,262 60,254 M110,142 V260 M170,260 V142 M170,196 C170,160 192,142 220,142 C248,142 270,160 270,196 V260 M330,60 V260 M410,142 L334,214 M360,190 L416,260" fill="none" stroke="#0A7BC4" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="110" cy="92" r="19" fill="#0A7BC4"></circle></g></svg></span><h1>링크를 누른 뒤 일어나는 일</h1><p class="sub">짧은 링크 → 이동 → 사이트의 quiry 코어 → 문의·설문·로그인 → 고객 활동. Free 와 Partner 는 이동 방식만 다르고 기록은 같다.</p></div>
-  <div class="lane"><span class="lab"><span class="av" style="background:#FCD3AE"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></span>Free<small>quiry 보고 가는 리다이렉트</small></span>
+  <div><span class="wmh"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 20 932 370"><path d="M150,140 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V300 C150,340 192,340 192,310 C192,290 174,272 152,264 C182,256 210,210 222,142" fill="none" stroke="#344FE0" stroke-width="24" stroke-linecap="butt" stroke-linejoin="round"></path><circle cx="150" cy="140" r="12.0" fill="#344FE0"></circle><path d="M222,142 V228 A32,32 0 0 0 286,228 V142 V234 A26,26 0 0 0 338,234 V152 C338,128 312,112 312,88 C312,54 364,54 364,88 C364,112 338,128 338,152 V234 A26,26 0 0 0 390,234 V188 C390,154 416,138 442,146 C462,153 456,184 472,184 C484,184 488,162 490,142 V228 A32,32 0 0 0 554,228 V142 V326 C554,372 512,378 490,354" fill="none" stroke="#5B6172" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"></path><g transform="translate(646 284) scale(0.58) translate(0 -260)"><path d="M26,60 V230 C26,256 44,262 60,254 M110,142 V260 M170,260 V142 M170,196 C170,160 192,142 220,142 C248,142 270,160 270,196 V260 M330,60 V260 M410,142 L334,214 M360,190 L416,260" fill="none" stroke="#0A7BC4" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="110" cy="92" r="19" fill="#0A7BC4"></circle></g></svg></span><h1>링크를 누른 뒤 일어나는 일</h1><p class="sub">짧은 링크 → 이동 → 사이트의 quiry 코어 → 문의·설문·로그인 → 고객 활동. 이동 화면을 거치는지만 다르고 기록은 같다. 이동 화면은 모든 요금제에서 기본으로 켜져 있고, Partner 만 링크를 만들거나 고칠 때 끌 수 있다.</p></div>
+  <div class="lane"><span class="lab"><span class="av" style="background:#FCD3AE"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></span>기본 (Free, Partner)<small>quiry 보고 가는 리다이렉트</small></span>
     <div class="st p"><b>1. 누름</b><code>link.quiry.me/aB3x9K</code> 클릭 한 줄 저장(시각, Referer, UTM, 기기, 지역, 클릭 id)</div>
     <div class="st p"><b>2. quiry 화면</b>LinkGo 3초. 'quiry link 로 만든 링크' 표시. 200 응답 뒤 자바스크립트로 이동</div>
     <div class="st"><b>3. 도착</b><code>proofer.tech/?utm_…&amp;qlk=c_8Fh2</code> 원래 주소 + UTM + 클릭 id</div>
     <div class="st q"><b>4. quiry 코어</b>w.js 가 <code>qlk</code> 를 읽어 이 기기(익명 고객)에 클릭을 붙이고 주소창에서 지움</div>
     <div class="st f"><b>5. 접수</b>설문 제출, 문의 시작, 로그인(identify) 때 기기 → 고객으로 합쳐지며 '링크로 들어옴' 활동이 고객에 붙음</div>
   </div>
-  <div class="lane"><span class="lab"><span class="av" style="background:#C3D0FB"><img src="/_blob/0e653927ce9f3a52d066de2d502ca7f5" alt=""></span>Partner<small>바로 보내는 리버스 라우팅</small></span>
+  <div class="lane"><span class="lab"><span class="av" style="background:#C3D0FB"><img src="/_blob/0e653927ce9f3a52d066de2d502ca7f5" alt=""></span>Partner, 이동 화면 끔<small>그 링크만 바로 보내는 리버스 라우팅</small></span>
     <div class="st p"><b>1. 누름</b>같은 클릭 기록</div>
     <div class="st skip"><b>2. 화면 없음</b>엣지에서 바로 302. 기록은 응답 뒤(waitUntil)에 써서 이동을 늦추지 않음</div>
-    <div class="st"><b>3. 도착</b>Free 와 같은 주소</div>
+    <div class="st"><b>3. 도착</b>기본과 같은 주소</div>
     <div class="st q"><b>4. quiry 코어</b>같음</div>
     <div class="st f"><b>5. 접수</b>같음</div>
   </div>
@@ -318,6 +318,7 @@ img.favicon{display:inline-block;flex:none;border-radius:3px;background:none;box
       <li>Free 링크 개수와 월 클릭 한도</li>
       <li>Partner 에서 짧은 주소 직접 정하기(link.quiry.me/withcto)</li>
       <li>Partner '리버스 라우팅' 을 302 즉시 이동으로 읽었음. 도착 페이지를 link.quiry.me 주소 그대로 보여 주는 프록시 뜻이면 다시 그림</li>
+      <li>Partner 에서 Free 로 내려가면 끈 링크도 다시 이동 화면을 보여 준다(저장값은 두고, Partner 로 돌아오면 다시 바로 이동)</li>
       <li>내 도메인 연결(go.proofer.tech)</li>
       <li>콘솔 레일(CmpConsoleRail)에 'quiry link 로 가기' 아이콘 넣기</li>
     </ul></div>

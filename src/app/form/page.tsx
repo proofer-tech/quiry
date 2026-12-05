@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import FamilySection from "@/components/FamilySection";
+import { JsonLd } from "@/components/JsonLd";
 import SiteFooter from "@/components/SiteFooter";
 import { OG_IMAGE_FORM, shareMeta } from "@/lib/seo";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
@@ -17,7 +18,33 @@ export const metadata: Metadata = {
   alternates: { canonical: URL },
   robots: { index: true, follow: true },
   ...shareMeta("ko", TITLE, DESC, URL, OG_IMAGE_FORM),
+  // 네이버 서치어드바이저 소유 확인: 환경변수가 있을 때만 meta 가 나간다(link.quiry.me 와 같은 방식, 값은 사이트마다 다르다)
+  ...(process.env.FORM_NAVER_SITE_VERIFICATION ? { verification: { other: { "naver-site-verification": process.env.FORM_NAVER_SITE_VERIFICATION } } } : {}),
 };
+
+// 화면 FAQ 와 같은 문구를 쓰려고 landing-html 의 details 에서 질문과 답을 뽑는다. 답 속 링크 태그는 글자만 남긴다.
+const plain = (h: string) => h.replace(/<[^>]+>/g, "");
+const FAQ = [...FORM_LANDING_HTML.matchAll(/<details[^>]*><summary>(.*?)<\/summary><p>(.*?)<\/p><\/details>/g)].map((m) => ({
+  "@type": "Question",
+  name: plain(m[1]),
+  acceptedAnswer: { "@type": "Answer", text: plain(m[2]) },
+}));
+
+const LD = [
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "quiry 폼",
+    url: URL,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    inLanguage: "ko",
+    description: DESC,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" },
+  },
+  { "@context": "https://schema.org", "@type": "Organization", name: "quiry", url: "https://quiry.me/", logo: "https://quiry.me/icon.svg" },
+  { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ },
+];
 
 // form.quiry.me / : 시안 FormLanding. 움직임은 FormLandingTabs 가 붙인다(움직임 줄이기면 끝난 모습).
 export default function FormLanding() {
@@ -28,6 +55,7 @@ export default function FormLanding() {
       <FamilySection current="form" />
       <SiteFooter L="ko" links={[{ href: "/tally", label: "Tally에서 옮기기" }, { href: "https://link.quiry.me", label: "URL 단축" }]} />
       <FormLandingTabs />
+      {LD.map((d) => <JsonLd key={d["@type"]} data={d} />)}
     </div>
   );
 }

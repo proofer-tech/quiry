@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
-import { DEFAULT_BASE_URL, LINK_HOST, linkOrigin } from "@/lib/base-url";
+import { DEFAULT_BASE_URL, FORM_HOST, LINK_HOST, formBaseUrl, linkOrigin } from "@/lib/base-url";
 
 // link 호스트는 랜딩(/ 와 /en)만 열고 짧은 주소(/<hash>)는 막지 않는다. 호스트를 읽으므로 요청마다 만든다.
 export default async function robots(): Promise<MetadataRoute.Robots> {
@@ -15,6 +15,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       // "/c" 처럼 끝을 닫지 않으면 접두어로 맞아 /channeltalk 까지 막힌다(2026-12-01 LinkedIn 미리보기 실패)
       disallow: ["/console", "/c$", "/c/", "/login", "/w$", "/w/", "/api"],
     },
-    sitemap: `${DEFAULT_BASE_URL}/sitemap.xml`,
+    // form 호스트는 자기 사이트맵을 가리킨다(같은 앱이라 막는 경로는 같다)
+    sitemap: `${FORM_HOST.test(host) ? formBaseUrl() : DEFAULT_BASE_URL}/sitemap.xml`,
   };
 }
