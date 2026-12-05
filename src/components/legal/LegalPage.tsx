@@ -1,33 +1,32 @@
 import DocsHeader from "@/components/DocsHeader";
 import SiteFooter from "@/components/SiteFooter";
-import { cookies, headers } from "next/headers";
 import type { Metadata } from "next";
-import { t, isLocale, type Locale } from "@/lib/i18n";
-import { anonLocale } from "@/lib/locale";
+import { t, type Locale } from "@/lib/i18n";
 import { DOCS, EDITION, EDITIONS_OF, LEGAL, docOn, effectiveOf, fmtLegalDate, type LegalDoc } from "@/lib/legal";
 import { inline, parseMd, readLegalFile, type Block } from "@/lib/legal-md";
 import { shareMeta } from "@/lib/seo";
 import "./legal.css";
 
 // 정책 페이지 공통 틀(시안 Legal). 본문은 한국어만 있고, 영어 화면에서는 그 사실을 한 줄로 알린다.
-export async function legalLocale(): Promise<Locale> {
-  const c = (await cookies()).get("q_locale")?.value;
-  return isLocale(c) ? c : anonLocale((await headers()).get("accept-language"));
-}
+// 한 주소는 한 언어만 낸다: /privacy 는 ko, /en/privacy 는 en (쿠키와 Accept-Language 는 보지 않는다)
+const ORIGIN = "https://quiry.me";
+const lp = (path: string, L: Locale) => (L === "en" ? "/en" + path : path);
 
-export async function legalMetadata(doc: LegalDoc): Promise<Metadata> {
-  const L = await legalLocale();
+export function legalMetadata(doc: LegalDoc, L: Locale): Metadata {
   const d = DOCS.find((x) => x.key === doc)!;
   const title = t(L, "legal.meta.title", { doc: t(L, d.titleKey) }), description = t(L, d.descKey);
-  const path = d.path;
-  return { title, description, alternates: { canonical: "https://quiry.me" + path }, ...shareMeta(L, title, description, "https://quiry.me" + path), robots: !docOn(doc) ? { index: false, follow: false } : { index: true, follow: true } };
+  const url = ORIGIN + lp(d.path, L);
+  return {
+    title: { absolute: title }, description,
+    alternates: { canonical: url, languages: { ko: ORIGIN + d.path, en: ORIGIN + lp(d.path, "en"), "x-default": ORIGIN + d.path } },
+    ...shareMeta(L, title, description, url), robots: !docOn(doc) ? { index: false, follow: false } : { index: true, follow: true },
+  };
 }
 
 type Group = { head?: { text: string }; blocks: Block[] };
 const PRIVACY_SUMMARY = ["collect", "why", "keep", "who", "abroad", "ask"];
 
-export default async function LegalPage({ doc, v }: { doc: LegalDoc; v?: string }) {
-  const L = await legalLocale();
+export default function LegalPage({ doc, v, L = "ko" }: { doc: LegalDoc; v?: string; L?: Locale }) {
   const eds = doc === "privacy" || doc === "terms" ? EDITIONS_OF[doc] : null;
   const ed = eds ? eds.find((e) => e.date === v) ?? eds[0] : null;
   const blocks = parseMd(readLegalFile(ed ? ed.file : `${doc}.ko.md`));
@@ -77,10 +76,10 @@ export default async function LegalPage({ doc, v }: { doc: LegalDoc; v?: string 
           <div className="meta">
             <span>{t(L, "legal.edition", { date })}</span>
             <span>{t(L, "legal.effective")} {ed ? fmtLegalDate(ed.effective, L) : inline(effectiveOf(doc) ? "{{" + key + "}}" : "{{" + key + ":" + t(L, "legal.tbd") + "}}", L)}</span>
-            {ed && eds ? <span className="eds" aria-label={t(L, "legal.editionSelect")}>{eds.map((e, i) => <a key={e.date} href={i ? `/${doc}?v=${e.date}` : `/${doc}`} aria-current={e === ed ? "true" : undefined}>{t(L, i ? "legal.edition" : "legal.editionCurrent", { date: fmtLegalDate(e.date, L) })}</a>)}</span> : <select aria-label={t(L, "legal.editionSelect")} defaultValue={EDITION[doc]}><option value={EDITION[doc]}>{t(L, "legal.editionCurrent", { date })}</option></select>}
+            {ed && eds ? <span className="eds" aria-label={t(L, "legal.editionSelect")}>{eds.map((e, i) => <a key={e.date} href={lp(i ? `/${doc}?v=${e.date}` : `/${doc}`, L)} aria-current={e === ed ? "true" : undefined}>{t(L, i ? "legal.edition" : "legal.editionCurrent", { date: fmtLegalDate(e.date, L) })}</a>)}</span> : <select aria-label={t(L, "legal.editionSelect")} defaultValue={EDITION[doc]}><option value={EDITION[doc]}>{t(L, "legal.editionCurrent", { date })}</option></select>}
           </div>
           <nav className="tabs" aria-label={t(L, "legal.tabs")}>
-            {DOCS.map((d) => <a key={d.key} href={d.path} aria-current={d.key === doc ? "page" : undefined}>{t(L, d.titleKey)}</a>)}
+            {DOCS.map((d) => <a key={d.key} href={lp(d.path, L)} aria-current={d.key === doc ? "page" : undefined}>{t(L, d.titleKey)}</a>)}
           </nav>
         </div>
         {doc === "privacy" && (

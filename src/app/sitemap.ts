@@ -16,6 +16,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...pair("", "/en"),
     ...pair("/channeltalk", "/en/channeltalk"),
+    ...pair("/privacy", "/en/privacy"),
+    ...pair("/terms", "/en/terms"),
+    ...pair("/terms/dpa", "/en/terms/dpa"),
     { url: "https://form.quiry.me/tally" },
     ...MANUAL_SLUGS.flatMap((s) => pair(manualPath("ko", s), manualPath("en", s))),
   ];

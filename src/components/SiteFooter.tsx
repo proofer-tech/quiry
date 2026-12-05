@@ -14,8 +14,8 @@ export default function SiteFooter({ L, maxw = 1320, pad = 60, line = true, swit
         </div>
         <nav aria-label={T("menu")}>
           <a href={L === "en" ? "/en/docs" : "/docs"}>{T("docs")}</a>
-          {termsOn() && <a href="/terms">{t(L, "legal.doc.terms")}</a>}
-          {privacyOn() && <a href="/privacy"><b className="pv">{t(L, "legal.doc.privacy")}</b></a>}
+          {termsOn() && <a href={L === "en" ? "/en/terms" : "/terms"}>{t(L, "legal.doc.terms")}</a>}
+          {privacyOn() && <a href={L === "en" ? "/en/privacy" : "/privacy"}><b className="pv">{t(L, "legal.doc.privacy")}</b></a>}
           {links?.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}
           {switchTo && <a href={L === "en" ? "/" : "/en"} hrefLang={L === "en" ? "ko" : "en"} lang={L === "en" ? "ko" : "en"}>{L === "en" ? "한국어" : "English"}</a>}
           <a href="https://proofer.tech" target="_blank" rel="noopener">proofer.tech</a>
