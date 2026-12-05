@@ -226,6 +226,7 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | FormMailOpen | 고객: 답장 메일 '문의 보기'로 연 설문 대화(단독 주소·QR이거나 설치 코드가 확인되지 않은 사이트일 때). 위에 '메일 링크로 열었어요 · 7일 동안 확인 코드 없이'와 앱에 추가, 보낸 설문 카드(머리는 테마와 상관없는 고정 색), 답장, 입력창 | quiry 앱 대화 src/app/c/[site]/[conversation] | quiry.me/c/:site/:conversation?quiry_key= |
 | FormPageClosed | 지금 받지 않는 설문, 단독 주소(휴대폰). 비공개, 보관함, 지운 설문 모두 같은 화면(이유는 숨김, 지운 설문은 이름도 없이). '프루퍼에 문의하기'는 그 워크스페이스 사이트에 문의 위젯이 있을 때만, 사이트로 가기 | 새로 만듦 | form.quiry.me/f/:id |
 | FormClosed | 지금 받지 않는 설문, 사이트 팝업(모달, 전체 레이어). '프루퍼에 문의하기'는 같은 사이트의 위젯 창을 연다. onSubmit 부르지 않음 | loader/form.js | Quiry.form.open |
+| FormLoading | 설문 불러오는 중(사이트 모달 자리, 레이어·단독 주소도 같은 무대). 청록 끈이 그어지며 매듭, 캐릭터 셋이 차례로 콩, 뒤에 옅은 도형 배경. 0.3초 안이면 안 보임, 최소 0.6초, 8초 넘으면 '조금 오래 걸리고 있어요'+다시 시도, 움직임 줄이기, 청록 고정 | loader/form.js | Quiry.form.open |
 | ConsoleInboxForm | quiry.me 받은 문의: 설문으로 시작한 대화(목록 표시, 설문 카드 미리 보기 4개) | src/app/console/[ws]/inbox | /console/:ws/inbox |
 | ConsoleInboxFormLong | 받은 문의: 질문이 많은 설문(미리 보기만, 전체는 응답에서) | 같음 | 같음 |
 | ConsoleInboxFormIntro | quiry.me 콘솔 첫 안내: 레일의 청록 'quiry 폼으로 가기' 아이콘을 가리키는 말풍선 'quiry 폼에서 설문도 받을 수 있어요'(알겠어요 / quiry 폼 둘러보기). 계정마다 한 번, 설문 보기 권한 없는 멤버와 휴대폰 폭에는 안 띄움 | src/app/console/[ws]/inbox | /console/:ws/inbox |
