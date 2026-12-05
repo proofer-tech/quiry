@@ -10,8 +10,8 @@ import LkIcon from "./LkIcon";
 
 // 상세 화면 머리의 버튼(시안 LinkDetail): 복사, QR 코드, ...(고치기, 멈추기·다시 켜기, 지우기).
 // 고치는 중에 저장하지 않은 바뀐 내용이 있으면 복사와 QR 을 숨긴다(시안 메모 n-link). 저장하면 다시 보인다.
-export function DetailActions({ locale: L, ws, link, hash, short, status, qrLogo, manage, suggestions }: {
-  locale: Locale; ws: string; link: EditorLink; hash: string; short: string; status: "active" | "paused"; qrLogo: "workspace" | "none"; manage: boolean; suggestions: Record<string, string[]>;
+export function DetailActions({ locale: L, ws, link, hash, short, status, qrLogo, manage, partner, suggestions }: {
+  locale: Locale; ws: string; link: EditorLink; hash: string; short: string; status: "active" | "paused"; qrLogo: "workspace" | "none"; manage: boolean; partner: boolean; suggestions: Record<string, string[]>;
 }) {
   const router = useRouter();
   const [edit, setEdit] = useState(false);
@@ -64,7 +64,7 @@ export function DetailActions({ locale: L, ws, link, hash, short, status, qrLogo
           </div>
         )}
       </>}
-      {edit && <LinkEditor locale={L} ws={ws} link={link} suggestions={suggestions} onDirty={setDirty} onClose={() => setEdit(false)} />}
+      {edit && <LinkEditor locale={L} ws={ws} link={link} partner={partner} suggestions={suggestions} onDirty={setDirty} onClose={() => setEdit(false)} />}
       {confirm && <>
         <div className="lk-scrim" onClick={() => setConfirm(false)} />
         <div className="lk-confirm" role="alertdialog" aria-modal="true" aria-labelledby="lk-del-t" aria-describedby="lk-del-b">

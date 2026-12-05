@@ -156,6 +156,11 @@ select.lk-input { appearance: none; padding-right: 36px; }
 .lk-ferr { display: flex; align-items: center; gap: 6px; font-size: var(--fs125); color: var(--dg); }
 .lk-ferr svg { width: 14px; height: 14px; flex: none; }
 .lk-hint { font-size: var(--fs125); color: var(--sub); }
+/* quiry 이동 화면 스위치(Free 는 켜진 채로 잠근다, 디자인 설정의 quiry 표시와 같은 모양) */
+.lk-sw { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs13); font-weight: 700; cursor: pointer; }
+.lk-sw .lb { display: inline-flex; align-items: center; gap: 8px; }
+.lk-sw input { accent-color: var(--p); width: 16px; height: 16px; margin: 0; }
+.lk-screen.locked .lk-sw { opacity: 0.6; cursor: default; }
 
 /* 표 편집 */
 .lk-kvt { display: flex; flex-direction: column; border: var(--q-line-w) solid var(--line); border-radius: var(--r10); overflow: visible; }

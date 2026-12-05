@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { db, must, rpc } from "./db";
 import { linkByHash, newClickId, type LinkRow } from "./link-data";
+import { skipScreenOf } from "./brand";
 import { buildTarget, pickTracking } from "./link-utm";
 
 // 짧은 링크 클릭 한 건을 기록하고 이동할 주소를 만든다(proxy.ts 가 link.quiry.me/<hash> 에서 부른다).
@@ -39,17 +40,18 @@ const dec = (s: string | null) => { if (!s) return null; try { return decodeURIC
 
 export type ClickResult =
   | { kind: "gone"; reason: "missing" | "deleted" | "paused" }
-  | { kind: "go"; link: LinkRow; url: string; clickId: string | null; partner: boolean };
+  | { kind: "go"; link: LinkRow; url: string; clickId: string | null; direct: boolean };
 
 // headers: 요청 헤더, search: 짧은 주소 뒤에 붙은 쿼리(q=1 이면 QR 스캔, 방문자가 붙인 UTM 이나 광고 클릭 ID 도 남긴다)
-// defer 가 있으면 Partner(바로 302)의 기록은 응답 뒤에 쓴다(시안 LinkFlow: 이동을 늦추지 않음). Free 는 화면을 그리기 전에 쓴다
+// direct 는 Partner 이면서 그 링크의 이동 화면을 끈 경우다(바로 302). 기본은 화면을 보여 준다.
+// defer 가 있으면 direct(바로 302)의 기록은 응답 뒤에 쓴다(시안 LinkFlow: 이동을 늦추지 않음). Free 는 화면을 그리기 전에 쓴다
 export async function recordClick(hash: string, headers: Headers, search: URLSearchParams, host: string, defer?: (p: Promise<unknown>) => void): Promise<ClickResult> {
   const link = await linkByHash(hash);
   if (!link) return { kind: "gone", reason: "missing" };
   if (link.deleted_at) return { kind: "gone", reason: "deleted" };
   if (link.status !== "active") return { kind: "gone", reason: "paused" };
   const ws = must(await db().from("workspaces").select("plan").eq("id", link.workspace_id).maybeSingle()) as { plan: string } | null;
-  const partner = ws?.plan === "partner";
+  const direct = skipScreenOf(ws, link);
   const ua = headers.get("user-agent") ?? "";
   const u = parseUa(ua);
   // 링크의 키·값 위에 방문자 주소에 붙어 온 추적 값(광고 클릭 ID 등)을 더해 남긴다. q 는 QR 표시라 도착 주소로 넘기지 않는다
@@ -66,9 +68,9 @@ export async function recordClick(hash: string, headers: Headers, search: URLSea
         country: headers.get("x-vercel-ip-country"), region: dec(headers.get("x-vercel-ip-city")), qr: search.get("q") === "1", visitor: visitorHash(ip, ua),
       },
     }).then(() => true, (e) => { console.error("link click", link.id, (e as Error).message); return false; });
-    if (partner && defer) defer(write);
+    if (direct && defer) defer(write);
     else if (!(await write)) clickId = null;
   }
   const url = buildTarget(link.target_url, [...link.params, ...extra.filter(([k]) => !link.params.some((p) => p[0] === k))], clickId);
-  return { kind: "go", link, url, clickId, partner };
+  return { kind: "go", link, url, clickId, direct };
 }

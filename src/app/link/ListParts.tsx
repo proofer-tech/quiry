@@ -7,12 +7,12 @@ import LkIcon from "./LkIcon";
 
 // 목록 화면의 브라우저 조각: 새 링크 버튼(창), 짧은 주소 복사, 검색·필터(GET 폼)
 
-export function NewLinkButton({ locale: L, ws, suggestions }: { locale: Locale; ws: string; suggestions: Record<string, string[]> }) {
+export function NewLinkButton({ locale: L, ws, partner, suggestions }: { locale: Locale; ws: string; partner: boolean; suggestions: Record<string, string[]> }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className="lk-btn" onClick={() => setOpen(true)}><LkIcon name="plus" />{t(L, "link.console.list.new")}</button>
-      {open && <LinkEditor locale={L} ws={ws} suggestions={suggestions} onClose={() => setOpen(false)} />}
+      {open && <LinkEditor locale={L} ws={ws} partner={partner} suggestions={suggestions} onClose={() => setOpen(false)} />}
     </>
   );
 }

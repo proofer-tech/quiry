@@ -56,7 +56,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <main className="lk-content"><div className="lk-wrap">
         <header className="lk-head">
           <div><h1>{t(L, "link.console.list.title")}</h1><p className="lk-sub">{t(L, "link.console.list.sub")}</p></div>
-          {manage && <NewLinkButton locale={L} ws={slug} suggestions={sugg} />}
+          {manage && <NewLinkButton locale={L} ws={slug} partner={!free} suggestions={sugg} />}
         </header>
         {free && (
           <div className="lk-note"><LkIcon name="info" /><span>{t(L, "link.console.list.free")} <a className="lk-link" href={`${linkBaseUrl()}/#pricing`}>{t(L, "link.console.list.freeMore")}</a></span></div>
