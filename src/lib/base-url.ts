@@ -3,3 +3,6 @@ export const DEFAULT_BASE_URL = "https://quiry.me";
 export const baseUrl = () => process.env.PUBLIC_BASE_URL ?? DEFAULT_BASE_URL;
 // quiry 폼 주소: FORM_BASE_URL 이 있으면 그것, 없으면 서비스 주소 앞에 form. 을 붙인다.
 export const formBaseUrl = () => process.env.FORM_BASE_URL ?? baseUrl().replace("://", "://form.");
+// quiry link 주소(짧은 링크 link.quiry.me/<hash>): LINK_BASE_URL 이 있으면 그것, 없으면 서비스 주소 앞에 link. 을 붙인다.
+export const linkBaseUrl = () => process.env.LINK_BASE_URL ?? baseUrl().replace("://", "://link.");
+export const shortUrl = (hash: string) => `${linkBaseUrl()}/${hash}`;

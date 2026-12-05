@@ -7,7 +7,7 @@ import { join } from "node:path";
 const HAN = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
 // Windows 경로(\)도 / 로 맞춰 비교한다
 const SKIP = (raw) => { const p = raw.replaceAll("\\", "/"); return SKIP_POSIX(p); };
-const SKIP_POSIX = (p) => p.endsWith("src/lib/i18n.ts") || p.endsWith("src/lib/legal.ts") || /\.test\.|\/test-|node_modules|\.next|public\/w\.js/.test(p);
+const SKIP_POSIX = (p) => /src\/lib\/i18n(-[a-z-]+)?\.ts$/.test(p) || p.endsWith("src/lib/legal.ts") || /\.test\.|\/test-|node_modules|\.next|public\/w\.js/.test(p);
 
 function* walk(d) {
   for (const n of readdirSync(d)) {

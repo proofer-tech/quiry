@@ -12,7 +12,9 @@ export const METHODS = ["POST", "PUT", "PATCH", "GET"] as const;
 export const CONTACT_EVENTS = ["conversation.opened", "message.from_contact"] as const;
 // 설문 변경: 화면에서는 '설문 변경' 선택지 하나로 여섯 이벤트를 함께 켜고 끈다(기본 꺼짐)
 export const FORM_EVENTS = ["form.created", "form.updated", "form.status_changed", "form.deleted", "form.locked", "form.unlocked"] as const;
-export const EVENTS = [...CONTACT_EVENTS, ...FORM_EVENTS] as const;
+// quiry link 고객 연결: 링크로 들어온 방문자가 고객으로 이어지면(설문 제출, 대화 시작, identify) 한 번씩(기본 꺼짐)
+export const LINK_EVENTS = ["contact.attributed"] as const;
+export const EVENTS = [...CONTACT_EVENTS, ...FORM_EVENTS, ...LINK_EVENTS] as const;
 const kv = z.object({ key: z.string().max(200), value: z.string().max(4000), enabled: z.boolean() });
 const noBreak = (s: string) => !/[\r\n]/.test(s);
 

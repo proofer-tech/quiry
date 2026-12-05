@@ -206,6 +206,7 @@ export default function WebhookForm({ ws, site, siteId, id, initial, deliveries:
               <label key={e} className="q-check"><input type="checkbox" checked={s.events.includes(e)} onChange={(ev) => up({ events: ev.target.checked ? [...s.events, e] : s.events.filter((x) => x !== e) })} /> {t(L, EVENT_KEY[e])}</label>
             ))}
             <label className="q-check"><input type="checkbox" checked={s.events.includes("form.created")} onChange={(ev) => up({ events: ev.target.checked ? [...s.events.filter((x) => !FORM_EVENTS.includes(x)), ...FORM_EVENTS] : s.events.filter((x) => !FORM_EVENTS.includes(x)) })} /> {t(L, FORM_EVENT_KEY)}</label>
+            <label className="q-check"><input type="checkbox" checked={s.events.includes("contact.attributed")} onChange={(ev) => up({ events: ev.target.checked ? [...s.events.filter((x) => x !== "contact.attributed"), "contact.attributed"] : s.events.filter((x) => x !== "contact.attributed") })} /> {t(L, "settings.webhook.eventAttributed")}</label>
           </span>
         </div>
         <div className="q-frow"><span className="lbl">{t(L, "settings.webhook.contactInfo")}</span>

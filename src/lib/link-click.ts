@@ -1,0 +1,69 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { db, must, rpc } from "./db";
+import { linkByHash, newClickId, type LinkRow } from "./link-data";
+import { buildTarget, pickTracking } from "./link-utm";
+
+// 짧은 링크 클릭 한 건을 기록하고 이동할 주소를 만든다(proxy.ts 가 link.quiry.me/<hash> 에서 부른다).
+// IP 원문은 저장하지 않는다. 방문자는 (날짜, IP, 브라우저)의 해시로 하루 단위로만 센다.
+
+const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|kakaotalk-scrap|whatsapp|telegrambot|discordbot|slackbot|linkedinbot|twitterbot|headless|lighthouse|curl|wget|python-requests|go-http-client/i;
+
+export function parseUa(ua: string) {
+  const bot = BOT.test(ua);
+  const tablet = /iPad|Tablet|SM-T|Tab\b/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
+  const mobile = !tablet && /Mobi|iPhone|iPod|Android/i.test(ua);
+  const os = /iPhone|iPod/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /CrOS/.test(ua) ? "ChromeOS"
+    : /Mac OS X|Macintosh/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : null;
+  const browser = /KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|Line\/|NAVER\(inapp|LinkedInApp|DaumApps|everytimeApp|; wv\)/i.test(ua) ? "in-app"
+    : /SamsungBrowser/.test(ua) ? "Samsung Internet" : /Whale\//.test(ua) ? "Whale" : /Edg(A|iOS)?\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera"
+    : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Chrome|CriOS/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : null;
+  return { device: bot ? "bot" : tablet ? "tablet" : mobile ? "mobile" : "desktop", os, browser } as const;
+}
+
+const salt = () => process.env.LINK_VISITOR_SALT ?? process.env.SUPABASE_SECRET_KEY ?? "quiry-link";
+export function visitorHash(ip: string, ua: string, day = new Date().toISOString().slice(0, 10)) {
+  return createHash("sha256").update(`${salt()}|${day}|${ip}|${ua}`).digest("base64url").slice(0, 22);
+}
+
+function refDomain(ref: string | null, self: string) {
+  if (!ref) return null;
+  try {
+    const h = new URL(ref).hostname.toLowerCase();
+    return h && h !== self ? h.slice(0, 200) : null;
+  } catch { return null; }
+}
+
+const dec = (s: string | null) => { if (!s) return null; try { return decodeURIComponent(s).slice(0, 80); } catch { return s.slice(0, 80); } };
+
+export type ClickResult =
+  | { kind: "gone"; reason: "missing" | "deleted" | "paused" }
+  | { kind: "go"; link: LinkRow; url: string; clickId: string | null; partner: boolean };
+
+// headers: 요청 헤더, search: 짧은 주소 뒤에 붙은 쿼리(q=1 이면 QR 스캔, 방문자가 붙인 UTM 이나 광고 클릭 ID 도 남긴다)
+export async function recordClick(hash: string, headers: Headers, search: URLSearchParams, host: string): Promise<ClickResult> {
+  const link = await linkByHash(hash);
+  if (!link) return { kind: "gone", reason: "missing" };
+  if (link.deleted_at) return { kind: "gone", reason: "deleted" };
+  if (link.status !== "active") return { kind: "gone", reason: "paused" };
+  const ws = must(await db().from("workspaces").select("plan").eq("id", link.workspace_id).maybeSingle()) as { plan: string } | null;
+  const partner = ws?.plan === "partner";
+  const ua = headers.get("user-agent") ?? "";
+  const u = parseUa(ua);
+  // 링크의 키·값 위에 방문자 주소에 붙어 온 추적 값(광고 클릭 ID 등)을 더해 남긴다. q 는 QR 표시라 도착 주소로 넘기지 않는다
+  const extra = [...search.entries()].filter(([k]) => k !== "q" && k !== "qlk");
+  const { utm, clickIds } = pickTracking([...link.params, ...extra]);
+  let clickId: string | null = null;
+  if (u.device !== "bot") {
+    clickId = newClickId();
+    const ip = (headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || headers.get("x-real-ip") || "";
+    await rpc("cmd_link_click", {
+      p_link: link.id, p_id: clickId, p_row: {
+        utm, click_ids: clickIds, referrer_domain: refDomain(headers.get("referer"), host), device: u.device, os: u.os, browser: u.browser,
+        country: headers.get("x-vercel-ip-country"), region: dec(headers.get("x-vercel-ip-city")), qr: search.get("q") === "1", visitor: visitorHash(ip, ua),
+      },
+    }).catch((e) => { console.error("link click", link.id, (e as Error).message); clickId = null; });
+  }
+  const url = buildTarget(link.target_url, [...link.params, ...extra.filter(([k]) => !link.params.some((p) => p[0] === k))], clickId);
+  return { kind: "go", link, url, clickId, partner };
+}

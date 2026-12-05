@@ -148,14 +148,29 @@ export async function toMailPng(dataUrl: string | null | undefined): Promise<str
   } catch { return null; }
 }
 
-export async function fetchFavicon(origin: string): Promise<string | null> {
+// 도착 페이지의 og:site_name(링크 이동 화면 제목). head 안의 meta 만 본다. 없거나 비면 null
+export function siteNameOf(html: string) {
+  const end = html.search(/<\/head>/i);
+  const head = end > 0 ? html.slice(0, end) : html;
+  for (const tag of head.match(/<meta\b[^>]*>/gi) ?? []) {
+    if ((attr(tag, "property") ?? attr(tag, "name") ?? "").toLowerCase() !== "og:site_name") continue;
+    const v = (attr(tag, "content") ?? "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+    return v ? v.slice(0, 80) : null;
+  }
+  return null;
+}
+
+// 파비콘과 og:site_name 을 같은 요청으로 받는다(quiry link). page 는 도착 주소 그대로(경로 포함)
+export async function fetchSiteMeta(page: string): Promise<{ icon: string | null; siteName: string | null }> {
   let candidates: string[];
+  let siteName: string | null = null;
   try {
-    const { res, url } = await get(origin, "text/html");
+    const { res, url } = await get(page, "text/html");
     const html = res.ok && (res.headers.get("content-type") ?? "").includes("html") ? (await readCapped(res, MAX_HTML)).toString("utf8") : "";
     candidates = iconCandidates(html, url.toString());
+    siteName = siteNameOf(html);
   } catch {
-    candidates = [new URL("/favicon.ico", origin).toString()];
+    try { candidates = [new URL("/favicon.ico", page).toString()]; } catch { return { icon: null, siteName: null }; }
   }
   for (const href of candidates.slice(0, 5)) {
     try {
@@ -163,10 +178,14 @@ export async function fetchFavicon(origin: string): Promise<string | null> {
       if (!res.ok) continue;
       const buf = await readCapped(res, MAX_ICON);
       const mime = sniff(buf, (res.headers.get("content-type") ?? "").toLowerCase());
-      if (mime) return `data:${mime};base64,${buf.toString("base64")}`;
+      if (mime) return { icon: `data:${mime};base64,${buf.toString("base64")}`, siteName };
     } catch { /* 다음 후보 */ }
   }
-  return null;
+  return { icon: null, siteName };
+}
+
+export async function fetchFavicon(origin: string): Promise<string | null> {
+  return (await fetchSiteMeta(origin)).icon;
 }
 
 // "https://*.proofer.tech" 같은 와일드카드도 받는다

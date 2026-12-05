@@ -10,6 +10,7 @@
  *  새 화면 문구는 반드시 여기에 ko 와 en 을 같이 넣는다. */
 
 export type Locale = "ko" | "en";
+import { linkKo, linkEn } from "./i18n-link";
 export const LOCALES: Locale[] = ["ko", "en"];
 export const DEFAULT_LOCALE: Locale = "ko";
 
@@ -6518,6 +6519,10 @@ export const en: Record<string, string> = {
   "import.preview.lockedConv": "{n} of the new customers go over the 1,000 customer limit and are imported locked, and their {c} conversations are locked with them. Switch to Partner to unlock them right away.",
   "import.preview.noteConv": "Imported conversations appear in the inbox with an \"Imported conversation\" mark. A conversation with no status is imported as closed, and once a customer confirms that email or phone they show in the widget and the quiry app too. Neither customers nor operators are notified.",
 };
+
+// quiry link 문구는 따로 둔 파일에서 합친다
+Object.assign(ko, linkKo);
+Object.assign(en, linkEn);
 
 const DICTS: Record<Locale, Record<string, string>> = { ko, en };
 
