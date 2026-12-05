@@ -35,7 +35,7 @@
       ".c{position:relative;width:440px;max-width:100%;max-height:100%;overflow:auto;border-radius:16px;background:#fff;box-shadow:0 24px 60px -20px rgba(11,16,32,.45)}" +
       "iframe{display:block;border:0;width:100%;height:var(--h,420px)}" +
       ".x{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:#5B6172;cursor:pointer}.x:hover{background:#F6F7FA}.x svg{width:18px;height:18px}" +
-      ".o.l{display:block;background:#fff}.l .c{width:100%;max-height:none;height:100%;border-radius:0;box-shadow:none;overflow:hidden}.l iframe{height:100%}.l .x{display:none}" +
+      ".o.l{display:block;background:#fff}.l .c{width:100%;max-height:none;height:100%;border-radius:0;box-shadow:none;overflow:hidden}.l iframe{height:100%}.l .c:not(.w):not(.p) .x{display:none}" +
       ".c.w iframe,.c.p iframe{visibility:hidden;position:absolute}.c.w{min-height:520px}.x{z-index:2}" +
       "@media (max-width:480px){.o{display:block;background:#fff}.c{width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none}iframe{height:100%}}</style>" +
       "<div class='o" + (mode == "layer" ? " l" : "") + "' role='dialog' aria-modal='true'><div class='c'><button class='x' type='button' aria-label='" + (/^ko/i.test(navigator.language) ? "닫기" : "Close") + "'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='M18 6 6 18M6 6l12 12'/></svg></button></div></div>";
