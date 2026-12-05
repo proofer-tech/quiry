@@ -1,0 +1,111 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { currentUser, requireAccount, requirePermission } from "@/lib/console-auth";
+import { t } from "@/lib/i18n";
+import { listLinks, valueSuggestions, type LinkListQuery } from "@/lib/link-data";
+import { domainOf, isUtm, shortDest } from "@/lib/link-utm";
+import { linkBaseUrl } from "@/lib/base-url";
+import { CopyShort, ListTools, NewLinkButton } from "../../ListParts";
+import QrButton from "../../QrButton";
+import LkIcon, { Favicon } from "../../LkIcon";
+import { monthDay } from "../../fmt";
+
+export const dynamic = "force-dynamic";
+
+const PER = 20;
+const pick = <T extends string>(v: unknown, opts: readonly T[], d: T): T => (opts.includes(v as T) ? (v as T) : d);
+
+// 링크 목록(시안 LinkList). 기간은 클릭, 방문자, 이어진 고객 숫자의 범위다(기본 최근 30일)
+export default async function Page({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const { ws } = await params;
+  const sp = await searchParams;
+  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/links`)}`);
+  const ctx = await requireAccount(ws, undefined, { allowLocked: true });
+  await requirePermission(ctx, "link.read");
+  const L = ctx.locale, slug = ctx.workspace.slug;
+  const manage = ctx.can("link.manage");
+  const f = {
+    q: typeof sp.q === "string" ? sp.q.slice(0, 200) : "",
+    from: pick(sp.from, ["all", "manual", "form"] as const, "all"),
+    period: pick(sp.period, ["7", "30", "90", "all"] as const, "30"),
+    sort: pick(sp.sort, ["recent", "clicks", "contacts"] as const, "recent"),
+  } satisfies LinkListQuery;
+  const [items, sugg] = await Promise.all([listLinks(ctx.workspace.id, f), manage ? valueSuggestions(ctx.workspace.id) : Promise.resolve({})]);
+  const pages = Math.max(1, Math.ceil(items.length / PER));
+  const page = Math.min(Math.max(1, Number(sp.page) || 1), pages);
+  const rows = items.slice((page - 1) * PER, page * PER);
+  const href = (n: number) => {
+    const u = new URLSearchParams();
+    if (f.q) u.set("q", f.q);
+    if (f.from !== "all") u.set("from", f.from);
+    if (f.period !== "30") u.set("period", f.period);
+    if (f.sort !== "recent") u.set("sort", f.sort);
+    if (n > 1) u.set("page", String(n));
+    const s = u.toString();
+    return `/${slug}/links${s ? `?${s}` : ""}`;
+  };
+  const filtered = !!f.q || f.from !== "all";
+  const free = ctx.workspace.plan !== "partner";
+
+  return (
+    <div className="lk-shell">
+      <header className="lk-top">
+        <span className="lk-prod"><LkIcon name="link" /><span>{t(L, "link.console.product")}</span></span><span className="lk-vsep" />
+        <span className="lk-muted">{ctx.workspace.name}</span>
+      </header>
+      <main className="lk-content"><div className="lk-wrap">
+        <header className="lk-head">
+          <div><h1>{t(L, "link.console.list.title")}</h1><p className="lk-sub">{t(L, "link.console.list.sub")}</p></div>
+          {manage && <NewLinkButton locale={L} ws={slug} suggestions={sugg} />}
+        </header>
+        {free && (
+          <div className="lk-note"><LkIcon name="info" /><span>{t(L, "link.console.list.free")} <a className="lk-link" href={`${linkBaseUrl()}/#pricing`}>{t(L, "link.console.list.freeMore")}</a></span></div>
+        )}
+        <ListTools locale={L} q={f.q} from={f.from} period={f.period} sort={f.sort} />
+        <div className="lk-list" role="table" aria-label={t(L, "link.console.list.table")}>
+          <div className="lk-row hd" role="row">
+            <span role="columnheader" /><span role="columnheader">{t(L, "link.console.list.col.link")}</span><span role="columnheader">{t(L, "link.console.list.col.clicks")}</span>
+            <span role="columnheader">{t(L, "link.console.list.col.visitors")}</span><span role="columnheader">{t(L, "link.console.list.col.contacts")}</span>
+            <span role="columnheader">{t(L, "link.console.list.col.created")}</span><span role="columnheader" />
+          </div>
+          {rows.map((l) => {
+            const dom = domainOf(l.target_url);
+            const utm = l.params.filter(([k, v]) => isUtm(k) && v && ["utm_source", "utm_medium", "utm_campaign"].includes(k));
+            return (
+              <div key={l.id} className={`lk-row${l.status === "paused" ? " off" : ""}`} role="row">
+                <span className="lk-ic" role="cell"><Favicon src={l.favicon} title={l.favicon ? t(L, "link.console.fav.of", { domain: dom }) : t(L, "link.console.fav.none")} /></span>
+                <span className="lk-ttl" role="cell">
+                  <span className="l1"><Link className="lk-name lk-stretch" href={`/${slug}/links/${l.id}`}>{l.name}</Link>
+                    {l.status === "paused" && <span className="lk-from paused">{t(L, "link.console.chip.paused")}</span>}</span>
+                  <span className="l2"><span className="lk-dest">{shortDest(l.target_url)}</span>
+                    {l.form_id ? <span className="lk-from f">{t(L, "link.console.chip.form")}</span> : utm.map(([k, v]) => <span key={k} className="lk-utm">{v}</span>)}</span>
+                </span>
+                <span className="n lk-num" role="cell">{l.clicks}</span>
+                <span className="n lk-num" role="cell">{l.visitors}</span>
+                <span className="n lk-num" role="cell">{l.contacts || "-"}</span>
+                <span className="n d" role="cell">{monthDay(l.created_at, L)}</span>
+                <span className="lk-acts" role="cell">
+                  <CopyShort locale={L} short={l.short} />
+                  <QrButton locale={L} ws={slug} id={l.id} hash={l.hash} short={l.short} qrLogo={l.qr_logo} manage={manage} variant="row" />
+                </span>
+              </div>
+            );
+          })}
+          {!rows.length && <p className="lk-empty">{t(L, filtered ? "link.console.list.emptyFiltered" : "link.console.list.empty")}</p>}
+        </div>
+        <nav className="lk-foot" aria-label={t(L, "link.console.list.pages")}>
+          <span className="lk-num">{items.length ? t(L, "link.console.list.count", { total: items.length, from: (page - 1) * PER + 1, to: (page - 1) * PER + rows.length }) : t(L, "link.console.list.countZero")}</span>
+          {pages > 1 && (
+            <div className="lk-pg">
+              {page > 1 ? <Link className="lk-pb" aria-label={t(L, "link.console.list.prev")} href={href(page - 1)}><LkIcon name="left" /></Link> : <span className="lk-pb" aria-label={t(L, "link.console.list.prev")} aria-disabled="true"><LkIcon name="left" /></span>}
+              {Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 1).map((n) => (
+                <Link key={n} className="lk-pb lk-num" href={href(n)} aria-current={n === page ? "page" : undefined}>{n}</Link>
+              ))}
+              {page < pages ? <Link className="lk-pb" aria-label={t(L, "link.console.list.next")} href={href(page + 1)}><LkIcon name="right" /></Link> : <span className="lk-pb" aria-label={t(L, "link.console.list.next")} aria-disabled="true"><LkIcon name="right" /></span>}
+            </div>
+          )}
+        </nav>
+      </div></main>
+    </div>
+  );
+}
