@@ -4,6 +4,7 @@ import { gzipSync } from "node:zlib";
 import { minify } from "terser";
 await mkdir(new URL("../public/m/", import.meta.url), { recursive: true });
 await writeFile(new URL("../public/w.css", import.meta.url), (await readFile(new URL("../loader/w.css", import.meta.url), "utf8")).trim()); // 패널 스타일(w.js 가 처음 연결할 때 받는다)
+await writeFile(new URL("../public/m/form.css", import.meta.url), (await readFile(new URL("../loader/form.css", import.meta.url), "utf8")).trim()); // 설문 불러오는 무대 스타일(form.js 가 열 때 링크한다)
 let over = false;
 for (const name of ["w", "m", "m/form"]) {
   const src = await readFile(new URL(`../loader/${name.replace("m/", "")}.js`, import.meta.url), "utf8");
