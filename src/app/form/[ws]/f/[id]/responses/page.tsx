@@ -1,3 +1,4 @@
+import { formTitle } from "@/lib/form-meta";
 import Link from "next/link";
 import { Suspense } from "react";
 import { isFormOpen, formAccess } from "@/lib/form-submit";
@@ -28,6 +29,11 @@ import "@/styles/q-base.css";
 import "../../../../form-list.css";
 import "../../../../form.css";
 import "./responses.css";
+
+export async function generateMetadata({ params }: { params: Promise<{ ws: string; id: string }> }) {
+  const p = await params;
+  return formTitle(p.ws, p.id, "responses");
+}
 
 export const dynamic = "force-dynamic";
 

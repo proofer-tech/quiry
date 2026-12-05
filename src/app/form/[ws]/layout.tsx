@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { currentUser, requireAccount } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
@@ -12,6 +13,13 @@ import "@/components/console/console.css";
 import "../form.css";
 
 export const dynamic = "force-dynamic";
+
+// 탭 제목 틀: '{화면} - quiry 폼'. 계정 언어를 따르고 로그인 전이면 한국어
+export async function generateMetadata({ params }: { params: Promise<{ ws: string }> }): Promise<Metadata> {
+  const ctx = (await currentUser()) ? await requireAccount((await params).ws, undefined, { allowLocked: true }).catch(() => null) : null;
+  const brand = t(ctx?.locale ?? "ko", "form.title.brand");
+  return { title: { default: brand, template: `%s - ${brand}` } };
+}
 
 const QUIRY = "https://quiry.me";
 
