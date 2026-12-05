@@ -6,7 +6,7 @@ import { shortUrl } from "@/lib/base-url";
 
 export const dynamic = "force-dynamic";
 
-// 링크 QR 그림(콘솔 QR 팝오버, PNG·SVG 받기). GET ?ws=<slug>&id=<linkId>&fmt=png|svg&dl=1
+// 링크 QR 그림(콘솔 QR 팝오버, PNG·SVG 받기). GET ?ws=<slug>&id=<linkId>&fmt=png|svg&v=workspace|none&dl=1
 // 링크 보기 권한(link.read)이 있는 멤버만, 그 워크스페이스의 링크만 그린다. 가운데는 링크의 qr_logo(워크스페이스 로고 또는 없음)
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
@@ -18,7 +18,9 @@ export async function GET(req: NextRequest) {
   const link = await getLink(ctx.workspace.id, id);
   if (!link) return new NextResponse(null, { status: 404 });
   const theme = ctx.workspace.theme as { logo?: { light?: string | null } } | null;
-  const logo = await centerLogo(link.qr_logo, theme?.logo?.light);
+  // v: 팝오버가 고른 가운데. 저장(updateLinkAction)보다 그림 요청이 먼저 오므로 저장값보다 앞선다
+  const v = sp.get("v");
+  const logo = await centerLogo(v === "none" || v === "workspace" ? v : link.qr_logo, theme?.logo?.light);
   const text = qrText(shortUrl(link.hash));
   const png = sp.get("fmt") === "png";
   // view=1: 팝오버 미리보기(칸 안에 꽉 차게 여백 없이). 받기와 복사는 인쇄용 여백(4칸)을 둔다
