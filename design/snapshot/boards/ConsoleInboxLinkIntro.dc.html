@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>quiry.me 콘솔 quiry 링크 첫 안내</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.ov{position:relative;width:1440px;height:900px;overflow:hidden}
+.ring{position:absolute;z-index:40;left:10px;top:656px;width:44px;height:44px;border-radius:10px;box-shadow:0 0 0 2px #0A7BC4,0 0 0 6px color-mix(in srgb,#0A7BC4 22%,transparent);pointer-events:none}
+.coach{--a:#0A7BC4;--ah:#075E96;--as:#E6F4FC;position:absolute;z-index:41;left:72px;bottom:182px;width:340px;display:flex;flex-direction:column;gap:12px;padding:18px 18px 16px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px #E9EBF2,0 18px 50px -12px rgba(11,16,32,.35);font-family:var(--font-kr,"LINESeedKR"),"LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;line-height:1.55;color:#0B1020;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.coach *{box-sizing:border-box}
+.coach::before{content:"";position:absolute;left:-7px;bottom:33px;width:14px;height:14px;background:#fff;transform:rotate(45deg);box-shadow:-1px 1px 0 #E9EBF2}
+.coach .hd{display:flex;align-items:center;gap:10px}
+.coach .tile{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:8px;background:var(--as);color:var(--a)}
+.coach .tile svg{width:18px;height:18px}
+.coach h3{margin:0;font-size:15.5px;font-weight:700;letter-spacing:-.02em}
+.coach p{margin:0;color:#5B6172;font-size:13.5px}
+.coach .acts{display:flex;justify-content:flex-end;gap:6px;margin-top:2px}
+.coach .b{display:inline-flex;align-items:center;height:34px;padding:0 12px;border:0;border-radius:8px;font:inherit;font-size:13.5px;cursor:pointer;text-decoration:none}
+.coach .b.pri{background:var(--a);color:#fff}
+.coach .b.pri:hover{background:var(--ah)}
+.coach .b.gh{background:transparent;color:#0B1020}
+.coach .b.gh:hover{background:#F6F7FA}
+.coach small{font-size:12px;color:#8A90A2}
+</style>
+</helmet>
+<div class="ov">
+  <dc-import name="ConsoleInbox" hint-size="1440px,900px"></dc-import>
+  <span class="ring" aria-hidden="true"></span>
+  <section class="coach" role="dialog" aria-labelledby="ch-t">
+    <div class="hd"><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span><h3 id="ch-t">짧은 링크와 QR은 quiry 링크에서 만들어요</h3></div>
+    <p>링크로 들어온 방문자가 문의하면 받은 문의와 고객 기록에 어느 링크로 왔는지 붙어요. 왼쪽 아래 하늘색 아이콘으로 오가요.</p>
+    <div class="acts"><button type="button" class="b gh">알겠어요</button><a class="b pri" href="LinkList.dc.html">quiry 링크 둘러보기</a></div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

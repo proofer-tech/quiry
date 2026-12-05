@@ -484,6 +484,14 @@
       "x": 3040,
       "y": 5044
     },
+    "ConsoleInboxLinkIntro.dc.html": {
+      "h": 900,
+      "page": "page-1",
+      "title": "quiry 링크 첫 안내 (quiry.me 콘솔, 계정마다 한 번, 레일 'quiry 링크로 가기'를 가리킴)",
+      "w": 1440,
+      "x": 9120,
+      "y": 6024
+    },
     "ConsoleInboxLocked.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -691,6 +699,14 @@
       "title": "받은 문의 첫 안내 (form.quiry.me 콘솔, 계정마다 한 번, 레일 'quiry 받은 문의'를 가리킴)",
       "w": 1440,
       "x": 6080,
+      "y": 0
+    },
+    "FormListLinkIntro.dc.html": {
+      "h": 900,
+      "page": "form",
+      "title": "quiry 링크 첫 안내 (form.quiry.me 콘솔, 계정마다 한 번, 레일 'quiry 링크로 가기'를 가리킴)",
+      "w": 1440,
+      "x": 12160,
       "y": 0
     },
     "FormListMany.dc.html": {
@@ -916,7 +932,7 @@
     "LinkCreate.dc.html": {
       "h": 1000,
       "page": "link",
-      "title": "quiry link 새 링크 (UTM 키·값: 필수 키는 미리 들어가 지울 수 없음, 키 추가)",
+      "title": "quiry link 새 링크 (UTM 키·값: 필수 키는 미리 들어가 지울 수 없음, 키 추가, quiry 이동 화면 스위치: Free 는 켬 고정)",
       "w": 1440,
       "x": 1520,
       "y": 0
@@ -948,7 +964,7 @@
     "LinkFlow.dc.html": {
       "h": 820,
       "page": "link",
-      "title": "링크를 누른 뒤 일어나는 일 (Free 3초 화면, Partner 바로 이동, qlk 로 고객 연결, 남기는 값)",
+      "title": "링크를 누른 뒤 일어나는 일 (기본 3초 화면, Partner 가 끈 링크는 바로 이동, qlk 로 고객 연결, 남기는 값)",
       "w": 1440,
       "x": 2460,
       "y": 1640
@@ -1874,7 +1890,8 @@
     "tl2",
     "tl3",
     "tl4",
-    "n-link"
+    "n-link",
+    "n-intro"
   ],
   "notes": {
     "n-ai-reply": {
@@ -2010,6 +2027,14 @@
       "x": 20860,
       "y": 5044
     },
+    "n-intro": {
+      "page": "page-1",
+      "size": 24,
+      "text": "새 서비스 첫 안내 (인터페이스, 2026-12-06)\n- 서비스를 하나 더할 때마다 레일 바로가기와 첫 안내 말풍선을 따로 만들지 않는다. 서비스 목록 한 곳(이름, 레일 아이콘, 서비스 색, 주소, 볼 권한, 안내 제목·본문·버튼 문구, 출시일)에 한 줄을 더하면 quiry.me 콘솔과 form.quiry.me 콘솔(앞으로 link.quiry.me 콘솔도) 레일에 바로가기와 첫 안내가 같이 생긴다.\n- 안내 종류 이름은 '<서비스>_<보이는 콘솔>' (form_inbox, form_shortcut 은 그대로 두고 link_inbox, link_form 을 더한다). 이미 본 기록은 지금처럼 계정마다 서버에 남긴다.\n- 한 번에 하나만 띄운다. 아직 안 본 안내가 여럿이면 출시일 순으로 한 화면 방문에 하나. 닫거나 버튼을 누르면 다음 안내는 다음 방문에.\n- 계정 생성 당일 첫 방문, 767 이하, 다른 창이 떠 있을 때는 띄우지 않는 규칙도 목록의 모든 안내에 같이 적용한다.\n- 말풍선 모양은 하나: 레일 아이콘 테두리, 서비스 색 타일 아이콘, 제목, 두 줄 본문, '알겠어요'와 '<서비스> 둘러보기'. 본문 끝은 '왼쪽 아래 <색> 아이콘으로 오가요.'\n- 레일 순서는 목록 순서(폼, 링크). form.quiry.me 레일에도 링크 바로가기가 들어가 받은 문의 바로가기가 한 칸 올라간다.",
+      "w": 560,
+      "x": 10640,
+      "y": 6024
+    },
     "n-kit": {
       "fill": "gray",
       "page": "page-1",
@@ -2031,7 +2056,7 @@
     "n-link": {
       "page": "link",
       "size": 24,
-      "text": "콰이어리 링크 첫 스펙 (2026-12-05 임한솔 요청, 시안)\n- 주소는 link.quiry.me/{해시}. 링크마다 QR(PNG, SVG)을 함께 만든다. 가운데는 워크스페이스 로고 또는 없음 두 가지이고, 워크스페이스 로고가 비어 있으면 quiry 로고가 들어간다(2026-12-05 임한솔). 서비스 색은 하늘 #0A7BC4(2026-12-05 임한솔: 보통 링크가 그 색이라서. 흰 글씨 대비 4.5:1), 눌렀을 때 #075E96, 연한 바탕 #E6F4FC.\n- Free: 3초 동안 quiry 링크 화면(이동할 도메인 표시, 바로 가기 버튼)을 보여 준 뒤 이동. Partner: 화면 없이 바로 302. '리버스라우팅'을 바로 이동으로 해석했다(확인 필요).\n- 기록: 클릭 한 건이 한 줄. UTM 5개(source, medium, campaign, term, content)와 GA4 확장(utm_id, source_platform, creative_format, marketing_tactic), 광고 클릭 ID(gclid, gbraid, wbraid, fbclid, msclkid, ttclid, li_fat_id, twclid, 네이버 n_*), 리퍼러 도메인, 기기, 지역, QR 스캔 여부(q=1). IP 원문은 저장하지 않고 방문자 수는 하루 단위 해시로 센다.\n- UTM(2026-12-05 임한솔): 미리 만든 항목을 가져다 쓰지 않고 링크마다 키·값을 직접 다룬다. utm_source, utm_medium, utm_campaign 은 필수라 미리 들어가 있고 지울 수 없다. 나머지 UTM 키(utm_content, utm_term, utm_id, utm_source_platform, utm_creative_format, utm_marketing_tactic)는 예약어라 '키 추가' 메뉴에서 골라서만 넣는다. 그 밖의 키(예: branch)는 직접 입력한다. utm_ 로 시작하는 이름과 qlk 는 직접 입력할 수 없다. 값은 소문자로 맞추고 자주 쓴 값을 추천한다. 편집 방식은 표, 쿼리(utm_source=linkedin&utm_medium=social&… 한 줄로 붙여 넣기), JSON 세 가지이고 서로 바로 변환된다. 광고 관리자에서 복사한 쿼리이나 주소 전체를 붙여 넣어도 ? 뒤만 읽어 키·값으로 나눈다. 텍스트·JSON 에서도 같은 규칙(필수 키, 예약어)을 검사해 어기면 그 줄을 표시하고 만들기를 막는다.\n- 고객 연결: 이동할 때 도착 주소에 qlk=<클릭 id>를 붙인다. quiry 설치 코드(w.js)가 qlk 를 읽어 그 기기에 30일 기억(처음·마지막 클릭)하고 주소창에서 지운다. 설문 제출, 대화 시작, identify 때 그 클릭을 고객 활동에 붙인다. form.quiry.me 와 quiry.me/c 는 설치 코드 없이도 qlk 를 받는다.\n- 사이트 아이콘(2026-12-05): 목록, 상세, 리퍼러, 이동 화면에 보이는 작은 정사각 아이콘은 글자 타일이 아니라 그 도메인의 파비콘이다. 서버가 도착 도메인의 파비콘(<link rel=icon>, 없으면 /favicon.ico)을 받아 캐시하고, 못 받으면 회색 지구 아이콘을 쓴다. quiry.me 의 위젯 파비콘 받기(src/lib/favicon.ts, 사설망 차단, 7일 캐시)를 그대로 쓴다. 시안의 아이콘은 모두 각 사이트에서 받은 실제 파비콘이다(2026-12-05).\n- 저장 전후(2026-12-05 임한솔): 짧은 주소, 복사, QR 은 링크가 저장된 뒤에만 보인다. 새 링크 창에는 없고, 만들기를 누르면 창이 닫히고 새 링크의 상세 화면으로 간다. 짧은 주소가 클립보드에 복사되고 \"링크를 만들었어요. 짧은 주소를 복사했어요\" 알림이 뜬다. 상세에서 고치는 중에 저장하지 않은 바뀐 내용이 있으면 복사와 QR 버튼을 숨기고 저장하면 다시 보인다. 상세 제목은 링크 이름이고 짧은 주소는 그 아래 작은 줄이다. QR 그림은 누르면 PNG 이미지가 클립보드에 복사된다(브라우저가 이미지 복사를 막으면 PNG 받기).\n- 방문자 화면(2026-12-05 임한솔): Free 이동 화면은 3초. quiry 에러 화면과 같은 장면(색 판, 동물 스티커, 실, quiry link 워드마크)으로 꾸민다. 화면에 Free 안내 문구는 넣지 않는다. 제목의 사이트 이름(\"프루퍼로 이동하고 있어요\")은 파비콘을 받을 때 같은 요청으로 도착 페이지의 og:site_name 을 읽어 캐시한 값이다. og:site_name 이 없으면 이름을 빼고 \"링크로 이동하고 있어요\"만 쓴다(<title>, 도메인은 쓰지 않음, 2026-12-05 임한솔). 도메인은 아래 주소 칩에만 보인다. 링크를 만든 사람이 이름을 바꿀 수 있게 할지는 정하지 않았다.\n- 적용: 설문 공유의 링크 복사·QR 을 짧은 링크로. 문의 페이지(quiry.me/c/…)는 주소가 이미 짧아서 짧은 링크를 두지 않는다(2026-12-05 임한솔). 문의 페이지로 보내는 마케팅 링크가 필요하면 링크 목록에서 직접 만든다. 고객 활동에 '링크로 들어옴' 카드와 '첫 방문'.\n- 이벤트: link.created, link.updated, link.deleted, link.clicked(내부), contact.attributed(웹훅으로 공개). MCP 에 같은 도구(링크 만들기·고치기·지우기, 클릭 조회, QR 받기).\n- quiry.me 쪽 연결(2026-12-05): quiry.me 는 링크를 복사해 두지 않고 link_id 만 들고 있다. 고객 활동의 링크 카드, 설문 공유의 짧은 링크 줄은 링크 이름, 도착 주소, UTM, 클릭 수를 link.quiry.me 에서 그때그때 읽는다. 그래서 link 에서 이름이나 도착 주소를 고치면 quiry.me 화면에도 바로 반영되고, link.updated / link.deleted 이벤트로 캐시를 지운다. 지운 링크는 회색 '지운 링크'로 남기고 클릭 기록은 지우지 않는다. 시안에서도 같은 원칙: 링크 카드와 짧은 링크 줄은 컴포넌트(CmpLinkCard, CmpShortLink)로 두어 link 쪽에서 고치면 quiry.me·폼 보드에 함께 반영된다. quiry.me 콘솔 레일(CmpConsoleRail)에 quiry 링크 바로가기를 더했다.\n- 정하지 않은 것: Free 링크 개수와 기록 보관 기간, 원하는 주소(슬러그) 직접 정하기, 내 도메인 연결, 리버스라우팅의 정확한 뜻.",
+      "text": "콰이어리 링크 첫 스펙 (2026-12-05 임한솔 요청, 시안)\n- 주소는 link.quiry.me/{해시}. 링크마다 QR(PNG, SVG)을 함께 만든다. 가운데는 워크스페이스 로고 또는 없음 두 가지이고, 워크스페이스 로고가 비어 있으면 quiry 로고가 들어간다(2026-12-05 임한솔). 서비스 색은 하늘 #0A7BC4(2026-12-05 임한솔: 보통 링크가 그 색이라서. 흰 글씨 대비 4.5:1), 눌렀을 때 #075E96, 연한 바탕 #E6F4FC.\n- 이동 화면: 모든 요금제에서 기본으로 3초 동안 quiry 링크 화면(이동할 도메인 표시, 바로 가기 버튼)을 보여 준 뒤 이동. Partner 만 링크를 만들거나 고칠 때 'quiry 이동 화면'을 끌 수 있고, 끈 링크는 화면 없이 바로 302(2026-12-06 임한솔: 'Partner 면 무조건 바로 이동' 을 바꿈. quiry 표시처럼 기본 켬, Partner 만 끄기). Free 는 스위치가 켜진 채로 잠기고 Partner 칩. Partner 에서 내려가면 저장값과 상관없이 화면을 보여 준다. 기존 링크는 모두 켬으로 시작. MCP: create_link, update_link 의 skip_screen(true 면 끔). Partner 가 아니면 skip_screen_partner_only 오류로 멈춘다. 이벤트: link.created payload 에 skip_screen, link.updated changed 에 skip_screen. '리버스라우팅'을 바로 이동으로 해석했다(확인 필요).\n- 기록: 클릭 한 건이 한 줄. UTM 5개(source, medium, campaign, term, content)와 GA4 확장(utm_id, source_platform, creative_format, marketing_tactic), 광고 클릭 ID(gclid, gbraid, wbraid, fbclid, msclkid, ttclid, li_fat_id, twclid, 네이버 n_*), 리퍼러 도메인, 기기, 지역, QR 스캔 여부(q=1). IP 원문은 저장하지 않고 방문자 수는 하루 단위 해시로 센다.\n- UTM(2026-12-05 임한솔): 미리 만든 항목을 가져다 쓰지 않고 링크마다 키·값을 직접 다룬다. utm_source, utm_medium, utm_campaign 은 필수라 미리 들어가 있고 지울 수 없다. 나머지 UTM 키(utm_content, utm_term, utm_id, utm_source_platform, utm_creative_format, utm_marketing_tactic)는 예약어라 '키 추가' 메뉴에서 골라서만 넣는다. 그 밖의 키(예: branch)는 직접 입력한다. utm_ 로 시작하는 이름과 qlk 는 직접 입력할 수 없다. 값은 소문자로 맞추고 자주 쓴 값을 추천한다. 편집 방식은 표, 쿼리(utm_source=linkedin&utm_medium=social&… 한 줄로 붙여 넣기), JSON 세 가지이고 서로 바로 변환된다. 광고 관리자에서 복사한 쿼리이나 주소 전체를 붙여 넣어도 ? 뒤만 읽어 키·값으로 나눈다. 텍스트·JSON 에서도 같은 규칙(필수 키, 예약어)을 검사해 어기면 그 줄을 표시하고 만들기를 막는다.\n- 고객 연결: 이동할 때 도착 주소에 qlk=<클릭 id>를 붙인다. quiry 설치 코드(w.js)가 qlk 를 읽어 그 기기에 30일 기억(처음·마지막 클릭)하고 주소창에서 지운다. 설문 제출, 대화 시작, identify 때 그 클릭을 고객 활동에 붙인다. form.quiry.me 와 quiry.me/c 는 설치 코드 없이도 qlk 를 받는다.\n- 사이트 아이콘(2026-12-05): 목록, 상세, 리퍼러, 이동 화면에 보이는 작은 정사각 아이콘은 글자 타일이 아니라 그 도메인의 파비콘이다. 서버가 도착 도메인의 파비콘(<link rel=icon>, 없으면 /favicon.ico)을 받아 캐시하고, 못 받으면 회색 지구 아이콘을 쓴다. quiry.me 의 위젯 파비콘 받기(src/lib/favicon.ts, 사설망 차단, 7일 캐시)를 그대로 쓴다. 시안의 아이콘은 모두 각 사이트에서 받은 실제 파비콘이다(2026-12-05).\n- 저장 전후(2026-12-05 임한솔): 짧은 주소, 복사, QR 은 링크가 저장된 뒤에만 보인다. 새 링크 창에는 없고, 만들기를 누르면 창이 닫히고 새 링크의 상세 화면으로 간다. 짧은 주소가 클립보드에 복사되고 \"링크를 만들었어요. 짧은 주소를 복사했어요\" 알림이 뜬다. 상세에서 고치는 중에 저장하지 않은 바뀐 내용이 있으면 복사와 QR 버튼을 숨기고 저장하면 다시 보인다. 상세 제목은 링크 이름이고 짧은 주소는 그 아래 작은 줄이다. QR 그림은 누르면 PNG 이미지가 클립보드에 복사된다(브라우저가 이미지 복사를 막으면 PNG 받기).\n- 방문자 화면(2026-12-05 임한솔): Free 이동 화면은 3초. quiry 에러 화면과 같은 장면(색 판, 동물 스티커, 실, quiry link 워드마크)으로 꾸민다. 화면에 Free 안내 문구는 넣지 않는다. 제목의 사이트 이름(\"프루퍼로 이동하고 있어요\")은 파비콘을 받을 때 같은 요청으로 도착 페이지의 og:site_name 을 읽어 캐시한 값이다. og:site_name 이 없으면 이름을 빼고 \"링크로 이동하고 있어요\"만 쓴다(<title>, 도메인은 쓰지 않음, 2026-12-05 임한솔). 도메인은 아래 주소 칩에만 보인다. 링크를 만든 사람이 이름을 바꿀 수 있게 할지는 정하지 않았다.\n- 적용: 설문 공유의 링크 복사·QR 을 짧은 링크로. 문의 페이지(quiry.me/c/…)는 주소가 이미 짧아서 짧은 링크를 두지 않는다(2026-12-05 임한솔). 문의 페이지로 보내는 마케팅 링크가 필요하면 링크 목록에서 직접 만든다. 고객 활동에 '링크로 들어옴' 카드와 '첫 방문'.\n- 이벤트: link.created, link.updated, link.deleted, link.clicked(내부), contact.attributed(웹훅으로 공개). MCP 에 같은 도구(링크 만들기·고치기·지우기, 클릭 조회, QR 받기).\n- quiry.me 쪽 연결(2026-12-05): quiry.me 는 링크를 복사해 두지 않고 link_id 만 들고 있다. 고객 활동의 링크 카드, 설문 공유의 짧은 링크 줄은 링크 이름, 도착 주소, UTM, 클릭 수를 link.quiry.me 에서 그때그때 읽는다. 그래서 link 에서 이름이나 도착 주소를 고치면 quiry.me 화면에도 바로 반영되고, link.updated / link.deleted 이벤트로 캐시를 지운다. 지운 링크는 회색 '지운 링크'로 남기고 클릭 기록은 지우지 않는다. 시안에서도 같은 원칙: 링크 카드와 짧은 링크 줄은 컴포넌트(CmpLinkCard, CmpShortLink)로 두어 link 쪽에서 고치면 quiry.me·폼 보드에 함께 반영된다. quiry.me 콘솔 레일(CmpConsoleRail)에 quiry 링크 바로가기를 더했다.\n- 정하지 않은 것: Free 링크 개수와 기록 보관 기간, 원하는 주소(슬러그) 직접 정하기, 내 도메인 연결, 리버스라우팅의 정확한 뜻.",
       "w": 560,
       "x": 10640,
       "y": 0
@@ -2563,7 +2588,9 @@
     "CmpShortLink.dc.html",
     "LinkUtmFields.dc.html",
     "LinkCreateRaw.dc.html",
-    "LinkCreateQuery.dc.html"
+    "LinkCreateQuery.dc.html",
+    "ConsoleInboxLinkIntro.dc.html",
+    "FormListLinkIntro.dc.html"
   ],
   "pages": [
     {
