@@ -5,18 +5,20 @@
 (function (w, d) {
   var s = d.currentScript;
   if (!s) return;
-  var sb = new URL(s.src).origin, fb = sb.replace("://", "://form."), cur;
+  var sb = new URL(s.src).origin, fb = sb.replace("://", "://form."), cur, LD = "설문을 불러오고 있어요", ID = /^[0-9a-f-]{36}$/i;
   function open(id, o) {
     o = o || {};
-    if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+    if (!ID.test(id)) return;
     var mode = o.mode == "layer" || o.mode == "page" || o.mode == "embed" ? o.mode : "modal", v = o.values && Object.keys(o.values).length ? "#v=" + encodeURIComponent(JSON.stringify(o.values)) : "";
     if (mode == "page") { location.href = fb + "/f/" + id + v; return; }
     // 시작 페이지와 quiry link 클릭(코어가 기억한 Quiry.k)을 함께 넘긴다
     var site = "&site=" + encodeURIComponent(location.href.split("#")[0]) + (w.Quiry.k ? "&k=" + w.Quiry.k : "");
+    var fired = 0;
+    function sub(m) { if (!fired) { fired = 1; try { o.onSubmit && o.onSubmit(m.values); } catch (x) {} return 1; } }
     if (mode == "embed") {
       // 임베드: 모달(cur)과 따로 관리한다. 오버레이, 잠금, Escape, 포커스 이동이 없고 한 페이지에 여럿이어도 된다
-      var t = typeof o.target == "string" ? d.querySelector(o.target) : o.target, ef = d.createElement("iframe"), efired = 0;
-      if (!t || !t.appendChild) { console.warn("[quiry] 임베드 target 을 찾지 못했어요: " + o.target); return; }
+      var t = typeof o.target == "string" ? d.querySelector(o.target) : o.target, ef = d.createElement("iframe");
+      if (!t || !t.appendChild) { console.warn("[quiry] target 이 없어요"); return; }
       ef.title = "quiry"; ef.allow = "clipboard-write"; ef.style.cssText = "display:block;border:0;width:100%;height:420px";
       ef.src = fb + "/f/" + id + "?embed=inline" + site + v;
       var eoff = function () { w.removeEventListener("message", em); ef.remove(); };
@@ -24,22 +26,20 @@
         var m = e.data;
         if (e.origin != fb || !m || m.quiry !== true || e.source != ef.contentWindow) return;
         if (m.type == "form-height" && m.h > 0) ef.style.height = m.h + "px";
-        if (m.type == "form-unavailable") { eoff(); console.warn("[quiry] 임베드는 Partner 요금제에서만 그려져요"); }
-        if (m.type == "form-submitted" && !efired) { efired = 1; try { o.onSubmit && o.onSubmit(m.values); } catch (x) {} }
+        if (m.type == "form-unavailable") { eoff(); console.warn("[quiry] Partner 전용이에요"); }
+        if (m.type == "form-submitted") sub(m);
       };
       w.addEventListener("message", em); t.appendChild(ef);
       return eoff;
     }
     if (cur) cur();
-    var host = d.createElement("div"), root = host.attachShadow({ mode: "open" }), prev = d.activeElement, over = d.body.style.overflow, fired = 0, timer;
-    root.innerHTML = "<link rel='stylesheet' href='" + sb + "/m/form.css'><style>.o{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;background:rgba(11,16,32,.45)}" +
+    var host = d.createElement("div"), root = host.attachShadow({ mode: "open" }), prev = d.activeElement, over = d.body.style.overflow, timer;
+    root.innerHTML = "<style>.o{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;background:rgba(11,16,32,.45)}" +
       ".c{position:relative;width:440px;max-width:100%;max-height:100%;overflow:auto;border-radius:16px;background:#fff;box-shadow:0 24px 60px -20px rgba(11,16,32,.45)}" +
       "iframe{display:block;border:0;width:100%;height:var(--h,420px)}" +
-      ".x{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:#5B6172;cursor:pointer}.x:hover{background:#F6F7FA}.x svg{width:18px;height:18px}" +
-      ".o.l{display:block;background:#fff}.l .c{width:100%;max-height:none;height:100%;border-radius:0;box-shadow:none;overflow:hidden}.l iframe{height:100%}.l .c:not(.w):not(.p) .x{display:none}" +
-      ".c.w iframe,.c.p iframe{visibility:hidden;position:absolute}.c.w{min-height:520px}.x{z-index:2}" +
-      "@media (max-width:480px){.o{display:block;background:#fff}.c{width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none}iframe{height:100%}}</style>" +
-      "<div class='o" + (mode == "layer" ? " l" : "") + "' role='dialog' aria-modal='true'><div class='c'><button class='x' type='button' aria-label='" + (/^ko/i.test(navigator.language) ? "닫기" : "Close") + "'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='M18 6 6 18M6 6l12 12'/></svg></button></div></div>";
+      ".x{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:#5B6172;cursor:pointer}.x svg{width:18px;height:18px}" +
+      ".c.w iframe,.c.p iframe{visibility:hidden;position:absolute}</style>" +
+      "<div class='o" + (mode == "layer" ? " l" : "") + "' role='dialog' aria-modal='true'><div class='c'><button class='x' type='button' aria-label='" + (/^ko/i.test(navigator.language) ? "닫기" : "Close") + "'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='M18 6 6 18M6 6l12 12'/></svg></button></div></div><link rel='stylesheet' href='" + sb + "/m/form.css'>";
     var c = root.querySelector(".c"), f, L, R, g, gt, t8, tf, p, st = setTimeout(mk, 300);
     root.querySelector("link").onload = function () { L = 1; g && (g.style.visibility = ""); };
     // iframe 을 (다시) 만든다. 8초 안에 준비 신호가 없으면 '오래 걸림', load 뒤 4초 안에 없으면 '실패'(오류 페이지도 load 는 오므로)로 본다
@@ -57,7 +57,7 @@
       mk(); p.textContent = t;
       if (!g.querySelector(".r")) {
         var r = d.createElement("button"); r.className = "r"; r.type = "button"; r.textContent = "다시 시도";
-        r.onclick = function () { r.remove(); p.textContent = "설문을 불러오고 있어요"; load(); };
+        r.onclick = function () { r.remove(); p.textContent = LD; load(); };
         p.after(r);
       }
     }
@@ -65,10 +65,10 @@
       if (g || R) return;
       c.className = "c w"; g = d.createElement("div"); g.className = "g"; g.style.visibility = L ? "" : "hidden"; gt = Date.now();
       var im = function (n, bg, l, dl) { return "<i style='background:" + bg + ";left:" + l + "px;animation-delay:" + dl + "s'><img alt='' src='" + sb + "/avatars/" + n + ".webp'></i>"; };
-      g.innerHTML = "<span aria-hidden='true'><u class='s1'></u><u class='s2'></u><u class='s3'></u><u class='s4'></u><u class='s5'></u><u class='s6'></u></span>" +
+      g.innerHTML = "<span aria-hidden='true'>" + [1, 2, 3, 4, 5, 6].map(function (n) { return "<u class='s" + n + "'></u>"; }).join("") + "</span>" +
         "<div class='k' aria-hidden='true'><svg viewBox='0 0 240 120'><path d='M8 92C40 96 52 60 36 50C22 42 14 66 34 72C70 84 96 40 120 56C142 70 120 96 108 84C96 72 140 50 170 64C190 74 196 68 212 62'/><circle cx='212' cy='62' r='6'/></svg>" +
         im("fox", "#FFD9B8", 30, 0) + im("otter", "#BFE4E8", 92, .18) + im("panda", "#FCE7A1", 154, .36) +
-        "</div><p role='status'>설문을 불러오고 있어요</p><div class='b'><svg viewBox='0 0 24 24' width='13' height='13' fill='none' stroke='#0E7581' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='3' width='16' height='18' rx='2.5'/><path d='M8 8h8M8 12h8M8 16h4'/></svg><span><b>quiry</b> 폼</span></div>";
+        "</div><p role='status'>" + LD + "</p><div class='b'><svg viewBox='0 0 24 24' width='13' height='13' fill='none' stroke='#0E7581' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='3' width='16' height='18' rx='2.5'/><path d='M8 8h8M8 12h8M8 16h4'/></svg><span><b>quiry</b> 폼</span></div>";
       p = g.querySelector("p"); c.appendChild(g);
     }
     // 준비 신호(첫 메시지)가 0.3초 안에 오면 무대 없이 설문을, 늦으면 무대를 그리고 최소 0.6초 유지한다
@@ -93,11 +93,7 @@
       // 닫힌 설문: 같은 사이트의 문의 위젯(코어 w.js)이 있을 때만 문의 버튼을 보이고, 누르면 팝업을 닫고 위젯 창을 연다
       if (m.type == "form-closed") f.contentWindow.postMessage({ quiry: true, type: "form-ctx", widget: !!(w.Quiry && w.Quiry.__q) }, fb);
       if (m.type == "form-contact") { close(); w.Quiry.open && w.Quiry.open({ spot: "form-closed" }); }
-      if (m.type == "form-submitted" && !fired) {
-        fired = 1;
-        try { o.onSubmit && o.onSubmit(m.values); } catch (x) {}
-        if (m.closeAfter != null) timer = setTimeout(close, m.closeAfter * 1000);
-      }
+      if (m.type == "form-submitted" && sub(m) && m.closeAfter != null) timer = setTimeout(close, m.closeAfter * 1000);
     }
     w.addEventListener("message", onMsg); d.addEventListener("keydown", key);
     root.querySelector(".x").onclick = close;
@@ -110,17 +106,17 @@
   // 코드 없이: data-quiry-form 요소를 누르면 연다. 문서에 걸어 두어 나중에 추가된 요소도 된다
   d.addEventListener("click", function (e) {
     var t = e.target.closest && e.target.closest("[data-quiry-form]");
-    if (t && t.getAttribute("data-mode") != "embed" && /^[0-9a-f-]{36}$/i.test(t.getAttribute("data-quiry-form"))) { e.preventDefault(); open(t.getAttribute("data-quiry-form")); }
+    if (t && t.getAttribute("data-mode") != "embed" && ID.test(t.getAttribute("data-quiry-form"))) { e.preventDefault(); open(t.getAttribute("data-quiry-form")); }
   });
   // 코드 없이 임베드: 로드 때와 이후 추가된 [data-quiry-form][data-mode=embed] 요소 안에 그린다
   function scan() {
     [].forEach.call(d.querySelectorAll('[data-quiry-form][data-mode="embed"]'), function (el) {
       var id = el.getAttribute("data-quiry-form");
-      if (!el.__qe && /^[0-9a-f-]{36}$/i.test(id)) { el.__qe = 1; open(id, { mode: "embed", target: el }); }
+      if (!el.__qe && ID.test(id)) { el.__qe = 1; open(id, { mode: "embed", target: el }); }
     });
   }
   scan(); new MutationObserver(scan).observe(d.documentElement, { childList: true, subtree: true });
   if (Q.module) return Q.module("form", "0.1.0", impl);
   (Q.m = Q.m || []).push(["form", "0.1.0", impl]);
-  setTimeout(function () { w.Quiry.__q || console.warn("[quiry] 설치 코드가 먼저 필요해요. 설치 코드(w.js)를 붙인 뒤 모듈을 더하세요"); }, 3000);
+  setTimeout(function () { w.Quiry.__q || console.warn("[quiry] w.js 가 먼저 필요해요"); }, 3000);
 })(window, document);

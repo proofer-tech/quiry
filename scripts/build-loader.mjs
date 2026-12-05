@@ -1,6 +1,6 @@
 // loader/w.js, m.js, form.js(public/m/form.js) 를 압축해 public/ 으로 낸다(빌드 전에 자동 실행). 셋 다 gzip 3KB 예산이다
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { gzipSync } from "node:zlib";
+import { gzipSync } from "fflate"; // zlib 은 Node 버전마다 결과가 달라(Vercel 이 6~35B 더 큼) 순수 JS deflate 로 고정한다
 import { minify } from "terser";
 await mkdir(new URL("../public/m/", import.meta.url), { recursive: true });
 await writeFile(new URL("../public/w.css", import.meta.url), (await readFile(new URL("../loader/w.css", import.meta.url), "utf8")).trim()); // 패널 스타일(w.js 가 처음 연결할 때 받는다)
@@ -8,10 +8,10 @@ await writeFile(new URL("../public/m/form.css", import.meta.url), (await readFil
 let over = false;
 for (const name of ["w", "m", "m/form"]) {
   const src = await readFile(new URL(`../loader/${name.replace("m/", "")}.js`, import.meta.url), "utf8");
-  const out = await minify(src, { compress: { passes: 2 }, mangle: true, format: { comments: false, ascii_only: true } });
+  const out = await minify(src, { ecma: 2020, compress: { passes: 4, unsafe: true, unsafe_arrows: true, unsafe_methods: true, pure_getters: true, keep_fargs: false, hoist_props: true }, mangle: true, format: { comments: false, ascii_only: true } });
   await writeFile(new URL(`../public/${name}.js`, import.meta.url), out.code);
-  const gz = gzipSync(out.code).length;
+  const gz = gzipSync(Buffer.from(out.code), { level: 9 }).length;
   console.log(`${name}.js ${out.code.length}B, gzip ${gz}B`);
-  if (gz > 3072) { console.error(`${name}.js 가 3KB(gzip)를 넘었습니다`); over = true; }
+  if (gz > 2972) { console.error(`${name}.js 가 gzip 2972B(3KB 에서 100B 여유)를 넘었습니다`); over = true; }
 }
 if (over) process.exit(1);

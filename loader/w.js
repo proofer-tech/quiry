@@ -6,26 +6,25 @@
   var Q = w.Quiry || {}, queued = Q.q || [];
   var s = d.currentScript || d.querySelector('script[src*="/w.js"]');
   if (!s) return;
-  var base = new URL(s.src).origin, ws = s.getAttribute("data-workspace"), wk = s.getAttribute("data-widget");
+  var A = function (n) { return s.getAttribute("data-" + n); };
+  var base = new URL(s.src).origin, ws = A("workspace"), wk = A("widget");
   var key = "quiry:" + ws + "/" + wk, store = {};
   try { store = JSON.parse(localStorage.getItem(key) || "{}"); } catch (e) {}
-  var pv = s.getAttribute("data-preview") == "1";
+  var pv = A("preview") == "1";
   var save = function () { if (!pv) try { localStorage.setItem(key, JSON.stringify(store)); } catch (e) {} };
-  var color = s.getAttribute("data-color") || store.c || "#344FE0";
-  var left = (s.getAttribute("data-position") || store.p) === "left";
-  var st = { ready: 0, failed: 0, open: 0, frame: null, pend: [], cb: { ready: [], error: [], unread: [] }, unread: 0 };
+  var color = A("color") || store.c || "#344FE0";
+  var left = (A("position") || store.p) === "left";
+  var st = { pend: [], cb: { ready: [], error: [], unread: [] } };
 
   var host = d.createElement("div"), root = host.attachShadow({ mode: "open" });
   // 모양: Proofer Design System(런처 56 원, 1차 버튼 그림자, 패널 모서리 16). 근거: WS 프로젝트/quiry/설계/디자인.md
   root.innerHTML = "<style>:host{all:initial}" +
     ".l,.p{position:fixed;left:var(--l);right:var(--r);z-index:2147483000}.l{bottom:var(--y);width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;background:" + color + ";color:#fff;box-shadow:0 10px 24px -10px rgba(20,30,80,.45);display:grid;place-items:center;padding:0}" +
     ".i{display:none;width:44px;height:44px;object-fit:contain;border-radius:50%}.l.g{background:#fff!important;border:1px solid #e9ebf2}.l.g .c{display:none}.l.g .i{display:block}" +
-    ".l:focus-visible{outline:2px solid " + color + ";outline-offset:2px}.l svg{width:30px;height:30px}.l .x{display:none;width:22px;height:22px}" +
-    ".l.o{background:#fff!important;color:#0b1020;box-shadow:inset 0 0 0 1px #e9ebf2,0 18px 50px -22px rgba(20,30,80,.34)}.l.o .c,.l.o .b,.l.o .i{display:none!important}.l.o .x{display:block}" +
-    ".b{display:none}" +
-    ".p{display:none}</style>" +
-    "<div class='p'></div><button class='l' type='button'><svg class='c' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='30' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path transform='matrix(0.0982 0 0 0.0982 -0.37 -11.02)' d='M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216'/></svg><svg class='x' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg><img class='i' alt=''><span class='b'></span></button>";
-  var panel = root.querySelector(".p"), btn = root.querySelector(".l"), badge = root.querySelector(".b"), img = root.querySelector(".i"), cur;
+    ".l:focus-visible{outline:2px solid " + color + ";outline-offset:2px}.l svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}" +
+    ".b,.p{display:none}</style>" +
+    "<div class='p'></div><button class='l' type='button'><svg class='c' viewBox='0 0 24 24' stroke-width='30' aria-hidden='true'><path transform='matrix(0.0982 0 0 0.0982 -0.37 -11.02)' d='M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216'/></svg><img class='i' alt=''><span class='b'></span></button>";
+  var $ = function (c) { return root.querySelector(c); }, panel = $(".p"), btn = $(".l"), badge = $(".b"), img = $(".i"), cur;
   badge.style.color = color;
   host.setAttribute("data-quiry", "");
   // 런처 위치: 테마(위젯 ready, 테마 편집기 미리보기)가 정한 쪽과 여백
@@ -34,7 +33,7 @@
     host.style.cssText = "--l:" + (left ? x : "auto") + ";--r:" + (left ? "auto" : x) + ";--y:" + (y == null ? 24 : y) + "px";
   }
   // 런처 보이기: data-launcher 속성이 있으면 콘솔 설정보다 우선(기존 설치 호환). 숨기면 Quiry.open() 으로만 열리고 위젯은 런처 자리 높이에 뜬다
-  var da = s.getAttribute("data-launcher");
+  var da = A("launcher");
   function vis(v) { if (da != null) v = da !== "false"; btn.style.display = v ? "" : "none"; host.toggleAttribute("data-h", !v); }
   vis(store.v !== false);
   function paint(c) { btn.style.background = c; badge.style.color = c; }
@@ -47,14 +46,16 @@
     if (m.color) { store.c = m.color; paint(m.color); }
     if (m.label) { store.n = m.label; store.q = m.close; lb(); }
     var l = m.launcher;
-    if (l && !pv) { store.v = l.visible !== false; vis(store.v); }
-    if (l && !pv && !s.getAttribute("data-position")) { store.p = l.position; store.x = l.offsetX; store.y = l.offsetY; place(l.position, l.offsetX, l.offsetY); }
+    if (l && !pv) {
+      store.v = l.visible !== false; vis(store.v);
+      if (!A("position")) { store.p = l.position; store.x = l.offsetX; store.y = l.offsetY; place(l.position, l.offsetX, l.offsetY); }
+    }
     store.g = m.logo || ""; logo(m.logo || null); save();
   }
   // 런처 이름: 서버가 위젯 언어대로 보내 준다(config, ready). 받기 전에는 영어
-  function lb() { btn.setAttribute("aria-expanded", !!st.open); btn.setAttribute("aria-label", st.open ? store.q || "Close" : store.n || "Contact us"); }
+  function lb() { btn.ariaExpanded = !!st.open; btn.ariaLabel = st.open ? store.q || "Close" : store.n || "Contact us"; }
   lb();
-  var reveal = function () { btn.style.visibility = ""; };
+  function reveal() { btn.style.visibility = ""; }
   place(left ? "left" : "right", store.x, store.y);
   if (!pv && da !== "false") {
     // 깜빡임 방지: 캐시(g, v)가 없는 첫 방문은 설정을 받을 때까지 런처를 감춘다(최대 1.5초). 이후 방문은 캐시된 v 로 처음부터 맞게 그린다
@@ -65,7 +66,7 @@
     }).catch(reveal);
   }
 
-  function post(m) { m.quiry = true; if (st.ready) st.frame.contentWindow.postMessage(m, base); else st.pend.push(m); }
+  function post(m) { m.quiry = true; st.ready ? st.frame.contentWindow.postMessage(m, base) : st.pend.push(m); }
   function fire(n, a) { st.cb[n].forEach(function (f) { try { f(a); } catch (e) {} }); }
   function mount() {
     if (st.frame) return;
@@ -78,11 +79,13 @@
     setTimeout(function () { if (!st.ready && !st.failed) { st.failed = 1; fire("error"); } }, 15000);
   }
   function open(o) {
-    mount(); st.open = 1; panel.classList.add("on"); btn.classList.add("o"); lb();
-    post({ type: "open", spot: (o && o.spot) || null, page_url: location.href, conversation_id: (o && o.conversationId) || null, key: (o && o.key) || null });
+    o = o || {};
+    mount(); st.open = 1; sync();
+    post({ type: "open", spot: o.spot || null, page_url: location.href, conversation_id: o.conversationId || null, key: o.key || null });
     badge.style.display = "none";
   }
-  function close() { st.open = 0; panel.classList.remove("on"); btn.classList.remove("o"); lb(); post({ type: "closed" }); if (st.unread) badge.style.display = "block"; }
+  function sync() { panel.classList.toggle("on", !!st.open); btn.classList.toggle("o", !!st.open); lb(); }
+  function close() { st.open = 0; sync(); post({ type: "closed" }); if (st.unread) badge.style.display = "block"; }
 
   btn.addEventListener("click", function () { pv || (st.open ? close() : open({ spot: "launcher" })); });
   btn.addEventListener("pointerenter", mount, { once: true });
@@ -94,7 +97,7 @@
     if (m.type === "ready" && !st.ready) {
       st.ready = 1; apply(m); reveal();
       store.s = 1; save();
-      st.pend.splice(0).forEach(function (x) { st.frame.contentWindow.postMessage(x, base); });
+      st.pend.splice(0).forEach(post);
       fire("ready");
     }
     if (m.type === "error" && !st.failed) { st.failed = 1; fire("error"); }
