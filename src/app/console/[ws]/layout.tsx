@@ -17,6 +17,7 @@ import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 import RailIntro from "@/components/console/RailIntro";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
+import { linkBaseUrl } from "@/lib/base-url";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
 
@@ -113,6 +114,8 @@ export default async function ConsoleLayout({ children, params }: { children: Re
             ? <RailIntro kind="form_shortcut" icon="form" accent="var(--q-form)" title={t(L, "intro.form.title")} body={t(L, "intro.form.body")} ok={t(L, "intro.ok")} go={t(L, "intro.form.go")} href={`https://form.quiry.me/${ctx.workspace.slug}`}>{formLink}</RailIntro>
             : formLink;
         })()}
+        {/* quiry 링크 바로가기(시안 CmpConsoleRail). 폼 바로가기처럼 767 이하 아래 탭에는 넣지 않는다 */}
+        <a className="q-rail-item q-rail-doc q-rail-link" href={`${linkBaseUrl()}/${ctx.workspace.slug}/links`} title={t(L, "link.rail.tip")} aria-label={t(L, "link.rail.go")}><Icon name="chain" /></a>
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
         {/* 매뉴얼(/docs)은 새 탭으로 연다. 767 이하 아래 탭에는 넣지 않는다 */}
         <a className="q-rail-item q-rail-doc" href={L === "en" ? "/en/docs" : "/docs"} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>

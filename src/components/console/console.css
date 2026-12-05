@@ -38,6 +38,10 @@
 .q-rail-spacer { flex: 1; }
 .q-rail-form { color: var(--q-form); }
 .q-rail-form:hover { background: var(--q-form-soft); color: var(--q-form-hover); }
+/* quiry 링크 바로가기(link.quiry.me). 서비스 색 하늘 */
+.q-rail-link { color: var(--q-link); }
+.q-rail-link:hover { background: var(--q-link-soft); color: var(--q-link-hover); }
+@media (max-width: 767px) { .q-rail .q-rail-link { display: none; } }
 .q-me { position: relative; margin-top: 6px; }
 .q-me summary { list-style: none; cursor: pointer; border-radius: 50%; }
 .q-me summary::-webkit-details-marker { display: none; }

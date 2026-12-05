@@ -18,13 +18,14 @@ import ContactLink from "@/components/console/ContactLink";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
+import LinkCard from "@/components/link/LinkCard";
 
 export const dynamic = "force-dynamic";
 
 const STATUS: Record<string, string> = { open: "console.common.status.open", snoozed: "console.common.status.snoozed", closed: "console.common.status.closed" };
 const TABS = [["overview", "console.contactDetail.tab.overview"], ["convs", "console.common.conversations"], ["activity", "console.contactDetail.tab.activity"]] as const;
 const ACT_ICON: Record<Activity["kind"], React.ComponentProps<typeof Icon>["name"]> = {
-  start: "message", reply: "message", notice: "mail", status: "check", assign: "user", identity: "user", merge: "user", edit: "pencil",
+  start: "message", reply: "message", notice: "mail", status: "check", assign: "user", identity: "user", merge: "user", edit: "pencil", link: "chain",
 };
 const watching = (d: { panel_open: boolean; last_active_at: string | null }) => d.panel_open && !!d.last_active_at && Date.now() - Date.parse(d.last_active_at) < 45_000;
 
@@ -94,7 +95,9 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
       {items.map((a, i) => (
         <li key={i} className={`q-ev ${a.kind}`}>
           <span className="dot" aria-hidden="true"><Icon name={ACT_ICON[a.kind]} /></span>
-          <p>{a.text}{a.sub && <em> {a.sub}</em>}</p>
+          {a.link?.card
+            ? <div><p>{a.text}{a.sub && <em> {a.sub}</em>}</p><LinkCard card={a.link.card} locale={L} /></div>
+            : <p>{a.text}{a.sub && <em> {a.sub}</em>}</p>}
           <time dateTime={a.at} title={fmtFull(a.at, L)}>{fmtShort(a.at, L)}</time>
         </li>
       ))}
@@ -128,9 +131,9 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
     const sit = ov.activity.flatMap((a) => { const x = a.siteId ? ov.sites.find((y) => y.id === a.siteId) : null; return x ? [x] : []; });
     const whoIds = [...new Set(ov.activity.flatMap((a) => (a.who && a.who !== "contact" && a.who !== "auto" ? [a.who] : [])))];
     const whoN = (v: string) => filterActivity(ov.activity, { ...tf, who: v }, "who").length;
-    const KINDS = ["conv", "assign", "contact", "notice", "memo"] as const;
+    const KINDS = ["conv", "assign", "contact", "notice", "memo", "link"] as const;
     const groups: Group[] = [
-      { key: "k", label: t(L, "console.listFilter.kind"), multi: true, wide: true, options: KINDS.map((v) => ({ value: v, label: t(L, `console.listFilter.k.${v}`), n: ov.activity.filter((a) => ACT_GROUP[a.kind] === v && filterActivity([a], tf, "k").length).length })) },
+      { key: "k", label: t(L, "console.listFilter.kind"), multi: true, wide: true, options: KINDS.map((v) => ({ value: v, label: t(L, v === "link" ? "link.card.kind" : `console.listFilter.k.${v}`), n: ov.activity.filter((a) => ACT_GROUP[a.kind] === v && filterActivity([a], tf, "k").length).length })) },
       { key: "who", label: t(L, "console.listFilter.who"), find: t(L, "console.listFilter.findMember"), head: [{ value: "contact", label: t(L, "console.listFilter.contact"), n: whoN("contact") }, { value: "auto", label: t(L, "console.listFilter.auto"), n: whoN("auto") }], options: whoIds.map((id) => ({ value: id, label: nm(id), n: whoN(id) })) },
       ...(sit.length > 0 ? [{ key: "site", label: t(L, "console.listFilter.site"), options: siteOpts(sit, (id) => filterActivity(ov.activity, { ...tf, site: id }, "site").length) }] : []),
       { key: "p", label: t(L, "console.listFilter.period"), options: (["7", "30", "90"] as const).map((v) => ({ value: v, label: t(L, `console.listFilter.p${v}`), n: filterActivity(ov.activity, { ...tf, p: v }, "p").length })) },
@@ -174,7 +177,9 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
             rest={<>
               <Row icon="clock" label={t(L, "console.common.lastSeen")}>{contact.last_seen_at ? fmtShort(contact.last_seen_at, L) : <span className="q-none">{t(L, "common.none")}</span>}</Row>
               <Row icon="globe" label={t(L, "console.common.sites")}>{ov.sites.length ? ov.sites.map((s) => <span key={s.id} className="q-site"><SiteIcon src={s.favicon} name={s.name} />{s.name}</span>) : <span className="q-none">{t(L, "common.none")}</span>}</Row>
-              <Row icon="file" label={t(L, "console.contactDetail.firstPage")}><span title={ov.firstPage ?? undefined}>{ov.firstPage ?? <span className="q-none">{t(L, "common.none")}</span>}</span></Row>
+              <Row icon="file" label={t(L, "console.contactDetail.firstPage")}>{ov.firstLink
+                ? <span title={t(L, "link.card.firstTip", { date: fmtFull(ov.firstLink.at, L), name: ov.firstLink.name, dest: ov.firstLink.dest })}>{ov.firstPage ?? ov.firstLink.dest} <span className="qlk-name">· {ov.firstLink.name}</span></span>
+                : <span title={ov.firstPage ?? undefined}>{ov.firstPage ?? <span className="q-none">{t(L, "common.none")}</span>}</span>}</Row>
             </>} />
           {!ctx.can("contact.pii.read") && contact.identities.length > 0 && <p className="q-muted">{t(L, "console.contactDetail.piiHidden")}</p>}
 

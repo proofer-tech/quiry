@@ -46,6 +46,6 @@ export function initialProfile(meta: { full_name?: string; name?: string; avatar
 export function memberAvatars(accs: { id: string; avatar_animal: string | null; avatar_color: string | null }[], max = 4) {
   const h = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
   const out: { animal: string; color: string }[] = [];
-  for (const a of accs.slice(0, max)) out.push(isAnimal(a.avatar_animal) && isColor(a.avatar_color) ? { animal: a.avatar_animal, color: a.avatar_color } : { animal: ANIMALS[h(a.id) % ANIMALS.length].key, color: COLORS[(h(a.id) >> 3) % COLORS.length].key });
+  for (const a of accs.slice(0, max)) out.push(isAnimal(a.avatar_animal) && isColor(a.avatar_color) ? { animal: a.avatar_animal, color: a.avatar_color } : { animal: ANIMALS[h(a.id) % ANIMALS.length].key, color: COLORS[(h(a.id) >>> 3) % COLORS.length].key });
   return out as import("@/components/AvatarStack").AvatarStackItem[];
 }

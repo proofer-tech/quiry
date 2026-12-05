@@ -5,6 +5,7 @@ import { db, must } from "./db";
 import type { ConsoleCtx } from "./console-auth";
 import { siteIconOf, canReadAny, contactScope, convScope, labelOf, type Identity } from "./console-data";
 import { displayIdentity, identityMatches } from "./identity";
+import { linkActivities, type LinkActivity } from "./contact-link-activity";
 
 // 고객 목록(검색 사이드바)과 고객 상세(CRM) 조회. 쓰기는 하지 않는다.
 
@@ -180,13 +181,14 @@ export type ConvCard = {
   bodies: string[]; // 검색용: 메시지 본문과 첨부 파일 이름(화면에는 안 내린다)
 };
 export type Activity = {
-  at: string; kind: "start" | "reply" | "notice" | "status" | "assign" | "identity" | "merge" | "edit"; text: string; sub?: string;
+  at: string; kind: "start" | "reply" | "notice" | "status" | "assign" | "identity" | "merge" | "edit" | "link"; text: string; sub?: string;
   who?: string; // "contact" | "auto" | 멤버 계정 id (필터용)
   siteId?: string | null; // 문의 사이트(필터용)
+  link?: LinkActivity; // 링크로 들어옴(quiry link). 카드 값은 link 에서 그때그때 읽은 것
 };
-// 활동 종류 묶음(필터): 문의 / 담당자 변경 / 연락처 / 알림 / 고객 메모
-export const ACT_GROUP: Record<Activity["kind"], "conv" | "assign" | "contact" | "notice" | "memo"> = {
-  start: "conv", reply: "conv", status: "conv", assign: "assign", identity: "contact", merge: "contact", notice: "notice", edit: "memo",
+// 활동 종류 묶음(필터): 문의 / 담당자 변경 / 연락처 / 알림 / 고객 메모 / 링크로 들어옴
+export const ACT_GROUP: Record<Activity["kind"], "conv" | "assign" | "contact" | "notice" | "memo" | "link"> = {
+  start: "conv", reply: "conv", status: "conv", assign: "assign", identity: "contact", merge: "contact", notice: "notice", edit: "memo", link: "link",
 };
 
 export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf: (id: string | null) => string | null) {
@@ -260,6 +262,9 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
     else if (e.type === "contact.merged") act.push({ at: e.created_at, kind: "merge", text: tr(L, "console.contactDetail.activity.merged"), who: wid, siteId: sid });
     else if (e.type === "contact.updated") act.push({ at: e.created_at, kind: "edit", text: who ? tr(L, "console.contactDetail.activity.editedBy", { name: who }) : tr(L, "console.contactDetail.activity.edited"), who: wid, siteId: sid });
   }
+  // 링크로 들어옴: 이벤트는 link_id 와 click_id 만 들고 링크 값은 그때그때 읽는다
+  const links = await linkActivities(ctx.workspace.id, ctx.workspace.slug, events.filter((e) => e.type === "contact.attributed" && e.aggregate_id === contactId), L);
+  for (const l of links) act.push({ at: l.at, kind: "link", text: l.text, sub: l.sub, who: "contact", siteId: null, link: l });
   act.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 
   const siteIds = [...new Set(convs.map((c) => c.widget_id).filter(Boolean) as string[])];
@@ -274,6 +279,7 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
     },
     sites: siteIds.map((id) => siteOf.get(id)).filter(Boolean) as SiteRef[],
     firstPage: pathOf(firstConv?.page_url ?? null, true),
+    firstLink: links.filter((l) => l.first).sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0] ?? null,
     firstSeen: (createdAt: string) => firstSeenOf(createdAt, convs),
   };
 }
