@@ -19,7 +19,7 @@ export const linkKo: Record<string, string> = {
   "link.touch.first": "첫 방문",
   "link.touch.last": "마지막 방문",
   "link.deleted": "지운 링크",
-  "link.go.title": "{site}로 이동하고 있어요",
+  "link.go.title": "{site}{ro} 이동하고 있어요",
   "link.go.titleNoSite": "링크로 이동하고 있어요",
   "link.go.now": "바로 가기",
   "link.go.auto": "3초 뒤 자동으로 이동해요.",

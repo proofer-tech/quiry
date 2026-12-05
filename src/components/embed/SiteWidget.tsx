@@ -11,11 +11,14 @@ export default function SiteWidget() {
   // form.quiry.me 도 콘솔 화면(랜딩 /, 방문자 설문 /f/ 를 뺀 나머지)은 같다.
   // 아무것도 그리지 않으니 첫 렌더부터 호스트를 읽는다(effect 로 미루면 방문자 설문에 위젯이 한 번 붙었다 떨어진다)
   const [formHost] = useState(() => typeof location !== "undefined" && /^form\./.test(location.hostname));
+  // link.quiry.me: 짧은 주소 이동 화면(/<hash>)과 멈춘 링크 화면은 방문자 화면이라 붙이지 않고, 콘솔(/<ws>/links...)은 레일 버튼으로 연다
+  const [linkHost] = useState(() => typeof location !== "undefined" && /^link\./.test(location.hostname));
+  const linkVisit = path.startsWith("/link/go/") || path.startsWith("/link/gone") || (linkHost && /^\/[A-Za-z0-9]{6,12}$/.test(path));
   // 방문자 설문(form 호스트 /f/, 본 호스트 /form/f/)은 고객 워크스페이스의 화면이고 고객 사이트 팝업 iframe 으로도 뜨므로 붙이지 않는다
   const visitorForm = path.startsWith("/form/f/") || (formHost && path.startsWith("/f/"));
-  const skip = visitorForm || path.startsWith("/w/") || path === "/c" || path.startsWith("/c/") || path.endsWith("/settings/theme") || path.endsWith("/settings/design");
+  const skip = visitorForm || linkVisit || path.startsWith("/w/") || path === "/c" || path.startsWith("/c/") || path.endsWith("/settings/theme") || path.endsWith("/settings/design");
   // 콘솔(/console...)은 떠 있는 버튼을 숨기고 레일의 문의 버튼이 위젯을 연다. 설정(보이기)은 건드리지 않는다.
-  const inConsole = path === "/console" || path.startsWith("/console/") || (formHost && path !== "/" && !path.startsWith("/f/"));
+  const inConsole = path === "/console" || path.startsWith("/console/") || (formHost && path !== "/" && !path.startsWith("/f/")) || (linkHost && /^\/[^/]+\/links(\/|$)/.test(path));
   useEffect(() => {
     if (skip) return;
     const off = mountQuiry(inConsole ? { "data-workspace": "proofer", "data-widget": "quiry", "data-launcher": "false" } : { "data-workspace": "proofer", "data-widget": "quiry" });
