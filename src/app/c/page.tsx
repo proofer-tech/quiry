@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import "./c.css";
 import { appCtx, initialOf, toneOf } from "./data";
@@ -8,6 +9,10 @@ import ServiceFilter from "./ServiceFilter";
 import { buildDrawer, buildInbox } from "@/lib/customer-core";
 import { loadAccount } from "@/lib/customer-inbox";
 import { INTL_LOCALE, t } from "@/lib/i18n";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: t((await appCtx()).L, "app.home.title") };
+}
 
 export const dynamic = "force-dynamic";
 

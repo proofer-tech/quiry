@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import "../c.css";
 import { appCtx } from "../data";
 import VerifyForm from "./VerifyForm";
 import { t } from "@/lib/i18n";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: t((await appCtx()).L, "app.verify.bar") };
+}
 
 export const dynamic = "force-dynamic";
 
