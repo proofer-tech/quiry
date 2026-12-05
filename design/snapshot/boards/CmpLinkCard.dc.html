@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: quiry 링크 카드 (고객 활동의 '링크로 들어옴')</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+/* quiry.me 고객 활동과 link.quiry.me 가 같이 쓰는 카드. 링크 이름, 도착 주소, UTM 은 링크에서 그때그때 읽어 온 값(링크를 고치면 여기도 바뀜) */
+.clk{--l-p:#0A7BC4;--l-ph:#075E96;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;max-width:560px;padding:12px 14px;border:1px solid #BEE0F5;border-radius:10px;background:#F5FAFE;
+  font-family:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:13.5px;line-height:1.5;color:#0B1020}
+.clk *{box-sizing:border-box}
+.clk-h{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.clk-h b{font-weight:700}
+.clk-h a{color:var(--l-p);font-size:12.5px;text-decoration:none;white-space:nowrap}
+.clk-h a:hover{text-decoration:underline}
+.clk dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+.clk dl div{display:flex;gap:8px;font-size:12.5px;min-width:0}
+.clk dt{color:#5B6172;flex:none}
+.clk dd{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clk code{display:inline-flex;align-items:center;height:18px;padding:0 5px;border-radius:4px;background:#fff;color:#5B6172;font-size:11px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.clk.gone{background:#F6F7FA;border-color:#E9EBF2}
+.clk.gone .clk-h b{color:#5B6172}
+</style>
+</helmet>
+<div class="clk {{ goneClass }}">
+  <div class="clk-h"><b>{{ linkName }}</b><sc-if value="{{ live }}" hint-placeholder-val="{{ true }}"><a href="{{ href }}">링크 보기</a></sc-if><sc-if value="{{ gone }}" hint-placeholder-val="{{ false }}"><span style="font-size:12.5px;color:#5B6172">지운 링크</span></sc-if></div>
+  <dl><div><dt>들어온 곳</dt><dd>{{ source }}</dd></div><div><dt>도착 페이지</dt><dd>{{ dest }}</dd></div><div><dt>UTM</dt><dd><code>{{ utm }}</code></dd></div><div><dt>기기</dt><dd>{{ device }}</dd></div></dl>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"linkName":{"editor":"text","default":"링크드인 quiry 출시 글"},"source":{"editor":"text","default":"linkedin.com"},"dest":{"editor":"text","default":"proofer.tech/"},"utm":{"editor":"text","default":"linkedin · social · quiry_launch"},"device":{"editor":"text","default":"iPhone · Safari · 서울"},"href":{"editor":null},"gone":{"editor":"boolean","default":false},"$preview":{"width":560,"height":110}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const gone = this.props.gone ?? false;
+    return {
+      linkName: this.props.linkName ?? '링크드인 quiry 출시 글',
+      source: this.props.source ?? 'linkedin.com',
+      dest: this.props.dest ?? 'proofer.tech/',
+      utm: this.props.utm ?? 'linkedin · social · quiry_launch',
+      device: this.props.device ?? 'iPhone · Safari · 서울',
+      href: this.props.href ?? 'LinkDetail.dc.html',
+      gone, live: !gone, goneClass: gone ? 'gone' : ''
+    };
+  }
+}
+</script>
+</body>
+</html>
