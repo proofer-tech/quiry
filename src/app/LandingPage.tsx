@@ -275,7 +275,7 @@ export default function LandingPage({ L }: { L: Locale }) {
       </section>
 
       {L === "ko" && <FamilySection current="quiry" />}
-      <SiteFooter L={L} line={false} switchTo />
+      <SiteFooter L={L} line={false} switchTo links={L === "ko" ? [{ href: "https://link.quiry.me", label: "URL 단축" }] : undefined} />
       <LandingMotion />
     </div>
   );

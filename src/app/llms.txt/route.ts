@@ -22,6 +22,10 @@ ${useWhen("ko")}
 - [${manualTitle("install", "ko")}](${b}/docs/install.md): ${t("ko", "llms.installNote")}
 - [${manualTitle("install", "en")}](${b}/en/docs/install.md): ${t("en", "llms.installNote")}
 
+## Related
+
+- [quiry link](https://link.quiry.me): ${t("ko", "llms.linkNote")}
+
 ## Manual (ko)
 
 ${rows("ko")}
