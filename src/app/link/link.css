@@ -156,6 +156,17 @@ select.lk-input { appearance: none; padding-right: 36px; }
 .lk-ferr { display: flex; align-items: center; gap: 6px; font-size: var(--fs125); color: var(--dg); }
 .lk-ferr svg { width: 14px; height: 14px; flex: none; }
 .lk-hint { font-size: var(--fs125); color: var(--sub); }
+/* quiry 이동 화면 스위치(시안 LinkUtmFields .scr). Free 는 켜진 채로 잠근다 */
+.lk-screen { gap: 6px; }
+.lk-sw { position: relative; display: inline-flex; align-items: center; gap: 10px; font-size: var(--fs13); font-weight: 700; cursor: pointer; }
+.lk-sw .lb { display: inline-flex; align-items: center; }
+.lk-sr { position: absolute; width: 1px; height: 1px; opacity: 0; margin: 0; }
+.lk-tg { position: relative; flex: none; width: 34px; height: 20px; border-radius: 999px; background: var(--p); }
+.lk-tg::after { content: ""; position: absolute; top: 2px; left: 16px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+.lk-tg.off { background: var(--line); }
+.lk-tg.off::after { left: 2px; }
+.lk-sr:focus-visible + .lk-tg { outline: 2px solid var(--p); outline-offset: 2px; }
+.lk-screen.locked .lk-sw { opacity: 0.6; cursor: default; }
 
 /* 표 편집 */
 .lk-kvt { display: flex; flex-direction: column; border: var(--q-line-w) solid var(--line); border-radius: var(--r10); overflow: visible; }
