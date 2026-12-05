@@ -23,7 +23,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const ctx = await requireAccount(ws, undefined, { allowLocked: true });
   await requirePermission(ctx, "link.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
-  const manage = ctx.can("link.manage");
+  const manage = ctx.can("link.manage") && !ctx.workspace.locked_at; // 잠긴 워크스페이스는 읽기만(폼 콘솔과 같다)
   const f = {
     q: typeof sp.q === "string" ? sp.q.slice(0, 200) : "",
     from: pick(sp.from, ["all", "manual", "form"] as const, "all"),

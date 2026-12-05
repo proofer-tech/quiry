@@ -14,7 +14,7 @@ async function manageCtx(ws: string) {
   if (!(await currentUser())) return null;
   const ctx = await requireAccount(ws, undefined, { allowLocked: true });
   try { assertCan(ctx, "link.manage"); } catch { return null; }
-  return ctx;
+  return ctx.workspace.locked_at ? null : ctx; // 잠긴 워크스페이스는 내보내기만 된다(쓰기 거부)
 }
 const actorOf = (id: string): LinkActor => ({ type: "operator", id });
 

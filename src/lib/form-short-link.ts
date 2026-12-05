@@ -14,7 +14,7 @@ export async function formShortLinkOp(ctx: ConsoleCtx, formId: string): Promise<
   const f = must(await db().from("forms").select("id,title,widget_id,status").eq("id", formId).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
     { id: string; title: string; widget_id: string; status: string } | null;
   if (!f) return { status: 404, body: { error: "not_found" } };
-  const manage = await canSite(ctx, "form.manage", f.widget_id);
+  const manage = !ctx.workspace.locked_at && (await canSite(ctx, "form.manage", f.widget_id));
   if (!manage && !(await canSite(ctx, "form.read", f.widget_id))) return { status: 403, body: { error: "forbidden:form.read" } };
   let id: string | null;
   if (manage && f.status !== "locked" && f.status !== "archived") {

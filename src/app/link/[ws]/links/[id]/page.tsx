@@ -34,7 +34,7 @@ export default async function Page({ params }: { params: Promise<{ ws: string; i
   const link = await getLink(ctx.workspace.id, id);
   if (!link) notFound();
   const L = ctx.locale, slug = ctx.workspace.slug;
-  const manage = ctx.can("link.manage");
+  const manage = ctx.can("link.manage") && !ctx.workspace.locked_at; // 잠긴 워크스페이스는 읽기만(폼 콘솔과 같다)
   const [stats, clicks, sugg] = await Promise.all([linkStats(link.id), recentClicks(ctx.workspace.id, link.id, 50), manage ? valueSuggestions(ctx.workspace.id) : Promise.resolve({})]);
   const cids = [...new Set(clicks.map((c) => c.contact_id).filter(Boolean))] as string[];
   const contacts = cids.length
