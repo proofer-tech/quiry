@@ -8,6 +8,7 @@ import { avatarView } from "@/lib/avatar";
 import { getLink, linkStats, recentClicks, refIcons, valueSuggestions } from "@/lib/link-data";
 import { domainOf, shortDest, REQUIRED } from "@/lib/link-utm";
 import { baseUrl, shortUrl } from "@/lib/base-url";
+import { isPartnerPlan, skipScreenOf } from "@/lib/brand";
 import { BreakdownCard, DetailActions, type BrkRow } from "../../../DetailParts";
 import LkIcon, { Favicon } from "../../../LkIcon";
 import { browserName, clickTime, countryName, deviceName, monthDay } from "../../../fmt";
@@ -46,7 +47,8 @@ export default async function Page({ params }: { params: Promise<{ ws: string; i
   const short = shortUrl(link.hash);
   const dom = domainOf(link.target_url);
   const utm = REQUIRED.map((k) => link.params.find((p) => p[0] === k)?.[1]).filter(Boolean) as string[];
-  const free = ctx.workspace.plan !== "partner";
+  const partner = isPartnerPlan(ctx.workspace);
+  const viaScreen = !skipScreenOf(ctx.workspace, link); // 기본은 3초 이동 화면을 거친다. Partner 가 이 링크에서 껐을 때만 바로 이동
   const unknown = t(L, "link.console.detail.unknown");
   const daily = stats.daily ?? [];
   const max = Math.max(1, ...daily.map((d) => Number(d.n)));
@@ -70,14 +72,14 @@ export default async function Page({ params }: { params: Promise<{ ws: string; i
           <span className="lk-ic"><Favicon src={link.favicon} big title={link.favicon ? t(L, "link.console.fav.of", { domain: dom }) : t(L, "link.console.fav.none")} /></span>
           <div className="t">
             <h1>{link.name}
-              {free && <span className="lk-chip memo">{t(L, "link.console.chip.free")}</span>}
+              {viaScreen && <span className="lk-chip memo">{t(L, "link.console.chip.free")}</span>}
               {link.status === "paused" && <span className="lk-chip">{t(L, "link.console.chip.paused")}</span>}
               {link.form_id && <span className="lk-from f">{t(L, "link.console.chip.form")}</span>}</h1>
             <div className="u"><span className="lk-dest">{`${short.replace(/^https?:\/\//, "")} · ${shortDest(link.target_url)}`}</span>
               {utm.map((v, i) => <span key={i} className="lk-utm">{v}</span>)}</div>
           </div>
-          <DetailActions locale={L} ws={slug} link={{ id: link.id, name: link.name, target_url: link.target_url, params: link.params }} hash={link.hash} short={short}
-            status={link.status} qrLogo={link.qr_logo} manage={manage} suggestions={sugg} />
+          <DetailActions locale={L} ws={slug} link={{ id: link.id, name: link.name, target_url: link.target_url, params: link.params, skip_screen: link.skip_screen }} hash={link.hash} short={short}
+            status={link.status} qrLogo={link.qr_logo} manage={manage} partner={partner} suggestions={sugg} />
         </div>
         <div className="lk-kpis">
           <div className="lk-kpi"><small>{t(L, "link.console.detail.kpi.clicks")}</small><b className="lk-num">{stats.clicks}</b><span className={stats.clicks_7d ? "up" : undefined}>{t(L, "link.console.detail.kpi.clicks7", { n: stats.clicks_7d })}</span></div>

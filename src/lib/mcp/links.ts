@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { db, must } from "../db";
 import { shortUrl } from "../base-url";
-import { clicksOf, createLink, deleteLink, getLink, LinkInputError, listLinks, updateLink, type LinkActor } from "../link-data";
+import { clicksOf, createLink, deleteLink, getLink, LinkInputError, LinkPlanError, listLinks, updateLink, type LinkActor } from "../link-data";
 import { centerLogo, qrPng, qrSvg, qrText } from "../link-qr";
 import { err, json, notFound, T, tokOf, requireKey, requireAnyKey, type Srv, type Tok } from "./guard";
 
@@ -11,11 +11,15 @@ import { err, json, notFound, T, tokOf, requireKey, requireAnyKey, type Srv, typ
 const READ = ["link.read", "link.manage"];
 const PAIRS = z.array(z.tuple([z.string(), z.string()])).max(30);
 const actor = (t: Tok): LinkActor => ({ type: "token", id: t.tokenId, via: "mcp" });
-const out = (l: { id: string; hash: string; name: string; target_url: string; params: [string, string][]; qr_logo: string; status: string; form_id: string | null; site_name: string | null; created_at: string; updated_at: string }) => ({
-  id: l.id, short_url: shortUrl(l.hash), name: l.name, target_url: l.target_url, params: l.params, qr_logo: l.qr_logo, status: l.status,
+const out = (l: { id: string; hash: string; name: string; target_url: string; params: [string, string][]; qr_logo: string; status: string; skip_screen: boolean; form_id: string | null; site_name: string | null; created_at: string; updated_at: string }) => ({
+  id: l.id, short_url: shortUrl(l.hash), name: l.name, target_url: l.target_url, params: l.params, qr_logo: l.qr_logo, status: l.status, skip_screen: l.skip_screen,
   from_form: l.form_id, site_name: l.site_name, created_at: l.created_at, updated_at: l.updated_at,
 });
-const inputErr = (e: unknown) => (e instanceof LinkInputError ? err(JSON.stringify({ error: `invalid_${e.code}`, rows: e.errors })) : null);
+// 이동 화면 끄기는 콘솔처럼 Partner 만 된다. 기계가 읽을 코드와 사람 문구를 같이 돌려준다
+const inputErr = (e: unknown) =>
+  e instanceof LinkInputError ? err(JSON.stringify({ error: `invalid_${e.code}`, rows: e.errors }))
+  : e instanceof LinkPlanError ? err(JSON.stringify({ error: "skip_screen_partner_only", message: T("mcp.error.skipScreenPartnerOnly") }))
+  : null;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export function registerLinks(server: Srv) {
@@ -30,16 +34,16 @@ export function registerLinks(server: Srv) {
     return json(rows.map((r) => ({ ...out(r), clicks: r.clicks, visitors: r.visitors, contacts: r.contacts })));
   });
 
-  reg("create_link", { name: z.string().min(1).max(200), target_url: z.string().max(2000), params: PAIRS, qr_logo: z.enum(["workspace", "none"]).optional() },
-    async (a: { name: string; target_url: string; params: [string, string][]; qr_logo?: "workspace" | "none" }, ctx: unknown) => {
+  reg("create_link", { name: z.string().min(1).max(200), target_url: z.string().max(2000), params: PAIRS, qr_logo: z.enum(["workspace", "none"]).optional(), skip_screen: z.boolean().optional() },
+    async (a: { name: string; target_url: string; params: [string, string][]; qr_logo?: "workspace" | "none"; skip_screen?: boolean }, ctx: unknown) => {
       const t = tokOf(ctx);
       const no = requireKey(t, "link.manage");
       if (no) return no;
       try { return json(out(await createLink(t.workspaceId, actor(t), a))); } catch (e) { const r = inputErr(e); if (r) return r; throw e; }
     });
 
-  reg("update_link", { link_id: z.string().uuid(), name: z.string().min(1).max(200).optional(), target_url: z.string().max(2000).optional(), params: PAIRS.optional(), qr_logo: z.enum(["workspace", "none"]).optional(), status: z.enum(["active", "paused"]).optional() },
-    async (a: { link_id: string; name?: string; target_url?: string; params?: [string, string][]; qr_logo?: "workspace" | "none"; status?: "active" | "paused" }, ctx: unknown) => {
+  reg("update_link", { link_id: z.string().uuid(), name: z.string().min(1).max(200).optional(), target_url: z.string().max(2000).optional(), params: PAIRS.optional(), qr_logo: z.enum(["workspace", "none"]).optional(), status: z.enum(["active", "paused"]).optional(), skip_screen: z.boolean().optional() },
+    async (a: { link_id: string; name?: string; target_url?: string; params?: [string, string][]; qr_logo?: "workspace" | "none"; status?: "active" | "paused"; skip_screen?: boolean }, ctx: unknown) => {
       const t = tokOf(ctx);
       const no = requireKey(t, "link.manage");
       if (no) return no;
