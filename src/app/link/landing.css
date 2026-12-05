@@ -340,7 +340,7 @@
 .ll .perf .lg span::before{content:"";width:10px;height:10px;border-radius:3px;background:#A8D4F0}
 .ll .perf .lg span+span::before{background:#0A7BC4}
 .ll .site.qrs{background:var(--c-sky)}
-.ll .tile .hshot{position:absolute;border-radius:16px;background:#fff;box-shadow:0 24px 48px -24px rgba(20,30,80,.5)}
+.ll .tile .hshot{height:auto;position:absolute;border-radius:16px;background:#fff;box-shadow:0 24px 48px -24px rgba(20,30,80,.5)}
 .ll .pic .shot{position:absolute;left:32px;top:50%;transform:translateY(-50%);width:calc(100% - 64px);border-radius:14px;background:#fff;box-shadow:0 18px 40px -20px rgba(20,30,80,.45)}
 .ll .qrcard{position:absolute;display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:18px;background:#fff;box-shadow:var(--sh-shot);font-size:14px}
 .ll .qrcard .qh{display:flex;align-items:center;gap:8px}

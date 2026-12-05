@@ -24,14 +24,14 @@ export const LINK_LANDING_HTML = `
   <svg class="bow" viewBox="-52 -40 104 96" aria-hidden="true"><path d="M0 0 C-10 -22 -46 -26 -44 -4 C-42 14 -16 10 0 0"></path><path d="M0 0 C10 -22 46 -26 44 -4 C42 14 16 10 0 0"></path><path d="M-2 2 C-8 18 -18 34 -28 48"></path><path d="M2 2 C8 18 18 34 28 48"></path><circle cx="0" cy="0" r="6"></circle></svg>
   <section class="hero" aria-labelledby="hero-t">
     <div class="deco" aria-hidden="true">
-      <span class="stk" style="--bg:var(--c-sky);--r:-6deg;left:132px;top:104px;width:112px"><img src="/avatars/seal.webp" alt=""></span>
-      <div class="pair me" style="left:56px;top:372px"><p class="bub me"><span class="who">김서연 · 오후 1:40</span>명함 QR 찍고 들어왔어요</p><span class="stk" style="--bg:var(--c-orange);--r:6deg;"><img src="/avatars/fox.webp" alt=""></span></div>
-      <span class="stk" style="--bg:var(--c-yellow);--r:6deg;right:150px;top:96px;width:96px"><img src="/avatars/panda.webp" alt=""></span>
-      <div class="pair team" style="right:56px;top:372px"><span class="stk" style="--bg:var(--c-sky);--r:-4deg;"><img src="/avatars/otter.webp" alt=""></span><p class="bub team"><span class="who">이지원 · 오후 2:14</span>박람회에서 뵌 분이시죠? 견적 바로 보내 드릴게요.</p></div>
+      <span class="stk" style="--bg:var(--c-sky);--r:-6deg;left:132px;top:104px;width:112px"><img src="/avatars/seal.webp" alt="" width="256" height="256"></span>
+      <div class="pair me" style="left:56px;top:372px"><p class="bub me"><span class="who">김서연 · 오후 1:40</span>명함 QR 찍고 들어왔어요</p><span class="stk" style="--bg:var(--c-orange);--r:6deg;"><img src="/avatars/fox.webp" alt="" width="256" height="256"></span></div>
+      <span class="stk" style="--bg:var(--c-yellow);--r:6deg;right:150px;top:96px;width:96px"><img src="/avatars/panda.webp" alt="" width="256" height="256"></span>
+      <div class="pair team" style="right:56px;top:372px"><span class="stk" style="--bg:var(--c-sky);--r:-4deg;"><img src="/avatars/otter.webp" alt="" width="256" height="256"></span><p class="bub team"><span class="who">이지원 · 오후 2:14</span>박람회에서 뵌 분이시죠? 견적 바로 보내 드릴게요.</p></div>
     </div>
     <div class="wrap txt">
       <h1 id="hero-t"><span class="ln"><span class="li">링크를 누른 사람이</span></span><span class="ln"><span class="li hl">고객이 됐는지 아시나요?<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C18 2 34 9 52 5 S84 2 100 5"></path></svg><b aria-hidden="true"></b></span></span></h1>
-      <p class="lead">짧은 링크와 QR에 어디서 왔는지 담아 두세요.<br>그 방문자가 문의를 남기면 고객 기록에 링크가 같이 붙어요.</p>
+      <p class="lead">단축 URL과 QR에 어디서 왔는지 담아 두세요.<br>그 방문자가 문의를 남기면 고객 기록에 링크가 같이 붙어요.</p>
       <div class="cta">
         <a class="btn" href="/login?next=/console">무료로 시작하기</a>
         <a class="btn line" href="${EXAMPLE}">예시 링크 눌러 보기</a>
@@ -39,9 +39,9 @@ export const LINK_LANDING_HTML = `
     </div>
     <div class="wrap">
       <figure class="tile" aria-label="명함 QR 링크를 만들고, 그 링크로 들어온 김서연 님의 설문 접수가 고객 기록에 링크와 함께 쌓인 모습">
-        <img class="hshot" src="/link/new-link.webp" alt="quiry link 새 링크 창: 줄일 주소, 이름, UTM 키와 값" style="left:96px;top:56px;width:440px">
+        <img class="hshot" loading="lazy" width="1280" height="1544" src="/link/new-link.webp" alt="quiry link 새 링크 창: 줄일 주소, 이름, UTM 키와 값" style="left:96px;top:56px;width:440px">
         <svg style="position:absolute;left:532px;top:300px;width:140px;height:80px;overflow:visible" viewBox="0 0 140 80" aria-hidden="true"><path d="M0 60 C50 70 80 10 136 16" fill="none" stroke="#0A7BC4" stroke-width="4" stroke-linecap="round"></path><circle cx="136" cy="16" r="7" fill="#0A7BC4"></circle></svg>
-        <img class="hshot" src="/link/contact-activity.webp" alt="quiry.me 고객 활동: 링크로 들어옴 카드와 그 뒤의 설문 제출" style="left:668px;top:200px;width:520px">
+        <img class="hshot" loading="lazy" width="1260" height="600" src="/link/contact-activity.webp" alt="quiry.me 고객 활동: 링크로 들어옴 카드와 그 뒤의 설문 제출" style="left:668px;top:200px;width:520px">
       </figure>
     </div>
   </section>
@@ -63,7 +63,7 @@ export const LINK_LANDING_HTML = `
           </div>
           <div class="pic" style="--bg:var(--c-yellow)">
             <img class="shot" loading="lazy" src="/link/click-log.webp" alt="링크 상세의 접속 기록: 누를 때마다 시각, 들어온 곳, UTM, 기기, 지역, 이어진 quiry 고객이 한 줄씩">
-            <span class="stk" style="--bg:var(--c-sky);--r:-8deg;right:28px;bottom:24px" aria-hidden="true"><img src="/avatars/otter.webp" alt=""></span>
+            <span class="stk" style="--bg:var(--c-sky);--r:-8deg;right:28px;bottom:24px" aria-hidden="true"><img src="/avatars/otter.webp" alt="" width="256" height="256" loading="lazy"></span>
           </div>
         </div>
 
@@ -75,7 +75,7 @@ export const LINK_LANDING_HTML = `
           </div>
           <div class="pic" style="--bg:var(--c-pink)">
             <img class="shot" loading="lazy" src="/link/contact-activity.webp" alt="quiry.me 고객 활동: 설문 제출 바로 전에 링크로 들어옴 카드(링크드인 quiry 출시 글)">
-            <span class="stk" style="--bg:var(--c-orange);--r:9deg;right:36px;top:32px" aria-hidden="true"><img src="/avatars/fox.webp" alt=""></span>
+            <span class="stk" style="--bg:var(--c-orange);--r:9deg;right:36px;top:32px" aria-hidden="true"><img src="/avatars/fox.webp" alt="" width="256" height="256" loading="lazy"></span>
           </div>
         </div>
 
@@ -87,18 +87,18 @@ export const LINK_LANDING_HTML = `
           </div>
           <div class="pic" style="--bg:var(--c-sky)">
             <img class="shot" loading="lazy" src="/link/link-list.webp" alt="링크 목록: 링크마다 클릭, 방문자, 이어진 고객 수">
-            <span class="stk" style="--bg:var(--c-blue);--r:-6deg;right:20px;bottom:20px" aria-hidden="true"><img src="/avatars/penguin.webp" alt=""></span>
+            <span class="stk" style="--bg:var(--c-blue);--r:-6deg;right:20px;bottom:20px" aria-hidden="true"><img src="/avatars/penguin.webp" alt="" width="256" height="256" loading="lazy"></span>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="moments" id="open" aria-label="다른 단축 링크를 쓰던 때는">
-    <span class="stk" style="--bg:var(--c-yellow);--r:-10deg;right:56px;top:20px;width:104px" aria-hidden="true"><img src="/avatars/panda.webp" alt=""></span>
-    <span class="stk" style="--bg:var(--c-lime);--r:8deg;right:196px;bottom:72px;width:96px" aria-hidden="true"><img src="/avatars/deer.webp" alt=""></span>
+  <section class="moments" id="open" aria-label="다른 URL 단축 서비스를 쓰던 때는">
+    <span class="stk" style="--bg:var(--c-yellow);--r:-10deg;right:56px;top:20px;width:104px" aria-hidden="true"><img src="/avatars/panda.webp" alt="" width="256" height="256" loading="lazy"></span>
+    <span class="stk" style="--bg:var(--c-lime);--r:8deg;right:196px;bottom:72px;width:96px" aria-hidden="true"><img src="/avatars/deer.webp" alt="" width="256" height="256" loading="lazy"></span>
     <div class="wrap">
-      <span class="kick">다른 단축 링크를 쓰던 때는</span>
+      <span class="kick">다른 URL 단축 서비스를 쓰던 때는</span>
       <ul>
         <li><span class="big">클릭 수에서 끝나던 통계</span><span class="note">몇 번 눌렸는지는 알아도 누가 문의했는지는 몰랐습니다.</span></li>
         <li><span class="big">손으로 붙이던 UTM</span><span class="note">주소 뒤에 utm_source를 직접 적다가 오타가 났습니다.</span></li>
@@ -149,8 +149,8 @@ export const LINK_LANDING_HTML = `
   <section class="sec price" id="pricing" aria-labelledby="price-t">
     <div class="wrap">
       <div class="deco" aria-hidden="true">
-        <span class="stk" style="--bg:var(--c-sky);--r:-6deg;left:40px;top:-8px"><img src="/avatars/seal.webp" alt=""></span>
-        <span class="stk" style="--bg:var(--c-pink);--r:7deg;right:56px;top:40px"><img src="/avatars/rabbit.webp" alt=""></span>
+        <span class="stk" style="--bg:var(--c-sky);--r:-6deg;left:40px;top:-8px"><img src="/avatars/seal.webp" alt="" width="256" height="256" loading="lazy"></span>
+        <span class="stk" style="--bg:var(--c-pink);--r:7deg;right:56px;top:40px"><img src="/avatars/rabbit.webp" alt="" width="256" height="256" loading="lazy"></span>
       </div>
       <div class="head">
         <h2 id="price-t">무료로 링크를 만들어 보세요</h2>
@@ -158,12 +158,12 @@ export const LINK_LANDING_HTML = `
       </div>
       <div class="plans">
         <div class="plan">
-          <span class="stk" style="--bg:var(--c-sky);--r:-6deg;" aria-hidden="true"><img src="/avatars/otter.webp" alt=""></span>
+          <span class="stk" style="--bg:var(--c-sky);--r:-6deg;" aria-hidden="true"><img src="/avatars/otter.webp" alt="" width="256" height="256" loading="lazy"></span>
           <span class="nm">Free</span>
           <span class="pr">0원</span>
           <span class="for">링크 유입을 처음 재 보는 팀</span>
           <ul>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>짧은 링크와 QR (SVG, PNG)</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>단축 URL과 QR (SVG, PNG)</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>UTM 입력 도우미와 클릭 기록</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>고객 활동에 들어온 링크 남기기</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>이동 전에 quiry 화면을 잠깐 보여 줌<small>3초 뒤 원래 주소로 갑니다</small></span></li>
@@ -189,7 +189,8 @@ export const LINK_LANDING_HTML = `
     <div class="wrap grid">
       <h2 id="faq-t">도입 전에<br>자주 묻는 질문</h2>
       <div>
-        <details open=""><summary>Bitly 같은 단축 링크와 뭐가 다른가요?</summary><p>클릭 수와 지역, 기기는 비슷하게 보여 줍니다. quiry 링크는 그 방문자가 문의나 설문을 남기면 고객 기록에 어느 링크로 왔는지를 붙여 줍니다. 내 도메인을 짧은 주소로 쓰는 기능은 아직 없습니다.</p></details>
+        <details open=""><summary>Bitly 같은 URL 단축 서비스와 뭐가 다른가요?</summary><p>클릭 수와 지역, 기기는 비슷하게 보여 줍니다. quiry 링크는 그 방문자가 문의나 설문을 남기면 고객 기록에 어느 링크로 왔는지를 붙여 줍니다. 내 도메인을 짧은 주소로 쓰는 기능은 아직 없습니다.</p></details>
+        <details><summary>URL 단축은 무료인가요?</summary><p>네. Free 요금제로 단축 URL과 QR을 만들고 클릭 기록까지 봅니다. Free에서는 이동 전에 quiry 화면이 3초 보입니다.</p></details>
         <details><summary>Free에서 나오는 quiry 화면은 뭔가요?</summary><p>링크를 누르면 3초 동안 quiry 링크 화면이 보이고 원래 주소로 넘어갑니다. 이동할 곳의 도메인을 함께 보여 줘서 방문자가 안심하고 넘어가요. Partner는 이 화면 없이 바로 보냅니다.</p></details>
         <details><summary>quiry 설치 코드가 없는 사이트로도 보낼 수 있나요?</summary><p>네. 클릭 기록과 UTM은 어디로 보내든 남습니다. 고객 기록에 이어 붙이는 건 quiry 설치 코드가 있는 사이트, quiry 폼, quiry 대화 페이지로 보낼 때만 됩니다.</p></details>
         <details><summary>UTM은 어떻게 붙나요?</summary><p>링크를 만들 때 고른 출처, 매체, 캠페인이 도착 주소 뒤에 붙습니다. 자주 쓰는 값은 고르기만 하면 되고 소문자로 맞춰 줘서 GA4 보고서가 둘로 갈리지 않아요. 원래 주소에 UTM이 이미 있으면 그 값을 그대로 둡니다.</p></details>
@@ -201,11 +202,11 @@ export const LINK_LANDING_HTML = `
 
   <section class="band" aria-labelledby="band-t">
     <div class="row" aria-hidden="true">
-      <span class="stk" style="--bg:var(--c-sky);--r:-6deg;"><img src="/avatars/otter.webp" alt=""></span>
-      <span class="stk" style="--bg:var(--c-orange);--r:5deg;"><img src="/avatars/fox.webp" alt=""></span>
-      <span class="stk" style="--bg:var(--c-pink);--r:-4deg;"><img src="/avatars/rabbit.webp" alt=""></span>
-      <span class="stk" style="--bg:var(--c-yellow);--r:7deg;"><img src="/avatars/panda.webp" alt=""></span>
-      <span class="stk" style="--bg:var(--c-mint);--r:-5deg;"><img src="/avatars/seal.webp" alt=""></span>
+      <span class="stk" style="--bg:var(--c-sky);--r:-6deg;"><img src="/avatars/otter.webp" alt="" width="256" height="256" loading="lazy"></span>
+      <span class="stk" style="--bg:var(--c-orange);--r:5deg;"><img src="/avatars/fox.webp" alt="" width="256" height="256" loading="lazy"></span>
+      <span class="stk" style="--bg:var(--c-pink);--r:-4deg;"><img src="/avatars/rabbit.webp" alt="" width="256" height="256" loading="lazy"></span>
+      <span class="stk" style="--bg:var(--c-yellow);--r:7deg;"><img src="/avatars/panda.webp" alt="" width="256" height="256" loading="lazy"></span>
+      <span class="stk" style="--bg:var(--c-mint);--r:-5deg;"><img src="/avatars/seal.webp" alt="" width="256" height="256" loading="lazy"></span>
     </div>
     <h2 id="band-t">다음 캠페인 링크부터는<br>고객까지 이어 보세요</h2>
     <p>링크를 만들고 QR을 내려받아 보세요. 문의가 오면 어느 링크로 왔는지 고객 기록에서 보입니다.</p>
