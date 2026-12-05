@@ -162,7 +162,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
           <header class="head" style="padding-bottom: 20px;">
             <div style="display: flex; align-items: center; gap: 12px;">
               <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 17px; line-height: 1;">p</span>
-              <div style="display: flex; flex-direction: column; gap: 2px;"><h1>프루퍼</h1><a class="site-link" href="https://proofer.tech" target="_blank" rel="noopener noreferrer" aria-label="proofer.tech 새 창으로 열기">proofer.tech<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
+              <div style="display: flex; flex-direction: column; gap: 2px;"><h1>프루퍼</h1><a class="site-link" href="https://proofer.tech" target="_blank" rel="noopener noreferrer" aria-label="proofer.tech 새 창으로 열기">proofer.tech<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a></div>
             </div>
           </header>
           <div class="tabs" role="tablist" aria-label="사이트 설정" style="margin-bottom: 28px;">
@@ -173,8 +173,8 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
             <a class="tab" role="tab" href="SettingsWidgets.dc.html" aria-selected="false">설치</a>
           </div>
           <form class="sec first">
-            <div class="sech"><h2>알림 간격</h2><span class="inh" role="radiogroup" aria-label="알림 간격 값"><label><input type="radio" name="inh-timing" value="workspace" checked>워크스페이스와 같게</label><label><input type="radio" name="inh-timing" value="site">이 사이트만 따로</label></span></div>
-            <fieldset class="fbody" disabled>
+            <div class="sech"><h2>알림 간격</h2><span class="inh" role="radiogroup" aria-label="알림 간격 값"><label><input type="radio" name="inh-timing" value="workspace" checked="">워크스페이스와 같게</label><label><input type="radio" name="inh-timing" value="site">이 사이트만 따로</label></span></div>
+            <fieldset class="fbody" disabled="">
               <div class="grid2">
                 <label class="frow"><span class="lbl">답장 후 고객 알림 대기</span><span class="ctl"><input class="input num" type="number" value="180" style="width: 120px; text-align: right;"><span class="muted">초</span></span></label>
                 <label class="frow"><span class="lbl">고객 알림 최소 간격</span><span class="ctl"><input class="input num" type="number" value="1800" style="width: 120px; text-align: right;"><span class="muted">초</span></span></label>
@@ -182,11 +182,11 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
                 <label class="frow"><span class="lbl">멤버 알림 묶음 시간</span><span class="ctl"><input class="input num" type="number" value="60" style="width: 120px; text-align: right;"><span class="muted">초</span></span></label>
               </div>
               <div class="frow cfrow"><span class="lbl">고객에게 보내는 방법</span>
-                <span class="ctl" role="group" aria-label="고객에게 보내는 방법"><label class="check"><input type="checkbox" checked> 이메일</label><label class="check off"><input type="checkbox" disabled> 문자</label><span class="chip memo">준비 중</span></span>
+                <span class="ctl" role="group" aria-label="고객에게 보내는 방법"><label class="check"><input type="checkbox" checked=""> 이메일</label><label class="check off"><input type="checkbox" disabled=""> 문자</label><span class="chip memo">준비 중</span></span>
               </div>
               <div class="actions"><button type="button" class="btn">저장</button></div>
             </fieldset>
-            <a class="link from" href="WsNotifications.dc.html">워크스페이스 알림에서 바꾸기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+            <a class="link from" href="WsNotifications.dc.html">워크스페이스 알림에서 바꾸기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
           </form>
           <section class="sec">
             <h2>보내는 알림</h2>
@@ -194,18 +194,18 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
               <table class="tb" style="min-width: 760px;">
                 <thead><tr><th>이름</th><th>보내는 때</th><th>받는 사람</th><th>방법</th><th>사용</th><th><span class="sr">동작</span></th></tr></thead>
                 <tbody>
-                    <tr><td><span class="ctl" style="gap: 8px; flex-wrap: nowrap;"><b>멤버 이메일 알림</b><a class="chip" href="WsNotifications.dc.html">워크스페이스</a></span></td><td>새 문의, 고객 메시지</td><td>멤버</td><td>이메일</td><td><label class="sw"><input type="checkbox" role="switch" checked aria-label="멤버 이메일 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">켜짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
-                    <tr><td><span class="ctl" style="gap: 8px; flex-wrap: nowrap;"><b>멤버 브라우저 알림</b><a class="chip" href="WsNotifications.dc.html">워크스페이스</a></span></td><td>새 문의, 고객 메시지</td><td>멤버</td><td>브라우저</td><td><label class="sw"><input type="checkbox" role="switch" checked aria-label="멤버 브라우저 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">켜짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
-                    <tr><td><span class="ctl" style="gap: 8px; flex-wrap: nowrap;"><b>고객 이메일 알림</b><a class="chip" href="WsNotifications.dc.html">워크스페이스</a></span></td><td>멤버 답장</td><td>고객</td><td>이메일</td><td><label class="sw"><input type="checkbox" role="switch" checked aria-label="고객 이메일 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">켜짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
-                    <tr><td><span class="ctl" style="gap: 8px; flex-wrap: nowrap;"><b>고객 문자 알림</b><a class="chip" href="WsNotifications.dc.html">워크스페이스</a></span></td><td>멤버 답장</td><td>고객</td><td>문자 <span class="chip memo">준비 중</span></td><td><label class="sw"><input type="checkbox" role="switch" disabled aria-label="고객 문자 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">꺼짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
-                    <tr><td><span class="ctl" style="gap: 8px; flex-wrap: nowrap;"><b>Slack 문의 알림</b><span class="chip brand">이 사이트</span></span></td><td>새 문의, 고객 메시지</td><td>멤버</td><td>다른 서비스(웹훅)</td><td><label class="sw"><input type="checkbox" role="switch" checked aria-label="Slack 문의 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">켜짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"><a class="btn outline xs" href="SettingsWebhook.dc.html">편집</a><button type="button" class="btn danger xs">삭제</button></span></td></tr>
+                    <tr><td><span class="ctl" style="gap: 8px; flex-wrap: nowrap;"><b>멤버 이메일 알림</b><a class="chip" href="WsNotifications.dc.html">워크스페이스</a></span></td><td>새 문의, 고객 메시지</td><td>멤버</td><td>이메일</td><td><label class="sw"><input type="checkbox" role="switch" checked="" aria-label="멤버 이메일 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">켜짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
+                    <tr><td><span class="ctl" style="gap: 8px; flex-wrap: nowrap;"><b>멤버 브라우저 알림</b><a class="chip" href="WsNotifications.dc.html">워크스페이스</a></span></td><td>새 문의, 고객 메시지</td><td>멤버</td><td>브라우저</td><td><label class="sw"><input type="checkbox" role="switch" checked="" aria-label="멤버 브라우저 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">켜짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
+                    <tr><td><span class="ctl" style="gap: 8px; flex-wrap: nowrap;"><b>고객 이메일 알림</b><a class="chip" href="WsNotifications.dc.html">워크스페이스</a></span></td><td>멤버 답장</td><td>고객</td><td>이메일</td><td><label class="sw"><input type="checkbox" role="switch" checked="" aria-label="고객 이메일 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">켜짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
+                    <tr><td><span class="ctl" style="gap: 8px; flex-wrap: nowrap;"><b>고객 문자 알림</b><a class="chip" href="WsNotifications.dc.html">워크스페이스</a></span></td><td>멤버 답장</td><td>고객</td><td>문자 <span class="chip memo">준비 중</span></td><td><label class="sw"><input type="checkbox" role="switch" disabled="" aria-label="고객 문자 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">꺼짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"></span></td></tr>
+                    <tr><td><span class="ctl" style="gap: 8px; flex-wrap: nowrap;"><b>Slack 문의 알림</b><span class="chip brand">이 사이트</span></span></td><td>새 문의, 고객 메시지</td><td>멤버</td><td>다른 서비스(웹훅)</td><td><label class="sw"><input type="checkbox" role="switch" checked="" aria-label="Slack 문의 알림"><span class="sw-t" aria-hidden="true"></span><span class="sw-l">켜짐</span></label></td><td class="r"><span class="actions" style="justify-content: flex-end;"><a class="btn outline xs" href="SettingsWebhook.dc.html">편집</a><button type="button" class="btn danger xs">삭제</button></span></td></tr>
                 </tbody>
               </table>
             </div>
-            <div class="actions"><a class="btn outline" href="SettingsWebhook.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>웹훅 추가</a></div>
+            <div class="actions"><a class="btn outline" href="SettingsWebhook.dc.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>웹훅 추가</a></div>
           </section>
           <section class="sec">
-            <div class="sech"><h2>알림 메일</h2><span class="inh" role="radiogroup" aria-label="알림 메일 값"><label><input type="radio" name="inh-mail" value="workspace">워크스페이스와 같게</label><label><input type="radio" name="inh-mail" value="site" checked>이 사이트만 따로</label></span></div>
+            <div class="sech"><h2>알림 메일</h2><span class="inh" role="radiogroup" aria-label="알림 메일 값"><label><input type="radio" name="inh-mail" value="workspace">워크스페이스와 같게</label><label><input type="radio" name="inh-mail" value="site" checked="">이 사이트만 따로</label></span></div>
             <fieldset class="fbody">
               <label class="frow"><span class="lbl">보내는 이름</span><input class="input" value="프루퍼" maxlength="40" style="max-width: 400px;"></label>
               <label class="frow"><span class="lbl">답장 받을 주소</span><input class="input" type="email" value="hello@proofer.tech" style="max-width: 400px;"></label>
