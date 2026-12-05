@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { consoleTitle } from "@/lib/console-title";
 import { redirect } from "next/navigation";
 import { db, must } from "@/lib/db";
 import { audit, done, settingsCtx, str } from "@/lib/settings";
@@ -17,6 +18,8 @@ type Group = { id: string; name: string; description: string | null; site_scope:
 type Site = { id: string; name: string; display_name: string | null; favicon: string | null; favicon_url: string | null };
 // 사이트 권한 묶음의 area. permissions.scope 가 없는 옛 행의 대비이고, 있으면 scope 를 따른다
 const SITE_AREAS = ["conversation", "contact", "form", "site", "notification"];
+
+export const generateMetadata = consoleTitle("settings.nav.groups", true);
 
 export default async function Groups({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ g?: string; ok?: string; e?: string }> }) {
   const { ws } = await params;

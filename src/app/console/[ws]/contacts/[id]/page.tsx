@@ -2,8 +2,10 @@ import Link from "next/link";
 import { fmtPhone } from "@/lib/identity";
 import { redirect } from "next/navigation";
 import { t, tn } from "@/lib/i18n";
-import { requireAccount } from "@/lib/console-auth";
-import { contactDetail, membersOf, mergeCandidates } from "@/lib/console-data";
+import { consoleCtx, namedTitle } from "@/lib/console-title";
+import type { Metadata } from "next";
+import { cache } from "react";
+import { contactDetail as contactDetailRaw, membersOf, mergeCandidates } from "@/lib/console-data";
 import { ACT_GROUP, contactOverview, fmtDuration, type Activity, type ConvCard } from "@/lib/crm-data";
 import { filterActivity, filterCards, matchCount, parseTab, tabActive } from "@/lib/contact-filter";
 import ListFilterBar, { type Group } from "@/components/console/ListFilterBar";
@@ -30,12 +32,24 @@ const ACT_ICON: Record<Activity["kind"], React.ComponentProps<typeof Icon>["name
 const watching = (d: { panel_open: boolean; last_active_at: string | null }) => d.panel_open && !!d.last_active_at && Date.now() - Date.parse(d.last_active_at) < 45_000;
 
 // 고객 상세: 왼쪽 프로필과 고객 정보, 오른쪽 개요/문의/활동
+const contactDetail = cache(contactDetailRaw);
+
+// 제목: '고객: {고객 이름}'
+export async function generateMetadata({ params }: { params: Promise<{ ws: string; id: string }> }): Promise<Metadata> {
+  const { ws, id } = await params;
+  return namedTitle(ws, `/console/${ws}/contacts/${id}`, "console.contacts.title", async (ctx) => {
+    if (!ctx.can("contact.read")) return null;
+    const c = await contactDetail(ctx, id);
+    return c && c !== "locked" ? c.label : null;
+  });
+}
+
 export default async function ContactPage({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { ws, id } = await params;
   const spAll = await searchParams;
   const { tab: tabParam, e } = spAll;
   const tab = TABS.some(([k]) => k === tabParam) ? tabParam! : "overview";
-  const ctx = await requireAccount(ws, `/console/${ws}/contacts/${id}`);
+  const ctx = await consoleCtx(ws, `/console/${ws}/contacts/${id}`);
   const L = ctx.locale;
   const st = (s: string) => (STATUS[s] ? t(L, STATUS[s]) : s);
   if (!ctx.can("contact.read")) return <div className="q-card q-shell"><div className="q-empty-page">{t(L, "console.contacts.noPermission")}</div></div>;

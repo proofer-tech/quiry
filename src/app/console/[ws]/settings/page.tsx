@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { consoleTitle } from "@/lib/console-title";
 import { ExportButton } from "@/components/console/ExportButton";
 import { revalidatePath } from "next/cache";
 import { db, must } from "@/lib/db";
@@ -23,6 +24,8 @@ const TZS: [string, string][] = [
   ["Asia/Seoul", "seoul"], ["Asia/Tokyo", "tokyo"], ["Asia/Singapore", "singapore"], ["Asia/Ho_Chi_Minh", "hoChiMinh"],
   ["Europe/London", "london"], ["America/New_York", "newYork"], ["America/Los_Angeles", "losAngeles"], ["UTC", "utc"],
 ];
+
+export const generateMetadata = consoleTitle("settings.nav.general", true);
 
 export default async function General({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ ok?: string; e?: string }> }) {
   const { ws } = await params;

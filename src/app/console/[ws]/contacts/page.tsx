@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { consoleTitle } from "@/lib/console-title";
 import Link from "next/link";
 import { t, tn, type Locale } from "@/lib/i18n";
 import { requireAccount } from "@/lib/console-auth";
@@ -27,6 +28,8 @@ const CONTACT: [string, string][] = [["email", "console.contacts.contactFacet.ha
 const SRC: [string, string][] = [["widget", "console.common.widget"], ["channeltalk", "console.common.channelTalk"]];
 const SORT: [string, string][] = [["seen", "console.contacts.sort.seen"], ["conv", "console.contacts.sort.conv"], ["first", "console.contacts.sort.first"], ["name", "console.contacts.sort.name"]];
 const MULTI = ["site", "st", "who", "ct", "src"] as const;
+
+export const generateMetadata = consoleTitle("console.contacts.title");
 
 // 고객 목록: 왼쪽 검색과 필터, 오른쪽 결과
 export default async function Contacts({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<SP> }) {

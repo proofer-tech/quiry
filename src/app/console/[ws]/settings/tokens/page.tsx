@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { consoleTitle } from "@/lib/console-title";
 import { INTL_LOCALE, t, tn } from "@/lib/i18n";
 import { permHint, permLabel } from "@/lib/permission-hints";
 import { rand, sha } from "@/lib/oauth";
@@ -12,6 +13,8 @@ export const dynamic = "force-dynamic";
 
 type Tok = { id: string; name: string; permission_keys: string[]; last_used_at: string | null; revoked_at: string | null; created_at: string; creator: { email: string } | null };
 const BASE = baseUrl();
+
+export const generateMetadata = consoleTitle("settings.nav.tokens", true);
 
 export default async function Tokens({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ return?: string }> }) {
   const { ws } = await params;

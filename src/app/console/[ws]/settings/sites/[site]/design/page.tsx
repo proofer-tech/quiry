@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { siteSettingsTitle } from "@/lib/console-title";
 import { db, must } from "@/lib/db";
 import { requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
@@ -12,6 +13,8 @@ import { done } from "@/lib/settings";
 import ThemeEditor from "./ThemeEditor";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = siteSettingsTitle("settings.site.tab.design");
 
 // 사이트 > 디자인: 색, 런처, 미리보기. 값은 사이트(widgets.theme_override)에 저장하고, 디자인 수정 권한(site.design)이 없으면 읽기만 한다
 export default async function DesignTab({ params }: { params: Promise<{ ws: string; site: string }> }) {

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { siteSettingsTitle } from "@/lib/console-title";
 import { revalidatePath } from "next/cache";
 import { db, must } from "@/lib/db";
 import { requireAccount } from "@/lib/console-auth";
@@ -14,6 +15,8 @@ import ContactForm from "./ContactForm";
 import { parseRequired, DEFAULT_REQUIRED } from "@/lib/contact-fields";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = siteSettingsTitle("settings.site.tab.conversation");
 
 // 사이트 > 새 대화: 소개 카드와 자주 묻는 질문. 사이트 범위는 상위 layout 이 막고, 저장 권한은 사이트별로 다시 본다.
 export default async function Conversation({ params }: { params: Promise<{ ws: string; site: string }> }) {

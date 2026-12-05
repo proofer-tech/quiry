@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { consoleTitle } from "@/lib/console-title";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { db } from "@/lib/db";
@@ -12,6 +13,8 @@ export const dynamic = "force-dynamic";
 function origins(raw: string) {
   return [...new Set(raw.split(/[\s,]+/).map((s) => s.trim().replace(/\/+$/, "")).filter((s) => /^https?:\/\/[a-z0-9.*-]+(:\d+)?$/i.test(s)))].slice(0, 30);
 }
+
+export const generateMetadata = consoleTitle("settings.nav.addSite", true);
 
 // 사이트 추가. 주소 키와 이름과 허용 도메인으로 만들고 만든 사이트의 기본 탭으로 간다
 export default async function NewSite({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ e?: string }> }) {

@@ -1,4 +1,5 @@
 import { settingsCtx } from "@/lib/settings";
+import { consoleTitle } from "@/lib/console-title";
 import { t } from "@/lib/i18n";
 import { saveProfile, uploadAvatar, withdraw } from "./actions";
 import { db, must } from "@/lib/db";
@@ -6,6 +7,8 @@ import ConfirmDialog from "@/components/console/ConfirmDialog";
 import ProfileForm from "./ProfileForm";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = consoleTitle("settings.nav.profile", true);
 
 // 내 정보: 모든 멤버가 자기 것을 본다(권한 키 없음)
 export default async function ProfilePage({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ e?: string }> }) {

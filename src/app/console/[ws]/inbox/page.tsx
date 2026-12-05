@@ -4,6 +4,8 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { firstConcreteOrigin, refreshFavicon } from "@/lib/favicon";
 import { requireAccount } from "@/lib/console-auth";
+import { consoleCtx, namedTitle } from "@/lib/console-title";
+import type { Metadata } from "next";
 import { t, tn } from "@/lib/i18n";
 import {
   canReadAll, canReadAny, conversationDetail, counts, listConversations, lockedCount, membersOf, widgetsOf, type Filter, type Status,
@@ -31,11 +33,21 @@ const STATUSES: [Status, string][] = [["open", "console.common.status.open"], ["
 
 type SP = { lock?: string; f?: string; s?: string; w?: string; c?: string; q?: string; panel?: string; to?: string; in?: string; r?: string; a?: string; dk?: string; dp?: string; df?: string; dt?: string; un?: string; at?: string; ai?: string; nt?: string; im?: string };
 
+// 제목: '받은 문의', 대화를 열면 '받은 문의: {고객 이름}'(대화 조회는 화면과 같은 캐시를 쓴다)
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<SP> }): Promise<Metadata> {
+  const [{ ws }, sp] = await Promise.all([params, searchParams]);
+  return namedTitle(ws, `/console/${ws}/inbox`, "console.inbox.title", async (ctx) => {
+    if (!sp.c) return null;
+    const d = await detailC(ctx, sp.c);
+    return d && d !== "locked" ? d.contact?.label : null;
+  });
+}
+
 // 받은 문의함: 필터 열 / 목록 / 대화 / 고객 패널(채널톡 데스크 배치)
 export default async function Inbox({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<SP> }) {
   const { ws } = await params;
   const sp = await searchParams;
-  const ctx = await requireAccount(ws, `/console/${ws}/inbox`);
+  const ctx = await consoleCtx(ws, `/console/${ws}/inbox`);
   // 알림 메일 링크는 받는 계정 id(to)를 달고 온다: 다른 계정이면 목록과 대화를 렌더하지 않는다
   if (sp.to && sp.to !== ctx.account.id) {
     const next = `${`/console/${ws}/inbox`}?${new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : []))).toString()}`;

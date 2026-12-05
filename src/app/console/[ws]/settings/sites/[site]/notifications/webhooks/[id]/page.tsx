@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { siteSettingsTitle } from "@/lib/console-title";
 import { db, must } from "@/lib/db";
 import { requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
@@ -7,6 +8,8 @@ import { recentDeliveries } from "@/lib/notify/webhook-admin";
 import WebhookForm, { NEW_STATE, type DeliveryItem, type WebhookState } from "../../../../../notifications/webhooks/WebhookForm";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = siteSettingsTitle("settings.site.tab.notifications");
 
 export default async function EditWebhook({ params }: { params: Promise<{ ws: string; site: string; id: string }> }) {
   const { ws, site, id } = await params;

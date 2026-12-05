@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { siteSettingsTitle } from "@/lib/console-title";
 import { notFound } from "next/navigation";
 import { db, must } from "@/lib/db";
 import { requireAccount } from "@/lib/console-auth";
@@ -21,6 +22,8 @@ const SEEDED = new Map(["notify.adapterName.customerEmail", "notify.adapterName.
 const adapterName = (L: Locale, name: string) => { const k = SEEDED.get(name); return k ? t(L, k) : name; };
 
 type Adapter = { id: string; name: string; kind: string; audience: string; enabled: boolean; widget_id: string | null };
+
+export const generateMetadata = siteSettingsTitle("settings.site.tab.notifications");
 
 // 사이트 > 알림: 시간 기본값, 고객에게 보내는 방법, 보내는 알림 표, 알림 메일. 알림 권한이 없으면 읽기만 한다.
 export default async function SiteNotifications({ params, searchParams }: { params: Promise<{ ws: string; site: string }>; searchParams: Promise<{ lock?: string }> }) {

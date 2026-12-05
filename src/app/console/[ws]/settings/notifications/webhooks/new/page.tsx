@@ -1,10 +1,13 @@
 import { notFound, redirect } from "next/navigation";
+import { consoleTitle } from "@/lib/console-title";
 import { webhookAddBlocked } from "@/lib/notify/webhook-admin";
 import { requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
 import WebhookForm, { NEW_STATE } from "../WebhookForm";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = consoleTitle("settings.nav.notifications", true);
 
 // 모든 사이트에 보내는 웹훅(widget_id 없음) 추가
 export default async function NewWebhook({ params }: { params: Promise<{ ws: string }> }) {

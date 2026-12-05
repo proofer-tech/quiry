@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { siteSettingsTitle } from "@/lib/console-title";
 import { webhookAddBlocked } from "@/lib/notify/webhook-admin";
 import { requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
@@ -6,6 +7,8 @@ import { visibleSites } from "@/lib/settings/sites";
 import WebhookForm, { NEW_STATE } from "../../../../../notifications/webhooks/WebhookForm";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = siteSettingsTitle("settings.site.tab.notifications");
 
 export default async function NewWebhook({ params }: { params: Promise<{ ws: string; site: string }> }) {
   const { ws, site } = await params;
