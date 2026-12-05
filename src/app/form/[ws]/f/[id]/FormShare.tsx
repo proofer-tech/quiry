@@ -4,6 +4,8 @@ import QRCode from "qrcode";
 import { consoleApi } from "@/components/console/api";
 import AvatarStack, { type AvatarStackItem } from "@/components/AvatarStack";
 import { t, type Locale } from "@/lib/i18n";
+import ShortLink from "@/components/link/ShortLink";
+import type { FormShortLink } from "@/lib/form-short-link";
 
 export type Install = { href: string | null; domain: string; core: string | null; form: string | null };
 export type Access = "anyone" | "verified" | "members" | "private";
@@ -36,16 +38,20 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
   const [svg, setSvg] = useState("");
   const dlg = useRef<HTMLElement>(null);
   const accRef = useRef<HTMLDivElement>(null);
-  const url = `https://form.quiry.me/f/${formId}`;
+  // 링크 복사와 QR 은 quiry link 짧은 주소(창을 열 때 받아 온다). 받기 전이나 실패하면 단독 주소 그대로
+  const [sl, setSl] = useState<FormShortLink | null>(null);
+  useEffect(() => { consoleApi<{ link: FormShortLink | null }>(ws, "form-short-link", { form_id: formId }).then((r) => setSl(r.link)).catch(() => setSl(null)); }, [ws, formId]);
+  const url = sl?.short ?? `https://form.quiry.me/f/${formId}`;
+  const qrUrl = sl?.qr ?? url;
   const emb = mode === "embed";
   const code = emb
     ? `<div id="survey"></div>\nQuiry.form.open("${formId}", { mode: "embed", target: "#survey", values: { email: user.email } });`
     : `Quiry.form.open("${formId}", { mode: "${mode}", values: { email: user.email } });`;
   const tag = `<button data-quiry-form="${formId}">`;
   useEffect(() => { dlg.current?.focus(); }, []);
-  useEffect(() => { QRCode.toString(url, { type: "svg", margin: 0, color: { dark: "#0B1020", light: "#FFFFFF" } }).then(setSvg); }, [url]);
+  useEffect(() => { QRCode.toString(qrUrl, { type: "svg", margin: 0, color: { dark: "#0B1020", light: "#FFFFFF" } }).then(setSvg); }, [qrUrl]);
   const save = async (kind: "png" | "svg") => {
-    const href = kind === "png" ? await QRCode.toDataURL(url, { width: 1024, margin: 4 }) : URL.createObjectURL(new Blob([await QRCode.toString(url, { type: "svg", margin: 4 })], { type: "image/svg+xml" }));
+    const href = kind === "png" ? await QRCode.toDataURL(qrUrl, { width: 1024, margin: 4 }) : URL.createObjectURL(new Blob([await QRCode.toString(qrUrl, { type: "svg", margin: 4 })], { type: "image/svg+xml" }));
     const a = document.createElement("a"); a.href = href; a.download = `quiry-form-${formId}.${kind}`; a.click();
     if (kind === "svg") URL.revokeObjectURL(href);
   };
@@ -123,13 +129,14 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
           <span className="qsh-muted">{emb ? T("form.share.embedNote", { id: formId }) : T("form.share.embedHelp")}</span>
           {!emb && <><code className="qsh-code">{tag}</code><span className="qsh-muted">{T("form.share.tagHelp")}</span></>}
         </div>
+        {sl && <div className="qsh-blk"><h3>{T("link.share.title")}</h3><ShortLink short={sl.short} name={sl.name} clicks={sl.clicks} href={sl.href} locale={locale} /></div>}
         <footer className="qsh-df">
           <button type="button" className="qsh-btn outline" onClick={() => copy(url)}><Ic n="link" />{T("form.share.copyLink")}</button>
           <span className="qsh-qrw">
             {qr && (
               <div className="qsh-qrpop" role="dialog" aria-label={T("form.share.qr")}>
                 <div className="qsh-qrbox" role="img" aria-label={url} dangerouslySetInnerHTML={{ __html: svg }} />
-                <span className="qsh-mono">form.quiry.me/f/{formId}</span>
+                <span className="qsh-mono">{url.replace(/^https?:\/\//, "")}</span>
                 <div className="qsh-row">
                   <button type="button" className="qsh-btn outline xs" onClick={() => save("png")}><Ic n="dl" />{T("form.share.qrPng")}</button>
                   <button type="button" className="qsh-btn outline xs" onClick={() => save("svg")}><Ic n="dl" />{T("form.share.qrSvg")}</button>

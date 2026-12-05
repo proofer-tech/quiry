@@ -1,0 +1,28 @@
+/* quiry 링크 연동 컴포넌트. 시안 CmpLinkCard(.clk), CmpShortLink(.csl). 색은 --q-link 토큰에서 */
+.qlk-card { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; max-width: 560px; margin-top: 6px; padding: 12px 14px; border: var(--q-line-w) solid color-mix(in srgb, var(--q-link) 26%, var(--q-surface)); border-radius: var(--q-radius-card); background: color-mix(in srgb, var(--q-link-soft) 45%, var(--q-surface)); font-size: var(--q-fs-help); line-height: 1.5; color: var(--q-ink); }
+.qlk-card * { box-sizing: border-box; }
+.qlk-card-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.qlk-card-h b { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qlk-card-h a { color: var(--q-link); font-size: 12.5px; text-decoration: none; white-space: nowrap; }
+.qlk-card-h a:hover { color: var(--q-link-hover); text-decoration: underline; }
+.qlk-card-h .gone { font-size: 12.5px; color: var(--q-ink-sub); white-space: nowrap; }
+.qlk-card dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+.qlk-card dl div { display: flex; gap: 8px; font-size: 12.5px; min-width: 0; }
+.qlk-card dt { color: var(--q-ink-sub); flex: none; }
+.qlk-card dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qlk-card code { display: inline-flex; align-items: center; height: 18px; padding: 0 5px; border-radius: var(--q-radius-chip); background: var(--q-surface); color: var(--q-ink-sub); font-size: 11px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.qlk-card.gone { background: var(--q-surface-soft); border-color: var(--q-line); }
+.qlk-card.gone .qlk-card-h b { color: var(--q-ink-sub); }
+@media (max-width: 560px) { .qlk-card dl { grid-template-columns: minmax(0, 1fr); } }
+
+.qlk-short { box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: var(--q-line-w) solid color-mix(in srgb, var(--q-link) 26%, var(--q-surface)); border-radius: var(--q-radius-card); background: color-mix(in srgb, var(--q-link-soft) 45%, var(--q-surface)); font-size: var(--q-fs-ui); line-height: 1.5; color: var(--q-ink); }
+.qlk-short-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--q-radius-item); background: var(--q-link-soft); color: var(--q-link-hover); flex: none; }
+.qlk-short-ic svg { width: 16px; height: 16px; }
+.qlk-short-t { flex: 1; min-width: 0; font-size: var(--q-fs-ui); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qlk-short a { font-size: 12.5px; color: var(--q-link); white-space: nowrap; text-decoration: none; }
+.qlk-short a:hover { color: var(--q-link-hover); text-decoration: underline; }
+
+/* 고객 활동: 링크 점(하늘), 첫 방문 줄의 링크 이름 */
+.q-ev.link .dot { background: var(--q-link-soft); color: var(--q-link); }
+.q-ev > div { min-width: 0; }
+.qlk-name { color: var(--q-link); }
