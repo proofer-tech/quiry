@@ -11,6 +11,10 @@
   --q-form: #0E7581;
   --q-form-hover: #0B5860;
   --q-form-soft: #E8F6F7;
+  /* quiry 링크 서비스 색(하늘, 흰 글씨 대비 4.5:1). 시안 메모 n-link 2026-12-05 */
+  --q-link: #0A7BC4;
+  --q-link-hover: #075E96;
+  --q-link-soft: #E6F4FC;
 
   --q-fs-meta: 12px;      /* 시간, 탭 라벨, 섹션 머리 */
   --q-fs-help: 13.5px;    /* 보조 문장, 도움말, 패널 라벨 */

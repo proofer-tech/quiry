@@ -40,8 +40,16 @@ const config: NextConfig = {
       { source: `/:ws(${skip})/:site`, destination: "/form/:ws/:site" },
       { source: `/:ws(${skip})`, destination: "/form/:ws" },
     ].map((r) => ({ ...r, has }));
+    // link.quiry.me(로컬은 link.localhost): 랜딩과 콘솔은 /link 아래로 다시 쓴다. 짧은 주소(/<hash>)는 proxy.ts 가 클릭을 기록하고 이동시킨다.
+    const linkHas = [{ type: "host" as const, value: "link\\.(quiry\\.me|localhost)" }];
+    const lskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|link)(?:/|$))[^/.]+";
+    const link = [
+      { source: "/", destination: "/link" },
+      { source: `/:ws(${lskip})/links`, destination: "/link/:ws/links" },
+      { source: `/:ws(${lskip})/links/:id`, destination: "/link/:ws/links/:id" },
+    ].map((r) => ({ ...r, has: linkHas }));
     return {
-      beforeFiles: form,
+      beforeFiles: [...form, ...link],
       afterFiles: [{ source: "/docs/:slug.md", destination: "/manual-md/ko/:slug" }, { source: "/en/docs/:slug.md", destination: "/manual-md/en/:slug" }],
       fallback: [],
     };
@@ -63,6 +71,12 @@ const config: NextConfig = {
       },
       {
         source: "/console/:path*",
+        headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "X-Robots-Tag", value: "noindex" }],
+      },
+      // link.quiry.me 콘솔(/<ws>/links...)
+      {
+        source: "/:ws/links/:path*",
+        has: [{ type: "host" as const, value: "link\\.(quiry\\.me|localhost)" }],
         headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "X-Robots-Tag", value: "noindex" }],
       },
     ];

@@ -1,5 +1,34 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { waitUntil } from "@vercel/functions";
 import { loadWidget } from "@/lib/widget";
+import { recordClick } from "@/lib/link-click";
+
+const LINK_HOST = /^link\.(quiry\.me|localhost)(:\d+)?$/i;
+const HASH = /^\/([A-Za-z0-9]{6,12})$/;
+// 짧은 주소와 겹치면 안 되는 한 단어 경로(로그인, 정적 파일 등)
+const RESERVED = new Set(["login", "console", "brands", "landing", "avatars", "favicon", "robots", "sitemap"]);
+
+// link.quiry.me/<hash>: 클릭을 기록하고 이동시킨다(시안 LinkFlow). Partner 는 화면 없이 302 이고 기록은 응답 뒤(waitUntil)에 쓴다.
+// Free 는 3초 이동 화면(/link/go/<hash>)으로, 없거나 멈추거나 지운 링크는 404 화면(/link/gone)으로 다시 쓴다.
+async function shortLink(req: NextRequest, hash: string) {
+  const host = (req.headers.get("host") ?? "").split(":")[0].toLowerCase();
+  const r = await recordClick(hash, req.headers, req.nextUrl.searchParams, host, (p) => waitUntil(p));
+  const h = new Headers(req.headers);
+  h.set("x-link-hash", hash);
+  if (r.kind === "gone") return NextResponse.rewrite(new URL("/link/gone", req.url), { request: { headers: h } });
+  if (r.partner) {
+    const res = NextResponse.redirect(r.url, 302);
+    res.headers.set("Cache-Control", "no-store");
+    res.headers.set("Referrer-Policy", "no-referrer-when-downgrade");
+    return res;
+  }
+  const to = new URL(`/link/go/${hash}`, req.url);
+  if (r.clickId) to.searchParams.set("c", r.clickId);
+  for (const [k, v] of req.nextUrl.searchParams) if (k !== "c") to.searchParams.append(k, v);
+  const res = NextResponse.rewrite(to, { request: { headers: h } });
+  res.headers.set("Cache-Control", "no-store");
+  return res;
+}
 
 // 깨진 퍼센트 인코딩(%E0%A4%A 등)이 동적 세그먼트에 들어가면 Next 가 기본 400 화면을 낸다.
 // 디코딩이 실패하는 주소는 없는 주소로 다시 써서 시안 404 화면(not-found.tsx)을 보인다.
@@ -9,6 +38,8 @@ export async function proxy(req: NextRequest) {
   } catch {
     return NextResponse.rewrite(new URL("/_404-bad-encoding", req.url));
   }
+  const hm = req.nextUrl.pathname.match(HASH);
+  if (hm && !RESERVED.has(hm[1]) && LINK_HOST.test(req.headers.get("host") ?? "")) return shortLink(req, hm[1]);
   // /en 아래는 html lang 을 en 으로 내기 위해 루트 레이아웃에 알린다
   const h = new Headers(req.headers);
   if (req.nextUrl.pathname === "/en" || req.nextUrl.pathname.startsWith("/en/")) h.set("x-path-locale", "en");
@@ -29,4 +60,5 @@ export async function proxy(req: NextRequest) {
 }
 
 // ponytail: 동적 세그먼트가 있는 접두어만 검사한다. 새 동적 경로가 생기면 여기에 더한다
-export const config = { matcher: ["/c/:path*", "/w/:path*", "/console/:path*", "/en", "/en/:path*"] };
+// 한 단어 경로(/:hash)는 link.quiry.me 짧은 주소 때문에 넣는다. 다른 호스트에서는 아무것도 하지 않고 지나간다
+export const config = { matcher: ["/c/:path*", "/w/:path*", "/console/:path*", "/en", "/en/:path*", "/:hash([A-Za-z0-9]{6,12})"] };
