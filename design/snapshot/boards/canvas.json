@@ -484,6 +484,15 @@
       "x": 3040,
       "y": 5044
     },
+    "ConsoleInboxLinkIntro.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "page-1",
+      "title": "quiry 링크 첫 안내 (quiry.me 콘솔, 계정마다 한 번, 레일 'quiry 링크로 가기'를 가리킴)",
+      "w": 1440,
+      "x": 9120,
+      "y": 6024
+    },
     "ConsoleInboxLocked.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -691,6 +700,15 @@
       "title": "받은 문의 첫 안내 (form.quiry.me 콘솔, 계정마다 한 번, 레일 'quiry 받은 문의'를 가리킴)",
       "w": 1440,
       "x": 6080,
+      "y": 0
+    },
+    "FormListLinkIntro.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "form",
+      "title": "quiry 링크 첫 안내 (form.quiry.me 콘솔, 계정마다 한 번, 레일 'quiry 링크로 가기'를 가리킴)",
+      "w": 1440,
+      "x": 12160,
       "y": 0
     },
     "FormListMany.dc.html": {
@@ -1874,7 +1892,8 @@
     "tl2",
     "tl3",
     "tl4",
-    "n-link"
+    "n-link",
+    "n-intro"
   ],
   "notes": {
     "n-ai-reply": {
@@ -2009,6 +2028,14 @@
       "w": 600,
       "x": 20860,
       "y": 5044
+    },
+    "n-intro": {
+      "page": "page-1",
+      "size": 24,
+      "text": "새 서비스 첫 안내 (인터페이스, 2026-12-06)\n- 서비스를 하나 더할 때마다 레일 바로가기와 첫 안내 말풍선을 따로 만들지 않는다. 서비스 목록 한 곳(이름, 레일 아이콘, 서비스 색, 주소, 볼 권한, 안내 제목·본문·버튼 문구, 출시일)에 한 줄을 더하면 quiry.me 콘솔과 form.quiry.me 콘솔(앞으로 link.quiry.me 콘솔도) 레일에 바로가기와 첫 안내가 같이 생긴다.\n- 안내 종류 이름은 '<서비스>_<보이는 콘솔>' (form_inbox, form_shortcut 은 그대로 두고 link_inbox, link_form 을 더한다). 이미 본 기록은 지금처럼 계정마다 서버에 남긴다.\n- 한 번에 하나만 띄운다. 아직 안 본 안내가 여럿이면 출시일 순으로 한 화면 방문에 하나. 닫거나 버튼을 누르면 다음 안내는 다음 방문에.\n- 계정 생성 당일 첫 방문, 767 이하, 다른 창이 떠 있을 때는 띄우지 않는 규칙도 목록의 모든 안내에 같이 적용한다.\n- 말풍선 모양은 하나: 레일 아이콘 테두리, 서비스 색 타일 아이콘, 제목, 두 줄 본문, '알겠어요'와 '<서비스> 둘러보기'. 본문 끝은 '왼쪽 아래 <색> 아이콘으로 오가요.'\n- 레일 순서는 목록 순서(폼, 링크). form.quiry.me 레일에도 링크 바로가기가 들어가 받은 문의 바로가기가 한 칸 올라간다.",
+      "w": 560,
+      "x": 10640,
+      "y": 6024
     },
     "n-kit": {
       "fill": "gray",
@@ -2563,7 +2590,9 @@
     "CmpShortLink.dc.html",
     "LinkUtmFields.dc.html",
     "LinkCreateRaw.dc.html",
-    "LinkCreateQuery.dc.html"
+    "LinkCreateQuery.dc.html",
+    "ConsoleInboxLinkIntro.dc.html",
+    "FormListLinkIntro.dc.html"
   ],
   "pages": [
     {
