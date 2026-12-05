@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { db, must, rpc } from "./db";
 import { fetchSiteMeta, toMailPng } from "./favicon";
 import { shortUrl } from "./base-url";
+import { skipScreenDenied } from "./brand";
 import { normTarget, normValue, validate, withRequired, isUtm, type Pair, type PairError } from "./link-utm";
 
 // quiry link 링크 데이터. 콘솔(link.quiry.me), MCP, quiry.me 연동(고객 활동 카드, 설문 공유 짧은 링크)이 같은 함수를 쓴다.
@@ -11,10 +12,10 @@ import { normTarget, normValue, validate, withRequired, isUtm, type Pair, type P
 export type LinkActor = { type: "operator"; id: string } | { type: "token"; id: string; via?: string } | { type: "system" };
 export type LinkRow = {
   id: string; workspace_id: string; hash: string; name: string; target_url: string; params: Pair[]; qr_logo: "workspace" | "none";
-  status: "active" | "paused"; form_id: string | null; site_name: string | null; favicon: string | null; meta_fetched_at: string | null;
+  status: "active" | "paused"; skip_screen: boolean; form_id: string | null; site_name: string | null; favicon: string | null; meta_fetched_at: string | null;
   created_by: string | null; created_at: string; updated_at: string; deleted_at: string | null;
 };
-export const LINK_COLS = "id,workspace_id,hash,name,target_url,params,qr_logo,status,form_id,site_name,favicon,meta_fetched_at,created_by,created_at,updated_at,deleted_at";
+export const LINK_COLS = "id,workspace_id,hash,name,target_url,params,qr_logo,status,skip_screen,form_id,site_name,favicon,meta_fetched_at,created_by,created_at,updated_at,deleted_at";
 
 const B62 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 export function randomId(n: number): string {
@@ -28,6 +29,15 @@ export const newClickId = () => randomId(12);
 
 export class LinkInputError extends Error {
   constructor(public code: "target" | "name" | "params", public errors: PairError[] = []) { super(`link_input_${code}`); }
+}
+// 이동 화면 끄기(skip_screen)는 Partner 만 된다. 콘솔과 MCP 가 같은 뜻으로 멈춘다
+export class LinkPlanError extends Error {
+  constructor() { super("skip_screen_partner_only"); }
+}
+async function assertSkipScreen(wsId: string, skip: boolean | undefined) {
+  if (skip !== true) return;
+  const ws = must(await db().from("workspaces").select("plan").eq("id", wsId).maybeSingle()) as { plan: string } | null;
+  if (skipScreenDenied(ws, skip)) throw new LinkPlanError();
 }
 
 // 입력 정리와 검사. 줄일 주소의 ? 뒤 키·값은 params 로 옮긴다(링크 값이 이긴다)
@@ -66,13 +76,14 @@ export async function linkByHash(hash: string) {
   return must(await db().from("links").select(LINK_COLS).eq("hash", hash).maybeSingle()) as LinkRow | null;
 }
 
-export async function createLink(wsId: string, actor: LinkActor, input: { name: string; target_url: string; params: Pair[]; qr_logo?: "workspace" | "none"; form_id?: string | null }) {
+export async function createLink(wsId: string, actor: LinkActor, input: { name: string; target_url: string; params: Pair[]; qr_logo?: "workspace" | "none"; form_id?: string | null; skip_screen?: boolean }) {
   const c = cleanInput(input);
+  await assertSkipScreen(wsId, input.skip_screen);
   for (let i = 0; i < 5; i++) {
     const hash = newHash();
     const r = await db().rpc("cmd_link_create", {
       p_ws: wsId, p_actor: actor, p_hash: hash, p_name: c.name, p_target: c.target_url, p_params: c.params,
-      p_qr_logo: input.qr_logo ?? "workspace", p_form: input.form_id ?? null,
+      p_qr_logo: input.qr_logo ?? "workspace", p_form: input.form_id ?? null, p_skip_screen: input.skip_screen === true,
     });
     if (r.error?.code === "23505" && /hash/.test(r.error.message)) continue; // 해시가 겹쳤다
     const id = must(r) as unknown as string;
@@ -83,11 +94,13 @@ export async function createLink(wsId: string, actor: LinkActor, input: { name: 
   throw new Error("link_hash_exhausted");
 }
 
-export async function updateLink(wsId: string, actor: LinkActor, id: string, patch: { name?: string; target_url?: string; params?: Pair[]; qr_logo?: "workspace" | "none"; status?: "active" | "paused" }) {
+export async function updateLink(wsId: string, actor: LinkActor, id: string, patch: { name?: string; target_url?: string; params?: Pair[]; qr_logo?: "workspace" | "none"; status?: "active" | "paused"; skip_screen?: boolean }) {
   const c = cleanInput(patch, true);
+  await assertSkipScreen(wsId, patch.skip_screen);
   const p: Record<string, unknown> = { ...c };
   if (patch.qr_logo) p.qr_logo = patch.qr_logo === "none" ? "none" : "workspace";
   if (patch.status) p.status = patch.status === "paused" ? "paused" : "active";
+  if (typeof patch.skip_screen === "boolean") p.skip_screen = patch.skip_screen;
   await rpc("cmd_link_update", { p_ws: wsId, p_actor: actor, p_link: id, p_patch: p });
   forgetLink(id);
   const link = await getLink(wsId, id);
