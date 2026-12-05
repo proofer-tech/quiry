@@ -15,10 +15,16 @@ async function shortLink(req: NextRequest, hash: string) {
   const r = await recordClick(hash, req.headers, req.nextUrl.searchParams, host, (p) => waitUntil(p));
   const h = new Headers(req.headers);
   h.set("x-link-hash", hash);
-  if (r.kind === "gone") return NextResponse.rewrite(new URL("/link/gone", req.url), { request: { headers: h } });
+  // 짧은 주소 응답은 모두 색인에서 뺀다(robots.txt 로는 막지 않는다: 막으면 크롤러가 noindex 를 못 읽는다)
+  if (r.kind === "gone") {
+    const g = NextResponse.rewrite(new URL("/link/gone", req.url), { request: { headers: h } });
+    g.headers.set("X-Robots-Tag", "noindex");
+    return g;
+  }
   if (r.partner) {
     const res = NextResponse.redirect(r.url, 302);
     res.headers.set("Cache-Control", "no-store");
+    res.headers.set("X-Robots-Tag", "noindex");
     res.headers.set("Referrer-Policy", "no-referrer-when-downgrade");
     return res;
   }
@@ -27,6 +33,7 @@ async function shortLink(req: NextRequest, hash: string) {
   for (const [k, v] of req.nextUrl.searchParams) if (k !== "c") to.searchParams.append(k, v);
   const res = NextResponse.rewrite(to, { request: { headers: h } });
   res.headers.set("Cache-Control", "no-store");
+  res.headers.set("X-Robots-Tag", "noindex");
   return res;
 }
 
