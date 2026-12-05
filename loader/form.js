@@ -39,29 +39,47 @@
       ".c.w iframe,.c.p iframe{visibility:hidden;position:absolute}.c.w{min-height:520px}.x{z-index:2}" +
       "@media (max-width:480px){.o{display:block;background:#fff}.c{width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none}iframe{height:100%}}</style>" +
       "<div class='o" + (mode == "layer" ? " l" : "") + "' role='dialog' aria-modal='true'><div class='c'><button class='x' type='button' aria-label='" + (/^ko/i.test(navigator.language) ? "닫기" : "Close") + "'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='M18 6 6 18M6 6l12 12'/></svg></button></div></div>";
-    var c = root.querySelector(".c"), f = d.createElement("iframe");
-    f.title = "quiry"; f.allow = "clipboard-write";
-    f.src = fb + "/f/" + id + "?embed=" + (mode == "layer" ? "layer" : "1") + site + v;
+    var c = root.querySelector(".c"), f, L, R, g, gt, t8, tf, p, st = setTimeout(mk, 300);
     root.querySelector("link").onload = function () { L = 1; g && (g.style.visibility = ""); };
-    c.className = "c p"; c.appendChild(f);
-    // 준비 신호(첫 메시지)가 0.3초 안에 오면 무대 없이 설문을, 늦으면 무대를 그리고 최소 0.6초 유지한다
-    var L, g, gt, st = setTimeout(function () {
+    // iframe 을 (다시) 만든다. 8초 안에 준비 신호가 없으면 '오래 걸림', load 뒤 4초 안에 없으면 '실패'(오류 페이지도 load 는 오므로)로 본다
+    function load() {
+      clearTimeout(t8); clearTimeout(tf); f && f.remove();
+      f = d.createElement("iframe"); f.title = "quiry"; f.allow = "clipboard-write";
+      f.src = fb + "/f/" + id + "?embed=" + (mode == "layer" ? "layer" : "1") + site + v;
+      f.onload = function () { clearTimeout(tf); tf = setTimeout(function () { say("설문을 불러오지 못했어요"); }, 4000); };
+      t8 = setTimeout(function () { say("조금 오래 걸리고 있어요"); }, 8000);
+      c.className = g ? "c w" : "c p"; c.appendChild(f);
+    }
+    // 무대를 그리고 문구를 바꾼다. 문구가 불러오는 중이 아니면 다시 시도 버튼을 둔다
+    function say(t) {
+      if (R) return;
+      mk(); p.textContent = t;
+      if (!g.querySelector(".r")) {
+        var r = d.createElement("button"); r.className = "r"; r.type = "button"; r.textContent = "다시 시도";
+        r.onclick = function () { r.remove(); p.textContent = "설문을 불러오고 있어요"; load(); };
+        p.after(r);
+      }
+    }
+    function mk() {
+      if (g || R) return;
       c.className = "c w"; g = d.createElement("div"); g.className = "g"; g.style.visibility = L ? "" : "hidden"; gt = Date.now();
       var im = function (n, bg, l, dl) { return "<i style='background:" + bg + ";left:" + l + "px;animation-delay:" + dl + "s'><img alt='' src='" + sb + "/avatars/" + n + ".webp'></i>"; };
       g.innerHTML = "<span aria-hidden='true'><u class='s1'></u><u class='s2'></u><u class='s3'></u><u class='s4'></u><u class='s5'></u><u class='s6'></u></span>" +
         "<div class='k' aria-hidden='true'><svg viewBox='0 0 240 120'><path d='M8 92C40 96 52 60 36 50C22 42 14 66 34 72C70 84 96 40 120 56C142 70 120 96 108 84C96 72 140 50 170 64C190 74 196 68 212 62'/><circle cx='212' cy='62' r='6'/></svg>" +
         im("fox", "#FFD9B8", 30, 0) + im("otter", "#BFE4E8", 92, .18) + im("panda", "#FCE7A1", 154, .36) +
         "</div><p role='status'>설문을 불러오고 있어요</p><div class='b'><svg viewBox='0 0 24 24' width='13' height='13' fill='none' stroke='#0E7581' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='3' width='16' height='18' rx='2.5'/><path d='M8 8h8M8 12h8M8 16h4'/></svg><span><b>quiry</b> 폼</span></div>";
-      c.appendChild(g);
-    }, 300);
+      p = g.querySelector("p"); c.appendChild(g);
+    }
+    // 준비 신호(첫 메시지)가 0.3초 안에 오면 무대 없이 설문을, 늦으면 무대를 그리고 최소 0.6초 유지한다
     function ready() {
-      if (c.className == "c") return;
-      clearTimeout(st);
+      if (R) return;
+      R = 1; clearTimeout(st); clearTimeout(t8); clearTimeout(tf);
       var done = function () { g && g.remove(); c.className = "c"; };
       g ? setTimeout(done, Math.max(0, gt + 600 - Date.now())) : done();
     }
+    load();
     function close() {
-      clearTimeout(st); clearTimeout(timer); w.removeEventListener("message", onMsg); d.removeEventListener("keydown", key);
+      clearTimeout(st); clearTimeout(t8); clearTimeout(tf); clearTimeout(timer); w.removeEventListener("message", onMsg); d.removeEventListener("keydown", key);
       host.remove(); d.body.style.overflow = over; cur = 0; prev && prev.focus && prev.focus();
     }
     function key(e) { if (e.key == "Escape") close(); }
