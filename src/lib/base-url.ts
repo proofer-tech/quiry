@@ -6,3 +6,7 @@ export const formBaseUrl = () => process.env.FORM_BASE_URL ?? baseUrl().replace(
 // quiry link 주소(짧은 링크 link.quiry.me/<hash>): LINK_BASE_URL 이 있으면 그것, 없으면 서비스 주소 앞에 link. 을 붙인다.
 export const linkBaseUrl = () => process.env.LINK_BASE_URL ?? baseUrl().replace("://", "://link.");
 export const shortUrl = (hash: string) => `${linkBaseUrl()}/${hash}`;
+// link 호스트 판정(프록시와 robots/sitemap 이 같이 쓴다)
+export const LINK_HOST = /^link\.(quiry\.me|localhost)(:\d+)?$/i;
+// link 호스트 요청의 출처 주소: 환경변수가 아니라 요청 호스트에서 만든다(운영 link.quiry.me 로 고정된다)
+export const linkOrigin = (host: string) => `${/^link\.localhost/i.test(host) ? "http" : "https"}://${host.toLowerCase()}`;

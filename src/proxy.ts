@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { waitUntil } from "@vercel/functions";
 import { loadWidget } from "@/lib/widget";
 import { recordClick } from "@/lib/link-click";
+import { LINK_HOST } from "@/lib/base-url";
 
-const LINK_HOST = /^link\.(quiry\.me|localhost)(:\d+)?$/i;
 const HASH = /^\/([A-Za-z0-9]{6,12})$/;
 // 짧은 주소와 겹치면 안 되는 한 단어 경로(로그인, 정적 파일 등)
 const RESERVED = new Set(["login", "console", "brands", "landing", "avatars", "favicon", "robots", "sitemap"]);
