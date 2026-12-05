@@ -1,5 +1,6 @@
 "use client";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { takeQlk } from "@/lib/qlk-client";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { t, type Locale } from "@/lib/i18n";
 
@@ -32,6 +33,9 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
   const sbRef = useRef<SupabaseClient | null>(null); // 제출할 때 한 번만 만든다
   const hid = useRef<Answers>({}); // 숨긴 질문 값(사이트가 values 로 넘긴다). 화면에 없고 제출에만 실린다
   const root = useRef<HTMLDivElement>(null);
+  // quiry link 클릭: 사이트 팝업은 설치 코드가 넘긴 k, 단독 주소는 도착 주소의 qlk 를 이 기기에 기억한 값
+  const qlk = useRef("");
+  useEffect(() => { qlk.current = takeQlk(new URLSearchParams(location.search).get("k")); }, []);
   const [closedNow, setClosedNow] = useState(false); // 쓰는 도중 설문이 닫힌 경우
   const keep = `quiry-form-vals:${form?.id}`; // 닫힌 뒤에도 쓴 답을 그 기기에만 남긴다(서버로 보내지 않는다)
 
@@ -240,7 +244,7 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
     if (busy || !supabase || !site) return;
     setBusy(true); setErr(null);
     try {
-      const res = await call("form-submit", { values: { ...hid.current, ...vals }, [TRAP]: trap.current?.value ?? "", page_url: embed ? siteUrl() : null });
+      const res = await call("form-submit", { values: { ...hid.current, ...vals }, [TRAP]: trap.current?.value ?? "", page_url: embed ? siteUrl() : null, qlk: qlk.current || undefined });
       if (!res.ok) {
         const m = ((await res.json().catch(() => ({}))) as { error?: string }).error ?? "";
         if (m.startsWith("form_closed")) { try { localStorage.setItem(keep, JSON.stringify({ ...vals })); } catch { /* 저장 공간이 없으면 그대로 */ } setClosedNow(true); return; }

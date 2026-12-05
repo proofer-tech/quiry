@@ -11,7 +11,8 @@
     if (!/^[0-9a-f-]{36}$/i.test(id)) return;
     var mode = o.mode == "layer" || o.mode == "page" || o.mode == "embed" ? o.mode : "modal", v = o.values && Object.keys(o.values).length ? "#v=" + encodeURIComponent(JSON.stringify(o.values)) : "";
     if (mode == "page") { location.href = fb + "/f/" + id + v; return; }
-    var site = "&site=" + encodeURIComponent(location.href.split("#")[0]);
+    // 시작 페이지와 quiry link 클릭(코어가 기억한 Quiry.k)을 함께 넘긴다
+    var site = "&site=" + encodeURIComponent(location.href.split("#")[0]) + (w.Quiry.k ? "&k=" + w.Quiry.k : "");
     if (mode == "embed") {
       // 임베드: 모달(cur)과 따로 관리한다. 오버레이, 잠금, Escape, 포커스 이동이 없고 한 페이지에 여럿이어도 된다
       var t = typeof o.target == "string" ? d.querySelector(o.target) : o.target, ef = d.createElement("iframe"), efired = 0;

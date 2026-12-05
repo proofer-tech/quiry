@@ -3,6 +3,7 @@
 import { TabBar, NewFabLabel } from "@/components/AppChrome";
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { takeQlk } from "@/lib/qlk-client";
 import { createContext, useContext } from "react";
 import { INTL_LOCALE, ko, t as tr, tn as trn, type Locale } from "@/lib/i18n";
 import { mergeTheme, themeCss, type Theme } from "@/lib/theme";
@@ -171,6 +172,10 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
   const meta = useRef<{ spot?: string; page_url?: string }>({});
   const pendingUser = useRef<Record<string, unknown> | null>(null);
   const tokenRef = useRef<string | null>(null);
+  // quiry link 클릭(처음,마지막): 사이트 위젯은 설치 코드가 iframe 주소 해시(#k=)로 넘기고, 문의 페이지(quiry.me/c, iframe 아님)는
+  // 도착 주소의 qlk 를 이 기기에 기억한 값을 쓴다. 서버가 대화 시작과 identify 때 고객 활동에 붙인다
+  const qlk = useRef<string | null>(null);
+  if (qlk.current === null && typeof location !== "undefined") qlk.current = window.parent === window ? takeQlk() : new URLSearchParams(location.hash.slice(1)).get("k") ?? "";
   const openConvRef = useRef<((id: string, key?: string) => void) | null>(null);
   const afterVerify = useRef<string | null>(null);
   const pendingOpen = useRef<{ id: string; key?: string } | null>(null);
@@ -186,6 +191,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     }
     // files 가 있으면 multipart 로 보낸다(Content-Type 은 브라우저가 경계와 함께 정한다)
     const up = (body?.files as File[] | undefined)?.length ? (body!.files as File[]) : null;
+    if (body && qlk.current && (op === "boot" || op === "send")) body = { ...body, qlk: qlk.current };
     let payload: string | FormData | undefined = body ? JSON.stringify({ ...body, locale: L }) : undefined; // locale: 서버가 연락처 언어(contacts.locale)로 저장한다
     if (up) {
       const fd = new FormData();

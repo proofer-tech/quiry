@@ -209,3 +209,16 @@ returns jsonb language sql stable security definer set search_path = public as $
 $$;
 revoke all on function public.link_stats(uuid, timestamptz) from public, anon, authenticated;
 revoke all on function public.link_detail_stats(uuid, text) from public, anon, authenticated;
+
+-- 고객이 합쳐지면(merged_into) 그 고객에 붙은 클릭도 합친 고객으로 옮긴다(링크 상세의 이어진 고객 수와 접속 기록 이름이 맞게)
+create or replace function public.link_clicks_follow_merge() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update link_clicks set contact_id = new.merged_into where contact_id = new.id;
+  return new;
+end $$;
+drop trigger if exists link_clicks_follow_merge on public.contacts;
+create trigger link_clicks_follow_merge after update of merged_into on public.contacts
+  for each row when (new.merged_into is not null and new.merged_into is distinct from old.merged_into)
+  execute function public.link_clicks_follow_merge();
+revoke all on function public.link_clicks_follow_merge() from public, anon, authenticated;

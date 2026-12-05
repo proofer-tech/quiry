@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { db, must, rpc } from "./db";
 import { normIdentity } from "./identity";
 import { HttpError, type Visitor } from "./widget";
+import { after } from "next/server";
+import { attributeClicks } from "./link-attrib";
 
 // 설문 제출 경로. 응답 1행, 받은 문의 대화 1개(시작점 = 설문 id), 새 문의 이벤트는 cmd_form_submit 한 트랜잭션이 만든다.
 // 알림은 conversation.opened 하나뿐이고 설문별 설정은 notify/operator.ts 가 form_id 로 판정한다.
@@ -211,6 +213,14 @@ export async function submitForm(v: Visitor, req: Request, b: Record<string, unk
       p_page_url: typeof b.page_url === "string" ? b.page_url.split("#")[0].slice(0, 500) : null, p_verified: verified, p_ip_hash: hash,
       p_name: linked("name"), p_email: em && normIdentity("email", em)?.value, p_phone: ph && normIdentity("phone", ph)?.value,
     });
+    // quiry link: 이 기기(설치 코드, 단독 주소, 문의 페이지)가 들고 온 링크 클릭을 설문을 낸 고객에 붙인다(응답 뒤에)
+    if (b.qlk) {
+      const ws0 = v.workspace.id, k0 = b.qlk, fid = f.id;
+      after(async () => {
+        const c = must(await db().from("conversations").select("contact_id").eq("id", r.conversation_id).maybeSingle()) as { contact_id: string } | null;
+        await attributeClicks(ws0, c?.contact_id, k0, "form_submit", { form_id: fid, response_id: r.response_id, conversation_id: r.conversation_id });
+      });
+    }
     return { ok: true, ...r, done_message: f.done_message, popup_close_seconds: f.popup_close_seconds };
   } catch (e) {
     const m = /form_closed:(\w+)/.exec((e as Error).message); // 읽은 뒤 닫힌 경우

@@ -19,6 +19,7 @@ import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { normIdentity } from "@/lib/identity";
 import { submitForm, getDraft, saveDraft, getFormState } from "@/lib/form-submit";
 import { checkFields, contactFields } from "@/lib/contact-fields";
+import { attributeClicks } from "@/lib/link-attrib";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
   startVerification, verifyIdentityHash, widgetTheme, siteOf, subjectOf, widgetCacheTags,
@@ -146,6 +147,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
             p_device: v.deviceId, p_external_id: String(user.id).slice(0, 200), p_email: email, p_name: str(user.name, 100),
           });
           v.contactId = r.contact_id;
+          // quiry link: 사이트 로그인(identify)한 고객에 이 기기가 들고 온 링크 클릭을 붙인다
+          const ws0 = v.workspace.id, c0 = r.contact_id, k0 = b.qlk;
+          if (k0) after(() => attributeClicks(ws0, c0, k0, "identify"));
         }
         const [conversations, identities, contact] = await Promise.all([
           listMyConversations(v).then((c) => withTitles(v, c)),
@@ -213,6 +217,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         } else r = await send(conv0, body, await withLinks());
         if (ckey) await tagKey(r.message_id, ckey);
         if (r.created && isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
+        // quiry link: 새 대화를 시작한 고객에 이 기기가 들고 온 링크 클릭을 붙인다
+        if (r.created && b.qlk) { const ws0 = v.workspace.id, c0 = v.contactId, k0 = b.qlk, cv0 = r.conversation_id; after(() => attributeClicks(ws0, c0, k0, "conversation_start", { conversation_id: cv0 })); }
         return Response.json(r);
       }
       // /c/ 로 이어 주는 일회용 코드(10분, 한 번). 교환은 POST /api/c/handoff

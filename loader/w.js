@@ -71,7 +71,8 @@
     if (st.frame) return;
     var f = st.frame = d.createElement("iframe");
     f.title = btn.ariaLabel || "Contact us"; f.allow = "clipboard-write";
-    f.src = base + "/w/" + encodeURIComponent(ws) + "/" + encodeURIComponent(wk) + (pv ? "?preview=1" : "");
+    // quiry link 클릭(처음,마지막)은 해시로 넘긴다(서버 로그에 남기지 않는다). 위젯이 대화 시작, identify 때 서버로 보낸다
+    f.src = base + "/w/" + encodeURIComponent(ws) + "/" + encodeURIComponent(wk) + (pv ? "?preview=1" : "") + "#k=" + api.k;
     panel.appendChild(f);
     fetch(base + "/w.css").then(r => r.text()).then(t => { var e = d.createElement("style"); e.textContent = t; root.append(e); });
     setTimeout(function () { if (!st.ready && !st.failed) { st.failed = 1; fire("error"); } }, 15000);
@@ -134,10 +135,15 @@
     d.body.appendChild(host);
     queued.forEach(function (c) { var f = api[c[0]]; f ? f.apply(null, [].slice.call(c[1])) : (held.push(c), ext()); });
     if (pv) return open({ spot: "preview" });
-    var q = new URLSearchParams(location.search), cid = q.get("quiry_open"), qk = q.get("quiry_key");
-    if (cid) {
-      q.delete("quiry_open"); q.delete("quiry_key");
+    var q = new URLSearchParams(location.search), cid = q.get("quiry_open"), qk = q.get("quiry_key"), lk = q.get("qlk"), n = Date.now();
+    // quiry link: 도착 주소의 qlk(클릭 id)를 이 기기에 30일(마지막 클릭부터) 기억한다. f 처음 클릭, l 마지막 클릭. 설문 모듈은 Quiry.k 로 읽는다(용량 예산 때문에 짧게 쓴다)
+    lk && (store.f = store.t > n - 2592e6 && store.f || lk, store.l = lk, store.t = n, save());
+    api.k = store.t > n - 2592e6 && store.f + "," + store.l;
+    if (cid || lk) {
+      q.delete("quiry_open"); q.delete("quiry_key"); q.delete("qlk");
       history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+    }
+    if (cid) {
       open({ spot: "notify-link", conversationId: cid, key: qk });
     } else if (store.s) {
       // 이전 방문자: 로드가 끝나고 한가할 때만 배지를 위해 연결
