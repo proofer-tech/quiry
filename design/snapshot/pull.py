@@ -65,7 +65,7 @@ def main(src, version, page=None):
     # 한 페이지만 떠 와도 그 보드가 불러 쓰는 컴포넌트는 다른 페이지에서 함께 가져온다
     todo = list(boards)
     while todo:
-        for name in re.findall(r'<dc-import\b[^>]*\bname="([^"{}]+)"', (src / todo.pop()).read_text()):
+        for name in re.findall(r'<dc-import\b[^>]*?\sname="([^"{}]+)"', (src / todo.pop()).read_text()):
             n = name + ".dc.html"
             if n not in boards and n in canvas["boards"] and n not in EXCLUDE:
                 boards[n] = dict(canvas["boards"][n])

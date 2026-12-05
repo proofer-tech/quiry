@@ -81,7 +81,7 @@ def main():
             problems.append("있으면 안 되는 파일: %s" % rel)
 
     for n in sorted(files):
-        for name in sorted(set(re.findall(r'<dc-import\b[^>]*\bname="([^"{}]+)"', (BOARDS / n).read_text()))):
+        for name in sorted(set(re.findall(r'<dc-import\b[^>]*?\sname="([^"{}]+)"', (BOARDS / n).read_text()))):
             if name + ".dc.html" not in files:
                 problems.append("불러 쓰는 컴포넌트 파일이 없음: %s 가 %s.dc.html 을 씀" % (n, name))
 
