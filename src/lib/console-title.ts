@@ -33,7 +33,7 @@ export const siteSettingsTitle = (tabKey: string) => async ({ params }: { params
   });
 };
 
-/** 대상 이름이 앞에 오는 제목: '{화면}: {이름}' (이름은 화면이 이미 읽는 값). 이름이 없으면 화면 이름만 */
+/** 대상 이름이 뒤에 오는 제목: '{화면}: {이름}' (이름은 화면이 이미 읽는 값). 이름이 없으면 화면 이름만 */
 export const namedTitle = (ws: string, next: string, screenKey: string, name: (ctx: ConsoleCtx) => Promise<string | null | undefined>) =>
   build(ws, next, async (c) => { const n = await name(c); return n ? `${t(c.locale, screenKey)}: ${n}` : t(c.locale, screenKey); });
 
