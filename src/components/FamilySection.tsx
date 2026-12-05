@@ -14,11 +14,19 @@ const SITES = [
   { id: "link", href: "https://link.quiry.me/", dm: "link.quiry.me", fa: "#0A7BC4", fs: "#E6F4FC", desc: "URL 단축 링크와 QR로 들어온 방문자를 고객 기록까지 이어요." },
 ] as const;
 
-export default function FamilySection({ current }: { current: "quiry" | "form" | "link" }) {
+// 영어판(link /en): 문구는 docs/link-landing-en.md 의 quiry family 절
+const EN = {
+  quiry: "Add an inquiry widget to your site. Replies reach customers by email and text even after they close the window.",
+  form: "Show a survey over the page your visitor is on. Each answer opens a conversation in your inbox.",
+  link: "Connect visitors from short links and QR codes to the customer record.",
+};
+
+export default function FamilySection({ current, L = "ko" }: { current: "quiry" | "form" | "link"; L?: "ko" | "en" }) {
+  const en = L === "en";
   return (
     <section className="fam" aria-labelledby="fam-t">
       <div className="fwrap">
-        <div className="fhd"><div><span className="kick">quiry 패밀리</span><h2 id="fam-t">한 계정으로 같이 써요</h2></div><p>워크스페이스와 사이트, 고객을 함께 써요. 따로 가입하거나 옮겨 담을 게 없어요.</p></div>
+        <div className="fhd"><div><span className="kick">{en ? "quiry family" : "quiry 패밀리"}</span><h2 id="fam-t">{en ? "One account for all of it" : "한 계정으로 같이 써요"}</h2></div><p>{en ? "Workspaces, sites, and customers are shared. There is nothing to sign up for separately and nothing to move over." : "워크스페이스와 사이트, 고객을 함께 써요. 따로 가입하거나 옮겨 담을 게 없어요."}</p></div>
         <div className="cards c3">
           {SITES.map((s) => {
             const here = s.id === current;
@@ -27,9 +35,9 @@ export default function FamilySection({ current }: { current: "quiry" | "form" |
                 <span className="ft2">
                   {s.id === "quiry"
                     ? <img className="flogo" src="/brand/quiry-wordmark.svg" alt="quiry" />
-                    : <span className="flogo" role="img" aria-label={s.id === "link" ? "quiry 링크" : "quiry 폼"} dangerouslySetInnerHTML={{ __html: s.id === "link" ? LINK_LOGO : FORM_LOGO }} />}
-                  <p>{s.id === "form" && current !== "quiry" ? "보던 페이지 위에 설문을 띄워요. 답변마다 받은 문의에 대화가 열려요." : s.desc}</p>
-                  {here ? <span className="here">지금 보고 있어요</span> : <span className="go">둘러보기{GO}</span>}
+                    : <span className="flogo" role="img" aria-label={s.id === "link" ? (en ? "quiry link" : "quiry 링크") : (en ? "quiry form" : "quiry 폼")} dangerouslySetInnerHTML={{ __html: s.id === "link" ? LINK_LOGO : FORM_LOGO }} />}
+                  <p>{en ? EN[s.id] : s.id === "form" && current !== "quiry" ? "보던 페이지 위에 설문을 띄워요. 답변마다 받은 문의에 대화가 열려요." : s.desc}</p>
+                  {here ? <span className="here">{en ? "You are here" : "지금 보고 있어요"}</span> : <span className="go">{en ? "Explore" : "둘러보기"}{GO}</span>}
                 </span>
                 <span className="fdm">{s.dm}</span>
               </>

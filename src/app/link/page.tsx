@@ -17,7 +17,7 @@ const URL = "https://link.quiry.me/";
 export const metadata: Metadata = {
   title: TITLE,
   description: DESC,
-  alternates: { canonical: URL },
+  alternates: { canonical: URL, languages: { ko: URL, en: URL + "en", "x-default": URL } },
   robots: { index: true, follow: true },
   ...shareMeta("ko", TITLE, DESC, URL, OG_IMAGE_LINK),
   // 검색엔진 소유 확인: 환경변수가 있을 때만 meta 가 나간다(없으면 키 자체가 빠진다)
@@ -57,7 +57,7 @@ export default function LinkLanding() {
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <div dangerouslySetInnerHTML={{ __html: LINK_LANDING_HTML }} />
       <FamilySection current="link" />
-      <SiteFooter L="ko" line={false} />
+      <SiteFooter L="ko" line={false} switchTo />
       <LinkLandingMotion />
       {LD.map((d) => <JsonLd key={d["@type"]} data={d} />)}
     </div>

@@ -45,6 +45,7 @@ const config: NextConfig = {
     const lskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|link)(?:/|$))[^/.]+";
     const link = [
       { source: "/", destination: "/link" },
+      { source: "/en", destination: "/link/en" },
       { source: `/:ws(${lskip})/links`, destination: "/link/:ws/links" },
       { source: `/:ws(${lskip})/links/:id`, destination: "/link/:ws/links/:id" },
     ].map((r) => ({ ...r, has: linkHas }));

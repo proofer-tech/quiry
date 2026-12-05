@@ -7,7 +7,8 @@ import { copyText } from "@/hooks/useCopy";
 // 기준 코드는 시안 LinkLanding 보드 스크립트다. 라이브러리 없이 Web Animations API 와 IntersectionObserver 만 쓰고,
 // prefers-reduced-motion 이면 m-on 을 붙이지 않아 처음부터 끝난 모습으로 둔다.
 const EASE = "cubic-bezier(.2,.8,.2,1)";
-export default function LinkLandingMotion() {
+export default function LinkLandingMotion({ L = "ko" }: { L?: "ko" | "en" }) {
+  const [copy1, copy2] = L === "en" ? ["Copy", "Copied"] : ["복사", "복사됨"];
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".ll");
     if (!root) return;
@@ -28,15 +29,15 @@ export default function LinkLandingMotion() {
       if (copy) {
         const text = Array.from(copy.closest(".code")!.querySelectorAll(".ln")).map((l) => l.textContent).join("\n");
         void copyText(text);
-        copy.textContent = "복사됨";
+        copy.textContent = copy2;
         copy.classList.add("done");
-        setTimeout(() => { copy.textContent = "복사"; copy.classList.remove("done"); }, 1600);
+        setTimeout(() => { copy.textContent = copy1; copy.classList.remove("done"); }, 1600);
       }
     };
     root.addEventListener("click", onClick);
     const stopMotion = motion(root);
     return () => { root.removeEventListener("click", onClick); stopMotion(); };
-  }, []);
+  }, [copy1, copy2]);
   return null;
 }
 
