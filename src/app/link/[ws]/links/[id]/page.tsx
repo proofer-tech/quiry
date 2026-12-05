@@ -1,7 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
-import { currentUser, requireAccount, requirePermission } from "@/lib/console-auth";
+import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t, type Locale } from "@/lib/i18n";
 import { db, must } from "@/lib/db";
 import { avatarView } from "@/lib/avatar";
@@ -10,9 +11,18 @@ import { domainOf, shortDest, REQUIRED } from "@/lib/link-utm";
 import { baseUrl, shortUrl } from "@/lib/base-url";
 import { BreakdownCard, DetailActions, type BrkRow } from "../../../DetailParts";
 import LkIcon, { Favicon } from "../../../LkIcon";
+import { linkCtx } from "../../../title";
 import { browserName, clickTime, countryName, deviceName, monthDay } from "../../../fmt";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ ws: string; id: string }> }): Promise<Metadata> {
+  const { ws, id } = await params;
+  if (!(await currentUser()) || !/^[0-9a-f-]{36}$/i.test(id)) return {};
+  const ctx = await linkCtx(ws);
+  const link = await getLink(ctx.workspace.id, id);
+  return link && ctx.can("link.read") ? { title: link.name || link.hash } : {};
+}
 
 // 상위 몇 줄로 줄이고 나머지는 '그 밖' 한 줄로 묶는다. 막대 길이는 전체 클릭에 대한 몫
 function topRows(list: { v: string; n: number }[], label: (v: string) => string, L: Locale, icon?: (v: string) => string | undefined): BrkRow[] {
@@ -29,7 +39,7 @@ const kstDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { time
 export default async function Page({ params }: { params: Promise<{ ws: string; id: string }> }) {
   const { ws, id } = await params;
   if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/links/${id}`)}`);
-  const ctx = await requireAccount(ws, undefined, { allowLocked: true });
+  const ctx = await linkCtx(ws);
   await requirePermission(ctx, "link.read");
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const link = await getLink(ctx.workspace.id, id);

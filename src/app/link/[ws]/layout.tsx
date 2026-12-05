@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { currentUser, requireAccount } from "@/lib/console-auth";
+import { currentUser } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { mergeTheme, themeCss } from "@/lib/theme";
 import { baseUrl, formBaseUrl } from "@/lib/base-url";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
+import type { Metadata } from "next";
+import { linkCtx, linkTemplate } from "../title";
 import ToastHost from "../ToastHost";
 import LkIcon from "../LkIcon";
 import "@/styles/q-base.css";
@@ -14,12 +16,17 @@ import "../link.css";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ ws: string }> }): Promise<Metadata> {
+  if (!(await currentUser())) return { title: linkTemplate("ko") };
+  return { title: linkTemplate((await linkCtx((await params).ws)).locale) };
+}
+
 // quiry link 콘솔 틀(시안 Link* 보드의 레일): 워크스페이스 로고, 링크(하늘), 아래쪽에 quiry 받은 문의(파랑), quiry 폼(청록), 프루퍼에 문의하기, 매뉴얼, 내 계정.
 // 로그인 이동은 각 화면이 next 를 알고 있으므로 여기서는 로그인한 경우에만 멤버 검사를 한다.
 export default async function LinkConsoleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ ws: string }> }) {
   const { ws } = await params;
   if (!(await currentUser())) return children;
-  const ctx = await requireAccount(ws, undefined, { allowLocked: true });
+  const ctx = await linkCtx(ws);
   const L = ctx.locale;
   const theme = mergeTheme(ctx.workspace.theme);
   const me = ctx.account.name ?? ctx.account.email;

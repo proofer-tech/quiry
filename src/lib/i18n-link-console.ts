@@ -12,6 +12,7 @@ export const linkConsoleKo: Record<string, string> = {
   "link.console.product": "링크",
   // 목록
   "link.console.list.title": "링크",
+  "link.console.list.docTitle": "링크 목록",
   "link.console.list.sub": "긴 주소를 짧게 줄이고 QR로 내보내요. 이 링크로 들어온 사람이 문의하거나 설문을 내면 고객 활동에 남아요.",
   "link.console.list.new": "새 링크",
   "link.console.list.free": "Free 링크는 이동하기 전에 quiry 화면을 잠깐 보여 줘요. Partner는 바로 이동하고, 들어온 기록은 똑같이 남아요.",
@@ -195,6 +196,7 @@ export const linkConsoleEn: Record<string, string> = {
   "link.console.rail.formTitle": "quiry form",
   "link.console.product": "Links",
   "link.console.list.title": "Links",
+  "link.console.list.docTitle": "Links",
   "link.console.list.sub": "Shorten long addresses and export them as QR codes. When people who came through a link start a conversation or submit a form, it shows up in customer activity.",
   "link.console.list.new": "New link",
   "link.console.list.free": "Free links briefly show a quiry screen before redirecting. Partner links redirect instantly, and visits are recorded the same way.",
