@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { after } from "next/server";
 import { currentUser, requireAccount, requirePermission } from "@/lib/console-auth";
 import { t, type Locale } from "@/lib/i18n";
 import { db, must } from "@/lib/db";
 import { avatarView } from "@/lib/avatar";
-import { getLink, linkStats, recentClicks, valueSuggestions } from "@/lib/link-data";
+import { getLink, linkStats, recentClicks, refIcons, valueSuggestions } from "@/lib/link-data";
 import { domainOf, shortDest, REQUIRED } from "@/lib/link-utm";
 import { baseUrl, shortUrl } from "@/lib/base-url";
 import { BreakdownCard, DetailActions, type BrkRow } from "../../../DetailParts";
@@ -52,9 +53,10 @@ export default async function Page({ params }: { params: Promise<{ ws: string; i
   const made = kstDay(link.created_at);
   const dayIso = (d: string) => `${d}T12:00:00+09:00`;
 
-  // 리퍼러 도메인마다 파비콘을 받아 두지 않으므로 회색 지구. 도착 도메인과 같으면 링크 파비콘을 쓴다
-  const refIcon = (v: string) => (v && link.favicon && v.replace(/^www\./, "") === dom ? link.favicon : "globe");
   const top = stats.top;
+  // 리퍼러 아이콘은 그 도메인의 실제 파비콘(link_ref_icons 캐시, 처음 보는 도메인은 응답 뒤에 받는다). 못 받으면 회색 지구
+  const refs = await refIcons([...top.ref.map((r) => r.v), ...clicks.map((c) => c.referrer_domain ?? "")], (job) => after(job));
+  const refIcon = (v: string) => (!v ? "globe" : refs.get(v) ?? (link.favicon && v.replace(/^www\./, "") === dom ? link.favicon : "globe"));
 
   return (
     <div className="lk-shell">

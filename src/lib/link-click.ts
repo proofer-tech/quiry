@@ -30,7 +30,8 @@ function refDomain(ref: string | null, self: string) {
   if (!ref) return null;
   try {
     const h = new URL(ref).hostname.toLowerCase();
-    return h && h !== self ? h.slice(0, 200) : null;
+    const d = h.replace(/^www\./, ""); // 보드처럼 www 는 빼고 남긴다(같은 사이트가 둘로 갈리지 않게)
+    return d && h !== self ? d.slice(0, 200) : null;
   } catch { return null; }
 }
 

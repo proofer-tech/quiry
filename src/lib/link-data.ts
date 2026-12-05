@@ -227,3 +227,24 @@ export async function formShortLink(wsId: string, actor: LinkActor, form: { id: 
     throw e;
   }
 }
+
+// 리퍼러 도메인의 파비콘(링크 상세 '들어온 곳', 시안 메모 n-link). 저장된 값만 바로 돌려주고, 없거나 7일 지난 도메인은
+// 응답 뒤(defer)에 받아 link_ref_icons 에 넣는다. 다음에 볼 때부터 보이고 그 전에는 회색 지구다
+const REF_TTL = 7 * 86400_000, REF_RETRY = 6 * 3600_000;
+export async function refIcons(domains: string[], defer: (p: () => Promise<unknown>) => void): Promise<Map<string, string>> {
+  const ds = [...new Set(domains.filter((d) => /^[a-z0-9.-]{1,200}$/.test(d)))].slice(0, 20);
+  const out = new Map<string, string>();
+  if (!ds.length) return out;
+  const rows = must(await db().from("link_ref_icons").select("domain,icon,fetched_at").in("domain", ds)) as { domain: string; icon: string | null; fetched_at: string }[];
+  const seen = new Map(rows.map((r) => [r.domain, r]));
+  for (const r of rows) if (r.icon) out.set(r.domain, r.icon);
+  const stale = ds.filter((d) => { const r = seen.get(d); return !r || Date.now() - Date.parse(r.fetched_at) > (r.icon ? REF_TTL : REF_RETRY); });
+  if (stale.length) defer(async () => {
+    for (const d of stale.slice(0, 6)) {
+      let icon: string | null = null;
+      try { const m = await fetchSiteMeta(`https://${d}/`); icon = m.icon ? await toMailPng(m.icon) : null; } catch { icon = null; }
+      await db().from("link_ref_icons").upsert({ domain: d, icon, fetched_at: new Date().toISOString() }, { onConflict: "domain" });
+    }
+  });
+  return out;
+}

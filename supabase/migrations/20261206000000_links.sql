@@ -222,3 +222,12 @@ create trigger link_clicks_follow_merge after update of merged_into on public.co
   for each row when (new.merged_into is not null and new.merged_into is distinct from old.merged_into)
   execute function public.link_clicks_follow_merge();
 revoke all on function public.link_clicks_follow_merge() from public, anon, authenticated;
+
+-- 리퍼러 도메인의 파비콘 캐시(링크 상세 '들어온 곳'의 아이콘, 시안 메모 n-link: 리퍼러 아이콘도 실제 파비콘). 7일 지나면 다시 받는다
+create table if not exists public.link_ref_icons (
+  domain text primary key check (domain ~ '^[a-z0-9.-]{1,200}$'),
+  icon text,
+  fetched_at timestamptz not null default now()
+);
+alter table public.link_ref_icons enable row level security;
+revoke all on public.link_ref_icons from anon, authenticated;
