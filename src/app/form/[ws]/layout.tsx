@@ -6,6 +6,7 @@ import { mergeTheme, themeCss } from "@/lib/theme";
 import NavLink from "@/components/console/NavLink";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
+import { linkBaseUrl } from "@/lib/base-url";
 import RailIntro from "@/components/console/RailIntro";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
 import "@/styles/q-base.css";
@@ -44,6 +45,10 @@ export default async function FormConsoleLayout({ children, params }: { children
         <div className="q-rail-spacer" />
         <RailIntro kind="form_inbox" icon="inbox" accent="var(--q-primary)" title={t(L, "intro.inbox.title")} body={t(L, "intro.inbox.body")} ok={t(L, "intro.ok")} go={t(L, "intro.inbox.go")} href={`${QUIRY}/console/${ctx.workspace.slug}/inbox`}>
           <a className="q-rail-item qf-to-quiry" href={`${QUIRY}/console/${ctx.workspace.slug}/inbox`} title={t(L, "console.inbox.title")} aria-label={t(L, "form.rail.toInbox")}><Icon name="inbox" /></a>
+        </RailIntro>
+        {/* quiry 링크 바로가기(시안 FormList). 767 이하 아래 탭에는 넣지 않는다(.q-rail-doc) */}
+        <RailIntro kind="link_shortcut" icon="chain" accent="var(--q-link)" title={t(L, "intro.link.form.title")} body={t(L, "intro.link.form.body")} ok={t(L, "intro.ok")} go={t(L, "intro.link.go")} href={`${linkBaseUrl()}/${ctx.workspace.slug}/links`}>
+          <a className="q-rail-item q-rail-doc q-rail-link" href={`${linkBaseUrl()}/${ctx.workspace.slug}/links`} title={t(L, "link.rail.tip")} aria-label={t(L, "link.rail.go")}><Icon name="chain" /></a>
         </RailIntro>
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
         <a className="q-rail-item q-rail-doc" href={`${QUIRY}${L === "en" ? "/en/docs" : "/docs"}`} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>

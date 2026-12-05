@@ -6,7 +6,7 @@ import Icon from "./Icon";
 // 두 콘솔이 서로를 알리는 첫 안내 말풍선(시안 ConsoleInboxFormIntro, FormListInboxIntro). 레일 아이콘(children)을 감싸 테두리와 말풍선을 붙인다.
 // 계정마다 한 번: 기록은 서버(/api/account/intros)에 둔다. 767 이하, 계정 생성 당일 첫 방문, 다른 다이얼로그가 떠 있는 동안은 띄우지 않는다.
 // ponytail: 첫 로그인 세션은 서버에 따로 두지 않고, 생성 당일 첫 방문을 localStorage 표시로 건너뛴다. 필요하면 세션 기록 컬럼을 추가
-type Props = { kind: "form_shortcut" | "form_inbox"; icon: string; title: string; body: string; ok: string; go: string; href: string; accent: string; children: React.ReactNode };
+type Props = { kind: "form_shortcut" | "form_inbox" | "link_shortcut"; icon: string; title: string; body: string; ok: string; go: string; href: string; accent: string; children: React.ReactNode };
 
 export default function RailIntro({ kind, icon, title, body, ok, go, href, accent, children }: Props) {
   const [show, setShow] = useState(false);

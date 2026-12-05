@@ -3,6 +3,11 @@
 export const linkSiteKo: Record<string, string> = {
   // src/app/console/[ws]/layout.tsx | 콘솔 레일 quiry 링크 바로가기(시안 CmpConsoleRail)
   "link.rail.go": "quiry 링크로 가기",
+  "intro.link.go": "quiry 링크 둘러보기",
+  "intro.link.form.title": "설문 주소를 quiry 링크로 나눠 보세요",
+  "intro.link.form.body": "짧은 링크와 QR로 설문을 돌리면 응답마다 어느 링크로 들어왔는지 남아요. 왼쪽 아래 하늘색 아이콘으로 오가요.",
+  "intro.link.inbox.title": "짧은 링크와 QR은 quiry 링크에서 만들어요",
+  "intro.link.inbox.body": "링크로 들어온 방문자가 문의하면 받은 문의와 고객 기록에 어느 링크로 왔는지 붙어요. 왼쪽 아래 하늘색 아이콘으로 오가요.",
   "link.rail.tip": "quiry 링크",
   // src/components/link/LinkCard.tsx, src/lib/contact-link-activity.ts | 고객 활동 '링크로 들어옴'(시안 ContactActivityLink, CmpLinkCard)
   "link.card.kind": "링크로 들어옴 (quiry link)",
@@ -22,6 +27,11 @@ export const linkSiteKo: Record<string, string> = {
 };
 export const linkSiteEn: Record<string, string> = {
   "link.rail.go": "Go to quiry link",
+  "intro.link.go": "Explore quiry link",
+  "intro.link.form.title": "Split your survey address with quiry link",
+  "intro.link.form.body": "Share the survey with short links and QR codes, and each response records which link it came from. Switch with the sky blue icon at the bottom left.",
+  "intro.link.inbox.title": "Make short links and QR codes in quiry link",
+  "intro.link.inbox.body": "When a visitor who came through a link sends a message, Inbox and the customer record show which link they used. Switch with the sky blue icon at the bottom left.",
   "link.rail.tip": "quiry link",
   "link.card.kind": "Came from a link (quiry link)",
   "link.card.came": "Came from a link",
