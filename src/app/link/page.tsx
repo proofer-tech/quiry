@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { JsonLd } from "@/components/JsonLd";
 import FamilySection from "@/components/FamilySection";
 import SiteFooter from "@/components/SiteFooter";
 import { shareMeta } from "@/lib/seo";
@@ -26,6 +27,29 @@ export const metadata: Metadata = {
   },
 };
 
+// 화면 FAQ 와 같은 문구를 쓰려고 landing-html 의 details 에서 질문과 답을 뽑는다.
+const FAQ = [...LINK_LANDING_HTML.matchAll(/<details[^>]*><summary>(.*?)<\/summary><p>(.*?)<\/p><\/details>/g)].map((m) => ({
+  "@type": "Question",
+  name: m[1],
+  acceptedAnswer: { "@type": "Answer", text: m[2] },
+}));
+
+const LD = [
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "quiry 링크",
+    url: URL,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    inLanguage: "ko",
+    description: DESC,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "KRW" },
+  },
+  { "@context": "https://schema.org", "@type": "Organization", name: "quiry", url: "https://quiry.me/", logo: "https://quiry.me/icon.svg" },
+  { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ },
+];
+
 // link.quiry.me / : 시안 LinkLanding. 움직임은 LinkLandingMotion 이 붙인다(움직임 줄이기면 끝난 모습).
 export default function LinkLanding() {
   return (
@@ -35,6 +59,7 @@ export default function LinkLanding() {
       <FamilySection current="link" />
       <SiteFooter L="ko" line={false} />
       <LinkLandingMotion />
+      {LD.map((d) => <JsonLd key={d["@type"]} data={d} />)}
     </div>
   );
 }
