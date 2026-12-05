@@ -383,3 +383,44 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .qsh-th.e { background: var(--q-surface); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line); }
 .qsh-th.e i { left: 10px; right: 10px; top: 24px; bottom: 6px; box-shadow: none; background: var(--q-form-soft); }
 .qsh-th.e::after { content: ""; position: absolute; left: 10px; right: 30%; top: 8px; height: 3px; border-radius: 2px; background: #C9CEDA; box-shadow: 0 7px 0 #C9CEDA; }
+
+/* 단독 주소 불러오는 중(f/[id]/loading.tsx). 시안 FormLoading 값 그대로, 색은 테마와 무관하게 청록 고정. 0.3초 안에 오면 안 보이게 지연 표시 */
+.fl-root { position: fixed; inset: 0; display: grid; place-items: center; background: #fff; opacity: 0; animation: fl-show 0s .3s forwards; }
+.fl-card { position: relative; width: min(440px, 100vw); height: min(520px, 100vh); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; font-family: var(--font-kr, "LINESeedKR"), "LINE Seed Sans KR", -apple-system, "Apple SD Gothic Neo", sans-serif; word-break: keep-all; }
+.fl-stage { position: relative; z-index: 1; width: 240px; height: 120px; }
+.fl-cord { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fl-cord path { fill: none; stroke: #0E7581; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 420; stroke-dashoffset: 420; animation: fl-draw 2.4s cubic-bezier(.65,0,.35,1) infinite; }
+.fl-cord circle { fill: #0E7581; transform-box: fill-box; transform-origin: center; transform: scale(0); animation: fl-knot 2.4s cubic-bezier(.34,1.56,.64,1) infinite; }
+.fl-stk { position: absolute; bottom: 64px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; box-shadow: 0 0 0 3px #fff; animation: fl-hop 2.4s cubic-bezier(.34,1.56,.64,1) infinite; }
+.fl-stk img { width: 86%; height: 86%; object-fit: contain; }
+.fl-stk.a { left: 30px; background: #FFD9B8; }
+.fl-stk.b { left: 92px; background: #BFE4E8; animation-delay: .18s; }
+.fl-stk.c { left: 154px; background: #FCE7A1; animation-delay: .36s; }
+.fl-msg { position: relative; z-index: 1; display: grid; justify-items: center; gap: 10px; }
+.fl-msg p { margin: 0; font-size: 14px; color: #5B6172; grid-area: 1 / 1; }
+.fl-slow, .fl-retry { opacity: 0; visibility: hidden; animation: fl-show 0s 8s forwards; }
+.fl-wait { animation: fl-hide 0s 8s forwards; }
+.fl-msg .fl-retry { grid-area: 2 / 1; display: inline-flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 8px; background: #0E7581; color: #fff; font-size: 13px; text-decoration: none; }
+.fl-brand { position: absolute; bottom: 18px; z-index: 2; display: flex; align-items: center; gap: 5px; font-size: 12px; color: #5B6172; }
+.fl-brand b { color: #0B1020; }
+.fl-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.fl-bg i { position: absolute; display: block; animation: fl-float 7s ease-in-out infinite; }
+.fl-bg .s1 { left: 50%; top: 50%; width: 300px; height: 300px; margin: -190px 0 0 -150px; border-radius: 50%; background: #E8F6F7; }
+.fl-bg .s2 { left: -28px; top: 46px; width: 120px; height: 120px; border-radius: 28px; background: #FCE7A1; opacity: .55; transform: rotate(-14deg); animation-duration: 8s; }
+.fl-bg .s3 { right: -36px; bottom: 92px; width: 150px; height: 64px; border-radius: 999px; background: #F8CFE0; opacity: .55; transform: rotate(18deg); animation-delay: -2s; animation-duration: 9s; }
+.fl-bg .s4 { right: 56px; top: 58px; width: 22px; height: 22px; border-radius: 50%; background: #BFE4E8; animation-delay: -3s; }
+.fl-bg .s5 { left: 64px; bottom: 118px; width: 14px; height: 14px; border-radius: 4px; background: #FFD9B8; transform: rotate(20deg); animation-delay: -1s; animation-duration: 6s; }
+.fl-bg .s6 { left: 46px; top: 196px; width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-bottom: 20px solid #CDE8B4; animation-delay: -4s; animation-duration: 10s; }
+@keyframes fl-show { to { opacity: 1; visibility: visible; } }
+@keyframes fl-hide { to { opacity: 0; visibility: hidden; } }
+@keyframes fl-draw { 0% { stroke-dashoffset: 420; } 55% { stroke-dashoffset: 0; } 85% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes fl-knot { 0%, 50% { transform: scale(0); } 62% { transform: scale(1.25); } 70%, 85% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes fl-hop { 0%, 100% { transform: translateY(0) scale(1); } 12% { transform: translateY(0) scale(1.08,.9); } 24% { transform: translateY(-18px) scale(.96,1.05); } 36% { transform: translateY(0) scale(1.06,.94); } 46% { transform: translateY(0) scale(1); } }
+@keyframes fl-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+@keyframes fl-breathe { 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) {
+  .fl-cord path { animation: none; stroke-dashoffset: 0; }
+  .fl-cord circle { animation: none; transform: scale(1); }
+  .fl-stk, .fl-bg i { animation: none; }
+  .fl-msg { animation: fl-breathe 1.6s ease-in-out infinite; }
+}
