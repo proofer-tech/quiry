@@ -197,11 +197,11 @@ img.favicon{display:inline-block;flex:none;border-radius:3px;background:none;box
 .final b{color:var(--ink);font-weight:400}
 .final i{font-style:normal;color:var(--p)}
 .scr{display:flex;flex-direction:column;gap:6px}
-.scr .sw{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:700}
+.scr .swl{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:700}
 .scr .tg{position:relative;flex:none;width:34px;height:20px;border-radius:999px;background:var(--p)}
 .scr .tg::after{content:"";position:absolute;top:2px;left:16px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .scr .tg.off{background:var(--line)}.scr .tg.off::after{left:2px}
-.scr.locked .sw{opacity:.6}
+.scr.locked .swl{opacity:.6}
 .scr .hint{font-size:12.5px;color:var(--sub)}
 .seg{display:inline-flex;padding:3px;border-radius:9px;background:var(--soft);gap:2px}
 .seg span{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:7px;font-size:13px;color:var(--sub)}
@@ -298,6 +298,10 @@ img.favicon{display:inline-block;flex:none;border-radius:3px;background:none;box
 .raw .k{color:#075E96}.raw .s{color:#0B5860}.raw .p{color:var(--sub)}
 .rawerr{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dg)}
 .rawerr svg{width:14px;height:14px}
+
+/* Partner 표시: 모든 보드에서 이 한 가지(흰 바탕, 회색 선, 자물쇠, 둥근 알약) */
+.plan{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px #D8DCE6;color:#5B6172;font-size:11.5px;font-weight:700;line-height:1;letter-spacing:0;vertical-align:middle;white-space:nowrap;flex:none}
+.plan svg{width:10px;height:10px}
 </style>
 </helmet>
 <div class="qf" style="width:1440px;height:1000px">
@@ -400,7 +404,7 @@ img.favicon{display:inline-block;flex:none;border-radius:3px;background:none;box
           <div class="kvr"><input class="kk cus" value="branch" aria-label="키"><input class="input sm" value="gangnam" placeholder="" aria-label="branch 값"><button type="button" class="rm" aria-label="branch 지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
           <div class="kvadd"><button type="button" class="btn xs ghost" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>키 추가</button></div>
         </div>      </div>
-      <div class="fld scr locked"><span class="sw" role="switch" aria-checked="true" aria-disabled="true"><span class="tg" aria-hidden="true"></span>quiry 이동 화면<span class="chip memo">Partner</span></span>
+      <div class="fld scr locked"><span class="swl" role="switch" aria-checked="true" aria-disabled="true"><span class="tg" aria-hidden="true"></span>quiry 이동 화면<span class="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Partner</span></span>
         <p class="hint">누르면 3초 동안 이동할 도메인을 보여 주고 넘어가요. 지금 요금제에서는 켜진 채로 두고, Partner 요금제에서 링크마다 끌 수 있어요.</p></div>
       <p class="final">이동할 주소 <b>https://proofer.tech/</b><i>?utm_source=linkedin&amp;utm_medium=social&amp;utm_campaign=quiry_launch&amp;utm_content=hero_banner&amp;branch=gangnam</i><i>&amp;qlk=…</i></p>
     </div>
