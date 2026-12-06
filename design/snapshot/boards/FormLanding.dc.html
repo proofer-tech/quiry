@@ -163,19 +163,32 @@ body{margin:0}
 .pic{position:relative;height:480px;border-radius:28px;background:var(--bg);overflow:hidden}
 .pic .stk{width:84px}
 .pic .fcard,.pic .ibox,.pic .tbl{position:absolute}
-.hcard{position:absolute;display:flex;flex-direction:column;gap:16px;padding:26px 28px;border-radius:18px;background:#fff;box-shadow:0 24px 60px -24px rgba(40,30,10,.35);font-size:16px}
-.hcard .hh{display:flex;align-items:center;gap:12px}
-.hcard .hh img{width:44px;height:44px;border-radius:50%;object-fit:contain;padding:4px}
-.hcard .hh b{display:block;font-size:17px;font-weight:700}
-.hcard .hh span{font-size:13px;color:var(--sub)}
-.hcard ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.hcard li{display:grid;grid-template-columns:76px auto minmax(0,1fr);align-items:center;gap:12px;padding:12px;border-radius:10px}
-.hcard li.now{background:var(--ps)}
-.hcard time{font-size:12.5px;color:var(--sub)}
-.hcard .t{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:12px}
-.hcard .t.f{background:var(--ps);color:var(--ph)}
-.hcard li.now .t.f{background:#fff}
-.hcard .t.q{background:var(--qs);color:var(--q)}
+.hcard{position:absolute;display:flex;flex-direction:column;padding:0;border-radius:16px;background:#fff;box-shadow:0 24px 60px -24px rgba(40,30,10,.35);font-size:14px;overflow:hidden;color:#0B1020}
+/* 콘솔 고객 상세 활동 탭(ConsoleContactDetailActivity)을 줄인 모습. 줄 모양과 아이콘은 실제 화면과 같다 */
+.hcard .hh{display:flex;align-items:center;gap:12px;padding:18px 20px 14px}
+.hcard .hh img{width:40px;height:40px;border-radius:50%;object-fit:contain;padding:3px}
+.hcard .hh b{display:block;font-size:16px;font-weight:700}
+.hcard .hh span{font-size:12.5px;color:#5B6172}
+.hcard .tabs{display:flex;gap:18px;padding:0 20px;border-bottom:1px solid #E9EBF2;font-size:13.5px;color:#5B6172}
+.hcard .tabs span{padding:8px 0}
+.hcard .tabs .on{color:#0B1020;box-shadow:inset 0 -2px 0 #344FE0}
+.hcard .feed{padding:10px 20px 16px}
+.hcard .day{margin:10px 0 2px;font-size:12px;color:#5B6172}
+.hcard .day:first-child{margin-top:0}
+.hcard .ev{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:start;padding:7px 0;position:relative}
+.hcard .ev::before{content:"";position:absolute;left:13.5px;top:30px;bottom:-7px;width:1px;background:#E9EBF2}
+.hcard .ev.last::before{display:none}
+.hcard .dot{width:28px;height:28px;border-radius:50%;background:#F6F7FA;display:grid;place-items:center;color:#5B6172}
+.hcard .dot svg{width:14px;height:14px}
+.hcard .dot.f{background:#E8F6F7;color:#0B5860}
+.hcard .dot.b{background:#EEF2FF;color:#0020B6}
+.hcard .dot.g{background:#E7F6EC;color:#2C7A47}
+.hcard .ev p{margin:4px 0 0;font-size:13.5px;line-height:1.45}
+.hcard .ev em{font-style:normal;color:#5B6172}
+.hcard .ev .who{color:#5B6172}
+.hcard .ev time{font-size:12.5px;color:#5B6172;margin-top:4px;font-variant-numeric:tabular-nums}
+.hcard .ev.now{margin:0 -10px;padding:7px 10px;border-radius:10px;background:#F2FAFA}
+.hcard .ev.now::before{left:23.5px}
 
 
 /* 응답 표 그림 */
@@ -473,12 +486,16 @@ a.fc2:hover .go svg{transform:translateX(3px)}
           </div>
           <div class="pic" style="--bg:var(--c-yellow)">
             <div class="hcard" style="left:80px;top:96px;width:480px">
-              <div class="hh"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt="" style="background:var(--c-orange)"><div><b>김서연</b><span>브라이트랩 · 회원 ID 확인됨</span></div></div>
-              <ol>
-                <li class="now"><time>방금</time><span class="t f">설문</span><span>견적 요청에 답변</span></li>
-                <li><time>11월 12일</time><span class="t q">문의</span><span>교육 일정 문의, 종료</span></li>
-                <li><time>10월 30일</time><span class="t f">설문</span><span>뉴스레터 구독 신청</span></li>
-              </ol>
+              <div class="hh"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt="" style="background:var(--c-orange)"><div><b>김서연</b><span>처음 방문 2026. 10. 30 · 문의 2건</span></div></div>
+              <div class="tabs" aria-hidden="true"><span>개요</span><span>문의 2</span><span class="on">활동</span></div>
+              <div class="feed">
+                <div class="day">오늘</div>
+                <div class="ev now"><span class="dot f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><p>견적 요청 설문 제출 <em>hanbit.kr/quote</em> <span class="who">· 고객</span></p><time>13:52</time></div>
+                <div class="ev"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><p>회원 ID로 같은 고객 확인 <span class="who">· 자동</span></p><time>13:52</time></div>
+                <div class="day">11월 12일</div>
+                <div class="ev"><span class="dot g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><p>문의 종료 <em>교육 일정 문의</em> <span class="who">· 이지원</span></p><time>17:05</time></div>
+                <div class="ev last"><span class="dot b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg></span><p>hanbit.kr 에서 문의 시작 <em>/edu</em> <span class="who">· 고객</span></p><time>15:40</time></div>
+              </div>
             </div>
             <span class="stk" style="--bg:var(--c-sky);--r:-8deg;left:36px;top:32px" aria-hidden="true"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>
           </div>
@@ -814,7 +831,7 @@ class Component extends DCLogic {
       anim($('.when', sc), [{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 420, delay: 500, easing: 'ease-out' });
       $$('.pic .fq', sc).forEach((f, i) => anim(f, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 520 + i * 110, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
       const sb = $('.pic .fsend', sc); anim(sb, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 960, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
-      $$('.pic .from, .pic .ans, .pic .rep, .pic .hcard li', sc).forEach((p, i) => anim(p, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 620 + i * 320, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+      $$('.pic .from, .pic .ans, .pic .rep, .pic .hcard .ev', sc).forEach((p, i) => anim(p, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 620 + i * 320, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
       const nr = $('.pic tr.new', sc), csv = $('.pic .csv', sc);
       if (nr) { anim(nr, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 640, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); later(() => { nr.classList.add('flash'); later(() => nr.classList.remove('flash'), 60); }, 1100); }
       if (csv) later(() => { csv.classList.add('pulse'); later(() => csv.classList.remove('pulse'), 700); }, 1500);
