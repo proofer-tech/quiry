@@ -163,7 +163,16 @@ async function pageAll(table: string, wsId: string, order = "id"): Promise<Recor
 export async function exportContacts(wsId: string) {
   const [contacts, identities] = await Promise.all([pageAll("contacts", wsId), pageAll("contact_identities", wsId, "contact_id")]);
   const tf = await tagFieldMaps(wsId, contacts.map((c) => String(c.id)));
-  return { contacts, identities, ...tf };
+  // 고객별 사이트 이름(가져오기가 이름으로 찾는다). 이름이 없으면 표시 이름
+  const ws = must(await db().from("widgets").select("id,name,display_name").eq("workspace_id", wsId)) as { id: string; name: string | null; display_name: string | null }[];
+  const label = new Map(ws.map((w) => [w.id, (w.name?.trim() || w.display_name?.trim() || "")]));
+  const sites = new Map<string, string[]>();
+  const ids = contacts.map((c) => String(c.id));
+  for (let i = 0; i < ids.length; i += 200) {
+    const r = must(await db().from("contact_sites").select("contact_id,widget_id").eq("workspace_id", wsId).in("contact_id", ids.slice(i, i + 200))) as { contact_id: string; widget_id: string }[];
+    for (const x of r) { const n = label.get(x.widget_id); if (n) sites.set(x.contact_id, [...(sites.get(x.contact_id) ?? []), n].sort()); }
+  }
+  return { contacts, identities, ...tf, sites };
 }
 
 // 고객들의 태그 이름, 추가 필드 값(필드 id 키)과 지금 필드 정의(순서대로). 지운 필드는 뺀다.
@@ -400,9 +409,9 @@ function attachmentFiles(rows: Record<string, unknown>[]): FileRef[] {
   return out;
 }
 
-// 고객 CSV: 머리글을 가져오기 템플릿과 같게(워크스페이스 언어) 맞춘다. 내보낸 파일을 고쳐 그대로 다시 가져올 수 있다(뒤의 두 열은 가져올 때 무시한다).
+// 고객 CSV: 머리글을 가져오기 템플릿과 같게(워크스페이스 언어) 맞춘다. 내보낸 파일을 고쳐 그대로 다시 가져올 수 있다(뒤의 두 열은 가져올 때 무시한다). 사이트 열은 사이트 이름을 쉼표로 잇는다.
 // 태그 열은 쉼표로 잇고, 추가 필드 열은 순서대로 필드 이름을 머리글로 쓴다(가져오기의 '그 밖의 열'이 같은 이름으로 맞춘다).
-export function contactsCsv(x: { contacts: Record<string, unknown>[]; identities: Record<string, unknown>[]; defs?: FieldDef[]; tags?: Map<string, string[]>; values?: Map<string, Record<string, string>> }, locale: Locale = "ko"): string {
+export function contactsCsv(x: { contacts: Record<string, unknown>[]; identities: Record<string, unknown>[]; defs?: FieldDef[]; tags?: Map<string, string[]>; values?: Map<string, Record<string, string>>; sites?: Map<string, string[]> }, locale: Locale = "ko"): string {
   const defs = x.defs ?? [];
   const by = new Map<string, { email: string[]; phone: string[] }>();
   for (const i of x.identities) {
@@ -410,11 +419,11 @@ export function contactsCsv(x: { contacts: Record<string, unknown>[]; identities
     (i.kind === "email" ? e.email : e.phone).push(i.kind === "email" || !String(i.value).startsWith("+82") ? String(i.value) : fmtPhone(String(i.value)));
     by.set(String(i.contact_id), e);
   }
-  const head = [...IMPORT_COLS.contacts.map((c) => colLabel("contacts", c, locale)), t(locale, "import.col.contacts.tags"), ...defs.map((d) => d.name), t(locale, "import.col.contacts.createdAt"), t(locale, "import.col.contacts.lastSeenAt")];
+  const head = [...IMPORT_COLS.contacts.map((c) => colLabel("contacts", c, locale)), t(locale, "import.col.contacts.site"), t(locale, "import.col.contacts.tags"), ...defs.map((d) => d.name), t(locale, "import.col.contacts.createdAt"), t(locale, "import.col.contacts.lastSeenAt")];
   const rows = x.contacts.map((c) => {
     const e = by.get(String(c.id));
     const v = x.values?.get(String(c.id)) ?? {};
-    return [c.name, e?.email.join(" "), e?.phone.join(" "), c.external_id, c.memo, (x.tags?.get(String(c.id)) ?? []).join(","), ...defs.map((d) => v[d.id] ?? ""), c.created_at, c.last_seen_at];
+    return [c.name, e?.email.join(" "), e?.phone.join(" "), c.external_id, c.memo, (x.sites?.get(String(c.id)) ?? []).join(","), (x.tags?.get(String(c.id)) ?? []).join(","), ...defs.map((d) => v[d.id] ?? ""), c.created_at, c.last_seen_at];
   });
   return toCsv([head, ...rows]);
 }

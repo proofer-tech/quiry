@@ -235,7 +235,10 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
     }
     if (bad) { skips.push(skipOf(file, p, bad)); continue; }
     const sv = (p.v.site ?? "").trim();
-    if (sv) { const id = sf.find(sv); if (id) x.sites.push(id); else { siteMissing.push({ row: p.row, value: sv.slice(0, 80) }); } }
+    if (sv) { // 내보내기가 쉼표로 이은 여러 사이트도 받는다. 통째로 먼저 찾고, 못 찾으면 쉼표로 쪼갠다
+      const whole = sf.find(sv);
+      for (const part of whole ? [sv] : sv.split(",").map((z) => z.trim()).filter(Boolean)) { const id = whole ?? sf.find(part); if (id) x.sites.push(id); else siteMissing.push({ row: p.row, value: part.slice(0, 80) }); }
+    }
     else if (fileSite) x.sites.push(fileSite);
     if (memo.length > LEN.memo) { skips.push(skipOf(file, p, t(L, "import.skip.tooLong", { field: colLabel("contacts", "memo", L) }))); continue; }
     if (!name && !hasWho(w)) { skips.push(skipOf(file, p, t(L, "import.skip.allEmpty"))); continue; }
