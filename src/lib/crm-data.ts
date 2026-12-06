@@ -102,10 +102,13 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
   const cs = await contactScope(ctx);
   if (cs) contacts.splice(0, contacts.length, ...contacts.filter((c) => cs.has(c.id)));
   const live = new Set(contacts.filter((c) => !c.locked_at).map((c) => c.id)); // 잠긴 고객의 연락처는 읽지 않는다(같은 고객 후보에도 안 들어간다)
-  const [identRows, convs] = await Promise.all([
+  const [identRows, convs, siteRows] = await Promise.all([
     must(await db().from("contact_identities").select("contact_id,kind,value,verified_at").eq("workspace_id", ctx.workspace.id).limit(20000)) as { contact_id: string; kind: string; value: string; verified_at: string | null }[],
     convsOf(ctx),
+    must(await db().from("contact_sites").select("contact_id,widget_id").eq("workspace_id", ctx.workspace.id).limit(20000)) as { contact_id: string; widget_id: string }[],
   ]);
+  const siteMap = new Map<string, string[]>();
+  for (const r of siteRows) siteMap.set(r.contact_id, [...(siteMap.get(r.contact_id) ?? []), r.widget_id]);
   const pii = ctx.can("contact.pii.read");
   const ids = new Map<string, Identity[]>();
   for (const r of identRows) {
@@ -118,7 +121,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
 
   // 이름, 연락처, 문의가 모두 없는 방문 기록은 목록에서 뺀다
   let all: ContactRow[] = contacts.map(({ locked_at, ...c }) => {
-    const ag = aggregate(c, convs);
+    const ag = { ...aggregate(c, convs), sites: siteMap.get(c.id) ?? [] };
     return locked_at
       ? { id: c.id, name: null, label: "", source: "", created_at: c.created_at, last_seen_at: null, identities: [], ...ag, open: 0, snoozed: 0, closed: 0, lastConvAt: null, waitingSince: null, assignees: [], locked: true }
       : { ...c, label: labelOf(c.name, ids.get(c.id), ctx.locale), identities: ids.get(c.id) ?? [], ...ag };
@@ -267,7 +270,7 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
   for (const l of links) act.push({ at: l.at, kind: "link", text: l.text, sub: l.sub, who: "contact", siteId: null, link: l });
   act.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 
-  const siteIds = [...new Set(convs.map((c) => c.widget_id).filter(Boolean) as string[])];
+  const siteIds = (must(await db().from("contact_sites").select("widget_id").eq("workspace_id", ctx.workspace.id).eq("contact_id", contactId)) as { widget_id: string }[]).map((r) => r.widget_id);
   const firstConv = [...convs].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))[0];
   return {
     cards, activity: act,

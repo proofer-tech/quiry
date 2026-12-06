@@ -52,8 +52,8 @@ async function buildScope(ctx: ConsoleCtx): Promise<ConvScope> {
   return { any: true, apply: (q) => q.or(clauses.join(",")), sites };
 }
 
-// 고객 범위: 모든 사이트 범위의 고객 권한이 있으면 전체(null), 아니면 고른 사이트에서 문의한 고객만
-// ponytail: 문의 5000건까지만 훑는다. 더 커지면 account_site_ids 기반 rpc 로 옮긴다
+// 고객 범위: 모든 사이트 범위의 고객 권한이 있으면 전체(null), 아니면 고른 사이트에 연결된(contact_sites) 고객만
+// ponytail: 연결 5000행까지만 훑는다. 더 커지면 account_site_ids 기반 rpc 로 옮긴다
 const contactCache = new WeakMap<ConsoleCtx, Promise<Set<string> | null>>();
 export function contactScope(ctx: ConsoleCtx): Promise<Set<string> | null> {
   let p = contactCache.get(ctx);
@@ -62,7 +62,7 @@ export function contactScope(ctx: ConsoleCtx): Promise<Set<string> | null> {
       if (await canSite(ctx, "contact.read", null)) return null;
       const ids = await accountSiteIds(ctx, ["contact.read"]);
       if (!ids.length) return new Set<string>();
-      const rows = must(await db().from("conversations").select("contact_id").eq("workspace_id", ctx.workspace.id).in("widget_id", ids).limit(5000)) as { contact_id: string }[];
+      const rows = must(await db().from("contact_sites").select("contact_id").eq("workspace_id", ctx.workspace.id).in("widget_id", ids).limit(5000)) as { contact_id: string }[];
       return new Set(rows.map((r) => r.contact_id));
     })();
     contactCache.set(ctx, p);
@@ -340,7 +340,8 @@ export async function contactCard(ctx: ConsoleCtx, contactId: string): Promise<C
   const convs = canReadAny(ctx)
     ? (must(await (await convScope(ctx)).apply(db().from("conversations").select("status,widget_id,created_at,last_message_at,last_message_preview")).eq("contact_id", c.id).order("last_message_at", { ascending: false }).limit(200)) as { status: Status; widget_id: string | null; created_at: string; last_message_at: string; last_message_preview: string | null }[])
     : [];
-  const wids = [...new Set(convs.map((v) => v.widget_id).filter(Boolean) as string[])];
+  const visible = await accountSiteIds(ctx, ["contact.read"]);
+  const wids = (must(await db().from("contact_sites").select("widget_id").eq("workspace_id", ctx.workspace.id).eq("contact_id", c.id)) as { widget_id: string }[]).map((r) => r.widget_id).filter((w) => visible.includes(w));
   const sites = wids.length ? (must(await db().from("widgets").select("name,display_name").in("id", wids)) as { name: string; display_name: string | null }[]).map((w) => w.display_name || w.name) : [];
   const first = convs.length ? convs.reduce((m, v) => (v.created_at < m ? v.created_at : m), convs[0].created_at) : null;
   const l = convs[0];
