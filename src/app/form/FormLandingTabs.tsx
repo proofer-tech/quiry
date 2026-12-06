@@ -172,7 +172,7 @@ function motion(root: HTMLElement): () => void {
     const rise = (el: Element | null, delay: number, dy = 8, ms = 420) => anim(el, [{ opacity: 0, transform: `translateY(${dy}px)` }, { opacity: 1, transform: "none" }], { duration: ms, delay, easing: EASE, fill: "backwards" });
     $$(".pic .fq", sc).forEach((f, i) => rise(f, 520 + i * 110));
     rise($(".pic .fsend", sc), 960);
-    $$(".pic .from, .pic .ans, .pic .rep, .pic .hcard li", sc).forEach((p, i) => rise(p, 620 + i * 320, 10, 460));
+    $$(".pic .from, .pic .ans, .pic .rep, .pic .hcard .ev", sc).forEach((p, i) => rise(p, 620 + i * 320, 10, 460));
     const nr = $(".pic tr.new", sc), csv = $(".pic .csv", sc);
     if (nr) {
       rise(nr, 640, -10, 480);
