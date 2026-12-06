@@ -111,8 +111,8 @@ export const VIEWS = [
 ] as const;
 
 export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
-  const contacts = must(await db().from("contacts").select("id,name,source,created_at,last_seen_at,avatar_animal,avatar_color,locked_at").eq("workspace_id", ctx.workspace.id)
-    .is("merged_into", null).limit(2000)) as { id: string; name: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null }[];
+  const contacts = must(await db().from("contacts").select("id,name,source,import_id,created_at,last_seen_at,avatar_animal,avatar_color,locked_at").eq("workspace_id", ctx.workspace.id)
+    .is("merged_into", null).limit(2000)) as { id: string; name: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null; import_id: string | null }[];
   const cs = await contactScope(ctx);
   if (cs) contacts.splice(0, contacts.length, ...contacts.filter((c) => cs.has(c.id)));
   const live = new Set(contacts.filter((c) => !c.locked_at).map((c) => c.id)); // 잠긴 고객의 연락처는 읽지 않는다(같은 고객 후보에도 안 들어간다)
@@ -150,7 +150,8 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
   const dups = duplicateIds(identRows.filter((r) => live.has(r.contact_id)));
 
   // 이름, 연락처, 문의가 모두 없는 방문 기록은 목록에서 뺀다
-  let all: ContactRow[] = contacts.map(({ locked_at, ...c }) => {
+  let all: ContactRow[] = contacts.map(({ locked_at, import_id, ...c0 }) => {
+    const c = { ...c0, source: c0.source !== "channeltalk" && import_id ? "import" : c0.source }; // 가져오기로 만든 고객은 source 가 quiry 라서 import_id 로 가른다
     const ag = { ...aggregate(c, convs), sites: siteMap.get(c.id) ?? [] };
     return locked_at
       ? { id: c.id, name: null, label: "", source: "", created_at: c.created_at, last_seen_at: null, identities: [], tags: [], ...ag, open: 0, snoozed: 0, closed: 0, lastConvAt: null, waitingSince: null, assignees: [], locked: true }
@@ -187,7 +188,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
       k === "email" ? r.identities.some((i) => i.kind === "email") : k === "phone" ? r.identities.some((i) => i.kind !== "email") : k === "verified" ? r.identities.some((i) => !!i.verified_at) : true),
     tags: (r) => !f.tags?.length || (f.tagAll ? f.tags.every((id) => r.tags.some((x) => x.id === id)) : r.tags.some((x) => f.tags!.includes(x.id))),
     fields: (r) => conds.every((d) => fieldMatch(d, f.fields![d.id], valMap.get(r.id)?.[d.id])),
-    src: (r) => !f.src?.length || f.src.includes(r.source === "channeltalk" ? "channeltalk" : "widget"),
+    src: (r) => !f.src?.length || f.src.includes(r.source === "channeltalk" || r.source === "import" ? r.source : "widget"),
     first: (r) => !f.first || !FIRST[f.first] || within(r.firstSeen, FIRST[f.first]),
   };
   // 잠긴 고객은 숨긴 값(상태, 담당, 접속, 연락처, 유입)이 필요한 필터가 걸리면 빠진다. 사이트, 처음 방문, 빠른 보기만 통과한다

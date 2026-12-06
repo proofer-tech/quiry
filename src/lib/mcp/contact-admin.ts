@@ -17,7 +17,7 @@ export const contactFilterShape = {
   assignees: z.array(z.string().uuid()).max(50).optional(),
   last_seen: z.enum(["today", "7d", "30d"]).optional(),
   contact_info: z.array(z.enum(["email", "phone", "verified"])).optional(),
-  source: z.array(z.enum(["widget", "channeltalk"])).optional(),
+  source: z.array(z.enum(["widget", "channeltalk", "import"])).optional(),
   first_visit: z.enum(["7d", "30d", "90d"]).optional(),
   view: z.enum(["all", "open", "waiting", "new", "verified", "dup"]).default("all"),
   sort: z.enum(["seen", "conv", "first", "name"]).default("seen"),

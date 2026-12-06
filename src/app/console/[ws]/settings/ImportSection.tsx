@@ -7,7 +7,7 @@ import Icon from "@/components/console/Icon";
 // 문구는 서버가 사전에서 골라 labels 로 내려 준다(자리표시자 {n} 등을 여기서 채운다).
 type Kind = "contacts" | "conversations";
 type ColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "field" | "new_field" | "memo_append" | "skip";
-type ContactPv = { cols: { header: string; to: ColTo; field?: string }[]; new_tags: number; unmatched_cols: string[]; site_missing_total: number; site: string | null };
+type ContactPv = { cols: { header: string; to: ColTo; field?: string }[]; new_tags: number; new_tag_names?: string[]; unmatched_cols: string[]; site_missing_total: number; site: string | null };
 type Summary = { contact?: ContactPv; first?: { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] }; locked_conversations?: number; kind: Kind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number };
 type Preview = { token: string; file_name: string; summary: Summary; chunks: number; skips: { row: number; reason: string }[] };
 export type Recent = { id: string; text: string; undoable: boolean } | null;
@@ -42,7 +42,7 @@ function colRows(cp: ContactPv, L: Record<string, string>, extra: Record<string,
         </select>
       );
     } else if (c.to === "tags") {
-      to = <><span style={k}>{L["preview.toTags"]}</span>{cp.new_tags > 0 && <span style={{ color: "var(--q-ok, #2C7A47)" }}>{fill(L["preview.newTags"], { n: cp.new_tags })}</span>}</>;
+      to = <><span style={k}>{L["preview.toTags"]}</span>{cp.new_tags > 0 && <><span className="q-tags" style={{ display: "inline-flex", verticalAlign: "middle", maxWidth: "none" }}>{(cp.new_tag_names ?? []).map((n) => <span key={n} className="q-tag">{n}</span>)}</span><div style={{ color: "var(--q-ok, #2C7A47)", marginTop: 4 }}>{fill(L["preview.newTags"], { n: cp.new_tags })}</div></>}</>;
     } else if (c.to === "field") to = <><span style={k}>{L["preview.toField"]}</span>{c.field ?? c.header}</>;
     else if (c.to === "site") to = L["preview.toSite"];
     else to = L["preview.pickSkip"];

@@ -29,7 +29,7 @@ export type Skip = { row: number; reason: string; cells: string[] };
 export type FirstConv = { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] };
 // 고객 파일 미리보기: 열마다 들어가는 곳(to), 새로 만들 태그 수, 맞는 필드가 없는 열, 사이트를 못 찾은 줄
 export type ContactColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "field" | "new_field" | "memo_append" | "skip";
-export type ContactPreview = { cols: { header: string; to: ContactColTo; field?: string }[]; new_tags: number; unmatched_cols: string[]; site_missing: { row: number; value: string }[]; site_missing_total: number; site: string | null };
+export type ContactPreview = { cols: { header: string; to: ContactColTo; field?: string }[]; new_tags: number; new_tag_names: string[]; unmatched_cols: string[]; site_missing: { row: number; value: string }[]; site_missing_total: number; site: string | null };
 export type ExtraChoice = "field" | "memo" | "skip";
 export type PlanOpts = { site?: string | null; extra?: Record<string, ExtraChoice>; extraDefault?: ExtraChoice }; // site: 파일 전체 사이트 id, extra: 맞는 필드가 없는 열 이름 -> 처리(기본 건너뛰기)
 export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] } };
@@ -259,14 +259,16 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
   skips.sort((a, b) => a.row - b.row);
   const nNew = ops.filter((o) => o.t === "c_new").length;
   const have = new Set(tagList.map((y) => lc(y.name)));
-  const newTags = new Set(ops.flatMap((o) => ("tags" in o ? o.tags ?? [] : [])).map(lc).filter((n) => !have.has(n)));
+  const newTagNames = new Map<string, string>(); // 소문자 키 -> 처음 나온 표기
+  for (const n of ops.flatMap((o) => ("tags" in o ? o.tags ?? [] : []))) if (!have.has(lc(n)) && !newTagNames.has(lc(n))) newTagNames.set(lc(n), n.trim());
+  const newTags = newTagNames;
   const colOf = new Map(Object.entries(file.cols).map(([k, i]) => [i, k]));
   const cols = file.header.map((h, i) => {
     const xc = xcols.find((c) => c.i === i);
     const hd = h.replace(/^﻿/, "").trim();
     return xc ? { header: hd, to: xc.to, ...(xc.def ? { field: xc.def.name } : {}) } : { header: hd, to: (colOf.get(i) as ContactColTo | undefined) ?? "skip" };
   }).filter((c) => c.header);
-  const contact: ContactPreview = { cols, new_tags: newTags.size, unmatched_cols: xcols.filter((c) => !c.def).map((c) => c.h), site_missing: siteMissing.slice(0, 50), site_missing_total: siteMissing.length, site: fileSite };
+  const contact: ContactPreview = { cols, new_tags: newTags.size, new_tag_names: [...newTagNames.values()].slice(0, 20), unmatched_cols: xcols.filter((c) => !c.def).map((c) => c.h), site_missing: siteMissing.slice(0, 50), site_missing_total: siteMissing.length, site: fileSite };
   const summary: Summary = { kind: "contacts", rows: file.rows.length, new: nNew, updated: ops.length - nNew, skipped: skips.length, locked: await lockedOf(ws, nNew), conversations: 0, messages: 0, contacts_created: nNew, contact };
   return { v: 1, kind: "contacts", file_name: fileName, header: file.header, skips, chunks: batches(ops, CHUNK.contacts), summary };
 }

@@ -29,7 +29,7 @@ const STATUS: [string, string][] = [["open", "console.common.status.open"], ["wa
 const SEEN: [string, string][] = [["", "common.all"], ["today", "console.contacts.period.today"], ["7d", "console.contacts.period.7d"], ["30d", "console.contacts.period.30d"]];
 const FIRST: [string, string][] = [["", "common.all"], ["7d", "console.contacts.period.7d"], ["30d", "console.contacts.period.30d"], ["90d", "console.contacts.period.90d"]];
 const CONTACT: [string, string][] = [["email", "console.contacts.contactFacet.hasEmail"], ["phone", "console.contacts.contactFacet.hasMobile"], ["verified", "console.common.verified"]];
-const SRC: [string, string][] = [["widget", "console.common.widget"], ["channeltalk", "console.common.channelTalk"]];
+const SRC: [string, string][] = [["widget", "console.common.widget"], ["channeltalk", "console.common.channelTalk"], ["import", "console.common.import"]];
 const SORT: [string, string][] = [["seen", "console.contacts.sort.seen"], ["conv", "console.contacts.sort.conv"], ["first", "console.contacts.sort.first"], ["name", "console.contacts.sort.name"]];
 const MULTI = ["site", "st", "who", "ct", "src"] as const;
 
@@ -81,7 +81,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
     const cur: Record<string, string[]> = {
       q: list(sp.q), site: f.sites!, st: f.status!, who: f.who!, seen: list(sp.seen), ct: f.contact!, src: f.src!, first: list(sp.first),
       view: f.view === "all" ? [] : [f.view!], sort: f.sort === "seen" ? [] : [f.sort!],
-      tag: f.tags!.length ? [f.tags!.join(",")] : [], tagm: f.tagAll && f.tags!.length > 1 ? ["all"] : [],
+      tag: f.tags!.length ? [f.tags!.join(",")] : [], tagm: f.tagAll && f.tags!.length > 0 ? ["all"] : [],
       ...Object.fromEntries(Object.entries(f.fields!).map(([id, v]) => [`f.${id}`, [v]])),
     };
     for (const [k, v] of Object.entries(patch)) cur[k] = v === null ? [] : Array.isArray(v) ? v : [v];
@@ -159,10 +159,11 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
           {tagList.length > 0 && (
             <Sec title={t(L, "console.common.tags")} count={f.tags!.length} open>
               <TagPicker selected={f.tags!} tags={tagList.map((x) => ({ id: x.id, name: x.name, color: x.color, n: facet("tags", (r) => r.tags.some((y) => y.id === x.id)) }))} />
-              {f.tags!.length > 1 && <div className="q-mode" role="group" aria-label={t(L, "console.contacts.tagModeLabel")}>
+              {f.tags!.length > 0 && <div className="q-mode" role="group" aria-label={t(L, "console.contacts.tagModeLabel")}>
                 <label className={f.tagAll ? "" : "on"}><input type="radio" name="tagm" value="" defaultChecked={!f.tagAll} />{t(L, "console.contacts.tagMode.any")}</label>
                 <label className={f.tagAll ? "on" : ""}><input type="radio" name="tagm" value="all" defaultChecked={f.tagAll} />{t(L, "console.contacts.tagMode.all")}</label>
               </div>}
+              <Link href={`/console/${ws}/settings/contact-fields`} className="q-more">{t(L, "console.contacts.tagManage")}</Link>
             </Sec>
           )}
           {fieldDefs.length > 0 && (
@@ -203,7 +204,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
               n={facet("contact", (r) => k === "email" ? r.identities.some((i) => i.kind === "email") : k === "phone" ? r.identities.some((i) => i.kind !== "email") : r.identities.some((i) => !!i.verified_at))} />)}
           </Sec>
           <Sec title={t(L, "console.common.source")} count={f.src!.length}>
-            {SRC.map(([k, l]) => <Check key={k} name="src" value={k} label={t(L, l)} checked={f.src!.includes(k)} n={facet("src", (r) => (r.source === "channeltalk" ? "channeltalk" : "widget") === k)} />)}
+            {SRC.map(([k, l]) => <Check key={k} name="src" value={k} label={t(L, l)} checked={f.src!.includes(k)} n={facet("src", (r) => (r.source === "channeltalk" || r.source === "import" ? r.source : "widget") === k)} />)}
           </Sec>
           <Sec title={t(L, "console.common.firstVisit")} count={f.first ? 1 : 0} value={f.first ? lab(FIRST, f.first) : undefined}>
             {FIRST.map(([k, l]) => <Radio key={k} name="first" value={k} label={t(L, l)} checked={(f.first ?? "") === k} />)}
@@ -299,7 +300,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                       <td className="q-num c-last" data-l={t(L, "console.common.lastConversation")}>{r.waitingSince ? <span className="q-wait">{t(L, "console.contacts.waitingFor", { duration: fmtDuration(Date.now() - Date.parse(r.waitingSince), L) })}</span> : r.lastConvAt ? fmtShort(r.lastConvAt, L) : <span className="q-none">{t(L, "common.none")}</span>}</td>
                       <td className="q-num c-seen" data-l={t(L, "console.contacts.seenShort")}>{r.last_seen_at ? fmtShort(r.last_seen_at, L) : <span className="q-none">{t(L, "common.none")}</span>}</td>
                       <td className="q-num c-first">{fmtShort(r.firstSeen, L)}</td>
-                      <td className="q-muted c-src">{t(L, r.source === "channeltalk" ? "console.common.channelTalk" : "console.common.widget")}</td>
+                      <td className="q-muted c-src">{t(L, r.source === "channeltalk" ? "console.common.channelTalk" : r.source === "import" ? "console.common.import" : "console.common.widget")}</td>
                       {columns.map((d) => <td key={d.id} className="c-fld">{r.fields?.[d.id] ?? <span className="q-none">{t(L, "common.none")}</span>}</td>)}
                     </tr>
                   );
