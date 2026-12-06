@@ -1350,3 +1350,29 @@ form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member
 .q-msg.q-auto .q-bubble { background: #fff; color: var(--q-ink); box-shadow: inset 0 0 0 1px var(--q-line); }
 .q-msg.q-auto .q-msg-meta b { font-weight: 400; color: var(--q-ink-sub); }
 .q-msg.q-auto .q-msg-meta span { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 5px; background: var(--q-surface-soft); font-size: 11.5px; }
+
+/* 고객 태그와 추가 필드 (시안 n-tags) */
+.q-tgs { display: flex; flex-wrap: wrap; gap: 6px; }
+.q-tag { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 6px 0 9px; border-radius: 6px; font-size: 12.5px; white-space: nowrap; background: var(--tb, #F6F7FA); color: var(--tf, #5B6172); }
+.q-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.q-tag button { display: inline-flex; padding: 0; border: 0; background: none; color: inherit; opacity: .7; cursor: pointer; }
+.q-tag button svg { width: 12px; height: 12px; }
+.q-tag.sky { --tb: #E6F4FC; --tf: #075E96; }
+.q-tag.teal { --tb: #E3F6F3; --tf: #0B6B5E; }
+.q-tag.violet { --tb: #EFE9FC; --tf: #5B34B0; }
+.q-tag.yellow { --tb: #FFF4D1; --tf: #7A5A00; }
+.q-tag.pink { --tb: #FDE8F3; --tf: #A3216B; }
+.q-tag.orange { --tb: #FFEBDD; --tf: #A4470B; }
+.q-tag.green { --tb: #E5F6E6; --tf: #1F6A2A; }
+.q-tag.red { --tb: #FDECEF; --tf: #B4234A; }
+.q-tag.blue { --tb: #E7EDFF; --tf: #2640C4; }
+.q-tag.gray { --tb: #F6F7FA; --tf: #5B6172; }
+.q-tadd { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px; border: 0; border-radius: 6px; font-size: 12.5px; color: var(--q-ink-sub); box-shadow: inset 0 0 0 1px var(--q-line); background: var(--q-surface); cursor: pointer; }
+.q-tadd svg { width: 12px; height: 12px; }
+.q-tpick { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.q-tlist { display: flex; flex-direction: column; max-height: 180px; overflow-y: auto; }
+.q-tlist .q-pop-item { min-height: 34px; display: flex; align-items: center; }
+.q-cd-tags { margin-bottom: 16px; }
+.q-xf { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--q-line); }
+.q-xf .q-xfl { padding: 6px 0 2px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.q-ckv .q-field-err { grid-column: 3; margin: -2px 0 2px; font-size: 12px; color: var(--q-danger, #B4234A); }

@@ -13,6 +13,7 @@ import { clientAttachments } from "@/lib/attachment-storage";
 import { UploadError } from "@/lib/attachment-rules";
 import { readBody, signForConversation, storeAttachments } from "@/lib/attachment-storage";
 import { logProcessing } from "@/lib/processing-log";
+import { applyTags, setFieldValues } from "@/lib/contact-tags";
 import { editContact } from "@/lib/contact-edit";
 import { mergeContactsCore } from "@/lib/contact-merge";
 
@@ -145,6 +146,35 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
         await rpc("emit_event", { p_ws: ctx.workspace.id, p_type: "contact.updated", p_agg_type: "contact", p_agg_id: id,
           p_actor: { type: "operator", id: ctx.account.id }, p_payload: { contact_id: id, changed: r.fields, ...(await tagFieldSnapshot(ctx.workspace.id, id)), visibility: "internal" } });
         await logProcessing(ctx, "contact.edit", { type: "contact", id }, { fields: r.fields });
+        return Response.json({ ok: true });
+      }
+      // 고객 태그 달기와 빼기, 추가 필드 값 쓰기: 권한(contact.edit), 사이트 범위, 잠금 판정과 이벤트는 cmd_* 가 한다
+      case "contact-tags": case "contact-fields": {
+        assertCan(ctx, "contact.edit");
+        const id = uuid(b.contact_id);
+        if (!id) break;
+        const cs = await contactScope(ctx);
+        if (cs && !cs.has(id)) return Response.json({ error: "not_found" }, { status: 404 });
+        try {
+          if (op === "contact-tags") {
+            const add = Array.isArray(b.add) ? b.add.flatMap((x) => (typeof x === "string" ? [x.slice(0, 40)] : [])).slice(0, 20) : [];
+            const remove = Array.isArray(b.remove) ? b.remove.flatMap((x) => { const u = uuid(x); return u ? [u] : []; }).slice(0, 20) : [];
+            await applyTags(ctx.account.id, ctx.workspace.id, [id], { add, remove });
+          } else {
+            const raw = b.values && typeof b.values === "object" && !Array.isArray(b.values) ? (b.values as Body) : null;
+            if (!raw) break;
+            const values: Record<string, string | null> = {};
+            for (const [k, v] of Object.entries(raw)) if (uuid(k)) values[k] = typeof v === "string" ? v.slice(0, 500) : null;
+            await setFieldValues(ctx.account.id, ctx.workspace.id, id, values);
+          }
+        } catch (e) {
+          const m = (e as Error).message ?? "";
+          if (m === "not_found" || m === "out_of_scope") return Response.json({ error: "not_found" }, { status: 404 });
+          if (m === "locked") return Response.json({ error: "locked" }, { status: 403 });
+          if (m.startsWith("invalid_value:")) return Response.json({ error: m }, { status: 400 });
+          if (m === "invalid_name") return Response.json({ error: "bad_request" }, { status: 400 });
+          throw e;
+        }
         return Response.json({ ok: true });
       }
       // 고객 요약 카드: 고객 상세를 볼 수 있는 멤버만(고객 상세와 같은 범위)

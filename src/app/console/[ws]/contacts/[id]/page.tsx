@@ -11,6 +11,8 @@ import { filterActivity, filterCards, matchCount, parseTab, tabActive } from "@/
 import ListFilterBar, { type Group } from "@/components/console/ListFilterBar";
 import { db } from "@/lib/db";
 import { logProcessing } from "@/lib/processing-log";
+import { contactTagFields, listFieldDefs, listTags } from "@/lib/contact-tags";
+import ContactTags from "@/components/console/ContactTags";
 import { ContactInfo, ContactMemo, MemoButton } from "@/components/console/ContactEditor";
 import MergeButton from "@/components/console/MergeButton";
 import ConfirmDialog from "@/components/console/ConfirmDialog";
@@ -63,7 +65,8 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   if (!contact) return <div className="q-card q-shell"><div className="q-empty-page">{t(L, "console.contactDetail.notFound")}</div></div>;
   await logProcessing(ctx, "contact.view", { type: "contact", id });
   const nameOf = (aid: string | null) => { if (!aid) return null; const x = members.find((y) => y.id === aid); return x?.name ?? x?.email ?? t(L, "console.common.memberFallback"); };
-  const ov = await contactOverview(ctx, id, nameOf);
+  const [ov, xt, allTags, defs] = await Promise.all([contactOverview(ctx, id, nameOf), contactTagFields(ctx.workspace.id, id), listTags(ctx.workspace.id), listFieldDefs(ctx.workspace.id)]);
+  const fields = defs.map((d) => ({ id: d.id, name: d.name, kind: d.kind, options: d.options, value: xt.values[d.id] ?? "" }));
   const base = `/console/${ws}/contacts/${id}`;
   const inboxHref = (c: ConvCard | { id: string; status: string }) => `/console/${ws}/inbox?f=all&s=${c.status}&c=${c.id}`;
   const open = ov.cards.find((c) => c.status === "open");
@@ -184,7 +187,9 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
             </div>
           </div>
 
-          <ContactInfo ws={ws} contactId={contact.id} variant="page" locale={L} canEdit={ctx.can("contact.edit")} name={contact.name} userId={contact.external_id}
+          <ContactTags ws={ws} contactId={contact.id} locale={L} canEdit={ctx.can("contact.edit")} tags={xt.tags} all={allTags} />
+
+          <ContactInfo ws={ws} contactId={contact.id} variant="page" locale={L} canEdit={ctx.can("contact.edit")} fields={fields} name={contact.name} userId={contact.external_id}
             email={canPiiEdit ? { value: email[0]?.value ?? "", verified: !!email[0]?.verified_at } : undefined}
             phone={canPiiEdit ? { value: phone[0]?.value ?? "", verified: !!phone[0]?.verified_at } : undefined}
             viewName={contact.name ?? <span className="q-none">{t(L, "common.none")}</span>} viewEmail={<Ident list={email} />} viewPhone={<Ident list={phone} />}
