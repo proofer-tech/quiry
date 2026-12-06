@@ -16,7 +16,8 @@ import KeepSubmit from "./keep-submit";
 const ro = (n: string, L: Locale) => { const c = n.trim().codePointAt(n.trim().length - 1) ?? 0; const j = (c - 0xac00) % 28; return t(L, c < 0xac00 || c > 0xd7a3 ? "console.keep.ro.any" : j === 0 || j === 8 ? "console.keep.ro.a" : "console.keep.ro.b"); };
 import Inquiry from "./Inquiry";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
-import { baseUrl, enterPath } from "@/lib/base-url";
+import { baseUrl, enterPath, LINK_HOST } from "@/lib/base-url";
+import { linkPrefill } from "@/lib/link-utm";
 import StartForm from "./StartForm";
 import PartnerDialog from "@/components/console/PartnerDialog";
 import Setup from "./Setup";
@@ -36,16 +37,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // 콘솔 입구: 들어갈 곳이 하나면 바로, 둘 이상이면 선택 카드(시안 WorkspacePick), 없으면 안내 카드(WorkspaceNone)
-export default async function ConsoleHome({ searchParams }: { searchParams: Promise<{ denied?: string; new?: string; setup?: string; limit?: string; keeperr?: string }> }) {
+export default async function ConsoleHome({ searchParams }: { searchParams: Promise<{ link_url?: string; denied?: string; new?: string; setup?: string; limit?: string; keeperr?: string }> }) {
   const sp = await searchParams;
   const store = await cookies();
   const c = store.get("q_locale")?.value;
   const locale = isLocale(c) ? c : anonLocale((await headers()).get("accept-language"));
   const user = await currentUser();
-  if (!user) redirect("/login?next=/console");
-  // form., link. 에서 로그인하면 next 기본값 /console 로 여기 온다. 그 호스트에서는 설문 목록(/:ws), 링크 목록(/:ws/links)으로 들어간다
+  // link 랜딩에서 줄일 주소를 넣고 온 경우(link_url): 로그인 왕복 동안 이 주소를 next 에 실어 보내고, 로그인 뒤 링크 목록의 새 링크 창으로 채운다
   const host = (await headers()).get("host");
-  const enter = (slug: string) => enterPath(host, slug);
+  const lu = LINK_HOST.test(host ?? "") ? linkPrefill(sp.link_url) : null;
+  if (!user) redirect(`/login?next=${encodeURIComponent(lu ? `/console?link_url=${encodeURIComponent(lu)}` : "/console")}`);
+  // form., link. 에서 로그인하면 next 기본값 /console 로 여기 온다. 그 호스트에서는 설문 목록(/:ws), 링크 목록(/:ws/links)으로 들어간다
+  const enter = (slug: string) => enterPath(host, slug) + (lu ? `?new=1&url=${encodeURIComponent(lu)}` : "");
   const email = (user.email ?? "").toLowerCase();
 
   // 소유 + 멤버십을 한 번에 가져오므로 같은 워크스페이스가 두 번 세어지지 않는다
@@ -156,7 +159,7 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
         <h1>{t(locale, "console.start.title")}</h1>
         {who}
         {!list.length && <TrackOnMount name="signup_start" />}
-        <StartForm locale={locale} />
+        <StartForm locale={locale} linkUrl={lu ?? undefined} />
         <p className="plan"><span className="tag">Free</span>{t(locale, "console.start.plan")}</p>
         <div className="sep" />
         <div className="foot">{t(locale, "console.start.invited")} <form action="/auth/logout" method="post" style={{ display: "inline" }}><button className="lk">{t(locale, "console.start.invitedLink")}</button></form></div>

@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import { copyText } from "@/hooks/useCopy";
+import { linkPrefill } from "@/lib/link-utm";
+import { trackEvent } from "@/components/track";
 
 // link 랜딩 '만드는 방법' 탭, 코드 복사, 움직임. form 랜딩(FormLandingTabs)과 같은 문법이고 히어로 데모는 없다.
 // 기준 코드는 시안 LinkLanding 보드 스크립트다. 라이브러리 없이 Web Animations API 와 IntersectionObserver 만 쓰고,
@@ -12,6 +14,23 @@ export default function LinkLandingMotion({ L = "ko" }: { L?: "ko" | "en" }) {
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".ll");
     if (!root) return;
+    // 히어로 입력: 비면 초점만, 형식이 틀리면 빨간 한 줄, 맞으면 콘솔로(로그인 안 했으면 콘솔이 로그인으로 보낸다). 저장은 새 링크 창에서 만들기를 눌러야 한다
+    const onSubmit = (e: Event) => {
+      const f = e.target as HTMLFormElement;
+      if (!f.matches(".shorten")) return;
+      e.preventDefault();
+      const input = f.querySelector<HTMLInputElement>("input")!, err = root.querySelector<HTMLElement>(".hero .cta .err")!;
+      const raw = input.value.trim();
+      if (!raw) { err.hidden = true; input.focus(); return; }
+      const url = linkPrefill(raw);
+      if (!url) {
+        err.textContent = L === "en" ? "That address doesn't look right. Enter it like proofer.tech/pricing." : "주소 형식이 맞지 않아요. proofer.tech/pricing 처럼 넣어 주세요.";
+        err.hidden = false; input.setAttribute("aria-invalid", "true"); input.focus(); return;
+      }
+      trackEvent({ name: "link_onboard", step: "landing_input" });
+      location.assign(`/console?link_url=${encodeURIComponent(url)}`);
+    };
+    root.addEventListener("submit", onSubmit);
     const onClick = (e: MouseEvent) => {
       const el = e.target as HTMLElement;
       const tab = el.closest<HTMLElement>('.ctabs [role="tab"]');
@@ -36,8 +55,8 @@ export default function LinkLandingMotion({ L = "ko" }: { L?: "ko" | "en" }) {
     };
     root.addEventListener("click", onClick);
     const stopMotion = motion(root);
-    return () => { root.removeEventListener("click", onClick); stopMotion(); };
-  }, [copy1, copy2]);
+    return () => { root.removeEventListener("click", onClick); root.removeEventListener("submit", onSubmit); stopMotion(); };
+  }, [copy1, copy2, L]);
   return null;
 }
 

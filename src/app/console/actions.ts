@@ -1,5 +1,8 @@
 "use server";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { LINK_HOST } from "@/lib/base-url";
+import { linkPrefill } from "@/lib/link-utm";
 import { currentUser, ensureAccount } from "@/lib/console-auth";
 import { createFreeWorkspace, type StartError } from "@/lib/self-signup";
 import { db } from "@/lib/db";
@@ -15,6 +18,9 @@ export async function startWorkspace(_prev: StartState, f: FormData): Promise<St
   await ensureAccount(user); // 새 계정이면 accounts 행과 약관 동의 기록을 먼저 만든다
   const r = await createFreeWorkspace(user, values);
   if (!r.ok) return { error: r.error, values };
+  // link 랜딩에서 온 새 계정: 위젯 설치 안내 대신 링크 목록의 새 링크 창으로 간다
+  const lu = LINK_HOST.test((await headers()).get("host") ?? "") ? linkPrefill(f.get("link_url")) : null;
+  if (lu) redirect(`/${r.slug}/links?new=1&url=${encodeURIComponent(lu)}`);
   redirect(`/console?setup=${r.slug}/${r.widgetKey}`);
 }
 

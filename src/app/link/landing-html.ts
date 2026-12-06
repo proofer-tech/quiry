@@ -33,8 +33,14 @@ export const LINK_LANDING_HTML = `
       <h1 id="hero-t"><span class="ln"><span class="li">링크를 누른 사람이</span></span><span class="ln"><span class="li hl">고객이 됐는지 아시나요?<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C18 2 34 9 52 5 S84 2 100 5"></path></svg><b aria-hidden="true"></b></span></span></h1>
       <p class="lead">단축 URL과 QR에 어디서 왔는지 담아 두세요.<br>그 방문자가 문의를 남기면 고객 기록에 링크가 같이 붙어요.</p>
       <div class="cta">
-        <a class="btn" href="/login?next=/console">무료로 시작하기</a>
-        <a class="btn line" href="${EXAMPLE}">예시 링크 눌러 보기</a>
+        <form class="shorten" action="/console" method="get" novalidate role="search" aria-label="짧은 링크 만들기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <label class="sr" for="lp-url">줄일 주소</label>
+          <input id="lp-url" name="link_url" type="text" inputmode="url" placeholder="줄일 주소를 붙여 넣으세요" autocomplete="url" spellcheck="false">
+          <button class="btn" type="submit">짧게 만들기</button>
+        </form>
+        <p class="err" role="alert" hidden></p>
+        <p class="sub"><span>만든 링크는 로그인해서 저장해요. 무료예요.</span><a href="${EXAMPLE}">예시 링크 눌러 보기</a></p>
       </div>
     </div>
     <div class="wrap">

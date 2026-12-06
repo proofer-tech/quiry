@@ -189,3 +189,9 @@
 .ln .hint{margin-top:16px;font-size:13px;line-height:1.6;color:var(--sub);word-break:keep-all}
 .ln .acts{display:flex;flex-direction:column;gap:10px;margin-top:24px}
 .ln a.btn{text-decoration:none}
+
+/* 랜딩에서 넣은 주소 칩(시안 LoginLink) */
+.pend{display:flex;align-items:center;gap:10px;margin:20px 0 0;padding:12px 14px;border-radius:12px;background:#E6F4FC;color:#075E96;font-size:14px}
+.pend svg{width:18px;height:18px;flex:none}
+.pend b{color:#0B1020;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pend span{margin-left:auto;flex:none;font-size:12.5px}

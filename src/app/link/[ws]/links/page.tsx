@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { listLinks, valueSuggestions, type LinkListQuery } from "@/lib/link-data";
-import { domainOf, isUtm, shortDest } from "@/lib/link-utm";
+import { domainOf, isUtm, linkPrefill, shortDest } from "@/lib/link-utm";
 import { linkBaseUrl } from "@/lib/base-url";
 import { CopyShort, ListTools, NewLinkButton } from "../../ListParts";
 import QrButton from "../../QrButton";
@@ -63,7 +63,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <main className="lk-content"><div className="lk-wrap">
         <header className="lk-head">
           <div><h1>{t(L, "link.console.list.title")}</h1><p className="lk-sub">{t(L, "link.console.list.sub")}</p></div>
-          {manage && <NewLinkButton locale={L} ws={slug} partner={!free} suggestions={sugg} />}
+          {manage && <NewLinkButton locale={L} ws={slug} partner={!free} suggestions={sugg} prefill={sp.new === "1" ? linkPrefill(sp.url) ?? undefined : undefined} />}
         </header>
         {free && (
           <div className="lk-note"><LkIcon name="info" /><span>{t(L, "link.console.list.free")} <a className="lk-link" href={`${linkBaseUrl()}/#pricing`}>{t(L, "link.console.list.freeMore")}</a></span></div>

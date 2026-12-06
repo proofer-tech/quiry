@@ -1,18 +1,27 @@
 "use client";
 import { useRef, useState } from "react";
 import { t, type Locale } from "@/lib/i18n";
+import { useEffect } from "react";
+import { trackEvent } from "@/components/track";
 import LinkEditor from "./LinkEditor";
 import { copyText, toast } from "./ToastHost";
 import LkIcon from "./LkIcon";
 
 // 목록 화면의 브라우저 조각: 새 링크 버튼(창), 짧은 주소 복사, 검색·필터(GET 폼)
 
-export function NewLinkButton({ locale: L, ws, partner, suggestions }: { locale: Locale; ws: string; partner: boolean; suggestions: Record<string, string[]> }) {
-  const [open, setOpen] = useState(false);
+export function NewLinkButton({ locale: L, ws, partner, suggestions, prefill }: { locale: Locale; ws: string; partner: boolean; suggestions: Record<string, string[]>; prefill?: string }) {
+  // 랜딩에서 넣은 주소로 로그인한 직후(?new=1&url=)에는 창이 열린 채로 온다. 닫으면 주소창에서 그 파라미터를 지워 새로고침해도 다시 열리지 않는다
+  const [open, setOpen] = useState(!!prefill);
+  useEffect(() => {
+    if (!prefill) return;
+    trackEvent({ name: "link_onboard", step: "login_done" });
+    trackEvent({ name: "link_onboard", step: "editor_open" });
+  }, [prefill]);
+  const close = () => { setOpen(false); if (prefill) history.replaceState(null, "", location.pathname); };
   return (
     <>
       <button type="button" className="lk-btn" onClick={() => setOpen(true)}><LkIcon name="plus" />{t(L, "link.console.list.new")}</button>
-      {open && <LinkEditor locale={L} ws={ws} partner={partner} suggestions={suggestions} onClose={() => setOpen(false)} />}
+      {open && <LinkEditor locale={L} ws={ws} partner={partner} suggestions={suggestions} prefill={prefill} onClose={close} />}
     </>
   );
 }
