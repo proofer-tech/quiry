@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db, must } from "../db";
 import { maskIdentity } from "../identity";
 import { contactsIndex } from "../crm-data";
+import { listFieldDefs, fieldValuesOf, tagsOf } from "../contact-tags";
 import { contactFilterShape, toContactQuery } from "./contact-admin";
 import { assertOpen, convScopeOf, contactInScope, json, logProcessingMcp, mcpCtx, notFound, requireKey, T, tokOf, type Srv } from "./guard";
 
@@ -13,6 +14,12 @@ export async function identitiesOf(contactIds: string[], pii: boolean) {
   const m = new Map<string, { kind: string; value: string; verified: boolean }[]>();
   for (const r of rows) m.set(r.contact_id, [...(m.get(r.contact_id) ?? []), { kind: r.kind, value: pii ? r.value : maskIdentity(r.kind, r.value), verified: !!r.verified_at }]);
   return m;
+}
+
+// 고객 여러 명의 태그 이름과 필드 값(이름 키). 지운 필드는 빠진다.
+export async function tagFieldsByName(ws: string, ids: string[]) {
+  const [defs, tags, vals] = await Promise.all([listFieldDefs(ws), tagsOf(ws, ids), fieldValuesOf(ws, ids)]);
+  return new Map(ids.map((id) => [id, { tags: (tags.get(id) ?? []).map((x) => x.name), fields: Object.fromEntries(defs.filter((d) => vals.get(id)?.[d.id] !== undefined).map((d) => [d.name, vals.get(id)![d.id]])) }]));
 }
 
 export function registerContacts(server: Srv) {
@@ -26,13 +33,15 @@ export function registerContacts(server: Srv) {
     if (no) return no;
     // 콘솔 고객 목록과 같은 함수: 필터, 정렬, 고객 범위, 연락처 마스킹이 같다
     const { rows, matched, total } = await contactsIndex(await mcpCtx(t), toContactQuery(a));
-    return json({ total, matched, contacts: rows.slice(0, a.limit).map((r) => r.locked ? ({
+    const page = rows.slice(0, a.limit);
+    const tf = await tagFieldsByName(t.workspaceId, page.filter((r) => !r.locked).map((r) => r.id));
+    return json({ total, matched, contacts: page.map((r) => r.locked ? ({
       // 잠긴 고객: 콘솔 목록과 같은 값만(id, 시각, 사이트, 건수). 이름은 "새 고객", 내용과 연락처는 없다
       id: r.id, locked: true, label: T("limit.lockedName"), created_at: r.created_at, first_seen_at: r.firstSeen, conversations: { total: r.total }, sites: r.sites, identities: [],
     }) : ({
       id: r.id, name: r.name, label: r.label, source: r.source, created_at: r.created_at, last_seen_at: r.last_seen_at, first_seen_at: r.firstSeen,
       conversations: { total: r.total, open: r.open, snoozed: r.snoozed, closed: r.closed, last_at: r.lastConvAt, waiting_since: r.waitingSince },
-      sites: r.sites, assignees: r.assignees, identities: r.identities.map((i) => ({ kind: i.kind, value: i.display, verified: !!i.verified_at })),
+      sites: r.sites, assignees: r.assignees, identities: r.identities.map((i) => ({ kind: i.kind, value: i.display, verified: !!i.verified_at })), ...tf.get(r.id),
     })) });
   });
 
@@ -54,6 +63,7 @@ export function registerContacts(server: Srv) {
     const convs = t.keys.has("conversation.read.all") || t.keys.has("conversation.read.assigned")
       ? must(await (await convScopeOf(t)).apply(db().from("conversations").select("id,status,last_message_at,last_message_preview,created_at")).eq("contact_id", id).eq("workspace_id", t.workspaceId).order("last_message_at", { ascending: false }))
       : [];
-    return json({ contact: { ...c, identities: idents.get(id) ?? [] }, conversations: convs });
+    const tf = (await tagFieldsByName(t.workspaceId, [id])).get(id);
+    return json({ contact: { ...c, identities: idents.get(id) ?? [], ...tf }, conversations: convs });
   });
 }

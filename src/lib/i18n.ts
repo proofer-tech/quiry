@@ -2582,9 +2582,23 @@ export const ko: Record<string, string> = {
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
   "mcp.updateContact.title": "고객 정보 수정",
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
-  "mcp.updateContact.description": "고객 이름, 메모, 대표 이메일, 대표 휴대폰을 바꾼다. 이메일과 휴대폰은 연락처 열람 권한도 필요하고, 바뀐 값은 확인 안 됨으로 저장된다. 넘긴 항목만 바뀌고 null 이나 빈 문자열은 값을 지운다. 수정은 처리 기록에 남는다.",
+  "mcp.updateContact.description": "고객 이름, 메모, 대표 이메일, 대표 휴대폰, 추가 필드 값(fields: 필드 이름 -> 값)을 바꾼다. 이메일과 휴대폰은 연락처 열람 권한도 필요하고, 바뀐 값은 확인 안 됨으로 저장된다. 넘긴 항목만 바뀌고 null 이나 빈 문자열은 값을 지운다. 수정은 처리 기록에 남는다.",
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
-  "mcp.updateContact.nothing": "바꿀 항목이 없습니다. name, memo, email, phone 중 하나를 넘기세요",
+  "mcp.updateContact.nothing": "바꿀 항목이 없습니다. name, memo, email, phone, fields 중 하나를 넘기세요",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.updateContact.unknownField": "추가 필드 {name} 이(가) 없습니다. list_contact_fields 로 이름을 확인하세요",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.addContactTags.title": "고객에 태그 달기",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.addContactTags.description": "고객 여러 명(최대 100)에 태그를 단다. 없는 이름은 새로 만든다. 사이트 범위 밖이거나 잠긴 고객이 있으면 실패한다. 고객마다 활동 기록이 남는다.",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.removeContactTags.title": "고객에서 태그 빼기",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.removeContactTags.description": "고객 여러 명(최대 100)에서 태그를 이름으로 뺀다. 없는 이름은 unknown_tags 로 돌려주고 태그 자체는 지우지 않는다.",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.listContactFields.title": "고객 추가 필드와 태그 보기",
+  // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
+  "mcp.listContactFields.description": "워크스페이스의 고객 추가 필드 정의(이름, 종류, 선택지)와 태그 목록.",
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
   "mcp.listMergeCandidates.title": "병합 후보 보기",
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
@@ -5424,8 +5438,15 @@ export const en: Record<string, string> = {
   "mcp.error.nothingToUpdate": "Give at least one field to change",
   "mcp.error.notFound": "Not found",
   "mcp.updateContact.title": "Edit customer",
-  "mcp.updateContact.description": "Changes a customer's name, memo, primary email and primary phone. Email and phone also need the contact.pii.read key, and a changed value is stored as unverified. Only the fields you pass change; null or an empty string clears the value. The edit is written to the processing log.",
-  "mcp.updateContact.nothing": "Nothing to change. Pass name, memo, email or phone",
+  "mcp.updateContact.description": "Changes a customer's name, memo, primary email, primary phone and custom field values (fields: field name -> value). Email and phone also need the contact.pii.read key, and a changed value is stored as unverified. Only the fields you pass change; null or an empty string clears the value. The edit is written to the processing log.",
+  "mcp.updateContact.nothing": "Nothing to change. Pass name, memo, email, phone or fields",
+  "mcp.updateContact.unknownField": "No custom field named {name}. Check the names with list_contact_fields",
+  "mcp.addContactTags.title": "Add tags to customers",
+  "mcp.addContactTags.description": "Adds tags to several customers (up to 100). Names that do not exist are created. Fails if a customer is outside your site scope or locked. An activity entry is written per customer.",
+  "mcp.removeContactTags.title": "Remove tags from customers",
+  "mcp.removeContactTags.description": "Removes tags by name from several customers (up to 100). Unknown names are returned as unknown_tags. The tag itself is not deleted.",
+  "mcp.listContactFields.title": "List customer fields and tags",
+  "mcp.listContactFields.description": "The workspace's customer custom field definitions (name, kind, options) and its tags.",
   "mcp.listMergeCandidates.title": "List merge candidates",
   "mcp.listMergeCandidates.description": "Finds customers that may be the same person because a name or contact detail overlaps. Full contact info is shown only with the contact.pii.read permission.",
   "mcp.mergeContacts.title": "Merge customers",
