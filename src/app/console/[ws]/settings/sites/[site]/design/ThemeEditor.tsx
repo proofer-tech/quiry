@@ -9,6 +9,7 @@ import { t as tr, type Locale } from "@/lib/i18n";
 import InheritSection from "@/components/console/InheritSection";
 import { mountQuiry, quiry } from "@/components/embed/quiry";
 import { useCopy } from "@/hooks/useCopy";
+import PartnerBadge from "@/components/PartnerBadge";
 
 const MAIN_KEYS: ColorKey[] = ["primary", "primaryHover", "primarySoft"];
 const MORE_KEYS: ColorKey[] = ["onPrimary", "ink", "inkSub", "surface", "surfaceSoft", "page", "line", "lineStrong", "lineInput", "success", "successSoft", "danger", "dangerSoft", "dangerFill", "memo", "memoSoft", "memoInk"];
@@ -305,7 +306,7 @@ export default function ThemeEditor(p: {
           </>}
           {p.brand && (() => { const b = p.brand; const locked = !b.partner; return (
             <div className="q-frow" style={locked ? { opacity: 0.6 } : undefined}>
-              <span className="lbl">{t$("settings.theme.brand")}{locked && <span className="q-chip" style={{ marginLeft: 8 }}>{t$("settings.theme.brandChip")}</span>}</span>
+              <span className="lbl">{t$("settings.theme.brand")}{locked && <PartnerBadge className="ml8" label={t$("settings.theme.brandChip")} />}</span>
               <div className="q-field" style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
                 <label style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                   <input type="checkbox" role="switch" checked={!brandOff} disabled={locked || !p.canEdit || pending}

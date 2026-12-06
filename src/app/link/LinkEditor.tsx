@@ -6,6 +6,7 @@ import { isUtm, normTarget, normValue, parseJson, parseQuery, REQUIRED, RESERVED
 import { createLinkAction, updateLinkAction } from "./actions";
 import { copyText, toast } from "./ToastHost";
 import { errText, JsonView, jsonKeyLines, QueryView } from "./utm-view";
+import PartnerBadge from "@/components/PartnerBadge";
 import LkIcon from "./LkIcon";
 
 // 새 링크, 링크 고치기 창(시안 LinkCreate, LinkUtmFields, LinkCreateQuery, LinkCreateRaw).
@@ -244,7 +245,7 @@ export default function LinkEditor({ locale: L, ws, link, partner, suggestions, 
             <label className="lk-sw">
               <input type="checkbox" role="switch" className="lk-sr" checked={partner ? !skip : true} disabled={!partner} onChange={(e) => setSkip(!e.target.checked)} />
               <span className={`lk-tg${partner && skip ? " off" : ""}`} aria-hidden="true" />
-              <span className="lb">{t(L, "link.console.editor.screen")}</span>{!partner && <span className="lk-chip memo">{t(L, "link.console.editor.screenChip")}</span>}
+              <span className="lb">{t(L, "link.console.editor.screen")}</span>{!partner && <PartnerBadge label={t(L, "link.console.editor.screenChip")} />}
             </label>
             <p className="lk-hint">{t(L, partner ? "link.console.editor.screenDescPartner" : "link.console.editor.screenDescFree")}</p>
             {server?.code === "plan" && <p className="lk-ferr" role="alert"><LkIcon name="alert" />{t(L, "link.console.err.plan")}</p>}

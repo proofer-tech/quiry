@@ -166,6 +166,10 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 .q-chip.brand { background: var(--q-primary-soft); color: var(--q-primary-hover); }
 .q-chip.success { background: var(--q-success-soft); color: var(--q-success); }
 .q-chip.memo { background: var(--q-memo-soft); color: var(--q-memo); }
+/* Partner 표시 한 가지(시안 .plan). 콘솔, 폼, link 가 같이 쓴다: src/components/PartnerBadge.tsx */
+.q-partner { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 7px; border-radius: 999px; background: var(--q-surface); box-shadow: inset 0 0 0 var(--q-line-w) color-mix(in srgb, var(--q-line-input) 30%, var(--q-line)); color: var(--q-ink-sub); font-size: 11.5px; font-weight: 700; line-height: 1; letter-spacing: 0; vertical-align: middle; white-space: nowrap; flex: none; }
+.q-partner svg { width: 10px; height: 10px; }
+.q-partner.ml8 { margin-left: 8px; }
 .q-chip.danger { background: var(--q-danger-soft); color: var(--q-danger); }
 /* 상태 칩: 앞에 점 하나(로고의 점) */
 .q-chip.dot::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: currentColor; }
