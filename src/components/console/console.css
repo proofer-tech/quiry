@@ -1403,3 +1403,30 @@ form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member
 .q-frange { display: flex; align-items: center; gap: 4px; }
 .q-frange .q-input { min-width: 0; flex: 1; }
 @media (max-width: 1023px) { .q-crm-table .c-tags { display: none; } }
+
+/* 고객 목록 여러 명 선택(시안 ConsoleContactsTagBulk) */
+.q-bulk-scope { display: contents; }
+.q-bulk { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 24px; border-bottom: var(--q-line-w) solid var(--q-line); background: var(--q-primary-soft); }
+.q-bulk > b { margin-right: 6px; font-weight: 400; color: var(--q-primary-hover); }
+.q-bulk .end { margin-left: auto; }
+.q-bulk-pop { position: relative; display: inline-flex; gap: 8px; }
+.q-bulk .q-btn.on { box-shadow: inset 0 0 0 1px var(--q-primary), 0 0 0 1px var(--q-primary); }
+.q-tpop { position: absolute; z-index: 10; top: calc(100% + 6px); left: 0; width: 300px; padding: 8px; display: flex; flex-direction: column; gap: 2px; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: 12px; box-shadow: 0 18px 50px -12px rgba(11, 16, 32, .28); }
+.q-tpop .q-input { margin-bottom: 4px; }
+.q-tpop .q-pop-item { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.q-tpop .q-pop-item.new { color: var(--q-primary-hover); background: var(--q-primary-soft); }
+.q-tpop .q-pop-item svg { width: 14px; height: 14px; }
+.q-tpop .n { margin-left: auto; font-size: 12px; color: var(--q-ink-sub); }
+.q-tpop-none { padding: 8px; font-size: 13px; }
+.q-cb { width: 16px; height: 16px; flex: none; display: grid; place-items: center; border: 1px solid var(--q-line-input); border-radius: 4px; color: #fff; }
+.q-cb.on, .q-cb.part { background: var(--q-primary); border-color: var(--q-primary); }
+.q-cb svg { width: 12px; height: 12px; }
+.q-crm-table th.sel, .q-crm-table td.sel { width: 44px; padding-right: 0; }
+.q-crm-table td.sel { position: relative; z-index: 2; }
+.q-crm-table .sel input { width: 16px; height: 16px; margin: 0; accent-color: var(--q-primary); cursor: pointer; }
+.q-crm-table tbody tr.on, .q-crm-table tbody tr.on:hover { background: #F5F7FF; }
+@media (max-width: 767px) {
+  .q-bulk { flex-wrap: wrap; padding: 10px 16px; }
+  .q-crm-table .sel { display: none; }
+  .q-tpop { width: min(300px, calc(100vw - 32px)); }
+}

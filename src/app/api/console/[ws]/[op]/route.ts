@@ -151,15 +151,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
       // 고객 태그 달기와 빼기, 추가 필드 값 쓰기: 권한(contact.edit), 사이트 범위, 잠금 판정과 이벤트는 cmd_* 가 한다
       case "contact-tags": case "contact-fields": {
         assertCan(ctx, "contact.edit");
-        const id = uuid(b.contact_id);
+        // contact-tags 는 contact_ids(여러 명, 고객 목록에서 고른 것) 또는 contact_id(한 명)를 받는다
+        const ids = op === "contact-tags" && Array.isArray(b.contact_ids) ? b.contact_ids.flatMap((x) => { const u = uuid(x); return u ? [u] : []; }).slice(0, 500) : [];
+        const id = ids.length ? ids[0] : uuid(b.contact_id);
         if (!id) break;
+        if (!ids.length) ids.push(id);
         const cs = await contactScope(ctx);
-        if (cs && !cs.has(id)) return Response.json({ error: "not_found" }, { status: 404 });
+        if (cs && ids.some((x) => !cs.has(x))) return Response.json({ error: "not_found" }, { status: 404 });
         try {
           if (op === "contact-tags") {
             const add = Array.isArray(b.add) ? b.add.flatMap((x) => (typeof x === "string" ? [x.slice(0, 40)] : [])).slice(0, 20) : [];
             const remove = Array.isArray(b.remove) ? b.remove.flatMap((x) => { const u = uuid(x); return u ? [u] : []; }).slice(0, 20) : [];
-            await applyTags(ctx.account.id, ctx.workspace.id, [id], { add, remove });
+            await applyTags(ctx.account.id, ctx.workspace.id, ids, { add, remove });
           } else {
             const raw = b.values && typeof b.values === "object" && !Array.isArray(b.values) ? (b.values as Body) : null;
             if (!raw) break;

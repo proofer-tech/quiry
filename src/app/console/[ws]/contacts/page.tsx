@@ -13,6 +13,7 @@ import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
 import { ContactsBodySkeleton, ContactsSideSkeleton } from "@/components/console/Skeleton";
 import AutoForm from "@/components/console/crm/AutoForm";
+import BulkTags from "@/components/console/crm/BulkTags";
 import TagPicker from "@/components/console/crm/TagPicker";
 import FieldRange from "@/components/console/crm/FieldRange";
 import ColumnPicker from "@/components/console/crm/ColumnPicker";
@@ -88,6 +89,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
     const s = p.toString();
     return s ? `${base}?${s}` : base;
   };
+  const canTag = ctx.can("contact.edit");
   const tagOf = new Map(tagList.map((x) => [x.id, x]));
   const withoutTag = (id: string) => href({ tag: f.tags!.filter((x) => x !== id).join(",") || null });
   const fieldChip = (d: (typeof fieldDefs)[number], v: string) => {
@@ -228,6 +230,8 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
           </AutoForm>
           </div>
         </header>
+        <BulkTags ws={ws} locale={L} tags={tagList.map((x) => ({ id: x.id, name: x.name, color: x.color }))} rows={canTag ? rows.filter((r) => !r.locked).map((r) => ({ id: r.id, tags: r.tags.map((x) => x.id) })) : []}
+          before={<>
         <nav className="q-spots" aria-label={t(L, "console.contacts.quickViews")}>
           {VIEWS.map(([k, l]) => (
             <Link key={k} href={href({ view: k === "all" ? null : k })} className="q-spot" aria-current={f.view === k ? "page" : undefined}>{t(L, l)} <b>{viewCounts[k] ?? 0}</b></Link>
@@ -251,16 +255,18 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
             <Link href={href({ q: null, site: null, st: null, who: null, seen: null, ct: null, src: null, first: null, tag: null, tagm: null, ...Object.fromEntries(Object.keys(f.fields!).map((id) => [`f.${id}`, null])) })} className="q-link">{t(L, "console.contacts.clearAll")}</Link>
           </div>
         )}
+          </>}>
         <div className="q-res-body">
           {rows.length === 0 ? (
             <p className="q-empty">{t(L, total === 0 ? "console.contacts.empty" : "console.contacts.noMatch")}</p>
           ) : (
             <table className="q-table q-crm-table">
-              <thead><tr><th>{t(L, "console.common.customer")}</th><th>{t(L, "console.common.tags")}</th><th>{t(L, "console.common.sites")}</th><th>{t(L, "console.common.conversations")}</th><th>{t(L, "console.common.lastConversation")}</th><th>{t(L, "console.common.lastSeen")}</th><th>{t(L, "console.common.firstVisit")}</th><th>{t(L, "console.common.source")}</th>{columns.map((d) => <th key={d.id} className="c-fld">{d.name}</th>)}</tr></thead>
+              <thead><tr>{canTag && <th className="sel"><input type="checkbox" data-sel-all aria-label={t(L, "console.contacts.bulk.selectAll")} /></th>}<th>{t(L, "console.common.customer")}</th><th>{t(L, "console.common.tags")}</th><th>{t(L, "console.common.sites")}</th><th>{t(L, "console.common.conversations")}</th><th>{t(L, "console.common.lastConversation")}</th><th>{t(L, "console.common.lastSeen")}</th><th>{t(L, "console.common.firstVisit")}</th><th>{t(L, "console.common.source")}</th>{columns.map((d) => <th key={d.id} className="c-fld">{d.name}</th>)}</tr></thead>
               <tbody>
                 {rows.map((r) => {
                   if (r.locked) return (
                     <tr key={r.id} className="locked">
+                      {canTag && <td className="sel" />}
                       <td className="c-who">
                         <Link href={href({ lock: "1" })} className="q-who" aria-label={t(L, "limit.lockedContactLabel")}>
                           <span className="q-av lock" aria-hidden="true"><Icon name="lock" /></span>
@@ -280,6 +286,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                   const sub = r.identities.find((i) => i.kind === "email")?.display ?? r.identities[0]?.display;
                   return (
                     <tr key={r.id}>
+                      {canTag && <td className="sel"><input type="checkbox" data-sel={r.id} aria-label={t(L, "console.contacts.bulk.selectRow", { name: r.label })} /></td>}
                       <td className="c-who">
                         <Link href={`/console/${ws}/contacts/${r.id}`} className="q-who">
                           <Avatar who={r} label={r.label} />
@@ -302,6 +309,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
           )}
           {matched > rows.length && <p className="q-muted" style={{ padding: "12px 24px" }}>{tn(L, "console.contacts.truncated", rows.length)}</p>}
         </div>
+        </BulkTags>
       </section>
       {one(sp.lock) && <PartnerDialog locale={L} kind="contacts" n={await lockedCount(ctx.workspace.id)} note="contacts" closeHref={href({})} />}
     </div>
