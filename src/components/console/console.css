@@ -1376,3 +1376,28 @@ form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member
 .q-xf { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--q-line); }
 .q-xf .q-xfl { padding: 6px 0 2px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
 .q-ckv .q-field-err { grid-column: 3; margin: -2px 0 2px; font-size: 12px; color: var(--q-danger, #B4234A); }
+
+/* 고객 태그와 추가 필드 필터(시안 ConsoleContactsTags). 태그 색 이름은 contact_tags.color 와 같다 */
+.q-tag { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: var(--q-radius-chip); font-size: 12px; white-space: nowrap; background: var(--tb, var(--q-surface-soft)); color: var(--tf, var(--q-ink-sub)); }
+.q-tag:not(.q-pill)::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.q-pill.q-tag { height: 28px; padding: 0 8px 0 10px; font-size: var(--q-fs-meta); }
+.q-tag.sky, .q-tdot.sky { --tb: #E6F4FC; --tf: #075E96; --td: #0A7BC4; }
+.q-tag.teal, .q-tdot.teal { --tb: #E8F6F7; --tf: #0B5860; --td: #0E7581; }
+.q-tag.violet, .q-tdot.violet { --tb: #F0ECFD; --tf: #5B3FC4; --td: #6E56CF; }
+.q-tag.yellow, .q-tdot.yellow { --tb: #FFF3E0; --tf: #9A6400; --td: #C98A00; }
+.q-tag.pink, .q-tdot.pink { --tb: #FDECEF; --tf: #B4234A; --td: #D6336C; }
+.q-tag.orange, .q-tdot.orange { --tb: #FFEDE0; --tf: #A4470A; --td: #D9650F; }
+.q-tag.green, .q-tdot.green { --tb: #E7F6EC; --tf: #1B6B3A; --td: #2F9E5B; }
+.q-tag.red, .q-tdot.red { --tb: #FDECEB; --tf: #B42318; --td: #D92D20; }
+.q-tag.blue, .q-tdot.blue { --tb: #E8EEFD; --tf: #2B4FB8; --td: #3B63E0; }
+.q-tdot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--td, var(--q-ink-sub)); }
+.q-tags { display: flex; flex-wrap: wrap; gap: 4px; max-width: 220px; }
+.q-mode { display: inline-flex; align-self: flex-start; margin: 4px 12px; padding: 2px; border-radius: 6px; background: var(--q-surface); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line); }
+.q-mode label { padding: 0 8px; height: 22px; line-height: 22px; border-radius: 4px; font-size: 11.5px; color: var(--q-ink-sub); cursor: pointer; }
+.q-mode label.on { background: var(--q-primary-soft); color: var(--q-primary-hover); }
+.q-mode input { position: absolute; opacity: 0; pointer-events: none; }
+.q-fcond { display: flex; flex-direction: column; gap: 8px; padding: 4px 2px 0; }
+.q-fcond-row { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--q-ink-sub); }
+.q-frange { display: flex; align-items: center; gap: 4px; }
+.q-frange .q-input { min-width: 0; flex: 1; }
+@media (max-width: 1023px) { .q-crm-table .c-tags { display: none; } }

@@ -6,6 +6,7 @@ import type { ConsoleCtx } from "./console-auth";
 import { siteIconOf, canReadAny, contactScope, convScope, labelOf, type Identity } from "./console-data";
 import { displayIdentity, identityMatches } from "./identity";
 import { linkActivities, type LinkActivity } from "./contact-link-activity";
+import { listFieldDefs, listTags, type FieldDef, type Tag } from "./contact-tags";
 
 // 고객 목록(검색 사이드바)과 고객 상세(CRM) 조회. 쓰기는 하지 않는다.
 
@@ -23,13 +24,25 @@ export type ContactRow = {
   firstSeen: string; total: number; open: number; snoozed: number; closed: number;
   lastConvAt: string | null; waitingSince: string | null;
   sites: string[]; assignees: string[];
+  tags: Tag[]; // 잠긴 고객은 빈 배열(값을 숨긴다)
   locked?: boolean; // Free 한도로 잠긴 고객: 이름, 연락처, 내용 없이 사이트와 처음 방문, 문의 건수만 담는다
 };
 
 export type ContactQuery = {
   q?: string; sites?: string[]; status?: string[]; who?: string[]; seen?: string; contact?: string[]; src?: string[]; first?: string;
   view?: string; sort?: string;
+  tags?: string[]; tagAll?: boolean; fields?: Record<string, string>; // 태그 id, '모두' 여부, { 필드 id: 조건 } (docs/contact-tags.md 4절)
 };
+
+// 필드 조건 하나: 텍스트와 링크는 포함, 선택은 같음, 숫자와 날짜는 '시작..끝'(한쪽은 비울 수 있다)
+export function fieldMatch(d: Pick<FieldDef, "kind">, cond: string, value: string | undefined): boolean {
+  if (value === undefined) return false;
+  if (d.kind === "text" || d.kind === "link") return value.toLowerCase().includes(cond.toLowerCase());
+  if (d.kind === "select") return value === cond;
+  const [a, b] = cond.includes("..") ? cond.split("..") : [cond, cond];
+  if (d.kind === "number") { const n = Number(value); return (!a || n >= Number(a)) && (!b || n <= Number(b)); }
+  return (!a || value >= a) && (!b || value <= b); // date: YYYY-MM-DD 는 문자열 순서가 날짜 순서다
+}
 
 // 접근 가능한 문의: 전체 보기 권한이 없으면 내 담당만
 async function convsOf(ctx: ConsoleCtx, contactIds?: string[]) {
@@ -102,6 +115,19 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
   const cs = await contactScope(ctx);
   if (cs) contacts.splice(0, contacts.length, ...contacts.filter((c) => cs.has(c.id)));
   const live = new Set(contacts.filter((c) => !c.locked_at).map((c) => c.id)); // 잠긴 고객의 연락처는 읽지 않는다(같은 고객 후보에도 안 들어간다)
+  const condIds = Object.keys(f.fields ?? {});
+  const [tagList, defs] = await Promise.all([listTags(ctx.workspace.id), listFieldDefs(ctx.workspace.id)]);
+  const tagById = new Map(tagList.map((x) => [x.id, x]));
+  const [tagRows, valRows] = await Promise.all([
+    must(await db().from("contact_tag_links").select("contact_id,tag_id").eq("workspace_id", ctx.workspace.id).limit(50000)) as { contact_id: string; tag_id: string }[],
+    condIds.length ? must(await db().from("contact_field_values").select("contact_id,field_id,value").eq("workspace_id", ctx.workspace.id).in("field_id", condIds).limit(50000)) as { contact_id: string; field_id: string; value: string }[] : [],
+  ]);
+  const tagMap = new Map<string, Tag[]>();
+  for (const r of tagRows) { const x = tagById.get(r.tag_id); if (x) tagMap.set(r.contact_id, [...(tagMap.get(r.contact_id) ?? []), x]); }
+  for (const l of tagMap.values()) l.sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  const valMap = new Map<string, Record<string, string>>();
+  for (const r of valRows) valMap.set(r.contact_id, { ...(valMap.get(r.contact_id) ?? {}), [r.field_id]: r.value });
+  const conds = defs.filter((d) => f.fields?.[d.id]);
   const [identRows, convs, siteRows] = await Promise.all([
     must(await db().from("contact_identities").select("contact_id,kind,value,verified_at").eq("workspace_id", ctx.workspace.id).limit(20000)) as { contact_id: string; kind: string; value: string; verified_at: string | null }[],
     convsOf(ctx),
@@ -123,8 +149,8 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
   let all: ContactRow[] = contacts.map(({ locked_at, ...c }) => {
     const ag = { ...aggregate(c, convs), sites: siteMap.get(c.id) ?? [] };
     return locked_at
-      ? { id: c.id, name: null, label: "", source: "", created_at: c.created_at, last_seen_at: null, identities: [], ...ag, open: 0, snoozed: 0, closed: 0, lastConvAt: null, waitingSince: null, assignees: [], locked: true }
-      : { ...c, label: labelOf(c.name, ids.get(c.id), ctx.locale), identities: ids.get(c.id) ?? [], ...ag };
+      ? { id: c.id, name: null, label: "", source: "", created_at: c.created_at, last_seen_at: null, identities: [], tags: [], ...ag, open: 0, snoozed: 0, closed: 0, lastConvAt: null, waitingSince: null, assignees: [], locked: true }
+      : { ...c, label: labelOf(c.name, ids.get(c.id), ctx.locale), identities: ids.get(c.id) ?? [], tags: tagMap.get(c.id) ?? [], ...ag };
   }).filter((r) => r.name || r.identities.length || r.total || r.source === "channeltalk");
 
   // 검색: 이름, 연락처(열람 권한이 있을 때), 문의 내용
@@ -155,11 +181,13 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
     seen: (r) => !f.seen || !SEEN[f.seen] || within(r.last_seen_at, SEEN[f.seen]),
     contact: (r) => !f.contact?.length || f.contact.every((k) =>
       k === "email" ? r.identities.some((i) => i.kind === "email") : k === "phone" ? r.identities.some((i) => i.kind !== "email") : k === "verified" ? r.identities.some((i) => !!i.verified_at) : true),
+    tags: (r) => !f.tags?.length || (f.tagAll ? f.tags.every((id) => r.tags.some((x) => x.id === id)) : r.tags.some((x) => f.tags!.includes(x.id))),
+    fields: (r) => conds.every((d) => fieldMatch(d, f.fields![d.id], valMap.get(r.id)?.[d.id])),
     src: (r) => !f.src?.length || f.src.includes(r.source === "channeltalk" ? "channeltalk" : "widget"),
     first: (r) => !f.first || !FIRST[f.first] || within(r.firstSeen, FIRST[f.first]),
   };
   // 잠긴 고객은 숨긴 값(상태, 담당, 접속, 연락처, 유입)이 필요한 필터가 걸리면 빠진다. 사이트, 처음 방문, 빠른 보기만 통과한다
-  const active: Record<string, boolean> = { status: !!f.status?.length, who: !!f.who?.length, seen: !!f.seen && !!SEEN[f.seen], contact: !!f.contact?.length, src: !!f.src?.length };
+  const active: Record<string, boolean> = { status: !!f.status?.length, who: !!f.who?.length, seen: !!f.seen && !!SEEN[f.seen], contact: !!f.contact?.length, src: !!f.src?.length, tags: !!f.tags?.length, fields: conds.length > 0 };
   const pass = (r: ContactRow, skip?: string) => Object.entries(tests).every(([k, t]) => k === skip || (r.locked && k in active ? !active[k] : t(r)));
   const rows = all.filter((r) => pass(r));
   const facet = (key: string, test: (r: ContactRow) => boolean) => all.filter((r) => (!r.locked || key === "sites") && pass(r, key) && test(r)).length;
@@ -173,7 +201,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
         : sort === "name" ? a.label.localeCompare(b.label, INTL_LOCALE[ctx.locale])
           : seenAt(b) - seenAt(a));
 
-  return { rows: rows.slice(0, 300), total: all.length, matched: rows.length, viewCounts, facet };
+  return { rows: rows.slice(0, 300), total: all.length, matched: rows.length, viewCounts, facet, tagList, fieldDefs: defs };
 }
 
 // ---------- 고객 상세 ----------
