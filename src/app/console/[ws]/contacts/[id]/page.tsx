@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
 const STATUS: Record<string, string> = { open: "console.common.status.open", snoozed: "console.common.status.snoozed", closed: "console.common.status.closed" };
 const TABS = [["overview", "console.contactDetail.tab.overview"], ["convs", "console.common.conversations"], ["activity", "console.contactDetail.tab.activity"]] as const;
 const ACT_ICON: Record<Activity["kind"], React.ComponentProps<typeof Icon>["name"]> = {
-  start: "message", reply: "message", notice: "mail", status: "check", assign: "user", identity: "user", merge: "user", edit: "pencil", link: "chain",
+  start: "message", reply: "message", notice: "mail", status: "check", assign: "user", identity: "user", merge: "user", edit: "pencil", tag: "pencil", field: "pencil", link: "chain",
 };
 const watching = (d: { panel_open: boolean; last_active_at: string | null }) => d.panel_open && !!d.last_active_at && Date.now() - Date.parse(d.last_active_at) < 45_000;
 
@@ -145,7 +145,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
     const sit = ov.activity.flatMap((a) => { const x = a.siteId ? ov.sites.find((y) => y.id === a.siteId) : null; return x ? [x] : []; });
     const whoIds = [...new Set(ov.activity.flatMap((a) => (a.who && a.who !== "contact" && a.who !== "auto" ? [a.who] : [])))];
     const whoN = (v: string) => filterActivity(ov.activity, { ...tf, who: v }, "who").length;
-    const KINDS = ["conv", "assign", "contact", "notice", "memo", "link"] as const;
+    const KINDS = ["conv", "assign", "contact", "notice", "memo", "tag", "link"] as const;
     const groups: Group[] = [
       { key: "k", label: t(L, "console.listFilter.kind"), multi: true, wide: true, options: KINDS.map((v) => ({ value: v, label: t(L, v === "link" ? "link.card.kind" : `console.listFilter.k.${v}`), n: ov.activity.filter((a) => ACT_GROUP[a.kind] === v && filterActivity([a], tf, "k").length).length })) },
       { key: "who", label: t(L, "console.listFilter.who"), find: t(L, "console.listFilter.findMember"), head: [{ value: "contact", label: t(L, "console.listFilter.contact"), n: whoN("contact") }, { value: "auto", label: t(L, "console.listFilter.auto"), n: whoN("auto") }], options: whoIds.map((id) => ({ value: id, label: nm(id), n: whoN(id) })) },

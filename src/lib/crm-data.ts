@@ -184,14 +184,14 @@ export type ConvCard = {
   bodies: string[]; // 검색용: 메시지 본문과 첨부 파일 이름(화면에는 안 내린다)
 };
 export type Activity = {
-  at: string; kind: "start" | "reply" | "notice" | "status" | "assign" | "identity" | "merge" | "edit" | "link"; text: string; sub?: string;
+  at: string; kind: "start" | "reply" | "notice" | "status" | "assign" | "identity" | "merge" | "edit" | "tag" | "field" | "link"; text: string; sub?: string;
   who?: string; // "contact" | "auto" | 멤버 계정 id (필터용)
   siteId?: string | null; // 문의 사이트(필터용)
   link?: LinkActivity; // 링크로 들어옴(quiry link). 카드 값은 link 에서 그때그때 읽은 것
 };
-// 활동 종류 묶음(필터): 문의 / 담당자 변경 / 연락처 / 알림 / 고객 메모 / 링크로 들어옴
-export const ACT_GROUP: Record<Activity["kind"], "conv" | "assign" | "contact" | "notice" | "memo" | "link"> = {
-  start: "conv", reply: "conv", status: "conv", assign: "assign", identity: "contact", merge: "contact", notice: "notice", edit: "memo", link: "link",
+// 활동 종류 묶음(필터): 문의 / 담당자 변경 / 연락처 / 알림 / 고객 메모 / 태그와 필드 값 / 링크로 들어옴
+export const ACT_GROUP: Record<Activity["kind"], "conv" | "assign" | "contact" | "notice" | "memo" | "tag" | "link"> = {
+  start: "conv", reply: "conv", status: "conv", assign: "assign", identity: "contact", merge: "contact", notice: "notice", edit: "memo", tag: "tag", field: "tag", link: "link",
 };
 
 export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf: (id: string | null) => string | null) {
@@ -263,7 +263,17 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
     else if (e.type === "conversation.assigned") act.push({ at: e.created_at, kind: "assign", text: typeof e.payload?.assignee_account_id === "string" ? tr(L, "console.contactDetail.activity.assignedTo", { name: nameOf(e.payload.assignee_account_id as string) ?? memberName }) : tr(L, "console.contactDetail.activity.assigned"), who: wid, siteId: sid });
     else if (e.type === "contact.identified") act.push({ at: e.created_at, kind: "identity", text: tr(L, e.payload?.kind === "email" ? (e.payload?.verified ? "console.contactDetail.activity.emailVerified" : "console.contactDetail.activity.emailLeft") : (e.payload?.verified ? "console.contactDetail.activity.mobileVerified" : "console.contactDetail.activity.mobileLeft")), who: wid, siteId: sid });
     else if (e.type === "contact.merged") act.push({ at: e.created_at, kind: "merge", text: tr(L, "console.contactDetail.activity.merged"), who: wid, siteId: sid });
-    else if (e.type === "contact.updated") act.push({ at: e.created_at, kind: "edit", text: who ? tr(L, "console.contactDetail.activity.editedBy", { name: who }) : tr(L, "console.contactDetail.activity.edited"), who: wid, siteId: sid });
+    else if (e.type === "contact.tags_changed" || e.type === "contact.fields_changed") {
+      const names = (v: unknown) => (Array.isArray(v) ? v : []).map((x) => String((x as { name?: unknown }).name ?? "")).filter(Boolean).join(", ");
+      const parts = e.type === "contact.tags_changed"
+        ? [names(e.payload?.added) && tr(L, "console.contactDetail.activity.tagAdded", { tags: names(e.payload?.added) }), names(e.payload?.removed) && tr(L, "console.contactDetail.activity.tagRemoved", { tags: names(e.payload?.removed) })]
+        : (Array.isArray(e.payload?.changes) ? e.payload.changes as { name?: string; after?: string | null }[] : []).map((c) => c.after == null
+          ? tr(L, "console.contactDetail.activity.fieldCleared", { field: String(c.name ?? "") }) : tr(L, "console.contactDetail.activity.fieldChanged", { field: String(c.name ?? ""), value: c.after }));
+      const text = parts.filter(Boolean).join(" · ");
+      if (text) act.push({ at: e.created_at, kind: e.type === "contact.tags_changed" ? "tag" : "field", text: who ? tr(L, "console.contactDetail.activity.by", { name: who, text }) : text, who: wid, siteId: sid });
+    }
+    // 태그와 필드 값을 바꾸면 같은 트랜잭션에서 contact.updated 도 남는다(웹훅용). 활동에는 위 한 줄만 보인다
+    else if (e.type === "contact.updated" && !events.some((o) => (o.type === "contact.tags_changed" || o.type === "contact.fields_changed") && o.aggregate_id === e.aggregate_id && o.created_at === e.created_at)) act.push({ at: e.created_at, kind: "edit", text: who ? tr(L, "console.contactDetail.activity.editedBy", { name: who }) : tr(L, "console.contactDetail.activity.edited"), who: wid, siteId: sid });
   }
   // 링크로 들어옴: 이벤트는 link_id 와 click_id 만 들고 링크 값은 그때그때 읽는다
   const links = await linkActivities(ctx.workspace.id, ctx.workspace.slug, events.filter((e) => e.type === "contact.attributed" && e.aggregate_id === contactId), L);
