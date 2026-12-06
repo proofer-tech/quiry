@@ -5,7 +5,7 @@ import { db, must } from "@/lib/db";
 import { logProcessing } from "@/lib/processing-log";
 import { decodeCsv, IMPORT_LIMITS, templateCsv, type ImportKind, type TableKind } from "@/lib/import-csv";
 import {
-  applyChunk, belongsTo, buildFormPlan, buildPlan, dropPlan, formQuestions, formTemplateCsv, emitPreviewed, importLocale, IMPORT_PERM, isFail, loadPlan, savePlan, skipsCsv, tokenOk, undoImport, workspaceTz,
+  applyChunk, belongsTo, buildFormPlan, buildPlan, dropPlan, formQuestions, formTemplateCsv, contactFieldNames, emitPreviewed, importLocale, IMPORT_PERM, isFail, loadPlan, savePlan, skipsCsv, tokenOk, undoImport, workspaceTz, type ExtraChoice, type PlanOpts,
 } from "@/lib/import";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +15,22 @@ const kindOf = (v: unknown): ImportKind | null => (v === "contacts" || v === "co
 const csvHeaders = (name: string) => ({ "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${name}"`, "cache-control": "no-store" });
 const SKIP_SHOWN = 50;
 
+// 미리보기 선택: 파일 전체 사이트와 맞는 필드가 없는 열의 처리. 모르는 값은 무시한다(사이트 id 가 이 워크스페이스 것인지는 계획이 거른다)
+function planOpts(q: URLSearchParams): PlanOpts {
+  const site = q.get("site");
+  let extra: Record<string, ExtraChoice> = {};
+  try {
+    const raw = JSON.parse(q.get("extra") ?? "{}") as Record<string, unknown>;
+    for (const [k, v] of Object.entries(raw)) if (v === "field" || v === "memo" || v === "skip") extra[k] = v;
+  } catch { extra = {}; }
+  return { site: tokenOk(site) ? site : null, extra };
+}
+
 // 가져오기(콘솔). 고객은 contact.edit, 대화 기록은 workspace.settings 권한(콘솔 권한 키와 같다).
 // 설문 응답(kind form_responses)은 form_id 도 받는다: 권한은 form.manage(그 설문의 사이트 범위까지)
 // GET ?template=<종류> 템플릿, GET ?skips=<토큰> 건너뛸 줄 CSV
 // POST ?action=preview&kind=<종류> (본문: 파일 바이트, x-gzip: 1 이면 gzip)  -> 미리보기와 계획 토큰. DB 에 쓰지 않는다
+//   고객 파일은 site=<사이트 id>(파일 전체 사이트)와 extra=<JSON {열 이름: "field"|"memo"|"skip"}>(맞는 필드가 없는 열 처리, 기본 skip)도 받는다
 // POST ?action=apply (본문 JSON {token, n, import_id})  -> 조각 n 반영. 마지막 조각이면 끝낸다
 // POST ?action=undo {import_id}, POST ?action=cancel {token}
 // 설문 응답은 설문 하나(form_id)에 붙는다: 이 워크스페이스의 설문이어야 하고 그 사이트에서 form.manage 가 있어야 한다
@@ -43,7 +55,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
     const ctx = await guard(params, tpl, q.get("form_id"));
     if (ctx instanceof Response) return ctx;
     const L = await importLocale(ctx.workspace.id);
-    const body = tpl === "form_responses" ? formTemplateCsv(await formQuestions(q.get("form_id")!), L) : templateCsv(tpl as TableKind, L);
+    const body = tpl === "form_responses" ? formTemplateCsv(await formQuestions(q.get("form_id")!), L) : templateCsv(tpl as TableKind, L, tpl === "contacts" ? await contactFieldNames(ctx.workspace.id) : []);
     return new NextResponse(body, { headers: csvHeaders(`${ctx.workspace.slug}-import-${tpl}.csv`) });
   }
   const token = q.get("skips");
@@ -73,7 +85,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
       if (buf.length > IMPORT_LIMITS.bytes) return NextResponse.json({ error: "too_large" }, { status: 413 });
       const wsId = ctx.workspace.id;
       const [text, fname, tz] = [decodeCsv(buf), (q.get("name") ?? "").slice(0, 200), await workspaceTz(wsId)];
-      const plan = kind === "form_responses" ? await buildFormPlan(wsId, formId!, text, ctx.locale, fname, tz) : await buildPlan(wsId, kind as TableKind, text, ctx.locale, fname, tz);
+      const plan = kind === "form_responses" ? await buildFormPlan(wsId, formId!, text, ctx.locale, fname, tz) : await buildPlan(wsId, kind as TableKind, text, ctx.locale, fname, tz, planOpts(q));
       if (isFail(plan)) return NextResponse.json({ error: plan.error, message: plan.message }, { status: 422 });
       const token = crypto.randomUUID();
       await savePlan(wsId, token, plan);

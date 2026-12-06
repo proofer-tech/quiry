@@ -11,13 +11,16 @@ export const IMPORT_COLS = {
   contacts: ["name", "email", "phone", "external_id", "memo"],
   conversations: ["conv", "email", "phone", "external_id", "sender", "operator", "at", "body", "status"],
 } as const;
-export type ContactCol = (typeof IMPORT_COLS.contacts)[number];
+// 고객 가져오기가 읽는 열. IMPORT_COLS.contacts 는 내보내기 머리글도 정하므로 건드리지 않고, 가져오기는 사이트와 태그 열을 더해서 읽는다
+export const CONTACT_IMPORT_COLS = [...IMPORT_COLS.contacts, "site", "tags"] as const;
+const colsOf = (kind: TableKind): readonly string[] => (kind === "contacts" ? CONTACT_IMPORT_COLS : IMPORT_COLS[kind]);
+export type ContactCol = (typeof CONTACT_IMPORT_COLS)[number];
 export type ConvCol = (typeof IMPORT_COLS.conversations)[number];
 
 // 한글과 영어 머리글 말고 받아 주는 영어 별칭(엑셀에서 흔히 쓰는 이름)
 const ALIASES: Record<string, string[]> = {
   "contacts.email": ["e-mail", "mail"], "contacts.phone": ["mobile", "phone number", "tel"], "contacts.external_id": ["externalid", "external id", "id"],
-  "contacts.memo": ["note", "notes"], "conversations.email": ["customer email", "e-mail"], "conversations.phone": ["customer phone", "mobile"],
+  "contacts.memo": ["note", "notes"], "contacts.site": ["website"], "contacts.tags": ["tag", "labels"], "conversations.email": ["customer email", "e-mail"], "conversations.phone": ["customer phone", "mobile"],
   "conversations.external_id": ["customer external id", "customer id"], "conversations.conv": ["conversation", "conversation id", "conversation no"],
   "conversations.operator": ["operator", "agent"], "conversations.at": ["time", "sent at", "timestamp", "date"], "conversations.body": ["message", "text", "content"],
 };
@@ -28,7 +31,7 @@ const norm = (s: string) => s.replace(/^﻿/, "").toLowerCase().replace(/[\s_\-(
 // 머리글 문구 -> 열 키 표(한글, 영어, 별칭)
 function headerMap(kind: TableKind): Map<string, string> {
   const m = new Map<string, string>();
-  for (const col of IMPORT_COLS[kind]) {
+  for (const col of colsOf(kind)) {
     for (const l of ["ko", "en"] as const) m.set(norm(colLabel(kind, col, l)), col);
     for (const a of ALIASES[`${kind}.${col}`] ?? []) m.set(norm(a), col);
   }
@@ -73,14 +76,17 @@ export const csvCell = (v: unknown) => {
 export const toCsv = (rows: unknown[][]) => "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 
 // 템플릿: UTF-8 BOM, 워크스페이스 언어 머리글, "(예시)" 로 시작하는 예시 두 줄
-export function templateCsv(kind: TableKind, locale: Locale): string {
-  const head = IMPORT_COLS[kind].map((c) => colLabel(kind, c, locale));
-  const ex = (n: 1 | 2) => IMPORT_COLS[kind].map((c) => t(locale, `import.sample${n}.${kind}.${c}`));
+// 고객 템플릿은 이 워크스페이스의 추가 필드 이름(순서대로)을 마지막 열로 더한다. 예시 줄의 그 칸은 비워 둔다
+export function templateCsv(kind: TableKind, locale: Locale, fieldNames: string[] = []): string {
+  const cols = colsOf(kind), extra = kind === "contacts" ? fieldNames : [];
+  const head = [...cols.map((c) => colLabel(kind, c, locale)), ...extra];
+  const ex = (n: 1 | 2) => [...cols.map((c) => t(locale, `import.sample${n}.${kind}.${c}`)), ...extra.map(() => "")];
   return toCsv([head, ex(1), ex(2)]);
 }
 
 export type ParsedRow = { row: number; v: Record<string, string> }; // row: 파일의 줄 번호(머리글이 1)
-export type ParsedFile = { header: string[]; cols: Record<string, number>; rows: ParsedRow[]; cells: Map<number, string[]> };
+// extras: 이름을 아는 열 말고 머리글이 있는 열(고객 파일만). 추가 필드 이름과 맞추거나 새 필드, 메모, 건너뛰기를 고른다
+export type ParsedFile = { header: string[]; cols: Record<string, number>; rows: ParsedRow[]; cells: Map<number, string[]>; extras: { h: string; i: number }[] };
 export type ParseError = { error: "empty" | "missingColumn" | "tooManyRows" | "tooLarge"; columns?: string; limit?: number };
 
 const isSample = (cells: string[]) => {
@@ -111,7 +117,15 @@ export function readImport(kind: TableKind, text: string): ParsedFile | ParseErr
   }
   const limit = kind === "contacts" ? IMPORT_LIMITS.contacts : IMPORT_LIMITS.messages;
   if (rows.length > limit) return { error: "tooManyRows", limit };
-  return { header: all[hi], cols, rows, cells };
+  // 내보내기 파일의 끝 두 열(만든 시각, 마지막 방문)은 가져올 때 무시한다
+  const ignored = new Set(["createdAt", "lastSeenAt"].flatMap((k) => (["ko", "en"] as const).map((l) => norm(t(l, `import.col.contacts.${k}`)))));
+  const known = new Set(Object.values(cols)), seen = new Set<string>(), extras: { h: string; i: number }[] = [];
+  if (kind === "contacts") all[hi].forEach((h, i) => {
+    const name = h.replace(/^﻿/, "").trim(), key = name.toLowerCase();
+    if (!name || known.has(i) || ignored.has(norm(name)) || seen.has(key)) return;
+    seen.add(key); extras.push({ h: name, i });
+  });
+  return { header: all[hi], cols, rows, cells, extras };
 }
 
 export const isParseError = (x: ParsedFile | ParseError): x is ParseError => "error" in x;

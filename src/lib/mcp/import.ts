@@ -3,7 +3,7 @@ import { z } from "zod";
 import { t as tr } from "../i18n";
 import { decodeCsv, questionTemplateCsv, readQuestionPlan, templateCsv, warningText, type ImportKind, type TableKind } from "../import-csv";
 import { formOp } from "../form-ops";
-import { applyAll, belongsTo, buildFormPlan, buildPlan, emitPreviewed, formQuestions, formTemplateCsv, importLocale, IMPORT_PERM, isFail, tokenOk, undoImport, workspaceTz, type Plan } from "../import";
+import { applyAll, belongsTo, buildFormPlan, buildPlan, emitPreviewed, formQuestions, formTemplateCsv, contactFieldNames, importLocale, IMPORT_PERM, isFail, tokenOk, undoImport, workspaceTz, type Plan, type PlanOpts } from "../import";
 import { db, must } from "../db";
 import { canSiteMcp, Forbidden, denied, err, json, logProcessingMcp, mcpCtx, notFound, requireKey, T, tokOf, type Srv, type Tok } from "./guard";
 
@@ -23,13 +23,13 @@ async function formGuard(t: Tok, formId: string, siteId?: string) {
   return (await canSiteMcp(t, "form.manage", f)) ? null : denied("form.manage");
 }
 
-async function run(t: Tok, kind: ImportKind, csv: string, dry: boolean, formId?: string) {
+async function run(t: Tok, kind: ImportKind, csv: string, dry: boolean, formId?: string, opts: PlanOpts = {}) {
   const no = kind === "form_responses" ? await formGuard(t, formId!) : requireKey(t, IMPORT_PERM[kind]);
   if (no) return no;
   const ctx = await mcpCtx(t);
   if (ctx.workspace.deleted_at) return err(tr(ctx.locale, "mcp.error.permissionDenied", { permission: IMPORT_PERM[kind] }));
   const tz = await workspaceTz(t.workspaceId);
-  const plan = kind === "form_responses" ? await buildFormPlan(t.workspaceId, formId!, csv, ctx.locale, "mcp", tz) : await buildPlan(t.workspaceId, kind as TableKind, csv, ctx.locale, "mcp", tz);
+  const plan = kind === "form_responses" ? await buildFormPlan(t.workspaceId, formId!, csv, ctx.locale, "mcp", tz) : await buildPlan(t.workspaceId, kind as TableKind, csv, ctx.locale, "mcp", tz, opts);
   if (isFail(plan)) return err(plan.message);
   const view = (p: Plan) => ({ ...p.summary, skipped_rows: p.skips.slice(0, SKIPS_SHOWN).map((s) => ({ row: s.row, reason: s.reason })), skipped_rows_truncated: p.skips.length > SKIPS_SHOWN });
   if (dry) {
@@ -96,14 +96,19 @@ export function registerImport(server: Srv) {
     const no = requireKey(t, IMPORT_PERM[a.kind]);
     if (no) return no;
     const loc = await importLocale(t.workspaceId);
-    return { content: [{ type: "text" as const, text: templateCsv(a.kind, loc) }] };
+    return { content: [{ type: "text" as const, text: templateCsv(a.kind, loc, a.kind === "contacts" ? await contactFieldNames(t.workspaceId) : []) }] };
   });
 
   server.registerTool("import_contacts_csv", {
     title: T("mcp.importContactsCsv.title"),
     description: T("mcp.importContactsCsv.description"),
-    inputSchema: z.object({ csv: z.string().max(CSV_MAX).describe(T("mcp.importContactsCsv.param.csv")), dry_run: z.boolean().default(true).describe(T("mcp.importContactsCsv.param.dryRun")) }),
-  }, async (a, ctx) => run(tokOf(ctx), "contacts", a.csv, a.dry_run));
+    inputSchema: z.object({
+      csv: z.string().max(CSV_MAX).describe(T("mcp.importContactsCsv.param.csv")),
+      dry_run: z.boolean().default(true).describe(T("mcp.importContactsCsv.param.dryRun")),
+      site_id: z.string().uuid().optional().describe(T("mcp.importContactsCsv.param.siteId")),
+      extra_columns: z.record(z.string(), z.enum(["field", "memo", "skip"])).optional().describe(T("mcp.importContactsCsv.param.extraColumns")),
+    }),
+  }, async (a, ctx) => run(tokOf(ctx), "contacts", a.csv, a.dry_run, undefined, { site: a.site_id ?? null, extra: a.extra_columns }));
 
   server.registerTool("import_conversations_csv", {
     title: T("mcp.importConversationsCsv.title"),
