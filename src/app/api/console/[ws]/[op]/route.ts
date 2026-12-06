@@ -1,3 +1,4 @@
+import { tagFieldSnapshot } from "@/lib/contact-tags";
 import { assertCan, assertCanSite, Forbidden, requireAccount } from "@/lib/console-auth";
 import { contactCard, contactScope, convScope, isLocked } from "@/lib/console-data";
 import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
@@ -142,7 +143,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
         });
         if ("error" in r) return Response.json({ error: r.error }, { status: r.error === "not_found" ? 404 : 400 });
         await rpc("emit_event", { p_ws: ctx.workspace.id, p_type: "contact.updated", p_agg_type: "contact", p_agg_id: id,
-          p_actor: { type: "operator", id: ctx.account.id }, p_payload: { contact_id: id, fields: r.fields, visibility: "internal" } });
+          p_actor: { type: "operator", id: ctx.account.id }, p_payload: { contact_id: id, changed: r.fields, ...(await tagFieldSnapshot(ctx.workspace.id, id)), visibility: "internal" } });
         await logProcessing(ctx, "contact.edit", { type: "contact", id }, { fields: r.fields });
         return Response.json({ ok: true });
       }

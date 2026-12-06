@@ -79,3 +79,9 @@ export const restoreField = (account: string, ws: string, id: string) =>
 // 고객 필드 값 쓰기. values 는 { 필드 id: 값 }, null 이나 빈 문자열은 값을 지운다. 종류별 검증은 RPC 가 한다.
 export const setFieldValues = (account: string, ws: string, contact: string, values: Record<string, string | null>) =>
   rpc<{ changed: number }>("cmd_contact_fields_set", { p_account: account, p_ws: ws, p_contact: contact, p_values: values });
+
+// contact.updated payload 에 더하는 태그 이름과 필드 값(이름 키). SQL 의 contact_tag_field_snapshot 과 같은 모양이다.
+export async function tagFieldSnapshot(ws: string, id: string): Promise<{ tags: string[]; fields: Record<string, string> }> {
+  const [defs, { tags, values }] = await Promise.all([listFieldDefs(ws), contactTagFields(ws, id)]);
+  return { tags: tags.map((x) => x.name), fields: Object.fromEntries(defs.filter((d) => values[d.id] !== undefined).map((d) => [d.name, values[d.id]])) };
+}

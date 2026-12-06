@@ -1,3 +1,4 @@
+import { tagFieldSnapshot } from "@/lib/contact-tags";
 import "server-only";
 import { z } from "zod";
 import { db, must } from "../db";
@@ -57,7 +58,7 @@ export function registerContactAdmin(server: Srv) {
     await assertOpen(t, a.id);
     const r = await editContact(t.workspaceId, a.id, edit);
     if ("error" in r) return notFound(r.error === "not_found" ? T("mcp.getContact.notFound") : r.error);
-    await auditMcp(t, "contact.updated", "contact", a.id, { contact_id: a.id, fields: r.fields });
+    await auditMcp(t, "contact.updated", "contact", a.id, { contact_id: a.id, changed: r.fields, ...(await tagFieldSnapshot(t.workspaceId, a.id)) });
     await logProcessingMcp(t, "contact.edit", { type: "contact", id: a.id }, { fields: r.fields });
     return json({ ok: true, id: a.id, fields: r.fields });
   });
