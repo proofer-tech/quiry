@@ -31,7 +31,7 @@ export type FirstConv = { conv: string; name: string; status: string; msgs: { wh
 export type ContactColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "field" | "new_field" | "memo_append" | "skip";
 export type ContactPreview = { cols: { header: string; to: ContactColTo; field?: string }[]; new_tags: number; unmatched_cols: string[]; site_missing: { row: number; value: string }[]; site_missing_total: number; site: string | null };
 export type ExtraChoice = "field" | "memo" | "skip";
-export type PlanOpts = { site?: string | null; extra?: Record<string, ExtraChoice> }; // site: 파일 전체 사이트 id, extra: 맞는 필드가 없는 열 이름 -> 처리(기본 건너뛰기)
+export type PlanOpts = { site?: string | null; extra?: Record<string, ExtraChoice>; extraDefault?: ExtraChoice }; // site: 파일 전체 사이트 id, extra: 맞는 필드가 없는 열 이름 -> 처리(기본 건너뛰기)
 export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] } };
 export type Plan = { v: 1; kind: ImportKind; form_id?: string; file_name: string; header: string[]; skips: Skip[]; chunks: Op[][]; summary: Summary };
 export type PlanFail = { error: "empty" | "missingColumn" | "tooManyRows" | "tooLarge"; message: string };
@@ -207,7 +207,7 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
   const xcols: XCol[] = file.extras.map((e) => {
     const def = defBy.get(lc(e.h));
     if (def) return { ...e, def, to: "field" as const };
-    const pick = opts.extra?.[e.h] ?? "skip";
+    const pick = opts.extra?.[e.h] ?? opts.extraDefault ?? "skip";
     return { ...e, to: pick === "field" && e.h.length <= 40 ? "new_field" as const : pick === "skip" ? "skip" as const : "memo_append" as const };
   });
   const siteMissing: { row: number; value: string }[] = [];

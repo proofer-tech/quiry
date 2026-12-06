@@ -6,7 +6,9 @@ import Icon from "@/components/console/Icon";
 // 데이터 가져오기(설정 > 기본). 파일을 올리면 서버가 미리보기(DB 에 쓰지 않음)를 만들고, 사람이 누르면 조각으로 나눠 반영한다.
 // 문구는 서버가 사전에서 골라 labels 로 내려 준다(자리표시자 {n} 등을 여기서 채운다).
 type Kind = "contacts" | "conversations";
-type Summary = { first?: { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] }; locked_conversations?: number; kind: Kind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number };
+type ColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "field" | "new_field" | "memo_append" | "skip";
+type ContactPv = { cols: { header: string; to: ColTo; field?: string }[]; new_tags: number; unmatched_cols: string[]; site_missing_total: number; site: string | null };
+type Summary = { contact?: ContactPv; first?: { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] }; locked_conversations?: number; kind: Kind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number };
 type Preview = { token: string; file_name: string; summary: Summary; chunks: number; skips: { row: number; reason: string }[] };
 export type Recent = { id: string; text: string; undoable: boolean } | null;
 
@@ -18,14 +20,48 @@ async function gzip(buf: ArrayBuffer): Promise<{ body: BodyInit; gz: boolean }> 
   return { body: await new Response(s).arrayBuffer(), gz: true };
 }
 
-export default function ImportSection({ ws, labels: L, recent, canContacts, canConversations }: {
-  ws: string; labels: Record<string, string>; recent: Recent; canContacts: boolean; canConversations: boolean;
+export type Site = { id: string; name: string };
+const BASE: ColTo[] = ["name", "email", "phone", "external_id", "memo"];
+const PICK: Record<string, "field" | "memo" | "skip"> = { new_field: "field", memo_append: "memo", skip: "skip" };
+
+// 열마다 들어가는 곳. 이름, 이메일, 휴대폰, 외부 ID 는 한 줄로 묶고 맞는 필드가 없는 열은 처리를 고르는 칸을 둔다
+function colRows(cp: ContactPv, L: Record<string, string>, extra: Record<string, string>, set: (h: string, v: string) => void, off: boolean) {
+  const td = { padding: "9px 8px", borderTop: "var(--q-line-w) solid var(--q-line)", verticalAlign: "middle" } as const;
+  const k = { color: "var(--q-muted)", marginRight: 6 } as const;
+  const unm = new Set(cp.unmatched_cols);
+  const base = cp.cols.filter((c) => BASE.includes(c.to)).map((c) => c.header);
+  const rows: React.ReactNode[] = [];
+  if (base.length) rows.push(<tr key="base"><td style={{ ...td, fontWeight: 700, width: 120 }}>{base.join(", ")}</td><td style={td}>{L["preview.toBase"]}</td></tr>);
+  for (const c of cp.cols) {
+    if (BASE.includes(c.to)) continue;
+    let to: React.ReactNode;
+    if (unm.has(c.header)) {
+      to = (
+        <select className="q-input" aria-label={c.header} value={extra[c.header] ?? PICK[c.to] ?? "skip"} disabled={off} onChange={(e) => set(c.header, e.target.value)} style={{ width: "auto", height: 30, fontSize: 13 }}>
+          <option value="field">{L["preview.pickField"]}</option><option value="memo">{L["preview.pickMemo"]}</option><option value="skip">{L["preview.pickSkip"]}</option>
+        </select>
+      );
+    } else if (c.to === "tags") {
+      to = <><span style={k}>{L["preview.toTags"]}</span>{cp.new_tags > 0 && <span style={{ color: "var(--q-ok, #2C7A47)" }}>{fill(L["preview.newTags"], { n: cp.new_tags })}</span>}</>;
+    } else if (c.to === "field") to = <><span style={k}>{L["preview.toField"]}</span>{c.field ?? c.header}</>;
+    else if (c.to === "site") to = L["preview.toSite"];
+    else to = L["preview.pickSkip"];
+    rows.push(<tr key={c.header}><td style={{ ...td, fontWeight: 700, width: 120 }}>{c.header}</td><td style={td}>{to}</td></tr>);
+  }
+  return rows;
+}
+
+export default function ImportSection({ ws, labels: L, recent, canContacts, canConversations, sites }: {
+  ws: string; labels: Record<string, string>; recent: Recent; sites: Site[]; canContacts: boolean; canConversations: boolean;
 }) {
   const router = useRouter();
   const base = `/api/console/${ws}/import`;
   const dlg = useRef<HTMLDialogElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const kindRef = useRef<Kind>("contacts");
+  const fileRef = useRef<File | null>(null);
+  const [site, setSite] = useState("");
+  const [extra, setExtra] = useState<Record<string, "field" | "memo" | "skip">>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pv, setPv] = useState<Preview | null>(null);
@@ -38,19 +74,29 @@ export default function ImportSection({ ws, labels: L, recent, canContacts, canC
 
   function pick(kind: Kind) { kindRef.current = kind; picker.current?.click(); }
 
+  // 같은 파일을 사이트, 열 처리 선택과 함께 다시 읽는다(미리보기는 DB 에 쓰지 않는다). 이전 계획은 버린다
+  async function load(f: File, st: string, ex: Record<string, string>, prev?: string) {
+    setError(null);
+    setBusy(L.uploading);
+    try {
+      const { body, gz } = await gzip(await f.arrayBuffer());
+      const qs = new URLSearchParams({ action: "preview", kind: kindRef.current, name: f.name });
+      if (kindRef.current === "contacts") { if (st) qs.set("site", st); qs.set("extra_default", "field"); if (Object.keys(ex).length) qs.set("extra", JSON.stringify(ex)); }
+      const r = await fetch(`${base}?${qs}`, { method: "POST", body, headers: gz ? { "x-gzip": "1" } : {} });
+      const j = await r.json();
+      if (!r.ok) return fail(j.error, j.message);
+      if (prev) await post("cancel", { token: prev }).catch(() => null);
+      setPv(j as Preview); setSite(st); setExtra(ex as typeof extra);
+      if (!dlg.current?.open) dlg.current?.showModal();
+    } catch { fail(undefined); } finally { setBusy(null); if (picker.current) picker.current.value = ""; }
+  }
+
   async function onFile(f: File | undefined) {
     if (!f) return;
     setError(null);
     if (f.size > 10 * 1024 * 1024) return fail("too_large");
-    setBusy(L.uploading);
-    try {
-      const { body, gz } = await gzip(await f.arrayBuffer());
-      const r = await fetch(`${base}?action=preview&kind=${kindRef.current}&name=${encodeURIComponent(f.name)}`, { method: "POST", body, headers: gz ? { "x-gzip": "1" } : {} });
-      const j = await r.json();
-      if (!r.ok) return fail(j.error, j.message);
-      setPv(j as Preview);
-      dlg.current?.showModal();
-    } catch { fail(undefined); } finally { setBusy(null); if (picker.current) picker.current.value = ""; }
+    fileRef.current = f;
+    await load(f, "", {});
   }
 
   async function post(action: string, data: Record<string, unknown>) {
@@ -95,6 +141,7 @@ export default function ImportSection({ ws, labels: L, recent, canContacts, canC
 
   const s = pv?.summary;
   const isConv = s?.kind === "conversations";
+  const cp = s?.contact;
   const applyCount = s ? (isConv ? s.conversations : s.new + s.updated) : 0;
   const row = (kind: Kind, can: boolean) => can && (
     <div key={kind} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderTop: "var(--q-line-w) solid var(--q-line)" }}>
@@ -139,6 +186,26 @@ export default function ImportSection({ ws, labels: L, recent, canContacts, canC
                 </div>
               ))}
             </div>
+            {cp && (
+              <>
+                <label style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span className="q-muted">{L["preview.site"]}</span>
+                  <select className="q-input" value={site} disabled={!!progress || !!busy} onChange={(e) => fileRef.current && load(fileRef.current, e.target.value, extra, pv.token)} style={{ width: "auto", maxWidth: 280 }}>
+                    <option value="">{L["preview.siteNone"]}</option>
+                    {sites.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </select>
+                </label>
+                <p className="q-muted" style={{ margin: "-6px 0 0" }}>{L["preview.siteNote"]}</p>
+                {cp.site_missing_total > 0 && <p className="q-note warn" style={{ margin: 0 }}>{fill(L["preview.siteMissing"], { n: cp.site_missing_total })}</p>}
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--q-fs-help)" }}>
+                  <thead><tr className="q-muted"><th align="left" style={{ padding: "6px 8px", fontWeight: 400 }}>{L["preview.colFile"]}</th><th align="left" style={{ padding: "6px 8px", fontWeight: 400 }}>{L["preview.colTo"]}</th></tr></thead>
+                  <tbody>
+                    {colRows(cp, L, extra, (h, v) => fileRef.current && load(fileRef.current, site, { ...extra, [h]: v }, pv.token), !!progress || !!busy)}
+                  </tbody>
+                </table>
+                <p className="q-muted" style={{ margin: 0 }}>{L["preview.noteCols"]}</p>
+              </>
+            )}
             <p className="q-muted" style={{ margin: 0 }}>{L[isConv ? "preview.ruleConversations" : "preview.ruleContacts"]}</p>
             {isConv && s.first && (
               <div className="q-card" style={{ padding: "12px 14px" }}>

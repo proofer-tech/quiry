@@ -87,10 +87,11 @@ export default async function General({ params, searchParams }: { params: Promis
   // 데이터 가져오기: 문구를 서버에서 골라 클라이언트 컴포넌트에 내린다
   const importKeys = ["title", "hint", "contacts.title", "contacts.cols", "conversations.title", "conversations.cols", "template", "upload", "uploading", "undo", "undoHint", "undoConfirm", "cancel", "consent", "nothing", "progress",
     "preview.contacts", "preview.conversations", "preview.rows", "preview.other", "preview.new", "preview.updated", "preview.skipped", "preview.newConv", "preview.messages", "preview.newContacts",
-    "preview.ruleContacts", "preview.ruleConversations", "preview.first", "preview.firstHead", "preview.lockedConv", "preview.noteConv", "preview.locked", "preview.rowCol", "preview.reasonCol", "preview.moreSkips", "preview.download",
+    "preview.ruleContacts", "preview.ruleConversations", "preview.first", "preview.firstHead", "preview.lockedConv", "preview.noteConv", "preview.locked", "preview.rowCol", "preview.reasonCol", "preview.moreSkips", "preview.download", "preview.site", "preview.siteNone", "preview.siteNote", "preview.siteMissing", "preview.colFile", "preview.colTo", "preview.toBase", "preview.toTags", "preview.toField", "preview.toSite", "preview.toMemo", "preview.newTags", "preview.pickField", "preview.pickMemo", "preview.pickSkip", "preview.noteCols",
     "err.planGone", "err.undoExpired", "err.undoDone", "err.notFound", "err.tooLarge", "err.failed", "apply.contacts", "apply.conversations"];
   const importLabels = Object.fromEntries(importKeys.map((k) => [k, tr(ctx.locale, `import.${k}`)]));
   for (const k of ["apply.contacts", "apply.conversations"]) importLabels[`${k}.one`] = tn(ctx.locale, `import.${k}`, 1, { n: "{n}" });
+  const importSites = ((must(await db().from("widgets").select("id,name,display_name").eq("workspace_id", ctx.workspace.id).order("created_at")) as unknown) as { id: string; name: string | null; display_name: string | null }[]).map((x) => ({ id: x.id, name: x.display_name || x.name || x.id.slice(0, 8) }));
   const rec = await recentImport(ctx.workspace.id);
   const recent = rec && {
     id: rec.id, undoable: rec.undoable,
@@ -211,7 +212,7 @@ export default async function General({ params, searchParams }: { params: Promis
           </section>
         <div className="q-actions q-foot" style={{ marginBottom: 40 }}><button className="q-btn">{T("common.save")}</button></div>
       </form>
-      <ImportSection ws={ws} labels={importLabels} recent={recent} canContacts={ctx.can("contact.edit")} canConversations={ctx.can("workspace.settings")} />
+      <ImportSection ws={ws} sites={importSites} labels={importLabels} recent={recent} canContacts={ctx.can("contact.edit")} canConversations={ctx.can("workspace.settings")} />
       {ctx.can("workspace.export") && (
         <section className="q-sec">
           <h2>{T("settings.privacy.exportTitle")}</h2>
