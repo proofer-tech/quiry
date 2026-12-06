@@ -43,11 +43,11 @@
 .q-rail-link:hover { background: var(--q-link-soft); color: var(--q-link-hover); }
 @media (max-width: 767px) { .q-rail .q-rail-link { display: none; } }
 .q-me { position: relative; margin-top: 6px; }
-.q-me summary { list-style: none; cursor: pointer; border-radius: 50%; }
+.q-me summary { display: grid; place-items: center; width: 40px; height: 40px; list-style: none; cursor: pointer; border-radius: 50%; }
 .q-me summary::-webkit-details-marker { display: none; }
 .q-pop { position: absolute; z-index: 20; min-width: 220px; padding: 6px; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); box-shadow: var(--q-shadow-pop); display: flex; flex-direction: column; gap: 2px; }
 .q-me .q-pop { left: 44px; bottom: 0; width: 280px; padding: 8px; gap: 2px; }
-.q-me summary[aria-expanded="true"], .q-me[open] > summary { box-shadow: 0 0 0 2px var(--q-surface), 0 0 0 4px var(--q-primary-soft); }
+.q-me summary[aria-expanded="true"] .q-av, .q-me[open] > summary .q-av { box-shadow: 0 0 0 2px var(--q-surface), 0 0 0 4px var(--q-primary-soft); }
 .q-rail-label, .q-rail-m { display: none; }
 /* 767 이하: 같은 nav 가 아래 탭이 된다. 페이지 안에 .q-hide-tabs 요소가 있으면 탭이 숨는다(받은 문의 conv/info, 고객 필터 서랍). */
 @media (max-width: 767px) {
@@ -1329,7 +1329,7 @@ form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member
 /* 레일 첫 안내 말풍선(RailIntro). 767 이하에서는 띄우지 않는다 */
 .q-intro { position: relative; display: grid; }
 .q-intro-ring { position: absolute; inset: -2px; border-radius: 10px; pointer-events: none; z-index: 40; box-shadow: 0 0 0 2px var(--a), 0 0 0 6px color-mix(in srgb, var(--a) 22%, transparent); }
-.q-intro-coach { position: absolute; z-index: 41; left: calc(100% + 18px); bottom: -18px; width: 340px; display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 16px; border-radius: 14px; background: var(--q-page, #fff); color: var(--q-ink); text-align: left; font-size: 14px; line-height: 1.55; word-break: keep-all; box-shadow: 0 0 0 1px var(--q-line, #E9EBF2), 0 18px 50px -12px rgba(11, 16, 32, .35); }
+.q-intro-coach { position: absolute; z-index: 41; left: calc(100% + 20px); bottom: -20px; width: 340px; display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 16px; border-radius: 14px; background: var(--q-page, #fff); color: var(--q-ink); text-align: left; font-size: 14px; line-height: 1.55; word-break: keep-all; box-shadow: 0 0 0 1px var(--q-line, #E9EBF2), 0 18px 50px -12px rgba(11, 16, 32, .35); }
 .q-intro-coach::before { content: ""; position: absolute; left: -7px; bottom: 33px; width: 14px; height: 14px; background: var(--q-page, #fff); transform: rotate(45deg); box-shadow: -1px 1px 0 var(--q-line, #E9EBF2); }
 .q-intro-coach .hd { display: flex; align-items: center; gap: 10px; }
 .q-intro-coach .tile { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 8px; background: color-mix(in srgb, var(--a) 12%, #fff); color: var(--a); }

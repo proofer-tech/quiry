@@ -424,3 +424,5 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
   .fl-stk, .fl-bg i { animation: none; }
   .fl-msg { animation: fl-breathe 1.6s ease-in-out infinite; }
 }
+/* 레일 아래 내 계정: 시안 FormList .rav 처럼 28px 원에 위 여백 6px(40px 칸이 아니다) */
+@media (min-width: 768px) { .q-rail .qf-me { width: 28px; height: 28px; margin-top: 6px; border-radius: 50%; } }
