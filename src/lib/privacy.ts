@@ -446,6 +446,7 @@ export async function runPurge(): Promise<{ counts: Counts; errors: string[] }> 
     try { await purgeAccount(a.id); add(counts, "accounts", 1); } catch (e) { errors.push(`account ${a.id}: ${(e as Error).message}`); }
   }
   try { for (const [k, n] of Object.entries(await purgeStaleChats())) add(counts, `chat_${k}`, n); } catch (e) { errors.push(`stale_chats: ${(e as Error).message}`); }
+  await step("contact_fields", async () => { const r = await db().rpc("purge_contact_fields"); if (r.error) throw new Error(r.error.message); return (r.data as number) ?? 0; }); // 지운 지 24시간 지난 추가 필드와 값
   await step("processing_log", purgeProcessingLog);
   await step("import_plans", purgeStalePlans); // 끝내지 않은 가져오기 계획 파일(개인정보가 든 CSV 내용)
   await logDeletion("purge", null, null, counts);
