@@ -15,7 +15,8 @@ import { ContactsBodySkeleton, ContactsSideSkeleton } from "@/components/console
 import AutoForm from "@/components/console/crm/AutoForm";
 import TagPicker from "@/components/console/crm/TagPicker";
 import FieldRange from "@/components/console/crm/FieldRange";
-import { deleteSearch, saveSearch } from "./actions";
+import ColumnPicker from "@/components/console/crm/ColumnPicker";
+import { deleteSearch, saveSearch, setContactColumns } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -68,7 +69,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
     tags: one(sp.tag)?.split(",").filter(Boolean) ?? [], tagAll: one(sp.tagm) === "all",
     fields: Object.fromEntries(Object.entries(sp).filter(([k]) => k.startsWith("f.")).flatMap(([k, v]) => (one(v) ? [[k.slice(2), one(v)!]] : []))),
   };
-  const [{ rows, total, matched, viewCounts, facet, tagList, fieldDefs }, sites, members, saved] = await Promise.all([contactsIndex(ctx, f), sitesOf(ctx), membersOf(ctx), savedSearches(ctx)]);
+  const [{ rows, total, matched, viewCounts, facet, tagList, fieldDefs, columns }, sites, members, saved] = await Promise.all([contactsIndex(ctx, f), sitesOf(ctx), membersOf(ctx), savedSearches(ctx)]);
   const siteOf = new Map(sites.map((s) => [s.id, s]));
   const nameOf = (id: string) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? t(L, "console.common.memberFallback"); };
   const base = `/console/${ws}/contacts`;
@@ -217,12 +218,15 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
       <section className="q-res" aria-label={t(L, "console.common.customerList")}>
         <header className="q-res-head">
           <span className="q-muted q-num">{matched === total ? tn(L, "console.contacts.totalCount", total) : t(L, "console.contacts.matchedCount", { matched, total })}</span>
+          <div className="end">
+          <ColumnPicker label={t(L, "console.contacts.columns")} empty={t(L, "console.contacts.columnsNone")} fields={fieldDefs} on={columns.map((d) => d.id)} action={setContactColumns.bind(null, ws)} />
           <AutoForm action={base} className="end">
             {Object.entries(sp).filter(([k]) => k !== "sort").flatMap(([k, v]) => list(v).map((x, i) => <input key={`${k}${i}`} type="hidden" name={k} value={x} />))}
             <label className="sr-only" htmlFor="crm-sort">{t(L, "console.contacts.sort")}</label>
             <select id="crm-sort" name="sort" className="q-input sm" defaultValue={f.sort}>{SORT.map(([k, l]) => <option key={k} value={k}>{t(L, l)}</option>)}</select>
             <noscript><button className="q-btn outline">{t(L, "console.contacts.sort")}</button></noscript>
           </AutoForm>
+          </div>
         </header>
         <nav className="q-spots" aria-label={t(L, "console.contacts.quickViews")}>
           {VIEWS.map(([k, l]) => (
@@ -252,7 +256,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
             <p className="q-empty">{t(L, total === 0 ? "console.contacts.empty" : "console.contacts.noMatch")}</p>
           ) : (
             <table className="q-table q-crm-table">
-              <thead><tr><th>{t(L, "console.common.customer")}</th><th>{t(L, "console.common.tags")}</th><th>{t(L, "console.common.sites")}</th><th>{t(L, "console.common.conversations")}</th><th>{t(L, "console.common.lastConversation")}</th><th>{t(L, "console.common.lastSeen")}</th><th>{t(L, "console.common.firstVisit")}</th><th>{t(L, "console.common.source")}</th></tr></thead>
+              <thead><tr><th>{t(L, "console.common.customer")}</th><th>{t(L, "console.common.tags")}</th><th>{t(L, "console.common.sites")}</th><th>{t(L, "console.common.conversations")}</th><th>{t(L, "console.common.lastConversation")}</th><th>{t(L, "console.common.lastSeen")}</th><th>{t(L, "console.common.firstVisit")}</th><th>{t(L, "console.common.source")}</th>{columns.map((d) => <th key={d.id} className="c-fld">{d.name}</th>)}</tr></thead>
               <tbody>
                 {rows.map((r) => {
                   if (r.locked) return (
@@ -270,6 +274,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                       <td className="q-num c-seen q-muted" data-l={t(L, "console.contacts.seenShort")}>-</td>
                       <td className="q-num c-first">{fmtShort(r.firstSeen, L)}</td>
                       <td className="q-muted c-src">-</td>
+                      {columns.map((d) => <td key={d.id} className="c-fld q-muted">-</td>)}
                     </tr>
                   );
                   const sub = r.identities.find((i) => i.kind === "email")?.display ?? r.identities[0]?.display;
@@ -288,6 +293,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                       <td className="q-num c-seen" data-l={t(L, "console.contacts.seenShort")}>{r.last_seen_at ? fmtShort(r.last_seen_at, L) : <span className="q-none">{t(L, "common.none")}</span>}</td>
                       <td className="q-num c-first">{fmtShort(r.firstSeen, L)}</td>
                       <td className="q-muted c-src">{t(L, r.source === "channeltalk" ? "console.common.channelTalk" : "console.common.widget")}</td>
+                      {columns.map((d) => <td key={d.id} className="c-fld">{r.fields?.[d.id] ?? <span className="q-none">{t(L, "common.none")}</span>}</td>)}
                     </tr>
                   );
                 })}

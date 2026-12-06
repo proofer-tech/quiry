@@ -6,6 +6,7 @@ import { db, must } from "@/lib/db";
 import { t } from "@/lib/i18n";
 import { requireAccount, requirePermission } from "@/lib/console-auth";
 import { deleteContactData, logDeletion } from "@/lib/privacy";
+import { listFieldDefs } from "@/lib/contact-tags";
 import { logProcessing } from "@/lib/processing-log";
 
 // 검색 저장: 현재 조건(필터 폼 값)을 내 계정에 이름과 함께 남긴다. 테이블은 supabase/migrations 의 saved_searches
@@ -19,6 +20,16 @@ export async function saveSearch(ws: string, name: string, f: FormData) {
   }).select("id"));
   revalidatePath(`/console/${ws}/contacts`);
   redirect(`/console/${ws}/contacts${p.toString() ? `?${p}` : ""}`);
+}
+
+// 고객 목록에 켜 둘 추가 필드 열: 내 멤버십(계정-워크스페이스)에만 남긴다. 이 워크스페이스의 필드 id 만 받는다.
+export async function setContactColumns(ws: string, f: FormData) {
+  const ctx = await requireAccount(ws);
+  await requirePermission(ctx, "contact.read");
+  const ids = new Set(f.getAll("col").filter((x): x is string => typeof x === "string"));
+  const keep = (await listFieldDefs(ctx.workspace.id)).filter((d) => ids.has(d.id)).map((d) => d.id);
+  must(await db().from("memberships").update({ contact_columns: keep }).eq("workspace_id", ctx.workspace.id).eq("account_id", ctx.account.id).select("account_id"));
+  revalidatePath(`/console/${ws}/contacts`);
 }
 
 export async function deleteSearch(ws: string, id: string) {

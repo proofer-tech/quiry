@@ -930,6 +930,8 @@ export const ko: Record<string, string> = {
   "console.contacts.snoozedCount": "보류 {count}",
   // src/app/console/[ws]/contacts/page.tsx:151, src/app/console/[ws]/contacts/page.tsx:153 | sr-only select label and noscript button
   "console.contacts.sort": "정렬",
+  "console.contacts.columns": "열",
+  "console.contacts.columnsNone": "설정에서 추가 필드를 만들면 열로 켤 수 있어요.",
   // src/app/console/[ws]/contacts/page.tsx:24
   "console.contacts.sort.conv": "최근 문의순",
   // src/app/console/[ws]/contacts/page.tsx:24
@@ -4513,6 +4515,8 @@ export const en: Record<string, string> = {
   "console.contacts.snoozedCount": "{count} snoozed",
   "console.contacts.snoozedCount#one": "{count} snoozed",
   "console.contacts.sort": "Sort",
+  "console.contacts.columns": "Columns",
+  "console.contacts.columnsNone": "Create extra fields in settings to show them as columns.",
   "console.contacts.sort.conv": "Recent conversations",
   "console.contacts.sort.first": "Newest first visit",
   "console.contacts.sort.name": "Name",

@@ -24,6 +24,7 @@ export type ContactRow = {
   firstSeen: string; total: number; open: number; snoozed: number; closed: number;
   lastConvAt: string | null; waitingSince: string | null;
   sites: string[]; assignees: string[];
+  fields?: Record<string, string>; // 내가 켠 추가 필드 열의 값(field id -> 값)
   tags: Tag[]; // 잠긴 고객은 빈 배열(값을 숨긴다)
   locked?: boolean; // Free 한도로 잠긴 고객: 이름, 연락처, 내용 없이 사이트와 처음 방문, 문의 건수만 담는다
 };
@@ -115,12 +116,15 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
   const cs = await contactScope(ctx);
   if (cs) contacts.splice(0, contacts.length, ...contacts.filter((c) => cs.has(c.id)));
   const live = new Set(contacts.filter((c) => !c.locked_at).map((c) => c.id)); // 잠긴 고객의 연락처는 읽지 않는다(같은 고객 후보에도 안 들어간다)
+  const mem = must(await db().from("memberships").select("contact_columns").eq("workspace_id", ctx.workspace.id).eq("account_id", ctx.account.id).maybeSingle()) as { contact_columns: string[] | null } | null;
   const condIds = Object.keys(f.fields ?? {});
   const [tagList, defs] = await Promise.all([listTags(ctx.workspace.id), listFieldDefs(ctx.workspace.id)]);
+  const columns = defs.filter((d) => mem?.contact_columns?.includes(d.id)); // 지워진 필드는 빠지고 필드 순서를 따른다
+  const valIds = [...new Set([...condIds, ...columns.map((d) => d.id)])];
   const tagById = new Map(tagList.map((x) => [x.id, x]));
   const [tagRows, valRows] = await Promise.all([
     must(await db().from("contact_tag_links").select("contact_id,tag_id").eq("workspace_id", ctx.workspace.id).limit(50000)) as { contact_id: string; tag_id: string }[],
-    condIds.length ? must(await db().from("contact_field_values").select("contact_id,field_id,value").eq("workspace_id", ctx.workspace.id).in("field_id", condIds).limit(50000)) as { contact_id: string; field_id: string; value: string }[] : [],
+    valIds.length ? must(await db().from("contact_field_values").select("contact_id,field_id,value").eq("workspace_id", ctx.workspace.id).in("field_id", valIds).limit(50000)) as { contact_id: string; field_id: string; value: string }[] : [],
   ]);
   const tagMap = new Map<string, Tag[]>();
   for (const r of tagRows) { const x = tagById.get(r.tag_id); if (x) tagMap.set(r.contact_id, [...(tagMap.get(r.contact_id) ?? []), x]); }
@@ -150,7 +154,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
     const ag = { ...aggregate(c, convs), sites: siteMap.get(c.id) ?? [] };
     return locked_at
       ? { id: c.id, name: null, label: "", source: "", created_at: c.created_at, last_seen_at: null, identities: [], tags: [], ...ag, open: 0, snoozed: 0, closed: 0, lastConvAt: null, waitingSince: null, assignees: [], locked: true }
-      : { ...c, label: labelOf(c.name, ids.get(c.id), ctx.locale), identities: ids.get(c.id) ?? [], tags: tagMap.get(c.id) ?? [], ...ag };
+      : { ...c, label: labelOf(c.name, ids.get(c.id), ctx.locale), identities: ids.get(c.id) ?? [], tags: tagMap.get(c.id) ?? [], fields: valMap.get(c.id), ...ag };
   }).filter((r) => r.name || r.identities.length || r.total || r.source === "channeltalk");
 
   // 검색: 이름, 연락처(열람 권한이 있을 때), 문의 내용
@@ -201,7 +205,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
         : sort === "name" ? a.label.localeCompare(b.label, INTL_LOCALE[ctx.locale])
           : seenAt(b) - seenAt(a));
 
-  return { rows: rows.slice(0, 300), total: all.length, matched: rows.length, viewCounts, facet, tagList, fieldDefs: defs };
+  return { rows: rows.slice(0, 300), total: all.length, matched: rows.length, viewCounts, facet, tagList, fieldDefs: defs, columns };
 }
 
 // ---------- 고객 상세 ----------
