@@ -108,8 +108,10 @@ python3 design/snapshot/stamp.py --check
 | ConsoleInboxLink | 받은 문의 대화의 링크 미리보기(이미지 카드, 이미지 없는 카드, 링크만). 고객 파란 말풍선 안 링크는 말풍선 글자색 | src/components/LinkCard.tsx, console.css .q-lcard | /console/:ws/inbox |
 | ConsoleInboxAttach | 받은 문의 대화의 첨부(이미지, 파일, 보내기 전 첨부 줄, 보내기 옆 클립), 고객 패널의 이 문의의 파일 | 새로 만듦. console.css .q-att-*, .q-clip | /console/:ws/inbox |
 | ConsoleImageViewer | 받은 문의에서 이미지를 눌렀을 때 크게 보기(이전, 다음, 원본 받기, 닫기) | 새로 만듦. console.css .q-lb | /console/:ws/inbox |
-| ConsoleContacts | 고객 목록(검색 사이드바) | src/app/console/[ws]/contacts/page.tsx | /console/:ws/contacts |
-| ConsoleContactDetail | 고객 상세 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id |
+| ConsoleContacts | 고객 목록(검색 사이드바, 태그 필터와 태그 열) | src/app/console/[ws]/contacts/page.tsx | /console/:ws/contacts |
+| ConsoleContactsTags | 고객 목록을 사이트, 태그(하나라도/모두), 추가 필드 조건으로 거른 상태. 회사 · 직책 열, '열' 버튼 | src/app/console/[ws]/contacts/page.tsx | /console/:ws/contacts?tag=… |
+| ConsoleContactsTagBulk | 고객 목록에서 여러 명 골라 태그 달기와 빼기, 태그 검색과 새 태그 만들기 | src/app/console/[ws]/contacts/page.tsx | /console/:ws/contacts |
+| ConsoleContactDetail | 고객 상세(태그 칸, 추가 필드) | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id |
 | ConsoleContactDetailEdit | 고객 상세 고객 정보를 그 자리에서 편집(이름, 이메일, 휴대폰. 회원 ID 잠금, 메모는 따로) | src/app/console/[ws]/contacts/[id]/page.tsx, ContactEditor.tsx | /console/:ws/contacts/:id |
 | ConsoleContactDetailConvs | 고객 상세 문의 탭의 검색과 필터(상태, 사이트, 담당자, 기간, 정렬) | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id?tab=convs |
 | ConsoleContactDetailActivity | 고객 상세 활동 탭의 검색과 필터(종류, 누가, 사이트, 기간), 날짜별 묶음 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id?tab=activity |
@@ -125,6 +127,8 @@ python3 design/snapshot/stamp.py --check
 | SiteNotifications | 설정 사이트 > 알림 탭(알림 간격과 알림 메일은 워크스페이스 값을 따르거나 덮어씀. 보내는 알림은 워크스페이스 것과 이 사이트 것을 함께 보여 줌) | settings/notifications/page.tsx 의 사이트 설정 부분 | /console/:ws/settings/sites/:site/notifications |
 | SiteNotificationsWebhookLimit | SiteNotifications 위 Free 웹훅 한도 안내 창(Free 는 워크스페이스당 웹훅 1개, 워크스페이스 공통과 사이트별 합산. 워크스페이스 알림의 웹훅 추가에서도 같은 창) | 새로 만듦. 웹훅 추가 버튼에서 띄움 | /console/:ws/settings/sites/:site/notifications, /console/:ws/settings/notifications |
 | SettingsNotifications | 설정 내 계정 > 내 알림(받을 사이트, 받는 방법) | settings/notifications/page.tsx 에서 개인 설정만 남김 | /console/:ws/settings/me/notifications |
+| SettingsContactFields | 설정 고객 필드와 태그(추가 필드 이름, 종류, 순서. 태그 이름과 색, 합치기, 지우기) | (새로) src/app/console/[ws]/settings/contact-fields/ | /console/:ws/settings/contact-fields |
+| SettingsImportPreviewFields | 고객 가져오기 미리보기에서 사이트 고르기, 태그 열, 추가 필드 열 맞추기(새 필드로 만들기, 메모에 붙이기, 건너뛰기) | src/app/console/[ws]/settings/ImportSection.tsx | /console/:ws/settings |
 | SettingsLegal | 설정 약관과 개인정보(quiry 약관 판과 동의 기록, 처리방침에 넣을 문구 복사. 우리 처리방침 주소는 사이트 기본 탭으로 옮김) | src/app/console/[ws]/settings/legal/ | /console/:ws/settings/legal |
 | SettingsMemberList | 설정 멤버 | settings/members/page.tsx | /console/:ws/settings/members |
 | SettingsMembers | 설정 권한 그룹(적용할 사이트, 사이트 권한과 워크스페이스 권한, 묶음별 모두 선택). 사이트 권한에 설문 4개(form.read, form.manage, form.response.read, form.delete), 전체 32개 | settings/groups/page.tsx | /console/:ws/settings/groups |
