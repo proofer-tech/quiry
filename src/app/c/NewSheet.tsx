@@ -19,7 +19,7 @@ export default function NewInquiry({ L, items, trigger, className, defaultOpen }
   const row = (i: NewItem, dim: boolean) => (
     <li key={i.id}>
       <Link className="qw-nrow" href={i.href} style={dim ? { opacity: 0.55 } : undefined}>
-        <span className="qw-clogo" aria-hidden="true" style={{ background: i.tone }}>{i.favicon ? <img src={i.favicon} alt="" /> : i.initial}</span>
+        <span className={`qw-clogo${i.favicon ? " has-img" : ""}`} aria-hidden="true" style={i.favicon ? undefined : { background: i.tone }}>{i.favicon ? <img src={i.favicon} alt="" /> : i.initial}</span>
         <span className="body"><b>{i.name}</b><span className="state">{T(i.open ? "app.new.open" : "app.new.closed")}</span></span>
       </Link>
     </li>

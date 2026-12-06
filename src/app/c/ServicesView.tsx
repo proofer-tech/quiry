@@ -24,7 +24,7 @@ export default function ServicesView({ placeholder, secs }: { placeholder: strin
               {items.map((i) => (
                 <li key={i.id}>
                   <Link className="qw-svc" href={i.href} aria-label={i.aria}>
-                    <span className={`qw-icon${i.dim ? " dim" : ""}`} style={{ background: i.tone }} aria-hidden="true">
+                    <span className={`qw-icon${i.dim ? " dim" : ""}${i.favicon ? " has-img" : ""}`} style={i.favicon ? undefined : { background: i.tone }} aria-hidden="true">
                       {i.favicon ? <img src={i.favicon} alt="" /> : i.initial}
                       {i.unread > 0 && <span className="qw-badge">{i.unread}</span>}
                       {i.open && <span className="qw-open" />}
