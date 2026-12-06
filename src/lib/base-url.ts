@@ -12,3 +12,18 @@ export const LINK_HOST = /^link\.(quiry\.me|localhost)(:\d+)?$/i;
 export const FORM_HOST = /^form\.(quiry\.me|localhost)(:\d+)?$/i;
 // link 호스트 요청의 출처 주소: 환경변수가 아니라 요청 호스트에서 만든다(운영 link.quiry.me 로 고정된다)
 export const linkOrigin = (host: string) => `${/^link\.localhost/i.test(host) ? "http" : "https"}://${host.toLowerCase()}`;
+// 로그인 콜백이 돌아갈 수 있는 호스트: quiry.me, form., link., 로컬, 그리고 PUBLIC_BASE_URL 의 호스트
+const ALLOWED_HOST = /^(form\.|link\.)?(quiry\.me|localhost)(:\d+)?$/i;
+// 로그인 뒤 돌아갈 출처: 요청 호스트(프록시 뒤면 x-forwarded-host)로 만들고, 허용 밖이면 서비스 주소로 대체한다
+export function callbackOrigin(host: string | null, forwarded?: string | null): string {
+  const h = (forwarded?.split(",")[0] || host || "").trim().toLowerCase();
+  let own = "";
+  try { own = new URL(baseUrl()).host.toLowerCase(); } catch { /* 기본값 사용 */ }
+  if (!h || !(ALLOWED_HOST.test(h) || h === own)) return baseUrl();
+  return `${/^([a-z]+\.)?localhost/.test(h) ? "http" : "https"}://${h}`;
+}
+// 콘솔 입구에서 워크스페이스로 들어가는 경로: 호스트별 서비스 콘솔(quiry.me 인박스, form 설문 목록, link 링크 목록)
+export function enterPath(host: string | null, slug: string): string {
+  const h = host ?? "";
+  return FORM_HOST.test(h) ? `/${slug}` : LINK_HOST.test(h) ? `/${slug}/links` : `/console/${slug}/inbox`;
+}

@@ -16,7 +16,7 @@ import KeepSubmit from "./keep-submit";
 const ro = (n: string, L: Locale) => { const c = n.trim().codePointAt(n.trim().length - 1) ?? 0; const j = (c - 0xac00) % 28; return t(L, c < 0xac00 || c > 0xd7a3 ? "console.keep.ro.any" : j === 0 || j === 8 ? "console.keep.ro.a" : "console.keep.ro.b"); };
 import Inquiry from "./Inquiry";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
-import { baseUrl } from "@/lib/base-url";
+import { baseUrl, enterPath } from "@/lib/base-url";
 import StartForm from "./StartForm";
 import PartnerDialog from "@/components/console/PartnerDialog";
 import Setup from "./Setup";
@@ -43,9 +43,9 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
   const locale = isLocale(c) ? c : anonLocale((await headers()).get("accept-language"));
   const user = await currentUser();
   if (!user) redirect("/login?next=/console");
-  // form.quiry.me 에서 로그인하면 next 기본값 /console 로 여기 온다. 그 호스트에서는 워크스페이스의 설문 목록(/:ws)으로 들어간다
-  const formHost = /^form\./.test((await headers()).get("host") ?? "");
-  const enter = (slug: string) => (formHost ? `/${slug}` : `/console/${slug}/inbox`);
+  // form., link. 에서 로그인하면 next 기본값 /console 로 여기 온다. 그 호스트에서는 설문 목록(/:ws), 링크 목록(/:ws/links)으로 들어간다
+  const host = (await headers()).get("host");
+  const enter = (slug: string) => enterPath(host, slug);
   const email = (user.email ?? "").toLowerCase();
 
   // 소유 + 멤버십을 한 번에 가져오므로 같은 워크스페이스가 두 번 세어지지 않는다
@@ -61,10 +61,10 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
     if (email) {
       const inv = await db().from("invitations").select("workspaces(slug)").eq("email", email).is("accepted_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle();
       const slug = (inv.data as unknown as { workspaces: { slug: string } | null } | null)?.workspaces?.slug;
-      if (slug) redirect(`/console/${slug}/inbox`);
+      if (slug) redirect(enter(slug));
     }
     // 소유자 지정 전 첫 로그인: OWNER_EMAIL 만 proofer 로 가서 console-auth 가 소유자로 지정한다
-    if (email && email === (process.env.OWNER_EMAIL ?? "").toLowerCase()) redirect("/console/proofer/inbox");
+    if (email && email === (process.env.OWNER_EMAIL ?? "").toLowerCase()) redirect(enter("proofer"));
   }
 
   // Free 는 소유한 워크스페이스 1개까지(초대받은 것은 세지 않는다). 막는 것은 서버(create_free_workspace)이고 여기는 안내다
