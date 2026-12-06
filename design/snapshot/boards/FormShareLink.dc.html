@@ -188,6 +188,11 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
 .slk .t small{font-size:12px;color:#5B6172}
 .slk a.st{font-size:12.5px;color:#0A7BC4;white-space:nowrap}
 .slk a.st:hover{text-decoration:underline}
+
+/* Partner 표시: 모든 보드에서 이 한 가지(흰 바탕, 회색 선, 자물쇠, 둥근 알약) */
+.plan{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px #D8DCE6;color:#5B6172;font-size:11.5px;font-weight:700;line-height:1;letter-spacing:0;vertical-align:middle;white-space:nowrap;flex:none}
+.plan svg{width:10px;height:10px}
+b>.plan{margin-left:6px}
 </style>
 </helmet>
 <div class="stage">
@@ -213,7 +218,7 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
         <label class="md"><input type="radio" name="fmode" id="fm-modal" checked><span class="th m" aria-hidden="true"><i></i></span><b>모달</b><small>채팅창처럼 가운데 떠요. 휴대폰은 전체 화면</small></label>
         <label class="md"><input type="radio" name="fmode" id="fm-layer"><span class="th l" aria-hidden="true"><i></i></span><b>전체 레이어</b><small>사이트 위를 덮고 닫으면 그대로예요</small></label>
         <label class="md"><input type="radio" name="fmode" id="fm-page"><span class="th p" aria-hidden="true"><i></i><em>form.quiry.me</em></span><b>페이지 이동</b><small>단독 주소로 넘어가요</small></label>
-        <label class="md"><input type="radio" name="fmode" id="fm-embed"><span class="th e" aria-hidden="true"><i></i></span><b>임베드<span class="pl">Partner</span></b><small>페이지 안 정한 자리에 설문이 들어가요</small></label>
+        <label class="md"><input type="radio" name="fmode" id="fm-embed"><span class="th e" aria-hidden="true"><i></i></span><b>임베드<span class="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Partner</span></b><small>페이지 안 정한 자리에 설문이 들어가요</small></label>
       </div>
       <code class="code mono c-modal">Quiry.form.open("7Kp2xQ", { mode: "modal", values: { email: user.email } });</code>
       <code class="code mono c-layer">Quiry.form.open("7Kp2xQ", { mode: "layer", values: { email: user.email } });</code>

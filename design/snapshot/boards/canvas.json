@@ -953,6 +953,14 @@
       "x": 1520,
       "y": 0
     },
+    "LinkCreatePrefill.dc.html": {
+      "h": 1000,
+      "page": "link",
+      "title": "로그인 직후 새 링크 창 (랜딩에서 넣은 주소가 채워짐)",
+      "w": 1440,
+      "x": 3040,
+      "y": 4400
+    },
     "LinkCreateQuery.dc.html": {
       "h": 900,
       "page": "link",
@@ -1051,6 +1059,14 @@
       "w": 1440,
       "x": 3040,
       "y": 15356
+    },
+    "LoginLink.dc.html": {
+      "h": 900,
+      "page": "link",
+      "title": "로그인 (랜딩 히어로에서 줄일 주소를 넣고 온 경우: 링크 저장하려면 로그인)",
+      "w": 1440,
+      "x": 1520,
+      "y": 4400
     },
     "LoginSent.dc.html": {
       "expand": "fill",
@@ -1924,7 +1940,8 @@
     "tl4",
     "n-link",
     "n-intro",
-    "n-tags"
+    "n-tags",
+    "n-link-onboard"
   ],
   "notes": {
     "n-ai-reply": {
@@ -2093,6 +2110,14 @@
       "w": 560,
       "x": 10640,
       "y": 0
+    },
+    "n-link-onboard": {
+      "page": "link",
+      "size": 24,
+      "text": "랜딩에서 바로 링크 만들기 (시안, 2026-12-06 임한솔 요청)\n- LinkLanding 히어로: '무료로 시작하기' 버튼 자리에 줄일 주소 입력칸과 '짧게 만들기'. 그 아래 '만든 링크는 로그인해서 저장해요. 무료예요.'와 예시 링크.\n- 주소 확인은 랜딩에서 바로: https:// 가 없으면 붙여 주고, 형식이 틀리면 입력칸 아래 빨간 한 줄. 빈 값이면 입력칸에 초점만.\n- 짧게 만들기 -> 로그인한 상태면 바로 콘솔 링크 목록 + 새 링크 창. 아니면 LoginLink(링크를 저장하려면 로그인해 주세요, 넣은 주소 칩).\n- 주소는 로그인 왕복 동안 next 주소(/{ws}/links?new=1&url=...)에 실어 보낸다. 메일 로그인 링크를 다른 탭에서 열어도 이어지도록 로그인 요청에 같이 저장한다.\n- 로그인 직후 링크 목록으로 와서 새 링크 창(LinkCreatePrefill)을 띄운다: 줄일 주소에 넣은 값, 아래 '랜딩에서 넣은 주소예요', 이름 칸에 초점. 필수 UTM(utm_source, utm_medium, utm_campaign)은 다른 새 링크와 같이 채워야 만들 수 있다(2026-12-06 임한솔). 워크스페이스가 하나면 바로, 여럿이면 고르는 화면 뒤에, 없으면 워크스페이스 만들기 뒤에 같은 창.\n- 짧은 링크는 만들기를 눌러야 생긴다(로그인 전에는 아무것도 저장하지 않는다).\n- 퍼널 이벤트: 랜딩 입력, 로그인 화면, 로그인 완료, 새 링크 창 열림, 만들기.",
+      "w": 560,
+      "x": 4560,
+      "y": 4400
     },
     "n-lp": {
       "fill": "gray",
@@ -2635,7 +2660,9 @@
     "ConsoleContactsTags.dc.html",
     "ConsoleContactsTagBulk.dc.html",
     "SettingsContactFields.dc.html",
-    "SettingsImportPreviewFields.dc.html"
+    "SettingsImportPreviewFields.dc.html",
+    "LoginLink.dc.html",
+    "LinkCreatePrefill.dc.html"
   ],
   "pages": [
     {

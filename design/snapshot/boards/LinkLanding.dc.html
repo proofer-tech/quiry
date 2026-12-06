@@ -465,6 +465,20 @@ a.fc2:hover .go svg{transform:translateX(3px)}
 @keyframes lglow{0%{box-shadow:0 0 0 0 rgba(10,123,196,.45)}100%{box-shadow:0 0 0 14px rgba(10,123,196,0)}}
 .lnk-pre.wait b{opacity:0}
 .lnk-pre b{transition:opacity .4s}
+
+/* 히어로에서 바로 줄이기: 주소 넣고 만들기 -> 로그인(링크 저장용) -> 새 링크 창에 그 주소 (메모 n-link-onboard) */
+.hero .cta{flex-direction:column;align-items:center;gap:14px}
+.shorten{display:flex;align-items:center;gap:8px;width:600px;max-width:100%;padding:8px 8px 8px 22px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--ink),0 14px 30px -18px rgba(20,30,80,.35)}
+.shorten:focus-within{box-shadow:inset 0 0 0 2px var(--p),0 0 0 4px var(--ps)}
+.shorten svg{width:22px;height:22px;color:var(--sub)}
+.shorten input{flex:1;min-width:0;height:48px;border:0;outline:none;background:transparent;font:inherit;font-size:18px;color:var(--ink)}
+.shorten input::placeholder{color:#8A90A2}
+.shorten .btn{min-height:52px}
+.cta .sub{display:flex;align-items:center;gap:14px;font-size:15px;color:var(--sub)}
+.cta .sub a{color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)}
+.cta .sub a:hover{text-decoration-color:currentColor}
+.cta .err{display:none;font-size:14px;color:#B42318}
+@media (max-width:960px){.shorten{flex-wrap:wrap;border-radius:24px;padding:10px}.shorten input{flex-basis:100%;padding:0 8px}.shorten .btn{flex:1}}
 </style>
 </helmet>
 <div class="lp" ref="{{ setRoot }}">
@@ -498,8 +512,14 @@ a.fc2:hover .go svg{transform:translateX(3px)}
       <h1 id="hero-t"><span class="ln"><span class="li">링크를 누른 사람이</span></span><span class="ln"><span class="li hl">고객이 됐는지 아시나요?<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C18 2 34 9 52 5 S84 2 100 5"></path></svg><b aria-hidden="true"></b></span></span></h1>
       <p class="lead">단축 URL과 QR에 어디서 왔는지 담아 두세요.<br>그 방문자가 문의를 남기면 고객 기록에 링크가 같이 붙어요.</p>
       <div class="cta">
-        <a class="btn" href="Login.dc.html">무료로 시작하기</a>
-        <a class="btn line" href="LinkGo.dc.html">예시 링크 눌러 보기</a>
+        <form class="shorten" action="LoginLink.dc.html" role="search" aria-label="짧은 링크 만들기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <label class="sr" for="lp-url" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">줄일 주소</label>
+          <input id="lp-url" type="url" inputmode="url" placeholder="줄일 주소를 붙여 넣으세요" value="proofer.tech/pricing" autocomplete="url">
+          <a class="btn" href="LoginLink.dc.html">짧게 만들기</a>
+        </form>
+        <p class="err" role="alert">주소 형식이 맞지 않아요. proofer.tech/pricing 처럼 넣어 주세요.</p>
+        <p class="sub"><span>만든 링크는 로그인해서 저장해요. 무료예요.</span><a href="LinkGo.dc.html">예시 링크 눌러 보기</a></p>
       </div>
     </div>
     <div class="wrap">
