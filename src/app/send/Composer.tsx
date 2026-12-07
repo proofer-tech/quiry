@@ -6,6 +6,7 @@ import LkIcon from "@/app/link/LkIcon";
 import Icon from "@/components/console/Icon";
 import { cleanBlocks, preflight, renderMail, type Block, type Sender } from "@/lib/send-blocks";
 import type { Audience } from "@/lib/send-data";
+import { parseEmails } from "./parse-emails";
 import { confirmSendAction, previewAudienceAction, saveDraftAction, saveSenderAction, testSendAction, type AudiencePreview } from "./actions";
 
 // 메일 작성(시안 NewsCompose), 받는 사람 고르기(NewsImport), 보내기(NewsSend). 한 화면에서 창으로 이어진다.
@@ -16,25 +17,6 @@ type Props = {
   tags: { id: string; name: string }[]; T: Record<string, string>; locale: "ko" | "en";
 };
 const f = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
-const EMAIL = /[^\s@<>,;\x22\x27]+@[^\s@<>,;\x22\x27]+\.[^\s@<>,;\x22\x27]+/;
-
-// 파일(CSV, 텍스트)과 붙여 넣은 글에서 주소를 뽑는다. 한 줄에 주소 하나, 같은 줄의 다른 칸은 이름으로 본다
-export function parseEmails(text: string): { email: string; name?: string }[] {
-  const out: { email: string; name?: string }[] = [];
-  for (const line of text.split(/\r?\n/)) {
-    const cells = line.split(/[,\t;]/).map((c) => c.trim().replace(/^"|"$/g, ""));
-    const at = cells.findIndex((c) => EMAIL.test(c) && c === (c.match(EMAIL)?.[0] ?? ""));
-    if (at < 0) {
-      const m = line.match(EMAIL);
-      if (m) out.push({ email: m[0].toLowerCase() });
-      continue;
-    }
-    const name = cells.find((c, i) => i !== at && c && !EMAIL.test(c));
-    out.push({ email: cells[at].toLowerCase(), name });
-  }
-  return out;
-}
-
 export default function Composer(p: Props) {
   const { T, ws, id } = p;
   const router = useRouter();
