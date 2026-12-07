@@ -47,6 +47,7 @@ body{margin:0}
       <a class="ss-i" href="WsTheme.dc.html" aria-current="{{ cur.theme }}"><span>디자인</span></a>
       <a class="ss-i" href="WsConversation.dc.html" aria-current="{{ cur.conversation }}"><span>새 대화</span></a>
       <a class="ss-i" href="WsNotifications.dc.html" aria-current="{{ cur.notifications }}"><span>알림</span></a>
+      <a class="ss-i" href="SettingsIntegrations.dc.html" aria-current="{{ cur.integrations }}"><span>연동</span></a>
       <a class="ss-i" href="SettingsContactFields.dc.html" aria-current="{{ cur.contactFields }}"><span>고객 필드와 태그</span></a>
       <a class="ss-i" href="SettingsLegal.dc.html" aria-current="{{ cur.legal }}"><span>약관과 개인정보</span></a>
     </div>
@@ -77,11 +78,11 @@ body{margin:0}
   </div>
 </nav>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["general", "theme", "conversation", "notifications", "legal", "contactFields", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"],"default":"general"},"profileHref":{"editor":null},"notiHref":{"editor":null},"$preview":{"width":216,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["general", "theme", "conversation", "notifications", "integrations", "legal", "contactFields", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"],"default":"general"},"profileHref":{"editor":null},"notiHref":{"editor":null},"$preview":{"width":216,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     const c = this.props.current ?? 'general';
-    const keys = ["general", "theme", "conversation", "notifications", "legal", "contactFields", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"];
+    const keys = ["general", "theme", "conversation", "notifications", "integrations", "legal", "contactFields", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"];
     const cur = {};
     keys.forEach((k) => { cur[k] = c === k ? 'page' : undefined; });
     return { cur, profileHref: this.props.profileHref ?? 'SettingsProfile.dc.html', notiHref: this.props.notiHref ?? 'SettingsNotifications.dc.html' };

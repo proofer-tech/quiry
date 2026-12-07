@@ -550,6 +550,33 @@
       "x": 0,
       "y": 2880
     },
+    "ContactActivitySend.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "page": "news",
+      "title": "콘솔 고객 상세 활동: 받은 발송 (켰을 때만 종류가 보임, 끈 뒤에도 기록은 남음)",
+      "w": 1440,
+      "x": 4560,
+      "y": 1240
+    },
+    "ContactDetailNotify.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "page": "page-1",
+      "title": "quiry 고객 상세: 문의 답변 알림 받기 (메일·문자, 고객이 끈 범위와 경로)",
+      "w": 1440,
+      "x": 18240,
+      "y": 7824
+    },
+    "ContactsSendFilter.dc.html": {
+      "expand": "fill",
+      "h": 1060,
+      "page": "news",
+      "title": "콘솔 고객 목록: 발송 받기 조건 (quiry 센드를 켰을 때만)",
+      "w": 1440,
+      "x": 3040,
+      "y": 1240
+    },
     "Emails.dc.html": {
       "h": 2240,
       "page": "page-1",
@@ -1249,6 +1276,86 @@
       "x": 3760,
       "y": 2664
     },
+    "NewsArchive.dc.html": {
+      "h": 900,
+      "page": "news",
+      "title": "quiry send 발송 결과: 받는 사람별 기록 (받음, 열람, 반송, 누른 링크, 답장)",
+      "w": 1440,
+      "x": 7600,
+      "y": 0
+    },
+    "NewsCompose.dc.html": {
+      "h": 900,
+      "page": "news",
+      "title": "quiry send 메일 작성 (제목, 미리보기 문구, 블록 본문, 오른쪽 메일 미리보기, 테스트 발송)",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "NewsEmail.dc.html": {
+      "h": 1100,
+      "page": "news",
+      "title": "받는 사람 메일함: 보낸 메일 (본문, 답장 안내, 발신자 정보, 수신 거부, 웹에서 보기)",
+      "w": 720,
+      "x": 0,
+      "y": 2480
+    },
+    "NewsImport.dc.html": {
+      "h": 900,
+      "page": "news",
+      "title": "quiry send 받는 사람 고르기 (quiry 고객 조건, 파일, 직접 입력. 메일 받기를 끈 고객과 반송은 빠짐)",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "NewsList.dc.html": {
+      "h": 900,
+      "page": "news",
+      "title": "quiry send 발송 목록 (메일·문자, 예약, 보냄, 임시 저장, 열람률·클릭률·답장)",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "NewsReport.dc.html": {
+      "h": 900,
+      "page": "news",
+      "title": "quiry send 메일 발송 결과 (받은 사람, 열람, 클릭, 답장, 수신 거부, 링크별 클릭, 답장은 받은 문의로)",
+      "w": 1440,
+      "x": 6080,
+      "y": 0
+    },
+    "NewsSend.dc.html": {
+      "h": 900,
+      "page": "news",
+      "title": "quiry send 메일 보내기 (받는 사람, 지금 또는 예약, 수신 거부·발신자 정보 확인)",
+      "w": 1440,
+      "x": 4560,
+      "y": 0
+    },
+    "NewsSms.dc.html": {
+      "h": 900,
+      "page": "news",
+      "title": "quiry send 문자 작성과 예약 (정보·광고, 광고 표기와 080 수신 거부 자동, 야간 발송 막음, 휴대폰 미리보기)",
+      "w": 1440,
+      "x": 0,
+      "y": 1240
+    },
+    "NewsSubscribers.dc.html": {
+      "h": 900,
+      "page": "news",
+      "title": "quiry 고객 상세: 문의 답변 알림(늘 보임)과 센드 메일·문자 받기(센드를 켰을 때만)",
+      "w": 1440,
+      "x": 1520,
+      "y": 1240
+    },
+    "NewsUnsub.dc.html": {
+      "h": 844,
+      "page": "news",
+      "title": "방문자: 메일 수신 거부 완료 (한 번 눌러 바로 거부, 다시 받기)",
+      "w": 390,
+      "x": 800,
+      "y": 2480
+    },
     "OAuthConsent.dc.html": {
       "expand": "fill",
       "h": 1000,
@@ -1310,6 +1417,24 @@
       "x": 32520,
       "y": 9304
     },
+    "SettingsIntegrations.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "page": "page-1",
+      "title": "콘솔 설정 연동 (quiry 서비스 켜고 끄기, 문의 알림은 그대로)",
+      "w": 1440,
+      "x": 34120,
+      "y": 9304
+    },
+    "SettingsIntegrationsOff.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "page": "page-1",
+      "title": "콘솔 설정 연동: 센드 끄기 확인 (빠지는 곳, 취소되는 예약, 그대로인 것)",
+      "w": 1440,
+      "x": 35640,
+      "y": 9304
+    },
     "SettingsLegal.dc.html": {
       "expand": "fill",
       "h": 1330,
@@ -1336,6 +1461,15 @@
       "w": 1440,
       "x": 19760,
       "y": 9304
+    },
+    "SettingsMembersSend.dc.html": {
+      "expand": "fill",
+      "h": 1760,
+      "page": "news",
+      "title": "콘솔 설정 권한 그룹: 센드 권한 (quiry 센드를 켰을 때만)",
+      "w": 1440,
+      "x": 6080,
+      "y": 1240
     },
     "SettingsNotifications.dc.html": {
       "expand": "fill",
@@ -1406,6 +1540,15 @@
       "w": 1440,
       "x": 15200,
       "y": 9304
+    },
+    "SettingsWebhookSend.dc.html": {
+      "expand": "fill",
+      "h": 2400,
+      "page": "news",
+      "title": "콘솔 설정 웹훅: 센드 이벤트 (quiry 센드를 켰을 때만)",
+      "w": 1440,
+      "x": 7600,
+      "y": 1240
     },
     "SettingsWidgets.dc.html": {
       "expand": "fill",
@@ -1752,6 +1895,24 @@
       "x": 4800,
       "y": 0
     },
+    "WidgetMe.dc.html": {
+      "expand": "fill",
+      "h": 860,
+      "page": "page-1",
+      "title": "위젯 내 정보 (알림 받을 연락처, 답변 알림 메일·문자, 알림 끈 문의, 센드 소식 받기)",
+      "w": 400,
+      "x": 13880,
+      "y": 0
+    },
+    "WidgetMeOff.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "page-1",
+      "title": "위젯 내 정보: 메일·문자의 알림 끄기 링크로 들어옴 (이 문의 알림 꺼짐, 되돌리기)",
+      "w": 400,
+      "x": 14360,
+      "y": 0
+    },
     "WidgetMobileInstall.dc.html": {
       "h": 844,
       "page": "page-1",
@@ -1941,7 +2102,14 @@
     "n-link",
     "n-intro",
     "n-tags",
-    "n-link-onboard"
+    "n-link-onboard",
+    "tn1",
+    "tn2",
+    "tn3",
+    "n-news",
+    "n-integ",
+    "n-integ-impact",
+    "n-notify-off"
   ],
   "notes": {
     "n-ai-reply": {
@@ -2077,6 +2245,22 @@
       "x": 20860,
       "y": 5044
     },
+    "n-integ": {
+      "page": "page-1",
+      "size": 24,
+      "text": "연동 설정 (2026-12-07 임한솔 요청, 시안)\n- 왜: 폼, 링크, 센드가 붙으면서 quiry 본 화면이 채널톡처럼 복잡해지는 걸 막는다. 쓰는 서비스만 켜고, 켠 서비스만 메뉴와 화면에 나온다.\n- 어디: 설정 > 워크스페이스 > 연동. 워크스페이스 단위로 켜고 끈다.\n- 켜면 보이는 곳: 폼(메뉴 바로가기, 고객 활동의 설문 응답, 고객 상세의 응답 기록, 새 대화에서 폼 보내기), 링크(메뉴 바로가기, 고객 활동의 링크로 들어옴, 공유 설정의 짧은 링크), 센드(메뉴 바로가기, 고객 상세의 발송 메일·문자 받기, 고객 목록의 받기 상태 조건, 고객 활동의 받은 발송).\n- 끄면: 메뉴와 화면에서만 빠진다. 데이터는 지우지 않고 다시 켜면 그대로 보인다. 센드를 끌 때 예약된 발송은 취소되고, 끄기 전에 몇 건인지 보여 준다.\n- 끄더라도 그대로인 것(quiry 기본): 문의 답변 알림 메일과 문자, 고객 정보와 태그, 받은 문의, 발송 메일에 온 답장.\n- 경계: 메일·문자를 실제로 보내는 부분(보내는 메일 주소, 반송 처리, 문자 사업자와 발신번호)은 quiry 기본에 둔다. 문의 알림과 센드가 같이 쓰고, 센드를 꺼도 남는다. 080 수신 거부 번호만 센드 전용.\n- 받기 상태 두 가지를 섞지 않는다. 문의 답변 알림은 알림 설정을 따르고, 고객의 발송 메일·문자 받기 값은 센드에만 쓴다. 발송 받기를 꺼도 문의 알림은 간다.\n- 컴포넌트: 콘솔 레일에 formOn, linkOn, sendOn 을 두어 켠 서비스만 바로가기를 보여 준다(기본 모두 켜짐). 설정 사이드 메뉴에 연동을 추가했다.\n- 정하지 않은 것: 요금제별로 켤 수 있는 서비스를 제한할지, 사이트 단위로도 끌 수 있게 할지.",
+      "w": 520,
+      "x": 37160,
+      "y": 9304
+    },
+    "n-integ-impact": {
+      "page": "page-1",
+      "size": 24,
+      "text": "연동으로 영향을 받는 화면 (2026-12-07 목록, 함께 고칠 것)\n원칙(2026-12-07 임한솔 확정): 끄면 들어가는 입구만 숨긴다. 이미 생긴 기록은 그대로 보여 준다. 서비스끼리 엮인 곳은 꺼진 쪽 없이도 동작하게 한다.\n\n폼을 끄면\n- 콘솔 레일: 폼 바로가기 (CmpConsoleRail, 반영함)\n- 받은 문의: quiry 폼 첫 안내 숨김 (ConsoleInboxFormIntro)\n- 받은 문의: 설문으로 시작한 대화는 기록이라 그대로 (ConsoleInboxForm, ConsoleInboxFormLong)\n- 고객 활동: 설문 제출 기록은 그대로 (ContactActivityLink)\n- 권한 그룹, API 토큰: 설문 권한 묶음 숨김 (SettingsMembers, SettingsTokensEdit)\n- 웹훅: 설문 변경 이벤트 숨김 (SettingsWebhook)\n- 디자인: \"quiry 폼 설문\" 문구 (WsTheme)\n\n링크를 끄면\n- 콘솔 레일: 링크 바로가기 (반영함)\n- 받은 문의: quiry 링크 첫 안내 숨김 (ConsoleInboxLinkIntro)\n- 고객 활동: 링크로 들어옴 기록은 그대로 (ContactActivityLink)\n- 폼 공유: 짧은 링크 대신 원래 주소와 QR만 (FormShareLink)\n- 센드: 본문 링크를 quiry 링크로 바꾸지 않아 링크별 클릭이 남지 않음 (NewsCompose, NewsReport)\n\n센드를 끄면\n- 콘솔 레일: 센드 바로가기 (반영함)\n- 고객 상세: 발송 메일·문자 받기 칸 숨김 (NewsSubscribers)\n- 고객 목록: 발송 받기 조건 숨김 (ContactsSendFilter)\n- 고객 활동: 받은 발송 종류와 기록. 끈 뒤에도 기록은 그대로 (ContactActivitySend)\n- 권한 그룹, API 토큰: 센드 권한 묶음 숨김 (SettingsMembersSend, API 토큰도 같은 묶음)\n- 웹훅: 발송 결과, 발송 받기 변경 이벤트 숨김 (SettingsWebhookSend)\n- 예약된 발송은 취소 (SettingsIntegrationsOff)\n\n영향 없음\n- 문의 답변 알림 메일·문자 (WsNotifications, SiteNotifications)\n- 매뉴얼, 랜딩, 공유 이미지, Tally 옮기기처럼 공개된 소개 화면\n- 각 서비스 안의 다른 서비스 바로가기(폼, 링크, 센드 레일)는 연동 값을 똑같이 따른다",
+      "w": 560,
+      "x": 37760,
+      "y": 9304
+    },
     "n-intro": {
       "page": "page-1",
       "size": 24,
@@ -2142,6 +2326,22 @@
       "text": "코어 + 모듈 구조 (2026-12-04)\n- quiry 설치 코드(스텁 + w.js)가 코어다. 문의 위젯과 Quiry 기본 API(open, close, identify, onReady 등)를 담는다.\n- 기능은 따로 불러오는 모듈로 더한다: 설치 코드 아래에 <script src=\"https://quiry.me/m/<이름>.js\" async></script> 한 줄. 첫 모듈은 설문(form.js). 앞으로 나오는 기능도 같은 규칙.\n- 모듈은 코어에 이름 공간을 등록한다: Quiry.form.open(id, { mode, values, onSubmit }), Quiry.form.close(). 모듈이 늦게 와도 되게 코어 스텁 큐가 'form.open' 같은 점 이름 호출을 받아 두었다가 모듈이 등록되면 다시 실행한다.\n- 코드 없이: 아무 요소에 data-quiry-form=\"<설문 id>\" 를 달면 누를 때 모달로 연다.\n- 잘못 넣었을 때: 모듈 없이 Quiry.form 을 부르면 콘솔 경고와 설치 안내 링크. 코어 없이 모듈만 있으면 설치 코드가 먼저 필요하다는 경고. 둘 다 사이트를 멈추지 않는다.\n- 설치 확인: 코어가 불러온 모듈 목록을 함께 보고하고, 콘솔은 사이트별로 마지막으로 본 때를 보여 준다(FormInstall, 공유 창 설치 상태, 목록 넛지).\n- 넛지: 모듈을 아직 못 본 사이트면 설문 목록 위에 안내(닫을 수 있음), 공유 창 '사이트에 넣기'에 설치 상태 두 줄. 사이트 단위 하위 화면이라 레일에 두지 않고, 위쪽 사이트 고르기 옆 설치 상태 칩('설문 모듈 필요' / '설치됨')에서 언제든 다시 본다.\n- 단독 주소와 QR은 모듈 없이 된다.",
       "w": 520,
       "x": 13440,
+      "y": 0
+    },
+    "n-news": {
+      "page": "news",
+      "size": 24,
+      "text": "콰이어리 센드(send.quiry.me) 첫 스펙 (2026-12-07 임한솔 요청, 시안)\n- 무엇: 메일과 문자를 골라서 보낸다. 화면 이름은 \"센드\"(2026-12-07 임한솔: 발음 그대로).\n- 뉴스레터와 구독은 넣지 않는다(2026-12-07 임한솔: 발송과 뉴스레터 개념이 섞여 문제). 구독자 목록, 구독 폼, 스티비 구독자 가져오기, 웹 아카이브를 뺐다. 화면에 \"뉴스레터\", \"구독\"이라는 말을 쓰지 않는다.\n- 받는 사람: 보낼 때마다 고른다. quiry 고객에서 조건(태그, 이메일 있음 등)으로 고르거나, 파일을 올리거나, 직접 입력한다. 고객 정보에서 그 채널 받기를 끈 사람과 반송된 주소는 자동으로 빠진다.\n- 수신 거부: 센드 메뉴에 따로 두지 않는다(2026-12-07 임한솔). quiry 고객 정보의 속성으로 \"메일 받기\", \"문자 받기\"를 둔다. 메일의 수신 거부 링크, 문자의 080 번호, 받은 문의에서의 요청이 이 값을 끈다. 그 사람이 먼저 요청한 답장 메일은 예외. 파일이나 직접 입력으로 넣은 주소도 고객으로 남겨 같은 값을 따른다.\n- 보낼 때 수신 거부 링크와 보내는 사람 정보(상호, 주소, 연락처)가 자동으로 들어간다. 테스트 발송, 지금 보내기와 예약.\n- 결과: 받은 사람, 열람, 클릭, 답장, 수신 거부, 반송. 받는 사람별 기록. 본문 링크는 quiry 링크(link.quiry.me)로 바뀌어 링크별 클릭이 남는다. 답장은 받은 문의 대화가 된다.\n- 문자: 정보와 광고를 고른다. 광고 문자에는 (광고) 표기와 080 무료 수신 거부가 자동으로 붙고, 밤 9시부터 아침 8시 예약은 다음 날 8시로 옮긴다. 국내 문자 사업자 계약과 발신번호 사전 등록이 필요하다.\n- 연동: 설정 > 연동에서 센드를 켠 워크스페이스에만 메뉴와 고객 상세의 받기 칸이 보인다. 고객의 발송 받기 값은 문의 답변 알림과 별개다. 메일·문자를 보내는 바탕(보내는 주소, 반송, 문자 사업자)은 quiry 기본에 두고 같이 쓴다.\n- 순서: 1단계 메일, 2단계 문자.\n- 갈래에서 배운 것: 첫 판에 블로그, SNS 같은 다른 채널, AI 글쓰기, 사실 원장, 보이스는 넣지 않는다. 새 레포나 새 저장소를 만들지 않고 quiry 레포 안의 모듈로 만든다(고객 DB, Resend, 이벤트, MCP 그대로). 데이터는 quiry DB 한 곳. 작게 나눠 매번 운영에 올린다. 사람이 정하지 않은 설계 결정은 구현에서 정하지 말고 묻는다.\n- 이름과 주소: send.quiry.me. quiry.me 를 Resend 발송 도메인으로 등록할 때 반송 레코드는 send 가 아닌 이름(예: bounce)을 쓴다.\n- 서비스 색은 주황 #C2410C(흰 바탕 대비 4.5:1 이상), 눌렀을 때 #9A3412, 연한 바탕 #FFF1E8. 임시 색이다.\n- 정하지 않은 것: 문자 사업자, 보내는 도메인과 Resend 발송 정책 확인, Free 월 발송 한도, 본문 편집기 수준, 스티비를 끊을 때 기존 수신자 명단과 수신 거부 기록을 어떻게 옮길지.",
+      "w": 560,
+      "x": 9200,
+      "y": 0
+    },
+    "n-notify-off": {
+      "page": "page-1",
+      "size": 24,
+      "text": "답변 알림 끄기와 위젯 내 정보 (2026-12-07 임한솔 요청, 시안)\n- 위젯 아래 탭을 홈, 내 문의, 내 정보 세 개로 한다(CmpTabBar 에 내 정보 추가).\n- 내 정보: 알림 받을 연락처(이메일, 휴대폰, 바꾸기), 답변 알림 메일로 받기와 문자로 받기, 답변 알림을 끈 문의 목록(다시 받기), 사이트가 quiry 센드를 쓰면 소식 메일·문자 받기.\n- 답변 알림 메일 아래 \"답변 알림 끄기\"와 문자의 \"알림 끄기\" 짧은 주소를 누르면 그 문의의 알림을 바로 끄고 사이트를 열어 위젯 내 정보로 보낸다. 상단에 \"이 문의의 답변 알림을 껐어요 · 되돌리기\"를 보여 준다(WidgetMeOff).\n- 끄는 단위: 문의 하나, 또는 내 정보에서 메일·문자 채널 전체. 알림을 꺼도 답변은 내 문의에 남는다.\n- 콘솔 고객 상세에 \"문의 답변 알림\" 칸을 늘 보여 준다. 끈 채널, 끈 경로, 범위(이 문의만, 모든 문의)를 적는다(ContactDetailNotify). 센드 받기 칸과 따로 둔다.\n- 문자는 대화 열기 quiry.me/c/..., 알림 끄기 quiry.me/n/... 두 짧은 주소를 넣고 약 72바이트로 단문 안에 둔다. 이 주소는 quiry 기본 기능이라 quiry 링크를 꺼도 쓴다.\n- 센드 메일의 수신 거부는 법에 맞게 한 번 눌러 바로 끝나는 페이지(NewsUnsub)를 그대로 둔다.\n- 정하지 않은 것: 답장하는 멤버에게 \"이 고객은 답변 알림을 껐어요\"를 입력창에 보여 줄지.",
+      "w": 560,
+      "x": 14840,
       "y": 0
     },
     "n-preview-toggle": {
@@ -2437,6 +2637,33 @@
       "w": 400,
       "x": 0,
       "y": 4140
+    },
+    "tn1": {
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "news",
+      "text": "메일: 목록, 작성, 받는 사람 고르기, 보내기, 발송 결과, 받는 사람별 기록",
+      "w": 400,
+      "x": 0,
+      "y": -260
+    },
+    "tn2": {
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "news",
+      "text": "문자와 수신 거부",
+      "w": 400,
+      "x": 0,
+      "y": 980
+    },
+    "tn3": {
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "news",
+      "text": "받는 사람이 보는 화면",
+      "w": 400,
+      "x": 0,
+      "y": 2220
     }
   },
   "order": [
@@ -2532,6 +2759,8 @@
     "WidgetChatAttach.dc.html",
     "WidgetChatAttachSend.dc.html",
     "WidgetList.dc.html",
+    "WidgetMe.dc.html",
+    "WidgetMeOff.dc.html",
     "WidgetVerify.dc.html",
     "WidgetMobileInstall.dc.html",
     "WidgetMobileInstallIos.dc.html",
@@ -2567,11 +2796,14 @@
     "ConsoleContacts.dc.html",
     "SkeletonContacts.dc.html",
     "ConsoleContactDetail.dc.html",
+    "ContactDetailNotify.dc.html",
     "ConsoleContactDetailConvs.dc.html",
     "ConsoleContactDetailActivity.dc.html",
     "SkeletonContactDetail.dc.html",
     "ConsoleContactsLocked.dc.html",
     "SettingsGeneral.dc.html",
+    "SettingsIntegrations.dc.html",
+    "SettingsIntegrationsOff.dc.html",
     "WsTheme.dc.html",
     "WsThemeHidden.dc.html",
     "WsConversation.dc.html",
@@ -2662,7 +2894,21 @@
     "SettingsContactFields.dc.html",
     "SettingsImportPreviewFields.dc.html",
     "LoginLink.dc.html",
-    "LinkCreatePrefill.dc.html"
+    "LinkCreatePrefill.dc.html",
+    "NewsList.dc.html",
+    "NewsCompose.dc.html",
+    "NewsSend.dc.html",
+    "NewsReport.dc.html",
+    "NewsSubscribers.dc.html",
+    "ContactsSendFilter.dc.html",
+    "ContactActivitySend.dc.html",
+    "SettingsMembersSend.dc.html",
+    "SettingsWebhookSend.dc.html",
+    "NewsImport.dc.html",
+    "NewsEmail.dc.html",
+    "NewsUnsub.dc.html",
+    "NewsArchive.dc.html",
+    "NewsSms.dc.html"
   ],
   "pages": [
     {
@@ -2676,6 +2922,10 @@
     {
       "id": "link",
       "name": "콰이어리 링크 (link.quiry.me)"
+    },
+    {
+      "id": "news",
+      "name": "콰이어리 센드 (send.quiry.me)"
     },
     {
       "id": "page-aef7ax",
