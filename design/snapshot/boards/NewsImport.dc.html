@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>quiry send 받는 사람 고르기 (quiry 고객 조건, 파일, 직접 입력. 메일 받기를 끈 고객과 반송은 빠짐)</title>
+<title>quiry send 받는 사람 고르기 (조건으로 고르고 표에서 한 명씩 빼고 더하기. 메일 받기를 끈 고객과 반송은 빠짐)</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
 </head>
@@ -361,6 +361,105 @@ img.favicon{display:inline-block;flex:none;border-radius:3px;background:none;box
 .qv .ft b{color:#5B6172;font-weight:400}
 .qv input.vi{height:48px;padding:0 14px;border:1px solid #8A90A2;border-radius:12px;font:inherit;width:100%;background:#fff}
 
+.modal.pick{top:28px;width:980px;height:844px}
+.modal.pick .mh{padding:18px 24px 2px}
+.modal.pick .mh p{font-size:13px;color:var(--sub);margin-top:2px}
+.modal.pick .mb{flex:1;min-height:0;padding:12px 24px 12px;gap:12px}
+.cond{position:relative;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:32px}
+.cond .lb{font-size:13px;font-weight:700;margin-right:4px}
+.cchip{display:inline-flex;align-items:center;gap:2px;height:28px;padding:0 4px 0 10px;border-radius:7px;background:var(--ps);color:var(--ph);font-size:13px;white-space:nowrap}
+.cchip b{font-weight:700}
+.cchip button{display:grid;place-items:center;width:20px;height:20px;border:0;border-radius:5px;background:none;color:inherit;cursor:pointer;padding:0}
+.cchip button:hover{background:rgba(154,52,18,.12)}
+.cchip button svg{width:13px;height:13px}
+.cand{font-size:12px;color:var(--sub)}
+.addc[aria-expanded="true"]{background:var(--soft)}
+.clr{border:0;background:none;color:var(--sub);font-size:13px;cursor:pointer;padding:0 6px;text-decoration:underline}
+.cpop{position:absolute;z-index:20;left:44px;top:38px;width:560px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:var(--pop);display:flex;flex-direction:column;overflow:hidden}
+.cpop .cb{display:grid;grid-template-columns:184px minmax(0,1fr);height:320px}
+.cpop .gl{border-right:1px solid var(--line);padding:6px;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.cpop .gl button{display:flex;align-items:center;justify-content:space-between;gap:6px;height:34px;padding:0 10px;border:0;border-radius:7px;background:none;font-size:13.5px;text-align:left;cursor:pointer;color:var(--ink)}
+.cpop .gl button:hover{background:var(--soft)}
+.cpop .gl button[aria-selected="true"]{background:var(--ps);color:var(--ph);font-weight:700}
+.cpop .gl button small{font-size:11.5px;min-width:18px;height:18px;border-radius:9px;background:var(--p);color:#fff;display:grid;place-items:center;padding:0 5px;font-weight:700}
+.cpop .gl .tag{font-size:11px;color:var(--p);font-weight:400}
+.cpop .ov{display:flex;flex-direction:column;min-height:0}
+.cpop .os{padding:10px 12px 6px}
+.cpop .os input{width:100%;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:7px;font-size:13px}
+.cpop .os input:focus{outline:none;border-color:var(--p)}
+.cpop .ol{flex:1;overflow:auto;padding:2px 6px 8px}
+.cpop .ol label{display:flex;align-items:center;gap:10px;height:34px;padding:0 8px;border-radius:7px;font-size:13.5px;cursor:pointer}
+.cpop .ol label:hover{background:var(--soft)}
+.cpop .ol label small{margin-left:auto;color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
+.cpop .ol input{accent-color:var(--p);width:16px;height:16px;margin:0}
+.cpop .ol .hint{padding:6px 8px;font-size:12px;color:var(--sub)}
+.cpop .cf{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--soft)}
+.cpop .cf span{flex:1;font-size:12px;color:var(--sub);line-height:1.45}
+.tbar{display:flex;align-items:center;gap:8px}
+.vt{display:inline-flex;gap:4px}
+.vt button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:13px;color:var(--sub);cursor:pointer}
+.vt button b{color:var(--ink);font-variant-numeric:tabular-nums}
+.vt button[aria-pressed="true"]{border-color:var(--p);background:var(--ps);color:var(--ph)}
+.vt button[aria-pressed="true"] b{color:var(--ph)}
+.tsrch{margin-left:auto;position:relative;width:300px}
+.tsrch input{width:100%;height:32px;padding:0 10px 0 32px;border:1px solid var(--inp);border-radius:8px;font-size:13px}
+.tsrch input:focus{outline:none;border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.tsrch svg{position:absolute;left:10px;top:9px;width:14px;height:14px;color:var(--sub)}
+.tw{flex:1;min-height:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.tw table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13.5px}
+.tw th{height:36px;padding:0 12px;background:var(--soft);font-size:12.5px;font-weight:400;color:var(--sub);text-align:left;border-bottom:1px solid var(--line)}
+.tw td{height:44px;padding:0 12px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tw tr:last-child td{border-bottom:0}
+.tw tbody tr:hover td{background:#FCFCFD}
+.tw tr.out td{color:var(--sub)}
+.tw tr.out td .nm b{color:var(--sub)}
+.tw input[type=checkbox]{accent-color:var(--p);width:16px;height:16px;margin:0;vertical-align:middle;cursor:pointer}
+.tw input[type=checkbox]:disabled{cursor:not-allowed;opacity:.45}
+.tw .nm{display:flex;align-items:center;gap:10px;min-width:0}
+.tw .nm i{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;font-style:normal;font-size:12px;font-weight:700;color:#fff}
+.tw .nm span{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.tw .nm b{font-weight:700;font-size:13.5px}
+.tw .nm small{color:var(--sub);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.tw .tg{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;margin-right:4px;border-radius:5px;background:var(--soft);font-size:11.5px;color:var(--sub)}
+.st2{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:12px;white-space:nowrap}
+.st2.ok{background:var(--oks);color:var(--ok)}
+.st2.no{background:var(--soft);color:var(--sub)}
+.st2.bad{background:var(--dgs);color:var(--dg)}
+.st2.man{background:var(--memos);color:var(--memo)}
+.st2.add{background:var(--qs);color:var(--q)}
+.selbar{display:flex;align-items:center;justify-content:center;gap:8px;height:34px;background:var(--ps);color:var(--ph);font-size:13px;border-bottom:1px solid var(--line)}
+.selbar button{border:0;background:none;color:var(--ph);font-weight:700;text-decoration:underline;cursor:pointer;font-size:13px}
+.tbody-wrap{flex:1;overflow:auto}
+.pg{display:flex;align-items:center;gap:4px;padding:8px 12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--sub)}
+.pg .sp{flex:1}
+.pg button{display:grid;place-items:center;min-width:30px;height:28px;padding:0 6px;border:0;border-radius:6px;background:none;font-size:12.5px;color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.pg button:hover{background:var(--soft)}
+.pg button[aria-current="page"]{background:var(--ink);color:#fff}
+.pg button:disabled{color:#C3C6D0;cursor:default;background:none}
+.pg button svg{width:15px;height:15px}
+.pg .el{padding:0 4px}
+.empty-r td{height:120px;text-align:center;color:var(--sub);white-space:normal}
+.modal.pick .mf{align-items:center}
+.sum{flex:1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--sub)}
+.sum b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sum .eq{color:var(--ink)}
+.sum .tot{font-size:15px;font-weight:700;color:var(--ink)}
+
+.catch{position:absolute;inset:0;z-index:15}
+.cond{z-index:16}
+.thead,.rows>div{display:grid;grid-template-columns:44px 300px minmax(0,1fr) 110px 120px;align-items:center}
+.thead{height:36px;background:var(--soft);font-size:12.5px;color:var(--sub);border-bottom:1px solid var(--line)}
+.thead>span,.rows>div>span{padding:0 12px;min-width:0}
+.rows{flex:1;overflow:auto}
+.rows>div{height:44px;border-bottom:1px solid var(--line);font-size:13.5px}
+.rows>div:hover{background:#FCFCFD}
+.rows>div.out{color:var(--sub)}
+.rows>div.out .nm b{color:var(--sub)}
+.rows .tgs{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rows .none{color:var(--sub)}
+.rows .empty-r{display:flex;align-items:center;justify-content:center;height:140px;color:var(--sub);font-size:13.5px;border:0}
+.tw input[type=checkbox]{accent-color:var(--p);width:16px;height:16px;margin:0;vertical-align:middle;cursor:pointer}
+.tw input[type=checkbox]:disabled{cursor:not-allowed;opacity:.45}
 </style>
 </helmet>
 <div class="qf nw" style="width:1440px;height:900px">
@@ -402,25 +501,182 @@ img.favicon{display:inline-block;flex:none;border-radius:3px;background:none;box
     </div>
   </div>
   <div class="scrim"></div>
-  <div class="modal" role="dialog" aria-label="받는 사람 고르기" style="width:720px">
-    <div class="mh"><h2>받는 사람 고르기</h2><button type="button" class="ib" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="modal pick" role="dialog" aria-label="받는 사람 고르기">
+    <div class="mh"><div><h2>받는 사람 고르기</h2><p>조건으로 고른 다음, 표에서 한 사람씩 빼거나 더할 수 있어요.</p></div><button type="button" class="ib" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
     <div class="mb">
       <span class="seg"><span aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7"/></svg>quiry 고객에서</span><span aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V9m0 0-4 4m4-4 4 4"/><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"/></svg>파일 올리기</span><span aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>직접 입력</span></span>
-      <div class="fld"><span class="lb">조건</span><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip brand">태그: with CTO 참석자 ×</span><span class="chip brand">이메일 있음 ×</span><button type="button" class="btn xs ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>조건 추가</button></div></div>
-      <div class="imp">
-        <div><span>조건에 맞는 고객</span><b>218</b></div>
-        <div><span>수신 거부해서 빠짐<small>고객 정보에서 메일 받기를 끈 사람</small></span><b>-5</b></div>
-        <div><span>메일 주소가 반송돼서 빠짐</span><b>-1</b></div>
-        <div><span><b style="font-weight:700">받는 사람</b></span><b style="font-weight:700">212</b></div>
+      <sc-if value="{{ popOpen }}" hint-placeholder-val="{{ false }}"><div class="catch" onClick="{{ closePop }}"></div></sc-if>
+      <div class="cond"><span class="lb">조건</span>
+        <sc-for list="{{ chips }}" as="c" hint-placeholder-count="2"><sc-if value="{{ c.notFirst }}" hint-placeholder-val="{{ false }}"><span class="cand">그리고</span></sc-if><span class="cchip"><span onDoubleClick="{{ c.edit }}" title="두 번 누르면 고쳐요">{{ c.name }}: <b>{{ c.vals }}</b></span><button type="button" aria-label="{{ c.label }}" onClick="{{ c.remove }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span></sc-for>
+        <button type="button" class="btn xs ghost addc" aria-haspopup="dialog" aria-expanded="{{ popOpenStr }}" onClick="{{ togglePop }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>조건 추가</button>
+        <sc-if value="{{ hasChips }}" hint-placeholder-val="{{ true }}"><button type="button" class="clr" onClick="{{ clearAll }}">모두 지우기</button></sc-if>
+        <sc-if value="{{ popOpen }}" hint-placeholder-val="{{ false }}">
+        <div class="cpop" role="dialog" aria-label="조건 추가" onKeyDown="{{ popKey }}">
+          <div class="cb">
+            <div class="gl" role="tablist" aria-label="조건 항목"><sc-for list="{{ groups }}" as="g" hint-placeholder-count="7"><button type="button" role="tab" aria-selected="{{ g.sel }}" onClick="{{ g.pick }}"><span>{{ g.n }}<sc-if value="{{ g.send }}" hint-placeholder-val="{{ false }}"> <span class="tag">센드</span></sc-if></span><sc-if value="{{ g.has }}" hint-placeholder-val="{{ false }}"><small>{{ g.count }}</small></sc-if></button></sc-for></div>
+            <div class="ov">
+              <div class="os"><input type="search" placeholder="찾기" aria-label="값 찾기" value="{{ popQ }}" onChange="{{ setPopQ }}"></div>
+              <div class="ol">
+                <sc-for list="{{ opts }}" as="o" hint-placeholder-count="4"><label><input type="{{ o.type }}" name="opt" checked="{{ o.checked }}" onChange="{{ o.toggle }}">{{ o.v }}<small>{{ o.n }}</small></label></sc-for>
+                <sc-if value="{{ optHint }}" hint-placeholder-val="{{ false }}"><div class="hint">{{ optHint }}</div></sc-if>
+              </div>
+            </div>
+          </div>
+          <div class="cf"><span>항목 안에서는 하나라도, 항목끼리는 모두 맞아야 골라져요. 고객 목록 필터와 같은 규칙이에요.</span><b class="pre">{{ preText }}</b><button type="button" class="btn xs ghost" onClick="{{ closePop }}">취소</button><button type="button" class="btn xs" onClick="{{ applyPop }}">적용</button></div>
+        </div>
+        </sc-if>
+      </div>
+      <div class="tbar"><div class="vt" role="group" aria-label="보기"><sc-for list="{{ views }}" as="v" hint-placeholder-count="3"><button type="button" aria-pressed="{{ v.on }}" onClick="{{ v.pick }}">{{ v.n }} <b>{{ v.count }}</b></button></sc-for></div>
+        <label class="tsrch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="이름, 이메일 찾기. 조건 밖 고객도 찾아 더해요" aria-label="고객 찾기" value="{{ q }}" onChange="{{ setQ }}"></label></div>
+      <div class="tw">
+        <sc-if value="{{ selText }}" hint-placeholder-val="{{ false }}"><div class="selbar">{{ selText }} <sc-if value="{{ selAction }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ selDo }}">{{ selAction }}</button></sc-if></div></sc-if>
+        <div class="thead"><span><input type="checkbox" aria-label="이 페이지 모두 고르기" checked="{{ allChecked }}" disabled="{{ allDisabled }}" onChange="{{ toggleAll }}" ref="{{ setAllRef }}"></span><span>고객</span><span>태그</span><span>최근 접속</span><span>받기</span></div>
+        <div class="rows">
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="10"><div class="{{ r.cls }}"><span><input type="checkbox" checked="{{ r.checked }}" disabled="{{ r.disabled }}" title="{{ r.title }}" aria-label="{{ r.aria }}" onChange="{{ r.toggle }}"></span><span class="nm"><i style="background: {{ r.col }}">{{ r.initial }}</i><span><b>{{ r.name }}</b><small>{{ r.email }}</small></span></span><span class="tgs"><sc-for list="{{ r.tags }}" as="t" hint-placeholder-count="1"><span class="tg">{{ t }}</span></sc-for><sc-if value="{{ r.noTag }}" hint-placeholder-val="{{ false }}"><span class="none">없음</span></sc-if></span><span>{{ r.seen }}</span><span><span class="{{ r.stc }}">{{ r.st }}</span></span></div></sc-for>
+          <sc-if value="{{ emptyText }}" hint-placeholder-val="{{ false }}"><div class="empty-r">{{ emptyText }}</div></sc-if>
+        </div>
+        <div class="pg"><span>{{ rangeText }}</span><span class="sp"></span>
+          <button type="button" aria-label="이전 페이지" disabled="{{ prevDis }}" onClick="{{ prev }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+          <sc-for list="{{ pages }}" as="p" hint-placeholder-count="4"><sc-if value="{{ p.ell }}" hint-placeholder-val="{{ false }}"><span class="el">…</span></sc-if><sc-if value="{{ p.num }}" hint-placeholder-val="{{ true }}"><button type="button" aria-current="{{ p.cur }}" onClick="{{ p.go }}">{{ p.label }}</button></sc-if></sc-for>
+          <button type="button" aria-label="다음 페이지" disabled="{{ nextDis }}" onClick="{{ next }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
       </div>
     </div>
-    <div class="mf"><button type="button" class="btn ghost">취소</button><a class="btn" href="NewsSend.dc.html">212명으로 정하기</a></div>
+    <div class="mf"><div class="sum"><sc-for list="{{ sum }}" as="s" hint-placeholder-count="3"><span>{{ s.l }} <b>{{ s.v }}</b></span></sc-for><span class="eq">=</span><span class="tot">{{ total }}명</span></div><button type="button" class="btn ghost">취소</button><a class="btn" href="NewsSend.dc.html">{{ total }}명으로 정하기</a></div>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"pop":{"editor":"enum","options":["closed","open"],"default":"closed"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  data() {
+    if (this._d) return this._d;
+    let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const SN = [['김', 'kim'], ['이', 'lee'], ['박', 'park'], ['최', 'choi'], ['정', 'jung'], ['강', 'kang'], ['조', 'cho'], ['윤', 'yoon'], ['장', 'jang'], ['임', 'lim'], ['한', 'han'], ['오', 'oh'], ['서', 'seo'], ['신', 'shin'], ['권', 'kwon'], ['황', 'hwang']];
+    const GN = [['서연', 'seoyeon'], ['민준', 'minjun'], ['지우', 'jiwoo'], ['도윤', 'doyun'], ['하은', 'haeun'], ['예준', 'yejun'], ['수아', 'sua'], ['시우', 'siwoo'], ['지호', 'jiho'], ['유진', 'yujin'], ['민경', 'minkyung'], ['도훈', 'dohoon'], ['서준', 'seojun'], ['하린', 'harin'], ['준우', 'junwoo'], ['채원', 'chaewon'], ['현우', 'hyunwoo'], ['지민', 'jimin'], ['수빈', 'subin'], ['은우', 'eunwoo']];
+    const DOM = ['gmail.com', 'naver.com', 'proofer.tech', 'kakao.com', 'hey.com', 'startup.kr'];
+    const COL = ['#E0743A', '#3E7BD6', '#2E9C6A', '#9A5BD3', '#D24C79', '#C2410C', '#0E7581', '#5B6172'];
+    const SITES = ['pofol', 'proofer.tech', 'hravengers.com', 'with CTO'];
+    const SRC = ['위젯', '채널톡', '폼', '링크', '파일'];
+    const people = [], used = {};
+    const mail = (u, d) => { let e = u + '@' + d, k = 2; while (used[e]) e = u + (k++) + '@' + d; used[e] = 1; return e; };
+    for (let i = 0; i < 300; i++) {
+      const s = SN[Math.floor(rnd() * SN.length)], g = GN[Math.floor(rnd() * GN.length)];
+      const cto = i < 230, hasMail = cto ? i % 20 !== 7 : i % 9 !== 4;
+      const tags = []; if (cto) tags.push('with CTO 참석자'); if (rnd() < 0.18) tags.push('VIP'); if (rnd() < 0.22) tags.push('재문의'); if (!cto && rnd() < 0.4) tags.push('with CTO 3기');
+      people.push({ id: i, name: s[0] + g[0], email: hasMail ? mail(g[1] + '.' + s[1], DOM[Math.floor(rnd() * DOM.length)]) : '', phone: rnd() < 0.55, tags,
+        site: SITES[Math.floor(rnd() * SITES.length)], src: SRC[Math.floor(rnd() * SRC.length)], seen: Math.floor(rnd() * 120), col: COL[i % COL.length], recv: 'ok' });
+    }
+    const ctoMail = people.filter((p) => p.tags.indexOf('with CTO 참석자') >= 0 && p.email);
+    [3, 41, 88, 130, 177].forEach((k) => { if (ctoMail[k]) ctoMail[k].recv = 'off'; });
+    if (ctoMail[60]) ctoMail[60].recv = 'bounce';
+    const GROUPS = [
+      { k: 'site', n: '사이트', opts: SITES, test: (p, v) => v.indexOf(p.site) >= 0 },
+      { k: 'tag', n: '태그', opts: ['with CTO 참석자', 'with CTO 3기', 'VIP', '재문의'], test: (p, v) => v.some((t) => p.tags.indexOf(t) >= 0) },
+      { k: 'contact', n: '연락처', and: true, opts: ['이메일 있음', '휴대폰 있음'], test: (p, v) => v.every((t) => (t === '이메일 있음' ? !!p.email : p.phone)) },
+      { k: 'recv', n: '발송 받기', send: true, opts: ['메일 받음', '메일 거부', '메일 반송'], hint: '메일 거부와 반송은 골라도 보내지 않아요. 확인용으로만 볼 수 있어요.', test: (p, v) => v.some((t) => (t === '메일 받음' && p.recv === 'ok') || (t === '메일 거부' && p.recv === 'off') || (t === '메일 반송' && p.recv === 'bounce')) },
+      { k: 'seen', n: '최근 접속', radio: true, opts: ['7일 안', '30일 안', '90일 안', '90일 넘음'], test: (p, v) => { const t = v[0]; return t === '7일 안' ? p.seen <= 7 : t === '30일 안' ? p.seen <= 30 : t === '90일 안' ? p.seen <= 90 : p.seen > 90; } },
+      { k: 'src', n: '유입', opts: SRC, test: (p, v) => v.indexOf(p.src) >= 0 },
+      { k: 'field', n: '추가 필드', opts: [], hint: '설정 > 고객 정보 항목에서 만든 추가 필드가 여기에 나와요. 아직 만든 항목이 없어요.', test: () => true }
+    ];
+    const G = {}; GROUPS.forEach((g) => { G[g.k] = g; });
+    this._d = { people, GROUPS, G };
+    return this._d;
+  }
+  componentDidMount() { this.fixAll(); }
+  componentDidUpdate() { this.fixAll(); }
+  fixAll() { if (this.allRef) this.allRef.indeterminate = !!this._indet; }
+  renderVals() {
+    const { people, GROUPS, G } = this.data();
+    if (!this._init) {
+      this._init = true;
+      const open = (this.props.pop || 'closed') === 'open';
+      const cond = { tag: ['with CTO 참석자'], contact: ['이메일 있음'] };
+      this.state = Object.assign({ cond, draft: open ? { tag: ['with CTO 참석자', 'VIP'], contact: ['이메일 있음'] } : {}, popOpen: open, cur: 'tag', popQ: '', view: 'all', page: 0, q: '', out: [], add: [], pageAll: false }, this.state || {});
+    }
+    const S = this.state, set = (o) => this.setState(o);
+    if (!this.setAllRef) this.setAllRef = (el) => { this.allRef = el; };
+    const match = (p, c) => Object.keys(c).every((k) => !c[k].length || G[k].test(p, c[k]));
+    const inSet = new Set(people.filter((p) => match(p, S.cond)).map((p) => p.id));
+    const outS = new Set(S.out), addS = new Set(S.add);
+    const blocked = (p) => !p.email || p.recv !== 'ok';
+    const gets = (p) => !blocked(p) && ((inSet.has(p.id) && !outS.has(p.id)) || addS.has(p.id));
+    const status = (p) => {
+      if (!p.email) return ['bad', '이메일 없음'];
+      if (p.recv === 'off') return ['no', '수신 거부'];
+      if (p.recv === 'bounce') return ['bad', '반송'];
+      if (addS.has(p.id)) return ['add', '직접 더함'];
+      if (inSet.has(p.id) && outS.has(p.id)) return ['man', '직접 뺌'];
+      if (!inSet.has(p.id)) return ['no', '조건 밖'];
+      return ['ok', '받음'];
+    };
+    const toggle = (p, on) => {
+      const out = S.out.filter((x) => x !== p.id), add = S.add.filter((x) => x !== p.id);
+      if (on) { if (!inSet.has(p.id)) add.push(p.id); } else if (inSet.has(p.id)) out.push(p.id);
+      return { out, add };
+    };
+    /* 조건 칩 */
+    const keys = Object.keys(S.cond).filter((k) => S.cond[k].length);
+    const openPop = (k) => set({ popOpen: true, cur: k, popQ: '', draft: JSON.parse(JSON.stringify(S.cond)) });
+    const chips = keys.map((k, i) => ({ notFirst: i > 0, name: G[k].n, vals: S.cond[k].join(G[k].and ? ', ' : ' 또는 '), label: G[k].n + ' 조건 빼기',
+      remove: () => { const c = Object.assign({}, S.cond); delete c[k]; set({ cond: c, page: 0 }); }, edit: () => openPop(k) }));
+    /* 팝오버 */
+    const draft = S.draft || {};
+    const g = G[S.cur];
+    const cnt = (k, v) => { const c = Object.assign({}, S.cond); delete c[k]; return people.filter((p) => match(p, c) && G[k].test(p, [v])).length; };
+    const qq = (S.popQ || '').trim();
+    const opts = g.opts.filter((o) => !qq || o.indexOf(qq) >= 0).map((o) => ({ v: o, n: cnt(S.cur, o), type: g.radio ? 'radio' : 'checkbox', checked: (draft[S.cur] || []).indexOf(o) >= 0,
+      toggle: (e) => { const d = Object.assign({}, draft); const a = d[S.cur] || []; d[S.cur] = g.radio ? [o] : (e.target.checked ? a.concat([o]) : a.filter((x) => x !== o)); if (!d[S.cur].length) delete d[S.cur]; set({ draft: d }); } }));
+    let optHint = g.hint || '';
+    if (!opts.length && g.opts.length) optHint = '"' + qq + '"에 맞는 값이 없어요';
+    const groups = GROUPS.map((x) => ({ n: x.n, send: !!x.send, sel: x.k === S.cur ? 'true' : 'false', has: (draft[x.k] || []).length > 0, count: (draft[x.k] || []).length, pick: () => set({ cur: x.k, popQ: '' }) }));
+    /* 표 */
+    const base = people.filter((p) => inSet.has(p.id) || addS.has(p.id));
+    const nIn = base.filter(gets).length;
+    let list = S.q ? people.filter((p) => (p.name + ' ' + p.email).toLowerCase().indexOf(S.q.toLowerCase()) >= 0) : base;
+    if (S.view === 'in') list = list.filter(gets);
+    if (S.view === 'out') list = list.filter((p) => !gets(p));
+    const PER = 10, pagesN = Math.max(1, Math.ceil(list.length / PER)), page = Math.min(S.page, pagesN - 1);
+    const slice = list.slice(page * PER, page * PER + PER);
+    const rows = slice.map((p) => { const st = status(p), on = gets(p); return {
+      cls: on ? '' : 'out', checked: on, disabled: blocked(p), title: blocked(p) ? (p.email ? '메일 받기를 껐거나 반송된 주소라 더할 수 없어요' : '이메일이 없어요') : '',
+      aria: p.name + ' 받는 사람에 넣기', toggle: (e) => set(Object.assign(toggle(p, e.target.checked), { pageAll: false })),
+      col: p.col, initial: p.name.slice(1, 2), name: p.name, email: p.email || '이메일 없음', tags: p.tags, noTag: !p.tags.length,
+      seen: p.seen === 0 ? '오늘' : p.seen + '일 전', stc: 'st2 ' + st[0], st: st[1] }; });
+    const live = slice.filter((p) => !blocked(p)), onN = live.filter(gets).length;
+    this._indet = onN > 0 && onN < live.length;
+    const pages = []; let last = -1;
+    for (let i = 0; i < pagesN; i++) if (i < 1 || i >= pagesN - 1 || Math.abs(i - page) <= 1) { if (last >= 0 && i - last > 1) pages.push({ ell: true, num: false }); pages.push({ ell: false, num: true, label: String(i + 1), cur: i === page ? 'page' : undefined, go: () => set({ page: i }) }); last = i; }
+    /* 합계 */
+    const c = people.filter((p) => inSet.has(p.id));
+    const sum = [{ l: '조건', v: String(c.length) }];
+    const noMail = c.filter((p) => !p.email).length, off = c.filter((p) => p.email && p.recv === 'off').length, bn = c.filter((p) => p.email && p.recv === 'bounce').length;
+    const mo = c.filter((p) => !blocked(p) && outS.has(p.id)).length, mi = S.add.filter((id) => !inSet.has(id)).length;
+    if (noMail) sum.push({ l: '· 이메일 없음', v: '−' + noMail });
+    if (off) sum.push({ l: '· 수신 거부', v: '−' + off });
+    if (bn) sum.push({ l: '· 반송', v: '−' + bn });
+    if (mo) sum.push({ l: '· 직접 뺌', v: '−' + mo });
+    if (mi) sum.push({ l: '· 직접 더함', v: '+' + mi });
+    let selText = '', selAction = '', selDo = null;
+    if (S.pageAll && onN === live.length && S.out.length) { selText = '이 페이지의 ' + live.length + '명을 모두 골랐어요.'; selAction = '직접 뺀 ' + S.out.length + '명도 모두 되돌리기'; selDo = () => set({ out: [], pageAll: false }); }
+    else if (S.out.length + S.add.length) { selText = '직접 ' + [S.out.length ? S.out.length + '명 뺐어요' : '', S.add.length ? S.add.length + '명 더했어요' : ''].filter(Boolean).join(', ') + '.'; selAction = '조건대로 되돌리기'; selDo = () => set({ out: [], add: [], pageAll: false }); }
+    return {
+      setAllRef: this.setAllRef,
+      chips, hasChips: keys.length > 0, popOpen: !!S.popOpen, popOpenStr: S.popOpen ? 'true' : 'false',
+      togglePop: () => (S.popOpen ? set({ popOpen: false }) : openPop(keys[0] || 'tag')), closePop: () => set({ popOpen: false }),
+      clearAll: () => set({ cond: {}, page: 0 }), popKey: (e) => { if (e.key === 'Escape') { e.stopPropagation(); set({ popOpen: false }); } },
+      groups, popQ: S.popQ, setPopQ: (e) => set({ popQ: e.target.value }), opts, optHint,
+      preText: '적용하면 조건에 맞는 사람 ' + people.filter((p) => match(p, draft)).length + '명', applyPop: () => set({ cond: draft, popOpen: false, page: 0 }),
+      views: [['all', '전체', base.length], ['in', '받는 사람', nIn], ['out', '빠진 사람', base.length - nIn]].map((v) => ({ n: v[1], count: String(v[2]), on: S.view === v[0] ? 'true' : 'false', pick: () => set({ view: v[0], page: 0 }) })),
+      q: S.q, setQ: (e) => set({ q: e.target.value, page: 0 }),
+      selText, selAction, selDo,
+      allChecked: live.length > 0 && onN === live.length, allDisabled: !live.length,
+      toggleAll: (e) => { let st = { out: S.out, add: S.add }; const on = e.target.checked; live.forEach((p) => { S.out = st.out; S.add = st.add; st = toggle(p, on); }); set(Object.assign(st, { pageAll: on })); },
+      rows, emptyText: slice.length ? '' : (S.q ? '"' + S.q + '"에 맞는 고객이 없어요' : '조건에 맞는 고객이 없어요. 조건을 바꿔 보세요'),
+      rangeText: (list.length ? (page * PER + 1) + '–' + Math.min(list.length, page * PER + PER) + ' / ' : '') + list.length + '명',
+      prevDis: page === 0, nextDis: page >= pagesN - 1, prev: () => set({ page: page - 1 }), next: () => set({ page: page + 1 }), pages,
+      sum, total: nIn
+    };
+  }
 }
 </script>
 </body>
