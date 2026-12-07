@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache";
 import { waitUntil } from "@vercel/functions";
 import { assertCan, currentUser, requireAccount, type ConsoleCtx } from "@/lib/console-auth";
 import {
-  cancelSend, cleanAudience, confirmSend, createSend, deleteSend, dispatchSend, resolveAudience, saveSender, sendTest, setSendEnabled, updateSend,
+  cancelSend, cleanAudience, confirmSend, createSend, deleteSend, dispatchSend, resolveAudience, saveSender, sendTest, updateSend,
   SendError, type Audience, type SendActor,
 } from "@/lib/send-data";
 import type { Sender } from "@/lib/send-blocks";
+import { servicesOn } from "@/lib/services-on";
 
 // 센드 쓰기. 로그인, 워크스페이스 멤버, 권한(send.write 작성, send.deliver 보내기와 예약)은 서버가 다시 확인한다.
 // 센드를 끈 워크스페이스는 모두 막는다(연동 설정이 켜기를 맡는다).
@@ -15,7 +16,7 @@ async function guard(ws: string, key: "send.write" | "send.deliver" | "send.read
   if (!(await currentUser())) return null;
   const ctx = await requireAccount(ws, undefined, { allowLocked: true });
   try { assertCan(ctx, key); } catch { return null; }
-  if (ctx.workspace.locked_at || ctx.workspace.send_enabled !== true) return null;
+  if (ctx.workspace.locked_at || !servicesOn(ctx.workspace.settings).send) return null;
   return ctx;
 }
 const actorOf = (ctx: ConsoleCtx): SendActor => ({ type: "operator", id: ctx.account.id });
@@ -96,14 +97,4 @@ export async function saveSenderAction(ws: string, sender: Sender): Promise<{ ok
   const s = await saveSender(ctx.workspace.id, sender);
   revalidatePath(`/send/${ctx.workspace.slug}`, "layout");
   return { ok: true, sender: s };
-}
-
-// 연동 설정 화면이 부르는 센드 켜기와 끄기. 끌 때 취소된 예약 건수를 돌려준다
-export async function setSendEnabledAction(ws: string, on: boolean): Promise<{ ok: boolean; canceled?: number }> {
-  if (!(await currentUser())) return { ok: false };
-  const ctx = await requireAccount(ws, undefined, { allowLocked: true });
-  if (!ctx.can("workspace.settings")) return { ok: false };
-  const r = await setSendEnabled(ctx.workspace.id, actorOf(ctx), on);
-  revalidatePath(`/console/${ctx.workspace.slug}`, "layout");
-  return { ok: true, canceled: r.canceled };
 }

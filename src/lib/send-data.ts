@@ -2,6 +2,7 @@ import "server-only";
 import { db, must, rpc } from "./db";
 import { randomId, createLink } from "./link-data";
 import { sendBaseUrl, shortUrl } from "./base-url";
+import { servicesOn } from "./services-on";
 import { hideBrandOf } from "./brand";
 import { t, type Locale } from "./i18n";
 import { cleanBlocks, linkUrls, preflight, renderMail, type Block, type Sender, type SendCheck } from "./send-blocks";
@@ -28,13 +29,14 @@ const actorJson = (a: SendActor) => a;
 // ---- 워크스페이스 바탕(연동 값, 보내는 사람 정보) ----
 export type SendWs = { id: string; slug: string; name: string; plan: string; hide_brand: boolean; send_enabled: boolean; link_enabled: boolean; sender: Sender; accent: string | null; locked: boolean };
 export async function loadSendWs(wsId: string): Promise<SendWs> {
-  const w = must(await db().from("workspaces").select("id,slug,name,plan,hide_brand,send_enabled,link_enabled,send_sender,theme,locked_at").eq("id", wsId).single()) as
-    { id: string; slug: string; name: string; plan: string; hide_brand: boolean | null; send_enabled: boolean | null; link_enabled: boolean | null; send_sender: Sender | null; theme: { primary?: string } | null; locked_at: string | null };
-  return { id: w.id, slug: w.slug, name: w.name, plan: w.plan, hide_brand: hideBrandOf({ plan: w.plan, hide_brand: w.hide_brand }), send_enabled: w.send_enabled === true, link_enabled: w.link_enabled !== false, sender: w.send_sender ?? {}, accent: null, locked: !!w.locked_at };
+  const w = must(await db().from("workspaces").select("id,slug,name,plan,hide_brand,settings,send_sender,locked_at").eq("id", wsId).single()) as
+    { id: string; slug: string; name: string; plan: string; hide_brand: boolean | null; settings: Record<string, unknown> | null; send_sender: Sender | null; locked_at: string | null };
+  const on = servicesOn(w.settings);
+  return { id: w.id, slug: w.slug, name: w.name, plan: w.plan, hide_brand: hideBrandOf({ plan: w.plan, hide_brand: w.hide_brand }), send_enabled: on.send, link_enabled: on.link, sender: w.send_sender ?? {}, accent: null, locked: !!w.locked_at };
 }
 export async function sendEnabled(wsId: string): Promise<boolean> {
-  const w = must(await db().from("workspaces").select("send_enabled").eq("id", wsId).maybeSingle()) as { send_enabled: boolean | null } | null;
-  return w?.send_enabled === true;
+  const w = must(await db().from("workspaces").select("settings").eq("id", wsId).maybeSingle()) as { settings: Record<string, unknown> | null } | null;
+  return servicesOn(w?.settings).send;
 }
 const clip = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
 export async function saveSender(wsId: string, input: Sender): Promise<Sender> {
@@ -49,12 +51,9 @@ export async function scheduledCount(wsId: string): Promise<number> {
   const r = await db().from("sends").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "scheduled").is("deleted_at", null);
   return r.count ?? 0;
 }
-// 끄면 예약된 발송을 먼저 취소하고(건수를 돌려준다) 값을 바꾼다. 보낸 기록과 고객의 받기 값은 지우지 않는다
-export async function setSendEnabled(wsId: string, actor: SendActor, on: boolean): Promise<{ canceled: number }> {
-  let canceled = 0;
-  if (!on) canceled = await rpc<number>("cmd_send_cancel_all", { p_ws: wsId, p_actor: actorJson(actor) });
-  await rpc("cmd_send_set_enabled", { p_ws: wsId, p_actor: actorJson(actor), p_on: on });
-  return { canceled };
+// 연동에서 센드를 끌 때 부른다: 예약된 발송을 모두 취소하고 건수를 돌려준다. 보낸 기록과 고객의 받기 값은 지우지 않는다
+export async function cancelScheduledOnOff(wsId: string, actor: SendActor): Promise<number> {
+  return rpc<number>("cmd_send_cancel_all", { p_ws: wsId, p_actor: actorJson(actor) });
 }
 
 // ---- 고객의 메일 받기 값 ----

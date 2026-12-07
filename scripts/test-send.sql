@@ -1,7 +1,7 @@
 -- 센드(20261207000000) 시험: 받는 사람 확정, 예약 취소, 수신 거부(고객 값), 반송, 답장, 센드 끄기. 기초 테이블은 뼈대로 만든다.
 create extension if not exists pgcrypto;
 create role authenticated; create role anon; create role service_role;
-create table workspaces (id uuid primary key default gen_random_uuid());
+create table workspaces (id uuid primary key default gen_random_uuid(), settings jsonb default '{}');
 create table accounts (id uuid primary key default gen_random_uuid());
 create table widgets (id uuid primary key default gen_random_uuid(), workspace_id uuid, show_in_app boolean, page_slug text, created_at timestamptz default now());
 create table contacts (id uuid primary key default gen_random_uuid(), workspace_id uuid, name text, merged_into uuid);
@@ -34,7 +34,7 @@ begin
     perform cmd_send_schedule(w, a, s, null, jsonb_build_array(jsonb_build_object('id', 'AAAAAAAAAAAAAAAA', 'contact_id', c1, 'email', 'a@x.co')), '{}');
     assert false, 'must fail while disabled';
   exception when sqlstate 'P0001' then null; end;
-  update workspaces set send_enabled = true where id = w;
+  update workspaces set settings = '{"services":{"send":true}}' where id = w;
   r := cmd_send_schedule(w, a, s, now() + interval '1 day', jsonb_build_array(
     jsonb_build_object('id', 'AAAAAAAAAAAAAAAA', 'contact_id', c1, 'email', 'a@x.co'), jsonb_build_object('id', 'BBBBBBBBBBBBBBBB', 'contact_id', c2, 'email', 'b@x.co')), '{"off":1}');
   assert (r->>'recipient_count')::int = 2, 'A4';

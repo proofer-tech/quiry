@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
+import { servicesOn } from "@/lib/services-on";
 import { getSend, listRecipients } from "@/lib/send-data";
 import { baseUrl } from "@/lib/base-url";
 import LkIcon from "@/app/link/LkIcon";
@@ -27,7 +28,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const ctx = await sendCtx(ws);
   await requirePermission(ctx, "send.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
-  if (ctx.workspace.send_enabled !== true) return <SendOff L={L} slug={slug} />;
+  if (!servicesOn(ctx.workspace.settings).send) return <SendOff L={L} slug={slug} />;
   const s = await getSend(ctx.workspace.id, id);
   if (!s) notFound();
   const state = (["all", "opened", "sent", "bounced"] as const).find((x) => x === sp.state) ?? "all";

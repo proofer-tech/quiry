@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
+import { servicesOn } from "@/lib/services-on";
 import { getSend, listTags, loadSendWs, reportOf } from "@/lib/send-data";
 import { sendBaseUrl } from "@/lib/base-url";
 import LkIcon from "@/app/link/LkIcon";
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ws: strin
   if (!(await currentUser())) return {};
   const { ws, id } = await params;
   const ctx = await sendCtx(ws);
-  const s = ctx.workspace.send_enabled === true && ctx.can("send.read") ? await getSend(ctx.workspace.id, id) : null;
+  const s = servicesOn(ctx.workspace.settings).send && ctx.can("send.read") ? await getSend(ctx.workspace.id, id) : null;
   return s ? { title: s.subject || t(ctx.locale, "send.common.noSubject") } : {};
 }
 
@@ -34,7 +35,7 @@ export default async function Page({ params }: { params: Promise<{ ws: string; i
   const ctx = await sendCtx(ws);
   await requirePermission(ctx, "send.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
-  if (ctx.workspace.send_enabled !== true) return <SendOff L={L} slug={slug} />;
+  if (!servicesOn(ctx.workspace.settings).send) return <SendOff L={L} slug={slug} />;
   const s = await getSend(ctx.workspace.id, id);
   if (!s) notFound();
   const sw = await loadSendWs(ctx.workspace.id);

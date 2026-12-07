@@ -3,6 +3,7 @@ import { consoleTitle } from "@/lib/console-title";
 import { audit, done, settingsCtx } from "@/lib/settings";
 import { t } from "@/lib/i18n";
 import { SERVICE_IDS, servicesOn, type ServiceId } from "@/lib/services-on";
+import { cancelScheduledOnOff, scheduledCount } from "@/lib/send-data";
 import IntegrationsPanel, { type Svc } from "./IntegrationsPanel";
 
 export const dynamic = "force-dynamic";
@@ -30,15 +31,18 @@ export default async function Integrations({ params }: { params: Promise<{ ws: s
     const settings = { ...(row.settings ?? {}), services: { ...cur, [id]: next } };
     must(await db().from("workspaces").update({ settings }).eq("id", c.workspace.id).select("id").single());
     await audit(c, "workspace.services_updated", "workspace", c.workspace.id, { service: id, on: next });
+    // 센드를 끄면 예약된 발송은 취소한다(보낸 기록과 고객의 받기 값은 그대로). 끄기 확인 창에 건수를 미리 보여 준다
+    if (id === "send" && !next) await cancelScheduledOnOff(c.workspace.id, { type: "operator", id: c.account.id });
     done(ws, "integrations");
     return true;
   }
 
   const T = (k: string, v?: Record<string, string | number>) => t(L, `settings.integ.${k}`, v);
+  const sendCancels = on.send ? await scheduledCount(ctx.workspace.id) : 0;
   const svcs: Svc[] = SERVICE_IDS.map((id) => ({
     id, on: on[id], name: T(`${id}.name`), addr: T(`${id}.addr`), desc: T(`${id}.desc`),
     where: Array.from({ length: COUNT[id].w }, (_, i) => T(`${id}.w${i + 1}`)),
-    leave: Array.from({ length: COUNT[id].l }, (_, i) => T(`${id}.l${i + 1}`)),
+    leave: [...Array.from({ length: COUNT[id].l }, (_, i) => T(`${id}.l${i + 1}`)), ...(id === "send" ? [T("send.cancel", { n: sendCancels })] : [])],
     keep: Array.from({ length: COUNT[id].k }, (_, i) => T(`${id}.k${i + 1}`)),
   }));
   const w = must(await db().from("workspaces").select("mail_reply_to").eq("id", ctx.workspace.id).single()) as { mail_reply_to: string | null };

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
+import { servicesOn } from "@/lib/services-on";
 import { listSends, listStats, type SendListItem } from "@/lib/send-data";
 import LkIcon from "@/app/link/LkIcon";
 import Icon from "@/components/console/Icon";
@@ -28,7 +29,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const ctx = await sendCtx(ws);
   await requirePermission(ctx, "send.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
-  if (ctx.workspace.send_enabled !== true) return <SendOff L={L} slug={slug} />;
+  if (!servicesOn(ctx.workspace.settings).send) return <SendOff L={L} slug={slug} />;
   const tab = (TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as (typeof TABS)[number]) : "all";
   const [rows, all] = await Promise.all([listSends(ctx.workspace.id, tab), listSends(ctx.workspace.id, "all")]);
   const stats = await listStats(ctx.workspace.id, all);

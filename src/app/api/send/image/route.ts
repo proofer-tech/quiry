@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { assertCan, currentUser, requireAccount } from "@/lib/console-auth";
 import { db } from "@/lib/db";
+import { servicesOn } from "@/lib/services-on";
 import { randomId } from "@/lib/link-data";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
   if (!ws || !(file instanceof File)) return NextResponse.json({ error: "input" }, { status: 400 });
   const ctx = await requireAccount(ws, undefined, { allowLocked: true });
   try { assertCan(ctx, "send.write"); } catch { return NextResponse.json({ error: "forbidden" }, { status: 403 }); }
-  if (ctx.workspace.locked_at || ctx.workspace.send_enabled !== true) return NextResponse.json({ error: "disabled" }, { status: 403 });
+  if (ctx.workspace.locked_at || !servicesOn(ctx.workspace.settings).send) return NextResponse.json({ error: "disabled" }, { status: 403 });
   const ext = TYPES[file.type];
   if (!ext) return NextResponse.json({ error: "type" }, { status: 415 });
   if (file.size > MAX) return NextResponse.json({ error: "size" }, { status: 413 });

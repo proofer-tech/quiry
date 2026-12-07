@@ -4,8 +4,11 @@
 -- 쓰기는 앱 서버(서비스 키)가 cmd_send_* 로만 한다. 이벤트: send.created, send.scheduled, send.canceled, send.sent, contact.send_pref_changed.
 -- 되돌리기: drop table public.send_clicks, public.send_recipients, public.sends; 고객 값 컬럼과 workspaces 컬럼은 남겨도 무해하다.
 
-alter table public.workspaces add column if not exists send_enabled boolean not null default false;  -- 연동: 센드 켜짐(기본 꺼짐)
-alter table public.workspaces add column if not exists link_enabled boolean not null default true;   -- 연동: 링크 켜짐(기본 켜짐)
+-- 연동(설정 > 연동)의 켜짐 값은 workspaces.settings.services 에 있다(앱이 쓴다). 센드는 기본 꺼짐이라 값이 없으면 꺼진 것이다
+create or replace function public.send_is_on(p_ws uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select (settings #>> '{services,send}')::boolean from workspaces where id = p_ws), false)
+$$;
 alter table public.workspaces add column if not exists send_sender jsonb not null default '{}'::jsonb; -- 보내는 사람 정보 {company, address, contact, from_name, reply_to}
 
 alter table public.contacts add column if not exists send_mail_off_at timestamptz;
@@ -157,7 +160,7 @@ begin
   if not found then raise exception 'send_not_found' using errcode = 'P0002'; end if;
   if v.status <> 'draft' then raise exception 'send_not_draft' using errcode = 'P0001'; end if;
   if jsonb_array_length(coalesce(p_items, '[]')) = 0 then raise exception 'send_no_recipients' using errcode = 'P0001'; end if;
-  if (select send_enabled from workspaces where id = p_ws) is not true then raise exception 'send_disabled' using errcode = 'P0001'; end if;
+  if not send_is_on(p_ws) then raise exception 'send_disabled' using errcode = 'P0001'; end if;
   delete from send_recipients where send_id = p_id;
   insert into send_recipients (id, send_id, workspace_id, contact_id, email, name)
   select i->>'id', p_id, p_ws, nullif(i->>'contact_id', '')::uuid, i->>'email', nullif(i->>'name', '')
@@ -203,7 +206,7 @@ declare n int;
 begin
   update sends set status = 'sending', started_at = coalesce(started_at, now())
   where id = p_id and status in ('scheduled', 'sending') and deleted_at is null and scheduled_at <= now()
-    and (select send_enabled from workspaces w where w.id = sends.workspace_id);
+    and send_is_on(sends.workspace_id);
   get diagnostics n = row_count;
   return n > 0;
 end $$;
@@ -363,18 +366,6 @@ returns void language sql security definer set search_path = public as $$
   update sends set test_sent_at = now() where id = p_id and workspace_id = p_ws and deleted_at is null;
 $$;
 
--- 연동에서 센드와 링크를 켜고 끈다. 끌 때 예약된 발송은 호출하는 쪽이 cmd_send_cancel_all 로 먼저 취소한다
-create or replace function public.cmd_send_set_enabled(p_ws uuid, p_actor jsonb, p_on boolean)
-returns void language plpgsql security definer set search_path = public as $$
-declare v boolean;
-begin
-  select send_enabled into v from workspaces where id = p_ws for update;
-  if not found then raise exception 'workspace_not_found' using errcode = 'P0002'; end if;
-  if v = p_on then return; end if;
-  update workspaces set send_enabled = p_on where id = p_ws;
-  perform emit_event(p_ws, 'integration.changed', 'workspace', p_ws, p_actor, jsonb_build_object('service', 'send', 'on', p_on, 'visibility', 'internal'));
-end $$;
-
 do $$
 declare f text;
 begin
@@ -383,7 +374,7 @@ begin
     'cmd_send_schedule(uuid, jsonb, uuid, timestamptz, jsonb, jsonb, jsonb)', 'cmd_send_cancel(uuid, jsonb, uuid, text)', 'cmd_send_cancel_all(uuid, jsonb)',
     'cmd_send_begin(uuid)', 'cmd_send_finish(uuid)', 'cmd_send_pref(uuid, jsonb, uuid, text, boolean, text)', 'cmd_send_unsub(text, boolean)',
     'cmd_send_contacts_ensure(uuid, jsonb, jsonb)', 'cmd_send_track(text, text, timestamptz, text)', 'cmd_send_reply(text, text)',
-    'cmd_send_claim(text)', 'cmd_send_mark(text, text, text, text)', 'cmd_send_test_sent(uuid, uuid)', 'cmd_send_set_enabled(uuid, jsonb, boolean)'] loop
+    'cmd_send_claim(text)', 'cmd_send_mark(text, text, text, text)', 'cmd_send_test_sent(uuid, uuid)'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
     execute format('grant execute on function public.%s to service_role', f);
   end loop;
