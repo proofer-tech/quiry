@@ -25,7 +25,7 @@ const KIND: Record<string, "delivered" | "opened" | "clicked" | "bounced" | "com
   "email.delivered": "delivered", "email.opened": "opened", "email.clicked": "clicked", "email.bounced": "bounced", "email.complained": "complained",
 };
 // 답장 본문에서 인용한 앞선 메일을 뺀다
-export const unquote = (text: string) => text.split(/\r?\n/).filter((l) => !l.startsWith(">")).join("\n").split(/\n(?:On .+ wrote:|-{2,}\s*Original Message|20\d\d.+작성:)/)[0].trim();
+export const unquote = (text: string) => text.split(/\r?\n/).filter((l) => !l.startsWith(">")).join("\n").split(/\n(?:On .+ wrote:|-{2,}\s*Original Message|20\d\d.+\uC791\uC131:)/)[0].trim();
 
 export async function POST(req: Request) {
   const body = await req.text();

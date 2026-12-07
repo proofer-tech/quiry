@@ -9,7 +9,7 @@ import "../../send.css";
 import { UndoButton } from "./UndoButton";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "quiry 센드", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: t("ko", "send.title.brand"), robots: { index: false, follow: false } };
 
 // 메일의 수신 거부 링크(시안 NewsUnsub): 로그인 없이 한 번 눌러 바로 끝난다. 고객의 "센드 메일 받기" 값을 끈다.
 // 문의 답변 알림 메일은 이 값과 상관없이 계속 간다. 메일 보안 검사가 링크를 미리 열어도 "다시 받을게요"로 되돌릴 수 있다.

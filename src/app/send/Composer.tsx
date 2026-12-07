@@ -16,7 +16,7 @@ type Props = {
   tags: { id: string; name: string }[]; T: Record<string, string>; locale: "ko" | "en";
 };
 const f = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
-const EMAIL = /[^\s@<>,;"']+@[^\s@<>,;"']+\.[^\s@<>,;"']+/;
+const EMAIL = /[^\s@<>,;\x22\x27]+@[^\s@<>,;\x22\x27]+\.[^\s@<>,;\x22\x27]+/;
 
 // 파일(CSV, 텍스트)과 붙여 넣은 글에서 주소를 뽑는다. 한 줄에 주소 하나, 같은 줄의 다른 칸은 이름으로 본다
 export function parseEmails(text: string): { email: string; name?: string }[] {

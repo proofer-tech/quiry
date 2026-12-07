@@ -10,7 +10,7 @@ export type Block =
 
 export const MAX_BLOCKS = 60;
 export const MAX_TEXT = 8000;
-const URL_RE = /^https?:\/\/[^\s<>"']+$/i;
+const URL_RE = /^https?:\/\/[^\s<>\x22\x27]+$/i;
 
 export const isHttpUrl = (u: unknown): u is string => typeof u === "string" && u.length <= 2000 && URL_RE.test(u);
 
@@ -31,7 +31,7 @@ export function cleanBlocks(input: unknown): Block[] {
   return out;
 }
 
-const URL_IN_TEXT = /https?:\/\/[^\s<>"']+/g;
+const URL_IN_TEXT = /https?:\/\/[^\s<>\x22\x27]+/g;
 const trimUrl = (u: string) => u.replace(/[.,)\]!?]+$/, "");
 // 본문에 들어 있는 모든 주소(버튼 주소와 글 속 주소). 링크가 켜져 있으면 이 주소들을 quiry 링크로 바꾼다
 export function linkUrls(blocks: Block[]): string[] {
@@ -43,9 +43,11 @@ export function linkUrls(blocks: Block[]): string[] {
   return [...set];
 }
 
-export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+export const esc = (s: string) => s.replace(/[&<>\x22\x27]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export const fillName = (s: string, name: string | null | undefined, fallback: string) => s.replace(/\{이름\}|\{name\}/g, (name ?? "").trim() || fallback);
+// 본문의 {이름}(\uC774\uB984) 자리표시자. 코드에는 한글 리터럴을 쓰지 않는다
+export const NAME_TOKEN = /\{(?:\uC774\uB984|name)\}/g;
+export const fillName = (s: string, name: string | null | undefined, fallback: string) => s.replace(NAME_TOKEN, (name ?? "").trim() || fallback);
 
 export type Sender = { company?: string; address?: string; contact?: string; from_name?: string; reply_to?: string };
 export type RenderInput = {

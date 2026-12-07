@@ -5,7 +5,7 @@ import { sendBaseUrl, shortUrl } from "./base-url";
 import { servicesOn } from "./services-on";
 import { hideBrandOf } from "./brand";
 import { t, type Locale } from "./i18n";
-import { cleanBlocks, linkUrls, preflight, renderMail, type Block, type Sender, type SendCheck } from "./send-blocks";
+import { cleanBlocks, fillName, linkUrls, preflight, renderMail, type Block, type Sender, type SendCheck } from "./send-blocks";
 
 // quiry 센드(send.quiry.me) 데이터와 발송. 콘솔 화면, 서버 액션, MCP 도구, 보내기 작업이 같은 함수를 쓴다.
 // 쓰기는 모두 cmd_send_* 로 한다(이벤트가 함께 남는다). 읽기는 workspace_id 로 묶는다.
@@ -365,7 +365,7 @@ export async function dispatchSend(id: string, deliver: Deliver = resendDeliver,
   await rpc("cmd_send_finish", { p_id: id });
   return "done";
 }
-const fillSubject = (s: string, name: string | null, L: Locale) => s.replace(/\{이름\}|\{name\}/g, (name ?? "").trim() || nameFallback(L));
+const fillSubject = (s: string, name: string | null, L: Locale) => fillName(s, name, nameFallback(L));
 
 // ---- 결과 ----
 export type Report = {
