@@ -1,4 +1,4 @@
-import { linkBaseUrl } from "@/lib/base-url";
+import { linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
 
 // quiry 서비스 목록의 단일 출처. 두 콘솔 레일 바로가기, 첫 안내(RailIntro) kind, /api/account/intros 허용 kind 가 모두 여기서 나온다.
 // 서비스 추가 절차:
@@ -7,7 +7,7 @@ import { linkBaseUrl } from "@/lib/base-url";
 //  3) 시안 보드 두 장(콘솔별 첫 안내)을 추가한다. 시안은 design/README.md 규칙을 따른다.
 // 이미 저장된 kind 값(seen_intros)은 바꾸지 않는다. 이름을 바꾸면 안내가 다시 뜬다.
 
-export type ConsoleId = "console" | "form";
+export type ConsoleId = "console" | "form" | "link";
 type Slug = (slug: string) => string;
 
 export type Service = {
@@ -37,6 +37,11 @@ export const SERVICES = [
   { id: "link", intro: "link_shortcut", icon: "chain", color: "var(--q-link)", href: { console: (s) => `${linkBaseUrl()}/${s}/links`, form: (s) => `${linkBaseUrl()}/${s}/links` },
     cls: "q-rail-item q-rail-doc q-rail-link", tip: "link.rail.tip", aria: "link.rail.go",
     introTitle: { console: "intro.link.inbox.title", form: "intro.link.form.title" }, introBody: { console: "intro.link.inbox.body", form: "intro.link.form.body" }, go: "intro.link.go", since: "2026-12-06" },
+  // 센드(send.quiry.me): 연동에서 센드를 켠 워크스페이스에만 바로가기가 보인다. 첫 안내는 없다(안내 문구가 시안에 없다)
+  { id: "send", intro: "send_shortcut", icon: "send", color: "var(--q-send)", href: { console: (s) => `${sendBaseUrl()}/${s}`, form: (s) => `${sendBaseUrl()}/${s}`, link: (s) => `${sendBaseUrl()}/${s}` },
+    can: (can) => can("send.read"),
+    cls: "q-rail-item q-rail-doc q-rail-send", tip: "send.rail.tip", aria: "send.rail.go",
+    introTitle: {}, introBody: {}, go: "send.rail.go", since: "2026-12-07" },
 ] as const satisfies readonly Service[];
 
 export type IntroKind = (typeof SERVICES)[number]["intro"];

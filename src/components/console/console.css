@@ -42,6 +42,9 @@
 .q-rail-link { color: var(--q-link); }
 .q-rail-link:hover { background: var(--q-link-soft); color: var(--q-link-hover); }
 @media (max-width: 767px) { .q-rail .q-rail-link { display: none; } }
+.q-rail-send { color: var(--q-send); }
+.q-rail-send:hover { background: var(--q-send-soft); color: var(--q-send-hover); }
+@media (max-width: 767px) { .q-rail .q-rail-send { display: none; } }
 .q-me { position: relative; margin-top: 6px; }
 .q-me summary { display: grid; place-items: center; width: 40px; height: 40px; list-style: none; cursor: pointer; border-radius: 50%; }
 .q-me summary::-webkit-details-marker { display: none; }

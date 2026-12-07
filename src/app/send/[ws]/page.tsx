@@ -1,0 +1,80 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { currentUser, requirePermission } from "@/lib/console-auth";
+import { t } from "@/lib/i18n";
+import { listSends, listStats, type SendListItem } from "@/lib/send-data";
+import LkIcon from "@/app/link/LkIcon";
+import Icon from "@/components/console/Icon";
+import { createSendAction, deleteSendAction } from "../actions";
+import { sendCtx } from "../title";
+import { SendOff } from "../SendOff";
+import { whenLabel } from "../fmt";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ ws: string }> }): Promise<Metadata> {
+  if (!(await currentUser())) return {};
+  return { title: t((await sendCtx((await params).ws)).locale, "send.console.list.docTitle") };
+}
+
+const TABS = ["all", "scheduled", "sent", "draft"] as const;
+
+// 발송 목록(시안 NewsList). 메일 발송만 있다(문자는 2단계)
+export default async function Page({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ tab?: string }> }) {
+  const { ws } = await params;
+  const sp = await searchParams;
+  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}`)}`);
+  const ctx = await sendCtx(ws);
+  await requirePermission(ctx, "send.read");
+  const L = ctx.locale, slug = ctx.workspace.slug;
+  if (ctx.workspace.send_enabled !== true) return <SendOff L={L} slug={slug} />;
+  const tab = (TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as (typeof TABS)[number]) : "all";
+  const [rows, all] = await Promise.all([listSends(ctx.workspace.id, tab), listSends(ctx.workspace.id, "all")]);
+  const stats = await listStats(ctx.workspace.id, all);
+  const write = ctx.can("send.write") && !ctx.workspace.locked_at;
+  const pct = (n: number, d: number) => (d > 0 ? `${Math.round((n / d) * 100)}%` : "-");
+  const statusChip = (s: SendListItem) => s.status === "scheduled" || s.status === "sending" ? <span className="sd-chip brand">{t(L, s.status === "sending" ? "send.status.sending" : "send.status.scheduled")}</span>
+    : s.status === "sent" ? <span className="sd-chip ok">{t(L, "send.status.sent")}</span> : <span className="sd-chip">{t(L, "send.status.draft")}</span>;
+  return (
+    <div className="sd-shell">
+      <header className="sd-top"><span className="sd-prod"><Icon name="send" /><span>{t(L, "send.console.product")}</span></span><span className="sd-vsep" /><span className="sd-muted">{ctx.workspace.name}</span></header>
+      <main className="sd-content"><div className="sd-wrap">
+        <header className="sd-head">
+          <div><h1>{t(L, "send.console.list.title")}</h1><p className="sd-sub">{t(L, "send.console.list.sub")}</p></div>
+          {write && <form action={createSendAction.bind(null, slug)}><button type="submit" className="sd-btn"><LkIcon name="plus" />{t(L, "send.console.list.new")}</button></form>}
+        </header>
+        <div className="sd-stats">
+          <div className="sd-stat"><b>{stats.open === null ? "-" : `${stats.open}%`}</b><span>{t(L, "send.console.list.statOpen")}</span><small>{t(L, "send.console.list.statOpenSub")}</small></div>
+          <div className="sd-stat"><b>{stats.click === null ? "-" : `${stats.click}%`}</b><span>{t(L, "send.console.list.statClick")}</span><small>{t(L, "send.console.list.statClickSub")}</small></div>
+          <div className="sd-stat"><b>{stats.month.toLocaleString()}</b><span>{t(L, "send.console.list.statMonth")}</span></div>
+        </div>
+        <nav className="sd-tabs" aria-label={t(L, "send.console.list.tabs")}>
+          {TABS.map((k) => <Link key={k} href={k === "all" ? `/${slug}` : `/${slug}?tab=${k}`} aria-current={tab === k ? "page" : undefined}>{t(L, `send.console.list.tab.${k}`)}</Link>)}
+        </nav>
+        <div className="sd-list" role="table" aria-label={t(L, "send.console.list.table")}>
+          <div className="sd-row hd" role="row">
+            <span role="columnheader">{t(L, "send.console.list.col.send")}</span><span role="columnheader">{t(L, "send.console.list.col.recipients")}</span>
+            <span role="columnheader">{t(L, "send.console.list.col.open")}</span><span role="columnheader">{t(L, "send.console.list.col.click")}</span><span role="columnheader">{t(L, "send.console.list.col.reply")}</span><span role="columnheader" />
+          </div>
+          {rows.map((s) => (
+            <div key={s.id} className="sd-row" role="row">
+              <div className="sd-ttl" role="cell">
+                <span className="l1"><Link className="sd-name sd-stretch" href={`/${slug}/s/${s.id}`}>{s.subject || t(L, "send.common.noSubject")}</Link>{statusChip(s)}</span>
+                <span className="l2 sd-muted">{whenLabel(s, L)}</span>
+              </div>
+              <span className="n" role="cell">{s.recipient_count ? s.recipient_count.toLocaleString() : "-"}</span>
+              <span className="n" role="cell">{s.status === "sent" ? pct(s.opened, s.sent) : "-"}</span>
+              <span className="n" role="cell">{s.status === "sent" ? pct(s.clicked, s.sent) : "-"}</span>
+              <span className="n" role="cell">{s.status === "sent" ? s.replied : "-"}</span>
+              <span className="sd-acts" role="cell">
+                {write && s.status === "draft" && <form action={deleteSendAction.bind(null, slug, s.id)}><button type="submit" className="sd-ib" aria-label={t(L, "send.common.delete")} title={t(L, "send.common.delete")}><LkIcon name="trash" /></button></form>}
+              </span>
+            </div>
+          ))}
+          {!rows.length && <div className="sd-empty">{t(L, "send.console.list.empty")}</div>}
+        </div>
+      </div></main>
+    </div>
+  );
+}

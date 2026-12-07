@@ -16,7 +16,7 @@ export default function RailShortcuts({ on, L, slug, can, services }: { on: Cons
     <>
       {list.map((s) => {
         const href = s.href[on]?.(slug);
-        if (!href) return null;
+        if (!href || (!s.introTitle[on] && s.can && !s.can(can))) return null;
         const a = <a className={s.cls} href={href} title={t(L, s.tip)} aria-label={t(L, s.aria)}><Icon name={s.icon} /></a>;
         const title = s.introTitle[on], body = s.introBody[on];
         if (!title || !body || (s.can && !s.can(can))) return <Fragment key={s.id}>{a}</Fragment>;

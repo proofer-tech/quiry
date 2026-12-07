@@ -1,0 +1,459 @@
+import "server-only";
+import { db, must, rpc } from "./db";
+import { randomId, createLink } from "./link-data";
+import { sendBaseUrl, shortUrl } from "./base-url";
+import { hideBrandOf } from "./brand";
+import { t, type Locale } from "./i18n";
+import { cleanBlocks, linkUrls, preflight, renderMail, type Block, type Sender, type SendCheck } from "./send-blocks";
+
+// quiry 센드(send.quiry.me) 데이터와 발송. 콘솔 화면, 서버 액션, MCP 도구, 보내기 작업이 같은 함수를 쓴다.
+// 쓰기는 모두 cmd_send_* 로 한다(이벤트가 함께 남는다). 읽기는 workspace_id 로 묶는다.
+// 받는 사람은 보낼 때마다 고른다(구독자 목록은 없다). 받기를 끈 고객과 반송된 주소는 고를 때와 보내기 직전에 두 번 뺀다.
+
+export type SendActor = { type: "operator"; id: string } | { type: "token"; id: string; via?: string } | { type: "system" };
+export type Audience = { mode?: "contacts" | "file" | "manual"; tag_ids?: string[]; has_email?: boolean; emails?: { email: string; name?: string }[] };
+export type SendRow = {
+  id: string; workspace_id: string; kind: "mail"; status: "draft" | "scheduled" | "sending" | "sent" | "canceled";
+  subject: string; preheader: string; blocks: Block[]; audience: Audience; links: Record<string, { hash: string; link_id: string }>;
+  scheduled_at: string | null; started_at: string | null; sent_at: string | null; recipient_count: number; excluded: { off?: number; bounced?: number };
+  test_sent_at: string | null; created_by: string | null; created_at: string; updated_at: string;
+};
+const COLS = "id,workspace_id,kind,status,subject,preheader,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at";
+
+export class SendError extends Error {
+  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender", public checks: SendCheck[] = []) { super(`send_${code}`); }
+}
+const actorJson = (a: SendActor) => a;
+
+// ---- 워크스페이스 바탕(연동 값, 보내는 사람 정보) ----
+export type SendWs = { id: string; slug: string; name: string; plan: string; hide_brand: boolean; send_enabled: boolean; link_enabled: boolean; sender: Sender; accent: string | null; locked: boolean };
+export async function loadSendWs(wsId: string): Promise<SendWs> {
+  const w = must(await db().from("workspaces").select("id,slug,name,plan,hide_brand,send_enabled,link_enabled,send_sender,theme,locked_at").eq("id", wsId).single()) as
+    { id: string; slug: string; name: string; plan: string; hide_brand: boolean | null; send_enabled: boolean | null; link_enabled: boolean | null; send_sender: Sender | null; theme: { primary?: string } | null; locked_at: string | null };
+  return { id: w.id, slug: w.slug, name: w.name, plan: w.plan, hide_brand: hideBrandOf({ plan: w.plan, hide_brand: w.hide_brand }), send_enabled: w.send_enabled === true, link_enabled: w.link_enabled !== false, sender: w.send_sender ?? {}, accent: null, locked: !!w.locked_at };
+}
+export async function sendEnabled(wsId: string): Promise<boolean> {
+  const w = must(await db().from("workspaces").select("send_enabled").eq("id", wsId).maybeSingle()) as { send_enabled: boolean | null } | null;
+  return w?.send_enabled === true;
+}
+const clip = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+export async function saveSender(wsId: string, input: Sender): Promise<Sender> {
+  const s: Sender = { company: clip(input.company, 100), address: clip(input.address, 200), contact: clip(input.contact, 100), from_name: clip(input.from_name, 60), reply_to: clip(input.reply_to, 120) };
+  if (s.reply_to && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(s.reply_to)) s.reply_to = "";
+  must(await db().from("workspaces").update({ send_sender: s }).eq("id", wsId).select("id"));
+  return s;
+}
+
+// ---- 연동: 센드 켜고 끄기 ----
+export async function scheduledCount(wsId: string): Promise<number> {
+  const r = await db().from("sends").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "scheduled").is("deleted_at", null);
+  return r.count ?? 0;
+}
+// 끄면 예약된 발송을 먼저 취소하고(건수를 돌려준다) 값을 바꾼다. 보낸 기록과 고객의 받기 값은 지우지 않는다
+export async function setSendEnabled(wsId: string, actor: SendActor, on: boolean): Promise<{ canceled: number }> {
+  let canceled = 0;
+  if (!on) canceled = await rpc<number>("cmd_send_cancel_all", { p_ws: wsId, p_actor: actorJson(actor) });
+  await rpc("cmd_send_set_enabled", { p_ws: wsId, p_actor: actorJson(actor), p_on: on });
+  return { canceled };
+}
+
+// ---- 고객의 메일 받기 값 ----
+export async function setMailPref(wsId: string, actor: SendActor, contactId: string, off: boolean, via: "console" | "api" | "inbox" | "widget" | "link" = "console"): Promise<boolean> {
+  return rpc<boolean>("cmd_send_pref", { p_ws: wsId, p_actor: actorJson(actor), p_contact: contactId, p_channel: "mail", p_off: off, p_via: via });
+}
+
+// ---- 목록, 만들기, 고치기 ----
+export type SendListItem = SendRow & { opened: number; clicked: number; replied: number; sent: number };
+export async function listSends(wsId: string, filter: "all" | "scheduled" | "sent" | "draft" = "all"): Promise<SendListItem[]> {
+  let q = db().from("sends").select(COLS).eq("workspace_id", wsId).is("deleted_at", null).order("created_at", { ascending: false }).limit(200);
+  if (filter === "scheduled") q = q.in("status", ["scheduled", "sending"]);
+  else if (filter === "sent") q = q.eq("status", "sent");
+  else if (filter === "draft") q = q.eq("status", "draft");
+  const rows = must(await q) as SendRow[];
+  const done = rows.filter((r) => r.status === "sent" || r.status === "sending");
+  const stat = new Map<string, { opened: number; clicked: number; replied: number; sent: number }>();
+  await Promise.all(done.map(async (r) => { stat.set(r.id, await counts(r.id)); }));
+  return rows.map((r) => ({ ...r, ...(stat.get(r.id) ?? { opened: 0, clicked: 0, replied: 0, sent: 0 }) }));
+}
+async function counts(sendId: string) {
+  const base = () => db().from("send_recipients").select("id", { count: "exact", head: true }).eq("send_id", sendId);
+  const [sent, opened, clicked, replied] = await Promise.all([
+    base().eq("status", "sent"), base().not("opened_at", "is", null), base().not("clicked_at", "is", null), base().not("replied_at", "is", null),
+  ]);
+  return { sent: sent.count ?? 0, opened: opened.count ?? 0, clicked: clicked.count ?? 0, replied: replied.count ?? 0 };
+}
+export async function getSend(wsId: string, id: string): Promise<SendRow | null> {
+  const r = await db().from("sends").select(COLS).eq("id", id).eq("workspace_id", wsId).is("deleted_at", null).maybeSingle();
+  if (r.error?.code === "22P02") return null; // uuid 모양이 아닌 값
+  return (must(r) as SendRow | null) ?? null;
+}
+export async function createSend(wsId: string, actor: SendActor, input: { subject?: string; blocks?: unknown; from?: string } = {}): Promise<SendRow> {
+  const id = await rpc<string>("cmd_send_create", { p_ws: wsId, p_actor: actorJson(actor), p_subject: clip(input.subject, 200), p_blocks: cleanBlocks(input.blocks), p_from: input.from ?? null });
+  return (await getSend(wsId, id))!;
+}
+export function cleanAudience(a: unknown): Audience {
+  const o = (a && typeof a === "object" ? a : {}) as Audience;
+  const mode = o.mode === "file" || o.mode === "manual" ? o.mode : "contacts";
+  const out: Audience = { mode };
+  if (mode === "contacts") {
+    out.tag_ids = (Array.isArray(o.tag_ids) ? o.tag_ids : []).filter((x) => typeof x === "string" && /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
+    out.has_email = o.has_email !== false;
+  } else {
+    const seen = new Set<string>();
+    out.emails = [];
+    for (const e of Array.isArray(o.emails) ? o.emails : []) {
+      const email = clip(e?.email, 254).toLowerCase();
+      if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(email) || seen.has(email)) continue;
+      seen.add(email);
+      out.emails.push({ email, name: clip(e?.name, 100) });
+      if (out.emails.length >= 5000) break;
+    }
+  }
+  return out;
+}
+export async function updateSend(wsId: string, id: string, patch: { subject?: string; preheader?: string; blocks?: unknown; audience?: unknown }): Promise<SendRow> {
+  const p: Record<string, unknown> = {};
+  if (patch.subject !== undefined) p.subject = clip(patch.subject, 200);
+  if (patch.preheader !== undefined) p.preheader = clip(patch.preheader, 200);
+  if (patch.blocks !== undefined) p.blocks = cleanBlocks(patch.blocks);
+  if (patch.audience !== undefined) p.audience = cleanAudience(patch.audience);
+  const r = await db().rpc("cmd_send_update", { p_ws: wsId, p_id: id, p_patch: p });
+  if (r.error) throw mapRpc(r.error);
+  return (await getSend(wsId, id))!;
+}
+export async function deleteSend(wsId: string, id: string) {
+  const r = await db().rpc("cmd_send_delete", { p_ws: wsId, p_id: id });
+  if (r.error) throw mapRpc(r.error);
+}
+function mapRpc(e: { code?: string; message: string }) {
+  if (e.code === "P0002") return new SendError("not_found");
+  if (/send_not_draft/.test(e.message)) return new SendError("not_draft");
+  if (/send_not_scheduled/.test(e.message)) return new SendError("not_scheduled");
+  if (/send_disabled/.test(e.message)) return new SendError("disabled");
+  if (/send_no_recipients/.test(e.message)) return new SendError("no_recipients");
+  return Object.assign(new Error(e.message), { code: e.code });
+}
+
+// ---- 받는 사람 고르기 ----
+export type Picked = { contact_id: string | null; email: string; name: string | null };
+export type Resolved = { items: Picked[]; matched: number; off: number; bounced: number };
+const chunks = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, (i + 1) * n));
+type CRow = { id: string; name: string | null; send_mail_off_at: string | null };
+type IRow = { contact_id: string; value: string; verified_at: string | null; bounced_at: string | null };
+
+// 고객 묶음을 받는 사람으로 가린다: 메일 받기를 끈 고객(off)과 쓸 수 있는 주소가 없는 고객(bounced)을 센다
+function classify(contacts: CRow[], idents: IRow[], needEmail: boolean): Resolved {
+  const by = new Map<string, IRow[]>();
+  for (const i of idents) by.set(i.contact_id, [...(by.get(i.contact_id) ?? []), i]);
+  const out: Resolved = { items: [], matched: 0, off: 0, bounced: 0 };
+  const seen = new Set<string>();
+  for (const c of contacts) {
+    const ids = (by.get(c.id) ?? []).sort((a, b) => Number(!!b.verified_at) - Number(!!a.verified_at));
+    if (!ids.length && needEmail) continue;
+    if (!ids.length) continue; // 메일을 보내려면 주소가 있어야 한다
+    out.matched++;
+    if (c.send_mail_off_at) { out.off++; continue; }
+    const ok = ids.find((i) => !i.bounced_at);
+    if (!ok) { out.bounced++; continue; }
+    const key = ok.value.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.items.push({ contact_id: c.id, email: ok.value, name: c.name });
+  }
+  return out;
+}
+async function loadContacts(wsId: string, ids: string[]) {
+  const contacts: CRow[] = [], idents: IRow[] = [];
+  for (const part of chunks(ids, 200)) {
+    const [c, i] = await Promise.all([
+      db().from("contacts").select("id,name,send_mail_off_at").eq("workspace_id", wsId).is("merged_into", null).in("id", part),
+      db().from("contact_identities").select("contact_id,value,verified_at,bounced_at").eq("workspace_id", wsId).eq("kind", "email").in("contact_id", part),
+    ]);
+    contacts.push(...(must(c) as CRow[]));
+    idents.push(...(must(i) as IRow[]));
+  }
+  return { contacts, idents };
+}
+const LIMIT = 20000;
+
+// 고르기 미리보기와 보내기 확정이 같이 쓴다. 파일과 직접 입력의 새 주소는 contact_id 없이 돌려주고, 보내기를 확정할 때 고객으로 만든다
+export async function resolveAudience(wsId: string, aud: Audience): Promise<Resolved> {
+  const a = cleanAudience(aud);
+  if (a.mode === "contacts") {
+    let ids: string[] = [];
+    if (a.tag_ids?.length) {
+      const set = new Set<string>();
+      const r = must(await db().from("contact_tag_links").select("contact_id").eq("workspace_id", wsId).in("tag_id", a.tag_ids).limit(LIMIT)) as { contact_id: string }[];
+      for (const x of r) set.add(x.contact_id);
+      ids = [...set];
+    } else {
+      for (let from = 0; ids.length < LIMIT; from += 1000) {
+        const r = must(await db().from("contacts").select("id").eq("workspace_id", wsId).is("merged_into", null).order("id").range(from, from + 999)) as { id: string }[];
+        ids.push(...r.map((x) => x.id));
+        if (r.length < 1000) break;
+      }
+    }
+    const { contacts, idents } = await loadContacts(wsId, ids);
+    return classify(contacts, idents, a.has_email !== false);
+  }
+  const emails = a.emails ?? [];
+  const found = new Map<string, string>(); // 소문자 주소 -> 고객
+  for (const part of chunks(emails.map((e) => e.email), 200)) {
+    const r = must(await db().from("contact_identities").select("contact_id,value,verified_at").eq("workspace_id", wsId).eq("kind", "email").in("value", part)) as { contact_id: string; value: string; verified_at: string | null }[];
+    for (const x of r.sort((p, q) => Number(!!p.verified_at) - Number(!!q.verified_at))) found.set(x.value.toLowerCase(), x.contact_id);
+  }
+  const { contacts, idents } = await loadContacts(wsId, [...new Set(found.values())]);
+  const known = new Map(contacts.map((c) => [c.id, c]));
+  const out: Resolved = { items: [], matched: emails.length, off: 0, bounced: 0 };
+  const seenContact = new Set<string>();
+  for (const e of emails) {
+    const cid = found.get(e.email);
+    if (!cid) { out.items.push({ contact_id: null, email: e.email, name: e.name || null }); continue; }
+    const c = known.get(cid);
+    if (!c) { out.items.push({ contact_id: null, email: e.email, name: e.name || null }); continue; }
+    if (c.send_mail_off_at) { out.off++; continue; }
+    const row = idents.find((i) => i.contact_id === cid && i.value.toLowerCase() === e.email);
+    if (row?.bounced_at) { out.bounced++; continue; }
+    if (seenContact.has(cid)) continue;
+    seenContact.add(cid);
+    out.items.push({ contact_id: cid, email: e.email, name: c.name ?? (e.name || null) });
+  }
+  return out;
+}
+
+export type TagOpt = { id: string; name: string; color: string };
+export async function listTags(wsId: string): Promise<TagOpt[]> {
+  return must(await db().from("contact_tags").select("id,name,color").eq("workspace_id", wsId).order("name")) as TagOpt[];
+}
+
+// ---- 메일 만들기 ----
+const nameFallback = (L: Locale) => t(L, "send.mail.nameFallback");
+function renderFor(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "blocks">, who: { name: string | null; unsubUrl: string }, linkMap: Record<string, string> | undefined, L: Locale) {
+  return renderMail({
+    subject: s.subject, preheader: s.preheader, blocks: s.blocks, name: who.name, nameFallback: nameFallback(L),
+    sender: ws.sender, brandName: ws.sender.from_name || ws.name, unsubUrl: who.unsubUrl, linkMap,
+    replyNote: t(L, "send.mail.replyNote"), unsubLabel: t(L, "send.mail.unsub"), sentByLabel: ws.hide_brand ? null : t(L, "send.mail.sentBy"),
+  });
+}
+export function previewMail(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "blocks" | "links">, name: string | null, L: Locale) {
+  const map = Object.fromEntries(Object.entries(s.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
+  return renderFor(ws, s, { name, unsubUrl: `${sendBaseUrl()}/u/preview` }, map, L);
+}
+const FROM_ADDR = () => (process.env.SEND_MAIL_FROM ?? process.env.MAIL_FROM ?? "quiry <noreply@no-reply.proofer.tech>").replace(/^.*<(.+)>$/, "$1");
+const fromHeader = (ws: SendWs) => `${(ws.sender.from_name || ws.name).replace(/[<>"\r\n]/g, "")} <${FROM_ADDR()}>`;
+// 답장 주소: 받는 사람마다 다르게 만들어 답장이 어느 발송, 어느 사람에게서 온 것인지 안다(SEND_REPLY_DOMAIN 이 있을 때). 없으면 워크스페이스 답장 주소
+const replyTo = (ws: SendWs, token: string | null) => (token && process.env.SEND_REPLY_DOMAIN ? `r+${token}@${process.env.SEND_REPLY_DOMAIN}` : ws.sender.reply_to || undefined);
+
+type Out = { to: string; from: string; subject: string; html: string; text: string; replyTo?: string; unsubUrl: string };
+export type Deliver = (m: Out) => Promise<{ id: string }>;
+export const resendDeliver: Deliver = async (m) => {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) throw new Error("no_api_key");
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: m.from, to: [m.to], reply_to: m.replyTo, subject: m.subject, html: m.html, text: m.text,
+      headers: { "List-Unsubscribe": `<${m.unsubUrl.replace("/u/", "/api/send/unsub/")}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }, // 메일 앱의 수신 거부 버튼(RFC 8058)은 이 주소로 POST 한다
+    }),
+  });
+  if (!res.ok) throw new Error(`resend_${res.status}: ${(await res.text()).slice(0, 160)}`);
+  return (await res.json()) as { id: string };
+};
+
+// 테스트 발송: 받은 사람 기록 없이 한 주소로 보낸다. 수신 거부 링크는 눌러도 아무것도 바뀌지 않는 미리보기 주소다
+export async function sendTest(wsId: string, id: string, to: string[], L: Locale, deliver: Deliver = resendDeliver): Promise<number> {
+  const s = await getSend(wsId, id);
+  if (!s) throw new SendError("not_found");
+  const ws = await loadSendWs(wsId);
+  if (!ws.send_enabled) throw new SendError("disabled");
+  const list = [...new Set(to.map((x) => x.trim().toLowerCase()).filter((x) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(x)))].slice(0, 5);
+  for (const addr of list) {
+    const { html, text } = previewMail(ws, s, t(L, "send.mail.testName"), L);
+    await deliver({ to: addr, from: fromHeader(ws), subject: `${t(L, "send.mail.testPrefix")} ${s.subject || t(L, "send.common.noSubject")}`, html, text, replyTo: replyTo(ws, null), unsubUrl: `${sendBaseUrl()}/u/preview` });
+  }
+  if (list.length) await rpc("cmd_send_test_sent", { p_ws: wsId, p_id: id });
+  return list.length;
+}
+
+// ---- 보내기 확정 ----
+export function checksOf(s: Pick<SendRow, "subject" | "blocks">, ws: SendWs): SendCheck[] {
+  return preflight(s.subject, s.blocks, ws.sender);
+}
+type Enqueue = (sendId: string, delaySec: number) => Promise<void>;
+export const enqueueDispatch: Enqueue = async (sendId, delaySec) => {
+  await rpc("q_send", { p_queue: "jobs", p_msg: { kind: "send.dispatch", send_id: sendId }, p_delay: Math.max(0, Math.ceil(delaySec)) });
+};
+
+// at 이 null 이면 지금 보낸다. 받는 사람을 다시 가려 고객으로 남기고, 링크가 켜져 있으면 본문 주소를 quiry 링크로 바꾼다
+export async function confirmSend(wsId: string, actor: SendActor, id: string, at: Date | null, enqueue: Enqueue = enqueueDispatch): Promise<{ recipient_count: number; scheduled_at: string; excluded: { off: number; bounced: number } }> {
+  const s = await getSend(wsId, id);
+  if (!s) throw new SendError("not_found");
+  if (s.status !== "draft") throw new SendError("not_draft");
+  const ws = await loadSendWs(wsId);
+  if (!ws.send_enabled) throw new SendError("disabled");
+  const miss = checksOf(s, ws);
+  if (miss.length) throw new SendError("check", miss);
+  if (at && at.getTime() < Date.now() - 60_000) throw new SendError("past");
+  const r = await resolveAudience(wsId, s.audience);
+  if (!r.items.length) throw new SendError("no_recipients");
+  const fresh = r.items.filter((i) => !i.contact_id);
+  if (fresh.length) {
+    const ens = await rpc<{ email: string; contact_id: string }[]>("cmd_send_contacts_ensure", { p_ws: wsId, p_actor: actorJson(actor), p_items: fresh.map((i) => ({ email: i.email, name: i.name })) });
+    const m = new Map(ens.map((e) => [e.email.toLowerCase(), e.contact_id]));
+    for (const i of fresh) i.contact_id = m.get(i.email.toLowerCase()) ?? null;
+  }
+  const links: Record<string, { hash: string; link_id: string }> = {};
+  if (ws.link_enabled) {
+    for (const url of linkUrls(s.blocks)) {
+      const l = await createLink(wsId, actor.type === "system" ? { type: "system" } : actor, { name: `${t("ko", "send.link.namePrefix")} ${s.subject}`.slice(0, 200), target_url: url, params: [["utm_source", "quiry-send"], ["utm_medium", "email"], ["utm_campaign", s.id.slice(0, 8)]] });
+      links[url] = { hash: l.hash, link_id: l.id };
+    }
+  }
+  const items = r.items.map((i) => ({ id: randomId(20), contact_id: i.contact_id, email: i.email, name: i.name }));
+  const res = await rpc<{ recipient_count: number; scheduled_at: string }>("cmd_send_schedule", {
+    p_ws: wsId, p_actor: actorJson(actor), p_id: id, p_at: at ? at.toISOString() : null, p_items: items, p_excluded: { off: r.off, bounced: r.bounced }, p_links: links,
+  });
+  await enqueue(id, at ? (at.getTime() - Date.now()) / 1000 : 0);
+  return { ...res, excluded: { off: r.off, bounced: r.bounced } };
+}
+export async function cancelSend(wsId: string, actor: SendActor, id: string) {
+  const r = await db().rpc("cmd_send_cancel", { p_ws: wsId, p_actor: actorJson(actor), p_id: id, p_reason: "operator" });
+  if (r.error) throw mapRpc(r.error);
+}
+
+// ---- 보내기 작업(큐 job send.dispatch) ----
+const BUDGET_MS = 40_000;
+type RecRow = { id: string; contact_id: string | null; email: string; name: string | null };
+export async function dispatchSend(id: string, deliver: Deliver = resendDeliver, enqueue: Enqueue = enqueueDispatch, now: () => number = Date.now): Promise<"idle" | "waiting" | "more" | "done"> {
+  const started = now();
+  const begun = await rpc<boolean>("cmd_send_begin", { p_id: id });
+  const sr = must(await db().from("sends").select(COLS).eq("id", id).maybeSingle()) as SendRow | null;
+  if (!sr) return "idle";
+  if (!begun) {
+    // 예약 시각 전이면 남은 만큼 뒤로 다시 부른다(센드를 끈 워크스페이스는 부르지 않는다)
+    if (sr.status === "scheduled" && sr.scheduled_at && (await sendEnabled(sr.workspace_id))) {
+      const wait = (Date.parse(sr.scheduled_at) - now()) / 1000;
+      if (wait > 0) { await enqueue(id, wait); return "waiting"; }
+    }
+    return "idle";
+  }
+  const ws = await loadSendWs(sr.workspace_id);
+  const L: Locale = "ko";
+  const map = Object.fromEntries(Object.entries(sr.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
+  while (now() - started < BUDGET_MS) {
+    const rows = must(await db().from("send_recipients").select("id,contact_id,email,name").eq("send_id", id).eq("status", "queued").order("id").limit(10)) as RecRow[];
+    if (!rows.length) break;
+    // 보내기 직전에 한 번 더: 그 사이 수신 거부했거나 반송된 사람은 보내지 않는다
+    const cids = rows.map((r) => r.contact_id).filter((x): x is string => !!x);
+    const cur = cids.length ? await loadContacts(sr.workspace_id, cids) : { contacts: [], idents: [] };
+    await Promise.all(rows.map(async (r) => {
+      if (!(await rpc<boolean>("cmd_send_claim", { p_recipient: r.id }))) return;
+      const c = cur.contacts.find((x) => x.id === r.contact_id);
+      const ident = cur.idents.find((x) => x.contact_id === r.contact_id && x.value.toLowerCase() === r.email.toLowerCase());
+      if (c?.send_mail_off_at || ident?.bounced_at) { await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "skipped", p_provider: null, p_error: c?.send_mail_off_at ? "off" : "bounced" }); return; }
+      try {
+        const unsubUrl = `${sendBaseUrl()}/u/${r.id}`;
+        const { html, text } = renderFor(ws, sr, { name: c?.name ?? r.name, unsubUrl }, map, L);
+        const out = await deliver({ to: r.email, from: fromHeader(ws), subject: fillSubject(sr.subject, c?.name ?? r.name, L), html, text, replyTo: replyTo(ws, r.id), unsubUrl });
+        await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "sent", p_provider: out.id, p_error: null });
+      } catch (e) {
+        await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "failed", p_provider: null, p_error: (e as Error).message });
+      }
+    }));
+  }
+  const left = await db().from("send_recipients").select("id", { count: "exact", head: true }).eq("send_id", id).in("status", ["queued"]);
+  if ((left.count ?? 0) > 0) { await enqueue(id, 1); return "more"; }
+  await rpc("cmd_send_finish", { p_id: id });
+  return "done";
+}
+const fillSubject = (s: string, name: string | null, L: Locale) => s.replace(/\{이름\}|\{name\}/g, (name ?? "").trim() || nameFallback(L));
+
+// ---- 결과 ----
+export type Report = {
+  send: SendRow; sent: number; bounced: number; opened: number; clicked: number; replied: number; unsub: number; failed: number;
+  hours: number[]; // 보낸 뒤 48시간 시간별 열람
+  links: { url: string; short: string | null; recipients: number }[];
+  replies: { recipient_id: string; name: string | null; email: string; conversation_id: string | null; preview: string }[];
+};
+export async function reportOf(wsId: string, id: string): Promise<Report | null> {
+  const send = await getSend(wsId, id);
+  if (!send) return null;
+  const base = () => db().from("send_recipients").select("id", { count: "exact", head: true }).eq("send_id", id);
+  const [sent, bounced, opened, clicked, replied, unsub, failed] = await Promise.all([
+    base().eq("status", "sent"), base().not("bounced_at", "is", null), base().not("opened_at", "is", null), base().not("clicked_at", "is", null),
+    base().not("replied_at", "is", null), base().not("unsub_at", "is", null), base().eq("status", "failed"),
+  ]);
+  const opens = must(await db().from("send_recipients").select("opened_at").eq("send_id", id).not("opened_at", "is", null).limit(20000)) as { opened_at: string }[];
+  const t0 = send.sent_at ?? send.started_at ?? send.scheduled_at;
+  const hours = new Array(48).fill(0) as number[];
+  if (t0) for (const o of opens) { const h = Math.floor((Date.parse(o.opened_at) - Date.parse(t0)) / 3600_000); if (h >= 0 && h < 48) hours[h]++; }
+  const clicks = must(await db().from("send_clicks").select("url,recipient_id").eq("send_id", id).limit(50000)) as { url: string; recipient_id: string }[];
+  const per = new Map<string, Set<string>>();
+  for (const c of clicks) per.set(c.url, (per.get(c.url) ?? new Set()).add(c.recipient_id));
+  const shortOf = new Map(Object.entries(send.links ?? {}).map(([u, l]) => [shortUrl(l.hash), u]));
+  const linkRows = [...per.entries()].map(([url, set]) => ({ url: shortOf.get(url) ?? url, short: shortOf.has(url) ? url : null, recipients: set.size })).sort((a, b) => b.recipients - a.recipients);
+  const rep = must(await db().from("send_recipients").select("id,name,email,conversation_id,replied_at").eq("send_id", id).not("replied_at", "is", null).order("replied_at", { ascending: false }).limit(20)) as { id: string; name: string | null; email: string; conversation_id: string | null }[];
+  const convs = rep.map((r) => r.conversation_id).filter((x): x is string => !!x);
+  const pre = convs.length ? (must(await db().from("conversations").select("id,last_message_preview").eq("workspace_id", wsId).in("id", convs)) as { id: string; last_message_preview: string | null }[]) : [];
+  return {
+    send, sent: sent.count ?? 0, bounced: bounced.count ?? 0, opened: opened.count ?? 0, clicked: clicked.count ?? 0, replied: replied.count ?? 0, unsub: unsub.count ?? 0, failed: failed.count ?? 0,
+    hours, links: linkRows,
+    replies: rep.map((r) => ({ recipient_id: r.id, name: r.name, email: r.email, conversation_id: r.conversation_id, preview: pre.find((p) => p.id === r.conversation_id)?.last_message_preview ?? "" })),
+  };
+}
+
+export type RecipientRow = { id: string; contact_id: string | null; email: string; name: string | null; status: string; opened_at: string | null; clicked_at: string | null; replied_at: string | null; bounced_at: string | null; unsub_at: string | null; sent_at: string | null; conversation_id: string | null; links: string[] };
+export async function listRecipients(wsId: string, id: string, f: { q?: string; state?: "all" | "opened" | "sent" | "bounced"; page?: number; per?: number } = {}): Promise<{ rows: RecipientRow[]; total: number }> {
+  if (!(await getSend(wsId, id))) return { rows: [], total: 0 };
+  const per = f.per ?? 50, page = Math.max(1, f.page ?? 1);
+  let q = db().from("send_recipients").select("id,contact_id,email,name,status,opened_at,clicked_at,replied_at,bounced_at,unsub_at,sent_at,conversation_id", { count: "exact" }).eq("send_id", id);
+  const s = (f.q ?? "").trim().replace(/[%,()]/g, "").slice(0, 100);
+  if (s) q = q.or(`email.ilike.%${s}%,name.ilike.%${s}%`);
+  if (f.state === "opened") q = q.not("opened_at", "is", null);
+  else if (f.state === "bounced") q = q.not("bounced_at", "is", null);
+  else if (f.state === "sent") q = q.is("opened_at", null).is("bounced_at", null).eq("status", "sent");
+  const r = await q.order("email").range((page - 1) * per, page * per - 1);
+  const rows = must(r) as Omit<RecipientRow, "links">[];
+  const ids = rows.map((x) => x.id);
+  const cl = ids.length ? (must(await db().from("send_clicks").select("recipient_id,url").eq("send_id", id).in("recipient_id", ids)) as { recipient_id: string; url: string }[]) : [];
+  return { rows: rows.map((x) => ({ ...x, links: [...new Set(cl.filter((c) => c.recipient_id === x.id).map((c) => c.url))] })), total: r.count ?? 0 };
+}
+
+// ---- 수신 거부 페이지(로그인 없음) ----
+export type UnsubInfo = { workspace: string; email: string; off: boolean; sender: Sender } | null;
+export async function recipientInfo(token: string): Promise<UnsubInfo> {
+  if (!/^[A-Za-z0-9]{16,24}$/.test(token)) return null;
+  const r = must(await db().from("send_recipients").select("workspace_id,email,unsub_at,contact_id").eq("id", token).maybeSingle()) as { workspace_id: string; email: string; unsub_at: string | null; contact_id: string | null } | null;
+  if (!r) return null;
+  const ws = await loadSendWs(r.workspace_id);
+  let off = !!r.unsub_at;
+  if (r.contact_id) {
+    const c = must(await db().from("contacts").select("send_mail_off_at").eq("id", r.contact_id).maybeSingle()) as { send_mail_off_at: string | null } | null;
+    off = !!c?.send_mail_off_at;
+  }
+  return { workspace: ws.sender.from_name || ws.name, email: r.email, off, sender: ws.sender };
+}
+export async function unsubscribe(token: string, off: boolean): Promise<boolean> {
+  if (!/^[A-Za-z0-9]{16,24}$/.test(token)) return false;
+  const r = await db().rpc("cmd_send_unsub", { p_recipient: token, p_off: off });
+  return !r.error;
+}
+
+// ---- Resend 웹훅이 부르는 반응 기록 ----
+export async function trackMail(providerId: string, kind: "delivered" | "opened" | "clicked" | "bounced" | "complained", at: Date, url?: string) {
+  await rpc("cmd_send_track", { p_provider: providerId, p_kind: kind, p_at: at.toISOString(), p_url: url ?? null });
+}
+export async function recordReply(token: string, body: string) {
+  if (!/^[A-Za-z0-9]{16,24}$/.test(token)) return null;
+  const r = await db().rpc("cmd_send_reply", { p_recipient: token, p_body: body });
+  return r.error ? null : (r.data as { conversation_id: string; message_id: string });
+}
+
+// ---- 목록 머리의 숫자 ----
+const kstMonthStart = () => { const k = new Date(Date.now() + 9 * 3600_000); return new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), 1) - 9 * 3600_000).toISOString(); };
+export async function listStats(wsId: string, recent: SendListItem[]) {
+  const r = await db().from("send_recipients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "sent").gte("sent_at", kstMonthStart());
+  const last = recent.filter((s) => s.status === "sent" && s.sent > 0).slice(0, 3);
+  const avg = (f: (s: SendListItem) => number) => (last.length ? Math.round((last.reduce((a, s) => a + f(s) / s.sent, 0) / last.length) * 100) : null);
+  return { month: r.count ?? 0, open: avg((s) => s.opened), click: avg((s) => s.clicked) };
+}

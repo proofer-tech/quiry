@@ -15,3 +15,4 @@ export function registerEvent(h: EventHandler) {
 export function registerJob(h: JobHandler) {
   jobHandlers.push(h);
 }
+import "./send";

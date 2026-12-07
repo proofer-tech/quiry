@@ -1,5 +1,6 @@
 // 콘솔 아이콘. Lucide 모양을 선 1.75 로 그린다(크기는 CSS 가 정한다).
 const P: Record<string, React.ReactNode> = {
+  send: <><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></>,
   more: <><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></>,
   archive: <><rect x="3" y="4" width="18" height="4" rx="1" /><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4" /></>,
   left: <path d="m15 18-6-6 6-6" />,
