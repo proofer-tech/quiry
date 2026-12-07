@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콘솔 설정 권한 그룹: 센드 권한 (quiry 센드를 켰을 때만)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qc{--q-primary:#344FE0;--q-primary-hover:#0020B6;--q-primary-soft:#EEF2FF;--q-on-primary:#FFFFFF;--q-ink:#0B1020;--q-ink-sub:#5B6172;--q-surface:#FFFFFF;--q-surface-soft:#F6F7FA;--q-page:#F8F8F8;--q-line:#E9EBF2;--q-line-strong:#CDD6FF;--q-line-input:#8A90A2;--q-success:#2C7A47;--q-success-soft:#E7F6EC;--q-danger:#B42318;--q-danger-soft:#FDECEB;--q-danger-fill:#D92D20;--q-memo:#9A6400;--q-memo-soft:#FFF3E0;
+  --q-radius-control:8px;--q-radius-card:12px;--q-radius-panel:16px;--q-radius-field:8px;--q-radius-item:8px;--q-radius-chip:6px;--q-radius-bubble:12px;
+  --q-font:"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --q-line-w:1px;--q-line-strong-w:2px;--q-hair:1px;--q-shadow-pop:0 18px 50px -22px rgba(20,30,80,.34);
+  --q-fs-meta:12px;--q-fs-help:13.5px;--q-fs-ui:14px;--q-fs-bubble:14.5px;--q-fs-input:15px;--q-fs-title:17px;--q-fs-page:24px;--q-tracking-tight:-0.02em;--q-control-sm:36px;--q-control:44px;--q-duration:180ms;
+  font-family:var(--q-font);color:var(--q-ink);font-size:var(--q-fs-ui);line-height:1.5;-webkit-font-smoothing:antialiased;word-break:keep-all;
+  display:grid;grid-template-columns:64px minmax(0,1fr);min-height:1760px;background:var(--q-page)}
+:where(.qc) *{box-sizing:border-box}
+:where(.qc) :where(button,input,textarea,select){font:inherit;color:inherit}
+:where(.qc) :where(a){color:inherit;text-decoration:none}
+:where(.qc) :where(h1,h2,h3){margin:0;letter-spacing:var(--q-tracking-tight);font-weight:700}
+:where(.qc) :where(p,dl,fieldset){margin:0}
+.q-num{font-variant-numeric:tabular-nums}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.qc :focus-visible{outline:2px solid var(--q-primary);outline-offset:2px}
+.qc-main{min-width:0;height:1760px;overflow:hidden;padding:8px 8px 8px 0}
+.q-rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.q-rail-logo{display:grid;place-items:center;width:32px;height:32px;margin-bottom:10px;border-radius:var(--q-radius-item);background:var(--q-primary);color:var(--q-on-primary);font-size:var(--q-fs-ui);font-weight:700;overflow:hidden}
+.q-rail-item{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:var(--q-radius-item);color:var(--q-ink-sub);transition:background-color var(--q-duration),color var(--q-duration)}
+.q-rail-item svg{width:20px;height:20px}
+.q-rail-item:hover{background:var(--q-surface-soft);color:var(--q-ink)}
+.q-rail-item[aria-current="page"]{background:var(--q-primary-soft);color:var(--q-primary-hover)}
+.q-rail-item:focus-visible{outline-offset:-2px}
+.q-rail-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--q-primary);box-shadow:0 0 0 2px var(--q-page)}
+.q-rail-spacer{flex:1}
+.q-me{position:relative;margin-top:6px}
+.q-card{background:var(--q-surface);border:var(--q-line-w) solid var(--q-line);border-radius:var(--q-radius-card)}
+.q-shell{height:100%;min-height:0;display:flex;overflow:hidden}
+.q-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:var(--q-control-sm);padding:0 14px;border:0;border-radius:var(--q-radius-control);background:var(--q-primary);color:var(--q-on-primary);font-size:var(--q-fs-ui);font-weight:400;white-space:nowrap;cursor:pointer;transition:background-color var(--q-duration),box-shadow var(--q-duration)}
+.q-btn svg{width:16px;height:16px;flex:none}
+.q-btn:hover{background:var(--q-primary-hover)}
+.q-btn:disabled{opacity:.5;cursor:not-allowed}
+.q-btn.outline{background:var(--q-surface);color:var(--q-ink);box-shadow:inset 0 0 0 var(--q-line-w) var(--q-line-input)}
+.q-btn.outline:hover{background:var(--q-surface-soft)}
+.q-btn.ghost{background:transparent;color:var(--q-ink)}
+.q-btn.ghost:hover{background:var(--q-surface-soft)}
+.q-btn.danger{background:transparent;color:var(--q-danger)}
+.q-btn.danger:hover{background:var(--q-danger-soft)}
+.q-input{width:100%;height:40px;padding:0 12px;border:var(--q-line-w) solid var(--q-line-input);border-radius:var(--q-radius-control);background:var(--q-surface);color:var(--q-ink);font-size:var(--q-fs-ui);transition:border-color var(--q-duration)}
+.q-input:hover{border-color:var(--q-ink-sub)}
+.q-input:focus-visible{border-color:var(--q-primary)}
+.q-input.sm{height:var(--q-control-sm);padding:0 12px}
+select.q-input{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;width:auto}
+.q-sel{position:relative;display:inline-flex;min-width:0}
+.q-sel>select.q-input{padding-right:36px}
+.q-sel>svg{position:absolute;right:12px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--q-ink-sub);pointer-events:none}
+.q-search{display:flex;align-items:center;gap:8px;height:var(--q-control-sm);padding:0 12px;border:var(--q-line-w) solid var(--q-line-input);border-radius:var(--q-radius-control);background:var(--q-surface);color:var(--q-ink-sub)}
+.q-search:focus-within{border-color:var(--q-primary);box-shadow:0 0 0 1px var(--q-primary)}
+.q-search input:focus-visible{outline:none}
+.q-search svg{width:16px;height:16px;flex:none}
+.q-search input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:none;background:transparent;color:var(--q-ink);font-size:var(--q-fs-ui)}
+.q-search input::placeholder{color:var(--q-ink-sub)}
+.q-kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:var(--q-radius-chip);background:var(--q-surface-soft);box-shadow:inset 0 0 0 var(--q-hair) var(--q-line);color:var(--q-ink-sub);font-family:inherit;font-size:11px;font-weight:400}
+.q-chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--q-radius-chip);font-size:var(--q-fs-meta);font-weight:400;white-space:nowrap;background:var(--q-surface-soft);color:var(--q-ink-sub)}
+.q-chip.success{background:var(--q-success-soft);color:var(--q-success)}
+.q-chip.dot::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.q-tabs{display:flex;align-items:stretch;gap:20px;border-bottom:var(--q-line-w) solid var(--q-line)}
+.q-tabs.fill>.q-tab{flex:1}
+.q-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 2px;margin-bottom:-1px;border:0;border-bottom:var(--q-line-strong-w) solid transparent;border-radius:0;background:none;color:var(--q-ink-sub);font-size:var(--q-fs-ui);white-space:nowrap;cursor:pointer;transition:color var(--q-duration),border-color var(--q-duration)}
+.q-tab:hover{color:var(--q-ink)}
+.q-tab[aria-selected="true"],.q-tab[aria-current="page"]{border-bottom-color:var(--q-primary);color:var(--q-ink);font-weight:400}
+.q-tab:focus-visible{outline-offset:-2px}
+.q-side{flex:0 0 216px;padding:16px 10px;background:var(--q-surface-soft);border-right:var(--q-line-w) solid var(--q-line);overflow-y:auto}
+.q-side>h1,.q-side>h2{padding:4px 10px 12px;font-size:var(--q-fs-title)}
+.q-side-group{display:flex;flex-direction:column;gap:2px}
+.q-side-label{padding:18px 12px 6px;font-size:var(--q-fs-meta);font-weight:400;color:var(--q-ink-sub)}
+.q-nav-item{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 12px;border-radius:var(--q-radius-item);color:var(--q-ink-sub);font-size:var(--q-fs-ui);transition:background-color var(--q-duration),color var(--q-duration)}
+.q-nav-item:hover{background:var(--q-surface);color:var(--q-ink)}
+.q-nav-item[aria-current="page"]{background:var(--q-primary-soft);color:var(--q-primary-hover);font-weight:400}
+.q-nav-item:focus-visible{outline-offset:-2px}
+.q-fav{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:var(--q-radius-chip);background:var(--q-surface);box-shadow:inset 0 0 0 var(--q-line-w) var(--q-line);color:var(--q-ink-sub);font-size:11px;font-weight:400;line-height:1;overflow:hidden}
+.q-fav img{width:16px;height:16px;object-fit:contain}
+.q-nav-item>span:not(.q-fav):not(.n){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-nav-item .n{margin-left:auto;font-size:var(--q-fs-meta);font-weight:400;font-variant-numeric:tabular-nums}
+.q-av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--q-primary-soft);color:var(--q-primary-hover);font-size:13px;font-weight:400;line-height:1;overflow:hidden}
+.q-av.sm{width:28px;height:28px;font-size:11px}
+.q-av.lg{width:48px;height:48px;font-size:16px}
+.q-muted{color:var(--q-ink-sub);font-size:var(--q-fs-help)}
+.q-none{color:var(--q-ink-sub)}
+.q-ok-mark{display:inline-flex;vertical-align:-2px;margin-left:6px;color:var(--q-success)}
+.q-ok-mark svg{width:14px;height:14px}
+.q-me summary{list-style:none;cursor:pointer;border-radius:50%}
+.q-me summary::-webkit-details-marker{display:none}
+.q-settings{flex:1;min-width:0;overflow-y:auto;padding:32px 40px 64px}
+.q-settings>.wrap{max-width:960px;display:flex;flex-direction:column}
+.q-settings h1{font-size:var(--q-fs-page)}
+.q-settings .q-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:24px}
+.q-settings .q-head>div{display:flex;flex-direction:column;gap:6px;max-width:640px}
+.q-split{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.q-glist{flex:0 0 240px;display:flex;flex-direction:column;gap:2px}
+.q-gitem{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:var(--q-radius-field)}
+.q-gitem:hover{background:var(--q-surface-soft)}
+.q-gitem[aria-current="true"]{background:var(--q-primary-soft)}
+.q-gitem b{font-size:var(--q-fs-ui)}
+.q-gitem small{font-size:var(--q-fs-meta);color:var(--q-ink-sub);font-variant-numeric:tabular-nums}
+.q-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.q-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.q-field>.lbl{font-size:var(--q-fs-ui);font-weight:400}
+.q-fieldset{margin:0;min-width:0;padding:16px 20px;border:var(--q-line-w) solid var(--q-line);border-radius:var(--q-radius-card);display:flex;flex-direction:column;gap:2px}
+.q-fieldset>legend{margin-left:-6px;padding:0 6px;font-size:var(--q-fs-ui);font-weight:400}
+.q-fieldset>legend span{font-weight:400;color:var(--q-ink-sub);font-variant-numeric:tabular-nums}
+.q-check{display:flex;align-items:center;gap:10px;min-height:32px;font-size:var(--q-fs-ui);cursor:pointer}
+.q-check input[type="checkbox"]{width:18px;height:18px;margin:0;flex:none;accent-color:var(--q-primary);cursor:pointer}
+.q-check.perm{align-items:flex-start;padding:6px 0}
+.q-check.perm input{margin-top:2px}
+.q-check-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.q-check code{color:var(--q-ink-sub);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:var(--q-fs-meta);overflow-wrap:anywhere}
+.q-note{padding:12px 16px;border-radius:var(--q-radius-field);background:var(--q-surface-soft);color:var(--q-ink);font-size:var(--q-fs-help);line-height:1.5}
+.q-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.q-actions .end{margin-left:auto}
+@media (max-width:900px){.q-shell{flex-direction:column;overflow-y:auto}.q-shell>.q-side{flex:none;display:flex;flex-wrap:wrap;gap:4px;border-right:0;border-bottom:var(--q-line-w) solid var(--q-line)}.q-shell>.q-side>h2,.q-shell>.q-side .q-side-label{display:none}.q-shell>.q-side .q-side-group{flex-direction:row;flex-wrap:wrap}.q-settings{padding:24px 20px 48px;overflow:visible}.q-checks{grid-template-columns:1fr}}
+.tipw{position:relative}
+.tip{position:absolute;left:0;bottom:calc(100% + 8px);z-index:6;width:max-content;max-width:260px;padding:8px 10px;border-radius:8px;background:#0B1020;color:#fff;font-size:12.5px;line-height:1.5;font-weight:400;white-space:normal;pointer-events:none;opacity:0;transform:translateY(2px);transition:opacity .12s,transform .12s}
+.tip::after{content:"";position:absolute;left:14px;top:100%;border:5px solid transparent;border-top-color:#0B1020}
+.tipw:hover>.tip,.tipw:focus-within>.tip,.tipw.tip-open>.tip{opacity:1;transform:none}
+.av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
+.q-scope{display:flex;flex-direction:column;gap:12px;padding:16px 20px;border:var(--q-line-w) solid var(--q-line);border-radius:var(--q-radius-card)}
+.q-scope h3{margin:0;font-size:var(--q-fs-ui);font-weight:400}
+.q-scope .opts{display:flex;flex-wrap:wrap;gap:8px 20px}
+.q-radio{display:inline-flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.q-radio input{width:18px;height:18px;margin:0;accent-color:var(--q-primary)}
+.q-sites{display:flex;flex-wrap:wrap;gap:8px;padding-left:26px}
+.q-site{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:var(--q-line-w) solid var(--q-line-input);border-radius:var(--q-radius-control);cursor:pointer}
+.q-site input{width:16px;height:16px;margin:0;accent-color:var(--q-primary)}
+.q-site.on{border-color:var(--q-primary);background:var(--q-primary-soft)}
+.q-site .f{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#fff;box-shadow:inset 0 0 0 1px var(--q-line);color:var(--q-ink-sub);font-size:10px}
+.q-ptitle{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 0 -4px}
+.q-ptitle h3{margin:0;font-size:15px;font-weight:700;letter-spacing:-0.02em}
+.q-fieldset>legend{display:flex;align-items:center;gap:8px;width:100%}
+.q-all{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:var(--q-fs-meta);color:var(--q-ink-sub);cursor:pointer}
+.q-all input{width:16px;height:16px;margin:0;accent-color:var(--q-primary)}
+@media (max-width:767px){.rdoc{display:none!important}}
+.send-hl{outline:2px solid #C2410C;outline-offset:4px;border-radius:8px}
+</style>
+</helmet>
+<div class="qc">
+  <dc-import name="CmpConsoleRail" current="settings" hint-size="64px,100%"></dc-import>
+
+  <div class="qc-main">
+    <div class="q-card q-shell">
+      <dc-import name="CmpSettingsSide" current="groups" hint-size="216px,100%"></dc-import>
+      <main class="q-settings">
+        <div class="wrap">
+          <header class="q-head">
+            <div><h1>권한 그룹</h1></div>
+            <a class="q-btn outline" href="SettingsMembers.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>새 그룹</a>
+          </header>
+
+          <div class="q-split">
+            <nav class="q-glist" aria-label="권한 그룹 목록">
+              <a class="q-gitem" href="SettingsMembers.dc.html"><b>전체 권한</b><small>모든 사이트 · 권한 32개 · 멤버 0명</small></a>
+              <a class="q-gitem" href="SettingsMembers.dc.html" aria-current="true"><b>상담</b><small>사이트 2개 · 권한 11개 · 멤버 0명</small></a>
+            </nav>
+
+            <form style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px;">
+              <div class="q-checks">
+                <label class="q-field"><span class="lbl">그룹 이름</span><input class="q-input" name="name" value="상담" maxlength="60"></label>
+                <label class="q-field"><span class="lbl">설명</span><input class="q-input" name="description" value="문의 보기, 답장, 메모, 상태, 고객 보기" maxlength="200"></label>
+              </div>
+              <div class="q-note" style="display: flex; align-items: center; gap: 10px; padding-top: 6px; padding-bottom: 6px; font-size: 14px;">
+                <span style="color: var(--q-ink-sub);">멤버</span><span style="font-weight: 400;">없음</span>
+                <button type="button" class="q-btn ghost" style="margin-left: auto;">멤버 추가</button>
+              </div>
+              <div class="q-ptitle"><h3>사이트 권한</h3></div>
+              <div class="q-scope" role="group" aria-label="적용할 사이트">
+                <h3>적용할 사이트</h3>
+                <div class="opts">
+                  <label class="q-radio"><input type="radio" name="scope" value="all">모든 사이트</label>
+                  <label class="q-radio"><input type="radio" name="scope" value="some" checked="">고른 사이트만</label>
+                </div>
+                <div class="q-sites"><label class="q-site on"><input type="checkbox" checked=""><span class="f" aria-hidden="true">p</span>프루퍼</label><label class="q-site on"><input type="checkbox" checked=""><span class="f" aria-hidden="true">P</span>pofol</label><label class="q-site"><input type="checkbox"><span class="f" aria-hidden="true">H</span>에이치알어벤져스</label></div>
+              </div>
+              <div class="q-checks">
+                <fieldset class="q-fieldset">
+                  <legend>문의 <span>5/7</span><label class="q-all"><input type="checkbox" aria-label="문의 모두 선택">모두 선택</label></legend>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="conversation.read.all" checked="" aria-describedby="gtip-conversation-read-all"><span class="q-check-text"><span>모든 문의 보기</span><code>conversation.read.all</code></span><span class="tip" role="tooltip" id="gtip-conversation-read-all">담당자와 상관없이 모든 문의와 대화를 볼 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="conversation.read.assigned" aria-describedby="gtip-conversation-read-assigned"><span class="q-check-text"><span>내 담당 문의 보기</span><code>conversation.read.assigned</code></span><span class="tip" role="tooltip" id="gtip-conversation-read-assigned">내가 담당자인 문의만 볼 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="conversation.reply" checked="" aria-describedby="gtip-conversation-reply"><span class="q-check-text"><span>고객에게 답장</span><code>conversation.reply</code></span><span class="tip" role="tooltip" id="gtip-conversation-reply">고객에게 답장을 보낼 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="conversation.note" checked="" aria-describedby="gtip-conversation-note"><span class="q-check-text"><span>내부 메모 쓰기</span><code>conversation.note</code></span><span class="tip" role="tooltip" id="gtip-conversation-note">고객에게 보이지 않는 내부 메모를 남길 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="conversation.assign" checked="" aria-describedby="gtip-conversation-assign"><span class="q-check-text"><span>담당자 지정</span><code>conversation.assign</code></span><span class="tip" role="tooltip" id="gtip-conversation-assign">문의의 담당자를 정하거나 바꿀 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="conversation.status" checked="" aria-describedby="gtip-conversation-status"><span class="q-check-text"><span>문의 상태 바꾸기</span><code>conversation.status</code></span><span class="tip" role="tooltip" id="gtip-conversation-status">문의를 보류, 종료하거나 다시 열 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="conversation.delete" aria-describedby="gtip-conversation-delete"><span class="q-check-text"><span>문의 삭제</span><code>conversation.delete</code></span><span class="tip" role="tooltip" id="gtip-conversation-delete">문의와 대화 기록을 지울 수 있어요. 되돌릴 수 없어요</span></label>
+                </fieldset>
+                <fieldset class="q-fieldset">
+                  <legend>고객 <span>3/6</span><label class="q-all"><input type="checkbox" aria-label="고객 모두 선택">모두 선택</label></legend>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="contact.read" checked="" aria-describedby="gtip-contact-read"><span class="q-check-text"><span>고객 보기</span><code>contact.read</code></span><span class="tip" role="tooltip" id="gtip-contact-read">고객 목록과 고객 상세를 볼 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="contact.pii.read" checked="" aria-describedby="gtip-contact-pii-read"><span class="q-check-text"><span>연락처 전체 보기</span><code>contact.pii.read</code></span><span class="tip" role="tooltip" id="gtip-contact-pii-read">고객의 이메일과 휴대폰 번호를 볼 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="contact.edit" checked="" aria-describedby="gtip-contact-edit"><span class="q-check-text"><span>고객 정보 수정</span><code>contact.edit</code></span><span class="tip" role="tooltip" id="gtip-contact-edit">고객 이름과 메모를 고칠 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="contact.merge" aria-describedby="gtip-contact-merge"><span class="q-check-text"><span>고객 합치기</span><code>contact.merge</code></span><span class="tip" role="tooltip" id="gtip-contact-merge">같은 사람의 고객 기록을 하나로 합칠 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="contact.export" aria-describedby="gtip-contact-export"><span class="q-check-text"><span>고객 내보내기</span><code>contact.export</code></span><span class="tip" role="tooltip" id="gtip-contact-export">고객 목록을 파일로 내려받을 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="contact.delete" aria-describedby="gtip-contact-delete"><span class="q-check-text"><span>고객 삭제</span><code>contact.delete</code></span><span class="tip" role="tooltip" id="gtip-contact-delete">고객과 그 고객의 문의를 지울 수 있어요. 되돌릴 수 없어요</span></label>
+                </fieldset>
+                <fieldset class="q-fieldset">
+                  <legend>사이트 설정 <span>1/3</span><label class="q-all"><input type="checkbox" aria-label="사이트 설정 모두 선택">모두 선택</label></legend>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="widget.read" checked="" aria-describedby="gtip-widget-read"><span class="q-check-text"><span>사이트 설정 보기</span><code>widget.read</code></span><span class="tip" role="tooltip" id="gtip-widget-read">위젯 설정과 설치 코드를 볼 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="widget.manage" aria-describedby="gtip-widget-manage"><span class="q-check-text"><span>사이트 관리</span><code>widget.manage</code></span><span class="tip" role="tooltip" id="gtip-widget-manage">위젯을 만들고 허용 주소와 설정을 바꿀 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="theme.manage" aria-describedby="gtip-theme-manage"><span class="q-check-text"><span>디자인 수정</span><code>theme.manage</code></span><span class="tip" role="tooltip" id="gtip-theme-manage">위젯의 색, 로고, 위치를 바꿀 수 있어요</span></label>
+                </fieldset>
+                <fieldset class="q-fieldset">
+                  <legend>설문 <span>0/4</span><label class="q-all"><input type="checkbox" aria-label="설문 모두 선택">모두 선택</label></legend>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="form.read" aria-describedby="gtip-form-read"><span class="q-check-text"><span>설문 보기</span><code>form.read</code></span><span class="tip" role="tooltip" id="gtip-form-read">설문과 질문, 사이트 설치 상태를 볼 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="form.manage" aria-describedby="gtip-form-manage"><span class="q-check-text"><span>설문 관리</span><code>form.manage</code></span><span class="tip" role="tooltip" id="gtip-form-manage">설문을 만들고 고치고, 공유와 보관을 바꿀 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="form.response.read" aria-describedby="gtip-form-response-read"><span class="q-check-text"><span>응답 보기</span><code>form.response.read</code></span><span class="tip" role="tooltip" id="gtip-form-response-read">설문 응답을 보고 CSV로 내려받을 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="form.delete" aria-describedby="gtip-form-delete"><span class="q-check-text"><span>설문 삭제</span><code>form.delete</code></span><span class="tip" role="tooltip" id="gtip-form-delete">설문을 지울 수 있어요. 받은 응답도 함께 지워지고 되돌릴 수 없어요</span></label>
+                </fieldset>
+                <fieldset class="q-fieldset send-hl">
+                  <legend>센드 <span>0/4</span><label class="q-all"><input type="checkbox" aria-label="센드 모두 선택">모두 선택</label></legend>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="send.read" aria-describedby="gtip-send-read"><span class="q-check-text"><span>발송 보기</span><code>send.read</code></span><span class="tip" role="tooltip" id="gtip-send-read">보낸 메일과 문자, 결과를 볼 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="send.write" aria-describedby="gtip-send-write"><span class="q-check-text"><span>발송 만들기</span><code>send.write</code></span><span class="tip" role="tooltip" id="gtip-send-write">메일과 문자를 쓰고 테스트로 보낼 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="send.deliver" aria-describedby="gtip-send-deliver"><span class="q-check-text"><span>발송 보내기</span><code>send.deliver</code></span><span class="tip" role="tooltip" id="gtip-send-deliver">받는 사람을 골라 지금 보내거나 예약할 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="send.sms.ad" aria-describedby="gtip-send-sms-ad"><span class="q-check-text"><span>광고 문자 보내기</span><code>send.sms.ad</code></span><span class="tip" role="tooltip" id="gtip-send-sms-ad">광고 문자를 보낼 수 있어요. (광고) 표기와 080 번호가 붙어요</span></label>
+                </fieldset>
+                <fieldset class="q-fieldset">
+                  <legend>알림 <span>1/3</span><label class="q-all"><input type="checkbox" aria-label="알림 모두 선택">모두 선택</label></legend>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="notification.subscribe.self" checked="" aria-describedby="gtip-notification-subscribe-self"><span class="q-check-text"><span>내 알림 설정</span><code>notification.subscribe.self</code></span><span class="tip" role="tooltip" id="gtip-notification-subscribe-self">내가 받을 이메일, 브라우저 알림을 정할 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="notification.rule.manage" aria-describedby="gtip-notification-rule-manage"><span class="q-check-text"><span>알림 규칙 관리</span><code>notification.rule.manage</code></span><span class="tip" role="tooltip" id="gtip-notification-rule-manage">워크스페이스의 알림 기본값을 바꿀 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="notification.adapter.manage" aria-describedby="gtip-notification-adapter-manage"><span class="q-check-text"><span>알림 채널 관리</span><code>notification.adapter.manage</code></span><span class="tip" role="tooltip" id="gtip-notification-adapter-manage">보내는 알림을 켜고 끄고 웹훅을 관리할 수 있어요</span></label>
+                </fieldset>
+              </div>
+              <div class="q-ptitle"><h3>워크스페이스 권한</h3></div>
+              <div class="q-checks">
+                <fieldset class="q-fieldset">
+                  <legend>멤버와 권한 <span>1/5</span><label class="q-all"><input type="checkbox" aria-label="멤버와 권한 모두 선택">모두 선택</label></legend>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="member.read" checked="" aria-describedby="gtip-member-read"><span class="q-check-text"><span>멤버 보기</span><code>member.read</code></span><span class="tip" role="tooltip" id="gtip-member-read">멤버 목록을 볼 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="member.invite" aria-describedby="gtip-member-invite"><span class="q-check-text"><span>멤버 초대</span><code>member.invite</code></span><span class="tip" role="tooltip" id="gtip-member-invite">이메일로 멤버를 초대할 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="member.remove" aria-describedby="gtip-member-remove"><span class="q-check-text"><span>멤버 내보내기</span><code>member.remove</code></span><span class="tip" role="tooltip" id="gtip-member-remove">멤버를 워크스페이스에서 내보낼 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="permission_group.manage" aria-describedby="gtip-permission-group-manage"><span class="q-check-text"><span>권한 그룹 관리</span><code>permission_group.manage</code></span><span class="tip" role="tooltip" id="gtip-permission-group-manage">권한 그룹을 만들고 그룹의 권한을 바꿀 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="permission_group.assign" aria-describedby="gtip-permission-group-assign"><span class="q-check-text"><span>멤버 권한 지정</span><code>permission_group.assign</code></span><span class="tip" role="tooltip" id="gtip-permission-group-assign">멤버에게 권한 그룹을 주거나 뺄 수 있어요</span></label>
+                </fieldset>
+                <fieldset class="q-fieldset">
+                  <legend>워크스페이스 <span>0/4</span><label class="q-all"><input type="checkbox" aria-label="워크스페이스 모두 선택">모두 선택</label></legend>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="workspace.settings" aria-describedby="gtip-workspace-settings"><span class="q-check-text"><span>워크스페이스 설정</span><code>workspace.settings</code></span><span class="tip" role="tooltip" id="gtip-workspace-settings">워크스페이스 이름, 로고, 운영 시간을 바꿀 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="api_token.manage" aria-describedby="gtip-api-token-manage"><span class="q-check-text"><span>API 토큰 관리</span><code>api_token.manage</code></span><span class="tip" role="tooltip" id="gtip-api-token-manage">API 토큰을 만들고 지울 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="audit.read" aria-describedby="gtip-audit-read"><span class="q-check-text"><span>활동 기록 보기</span><code>audit.read</code></span><span class="tip" role="tooltip" id="gtip-audit-read">누가 언제 무엇을 바꿨는지 활동 기록을 볼 수 있어요</span></label>
+                  <label class="q-check perm tipw"><input type="checkbox" name="perm" value="workspace.delete" aria-describedby="gtip-workspace-delete"><span class="q-check-text"><span>워크스페이스 삭제</span><code>workspace.delete</code></span><span class="tip" role="tooltip" id="gtip-workspace-delete">워크스페이스와 모든 데이터를 지울 수 있어요. 되돌릴 수 없어요</span></label>
+                </fieldset>
+              </div>
+              <div class="q-actions">
+                <button type="button" class="q-btn">저장</button>
+                <button type="button" class="q-btn danger">그룹 삭제</button>
+                <span class="q-muted end q-num">32개 중 11개 선택</span>
+              </div>
+              <p class="q-muted">그룹을 삭제하면 이 그룹의 멤버도 권한을 잃어요.</p>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

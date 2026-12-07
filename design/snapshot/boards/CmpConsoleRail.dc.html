@@ -35,6 +35,9 @@ button.cr-item{border:0;background:none;padding:0;cursor:pointer;font:inherit}
 /* quiry 링크로 가기 (link.quiry.me). 서비스 색 하늘. 고객 활동의 '링크로 들어옴'과 공유·설정의 짧은 링크가 이 서비스에서 온다 */
 .cr-link{color:#0A7BC4}
 .cr-link:hover{background:#E6F4FC;color:#075E96}
+/* quiry 센드로 가기 (send.quiry.me). 서비스 색 주황. 연동 설정에서 켰을 때만 보인다 */
+.cr-send{color:#C2410C}
+.cr-send:hover{background:#FFF1E8;color:#9A3412}
 .cr-av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden;background:var(--cr-ps)}
 .cr-av img{display:block;width:100%;height:100%;object-fit:cover}
 @media (min-width:320px) and (max-width:767px){
@@ -45,7 +48,7 @@ button.cr-item{border:0;background:none;padding:0;cursor:pointer;font:inherit}
   .cr-label{position:static;width:auto;height:auto;overflow:visible;clip:auto}
   .cr-dot{top:7px;right:calc(50% - 15px);box-shadow:0 0 0 2px #fff}
   .cr-me .cr-av{width:24px;height:24px}
-  .cr .cr-logo,.cr .cr-sp,.cr .cr-set,.cr .cr-doc,.cr .cr-help,.cr .cr-form,.cr .cr-link{display:none}
+  .cr .cr-logo,.cr .cr-sp,.cr .cr-set,.cr .cr-doc,.cr .cr-help,.cr .cr-form,.cr .cr-link,.cr .cr-send{display:none}
 }
 </style>
 </helmet>
@@ -54,8 +57,16 @@ button.cr-item{border:0;background:none;padding:0;cursor:pointer;font:inherit}
   <a class="cr-item" href="{{ inboxHref }}" aria-current="{{ inboxCur }}" data-on="{{ inboxOn }}" aria-label="{{ inboxLabel }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><sc-if value="{{ unread }}" hint-placeholder-val="{{ false }}"><span class="cr-dot" aria-hidden="true"></span></sc-if><span class="cr-label" aria-hidden="true">받은 문의</span></a>
   <a class="cr-item" href="{{ contactsHref }}" aria-current="{{ contactsCur }}" data-on="{{ contactsOn }}" aria-label="고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="cr-label" aria-hidden="true">고객</span></a>
   <div class="cr-sp"></div>
+  <!-- 연동 설정에서 켠 quiry 서비스만 바로가기를 보여 준다(formOn, linkOn, sendOn) -->
+  <sc-if value="{{ formOn }}" hint-placeholder-val="{{ true }}">
   <a class="cr-item cr-form" href="FormList.dc.html" aria-label="quiry 폼으로 가기" title="quiry 폼"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></a>
+  </sc-if>
+  <sc-if value="{{ linkOn }}" hint-placeholder-val="{{ true }}">
   <a class="cr-item cr-link" href="LinkList.dc.html" aria-label="quiry 링크로 가기" title="quiry 링크"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></a>
+  </sc-if>
+  <sc-if value="{{ sendOn }}" hint-placeholder-val="{{ true }}">
+  <a class="cr-item cr-send" href="NewsList.dc.html" aria-label="quiry 센드로 가기" title="quiry 센드"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></a>
+  </sc-if>
   <!-- 프루퍼에 문의하기: 콘솔에서는 떠 있는 위젯 버튼을 숨기고(data-launcher="false") 여기서 위젯 창을 연다. 프루퍼 답장이 오면 점 -->
   <button type="button" class="cr-item cr-help" aria-label="{{ helpLabel }}" title="프루퍼에 문의하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><sc-if value="{{ helpUnread }}" hint-placeholder-val="{{ false }}"><span class="cr-dot" aria-hidden="true"></span></sc-if></button>
   <a class="cr-item cr-doc" href="Manual.dc.html" aria-label="매뉴얼" title="매뉴얼"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></a>
@@ -63,7 +74,7 @@ button.cr-item{border:0;background:none;padding:0;cursor:pointer;font:inherit}
   <a class="cr-item cr-me" href="{{ meHref }}" aria-current="{{ meCur }}" data-on="{{ meOn }}" aria-label="내 계정, 이지원"><span class="cr-av" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="cr-label" aria-hidden="true">내 정보</span></a>
 </nav>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["inbox","contacts","settings","me","none"],"default":"inbox"},"unread":{"editor":"boolean","default":false},"helpUnread":{"editor":"boolean","default":false},"inboxHref":{"editor":null},"contactsHref":{"editor":null},"meHref":{"editor":null},"$preview":{"width":64,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["inbox","contacts","settings","me","none"],"default":"inbox"},"unread":{"editor":"boolean","default":false},"helpUnread":{"editor":"boolean","default":false},"inboxHref":{"editor":null},"contactsHref":{"editor":null},"meHref":{"editor":null},"formOn":{"editor":"boolean","default":true},"linkOn":{"editor":"boolean","default":true},"sendOn":{"editor":"boolean","default":true},"$preview":{"width":64,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     const c = this.props.current ?? 'inbox';
@@ -72,6 +83,9 @@ class Component extends DCLogic {
     const on = (ks) => (ks.indexOf(c) >= 0 ? '' : undefined);
     return {
       unread,
+      formOn: this.props.formOn !== false && this.props.formOn !== 'false',
+      linkOn: this.props.linkOn !== false && this.props.linkOn !== 'false',
+      sendOn: this.props.sendOn !== false && this.props.sendOn !== 'false',
       helpUnread: this.props.helpUnread ?? false,
       helpLabel: (this.props.helpUnread ?? false) ? '프루퍼에 문의하기, 새 답장 있음' : '프루퍼에 문의하기',
       inboxHref: this.props.inboxHref ?? 'ConsoleInbox.dc.html',
