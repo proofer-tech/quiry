@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { consoleTitle } from "@/lib/console-title";
 import { INTL_LOCALE, t, tn } from "@/lib/i18n";
+import { servicesOn, permHidden } from "@/lib/services-on";
 import { permHint, permLabel } from "@/lib/permission-hints";
 import { rand, sha } from "@/lib/oauth";
 import { db, must } from "@/lib/db";
@@ -62,7 +63,7 @@ export default async function Tokens({ params, searchParams }: { params: Promise
     if (!n) return { error: t(c.locale, "settings.tokens.errorName") };
     const cur = must(await db().from("api_tokens").select("name,permission_keys").eq("id", id).eq("workspace_id", c.workspace.id).is("revoked_at", null).maybeSingle()) as { name: string; permission_keys: string[] } | null;
     if (!cur) return { error: t(c.locale, "settings.tokens.saveFailed") };
-    const next = { name: n, permission_keys: mergeTokenKeys(cur.permission_keys, keys, c.can) };
+    const next = { name: n, permission_keys: mergeTokenKeys(cur.permission_keys, keys, (k) => c.can(k) && !permHidden(k, servicesOn(c.workspace.settings))) };
     if (!next.permission_keys.length) return { error: t(c.locale, "settings.tokens.errorPerms") };
     must(await db().from("api_tokens").update(next).eq("id", id).eq("workspace_id", c.workspace.id).is("revoked_at", null).select("id"));
     const ev = tokenUpdatePayload(cur, next);
@@ -121,7 +122,8 @@ export default async function Tokens({ params, searchParams }: { params: Promise
   }
 
   const T = (key: string, vars?: Record<string, string | number>) => t(ctx.locale, key, vars);
-  const mine = perms.filter((p) => ctx.can(p.key)).map((p) => ({ ...p, description: permLabel(ctx.locale, p.key, p.description), hint: permHint(ctx.locale, p.key) ?? null, areaLabel: areaLabel(ctx.locale, p.area) }));
+  const svcOn = servicesOn(ctx.workspace.settings);
+  const mine = perms.filter((p) => ctx.can(p.key) && !permHidden(p.key, svcOn)).map((p) => ({ ...p, description: permLabel(ctx.locale, p.key, p.description), hint: permHint(ctx.locale, p.key) ?? null, areaLabel: areaLabel(ctx.locale, p.area) }));
   return (
     <>
       <header className="q-head">

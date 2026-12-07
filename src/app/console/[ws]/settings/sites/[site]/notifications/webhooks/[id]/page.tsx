@@ -5,6 +5,7 @@ import { requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
 import { visibleSites } from "@/lib/settings/sites";
 import { recentDeliveries } from "@/lib/notify/webhook-admin";
+import { servicesOn } from "@/lib/services-on";
 import WebhookForm, { NEW_STATE, type DeliveryItem, type WebhookState } from "../../../../../notifications/webhooks/WebhookForm";
 
 export const dynamic = "force-dynamic";
@@ -30,5 +31,5 @@ export default async function EditWebhook({ params }: { params: Promise<{ ws: st
   };
   // 기록 열(마이그레이션 20261129010000)이 아직 없으면 목록만 비운다
   const deliveries = (await recentDeliveries(ctx.workspace.id, id).catch(() => [])) as DeliveryItem[];
-  return <WebhookForm locale={ctx.locale} ws={ws} site={site} siteId={sv.id} id={id} initial={initial} deliveries={deliveries} />;
+  return <WebhookForm formOn={servicesOn(ctx.workspace.settings).form} locale={ctx.locale} ws={ws} site={site} siteId={sv.id} id={id} initial={initial} deliveries={deliveries} />;
 }

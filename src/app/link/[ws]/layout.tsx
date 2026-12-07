@@ -9,6 +9,7 @@ import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
 import type { Metadata } from "next";
 import { linkCtx, linkTemplate } from "../title";
 import ToastHost from "../ToastHost";
+import { servicesOn } from "@/lib/services-on";
 import LkIcon from "../LkIcon";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
@@ -32,6 +33,7 @@ export default async function LinkConsoleLayout({ children, params }: { children
   const me = ctx.account.name ?? ctx.account.email;
   const slug = ctx.workspace.slug;
   const quiry = baseUrl();
+  const formOn = servicesOn(ctx.workspace.settings).form;
   return (
     <div className="qc lk-console">
       <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ":root") }} />
@@ -42,7 +44,7 @@ export default async function LinkConsoleLayout({ children, params }: { children
         <Link href={`/${slug}/links`} className="q-rail-item" aria-current="page" aria-label={t(L, "link.console.rail.links")} title={t(L, "link.console.rail.links")}><LkIcon name="link" /></Link>
         <div className="q-rail-spacer" />
         <a className="q-rail-item lk-to-quiry" href={`${quiry}/console/${slug}/inbox`} title={t(L, "link.console.rail.inboxTitle")} aria-label={t(L, "link.console.rail.toInbox")}><Icon name="inbox" /></a>
-        <a className="q-rail-item lk-to-form" href={`${formBaseUrl()}/${slug}`} title={t(L, "link.console.rail.formTitle")} aria-label={t(L, "link.console.rail.toForm")}><Icon name="form" /></a>
+        {formOn && <a className="q-rail-item lk-to-form" href={`${formBaseUrl()}/${slug}`} title={t(L, "link.console.rail.formTitle")} aria-label={t(L, "link.console.rail.toForm")}><Icon name="form" /></a>}
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
         <a className="q-rail-item q-rail-doc" href={`${quiry}${L === "en" ? "/en/docs" : "/docs"}`} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>
         <a className="lk-me" href={`${quiry}/console/${slug}/settings/profile`} title={t(L, "console.shell.profile")} aria-label={t(L, "console.shell.accountButton", { name: me })}><Avatar who={ctx.account} label={me} /></a>

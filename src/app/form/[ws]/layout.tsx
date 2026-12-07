@@ -7,6 +7,7 @@ import NavLink from "@/components/console/NavLink";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 import RailShortcuts from "@/components/console/RailShortcuts";
+import { servicesOn } from "@/lib/services-on";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
@@ -43,7 +44,7 @@ export default async function FormConsoleLayout({ children, params }: { children
         <NavLink href={base} label={t(L, "form.rail.surveys")} icon="form" locale={L} />
         <div className="q-rail-spacer" />
         {/* 서비스 목록의 바로가기(받은 문의, 링크). 767 이하 아래 탭에는 링크를 넣지 않는다(.q-rail-doc) */}
-        <RailShortcuts on="form" L={L} slug={ctx.workspace.slug} can={ctx.can} />
+        <RailShortcuts on="form" L={L} slug={ctx.workspace.slug} can={ctx.can} services={servicesOn(ctx.workspace.settings)} />
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
         <a className="q-rail-item q-rail-doc" href={`${QUIRY}${L === "en" ? "/en/docs" : "/docs"}`} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>
         <a className="q-rail-item qf-me" href={`${QUIRY}/console/${ctx.workspace.slug}/settings/profile`} title={t(L, "console.shell.profile")} aria-label={t(L, "console.shell.accountButton", { name: me })}><Avatar who={ctx.account} label={me} /></a>

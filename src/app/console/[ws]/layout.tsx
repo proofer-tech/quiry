@@ -16,6 +16,7 @@ import { Popover } from "@/components/console/Popover";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 import RailShortcuts from "@/components/console/RailShortcuts";
+import { servicesOn } from "@/lib/services-on";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
@@ -106,7 +107,7 @@ export default async function ConsoleLayout({ children, params }: { children: Re
         <NavLink href={`${base}/contacts`} label={t(L, "console.contacts.title")} icon="contacts" locale={L} />
         <div className="q-rail-spacer" />
         {/* 서비스 목록의 바로가기(폼, 링크). 767 이하 아래 탭에는 넣지 않는다(.q-rail-doc) */}
-        <RailShortcuts on="console" L={L} slug={ctx.workspace.slug} can={ctx.can} />
+        <RailShortcuts on="console" L={L} slug={ctx.workspace.slug} can={ctx.can} services={servicesOn(ctx.workspace.settings)} />
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
         {/* 매뉴얼(/docs)은 새 탭으로 연다. 767 이하 아래 탭에는 넣지 않는다 */}
         <a className="q-rail-item q-rail-doc" href={L === "en" ? "/en/docs" : "/docs"} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>
