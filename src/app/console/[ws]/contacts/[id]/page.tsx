@@ -6,7 +6,7 @@ import { consoleCtx, namedTitle } from "@/lib/console-title";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { contactDetail as contactDetailRaw, membersOf, mergeCandidates } from "@/lib/console-data";
-import { ACT_GROUP, contactOverview, fmtDuration, type Activity, type ConvCard } from "@/lib/crm-data";
+import { ACT_GROUP, NOTIFY_VIA, contactNotify, contactOverview, fmtDuration, type Activity, type ConvCard } from "@/lib/crm-data";
 import { filterActivity, filterCards, matchCount, parseTab, tabActive } from "@/lib/contact-filter";
 import ListFilterBar, { type Group } from "@/components/console/ListFilterBar";
 import { db } from "@/lib/db";
@@ -162,6 +162,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
     </>;
   };
 
+  const nt = await contactNotify(ctx, contact.id);
   return (
     <div className="q-card q-shell q-cdetail">
       <header className="q-cd-top">
@@ -201,6 +202,29 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
                 : <span title={ov.firstPage ?? undefined}>{ov.firstPage ?? <span className="q-none">{t(L, "common.none")}</span>}</span>}</Row>
             </>} />
           {!ctx.can("contact.pii.read") && contact.identities.length > 0 && <p className="q-muted">{t(L, "console.contactDetail.piiHidden")}</p>}
+
+          {/* 문의 답변 알림: 고객이 끈 채널, 끈 경로, 범위, 날짜를 늘 보여 준다. 멤버가 대신 켜고 끄는 것은 정하지 않아 읽기만 한다(시안 ContactDetailNotify) */}
+          <section className="q-cd-notify">
+            <h2 className="q-cd-h">{t(L, "console.contactDetail.notify.title")}</h2>
+            {([["email", nt.email], ["sms", nt.sms]] as const).map(([k, v]) => v && (
+              <div key={k} className={`q-cd-nrow${v.on ? "" : " no"}`}>
+                <span className="tx">
+                  <b>{t(L, `console.contactDetail.notify.${k}${v.on ? "On" : "Off"}`)}</b>
+                  <small>{v.on ? t(L, `console.contactDetail.notify.${k}OnHelp`) : t(L, "console.contactDetail.notify.offAll", { date: v.at ? fmtShort(v.at, L) : "", via: t(L, NOTIFY_VIA[v.via ?? "widget"] ?? NOTIFY_VIA.widget) }).trim()}</small>
+                </span>
+                <span className={`sw${v.on ? "" : " off"}`} role="img" aria-label={t(L, `console.contactDetail.notify.${k}${v.on ? "On" : "Off"}`)} />
+              </div>
+            ))}
+            {nt.convs.map((c) => (
+              <div key={c.id} className="q-cd-nrow no">
+                <span className="tx">
+                  <b>{c.title ?? t(L, "console.contactDetail.notify.noTitle")}</b>
+                  <small>{t(L, "console.contactDetail.notify.offConv", { date: fmtShort(c.at, L), via: t(L, NOTIFY_VIA[c.via] ?? NOTIFY_VIA.widget), title: "" }).replace(/ · $/, "")}</small>
+                </span>
+              </div>
+            ))}
+            <p className="q-muted">{t(L, "console.contactDetail.notify.note")}</p>
+          </section>
 
           <ContactMemo ws={ws} contactId={contact.id} memo={contact.memo} canEdit={ctx.can("contact.edit")} locale={L} variant="page" />
 

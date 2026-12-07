@@ -14,6 +14,7 @@ import {
   readSettings, reschedule, type DeliveryPlan, type Deps,
 } from "./core";
 import { hideBrandOf } from "@/lib/brand";
+import { isConvOff } from "./off";
 
 // 고객 알림(요구 7). 트리거: 운영자의 공개 메시지(message.created, sender operator, kind message)
 // 1) 대화별 예약 하나(delaySec 뒤). 그 사이 답장은 같은 예약에 묶인다
@@ -77,6 +78,8 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
   if (!conv) return { result: "gone" as const };
   const ws = await loadWorkspace(conv.workspace_id);
   if (ws.locked_at) { await finishPending("contact_notify_state", convId, now, false); return { result: "locked" as const }; }
+  // 고객이 이 문의의 답변 알림을 껐다(메일, 문자 링크나 위젯 내 정보). 답변은 문의에 남고 메일과 문자만 보내지 않는다
+  if (await isConvOff(convId)) { await finishPending("contact_notify_state", convId, now, false); return { result: "notify_off" as const }; }
   const site = await loadSite(conv.widget_id);
   const s = readSettings(ws.settings, site);
   // 설문으로 시작한 대화: 설문이 '이 설문만 따로'면 고객 알림 채널을 설문 값으로 바꾼다

@@ -26,9 +26,10 @@ function fit(ws: string, build: (name: string) => string): string {
   return smsBytes(full) <= 90 ? full : build([...ws].slice(0, 10).join(""));
 }
 
-// link 는 짧은 주소. ponytail: /c/<id> 경로가 아직 없어 호출하는 쪽이 만든 주소를 받기만 한다.
-export function smsReplyText(ws: string, link: string, locale: Locale = "ko"): string {
-  return fit(ws, (n) => t(locale, "sms.customerReply.body", { workspace: n, url: link }));
+// 대화 열기 주소(quiry.me/c/..., 호출하는 쪽이 만든다)와 알림 끄기 주소(quiry.me/n/<코드>, notify/off.ts 의 offUrl) 두 개를 단문 안에 넣는다.
+// 둘 다 quiry 기본 기능의 주소라 quiry 링크 기능을 꺼도 쓴다. 문자 발송 자체는 사업자 연결 전이라 아직 skipped 다.
+export function smsReplyText(ws: string, link: string, offLink: string, locale: Locale = "ko"): string {
+  return fit(ws, (n) => t(locale, "sms.customerReply.body", { workspace: n, url: link, off: offLink }));
 }
 
 export function smsCodeText(ws: string, code: string, locale: Locale = "ko"): string {

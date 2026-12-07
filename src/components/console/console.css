@@ -1467,3 +1467,15 @@ form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member
 .q-integ-dlg .lst ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
 .q-integ-dlg .lst li { font-size: 13.5px; }
 @media (max-width: 767px) { .q-svc-row { grid-template-columns: 40px minmax(0, 1fr); } .q-svc-row .q-sw { grid-column: 2; padding-top: 0; } .q-chan > div { grid-template-columns: 1fr; gap: 4px; } }
+
+/* 고객 상세: 문의 답변 알림 칸(시안 ContactDetailNotify). 읽기만 한다 */
+.q-cd-notify { display: flex; flex-direction: column; gap: 8px; }
+.q-cd-notify .q-cd-h { margin-bottom: 0; }
+.q-cd-nrow { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-item); }
+.q-cd-nrow .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--q-fs-help); overflow-wrap: anywhere; }
+.q-cd-nrow .tx b { font-weight: 400; color: var(--q-ink); }
+.q-cd-nrow .tx small { font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.q-cd-nrow .sw { position: relative; flex: none; width: 40px; height: 24px; border-radius: 12px; background: var(--q-primary); }
+.q-cd-nrow .sw::after { content: ""; position: absolute; top: 3px; left: 19px; width: 18px; height: 18px; border-radius: 50%; background: var(--q-on-primary); }
+.q-cd-nrow .sw.off { background: var(--q-line-input); }
+.q-cd-nrow .sw.off::after { left: 3px; }

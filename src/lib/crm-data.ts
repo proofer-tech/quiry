@@ -227,6 +227,44 @@ export const ACT_GROUP: Record<Activity["kind"], "conv" | "assign" | "contact" |
   start: "conv", reply: "conv", status: "conv", assign: "assign", identity: "contact", merge: "contact", notice: "notice", edit: "memo", tag: "tag", field: "tag", link: "link",
 };
 
+// 고객이 답변 알림을 끈 경로(이벤트 payload.via 와 표의 via)의 문구 키
+export const NOTIFY_VIA: Record<string, string> = {
+  mail_link: "console.contactDetail.notify.viaMail", sms_link: "console.contactDetail.notify.viaSms", widget: "console.contactDetail.notify.viaWidget",
+};
+
+export type ContactNotify = {
+  email: { on: boolean; at: string | null; via: string | null } | null;
+  sms: { on: boolean; at: string | null; via: string | null } | null;
+  convs: { id: string; title: string | null; via: string; at: string }[];
+};
+// 고객 상세의 "문의 답변 알림" 칸. 연락처가 끈 채널(범위 모든 문의)과 끈 문의(범위 이 문의만). 제목은 멤버가 볼 수 있는 문의에만 붙인다
+export async function contactNotify(ctx: ConsoleCtx, contactId: string): Promise<ContactNotify> {
+  const ws = ctx.workspace.id;
+  const [ids, offs] = await Promise.all([
+    must(await db().from("contact_identities").select("kind,notify,notify_off_at,notify_off_via").eq("workspace_id", ws).eq("contact_id", contactId)) as
+      { kind: string; notify: boolean; notify_off_at: string | null; notify_off_via: string | null }[],
+    must(await db().from("conversation_notify_off").select("conversation_id,via,created_at").eq("workspace_id", ws).eq("contact_id", contactId).order("created_at", { ascending: false }).limit(20)) as
+      { conversation_id: string; via: string; created_at: string }[],
+  ]);
+  const chan = (kind: string) => {
+    const rows = ids.filter((i) => i.kind === kind);
+    if (!rows.length) return null;
+    const on = rows.some((r) => r.notify), off = rows.filter((r) => !r.notify).sort((a, b) => String(b.notify_off_at).localeCompare(String(a.notify_off_at)))[0];
+    return { on, at: on ? null : off?.notify_off_at ?? null, via: on ? null : off?.notify_off_via ?? null };
+  };
+  let titles = new Map<string, string>();
+  if (offs.length && canReadAny(ctx)) {
+    const scope = await convScope(ctx);
+    const ok = must(await scope.apply(db().from("conversations").select("id")).eq("workspace_id", ws).in("id", offs.map((o) => o.conversation_id))) as { id: string }[];
+    if (ok.length) {
+      const ms = must(await db().from("messages").select("conversation_id,body").in("conversation_id", ok.map((c) => c.id)).eq("sender_type", "contact").eq("kind", "message").order("created_at").limit(500)) as { conversation_id: string; body: string }[];
+      titles = new Map();
+      for (const m of ms) if (!titles.has(m.conversation_id)) titles.set(m.conversation_id, String(m.body ?? "").split("\n")[0].slice(0, 80));
+    }
+  }
+  return { email: chan("email"), sms: chan("phone"), convs: offs.map((o) => ({ id: o.conversation_id, title: titles.get(o.conversation_id) ?? null, via: o.via, at: o.created_at })) };
+}
+
 export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf: (id: string | null) => string | null) {
   const scope = await convScope(ctx);
   const convs = must(await (() => {
@@ -295,6 +333,14 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
     if (STATUS_EV[e.type]) act.push({ at: e.created_at, kind: "status", text: who ? tr(L, "crm.activity.statusBy", { name: who, status: STATUS_EV[e.type] }) : STATUS_EV[e.type], who: wid, siteId: sid });
     else if (e.type === "conversation.assigned") act.push({ at: e.created_at, kind: "assign", text: typeof e.payload?.assignee_account_id === "string" ? tr(L, "console.contactDetail.activity.assignedTo", { name: nameOf(e.payload.assignee_account_id as string) ?? memberName }) : tr(L, "console.contactDetail.activity.assigned"), who: wid, siteId: sid });
     else if (e.type === "contact.identified") act.push({ at: e.created_at, kind: "identity", text: tr(L, e.payload?.kind === "email" ? (e.payload?.verified ? "console.contactDetail.activity.emailVerified" : "console.contactDetail.activity.emailLeft") : (e.payload?.verified ? "console.contactDetail.activity.mobileVerified" : "console.contactDetail.activity.mobileLeft")), who: wid, siteId: sid });
+    else if (e.type === "conversation.notify_off" || e.type === "conversation.notify_on" || e.type === "contact.notify_off" || e.type === "contact.notify_on") {
+      // 고객이 답변 알림을 끄거나 다시 켠 기록. 문의 하나(conversation.*)와 채널 전체(contact.*, payload.channel)
+      const on = e.type.endsWith("_on"), via = tr(L, NOTIFY_VIA[String(e.payload?.via)] ?? NOTIFY_VIA.widget);
+      const text = e.type.startsWith("conversation.")
+        ? tr(L, on ? "console.contactDetail.activity.notifyOnConv" : "console.contactDetail.activity.notifyOffConv", { via })
+        : tr(L, on ? "console.contactDetail.activity.notifyOnAll" : "console.contactDetail.activity.notifyOffAll", { via, channel: tr(L, e.payload?.channel === "sms" ? "console.contactDetail.activity.notifyChannelSms" : "console.contactDetail.activity.notifyChannelEmail") });
+      act.push({ at: e.created_at, kind: "notice", text, who: "contact", siteId: sid });
+    }
     else if (e.type === "contact.merged") act.push({ at: e.created_at, kind: "merge", text: tr(L, "console.contactDetail.activity.merged"), who: wid, siteId: sid });
     else if (e.type === "contact.tags_changed" || e.type === "contact.fields_changed") {
       const names = (v: unknown) => (Array.isArray(v) ? v : []).map((x) => String((x as { name?: unknown }).name ?? "")).filter(Boolean).join(", ");
