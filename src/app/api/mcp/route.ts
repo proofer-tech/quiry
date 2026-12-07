@@ -13,6 +13,7 @@ import { registerFormResponses } from "@/lib/mcp/form-responses";
 import { registerSites } from "@/lib/mcp/sites";
 import { registerAccount } from "@/lib/mcp/account";
 import { registerLinks } from "@/lib/mcp/links";
+import { registerSend } from "@/lib/mcp/send";
 import { guardLocked } from "@/lib/mcp/guard";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +38,7 @@ const handler = createMcpHandler(
     registerEvents(server);
     registerAccount(server);
     registerLinks(server);
+    registerSend(server);
     registerNotifications(server);
     registerExport(server);
     registerImport(server);

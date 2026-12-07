@@ -1,3 +1,4 @@
+import { servicesOn } from "@/lib/services-on";
 import { Suspense } from "react";
 import { consoleTitle } from "@/lib/console-title";
 import Link from "next/link";
@@ -31,7 +32,7 @@ const FIRST: [string, string][] = [["", "common.all"], ["7d", "console.contacts.
 const CONTACT: [string, string][] = [["email", "console.contacts.contactFacet.hasEmail"], ["phone", "console.contacts.contactFacet.hasMobile"], ["verified", "console.common.verified"]];
 const SRC: [string, string][] = [["widget", "console.common.widget"], ["channeltalk", "console.common.channelTalk"], ["import", "console.common.import"]];
 const SORT: [string, string][] = [["seen", "console.contacts.sort.seen"], ["conv", "console.contacts.sort.conv"], ["first", "console.contacts.sort.first"], ["name", "console.contacts.sort.name"]];
-const MULTI = ["site", "st", "who", "ct", "src"] as const;
+const MULTI = ["site", "st", "who", "ct", "src", "sm"] as const;
 
 export const generateMetadata = consoleTitle("console.contacts.title");
 
@@ -67,10 +68,10 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   const f: ContactQuery = {
     q: one(sp.q), sites: list(sp.site), status: list(sp.st), who: list(sp.who), seen: one(sp.seen), contact: list(sp.ct), src: list(sp.src),
     first: one(sp.first), view: one(sp.view) ?? "all", sort: one(sp.sort) ?? "seen",
-    tags: one(sp.tag)?.split(",").filter(Boolean) ?? [], tagAll: one(sp.tagm) === "all",
+    sendMail: list(sp.sm), tags: one(sp.tag)?.split(",").filter(Boolean) ?? [], tagAll: one(sp.tagm) === "all",
     fields: Object.fromEntries(Object.entries(sp).filter(([k]) => k.startsWith("f.")).flatMap(([k, v]) => (one(v) ? [[k.slice(2), one(v)!]] : []))),
   };
-  const [{ rows, total, matched, viewCounts, facet, tagList, fieldDefs, columns }, sites, members, saved] = await Promise.all([contactsIndex(ctx, f), sitesOf(ctx), membersOf(ctx), savedSearches(ctx)]);
+  const [{ rows, total, matched, viewCounts, facet, tagList, fieldDefs, columns, mailState }, sites, members, saved] = await Promise.all([contactsIndex(ctx, f), sitesOf(ctx), membersOf(ctx), savedSearches(ctx)]);
   const siteOf = new Map(sites.map((s) => [s.id, s]));
   const nameOf = (id: string) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? t(L, "console.common.memberFallback"); };
   const base = `/console/${ws}/contacts`;
@@ -79,7 +80,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   const href = (patch: Record<string, string | string[] | null>) => {
     const p = new URLSearchParams();
     const cur: Record<string, string[]> = {
-      q: list(sp.q), site: f.sites!, st: f.status!, who: f.who!, seen: list(sp.seen), ct: f.contact!, src: f.src!, first: list(sp.first),
+      q: list(sp.q), site: f.sites!, st: f.status!, who: f.who!, seen: list(sp.seen), ct: f.contact!, src: f.src!, sm: f.sendMail!, first: list(sp.first),
       view: f.view === "all" ? [] : [f.view!], sort: f.sort === "seen" ? [] : [f.sort!],
       tag: f.tags!.length ? [f.tags!.join(",")] : [], tagm: f.tagAll && f.tags!.length > 0 ? ["all"] : [],
       ...Object.fromEntries(Object.entries(f.fields!).map(([id, v]) => [`f.${id}`, [v]])),
@@ -108,6 +109,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
     ...f.tags!.flatMap((v) => (tagOf.get(v) ? [{ label: t(L, "console.contacts.chip.tag", { name: tagOf.get(v)!.name }), to: withoutTag(v), tag: tagOf.get(v)!.color }] : [])),
     ...fieldDefs.filter((d) => f.fields![d.id]).map((d) => ({ label: fieldChip(d, f.fields![d.id]), to: href({ [`f.${d.id}`]: null }) })),
     ...f.status!.map((v) => ({ label: lab(STATUS, v, v), to: without("st", v) })),
+    ...f.sendMail!.map((v) => ({ label: `${t(L, "send.filter.title")}: ${t(L, `send.filter.${v}`)}`, to: without("sm", v) })),
     ...f.who!.map((v) => ({ label: t(L, "console.contacts.chip.assignee", { name: nameOf(v) }), to: without("who", v) })),
     ...(f.seen ? [{ label: t(L, "console.contacts.chip.lastSeen", { period: lab(SEEN, f.seen) }), to: href({ seen: null }) }] : []),
     ...f.contact!.map((v) => ({ label: lab(CONTACT, v, v), to: without("ct", v) })),
@@ -203,6 +205,11 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
             {CONTACT.map(([k, l]) => <Check key={k} name="ct" value={k} label={t(L, l)} checked={f.contact!.includes(k)}
               n={facet("contact", (r) => k === "email" ? r.identities.some((i) => i.kind === "email") : k === "phone" ? r.identities.some((i) => i.kind !== "email") : r.identities.some((i) => !!i.verified_at))} />)}
           </Sec>
+          {servicesOn(ctx.workspace.settings).send && (
+            <Sec title={t(L, "send.filter.title")} count={f.sendMail!.length}>
+              {(["on", "off", "bounced"] as const).map((k) => <Check key={k} name="sm" value={k} label={t(L, `send.filter.${k}`)} checked={f.sendMail!.includes(k)} n={facet("sendMail", (r) => (mailState.get(r.id) ?? "on") === k)} />)}
+            </Sec>
+          )}
           <Sec title={t(L, "console.common.source")} count={f.src!.length}>
             {SRC.map(([k, l]) => <Check key={k} name="src" value={k} label={t(L, l)} checked={f.src!.includes(k)} n={facet("src", (r) => (r.source === "channeltalk" || r.source === "import" ? r.source : "widget") === k)} />)}
           </Sec>

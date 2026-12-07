@@ -456,3 +456,11 @@ export async function listStats(wsId: string, recent: SendListItem[]) {
   const avg = (f: (s: SendListItem) => number) => (last.length ? Math.round((last.reduce((a, s) => a + f(s) / s.sent, 0) / last.length) * 100) : null);
   return { month: r.count ?? 0, open: avg((s) => s.opened), click: avg((s) => s.clicked) };
 }
+
+// ---- 고객 상세의 발송 받기 값 ----
+export type SendPrefs = { mail: { off: boolean; at: string | null; via: string | null }; sms: { off: boolean; at: string | null; via: string | null } };
+export async function contactSendPrefs(wsId: string, contactId: string): Promise<SendPrefs> {
+  const c = must(await db().from("contacts").select("send_mail_off_at,send_mail_off_via,send_sms_off_at,send_sms_off_via").eq("workspace_id", wsId).eq("id", contactId).maybeSingle()) as
+    { send_mail_off_at: string | null; send_mail_off_via: string | null; send_sms_off_at: string | null; send_sms_off_via: string | null } | null;
+  return { mail: { off: !!c?.send_mail_off_at, at: c?.send_mail_off_at ?? null, via: c?.send_mail_off_via ?? null }, sms: { off: !!c?.send_sms_off_at, at: c?.send_sms_off_at ?? null, via: c?.send_sms_off_via ?? null } };
+}

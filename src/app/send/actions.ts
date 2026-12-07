@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { waitUntil } from "@vercel/functions";
 import { assertCan, currentUser, requireAccount, type ConsoleCtx } from "@/lib/console-auth";
+import { rpc } from "@/lib/db";
 import {
   cancelSend, cleanAudience, confirmSend, createSend, deleteSend, dispatchSend, resolveAudience, saveSender, sendTest, updateSend,
   SendError, type Audience, type SendActor,
@@ -97,4 +98,16 @@ export async function saveSenderAction(ws: string, sender: Sender): Promise<{ ok
   const s = await saveSender(ctx.workspace.id, sender);
   revalidatePath(`/send/${ctx.workspace.slug}`, "layout");
   return { ok: true, sender: s };
+}
+
+// 고객 상세의 발송 받기 스위치(quiry.me 콘솔). 센드를 켠 워크스페이스에서 contact.edit 권한이 있는 멤버만. 메일과 문자 값 모두 이 함수가 바꾼다
+export async function setContactSendPrefAction(ws: string, contactId: string, channel: "mail" | "sms", off: boolean): Promise<{ ok: boolean }> {
+  if (!(await currentUser())) return { ok: false };
+  const ctx = await requireAccount(ws);
+  if (!servicesOn(ctx.workspace.settings).send || !ctx.can("contact.edit")) return { ok: false };
+  try {
+    await rpc("cmd_send_pref", { p_ws: ctx.workspace.id, p_actor: actorOf(ctx), p_contact: contactId, p_channel: channel === "sms" ? "sms" : "mail", p_off: off, p_via: "console" });
+    revalidatePath(`/console/${ctx.workspace.slug}/contacts/${contactId}`);
+    return { ok: true };
+  } catch { return { ok: false }; }
 }

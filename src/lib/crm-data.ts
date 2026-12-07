@@ -1,3 +1,4 @@
+import { servicesOn } from "./services-on";
 import "server-only";
 import { firstReplyGap, isAgentReply } from "@/lib/reply-rules";
 import { INTL_LOCALE, t as tr, tn, type Locale } from "./i18n";
@@ -32,6 +33,7 @@ export type ContactRow = {
 export type ContactQuery = {
   q?: string; sites?: string[]; status?: string[]; who?: string[]; seen?: string; contact?: string[]; src?: string[]; first?: string;
   view?: string; sort?: string;
+  sendMail?: string[]; // 센드 메일 받기 상태(on, off, bounced). 센드를 켠 워크스페이스에서만 쓴다
   tags?: string[]; tagAll?: boolean; fields?: Record<string, string>; // 태그 id, '모두' 여부, { 필드 id: 조건 } (docs/contact-tags.md 4절)
 };
 
@@ -148,6 +150,17 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
     ids.set(r.contact_id, l);
   }
   const dups = duplicateIds(identRows.filter((r) => live.has(r.contact_id)));
+  // 센드 메일 받기 상태(받음, 거부, 반송). 센드를 켠 워크스페이스에서만 읽는다(끄면 이 조건도 없다)
+  const mailState = new Map<string, "on" | "off" | "bounced">();
+  if (servicesOn(ctx.workspace.settings).send) {
+    const [offRows, bounceRows] = await Promise.all([
+      must(await db().from("contacts").select("id").eq("workspace_id", ctx.workspace.id).not("send_mail_off_at", "is", null).limit(50000)) as { id: string }[],
+      must(await db().from("contact_identities").select("contact_id,bounced_at").eq("workspace_id", ctx.workspace.id).eq("kind", "email").limit(50000)) as { contact_id: string; bounced_at: string | null }[],
+    ]);
+    const off = new Set(offRows.map((r) => r.id));
+    const good = new Set(bounceRows.filter((r) => !r.bounced_at).map((r) => r.contact_id)), bad = new Set(bounceRows.filter((r) => r.bounced_at).map((r) => r.contact_id));
+    for (const id of live) mailState.set(id, off.has(id) ? "off" : bad.has(id) && !good.has(id) ? "bounced" : "on");
+  }
 
   // 이름, 연락처, 문의가 모두 없는 방문 기록은 목록에서 뺀다
   let all: ContactRow[] = contacts.map(({ locked_at, import_id, ...c0 }) => {
@@ -190,9 +203,10 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
     fields: (r) => conds.every((d) => fieldMatch(d, f.fields![d.id], valMap.get(r.id)?.[d.id])),
     src: (r) => !f.src?.length || f.src.includes(r.source === "channeltalk" || r.source === "import" ? r.source : "widget"),
     first: (r) => !f.first || !FIRST[f.first] || within(r.firstSeen, FIRST[f.first]),
+    sendMail: (r) => !f.sendMail?.length || f.sendMail.includes(mailState.get(r.id) ?? "on"),
   };
   // 잠긴 고객은 숨긴 값(상태, 담당, 접속, 연락처, 유입)이 필요한 필터가 걸리면 빠진다. 사이트, 처음 방문, 빠른 보기만 통과한다
-  const active: Record<string, boolean> = { status: !!f.status?.length, who: !!f.who?.length, seen: !!f.seen && !!SEEN[f.seen], contact: !!f.contact?.length, src: !!f.src?.length, tags: !!f.tags?.length, fields: conds.length > 0 };
+  const active: Record<string, boolean> = { status: !!f.status?.length, who: !!f.who?.length, seen: !!f.seen && !!SEEN[f.seen], contact: !!f.contact?.length, src: !!f.src?.length, sendMail: !!f.sendMail?.length, tags: !!f.tags?.length, fields: conds.length > 0 };
   const pass = (r: ContactRow, skip?: string) => Object.entries(tests).every(([k, t]) => k === skip || (r.locked && k in active ? !active[k] : t(r)));
   const rows = all.filter((r) => pass(r));
   const facet = (key: string, test: (r: ContactRow) => boolean) => all.filter((r) => (!r.locked || key === "sites") && pass(r, key) && test(r)).length;
@@ -206,7 +220,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
         : sort === "name" ? a.label.localeCompare(b.label, INTL_LOCALE[ctx.locale])
           : seenAt(b) - seenAt(a));
 
-  return { rows: rows.slice(0, 300), total: all.length, matched: rows.length, viewCounts, facet, tagList, fieldDefs: defs, columns };
+  return { rows: rows.slice(0, 300), total: all.length, matched: rows.length, viewCounts, facet, tagList, fieldDefs: defs, columns, mailState };
 }
 
 // ---------- 고객 상세 ----------
@@ -357,6 +371,16 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
   // 링크로 들어옴: 이벤트는 link_id 와 click_id 만 들고 링크 값은 그때그때 읽는다
   const links = await linkActivities(ctx.workspace.id, ctx.workspace.slug, events.filter((e) => e.type === "contact.attributed" && e.aggregate_id === contactId), L);
   for (const l of links) act.push({ at: l.at, kind: "link", text: l.text, sub: l.sub, who: "contact", siteId: null, link: l });
+  // 받은 발송(quiry 센드): 센드를 끈 뒤에도 기록은 그대로 보인다. 센드 마이그레이션 전이면 건너뛴다
+  try {
+    const sends = must(await db().from("send_recipients").select("sent_at,opened_at,clicked_at,bounced_at,sends(subject)").eq("workspace_id", ctx.workspace.id).eq("contact_id", contactId).eq("status", "sent").not("sent_at", "is", null).order("sent_at", { ascending: false }).limit(50)) as unknown as
+      { sent_at: string; opened_at: string | null; clicked_at: string | null; bounced_at: string | null; sends: { subject: string } | { subject: string }[] | null }[];
+    for (const r of sends) {
+      const subject = (Array.isArray(r.sends) ? r.sends[0]?.subject : r.sends?.subject) ?? "";
+      const state = r.bounced_at ? "bounced" : r.clicked_at ? "clicked" : r.opened_at ? "opened" : "sent";
+      act.push({ at: r.sent_at, kind: "notice", text: tr(L, "send.activity.received"), sub: `${subject} · ${tr(L, `send.activity.${state}`)}`.trim(), who: "auto", siteId: null });
+    }
+  } catch { /* 센드 테이블이 아직 없다 */ }
   act.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 
   const siteIds = (must(await db().from("contact_sites").select("widget_id").eq("workspace_id", ctx.workspace.id).eq("contact_id", contactId)) as { widget_id: string }[]).map((r) => r.widget_id);

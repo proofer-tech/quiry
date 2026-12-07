@@ -17,5 +17,5 @@ export default async function NewWebhook({ params }: { params: Promise<{ ws: str
   const s = (await visibleSites(ctx)).find((x) => x.key === site);
   if (!s || !(await canSite(ctx, "notification.adapter.manage", s.id))) notFound();
   if (await webhookAddBlocked(ctx.workspace.id)) redirect(`/console/${ws}/settings/sites/${site}/notifications?lock=webhook`);
-  return <WebhookForm formOn={servicesOn(ctx.workspace.settings).form} locale={ctx.locale} ws={ws} site={site} siteId={s.id} id={null} initial={NEW_STATE} deliveries={[]} />;
+  return <WebhookForm formOn={servicesOn(ctx.workspace.settings).form} sendOn={servicesOn(ctx.workspace.settings).send} locale={ctx.locale} ws={ws} site={site} siteId={s.id} id={null} initial={NEW_STATE} deliveries={[]} />;
 }

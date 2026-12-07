@@ -13,6 +13,9 @@ import { db } from "@/lib/db";
 import { logProcessing } from "@/lib/processing-log";
 import { contactTagFields, listFieldDefs, listTags } from "@/lib/contact-tags";
 import ContactTags from "@/components/console/ContactTags";
+import ContactSendPrefs from "@/components/console/ContactSendPrefs";
+import { contactSendPrefs, type SendPrefs } from "@/lib/send-data";
+import { servicesOn } from "@/lib/services-on";
 import { ContactInfo, ContactMemo, MemoButton } from "@/components/console/ContactEditor";
 import MergeButton from "@/components/console/MergeButton";
 import ConfirmDialog from "@/components/console/ConfirmDialog";
@@ -163,6 +166,8 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   };
 
   const nt = await contactNotify(ctx, contact.id);
+  // 센드를 켠 워크스페이스에만: 발송 메일·문자 받기(문의 답변 알림과 별개의 값)
+  const sp = servicesOn(ctx.workspace.settings).send ? await contactSendPrefs(ctx.workspace.id, contact.id) : null;
   return (
     <div className="q-card q-shell q-cdetail">
       <header className="q-cd-top">
@@ -225,6 +230,14 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
             ))}
             <p className="q-muted">{t(L, "console.contactDetail.notify.note")}</p>
           </section>
+
+          {sp && (() => {
+            const SV: Record<string, string> = { link: "send.via.link", inbox: "send.via.inbox", console: "send.via.console", api: "send.via.api", widget: "send.via.widget", ars: "send.via.ars" };
+            const row = (r: SendPrefs["mail"]) => ({ on: !r.off, date: r.at ? fmtShort(r.at, L) : "", via: r.off ? t(L, SV[r.via ?? "console"] ?? SV.console) : "" });
+            const T = Object.fromEntries(["title", "mailOn", "mailOff", "mailOnHelp", "mailSwitch", "smsOn", "smsOff", "smsOnHelp", "smsSwitch", "error", "note"].map((k) => [k, t(L, `send.contact.${k}`)]));
+            T["via.console"] = t(L, SV.console);
+            return <ContactSendPrefs ws={ws} contactId={contact.id} mail={row(sp.mail)} sms={row(sp.sms)} canEdit={ctx.can("contact.edit")} T={T} />;
+          })()}
 
           <ContactMemo ws={ws} contactId={contact.id} memo={contact.memo} canEdit={ctx.can("contact.edit")} locale={L} variant="page" />
 

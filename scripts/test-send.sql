@@ -1,4 +1,4 @@
--- 센드(20261207000000) 시험: 받는 사람 확정, 예약 취소, 수신 거부(고객 값), 반송, 답장, 센드 끄기. 기초 테이블은 뼈대로 만든다.
+-- 센드(20261207010000) 시험: 받는 사람 확정, 예약 취소, 수신 거부(고객 값), 반송, 답장, 센드 끄기. 기초 테이블은 뼈대로 만든다.
 create extension if not exists pgcrypto;
 create role authenticated; create role anon; create role service_role;
 create table workspaces (id uuid primary key default gen_random_uuid(), settings jsonb default '{}');
@@ -16,8 +16,8 @@ create table permission_groups (id uuid primary key default gen_random_uuid());
 create table permission_group_items (group_id uuid, permission_key text, primary key (group_id, permission_key));
 create table api_tokens (id uuid primary key default gen_random_uuid(), permission_keys text[]);
 create table oauth_tokens (id uuid primary key default gen_random_uuid(), permission_keys text[]);
-\i supabase/migrations/20261207000000_send.sql
-\i supabase/migrations/20261207000000_send.sql
+\i supabase/migrations/20261207010000_send.sql
+\i supabase/migrations/20261207010000_send.sql
 
 do $$
 declare w uuid; a jsonb := '{"type":"system"}'; s uuid; r jsonb; c1 uuid; c2 uuid; n int; ens jsonb;

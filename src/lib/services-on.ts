@@ -13,5 +13,5 @@ export function servicesOn(settings: Record<string, unknown> | null | undefined)
   return { form: pick("form"), link: pick("link"), send: pick("send") };
 }
 
-// 권한 키가 꺼진 서비스의 것인지: 폼을 끄면 form.* 묶음을 권한 화면에서 숨긴다(저장된 값은 건드리지 않는다)
-export const permHidden = (key: string, on: ServicesOn) => !on.form && key.startsWith("form.");
+// 권한 키가 꺼진 서비스의 것인지: 폼을 끄면 form.*, 센드를 끄면 send.* 묶음을 권한 화면에서 숨긴다(저장된 값은 건드리지 않는다)
+export const permHidden = (key: string, on: ServicesOn) => (!on.form && key.startsWith("form.")) || (!on.send && key.startsWith("send."));

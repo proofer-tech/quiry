@@ -123,7 +123,8 @@ export default async function Groups({ params, searchParams }: { params: Promise
   const wsAll = plist.filter((p) => !isSite(p));
   const isMember = (p: Perm) => p.key.startsWith("member.") || p.key.startsWith("permission_group.");
   const siteSections = siteDefs.filter(([, ps]) => ps.length).map(([l, ps]) => mk(l, ps));
-  const wsSections = ([[T("settings.groups.sectionMembers"), wsAll.filter(isMember)], [T("settings.general.workspace"), wsAll.filter((p) => !isMember(p))]] as [string, Perm[]][]).map(([l, ps]) => mk(l, ps));
+  const isSend = (p: Perm) => p.key.startsWith("send.");
+  const wsSections = ([[T("settings.groups.sectionMembers"), wsAll.filter(isMember)], [T("settings.groups.sectionSend"), wsAll.filter(isSend)], [T("settings.general.workspace"), wsAll.filter((p) => !isMember(p) && !isSend(p))]] as [string, Perm[]][]).filter(([, ps]) => ps.length).map(([l, ps]) => mk(l, ps));
   const curScope = cur?.site_scope ?? "all";
   const curSites = cur ? (sitesOf.get(cur.id) ?? []).filter((x) => siteIds.has(x)) : [];
   const countOf = (g: Group) => (g.site_scope === "selected" ? tn(ctx.locale, "settings.groups.siteCount", (sitesOf.get(g.id) ?? []).filter((x) => siteIds.has(x)).length) : T("settings.groups.allSites"));
