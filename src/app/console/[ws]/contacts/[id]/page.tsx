@@ -234,9 +234,9 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
           {sp && (() => {
             const SV: Record<string, string> = { link: "send.via.link", inbox: "send.via.inbox", console: "send.via.console", api: "send.via.api", widget: "send.via.widget", ars: "send.via.ars" };
             const row = (r: SendPrefs["mail"]) => ({ on: !r.off, date: r.at ? fmtShort(r.at, L) : "", via: r.off ? t(L, SV[r.via ?? "console"] ?? SV.console) : "" });
-            const T = Object.fromEntries(["title", "mailOn", "mailOff", "mailOnHelp", "mailSwitch", "smsOn", "smsOff", "smsOnHelp", "smsSwitch", "error", "note"].map((k) => [k, t(L, `send.contact.${k}`)]));
+            const T = Object.fromEntries(["title", "mail", "mailOnHelp", "sms", "smsOnHelp", "chipOn", "chipOff", "note"].map((k) => [k, t(L, `send.contact.${k}`)]));
             T["via.console"] = t(L, SV.console);
-            return <ContactSendPrefs ws={ws} contactId={contact.id} mail={row(sp.mail)} sms={row(sp.sms)} canEdit={ctx.can("contact.edit")} T={T} />;
+            return <ContactSendPrefs mail={row(sp.mail)} sms={row(sp.sms)} T={T} />;
           })()}
 
           <ContactMemo ws={ws} contactId={contact.id} memo={contact.memo} canEdit={ctx.can("contact.edit")} locale={L} variant="page" />
