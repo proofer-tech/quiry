@@ -217,7 +217,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
                   <b>{t(L, `console.contactDetail.notify.${k}${v.on ? "On" : "Off"}`)}</b>
                   <small>{v.on ? t(L, `console.contactDetail.notify.${k}OnHelp`) : t(L, "console.contactDetail.notify.offAll", { date: v.at ? fmtShort(v.at, L) : "", via: t(L, NOTIFY_VIA[v.via ?? "widget"] ?? NOTIFY_VIA.widget) }).trim()}</small>
                 </span>
-                <span className={`sw${v.on ? "" : " off"}`} role="img" aria-label={t(L, `console.contactDetail.notify.${k}${v.on ? "On" : "Off"}`)} />
+                <span className={`q-chip dot ${v.on ? "success" : "danger"}`}>{t(L, v.on ? "console.contactDetail.notify.chipOn" : "console.contactDetail.notify.chipOff")}</span>
               </div>
             ))}
             {nt.convs.map((c) => (
