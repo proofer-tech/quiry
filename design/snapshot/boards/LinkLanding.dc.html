@@ -465,6 +465,20 @@ a.fc2:hover .go svg{transform:translateX(3px)}
 @keyframes lglow{0%{box-shadow:0 0 0 0 rgba(10,123,196,.45)}100%{box-shadow:0 0 0 14px rgba(10,123,196,0)}}
 .lnk-pre.wait b{opacity:0}
 .lnk-pre b{transition:opacity .4s}
+
+/* 히어로에서 바로 줄이기: 주소 넣고 만들기 -> 로그인(링크 저장용) -> 새 링크 창에 그 주소 (메모 n-link-onboard) */
+.hero .cta{flex-direction:column;align-items:center;gap:14px}
+.shorten{display:flex;align-items:center;gap:8px;width:600px;max-width:100%;padding:8px 8px 8px 22px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--ink),0 14px 30px -18px rgba(20,30,80,.35)}
+.shorten:focus-within{box-shadow:inset 0 0 0 2px var(--p),0 0 0 4px var(--ps)}
+.shorten svg{width:22px;height:22px;color:var(--sub)}
+.shorten input{flex:1;min-width:0;height:48px;border:0;outline:none;background:transparent;font:inherit;font-size:18px;color:var(--ink)}
+.shorten input::placeholder{color:#8A90A2}
+.shorten .btn{min-height:52px}
+.cta .sub{display:flex;align-items:center;gap:14px;font-size:15px;color:var(--sub)}
+.cta .sub a{color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)}
+.cta .sub a:hover{text-decoration-color:currentColor}
+.cta .err{display:none;font-size:14px;color:#B42318}
+@media (max-width:960px){.shorten{flex-wrap:wrap;border-radius:24px;padding:10px}.shorten input{flex-basis:100%;padding:0 8px}.shorten .btn{flex:1}}
 </style>
 </helmet>
 <div class="lp" ref="{{ setRoot }}">
@@ -495,11 +509,17 @@ a.fc2:hover .go svg{transform:translateX(3px)}
       <div class="pair team" style="right:56px;top:372px"><span class="stk" style="--bg:var(--c-sky);--r:-4deg;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><p class="bub team"><span class="who">이지원 · 오후 2:14</span>박람회에서 뵌 분이시죠? 견적 바로 보내 드릴게요.</p></div>
     </div>
     <div class="wrap txt">
-      <h1 id="hero-t"><span class="ln"><span class="li">링크를 누른 사람이</span></span><span class="ln"><span class="li hl">고객이 됐는지 아시나요?<svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C18 2 34 9 52 5 S84 2 100 5"></path></svg><b aria-hidden="true"></b></span></span></h1>
+      <h1 id="hero-t"><span class="ln"><span class="li">링크를 누른 사람이</span></span><span class="ln"><span class="li hl"><span>고객이 됐는지 아시나요?</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C18 2 34 9 52 5 S84 2 100 5"></path></svg><b aria-hidden="true"></b></span></span></h1>
       <p class="lead">단축 URL과 QR에 어디서 왔는지 담아 두세요.<br>그 방문자가 문의를 남기면 고객 기록에 링크가 같이 붙어요.</p>
       <div class="cta">
-        <a class="btn" href="Login.dc.html">무료로 시작하기</a>
-        <a class="btn line" href="LinkGo.dc.html">예시 링크 눌러 보기</a>
+        <form class="shorten" action="LoginLink.dc.html" role="search" aria-label="짧은 링크 만들기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+          <label class="sr" for="lp-url" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">줄일 주소</label>
+          <input id="lp-url" type="url" inputmode="url" placeholder="줄일 주소를 붙여 넣으세요" value="proofer.tech/pricing" autocomplete="url">
+          <a class="btn" href="LoginLink.dc.html">짧게 만들기</a>
+        </form>
+        <p class="err" role="alert">주소 형식이 맞지 않아요. proofer.tech/pricing 처럼 넣어 주세요.</p>
+        <p class="sub"><span>만든 링크는 로그인해서 저장해요. 무료예요.</span><a href="LinkGo.dc.html">예시 링크 눌러 보기</a></p>
       </div>
     </div>
     <div class="wrap">
@@ -600,12 +620,12 @@ a.fc2:hover .go svg{transform:translateX(3px)}
         </div>
       </div>
       <div class="site qrs" aria-label="만든 링크의 QR 카드와, 그 QR을 넣은 명함">
-        <div class="card2" style="left:24px;top:336px"><b>이지원</b><span>프루퍼 · 고객 성공</span><small>proofer.tech</small><span class="mq"><svg viewBox="0 0 29 29" width="100%" height="100%" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0B1020" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM22 0h7v7h-7zm1 1v5h5V1zm1 1h3v3h-3zM0 22h7v7H0zm1 1v5h5v-5zm1 1h3v3H2zM9 0h1v2H9zm2 1h2v1h-2zm3 0h1v3h-1zm2 1h2v2h-2zm2-2h2v1h-2zM9 4h3v1H9zm4 1h2v2h-2zm4 1h1v3h-1zm2 0h2v1h-2zM9 7h1v1H9zm2 0h1v2h-1zm4 1h2v1h-2zm4 0h1v2h-1zM0 9h2v1H0zm3 0h3v1H3zm4 0h1v2H7zm2 1h2v1H9zm4 0h1v1h-1zm3 0h3v2h-3zm5 0h2v1h-2zm3-1h2v2h-2zm3 0h2v1h-2zM1 11h2v2H1zm4 1h2v1H5zm4 1h1v2H9zm2 0h3v1h-3zm6 1h2v1h-2zm4-1h1v3h-1zm2 1h3v1h-3zM0 15h3v1H0zm5 0h2v2H5zm4 2h2v1H9zm3-1h1v2h-1zm2 0h3v1h-3zm5 1h2v2h-2zm3-1h3v1h-3zm4 1h2v2h-2zM1 18h2v2H1zm5 1h3v1H6zm5 0h1v2h-1zm2 1h2v1h-2zm4-1h1v2h-1zm4 1h2v1h-2zm4 0h1v2h-1zM9 22h2v1H9zm3 1h2v2h-2zm3-1h1v1h-1zm2 1h3v1h-3zm4 0h1v3h-1zm2 1h2v1h-2zm3-1h2v2h-2zM9 25h1v2H9zm2 1h2v1h-2zm4 0h3v1h-3zm4 1h1v2h-1zm3 0h3v1h-3zM10 28h4v1h-4zm6 0h2v1h-2z"/></svg></span></div>
+        <div class="card2" style="left:24px;top:336px"><b>이지원</b><span>프루퍼 · 고객 성공</span><small>proofer.tech</small><span class="mq"><svg viewBox="0 0 29 29" width="100%" height="100%" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0B1020" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM22 0h7v7h-7zm1 1v5h5V1zm1 1h3v3h-3zM0 22h7v7H0zm1 1v5h5v-5zm1 1h3v3H2zM9 0h1v2H9zm2 1h2v1h-2zm3 0h1v3h-1zm2 1h2v2h-2zm2-2h2v1h-2zM9 4h3v1H9zm4 1h2v2h-2zm4 1h1v3h-1zm2 0h2v1h-2zM9 7h1v1H9zm2 0h1v2h-1zm4 1h2v1h-2zm4 0h1v2h-1zM0 9h2v1H0zm3 0h3v1H3zm4 0h1v2H7zm2 1h2v1H9zm4 0h1v1h-1zm3 0h3v2h-3zm5 0h2v1h-2zm3-1h2v2h-2zm3 0h2v1h-2zM1 11h2v2H1zm4 1h2v1H5zm4 1h1v2H9zm2 0h3v1h-3zm6 1h2v1h-2zm4-1h1v3h-1zm2 1h3v1h-3zM0 15h3v1H0zm5 0h2v2H5zm4 2h2v1H9zm3-1h1v2h-1zm2 0h3v1h-3zm5 1h2v2h-2zm3-1h3v1h-3zm4 1h2v2h-2zM1 18h2v2H1zm5 1h3v1H6zm5 0h1v2h-1zm2 1h2v1h-2zm4-1h1v2h-1zm4 1h2v1h-2zm4 0h1v2h-1zM9 22h2v1H9zm3 1h2v2h-2zm3-1h1v1h-1zm2 1h3v1h-3zm4 0h1v3h-1zm2 1h2v1h-2zm3-1h2v2h-2zM9 25h1v2H9zm2 1h2v1h-2zm4 0h3v1h-3zm4 1h1v2h-1zm3 0h3v1h-3zM10 28h4v1h-4zm6 0h2v1h-2z"></path></svg></span></div>
         <div class="qrcard" style="left:300px;top:40px;width:290px">
           <div class="qh"><b>명함 QR</b><span>클릭 214</span></div>
-          <div class="qb"><svg viewBox="0 0 29 29" width="100%" height="100%" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0B1020" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM22 0h7v7h-7zm1 1v5h5V1zm1 1h3v3h-3zM0 22h7v7H0zm1 1v5h5v-5zm1 1h3v3H2zM9 0h1v2H9zm2 1h2v1h-2zm3 0h1v3h-1zm2 1h2v2h-2zm2-2h2v1h-2zM9 4h3v1H9zm4 1h2v2h-2zm4 1h1v3h-1zm2 0h2v1h-2zM9 7h1v1H9zm2 0h1v2h-1zm4 1h2v1h-2zm4 0h1v2h-1zM0 9h2v1H0zm3 0h3v1H3zm4 0h1v2H7zm2 1h2v1H9zm4 0h1v1h-1zm3 0h3v2h-3zm5 0h2v1h-2zm3-1h2v2h-2zm3 0h2v1h-2zM1 11h2v2H1zm4 1h2v1H5zm4 1h1v2H9zm2 0h3v1h-3zm6 1h2v1h-2zm4-1h1v3h-1zm2 1h3v1h-3zM0 15h3v1H0zm5 0h2v2H5zm4 2h2v1H9zm3-1h1v2h-1zm2 0h3v1h-3zm5 1h2v2h-2zm3-1h3v1h-3zm4 1h2v2h-2zM1 18h2v2H1zm5 1h3v1H6zm5 0h1v2h-1zm2 1h2v1h-2zm4-1h1v2h-1zm4 1h2v1h-2zm4 0h1v2h-1zM9 22h2v1H9zm3 1h2v2h-2zm3-1h1v1h-1zm2 1h3v1h-3zm4 0h1v3h-1zm2 1h2v1h-2zm3-1h2v2h-2zM9 25h1v2H9zm2 1h2v1h-2zm4 0h3v1h-3zm4 1h1v2h-1zm3 0h3v1h-3zM10 28h4v1h-4zm6 0h2v1h-2z"/></svg><span class="mid"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span></span></div>
-          <div class="url lnk-pre fl-pre"><span>link.quiry.me/<b>Ev2rH5</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></div>
-          <div class="dl"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>SVG</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>PNG</span></div>
+          <div class="qb"><svg viewBox="0 0 29 29" width="100%" height="100%" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0B1020" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM22 0h7v7h-7zm1 1v5h5V1zm1 1h3v3h-3zM0 22h7v7H0zm1 1v5h5v-5zm1 1h3v3H2zM9 0h1v2H9zm2 1h2v1h-2zm3 0h1v3h-1zm2 1h2v2h-2zm2-2h2v1h-2zM9 4h3v1H9zm4 1h2v2h-2zm4 1h1v3h-1zm2 0h2v1h-2zM9 7h1v1H9zm2 0h1v2h-1zm4 1h2v1h-2zm4 0h1v2h-1zM0 9h2v1H0zm3 0h3v1H3zm4 0h1v2H7zm2 1h2v1H9zm4 0h1v1h-1zm3 0h3v2h-3zm5 0h2v1h-2zm3-1h2v2h-2zm3 0h2v1h-2zM1 11h2v2H1zm4 1h2v1H5zm4 1h1v2H9zm2 0h3v1h-3zm6 1h2v1h-2zm4-1h1v3h-1zm2 1h3v1h-3zM0 15h3v1H0zm5 0h2v2H5zm4 2h2v1H9zm3-1h1v2h-1zm2 0h3v1h-3zm5 1h2v2h-2zm3-1h3v1h-3zm4 1h2v2h-2zM1 18h2v2H1zm5 1h3v1H6zm5 0h1v2h-1zm2 1h2v1h-2zm4-1h1v2h-1zm4 1h2v1h-2zm4 0h1v2h-1zM9 22h2v1H9zm3 1h2v2h-2zm3-1h1v1h-1zm2 1h3v1h-3zm4 0h1v3h-1zm2 1h2v1h-2zm3-1h2v2h-2zM9 25h1v2H9zm2 1h2v1h-2zm4 0h3v1h-3zm4 1h1v2h-1zm3 0h3v1h-3zM10 28h4v1h-4zm6 0h2v1h-2z"></path></svg><span class="mid"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span></span></div>
+          <div class="url lnk-pre fl-pre"><span>link.quiry.me/<b>Ev2rH5</b></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path></svg></div>
+          <div class="dl"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg>SVG</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg>PNG</span></div>
         </div>
       </div>
     </div>

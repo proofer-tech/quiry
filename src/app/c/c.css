@@ -123,3 +123,6 @@ a.qw-item:focus-visible{outline-offset:-2px}
 .qw-nrow .state{font-size:13px;color:var(--q-ink-sub)}
 .qw-note{margin:16px 0 0;font-size:13px;color:var(--q-ink-sub)}
 /* 떠 있는 새 문의 버튼: 하단 탭 바로 위 오른쪽 */
+.qw-clogo.has-img,.qw-icon.has-img{position:relative;background:var(--q-surface)}
+.qw-clogo.has-img::before,.qw-icon.has-img::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--q-line);pointer-events:none}
+.qw-icon.has-img{box-shadow:none}

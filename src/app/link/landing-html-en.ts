@@ -4,6 +4,26 @@ import { LINK_LANDING_HTML } from "./landing-html";
 
 const PAIRS: [string, string][] = [
  [
+  "aria-label=\"짧은 링크 만들기\"",
+  "aria-label=\"Shorten a link\""
+ ],
+ [
+  ">줄일 주소<",
+  ">Address to shorten<"
+ ],
+ [
+  "placeholder=\"줄일 주소를 붙여 넣으세요\"",
+  "placeholder=\"Paste the address to shorten\""
+ ],
+ [
+  ">짧게 만들기<",
+  ">Shorten<"
+ ],
+ [
+  "만든 링크는 로그인해서 저장해요. 무료예요.",
+  "Log in to save the link. It's free."
+ ],
+ [
   "도입 전에<br>자주 묻는 질문",
   "Before you start.<br>Frequently asked questions"
  ],

@@ -3,9 +3,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
 import { isUtm, normTarget, normValue, parseJson, parseQuery, REQUIRED, RESERVED, toJson, toQuery, validate, withRequired, isRequired, QLK, type Pair, type PairError } from "@/lib/link-utm";
+import { trackEvent } from "@/components/track";
 import { createLinkAction, updateLinkAction } from "./actions";
 import { copyText, toast } from "./ToastHost";
 import { errText, JsonView, jsonKeyLines, QueryView } from "./utm-view";
+import PartnerBadge from "@/components/PartnerBadge";
 import LkIcon from "./LkIcon";
 
 // 새 링크, 링크 고치기 창(시안 LinkCreate, LinkUtmFields, LinkCreateQuery, LinkCreateRaw).
@@ -28,14 +30,16 @@ const toRows = (pairs: Pair[], table: boolean): Row[] =>
   (table ? withRequired(pairs) : pairs).map(([k, v]) => ({ k, v, custom: !isUtm(k) }));
 const pairsOf = (rows: Row[]): Pair[] => rows.map((r) => [r.k.trim(), normValue(r.k.trim(), r.v)]);
 
-export default function LinkEditor({ locale: L, ws, link, partner, suggestions, onClose, onDirty }: {
-  locale: Locale; ws: string; link?: EditorLink; partner: boolean; suggestions: Record<string, string[]>; onClose: () => void; onDirty?: (d: boolean) => void;
+export default function LinkEditor({ locale: L, ws, link, partner, suggestions, prefill, onClose, onDirty }: {
+  locale: Locale; ws: string; link?: EditorLink; prefill?: string; partner: boolean; suggestions: Record<string, string[]>; onClose: () => void; onDirty?: (d: boolean) => void;
 }) {
   const router = useRouter();
-  const [target, setTarget] = useState(link?.target_url ?? "");
+  // 랜딩에서 넘어온 주소(prefill): ? 뒤 키·값은 표로 옮기고 주소에서는 뗀다. 필수 UTM 은 다른 새 링크와 같이 비어 있다
+  const pre = useMemo(() => (prefill && !link ? normTarget(prefill) : null), [prefill, link]);
+  const [target, setTarget] = useState(link?.target_url ?? pre?.url ?? "");
   const [name, setName] = useState(link?.name ?? "");
   const [skip, setSkip] = useState(link?.skip_screen === true);
-  const [rows, setRows] = useState<Row[]>(() => toRows(link?.params ?? [], true));
+  const [rows, setRows] = useState<Row[]>(() => toRows(link?.params ?? pre?.pairs.map(([k, v]) => [k, normValue(k, v)] as Pair) ?? [], true));
   const [mode, setMode] = useState<Mode>("table");
   const [text, setText] = useState("");
   const [jsonErr, setJsonErr] = useState<{ error: string; line: number } | null>(null);
@@ -148,6 +152,7 @@ export default function LinkEditor({ locale: L, ws, link, partner, suggestions, 
     setBusy(false);
     if (!r.ok) { setServer({ code: r.code, errors: r.errors }); if (r.code === "fail" || r.code === "auth") toast(t(L, "link.console.toast.fail")); if (r.code === "plan") toast(t(L, "link.console.err.plan")); return; }
     if (link) { onDirty?.(false); onClose(); router.refresh(); toast(t(L, "link.console.toast.saved")); return; }
+    if (pre) trackEvent({ name: "link_onboard", step: "create" });
     const copied = await copyText(r.short);
     onClose();
     router.push(`/${ws}/links/${r.id}`);
@@ -166,11 +171,12 @@ export default function LinkEditor({ locale: L, ws, link, partner, suggestions, 
           <button type="button" className="lk-ib" aria-label={t(L, "link.console.editor.close")} onClick={onClose}><LkIcon name="x" /></button></div>
         <div className="lk-mb">
           <div className="lk-fld"><label htmlFor="lk-u">{t(L, "link.console.editor.target")}</label>
-            <input id="lk-u" className="lk-input" value={target} placeholder={t(L, "link.console.editor.targetPh")} inputMode="url" autoComplete="off" autoFocus={!link}
+            <input id="lk-u" className="lk-input" value={target} placeholder={t(L, "link.console.editor.targetPh")} inputMode="url" autoComplete="off" autoFocus={!link && !pre}
               aria-invalid={targetBad || undefined} onChange={(e) => setTarget(e.target.value)} onBlur={onTargetBlur} />
-            {targetBad && <p className="lk-ferr"><LkIcon name="alert" />{t(L, "link.console.err.target")}</p>}</div>
+            {targetBad ? <p className="lk-ferr"><LkIcon name="alert" />{t(L, "link.console.err.target")}</p>
+              : pre && target === pre.url && <p className="lk-hint">{t(L, "link.console.editor.fromLanding")}</p>}</div>
           <div className="lk-fld"><label htmlFor="lk-n">{t(L, "link.console.editor.name")}</label>
-            <input id="lk-n" className="lk-input" value={name} maxLength={200} placeholder={t(L, "link.console.editor.namePh")} autoComplete="off"
+            <input id="lk-n" className="lk-input" value={name} maxLength={200} placeholder={t(L, "link.console.editor.namePh")} autoComplete="off" autoFocus={!!pre}
               aria-invalid={nameBad || undefined} onChange={(e) => setName(e.target.value)} />
             {nameBad && <p className="lk-ferr"><LkIcon name="alert" />{t(L, "link.console.err.name")}</p>}</div>
           <div className="lk-fld"><span className="lb lk-utmh">{t(L, "link.console.editor.utm")}
@@ -244,7 +250,7 @@ export default function LinkEditor({ locale: L, ws, link, partner, suggestions, 
             <label className="lk-sw">
               <input type="checkbox" role="switch" className="lk-sr" checked={partner ? !skip : true} disabled={!partner} onChange={(e) => setSkip(!e.target.checked)} />
               <span className={`lk-tg${partner && skip ? " off" : ""}`} aria-hidden="true" />
-              <span className="lb">{t(L, "link.console.editor.screen")}</span>{!partner && <span className="lk-chip memo">{t(L, "link.console.editor.screenChip")}</span>}
+              <span className="lb">{t(L, "link.console.editor.screen")}</span>{!partner && <PartnerBadge label={t(L, "link.console.editor.screenChip")} />}
             </label>
             <p className="lk-hint">{t(L, partner ? "link.console.editor.screenDescPartner" : "link.console.editor.screenDescFree")}</p>
             {server?.code === "plan" && <p className="lk-ferr" role="alert"><LkIcon name="alert" />{t(L, "link.console.err.plan")}</p>}

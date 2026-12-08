@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import "@/styles/q-base.css";
 import "../../form.css";
@@ -13,7 +14,15 @@ import { hideBrandOf, isPartnerPlan } from "@/lib/brand";
 import Unavailable from "./Unavailable";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "quiry 폼", robots: { index: false } };
+// 방문자가 보는 고객사 화면이라 quiry 브랜드 없이 '{설문 제목} - {사이트 이름}'. 설문이나 사이트를 못 찾으면 서비스 브랜드만
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const robots = { index: false };
+  const row = /^[0-9a-f-]{36}$/i.test(id) ? (must(await db().from("forms").select("title,widgets(name,display_name)").eq("id", id).maybeSingle()) as { title: string; widgets: { name: string | null; display_name: string | null } | { name: string | null; display_name: string | null }[] | null } | null) : null;
+  const w = Array.isArray(row?.widgets) ? row.widgets[0] : row?.widgets;
+  const site = w?.display_name || w?.name;
+  return { title: { absolute: row && site ? `${row.title} - ${site}` : "quiry 폼" }, robots };
+}
 
 type Row = { id: string; title: string; status: string; submit_by: string; done_message: string; popup_close_seconds: number | null; widget_id: string; workspace_id: string; verify_contact: boolean; one_per_person: boolean; allow_draft: boolean };
 

@@ -1,16 +1,23 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { currentUser, requireAccount, requirePermission } from "@/lib/console-auth";
+import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { listLinks, valueSuggestions, type LinkListQuery } from "@/lib/link-data";
-import { domainOf, isUtm, shortDest } from "@/lib/link-utm";
+import { domainOf, isUtm, linkPrefill, shortDest } from "@/lib/link-utm";
 import { linkBaseUrl } from "@/lib/base-url";
 import { CopyShort, ListTools, NewLinkButton } from "../../ListParts";
 import QrButton from "../../QrButton";
 import LkIcon, { Favicon } from "../../LkIcon";
 import { monthDay } from "../../fmt";
+import { linkCtx } from "../../title";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ ws: string }> }): Promise<Metadata> {
+  if (!(await currentUser())) return {};
+  return { title: t((await linkCtx((await params).ws)).locale, "link.console.list.docTitle") };
+}
 
 const PER = 20;
 const pick = <T extends string>(v: unknown, opts: readonly T[], d: T): T => (opts.includes(v as T) ? (v as T) : d);
@@ -20,7 +27,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { ws } = await params;
   const sp = await searchParams;
   if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/links`)}`);
-  const ctx = await requireAccount(ws, undefined, { allowLocked: true });
+  const ctx = await linkCtx(ws);
   await requirePermission(ctx, "link.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
   const manage = ctx.can("link.manage") && !ctx.workspace.locked_at; // 잠긴 워크스페이스는 읽기만(폼 콘솔과 같다)
@@ -56,7 +63,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <main className="lk-content"><div className="lk-wrap">
         <header className="lk-head">
           <div><h1>{t(L, "link.console.list.title")}</h1><p className="lk-sub">{t(L, "link.console.list.sub")}</p></div>
-          {manage && <NewLinkButton locale={L} ws={slug} partner={!free} suggestions={sugg} />}
+          {manage && <NewLinkButton locale={L} ws={slug} partner={!free} suggestions={sugg} prefill={sp.new === "1" ? linkPrefill(sp.url) ?? undefined : undefined} />}
         </header>
         {free && (
           <div className="lk-note"><LkIcon name="info" /><span>{t(L, "link.console.list.free")} <a className="lk-link" href={`${linkBaseUrl()}/#pricing`}>{t(L, "link.console.list.freeMore")}</a></span></div>

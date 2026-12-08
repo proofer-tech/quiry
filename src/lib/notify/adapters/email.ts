@@ -1,9 +1,10 @@
 import "server-only";
 import { z } from "zod";
-import { esc, bubble, facts, mailLayout, muteUrl, sendMail, timeKo, type MailCtx } from "../../mail";
+import { esc, bubble, facts, mailLayout, sendMail, timeKo, type MailCtx } from "../../mail";
 import { DEFAULT_LOCALE, isLocale, t, tn, type Locale } from "../../i18n";
 import { mailFrom } from "../../site-view";
 import type { Adapter } from "../types";
+import { issueOffCode, offUrl } from "../off";
 
 // 파비콘이 없으면 첫 글자 칸. 사이트 이름은 메일 앱 자동 링크가 안 되도록 점 뒤에 zero-width 문자를 둔다
 const noLink = (t: string) => esc(t).replace(/\./g, ".&#8203;");
@@ -45,7 +46,9 @@ export const emailAdapter: Adapter = {
       const body = shown.map((r) => bubble(r.name, timeKo(r.at, L), r.body, false, r.avatar, r.letter, r.ai ? t(L, "common.aiReply") : null)).join("")
         + (more > 0 ? `<p style="margin:0 0 12px;font-size:13px;color:#5B6172">${esc(tn(L, "mail.customerReply.more", more))}</p>` : "")
         + (m?.firstQuestion ? `<p style="margin:8px 0 0;padding-top:12px;border-top:1px solid #E9EBF2;font-size:13px;color:#5B6172">${esc(t(L, "mail.customerReply.myQuestion", { question: m.firstQuestion }))}</p>` : "");
-      const mute = m?.contactId ? { label: t(L, "mail.customerReply.muteLink"), url: muteUrl(m.contactId, to) } : undefined;
+      // 이 문의의 답변 알림 끄기 링크(눌러서 로그인 없이 바로 끈다). 코드를 만들지 못해도 메일은 나간다
+      const off = m?.contactId && n.conversation_id ? await issueOffCode({ ws: n.workspace_id, conv: n.conversation_id, contact: m.contactId, channel: "email" }).catch(() => null) : null;
+      const mute = off ? { label: t(L, "mail.customerReply.muteLink"), url: offUrl(off) } : undefined;
       html = mailLayout({
         hideBrand: p.hide_brand === true, brand, preheader: `${last.name}: ${last.body}`.slice(0, 100), title: t(L, "mail.customerReply.title"), body,
         hint: m ? (([a, b]) => `${esc(a)}${faviconBox(m, site)}${noLink(site)}${esc(b ?? "")}`)(t(L, "mail.customerReply.hint", { site: "\u0000" }).split("\u0000")) : undefined,

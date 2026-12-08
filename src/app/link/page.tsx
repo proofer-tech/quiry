@@ -8,7 +8,7 @@ import LinkLandingMotion from "./LinkLandingMotion";
 import { LINK_LANDING_HTML } from "./landing-html";
 import "./landing.css";
 
-const TITLE = "단축 URL 만들기, 무료 URL 단축과 QR | quiry 링크";
+const TITLE = "단축 URL 만들기, 무료 URL 단축과 QR - quiry 링크";
 const DESC = "단축 URL과 QR을 무료로 만들고 클릭 기록을 봅니다. 링크로 들어온 방문자가 문의하면 어느 링크로 왔는지 고객 기록에 붙어요.";
 // link.quiry.me 공유 미리보기 1200x630. public/og-link.png 를 바꾸면 v 값을 올린다.
 const OG_IMAGE_LINK = { url: "https://link.quiry.me/og-link.png?v=20261206", width: 1200, height: 630 };

@@ -2,13 +2,20 @@ import Link from "next/link";
 import { fmtPhone } from "@/lib/identity";
 import { redirect } from "next/navigation";
 import { t, tn } from "@/lib/i18n";
-import { requireAccount } from "@/lib/console-auth";
-import { contactDetail, membersOf, mergeCandidates } from "@/lib/console-data";
-import { ACT_GROUP, contactOverview, fmtDuration, type Activity, type ConvCard } from "@/lib/crm-data";
+import { consoleCtx, namedTitle } from "@/lib/console-title";
+import type { Metadata } from "next";
+import { cache } from "react";
+import { contactDetail as contactDetailRaw, membersOf, mergeCandidates } from "@/lib/console-data";
+import { ACT_GROUP, NOTIFY_VIA, contactNotify, contactOverview, fmtDuration, type Activity, type ConvCard } from "@/lib/crm-data";
 import { filterActivity, filterCards, matchCount, parseTab, tabActive } from "@/lib/contact-filter";
 import ListFilterBar, { type Group } from "@/components/console/ListFilterBar";
 import { db } from "@/lib/db";
 import { logProcessing } from "@/lib/processing-log";
+import { contactTagFields, listFieldDefs, listTags } from "@/lib/contact-tags";
+import ContactTags from "@/components/console/ContactTags";
+import ContactSendPrefs from "@/components/console/ContactSendPrefs";
+import { contactSendPrefs, type SendPrefs } from "@/lib/send-data";
+import { servicesOn } from "@/lib/services-on";
 import { ContactInfo, ContactMemo, MemoButton } from "@/components/console/ContactEditor";
 import MergeButton from "@/components/console/MergeButton";
 import ConfirmDialog from "@/components/console/ConfirmDialog";
@@ -25,17 +32,29 @@ export const dynamic = "force-dynamic";
 const STATUS: Record<string, string> = { open: "console.common.status.open", snoozed: "console.common.status.snoozed", closed: "console.common.status.closed" };
 const TABS = [["overview", "console.contactDetail.tab.overview"], ["convs", "console.common.conversations"], ["activity", "console.contactDetail.tab.activity"]] as const;
 const ACT_ICON: Record<Activity["kind"], React.ComponentProps<typeof Icon>["name"]> = {
-  start: "message", reply: "message", notice: "mail", status: "check", assign: "user", identity: "user", merge: "user", edit: "pencil", link: "chain",
+  start: "message", reply: "message", notice: "mail", status: "check", assign: "user", identity: "user", merge: "user", edit: "pencil", tag: "pencil", field: "pencil", link: "chain",
 };
 const watching = (d: { panel_open: boolean; last_active_at: string | null }) => d.panel_open && !!d.last_active_at && Date.now() - Date.parse(d.last_active_at) < 45_000;
 
 // 고객 상세: 왼쪽 프로필과 고객 정보, 오른쪽 개요/문의/활동
+const contactDetail = cache(contactDetailRaw);
+
+// 제목: '고객: {고객 이름}'
+export async function generateMetadata({ params }: { params: Promise<{ ws: string; id: string }> }): Promise<Metadata> {
+  const { ws, id } = await params;
+  return namedTitle(ws, `/console/${ws}/contacts/${id}`, "console.contacts.title", async (ctx) => {
+    if (!ctx.can("contact.read")) return null;
+    const c = await contactDetail(ctx, id);
+    return c && c !== "locked" ? c.label : null;
+  });
+}
+
 export default async function ContactPage({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { ws, id } = await params;
   const spAll = await searchParams;
   const { tab: tabParam, e } = spAll;
   const tab = TABS.some(([k]) => k === tabParam) ? tabParam! : "overview";
-  const ctx = await requireAccount(ws, `/console/${ws}/contacts/${id}`);
+  const ctx = await consoleCtx(ws, `/console/${ws}/contacts/${id}`);
   const L = ctx.locale;
   const st = (s: string) => (STATUS[s] ? t(L, STATUS[s]) : s);
   if (!ctx.can("contact.read")) return <div className="q-card q-shell"><div className="q-empty-page">{t(L, "console.contacts.noPermission")}</div></div>;
@@ -49,7 +68,8 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   if (!contact) return <div className="q-card q-shell"><div className="q-empty-page">{t(L, "console.contactDetail.notFound")}</div></div>;
   await logProcessing(ctx, "contact.view", { type: "contact", id });
   const nameOf = (aid: string | null) => { if (!aid) return null; const x = members.find((y) => y.id === aid); return x?.name ?? x?.email ?? t(L, "console.common.memberFallback"); };
-  const ov = await contactOverview(ctx, id, nameOf);
+  const [ov, xt, allTags, defs] = await Promise.all([contactOverview(ctx, id, nameOf), contactTagFields(ctx.workspace.id, id), listTags(ctx.workspace.id), listFieldDefs(ctx.workspace.id)]);
+  const fields = defs.map((d) => ({ id: d.id, name: d.name, kind: d.kind, options: d.options, value: xt.values[d.id] ?? "" }));
   const base = `/console/${ws}/contacts/${id}`;
   const inboxHref = (c: ConvCard | { id: string; status: string }) => `/console/${ws}/inbox?f=all&s=${c.status}&c=${c.id}`;
   const open = ov.cards.find((c) => c.status === "open");
@@ -131,7 +151,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
     const sit = ov.activity.flatMap((a) => { const x = a.siteId ? ov.sites.find((y) => y.id === a.siteId) : null; return x ? [x] : []; });
     const whoIds = [...new Set(ov.activity.flatMap((a) => (a.who && a.who !== "contact" && a.who !== "auto" ? [a.who] : [])))];
     const whoN = (v: string) => filterActivity(ov.activity, { ...tf, who: v }, "who").length;
-    const KINDS = ["conv", "assign", "contact", "notice", "memo", "link"] as const;
+    const KINDS = ["conv", "assign", "contact", "notice", "memo", "tag", "link"] as const;
     const groups: Group[] = [
       { key: "k", label: t(L, "console.listFilter.kind"), multi: true, wide: true, options: KINDS.map((v) => ({ value: v, label: t(L, v === "link" ? "link.card.kind" : `console.listFilter.k.${v}`), n: ov.activity.filter((a) => ACT_GROUP[a.kind] === v && filterActivity([a], tf, "k").length).length })) },
       { key: "who", label: t(L, "console.listFilter.who"), find: t(L, "console.listFilter.findMember"), head: [{ value: "contact", label: t(L, "console.listFilter.contact"), n: whoN("contact") }, { value: "auto", label: t(L, "console.listFilter.auto"), n: whoN("auto") }], options: whoIds.map((id) => ({ value: id, label: nm(id), n: whoN(id) })) },
@@ -145,6 +165,9 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
     </>;
   };
 
+  const nt = await contactNotify(ctx, contact.id);
+  // 센드를 켠 워크스페이스에만: 발송 메일·문자 받기(문의 답변 알림과 별개의 값)
+  const sp = servicesOn(ctx.workspace.settings).send ? await contactSendPrefs(ctx.workspace.id, contact.id) : null;
   return (
     <div className="q-card q-shell q-cdetail">
       <header className="q-cd-top">
@@ -170,7 +193,9 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
             </div>
           </div>
 
-          <ContactInfo ws={ws} contactId={contact.id} variant="page" locale={L} canEdit={ctx.can("contact.edit")} name={contact.name} userId={contact.external_id}
+          <ContactTags ws={ws} contactId={contact.id} locale={L} canEdit={ctx.can("contact.edit")} tags={xt.tags} all={allTags} />
+
+          <ContactInfo ws={ws} contactId={contact.id} variant="page" locale={L} canEdit={ctx.can("contact.edit")} fields={fields} name={contact.name} userId={contact.external_id}
             email={canPiiEdit ? { value: email[0]?.value ?? "", verified: !!email[0]?.verified_at } : undefined}
             phone={canPiiEdit ? { value: phone[0]?.value ?? "", verified: !!phone[0]?.verified_at } : undefined}
             viewName={contact.name ?? <span className="q-none">{t(L, "common.none")}</span>} viewEmail={<Ident list={email} />} viewPhone={<Ident list={phone} />}
@@ -182,6 +207,37 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
                 : <span title={ov.firstPage ?? undefined}>{ov.firstPage ?? <span className="q-none">{t(L, "common.none")}</span>}</span>}</Row>
             </>} />
           {!ctx.can("contact.pii.read") && contact.identities.length > 0 && <p className="q-muted">{t(L, "console.contactDetail.piiHidden")}</p>}
+
+          {/* 문의 답변 알림: 고객이 끈 채널, 끈 경로, 범위, 날짜를 늘 보여 준다. 멤버가 대신 켜고 끄는 것은 정하지 않아 읽기만 한다(시안 ContactDetailNotify) */}
+          <section className="q-cd-notify">
+            <h2 className="q-cd-h">{t(L, "console.contactDetail.notify.title")}</h2>
+            {([["email", nt.email], ["sms", nt.sms]] as const).map(([k, v]) => v && (
+              <div key={k} className={`q-cd-nrow${v.on ? "" : " no"}`}>
+                <span className="tx">
+                  <b>{t(L, `console.contactDetail.notify.${k}${v.on ? "On" : "Off"}`)}</b>
+                  <small>{v.on ? t(L, `console.contactDetail.notify.${k}OnHelp`) : t(L, "console.contactDetail.notify.offAll", { date: v.at ? fmtShort(v.at, L) : "", via: t(L, NOTIFY_VIA[v.via ?? "widget"] ?? NOTIFY_VIA.widget) }).trim()}</small>
+                </span>
+                <span className={`q-chip dot ${v.on ? "success" : "danger"}`}>{t(L, v.on ? "console.contactDetail.notify.chipOn" : "console.contactDetail.notify.chipOff")}</span>
+              </div>
+            ))}
+            {nt.convs.map((c) => (
+              <div key={c.id} className="q-cd-nrow no">
+                <span className="tx">
+                  <b>{c.title ?? t(L, "console.contactDetail.notify.noTitle")}</b>
+                  <small>{t(L, "console.contactDetail.notify.offConv", { date: fmtShort(c.at, L), via: t(L, NOTIFY_VIA[c.via] ?? NOTIFY_VIA.widget), title: "" }).replace(/ · $/, "")}</small>
+                </span>
+              </div>
+            ))}
+            <p className="q-muted">{t(L, "console.contactDetail.notify.note")}</p>
+          </section>
+
+          {sp && (() => {
+            const SV: Record<string, string> = { link: "send.via.link", inbox: "send.via.inbox", console: "send.via.console", api: "send.via.api", widget: "send.via.widget", ars: "send.via.ars" };
+            const row = (r: SendPrefs["mail"]) => ({ on: !r.off, date: r.at ? fmtShort(r.at, L) : "", via: r.off ? t(L, SV[r.via ?? "console"] ?? SV.console) : "" });
+            const T = Object.fromEntries(["title", "mail", "mailOnHelp", "sms", "smsOnHelp", "chipOn", "chipOff", "note"].map((k) => [k, t(L, `send.contact.${k}`)]));
+            T["via.console"] = t(L, SV.console);
+            return <ContactSendPrefs mail={row(sp.mail)} sms={row(sp.sms)} T={T} />;
+          })()}
 
           <ContactMemo ws={ws} contactId={contact.id} memo={contact.memo} canEdit={ctx.can("contact.edit")} locale={L} variant="page" />
 

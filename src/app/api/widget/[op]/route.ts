@@ -20,6 +20,7 @@ import { normIdentity } from "@/lib/identity";
 import { submitForm, getDraft, saveDraft, getFormState } from "@/lib/form-submit";
 import { checkFields, contactFields } from "@/lib/contact-fields";
 import { attributeClicks } from "@/lib/link-attrib";
+import { offList, muteConversation, unmuteConversation, setChannel } from "@/lib/notify/off";
 import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
   startVerification, verifyIdentityHash, widgetTheme, siteOf, subjectOf, widgetCacheTags,
@@ -151,13 +152,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           const ws0 = v.workspace.id, c0 = r.contact_id, k0 = b.qlk;
           if (k0) after(() => attributeClicks(ws0, c0, k0, "identify"));
         }
-        const [conversations, identities, contact] = await Promise.all([
+        const [conversations, identities, contact, notifyOff] = await Promise.all([
           listMyConversations(v).then((c) => withTitles(v, c)),
           myIdentities(v),
           db().from("contacts").select("name").eq("id", v.contactId).single(),
+          offList(v.contactId),
         ]);
         return Response.json({
           contactId: v.contactId,
+          notifyOff,
           name: contact.data?.name ?? null,
           identities,
           conversations,
@@ -282,13 +285,22 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
       case "open-link": {
         const r = await openByLinkKey(v, str(b.conversation_id, 40) ?? "", str(b.key, 1000) ?? "");
         if (r.status !== "opened") return Response.json(r);
-        return Response.json({ ...r, contactId: v.contactId, conversations: await withTitles(v, await listMyConversations(v)), identities: await myIdentities(v) });
+        return Response.json({ ...r, contactId: v.contactId, conversations: await withTitles(v, await listMyConversations(v)), identities: await myIdentities(v), notifyOff: await offList(v.contactId) });
       }
+      // 내 정보: 메일 또는 문자 채널 전체 켜고 끄기. 끈 때와 경로는 서버가 남긴다(콘솔 고객 상세, 활동)
       case "notify-pref": {
-        const id = normIdentity(String(b.kind), String(b.value ?? ""));
-        if (!id) throw new HttpError(400, "invalid_identity");
-        await db().from("contact_identities").update({ notify: !!b.notify }).eq("contact_id", v.contactId).eq("kind", id.kind).eq("value", id.value);
-        return Response.json({ identities: await myIdentities(v) });
+        const kind = String(b.kind);
+        if (kind !== "email" && kind !== "phone") throw new HttpError(400, "invalid_identity");
+        await setChannel(v.contactId, kind, !!b.notify, "widget");
+        return Response.json({ identities: await myIdentities(v), notifyOff: await offList(v.contactId) });
+      }
+      // 내 정보: 문의 하나의 답변 알림 다시 받기와 끄기(내 문의만)
+      case "notify-conv": {
+        const cv = str(b.conversation_id, 40) ?? "";
+        const own = /^[0-9a-f-]{36}$/i.test(cv) ? must(await db().from("conversations").select("contact_id").eq("id", cv).maybeSingle()) as { contact_id: string } | null : null;
+        if (!own || own.contact_id !== v.contactId) throw new HttpError(404, "conversation_not_found");
+        await (b.notify === false ? muteConversation(cv, "widget") : unmuteConversation(cv, "widget"));
+        return Response.json({ notifyOff: await offList(v.contactId) });
       }
     }
     throw new HttpError(404, "not_found");

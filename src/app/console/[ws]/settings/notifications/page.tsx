@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { consoleTitle } from "@/lib/console-title";
 import { db, must } from "@/lib/db";
 import { settingsCtx } from "@/lib/settings";
 import { canSite } from "@/lib/site-scope";
@@ -18,6 +19,8 @@ const SEEDED = new Map(["notify.adapterName.customerEmail", "notify.adapterName.
 const adapterName = (L: Locale, name: string) => { const k = SEEDED.get(name); return k ? t(L, k) : name; };
 
 type Adapter = { id: string; name: string; kind: string; audience: string; enabled: boolean; widget_id: string | null };
+
+export const generateMetadata = consoleTitle("settings.nav.notifications", true);
 
 // 워크스페이스 > 알림: 모든 사이트의 기본값(알림 간격, 알림 메일)과 모든 사이트에 보내는 알림. 권한이 없으면 읽기만 한다.
 export default async function WsNotifications({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ lock?: string }> }) {

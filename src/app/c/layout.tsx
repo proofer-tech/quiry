@@ -4,6 +4,7 @@ import { t } from "@/lib/i18n";
 
 // AppManifest 보드의 head 태그: manifest, theme-color, viewport-fit=cover, apple-touch-icon, 앱 제목, 상태 표시줄
 export const metadata: Metadata = {
+  title: { default: "quiry", template: "%s - quiry" },
   manifest: "/c/manifest.webmanifest",
   icons: { apple: "/c/icons/apple-touch-icon-180.png" },
   appleWebApp: { title: t("ko", "app.signin.appName"), statusBarStyle: "default" },

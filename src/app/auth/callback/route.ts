@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/console-auth";
+import { callbackOrigin } from "@/lib/base-url";
 import { safeNext } from "@/lib/safe-next";
 
 export const dynamic = "force-dynamic";
@@ -15,5 +16,5 @@ export async function GET(req: Request) {
   let ok = false;
   if (code) ok = !(await sb.auth.exchangeCodeForSession(code)).error;
   else if (tokenHash && type) ok = !(await sb.auth.verifyOtp({ token_hash: tokenHash, type: type as "magiclink" | "email" })).error;
-  return NextResponse.redirect(new URL(ok ? next : `/login/expired?next=${encodeURIComponent(next)}`, u.origin));
+  return NextResponse.redirect(new URL(ok ? next : `/login/expired?next=${encodeURIComponent(next)}`, callbackOrigin(req.headers.get("host"), req.headers.get("x-forwarded-host"))));
 }

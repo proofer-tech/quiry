@@ -1,7 +1,7 @@
 /* 위젯 UI. 배치는 채널톡 위젯 실측, 표면은 quiry Design System(로고 톤: 8px 컨트롤, 12px 카드, 1px 선, 2px 강조, 둥근 것은 점과 아바타만).
    색과 모서리는 --q-* 테마 변수, 크기는 q-base.css 변수만 쓴다. 근거: WS 프로젝트/quiry/설계/디자인.md */
 html, body { height: 100%; margin: 0; background: transparent; }
-.qw { position: relative; height: 100dvh; display: flex; flex-direction: column; background: var(--q-surface-soft); color: var(--q-ink); font-family: var(--q-font); font-size: var(--q-fs-ui); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; overflow: hidden; }
+.qw { position: relative; height: 100%; display: flex; flex-direction: column; background: var(--q-surface-soft); color: var(--q-ink); font-family: var(--q-font); font-size: var(--q-fs-ui); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; overflow: hidden; }
 .qw.plain { background: var(--q-surface); }
 .qw *, .qw *::before, .qw *::after { box-sizing: border-box; }
 :where(.qw) :where(button, input, textarea) { font: inherit; color: inherit; }
@@ -356,3 +356,20 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .qw-sv dt, .qw-sv dd { margin: 0; padding: 6px 0; border-top: 1px solid var(--q-line); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
 .qw-sv dt:first-of-type, .qw-sv dt:first-of-type + dd { border-top: 0; }
 .qw-sv dt { color: var(--q-ink-sub); }
+
+/* 내 정보(보드 WidgetMe, WidgetMeOff) */
+.me-sw { position: relative; flex: none; width: 40px; height: 24px; padding: 0; border: 0; border-radius: 12px; background: var(--q-primary); cursor: pointer; }
+.me-sw::after { content: ""; position: absolute; top: 3px; left: 19px; width: 18px; height: 18px; border-radius: 50%; background: var(--q-on-primary); }
+.me-sw.off { background: var(--q-line-input); }
+.me-sw.off::after { left: 3px; }
+.me-sw:disabled { opacity: 0.6; cursor: default; }
+.me-row { display: flex; align-items: center; gap: 12px; padding: 12px; }
+.me-row .v { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.me-row .v small { font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.me-row .ic { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--q-surface-soft); color: var(--q-ink-sub); }
+.me-row .ic svg { width: 16px; height: 16px; }
+.me-note { padding: 0 4px; margin: 0; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.me-toast { display: flex; align-items: center; gap: 10px; margin: 0 16px 12px; padding: 12px 14px; border-radius: var(--q-radius-card); background: var(--q-ink); color: var(--q-on-primary); font-size: var(--q-fs-help); }
+.me-toast span { flex: 1; }
+.me-toast button { border: 0; background: none; color: var(--q-primary-soft); font: inherit; cursor: pointer; }
+.me-hl { box-shadow: 0 0 0 2px var(--q-primary); border-radius: var(--q-radius-field); }

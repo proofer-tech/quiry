@@ -4,6 +4,7 @@ import { t, type Locale } from "./i18n";
 import { normEmail, normPhone } from "./identity";
 import { IMPORT_LIMITS, isParseError, parseCsv, parseLocalTime, readImport, toCsv, colLabel, type ImportKind, type ParsedFile, type ParsedRow, type TableKind } from "./import-csv";
 import { maxLen, QUESTION_COLS, type QuestionRow } from "./form-submit";
+import { fieldValuesOf, listFieldDefs, listTags, tagsOf, type FieldDef } from "./contact-tags";
 
 // 데이터 가져오기 서버 쪽. 미리보기와 반영은 같은 계획(plan)을 쓴다: 파일 전체를 한 번에 읽고 기존 고객 색인과 맞춰 작업(ops)을 만들면,
 // 미리보기는 그 수를 보여 주고 반영은 같은 작업을 조각으로 나눠 cmd_import_chunk 에 넘긴다(한 트랜잭션 단위).
@@ -17,14 +18,21 @@ const LEN = { name: 100, memo: 4000, external_id: 200, body: 8000 };
 const CHUNK = { contacts: 200, messages: 1000, responses: 500 };
 
 type Idents = { emails: string[]; phones: string[] };
+// tags: 태그 이름, fields: { 필드 id 또는 'n:<새 필드 이름>': 값 }, sites: 사이트 id(cmd_import_chunk 가 읽는다. 20261206040000)
+type Extras = { tags?: string[]; fields?: Record<string, string>; sites?: string[] };
 export type Op =
-  | ({ t: "c_new"; ref: string; name: string | null; memo: string | null; external_id: string | null } & Idents)
-  | ({ t: "c_upd"; id: string; name?: string; memo?: string; external_id?: string } & Idents)
+  | ({ t: "c_new"; ref: string; name: string | null; memo: string | null; external_id: string | null } & Idents & Extras)
+  | ({ t: "c_upd"; id: string; name?: string; memo?: string; external_id?: string } & Idents & Extras)
   | { t: "resp"; contact: string | null; answers: Record<string, string | string[]>; submitted_at: string }
   | { t: "conv"; contact: string; status: "open" | "closed"; msgs: { s: "contact" | "operator"; k: "message" | "note"; a: string | null; b: string; at: string }[] };
 export type Skip = { row: number; reason: string; cells: string[] };
 export type FirstConv = { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] };
-export type Summary = { first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] } };
+// 고객 파일 미리보기: 열마다 들어가는 곳(to), 새로 만들 태그 수, 맞는 필드가 없는 열, 사이트를 못 찾은 줄
+export type ContactColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "field" | "new_field" | "memo_append" | "skip";
+export type ContactPreview = { cols: { header: string; to: ContactColTo; field?: string }[]; new_tags: number; new_tag_names: string[]; unmatched_cols: string[]; site_missing: { row: number; value: string }[]; site_missing_total: number; site: string | null };
+export type ExtraChoice = "field" | "memo" | "skip";
+export type PlanOpts = { site?: string | null; extra?: Record<string, ExtraChoice>; extraDefault?: ExtraChoice }; // site: 파일 전체 사이트 id, extra: 맞는 필드가 없는 열 이름 -> 처리(기본 건너뛰기)
+export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] } };
 export type Plan = { v: 1; kind: ImportKind; form_id?: string; file_name: string; header: string[]; skips: Skip[]; chunks: Op[][]; summary: Summary };
 export type PlanFail = { error: "empty" | "missingColumn" | "tooManyRows" | "tooLarge"; message: string };
 
@@ -139,33 +147,132 @@ function mergeInto(idx: Index, r: Rec, w: Who, name: string | null, memo: string
 const skipOf = (file: ParsedFile, p: ParsedRow, reason: string): Skip => ({ row: p.row, reason, cells: file.cells.get(p.row) ?? [] });
 
 // ---- 고객 계획 ----
-async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: string): Promise<Plan> {
-  const skips: Skip[] = [], ok: { p: ParsedRow; w: Who }[] = [];
+// SQL contact_field_valid 와 같은 규칙. 어긋나도 cmd_import_chunk 가 틀린 값만 건너뛰므로 반영이 멈추지는 않는다
+function fieldValid(d: Pick<FieldDef, "kind" | "options">, v: string): boolean {
+  if (v.length > 2000) return false;
+  switch (d.kind) {
+    case "text": return true;
+    case "number": return /^-?[0-9]+(\.[0-9]+)?$/.test(v);
+    case "date": return /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
+    case "select": return (d.options ?? []).includes(v);
+    case "link": return /^https?:\/\/\S+$/i.test(v);
+  }
+}
+const lc = (x: string) => x.trim().toLowerCase();
+const hostOf = (o: string) => lc(o.replace(/^[a-z]+:\/\//i, "").replace(/[/?#].*$/, "").replace(/^www\./, ""));
+
+// 사이트 이름, 표시 이름, 허용 도메인 중 하나로 사이트를 찾는다(대소문자 무시, 도메인은 www. 와 경로를 뺀다)
+async function siteFinder(ws: string): Promise<{ ids: Set<string>; find: (v: string) => string | null }> {
+  const ws_ = must(await db().from("widgets").select("id,name,display_name,allowed_origins").eq("workspace_id", ws)) as { id: string; name: string | null; display_name: string | null; allowed_origins: string[] | null }[];
+  const by = new Map<string, string>();
+  for (const w of [...ws_].reverse()) { // 같은 이름이면 앞 사이트가 이긴다
+    for (const n of [w.name, w.display_name]) if (n?.trim()) by.set(lc(n), w.id);
+    for (const o of w.allowed_origins ?? []) by.set(hostOf(o), w.id);
+  }
+  return { ids: new Set(ws_.map((w) => w.id)), find: (v) => by.get(lc(v)) ?? by.get(hostOf(v)) ?? null };
+}
+
+type Existing = { tags: Set<string>; values: Record<string, string>; sites: Set<string> };
+async function existingOf(ws: string, ids: string[]): Promise<Map<string, Existing>> {
+  const [tg, fv] = await Promise.all([tagsOf(ws, ids), fieldValuesOf(ws, ids)]);
+  const out = new Map<string, Existing>(ids.map((id) => [id, { tags: new Set((tg.get(id) ?? []).map((x) => lc(x.name))), values: fv.get(id) ?? {}, sites: new Set<string>() }]));
+  for (const b of batches(ids, 150)) {
+    const r = must(await db().from("contact_sites").select("contact_id,widget_id").eq("workspace_id", ws).in("contact_id", b)) as { contact_id: string; widget_id: string }[];
+    for (const x of r) out.get(x.contact_id)?.sites.add(x.widget_id);
+  }
+  return out;
+}
+
+// 줄의 태그, 필드 값, 사이트를 고객 작업에 합친다. 이미 있는 고객이면 지금 있는 것과 같은 값은 뺀다. 바뀐 것이 있으면 true
+function addExtras(r: Rec, x: Required<Extras>, ex: Existing | undefined): boolean {
+  const o: Extras = r.op ?? r.upd ?? {};
+  const had = (): Required<Extras> => ({ tags: o.tags ?? [], fields: o.fields ?? {}, sites: o.sites ?? [] });
+  const cur = had();
+  const tags = x.tags.filter((n) => !ex?.tags.has(lc(n)) && !cur.tags.some((y) => lc(y) === lc(n)));
+  const fields = Object.entries(x.fields).filter(([k, v]) => (ex?.values[k] ?? cur.fields[k]) !== v);
+  const sites = x.sites.filter((w) => !ex?.sites.has(w) && !cur.sites.includes(w));
+  if (!tags.length && !fields.length && !sites.length) return false;
+  const tgt = (r.op ?? (r.upd ??= { t: "c_upd", id: r.id, emails: [], phones: [] })) as Extras;
+  tgt.tags = [...cur.tags, ...tags]; tgt.fields = { ...cur.fields, ...Object.fromEntries(fields) }; tgt.sites = [...cur.sites, ...sites];
+  return true;
+}
+
+async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: string, opts: PlanOpts = {}): Promise<Plan> {
+  const skips: Skip[] = [], ok: { p: ParsedRow; w: Who; memo: string; x: Required<Extras> }[] = [];
+  const [defs, tagList, sf] = await Promise.all([listFieldDefs(ws), listTags(ws), siteFinder(ws)]);
+  const defBy = new Map(defs.map((d) => [lc(d.name), d]));
+  const fileSite = opts.site && sf.ids.has(opts.site) ? opts.site : null;
+  // 이름을 모르는 열: 추가 필드 이름과 맞으면 그 필드, 아니면 고른 처리(새 필드, 메모에 붙이기, 건너뛰기. 기본은 건너뛰기)
+  type XCol = { h: string; i: number; def?: FieldDef; to: "field" | "new_field" | "memo_append" | "skip" };
+  const xcols: XCol[] = file.extras.map((e) => {
+    const def = defBy.get(lc(e.h));
+    if (def) return { ...e, def, to: "field" as const };
+    const pick = opts.extra?.[e.h] ?? opts.extraDefault ?? "skip";
+    return { ...e, to: pick === "field" && e.h.length <= 40 ? "new_field" as const : pick === "skip" ? "skip" as const : "memo_append" as const };
+  });
+  const siteMissing: { row: number; value: string }[] = [];
   for (const p of file.rows) {
     const w = whoOf(p.v, L);
     if (isBad(w)) { skips.push(skipOf(file, p, w.bad)); continue; }
-    const name = p.v.name ?? "", memo = p.v.memo ?? "";
+    const name = p.v.name ?? "";
+    let memo = p.v.memo ?? "";
     if (name.length > LEN.name) { skips.push(skipOf(file, p, t(L, "import.skip.tooLong", { field: colLabel("contacts", "name", L) }))); continue; }
+    const cells = file.cells.get(p.row) ?? [];
+    const x: Required<Extras> = { tags: [], fields: {}, sites: [] };
+    let bad: string | null = null;
+    for (const c of xcols) {
+      const v = (cells[c.i] ?? "").trim();
+      if (!v || c.to === "skip") continue;
+      if (c.to === "memo_append") memo = memo ? `${memo}\n${c.h}: ${v}` : `${c.h}: ${v}`;
+      else if (c.def) { if (!fieldValid(c.def, v)) { bad = t(L, "import.skip.fieldValue", { field: c.h, value: v.slice(0, 40) }); break; } x.fields[c.def.id] = v; }
+      else if (v.length > 2000) { bad = t(L, "import.skip.tooLong", { field: c.h }); break; }
+      else x.fields[`n:${c.h}`] = v;
+    }
+    if (bad) { skips.push(skipOf(file, p, bad)); continue; }
+    for (const n of (p.v.tags ?? "").split(/[,，]/).map((y) => y.trim()).filter(Boolean)) {
+      if (n.length > 40) { bad = t(L, "import.skip.tooLong", { field: colLabel("contacts", "tags", L) }); break; }
+      if (!x.tags.some((y) => lc(y) === lc(n))) x.tags.push(n);
+    }
+    if (bad) { skips.push(skipOf(file, p, bad)); continue; }
+    const sv = (p.v.site ?? "").trim();
+    if (sv) { // 내보내기가 쉼표로 이은 여러 사이트도 받는다. 통째로 먼저 찾고, 못 찾으면 쉼표로 쪼갠다
+      const whole = sf.find(sv);
+      for (const part of whole ? [sv] : sv.split(",").map((z) => z.trim()).filter(Boolean)) { const id = whole ?? sf.find(part); if (id) x.sites.push(id); else siteMissing.push({ row: p.row, value: part.slice(0, 80) }); }
+    }
+    else if (fileSite) x.sites.push(fileSite);
     if (memo.length > LEN.memo) { skips.push(skipOf(file, p, t(L, "import.skip.tooLong", { field: colLabel("contacts", "memo", L) }))); continue; }
     if (!name && !hasWho(w)) { skips.push(skipOf(file, p, t(L, "import.skip.allEmpty"))); continue; }
     if (!hasWho(w)) { skips.push(skipOf(file, p, t(L, "import.skip.noKey"))); continue; } // 이름만으로는 같은 고객인지 알 수 없다
-    ok.push({ p, w });
+    ok.push({ p, w, memo, x });
   }
   const idx = await loadIndex(ws, { emails: ok.flatMap((x) => x.w.emails), phones: ok.flatMap((x) => x.w.phones), ext: ok.flatMap((x) => x.w.ext ? [x.w.ext] : []) });
+  const known = await existingOf(ws, [...idx.recs.keys()]);
   const order: Rec[] = [], seen = new Set<Rec>();
-  for (const { p, w } of ok) {
-    const name = p.v.name || null, memo = p.v.memo || null;
+  for (const { p, w, memo: memo0, x } of ok) {
+    const name = p.v.name || null, memo = memo0 || null;
     const r = idx.find(w);
-    if (!r) { const c = createContact(idx, w, name, memo); order.push(c); seen.add(c); continue; }
+    if (!r) { const c = createContact(idx, w, name, memo); order.push(c); seen.add(c); addExtras(c, x, undefined); continue; }
     const m = mergeInto(idx, r, w, name, memo, L);
-    if (isBad(m)) skips.push(skipOf(file, p, m.bad));
-    else if (m === false && !r.op) skips.push(skipOf(file, p, t(L, "import.skip.unchanged")));
-    if (m === true && !seen.has(r)) { seen.add(r); order.push(r); }
+    if (isBad(m)) { skips.push(skipOf(file, p, m.bad)); continue; }
+    const xc = addExtras(r, x, r.op ? undefined : known.get(r.id));
+    if (m === false && !xc && !r.op) skips.push(skipOf(file, p, t(L, "import.skip.unchanged")));
+    if ((m === true || xc) && !seen.has(r)) { seen.add(r); order.push(r); }
   }
   const ops: Op[] = order.map((r) => r.op ?? r.upd!).filter(Boolean);
   skips.sort((a, b) => a.row - b.row);
   const nNew = ops.filter((o) => o.t === "c_new").length;
-  const summary: Summary = { kind: "contacts", rows: file.rows.length, new: nNew, updated: ops.length - nNew, skipped: skips.length, locked: await lockedOf(ws, nNew), conversations: 0, messages: 0, contacts_created: nNew };
+  const have = new Set(tagList.map((y) => lc(y.name)));
+  const newTagNames = new Map<string, string>(); // 소문자 키 -> 처음 나온 표기
+  for (const n of ops.flatMap((o) => ("tags" in o ? o.tags ?? [] : []))) if (!have.has(lc(n)) && !newTagNames.has(lc(n))) newTagNames.set(lc(n), n.trim());
+  const newTags = newTagNames;
+  const colOf = new Map(Object.entries(file.cols).map(([k, i]) => [i, k]));
+  const cols = file.header.map((h, i) => {
+    const xc = xcols.find((c) => c.i === i);
+    const hd = h.replace(/^﻿/, "").trim();
+    return xc ? { header: hd, to: xc.to, ...(xc.def ? { field: xc.def.name } : {}) } : { header: hd, to: (colOf.get(i) as ContactColTo | undefined) ?? "skip" };
+  }).filter((c) => c.header);
+  const contact: ContactPreview = { cols, new_tags: newTags.size, new_tag_names: [...newTagNames.values()].slice(0, 20), unmatched_cols: xcols.filter((c) => !c.def).map((c) => c.h), site_missing: siteMissing.slice(0, 50), site_missing_total: siteMissing.length, site: fileSite };
+  const summary: Summary = { kind: "contacts", rows: file.rows.length, new: nNew, updated: ops.length - nNew, skipped: skips.length, locked: await lockedOf(ws, nNew), conversations: 0, messages: 0, contacts_created: nNew, contact };
   return { v: 1, kind: "contacts", file_name: fileName, header: file.header, skips, chunks: batches(ops, CHUNK.contacts), summary };
 }
 
@@ -271,12 +378,12 @@ async function planConversations(ws: string, file: ParsedFile, L: Locale, fileNa
 }
 
 // 파일 -> 계획. 오류는 머리글이나 크기 같은 파일 전체 문제(사람이 파일을 고쳐 다시 올린다)
-export async function buildPlan(ws: string, kind: TableKind, text: string, L: Locale, fileName = "", tz = "Asia/Seoul"): Promise<Plan | PlanFail> {
+export async function buildPlan(ws: string, kind: TableKind, text: string, L: Locale, fileName = "", tz = "Asia/Seoul", opts: PlanOpts = {}): Promise<Plan | PlanFail> {
   const file = readImport(kind, text);
   if (isParseError(file)) {
     return { error: file.error, message: t(L, `import.err.${file.error}`, { columns: file.columns ?? "", limit: String(file.limit ?? "") }) };
   }
-  return kind === "contacts" ? planContacts(ws, file, L, fileName) : planConversations(ws, file, L, fileName, tz);
+  return kind === "contacts" ? planContacts(ws, file, L, fileName, opts) : planConversations(ws, file, L, fileName, tz);
 }
 export const isFail = (x: Plan | PlanFail): x is PlanFail => "error" in x;
 
@@ -407,6 +514,11 @@ export async function buildFormPlan(ws: string, formId: string, text: string, L:
   const first_resp = f0 && { at: atLabel!, name: f0.name, answers: mappedQs.filter((q) => q.kind !== "name" && f0.answers[q.key] !== undefined).map((q) => ({ label: qName(q), value: [f0.answers[q.key]].flat().join(", ").slice(0, 200) })) };
   const summary: Summary = { form_cols: { mapped: mappedQs.map(qName), unmapped, time: timeCol >= 0 }, first_resp, kind: "form_responses", rows: body.length, new: ok.length, updated: 0, skipped: skips.length, locked: await lockedOf(ws, created), conversations: 0, messages: 0, contacts_created: created, responses: ok.length };
   return { v: 1, kind: "form_responses", form_id: formId, file_name: fileName, header: all[hi], skips, chunks, summary };
+}
+
+// 고객 템플릿에 더할 추가 필드 이름(순서대로)
+export async function contactFieldNames(ws: string): Promise<string[]> {
+  return (await listFieldDefs(ws)).map((d) => d.name);
 }
 
 // 템플릿과 내보내기 머리글의 언어: 워크스페이스 위젯 언어(en 이면 영어, 그 밖에는 ko)

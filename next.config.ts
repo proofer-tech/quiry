@@ -43,6 +43,16 @@ const config: NextConfig = {
     // link.quiry.me(로컬은 link.localhost): 랜딩과 콘솔은 /link 아래로 다시 쓴다. 짧은 주소(/<hash>)는 proxy.ts 가 클릭을 기록하고 이동시킨다.
     const linkHas = [{ type: "host" as const, value: "link\\.(quiry\\.me|localhost)" }];
     const lskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|link)(?:/|$))[^/.]+";
+    // send.quiry.me(로컬은 send.localhost): 센드 콘솔과 받는 사람 화면(수신 거부)은 /send 아래로 다시 쓴다.
+    const sendHas = [{ type: "host" as const, value: "send\\.(quiry\\.me|localhost)" }];
+    const sskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|send|u)(?:/|$))[^/.]+";
+    const send = [
+      { source: "/", destination: "/send" },
+      { source: "/u/:token", destination: "/send/u/:token" },
+      { source: `/:ws(${sskip})`, destination: "/send/:ws" },
+      { source: `/:ws(${sskip})/s/:id`, destination: "/send/:ws/s/:id" },
+      { source: `/:ws(${sskip})/s/:id/archive`, destination: "/send/:ws/s/:id/archive" },
+    ].map((r) => ({ ...r, has: sendHas }));
     const link = [
       { source: "/", destination: "/link" },
       { source: "/en", destination: "/link/en" },
@@ -50,7 +60,7 @@ const config: NextConfig = {
       { source: `/:ws(${lskip})/links/:id`, destination: "/link/:ws/links/:id" },
     ].map((r) => ({ ...r, has: linkHas }));
     return {
-      beforeFiles: [...form, ...link],
+      beforeFiles: [...form, ...link, ...send],
       afterFiles: [{ source: "/docs/:slug.md", destination: "/manual-md/ko/:slug" }, { source: "/en/docs/:slug.md", destination: "/manual-md/en/:slug" }],
       fallback: [],
     };

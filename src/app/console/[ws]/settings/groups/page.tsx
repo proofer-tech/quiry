@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { consoleTitle } from "@/lib/console-title";
 import { redirect } from "next/navigation";
 import { db, must } from "@/lib/db";
 import { audit, done, settingsCtx, str } from "@/lib/settings";
 import Icon from "@/components/console/Icon";
 import { permHint, permLabel } from "@/lib/permission-hints";
 import { t, tn } from "@/lib/i18n";
+import { servicesOn, permHidden } from "@/lib/services-on";
 import GroupPerms, { type Section } from "./GroupPerms";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +19,8 @@ type Group = { id: string; name: string; description: string | null; site_scope:
 type Site = { id: string; name: string; display_name: string | null; favicon: string | null; favicon_url: string | null };
 // 사이트 권한 묶음의 area. permissions.scope 가 없는 옛 행의 대비이고, 있으면 scope 를 따른다
 const SITE_AREAS = ["conversation", "contact", "form", "site", "notification"];
+
+export const generateMetadata = consoleTitle("settings.nav.groups", true);
 
 export default async function Groups({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ g?: string; ok?: string; e?: string }> }) {
   const { ws } = await params;
@@ -36,7 +40,8 @@ export default async function Groups({ params, searchParams }: { params: Promise
   const siteIds = new Set(sites.map((x) => x.id));
   const sitesOf = new Map<string, string[]>();
   for (const r of must(scopeRows) as { group_id: string; widget_id: string }[]) sitesOf.set(r.group_id, [...(sitesOf.get(r.group_id) ?? []), r.widget_id]);
-  const plist = must(perms) as Perm[];
+  const svcOn = servicesOn(ctx.workspace.settings);
+  const plist = (must(perms) as Perm[]).filter((p) => !permHidden(p.key, svcOn));
   const glist = must(groups) as Group[];
   const keysOf = new Map<string, Set<string>>();
   for (const i of must(items) as { group_id: string; permission_key: string }[]) {
@@ -63,7 +68,13 @@ export default async function Groups({ params, searchParams }: { params: Promise
     const name = str(f, "name", 60), description = str(f, "description", 200) || null;
     if (!name) redirect(backTo(ws, `g=${id || "new"}&e=name`));
     const all = (must(await db().from("permissions").select("key")) as { key: string }[]).map((p) => p.key);
-    const keys = f.getAll("perm").map(String).filter((k) => all.includes(k));
+    let keys = f.getAll("perm").map(String).filter((k) => all.includes(k));
+    // 폼을 끄면 화면에서 숨긴 설문 권한은 저장된 값을 그대로 지킨다
+    const svc = servicesOn(c.workspace.settings);
+    if (id) {
+      const old = (must(await db().from("permission_group_items").select("permission_key, permission_groups!inner(workspace_id)").eq("group_id", id).eq("permission_groups.workspace_id", c.workspace.id)) as { permission_key: string }[]).map((r) => r.permission_key);
+      keys = [...new Set([...keys.filter((k) => !permHidden(k, svc)), ...old.filter((k) => permHidden(k, svc))])];
+    } else keys = keys.filter((k) => !permHidden(k, svc));
     // 사이트 범위: 고른 사이트는 이 워크스페이스 사이트만 받고, 고른 사이트만인데 0개면 저장하지 않는다
     const wsSites = (must(await db().from("widgets").select("id").eq("workspace_id", c.workspace.id)) as { id: string }[]).map((w) => w.id);
     const site_scope = f.get("scope") === "selected" ? "selected" : "all";
@@ -112,7 +123,8 @@ export default async function Groups({ params, searchParams }: { params: Promise
   const wsAll = plist.filter((p) => !isSite(p));
   const isMember = (p: Perm) => p.key.startsWith("member.") || p.key.startsWith("permission_group.");
   const siteSections = siteDefs.filter(([, ps]) => ps.length).map(([l, ps]) => mk(l, ps));
-  const wsSections = ([[T("settings.groups.sectionMembers"), wsAll.filter(isMember)], [T("settings.general.workspace"), wsAll.filter((p) => !isMember(p))]] as [string, Perm[]][]).map(([l, ps]) => mk(l, ps));
+  const isSend = (p: Perm) => p.key.startsWith("send.");
+  const wsSections = ([[T("settings.groups.sectionMembers"), wsAll.filter(isMember)], [T("settings.groups.sectionSend"), wsAll.filter(isSend)], [T("settings.general.workspace"), wsAll.filter((p) => !isMember(p) && !isSend(p))]] as [string, Perm[]][]).filter(([, ps]) => ps.length).map(([l, ps]) => mk(l, ps));
   const curScope = cur?.site_scope ?? "all";
   const curSites = cur ? (sitesOf.get(cur.id) ?? []).filter((x) => siteIds.has(x)) : [];
   const countOf = (g: Group) => (g.site_scope === "selected" ? tn(ctx.locale, "settings.groups.siteCount", (sitesOf.get(g.id) ?? []).filter((x) => siteIds.has(x)).length) : T("settings.groups.allSites"));
@@ -155,7 +167,7 @@ export default async function Groups({ params, searchParams }: { params: Promise
           <GroupPerms
             siteSections={siteSections} wsSections={wsSections}
             sites={sites.map((x) => ({ id: x.id, name: x.display_name || x.name, icon: x.favicon_url ?? x.favicon }))}
-            initialKeys={[...selected]} initialScope={curScope} initialSites={curSites} isNew={!cur} remove={remove}
+            initialKeys={[...selected].filter((k) => !permHidden(k, svcOn))} initialScope={curScope} initialSites={curSites} isNew={!cur} remove={remove}
             tx={{ sitePerms: T("settings.groups.sitePerms"), workspacePerms: T("settings.groups.workspacePerms"), applySites: T("settings.groups.applySites"), scopeAll: T("settings.groups.scopeAll"), scopeSome: T("settings.groups.scopeSome"),
               selectAll: T("settings.groups.selectAll"), selectAllOf: T("settings.groups.selectAllOf", { name: "{name}" }), remove: T("settings.groups.deleteGroup"), save: cur ? T("common.save") : T("settings.groups.create"),
               total: plist.length, selectedCount: T("settings.groups.selectedCount", { total: plist.length, count: "{count}" }), deleteHint: T("settings.groups.deleteHint") }}

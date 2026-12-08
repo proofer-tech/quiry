@@ -8,7 +8,7 @@ import LinkLandingMotion from "../LinkLandingMotion";
 import { LINK_LANDING_HTML_EN } from "../landing-html-en";
 import "../landing.css";
 
-const TITLE = "Free URL Shortener with QR Codes | quiry link";
+const TITLE = "Free URL Shortener with QR Codes - quiry link";
 const DESC = "Shorten URLs and make QR codes for free. When a visitor from your link sends an inquiry, quiry shows which link brought them.";
 const URL = "https://link.quiry.me/en";
 

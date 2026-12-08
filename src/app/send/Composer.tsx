@@ -1,0 +1,245 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import LkIcon from "@/app/link/LkIcon";
+import Icon from "@/components/console/Icon";
+import { cleanBlocks, mailChecks, preflight, renderMail, type Block, type Sender } from "@/lib/send-blocks";
+import type { Audience } from "@/lib/send-data";
+import BlockEditor, { withIds, type EBlock } from "./BlockEditor";
+import AudiencePicker from "./AudiencePicker";
+import { confirmSendAction, previewAudienceAction, saveDraftAction, saveSenderAction, testSendAction, type AudiencePreview } from "./actions";
+
+// 메일 작성(시안 NewsCompose), 받는 사람 고르기(NewsImport), 보내기(NewsSend). 한 화면에서 창으로 이어진다.
+// 문구는 서버가 사전에서 골라 T 로 넘긴다. 자동 저장은 고친 뒤 0.8초에 한 번이다.
+// 오른쪽 미리보기, HTML 보기, 실제 발송 HTML 은 모두 renderMail 한 곳에서 나온다.
+type Props = {
+  ws: string; id: string; subject: string; preheader: string; blocks: Block[]; audience: Audience; testSentAt: string | null;
+  sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; accountEmail: string;
+  T: Record<string, string>; locale: "ko" | "en";
+};
+const f = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
+const PREVIEW_H = 760;
+export default function Composer(p: Props) {
+  const { T, ws, id } = p;
+  const router = useRouter();
+  const [subject, setSubject] = useState(p.subject);
+  const [preheader, setPreheader] = useState(p.preheader);
+  const [blocks, setBlocks] = useState<EBlock[]>(() => withIds(p.blocks.length ? p.blocks : [{ type: "p", runs: [] }]));
+  const [audience, setAudience] = useState<Audience>(p.audience.mode ? p.audience : { mode: "contacts", cond: { contact: ["email"] }, out: [], add: [] });
+  const [sender, setSender] = useState<Sender>(p.sender);
+  const [saved, setSaved] = useState<{ at: string } | { err: string } | null>(null);
+  const [view, setView] = useState<"mobile" | "desktop" | "html">("mobile");
+  const [dlg, setDlg] = useState<null | "audience" | "send" | "sender">(null);
+  const fmtTime = (iso: string) => new Date(iso).toLocaleString(p.locale === "ko" ? "ko-KR" : "en-US", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const [testMsg, setTestMsg] = useState<string | null>(p.testSentAt ? f(T.testDone, { time: fmtTime(p.testSentAt) }) : null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [count, setCount] = useState<AudiencePreview | null>(null);
+  const dirty = useRef(false);
+  const first = useRef(true);
+  const wrap = useRef<HTMLDivElement>(null);
+  const [avail, setAvail] = useState(412);
+
+  const say = (m: string) => { setToast(m); setTimeout(() => setToast(null), 3200); };
+
+  // 자동 저장
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    dirty.current = true;
+    const h = setTimeout(async () => {
+      const r = await saveDraftAction(ws, id, { subject, preheader, blocks, audience });
+      dirty.current = false;
+      setSaved(r.ok ? { at: r.at } : { err: r.code });
+    }, 800);
+    return () => clearTimeout(h);
+  }, [subject, preheader, blocks, audience, ws, id]);
+  useEffect(() => {
+    const on = (e: BeforeUnloadEvent) => { if (dirty.current) e.preventDefault(); };
+    window.addEventListener("beforeunload", on);
+    return () => window.removeEventListener("beforeunload", on);
+  }, []);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setAvail(el.clientWidth));
+    ro.observe(el); setAvail(el.clientWidth);
+    return () => ro.disconnect();
+  }, [view]);
+
+  const flush = useCallback(async () => {
+    const r = await saveDraftAction(ws, id, { subject, preheader, blocks, audience });
+    dirty.current = false;
+    setSaved(r.ok ? { at: r.at } : { err: r.code });
+    return r.ok;
+  }, [ws, id, subject, preheader, blocks, audience]);
+
+  // 오른쪽 미리보기: 받는 사람이 보는 메일. {이름} 은 예시 이름으로 채운다
+  const clean = useMemo(() => cleanBlocks(blocks), [blocks]);
+  const html = useMemo(() => renderMail({
+    subject, preheader, blocks: clean, name: T.sampleName, nameFallback: T.nameFallback, sender, brandName: sender.from_name || p.brandName,
+    unsubUrl: "#", replyNote: T.replyNote, unsubLabel: T.unsubLabel, sentByLabel: p.hideBrand ? null : T.sentBy,
+  }).html, [subject, preheader, clean, sender, p.brandName, p.hideBrand, T]);
+  const lint = useMemo(() => mailChecks(html, clean, subject), [html, clean, subject]);
+
+  const upload = useCallback(async (file: File) => {
+    const fd = new FormData(); fd.set("ws", ws); fd.set("file", file);
+    const r = await fetch("/api/send/image", { method: "POST", body: fd });
+    const j = (await r.json().catch(() => ({}))) as { url?: string };
+    if (!j.url) say(T.imageFail);
+    return j.url ?? null;
+  }, [ws, T.imageFail]);
+
+  const checks = preflight(subject, clean, sender);
+  const audienceLabel = audience.mode === "contacts"
+    ? (Object.keys(audience.cond ?? {}).length ? f(T.audCond, { n: Object.keys(audience.cond ?? {}).length }) : T.audAll) + ((audience.out?.length ?? 0) + (audience.add?.length ?? 0) ? f(T.audTouched, { n: (audience.out?.length ?? 0) + (audience.add?.length ?? 0) }) : "")
+    : f(T.audList, { n: audience.emails?.length ?? 0 });
+
+  useEffect(() => {
+    if (dlg !== "send") return;
+    let live = true;
+    const h = setTimeout(async () => { const r = await previewAudienceAction(ws, audience); if (live) setCount(r); }, 250);
+    return () => { live = false; clearTimeout(h); };
+  }, [dlg, audience, ws]);
+
+  const testSend = async () => {
+    if (!(await flush())) return;
+    const r = await testSendAction(ws, id, [p.accountEmail]);
+    if (r.ok) { setTestMsg(f(T.testDone, { time: fmtTime(r.at) })); say(f(T.testSent, { to: p.accountEmail })); }
+    else say(r.code === "disabled" ? T.errDisabled : T.errTest);
+  };
+
+  const savedText = saved && "at" in saved ? f(T.saved, { time: fmtTime(saved.at) }) : saved ? T.saveFail : T.autoSave;
+  const W = view === "desktop" ? 640 : 375, scale = Math.min(1, avail / W);
+  const mark = (c: { ok: boolean }) => (c.ok ? "\u2713" : "!");
+
+  return (
+    <div className="sd-shell">
+      <header className="sd-top">
+        <Link href={`/${ws}`} className="sd-ib" aria-label={T.back} title={T.back}><LkIcon name="left" /></Link>
+        <span className="sd-prod"><Icon name="send" /><span>{T.product}</span></span><span className="sd-vsep" />
+        <span className="sd-muted">{p.brandName}</span>
+        <span className="sd-muted" role="status" style={{ marginLeft: "auto" }}>{savedText}</span>
+        <button type="button" className="sd-btn outline xs" onClick={testSend}>{T.test}</button>
+        {p.canDeliver && <button type="button" className="sd-btn xs" onClick={async () => { if (await flush()) setDlg("send"); }}>{T.send}</button>}
+      </header>
+      <div className="sd-compose">
+        <section className="sd-edit" aria-label={T.editLabel}>
+          <Link href={`/${ws}`} className="sd-back"><LkIcon name="left" />{T.back}</Link>
+          <input className="sd-tline" value={subject} maxLength={200} aria-label={T.subject} placeholder={T.subjectHint} onChange={(e) => setSubject(e.target.value)} />
+          <div className="sd-meta2">
+            <span>{T.preheader}</span><input className="sd-input sm" value={preheader} maxLength={200} aria-label={T.preheader} placeholder={T.preheaderHint} onChange={(e) => setPreheader(e.target.value)} />
+            <span>{T.from}</span>
+            <span className="sd-fromrow"><span>{sender.from_name || p.brandName}</span><button type="button" className="sd-link" onClick={() => setDlg("sender")}>{T.senderEdit}</button></span>
+          </div>
+          <hr className="sd-hr" />
+          <BlockEditor blocks={blocks} setBlocks={(fn) => setBlocks(fn)} T={T} upload={upload} />
+        </section>
+        <aside className="sd-prev" aria-label={T.previewLabel}>
+          <div className="sd-ph"><span>{T.previewTitle}</span>
+            <span className="sd-seg2" role="group" aria-label={T.previewLabel}>
+              {(["mobile", "desktop", "html"] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{T[v]}</button>)}
+            </span></div>
+          <div className="sd-inbox" aria-label={T.inboxLabel}>
+            <div className="r1"><b>{sender.from_name || p.brandName}</b><span>{new Date().toLocaleTimeString(p.locale === "ko" ? "ko-KR" : "en-US", { hour: "numeric", minute: "2-digit" })}</span></div>
+            <div className="r2">{subject || T.noSubject}</div><div className="r3">{preheader}</div>
+          </div>
+          {view !== "html" ? (
+            <div ref={wrap} className="sd-mwrap" style={{ height: Math.ceil(PREVIEW_H * scale) }}>
+              <div className="sd-frame" style={{ width: W, height: PREVIEW_H, transform: `scale(${scale})`, transformOrigin: "top center" }}>
+                <iframe title={T.previewTitle} sandbox="" srcDoc={html} />
+              </div>
+            </div>
+          ) : <pre className="sd-code">{html}</pre>}
+          <div className="sd-lint" aria-live="polite"><b>{T["lint.title"]}</b>
+            {lint.map((c) => <span key={c.code} className={c.ok ? "ok" : "wn"}>{mark(c)} {f(T[`lint.${c.code}`], { kb: c.kb ?? 0 })}</span>)}
+          </div>
+        </aside>
+      </div>
+      {toast && <div className="sd-toast" role="status"><LkIcon name="check" />{toast}</div>}
+
+      {dlg === "audience" && (
+        <AudiencePicker ws={ws} T={T} audience={audience} onClose={() => setDlg(null)} onApply={(a) => { setAudience(a); setDlg(null); }} />
+      )}
+      {dlg === "sender" && (
+        <SenderDialog T={T} sender={sender} onClose={() => setDlg(null)} onSave={async (s) => { const r = await saveSenderAction(ws, s); if (r.ok && r.sender) { setSender(r.sender); setDlg(null); } }} />
+      )}
+      {dlg === "send" && (
+        <SendDialog T={T} audienceLabel={audienceLabel} count={count} checks={checks} testMsg={testMsg} locale={p.locale}
+          onPickAudience={() => setDlg("audience")} onClose={() => setDlg(null)}
+          onConfirm={async (at) => {
+            const r = await confirmSendAction(ws, id, at);
+            if (r.ok) { router.push(`/${ws}/s/${id}`); router.refresh(); return null; }
+            return r.code === "check" ? T.errCheck : T[`err.${r.code}`] ?? T.errFail;
+          }} />
+      )}
+    </div>
+  );
+}
+
+function Modal({ title, onClose, children, foot, wide }: { title: string; onClose: () => void; children: React.ReactNode; foot: React.ReactNode; wide?: boolean }) {
+  useEffect(() => { const on = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", on); return () => window.removeEventListener("keydown", on); }, [onClose]);
+  return (
+    <>
+      <div className="sd-scrim" onClick={onClose} />
+      <div className="sd-modal" role="dialog" aria-modal="true" aria-label={title} style={wide ? { width: 720 } : undefined}>
+        <div className="sd-mh"><h2>{title}</h2><button type="button" className="sd-ib" aria-label="x" onClick={onClose}><LkIcon name="x" /></button></div>
+        <div className="sd-mb">{children}</div>
+        <div className="sd-mf">{foot}</div>
+      </div>
+    </>
+  );
+}
+
+function SenderDialog({ T, sender, onClose, onSave }: { T: Record<string, string>; sender: Sender; onClose: () => void; onSave: (s: Sender) => Promise<void> }) {
+  const [s, setS] = useState<Sender>(sender);
+  const set = (k: keyof Sender) => (e: React.ChangeEvent<HTMLInputElement>) => setS({ ...s, [k]: e.target.value });
+  return (
+    <Modal title={T.senderTitle} onClose={onClose} foot={<><button type="button" className="sd-btn outline" onClick={onClose}>{T.cancel}</button><button type="button" className="sd-btn" onClick={() => onSave(s)}>{T.save}</button></>}>
+      <p className="sd-muted">{T.senderNote}</p>
+      <div className="sd-fld"><label>{T.senderName}</label><input className="sd-input" value={s.from_name ?? ""} maxLength={60} onChange={set("from_name")} /></div>
+      <div className="sd-fld"><label>{T.senderCompany}</label><input className="sd-input" value={s.company ?? ""} maxLength={100} onChange={set("company")} /></div>
+      <div className="sd-fld"><label>{T.senderAddress}</label><input className="sd-input" value={s.address ?? ""} maxLength={200} onChange={set("address")} /></div>
+      <div className="sd-fld"><label>{T.senderContact}</label><input className="sd-input" value={s.contact ?? ""} maxLength={100} onChange={set("contact")} /></div>
+      <div className="sd-fld"><label>{T.senderReply}</label><input className="sd-input" type="email" value={s.reply_to ?? ""} maxLength={120} onChange={set("reply_to")} /></div>
+    </Modal>
+  );
+}
+
+function SendDialog({ T, audienceLabel, count, checks, testMsg, locale, onPickAudience, onClose, onConfirm }: {
+  T: Record<string, string>; audienceLabel: string; count: AudiencePreview | null; checks: string[]; testMsg: string | null; locale: "ko" | "en";
+  onPickAudience: () => void; onClose: () => void; onConfirm: (at: string | null) => Promise<string | null>;
+}) {
+  const [mode, setMode] = useState<"now" | "later">("now");
+  const [when, setWhen] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const ok = count && count.ok ? count : null;
+  const at = mode === "later" && when ? new Date(when).toISOString() : null;
+  const bad = (mode === "later" && (!when || Date.parse(when) < Date.now())) || checks.length > 0 || !ok || ok.total === 0;
+  const label = mode === "now" ? T.sendNow : when ? f(T.sendAt, { time: new Date(when).toLocaleString(locale === "ko" ? "ko-KR" : "en-US", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) }) : T.sendLater;
+  return (
+    <Modal title={T.sendTitle} onClose={onClose} foot={<>
+      <button type="button" className="sd-btn outline" onClick={onClose}>{T.cancel}</button>
+      <button type="button" className="sd-btn" disabled={bad || busy} onClick={async () => { setBusy(true); setErr(await onConfirm(at)); setBusy(false); }}>{label}</button></>}>
+      <div className="sd-fld"><span className="lb">{T.to}</span>
+        <div className="sd-sumrow"><span>{audienceLabel}{ok ? ` · ${f(T.people, { n: ok.total })}` : ""}</span><button type="button" className="sd-link" onClick={onPickAudience}>{T.changePick}</button></div>
+        {ok && (ok.off > 0 || ok.bounced > 0) && <small className="sd-muted">{f(T.excluded, { off: ok.off, bounced: ok.bounced })}</small>}
+        <small className="sd-muted">{T.excludeNote}</small></div>
+      <div className="sd-fld"><span className="lb">{T.when}</span>
+        <label className="sd-radio"><input type="radio" name="when" checked={mode === "now"} onChange={() => setMode("now")} />{T.now}</label>
+        <label className="sd-radio"><input type="radio" name="when" checked={mode === "later"} onChange={() => setMode("later")} />{T.later}</label>
+        {mode === "later" && <input className="sd-input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} aria-label={T.later} />}</div>
+      <ul className="sd-checks">
+        <li className="ok"><LkIcon name="check" />{T.checkUnsub}</li>
+        <li className={checks.includes("sender") ? "no" : "ok"}><LkIcon name={checks.includes("sender") ? "alert" : "check"} />{checks.includes("sender") ? T.checkSenderMissing : T.checkSender}</li>
+        {checks.includes("subject") && <li className="no"><LkIcon name="alert" />{T.checkSubject}</li>}
+        {checks.includes("body") && <li className="no"><LkIcon name="alert" />{T.checkBody}</li>}
+        {checks.includes("image") && <li className="no"><LkIcon name="alert" />{T.checkImage}</li>}
+        {checks.includes("alt") && <li className="no"><LkIcon name="alert" />{T.checkAlt}</li>}
+        {checks.includes("button") && <li className="no"><LkIcon name="alert" />{T.checkButton}</li>}
+        {testMsg ? <li className="ok"><LkIcon name="check" />{testMsg}</li> : <li><LkIcon name="info" />{T.checkTest}</li>}
+      </ul>
+      {err && <div className="sd-ferr" role="alert"><LkIcon name="alert" />{err}</div>}
+    </Modal>
+  );
+}

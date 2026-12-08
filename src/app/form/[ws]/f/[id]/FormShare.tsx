@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { consoleApi } from "@/components/console/api";
 import AvatarStack, { type AvatarStackItem } from "@/components/AvatarStack";
 import { t, type Locale } from "@/lib/i18n";
+import PartnerBadge from "@/components/PartnerBadge";
 import ShortLink from "@/components/link/ShortLink";
 import type { FormShortLink } from "@/lib/form-short-link";
 
@@ -122,7 +123,7 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
             {MODES.map((m) => (
               <label key={m} className="qsh-md"><input type="radio" name="fmode" checked={mode === m} onChange={() => setMode(m)} />
                 <span className={`qsh-th ${m[0]}`} aria-hidden="true"><i />{m === "page" && <em>form.quiry.me</em>}</span>
-                <b>{T(`form.share.m.${m}`)}{m === "embed" && <span className="qsh-chip">{T("form.share.m.partner")}</span>}</b><small>{T(`form.share.m.${m}Help`)}</small></label>
+                <b>{T(`form.share.m.${m}`)}{m === "embed" && <PartnerBadge className="qsh-chip" label={T("form.share.m.partner")} />}</b><small>{T(`form.share.m.${m}Help`)}</small></label>
             ))}
           </div>
           <code className="qsh-code">{code}</code>

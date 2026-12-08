@@ -8,6 +8,7 @@ import { zipPathOf, zipWriter } from "./zip";
 import { t, type Locale } from "./i18n";
 import { colLabel, IMPORT_COLS, toCsv } from "./import-csv";
 import { purgeStalePlans } from "./import";
+import { fieldValuesOf, listFieldDefs, tagsOf, type FieldDef } from "./contact-tags";
 
 // 개인정보 권리 기능의 서버 로직: 고객 삭제, 워크스페이스 삭제, 계정 탈퇴, 내보내기, 자동 파기.
 // 지운 내용은 남기지 않고 deletion_log 에 누가, 언제, 몇 건인지만 남긴다.
@@ -161,18 +162,51 @@ async function pageAll(table: string, wsId: string, order = "id"): Promise<Recor
 // 고객 CSV 용: 고객과 연락처만 읽는다(제한 없음, 1,000명이어도 약 0.2MB)
 export async function exportContacts(wsId: string) {
   const [contacts, identities] = await Promise.all([pageAll("contacts", wsId), pageAll("contact_identities", wsId, "contact_id")]);
-  return { contacts, identities };
+  const tf = await tagFieldMaps(wsId, contacts.map((c) => String(c.id)));
+  // 고객별 사이트 이름(가져오기가 이름으로 찾는다). 이름이 없으면 표시 이름
+  const ws = must(await db().from("widgets").select("id,name,display_name").eq("workspace_id", wsId)) as { id: string; name: string | null; display_name: string | null }[];
+  const label = new Map(ws.map((w) => [w.id, (w.name?.trim() || w.display_name?.trim() || "")]));
+  const sites = new Map<string, string[]>();
+  const ids = contacts.map((c) => String(c.id));
+  for (let i = 0; i < ids.length; i += 200) {
+    const r = must(await db().from("contact_sites").select("contact_id,widget_id").eq("workspace_id", wsId).in("contact_id", ids.slice(i, i + 200))) as { contact_id: string; widget_id: string }[];
+    for (const x of r) { const n = label.get(x.widget_id); if (n) sites.set(x.contact_id, [...(sites.get(x.contact_id) ?? []), n].sort()); }
+  }
+  return { contacts, identities, ...tf, sites };
+}
+
+// 고객들의 태그 이름, 추가 필드 값(필드 id 키)과 지금 필드 정의(순서대로). 지운 필드는 뺀다.
+async function tagFieldMaps(wsId: string, ids: string[]) {
+  const [defs, tg, vals] = await Promise.all([listFieldDefs(wsId), tagsOf(wsId, ids), fieldValuesOf(wsId, ids)]);
+  return { defs, tags: new Map([...tg].map(([k, v]) => [k, v.map((x) => x.name)])), values: vals };
+}
+
+// 전체 JSON 의 고객 행에 tags(이름), fields(이름: 값), sites(위젯 id)를 더한다
+async function enrichContacts(wsId: string, rows: Record<string, unknown>[]) {
+  const ids = rows.map((r) => String(r.id));
+  const { defs, tags, values } = await tagFieldMaps(wsId, ids);
+  const sites = new Map<string, string[]>(ids.map((i) => [i, []]));
+  for (let i = 0; i < ids.length; i += 200) {
+    const r = must(await db().from("contact_sites").select("contact_id,widget_id").eq("workspace_id", wsId).in("contact_id", ids.slice(i, i + 200))) as { contact_id: string; widget_id: string }[];
+    for (const x of r) sites.get(x.contact_id)?.push(x.widget_id);
+  }
+  for (const r of rows) {
+    const id = String(r.id), v = values.get(id) ?? {};
+    r.tags = tags.get(id) ?? [];
+    r.fields = Object.fromEntries(defs.filter((d) => v[d.id] !== undefined).map((d) => [d.name, v[d.id]]));
+    r.sites = (sites.get(id) ?? []).sort();
+  }
 }
 
 // ---- 조각 내보내기(콘솔) ----
 // 시작 시각(cutoff)까지의 행만 표 순서 + keyset(created_at, id) 로 자른다. 조각의 끝 커서는 조각 완료 이벤트에 남겨
 // 다음 조각이 그 커서에서 시작한다(서버가 커서를 정하므로 여러 요청에 걸쳐도 빠지거나 겹치지 않는다).
 // 상태는 events(aggregate_type "export", aggregate_id = 내보내기 id)에만 둔다. 새 테이블이 없다.
-export const EXPORT_TABLES = [["contacts", "contacts"], ["contact_identities", "identities"], ["conversations", "conversations"], ["messages", "messages"]] as const;
+export const EXPORT_TABLES = [["contacts", "contacts"], ["contact_identities", "identities"], ["conversations", "conversations"], ["messages", "messages"], ["contact_tags", "tags"], ["contact_field_defs", "field_defs"]] as const;
 export type ExportKey = (typeof EXPORT_TABLES)[number][1];
 // 조각 하나의 행 수 상한. 운영 행의 JSON 평균 크기(474, 278, 2080, 744B, 2026-12-01 측정)로 조각 하나가 약 3MB 가 되게 잡았다.
 // 긴 행이 몰려도 Vercel 응답 4.5MB 를 넘지 않게 EXPORT_CHUNK_BYTES 에서 한 번 더 자른다(그때는 조각 수가 시작 때 센 것보다 늘 수 있다).
-export const EXPORT_CHUNK_ROWS: Record<ExportKey, number> = { contacts: 6000, identities: 10000, conversations: 1400, messages: 4000 };
+export const EXPORT_CHUNK_ROWS: Record<ExportKey, number> = { contacts: 6000, identities: 10000, conversations: 1400, messages: 4000, tags: 5000, field_defs: 1000 };
 export const EXPORT_CHUNK_BYTES = 4_000_000;
 export const EXPORT_TTL_MS = DAY;
 const PAGE = 1000;
@@ -181,6 +215,7 @@ export type ExportChunk = { key: ExportKey; rows: Record<string, unknown>[]; nex
 
 function keyset(table: string, wsId: string, cutoff: string, after: [string, string] | null, limit: number) {
   let q = db().from(table).select("*").eq("workspace_id", wsId).lte("created_at", cutoff);
+  if (table === "contact_field_defs") q = q.is("deleted_at", null); // 지운 필드는 내보내지 않는다
   if (after) q = q.or(`created_at.gt."${after[0]}",and(created_at.eq."${after[0]}",id.gt.${after[1]})`);
   return q.order("created_at").order("id").limit(limit);
 }
@@ -217,9 +252,11 @@ export async function readExportChunk(wsId: string, cutoff: string, cur: ExportC
       // 크기로 잘랐으면 남은 행이 있다. 다음 조각은 마지막으로 담은 행 뒤에서 시작한다
       const last = rows[rows.length - 1];
       if (key === "messages") withZipPaths(rows);
+      if (key === "contacts") await enrichContacts(wsId, rows);
       return { key, rows, next: { t, after: [String(last.created_at), String(last.id)] } };
     }
     if (key === "messages") withZipPaths(rows);
+    if (key === "contacts") await enrichContacts(wsId, rows);
     const nextTable: ExportCursor | null = t + 1 < EXPORT_TABLES.length ? { t: t + 1, after: null } : null;
     if (!rows.length && nextTable) { t = nextTable.t; after = null; continue; }
     if (rows.length < cap) return { key, rows, next: nextTable };
@@ -236,7 +273,9 @@ export async function countExportChunks(wsId: string, cutoff: string): Promise<{
   const rows = {} as Record<ExportKey, number>;
   let chunks = 0;
   for (const [table, key] of EXPORT_TABLES) {
-    const r = await db().from(table).select("id", { count: "exact", head: true }).eq("workspace_id", wsId).lte("created_at", cutoff);
+    let cq = db().from(table).select("id", { count: "exact", head: true }).eq("workspace_id", wsId).lte("created_at", cutoff);
+    if (table === "contact_field_defs") cq = cq.is("deleted_at", null);
+    const r = await cq;
     if (r.error) throw new Error(`${table}: ${r.error.message}`);
     rows[key] = r.count ?? 0;
     chunks += Math.ceil(rows[key] / EXPORT_CHUNK_ROWS[key]);
@@ -370,18 +409,21 @@ function attachmentFiles(rows: Record<string, unknown>[]): FileRef[] {
   return out;
 }
 
-// 고객 CSV: 머리글을 가져오기 템플릿과 같게(워크스페이스 언어) 맞춘다. 내보낸 파일을 고쳐 그대로 다시 가져올 수 있다(뒤의 두 열은 가져올 때 무시한다).
-export function contactsCsv(x: { contacts: Record<string, unknown>[]; identities: Record<string, unknown>[] }, locale: Locale = "ko"): string {
+// 고객 CSV: 머리글을 가져오기 템플릿과 같게(워크스페이스 언어) 맞춘다. 내보낸 파일을 고쳐 그대로 다시 가져올 수 있다(뒤의 두 열은 가져올 때 무시한다). 사이트 열은 사이트 이름을 쉼표로 잇는다.
+// 태그 열은 쉼표로 잇고, 추가 필드 열은 순서대로 필드 이름을 머리글로 쓴다(가져오기의 '그 밖의 열'이 같은 이름으로 맞춘다).
+export function contactsCsv(x: { contacts: Record<string, unknown>[]; identities: Record<string, unknown>[]; defs?: FieldDef[]; tags?: Map<string, string[]>; values?: Map<string, Record<string, string>>; sites?: Map<string, string[]> }, locale: Locale = "ko"): string {
+  const defs = x.defs ?? [];
   const by = new Map<string, { email: string[]; phone: string[] }>();
   for (const i of x.identities) {
     const e = by.get(String(i.contact_id)) ?? { email: [], phone: [] };
     (i.kind === "email" ? e.email : e.phone).push(i.kind === "email" || !String(i.value).startsWith("+82") ? String(i.value) : fmtPhone(String(i.value)));
     by.set(String(i.contact_id), e);
   }
-  const head = [...IMPORT_COLS.contacts.map((c) => colLabel("contacts", c, locale)), t(locale, "import.col.contacts.createdAt"), t(locale, "import.col.contacts.lastSeenAt")];
+  const head = [...IMPORT_COLS.contacts.map((c) => colLabel("contacts", c, locale)), t(locale, "import.col.contacts.site"), t(locale, "import.col.contacts.tags"), ...defs.map((d) => d.name), t(locale, "import.col.contacts.createdAt"), t(locale, "import.col.contacts.lastSeenAt")];
   const rows = x.contacts.map((c) => {
     const e = by.get(String(c.id));
-    return [c.name, e?.email.join(" "), e?.phone.join(" "), c.external_id, c.memo, c.created_at, c.last_seen_at];
+    const v = x.values?.get(String(c.id)) ?? {};
+    return [c.name, e?.email.join(" "), e?.phone.join(" "), c.external_id, c.memo, (x.sites?.get(String(c.id)) ?? []).join(","), (x.tags?.get(String(c.id)) ?? []).join(","), ...defs.map((d) => v[d.id] ?? ""), c.created_at, c.last_seen_at];
   });
   return toCsv([head, ...rows]);
 }
@@ -446,6 +488,7 @@ export async function runPurge(): Promise<{ counts: Counts; errors: string[] }> 
     try { await purgeAccount(a.id); add(counts, "accounts", 1); } catch (e) { errors.push(`account ${a.id}: ${(e as Error).message}`); }
   }
   try { for (const [k, n] of Object.entries(await purgeStaleChats())) add(counts, `chat_${k}`, n); } catch (e) { errors.push(`stale_chats: ${(e as Error).message}`); }
+  await step("contact_fields", async () => { const r = await db().rpc("purge_contact_fields"); if (r.error) throw new Error(r.error.message); return (r.data as number) ?? 0; }); // 지운 지 24시간 지난 추가 필드와 값
   await step("processing_log", purgeProcessingLog);
   await step("import_plans", purgeStalePlans); // 끝내지 않은 가져오기 계획 파일(개인정보가 든 CSV 내용)
   await logDeletion("purge", null, null, counts);

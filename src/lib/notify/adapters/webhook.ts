@@ -14,7 +14,9 @@ export const CONTACT_EVENTS = ["conversation.opened", "message.from_contact"] as
 export const FORM_EVENTS = ["form.created", "form.updated", "form.status_changed", "form.deleted", "form.locked", "form.unlocked"] as const;
 // quiry link 고객 연결: 링크로 들어온 방문자가 고객으로 이어지면(설문 제출, 대화 시작, identify) 한 번씩(기본 꺼짐)
 export const LINK_EVENTS = ["contact.attributed"] as const;
-export const EVENTS = [...CONTACT_EVENTS, ...FORM_EVENTS, ...LINK_EVENTS] as const;
+// quiry 센드: 발송 결과(보냄 끝), 고객의 발송 받기 변경. 센드를 켠 워크스페이스에서만 화면에 보인다(기본 꺼짐)
+export const SEND_EVENTS = ["send.sent", "contact.send_pref_changed"] as const;
+export const EVENTS = [...CONTACT_EVENTS, ...FORM_EVENTS, ...LINK_EVENTS, ...SEND_EVENTS] as const;
 const kv = z.object({ key: z.string().max(200), value: z.string().max(4000), enabled: z.boolean() });
 const noBreak = (s: string) => !/[\r\n]/.test(s);
 

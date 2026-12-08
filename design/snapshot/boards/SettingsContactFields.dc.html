@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콘솔 설정 고객 필드와 태그</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qc{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--on:#FFFFFF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--strong:#CDD6FF;--inp:#8A90A2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;--dg:#B42318;--dgs:#FDECEB;--dgf:#D92D20;--memo:#9A6400;--memos:#FFF3E0;--pop:0 18px 50px -22px rgba(20,30,80,.34);
+  position:relative;box-sizing:border-box;display:flex;flex-wrap:wrap;background:var(--page);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.qc *{box-sizing:border-box}
+.qc :where(a){color:inherit;text-decoration:none}
+.qc h1,.qc h2,.qc h3{margin:0;font-weight:700;letter-spacing:-0.02em}
+.qc p{margin:0}
+.qc :where(button,input,textarea,select){font:inherit;color:inherit}
+.qc .num{font-variant-numeric:tabular-nums}
+.qc .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.rail{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.rlogo{display:grid;place-items:center;width:32px;height:32px;margin-bottom:10px;border-radius:8px;background:var(--p);color:var(--on);font-weight:700}
+.ri{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;color:var(--sub)}
+.ri:hover{background:var(--soft);color:var(--ink)}
+.ri[aria-current="page"]{background:var(--ps);color:var(--ph)}
+.ri svg{width:20px;height:20px}
+.rsp{flex:1}
+.av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--ps);color:var(--ph);font-size:13px;font-weight:400;line-height:1}
+.av.sm{width:28px;height:28px;font-size:11px}
+.av.muted{background:var(--soft);color:var(--sub)}
+.main{flex:999 1 600px;min-width:0;padding:8px 8px 8px 0;display:flex}
+.shell{flex:1;display:flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.side{flex:0 0 216px;padding:16px 10px;background:var(--soft);border-right:1px solid var(--line)}
+.side h2{padding:4px 10px 12px;font-size:17px}
+.sgrp{display:flex;flex-direction:column;gap:2px}
+.slbl{padding:18px 12px 6px;font-size:12px;font-weight:400;color:var(--sub)}
+.ni{display:flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;color:var(--sub)}
+.ni:hover{background:#fff;color:var(--ink)}
+.ni[aria-current="page"]{background:var(--ps);color:var(--ph);font-weight:400}
+.content{flex:999 1 480px;min-width:0;padding:32px 40px 64px}
+.wrap{max-width:960px;display:flex;flex-direction:column}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:24px}
+.head h1{font-size:24px}
+.sec{display:flex;flex-direction:column;gap:16px;padding:24px 0;border-top:1px solid var(--line)}
+.sec.first{border-top:0;padding-top:0}
+.sec>h2,.sech h2{font-size:15px}
+.sech{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.frow{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:16px}
+.frow.top{align-items:start}
+.frow.top>.lbl{padding-top:9px}
+.frow>.lbl{color:var(--sub)}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0}
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.input{width:100%;height:40px;padding:0 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px}
+.input:focus-visible,.ta:focus-visible{outline:none;border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.input.sm{height:36px}
+.input::placeholder,.ta::placeholder{color:var(--sub);opacity:1}
+.input.mono,.ta.mono,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px}
+.input.live{border-color:var(--p);background:var(--ps);color:var(--ph);font-weight:400}
+select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6172' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
+.ta{display:block;width:100%;min-height:88px;padding:10px 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px;line-height:1.6;resize:vertical}
+.code{display:block;margin:0;padding:12px 14px;white-space:pre-wrap;word-break:break-all;background:var(--soft);border:1px solid var(--line);border-radius:8px;line-height:1.6}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--p);color:var(--on);font-size:14px;font-weight:400;white-space:nowrap;cursor:pointer}
+.btn:hover{background:var(--ph)}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.outline{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--inp)}
+.btn.outline:hover,.btn.ghost:hover{background:var(--soft)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.danger{background:transparent;color:var(--dg)}
+.btn.danger:hover{background:var(--dgs)}
+.btn.xs{height:30px;padding:0 10px;font-size:13.5px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:400;white-space:nowrap;background:var(--soft);color:var(--sub)}
+.chip.brand{background:var(--ps);color:var(--ph)}
+.chip.ok{background:var(--oks);color:var(--ok)}
+.chip.memo{background:var(--memos);color:var(--memo)}
+.chip.dg{background:var(--dgs);color:var(--dg)}
+.chip.dot::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.chip svg{width:12px;height:12px}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.check input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--p);cursor:pointer}
+.check.off{color:var(--sub)}
+.muted{color:var(--sub);font-size:13.5px}
+.none{color:var(--sub)}
+.qc .link{color:var(--p);font-size:13.5px}
+.qc .link:hover{text-decoration:underline;text-underline-offset:3px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.actions .end{margin-left:auto}
+.bar{padding-top:24px;border-top:1px solid var(--line)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th{padding:12px 16px;border-bottom:1px solid var(--line);font-size:12px;font-weight:400;color:var(--sub);text-align:left;white-space:nowrap}
+.tb td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tb tbody tr:last-child td{border-bottom:0}
+.tb tbody tr:hover{background:var(--soft)}
+.tb .r{text-align:right}
+.tb tr.dim td{opacity:.5}
+.tabs{display:flex;align-items:stretch;gap:20px;border-bottom:1px solid var(--line)}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 2px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--sub);white-space:nowrap;cursor:pointer}
+.tab[aria-selected="true"]{border-bottom-color:var(--p);color:var(--ink);font-weight:400}
+.split{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.glist{flex:0 0 240px;display:flex;flex-direction:column;gap:2px}
+.gi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:8px}
+.gi:hover{background:var(--soft)}
+.gi[aria-current="true"]{background:var(--ps)}
+.gi b{display:flex;align-items:center;gap:8px;font-size:14px}
+.gi small{font-size:12px;color:var(--sub)}
+.fav{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--sub);font-size:11px;font-weight:400;line-height:1}
+.details>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-weight:400}
+.details>summary::-webkit-details-marker{display:none}
+.details>summary svg{width:16px;height:16px}
+.note{padding:12px 16px;border-radius:8px;background:var(--soft);font-size:13.5px}
+.note.warn{background:var(--memos)}
+.pop{position:absolute;z-index:5;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--pop);display:flex;flex-direction:column;gap:4px}
+
+.av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
+@media (max-width:767px){.rdoc{display:none!important}}
+
+.tdot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.tname{display:inline-flex;align-items:center;gap:10px}
+.grip{color:#B4B9C6;width:16px;height:16px;vertical-align:-3px}
+.opts{display:flex;flex-wrap:wrap;gap:4px}
+.addf{display:grid;grid-template-columns:minmax(0,1fr) 160px auto;gap:8px;align-items:center;padding:14px 16px;border-top:1px solid var(--line);background:var(--soft)}
+.tb td .muted{font-size:13.5px}
+.key{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12px;color:var(--sub)}
+</style>
+</helmet>
+<div class="qc" style="min-height: 1060px;">
+  <dc-import name="CmpConsoleRail" current="settings" hint-size="64px,100%"></dc-import>
+  <div class="main">
+    <div class="shell" style="min-height: 1044px;">
+      <dc-import name="CmpSettingsSide" current="contactFields" hint-size="216px,100%"></dc-import>
+      <main class="content">
+        <div class="wrap">
+          <header class="head"><div style="display:flex;flex-direction:column;gap:6px"><h1>고객 필드와 태그</h1><p class="muted">고객 상세, 고객 목록 필터, 가져오기와 내보내기, API에서 같이 써요.</p></div></header>
+          <section class="sec first">
+            <div class="sech"><h2>추가 필드</h2><button type="button" class="btn outline xs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>필드 추가</button></div>
+            <p class="muted">이름, 이메일, 휴대폰, 외부 ID, 메모 말고 팀이 따로 적어 둘 칸이에요. 필드 이름이 고객 가져오기 CSV의 열 이름이 돼요. 끌어서 순서를 바꾸면 고객 상세에도 그 순서로 보여요.</p>
+            <div class="tw">
+              <table class="tb">
+                <thead><tr><th></th><th>이름</th><th>종류</th><th class="r">값이 있는 고객</th><th><span class="sr">동작</span></th></tr></thead>
+                <tbody><tr><td style="width:36px;padding-right:0"><svg class="grip" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg></td><td><b>회사</b></td><td>텍스트</td><td class="r num">162명</td><td class="r"><span class="actions" style="justify-content:flex-end"><button type="button" class="btn ghost xs">편집</button><button type="button" class="btn danger xs">지우기</button></span></td></tr><tr><td style="width:36px;padding-right:0"><svg class="grip" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg></td><td><b>직책</b></td><td>텍스트</td><td class="r num">158명</td><td class="r"><span class="actions" style="justify-content:flex-end"><button type="button" class="btn ghost xs">편집</button><button type="button" class="btn danger xs">지우기</button></span></td></tr><tr><td style="width:36px;padding-right:0"><svg class="grip" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg></td><td><b>참여 경로</b></td><td>선택 <span class="opts" style="display:inline-flex;margin-left:8px"><span class="chip">지인 추천</span><span class="chip">커뮤니티</span><span class="chip">광고</span></span></td><td class="r num">96명</td><td class="r"><span class="actions" style="justify-content:flex-end"><button type="button" class="btn ghost xs">편집</button><button type="button" class="btn danger xs">지우기</button></span></td></tr><tr><td style="width:36px;padding-right:0"><svg class="grip" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg></td><td><b>LinkedIn</b></td><td>링크</td><td class="r num">12명</td><td class="r"><span class="actions" style="justify-content:flex-end"><button type="button" class="btn ghost xs">편집</button><button type="button" class="btn danger xs">지우기</button></span></td></tr></tbody>
+              </table>
+              <div class="addf"><input class="input sm" value="생일" aria-label="새 필드 이름"><select class="input sm" aria-label="종류"><option>날짜</option></select><span class="actions"><button type="button" class="btn xs">추가</button><button type="button" class="btn ghost xs">취소</button></span></div>
+            </div>
+            <p class="muted">종류는 텍스트, 숫자, 날짜, 선택, 링크 중에 골라요. 필드를 지우면 모든 고객의 그 값도 지워지고, 24시간 안에는 되돌릴 수 있어요.</p>
+          </section>
+          <section class="sec">
+            <div class="sech"><h2>태그</h2><button type="button" class="btn outline xs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>태그 추가</button></div>
+            <p class="muted">고객 목록에서 여러 명을 골라 한 번에 달거나, 가져오기 CSV의 태그 열로 달아요. 태그를 지워도 고객은 그대로 남아요.</p>
+            <div class="tw">
+              <table class="tb">
+                <thead><tr><th>태그</th><th class="r">고객</th><th><span class="sr">동작</span></th></tr></thead>
+                <tbody><tr><td><span class="tname"><span class="tdot" style="background:#0A7BC4"></span><b>with CTO 3기</b></span></td><td class="r num">24명</td><td class="r"><span class="actions" style="justify-content:flex-end"><button type="button" class="btn ghost xs">이름과 색</button><button type="button" class="btn ghost xs">합치기</button><button type="button" class="btn danger xs">지우기</button></span></td></tr><tr><td><span class="tname"><span class="tdot" style="background:#0E7581"></span><b>with CTO 2기</b></span></td><td class="r num">31명</td><td class="r"><span class="actions" style="justify-content:flex-end"><button type="button" class="btn ghost xs">이름과 색</button><button type="button" class="btn ghost xs">합치기</button><button type="button" class="btn danger xs">지우기</button></span></td></tr><tr><td><span class="tname"><span class="tdot" style="background:#6E56CF"></span><b>with CTO 1기</b></span></td><td class="r num">28명</td><td class="r"><span class="actions" style="justify-content:flex-end"><button type="button" class="btn ghost xs">이름과 색</button><button type="button" class="btn ghost xs">합치기</button><button type="button" class="btn danger xs">지우기</button></span></td></tr><tr><td><span class="tname"><span class="tdot" style="background:#D6336C"></span><b>VIP</b></span></td><td class="r num">4명</td><td class="r"><span class="actions" style="justify-content:flex-end"><button type="button" class="btn ghost xs">이름과 색</button><button type="button" class="btn ghost xs">합치기</button><button type="button" class="btn danger xs">지우기</button></span></td></tr></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

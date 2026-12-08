@@ -94,7 +94,6 @@ export function readMuteToken(t: string, now = Date.now()): { c: string; e: stri
     return typeof v.c === "string" && typeof v.e === "string" && v.x > now ? { c: v.c, e: v.e } : null;
   } catch { return null; }
 }
-export const muteUrl = (contactId: string, email: string) => `${BASE()}/api/mail/off?t=${muteToken(contactId, email)}`;
 export const faviconUrl = (widgetId: string | null | undefined) => (widgetId ? `${BASE()}/api/favicon/${widgetId}` : null);
 
 // 알림 메일에 필요한 워크스페이스 로고와 대화 맥락. 어댑터가 payload.mail 로 받는다.

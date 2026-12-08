@@ -7,7 +7,9 @@ import { useEffect } from "react";
 export type FunnelEvent =
   | { name: "cta_click"; cta: "start_free" | "contact_sales"; spot: string }
   | { name: "prompt_copy"; spot: string }
-  | { name: "signup_start" };
+  | { name: "signup_start" }
+  // link 랜딩에서 바로 만들기 퍼널: 랜딩 입력, 로그인 화면, 로그인 완료(링크 목록 도착), 새 링크 창 열림, 만들기
+  | { name: "link_onboard"; step: "landing_input" | "login_view" | "login_done" | "editor_open" | "create" };
 
 export function trackEvent({ name, ...data }: FunnelEvent) {
   try { track(name, data); } catch { /* 측정 실패가 화면을 막지 않는다 */ }

@@ -10,6 +10,7 @@ const MESSAGES: Record<string, string> = {
   bad_request: "console.common.error.badRequest",
   invalid_email: "console.contactEdit.invalidEmail",
   invalid_phone: "console.contactEdit.invalidPhone",
+  locked: "console.common.error.forbidden",
   duplicate: "console.contactEdit.duplicate",
   server_error: "console.common.error.serverError",
 };

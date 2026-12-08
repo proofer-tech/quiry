@@ -84,7 +84,7 @@ export function registerExport(server: Srv) {
     let n = data.contacts.length - start, text = "";
     for (;;) {
       const ids = new Set(data.contacts.slice(start, start + n).map((c) => String(c.id)));
-      text = contactsCsv({ contacts: data.contacts.slice(start, start + n), identities: data.identities.filter((i) => ids.has(String(i.contact_id))) }, loc);
+      text = contactsCsv({ ...data, contacts: data.contacts.slice(start, start + n), identities: data.identities.filter((i) => ids.has(String(i.contact_id))) }, loc);
       if (text.length <= EXPORT_CAP || n <= 1) break;
       n = Math.floor(n / 2);
     }

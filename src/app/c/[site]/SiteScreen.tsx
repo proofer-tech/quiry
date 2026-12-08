@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { t } from "@/lib/i18n";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { widgetLocale, widgetSetting } from "@/lib/locale";
@@ -14,6 +16,16 @@ import { loadAccount } from "@/lib/customer-inbox";
 import InstallSheet, { HandoffExchange } from "./InstallSheet";
 import "@/styles/q-base.css";
 import "../../w/[ws]/[widget]/widget.css";
+
+// 탭 제목 "{사이트 이름} 문의". 사이트가 없으면 제목을 정하지 않는다(본체가 notFound 를 낸다)
+export async function siteMetadata(site: string): Promise<Metadata> {
+  const found = await siteByPageSlug(site.toLowerCase());
+  if (!found || "redirect" in found) return {};
+  const ctx = await loadWidget(found.ws, found.widget).catch(() => null);
+  if (!ctx) return {};
+  const locale = widgetLocale(siteOf(ctx), (await headers()).get("accept-language"));
+  return { title: t(locale, "app.siteTitle", { name: ctx.widget.display_name || ctx.widget.name }) };
+}
 
 // /c/:site 와 /c/:site/:conversation 의 공통 본체. 로그인 없이 열리고, 위젯과 같은 방문자 흐름(익명 세션)이다.
 // 예전 주소(별칭)면 새 주소로 넘긴다.

@@ -166,7 +166,8 @@ select.lk-input { appearance: none; padding-right: 36px; }
 .lk-tg.off { background: var(--line); }
 .lk-tg.off::after { left: 2px; }
 .lk-sr:focus-visible + .lk-tg { outline: 2px solid var(--p); outline-offset: 2px; }
-.lk-screen.locked .lk-sw { opacity: 0.6; cursor: default; }
+.lk-screen.locked .lk-sw { cursor: default; }
+.lk-screen.locked .lk-tg, .lk-screen.locked .lb { opacity: 0.6; }
 
 /* 표 편집 */
 .lk-kvt { display: flex; flex-direction: column; border: var(--q-line-w) solid var(--line); border-radius: var(--r10); overflow: visible; }

@@ -79,13 +79,17 @@ export const FORM_LANDING_HTML = `
             <p>회원 ID나 인증한 연락처로 quiry에 있던 고객을 찾아 그 기록에 답변을 합칩니다. 11월에 남긴 교육 일정 문의도 함께 보여서 앞뒤 사정을 알고 답합니다.</p>
           </div>
           <div class="pic" style="--bg:var(--c-yellow)">
-            <div class="hcard" style="left:80px;top:96px;width:480px">
+            <div class="hcard" style="left:80px;top:60px;width:480px">
               <div class="hh"><img src="/avatars/fox.webp" alt="" style="background:var(--c-orange)"><div><b>김서연</b><span>브라이트랩 · 회원 ID 확인됨</span></div></div>
-              <ol>
-                <li class="now"><time>방금</time><span class="t f">설문</span><span>견적 요청에 답변</span></li>
-                <li><time>11월 12일</time><span class="t q">문의</span><span>교육 일정 문의, 종료</span></li>
-                <li><time>10월 30일</time><span class="t f">설문</span><span>뉴스레터 구독 신청</span></li>
-              </ol>
+<div class="feed">
+                <div class="day">오늘</div>
+                <div class="ev"><span class="dot f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><p>'견적 요청' 설문 제출 <em>새 대화 시작</em> <span class="who">· 고객</span></p><time>13:52</time></div>
+                <div class="ev"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><p>회원 ID로 기존 고객에 합침 <span class="who">· 자동</span></p><time>13:52</time></div>
+                <div class="day">11월 12일</div>
+                <div class="ev"><span class="dot g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><p>문의 종료 <em>교육 일정 문의</em> <span class="who">· 이지원</span></p><time>14:02</time></div>
+                <div class="day">10월 30일</div>
+                <div class="ev"><span class="dot f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><p>'뉴스레터 구독 신청' 설문 제출 <span class="who">· 고객</span></p><time>09:10</time></div>
+              </div>
             </div>
             <span class="stk" style="--bg:var(--c-sky);--r:-8deg;left:36px;top:32px" aria-hidden="true"><img src="/avatars/otter.webp" alt=""></span>
           </div>

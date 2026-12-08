@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { siteSettingsTitle } from "@/lib/console-title";
 import { after } from "next/server";
 import { db, must } from "@/lib/db";
 import { requireAccount } from "@/lib/console-auth";
@@ -14,6 +15,8 @@ import PageAddress from "./PageAddress";
 import CopyButton from "../../../widgets/CopyButton";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = siteSettingsTitle("settings.site.tab.install");
 
 // 사이트 > 설치: 설치 코드, 허용 도메인, 로그인 사이트 연결. 저장은 사이트 범위 op(site-origins, site-identity-rotate)가 권한(site.manage)을 확인한다
 export default async function InstallTab({ params, searchParams }: { params: Promise<{ ws: string; site: string }>; searchParams: Promise<{ ok?: string; e?: string }> }) {

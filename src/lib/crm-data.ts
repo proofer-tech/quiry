@@ -1,3 +1,4 @@
+import { servicesOn } from "./services-on";
 import "server-only";
 import { firstReplyGap, isAgentReply } from "@/lib/reply-rules";
 import { INTL_LOCALE, t as tr, tn, type Locale } from "./i18n";
@@ -6,6 +7,7 @@ import type { ConsoleCtx } from "./console-auth";
 import { siteIconOf, canReadAny, contactScope, convScope, labelOf, type Identity } from "./console-data";
 import { displayIdentity, identityMatches } from "./identity";
 import { linkActivities, type LinkActivity } from "./contact-link-activity";
+import { listFieldDefs, listTags, type FieldDef, type Tag } from "./contact-tags";
 
 // 고객 목록(검색 사이드바)과 고객 상세(CRM) 조회. 쓰기는 하지 않는다.
 
@@ -23,13 +25,27 @@ export type ContactRow = {
   firstSeen: string; total: number; open: number; snoozed: number; closed: number;
   lastConvAt: string | null; waitingSince: string | null;
   sites: string[]; assignees: string[];
+  fields?: Record<string, string>; // 내가 켠 추가 필드 열의 값(field id -> 값)
+  tags: Tag[]; // 잠긴 고객은 빈 배열(값을 숨긴다)
   locked?: boolean; // Free 한도로 잠긴 고객: 이름, 연락처, 내용 없이 사이트와 처음 방문, 문의 건수만 담는다
 };
 
 export type ContactQuery = {
   q?: string; sites?: string[]; status?: string[]; who?: string[]; seen?: string; contact?: string[]; src?: string[]; first?: string;
   view?: string; sort?: string;
+  sendMail?: string[]; // 센드 메일 받기 상태(on, off, bounced). 센드를 켠 워크스페이스에서만 쓴다
+  tags?: string[]; tagAll?: boolean; fields?: Record<string, string>; // 태그 id, '모두' 여부, { 필드 id: 조건 } (docs/contact-tags.md 4절)
 };
+
+// 필드 조건 하나: 텍스트와 링크는 포함, 선택은 같음, 숫자와 날짜는 '시작..끝'(한쪽은 비울 수 있다)
+export function fieldMatch(d: Pick<FieldDef, "kind">, cond: string, value: string | undefined): boolean {
+  if (value === undefined) return false;
+  if (d.kind === "text" || d.kind === "link") return value.toLowerCase().includes(cond.toLowerCase());
+  if (d.kind === "select") return value === cond;
+  const [a, b] = cond.includes("..") ? cond.split("..") : [cond, cond];
+  if (d.kind === "number") { const n = Number(value); return (!a || n >= Number(a)) && (!b || n <= Number(b)); }
+  return (!a || value >= a) && (!b || value <= b); // date: YYYY-MM-DD 는 문자열 순서가 날짜 순서다
+}
 
 // 접근 가능한 문의: 전체 보기 권한이 없으면 내 담당만
 async function convsOf(ctx: ConsoleCtx, contactIds?: string[]) {
@@ -96,16 +112,36 @@ export const VIEWS = [
   ["all", "common.all"], ["open", "console.contacts.view.open"], ["waiting", "console.common.waitingForReply"], ["new", "console.contacts.view.new"], ["verified", "console.contacts.view.verified"], ["dup", "console.contacts.view.dup"],
 ] as const;
 
-export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
-  const contacts = must(await db().from("contacts").select("id,name,source,created_at,last_seen_at,avatar_animal,avatar_color,locked_at").eq("workspace_id", ctx.workspace.id)
-    .is("merged_into", null).limit(2000)) as { id: string; name: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null }[];
+// opt.limit: 돌려줄 행 수(기본 300), opt.contacts: 읽을 고객 수(기본 2000). 센드의 받는 사람 고르기가 같은 조회로 전체를 읽을 때 넓힌다
+export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { limit?: number; contacts?: number } = {}) {
+  const contacts = must(await db().from("contacts").select("id,name,source,import_id,created_at,last_seen_at,avatar_animal,avatar_color,locked_at").eq("workspace_id", ctx.workspace.id)
+    .is("merged_into", null).limit(opt.contacts ?? 2000)) as { id: string; name: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null; import_id: string | null }[];
   const cs = await contactScope(ctx);
   if (cs) contacts.splice(0, contacts.length, ...contacts.filter((c) => cs.has(c.id)));
   const live = new Set(contacts.filter((c) => !c.locked_at).map((c) => c.id)); // 잠긴 고객의 연락처는 읽지 않는다(같은 고객 후보에도 안 들어간다)
-  const [identRows, convs] = await Promise.all([
+  const mem = must(await db().from("memberships").select("contact_columns").eq("workspace_id", ctx.workspace.id).eq("account_id", ctx.account.id).maybeSingle()) as { contact_columns: string[] | null } | null;
+  const condIds = Object.keys(f.fields ?? {});
+  const [tagList, defs] = await Promise.all([listTags(ctx.workspace.id), listFieldDefs(ctx.workspace.id)]);
+  const columns = defs.filter((d) => mem?.contact_columns?.includes(d.id)); // 지워진 필드는 빠지고 필드 순서를 따른다
+  const valIds = [...new Set([...condIds, ...columns.map((d) => d.id)])];
+  const tagById = new Map(tagList.map((x) => [x.id, x]));
+  const [tagRows, valRows] = await Promise.all([
+    must(await db().from("contact_tag_links").select("contact_id,tag_id").eq("workspace_id", ctx.workspace.id).limit(50000)) as { contact_id: string; tag_id: string }[],
+    valIds.length ? must(await db().from("contact_field_values").select("contact_id,field_id,value").eq("workspace_id", ctx.workspace.id).in("field_id", valIds).limit(50000)) as { contact_id: string; field_id: string; value: string }[] : [],
+  ]);
+  const tagMap = new Map<string, Tag[]>();
+  for (const r of tagRows) { const x = tagById.get(r.tag_id); if (x) tagMap.set(r.contact_id, [...(tagMap.get(r.contact_id) ?? []), x]); }
+  for (const l of tagMap.values()) l.sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  const valMap = new Map<string, Record<string, string>>();
+  for (const r of valRows) valMap.set(r.contact_id, { ...(valMap.get(r.contact_id) ?? {}), [r.field_id]: r.value });
+  const conds = defs.filter((d) => f.fields?.[d.id]);
+  const [identRows, convs, siteRows] = await Promise.all([
     must(await db().from("contact_identities").select("contact_id,kind,value,verified_at").eq("workspace_id", ctx.workspace.id).limit(20000)) as { contact_id: string; kind: string; value: string; verified_at: string | null }[],
     convsOf(ctx),
+    must(await db().from("contact_sites").select("contact_id,widget_id").eq("workspace_id", ctx.workspace.id).limit(20000)) as { contact_id: string; widget_id: string }[],
   ]);
+  const siteMap = new Map<string, string[]>();
+  for (const r of siteRows) siteMap.set(r.contact_id, [...(siteMap.get(r.contact_id) ?? []), r.widget_id]);
   const pii = ctx.can("contact.pii.read");
   const ids = new Map<string, Identity[]>();
   for (const r of identRows) {
@@ -115,13 +151,25 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
     ids.set(r.contact_id, l);
   }
   const dups = duplicateIds(identRows.filter((r) => live.has(r.contact_id)));
+  // 센드 메일 받기 상태(받음, 거부, 반송). 센드를 켠 워크스페이스에서만 읽는다(끄면 이 조건도 없다)
+  const mailState = new Map<string, "on" | "off" | "bounced">();
+  if (servicesOn(ctx.workspace.settings).send) {
+    const [offRows, bounceRows] = await Promise.all([
+      must(await db().from("contacts").select("id").eq("workspace_id", ctx.workspace.id).not("send_mail_off_at", "is", null).limit(50000)) as { id: string }[],
+      must(await db().from("contact_identities").select("contact_id,bounced_at").eq("workspace_id", ctx.workspace.id).eq("kind", "email").limit(50000)) as { contact_id: string; bounced_at: string | null }[],
+    ]);
+    const off = new Set(offRows.map((r) => r.id));
+    const good = new Set(bounceRows.filter((r) => !r.bounced_at).map((r) => r.contact_id)), bad = new Set(bounceRows.filter((r) => r.bounced_at).map((r) => r.contact_id));
+    for (const id of live) mailState.set(id, off.has(id) ? "off" : bad.has(id) && !good.has(id) ? "bounced" : "on");
+  }
 
   // 이름, 연락처, 문의가 모두 없는 방문 기록은 목록에서 뺀다
-  let all: ContactRow[] = contacts.map(({ locked_at, ...c }) => {
-    const ag = aggregate(c, convs);
+  let all: ContactRow[] = contacts.map(({ locked_at, import_id, ...c0 }) => {
+    const c = { ...c0, source: c0.source !== "channeltalk" && import_id ? "import" : c0.source }; // 가져오기로 만든 고객은 source 가 quiry 라서 import_id 로 가른다
+    const ag = { ...aggregate(c, convs), sites: siteMap.get(c.id) ?? [] };
     return locked_at
-      ? { id: c.id, name: null, label: "", source: "", created_at: c.created_at, last_seen_at: null, identities: [], ...ag, open: 0, snoozed: 0, closed: 0, lastConvAt: null, waitingSince: null, assignees: [], locked: true }
-      : { ...c, label: labelOf(c.name, ids.get(c.id), ctx.locale), identities: ids.get(c.id) ?? [], ...ag };
+      ? { id: c.id, name: null, label: "", source: "", created_at: c.created_at, last_seen_at: null, identities: [], tags: [], ...ag, open: 0, snoozed: 0, closed: 0, lastConvAt: null, waitingSince: null, assignees: [], locked: true }
+      : { ...c, label: labelOf(c.name, ids.get(c.id), ctx.locale), identities: ids.get(c.id) ?? [], tags: tagMap.get(c.id) ?? [], fields: valMap.get(c.id), ...ag };
   }).filter((r) => r.name || r.identities.length || r.total || r.source === "channeltalk");
 
   // 검색: 이름, 연락처(열람 권한이 있을 때), 문의 내용
@@ -152,11 +200,14 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
     seen: (r) => !f.seen || !SEEN[f.seen] || within(r.last_seen_at, SEEN[f.seen]),
     contact: (r) => !f.contact?.length || f.contact.every((k) =>
       k === "email" ? r.identities.some((i) => i.kind === "email") : k === "phone" ? r.identities.some((i) => i.kind !== "email") : k === "verified" ? r.identities.some((i) => !!i.verified_at) : true),
-    src: (r) => !f.src?.length || f.src.includes(r.source === "channeltalk" ? "channeltalk" : "widget"),
+    tags: (r) => !f.tags?.length || (f.tagAll ? f.tags.every((id) => r.tags.some((x) => x.id === id)) : r.tags.some((x) => f.tags!.includes(x.id))),
+    fields: (r) => conds.every((d) => fieldMatch(d, f.fields![d.id], valMap.get(r.id)?.[d.id])),
+    src: (r) => !f.src?.length || f.src.includes(r.source === "channeltalk" || r.source === "import" ? r.source : "widget"),
     first: (r) => !f.first || !FIRST[f.first] || within(r.firstSeen, FIRST[f.first]),
+    sendMail: (r) => !f.sendMail?.length || f.sendMail.includes(mailState.get(r.id) ?? "on"),
   };
   // 잠긴 고객은 숨긴 값(상태, 담당, 접속, 연락처, 유입)이 필요한 필터가 걸리면 빠진다. 사이트, 처음 방문, 빠른 보기만 통과한다
-  const active: Record<string, boolean> = { status: !!f.status?.length, who: !!f.who?.length, seen: !!f.seen && !!SEEN[f.seen], contact: !!f.contact?.length, src: !!f.src?.length };
+  const active: Record<string, boolean> = { status: !!f.status?.length, who: !!f.who?.length, seen: !!f.seen && !!SEEN[f.seen], contact: !!f.contact?.length, src: !!f.src?.length, sendMail: !!f.sendMail?.length, tags: !!f.tags?.length, fields: conds.length > 0 };
   const pass = (r: ContactRow, skip?: string) => Object.entries(tests).every(([k, t]) => k === skip || (r.locked && k in active ? !active[k] : t(r)));
   const rows = all.filter((r) => pass(r));
   const facet = (key: string, test: (r: ContactRow) => boolean) => all.filter((r) => (!r.locked || key === "sites") && pass(r, key) && test(r)).length;
@@ -170,7 +221,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery) {
         : sort === "name" ? a.label.localeCompare(b.label, INTL_LOCALE[ctx.locale])
           : seenAt(b) - seenAt(a));
 
-  return { rows: rows.slice(0, 300), total: all.length, matched: rows.length, viewCounts, facet };
+  return { rows: rows.slice(0, opt.limit ?? 300), total: all.length, matched: rows.length, viewCounts, facet, tagList, fieldDefs: defs, columns, mailState };
 }
 
 // ---------- 고객 상세 ----------
@@ -181,15 +232,53 @@ export type ConvCard = {
   bodies: string[]; // 검색용: 메시지 본문과 첨부 파일 이름(화면에는 안 내린다)
 };
 export type Activity = {
-  at: string; kind: "start" | "reply" | "notice" | "status" | "assign" | "identity" | "merge" | "edit" | "link"; text: string; sub?: string;
+  at: string; kind: "start" | "reply" | "notice" | "status" | "assign" | "identity" | "merge" | "edit" | "tag" | "field" | "link"; text: string; sub?: string;
   who?: string; // "contact" | "auto" | 멤버 계정 id (필터용)
   siteId?: string | null; // 문의 사이트(필터용)
   link?: LinkActivity; // 링크로 들어옴(quiry link). 카드 값은 link 에서 그때그때 읽은 것
 };
-// 활동 종류 묶음(필터): 문의 / 담당자 변경 / 연락처 / 알림 / 고객 메모 / 링크로 들어옴
-export const ACT_GROUP: Record<Activity["kind"], "conv" | "assign" | "contact" | "notice" | "memo" | "link"> = {
-  start: "conv", reply: "conv", status: "conv", assign: "assign", identity: "contact", merge: "contact", notice: "notice", edit: "memo", link: "link",
+// 활동 종류 묶음(필터): 문의 / 담당자 변경 / 연락처 / 알림 / 고객 메모 / 태그와 필드 값 / 링크로 들어옴
+export const ACT_GROUP: Record<Activity["kind"], "conv" | "assign" | "contact" | "notice" | "memo" | "tag" | "link"> = {
+  start: "conv", reply: "conv", status: "conv", assign: "assign", identity: "contact", merge: "contact", notice: "notice", edit: "memo", tag: "tag", field: "tag", link: "link",
 };
+
+// 고객이 답변 알림을 끈 경로(이벤트 payload.via 와 표의 via)의 문구 키
+export const NOTIFY_VIA: Record<string, string> = {
+  mail_link: "console.contactDetail.notify.viaMail", sms_link: "console.contactDetail.notify.viaSms", widget: "console.contactDetail.notify.viaWidget",
+};
+
+export type ContactNotify = {
+  email: { on: boolean; at: string | null; via: string | null } | null;
+  sms: { on: boolean; at: string | null; via: string | null } | null;
+  convs: { id: string; title: string | null; via: string; at: string }[];
+};
+// 고객 상세의 "문의 답변 알림" 칸. 연락처가 끈 채널(범위 모든 문의)과 끈 문의(범위 이 문의만). 제목은 멤버가 볼 수 있는 문의에만 붙인다
+export async function contactNotify(ctx: ConsoleCtx, contactId: string): Promise<ContactNotify> {
+  const ws = ctx.workspace.id;
+  const [ids, offs] = await Promise.all([
+    must(await db().from("contact_identities").select("kind,notify,notify_off_at,notify_off_via").eq("workspace_id", ws).eq("contact_id", contactId)) as
+      { kind: string; notify: boolean; notify_off_at: string | null; notify_off_via: string | null }[],
+    must(await db().from("conversation_notify_off").select("conversation_id,via,created_at").eq("workspace_id", ws).eq("contact_id", contactId).order("created_at", { ascending: false }).limit(20)) as
+      { conversation_id: string; via: string; created_at: string }[],
+  ]);
+  const chan = (kind: string) => {
+    const rows = ids.filter((i) => i.kind === kind);
+    if (!rows.length) return null;
+    const on = rows.some((r) => r.notify), off = rows.filter((r) => !r.notify).sort((a, b) => String(b.notify_off_at).localeCompare(String(a.notify_off_at)))[0];
+    return { on, at: on ? null : off?.notify_off_at ?? null, via: on ? null : off?.notify_off_via ?? null };
+  };
+  let titles = new Map<string, string>();
+  if (offs.length && canReadAny(ctx)) {
+    const scope = await convScope(ctx);
+    const ok = must(await scope.apply(db().from("conversations").select("id")).eq("workspace_id", ws).in("id", offs.map((o) => o.conversation_id))) as { id: string }[];
+    if (ok.length) {
+      const ms = must(await db().from("messages").select("conversation_id,body").in("conversation_id", ok.map((c) => c.id)).eq("sender_type", "contact").eq("kind", "message").order("created_at").limit(500)) as { conversation_id: string; body: string }[];
+      titles = new Map();
+      for (const m of ms) if (!titles.has(m.conversation_id)) titles.set(m.conversation_id, String(m.body ?? "").split("\n")[0].slice(0, 80));
+    }
+  }
+  return { email: chan("email"), sms: chan("phone"), convs: offs.map((o) => ({ id: o.conversation_id, title: titles.get(o.conversation_id) ?? null, via: o.via, at: o.created_at })) };
+}
 
 export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf: (id: string | null) => string | null) {
   const scope = await convScope(ctx);
@@ -259,15 +348,43 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
     if (STATUS_EV[e.type]) act.push({ at: e.created_at, kind: "status", text: who ? tr(L, "crm.activity.statusBy", { name: who, status: STATUS_EV[e.type] }) : STATUS_EV[e.type], who: wid, siteId: sid });
     else if (e.type === "conversation.assigned") act.push({ at: e.created_at, kind: "assign", text: typeof e.payload?.assignee_account_id === "string" ? tr(L, "console.contactDetail.activity.assignedTo", { name: nameOf(e.payload.assignee_account_id as string) ?? memberName }) : tr(L, "console.contactDetail.activity.assigned"), who: wid, siteId: sid });
     else if (e.type === "contact.identified") act.push({ at: e.created_at, kind: "identity", text: tr(L, e.payload?.kind === "email" ? (e.payload?.verified ? "console.contactDetail.activity.emailVerified" : "console.contactDetail.activity.emailLeft") : (e.payload?.verified ? "console.contactDetail.activity.mobileVerified" : "console.contactDetail.activity.mobileLeft")), who: wid, siteId: sid });
+    else if (e.type === "conversation.notify_off" || e.type === "conversation.notify_on" || e.type === "contact.notify_off" || e.type === "contact.notify_on") {
+      // 고객이 답변 알림을 끄거나 다시 켠 기록. 문의 하나(conversation.*)와 채널 전체(contact.*, payload.channel)
+      const on = e.type.endsWith("_on"), via = tr(L, NOTIFY_VIA[String(e.payload?.via)] ?? NOTIFY_VIA.widget);
+      const text = e.type.startsWith("conversation.")
+        ? tr(L, on ? "console.contactDetail.activity.notifyOnConv" : "console.contactDetail.activity.notifyOffConv", { via })
+        : tr(L, on ? "console.contactDetail.activity.notifyOnAll" : "console.contactDetail.activity.notifyOffAll", { via, channel: tr(L, e.payload?.channel === "sms" ? "console.contactDetail.activity.notifyChannelSms" : "console.contactDetail.activity.notifyChannelEmail") });
+      act.push({ at: e.created_at, kind: "notice", text, who: "contact", siteId: sid });
+    }
     else if (e.type === "contact.merged") act.push({ at: e.created_at, kind: "merge", text: tr(L, "console.contactDetail.activity.merged"), who: wid, siteId: sid });
-    else if (e.type === "contact.updated") act.push({ at: e.created_at, kind: "edit", text: who ? tr(L, "console.contactDetail.activity.editedBy", { name: who }) : tr(L, "console.contactDetail.activity.edited"), who: wid, siteId: sid });
+    else if (e.type === "contact.tags_changed" || e.type === "contact.fields_changed") {
+      const names = (v: unknown) => (Array.isArray(v) ? v : []).map((x) => String((x as { name?: unknown }).name ?? "")).filter(Boolean).join(", ");
+      const parts = e.type === "contact.tags_changed"
+        ? [names(e.payload?.added) && tr(L, "console.contactDetail.activity.tagAdded", { tags: names(e.payload?.added) }), names(e.payload?.removed) && tr(L, "console.contactDetail.activity.tagRemoved", { tags: names(e.payload?.removed) })]
+        : (Array.isArray(e.payload?.changes) ? e.payload.changes as { name?: string; after?: string | null }[] : []).map((c) => c.after == null
+          ? tr(L, "console.contactDetail.activity.fieldCleared", { field: String(c.name ?? "") }) : tr(L, "console.contactDetail.activity.fieldChanged", { field: String(c.name ?? ""), value: c.after }));
+      const text = parts.filter(Boolean).join(" · ");
+      if (text) act.push({ at: e.created_at, kind: e.type === "contact.tags_changed" ? "tag" : "field", text: who ? tr(L, "console.contactDetail.activity.by", { name: who, text }) : text, who: wid, siteId: sid });
+    }
+    // 태그와 필드 값을 바꾸면 같은 트랜잭션에서 contact.updated 도 남는다(웹훅용). 활동에는 위 한 줄만 보인다
+    else if (e.type === "contact.updated" && !events.some((o) => (o.type === "contact.tags_changed" || o.type === "contact.fields_changed") && o.aggregate_id === e.aggregate_id && o.created_at === e.created_at)) act.push({ at: e.created_at, kind: "edit", text: who ? tr(L, "console.contactDetail.activity.editedBy", { name: who }) : tr(L, "console.contactDetail.activity.edited"), who: wid, siteId: sid });
   }
   // 링크로 들어옴: 이벤트는 link_id 와 click_id 만 들고 링크 값은 그때그때 읽는다
   const links = await linkActivities(ctx.workspace.id, ctx.workspace.slug, events.filter((e) => e.type === "contact.attributed" && e.aggregate_id === contactId), L);
   for (const l of links) act.push({ at: l.at, kind: "link", text: l.text, sub: l.sub, who: "contact", siteId: null, link: l });
+  // 받은 발송(quiry 센드): 센드를 끈 뒤에도 기록은 그대로 보인다. 센드 마이그레이션 전이면 건너뛴다
+  try {
+    const sends = must(await db().from("send_recipients").select("sent_at,opened_at,clicked_at,bounced_at,sends(subject)").eq("workspace_id", ctx.workspace.id).eq("contact_id", contactId).eq("status", "sent").not("sent_at", "is", null).order("sent_at", { ascending: false }).limit(50)) as unknown as
+      { sent_at: string; opened_at: string | null; clicked_at: string | null; bounced_at: string | null; sends: { subject: string } | { subject: string }[] | null }[];
+    for (const r of sends) {
+      const subject = (Array.isArray(r.sends) ? r.sends[0]?.subject : r.sends?.subject) ?? "";
+      const state = r.bounced_at ? "bounced" : r.clicked_at ? "clicked" : r.opened_at ? "opened" : "sent";
+      act.push({ at: r.sent_at, kind: "notice", text: tr(L, "send.activity.received"), sub: `${subject} · ${tr(L, `send.activity.${state}`)}`.trim(), who: "auto", siteId: null });
+    }
+  } catch { /* 센드 테이블이 아직 없다 */ }
   act.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 
-  const siteIds = [...new Set(convs.map((c) => c.widget_id).filter(Boolean) as string[])];
+  const siteIds = (must(await db().from("contact_sites").select("widget_id").eq("workspace_id", ctx.workspace.id).eq("contact_id", contactId)) as { widget_id: string }[]).map((r) => r.widget_id);
   const firstConv = [...convs].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))[0];
   return {
     cards, activity: act,

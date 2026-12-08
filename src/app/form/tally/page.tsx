@@ -8,8 +8,8 @@ import "./tally.css";
 
 // form.quiry.me/tally: 시안 design/snapshot/boards/TallyMigrate.dc.html. 구조와 CSS 는 /channeltalk 을 재사용하고 색만 청록이다.
 const URL = "https://form.quiry.me/tally";
-const TITLE = "quiry 폼으로 옮기기";
-const DESC = "쓰던 설문은 다시 만들고, 지난 응답은 고객과 함께 가져와요. 응답이 온 자리에서 바로 답장해요. 설문 하나는 무료예요.";
+const TITLE = "Tally, 구글폼 대안으로 설문 옮기기 - quiry 폼";
+const DESC = "Tally, 구글폼 대안이에요. 쓰던 설문은 다시 만들고, 지난 응답은 고객과 함께 가져와요. 응답이 온 자리에서 바로 답장해요. 설문 하나는 무료예요.";
 export const metadata: Metadata = {
   title: TITLE, description: DESC,
   alternates: { canonical: URL },

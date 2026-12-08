@@ -1,0 +1,206 @@
+// quiry 센드 메일 본문: 블록 정리와 메일 HTML 만들기. 서버와 미리보기 화면이 같은 함수를 쓴다(의존성 없음).
+// 블록은 메일 앱에서 깨지지 않는 것만 둔다: p(본문), h1(큰 제목), h2(작은 제목), quote(인용), ul(글머리 목록), ol(번호 목록), img(이미지), btn(버튼), hr(구분선), sp(여백).
+// 글은 조각(Run)의 배열이다: 굵게(b), 기울임(i), 링크(href), 받는 사람 이름 자리표시자(v). 보낼 HTML 은 표 레이아웃, 인라인 스타일, 너비 600px, 웹 안전 글꼴만 쓴다.
+
+export type Run = { text: string; b?: true; i?: true; href?: string; v?: true };
+export type Block =
+  | { type: "p" | "h1" | "h2" | "quote"; runs: Run[] }
+  | { type: "ul" | "ol"; items: Run[][] }
+  | { type: "img"; url: string; alt: string }
+  | { type: "btn"; label: string; url: string }
+  | { type: "hr" }
+  | { type: "sp"; size: 16 | 32 | 48 };
+
+export const MAX_BLOCKS = 100;
+export const MAX_TEXT = 8000;
+const URL_RE = /^https?:\/\/[^\s<>\x22\x27]+$/i;
+
+export const isHttpUrl = (u: unknown): u is string => typeof u === "string" && u.length <= 2000 && URL_RE.test(u);
+export const isHttpsUrl = (u: unknown): u is string => isHttpUrl(u) && u.toLowerCase().startsWith("https://");
+
+// 본문의 {이름}(이름) 자리표시자. 코드에는 한글 리터럴을 쓰지 않는다
+export const NAME_TOKEN = /\{(?:이름|name)\}/g;
+export const fillName = (s: string, name: string | null | undefined, fallback: string) => s.replace(NAME_TOKEN, (name ?? "").trim() || fallback);
+
+const URL_IN_TEXT = /https?:\/\/[^\s<>\x22\x27]+/g;
+const trimUrl = (u: string) => u.replace(/[.,)\]!?]+$/, "");
+
+// ---- 정리: 저장 전에 들어온 값을 믿지 않고 모양을 맞춘다 ----
+const str = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
+
+// 예전 형식(text 한 덩어리)의 글을 조각으로: {이름} 은 자리표시자, 주소는 링크
+function legacyRuns(text: string): Run[] {
+  const out: Run[] = [];
+  const parts = text.split(NAME_TOKEN);
+  parts.forEach((part, k) => {
+    if (k > 0) out.push({ text: "", v: true });
+    let last = 0;
+    for (const m of part.matchAll(URL_IN_TEXT)) {
+      const u = trimUrl(m[0]), at = m.index ?? 0;
+      if (at > last) out.push({ text: part.slice(last, at) });
+      out.push({ text: u, href: u });
+      last = at + u.length;
+    }
+    if (last < part.length) out.push({ text: part.slice(last) });
+  });
+  return out.filter((r) => r.v || r.text);
+}
+
+function cleanRuns(input: unknown): Run[] {
+  if (!Array.isArray(input)) return [];
+  const out: Run[] = [];
+  let budget = MAX_TEXT;
+  for (const r of input.slice(0, 400)) {
+    if (!r || typeof r !== "object") continue;
+    const o = r as Record<string, unknown>;
+    if (o.v) { out.push({ text: "", v: true }); continue; }
+    const text = str(o.text, budget);
+    if (!text) continue;
+    budget -= text.length;
+    const run: Run = { text };
+    if (o.b) run.b = true;
+    if (o.i) run.i = true;
+    if (isHttpUrl(o.href)) run.href = o.href;
+    const last = out[out.length - 1];
+    if (last && !last.v && last.b === run.b && last.i === run.i && last.href === run.href) last.text += text; else out.push(run);
+    if (budget <= 0) break;
+  }
+  return out;
+}
+
+export function cleanBlocks(input: unknown): Block[] {
+  if (!Array.isArray(input)) return [];
+  const out: Block[] = [];
+  for (const b of input.slice(0, MAX_BLOCKS)) {
+    if (!b || typeof b !== "object") continue;
+    const o = b as Record<string, unknown>;
+    const t = o.type;
+    if (t === "p" || t === "h1" || t === "h2" || t === "quote") out.push({ type: t, runs: cleanRuns(o.runs) });
+    else if (t === "ul" || t === "ol") out.push({ type: t, items: (Array.isArray(o.items) ? o.items : []).slice(0, 100).map(cleanRuns) });
+    else if (t === "img") out.push({ type: "img", url: isHttpUrl(o.url) ? o.url : "", alt: str(o.alt, 200) });
+    else if (t === "btn") out.push({ type: "btn", label: str(o.label, 60), url: isHttpUrl(o.url) ? o.url : "" });
+    else if (t === "hr") out.push({ type: "hr" });
+    else if (t === "sp") out.push({ type: "sp", size: o.size === 16 || o.size === "16" ? 16 : o.size === 48 || o.size === "48" ? 48 : 32 });
+    // 1단계에서 저장한 형식: heading, text, image, button, divider
+    else if (t === "heading") out.push({ type: "h2", runs: cleanRuns(legacyRuns(str(o.text, 200))) });
+    else if (t === "text") out.push({ type: "p", runs: cleanRuns(legacyRuns(str(o.text, MAX_TEXT))) });
+    else if (t === "image") out.push({ type: "img", url: isHttpUrl(o.url) ? o.url : "", alt: str(o.alt, 200) });
+    else if (t === "button") out.push({ type: "btn", label: str(o.label, 60), url: isHttpUrl(o.url) ? o.url : "" });
+    else if (t === "divider") out.push({ type: "hr" });
+  }
+  return out;
+}
+
+const runsOf = (b: Block): Run[][] => (b.type === "ul" || b.type === "ol" ? b.items : "runs" in b ? [b.runs] : []);
+const hasText = (rs: Run[]) => rs.some((r) => r.v || r.text.trim());
+export const isEmptyBlock = (b: Block) => (b.type === "p" || b.type === "h1" || b.type === "h2" || b.type === "quote") && !hasText(b.runs);
+
+// 본문에 들어 있는 모든 주소(버튼 주소와 링크 걸린 글). 링크가 켜져 있으면 이 주소들을 quiry 링크로 바꾼다
+export function linkUrls(blocks: Block[]): string[] {
+  const set = new Set<string>();
+  for (const b of blocks) {
+    if (b.type === "btn" && isHttpUrl(b.url)) set.add(b.url);
+    for (const rs of runsOf(b)) for (const r of rs) if (r.href && isHttpUrl(r.href)) set.add(r.href);
+  }
+  return [...set];
+}
+
+export const esc = (s: string) => s.replace(/[&<>\x22\x27]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+export type Sender = { company?: string; address?: string; contact?: string; from_name?: string; reply_to?: string };
+export type RenderInput = {
+  subject: string; preheader: string; blocks: Block[];
+  name: string | null; // 받는 사람 이름
+  nameFallback: string; // 이름이 없을 때 {이름} 자리에 넣는 말
+  sender: Sender; brandName: string;
+  unsubUrl: string; replyNote: string; unsubLabel: string; sentByLabel: string | null; // sentByLabel 이 null 이면 quiry 표시를 뺀다(Partner)
+  linkMap?: Record<string, string>; // 본문 주소 -> quiry 링크 주소
+  accent?: string; // 버튼 색. 없으면 서비스 색
+};
+
+const FONT = "-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif";
+const INK = "#1F2330", SUB = "#6B7080", PAGE = "#F4F4F6";
+const mapUrl = (u: string, m?: Record<string, string>) => m?.[u] ?? u;
+
+export function renderMail(r: RenderInput): { html: string; text: string } {
+  const acc = /^#[0-9a-fA-F]{6}$/.test(r.accent ?? "") ? r.accent! : "#C2410C";
+  const f = (s: string) => fillName(s, r.name, r.nameFallback);
+  const runsHtml = (rs: Run[]) => rs.map((x) => {
+    let h = esc(x.v ? (r.name ?? "").trim() || r.nameFallback : f(x.text)).replace(/\n/g, "<br>");
+    if (x.b) h = `<strong style="font-weight:bold;">${h}</strong>`;
+    if (x.i) h = `<em style="font-style:italic;">${h}</em>`;
+    if (x.href && isHttpUrl(x.href)) h = `<a href="${esc(mapUrl(x.href, r.linkMap))}" target="_blank" style="color:${acc};text-decoration:underline;">${h}</a>`;
+    return h;
+  }).join("");
+  const runsText = (rs: Run[]) => rs.map((x) => (x.v ? (r.name ?? "").trim() || r.nameFallback : f(x.text)) + (x.href && isHttpUrl(x.href) && x.href !== x.text ? ` (${mapUrl(x.href, r.linkMap)})` : "")).join("");
+  const row = (inner: string, pad: string) => `<tr><td style="padding:${pad};font-family:${FONT};font-size:16px;line-height:1.7;color:${INK};">${inner}</td></tr>\n`;
+  let rows = "";
+  const text: string[] = [];
+  for (const b of r.blocks) {
+    if (b.type === "p") { if (hasText(b.runs)) { rows += row(`<p style="margin:0;">${runsHtml(b.runs)}</p>`, "0 32px 16px"); text.push(runsText(b.runs)); } }
+    else if (b.type === "h1") { if (hasText(b.runs)) { rows += row(`<h1 style="margin:0;font-size:26px;line-height:1.35;font-weight:bold;">${runsHtml(b.runs)}</h1>`, "8px 32px 16px"); text.push(runsText(b.runs)); } }
+    else if (b.type === "h2") { if (hasText(b.runs)) { rows += row(`<h2 style="margin:0;font-size:20px;line-height:1.4;font-weight:bold;">${runsHtml(b.runs)}</h2>`, "8px 32px 12px"); text.push(runsText(b.runs)); } }
+    else if (b.type === "quote") {
+      if (hasText(b.runs)) {
+        rows += row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-left:3px solid ${INK};padding:2px 0 2px 14px;font-family:${FONT};font-size:16px;line-height:1.7;color:#3A3F4E;">${runsHtml(b.runs)}</td></tr></table>`, "0 32px 16px");
+        text.push(`> ${runsText(b.runs)}`);
+      }
+    } else if (b.type === "ul" || b.type === "ol") {
+      const items = b.items.filter(hasText);
+      if (items.length) {
+        rows += row(`<${b.type} style="margin:0;padding:0 0 0 22px;">${items.map((it) => `<li style="margin:0 0 4px;">${runsHtml(it)}</li>`).join("")}</${b.type}>`, "0 32px 16px");
+        text.push(items.map((it, k) => `${b.type === "ol" ? `${k + 1}.` : "-"} ${runsText(it)}`).join("\n"));
+      }
+    } else if (b.type === "img") {
+      if (isHttpUrl(b.url)) rows += `<tr><td style="padding:0 32px 20px;"><img src="${esc(b.url)}" width="536" alt="${esc(b.alt)}" style="display:block;width:100%;max-width:536px;height:auto;border:0;outline:none;text-decoration:none;border-radius:8px;"></td></tr>\n`;
+    } else if (b.type === "btn") {
+      if (isHttpUrl(b.url) && b.label.trim()) {
+        const href = mapUrl(b.url, r.linkMap);
+        rows += `<tr><td style="padding:4px 32px 24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="${acc}" style="border-radius:8px;"><a href="${esc(href)}" target="_blank" style="display:inline-block;padding:13px 24px;font-family:${FONT};font-size:16px;font-weight:bold;line-height:1.2;color:#FFFFFF;text-decoration:none;border-radius:8px;">${esc(f(b.label))}</a></td></tr></table></td></tr>\n`;
+        text.push(`${f(b.label)}: ${href}`);
+      }
+    } else if (b.type === "hr") {
+      rows += `<tr><td style="padding:8px 32px 24px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td height="1" style="height:1px;line-height:1px;font-size:1px;background:#E3E5EC;">&nbsp;</td></tr></table></td></tr>\n`;
+      text.push("-----");
+    } else if (b.type === "sp") {
+      rows += `<tr><td height="${b.size}" style="height:${b.size}px;line-height:${b.size}px;font-size:1px;">&nbsp;</td></tr>\n`;
+    }
+  }
+  const info = [r.sender.company, r.sender.address, r.sender.contact].filter((x) => x && x.trim()).join(" · ");
+  const foot = `${info ? `${esc(info)}<br>` : ""}${esc(r.replyNote)} <a href="${esc(r.unsubUrl)}" style="color:${SUB};text-decoration:underline;">${esc(r.unsubLabel)}</a>${r.sentByLabel ? `<br>${esc(r.sentByLabel)}` : ""}`;
+  const pre = esc(f(r.preheader));
+  const html = `<!DOCTYPE html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<meta name="x-apple-disable-message-reformatting">\n<meta name="color-scheme" content="light">\n<title>${esc(f(r.subject))}</title>\n</head>\n<body style="margin:0;padding:0;background:${PAGE};">\n<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${pre}&#8199;&#847;&#8199;&#847;</div>\n<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PAGE}"><tr><td align="center" style="padding:24px 12px;">\n<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:10px;">\n<tr><td style="padding:28px 32px 12px;font-family:${FONT};font-size:14px;font-weight:bold;color:${INK};">${esc(r.brandName)}</td></tr>\n${rows}<tr><td style="padding:20px 32px 28px;border-top:1px solid #EEEFF3;font-family:${FONT};font-size:12px;line-height:1.6;color:${SUB};">${foot}</td></tr>\n</table>\n</td></tr></table>\n</body>\n</html>`;
+  const plain = [...text, info, r.replyNote, `${r.unsubLabel}: ${r.unsubUrl}`].filter(Boolean).join("\n\n");
+  return { html, text: plain };
+}
+
+// ---- 메일 표준 확인: 미리보기 아래에 보여 주는 목록. 코드와 숫자만 돌려주고 문구는 화면이 붙인다 ----
+export type MailCheck = { code: "struct" | "forbidden" | "size" | "alt" | "imgEmpty" | "btnUrl" | "subject"; ok: boolean; kb?: number };
+export const GMAIL_CLIP_KB = 102;
+const FORBIDDEN = /<script|<form|<input|<iframe|<link\b|<style|@font-face|@import|display\s*:\s*(?:flex|grid|inline-flex|inline-grid)|background-image|background\s*:\s*url|url\(/i;
+export function mailChecks(html: string, blocks: Block[], subject: string): MailCheck[] {
+  const kb = new TextEncoder().encode(html).length / 1024;
+  const out: MailCheck[] = [FORBIDDEN.test(html) ? { code: "forbidden", ok: false } : { code: "struct", ok: true }];
+  out.push({ code: "size", ok: kb <= 90, kb: Math.round(kb * 10) / 10 });
+  for (const b of blocks) {
+    if (b.type === "img" && !b.url) { out.push({ code: "imgEmpty", ok: false }); break; }
+  }
+  if (blocks.some((b) => b.type === "img" && b.url && !b.alt.trim())) out.push({ code: "alt", ok: false });
+  if (blocks.some((b) => b.type === "btn" && !isHttpsUrl(b.url))) out.push({ code: "btnUrl", ok: false });
+  if (!subject.trim()) out.push({ code: "subject", ok: false });
+  return out;
+}
+
+// 빈 제목, 빈 본문, 이미지 대체 텍스트 누락, 버튼 링크 오류, 보내는 사람 정보 누락 같은 보내기 전 확인. 코드만 돌려주고 문구는 화면이 붙인다
+export type SendCheck = "subject" | "body" | "sender" | "alt" | "button" | "image";
+export function preflight(subject: string, blocks: Block[], sender: Sender): SendCheck[] {
+  const miss: SendCheck[] = [];
+  if (!subject.trim()) miss.push("subject");
+  if (!blocks.some((b) => (b.type === "ul" || b.type === "ol" ? b.items.some(hasText) : "runs" in b && hasText(b.runs)) || (b.type === "img" && !!b.url) || b.type === "btn")) miss.push("body");
+  if (blocks.some((b) => b.type === "img" && !b.url)) miss.push("image");
+  if (blocks.some((b) => b.type === "img" && b.url && !b.alt.trim())) miss.push("alt");
+  if (blocks.some((b) => b.type === "btn" && (!isHttpsUrl(b.url) || !b.label.trim()))) miss.push("button");
+  if (!(sender.company ?? "").trim() || !(sender.address ?? "").trim() || !(sender.contact ?? "").trim()) miss.push("sender");
+  return miss;
+}
+

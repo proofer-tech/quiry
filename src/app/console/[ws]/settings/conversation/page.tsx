@@ -1,4 +1,5 @@
 import { db, must } from "@/lib/db";
+import { consoleTitle } from "@/lib/console-title";
 import { settingsCtx } from "@/lib/settings";
 import { t } from "@/lib/i18n";
 import { parseFaq } from "@/lib/widget-faq";
@@ -8,6 +9,8 @@ import ContactForm from "../sites/[site]/conversation/ContactForm";
 import { parseRequired, DEFAULT_REQUIRED } from "@/lib/contact-fields";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = consoleTitle("settings.nav.conversation", true);
 
 // 워크스페이스 > 새 대화: 모든 사이트의 소개 카드와 자주 묻는 질문 기본값. 저장은 ws-intro, ws-faq op(권한 workspace.settings). 권한이 없으면 보기만 되고 편집은 잠긴다
 export default async function Page({ params }: { params: Promise<{ ws: string }> }) {

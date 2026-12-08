@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { originAllowed } from "@/lib/favicon";
 import { headers } from "next/headers";
@@ -12,6 +13,14 @@ import "./widget.css";
 import { hideBrandOf } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
+
+// 고객사 화면이라 quiry 브랜드 없이 intro_title, 없으면 사이트 이름만 단다
+export async function generateMetadata({ params }: { params: Promise<{ ws: string; widget: string }> }): Promise<Metadata> {
+  const { ws, widget } = await params;
+  const ctx = await loadWidget(ws, widget).catch(() => null);
+  if (!ctx) return {};
+  return { title: { absolute: ctx.widget.intro_title || ctx.widget.display_name || ctx.widget.name } };
+}
 
 // 위젯 iframe 본체. 로더(w.js)가 첫 상호작용이나 유휴 시간 뒤에만 이 페이지를 연다.
 // ?preview=1: 콘솔 설정의 테마 미리보기. 위젯 API 를 부르지 않고 예시 데이터로만 그린다(고객, 기기가 생기지 않는다).

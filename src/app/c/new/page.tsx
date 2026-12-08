@@ -4,6 +4,8 @@ import NewInquiry from "../NewSheet";
 import { appCtx, initialOf, toneOf } from "../data";
 import { newSheet } from "@/lib/customer-inbox";
 
+export { generateMetadata } from "../page";
+
 export const dynamic = "force-dynamic";
 
 // manifest 바로가기 /c/new: 문의함 위에 "어디에 문의할까요?" 시트가 열린 채로 뜬다. 로그아웃이면 /c(로그인)

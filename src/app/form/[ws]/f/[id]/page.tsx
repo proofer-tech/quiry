@@ -1,3 +1,4 @@
+import { formTitle } from "@/lib/form-meta";
 import { notFound, redirect } from "next/navigation";
 import { isFormOpen, formAccess } from "@/lib/form-submit";
 import { currentUser, requireAccount } from "@/lib/console-auth";
@@ -11,6 +12,11 @@ import { defaultQuestions, formSites } from "@/lib/forms-data";
 import { t } from "@/lib/i18n";
 import { responseCount } from "@/lib/form-responses";
 import FormEditor, { type EditQuestion } from "./FormEditor";
+
+export async function generateMetadata({ params }: { params: Promise<{ ws: string; id: string }> }) {
+  const p = await params;
+  return formTitle(p.ws, p.id);
+}
 
 export const dynamic = "force-dynamic";
 

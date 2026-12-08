@@ -15,6 +15,10 @@
   --q-link: #0A7BC4;
   --q-link-hover: #075E96;
   --q-link-soft: #E6F4FC;
+  /* quiry 센드 서비스 색(주황, 흰 글씨 대비 4.5:1 이상). 시안 메모 n-news 2026-12-07, 임시 색 */
+  --q-send: #C2410C;
+  --q-send-hover: #9A3412;
+  --q-send-soft: #FFF1E8;
 
   --q-fs-meta: 12px;      /* 시간, 탭 라벨, 섹션 머리 */
   --q-fs-help: 13.5px;    /* 보조 문장, 도움말, 패널 라벨 */

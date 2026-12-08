@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { consoleTitle } from "@/lib/console-title";
 import { db, must } from "@/lib/db";
 import { INTL_LOCALE, t } from "@/lib/i18n";
 import { createInvite } from "@/lib/member-invite";
@@ -17,6 +18,8 @@ const backTo = (ws: string, q: string) => `/console/${ws}/settings/members?${q}`
 type Member = { account_id: string; status: string; created_at: string; account: ({ email: string; name: string | null } & AvatarFields) | null };
 type Group = { id: string; name: string };
 type Invite = { id: string; email: string; group_ids: string[]; created_at: string; expires_at: string; accepted_at: string | null };
+
+export const generateMetadata = consoleTitle("settings.nav.members", true);
 
 export default async function Members({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ ok?: string; e?: string }> }) {
   const { ws } = await params;

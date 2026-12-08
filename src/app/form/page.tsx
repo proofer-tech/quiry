@@ -8,8 +8,8 @@ import FormLandingTabs from "./FormLandingTabs";
 import { FORM_LANDING_HTML } from "./landing-html";
 import "./landing.css";
 
-const TITLE = "quiry 폼 - 응답이 들어온 자리에서 바로 답장하는 설문";
-const DESC = "견적 요청이 들어온 그 자리에서 답장하세요. 답한 고객과의 대화가 받은 문의에 바로 열려요. 답변은 표로 모으고 CSV로 내려받아요. 설문 하나는 무료예요.";
+const TITLE = "설문 폼 만들기, 응답이 쌓이는 설문 CRM - quiry 폼";
+const DESC = "설문조사 폼에 견적 요청이 들어온 그 자리에서 답장하세요. 답한 고객과의 대화가 받은 문의에 바로 열려요. 답변은 표로 모으고 CSV로 내려받아요. 설문 하나는 무료예요.";
 const URL = "https://form.quiry.me";
 
 export const metadata: Metadata = {

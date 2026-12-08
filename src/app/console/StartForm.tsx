@@ -10,7 +10,7 @@ const suggest = (name: string, url: string) => {
   return f(name) || f((url.trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").split(/[./:]/)[0]) ?? "");
 };
 
-export default function StartForm({ locale }: { locale: Locale }) {
+export default function StartForm({ locale, linkUrl }: { locale: Locale; linkUrl?: string }) {
   const [st, act, pending] = useActionState<StartState, FormData>(startWorkspace, {});
   const [name, setName] = useState(st.values?.name ?? "");
   const [url, setUrl] = useState(st.values?.url ?? "");
@@ -22,6 +22,7 @@ export default function StartForm({ locale }: { locale: Locale }) {
   const generic = e === "rateLimited" || e === "server" ? e : null;
   return (
     <form className="f" action={act}>
+      {linkUrl && <input type="hidden" name="link_url" value={linkUrl} />}
       <label className="fld"><span className="lbl">{T("console.start.name")}</span>
         <input className="input" name="name" value={name} autoComplete="organization" required maxLength={60} aria-invalid={e === "name"} aria-describedby={e === "name" ? "st-name-e" : undefined}
           onChange={(ev) => { setName(ev.target.value); if (!touched) setSlug(suggest(ev.target.value, url)); }} />

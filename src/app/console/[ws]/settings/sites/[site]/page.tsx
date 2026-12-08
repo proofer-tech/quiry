@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { siteSettingsTitle } from "@/lib/console-title";
 import { revalidatePath } from "next/cache";
 import { db, must } from "@/lib/db";
 import { requireAccount } from "@/lib/console-auth";
@@ -26,6 +27,8 @@ const TZS: [string, string][] = [
 const ICON_TYPES: Record<string, string> = { "image/png": "png", "image/svg+xml": "svg", "image/x-icon": "ico", "image/vnd.microsoft.icon": "ico", "image/webp": "webp" };
 const validTz = (tz: string) => { try { new Intl.DateTimeFormat("en", { timeZone: tz }); return true; } catch { return false; } };
 const COLS = "id,name,display_name,favicon,favicon_url,agent_source,agent_display,agent_avatar,widget_locale,business_hours,privacy_url,overrides";
+
+export const generateMetadata = siteSettingsTitle("settings.site.tab.basic");
 
 // 사이트 > 기본(시안 SiteBasic). 저장은 사이트 범위 op(site-ops)를 거쳐 그 사이트 한 행에만 쓴다. 사이트 관리 권한이 없으면 읽기만 된다
 export default async function SiteBasic({ params, searchParams }: { params: Promise<{ ws: string; site: string }>; searchParams: Promise<{ ok?: string; e?: string }> }) {

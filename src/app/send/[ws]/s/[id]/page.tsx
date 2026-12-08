@@ -1,0 +1,105 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { currentUser, requirePermission } from "@/lib/console-auth";
+import { t } from "@/lib/i18n";
+import { servicesOn } from "@/lib/services-on";
+import { cleanAudience, getSend, loadSendWs, reportOf } from "@/lib/send-data";
+import { sendBaseUrl } from "@/lib/base-url";
+import LkIcon from "@/app/link/LkIcon";
+import Icon from "@/components/console/Icon";
+import Composer from "../../../Composer";
+import { duplicateSendAction } from "../../../actions";
+import { COMPOSE_LABELS, labels } from "../../../labels";
+import { sendCtx } from "../../../title";
+import { dayTime } from "../../../fmt";
+import { SendOff } from "../../../SendOff";
+import { CancelButton } from "./CancelButton";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ ws: string; id: string }> }): Promise<Metadata> {
+  if (!(await currentUser())) return {};
+  const { ws, id } = await params;
+  const ctx = await sendCtx(ws);
+  const s = servicesOn(ctx.workspace.settings).send && ctx.can("send.read") ? await getSend(ctx.workspace.id, id) : null;
+  return s ? { title: s.subject || t(ctx.locale, "send.common.noSubject") } : {};
+}
+
+const pct = (n: number, d: number) => (d > 0 ? `${Math.round((n / d) * 100)}%` : "-");
+
+// 임시 저장은 작성 화면(NewsCompose), 예약과 보낸 것은 결과 화면(NewsReport)
+export default async function Page({ params }: { params: Promise<{ ws: string; id: string }> }) {
+  const { ws, id } = await params;
+  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/s/${id}`)}`);
+  const ctx = await sendCtx(ws);
+  await requirePermission(ctx, "send.read");
+  const L = ctx.locale, slug = ctx.workspace.slug;
+  if (!servicesOn(ctx.workspace.settings).send) return <SendOff L={L} slug={slug} />;
+  const s = await getSend(ctx.workspace.id, id);
+  if (!s) notFound();
+  const sw = await loadSendWs(ctx.workspace.id);
+
+  if (s.status === "draft") {
+    if (!ctx.can("send.write")) redirect(`/${slug}`);
+    return (
+      <Composer ws={slug} id={s.id} subject={s.subject} preheader={s.preheader} blocks={s.blocks} audience={s.audience.mode ? cleanAudience(s.audience) : s.audience} testSentAt={s.test_sent_at}
+        sender={sw.sender} brandName={ctx.workspace.name} hideBrand={sw.hide_brand} linkOn={sw.link_enabled} canDeliver={ctx.can("send.deliver")} accountEmail={ctx.account.email}
+        T={labels(L, "send.compose", COMPOSE_LABELS)} locale={L} />
+    );
+  }
+
+  const r = (await reportOf(ctx.workspace.id, id))!;
+  const base = r.sent || s.recipient_count;
+  const max = Math.max(1, ...r.hours);
+  const scheduled = s.status === "scheduled" || s.status === "sending";
+  const write = ctx.can("send.write") && !ctx.workspace.locked_at;
+  return (
+    <div className="sd-shell">
+      <header className="sd-top">
+        <Link href={`/${slug}`} className="sd-ib" aria-label={t(L, "send.compose.back")} title={t(L, "send.compose.back")}><LkIcon name="left" /></Link>
+        <span className="sd-prod"><Icon name="send" /><span>{t(L, "send.console.product")}</span></span><span className="sd-vsep" /><span className="sd-muted">{ctx.workspace.name}</span>
+      </header>
+      <main className="sd-content"><div className="sd-wrap">
+        <header className="sd-head">
+          <div>
+            <h1>{s.subject || t(L, "send.common.noSubject")}</h1>
+            <p className="sd-sub">
+              <span className={`sd-chip ${scheduled ? "brand" : "ok"}`}>{t(L, scheduled ? (s.status === "sending" ? "send.status.sending" : "send.status.scheduled") : "send.status.sent")}</span>{" "}
+              {scheduled && s.scheduled_at ? t(L, "send.report.scheduledAt", { time: dayTime(s.scheduled_at, L), n: s.recipient_count }) : s.sent_at ? t(L, "send.report.sentAt", { time: dayTime(s.sent_at, L), n: r.sent }) : ""}
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            {!scheduled && <Link className="sd-btn outline" href={`/${slug}/s/${id}/archive`}>{t(L, "send.report.archive")}</Link>}
+            {write && <form action={duplicateSendAction.bind(null, slug, id)}><button type="submit" className="sd-btn outline">{t(L, "send.report.duplicate")}</button></form>}
+            {scheduled && s.status === "scheduled" && ctx.can("send.deliver") && <CancelButton ws={slug} id={id} T={labels(L, "send.report", ["cancel", "cancelTitle", "cancelBody", "cancelYes", "cancelNo", "cancelled"])} />}
+          </div>
+        </header>
+        {!scheduled && (<>
+          <div className="sd-stats sd-stats5">
+            <div className="sd-stat"><span>{t(L, "send.report.received")}</span><b>{r.sent.toLocaleString()}</b><small>{t(L, "send.report.bounced", { n: r.bounced })}</small></div>
+            <div className="sd-stat"><span>{t(L, "send.report.opened")}</span><b>{r.opened.toLocaleString()}</b><small>{pct(r.opened, base)}</small></div>
+            <div className="sd-stat"><span>{t(L, "send.report.clicked")}</span><b>{r.clicked.toLocaleString()}</b><small>{pct(r.clicked, base)}</small></div>
+            <div className="sd-stat"><span>{t(L, "send.report.replied")}</span><b>{r.replied.toLocaleString()}</b><small>{t(L, "send.report.repliedSub")}</small></div>
+            <div className="sd-stat"><span>{t(L, "send.report.unsub")}</span><b>{r.unsub.toLocaleString()}</b><small>{pct(r.unsub, base)}</small></div>
+          </div>
+          {s.excluded && ((s.excluded.off ?? 0) > 0 || (s.excluded.bounced ?? 0) > 0) && <div className="sd-note"><LkIcon name="info" /><span>{t(L, "send.report.excluded", { off: s.excluded.off ?? 0, bounced: s.excluded.bounced ?? 0 })}</span></div>}
+          <section className="sd-card">
+            <h2>{t(L, "send.report.hours")}<small>{t(L, "send.report.hoursSub")}</small></h2>
+            <div className="sd-bars" role="img" aria-label={t(L, "send.report.hours")}>{r.hours.map((n, i) => <span key={i} style={{ height: `${Math.max(2, (n / max) * 100)}%` }} title={`${i}h · ${n}`} />)}</div>
+          </section>
+          <section className="sd-card">
+            <h2>{t(L, "send.report.links")}<small>{s.links && Object.keys(s.links).length ? t(L, "send.report.linksSub") : t(L, "send.report.linksOff")}</small></h2>
+            {r.links.length ? <ul className="sd-linklist">{r.links.map((l) => <li key={l.url}><span className="sd-mono">{l.url}{l.short ? ` · ${l.short.replace(/^https?:\/\//, "")}` : ""}</span><b>{l.recipients}</b></li>)}</ul> : <p className="sd-muted">{t(L, "send.report.noLinks")}</p>}
+          </section>
+          <section className="sd-card">
+            <h2>{t(L, "send.report.replies")}<small>{t(L, "send.report.repliesSub")}</small></h2>
+            {r.replies.length ? <ul className="sd-linklist">{r.replies.map((x) => (
+              <li key={x.recipient_id}><span><b>{x.name || x.email}</b> {x.preview}</span>
+                {x.conversation_id && <a className="sd-link" href={`${sendBaseUrl().replace("://send.", "://")}/console/${slug}/inbox?c=${x.conversation_id}`}>{t(L, "send.report.openConv")}</a>}</li>))}</ul> : <p className="sd-muted">{t(L, "send.report.noReplies")}</p>}
+          </section>
+        </>)}
+      </div></main>
+    </div>
+  );
+}

@@ -1,4 +1,5 @@
 import { db, must } from "@/lib/db";
+import { consoleTitle } from "@/lib/console-title";
 import { audit, done, settingsCtx } from "@/lib/settings";
 import { visibleSites } from "@/lib/settings/sites";
 import { sanitizeTheme } from "@/lib/settings/theme-validate";
@@ -9,6 +10,8 @@ import { mergeTheme } from "@/lib/theme";
 import ThemeEditor from "../sites/[site]/design/ThemeEditor";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = consoleTitle("settings.nav.design", true);
 
 // 워크스페이스 > 디자인(시안 WsTheme). 색, 모서리, 서체, 런처 기본값을 workspaces.theme 에 저장한다.
 // 이름과 로고는 기본 화면이 맡으므로 건드리지 않는다. 사이트가 따로 둔 색과 런처(overrides)는 그대로다

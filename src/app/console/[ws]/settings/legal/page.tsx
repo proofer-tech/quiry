@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { consoleTitle } from "@/lib/console-title";
 import { settingsCtx } from "@/lib/settings";
 import { DOCS, EDITION, LEGAL, docOn, fmtLegalDate, privacyOn, termsOn } from "@/lib/legal";
 import { latestAcceptance } from "@/lib/legal-data";
@@ -7,6 +8,8 @@ import { INTL_LOCALE, t } from "@/lib/i18n";
 import CopyButton from "../widgets/CopyButton";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = consoleTitle("settings.nav.legal", true);
 
 // 설정 > 약관과 개인정보(시안 SettingsLegal). 보기는 모든 멤버. 우리 처리방침 주소는 사이트 기본 탭이 맡는다
 export default async function Legal({ params }: { params: Promise<{ ws: string }> }) {

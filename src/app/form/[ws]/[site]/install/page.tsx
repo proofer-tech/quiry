@@ -1,3 +1,4 @@
+import { formConsoleTitle } from "@/lib/form-meta";
 import SiteIcon from "@/components/console/SiteIcon";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -12,6 +13,11 @@ import { Code, ModuleStep } from "./InstallSteps";
 import "@/styles/q-base.css";
 import "../../../form-list.css";
 import "./install.css";
+
+export async function generateMetadata({ params }: { params: Promise<{ ws: string; site: string }> }) {
+  const p = await params;
+  return formConsoleTitle(p.ws, "install", p.site);
+}
 
 export const dynamic = "force-dynamic";
 

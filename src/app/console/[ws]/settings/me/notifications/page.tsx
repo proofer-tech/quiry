@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { consoleTitle } from "@/lib/console-title";
 import { settingsCtx } from "@/lib/settings";
 import { t, type Locale } from "@/lib/i18n";
 import { db, must } from "@/lib/db";
@@ -20,6 +21,8 @@ function Types({ selected, L }: { selected: string[]; L: Locale }) {
     </span>
   );
 }
+
+export const generateMetadata = consoleTitle("settings.nav.myNotifications", true);
 
 // 내 계정 > 내 알림. 받을 사이트(권한 범위 안의 사이트만)와 받는 방법(이메일, 브라우저)
 export default async function MyNotifications({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ m?: string }> }) {

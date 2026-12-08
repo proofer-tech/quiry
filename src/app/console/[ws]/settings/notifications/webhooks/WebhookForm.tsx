@@ -102,7 +102,7 @@ const payload = (s: WebhookState) => ({
   query: clean(s.query), headers: clean(s.headers), body: { ...s.body, form: clean(s.body.form) },
 });
 
-export default function WebhookForm({ ws, site, siteId, id, initial, deliveries: d0, locale: L }: { locale: Locale; ws: string; site: string | null; siteId: string | null; id: string | null; initial: WebhookState; deliveries: DeliveryItem[] }) {
+export default function WebhookForm({ ws, site, siteId, id, initial, deliveries: d0, locale: L, formOn = true, sendOn = false }: { formOn?: boolean; sendOn?: boolean; locale: Locale; ws: string; site: string | null; siteId: string | null; id: string | null; initial: WebhookState; deliveries: DeliveryItem[] }) {
   const router = useRouter();
   const back = site ? `/console/${ws}/settings/sites/${site}/notifications` : `/console/${ws}/settings/notifications`;
   const [s, setS] = useState(initial);
@@ -205,7 +205,10 @@ export default function WebhookForm({ ws, site, siteId, id, initial, deliveries:
             {(["conversation.opened", "message.from_contact"] as const).map((e) => (
               <label key={e} className="q-check"><input type="checkbox" checked={s.events.includes(e)} onChange={(ev) => up({ events: ev.target.checked ? [...s.events, e] : s.events.filter((x) => x !== e) })} /> {t(L, EVENT_KEY[e])}</label>
             ))}
-            <label className="q-check"><input type="checkbox" checked={s.events.includes("form.created")} onChange={(ev) => up({ events: ev.target.checked ? [...s.events.filter((x) => !FORM_EVENTS.includes(x)), ...FORM_EVENTS] : s.events.filter((x) => !FORM_EVENTS.includes(x)) })} /> {t(L, FORM_EVENT_KEY)}</label>
+            {formOn && <label className="q-check"><input type="checkbox" checked={s.events.includes("form.created")} onChange={(ev) => up({ events: ev.target.checked ? [...s.events.filter((x) => !FORM_EVENTS.includes(x)), ...FORM_EVENTS] : s.events.filter((x) => !FORM_EVENTS.includes(x)) })} /> {t(L, FORM_EVENT_KEY)}</label>}
+            {sendOn && (["send.sent", "contact.send_pref_changed"] as const).map((e) => (
+              <label key={e} className="q-check"><input type="checkbox" checked={s.events.includes(e)} onChange={(ev) => up({ events: ev.target.checked ? [...s.events.filter((x) => x !== e), e] : s.events.filter((x) => x !== e) })} /> {t(L, e === "send.sent" ? "settings.webhook.eventSendSent" : "settings.webhook.eventSendPref")}</label>
+            ))}
             <label className="q-check"><input type="checkbox" checked={s.events.includes("contact.attributed")} onChange={(ev) => up({ events: ev.target.checked ? [...s.events.filter((x) => x !== "contact.attributed"), "contact.attributed"] : s.events.filter((x) => x !== "contact.attributed") })} /> {t(L, "settings.webhook.eventAttributed")}</label>
           </span>
         </div>

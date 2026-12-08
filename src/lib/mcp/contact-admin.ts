@@ -1,3 +1,4 @@
+import { applyTags, listFieldDefs, listTags, setFieldValues, tagFieldSnapshot } from "@/lib/contact-tags";
 import "server-only";
 import { z } from "zod";
 import { db, must } from "../db";
@@ -16,7 +17,7 @@ export const contactFilterShape = {
   assignees: z.array(z.string().uuid()).max(50).optional(),
   last_seen: z.enum(["today", "7d", "30d"]).optional(),
   contact_info: z.array(z.enum(["email", "phone", "verified"])).optional(),
-  source: z.array(z.enum(["widget", "channeltalk"])).optional(),
+  source: z.array(z.enum(["widget", "channeltalk", "import"])).optional(),
   first_visit: z.enum(["7d", "30d", "90d"]).optional(),
   view: z.enum(["all", "open", "waiting", "new", "verified", "dup"]).default("all"),
   sort: z.enum(["seen", "conv", "first", "name"]).default("seen"),
@@ -45,21 +46,89 @@ export function registerContactAdmin(server: Srv) {
   server.registerTool("update_contact", {
     title: T("mcp.updateContact.title"),
     description: T("mcp.updateContact.description"),
-    inputSchema: z.object({ id: z.string().uuid(), name: z.string().max(100).nullable().optional(), memo: z.string().max(4000).nullable().optional(), email: z.string().max(200).nullable().optional(), phone: z.string().max(40).nullable().optional() }),
+    inputSchema: z.object({ id: z.string().uuid(), name: z.string().max(100).nullable().optional(), memo: z.string().max(4000).nullable().optional(), email: z.string().max(200).nullable().optional(), phone: z.string().max(40).nullable().optional(), fields: z.record(z.string().max(40), z.string().max(1000).nullable()).optional() }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
     const no = requireKey(t, "contact.edit");
     if (no) return no;
     const edit = { name: a.name, memo: a.memo, email: a.email, phone: a.phone };
-    if (Object.values(edit).every((v) => v === undefined)) return notFound(T("mcp.updateContact.nothing"));
+    if (Object.values(edit).every((v) => v === undefined) && !a.fields) return notFound(T("mcp.updateContact.nothing"));
     if (a.email !== undefined || a.phone !== undefined) { const nop = requireKey(t, "contact.pii.read"); if (nop) return nop; }
     if (!(await contactInScope(t, a.id))) return notFound(T("mcp.getContact.notFound"));
     await assertOpen(t, a.id);
-    const r = await editContact(t.workspaceId, a.id, edit);
-    if ("error" in r) return notFound(r.error === "not_found" ? T("mcp.getContact.notFound") : r.error);
-    await auditMcp(t, "contact.updated", "contact", a.id, { contact_id: a.id, fields: r.fields });
-    await logProcessingMcp(t, "contact.edit", { type: "contact", id: a.id }, { fields: r.fields });
-    return json({ ok: true, id: a.id, fields: r.fields });
+    // 필드 이름(대소문자 무시)을 id 로 바꾼다. 없는 이름이면 아무것도 바꾸기 전에 멈춘다
+    let values: Record<string, string | null> | null = null;
+    if (a.fields) {
+      const defs = await listFieldDefs(t.workspaceId);
+      values = {};
+      for (const [n, v] of Object.entries(a.fields)) {
+        const d = defs.find((x) => x.name.toLowerCase() === n.trim().toLowerCase());
+        if (!d) return notFound(T("mcp.updateContact.unknownField", { name: n }));
+        values[d.id] = v;
+      }
+    }
+    let changed: string[] = [];
+    if (Object.values(edit).some((v) => v !== undefined)) {
+      const r = await editContact(t.workspaceId, a.id, edit);
+      if ("error" in r) return notFound(r.error === "not_found" ? T("mcp.getContact.notFound") : r.error);
+      changed = r.fields;
+      await auditMcp(t, "contact.updated", "contact", a.id, { contact_id: a.id, changed, ...(await tagFieldSnapshot(t.workspaceId, a.id)) });
+      await logProcessingMcp(t, "contact.edit", { type: "contact", id: a.id }, { fields: changed });
+    }
+    if (values) {
+      // 이벤트(fields_changed, updated)는 RPC 가 남긴다
+      try { await setFieldValues(t.accountId, t.workspaceId, a.id, values); } catch (e) { return notFound(e instanceof Error ? e.message : String(e)); }
+      await logProcessingMcp(t, "contact.edit", { type: "contact", id: a.id }, { fields: ["custom_fields"] });
+      changed = [...changed, "custom_fields"];
+    }
+    return json({ ok: true, id: a.id, fields: changed });
+  });
+
+  server.registerTool("add_contact_tags", {
+    title: T("mcp.addContactTags.title"),
+    description: T("mcp.addContactTags.description"),
+    inputSchema: z.object({ contact_ids: z.array(z.string().uuid()).min(1).max(100), tags: z.array(z.string().min(1).max(40)).min(1).max(20) }),
+  }, async (a, ctx) => {
+    const t = tokOf(ctx);
+    const no = requireKey(t, "contact.edit");
+    if (no) return no;
+    try {
+      const r = await applyTags(t.accountId, t.workspaceId, a.contact_ids, { add: a.tags });
+      await logProcessingMcp(t, "contact.edit", undefined, { fields: ["tags"], contacts: a.contact_ids.length });
+      return json({ ok: true, changed: r.changed, tags: r.tags.map((x) => ({ id: x.id, name: x.name, created: x.created })) });
+    } catch (e) { return notFound(e instanceof Error ? e.message : String(e)); }
+  });
+
+  server.registerTool("remove_contact_tags", {
+    title: T("mcp.removeContactTags.title"),
+    description: T("mcp.removeContactTags.description"),
+    inputSchema: z.object({ contact_ids: z.array(z.string().uuid()).min(1).max(100), tags: z.array(z.string().min(1).max(40)).min(1).max(20) }),
+  }, async (a, ctx) => {
+    const t = tokOf(ctx);
+    const no = requireKey(t, "contact.edit");
+    if (no) return no;
+    const all = await listTags(t.workspaceId);
+    const want = new Set(a.tags.map((n) => n.trim().toLowerCase()));
+    const hit = all.filter((x) => want.has(x.name.toLowerCase()));
+    const unknown = a.tags.filter((n) => !hit.some((x) => x.name.toLowerCase() === n.trim().toLowerCase()));
+    if (!hit.length) return json({ ok: true, changed: 0, unknown_tags: unknown });
+    try {
+      const r = await applyTags(t.accountId, t.workspaceId, a.contact_ids, { remove: hit.map((x) => x.id) });
+      await logProcessingMcp(t, "contact.edit", undefined, { fields: ["tags"], contacts: a.contact_ids.length });
+      return json({ ok: true, changed: r.changed, unknown_tags: unknown });
+    } catch (e) { return notFound(e instanceof Error ? e.message : String(e)); }
+  });
+
+  server.registerTool("list_contact_fields", {
+    title: T("mcp.listContactFields.title"),
+    description: T("mcp.listContactFields.description"),
+    inputSchema: z.object({}),
+  }, async (_a, ctx) => {
+    const t = tokOf(ctx);
+    const no = requireKey(t, "contact.read");
+    if (no) return no;
+    const [defs, tags] = await Promise.all([listFieldDefs(t.workspaceId), listTags(t.workspaceId)]);
+    return json({ fields: defs.map((d) => ({ id: d.id, name: d.name, kind: d.kind, ...(d.options ? { options: d.options } : {}) })), tags: tags.map((x) => ({ id: x.id, name: x.name, color: x.color })) });
   });
 
   server.registerTool("list_merge_candidates", {

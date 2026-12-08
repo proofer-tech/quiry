@@ -1,0 +1,63 @@
+# quiry 센드 1단계(메일) - 구현 메모
+
+요구 티켓 b77fb184, 시안 `design/snapshot` (#115, 노트 `n-news`). 화면 모양과 문구는 시안이 정본이고, 여기에는 시안이 정하지 않은 데이터, 권한, 이벤트, 운영 설정, 그리고 구현에서 정한 값을 적는다.
+문자(2단계)는 만들지 않았다. 화면과 코드 어디에도 "뉴스레터", "구독"이라는 말을 쓰지 않는다.
+
+## 1. 데이터
+
+마이그레이션 `20261207010000_send.sql`(운영 DB 에는 사람이 적용한다. 코드보다 먼저).
+
+| 대상 | 내용 |
+|---|---|
+| `sends` | 발송 한 건. status 는 draft, scheduled, sending, sent. subject, preheader, blocks, audience, links(본문 주소 -> quiry 링크), scheduled_at, excluded |
+| `send_recipients` | 받는 사람 한 줄. id 는 20자 토큰이고 수신 거부 주소와 답장 주소에 들어간다. 열람, 클릭, 답장, 수신 거부, 반송 시각 |
+| `send_clicks` | 받는 사람별 링크 클릭(Resend 클릭 웹훅) |
+| `contacts.send_mail_off_at`, `send_sms_off_at` (+ `_via`) | 고객의 "센드 메일 받기", "센드 문자 받기" 값. 문의 답변 알림(`contact_identities.notify`)과 별개다 |
+| `contact_identities.bounced_at` | 반송된 주소. 센드가 자동으로 뺀다 |
+| `workspaces.send_sender` | 보내는 사람 정보 `{company, address, contact, from_name, reply_to}` |
+
+- 센드 켜짐은 `workspaces.settings.services.send`(연동 설정, 기본 꺼짐)다. DB 함수 `send_is_on` 이 같은 값을 읽고, 꺼져 있으면 예약과 발송 시작이 거절된다.
+- 쓰기는 모두 `cmd_send_*` 로 한다. 이벤트: `send.created`, `send.scheduled`, `send.canceled`, `send.sent`, `contact.send_pref_changed`.
+- 연동에서 센드를 끄면 `cmd_send_cancel_all` 이 예약된 발송을 임시 저장으로 돌린다(받는 사람 목록은 지운다). 끄기 확인 창에 건수가 나온다. 보낸 기록과 받기 값은 지우지 않는다.
+
+## 2. 흐름
+
+1. 작성(`/<ws>/s/<id>`): 제목, 미리보기 문구, 블록 본문, 오른쪽 미리보기(휴대폰, 컴퓨터, HTML), 0.8초 자동 저장. 본문의 `{이름}` 은 받는 사람 이름이다. 편집기는 6절을 본다.
+2. 받는 사람은 보낼 때마다 고른다: quiry 고객 조건과 표(7절), 파일 올리기(CSV, 텍스트), 직접 입력. 파일과 직접 입력의 새 주소는 보내기를 확정할 때 고객으로 남는다(`cmd_send_contacts_ensure`).
+3. 메일 받기를 끈 고객과 반송된 주소는 고를 때(숫자 표시)와 보내기 직전(`dispatchSend`)에 두 번 뺀다.
+4. 보내기: 지금 또는 예약. 확정하면 받는 사람 줄이 만들어지고 큐 작업 `send.dispatch` 가 예약 시각에 맞춰 지연 등록된다. 같은 작업이 두 번 와도 `cmd_send_claim` 때문에 한 사람에게 두 번 나가지 않는다.
+5. 연동에서 quiry 링크(`settings.services.link`)가 켜져 있으면 본문 주소를 quiry 링크로 바꾸고(UTM 자동), 꺼져 있으면 바꾸지 않는다.
+6. 수신 거부 `send.quiry.me/u/<토큰>`: 로그인 없이 열면 바로 끝난다. "다시 받을게요"로 되돌린다. 메일 머리의 List-Unsubscribe 는 `/api/send/unsub/<토큰>` 으로 POST 한다(RFC 8058).
+7. 결과: 받은 사람, 열람, 클릭, 답장, 수신 거부, 반송, 시간별 열람(48시간), 링크별 클릭, 답장 목록. 받는 사람별 기록은 `/<ws>/s/<id>/archive`.
+
+## 3. 운영 설정(사람이 한다)
+
+- DNS: `send.quiry.me` CNAME 을 Vercel 로. Vercel 도메인에 `send.quiry.me` 추가.
+- Resend 웹훅: `https://send.quiry.me/api/send/webhook` (이벤트 email.opened, email.clicked, email.bounced, email.complained, email.received)를 만들고 서명 비밀값을 환경변수 `RESEND_WEBHOOK_SECRET` 에 넣는다. 없으면 열람, 클릭, 반송이 기록되지 않는다.
+- 답장이 받은 문의 대화가 되게 하려면 Resend 수신 도메인을 정하고 `SEND_REPLY_DOMAIN` 에 넣는다. 답장 주소가 `r+<토큰>@<도메인>` 이 되어 어느 발송, 어느 사람의 답장인지 안다. 없으면 보내는 사람 정보의 답장 주소로 간다.
+- 보내는 주소는 `SEND_MAIL_FROM`(없으면 `MAIL_FROM`)의 주소에 워크스페이스 이름을 붙인다. quiry.me 를 Resend 발송 도메인으로 쓸 때 반송 레코드 이름은 `send` 가 아니라 `bounce` 같은 이름으로 한다(`send.quiry.me` 는 화면 주소다).
+
+## 4. 정하지 않은 것(구현에서 임시로 정한 값)
+
+- Free 월 발송 한도: 정하지 않아 막지 않는다. 목록 머리에 이번 달 보낸 수만 보여 준다.
+- 본문 편집기 수준: 6절의 블록 편집기로 정했다(티켓 56020136, 시안 PR 117).
+- 보내는 도메인과 Resend 발송 정책: quiry 기본 보내는 주소를 같이 쓴다. 따로 인증한 도메인은 정하지 않았다.
+- 스티비에서 옮기기: 만들지 않았다. 파일 올리기로 주소를 넣으면 고객으로 남는다. 기존 수신 거부 기록은 받는 사람 파일이 아니라 고객 정보의 "센드 메일 받기" 값으로 옮겨야 한다(CSV 가져오기 열로 정한다면 후속 티켓).
+- 꺼진 서비스의 API 와 MCP 호출 차단: 읽기는 막지 않고, 보내기와 테스트 발송은 센드가 꺼져 있으면 거절한다.
+
+## 6. 메일 작성 편집기(티켓 56020136, 시안 NewsCompose)
+
+- 블록(`send-blocks.ts` 의 `Block`): `p`(본문), `h1`(큰 제목), `h2`(작은 제목), `quote`(인용), `ul`, `ol`(목록, `items` 가 글 조각 배열의 배열), `img`(url, alt), `btn`(label, url), `hr`, `sp`(size 16, 32, 48). 글은 조각(`Run`)의 배열이다: 굵게 `b`, 기울임 `i`, 링크 `href`, 받는 사람 이름 `v`.
+- 1단계에서 저장한 `heading`, `text`, `image`, `button`, `divider` 는 `cleanBlocks` 가 읽을 때 새 블록으로 바꾼다(`text` 의 주소는 링크 조각이 된다). DB 를 옮기지 않는다.
+- 편집기(`BlockEditor.tsx`): / 메뉴, 마크다운 단축키(`#`, `##`, `-`, `1.`, `>`, `---`), 글자를 고르면 굵게, 기울임, 링크, `{이름}`, 손잡이를 끌어 순서 바꾸기(손잡이에서 위아래 화살표로도), Enter 로 새 블록, 빈 목록 줄에서 Enter 로 목록 나가기, 빈 블록에서 Backspace 로 본문으로 바꾸거나 지우기. 붙여 넣기는 서식 없는 글이다.
+- 보낼 HTML 은 `renderMail` 한 곳에서 나온다: 표 레이아웃, 인라인 스타일, 너비 600px, 웹 안전 글꼴, 숨은 미리보기 문구. 스크립트, 폼, 배경 이미지, flex, grid, 웹 글꼴은 쓰지 않는다. 미리보기(iframe), HTML 보기, 테스트 발송, 실제 발송이 같은 함수를 부른다.
+- 미리보기 아래 "메일 표준 확인"(`mailChecks`): 구조(금지된 코드가 있으면 경고), 크기(90KB 넘으면 경고, 102KB 넘으면 Gmail 이 자른다), 이미지 대체 텍스트 누락, 올리지 않은 이미지, 버튼 링크(https), 제목. 보내기 전 확인(`preflight`)은 이미지 대체 텍스트, 올리지 않은 이미지, 버튼 글자와 https 링크가 비면 막는다. 크기는 알리기만 한다.
+- 이미지는 올리기만 받는다: `/api/send/image` 가 `branding` 저장소의 `<워크스페이스>/send/` 아래에 올리고 공개 주소를 돌려준다(5MB, PNG, JPG, WEBP, GIF).
+
+## 7. 받는 사람 표와 조건 추가(티켓 56020136, 시안 NewsImport, NewsImportCond)
+
+- `audience`(contacts): `cond`(조건) + `out`(직접 뺀 고객 id) + `add`(직접 더한 고객 id). 조건 키는 `site`, `tag`, `contact`(email, phone), `mail`(on, off, bounced), `seen`(today, 7d, 30d), `src`, `field`(필드 id -> 값). 1단계의 `tag_ids`, `has_email` 은 읽을 때 조건으로 바꾼다.
+- 조건 규칙과 조회는 고객 목록과 같다: `contactsIndex` 를 그대로 부르고(`send-audience.ts` 의 `condQuery`), 항목 안에서는 하나라도, 항목끼리는 모두 맞아야 한다(연락처 항목만 고른 값이 모두 있어야 한다). 값마다 사람 수는 그 함수의 `facet` 이다. `contactsIndex` 는 `opt.limit`, `opt.contacts` 로 행 수와 읽는 고객 수를 넓힌다(센드는 전체 20000명).
+- 표(`pickPage`): 10명씩, 보기 전체, 받는 사람, 빠진 사람, 검색은 조건 밖 고객도 찾는다. 수신 거부, 반송, 이메일 없음은 체크박스가 막힌다. 합계는 조건 - 이메일 없음 - 수신 거부 - 반송 - 직접 뺌 + 직접 더함이다.
+- 받는 사람 확정(`resolveAudience`)은 조건에서 직접 뺀 고객을 빼고 직접 더한 고객을 넣은 뒤 받기를 끈 고객과 반송 주소를 다시 뺀다. 화면에서는 고른 사람의 권한 범위(고객 범위)로, MCP 는 토큰 범위로, 그 밖에는 모든 고객을 보는 시스템 범위(`systemCtx`)로 조회한다. `직접 뺌`과 `직접 더함`은 발송의 `audience` 에 저장되므로 예약 발송에도 그대로 쓰인다.
+- 조건이 바뀌어도 직접 뺀 사람과 더한 사람은 유지한다(임시 판단). 조건대로 되돌리기로 한 번에 비운다.

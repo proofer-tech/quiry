@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import "../c.css";
@@ -9,6 +10,10 @@ import { buildInbox } from "@/lib/customer-core";
 import { loadAccount } from "@/lib/customer-inbox";
 import { hasPush, myEmails, myPrefs } from "@/lib/customer";
 import { t } from "@/lib/i18n";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: t((await appCtx()).L, "app.me.title") };
+}
 
 export const dynamic = "force-dynamic";
 

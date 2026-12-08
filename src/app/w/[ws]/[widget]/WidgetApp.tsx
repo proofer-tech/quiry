@@ -30,7 +30,8 @@ type Msg = { id: string; sender_type: string; body: string; attachments?: Attach
 type Row = Msg & { rk: string; item?: QItem<{ files: File[]; faq?: number[] }> };
 type Identity = { kind: string; value: string; verified_at: string | null; notify: boolean };
 type Op = { id: string; ai?: boolean; name: string | null; avatar_url: string | null; avatar_bg?: string | null; avatar_letter?: string | null };
-type View = { name: "home" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" } | { name: "gone" };
+type NotifyOff = { conversation_id: string; via: string; at: string; title: string };
+type View = { name: "home" } | { name: "me" } | { name: "list" } | { name: "conv"; id: string | null } | { name: "recover"; value?: string } | { name: "contact" } | { name: "gone" };
 type Props = { ws: string; hideBrand?: boolean; widget: string; supabaseUrl: string; publishableKey: string; theme: Theme; businessHours: BusinessHours | null; preview?: boolean; locale: Locale; auto?: boolean; legal: { name: string; url: string } | null; faq: Faq; intro?: { title: string; body: string } | null;
   // 고객 앱(/c/:site): 위젯 화면을 iframe 없이 전체 화면으로 쓴다. 닫기 버튼이 없고 뒤로만 있다. conv 가 있으면 그 대화를 바로 연다
   app?: { slug: string; conv?: string; key?: string }; pageSlug?: string | null;
@@ -162,6 +163,9 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
   const [fields, setFields] = useState<ContactFields>(() => contactFields(undefined, ["email"])); // 연락처 카드 칸(필수 여부는 서버가 알림 채널까지 합쳐 내려 준다)
   const [contactName, setContactName] = useState<string | null>(null);
   const [convs, setConvs] = useState<Conv[]>([]);
+  const [notifyOff, setNotifyOff] = useState<NotifyOff[]>([]); // 답변 알림을 끈 문의(내 정보)
+  const [offToast, setOffToast] = useState<string | null>(null); // 끄기 링크로 들어왔을 때 방금 끈 문의 id
+  const contactFrom = useRef<"home" | "me">("home"); // 연락처 바꾸기를 연 화면(저장하면 거기로 돌아간다)
   const [view, setView] = useState<View>({ name: "home" });
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [imported, setImported] = useState(false); // 데이터 가져오기로 옮겨 온 대화
@@ -251,12 +255,13 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     }
     tokenRef.current = data.session!.access_token;
     sb.realtime.setAuth(tokenRef.current);
-    const r = await api<{ contactId: string; name?: string | null; identities: Identity[]; conversations: Conv[]; site?: { contactFields?: ContactFields } }>("boot", { user: pendingUser.current ?? undefined, host: hostPage() });
+    const r = await api<{ contactId: string; name?: string | null; identities: Identity[]; conversations: Conv[]; notifyOff?: NotifyOff[]; site?: { contactFields?: ContactFields } }>("boot", { user: pendingUser.current ?? undefined, host: hostPage() });
     setContactId(r.contactId);
     setContactName(r.name ?? null);
     if (r.site?.contactFields) setFields(r.site.contactFields);
     setIdentities(r.identities);
     setConvs(r.conversations);
+    setNotifyOff(r.notifyOff ?? []);
     setReady(true);
     if (app) setPanelOpen(true);
     toParent({ type: "ready", hasSession: true, label: t("widget.launcher.label"), close: t("common.close"), color: theme.color?.primary, logo: theme.logo?.light ?? null, launcher: theme.launcher });
@@ -354,11 +359,16 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     if (id) { setConvLoading(true); loadConv(id).catch((e) => setView(String(e?.message).includes("conversation_not_found") ? { name: "gone" } : { name: "home" })).finally(() => setConvLoading(false)); }
   };
   // 열쇠(quiry_key)가 있으면 서버가 확인한다: 맞으면 이 기기를 그 연락처에 붙여 열고, 만료면 이메일을 채운 확인 화면으로, 틀리면 홈에 머문다
-  const openLinked = (id: string, key?: string) => {
-    if (!key) return openConv(id);
-    api<{ status: string; value?: string; kind?: string; contactId?: string; conversations?: Conv[]; identities?: Identity[] }>("open-link", { conversation_id: id, key })
+  // 알림 끄기 링크(메일, 문자)로 들어오면 열쇠 앞에 "off~" 가 붙어 있다: 문의를 열지 않고 내 정보를 보여 주며 방금 끈 문의를 알린다(이미 서버가 껐다)
+  const openLinked = (id: string, key0?: string) => {
+    if (!key0) return openConv(id);
+    const off = key0.startsWith("off~"), key = off ? key0.slice(4) : key0;
+    api<{ status: string; value?: string; kind?: string; contactId?: string; conversations?: Conv[]; identities?: Identity[]; notifyOff?: NotifyOff[] }>("open-link", { conversation_id: id, key })
       .then((r) => {
-        if (r.status === "opened") { setContactId(r.contactId!); setConvs(r.conversations!); setIdentities(r.identities!); openConv(id); setViaMail(true); }
+        if (r.status === "opened") {
+          setContactId(r.contactId!); setConvs(r.conversations!); setIdentities(r.identities!); setNotifyOff(r.notifyOff ?? []);
+          if (off) { setOffToast(id); setView({ name: "me" }); } else { openConv(id); setViaMail(true); }
+        }
         else if (r.status === "expired") { afterVerify.current = id; setView({ name: "recover", value: r.kind === "email" ? r.value : undefined }); }
       }).catch(() => {});
   };
@@ -426,7 +436,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     return () => { document.removeEventListener("mouseover", over); document.documentElement.removeEventListener("mouseleave", leave); document.removeEventListener("click", click, true); };
   }, [preview]);
 
-  const tabs = view.name === "home" || view.name === "list";
+  const tabs = view.name === "home" || view.name === "list" || view.name === "me";
   // 모든 훅 뒤에서 반환한다(앞에서 반환하면 훅 개수가 달라져 오류 경계로 떨어진다)
   if (bootError) return <WidgetErrorView kind="load" L={L} head={brandHead} onClose={close} onRetry={() => location.reload()} />;
   return (
@@ -480,7 +490,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
                   </span>
                   {contact.kind === "email" && !contact.verified_at
                     ? <button className="qw-ghost" onClick={() => setView({ name: "recover", value: contact.value })}>{t("widget.home.verify")}</button>
-                    : <button className="qw-ghost" onClick={() => setView({ name: "contact" })}>{t("widget.home.changeContact")}</button>}
+                    : <button className="qw-ghost" onClick={() => { contactFrom.current = "home"; setView({ name: "contact" }); }}>{t("widget.home.changeContact")}</button>}
                 </div>
               </section>
             )}
@@ -500,7 +510,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
           onOpen={openConv} onRecover={() => setView({ name: "recover" })} />
       )}
 
-      {tabs && (
+      {tabs && view.name !== "me" && (
         <button className="qw-btn qw-fab" data-edit={preview ? "color" : undefined} onClick={() => openConv(null)} disabled={!ready}><NewFabLabel text={t("widget.home.newConversation")} /></button>
       )}
 
@@ -510,6 +520,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
         <TabBar kind="widget" label={t("widget.home.navLabel")} tabs={[
           { icon: "home", label: t("widget.home.navHome"), current: view.name === "home", onClick: goHome },
           { icon: "chat", label: t("widget.home.navMyConversations"), current: view.name === "list", dot: unread > 0, sr: tn("widget.home.navUnreadSr", unread), onClick: () => { setView({ name: "list" }); refreshList().catch(() => {}); } },
+          { icon: "user", label: t("widget.home.navMe"), current: view.name === "me", onClick: () => { setOffToast(null); setView({ name: "me" }); } },
         ]} />
       )}
 
@@ -557,9 +568,16 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
         />
       )}
 
+      {view.name === "me" && (
+        <MeView identities={identities} off={notifyOff} toast={offToast} app={!!app}
+          onChange={() => { contactFrom.current = "me"; setView({ name: "contact" }); }} onVerify={(value) => setView({ name: "recover", value })}
+          setChannel={async (kind, on) => { const r = await api<{ identities: Identity[]; notifyOff: NotifyOff[] }>("notify-pref", { kind, notify: on }); setIdentities(r.identities); setNotifyOff(r.notifyOff); }}
+          resume={async (id) => { const r = await api<{ notifyOff: NotifyOff[] }>("notify-conv", { conversation_id: id, notify: true }); setNotifyOff(r.notifyOff); if (offToast === id) setOffToast(null); }} />
+      )}
+
       {view.name === "contact" && (
-        <ContactEdit preview={preview} fields={fields} identities={identities} name={contactName} onBack={goHome} onClose={close}
-          save={async (v) => { await addContact(v, "home_email", true); setView({ name: "home" }); }} />
+        <ContactEdit preview={preview} fields={fields} identities={identities} name={contactName} onBack={() => contactFrom.current === "me" ? setView({ name: "me" }) : goHome()} onClose={close}
+          save={async (v) => { await addContact(v, "home_email", true); setView(contactFrom.current === "me" ? { name: "me" } : { name: "home" }); }} />
       )}
     </div>
   );
@@ -1124,6 +1142,66 @@ function Recover(p: { preview?: boolean; initial?: string; onBack: () => void; o
     </>
   );
 }
+
+// 내 정보(보드 WidgetMe, WidgetMeOff): 알림 받을 연락처, 답변 알림 채널 스위치, 알림을 끈 문의. 알림을 꺼도 답변은 내 문의에 남는다
+function MeView(p: { identities: Identity[]; off: NotifyOff[]; toast: string | null; app: boolean; onChange: () => void; onVerify: (v: string) => void; setChannel: (kind: "email" | "phone", on: boolean) => Promise<void>; resume: (id: string) => Promise<void> }) {
+  const { L, t } = useT();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState(false);
+  const run = async (k: string, f: () => Promise<void>) => { if (busy) return; setBusy(k); setErr(false); try { await f(); } catch { setErr(true); } finally { setBusy(null); } };
+  const email = p.identities.find((i) => i.kind === "email") ?? null, phone = p.identities.find((i) => i.kind === "phone") ?? null;
+  const just = p.toast ? p.off.find((o) => o.conversation_id === p.toast) : null;
+  const viaOf = (o: NotifyOff) => o === just && o.via !== "widget" ? t(o.via === "sms_link" ? "widget.me.offJustSms" : "widget.me.offJustMail")
+    : t(o.via === "sms_link" ? "widget.me.offViaSms" : o.via === "mail_link" ? "widget.me.offViaMail" : "widget.me.offViaWidget", { date: new Date(o.at).toLocaleDateString(INTL_LOCALE[L], { month: "numeric", day: "numeric" }) });
+  const sw = (id: IdentityKind, on: boolean, label: string) => (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className={`me-sw${on ? "" : " off"}`} disabled={!!busy} onClick={() => run(id, () => p.setChannel(id, !on))} />
+  );
+  return (
+    <>
+      <header className="qw-top" style={{ paddingBottom: 16 }}><h1 className="qw-title">{t("widget.me.title")}</h1></header>
+      {p.toast && (
+        <div className="me-toast" role="status"><span>{t("widget.me.toast")}</span><button type="button" disabled={!!busy} onClick={() => run("undo", () => p.resume(p.toast!))}>{t("widget.me.undo")}</button></div>
+      )}
+      <main className="qw-main">
+        <section className="qw-card">
+          <h2>{t("widget.me.contactTitle")}</h2>
+          <div className="me-row">
+            <span className="ic">{Icon.mail}</span>
+            <span className="v"><span className="num">{email?.value ?? t("widget.me.emailNone")}</span>{email && (email.verified_at ? <small style={{ color: "var(--q-success)" }}>{t("widget.me.verified")}</small> : null)}</span>
+            {email && !email.verified_at
+              ? <button type="button" className="qw-ghost" onClick={() => p.onVerify(email.value)}>{t("widget.me.verify")}</button>
+              : <button type="button" className="qw-ghost" onClick={p.onChange}>{t(email ? "widget.me.change" : "widget.me.add")}</button>}
+          </div>
+          <div className="qw-sep" />
+          <div className="me-row">
+            <span className="ic">{Icon.phone}</span>
+            <span className="v"><span className="num">{phone?.value ?? t("widget.me.phoneNone")}</span>{phone && <small>{t("widget.me.phoneUse")}</small>}</span>
+            <button type="button" className="qw-ghost" onClick={p.onChange}>{t(phone ? "widget.me.change" : "widget.me.add")}</button>
+          </div>
+        </section>
+        <section className="qw-card">
+          <h2>{t("widget.me.replyTitle")}</h2>
+          <div className="me-row"><span className="v"><span>{t("widget.me.mailOn")}</span><small>{t("widget.me.mailHelp")}</small></span>{email ? sw("email", email.notify, t("widget.me.mailAria")) : null}</div>
+          <div className="qw-sep" />
+          <div className="me-row"><span className="v"><span>{t("widget.me.smsOn")}</span><small>{t("widget.me.smsHelp")}</small></span>{phone ? sw("phone", phone.notify, t("widget.me.smsAria")) : null}</div>
+        </section>
+        <section className="qw-card">
+          <h2>{t("widget.me.offTitle")}</h2>
+          {p.off.length === 0 && <div className="me-row"><span className="v"><small>{t("widget.me.offEmpty")}</small></span></div>}
+          {p.off.map((o) => (
+            <div key={o.conversation_id} className={`me-row${o === just ? " me-hl" : ""}`}>
+              <span className="v"><span>{o.title || t("widget.me.untitled")}</span><small>{viaOf(o)}</small></span>
+              <button type="button" className="qw-ghost" disabled={!!busy} onClick={() => run(o.conversation_id, () => p.resume(o.conversation_id))}>{t("widget.me.resume")}</button>
+            </div>
+          ))}
+        </section>
+        {err && <p className="qw-err" role="alert">{t("widget.me.error")}</p>}
+        <p className="me-note">{t("widget.me.note")}</p>
+      </main>
+    </>
+  );
+}
+type IdentityKind = "email" | "phone";
 
 function ContactEdit(p: { preview?: boolean; fields: ContactFields; identities: Identity[]; name: string | null; onBack: () => void; onClose: () => void; save: (v: Vals) => Promise<void> }) {
   const { L, t } = useT();

@@ -114,6 +114,21 @@ export function normTarget(raw: string): { url: string; pairs: Pair[] } | null {
   return url.length > 2000 ? null : { url, pairs };
 }
 
+// 랜딩에서 넘어온 주소(url 파라미터) 거르기: http, https 만 받고 나머지는 버린다. 스킴이 없으면 https 를 붙이고 ? 뒤는 그대로 둔다
+export function linkPrefill(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  let s = raw.trim();
+  if (!s || s.length > 2000) return null;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = `https://${s}`;
+  try {
+    const u = new URL(s);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    if (!u.hostname.includes(".") && u.hostname !== "localhost") return null;
+    const out = u.toString();
+    return out.length > 2000 ? null : out;
+  } catch { return null; }
+}
+
 // 목록과 카드에 보이는 짧은 도착 주소(스킴, www 없이)
 export const shortDest = (url: string) => url.replace(/^https?:\/\//, "").replace(/^www\./, "");
 export const domainOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
