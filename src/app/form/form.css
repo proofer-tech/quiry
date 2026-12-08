@@ -68,6 +68,8 @@
 .qe-grip svg { width: 16px; height: 16px; }
 .qe-q:hover .qe-grip, .qe-q.on .qe-grip { opacity: 1; }
 .qe-lb { font-size: var(--q-fs-ui); }
+.qe-rk { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; margin-left: 8px; vertical-align: 1px; border-radius: 999px; background: var(--q-primary-soft); color: var(--q-primary); font-size: 11.5px; white-space: nowrap; }
+.qe-rk svg { width: 13px; height: 13px; }
 .qe-req { color: var(--q-danger); margin-left: 2px; }
 .qe-in { width: 100%; height: var(--q-control); padding: 0 14px; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-field); background: var(--q-surface); font-size: var(--q-fs-input); pointer-events: none; }
 textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: vertical; }

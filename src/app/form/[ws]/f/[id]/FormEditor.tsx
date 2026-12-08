@@ -29,6 +29,7 @@ const G: Record<string, React.ReactNode> = {
   back: <path d="m15 18-6-6 6-6" />,
   share: <><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></>,
   x: <path d="M18 6 6 18M6 6l12 12" />,
+  link: <><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></>,
   eyeSlash: <><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.4 0 10 7 10 7a18 18 0 0 1-2.16 3.19M6.6 6.6A17.6 17.6 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="m2 2 20 20" /></>,
   name: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
   phone: <><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18h2" /></>,
@@ -176,7 +177,7 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
               return (
                 <div key={q.cid} className="qe-q" role="button" tabIndex={0} aria-label={T("form.edit.editQuestion", { label: lbl(q) })} onClick={press} onKeyDown={kd} {...dnd}>
                   {grip}
-                  <span className="qe-lb">{lbl(q)}{q.required && <span className="qe-req" aria-hidden="true">*</span>}{linked(q) && <span className="qe-chip">{T(`form.edit.chip.${q.kind}`)}</span>}</span>
+                  <span className="qe-lb">{lbl(q)}{q.required && <span className="qe-req" aria-hidden="true">*</span>}{linked(q) && <span className="qe-rk" title={T(`form.edit.chipTitle.${q.kind}`)}><Ic n="link" />{T(`form.edit.chip.${q.kind}`)}</span>}</span>
                   {q.kind === "long_text" ? <textarea className="qe-in" placeholder={q.placeholder ?? ""} tabIndex={-1} readOnly />
                     : isChoice(q.kind) ? <div className="qe-opts">{q.options.map((o) => <span key={o} className="qe-opt"><i />{o}</span>)}</div>
                     : <input className="qe-in" placeholder={q.placeholder ?? ""} tabIndex={-1} readOnly />}
