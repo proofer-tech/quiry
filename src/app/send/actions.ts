@@ -9,6 +9,7 @@ import {
   SendError, type Audience, type SendActor,
 } from "@/lib/send-data";
 import type { Sender } from "@/lib/send-blocks";
+import { cleanCond, cleanIds, condOptions, pickPage, type CondOptions, type PickPage } from "@/lib/send-audience";
 import { servicesOn } from "@/lib/services-on";
 
 // 센드 쓰기. 로그인, 워크스페이스 멤버, 권한(send.write 작성, send.deliver 보내기와 예약)은 서버가 다시 확인한다.
@@ -54,9 +55,26 @@ export async function previewAudienceAction(ws: string, audience: Audience): Pro
   const ctx = await guard(ws, "send.read");
   if (!ctx) return { ok: false, code: "auth" };
   try {
-    const r = await resolveAudience(ctx.workspace.id, cleanAudience(audience));
+    const r = await resolveAudience(ctx.workspace.id, cleanAudience(audience), ctx);
     return { ok: true, total: r.items.length, matched: r.matched, off: r.off, bounced: r.bounced, sample: r.items.slice(0, 5).map((i) => ({ email: i.email, name: i.name })) };
   } catch { return { ok: false, code: "fail" }; }
+}
+
+// 받는 사람 표 한 쪽(10명). 조건, 직접 뺌, 직접 더함은 화면이 들고 있다가 부를 때마다 함께 보낸다. 보기(전체, 받는 사람, 빠진 사람)와 검색어와 쪽
+export type PickQuery = { cond: unknown; out: unknown; add: unknown; view: "all" | "in" | "out"; q: string; page: number };
+export async function pickPageAction(ws: string, p: PickQuery): Promise<{ ok: true; data: PickPage } | { ok: false }> {
+  const ctx = await guard(ws, "send.read");
+  if (!ctx) return { ok: false };
+  try {
+    const view = p.view === "in" || p.view === "out" ? p.view : "all";
+    return { ok: true, data: await pickPage(ctx, { cond: cleanCond(p.cond), out: cleanIds(p.out), add: cleanIds(p.add) }, { view, q: String(p.q ?? "").slice(0, 100), page: Math.max(0, Math.floor(Number(p.page) || 0)) }) };
+  } catch (e) { console.error("send pick", (e as Error).message); return { ok: false }; }
+}
+// 조건 추가 팝오버: 고른 조건(draft) 기준의 항목별 값과 값마다 사람 수, 적용하면 몇 명인지
+export async function condOptionsAction(ws: string, draft: unknown): Promise<{ ok: true; data: CondOptions } | { ok: false }> {
+  const ctx = await guard(ws, "send.read");
+  if (!ctx) return { ok: false };
+  try { return { ok: true, data: await condOptions(ctx, cleanCond(draft)) }; } catch (e) { console.error("send cond", (e as Error).message); return { ok: false }; }
 }
 
 export async function testSendAction(ws: string, id: string, to: string[]): Promise<{ ok: true; sent: number; at: string } | { ok: false; code: string }> {
@@ -76,7 +94,7 @@ export async function confirmSendAction(ws: string, id: string, at: string | nul
   const when = at ? new Date(at) : null;
   if (when && Number.isNaN(when.getTime())) return { ok: false, code: "past" };
   try {
-    const r = await confirmSend(ctx.workspace.id, actorOf(ctx), id, when);
+    const r = await confirmSend(ctx.workspace.id, actorOf(ctx), id, when, undefined, ctx);
     if (!when) waitUntil(dispatchSend(id).catch((e) => console.error("send dispatch", (e as Error).message)));
     revalidatePath(`/send/${ctx.workspace.slug}`, "layout");
     return { ok: true, count: r.recipient_count };

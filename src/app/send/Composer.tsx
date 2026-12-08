@@ -4,35 +4,41 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import LkIcon from "@/app/link/LkIcon";
 import Icon from "@/components/console/Icon";
-import { cleanBlocks, preflight, renderMail, type Block, type Sender } from "@/lib/send-blocks";
+import { cleanBlocks, mailChecks, preflight, renderMail, type Block, type Sender } from "@/lib/send-blocks";
 import type { Audience } from "@/lib/send-data";
-import { parseEmails } from "./parse-emails";
+import BlockEditor, { withIds, type EBlock } from "./BlockEditor";
+import AudiencePicker from "./AudiencePicker";
 import { confirmSendAction, previewAudienceAction, saveDraftAction, saveSenderAction, testSendAction, type AudiencePreview } from "./actions";
 
 // 메일 작성(시안 NewsCompose), 받는 사람 고르기(NewsImport), 보내기(NewsSend). 한 화면에서 창으로 이어진다.
 // 문구는 서버가 사전에서 골라 T 로 넘긴다. 자동 저장은 고친 뒤 0.8초에 한 번이다.
+// 오른쪽 미리보기, HTML 보기, 실제 발송 HTML 은 모두 renderMail 한 곳에서 나온다.
 type Props = {
   ws: string; id: string; subject: string; preheader: string; blocks: Block[]; audience: Audience; testSentAt: string | null;
   sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; accountEmail: string;
-  tags: { id: string; name: string }[]; T: Record<string, string>; locale: "ko" | "en";
+  T: Record<string, string>; locale: "ko" | "en";
 };
 const f = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
+const PREVIEW_H = 760;
 export default function Composer(p: Props) {
   const { T, ws, id } = p;
   const router = useRouter();
   const [subject, setSubject] = useState(p.subject);
   const [preheader, setPreheader] = useState(p.preheader);
-  const [blocks, setBlocks] = useState<Block[]>(p.blocks.length ? p.blocks : [{ type: "text", text: "" }]);
-  const [audience, setAudience] = useState<Audience>(p.audience.mode ? p.audience : { mode: "contacts", tag_ids: [], has_email: true });
+  const [blocks, setBlocks] = useState<EBlock[]>(() => withIds(p.blocks.length ? p.blocks : [{ type: "p", runs: [] }]));
+  const [audience, setAudience] = useState<Audience>(p.audience.mode ? p.audience : { mode: "contacts", cond: { contact: ["email"] }, out: [], add: [] });
   const [sender, setSender] = useState<Sender>(p.sender);
   const [saved, setSaved] = useState<{ at: string } | { err: string } | null>(null);
-  const [view, setView] = useState<"mobile" | "desktop">("desktop");
+  const [view, setView] = useState<"mobile" | "desktop" | "html">("mobile");
   const [dlg, setDlg] = useState<null | "audience" | "send" | "sender">(null);
-  const [testMsg, setTestMsg] = useState<string | null>(p.testSentAt ? f(T.testDone, { time: new Date(p.testSentAt).toLocaleString(p.locale === "ko" ? "ko-KR" : "en-US", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) }) : null);
+  const fmtTime = (iso: string) => new Date(iso).toLocaleString(p.locale === "ko" ? "ko-KR" : "en-US", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const [testMsg, setTestMsg] = useState<string | null>(p.testSentAt ? f(T.testDone, { time: fmtTime(p.testSentAt) }) : null);
   const [toast, setToast] = useState<string | null>(null);
   const [count, setCount] = useState<AudiencePreview | null>(null);
   const dirty = useRef(false);
   const first = useRef(true);
+  const wrap = useRef<HTMLDivElement>(null);
+  const [avail, setAvail] = useState(412);
 
   const say = (m: string) => { setToast(m); setTimeout(() => setToast(null), 3200); };
 
@@ -52,6 +58,13 @@ export default function Composer(p: Props) {
     window.addEventListener("beforeunload", on);
     return () => window.removeEventListener("beforeunload", on);
   }, []);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setAvail(el.clientWidth));
+    ro.observe(el); setAvail(el.clientWidth);
+    return () => ro.disconnect();
+  }, [view]);
 
   const flush = useCallback(async () => {
     const r = await saveDraftAction(ws, id, { subject, preheader, blocks, audience });
@@ -61,29 +74,28 @@ export default function Composer(p: Props) {
   }, [ws, id, subject, preheader, blocks, audience]);
 
   // 오른쪽 미리보기: 받는 사람이 보는 메일. {이름} 은 예시 이름으로 채운다
+  const clean = useMemo(() => cleanBlocks(blocks), [blocks]);
   const html = useMemo(() => renderMail({
-    subject, preheader, blocks: cleanBlocks(blocks), name: T.sampleName, nameFallback: T.nameFallback, sender, brandName: sender.from_name || p.brandName,
+    subject, preheader, blocks: clean, name: T.sampleName, nameFallback: T.nameFallback, sender, brandName: sender.from_name || p.brandName,
     unsubUrl: "#", replyNote: T.replyNote, unsubLabel: T.unsubLabel, sentByLabel: p.hideBrand ? null : T.sentBy,
-  }).html, [subject, preheader, blocks, sender, p.brandName, p.hideBrand, T]);
+  }).html, [subject, preheader, clean, sender, p.brandName, p.hideBrand, T]);
+  const lint = useMemo(() => mailChecks(html, clean, subject), [html, clean, subject]);
 
-  const setBlock = (i: number, b: Block) => setBlocks((l) => l.map((x, j) => (j === i ? b : x)));
-  const move = (i: number, d: -1 | 1) => setBlocks((l) => { const j = i + d; if (j < 0 || j >= l.length) return l; const n = [...l]; [n[i], n[j]] = [n[j], n[i]]; return n; });
-  const add = (b: Block) => setBlocks((l) => [...l, b]);
-  const upload = async (i: number, file: File) => {
+  const upload = useCallback(async (file: File) => {
     const fd = new FormData(); fd.set("ws", ws); fd.set("file", file);
     const r = await fetch("/api/send/image", { method: "POST", body: fd });
     const j = (await r.json().catch(() => ({}))) as { url?: string };
-    if (j.url) setBlock(i, { type: "image", url: j.url, alt: "" }); else say(T.imageFail);
-  };
-  const addImage = () => { const el = document.createElement("input"); el.type = "file"; el.accept = "image/png,image/jpeg,image/webp,image/gif"; el.onchange = async () => { const file = el.files?.[0]; if (!file) return; const n = blocks.length; add({ type: "image", url: "https://", alt: "" }); await upload(n, file); }; el.click(); };
+    if (!j.url) say(T.imageFail);
+    return j.url ?? null;
+  }, [ws, T.imageFail]);
 
-  const checks = preflight(subject, cleanBlocks(blocks), sender);
+  const checks = preflight(subject, clean, sender);
   const audienceLabel = audience.mode === "contacts"
-    ? (audience.tag_ids?.length ? f(T.audTags, { tags: audience.tag_ids.map((x) => p.tags.find((t) => t.id === x)?.name).filter(Boolean).join(", ") }) : T.audAll)
+    ? (Object.keys(audience.cond ?? {}).length ? f(T.audCond, { n: Object.keys(audience.cond ?? {}).length }) : T.audAll) + ((audience.out?.length ?? 0) + (audience.add?.length ?? 0) ? f(T.audTouched, { n: (audience.out?.length ?? 0) + (audience.add?.length ?? 0) }) : "")
     : f(T.audList, { n: audience.emails?.length ?? 0 });
 
   useEffect(() => {
-    if (dlg !== "audience" && dlg !== "send") return;
+    if (dlg !== "send") return;
     let live = true;
     const h = setTimeout(async () => { const r = await previewAudienceAction(ws, audience); if (live) setCount(r); }, 250);
     return () => { live = false; clearTimeout(h); };
@@ -92,87 +104,61 @@ export default function Composer(p: Props) {
   const testSend = async () => {
     if (!(await flush())) return;
     const r = await testSendAction(ws, id, [p.accountEmail]);
-    if (r.ok) { const m = f(T.testDone, { time: new Date(r.at).toLocaleString(p.locale === "ko" ? "ko-KR" : "en-US", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) }); setTestMsg(m); say(f(T.testSent, { to: p.accountEmail })); }
+    if (r.ok) { setTestMsg(f(T.testDone, { time: fmtTime(r.at) })); say(f(T.testSent, { to: p.accountEmail })); }
     else say(r.code === "disabled" ? T.errDisabled : T.errTest);
   };
 
-  const savedText = saved && "at" in saved ? f(T.saved, { time: new Date(saved.at).toLocaleString(p.locale === "ko" ? "ko-KR" : "en-US", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) }) : saved ? T.saveFail : T.autoSave;
+  const savedText = saved && "at" in saved ? f(T.saved, { time: fmtTime(saved.at) }) : saved ? T.saveFail : T.autoSave;
+  const W = view === "desktop" ? 640 : 375, scale = Math.min(1, avail / W);
+  const mark = (c: { ok: boolean }) => (c.ok ? "\u2713" : "!");
 
   return (
     <div className="sd-shell">
       <header className="sd-top">
         <Link href={`/${ws}`} className="sd-ib" aria-label={T.back} title={T.back}><LkIcon name="left" /></Link>
         <span className="sd-prod"><Icon name="send" /><span>{T.product}</span></span><span className="sd-vsep" />
-        <span className="sd-muted" role="status">{savedText}</span>
-        <span style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
-          <button type="button" className="sd-btn outline" onClick={testSend}>{T.test}</button>
-          {p.canDeliver && <button type="button" className="sd-btn" onClick={async () => { if (await flush()) setDlg("send"); }}>{T.send}</button>}
-        </span>
+        <span className="sd-muted">{p.brandName}</span>
+        <span className="sd-muted" role="status" style={{ marginLeft: "auto" }}>{savedText}</span>
+        <button type="button" className="sd-btn outline xs" onClick={testSend}>{T.test}</button>
+        {p.canDeliver && <button type="button" className="sd-btn xs" onClick={async () => { if (await flush()) setDlg("send"); }}>{T.send}</button>}
       </header>
       <div className="sd-compose">
         <section className="sd-edit" aria-label={T.editLabel}>
-          <div className="sd-fld"><label htmlFor="sd-subject">{T.subject}</label>
-            <input id="sd-subject" className="sd-input" value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} placeholder={T.subjectHint} /></div>
-          <div className="sd-fld"><label htmlFor="sd-pre">{T.preheader}</label>
-            <input id="sd-pre" className="sd-input" value={preheader} maxLength={200} onChange={(e) => setPreheader(e.target.value)} placeholder={T.preheaderHint} /></div>
-          <div className="sd-meta">
-            <div><span className="sd-k">{T.from}</span><span>{sender.from_name || p.brandName}</span>
-              <button type="button" className="sd-link" onClick={() => setDlg("sender")}>{T.senderEdit}</button></div>
-            <div><span className="sd-k">{T.to}</span><span>{audienceLabel}</span>
-              <button type="button" className="sd-link" onClick={() => setDlg("audience")}>{T.pick}</button></div>
+          <Link href={`/${ws}`} className="sd-back"><LkIcon name="left" />{T.back}</Link>
+          <input className="sd-tline" value={subject} maxLength={200} aria-label={T.subject} placeholder={T.subjectHint} onChange={(e) => setSubject(e.target.value)} />
+          <div className="sd-meta2">
+            <span>{T.preheader}</span><input className="sd-input sm" value={preheader} maxLength={200} aria-label={T.preheader} placeholder={T.preheaderHint} onChange={(e) => setPreheader(e.target.value)} />
+            <span>{T.from}</span>
+            <span className="sd-fromrow"><span>{sender.from_name || p.brandName}</span><button type="button" className="sd-link" onClick={() => setDlg("sender")}>{T.senderEdit}</button></span>
           </div>
-          <div className="sd-blocks">
-            {blocks.map((b, i) => (
-              <div className="sd-block" key={i}>
-                <div className="sd-bh"><span className="sd-chip">{T[`b.${b.type}`]}</span>
-                  <span className="sd-bacts">
-                    <button type="button" className="sd-ib" aria-label={T.up} onClick={() => move(i, -1)} disabled={i === 0}><LkIcon name="left" /></button>
-                    <button type="button" className="sd-ib" aria-label={T.down} onClick={() => move(i, 1)} disabled={i === blocks.length - 1}><LkIcon name="right" /></button>
-                    <button type="button" className="sd-ib" aria-label={T.remove} onClick={() => setBlocks((l) => l.filter((_, j) => j !== i))}><LkIcon name="trash" /></button>
-                  </span></div>
-                {b.type === "text" && <textarea className="sd-input sd-ta" rows={4} value={b.text} maxLength={8000} placeholder={T.textHint} onChange={(e) => setBlock(i, { type: "text", text: e.target.value })} />}
-                {b.type === "heading" && <input className="sd-input" value={b.text} maxLength={200} placeholder={T.headingHint} onChange={(e) => setBlock(i, { type: "heading", text: e.target.value })} />}
-                {b.type === "image" && (
-                  <div className="sd-img">
-                    {/^https?:\/\/[^\s]+\.[^\s]+/.test(b.url) && <img src={b.url} alt="" />}
-                    <input className="sd-input" value={b.url} placeholder={T.imageUrl} onChange={(e) => setBlock(i, { type: "image", url: e.target.value, alt: b.alt })} />
-                    <input className="sd-input" value={b.alt ?? ""} placeholder={T.imageAlt} maxLength={200} onChange={(e) => setBlock(i, { type: "image", url: b.url, alt: e.target.value })} />
-                    <label className="sd-btn outline xs sd-up">{T.imageUpload}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(i, file); }} /></label>
-                  </div>
-                )}
-                {b.type === "button" && (
-                  <div className="sd-btnrow">
-                    <input className="sd-input" value={b.label} maxLength={60} placeholder={T.buttonLabel} onChange={(e) => setBlock(i, { type: "button", label: e.target.value, url: b.url })} />
-                    <input className="sd-input" value={b.url} placeholder={T.buttonUrl} onChange={(e) => setBlock(i, { type: "button", label: b.label, url: e.target.value })} />
-                    {p.linkOn && b.url && <small className="sd-muted">{T.linkNote}</small>}
-                  </div>
-                )}
-                {b.type === "divider" && <hr className="sd-hr" />}
-              </div>
-            ))}
-            <div className="sd-add" role="group" aria-label={T.addLabel}>
-              <button type="button" className="sd-btn outline xs" onClick={() => add({ type: "text", text: "" })}><LkIcon name="plus" />{T["b.text"]}</button>
-              <button type="button" className="sd-btn outline xs" onClick={() => add({ type: "heading", text: "" })}><LkIcon name="plus" />{T["b.heading"]}</button>
-              <button type="button" className="sd-btn outline xs" onClick={addImage}><LkIcon name="plus" />{T["b.image"]}</button>
-              <button type="button" className="sd-btn outline xs" onClick={() => add({ type: "button", label: "", url: "" })}><LkIcon name="plus" />{T["b.button"]}</button>
-              <button type="button" className="sd-btn outline xs" onClick={() => add({ type: "divider" })}><LkIcon name="plus" />{T["b.divider"]}</button>
-            </div>
-          </div>
+          <hr className="sd-hr" />
+          <BlockEditor blocks={blocks} setBlocks={(fn) => setBlocks(fn)} T={T} upload={upload} />
         </section>
         <aside className="sd-prev" aria-label={T.previewLabel}>
-          <div className="sd-ph"><b>{T.previewTitle}</b>
-            <span className="sd-seg2" role="group">
-              <button type="button" aria-pressed={view === "mobile"} onClick={() => setView("mobile")}>{T.mobile}</button>
-              <button type="button" aria-pressed={view === "desktop"} onClick={() => setView("desktop")}>{T.desktop}</button>
+          <div className="sd-ph"><span>{T.previewTitle}</span>
+            <span className="sd-seg2" role="group" aria-label={T.previewLabel}>
+              {(["mobile", "desktop", "html"] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{T[v]}</button>)}
             </span></div>
-          <div className={`sd-frame ${view}`}><iframe title={T.previewTitle} sandbox="" srcDoc={html} /></div>
+          <div className="sd-inbox" aria-label={T.inboxLabel}>
+            <div className="r1"><b>{sender.from_name || p.brandName}</b><span>{new Date().toLocaleTimeString(p.locale === "ko" ? "ko-KR" : "en-US", { hour: "numeric", minute: "2-digit" })}</span></div>
+            <div className="r2">{subject || T.noSubject}</div><div className="r3">{preheader}</div>
+          </div>
+          {view !== "html" ? (
+            <div ref={wrap} className="sd-mwrap" style={{ height: Math.ceil(PREVIEW_H * scale) }}>
+              <div className="sd-frame" style={{ width: W, height: PREVIEW_H, transform: `scale(${scale})`, transformOrigin: "top center" }}>
+                <iframe title={T.previewTitle} sandbox="" srcDoc={html} />
+              </div>
+            </div>
+          ) : <pre className="sd-code">{html}</pre>}
+          <div className="sd-lint" aria-live="polite"><b>{T["lint.title"]}</b>
+            {lint.map((c) => <span key={c.code} className={c.ok ? "ok" : "wn"}>{mark(c)} {f(T[`lint.${c.code}`], { kb: c.kb ?? 0 })}</span>)}
+          </div>
         </aside>
       </div>
       {toast && <div className="sd-toast" role="status"><LkIcon name="check" />{toast}</div>}
 
       {dlg === "audience" && (
-        <AudienceDialog ws={ws} T={T} tags={p.tags} audience={audience} count={count} onClose={() => setDlg(null)}
-          onApply={(a) => { setAudience(a); setDlg(null); }} />
+        <AudiencePicker ws={ws} T={T} audience={audience} onClose={() => setDlg(null)} onApply={(a) => { setAudience(a); setDlg(null); }} />
       )}
       {dlg === "sender" && (
         <SenderDialog T={T} sender={sender} onClose={() => setDlg(null)} onSave={async (s) => { const r = await saveSenderAction(ws, s); if (r.ok && r.sender) { setSender(r.sender); setDlg(null); } }} />
@@ -201,57 +187,6 @@ function Modal({ title, onClose, children, foot, wide }: { title: string; onClos
         <div className="sd-mf">{foot}</div>
       </div>
     </>
-  );
-}
-
-function AudienceDialog({ ws, T, tags, audience, count, onClose, onApply }: { ws: string; T: Record<string, string>; tags: { id: string; name: string }[]; audience: Audience; count: AudiencePreview | null; onClose: () => void; onApply: (a: Audience) => void }) {
-  const [a, setA] = useState<Audience>(audience);
-  const [text, setText] = useState((audience.mode === "manual" ? audience.emails ?? [] : []).map((e) => (e.name ? `${e.email}, ${e.name}` : e.email)).join("\n"));
-  const [fileInfo, setFileInfo] = useState<string | null>(audience.mode === "file" ? f(T.fileCount, { n: audience.emails?.length ?? 0 }) : null);
-  const [cur, setCur] = useState<AudiencePreview | null>(count);
-  const mode = a.mode ?? "contacts";
-  // 이 창의 숫자는 이 창에서 고른 조건으로 센다(바깥 미리보기와 따로)
-  useEffect(() => {
-    let live = true;
-    const h = setTimeout(async () => { const r = await previewAudienceAction(ws, a); if (live) setCur(r); }, 250);
-    return () => { live = false; clearTimeout(h); };
-  }, [a, ws]);
-  const ok = cur && cur.ok ? cur : null;
-  const pickMode = (m: "contacts" | "file" | "manual") => setA(m === "contacts" ? { mode: m, tag_ids: a.tag_ids ?? [], has_email: a.has_email !== false } : { mode: m, emails: a.emails ?? [] });
-  return (
-    <Modal wide title={T.pickTitle} onClose={onClose} foot={<>
-      <button type="button" className="sd-btn outline" onClick={onClose}>{T.cancel}</button>
-      <button type="button" className="sd-btn" disabled={!ok || ok.total === 0} onClick={() => onApply(a)}>{ok ? f(T.decide, { n: ok.total }) : T.decide0}</button></>}>
-      <div className="sd-seg2 sd-tabs3" role="tablist">
-        {(["contacts", "file", "manual"] as const).map((m) => <button key={m} type="button" role="tab" aria-selected={mode === m} aria-pressed={mode === m} onClick={() => pickMode(m)}>{T[`pick.${m}`]}</button>)}
-      </div>
-      {mode === "contacts" && (
-        <div className="sd-fld"><span className="lb">{T.cond}</span>
-          <div className="sd-sug">
-            {tags.map((tg) => { const on = a.tag_ids?.includes(tg.id); return <button type="button" key={tg.id} className={on ? "on" : ""} aria-pressed={!!on}
-              onClick={() => setA({ ...a, tag_ids: on ? a.tag_ids?.filter((x) => x !== tg.id) : [...(a.tag_ids ?? []), tg.id] })}>{T.tag} {tg.name}{on ? " ×" : ""}</button>; })}
-            <button type="button" className={a.has_email !== false ? "on" : ""} aria-pressed={a.has_email !== false} onClick={() => setA({ ...a, has_email: a.has_email === false })}>{T.hasEmail}{a.has_email !== false ? " ×" : ""}</button>
-          </div>
-          {!tags.length && <small className="sd-muted">{T.noTags}</small>}
-        </div>
-      )}
-      {mode === "file" && (
-        <div className="sd-fld"><label className="sd-btn outline sd-up">{T.fileUpload}<input type="file" accept=".csv,.txt,text/csv,text/plain" hidden
-          onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return; const list = parseEmails(await file.text()); setA({ mode: "file", emails: list }); setFileInfo(f(T.fileCount, { n: list.length })); }} /></label>
-          <small className="sd-muted">{fileInfo ?? T.fileHint}</small></div>
-      )}
-      {mode === "manual" && (
-        <div className="sd-fld"><textarea className="sd-input sd-ta" rows={6} value={text} placeholder={T.manualHint}
-          onChange={(e) => { setText(e.target.value); setA({ mode: "manual", emails: parseEmails(e.target.value) }); }} />
-          <small className="sd-muted">{T.manualNote}</small></div>
-      )}
-      <dl className="sd-tally">
-        <div><dt>{mode === "contacts" ? T.matched : T.listed}</dt><dd>{ok ? ok.matched.toLocaleString() : "-"}</dd></div>
-        <div><dt>{T.offLabel}<small>{T.offSub}</small></dt><dd>{ok ? `-${ok.off}` : "-"}</dd></div>
-        <div><dt>{T.bounceLabel}</dt><dd>{ok ? `-${ok.bounced}` : "-"}</dd></div>
-        <div className="sum"><dt>{T.recipients}</dt><dd>{ok ? ok.total.toLocaleString() : "-"}</dd></div>
-      </dl>
-    </Modal>
   );
 }
 
@@ -299,6 +234,9 @@ function SendDialog({ T, audienceLabel, count, checks, testMsg, locale, onPickAu
         <li className={checks.includes("sender") ? "no" : "ok"}><LkIcon name={checks.includes("sender") ? "alert" : "check"} />{checks.includes("sender") ? T.checkSenderMissing : T.checkSender}</li>
         {checks.includes("subject") && <li className="no"><LkIcon name="alert" />{T.checkSubject}</li>}
         {checks.includes("body") && <li className="no"><LkIcon name="alert" />{T.checkBody}</li>}
+        {checks.includes("image") && <li className="no"><LkIcon name="alert" />{T.checkImage}</li>}
+        {checks.includes("alt") && <li className="no"><LkIcon name="alert" />{T.checkAlt}</li>}
+        {checks.includes("button") && <li className="no"><LkIcon name="alert" />{T.checkButton}</li>}
         {testMsg ? <li className="ok"><LkIcon name="check" />{testMsg}</li> : <li><LkIcon name="info" />{T.checkTest}</li>}
       </ul>
       {err && <div className="sd-ferr" role="alert"><LkIcon name="alert" />{err}</div>}

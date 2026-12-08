@@ -1,15 +1,24 @@
 import "server-only";
 import { z } from "zod";
 import { cancelSend, confirmSend, createSend, getSend, listSends, reportOf, sendTest, updateSend, SendError, type SendActor, type SendRow } from "../send-data";
-import { err, json, notFound, T, tokOf, requireKey, requireAnyKey, type Srv, type Tok } from "./guard";
+import { err, json, mcpCtx, notFound, T, tokOf, requireKey, requireAnyKey, type Srv, type Tok } from "./guard";
 
 // quiry 센드 도구(콘솔 send.quiry.me 와 같은 기능): 발송 목록, 만들기, 고치기, 테스트 발송, 예약과 지금 보내기, 예약 취소, 결과 조회.
 // 읽기는 send.read, 만들기와 테스트는 send.write, 보내기와 예약과 취소는 send.deliver. 범위는 토큰의 워크스페이스(send-data 가 workspace_id 로 묶는다).
 // 메일은 받는 사람을 보낼 때마다 고른다(audience). 메일 받기를 끈 고객과 반송된 주소는 자동으로 빠진다. 센드를 끈 워크스페이스는 보내기와 테스트가 거절된다.
 const actor = (t: Tok): SendActor => ({ type: "token", id: t.tokenId, via: "mcp" });
-const BLOCKS = z.array(z.object({ type: z.enum(["heading", "text", "image", "button", "divider"]), text: z.string().optional(), url: z.string().optional(), label: z.string().optional(), alt: z.string().optional() })).max(60);
+const RUN = z.object({ text: z.string().max(8000).optional(), b: z.boolean().optional(), i: z.boolean().optional(), href: z.string().max(2000).optional(), v: z.boolean().optional() });
+// p, h1, h2, quote 는 runs, ul, ol 은 items(글 조각 배열의 배열), img 는 url 과 alt(필수), btn 은 label 과 https url, sp 는 size(16, 32, 48). heading, text, image, button, divider 는 1단계의 옛 이름이다
+const BLOCKS = z.array(z.object({
+  type: z.enum(["p", "h1", "h2", "quote", "ul", "ol", "img", "btn", "hr", "sp", "heading", "text", "image", "button", "divider"]),
+  runs: z.array(RUN).optional(), items: z.array(z.array(RUN)).optional(), size: z.number().optional(),
+  text: z.string().optional(), url: z.string().optional(), label: z.string().optional(), alt: z.string().optional(),
+})).max(100);
 const AUDIENCE = z.object({
   mode: z.enum(["contacts", "file", "manual"]).optional(), tag_ids: z.array(z.string().uuid()).max(50).optional(), has_email: z.boolean().optional(),
+  // 조건(항목 안에서는 하나라도, 항목끼리는 모두): site, tag, field 의 id, contact(email, phone), mail(on, off, bounced), seen(today, 7d, 30d), src(widget, channeltalk, import). out 과 add 는 직접 뺀 고객과 더한 고객 id
+  cond: z.object({ site: z.array(z.string()).optional(), tag: z.array(z.string()).optional(), contact: z.array(z.string()).optional(), mail: z.array(z.string()).optional(), seen: z.string().optional(), src: z.array(z.string()).optional(), field: z.record(z.string(), z.string()).optional() }).optional(),
+  out: z.array(z.string().uuid()).max(5000).optional(), add: z.array(z.string().uuid()).max(5000).optional(),
   emails: z.array(z.object({ email: z.string().max(254), name: z.string().max(100).optional() })).max(5000).optional(),
 });
 const out = (s: SendRow) => ({
@@ -69,7 +78,7 @@ export function registerSend(server: Srv) {
     if (no) return no;
     if (!(await getSend(t.workspaceId, a.send_id))) return notFound(T("mcp.send.notFound"));
     try {
-      const r = await confirmSend(t.workspaceId, actor(t), a.send_id, a.at ? new Date(a.at) : null);
+      const r = await confirmSend(t.workspaceId, actor(t), a.send_id, a.at ? new Date(a.at) : null, undefined, await mcpCtx(t));
       return json({ send_id: a.send_id, recipient_count: r.recipient_count, scheduled_at: r.scheduled_at, excluded: r.excluded });
     } catch (e) { return fail(e); }
   });

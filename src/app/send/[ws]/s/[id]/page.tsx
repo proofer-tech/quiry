@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { servicesOn } from "@/lib/services-on";
-import { getSend, listTags, loadSendWs, reportOf } from "@/lib/send-data";
+import { cleanAudience, getSend, loadSendWs, reportOf } from "@/lib/send-data";
 import { sendBaseUrl } from "@/lib/base-url";
 import LkIcon from "@/app/link/LkIcon";
 import Icon from "@/components/console/Icon";
@@ -42,11 +42,10 @@ export default async function Page({ params }: { params: Promise<{ ws: string; i
 
   if (s.status === "draft") {
     if (!ctx.can("send.write")) redirect(`/${slug}`);
-    const tags = await listTags(ctx.workspace.id);
     return (
-      <Composer ws={slug} id={s.id} subject={s.subject} preheader={s.preheader} blocks={s.blocks} audience={s.audience} testSentAt={s.test_sent_at}
+      <Composer ws={slug} id={s.id} subject={s.subject} preheader={s.preheader} blocks={s.blocks} audience={s.audience.mode ? cleanAudience(s.audience) : s.audience} testSentAt={s.test_sent_at}
         sender={sw.sender} brandName={ctx.workspace.name} hideBrand={sw.hide_brand} linkOn={sw.link_enabled} canDeliver={ctx.can("send.deliver")} accountEmail={ctx.account.email}
-        tags={tags.map((x) => ({ id: x.id, name: x.name }))} T={labels(L, "send.compose", COMPOSE_LABELS)} locale={L} />
+        T={labels(L, "send.compose", COMPOSE_LABELS)} locale={L} />
     );
   }
 

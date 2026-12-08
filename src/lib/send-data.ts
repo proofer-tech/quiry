@@ -6,13 +6,16 @@ import { servicesOn } from "./services-on";
 import { hideBrandOf } from "./brand";
 import { t, type Locale } from "./i18n";
 import { cleanBlocks, fillName, linkUrls, preflight, renderMail, type Block, type Sender, type SendCheck } from "./send-blocks";
+import { cleanCond, cleanIds, finalIds, systemCtx, type AudCond } from "./send-audience";
+import type { ConsoleCtx } from "./console-auth";
 
 // quiry 센드(send.quiry.me) 데이터와 발송. 콘솔 화면, 서버 액션, MCP 도구, 보내기 작업이 같은 함수를 쓴다.
 // 쓰기는 모두 cmd_send_* 로 한다(이벤트가 함께 남는다). 읽기는 workspace_id 로 묶는다.
 // 받는 사람은 보낼 때마다 고른다(구독자 목록은 없다). 받기를 끈 고객과 반송된 주소는 고를 때와 보내기 직전에 두 번 뺀다.
 
 export type SendActor = { type: "operator"; id: string } | { type: "token"; id: string; via?: string } | { type: "system" };
-export type Audience = { mode?: "contacts" | "file" | "manual"; tag_ids?: string[]; has_email?: boolean; emails?: { email: string; name?: string }[] };
+// contacts: 조건(cond)으로 고른 고객에서 직접 뺀 사람(out)을 빼고 직접 더한 사람(add)을 넣는다. tag_ids 와 has_email 은 1단계에서 저장한 옛 형식이다
+export type Audience = { mode?: "contacts" | "file" | "manual"; cond?: AudCond; out?: string[]; add?: string[]; tag_ids?: string[]; has_email?: boolean; emails?: { email: string; name?: string }[] };
 export type SendRow = {
   id: string; workspace_id: string; kind: "mail"; status: "draft" | "scheduled" | "sending" | "sent" | "canceled";
   subject: string; preheader: string; blocks: Block[]; audience: Audience; links: Record<string, { hash: string; link_id: string }>;
@@ -95,8 +98,10 @@ export function cleanAudience(a: unknown): Audience {
   const mode = o.mode === "file" || o.mode === "manual" ? o.mode : "contacts";
   const out: Audience = { mode };
   if (mode === "contacts") {
-    out.tag_ids = (Array.isArray(o.tag_ids) ? o.tag_ids : []).filter((x) => typeof x === "string" && /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
-    out.has_email = o.has_email !== false;
+    const legacy = !o.cond && (Array.isArray(o.tag_ids) || o.has_email !== undefined);
+    out.cond = cleanCond(legacy ? { tag: o.tag_ids, contact: o.has_email === false ? [] : ["email"] } : o.cond);
+    out.out = cleanIds(o.out);
+    out.add = cleanIds(o.add);
   } else {
     const seen = new Set<string>();
     out.emails = [];
@@ -173,27 +178,15 @@ async function loadContacts(wsId: string, ids: string[]) {
   }
   return { contacts, idents };
 }
-const LIMIT = 20000;
 
 // 고르기 미리보기와 보내기 확정이 같이 쓴다. 파일과 직접 입력의 새 주소는 contact_id 없이 돌려주고, 보내기를 확정할 때 고객으로 만든다
-export async function resolveAudience(wsId: string, aud: Audience): Promise<Resolved> {
+export async function resolveAudience(wsId: string, aud: Audience, ctx?: ConsoleCtx): Promise<Resolved> {
   const a = cleanAudience(aud);
   if (a.mode === "contacts") {
-    let ids: string[] = [];
-    if (a.tag_ids?.length) {
-      const set = new Set<string>();
-      const r = must(await db().from("contact_tag_links").select("contact_id").eq("workspace_id", wsId).in("tag_id", a.tag_ids).limit(LIMIT)) as { contact_id: string }[];
-      for (const x of r) set.add(x.contact_id);
-      ids = [...set];
-    } else {
-      for (let from = 0; ids.length < LIMIT; from += 1000) {
-        const r = must(await db().from("contacts").select("id").eq("workspace_id", wsId).is("merged_into", null).order("id").range(from, from + 999)) as { id: string }[];
-        ids.push(...r.map((x) => x.id));
-        if (r.length < 1000) break;
-      }
-    }
+    const { ids, matched } = await finalIds(ctx ?? (await systemCtx(wsId)), { cond: a.cond ?? {}, out: a.out ?? [], add: a.add ?? [] });
     const { contacts, idents } = await loadContacts(wsId, ids);
-    return classify(contacts, idents, a.has_email !== false);
+    const r = classify(contacts, idents, true);
+    return { ...r, matched };
   }
   const emails = a.emails ?? [];
   const found = new Map<string, string>(); // 소문자 주소 -> 고객
@@ -284,7 +277,7 @@ export const enqueueDispatch: Enqueue = async (sendId, delaySec) => {
 };
 
 // at 이 null 이면 지금 보낸다. 받는 사람을 다시 가려 고객으로 남기고, 링크가 켜져 있으면 본문 주소를 quiry 링크로 바꾼다
-export async function confirmSend(wsId: string, actor: SendActor, id: string, at: Date | null, enqueue: Enqueue = enqueueDispatch): Promise<{ recipient_count: number; scheduled_at: string; excluded: { off: number; bounced: number } }> {
+export async function confirmSend(wsId: string, actor: SendActor, id: string, at: Date | null, enqueue: Enqueue = enqueueDispatch, ctx?: ConsoleCtx): Promise<{ recipient_count: number; scheduled_at: string; excluded: { off: number; bounced: number } }> {
   const s = await getSend(wsId, id);
   if (!s) throw new SendError("not_found");
   if (s.status !== "draft") throw new SendError("not_draft");
@@ -293,7 +286,7 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   const miss = checksOf(s, ws);
   if (miss.length) throw new SendError("check", miss);
   if (at && at.getTime() < Date.now() - 60_000) throw new SendError("past");
-  const r = await resolveAudience(wsId, s.audience);
+  const r = await resolveAudience(wsId, s.audience, ctx);
   if (!r.items.length) throw new SendError("no_recipients");
   const fresh = r.items.filter((i) => !i.contact_id);
   if (fresh.length) {
