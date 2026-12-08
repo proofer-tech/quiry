@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useRef, useState, useTransition } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { enterAction, isMulti } from "@/lib/compose-key";
 import { ATTACHMENT_LIMITS } from "@/lib/attachment-rules";
 import { consoleApi, uploadAttachment } from "./api";
 import { Popover } from "./Popover";
@@ -58,6 +59,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
   const c = detail.conversation;
   const [mode, setMode] = useState<"message" | "note">(perms.reply ? "message" : "note");
   const [text, setText] = useState("");
+  const [big, setBig] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [sending, startSend] = useTransition();
   const [acting, startAct] = useTransition();
@@ -134,6 +136,9 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
   };
   const sendTip = useSendTip(); const taRef = useRef<HTMLTextAreaElement>(null);
   const canSend = !uploading && (!!text.trim() || ready.length > 0);
+  const multi = isMulti(text, big);
+  // 입력칸은 내용 높이만큼 늘고, 최소-최대 높이는 CSS 가 정한다(여러 줄 320px, 크게 쓰기 min(420px, 50vh))
+  useLayoutEffect(() => { const el = taRef.current; if (!el) return; el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`; }, [text, big, mode]);
   const send = () => {
     const body = text.trim();
     if (!canSend) { sendTip.show(uploading ? t("console.compose.attachUploading") : t("common.sendEmpty"), taRef.current); return; }
@@ -310,21 +315,27 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
         {perms.reply || perms.note ? (
           <>
           {c.status === "closed" && <p className="q-closed-note">{mode === "note" ? t("console.compose.closedNoteNote") : t("console.compose.closedNoteReply")}</p>}
-          <div className={`q-compose${mode === "note" ? " note" : ""}`}
+          <div className={`q-compose${mode === "note" ? " note" : ""}${big ? " big" : ""}`}
             onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
             onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); addFiles([...e.dataTransfer.files]); } }}>
-            <div className="q-tabs" role="tablist" aria-label={t("console.compose.targetLabel")}>
-              {perms.reply && <button type="button" role="tab" className="q-tab" aria-selected={mode === "message"} onClick={() => setMode("message")}>{t("console.compose.replyTab")}</button>}
-              {perms.note && <button type="button" role="tab" className="q-tab" aria-selected={mode === "note"} onClick={() => setMode("note")}>{t("console.compose.internalNote")}</button>}
+            <div className="q-tabrow">
+              <div className="q-tabs" role="tablist" aria-label={t("console.compose.targetLabel")}>
+                {perms.reply && <button type="button" role="tab" className="q-tab" aria-selected={mode === "message"} onClick={() => setMode("message")}>{t("console.compose.replyTab")}</button>}
+                {perms.note && <button type="button" role="tab" className="q-tab" aria-selected={mode === "note"} onClick={() => setMode("note")}>{t("console.compose.internalNote")}</button>}
+              </div>
+              <button type="button" className="q-clip q-grow" aria-pressed={big} aria-label={t(big ? "console.compose.shrink" : "console.compose.grow")} title={t(big ? "console.compose.shrink" : "console.compose.grow")} onClick={() => { setBig(!big); taRef.current?.focus(); }}><Icon name={big ? "minimize" : "maximize"} /></button>
             </div>
             <label className="sr-only" htmlFor={`compose-${c.id}`}>{mode === "note" ? t("console.compose.internalNote") : t("console.compose.reply")}</label>
-            <textarea ref={taRef} id={`compose-${c.id}`} rows={2} value={text} maxLength={8000}
+            <textarea ref={taRef} id={`compose-${c.id}`} rows={2} className={multi ? "multi" : undefined} value={text} maxLength={8000}
               placeholder={mode === "note" ? t("console.compose.notePlaceholder") : t("console.compose.replyPlaceholder", { name: who })}
               onChange={(e) => { setText(e.target.value); tsend.input(e.target.value); }}
               onPaste={(e) => { const fs = [...e.clipboardData.files]; if (fs.length) { e.preventDefault(); addFiles(fs); } }}
               onKeyDown={(e) => {
                 if (e.nativeEvent.isComposing) return;
-                if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+                if (e.key === "Enter") {
+                  const ne = e.nativeEvent;
+                  if (enterAction({ key: e.key, shift: e.shiftKey, ctrl: e.ctrlKey, meta: e.metaKey, composing: ne.isComposing }, multi, matchMedia("(max-width: 767px)").matches) === "send") { e.preventDefault(); send(); }
+                }
                 else if (e.key === "Escape") e.currentTarget.blur();
                 else if (e.key === "Tab" && !e.shiftKey && perms.reply && perms.note) { e.preventDefault(); setMode(mode === "note" ? "message" : "note"); }
               }} />
@@ -342,6 +353,8 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
             <div className="q-compose-foot">
               {err
                 ? <span className="q-err" role="alert"><Icon name="alert" />{err}</span>
+                : multi
+                ? <span className="hint"><span className="q-mode">{t("console.compose.multiChip")}</span>{tjsx(t("console.compose.hintMulti"), { enter: <kbd className="q-kbd">Enter</kbd>, ctrl: <kbd className="q-kbd">Ctrl</kbd>, cmd: <kbd className="q-kbd">Cmd</kbd> })}</span>
                 : <span className="hint">{tjsx(t("console.compose.hint"), { enter: <kbd className="q-kbd">Enter</kbd>, shift: <kbd className="q-kbd">Shift</kbd> })}{perms.reply && perms.note && <> · {tjsx(t("console.compose.hintSwitch"), { tab: <kbd className="q-kbd">Tab</kbd> })}</>}</span>}
               <input ref={fileRef} type="file" multiple hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ""; }} />
               <button type="button" className="q-clip" aria-label={t("console.compose.attach")} title={t("console.compose.attach")} disabled={pend.length >= ATTACHMENT_LIMITS.maxPerMessage} onClick={() => fileRef.current?.click()}><Icon name="clip" /></button>

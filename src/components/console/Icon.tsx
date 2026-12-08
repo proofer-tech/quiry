@@ -55,6 +55,8 @@ const P: Record<string, React.ReactNode> = {
   checkForm: <path d="M20 6 9 17l-5-5" />,
   warning: <><path d="M12 9v4M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></>,
   columns: <><path d="M12 3v18M3 12h18" /><rect x="3" y="3" width="18" height="18" rx="2" /></>,
+  maximize: <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />,
+  minimize: <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />,
   alert: <><circle cx="12" cy="12" r="9" /><path d="M12 8v4M12 16h.01" /></>,
 };
 

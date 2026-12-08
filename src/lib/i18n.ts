@@ -683,6 +683,11 @@ export const ko: Record<string, string> = {
   "console.chat.resend": "다시 보내기",
   // src/components/console/ConversationView.tsx:184, src/components/console/Skeleton.tsx:61 | Appended after ' · ' when both reply and note are allowed; {tab} is <kbd>Tab</kbd>
   "console.compose.hintSwitch": "{tab} 답장/메모 바꾸기",
+  // src/components/console/ConversationView.tsx | multi-line mode hint; {enter}/{ctrl}/{cmd} are <kbd> elements
+  "console.compose.hintMulti": "{enter} 줄바꿈 · {ctrl}/{cmd}+{enter} 보내기",
+  "console.compose.multiChip": "여러 줄",
+  "console.compose.grow": "크게 쓰기",
+  "console.compose.shrink": "작게 쓰기",
   // src/components/console/ConversationView.tsx:142, src/components/console/ConversationView.tsx:169, src/components/console/ConversationView.tsx:171, src/components/console/Skeleton.tsx:57 | Compose tab, sr-only textarea label, aria-label of a note in the thread
   "console.compose.internalNote": "내부 메모",
   // src/components/console/ConversationView.tsx:188
@@ -4511,6 +4516,10 @@ export const en: Record<string, string> = {
   "console.chat.sendFailed": "Couldn't send",
   "console.chat.resend": "Send again",
   "console.compose.hintSwitch": "{tab} to switch between reply and note",
+  "console.compose.hintMulti": "{enter} for new line · {ctrl}/{cmd}+{enter} to send",
+  "console.compose.multiChip": "Multi-line",
+  "console.compose.grow": "Expand",
+  "console.compose.shrink": "Collapse",
   "console.compose.internalNote": "Internal note",
   "console.compose.noPermission": "You don't have permission to reply. Ask an admin for a permission group.",
   "console.compose.notePlaceholder": "Note visible only to your team",
