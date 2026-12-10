@@ -81,7 +81,11 @@ export function registerLinks(server: Srv) {
       const logo = await centerLogo(l.qr_logo, ws.theme?.logo?.light);
       const text = qrText(shortUrl(l.hash));
       const qr_url = `${shortUrl(l.hash)}/qr.${a.format === "svg" ? "svg" : "png"}`;
-      if (a.format === "svg") return { content: [{ type: "text" as const, text: qrSvg(text, logo) }, { type: "text" as const, text: `qr_url: ${qr_url}` }] };
+      if (a.format === "svg") {
+        const c: { type: "text"; text: string }[] = [{ type: "text", text: qrSvg(text, logo) }, { type: "text", text: `qr_url: ${qr_url}` }];
+        if (logo) c.push({ type: "text", text: T("mcp.get_link_qr.svgNote") });
+        return { content: c };
+      }
       const png = await qrPng(text, logo, a.size ?? 1024);
       return { content: [{ type: "image" as const, data: png.toString("base64"), mimeType: "image/png" }, { type: "text" as const, text: `${text}\nqr_url: ${qr_url}` }] };
     });

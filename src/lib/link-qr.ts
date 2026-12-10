@@ -8,7 +8,19 @@ import sharp from "sharp";
 
 const INK = "#0B1020"; // QR 은 인쇄물이라 테마와 상관없이 검정에 가까운 잉크 하나
 const QUIRY_SYMBOL = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14.6 97.2 269.4 269.4"><path d="M150,140 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V300 C150,340 192,340 192,310 C192,290 174,272 152,264 C174,258 192,244 202,222" fill="none" stroke="#344FE0" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-export const QUIRY_SYMBOL_DATA = `data:image/svg+xml;base64,${Buffer.from(QUIRY_SYMBOL).toString("base64")}`;
+
+// 로고 image 한 장: 흰 둥근 바탕(QR 가운데 hole+pad 칸 전체)을 구워 넣는다. image 가 빠져도 QR 모듈은 온전하다.
+// ponytail: 안쪽 여백 비율을 고정(10%). hole 은 버전마다 7~9 칸이라 실제 여백이 0.9~1.2 칸 사이로 조금 달라진다.
+const BAKE = 256, INSET = Math.round(BAKE * 0.1);
+async function bake(buf: Buffer, density?: number) {
+  const inner = BAKE - INSET * 2;
+  const logo = await sharp(buf, { density, limitInputPixels: 4096 * 4096 }).resize(inner, inner, { fit: "contain", background: { r: 255, g: 255, b: 255, alpha: 0 } }).png().toBuffer();
+  const bg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${BAKE}" height="${BAKE}"><rect width="${BAKE}" height="${BAKE}" rx="${Math.round(BAKE * 0.19)}" fill="#FFFFFF"/></svg>`);
+  const png = await sharp(bg).composite([{ input: logo, left: INSET, top: INSET }]).png().toBuffer();
+  return `data:image/png;base64,${png.toString("base64")}`;
+}
+let quiryLogo: Promise<string> | null = null;
+const quiryLogoData = () => (quiryLogo ??= bake(Buffer.from(QUIRY_SYMBOL), 600));
 
 export const qrText = (short: string) => `${short}?q=1`;
 
@@ -16,7 +28,7 @@ export const qrText = (short: string) => `${short}?q=1`;
 const logoCache = new Map<string, { at: number; v: string | null }>();
 export async function logoData(url: string | null | undefined): Promise<string | null> {
   if (!url) return null;
-  if (url.startsWith("data:image/")) return url;
+  if (url.startsWith("data:image/")) return url; // 이미 구운 image 로 간주
   const base = process.env.SUPABASE_URL;
   if (!base || !url.startsWith(base)) return null;
   const c = logoCache.get(url);
@@ -27,8 +39,7 @@ export async function logoData(url: string | null | undefined): Promise<string |
     if (r.ok) {
       const buf = Buffer.from(await r.arrayBuffer());
       if (buf.length < 900 * 1024) {
-        const png = await sharp(buf, { density: 300, limitInputPixels: 4096 * 4096 }).resize(256, 256, { fit: "contain", background: { r: 255, g: 255, b: 255, alpha: 0 } }).png().toBuffer();
-        v = `data:image/png;base64,${png.toString("base64")}`;
+        v = await bake(buf, 300);
       }
     }
   } catch { v = null; }
@@ -39,26 +50,23 @@ export async function logoData(url: string | null | undefined): Promise<string |
 // 가운데 그림: none 이면 null, 아니면 워크스페이스 로고(받을 수 없으면 quiry 로고)
 export async function centerLogo(mode: "workspace" | "none", wsLogo: string | null | undefined) {
   if (mode === "none") return null;
-  return (await logoData(wsLogo)) ?? QUIRY_SYMBOL_DATA;
+  return (await logoData(wsLogo)) ?? (await quiryLogoData());
 }
 
 export function qrSvg(text: string, logo: string | null, opts: { margin?: number } = {}) {
   const qr = QRCode.create(text, { errorCorrectionLevel: "H" });
   const n = qr.modules.size, m = opts.margin ?? 4, full = n + m * 2;
-  // 로고 자리: 가운데 모듈 칸의 약 22%, 홀수 칸으로 맞춘다
+  // 로고 자리: 가운데 모듈 칸의 약 22%, 홀수 칸. 모듈은 다 그리고 로고 image(흰 바탕 구움)만 위에 겹친다
   let hole = logo ? Math.round(n * 0.22) : 0;
   if (hole && hole % 2 === 0) hole += 1;
-  const lo = (n - hole) / 2, hi = lo + hole;
+  const lo = (n - hole) / 2;
   let d = "";
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-    if (!qr.modules.get(r, c)) continue;
-    if (hole && r >= lo - 0.5 && r < hi && c >= lo - 0.5 && c < hi) continue;
-    d += `M${c + m} ${r + m}h1v1h-1z`;
+    if (qr.modules.get(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
   }
   const pad = 0.6;
   const img = logo
-    ? `<rect x="${lo + m - pad / 2}" y="${lo + m - pad / 2}" width="${hole + pad}" height="${hole + pad}" rx="${hole * 0.2}" fill="#FFFFFF"/>`
-      + `<image x="${lo + m + pad}" y="${lo + m + pad}" width="${hole - pad * 2}" height="${hole - pad * 2}" href="${logo}" preserveAspectRatio="xMidYMid meet"/>`
+    ? `<image x="${lo + m - pad / 2}" y="${lo + m - pad / 2}" width="${hole + pad}" height="${hole + pad}" href="${logo}" preserveAspectRatio="xMidYMid meet"/>`
     : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${full} ${full}" shape-rendering="crispEdges"><rect width="${full}" height="${full}" fill="#FFFFFF"/><path d="${d}" fill="${INK}"/>${img}</svg>`;
 }

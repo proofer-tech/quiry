@@ -45,7 +45,8 @@ export const linkKo: Record<string, string> = {
   "mcp.list_link_clicks.title": "링크 클릭 조회",
   "mcp.list_link_clicks.description": "클릭 한 건이 한 줄: 시각, UTM, 광고 클릭 ID, 들어온 곳, 기기, 지역, QR 여부, 이어진 고객. IP 는 저장하지 않는다. 키: link.read",
   "mcp.get_link_qr.title": "링크 QR 받기",
-  "mcp.get_link_qr.description": "짧은 주소(?q=1)를 담은 QR 을 PNG(기본) 또는 SVG 로 받는다. 응답의 qr_url 은 로그인 없이 열리는 공개 그림 주소다. 슬라이드, 문서, 메일에 붙이려면 qr_url 이나 PNG 를 쓰고, 인쇄물 편집처럼 벡터가 필요하면 SVG 를 쓴다. SVG 의 image 요소(가운데 로고)는 지우지 않는다. 키: link.read",
+  "mcp.get_link_qr.svgNote": "SVG 가운데 로고는 image 요소입니다. 지워도 QR 은 읽히지만 로고가 빠집니다.",
+  "mcp.get_link_qr.description": "짧은 주소(?q=1)를 담은 QR 을 PNG(기본) 또는 SVG 로 받는다. 응답의 qr_url 은 로그인 없이 열리는 공개 그림 주소다. 슬라이드, 문서, 메일에 붙이려면 qr_url 이나 PNG 를 쓰고, 인쇄물 편집처럼 벡터가 필요하면 SVG 를 쓴다. 키: link.read",
 };
 export const linkEn: Record<string, string> = {
   "settings.permissions.link_read.label": "View links",
@@ -92,5 +93,6 @@ export const linkEn: Record<string, string> = {
   "mcp.list_link_clicks.title": "List link clicks",
   "mcp.list_link_clicks.description": "One row per click: time, UTM, ad click IDs, referrer, device, region, QR scan, connected customer. IPs are not stored. Key: link.read",
   "mcp.get_link_qr.title": "Get link QR",
-  "mcp.get_link_qr.description": "QR code holding the short URL (?q=1) as PNG (default) or SVG. The qr_url in the response is a public image URL that opens without login. To paste into slides, docs or email, use qr_url or the PNG; use the SVG when you need vectors, such as editing for print. Do not delete the image element (center logo) in the SVG. Key: link.read",
+  "mcp.get_link_qr.svgNote": "The center logo in the SVG is an image element. Removing it leaves a scannable QR without the logo.",
+  "mcp.get_link_qr.description": "QR code holding the short URL (?q=1) as PNG (default) or SVG. The qr_url in the response is a public image URL that opens without login. To paste into slides, docs or email, use qr_url or the PNG; use the SVG when you need vectors, such as editing for print. Key: link.read",
 };
