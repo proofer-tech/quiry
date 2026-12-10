@@ -12,7 +12,7 @@ const READ = ["link.read", "link.manage"];
 const PAIRS = z.array(z.tuple([z.string(), z.string()])).max(30);
 const actor = (t: Tok): LinkActor => ({ type: "token", id: t.tokenId, via: "mcp" });
 const out = (l: { id: string; hash: string; name: string; target_url: string; params: [string, string][]; qr_logo: string; status: string; skip_screen: boolean; form_id: string | null; site_name: string | null; created_at: string; updated_at: string }) => ({
-  id: l.id, short_url: shortUrl(l.hash), name: l.name, target_url: l.target_url, params: l.params, qr_logo: l.qr_logo, status: l.status, skip_screen: l.skip_screen,
+  id: l.id, short_url: shortUrl(l.hash), qr_url: `${shortUrl(l.hash)}/qr.png`, name: l.name, target_url: l.target_url, params: l.params, qr_logo: l.qr_logo, status: l.status, skip_screen: l.skip_screen,
   from_form: l.form_id, site_name: l.site_name, created_at: l.created_at, updated_at: l.updated_at,
 });
 // 이동 화면 끄기는 콘솔처럼 Partner 만 된다. 기계가 읽을 코드와 사람 문구를 같이 돌려준다
@@ -80,8 +80,9 @@ export function registerLinks(server: Srv) {
       const ws = must(await db().from("workspaces").select("theme").eq("id", t.workspaceId).single()) as { theme: { logo?: { light?: string | null } } | null };
       const logo = await centerLogo(l.qr_logo, ws.theme?.logo?.light);
       const text = qrText(shortUrl(l.hash));
-      if (a.format === "svg") return { content: [{ type: "text" as const, text: qrSvg(text, logo) }] };
+      const qr_url = `${shortUrl(l.hash)}/qr.${a.format === "svg" ? "svg" : "png"}`;
+      if (a.format === "svg") return { content: [{ type: "text" as const, text: qrSvg(text, logo) }, { type: "text" as const, text: `qr_url: ${qr_url}` }] };
       const png = await qrPng(text, logo, a.size ?? 1024);
-      return { content: [{ type: "image" as const, data: png.toString("base64"), mimeType: "image/png" }, { type: "text" as const, text }] };
+      return { content: [{ type: "image" as const, data: png.toString("base64"), mimeType: "image/png" }, { type: "text" as const, text: `${text}\nqr_url: ${qr_url}` }] };
     });
 }

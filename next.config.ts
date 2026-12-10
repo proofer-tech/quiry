@@ -56,6 +56,7 @@ const config: NextConfig = {
     const link = [
       { source: "/", destination: "/link" },
       { source: "/en", destination: "/link/en" },
+      { source: "/:hash([A-Za-z0-9]{6,12})/:file(qr\\.png|qr\\.svg)", destination: "/link/qr/:hash/:file" },
       { source: `/:ws(${lskip})/links`, destination: "/link/:ws/links" },
       { source: `/:ws(${lskip})/links/:id`, destination: "/link/:ws/links/:id" },
     ].map((r) => ({ ...r, has: linkHas }));
