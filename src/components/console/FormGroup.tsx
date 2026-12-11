@@ -40,7 +40,7 @@ export default function FormGroup({ ws, locale, formId, title, count, unread, wh
           <span className="q-fg-body">
             <span className="q-fg-top">
               <span className="who">{title}</span>
-              <a className="q-src-form q-fg-link" href={base} aria-label={t(locale, "console.inbox.groupOpenForm", { title })} title={t(locale, "console.inbox.groupFormOpen")}>{formIcon}{t(locale, "console.inbox.formBadge")}<Icon name="arrowUpRight" /></a>
+              <a className="q-src-form q-fg-link" href={`${base}/responses`} aria-label={t(locale, "console.inbox.groupOpenForm", { title })} title={t(locale, "console.inbox.groupFormOpen")}>{formIcon}{t(locale, "console.inbox.formBadge")}<Icon name="arrowUpRight" /></a>
               <span className="when">{when}</span>
             </span>
             <span className="q-fg-mid">

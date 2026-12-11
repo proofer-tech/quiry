@@ -1342,7 +1342,7 @@ export const ko: Record<string, string> = {
   // src/app/console/[ws]/inbox/page.tsx:96, src/components/console/Skeleton.tsx:99 | aria-label of the status tabs
   "console.inbox.statusLabel": "상태",
   // src/app/console/[ws]/layout.tsx:32, src/app/console/[ws]/inbox/page.tsx:73, src/components/console/Skeleton.tsx:94 | Rail item label/tooltip and inbox heading
-  "console.inbox.groupOpenForm": "설문 {title} 열기",
+  "console.inbox.groupOpenForm": "설문 {title} 응답 목록 보기",
   "console.inbox.groupLabel": "설문 응답 묶음, {title}, {count}개",
   "console.inbox.groupSummary": "새 응답 {count}개, 아직 아무도 답하지 않았어요",
   "console.inbox.groupUnread": "안 읽음 {count}",
@@ -1352,7 +1352,7 @@ export const ko: Record<string, string> = {
   "console.inbox.groupMore": "{count}개 더",
   "console.inbox.groupTable": "응답 표로 보기",
   "console.inbox.groupCloseAll": "모두 종료",
-  "console.inbox.groupFormOpen": "설문 열기",
+  "console.inbox.groupFormOpen": "설문 응답 목록 보기",
   "console.inbox.title": "받은 문의",
   // src/app/console/[ws]/inbox/page.tsx:125 | aria-label of the unread dot
   "console.inbox.unreadCount": "안 읽음 {count}",
@@ -5070,7 +5070,7 @@ export const en: Record<string, string> = {
   "console.inboxFilter.empty": "Nothing matches these filters",
   "console.inbox.selectConversation": "Select a conversation",
   "console.inbox.statusLabel": "Status",
-  "console.inbox.groupOpenForm": "Open form {title}",
+  "console.inbox.groupOpenForm": "View responses of form {title}",
   "console.inbox.groupLabel": "Form response group, {title}, {count}",
   "console.inbox.groupSummary": "{count} new responses, nobody has been answered yet",
   "console.inbox.groupUnread": "{count} unread",
@@ -5080,7 +5080,7 @@ export const en: Record<string, string> = {
   "console.inbox.groupMore": "{count} more",
   "console.inbox.groupTable": "View response table",
   "console.inbox.groupCloseAll": "Close all",
-  "console.inbox.groupFormOpen": "Open form",
+  "console.inbox.groupFormOpen": "View form responses",
   "console.inbox.title": "Inbox",
   "console.inbox.unreadCount": "{count} unread",
   "console.inbox.unreadCount#one": "{count} unread",
