@@ -154,9 +154,27 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
 .from{display:inline-flex;align-items:center;gap:4px;width:fit-content}
 .from svg{width:13px;height:13px}
 
+.nopts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.nopt{position:relative;display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);background:#fff;cursor:pointer}
+.nopt:hover{box-shadow:inset 0 0 0 1px var(--inp)}
+.nopt:has(input:checked){box-shadow:inset 0 0 0 2px var(--p);background:var(--ps)}
+.nopt:has(input:focus-visible){outline:2px solid var(--p);outline-offset:2px}
+.nopt .nt{display:flex;align-items:center;gap:8px;font-size:14px}
+.nopt .nt input{width:18px;height:18px;margin:0;accent-color:var(--p)}
+.nopt small{font-size:12.5px;color:var(--sub);margin-top:-6px;padding-left:26px}
+.hpv{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);min-width:0}
+.hpv .ic{display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--sub);font-size:11px;line-height:1;overflow:hidden}
+.hpv .ic.ws{background:#344FE0;box-shadow:none;color:#fff;font-weight:700}
+.hpv .ic img{display:block;width:100%;height:100%;object-fit:cover}
+.hpv b{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.own{display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:10px;background:var(--soft)}
+.upl{display:flex;align-items:center;gap:12px}
+.upl .big{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--sub);font-size:18px;overflow:hidden}
+.upl .big img{display:block;width:100%;height:100%;object-fit:cover}
+.cnt{font-size:12px;color:var(--sub)}
 </style>
 </helmet>
-<div class="qf" style="width:1440px;height:1240px">
+<div class="qf" style="width:1440px;height:1520px">
   <nav class="rail" aria-label="quiry 폼 메뉴">
     <a class="rlogo" href="FormList.dc.html" aria-label="프루퍼 워크스페이스, 설문 목록" title="프루퍼 워크스페이스"><span aria-hidden="true">프</span></a>
     <a class="ri" href="FormList.dc.html" aria-current="page" aria-label="설문"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></a>
@@ -181,6 +199,16 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
       <main class="content">
         <div class="wrap">
           <section class="sec first">
+            <h2>위쪽 표시</h2>
+            <p class="desc">방문자가 보는 설문 맨 위에 어떤 이름과 아이콘을 띄울지 골라요. 브라우저 탭 제목도 '설문 제목 - 이 이름'으로 따라가요.</p>
+            <div class="nopts" role="radiogroup" aria-label="위쪽 표시">
+              <label class="nopt"><span class="nt"><input type="radio" name="hdr" value="workspace">워크스페이스</span><small>워크스페이스 이름과 로고</small><span class="hpv" aria-hidden="true"><span class="ic ws">프</span><b>프루퍼 주식회사</b></span></label>
+              <label class="nopt"><span class="nt"><input type="radio" name="hdr" value="site" checked>사이트</span><small>사이트 이름과 파비콘</small><span class="hpv" aria-hidden="true"><span class="ic">p</span><b>프루퍼</b></span></label>
+              <label class="nopt"><span class="nt"><input type="radio" name="hdr" value="form">이 설문만 따로</span><small>이름과 아이콘을 직접 넣어요</small><span class="hpv" aria-hidden="true"><span class="ic">?</span><b style="color:var(--sub);font-weight:400">이름을 넣어 주세요</b></span></label>
+            </div>
+            <p class="muted">새 설문은 사이트로 시작해요. 사이트 이름과 파비콘은 <a class="link q" href="SiteBasic.dc.html">quiry.me 프루퍼 사이트 기본 정보</a>에서 바꿔요.</p>
+          </section>
+          <section class="sec">
             <h2>제출 뒤</h2>
             <label class="frow tp"><span class="lbl">완료 문구</span><textarea class="ta" style="min-height:72px">문의가 접수됐어요. 확인하고 답장 드릴게요.</textarea></label>
             <label class="frow"><span class="lbl">팝업 닫기</span><select class="input sm" style="width:200px"><option>3초 뒤 닫기</option><option>닫지 않기</option><option>5초 뒤 닫기</option></select></label>
@@ -219,7 +247,7 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1520}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
