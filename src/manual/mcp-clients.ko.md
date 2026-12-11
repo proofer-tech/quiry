@@ -44,6 +44,8 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 설문으로 시작한 문의는 `list_conversations`의 `started_via`와 `form_id` 필터로 거를 수 있어요. 기록(`list_events`)과 웹훅 이벤트에는 `conversation.created`에 `started_via`, `form_id`, `response_id`가 붙고, 설문 이벤트로 `form.created`, `form.updated`, `form.status_changed`, `form.deleted`, `form.locked`, `form.unlocked`가 있어요. 웹훅에서는 **설문 변경**을 켜야 설문 이벤트를 받아요.
 
+`list_conversations`에 `grouped=true`를 주면 결과에 `form_groups`가 더해져요. 콘솔 목록과 같은 규칙으로 묶은 값이고, 설문으로 시작해 아직 답장도 추가 메시지도 없는 진행 중 문의를 같은 설문끼리 2개부터 묶어요. 각 묶음에는 `form_id`, `form_title`, `count`, `unread`, `latest_at`, `conversation_ids`가 들어 있어요. `q`로 검색하면 `form_groups`는 비어 있어요. 묶음의 문의를 한꺼번에 종료할 때는 `conversation_ids`를 `set_status`에 넘겨요(한 번에 100개까지).
+
 파일을 보낼 때는 `upload_attachment`로 먼저 올리고, 받은 경로를 `reply`나 `add_note`에 붙여요. 한 메시지에 5개, 파일 하나에 10MB까지예요.
 
 `reply`에는 `ai`를 꼭 넣어요. AI가 쓴 글이면 `true`, 사람이 쓴 글을 대신 보내면 `false`예요. `true`면 고객에게 **AI 답변** 표시가 붙고, 이름 자리에는 토큰 이름이 들어가요.

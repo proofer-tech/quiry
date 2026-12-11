@@ -10,6 +10,16 @@ This is the first screen you see in the console. The conversation list is on the
 - **Unread**: only conversations with a customer message you have not read.
 - **Sites**: with several sites, show conversations from one site only.
 
+## Form response groups
+
+When responses to the same form arrive in a burst, the list shows them as one row. Conversations are grouped when they started from a form, are open, have no member reply yet, and the customer has sent nothing after submitting the form, and there are 2 or more of them for the same form. A single one looks like a normal conversation.
+
+The group sits where the most recent response arrived. It shows the response count and the unread count, and **Expand** lists the conversations one by one. In the expanded list, **View response table** opens the responses screen, and **Close all** closes every grouped conversation.
+
+When a member replies or the customer sends more, that conversation leaves the group and goes to its place in time order. Conversations are not grouped while you **search**. The **Assigned to me**, **Unread**, and **Sites** filters apply before grouping. The numbers on the tabs and the side panel count conversations, not groups.
+
+Groups and conversation rows carry a **Form** badge. The badge on a group opens that form, and the badge on a conversation row opens that customer's response detail.
+
 ## Reply
 
 Select a conversation and type in the box at the bottom. `Enter` sends, and `Shift`+`Enter` starts a new line.
