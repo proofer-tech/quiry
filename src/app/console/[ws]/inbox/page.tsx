@@ -14,6 +14,7 @@ import { fmtShort, initial } from "@/components/console/fmt";
 import ContactLink from "@/components/console/ContactLink";
 import Avatar from "@/components/console/Avatar";
 import PartnerDialog from "@/components/console/PartnerDialog";
+import FormBadge from "@/components/console/FormBadge";
 import Icon from "@/components/console/Icon";
 import SiteIcon from "@/components/console/SiteIcon";
 import LegalNotice from "@/components/console/LegalNotice";
@@ -235,7 +236,7 @@ async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; 
             <span className="q-item-body">
               <span className="q-item-top">
                 <span className="who"><ContactLink ws={ctx.workspace.slug} id={r.contact_id} locale={L}>{r.contact_label}</ContactLink></span>
-                {r.form_id && <span className="q-src-form"><Icon name="form" />{t(L, "console.inbox.formBadge")}</span>}
+                {r.form_id && <FormBadge ws={ctx.workspace.slug} formId={r.form_id} responseId={r.form_response_id} label={t(L, "console.inbox.formBadge")} />}
                 {r.widget_key && <span className="src">{r.widget_key}</span>}
                 <span className="when">{fmtShort(r.last_message_at, L)}</span>
               </span>

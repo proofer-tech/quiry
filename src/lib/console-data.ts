@@ -20,7 +20,7 @@ export type Status = "open" | "snoozed" | "closed";
 export type ConvRow = {
   id: string; status: Status; contact_id: string; widget_id: string | null; assignee_account_id: string | null;
   last_message_at: string; last_message_preview: string | null; last_message_sender: string | null;
-  operator_unread_count: number; snoozed_until: string | null; source: string; form_id: string | null; // 설문으로 시작한 대화면 그 설문 id
+  operator_unread_count: number; snoozed_until: string | null; source: string; form_id: string | null; form_response_id?: string | null; // 설문으로 시작한 대화면 그 설문 id와 응답 id
   contact_label: string; widget_key: string | null; contact_avatar: { avatar_animal: string | null; avatar_color: string | null };
   locked: boolean; // Free 한도를 넘어 받아 둔 고객: 이름, 연락처, 내용을 내려주지 않는다
 };
@@ -165,6 +165,13 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   let out: ConvRow[] = rows.map(({ contacts, widgets, ...r }) => contacts?.locked_at
     ? { ...r, last_message_preview: null, last_message_sender: null, contact_label: "", contact_avatar: { avatar_animal: null, avatar_color: null }, widget_key: widgets?.key ?? null, locked: true }
     : { ...r, contact_label: labelOf(contacts?.name ?? null, ids.get(r.contact_id), ctx.locale), contact_avatar: { avatar_animal: contacts?.avatar_animal ?? null, avatar_color: contacts?.avatar_color ?? null }, widget_key: widgets?.key ?? null, locked: false });
+  // 설문 뱃지가 응답 상세로 가도록 응답 id 를 붙인다(대화당 마지막 제출 1건)
+  const fids = out.filter((r) => r.form_id && !r.locked).map((r) => r.id);
+  if (fids.length) {
+    const resp = must(await db().from("form_responses").select("id,conversation_id").in("conversation_id", fids).eq("draft", false).order("created_at")) as { id: string; conversation_id: string }[];
+    const byC = new Map(resp.map((x) => [x.conversation_id, x.id]));
+    out = out.map((r) => (byC.has(r.id) ? { ...r, form_response_id: byC.get(r.id) } : r));
+  }
   const text = adv ? adv.q : o.q;
   const where = adv ? adv.in : ["m", "c"];
   const needle = text?.toLowerCase();
