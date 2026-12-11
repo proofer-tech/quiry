@@ -1488,3 +1488,44 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-cd-nrow .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--q-fs-help); overflow-wrap: anywhere; }
 .q-cd-nrow .tx b { font-weight: 400; color: var(--q-ink); }
 .q-cd-nrow .tx small { font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+
+/* 설문 응답 묶음(ConsoleInboxFormGroup, ConsoleInboxFormGroupOpen). 묶인 상태는 뒤 카드 두 장이 4px, 8px 만 보이고 그림자가 없다 */
+.q-fg { position: relative; isolation: isolate; margin: 0 0 12px; }
+.q-fg::before, .q-fg::after { content: ""; position: absolute; left: 6px; right: 6px; height: 100%; border-radius: 12px; background: var(--q-surface); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line); z-index: -1; }
+.q-fg::before { bottom: -4px; }
+.q-fg::after { left: 12px; right: 12px; bottom: -8px; z-index: -2; }
+.q-fg.open::before, .q-fg.open::after { display: none; }
+.q-fg-card { position: relative; z-index: 1; display: flex; flex-direction: column; border-radius: 12px; background: var(--q-surface); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line); }
+.q-fg-head { position: relative; display: flex; gap: 12px; padding: 12px; border-radius: 12px; }
+.q-fg-head:has(.q-fg-tgl:hover) { background: var(--q-surface-soft); }
+.q-fg-link .go { width: 10px; height: 10px; opacity: .7; }
+.q-fg-ic { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 10px; background: #E8F6F7; color: #0E7581; }
+.q-fg-ic svg { width: 18px; height: 18px; }
+.q-fg-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.q-fg-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.q-fg-top .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-fg-top .when { margin-left: auto; flex: none; font-size: var(--q-fs-meta); color: var(--q-primary); font-variant-numeric: tabular-nums; }
+.q-fg-mid { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.q-fg-mid .t { flex: 1; min-width: 0; font-size: var(--q-fs-help); color: var(--q-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-fg-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--q-primary); color: var(--q-on-primary); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.q-fg-meta { display: flex; align-items: center; gap: 6px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.q-fg-meta svg { width: 14px; height: 14px; }
+.q-fg-sub { display: flex; flex-direction: column; gap: 2px; padding: 0 8px 4px; border-top: var(--q-line-w) solid var(--q-line); }
+.q-fg-sub .q-item { padding: 10px 8px; }
+.q-fg-sub .q-av { width: 28px; height: 28px; }
+.q-fg-sub .q-item-top .who { font-size: 13.5px; }
+.q-fg-sub .q-item-pv > span:first-child { -webkit-line-clamp: 1; }
+.q-fg-more { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px 10px; border-top: var(--q-line-w) solid var(--q-line); font-size: 12.5px; color: var(--q-ink-sub); }
+.q-fg-more .acts { display: flex; gap: 6px; }
+.q-fg-more a, .q-fg-more .q-fg-btn { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px; border: var(--q-line-w) solid var(--q-line); border-radius: 8px; background: var(--q-surface); color: var(--q-ink); font: inherit; font-size: 12.5px; cursor: pointer; text-decoration: none; }
+.q-fg-more a:hover, .q-fg-more .q-fg-btn:hover { background: var(--q-surface-soft); }
+.q-fg-more .q-fg-btn:disabled { opacity: .5; cursor: not-allowed; }
+.q-fg-more a.form { color: #0B5860; }
+.q-fg-more svg { width: 12px; height: 12px; }
+.q-fg-more button.q-fg-nmore { padding: 0; border: 0; background: none; color: var(--q-ink-sub); font: inherit; cursor: pointer; text-decoration: underline; }
+.q-fg-tgl { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; flex: none; padding: 0; border: 0; background: none; color: var(--q-ink-sub); font: inherit; font-size: 12px; cursor: pointer; }
+.q-fg-tgl::before { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.q-fg-tgl:focus-visible { outline: none; }
+.q-fg-tgl:focus-visible::before { outline: 2px solid var(--q-primary); outline-offset: -2px; }
+.q-fg-tgl svg { width: 16px; height: 16px; }
+.q-fg-link { position: relative; z-index: 1; }

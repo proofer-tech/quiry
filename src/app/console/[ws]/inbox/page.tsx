@@ -16,6 +16,9 @@ import Avatar from "@/components/console/Avatar";
 import PartnerDialog from "@/components/console/PartnerDialog";
 import FormBadge from "@/components/console/FormBadge";
 import Icon from "@/components/console/Icon";
+import type { AvatarStackItem } from "@/components/AvatarStack";
+import FormGroup from "@/components/console/FormGroup";
+import { groupFormConversations } from "@/lib/form-group";
 import SiteIcon from "@/components/console/SiteIcon";
 import LegalNotice from "@/components/console/LegalNotice";
 import TypingPreview from "@/components/console/TypingPreview";
@@ -212,11 +215,9 @@ async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; 
   const widgetName = (id: string) => widgets.find((x) => x.id === id)?.name ?? "";
   // 검색어와 상세 조건만 지운 주소(보기, 상태 탭, 사이트는 유지)
   const clearHref = `/console/${ctx.workspace.slug}/inbox?${new URLSearchParams({ f: filter, s: status, ...(sp.w ? { w: sp.w } : {}) }).toString()}`;
-  return (
-    <div className="q-list-body">
-      {rows.length === 0 && <ListEmpty ctx={ctx} site={sp.w ?? null} filter={filter} filterLabel={filter === "all" && sp.w ? widgetName(sp.w) : t(L, FILTERS.find(([k]) => k === filter)![1])} status={status} statusLabel={t(L, STATUSES.find(([k]) => k === status)![1])}
-        q={sp.q ?? ""} hasAdv={advancedCount(JSON.parse(adv)) > 0} href={href} clearHref={clearHref} />}
-      {rows.map((r) => {
+  // 설문 응답 묶음: 검색 중에는 묶지 않는다. 필터는 이미 rows 에 적용돼 있다
+  const items = await groupFormConversations(ctx.workspace.id, rows, !!(JSON.parse(adv) as InboxQuery).q);
+  const renderRow = (r: (typeof rows)[number]) => {
         if (r.locked) return (
           <Link key={r.id} href={href({ lock: "1" })} className="q-item locked" aria-label={t(L, "limit.lockedConvLabel")}>
             <span className="q-av lock" aria-hidden="true"><Icon name="lock" /></span>
@@ -247,6 +248,22 @@ async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; 
               <span className="q-item-meta">{r.source === "channeltalk" ? t(L, "console.inbox.metaMigrated", { assignee }) : assignee}</span>
             </span>
           </div>
+        );
+  };
+  return (
+    <div className="q-list-body">
+      {rows.length === 0 && <ListEmpty ctx={ctx} site={sp.w ?? null} filter={filter} filterLabel={filter === "all" && sp.w ? widgetName(sp.w) : t(L, FILTERS.find(([k]) => k === filter)![1])} status={status} statusLabel={t(L, STATUSES.find(([k]) => k === status)![1])}
+        q={sp.q ?? ""} hasAdv={advancedCount(JSON.parse(adv)) > 0} href={href} clearHref={clearHref} />}
+      {items.map((it) => {
+        if (it.kind === "row") return renderRow(it.row);
+        const byId = new Map(rows.map((r) => [r.id, r]));
+        const names = it.assignee_account_ids.map((id) => nameOf(id) ?? t(L, "console.common.assignee"));
+        const stack = it.customers.filter((c) => c.avatar_animal).map((c) => ({ animal: c.avatar_animal!, color: (c.avatar_color ?? "sky") as AvatarStackItem["color"] }));
+        return (
+          <FormGroup key={`g:${it.form_id}`} ws={ctx.workspace.slug} locale={L} formId={it.form_id} title={it.form_title} count={it.count} unread={it.unread} when={fmtShort(it.latest_at, L)}
+            assignee={names.length ? names.join(", ") : t(L, "console.common.unassigned")} avatars={stack.slice(0, 4)} avatarMore={Math.max(0, stack.length - 4)} ids={it.conversation_ids} canClose={ctx.can("conversation.status")}>
+            {it.conversation_ids.slice(0, 100).flatMap((id) => { const r = byId.get(id); return r ? [renderRow(r)] : []; })}
+          </FormGroup>
         );
       })}
     </div>
