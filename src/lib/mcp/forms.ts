@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db, must } from "../db";
 import { accountSiteIds, Forbidden } from "../site-scope";
 import { formOp } from "../form-ops";
+import { t as tr } from "../i18n";
 import { denied, err, json, mcpCtx, notFound, requireAnyKey, requireKey, T, tokOf, type Srv, type Tok } from "./guard";
 
 // 설문 도구. 한도(form_limit), 잠김(form_closed:locked), 검증은 콘솔과 같은 formOp(form-ops.ts)를 부른다.
@@ -18,7 +19,7 @@ const SETTINGS = z.object({
   one_per_person: z.boolean().optional(), allow_draft: z.boolean().optional(), notify_mode: z.enum(["site", "custom"]).optional(),
   notify_config: z.object({ enabled: z.boolean().optional(), customer_email: z.boolean().optional(), customer_sms: z.boolean().optional() }).optional(),
 });
-const COLS = "id,widget_id,title,status,submit_by,done_message,popup_close_seconds,verify_contact,one_per_person,allow_draft,notify_mode,notify_config,created_at,archived_at";
+const COLS = "id,widget_id,title,status,submit_by,done_message,popup_close_seconds,verify_contact,one_per_person,allow_draft,notify_mode,notify_config,header_source,header_name,header_icon,created_at,archived_at";
 type FormRow = { id: string; widget_id: string; status: string; [k: string]: unknown };
 
 // 읽기 범위: 키가 있는 사이트의 설문만. 밖이면 없는 설문과 같다
@@ -36,7 +37,11 @@ async function run(t: Tok, key: string, op: string, body: Record<string, unknown
   try { r = await formOp(await mcpCtx(t), op, { ...body, _meta: { via: "mcp", token_id: t.tokenId } }); } catch (e) { if (e instanceof Forbidden) return denied(e.key); throw e; }
   if (!r) return err("unsupported");
   if (r.status === 404) return notFound();
-  if (r.status !== 200) return err(JSON.stringify(r.body));
+  if (r.status !== 200) { // 위쪽 표시 오류는 코드와 콘솔과 같은 i18n 문구를 함께 낸다
+    const code = (r.body as { error?: string }).error;
+    if (op === "form-header" && code) return err(`${code}: ${tr((await mcpCtx(t)).locale, `form.header.error.${code}` as never)}`);
+    return err(JSON.stringify(r.body));
+  }
   return { ok: r.body as Record<string, unknown> };
 }
 
@@ -52,7 +57,7 @@ export function registerForms(server: Srv) {
     const ids = await accountSiteIds(await mcpCtx(t), READ.filter((k) => t.keys.has(k)));
     const sites = a.site_id ? ids.filter((i) => i === a.site_id) : ids;
     if (!sites.length) return json([]);
-    return json(must(await db().from("forms").select("id,widget_id,title,status,submit_by,created_at,archived_at").eq("workspace_id", t.workspaceId).in("widget_id", sites).order("created_at")));
+    return json(must(await db().from("forms").select("id,widget_id,title,status,submit_by,header_source,header_name,header_icon,created_at,archived_at").eq("workspace_id", t.workspaceId).in("widget_id", sites).order("created_at")));
   });
 
   reg("get_form", { form_id: z.string().uuid() }, async (a: { form_id: string }, ctx: unknown) => {
@@ -72,8 +77,9 @@ export function registerForms(server: Srv) {
 
   reg("update_form", {
     form_id: z.string().uuid(), title: z.string().optional(), questions: z.array(Q).optional(), add_questions: z.array(Q).optional(),
-    settings: SETTINGS.optional(), submit_by: z.enum(["anyone", "verified", "members", "private"]).optional(),
-  }, async (a: { form_id: string; title?: string; questions?: z.infer<typeof Q>[]; add_questions?: z.infer<typeof Q>[]; settings?: z.infer<typeof SETTINGS>; submit_by?: string }, ctx: unknown) => {
+    settings: SETTINGS.optional(), header_source: z.enum(["workspace", "site", "form"]).optional(), header_name: z.string().max(200).nullable().optional(),
+    header_icon: z.object({ content_type: z.string().max(40), data_base64: z.string().max(1_500_000) }).nullable().optional(), submit_by: z.enum(["anyone", "verified", "members", "private"]).optional(),
+  }, async (a: { form_id: string; title?: string; questions?: z.infer<typeof Q>[]; add_questions?: z.infer<typeof Q>[]; settings?: z.infer<typeof SETTINGS>; header_source?: string; header_name?: string | null; header_icon?: { content_type: string; data_base64: string } | null; submit_by?: string }, ctx: unknown) => {
     const t = tokOf(ctx);
     const no = requireKey(t, "form.manage");
     if (no) return no;
@@ -86,6 +92,16 @@ export function registerForms(server: Srv) {
       steps.push(["form-save", { ...body, title: a.title ?? f.title, questions: [...cur, ...(a.add_questions ?? [])] }]);
     }
     if (a.settings) steps.push(["form-settings", { ...body, ...(({ ...f, ...a.settings, notify_config: { ...(f.notify_config as object), ...a.settings.notify_config } })) }]);
+    if (a.header_source !== undefined || a.header_name !== undefined || a.header_icon !== undefined) { // header_icon 은 null 이면 지우고, {content_type, data_base64} 면 올린다
+      const h: Record<string, unknown> = { ...body };
+      if (a.header_source !== undefined) h.header_source = a.header_source;
+      if (a.header_name !== undefined) h.header_name = a.header_name;
+      if (a.header_icon !== undefined) {
+        const buf = a.header_icon ? Buffer.from(a.header_icon.data_base64, "base64") : null;
+        h.header_icon = a.header_icon && buf ? { type: a.header_icon.content_type, size: buf.length, bytes: async () => buf } : null;
+      }
+      steps.push(["form-header", h]);
+    }
     if (a.submit_by) steps.push(["form-access", { ...body, submit_by: a.submit_by }]);
     if (!steps.length) return err("nothing_to_update");
     let last: Record<string, unknown> = {};

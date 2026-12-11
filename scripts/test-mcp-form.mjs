@@ -11,7 +11,7 @@ const grants = {
   u2: { "form.read": [S1] },
   u3: { "form.manage": [S2] },
 };
-const mk = (id, ws, site, status, title = "설문") => ({ id, workspace_id: ws, widget_id: site, title, status, submit_by: "anyone", done_message: "ok", popup_close_seconds: null, verify_contact: false, one_per_person: false, allow_draft: false, notify_mode: "site", notify_config: { enabled: true }, created_at: "2026-12-01", archived_at: null });
+const mk = (id, ws, site, status, title = "설문") => ({ id, workspace_id: ws, widget_id: site, title, status, submit_by: "anyone", done_message: "ok", popup_close_seconds: null, verify_contact: false, one_per_person: false, allow_draft: false, notify_mode: "site", notify_config: { enabled: true }, header_source: "site", header_name: null, header_icon: null, created_at: "2026-12-01", archived_at: null });
 const db = { forms: [mk(F1, "wA", S1, "closed"), mk(F2, "wA", S2, "open"), mk(FL, "wA", S1, "locked"), mk(FB, "wB", S1, "open")] };
 const questions = [{ form_id: F1, key: "a", kind: "short_text", label: "A", required: false, hidden: false, placeholder: "", help_text: "", options: [], position: 0 }];
 const events = [], saves = [];
@@ -23,6 +23,7 @@ const srv = createServer((req, res) => {
   req.on("data", (c) => (raw += c));
   req.on("end", () => {
     const u = new URL(req.url, "http://x");
+    if (u.pathname.includes("/storage/")) { res.setHeader("content-type", "application/json"); return res.end(JSON.stringify({ Key: "ok" })); } // 아이콘 올리기
     const body = raw ? JSON.parse(raw) : {};
     const last = u.pathname.split("/").pop();
     const single = (req.headers.accept ?? "").includes("object");
@@ -103,10 +104,10 @@ assert.match((await call("u1", "set_form_status", { form_id: FL, status: "open" 
 limit = true;
 assert.match((await call("u1", "create_form", { site_id: S1 })).content[0].text, /form_limit|limit/, "Free 한도");
 
-// 감사 기록: 생성, 수정, 상태 변경(3번), 삭제
+// 감사 기록: 생성, 수정, 상태 변경(3번 + 공유 창 접근 변경이 공개 상태를 바꾼 1번), 삭제
 const types = events.map((e) => e.p_type);
 for (const t of ["form.created", "form.updated", "form.status_changed", "form.deleted"]) assert.ok(types.includes(t), t);
-assert.equal(types.filter((t) => t === "form.status_changed").length, 3);
+assert.equal(types.filter((t) => t === "form.status_changed").length, 4);
 for (const t of ["form.created", "form.deleted"]) assert.equal(types.filter((x) => x === t).length, 1, t + " 한 번");
 assert.equal(types.filter((t) => t === "form.updated").length, 3, "수정 op 마다 한 번(질문 저장, 설정, 접근)");
 assert.ok(events.every((e) => e.p_payload.via === "mcp"));
@@ -130,5 +131,27 @@ for (const bad of [{ key: "a", kind: "short_text", label: "A", max_length: 501 }
   assert.equal(r.isError, true, "잘못된 값은 오류: " + JSON.stringify(bad));
 }
 assert.equal(saves.length, before, "잘못된 값은 저장하지 않는다");
+
+// 위쪽 표시: workspace -> form(이름, 아이콘) -> site 순서로 바꾸고 get_form 으로 읽는다
+{
+  const png = Buffer.alloc(33); Buffer.from("89504e470d0a1a0a", "hex").copy(png); png.write("IHDR", 12); png.writeUInt32BE(32, 16); png.writeUInt32BE(32, 20);
+  const FH = made.form_id; // 앞에서 create_form 으로 만든 설문
+  const hdr = async () => { const f = data(await call("u1", "get_form", { form_id: FH })); return [f.header_source, f.header_name, f.header_icon]; };
+  const n0 = events.length;
+  { const r = await call("u1", "update_form", { form_id: FH, header_source: "workspace" }); assert.equal(r.isError, undefined, r.content[0].text); }
+  assert.deepEqual(await hdr(), ["workspace", null, null]);
+  const bad = await call("u1", "update_form", { form_id: FH, header_source: "form" });
+  assert.equal(bad.isError, true); console.log("header_name_required 응답:", bad.content[0].text);
+  assert.match(bad.content[0].text, /^header_name_required: /);
+  assert.equal((await call("u1", "update_form", { form_id: FH, header_source: "form", header_name: "고객지원", header_icon: { content_type: "image/png", data_base64: png.toString("base64") } })).isError, undefined);
+  const [s2, n2, i2] = await hdr(); assert.deepEqual([s2, n2], ["form", "고객지원"]); assert.match(i2, /branding\/wA\/form-/);
+  assert.equal((await call("u1", "update_form", { form_id: FH, header_source: "site", header_icon: null })).isError, undefined);
+  assert.deepEqual(await hdr(), ["site", "고객지원", null]);
+  assert.equal(data(await call("u1", "list_forms", {})).find((f) => f.id === FH).header_source, "site", "list_forms 에도 있다");
+  const ups = events.slice(n0).filter((e) => e.p_type === "form.updated").map((e) => e.p_payload);
+  assert.equal(ups.length, 3, "저장마다 form.updated 한 번(거절된 호출은 없다)");
+  assert.deepEqual(ups.map((p) => p.changed), [["header_source"], ["header_source", "header_name", "header_icon"], ["header_source", "header_icon"]]);
+  console.log("header 이벤트 payload:", JSON.stringify(ups));
+}
 console.log("test-mcp-form ok");
 srv.close();
