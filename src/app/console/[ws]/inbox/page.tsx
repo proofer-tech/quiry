@@ -217,7 +217,8 @@ async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; 
   const clearHref = `/console/${ctx.workspace.slug}/inbox?${new URLSearchParams({ f: filter, s: status, ...(sp.w ? { w: sp.w } : {}) }).toString()}`;
   // 설문 응답 묶음: 검색 중에는 묶지 않는다. 필터는 이미 rows 에 적용돼 있다
   const items = await groupFormConversations(ctx.workspace.id, rows, !!(JSON.parse(adv) as InboxQuery).q);
-  const renderRow = (r: (typeof rows)[number]) => {
+  // 묶음 안 응답 행은 담당자 줄이 없다(묶음 머리가 담당자를 보여 준다, 시안 ConsoleInboxFormGroupOpen)
+  const renderRow = (r: (typeof rows)[number], inGroup = false) => {
         if (r.locked) return (
           <Link key={r.id} href={href({ lock: "1" })} className="q-item locked" aria-label={t(L, "limit.lockedConvLabel")}>
             <span className="q-av lock" aria-hidden="true"><Icon name="lock" /></span>
@@ -245,7 +246,7 @@ async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; 
                 <TypingPreview conv={r.id} label={t(L, "console.chat.typingPreview")} text={r.last_message_sender === "operator" ? t(L, "console.inbox.previewMe", { preview: r.last_message_preview ?? "" }) : r.last_message_preview ?? ""} />
                 {unread && <span className="q-dot" aria-label={tn(L, "console.inbox.unreadCount", r.operator_unread_count)} />}
               </span>
-              <span className="q-item-meta">{r.source === "channeltalk" ? t(L, "console.inbox.metaMigrated", { assignee }) : assignee}</span>
+              {!inGroup && <span className="q-item-meta">{r.source === "channeltalk" ? t(L, "console.inbox.metaMigrated", { assignee }) : assignee}</span>}
             </span>
           </div>
         );
@@ -262,7 +263,7 @@ async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; 
         return (
           <FormGroup key={`g:${it.form_id}`} ws={ctx.workspace.slug} locale={L} formId={it.form_id} title={it.form_title} count={it.count} unread={it.unread} when={fmtShort(it.latest_at, L)}
             assignee={names.length ? names.join(", ") : t(L, "console.common.unassigned")} avatars={stack.slice(0, 4)} avatarMore={Math.max(0, stack.length - 4)} ids={it.conversation_ids} canClose={ctx.can("conversation.status")}>
-            {it.conversation_ids.slice(0, 100).flatMap((id) => { const r = byId.get(id); return r ? [renderRow(r)] : []; })}
+            {it.conversation_ids.slice(0, 100).flatMap((id) => { const r = byId.get(id); return r ? [renderRow(r, true)] : []; })}
           </FormGroup>
         );
       })}
