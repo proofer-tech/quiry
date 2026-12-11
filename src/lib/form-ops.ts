@@ -30,6 +30,7 @@ export async function formOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
     const meta = (b._meta ?? {}) as Record<string, unknown>;
     const id = String(b.form_id ?? (r.body as { form_id?: string }).form_id);
     const ev = op === "form-create" ? ["form.created", {}] : op === "form-import" ? ["form.created", { via: "import" }] : op === "form-delete" ? ["form.deleted", {}] : op === "form-archive" ? ["form.status_changed", { status: "archived" }]
+      : op === "form-header" ? ["form.updated", { change: "header", changed: (r.body as { changed: string[] }).changed }]
       : op === "form-status" ? ["form.status_changed", { status: (r.body as { status: string }).status }] : ["form.updated", { change: op.slice(5), ...(op === "form-save" ? linkChange(before, await links()) : {}) }];
     // 공유 창 드롭다운이 공개 상태(status)도 바꿨으면 form.status_changed 를 함께 낸다
     const sc = op === "form-access" ? (r.body as { status_changed?: string }).status_changed : undefined;
@@ -65,7 +66,7 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
       throw e;
     }
   }
-  if (op !== "form-save" && op !== "form-settings" && op !== "form-access" && op !== "form-archive" && op !== "form-delete" && op !== "form-status") return null;
+  if (op !== "form-save" && op !== "form-settings" && op !== "form-access" && op !== "form-archive" && op !== "form-delete" && op !== "form-status" && op !== "form-header") return null;
   const id = uuid(b.form_id);
   const f = id ? must(await db().from("forms").select("id,widget_id,status,submit_by").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { id: string; widget_id: string; status: string; submit_by: string } | null : null;
   if (!f) return { status: 404, body: { error: "not_found" } };
@@ -92,6 +93,7 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
     if (r.error) { if (/form_limit/.test(r.error.message)) return { status: 403, body: { error: "form_limit" } }; throw new Error(r.error.message); }
     return { status: 200, body: { ok: true, ...(to !== f.status ? { status_changed: to } : {}) } };
   }
+  if (op === "form-header") return formHeader(ctx, f.id, b);
   if (op === "form-settings") {
     const nc = (b.notify_config ?? {}) as Record<string, unknown>;
     const verify = b.verify_contact === true;
@@ -139,4 +141,58 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
     if (m) return { status: 400, body: { error: m[1], key: m[2] } };
     throw e;
   }
+}
+
+// 위쪽 표시 저장. 콘솔 설정과 MCP update_form 이 부른다. 안 넘긴 칸은 그대로 두고, header_icon 은 null 이면 지우고 파일({type,size,bytes})이면 branding 버킷에 올린다.
+// 오류는 코드(header_source_invalid, header_name_required, header_name_too_long, header_icon_type, header_icon_size, header_icon_square, header_icon_upload)로 낸다. 문구는 i18n form.header.error.<코드>.
+const ICON_TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/svg+xml": "svg" };
+// ponytail: 정사각형 검사는 PNG(IHDR), JPG(SOF), SVG(viewBox, width/height)만 읽는다. 읽지 못하면 통과시킨다.
+function iconSize(type: string, buf: Buffer): [number, number] | null {
+  if (type === "image/png") return buf.length > 24 && buf.toString("latin1", 12, 16) === "IHDR" ? [buf.readUInt32BE(16), buf.readUInt32BE(20)] : null;
+  if (type === "image/jpeg") {
+    for (let i = 2; i + 9 < buf.length;) {
+      if (buf[i] !== 0xff) { i++; continue; }
+      const m = buf[i + 1];
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [buf.readUInt16BE(i + 7), buf.readUInt16BE(i + 5)];
+      i += m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7) ? 2 : 2 + buf.readUInt16BE(i + 2);
+    }
+    return null;
+  }
+  const tag = /<svg\b[^>]*>/i.exec(buf.toString("utf8", 0, 4096))?.[0] ?? "";
+  const vb = /viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(tag);
+  if (vb) return [+vb[1], +vb[2]];
+  const w = /\swidth\s*=\s*["']([\d.]+)/i.exec(tag), h = /\sheight\s*=\s*["']([\d.]+)/i.exec(tag);
+  return w && h ? [+w[1], +h[1]] : null;
+}
+type IconFile = { type: string; size: number; bytes: () => Promise<Buffer> };
+async function formHeader(ctx: ConsoleCtx, formId: string, b: Record<string, unknown>): Promise<FormOpResult> {
+  const bad = (error: string) => ({ status: 400, body: { error } });
+  const cur = must(await db().from("forms").select("header_source,header_name,header_icon").eq("id", formId).eq("workspace_id", ctx.workspace.id).single()) as { header_source: string; header_name: string | null; header_icon: string | null };
+  const source = b.header_source === undefined ? cur.header_source : b.header_source;
+  if (source !== "workspace" && source !== "site" && source !== "form") return bad("header_source_invalid");
+  let name = cur.header_name;
+  if (b.header_name !== undefined) {
+    if (b.header_name !== null && typeof b.header_name !== "string") return bad("header_name_invalid");
+    name = (b.header_name as string | null)?.trim() || null;
+    if (name && [...name].length > 40) return bad("header_name_too_long");
+  }
+  if (source === "form" && !name) return bad("header_name_required");
+  let icon = cur.header_icon;
+  if (b.header_icon === null) icon = null;
+  else if (b.header_icon !== undefined) {
+    const file = b.header_icon as IconFile;
+    const ext = ICON_TYPES[file.type];
+    if (!ext) return bad("header_icon_type");
+    if (!(file.size <= 1024 * 1024)) return bad("header_icon_size");
+    const bytes = await file.bytes();
+    const dim = iconSize(file.type, bytes);
+    if (dim && dim[0] !== dim[1]) return bad("header_icon_square");
+    const path = `${ctx.workspace.id}/form-${formId}-${Date.now()}.${ext}`;
+    const up = await db().storage.from("branding").upload(path, bytes, { contentType: file.type, upsert: false });
+    if (up.error) return bad("header_icon_upload");
+    icon = db().storage.from("branding").getPublicUrl(path).data.publicUrl;
+  }
+  const changed = (["header_source", "header_name", "header_icon"] as const).filter((k) => ({ header_source: source, header_name: name, header_icon: icon })[k] !== cur[k]);
+  must(await db().from("forms").update({ header_source: source, header_name: name, header_icon: icon }).eq("id", formId).eq("workspace_id", ctx.workspace.id));
+  return { status: 200, body: { ok: true, changed, header_source: source, header_name: name, header_icon: icon } };
 }
