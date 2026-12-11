@@ -14,17 +14,27 @@ import { hideBrandOf, isPartnerPlan } from "@/lib/brand";
 import Unavailable from "./Unavailable";
 
 export const dynamic = "force-dynamic";
-// 방문자가 보는 고객사 화면이라 quiry 브랜드 없이 '{설문 제목} - {사이트 이름}'. 설문이나 사이트를 못 찾으면 서비스 브랜드만
+// 설문 맨 위 이름과 아이콘: 설문의 header_source 를 따른다(사이트 응대 표시와 무관). 아이콘이 없으면 화면이 이름 첫 글자를 그린다
+type HeaderCols = { header_source: string; header_name: string | null; header_icon: string | null };
+const headerOf = (h: HeaderCols, ws: { name: string; logo: string | null }, site: { name: string | null; display_name?: string | null; favicon_url?: string | null }) =>
+  h.header_source === "workspace" ? { name: ws.name, icon: ws.logo }
+  : h.header_source === "form" ? { name: h.header_name ?? "", icon: h.header_icon }
+  : { name: site.display_name?.trim() || site.name?.trim() || ws.name, icon: site.favicon_url };
+const wsLogo = (t: unknown) => (t as { logo?: { light?: string | null } } | null)?.logo?.light || null;
+
+// 방문자가 보는 고객사 화면이라 quiry 브랜드 없이 '{설문 제목} - {위 이름}'. 설문이나 사이트를 못 찾으면 서비스 브랜드만
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const robots = { index: false };
-  const row = /^[0-9a-f-]{36}$/i.test(id) ? (must(await db().from("forms").select("title,widgets(name,display_name)").eq("id", id).maybeSingle()) as { title: string; widgets: { name: string | null; display_name: string | null } | { name: string | null; display_name: string | null }[] | null } | null) : null;
+  type W = { name: string | null; display_name: string | null; favicon_url: string | null; workspaces: { name: string; theme: unknown } | { name: string; theme: unknown }[] | null };
+  const row = /^[0-9a-f-]{36}$/i.test(id) ? (must(await db().from("forms").select("title,header_source,header_name,header_icon,widgets(name,display_name,favicon_url,workspaces(name,theme))").eq("id", id).maybeSingle()) as ({ title: string; widgets: W | W[] | null } & HeaderCols) | null) : null;
   const w = Array.isArray(row?.widgets) ? row.widgets[0] : row?.widgets;
-  const site = w?.display_name || w?.name;
-  return { title: { absolute: row && site ? `${row.title} - ${site}` : "quiry 폼" }, robots };
+  const ws = Array.isArray(w?.workspaces) ? w.workspaces[0] : w?.workspaces;
+  const name = row && w && ws ? headerOf(row, { name: ws.name, logo: wsLogo(ws.theme) }, w).name : "";
+  return { title: { absolute: row && name ? `${row.title} - ${name}` : "quiry 폼" }, robots };
 }
 
-type Row = { id: string; title: string; status: string; submit_by: string; done_message: string; popup_close_seconds: number | null; widget_id: string; workspace_id: string; verify_contact: boolean; one_per_person: boolean; allow_draft: boolean };
+type Row = { id: string; title: string; status: string; submit_by: string; done_message: string; popup_close_seconds: number | null; widget_id: string; workspace_id: string; verify_contact: boolean; one_per_person: boolean; allow_draft: boolean } & HeaderCols;
 
 // 방문자 단독 주소 form.quiry.me/f/<설문 id>. 열려 있고 누구나 낼 수 있는 설문만 입력 화면을 보이고, 그 밖은 닫힘 안내만 보인다.
 // ponytail: submit_by 가 verified, members 인 설문은 여전히 닫힘으로 본다(멤버 세션 연동 전). 연락처 인증, 한 사람당 하나, 임시저장은 인증 화면을 거친다
@@ -33,7 +43,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const em = (await searchParams).embed, embed = em === "1" || em === "layer" || em === "inline", layer = em === "layer", inline = em === "inline";
   const accept = (await headers()).get("accept-language");
   const row = /^[0-9a-f-]{36}$/i.test(id)
-    ? (must(await db().from("forms").select("id,title,status,submit_by,done_message,popup_close_seconds,widget_id,workspace_id,verify_contact,one_per_person,allow_draft").eq("id", id).maybeSingle()) as Row | null)
+    ? (must(await db().from("forms").select("id,title,status,submit_by,done_message,popup_close_seconds,widget_id,workspace_id,verify_contact,one_per_person,allow_draft,header_source,header_name,header_icon").eq("id", id).maybeSingle()) as Row | null)
     : null;
   const site = row ? (must(await db().from("widgets").select("key,workspaces(slug)").eq("id", row.widget_id).maybeSingle()) as { key: string; workspaces: { slug: string } | { slug: string }[] } | null) : null;
   const slug = site ? (Array.isArray(site.workspaces) ? site.workspaces[0]?.slug : site.workspaces?.slug) : null;
@@ -67,7 +77,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <Frame css={themeCss(theme)} embed={embed} inline={inline} bar={bar}>
       <FormPage
         embed={embed} layer={layer} locale={locale} closed={open ? null : "closed"} form={form} brand={!hideBrandOf(ctx.workspace)}
-        site={{ name: theme.name ?? "", icon: theme.logo?.light ?? null, ws: slug!, widget: site!.key, url: origin }}
+        site={{ ...headerOf(row, { name: ctx.workspace.name, logo: wsLogo(ctx.workspace.theme) }, ctx.widget), ws: slug!, widget: site!.key, url: origin }}
         supabase={{ url: process.env.SUPABASE_URL!, key: process.env.SUPABASE_PUBLISHABLE_KEY! }}
       />
     </Frame>
