@@ -341,6 +341,13 @@ a.q-conv-title{color:inherit;text-decoration:none;pointer-events:none}
 .q-formcard-f a{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border:1px solid var(--q-line);border-radius:8px;background:#fff;color:#0B5860;font-size:13px}
 .q-formcard-f a:hover{background:#F0F8F9}
 .q-formcard-f a svg{width:12px;height:12px}
+/* 설문 뱃지는 링크: 문의 행은 그 응답 상세, 묶음은 설문 본체. 행 전체 링크는 덮개(q-item-hit)로 깔고 뱃지만 위로 */
+.q-item.has-form{position:relative}
+.q-item-hit{position:absolute;inset:0;border-radius:inherit}
+.q-item-hit:focus-visible{outline:2px solid var(--q-primary);outline-offset:-2px}
+a.q-src-form{position:relative;z-index:1;text-decoration:none}
+a.q-src-form:hover{background:#D3EEF0}
+a.q-src-form .go{width:10px;height:10px;opacity:.7}
 </style>
 </helmet>
 <div class="qc" data-view="{{view}}">
@@ -382,14 +389,14 @@ a.q-conv-title{color:inherit;text-decoration:none;pointer-events:none}
             </sc-if>
           </div>
           <div class="q-list-body">
-            <a class="q-item" href="{{convHref}}" aria-current="true">
+            <div class="q-item has-form" aria-current="true"><a class="q-item-hit" href="{{convHref}}" aria-label="김서연 문의 열기"></a>
               <span class="q-av" aria-hidden="true" style="background:#FCE7A1"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></span>
               <span class="q-item-body">
-                <span class="q-item-top"><span class="who">김서연</span><span class="q-src-form"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>설문</span><span class="src">proofer.tech</span><span class="when">오후 2:31</span></span>
+                <span class="q-item-top"><span class="who">김서연</span><a class="q-src-form" href="FormResponsesDetail.dc.html" title="이 문의가 시작된 설문 응답 보기" aria-label="김서연의 설문 응답 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>설문<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><span class="src">proofer.tech</span><span class="when">오후 2:31</span></span>
                 <span class="q-item-pv"><span>나: 진단과 리더십 교육을 이어서 진행할 수 있어요. 일정안과 견적을 정리해 보내 드릴게요.</span></span>
                 <span class="q-item-meta">이지원</span>
               </span>
-            </a>
+            </div>
             <a class="q-item unread" href="{{convHref}}">
               <span class="q-av" aria-hidden="true" style="background:#FCD3AE"><img src="/_blob/418f80ca24e9fbcf6d5a5c644dcf3c6a" alt=""></span>
               <span class="q-item-body">
