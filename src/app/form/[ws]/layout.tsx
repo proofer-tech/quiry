@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { currentUser, requireAccount } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { mergeTheme, themeCss } from "@/lib/theme";
+import { SurveysLink } from "@/components/console/SiteMark";
 import NavLink from "@/components/console/NavLink";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
@@ -38,10 +38,10 @@ export default async function FormConsoleLayout({ children, params }: { children
     <div className="qc qf-console">
       <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ":root") }} />
       <nav className="q-rail" aria-label={t(L, "form.rail.label")}>
-        <Link href={base} className="q-rail-logo" aria-label={t(L, "form.rail.logo", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>
+        <SurveysLink ws={ctx.workspace.slug} className="q-rail-logo" aria-label={t(L, "form.rail.logo", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>
           {theme.logo?.light ? <img src={theme.logo.light} alt="" /> : <span aria-hidden="true">{(theme.name ?? ctx.workspace.name ?? "q").slice(0, 1)}</span>}
-        </Link>
-        <NavLink href={base} label={t(L, "form.rail.surveys")} icon="form" locale={L} />
+        </SurveysLink>
+        <NavLink href={base} surveysOf={ctx.workspace.slug} label={t(L, "form.rail.surveys")} icon="form" locale={L} />
         <div className="q-rail-spacer" />
         {/* 서비스 목록의 바로가기(받은 문의, 링크). 767 이하 아래 탭에는 링크를 넣지 않는다(.q-rail-doc) */}
         <RailShortcuts on="form" L={L} slug={ctx.workspace.slug} can={ctx.can} services={servicesOn(ctx.workspace.settings)} />
