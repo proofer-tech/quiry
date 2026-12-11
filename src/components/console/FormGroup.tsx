@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
@@ -67,4 +68,9 @@ export default function FormGroup({ ws, locale, formId, title, count, unread, wh
       </div>
     </div>
   );
+}
+
+// 오늘 화면의 묶음 한 줄. 누르면 받은 문의 목록으로 가고, 그 설문 묶음은 목록 쪽 펼침 기억(q-fg-open)을 켜서 펼친 채 보인다.
+export function FormGroupLink({ ws, formId, href, className, children }: { ws: string; formId: string; href: string; className?: string; children: React.ReactNode }) {
+  return <Link className={className} href={href} onClick={() => { try { localStorage.setItem(`q-fg-open:${ws}:${formId}`, "1"); } catch {} }}>{children}</Link>;
 }

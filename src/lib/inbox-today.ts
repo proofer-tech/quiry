@@ -2,6 +2,7 @@ import "server-only";
 import { db, must } from "./db";
 import type { ConsoleCtx } from "./console-auth";
 import { convScope, counts, identitiesOf, labelOf, listConversations, membersOf, widgetsOf } from "./console-data";
+import { groupFormConversations } from "./form-group";
 import { parseInbox } from "./inbox-filter";
 
 // 받은 문의 빈 상태에 쓰는 조회: 오늘 현황(콘솔 오른쪽 칸, MCP get_inbox_summary)과 목록이 비어 있는 이유.
@@ -27,11 +28,12 @@ export function workspaceTz(ctx: ConsoleCtx) {
 }
 
 export type TodayRow = { id: string; label: string; site: string | null; preview: string | null; at: string; by: string | null; avatar: { avatar_animal: string | null; avatar_color: string | null } };
+export type TodayGroupRow = { kind: "group"; form_id: string; title: string; count: number; at: string; avatars: { avatar_animal: string | null; avatar_color: string | null }[] };
 export type Today = {
   date: string; tz: string; siteName: string | null;
   newToday: number; newYesterday: number; needReply: number; needReplyUnassigned: number;
   avgFirstMs: number | null; avgFirstYesterdayMs: number | null;
-  waiting: TodayRow[]; done: TodayRow[];
+  waiting: TodayRow[]; waitingGrouped: (TodayRow | TodayGroupRow)[]; done: TodayRow[];
 };
 
 // 문의마다 고객 첫 메시지에서 멤버 첫 답장까지 걸린 시간의 평균(ms). 답장이 없는 문의는 빼고 센다
@@ -65,6 +67,12 @@ export async function inboxToday(ctx: ConsoleCtx, site: string | null, now = Dat
   const needSorted = need.filter((r) => !r.locked).sort((a, b) => Date.parse(a.last_message_at) - Date.parse(b.last_message_at));
   const nameOf = (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? null; };
   const waiting: TodayRow[] = needSorted.slice(0, 3).map((r) => ({ id: r.id, label: r.contact_label, site: r.widget_key, preview: r.last_message_preview, at: r.last_message_at, by: null, avatar: r.contact_avatar }));
+  // 오래 기다린 문의도 받은 문의 목록과 같은 규칙으로 설문 응답을 묶는다(묶음은 가장 최근 응답 시각 자리). 위쪽 숫자(needReply)는 대화 수 그대로다.
+  const waitingGrouped: (TodayRow | TodayGroupRow)[] = (await groupFormConversations(ctx.workspace.id, needSorted))
+    .sort((a, b) => Date.parse(a.kind === "group" ? a.latest_at : a.row.last_message_at) - Date.parse(b.kind === "group" ? b.latest_at : b.row.last_message_at)).slice(0, 3)
+    .map((it) => it.kind === "group"
+      ? { kind: "group" as const, form_id: it.form_id, title: it.form_title, count: it.count, at: it.latest_at, avatars: it.customers.map((c) => ({ avatar_animal: c.avatar_animal, avatar_color: c.avatar_color })) }
+      : { id: it.row.id, label: it.row.contact_label, site: it.row.widget_key, preview: it.row.last_message_preview, at: it.row.last_message_at, by: null, avatar: it.row.contact_avatar });
 
   // 오늘 끝낸 문의: 오늘 종료 이벤트가 있고 지금도 종료인 문의(범위 안), 끝낸 멤버는 이벤트의 행위자
   let done: TodayRow[] = [];
@@ -81,7 +89,7 @@ export async function inboxToday(ctx: ConsoleCtx, site: string | null, now = Dat
   }
   const [avgT, avgY] = await Promise.all([avgFirst(idsOf(tod)), avgFirst(idsOf(yes))]);
   const date = new Intl.DateTimeFormat(INTL[ctx.locale], { timeZone: tz, month: "long", day: "numeric", weekday: "long" }).format(new Date(now));
-  return { date, tz, siteName: siteRow?.name ?? null, newToday: tod.count ?? 0, newYesterday: yes.count ?? 0, needReply: needSorted.length, needReplyUnassigned: needSorted.filter((r) => !r.assignee_account_id).length, avgFirstMs: avgT, avgFirstYesterdayMs: avgY, waiting, done };
+  return { date, tz, siteName: siteRow?.name ?? null, newToday: tod.count ?? 0, newYesterday: yes.count ?? 0, needReply: needSorted.length, needReplyUnassigned: needSorted.filter((r) => !r.assignee_account_id).length, avgFirstMs: avgT, avgFirstYesterdayMs: avgY, waiting, waitingGrouped, done };
 }
 
 // 목록이 비어 있을 때 이유를 가르는 숫자(고른 사이트 범위): 진행 중 전체, 담당자 없음, 보류, 이 범위에 문의가 한 번이라도 있었는지(워크스페이스 전체)

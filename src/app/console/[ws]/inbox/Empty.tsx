@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { t, type Locale } from "@/lib/i18n";
-import { everConversation, inboxEmptyInfo, inboxToday, siteQuiet, startState, workspaceTz, type TodayRow } from "@/lib/inbox-today";
+import { everConversation, inboxEmptyInfo, inboxToday, siteQuiet, startState, workspaceTz, type TodayGroupRow, type TodayRow } from "@/lib/inbox-today";
 import { installCode } from "@/lib/install-code";
 import { baseUrl } from "@/lib/base-url";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
+import { FormGroupLink } from "@/components/console/FormGroup";
+import AvatarStack from "@/components/AvatarStack";
 import InboxStart from "@/components/console/InboxStart";
 import CopyButton from "../settings/widgets/CopyButton";
 
@@ -100,6 +102,18 @@ function Row({ r, L, href, tz, ok }: { r: TodayRow; L: Locale; href: string; tz:
   );
 }
 
+// 같은 설문 응답 묶음 한 줄(시안 ConsoleInboxFormGroup 의 오늘 화면 버전). 누르면 목록의 묶음이 펼쳐진 채로 열린다
+function GroupRow({ r, L, ws, href }: { r: TodayGroupRow; L: Locale; ws: string; href: string }) {
+  const stack = r.avatars.filter((a) => a.avatar_animal).map((a) => ({ animal: a.avatar_animal!, color: (a.avatar_color ?? "sky") as "sky" }));
+  return (
+    <FormGroupLink className="td-row" ws={ws} formId={r.form_id} href={href}>
+      <span className="av" aria-hidden="true" style={{ background: "#E8F6F7", color: "#0E7581" }}><Icon name="form" /></span>
+      <span><b>{r.title}</b><small>{t(L, "console.inbox.groupSummary", { count: r.count })}</small></span>
+      <span className="td-wait"><AvatarStack items={stack.slice(0, 3)} more={Math.max(0, stack.length - 3)} size="sm" label={t(L, "console.inbox.groupAvatars", { count: r.count })} /><Icon name="clock" />{waitOf(r.at, L)}</span>
+    </FormGroupLink>
+  );
+}
+
 // 문의를 고르지 않았을 때 오른쪽 큰 칸. 문의가 한 번도 없는 워크스페이스는 시작하기, 그 밖에는 오늘 현황
 export async function RightPanel({ ctx, href, siteId, vapid }: { ctx: Ctx; href: Href; siteId: string | null; vapid: string | null }) {
   const L = ctx.locale, ws = ctx.workspace.slug;
@@ -118,7 +132,7 @@ export async function RightPanel({ ctx, href, siteId, vapid }: { ctx: Ctx; href:
   const d = await inboxToday(ctx, siteId);
   const diff = d.newToday - d.newYesterday;
   const need = d.needReply > 0;
-  const rows = need ? d.waiting : d.done;
+  const rows = need ? d.waitingGrouped : d.done;
   return (
     <section className="q-conv" aria-label={E(L, "label")}>
       <div className="td">
@@ -131,7 +145,9 @@ export async function RightPanel({ ctx, href, siteId, vapid }: { ctx: Ctx; href:
         {rows.length > 0 && (
           <div className="td-sec">
             <h3>{E(L, need ? "waitingTitle" : "doneTitle")} <Link href={need ? href({ f: "all", s: "open", r: "need", w: siteId ?? undefined, c: undefined }) : href({ f: "all", s: "closed", c: undefined })}>{E(L, need ? "waitingAll" : "doneAll")}</Link></h3>
-            {rows.map((r) => <Row key={r.id} r={r} L={L} tz={d.tz} ok={!need} href={href({ c: r.id })} />)}
+            {rows.map((r) => "kind" in r
+              ? <GroupRow key={`g:${r.form_id}`} r={r} L={L} ws={ws} href={href({ f: "all", s: "open", r: "need", w: siteId ?? undefined, c: undefined })} />
+              : <Row key={r.id} r={r} L={L} tz={d.tz} ok={!need} href={href({ c: r.id })} />)}
           </div>
         )}
       </div>
