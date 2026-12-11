@@ -510,6 +510,13 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
           onOpen={openConv} onRecover={() => setView({ name: "recover" })} />
       )}
 
+      {view.name === "me" && (
+        <MeView identities={identities} off={notifyOff} toast={offToast} app={!!app}
+          onChange={() => { contactFrom.current = "me"; setView({ name: "contact" }); }} onVerify={(value) => setView({ name: "recover", value })}
+          setChannel={async (kind, on) => { const r = await api<{ identities: Identity[]; notifyOff: NotifyOff[] }>("notify-pref", { kind, notify: on }); setIdentities(r.identities); setNotifyOff(r.notifyOff); }}
+          resume={async (id) => { const r = await api<{ notifyOff: NotifyOff[] }>("notify-conv", { conversation_id: id, notify: true }); setNotifyOff(r.notifyOff); if (offToast === id) setOffToast(null); }} />
+      )}
+
       {tabs && view.name !== "me" && (
         <button className="qw-btn qw-fab" data-edit={preview ? "color" : undefined} onClick={() => openConv(null)} disabled={!ready}><NewFabLabel text={t("widget.home.newConversation")} /></button>
       )}
@@ -566,13 +573,6 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
             if (next) openConv(next); else setView({ name: "home" });
           }}
         />
-      )}
-
-      {view.name === "me" && (
-        <MeView identities={identities} off={notifyOff} toast={offToast} app={!!app}
-          onChange={() => { contactFrom.current = "me"; setView({ name: "contact" }); }} onVerify={(value) => setView({ name: "recover", value })}
-          setChannel={async (kind, on) => { const r = await api<{ identities: Identity[]; notifyOff: NotifyOff[] }>("notify-pref", { kind, notify: on }); setIdentities(r.identities); setNotifyOff(r.notifyOff); }}
-          resume={async (id) => { const r = await api<{ notifyOff: NotifyOff[] }>("notify-conv", { conversation_id: id, notify: true }); setNotifyOff(r.notifyOff); if (offToast === id) setOffToast(null); }} />
       )}
 
       {view.name === "contact" && (
