@@ -42,6 +42,19 @@ Claude, ChatGPT, Cursor별 연결 방법은 [Claude, ChatGPT, Cursor에서 문�
 | 문의 거르기 | `list_conversations`의 `started_via`, `form_id` |
 | 이벤트 | `conversation.created`(`started_via`, `form_id`, `response_id`가 붙어요) `form.created` `form.updated` `form.status_changed` `form.deleted` `form.locked` `form.unlocked` |
 
+### `update_form`으로 위쪽 표시 바꾸기
+
+설문 맨 위에 보이는 이름과 아이콘([위쪽 표시](/docs/forms))은 `update_form`의 세 입력으로 바꿔요. 넘긴 입력만 바뀌어요.
+
+| 입력 | 값 |
+|---|---|
+| `header_source` | `workspace`는 워크스페이스 이름과 로고, `site`는 사이트 이름과 파비콘, `form`은 이 설문만 따로예요 |
+| `header_name` | `form`일 때 보이는 이름이에요. 40자까지고, `null`이면 지워요 |
+| `header_icon` | `{ "content_type": "image/png", "data_base64": "..." }` 모양이에요. 정사각형 PNG, JPG, SVG를 1MB까지 받고, `null`이면 지워요 |
+
+`header_source`가 `form`인데 이름이 비어 있으면 `header_name_required: 이 설문만 따로 표시하려면 이름을 입력해 주세요.` 오류로 거절되고 위쪽 표시는 바뀌지 않아요. 같은 호출에 넣은 `title`, `questions`, `settings`는 그보다 먼저 저장되고 `submit_by`는 저장되지 않아요. 이미 저장된 이름이 있으면 `header_source`만 넘겨도 돼요. 같은 세 값은 `get_form`과 `list_forms` 결과에도 들어 있고, 바꾸면 `form.updated` 이벤트가 나가요.
+
+
 ## 메시지 보내기 API
 
 토큰으로 고객에게 답장을 보낼 수 있어요. 알림 웹훅을 받은 AI 서버가 이 API로 답하는 식으로 써요. 토큰에 **문의에 답장하기** 권한이 있어야 하고, 토큰을 만든 멤버의 사이트 범위 안의 문의에만 보낼 수 있어요.

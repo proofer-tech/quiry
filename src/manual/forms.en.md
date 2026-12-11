@@ -36,6 +36,27 @@ Turn on hide in the row below an expanded question and visitors no longer see it
 
 Turn it on for the email or phone question that reply notifications go to. In a survey with customer notifications on, this question becomes required.
 
+## Header
+
+When a visitor opens a survey, an icon and a name appear at the top. When the survey is opened at its own link, the browser tab title is `Survey title - Name`. Choose this name and icon under **Header** at the top of the **Settings** tab.
+
+| Choice | Top of the survey | Tab title |
+|---|---|---|
+| Workspace | Workspace name and logo | `Survey title - Workspace name` |
+| Site | Site name and favicon | `Survey title - Site name` |
+| This form only | A name and icon you enter | `Survey title - Name you entered` |
+
+New surveys start with **Site**. If there is no logo or favicon, the first letter of the name shows in place of the icon. You change the site name and favicon in the quiry console, and the link under Header takes you straight to that site's basics.
+
+Choose **This form only** and two fields open below.
+
+- **Display name**: up to 40 characters. If you leave it empty, the survey doesn't save and you see "Enter a name to show this form's own header."
+- **Icon**: upload a file with **Change**. Square PNG, JPG, or SVG files up to 1MB are accepted. Click **Remove** and the first letter of the name shows in place of the icon.
+
+Then click **Save** at the top.
+
+Header is set separately from the site's [Responder display](/docs/basic). Responder display decides how the person who replied appears in the widget, and Header only decides the top of the survey. Changing one leaves the other as it is.
+
 ## Settings
 
 - **After submit**: Set the done message, and how many seconds before a modal closes.

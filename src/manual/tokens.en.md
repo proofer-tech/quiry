@@ -42,6 +42,19 @@ Surveys can also be handled with MCP tools and webhook events. The tools work on
 | Filter conversations | `started_via` and `form_id` in `list_conversations` |
 | Events | `conversation.created` (carries `started_via`, `form_id`, and `response_id`) `form.created` `form.updated` `form.status_changed` `form.deleted` `form.locked` `form.unlocked` |
 
+### Change the header with `update_form`
+
+The name and icon at the top of a survey ([Header](/docs/forms)) are set with three `update_form` inputs. Only the inputs you pass change.
+
+| Input | Value |
+|---|---|
+| `header_source` | `workspace` uses the workspace name and logo, `site` the site name and favicon, and `form` this form only |
+| `header_name` | The display name used with `form`. Up to 40 characters. `null` clears it |
+| `header_icon` | Shaped like `{ "content_type": "image/png", "data_base64": "..." }`. Square PNG, JPG, or SVG up to 1MB. `null` removes it |
+
+If `header_source` is `form` and the name is empty, the call is rejected with `header_name_required: Enter a name to show this form's own header.` and the header does not change. `title`, `questions`, and `settings` in the same call are saved before that, and `submit_by` is not saved. If a name is already saved, passing `header_source` alone is enough. `get_form` and `list_forms` return the same three values, and a change sends a `form.updated` event.
+
+
 ## Send messages API
 
 A token can send a reply to a customer. Use it, for example, from an AI server that receives a notification webhook and answers through this API. The token needs the **Reply to conversations** permission, and it can only reach conversations within the site scope of the member who created it.
