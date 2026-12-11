@@ -4,7 +4,7 @@ import { db, must, rpc } from "../db";
 import { identitiesOf as mcpIdentities } from "./contacts";
 import { identitiesOf, labelOf, listConversations } from "../console-data";
 import { parseInbox, type InboxQuery } from "../inbox-filter";
-import { canSiteMcp, convScopeOf, convForWrite, mcpCtx, convInScope, denied, err, json, notFound, requireAnyKey, T, tokOf, type Srv, type Tok } from "./guard";
+import { canSiteMcp, convScopeOf, setStatusMany, convForWrite, mcpCtx, convInScope, denied, err, json, notFound, requireAnyKey, T, tokOf, type Srv, type Tok } from "./guard";
 import { signAttachmentUrl, signedUploadUrl, storeAttachments, storedAttachments } from "../attachment-storage";
 import { ATTACHMENT_LIMITS, UploadError } from "../attachment-rules";
 import type { Attachment } from "../attachments";
@@ -12,6 +12,7 @@ import { ReplyError, sendOperatorMessage } from "../reply";
 import { broadcastTyping } from "../chat/server";
 import { inboxToday, siteQuiet } from "../inbox-today";
 import { widgetsOf } from "../console-data";
+import { groupFormConversations } from "../form-group";
 import { maskAnswers } from "../form-responses";
 
 const READ = ["conversation.read.all", "conversation.read.assigned"];
@@ -57,6 +58,7 @@ export function registerConversations(server: Srv) {
       contact_id: z.string().uuid().optional().describe(T("mcp.listConversations.param.contactId")),
       started_via: z.enum(["chat", "faq", "form"]).optional().describe(T("mcp.listConversations.param.startedVia")),
       form_id: z.string().uuid().optional().describe(T("mcp.listConversations.param.formId")),
+      grouped: z.boolean().default(false).describe(T("mcp.listConversations.param.grouped")),
     }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
@@ -64,7 +66,7 @@ export function registerConversations(server: Srv) {
     if (no) return no;
     const via = a.form_id ? "form" : a.started_via;
     if (via === "faq") return json([]); // ponytail: faq 로 시작했다는 기록이 DB 에 없다. 신호가 생기면 여기서 거른다
-    if (a.statuses || a.reply || a.widgets || a.assignee_ids || a.until || a.has_attachment || a.has_ai_reply || a.has_note || a.imported || a.search_in || a.contact_id || via) {
+    if (a.statuses || a.reply || a.widgets || a.assignee_ids || a.until || a.has_attachment || a.has_ai_reply || a.has_note || a.imported || a.search_in || a.contact_id || via || a.grouped) {
       const c = await mcpCtx(t);
       const keys = a.widgets ?? (a.widget ? [a.widget] : []);
       const siteIds = keys.length ? (must(await db().from("widgets").select("id").eq("workspace_id", t.workspaceId).in("key", keys)) as { id: string }[]).map((w) => w.id) : [];
@@ -85,8 +87,12 @@ export function registerConversations(server: Srv) {
       const got = (await listConversations(c, { filter: "all", status: "open", adv, limit: 1000, contactId: a.contact_id }) as unknown as (Record<string, unknown> & { contact_label: string; locked: boolean })[])
         .filter((r) => !formConv || formConv.has(r.id as string) === (via === "form"))
         .filter((r) => { const x = Date.parse(String(r[col])); return x >= lo && x < hi; }).slice(0, a.limit);
-      return json(got.map((r) => ({ id: r.id, locked: r.locked, status: r.status, widget_id: r.widget_id, contact_id: r.locked ? undefined : r.contact_id, assignee_account_id: r.assignee_account_id, last_message_at: r.last_message_at, last_message_preview: r.locked ? null : r.last_message_preview,
-        last_message_sender: r.locked ? null : r.last_message_sender, operator_unread_count: r.operator_unread_count, source: r.source, started_via: via, form_id: a.form_id, created_at: r.created_at, contact: { name: r.locked ? T("limit.lockedName") : r.contact_label }, widget: { key: r.widget_key } })));
+      const list = got.map((r) => ({ id: r.id, locked: r.locked, status: r.status, widget_id: r.widget_id, contact_id: r.locked ? undefined : r.contact_id, assignee_account_id: r.assignee_account_id, last_message_at: r.last_message_at, last_message_preview: r.locked ? null : r.last_message_preview,
+        last_message_sender: r.locked ? null : r.last_message_sender, operator_unread_count: r.operator_unread_count, source: r.source, started_via: via, form_id: a.form_id, created_at: r.created_at, contact: { name: r.locked ? T("limit.lockedName") : r.contact_label }, widget: { key: r.widget_key } }));
+      if (!a.grouped) return json(list);
+      // 콘솔 목록과 같은 묶는 규칙(검색 중이면 묶지 않는다)
+      const groups = (await groupFormConversations(t.workspaceId, got as never, !!a.q)).flatMap((g) => g.kind === "group" ? [{ form_id: g.form_id, form_title: g.form_title, count: g.count, unread: g.unread, latest_at: g.latest_at, conversation_ids: g.conversation_ids }] : []);
+      return json({ conversations: list, form_groups: groups });
     }
     let q = (await convScopeOf(t)).apply(db().from("conversations").select("id,status,widget_id,contact_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,source,created_at,form_id, contact:contacts(name,locked_at), widget:widgets(key)"))
       .eq("workspace_id", t.workspaceId).order("operator_unread_count", { ascending: false }).order("last_message_at", { ascending: false }).limit(a.q ? 200 : a.limit);
@@ -252,13 +258,16 @@ export function registerConversations(server: Srv) {
   server.registerTool("set_status", {
     title: T("mcp.setStatus.title"),
     description: T("mcp.setStatus.description"),
-    inputSchema: z.object({ id: z.string().uuid(), status: z.enum(["open", "snoozed", "closed"]), snooze_until: z.string().optional() }),
+    inputSchema: z.object({ id: z.string().uuid().optional(), conversation_ids: z.array(z.string().uuid()).min(1).max(100).optional().describe(T("mcp.setStatus.param.conversationIds")), status: z.enum(["open", "snoozed", "closed"]), snooze_until: z.string().optional() }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
     if (!t.keys.has("conversation.status")) return denied("conversation.status");
+    const set = async (id: string) => rpc("cmd_set_status", { p_account: t.accountId, p_conversation: id, p_status: a.status, p_snooze_until: a.snooze_until ?? null });
+    if (a.conversation_ids) return json({ ok: true, status: a.status, ...(await setStatusMany(t, a.conversation_ids, (id) => set(id))) });
+    if (!a.id) return err("id or conversation_ids is required");
     const r = await convForWrite(t, a.id, "conversation.status");
     if (r.res) return r.res;
-    await rpc("cmd_set_status", { p_account: t.accountId, p_conversation: a.id, p_status: a.status, p_snooze_until: a.snooze_until ?? null });
+    await set(a.id);
     return json({ ok: true, status: a.status });
   });
 

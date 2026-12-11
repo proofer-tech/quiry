@@ -2837,6 +2837,7 @@ export const ko: Record<string, string> = {
   "mcp.listConversations.param.contactId": "이 고객의 문의만",
   "mcp.listConversations.param.startedVia": "시작한 경로: chat, faq, form. faq 는 아직 구분 신호가 없어 항상 빈 목록",
   "mcp.listConversations.param.formId": "이 설문으로 시작한 문의만(started_via 는 form 으로 본다)",
+  "mcp.listConversations.param.grouped": "true 면 결과에 form_groups 를 더한다. 설문으로 시작해 아직 답장도 추가 메시지도 없는 진행 중 대화를 같은 설문끼리 2개부터 묶은 값이다(q 로 검색 중이면 비어 있다)",
   "mcp.listFormResponses.title": "설문 응답 목록",
   "mcp.listFormResponses.description": "설문 하나의 응답을 콘솔 응답 표와 같은 필터와 페이지로 돌려준다. 이메일, 전화 질문 답은 contact.pii.read 가 없으면 가려진다. form.response.read 권한이 필요하다.",
   "mcp.getFormResponse.title": "설문 응답 하나 읽기",
@@ -2945,6 +2946,7 @@ export const ko: Record<string, string> = {
   "mcp.setStatus.description": "open(다시 열기), snoozed(보류, snooze_until 필요), closed(종료).",
   // src/app/api/mcp/route.ts:110 | MCP client. Tool title (set_status).
   "mcp.setStatus.title": "대화 상태",
+  "mcp.setStatus.param.conversationIds": "여러 대화를 한 번에 바꾼다(최대 100개). id 대신 쓴다. 바꿀 수 없는 대화는 건너뛰고 skipped 에 담는다",
   // ---- crm ----
   // src/lib/crm-data.ts:226 | member. Composite: {status} is one of crm.activity.closed/snoozed/reopened. Lives in src/lib; may overlap with the console/settings/widget area dictionaries.
   "crm.activity.statusBy": "{name}이(가) {status}",
@@ -5944,6 +5946,8 @@ export const en: Record<string, string> = {
   "mcp.listConversations.param.contactId": "Only this customer's conversations",
   "mcp.listConversations.param.startedVia": "How it started: chat, faq, form. faq has no signal yet and always returns an empty list",
   "mcp.listConversations.param.formId": "Only conversations started from this form (implies started_via=form)",
+  "mcp.listConversations.param.grouped": "If true, adds form_groups to the result: open conversations started from a form with no reply and no extra message yet, grouped per form from 2 up (empty while searching with q)",
+  "mcp.setStatus.param.conversationIds": "Change many conversations at once (up to 100). Use instead of id. Conversations you cannot change are skipped and listed in skipped",
   "mcp.listFormResponses.title": "List form responses",
   "mcp.listFormResponses.description": "Responses of one form, with the same filters and paging as the console response table. Email and phone answers are masked without contact.pii.read. Requires form.response.read.",
   "mcp.getFormResponse.title": "Get one form response",

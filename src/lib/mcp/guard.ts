@@ -85,6 +85,16 @@ export async function convForWrite(t: Tok, id: string, key: string) {
   return { conv: c };
 }
 
+// 모두 종료처럼 여러 대화를 한 번에 바꾸는 일: 대화마다 단건과 같은 범위와 키 판정(convForWrite)을 하고, 통과하지 못한 대화는 건드리지 않고 skipped 에 담는다
+export async function setStatusMany(t: Tok, ids: string[], apply: (id: string) => Promise<unknown>) {
+  const updated: string[] = [], skipped: string[] = [];
+  for (const id of new Set(ids)) {
+    if ((await convForWrite(t, id, "conversation.status")).res) { skipped.push(id); continue; }
+    await apply(id); updated.push(id);
+  }
+  return { updated, skipped };
+}
+
 // 고객 범위(콘솔 contactScope): null 이면 전체, 아니면 허용된 고객 id 집합
 export async function contactScopeOf(t: Tok) { return contactScope(await mcpCtx(t)); }
 export async function contactInScope(t: Tok, ...ids: string[]) {
