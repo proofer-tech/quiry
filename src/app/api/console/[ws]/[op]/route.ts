@@ -48,6 +48,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
     const site = await siteOp(ctx, op, b);
     if (site) return Response.json(site.body, { status: site.status });
 
+    // 위쪽 표시 아이콘: multipart 로 온 파일 하나를 form-header 가 읽는 모양으로 넘긴다
+    if (op === "form-header" && files[0]) { const f = files[0]; b.header_icon = { type: f.type, size: f.size, bytes: async () => Buffer.from(await f.arrayBuffer()) }; }
     const fm = await formOp(ctx, op, b);
     if (fm) return Response.json(fm.body, { status: fm.status });
 
