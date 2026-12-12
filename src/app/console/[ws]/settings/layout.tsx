@@ -6,6 +6,7 @@ import { visibleSites } from "@/lib/settings/sites";
 import SiteIcon from "@/components/console/SiteIcon";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
 import SettingsNav from "./SettingsNav";
+import { APP_ITEMS, SETTINGS_APPS, type SettingsApp } from "@/lib/settings-apps";
 
 export const dynamic = "force-dynamic";
 
@@ -18,13 +19,15 @@ export default async function SettingsLayout({ children, params }: { children: R
   const sites = await visibleSites(ctx);
   const canAddSite = await canSite(ctx, "site.manage", null);
   const T = (k: string) => t(ctx.locale, k);
+  const vis = (items: { href: string; label: string; perm: string | null; icon?: React.ReactNode }[]) => items.filter((i) => !i.perm || ctx.can(i.perm)).map(({ href, label, icon }) => ({ href, label, icon }));
+  // 앱 설정(위쪽): 설정을 연 앱에 따라 SettingsNav 가 고른다
+  const apps = Object.fromEntries(SETTINGS_APPS.map((a) => [a, { title: T(`settings.app.${a}`), none: T("settings.app.linkNone"), items: vis(APP_ITEMS[a].map((i) => ({ ...i, label: T(i.label) }))) }])) as Record<SettingsApp, { title: string; none: string; items: ReturnType<typeof vis> }>;
+  // 전체 설정(아래쪽)과 내 계정(맨 아래): 어느 앱에서 열어도 같다
   const groups = [
-    { label: T("settings.nav.groupWorkspace"), items: [
-      { href: "", label: T("settings.nav.general"), perm: "workspace.settings" },
-      { href: "/design", label: T("settings.nav.design"), perm: "workspace.settings" },
-      { href: "/conversation", label: T("settings.nav.conversation"), perm: "workspace.settings" },
-      { href: "/notifications", label: T("settings.nav.notifications"), perm: "workspace.settings" },
+    { label: T("settings.nav.groupAll"), items: [
+      { href: "/workspace", label: T("settings.nav.workspace"), perm: "workspace.settings" },
       { href: "/integrations", label: T("settings.nav.integrations"), perm: null },
+      { href: "/webhooks", label: T("settings.nav.webhooks"), perm: "workspace.settings" },
       // 처리방침 시행일이 정해지기 전(초안)에는 숨긴다
       ...(privacyOn() ? [{ href: "/legal", label: T("settings.nav.legal"), perm: null }] : []),
     ] },
@@ -41,11 +44,10 @@ export default async function SettingsLayout({ children, params }: { children: R
       { href: "/profile", label: T("settings.nav.profile"), perm: null },
       { href: "/me/notifications", label: T("settings.nav.myNotifications"), perm: null },
     ] },
-  ].map((g, n, all) => ({ acct: n === all.length - 1, label: g.label, items: g.items.filter((i) => !i.perm || ctx.can(i.perm)).map(({ href, label, ...r }) => ({ href, label, icon: (r as { icon?: React.ReactNode }).icon })) }))
-    .filter((g) => g.items.length);
+  ].map((g, n, all) => ({ acct: n === all.length - 1, label: g.label, items: vis(g.items) })).filter((g) => g.items.length);
   return (
     <div className="q-card q-shell">
-      <SettingsNav base={`/console/${ws}/settings`} groups={groups} title={T("settings.nav.title")} ariaLabel={T("settings.nav.ariaLabel")} />
+      <SettingsNav base={`/console/${ws}/settings`} apps={apps} groups={groups} title={T("settings.nav.title")} ariaLabel={T("settings.nav.ariaLabel")} />
       <main className="q-settings"><div className="wrap">{children}
         <div className="q-help-m"><ConsoleHelpButton label={T("console.shell.contactProofer")} unreadLabel={T("console.shell.contactProoferUnread")} spot="console-settings-mobile" className="q-btn ghost" text /></div>
         {/* 767 이하에서만 보이는 로그아웃(계정 메뉴의 로그아웃과 같은 동작) */}

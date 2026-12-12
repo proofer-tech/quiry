@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { appFromUrl, settingsHome, APP_ITEMS, SETTINGS_APPS } from "../src/lib/settings-apps";
+
+const B = "https://quiry.me/console/pf";
+assert.equal(appFromUrl("/console/pf/settings", null), "inquiry");
+assert.equal(appFromUrl("/console/pf/settings/members", "lead"), "lead");
+assert.equal(appFromUrl("/console/pf/settings/members", "bogus"), "inquiry");
+assert.equal(appFromUrl("/console/pf/settings/app/send/unsub", null), "send");
+assert.equal(appFromUrl("/console/pf/settings/app/x/y", null), "inquiry");
+assert.equal(settingsHome("inquiry", B), `${B}/settings`);
+assert.equal(settingsHome("lead", B), `${B}/settings/app/lead/fields?app=lead`);
+assert.equal(settingsHome("link", B), `${B}/settings/workspace?app=link`);
+// 앱마다 첫 화면 주소가 있고, 링크만 앱 설정이 없다
+for (const a of SETTINGS_APPS) assert.equal(APP_ITEMS[a].length === 0, a === "link");
+console.log("settings-apps ok");

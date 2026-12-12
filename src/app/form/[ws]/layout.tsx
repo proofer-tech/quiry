@@ -6,6 +6,7 @@ import { SurveysLink } from "@/components/console/SiteMark";
 import NavLink from "@/components/console/NavLink";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
+import { settingsHome } from "@/lib/settings-apps";
 import AppRail from "@/components/console/AppRail";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
 import "@/styles/q-base.css";
@@ -45,6 +46,7 @@ export default async function FormConsoleLayout({ children, params }: { children
         <AppRail current="form" L={L} ws={ctx.workspace} account={ctx.account.id} settings={ctx.workspace.settings} can={ctx.can} />
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
         <a className="q-rail-item q-rail-doc" href={`${QUIRY}${L === "en" ? "/en/docs" : "/docs"}`} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>
+        <a className="q-rail-item" href={settingsHome("form", `${QUIRY}/console/${ctx.workspace.slug}`)} title={t(L, "console.shell.settings")} aria-label={t(L, "console.shell.settings")}><Icon name="settings" /></a>
         <a className="q-rail-item qf-me" href={`${QUIRY}/console/${ctx.workspace.slug}/settings/profile`} title={t(L, "console.shell.profile")} aria-label={t(L, "console.shell.accountButton", { name: me })}><Avatar who={ctx.account} label={me} /></a>
       </nav>
       <div className="qc-main">{children}</div>

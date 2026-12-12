@@ -1,0 +1,43 @@
+// 설정 화면의 앱별 메뉴(순수 함수). 시안 CmpSettingsSide, CmpSettingsSideApps.
+// 설정을 연 앱은 쿼리 ?app= 또는 /settings/app/<앱>/... 주소로 안다. 없으면 문의다.
+export type SettingsApp = "inquiry" | "lead" | "form" | "send" | "link";
+export const SETTINGS_APPS: readonly SettingsApp[] = ["inquiry", "lead", "form", "send", "link"];
+export const isSettingsApp = (v: unknown): v is SettingsApp => typeof v === "string" && (SETTINGS_APPS as readonly string[]).includes(v);
+
+// 앱 설정 항목: href 는 /console/<ws>/settings 뒤에 붙는다. 본문은 앱마다 하위 티켓이 채운다(문의 4개만 지금 화면이 있다)
+export const APP_ITEMS: Record<SettingsApp, { href: string; label: string; perm: string | null }[]> = {
+  inquiry: [
+    { href: "", label: "settings.nav.general", perm: "workspace.settings" },
+    { href: "/design", label: "settings.nav.design", perm: "workspace.settings" },
+    { href: "/conversation", label: "settings.nav.conversation", perm: "workspace.settings" },
+    { href: "/notifications", label: "settings.nav.notifications", perm: "workspace.settings" },
+  ],
+  lead: [
+    { href: "/app/lead/fields", label: "settings.app.lead.fields", perm: null },
+    { href: "/app/lead/import", label: "settings.app.lead.import", perm: null },
+  ],
+  form: [{ href: "/app/form/defaults", label: "settings.app.form.defaults", perm: null }],
+  send: [
+    { href: "/app/send/sender", label: "settings.app.send.sender", perm: null },
+    { href: "/app/send/unsub", label: "settings.app.send.unsub", perm: null },
+  ],
+  link: [],
+};
+
+// 주소에서 앱 찾기: 쿼리 app 이 먼저, 그다음 /settings/app/<앱>/ 경로, 없으면 문의
+export function appFromUrl(path: string, query: string | null | undefined): SettingsApp {
+  if (isSettingsApp(query)) return query;
+  const m = /\/settings\/app\/([a-z]+)(\/|$)/.exec(path);
+  return m && isSettingsApp(m[1]) ? m[1] : "inquiry";
+}
+
+// 앱 레일의 설정 버튼이 가는 곳: 그 앱의 첫 설정 화면. 앱 설정이 없는 링크는 전체 설정의 첫 화면(워크스페이스)
+export function settingsHome(app: SettingsApp, base: string): string {
+  const first = APP_ITEMS[app][0];
+  const root = `${base}/settings`;
+  if (app === "inquiry") return root;
+  return first ? `${root}${first.href}?app=${app}` : `${root}/workspace?app=${app}`;
+}
+
+// 레일 서비스 id(AppId)를 설정 앱 이름으로
+export const settingsAppOf = (id: "lead" | "inbox" | "form" | "link" | "send"): SettingsApp => (id === "inbox" ? "inquiry" : id);
