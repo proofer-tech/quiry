@@ -147,7 +147,7 @@ python3 design/snapshot/stamp.py --check
 | SkeletonSettings | 설정 화면 불러오는 중(모든 설정 화면 공통) | settings/loading.tsx (새로 만듦) | /console/:ws/settings/* |
 | SkeletonWidgetHome | 위젯 홈 불러오는 중. 머리까지 그린 것은 w.js 패널이 iframe 을 그리기 전 모습 | WidgetApp.tsx, loader/w.js | /w/:ws/:widget, /w.js |
 | SkeletonWidgetChat | 위젯 문의 열 때 대화 불러오는 중 | WidgetApp.tsx | /w/:ws/:widget |
-| Landing | quiry.me 첫 화면(이어지는 대화 이야기, 설치, 내 AI, 요금(Free·Partner), 자주 묻는 질문, 위젯 열기). 맨 끝 바닥 위에 'quiry 패밀리' 두 서비스 로고 카드(지금 사이트는 '지금 보고 있어요' 칩, 다른 쪽은 둘러보기 링크, 도메인은 오른쪽 아래) | src/app/page.tsx | / |
+| Landing | 문의 랜딩. 2026-12-13 결정으로 chat.quiry.me 로 옮김(머리 워드마크 'quiry chat'). 첫 화면(이어지는 대화 이야기, 설치, 내 AI, 요금(Free·Partner), 자주 묻는 질문, 위젯 열기). 맨 끝 바닥 위에 'quiry 패밀리' 두 서비스 로고 카드(지금 사이트는 '지금 보고 있어요' 칩, 다른 쪽은 둘러보기 링크, 도메인은 오른쪽 아래) | src/app/page.tsx → chat.quiry.me 의 / | chat.quiry.me/ |
 | LandingMotion | 랜딩 인터랙션과 모션 가이드(구현 기준은 Landing 보드 스크립트) | src/app/page.tsx, 랜딩 모션 클라이언트 컴포넌트 | / |
 | Login | 로그인(제목, 탭 이름, 랜딩과 문서 머리 버튼 모두 "로그인". "콘솔 로그인"은 쓰지 않음) | src/app/login/ | /login |
 | LoginSent | 로그인 링크 메일을 보낸 뒤 | src/app/login/ | /login (보낸 뒤) |
@@ -238,6 +238,17 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | FormLandingMotion | 랜딩 인터랙션과 모션 가이드(화면 아님) | FormLanding 과 같음 | |
 | TallyMigrate | Tally 사용자를 데려오는 마케팅 페이지. 채널톡 이관 페이지(ChannelTalkMigrate)와 같은 틀: 제목 위 알약 'Tally -> quiry 폼으로 옮기기', 'Tally 설문 응답, / 콰이어리가 옮겨 드려요'(채널톡 페이지 '채널톡 문의 기록, / 콰이어리가 옮겨 드려요'와 같은 꼴, Tally 로고를 어퍼스트로피처럼), 리드 '보이던 그대로 설문과 함께 지난 응답을 고객 데이터와 함께 가져와요.' -> 옮기는 순서(세 단계로 옮겨요, 단계마다 '우리 팀' 칩, 가져온 모습) -> 옮기는 범위(쓰던 설문 / quiry 폼 / 메모 표) -> 그런데 더 좋은 것도 있어요(큰 글자 띠 4줄, '이제 한곳에서 끝나요', 한계 한 줄) -> FAQ(요금은 맨 아래) -> 끝 띠. 히어로 끈은 viewBox 높이를 히어로 실제 높이 700에 맞춰 매듭이 말풍선 윗변에 걸림. form 랜딩 브랜드 문법(실, 매듭, 스티커, 말풍선, 리본) 그대로 | 새로 만듦 | form.quiry.me/tally |
 | ShareOgForm | form.quiry.me 공유 미리보기 이미지(og:image) 1280x640. 종이 바탕, 끈 로고 quiry form, 제목 '설문 답변에 / 바로 답장하세요'(청록 밑줄), 부제 '답한 고객 기록, 이메일 알림, CSV 내려받기까지', form.quiry.me, 오른쪽 청록 판에 견적 요청 설문 카드와 고객, 팀 말풍선. HTML로 그린 카드를 캡처해 PNG로 쓴다 | public/og-form.png(새로), src/lib/seo.ts | form.quiry.me 공개 페이지(랜딩, /tally). 설문 단독 주소 /f/:id 는 제외 |
+
+### quiry.me 패밀리 첫 화면 보드 (캔버스 "quiry.me" 페이지, 2026-12-13)
+
+quiry.me 는 패밀리 첫 화면이 되고, 문의는 chat.quiry.me, 고객은 lead.quiry.me 로 갑니다. 옛 quiry.me 주소는 레거시 표로 옮겨 가며 주 1회 트래픽을 보고, 끊기면 그 리다이렉트를 끕니다.
+
+| 보드 | 화면 | 코드 | 주소 |
+|---|---|---|---|
+| FamilyLanding | quiry.me 랜딩. 히어로 '흩어진 고객을 / 한 사람으로 모아보세요'와 고객 상세 실제 화면, 흩어진 동물 프로필이 끈으로 앱 카드에 들어가 고객 카드로 모이고 리본으로 묶이는 장면, 큰 글자 띠, AI Native(프롬프트 한 줄 설치, MCP), 쓰던 AI로 쓰기, 요금(기본 기능 + 무료 한도), FAQ, 마지막 띠 | (새로) quiry.me 의 / | quiry.me/ |
+| FamilyLandingMotion | FamilyLanding 인터랙션과 모션, 끈 물리 값(화면 아님. 구현 기준은 FamilyLanding 보드 스크립트) | 같은 곳 | |
+
+전체 설정(워크스페이스, 연동, 웹훅, 약관, 사이트, 멤버, 권한, 토큰, 내 정보, 내 알림) 보드는 이 페이지로 옮겼습니다. 패밀리 레일(`CmpConsoleRail mode="family"`)과 `CmpSettingsSide app="family"` 를 써서 앱 설정 묶음 없이 전체 설정만 보입니다. 앱 안에서 설정을 열면 같은 메뉴 위쪽에 그 앱 설정 묶음이 붙습니다(`app="inquiry|lead|form|send|link"`).
 
 ## 시안을 읽을 때 지켜야 할 것
 

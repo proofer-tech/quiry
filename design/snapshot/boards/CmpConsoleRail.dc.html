@@ -31,6 +31,8 @@ body{margin:0}
 button.cr-item{border:0;background:none;padding:0;cursor:pointer;font:inherit}
 /* quiry 폼으로 가기: 폼 콘솔 레일의 'quiry 받은 문의' 바로가기와 짝. 서비스 색 청록 */
 .cr-form{color:#0E7581}
+.cr-fvinbox{color:#344FE0}
+.cr-fvinbox:hover{background:#EEF2FF;color:#0020B6}
 .cr-form:hover{background:#E8F6F7;color:#0B5860}
 /* quiry 링크로 가기 (link.quiry.me). 서비스 색 하늘. 고객 활동의 '링크로 들어옴'과 공유·설정의 짧은 링크가 이 서비스에서 온다 */
 .cr-link{color:#0A7BC4}
@@ -51,7 +53,7 @@ button.cr-item{border:0;background:none;padding:0;cursor:pointer;font:inherit}
   .cr-label{position:static;width:auto;height:auto;overflow:visible;clip:auto}
   .cr-dot{top:7px;right:calc(50% - 15px);box-shadow:0 0 0 2px #fff}
   .cr-me .cr-av{width:24px;height:24px}
-  .cr .cr-logo,.cr .cr-sp,.cr .cr-set,.cr .cr-doc,.cr .cr-help,.cr .cr-form,.cr .cr-link,.cr .cr-send,.cr .cr-lead{display:none}
+  .cr .cr-logo,.cr .cr-sp,.cr .cr-set,.cr .cr-doc,.cr .cr-help,.cr .cr-form,.cr .cr-link,.cr .cr-send,.cr .cr-lead,.cr .cr-fvinbox{display:none}
   /* 휴대폰 탭 바(2026-12-13): 즐겨찾기와 프루퍼에 문의하기는 숨기고, 왼쪽은 이 앱의 메뉴, 가운데는 앱 버튼, 오른쪽은 내 정보 */
   .cr .cr-apps{position:absolute;top:0;left:50%;width:72px;margin-left:-36px}
   .cr .cr-me{flex:none;width:calc(50% - 36px);margin-left:72px}
@@ -59,10 +61,19 @@ button.cr-item{border:0;background:none;padding:0;cursor:pointer;font:inherit}
 </style>
 </helmet>
 <nav class="cr" aria-label="콘솔 메뉴">
-  <a class="cr-logo" href="ConsoleInbox.dc.html" aria-label="프루퍼, 받은 문의"><span aria-hidden="true">프</span></a>
+  <a class="cr-logo" href="FamilyPortal.dc.html" aria-label="프루퍼 워크스페이스, quiry 홈"><span aria-hidden="true">프</span></a>
+  <sc-if value="{{ isInquiry }}" hint-placeholder-val="{{ true }}">
   <a class="cr-item" href="{{ inboxHref }}" aria-current="{{ inboxCur }}" data-on="{{ inboxOn }}" aria-label="{{ inboxLabel }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><sc-if value="{{ unread }}" hint-placeholder-val="{{ false }}"><span class="cr-dot" aria-hidden="true"></span></sc-if><span class="cr-label" aria-hidden="true">받은 문의</span></a>
+  </sc-if>
+  <!-- quiry.me 첫 화면(quiry 패밀리 포털)에서 쓰는 레일: 맨 위는 홈, 문의는 즐겨찾기로 -->
+  <sc-if value="{{ isFamily }}" hint-placeholder-val="{{ false }}">
+  <a class="cr-item cr-home" href="FamilyPortal.dc.html" aria-current="{{ homeCur }}" data-on="{{ homeOn }}" aria-label="quiry 홈"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg><span class="cr-label" aria-hidden="true">홈</span></a>
+  </sc-if>
   <div class="cr-sp"></div>
   <!-- 즐겨찾기(2026-12-13): 앱 바꾸기 팝오버와 quiry 패밀리 포털에서 별을 누른 앱이 여기 쌓인다. 고객은 늘 즐겨찾기(뺄 수 없음). 지금 보고 있는 앱은 넣지 않는다. 휴대폰 탭 바에서는 즐겨찾기를 숨기고 앱 버튼을 가운데에 둔다 -->
+  <sc-if value="{{ isFamily }}" hint-placeholder-val="{{ false }}">
+  <a class="cr-item cr-fvinbox" href="ConsoleInbox.dc.html" aria-label="quiry 문의로 가기, 즐겨찾기" title="quiry 문의"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></a>
+  </sc-if>
   <sc-if value="{{ leadFav }}" hint-placeholder-val="{{ true }}">
   <a class="cr-item cr-lead" href="{{ contactsHref }}" aria-current="{{ contactsCur }}" data-on="{{ contactsOn }}" aria-label="quiry 고객으로 가기, 즐겨찾기" title="quiry 고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="cr-label" aria-hidden="true">고객</span></a>
   </sc-if>
@@ -72,14 +83,15 @@ button.cr-item{border:0;background:none;padding:0;cursor:pointer;font:inherit}
   <!-- 프루퍼에 문의하기: 콘솔에서는 떠 있는 위젯 버튼을 숨기고(data-launcher="false") 여기서 위젯 창을 연다. 프루퍼 답장이 오면 점 -->
   <button type="button" class="cr-item cr-help" aria-label="{{ helpLabel }}" title="프루퍼에 문의하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><sc-if value="{{ helpUnread }}" hint-placeholder-val="{{ false }}"><span class="cr-dot" aria-hidden="true"></span></sc-if></button>
   <a class="cr-item cr-doc" href="Manual.dc.html" aria-label="매뉴얼" title="매뉴얼"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></a>
-  <a class="cr-item cr-set" href="SettingsGeneral.dc.html" aria-current="{{ settingsCur }}" data-on="{{ settingsOn }}" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+  <a class="cr-item cr-set" href="{{ settingsHref }}" aria-current="{{ settingsCur }}" data-on="{{ settingsOn }}" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
   <a class="cr-item cr-me" href="{{ meHref }}" aria-current="{{ meCur }}" data-on="{{ meOn }}" aria-label="내 계정, 이지원"><span class="cr-av" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span><span class="cr-label" aria-hidden="true">내 정보</span></a>
 </nav>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["inbox","contacts","settings","me","none"],"default":"inbox"},"unread":{"editor":"boolean","default":false},"helpUnread":{"editor":"boolean","default":false},"inboxHref":{"editor":null},"contactsHref":{"editor":null},"meHref":{"editor":null},"formOn":{"editor":"boolean","default":true},"linkOn":{"editor":"boolean","default":true},"sendOn":{"editor":"boolean","default":true},"$preview":{"width":64,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"mode": {"editor": "enum", "options": ["inquiry", "family"], "default": "inquiry"}, "current": {"editor": "enum", "options": ["inbox", "home", "contacts", "settings", "me", "none"], "default": "inbox"}, "unread": {"editor": "boolean", "default": false}, "helpUnread": {"editor": "boolean", "default": false}, "inboxHref": {"editor": null}, "contactsHref": {"editor": null}, "meHref": {"editor": null}, "formOn": {"editor": "boolean", "default": true}, "linkOn": {"editor": "boolean", "default": true}, "sendOn": {"editor": "boolean", "default": true}, "$preview": {"width": 64, "height": 844}}'>
 class Component extends DCLogic {
   renderVals() {
     const c = this.props.current ?? 'inbox';
+    const fam = (this.props.mode ?? 'inquiry') === 'family';
     const unread = this.props.unread ?? false;
     const cur = (k) => (c === k ? 'page' : undefined);
     const on = (ks) => (ks.indexOf(c) >= 0 ? '' : undefined);
@@ -90,6 +102,9 @@ class Component extends DCLogic {
       sendOn: this.props.sendOn !== false && this.props.sendOn !== 'false',
       helpUnread: this.props.helpUnread ?? false,
       leadFav: c !== 'contacts',
+      isFamily: fam, isInquiry: !fam,
+      homeCur: cur('home'), homeOn: on(['home']),
+      settingsHref: fam ? 'SettingsWorkspace.dc.html' : 'SettingsGeneral.dc.html',
       helpLabel: (this.props.helpUnread ?? false) ? '프루퍼에 문의하기, 새 답장 있음' : '프루퍼에 문의하기',
       inboxHref: this.props.inboxHref ?? 'ConsoleInbox.dc.html',
       contactsHref: (typeof this.props.contactsHref === 'string' && this.props.contactsHref.indexOf('Compact') === 0) ? this.props.contactsHref : 'LeadList.dc.html',
