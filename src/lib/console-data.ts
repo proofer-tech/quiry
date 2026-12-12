@@ -20,7 +20,7 @@ export type Status = "open" | "snoozed" | "closed";
 export type ConvRow = {
   id: string; status: Status; contact_id: string; widget_id: string | null; assignee_account_id: string | null;
   last_message_at: string; last_message_preview: string | null; last_message_sender: string | null;
-  operator_unread_count: number; snoozed_until: string | null; source: string; form_id: string | null; form_response_id?: string | null; // 설문으로 시작한 대화면 그 설문 id와 응답 id
+  operator_unread_count: number; snoozed_until: string | null; source: string; form_id: string | null; started_at?: string | null; form_response_id?: string | null; // 설문으로 시작한 대화면 그 설문 id와 응답 id
   contact_label: string; widget_key: string | null; contact_avatar: { avatar_animal: string | null; avatar_color: string | null };
   locked: boolean; // Free 한도를 넘어 받아 둔 고객: 이름, 연락처, 내용을 내려주지 않는다
 };
@@ -137,7 +137,7 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   const msgNeeds = !!adv && (adv.attach || adv.ai || adv.note || (!!adv.q && (adv.in.includes("m") || adv.in.includes("n") || adv.in.includes("a"))));
   const scope = await convScope(ctx);
   let q = scope.apply(db().from("conversations")
-    .select("id,status,contact_id,widget_id,assignee_account_id,last_message_at,created_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,form_id,contacts!inner(name,merged_into,avatar_animal,avatar_color,locked_at),widgets(key)"))
+    .select("id,status,contact_id,widget_id,assignee_account_id,last_message_at,created_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,form_id,started_at,contacts!inner(name,merged_into,avatar_animal,avatar_color,locked_at),widgets(key)"))
     .eq("workspace_id", ctx.workspace.id)
     .order("last_message_at", { ascending: false }).limit(msgNeeds ? 500 : o.limit ?? 100);
   if (o.contactId) q = q.eq("contact_id", o.contactId);
@@ -205,7 +205,8 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
 
 // 상세 필터 다이얼로그의 숫자: 항목마다 그 항목만 뺀 나머지 조건으로 센다
 export async function inboxFacets(ctx: ConsoleCtx, filter: Filter, adv: InboxQuery) {
-  const run = (a: InboxQuery) => listConversations(ctx, { filter, status: "open", adv: a, limit: 1000 });
+  // 시작 안 된 설문 응답(설문 대화인데 started_at 이 비어 있음)은 진행 중 숫자에서 뺀다
+  const run = async (a: InboxQuery) => (await listConversations(ctx, { filter, status: "open", adv: a, limit: 1000 })).filter((r) => !r.form_id || r.started_at);
   const allSt: InboxStatus[] = ["open", "snoozed", "closed"];
   const [total, st, site, asg] = await Promise.all([
     run({ ...adv, statuses: adv.statuses.length ? adv.statuses : ["open"] }),
@@ -222,7 +223,7 @@ export async function inboxFacets(ctx: ConsoleCtx, filter: Filter, adv: InboxQue
 export async function counts(ctx: ConsoleCtx, o: { widget?: string | null; filter?: Filter } = {}) {
   const scope = await convScope(ctx);
   const base = () => {
-    const q = scope.apply(db().from("conversations").select("id", { count: "exact", head: true })).eq("workspace_id", ctx.workspace.id).eq("status", "open");
+    const q = scope.apply(db().from("conversations").select("id", { count: "exact", head: true })).eq("workspace_id", ctx.workspace.id).eq("status", "open").or("form_id.is.null,started_at.not.is.null"); // 시작 안 된 설문 응답은 뺀다
     return o.widget ? q.eq("widget_id", o.widget) : q;
   };
   const [mine, every, unassigned, unread] = await Promise.all([
@@ -232,7 +233,7 @@ export async function counts(ctx: ConsoleCtx, o: { widget?: string | null; filte
     base().gt("operator_unread_count", 0),
   ]);
   // 사이트별 진행 중 문의 수(내 범위, 고른 보기 안에서)
-  let wq = scope.apply(db().from("conversations").select("widget_id")).eq("workspace_id", ctx.workspace.id).eq("status", "open").limit(5000);
+  let wq = scope.apply(db().from("conversations").select("widget_id")).eq("workspace_id", ctx.workspace.id).eq("status", "open").or("form_id.is.null,started_at.not.is.null").limit(5000);
   if (o.filter === "mine") wq = wq.eq("assignee_account_id", ctx.account.id);
   if (o.filter === "unassigned") wq = wq.is("assignee_account_id", null);
   if (o.filter === "unread") wq = wq.gt("operator_unread_count", 0);
