@@ -43,7 +43,7 @@ export type ClickResult =
   | { kind: "go"; link: LinkRow; url: string; clickId: string | null; direct: boolean };
 
 // headers: 요청 헤더, search: 짧은 주소 뒤에 붙은 쿼리(q=1 이면 QR 스캔, 방문자가 붙인 UTM 이나 광고 클릭 ID 도 남긴다)
-// direct 는 Partner 이면서 그 링크의 이동 화면을 끈 경우다(바로 302). 기본은 화면을 보여 준다.
+// direct 는 Partner 요금제다(대기 0초, 바로 302). Free 는 3초 이동 화면을 보여 준다.
 // defer 가 있으면 direct(바로 302)의 기록은 응답 뒤에 쓴다(시안 LinkFlow: 이동을 늦추지 않음). Free 는 화면을 그리기 전에 쓴다
 export async function recordClick(hash: string, headers: Headers, search: URLSearchParams, host: string, defer?: (p: Promise<unknown>) => void): Promise<ClickResult> {
   const link = await linkByHash(hash);
@@ -51,7 +51,7 @@ export async function recordClick(hash: string, headers: Headers, search: URLSea
   if (link.deleted_at) return { kind: "gone", reason: "deleted" };
   if (link.status !== "active") return { kind: "gone", reason: "paused" };
   const ws = must(await db().from("workspaces").select("plan").eq("id", link.workspace_id).maybeSingle()) as { plan: string } | null;
-  const direct = skipScreenOf(ws, link);
+  const direct = skipScreenOf(ws);
   const ua = headers.get("user-agent") ?? "";
   const u = parseUa(ua);
   // 링크의 키·값 위에 방문자 주소에 붙어 온 추적 값(광고 클릭 ID 등)을 더해 남긴다. q 는 QR 표시라 도착 주소로 넘기지 않는다

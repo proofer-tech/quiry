@@ -12,7 +12,7 @@ import LkIcon from "./LkIcon";
 
 // 새 링크, 링크 고치기 창(시안 LinkCreate, LinkUtmFields, LinkCreateQuery, LinkCreateRaw).
 // 짧은 주소, 복사, QR 은 저장한 뒤에만 보인다(시안 메모 n-link): 이 창에는 없고, 만들기를 누르면 상세로 가서 짧은 주소를 복사한다.
-// quiry 이동 화면(3초)은 기본으로 켜져 있고 Partner 만 링크마다 끌 수 있다(판정 src/lib/brand.ts skipScreenOf). Free 는 켜진 채로 잠근다.
+// quiry 이동 화면(3초)은 Free 에서 켜진 채로 잠그고, Partner 는 화면 없이 바로 보낸다(판정 src/lib/brand.ts skipScreenOf).
 // 키·값은 표, 쿼리, JSON 세 방식이 서로 바로 바뀌고 같은 규칙(link-utm.ts validate)으로 검사한다. 어기면 그 줄을 표시하고 만들기를 막는다.
 
 type Row = { k: string; v: string; custom: boolean };
@@ -38,7 +38,6 @@ export default function LinkEditor({ locale: L, ws, link, partner, suggestions, 
   const pre = useMemo(() => (prefill && !link ? normTarget(prefill) : null), [prefill, link]);
   const [target, setTarget] = useState(link?.target_url ?? pre?.url ?? "");
   const [name, setName] = useState(link?.name ?? "");
-  const [skip, setSkip] = useState(link?.skip_screen === true);
   const [rows, setRows] = useState<Row[]>(() => toRows(link?.params ?? pre?.pairs.map(([k, v]) => [k, normValue(k, v)] as Pair) ?? [], true));
   const [mode, setMode] = useState<Mode>("table");
   const [text, setText] = useState("");
@@ -61,8 +60,7 @@ export default function LinkEditor({ locale: L, ws, link, partner, suggestions, 
   const blocked = errs.length > 0 || !!jsonErr;
 
   // 고치는 중(저장 전 바뀐 내용)인지 상세 화면에 알린다(그동안 복사와 QR 을 숨긴다)
-  const skipChanged = partner && skip !== (link?.skip_screen === true);
-  const dirty = !!link && (name !== link.name || (tgt?.url ?? target) !== link.target_url || JSON.stringify(pairs) !== JSON.stringify(link.params) || skipChanged);
+  const dirty = !!link && (name !== link.name || (tgt?.url ?? target) !== link.target_url || JSON.stringify(pairs) !== JSON.stringify(link.params));
   useEffect(() => { onDirty?.(dirty); }, [dirty, onDirty]);
   useEffect(() => () => onDirty?.(false), [onDirty]);
 
@@ -147,7 +145,7 @@ export default function LinkEditor({ locale: L, ws, link, partner, suggestions, 
     if (!tgt || !nameOk || blocked || busy) return;
     setBusy(true);
     // 이동 화면은 바꿨을 때만 보낸다(Partner 에서 내려간 링크의 저장값을 건드리지 않는다)
-    const input = { name: name.trim(), target_url: tgt.url, params: pairs, ...(skipChanged ? { skip_screen: skip } : {}) };
+    const input = { name: name.trim(), target_url: tgt.url, params: pairs };
     const r = link ? await updateLinkAction(ws, link.id, input) : await createLinkAction(ws, input);
     setBusy(false);
     if (!r.ok) { setServer({ code: r.code, errors: r.errors }); if (r.code === "fail" || r.code === "auth") toast(t(L, "link.console.toast.fail")); if (r.code === "plan") toast(t(L, "link.console.err.plan")); return; }
@@ -247,11 +245,11 @@ export default function LinkEditor({ locale: L, ws, link, partner, suggestions, 
               : onlyEmpty ? <p className="lk-hint">{t(L, "link.console.editor.fillRequired")}</p> : null}
           </div>
           <div className={`lk-fld lk-screen${partner ? "" : " locked"}`}>
-            <label className="lk-sw">
-              <input type="checkbox" role="switch" className="lk-sr" checked={partner ? !skip : true} disabled={!partner} onChange={(e) => setSkip(!e.target.checked)} />
-              <span className={`lk-tg${partner && skip ? " off" : ""}`} aria-hidden="true" />
-              <span className="lb">{t(L, "link.console.editor.screen")}</span>{!partner && <PartnerBadge label={t(L, "link.console.editor.screenChip")} />}
-            </label>
+            {!partner && <label className="lk-sw">
+              <input type="checkbox" role="switch" className="lk-sr" checked disabled readOnly />
+              <span className="lk-tg" aria-hidden="true" />
+              <span className="lb">{t(L, "link.console.editor.screen")}</span><PartnerBadge label={t(L, "link.console.editor.screenChip")} />
+            </label>}
             <p className="lk-hint">{t(L, partner ? "link.console.editor.screenDescPartner" : "link.console.editor.screenDescFree")}</p>
             {server?.code === "plan" && <p className="lk-ferr" role="alert"><LkIcon name="alert" />{t(L, "link.console.err.plan")}</p>}
           </div>

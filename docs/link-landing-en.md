@@ -121,7 +121,7 @@ Title: Before you start. Frequently asked questions
    A: Yes. On the Free plan you shorten URLs, make QR codes, and see the click log. On Free, a quiry screen shows for 3 seconds before the redirect.
 
 3. Q: What is the quiry screen on Free?
-   A: When someone clicks your link, the quiry link screen shows for 3 seconds, then they go to the original address. It also shows the domain they are headed to, so visitors can proceed with confidence. Partner can turn this screen off for each link and send visitors straight through.
+   A: When someone clicks your link, the quiry link screen shows for 3 seconds, then they go to the original address. It also shows the domain they are headed to, so visitors can proceed with confidence. Partner skips this screen and sends visitors straight through.
 
 4. Q: Can I send visitors to a site that doesn't have the quiry install code?
    A: Yes. Clicks and UTM values are recorded wherever the link goes. Attaching the link to a customer record works only when the destination is a site with the quiry install code, a quiry form, or a quiry chat page.

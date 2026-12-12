@@ -331,7 +331,7 @@ const FAQ: [string, string][] = [
  ],
  [
   "What is the quiry screen on Free?",
-  "When someone clicks your link, the quiry link screen shows for 3 seconds, then they go to the original address. It also shows the domain they are headed to, so visitors can proceed with confidence. Partner can turn this screen off for each link and send visitors straight through."
+  "When someone clicks your link, the quiry link screen shows for 3 seconds, then they go to the original address. It also shows the domain they are headed to, so visitors can proceed with confidence. Partner skips this screen and sends visitors straight through."
  ],
  [
   "Can I send visitors to a site that doesn't have the quiry install code?",
