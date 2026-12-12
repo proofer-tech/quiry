@@ -150,6 +150,15 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
 .instc[aria-current="page"]{box-shadow:inset 0 0 0 1px currentColor}
 .ri.ld{color:#6D28D9}
 .ri.ld:hover{background:#F3EEFF;color:#5B21B6}
+/* 즐겨찾기(앱 바꾸기 위) 와 앱 바꾸기 (2026-12-13) */
+.ri.fv-inbox{color:#344FE0}.ri.fv-inbox:hover{background:#EEF2FF}
+.ri.fv-lead{color:#6D28D9}.ri.fv-lead:hover{background:#F3EEFF}
+.ri.fv-form{color:#0E7581}.ri.fv-form:hover{background:#E8F6F7}
+.ri.fv-link{color:#0A7BC4}.ri.fv-link:hover{background:#E6F4FC}
+.ri.fv-send{color:#C2410C}.ri.fv-send:hover{background:#FFF1E8}
+.ri.apps{color:var(--sub)}
+.ri.apps:hover{background:var(--soft);color:var(--ink)}
+.ll{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </helmet>
 <div class="qf" style="width:1440px;height:900px">
@@ -157,9 +166,9 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
     <a class="rlogo" href="FormList.dc.html" aria-label="프루퍼 워크스페이스, 설문 목록" title="프루퍼 워크스페이스"><span aria-hidden="true">프</span></a>
     <a class="ri" href="FormList.dc.html" aria-current="page" aria-label="설문"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></a>
     <div class="rsp"></div>
-    <a class="ri ld" href="LeadList.dc.html" aria-label="quiry 고객으로 가기" title="quiry 고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></a>
-    <a class="ri q" href="ConsoleInbox.dc.html" aria-label="quiry 받은 문의로 가기" title="quiry 받은 문의"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></a>
-    <a class="ri lk" href="LinkList.dc.html" aria-label="quiry 링크로 가기" title="quiry 링크"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></a>
+    <a class="ri fv-lead" href="LeadList.dc.html" aria-label="quiry 고객으로 가기, 즐겨찾기" title="quiry 고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></a>
+    <a class="ri fv-inbox" href="ConsoleInbox.dc.html" aria-label="quiry 문의으로 가기, 즐겨찾기" title="quiry 문의"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></a>
+    <a class="ri apps" href="AppSwitcherOpen.dc.html" role="button" aria-label="quiry 앱 바꾸기" aria-haspopup="dialog" title="quiry 앱"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="ll" aria-hidden="true">앱</span></a>
     <button type="button" class="ri" aria-label="프루퍼에 문의하기" title="프루퍼에 문의하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
     <a class="ri" href="Manual.dc.html" aria-label="매뉴얼" title="매뉴얼"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></a>
     <a class="rav" href="SettingsProfile.dc.html" aria-label="내 계정, 이지원"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></a>
