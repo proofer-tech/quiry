@@ -15,9 +15,8 @@ import NavLink from "@/components/console/NavLink";
 import { Popover } from "@/components/console/Popover";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
-import RailShortcuts from "@/components/console/RailShortcuts";
+import AppRail from "@/components/console/AppRail";
 import { leadBaseUrl } from "@/lib/base-url";
-import { servicesOn } from "@/lib/services-on";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
@@ -107,10 +106,8 @@ export default async function ConsoleLayout({ children, params }: { children: Re
           {theme.logo?.light ? <img src={theme.logo.light} alt="" /> : <span aria-hidden="true">{(theme.name ?? ctx.workspace.name ?? "q").slice(0, 1)}</span>}
         </Link>
         <NavLink href={`${base}/inbox`} label={t(L, "console.inbox.title")} icon="inbox" unread={unread} locale={L} />
-        <a className="q-rail-item q-rail-lead" href={`${leadBaseUrl()}/${ctx.workspace.slug}`} title={t(L, "lead.rail.tip")} aria-label={t(L, "lead.rail.go")}><Icon name="contacts" /></a>
         <div className="q-rail-spacer" />
-        {/* 서비스 목록의 바로가기(폼, 링크). 767 이하 아래 탭에는 넣지 않는다(.q-rail-doc) */}
-        <RailShortcuts on="console" L={L} slug={ctx.workspace.slug} can={ctx.can} services={servicesOn(ctx.workspace.settings)} />
+        <AppRail current="inbox" L={L} ws={ctx.workspace} account={ctx.account.id} settings={ctx.workspace.settings} can={ctx.can} />
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
         {/* 매뉴얼(/docs)은 새 탭으로 연다. 767 이하 아래 탭에는 넣지 않는다 */}
         <a className="q-rail-item q-rail-doc" href={L === "en" ? "/en/docs" : "/docs"} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>

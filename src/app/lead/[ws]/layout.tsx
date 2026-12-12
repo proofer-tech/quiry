@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { currentUser } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
-import { servicesOn } from "@/lib/services-on";
 import { mergeTheme, themeCss } from "@/lib/theme";
-import { baseUrl, formBaseUrl, linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
+import { baseUrl } from "@/lib/base-url";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
+import AppRail from "@/components/console/AppRail";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
 import type { Metadata } from "next";
 import { leadCtx, leadTemplate } from "./title";
@@ -39,10 +39,7 @@ export default async function LeadConsoleLayout({ children, params }: { children
         </Link>
         <Link href={`/${slug}`} className="q-rail-item q-rail-lead" aria-current="page" aria-label={t(L, "lead.rail.go")} title={t(L, "lead.rail.tip")}><Icon name="contacts" /></Link>
         <div className="q-rail-spacer" />
-        <a className="q-rail-item" href={`${quiry}/console/${slug}/inbox`} title={t(L, "console.inbox.title")} aria-label={t(L, "form.rail.toInbox")}><Icon name="inbox" /></a>
-        <a className="q-rail-item" href={`${formBaseUrl()}/${slug}`} title={t(L, "console.shell.toFormTip")} aria-label={t(L, "console.shell.toForm")}><Icon name="form" /></a>
-        {servicesOn(ctx.workspace.settings).link && <a className="q-rail-item" href={`${linkBaseUrl()}/${slug}/links`} title={t(L, "link.rail.tip")} aria-label={t(L, "link.rail.go")}><Icon name="chain" /></a>}
-        {servicesOn(ctx.workspace.settings).send && <a className="q-rail-item sd-to-send" href={`${sendBaseUrl()}/${slug}`} title={t(L, "send.rail.tip")} aria-label={t(L, "send.rail.go")}><Icon name="send" /></a>}
+        <AppRail current="lead" L={L} ws={ctx.workspace} account={ctx.account.id} settings={ctx.workspace.settings} can={ctx.can} />
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
         <a className="q-rail-item q-rail-doc" href={`${quiry}${L === "en" ? "/en/docs" : "/docs"}`} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>
         {/* 휴대폰 아래 탭 전용: 앱(quiry 패밀리) */}

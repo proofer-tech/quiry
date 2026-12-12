@@ -19,7 +19,7 @@ export async function readRailApps(ws: string, account: string, settings: Record
   return railApps(await readFavorites(ws, account, settings), current);
 }
 
-// 켜기와 끄기. 고객과 받은 문의는 끄려 하면 거절한다(켜기는 이미 켜진 것이라 그대로 둔다). 연동에서 꺼진 앱은 켤 수 없다.
+// 켜기와 끄기. 고객은 끄려 하면 거절한다(켜기는 이미 켜진 것이라 그대로 둔다). 연동에서 꺼진 앱은 켤 수 없다.
 export async function setFavorite(ws: string, account: string, settings: Record<string, unknown>, app: unknown, on: boolean): Promise<AppId[]> {
   if (!isAppId(app)) throw new FavoriteError("bad_app");
   if (!canToggle(app)) {

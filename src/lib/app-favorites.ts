@@ -4,7 +4,7 @@ import { servicesOn } from "@/lib/services-on";
 // 앱 순서는 services.ts 의 SERVICES 순서와 같다: 고객, 문의, 폼, 링크, 센드.
 export type AppId = "lead" | "inbox" | "form" | "link" | "send";
 export const APP_ORDER: readonly AppId[] = ["lead", "inbox", "form", "link", "send"];
-export const ALWAYS_ON: readonly AppId[] = ["lead", "inbox"]; // 끌 수 없는 앱: 고객, 받은 문의
+export const ALWAYS_ON: readonly AppId[] = ["lead"]; // 즐겨찾기에서 뺄 수 없는 앱: 고객. 받은 문의는 연동에서 끌 수 없을 뿐 즐겨찾기는 켜고 끌 수 있다
 export const isAppId = (v: unknown): v is AppId => typeof v === "string" && (APP_ORDER as readonly string[]).includes(v);
 
 // 연동에서 꺼진 앱(폼, 링크, 센드)은 목록에서 뺀다
@@ -14,7 +14,7 @@ export function availableApps(settings: Record<string, unknown> | null | undefin
 }
 
 // 저장된 앱(stored)과 연동 설정에서 즐겨찾기 목록을 만든다. 고객은 항상 들어가고 순서는 APP_ORDER 다.
-// 끌 수 없는 앱(ALWAYS_ON: 고객, 받은 문의)은 stored 와 상관없이 항상 들어간다. 기본값(저장 없음)은 이 둘뿐이다.
+// 끌 수 없는 앱(ALWAYS_ON: 고객)은 stored 와 상관없이 항상 들어간다. 기본값(저장 없음)은 고객뿐이다.
 export function favoriteApps(stored: readonly string[], settings: Record<string, unknown> | null | undefined): AppId[] {
   const set = new Set<string>(stored);
   return availableApps(settings).filter((a) => ALWAYS_ON.includes(a) || set.has(a));
