@@ -19,9 +19,7 @@ export default async function SiteLayout({ children, params }: { children: React
   const T = (k: string) => t(ctx.locale, k);
   const tabs = [
     { href: "", label: T("settings.site.tab.basic") },
-    { href: "/design", label: T("settings.site.tab.design") },
-    { href: "/conversation", label: T("settings.site.tab.conversation") },
-    { href: "/notifications", label: T("settings.site.tab.notifications") },
+    // 디자인, 새 대화, 알림 탭은 앱 설정으로 옮겨 가는 중이라 뺐다(주소로는 아직 열린다)
     { href: "/install", label: T("settings.site.tab.install") },
   ];
   return (

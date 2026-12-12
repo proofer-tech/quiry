@@ -32,9 +32,13 @@ function save(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 }
 
-export function ExportButton({ ws, name, label, className = "q-btn outline" }: { ws: string; name: string; label: string; className?: string }) {
+// apps: 고른 앱의 데이터만 파일에 담는다(inquiry=대화와 메시지, lead=고객). 없으면 전부.
+// ponytail: 고른 앱만 담는 일은 받은 조각을 거르는 방식이다. 서버가 앱별로 쪼개 주면 그때 서버에서 거른다
+const APP_KEYS: Record<string, readonly string[]> = { inquiry: ["conversations", "messages"], lead: ["contacts", "identities", "tags", "field_defs"] };
+export function ExportButton({ ws, name, label, className = "q-btn outline", apps, disabled }: { ws: string; name: string; label: string; className?: string; apps?: string[]; disabled?: boolean }) {
   const [busy, setBusy] = useState(false);
   const base = `/api/console/${ws}/export`;
+  const want = apps ? new Set(apps.flatMap((a) => APP_KEYS[a] ?? [])) : null;
   const file = (ext: string) => `${ws}-export-${new Date().toISOString().slice(0, 10)}.${ext}`;
 
   // 조각을 1번부터 하나씩 받는다. 실패한 조각은 같은 번호(서버가 같은 커서)로 다시 받는다.
@@ -43,7 +47,7 @@ export function ExportButton({ ws, name, label, className = "q-btn outline" }: {
     let exportedAt = "";
     for (let n = 1; ; n++) {
       const c = await (await retry(`${base}?id=${id}&chunk=${n}`)).json() as { key: (typeof KEYS)[number]; rows: Record<string, unknown>[]; done: boolean; exported_at: string };
-      data[c.key].push(...c.rows);
+      if (!want || want.has(c.key)) (data[c.key] ??= []).push(...c.rows);
       exportedAt = c.exported_at;
       if (c.done) break;
     }
@@ -71,6 +75,7 @@ export function ExportButton({ ws, name, label, className = "q-btn outline" }: {
       const r = await fetch(base, { method: "POST" });
       if (r.headers.get("x-export-mode") === "stream") {
         const id = r.headers.get("x-export-id") ?? "";
+        if (want) { await r.body?.cancel().catch(() => {}); await zipResume(id); return; } // 앱을 골랐으면 서버 스트림 대신 조각으로 받아 거른다
         let blob: Blob | null = null;
         try { blob = await r.blob(); } catch { /* 스트림이 끊겼다 */ }
         // 서버가 중간에 오류로 닫아도 응답이 정상 종료처럼 보일 수 있어 zip 끝 레코드(PK 05 06)로 끝까지 받았는지 본다
@@ -88,5 +93,5 @@ export function ExportButton({ ws, name, label, className = "q-btn outline" }: {
     }
   }
 
-  return <button type="button" className={className} disabled={busy} aria-busy={busy} onClick={run}>{label}</button>;
+  return <button type="button" className={className} disabled={busy || disabled} aria-busy={busy} onClick={run}>{label}</button>;
 }
