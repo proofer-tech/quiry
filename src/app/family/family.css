@@ -1,0 +1,53 @@
+/* quiry 패밀리 포털(시안 FamilyPortal). 색과 모서리는 --q-* 를 쓰고, 앱 아이콘 색만 앱별로 인라인이다 */
+.fp { font-family: var(--q-font); color: var(--q-ink); font-size: var(--q-fs-ui); line-height: 1.5; word-break: keep-all; -webkit-font-smoothing: antialiased; }
+.fp *, .fp *::before, .fp *::after { box-sizing: border-box; }
+.fp :where(a) { color: inherit; text-decoration: none; }
+.fp :where(h1, p) { margin: 0; }
+.fp.pub { min-height: 100dvh; background: var(--q-surface); }
+.fp-card { height: 100%; overflow-y: auto; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: 16px; }
+.fp-top { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 32px; border-bottom: var(--q-line-w) solid var(--q-line); }
+.fp-wm { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; }
+.fp-wm i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--q-primary); color: var(--q-on-primary); font-style: normal; font-size: 13px; }
+.fp-sp { flex: 1; }
+.fp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--q-primary); color: var(--q-on-primary); font-size: 14px; white-space: nowrap; cursor: pointer; }
+.fp-btn:hover { background: var(--q-primary-hover); }
+.fp-btn.out { background: var(--q-surface); color: var(--q-ink); box-shadow: inset 0 0 0 1px #8A90A2; }
+.fp-btn.out:hover { background: var(--q-surface-soft); }
+.fp-btn.sm { height: 32px; padding: 0 12px; font-size: 13.5px; }
+.fp-wrap { width: 100%; max-width: 1040px; margin: 0 auto; padding: 48px 40px 64px; display: flex; flex-direction: column; gap: 28px; }
+.fp-hero { display: flex; flex-direction: column; gap: 8px; }
+.fp-hero small { font-size: 13px; color: var(--q-ink-sub); }
+.fp-hero h1 { font-size: 30px; letter-spacing: -0.02em; }
+.fp-hero p { font-size: 15.5px; color: var(--q-ink-sub); max-width: 640px; }
+.fp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.fp-app { display: flex; flex-direction: column; gap: 14px; padding: 22px 22px 18px; border: var(--q-line-w) solid var(--q-line); border-radius: 14px; background: var(--q-surface); }
+.fp-hd { display: flex; align-items: center; gap: 14px; }
+.fp-ic { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 12px; }
+.fp-ic svg { width: 24px; height: 24px; }
+.fp-nm { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fp-nm b { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; }
+.fp-nm small { font-size: 13px; color: var(--q-ink-sub); }
+.fp-app p { font-size: 14px; color: #3A4052; line-height: 1.65; }
+.fp-ft { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 14px; border-top: var(--q-line-w) solid var(--q-line); }
+.fp-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
+.fp-chip.base { background: #F3EEFF; color: #5B21B6; }
+.fp-chip.on { background: #E7F6EC; color: #2C7A47; }
+.fp-chip.off { background: var(--q-surface-soft); color: var(--q-ink-sub); }
+.fp-fav { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-left: -2px; border: 0; border-radius: 8px; background: transparent; color: #A0A5B4; cursor: pointer; }
+.fp-fav:hover { background: var(--q-surface-soft); color: var(--q-ink); }
+.fp-fav svg { width: 17px; height: 17px; }
+.fp-fav.on svg { color: #D89A00; }
+.fp-fav.lock { cursor: default; }
+.fp-fav.lock:hover { background: transparent; }
+.fp-note { font-size: 13px; color: var(--q-ink-sub); }
+.fp-note a { color: var(--q-primary); }
+.fp-cta { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 24px; border-radius: 14px; background: var(--q-primary-soft); }
+.fp-cta b { font-size: 16px; }
+.fp-cta p { font-size: 13.5px; color: var(--q-ink-sub); }
+@media (max-width: 767px) {
+  .fp-top { padding: 0 16px; }
+  .fp-wrap { padding: 28px 16px 40px; }
+  .fp-grid { grid-template-columns: 1fr; }
+  .fp-cta { flex-direction: column; align-items: stretch; text-align: left; }
+  .fp-hero h1 { font-size: 24px; }
+}
