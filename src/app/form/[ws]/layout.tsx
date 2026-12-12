@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { currentUser, requireAccount } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { mergeTheme, themeCss } from "@/lib/theme";
-import { SurveysLink } from "@/components/console/SiteMark";
+import Link from "next/link";
+import { baseUrl } from "@/lib/base-url";
 import NavLink from "@/components/console/NavLink";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
@@ -38,9 +39,9 @@ export default async function FormConsoleLayout({ children, params }: { children
     <div className="qc qf-console">
       <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ":root") }} />
       <nav className="q-rail" aria-label={t(L, "form.rail.label")}>
-        <SurveysLink ws={ctx.workspace.slug} className="q-rail-logo" aria-label={t(L, "form.rail.logo", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>
+        <Link href={`${baseUrl()}/family`} className="q-rail-logo" aria-label={t(L, "form.rail.logo", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>
           {theme.logo?.light ? <img src={theme.logo.light} alt="" /> : <span aria-hidden="true">{(theme.name ?? ctx.workspace.name ?? "q").slice(0, 1)}</span>}
-        </SurveysLink>
+        </Link>
         <NavLink href={base} surveysOf={ctx.workspace.slug} label={t(L, "form.rail.surveys")} icon="form" locale={L} />
         <div className="q-rail-spacer" />
         <AppRail current="form" L={L} ws={ctx.workspace} account={ctx.account.id} settings={ctx.workspace.settings} can={ctx.can} />

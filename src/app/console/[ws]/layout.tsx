@@ -18,7 +18,7 @@ import { Popover } from "@/components/console/Popover";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 import AppRail from "@/components/console/AppRail";
-import { leadBaseUrl } from "@/lib/base-url";
+import { baseUrl, leadBaseUrl } from "@/lib/base-url";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
@@ -103,8 +103,7 @@ export default async function ConsoleLayout({ children, params }: { children: Re
       <script dangerouslySetInnerHTML={{ __html: `document.cookie="q_last_ws=${ctx.workspace.slug};path=/;max-age=31536000;samesite=lax"` }} />
       <RealtimeBridge url={process.env.SUPABASE_URL!} pk={process.env.SUPABASE_PUBLISHABLE_KEY!} workspaceId={ctx.workspace.id} unread={unread} />
       <nav className="q-rail" aria-label={t(L, "console.shell.railLabel")}>
-        {/* 홈 화면이 생기기 전까지 로고는 받은 문의로 */}
-        <Link href={`${base}/inbox`} className="q-rail-logo" aria-label={t(L, "console.shell.logoLabel", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>
+        <Link href={`${baseUrl()}/family`} className="q-rail-logo" aria-label={t(L, "console.shell.logoLabel", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>
           {theme.logo?.light ? <img src={theme.logo.light} alt="" /> : <span aria-hidden="true">{(theme.name ?? ctx.workspace.name ?? "q").slice(0, 1)}</span>}
         </Link>
         <FamilyMode family={null} app={<NavLink href={`${base}/inbox`} label={t(L, "console.inbox.title")} icon="inbox" unread={unread} locale={L} />} />

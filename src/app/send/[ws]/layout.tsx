@@ -36,7 +36,7 @@ export default async function SendConsoleLayout({ children, params }: { children
     <div className="qc sd-console">
       <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ":root") }} />
       <nav className="q-rail" aria-label={t(L, "send.console.rail.label")}>
-        <Link href={`/${slug}`} className="q-rail-logo" aria-label={t(L, "send.console.rail.logo", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>
+        <Link href={`${baseUrl()}/family`} className="q-rail-logo" aria-label={t(L, "send.console.rail.logo", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>
           {theme.logo?.light ? <img src={theme.logo.light} alt="" /> : <span aria-hidden="true">{(theme.name ?? ctx.workspace.name ?? "q").slice(0, 1)}</span>}
         </Link>
         <Link href={`/${slug}`} className="q-rail-item" aria-current="page" aria-label={t(L, "send.rail.go")} title={t(L, "send.rail.tip")}><Icon name="send" /></Link>

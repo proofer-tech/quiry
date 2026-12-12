@@ -112,11 +112,12 @@ export default async function FamilyPortal() {
     <div className="qc fp" lang={L}>
       <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ":root") }} />
       <nav className="q-rail" aria-label={t(L, "family.rail.label")}>
-        <Link href={`/console/${w.slug}/inbox`} className="q-rail-logo" aria-label={w.name} title={w.name}>
+        <Link href={`${baseUrl()}/family`} className="q-rail-logo" aria-label={t(L, "console.shell.logoLabel", { workspace: w.name })} title={w.name}>
           {theme.logo?.light ? <img src={theme.logo.light} alt="" /> : <span aria-hidden="true">{(theme.name ?? w.name ?? "q").slice(0, 1)}</span>}
         </Link>
+        <Link className="q-rail-item" href={`${baseUrl()}/family`} aria-current="page" title={t(L, "family.rail.homeLabel")} aria-label={t(L, "family.rail.homeLabel")}><Icon name="home" /></Link>
         <div className="q-rail-spacer" />
-        <AppRail current={null} L={L} ws={w} account={ctx.account.id} settings={w.settings} can={ctx.can} />
+        <AppRail forceInbox current={null} L={L} ws={w} account={ctx.account.id} settings={w.settings} can={ctx.can} />
         <Link className="q-rail-item" href={`/console/${w.slug}/settings/profile`} title={me} aria-label={me}><Icon name="user" /></Link>
       </nav>
       <div className="qc-main">

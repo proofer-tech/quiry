@@ -3,7 +3,7 @@
 export const linkConsoleKo: Record<string, string> = {
   // 레일
   "link.console.rail.label": "quiry link 메뉴",
-  "link.console.rail.logo": "{workspace}, 링크 목록",
+  "link.console.rail.logo": "{workspace}, quiry 홈",
   "link.console.rail.links": "링크",
   "link.console.rail.toInbox": "quiry 받은 문의로 가기",
   "link.console.rail.inboxTitle": "quiry 받은 문의",
@@ -194,7 +194,7 @@ export const linkConsoleKo: Record<string, string> = {
 };
 export const linkConsoleEn: Record<string, string> = {
   "link.console.rail.label": "quiry link menu",
-  "link.console.rail.logo": "{workspace}, link list",
+  "link.console.rail.logo": "{workspace}, quiry home",
   "link.console.rail.links": "Links",
   "link.console.rail.toInbox": "Go to quiry inbox",
   "link.console.rail.inboxTitle": "quiry inbox",
