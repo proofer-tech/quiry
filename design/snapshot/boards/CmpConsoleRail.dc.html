@@ -38,6 +38,9 @@ button.cr-item{border:0;background:none;padding:0;cursor:pointer;font:inherit}
 /* quiry 센드로 가기 (send.quiry.me). 서비스 색 주황. 연동 설정에서 켰을 때만 보인다 */
 .cr-send{color:#C2410C}
 .cr-send:hover{background:#FFF1E8;color:#9A3412}
+/* quiry 고객으로 가기 (lead.quiry.me). 서비스 색 보라 */
+.cr-lead{color:#6D28D9}
+.cr-lead:hover{background:#F3EEFF;color:#5B21B6}
 .cr-av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden;background:var(--cr-ps)}
 .cr-av img{display:block;width:100%;height:100%;object-fit:cover}
 @media (min-width:320px) and (max-width:767px){
@@ -55,8 +58,9 @@ button.cr-item{border:0;background:none;padding:0;cursor:pointer;font:inherit}
 <nav class="cr" aria-label="콘솔 메뉴">
   <a class="cr-logo" href="ConsoleInbox.dc.html" aria-label="프루퍼, 받은 문의"><span aria-hidden="true">프</span></a>
   <a class="cr-item" href="{{ inboxHref }}" aria-current="{{ inboxCur }}" data-on="{{ inboxOn }}" aria-label="{{ inboxLabel }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><sc-if value="{{ unread }}" hint-placeholder-val="{{ false }}"><span class="cr-dot" aria-hidden="true"></span></sc-if><span class="cr-label" aria-hidden="true">받은 문의</span></a>
-  <a class="cr-item" href="{{ contactsHref }}" aria-current="{{ contactsCur }}" data-on="{{ contactsOn }}" aria-label="고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="cr-label" aria-hidden="true">고객</span></a>
   <div class="cr-sp"></div>
+  <!-- quiry 고객으로 가기 (lead.quiry.me, 2026-12-13). 고객은 끌 수 없는 기본 서비스라 늘 보인다. 휴대폰 탭 바에서는 '고객' 탭으로 남는다 -->
+  <a class="cr-item cr-lead" href="{{ contactsHref }}" aria-current="{{ contactsCur }}" data-on="{{ contactsOn }}" aria-label="quiry 고객으로 가기" title="quiry 고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="cr-label" aria-hidden="true">고객</span></a>
   <!-- 연동 설정에서 켠 quiry 서비스만 바로가기를 보여 준다(formOn, linkOn, sendOn) -->
   <sc-if value="{{ formOn }}" hint-placeholder-val="{{ true }}">
   <a class="cr-item cr-form" href="FormList.dc.html" aria-label="quiry 폼으로 가기" title="quiry 폼"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></a>
@@ -89,7 +93,7 @@ class Component extends DCLogic {
       helpUnread: this.props.helpUnread ?? false,
       helpLabel: (this.props.helpUnread ?? false) ? '프루퍼에 문의하기, 새 답장 있음' : '프루퍼에 문의하기',
       inboxHref: this.props.inboxHref ?? 'ConsoleInbox.dc.html',
-      contactsHref: this.props.contactsHref ?? 'ConsoleContacts.dc.html',
+      contactsHref: (typeof this.props.contactsHref === 'string' && this.props.contactsHref.indexOf('Compact') === 0) ? this.props.contactsHref : 'LeadList.dc.html',
       meHref: this.props.meHref ?? 'SettingsProfile.dc.html',
       inboxLabel: unread ? '받은 문의, 안 읽음 있음' : '받은 문의',
       inboxCur: cur('inbox'), contactsCur: cur('contacts'), settingsCur: cur('settings'), meCur: cur('me'),
