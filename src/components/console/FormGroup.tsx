@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
 import AvatarStack, { type AvatarStackItem } from "@/components/AvatarStack";
@@ -23,6 +23,15 @@ export default function FormGroup({ ws, locale, formId, title, count, unread, wh
   const [pending, start] = useTransition();
   const router = useRouter();
   useEffect(() => { try { if (localStorage.getItem(key) === "1") setOpen(true); } catch {} }, [key]);
+  // 펼친 동안 ids 에 있는 응답은 전부 읽음으로 바꾼다(기존 단건 읽음 경로). 이미 부른 대화는 다시 부르지 않고, 접힌 동안은 부르지 않는다.
+  const readDone = useRef(new Set<string>());
+  useEffect(() => {
+    if (!open) return;
+    const todo = ids.filter((id) => !readDone.current.has(id));
+    if (!todo.length) return;
+    todo.forEach((id) => readDone.current.add(id));
+    Promise.all(todo.map((id) => consoleApi(ws, "read", { conversation_id: id }).catch(() => { readDone.current.delete(id); }))).then(() => router.refresh());
+  }, [open, ids, ws, router]);
   const toggle = () => { setOpen(!open); try { localStorage.setItem(key, open ? "0" : "1"); } catch {} };
   // 단건 종료 경로를 대화마다 부른다(권한과 사이트 범위는 서버가 대화마다 판정). ponytail: 100개를 넘으면 순차 호출이 느리다. 일괄 경로가 필요해지면 그때 만든다.
   const closeAll = () => start(async () => {
