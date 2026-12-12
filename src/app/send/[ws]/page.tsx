@@ -4,13 +4,13 @@ import { redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { servicesOn } from "@/lib/services-on";
-import { listSends, listStats, type SendListItem } from "@/lib/send-data";
+import { listSends, listStats, listSystemDeliveries, type SendListItem } from "@/lib/send-data";
 import LkIcon from "@/app/link/LkIcon";
 import Icon from "@/components/console/Icon";
 import { createSendAction, deleteSendAction } from "../actions";
 import { sendCtx } from "../title";
 import { SendOff } from "../SendOff";
-import { whenLabel } from "../fmt";
+import { monthDay, whenLabel } from "../fmt";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ws: strin
 const TABS = ["all", "scheduled", "sent", "draft"] as const;
 
 // 발송 목록(시안 NewsList). 메일 발송만 있다(문자는 2단계)
-export default async function Page({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ tab?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ tab?: string; sys?: string }> }) {
   const { ws } = await params;
   const sp = await searchParams;
   if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}`)}`);
@@ -33,6 +33,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const tab = (TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as (typeof TABS)[number]) : "all";
   const [rows, all] = await Promise.all([listSends(ctx.workspace.id, tab), listSends(ctx.workspace.id, "all")]);
   const stats = await listStats(ctx.workspace.id, all);
+  // 시스템 알림은 처음에 빠져 있고 필터를 켜면(?sys=1) 보냄 기준으로 섞인다. 예약과 임시 저장에는 없다.
+  const sys = sp.sys === "1";
+  const sysRows = sys && (tab === "all" || tab === "sent") ? await listSystemDeliveries(ctx.workspace.id) : [];
+  const tabHref = (k: string) => { const q = [k === "all" ? "" : `tab=${k}`, sys ? "sys=1" : ""].filter(Boolean).join("&"); return q ? `/${slug}?${q}` : `/${slug}`; };
+  const sysHref = (() => { const q = [tab === "all" ? "" : `tab=${tab}`, sys ? "" : "sys=1"].filter(Boolean).join("&"); return q ? `/${slug}?${q}` : `/${slug}`; })();
+  type Line = { key: string; at: string; node: React.ReactNode };
   const write = ctx.can("send.write") && !ctx.workspace.locked_at;
   const pct = (n: number, d: number) => (d > 0 ? `${Math.round((n / d) * 100)}%` : "-");
   const statusChip = (s: SendListItem) => s.status === "scheduled" || s.status === "sending" ? <span className="sd-chip brand">{t(L, s.status === "sending" ? "send.status.sending" : "send.status.scheduled")}</span>
@@ -50,15 +56,32 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <div className="sd-stat"><b>{stats.click === null ? "-" : `${stats.click}%`}</b><span>{t(L, "send.console.list.statClick")}</span><small>{t(L, "send.console.list.statClickSub")}</small></div>
           <div className="sd-stat"><b>{stats.month.toLocaleString()}</b><span>{t(L, "send.console.list.statMonth")}</span></div>
         </div>
-        <nav className="sd-tabs" aria-label={t(L, "send.console.list.tabs")}>
-          {TABS.map((k) => <Link key={k} href={k === "all" ? `/${slug}` : `/${slug}?tab=${k}`} aria-current={tab === k ? "page" : undefined}>{t(L, `send.console.list.tab.${k}`)}</Link>)}
+        <nav className="sd-tabs sd-tabbar" aria-label={t(L, "send.console.list.tabs")}>
+          {TABS.map((k) => <Link key={k} href={tabHref(k)} aria-current={tab === k ? "page" : undefined}>{t(L, `send.console.list.tab.${k}`)}</Link>)}
+          <Link className="sd-sysf" href={sysHref} title={t(L, "send.console.list.sysTitle")}><input type="checkbox" checked={sys} readOnly tabIndex={-1} aria-hidden="true" />{t(L, "send.console.list.sys")}<small>{t(L, "send.console.list.sysSub")}</small></Link>
         </nav>
         <div className="sd-list" role="table" aria-label={t(L, "send.console.list.table")}>
           <div className="sd-row hd" role="row">
             <span role="columnheader">{t(L, "send.console.list.col.send")}</span><span role="columnheader">{t(L, "send.console.list.col.recipients")}</span>
             <span role="columnheader">{t(L, "send.console.list.col.open")}</span><span role="columnheader">{t(L, "send.console.list.col.click")}</span><span role="columnheader">{t(L, "send.console.list.col.reply")}</span><span role="columnheader" />
           </div>
-          {rows.map((s) => (
+          {[...rows.map((s): Line => ({ key: s.id, at: s.sent_at ?? s.created_at, node: null })), ...sysRows.map((d): Line => ({ key: d.id, at: d.sent_at, node: null }))].sort((a, b) => (a.at < b.at ? 1 : -1)).map((ln) => {
+            const d = sysRows.find((x) => x.id === ln.key);
+            if (d) return (
+              <div key={d.id} className="sd-row" role="row">
+                <div className="sd-ttl" role="cell">
+                  <span className="l1"><span className="sd-name">{d.subject || t(L, "send.common.noSubject")}</span><span className="sd-chip ok">{t(L, "send.status.sent")}</span><span className="sd-chip">{t(L, d.channel === "sms" ? "send.channel.sms" : "send.channel.mail")}</span><span className="sd-sys">{t(L, "send.console.list.sysChip")}</span></span>
+                  <span className="l2 sd-muted">{t(L, "send.console.list.when.sent", { date: monthDay(d.sent_at, L) })}</span>
+                </div>
+                <span className="n" role="cell">1</span>
+                <span className="n" role="cell">{d.channel === "mail" ? (d.opened ? "100%" : "0%") : "-"}</span>
+                <span className="n" role="cell">{d.channel === "mail" ? (d.clicked ? "100%" : "0%") : "-"}</span>
+                <span className="n" role="cell">-</span>
+                <span className="sd-acts" role="cell" />
+              </div>
+            );
+            const s = rows.find((x) => x.id === ln.key)!;
+            return (
             <div key={s.id} className="sd-row" role="row">
               <div className="sd-ttl" role="cell">
                 <span className="l1"><Link className="sd-name sd-stretch" href={`/${slug}/s/${s.id}`}>{s.subject || t(L, "send.common.noSubject")}</Link>{statusChip(s)}</span>
@@ -72,8 +95,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 {write && s.status === "draft" && <form action={deleteSendAction.bind(null, slug, s.id)}><button type="submit" className="sd-ib" aria-label={t(L, "send.common.delete")} title={t(L, "send.common.delete")}><LkIcon name="trash" /></button></form>}
               </span>
             </div>
-          ))}
-          {!rows.length && <div className="sd-empty">{t(L, "send.console.list.empty")}</div>}
+            );
+          })}
+          {!rows.length && !sysRows.length && <div className="sd-empty">{t(L, "send.console.list.empty")}</div>}
         </div>
       </div></main>
     </div>
