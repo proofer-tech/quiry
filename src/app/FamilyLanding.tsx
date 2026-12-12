@@ -34,6 +34,8 @@ const SCATTER: [string, string, number, string, number, number][] = [
   ["sparrow", "red", 5, "calc(79.833% - 39px)", 89, 78], ["giraffe", "green", 10, "calc(90.500% - 29px)", 151, 58],
 ];
 const SCATTER_PATHS = ["M170 78 C170 200 735 200 735 300", "M232 128 C232 223 151 223 151 300", "M335 190 C335 250 1081 250 1081 300", "M440 66 C440 195 1045 195 1045 300", "M488 118 C488 218 463 218 463 300", "M640 156 C640 235 129 235 129 300", "M705 92 C705 206 767 206 767 300", "M898 64 C898 194 431 194 431 300", "M958 128 C958 223 1055 223 1055 300", "M1086 180 C1086 246 163 246 163 300"];
+// 끈 끝이 닿는 앱 카드(4열 중심 141, 447, 753, 1059 가장 가까운 쪽). 이후 물리 계산이 앱 카드별로 묶어 쓴다
+const SCATTER_APP: App[] = ["link", "inbox", "send", "send", "form", "inbox", "link", "form", "send", "inbox"];
 const SCATTER_ENDS = [735, 151, 1081, 1045, 463, 129, 767, 431, 1055, 163];
 
 const stk = (animal: string, bg: string, r: number, pos: React.CSSProperties, key?: string | number) => (
@@ -68,7 +70,7 @@ export default function FamilyLanding({ L = "ko" }: { L?: Locale }) {
       </header>
 
       <section className="hero" aria-labelledby="hero-t">
-        <svg className="fl-htie" viewBox="0 0 1440 760" aria-hidden="true"><path d="M1159 325 C1300 335 1340 500 1230 590 S1000 640 990 708" /><circle cx="990" cy="708" r="7" /></svg>
+        <svg className="fl-htie" viewBox="0 0 1440 760" aria-hidden="true"><path data-thread="hero-down" d="M1159 325 C1300 335 1340 500 1230 590 S1000 640 990 708" /><circle cx="990" cy="708" r="7" /></svg>
         <div className="deco" aria-hidden="true">
           {stk("fox", "orange", -6, { left: 132, top: 96, width: 104 })}
           {stk("otter", "sky", 6, { right: 150, top: 110, width: 88 })}
@@ -77,7 +79,7 @@ export default function FamilyLanding({ L = "ko" }: { L?: Locale }) {
           <h1 id="hero-t">
             <span className="ln"><span className="li">{T("hero.l1")}</span></span>
             <span className="ln"><span className="li hl"><span>{T("hero.l2")}</span>
-              <svg className="hl-thread" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C18 2 34 9 52 5 S84 2 100 5" /></svg><span className="hl-knot" aria-hidden="true" /></span></span>
+              <svg className="hl-thread" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path data-thread="hero-underline" d="M0 6 C18 2 34 9 52 5 S84 2 100 5" /></svg><span className="hl-knot" aria-hidden="true" /></span></span>
           </h1>
           <p className="lead">{T("hero.lead1")}<br />{T("hero.lead2")}</p>
           <div className="cta">
@@ -89,7 +91,7 @@ export default function FamilyLanding({ L = "ko" }: { L?: Locale }) {
         <div className="wrap">
           <figure className="fl-hub" aria-label={T("hub.label")}>
             <svg className="ties" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M250 140 C300 150 260 200 292 210" /><path d="M950 140 C900 150 940 200 908 210" /><path d="M270 470 C320 470 270 420 292 400" /><path d="M930 470 C880 470 930 420 908 400" />
+              <path data-thread="hub" data-app="inbox" d="M250 140 C300 150 260 200 292 210" /><path data-thread="hub" data-app="link" d="M950 140 C900 150 940 200 908 210" /><path data-thread="hub" data-app="form" d="M270 470 C320 470 270 420 292 400" /><path data-thread="hub" data-app="send" d="M930 470 C880 470 930 420 908 400" />
               <circle cx="292" cy="210" r="7" /><circle cx="908" cy="210" r="7" /><circle cx="292" cy="400" r="7" /><circle cx="908" cy="400" r="7" />
             </svg>
             {hubApps.map(([id, pos]) => (
@@ -114,7 +116,7 @@ export default function FamilyLanding({ L = "ko" }: { L?: Locale }) {
           <div className="fl-apps">
             <div className="fl-scatter" aria-hidden="true">
               <svg viewBox="0 0 1200 300" preserveAspectRatio="none">
-                {SCATTER_PATHS.map((d) => <path key={d} d={d} />)}
+                {SCATTER_PATHS.map((d, i) => <path key={d} data-thread="scatter" data-app={SCATTER_APP[i]} d={d} />)}
                 {SCATTER_ENDS.map((x) => <circle key={x} cx={x} cy={300} r={5} />)}
               </svg>
               {SCATTER.map(([a, bg, r, left, top, w], i) => stk(a, bg, r, { left, top, width: w, zIndex: (i % 3) + 1 }, a))}
@@ -135,7 +137,7 @@ export default function FamilyLanding({ L = "ko" }: { L?: Locale }) {
               })}
             </div>
             <svg className="fl-ties" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
-              {[141, 447, 753, 1059].map((x) => <path key={x} d={`M${x} 0 C${x} 90 600 70 600 160`} />)}
+              {[141, 447, 753, 1059].map((x, i) => <path key={x} data-thread="merge" data-app={["inbox", "form", "link", "send"][i]} d={`M${x} 0 C${x} 90 600 70 600 160`} />)}
               {[141, 447, 753, 1059].map((x) => <circle key={x} cx={x} cy={0} r={7} />)}
               <circle cx="600" cy="160" r="8" />
             </svg>
@@ -151,7 +153,7 @@ export default function FamilyLanding({ L = "ko" }: { L?: Locale }) {
                 ))}
               </ul>
             </div>
-            <svg className="fl-tail" viewBox="0 0 10 152" preserveAspectRatio="none" aria-hidden="true"><path d="M5 0 V152" /></svg>
+            <svg className="fl-tail" viewBox="0 0 10 152" preserveAspectRatio="none" aria-hidden="true"><path data-thread="tail" d="M5 0 V152" /></svg>
           </div>
         </div>
       </section>
@@ -159,7 +161,7 @@ export default function FamilyLanding({ L = "ko" }: { L?: Locale }) {
       <section className="moments fl-one" id="one" aria-label={T("one.label")}>
         <svg className="fl-bow" viewBox="-52 -40 104 96" aria-hidden="true">
           <path d="M0 0 C-10 -22 -46 -26 -44 -4 C-42 14 -16 10 0 0" /><path d="M0 0 C10 -22 46 -26 44 -4 C42 14 16 10 0 0" />
-          <path d="M-2 2 C-8 18 -18 34 -28 48" /><path d="M2 2 C8 18 18 34 28 48" /><circle cx="0" cy="0" r="6" />
+          <path data-thread="ribbon" d="M-2 2 C-8 18 -18 34 -28 48" /><path d="M2 2 C8 18 18 34 28 48" /><circle cx="0" cy="0" r="6" />
         </svg>
         <span className="stk" aria-hidden="true" style={{ "--bg": "var(--c-orange)", "--r": "-10deg", right: 56, top: 24, width: 104 } as React.CSSProperties}><img src="/avatars/fox.webp" alt="" /></span>
         <div className="wrap">

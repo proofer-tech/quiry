@@ -43,7 +43,7 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
             </div>
             <p className="fl-mcp"><b>{T("install.mcp")}</b>{T("install.mcpBody")}</p>
           </div>
-          <svg className="fl-itie" viewBox="0 0 1320 597" aria-hidden="true"><path d="M620 449 C690 449 722 234 802 234" /><circle cx="620" cy="449" r="7" /><circle cx="802" cy="234" r="7" /></svg>
+          <svg className="fl-itie" viewBox="0 0 1320 597" aria-hidden="true"><path data-thread="install" d="M620 449 C690 449 722 234 802 234" /><circle cx="620" cy="449" r="7" /><circle cx="802" cy="234" r="7" /></svg>
           <div className="fl-on" aria-label={T("on.label")}>
             <Stk a="fox" r={-8} style={{ left: 26, top: 22, width: 68 }} />
             <Stk a="penguin" r={7} style={{ right: 24, bottom: 22, width: 80 }} />
