@@ -112,8 +112,6 @@ export default async function ConsoleLayout({ children, params }: { children: Re
         {/* 매뉴얼(/docs)은 새 탭으로 연다. 767 이하 아래 탭에는 넣지 않는다 */}
         <a className="q-rail-item q-rail-doc" href={L === "en" ? "/en/docs" : "/docs"} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>
         <NavLink href={`${base}/settings`} label={t(L, "console.shell.settings")} icon="settings" locale={L} />
-        {/* 휴대폰 아래 탭 전용: 앱(quiry 패밀리) */}
-        <a className="q-rail-item q-rail-m" href="https://quiry.me/family" aria-label={t(L, "app.nav.family")}><Icon name="grid" /><span className="q-rail-label" aria-hidden="true">{t(L, "app.nav.family")}</span></a>
         {/* 767 이하: 계정 메뉴 대신 내 정보로 바로 이동하는 탭(CSS 로 그 폭에서만 보인다) */}
         <NavLink href={`${base}/settings/profile`} match={`${base}/settings`} label={t(L, "console.shell.profile")} locale={L} mobile><Avatar who={ctx.account} label={me} /></NavLink>
         <Popover className="q-me" summary={<summary aria-label={t(L, "console.shell.accountButton", { name: me })} aria-haspopup="menu">

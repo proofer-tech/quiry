@@ -26,7 +26,7 @@ export default async function AppRail({ current, L, ws, account, settings, can }
         apps={apps.map((id) => ({ id, name: name(id), icon: svc(id).icon, fg: svc(id).fg, bg: svc(id).bg, href: svc(id).href(ws.slug) }))}
         ws={ws.slug}
         more={`${baseUrl()}/family`}
-        L={Object.fromEntries(["open", "tip", "title", "hint", "foot", "more", "lock", "lockTip", "on", "off", "fail"].map((k) => [k, t(L, `app.switch.${k}`, { app: "{app}" })]))}
+        L={{ label: t(L, "app.nav.family"), ...Object.fromEntries(["open", "tip", "title", "hint", "foot", "more", "lock", "lockTip", "on", "off", "fail"].map((k) => [k, t(L, `app.switch.${k}`, { app: "{app}" })])) }}
       />
     </>
   );

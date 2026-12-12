@@ -64,7 +64,13 @@
   .qc:has(.q-hide-tabs) > .qc-main { padding-bottom: env(safe-area-inset-bottom); }
   .q-rail-logo, .q-rail-spacer, .q-me, .q-rail-doc, .q-rail-item[href$="/settings"] { display: none; }
   .q-rail-item, .q-rail-m { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: auto; height: 56px; padding: 0; border-top: 2px solid transparent; border-radius: 0; }
-  .q-rail .q-rail-doc, .q-rail .q-apps { display: none; } /* 즐겨찾기, 앱 버튼, 도움, 매뉴얼은 탭 바에 넣지 않는다(.q-rail-item 의 flex 보다 우선) */
+  .q-rail .q-rail-doc, .q-rail .q-rail-lead { display: none; } /* 즐겨찾기, 도움, 매뉴얼은 탭 바에 넣지 않는다(.q-rail-item 의 flex 보다 우선) */
+  /* 왼쪽은 그 앱의 메뉴, 가운데는 앱 버튼(왼쪽 개수와 상관없이 고정), 오른쪽은 내 정보(시안 CmpConsoleRail) */
+  .q-rail { position: relative; }
+  .q-rail .q-apps { position: absolute; top: 0; left: 50%; width: 72px; margin-left: -36px; display: block; }
+  .q-rail .q-apps .q-rail-apps { width: 100%; }
+  .q-rail .q-rail-m { flex: none; width: calc(50% - 36px); margin-left: 72px; }
+  .q-rail .q-appsw { left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: min(320px, calc(100vw - 24px)); }
   .q-rail-item:hover, .q-rail-item[aria-current="page"] { background: none; }
   .q-rail-item[aria-current="page"] { border-top-color: var(--q-primary); color: var(--q-primary-hover); }
   .q-rail-label { display: block; font-size: var(--q-fs-meta); line-height: 1.2; }

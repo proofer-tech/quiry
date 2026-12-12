@@ -39,7 +39,7 @@ export default function AppSwitcher({ current, favorites, apps, ws, more, L }: {
 
   return (
     <span ref={box} className="q-apps">
-      <button type="button" className="q-rail-item q-rail-doc" aria-haspopup="dialog" aria-expanded={open} aria-label={L.open} title={L.tip} onClick={() => setOpen((o) => !o)}><Icon name="grid" /></button>
+      <button type="button" className="q-rail-item q-rail-apps" aria-haspopup="dialog" aria-expanded={open} aria-label={L.open} title={L.tip} onClick={() => setOpen((o) => !o)}><Icon name="grid" /><span className="q-rail-label" aria-hidden="true">{L.label}</span></button>
       {open && (
         <div className="q-appsw" role="dialog" aria-label={L.title}>
           <div className="as-h"><b>{L.title}</b><small>{L.hint}</small></div>
