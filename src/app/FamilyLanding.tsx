@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { t, type Locale } from "@/lib/i18n";
+import FamilyThreads from "./FamilyThreads";
 import "./family-landing.css";
 import FamilyMotion from "./FamilyMotion";
 
@@ -175,6 +176,7 @@ export default function FamilyLanding({ L = "ko" }: { L?: Locale }) {
           <p className="end">{T("one.end")}</p>
         </div>
       </section>
+      <FamilyThreads />
     </div>
   );
 }

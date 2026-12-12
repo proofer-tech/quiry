@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { t, type Locale } from "@/lib/i18n";
 import { CtaLink } from "@/components/track";
 import OpenWidget from "./OpenWidget";
+import FamilyThreads from "./FamilyThreads";
 import "./FamilyLandingB.css";
 
 // 패밀리 랜딩 아래쪽 절반: AI Native, 쓰던 AI로, 요금, FAQ, 마지막 띠. 화면 정본은 design/snapshot/boards/FamilyLanding.dc.html
@@ -169,6 +170,7 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
           </div>
         </div>
       </section>
+      <FamilyThreads />
     </>
   );
 }
