@@ -11,9 +11,9 @@ let r = u(openLink({ ...base, pageUrl: "https://shop.example/p?a=1#v=zz", instal
 assert.equal(r.origin + r.pathname, "https://shop.example/p"); assert.equal(r.searchParams.get("quiry_open"), conv); assert.equal(r.searchParams.get("quiry_key"), key); assert.equal(r.hash, ""); assert.equal(r.searchParams.get("a"), "1");
 // 2) page_url 없음: 설치 확인이면 allowed_origins 첫 주소, 아니면 고객용 대화 화면
 r = u(openLink({ ...base, pageUrl: null, installed: true })); assert.equal(r.origin, "https://shop.example"); assert.equal(r.searchParams.get("quiry_open"), conv);
-r = u(openLink({ ...base, pageUrl: null, installed: false })); assert.equal(r.origin + r.pathname, `https://quiry.me/c/acme/${conv}`); assert.equal(r.searchParams.get("quiry_key"), key);
+r = u(openLink({ ...base, pageUrl: null, installed: false })); assert.equal(r.origin + r.pathname, `https://chat.quiry.me/c/acme/${conv}`); assert.equal(r.searchParams.get("quiry_key"), key);
 // 3) form 호스트 page_url: 설치 확인이어도 고객용 대화 화면
-r = u(openLink({ ...base, pageUrl: "https://form.quiry.me/acme/s/x#v=1", installed: true })); assert.equal(r.origin + r.pathname, `https://quiry.me/c/acme/${conv}`); assert.equal(r.hash, "");
+r = u(openLink({ ...base, pageUrl: "https://form.quiry.me/acme/s/x#v=1", installed: true })); assert.equal(r.origin + r.pathname, `https://chat.quiry.me/c/acme/${conv}`); assert.equal(r.hash, "");
 // 4) 설치 미확인 page_url
-r = u(openLink({ ...base, pageUrl: "https://shop.example/p", installed: false })); assert.equal(r.origin + r.pathname, `https://quiry.me/c/acme/${conv}`); assert.equal(r.searchParams.get("quiry_open"), null);
+r = u(openLink({ ...base, pageUrl: "https://shop.example/p", installed: false })); assert.equal(r.origin + r.pathname, `https://chat.quiry.me/c/acme/${conv}`); assert.equal(r.searchParams.get("quiry_open"), null);
 console.log("test-open-link ok");

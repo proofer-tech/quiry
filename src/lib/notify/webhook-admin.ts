@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { db, must } from "../db";
 import { BASE_URL } from "./core";
-import { formBaseUrl } from "../base-url";
+import { chatBaseUrl, formBaseUrl } from "../base-url";
 import { t, type Locale } from "../i18n";
 import { newWebhookSecret } from "./subscriptions";
 import { formMessage, buildRequest, maskRequest, sendRequest, varsFor, webhookConfigSchema, type WebhookConfig } from "./adapters/webhook";
@@ -33,7 +33,7 @@ const sampleFor = (events: readonly string[], wsId: string, L: Locale) => (event
 const sampleNotification = (wsId: string, L: Locale): NotificationRow => ({
   id: randomUUID(), workspace_id: wsId, type: "message.from_contact", audience: "operator", conversation_id: randomUUID(),
   recipient_account_id: null, recipient_contact_id: null,
-  payload: { workspace_name: t(L, "webhook.sample.workspaceName"), locale: L, page_url: "https://example.com/consulting?utm=x", title: t(L, "webhook.sample.title"), lines: [t(L, "webhook.sample.line")], url: `${BASE_URL()}/console/example/inbox` },
+  payload: { workspace_name: t(L, "webhook.sample.workspaceName"), locale: L, page_url: "https://example.com/consulting?utm=x", title: t(L, "webhook.sample.title"), lines: [t(L, "webhook.sample.line")], url: `${chatBaseUrl()}/console/example/inbox` },
 });
 
 export function parseInput(input: unknown, secret: string, L: Locale = "ko") {

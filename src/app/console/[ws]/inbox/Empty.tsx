@@ -2,7 +2,7 @@ import Link from "next/link";
 import { t, type Locale } from "@/lib/i18n";
 import { everConversation, inboxEmptyInfo, inboxToday, siteQuiet, startState, workspaceTz, type TodayGroupRow, type TodayRow } from "@/lib/inbox-today";
 import { installCode } from "@/lib/install-code";
-import { baseUrl } from "@/lib/base-url";
+import { chatBaseUrl } from "@/lib/base-url";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 import { FormGroupLink } from "@/components/console/FormGroup";
@@ -50,7 +50,7 @@ export async function ListEmpty({ ctx, site, filterLabel, filter, status, status
         <div className="es-acts">
           {s ? <>
             <CopyButton className="q-btn" label={E(L, "copyCode")} locale={L} text={installCode(ctx.workspace.slug, s.key)} />
-            <a className="q-btn outline" href={`${baseUrl()}/w/${ctx.workspace.slug}/${s.key}`} target="_blank" rel="noreferrer">{E(L, "testSend")}</a>
+            <a className="q-btn outline" href={`${chatBaseUrl()}/w/${ctx.workspace.slug}/${s.key}`} target="_blank" rel="noreferrer">{E(L, "testSend")}</a>
           </> : <Link className="q-btn" href={`/console/${ctx.workspace.slug}/settings/sites/new`}>{E(L, "stepSite")}</Link>}
         </div>
       </div>
@@ -123,7 +123,7 @@ export async function RightPanel({ ctx, href, siteId, vapid }: { ctx: Ctx; href:
     return (
       <section className="q-conv" aria-label={E(L, "label")}>
         <InboxStart locale={L} ws={ws} vapidPublicKey={vapid} siteName={first?.name ?? null} widgetSeen={st.widgetSeen} addSiteHref={`/console/${ws}/settings/sites/new`}
-          installHref={`/console/${ws}/settings/sites/${first?.key ?? ""}/install`} testHref={first ? `${baseUrl()}/w/${ws}/${first.key}` : null} inviteHref={`/console/${ws}/settings/members`} />
+          installHref={`/console/${ws}/settings/sites/${first?.key ?? ""}/install`} testHref={first ? `${chatBaseUrl()}/w/${ws}/${first.key}` : null} inviteHref={`/console/${ws}/settings/members`} />
       </section>
     );
   }
@@ -164,7 +164,7 @@ function SiteQuiet({ ctx, sq }: { ctx: Ctx; sq: Quiet }) {
   const seen = sq.widgetSeenAt ? new Intl.DateTimeFormat(L === "en" ? "en-US" : "ko-KR", { timeZone: workspaceTz(ctx), month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(sq.widgetSeenAt)) : null;
   const steps = [
     { done: !!seen, title: E(L, "stepWidget"), sub: seen ? E(L, "quietSeen", { at: seen }) : E(L, "stepWidgetSub"), act: <Link className="q-btn outline" href={`${base}/install`}>{E(L, "stepWidgetBtn")}</Link> },
-    { done: false, title: E(L, "stepTest"), sub: E(L, "quietTestSub"), act: <a className="q-btn outline" href={`${baseUrl()}/w/${ctx.workspace.slug}/${sq.key}`} target="_blank" rel="noreferrer">{E(L, "stepTestBtn")}</a> },
+    { done: false, title: E(L, "stepTest"), sub: E(L, "quietTestSub"), act: <a className="q-btn outline" href={`${chatBaseUrl()}/w/${ctx.workspace.slug}/${sq.key}`} target="_blank" rel="noreferrer">{E(L, "stepTestBtn")}</a> },
     { done: !sq.introInherited, title: E(L, "quietIntro"), sub: E(L, sq.introInherited ? "quietIntroInherited" : "quietIntroOwn"), act: <Link className="q-btn outline" href={`${sbase}/conversation`}>{E(L, "quietIntroBtn")}</Link> },
     { done: !sq.themeInherited, title: E(L, "quietTheme"), sub: E(L, sq.themeInherited ? "quietThemeSub" : "quietThemeOwn"), act: <Link className="q-btn outline" href={`${sbase}/design`}>{E(L, "quietThemeBtn")}</Link> },
   ];

@@ -7,7 +7,7 @@ import { canSite } from "@/lib/site-scope";
 import { siteOp } from "@/lib/site-ops";
 import { visibleSites } from "@/lib/settings/sites";
 import { firstConcreteOrigin, refreshFavicon } from "@/lib/favicon";
-import { baseUrl } from "@/lib/base-url";
+import { baseUrl, chatBaseUrl } from "@/lib/base-url";
 import { installCode as installCodeOf } from "@/lib/install-code";
 import { t } from "@/lib/i18n";
 import { done } from "@/lib/settings";
@@ -62,7 +62,7 @@ export default async function InstallTab({ params, searchParams }: { params: Pro
     redirect(`${here}?ok=rotated`);
   }
 
-  const BASE = baseUrl();
+  const BASE = chatBaseUrl();
   const installCode = installCodeOf(ws, site);
   const msg = sp.ok === "rotated" ? T("settings.widgets.secretRotated") : sp.ok === "1" ? T("common.saved") : null;
 

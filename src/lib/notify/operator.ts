@@ -3,7 +3,7 @@ import { db, must, rpc, type EventRow } from "../db";
 import { loadMailCtx } from "../mail";
 import { t, tn, type Locale } from "../i18n";
 import { memberLocale } from "../locale";
-import { formBaseUrl } from "../base-url";
+import { chatBaseUrl, formBaseUrl } from "../base-url";
 import { formMessage } from "./adapters/webhook";
 import {
   BASE_URL, adaptersOf, beginPending, contactLabel, createNotification, defaultDeps, deliver, finishPending, getState,
@@ -127,8 +127,8 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
       payload: {
         batch_key: st.pending_since, workspace_name: ws.name, hide_brand: hideBrandOf(ws), locale: L,
         title: titleIn(L, msgs.length),
-        lines: linesIn(L), url: `${BASE_URL()}/console/${ws.slug}/inbox?f=all&c=${convId}&to=${acct}`, contact_label: whoIn(L),
-        is_new: isNew, mail, mail_from_name: site?.mail_from_name ?? null, mail_reply_to: site?.mail_reply_to ?? null, times: msgTimes, settings_url: `${BASE_URL()}/console/${ws.slug}/settings/me/notifications`,
+        lines: linesIn(L), url: `${chatBaseUrl()}/console/${ws.slug}/inbox?f=all&c=${convId}&to=${acct}`, contact_label: whoIn(L),
+        is_new: isNew, mail, mail_from_name: site?.mail_from_name ?? null, mail_reply_to: site?.mail_reply_to ?? null, times: msgTimes, settings_url: `${chatBaseUrl()}/console/${ws.slug}/settings/me/notifications`,
       },
     });
     if (!created) { report.push({ account: acct, skipped: "duplicate" }); continue; }
@@ -148,7 +148,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
       payload: {
         batch_key: `webhook:${st.pending_since}`, workspace_name: ws.name, widget_name: w?.display_name || w?.name || "", locale: OL,
         title: titleIn(OL, msgs.length),
-        lines: linesIn(OL), url: `${BASE_URL()}/console/${ws.slug}/inbox?f=all&c=${convId}`, contact_label: contact?.name ?? "", contact_email: email,
+        lines: linesIn(OL), url: `${chatBaseUrl()}/console/${ws.slug}/inbox?f=all&c=${convId}`, contact_label: contact?.name ?? "", contact_email: email,
         page_url: locked ? "" : pg?.page_url ?? "", started_via: pg?.form_id ? "form" : "", form_id: pg?.form_id ?? "", form_name: fm?.title ?? "", last_at: msgTimes[msgTimes.length - 1] ?? now.toISOString(),
       },
     });

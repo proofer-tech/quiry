@@ -8,7 +8,7 @@ import SiteIcon from "@/components/console/SiteIcon";
 import CopyButton from "./CopyButton";
 import { t, tn } from "@/lib/i18n";
 import { audit, done, newSecret, settingsCtx, str } from "@/lib/settings";
-import { baseUrl } from "@/lib/base-url";
+import { baseUrl, chatBaseUrl } from "@/lib/base-url";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +17,7 @@ const backTo = (ws: string, q: string) => `/console/${ws}/settings/widgets?${q}`
 
 type W = { id: string; key: string; name: string; allowed_origins: string[]; favicon: string | null; favicon_url: string | null; theme_override: Record<string, unknown>; identity_secret: string; created_at: string };
 const BASE = baseUrl();
+const CHAT = chatBaseUrl();
 
 function origins(raw: string) {
   return [...new Set(raw.split(/[\s,]+/).map((s) => s.trim().replace(/\/+$/, "")).filter((s) => /^https?:\/\/[a-z0-9.*-]+(:\d+)?$/i.test(s)))].slice(0, 30);
@@ -78,7 +79,7 @@ export default async function Widgets({ params, searchParams }: { params: Promis
 
   const stub = `<script>window.Quiry=window.Quiry||{q:[]};["open","close","identify","onReady","onError","onUnread"].forEach(function(m){Quiry[m]=Quiry[m]||function(){Quiry.q.push([m,arguments])}});</script>`;
 
-  const installCode = cur ? `${stub}\n<script src="${BASE}/w.js" data-workspace="${ws}" data-widget="${cur.key}" async></script>` : "";
+  const installCode = cur ? `${stub}\n<script src="${CHAT}/w.js" data-workspace="${ws}" data-widget="${cur.key}" async></script>` : "";
 
   const T = (key: string, vars?: Record<string, string | number>) => t(ctx.locale, key, vars);
   const msg = sp.ok === "rotated" ? T("settings.widgets.secretRotated") : sp.ok === "1" ? T("common.saved") : null;
@@ -111,7 +112,7 @@ export default async function Widgets({ params, searchParams }: { params: Promis
               <section className="q-sec" style={{ borderTop: 0, paddingTop: 0 }}>
                 <div className="q-sech"><h2>{T("settings.widgets.installCode")}</h2><CopyButton className="q-btn outline xs" label={T("settings.widgets.copyCode")} locale={ctx.locale} text={installCode} /></div>
                 <code className="q-code">{installCode}</code>
-                <p className="q-muted">{T("settings.widgets.pageUrl")} <a className="q-link" href={`${BASE}/w/${ws}/${cur.key}`} target="_blank" rel="noreferrer">{`${BASE}/w/${ws}/${cur.key}`}</a></p>
+                <p className="q-muted">{T("settings.widgets.pageUrl")} <a className="q-link" href={`${CHAT}/w/${ws}/${cur.key}`} target="_blank" rel="noreferrer">{`${CHAT}/w/${ws}/${cur.key}`}</a></p>
               </section>
 
               <form key={cur.id} action={save} className="q-sec">

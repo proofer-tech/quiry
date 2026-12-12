@@ -1,4 +1,4 @@
-import { baseUrl, formBaseUrl, leadBaseUrl, linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
+import { chatBaseUrl, formBaseUrl, leadBaseUrl, linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
 
 // quiry 앱 목록의 단일 출처. 레일 즐겨찾기 버튼, 앱 바꾸기 팝오버, /api/account/intros 허용 kind 가 모두 여기서 나온다.
 // 순서는 고객, 문의, 폼, 링크, 센드(src/lib/app-favorites.ts 의 APP_ORDER 와 같다).
@@ -21,7 +21,7 @@ export type Service = {
 export const SERVICES = [
   { id: "lead", intro: "lead_shortcut", icon: "contacts", fg: "#6D28D9", bg: "#F3EEFF", href: (s) => `${leadBaseUrl()}/${s}`,
     cls: "q-rail-item q-rail-lead", name: "app.name.lead", tip: "lead.rail.tip" },
-  { id: "inbox", intro: "form_inbox", icon: "inbox", fg: "#344FE0", bg: "#EEF2FF", href: (s) => `${baseUrl()}/console/${s}/inbox`,
+  { id: "inbox", intro: "form_inbox", icon: "inbox", fg: "#344FE0", bg: "#EEF2FF", href: (s) => `${chatBaseUrl()}/console/${s}/inbox`,
     cls: "q-rail-item q-rail-doc qf-to-quiry", name: "app.name.inbox", tip: "console.inbox.title" },
   { id: "form", intro: "form_shortcut", icon: "form", fg: "#0E7581", bg: "#E8F6F7", href: (s) => `${formBaseUrl()}/${s}`,
     can: (can) => can("form.read") || can("form.manage"),

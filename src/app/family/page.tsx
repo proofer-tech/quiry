@@ -5,7 +5,7 @@ import { currentUser, requireAccount } from "@/lib/console-auth";
 import { db } from "@/lib/db";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
-import { baseUrl, formBaseUrl, leadBaseUrl, linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
+import { baseUrl, chatBaseUrl, formBaseUrl, leadBaseUrl, linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
 import { APP_ORDER, ALWAYS_ON, canToggle, type AppId } from "@/lib/app-favorites";
 import { readFavorites } from "@/lib/app-favorites-data";
 import { servicesOn } from "@/lib/services-on";
@@ -40,7 +40,7 @@ function appUrl(id: AppId, slug?: string): string {
   const s = slug ? `/${slug}` : "/";
   switch (id) {
     case "lead": return `${leadBaseUrl()}${s}`;
-    case "inbox": return slug ? `${baseUrl()}/console/${slug}/inbox` : `${baseUrl()}/`;
+    case "inbox": return slug ? `${chatBaseUrl()}/console/${slug}/inbox` : `${chatBaseUrl()}/`;
     case "form": return `${formBaseUrl()}${s}`;
     case "link": return `${linkBaseUrl()}${slug ? `/${slug}/links` : "/"}`;
     case "send": return `${sendBaseUrl()}${s}`;
