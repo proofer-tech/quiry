@@ -15,6 +15,20 @@ export type GroupedItem = { kind: "row"; row: ConvRow } | FormGroup;
 // 묶을 수 있는 대화: 설문으로 시작했고 아직 시작되지 않았으며(멤버 답장도 고객의 추가 메시지도 없다) 멤버가 닫지 않았다(보류 포함)
 export function groupable(r: ConvRow) { return !!r.form_id && !r.started_at && r.status !== "closed"; }
 
+// 탭 자리(PostgREST or 식). 시작 안 된 설문 응답은 문의 상태가 아니라 설문 상태로 탭이 정해진다:
+// 보관 안 된 설문이면 진행 중(보류여도), 보관된 설문이면 종료. 보류 탭에는 오지 않는다. 멤버가 닫은 응답(closed)은 보통 종료 행이다.
+// archived 는 워크스페이스의 보관된 설문 id(uuid)다
+export function tabFilter(statuses: ConvRow["status"][], archived: string[]): string {
+  const ids = archived.filter((x) => /^[0-9a-f-]{36}$/i.test(x)).join(","), live = ids ? `,form_id.not.in.(${ids})` : ""; // 보관된 설문이 없으면 모든 설문이 살아 있다
+  const parts: string[] = [];
+  for (const s of new Set(statuses)) {
+    if (s === "open") parts.push(ids ? `and(status.eq.open,or(form_id.is.null,started_at.not.is.null${live}))` : "status.eq.open", `and(status.eq.snoozed,form_id.not.is.null,started_at.is.null${live})`);
+    if (s === "snoozed") parts.push("and(status.eq.snoozed,or(form_id.is.null,started_at.not.is.null))");
+    if (s === "closed") parts.push("status.eq.closed", ...(ids ? [`and(status.neq.closed,started_at.is.null,form_id.in.(${ids}))`] : []));
+  }
+  return parts.join(",") || "id.is.null";
+}
+
 // 순수 계산. 2개부터 묶고, 묶음은 가장 최근 응답 시각 자리 하나다. searching 이면 묶지 않는다.
 export function groupRows(rows: ConvRow[], titles: Map<string, string>, searching = false, archived = new Set<string>()): GroupedItem[] {
   const by = new Map<string, ConvRow[]>();

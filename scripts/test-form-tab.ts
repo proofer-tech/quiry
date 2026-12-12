@@ -1,0 +1,46 @@
+// 설문 응답 묶음의 탭 자리 시험(로컬 QA DB, scripts/qa-local.sh 스택). tabFilter 로 거른 PostgREST 결과가 메모리 규칙과 같은지 본다.
+// 설문 보관/해제는 archived 목록에 넣고 빼는 것으로 흉내 낸다. 보류, 모두 종료 경우를 만들려고 응답 두 개의 상태를 잠시 바꾸고 끝에 되돌린다.
+// 실행: cd /tmp/quiry-qa && eval "$(supabase status -o env)" && cd - && SUPABASE_URL=$API_URL SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-form-tab.ts
+import assert from "node:assert/strict";
+import { groupRows, tabFilter } from "../src/lib/form-group";
+import type { ConvRow } from "../src/lib/console-data";
+
+type R = { id: string; status: "open" | "snoozed" | "closed"; form_id: string | null; started_at: string | null; workspace_id: string; last_message_at: string };
+const URL_ = process.env.SUPABASE_URL!, K = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+assert.match(URL_, /^http:\/\/(127\.0\.0\.1|localhost):/, "로컬 QA DB 에서만 돈다(상태를 잠시 바꾼다)");
+const H = { apikey: K, Authorization: `Bearer ${K}`, "Content-Type": "application/json" };
+const get = async (qs: string) => { const r = await fetch(`${URL_}/rest/v1/conversations?select=id,status,form_id,started_at,workspace_id,last_message_at&${qs}`, { headers: H }); assert.ok(r.ok, await r.clone().text()); return (await r.json()) as R[]; };
+const setStatus = async (id: string, status: string) => assert.ok((await fetch(`${URL_}/rest/v1/conversations?id=eq.${id}`, { method: "PATCH", headers: H, body: JSON.stringify({ status }) })).ok);
+// 메모리 규칙: 시작 안 된 설문 응답(설문, started_at 없음, 닫히지 않음)은 설문 보관 여부로 탭이 정해진다
+const tabOf = (r: R, arch: Set<string>) => (r.form_id && !r.started_at && r.status !== "closed" ? (arch.has(r.form_id) ? "closed" : "open") : r.status);
+const asRow = (r: R) => ({ ...r, operator_unread_count: 0, contact_id: r.id, locked: true } as unknown as ConvRow);
+
+const u = await get("form_id=not.is.null&started_at=is.null&status=eq.open&order=form_id&limit=1000");
+const fid = [...new Set(u.map((r) => r.form_id!))].find((f) => u.filter((r) => r.form_id === f).length >= 4);
+assert.ok(fid, "시작 안 된 응답 4개 이상인 설문이 필요하다");
+const mine = u.filter((r) => r.form_id === fid), [sn, cl] = mine, ws = mine[0].workspace_id;
+await setStatus(sn.id, "snoozed"); await setStatus(cl.id, "closed"); // 보류한 응답 하나, 모두 종료로 닫은 응답 하나
+try {
+  const all = await get(`workspace_id=eq.${ws}&limit=5000`);
+  const tab = async (s: R["status"][], arch: string[]) => get(`workspace_id=eq.${ws}&order=last_message_at.desc&limit=5000&or=(${encodeURIComponent(tabFilter(s, arch))})`);
+  for (const arch of [[], [fid], []]) { // 보관 안 됨 -> 보관 -> 보관 해제
+    const set = new Set(arch), name = arch.length ? "종료" : "진행 중";
+    for (const s of ["open", "snoozed", "closed"] as const) {
+      const got = (await tab([s], arch)).map((r) => r.id).sort();
+      assert.deepEqual(got, all.filter((r) => tabOf(r, set) === s).map((r) => r.id).sort(), `${s} 탭, 보관 ${arch.length}`);
+      if (s === "snoozed") assert.ok(!got.includes(sn.id), "보류한 시작 안 된 응답은 보류 탭에 없다");
+      if (s === "closed") assert.ok(got.includes(cl.id), "모두 종료로 닫은 응답은 종료 탭에 있다");
+    }
+    const home = await tab([arch.length ? "closed" : "open"], arch);
+    const g = groupRows(home.map(asRow), new Map());
+    const grp = g.find((x) => x.kind === "group" && x.form_id === fid);
+    assert.ok(grp && grp.kind === "group" && grp.conversation_ids.includes(sn.id) && !grp.conversation_ids.includes(cl.id), `${name} 탭에서 묶인다(보류 포함, 닫은 응답 제외)`);
+    if (arch.length) assert.ok(g.some((x) => x.kind === "row" && x.row.id === cl.id), "닫은 응답은 종료 탭 보통 행");
+    const other = await tab([arch.length ? "open" : "closed"], arch);
+    assert.ok(!other.some((r) => grp.conversation_ids.includes(r.id)), "다른 탭에는 없다");
+    console.log(`보관 ${arch.length ? "됨" : "안 됨"}: 묶음 ${grp.count}개가 ${name} 탭에만 있다(보류 1 포함), 닫은 응답은 종료 탭 보통 행`);
+  }
+  const both = await tab(["open", "closed"], [fid]);
+  assert.equal(both.length, all.filter((r) => tabOf(r, new Set([fid])) !== "snoozed").length, "여러 상태는 각 탭의 합");
+} finally { await setStatus(sn.id, "open"); await setStatus(cl.id, "open"); }
+console.log("form-tab ok");

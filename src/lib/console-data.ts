@@ -11,6 +11,7 @@ import { accountSiteIds, canSite } from "./site-scope";
 import { t, type Locale } from "./i18n";
 import { baseUrl, formBaseUrl } from "./base-url";
 import { senderViewOf } from "./reply";
+import { tabFilter } from "./form-group";
 
 // 콘솔 조회. 쓰기는 하지 않는다(쓰기는 /api/console 의 명령 함수 호출).
 
@@ -144,9 +145,11 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   if (o.filter === "mine") q = q.eq("assignee_account_id", ctx.account.id);
   if (o.filter === "unassigned") q = q.is("assignee_account_id", null);
   if (o.filter === "unread") q = q.gt("operator_unread_count", 0);
-  if (!adv) { q = q.eq("status", o.status); if (o.widget) q = q.eq("widget_id", o.widget); }
+  // 탭 자리: 시작 안 된 설문 응답은 설문 보관 상태로 정한다(form-group.ts tabFilter)
+  const archived = (must(await db().from("forms").select("id").eq("workspace_id", ctx.workspace.id).not("archived_at", "is", null)) as { id: string }[]).map((f) => f.id);
+  q = q.or(tabFilter(adv?.statuses.length ? adv.statuses : [o.status], archived));
+  if (!adv) { if (o.widget) q = q.eq("widget_id", o.widget); }
   else {
-    q = adv.statuses.length ? q.in("status", adv.statuses) : q.eq("status", o.status);
     if (adv.sites.length) q = q.in("widget_id", adv.sites);
     if (adv.reply) q = q.eq("last_message_sender", adv.reply === "need" ? "contact" : "operator");
     if (adv.assignees.length) {
@@ -206,11 +209,11 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
 // 상세 필터 다이얼로그의 숫자: 항목마다 그 항목만 뺀 나머지 조건으로 센다
 export async function inboxFacets(ctx: ConsoleCtx, filter: Filter, adv: InboxQuery) {
   // 시작 안 된 설문 응답(설문 대화인데 started_at 이 비어 있음)은 진행 중 숫자에서 뺀다
-  const run = async (a: InboxQuery) => (await listConversations(ctx, { filter, status: "open", adv: a, limit: 1000 })).filter((r) => !r.form_id || r.started_at);
+  const run = async (a: InboxQuery, started = true) => (await listConversations(ctx, { filter, status: "open", adv: a, limit: 1000 })).filter((r) => !started || !r.form_id || r.started_at);
   const allSt: InboxStatus[] = ["open", "snoozed", "closed"];
   const [total, st, site, asg] = await Promise.all([
     run({ ...adv, statuses: adv.statuses.length ? adv.statuses : ["open"] }),
-    Promise.all(allSt.map((s) => run({ ...adv, statuses: [s] }))), run({ ...adv, sites: [], statuses: adv.statuses.length ? adv.statuses : ["open"] }),
+    Promise.all(allSt.map((s) => run({ ...adv, statuses: [s] }, s === "open"))), run({ ...adv, sites: [], statuses: adv.statuses.length ? adv.statuses : ["open"] }),
     run({ ...adv, assignees: [], statuses: adv.statuses.length ? adv.statuses : ["open"] }),
   ]);
   const bySite: Record<string, number> = {};
