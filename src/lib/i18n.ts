@@ -14,6 +14,7 @@ import { linkKo, linkEn } from "./i18n-link";
 import { linkConsoleKo, linkConsoleEn } from "./i18n-link-console";
 import { linkSiteKo, linkSiteEn } from "./i18n-link-site";
 import { sendKo, sendEn } from "./i18n-send";
+import { familyKo, familyEn } from "./i18n-family";
 export const LOCALES: Locale[] = ["ko", "en"];
 export const DEFAULT_LOCALE: Locale = "ko";
 
@@ -7471,8 +7472,8 @@ export const en: Record<string, string> = {
 };
 
 // quiry link 문구는 따로 둔 파일에서 합친다
-Object.assign(ko, linkKo, linkConsoleKo, linkSiteKo, sendKo);
-Object.assign(en, linkEn, linkConsoleEn, linkSiteEn, sendEn);
+Object.assign(ko, linkKo, linkConsoleKo, linkSiteKo, sendKo, familyKo);
+Object.assign(en, linkEn, linkConsoleEn, linkSiteEn, sendEn, familyEn);
 
 const DICTS: Record<Locale, Record<string, string>> = { ko, en };
 
