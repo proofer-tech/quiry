@@ -3,6 +3,12 @@ import { settingsCtx } from "@/lib/settings";
 import { t } from "@/lib/i18n";
 import { APP_ITEMS, isSettingsApp } from "@/lib/settings-apps";
 import PlaceHolder from "../../../PlaceHolder";
+import { readFormDefaults, type FormDefaults } from "@/lib/app-settings";
+import { db, must } from "@/lib/db";
+import { fromAddress } from "@/lib/send-data";
+import type { Sender } from "@/lib/send-blocks";
+import FormDefaultsForm from "./FormDefaults";
+import SendSettingsForm from "./SendSettings";
 
 export const dynamic = "force-dynamic";
 
@@ -12,5 +18,16 @@ export default async function AppSetting({ params }: { params: Promise<{ ws: str
   const entry = isSettingsApp(app) ? APP_ITEMS[app].find((i) => i.href === `/app/${app}/${item}`) : undefined;
   if (!entry) notFound();
   const ctx = await settingsCtx(ws, entry.perm ?? undefined, `settings/app/${app}/${item}`);
+  if (app === "form") {
+    const d = readFormDefaults(ctx.workspace.settings);
+    const init: FormDefaults = { header_source: d.header_source ?? "site", done_message: d.done_message ?? "" };
+    return <FormDefaultsForm ws={ws} locale={ctx.locale} initial={init} manage={ctx.can("workspace.settings")} />;
+  }
+  if (app === "send") {
+    const w = must(await db().from("workspaces").select("send_sender").eq("id", ctx.workspace.id).single()) as { send_sender: Sender | null };
+    const s = w.send_sender ?? {};
+    const init = { from_name: s.from_name ?? "", reply_to: s.reply_to ?? "", unsub_text: s.unsub_text ?? "", sms_free: s.sms_free ?? "", sms_numbers: s.sms_numbers ?? [] };
+    return <SendSettingsForm ws={ws} locale={ctx.locale} initial={init} fromAddr={fromAddress()} manage={ctx.can("send.write")} />;
+  }
   return <PlaceHolder L={ctx.locale} title={t(ctx.locale, entry.label)} />;
 }

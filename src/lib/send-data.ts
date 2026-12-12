@@ -7,6 +7,7 @@ import { hideBrandOf } from "./brand";
 import { t, type Locale } from "./i18n";
 import { cleanBlocks, fillName, linkUrls, preflight, renderMail, type Block, type Sender, type SendCheck } from "./send-blocks";
 import { cleanCond, cleanIds, finalIds, systemCtx, type AudCond } from "./send-audience";
+import { cleanSendSettings } from "./app-settings";
 import type { ConsoleCtx } from "./console-auth";
 
 // quiry 센드(send.quiry.me) 데이터와 발송. 콘솔 화면, 서버 액션, MCP 도구, 보내기 작업이 같은 함수를 쓴다.
@@ -43,8 +44,10 @@ export async function sendEnabled(wsId: string): Promise<boolean> {
 }
 const clip = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
 export async function saveSender(wsId: string, input: Sender): Promise<Sender> {
-  const s: Sender = { company: clip(input.company, 100), address: clip(input.address, 200), contact: clip(input.contact, 100), from_name: clip(input.from_name, 60), reply_to: clip(input.reply_to, 120) };
-  if (s.reply_to && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(s.reply_to)) s.reply_to = "";
+  const cur = (must(await db().from("workspaces").select("send_sender").eq("id", wsId).single()) as { send_sender: Sender | null }).send_sender ?? {};
+  const s: Sender = { ...cur };
+  for (const k of ["company", "address", "contact"] as const) if (k in input) s[k] = clip(input[k], k === "address" ? 200 : 100);
+  Object.assign(s, cleanSendSettings(input as Record<string, unknown>)); // 설정 화면과 작성 화면이 같은 값을 나눠 쓴다: 들어온 키만 바꾼다
   must(await db().from("workspaces").update({ send_sender: s }).eq("id", wsId).select("id"));
   return s;
 }
@@ -231,13 +234,14 @@ function renderFor(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "block
   return renderMail({
     subject: s.subject, preheader: s.preheader, blocks: s.blocks, name: who.name, nameFallback: nameFallback(L),
     sender: ws.sender, brandName: ws.sender.from_name || ws.name, unsubUrl: who.unsubUrl, linkMap,
-    replyNote: t(L, "send.mail.replyNote"), unsubLabel: t(L, "send.mail.unsub"), sentByLabel: ws.hide_brand ? null : t(L, "send.mail.sentBy"),
+    replyNote: ws.sender.unsub_text || t(L, "send.mail.replyNote"), unsubLabel: t(L, "send.mail.unsub"), sentByLabel: ws.hide_brand ? null : t(L, "send.mail.sentBy"),
   });
 }
 export function previewMail(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "blocks" | "links">, name: string | null, L: Locale) {
   const map = Object.fromEntries(Object.entries(s.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
   return renderFor(ws, s, { name, unsubUrl: `${sendBaseUrl()}/u/preview` }, map, L);
 }
+export const fromAddress = () => FROM_ADDR();
 const FROM_ADDR = () => (process.env.SEND_MAIL_FROM ?? process.env.MAIL_FROM ?? "quiry <noreply@no-reply.proofer.tech>").replace(/^.*<(.+)>$/, "$1");
 const fromHeader = (ws: SendWs) => `${(ws.sender.from_name || ws.name).replace(/[<>"\r\n]/g, "")} <${FROM_ADDR()}>`;
 // 답장 주소: 받는 사람마다 다르게 만들어 답장이 어느 발송, 어느 사람에게서 온 것인지 안다(SEND_REPLY_DOMAIN 이 있을 때). 없으면 워크스페이스 답장 주소

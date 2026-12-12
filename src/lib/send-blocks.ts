@@ -107,7 +107,7 @@ export function linkUrls(blocks: Block[]): string[] {
 
 export const esc = (s: string) => s.replace(/[&<>\x22\x27]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export type Sender = { company?: string; address?: string; contact?: string; from_name?: string; reply_to?: string };
+export type Sender = { company?: string; address?: string; contact?: string; from_name?: string; reply_to?: string; unsub_text?: string; sms_free?: string; sms_numbers?: { number: string; default?: boolean }[] };
 export type RenderInput = {
   subject: string; preheader: string; blocks: Block[];
   name: string | null; // 받는 사람 이름

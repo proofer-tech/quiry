@@ -1,4 +1,5 @@
 import "server-only";
+import { readFormDefaults } from "./app-settings";
 import { assertCanSite } from "./site-scope";
 import type { ConsoleCtx } from "./console-auth";
 import { db, must, rpc } from "./db";
@@ -47,7 +48,7 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
     const w = must(await db().from("widgets").select("id").eq("id", site).eq("workspace_id", ctx.workspace.id).maybeSingle());
     if (!w) return { status: 404, body: { error: "not_found" } };
     await assertCanSite(ctx, "form.manage", site);
-    const r = await db().from("forms").insert({ workspace_id: ctx.workspace.id, widget_id: site, title: str(b.title, 100).trim() || "새 설문", status: "closed" }).select("id").single();
+    const r = await db().from("forms").insert({ workspace_id: ctx.workspace.id, widget_id: site, title: str(b.title, 100).trim() || "새 설문", status: "closed", ...readFormDefaults(ctx.workspace.settings) }).select("id").single();
     if (r.error) { if (/form_limit/.test(r.error.message)) return { status: 403, body: { error: "form_limit" } }; throw new Error(r.error.message); }
     return { status: 200, body: { ok: true, form_id: r.data.id } };
   }
