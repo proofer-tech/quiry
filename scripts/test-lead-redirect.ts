@@ -1,0 +1,31 @@
+// 예전 고객 주소(/console/<ws>/contacts...)가 lead 호스트로 영구 이동하는지, lead 호스트 판정과 다시 쓰기 규칙. 깨지면 exit 1.
+import assert from "node:assert/strict";
+import { LEAD_HOST, callbackOrigin, enterPath, leadUrl } from "../src/lib/base-url";
+import OldContacts from "../src/app/console/[ws]/contacts/page";
+import OldContact from "../src/app/console/[ws]/contacts/[id]/page";
+import OldFields from "../src/app/console/[ws]/settings/contact-fields/page";
+import config from "../next.config";
+import ptr from "next/dist/compiled/path-to-regexp";
+const { match } = ptr as unknown as { match: (s: string) => (p: string) => { params: Record<string, string> } | false };
+
+async function target(run: () => Promise<unknown>) {
+  try { await run(); } catch (e) { const d = (e as { digest?: string }).digest ?? ""; const [tag, , url, status] = d.split(";"); assert.equal(tag, "NEXT_REDIRECT"); return { url, status }; }
+  throw new Error("리다이렉트가 일어나지 않았다");
+}
+(async () => {
+  assert.equal(await target(() => OldContacts({ params: Promise.resolve({ ws: "acme" }), searchParams: Promise.resolve({ q: "kim", tag: ["a", "b"] }) })).then((r) => `${r.url}|${r.status}`), "https://lead.quiry.me/acme?q=kim&tag=a&tag=b|308");
+  assert.equal(await target(() => OldContact({ params: Promise.resolve({ ws: "acme", id: "c1" }) })).then((r) => r.url), "https://lead.quiry.me/acme/contacts/c1");
+  assert.equal(await target(() => OldFields({ params: Promise.resolve({ ws: "acme" }) })).then((r) => r.url), "https://lead.quiry.me/acme/fields");
+  assert.equal(leadUrl("acme"), "https://lead.quiry.me/acme");
+  assert.ok(LEAD_HOST.test("lead.quiry.me") && LEAD_HOST.test("lead.localhost:3000") && !LEAD_HOST.test("send.quiry.me"));
+  assert.equal(enterPath("lead.quiry.me", "acme"), "/acme");
+  assert.equal(callbackOrigin("lead.quiry.me"), "https://lead.quiry.me");
+  // 다시 쓰기: lead 호스트 규칙만 /lead 아래로 가고, 예약 경로(console, api)는 건드리지 않는다
+  const rw = (await config.rewrites!()) as { beforeFiles: { source: string; destination: string; has?: { value: string }[] }[] };
+  const rules = rw.beforeFiles.filter((r) => r.has?.[0]?.value.startsWith("lead"));
+  const hit = (path: string) => { for (const r of rules) { const m = match(r.source)(path); if (m) return r.destination.replace(/:(\w+)/g, (_, k) => (m.params as Record<string, string>)[k]); } return null; };
+  assert.equal(hit("/acme"), "/lead/acme"); assert.equal(hit("/acme/contacts/c1"), "/lead/acme/contacts/c1");
+  assert.equal(hit("/acme/fields"), "/lead/acme/fields"); assert.equal(hit("/acme/import"), "/lead/acme/import");
+  assert.equal(hit("/console"), null); assert.equal(hit("/api"), null); assert.equal(hit("/login"), null);
+  console.log("ok");
+})();
