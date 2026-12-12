@@ -1,6 +1,9 @@
+import "server-only";
 import { db, must, rpc } from "@/lib/db";
+import { normEmail, normPhone } from "@/lib/identity";
 
-// 고객 태그와 추가 필드(docs/contact-tags.md). 읽기는 서버 키로 직접, 쓰기는 모두 cmd_* RPC 로 한다.
+// 고객(lead) 데이터의 주인. 고객 만들기-수정-합치기-태그-추가 필드의 읽기와 쓰기는 이 모듈 함수만 거친다(docs/contact-tags.md).
+// 이 줄 아래: 태그와 추가 필드. 읽기는 서버 키로 직접, 쓰기는 모두 cmd_* RPC 로 한다.
 // 권한과 사이트 범위 판정은 RPC 가 p_account 로 한다(forbidden:<키>, out_of_scope, locked, not_found, name_taken, invalid_value:<이름>, kind_in_use 로 던진다).
 // 범위 밖 고객의 값을 읽는 경로는 호출자가 contactScope 로 먼저 거른다(여기는 워크스페이스만 본다).
 
@@ -85,3 +88,65 @@ export async function tagFieldSnapshot(ws: string, id: string): Promise<{ tags: 
   const [defs, { tags, values }] = await Promise.all([listFieldDefs(ws), contactTagFields(ws, id)]);
   return { tags: tags.map((x) => x.name), fields: Object.fromEntries(defs.filter((d) => values[d.id] !== undefined).map((d) => [d.name, values[d.id]])) };
 }
+
+// ---- 고객 수정 ----
+export type ContactEditIn = { name?: string | null; memo?: string | null; email?: string | null; phone?: string | null };
+
+// 고객 이름, 메모, 대표 이메일, 대표 휴대폰을 고친다. 바뀐 칸 이름을 돌려주고 검증 실패는 error 코드로 돌려준다.
+// 연락처가 여러 개면 가장 먼저 등록한 값(대표)만 바꾸고, 바뀐 값은 확인 안 됨으로 둔다. 빈 값은 대표 값을 지운다.
+// ponytail: 대표 값만 다룬다. 여러 연락처 관리는 별도 화면이 필요하다
+export async function editContact(ws: string, id: string, a: ContactEditIn): Promise<{ fields: string[] } | { error: "invalid_email" | "invalid_phone" | "duplicate" | "not_found" }> {
+  const patch: Record<string, string | null> = {};
+  if (a.name !== undefined) patch.name = a.name?.trim().slice(0, 100) || null;
+  if (a.memo !== undefined) patch.memo = a.memo?.slice(0, 4000) || null;
+  const idents: [("email" | "phone"), string | null][] = [];
+  for (const k of ["email", "phone"] as const) {
+    const raw = a[k];
+    if (raw === undefined) continue;
+    const v = raw?.trim() ? (k === "email" ? normEmail(raw) : normPhone(raw)) : null;
+    if (raw?.trim() && !v) return { error: k === "email" ? "invalid_email" : "invalid_phone" };
+    idents.push([k, v]);
+  }
+  if (Object.keys(patch).length) {
+    if (!must(await db().from("contacts").update(patch).eq("id", id).eq("workspace_id", ws).select("id").maybeSingle())) return { error: "not_found" };
+  } else if (!must(await db().from("contacts").select("id").eq("id", id).eq("workspace_id", ws).maybeSingle())) return { error: "not_found" };
+  const fields = Object.keys(patch);
+  for (const [kind, v] of idents) {
+    const rows = must(await db().from("contact_identities").select("id,value").eq("contact_id", id).eq("kind", kind).order("created_at").order("id")) as { id: string; value: string }[];
+    const cur = rows[0];
+    if ((cur?.value ?? null) === v) continue;
+    if (!v) { must(await db().from("contact_identities").delete().eq("id", cur.id)); }
+    else if (rows.some((r) => r.value === v)) {
+      // 이미 가진 다른 값이면 대표 자리의 값만 지워 그 값이 대표가 되게 한다
+      must(await db().from("contact_identities").delete().eq("id", cur.id));
+    } else if (cur) {
+      const r = await db().from("contact_identities").update({ value: v, verified_at: null }).eq("id", cur.id);
+      if (r.error) return r.error.code === "23505" ? { error: "duplicate" } : (() => { throw new Error(r.error.message); })();
+    } else must(await db().from("contact_identities").insert({ workspace_id: ws, contact_id: id, kind, value: v, notify: kind === "email" }));
+    fields.push(kind);
+  }
+  return { fields };
+}
+
+// ---- 고객 병합 ----
+
+// 고객 병합 공용 함수(콘솔 merge 와 MCP merge_contacts 가 같이 쓴다). 범위 확인과 처리 기록은 부르는 쪽이 한다.
+// 함수가 인증된 이메일을 옮길 때 상대의 미인증 같은 이메일과 부딪힌다(contact_identities_verified_uq). 그 방향이면 뒤집어 합친다.
+// 같은 워크스페이스에 둘 다 없으면 null, 합쳤으면 { from, into }(뒤집힌 뒤의 방향)
+export async function mergeContactsCore(wsId: string, accountId: string, from: string, into: string) {
+  const both = must(await db().from("contacts").select("id").eq("workspace_id", wsId).is("locked_at", null).in("id", [from, into])) as unknown[]; // 잠긴 고객(Free 한도)은 없는 것으로 본다
+  if (both.length !== 2) return null;
+  const ids = must(await db().from("contact_identities").select("contact_id,kind,value,verified_at").in("contact_id", [from, into])) as { contact_id: string; kind: string; value: string; verified_at: string | null }[];
+  const clash = ids.some((a) => a.contact_id === from && a.verified_at && ids.some((o) => o.contact_id === into && !o.verified_at && o.kind === a.kind && o.value === a.value));
+  const [src, dst] = clash ? [into, from] : [from, into];
+  await rpc("cmd_merge_contacts", { p_account: accountId, p_from: src, p_into: dst });
+  return { from: src, into: dst };
+}
+
+// ---- 위젯이 고객에 남기는 값 ----
+export const setLocale = async (contactId: string, locale: string) => { await db().from("contacts").update({ locale }).eq("id", contactId); };
+// onlyIfEmpty 이면 이름이 비어 있을 때만 넣는다
+export const setName = async (contactId: string, name: string, onlyIfEmpty = false) => {
+  const q = db().from("contacts").update({ name }).eq("id", contactId);
+  must(await (onlyIfEmpty ? q.is("name", null) : q));
+};

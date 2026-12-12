@@ -2,7 +2,7 @@ import { consoleTitle } from "@/lib/console-title";
 import { t } from "@/lib/i18n";
 import { db, must } from "@/lib/db";
 import { settingsCtx, done } from "@/lib/settings";
-import * as ct from "@/lib/contact-tags";
+import * as ct from "@/lib/lead";
 import ContactFields, { type Act } from "./ContactFields";
 
 export const dynamic = "force-dynamic";

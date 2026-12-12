@@ -1,9 +1,9 @@
-import { applyTags, listFieldDefs, listTags, setFieldValues, tagFieldSnapshot } from "@/lib/contact-tags";
+import { applyTags, listFieldDefs, listTags, setFieldValues, tagFieldSnapshot } from "@/lib/lead";
 import "server-only";
 import { z } from "zod";
 import { db, must } from "../db";
-import { editContact } from "../contact-edit";
-import { mergeContactsCore } from "../contact-merge";
+import { editContact } from "../lead";
+import { mergeContactsCore } from "../lead";
 import { mergeCandidates } from "../console-data";
 import { deleteContactData, logDeletion } from "../privacy";
 import type { ContactQuery } from "../crm-data";

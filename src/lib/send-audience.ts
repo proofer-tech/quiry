@@ -1,7 +1,7 @@
 import "server-only";
 import { db, must } from "./db";
 import { contactsIndex, sitesOf, type ContactQuery, type ContactRow } from "./crm-data";
-import { listFieldDefs } from "./contact-tags";
+import { listFieldDefs } from "./lead";
 import type { ConsoleCtx } from "./console-auth";
 
 // 센드 받는 사람 고르기의 조건, 표, 조건 추가 팝오버 데이터.

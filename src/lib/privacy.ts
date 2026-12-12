@@ -8,7 +8,7 @@ import { zipPathOf, zipWriter } from "./zip";
 import { t, type Locale } from "./i18n";
 import { colLabel, IMPORT_COLS, toCsv } from "./import-csv";
 import { purgeStalePlans } from "./import";
-import { fieldValuesOf, listFieldDefs, tagsOf, type FieldDef } from "./contact-tags";
+import { fieldValuesOf, listFieldDefs, tagsOf, type FieldDef } from "./lead";
 
 // 개인정보 권리 기능의 서버 로직: 고객 삭제, 워크스페이스 삭제, 계정 탈퇴, 내보내기, 자동 파기.
 // 지운 내용은 남기지 않고 deletion_log 에 누가, 언제, 몇 건인지만 남긴다.

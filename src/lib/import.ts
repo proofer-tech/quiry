@@ -4,7 +4,7 @@ import { t, type Locale } from "./i18n";
 import { normEmail, normPhone } from "./identity";
 import { IMPORT_LIMITS, isParseError, parseCsv, parseLocalTime, readImport, toCsv, colLabel, type ImportKind, type ParsedFile, type ParsedRow, type TableKind } from "./import-csv";
 import { maxLen, QUESTION_COLS, type QuestionRow } from "./form-submit";
-import { fieldValuesOf, listFieldDefs, listTags, tagsOf, type FieldDef } from "./contact-tags";
+import { fieldValuesOf, listFieldDefs, listTags, tagsOf, type FieldDef } from "./lead";
 
 // 데이터 가져오기 서버 쪽. 미리보기와 반영은 같은 계획(plan)을 쓴다: 파일 전체를 한 번에 읽고 기존 고객 색인과 맞춰 작업(ops)을 만들면,
 // 미리보기는 그 수를 보여 주고 반영은 같은 작업을 조각으로 나눠 cmd_import_chunk 에 넘긴다(한 트랜잭션 단위).

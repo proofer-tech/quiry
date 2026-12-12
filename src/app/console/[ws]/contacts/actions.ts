@@ -6,7 +6,7 @@ import { db, must } from "@/lib/db";
 import { t } from "@/lib/i18n";
 import { requireAccount, requirePermission } from "@/lib/console-auth";
 import { deleteContactData, logDeletion } from "@/lib/privacy";
-import { listFieldDefs } from "@/lib/contact-tags";
+import { listFieldDefs } from "@/lib/lead";
 import { logProcessing } from "@/lib/processing-log";
 
 // 검색 저장: 현재 조건(필터 폼 값)을 내 계정에 이름과 함께 남긴다. 테이블은 supabase/migrations 의 saved_searches

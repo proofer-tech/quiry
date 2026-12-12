@@ -7,7 +7,7 @@ import type { ConsoleCtx } from "./console-auth";
 import { siteIconOf, canReadAny, contactScope, convScope, labelOf, type Identity } from "./console-data";
 import { displayIdentity, identityMatches } from "./identity";
 import { linkActivities, type LinkActivity } from "./contact-link-activity";
-import { listFieldDefs, listTags, type FieldDef, type Tag } from "./contact-tags";
+import { listFieldDefs, listTags, type FieldDef, type Tag } from "./lead";
 
 // 고객 목록(검색 사이드바)과 고객 상세(CRM) 조회. 쓰기는 하지 않는다.
 

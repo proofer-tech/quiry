@@ -11,7 +11,7 @@ import { filterActivity, filterCards, matchCount, parseTab, tabActive } from "@/
 import ListFilterBar, { type Group } from "@/components/console/ListFilterBar";
 import { db } from "@/lib/db";
 import { logProcessing } from "@/lib/processing-log";
-import { contactTagFields, listFieldDefs, listTags } from "@/lib/contact-tags";
+import { contactTagFields, listFieldDefs, listTags } from "@/lib/lead";
 import ContactTags from "@/components/console/ContactTags";
 import ContactSendPrefs from "@/components/console/ContactSendPrefs";
 import { contactSendPrefs, type SendPrefs } from "@/lib/send-data";

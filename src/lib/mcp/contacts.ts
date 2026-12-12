@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db, must } from "../db";
 import { maskIdentity } from "../identity";
 import { contactsIndex } from "../crm-data";
-import { listFieldDefs, fieldValuesOf, tagsOf } from "../contact-tags";
+import { listFieldDefs, fieldValuesOf, tagsOf } from "../lead";
 import { contactFilterShape, toContactQuery } from "./contact-admin";
 import { assertOpen, convScopeOf, contactInScope, json, logProcessingMcp, mcpCtx, notFound, requireKey, T, tokOf, type Srv } from "./guard";
 

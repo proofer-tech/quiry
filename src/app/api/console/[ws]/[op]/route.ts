@@ -1,4 +1,4 @@
-import { tagFieldSnapshot } from "@/lib/contact-tags";
+import { tagFieldSnapshot } from "@/lib/lead";
 import { assertCan, assertCanSite, Forbidden, requireAccount } from "@/lib/console-auth";
 import { contactCard, contactScope, convScope, isLocked } from "@/lib/console-data";
 import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
@@ -13,9 +13,9 @@ import { clientAttachments } from "@/lib/attachment-storage";
 import { UploadError } from "@/lib/attachment-rules";
 import { readBody, signForConversation, storeAttachments } from "@/lib/attachment-storage";
 import { logProcessing } from "@/lib/processing-log";
-import { applyTags, setFieldValues } from "@/lib/contact-tags";
-import { editContact } from "@/lib/contact-edit";
-import { mergeContactsCore } from "@/lib/contact-merge";
+import { applyTags, setFieldValues } from "@/lib/lead";
+import { editContact } from "@/lib/lead";
+import { mergeContactsCore } from "@/lib/lead";
 
 export const dynamic = "force-dynamic";
 

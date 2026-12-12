@@ -19,6 +19,7 @@ import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { normIdentity } from "@/lib/identity";
 import { submitForm, getDraft, saveDraft, getFormState } from "@/lib/form-submit";
 import { checkFields, contactFields } from "@/lib/contact-fields";
+import * as lead from "@/lib/lead";
 import { attributeClicks } from "@/lib/link-attrib";
 import { offList, muteConversation, unmuteConversation, setChannel } from "@/lib/notify/off";
 import {
@@ -219,7 +220,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           must(await db().from("messages").update({ attachments: [...await linkAttachments(text), ...stored] }).eq("id", r.message_id));
         } else r = await send(conv0, body, await withLinks());
         if (ckey) await tagKey(r.message_id, ckey);
-        if (r.created && isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
+        if (r.created && isLocale(b.locale)) await lead.setLocale(v.contactId, b.locale);
         // quiry link: 새 대화를 시작한 고객에 이 기기가 들고 온 링크 클릭을 붙인다
         if (r.created && b.qlk) { const ws0 = v.workspace.id, c0 = v.contactId, k0 = b.qlk, cv0 = r.conversation_id; after(() => attributeClicks(ws0, c0, k0, "conversation_start", { conversation_id: cv0 })); }
         return Response.json(r);
@@ -243,7 +244,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         const r = await rpc<{ needs_verification: boolean; already_verified: boolean }>("cmd_contact_add_identity", {
           p_device: v.deviceId, p_kind: id.kind, p_value: id.value, p_name: str(b.name, 100), p_via: VIA.has(String(b.via)) ? String(b.via) : null,
         });
-        if (isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
+        if (isLocale(b.locale)) await lead.setLocale(v.contactId, b.locale);
         return Response.json({ ...r, kind: id.kind, value: id.value, identities: await myIdentities(v) });
       }
       // 연락처 카드: 이름, 이메일, 휴대폰을 한 번에. 필수 규칙(저장 값 OR 알림 채널 켜짐)은 서버가 다시 계산해 막는다
@@ -255,7 +256,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         if (Object.keys(errs).length) return Response.json({ error: "invalid_contact", fields: errs }, { status: 400 });
         const via = VIA.has(String(b.via)) ? String(b.via) : null;
         const replace = b.replace_name === true && !!val.name; // 연락처 수정 화면: 이미 있는 이름도 바꾼다
-        if (replace) must(await db().from("contacts").update({ name: val.name }).eq("id", v.contactId));
+        if (replace) await lead.setName(v.contactId, val.name);
         let name: string | null = val.name && !own.name && !replace ? val.name : null;
         let r: { needs_verification: boolean; already_verified: boolean } | null = null;
         for (const k of ["email", "phone"] as const) {
@@ -264,8 +265,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           r = await rpc<{ needs_verification: boolean; already_verified: boolean }>("cmd_contact_add_identity", { p_device: v.deviceId, p_kind: id.kind, p_value: id.value, p_name: name, p_via: via });
           name = null; // 이름은 첫 호출에서만 넣는다
         }
-        if (name) must(await db().from("contacts").update({ name }).eq("id", v.contactId).is("name", null));
-        if (isLocale(b.locale)) await db().from("contacts").update({ locale: b.locale }).eq("id", v.contactId);
+        if (name) await lead.setName(v.contactId, name, true);
+        if (isLocale(b.locale)) await lead.setLocale(v.contactId, b.locale);
         return Response.json({ ...(r ?? { needs_verification: false, already_verified: false }), identities: await myIdentities(v) });
       }
       case "verify-start": {
