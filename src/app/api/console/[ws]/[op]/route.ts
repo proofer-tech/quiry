@@ -27,7 +27,7 @@ const uuid = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/.test(v)
 export async function POST(req: Request, { params }: { params: Promise<{ ws: string; op: string }> }) {
   try {
     const { ws, op } = await params;
-    const ctx = await requireAccount(ws, undefined, { allowLocked: op === "attachment-url" });
+    const ctx = await requireAccount(ws, undefined, { allowLocked: op === "attachment-url", allowOverLimit: op === "attachment-url" });
     const { b, files } = await readBody(req);
     const conv = uuid(b.conversation_id);
     let convSite: string | null = null;

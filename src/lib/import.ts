@@ -13,7 +13,6 @@ import { fieldValuesOf, listFieldDefs, listTags, tagsOf, type FieldDef } from ".
 
 export const IMPORT_PERM: Record<ImportKind, string> = { contacts: "contact.edit", conversations: "workspace.settings", form_responses: "form.manage" };
 export const IMPORT_UNDO_MS = 24 * 3600_000;
-const FREE_LIMIT = 1000;
 const LEN = { name: 100, memo: 4000, external_id: 200, body: 8000 };
 const CHUNK = { contacts: 200, messages: 1000, responses: 500 };
 
@@ -276,13 +275,9 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
   return { v: 1, kind: "contacts", file_name: fileName, header: file.header, skips, chunks: batches(ops, CHUNK.contacts), summary };
 }
 
-// Free 한도(d9b9ee02): 1,000명을 넘는 새 고객은 잠긴 채 들어간다. 병합된 고객은 세지 않는다
-async function lockedOf(ws: string, nNew: number): Promise<number> {
-  if (!nNew) return 0;
-  const w = must(await db().from("workspaces").select("plan").eq("id", ws).maybeSingle()) as { plan: string | null } | null;
-  if (w?.plan !== "free") return 0;
-  const r = await db().from("contacts").select("id", { count: "exact", head: true }).eq("workspace_id", ws).is("merged_into", null);
-  return Math.max(0, nNew - Math.max(0, FREE_LIMIT - (r.count ?? 0)));
+// 고객별 잠금은 없어졌다(fd7e3f5c): 1,000명을 넘으면 워크스페이스가 잠길 뿐 새 고객은 그대로 들어간다. 미리보기와 결과의 locked 는 항상 0 이다
+async function lockedOf(_ws: string, _nNew: number): Promise<number> {
+  return 0;
 }
 
 // ---- 대화 기록 계획 ----

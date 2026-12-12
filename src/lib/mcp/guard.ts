@@ -42,12 +42,13 @@ export function mcpCtx(t: Tok): Promise<ConsoleCtx> {
   if (!p) {
     p = (async () => {
       const [ws, acc] = await Promise.all([
-        db().from("workspaces").select("id,slug,name,theme,settings,owner_account_id,deleted_at,locked_at").eq("id", t.workspaceId).maybeSingle(),
+        db().from("workspaces").select("id,slug,name,theme,settings,owner_account_id,deleted_at,locked_at,contact_locked_at").eq("id", t.workspaceId).maybeSingle(),
         db().from("accounts").select("id,email,name,avatar_url,avatar_animal,avatar_color,locale").eq("id", t.accountId).maybeSingle(),
       ]);
       const workspace = must(ws) as ConsoleCtx["workspace"] | null;
       const account = must(acc) as ConsoleCtx["account"] | null;
       if (!workspace || !account) throw new Error("unauthorized");
+      if (workspace.contact_locked_at && !workspace.locked_at) workspace.locked_at = workspace.contact_locked_at; // 연락처 1,000명 초과 잠금도 같은 값으로 막는다
       return { account, locale: accountLocale(account.locale), workspace, permissions: t.keys, isOwner: workspace.owner_account_id === t.accountId, can: (k: string) => t.keys.has(k) };
     })();
     ctxCache.set(t, p);
@@ -117,7 +118,7 @@ export async function auditMcp(t: Tok, type: string, aggType: string, aggId: str
 }
 
 // 잠긴 워크스페이스(Free 1개만 남김)의 토큰은 내보내기 도구만 된다. 나머지는 workspace_locked 로 거절한다. MCP 서버를 만든 직후 한 번 부른다.
-const LOCKED_OK = new Set(["export_workspace", "export_contacts_csv"]);
+const LOCKED_OK = new Set(["export_workspace", "export_contacts_csv", "delete_contact"]);
 export function guardLocked(server: Srv) {
   const orig = server.registerTool.bind(server) as (...a: unknown[]) => unknown;
   (server as unknown as { registerTool: unknown }).registerTool = (name: string, cfg: unknown, cb: (...a: unknown[]) => Promise<unknown>) =>

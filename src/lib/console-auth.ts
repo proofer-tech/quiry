@@ -19,6 +19,7 @@ export { Forbidden, canSite, assertCanSite, accountSiteIds } from "./site-scope"
 //   await requirePermission(ctx, "member.invite");        // 없으면 403 화면
 // 역할은 없다. ctx.permissions 는 계정에 할당된 권한 그룹들의 합집합이고, 워크스페이스 소유자는 전부를 가진다.
 
+import { lockBlocks } from "./lock-gate";
 export type Account = { id: string; email: string; name: string | null; avatar_url: string | null; avatar_animal: string | null; avatar_color: string | null; locale: string };
 export const ACCOUNT_COLS = "id,email,name,avatar_url,avatar_animal,avatar_color,locale";
 
@@ -26,7 +27,7 @@ export type ConsoleCtx = {
   account: Account;
   /** 콘솔 화면 언어(accounts.locale). 화면 문구는 t(ctx.locale, key) 로만 읽는다 */
   locale: Locale;
-  workspace: { id: string; slug: string; name: string; theme: Record<string, unknown>; settings: Record<string, unknown>; owner_account_id: string | null; deleted_at: string | null; locked_at?: string | null; keep_required_at?: string | null; plan?: string; hide_brand?: boolean };
+  workspace: { id: string; slug: string; name: string; theme: Record<string, unknown>; settings: Record<string, unknown>; owner_account_id: string | null; deleted_at: string | null; locked_at?: string | null; contact_locked_at?: string | null; keep_required_at?: string | null; plan?: string; hide_brand?: boolean };
   permissions: Set<string>;
   isOwner: boolean;
   can: (key: string) => boolean;
@@ -71,7 +72,9 @@ export async function ensureAccount(user: { id: string; email?: string | null; u
 }
 
 // allowLocked: 소유 Free 가 2개 이상일 때 잠긴 워크스페이스는 내보내기만 된다. 그 화면과 내보내기 경로만 true 로 부르고, 나머지는 콘솔 첫 화면(잠금 안내)으로 보낸다.
-export async function requireAccount(wsSlug: string, next?: string, opts: { allowLocked?: boolean } = {}): Promise<ConsoleCtx> {
+// allowOverLimit: Free 연락처가 1,000명을 넘어 잠긴 워크스페이스(contact_locked_at)는 이 값이 true 인 경로만 열린다: 잠금 안내 화면, 내보내기, 연락처 지우기.
+// 이 잠금은 workspace.locked_at 에 합쳐 읽으므로 콘솔의 쓰기 경로가 모두 같은 값으로 막힌다. 위젯과 폼 제출은 DB 의 locked_at 만 보므로 계속 받는다.
+export async function requireAccount(wsSlug: string, next?: string, opts: { allowLocked?: boolean; allowOverLimit?: boolean } = {}): Promise<ConsoleCtx> {
   const user = await currentUser();
   if (!user) redirect(`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`);
   const email = (user.email ?? "").toLowerCase();
@@ -92,7 +95,7 @@ export async function requireAccount(wsSlug: string, next?: string, opts: { allo
   if (!isOwner && !member && email) member = await acceptInvitation(ws.id, user.id, email);
   if (!isOwner && member?.status !== "active") redirect("/console/forbidden");
 
-  if (ws.locked_at && !opts.allowLocked) redirect(`/console/${ws.slug}/inbox`);
+  if (lockBlocks(ws, opts)) redirect(`/console/${ws.slug}/inbox`);
   if (isOwner && ws.keep_required_at) redirect("/console"); // 소유 Free 가 2개 이상: 남길 1개를 고르기 전에는 들어가지 못한다(콘솔 첫 화면이 고르기 화면)
 
   const keys = await rpc<string[] | { account_permissions: string }[]>("account_permissions", { p_account: user.id, p_ws: ws.id });

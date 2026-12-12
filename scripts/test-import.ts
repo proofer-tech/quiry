@@ -187,14 +187,15 @@ await check("24시간이 지나면 되돌릴 수 없다", async () => {
   await db().from("imports").update({ applied_at: new Date(Date.now() - 25 * 3600_000).toISOString() }).eq("id", r.import_id);
   await assert.rejects(undoImport(WS, owner, r.import_id), /import_undo_expired/);
 });
-await check("Free 한도: 1,000명을 넘는 새 고객은 잠긴 채 들어가고 미리보기 수와 같다", async () => {
+await check("Free 한도: 1,000명을 넘는 새 고객도 들어가고 고객은 잠기지 않으며 워크스페이스가 잠긴다", async () => {
   const [F] = await ins("workspaces", { slug: `${slug}-f`, name: "f", owner_account_id: owner, plan: "free" });
   await db().from("contacts").insert(Array.from({ length: 998 }, (_, i) => ({ workspace_id: F.id, source: "quiry", source_id: `s${i}` })));
   const csv = "이름,이메일\r\n" + [1, 2, 3, 4].map((i) => `n${i},n${i}@example.com`).join("\r\n") + "\r\n";
   const p = await plan(F.id, "contacts", new TextEncoder().encode(csv));
-  assert.equal(p.summary.locked, 2);
+  assert.equal(p.summary.locked, 0);
   const r = await applyAll(F.id, owner, "console", p) as any;
-  assert.equal(r.locked, 2); assert.equal(await cnt("contacts", (q) => q.eq("workspace_id", F.id).not("locked_at", "is", null)), 2);
+  assert.equal(r.locked, 0); assert.equal(await cnt("contacts", (q) => q.eq("workspace_id", F.id).not("locked_at", "is", null)), 0);
+  assert.equal(await cnt("workspaces", (q) => q.eq("id", F.id).not("contact_locked_at", "is", null)), 1);
   await db().from("workspaces").delete().eq("id", F.id);
 });
 

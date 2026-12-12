@@ -30,6 +30,8 @@
 6. 수신 거부 `send.quiry.me/u/<토큰>`: 로그인 없이 열면 바로 끝난다. "다시 받을게요"로 되돌린다. 메일 머리의 List-Unsubscribe 는 `/api/send/unsub/<토큰>` 으로 POST 한다(RFC 8058).
 7. 결과: 받은 사람, 열람, 클릭, 답장, 수신 거부, 반송, 시간별 열람(48시간), 링크별 클릭, 답장 목록. 받는 사람별 기록은 `/<ws>/s/<id>/archive`.
 
+- Free 연락처가 1,000명을 넘으면(`workspaces.contact_locked_at`) 예약 발송은 시작하지 않고 진행 중인 것도 멈춘다(`cmd_send_begin`). 1,000명 이하가 되면 `workspace.contact_unlocked` 이벤트를 받아 `send-resume` 이 다시 큐에 넣는다(티켓 fd7e3f5c).
+
 ## 3. 운영 설정(사람이 한다)
 
 - DNS: `send.quiry.me` CNAME 을 Vercel 로. Vercel 도메인에 `send.quiry.me` 추가.

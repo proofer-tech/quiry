@@ -41,7 +41,7 @@ export async function deleteSearch(ws: string, id: string) {
 
 // 고객 삭제: 연락처, 기기, 대화, 메시지, 알림 기록을 지운다. 지운 개수만 deletion_log 에 남긴다.
 export async function deleteContact(ws: string, id: string) {
-  const ctx = await requireAccount(ws);
+  const ctx = await requireAccount(ws, undefined, { allowOverLimit: true }); // 연락처 1,000명 초과로 잠겨도 지우기는 열려 있다
   await requirePermission(ctx, "contact.delete");
   const own = must(await db().from("contacts").select("id").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { id: string } | null;
   if (!own) redirect(`/${ws}`);

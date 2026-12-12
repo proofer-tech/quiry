@@ -27,4 +27,9 @@ globalThis.fetch = (async (u: string | URL | Request) => String(u).includes("/wo
   ? new Response(JSON.stringify({ id: "w", slug: "locked", name: "L", theme: {}, settings: {}, locked_at: "2026-12-01T00:00:00Z" }), { status: 200, headers: { "content-type": "application/json" } })
   : real(u)) as typeof fetch;
 await assert.rejects(() => loadWidget("locked", "main"), (e: { status?: number }) => e.status === 404, "잠긴 워크스페이스는 404");
+// 연락처 1,000명 초과(contact_locked_at)는 위젯을 닫지 않는다: 새 문의를 계속 받아 둔다
+globalThis.fetch = (async (u: string | URL | Request) => String(u).includes("/workspaces")
+  ? new Response(JSON.stringify({ id: "w", slug: "over", name: "O", theme: {}, settings: {}, locked_at: null, contact_locked_at: "2026-12-13T00:00:00Z" }), { status: 200, headers: { "content-type": "application/json" } })
+  : new Response(JSON.stringify({ id: "i", key: "main", theme_override: {} }), { status: 200, headers: { "content-type": "application/json" } })) as typeof fetch;
+assert.equal((await loadWidget("over", "main")).widget.key, "main", "연락처 초과 워크스페이스도 위젯은 열린다");
 console.log("ok");
