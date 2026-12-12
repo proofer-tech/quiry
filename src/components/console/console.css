@@ -64,6 +64,7 @@
   .qc:has(.q-hide-tabs) > .qc-main { padding-bottom: env(safe-area-inset-bottom); }
   .q-rail-logo, .q-rail-spacer, .q-me, .q-rail-doc, .q-rail-item[href$="/settings"] { display: none; }
   .q-rail-item, .q-rail-m { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: auto; height: 56px; padding: 0; border-top: 2px solid transparent; border-radius: 0; }
+  .q-rail .q-rail-doc, .q-rail .q-apps { display: none; } /* 즐겨찾기, 앱 버튼, 도움, 매뉴얼은 탭 바에 넣지 않는다(.q-rail-item 의 flex 보다 우선) */
   .q-rail-item:hover, .q-rail-item[aria-current="page"] { background: none; }
   .q-rail-item[aria-current="page"] { border-top-color: var(--q-primary); color: var(--q-primary-hover); }
   .q-rail-label { display: block; font-size: var(--q-fs-meta); line-height: 1.2; }
@@ -1539,4 +1540,4 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-appsw .as-more { display: inline-flex; align-items: center; gap: 4px; font-size: 13.5px; color: var(--q-primary); text-decoration: none; }
 .q-appsw .as-more:hover { text-decoration: underline; text-underline-offset: 3px; }
 .q-appsw .as-more svg { width: 14px; height: 14px; }
-@media (max-width: 767px) { .q-apps { display: none; } }
+.q-apps { position: relative; display: grid; }
