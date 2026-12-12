@@ -84,7 +84,7 @@ export default async function Workspace({ params, searchParams }: { params: Prom
         <section className="q-sec">
           <h2>{T("settings.privacy.exportTitle")}</h2>
           <span className="q-muted">{T("settings.workspace.exportHint")}</span>
-          <ExportApps ws={ws} name={ctx.workspace.name} apps={SETTINGS_APPS.map((a) => ({ id: a, label: T(`settings.workspace.app.${a}`) }))}
+          <ExportApps ws={ws} name={ctx.workspace.name} apps={SETTINGS_APPS.filter((a) => a !== "family").map((a) => ({ id: a, label: T(`settings.workspace.app.${a}`) }))}
             label={T("settings.workspace.exportGo")} groupLabel={T("settings.workspace.exportApps")} />
         </section>
       )}
