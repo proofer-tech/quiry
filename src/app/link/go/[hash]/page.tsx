@@ -35,7 +35,8 @@ function ro(name: string) {
   return j !== 0 && j !== 8 ? "으로" : "로";
 }
 
-// Free 링크 이동 화면(시안 LinkGo, LinkGoDesktop): 3초 뒤 자동 이동, 바로 가기. proxy.ts 가 클릭을 기록하고 c=<클릭 id> 를 붙여 이리로 다시 쓴다.
+// 링크 이동 화면(시안 LinkGo, LinkGoDesktop): 3초 뒤 자동 이동, 바로 가기. proxy.ts 가 클릭을 기록하고 c=<클릭 id> 를 붙여 이리로 다시 쓴다.
+// Partner 가 '바로'로 둔 링크는 x-link-wait: 0 으로 와서 같은 화면에서 곧바로 넘긴다(대기 문구와 진행 막대는 뺀다).
 // 제목의 사이트 이름은 도착 페이지 og:site_name 캐시, 없으면 '링크로 이동하고 있어요'(도메인이나 <title> 은 쓰지 않는다). Free 안내 문구는 넣지 않는다.
 export default async function LinkGo({ params, searchParams }: { params: Promise<{ hash: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { hash } = await params;
@@ -46,18 +47,19 @@ export default async function LinkGo({ params, searchParams }: { params: Promise
   const extra = Object.entries(sp).flatMap(([k, v]) => (k === "c" || k === "q" || k === "qlk" || typeof v !== "string" ? [] : [[k, v] as [string, string]]));
   const url = buildTarget(link.target_url, [...link.params, ...extra.filter(([k]) => !link.params.some((p) => p[0] === k))], c);
   const L = await localeOf();
+  const now = (await headers()).get("x-link-wait") === "0";
   after(() => refreshLinkMeta(link)); // 사이트 이름과 파비콘이 없거나 오래됐으면 응답 뒤에 다시 받는다
   const domain = domainOf(link.target_url);
   const icon = link.favicon ?? GLOBE;
   const title = titleOf(L, link.site_name);
   return (
     <LinkVisit L={L} kind="go" icon={icon}>
-      <meta httpEquiv="refresh" content={`4;url=${url}`} />
+      <meta httpEquiv="refresh" content={`${now ? 0 : 4};url=${url}`} />
       <h1>{title}</h1>
       <span className="lv-host"><img src={icon} alt="" />{domain}</span>
-      <span className="lv-prog" role="progressbar" aria-label={t(L, "link.go.progress")} aria-valuemin={0} aria-valuemax={100}><i /></span>
-      <GoNow url={url} label={t(L, "link.go.now")} />
-      <p className="lv-note">{t(L, "link.go.auto")}</p>
+      {!now && <span className="lv-prog" role="progressbar" aria-label={t(L, "link.go.progress")} aria-valuemin={0} aria-valuemax={100}><i /></span>}
+      <GoNow url={url} label={t(L, "link.go.now")} wait={now ? 0 : 3000} />
+      {!now && <p className="lv-note">{t(L, "link.go.auto")}</p>}
     </LinkVisit>
   );
 }

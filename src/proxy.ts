@@ -8,8 +8,8 @@ const HASH = /^\/([A-Za-z0-9]{6,12})$/;
 // 짧은 주소와 겹치면 안 되는 한 단어 경로(로그인, 정적 파일 등)
 const RESERVED = new Set(["login", "console", "brands", "landing", "avatars", "favicon", "robots", "sitemap"]);
 
-// link.quiry.me/<hash>: 클릭을 기록하고 이동시킨다(시안 LinkFlow). Partner 가 그 링크의 이동 화면을 껐으면 화면 없이 302 이고 기록은 응답 뒤(waitUntil)에 쓴다.
-// 그 밖(기본, Free)은 3초 이동 화면(/link/go/<hash>)으로, 없거나 멈추거나 지운 링크는 404 화면(/link/gone)으로 다시 쓴다.
+// link.quiry.me/<hash>: 클릭을 기록하고 이동 화면(/link/go/<hash>)으로 다시 쓴다(시안 LinkFlow). 진입점은 이 화면 하나이고 대기만 다르다.
+// 기본은 3초, Partner 가 그 링크를 '바로'로 두면 0초(x-link-wait: 0, 기록은 응답 뒤 waitUntil). 없거나 멈추거나 지운 링크는 404 화면(/link/gone)으로 다시 쓴다.
 async function shortLink(req: NextRequest, hash: string) {
   const host = (req.headers.get("host") ?? "").split(":")[0].toLowerCase();
   const r = await recordClick(hash, req.headers, req.nextUrl.searchParams, host, (p) => waitUntil(p));
@@ -21,13 +21,7 @@ async function shortLink(req: NextRequest, hash: string) {
     g.headers.set("X-Robots-Tag", "noindex");
     return g;
   }
-  if (r.direct) {
-    const res = NextResponse.redirect(r.url, 302);
-    res.headers.set("Cache-Control", "no-store");
-    res.headers.set("X-Robots-Tag", "noindex");
-    res.headers.set("Referrer-Policy", "no-referrer-when-downgrade");
-    return res;
-  }
+  h.set("x-link-wait", r.direct ? "0" : "3"); // 방문자가 보낸 같은 이름 헤더는 여기서 덮는다
   const to = new URL(`/link/go/${hash}`, req.url);
   if (r.clickId) to.searchParams.set("c", r.clickId);
   for (const [k, v] of req.nextUrl.searchParams) if (k !== "c") to.searchParams.append(k, v);

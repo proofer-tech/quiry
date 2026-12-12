@@ -43,8 +43,8 @@ export type ClickResult =
   | { kind: "go"; link: LinkRow; url: string; clickId: string | null; direct: boolean };
 
 // headers: 요청 헤더, search: 짧은 주소 뒤에 붙은 쿼리(q=1 이면 QR 스캔, 방문자가 붙인 UTM 이나 광고 클릭 ID 도 남긴다)
-// direct 는 Partner 이면서 그 링크의 이동 화면을 끈 경우다(바로 302). 기본은 화면을 보여 준다.
-// defer 가 있으면 direct(바로 302)의 기록은 응답 뒤에 쓴다(시안 LinkFlow: 이동을 늦추지 않음). Free 는 화면을 그리기 전에 쓴다
+// direct 는 Partner 이면서 그 링크를 '바로'로 둔 경우다(이동 화면 대기 0초). 기본은 3초.
+// defer 가 있으면 direct(0초)의 기록은 응답 뒤에 쓴다(시안 LinkFlow: 이동을 늦추지 않음). 3초 화면은 그리기 전에 쓴다
 export async function recordClick(hash: string, headers: Headers, search: URLSearchParams, host: string, defer?: (p: Promise<unknown>) => void): Promise<ClickResult> {
   const link = await linkByHash(hash);
   if (!link) return { kind: "gone", reason: "missing" };
