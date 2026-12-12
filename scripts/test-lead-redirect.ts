@@ -15,7 +15,7 @@ async function target(run: () => Promise<unknown>) {
 (async () => {
   assert.equal(await target(() => OldContacts({ params: Promise.resolve({ ws: "acme" }), searchParams: Promise.resolve({ q: "kim", tag: ["a", "b"] }) })).then((r) => `${r.url}|${r.status}`), "https://lead.quiry.me/acme?q=kim&tag=a&tag=b|308");
   assert.equal(await target(() => OldContact({ params: Promise.resolve({ ws: "acme", id: "c1" }) })).then((r) => r.url), "https://lead.quiry.me/acme/contacts/c1");
-  assert.equal(await target(() => OldFields({ params: Promise.resolve({ ws: "acme" }) })).then((r) => r.url), "https://lead.quiry.me/acme/fields");
+  assert.equal(await target(() => OldFields({ params: Promise.resolve({ ws: "acme" }) })).then((r) => r.url), "/console/acme/settings/app/lead/fields?app=lead");
   assert.equal(leadUrl("acme"), "https://lead.quiry.me/acme");
   assert.ok(LEAD_HOST.test("lead.quiry.me") && LEAD_HOST.test("lead.localhost:3000") && !LEAD_HOST.test("send.quiry.me"));
   assert.equal(enterPath("lead.quiry.me", "acme"), "/acme");

@@ -1,3 +1,4 @@
+import { baseUrl } from "@/lib/base-url";
 import { servicesOn } from "@/lib/services-on";
 import { Suspense } from "react";
 import { consoleTitle } from "@/lib/console-title";
@@ -165,7 +166,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                 <label className={f.tagAll ? "" : "on"}><input type="radio" name="tagm" value="" defaultChecked={!f.tagAll} />{t(L, "console.contacts.tagMode.any")}</label>
                 <label className={f.tagAll ? "on" : ""}><input type="radio" name="tagm" value="all" defaultChecked={f.tagAll} />{t(L, "console.contacts.tagMode.all")}</label>
               </div>}
-              <Link href={`/${ws}/fields`} className="q-more">{t(L, "console.contacts.tagManage")}</Link>
+              <a href={`${baseUrl()}/console/${ws}/settings/app/lead/fields?app=lead`} className="q-more">{t(L, "console.contacts.tagManage")}</a>
             </Sec>
           )}
           {fieldDefs.length > 0 && (
