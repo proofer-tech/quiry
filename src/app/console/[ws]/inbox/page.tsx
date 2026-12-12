@@ -205,7 +205,7 @@ async function Side({ ctx, sp, filter, filters, href }: { ctx: Ctx; sp: SP; filt
 
 async function TabCount({ ctx, filter, status, label, adv }: { ctx: Ctx; filter: Filter; status: Status; label: string; adv: string }) {
   const rows = await rowsOf(ctx, filter, status, adv);
-  return <span className="q-num">{label} {rows.length}</span>;
+  return <span className="q-num">{label} {status === "open" ? rows.filter((r) => r.started_at).length : rows.length}</span>;
 }
 
 async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; filter: Filter; status: Status; adv: string; href: Href }) {

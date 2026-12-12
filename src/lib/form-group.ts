@@ -10,17 +10,17 @@ export type FormGroup = {
 };
 export type GroupedItem = { kind: "row"; row: ConvRow } | FormGroup;
 
-// 묶을 수 있는 대화: 설문으로 시작했고 진행 중이며 메시지(메모 제외)가 설문 제출 하나뿐이다(멤버 답장도 고객의 추가 메시지도 없다)
-export function groupable(r: ConvRow, messageCount: number) { return !!r.form_id && r.status === "open" && messageCount <= 1; }
+// 묶을 수 있는 대화: 설문으로 시작했고 아직 시작되지 않았으며(멤버 답장도 고객의 추가 메시지도 없다) 멤버가 닫지 않았다(보류 포함)
+export function groupable(r: ConvRow) { return !!r.form_id && !r.started_at && r.status !== "closed"; }
 
 // 순수 계산. 2개부터 묶고, 묶음은 가장 최근 응답 시각 자리 하나다. searching 이면 묶지 않는다.
-export function groupRows(rows: ConvRow[], messageCount: Map<string, number>, titles: Map<string, string>, searching = false): GroupedItem[] {
+export function groupRows(rows: ConvRow[], titles: Map<string, string>, searching = false): GroupedItem[] {
   const by = new Map<string, ConvRow[]>();
-  if (!searching) for (const r of rows) if (groupable(r, messageCount.get(r.id) ?? 0)) by.set(r.form_id!, [...(by.get(r.form_id!) ?? []), r]);
+  if (!searching) for (const r of rows) if (groupable(r)) by.set(r.form_id!, [...(by.get(r.form_id!) ?? []), r]);
   const out: GroupedItem[] = [];
   for (const r of rows) {
     const g = by.get(r.form_id ?? "");
-    if (!g || g.length < 2 || !groupable(r, messageCount.get(r.id) ?? 0)) { out.push({ kind: "row", row: r }); continue; }
+    if (!g || g.length < 2 || !groupable(r)) { out.push({ kind: "row", row: r }); continue; }
     if (g[0] !== r && out.some((x) => x.kind === "group" && x.form_id === r.form_id)) continue;
     const latest = g.reduce((m, x) => (x.last_message_at > m ? x.last_message_at : m), g[0].last_message_at);
     out.push({ kind: "group", form_id: r.form_id!, form_title: titles.get(r.form_id!) ?? "", count: g.length, unread: g.filter((x) => x.operator_unread_count > 0).length, latest_at: latest, conversation_ids: g.map((x) => x.id),
@@ -30,16 +30,11 @@ export function groupRows(rows: ConvRow[], messageCount: Map<string, number>, ti
   return out.sort((a, b) => Date.parse(b.kind === "group" ? b.latest_at : b.row.last_message_at) - Date.parse(a.kind === "group" ? a.latest_at : a.row.last_message_at));
 }
 
-// 로더: 후보 대화의 메시지 수와 설문 제목을 읽어 groupRows 에 넘긴다
+// 로더: 후보 대화의 설문 제목을 읽어 groupRows 에 넘긴다
 export async function groupFormConversations(workspaceId: string, rows: ConvRow[], searching = false): Promise<GroupedItem[]> {
-  const cand = searching ? [] : rows.filter((r) => r.form_id && r.status === "open");
+  const cand = searching ? [] : rows.filter(groupable);
   if (cand.length < 2) return rows.map((row) => ({ kind: "row", row }));
-  const counts = new Map<string, number>();
-  const ids = cand.map((r) => r.id);
-  for (let i = 0; i < ids.length; i += 100) {
-    for (const m of must(await db().from("messages").select("conversation_id").eq("kind", "message").in("conversation_id", ids.slice(i, i + 100)).limit(20000)) as { conversation_id: string }[]) counts.set(m.conversation_id, (counts.get(m.conversation_id) ?? 0) + 1);
-  }
   const fids = [...new Set(cand.map((r) => r.form_id!))];
   const titles = new Map((must(await db().from("forms").select("id,title").eq("workspace_id", workspaceId).in("id", fids)) as { id: string; title: string }[]).map((f) => [f.id, f.title]));
-  return groupRows(rows, counts, titles, searching);
+  return groupRows(rows, titles, searching);
 }

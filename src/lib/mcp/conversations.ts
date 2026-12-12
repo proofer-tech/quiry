@@ -94,7 +94,7 @@ export function registerConversations(server: Srv) {
       const groups = (await groupFormConversations(t.workspaceId, got as never, !!a.q)).flatMap((g) => g.kind === "group" ? [{ form_id: g.form_id, form_title: g.form_title, count: g.count, unread: g.unread, latest_at: g.latest_at, conversation_ids: g.conversation_ids }] : []);
       return json({ conversations: list, form_groups: groups });
     }
-    let q = (await convScopeOf(t)).apply(db().from("conversations").select("id,status,widget_id,contact_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,source,created_at,form_id, contact:contacts(name,locked_at), widget:widgets(key)"))
+    let q = (await convScopeOf(t)).apply(db().from("conversations").select("id,status,widget_id,contact_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,source,created_at,form_id,started_at, contact:contacts(name,locked_at), widget:widgets(key)"))
       .eq("workspace_id", t.workspaceId).order("operator_unread_count", { ascending: false }).order("last_message_at", { ascending: false }).limit(a.q ? 200 : a.limit);
     if (a.form_id) q = q.eq("form_id", a.form_id);
     else if (via === "form") q = q.not("form_id", "is", null);
