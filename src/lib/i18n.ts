@@ -234,7 +234,7 @@ export const ko: Record<string, string> = {
   "common.loading": "불러오는 중",
   // src/app/console/[ws]/settings/page.tsx:78, src/app/console/[ws]/settings/page.tsx:103, src/app/console/[ws]/settings/widgets/page.tsx:115, src/app/console/[ws]/settings/widgets/page.tsx:155, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:208, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:323, src/app/console/[ws]/settings/notifications/page.tsx:88, src/app/console/[ws]/settings/notifications/webhooks/WebhookForm.tsx:197, src/app/console/[ws]/settings/tokens/page.tsx:69, src/app/console/[ws]/settings/tokens/TokenCreate.tsx:34, src/app/console/[ws]/settings/profile/ProfileForm.tsx:87, src/app/console/[ws]/settings/profile/ProfileForm.tsx:107 | Field label and table header; G:78 and PF:107 use it as the placeholder name in previews when the member has no name
   "common.name": "이름",
-  // src/components/console/ContactPanel.tsx:26, src/components/console/ContactPanel.tsx:52, src/components/console/ContactPanel.tsx:59, src/components/console/ContactPanel.tsx:60, src/components/console/ContactPanel.tsx:62, src/components/console/ContactPanel.tsx:69, src/components/console/ContactPanel.tsx:80, src/components/console/ContactEditor.tsx:19, src/app/console/[ws]/contacts/page.tsx:197, src/app/console/[ws]/contacts/page.tsx:198, src/app/console/[ws]/contacts/page.tsx:199, src/app/console/[ws]/contacts/[id]/page.tsx:47, src/app/console/[ws]/contacts/[id]/page.tsx:105, src/app/console/[ws]/contacts/[id]/page.tsx:108, src/app/console/[ws]/contacts/[id]/page.tsx:109, src/app/console/[ws]/contacts/[id]/page.tsx:110, src/app/console/[ws]/contacts/[id]/page.tsx:111, src/app/console/[ws]/contacts/[id]/page.tsx:120, src/app/console/[ws]/contacts/[id]/page.tsx:127, src/app/console/[ws]/contacts/[id]/page.tsx:159, src/app/console/[ws]/contacts/[id]/page.tsx:160, src/app/console/[ws]/settings/members/page.tsx:52, src/app/console/[ws]/settings/members/page.tsx:137, src/app/console/[ws]/settings/groups/page.tsx:123, src/app/console/[ws]/settings/tokens/page.tsx:75, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:280, src/app/console/[ws]/settings/notifications/webhooks/WebhookForm.tsx:62 | Empty value placeholder in key/value rows, tables and KPI tiles
+  // src/components/lead/CmpInboxPanel.tsx:26, src/components/lead/CmpInboxPanel.tsx:52, src/components/lead/CmpInboxPanel.tsx:59, src/components/lead/CmpInboxPanel.tsx:60, src/components/lead/CmpInboxPanel.tsx:62, src/components/lead/CmpInboxPanel.tsx:69, src/components/lead/CmpInboxPanel.tsx:80, src/components/console/ContactEditor.tsx:19, src/app/console/[ws]/contacts/page.tsx:197, src/app/console/[ws]/contacts/page.tsx:198, src/app/console/[ws]/contacts/page.tsx:199, src/app/console/[ws]/contacts/[id]/page.tsx:47, src/app/console/[ws]/contacts/[id]/page.tsx:105, src/app/console/[ws]/contacts/[id]/page.tsx:108, src/app/console/[ws]/contacts/[id]/page.tsx:109, src/app/console/[ws]/contacts/[id]/page.tsx:110, src/app/console/[ws]/contacts/[id]/page.tsx:111, src/app/console/[ws]/contacts/[id]/page.tsx:120, src/app/console/[ws]/contacts/[id]/page.tsx:127, src/app/console/[ws]/contacts/[id]/page.tsx:159, src/app/console/[ws]/contacts/[id]/page.tsx:160, src/app/console/[ws]/settings/members/page.tsx:52, src/app/console/[ws]/settings/members/page.tsx:137, src/app/console/[ws]/settings/groups/page.tsx:123, src/app/console/[ws]/settings/tokens/page.tsx:75, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:280, src/app/console/[ws]/settings/notifications/webhooks/WebhookForm.tsx:62 | Empty value placeholder in key/value rows, tables and KPI tiles
   "common.none": "없음",
   // src/app/console/[ws]/settings/widgets/page.tsx:80 | Fallback error toast for unknown error codes
   "common.retryFailed": "저장하지 못했어요. 다시 시도해 주세요.",
@@ -574,13 +574,13 @@ export const ko: Record<string, string> = {
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:660 | Header title on the code step.
   "widget.verify.verifyEmailTitle": "이메일 확인",
   // ---- console ----
-  // src/app/console/[ws]/inbox/page.tsx:113, src/components/console/ConversationView.tsx:115, src/components/console/ContactPanel.tsx:62, src/app/console/[ws]/contacts/page.tsx:121 | src/app/console/[ws]/inbox/page.tsx:113 is the fallback shown when the assigned member can't be found
+  // src/app/console/[ws]/inbox/page.tsx:113, src/components/console/ConversationView.tsx:115, src/components/lead/CmpInboxPanel.tsx:62, src/app/console/[ws]/contacts/page.tsx:121 | src/app/console/[ws]/inbox/page.tsx:113 is the fallback shown when the assigned member can't be found
   "console.common.assignee": "담당자",
   // src/app/console/[ws]/contacts/page.tsx:23, src/app/console/[ws]/contacts/page.tsx:201, src/app/console/[ws]/contacts/[id]/page.tsx:99 | Product name of the source helpdesk (Channel Talk / Channel.io); customers imported from it
   "console.common.channelTalk": "채널톡",
-  // src/components/console/ContactPanel.tsx:47, src/app/console/[ws]/contacts/page.tsx:128
+  // src/components/lead/CmpInboxPanel.tsx:47, src/app/console/[ws]/contacts/page.tsx:128
   "console.common.contactInfo": "연락처",
-  // src/components/console/ContactPanel.tsx:79 | Contact panel section heading on the customer detail page
+  // src/components/lead/CmpInboxPanel.tsx:79 | Contact panel section heading on the customer detail page
   "console.common.conversationCount": "문의 {count}건",
   // src/app/console/[ws]/contacts/page.tsx:184, src/components/console/Skeleton.tsx:120, src/app/console/[ws]/contacts/[id]/page.tsx:16, src/components/console/Skeleton.tsx:160, src/app/console/[ws]/contacts/[id]/page.tsx:158, src/app/console/[ws]/contacts/[id]/page.tsx:166 | Table column, customer-detail tab, KPI label, section heading. Same Korean as console.conversation.label (singular aria-label) but different English
   "console.common.conversations": "문의",
@@ -591,7 +591,7 @@ export const ko: Record<string, string> = {
   "console.att.download": "원본 받기",
   "console.att.close": "닫기",
   "console.att.open": "{name} 크게 보기",
-  // src/components/console/ContactPanel.tsx:29, src/app/console/[ws]/contacts/[id]/page.tsx:95, src/app/console/[ws]/contacts/[id]/page.tsx:103, src/components/console/Skeleton.tsx:76, src/components/console/Skeleton.tsx:149 | aria-label of the customer panel/aside and heading on detail page
+  // src/components/lead/CmpInboxPanel.tsx:29, src/app/console/[ws]/contacts/[id]/page.tsx:95, src/app/console/[ws]/contacts/[id]/page.tsx:103, src/components/console/Skeleton.tsx:76, src/components/console/Skeleton.tsx:149 | aria-label of the customer panel/aside and heading on detail page
   "console.common.customerDetails": "고객 정보",
   // src/app/console/[ws]/contacts/[id]/page.tsx:133, src/components/console/Skeleton.tsx:159 | aria-label of the right-hand pane on customer detail
   "console.common.customerHistory": "고객 기록",
@@ -603,7 +603,7 @@ export const ko: Record<string, string> = {
   "console.common.device.generic": "기기",
   // src/components/console/fmt.ts:33 | deviceLabel() with no user agent
   "console.common.device.unknown": "알 수 없는 기기",
-  // src/components/console/ContactPanel.tsx:49, src/app/console/[ws]/contacts/[id]/page.tsx:106, src/app/login/LoginForm.tsx:31 | Field label (LoginForm: sr-only label of the email input)
+  // src/components/lead/CmpInboxPanel.tsx:49, src/app/console/[ws]/contacts/[id]/page.tsx:106, src/app/login/LoginForm.tsx:31 | Field label (LoginForm: sr-only label of the email input)
   "console.common.email": "이메일",
   // src/components/console/api.ts:7
   "console.common.error.badRequest": "입력한 내용을 확인해 주세요.",
@@ -619,15 +619,15 @@ export const ko: Record<string, string> = {
   "console.common.firstVisit": "처음 방문",
   // src/app/console/[ws]/contacts/page.tsx:184, src/components/console/Skeleton.tsx:120, src/app/console/[ws]/contacts/[id]/page.tsx:160
   "console.common.lastConversation": "최근 문의",
-  // src/components/console/ContactPanel.tsx:52, src/app/console/[ws]/contacts/page.tsx:125, src/app/console/[ws]/contacts/page.tsx:184, src/components/console/Skeleton.tsx:120, src/app/console/[ws]/contacts/[id]/page.tsx:109
+  // src/components/lead/CmpInboxPanel.tsx:52, src/app/console/[ws]/contacts/page.tsx:125, src/app/console/[ws]/contacts/page.tsx:184, src/components/console/Skeleton.tsx:120, src/app/console/[ws]/contacts/[id]/page.tsx:109
   "console.common.lastSeen": "최근 접속",
   // src/components/console/ConversationView.tsx:44, src/app/console/[ws]/contacts/page.tsx:59, src/app/console/[ws]/contacts/[id]/page.tsx:35, src/lib/crm-data.ts:220, src/lib/crm-data.ts:227 | Fallback name when a member record is missing
   "console.common.memberFallback": "탈퇴한 멤버",
-  // src/components/console/ContactPanel.tsx:50, src/app/console/[ws]/contacts/[id]/page.tsx:107
+  // src/components/lead/CmpInboxPanel.tsx:50, src/app/console/[ws]/contacts/[id]/page.tsx:107
   "console.common.mobile": "휴대폰",
   // src/components/console/ContactEditor.tsx:27, src/components/console/ContactEditor.tsx:28, src/app/console/[ws]/contacts/[id]/page.tsx:105 | ContactEditor: sr-only label and placeholder
   "console.common.name": "이름",
-  // src/components/console/ContactPanel.tsx:83, src/lib/crm-data.ts:194 | Fallback title/preview of a conversation with no text
+  // src/components/lead/CmpInboxPanel.tsx:83, src/lib/crm-data.ts:194 | Fallback title/preview of a conversation with no text
   "console.common.noContent": "내용 없음",
   // src/app/console/[ws]/inbox/page.tsx:110, src/app/console/[ws]/contacts/[id]/page.tsx:51
   "console.common.noConversations": "문의가 없어요",
@@ -637,11 +637,11 @@ export const ko: Record<string, string> = {
   "console.common.sites": "사이트",
   // src/app/console/[ws]/contacts/page.tsx:132, src/app/console/[ws]/contacts/page.tsx:184, src/components/console/Skeleton.tsx:120 | Where the customer came from: widget or Channel Talk import
   "console.common.source": "유입",
-  // src/app/console/[ws]/inbox/page.tsx:19, src/components/console/ContactPanel.tsx:14, src/app/console/[ws]/contacts/page.tsx:19, src/app/console/[ws]/contacts/[id]/page.tsx:15, src/components/console/ConversationView.tsx:113, src/components/console/Skeleton.tsx:99 | Status label/chip. The header button with the same Korean is an action: see console.conversation.close
+  // src/app/console/[ws]/inbox/page.tsx:19, src/components/lead/CmpInboxPanel.tsx:14, src/app/console/[ws]/contacts/page.tsx:19, src/app/console/[ws]/contacts/[id]/page.tsx:15, src/components/console/ConversationView.tsx:113, src/components/console/Skeleton.tsx:99 | Status label/chip. The header button with the same Korean is an action: see console.conversation.close
   "console.common.status.closed": "종료",
-  // src/app/console/[ws]/inbox/page.tsx:19, src/components/console/ContactPanel.tsx:14, src/app/console/[ws]/contacts/page.tsx:19, src/app/console/[ws]/contacts/[id]/page.tsx:15, src/components/console/Skeleton.tsx:99 | Conversation status label (tabs, status maps, facet option)
+  // src/app/console/[ws]/inbox/page.tsx:19, src/components/lead/CmpInboxPanel.tsx:14, src/app/console/[ws]/contacts/page.tsx:19, src/app/console/[ws]/contacts/[id]/page.tsx:15, src/components/console/Skeleton.tsx:99 | Conversation status label (tabs, status maps, facet option)
   "console.common.status.open": "진행 중",
-  // src/app/console/[ws]/inbox/page.tsx:19, src/components/console/ContactPanel.tsx:14, src/app/console/[ws]/contacts/page.tsx:19, src/app/console/[ws]/contacts/[id]/page.tsx:15, src/components/console/Skeleton.tsx:99 | Status label. The header button with the same Korean is an action: see console.conversation.snooze
+  // src/app/console/[ws]/inbox/page.tsx:19, src/components/lead/CmpInboxPanel.tsx:14, src/app/console/[ws]/contacts/page.tsx:19, src/app/console/[ws]/contacts/[id]/page.tsx:15, src/components/console/Skeleton.tsx:99 | Status label. The header button with the same Korean is an action: see console.conversation.snooze
   "console.common.status.snoozed": "보류",
   // src/components/console/AdapterSwitch.tsx:22 | AdapterSwitch, rendered on settings > notifications
   "console.common.switchOff": "꺼짐",
@@ -651,18 +651,18 @@ export const ko: Record<string, string> = {
   "console.common.unassigned": "담당자 없음",
   // src/lib/console-data.ts:40
   "console.common.unnamedCustomer": "이름 없는 고객",
-  // src/components/console/ContactPanel.tsx:51, src/app/console/[ws]/contacts/[id]/page.tsx:108 | external_id: the customer's user ID on the client's own site. Not 'member' (멤버 = workspace member)
+  // src/components/lead/CmpInboxPanel.tsx:51, src/app/console/[ws]/contacts/[id]/page.tsx:108 | external_id: the customer's user ID on the client's own site. Not 'member' (멤버 = workspace member)
   "console.common.userId": "회원 ID",
-  // src/components/console/ContactPanel.tsx:25, src/app/console/[ws]/contacts/[id]/page.tsx:46, src/app/console/[ws]/contacts/page.tsx:22 | aria-label of the check mark next to a verified identity; contact-info facet option
+  // src/components/lead/CmpInboxPanel.tsx:25, src/app/console/[ws]/contacts/[id]/page.tsx:46, src/app/console/[ws]/contacts/page.tsx:22 | aria-label of the check mark next to a verified identity; contact-info facet option
   "console.common.verified": "확인됨",
   // src/app/console/[ws]/contacts/[id]/page.tsx | Tooltip on the green check next to a verified email; {date} is the verified date (M. D)
   "console.contactDetail.verifiedTip": "확인 코드로 확인한 이메일 · {date}",
   "console.contactDetail.verifiedTipNoDate": "확인 코드로 확인한 이메일",
-  // src/components/console/ContactPanel.tsx:74, src/app/console/[ws]/contacts/[id]/page.tsx:87, src/app/console/[ws]/contacts/[id]/page.tsx:128 | Live chip: customer has the widget open right now
+  // src/components/lead/CmpInboxPanel.tsx:74, src/app/console/[ws]/contacts/[id]/page.tsx:87, src/app/console/[ws]/contacts/[id]/page.tsx:128 | Live chip: customer has the widget open right now
   "console.common.viewing": "보는 중",
   // src/app/console/[ws]/contacts/page.tsx:19, src/lib/crm-data.ts:91 | Status facet option and quick view: open conversation whose last message is from the customer
   "console.common.waitingForReply": "답변 대기",
-  // src/components/console/ContactPanel.tsx:59, src/app/console/[ws]/contacts/page.tsx:23, src/app/console/[ws]/contacts/page.tsx:201, src/app/console/[ws]/contacts/[id]/page.tsx:99 | Contact panel row label, source facet option, source table cell, source chip
+  // src/components/lead/CmpInboxPanel.tsx:59, src/app/console/[ws]/contacts/page.tsx:23, src/app/console/[ws]/contacts/page.tsx:201, src/app/console/[ws]/contacts/[id]/page.tsx:99 | Contact panel row label, source facet option, source table cell, source chip
   "console.common.widget": "위젯",
   "console.common.import": "가져오기",
   "console.common.site": "사이트",
@@ -826,13 +826,13 @@ export const ko: Record<string, string> = {
   "console.contactDetail.viewAllConversations": "전체 {count}건",
   // src/app/console/[ws]/contacts/[id]/page.tsx:134, src/components/console/Skeleton.tsx:160 | aria-label of the tab nav
   "console.contactDetail.views": "보기",
-  // src/components/console/ContactPanel.tsx:68 | Section heading (device OS fallback is console.common.device.generic)
+  // src/components/lead/CmpInboxPanel.tsx:68 | Section heading (device OS fallback is console.common.device.generic)
   "console.contactPanel.devices": "기기",
   // src/components/console/ContactEditor.tsx:25
   "console.contactPanel.nameAndNote": "이름과 고객 메모",
-  // src/components/console/ContactPanel.tsx:54
+  // src/components/lead/CmpInboxPanel.tsx:54
   "console.contactPanel.noPiiPermission": "개인정보 열람 권한이 없어요.",
-  // src/components/console/ContactPanel.tsx:79
+  // src/components/lead/CmpInboxPanel.tsx:79
   "console.contactPanel.otherConversations": "다른 문의 {count}건",
   "console.contactPanel.files": "이 문의의 파일 {count}개",
   // src/components/console/ContactEditor.tsx:34
@@ -869,13 +869,13 @@ export const ko: Record<string, string> = {
   "console.contactEdit.invalidEmail": "이메일 형식을 확인해 주세요.",
   "console.contactEdit.invalidPhone": "휴대폰 번호를 확인해 주세요.",
   "console.contactEdit.duplicate": "이미 등록된 연락처예요.",
-  // src/components/console/ContactPanel.tsx:60 | Page URL where the conversation started
+  // src/components/lead/CmpInboxPanel.tsx:60 | Page URL where the conversation started
   "console.contactPanel.startPage": "시작 페이지",
-  // src/components/console/ContactPanel.tsx:61 | Row label; value is the start date/time
+  // src/components/lead/CmpInboxPanel.tsx:61 | Row label; value is the start date/time
   "console.contactPanel.started": "시작",
-  // src/components/console/ContactPanel.tsx:35
+  // src/components/lead/CmpInboxPanel.tsx:35
   "console.contactPanel.summary": "문의 {count}건 · 처음 {date}",
-  // src/components/console/ContactPanel.tsx:57
+  // src/components/lead/CmpInboxPanel.tsx:57
   "console.contactPanel.thisConversation": "이 문의",
   // src/app/console/[ws]/contacts/page.tsx:173 | aria-label
   "console.contacts.appliedFilters": "적용한 필터",

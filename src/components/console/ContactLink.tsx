@@ -3,12 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { t, tn, type Locale } from "@/lib/i18n";
+import { type Locale } from "@/lib/i18n";
 import type { ContactCard } from "@/lib/console-data";
-import Avatar from "./Avatar";
-import Icon from "./Icon";
 import { consoleApi } from "./api";
-import { fmtShort } from "./fmt";
+import CmpContactCard from "../lead/CmpContactCard";
 
 // 콘솔 어디서든 쓰는 고객 이름 링크. 누르면 고객 상세, 0.4초 올려 두거나 키보드 초점이 가면 요약 카드가 뜬다.
 // 카드 데이터는 올렸을 때 한 번만 불러오고 같은 고객은 화면 안에서 다시 쓴다. 마우스가 없는 기기(hover: none)는 카드 없이 바로 이동한다.
@@ -20,7 +18,6 @@ const load = (ws: string, id: string) => {
   if (!p) { p = consoleApi<ContactCard>(ws, "contact-card", { id }); p.catch(() => cache.delete(k)); cache.set(k, p); }
   return p;
 };
-const STATUS: Record<string, string> = { open: "console.common.status.open", snoozed: "console.common.status.snoozed", closed: "console.common.status.closed" };
 const W = 320;
 
 export default function ContactLink({ ws, id, locale, children, className, bare, origin }: { ws: string; id: string; locale: Locale; children: ReactNode; className?: string; bare?: boolean; origin?: string }) {
@@ -63,32 +60,7 @@ export default function ContactLink({ ws, id, locale, children, className, bare,
           onMouseEnter={() => later(show, 400)} onMouseLeave={leave} onFocus={show} onBlur={leave}>{children}</Link>}
       {pos && createPortal(
         <div id={cardId} role="tooltip" className="q-ccard" style={{ left: pos.left, top: pos.top, width: W, transform: pos.up ? "translateY(-100%)" : undefined }} onMouseEnter={hold} onMouseLeave={leave}>
-          {card === null ? <p className="q-muted">{t(locale, "console.contactCard.loading")}</p>
-            : card === "error" ? <p className="q-muted">{t(locale, "console.contactCard.failed")}</p>
-            : card.locked ? <p className="q-cc-lock"><Icon name="lock" />{t(locale, "console.contactCard.locked")}</p>
-            : (
-              <>
-                <div className="q-cc-head">
-                  <Avatar who={card.avatar} label={card.label} size="lg" />
-                  <div className="q-cc-id">
-                    <Link href={href} className="q-clink q-cc-name">{card.label}</Link>
-                    {card.email?.verified && <span className="q-cc-ok">{t(locale, "console.conversation.emailVerified")}</span>}
-                  </div>
-                </div>
-                <dl className="q-cc-dl">
-                  {card.email && <><dt>{t(locale, "console.contactCard.email")}</dt><dd>{card.email.display}</dd></>}
-                  {card.sites.length > 0 && <><dt>{t(locale, "console.contactCard.site")}</dt><dd>{card.sites.join(", ")}</dd></>}
-                  {card.count > 0 && card.first_at && <><dt>{t(locale, "console.contactCard.inquiries")}</dt><dd>{tn(locale, "console.contactCard.summary", card.count, { date: fmtShort(card.first_at, locale) })}</dd></>}
-                </dl>
-                {card.last && (
-                  <p className="q-cc-last">
-                    <small>{t(locale, "console.contactCard.recent")} · {t(locale, STATUS[card.last.status] ?? STATUS.open)} · {fmtShort(card.last.at, locale)}</small>
-                    {card.last.preview && <span>{card.last.preview}</span>}
-                  </p>
-                )}
-              </>
-            )}
-          {card !== "error" && card !== null && <Link href={href} className="q-cc-go">{t(locale, "console.contactCard.view")}<Icon name="chevronRight" /></Link>}
+          <CmpContactCard card={card} href={href} locale={locale} />
         </div>, document.body)}
     </>
   );

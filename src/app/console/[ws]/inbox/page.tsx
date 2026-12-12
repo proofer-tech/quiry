@@ -27,7 +27,7 @@ import InstallNotice from "@/components/console/InstallNotice";
 import InboxFilter from "@/components/console/InboxFilter";
 import { advancedCount, inboxParams, parseInbox, type InboxQuery } from "@/lib/inbox-filter";
 import { ListEmpty, RightPanel } from "./Empty";
-import ContactPanel from "@/components/console/ContactPanel";
+import CmpInboxPanel from "@/components/lead/CmpInboxPanel";
 import { ContactPanelSkeleton, ConversationSkeleton, InboxListSkeleton, Late, SideSkeleton } from "@/components/console/Skeleton";
 
 export const dynamic = "force-dynamic";
@@ -297,7 +297,7 @@ async function Panel({ ctx, ws, sp, href }: { ctx: Ctx; ws: string; sp: SP; href
   return (
     <div className="q-card q-panel-card">
       <DrawerHead L={ctx.locale} to={href({})} />
-      <ContactPanel locale={ctx.locale} ws={ws} files={detail.messages.flatMap((m) => m.attachments ?? []).flatMap((a) => (a.type === "image" || a.type === "file") && a.url ? [{ type: a.type, path: a.path, name: a.name, size: a.size, mime: a.mime, url: a.url }] : [])} contact={detail.contact} currentConversation={detail.conversation.id}
+      <CmpInboxPanel locale={ctx.locale} ws={ws} files={detail.messages.flatMap((m) => m.attachments ?? []).flatMap((a) => (a.type === "image" || a.type === "file") && a.url ? [{ type: a.type, path: a.path, name: a.name, size: a.size, mime: a.mime, url: a.url }] : [])} contact={detail.contact} currentConversation={detail.conversation.id}
         conversation={{ widget: detail.conversation.widget_key ?? widgets.find((w) => w.id === detail.conversation.widget_id)?.name ?? null, page: detail.conversation.page_url, startedAt: detail.conversation.created_at, assignee: nameOf(detail.conversation.assignee_account_id) }}
         canEdit={ctx.can("contact.edit")} canPii={ctx.can("contact.pii.read")} inboxHref={(c) => href({ c })} />
     </div>

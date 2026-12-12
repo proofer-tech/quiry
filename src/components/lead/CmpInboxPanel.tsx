@@ -1,10 +1,10 @@
 import Link from "next/link";
-import ConversationFiles, { type FileAtt } from "./ConversationFiles";
-import { ContactInfo, ContactMemo } from "./ContactEditor";
-import Avatar from "./Avatar";
-import Icon from "./Icon";
+import ConversationFiles, { type FileAtt } from "../console/ConversationFiles";
+import { ContactInfo, ContactMemo } from "../console/ContactEditor";
+import Avatar from "../console/Avatar";
+import Icon from "../console/Icon";
 import { t, tn, type Locale } from "@/lib/i18n";
-import { deviceLabel, fmtFull, fmtShort, initial } from "./fmt";
+import { deviceLabel, fmtFull, fmtShort, initial } from "../console/fmt";
 
 type Contact = {
   id: string; name: string | null; memo: string | null; label: string; external_id: string | null; last_seen_at: string | null; created_at: string; source: string; avatar_animal?: string | null; avatar_color?: string | null;
@@ -17,8 +17,9 @@ type ConvInfo = { widget: string | null; page: string | null; startedAt: string;
 const STATUS: Record<string, string> = { open: "console.common.status.open", snoozed: "console.common.status.snoozed", closed: "console.common.status.closed" };
 const path = (u: string | null) => { if (!u) return null; try { const x = new URL(u); return x.pathname + x.search || "/"; } catch { return u; } };
 
+// lead 모듈이 제공하는 받은 문의 오른쪽 고객 정보(시안 CmpInboxPanel). 문의 화면이 불러 쓴다.
 // 고객 정보 패널(채널톡 고객 패널 배치): 라벨 왼쪽, 값 오른쪽, 빈 값은 "없음"으로 자리를 지킨다.
-export default function ContactPanel({ ws, contact, currentConversation, conversation, canEdit, canPii, inboxHref, locale, files }: {
+export default function CmpInboxPanel({ ws, contact, currentConversation, conversation, canEdit, canPii, inboxHref, locale, files }: {
   files?: FileAtt[];
   locale: Locale; ws: string; contact: Contact; currentConversation?: string; conversation?: ConvInfo; canEdit: boolean; canPii: boolean; inboxHref: (c: string) => string;
 }) {
