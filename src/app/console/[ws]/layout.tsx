@@ -11,6 +11,8 @@ import { attachmentList, unreadTotal } from "@/lib/console-data";
 import { t } from "@/lib/i18n";
 import { mergeTheme, themeCss } from "@/lib/theme";
 import RealtimeBridge from "@/components/console/RealtimeBridge";
+import FamilyMode from "@/components/console/FamilyMode";
+import { settingsHome } from "@/lib/settings-apps";
 import NavLink from "@/components/console/NavLink";
 import { Popover } from "@/components/console/Popover";
 import Avatar from "@/components/console/Avatar";
@@ -105,13 +107,13 @@ export default async function ConsoleLayout({ children, params }: { children: Re
         <Link href={`${base}/inbox`} className="q-rail-logo" aria-label={t(L, "console.shell.logoLabel", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>
           {theme.logo?.light ? <img src={theme.logo.light} alt="" /> : <span aria-hidden="true">{(theme.name ?? ctx.workspace.name ?? "q").slice(0, 1)}</span>}
         </Link>
-        <NavLink href={`${base}/inbox`} label={t(L, "console.inbox.title")} icon="inbox" unread={unread} locale={L} />
+        <FamilyMode family={null} app={<NavLink href={`${base}/inbox`} label={t(L, "console.inbox.title")} icon="inbox" unread={unread} locale={L} />} />
         <div className="q-rail-spacer" />
-        <AppRail current="inbox" L={L} ws={ctx.workspace} account={ctx.account.id} settings={ctx.workspace.settings} can={ctx.can} />
+        <FamilyMode family={<AppRail current={null} L={L} ws={ctx.workspace} account={ctx.account.id} settings={ctx.workspace.settings} can={ctx.can} />} app={<AppRail current="inbox" L={L} ws={ctx.workspace} account={ctx.account.id} settings={ctx.workspace.settings} can={ctx.can} />} />
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
         {/* 매뉴얼(/docs)은 새 탭으로 연다. 767 이하 아래 탭에는 넣지 않는다 */}
         <a className="q-rail-item q-rail-doc" href={L === "en" ? "/en/docs" : "/docs"} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>
-        <NavLink href={`${base}/settings`} label={t(L, "console.shell.settings")} icon="settings" locale={L} />
+        <FamilyMode family={<NavLink href={settingsHome("family", base)} match={`${base}/settings`} label={t(L, "console.shell.settings")} icon="settings" locale={L} />} app={<NavLink href={settingsHome("inquiry", base)} match={`${base}/settings`} label={t(L, "console.shell.settings")} icon="settings" locale={L} />} />
         {/* 767 이하: 계정 메뉴 대신 내 정보로 바로 이동하는 탭(CSS 로 그 폭에서만 보인다) */}
         <NavLink href={`${base}/settings/profile`} match={`${base}/settings`} label={t(L, "console.shell.profile")} locale={L} mobile><Avatar who={ctx.account} label={me} /></NavLink>
         <Popover className="q-me" summary={<summary aria-label={t(L, "console.shell.accountButton", { name: me })} aria-haspopup="menu">

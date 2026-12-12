@@ -8,7 +8,7 @@ import { appFromUrl, siteScope, scopeHref, type SettingsApp } from "@/lib/settin
 
 type Item = { href: string; label: string; icon?: ReactNode };
 type Group = { label: string | null; items: Item[]; acct?: boolean };
-const COLOR: Record<SettingsApp, string> = { inquiry: "#344FE0", lead: "#6D28D9", form: "#0E7581", send: "#C2410C", link: "#0A7BC4" };
+const COLOR: Record<SettingsApp, string> = { inquiry: "#344FE0", lead: "#6D28D9", form: "#0E7581", send: "#C2410C", link: "#0A7BC4", family: "#344FE0" };
 
 // 위쪽은 설정을 연 앱(주소의 app 쿼리 또는 /settings/app/<앱>)의 설정, 아래쪽 전체 설정과 내 계정은 앱과 상관없이 같다
 export default function SettingsNav({ base, apps, sites, scopeLabel, allSitesLabel, groups, title, ariaLabel }: { base: string; apps: Record<SettingsApp, { title: string; items: Item[]; none: string }>; sites: { key: string; name: string }[]; scopeLabel: string; allSitesLabel: string; groups: Group[]; title: string; ariaLabel: string }) {
@@ -36,7 +36,7 @@ export default function SettingsNav({ base, apps, sites, scopeLabel, allSitesLab
   return (
     <nav ref={nav} className="q-side" aria-label={ariaLabel}>
       <h2>{title}</h2>
-      <div>
+      {app !== "family" && <div>
         <div className="q-side-label" style={{ paddingTop: 4, display: "flex", alignItems: "center", gap: 6 }}><span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: COLOR[app] }} />{cur.title}</div>
         {app === "inquiry" && sites.length > 0 && (
           <label style={{ display: "block", margin: "4px 0 8px" }}><span className="sr-only">{scopeLabel}</span>
@@ -47,7 +47,7 @@ export default function SettingsNav({ base, apps, sites, scopeLabel, allSitesLab
           </label>
         )}
         {cur.items.length ? <div className="q-side-group">{cur.items.map((i) => <Row key={i.href} i={i} base={appBase} path={path} q="" />)}</div> : <p style={{ margin: "4px 12px", color: "var(--q-ink-sub)", fontSize: 13 }}>{cur.none}</p>}
-      </div>
+      </div>}
       {groups.map((g, n) => (
         <div key={n} className={g.acct ? "q-nav-acct" : undefined}>
           {g.label && <div className="q-side-label">{g.label}</div>}
