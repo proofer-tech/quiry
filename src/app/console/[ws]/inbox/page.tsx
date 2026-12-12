@@ -216,7 +216,7 @@ async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; 
   // 검색어와 상세 조건만 지운 주소(보기, 상태 탭, 사이트는 유지)
   const clearHref = `/console/${ctx.workspace.slug}/inbox?${new URLSearchParams({ f: filter, s: status, ...(sp.w ? { w: sp.w } : {}) }).toString()}`;
   // 설문 응답 묶음: 검색 중에는 묶지 않는다. 필터는 이미 rows 에 적용돼 있다
-  const items = await groupFormConversations(ctx, status, rows, { filter, adv: JSON.parse(adv) as InboxQuery, searching: !!(JSON.parse(adv) as InboxQuery).q });
+  const items = await groupFormConversations(ctx, rows, !!(JSON.parse(adv) as InboxQuery).q);
   // 묶음 안 응답 행은 담당자 줄이 없다(묶음 머리가 담당자를 보여 준다, 시안 ConsoleInboxFormGroupOpen)
   const renderRow = (r: (typeof rows)[number], inGroup = false) => {
         if (r.locked) return (

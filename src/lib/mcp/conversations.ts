@@ -90,8 +90,8 @@ export function registerConversations(server: Srv) {
       const list = got.map((r) => ({ id: r.id, locked: r.locked, status: r.status, widget_id: r.widget_id, contact_id: r.locked ? undefined : r.contact_id, assignee_account_id: r.assignee_account_id, last_message_at: r.last_message_at, last_message_preview: r.locked ? null : r.last_message_preview,
         last_message_sender: r.locked ? null : r.last_message_sender, operator_unread_count: r.operator_unread_count, source: r.source, started_via: via, form_id: a.form_id, created_at: r.created_at, contact: { name: r.locked ? T("limit.lockedName") : r.contact_label }, widget: { key: r.widget_key } }));
       if (!a.grouped) return json(list);
-      // 콘솔 목록과 같은 묶는 규칙(검색 중이면 묶지 않는다). 묶음이 놓이는 탭은 설문 상태가 정한다(보관 전이면 진행 중, 보관이면 종료)
-      const groups = (await groupFormConversations(c, adv.statuses.length === 1 && adv.statuses[0] !== "open" ? adv.statuses[0] : "open", got as never, { adv, searching: !!a.q })).flatMap((g) => g.kind === "group" ? [{ form_id: g.form_id, form_title: g.form_title, count: g.count, unread: g.unread, latest_at: g.latest_at, conversation_ids: g.conversation_ids }] : []);
+      // 콘솔 목록과 같은 묶는 규칙(검색 중이면 묶지 않는다). 묶음이 놓이는 탭은 listConversations 가 설문 상태로 정했다(보관 전이면 open, 보관이면 closed)
+      const groups = (await groupFormConversations(c, got as never, !!a.q)).flatMap((g) => g.kind === "group" ? [{ form_id: g.form_id, form_title: g.form_title, count: g.count, unread: g.unread, latest_at: g.latest_at, conversation_ids: g.conversation_ids }] : []);
       return json({ conversations: list, form_groups: groups });
     }
     let q = (await convScopeOf(t)).apply(db().from("conversations").select("id,status,widget_id,contact_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,source,created_at,form_id,started_at, contact:contacts(name,locked_at), widget:widgets(key)"))

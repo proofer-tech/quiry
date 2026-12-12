@@ -2,9 +2,8 @@
 // 입력은 필터가 이미 적용된 목록이다. 묶기만 하고 거르지 않으므로 탭 숫자와 사이드 숫자는 대화 수 그대로 둔다.
 import "server-only";
 import { db, must } from "./db";
-import { listConversations, type ConvRow, type Filter } from "./console-data";
+import type { ConvRow } from "./console-data";
 import type { ConsoleCtx } from "./console-auth";
-import type { InboxQuery } from "./inbox-filter";
 
 export type FormGroup = {
   kind: "group"; form_id: string; form_title: string; count: number; unread: number; latest_at: string; conversation_ids: string[]; archived: boolean;
@@ -46,21 +45,12 @@ export function groupRows(rows: ConvRow[], titles: Map<string, string>, searchin
   return out.sort((a, b) => Date.parse(b.kind === "group" ? b.latest_at : b.row.last_message_at) - Date.parse(a.kind === "group" ? a.latest_at : a.row.last_message_at));
 }
 
-// 로더. 묶음이 놓이는 탭은 문의 상태가 아니라 설문 상태로 정한다: 설문이 보관 전이면 진행 중 탭, 보관됐으면 종료 탭, 보류 탭에는 묶음이 없다.
-// 그래서 탭의 목록(rows)과 별개로, 같은 필터의 진행 중+보류 대화를 풀로 읽어 묶는다. 묶음에 든 대화는 어느 탭에서도 보통 행으로 나오지 않는다.
-// 멤버가 종료한 대화는 풀에 없으므로 종료 탭에 보통 행으로 남는다. ponytail: 풀은 1000건까지만 읽는다.
-export async function groupFormConversations(ctx: ConsoleCtx, tab: "open" | "snoozed" | "closed", rows: ConvRow[], o: { filter?: Filter; adv?: InboxQuery; searching?: boolean } = {}): Promise<GroupedItem[]> {
-  const plain = () => rows.map((row): GroupedItem => ({ kind: "row", row }));
-  if (o.searching) return plain();
-  const pool = (await listConversations(ctx, { filter: o.filter ?? "all", status: "open", adv: o.adv ? { ...o.adv, statuses: ["open", "snoozed"] } : undefined, limit: 1000 })).filter(groupable);
-  if (pool.length < 2) return plain();
-  const fids = [...new Set(pool.map((r) => r.form_id!))];
+// 로더. 묶음이 놓이는 탭은 listConversations 의 탭 조건(tabFilter)이 이미 정했다: 보관 전 설문의 응답은 진행 중 탭 rows 에, 보관된 설문의 응답은 종료 탭 rows 에 있고
+// 보류 탭 rows 에는 없다. 여기서는 rows 안에서 묶기만 하고 설문 제목과 보관 여부를 읽는다. 멤버가 종료한 대화는 groupable 이 아니라 보통 행이다.
+export async function groupFormConversations(ctx: ConsoleCtx, rows: ConvRow[], searching = false): Promise<GroupedItem[]> {
+  const cand = searching ? [] : rows.filter(groupable);
+  if (cand.length < 2) return rows.map((row) => ({ kind: "row", row }));
+  const fids = [...new Set(cand.map((r) => r.form_id!))];
   const forms = must(await db().from("forms").select("id,title,status").eq("workspace_id", ctx.workspace.id).in("id", fids)) as { id: string; title: string; status: string }[];
-  const titles = new Map(forms.map((f) => [f.id, f.title]));
-  const archived = new Set(forms.filter((f) => f.status === "archived").map((f) => f.id));
-  const groups = groupRows(pool, titles, false, archived).filter((x): x is FormGroup => x.kind === "group");
-  const absorbed = new Set(groups.flatMap((g) => g.conversation_ids));
-  const mine = tab === "snoozed" ? [] : groups.filter((g) => g.archived === (tab === "closed"));
-  return [...rows.filter((r) => !absorbed.has(r.id)).map((row): GroupedItem => ({ kind: "row", row })), ...mine]
-    .sort((a, b) => Date.parse(b.kind === "group" ? b.latest_at : b.row.last_message_at) - Date.parse(a.kind === "group" ? a.latest_at : a.row.last_message_at));
+  return groupRows(rows, new Map(forms.map((f) => [f.id, f.title])), false, new Set(forms.filter((f) => f.status === "archived").map((f) => f.id)));
 }

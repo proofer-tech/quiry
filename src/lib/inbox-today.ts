@@ -67,8 +67,8 @@ export async function inboxToday(ctx: ConsoleCtx, site: string | null, now = Dat
   const needSorted = need.filter((r) => !r.locked).sort((a, b) => Date.parse(a.last_message_at) - Date.parse(b.last_message_at));
   const nameOf = (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? null; };
   const waiting: TodayRow[] = needSorted.slice(0, 3).map((r) => ({ id: r.id, label: r.contact_label, site: r.widget_key, preview: r.last_message_preview, at: r.last_message_at, by: null, avatar: r.contact_avatar }));
-  // 오래 기다린 문의도 받은 문의 목록과 같은 규칙으로 설문 응답을 묶는다(묶음은 가장 최근 응답 시각 자리). 위쪽 숫자(needReply)는 대화 수 그대로다.
-  const waitingGrouped: (TodayRow | TodayGroupRow)[] = (await groupFormConversations(ctx, "open", needSorted, { adv: { ...parseInbox({}), reply: "need", sites: siteRow ? [siteRow.id] : [] } }))
+  // 오래 기다린 문의도 받은 문의 목록과 같은 규칙으로 설문 응답을 묶는다(묶음은 가장 최근 응답 시각 자리). 진행 중 탭 조건이라 보관된 설문의 응답은 없다.
+  const waitingGrouped: (TodayRow | TodayGroupRow)[] = (await groupFormConversations(ctx, needSorted))
     .sort((a, b) => Date.parse(a.kind === "group" ? a.latest_at : a.row.last_message_at) - Date.parse(b.kind === "group" ? b.latest_at : b.row.last_message_at)).slice(0, 3)
     .map((it) => it.kind === "group"
       ? { kind: "group" as const, form_id: it.form_id, title: it.form_title, count: it.count, at: it.latest_at, avatars: it.customers.map((c) => ({ avatar_animal: c.avatar_animal, avatar_color: c.avatar_color })) }
@@ -87,9 +87,10 @@ export async function inboxToday(ctx: ConsoleCtx, site: string | null, now = Dat
       done = picked.map((e) => { const r = rows.get(e.aggregate_id)!; return { id: r.id, label: labelOf(r.contacts.name, ids.get(r.contact_id), ctx.locale), site: r.widgets?.key ?? null, preview: r.last_message_preview, at: e.created_at, by: e.actor?.type === "operator" ? nameOf(e.actor.id ?? null) : null, avatar: { avatar_animal: r.contacts.avatar_animal, avatar_color: r.contacts.avatar_color } }; });
     }
   }
+  const started = needSorted.filter((r) => !r.form_id || r.started_at); // 시작 안 된 설문 응답은 진행 중 숫자에서 뺀다(console-data counts 와 같다)
   const [avgT, avgY] = await Promise.all([avgFirst(idsOf(tod)), avgFirst(idsOf(yes))]);
   const date = new Intl.DateTimeFormat(INTL[ctx.locale], { timeZone: tz, month: "long", day: "numeric", weekday: "long" }).format(new Date(now));
-  return { date, tz, siteName: siteRow?.name ?? null, newToday: tod.count ?? 0, newYesterday: yes.count ?? 0, needReply: needSorted.length, needReplyUnassigned: needSorted.filter((r) => !r.assignee_account_id).length, avgFirstMs: avgT, avgFirstYesterdayMs: avgY, waiting, waitingGrouped, done };
+  return { date, tz, siteName: siteRow?.name ?? null, newToday: tod.count ?? 0, newYesterday: yes.count ?? 0, needReply: started.length, needReplyUnassigned: started.filter((r) => !r.assignee_account_id).length, avgFirstMs: avgT, avgFirstYesterdayMs: avgY, waiting, waitingGrouped, done };
 }
 
 // 목록이 비어 있을 때 이유를 가르는 숫자(고른 사이트 범위): 진행 중 전체, 담당자 없음, 보류, 이 범위에 문의가 한 번이라도 있었는지(워크스페이스 전체)

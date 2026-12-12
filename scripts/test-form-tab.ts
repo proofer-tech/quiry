@@ -3,7 +3,12 @@
 // 실행: cd /tmp/quiry-qa && eval "$(supabase status -o env)" && cd - && SUPABASE_URL=$API_URL SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-form-tab.ts
 import assert from "node:assert/strict";
 import { groupRows, tabFilter } from "../src/lib/form-group";
-import type { ConvRow } from "../src/lib/console-data";
+process.env.SUPABASE_SECRET_KEY ??= process.env.SUPABASE_SERVICE_ROLE_KEY;
+import { listConversations, type ConvRow } from "../src/lib/console-data";
+import type { ConsoleCtx } from "../src/lib/console-auth";
+import { groupFormConversations } from "../src/lib/form-group";
+import { inboxToday } from "../src/lib/inbox-today";
+import { parseInbox } from "../src/lib/inbox-filter";
 
 type R = { id: string; status: "open" | "snoozed" | "closed"; form_id: string | null; started_at: string | null; workspace_id: string; last_message_at: string };
 const URL_ = process.env.SUPABASE_URL!, K = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -42,5 +47,24 @@ try {
   }
   const both = await tab(["open", "closed"], [fid]);
   assert.equal(both.length, all.filter((r) => tabOf(r, new Set([fid])) !== "snoozed").length, "여러 상태는 각 탭의 합");
+
+  // 끝까지: MCP list_conversations(grouped) 와 오늘 화면이 쓰는 listConversations + groupFormConversations, inboxToday 를 실제 설문 보관/해제로 본다
+  const wsRow = (await (await fetch(`${URL_}/rest/v1/workspaces?select=*&id=eq.${ws}`, { headers: H })).json())[0];
+  const ctx = { account: { id: wsRow.owner_account_id }, locale: "ko", workspace: wsRow, permissions: new Set<string>(), isOwner: true, can: () => true } as unknown as ConsoleCtx;
+  const form = (await (await fetch(`${URL_}/rest/v1/forms?select=status,archived_at&id=eq.${fid}`, { headers: H })).json())[0];
+  const setForm = async (b: object) => assert.ok((await fetch(`${URL_}/rest/v1/forms?id=eq.${fid}`, { method: "PATCH", headers: H, body: JSON.stringify(b) })).ok);
+  const mcp = async (s: R["status"]) => (await groupFormConversations(ctx, await listConversations(ctx, { filter: "all", status: "open", adv: { ...parseInbox({}), statuses: [s] }, limit: 1000 }))).filter((x) => x.kind === "group" && x.form_id === fid);
+  const unstartedNeed = async () => (await listConversations(ctx, { filter: "all", status: "open", adv: { ...parseInbox({}), statuses: ["open"], reply: "need" }, limit: 1000 })).filter((r) => r.form_id && !r.started_at).length;
+  try {
+    for (const archivedNow of [false, true, false]) {
+      await setForm(archivedNow ? { status: "archived", archived_at: new Date().toISOString() } : { status: form.status === "archived" ? "closed" : form.status, archived_at: null });
+      const [o, c2, z] = [await mcp("open"), await mcp("closed"), await mcp("snoozed")];
+      assert.equal(o.length, archivedNow ? 0 : 1, "open 묶음"); assert.equal(c2.length, archivedNow ? 1 : 0, "closed 묶음"); assert.equal(z.length, 0, "snoozed 묶음 없음");
+      const d = await inboxToday(ctx, null), need = await listConversations(ctx, { filter: "all", status: "open", adv: { ...parseInbox({}), statuses: ["open"], reply: "need" }, limit: 1000 });
+      assert.equal(d.needReply, need.filter((r) => !r.locked && (!r.form_id || r.started_at)).length, "needReply 는 시작 안 된 응답을 세지 않는다");
+      assert.equal(d.waitingGrouped.some((x) => "kind" in x && x.form_id === fid), !archivedNow, "오늘 화면 묶음은 보관 전에만 보인다");
+      console.log(`실제 보관 ${archivedNow ? "됨" : "안 됨"}: MCP open 묶음 ${o.length}, closed 묶음 ${c2.length}, snoozed 0, 오늘 needReply ${d.needReply}(시작 안 된 응답 ${await unstartedNeed()}개 제외), 오늘 묶음 ${d.waitingGrouped.filter((x) => "kind" in x && x.form_id === fid).length}`);
+    }
+  } finally { await setForm({ status: form.status, archived_at: form.archived_at }); }
 } finally { await setStatus(sn.id, "open"); await setStatus(cl.id, "open"); }
 console.log("form-tab ok");
