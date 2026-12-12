@@ -30,7 +30,7 @@ export default function FormGroup({ ws, locale, formId, title, count, unread, wh
     const todo = ids.filter((id) => !readDone.current.has(id));
     if (!todo.length) return;
     todo.forEach((id) => readDone.current.add(id));
-    Promise.all(todo.map((id) => consoleApi(ws, "read", { conversation_id: id }).catch(() => { readDone.current.delete(id); }))).then(() => router.refresh());
+    Promise.all(todo.map((id) => consoleApi(ws, "read", { conversation_id: id }).catch(() => {}))).then(() => router.refresh());
   }, [open, ids, ws, router]);
   const toggle = () => { setOpen(!open); try { localStorage.setItem(key, open ? "0" : "1"); } catch {} };
   // 단건 종료 경로를 대화마다 부른다(권한과 사이트 범위는 서버가 대화마다 판정). ponytail: 100개를 넘으면 순차 호출이 느리다. 일괄 경로가 필요해지면 그때 만든다.
