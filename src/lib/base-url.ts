@@ -12,6 +12,8 @@ export const sendBaseUrl = () => process.env.SEND_BASE_URL ?? baseUrl().replace(
 export const leadBaseUrl = () => process.env.LEAD_BASE_URL ?? baseUrl().replace("://", "://lead.");
 // quiry 챗 주소(chat.quiry.me): CHAT_BASE_URL 이 있으면 그것, 없으면 서비스 주소 앞에 chat. 을 붙인다.
 export const chatBaseUrl = () => process.env.CHAT_BASE_URL ?? baseUrl().replace("://", "://chat.");
+// 검색용 문의 주소(canonical, sitemap, og): 환경과 무관하게 운영 도메인으로 고정한다(DEFAULT_BASE_URL 앞에 chat.)
+export const CHAT_ORIGIN = DEFAULT_BASE_URL.replace("://", "://chat.");
 // 챗 호스트 판정(문의 앱: 콘솔, 위젯, 문의 페이지, 랜딩, 매뉴얼이 quiry.me 와 같은 경로로 열린다. 다시 쓰기 없음)
 export const CHAT_HOST = /^chat\.(quiry\.me|localhost)(:\d+)?$/i;
 // 고객 호스트 판정(next.config 의 lead 다시 쓰기와 같은 호스트)

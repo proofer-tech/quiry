@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { t, type Locale } from "@/lib/i18n";
 import { shareMeta } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
-import { DEFAULT_BASE_URL } from "@/lib/base-url";
+import { CHAT_ORIGIN } from "@/lib/base-url";
 import OpenWidget from "../OpenWidget";
 import "./channeltalk.css";
 
@@ -19,7 +19,7 @@ export function meta(L: "ko" | "en", url: string): Metadata {
   const title = t(L, "ct.meta.title"), description = t(L, "ct.meta.desc");
   return {
     title, description,
-    alternates: { canonical: url, languages: { ko: "https://quiry.me/channeltalk", en: "https://quiry.me/en/channeltalk" } },
+    alternates: { canonical: url, languages: { ko: `${CHAT_ORIGIN}/channeltalk`, en: `${CHAT_ORIGIN}/en/channeltalk` } },
     robots: { index: true, follow: true },
     ...shareMeta(L, title, description, url),
   };
@@ -36,10 +36,10 @@ export function ChannelTalkPage({ L }: { L: Locale }) {
   return (
     <div className="ct" lang={L}>
       <JsonLd data={{ "@context": "https://schema.org", "@graph": [
-        { "@type": "WebPage", name: T("meta.title"), description: T("meta.desc"), url: DEFAULT_BASE_URL + path, inLanguage: L },
+        { "@type": "WebPage", name: T("meta.title"), description: T("meta.desc"), url: CHAT_ORIGIN + path, inLanguage: L },
         { "@type": "BreadcrumbList", itemListElement: [
-          { "@type": "ListItem", position: 1, name: "quiry", item: DEFAULT_BASE_URL + home },
-          { "@type": "ListItem", position: 2, name: T("meta.title"), item: DEFAULT_BASE_URL + path },
+          { "@type": "ListItem", position: 1, name: "quiry", item: CHAT_ORIGIN + home },
+          { "@type": "ListItem", position: 2, name: T("meta.title"), item: CHAT_ORIGIN + path },
         ] },
         { "@type": "FAQPage", mainEntity: [1, 2, 3, 4, 5].map((i) => ({ "@type": "Question", name: T(`faq.q${i}`), acceptedAnswer: { "@type": "Answer", text: T(`faq.a${i}`) } })) },
       ] }} />

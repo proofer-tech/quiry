@@ -5,7 +5,7 @@ import FamilySection from "@/components/FamilySection";
 import { shareMeta } from "@/lib/seo";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import { JsonLd } from "@/components/JsonLd";
-import { DEFAULT_BASE_URL } from "@/lib/base-url";
+import { CHAT_ORIGIN } from "@/lib/base-url";
 import OpenWidget from "./OpenWidget";
 import { CtaLink } from "@/components/track";
 import LandingMotion from "./LandingMotion";
@@ -13,11 +13,11 @@ import "./landing.css";
 
 // 언어는 주소가 정한다: / 는 ko, /en 은 en. 쿠키와 Accept-Language 는 보지 않는다(구글 봇이 두 주소를 각각 보게 한다)
 export function meta(L: Locale): Metadata {
-  const url = L === "en" ? "https://quiry.me/en" : "https://quiry.me";
+  const url = L === "en" ? `${CHAT_ORIGIN}/en` : CHAT_ORIGIN;
   return {
     title: t(L, "landing.meta.title"),
     description: t(L, "landing.meta.desc"),
-    alternates: { canonical: url, languages: { ko: "https://quiry.me", en: "https://quiry.me/en", "x-default": "https://quiry.me" } },
+    alternates: { canonical: url, languages: { ko: CHAT_ORIGIN, en: `${CHAT_ORIGIN}/en`, "x-default": CHAT_ORIGIN } },
     robots: { index: true, follow: true },
     // 네이버 서치어드바이저 소유 확인은 / 에만 둔다
     ...(L === "ko" ? { verification: { other: { "naver-site-verification": "d052536b8ed542aaaa90b8dfd7250a76661601aa" } } } : {}),
@@ -40,7 +40,7 @@ const stk = (animal: string, bg: string, r: number, pos: React.CSSProperties) =>
 );
 
 export default function LandingPage({ L }: { L: Locale }) {
-  const url = L === "en" ? `${DEFAULT_BASE_URL}/en` : DEFAULT_BASE_URL;
+  const url = L === "en" ? `${CHAT_ORIGIN}/en` : CHAT_ORIGIN;
   const T = (k: string) => t(L, `landing.${k}`);
   // 화면 캡처 이미지는 언어마다 따로 둔다(영어판은 public/landing/en)
   const shot = (n: string) => (L === "en" ? `/landing/en/${n}` : `/landing/${n}`);
@@ -49,9 +49,9 @@ export default function LandingPage({ L }: { L: Locale }) {
   return (
     <div className="lp" lang={L} style={{ position: "relative" }}>
       <JsonLd data={{ "@context": "https://schema.org", "@graph": [
-        { "@type": "Organization", "@id": `${DEFAULT_BASE_URL}/#org`, name: "quiry", url: DEFAULT_BASE_URL, logo: `${DEFAULT_BASE_URL}/brand/quiry-app-icon-512.png` },
+        { "@type": "Organization", "@id": `${CHAT_ORIGIN}/#org`, name: "quiry", url: CHAT_ORIGIN, logo: `${CHAT_ORIGIN}/brand/quiry-app-icon-512.png` },
         { "@type": "FAQPage", mainEntity: FAQ.map((i) => ({ "@type": "Question", name: T(`faq.q${i}`), acceptedAnswer: { "@type": "Answer", text: T(`faq.a${i}`) } })) },
-        { "@type": "SoftwareApplication", name: "quiry", url, inLanguage: L, description: t(L, "landing.meta.desc"), applicationCategory: "BusinessApplication", operatingSystem: "Web", publisher: { "@id": `${DEFAULT_BASE_URL}/#org` } },
+        { "@type": "SoftwareApplication", name: "quiry", url, inLanguage: L, description: t(L, "landing.meta.desc"), applicationCategory: "BusinessApplication", operatingSystem: "Web", publisher: { "@id": `${CHAT_ORIGIN}/#org` } },
       ] }} />
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <svg className="lead-thread" viewBox={`0 0 1440 ${THREAD_H}`} style={{ height: THREAD_H }} aria-hidden="true">

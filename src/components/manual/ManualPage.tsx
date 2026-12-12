@@ -5,12 +5,13 @@ import { notFound } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
 import { MANUAL_GROUPS, MANUAL_INDEX, MANUAL_SLUGS, manualPath, manualTitle, readManual } from "@/lib/manual";
 import { inlineManual, parseManual, plain, type MBlock } from "@/lib/manual-md";
+import { CHAT_ORIGIN } from "@/lib/base-url";
 import { shareMeta } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 import "./manual.css";
 
 // 매뉴얼 한 장. /docs/[[...slug]] 는 한국어, /en/docs/[[...slug]] 는 영어로 이 컴포넌트를 부른다(주소가 언어를 정한다).
-const BASE = "https://quiry.me";
+const BASE = CHAT_ORIGIN;
 export const manualSlug = (slug: string[] | undefined) => (!slug?.length ? MANUAL_INDEX : slug.length === 1 && slug[0] !== MANUAL_INDEX && MANUAL_SLUGS.includes(slug[0]) ? slug[0] : null);
 
 export function manualMetadata(locale: Locale, slug: string | null): Metadata {
