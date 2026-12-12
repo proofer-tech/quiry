@@ -180,6 +180,8 @@ export async function deleteContact(wsId: string, contactId: string): Promise<Re
   await del("contact_identities", "contact_id", cids);
   await del("contacts", "id", cids);
   return counts;
+}
+
 
 // ---------- 활동 한 줄 ----------
 // 고객 상세 활동: 문의, 설문 응답, 링크 유입, 받은 발송을 시간순(최신 먼저)으로 합친다. 문의-링크-발송 줄은 crm-data 가 만들어 base 로 넘기고, 설문 응답은 여기서 읽는다.
