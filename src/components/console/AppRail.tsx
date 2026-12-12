@@ -8,7 +8,7 @@ import AppSwitcher from "./AppSwitcher";
 
 // 콘솔 레일 아래쪽: 즐겨찾기 버튼들 -> 앱 버튼(사분면) 순. 모든 콘솔 레이아웃이 이것만 쓴다(시안 CmpConsoleRail).
 // 지금 있는 앱(current)은 즐겨찾기 버튼에서 빼고(재귀 방지), 연동에서 끈 앱과 쓸 권한이 없는 앱은 목록에서 뺀다.
-export default async function AppRail({ current, L, ws, account, settings, can }: { current: AppId; L: Locale; ws: { id: string; slug: string }; account: string; settings: Record<string, unknown>; can: (key: string) => boolean }) {
+export default async function AppRail({ current, L, ws, account, settings, can }: { current: AppId | null; L: Locale; ws: { id: string; slug: string }; account: string; settings: Record<string, unknown>; can: (key: string) => boolean }) {
   const svc = (id: AppId) => (SERVICES as readonly Service[]).find((s) => s.id === id)!;
   const allowed = (id: AppId) => { const s = svc(id); return !(s.can && !s.can(can)); };
   const favorites = (await readFavorites(ws.id, account, settings)).filter((a) => allowed(a));

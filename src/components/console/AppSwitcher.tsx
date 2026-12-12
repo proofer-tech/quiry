@@ -10,7 +10,7 @@ type App = { id: AppId; name: string; icon: string; fg: string; bg: string; href
 const fill = (s: string, app: string) => s.replace("{app}", app);
 const STAR = "m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z";
 
-export default function AppSwitcher({ current, favorites, apps, ws, more, L }: { current: AppId; favorites: AppId[]; apps: App[]; ws: string; more: string; L: Record<string, string> }) {
+export default function AppSwitcher({ current, favorites, apps, ws, more, L }: { current: AppId | null; favorites: AppId[]; apps: App[]; ws: string; more: string; L: Record<string, string> }) {
   const [open, setOpen] = useState(false);
   const [favs, setFavs] = useState<AppId[]>(favorites);
   const [err, setErr] = useState(false);

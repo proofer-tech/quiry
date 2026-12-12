@@ -24,6 +24,6 @@ export function favoriteApps(stored: readonly string[], settings: Record<string,
 export const canToggle = (app: AppId) => !ALWAYS_ON.includes(app);
 
 // 레일용: 지금 있는 앱(current)은 뺀다(재귀 방지)
-export function railApps(favorites: readonly AppId[], current: AppId): AppId[] {
+export function railApps(favorites: readonly AppId[], current: AppId | null): AppId[] {
   return APP_ORDER.filter((a) => a !== current && favorites.includes(a));
 }

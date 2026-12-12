@@ -11,6 +11,7 @@ import { readFavorites } from "@/lib/app-favorites-data";
 import { servicesOn } from "@/lib/services-on";
 import { DEFAULT_THEME, mergeTheme, themeCss } from "@/lib/theme";
 import Icon from "@/components/console/Icon";
+import AppRail from "@/components/console/AppRail";
 import FamilyApps, { type PortalApp } from "./FamilyApps";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
@@ -115,11 +116,7 @@ export default async function FamilyPortal() {
           {theme.logo?.light ? <img src={theme.logo.light} alt="" /> : <span aria-hidden="true">{(theme.name ?? w.name ?? "q").slice(0, 1)}</span>}
         </Link>
         <div className="q-rail-spacer" />
-        {/* ponytail: 즐겨찾기 레일은 이 화면 전용 사본이다. 공용 레일(레일 티켓 47b7976c)이 들어오면 그것으로 바꾼다 */}
-        {APP_ORDER.filter((a) => favorites.includes(a)).map((a) => (
-          <a key={a} className="q-rail-item" href={appUrl(a, w.slug)} title={t(L, `family.app.${a}`)} aria-label={t(L, `family.app.${a}`)}><Icon name={ICON[a]} /></a>
-        ))}
-        <span className="q-rail-item" aria-current="page" title={t(L, "family.rail.apps")} aria-label={t(L, "family.rail.apps")}><Icon name="grid" /><span className="q-rail-label" aria-hidden="true">{t(L, "family.rail.apps")}</span></span>
+        <AppRail current={null} L={L} ws={w} account={ctx.account.id} settings={w.settings} can={ctx.can} />
         <Link className="q-rail-item" href={`/console/${w.slug}/settings/profile`} title={me} aria-label={me}><Icon name="user" /></Link>
       </nav>
       <div className="qc-main">
