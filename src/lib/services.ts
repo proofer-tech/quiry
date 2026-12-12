@@ -1,4 +1,4 @@
-import { linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
+import { leadBaseUrl, linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
 
 // quiry 서비스 목록의 단일 출처. 두 콘솔 레일 바로가기, 첫 안내(RailIntro) kind, /api/account/intros 허용 kind 가 모두 여기서 나온다.
 // 서비스 추가 절차:
@@ -27,6 +27,10 @@ export type Service = {
 };
 
 export const SERVICES = [
+  // 고객(lead.quiry.me): 기본 서비스라 연동에서 끌 수 없다. 받은 문의 레일은 자기 항목을 직접 그려서 form, link 콘솔에만 바로가기가 온다. 첫 안내는 없다
+  { id: "lead", intro: "lead_shortcut", icon: "contacts", color: "var(--q-lead, #6D28D9)", href: { form: (s) => `${leadBaseUrl()}/${s}`, link: (s) => `${leadBaseUrl()}/${s}` },
+    cls: "q-rail-item q-rail-lead", tip: "lead.rail.tip", aria: "lead.rail.go",
+    introTitle: {}, introBody: {}, go: "lead.rail.go", since: "2026-12-13" },
   { id: "inbox", intro: "form_inbox", icon: "inbox", color: "var(--q-primary)", href: { form: (s) => `https://quiry.me/console/${s}/inbox` },
     cls: "q-rail-item qf-to-quiry", tip: "console.inbox.title", aria: "form.rail.toInbox",
     introTitle: { form: "intro.inbox.title" }, introBody: { form: "intro.inbox.body" }, go: "intro.inbox.go", since: "2026-12-04" },

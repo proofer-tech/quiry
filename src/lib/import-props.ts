@@ -1,0 +1,26 @@
+import "server-only";
+import { db, must } from "@/lib/db";
+import { t as tr, tn } from "@/lib/i18n";
+import { recentImport } from "@/lib/import";
+import type { ConsoleCtx } from "@/lib/console-auth";
+
+// 데이터 가져오기 화면(고객 가져오기, 설정 > 기본의 대화 기록 가져오기)이 같이 쓰는 문구, 사이트 목록, 최근 가져오기.
+// 문구를 서버에서 골라 클라이언트 컴포넌트(ImportSection)에 내린다.
+export async function importProps(ctx: ConsoleCtx) {
+  const importKeys = ["title", "hint", "contacts.title", "contacts.cols", "conversations.title", "conversations.cols", "template", "upload", "uploading", "undo", "undoHint", "undoConfirm", "cancel", "consent", "nothing", "progress",
+    "preview.contacts", "preview.conversations", "preview.rows", "preview.other", "preview.new", "preview.updated", "preview.skipped", "preview.newConv", "preview.messages", "preview.newContacts",
+    "preview.ruleContacts", "preview.ruleConversations", "preview.first", "preview.firstHead", "preview.lockedConv", "preview.noteConv", "preview.locked", "preview.rowCol", "preview.reasonCol", "preview.moreSkips", "preview.download", "preview.site", "preview.siteNone", "preview.siteNote", "preview.siteMissing", "preview.colFile", "preview.colTo", "preview.toBase", "preview.toTags", "preview.toField", "preview.toSite", "preview.toMemo", "preview.newTags", "preview.pickField", "preview.pickMemo", "preview.pickSkip", "preview.noteCols",
+    "err.planGone", "err.undoExpired", "err.undoDone", "err.notFound", "err.tooLarge", "err.failed", "apply.contacts", "apply.conversations"];
+  const importLabels = Object.fromEntries(importKeys.map((k) => [k, tr(ctx.locale, `import.${k}`)]));
+  for (const k of ["apply.contacts", "apply.conversations"]) importLabels[`${k}.one`] = tn(ctx.locale, `import.${k}`, 1, { n: "{n}" });
+  const importSites = ((must(await db().from("widgets").select("id,name,display_name").eq("workspace_id", ctx.workspace.id).order("created_at")) as unknown) as { id: string; name: string | null; display_name: string | null }[]).map((x) => ({ id: x.id, name: x.display_name || x.name || x.id.slice(0, 8) }));
+  const rec = await recentImport(ctx.workspace.id);
+  const recent = rec && {
+    id: rec.id, undoable: rec.undoable,
+    text: tr(ctx.locale, "import.recent", {
+      at: new Intl.DateTimeFormat(ctx.locale === "en" ? "en-US" : "ko-KR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(rec.at)),
+      summary: tr(ctx.locale, `import.recent.${rec.kind}`, { n: rec.kind === "contacts" ? (rec.counts.contacts_new ?? 0) + (rec.counts.contacts_updated ?? 0) : rec.counts.conversations ?? 0 }),
+    }),
+  };
+  return { importLabels, importSites, recent };
+}

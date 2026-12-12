@@ -16,12 +16,14 @@ const config: NextConfig = {
   // 고객 사이트에 심어 둔 /w.js, /w/*, /api/* 와 메일에 나간 링크(/api/*)는 그대로 열린다.
   async redirects() {
     const has = [{ type: "host" as const, value: "quiry.vercel.app" }];
+    // lead.quiry.me 첫 화면은 워크스페이스 고르기(콘솔 입구)로 보낸다
+    const leadRoot = { source: "/", has: [{ type: "host" as const, value: "lead\\.quiry\\.me" }], destination: "https://quiry.me/console", permanent: false };
     // form.quiry.me(로컬은 form.localhost)의 /docs 와 그 하위는 본 사이트의 폼 설치 장으로 영구 이동(308)
     const formHas = [{ type: "host" as const, value: "form\\.(quiry\\.me|localhost)" }];
     const formDocs = ["/docs", "/docs/:path*"].map((source) => ({ source, has: formHas, destination: "https://quiry.me/docs/form-install", permanent: true }));
     return ["/login", "/auth/:path*", "/console/:path*"].map((source) => ({ source, has, destination: `https://quiry.me${source}`, permanent: true }))
       .concat([{ source: "/", has, destination: "https://quiry.me/", permanent: true }])
-      .concat(formDocs);
+      .concat(formDocs).concat([leadRoot]);
   },
   // 매뉴얼 장의 마크다운 원문(/docs/<장>.md, /en/docs/<장>.md)
   async rewrites() {
@@ -53,6 +55,14 @@ const config: NextConfig = {
       { source: `/:ws(${sskip})/s/:id`, destination: "/send/:ws/s/:id" },
       { source: `/:ws(${sskip})/s/:id/archive`, destination: "/send/:ws/s/:id/archive" },
     ].map((r) => ({ ...r, has: sendHas }));
+    // lead.quiry.me(로컬은 lead.localhost): 고객 목록, 상세, 필드와 태그, 가져오기와 내보내기는 /lead 아래로 다시 쓴다.
+    const leadHas = [{ type: "host" as const, value: "lead\\.(quiry\\.me|localhost)" }];
+    const kskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|lead)(?:/|$))[^/.]+";
+    const lead = [
+      { source: `/:ws(${kskip})`, destination: "/lead/:ws" },
+      { source: `/:ws(${kskip})/contacts/:id`, destination: "/lead/:ws/contacts/:id" },
+      { source: `/:ws(${kskip})/:page(fields|import)`, destination: "/lead/:ws/:page" },
+    ].map((r) => ({ ...r, has: leadHas }));
     const link = [
       { source: "/", destination: "/link" },
       { source: "/en", destination: "/link/en" },
@@ -61,7 +71,7 @@ const config: NextConfig = {
       { source: `/:ws(${lskip})/links/:id`, destination: "/link/:ws/links/:id" },
     ].map((r) => ({ ...r, has: linkHas }));
     return {
-      beforeFiles: [...form, ...link, ...send],
+      beforeFiles: [...form, ...link, ...send, ...lead],
       afterFiles: [{ source: "/docs/:slug.md", destination: "/manual-md/ko/:slug" }, { source: "/en/docs/:slug.md", destination: "/manual-md/en/:slug" }],
       fallback: [],
     };
@@ -83,6 +93,12 @@ const config: NextConfig = {
       },
       {
         source: "/console/:path*",
+        headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "X-Robots-Tag", value: "noindex" }],
+      },
+      // lead.quiry.me 콘솔(/<ws>/contacts/...)
+      {
+        source: "/:ws/contacts/:path*",
+        has: [{ type: "host" as const, value: "lead\\.(quiry\\.me|localhost)" }],
         headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "X-Robots-Tag", value: "noindex" }],
       },
       // link.quiry.me 콘솔(/<ws>/links...)

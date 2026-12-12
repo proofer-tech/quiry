@@ -39,12 +39,14 @@ export default async function Integrations({ params }: { params: Promise<{ ws: s
 
   const T = (k: string, v?: Record<string, string | number>) => t(L, `settings.integ.${k}`, v);
   const sendCancels = on.send ? await scheduledCount(ctx.workspace.id) : 0;
-  const svcs: Svc[] = SERVICE_IDS.map((id) => ({
+  // 고객은 별도 서비스지만 모든 서비스가 기대는 기본이라 끌 수 없다(저장 값도 없다)
+  const lead: Svc = { id: "lead", on: true, base: { badge: T("cust.badge"), always: T("cust.always") }, name: T("cust.name"), addr: T("cust.addr"), desc: T("cust.desc"), where: [1, 2, 3, 4].map((i) => T(`cust.w${i}`)), leave: [], keep: [] };
+  const svcs: Svc[] = [lead, ...SERVICE_IDS.map((id) => ({
     id, on: on[id], name: T(`${id}.name`), addr: T(`${id}.addr`), desc: T(`${id}.desc`),
     where: Array.from({ length: COUNT[id].w }, (_, i) => T(`${id}.w${i + 1}`)),
     leave: [...Array.from({ length: COUNT[id].l }, (_, i) => T(`${id}.l${i + 1}`)), ...(id === "send" ? [T("send.cancel", { n: sendCancels })] : [])],
     keep: Array.from({ length: COUNT[id].k }, (_, i) => T(`${id}.k${i + 1}`)),
-  }));
+  }))];
   const w = must(await db().from("workspaces").select("mail_reply_to").eq("id", ctx.workspace.id).single()) as { mail_reply_to: string | null };
   const from = (process.env.MAIL_FROM ?? "").match(/<([^>]+)>/)?.[1] ?? process.env.MAIL_FROM ?? "noreply@no-reply.proofer.tech";
   return (

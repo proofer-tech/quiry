@@ -18,8 +18,8 @@ export async function saveSearch(ws: string, name: string, f: FormData) {
   must(await db().from("saved_searches").insert({
     workspace_id: ctx.workspace.id, account_id: ctx.account.id, name: name.trim().slice(0, 60) || t(ctx.locale, "console.contacts.savedSearchDefaultName"), query: p.toString().slice(0, 1000),
   }).select("id"));
-  revalidatePath(`/console/${ws}/contacts`);
-  redirect(`/console/${ws}/contacts${p.toString() ? `?${p}` : ""}`);
+  revalidatePath(`/lead/${ws}`);
+  redirect(`/${ws}${p.toString() ? `?${p}` : ""}`);
 }
 
 // 고객 목록에 켜 둘 추가 필드 열: 내 멤버십(계정-워크스페이스)에만 남긴다. 이 워크스페이스의 필드 id 만 받는다.
@@ -29,14 +29,14 @@ export async function setContactColumns(ws: string, f: FormData) {
   const ids = new Set(f.getAll("col").filter((x): x is string => typeof x === "string"));
   const keep = (await listFieldDefs(ctx.workspace.id)).filter((d) => ids.has(d.id)).map((d) => d.id);
   must(await db().from("memberships").update({ contact_columns: keep }).eq("workspace_id", ctx.workspace.id).eq("account_id", ctx.account.id).select("account_id"));
-  revalidatePath(`/console/${ws}/contacts`);
+  revalidatePath(`/lead/${ws}`);
 }
 
 export async function deleteSearch(ws: string, id: string) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "contact.read");
   must(await db().from("saved_searches").delete().eq("id", id).eq("workspace_id", ctx.workspace.id).eq("account_id", ctx.account.id).select("id"));
-  revalidatePath(`/console/${ws}/contacts`);
+  revalidatePath(`/lead/${ws}`);
 }
 
 // 고객 삭제: 연락처, 기기, 대화, 메시지, 알림 기록을 지운다. 지운 개수만 deletion_log 에 남긴다.
@@ -44,11 +44,11 @@ export async function deleteContact(ws: string, id: string) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "contact.delete");
   const own = must(await db().from("contacts").select("id").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { id: string } | null;
-  if (!own) redirect(`/console/${ws}/contacts`);
+  if (!own) redirect(`/${ws}`);
   try {
     await logDeletion("contact", ctx.workspace.id, ctx.account.id, await deleteContactData(ctx.workspace.id, id));
     await logProcessing(ctx, "contact.delete", { type: "contact", id });
-  } catch { redirect(`/console/${ws}/contacts/${id}?e=delete`); }
-  revalidatePath(`/console/${ws}/contacts`);
-  redirect(`/console/${ws}/contacts`);
+  } catch { redirect(`/${ws}/contacts/${id}?e=delete`); }
+  revalidatePath(`/lead/${ws}`);
+  redirect(`/${ws}`);
 }

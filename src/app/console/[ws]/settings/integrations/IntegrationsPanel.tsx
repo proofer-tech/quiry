@@ -3,10 +3,11 @@
 import { useRef, useState, useTransition } from "react";
 import type { ReactNode } from "react";
 
-export type Svc = { id: "form" | "link" | "send"; on: boolean; name: string; addr: string; desc: string; where: string[]; leave: string[]; keep: string[] };
+export type Svc = { id: "lead" | "form" | "link" | "send"; on: boolean; base?: { badge: string; always: string }; name: string; addr: string; desc: string; where: string[]; leave: string[]; keep: string[] };
 type Tx = { on: string; off: string; switchLabel: string; where: string; error: string; leaveTitle: string; leave: string; keep: string; cancel: string; confirm: string };
 
 const IC: Record<Svc["id"], { bg: string; fg: string; icon: ReactNode }> = {
+  lead: { bg: "#F3EEFF", fg: "#6D28D9", icon: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></> },
   form: { bg: "var(--q-form-soft, #E8F6F7)", fg: "var(--q-form, #0E7581)", icon: <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></> },
   link: { bg: "var(--q-link-soft, #E6F4FC)", fg: "var(--q-link, #0A7BC4)", icon: <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></> },
   send: { bg: "#FFF1E8", fg: "#C2410C", icon: <><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4z" /></> },
@@ -38,16 +39,16 @@ export default function IntegrationsPanel({ svcs, manage, save, tx }: { svcs: Sv
             <div key={s.id} className={`q-svc-row${on ? "" : " off"}`}>
               <span className="q-svc-ic" style={{ background: ic.bg, color: ic.fg }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ic.icon}</svg></span>
               <div className="q-svc-t">
-                <b>{s.name}<small>{s.addr}</small></b>
+                <b>{s.name}<small>{s.addr}</small>{s.base && <span className="q-svc-base">{s.base.badge}</span>}</b>
                 <p>{s.desc}</p>
                 <div className="q-svc-w" aria-label={tx.where}>{s.where.map((w) => <span key={w}>{w}</span>)}</div>
               </div>
-              <label className="q-sw">
+              {s.base ? <span className="q-sw-l" style={{ color: "var(--q-ink)" }}>{s.base.always}</span> : <label className="q-sw">
                 <input type="checkbox" role="switch" checked={on} disabled={!manage || pending} aria-label={fill(tx.switchLabel, s.name)}
                   onChange={(e) => { if (e.target.checked) apply(s, true); else { setAsk(s); dlg.current?.showModal(); } }} />
                 <span className="q-sw-t" aria-hidden="true" />
                 <span className="q-sw-l">{on ? tx.on : tx.off}</span>
-              </label>
+              </label>}
             </div>
           );
         })}

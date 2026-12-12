@@ -3,7 +3,7 @@ import { currentUser } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { servicesOn } from "@/lib/services-on";
 import { mergeTheme, themeCss } from "@/lib/theme";
-import { baseUrl, formBaseUrl, linkBaseUrl } from "@/lib/base-url";
+import { baseUrl, formBaseUrl, leadBaseUrl, linkBaseUrl } from "@/lib/base-url";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
@@ -40,6 +40,7 @@ export default async function SendConsoleLayout({ children, params }: { children
         </Link>
         <Link href={`/${slug}`} className="q-rail-item" aria-current="page" aria-label={t(L, "send.rail.go")} title={t(L, "send.rail.tip")}><Icon name="send" /></Link>
         <div className="q-rail-spacer" />
+        <a className="q-rail-item q-rail-lead" href={`${leadBaseUrl()}/${slug}`} title={t(L, "lead.rail.tip")} aria-label={t(L, "lead.rail.go")}><Icon name="contacts" /></a>
         <a className="q-rail-item sd-to-quiry" href={`${quiry}/console/${slug}/inbox`} title={t(L, "console.inbox.title")} aria-label={t(L, "form.rail.toInbox")}><Icon name="inbox" /></a>
         <a className="q-rail-item sd-to-form" href={`${formBaseUrl()}/${slug}`} title={t(L, "console.shell.toFormTip")} aria-label={t(L, "console.shell.toForm")}><Icon name="form" /></a>
         {servicesOn(ctx.workspace.settings).link && <a className="q-rail-item sd-to-link" href={`${linkBaseUrl()}/${slug}/links`} title={t(L, "link.rail.tip")} aria-label={t(L, "link.rail.go")}><Icon name="chain" /></a>}

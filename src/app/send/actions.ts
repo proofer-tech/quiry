@@ -125,7 +125,7 @@ export async function setContactSendPrefAction(ws: string, contactId: string, ch
   if (!servicesOn(ctx.workspace.settings).send || !ctx.can("contact.edit")) return { ok: false };
   try {
     await rpc("cmd_send_pref", { p_ws: ctx.workspace.id, p_actor: actorOf(ctx), p_contact: contactId, p_channel: channel === "sms" ? "sms" : "mail", p_off: off, p_via: "console" });
-    revalidatePath(`/console/${ctx.workspace.slug}/contacts/${contactId}`);
+    revalidatePath(`/lead/${ctx.workspace.slug}/contacts/${contactId}`);
     return { ok: true };
   } catch { return { ok: false }; }
 }

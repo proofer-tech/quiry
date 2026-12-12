@@ -8,6 +8,10 @@ export const linkBaseUrl = () => process.env.LINK_BASE_URL ?? baseUrl().replace(
 export const shortUrl = (hash: string) => `${linkBaseUrl()}/${hash}`;
 // quiry 센드 주소(send.quiry.me): SEND_BASE_URL 이 있으면 그것, 없으면 서비스 주소 앞에 send. 를 붙인다.
 export const sendBaseUrl = () => process.env.SEND_BASE_URL ?? baseUrl().replace("://", "://send.");
+// quiry 고객 주소(lead.quiry.me): LEAD_BASE_URL 이 있으면 그것, 없으면 서비스 주소 앞에 lead. 를 붙인다.
+export const leadBaseUrl = () => process.env.LEAD_BASE_URL ?? baseUrl().replace("://", "://lead.");
+// 고객 호스트 판정(next.config 의 lead 다시 쓰기와 같은 호스트)
+export const LEAD_HOST = /^lead\.(quiry\.me|localhost)(:\d+)?$/i;
 // 센드 호스트 판정(next.config 의 send 다시 쓰기와 같은 호스트)
 export const SEND_HOST = /^send\.(quiry\.me|localhost)(:\d+)?$/i;
 // link 호스트 판정(프록시와 robots/sitemap 이 같이 쓴다)
@@ -17,7 +21,7 @@ export const FORM_HOST = /^form\.(quiry\.me|localhost)(:\d+)?$/i;
 // link 호스트 요청의 출처 주소: 환경변수가 아니라 요청 호스트에서 만든다(운영 link.quiry.me 로 고정된다)
 export const linkOrigin = (host: string) => `${/^link\.localhost/i.test(host) ? "http" : "https"}://${host.toLowerCase()}`;
 // 로그인 콜백이 돌아갈 수 있는 호스트: quiry.me, form., link., 로컬, 그리고 PUBLIC_BASE_URL 의 호스트
-const ALLOWED_HOST = /^(form\.|link\.|send\.)?(quiry\.me|localhost)(:\d+)?$/i;
+const ALLOWED_HOST = /^(form\.|link\.|send\.|lead\.)?(quiry\.me|localhost)(:\d+)?$/i;
 // 로그인 뒤 돌아갈 출처: 요청 호스트(프록시 뒤면 x-forwarded-host)로 만들고, 허용 밖이면 서비스 주소로 대체한다
 export function callbackOrigin(host: string | null, forwarded?: string | null): string {
   const h = (forwarded?.split(",")[0] || host || "").trim().toLowerCase();
@@ -29,5 +33,10 @@ export function callbackOrigin(host: string | null, forwarded?: string | null): 
 // 콘솔 입구에서 워크스페이스로 들어가는 경로: 호스트별 서비스 콘솔(quiry.me 인박스, form 설문 목록, link 링크 목록)
 export function enterPath(host: string | null, slug: string): string {
   const h = host ?? "";
-  return FORM_HOST.test(h) ? `/${slug}` : LINK_HOST.test(h) ? `/${slug}/links` : SEND_HOST.test(h) ? `/${slug}` : `/console/${slug}/inbox`;
+  return FORM_HOST.test(h) ? `/${slug}` : LINK_HOST.test(h) ? `/${slug}/links` : SEND_HOST.test(h) || LEAD_HOST.test(h) ? `/${slug}` : `/console/${slug}/inbox`;
 }
+
+// 고객 화면 주소(상대): 고객 호스트 안의 경로. 목록 /<ws>, 상세 /<ws>/contacts/<id>, 필드와 태그 /<ws>/fields, 가져오기와 내보내기 /<ws>/import
+export const leadPath = (ws: string, sub = "") => `/${ws}${sub}`;
+// 예전 콘솔 주소(/console/<ws>/contacts...)가 넘어갈 새 주소(절대). rest 는 "" 또는 "/<id>"
+export const leadUrl = (ws: string, rest = "") => `${leadBaseUrl()}/${ws}${rest ? `/contacts${rest}` : ""}`;
