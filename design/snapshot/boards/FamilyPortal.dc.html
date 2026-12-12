@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>quiry 패밀리 포털 (quiry.me/family, 콘솔에서 연 모습)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.fp{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;
+  position:relative;box-sizing:border-box;width:1440px;min-height:1180px;display:flex;background:var(--page);font-family:var(--font-kr,"LINESeedKR"),"LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.fp *{box-sizing:border-box}
+.fp :where(a){color:inherit;text-decoration:none}
+.fp h1,.fp h2,.fp h3,.fp p{margin:0}
+.fp h1,.fp h2,.fp h3{font-weight:700;letter-spacing:-0.02em}
+.main{flex:1;min-width:0;padding:8px 8px 8px 0;display:flex}
+.fp.pub .main{padding:0}
+.card{flex:1;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.fp.pub .card{border:0;border-radius:0}
+.ptop{display:flex;align-items:center;gap:12px;height:64px;padding:0 32px;border-bottom:1px solid var(--line)}
+.wm{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700}
+.wm i{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--p);color:#fff;font-style:normal;font-size:13px}
+.ptop .sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--p);color:#fff;font-size:14px;white-space:nowrap;cursor:pointer}
+.btn.out{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px #8A90A2}
+.btn.out:hover{background:var(--soft)}
+.btn.sm{height:32px;padding:0 12px;font-size:13.5px}
+.wrap{width:100%;max-width:1040px;margin:0 auto;padding:48px 40px 64px;display:flex;flex-direction:column;gap:28px}
+.hero{display:flex;flex-direction:column;gap:8px}
+.hero small{font-size:13px;color:var(--sub)}
+.hero h1{font-size:30px}
+.hero p{font-size:15.5px;color:var(--sub);max-width:640px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.app{display:flex;flex-direction:column;gap:14px;padding:22px 22px 18px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.app .hd{display:flex;align-items:center;gap:14px}
+.ic{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:12px}
+.ic svg{width:24px;height:24px}
+.nm{flex:1;min-width:0;display:flex;flex-direction:column}
+.nm b{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700}
+.nm small{font-size:13px;color:var(--sub)}
+.app p{font-size:14px;color:#3A4052;line-height:1.65}
+.ft{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.ft .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12px;white-space:nowrap}
+.chip.base{background:#F3EEFF;color:#5B21B6}
+.chip.on{background:var(--oks);color:var(--ok)}
+.chip.off{background:var(--soft);color:var(--sub)}
+.fav{display:inline-grid;place-items:center;width:30px;height:30px;margin-left:-2px;border:0;border-radius:8px;background:transparent;color:#A0A5B4;cursor:pointer}
+.fav:hover{background:var(--soft);color:var(--ink)}
+.fav svg{width:17px;height:17px}
+
+.fav.on svg,.fav.lock svg{color:#D89A00}
+.fav.lock{cursor:default}
+.fav.lock:hover{background:transparent}
+.note{font-size:13px;color:var(--sub)}
+.note a{color:var(--p)}
+.cta{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 24px;border-radius:14px;background:var(--ps)}
+.cta b{font-size:16px}
+.cta p{font-size:13.5px;color:var(--sub)}
+.fp[data-pub="true"] .main{padding:0}
+.fp[data-pub="true"] .card{border:0;border-radius:0}
+</style>
+</helmet>
+<div class="fp" data-pub="{{ pubAttr }}">
+  <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><dc-import name="CmpConsoleRail" current="none" hint-size="64px,100%"></dc-import></sc-if>
+  <div class="main"><div class="card">
+    <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}">
+    <header class="ptop"><span class="wm"><i aria-hidden="true">q</i>quiry 패밀리</span><span class="sp"></span><a class="btn out sm" href="Login.dc.html">로그인</a><a class="btn sm" href="Login.dc.html">무료로 시작하기</a></header>
+    </sc-if>
+    <div class="wrap">
+      <div class="hero">
+        <small>quiry 패밀리</small>
+        <h1>계정 하나로 쓰는 quiry 앱</h1>
+        <p>문의에서 시작해 고객, 설문, 링크, 발송까지. 앱은 따로 열리지만 같은 계정, 같은 워크스페이스, 같은 고객을 함께 써요.</p>
+      </div>
+      <section class="grid" aria-label="quiry 앱">
+        <article class="app">
+          <div class="hd"><span class="ic" style="background:#F3EEFF;color:#6D28D9"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="nm"><b>quiry 고객<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><span class="fav lock" role="img" tabindex="0" aria-label="고객은 늘 즐겨찾기예요" title="고객은 늘 즐겨찾기예요. 뺄 수 없어요"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span></sc-if></b><small>lead.quiry.me</small></span></div>
+          <p>문의, 설문, 링크, 발송에서 만난 사람을 한 명의 고객으로 모아요. 태그와 추가 필드, 활동 기록을 모든 앱이 함께 써요.</p>
+          <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><div class="ft"><span class="chip base">기본</span><span class="sp"></span><a class="btn sm" href="LeadList.dc.html">열기</a></div></sc-if>
+          <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}"><div class="ft"><span class="note">lead.quiry.me</span><span class="sp"></span><a class="btn out sm" href="Landing.dc.html">자세히 보기</a></div></sc-if>
+        </article>
+        <article class="app">
+          <div class="hd"><span class="ic" style="background:#EEF2FF;color:#344FE0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span class="nm"><b>quiry 문의<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><button type="button" class="fav on" aria-pressed="true" aria-label="문의 즐겨찾기에서 빼기" title="즐겨찾기에서 빼기"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button></sc-if></b><small>quiry.me</small></span></div>
+          <p>사이트에 문의 위젯을 달고 받은 문의에 답해요. 답장은 메일·문자 알림으로 이어지고, 대화는 고객 한 명에게 쌓여요.</p>
+          <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><div class="ft"><span class="chip base">기본</span><span class="sp"></span><a class="btn sm" href="ConsoleInbox.dc.html">열기</a></div></sc-if>
+          <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}"><div class="ft"><span class="note">quiry.me</span><span class="sp"></span><a class="btn out sm" href="Landing.dc.html">자세히 보기</a></div></sc-if>
+        </article>
+        <article class="app">
+          <div class="hd"><span class="ic" style="background:#E8F6F7;color:#0E7581"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span class="nm"><b>quiry 폼<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><button type="button" class="fav on" aria-pressed="true" aria-label="폼 즐겨찾기에서 빼기" title="즐겨찾기에서 빼기"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button></sc-if></b><small>form.quiry.me</small></span></div>
+          <p>설문과 신청서를 만들어 링크, QR, 사이트 팝업으로 받아요. 응답한 사람은 고객이 되고 응답은 문의로 이어 갈 수 있어요.</p>
+          <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><div class="ft"><span class="chip on">켜짐</span><span class="sp"></span><a class="btn sm" href="FormList.dc.html">열기</a></div></sc-if>
+          <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}"><div class="ft"><span class="note">form.quiry.me</span><span class="sp"></span><a class="btn out sm" href="Landing.dc.html">자세히 보기</a></div></sc-if>
+        </article>
+        <article class="app">
+          <div class="hd"><span class="ic" style="background:#E6F4FC;color:#0A7BC4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span><span class="nm"><b>quiry 링크<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><button type="button" class="fav" aria-pressed="false" aria-label="링크 즐겨찾기에 넣기" title="즐겨찾기에 넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button></sc-if></b><small>link.quiry.me</small></span></div>
+          <p>짧은 링크와 QR을 만들고 UTM을 붙여요. 누가 눌렀는지 고객 활동에 남아 어디서 들어왔는지 알 수 있어요.</p>
+          <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><div class="ft"><span class="chip on">켜짐</span><span class="sp"></span><a class="btn sm" href="LinkList.dc.html">열기</a></div></sc-if>
+          <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}"><div class="ft"><span class="note">link.quiry.me</span><span class="sp"></span><a class="btn out sm" href="Landing.dc.html">자세히 보기</a></div></sc-if>
+        </article>
+        <article class="app">
+          <div class="hd"><span class="ic" style="background:#FFF1E8;color:#C2410C"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></span><span class="nm"><b>quiry 센드<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"></sc-if></b><small>send.quiry.me</small></span></div>
+          <p>고객을 조건으로 골라 메일과 문자를 보내요. 열람, 클릭, 답장을 보고, 답장은 받은 문의로 들어와요.</p>
+          <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><div class="ft"><span class="chip off">꺼짐</span><span class="sp"></span><a class="btn out sm" href="SettingsIntegrations.dc.html">연동에서 켜기</a></div></sc-if>
+          <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}"><div class="ft"><span class="note">send.quiry.me</span><span class="sp"></span><a class="btn out sm" href="Landing.dc.html">자세히 보기</a></div></sc-if>
+        </article>
+      </section>
+      <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><p class="note">별을 누른 앱은 콘솔 레일의 앱 버튼 위에 고정돼요. 앱을 켜고 끄는 곳은 <a href="SettingsIntegrations.dc.html">설정 &gt; 연동</a>이에요.</p></sc-if>
+      <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}"><div class="cta"><div><b>지금 쓰는 사이트에 문의 위젯부터 달아 보세요</b><p>가입하면 문의와 고객이 바로 켜지고, 나머지 앱은 필요할 때 연동에서 켜요.</p></div><a class="btn" href="Login.dc.html">무료로 시작하기</a></div></sc-if>
+    </div>
+  </div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"signedIn":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const v = this.props.signedIn;
+    const s = !(v === false || v === 'false');
+    return { signedIn: s, signedOut: !s, pubAttr: s ? 'false' : 'true' };
+  }
+}
+</script>
+</body>
+</html>
