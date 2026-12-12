@@ -66,7 +66,7 @@ body{margin:0}
 </style>
 </helmet>
 <div class="fp" data-pub="{{ pubAttr }}">
-  <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><dc-import name="CmpConsoleRail" current="none" hint-size="64px,100%"></dc-import></sc-if>
+  <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><dc-import name="CmpConsoleRail" mode="family" current="home" hint-size="64px,100%"></dc-import></sc-if>
   <div class="main"><div class="card">
     <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}">
     <header class="ptop"><span class="wm"><i aria-hidden="true">q</i>quiry 패밀리</span><span class="sp"></span><a class="btn out sm" href="Login.dc.html">로그인</a><a class="btn sm" href="Login.dc.html">무료로 시작하기</a></header>
@@ -85,10 +85,10 @@ body{margin:0}
           <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}"><div class="ft"><span class="note">lead.quiry.me</span><span class="sp"></span><a class="btn out sm" href="Landing.dc.html">자세히 보기</a></div></sc-if>
         </article>
         <article class="app">
-          <div class="hd"><span class="ic" style="background:#EEF2FF;color:#344FE0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span class="nm"><b>quiry 문의<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><button type="button" class="fav on" aria-pressed="true" aria-label="문의 즐겨찾기에서 빼기" title="즐겨찾기에서 빼기"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button></sc-if></b><small>quiry.me</small></span></div>
+          <div class="hd"><span class="ic" style="background:#EEF2FF;color:#344FE0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span class="nm"><b>quiry 문의<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><button type="button" class="fav on" aria-pressed="true" aria-label="문의 즐겨찾기에서 빼기" title="즐겨찾기에서 빼기"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button></sc-if></b><small>chat.quiry.me</small></span></div>
           <p>사이트에 문의 위젯을 달고 받은 문의에 답해요. 답장은 메일·문자 알림으로 이어지고, 대화는 고객 한 명에게 쌓여요.</p>
           <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><div class="ft"><span class="chip base">기본</span><span class="sp"></span><a class="btn sm" href="ConsoleInbox.dc.html">열기</a></div></sc-if>
-          <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}"><div class="ft"><span class="note">quiry.me</span><span class="sp"></span><a class="btn out sm" href="Landing.dc.html">자세히 보기</a></div></sc-if>
+          <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}"><div class="ft"><span class="note">chat.quiry.me</span><span class="sp"></span><a class="btn out sm" href="Landing.dc.html">자세히 보기</a></div></sc-if>
         </article>
         <article class="app">
           <div class="hd"><span class="ic" style="background:#E8F6F7;color:#0E7581"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span class="nm"><b>quiry 폼<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><button type="button" class="fav on" aria-pressed="true" aria-label="폼 즐겨찾기에서 빼기" title="즐겨찾기에서 빼기"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button></sc-if></b><small>form.quiry.me</small></span></div>

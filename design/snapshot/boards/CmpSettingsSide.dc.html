@@ -34,6 +34,8 @@ body{margin:0}
 .ss-scope select:focus-visible{outline:2px solid var(--ss-p);outline-offset:1px}
 .ss-none{padding:2px 12px 4px;font-size:13px;color:var(--ss-sub)}
 .ss-all{margin-top:18px;padding-top:4px;border-top:1px solid var(--ss-line)}
+.ss-all[data-top]{margin-top:0;padding-top:0;border-top:0}
+.ss-all[data-top]>div:first-child .ss-lbl{padding-top:4px}
 .ss-all>div:first-child .ss-lbl{color:var(--ss-ink);font-weight:700}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ss-plus{width:16px;height:16px;margin:0 2px;flex:none}
@@ -49,6 +51,7 @@ body{margin:0}
 </helmet>
 <nav class="ss" aria-label="설정 메뉴">
   <h2>설정</h2>
+  <sc-if value="{{ hasApp }}" hint-placeholder-val="{{ true }}">
   <div>
     <div class="ss-lbl ss-app"><span class="ss-dot" aria-hidden="true" style="background: {{ appColor }};"></span>{{ appName }}</div>
     <sc-if value="{{ isInquiry }}" hint-placeholder-val="{{ true }}">
@@ -81,7 +84,8 @@ body{margin:0}
       <p class="ss-none">링크만 따로 정할 설정은 아직 없어요</p>
     </sc-if>
   </div>
-  <div class="ss-all">
+  </sc-if>
+  <div class="ss-all" data-top="{{ allTop }}">
   <div>
     <div class="ss-lbl">전체</div>
     <div class="ss-grp">
@@ -118,7 +122,7 @@ body{margin:0}
   </div>
 </nav>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"app": {"editor": "enum", "options": ["inquiry", "lead", "form", "send", "link"], "default": "inquiry"}, "scope": {"editor": "enum", "options": ["all", "site"], "default": "all"}, "current": {"editor": "enum", "options": ["general", "theme", "conversation", "notifications", "leadFields", "leadImport", "formBasic", "sendSender", "sendUnsub", "workspace", "integrations", "webhooks", "legal", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"], "default": "general"}, "profileHref": {"editor": null}, "notiHref": {"editor": null}, "$preview": {"width": 216, "height": 900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"app": {"editor": "enum", "options": ["inquiry", "lead", "form", "send", "link", "family"], "default": "inquiry"}, "scope": {"editor": "enum", "options": ["all", "site"], "default": "all"}, "current": {"editor": "enum", "options": ["general", "theme", "conversation", "notifications", "leadFields", "leadImport", "formBasic", "sendSender", "sendUnsub", "workspace", "integrations", "webhooks", "legal", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"], "default": "general"}, "profileHref": {"editor": null}, "notiHref": {"editor": null}, "$preview": {"width": 216, "height": 900}}'>
 class Component extends DCLogic {
   renderVals() {
     const c = this.props.current ?? 'general';
@@ -136,6 +140,7 @@ class Component extends DCLogic {
       cur, h,
       appName: (names[app] || '문의') + ' 설정',
       appColor: colors[app] || colors.inquiry,
+      hasApp: app !== 'family', allTop: app === 'family' ? '' : undefined,
       isInquiry: app === 'inquiry', isLead: app === 'lead', isForm: app === 'form', isSend: app === 'send', isLink: app === 'link',
       selAll: site ? undefined : '', selSite: site ? '' : undefined,
       profileHref: this.props.profileHref ?? 'SettingsProfile.dc.html', notiHref: this.props.notiHref ?? 'SettingsNotifications.dc.html'
