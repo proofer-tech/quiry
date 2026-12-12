@@ -71,7 +71,7 @@ export default async function FamilyPortal() {
   const apps: PortalApp[] = APP_ORDER.map((id) => ({
     id, name: t(L, `family.app.${id}`), desc: t(L, `family.desc.${id}`), icon: <Icon name={ICON[id]} />, ...LOOK[id], host: hostOf(id),
     href: ctx ? (id !== "lead" && id !== "inbox" && !on[id] ? `${baseUrl()}/console/${ctx.workspace.slug}/settings/integrations` : appUrl(id, ctx.workspace.slug)) : appUrl(id),
-    ...(ctx ? { status: ALWAYS_ON.includes(id) ? "base" as const : on[id as "form"] ? "on" as const : "off" as const, fav: favorites.includes(id), locked: !canToggle(id) } : {}),
+    ...(ctx ? { status: id === "lead" || id === "inbox" ? "base" as const : on[id as "form"] ? "on" as const : "off" as const, fav: favorites.includes(id), locked: !canToggle(id) } : {}),
   }));
   const text = {
     base: t(L, "family.status.base"), on: t(L, "family.status.on"), off: t(L, "family.status.off"), open: t(L, "family.open"), enable: t(L, "family.enable"), more: t(L, "family.more"),
