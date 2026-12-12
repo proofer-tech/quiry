@@ -197,7 +197,7 @@ export const LINK_LANDING_HTML = `
       <div>
         <details open=""><summary>Bitly 같은 URL 단축 서비스와 뭐가 다른가요?</summary><p>클릭 수와 지역, 기기는 비슷하게 보여 줍니다. quiry 링크는 그 방문자가 문의나 설문을 남기면 고객 기록에 어느 링크로 왔는지를 붙여 줍니다. 내 도메인을 짧은 주소로 쓰는 기능은 아직 없습니다.</p></details>
         <details><summary>URL 단축은 무료인가요?</summary><p>네. Free 요금제로 단축 URL과 QR을 만들고 클릭 기록까지 봅니다. Free에서는 이동 전에 quiry 화면이 3초 보입니다.</p></details>
-        <details><summary>Free에서 나오는 quiry 화면은 뭔가요?</summary><p>링크를 누르면 3초 동안 quiry 링크 화면이 보이고 원래 주소로 넘어갑니다. 이동할 곳의 도메인을 함께 보여 줘서 방문자가 안심하고 넘어가요. Partner는 링크마다 이 화면을 끄고 바로 보낼 수 있어요.</p></details>
+        <details><summary>Free에서 나오는 quiry 화면은 뭔가요?</summary><p>링크를 누르면 3초 동안 quiry 링크 화면이 보이고 원래 주소로 넘어갑니다. 이동할 곳의 도메인을 함께 보여 줘서 방문자가 안심하고 넘어가요. Partner는 이 화면 없이 바로 보내요.</p></details>
         <details><summary>quiry 설치 코드가 없는 사이트로도 보낼 수 있나요?</summary><p>네. 클릭 기록과 UTM은 어디로 보내든 남습니다. 고객 기록에 이어 붙이는 건 quiry 설치 코드가 있는 사이트, quiry 폼, quiry 대화 페이지로 보낼 때만 됩니다.</p></details>
         <details><summary>UTM은 어떻게 붙나요?</summary><p>링크를 만들 때 고른 출처, 매체, 캠페인이 도착 주소 뒤에 붙습니다. 자주 쓰는 값은 고르기만 하면 되고 소문자로 맞춰 줘서 GA4 보고서가 둘로 갈리지 않아요. 원래 주소에 UTM이 이미 있으면 그 값을 그대로 둡니다.</p></details>
         <details><summary>방문자 개인정보는 어떻게 다루나요?</summary><p>IP 주소는 저장하지 않습니다. 방문자 수는 하루마다 바뀌는 값으로 셉니다. 고객과 이어지는 건 방문자가 문의나 설문에 연락처를 직접 남겼을 때뿐입니다.</p></details>
