@@ -195,13 +195,21 @@ body{margin:0}
 .ll{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:767px){
   .lrail{order:2;position:sticky;bottom:0;z-index:5;flex-direction:row;align-items:stretch;width:auto;gap:0;padding:0 0 env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--line)}
-  .lrail .rlogo,.lrail .rsp,.lrail .ri.q,.lrail .ri.fm,.lrail .ri.lk,.lrail .ri.sd{display:none}
+  .lrail .rlogo,.lrail .rsp,.lrail .ri[class*="fv-"]{display:none}
   .lrail .ri,.lrail .rav{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto;height:56px;margin:0;border-radius:0;background:none;font-size:12px;overflow:visible}
   .lrail .ri:hover{background:none}
   .lrail .ri[aria-current="page"]{background:none;box-shadow:inset 0 2px 0 var(--p);color:var(--ph)}
   .lrail .rav img{width:24px;height:24px;border-radius:50%}
   .lrail .ll{position:static;width:auto;height:auto;overflow:visible;clip:auto}
 }
+/* 즐겨찾기(앱 바꾸기 위) 와 앱 바꾸기 (2026-12-13) */
+.ri.fv-inbox{color:#344FE0}.ri.fv-inbox:hover{background:#EEF2FF}
+.ri.fv-lead{color:#6D28D9}.ri.fv-lead:hover{background:#F3EEFF}
+.ri.fv-form{color:#0E7581}.ri.fv-form:hover{background:#E8F6F7}
+.ri.fv-link{color:#0A7BC4}.ri.fv-link:hover{background:#E6F4FC}
+.ri.fv-send{color:#C2410C}.ri.fv-send:hover{background:#FFF1E8}
+.ri.apps{color:var(--sub)}
+.ri.apps:hover{background:var(--soft);color:var(--ink)}
 </style>
 </helmet>
 <div class="cx">
@@ -210,10 +218,9 @@ body{margin:0}
     <a class="ri" href="LeadList.dc.html" aria-current="page" aria-label="고객" title="고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="ll" aria-hidden="true">고객</span></a>
     <a class="ri" href="LeadSettings.dc.html" aria-label="고객 설정 (필드, 태그, 가져오기)" title="고객 설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg><span class="ll" aria-hidden="true">설정</span></a>
     <span class="rsp"></span>
-    <a class="ri q" href="ConsoleInbox.dc.html" aria-label="quiry 문의로 가기" title="quiry 문의"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></a>
-    <a class="ri fm" href="FormList.dc.html" aria-label="quiry 폼으로 가기" title="quiry 폼"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></a>
-    <a class="ri lk" href="LinkList.dc.html" aria-label="quiry 링크로 가기" title="quiry 링크"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></a>
-    <a class="ri sd" href="NewsList.dc.html" aria-label="quiry 센드로 가기" title="quiry 센드"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></a>
+    <a class="ri fv-inbox" href="ConsoleInbox.dc.html" aria-label="quiry 문의으로 가기, 즐겨찾기" title="quiry 문의"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></a>
+    <a class="ri fv-form" href="FormList.dc.html" aria-label="quiry 폼으로 가기, 즐겨찾기" title="quiry 폼"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></a>
+    <a class="ri apps" href="AppSwitcherOpen.dc.html" role="button" aria-label="quiry 앱 바꾸기" aria-haspopup="dialog" title="quiry 앱"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="ll" aria-hidden="true">앱</span></a>
     <a class="rav" href="SettingsProfile.dc.html" aria-label="내 계정, 이지원"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""><span class="ll" aria-hidden="true">내 정보</span></a>
   </nav>
 

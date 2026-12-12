@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: quiry 앱 바꾸기 팝오버</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sc-host[data-sc-name="CmpAppSwitcher"]:not(#dc-root>*){display:contents}
+.as{--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--soft:#F6F7FA;box-sizing:border-box;width:320px;display:flex;flex-direction:column;background:#fff;border-radius:14px;box-shadow:0 18px 50px -22px rgba(20,30,80,.34),inset 0 0 0 1px var(--line);font-family:var(--font-kr,"LINESeedKR"),"LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.as *{box-sizing:border-box}
+.as :where(a){color:inherit;text-decoration:none}
+.as-h{display:flex;align-items:baseline;justify-content:space-between;padding:14px 16px 8px}
+.as-h b{font-size:15px;font-weight:700}
+.as-h small{font-size:12.5px;color:var(--sub)}
+.as-l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:2px 12px 0}
+.as-r{position:relative;border-radius:12px}
+.as-r:hover{background:var(--soft)}
+.as-r[aria-current="page"]{background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.as-o{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 4px 12px;text-align:center}
+.as-ic{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:12px}
+.as-ic svg{width:22px;height:22px}
+.as-t{font-size:13.5px;font-weight:700}
+.as-star{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:#A0A5B4;cursor:pointer}
+.as-star:hover{background:#fff;color:var(--ink)}
+.as-star.on{color:#D89A00}
+.as-star.lock{color:#D89A00;cursor:default}
+.as-star.lock:hover{background:transparent}
+.as-star svg{width:16px;height:16px}
+.as-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.as-f small{font-size:12px;color:var(--sub)}
+.as-more{display:inline-flex;align-items:center;gap:4px;font-size:13.5px;color:#344FE0}
+.as-more:hover{text-decoration:underline;text-underline-offset:3px}
+.as-more svg{width:14px;height:14px}
+</style>
+</helmet>
+<div class="as" role="dialog" aria-label="quiry 앱">
+  <div class="as-h"><b>quiry 앱</b><small>별을 누르면 레일에 고정돼요</small></div>
+  <div class="as-l">
+    <div class="as-r" aria-current="{{ cur_lead }}">
+      <a class="as-o" href="LeadList.dc.html" title="lead.quiry.me"><span class="as-ic" style="background:#F3EEFF;color:#6D28D9"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="as-t">고객</span></a>
+      <span class="as-star lock" role="img" tabindex="0" aria-label="고객은 늘 즐겨찾기예요" title="고객은 늘 즐겨찾기예요. 뺄 수 없어요"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span>
+    </div>
+    <div class="as-r" aria-current="{{ cur_inbox }}">
+      <a class="as-o" href="ConsoleInbox.dc.html" title="quiry.me"><span class="as-ic" style="background:#EEF2FF;color:#344FE0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><span class="as-t">문의</span></a>
+      <button type="button" class="as-star on" aria-pressed="true" aria-label="문의 즐겨찾기에서 빼기" title="즐겨찾기에서 빼기"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+    </div>
+    <div class="as-r" aria-current="{{ cur_form }}">
+      <a class="as-o" href="FormList.dc.html" title="form.quiry.me"><span class="as-ic" style="background:#E8F6F7;color:#0E7581"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span class="as-t">폼</span></a>
+      <button type="button" class="as-star on" aria-pressed="true" aria-label="폼 즐겨찾기에서 빼기" title="즐겨찾기에서 빼기"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+    </div>
+    <div class="as-r" aria-current="{{ cur_link }}">
+      <a class="as-o" href="LinkList.dc.html" title="link.quiry.me"><span class="as-ic" style="background:#E6F4FC;color:#0A7BC4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span><span class="as-t">링크</span></a>
+      <button type="button" class="as-star" aria-pressed="false" aria-label="링크 즐겨찾기에 넣기" title="즐겨찾기에 넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+    </div>
+    <div class="as-r" aria-current="{{ cur_send }}">
+      <a class="as-o" href="NewsList.dc.html" title="send.quiry.me"><span class="as-ic" style="background:#FFF1E8;color:#C2410C"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></span><span class="as-t">센드</span></a>
+      <button type="button" class="as-star" aria-pressed="false" aria-label="센드 즐겨찾기에 넣기" title="즐겨찾기에 넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+    </div>
+  </div>
+  <div class="as-f"><small>연동에서 켠 앱만 보여요</small><a class="as-more" href="FamilyPortal.dc.html">더보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["inbox","lead","form","link","send"],"default":"inbox"},"$preview":{"width":320,"height":320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const c = this.props.current ?? 'inbox';
+    return { cur_lead: c === 'lead' ? 'page' : undefined, now_lead: c === 'lead', cur_inbox: c === 'inbox' ? 'page' : undefined, now_inbox: c === 'inbox', cur_form: c === 'form' ? 'page' : undefined, now_form: c === 'form', cur_link: c === 'link' ? 'page' : undefined, now_link: c === 'link', cur_send: c === 'send' ? 'page' : undefined, now_send: c === 'send' };
+  }
+}
+</script>
+</body>
+</html>
