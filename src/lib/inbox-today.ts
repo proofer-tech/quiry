@@ -68,7 +68,7 @@ export async function inboxToday(ctx: ConsoleCtx, site: string | null, now = Dat
   const nameOf = (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? null; };
   const waiting: TodayRow[] = needSorted.slice(0, 3).map((r) => ({ id: r.id, label: r.contact_label, site: r.widget_key, preview: r.last_message_preview, at: r.last_message_at, by: null, avatar: r.contact_avatar }));
   // 오래 기다린 문의도 받은 문의 목록과 같은 규칙으로 설문 응답을 묶는다(묶음은 가장 최근 응답 시각 자리). 위쪽 숫자(needReply)는 대화 수 그대로다.
-  const waitingGrouped: (TodayRow | TodayGroupRow)[] = (await groupFormConversations(ctx.workspace.id, needSorted))
+  const waitingGrouped: (TodayRow | TodayGroupRow)[] = (await groupFormConversations(ctx, "open", needSorted, { adv: { ...parseInbox({}), reply: "need", sites: siteRow ? [siteRow.id] : [] } }))
     .sort((a, b) => Date.parse(a.kind === "group" ? a.latest_at : a.row.last_message_at) - Date.parse(b.kind === "group" ? b.latest_at : b.row.last_message_at)).slice(0, 3)
     .map((it) => it.kind === "group"
       ? { kind: "group" as const, form_id: it.form_id, title: it.form_title, count: it.count, at: it.latest_at, avatars: it.customers.map((c) => ({ avatar_animal: c.avatar_animal, avatar_color: c.avatar_color })) }

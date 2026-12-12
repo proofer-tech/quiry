@@ -36,4 +36,9 @@ assert.deepEqual(shape(groupRows([cl, f2a, f2b, f1], titles)), [cl.id, "G:F2:2",
 
 // 검색 중이면 묶지 않는다
 assert.deepEqual(shape(groupRows([a, b], titles, true)), [a.id, b.id]);
+// 보관된 설문의 묶음에는 archived 가 붙는다(콘솔, MCP, 오늘 화면이 이 값으로 탭을 정한다)
+const s1 = row("F1", "2026-12-04T10:00:00Z", { status: "snoozed" }), s2 = row("F1", "2026-12-04T09:00:00Z");
+const ga = groupRows([s1, s2], titles, false, new Set(["F1"]));
+assert.deepEqual(shape(ga), ["G:F1:2"]); assert.equal((ga[0] as { archived: boolean }).archived, true);
+assert.equal((groupRows([s1, s2], titles)[0] as { archived: boolean }).archived, false);
 console.log("form-group ok");
