@@ -41,3 +41,15 @@ export function settingsHome(app: SettingsApp, base: string): string {
 
 // 레일 서비스 id(AppId)를 설정 앱 이름으로
 export const settingsAppOf = (id: "lead" | "inbox" | "form" | "link" | "send"): SettingsApp => (id === "inbox" ? "inquiry" : id);
+
+// 문의 설정의 사이트 범위: /settings/s/<사이트>/... 이면 그 사이트 값, 아니면 모든 사이트 값
+const SECTIONS = ["design", "conversation", "notifications"];
+export function siteScope(path: string): { key: string | null; section: string } {
+  const m = /\/settings\/(?:s\/([^/]+)\/?)?(design|conversation|notifications)?(\/|$)/.exec(path);
+  const key = m?.[1] ? decodeURIComponent(m[1]) : null;
+  const section = m?.[2] && SECTIONS.includes(m[2]) ? `/${m[2]}` : "";
+  return { key, section };
+}
+
+// 사이트 고르기 이동 주소: 같은 문의 설정 항목을 유지한 채 범위만 바꾼다
+export const scopeHref = (base: string, key: string | null, section: string) => (key ? `${base}/s/${encodeURIComponent(key)}${section}` : `${base}${section}`);

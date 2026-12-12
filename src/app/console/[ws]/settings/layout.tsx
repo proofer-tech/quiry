@@ -47,7 +47,7 @@ export default async function SettingsLayout({ children, params }: { children: R
   ].map((g, n, all) => ({ acct: n === all.length - 1, label: g.label, items: vis(g.items) })).filter((g) => g.items.length);
   return (
     <div className="q-card q-shell">
-      <SettingsNav base={`/console/${ws}/settings`} apps={apps} groups={groups} title={T("settings.nav.title")} ariaLabel={T("settings.nav.ariaLabel")} />
+      <SettingsNav base={`/console/${ws}/settings`} apps={apps} sites={sites.map((s) => ({ key: s.key, name: s.name }))} scopeLabel={T("settings.nav.scopeLabel")} allSitesLabel={T("settings.nav.allSites")} groups={groups} title={T("settings.nav.title")} ariaLabel={T("settings.nav.ariaLabel")} />
       <main className="q-settings"><div className="wrap">{children}
         <div className="q-help-m"><ConsoleHelpButton label={T("console.shell.contactProofer")} unreadLabel={T("console.shell.contactProoferUnread")} spot="console-settings-mobile" className="q-btn ghost" text /></div>
         {/* 767 이하에서만 보이는 로그아웃(계정 메뉴의 로그아웃과 같은 동작) */}

@@ -13,3 +13,14 @@ assert.equal(settingsHome("link", B), `${B}/settings/workspace?app=link`);
 // 앱마다 첫 화면 주소가 있고, 링크만 앱 설정이 없다
 for (const a of SETTINGS_APPS) assert.equal(APP_ITEMS[a].length === 0, a === "link");
 console.log("settings-apps ok");
+
+import { siteScope, scopeHref } from "../src/lib/settings-apps";
+const S = "/console/pf/settings";
+assert.deepEqual(siteScope(S), { key: null, section: "" });
+assert.deepEqual(siteScope(`${S}/design`), { key: null, section: "/design" });
+assert.deepEqual(siteScope(`${S}/s/pofol`), { key: "pofol", section: "" });
+assert.deepEqual(siteScope(`${S}/s/pofol/notifications/webhooks/new`), { key: "pofol", section: "/notifications" });
+assert.deepEqual(siteScope(`${S}/members`), { key: null, section: "" });
+assert.equal(scopeHref(S, "pofol", "/design"), `${S}/s/pofol/design`);
+assert.equal(scopeHref(S, null, "/design"), `${S}/design`);
+console.log("scope ok");

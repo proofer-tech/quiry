@@ -3,9 +3,9 @@ import { consoleTitle } from "@/lib/console-title";
 import { settingsCtx } from "@/lib/settings";
 import { t } from "@/lib/i18n";
 import { parseFaq } from "@/lib/widget-faq";
-import FaqEditor from "../sites/[site]/conversation/FaqEditor";
-import IntroForm from "../sites/[site]/conversation/IntroForm";
-import ContactForm from "../sites/[site]/conversation/ContactForm";
+import FaqEditor from "../s/[site]/conversation/FaqEditor";
+import IntroForm from "../s/[site]/conversation/IntroForm";
+import ContactForm from "../s/[site]/conversation/ContactForm";
 import { parseRequired, DEFAULT_REQUIRED } from "@/lib/contact-fields";
 
 export const dynamic = "force-dynamic";

@@ -91,7 +91,7 @@ export async function updateWebhookUrl(ws: string, id: string, f: FormData) {
 export async function removeWebhook(ws: string, id: string, site?: string) {
   const ctx = await guardAdapter(ws, id);
   must(await db().from("channel_adapters").delete().eq("id", id).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook").select("id"));
-  if (site) { revalidatePath(`/console/${ws}/settings/sites/${site}/notifications`); redirect(`/console/${ws}/settings/sites/${site}/notifications`); }
+  if (site) { revalidatePath(`/console/${ws}/settings/s/${site}/notifications`); redirect(`/console/${ws}/settings/s/${site}/notifications`); }
   back(ws, t(ctx.locale, "settings.notifications.webhookDeleted"));
 }
 

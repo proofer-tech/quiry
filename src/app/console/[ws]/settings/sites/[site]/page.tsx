@@ -79,15 +79,6 @@ export default async function SiteBasic({ params, searchParams }: { params: Prom
     redirect(`${here}?ok=1`);
   }
 
-  // 같게/따로 전환. 저장 버튼과 별개로 바로 반영한다(권한은 siteOp 가 다시 확인한다)
-  async function setOwn(section: string, on: boolean) {
-    "use server";
-    if (!isSection(section)) return false;
-    const r = await run("site-override", { section, own: on });
-    revalidatePath(`/console/${ws}`, "layout");
-    return r?.status === 200;
-  }
-
   // 파비콘은 올리거나 빼면 바로 저장한다. 빼면 사이트에서 읽은 파비콘(favicon)으로 돌아간다
   async function setFavicon(f: FormData): Promise<{ url?: string | null; error?: string }> {
     "use server";
@@ -156,84 +147,6 @@ export default async function SiteBasic({ params, searchParams }: { params: Prom
               <input className="q-input" name="name" defaultValue={siteName} required maxLength={40} style={{ maxWidth: 400 }} />
             </label>
           </section>
-          <InheritSection title={T("settings.site.basic.responderTitle")} own={own.has("responder")} locked={dis} setOwn={setOwn.bind(null, "responder")} wsHref={`/console/${ws}/settings`}
-            wsLabel={T("settings.site.inherit.from", { where: T("settings.site.inherit.whereGeneral") })} same={T("settings.site.inherit.same")} ownLabel={T("settings.site.inherit.own")}
-            ariaLabel={T("settings.site.inherit.aria", { name: T("settings.site.basic.responderTitle") })}>
-              <div className="q-field" style={{ gap: 12 }}>
-                <span>{T("settings.site.basic.responder")}</span>
-                <div className="q-nopts" role="radiogroup" aria-label={T("settings.site.basic.responder")} style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))", maxWidth: 480 }}>
-                  {([["site", T("settings.site.basic.responderSite"), { name: siteName, icon: auto, letter: [...siteName][0]?.toUpperCase() ?? "?", site: true }],
-                    ["workspace", T("settings.site.basic.responderWorkspace"), { name: wsName, icon: wsLogo, letter: wsLetter, site: false }]] as const).map(([v, l, src]) => (
-                    <label key={v} className="q-nopt"><span className="nt"><input type="radio" name="responder" value={v} defaultChecked={w.agent_source === v} />{l}</span>
-                      <span className="q-npv" aria-hidden="true"><Mark icon={src.icon} letter={src.letter} site={src.site} /><span className="who"><span className="nm">{src.name}</span><span className="bb">{T("settings.general.previewGreeting")}</span></span></span></label>
-                  ))}
-                </div>
-              </div>
-              <div className="q-field" style={{ gap: 12 }}>
-                <span>{T("settings.site.basic.agentName")}</span>
-                <div className="q-nopts" role="radiogroup" aria-label={T("settings.site.basic.agentNameAria")}>
-                  {NAMES.map(([v, l, nm]) => (
-                    <label key={v} className="q-nopt"><span className="nt"><input type="radio" name="agent_name" value={v} defaultChecked={w.agent_display === v} />{l}</span>{BOTH.flatMap(([c, src]) => (["logo", "member"] as const).map((av) => <Pv key={c + av} cls={`${c} q-pav-${av}`} nm={nm(src.name)} logoAv={av === "logo"} src={src} />))}</label>
-                  ))}
-                </div>
-              </div>
-              <div className="q-field" style={{ gap: 12 }}>
-                <span>{T("settings.site.basic.agentAvatar")}</span>
-                <div className="q-nopts" role="radiogroup" aria-label={T("settings.site.basic.agentAvatarAria")}>
-                  {([["logo", <><span className="q-by-site">{T("settings.site.basic.avatarSite")}</span><span className="q-by-ws">{T("settings.site.basic.avatarWorkspace")}</span></>], ["member", T("settings.site.basic.avatarMember")]] as const).map(([v, l]) => (
-                    <label key={v} className="q-nopt"><span className="nt"><input type="radio" name="agent_avatar" value={v} defaultChecked={w.agent_avatar === v} />{l}</span>{BOTH.flatMap(([c, src]) => NAMES.map(([n, , nm]) => <Pv key={c + n} cls={`${c} q-pnm-${n}`} nm={nm(src.name)} logoAv={v === "logo"} src={src} />))}</label>
-                  ))}
-                </div>
-              </div>
-          </InheritSection>
-          <InheritSection title={T("settings.general.widgetLanguage")} own={own.has("locale")} locked={dis} setOwn={setOwn.bind(null, "locale")} wsHref={`/console/${ws}/settings`}
-            wsLabel={T("settings.site.inherit.from", { where: T("settings.site.inherit.whereGeneral") })} same={T("settings.site.inherit.same")} ownLabel={T("settings.site.inherit.own")}
-            ariaLabel={T("settings.site.inherit.aria", { name: T("settings.general.widgetLanguage") })}>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <label className="sr-only" htmlFor="wlang">{T("settings.general.widgetLanguage")}</label>
-                <select id="wlang" className="q-input" name="widget_locale" defaultValue={w.widget_locale} style={{ width: 280 }}>
-                  <option value="ko">{T("settings.language.ko")}</option><option value="en">{T("settings.language.en")}</option><option value="auto">{T("settings.general.widgetLanguageAuto")}</option>
-                </select>
-                <span className="q-muted">{T("settings.general.widgetLanguageHint")}</span>
-              </div>
-          </InheritSection>
-          <InheritSection title={T("settings.general.businessHours")} own={own.has("hours")} locked={dis} setOwn={setOwn.bind(null, "hours")} wsHref={`/console/${ws}/settings`}
-            wsLabel={T("settings.site.inherit.from", { where: T("settings.site.inherit.whereGeneral") })} same={T("settings.site.inherit.same")} ownLabel={T("settings.site.inherit.own")}
-            ariaLabel={T("settings.site.inherit.aria", { name: T("settings.general.businessHours") })}>
-              <div className="q-frow"><span className="lbl">{T("settings.general.businessDays")}</span>
-                <div className="q-frow-ctl" role="group" aria-label={T("settings.general.businessDays")} style={{ gap: 6 }}>
-                  {DAYS.map((d, i) => (
-                    <label key={i} className="q-day"><input className="sr-only" type="checkbox" name="days" value={i} defaultChecked={bh.days.includes(i)} />{T(`settings.general.day.${d}`)}</label>
-                  ))}
-                </div>
-              </div>
-              <div className="q-frow"><span className="lbl">{T("settings.general.hours")}</span>
-                <div className="q-frow-ctl">
-                  <label className="sr-only" htmlFor="start">{T("settings.general.start")}</label>
-                  <input className="q-input q-num" id="start" name="start" type="text" inputMode="numeric" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" placeholder="09:00" maxLength={5} defaultValue={bh.start} style={{ width: 140 }} />
-                  <span className="q-muted">{T("settings.general.from")}</span>
-                  <label className="sr-only" htmlFor="end">{T("settings.general.end")}</label>
-                  <input className="q-input q-num" id="end" name="end" type="text" inputMode="numeric" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" placeholder="18:00" maxLength={5} defaultValue={bh.end} style={{ width: 140 }} />
-                  {T("settings.general.until") && <span className="q-muted">{T("settings.general.until")}</span>}
-                </div>
-              </div>
-              <label className="q-frow"><span className="lbl">{T("settings.general.timezone")}</span>
-                <select className="q-input" name="tz" defaultValue={bh.tz} style={{ width: 240 }}>
-                  {!TZS.some(([v]) => v === bh.tz) && <option value={bh.tz}>{bh.tz}</option>}
-                  {TZS.map(([v, l]) => <option key={v} value={v}>{T(`settings.general.tz.${l}`)}</option>)}
-                </select>
-              </label>
-          </InheritSection>
-          <InheritSection title={T("settings.site.basic.privacyTitle")} own={own.has("privacy")} locked={dis} setOwn={setOwn.bind(null, "privacy")} wsHref={`/console/${ws}/settings`}
-            wsLabel={T("settings.site.inherit.from", { where: T("settings.site.inherit.whereGeneral") })} same={T("settings.site.inherit.same")} ownLabel={T("settings.site.inherit.own")}
-            ariaLabel={T("settings.site.inherit.aria", { name: T("settings.site.basic.privacyTitle") })}>
-              <label className="q-frow top"><span className="lbl">{T("settings.site.basic.privacyUrl")}</span>
-                <span className="q-field">
-                  <input className="q-input" type="url" name="privacy_url" defaultValue={w.privacy_url ?? ""} placeholder="https://" maxLength={2048} style={{ maxWidth: 480 }} />
-                  <span className="q-muted">{T("settings.site.basic.privacyHint")}</span>
-                </span>
-              </label>
-          </InheritSection>
           {manage && <div className="q-actions q-foot"><button className="q-btn">{T("common.save")}</button></div>}
         </fieldset>
       </form>

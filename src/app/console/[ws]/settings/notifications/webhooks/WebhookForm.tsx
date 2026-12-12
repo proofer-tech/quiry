@@ -104,7 +104,7 @@ const payload = (s: WebhookState) => ({
 
 export default function WebhookForm({ ws, site, siteId, id, initial, deliveries: d0, locale: L, formOn = true, sendOn = false }: { formOn?: boolean; sendOn?: boolean; locale: Locale; ws: string; site: string | null; siteId: string | null; id: string | null; initial: WebhookState; deliveries: DeliveryItem[] }) {
   const router = useRouter();
-  const back = site ? `/console/${ws}/settings/sites/${site}/notifications` : `/console/${ws}/settings/notifications`;
+  const back = site ? `/console/${ws}/settings/s/${site}/notifications` : `/console/${ws}/settings/notifications`;
   const [s, setS] = useState(initial);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);

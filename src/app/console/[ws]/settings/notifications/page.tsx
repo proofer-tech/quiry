@@ -7,7 +7,7 @@ import { t, type Locale } from "@/lib/i18n";
 import AdapterSwitch from "@/components/console/AdapterSwitch";
 import PartnerDialog from "@/components/console/PartnerDialog";
 import { removeWsWebhook, saveWsNotify } from "./actions";
-import { MailForm, TimingForm } from "../sites/[site]/notifications/NotifyForms";
+import { MailForm, TimingForm } from "../s/[site]/notifications/NotifyForms";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +47,7 @@ export default async function WsNotifications({ params, searchParams }: { params
           <table className="q-table" style={{ minWidth: 760 }}>
             <thead><tr><th>{t(L, "common.name")}</th><th>{t(L, "settings.notifications.colWhen")}</th><th>{t(L, "settings.notifications.colRecipients")}</th><th>{t(L, "settings.notifications.colMethod")}</th><th>{t(L, "settings.notifications.colEnabled")}</th><th><span className="sr-only">{t(L, "settings.notifications.colActions")}</span></th></tr></thead>
             <tbody>
-              {adapters.map((a) => (
+              {adapters.filter((a) => a.kind !== "webhook").map((a) => (
                 <tr key={a.id}>
                   <td><b>{adapterName(L, a.name)}</b></td>
                   <td>{t(L, WHEN[a.audience])}</td>
@@ -63,7 +63,7 @@ export default async function WsNotifications({ params, searchParams }: { params
             </tbody>
           </table>
         </div>
-        {canAdapters && <div className="q-actions"><Link className="q-btn outline" href={`/console/${ws}/settings/notifications/webhooks/new`}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{t(L, "settings.notifications.addWebhookAll")}</Link></div>}
+        <p className="q-muted">{t(L, "settings.notifications.webhookMoved")} <Link className="q-link" href={`/console/${ws}/settings/webhooks`}>{t(L, "settings.nav.webhooks")}</Link></p>
       </section>
       <MailForm key="m" ws={ws} siteId="" fromName={w.mail_from_name ?? ""} replyTo={w.mail_reply_to ?? ""} manage={canRules} locale={L} action={save} />
       {lock === "webhook" && <PartnerDialog locale={L} kind="webhook" closeHref={`/console/${ws}/settings/notifications`} />}

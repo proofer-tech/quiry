@@ -160,13 +160,13 @@ const Arrow = () => <Icon name="chevronRight" />;
 
 // 고른 사이트에 문의가 한 번도 없을 때 오른쪽 칸(시안 ConsoleInboxQuiet): 이 사이트의 점검 단계. 첫 문의가 들어오면 오늘 현황으로 바뀐다
 function SiteQuiet({ ctx, sq }: { ctx: Ctx; sq: Quiet }) {
-  const L = ctx.locale, base = `/console/${ctx.workspace.slug}/settings/sites/${sq.key}`;
+  const L = ctx.locale, base = `/console/${ctx.workspace.slug}/settings/sites/${sq.key}`, sbase = `/console/${ctx.workspace.slug}/settings/s/${sq.key}`;
   const seen = sq.widgetSeenAt ? new Intl.DateTimeFormat(L === "en" ? "en-US" : "ko-KR", { timeZone: workspaceTz(ctx), month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(sq.widgetSeenAt)) : null;
   const steps = [
     { done: !!seen, title: E(L, "stepWidget"), sub: seen ? E(L, "quietSeen", { at: seen }) : E(L, "stepWidgetSub"), act: <Link className="q-btn outline" href={`${base}/install`}>{E(L, "stepWidgetBtn")}</Link> },
     { done: false, title: E(L, "stepTest"), sub: E(L, "quietTestSub"), act: <a className="q-btn outline" href={`${baseUrl()}/w/${ctx.workspace.slug}/${sq.key}`} target="_blank" rel="noreferrer">{E(L, "stepTestBtn")}</a> },
-    { done: !sq.introInherited, title: E(L, "quietIntro"), sub: E(L, sq.introInherited ? "quietIntroInherited" : "quietIntroOwn"), act: <Link className="q-btn outline" href={`${base}/conversation`}>{E(L, "quietIntroBtn")}</Link> },
-    { done: !sq.themeInherited, title: E(L, "quietTheme"), sub: E(L, sq.themeInherited ? "quietThemeSub" : "quietThemeOwn"), act: <Link className="q-btn outline" href={`${base}/design`}>{E(L, "quietThemeBtn")}</Link> },
+    { done: !sq.introInherited, title: E(L, "quietIntro"), sub: E(L, sq.introInherited ? "quietIntroInherited" : "quietIntroOwn"), act: <Link className="q-btn outline" href={`${sbase}/conversation`}>{E(L, "quietIntroBtn")}</Link> },
+    { done: !sq.themeInherited, title: E(L, "quietTheme"), sub: E(L, sq.themeInherited ? "quietThemeSub" : "quietThemeOwn"), act: <Link className="q-btn outline" href={`${sbase}/design`}>{E(L, "quietThemeBtn")}</Link> },
   ];
   const help = [
     { icon: "copy", title: E(L, "quietCode"), sub: E(L, "stepWidgetSub"), href: `${base}/install` },

@@ -7,7 +7,7 @@ import { purgeWidgetConfig } from "@/lib/widget";
 import { t } from "@/lib/i18n";
 import { hideBrandDenied, isPartnerPlan } from "@/lib/brand";
 import { mergeTheme } from "@/lib/theme";
-import ThemeEditor from "../sites/[site]/design/ThemeEditor";
+import ThemeEditor from "../s/[site]/design/ThemeEditor";
 
 export const dynamic = "force-dynamic";
 
