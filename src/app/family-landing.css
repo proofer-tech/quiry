@@ -226,3 +226,7 @@
 .flp .fl-card,.flp .fl-card .go svg{transition:none}
 }
 
+
+/* 움직임: 숨김은 FamilyMotion 이 m-on 을 붙일 때만 걸린다 */
+.flp.m-on [data-rv]:not(.in),.flb.m-on [data-rv]:not(.in){opacity:0;transform:translateY(28px)}
+.flp [data-rv],.flb [data-rv]{transition:opacity .64s cubic-bezier(.2,.8,.2,1),transform .64s cubic-bezier(.2,.8,.2,1)}

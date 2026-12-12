@@ -38,7 +38,7 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
             <h2 id="install-t">{lines(T("install.title"))}</h2>
             <p>{T("install.body")}</p>
             <div className="code prompt">
-              <button type="button" className="copy">{T("install.copy")}</button>
+              <button type="button" className="copy" data-done={T("install.copied")}>{T("install.copy")}</button>
               <span className="ln"><span className="k">{T("install.p.k")}</span>{T("install.p.a")}<span className="s">{T("install.p.s1")}</span>{T("install.p.b")}<span className="s">{T("install.p.s2")}</span>{" "}{T("install.p.c")}</span>
             </div>
             <p className="fl-mcp"><b>{T("install.mcp")}</b>{T("install.mcpBody")}</p>

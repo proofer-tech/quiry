@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { t, type Locale } from "@/lib/i18n";
 import "./family-landing.css";
+import FamilyMotion from "./FamilyMotion";
 
 // quiry.me 패밀리 랜딩 위쪽 절반: 머리, 히어로, 고객 상세, 앱 카드, 큰 글자 띠.
 // 시안 design/snapshot/boards/FamilyLanding.dc.html 을 그대로 옮긴다. 움직임과 아래 구역(설치, 요금, 자주 묻는 질문)은 다른 티켓 몫이다.
@@ -51,6 +52,7 @@ export default function FamilyLanding({ L = "ko" }: { L?: Locale }) {
   ];
   return (
     <div className="flp" lang={L} style={{ position: "relative" }}>
+      <FamilyMotion />
       <header className="hd">
         <div className="wrap">
           <a href="#" aria-label={T("nav.home")}><img className="wm" src="/brand/quiry-wordmark.svg" alt="quiry" /></a>
