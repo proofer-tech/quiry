@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { esc, bubble, facts, mailLayout, sendMail, timeKo, type MailCtx } from "../../mail";
+import { deliver } from "../../send-deliver";
 import { DEFAULT_LOCALE, isLocale, t, tn, type Locale } from "../../i18n";
 import { mailFrom } from "../../site-view";
 import type { Adapter } from "../types";
@@ -82,6 +83,8 @@ export const emailAdapter: Adapter = {
       text = `${title}\n\n${p.lines.slice(-3).join("\n\n")}\n\n${m ? `${t(L, "mail.member.fact.site")}: ${m.site}\n${t(L, "mail.member.fact.startPage")}: ${m.startPath}\n${t(L, "mail.member.fact.contact")}: ${m.contactEmail ?? "-"}${m.contactEmail ? ` · ${vf}` : ""}\n${t(L, "mail.member.fact.assignee")}: ${m.assignee ?? t(L, "mail.common.none")}\n\n` : ""}${t(L, "mail.member.replyButton")}: ${p.url}${settings ? `\n${t(L, "mail.member.settingsLink")}: ${settings}` : ""}`;
     }
     try {
+      // 고객 답변 알림은 센드 발송 계층으로. 멤버 알림은 quiry 자체 메일이다
+      if (n.audience === "contact") return await deliver({ channel: "mail", ws: n.workspace_id, to, subject, html, text, from, replyTo, locale: L, notificationId: n.id });
       await sendMail({ to, subject, html, text, from, replyTo, locale: L, workspaceId: n.workspace_id });
       return { status: "sent" };
     } catch (e) {

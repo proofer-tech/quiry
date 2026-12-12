@@ -18,6 +18,7 @@ create table api_tokens (id uuid primary key default gen_random_uuid(), permissi
 create table oauth_tokens (id uuid primary key default gen_random_uuid(), permission_keys text[]);
 \i supabase/migrations/20261207010000_send.sql
 \i supabase/migrations/20261207010000_send.sql
+\i supabase/migrations/20261213000000_send_deliveries.sql
 
 do $$
 declare w uuid; a jsonb := '{"type":"system"}'; s uuid; r jsonb; c1 uuid; c2 uuid; n int; ens jsonb;
@@ -67,5 +68,17 @@ begin
   perform cmd_send_reply('AAAAAAAAAAAAAAAA', '하나 더요');
   assert (select count(*) from conversations) = 1 and (select count(*) from messages) = 2, 'A17';
   assert (select replied_at from send_recipients where id = 'AAAAAAAAAAAAAAAA') is not null, 'A18';
+  declare d uuid;
+  begin
+    d := cmd_send_delivery_open(w, 'mail', 'z@x.co', '답변', 'notify', null);
+    update workspaces set settings = '{"services":{"send":false}}' where id = w;
+    assert not send_is_on(w), 'send off';
+    perform cmd_send_delivery_mark(d, 'sent', 'pz');
+    perform cmd_send_track('pz', 'opened', now()); perform cmd_send_track('pz', 'clicked', now(), 'https://x'); perform cmd_send_track('pz', 'bounced', now());
+    assert (select open_count = 1 and click_count = 1 and bounced_at is not null and status = 'sent' from send_deliveries where id = d), 'D1';
+    d := cmd_send_delivery_open(w, 'sms', '01012345678', '', 'notify', null);
+    perform cmd_send_delivery_mark(d, 'skipped', null, 'sms_not_configured');
+    assert (select count(*) from send_deliveries where workspace_id = w) = 2, 'D2';
+  end;
   raise notice 'send ok';
 end $$;
