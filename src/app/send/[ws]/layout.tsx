@@ -46,6 +46,8 @@ export default async function SendConsoleLayout({ children, params }: { children
         {servicesOn(ctx.workspace.settings).link && <a className="q-rail-item sd-to-link" href={`${linkBaseUrl()}/${slug}/links`} title={t(L, "link.rail.tip")} aria-label={t(L, "link.rail.go")}><Icon name="chain" /></a>}
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
         <a className="q-rail-item q-rail-doc" href={`${quiry}${L === "en" ? "/en/docs" : "/docs"}`} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>
+        {/* 휴대폰 아래 탭 전용: 앱(quiry 패밀리) */}
+        <a className="q-rail-item q-rail-m" href={`${quiry}/family`} aria-label={t(L, "app.nav.family")}><Icon name="grid" /><span className="q-rail-label" aria-hidden="true">{t(L, "app.nav.family")}</span></a>
         <a className="sd-me" href={`${quiry}/console/${slug}/settings/profile`} title={t(L, "console.shell.profile")} aria-label={t(L, "console.shell.accountButton", { name: me })}><Avatar who={ctx.account} label={me} /></a>
       </nav>
       <div className="qc-main">{children}</div>
