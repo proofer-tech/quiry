@@ -142,17 +142,21 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 .plogo-ic{width:16px;height:16px}
 .av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
 @media (max-width:767px){.rdoc{display:none!important}}
+.evg{display:flex;flex-direction:column;gap:6px}
+.evr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 20px}
+.evl{display:inline-flex;align-items:center;gap:6px;width:56px;font-size:13.5px;color:var(--sub)}
+.evd{width:8px;height:8px;border-radius:2px;flex:none}
 </style>
 </helmet>
 <div class="qc" style="min-height: 2400px;">
   <dc-import name="CmpConsoleRail" current="settings" hint-size="64px,100%"></dc-import>
   <div class="main">
     <div class="shell" style="min-height: 2384px;">
-      <dc-import name="CmpSettingsSide" current="site" hint-size="216px,100%"></dc-import>
+      <dc-import name="CmpSettingsSide" app="inquiry" current="webhooks" hint-size="216px,100%"></dc-import>
       <main class="content">
         <div class="wrap">
           <header class="head" style="flex-direction: column; align-items: flex-start; gap: 6px;">
-            <a class="link" href="SettingsNotifications.dc.html" style="display: inline-flex; align-items: center; gap: 4px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>알림</a>
+            <a class="link" href="SettingsWebhooks.dc.html" style="display: inline-flex; align-items: center; gap: 4px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>웹훅</a>
             <h1>웹훅 추가</h1>
           </header>
 
@@ -168,9 +172,15 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
               </span>
             </div>
             <label class="frow"><span class="lbl">이름</span><input class="input" value="사내 CRM 연동" style="max-width: 360px;"></label>
-            <div class="frow"><span class="lbl">보낼 때</span>
-              <span class="ctl" role="group" aria-label="보낼 때"><label class="check"><input type="checkbox" checked=""> 새 문의</label><label class="check"><input type="checkbox" checked=""> 고객 메시지</label><label class="check"><input type="checkbox"> 설문 변경</label></span>
+            <div class="frow top"><span class="lbl">보낼 때</span>
+              <div class="evg" role="group" aria-label="보낼 때">
+                <div class="evr"><span class="evl"><span class="evd" style="background: #344FE0;" aria-hidden="true"></span>문의</span><label class="check"><input type="checkbox" checked=""> 새 문의</label><label class="check"><input type="checkbox" checked=""> 고객 메시지</label></div>
+                <div class="evr"><span class="evl"><span class="evd" style="background: #6D28D9;" aria-hidden="true"></span>고객</span><label class="check"><input type="checkbox"> 고객 추가</label><label class="check"><input type="checkbox"> 고객 정보 변경</label><label class="check"><input type="checkbox"> 고객 삭제</label></div>
+                <div class="evr"><span class="evl"><span class="evd" style="background: #0E7581;" aria-hidden="true"></span>폼</span><label class="check"><input type="checkbox"> 새 응답</label><label class="check"><input type="checkbox"> 설문 변경</label></div>
+                <span class="muted" style="font-size: 13px;">켜 둔 앱의 일만 고를 수 있어요.</span>
+              </div>
             </div>
+            <label class="frow"><span class="lbl">사이트</span><select class="input" style="width: 240px;"><option>모든 사이트</option><option>프루퍼</option><option>pofol</option><option>에이치알어벤져스</option></select></label>
             <div class="frow"><span class="lbl">고객 정보</span>
               <label class="check"><input type="checkbox"> 고객 이름과 연락처를 보내기</label>
             </div>
