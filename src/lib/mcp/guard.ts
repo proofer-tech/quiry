@@ -128,3 +128,9 @@ export function guardLocked(server: Srv) {
 }
 
 export { Forbidden };
+
+// 고객 서비스(lead) 도구 묶음: 기존 도구 이름은 그대로 두고 같은 도구를 lead_ 접두 이름으로도 등록한다(기존 연결 유지).
+export function leadAlias(server: Srv): Srv {
+  const reg = server.registerTool.bind(server) as (...a: unknown[]) => unknown;
+  return { registerTool: (name: string, ...rest: unknown[]) => { reg(name, ...rest); return reg(`lead_${name}`, ...rest); } } as unknown as Srv;
+}

@@ -14,7 +14,7 @@ import { registerSites } from "@/lib/mcp/sites";
 import { registerAccount } from "@/lib/mcp/account";
 import { registerLinks } from "@/lib/mcp/links";
 import { registerSend } from "@/lib/mcp/send";
-import { guardLocked } from "@/lib/mcp/guard";
+import { guardLocked, leadAlias } from "@/lib/mcp/guard";
 
 export const dynamic = "force-dynamic";
 
@@ -33,8 +33,9 @@ const handler = createMcpHandler(
   (server) => {
     guardLocked(server);
     registerConversations(server);
-    registerContacts(server);
-    registerContactAdmin(server);
+    // 고객 서비스(lead) 도구: 기존 이름 그대로, 새 묶음 이름(lead_*)으로도 등록한다
+    registerContacts(leadAlias(server));
+    registerContactAdmin(leadAlias(server));
     registerEvents(server);
     registerAccount(server);
     registerLinks(server);
