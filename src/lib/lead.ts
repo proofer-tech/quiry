@@ -150,3 +150,32 @@ export const setName = async (contactId: string, name: string, onlyIfEmpty = fal
   const q = db().from("contacts").update({ name }).eq("id", contactId);
   must(await (onlyIfEmpty ? q.is("name", null) : q));
 };
+
+// ---- 고객 삭제 ----
+// 합쳐진 옛 고객까지 지운다. 먼저 contact.deleted 이벤트를 발행하고 소비자(문의 쪽 정리)를 바로 돌린 뒤 고객 행을 지운다.
+// 이 함수는 문의 테이블을 직접 지우지 않는다. 지운 개수를 돌려준다.
+export async function deleteContact(wsId: string, contactId: string): Promise<Record<string, number>> {
+  const merged = must(await db().from("contacts").select("id").eq("workspace_id", wsId).eq("merged_into", contactId)) as { id: string }[];
+  const cids = [contactId, ...merged.map((m) => m.id)];
+  const counts: Record<string, number> = {};
+  const payload = { contact_ids: cids, visibility: "internal" };
+  await rpc("emit_event", { p_ws: wsId, p_type: "contact.deleted", p_agg_type: "contact", p_agg_id: contactId, p_actor: { type: "system" }, p_payload: payload });
+  await import("@/lib/handlers/register");
+  const { dispatchEvent } = await import("@/lib/handlers");
+  await dispatchEvent({ id: 0, workspace_id: wsId, type: "contact.deleted", aggregate_type: "contact", aggregate_id: contactId, actor: { type: "system" }, payload, counts } as never);
+  const del = async (table: string, col: string, ids: string[], extra?: (q: any) => any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    let n = 0;
+    for (let i = 0; i < ids.length; i += 100) {
+      let q = db().from(table).delete({ count: "exact" }).in(col, ids.slice(i, i + 100));
+      if (extra) q = extra(q);
+      const r = await q;
+      if (r.error) throw new Error(`${table}: ${r.error.message}`);
+      n += r.count ?? 0;
+    }
+    if (n) counts[table] = (counts[table] ?? 0) + n;
+  };
+  await del("events", "aggregate_id", cids, (q) => q.neq("type", "contact.deleted")); // 삭제 이벤트는 남긴다(고객 id 만 담았다)
+  await del("contact_identities", "contact_id", cids);
+  await del("contacts", "id", cids);
+  return counts;
+}

@@ -15,3 +15,8 @@ export function registerEvent(h: EventHandler) {
 export function registerJob(h: JobHandler) {
   jobHandlers.push(h);
 }
+
+// 큐를 거치지 않고 지금 처리해야 하는 이벤트를 소비자에게 바로 넘긴다(고객 삭제처럼 뒤따르는 삭제의 순서가 중요할 때)
+export async function dispatchEvent(e: EventRow) {
+  for (const h of eventHandlers) if (h.on === "*" || h.on.includes(e.type)) await h.handle(e);
+}

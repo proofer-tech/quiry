@@ -1759,7 +1759,7 @@ export const ko: Record<string, string> = {
   // design/snapshot/boards/SettingsTokens.dc.html:181
   "settings.permissions.audit_read.label": "활동 기록 보기",
   // src/lib/permission-hints.ts:15 | Tooltip on the permission checkbox (tokens and permission groups screens)
-  "settings.permissions.contact_delete.hint": "고객과 그 고객의 문의를 지울 수 있어요. 되돌릴 수 없어요",
+  "settings.permissions.contact_delete.hint": "고객을 지울 수 있어요. 되돌릴 수 없어요",
   // design/snapshot/boards/SettingsTokens.dc.html:176
   "settings.permissions.contact_delete.label": "고객 삭제",
   // src/lib/permission-hints.ts:12 | Tooltip on the permission checkbox (tokens and permission groups screens)
@@ -2753,7 +2753,7 @@ export const ko: Record<string, string> = {
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
   "mcp.deleteContact.title": "고객 삭제",
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
-  "mcp.deleteContact.description": "고객과 그 고객의 연락처, 기기, 대화, 메시지, 알림 기록을 지운다. 되돌릴 수 없어서 confirm 을 true 로 넘겨야 실행되고, 없으면 영향 범위만 알려 준다.",
+  "mcp.deleteContact.description": "고객과 그 고객의 연락처를 지운다. 되돌릴 수 없어서 confirm 을 true 로 넘겨야 실행되고, 없으면 영향 범위만 알려 준다.",
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
   "mcp.deleteContact.preview": "삭제하면 아래 기록이 모두 지워지고 되돌릴 수 없습니다. 진행하려면 confirm 을 true 로 다시 호출하세요",
   // src/lib/mcp/contact-admin.ts | MCP client. Tool text.
@@ -5308,7 +5308,7 @@ export const en: Record<string, string> = {
   "settings.permissions.api_token_manage.label": "Manage API tokens",
   "settings.permissions.audit_read.hint": "Can view the activity log of who changed what and when",
   "settings.permissions.audit_read.label": "View activity log",
-  "settings.permissions.contact_delete.hint": "Can delete customers and their conversations. This can't be undone",
+  "settings.permissions.contact_delete.hint": "Can delete customers. This can't be undone",
   "settings.permissions.contact_delete.label": "Delete customers",
   "settings.permissions.contact_edit.hint": "Can edit customer names and notes",
   "settings.permissions.contact_edit.label": "Edit customer details",
@@ -5825,7 +5825,7 @@ export const en: Record<string, string> = {
   "mcp.mergeContacts.same": "The two customers are the same",
   "mcp.mergeContacts.preview": "Merging moves the from customer's conversations and contact details into the into customer and cannot be undone. Call again with confirm set to true to proceed",
   "mcp.deleteContact.title": "Delete customer",
-  "mcp.deleteContact.description": "Deletes a customer along with their contact details, devices, conversations, messages, and notification records. This cannot be undone, so it runs only with confirm set to true; without it you get a preview of what would be deleted.",
+  "mcp.deleteContact.description": "Deletes a customer along with their contact details. This cannot be undone, so it runs only with confirm set to true; without it you get a preview of what would be deleted.",
   "mcp.deleteContact.preview": "Deleting removes all of the records below and cannot be undone. Call again with confirm set to true to proceed",
   "mcp.listSavedSearches.title": "List saved searches",
   "mcp.listSavedSearches.description": "Your saved customer searches (most recent first, up to 20). You only see your own.",

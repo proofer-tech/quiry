@@ -58,6 +58,7 @@ console.log("1 고객 삭제 전후", diff(s0, s1), "지운 개수", r1);
 check("고객 삭제: c1 과 합쳐진 옛 고객이 사라짐", (await count("contacts", (q) => q.eq("workspace_id", A.ws.id))) === 1);
 const c2conv = (must(await db().from("conversations").select("id").eq("contact_id", A.c2.id)) as any[])[0].id;
 check("고객 삭제: 다른 고객 c2 는 남음", (await count("contacts", (q) => q.eq("id", A.c2.id))) === 1 && (await count("messages", (q) => q.eq("conversation_id", c2conv))) === 2);
+check("고객 삭제: contact.deleted 이벤트가 남고 c1 의 문의는 사라짐", (await count("events", (q) => q.eq("workspace_id", A.ws.id).eq("type", "contact.deleted"))) === 1 && (await count("conversations", (q) => q.eq("contact_id", A.c1.id))) === 0);
 
 // 3. 내보내기
 const ex = await exportContacts(A.ws.id); const csv = contactsCsv(ex);

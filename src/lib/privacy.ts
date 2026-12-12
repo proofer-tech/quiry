@@ -8,6 +8,7 @@ import { zipPathOf, zipWriter } from "./zip";
 import { t, type Locale } from "./i18n";
 import { colLabel, IMPORT_COLS, toCsv } from "./import-csv";
 import { purgeStalePlans } from "./import";
+import * as lead from "./lead";
 import { fieldValuesOf, listFieldDefs, tagsOf, type FieldDef } from "./lead";
 
 // 개인정보 권리 기능의 서버 로직: 고객 삭제, 워크스페이스 삭제, 계정 탈퇴, 내보내기, 자동 파기.
@@ -15,14 +16,14 @@ import { fieldValuesOf, listFieldDefs, tagsOf, type FieldDef } from "./lead";
 const DAY = 86_400_000;
 const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
 export type Counts = Record<string, number>;
-const add = (c: Counts, k: string, n: number) => { if (n) c[k] = (c[k] ?? 0) + n; };
+export const add = (c: Counts, k: string, n: number) => { if (n) c[k] = (c[k] ?? 0) + n; };
 
 export async function logDeletion(kind: "workspace" | "account" | "contact" | "purge", workspaceId: string | null, actor: string | null, counts: Counts) {
   must(await db().from("deletion_log").insert({ kind, workspace_id: workspaceId, actor_account_id: actor, counts }).select("id"));
 }
 
 // 100개씩 끊어 .in() 으로 지우고 지운 개수를 센다(주소 길이 한도)
-async function delIn(table: string, col: string, ids: string[]): Promise<number> {
+export async function delIn(table: string, col: string, ids: string[]): Promise<number> {
   let n = 0;
   for (let i = 0; i < ids.length; i += 100) {
     const r = await db().from(table).delete({ count: "exact" }).in(col, ids.slice(i, i + 100));
@@ -31,7 +32,7 @@ async function delIn(table: string, col: string, ids: string[]): Promise<number>
   }
   return n;
 }
-async function idsIn(table: string, col: string, ids: string[], pick = "id"): Promise<Record<string, string>[]> {
+export async function idsIn(table: string, col: string, ids: string[], pick = "id"): Promise<Record<string, string>[]> {
   const out: Record<string, string>[] = [];
   for (let i = 0; i < ids.length; i += 100) {
     const r = must(await db().from(table).select(pick).in(col, ids.slice(i, i + 100)).limit(10000)) as unknown as Record<string, string>[];
@@ -40,29 +41,8 @@ async function idsIn(table: string, col: string, ids: string[], pick = "id"): Pr
   return out;
 }
 
-// 고객(합쳐진 옛 고객 포함)의 연락처, 기기, 대화, 메시지, 알림 기록을 지운다
-export async function deleteContactData(wsId: string, contactId: string): Promise<Counts> {
-  const c: Counts = {};
-  const merged = must(await db().from("contacts").select("id").eq("workspace_id", wsId).eq("merged_into", contactId)) as { id: string }[];
-  const cids = [contactId, ...merged.map((m) => m.id)];
-  const convs = (await idsIn("conversations", "contact_id", cids)).map((r) => r.id);
-  const notifs = (await idsIn("notifications", "conversation_id", convs)).map((r) => r.id);
-  const devs = (await idsIn("devices", "contact_id", cids)).map((r) => r.id);
-  const msgs = await idsIn("messages", "conversation_id", convs, "id,event_id");
-  const events = [...new Set([...msgs.map((m) => m.event_id).filter(Boolean)])];
-  // 첨부 파일: 대화마다 <ws>/<대화> 접두어 아래를 지운다. DB 행보다 먼저 지워 실패하면 행이 남아 다시 시도할 수 있다
-  for (const cv of convs) add(c, "attachment_files", await removeAttachmentFolder(`${wsId}/${cv}`));
-  add(c, "deliveries", await delIn("deliveries", "notification_id", notifs));
-  add(c, "notifications", await delIn("notifications", "id", notifs));
-  add(c, "verification_codes", await delIn("verification_codes", "device_id", devs));
-  add(c, "messages", await delIn("messages", "conversation_id", convs));
-  add(c, "events", await delIn("events", "id", events) + await delIn("events", "aggregate_id", [...cids, ...convs]));
-  add(c, "conversations", await delIn("conversations", "id", convs));
-  add(c, "contact_identities", await delIn("contact_identities", "contact_id", cids));
-  add(c, "devices", await delIn("devices", "id", devs));
-  add(c, "contacts", await delIn("contacts", "id", cids));
-  return c;
-}
+// 고객 삭제. 고객 데이터는 lead 가 지우고 삭제 이벤트(contact.deleted)로 알린다. 문의 쪽 정리는 handlers/conversation-purge.ts 가 받아 한다.
+export const deleteContactData = (wsId: string, contactId: string): Promise<Counts> => lead.deleteContact(wsId, contactId);
 
 async function countOf(table: string, wsId: string) {
   const r = await db().from(table).select("id", { count: "exact", head: true }).eq("workspace_id", wsId);
@@ -81,7 +61,7 @@ async function removeFolder(bucket: string, folder: string): Promise<number> {
   }
 }
 
-const removeAttachmentFolder = (folder: string) => removeTree({
+export const removeAttachmentFolder = (folder: string) => removeTree({
   list: async (f) => { const r = await db().storage.from("attachments").list(f, { limit: 1000 }); if (r.error) throw new Error(`storage attachments: ${r.error.message}`); return r.data ?? []; },
   remove: async (paths) => { const r = await db().storage.from("attachments").remove(paths); if (r.error) throw new Error(`storage attachments: ${r.error.message}`); },
 }, folder);
