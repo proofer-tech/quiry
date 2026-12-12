@@ -10,6 +10,10 @@ export const shortUrl = (hash: string) => `${linkBaseUrl()}/${hash}`;
 export const sendBaseUrl = () => process.env.SEND_BASE_URL ?? baseUrl().replace("://", "://send.");
 // quiry 고객 주소(lead.quiry.me): LEAD_BASE_URL 이 있으면 그것, 없으면 서비스 주소 앞에 lead. 를 붙인다.
 export const leadBaseUrl = () => process.env.LEAD_BASE_URL ?? baseUrl().replace("://", "://lead.");
+// quiry 챗 주소(chat.quiry.me): CHAT_BASE_URL 이 있으면 그것, 없으면 서비스 주소 앞에 chat. 을 붙인다.
+export const chatBaseUrl = () => process.env.CHAT_BASE_URL ?? baseUrl().replace("://", "://chat.");
+// 챗 호스트 판정(문의 앱: 콘솔, 위젯, 문의 페이지, 랜딩, 매뉴얼이 quiry.me 와 같은 경로로 열린다. 다시 쓰기 없음)
+export const CHAT_HOST = /^chat\.(quiry\.me|localhost)(:\d+)?$/i;
 // 고객 호스트 판정(next.config 의 lead 다시 쓰기와 같은 호스트)
 export const LEAD_HOST = /^lead\.(quiry\.me|localhost)(:\d+)?$/i;
 // 센드 호스트 판정(next.config 의 send 다시 쓰기와 같은 호스트)
@@ -21,7 +25,7 @@ export const FORM_HOST = /^form\.(quiry\.me|localhost)(:\d+)?$/i;
 // link 호스트 요청의 출처 주소: 환경변수가 아니라 요청 호스트에서 만든다(운영 link.quiry.me 로 고정된다)
 export const linkOrigin = (host: string) => `${/^link\.localhost/i.test(host) ? "http" : "https"}://${host.toLowerCase()}`;
 // 로그인 콜백이 돌아갈 수 있는 호스트: quiry.me, form., link., 로컬, 그리고 PUBLIC_BASE_URL 의 호스트
-const ALLOWED_HOST = /^(form\.|link\.|send\.|lead\.)?(quiry\.me|localhost)(:\d+)?$/i;
+const ALLOWED_HOST = /^(form\.|link\.|send\.|lead\.|chat\.)?(quiry\.me|localhost)(:\d+)?$/i;
 // 로그인 뒤 돌아갈 출처: 요청 호스트(프록시 뒤면 x-forwarded-host)로 만들고, 허용 밖이면 서비스 주소로 대체한다
 export function callbackOrigin(host: string | null, forwarded?: string | null): string {
   const h = (forwarded?.split(",")[0] || host || "").trim().toLowerCase();
