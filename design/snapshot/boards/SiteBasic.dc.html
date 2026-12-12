@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>콘솔 사이트 기본</title>
+<title>콘솔 문의 설정 기본 (프루퍼에만)</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
 </head>
@@ -150,43 +150,27 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 .site-link{display:inline-flex;align-items:center;gap:3px;width:fit-content;color:var(--sub);font-size:13.5px;text-decoration:none}
 .site-link svg{width:13px;height:13px}
 .site-link:hover{color:var(--p);text-decoration:underline;text-underline-offset:3px}
+.scope-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 4px;border-radius:999px;background:var(--ps);color:var(--ph);font-size:13px;font-weight:400}
+.scope-fav{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;background:#fff;color:var(--sub);font-size:11px;box-shadow:inset 0 0 0 1px var(--line)}
 </style>
 </helmet>
 <div class="qc" style="min-height: 900px;">
   <dc-import name="CmpConsoleRail" current="settings" hint-size="64px,100%"></dc-import>
   <div class="main">
     <div class="shell" style="min-height: 884px;">
-      <dc-import name="CmpSettingsSide" current="site" hint-size="216px,100%"></dc-import>
+      <dc-import name="CmpSettingsSide" app="inquiry" scope="site" current="general" hint-size="216px,100%"></dc-import>
       <main class="content">
         <div class="wrap">
           <header class="head" style="padding-bottom: 20px;">
-            <div style="display: flex; align-items: center; gap: 12px;">
-              <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 17px; line-height: 1;">p</span>
-              <div style="display: flex; flex-direction: column; gap: 2px;"><h1>프루퍼</h1><a class="site-link" href="https://proofer.tech" target="_blank" rel="noopener noreferrer" aria-label="proofer.tech 새 창으로 열기">proofer.tech<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a></div>
+            <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px;">
+              <span class="scope-chip"><span class="scope-fav" aria-hidden="true">p</span>프루퍼에만 적용</span>
+              <h1>기본</h1>
+              <p class="muted">문의 설정의 사이트 고르기에서 프루퍼를 고른 화면이에요. "모든 사이트와 같게"로 둔 묶음은 모든 사이트 값을 그대로 써요.</p>
             </div>
           </header>
-          <div class="tabs" role="tablist" aria-label="사이트 설정" style="margin-bottom: 28px;">
-            <a class="tab" role="tab" href="SiteBasic.dc.html" aria-selected="true">기본</a>
-            <a class="tab" role="tab" href="SettingsTheme.dc.html" aria-selected="false">디자인</a>
-            <a class="tab" role="tab" href="SiteConversation.dc.html" aria-selected="false">새 대화</a>
-            <a class="tab" role="tab" href="SiteNotifications.dc.html" aria-selected="false">알림</a>
-            <a class="tab" role="tab" href="SettingsWidgets.dc.html" aria-selected="false">설치</a>
-          </div>
-          <form>
+                    <form>
             <section class="sec first">
-              <h2>사이트</h2>
-              <div class="frow"><span class="lbl">파비콘</span>
-                <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
-                  <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none; border-radius: 12px; background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--line); color: var(--sub); font-size: 20px;">p</span>
-                  <label class="btn outline">파일 올리기<input type="file" accept="image/png,image/svg+xml,image/x-icon,image/webp" style="position: absolute; width: 1px; height: 1px; opacity: 0;"></label>
-                  <button type="button" class="btn ghost">빼기</button>
-                  <span style="font-size: 13.5px; color: var(--sub);">png, svg, ico, webp · 정사각형 · 200KB 이하 · 비워 두면 워크스페이스 로고</span>
-                </span>
-              </div>
-              <label class="frow"><span class="lbl">이름</span><input class="input" value="프루퍼" maxlength="40" style="max-width: 400px;"></label>
-            </section>
-            <section class="sec">
-              <div class="sech"><h2>응대 표시</h2><span class="inh" role="radiogroup" aria-label="응대 표시 값"><label><input type="radio" name="inh-resp" value="workspace" checked="">워크스페이스와 같게</label><label><input type="radio" name="inh-resp" value="site">이 사이트만 따로</label></span></div>
+              <div class="sech"><h2>응대 표시</h2><span class="inh" role="radiogroup" aria-label="응대 표시 값"><label><input type="radio" name="inh-resp" value="workspace" checked="">모든 사이트와 같게</label><label><input type="radio" name="inh-resp" value="site">이 사이트만 따로</label></span></div>
               <fieldset class="fbody" disabled="">
                 <div class="field" style="gap: 12px;">
                   <span style="font-weight: 400;">누구로 응대할지</span>
@@ -232,10 +216,10 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
                   </div>
                 </div>
               </fieldset>
-              <a class="link from" href="SettingsGeneral.dc.html">워크스페이스 기본에서 바꾸기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
+              <a class="link from" href="SettingsGeneral.dc.html">모든 사이트 값에서 바꾸기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
             </section>
             <section class="sec">
-              <div class="sech"><h2>위젯 언어</h2><span class="inh" role="radiogroup" aria-label="위젯 언어 값"><label><input type="radio" name="inh-lang" value="workspace" checked="">워크스페이스와 같게</label><label><input type="radio" name="inh-lang" value="site">이 사이트만 따로</label></span></div>
+              <div class="sech"><h2>위젯 언어</h2><span class="inh" role="radiogroup" aria-label="위젯 언어 값"><label><input type="radio" name="inh-lang" value="workspace" checked="">모든 사이트와 같게</label><label><input type="radio" name="inh-lang" value="site">이 사이트만 따로</label></span></div>
               <fieldset class="fbody" disabled="">
                 <div class="field">
                   <label class="sr" for="wlang">위젯 언어</label>
@@ -243,10 +227,10 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
                   <span class="muted">위젯과 고객에게 가는 알림 메일, 문자에 써요. 브라우저 언어를 따르면 한국어가 아닌 방문자에게는 영어로 보여요. 위젯 이름과 인사말은 입력한 그대로 보여요</span>
                 </div>
               </fieldset>
-              <a class="link from" href="SettingsGeneral.dc.html">워크스페이스 기본에서 바꾸기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
+              <a class="link from" href="SettingsGeneral.dc.html">모든 사이트 값에서 바꾸기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
             </section>
             <section class="sec">
-              <div class="sech"><h2>운영 시간</h2><span class="inh" role="radiogroup" aria-label="운영 시간 값"><label><input type="radio" name="inh-hours" value="workspace">워크스페이스와 같게</label><label><input type="radio" name="inh-hours" value="site" checked="">이 사이트만 따로</label></span></div>
+              <div class="sech"><h2>운영 시간</h2><span class="inh" role="radiogroup" aria-label="운영 시간 값"><label><input type="radio" name="inh-hours" value="workspace">모든 사이트와 같게</label><label><input type="radio" name="inh-hours" value="site" checked="">이 사이트만 따로</label></span></div>
               <fieldset class="fbody">
                 <div class="frow"><span class="lbl">운영 요일</span>
                   <div class="ctl" role="group" aria-label="운영 요일" style="gap: 6px;">
@@ -273,7 +257,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
               </fieldset>
             </section>
             <section class="sec">
-              <div class="sech"><h2>개인정보 처리방침</h2><span class="inh" role="radiogroup" aria-label="개인정보 처리방침 값"><label><input type="radio" name="inh-privacy" value="workspace" checked="">워크스페이스와 같게</label><label><input type="radio" name="inh-privacy" value="site">이 사이트만 따로</label></span></div>
+              <div class="sech"><h2>개인정보 처리방침</h2><span class="inh" role="radiogroup" aria-label="개인정보 처리방침 값"><label><input type="radio" name="inh-privacy" value="workspace" checked="">모든 사이트와 같게</label><label><input type="radio" name="inh-privacy" value="site">이 사이트만 따로</label></span></div>
               <fieldset class="fbody" disabled="">
                 <label class="frow top"><span class="lbl">주소</span>
                   <span class="field">
@@ -282,14 +266,11 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
                   </span>
                 </label>
               </fieldset>
-              <a class="link from" href="SettingsGeneral.dc.html">워크스페이스 기본에서 바꾸기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
+              <a class="link from" href="SettingsGeneral.dc.html">모든 사이트 값에서 바꾸기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
             </section>
             <div class="actions bar"><button type="button" class="btn">저장</button></div>
           </form>
-          <section class="sec" style="margin-top: 40px;">
-            <h2>사이트 삭제</h2>
-            <div class="actions"><button type="button" class="btn danger">프루퍼 사이트 삭제</button></div>
-          </section>
+          
         </div>
       </main>
     </div>

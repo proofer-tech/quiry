@@ -51,7 +51,10 @@ button.cr-item{border:0;background:none;padding:0;cursor:pointer;font:inherit}
   .cr-label{position:static;width:auto;height:auto;overflow:visible;clip:auto}
   .cr-dot{top:7px;right:calc(50% - 15px);box-shadow:0 0 0 2px #fff}
   .cr-me .cr-av{width:24px;height:24px}
-  .cr .cr-logo,.cr .cr-sp,.cr .cr-set,.cr .cr-doc,.cr .cr-help,.cr .cr-form,.cr .cr-link,.cr .cr-send{display:none}
+  .cr .cr-logo,.cr .cr-sp,.cr .cr-set,.cr .cr-doc,.cr .cr-help,.cr .cr-form,.cr .cr-link,.cr .cr-send,.cr .cr-lead{display:none}
+  /* 휴대폰 탭 바(2026-12-13): 즐겨찾기와 프루퍼에 문의하기는 숨기고, 왼쪽은 이 앱의 메뉴, 가운데는 앱 버튼, 오른쪽은 내 정보 */
+  .cr .cr-apps{position:absolute;top:0;left:50%;width:72px;margin-left:-36px}
+  .cr .cr-me{flex:none;width:calc(50% - 36px);margin-left:72px}
 }
 </style>
 </helmet>
@@ -59,7 +62,7 @@ button.cr-item{border:0;background:none;padding:0;cursor:pointer;font:inherit}
   <a class="cr-logo" href="ConsoleInbox.dc.html" aria-label="프루퍼, 받은 문의"><span aria-hidden="true">프</span></a>
   <a class="cr-item" href="{{ inboxHref }}" aria-current="{{ inboxCur }}" data-on="{{ inboxOn }}" aria-label="{{ inboxLabel }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><sc-if value="{{ unread }}" hint-placeholder-val="{{ false }}"><span class="cr-dot" aria-hidden="true"></span></sc-if><span class="cr-label" aria-hidden="true">받은 문의</span></a>
   <div class="cr-sp"></div>
-  <!-- 즐겨찾기(2026-12-13): 앱 바꾸기 팝오버와 quiry 패밀리 포털에서 별을 누른 앱이 여기 쌓인다. 고객은 늘 즐겨찾기(뺄 수 없음). 지금 보고 있는 앱은 넣지 않는다. 휴대폰 탭 바에는 고객과 앱만 남는다 -->
+  <!-- 즐겨찾기(2026-12-13): 앱 바꾸기 팝오버와 quiry 패밀리 포털에서 별을 누른 앱이 여기 쌓인다. 고객은 늘 즐겨찾기(뺄 수 없음). 지금 보고 있는 앱은 넣지 않는다. 휴대폰 탭 바에서는 즐겨찾기를 숨기고 앱 버튼을 가운데에 둔다 -->
   <sc-if value="{{ leadFav }}" hint-placeholder-val="{{ true }}">
   <a class="cr-item cr-lead" href="{{ contactsHref }}" aria-current="{{ contactsCur }}" data-on="{{ contactsOn }}" aria-label="quiry 고객으로 가기, 즐겨찾기" title="quiry 고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="cr-label" aria-hidden="true">고객</span></a>
   </sc-if>

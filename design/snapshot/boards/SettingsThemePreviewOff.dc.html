@@ -174,32 +174,28 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 .site-link{display:inline-flex;align-items:center;gap:3px;width:fit-content;color:var(--sub);font-size:13.5px;text-decoration:none}
 .site-link svg{width:13px;height:13px}
 .site-link:hover{color:var(--p);text-decoration:underline;text-underline-offset:3px}
+.scope-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 4px;border-radius:999px;background:var(--ps);color:var(--ph);font-size:13px;font-weight:400}
+.scope-fav{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;background:#fff;color:var(--sub);font-size:11px;box-shadow:inset 0 0 0 1px var(--line)}
 </style>
 </helmet>
 <div class="qc" style="min-height: 1100px;">
   <dc-import name="CmpConsoleRail" current="settings" hint-size="64px,100%"></dc-import>
   <div class="main">
     <div class="shell" style="min-height: 1084px;">
-      <dc-import name="CmpSettingsSide" current="site" hint-size="216px,100%"></dc-import>
+      <dc-import name="CmpSettingsSide" app="inquiry" scope="site" current="theme" hint-size="216px,100%"></dc-import>
       <main class="content">
         <div class="wrap" style="max-width: 600px;">
           <header class="head" style="padding-bottom: 20px;">
-            <div style="display: flex; align-items: center; gap: 12px;">
-              <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 17px; line-height: 1;">p</span>
-              <div style="display: flex; flex-direction: column; gap: 2px;"><h1>프루퍼</h1><a class="site-link" href="https://proofer.tech" target="_blank" rel="noopener noreferrer" aria-label="proofer.tech 새 창으로 열기">proofer.tech<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a></div>
+            <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px;">
+              <span class="scope-chip"><span class="scope-fav" aria-hidden="true">p</span>프루퍼에만 적용</span>
+              <h1>디자인</h1>
+              <p class="muted">문의 설정의 사이트 고르기에서 프루퍼를 고른 화면이에요. "모든 사이트와 같게"로 둔 묶음은 모든 사이트 값을 그대로 써요.</p>
             </div>
             <label class="tg pvtg" title="오른쪽 아래 위젯 미리보기를 켜고 꺼요"><input type="checkbox" role="switch" aria-label="미리보기"><span class="tg-t" aria-hidden="true"></span><span class="tg-l">미리보기</span></label>
           </header>
-          <div class="tabs" role="tablist" aria-label="사이트 설정" style="margin-bottom: 28px;">
-            <a class="tab" role="tab" href="SiteBasic.dc.html" aria-selected="false">기본</a>
-            <a class="tab" role="tab" href="SettingsTheme.dc.html" aria-selected="true">디자인</a>
-            <a class="tab" role="tab" href="SiteConversation.dc.html" aria-selected="false">새 대화</a>
-            <a class="tab" role="tab" href="SiteNotifications.dc.html" aria-selected="false">알림</a>
-            <a class="tab" role="tab" href="SettingsWidgets.dc.html" aria-selected="false">설치</a>
-          </div>
-          <form>
+                    <form>
             <section class="sec">
-              <div class="sech"><h2>색</h2><span class="inh" role="radiogroup" aria-label="색 값"><label><input type="radio" name="inh-color" value="workspace">워크스페이스와 같게</label><label><input type="radio" name="inh-color" value="site" checked="">이 사이트만 따로</label></span></div>
+              <div class="sech"><h2>색</h2><span class="inh" role="radiogroup" aria-label="색 값"><label><input type="radio" name="inh-color" value="workspace">모든 사이트와 같게</label><label><input type="radio" name="inh-color" value="site" checked="">이 사이트만 따로</label></span></div>
               <fieldset class="fbody">
                 <div class="frow"><span class="lbl">주 색</span>
                   <span class="ctl">
@@ -225,7 +221,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
               </fieldset>
             </section>
             <section class="sec">
-              <div class="sech"><h2>위젯</h2><span class="inh" role="radiogroup" aria-label="위젯 값"><label><input type="radio" name="inh-launcher" value="workspace" checked="">워크스페이스와 같게</label><label><input type="radio" name="inh-launcher" value="site">이 사이트만 따로</label></span></div>
+              <div class="sech"><h2>위젯</h2><span class="inh" role="radiogroup" aria-label="위젯 값"><label><input type="radio" name="inh-launcher" value="workspace" checked="">모든 사이트와 같게</label><label><input type="radio" name="inh-launcher" value="site">이 사이트만 따로</label></span></div>
               <fieldset class="fbody" disabled="">
                 <div class="frow"><span class="lbl">위치</span>
                   <div class="tabs" role="tablist" aria-label="위젯 위치" style="width: max-content;">
@@ -244,7 +240,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
                   </span>
                 </div>
               </fieldset>
-              <a class="link from" href="WsTheme.dc.html">워크스페이스 디자인에서 바꾸기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
+              <a class="link from" href="WsTheme.dc.html">모든 사이트 값에서 바꾸기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
             </section>
             <div class="actions bar">
               <button type="button" class="btn">저장</button>
