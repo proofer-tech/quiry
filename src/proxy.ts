@@ -3,6 +3,7 @@ import { waitUntil } from "@vercel/functions";
 import { loadWidget } from "@/lib/widget";
 import { recordClick } from "@/lib/link-click";
 import { LINK_HOST } from "@/lib/base-url";
+import { legacyDecision } from "@/lib/legacy-routes";
 
 const HASH = /^\/([A-Za-z0-9]{6,12})$/;
 // 짧은 주소와 겹치면 안 되는 한 단어 경로(로그인, 정적 파일 등)
@@ -45,6 +46,9 @@ export async function proxy(req: NextRequest) {
   } catch {
     return NextResponse.rewrite(new URL("/_404-bad-encoding", req.url));
   }
+  // 레거시 표: quiry.me 로 들어온 옛 문의 주소를 chat, lead 로 301 하고 줄마다 센다(옮기지 않는 설치 경로는 세기만)
+  const leg = await legacyDecision((req.headers.get("host") ?? "").toLowerCase(), req.method, req.nextUrl.pathname, req.nextUrl.search, (p) => waitUntil(p));
+  if (leg?.to) return NextResponse.redirect(leg.to, 301);
   const hm = req.nextUrl.pathname.match(HASH);
   if (hm && !RESERVED.has(hm[1]) && LINK_HOST.test(req.headers.get("host") ?? "")) return shortLink(req, hm[1]);
   // /en 아래는 html lang 을 en 으로 내기 위해 루트 레이아웃에 알린다
@@ -68,4 +72,4 @@ export async function proxy(req: NextRequest) {
 
 // ponytail: 동적 세그먼트가 있는 접두어만 검사한다. 새 동적 경로가 생기면 여기에 더한다
 // 한 단어 경로(/:hash)는 link.quiry.me 짧은 주소 때문에 넣는다. 다른 호스트에서는 아무것도 하지 않고 지나간다
-export const config = { matcher: ["/c/:path*", "/w/:path*", "/console/:path*", "/en", "/en/:path*", "/:hash([A-Za-z0-9]{6,12})"] };
+export const config = { matcher: ["/c/:path*", "/w/:path*", "/console/:path*", "/en", "/en/:path*", "/channeltalk", "/docs/:path*", "/w.js", "/m.js", "/m/:path*", "/:hash([A-Za-z0-9]{6,12})"] };

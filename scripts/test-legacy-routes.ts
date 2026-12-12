@@ -1,0 +1,37 @@
+// 레거시 표 시험: 마이그레이션 시드를 읽어 경로별 판정(301 주소, 세기만, 지나감)을 확인한다. 깨지면 exit 1.
+// 실행: NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-legacy-routes.ts
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { LEGACY_HOST, legacyDecision, matchLegacy, type LegacyRoute } from "../src/lib/legacy-routes";
+
+const sql = readFileSync("supabase/migrations/20261213040000_legacy_routes.sql", "utf8");
+const rows = [...sql.matchAll(/^\s*\('([^']+)',\s*'([^']+)',\s*(null|'[^']+'),\s*'(redirect|count)',\s*(\d+),/gm)]
+  .map((m) => ({ id: m[1], pattern: m[2], target: m[3] === "null" ? null : m[3].slice(1, -1), mode: m[4] as "redirect" | "count", priority: Number(m[5]) }))
+  .sort((a, b) => a.priority - b.priority) as (LegacyRoute & { priority: number })[];
+assert.equal(rows.length, 11);
+const go = (path: string, search = "") => { const r = matchLegacy(rows, path, search); return r && { id: r.route.id, to: r.to }; };
+
+// 301
+assert.deepEqual(go("/console/x/inbox"), { id: "console-chat", to: "https://chat.quiry.me/console/x/inbox" });
+assert.deepEqual(go("/console/x"), { id: "console-chat", to: "https://chat.quiry.me/console/x" });
+assert.deepEqual(go("/console/x/settings/members", "?a=1"), { id: "console-chat", to: "https://chat.quiry.me/console/x/settings/members?a=1" });
+assert.deepEqual(go("/console/x/contacts"), { id: "console-lead-list", to: "https://lead.quiry.me/x" });
+assert.deepEqual(go("/console/x/contacts/c1", "?tab=a"), { id: "console-lead-detail", to: "https://lead.quiry.me/x/contacts/c1?tab=a" });
+assert.deepEqual(go("/c"), { id: "inquiry-pages", to: "https://chat.quiry.me/c" });
+assert.deepEqual(go("/c/site1/conv", "?z=1"), { id: "inquiry-pages", to: "https://chat.quiry.me/c/site1/conv?z=1" });
+assert.deepEqual(go("/en"), { id: "landing-en", to: "https://chat.quiry.me/en" });
+assert.deepEqual(go("/channeltalk"), { id: "channeltalk", to: "https://chat.quiry.me/channeltalk" });
+assert.deepEqual(go("/en/channeltalk"), { id: "channeltalk", to: "https://chat.quiry.me/en/channeltalk" });
+assert.deepEqual(go("/docs"), { id: "docs", to: "https://chat.quiry.me/docs" });
+assert.deepEqual(go("/docs/install.md"), { id: "docs", to: "https://chat.quiry.me/docs/install.md" });
+assert.deepEqual(go("/en/docs/install"), { id: "docs", to: "https://chat.quiry.me/en/docs/install" });
+// 세기만
+for (const [p, id] of [["/w.js", "widget-js"], ["/m.js", "module-js"], ["/m/form.js", "module-files"], ["/w/acme/site", "widget-frame"]]) assert.deepEqual(go(p), { id, to: null }, p);
+// 지나감: 워크스페이스 고르기, 루트, 로그인, API, 약관, 패밀리, 비슷한 이름
+for (const p of ["/", "/console", "/console/", "/login", "/auth/callback", "/api/v1/x", "/api/mcp", "/terms", "/en/terms", "/privacy", "/en/privacy", "/family", "/cx", "/docsx", "/channeltalks", "/enx", "/w.json"]) assert.equal(go(p), null, p);
+// 호스트: quiry.me 와 localhost 만. chat., lead. 등 하위 도메인은 표를 안 본다
+for (const h of ["quiry.me", "localhost:3000", "localhost"]) assert.ok(LEGACY_HOST.test(h), h);
+for (const h of ["chat.quiry.me", "chat.localhost:3000", "lead.quiry.me", "quiry.me.evil.com", "form.localhost:3000"]) assert.ok(!LEGACY_HOST.test(h), h);
+const none = await legacyDecision("chat.localhost:3000", "GET", "/console/x/inbox", "", () => { throw new Error("세면 안 된다"); });
+assert.equal(none, null);
+console.log("legacy-routes ok");
