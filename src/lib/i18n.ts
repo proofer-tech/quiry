@@ -81,7 +81,7 @@ export const ko: Record<string, string> = {
   "app.name.form": "폼",
   "app.name.link": "링크",
   "app.name.send": "센드",
-  "app.rail.fav": "quiry {app}으로 이동, 즐겨찾기",
+  "app.rail.fav": "즐겨찾기: quiry {app} 바로가기",
   "app.switch.open": "quiry 앱 바꾸기",
   "app.switch.tip": "quiry 앱",
   "app.switch.title": "quiry 앱",
