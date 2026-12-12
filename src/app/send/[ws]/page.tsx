@@ -44,7 +44,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   };
   const tabHref = (k: string) => { const q = [k === "all" ? "" : `tab=${k}`, sys ? "sys=1" : ""].filter(Boolean).join("&"); return q ? `/${slug}?${q}` : `/${slug}`; };
   const sysHref = (() => { const q = [tab === "all" ? "" : `tab=${tab}`, sys ? "" : "sys=1"].filter(Boolean).join("&"); return q ? `/${slug}?${q}` : `/${slug}`; })();
-  type Line = { key: string; at: string; node: React.ReactNode };
+  type Line = { key: string; at: string; };
   const write = ctx.can("send.write") && !ctx.workspace.locked_at;
   const pct = (n: number, d: number) => (d > 0 ? `${Math.round((n / d) * 100)}%` : "-");
   const statusChip = (s: SendListItem) => s.status === "scheduled" || s.status === "sending" ? <span className="sd-chip brand">{t(L, s.status === "sending" ? "send.status.sending" : "send.status.scheduled")}</span>
@@ -71,7 +71,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             <span role="columnheader">{t(L, "send.console.list.col.send")}</span><span role="columnheader">{t(L, "send.console.list.col.recipients")}</span>
             <span role="columnheader">{t(L, "send.console.list.col.open")}</span><span role="columnheader">{t(L, "send.console.list.col.click")}</span><span role="columnheader">{t(L, "send.console.list.col.reply")}</span><span role="columnheader" />
           </div>
-          {[...rows.map((s): Line => ({ key: s.id, at: s.sent_at ?? s.created_at, node: null })), ...sysRows.map((d): Line => ({ key: d.id, at: d.sent_at, node: null }))].sort((a, b) => (a.at < b.at ? 1 : -1)).map((ln) => {
+          {[...rows.map((s): Line => ({ key: s.id, at: s.sent_at ?? s.created_at })), ...sysRows.map((d): Line => ({ key: d.id, at: d.sent_at }))].sort((a, b) => (a.at < b.at ? 1 : -1)).map((ln) => {
             const d = sysRows.find((x) => x.id === ln.key);
             if (d) return (
               <div key={d.id} className="sd-row" role="row">
