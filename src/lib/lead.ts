@@ -1,6 +1,8 @@
 import "server-only";
 import { db, must, rpc } from "@/lib/db";
 import { normEmail, normPhone } from "@/lib/identity";
+import { t as tr, type Locale } from "@/lib/i18n";
+import type { Activity, ActSvc } from "@/lib/crm-data";
 
 // 고객(lead) 데이터의 주인. 고객 만들기-수정-합치기-태그-추가 필드의 읽기와 쓰기는 이 모듈 함수만 거친다(docs/contact-tags.md).
 // 이 줄 아래: 태그와 추가 필드. 읽기는 서버 키로 직접, 쓰기는 모두 cmd_* RPC 로 한다.
@@ -178,4 +180,19 @@ export async function deleteContact(wsId: string, contactId: string): Promise<Re
   await del("contact_identities", "contact_id", cids);
   await del("contacts", "id", cids);
   return counts;
+
+// ---------- 활동 한 줄 ----------
+// 고객 상세 활동: 문의, 설문 응답, 링크 유입, 받은 발송을 시간순(최신 먼저)으로 합친다. 문의-링크-발송 줄은 crm-data 가 만들어 base 로 넘기고, 설문 응답은 여기서 읽는다.
+// svcs 가 비면 전체다. 서비스 필터는 서버에서 건다(끈 서비스의 기록도 남아 있어 보인다).
+export const mergeActivity = (...lists: Activity[][]): Activity[] => lists.flat().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+export const byService = (items: Activity[], svcs: ActSvc[]) => (svcs.length ? items.filter((a) => a.svc && svcs.includes(a.svc)) : items);
+
+export async function formActivity(ws: string, contactId: string, L: Locale): Promise<Activity[]> {
+  const rows = must(await db().from("form_responses").select("submitted_at,widget_id,forms(title)").eq("workspace_id", ws).eq("contact_id", contactId).eq("draft", false).not("submitted_at", "is", null).order("submitted_at", { ascending: false }).limit(50)) as unknown as
+    { submitted_at: string; widget_id: string; forms: { title: string } | { title: string }[] | null }[];
+  return rows.map((r) => ({ at: r.submitted_at, kind: "form" as const, svc: "form" as const, text: tr(L, "lead.activity.formResponse"), sub: (Array.isArray(r.forms) ? r.forms[0]?.title : r.forms?.title) || undefined, who: "contact", siteId: r.widget_id }));
+}
+
+export async function contactActivity(ws: string, contactId: string, L: Locale, base: Activity[], svcs: ActSvc[] = []): Promise<Activity[]> {
+  return byService(mergeActivity(base, await formActivity(ws, contactId, L)), svcs);
 }

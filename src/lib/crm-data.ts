@@ -231,15 +231,21 @@ export type ConvCard = {
   assignee: string | null; assigneeId: string | null; messages: number; at: string; created_at: string; page_url: string | null;
   bodies: string[]; // 검색용: 메시지 본문과 첨부 파일 이름(화면에는 안 내린다)
 };
+// 활동이 속한 서비스(필터용): 고객 자체 기록 / 문의 / 설문 / 링크 / 센드
+export type ActSvc = "lead" | "inquiry" | "form" | "link" | "send";
+export const ACT_SVCS: readonly ActSvc[] = ["lead", "inquiry", "form", "link", "send"];
 export type Activity = {
-  at: string; kind: "start" | "reply" | "notice" | "status" | "assign" | "identity" | "merge" | "edit" | "tag" | "field" | "link"; text: string; sub?: string;
+  at: string; kind: "start" | "reply" | "notice" | "status" | "assign" | "identity" | "merge" | "edit" | "tag" | "field" | "link" | "form"; svc?: ActSvc; text: string; sub?: string;
   who?: string; // "contact" | "auto" | 멤버 계정 id (필터용)
   siteId?: string | null; // 문의 사이트(필터용)
   link?: LinkActivity; // 링크로 들어옴(quiry link). 카드 값은 link 에서 그때그때 읽은 것
 };
 // 활동 종류 묶음(필터): 문의 / 담당자 변경 / 연락처 / 알림 / 고객 메모 / 태그와 필드 값 / 링크로 들어옴
-export const ACT_GROUP: Record<Activity["kind"], "conv" | "assign" | "contact" | "notice" | "memo" | "tag" | "link"> = {
-  start: "conv", reply: "conv", status: "conv", assign: "assign", identity: "contact", merge: "contact", notice: "notice", edit: "memo", tag: "tag", field: "tag", link: "link",
+export const ACT_GROUP: Record<Activity["kind"], "conv" | "assign" | "contact" | "notice" | "memo" | "tag" | "link" | "form"> = {
+  start: "conv", reply: "conv", status: "conv", assign: "assign", identity: "contact", merge: "contact", notice: "notice", edit: "memo", tag: "tag", field: "tag", link: "link", form: "form",
+};
+const SVC_OF: Record<Activity["kind"], ActSvc> = {
+  start: "inquiry", reply: "inquiry", status: "inquiry", assign: "inquiry", notice: "inquiry", identity: "lead", merge: "lead", edit: "lead", tag: "lead", field: "lead", link: "link", form: "form",
 };
 
 // 고객이 답변 알림을 끈 경로(이벤트 payload.via 와 표의 via)의 문구 키
@@ -379,9 +385,10 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
     for (const r of sends) {
       const subject = (Array.isArray(r.sends) ? r.sends[0]?.subject : r.sends?.subject) ?? "";
       const state = r.bounced_at ? "bounced" : r.clicked_at ? "clicked" : r.opened_at ? "opened" : "sent";
-      act.push({ at: r.sent_at, kind: "notice", text: tr(L, "send.activity.received"), sub: `${subject} · ${tr(L, `send.activity.${state}`)}`.trim(), who: "auto", siteId: null });
+      act.push({ at: r.sent_at, kind: "notice", text: tr(L, "send.activity.received"), sub: `${subject} · ${tr(L, `send.activity.${state}`)}`.trim(), who: "auto", siteId: null, svc: "send" });
     }
   } catch { /* 센드 테이블이 아직 없다 */ }
+  for (const a of act) a.svc ??= SVC_OF[a.kind];
   act.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 
   const siteIds = (must(await db().from("contact_sites").select("widget_id").eq("workspace_id", ctx.workspace.id).eq("contact_id", contactId)) as { widget_id: string }[]).map((r) => r.widget_id);
