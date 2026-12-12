@@ -8,7 +8,6 @@ import { visibleSites } from "@/lib/settings/sites";
 import { t, type Locale } from "@/lib/i18n";
 import AdapterSwitch from "@/components/console/AdapterSwitch";
 import PartnerDialog from "@/components/console/PartnerDialog";
-import { removeWebhook } from "../../../notifications/actions";
 import { effectiveSite, WS_DEFAULT_COLS, type SiteRow } from "@/lib/site-view";
 import { MailForm, TimingForm } from "./NotifyForms";
 
@@ -61,8 +60,6 @@ export default async function SiteNotifications({ params, searchParams }: { para
                   <td>{KIND[a.kind] ? t(L, KIND[a.kind]) : a.kind}{a.kind === "sms" && <> <span className="q-chip memo">{t(L, "settings.notifications.comingSoon")}</span></>}</td>
                   <td><AdapterSwitch locale={L} ws={ws} id={a.id} name={adapterName(L, a.name)} enabled={a.enabled && a.kind !== "sms"} locked={a.kind === "sms" || !canAdapters} /></td>
                   <td><div className="q-actions" style={{ justifyContent: "flex-end" }}>
-                    {a.kind === "webhook" && a.widget_id && canAdapters && <Link className="q-btn outline xs" href={`/console/${ws}/settings/s/${site}/notifications/webhooks/${a.id}`}>{t(L, "common.edit")}</Link>}
-                    {a.kind === "webhook" && a.widget_id && canAdapters && <form action={removeWebhook.bind(null, ws, a.id, site)}><button className="q-btn danger xs">{t(L, "common.delete")}</button></form>}
                   </div></td>
                 </tr>
               ))}

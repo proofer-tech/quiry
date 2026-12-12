@@ -46,7 +46,7 @@ export function parseInput(input: unknown, secret: string, L: Locale = "ko") {
   return { ok: true as const, config: r.data };
 }
 
-export async function saveWebhook(wsId: string, id: string | null, name: string, input: unknown, L: Locale = "ko", siteId: string | null = null) {
+export async function saveWebhook(wsId: string, id: string | null, name: string, input: unknown, L: Locale = "ko", siteId: string | null = null, moveSite = false) {
   let secret = newWebhookSecret();
   if (id) {
     const cur = must(await db().from("channel_adapters").select("config").eq("id", id).eq("workspace_id", wsId).eq("kind", "webhook").single()) as { config: { secret?: string } };
@@ -55,7 +55,7 @@ export async function saveWebhook(wsId: string, id: string | null, name: string,
   const p = parseInput(input, secret, L);
   if (!p.ok) return p;
   const nm = name.trim().slice(0, 60) || t(L, "notify.adapter.webhook");
-  if (id) must(await db().from("channel_adapters").update({ name: nm, config: p.config }).eq("id", id).eq("workspace_id", wsId).select("id"));
+  if (id) must(await db().from("channel_adapters").update({ name: nm, config: p.config, ...(moveSite ? { widget_id: siteId } : {}) }).eq("id", id).eq("workspace_id", wsId).select("id"));
   else {
     const ins = await db().from("channel_adapters").insert({ workspace_id: wsId, kind: "webhook", name: nm, audience: "operator", config: p.config, widget_id: siteId }).select("id").single();
     if (ins.error && isWebhookLimit(Object.assign(new Error(ins.error.message), { code: ins.error.code }))) return { ok: false as const, error: "webhook_limit" };

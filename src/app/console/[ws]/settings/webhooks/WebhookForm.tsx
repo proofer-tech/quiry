@@ -7,7 +7,8 @@ import { INTL_LOCALE, t, type Locale } from "@/lib/i18n";
 import Link from "next/link";
 import {
   previewWebhookConfig, revealWebhookSecret, rotateWebhookSecret, saveWebhookConfig, testWebhookConfig, webhookDeliveries,
-} from "../actions";
+} from "../notifications/actions";
+import { toggleEvent, hasSiteScoped, type WebhookApp } from "@/lib/webhook-events";
 
 type KV = { key: string; value: string; enabled: boolean };
 type Body = { type: "none" | "form" | "json" | "raw"; form: KV[]; json: string; raw: string; content_type: string };
@@ -61,8 +62,6 @@ export const NEW_STATE: WebhookState = {
 };
 const EVENT_KEY: Record<string, string> = { "conversation.opened": "settings.notifications.type.conversationOpened", "message.from_contact": "settings.webhook.eventMessage", test: "settings.webhook.test" };
 const VARS = ["event", "title", "lines", "url", "conversation.id", "widget.name", "sent_at", "contact.name", "contact.email", "started_via", "form.id", "form.name"];
-// 화면의 선택지 하나가 여섯 이벤트를 함께 켜고 끈다
-const FORM_EVENTS = ["form.created", "form.updated", "form.status_changed", "form.deleted", "form.locked", "form.unlocked"];
 const FORM_EVENT_KEY = "settings.webhook.eventForm";
 const BODY_TYPES = [["none", "common.none"], ["form", "settings.webhook.bodyKeyValue"], ["json", null], ["raw", "settings.webhook.bodyRaw"]] as const;
 const when = (iso: string, L: Locale) => new Date(iso).toLocaleString(INTL_LOCALE[L], { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -102,9 +101,10 @@ const payload = (s: WebhookState) => ({
   query: clean(s.query), headers: clean(s.headers), body: { ...s.body, form: clean(s.body.form) },
 });
 
-export default function WebhookForm({ ws, site, siteId, id, initial, deliveries: d0, locale: L, formOn = true, sendOn = false }: { formOn?: boolean; sendOn?: boolean; locale: Locale; ws: string; site: string | null; siteId: string | null; id: string | null; initial: WebhookState; deliveries: DeliveryItem[] }) {
+export default function WebhookForm({ ws, apps, sites, initialSiteId, id, initial, deliveries: d0, locale: L }: { apps: { app: WebhookApp; label: string; color: string; events: { key: string; label: string; also?: string[] }[] }[]; sites: { id: string; name: string }[]; initialSiteId: string | null; locale: Locale; ws: string; id: string | null; initial: WebhookState; deliveries: DeliveryItem[] }) {
   const router = useRouter();
-  const back = site ? `/console/${ws}/settings/s/${site}/notifications` : `/console/${ws}/settings/notifications`;
+  const back = `/console/${ws}/settings/webhooks`;
+  const [siteId, setSiteId] = useState<string | null>(initialSiteId);
   const [s, setS] = useState(initial);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -201,17 +201,25 @@ export default function WebhookForm({ ws, site, siteId, id, initial, deliveries:
         </div>
         <label className="q-frow"><span className="lbl">{t(L, "common.name")}</span><input className="q-input" value={s.name} onChange={(e) => up({ name: e.target.value })} placeholder={preset ? t(L, "settings.webhook.namePlaceholderPreset", { service: presetLabel(pinfo) }) : t(L, "settings.webhook.namePlaceholderCustom")} style={{ maxWidth: 360 }} /></label>
         <div className="q-frow"><span className="lbl">{t(L, "settings.webhook.sendWhen")}</span>
-          <span className="q-frow-ctl" role="group" aria-label={t(L, "settings.webhook.sendWhen")}>
-            {(["conversation.opened", "message.from_contact"] as const).map((e) => (
-              <label key={e} className="q-check"><input type="checkbox" checked={s.events.includes(e)} onChange={(ev) => up({ events: ev.target.checked ? [...s.events, e] : s.events.filter((x) => x !== e) })} /> {t(L, EVENT_KEY[e])}</label>
+          <span className="q-frow-ctl" role="group" aria-label={t(L, "settings.webhook.sendWhen")} style={{ flexDirection: "column", alignItems: "flex-start", gap: 8 }}>
+            {apps.map((a) => (
+              <span key={a.app} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14 }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 64 }}><span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: a.color }} />{t(L, a.label)}</span>
+                {a.events.map((e) => (
+                  <label key={e.key} className="q-check"><input type="checkbox" checked={s.events.includes(e.key)} onChange={(ev) => up({ events: toggleEvent(s.events, e, ev.target.checked) })} /> {t(L, e.label)}</label>
+                ))}
+              </span>
             ))}
-            {formOn && <label className="q-check"><input type="checkbox" checked={s.events.includes("form.created")} onChange={(ev) => up({ events: ev.target.checked ? [...s.events.filter((x) => !FORM_EVENTS.includes(x)), ...FORM_EVENTS] : s.events.filter((x) => !FORM_EVENTS.includes(x)) })} /> {t(L, FORM_EVENT_KEY)}</label>}
-            {sendOn && (["send.sent", "contact.send_pref_changed"] as const).map((e) => (
-              <label key={e} className="q-check"><input type="checkbox" checked={s.events.includes(e)} onChange={(ev) => up({ events: ev.target.checked ? [...s.events.filter((x) => x !== e), e] : s.events.filter((x) => x !== e) })} /> {t(L, e === "send.sent" ? "settings.webhook.eventSendSent" : "settings.webhook.eventSendPref")}</label>
-            ))}
-            <label className="q-check"><input type="checkbox" checked={s.events.includes("contact.attributed")} onChange={(ev) => up({ events: ev.target.checked ? [...s.events.filter((x) => x !== "contact.attributed"), "contact.attributed"] : s.events.filter((x) => x !== "contact.attributed") })} /> {t(L, "settings.webhook.eventAttributed")}</label>
+            <span className="q-muted">{t(L, "settings.webhooks.onlyOn")}</span>
           </span>
         </div>
+        <label className="q-frow"><span className="lbl">{t(L, "settings.webhooks.site")}</span>
+          <select className="q-input" style={{ width: 240 }} value={siteId ?? ""} onChange={(e) => setSiteId(e.target.value || null)} aria-describedby="wh-site-hint">
+            <option value="">{t(L, "settings.webhooks.allSites")}</option>
+            {sites.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+          {siteId && !hasSiteScoped(s.events) && <span id="wh-site-hint" className="q-muted">{t(L, "settings.webhooks.siteHint")}</span>}
+        </label>
         <div className="q-frow"><span className="lbl">{t(L, "settings.webhook.contactInfo")}</span>
           <label className="q-check"><input type="checkbox" checked={s.include_contact} onChange={(e) => up({ include_contact: e.target.checked })} /> {t(L, "settings.webhook.includeContact")}</label>
         </div>

@@ -61,6 +61,7 @@ export async function toggleAdapter(ws: string, id: string, enabled: boolean) {
   try { must(await db().from("channel_adapters").update({ enabled }).eq("id", id).eq("workspace_id", ctx.workspace.id).select("id")); }
   catch (e) { if (isWebhookLimit(e)) return "webhook_limit" as const; throw e; } // 안내 창은 화면이 띄운다
   revalidatePath(`/console/${ws}/settings/notifications`);
+  revalidatePath(`/console/${ws}/settings/webhooks`);
   return "ok" as const;
 }
 
@@ -151,7 +152,8 @@ async function manageCtx(ws: string, id: string | null, siteId?: string | null) 
 const manage = async (ws: string, id: string) => (await manageCtx(ws, id)).workspace.id;
 export async function saveWebhookConfig(ws: string, id: string | null, name: string, input: unknown, siteId: string | null = null) {
   const c = await manageCtx(ws, id, siteId);
-  const r = await W.saveWebhook(c.workspace.id, id, name, input, c.locale, siteId);
+  if (id) await assertCanSite(c, "notification.adapter.manage", siteId); // 사이트를 바꾸면 새 사이트 권한도 필요하다
+  const r = await W.saveWebhook(c.workspace.id, id, name, input, c.locale, siteId, true);
   if (r.ok) revalidatePath(`/console/${ws}/settings`, "layout");
   return r;
 }
@@ -171,6 +173,14 @@ export async function saveWsNotify(ws: string, body: Record<string, unknown>): P
   await purgeWidgetConfig(ctx.workspace.slug);
   await audit(ctx, "workspace.settings_updated", "workspace", ctx.workspace.id, { keys: Object.keys(built.patch) });
   return true;
+}
+
+// 웹훅 삭제 후 전체 설정 웹훅 목록으로(모든 사이트와 사이트 전용 모두)
+export async function removeAnyWebhook(ws: string, id: string) {
+  const ctx = await guardAdapter(ws, id);
+  must(await db().from("channel_adapters").delete().eq("id", id).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook").select("id"));
+  revalidatePath(`/console/${ws}/settings/webhooks`);
+  redirect(`/console/${ws}/settings/webhooks`);
 }
 
 // 모든 사이트 웹훅 삭제 후 워크스페이스 알림 화면으로
