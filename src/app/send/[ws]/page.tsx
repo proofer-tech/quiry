@@ -35,7 +35,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const stats = await listStats(ctx.workspace.id, all);
   // 시스템 알림은 처음에 빠져 있고 필터를 켜면(?sys=1) 보냄 기준으로 섞인다. 예약과 임시 저장에는 없다.
   const sys = sp.sys === "1";
-  const sysRows = sys && (tab === "all" || tab === "sent") ? await listSystemDeliveries(ctx.workspace.id) : [];
+  const sysAll = sys ? await listSystemDeliveries(ctx.workspace.id) : [];
+  const sysRows = tab === "all" || tab === "sent" ? sysAll : [];
+  // 탭 건수: 필터를 켜면 시스템 알림도 전체와 보냄에 센다
+  const cnt: Record<string, number> = {
+    all: all.length + sysAll.length, scheduled: all.filter((x) => x.status === "scheduled" || x.status === "sending").length,
+    sent: all.filter((x) => x.status === "sent").length + sysAll.length, draft: all.filter((x) => x.status === "draft").length,
+  };
   const tabHref = (k: string) => { const q = [k === "all" ? "" : `tab=${k}`, sys ? "sys=1" : ""].filter(Boolean).join("&"); return q ? `/${slug}?${q}` : `/${slug}`; };
   const sysHref = (() => { const q = [tab === "all" ? "" : `tab=${tab}`, sys ? "" : "sys=1"].filter(Boolean).join("&"); return q ? `/${slug}?${q}` : `/${slug}`; })();
   type Line = { key: string; at: string; node: React.ReactNode };
@@ -57,7 +63,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <div className="sd-stat"><b>{stats.month.toLocaleString()}</b><span>{t(L, "send.console.list.statMonth")}</span></div>
         </div>
         <nav className="sd-tabs sd-tabbar" aria-label={t(L, "send.console.list.tabs")}>
-          {TABS.map((k) => <Link key={k} href={tabHref(k)} aria-current={tab === k ? "page" : undefined}>{t(L, `send.console.list.tab.${k}`)}</Link>)}
+          {TABS.map((k) => <Link key={k} href={tabHref(k)} aria-current={tab === k ? "page" : undefined}>{t(L, `send.console.list.tab.${k}`)} <small>{cnt[k]}</small></Link>)}
           <Link className="sd-sysf" href={sysHref} title={t(L, "send.console.list.sysTitle")}><input type="checkbox" checked={sys} readOnly tabIndex={-1} aria-hidden="true" />{t(L, "send.console.list.sys")}<small>{t(L, "send.console.list.sysSub")}</small></Link>
         </nav>
         <div className="sd-list" role="table" aria-label={t(L, "send.console.list.table")}>

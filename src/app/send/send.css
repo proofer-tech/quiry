@@ -430,3 +430,4 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-sysf input { width: 16px; height: 16px; margin: 0; accent-color: var(--p); pointer-events: none; }
 .sd-sysf small { font-size: 12.5px; color: var(--sub); }
 .sd-sys { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: var(--r6); font-size: 11.5px; background: var(--qs); color: var(--q); white-space: nowrap; }
+.sd-tabs a small { font-size: 12px; color: var(--sub); font-weight: 400; }
