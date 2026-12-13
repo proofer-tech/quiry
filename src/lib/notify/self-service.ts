@@ -35,16 +35,16 @@ export async function saveRuleSettings(ctx: ConsoleCtx, i: RuleInput) {
 export const isHttpsUrl = (url: string) => { try { if (!/^https:\/\//.test(url)) return false; new URL(url); return true; } catch { return false; } };
 
 // 내 이메일 구독 저장(계정 이메일로 간다). 이메일 채널이 없으면 false
-export async function saveMyEmailSubscription(ctx: ConsoleCtx, types: string[], enabled: boolean) {
+export async function saveMyEmailSubscription(ctx: ConsoleCtx, enabled: boolean) {
   const email = ctx.account.email;
   const adapter = (await adaptersOf(ctx.workspace.id, "operator")).find((a) => a.kind === "email");
   const all = must(await db().from("channel_adapters").select("id").eq("workspace_id", ctx.workspace.id).eq("kind", "email").eq("audience", "operator").limit(1)) as { id: string }[];
   const adapterId = adapter?.id ?? all[0]?.id;
   if (!adapterId) return false;
   const mine = (await mySubscriptions(ctx.workspace.id, ctx.account.id)).find((s) => s.adapter_id === adapterId);
-  const row = { target: { email }, notification_types: typesOnly(types), enabled };
+  const row = { target: { email }, enabled };
   if (mine) must(await db().from("subscriptions").update(row).eq("id", mine.id).select("id"));
-  else must(await db().from("subscriptions").insert({ ...row, workspace_id: ctx.workspace.id, adapter_id: adapterId, account_id: ctx.account.id }).select("id"));
+  else must(await db().from("subscriptions").insert({ ...row, notification_types: OPERATOR_TYPES.map((x) => x.key), workspace_id: ctx.workspace.id, adapter_id: adapterId, account_id: ctx.account.id }).select("id"));
   return true;
 }
 

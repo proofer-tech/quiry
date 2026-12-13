@@ -9,6 +9,7 @@ import {
   BASE_URL, adaptersOf, beginPending, contactLabel, createNotification, defaultDeps, deliver, finishPending, getState,
   loadSite, loadWorkspace, readSettings, type DeliveryPlan, type Deps,
 } from "./core";
+import { myEventTypes } from "./subscriptions";
 import { hideBrandOf } from "@/lib/brand";
 
 // 운영자 알림. 트리거: 새 문의(conversation.opened), 고객 메시지(message.created, sender contact, kind message)
@@ -114,8 +115,9 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
     if (viewers.has(acct)) { report.push({ account: acct, skipped: "viewing" }); continue; }
     const subs = must(await db().from("subscriptions").select("id,adapter_id,target,notification_types").eq("workspace_id", ws.id)
       .eq("account_id", acct).eq("enabled", true).or(conv.widget_id ? `widget_id.is.null,widget_id.eq.${conv.widget_id}` : "widget_id.is.null")) as { id: string; adapter_id: string; target: Record<string, unknown>; notification_types: string[] }[];
+    const wantsType = (await myEventTypes(ws.id, acct)).includes(type); // 이벤트 선택은 멤버 단위
     const plans: DeliveryPlan[] = subs
-      .filter((x) => x.notification_types.includes(type))
+      .filter(() => wantsType)
       // 메일은 구독에 적힌 주소가 아니라 계정 이메일로 보낸다(내 정보에서 바꾼다)
       .map((x) => ({ adapter: adapters.find((a) => a.id === x.adapter_id)!, target: x.target, subscriptionId: x.id }))
       .map((p) => (p.adapter?.kind === "email" ? { ...p, target: { ...p.target, email: accountEmail.get(acct) ?? p.target.email } } : p))

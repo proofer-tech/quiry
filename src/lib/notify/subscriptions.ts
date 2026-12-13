@@ -23,6 +23,16 @@ export async function mySubscriptions(wsId: string, accountId: string) {
   return must(await db().from("subscriptions").select("*").eq("workspace_id", wsId).eq("account_id", accountId).order("created_at")) as SubscriptionRow[];
 }
 
+// 받을 이벤트는 멤버 단위(notify_member_prefs). 행이 없으면 두 종류 모두 받는다
+const ALL_TYPES: string[] = OPERATOR_TYPES.map((o) => o.key);
+export async function myEventTypes(wsId: string, accountId: string) {
+  const r = must(await db().from("notify_member_prefs").select("types").eq("workspace_id", wsId).eq("account_id", accountId).limit(1)) as { types: string[] }[];
+  return r[0]?.types ?? ALL_TYPES;
+}
+export async function saveMyEventTypes(wsId: string, accountId: string, types: string[]) {
+  must(await db().from("notify_member_prefs").upsert({ workspace_id: wsId, account_id: accountId, types: ALL_TYPES.filter((k) => types.includes(k)), updated_at: new Date().toISOString() }, { onConflict: "workspace_id,account_id" }).select("account_id"));
+}
+
 // 처음 들어온 운영자에게 메일 구독을 하나 만들어 둔다(계정 메일로, 모든 운영자 알림)
 export async function ensureDefaultSubscriptions(wsId: string, account: { id: string; email: string }) {
   const existing = await mySubscriptions(wsId, account.id);

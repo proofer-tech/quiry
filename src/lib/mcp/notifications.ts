@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { db, must } from "../db";
-import { newWebhookSecret, OPERATOR_TYPES, mySubscriptions } from "../notify/subscriptions";
+import { newWebhookSecret, OPERATOR_TYPES, mySubscriptions, myEventTypes, saveMyEventTypes } from "../notify/subscriptions";
 import { isHttpsUrl, saveMyEmailSubscription, saveRuleSettings, sendMyTest, typesOnly } from "../notify/self-service";
 import * as W from "../notify/webhook-admin";
 import { isWebhookLimit } from "../notify/webhook-admin";
@@ -48,7 +48,7 @@ export function registerNotifications(server: Srv) {
       rules: readSettings(ctx.workspace.settings), types: TYPES,
       // 시크릿은 보여 주지 않는다(reveal_webhook_secret 만 연다)
       channels: channels.map(({ plan_disabled_at, ...c }) => ({ ...c, config: c.kind === "webhook" ? { url: c.config.url, events: Array.isArray(c.config.events) ? c.config.events : ["conversation.opened", "message.from_contact"] } : undefined, ...(c.kind === "webhook" ? { plan_disabled: plan_disabled_at !== null } : {}) })),
-      my_subscriptions: mine,
+      my_subscriptions: mine, my_event_types: t.keys.has(SELF) ? await myEventTypes(t.workspaceId, t.accountId) : undefined,
     });
   });
 
@@ -172,14 +172,16 @@ export function registerNotifications(server: Srv) {
   tool("save_email_subscription", "saveEmailSubscription", { types: z.array(z.enum(TYPES)), enabled: z.boolean().default(true) }, async (a, t) => {
     const no = requireKey(t, SELF);
     if (no) return no;
-    const ok = await saveMyEmailSubscription(await mcpCtx(t), typesOnly(a.types), a.enabled);
+    const ok = await saveMyEmailSubscription(await mcpCtx(t), a.enabled);
+    if (ok) await saveMyEventTypes(t.workspaceId, t.accountId, typesOnly(a.types)); // 이벤트는 멤버 단위
     return json(ok ? { ok: true } : { ok: false, error: tr("en", "settings.notifications.noEmailChannel") });
   });
 
   tool("update_subscription", "updateSubscription", { id: z.string().uuid(), types: z.array(z.enum(TYPES)), enabled: z.boolean() }, async (a, t) => {
     const no = requireKey(t, SELF);
     if (no) return no;
-    const r = must(await db().from("subscriptions").update({ notification_types: typesOnly(a.types), enabled: a.enabled }).eq("id", a.id).eq("workspace_id", t.workspaceId).eq("account_id", t.accountId).select("id")) as unknown[];
+    const r = must(await db().from("subscriptions").update({ enabled: a.enabled }).eq("id", a.id).eq("workspace_id", t.workspaceId).eq("account_id", t.accountId).select("id")) as unknown[];
+    if (r.length) await saveMyEventTypes(t.workspaceId, t.accountId, typesOnly(a.types)); // 이벤트는 멤버 단위
     return r.length ? json({ ok: true }) : notFound();
   });
 

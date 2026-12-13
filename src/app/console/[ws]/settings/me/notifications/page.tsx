@@ -5,7 +5,7 @@ import { settingsCtx } from "@/lib/settings";
 import { t, type Locale } from "@/lib/i18n";
 import { db, must } from "@/lib/db";
 import { accountSiteIds } from "@/lib/site-scope";
-import { OPERATOR_TYPES, ensureDefaultSubscriptions, listAdapters, mySubscriptions } from "@/lib/notify/subscriptions";
+import { OPERATOR_TYPES, ensureDefaultSubscriptions, listAdapters, mySubscriptions, myEventTypes } from "@/lib/notify/subscriptions";
 import { deviceLabel } from "@/components/console/fmt";
 import SiteIcon from "@/components/console/SiteIcon";
 import PushSubscribeButton from "@/components/notify/PushSubscribeButton";
@@ -35,11 +35,12 @@ export default async function MyNotifications({ params, searchParams }: { params
   if (canSelf) await ensureDefaultSubscriptions(ctx.workspace.id, ctx.account);
 
   const scope = new Set(await accountSiteIds(ctx, ["conversation.read.all", "conversation.read.assigned"]));
-  const [rows, muted, adapters, subs] = await Promise.all([
+  const [rows, muted, adapters, subs, myTypes] = await Promise.all([
     must(await db().from("widgets").select("id,name,display_name,favicon,favicon_url").eq("workspace_id", ctx.workspace.id).order("created_at")) as { id: string; name: string; display_name: string | null; favicon: string | null; favicon_url: string | null }[],
     must(await db().from("notify_site_prefs").select("widget_id").eq("workspace_id", ctx.workspace.id).eq("account_id", ctx.account.id).eq("muted", true)) as { widget_id: string }[],
     listAdapters(ctx.workspace.id),
     mySubscriptions(ctx.workspace.id, ctx.account.id),
+    myEventTypes(ctx.workspace.id, ctx.account.id),
   ]);
   const off = new Set(muted.map((x) => x.widget_id));
   const sites = rows.filter((r) => scope.has(r.id));
@@ -55,7 +56,9 @@ export default async function MyNotifications({ params, searchParams }: { params
       {!canSelf ? <p className="q-muted">{t(L, "settings.notifications.noPermission")}</p> : (
         <>
           <form action={saveNotifySites.bind(null, ws)} className="q-sec first">
-            <h2>{t(L, "settings.notifications.sites")}</h2>
+            <h2>{t(L, "settings.notifications.events")}</h2>
+            <div className="q-frow-ctl"><Types selected={myTypes} L={L} /></div>
+            <h2 style={{ marginTop: 20 }}>{t(L, "settings.notifications.sites")}</h2>
             {sites.length ? (
               <div className="q-frow-ctl" role="group" aria-label={t(L, "settings.notifications.sites")} style={{ gap: 16 }}>
                 {sites.map((s) => (
@@ -63,7 +66,7 @@ export default async function MyNotifications({ params, searchParams }: { params
                 ))}
               </div>
             ) : <p className="q-muted">{t(L, "settings.notifications.sitesNone")}</p>}
-            {sites.length > 0 && <div className="q-actions"><button className="q-btn">{t(L, "common.save")}</button></div>}
+            <div className="q-actions"><button className="q-btn">{t(L, "common.save")}</button></div>
           </form>
           <section className="q-sec">
             <div className="q-sech">
@@ -76,8 +79,6 @@ export default async function MyNotifications({ params, searchParams }: { params
                 <span className="q-frow-ctl">
                   <span className="q-mname" style={{ minWidth: 220 }}><span>{ctx.account.email}</span><Link className="q-link" href={profileUrl(ws)}>{t(L, "settings.notifications.changeInProfile")}</Link></span>
                   <label className="q-check"><input type="checkbox" name="enabled" defaultChecked={emailSub?.enabled ?? true} /> {t(L, "settings.notifications.receive")}</label>
-                  <span className="q-vsep" />
-                  <Types selected={emailSub?.notification_types ?? OPERATOR_TYPES.map((o) => o.key)} L={L} />
                 </span>
                 <span className="q-actions"><button className="q-btn xs">{t(L, "common.save")}</button></span>
               </form>
@@ -86,8 +87,6 @@ export default async function MyNotifications({ params, searchParams }: { params
                   <span className="q-mname"><b>{t(L, "settings.notifications.browserNotifications")}</b><span className="q-muted">{deviceLabel((p.target as { label?: string }).label ?? null, L)}</span></span>
                   <span className="q-frow-ctl">
                     <label className="q-check"><input type="checkbox" name="enabled" defaultChecked={p.enabled} /> {t(L, "settings.notifications.receive")}</label>
-                    <span className="q-vsep" />
-                    <Types selected={p.notification_types} L={L} />
                   </span>
                   <span className="q-actions"><button className="q-btn outline xs">{t(L, "common.save")}</button><button className="q-btn danger xs" formAction={removeSubscription.bind(null, ws, p.id)}>{t(L, "common.delete")}</button></span>
                 </form>

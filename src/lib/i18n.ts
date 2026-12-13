@@ -1767,6 +1767,7 @@ export const ko: Record<string, string> = {
   "settings.notifications.minIntervalSec": "고객 알림 최소 간격",
   // src/app/console/[ws]/settings/notifications/page.tsx:113
   "settings.notifications.mine": "내 알림",
+  "settings.notifications.events": "받을 알림",
   "settings.notifications.sites": "받을 사이트",
   "settings.notifications.sitesNone": "알림을 받을 수 있는 사이트가 없어요.",
   "settings.notifications.sitesSaved": "받을 사이트를 저장했어요.",
@@ -5514,6 +5515,7 @@ export const en: Record<string, string> = {
   "settings.notifications.kind.webhook": "Other services (webhook)",
   "settings.notifications.minIntervalSec": "Minimum gap between customer notifications",
   "settings.notifications.mine": "My notifications",
+  "settings.notifications.events": "Alerts to get",
   "settings.notifications.sites": "Sites to get alerts for",
   "settings.notifications.sitesNone": "No sites available for alerts.",
   "settings.notifications.sitesSaved": "Saved the sites.",

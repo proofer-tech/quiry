@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { db, must } from "@/lib/db";
 import { t, type Locale } from "@/lib/i18n";
 import { requireAccount, requirePermission } from "@/lib/console-auth";
-import { OPERATOR_TYPES, newWebhookSecret } from "@/lib/notify/subscriptions";
+import { OPERATOR_TYPES, newWebhookSecret, saveMyEventTypes } from "@/lib/notify/subscriptions";
 import { isHttpsUrl, saveMyEmailSubscription, saveRuleSettings, sendMyTest } from "@/lib/notify/self-service";
 import { accountSiteIds } from "@/lib/site-scope";
 import * as W from "@/lib/notify/webhook-admin";
@@ -106,6 +106,7 @@ export async function saveNotifySites(ws: string, f: FormData) {
   const wsId = ctx.workspace.id;
   if (scope.length) must(await db().from("notify_site_prefs").delete().eq("workspace_id", wsId).eq("account_id", ctx.account.id).in("widget_id", scope).select("widget_id"));
   if (off.length) must(await db().from("notify_site_prefs").insert(off.map((widget_id) => ({ workspace_id: wsId, account_id: ctx.account.id, widget_id, muted: true }))).select("widget_id"));
+  await saveMyEventTypes(wsId, ctx.account.id, typesFrom(f)); // 받을 이벤트는 멤버 단위
   back(ws, t(ctx.locale, "settings.notifications.sitesSaved"));
 }
 
@@ -113,14 +114,14 @@ export async function saveNotifySites(ws: string, f: FormData) {
 export async function saveEmailSubscription(ws: string, f: FormData) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.subscribe.self");
-  if (!(await saveMyEmailSubscription(ctx, typesFrom(f), f.get("enabled") === "on"))) return back(ws, t(ctx.locale, "settings.notifications.noEmailChannel"));
+  if (!(await saveMyEmailSubscription(ctx, f.get("enabled") === "on"))) return back(ws, t(ctx.locale, "settings.notifications.noEmailChannel"));
   back(ws, t(ctx.locale, "settings.notifications.emailSaved"));
 }
 
 export async function updateSubscriptionTypes(ws: string, id: string, f: FormData) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.subscribe.self");
-  must(await db().from("subscriptions").update({ notification_types: typesFrom(f), enabled: f.get("enabled") === "on" })
+  must(await db().from("subscriptions").update({ enabled: f.get("enabled") === "on" })
     .eq("id", id).eq("account_id", ctx.account.id).select("id"));
   back(ws, t(ctx.locale, "common.saved"));
 }
