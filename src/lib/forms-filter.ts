@@ -2,7 +2,6 @@ import { csvCell } from "./import-csv";
 import { t, type Locale } from "./i18n";
 // 설문 응답 필터. 주소 파라미터 <-> 조건 <-> 응답 거르기. 서버(응답 표)와 클라이언트(값별 응답 수)와 CSV 가 같은 판정을 쓴다.
 // 주소: st=open,snoozed,closed  rp=need|done  cu=linked|unverified  from=YYYY-MM-DD  to=YYYY-MM-DD  k.<키>=값(반복, 빈 값은 비어 있음)  t.<키>=<op>:<글>
-import { t, type Locale } from "./i18n";
 export type FRow = { answers: Record<string, unknown>; submitted_at: string; state: string; reply: string; linked: boolean };
 export type TextOp = "inc" | "eq" | "ninc" | "empty" | "nempty";
 export type FFilter = { st: string[]; rp: "" | "need" | "done"; cu: "" | "linked" | "unverified"; from: string; to: string; k: Record<string, string[]>; t: Record<string, { op: TextOp; v: string }> };
