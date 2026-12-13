@@ -209,6 +209,7 @@
 .flp .fl-card ul li .d{width:10px;height:10px;flex:none;border-radius:3px;background:var(--d)}
 .flp .fl-one{background:var(--c-purple)}
 .flp .fl-one li .big{font-size:54px}
+@media (max-width:960px){.flp .fl-one li .big{font-size:30px}}
 .flp .fl-one .end{color:#6D28D9}
 .flp .fl-one li .tag{display:inline-flex;align-items:center;gap:8px;margin-bottom:8px;font-size:15px;font-weight:700;color:var(--fa)}
 .flp .fl-one li .tag::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--fa)}

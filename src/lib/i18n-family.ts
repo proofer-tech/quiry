@@ -49,7 +49,7 @@ export const familyKo: Record<string, string> = {
   "fl.one.n3": "대화와 팀 메모가 같은 고객에게 남습니다.",
   "fl.one.l4": "소식 메일을 받아 본 사람도",
   "fl.one.n4": "받은 메일, 열람, 클릭이 기록됩니다. 수신 거부도 고객 값 하나로 지킵니다.",
-  "fl.one.end": "quiry 고객에서는 한 사람입니다",
+  "fl.one.end": "quiry에서는 한 사람입니다",
 };
 
 export const familyEn: Record<string, string> = {
@@ -102,5 +102,5 @@ export const familyEn: Record<string, string> = {
   "fl.one.n3": "The conversation and team notes stay with the same customer.",
   "fl.one.l4": "Even someone who received a news email",
   "fl.one.n4": "Emails received, opens, and clicks are recorded. Opt-outs are kept as a single customer value.",
-  "fl.one.end": "In quiry Customers, they are one person",
+  "fl.one.end": "In quiry, they are one person",
 };
