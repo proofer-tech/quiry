@@ -1,3 +1,4 @@
+import { appFromUrl, withApp } from "@/lib/settings-apps";
 import Link from "next/link";
 import { siteSettingsTitle } from "@/lib/console-title";
 import { notFound } from "next/navigation";
@@ -25,9 +26,10 @@ type Adapter = { id: string; name: string; kind: string; audience: string; enabl
 export const generateMetadata = siteSettingsTitle("settings.site.tab.notifications");
 
 // 사이트 > 알림: 시간 기본값, 고객에게 보내는 방법, 보내는 알림 표, 알림 메일. 알림 권한이 없으면 읽기만 한다.
-export default async function SiteNotifications({ params, searchParams }: { params: Promise<{ ws: string; site: string }>; searchParams: Promise<{ lock?: string }> }) {
+export default async function SiteNotifications({ params, searchParams }: { params: Promise<{ ws: string; site: string }>; searchParams: Promise<{ lock?: string; app?: string }> }) {
   const { ws, site } = await params;
-  const { lock } = await searchParams;
+  const { lock, app: q } = await searchParams;
+  const app = appFromUrl("", q);
   const ctx = await requireAccount(ws, `/console/${ws}/settings/s/${site}/notifications`);
   const s = (await visibleSites(ctx)).find((x) => x.key === site);
   if (!s) notFound();
@@ -37,7 +39,7 @@ export default async function SiteNotifications({ params, searchParams }: { para
   const raw = must(await db().from("widgets").select("notify_operator,notify_contact,mail_from_name,mail_reply_to,overrides").eq("id", s.id).eq("workspace_id", ctx.workspace.id).single()) as unknown as SiteRow;
   const wsRow = must(await db().from("workspaces").select(WS_DEFAULT_COLS).eq("id", ctx.workspace.id).single());
   const own = new Set(raw.overrides ?? []);
-  const inh = (section: "timing" | "mail") => ({ section, own: own.has(section), locked: !canSiteManage, wsHref: `/console/${ws}/settings/notifications` });
+  const inh = (section: "timing" | "mail") => ({ section, own: own.has(section), locked: !canSiteManage, wsHref: withApp(`/console/${ws}/settings/notifications`, app) });
   const w = effectiveSite(wsRow as never, raw) as unknown as
     { notify_operator: { debounceSec: number }; notify_contact: { channels: string[]; delaySec: number; minIntervalSec: number; activeWindowSec: number }; mail_from_name: string | null; mail_reply_to: string | null };
   // 이 사이트 전용 채널과 모든 사이트 공통(widget_id null) 채널. 다른 사이트 전용은 보이지 않는다
@@ -54,7 +56,7 @@ export default async function SiteNotifications({ params, searchParams }: { para
             <tbody>
               {adapters.filter((a) => a.kind !== "webhook").map((a) => (
                 <tr key={a.id}>
-                  <td><span className="q-actions" style={{ gap: 8, flexWrap: "nowrap" }}><b>{adapterName(L, a.name)}</b>{a.widget_id ? <span className="q-chip brand">{t(L, "settings.site.notify.chipSite")}</span> : <Link className="q-chip" href={`/console/${ws}/settings/notifications`}>{t(L, "settings.site.notify.chipWs")}</Link>}</span></td>
+                  <td><span className="q-actions" style={{ gap: 8, flexWrap: "nowrap" }}><b>{adapterName(L, a.name)}</b>{a.widget_id ? <span className="q-chip brand">{t(L, "settings.site.notify.chipSite")}</span> : <Link className="q-chip" href={withApp(`/console/${ws}/settings/notifications`, app)}>{t(L, "settings.site.notify.chipWs")}</Link>}</span></td>
                   <td>{t(L, WHEN[a.audience])}</td>
                   <td>{t(L, AUD[a.audience])}</td>
                   <td>{KIND[a.kind] ? t(L, KIND[a.kind]) : a.kind}{a.kind === "sms" && <> <span className="q-chip memo">{t(L, "settings.notifications.comingSoon")}</span></>}</td>
@@ -66,10 +68,10 @@ export default async function SiteNotifications({ params, searchParams }: { para
             </tbody>
           </table>
         </div>
-        <p className="q-muted">{t(L, "settings.notifications.webhookMoved")} <Link className="q-link" href={`/console/${ws}/settings/webhooks`}>{t(L, "settings.nav.webhooks")}</Link></p>
+        <p className="q-muted">{t(L, "settings.notifications.webhookMoved")} <Link className="q-link" href={withApp(`/console/${ws}/settings/webhooks`, app)}>{t(L, "settings.nav.webhooks")}</Link></p>
       </section>
       <MailForm key={`m${s.id}${own.has("mail")}`} ws={ws} siteId={s.id} fromName={w.mail_from_name ?? ""} replyTo={w.mail_reply_to ?? ""} manage={canRules} locale={L} inh={inh("mail")} />
-      {lock === "webhook" && <PartnerDialog locale={L} kind="webhook" closeHref={`/console/${ws}/settings/s/${site}/notifications`} />}
+      {lock === "webhook" && <PartnerDialog locale={L} kind="webhook" closeHref={withApp(`/console/${ws}/settings/s/${site}/notifications`, app)} />}
     </>
   );
 }
