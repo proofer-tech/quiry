@@ -13,6 +13,7 @@ type Init = { name: string; email: string; photo: string | null; animal: string;
 export default function ProfileForm(p: {
   locale: Locale; init: Init; supabaseUrl: string; supabasePk: string;
   save: (f: FormData) => Promise<R>; upload: (f: FormData) => Promise<R>;
+  generalUrl: string; // 문의 설정의 기본(chat.quiry.me). 고객에게 어떻게 보일지는 거기서 정하고 미리 보기도 거기 있다
 }) {
   const [name, setName] = useState(p.init.name);
   const [email, setEmail] = useState(p.init.email);
@@ -94,7 +95,7 @@ export default function ProfileForm(p: {
           <div className="q-frow-ctl" style={{ gap: "8px 10px" }}>
             <input id="pname" className="q-input" name="name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} style={{ maxWidth: 320 }} />
             <button type="button" className="q-btn ghost" onClick={() => setName(randomName(p.locale))}><Icon name="dice" />{T("settings.profile.suggestName")}</button>
-            <span className="q-muted" style={{ flexBasis: "100%" }}>{T("settings.profile.nameHint")}</span>
+            <span className="q-muted" style={{ flexBasis: "100%" }}>{(([a, b]) => <>{a}<a className="q-link" href={p.generalUrl}>{T("settings.profile.nameHintLink")}</a>{b}</>)(T("settings.profile.nameHint").split("{link}"))}</span>
           </div>
         </div>
         <div className="q-frow top"><label className="lbl" htmlFor="pemail">{T("settings.notifications.kind.email")}</label>
@@ -110,13 +111,6 @@ export default function ProfileForm(p: {
             </select>
             <span className="q-muted">{T("settings.profile.languageHint")}</span>
           </div>
-        </div>
-      </section>
-      <section className="q-sec">
-        <h2>{T("settings.profile.previewTitle")}</h2>
-        <div className="q-pv" aria-label={T("settings.profile.previewAria")}>
-          <Avatar who={who} label={name} />
-          <span className="who"><span className="nm">{name || T("common.name")}</span><span className="bb">{T("settings.profile.previewGreeting")}</span></span>
         </div>
       </section>
       <div className="q-actions q-foot" style={{ marginBottom: 40 }}>

@@ -6,7 +6,8 @@ import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { appFromUrl, siteScope, scopeHref, type SettingsApp } from "@/lib/settings-apps";
 
-type Item = { href: string; label: string; icon?: ReactNode };
+// url: 다른 호스트로 가는 항목(내 정보는 언제나 quiry.me). 현재 항목 판정은 href 로 한다
+type Item = { href: string; label: string; icon?: ReactNode; url?: string };
 type Group = { label: string | null; items: Item[]; acct?: boolean };
 const COLOR: Record<SettingsApp, string> = { inquiry: "#344FE0", lead: "#6D28D9", form: "#0E7581", send: "#C2410C", link: "#0A7BC4", family: "#344FE0" };
 
@@ -61,5 +62,5 @@ export default function SettingsNav({ base, apps, sites, scopeLabel, allSitesLab
 function Row({ i, base, path, q }: { i: Item; base: string; path: string; q: string }) {
   const href = base + i.href;
   const on = i.href === "" ? path === base : path === href || path.startsWith(href + "/");
-  return <Link href={href + q} className="q-nav-item" aria-current={on ? "page" : undefined}>{i.icon}<span>{i.label}</span></Link>;
+  return <Link href={i.url ?? href + q} className="q-nav-item" aria-current={on ? "page" : undefined}>{i.icon}<span>{i.label}</span></Link>;
 }

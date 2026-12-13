@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { waitUntil } from "@vercel/functions";
 import { loadWidget } from "@/lib/widget";
 import { recordClick } from "@/lib/link-click";
-import { LINK_HOST } from "@/lib/base-url";
+import { LINK_HOST, profileRedirect } from "@/lib/base-url";
 import { legacyDecision } from "@/lib/legacy-routes";
 
 const HASH = /^\/([A-Za-z0-9]{6,12})$/;
@@ -49,6 +49,9 @@ export async function proxy(req: NextRequest) {
   // 레거시 표: quiry.me 로 들어온 옛 문의 주소를 chat, lead 로 301 하고 줄마다 센다(옮기지 않는 설치 경로는 세기만)
   const leg = await legacyDecision((req.headers.get("host") ?? "").toLowerCase(), req.method, req.nextUrl.pathname, req.nextUrl.search, (p) => waitUntil(p));
   if (leg?.to) return NextResponse.redirect(leg.to, 301);
+  // 내 정보는 언제나 quiry.me 의 패밀리 설정에서 연다(chat 에서 열거나 ?app=family 가 없으면 보낸다). 읽기 요청만
+  const pr = req.method === "GET" || req.method === "HEAD" ? profileRedirect((req.headers.get("host") ?? "").toLowerCase(), req.nextUrl.pathname, req.nextUrl.search) : null;
+  if (pr) return NextResponse.redirect(new URL(pr, req.url), 308);
   const hm = req.nextUrl.pathname.match(HASH);
   if (hm && !RESERVED.has(hm[1]) && LINK_HOST.test(req.headers.get("host") ?? "")) return shortLink(req, hm[1]);
   // /en 아래는 html lang 을 en 으로 내기 위해 루트 레이아웃에 알린다

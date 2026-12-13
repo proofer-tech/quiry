@@ -2,13 +2,14 @@
 // 실행: NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-legacy-routes.ts
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { baseUrl, profileRedirect } from "../src/lib/base-url";
 import { LEGACY_HOST, legacyDecision, matchLegacy, type LegacyRoute } from "../src/lib/legacy-routes";
 
-const sql = ["20261213040000_legacy_routes", "20261213060000_legacy_settings_app"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
+const sql = ["20261213040000_legacy_routes", "20261213060000_legacy_settings_app", "20261213080000_legacy_profile"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
 const rows = [...sql.matchAll(/^\s*\('([^']+)',\s*'([^']+)',\s*(null|'[^']+'),\s*'(redirect|count)',\s*(\d+),/gm)]
   .map((m) => ({ id: m[1], pattern: m[2], target: m[3] === "null" ? null : m[3].slice(1, -1), mode: m[4] as "redirect" | "count", priority: Number(m[5]) }))
   .sort((a, b) => a.priority - b.priority) as (LegacyRoute & { priority: number })[];
-assert.equal(rows.length, 12);
+assert.equal(rows.length, 13);
 const go = (path: string, search = "") => { const r = matchLegacy(rows, path, search); return r && { id: r.route.id, to: r.to }; };
 
 // 301
@@ -26,11 +27,15 @@ assert.deepEqual(go("/docs"), { id: "docs", to: "https://chat.quiry.me/docs" });
 assert.deepEqual(go("/docs/install.md"), { id: "docs", to: "https://chat.quiry.me/docs/install.md" });
 assert.deepEqual(go("/en/docs/install"), { id: "docs", to: "https://chat.quiry.me/en/docs/install" });
 // 설정: 문의 아닌 앱은 남고(세기만), 문의/앱 없음은 chat 으로 301
-assert.deepEqual(go("/console/ws/settings/profile", "?app=lead"), { id: "console-settings-app", to: null });
+assert.deepEqual(go("/console/ws/settings/members", "?app=lead"), { id: "console-settings-app", to: null });
 for (const a of ["form", "link", "send", "family"]) assert.deepEqual(go("/console/ws/settings", `?app=${a}`), { id: "console-settings-app", to: null }, a);
-assert.deepEqual(go("/console/ws/settings/profile"), { id: "console-chat", to: "https://chat.quiry.me/console/ws/settings/profile" });
-assert.deepEqual(go("/console/ws/settings/profile", "?app=inquiry"), { id: "console-chat", to: "https://chat.quiry.me/console/ws/settings/profile?app=inquiry" });
-assert.deepEqual(go("/console/ws/settings/profile", "?app="), { id: "console-chat", to: "https://chat.quiry.me/console/ws/settings/profile?app=" });
+assert.deepEqual(go("/console/ws/settings/members"), { id: "console-chat", to: "https://chat.quiry.me/console/ws/settings/members" });
+assert.deepEqual(go("/console/ws/settings", "?app=inquiry"), { id: "console-chat", to: "https://chat.quiry.me/console/ws/settings?app=inquiry" });
+assert.deepEqual(go("/console/ws/settings", "?app="), { id: "console-chat", to: "https://chat.quiry.me/console/ws/settings?app=" });
+// 내 정보: app 값과 상관없이 chat 으로 보내지 않는다(quiry.me 에 남아 프록시가 ?app=family 로 맞춘다)
+for (const s of ["", "?app=inquiry", "?app=lead", "?app=family", "?app="]) assert.deepEqual(go("/console/ws/settings/profile", s), { id: "console-settings-profile", to: null }, s);
+assert.deepEqual(go("/console/ws/settings/profile/"), { id: "console-settings-profile", to: null });
+assert.deepEqual(go("/console/ws/settings/profilex"), { id: "console-chat", to: "https://chat.quiry.me/console/ws/settings/profilex" });
 assert.deepEqual(go("/console/ws/inbox", "?app=lead"), { id: "console-chat", to: "https://chat.quiry.me/console/ws/inbox?app=lead" });
 // 세기만
 for (const [p, id] of [["/w.js", "widget-js"], ["/m.js", "module-js"], ["/m/form.js", "module-files"], ["/w/acme/site", "widget-frame"]]) assert.deepEqual(go(p), { id, to: null }, p);
@@ -41,4 +46,14 @@ for (const h of ["quiry.me", "localhost:3000", "localhost"]) assert.ok(LEGACY_HO
 for (const h of ["chat.quiry.me", "chat.localhost:3000", "lead.quiry.me", "quiry.me.evil.com", "form.localhost:3000"]) assert.ok(!LEGACY_HOST.test(h), h);
 const none = await legacyDecision("chat.localhost:3000", "GET", "/console/x/inbox", "", () => { throw new Error("세면 안 된다"); });
 assert.equal(none, null);
+// 내 정보 주소 정리(프록시): chat 은 quiry.me 로, 그 밖은 ?app=family 가 없을 때만 같은 호스트로
+const B = baseUrl();
+assert.equal(profileRedirect("chat.quiry.me", "/console/ws/settings/profile", ""), `${B}/console/ws/settings/profile?app=family`);
+assert.equal(profileRedirect("chat.quiry.me", "/console/ws/settings/profile", "?app=inquiry&e=email"), `${B}/console/ws/settings/profile?app=family&e=email`);
+assert.equal(profileRedirect("chat.localhost:3000", "/console/ws/settings/profile", "?app=family"), `${B}/console/ws/settings/profile?app=family`);
+assert.equal(profileRedirect("quiry.me", "/console/ws/settings/profile", "?app=family"), null);
+assert.equal(profileRedirect("quiry.me", "/console/ws/settings/profile", "?e=owner&app=family"), null);
+assert.equal(profileRedirect("quiry.me", "/console/ws/settings/profile", ""), "/console/ws/settings/profile?app=family");
+assert.equal(profileRedirect("localhost:3000", "/console/ws/settings/profile", "?app=lead"), "/console/ws/settings/profile?app=family");
+for (const p of ["/console/ws/settings", "/console/ws/settings/profilex", "/console/ws/settings/me/notifications", "/console/ws/inbox"]) assert.equal(profileRedirect("chat.quiry.me", p, ""), null, p);
 console.log("legacy-routes ok");

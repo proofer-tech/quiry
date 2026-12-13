@@ -1561,6 +1561,10 @@ export const ko: Record<string, string> = {
   "settings.general.logoHint": "png, svg, jpg, webp · 800KB 이하",
   // src/app/console/[ws]/settings/page.tsx:86 | Sample chat bubble in the name/photo preview
   "settings.general.previewGreeting": "안녕하세요",
+  // src/app/console/[ws]/settings/page.tsx | Label above the preview at the end of the responder section
+  "settings.general.mePreview": "내가 고객에게 이렇게 보여요",
+  // src/app/console/[ws]/settings/page.tsx | {link} is settings.nav.profile, a link to the Profile page on quiry.me
+  "settings.general.mePreviewHint": "내 사진과 이름은 quiry.me {link}에서 바꿔요. 위에서 고른 보이는 이름과 사진에 따라 미리 보기가 바뀌어요",
   // src/app/console/[ws]/settings/LogoRow.tsx:31, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:204, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:282, src/app/console/[ws]/settings/theme/ThemeEditor.tsx:320
   "settings.general.removeLogo": "빼기",
   // src/app/console/[ws]/settings/page.tsx:136 | Screen-reader-only label of the start time input
@@ -1993,8 +1997,10 @@ export const ko: Record<string, string> = {
   "settings.profile.defaultAvatar": "기본 그림",
   // src/app/console/[ws]/settings/profile/ProfileForm.tsx:99
   "settings.profile.emailHint": "로그인과 알림 메일에 써요. 바꾸면 새 주소로 확인 메일을 보내고, 확인한 뒤부터 바뀌어요",
-  // src/app/console/[ws]/settings/profile/ProfileForm.tsx:93
-  "settings.profile.nameHint": "상담할 때 고객에게 이 이름과 사진이 보여요",
+  // src/app/console/[ws]/settings/profile/ProfileForm.tsx | {link} is settings.profile.nameHintLink, a link to chat Inbox settings > Basics
+  "settings.profile.nameHint": "quiry 모든 앱에서 쓰는 이름과 사진이에요. 문의에서 고객에게 어떻게 보일지는 {link}에서 정해요",
+  // src/app/console/[ws]/settings/profile/ProfileForm.tsx | Link text inside settings.profile.nameHint
+  "settings.profile.nameHintLink": "문의 설정의 기본",
   // src/app/console/[ws]/settings/profile/actions.ts:33
   "settings.profile.nameTooLong": "이름은 40자까지 쓸 수 있어요.",
   // src/app/console/[ws]/settings/profile/ProfileForm.tsx:55
@@ -2009,12 +2015,10 @@ export const ko: Record<string, string> = {
   "settings.profile.pickAvatar": "기본 그림과 배경색을 골라 주세요.",
   // src/app/console/[ws]/settings/profile/ProfileForm.tsx:67
   "settings.profile.pickDefault": "기본 그림에서 고르기",
-  // src/app/console/[ws]/settings/profile/ProfileForm.tsx:105
+  // src/app/console/[ws]/settings/page.tsx | aria-label of the "what customers see" preview in Inbox settings > Basics
   "settings.profile.previewAria": "위젯 미리 보기",
-  // src/app/console/[ws]/settings/profile/ProfileForm.tsx:107
+  // src/app/console/[ws]/settings/page.tsx | Sample chat bubble in the "what customers see" preview
   "settings.profile.previewGreeting": "안녕하세요, 무엇을 도와드릴까요?",
-  // src/app/console/[ws]/settings/profile/ProfileForm.tsx:104
-  "settings.profile.previewTitle": "고객에게 이렇게 보여요",
   // src/lib/avatar.ts:24 | Random default name, e.g. 노란 수달 / Yellow Otter. {color} from settings.profile.color.*, {animal} from settings.profile.animal.*
   "settings.profile.randomName": "{color} {animal}",
   // src/app/console/[ws]/settings/profile/actions.ts:37
@@ -5391,6 +5395,8 @@ export const en: Record<string, string> = {
   "settings.general.logo": "Logo",
   "settings.general.logoHint": "PNG, SVG, JPG, WebP · 800KB max",
   "settings.general.previewGreeting": "Hello",
+  "settings.general.mePreview": "How customers see me",
+  "settings.general.mePreviewHint": "Change your photo and name in {link} on quiry.me. The preview follows the name and photo you picked above",
   "settings.general.removeLogo": "Remove",
   "settings.general.start": "Start",
   "settings.general.timezone": "Time zone",
@@ -5625,7 +5631,8 @@ export const en: Record<string, string> = {
   "settings.profile.color.yellow": "Yellow",
   "settings.profile.defaultAvatar": "Default avatar",
   "settings.profile.emailHint": "Used for login and notification emails. If you change it, we'll send a confirmation email to the new address, and the change applies once you confirm",
-  "settings.profile.nameHint": "Customers see this name and photo when you chat with them",
+  "settings.profile.nameHint": "The name and photo you use in every quiry app. Choose how customers see you in chats under {link}",
+  "settings.profile.nameHintLink": "Inbox settings > Basics",
   "settings.profile.nameTooLong": "Names can be up to 40 characters.",
   "settings.profile.photo": "Photo",
   "settings.profile.photoHint": "PNG, JPG, WebP · 2MB max",
@@ -5635,7 +5642,6 @@ export const en: Record<string, string> = {
   "settings.profile.pickDefault": "Choose a default avatar",
   "settings.profile.previewAria": "Widget preview",
   "settings.profile.previewGreeting": "Hi, how can I help you?",
-  "settings.profile.previewTitle": "What customers see",
   "settings.profile.randomName": "{color} {animal}",
   "settings.profile.reuploadPhoto": "Upload the photo again.",
   "settings.profile.saveEmailFailed": "Name and photo saved, but the email couldn't be changed. Check the address.",

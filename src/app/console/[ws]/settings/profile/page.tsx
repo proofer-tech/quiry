@@ -5,6 +5,7 @@ import { saveProfile, uploadAvatar, withdraw } from "./actions";
 import { db, must } from "@/lib/db";
 import ConfirmDialog from "@/components/console/ConfirmDialog";
 import ProfileForm from "./ProfileForm";
+import { chatBaseUrl } from "@/lib/base-url";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
         init={{ name: a.name ?? "", email: a.email, photo: a.avatar_url, animal: a.avatar_animal ?? "otter", color: a.avatar_color ?? "sky", locale: a.locale === "en" ? "en" : "ko" }}
         supabaseUrl={process.env.SUPABASE_URL!} supabasePk={process.env.SUPABASE_PUBLISHABLE_KEY!}
         save={saveProfile.bind(null, ws)} upload={uploadAvatar.bind(null, ws)}
+        generalUrl={`${chatBaseUrl()}/console/${ws}/settings`}
       />
       <section className="q-sec">
         <h2>{t(locale, "settings.privacy.withdrawTitle")}</h2>

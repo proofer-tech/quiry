@@ -10,6 +10,7 @@ import { mergeTheme } from "@/lib/theme";
 import { avatarView } from "@/lib/avatar";
 import { buildPatch, oneOf, httpUrl, parseHours } from "@/lib/site-settings";
 import { t } from "@/lib/i18n";
+import { profileUrl } from "@/lib/base-url";
 import LogoRow from "./LogoRow";
 import ImportSection from "@/app/lead/[ws]/import/ImportSection";
 import { importProps } from "@/lib/import-props";
@@ -148,6 +149,19 @@ export default async function General({ params, searchParams }: { params: Promis
                   <label key={v} className="q-nopt"><span className="nt"><input type="radio" name="agent_avatar" value={v} defaultChecked={w.agent_avatar === v} />{l}</span>{BOTH.flatMap(([c, src]) => NAMES.map(([n, , nm]) => <Pv key={c + n} cls={`${c} q-pnm-${n}`} nm={nm(src.name)} logoAv={v === "logo"} src={src} />))}</label>
                 ))}
               </div>
+            </div>
+            {/* 내가 고객에게 보이는 모습: 응답 주체, 보이는 이름, 보이는 사진 조합을 모두 그리고 고른 라디오에 맞는 하나만 CSS(:has)로 보인다 */}
+            <div className="q-field" style={{ gap: 12 }}>
+              <span style={{ fontWeight: 400 }}>{T("settings.general.mePreview")}</span>
+              <div className="q-pv" aria-label={T("settings.profile.previewAria")}>
+                {BOTH.flatMap(([c, src]) => NAMES.flatMap(([n, , nm]) => (["logo", "member"] as const).map((av) => (
+                  <span key={c + n + av} className={`q-pvv ${c} q-pnm-${n} q-pav-${av}`}>
+                    {av === "logo" ? <Mark icon={src.icon} letter={src.letter} site={src.site} /> : <span className="q-av-sm" style={{ background: mine.bg }}>{mine.src && <img src={mine.src} alt="" />}</span>}
+                    <span className="who"><span className="nm">{nm(src.name)}</span><span className="bb">{T("settings.profile.previewGreeting")}</span></span>
+                  </span>
+                ))))}
+              </div>
+              <span className="q-muted">{(([x, y]) => <>{x}<a className="q-link" href={profileUrl(ws)}>{T("settings.nav.profile")}</a>{y}</>)(T("settings.general.mePreviewHint").split("{link}"))}</span>
             </div>
           </section>
           <section className="q-sec">

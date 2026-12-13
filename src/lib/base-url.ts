@@ -46,3 +46,17 @@ export function enterPath(host: string | null, slug: string): string {
 export const leadPath = (ws: string, sub = "") => `/${ws}${sub}`;
 // 예전 콘솔 주소(/console/<ws>/contacts...)가 넘어갈 새 주소(절대). rest 는 "" 또는 "/<id>"
 export const leadUrl = (ws: string, rest = "") => `${leadBaseUrl()}/${ws}${rest ? `/contacts${rest}` : ""}`;
+// 내 정보 주소(절대): 어느 앱에서 열어도 quiry.me 의 패밀리 설정(?app=family)에서 연다. 문의 기본 설정의 미리 보기 도움말도 여기로 간다
+export const profileUrl = (ws: string) => `${baseUrl()}/console/${ws}/settings/profile?app=family`;
+// 내 정보 주소 정리(프록시): chat 호스트에서 열면 quiry.me 로, 그 밖의 호스트에서 ?app=family 가 아니면 같은 호스트의 ?app=family 로 보낸다. 다른 쿼리는 그대로 둔다.
+// 돌려줄 것이 없으면 null(그대로 연다). chat 이 아니면 상대 주소라 미리 보기 배포에서도 호스트가 바뀌지 않는다
+export function profileRedirect(host: string, path: string, search: string): string | null {
+  const m = /^\/console\/([^/]+)\/settings\/profile\/?$/.exec(path);
+  if (!m) return null;
+  const q = new URLSearchParams(search);
+  const chat = CHAT_HOST.test(host);
+  if (!chat && q.get("app") === "family") return null;
+  q.set("app", "family");
+  const to = `/console/${m[1]}/settings/profile?${q}`;
+  return chat ? `${baseUrl()}${to}` : to;
+}

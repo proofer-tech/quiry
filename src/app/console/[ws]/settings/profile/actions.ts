@@ -35,11 +35,11 @@ export async function saveProfile(ws: string, f: FormData): Promise<R> {
 // 계정 탈퇴: 이메일을 입력해야 하고, 소유한 워크스페이스가 있으면 막는다. 지우고 나면 로그인 화면으로 보낸다.
 export async function withdraw(ws: string, f: FormData) {
   const ctx = await requireAccount(ws);
-  const back = `/console/${ws}/settings/profile`;
-  if (String(f.get("typed") ?? "").trim().toLowerCase() !== ctx.account.email.toLowerCase()) redirect(`${back}?e=email`);
+  const back = `/console/${ws}/settings/profile?app=family`; // 내 정보는 quiry.me 패밀리 설정에서만 연다
+  if (String(f.get("typed") ?? "").trim().toLowerCase() !== ctx.account.email.toLowerCase()) redirect(`${back}&e=email`);
   let r: Awaited<ReturnType<typeof withdrawAccount>>;
-  try { r = await withdrawAccount(ctx.account.id); } catch { redirect(`${back}?e=failed`); }
-  if ("blocked" in r) redirect(`${back}?e=owner`);
+  try { r = await withdrawAccount(ctx.account.id); } catch { redirect(`${back}&e=failed`); }
+  if ("blocked" in r) redirect(`${back}&e=owner`);
   try { await (await supabaseServer()).auth.signOut(); } catch { /* 탈퇴 예약으로 이미 세션이 끊긴 경우 */ }
   redirect("/login");
 }
