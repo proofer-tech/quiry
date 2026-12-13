@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { cancelSend, confirmSend, createSend, getSend, listSends, reportOf, sendTest, updateSend, SendError, type SendActor, type SendRow } from "../send-data";
+import { addDomain, checkDomain, domainErrorStatus, listDomains, removeDomain } from "../send-domains";
 import { err, json, mcpCtx, notFound, T, tokOf, requireKey, requireAnyKey, type Srv, type Tok } from "./guard";
 
 // quiry 센드 도구(콘솔 send.quiry.me 와 같은 기능): 발송 목록, 만들기, 고치기, 테스트 발송, 예약과 지금 보내기, 예약 취소, 결과 조회.
@@ -99,4 +100,22 @@ export function registerSend(server: Srv) {
     if (!r) return notFound(T("mcp.send.notFound"));
     return json({ send: out(r.send), delivered: r.sent, bounced: r.bounced, failed: r.failed, opened: r.opened, clicked: r.clicked, replied: r.replied, unsubscribed: r.unsub, links: r.links, replies: r.replies });
   });
+
+  // 보내는 도메인: 목록과 DNS 레코드, 추가, 확인, 삭제. 읽기는 send.read, 나머지는 send.write.
+  const domainTool = (name: string, shape: z.ZodRawShape, keys: string[], run: (t: Tok, domain: string) => Promise<unknown>) =>
+    reg(name, shape, async (a: { domain?: string }, ctx: unknown) => {
+      const t = tokOf(ctx);
+      const no = requireAnyKey(t, keys);
+      if (no) return no;
+      try { return json(await run(t, (a.domain ?? "").slice(0, 300))); } catch (e) {
+        const k = domainErrorStatus(e);
+        if (k) return err(JSON.stringify({ error: k.code }));
+        throw e;
+      }
+    });
+  const dactor = (t: Tok) => ({ type: "token", id: t.tokenId, via: "mcp" });
+  domainTool("list_send_domains", {}, ["send.read", "send.write", "send.deliver"], async (t) => ({ domains: await listDomains(t.workspaceId) }));
+  domainTool("add_send_domain", { domain: z.string().max(300) }, ["send.write"], async (t, d) => ({ domain: await addDomain(t.workspaceId, d, dactor(t)) }));
+  domainTool("check_send_domain", { domain: z.string().max(300) }, ["send.write"], async (t, d) => ({ domain: await checkDomain(t.workspaceId, d.trim().toLowerCase(), dactor(t)) }));
+  domainTool("remove_send_domain", { domain: z.string().max(300) }, ["send.write"], async (t, d) => { await removeDomain(t.workspaceId, d.trim().toLowerCase(), dactor(t)); return { ok: true }; });
 }

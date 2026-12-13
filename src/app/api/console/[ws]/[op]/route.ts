@@ -5,6 +5,7 @@ import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { db, must, rpc } from "@/lib/db";
 import { siteOp } from "@/lib/site-ops";
 import { formOp } from "@/lib/form-ops";
+import { sendDomainOp } from "@/lib/send-domain-ops";
 import { formShortLinkOp } from "@/lib/form-short-link";
 import { openResponseConversation, responseOpenedOp } from "@/lib/form-responses";
 import { sendOperatorMessage } from "@/lib/reply";
@@ -52,6 +53,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
     if (op === "form-header" && files[0]) { const f = files[0]; b.header_icon = { type: f.type, size: f.size, bytes: async () => Buffer.from(await f.arrayBuffer()) }; }
     const fm = await formOp(ctx, op, b);
     if (fm) return Response.json(fm.body, { status: fm.status });
+
+    const sd = await sendDomainOp(ctx, op, b);
+    if (sd) return Response.json(sd.body, { status: sd.status });
 
     // 설문 공유 창의 짧은 링크(quiry link): 없으면 만든다
     if (op === "form-short-link") {

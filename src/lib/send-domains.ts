@@ -116,3 +116,28 @@ export async function removeDomain(wsId: string, domain: string, actor: Actor = 
   await emit(wsId, "send.domain_removed", row.id, actor, { domain });
   if (row.status === "failed") await resumeIfClear(wsId);
 }
+
+export async function listDomains(wsId: string): Promise<DomainRow[]> {
+  return must(await db().from("send_mail_domains").select("*").eq("workspace_id", wsId).order("created_at", { ascending: true })) as DomainRow[];
+}
+
+// 크론이 10분마다 부른다. pending 은 만든 지 72시간까지 매번, verified 는 마지막 확인 뒤 23시간이 지났을 때(하루 한 번), failed 는 건드리지 않는다(사람이 확인을 누른다).
+// ponytail: 도메인이 수백 개를 넘으면 한 번에 다 돌지 못한다. 그때 건수 상한과 오래된 순 정렬을 둔다.
+export async function checkDue(api?: SesApi, now = Date.now()): Promise<{ checked: number; failed: number }> {
+  const since = new Date(now - 72 * 3600_000).toISOString(), stale = new Date(now - 23 * 3600_000).toISOString();
+  const pending = must(await db().from("send_mail_domains").select("workspace_id,domain").eq("status", "pending").gte("created_at", since)) as { workspace_id: string; domain: string }[];
+  const verified = must(await db().from("send_mail_domains").select("workspace_id,domain,checked_at").eq("status", "verified")) as { workspace_id: string; domain: string; checked_at: string | null }[];
+  const due = [...pending, ...verified.filter((r) => !r.checked_at || r.checked_at < stale)];
+  let failed = 0;
+  for (const r of due) {
+    try { await checkDomain(r.workspace_id, r.domain, { type: "system", via: "cron" }, api); } catch (e) { failed++; console.error("[send-domains] check", r.domain, (e as Error).message); }
+  }
+  return { checked: due.length - failed, failed };
+}
+
+// 콘솔 API 와 MCP 가 같이 쓰는 오류 번역. 알려진 코드는 4xx, 그 밖은 다시 던진다.
+const CODES: Record<string, number> = { domain_invalid: 400, domain_reserved: 400, domain_taken: 409, domain_not_found: 404, workspace_not_found: 404 };
+export const domainErrorStatus = (e: unknown): { code: string; status: number } | null => {
+  const m = (e as Error)?.message;
+  return m && m in CODES ? { code: m, status: CODES[m] } : null;
+};
