@@ -482,7 +482,18 @@ a.fc2:hover .go svg{transform:translateX(3px)}
 .fl-garland svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fl-garland .stk{position:absolute}
 .fl-garland path{stroke-width:3}
-@media (max-width:960px){.fl-itie,.fl-ptie,.fl-pdeco,.fl-garland{display:none}.fl-picked{transform:scale(.8);transform-origin:left top}}
+@media (max-width:960px){.fl-itie,.fl-ptie,.fl-pdeco,.fl-garland{display:none}
+  /* 고른 고객 줄: 동물 다섯과 '9명'(폭 약 450)이 휴대폰 말풍선 안에 다 들어오게 */
+  .fl-picked{height:62px;transform:scale(.6);transform-origin:left top}
+  /* 큰 글자 띠: 빌드업 줄과 마지막 줄을 같은 크기로(위 .fl-one li .big 54px 가 30px 를 덮던 것) */
+  .moments.fl-one li .big,.moments.fl-one .end{font-size:30px}
+  /* 앱 켜기 판: 동물이 카드를 가리지 않게 판 위아래에 자리를 두고 모서리로 */
+  .fl-on.fl-on{height:auto;padding:68px 16px 76px}
+  .fl-on .fl-tog{width:100%;max-width:400px}
+  .fl-on .stk:nth-of-type(1){left:16px!important;top:10px!important;width:50px!important}
+  .fl-on .stk:nth-of-type(2){right:16px!important;bottom:12px!important;width:54px!important}
+  .fl-on .stk:nth-of-type(3){right:20px!important;top:14px!important;width:42px!important}
+}
 
 /* 첫 화면 가운데에 실제 고객 상세 시안 (2026-12-13 임한솔) */
 .fl-shot{position:absolute;left:50%;top:50%;z-index:1;width:620px;margin:-215px 0 0 -310px}
@@ -724,7 +735,7 @@ a.fl-card:hover .go svg{transform:translateX(4px)}
         <li style="--fa:#344FE0;--fs:#EEF2FF"><span class="big">위젯으로 일정을 물어본 사람도</span><span class="note"><span class="tag">quiry 문의</span>대화와 팀 메모가 같은 고객에게 남습니다.</span></li>
         <li style="--fa:#C2410C;--fs:#FFF1E8"><span class="big">소식 메일을 받아 본 사람도</span><span class="note"><span class="tag">quiry 센드</span>받은 메일, 열람, 클릭이 기록됩니다. 수신 거부도 고객 값 하나로 지킵니다.</span></li>
       </ul>
-      <p class="end">quiry 고객에서는 한 사람입니다</p>
+      <p class="end">quiry에서는 한 사람입니다</p>
     </div>
   </section>
 
