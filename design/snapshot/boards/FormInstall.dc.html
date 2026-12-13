@@ -230,9 +230,9 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
                 <div class="hd"><h2>설문 모듈 붙이기</h2><span class="chip memo">아직 확인 못 함</span><button type="button" class="btn outline xs end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>다시 확인</button></div>
                 <p class="muted">설치 코드 바로 아래에 한 줄을 더해요. 모든 페이지에 한 번만 넣고, 넣은 뒤 사이트를 한 번 열면 확인돼요.</p>
                 <div class="seg" role="tablist" aria-label="넣는 방법"><button type="button" role="tab" aria-selected="true">AI에게 부탁</button><button type="button" role="tab" aria-selected="false" tabindex="-1">코드로 넣기</button></div>
-                <div class="codew"><code class="code mono">form.quiry.me/docs 를 읽고 quiry 설치 코드 바로 아래에 quiry 설문 모듈을 넣어 줘. 그리고 '상담 신청' 버튼을 누르면 설문 7Kp2xQ 를 모달로 열어 줘.</code><button type="button" class="btn outline xs">복사</button></div>
-                <div class="codew" hidden><code class="code mono"><span class="c">&lt;!-- quiry 설치 코드 아래에 --&gt;</span>
-&lt;script src="https://quiry.me/m/form.js" async&gt;&lt;/script&gt;</code><button type="button" class="btn outline xs">복사</button></div>
+                <div class="codew"><code class="code mono">form.quiry.me/docs 를 읽고 quiry 설치 코드의 data-modules 에 form 을 더해 줘. 그리고 '상담 신청' 버튼을 누르면 설문 7Kp2xQ 를 모달로 열어 줘.</code><button type="button" class="btn outline xs">복사</button></div>
+                <div class="codew" hidden><code class="code mono"><span class="c">&lt;!-- 설치 코드의 data-modules 에 form 을 더해요 --&gt;</span>
+&lt;script src="https://quiry.me/core.js" data-workspace="proofer" data-modules="chat,form" data-widget="proofer" async&gt;&lt;/script&gt;</code><button type="button" class="btn outline xs">복사</button></div>
               </div></li>
               <li class="step"><span class="no">3</span><div class="bd">
                 <div class="hd"><h2>설문 띄우기</h2></div>
@@ -252,8 +252,8 @@ select.input{appearance:none;padding-right:36px;background:#fff url("data:image/
               <h3 id="mods-t">quiry 는 모듈로 더해 써요</h3>
               <p>설치 코드 하나가 바탕이고, 쓰고 싶은 기능만 한 줄씩 더해요. 필요 없는 기능은 사이트에 싣지 않아요.</p>
               <div class="mods">
-                <div class="mod"><span class="st"><span class="chip ok" style="padding:0 6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:12px;height:12px"><path d="M20 6 9 17l-5-5"/></svg></span></span><span class="t"><b>문의 위젯</b><small>설치 코드에 들어 있어요</small></span></div>
-                <div class="mod"><span class="chip memo" style="padding:0 6px">!</span><span class="t"><b>설문</b><small class="mono">quiry.me/m/form.js</small></span></div>
+                <div class="mod"><span class="st"><span class="chip ok" style="padding:0 6px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:12px;height:12px"><path d="M20 6 9 17l-5-5"/></svg></span></span><span class="t"><b>문의 위젯</b><small class="mono">data-modules: chat</small></span></div>
+                <div class="mod"><span class="chip memo" style="padding:0 6px">!</span><span class="t"><b>설문</b><small class="mono">data-modules: form</small></span></div>
               </div>
               <p>설치 상태는 사이트에서 코드가 마지막으로 불린 때를 보고 알려 드려요.</p>
             </aside>
