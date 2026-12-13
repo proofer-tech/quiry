@@ -6,7 +6,7 @@ import { visibleSites } from "@/lib/settings/sites";
 import SiteIcon from "@/components/console/SiteIcon";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
 import SettingsNav from "./SettingsNav";
-import { profileUrl } from "@/lib/base-url";
+import { familySettingsUrl } from "@/lib/base-url";
 import { APP_ITEMS, SETTINGS_APPS, type SettingsApp } from "@/lib/settings-apps";
 
 export const dynamic = "force-dynamic";
@@ -42,10 +42,10 @@ export default async function SettingsLayout({ children, params }: { children: R
       { href: "/tokens", label: T("settings.nav.tokens"), perm: "api_token.manage" },
     ] },
     { label: T("settings.nav.groupAccount"), items: [
-      { href: "/profile", url: profileUrl(ws), label: T("settings.nav.profile"), perm: null },
+      { href: "/profile", label: T("settings.nav.profile"), perm: null },
       { href: "/me/notifications", label: T("settings.nav.myNotifications"), perm: null },
     ] },
-  ].map((g, n, all) => ({ acct: n === all.length - 1, label: g.label, items: vis(g.items) })).filter((g) => g.items.length);
+  ].map((g, n, all) => ({ acct: n === all.length - 1, label: g.label, items: vis(g.items.map((i) => ({ ...i, url: familySettingsUrl(ws, i.href) }))) })).filter((g) => g.items.length);
   return (
     <div className="q-card q-shell">
       <SettingsNav base={`/console/${ws}/settings`} apps={apps} sites={sites.map((s) => ({ key: s.key, name: s.name }))} scopeLabel={T("settings.nav.scopeLabel")} allSitesLabel={T("settings.nav.allSites")} groups={groups} title={T("settings.nav.title")} ariaLabel={T("settings.nav.ariaLabel")} />
