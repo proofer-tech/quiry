@@ -58,3 +58,8 @@ export function siteScope(path: string): { key: string | null; section: string }
 
 // 사이트 고르기 이동 주소: 같은 문의 설정 항목을 유지한 채 범위만 바꾼다
 export const scopeHref = (base: string, key: string | null, section: string) => (key ? `${base}/s/${encodeURIComponent(key)}${section}` : `${base}${section}`);
+
+// 설정 안의 링크가 연 앱을 이어 가게 한다. 문의는 기본값이라 ?app 을 붙이지 않는다
+export function withApp(href: string, app: SettingsApp): string {
+  return app === "inquiry" ? href : `${href}${href.includes("?") ? "&" : "?"}app=${app}`;
+}

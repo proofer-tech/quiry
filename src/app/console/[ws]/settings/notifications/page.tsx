@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { consoleTitle } from "@/lib/console-title";
 import { db, must } from "@/lib/db";
+import { appFromUrl, withApp } from "@/lib/settings-apps";
 import { settingsCtx } from "@/lib/settings";
 import { canSite } from "@/lib/site-scope";
 import { t, type Locale } from "@/lib/i18n";
@@ -23,9 +24,10 @@ type Adapter = { id: string; name: string; kind: string; audience: string; enabl
 export const generateMetadata = consoleTitle("settings.nav.notifications", true);
 
 // 워크스페이스 > 알림: 모든 사이트의 기본값(알림 간격, 알림 메일)과 모든 사이트에 보내는 알림. 권한이 없으면 읽기만 한다.
-export default async function WsNotifications({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ lock?: string }> }) {
+export default async function WsNotifications({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ lock?: string; app?: string }> }) {
   const { ws } = await params;
-  const { lock } = await searchParams;
+  const { lock, app: q } = await searchParams;
+  const app = appFromUrl("", q);
   const ctx = await settingsCtx(ws, undefined, "settings/notifications");
   const L = ctx.locale;
   const canRules = ctx.can("workspace.settings"), canAdapters = await canSite(ctx, "notification.adapter.manage", null);
@@ -55,7 +57,7 @@ export default async function WsNotifications({ params, searchParams }: { params
                   <td>{KIND[a.kind] ? t(L, KIND[a.kind]) : a.kind}{a.kind === "sms" && <> <span className="q-chip memo">{t(L, "settings.notifications.comingSoon")}</span></>}</td>
                   <td><AdapterSwitch locale={L} ws={ws} id={a.id} name={adapterName(L, a.name)} enabled={a.enabled && a.kind !== "sms"} locked={a.kind === "sms" || !canAdapters} /></td>
                   <td><div className="q-actions" style={{ justifyContent: "flex-end" }}>
-                    {a.kind === "webhook" && canAdapters && <Link className="q-btn outline xs" href={`/console/${ws}/settings/notifications/webhooks/${a.id}`}>{t(L, "common.edit")}</Link>}
+                    {a.kind === "webhook" && canAdapters && <Link className="q-btn outline xs" href={withApp(`/console/${ws}/settings/notifications/webhooks/${a.id}`, app)}>{t(L, "common.edit")}</Link>}
                     {a.kind === "webhook" && canAdapters && <form action={removeWsWebhook.bind(null, ws, a.id)}><button className="q-btn danger xs">{t(L, "common.delete")}</button></form>}
                   </div></td>
                 </tr>
@@ -63,10 +65,10 @@ export default async function WsNotifications({ params, searchParams }: { params
             </tbody>
           </table>
         </div>
-        <p className="q-muted">{t(L, "settings.notifications.webhookMoved")} <Link className="q-link" href={`/console/${ws}/settings/webhooks`}>{t(L, "settings.nav.webhooks")}</Link></p>
+        <p className="q-muted">{t(L, "settings.notifications.webhookMoved")} <Link className="q-link" href={withApp(`/console/${ws}/settings/webhooks`, app)}>{t(L, "settings.nav.webhooks")}</Link></p>
       </section>
       <MailForm key="m" ws={ws} siteId="" fromName={w.mail_from_name ?? ""} replyTo={w.mail_reply_to ?? ""} manage={canRules} locale={L} action={save} />
-      {lock === "webhook" && <PartnerDialog locale={L} kind="webhook" closeHref={`/console/${ws}/settings/notifications`} />}
+      {lock === "webhook" && <PartnerDialog locale={L} kind="webhook" closeHref={withApp(`/console/${ws}/settings/notifications`, app)} />}
     </>
   );
 }

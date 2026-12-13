@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { consoleTitle } from "@/lib/console-title";
+import { appFromUrl, withApp } from "@/lib/settings-apps";
 import { settingsCtx } from "@/lib/settings";
 import { t, type Locale } from "@/lib/i18n";
 import { db, must } from "@/lib/db";
@@ -25,9 +26,10 @@ function Types({ selected, L }: { selected: string[]; L: Locale }) {
 export const generateMetadata = consoleTitle("settings.nav.myNotifications", true);
 
 // 내 계정 > 내 알림. 받을 사이트(권한 범위 안의 사이트만)와 받는 방법(이메일, 브라우저)
-export default async function MyNotifications({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ m?: string }> }) {
+export default async function MyNotifications({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ m?: string; app?: string }> }) {
   const { ws } = await params;
-  const { m } = await searchParams;
+  const { m, app: q } = await searchParams;
+  const app = appFromUrl("", q);
   const ctx = await settingsCtx(ws, undefined, "settings/me/notifications");
   const L = ctx.locale;
   const canSelf = ctx.can("notification.subscribe.self");
@@ -73,7 +75,7 @@ export default async function MyNotifications({ params, searchParams }: { params
               <form action={saveEmailSubscription.bind(null, ws)} className="q-mrow">
                 <b>{t(L, "settings.notifications.emailNotifications")}</b>
                 <span className="q-frow-ctl">
-                  <span className="q-mname" style={{ minWidth: 220 }}><span>{ctx.account.email}</span><Link className="q-link" href={`/console/${ws}/settings/profile`}>{t(L, "settings.notifications.changeInProfile")}</Link></span>
+                  <span className="q-mname" style={{ minWidth: 220 }}><span>{ctx.account.email}</span><Link className="q-link" href={withApp(`/console/${ws}/settings/profile`, app)}>{t(L, "settings.notifications.changeInProfile")}</Link></span>
                   <label className="q-check"><input type="checkbox" name="enabled" defaultChecked={emailSub?.enabled ?? true} /> {t(L, "settings.notifications.receive")}</label>
                   <span className="q-vsep" />
                   <Types selected={emailSub?.notification_types ?? OPERATOR_TYPES.map((o) => o.key)} L={L} />
