@@ -6,7 +6,7 @@ node_modules
 *.tsbuildinfo
 next-env.d.ts
 public/w.js
-public/q.js
+public/core.js
 public/m/
 .shots/
 .dira

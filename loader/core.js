@@ -1,4 +1,4 @@
-/* quiry 코어(q.js). <script src="https://quiry.me/q.js" data-workspace="<ws>" data-modules="chat,form" data-widget="<widget>" async></script>
+/* quiry 코어(core.js). <script src="https://quiry.me/core.js" data-workspace="<ws>" data-modules="chat,form" data-widget="<widget>" async></script>
  * 모듈 런타임(등록, 쌓기, 점 이름 호출 재실행, 모듈 안 오면 경고, seen 보고)과 범용 고객 추적(identify, quiry link 귀속, 방문 기록)을 맡는다.
  * 모듈(/m/<이름>.js)은 Quiry.module(이름, 버전, 구현)을 부르고, 코어보다 먼저 오면 Quiry.m 에 [이름, 버전, 구현] 을 쌓는다.
  * 구현이 함수면 코어가 ctx({s: 코어 script, base, ws, wk, A: data- 속성 읽기, pv}) 로 불러 그 결과를 Quiry[이름] 에 둔다.
@@ -7,7 +7,7 @@
 (function (w, d) {
   if (w.Quiry && w.Quiry.__q) return;
   var Q = w.Quiry || {}, queued = Q.q || [], held = [], mods = {}, rt, sent;
-  var s = d.currentScript || d.querySelector('script[src*="/q.js"],script[src*="/w.js"]');
+  var s = d.currentScript || d.querySelector('script[src*="/core.js"],script[src*="/w.js"]');
   if (!s) return;
   var A = function (n) { return s.getAttribute("data-" + n); };
   var base = new URL(s.src).origin, ws = A("workspace"), wk = A("widget"), pv = A("preview") == "1", ls = w.localStorage;

@@ -95,7 +95,7 @@ Claude 커스텀 커넥터(설정 > 커넥터 추가)는 인증 방식을 셋 �
 ## 구조
 
 - Next.js 16(App Router), React 19, TypeScript. 외부 UI 라이브러리 없이 `src/styles`, `src/components/console/console.css` 로 그립니다
-- `loader/q.js`(코어), `loader/chat.js`(chat 모듈): 사이트에 붙는 로더. `pnpm build` 앞에서 `scripts/build-loader.mjs` 가 줄여 `public/q.js`, `public/m/chat.js` 로 냅니다. 옛 `public/w.js` 는 q.js 의 복사본입니다
+- `loader/core.js`(코어), `loader/chat.js`(chat 모듈): 사이트에 붙는 로더. `pnpm build` 앞에서 `scripts/build-loader.mjs` 가 줄여 `public/core.js`, `public/m/chat.js` 로 냅니다. 옛 `public/w.js` 는 core.js 의 복사본입니다
 - `src/app/w/[ws]/[widget]`: 로더가 띄우는 위젯 iframe
 - `src/app/console/[ws]`: 운영 콘솔(받은 문의, 고객, 설정)
 - `src/app/api`: 위젯 API, 콘솔 API, MCP, 알림 처리(`worker`), 파비콘과 아바타

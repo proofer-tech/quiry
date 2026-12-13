@@ -6,7 +6,7 @@ import { attributeClicks } from "./link-attrib";
 import { normIdentity } from "./identity";
 import { verifyIdentityHash } from "./widget";
 
-// 코어 수집 API: POST /api/widget/collect (sendBeacon, JSON, 항상 204). 코어(q.js)가 chat iframe 없이 서버로 직접 보낸다.
+// 코어 수집 API: POST /api/widget/collect (sendBeacon, JSON, 항상 204). 코어(core.js)가 chat iframe 없이 서버로 직접 보낸다.
 // 본문 { ws, w?, v, t, ... }
 //   ws: 워크스페이스 slug(data-workspace). w: 사이트 key(data-widget, 없으면 이 워크스페이스의 첫 사이트)
 //   v: 코어가 localStorage 에 만든 익명 키(16~64자 영숫자 _ -). 서버는 해시만 저장한다

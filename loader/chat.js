@@ -1,4 +1,4 @@
-/* quiry chat 모듈(/m/chat.js). 코어(q.js)의 data-modules="chat" 로 불리거나, 코어보다 먼저 직접 <script> 로 넣어도 된다(Quiry.m 에 쌓였다가 코어가 등록한다). 코어 없이는 동작하지 않는다.
+/* quiry chat 모듈(/m/chat.js). 코어(core.js)의 data-modules="chat" 로 불리거나, 코어보다 먼저 직접 <script> 로 넣어도 된다(Quiry.m 에 쌓였다가 코어가 등록한다). 코어 없이는 동작하지 않는다.
  * 첫 로드에는 테마 config 한 번만 받는다(캐시가 있으면 캐시로 먼저 그리고 뒤에서 갱신). iframe 은 런처에 손이 가거나(hover, focus, click), Quiry.open 이 불리거나,
  * 이전에 대화한 방문자라 안 읽은 배지가 필요할 때(로드 뒤 유휴 시간)만 만든다. 설정은 코어 태그의 data-launcher, data-position, data-color, data-preview 를 읽는다. */
 (function (w, d) {
@@ -149,5 +149,5 @@
   var Q = w.Quiry = w.Quiry || { q: [] };
   if (Q.module) return Q.module("chat", "1.0.0", F);
   (Q.m = Q.m || []).push(["chat", "1.0.0", F]);
-  setTimeout(function () { w.Quiry.__q || console.warn("[quiry] q.js 가 먼저 필요해요"); }, 3000);
+  setTimeout(function () { w.Quiry.__q || console.warn("[quiry] core.js 가 먼저 필요해요"); }, 3000);
 })(window, document);

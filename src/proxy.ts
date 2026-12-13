@@ -72,4 +72,4 @@ export async function proxy(req: NextRequest) {
 
 // ponytail: 동적 세그먼트가 있는 접두어만 검사한다. 새 동적 경로가 생기면 여기에 더한다
 // 한 단어 경로(/:hash)는 link.quiry.me 짧은 주소 때문에 넣는다. 다른 호스트에서는 아무것도 하지 않고 지나간다
-export const config = { matcher: ["/c/:path*", "/w/:path*", "/console/:path*", "/en", "/en/:path*", "/channeltalk", "/docs/:path*", "/w.js", "/q.js", "/m.js", "/m/:path*", "/:hash([A-Za-z0-9]{6,12})"] };
+export const config = { matcher: ["/c/:path*", "/w/:path*", "/console/:path*", "/en", "/en/:path*", "/channeltalk", "/docs/:path*", "/w.js", "/core.js", "/m.js", "/m/:path*", "/:hash([A-Za-z0-9]{6,12})"] };
