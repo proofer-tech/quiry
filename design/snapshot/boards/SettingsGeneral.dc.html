@@ -146,6 +146,10 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 .imp-row small{font-size:12.5px;color:var(--sub)}
 .imp-last{font-size:13px;color:var(--sub)}
 .imp-last a{color:var(--p);text-decoration:none}
+.pv{display:flex;align-items:flex-end;gap:8px;max-width:400px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.pv .who{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pv .nm{font-size:12px;color:var(--sub)}
+.pv .bb{padding:10px 14px;border-radius:4px 16px 16px 16px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);font-size:14px;line-height:1.5}
 </style>
 </helmet>
 <div class="qc" style="min-height: 1900px;">
@@ -202,9 +206,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
                   </label>
                 </div>
               </div>
-            </section>
-            <section class="sec">
-              <h2>위젯 언어</h2>
+            <div class="field" style="gap: 12px;"> <span style="font-weight: 400;">내가 고객에게 이렇게 보여요</span> <div class="pv" aria-label="위젯 미리 보기"> <span class="av sm" style="background: #C7E6F8;"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span> <span class="who"><span class="nm">이지원</span><span class="bb">안녕하세요, 무엇을 도와드릴까요?</span></span> </div> <span class="muted">내 사진과 이름은 quiry.me <a class="link" href="SettingsProfile.dc.html">내 정보</a>에서 바꿔요. 위에서 고른 보이는 이름과 사진에 따라 미리 보기가 바뀌어요</span> </div> </section> <section class="sec"> <h2>위젯 언어</h2>
               <div class="field">
                 <label class="sr" for="wlang">위젯 언어</label>
                 <select id="wlang" class="input" name="widget_locale" style="width: 280px;"><option value="ko" selected="">한국어</option><option value="en">English</option><option value="auto">방문자 브라우저 언어 따르기</option></select>
