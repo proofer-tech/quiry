@@ -173,8 +173,8 @@ export const FORM_LANDING_HTML = `
         </div>
         <div class="code" id="fp-code" role="tabpanel" aria-labelledby="ft-code" hidden>
           <button type="button" class="copy">복사</button>
-          <span class="ln"><span class="k">&lt;!-- quiry 설치 코드 아래에 --&gt;</span></span>
-          <span class="ln">&lt;script src=<span class="s">"https://quiry.me/m/form.js"</span> async&gt;&lt;/script&gt;</span>
+          <span class="ln"><span class="k">&lt;!-- quiry 설치 코드의 data-modules 에 form 을 더해요 --&gt;</span></span>
+          <span class="ln">&lt;script src=<span class="s">"https://quiry.me/core.js"</span> data-workspace=<span class="s">"my-team"</span> data-modules=<span class="s">"form"</span> async&gt;&lt;/script&gt;</span>
           <span class="ln">&nbsp;</span>
           <span class="ln">Quiry.form.open(<span class="s">"7Kp2xQ"</span>, {</span>
           <span class="ln">  mode: <span class="s">"modal"</span>,</span>
@@ -246,7 +246,7 @@ export const FORM_LANDING_HTML = `
       <div>
         <details open=""><summary>Tally나 구글 설문과 뭐가 다른가요?</summary><p>다른 도구에서는 답변이 시트나 메일에 쌓이고 연락은 따로 해야 합니다. quiry 폼에서는 답변마다 받은 문의에 대화가 열려 그 자리에서 답장하고 답한 사람은 quiry 고객 기록에 연결됩니다. 대신 결제, 서명, 조건 분기 같은 복잡한 설문 기능은 아직 없습니다.</p></details>
         <details><summary>설문에 답한 고객에게 답장할 수 있나요?</summary><p>네. 받은 문의에서 답장하면 고객이 남긴 이메일로 알림이 가고 고객은 그 링크로 같은 대화에 돌아옵니다.</p></details>
-        <details><summary>quiry 문의 위젯 없이도 쓸 수 있나요?</summary><p>단독 주소와 QR은 위젯 없이도 됩니다. 사이트 위에 모달이나 레이어로 띄우려면 quiry 설치 코드 아래에 설문 모듈 스크립트를 더하면 됩니다. 버튼에 data-quiry-form 만 달아도 열려서 자바스크립트를 몰라도 괜찮아요.</p></details>
+        <details><summary>quiry 문의 위젯 없이도 쓸 수 있나요?</summary><p>단독 주소와 QR은 위젯 없이도 됩니다. 사이트 위에 모달이나 레이어로 띄우려면 quiry 설치 코드의 data-modules 에 form 만 더하면 됩니다. 스크립트를 더 넣지 않아도 됩니다. 버튼에 data-quiry-form 만 달아도 열려서 자바스크립트를 몰라도 괜찮아요.</p></details>
         <details><summary>한 사람이 여러 번 답하지 못하게 할 수 있나요?</summary><p>연락처 인증을 켜면 연락처마다 한 번만 받습니다. 쓰다가 나가도 같은 연락처로 다시 열면 이어서 씁니다.</p></details>
         <details><summary>스팸은 어떻게 막나요?</summary><p>보이지 않는 함정 칸과 제출 횟수 제한으로 막습니다. 고객에게 캡차를 풀게 하지 않습니다.</p></details>
         <details><summary>Tally나 구글 설문에서 옮겨 올 수 있나요?</summary><p>네. 질문은 새로 만들고 지난 응답은 응답 탭의 가져오기로 고객과 함께 옮겨 옵니다. Tally에서 옮기는 방법은 <a href="/tally" style="color:var(--p);text-decoration:underline;text-underline-offset:3px">Tally에서 옮기기</a>에 있어요.</p></details>

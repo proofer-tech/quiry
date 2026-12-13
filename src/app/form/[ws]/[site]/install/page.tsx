@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentUser, requireAccount } from "@/lib/console-auth";
 import { formSites, loadSiteForms, whenKo } from "@/lib/forms-data";
 import { siteInstallStatus } from "@/lib/install-status";
-import { baseUrl } from "@/lib/base-url";
+import { installCode } from "@/lib/install-code";
 import { Popover } from "@/components/console/Popover";
 import Icon from "@/components/console/Icon";
 import InstallChip from "../../../InstallChip";
@@ -32,13 +32,13 @@ export default async function Page({ params }: { params: Promise<{ ws: string; s
   const base = `/${ctx.workspace.slug}`;
   const st = await siteInstallStatus(ctx, site.id);
   const coreAt = st?.core.seen_at ?? null;
+  const chatAt = st?.modules.find((m) => m.name === "chat")?.seen_at ?? null;
   const formAt = st?.modules.find((m) => m.name === "form")?.seen_at ?? null;
   const forms = await loadSiteForms(ctx, site);
   const id = forms.find((f) => f.status === "open")?.id ?? "설문ID";
   const where = site.domain ?? site.name;
-  const mod = `${baseUrl()}/m/form.js`;
-  const ai = `form.quiry.me/docs 를 읽고 quiry 설치 코드 바로 아래에 quiry 설문 모듈을 넣어 줘. 그리고 '상담 신청' 버튼을 누르면 설문 ${id} 를 모달로 열어 줘.`;
-  const line = `<!-- quiry 설치 코드 아래에 -->\n<script src="${mod}" async></script>`;
+  const ai = `form.quiry.me/docs 를 읽고 quiry 설치 코드의 data-modules 에 form 을 더해 줘. 그리고 '상담 신청' 버튼을 누르면 설문 ${id} 를 모달로 열어 줘.`;
+  const line = `<!-- 설치 코드의 data-modules 에 form 을 더해요 -->\n${installCode(ctx.workspace.slug, site.key, ["chat", "form"])}`;
   const btn = `<button data-quiry-form="${id}">\n  상담 신청\n</button>`;
   const open = `Quiry.form.open("${id}", {\n  mode: "modal",\n  values: { email: user.email }\n});`;
   const step3Now = !!formAt;
@@ -82,8 +82,8 @@ export default async function Page({ params }: { params: Promise<{ ws: string; s
             <h3 id="qi-mods">quiry 는 모듈로 더해 써요</h3>
             <p>설치 코드 하나가 바탕이고, 쓰고 싶은 기능만 한 줄씩 더해요. 필요 없는 기능은 사이트에 싣지 않아요.</p>
             <div className="qi-mods">
-              <div className="qi-mod"><span className={`qf-chip ${coreAt ? "ok" : "memo"}`} style={{ padding: "0 6px" }}>{coreAt ? <Icon name="checkForm" /> : "!"}</span><span className="qi-t"><b>문의 위젯</b><small>설치 코드에 들어 있어요</small></span></div>
-              <div className="qi-mod"><span className={`qf-chip ${formAt ? "ok" : "memo"}`} style={{ padding: "0 6px" }}>{formAt ? <Icon name="checkForm" /> : "!"}</span><span className="qi-t"><b>설문</b><small className="qi-mono">quiry.me/m/form.js</small></span></div>
+              <div className="qi-mod"><span className={`qf-chip ${chatAt ? "ok" : "memo"}`} style={{ padding: "0 6px" }}>{chatAt ? <Icon name="checkForm" /> : "!"}</span><span className="qi-t"><b>문의 위젯</b><small className="qi-mono">data-modules: chat</small></span></div>
+              <div className="qi-mod"><span className={`qf-chip ${formAt ? "ok" : "memo"}`} style={{ padding: "0 6px" }}>{formAt ? <Icon name="checkForm" /> : "!"}</span><span className="qi-t"><b>설문</b><small className="qi-mono">data-modules: form</small></span></div>
             </div>
             <p>설치 상태는 사이트에서 코드가 마지막으로 불린 때를 보고 알려 드려요.</p>
           </aside>

@@ -142,8 +142,8 @@ export function ChannelTalkPage({ L }: { L: Locale }) {
             <div className="code" role="group" aria-label={T("code.del.label")}><span className="cap">{T("code.del.cap")}</span>{["ChannelIO('boot', {", "  pluginKey: '…',", "  memberId: user.id,", "  memberHash: hash,", "});", "ChannelIO('showMessenger');"].map((l) => <span key={l} className="ln d">{l}</span>)}<span className="ln"> </span></div>
             <span className="arr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
             <div className="code" role="group" aria-label={T("code.add.label")}><span className="cap">{T("code.add.cap")}</span>
-              <span className="ln">&lt;script src=<span className="s">&quot;https://quiry.me/w.js&quot;</span></span>
-              <span className="ln">  data-workspace=<span className="s">&quot;my-team&quot;</span></span>
+              <span className="ln">&lt;script src=<span className="s">&quot;https://quiry.me/core.js&quot;</span></span>
+              <span className="ln">  data-workspace=<span className="s">&quot;my-team&quot;</span> data-modules=<span className="s">&quot;chat&quot;</span></span>
               <span className="ln">  data-widget=<span className="s">&quot;my-site&quot;</span> async&gt;&lt;/script&gt;</span>
               <span className="ln c">{T("code.add.c")}</span>
               <span className="ln">Quiry.identify({"{ id, email, name, hash }"});</span>

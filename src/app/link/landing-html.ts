@@ -131,9 +131,9 @@ export const LINK_LANDING_HTML = `
         </div>
         <div class="code" id="fp-code" role="tabpanel" aria-labelledby="ft-code" hidden="">
           <button type="button" class="copy">복사</button>
-          <span class="ln"><span class="k">&lt;!-- 이미 쓰는 quiry 설치 코드면 충분해요 --&gt;</span></span>
-          <span class="ln">&lt;script src=<span class="s">"https://quiry.me/w.js"</span></span>
-          <span class="ln">  data-workspace=<span class="s">"my-team"</span> data-widget=<span class="s">"my-site"</span> async&gt;&lt;/script&gt;</span>
+          <span class="ln"><span class="k">&lt;!-- quiry 코어만 있으면 돼요. 이미 쓰는 설치 코드도 그대로 --&gt;</span></span>
+          <span class="ln">&lt;script src=<span class="s">"https://quiry.me/core.js"</span></span>
+          <span class="ln">  data-workspace=<span class="s">"my-team"</span> async&gt;&lt;/script&gt;</span>
           <span class="ln">&nbsp;</span>
           <span class="ln"><span class="k">// link.quiry.me/Ev2rH5 를 누르면</span></span>
           <span class="ln"><span class="k">// proofer.tech/pricing?utm_source=card&amp;qlk=c_8f2a 로 도착</span></span>
