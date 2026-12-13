@@ -36,10 +36,15 @@ export function callbackOrigin(host: string | null, forwarded?: string | null): 
   if (!h || !(ALLOWED_HOST.test(h) || h === own)) return baseUrl();
   return `${/^([a-z]+\.)?localhost/.test(h) ? "http" : "https"}://${h}`;
 }
-// 콘솔 입구에서 워크스페이스로 들어가는 경로: 호스트별 서비스 콘솔(quiry.me 인박스, form 설문 목록, link 링크 목록)
-export function enterPath(host: string | null, slug: string): string {
+// 콘솔 입구에서 워크스페이스로 들어가는 경로: 호스트별 서비스 콘솔(chat 인박스, form 설문 목록, link 링크 목록).
+// 그 밖의 호스트(quiry.me)는 패밀리 첫 화면으로 가며 /auth/enter 가 고른 워크스페이스를 q_last_ws 쿠키에 남긴다.
+// keep 이면 호스트와 무관하게 인박스로 간다(초대 수락, 소유자 지정처럼 워크스페이스에 들어가야 처리되는 흐름)
+export function enterPath(host: string | null, slug: string, keep = false): string {
   const h = host ?? "";
-  return FORM_HOST.test(h) ? `/${slug}` : LINK_HOST.test(h) ? `/${slug}/links` : SEND_HOST.test(h) || LEAD_HOST.test(h) ? `/${slug}` : `/console/${slug}/inbox`;
+  if (FORM_HOST.test(h)) return `/${slug}`;
+  if (LINK_HOST.test(h)) return `/${slug}/links`;
+  if (SEND_HOST.test(h) || LEAD_HOST.test(h)) return `/${slug}`;
+  return keep || CHAT_HOST.test(h) ? `/console/${slug}/inbox` : `/auth/enter?ws=${encodeURIComponent(slug)}`;
 }
 
 // 고객 화면 주소(상대): 고객 호스트 안의 경로. 목록 /<ws>, 상세 /<ws>/contacts/<id>, 필드와 태그 /<ws>/fields, 가져오기와 내보내기 /<ws>/import
