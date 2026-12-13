@@ -26,17 +26,18 @@ export type SendRow = {
 const COLS = "id,workspace_id,kind,status,subject,preheader,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at";
 
 export class SendError extends Error {
-  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender", public checks: SendCheck[] = []) { super(`send_${code}`); }
+  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required", public checks: SendCheck[] = []) { super(`send_${code}`); }
 }
 const actorJson = (a: SendActor) => a;
 
 // ---- 워크스페이스 바탕(연동 값, 보내는 사람 정보) ----
-export type SendWs = { id: string; slug: string; name: string; plan: string; hide_brand: boolean; send_enabled: boolean; link_enabled: boolean; sender: Sender; accent: string | null; locked: boolean; send_provider?: string; ses_tenant_name?: string | null };
+export type SendWs = { id: string; slug: string; name: string; plan: string; hide_brand: boolean; send_enabled: boolean; link_enabled: boolean; sender: Sender; accent: string | null; locked: boolean; send_provider?: string; ses_tenant_name?: string | null; send_domain?: string | null; send_from_local?: string | null };
 export async function loadSendWs(wsId: string): Promise<SendWs> {
-  const w = must(await db().from("workspaces").select("id,slug,name,plan,hide_brand,settings,send_sender,locked_at,send_provider,ses_tenant_name").eq("id", wsId).single()) as
-    { send_provider?: string; ses_tenant_name?: string | null; id: string; slug: string; name: string; plan: string; hide_brand: boolean | null; settings: Record<string, unknown> | null; send_sender: Sender | null; locked_at: string | null };
+  const w = must(await db().from("workspaces").select("id,slug,name,plan,hide_brand,settings,send_sender,locked_at,send_provider,ses_tenant_name,send_domain_id,send_from_local").eq("id", wsId).single()) as
+    { send_domain_id?: string | null; send_from_local?: string | null; send_provider?: string; ses_tenant_name?: string | null; id: string; slug: string; name: string; plan: string; hide_brand: boolean | null; settings: Record<string, unknown> | null; send_sender: Sender | null; locked_at: string | null };
   const on = servicesOn(w.settings);
-  return { id: w.id, slug: w.slug, name: w.name, plan: w.plan, hide_brand: hideBrandOf({ plan: w.plan, hide_brand: w.hide_brand }), send_enabled: on.send, link_enabled: on.link, sender: w.send_sender ?? {}, accent: null, locked: !!w.locked_at, send_provider: w.send_provider, ses_tenant_name: w.ses_tenant_name };
+  const d = w.send_domain_id ? (must(await db().from("send_mail_domains").select("domain").eq("id", w.send_domain_id).eq("status", "verified").maybeSingle()) as { domain: string } | null) : null;
+  return { send_domain: d?.domain ?? null, send_from_local: w.send_from_local, id: w.id, slug: w.slug, name: w.name, plan: w.plan, hide_brand: hideBrandOf({ plan: w.plan, hide_brand: w.hide_brand }), send_enabled: on.send, link_enabled: on.link, sender: w.send_sender ?? {}, accent: null, locked: !!w.locked_at, send_provider: w.send_provider, ses_tenant_name: w.ses_tenant_name };
 }
 export async function sendEnabled(wsId: string): Promise<boolean> {
   const w = must(await db().from("workspaces").select("settings").eq("id", wsId).maybeSingle()) as { settings: Record<string, unknown> | null } | null;
@@ -250,9 +251,15 @@ export function previewMail(ws: SendWs, s: Pick<SendRow, "subject" | "preheader"
 }
 export const fromAddress = () => FROM_ADDR();
 const FROM_ADDR = () => (process.env.SEND_MAIL_FROM ?? process.env.MAIL_FROM ?? "quiry <noreply@no-reply.proofer.tech>").replace(/^.*<(.+)>$/, "$1");
-// ses 워크스페이스는 quiry 공용 발신 도메인으로 보낸다(SES_FROM_DOMAIN, 기본 send-test.proofer.tech)
-const fromAddr = (ws: SendWs) => (ws.send_provider === "ses" ? `noreply@${process.env.SES_FROM_DOMAIN || "send-test.proofer.tech"}` : FROM_ADDR());
-const fromHeader = (ws: SendWs) => `${(ws.sender.from_name || ws.name).replace(/[<>"\r\n]/g, "")} <${fromAddr(ws)}>`;
+// ses 워크스페이스의 일반 발송은 verified 도메인 주소로만 나간다(없으면 send_domain_required). 시험 발송만 quiry 공용 도메인(SES_FROM_DOMAIN)을 쓴다. resend 는 그대로.
+// ponytail: 주소 앞부분 기본값은 noreply. 보내는 사람 화면(send_senders)이 생기면 거기서 고른다
+export const fromAddr = (ws: SendWs, test = false) => {
+  if (ws.send_provider !== "ses") return FROM_ADDR();
+  if (test) return `noreply@${process.env.SES_FROM_DOMAIN || "send-test.proofer.tech"}`;
+  if (!ws.send_domain) throw new Error("send_domain_required");
+  return `${ws.send_from_local || "noreply"}@${ws.send_domain}`;
+};
+const fromHeader = (ws: SendWs, test = false) => `${(ws.sender.from_name || ws.name).replace(/[<>"\r\n]/g, "")} <${fromAddr(ws, test)}>`;
 // 답장 주소: 받는 사람마다 다르게 만들어 답장이 어느 발송, 어느 사람에게서 온 것인지 안다(SEND_REPLY_DOMAIN 이 있을 때). 없으면 워크스페이스 답장 주소
 const replyTo = (ws: SendWs, token: string | null) => (token && process.env.SEND_REPLY_DOMAIN ? `r+${token}@${process.env.SEND_REPLY_DOMAIN}` : ws.sender.reply_to || undefined);
 
@@ -328,7 +335,7 @@ export async function sendTest(wsId: string, id: string, to: string[], L: Locale
   const list = [...new Set(to.map((x) => x.trim().toLowerCase()).filter((x) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(x)))].slice(0, 5);
   for (const addr of list) {
     const { html, text } = previewMail(ws, s, t(L, "send.mail.testName"), L);
-    await deliver({ to: addr, from: fromHeader(ws), subject: `${t(L, "send.mail.testPrefix")} ${s.subject || t(L, "send.common.noSubject")}`, html, text, replyTo: replyTo(ws, null), unsubUrl: `${sendBaseUrl()}/u/preview`, tenant: ws.ses_tenant_name });
+    await deliver({ to: addr, from: fromHeader(ws, true), subject: `${t(L, "send.mail.testPrefix")} ${s.subject || t(L, "send.common.noSubject")}`, html, text, replyTo: replyTo(ws, null), unsubUrl: `${sendBaseUrl()}/u/preview`, tenant: ws.ses_tenant_name });
   }
   if (list.length) await rpc("cmd_send_test_sent", { p_ws: wsId, p_id: id });
   return list.length;
@@ -350,6 +357,7 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   if (s.status !== "draft") throw new SendError("not_draft");
   const ws = await loadSendWs(wsId);
   if (!ws.send_enabled) throw new SendError("disabled");
+  if (ws.send_provider === "ses" && !ws.send_domain) throw new SendError("domain_required");
   const miss = checksOf(s, ws);
   if (miss.length) throw new SendError("check", miss);
   if (at && at.getTime() < Date.now() - 60_000) throw new SendError("past");
