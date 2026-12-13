@@ -1,11 +1,11 @@
 import { Fragment } from "react";
 import { t, type Locale } from "@/lib/i18n";
-import FamilyThreads from "./FamilyThreads";
+import FamilyLandingB from "./FamilyLandingB";
 import "./family-landing.css";
 import FamilyMotion from "./FamilyMotion";
 
 // quiry.me 패밀리 랜딩 위쪽 절반: 머리, 히어로, 고객 상세, 앱 카드, 큰 글자 띠.
-// 시안 design/snapshot/boards/FamilyLanding.dc.html 을 그대로 옮긴다. 움직임과 아래 구역(설치, 요금, 자주 묻는 질문)은 다른 티켓 몫이다.
+// 시안 design/snapshot/boards/FamilyLanding.dc.html 을 그대로 옮긴다. 아래 구역(설치, 요금, 자주 묻는 질문)은 FamilyLandingB 가 그린다.
 // 문구는 i18n-family.ts 의 fl.* 키이고, 줄바꿈은 키 안의 | 로 나눈다.
 
 const SVG = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
@@ -176,7 +176,7 @@ export default function FamilyLanding({ L = "ko" }: { L?: Locale }) {
           <p className="end">{T("one.end")}</p>
         </div>
       </section>
-      <FamilyThreads />
+      <div className="flb"><FamilyLandingB L={L} /></div>
     </div>
   );
 }
