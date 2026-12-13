@@ -649,7 +649,7 @@ dialog.q-dialog:not([open]) { display: none; }
 .q-pill-x { display: flex; align-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .q-pill:hover { background: var(--q-line-strong); }
 .q-res-body { flex: 1; overflow: auto; }
-.q-crm-table th { position: sticky; top: 0; z-index: 1; background: var(--q-surface-soft); }
+.q-crm-table th { position: sticky; top: 0; z-index: 3; background: var(--q-surface-soft); }
 .q-crm-table td { padding-top: 10px; padding-bottom: 10px; }
 /* 행 전체를 이름 링크가 덮는다(서버 컴포넌트 유지). 잠긴 행도 같은 구조다 */
 .q-crm-table tbody tr { position: relative; cursor: pointer; }
