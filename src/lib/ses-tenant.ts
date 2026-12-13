@@ -6,7 +6,7 @@ import { db, must } from "@/lib/db";
 // 어느 단계든 이미 있으면 같은 결과로 수렴하므로 실패 뒤 다시 불러도 안전하다.
 export type SesApi = { send: (c: unknown) => Promise<unknown> };
 let client: SesApi | null = null;
-async function defaultClient(): Promise<SesApi> {
+export async function defaultClient(): Promise<SesApi> {
   if (client) return client;
   const { awsCredentialsProvider } = await import("@vercel/oidc-aws-credentials-provider");
   // ponytail: Vercel OIDC 는 배포 환경에서만 역할을 준다. 로컬 시험은 api 를 주입한다

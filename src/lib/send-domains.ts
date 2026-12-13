@@ -1,0 +1,118 @@
+import "server-only";
+import { CreateEmailIdentityCommand, PutEmailIdentityMailFromAttributesCommand, GetEmailIdentityCommand, DeleteEmailIdentityCommand, CreateTenantResourceAssociationCommand, DeleteTenantResourceAssociationCommand } from "@aws-sdk/client-sesv2";
+import { db, must, rpc } from "@/lib/db";
+import { enableSes, defaultClient, type SesApi } from "@/lib/ses-tenant";
+
+// 고객사 도메인 인증: 추가(identity 생성 -> MAIL FROM -> tenant 연결 -> DNS 레코드 저장), 확인(상태 갱신과 센드 정지-재개), 삭제.
+// 어느 단계든 이미 있으면 같은 결과로 수렴하므로 실패 뒤 다시 불러도 안전하다.
+export type DnsRecord = { type: "CNAME" | "MX" | "TXT"; name: string; value: string; priority?: number; purpose: "dkim" | "mail_from" | "spf" | "dmarc"; required: boolean };
+export type DomainRow = { id: string; workspace_id: string; domain: string; status: "pending" | "verified" | "failed"; dkim_status: string | null; mail_from_status: string | null; dns_records: DnsRecord[]; verified_at: string | null; checked_at: string | null };
+export const PAUSE_REASON = "domain_unverified";
+type Actor = Record<string, unknown>;
+
+const named = (e: unknown, ...ns: string[]) => ns.includes((e as { name?: string })?.name ?? "");
+const once = async (p: Promise<unknown>) => { try { await p; } catch (e) { if (!named(e, "AlreadyExistsException", "ConflictException")) throw e; } };
+const gone = async (p: Promise<unknown>) => { try { await p; } catch (e) { if (!named(e, "NotFoundException", "ConflictException")) throw e; } };
+
+export function normalizeDomain(raw: string): string {
+  const d = raw.trim().toLowerCase().replace(/\.$/, "");
+  if (!/^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d)) throw new Error("domain_invalid");
+  if (["quiry.me", "proofer.tech"].some((r) => d === r || d.endsWith("." + r))) throw new Error("domain_reserved");
+  return d;
+}
+
+export function dnsRecords(domain: string, tokens: string[]): DnsRecord[] {
+  const mf = `mail.${domain}`;
+  return [
+    ...tokens.map((t): DnsRecord => ({ type: "CNAME", name: `${t}._domainkey.${domain}`, value: `${t}.dkim.amazonses.com`, purpose: "dkim", required: true })),
+    { type: "MX", name: mf, value: "feedback-smtp.ap-northeast-2.amazonses.com", priority: 10, purpose: "mail_from", required: true },
+    { type: "TXT", name: mf, value: "v=spf1 include:amazonses.com ~all", purpose: "spf", required: true },
+    { type: "TXT", name: `_dmarc.${domain}`, value: "v=DMARC1; p=none;", purpose: "dmarc", required: false },
+  ];
+}
+
+const emit = (wsId: string, type: string, id: string, actor: Actor, payload: Record<string, unknown>) =>
+  rpc("emit_event", { p_ws: wsId, p_type: type, p_agg_type: "send_domain", p_agg_id: id, p_actor: actor, p_payload: { ...payload, visibility: "internal" } });
+
+const arnOf = (tenantArn: string, region: string, domain: string) => `arn:aws:ses:${region}:${tenantArn.split(":")[4]}:identity/${domain}`;
+async function tenantOf(wsId: string, ses: SesApi) {
+  let w = must(await db().from("workspaces").select("send_provider,ses_tenant_name,ses_tenant_arn").eq("id", wsId).maybeSingle()) as { send_provider: string; ses_tenant_name: string | null; ses_tenant_arn: string | null } | null;
+  if (!w) throw new Error("workspace_not_found");
+  if (w.send_provider !== "ses" || !w.ses_tenant_name || !w.ses_tenant_arn) {
+    const t = await enableSes(wsId, ses);
+    w = { send_provider: "ses", ses_tenant_name: t.name, ses_tenant_arn: t.arn };
+  }
+  return { name: w.ses_tenant_name!, arn: w.ses_tenant_arn! };
+}
+
+type Identity = { DkimAttributes?: { Status?: string; Tokens?: string[] }; MailFromAttributes?: { MailFromDomainStatus?: string } };
+
+export async function addDomain(wsId: string, raw: string, actor: Actor = { type: "system" }, api?: SesApi): Promise<DomainRow> {
+  const domain = normalizeDomain(raw);
+  const region = process.env.SES_REGION, cfg = process.env.SES_CONFIGURATION_SET;
+  if (!region || !cfg) throw new Error("ses_env_missing");
+  const ses = api ?? (await defaultClient());
+  // 먼저 도메인을 선점한다(유일 제약이 경쟁을 막는다). SES 호출이 실패해도 행이 남아 다시 부르면 이어진다.
+  let row = must(await db().from("send_mail_domains").select("*").eq("domain", domain).maybeSingle()) as DomainRow | null;
+  if (row && row.workspace_id !== wsId) throw new Error("domain_taken");
+  let created = false;
+  if (!row) {
+    const ins = await db().from("send_mail_domains").insert({ workspace_id: wsId, domain }).select("*").maybeSingle();
+    if (ins.error) { if (ins.error.code === "23505") throw new Error("domain_taken"); throw new Error(ins.error.message); }
+    row = ins.data as DomainRow; created = true;
+  }
+  const t = await tenantOf(wsId, ses);
+  await once(ses.send(new CreateEmailIdentityCommand({ EmailIdentity: domain, ConfigurationSetName: cfg, DkimSigningAttributes: { NextSigningKeyLength: "RSA_2048_BIT" } })));
+  await ses.send(new PutEmailIdentityMailFromAttributesCommand({ EmailIdentity: domain, MailFromDomain: `mail.${domain}`, BehaviorOnMxFailure: "USE_DEFAULT_VALUE" }));
+  await once(ses.send(new CreateTenantResourceAssociationCommand({ TenantName: t.name, ResourceArn: arnOf(t.arn, region, domain) })));
+  const id = (await ses.send(new GetEmailIdentityCommand({ EmailIdentity: domain }))) as Identity;
+  const patch = { dns_records: dnsRecords(domain, id.DkimAttributes?.Tokens ?? []) };
+  row = must(await db().from("send_mail_domains").update(patch).eq("id", row.id).select("*").maybeSingle()) as DomainRow;
+  if (created) await emit(wsId, "send.domain_added", row.id, actor, { domain });
+  return row;
+}
+
+async function resumeIfClear(wsId: string) {
+  const bad = must(await db().from("send_mail_domains").select("id").eq("workspace_id", wsId).eq("status", "failed")) as unknown[];
+  if (bad.length) return;
+  must(await db().from("workspaces").update({ send_paused: false, send_pause_reason: null, send_pause_at: null }).eq("id", wsId).eq("send_pause_reason", PAUSE_REASON).select("id"));
+}
+
+export async function checkDomain(wsId: string, domain: string, actor: Actor = { type: "system" }, api?: SesApi): Promise<DomainRow> {
+  const ses = api ?? (await defaultClient());
+  const row = must(await db().from("send_mail_domains").select("*").eq("workspace_id", wsId).eq("domain", domain).maybeSingle()) as DomainRow | null;
+  if (!row) throw new Error("domain_not_found");
+  const id = (await ses.send(new GetEmailIdentityCommand({ EmailIdentity: domain }))) as Identity;
+  // TEMPORARY_FAILURE 는 SES 쪽 일시 오류라 이전 값을 유지한다.
+  const pick = (s: string | undefined, prev: string | null) => (!s || s === "TEMPORARY_FAILURE" ? prev : s.toLowerCase());
+  const dkim = pick(id.DkimAttributes?.Status, row.dkim_status), mf = pick(id.MailFromAttributes?.MailFromDomainStatus, row.mail_from_status);
+  const status: DomainRow["status"] = dkim === "success" && mf === "success" ? "verified" : dkim === "failed" || mf === "failed" ? "failed" : "pending";
+  const now = new Date().toISOString();
+  const patch: Record<string, unknown> = { dkim_status: dkim, mail_from_status: mf, status, checked_at: now };
+  if (status === "verified" && row.status !== "verified") patch.verified_at = now;
+  const out = must(await db().from("send_mail_domains").update(patch).eq("id", row.id).select("*").maybeSingle()) as DomainRow;
+  if (status !== row.status) {
+    if (status === "verified") { await emit(wsId, "send.domain_verified", row.id, actor, { domain }); await resumeIfClear(wsId); }
+    if (status === "failed") await emit(wsId, "send.domain_failed", row.id, actor, { domain, dkim_status: dkim, mail_from_status: mf });
+    if (row.status === "verified" && status !== "verified") {
+      // 이미 다른 사유로 멈춘 워크스페이스는 사유를 덮어쓰지 않는다.
+      must(await db().from("workspaces").update({ send_paused: true, send_pause_reason: PAUSE_REASON, send_pause_at: now }).eq("id", wsId).eq("send_paused", false).select("id"));
+    }
+  }
+  return out;
+}
+
+export async function removeDomain(wsId: string, domain: string, actor: Actor = { type: "system" }, api?: SesApi): Promise<void> {
+  const region = process.env.SES_REGION;
+  if (!region) throw new Error("ses_env_missing");
+  const ses = api ?? (await defaultClient());
+  const row = must(await db().from("send_mail_domains").select("*").eq("workspace_id", wsId).eq("domain", domain).maybeSingle()) as DomainRow | null;
+  if (!row) return;
+  const w = must(await db().from("workspaces").select("ses_tenant_name,ses_tenant_arn").eq("id", wsId).maybeSingle()) as { ses_tenant_name: string | null; ses_tenant_arn: string | null } | null;
+  if (w?.ses_tenant_name && w.ses_tenant_arn) await gone(ses.send(new DeleteTenantResourceAssociationCommand({ TenantName: w.ses_tenant_name, ResourceArn: arnOf(w.ses_tenant_arn, region, domain) })));
+  await gone(ses.send(new DeleteEmailIdentityCommand({ EmailIdentity: domain })));
+  must(await db().from("workspaces").update({ send_domain_id: null, send_from_local: null }).eq("id", wsId).eq("send_domain_id", row.id).select("id"));
+  must(await db().from("send_mail_domains").delete().eq("id", row.id).select("id"));
+  await emit(wsId, "send.domain_removed", row.id, actor, { domain });
+  if (row.status === "failed") await resumeIfClear(wsId);
+}
