@@ -2498,11 +2498,11 @@ export const ko: Record<string, string> = {
   // src/app/console/[ws]/settings/members/page.tsx:62 | invitee. Card footer hint; {date} is the expiry date (ko-KR format today).
   "mail.invite.hint": "{date}까지",
   // src/app/console/[ws]/settings/members/page.tsx:60 | invitee. Hidden preheader.
-  "mail.invite.preheader": "문의 콘솔에 참여해 주세요. 초대는 14일 뒤 만료돼요.",
+  "mail.invite.preheader": "quiry에서 함께 일해 주세요. 초대는 14일 뒤 만료돼요.",
   // src/app/console/[ws]/settings/members/page.tsx:57 | invitee (future member). Subject. {inviter} = inviter name or email.
   "mail.invite.subject": "{inviter} 님이 {workspace}에 초대했어요",
   // src/app/console/[ws]/settings/members/page.tsx, src/app/console/[ws]/settings/members/page.tsx:58, 60 | invitee (future member). Heading and plain-text first line.
-  "mail.invite.title": "{workspace} 문의 콘솔에 초대받았어요",
+  "mail.invite.title": "{workspace} 워크스페이스에 초대받았어요",
   "mail.keepNotice.title": "7일 안에 계속 쓸 워크스페이스를 골라 주세요",
   "mail.keepNotice.body": "Partner 이용이 끝나 Free 워크스페이스가 {count}개가 됐어요. Free는 1개까지라 {date}까지 계속 쓸 1개를 골라 주세요.",
   "mail.keepNotice.auto": "고르지 않으면 {date}에 최근 문의가 들어온 1개를 남기고 나머지는 잠겨요. 잠긴 워크스페이스는 내보내기만 돼요.",
@@ -5926,9 +5926,9 @@ export const en: Record<string, string> = {
   "mail.invite.fact.workspace": "Workspace",
   "mail.invite.footNote": "If you weren't expecting this invite, you can ignore this email.",
   "mail.invite.hint": "Valid until {date}",
-  "mail.invite.preheader": "Join the console. This invite expires in 14 days.",
+  "mail.invite.preheader": "Come work with us on quiry. This invite expires in 14 days.",
   "mail.invite.subject": "{inviter} invited you to {workspace}",
-  "mail.invite.title": "You're invited to the {workspace} console",
+  "mail.invite.title": "You're invited to the {workspace} workspace",
   "mail.keepNotice.title": "Choose the workspace to keep within 7 days",
   "mail.keepNotice.body": "Your Partner plan ended and you now have {count} Free workspaces. Free includes 1, so please choose the one to keep by {date}.",
   "mail.keepNotice.auto": "If you don't choose, we keep the one with the most recent inquiry on {date} and lock the rest. Locked workspaces can only be exported.",

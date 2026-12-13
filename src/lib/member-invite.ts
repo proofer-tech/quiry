@@ -19,16 +19,24 @@ export async function createInvite(
   const wsRow = (await db().from("workspaces").select("theme,plan,hide_brand").eq("id", c.workspace.id).maybeSingle()).data as { plan?: string; hide_brand?: boolean; theme?: { logo?: { light?: string | null } } } | null;
   const logo = wsRow?.theme?.logo?.light ?? null;
   await sendMail({
-    to: email, workspaceId: c.workspace.id,
-    locale: c.locale, // 초대 메일은 초대한 사람의 언어
-    subject: t(c.locale, "mail.invite.subject", { inviter, workspace: c.workspace.name }),
-    text: `${t(c.locale, "mail.invite.title", { workspace: c.workspace.name })}\n${t(c.locale, "mail.invite.body", { inviter })}\n\n${t(c.locale, "mail.invite.fact.workspace")}: ${c.workspace.name}\n${t(c.locale, "mail.invite.fact.groups")}: ${gnames}\n${t(c.locale, "mail.invite.fact.expires")}: ${exp}\n\n${t(c.locale, "mail.invite.button")}: ${link}\n\n${t(c.locale, "mail.invite.footNote")}`,
-    html: mailLayout({
-      brand: { name: c.workspace.name, logo }, preheader: t(c.locale, "mail.invite.preheader"), title: t(c.locale, "mail.invite.title", { workspace: c.workspace.name }),
-      body: `<p style="margin:0 0 16px;color:#5B6172">${esc(t(c.locale, "mail.invite.body", { inviter }))}</p>${facts([[t(c.locale, "mail.invite.fact.workspace"), esc(c.workspace.name)], [t(c.locale, "mail.invite.fact.groups"), esc(gnames)], [t(c.locale, "mail.invite.fact.expires"), exp]])}`,
-      hint: t(c.locale, "mail.invite.hint", { date: exp }), button: { label: t(c.locale, "mail.invite.button"), url: link },
-      footNote: t(c.locale, "mail.invite.footNote"), hideBrand: hideBrandOf(wsRow),
-    }, c.locale),
+    to: email, workspaceId: c.workspace.id, locale: c.locale, // 초대 메일은 초대한 사람의 언어
+    from: process.env.ACCOUNT_MAIL_FROM || undefined, // 계정 메일 발신 주소(quiry.me 도메인). 없으면 기본 발신 주소
+    ...inviteMail({ locale: c.locale, inviter, workspace: c.workspace.name, groups: gnames, exp, link, logo, hide: hideBrandOf(wsRow) }),
   });
   return { id: r.id, groupIds: valid.map((g) => g.id) };
+}
+
+// 초대 메일 본문(제목, 텍스트, html). 순수 함수라 렌더 시험이 바로 부른다
+export function inviteMail(i: { locale: Locale; inviter: string; workspace: string; groups: string; exp: string; link: string; logo: string | null; hide: boolean }) {
+  const L = i.locale;
+  return {
+    subject: t(L, "mail.invite.subject", { inviter: i.inviter, workspace: i.workspace }),
+    text: `${t(L, "mail.invite.title", { workspace: i.workspace })}\n${t(L, "mail.invite.body", { inviter: i.inviter })}\n\n${t(L, "mail.invite.fact.workspace")}: ${i.workspace}\n${t(L, "mail.invite.fact.groups")}: ${i.groups}\n${t(L, "mail.invite.fact.expires")}: ${i.exp}\n\n${t(L, "mail.invite.button")}: ${i.link}\n\n${t(L, "mail.invite.footNote")}`,
+    html: mailLayout({
+      brand: { name: i.workspace, logo: i.logo }, preheader: t(L, "mail.invite.preheader"), title: t(L, "mail.invite.title", { workspace: i.workspace }),
+      body: `<p style="margin:0 0 16px;color:#5B6172">${esc(t(L, "mail.invite.body", { inviter: i.inviter }))}</p>${facts([[t(L, "mail.invite.fact.workspace"), esc(i.workspace)], [t(L, "mail.invite.fact.groups"), esc(i.groups)], [t(L, "mail.invite.fact.expires"), i.exp]])}`,
+      hint: t(L, "mail.invite.hint", { date: i.exp }), button: { label: t(L, "mail.invite.button"), url: i.link },
+      footNote: t(L, "mail.invite.footNote"), hideBrand: i.hide,
+    }, L),
+  };
 }

@@ -4,6 +4,7 @@ import { useConsoleAction } from "@/hooks/useConsoleAction";
 import { t, type Locale } from "@/lib/i18n";
 import { ANIMALS, COLORS, avatarView, randomName } from "@/lib/avatar";
 import { browserSupabase } from "@/lib/supabase-browser";
+import { accountOrigin } from "@/lib/base-url";
 import Avatar from "@/components/console/Avatar";
 import Icon from "@/components/console/Icon";
 
@@ -48,7 +49,7 @@ export default function ProfileForm(p: {
       if (r.error) throw new Error(r.error);
       const next = email.trim().toLowerCase();
       if (next && next !== p.init.email.toLowerCase()) {
-        const { error } = await browserSupabase(p.supabaseUrl, p.supabasePk).auth.updateUser({ email: next });
+        const { error } = await browserSupabase(p.supabaseUrl, p.supabasePk).auth.updateUser({ email: next }, { emailRedirectTo: `${accountOrigin(location.origin)}/auth/callback?next=${encodeURIComponent(location.pathname + location.search)}` });
         if (error) throw new Error(T("settings.profile.saveEmailFailed"));
         return setOkText(T("settings.profile.saveEmailSent", { email: next }));
       }

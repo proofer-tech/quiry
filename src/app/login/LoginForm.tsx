@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTimeout } from "@/hooks/useTimeout";
 import { browserSupabase } from "@/lib/supabase-browser";
+import { accountOrigin } from "@/lib/base-url";
 import { t as tr, type Locale } from "@/lib/i18n";
 
 const COOLDOWN = 60;
@@ -20,7 +21,7 @@ export default function LoginForm({ pending, url, pk, next, locale, failed, lega
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [err, setErr] = useState<string | null>(failed ? t("console.login.failed") : null);
   const [wait, setWait] = useState(0);
-  const redirectTo = () => `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+  const redirectTo = () => `${accountOrigin(location.origin)}/auth/callback?next=${encodeURIComponent(next)}`;
 
   useTimeout(() => setWait(wait - 1), wait > 0 ? 1000 : null, [wait]);
 

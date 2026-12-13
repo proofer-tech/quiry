@@ -61,9 +61,14 @@ export function profileRedirect(host: string, path: string, search: string): str
   const to = `${path.replace(/\/$/, "")}?${q}`;
   return chat ? `${baseUrl()}${to}` : to;
 }
+<<<<<<< HEAD
 // 매뉴얼(/docs, /en/docs 와 그 하위)은 quiry.me 에서 연다. chat 호스트로 들어오면 quiry.me 의 같은 경로로 보낸다(쿼리 유지). 아니면 null
 // 목적지 호스트가 chat 이 아니라 고리가 생기지 않는다
 export function docsRedirect(host: string, path: string, search: string): string | null {
   if (!CHAT_HOST.test(host) || !/^(\/en)?\/docs(\/|$)/.test(path)) return null;
   return `${baseUrl()}${path}${search}`;
 }
+=======
+// 계정 메일(로그인 링크, 이메일 변경 확인)이 돌아올 출처: chat 에서 눌러도 quiry.me 로 돌아온다. 그 밖의 호스트는 그대로
+export const accountOrigin = (origin: string) => (CHAT_HOST.test(new URL(origin).host) ? baseUrl() : origin);
+>>>>>>> f81aed8 (계정 메일을 quiry.me 템플릿으로: 초대 문구, 인증 콜백 출처)

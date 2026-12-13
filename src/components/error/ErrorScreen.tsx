@@ -4,6 +4,7 @@ import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import { isLocale, pickLocale, t, type Locale } from "@/lib/i18n";
 import { privacyOn, termsOn } from "@/lib/legal";
 import { browserSupabase } from "@/lib/supabase-browser";
+import { accountOrigin } from "@/lib/base-url";
 import ErrorScene from "./ErrorScene";
 import "./error.css";
 
@@ -15,7 +16,7 @@ function Resend({ L, url, pk, next, email: e0 }: { L: Locale; url: string; pk: s
   async function send(e: React.FormEvent) {
     e.preventDefault();
     setSt("sending"); setErr("");
-    const { error } = await browserSupabase(url, pk).auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`, shouldCreateUser: true } });
+    const { error } = await browserSupabase(url, pk).auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: `${accountOrigin(location.origin)}/auth/callback?next=${encodeURIComponent(next)}`, shouldCreateUser: true } });
     if (!error) return setSt("sent");
     const m = error.message.toLowerCase();
     setErr(t(L, m.includes("rate") ? "console.login.rateLimited" : m.includes("invalid") ? "login.badEmail" : "console.login.sendFailed"));
