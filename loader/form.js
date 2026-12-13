@@ -5,7 +5,7 @@
 (function (w, d) {
   var s = d.currentScript;
   if (!s) return;
-  var sb = new URL(s.src).origin, fb = sb.replace("://", "://form."), cur, LD = "설문을 불러오고 있어요", ID = /^[0-9a-f-]{36}$/i;
+  var sb = new URL(s.src).origin, fb = sb.replace("://", "://form."), cur, K = /^ko/i.test(navigator.language), T = K ? ["설문을 불러오고 있어요", "설문을 불러오지 못했어요", "조금 오래 걸리고 있어요", "다시 시도", "닫기", "폼"] : ["Loading survey", "Couldn't load survey", "Still loading", "Retry", "Close", "form"], LD = T[0], ID = /^[0-9a-f-]{36}$/i;
   function open(id, o) {
     o = o || {};
     if (!ID.test(id)) return;
@@ -39,7 +39,7 @@
       "iframe{display:block;border:0;width:100%;height:var(--h,420px)}" +
       ".x{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:#5B6172;cursor:pointer}.x svg{width:18px;height:18px}" +
       ".c.w iframe,.c.p iframe{visibility:hidden;position:absolute}</style>" +
-      "<div class='o" + (mode == "layer" ? " l" : "") + "' role='dialog' aria-modal='true'><div class='c'><button class='x' type='button' aria-label='" + (/^ko/i.test(navigator.language) ? "닫기" : "Close") + "'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='M18 6 6 18M6 6l12 12'/></svg></button></div></div><link rel='stylesheet' href='" + sb + "/m/form.css'>";
+      "<div class='o" + (mode == "layer" ? " l" : "") + "' role='dialog' aria-modal='true'><div class='c'><button class='x' type='button' aria-label='" + T[4] + "'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='M18 6 6 18M6 6l12 12'/></svg></button></div></div><link rel='stylesheet' href='" + sb + "/m/form.css'>";
     var c = root.querySelector(".c"), f, L, R, g, gt, t8, tf, p, st = setTimeout(mk, 300);
     root.querySelector("link").onload = function () { L = 1; g && (g.style.visibility = ""); };
     // iframe 을 (다시) 만든다. 8초 안에 준비 신호가 없으면 '오래 걸림', load 뒤 4초 안에 없으면 '실패'(오류 페이지도 load 는 오므로)로 본다
@@ -47,8 +47,8 @@
       clearTimeout(t8); clearTimeout(tf); f && f.remove();
       f = d.createElement("iframe"); f.title = "quiry"; f.allow = "clipboard-write";
       f.src = fb + "/f/" + id + "?embed=" + (mode == "layer" ? "layer" : "1") + site + v;
-      f.onload = function () { clearTimeout(tf); tf = setTimeout(function () { say("설문을 불러오지 못했어요"); }, 4000); };
-      t8 = setTimeout(function () { say("조금 오래 걸리고 있어요"); }, 8000);
+      f.onload = function () { clearTimeout(tf); tf = setTimeout(function () { say(T[1]); }, 4000); };
+      t8 = setTimeout(function () { say(T[2]); }, 8000);
       c.className = g ? "c w" : "c p"; c.appendChild(f);
     }
     // 무대를 그리고 문구를 바꾼다. 문구가 불러오는 중이 아니면 다시 시도 버튼을 둔다
@@ -56,7 +56,7 @@
       if (R) return;
       mk(); p.textContent = t;
       if (!g.querySelector(".r")) {
-        var r = d.createElement("button"); r.className = "r"; r.type = "button"; r.textContent = "다시 시도";
+        var r = d.createElement("button"); r.className = "r"; r.type = "button"; r.textContent = T[3];
         r.onclick = function () { r.remove(); p.textContent = LD; load(); };
         p.after(r);
       }
@@ -68,7 +68,7 @@
       g.innerHTML = "<span aria-hidden='true'>" + [1, 2, 3, 4, 5, 6].map(function (n) { return "<u class='s" + n + "'></u>"; }).join("") + "</span>" +
         "<div class='k' aria-hidden='true'><svg viewBox='0 0 240 120'><path d='M8 92C40 96 52 60 36 50C22 42 14 66 34 72C70 84 96 40 120 56C142 70 120 96 108 84C96 72 140 50 170 64C190 74 196 68 212 62'/><circle cx='212' cy='62' r='6'/></svg>" +
         im("fox", "#FFD9B8", 30, 0) + im("otter", "#BFE4E8", 92, .18) + im("panda", "#FCE7A1", 154, .36) +
-        "</div><p role='status'>" + LD + "</p><div class='b'><svg viewBox='0 0 24 24' width='13' height='13' fill='none' stroke='#0E7581' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='3' width='16' height='18' rx='2.5'/><path d='M8 8h8M8 12h8M8 16h4'/></svg><span><b>quiry</b> 폼</span></div>";
+        "</div><p role='status'>" + LD + "</p><div class='b'><svg viewBox='0 0 24 24' width='13' height='13' fill='none' stroke='#0E7581' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='3' width='16' height='18' rx='2.5'/><path d='M8 8h8M8 12h8M8 16h4'/></svg><span><b>quiry</b> " + T[5] + "</span></div>";
       p = g.querySelector("p"); c.appendChild(g);
     }
     // 준비 신호(첫 메시지)가 0.3초 안에 오면 무대 없이 설문을, 늦으면 무대를 그리고 최소 0.6초 유지한다

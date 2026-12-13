@@ -6,7 +6,8 @@ import { db, must } from "@/lib/db";
 import { deletedFormWorkspace, isFormOpen } from "@/lib/form-submit";
 import { viewerCanManageForm } from "@/lib/form-viewer";
 import OwnerBar from "./OwnerBar";
-import { widgetLocale } from "@/lib/locale";
+import { widgetLocale, anonLocale } from "@/lib/locale";
+import { t } from "@/lib/i18n";
 import { loadWidget, siteOf, widgetTheme } from "@/lib/widget";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import FormPage, { type PubForm } from "./FormPage";
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const w = Array.isArray(row?.widgets) ? row.widgets[0] : row?.widgets;
   const ws = Array.isArray(w?.workspaces) ? w.workspaces[0] : w?.workspaces;
   const name = row && w && ws ? headerOf(row, { name: ws.name, logo: wsLogo(ws.theme) }, w).name : "";
-  return { title: { absolute: row && name ? `${row.title} - ${name}` : "quiry 폼" }, robots };
+  return { title: { absolute: row && name ? `${row.title} - ${name}` : t(anonLocale((await headers()).get("accept-language")), "form.title.brand") }, robots };
 }
 
 type Row = { id: string; title: string; status: string; submit_by: string; done_message: string; popup_close_seconds: number | null; widget_id: string; workspace_id: string; verify_contact: boolean; one_per_person: boolean; allow_draft: boolean } & HeaderCols;
