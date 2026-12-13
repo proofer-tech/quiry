@@ -44,6 +44,7 @@ export async function saveRules(ws: string, f: FormData) {
     delaySec: f.get("delaySec"), minIntervalSec: f.get("minIntervalSec"), activeWindowSec: f.get("activeWindowSec"), debounceSec: f.get("debounceSec"),
     channels: ["email", "sms"].filter((c) => f.get(`ch:${c}`) === "on"),
   });
+  await audit(ctx, "notification.rules_updated", "workspace", ctx.workspace.id);
   back(ws, t(ctx.locale, "common.saved"));
 }
 
@@ -60,6 +61,7 @@ export async function toggleAdapter(ws: string, id: string, enabled: boolean) {
   const ctx = await guardAdapter(ws, id);
   try { must(await db().from("channel_adapters").update({ enabled }).eq("id", id).eq("workspace_id", ctx.workspace.id).select("id")); }
   catch (e) { if (isWebhookLimit(e)) return "webhook_limit" as const; throw e; } // 안내 창은 화면이 띄운다
+  await audit(ctx, "adapter.toggled", "channel_adapter", id, { enabled });
   revalidatePath(`/console/${ws}/settings/notifications`);
   revalidatePath(`/console/${ws}/settings/webhooks`);
   return "ok" as const;
@@ -72,9 +74,10 @@ export async function addWebhook(ws: string, f: FormData) {
   const url = String(f.get("url") ?? "").trim();
   if (!isHttpsUrl(url)) return back(ws, t(ctx.locale, "webhook.error.httpsOnly"));
   try {
-    must(await db().from("channel_adapters").insert({
+    const row = must(await db().from("channel_adapters").insert({
       workspace_id: ctx.workspace.id, kind: "webhook", name, audience: "operator", config: { url, secret: newWebhookSecret() },
-    }).select("id"));
+    }).select("id").single()) as { id: string };
+    await audit(ctx, "webhook.created", "channel_adapter", row.id);
   } catch (e) { if (isWebhookLimit(e)) redirect(`/console/${ws}/settings/notifications?lock=webhook`); throw e; }
   back(ws, t(ctx.locale, "settings.notifications.webhookAdded"));
 }
@@ -86,12 +89,14 @@ export async function updateWebhookUrl(ws: string, id: string, f: FormData) {
   if (!isHttpsUrl(url)) return back(ws, t(ctx.locale, "webhook.error.httpsOnly"));
   const a = must(await db().from("channel_adapters").select("config").eq("id", id).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook").single()) as { config: Record<string, unknown> };
   must(await db().from("channel_adapters").update({ config: { ...a.config, url } }).eq("id", id).select("id"));
+  await audit(ctx, "webhook.url_changed", "channel_adapter", id);
   back(ws, t(ctx.locale, "settings.notifications.webhookUrlChanged"));
 }
 
 export async function removeWebhook(ws: string, id: string, site?: string) {
   const ctx = await guardAdapter(ws, id);
   must(await db().from("channel_adapters").delete().eq("id", id).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook").select("id"));
+  await audit(ctx, "webhook.deleted", "channel_adapter", id);
   if (site) { revalidatePath(`/console/${ws}/settings/s/${site}/notifications`); redirect(`/console/${ws}/settings/s/${site}/notifications`); }
   back(ws, t(ctx.locale, "settings.notifications.webhookDeleted"));
 }
@@ -107,6 +112,7 @@ export async function saveNotifySites(ws: string, f: FormData) {
   if (scope.length) must(await db().from("notify_site_prefs").delete().eq("workspace_id", wsId).eq("account_id", ctx.account.id).in("widget_id", scope).select("widget_id"));
   if (off.length) must(await db().from("notify_site_prefs").insert(off.map((widget_id) => ({ workspace_id: wsId, account_id: ctx.account.id, widget_id, muted: true }))).select("widget_id"));
   await saveMyEventTypes(wsId, ctx.account.id, typesFrom(f)); // 받을 이벤트는 멤버 단위
+  await audit(ctx, "notification.sites_updated", "account", ctx.account.id, { muted_sites: off.length });
   back(ws, t(ctx.locale, "settings.notifications.sitesSaved"), f.get("from") === "ws" ? "notifications" : undefined);
 }
 
@@ -115,6 +121,7 @@ export async function saveEmailSubscription(ws: string, f: FormData) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.subscribe.self");
   if (!(await saveMyEmailSubscription(ctx, f.get("enabled") === "on"))) return back(ws, t(ctx.locale, "settings.notifications.noEmailChannel"));
+  await audit(ctx, "subscription.email_saved", "account", ctx.account.id, { enabled: f.get("enabled") === "on" });
   back(ws, t(ctx.locale, "settings.notifications.emailSaved"));
 }
 
@@ -123,6 +130,7 @@ export async function updateSubscriptionTypes(ws: string, id: string, f: FormDat
   await requirePermission(ctx, "notification.subscribe.self");
   must(await db().from("subscriptions").update({ enabled: f.get("enabled") === "on" })
     .eq("id", id).eq("account_id", ctx.account.id).select("id"));
+  await audit(ctx, "subscription.updated", "subscription", id, { enabled: f.get("enabled") === "on" });
   back(ws, t(ctx.locale, "common.saved"));
 }
 
@@ -130,6 +138,7 @@ export async function removeSubscription(ws: string, id: string) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "notification.subscribe.self");
   must(await db().from("subscriptions").delete().eq("id", id).eq("account_id", ctx.account.id).select("id"));
+  await audit(ctx, "subscription.removed", "subscription", id);
   back(ws, t(ctx.locale, "settings.notifications.subscriptionDeleted"));
 }
 
@@ -155,14 +164,28 @@ export async function saveWebhookConfig(ws: string, id: string | null, name: str
   const c = await manageCtx(ws, id, siteId);
   if (id) await assertCanSite(c, "notification.adapter.manage", siteId); // 사이트를 바꾸면 새 사이트 권한도 필요하다
   const r = await W.saveWebhook(c.workspace.id, id, name, input, c.locale, siteId, true);
-  if (r.ok) revalidatePath(`/console/${ws}/settings`, "layout");
+  if (r.ok) {
+    await audit(c, id ? "webhook.updated" : "webhook.created", "channel_adapter", r.id);
+    revalidatePath(`/console/${ws}/settings`, "layout");
+  }
   return r;
 }
 export async function previewWebhookConfig(ws: string, input: unknown, siteId: string | null = null) { const c = await manageCtx(ws, null, siteId); return W.previewWebhook(c.workspace.id, input, c.locale); }
 export async function testWebhookConfig(ws: string, id: string) { const c = await manageCtx(ws, id); return W.testWebhook(c.workspace.id, id, c.locale); }
 export async function webhookDeliveries(ws: string, id: string) { return W.recentDeliveries(await manage(ws, id), id); }
-export async function revealWebhookSecret(ws: string, id: string) { return W.getSecret(await manage(ws, id), id); }
-export async function rotateWebhookSecret(ws: string, id: string) { return W.rotateSecret(await manage(ws, id), id); }
+// 시크릿은 응답으로 나가므로 열람과 재발급 모두 audit 을 남긴다(값은 기록하지 않는다)
+export async function revealWebhookSecret(ws: string, id: string) {
+  const c = await manageCtx(ws, id);
+  const v = await W.getSecret(c.workspace.id, id);
+  await audit(c, "webhook.secret_revealed", "channel_adapter", id);
+  return v;
+}
+export async function rotateWebhookSecret(ws: string, id: string) {
+  const c = await manageCtx(ws, id);
+  const v = await W.rotateSecret(c.workspace.id, id);
+  await audit(c, "webhook.secret_rotated", "channel_adapter", id);
+  return v;
+}
 
 // 워크스페이스 알림 기본값(알림 간격, 알림 메일). 따르는 사이트는 합친 설정 읽기로 바로 반영된다. 권한은 워크스페이스 일반 화면과 같다
 export async function saveWsNotify(ws: string, body: Record<string, unknown>): Promise<boolean> {
@@ -180,6 +203,7 @@ export async function saveWsNotify(ws: string, body: Record<string, unknown>): P
 export async function removeAnyWebhook(ws: string, id: string) {
   const ctx = await guardAdapter(ws, id);
   must(await db().from("channel_adapters").delete().eq("id", id).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook").select("id"));
+  await audit(ctx, "webhook.deleted", "channel_adapter", id);
   revalidatePath(`/console/${ws}/settings/webhooks`);
   redirect(`/console/${ws}/settings/webhooks`);
 }
@@ -188,6 +212,7 @@ export async function removeAnyWebhook(ws: string, id: string) {
 export async function removeWsWebhook(ws: string, id: string) {
   const ctx = await guardAdapter(ws, id);
   must(await db().from("channel_adapters").delete().eq("id", id).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook").is("widget_id", null).select("id"));
+  await audit(ctx, "webhook.deleted", "channel_adapter", id);
   revalidatePath(`/console/${ws}/settings/notifications`);
   redirect(`/console/${ws}/settings/notifications`);
 }
