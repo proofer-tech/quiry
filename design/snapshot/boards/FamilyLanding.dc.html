@@ -920,6 +920,31 @@ class Component extends DCLogic {
     };
     on(window, 'scroll', spy, { passive: true }); spy();
 
+    /* 히어로 끈 시작점을 제목 밑줄 끝에 붙인다. 글꼴(대체 글꼴 포함)과 폭에 따라 밑줄 길이가 바뀌므로 고정 좌표를 쓰지 않고 잰다 */
+    const fitHeroTie = () => {
+      const tie = $$('.fl-htie path')[0], ul = $$('.hl-thread path')[0];
+      if (!tie || !ul) return;
+      const svg = tie.ownerSVGElement;
+      if (!svg || getComputedStyle(svg).display === 'none') return;
+      let L; try { L = ul.getTotalLength(); } catch (e) { return; }
+      const q = ul.getPointAtLength(L), m = ul.getScreenCTM(), sm = svg.getScreenCTM();
+      if (!m || !sm) return;
+      const X = m.a * q.x + m.c * q.y + m.e, Y = m.b * q.x + m.d * q.y + m.f, inv = sm.inverse();
+      const sx = inv.a * X + inv.c * Y + inv.e, sy = inv.b * X + inv.d * Y + inv.f;
+      const dx = sx - 1159, dy = sy - 325, f = (n) => n.toFixed(1);
+      tie.setAttribute('d', 'M' + f(sx) + ' ' + f(sy) + ' C' + f(1300 + dx) + ' ' + f(335 + dy) + ' ' + f(1340 + dx) + ' ' + f(500 + dy) + ' ' + f(1230 + dx / 2) + ' ' + f(590 + dy / 2) + ' S1000 640 990 708');
+      const r = (this._ropes || []).find((x) => x.p === tie);
+      if (r) { /* 이미 끈 물리에 올라간 뒤면 그 줄의 제자리도 새 모양으로 */
+        const L2 = tie.getTotalLength();
+        r.d0 = tie.getAttribute('d'); r.dirty = false;
+        r.P = r.P.map((p, i) => { const k = tie.getPointAtLength(L2 * i / r.N); return { x0: k.x, y0: k.y, x: k.x, y: k.y, vx: 0, vy: 0 }; });
+      }
+    };
+    fitHeroTie();
+    let fitT = 0;
+    on(window, 'resize', () => { clearTimeout(fitT); fitT = setTimeout(fitHeroTie, 120); }, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitHeroTie());
+    if (!reduce) { const t2 = setTimeout(fitHeroTie, 1250); cleanup.push(() => clearTimeout(t2)); } /* 제목이 올라오는 움직임이 끝난 뒤, 끈을 그리기 직전에 다시 잰다 */
     if (reduce) return; /* 움직임 줄이기: 여기까지만. 모든 내용은 처음부터 보인다 */
     root.classList.add('m-on');
     cleanup.push(() => root.classList.remove('m-on'));
@@ -1055,7 +1080,7 @@ class Component extends DCLogic {
     $$('.stk').forEach((el) => on(el, 'click', () => hop(el, 18)));
 
     /* 10. 끈 물리: 모든 끈을 질점-스프링 줄로 바꿔 포인터가 다가오면 밀려났다가 출렁이며 제자리로 */
-    const ROPES = [];
+    const ROPES = this._ropes = [];
     const SEL = '.fl-htie path, .fl-hub svg.ties path, .fl-scatter path, .fl-ties path, .fl-tail path, .fl-itie path, .fl-picked path, .fl-ptie path, .fl-garland path';
     const build = () => {
       $$(SEL).forEach((p) => {
@@ -1112,7 +1137,7 @@ class Component extends DCLogic {
       this._raf = requestAnimationFrame(step);
     };
     const fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
-    fontsReady.then(() => setTimeout(() => { build(); this._raf = requestAnimationFrame(step); }, 80));
+    fontsReady.then(() => setTimeout(() => { fitHeroTie(); build(); this._raf = requestAnimationFrame(step); }, 80));
     cleanup.push(() => cancelAnimationFrame(this._raf));
   }
   componentWillUnmount() { if (this._cleanup) this._cleanup(); }
