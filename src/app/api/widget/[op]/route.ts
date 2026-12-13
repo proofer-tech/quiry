@@ -8,7 +8,7 @@ import { db, must, rpc } from "@/lib/db";
 import { originAllowed, refreshFavicon } from "@/lib/favicon";
 import { isLocale, t as tr } from "@/lib/i18n";
 import { widgetLocale } from "@/lib/locale";
-import { attachmentSummary, type Attachment } from "@/lib/attachments";
+import { attachmentSummary, messageUpdatedArgs, type Attachment } from "@/lib/attachments";
 import { linkAttachments } from "@/lib/og";
 import { clientAttachments } from "@/lib/attachment-storage";
 import { UploadError } from "@/lib/attachment-rules";
@@ -239,7 +239,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           // ponytail: 새 대화는 대화 번호가 있어야 올릴 수 있어, 먼저 평문 body 로 보내고 올린 뒤 첨부를 붙인다. 올리기가 실패하면 첨부 없는 메시지가 남는다(서명 업로드로 바꾸면 해소)
           r = await send(null, body, await linkAttachments(text));
           const stored = await storeAttachments(v.workspace.id, r.conversation_id, upFiles);
-          must(await db().from("messages").update({ attachments: [...await linkAttachments(text), ...stored] }).eq("id", r.message_id));
+          const all = [...await linkAttachments(text), ...stored];
+          must(await db().from("messages").update({ attachments: all }).eq("id", r.message_id));
+          await rpc("emit_event", messageUpdatedArgs(v.workspace.id, v.contactId, r.conversation_id, r.message_id, all)); // message.created 는 첨부 없이 나갔으니 붙인 직후 알린다
         } else r = await send(conv0, body, await withLinks());
         if (ckey) await tagKey(r.message_id, ckey);
         if (r.created && isLocale(b.locale)) await lead.setLocale(v.contactId, b.locale);

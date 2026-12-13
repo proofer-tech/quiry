@@ -33,3 +33,9 @@ export function splitLegacyFaq<M extends { sender_type: string; body: string; at
     { ...m, sender_type: "bot", body: fq.a, attachments: [{ type: "faq", q: fq.q, a: fq.a }] },
   ];
 }
+
+// 위젯 첫 메시지처럼 첨부를 메시지를 만든 뒤에 붙일 때 내는 이벤트(internal). 같은 입력은 같은 이벤트라 두 번 받아도 결과가 같다
+export const messageUpdatedArgs = (wsId: string, contactId: string, conversationId: string, messageId: string, attachments: Attachment[]) => ({
+  p_ws: wsId, p_type: "message.updated", p_agg_type: "conversation", p_agg_id: conversationId, p_actor: { type: "contact", id: contactId },
+  p_payload: { conversation_id: conversationId, contact_id: contactId, message_id: messageId, attachments, visibility: "internal" },
+});
