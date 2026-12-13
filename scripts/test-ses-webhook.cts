@@ -58,4 +58,20 @@ const used = (fn: string) => calls.filter((c) => c.fn === fn);
   calls.length = 0;
   await post(r, sns("Notification", { "detail-type": "Advisor Recommendation Status Open", detail: { tenant: { tenantName: "ws-a" } } }));
   ok((used("workspaces.update")[0]?.args[0] as any)?.send_paused === true && used("eq")[0].args.join() === "ses_tenant_name,ws-a", "Advisor Open 은 정지, 이름으로도 찾는다");
+
+  // 실제 SES 이벤트 모양(2026-12-14 시험 발송): tenant 는 mail.tenant.tenantName/tenantId, 태그 mail.tags["ses:tenant"]
+  const logs: string[] = []; const ol = console.log; console.log = (...a: unknown[]) => { logs.push(a.join(" ")); };
+  const real = (eventType: string, extra: any, id: string) => ({ eventType, mail: { messageId: id, sourceIp: "1.2.3.4", destination: ["success@simulator.amazonses.com"], tenant: { tenantName: "test", tenantId: "tn-1" }, tags: { "ses:tenant": ["test"], "ses:configuration-set": ["quiry-send"] } }, ...extra });
+  calls.length = 0;
+  const x = await post(r, sns("Notification", real("Delivery", { delivery: { timestamp: "2026-12-13T19:47:02.000Z" } }, "unknown-cli-id")));
+  const y = await post(r, sns("Notification", real("Send", {}, "unknown-cli-id")));
+  const z = await post(r, sns("Notification", real("Bounce", { bounce: { bounceType: "Permanent", bounceSubType: "General", timestamp: "2026-12-13T19:47:03.000Z" } }, "unknown-cli-id-2")));
+  console.log = ol;
+  ok(x.status === 200 && y.status === 200 && z.status === 200, "저장돼 있지 않은 메시지 ID 의 이벤트도 200 으로 받는다");
+  ok(used("cmd_send_track").map((c: any) => c.args[0].p_kind).join() === "delivered,bounced", "Send 는 저장하지 않고 Delivery, Bounce 는 저장 요청");
+  ok(logs[0] === "ses-webhook type=Delivery msg=unknown-cli-id tenant=test result=track", "수신 로그 한 줄: " + logs[0]);
+  ok(logs[1].includes("type=Send") && logs[1].endsWith("result=ignored"), "Send 는 ignored 로 로그");
+  ok(!logs.join("\n").includes("simulator.amazonses.com"), "로그에 받는 주소가 없다");
+  const { sesTenant } = require("../src/app/api/send/ses-webhook/verify");
+  ok(sesTenant({ mail: { tags: { "ses:tenant": ["test"] } } }) === "test" && sesTenant({ mail: { tenant: "t1" } }) === "t1" && sesTenant({ mail: {} }) === undefined, "태그와 문자열 tenant 모양도 찾는다");
 })();

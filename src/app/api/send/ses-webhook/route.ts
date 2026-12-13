@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { setTenantPause, trackMail } from "@/lib/send-data";
-import { hostOk, interpret, verifySns, type Sns } from "./verify";
+import { hostOk, interpret, sesTenant, verifySns, type Sns } from "./verify";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   let ev = j;
   if (typeof j.Type === "string") {
     const m = j as unknown as Sns;
-    if (!(await verifySns(m, process.env.SES_EVENTS_TOPIC_ARN ?? "", getCert))) return bad(401, "unauthorized");
+    if (!(await verifySns(m, process.env.SES_EVENTS_TOPIC_ARN ?? "", getCert))) { console.log(`ses-webhook rejected=sns_signature type=${m.Type}`); return bad(401, "unauthorized"); }
     if (m.Type === "SubscriptionConfirmation") {
       if (!hostOk(m.SubscribeURL ?? "")) return bad(400, "bad_subscribe_url");
       const r = await fetch(m.SubscribeURL!);
@@ -25,9 +25,12 @@ export async function POST(req: Request) {
     try { ev = JSON.parse(m.Message); } catch { return bad(400, "bad_message"); }
   } else {
     const sec = process.env.SES_WEBHOOK_SECRET;
-    if (!sec || req.headers.get("authorization") !== `Bearer ${sec}`) return bad(401, "unauthorized");
+    if (!sec || req.headers.get("authorization") !== `Bearer ${sec}`) { console.log("ses-webhook rejected=direct_auth"); return bad(401, "unauthorized"); }
   }
   const a = interpret(ev);
+  // 수신 한 줄 로그: 개인정보(받는 주소)는 남기지 않는다. track 은 DB 함수가 모르는 메시지 ID 를 조용히 무시하므로 "저장 요청" 까지만 안다.
+  const type = ev.eventType ?? ev.notificationType ?? ev["detail-type"];
+  console.log(`ses-webhook type=${type} msg=${ev.mail?.messageId ?? "-"} tenant=${sesTenant(ev) ?? (a.op === "tenant" ? a.name ?? a.id : undefined) ?? "-"} result=${a.op === "noop" ? "ignored" : a.op}`);
   if (a.op === "track") await trackMail(a.id, a.kind, a.at);
   else if (a.op === "tenant") await setTenantPause(a, a.paused, a.reason, a.at);
   return NextResponse.json({ ok: true });

@@ -21,6 +21,15 @@ export async function verifySns(m: Sns, topic: string, getCert: (url: string) =>
   try { return createVerify(alg).update(stringToSign(m)).verify(await getCert(m.SigningCertURL), m.Signature, "base64"); } catch { return false; }
 }
 
+// SES 이벤트의 tenant 이름: mail.tenant.tenantName, mail.tenant(문자열), mail.tags["ses:tenant"] 순으로 찾는다.
+export function sesTenant(ev: Record<string, any>): string | undefined { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const m = ev.mail ?? {};
+  const t = typeof m.tenant === "object" && m.tenant ? m.tenant : {};
+  const tag = m.tags?.["ses:tenant"];
+  const v = t.tenantName ?? (typeof m.tenant === "string" ? m.tenant : undefined) ?? (Array.isArray(tag) ? tag[0] : tag);
+  return typeof v === "string" ? v : undefined;
+}
+
 export type Action =
   | { op: "track"; id: string; kind: "delivered" | "bounced" | "complained"; at: Date }
   | { op: "tenant"; paused: boolean; reason: string; name?: string; id?: string; arn?: string; at: Date }
