@@ -10,8 +10,8 @@
 | 대상 | 내용 |
 |---|---|
 | `sends` | 발송 한 건. status 는 draft, scheduled, sending, sent. subject, preheader, blocks, audience, links(본문 주소 -> quiry 링크), scheduled_at, excluded |
-| `send_recipients` | 받는 사람 한 줄. id 는 20자 토큰이고 수신 거부 주소와 답장 주소에 들어간다. 열람, 클릭, 답장, 수신 거부, 반송 시각 |
-| `send_clicks` | 받는 사람별 링크 클릭(Resend 클릭 웹훅) |
+| `send_recipients` | 받는 사람 한 줄. id 는 20자 토큰이고 수신 거부 주소에 들어간다. 열람, 클릭, 답장, 수신 거부, 반송 시각 |
+| `send_clicks` | 받는 사람별 링크 클릭 |
 | `contacts.send_mail_off_at`, `send_sms_off_at` (+ `_via`) | 고객의 "센드 메일 받기", "센드 문자 받기" 값. 문의 답변 알림(`contact_identities.notify`)과 별개다 |
 | `contact_identities.bounced_at` | 반송된 주소. 센드가 자동으로 뺀다 |
 | `workspaces.send_sender` | 보내는 사람 정보 `{company, address, contact, from_name, reply_to}` |
@@ -35,15 +35,16 @@
 ## 3. 운영 설정(사람이 한다)
 
 - DNS: `send.quiry.me` CNAME 을 Vercel 로. Vercel 도메인에 `send.quiry.me` 추가.
-- Resend 웹훅: `https://send.quiry.me/api/send/webhook` (이벤트 email.opened, email.clicked, email.bounced, email.complained, email.received)를 만들고 서명 비밀값을 환경변수 `RESEND_WEBHOOK_SECRET` 에 넣는다. 없으면 열람, 클릭, 반송이 기록되지 않는다.
-- 답장이 받은 문의 대화가 되게 하려면 Resend 수신 도메인을 정하고 `SEND_REPLY_DOMAIN` 에 넣는다. 답장 주소가 `r+<토큰>@<도메인>` 이 되어 어느 발송, 어느 사람의 답장인지 안다. 없으면 보내는 사람 정보의 답장 주소로 간다.
-- 보내는 주소는 `SEND_MAIL_FROM`(없으면 `MAIL_FROM`)의 주소에 워크스페이스 이름을 붙인다. quiry.me 를 Resend 발송 도메인으로 쓸 때 반송 레코드 이름은 `send` 가 아니라 `bounce` 같은 이름으로 한다(`send.quiry.me` 는 화면 주소다).
+- 발송은 Amazon SES(서울 리전)다. 고객사 워크스페이스마다 tenant(`ws-<id>`)가 있고 시스템 메일(로그인 링크, 초대, 문의 알림)은 tenant `quiry-system`(`SES_SYSTEM_TENANT`)으로 나간다. 환경변수는 `SES_REGION`, `SES_ROLE_ARN`, `SES_CONFIGURATION_SET`, `SES_EVENTS_TOPIC_ARN`, `SES_FROM_DOMAIN`.
+- SES 웹훅: SNS 토픽을 `https://send.quiry.me/api/send/ses-webhook` 에 구독시킨다(구독 확인은 라우트가 한다). 반송(Permanent)과 스팸 신고, 전달 완료가 센드 기록에 반영된다. tenant 정지와 재개 이벤트는 EventBridge 에서 같은 주소로 보내고 `SES_WEBHOOK_SECRET` 을 Authorization Bearer 로 맞춘다. tenant `quiry-system` 이벤트는 로그만 남긴다.
+- 보내는 주소는 고객사가 인증한 도메인(`send_domain`)의 주소다. 인증 전에는 보낼 수 없다(`send_domain_required`). 시험 발송만 `SES_FROM_DOMAIN` 을 쓴다.
+- 답장 주소는 워크스페이스의 답장 주소(보내는 사람 정보)만 쓴다. 답장을 받은 문의 대화로 잇는 수신 경로는 없다.
 
 ## 4. 정하지 않은 것(구현에서 임시로 정한 값)
 
 - Free 월 발송 한도: 정하지 않아 막지 않는다. 목록 머리에 이번 달 보낸 수만 보여 준다.
 - 본문 편집기 수준: 6절의 블록 편집기로 정했다(티켓 56020136, 시안 PR 117).
-- 보내는 도메인과 Resend 발송 정책: quiry 기본 보내는 주소를 같이 쓴다. 따로 인증한 도메인은 정하지 않았다.
+- 보내는 도메인과 발송 정책: quiry 기본 보내는 주소를 같이 쓴다. 따로 인증한 도메인은 정하지 않았다.
 - 스티비에서 옮기기: 만들지 않았다. 파일 올리기로 주소를 넣으면 고객으로 남는다. 기존 수신 거부 기록은 받는 사람 파일이 아니라 고객 정보의 "센드 메일 받기" 값으로 옮겨야 한다(CSV 가져오기 열로 정한다면 후속 티켓).
 - 꺼진 서비스의 API 와 MCP 호출 차단: 읽기는 막지 않고, 보내기와 테스트 발송은 센드가 꺼져 있으면 거절한다.
 
