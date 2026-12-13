@@ -16,8 +16,6 @@ require.cache[dbPath]!.exports = {
 (async () => {
   const m = require("../src/lib/send-data");
   ok(m.providerDeliver("ses") === m.PROVIDERS.ses && m.providerDeliver("resend") === m.PROVIDERS.resend && m.providerDeliver(null) === m.PROVIDERS.resend, "send_provider 값으로 구현을 고른다(없으면 resend)");
-  let err = ""; try { await m.PROVIDERS.ses({}); } catch (e) { err = (e as Error).message; }
-  ok(err === "ses_not_implemented", "ses 구현은 호출 시 미구현 오류");
   state.ws = { send_provider: "ses", send_paused: true };
   ok((await m.dispatchSend("s1")) === "waiting" && state.rpcs.length === 0, "send_paused 면 발송 없이 waiting, 발송 행(cmd_send_begin)을 건드리지 않는다");
   state.ws = { send_provider: "resend", send_paused: false };

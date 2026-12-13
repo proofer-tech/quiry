@@ -31,12 +31,12 @@ export class SendError extends Error {
 const actorJson = (a: SendActor) => a;
 
 // ---- 워크스페이스 바탕(연동 값, 보내는 사람 정보) ----
-export type SendWs = { id: string; slug: string; name: string; plan: string; hide_brand: boolean; send_enabled: boolean; link_enabled: boolean; sender: Sender; accent: string | null; locked: boolean };
+export type SendWs = { id: string; slug: string; name: string; plan: string; hide_brand: boolean; send_enabled: boolean; link_enabled: boolean; sender: Sender; accent: string | null; locked: boolean; send_provider?: string; ses_tenant_name?: string | null };
 export async function loadSendWs(wsId: string): Promise<SendWs> {
-  const w = must(await db().from("workspaces").select("id,slug,name,plan,hide_brand,settings,send_sender,locked_at").eq("id", wsId).single()) as
-    { id: string; slug: string; name: string; plan: string; hide_brand: boolean | null; settings: Record<string, unknown> | null; send_sender: Sender | null; locked_at: string | null };
+  const w = must(await db().from("workspaces").select("id,slug,name,plan,hide_brand,settings,send_sender,locked_at,send_provider,ses_tenant_name").eq("id", wsId).single()) as
+    { send_provider?: string; ses_tenant_name?: string | null; id: string; slug: string; name: string; plan: string; hide_brand: boolean | null; settings: Record<string, unknown> | null; send_sender: Sender | null; locked_at: string | null };
   const on = servicesOn(w.settings);
-  return { id: w.id, slug: w.slug, name: w.name, plan: w.plan, hide_brand: hideBrandOf({ plan: w.plan, hide_brand: w.hide_brand }), send_enabled: on.send, link_enabled: on.link, sender: w.send_sender ?? {}, accent: null, locked: !!w.locked_at };
+  return { id: w.id, slug: w.slug, name: w.name, plan: w.plan, hide_brand: hideBrandOf({ plan: w.plan, hide_brand: w.hide_brand }), send_enabled: on.send, link_enabled: on.link, sender: w.send_sender ?? {}, accent: null, locked: !!w.locked_at, send_provider: w.send_provider, ses_tenant_name: w.ses_tenant_name };
 }
 export async function sendEnabled(wsId: string): Promise<boolean> {
   const w = must(await db().from("workspaces").select("settings").eq("id", wsId).maybeSingle()) as { settings: Record<string, unknown> | null } | null;
@@ -250,11 +250,13 @@ export function previewMail(ws: SendWs, s: Pick<SendRow, "subject" | "preheader"
 }
 export const fromAddress = () => FROM_ADDR();
 const FROM_ADDR = () => (process.env.SEND_MAIL_FROM ?? process.env.MAIL_FROM ?? "quiry <noreply@no-reply.proofer.tech>").replace(/^.*<(.+)>$/, "$1");
-const fromHeader = (ws: SendWs) => `${(ws.sender.from_name || ws.name).replace(/[<>"\r\n]/g, "")} <${FROM_ADDR()}>`;
+// ses 워크스페이스는 quiry 공용 발신 도메인으로 보낸다(SES_FROM_DOMAIN, 기본 send-test.proofer.tech)
+const fromAddr = (ws: SendWs) => (ws.send_provider === "ses" ? `noreply@${process.env.SES_FROM_DOMAIN || "send-test.proofer.tech"}` : FROM_ADDR());
+const fromHeader = (ws: SendWs) => `${(ws.sender.from_name || ws.name).replace(/[<>"\r\n]/g, "")} <${fromAddr(ws)}>`;
 // 답장 주소: 받는 사람마다 다르게 만들어 답장이 어느 발송, 어느 사람에게서 온 것인지 안다(SEND_REPLY_DOMAIN 이 있을 때). 없으면 워크스페이스 답장 주소
 const replyTo = (ws: SendWs, token: string | null) => (token && process.env.SEND_REPLY_DOMAIN ? `r+${token}@${process.env.SEND_REPLY_DOMAIN}` : ws.sender.reply_to || undefined);
 
-type Out = { to: string; from: string; subject: string; html: string; text: string; replyTo?: string; unsubUrl: string };
+type Out = { to: string; from: string; subject: string; html: string; text: string; replyTo?: string; unsubUrl: string; tenant?: string | null };
 export type Deliver = (m: Out) => Promise<{ id: string }>;
 const resendDeliver: Deliver = async (m) => {
   const key = process.env.RESEND_API_KEY;
@@ -270,8 +272,45 @@ const resendDeliver: Deliver = async (m) => {
   return (await res.json()) as { id: string };
 };
 
-// ponytail: ses 는 자리만 있다. 실제 구현은 후속 티켓이 채운다
-const sesDeliver: Deliver = async () => { throw new Error("ses_not_implemented"); };
+// SES: 계정 초당 14통을 넘지 않게 최근 14통의 실제 발송 시각을 보고 기다린다
+// ponytail: 프로세스 안에서만 조절한다. 서버리스 인스턴스가 여럿 동시에 돌면 합이 14를 넘을 수 있어 그때 공유 카운터(DB)로 올린다
+const SES_PER_SEC = 14, SES_WINDOW_MS = 1050; // 타이머 오차 여유 50ms
+const sesSent: number[] = [];
+let sesLock: Promise<void> = Promise.resolve();
+const sesThrottle = () => {
+  const run = sesLock.then(async () => {
+    for (;;) {
+      const now = Date.now();
+      if (sesSent.length < SES_PER_SEC || now - sesSent[sesSent.length - SES_PER_SEC] >= SES_WINDOW_MS) break;
+      await new Promise((r) => setTimeout(r, sesSent[sesSent.length - SES_PER_SEC] + SES_WINDOW_MS - now));
+    }
+    sesSent.push(Date.now());
+    if (sesSent.length > SES_PER_SEC) sesSent.shift();
+  });
+  sesLock = run;
+  return run;
+};
+const sesSdk = () => require("@aws-sdk/client-sesv2") as typeof import("@aws-sdk/client-sesv2"); // eslint-disable-line @typescript-eslint/no-require-imports -- 필요할 때만 읽는다(resend 경로는 SDK 를 올리지 않는다)
+let sesClient: { send: (c: unknown) => Promise<{ MessageId?: string }> } | null = null;
+const sesDeliver: Deliver = async (m) => {
+  if (!sesClient) {
+    const { SESv2Client } = sesSdk();
+    const { awsCredentialsProvider } = require("@vercel/oidc-aws-credentials-provider") as typeof import("@vercel/oidc-aws-credentials-provider"); // eslint-disable-line @typescript-eslint/no-require-imports
+    sesClient = new SESv2Client({ region: process.env.SES_REGION, credentials: awsCredentialsProvider({ roleArn: process.env.SES_ROLE_ARN! }) }) as unknown as typeof sesClient;
+  }
+  const { SendEmailCommand } = sesSdk();
+  await sesThrottle();
+  const res = await sesClient!.send(new SendEmailCommand({
+    FromEmailAddress: m.from, Destination: { ToAddresses: [m.to] }, ReplyToAddresses: m.replyTo ? [m.replyTo] : undefined,
+    ConfigurationSetName: process.env.SES_CONFIGURATION_SET || undefined, TenantName: m.tenant || undefined,
+    Content: { Simple: {
+      Subject: { Data: m.subject, Charset: "UTF-8" }, Body: { Html: { Data: m.html, Charset: "UTF-8" }, Text: { Data: m.text, Charset: "UTF-8" } },
+      Headers: [{ Name: "List-Unsubscribe", Value: `<${m.unsubUrl.replace("/u/", "/api/send/unsub/")}>` }, { Name: "List-Unsubscribe-Post", Value: "List-Unsubscribe=One-Click" }],
+    } },
+  }));
+  if (!res.MessageId) throw new Error("ses_no_message_id");
+  return { id: res.MessageId };
+};
 export const PROVIDERS: Record<"resend" | "ses", Deliver> = { resend: resendDeliver, ses: sesDeliver };
 export const providerDeliver = (p: string | null | undefined): Deliver => (p === "ses" ? PROVIDERS.ses : PROVIDERS.resend);
 async function wsDeliver(wsId: string): Promise<Deliver> {
@@ -289,7 +328,7 @@ export async function sendTest(wsId: string, id: string, to: string[], L: Locale
   const list = [...new Set(to.map((x) => x.trim().toLowerCase()).filter((x) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(x)))].slice(0, 5);
   for (const addr of list) {
     const { html, text } = previewMail(ws, s, t(L, "send.mail.testName"), L);
-    await deliver({ to: addr, from: fromHeader(ws), subject: `${t(L, "send.mail.testPrefix")} ${s.subject || t(L, "send.common.noSubject")}`, html, text, replyTo: replyTo(ws, null), unsubUrl: `${sendBaseUrl()}/u/preview` });
+    await deliver({ to: addr, from: fromHeader(ws), subject: `${t(L, "send.mail.testPrefix")} ${s.subject || t(L, "send.common.noSubject")}`, html, text, replyTo: replyTo(ws, null), unsubUrl: `${sendBaseUrl()}/u/preview`, tenant: ws.ses_tenant_name });
   }
   if (list.length) await rpc("cmd_send_test_sent", { p_ws: wsId, p_id: id });
   return list.length;
@@ -381,7 +420,7 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
       try {
         const unsubUrl = `${sendBaseUrl()}/u/${r.id}`;
         const { html, text } = renderFor(ws, sr, { name: c?.name ?? r.name, unsubUrl }, map, L);
-        const out = await deliver({ to: r.email, from: fromHeader(ws), subject: fillSubject(sr.subject, c?.name ?? r.name, L), html, text, replyTo: replyTo(ws, r.id), unsubUrl });
+        const out = await deliver({ to: r.email, from: fromHeader(ws), subject: fillSubject(sr.subject, c?.name ?? r.name, L), html, text, replyTo: replyTo(ws, r.id), unsubUrl, tenant: ws.ses_tenant_name });
         await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "sent", p_provider: out.id, p_error: null });
       } catch (e) {
         await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "failed", p_provider: null, p_error: (e as Error).message });
