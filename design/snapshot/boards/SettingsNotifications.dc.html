@@ -144,26 +144,21 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
       <dc-import name="CmpSettingsSide" app="family" current="mynoti" hint-size="216px,100%"></dc-import>
       <main class="content">
         <div class="wrap">
-          <header class="head"><h1>내 알림</h1></header>
+          <header class="head" style="flex-direction: column; align-items: flex-start; gap: 6px;"><h1>내 알림</h1><p class="muted">quiry 알림을 어디로 받을지 정해요. 무엇을 받을지는 앱마다 정해요. 문의는 <a class="link" href="WsNotifications.dc.html">문의 설정의 알림</a>에서 골라요.</p></header>
           <section class="sec first">
-            <h2>받을 사이트</h2>
-            <div class="ctl" role="group" aria-label="받을 사이트" style="gap: 16px;"><label class="check"><input type="checkbox" checked=""> <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1; margin-right: 2px;">p</span>프루퍼</label><label class="check"><input type="checkbox" checked=""> <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1; margin-right: 2px;">P</span>pofol</label><label class="check"><input type="checkbox"> <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; margin-right: 10px; border-radius: 6px; background: #FFFFFF; box-shadow: inset 0 0 0 1px #E9EBF2; color: #5B6172; font-size: 11px; line-height: 1; margin-right: 2px;">H</span>에이치알어벤져스</label></div>
-            <div class="actions"><button type="button" class="btn">저장</button></div>
-          </section>
-          <section class="sec">
             <div class="sech"><h2>받는 방법</h2><button type="button" class="btn outline xs">이 브라우저에서 알림 끄기</button></div>
             <div class="mlist">
               <form class="mrow">
                 <b>이메일 알림</b>
                 <span class="ctl" style="flex-wrap: nowrap;">
                   <span class="mname" style="min-width: 220px;"><span>jiwon@proofer.tech</span><a class="link" href="SettingsProfile.dc.html">내 정보에서 바꾸기</a></span>
-                  <label class="check"><input type="checkbox" checked=""> 받기</label><span class="vsep"></span><span class="ctl" role="group" aria-label="받을 알림"><label class="check"><input type="checkbox" checked=""> 새 문의</label><label class="check"><input type="checkbox" checked=""> 고객의 새 메시지</label></span>
+                  <label class="check"><input type="checkbox" checked=""> 받기</label>
                 </span>
                 <span class="actions"><button type="button" class="btn xs">저장</button></span>
               </form>
               <form class="mrow">
                 <span class="mname"><b>브라우저 알림</b><span class="muted">macOS · Chrome</span></span>
-                <span class="ctl" style="flex-wrap: nowrap;"><label class="check"><input type="checkbox" checked=""> 받기</label><span class="vsep"></span><span class="ctl" role="group" aria-label="받을 알림"><label class="check"><input type="checkbox" checked=""> 새 문의</label><label class="check"><input type="checkbox" checked=""> 고객의 새 메시지</label></span></span>
+                <span class="ctl" style="flex-wrap: nowrap;"><label class="check"><input type="checkbox" checked=""> 받기</label></span>
                 <span class="actions"><button type="button" class="btn outline xs">저장</button><button type="button" class="btn danger xs">삭제</button></span>
               </form>
             </div>

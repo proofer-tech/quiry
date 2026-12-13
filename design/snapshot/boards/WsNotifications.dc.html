@@ -137,15 +137,26 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 @media (max-width:767px){.rdoc{display:none!important}}
 </style>
 </helmet>
-<div class="qc" style="min-height: 1300px;">
+<div class="qc" style="min-height: 1560px;">
   <dc-import name="CmpConsoleRail" current="settings" hint-size="64px,100%"></dc-import>
   <div class="main">
-    <div class="shell" style="min-height: 1284px;">
+    <div class="shell" style="min-height: 1544px;">
       <dc-import name="CmpSettingsSide" current="notifications" hint-size="216px,100%"></dc-import>
       <main class="content">
         <div class="wrap">
           <header class="head"><h1>알림</h1></header>
           <form class="sec first">
+            <h2>내가 받는 문의 알림</h2>
+            <p class="muted" style="margin-top: -4px;">멤버마다 자기 것만 정해요. 받는 방법(이메일, 브라우저)은 quiry.me <a class="link" href="SettingsNotifications.dc.html">내 알림</a>에서 정해요.</p>
+            <div class="frow cfrow"><span class="lbl">받을 사이트</span>
+              <span class="ctl" role="group" aria-label="받을 사이트" style="gap: 16px;"><label class="check"><input type="checkbox" checked=""> 프루퍼</label><label class="check"><input type="checkbox" checked=""> pofol</label><label class="check"><input type="checkbox"> 에이치알어벤져스</label></span>
+            </div>
+            <div class="frow cfrow"><span class="lbl">받을 알림</span>
+              <span class="ctl" role="group" aria-label="받을 알림"><label class="check"><input type="checkbox" checked=""> 새 문의</label><label class="check"><input type="checkbox" checked=""> 고객의 새 메시지</label></span>
+            </div>
+            <div class="actions"><button type="button" class="btn">저장</button></div>
+          </form>
+          <form class="sec">
             <h2>알림 간격</h2>
             <div class="grid2">
               <label class="frow"><span class="lbl">답장 후 고객 알림 대기</span><span class="ctl"><input class="input num" type="number" value="180" style="width: 120px; text-align: right;"><span class="muted">초</span></span></label>
@@ -186,7 +197,7 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
