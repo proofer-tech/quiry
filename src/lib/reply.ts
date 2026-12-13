@@ -4,6 +4,7 @@ import { agentSubject } from "./site-view";
 import { customerView } from "./agent-display";
 import { loadSite } from "./notify/core";
 import { attachmentSummary, type Attachment } from "./attachments";
+import type { Locale } from "./i18n";
 import { linkAttachments } from "./og";
 import { signAvatarUrl } from "./avatar-sign";
 import type { AvatarFields } from "./avatar";
@@ -29,13 +30,13 @@ export class ReplyError extends Error { constructor(public code: "empty_body") {
 export type SendInput = {
   workspaceId: string; conversationId: string; widgetId: string | null; accountId: string;
   text: string; attachments: Attachment[]; kind?: "message" | "note";
-  ai?: boolean; via: Via; token?: { id: string; name: string | null } | null;
+  ai?: boolean; locale?: Locale; via: Via; token?: { id: string; name: string | null } | null;
 };
 
 // 본문 만들기부터 저장까지. 첨부만 보내면 body 는 첨부 요약 평문, 고객 답장에는 첫 링크 미리보기를 붙인다.
 export async function sendOperatorMessage(o: SendInput): Promise<{ conversation_id: string; message_id: string }> {
   const kind = o.kind ?? "message", text = o.text.trim();
-  const body = text || (o.attachments.length ? attachmentSummary(o.attachments) : "");
+  const body = text || (o.attachments.length ? attachmentSummary(o.attachments, o.locale) : "");
   if (!body) throw new ReplyError("empty_body");
   const atts = kind === "note" ? o.attachments : [...(await linkAttachments(text)), ...o.attachments];
   const ai = kind === "message" && !!o.ai;

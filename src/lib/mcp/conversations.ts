@@ -216,7 +216,7 @@ export function registerConversations(server: Srv) {
       if (a.attachments.length) { try { files = await storedAttachments(t.workspaceId, a.id, a.attachments); } catch (e) { return uploadErr(e); } }
       let sent;
       try {
-        sent = await sendOperatorMessage({ workspaceId: t.workspaceId, conversationId: a.id, widgetId: r.conv.widget_id as string | null, accountId: t.accountId, text: a.body, attachments: files, kind, ai: "ai" in a ? a.ai : false, via: "mcp", token: { id: t.apiTokenId, name: t.apiTokenName } });
+        sent = await sendOperatorMessage({ workspaceId: t.workspaceId, conversationId: a.id, widgetId: r.conv.widget_id as string | null, accountId: t.accountId, text: a.body, attachments: files, kind, ai: "ai" in a ? a.ai : false, via: "mcp", locale: "en", token: { id: t.apiTokenId, name: t.apiTokenName } });
       } catch (e) { if (e instanceof ReplyError) return err(`empty_body: ${T("common.sendEmpty")}`); throw e; }
       if (kind === "message") await sendTyping(t, a.id, r.conv.contact_id as string, false); // 답장을 보내면 입력 중을 끈다
       return json(sent);

@@ -2,7 +2,6 @@ import "server-only";
 import { db, must, rpc } from "./db";
 import { Forbidden, assertCanSite, type ConsoleCtx } from "./console-auth";
 import { contactScope, identitiesOf, isLocked, labelOf } from "./console-data";
-import { csvCell } from "./import-csv";
 import { maskIdentity } from "./identity";
 import { REPLY_LABELS, replyOf, STATES, kstDay, matches, parseFilter, show, type FFilter } from "./forms-filter";
 
@@ -78,13 +77,7 @@ export async function customerNames(ctx: ConsoleCtx, rows: RespRow[]) {
   return names;
 }
 
-const submitted = (iso: string) => `${kstDay(iso)} ${new Date(new Date(iso).getTime() + 9 * 3_600_000).toISOString().slice(11, 19)}`;
-// 응답 CSV 와 같은 열: 질문 키 순서, 제출 시각, 대화 상태, quiry 고객
-export function csvOf(qs: Q[], rows: (RespRow & { state: string; reply: string })[], names: Map<string, string>) {
-  const line = (cells: unknown[]) => cells.map(csvCell).join(",") + "\r\n";
-  return "﻿" + line([...qs.map((k) => k.key), "제출 시각", "대화 상태", "답장", "quiry 고객"])
-    + rows.map((r) => line([...qs.map((k) => show(r.answers?.[k.key])), submitted(r.submitted_at), STATES.find(([s]) => s === r.state)?.[1] ?? "", REPLY_LABELS.find(([s]) => s === r.reply)?.[1] ?? "", (r.contact_id && r.contact_verified && names.get(r.contact_id)) || ""])).join("");
-}
+export { csvOf } from "./forms-filter";
 
 // 가져온 응답에서 대화 열기(콘솔 op form-response-open). 응답을 볼 수 있고 그 사이트에서 답장할 수 있으며 고객이 범위 안이고 잠기지 않았을 때만 연다.
 // 결과 { status, body }: 없거나 범위 밖은 404, 고객이 없는 응답은 409

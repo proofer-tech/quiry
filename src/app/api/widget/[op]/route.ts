@@ -197,7 +197,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         let files = clientAttachments(b.attachments, v.workspace.id);
         if (!files) throw new HttpError(400, "bad_attachments");
         const text = str(b.body, 4000)?.trim() ?? "";
-        const body = text || attachmentSummary([...files, ...(upFiles.length ? await draftAttachments(upFiles) : [])]);
+        const body = text || attachmentSummary([...files, ...(upFiles.length ? await draftAttachments(upFiles) : [])], isLocale(b.locale) ? b.locale : "ko");
         if (!body) throw new HttpError(400, "empty_body");
         const withLinks = async () => [...(await linkAttachments(text)), ...files!];
         // 같은 client key 로 이미 저장됐으면 다시 저장하지 않는다(다시 보내기 중복 방지)

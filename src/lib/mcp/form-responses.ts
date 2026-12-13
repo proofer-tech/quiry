@@ -17,7 +17,7 @@ const FILTER = {
   q: z.string().max(200).default(""),
 };
 
-const STALE = { isError: true, content: [{ type: "text" as const, text: "states 는 없어졌어요. 받은 문의 필터와 같게 statuses(open, snoozed, closed)와 reply(need, done)를 쓰세요." }] };
+const STALE = { isError: true, content: [{ type: "text" as const, text: "states was removed. Use statuses (open, snoozed, closed) and reply (need, done), the same as the inbox filter." }] };
 
 // 설문 하나를 읽을 수 있는지: 같은 워크스페이스, 그 설문 사이트의 form.response.read. 밖이면 없는 설문과 같다
 async function formFor(t: Tok, id: string) {
@@ -79,7 +79,7 @@ export function registerFormResponses(server: Srv) {
     if (!f) return notFound();
     const c = await mcpCtx(t);
     const { qs, rows } = await filteredResponses(c, f.id, filterFromArgs(a), a.q, t.keys.has("contact.pii.read"));
-    return json({ rows: rows.length, csv: csvOf(qs, rows, await customerNames(c, rows)) });
+    return json({ rows: rows.length, csv: csvOf(qs, rows, await customerNames(c, rows), "en") });
   });
 
   server.registerTool("get_form_install_status", {

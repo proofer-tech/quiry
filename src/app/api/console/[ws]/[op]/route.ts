@@ -89,12 +89,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
         // 첨부만 보내면 body 는 첨부 요약 평문이다(목록, 이메일, 알림, 웹훅, MCP 가 body 를 그대로 쓴다)
         const files = clientAttachments(b.attachments, ctx.workspace.id);
         const text = str(b.body)?.trim() ?? "";
-        const body = text || (files ? attachmentSummary(files) : "");
+        const body = text || (files ? attachmentSummary(files, ctx.locale) : "");
         if (!conv || !body || !files) return Response.json({ error: "bad_request" }, { status: 400 });
         const ckey = keyOf(b.client_key);
         const dup = ckey ? await savedByKey(ckey, { conversation: conv }) : null;
         if (dup) return Response.json({ conversation_id: conv, message_id: dup.id });
-        const sent = await sendOperatorMessage({ workspaceId: ctx.workspace.id, conversationId: conv, widgetId: convSite, accountId: ctx.account.id, text, attachments: files, kind, via: "console" });
+        const sent = await sendOperatorMessage({ workspaceId: ctx.workspace.id, conversationId: conv, widgetId: convSite, accountId: ctx.account.id, text, attachments: files, kind, via: "console", locale: ctx.locale });
         if (ckey) await tagKey(sent.message_id, ckey);
         return Response.json(sent);
       }

@@ -9,7 +9,7 @@ import { INTL_LOCALE, ko, t as tr, tn as trn, type Locale } from "@/lib/i18n";
 import { mergeTheme, themeCss, type Theme } from "@/lib/theme";
 import { sanitizeTheme } from "@/lib/settings/theme-validate";
 import { type Faq } from "@/lib/widget-faq";
-import { attachmentSummary, faqOf, linkOf, type Attachment } from "@/lib/attachments";
+import { isSummary, faqOf, linkOf, type Attachment } from "@/lib/attachments";
 import { ATTACHMENT_LIMITS } from "@/lib/attachment-rules";
 import MobileInstall from "./MobileInstall";
 import { LinkCard } from "@/components/LinkCard";
@@ -781,7 +781,7 @@ function Conversation(p: {
               const lk = linkOf(m), im = imagesOf(m.attachments), fl = filesOf(m.attachments);
               // 첨부만 보낸 메시지의 body 는 요약 평문이라 말풍선에 다시 쓰지 않는다. 그림을 못 그리는 종류면 body 가 그대로 보인다
               const own = [...im, ...fl];
-              const bodyShown = !own.length || m.body !== attachmentSummary(own);
+              const bodyShown = !own.length || !isSummary(m.body, own);
               return (
                 <Fragment key={m.rk}>
                   {im.length > 0 && <AttachmentImages atts={im} sign={p.sign} mine={g.me} labels={{ photo: t("widget.chat.photo"), photoOf: t("widget.chat.photoMine") }} />}

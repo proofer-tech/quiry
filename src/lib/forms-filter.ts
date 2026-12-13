@@ -1,3 +1,5 @@
+import { csvCell } from "./import-csv";
+import { t, type Locale } from "./i18n";
 // 설문 응답 필터. 주소 파라미터 <-> 조건 <-> 응답 거르기. 서버(응답 표)와 클라이언트(값별 응답 수)와 CSV 가 같은 판정을 쓴다.
 // 주소: st=open,snoozed,closed  rp=need|done  cu=linked|unverified  from=YYYY-MM-DD  to=YYYY-MM-DD  k.<키>=값(반복, 빈 값은 비어 있음)  t.<키>=<op>:<글>
 export type FRow = { answers: Record<string, unknown>; submitted_at: string; state: string; reply: string; linked: boolean };
@@ -67,3 +69,13 @@ export function matches(r: FRow, f: FFilter): boolean {
   }
   return true;
 }
+
+const submitted = (iso: string) => `${kstDay(iso)} ${new Date(new Date(iso).getTime() + 9 * 3_600_000).toISOString().slice(11, 19)}`;
+// 응답 CSV 와 같은 열: 질문 키 순서, 제출 시각, 대화 상태, quiry 고객
+export function csvOf(qs: { key: string }[], rows: { answers: Record<string, unknown> | null; submitted_at: string; contact_id: string | null; contact_verified: boolean; state: string; reply: string }[], names: Map<string, string>, locale: Locale = "ko") {
+  const L = (k: string, v: string) => (v ? t(locale, `${k}.${v}`) : "");
+  const line = (cells: unknown[]) => cells.map(csvCell).join(",") + "\r\n";
+  return "﻿" + line([...qs.map((k) => k.key), t(locale, "form.csv.submittedAt"), t(locale, "form.csv.state"), t(locale, "form.csv.reply"), t(locale, "form.csv.contact")])
+    + rows.map((r) => line([...qs.map((k) => show(r.answers?.[k.key])), submitted(r.submitted_at), STATES.some(([s]) => s === r.state) ? L("form.csv.state", r.state) : "", REPLY_LABELS.some(([s]) => s === r.reply) ? L("form.csv.reply", r.reply) : "", (r.contact_id && r.contact_verified && names.get(r.contact_id)) || ""])).join("");
+}
+
