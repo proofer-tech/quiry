@@ -55,6 +55,26 @@ export default function FamilyMotion() {
     };
     if (hd) { on(window, "scroll", spy, { passive: true }); spy(); }
 
+    /* 히어로 끈 시작점을 제목 밑줄 끝에 붙인다. 글꼴과 폭에 따라 밑줄 길이가 바뀌므로 고정 좌표 대신 잰다 */
+    const fitHeroTie = () => {
+      const tie = document.querySelector<SVGPathElement>(".fl-htie path"), ul = document.querySelector<SVGPathElement>(".hl-thread path");
+      const svg = tie?.ownerSVGElement;
+      if (!tie || !ul || !svg || getComputedStyle(svg).display === "none") return;
+      let q: DOMPoint; try { q = ul.getPointAtLength(ul.getTotalLength()); } catch { return; }
+      const m = ul.getScreenCTM(), sm = svg.getScreenCTM();
+      if (!m || !sm) return;
+      const X = m.a * q.x + m.c * q.y + m.e, Y = m.b * q.x + m.d * q.y + m.f, inv = sm.inverse();
+      const sx = inv.a * X + inv.c * Y + inv.e, sy = inv.b * X + inv.d * Y + inv.f;
+      const dx = sx - 1159, dy = sy - 325, f = (n: number) => n.toFixed(1);
+      tie.setAttribute("d", `M${f(sx)} ${f(sy)} C${f(1300 + dx)} ${f(335 + dy)} ${f(1340 + dx)} ${f(500 + dy)} ${f(1230 + dx / 2)} ${f(590 + dy / 2)} S1000 640 990 708`);
+    };
+    fitHeroTie();
+    let fitT: ReturnType<typeof setTimeout>;
+    on(window, "resize", () => { clearTimeout(fitT); fitT = setTimeout(fitHeroTie, 120); }, { passive: true });
+    document.fonts?.ready.then(fitHeroTie);
+    const fitT2 = reduce ? 0 : window.setTimeout(fitHeroTie, 1250); /* 제목이 올라온 뒤, 끈을 그리기 전 */
+    off.push(() => { clearTimeout(fitT); clearTimeout(fitT2); });
+
     if (!reduce) {
       const draw = (paths: SVGPathElement[], delay: number, dur: number, stagger = 0) => paths.forEach((p, i) => {
         p.setAttribute("pathLength", "1"); p.style.strokeDasharray = "1 1";
