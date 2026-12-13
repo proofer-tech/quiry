@@ -3,6 +3,7 @@ import { readFormDefaults } from "./app-settings";
 import { assertCanSite } from "./site-scope";
 import type { ConsoleCtx } from "./console-auth";
 import { db, must, rpc } from "./db";
+import { t } from "./i18n";
 
 // 설문 변경 이벤트(form.created, form.updated, form.status_changed, form.deleted). 콘솔과 MCP 가 같은 곳에서 낸다. MCP 는 b._meta 로 via, token_id 를 싣는다.
 export async function formEvent(ctx: ConsoleCtx, type: string, formId: string, payload: Record<string, unknown> = {}, meta: Record<string, unknown> = {}) {
@@ -48,7 +49,7 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
     const w = must(await db().from("widgets").select("id").eq("id", site).eq("workspace_id", ctx.workspace.id).maybeSingle());
     if (!w) return { status: 404, body: { error: "not_found" } };
     await assertCanSite(ctx, "form.manage", site);
-    const r = await db().from("forms").insert({ workspace_id: ctx.workspace.id, widget_id: site, title: str(b.title, 100).trim() || "새 설문", status: "closed", ...readFormDefaults(ctx.workspace.settings) }).select("id").single();
+    const r = await db().from("forms").insert({ workspace_id: ctx.workspace.id, widget_id: site, title: str(b.title, 100).trim() || t(ctx.locale, "form.new.title"), status: "closed", done_message: t(ctx.locale, "form.settings.defaultDone"), ...readFormDefaults(ctx.workspace.settings) }).select("id").single();
     if (r.error) { if (/form_limit/.test(r.error.message)) return { status: 403, body: { error: "form_limit" } }; throw new Error(r.error.message); }
     return { status: 200, body: { ok: true, form_id: r.data.id } };
   }
@@ -100,7 +101,7 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
     const verify = b.verify_contact === true;
     const secs = b.popup_close_seconds;
     const patch = {
-      done_message: str(b.done_message, 300).trim() || "문의가 접수됐어요",
+      done_message: str(b.done_message, 300).trim() || t(ctx.locale, "form.settings.defaultDone"),
       popup_close_seconds: typeof secs === "number" && Number.isInteger(secs) && secs >= 0 && secs <= 60 ? secs : null,
       verify_contact: verify, one_per_person: verify && b.one_per_person === true, allow_draft: verify && b.allow_draft === true, // 둘은 연락처 인증이 있어야 한다
       notify_mode: b.notify_mode === "custom" ? "custom" : "site",
