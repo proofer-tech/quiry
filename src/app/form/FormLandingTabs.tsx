@@ -7,7 +7,8 @@ import { copyText } from "@/hooks/useCopy";
 // 기준 코드는 시안 FormLanding 보드 스크립트다. 라이브러리 없이 Web Animations API 와 IntersectionObserver 만 쓰고,
 // prefers-reduced-motion 이면 m-on 을 붙이지 않아 처음부터 끝난 모습으로 둔다.
 const EASE = "cubic-bezier(.2,.8,.2,1)";
-export default function FormLandingTabs() {
+export default function FormLandingTabs({ L = "ko" }: { L?: "ko" | "en" }) {
+  const [copy1, copy2, send1, send2] = L === "en" ? ["Copy", "Copied", "Send", "Sent"] : ["복사", "복사됨", "보내기", "보냈어요"];
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".fl");
     if (!root) return;
@@ -28,19 +29,19 @@ export default function FormLandingTabs() {
       if (copy) {
         const text = Array.from(copy.closest(".code")!.querySelectorAll(".ln")).map((l) => l.textContent).join("\n");
         void copyText(text);
-        copy.textContent = "복사됨";
+        copy.textContent = copy2;
         copy.classList.add("done");
-        setTimeout(() => { copy.textContent = "복사"; copy.classList.remove("done"); }, 1600);
+        setTimeout(() => { copy.textContent = copy1; copy.classList.remove("done"); }, 1600);
       }
     };
     root.addEventListener("click", onClick);
-    const stopMotion = motion(root);
+    const stopMotion = motion(root, send1, send2);
     return () => { root.removeEventListener("click", onClick); stopMotion(); };
-  }, []);
+  }, [copy1, copy2, send1, send2]);
   return null;
 }
 
-function motion(root: HTMLElement): () => void {
+function motion(root: HTMLElement, send1: string, send2: string): () => void {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce) { root.querySelectorAll(".replay").forEach((b) => b.remove()); return () => {}; }
   const off: (() => void)[] = [], timers: ReturnType<typeof setTimeout>[] = [];
@@ -111,7 +112,7 @@ function motion(root: HTMLElement): () => void {
     const reset = () => {
       typed.forEach((el) => { el.textContent = ""; el.classList.remove("typing-now"); });
       pick?.classList.remove("on");
-      if (send) { send.classList.remove("sent", "press"); send.textContent = "보내기"; }
+      if (send) { send.classList.remove("sent", "press"); send.textContent = send1; }
       if (line) line.style.strokeDashoffset = "180";
       if (dot) dot.style.opacity = "0";
       if (box) { box.style.opacity = "0"; box.style.transform = "translateY(16px)"; }
@@ -142,7 +143,7 @@ function motion(root: HTMLElement): () => void {
       await wait(300, id);
       if (typed[1]) await type(typed[1], typed[1].dataset.type ?? "", 38, id);
       await wait(250, id);
-      if (send) { send.classList.add("press"); await wait(160, id); send.classList.remove("press"); send.classList.add("sent"); send.textContent = "보냈어요"; }
+      if (send) { send.classList.add("press"); await wait(160, id); send.classList.remove("press"); send.classList.add("sent"); send.textContent = send2; }
       await wait(200, id);
       anim(line, [{ strokeDashoffset: 180 }, { strokeDashoffset: 0 }], { duration: 620, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
       await wait(560, id);

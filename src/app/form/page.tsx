@@ -15,7 +15,7 @@ const URL = "https://form.quiry.me";
 export const metadata: Metadata = {
   title: TITLE,
   description: DESC,
-  alternates: { canonical: URL },
+  alternates: { canonical: URL, languages: { ko: URL, en: URL + "/en", "x-default": URL } },
   robots: { index: true, follow: true },
   ...shareMeta("ko", TITLE, DESC, URL, OG_IMAGE_FORM),
   // 네이버 서치어드바이저 소유 확인: 환경변수가 있을 때만 meta 가 나간다(link.quiry.me 와 같은 방식, 값은 사이트마다 다르다)
@@ -53,7 +53,7 @@ export default function FormLanding() {
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <div dangerouslySetInnerHTML={{ __html: FORM_LANDING_HTML }} />
       <FamilySection current="form" />
-      <SiteFooter L="ko" links={[{ href: "/tally", label: "Tally에서 옮기기" }, { href: "https://link.quiry.me", label: "URL 단축" }]} />
+      <SiteFooter L="ko" links={[{ href: "/tally", label: "Tally에서 옮기기" }, { href: "https://link.quiry.me", label: "URL 단축" }]} switchTo />
       <FormLandingTabs />
       {LD.map((d) => <JsonLd key={d["@type"]} data={d} />)}
     </div>
