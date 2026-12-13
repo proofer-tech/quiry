@@ -8,6 +8,7 @@ import { t, type Locale } from "@/lib/i18n";
 import AdapterSwitch from "@/components/console/AdapterSwitch";
 import PartnerDialog from "@/components/console/PartnerDialog";
 import { removeWsWebhook, saveWsNotify } from "./actions";
+import MyInquiryNotify from "./MyInquiryNotify";
 import { MailForm, TimingForm } from "../s/[site]/notifications/NotifyForms";
 
 export const dynamic = "force-dynamic";
@@ -24,9 +25,9 @@ type Adapter = { id: string; name: string; kind: string; audience: string; enabl
 export const generateMetadata = consoleTitle("settings.nav.notifications", true);
 
 // 워크스페이스 > 알림: 모든 사이트의 기본값(알림 간격, 알림 메일)과 모든 사이트에 보내는 알림. 권한이 없으면 읽기만 한다.
-export default async function WsNotifications({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ lock?: string; app?: string }> }) {
+export default async function WsNotifications({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ lock?: string; app?: string; m?: string }> }) {
   const { ws } = await params;
-  const { lock, app: q } = await searchParams;
+  const { lock, app: q, m } = await searchParams;
   const app = appFromUrl("", q);
   const ctx = await settingsCtx(ws, undefined, "settings/notifications");
   const L = ctx.locale;
@@ -42,6 +43,8 @@ export default async function WsNotifications({ params, searchParams }: { params
   }
   return (
     <>
+      {m && <p className="q-flash" role="status">{m}</p>}
+      <MyInquiryNotify ws={ws} ctx={ctx} L={L} />
       <TimingForm key="t" ws={ws} siteId="" contact={w.notify_contact} debounceSec={w.notify_operator.debounceSec} manage={canRules} locale={L} action={save} />
       <section className="q-sec">
         <h2>{t(L, "settings.notifications.outgoing")}</h2>

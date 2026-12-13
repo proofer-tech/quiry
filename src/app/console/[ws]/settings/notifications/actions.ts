@@ -15,9 +15,9 @@ import { audit } from "@/lib/settings";
 import { purgeWidgetConfig } from "@/lib/widget";
 import { buildPatch, parseContactNotify, parseOperatorNotify, mailFromName, mailReplyTo } from "@/lib/site-settings";
 
-const back = (ws: string, msg?: string) => {
-  revalidatePath(`/console/${ws}/settings/me/notifications`);
-  redirect(`/console/${ws}/settings/me/notifications${msg ? `?m=${encodeURIComponent(msg)}` : ""}`);
+const back = (ws: string, msg?: string, page = "me/notifications") => {
+  revalidatePath(`/console/${ws}/settings/${page}`);
+  redirect(`/console/${ws}/settings/${page}${msg ? `?m=${encodeURIComponent(msg)}` : ""}`);
 };
 const typesFrom = (f: FormData) => OPERATOR_TYPES.map((t) => t.key).filter((k) => f.get(`type:${k}`) === "on");
 
@@ -107,7 +107,7 @@ export async function saveNotifySites(ws: string, f: FormData) {
   if (scope.length) must(await db().from("notify_site_prefs").delete().eq("workspace_id", wsId).eq("account_id", ctx.account.id).in("widget_id", scope).select("widget_id"));
   if (off.length) must(await db().from("notify_site_prefs").insert(off.map((widget_id) => ({ workspace_id: wsId, account_id: ctx.account.id, widget_id, muted: true }))).select("widget_id"));
   await saveMyEventTypes(wsId, ctx.account.id, typesFrom(f)); // 받을 이벤트는 멤버 단위
-  back(ws, t(ctx.locale, "settings.notifications.sitesSaved"));
+  back(ws, t(ctx.locale, "settings.notifications.sitesSaved"), f.get("from") === "ws" ? "notifications" : undefined);
 }
 
 // 내 구독
