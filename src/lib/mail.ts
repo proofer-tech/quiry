@@ -3,13 +3,29 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { db, rpc } from "./db";
 import { DEFAULT_LOCALE, INTL_LOCALE, t, type Locale } from "./i18n";
 import { baseUrl } from "@/lib/base-url";
+import { PROVIDERS } from "./send-data";
 
 export const esc = (s: string) =>
   s.replace(/[&<>\x22\x27]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
+type MailIn = { to: string; subject: string; html: string; text: string; from?: string; replyTo?: string; locale?: Locale; workspaceId?: string };
+// 시스템 메일(로그인 링크, 초대, 문의 알림)은 SES quiry-system tenant 로 나간다. 고객사 tenant(ws-*)와 섞이지 않는다.
+export const SYSTEM_TENANT = () => process.env.SES_SYSTEM_TENANT || "quiry-system";
+
 // 메일 발송 저수준 함수. 알림 어댑터(email)와 확인 코드 메일이 쓴다.
 // workspaceId: 그 워크스페이스 때문에 나간 메일이면 넘긴다. 보내기에 성공하면 월별 사용량(mail_usage)에 1을 더한다(운영 알림 기준, src/lib/usage.ts).
-export async function sendMail(p: { to: string; subject: string; html: string; text: string; from?: string; replyTo?: string; locale?: Locale; workspaceId?: string }) {
+export async function sendMail(p: MailIn) {
+  const r = await PROVIDERS.ses({
+    to: p.to, subject: p.subject, html: p.html, text: p.text, replyTo: p.replyTo || undefined, // 사이트나 워크스페이스에 값이 있을 때만. env 로 채우지 않는다
+    from: p.from ?? `${t(p.locale ?? DEFAULT_LOCALE, "mail.shell.fromName")} <noreply@send.quiry.me>`, tenant: SYSTEM_TENANT(),
+  });
+  // 집계 실패는 발송을 실패로 만들지 않는다(마이그레이션 20261201090000 전에도 메일은 나간다)
+  if (p.workspaceId) await rpc("mail_usage_bump", { p_ws: p.workspaceId }).catch(() => null);
+  return r;
+}
+
+// 이전 경로(Resend). 되돌릴 때 sendMail 이 이 함수를 부르게 하면 된다.
+export async function sendMailResend(p: MailIn) {
   const key = process.env.RESEND_API_KEY;
   if (!key) throw new Error(t(DEFAULT_LOCALE, "mail.error.noApiKey"));
   const res = await fetch("https://api.resend.com/emails", {
@@ -18,14 +34,13 @@ export async function sendMail(p: { to: string; subject: string; html: string; t
     body: JSON.stringify({
       from: p.from ?? process.env.MAIL_FROM ?? `${t(p.locale ?? DEFAULT_LOCALE, "mail.shell.fromName")} <noreply@no-reply.proofer.tech>`,
       to: [p.to],
-      reply_to: p.replyTo || undefined, // 사이트나 워크스페이스에 값이 있을 때만. env 로 채우지 않는다
+      reply_to: p.replyTo || undefined,
       subject: p.subject,
       text: p.text,
       html: p.html,
     }),
   });
   if (!res.ok) throw new Error(t(DEFAULT_LOCALE, "mail.error.sendFailed", { status: res.status, detail: (await res.text()).slice(0, 200) }));
-  // 집계 실패는 발송을 실패로 만들지 않는다(마이그레이션 20261201090000 전에도 메일은 나간다)
   if (p.workspaceId) await rpc("mail_usage_bump", { p_ws: p.workspaceId }).catch(() => null);
   return (await res.json()) as { id: string };
 }

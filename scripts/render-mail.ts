@@ -7,12 +7,12 @@ const out = process.argv[2] ?? "/tmp/mailr", send = process.argv[3] === "send";
 const TO = "hsol@proofer.tech";
 const real = globalThis.fetch;
 let n = 0;
-globalThis.fetch = (async (u: string, init: { body: string }) => {
-  const b = JSON.parse(init.body);
+const { PROVIDERS } = await import("../src/lib/send-data");
+const ses = PROVIDERS.ses;
+PROVIDERS.ses = async (b) => { // 시스템 메일은 SES 로 나간다. send 면 받는 주소가 TO 일 때만 실제로 보낸다
   writeFileSync(`${out}/${n++}.html`, b.html); writeFileSync(`${out}/${n - 1}.txt`, `${b.subject}\n\n${b.text}`);
-  if (send && b.to[0] === TO) return real(u, init as RequestInit);
-  return new Response(JSON.stringify({ id: "x" }), { status: 200 });
-}) as typeof fetch;
+  return send && b.to === TO ? ses(b) : { id: "x" };
+};
 process.env.RESEND_API_KEY ??= "x"; process.env.SUPABASE_SECRET_KEY ??= "k";
 
 const mail = { logo: null, site: "proofer.tech", favicon: null, startPath: "/consulting", firstQuestion: "다음 달 조직 진단을 받고 싶어요", assignee: null, contactId: "c1", contactEmail: "seoyeon@example.com", contactVerified: true };

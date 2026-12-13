@@ -37,7 +37,8 @@ assert.equal(accountOrigin("https://form.quiry.me"), "https://form.quiry.me");
 
 // 4) 문의 메일 3종 출력 고정(해시). 바뀌면 의도한 변경인지 확인하고 값을 갱신한다
 let out = "";
-globalThis.fetch = (async (_u: string, init: { body: string }) => { const b = JSON.parse(init.body); out += b.subject + b.text + b.html; return new Response(JSON.stringify({ id: "x" }), { status: 200 }); }) as typeof fetch;
+const { PROVIDERS } = await import("../src/lib/send-data");
+PROVIDERS.ses = async (b) => { out += b.subject + b.text + b.html; return { id: "x" }; }; // 시스템 메일은 SES 로 나간다
 const at = "2026-12-13T05:14:00.000Z";
 const mail = { logo: null, site: "proofer.tech", favicon: null, startPath: "/consulting", firstQuestion: "q", assignee: null, contactId: "c1", contactEmail: "s@example.com", contactVerified: true };
 const base = { id: "1", workspace_id: "w", conversation_id: "c", recipient_account_id: null, recipient_contact_id: null };

@@ -74,4 +74,11 @@ const used = (fn: string) => calls.filter((c) => c.fn === fn);
   ok(!logs.join("\n").includes("simulator.amazonses.com"), "로그에 받는 주소가 없다");
   const { sesTenant } = require("../src/app/api/send/ses-webhook/verify");
   ok(sesTenant({ mail: { tags: { "ses:tenant": ["test"] } } }) === "test" && sesTenant({ mail: { tenant: "t1" } }) === "t1" && sesTenant({ mail: {} }) === undefined, "태그와 문자열 tenant 모양도 찾는다");
+  // 시스템 메일 tenant: 로그만 남고 고객사 데이터를 바꾸지 않는다
+  calls.length = 0;
+  for (const ev of [{ eventType: "Bounce", mail: { messageId: "sys-1", tenant: { tenantName: "quiry-system" } }, bounce: { bounceType: "Permanent" } }, { "detail-type": "Sending Status Disabled", time: "2026-12-14T04:00:00Z", detail: { tenantName: "quiry-system" } }]) {
+    const res = await post(r, ev, { authorization: "Bearer sec" });
+    ok(res.status === 200, "quiry-system 이벤트도 200 으로 받는다");
+  }
+  ok(calls.length === 0, "quiry-system 이벤트는 DB 를 건드리지 않는다(발송 기록, 차단 목록, tenant 정지)");
 })();

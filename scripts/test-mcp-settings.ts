@@ -75,7 +75,9 @@ process.env.SUPABASE_SECRET_KEY = "x";
 process.env.RESEND_API_KEY = "x";
 const realFetch = globalThis.fetch;
 let mails = 0;
-globalThis.fetch = (async (i: RequestInfo | URL, init?: RequestInit) => String(i).includes("resend.com") ? (mails++, new Response("{}", { status: 200 })) : realFetch(i, init)) as typeof fetch;
+const { PROVIDERS } = await import("../src/lib/send-data");
+PROVIDERS.ses = async () => { mails++; return { id: "x" }; }; // 시스템 메일은 SES 로 나간다
+globalThis.fetch = (async (i: RequestInfo | URL, init?: RequestInit) => realFetch(i, init)) as typeof fetch;
 
 const { registerWorkspaceSettings } = await import("../src/lib/mcp/workspace-settings");
 type H = (a: unknown, ctx: unknown) => Promise<{ isError?: boolean; content: { text: string }[] }>;

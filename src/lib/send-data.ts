@@ -262,7 +262,7 @@ const fromHeader = (ws: SendWs, test = false) => `${(ws.sender.from_name || ws.n
 // 답장 주소: 받는 사람마다 다르게 만들어 답장이 어느 발송, 어느 사람에게서 온 것인지 안다(SEND_REPLY_DOMAIN 이 있을 때). 없으면 워크스페이스 답장 주소
 const replyTo = (ws: SendWs, token: string | null) => (token && process.env.SEND_REPLY_DOMAIN ? `r+${token}@${process.env.SEND_REPLY_DOMAIN}` : ws.sender.reply_to || undefined);
 
-type Out = { to: string; from: string; subject: string; html: string; text: string; replyTo?: string; unsubUrl: string; tenant?: string | null };
+type Out = { to: string; from: string; subject: string; html: string; text: string; replyTo?: string; unsubUrl?: string; tenant?: string | null };
 export type Deliver = (m: Out) => Promise<{ id: string }>;
 const resendDeliver: Deliver = async (m) => {
   const key = process.env.RESEND_API_KEY;
@@ -271,7 +271,7 @@ const resendDeliver: Deliver = async (m) => {
     method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: m.from, to: [m.to], reply_to: m.replyTo, subject: m.subject, html: m.html, text: m.text,
-      headers: { "List-Unsubscribe": `<${m.unsubUrl.replace("/u/", "/api/send/unsub/")}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }, // 메일 앱의 수신 거부 버튼(RFC 8058)은 이 주소로 POST 한다
+      headers: m.unsubUrl && { "List-Unsubscribe": `<${m.unsubUrl.replace("/u/", "/api/send/unsub/")}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }, // 메일 앱의 수신 거부 버튼(RFC 8058)은 이 주소로 POST 한다
     }),
   });
   if (!res.ok) throw new Error(`resend_${res.status}: ${(await res.text()).slice(0, 160)}`);
@@ -311,7 +311,7 @@ const sesDeliver: Deliver = async (m) => {
     ConfigurationSetName: process.env.SES_CONFIGURATION_SET || undefined, TenantName: m.tenant || undefined,
     Content: { Simple: {
       Subject: { Data: m.subject, Charset: "UTF-8" }, Body: { Html: { Data: m.html, Charset: "UTF-8" }, Text: { Data: m.text, Charset: "UTF-8" } },
-      Headers: [{ Name: "List-Unsubscribe", Value: `<${m.unsubUrl.replace("/u/", "/api/send/unsub/")}>` }, { Name: "List-Unsubscribe-Post", Value: "List-Unsubscribe=One-Click" }],
+      Headers: m.unsubUrl ? [{ Name: "List-Unsubscribe", Value: `<${m.unsubUrl.replace("/u/", "/api/send/unsub/")}>` }, { Name: "List-Unsubscribe-Post", Value: "List-Unsubscribe=One-Click" }] : undefined, // 시스템 메일은 수신 거부 헤더가 없다
     } },
   }));
   if (!res.MessageId) throw new Error("ses_no_message_id");

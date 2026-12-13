@@ -31,6 +31,9 @@ export async function POST(req: Request) {
   // 수신 한 줄 로그: 개인정보(받는 주소)는 남기지 않는다. track 은 DB 함수가 모르는 메시지 ID 를 조용히 무시하므로 "저장 요청" 까지만 안다.
   const type = ev.eventType ?? ev.notificationType ?? ev["detail-type"];
   console.log(`ses-webhook type=${type} msg=${ev.mail?.messageId ?? "-"} tenant=${sesTenant(ev) ?? (a.op === "tenant" ? a.name ?? a.id : undefined) ?? "-"} result=${a.op === "noop" ? "ignored" : a.op}`);
+  // 시스템 메일(quiry-system tenant)은 로그만 남긴다. 고객사 발송 기록, 차단 목록, tenant 정지 상태를 바꾸지 않는다.
+  const tn = sesTenant(ev) ?? (a.op === "tenant" ? a.name : undefined);
+  if (tn === (process.env.SES_SYSTEM_TENANT || "quiry-system")) return NextResponse.json({ ok: true, system: true });
   if (a.op === "track") await trackMail(a.id, a.kind, a.at);
   else if (a.op === "tenant") await setTenantPause(a, a.paused, a.reason, a.at);
   return NextResponse.json({ ok: true });
