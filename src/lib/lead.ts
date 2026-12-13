@@ -146,12 +146,23 @@ export async function mergeContactsCore(wsId: string, accountId: string, from: s
 }
 
 // ---- 위젯이 고객에 남기는 값 ----
-export const setLocale = async (contactId: string, locale: string) => { await db().from("contacts").update({ locale }).eq("id", contactId); };
+// 값이 실제로 바뀐 칸만 contact.updated(actor contact, internal)로 남긴다. 같은 값을 다시 써도 이벤트는 없다(두 번 받아도 결과가 같다).
+// ponytail: 읽고 쓰는 사이 경쟁은 막지 않는다. 갱신된 행이 있을 때만 이벤트를 남기는 것까지만 한다
+async function patchContact(contactId: string, patch: { name?: string; locale?: string }, onlyIfEmpty = false) {
+  const cur = must(await db().from("contacts").select("workspace_id,name,locale").eq("id", contactId).maybeSingle()) as { workspace_id: string; name: string | null; locale: string | null } | null;
+  if (!cur) return;
+  const changed = (Object.keys(patch) as ("name" | "locale")[]).filter((k) => cur[k] !== patch[k] && !(onlyIfEmpty && k === "name" && cur.name));
+  if (!changed.length) return;
+  let q = db().from("contacts").update(Object.fromEntries(changed.map((k) => [k, patch[k]]))).eq("id", contactId);
+  if (onlyIfEmpty && changed.includes("name")) q = q.is("name", null);
+  if (!must(await q.select("id")).length) return;
+  await rpc("emit_event", { p_ws: cur.workspace_id, p_type: "contact.updated", p_agg_type: "contact", p_agg_id: contactId,
+    p_actor: { type: "contact", id: contactId }, p_payload: { contact_id: contactId, changed, visibility: "internal" } });
+}
+// 언어는 부가 값이라 실패해도 위젯 요청을 막지 않는다
+export const setLocale = (contactId: string, locale: string) => patchContact(contactId, { locale }).catch(() => {});
 // onlyIfEmpty 이면 이름이 비어 있을 때만 넣는다
-export const setName = async (contactId: string, name: string, onlyIfEmpty = false) => {
-  const q = db().from("contacts").update({ name }).eq("id", contactId);
-  must(await (onlyIfEmpty ? q.is("name", null) : q));
-};
+export const setName = (contactId: string, name: string, onlyIfEmpty = false) => patchContact(contactId, { name }, onlyIfEmpty);
 
 // ---- 고객 삭제 ----
 // 합쳐진 옛 고객까지 지운다. 먼저 contact.deleted 이벤트를 발행하고 소비자(문의 쪽 정리)를 바로 돌린 뒤 고객 행을 지운다.

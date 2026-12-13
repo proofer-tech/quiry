@@ -13,6 +13,7 @@ export const WEBHOOK_APPS: { app: WebhookApp; label: string; color: string; site
   ] },
   { app: "lead", label: "settings.webhooks.app.lead", color: "#6D28D9", siteScoped: false, events: [
     { key: "contact.attributed", label: "settings.webhook.eventAttributed" },
+    { key: "contact.updated", label: "settings.webhook.eventContactUpdated" },
   ] },
   { app: "form", label: "settings.webhooks.app.form", color: "#0E7581", siteScoped: true, events: [
     { key: "form.created", label: "settings.webhook.eventForm", also: FORM_EVENTS },
