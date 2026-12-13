@@ -1,6 +1,5 @@
-// quiry 센드 메일 본문 만들기, 블록 정리, 보내기 전 확인, 받는 사람 파일 읽기, Resend 웹훅 서명 확인 시험. 실행: npx tsx scripts/test-send-blocks.ts
+// quiry 센드 메일 본문 만들기, 블록 정리, 보내기 전 확인, 받는 사람 파일 읽기 시험. 실행: npx tsx scripts/test-send-blocks.ts
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
 import { cleanBlocks, fillName, linkUrls, mailChecks, preflight, renderMail } from "../src/lib/send-blocks";
 import { parseEmails } from "../src/app/send/parse-emails";
 import { verify, unquote } from "../src/app/api/send/webhook/verify";
@@ -65,13 +64,4 @@ assert.deepEqual(preflight("Hi", cleanBlocks([{ type: "img", url: "https://x.co/
 
 assert.deepEqual(parseEmails("a@x.co, Kim\nb@x.co\nnoise\n\"Lee\",c@x.co;"), [{ email: "a@x.co", name: "Kim" }, { email: "b@x.co", name: undefined }, { email: "c@x.co", name: "Lee" }]);
 
-// Resend(Svix) 서명
-const key = Buffer.from("secret-key-bytes").toString("base64");
-const body = '{"type":"email.opened"}', id = "msg_1", ts = String(Math.floor(Date.now() / 1000));
-const sig = "v1," + createHmac("sha256", Buffer.from(key, "base64")).update(`${id}.${ts}.${body}`).digest("base64");
-assert.ok(verify(`whsec_${key}`, id, ts, sig, body), "올바른 서명");
-assert.ok(!verify(`whsec_${key}`, id, ts, sig, body + " "), "본문이 바뀌면 거부");
-assert.ok(!verify("", id, ts, sig, body), "비밀값이 없으면 거부");
-assert.ok(!verify(`whsec_${key}`, id, String(Number(ts) - 3600), sig, body), "오래된 요청은 거부");
-assert.equal(unquote("thanks\n> old\n> older\nOn Mon, X wrote:\n> q"), "thanks");
 console.log("send-blocks ok");

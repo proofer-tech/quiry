@@ -72,7 +72,6 @@ const srv = createServer((req, res) => {
 await new Promise<void>((r) => srv.listen(0, r));
 process.env.SUPABASE_URL = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`;
 process.env.SUPABASE_SECRET_KEY = "x";
-process.env.RESEND_API_KEY = "x";
 const realFetch = globalThis.fetch;
 let mails = 0;
 const { PROVIDERS } = await import("../src/lib/send-data");

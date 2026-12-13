@@ -2508,9 +2508,6 @@ export const ko: Record<string, string> = {
   // src/lib/notify/adapters/email.ts, src/lib/notify/adapters/email.ts:44, 50 | customer (polite). Mail heading (h1 and <title>) and first line of the plain-text version.
   "mail.customerReply.title": "문의에 답변이 왔어요",
   // src/lib/mail.ts:11 | operator/dev only. Thrown error; email adapter stores it in deliveries.last_error (not rendered in UI today). Verify code / invite paths surface it as a 500.
-  "mail.error.noApiKey": "RESEND_API_KEY 가 없습니다",
-  // src/lib/mail.ts:24 | operator/dev only. {detail} is the raw Resend response body (do not translate). Stored in deliveries.last_error; not rendered in UI today.
-  "mail.error.sendFailed": "메일 발송 실패 {status}: {detail}",
   // src/app/console/[ws]/settings/members/page.tsx, src/app/console/[ws]/settings/members/page.tsx:58, 61 | invitee (future member). Body paragraph (HTML and plain text).
   "mail.invite.body": "{inviter} 님이 초대했어요. 이 이메일 주소로 로그인하면 바로 참여돼요.",
   // src/app/console/[ws]/settings/members/page.tsx, src/app/console/[ws]/settings/members/page.tsx:58, 62 | invitee. Primary button. Plain-text version reuses it as '<label>: {url}'.
@@ -6010,8 +6007,6 @@ export const en: Record<string, string> = {
   "mail.customerReply.myQuestion": "Your question: {question}",
   "mail.customerReply.subject": "You have a new reply from {workspace}",
   "mail.customerReply.title": "You have a reply to your conversation",
-  "mail.error.noApiKey": "RESEND_API_KEY is not set",
-  "mail.error.sendFailed": "Email send failed {status}: {detail}",
   "mail.invite.body": "{inviter} invited you. Log in with this email address to join right away.",
   "mail.invite.button": "Log in and join",
   "mail.invite.fact.expires": "Expires",

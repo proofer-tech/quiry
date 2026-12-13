@@ -259,25 +259,11 @@ export const fromAddr = (ws: SendWs, test = false) => {
   return `${ws.send_from_local || "noreply"}@${ws.send_domain}`;
 };
 const fromHeader = (ws: SendWs, test = false) => `${(ws.sender.from_name || ws.name).replace(/[<>"\r\n]/g, "")} <${fromAddr(ws, test)}>`;
-// 답장 주소: 받는 사람마다 다르게 만들어 답장이 어느 발송, 어느 사람에게서 온 것인지 안다(SEND_REPLY_DOMAIN 이 있을 때). 없으면 워크스페이스 답장 주소
-const replyTo = (ws: SendWs, token: string | null) => (token && process.env.SEND_REPLY_DOMAIN ? `r+${token}@${process.env.SEND_REPLY_DOMAIN}` : ws.sender.reply_to || undefined);
+// 답장 주소: 워크스페이스 답장 주소만 쓴다(답장 수신 경로는 없다)
+const replyTo = (ws: SendWs, _token: string | null) => ws.sender.reply_to || undefined;
 
 type Out = { to: string; from: string; subject: string; html: string; text: string; replyTo?: string; unsubUrl?: string; tenant?: string | null };
 export type Deliver = (m: Out) => Promise<{ id: string }>;
-const resendDeliver: Deliver = async (m) => {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) throw new Error("no_api_key");
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: m.from, to: [m.to], reply_to: m.replyTo, subject: m.subject, html: m.html, text: m.text,
-      headers: m.unsubUrl && { "List-Unsubscribe": `<${m.unsubUrl.replace("/u/", "/api/send/unsub/")}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }, // 메일 앱의 수신 거부 버튼(RFC 8058)은 이 주소로 POST 한다
-    }),
-  });
-  if (!res.ok) throw new Error(`resend_${res.status}: ${(await res.text()).slice(0, 160)}`);
-  return (await res.json()) as { id: string };
-};
-
 // SES: 계정 초당 14통을 넘지 않게 최근 14통의 실제 발송 시각을 보고 기다린다
 // ponytail: 프로세스 안에서만 조절한다. 서버리스 인스턴스가 여럿 동시에 돌면 합이 14를 넘을 수 있어 그때 공유 카운터(DB)로 올린다
 const SES_PER_SEC = 14, SES_WINDOW_MS = 1050; // 타이머 오차 여유 50ms
@@ -317,8 +303,7 @@ const sesDeliver: Deliver = async (m) => {
   if (!res.MessageId) throw new Error("ses_no_message_id");
   return { id: res.MessageId };
 };
-export const PROVIDERS: Record<"resend" | "ses", Deliver> = { resend: resendDeliver, ses: sesDeliver };
-export const providerDeliver = (p: string | null | undefined): Deliver => (p === "ses" ? PROVIDERS.ses : PROVIDERS.resend);
+export const PROVIDERS: Record<"ses", Deliver> = { ses: sesDeliver };
 // send_provider 열은 읽지 않는다(하위 호환으로 열만 남김). 발송은 항상 SES
 export async function wsDeliver(_wsId: string): Promise<Deliver> {
   return PROVIDERS.ses;
@@ -512,14 +497,9 @@ export async function unsubscribe(token: string, off: boolean): Promise<boolean>
   return !r.error;
 }
 
-// ---- Resend 웹훅이 부르는 반응 기록 ----
+// ---- SES 웹훅이 부르는 반응 기록 ----
 export async function trackMail(providerId: string, kind: "delivered" | "opened" | "clicked" | "bounced" | "complained", at: Date, url?: string) {
   await rpc("cmd_send_track", { p_provider: providerId, p_kind: kind, p_at: at.toISOString(), p_url: url ?? null });
-}
-export async function recordReply(token: string, body: string) {
-  if (!/^[A-Za-z0-9]{16,24}$/.test(token)) return null;
-  const r = await db().rpc("cmd_send_reply", { p_recipient: token, p_body: body });
-  return r.error ? null : (r.data as { conversation_id: string; message_id: string });
 }
 
 // ---- 목록 머리의 숫자 ----

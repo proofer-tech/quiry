@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-process.env.PUBLIC_BASE_URL = "https://quiry.me"; process.env.RESEND_API_KEY = "x"; process.env.SUPABASE_SECRET_KEY = "k";
+process.env.PUBLIC_BASE_URL = "https://quiry.me"; process.env.SUPABASE_SECRET_KEY = "k";
 const { inviteMail } = await import("../src/lib/member-invite");
 const { accountOrigin } = await import("../src/lib/base-url");
 const { emailAdapter } = await import("../src/lib/notify/adapters/email");

@@ -24,27 +24,6 @@ export async function sendMail(p: MailIn) {
   return r;
 }
 
-// 이전 경로(Resend). 되돌릴 때 sendMail 이 이 함수를 부르게 하면 된다.
-export async function sendMailResend(p: MailIn) {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) throw new Error(t(DEFAULT_LOCALE, "mail.error.noApiKey"));
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: p.from ?? process.env.MAIL_FROM ?? `${t(p.locale ?? DEFAULT_LOCALE, "mail.shell.fromName")} <noreply@no-reply.proofer.tech>`,
-      to: [p.to],
-      reply_to: p.replyTo || undefined,
-      subject: p.subject,
-      text: p.text,
-      html: p.html,
-    }),
-  });
-  if (!res.ok) throw new Error(t(DEFAULT_LOCALE, "mail.error.sendFailed", { status: res.status, detail: (await res.text()).slice(0, 200) }));
-  if (p.workspaceId) await rpc("mail_usage_bump", { p_ws: p.workspaceId }).catch(() => null);
-  return (await res.json()) as { id: string };
-}
-
 const BASE = baseUrl;
 const FONT = "-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
 const C = { p: "#344FE0", ps: "#EEF2FF", ph: "#0020B6", ink: "#0B1020", sub: "#5B6172", line: "#E9EBF2", soft: "#F6F7FA", page: "#F1F2F6" };

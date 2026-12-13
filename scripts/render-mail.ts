@@ -13,7 +13,7 @@ PROVIDERS.ses = async (b) => { // 시스템 메일은 SES 로 나간다. send �
   writeFileSync(`${out}/${n++}.html`, b.html); writeFileSync(`${out}/${n - 1}.txt`, `${b.subject}\n\n${b.text}`);
   return send && b.to === TO ? ses(b) : { id: "x" };
 };
-process.env.RESEND_API_KEY ??= "x"; process.env.SUPABASE_SECRET_KEY ??= "k";
+process.env.SUPABASE_SECRET_KEY ??= "k";
 
 const mail = { logo: null, site: "proofer.tech", favicon: null, startPath: "/consulting", firstQuestion: "다음 달 조직 진단을 받고 싶어요", assignee: null, contactId: "c1", contactEmail: "seoyeon@example.com", contactVerified: true };
 const base = { id: "1", workspace_id: "w", conversation_id: "c", recipient_account_id: null, recipient_contact_id: null };

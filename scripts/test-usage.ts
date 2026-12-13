@@ -1,5 +1,5 @@
 // Free 사용량 운영 알림 시험(로컬 QA DB 전용). 기준을 낮춰 첨부와 메일을 각각 넘기고, 한 번만 가는지와 다음 달에 메일 기준이 다시 사는지 본다.
-// 실행: USAGE_ATTACH_LIMIT_BYTES=1000000 USAGE_MAIL_LIMIT=2 OPS_ALERT_EMAIL=<받을 주소> SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SECRET_KEY=<로컬 키> RESEND_API_KEY=<키> \
+// 실행: USAGE_ATTACH_LIMIT_BYTES=1000000 USAGE_MAIL_LIMIT=2 OPS_ALERT_EMAIL=<받을 주소> SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SECRET_KEY=<로컬 키> \
 //   npx -y tsx --conditions=react-server scripts/test-usage.ts
 // 실제 메일: sendMail 집계 확인 1통 + 알림 3통. 시험 워크스페이스(slug test-usage-*)와 첨부 객체 행은 끝나면 지운다.
 import { db, must, rpc } from "../src/lib/db";
