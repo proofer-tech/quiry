@@ -315,9 +315,9 @@ async function contactReads(conversationId: string) {
 }
 
 export async function contactDetail(ctx: ConsoleCtx, contactId: string) {
-  const c = must(await db().from("contacts").select("id,name,memo,external_id,last_seen_at,created_at,merged_into,source,avatar_animal,avatar_color,locked_at")
+  const c = must(await db().from("contacts").select("id,name,memo,external_id,last_seen_at,created_at,merged_into,source,avatar_animal,avatar_color,locked_at,draft")
     .eq("id", contactId).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
-    { id: string; name: string | null; memo: string | null; external_id: string | null; last_seen_at: string | null; created_at: string; merged_into: string | null; source: string; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null } | null;
+    { id: string; name: string | null; memo: string | null; external_id: string | null; last_seen_at: string | null; created_at: string; merged_into: string | null; source: string; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null; draft: boolean } | null;
   if (!c) return null;
   const cs = await contactScope(ctx);
   if (cs && !cs.has(c.id)) return null;

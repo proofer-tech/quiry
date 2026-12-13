@@ -722,6 +722,7 @@ export const ko: Record<string, string> = {
   "console.contactDetail.verifiedTipNoDate": "확인 코드로 확인한 이메일",
   // src/components/lead/CmpInboxPanel.tsx:74, src/app/console/[ws]/contacts/[id]/page.tsx:87, src/app/console/[ws]/contacts/[id]/page.tsx:128 | Live chip: customer has the widget open right now
   "console.common.viewing": "보는 중",
+  "console.contactDetail.draft": "임시",
   // src/app/console/[ws]/contacts/page.tsx:19, src/lib/crm-data.ts:91 | Status facet option and quick view: open conversation whose last message is from the customer
   "console.common.waitingForReply": "답변 대기",
   // src/components/lead/CmpInboxPanel.tsx:59, src/app/console/[ws]/contacts/page.tsx:23, src/app/console/[ws]/contacts/page.tsx:201, src/app/console/[ws]/contacts/[id]/page.tsx:99 | Contact panel row label, source facet option, source table cell, source chip
@@ -4779,6 +4780,7 @@ export const en: Record<string, string> = {
   "console.contactDetail.verifiedTip": "Email verified by code · {date}",
   "console.contactDetail.verifiedTipNoDate": "Email verified by code",
   "console.common.viewing": "Viewing",
+  "console.contactDetail.draft": "Draft",
   "console.common.waitingForReply": "Waiting for reply",
   "console.common.widget": "Widget",
   "console.common.import": "Import",

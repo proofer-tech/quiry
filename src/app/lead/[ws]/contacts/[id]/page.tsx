@@ -161,6 +161,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         <Link href={`/${ws}`} className="q-btn ghost icon" aria-label={t(L, "console.contactDetail.back")}><Icon name="chevronLeft" /></Link>
         <Link href={`/${ws}`} className="q-muted">{t(L, "console.contacts.title")}</Link><span className="q-muted" aria-hidden="true">/</span>
         <h1>{contact.label}</h1>
+        {contact.draft && <span className="q-chip">{t(L, "console.contactDetail.draft")}</span>}
         {live && <span className="q-chip success dot">{t(L, "console.common.viewing")}</span>}
         <span className="end">
           {ctx.can("contact.edit") && <MemoButton locale={L} />}
