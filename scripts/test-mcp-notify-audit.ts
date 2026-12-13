@@ -49,7 +49,7 @@ assert.deepEqual(types(), ["channel_adapter.updated"]);
 // 같은 요청을 두 번 받아도 상태가 같고 이벤트 payload 도 같다(소비자는 trace 뿐이라 멱등)
 const first = JSON.stringify(events[0].p_payload);
 await call("set_adapter_enabled", { id: AD, enabled: false });
-assert.equal(adapters[AD].enabled, false); assert.equal(JSON.stringify(events[1].p_payload), first.replace(/"token_id":"t1"/, '"token_id":"t1"'));
+assert.equal(adapters[AD].enabled, false); assert.equal(JSON.stringify(events[1].p_payload), first);
 // 실패하면 이벤트 없음(없는 어댑터)
 const n = events.length;
 await call("set_adapter_enabled", { id: MISSING, enabled: true });
