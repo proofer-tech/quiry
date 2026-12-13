@@ -12,6 +12,9 @@ import { servicesOn } from "@/lib/services-on";
 import { DEFAULT_THEME, mergeTheme, themeCss } from "@/lib/theme";
 import Icon from "@/components/console/Icon";
 import AppRail from "@/components/console/AppRail";
+import NavLink from "@/components/console/NavLink";
+import { Popover } from "@/components/console/Popover";
+import Avatar from "@/components/console/Avatar";
 import FamilyApps, { type PortalApp } from "./FamilyApps";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
@@ -107,7 +110,7 @@ export default async function FamilyPortal() {
   }
 
   // 멤버: 콘솔 레일(즐겨찾기, 앱 버튼 위에 고정)과 함께. 즐겨찾기는 서버가 그리므로 별을 바꾸면 바로 따라 바뀐다.
-  const w = ctx.workspace, theme = mergeTheme(w.theme), me = ctx.account.name ?? ctx.account.email;
+  const w = ctx.workspace, theme = mergeTheme(w.theme), me = ctx.account.name ?? ctx.account.email, profile = `/console/${w.slug}/settings/profile?app=family`;
   return (
     <div className="qc fp" lang={L}>
       <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ":root") }} />
@@ -118,7 +121,21 @@ export default async function FamilyPortal() {
         <Link className="q-rail-item" href={`${baseUrl()}/family`} aria-current="page" title={t(L, "family.rail.homeLabel")} aria-label={t(L, "family.rail.homeLabel")}><Icon name="home" /></Link>
         <div className="q-rail-spacer" />
         <AppRail forceInbox current={null} L={L} ws={w} account={ctx.account.id} settings={w.settings} can={ctx.can} />
-        <Link className="q-rail-item" href={`/console/${w.slug}/settings/profile?app=family`} title={me} aria-label={me}><Icon name="user" /></Link>
+        {/* 콘솔 레일과 같은 프로필: 767 이하는 내 정보로 바로 가는 탭, 그 위는 아바타와 내 정보 팝오버 */}
+        <NavLink href={profile} match={`/console/${w.slug}/settings`} label={t(L, "console.shell.profile")} locale={L} mobile><Avatar who={ctx.account} label={me} /></NavLink>
+        <Popover className="q-me" summary={<summary aria-label={t(L, "console.shell.accountButton", { name: me })} aria-haspopup="menu">
+            <Avatar who={ctx.account} label={me} />
+          </summary>}>
+          <div className="q-pop" role="menu" aria-label={t(L, "console.shell.accountMenu")}>
+            <div className="q-me-head">
+              <Avatar who={ctx.account} label={me} size="" />
+              <span className="q-me-who"><b>{me}</b><span>{ctx.account.email}</span><span>{ctx.isOwner ? t(L, "console.shell.workspaceOwner", { workspace: w.name }) : w.name}</span></span>
+            </div>
+            <div className="q-me-sep" role="separator" />
+            <Link className="q-me-item" role="menuitem" href={profile}><Icon name="user" />{t(L, "console.shell.profile")}<span className="ch"><Icon name="link" /></span></Link>
+            <form action="/auth/logout" method="post"><button className="q-me-item" role="menuitem"><Icon name="logout" />{t(L, "console.shell.logout")}</button></form>
+          </div>
+        </Popover>
       </nav>
       <div className="qc-main">
         <div className="fp-card">
