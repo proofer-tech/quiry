@@ -10,8 +10,8 @@ assert.equal(appFromUrl("/console/pf/settings/app/x/y", null), "inquiry");
 assert.equal(settingsHome("inquiry", B), `${B}/settings`);
 assert.equal(settingsHome("lead", B), `${B}/settings/app/lead/fields?app=lead`);
 assert.equal(settingsHome("link", B), `${B}/settings/workspace?app=link`);
-// 앱마다 첫 화면 주소가 있고, 링크만 앱 설정이 없다
-for (const a of SETTINGS_APPS) assert.equal(APP_ITEMS[a].length === 0, a === "link");
+// 앱마다 첫 화면 주소가 있고, 링크와 family 만 앱 설정이 없다
+for (const a of SETTINGS_APPS) assert.equal(APP_ITEMS[a].length === 0, a === "link" || a === "family");
 console.log("settings-apps ok");
 
 import { siteScope, scopeHref } from "../src/lib/settings-apps";
