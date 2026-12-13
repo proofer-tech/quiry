@@ -256,7 +256,7 @@ const replyTo = (ws: SendWs, token: string | null) => (token && process.env.SEND
 
 type Out = { to: string; from: string; subject: string; html: string; text: string; replyTo?: string; unsubUrl: string };
 export type Deliver = (m: Out) => Promise<{ id: string }>;
-export const resendDeliver: Deliver = async (m) => {
+const resendDeliver: Deliver = async (m) => {
   const key = process.env.RESEND_API_KEY;
   if (!key) throw new Error("no_api_key");
   const res = await fetch("https://api.resend.com/emails", {
@@ -270,12 +270,22 @@ export const resendDeliver: Deliver = async (m) => {
   return (await res.json()) as { id: string };
 };
 
+// ponytail: ses 는 자리만 있다. 실제 구현은 후속 티켓이 채운다
+const sesDeliver: Deliver = async () => { throw new Error("ses_not_implemented"); };
+export const PROVIDERS: Record<"resend" | "ses", Deliver> = { resend: resendDeliver, ses: sesDeliver };
+export const providerDeliver = (p: string | null | undefined): Deliver => (p === "ses" ? PROVIDERS.ses : PROVIDERS.resend);
+async function wsDeliver(wsId: string): Promise<Deliver> {
+  const w = must(await db().from("workspaces").select("send_provider").eq("id", wsId).maybeSingle()) as { send_provider: string | null } | null;
+  return providerDeliver(w?.send_provider);
+}
+
 // 테스트 발송: 받은 사람 기록 없이 한 주소로 보낸다. 수신 거부 링크는 눌러도 아무것도 바뀌지 않는 미리보기 주소다
-export async function sendTest(wsId: string, id: string, to: string[], L: Locale, deliver: Deliver = resendDeliver): Promise<number> {
+export async function sendTest(wsId: string, id: string, to: string[], L: Locale, deliver?: Deliver): Promise<number> {
   const s = await getSend(wsId, id);
   if (!s) throw new SendError("not_found");
   const ws = await loadSendWs(wsId);
   if (!ws.send_enabled) throw new SendError("disabled");
+  deliver ??= await wsDeliver(wsId);
   const list = [...new Set(to.map((x) => x.trim().toLowerCase()).filter((x) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(x)))].slice(0, 5);
   for (const addr of list) {
     const { html, text } = previewMail(ws, s, t(L, "send.mail.testName"), L);
@@ -334,8 +344,14 @@ export async function cancelSend(wsId: string, actor: SendActor, id: string) {
 // ---- 보내기 작업(큐 job send.dispatch) ----
 const BUDGET_MS = 40_000;
 type RecRow = { id: string; contact_id: string | null; email: string; name: string | null };
-export async function dispatchSend(id: string, deliver: Deliver = resendDeliver, enqueue: Enqueue = enqueueDispatch, now: () => number = Date.now): Promise<"idle" | "waiting" | "more" | "done"> {
+export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enqueue = enqueueDispatch, now: () => number = Date.now): Promise<"idle" | "waiting" | "more" | "done"> {
   const started = now();
+  // 발송 일시중지 워크스페이스: 발송 행을 건드리지 않고 큐에 남겨 둔다
+  const pre = must(await db().from("sends").select("workspace_id").eq("id", id).maybeSingle()) as { workspace_id: string } | null;
+  if (pre) {
+    const p = must(await db().from("workspaces").select("send_paused").eq("id", pre.workspace_id).maybeSingle()) as { send_paused: boolean | null } | null;
+    if (p?.send_paused) return "waiting";
+  }
   const begun = await rpc<boolean>("cmd_send_begin", { p_id: id });
   const sr = must(await db().from("sends").select(COLS).eq("id", id).maybeSingle()) as SendRow | null;
   if (!sr) return "idle";
@@ -348,6 +364,7 @@ export async function dispatchSend(id: string, deliver: Deliver = resendDeliver,
     return "idle";
   }
   const ws = await loadSendWs(sr.workspace_id);
+  deliver ??= await wsDeliver(sr.workspace_id);
   const L: Locale = "ko";
   const map = Object.fromEntries(Object.entries(sr.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
   while (now() - started < BUDGET_MS) {
