@@ -78,7 +78,7 @@ const config: NextConfig = {
   },
   async headers() {
     return [
-      ...["/w.js", "/m.js", "/m/:name.js"].map((source) => ({
+      ...["/w.js", "/q.js", "/m.js", "/m/:name.js"].map((source) => ({
         source,
         headers: [
           { key: "Cache-Control", value: "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400" },

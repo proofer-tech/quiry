@@ -1,0 +1,70 @@
+/* quiry 코어(q.js). <script src="https://quiry.me/q.js" data-workspace="<ws>" data-modules="chat,form" data-widget="<widget>" async></script>
+ * 모듈 런타임(등록, 쌓기, 점 이름 호출 재실행, 모듈 안 오면 경고, seen 보고)과 범용 고객 추적(identify, quiry link 귀속, 방문 기록)을 맡는다.
+ * 모듈(/m/<이름>.js)은 Quiry.module(이름, 버전, 구현)을 부르고, 코어보다 먼저 오면 Quiry.m 에 [이름, 버전, 구현] 을 쌓는다.
+ * 구현이 함수면 코어가 ctx({s: 코어 script, base, ws, wk, A: data- 속성 읽기, pv}) 로 불러 그 결과를 Quiry[이름] 에 둔다.
+ * 수집: POST {base}/api/widget/collect, sendBeacon JSON {ws, w, t, a(익명 키), ...}. t=identify {user} | attrib {f, l: qlk 처음, 마지막} | visit {url, ref, ts}.
+ * 옛 w.js 는 이 파일을 그대로 복사한 것이고, data-modules 가 없으면 chat 을 불러온다. */
+(function (w, d) {
+  if (w.Quiry && w.Quiry.__q) return;
+  var Q = w.Quiry || {}, queued = Q.q || [], held = [], mods = {}, rt, sent;
+  var s = d.currentScript || d.querySelector('script[src*="/q.js"],script[src*="/w.js"]');
+  if (!s) return;
+  var A = function (n) { return s.getAttribute("data-" + n); };
+  var base = new URL(s.src).origin, ws = A("workspace"), wk = A("widget"), pv = A("preview") == "1", ls = w.localStorage;
+  var key = "quiry:" + ws, st = {};
+  try { st = JSON.parse(ls.getItem(key) || "{}"); } catch (e) {}
+  var save = function () { if (!pv) try { ls.setItem(key, JSON.stringify(st)); } catch (e) {} };
+  // 익명 키: 방문자를 가르는 기기별 랜덤 값. identify 가 오면 서버가 같은 lead 로 합친다
+  if (!st.a) { st.a = (w.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + "" + Math.random()).replace(/-/g, ""); save(); }
+  function beacon(p) { if (!pv) { p.ws = ws; p.w = wk; p.a = st.a; try { navigator.sendBeacon(base + "/api/widget/collect", JSON.stringify(p)); } catch (e) {} } }
+  function run(c) {
+    var n = c[0] + "", i = n.indexOf("."), o = Q, f = n;
+    if (i > 0) { f = n.slice(i + 1); n = n.slice(0, i); if (!mods[n]) return held.push(c); o = Q[n]; }
+    if (typeof o[f] != "function") return held.push(c);
+    try { o[f].apply(o, [].slice.call(c[1])); } catch (e) { console.error(e); }
+  }
+  // 설치 보고: 코어와 모듈 이름, 버전. 등록이 몰리면 한 번으로 묶는다
+  function seen() {
+    clearTimeout(rt);
+    pv || (rt = setTimeout(function () { navigator.sendBeacon(base + "/api/widget/seen", JSON.stringify({ ws: ws, w: wk, modules: mods })); }, 500));
+  }
+  function reg(n, v, o) {
+    mods[n] = v;
+    Q[n] = typeof o == "function" ? o({ s: s, base: base, ws: ws, wk: wk, A: A, pv: pv }) : o;
+    held.splice(0).forEach(run); seen();
+  }
+  var api = w.Quiry = function (n) { run([n, [].slice.call(arguments, 1)]); };
+  Object.assign(api, {
+    __q: 1, held: held, module: reg, m: Q.m || [],
+    identify: function (u) {
+      if (!u) return; beacon({ t: "identify", user: u });
+      for (var n in mods) try { Q[n] && Q[n].identify && Q[n].identify(u); } catch (e) {}
+    }
+  });
+  Q = api;
+  // 설문 모듈이 아직 안 왔을 때의 Quiry.form.open() 호출은 쌓았다가 등록되면 실행한다(옛 설치 호환)
+  api.form = new Proxy({}, { get: function (_, k) { return function () { held.push(["form." + k, arguments]); }; } });
+  var lk = new URLSearchParams(location.search), c = lk.get("qlk"), n = Date.now();
+  // quiry link: 도착 주소의 qlk(클릭 id)를 이 기기에 30일(마지막 클릭부터) 기억한다. f 처음 클릭, l 마지막 클릭. 모듈은 Quiry.k 로 읽는다
+  if (c) {
+    st.f = st.t > n - 2592e6 && st.f || c; st.l = c; st.t = n; save();
+    lk.delete("qlk"); history.replaceState(history.state, "", location.pathname + (lk.toString() ? "?" + lk : "") + location.hash);
+    beacon({ t: "attrib", f: st.f, l: st.l });
+  }
+  api.k = st.t > n - 2592e6 && st.f + "," + st.l;
+  beacon({ t: "visit", url: location.href.split("#")[0], ref: d.referrer, ts: n });
+  // 모듈 자동 로드: data-modules="chat,form". 옛 w.js 는 chat 만
+  var list = A("modules") || (/\/w\.js(\?|$)/.test(s.src) ? "chat" : "");
+  list.split(",").forEach(function (m) {
+    m = m.trim();
+    if (/^[\w-]+$/.test(m)) { var e = d.createElement("script"); e.async = 1; e.src = base + "/m/" + m + ".js"; d.head.append(e); }
+  });
+  Q.m.splice(0).forEach(function (m) { reg.apply(0, m); });
+  seen();
+  queued.forEach(function (c) { run([c[0], [].slice.call(c[1])]); });
+  // 3초 안에 모듈이 안 오면(설치 안 함) 한 번만 알린다
+  setTimeout(function () {
+    var o = {};
+    held.forEach(function (c) { var n = String(c[0]); n.indexOf(".") > 0 && (n = n.split(".")[0], o[n] || (o[n] = 1, console.warn("[quiry] Quiry." + n + " 모듈이 설치되지 않았어요: " + base + "/docs/" + n + "-install"))); });
+  }, 3000);
+})(window, document);
