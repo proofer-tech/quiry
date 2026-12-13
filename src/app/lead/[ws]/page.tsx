@@ -262,7 +262,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
             ))}
           </div>
         )}
-        {!f.drafts && draftCount > 0 && <p className="q-draft-hint">{tn(L, "console.contacts.draft.hint", draftCount)} <Link href={href({ draft: "1" })}>{t(L, "console.contacts.draft.filter")}</Link></p>}
+        {!f.drafts && draftCount > 0 && <p className="q-draft-hint"><span>{tn(L, "console.contacts.draft.hint", draftCount)}</span><Link href={href({ draft: "1" })}>{t(L, "console.contacts.draft.filter")}</Link></p>}
         {chips.length > 0 && (
           <div className="q-active" aria-label={t(L, "console.contacts.appliedFilters")}>
             {t(L, "console.contacts.filters")}

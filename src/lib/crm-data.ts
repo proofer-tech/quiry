@@ -170,7 +170,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
     const c = { ...c0, source: c0.source !== "channeltalk" && import_id ? "import" : c0.source }; // 가져오기로 만든 고객은 source 가 quiry 라서 import_id 로 가른다
     const ag = { ...aggregate(c, convs), sites: siteMap.get(c.id) ?? [] };
     return locked_at
-      ? { id: c.id, draft: c.draft, name: null, label: "", source: "", created_at: c.created_at, last_seen_at: null, identities: [], tags: [], ...ag, open: 0, snoozed: 0, closed: 0, lastConvAt: null, waitingSince: null, assignees: [], locked: true }
+      ? { id: c.id, draft: c.draft, name: null, label: c.draft ? tr(ctx.locale, "console.common.unnamedCustomer") : "", source: "", created_at: c.created_at, last_seen_at: null, identities: [], tags: [], ...ag, open: 0, snoozed: 0, closed: 0, lastConvAt: null, waitingSince: null, assignees: [], locked: true }
       : { ...c, label: labelOf(c.name, ids.get(c.id), ctx.locale), identities: ids.get(c.id) ?? [], tags: tagMap.get(c.id) ?? [], fields: valMap.get(c.id), ...ag };
   });
   let all = pool.filter((r) => !r.draft);

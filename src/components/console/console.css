@@ -1552,7 +1552,6 @@ a.q-src-form:hover { background: #D5EEF0; }
 
 /* 임시 고객(draft): 목록 안내 줄, 필터 도움말, 행 표시 */
 .q-side-help { margin: -2px 12px 8px 40px; font-size: 12px; line-height: 1.5; color: var(--sub, #5B6172); }
-.q-draft-hint { margin: 0; padding: 0 24px 12px; font-size: 13px; color: var(--sub, #5B6172); }
+.q-draft-hint { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0 24px 12px; font-size: 13px; color: var(--sub, #5B6172); }
 .q-draft-hint a { color: var(--p, #344FE0); font-weight: 600; text-decoration: none; }
-.q-tag.q-draft { height: 20px; padding: 0 6px; background: #EEF0F4; color: #4B5563; font-size: 12px; }
-.q-tag.q-draft::before { display: none; }
+.q-tag.q-draft { height: 22px; padding: 0 8px; background: #EEF0F4; color: #4B5563; font-size: 12px; }
