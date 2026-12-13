@@ -47,7 +47,7 @@ export const EDITION = { terms: "2026-12-02", dpa: "2026-11-29", privacy: "2026-
 /** 처리방침 판 목록(새 판이 앞). file 은 src/legal 아래 본문, effective 는 그 판의 시행일. 방침 10절: 새 판은 시행 7일 전에 올리고 이전 판도 둔다 */
 export const PRIVACY_EDITIONS = [
   // 2026-12-14 판: 메일 수탁자를 Resend 에서 Amazon SES(서울 리전)로 바꾸고 국외 이전 표에서 메일 줄을 뺌
-  { date: "2026-12-14", effective: "2026-12-21", file: "privacy.ko.md" },
+  { date: "2026-12-14", effective: "2026-12-14", file: "privacy.ko.md" },
   { date: "2026-12-02", effective: "2026-12-09", file: "privacy.2026-12-02.ko.md" },
   { date: "2026-12-01", effective: "2026-12-08", file: "privacy.2026-12-01.ko.md" },
   { date: "2026-11-29", effective: "2026-11-30", file: "privacy.2026-11-29.ko.md" },
