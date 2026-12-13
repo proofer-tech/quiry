@@ -551,8 +551,8 @@ a.fc2:hover .go svg{transform:translateX(3px)}
         </div>
         <div class="code" id="cp-code" role="tabpanel" aria-labelledby="ct-code" hidden="">
           <button type="button" class="copy">복사</button>
-          <span class="ln"><span class="k">&lt;script</span> src=<span class="s">"https://quiry.me/w.js"</span></span>
-          <span class="ln">&nbsp;&nbsp;data-workspace=<span class="s">"my-team"</span></span>
+          <span class="ln"><span class="k">&lt;script</span> src=<span class="s">"https://quiry.me/core.js"</span></span>
+<span class="ln">&nbsp;&nbsp;data-workspace=<span class="s">"my-team"</span> data-modules=<span class="s">"chat"</span></span>
           <span class="ln">&nbsp;&nbsp;data-widget=<span class="s">"my-site"</span> <span class="k">async&gt;&lt;/script&gt;</span></span>
         </div>
       </div>
@@ -741,7 +741,7 @@ class Component extends DCLogic {
     }));
     $$('.code .copy').forEach((copy) => on(copy, 'click', () => {
       const pnl = copy.closest('.code');
-      const text = pnl.classList.contains('prompt') ? pnl.querySelector('.ln').textContent.trim() : '<script src="https://quiry.me/w.js" data-workspace="my-team" data-widget="my-site" async></' + 'script>';
+      const text = pnl.classList.contains('prompt') ? pnl.querySelector('.ln').textContent.trim() : '<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat" data-widget="my-site" async></' + 'script>';
       try { navigator.clipboard && navigator.clipboard.writeText(text); } catch (e) {}
       copy.textContent = '복사됨'; copy.classList.add('done');
       anim(badge, [{ transform: 'scale(0)' }, { transform: 'scale(1.35)', offset: .6 }, { transform: 'scale(.92)', offset: .8 }, { transform: 'scale(1)' }], { duration: 520, easing: 'ease-out' });
