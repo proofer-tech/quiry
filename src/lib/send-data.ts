@@ -42,6 +42,13 @@ export async function sendEnabled(wsId: string): Promise<boolean> {
   const w = must(await db().from("workspaces").select("settings").eq("id", wsId).maybeSingle()) as { settings: Record<string, unknown> | null } | null;
   return servicesOn(w?.settings).send;
 }
+// 설정 변경 이벤트(internal). 설정 화면과 작성 화면의 발신자 저장이 같은 모양을 쓴다
+export const settingsUpdatedArgs = (wsId: string, account: string, keys: string[]) => ({
+  p_ws: wsId, p_type: "workspace.settings_updated", p_agg_type: "workspace", p_agg_id: wsId, p_actor: { type: "operator", id: account }, p_payload: { keys, visibility: "internal" },
+});
+export async function emitSettingsUpdated(wsId: string, account: string, keys: string[]): Promise<void> {
+  await rpc("emit_event", settingsUpdatedArgs(wsId, account, keys));
+}
 const clip = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
 export async function saveSender(wsId: string, input: Sender): Promise<Sender> {
   const cur = (must(await db().from("workspaces").select("send_sender").eq("id", wsId).single()) as { send_sender: Sender | null }).send_sender ?? {};

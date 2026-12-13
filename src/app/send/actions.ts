@@ -5,7 +5,7 @@ import { waitUntil } from "@vercel/functions";
 import { assertCan, currentUser, requireAccount, type ConsoleCtx } from "@/lib/console-auth";
 import { rpc } from "@/lib/db";
 import {
-  cancelSend, cleanAudience, confirmSend, createSend, deleteSend, dispatchSend, resolveAudience, saveSender, sendTest, updateSend,
+  cancelSend, cleanAudience, confirmSend, createSend, deleteSend, dispatchSend, resolveAudience, saveSender, emitSettingsUpdated, sendTest, updateSend,
   SendError, type Audience, type SendActor,
 } from "@/lib/send-data";
 import type { Sender } from "@/lib/send-blocks";
@@ -114,6 +114,7 @@ export async function saveSenderAction(ws: string, sender: Sender): Promise<{ ok
   const ctx = await guard(ws, "send.write");
   if (!ctx) return { ok: false };
   const s = await saveSender(ctx.workspace.id, sender);
+  await emitSettingsUpdated(ctx.workspace.id, ctx.account.id, ["send_sender"]);
   revalidatePath(`/send/${ctx.workspace.slug}`, "layout");
   return { ok: true, sender: s };
 }

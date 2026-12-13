@@ -1,16 +1,16 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { db, must, rpc } from "@/lib/db";
+import { db, must } from "@/lib/db";
 import { settingsCtx } from "@/lib/settings";
 import { cleanFormDefaults, cleanSendSettings } from "@/lib/app-settings";
-import { saveSender } from "@/lib/send-data";
+import { emitSettingsUpdated, saveSender } from "@/lib/send-data";
 
 type R = { ok: boolean };
 async function ctxOf(ws: string, perm: string, path: string) {
   try { return await settingsCtx(ws, perm, path); } catch { return null; }
 }
 async function event(account: string, wsId: string, keys: string[]) {
-  await rpc("emit_event", { p_ws: wsId, p_type: "workspace.settings_updated", p_agg_type: "workspace", p_agg_id: wsId, p_actor: { type: "operator", id: account }, p_payload: { keys, visibility: "internal" } });
+  await emitSettingsUpdated(wsId, account, keys);
 }
 
 // 폼 설정: 새 설문 기본값. workspaces.settings.form_defaults 에 합쳐 쓴다
