@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { LEGACY_HOST, legacyDecision, matchLegacy, type LegacyRoute } from "../src/lib/legacy-routes";
 
-const sql = readFileSync("supabase/migrations/20261213040000_legacy_routes.sql", "utf8");
+const sql = ["20261213040000_legacy_routes", "20261213060000_legacy_settings_app"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
 const rows = [...sql.matchAll(/^\s*\('([^']+)',\s*'([^']+)',\s*(null|'[^']+'),\s*'(redirect|count)',\s*(\d+),/gm)]
   .map((m) => ({ id: m[1], pattern: m[2], target: m[3] === "null" ? null : m[3].slice(1, -1), mode: m[4] as "redirect" | "count", priority: Number(m[5]) }))
   .sort((a, b) => a.priority - b.priority) as (LegacyRoute & { priority: number })[];
-assert.equal(rows.length, 11);
+assert.equal(rows.length, 12);
 const go = (path: string, search = "") => { const r = matchLegacy(rows, path, search); return r && { id: r.route.id, to: r.to }; };
 
 // 301
@@ -25,6 +25,13 @@ assert.deepEqual(go("/en/channeltalk"), { id: "channeltalk", to: "https://chat.q
 assert.deepEqual(go("/docs"), { id: "docs", to: "https://chat.quiry.me/docs" });
 assert.deepEqual(go("/docs/install.md"), { id: "docs", to: "https://chat.quiry.me/docs/install.md" });
 assert.deepEqual(go("/en/docs/install"), { id: "docs", to: "https://chat.quiry.me/en/docs/install" });
+// 설정: 문의 아닌 앱은 남고(세기만), 문의/앱 없음은 chat 으로 301
+assert.deepEqual(go("/console/ws/settings/profile", "?app=lead"), { id: "console-settings-app", to: null });
+for (const a of ["form", "link", "send", "family"]) assert.deepEqual(go("/console/ws/settings", `?app=${a}`), { id: "console-settings-app", to: null }, a);
+assert.deepEqual(go("/console/ws/settings/profile"), { id: "console-chat", to: "https://chat.quiry.me/console/ws/settings/profile" });
+assert.deepEqual(go("/console/ws/settings/profile", "?app=inquiry"), { id: "console-chat", to: "https://chat.quiry.me/console/ws/settings/profile?app=inquiry" });
+assert.deepEqual(go("/console/ws/settings/profile", "?app="), { id: "console-chat", to: "https://chat.quiry.me/console/ws/settings/profile?app=" });
+assert.deepEqual(go("/console/ws/inbox", "?app=lead"), { id: "console-chat", to: "https://chat.quiry.me/console/ws/inbox?app=lead" });
 // 세기만
 for (const [p, id] of [["/w.js", "widget-js"], ["/m.js", "module-js"], ["/m/form.js", "module-files"], ["/w/acme/site", "widget-frame"]]) assert.deepEqual(go(p), { id, to: null }, p);
 // 지나감: 워크스페이스 고르기, 루트, 로그인, API, 약관, 패밀리, 비슷한 이름
