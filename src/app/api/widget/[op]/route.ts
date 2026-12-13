@@ -20,6 +20,7 @@ import { normIdentity } from "@/lib/identity";
 import { submitForm, getDraft, saveDraft, getFormState } from "@/lib/form-submit";
 import { checkFields, contactFields } from "@/lib/contact-fields";
 import * as lead from "@/lib/lead";
+import { dbDeps, runCollect } from "@/lib/collect";
 import { attributeClicks } from "@/lib/link-attrib";
 import { offList, muteConversation, unmuteConversation, setChannel } from "@/lib/notify/off";
 import {
@@ -98,6 +99,27 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           const wc = await loadWidget(String(j.ws ?? ""), String(j.w ?? ""));
           await reportSeen(wc.widget, wc.workspace.id, req, j.modules);
         } catch { /* 보고는 조용히 버린다 */ }
+      }
+      return new Response(null, { status: 204 });
+    }
+    // 코어 수집(sendBeacon JSON, 항상 204). 모양과 규칙은 lib/collect.ts 머리 주석
+    if (op === "collect") {
+      const text = await req.text();
+      if (text.length <= 4096) {
+        try {
+          const j = JSON.parse(text) as Body;
+          let wk = typeof j.w === "string" ? j.w : "";
+          if (!wk) { // w 가 없으면 이 워크스페이스의 첫 사이트
+            const ws0 = must(await db().from("workspaces").select("id").eq("slug", String(j.ws ?? "")).maybeSingle()) as { id: string } | null;
+            const first = ws0 ? must(await db().from("widgets").select("key").eq("workspace_id", ws0.id).order("created_at").limit(1)) as { key: string }[] : [];
+            wk = first[0]?.key ?? "";
+          }
+          const wc = await loadWidget(String(j.ws ?? ""), wk);
+          let origin: string | null = null;
+          try { const h = req.headers.get("origin") ?? req.headers.get("referer"); origin = h ? new URL(h).origin : null; } catch { origin = null; }
+          const allowed = [...(wc.widget.allowed_origins ?? []), ...(wc.widget.favicon_origin ? [wc.widget.favicon_origin] : [])];
+          await runCollect(dbDeps(wc.workspace.id, req.headers.get("user-agent") ?? ""), { wsId: wc.workspace.id, secret: wc.widget.identity_secret, allowed }, origin, j);
+        } catch (e) { console.error("collect", (e as Error).message); }
       }
       return new Response(null, { status: 204 });
     }

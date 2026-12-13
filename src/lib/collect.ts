@@ -1,0 +1,98 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { db, must, rpc } from "./db";
+import { originAllowed } from "./favicon";
+import { attributeClicks } from "./link-attrib";
+import { normIdentity } from "./identity";
+import { verifyIdentityHash } from "./widget";
+
+// 코어 수집 API: POST /api/widget/collect (sendBeacon, JSON, 항상 204). 코어(q.js)가 chat iframe 없이 서버로 직접 보낸다.
+// 본문 { ws, w?, v, t, ... }
+//   ws: 워크스페이스 slug(data-workspace). w: 사이트 key(data-widget, 없으면 이 워크스페이스의 첫 사이트)
+//   v: 코어가 localStorage 에 만든 익명 키(16~64자 영숫자 _ -). 서버는 해시만 저장한다
+//   t: "identify" | "attrib" | "visit"
+//     identify: user { id, email?, name?, hash }. hash = hex(HMAC-SHA256(identity_secret, id)), 위젯 boot 와 같은 서명이 있어야 한다
+//     attrib:   qlk "처음,마지막" | [처음, 마지막] | { f, l }  (link-attrib 의 parseQlk 와 같다)
+//     visit:    url(http/https), referrer?, at?(ms, 지금에서 ±1일만, 아니면 서버 시각)
+// Origin(없으면 Referer)이 사이트의 허용 도메인과 맞을 때만 쓴다. 같은 키는 1분에 30건까지(서버 인스턴스별).
+// 방문 기록은 contact_visits 에 저장만 한다(고객 상세 보드에 자리가 없다).
+type Body = Record<string, unknown>;
+export type CollectCtx = { wsId: string; secret: string; allowed: string[] };
+export type CollectDeps = {
+  visitor(key: string): Promise<{ deviceId: string; contactId: string } | null>;
+  identify(deviceId: string, user: { id: string; email: string | null; name: string | null }): Promise<string>;
+  attribute(contactId: string, qlk: unknown): Promise<unknown>;
+  visit(contactId: string, row: { url: string; referrer: string | null; at: string }): Promise<void>;
+};
+
+const KEY = /^[A-Za-z0-9_-]{16,64}$/;
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : null);
+
+// ponytail: 인스턴스 메모리 속도 제한이라 인스턴스 수만큼 느슨하다. 남용이 보이면 DB 카운터로
+const hits = new Map<string, number[]>();
+export function allow(k: string, now = Date.now()) {
+  const l = (hits.get(k) ?? []).filter((x) => now - x < 60_000);
+  if (l.length >= 30) { hits.set(k, l); return false; }
+  l.push(now); hits.set(k, l);
+  if (hits.size > 5000) for (const [kk, v] of hits) if (!v.some((x) => now - x < 60_000)) hits.delete(kk);
+  return true;
+}
+
+const httpUrl = (s: string | null) => { try { return s && /^https?:$/.test(new URL(s).protocol) ? s : null; } catch { return null; } };
+
+export async function runCollect(d: CollectDeps, c: CollectCtx, origin: string | null, j: Body, now = Date.now()): Promise<boolean> {
+  if (!origin || !originAllowed(origin, c.allowed)) return false;
+  const key = typeof j.v === "string" && KEY.test(j.v) ? j.v : null;
+  if (!key || !allow(`${c.wsId}:${key}`, now)) return false;
+  const t = j.t;
+  if (t !== "identify" && t !== "attrib" && t !== "visit") return false;
+  if (t === "visit" && !httpUrl(str(j.url, 500))) return false;
+  const vis = await d.visitor(key);
+  if (!vis) return false;
+  let contactId = vis.contactId;
+  if (t === "identify") {
+    const u = j.user as { id?: unknown; email?: unknown; name?: unknown; hash?: unknown } | undefined;
+    if (!u || typeof u.id !== "string" || !u.id || typeof u.hash !== "string" || !verifyIdentityHash(c.secret, u.id, u.hash)) return false;
+    const email = typeof u.email === "string" ? normIdentity("email", u.email)?.value ?? null : null;
+    contactId = await d.identify(vis.deviceId, { id: u.id.slice(0, 200), email, name: str(u.name, 100) });
+  } else if (t === "attrib") {
+    await d.attribute(contactId, j.qlk);
+  } else {
+    const at = Number(j.at);
+    const ms = Number.isFinite(at) && Math.abs(at - now) <= 86_400_000 ? at : now;
+    await d.visit(contactId, { url: httpUrl(str(j.url, 500))!, referrer: httpUrl(str(j.referrer, 500)), at: new Date(ms).toISOString() });
+  }
+  return true;
+}
+
+// 운영 연결: 익명 키 해시 -> 방문자 사용자 -> ensure_device(기존 위젯 경로와 같은 고객)
+export function dbDeps(wsId: string, ua: string): CollectDeps {
+  const hash = (k: string) => createHash("sha256").update(k).digest("hex");
+  return {
+    async visitor(key) {
+      const kh = hash(key);
+      const find = async () => (must(await db().from("collect_visitors").select("auth_user_id").eq("workspace_id", wsId).eq("key_hash", kh).maybeSingle()) as { auth_user_id: string } | null)?.auth_user_id;
+      let uid = await find();
+      if (!uid) {
+        // 새 방문자는 워크스페이스당 1분에 60명까지(키를 바꿔 가며 사용자를 만드는 남용을 막는다)
+        const since = new Date(Date.now() - 60_000).toISOString();
+        const recent = await db().from("collect_visitors").select("key_hash", { count: "exact", head: true }).eq("workspace_id", wsId).gte("created_at", since);
+        if ((recent.count ?? 0) >= 60) return null;
+        // ponytail: 이메일 없는 사용자를 admin API 로 만든다. 같은 키가 동시에 오면 사용자가 하나 더 남을 수 있다(무해, 쓰이지 않는다)
+        const u = await db().auth.admin.createUser({ email: `collect-${crypto.randomUUID()}@collect.invalid`, email_confirm: true });
+        if (u.error || !u.data.user) throw new Error("collect_user");
+        must(await db().from("collect_visitors").upsert({ workspace_id: wsId, key_hash: kh, auth_user_id: u.data.user.id }, { onConflict: "workspace_id,key_hash", ignoreDuplicates: true }));
+        uid = await find();
+        if (!uid) return null;
+      }
+      const r = await rpc<{ device_id: string; contact_id: string }>("ensure_device", { p_ws: wsId, p_auth_user: uid, p_user_agent: ua });
+      return { deviceId: r.device_id, contactId: r.contact_id };
+    },
+    async identify(deviceId, u) {
+      const r = await rpc<{ contact_id: string }>("cmd_contact_identify_external", { p_device: deviceId, p_external_id: u.id, p_email: u.email, p_name: u.name });
+      return r.contact_id;
+    },
+    attribute: (contactId, qlk) => attributeClicks(wsId, contactId, qlk, "identify", { source: "collect" }),
+    async visit(contactId, row) { must(await db().from("contact_visits").insert({ workspace_id: wsId, contact_id: contactId, ...row })); },
+  };
+}
