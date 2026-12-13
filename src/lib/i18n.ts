@@ -2489,6 +2489,52 @@ export const ko: Record<string, string> = {
   // src/app/console/[ws]/settings/widgets/page.tsx:121
   "settings.widgets.themeOverride": "테마 덮어쓰기",
   // ---- mail ----
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.loginSubject": "quiry 로그인 링크",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.loginTitle": "quiry 콘솔에 로그인하세요",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.loginPreheader": "버튼을 누르면 바로 콘솔이 열려요. 15분 동안 쓸 수 있어요.",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.loginBody": "{email}로 로그인을 요청했어요. 아래 버튼을 누르면 바로 콘솔이 열려요. 로그인을 요청한 브라우저에서 눌러 주세요.",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.loginHint": "15분 동안 쓸 수 있어요",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.loginButton": "로그인",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.loginFoot": "로그인을 요청하지 않았다면 이 메일은 무시해 주세요. 링크를 다른 사람에게 보내지 마세요.",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.changeSubject": "quiry 이메일 주소를 확인해 주세요",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.changeTitle": "새 이메일 주소를 확인해 주세요",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.changePreheader": "확인하면 로그인과 알림에 이 주소를 써요.",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.changeBody": "quiry 계정의 이메일을 {email}에서 {newEmail}로 바꾸려고 해요. 확인하면 로그인과 알림 메일에 새 주소를 써요.",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.changeHint": "확인 전까지는 지금 주소를 그대로 써요",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.changeButton": "새 주소 확인",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.changeFoot": "바꾸려고 한 적이 없다면 이 메일은 무시해 주세요. 주소는 바뀌지 않아요.",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.inviteSubject": "quiry 에 초대했어요",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.inviteTitle": "quiry 에 참여하세요",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.inviteBody": "{email}로 초대장이 왔어요. 아래 버튼을 누르면 참여할 수 있어요.",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.inviteButton": "참여하기",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.reauthSubject": "quiry 확인 코드 {code}",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.reauthTitle": "확인 코드",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.reauthBody": "확인 코드: {code}",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.reauthHint": "10분 동안 쓸 수 있어요",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.reauthFoot": "요청하지 않았다면 이 메일은 무시해 주세요. 코드를 다른 사람에게 알려 주지 마세요.",
   // src/lib/notify/adapters/email.ts, src/lib/notify/adapters/email.ts, src/app/console/[ws]/settings/members/page.tsx:61, 70, 52 | member (operator). Value when there is no assignee (notification mail) or no permission group (invite mail).
   "mail.common.none": "없음",
   // src/lib/notify/adapters/email.ts, src/lib/notify/adapters/email.ts:46, 50 | customer (polite). Primary button. Plain-text version reuses it as '<label>: {url}'.
@@ -5996,6 +6042,52 @@ export const en: Record<string, string> = {
   "settings.widgets.secretRotated": "Signing secret regenerated. Update the secret on your site's server too.",
   "settings.widgets.signingSecret": "Signing secret",
   "settings.widgets.themeOverride": "Theme override",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.loginSubject": "Your quiry sign-in link",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.loginTitle": "Sign in to the quiry console",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.loginPreheader": "Press the button to open the console. It's valid for 15 minutes.",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.loginBody": "You asked to sign in with {email}. Press the button below to open the console. Please press it in the browser where you asked to sign in.",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.loginHint": "Valid for 15 minutes",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.loginButton": "Sign in",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.loginFoot": "If you didn't ask to sign in, you can ignore this email. Please don't share this link with anyone.",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.changeSubject": "Please confirm your new quiry email address",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.changeTitle": "Please confirm your new email address",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.changePreheader": "Once confirmed, we'll use this address for sign-in and notifications.",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.changeBody": "You asked to change your quiry account email from {email} to {newEmail}. Once confirmed, we'll use the new address for sign-in and notification emails.",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.changeHint": "Until you confirm, we keep using your current address",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.changeButton": "Confirm new address",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.changeFoot": "If you didn't ask for this, you can ignore this email. Your address won't change.",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.inviteSubject": "You're invited to quiry",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.inviteTitle": "Join quiry",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.inviteBody": "An invitation was sent to {email}. Press the button below to join.",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.inviteButton": "Join",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.reauthSubject": "Your quiry verification code: {code}",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.reauthTitle": "Verification code",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.reauthBody": "Verification code: {code}",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.reauthHint": "Valid for 10 minutes",
+  // src/lib/auth-mail.ts | customer (polite). Supabase Auth email hook mail.
+  "mail.auth.reauthFoot": "If you didn't request this, you can ignore this email. Please don't share this code with anyone.",
   // ---- mail ----
   "mail.common.none": "None",
   "mail.customerReply.button": "Continue the conversation",
