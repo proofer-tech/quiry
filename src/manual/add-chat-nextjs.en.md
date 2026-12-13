@@ -10,7 +10,7 @@ To add a support chat to a Next.js app, put the quiry install code once before `
 4. Open the app, click the chat button at the bottom right, and send a test message. If it shows up in the console under **Inbox**, you are done.
 
 ```
-<script src="https://quiry.me/w.js" data-workspace="my-team" data-widget="my-site" async></script>
+<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat" data-widget="my-site" async></script>
 ```
 
 Use the `data-workspace` and `data-widget` values from your own **Install code**. `my-team` and `my-site` above are examples.
@@ -30,6 +30,6 @@ In an app that moves between pages, like Next.js, putting the install code in ev
 
 ## Show a survey too
 
-To show a survey inside your site, add one survey module line right below the install code. The steps are in [Show a survey on your site](/docs/form-install). Add `Read quiry.me/docs/form-install and add the survey module too` to the prompt.
+To show a survey inside your site, change `data-modules` in the install code to `chat,form`. The steps are in [Show a survey on your site](/docs/form-install). Add `Read quiry.me/docs/form-install and turn on the survey module too` to the prompt.
 
 Next is [Identify logged-in users in the support chat](/docs/identify-users).

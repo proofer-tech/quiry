@@ -7,19 +7,23 @@ Add a site, copy the install code, and paste it into your website. It works on a
 You can ask a coding AI such as Cursor, Claude Code, or Lovable to read `quiry.me/docs` and add the widget. The raw text of this page is at `quiry.me/docs/install.md`, and the full list is at [quiry.me/llms.txt](/llms.txt).
 
 1. Put the install code in the one place that every page shares. In Next.js, that is before `</body>` in `app/layout.tsx`. The code contains the **workspace** and **key** chosen in Settings > Widgets.
-2. `data-workspace` and `data-widget` are required. Optional attributes are `data-launcher="false"` (hide the widget and open only with `Quiry.open()`), `data-position` (`left` or `right`), and `data-color` (launcher color).
+2. `data-workspace` is required. To use the inquiry widget you also need `data-modules="chat"` and `data-widget`. Optional attributes are `data-launcher="false"` (hide the widget and open only with `Quiry.open()`), `data-position` (`left` or `right`), and `data-color` (launcher color).
 3. You can call `Quiry.open()`, `Quiry.close()`, and `Quiry.identify()` before the script has loaded. Put the first line below ahead of the install code and the calls are queued and run after loading.
 
 ```
 <script>window.Quiry=window.Quiry||{q:[]};["open","close","identify","onReady","onError","onUnread"].forEach(function(m){Quiry[m]=Quiry[m]||function(){Quiry.q.push([m,arguments])}});</script>
-<script src="https://quiry.me/w.js" data-workspace="my-team" data-widget="my-site" async></script>
+<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat" data-widget="my-site" async></script>
 ```
 
 > The widget does not appear if your site address is missing from the allowed domains. Check this first when you add a new site.
 
-## Add modules
+Code you already placed with `https://quiry.me/w.js` keeps working as it is. Use the format above only for new installs.
 
-The install code carries the inquiry widget and the basic `Quiry` functions. For other features such as surveys, add one more line for the module right below the install code. How to add the survey module is in [Show a survey on your site](/docs/form-install).
+## Core and modules
+
+The install code is one line for the core, `core.js`. With the core alone, customer identification and link visits are recorded. The core loads only the modules named in `data-modules`, such as the inquiry widget and surveys. To add surveys, change the attribute to `data-modules="chat,form"`. The steps are in [Show a survey on your site](/docs/form-install).
+
+If you prefer a separate script tag, you can add `https://quiry.me/m/chat.js` directly.
 
 ## Add a site
 

@@ -1,26 +1,29 @@
 # Show a survey on your site
 
-A survey works right away with its standalone address and QR code. To show it inside your site as a modal or a layer, add one more line for the survey module under the quiry install code.
+A survey works right away with its standalone address and QR code. To show it inside your site as a modal or a layer, add `form` to `data-modules` in the quiry install code.
 
 ## Install code and modules
 
-quiry adds features to one install code as modules. The install code includes the inquiry widget and the basic `Quiry` functions. Features such as surveys load only on sites that include the module.
+The quiry install code is one core. With the core alone, customer identification and link visits are recorded, and the core loads only the modules named in `data-modules`, such as the inquiry widget or surveys.
 
 | Feature | Code to add | Name to call |
 |---|---|---|
-| Inquiry widget | Included in the install code | `Quiry.open`, `Quiry.identify`, and more |
-| Survey | `quiry.me/m/form.js` | `Quiry.form` |
+| Customer identification, link records | The core (install code) | `Quiry.identify` |
+| Inquiry widget | `data-modules="chat"` | `Quiry.open`, and more |
+| Survey | `data-modules="form"` | `Quiry.form` |
 
 If you don't have an install code yet, do [Install the widget](/docs/install) first.
 
 ## Add the survey module
 
 1. Find the quiry install code on your site.
-2. Paste this line right below it. Add it once, to every page.
+2. Add `form` to `data-modules`. If you also use the inquiry widget, it is `chat,form`.
 
 ```
-<script src="https://quiry.me/m/form.js" async></script>
+<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat,form" data-widget="my-site" async></script>
 ```
+
+If you prefer a separate script tag, you can add `https://quiry.me/m/form.js` directly. Sites that already include `m/form.js` keep working as they are.
 
 Open your site once, then click **Check again** under **Install on site** at form.quiry.me. When a checked time appears next to the survey module, you're done.
 
@@ -73,13 +76,13 @@ When a customer who asked through a survey clicks the button in a reply email or
 If you build your site with a tool like Cursor, Claude Code, or Lovable, give it the address of this chapter.
 
 ```
-Read quiry.me/docs/form-install and add the survey module under the quiry install code.
+Read quiry.me/docs/form-install and add `form` to `data-modules` in the quiry install code.
 When the "Request a consultation" button is clicked, open survey 7Kp2xQ as a modal, and prefill the email if the member is signed in.
 ```
 
 ## When it doesn't work
 
-- **The survey doesn't open**: Check the browser developer tools console for a quiry message. Calling `Quiry.form` without the module tells you to add the module. Adding the module without the install code tells you the install code is needed first.
+- **The survey doesn't open**: Check the browser developer tools console for a quiry message. Calling `Quiry.form` without `form` in `data-modules` tells you to add the module. Adding only the module file without the core tells you the install code is needed first.
 - **The survey is locked**: Free includes 1 survey. Visitors who open a locked survey see that it isn't accepting responses now.
 - **It says the survey isn't accepting responses now**: In the survey's **Share** window, check whether **Who can submit** is set to **Not public**. Archived surveys don't accept responses either.
 

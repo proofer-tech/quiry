@@ -10,7 +10,7 @@ Next.js 앱에 고객 문의 채팅을 붙이려면 `app/layout.tsx`의 `</body>
 4. 앱을 열어 오른쪽 아래 문의 버튼을 누르고 시험 문의를 보내요. 콘솔 **받은 문의**에 들어오면 끝이에요.
 
 ```
-<script src="https://quiry.me/w.js" data-workspace="my-team" data-widget="my-site" async></script>
+<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat" data-widget="my-site" async></script>
 ```
 
 `data-workspace`와 `data-widget` 값은 **설치 코드**에 있는 값을 그대로 써요. 위의 `my-team`, `my-site`는 예시예요.
@@ -30,6 +30,6 @@ Next.js처럼 페이지를 옮겨 다니는 앱에서 설치 코드를 라우트
 
 ## 설문도 띄우기
 
-설문을 사이트 안에 띄우려면 설치 코드 바로 아래에 설문 모듈 한 줄을 더해요. 방법은 [사이트에 설문 띄우기](/docs/form-install)에 있어요. 프롬프트에는 `quiry.me/docs/form-install 을 읽고 설문 모듈도 넣어 줘`를 더하면 돼요.
+설문을 사이트 안에 띄우려면 설치 코드의 `data-modules`를 `chat,form`으로 바꿔요. 방법은 [사이트에 설문 띄우기](/docs/form-install)에 있어요. 프롬프트에는 `quiry.me/docs/form-install 을 읽고 설문 모듈도 켜 줘`를 더하면 돼요.
 
 다음은 [고객 문의 채팅에서 로그인한 회원 알아보기](/docs/identify-users)예요.

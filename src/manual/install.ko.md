@@ -7,19 +7,23 @@
 Cursor, Claude Code, Lovable 같은 코딩 AI에게 `quiry.me/docs`를 읽고 위젯을 붙여 달라고 해도 돼요. 이 문서의 원문은 `quiry.me/docs/install.md`이고, 전체 목록은 [quiry.me/llms.txt](/llms.txt)에 있어요.
 
 1. 모든 페이지에 한 번만 들어가는 자리에 설치 코드를 넣어요. Next.js라면 `app/layout.tsx`의 `</body>` 앞이에요. 코드에는 설정 > 위젯에서 정한 **워크스페이스**와 **키**가 들어가요.
-2. `data-workspace`와 `data-widget`은 꼭 필요해요. 선택 속성은 `data-launcher="false"`(위젯 숨김, `Quiry.open()`으로만 열기), `data-position`(`left` 또는 `right`), `data-color`(위젯 색)예요.
+2. `data-workspace`는 꼭 필요하고, 문의 위젯을 쓰려면 `data-modules="chat"`과 `data-widget`도 있어야 해요. 선택 속성은 `data-launcher="false"`(위젯 숨김, `Quiry.open()`으로만 열기), `data-position`(`left` 또는 `right`), `data-color`(위젯 색)예요.
 3. `Quiry.open()`, `Quiry.close()`, `Quiry.identify()`는 스크립트가 로딩되기 전에 불러도 돼요. 아래 두 줄을 설치 코드 앞에 두면 호출이 쌓였다가 로딩된 뒤 실행돼요.
 
 ```
 <script>window.Quiry=window.Quiry||{q:[]};["open","close","identify","onReady","onError","onUnread"].forEach(function(m){Quiry[m]=Quiry[m]||function(){Quiry.q.push([m,arguments])}});</script>
-<script src="https://quiry.me/w.js" data-workspace="my-team" data-widget="my-site" async></script>
+<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat" data-widget="my-site" async></script>
 ```
 
 > 허용 도메인에 사이트 주소가 없으면 위젯이 뜨지 않아요. 새 사이트를 붙일 때 먼저 확인해 주세요.
 
-## 모듈 더하기
+`https://quiry.me/w.js`로 이미 심은 코드는 그대로 동작해요. 새로 붙일 때만 위 형식을 써요.
 
-설치 코드는 문의 위젯과 `Quiry` 기본 기능을 담고 있어요. 설문 같은 다른 기능은 설치 코드 위가 아니라 바로 아래에 모듈을 한 줄 더해서 써요. 설문 모듈을 넣는 방법은 [사이트에 설문 띄우기](/docs/form-install)에 있어요.
+## 코어와 모듈
+
+설치 코드는 코어 `core.js` 한 줄이에요. 코어만 넣어도 고객 식별과 링크로 들어온 기록이 남아요. 문의 위젯과 설문은 `data-modules`에 적은 모듈만 코어가 불러와요. 설문을 더하려면 속성만 `data-modules="chat,form"`으로 바꾸면 돼요. 방법은 [사이트에 설문 띄우기](/docs/form-install)에 있어요.
+
+스크립트 태그를 따로 넣고 싶다면 `https://quiry.me/m/chat.js`를 직접 넣어도 돼요.
 
 ## 사이트 추가하기
 

@@ -1,26 +1,29 @@
 # 사이트에 설문 띄우기
 
-설문은 단독 주소와 QR로 바로 쓸 수 있어요. 사이트 안에서 모달이나 레이어로 띄우려면 quiry 설치 코드 아래에 설문 모듈을 한 줄 더해요.
+설문은 단독 주소와 QR로 바로 쓸 수 있어요. 사이트 안에서 모달이나 레이어로 띄우려면 quiry 설치 코드의 `data-modules`에 `form`을 더해요.
 
 ## 설치 코드와 모듈
 
-quiry는 설치 코드 하나에 필요한 기능을 모듈로 더해 써요. 설치 코드에는 문의 위젯과 `Quiry` 기본 기능이 들어 있고, 설문 같은 기능은 모듈을 넣은 사이트에서만 불러와요.
+quiry 설치 코드는 코어 하나예요. 코어만 넣어도 고객 식별과 링크로 들어온 기록이 남고, 문의 위젯이나 설문은 `data-modules`에 적은 모듈만 코어가 알아서 불러와요.
 
 | 기능 | 넣는 코드 | 부르는 이름 |
 |---|---|---|
-| 문의 위젯 | 설치 코드에 들어 있어요 | `Quiry.open` `Quiry.identify` 등 |
-| 설문 | `quiry.me/m/form.js` | `Quiry.form` |
+| 고객 식별, 링크 기록 | 코어(설치 코드) | `Quiry.identify` |
+| 문의 위젯 | `data-modules="chat"` | `Quiry.open` 등 |
+| 설문 | `data-modules="form"` | `Quiry.form` |
 
 설치 코드가 아직 없다면 [위젯 설치하기](/docs/install)를 먼저 해 주세요.
 
 ## 설문 모듈 넣기
 
 1. 사이트의 quiry 설치 코드를 찾아요.
-2. 바로 아래에 이 한 줄을 붙여 넣어요. 모든 페이지에 한 번만 넣으면 돼요.
+2. `data-modules`에 `form`을 더해요. 문의 위젯도 쓰면 `chat,form`이에요.
 
 ```
-<script src="https://quiry.me/m/form.js" async></script>
+<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat,form" data-widget="my-site" async></script>
 ```
+
+스크립트 태그를 따로 넣고 싶다면 `https://quiry.me/m/form.js`를 직접 넣어도 돼요. 이미 `m/form.js`를 넣어 둔 사이트는 그대로 동작해요.
 
 넣은 뒤 사이트를 한 번 열고, form.quiry.me **사이트에 설치**에서 **다시 확인**을 눌러요. 설문 모듈 옆에 확인한 시각이 보이면 끝이에요.
 
@@ -73,13 +76,13 @@ Quiry.form.open("7Kp2xQ", { mode: "embed", target: "#survey", values: { email: u
 Cursor, Claude Code, Lovable 같은 도구로 사이트를 만든다면 이 장의 주소를 함께 알려 주세요.
 
 ```
-quiry.me/docs/form-install 을 읽고 quiry 설치 코드 아래에 설문 모듈을 넣어 줘.
+quiry.me/docs/form-install 을 읽고 quiry 설치 코드의 `data-modules`에 `form`을 더해 줘.
 '상담 신청' 버튼을 누르면 설문 7Kp2xQ 를 모달로 열고, 로그인한 회원이면 이메일을 미리 채워 줘.
 ```
 
 ## 잘 안 될 때
 
-- **설문이 열리지 않아요**: 브라우저 개발자 도구 콘솔에 quiry 안내가 있는지 봐요. 모듈 없이 `Quiry.form`을 부르면 모듈을 넣으라는 안내가, 설치 코드 없이 모듈만 넣으면 설치 코드가 먼저 필요하다는 안내가 나와요.
+- **설문이 열리지 않아요**: 브라우저 개발자 도구 콘솔에 quiry 안내가 있는지 봐요. `data-modules`에 `form` 없이 `Quiry.form`을 부르면 모듈을 더하라는 안내가, 코어 없이 모듈 파일만 넣으면 설치 코드가 먼저 필요하다는 안내가 나와요.
 - **잠긴 설문이에요**: Free는 설문 1개까지예요. 잠긴 설문을 열면 방문자에게 지금은 받지 않는다는 안내가 보여요.
 - **지금은 받지 않는 설문이라고 나와요**: 설문의 **공유** 창에서 제출할 수 있는 사람이 **비공개**인지 봐요. 보관한 설문도 응답을 받지 않아요.
 

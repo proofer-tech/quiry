@@ -22,6 +22,15 @@ ${useWhen("ko")}
 - [${manualTitle("install", "ko")}](${b}/docs/install.md): ${t("ko", "llms.installNote")}
 - [${manualTitle("install", "en")}](${b}/en/docs/install.md): ${t("en", "llms.installNote")}
 
+## Install code
+
+\`\`\`
+<script src="${b}/core.js" data-workspace="<workspace>" data-modules="chat,form" data-widget="<widget>" async></script>
+\`\`\`
+
+${t("ko", "llms.coreNote")}
+${t("en", "llms.coreNote")}
+
 ## Related
 
 - [quiry link](https://link.quiry.me): ${t("ko", "llms.linkNote")}
