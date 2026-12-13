@@ -58,7 +58,9 @@ export function registerNotifications(server: Srv) {
   }, async (a, t) => {
     const no = requireKey(t, RULE);
     if (no) return no;
-    await saveRuleSettings(await mcpCtx(t), a);
+    const ctx = await mcpCtx(t);
+    await saveRuleSettings(ctx, a);
+    await auditMcp(t, "workspace.settings_updated", "workspace", t.workspaceId, { keys: ["contactNotify", "operatorNotify"] });
     return json({ ok: true });
   });
 
@@ -69,6 +71,7 @@ export function registerNotifications(server: Srv) {
     if (g.res) return g.res;
     try { must(await db().from("channel_adapters").update({ enabled: a.enabled }).eq("id", a.id).eq("workspace_id", t.workspaceId).select("id")); }
     catch (e) { if (isWebhookLimit(e)) return limitRes(); throw e; }
+    await auditMcp(t, "channel_adapter.updated", "channel_adapter", a.id, { changed: ["enabled"], enabled: a.enabled });
     return json({ ok: true });
   });
 
@@ -80,7 +83,9 @@ export function registerNotifications(server: Srv) {
     const name = (a.name ?? "").trim().slice(0, 60) || tr("en", "notify.adapter.webhook");
     const ins = await db().from("channel_adapters").insert({ workspace_id: t.workspaceId, kind: "webhook", name, audience: "operator", config: { url, secret: newWebhookSecret() }, widget_id: a.site_id }).select("id").single();
     if (ins.error && isWebhookLimit(Object.assign(new Error(ins.error.message), { code: ins.error.code }))) return limitRes();
-    return json({ ok: true, id: (must(ins) as { id: string }).id });
+    const id = (must(ins) as { id: string }).id;
+    await auditMcp(t, "channel_adapter.created", "channel_adapter", id, { kind: "webhook", widget_id: a.site_id });
+    return json({ ok: true, id });
   });
 
   tool("update_webhook_url", "updateWebhookUrl", { id: z.string().uuid(), url: z.string() }, async (a, t) => {
@@ -92,6 +97,7 @@ export function registerNotifications(server: Srv) {
     if (!isHttpsUrl(url)) return json({ ok: false, error: tr("en", "webhook.error.httpsOnly") });
     const cur = must(await db().from("channel_adapters").select("config").eq("id", a.id).eq("workspace_id", t.workspaceId).eq("kind", "webhook").single()) as { config: Record<string, unknown> };
     must(await db().from("channel_adapters").update({ config: { ...cur.config, url } }).eq("id", a.id).eq("workspace_id", t.workspaceId).select("id"));
+    await auditMcp(t, "channel_adapter.updated", "channel_adapter", a.id, { changed: ["url"] });
     return json({ ok: true });
   });
 
@@ -101,7 +107,9 @@ export function registerNotifications(server: Srv) {
     const g = a.id ? await adapterFor(t, a.id, "webhook") : { res: await newSiteOk(t, a.site_id) };
     if (g.res) return g.res;
     const r = await W.saveWebhook(t.workspaceId, a.id, a.name, a.config, "en", a.id ? null : a.site_id);
-    return r.ok === false && r.error === "webhook_limit" ? limitRes() : json(r);
+    if (r.ok === false && r.error === "webhook_limit") return limitRes();
+    if (r.ok) await auditMcp(t, a.id ? "channel_adapter.updated" : "channel_adapter.created", "channel_adapter", r.id, a.id ? { changed: ["name", "config"] } : { kind: "webhook", widget_id: a.site_id });
+    return json(r);
   });
 
   tool("delete_webhook", "deleteWebhook", { id: z.string().uuid() }, async (a, t) => {
@@ -110,6 +118,7 @@ export function registerNotifications(server: Srv) {
     const g = await adapterFor(t, a.id, "webhook");
     if (g.res) return g.res;
     must(await db().from("channel_adapters").delete().eq("id", a.id).eq("workspace_id", t.workspaceId).eq("kind", "webhook").select("id"));
+    await auditMcp(t, "channel_adapter.deleted", "channel_adapter", a.id, { kind: "webhook" });
     return json({ ok: true });
   });
 
@@ -166,6 +175,7 @@ export function registerNotifications(server: Srv) {
     const off = scope.filter((id) => !on.has(id));
     if (scope.length) must(await db().from("notify_site_prefs").delete().eq("workspace_id", t.workspaceId).eq("account_id", t.accountId).in("widget_id", scope).select("widget_id"));
     if (off.length) must(await db().from("notify_site_prefs").insert(off.map((widget_id) => ({ workspace_id: t.workspaceId, account_id: t.accountId, widget_id, muted: true }))).select("widget_id"));
+    await auditMcp(t, "notification_subscription.updated", "account", t.accountId, { changed: ["notify_sites"], muted: off });
     return json({ ok: true, muted: off });
   });
 
@@ -173,7 +183,10 @@ export function registerNotifications(server: Srv) {
     const no = requireKey(t, SELF);
     if (no) return no;
     const ok = await saveMyEmailSubscription(await mcpCtx(t), a.enabled);
-    if (ok) await saveMyEventTypes(t.workspaceId, t.accountId, typesOnly(a.types)); // 이벤트는 멤버 단위
+    if (ok) {
+      await saveMyEventTypes(t.workspaceId, t.accountId, typesOnly(a.types)); // 이벤트는 멤버 단위
+      await auditMcp(t, "notification_subscription.updated", "account", t.accountId, { changed: ["email", "event_types"], enabled: a.enabled });
+    }
     return json(ok ? { ok: true } : { ok: false, error: tr("en", "settings.notifications.noEmailChannel") });
   });
 
@@ -181,7 +194,10 @@ export function registerNotifications(server: Srv) {
     const no = requireKey(t, SELF);
     if (no) return no;
     const r = must(await db().from("subscriptions").update({ enabled: a.enabled }).eq("id", a.id).eq("workspace_id", t.workspaceId).eq("account_id", t.accountId).select("id")) as unknown[];
-    if (r.length) await saveMyEventTypes(t.workspaceId, t.accountId, typesOnly(a.types)); // 이벤트는 멤버 단위
+    if (r.length) {
+      await saveMyEventTypes(t.workspaceId, t.accountId, typesOnly(a.types)); // 이벤트는 멤버 단위
+      await auditMcp(t, "notification_subscription.updated", "subscription", a.id, { changed: ["enabled", "event_types"], enabled: a.enabled });
+    }
     return r.length ? json({ ok: true }) : notFound();
   });
 
@@ -189,6 +205,7 @@ export function registerNotifications(server: Srv) {
     const no = requireKey(t, SELF);
     if (no) return no;
     const r = must(await db().from("subscriptions").delete().eq("id", a.id).eq("workspace_id", t.workspaceId).eq("account_id", t.accountId).select("id")) as unknown[];
+    if (r.length) await auditMcp(t, "notification_subscription.deleted", "subscription", a.id);
     return r.length ? json({ ok: true }) : notFound();
   });
 
