@@ -86,7 +86,7 @@ export async function lockedMessage(workspaceId: string) {
 
 // 이 워크스페이스에서 잠긴 고객 수(Partner 안내 팝업의 N)
 export async function lockedCount(workspaceId: string) {
-  const r = await db().from("contacts").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).is("merged_into", null).not("locked_at", "is", null);
+  const r = await db().from("contacts").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).is("merged_into", null).eq("draft", false).not("locked_at", "is", null);
   return r.count ?? 0;
 }
 
