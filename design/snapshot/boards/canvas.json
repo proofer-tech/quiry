@@ -1092,11 +1092,19 @@
       "y": 180
     },
     "LeadList.dc.html": {
-      "h": 1060,
+      "h": 1100,
       "page": "lead",
       "title": "quiry 고객 목록 (lead.quiry.me): 고객 공통 필터와 켠 서비스가 더하는 조건, 최근 활동",
       "w": 1440,
       "x": 1520,
+      "y": 180
+    },
+    "LeadListDrafts.dc.html": {
+      "h": 1200,
+      "page": "lead",
+      "title": "고객 목록: 임시 고객도 보기 (이름, 이메일, 휴대폰이 없는 고객은 기본 목록에서 빼고 필터로 봄)",
+      "w": 1440,
+      "x": 6080,
       "y": 180
     },
     "LeadOverview.dc.html": {
@@ -2467,6 +2475,14 @@
       "x": 7680,
       "y": 1940
     },
+    "n-draft": {
+      "page": "lead",
+      "size": 24,
+      "text": "임시 고객 (2026-12-13 임한솔)\n- 이름, 이메일, 휴대폰, 회원 ID 가 모두 비어 있는 고객은 임시(draft) 상태다.\n- 기본 목록, 빠른 보기 숫자, 검색 결과에서 뺀다. 필터 '상태: 임시 고객도 보기'를 켜면 함께 보이고, 행에 '임시' 표시.\n- 식별 필드가 하나라도 들어오면(위젯 연락처, identify, 설문, 가져오기, 직접 입력) 바로 일반 고객이 된다. 다 지우면 다시 임시.\n- 목록 위 안내 줄에서 숨긴 수를 알려 주고 바로 켤 수 있다.",
+      "w": 420,
+      "x": 7600,
+      "y": 180
+    },
     "n-family": {
       "page": "family",
       "size": 24,
@@ -3404,6 +3420,7 @@
     "NewsSms.dc.html",
     "NewsListSystem.dc.html",
     "LeadList.dc.html",
+    "LeadListDrafts.dc.html",
     "LeadDetail.dc.html",
     "LeadOverview.dc.html",
     "LeadSettings.dc.html",
