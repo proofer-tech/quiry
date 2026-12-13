@@ -2,8 +2,8 @@ import Link from "next/link";
 import { currentUser } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { mergeTheme, themeCss } from "@/lib/theme";
-import { baseUrl, profileUrl } from "@/lib/base-url";
-import Avatar from "@/components/console/Avatar";
+import { baseUrl } from "@/lib/base-url";
+import AccountMenu from "@/components/console/AccountMenu";
 import Icon from "@/components/console/Icon";
 import { settingsHome } from "@/lib/settings-apps";
 import AppRail from "@/components/console/AppRail";
@@ -45,7 +45,7 @@ export default async function SendConsoleLayout({ children, params }: { children
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
         <a className="q-rail-item q-rail-doc" href={`${quiry}${L === "en" ? "/en/docs" : "/docs"}`} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>
         <a className="q-rail-item" href={settingsHome("send", `${quiry}/console/${ctx.workspace.slug}`)} title={t(L, "console.shell.settings")} aria-label={t(L, "console.shell.settings")}><Icon name="settings" /></a>
-        <a className="sd-me" href={profileUrl(slug)} title={t(L, "console.shell.profile")} aria-label={t(L, "console.shell.accountButton", { name: me })}><Avatar who={ctx.account} label={me} /></a>
+        <AccountMenu account={ctx.account} workspace={ctx.workspace} isOwner={ctx.isOwner} L={L} />
       </nav>
       <div className="qc-main">{children}</div>
     </div>

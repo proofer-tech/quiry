@@ -14,11 +14,10 @@ import RealtimeBridge from "@/components/console/RealtimeBridge";
 import FamilyMode from "@/components/console/FamilyMode";
 import { settingsHome } from "@/lib/settings-apps";
 import NavLink from "@/components/console/NavLink";
-import { Popover } from "@/components/console/Popover";
-import Avatar from "@/components/console/Avatar";
+import AccountMenu from "@/components/console/AccountMenu";
 import Icon from "@/components/console/Icon";
 import AppRail from "@/components/console/AppRail";
-import { baseUrl, leadBaseUrl, profileUrl } from "@/lib/base-url";
+import { baseUrl, leadBaseUrl } from "@/lib/base-url";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
@@ -113,21 +112,7 @@ export default async function ConsoleLayout({ children, params }: { children: Re
         {/* 매뉴얼(/docs)은 새 탭으로 연다. 767 이하 아래 탭에는 넣지 않는다 */}
         <a className="q-rail-item q-rail-doc" href={L === "en" ? "/en/docs" : "/docs"} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>
         <FamilyMode family={<NavLink href={settingsHome("family", base)} match={`${base}/settings`} label={t(L, "console.shell.settings")} icon="settings" locale={L} />} app={<NavLink href={settingsHome("inquiry", base)} match={`${base}/settings`} label={t(L, "console.shell.settings")} icon="settings" locale={L} />} />
-        {/* 767 이하: 계정 메뉴 대신 내 정보로 바로 이동하는 탭(CSS 로 그 폭에서만 보인다) */}
-        <NavLink href={profileUrl(ctx.workspace.slug)} match={`${base}/settings`} label={t(L, "console.shell.profile")} locale={L} mobile><Avatar who={ctx.account} label={me} /></NavLink>
-        <Popover className="q-me" summary={<summary aria-label={t(L, "console.shell.accountButton", { name: me })} aria-haspopup="menu">
-            <Avatar who={ctx.account} label={me} />
-          </summary>}>
-          <div className="q-pop" role="menu" aria-label={t(L, "console.shell.accountMenu")}>
-            <div className="q-me-head">
-              <Avatar who={ctx.account} label={me} size="" />
-              <span className="q-me-who"><b>{me}</b><span>{ctx.account.email}</span><span>{ctx.isOwner ? t(L, "console.shell.workspaceOwner", { workspace: ctx.workspace.name }) : ctx.workspace.name}</span></span>
-            </div>
-            <div className="q-me-sep" role="separator" />
-            <Link className="q-me-item" role="menuitem" href={profileUrl(ctx.workspace.slug)}><Icon name="user" />{t(L, "console.shell.profile")}<span className="ch"><Icon name="link" /></span></Link>
-            <form action="/auth/logout" method="post"><button className="q-me-item" role="menuitem"><Icon name="logout" />{t(L, "console.shell.logout")}</button></form>
-          </div>
-        </Popover>
+        <AccountMenu account={ctx.account} workspace={ctx.workspace} isOwner={ctx.isOwner} L={L} />
       </nav>
       <div className="qc-main">
         {limitHit && <div className="q-notice" role="status" style={{ margin: 12 }}><div className="q-notice-body"><b>{t(L, "console.plan.contactLimitTitle")}</b><p>{t(L, "console.plan.contactLimitBody")}</p></div></div>}
