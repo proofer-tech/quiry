@@ -44,5 +44,16 @@ assert.equal(mods.length, 1);
 assert.deepEqual(parseModules("not json"), []); assert.deepEqual(parseModules([1]), []);
 // 다른 워크스페이스 사이트는 조회되지 않는다
 assert.equal(await siteInstallStatus(ctx, "sb"), null);
+// 코어만 / 코어 + chat / 코어 + form 보고 (설치 코드 data-modules 에 따라 코어가 보내는 modules)
+widgets.s2 = { id: "s2", workspace_id: "wA", core_seen_at: null };
+await reportInstall("s2", {});
+st = await siteInstallStatus(ctx, "s2");
+assert.ok(st!.core.seen_at); assert.deepEqual(st!.modules, []);
+await reportInstall("s2", { chat: "1.0.0" });
+st = await siteInstallStatus(ctx, "s2");
+assert.deepEqual(st!.modules.map((m) => m.name), ["chat"]);
+await reportInstall("s2", { chat: "1.0.0", form: "1.0.0" });
+st = await siteInstallStatus(ctx, "s2");
+assert.deepEqual(st!.modules.map((m) => m.name), ["chat", "form"]);
 console.log("ok install-status");
 srv.close();

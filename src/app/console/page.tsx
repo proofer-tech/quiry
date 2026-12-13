@@ -17,6 +17,7 @@ const ro = (n: string, L: Locale) => { const c = n.trim().codePointAt(n.trim().l
 import Inquiry from "./Inquiry";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import { baseUrl, chatBaseUrl, enterPath, LINK_HOST } from "@/lib/base-url";
+import { installCode } from "@/lib/install-code";
 import { linkPrefill } from "@/lib/link-utm";
 import StartForm from "./StartForm";
 import PartnerDialog from "@/components/console/PartnerDialog";
@@ -140,8 +141,7 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
   if (setupW && setupKey) {
     const w = (await db().from("widgets").select("name,key").eq("workspace_id", setupW.id).eq("key", setupKey).maybeSingle()).data as { name: string; key: string } | null;
     if (w) {
-      const stub = `<script>window.Quiry=window.Quiry||{q:[]};["open","close","identify","onReady","onError","onUnread"].forEach(function(m){Quiry[m]=Quiry[m]||function(){Quiry.q.push([m,arguments])}});</script>`;
-      const code = `${stub}\n<script src="${chatBaseUrl()}/w.js" data-workspace="${setupW.slug}" data-widget="${w.key}" async></script>`;
+      const code = installCode(setupW.slug, w.key);
       return shell(
         <main className="card wide">
           <h1>{t(locale, "console.start.setupTitle")}</h1>

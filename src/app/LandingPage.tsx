@@ -176,8 +176,8 @@ export default function LandingPage({ L }: { L: Locale }) {
             </div>
             <div className="code" id="cp-code" role="tabpanel" aria-labelledby="ct-code" hidden>
               <button type="button" className="copy" data-copy={T("install.copy")} data-done={T("install.copied")}>{T("install.copy")}</button>
-              <span className="ln"><span className="k">&lt;script</span> src=<span className="s">&quot;https://quiry.me/w.js&quot;</span></span>
-              <span className="ln">&nbsp;&nbsp;data-workspace=<span className="s">&quot;my-team&quot;</span></span>
+              <span className="ln"><span className="k">&lt;script</span> src=<span className="s">&quot;https://quiry.me/core.js&quot;</span></span>
+              <span className="ln">&nbsp;&nbsp;data-workspace=<span className="s">&quot;my-team&quot;</span> data-modules=<span className="s">&quot;chat&quot;</span></span>
               <span className="ln">&nbsp;&nbsp;data-widget=<span className="s">&quot;my-site&quot;</span> <span className="k">async&gt;&lt;/script&gt;</span></span>
             </div>
           </div>

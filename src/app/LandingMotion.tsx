@@ -8,7 +8,7 @@ import { trackEvent } from "@/components/track";
 // 라이브러리 없이 Web Animations API, IntersectionObserver, requestAnimationFrame 만 쓴다.
 // 숨김 상태는 루트에 m-on 을 붙인 뒤에만 걸린다. prefers-reduced-motion 이면 m-on 없이 완성 상태로 둔다.
 const EASE = "cubic-bezier(.2,.8,.2,1)";
-const SNIPPET = '<script src="https://quiry.me/w.js" data-workspace="my-team" data-widget="my-site" async></' + "script>";
+const SNIPPET = '<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat" data-widget="my-site" async></' + "script>";
 
 export default function LandingMotion() {
   useEffect(() => {

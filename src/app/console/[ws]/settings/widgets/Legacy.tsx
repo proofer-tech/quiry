@@ -9,6 +9,7 @@ import CopyButton from "./CopyButton";
 import { t, tn } from "@/lib/i18n";
 import { audit, done, newSecret, settingsCtx, str } from "@/lib/settings";
 import { baseUrl, chatBaseUrl } from "@/lib/base-url";
+import { installCode } from "@/lib/install-code";
 
 export const dynamic = "force-dynamic";
 
@@ -77,9 +78,7 @@ export default async function Widgets({ params, searchParams }: { params: Promis
     redirect(backTo(ws, `w=${key}&ok=rotated`));
   }
 
-  const stub = `<script>window.Quiry=window.Quiry||{q:[]};["open","close","identify","onReady","onError","onUnread"].forEach(function(m){Quiry[m]=Quiry[m]||function(){Quiry.q.push([m,arguments])}});</script>`;
-
-  const installCode = cur ? `${stub}\n<script src="${CHAT}/w.js" data-workspace="${ws}" data-widget="${cur.key}" async></script>` : "";
+  const code = cur ? installCode(ws, cur.key) : "";
 
   const T = (key: string, vars?: Record<string, string | number>) => t(ctx.locale, key, vars);
   const msg = sp.ok === "rotated" ? T("settings.widgets.secretRotated") : sp.ok === "1" ? T("common.saved") : null;
@@ -110,8 +109,8 @@ export default async function Widgets({ params, searchParams }: { params: Promis
           {cur && (
             <>
               <section className="q-sec" style={{ borderTop: 0, paddingTop: 0 }}>
-                <div className="q-sech"><h2>{T("settings.widgets.installCode")}</h2><CopyButton className="q-btn outline xs" label={T("settings.widgets.copyCode")} locale={ctx.locale} text={installCode} /></div>
-                <code className="q-code">{installCode}</code>
+                <div className="q-sech"><h2>{T("settings.widgets.installCode")}</h2><CopyButton className="q-btn outline xs" label={T("settings.widgets.copyCode")} locale={ctx.locale} text={code} /></div>
+                <code className="q-code">{code}</code>
                 <p className="q-muted">{T("settings.widgets.pageUrl")} <a className="q-link" href={`${CHAT}/w/${ws}/${cur.key}`} target="_blank" rel="noreferrer">{`${CHAT}/w/${ws}/${cur.key}`}</a></p>
               </section>
 
