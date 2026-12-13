@@ -42,6 +42,8 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 `get_conversation`의 `conversation.notify_declined_at`은 고객이 알림 연락처 카드에서 "다음에 할게요"를 누른 시각이고, 누르면 `list_events`에 `conversation.notify_declined`가 한 줄 남아요.
 
+`search_contacts`는 이름, 이메일, 휴대폰, 회원 ID가 모두 없는 임시 고객을 기본으로 뺀 목록을 돌려줘요. `total`과 `matched`에도 세지 않아요. 임시 고객까지 보려면 `include_drafts: true`를 넘기세요. 이때 고객마다 `draft` 값이 붙고, `get_contact`로 임시 고객을 열어도 `draft: true`가 보여요. `save_search`도 같은 `include_drafts` 옵션을 받아요.
+
 설문으로 시작한 문의는 `list_conversations`의 `started_via`와 `form_id` 필터로 거를 수 있어요. 기록(`list_events`)과 웹훅 이벤트에는 `conversation.created`에 `started_via`, `form_id`, `response_id`가 붙고, 설문 이벤트로 `form.created`, `form.updated`, `form.status_changed`, `form.deleted`, `form.locked`, `form.unlocked`가 있어요. 웹훅에서는 **설문 변경**을 켜야 설문 이벤트를 받아요.
 
 `list_conversations`에 `grouped=true`를 주면 결과에 `form_groups`가 더해져요. 콘솔 목록과 같은 규칙으로 묶은 값이고, 설문으로 시작해 아직 답장도 추가 메시지도 없는 진행 중 문의를 같은 설문끼리 2개부터 묶어요. 각 묶음에는 `form_id`, `form_title`, `count`, `unread`, `latest_at`, `conversation_ids`가 들어 있어요. `q`로 검색하면 `form_groups`는 비어 있어요. 묶음의 문의를 한꺼번에 종료할 때는 `conversation_ids`를 `set_status`에 넘겨요(한 번에 100개까지).

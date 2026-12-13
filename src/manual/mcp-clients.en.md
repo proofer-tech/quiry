@@ -42,6 +42,8 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 
 In `get_conversation`, `conversation.notify_declined_at` is when the customer chose "Maybe later" on the notification contact card. Choosing it also adds one `conversation.notify_declined` entry to `list_events`.
 
+`search_contacts` leaves out draft customers by default, meaning customers with no name, email, phone, or member ID. They are not counted in `total` or `matched` either. Pass `include_drafts: true` to include them. Each customer then carries a `draft` value, and `get_contact` shows `draft: true` when you open a draft customer. `save_search` accepts the same `include_drafts` option.
+
 Conversations started by a survey can be filtered with `started_via` and `form_id` in `list_conversations`. In the history (`list_events`) and webhook events, `conversation.created` carries `started_via`, `form_id`, and `response_id`, and the survey events are `form.created`, `form.updated`, `form.status_changed`, `form.deleted`, `form.locked`, and `form.unlocked`. A webhook receives survey events only when **Form changes** is turned on.
 
 Pass `grouped=true` to `list_conversations` and the result gains `form_groups`. They follow the same rule as the console list: open conversations that started from a form, with no reply and no extra message yet, grouped per form from 2 up. Each group has `form_id`, `form_title`, `count`, `unread`, `latest_at`, and `conversation_ids`. While you search with `q`, `form_groups` is empty. To close a whole group, pass its `conversation_ids` to `set_status` (up to 100 at a time).

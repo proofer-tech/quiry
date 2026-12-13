@@ -3054,7 +3054,7 @@ export const ko: Record<string, string> = {
   // src/app/api/mcp/route.ts:88 | MCP client. Tool title (reply).
   "mcp.reply.title": "답장 보내기",
   // src/app/api/mcp/route.ts:141 | MCP client. Tool description.
-  "mcp.searchContacts.description": "콘솔 고객 목록과 같은 필터와 정렬로 고객을 찾는다. query 는 이름, 이메일, 휴대폰 일부, 문의 내용에 걸린다. 연락처 원문은 contact.pii.read 권한이 있을 때만 보인다.",
+  "mcp.searchContacts.description": "콘솔 고객 목록과 같은 필터와 정렬로 고객을 찾는다. query 는 이름, 이메일, 휴대폰 일부, 문의 내용에 걸린다. 연락처 원문은 contact.pii.read 권한이 있을 때만 보인다. 이름, 연락처, 회원 ID 가 모두 없는 임시 고객(draft)은 기본으로 빠지고 include_drafts: true 로 포함한다.",
   // src/app/api/mcp/route.ts:140 | MCP client. Tool title (search_contacts).
   "mcp.searchContacts.title": "고객 찾기",
   // src/app/api/mcp/route.ts:111 | MCP client. Tool description; enum values stay as is.
@@ -6341,7 +6341,7 @@ export const en: Record<string, string> = {
   "mcp.attachment.unsupported_type": "This file type can't be sent (executable)",
   "mcp.reply.description": "Replies to the customer. This is sent to the customer, so call it only after a person has reviewed the content. If the customer isn't viewing the chat, a notification goes to their contact info after a debounce delay. attachments carry files from upload_attachment. ai is required: true if an AI wrote the reply, false if you are sending words a person wrote.",
   "mcp.reply.title": "Send reply",
-  "mcp.searchContacts.description": "Finds customers with the same filters and sort as the console customer list. query matches part of a name, email, mobile number, or conversation text. Full contact info is shown only with the contact.pii.read permission.",
+  "mcp.searchContacts.description": "Finds customers with the same filters and sort as the console customer list. query matches part of a name, email, mobile number, or conversation text. Full contact info is shown only with the contact.pii.read permission. Draft customers (no name, contact info, or member ID) are left out by default; pass include_drafts: true to include them.",
   "mcp.searchContacts.title": "Search customers",
   "mcp.setStatus.description": "open (Reopen), snoozed (Snooze, requires snooze_until), closed (Close).",
   "mcp.setStatus.title": "Conversation status",
