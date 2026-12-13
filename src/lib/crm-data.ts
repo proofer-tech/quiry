@@ -27,12 +27,14 @@ export type ContactRow = {
   sites: string[]; assignees: string[];
   fields?: Record<string, string>; // 내가 켠 추가 필드 열의 값(field id -> 값)
   tags: Tag[]; // 잠긴 고객은 빈 배열(값을 숨긴다)
+  draft: boolean; // 임시 고객: 이름, 이메일, 휴대폰, 회원 ID 가 모두 비어 있다(contacts.draft)
   locked?: boolean; // Free 한도로 잠긴 고객: 이름, 연락처, 내용 없이 사이트와 처음 방문, 문의 건수만 담는다
 };
 
 export type ContactQuery = {
   q?: string; sites?: string[]; status?: string[]; who?: string[]; seen?: string; contact?: string[]; src?: string[]; first?: string;
   view?: string; sort?: string;
+  drafts?: boolean; // 임시 고객도 포함. 기본은 뺀다
   sendMail?: string[]; // 센드 메일 받기 상태(on, off, bounced). 센드를 켠 워크스페이스에서만 쓴다
   tags?: string[]; tagAll?: boolean; fields?: Record<string, string>; // 태그 id, '모두' 여부, { 필드 id: 조건 } (docs/contact-tags.md 4절)
 };
@@ -114,8 +116,8 @@ export const VIEWS = [
 
 // opt.limit: 돌려줄 행 수(기본 300), opt.contacts: 읽을 고객 수(기본 2000). 센드의 받는 사람 고르기가 같은 조회로 전체를 읽을 때 넓힌다
 export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { limit?: number; contacts?: number } = {}) {
-  const contacts = must(await db().from("contacts").select("id,name,source,import_id,created_at,last_seen_at,avatar_animal,avatar_color,locked_at").eq("workspace_id", ctx.workspace.id)
-    .is("merged_into", null).limit(opt.contacts ?? 2000)) as { id: string; name: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null; import_id: string | null }[];
+  const contacts = must(await db().from("contacts").select("id,name,source,import_id,created_at,last_seen_at,avatar_animal,avatar_color,locked_at,draft").eq("workspace_id", ctx.workspace.id)
+    .is("merged_into", null).limit(opt.contacts ?? 2000)) as { id: string; name: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null; draft: boolean; import_id: string | null }[];
   const cs = await contactScope(ctx);
   if (cs) contacts.splice(0, contacts.length, ...contacts.filter((c) => cs.has(c.id)));
   const live = new Set(contacts.filter((c) => !c.locked_at).map((c) => c.id)); // 잠긴 고객의 연락처는 읽지 않는다(같은 고객 후보에도 안 들어간다)
@@ -163,21 +165,24 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
     for (const id of live) mailState.set(id, off.has(id) ? "off" : bad.has(id) && !good.has(id) ? "bounced" : "on");
   }
 
-  // 이름, 연락처, 문의가 모두 없는 방문 기록은 목록에서 뺀다
-  let all: ContactRow[] = contacts.map(({ locked_at, import_id, ...c0 }) => {
+  // 임시 고객(draft)은 기본에서 뺀다. 포함하면 rows, matched, facet 에만 들어가고 total 과 빠른 보기 숫자는 일반 고객만 센다
+  let pool: ContactRow[] = contacts.map(({ locked_at, import_id, ...c0 }) => {
     const c = { ...c0, source: c0.source !== "channeltalk" && import_id ? "import" : c0.source }; // 가져오기로 만든 고객은 source 가 quiry 라서 import_id 로 가른다
     const ag = { ...aggregate(c, convs), sites: siteMap.get(c.id) ?? [] };
     return locked_at
-      ? { id: c.id, name: null, label: "", source: "", created_at: c.created_at, last_seen_at: null, identities: [], tags: [], ...ag, open: 0, snoozed: 0, closed: 0, lastConvAt: null, waitingSince: null, assignees: [], locked: true }
+      ? { id: c.id, draft: c.draft, name: null, label: "", source: "", created_at: c.created_at, last_seen_at: null, identities: [], tags: [], ...ag, open: 0, snoozed: 0, closed: 0, lastConvAt: null, waitingSince: null, assignees: [], locked: true }
       : { ...c, label: labelOf(c.name, ids.get(c.id), ctx.locale), identities: ids.get(c.id) ?? [], tags: tagMap.get(c.id) ?? [], fields: valMap.get(c.id), ...ag };
-  }).filter((r) => r.name || r.identities.length || r.total || r.source === "channeltalk");
+  });
+  let all = pool.filter((r) => !r.draft);
+  let draftRows = pool.filter((r) => r.draft);
 
   // 검색: 이름, 연락처(열람 권한이 있을 때), 문의 내용
   const q = f.q?.trim().toLowerCase();
   if (q) {
     const byMsg = await messageMatches(ctx, q);
     const pii = ctx.can("contact.pii.read");
-    all = all.filter((r) => !r.locked && ((r.name ?? "").toLowerCase().includes(q) || (pii && r.identities.some((i) => identityMatches(i.kind, i.value, q))) || byMsg.has(r.id)));
+    const hit = (r: ContactRow) => !r.locked && ((r.name ?? "").toLowerCase().includes(q) || (pii && r.identities.some((i) => identityMatches(i.kind, i.value, q))) || byMsg.has(r.id));
+    all = all.filter(hit); draftRows = draftRows.filter(hit); // 임시 고객은 이름, 연락처가 없어 문의 내용으로만 걸린다
   }
 
   const viewMatch: Record<string, (r: ContactRow) => boolean> = {
@@ -209,8 +214,9 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
   // 잠긴 고객은 숨긴 값(상태, 담당, 접속, 연락처, 유입)이 필요한 필터가 걸리면 빠진다. 사이트, 처음 방문, 빠른 보기만 통과한다
   const active: Record<string, boolean> = { status: !!f.status?.length, who: !!f.who?.length, seen: !!f.seen && !!SEEN[f.seen], contact: !!f.contact?.length, src: !!f.src?.length, sendMail: !!f.sendMail?.length, tags: !!f.tags?.length, fields: conds.length > 0 };
   const pass = (r: ContactRow, skip?: string) => Object.entries(tests).every(([k, t]) => k === skip || (r.locked && k in active ? !active[k] : t(r)));
-  const rows = all.filter((r) => pass(r));
-  const facet = (key: string, test: (r: ContactRow) => boolean) => all.filter((r) => (!r.locked || key === "sites") && pass(r, key) && test(r)).length;
+  const shown = f.drafts ? [...all, ...draftRows] : all;
+  const rows = shown.filter((r) => pass(r));
+  const facet = (key: string, test: (r: ContactRow) => boolean) => shown.filter((r) => (!r.locked || key === "sites") && pass(r, key) && test(r)).length;
 
   const sort = f.sort ?? "seen";
   const t = (s: string | null) => (s ? Date.parse(s) : 0);
@@ -221,7 +227,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
         : sort === "name" ? a.label.localeCompare(b.label, INTL_LOCALE[ctx.locale])
           : seenAt(b) - seenAt(a));
 
-  return { rows: rows.slice(0, opt.limit ?? 300), total: all.length, matched: rows.length, viewCounts, facet, tagList, fieldDefs: defs, columns, mailState };
+  return { rows: rows.slice(0, opt.limit ?? 300), total: all.length, draftCount: draftRows.length, matched: rows.length, viewCounts, facet, tagList, fieldDefs: defs, columns, mailState };
 }
 
 // ---------- 고객 상세 ----------

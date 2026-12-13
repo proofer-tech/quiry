@@ -68,11 +68,11 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   const lab = (list: [string, string][], k: string | undefined, fallback = "") => { const e = list.find(([x]) => x === k); return e ? t(L, e[1]) : fallback; };
   const f: ContactQuery = {
     q: one(sp.q), sites: list(sp.site), status: list(sp.st), who: list(sp.who), seen: one(sp.seen), contact: list(sp.ct), src: list(sp.src),
-    first: one(sp.first), view: one(sp.view) ?? "all", sort: one(sp.sort) ?? "seen",
+    drafts: one(sp.draft) === "1", first: one(sp.first), view: one(sp.view) ?? "all", sort: one(sp.sort) ?? "seen",
     sendMail: list(sp.sm), tags: one(sp.tag)?.split(",").filter(Boolean) ?? [], tagAll: one(sp.tagm) === "all",
     fields: Object.fromEntries(Object.entries(sp).filter(([k]) => k.startsWith("f.")).flatMap(([k, v]) => (one(v) ? [[k.slice(2), one(v)!]] : []))),
   };
-  const [{ rows, total, matched, viewCounts, facet, tagList, fieldDefs, columns, mailState }, sites, members, saved] = await Promise.all([contactsIndex(ctx, f), sitesOf(ctx), membersOf(ctx), savedSearches(ctx)]);
+  const [{ rows, total, draftCount, matched, viewCounts, facet, tagList, fieldDefs, columns, mailState }, sites, members, saved] = await Promise.all([contactsIndex(ctx, f), sitesOf(ctx), membersOf(ctx), savedSearches(ctx)]);
   const siteOf = new Map(sites.map((s) => [s.id, s]));
   const nameOf = (id: string) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? t(L, "console.common.memberFallback"); };
   const base = `/${ws}`;
@@ -82,7 +82,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
     const p = new URLSearchParams();
     const cur: Record<string, string[]> = {
       q: list(sp.q), site: f.sites!, st: f.status!, who: f.who!, seen: list(sp.seen), ct: f.contact!, src: f.src!, sm: f.sendMail!, first: list(sp.first),
-      view: f.view === "all" ? [] : [f.view!], sort: f.sort === "seen" ? [] : [f.sort!],
+      draft: f.drafts ? ["1"] : [], view: f.view === "all" ? [] : [f.view!], sort: f.sort === "seen" ? [] : [f.sort!],
       tag: f.tags!.length ? [f.tags!.join(",")] : [], tagm: f.tagAll && f.tags!.length > 0 ? ["all"] : [],
       ...Object.fromEntries(Object.entries(f.fields!).map(([id, v]) => [`f.${id}`, [v]])),
     };
@@ -105,6 +105,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   const without = (k: (typeof MULTI)[number], v: string) => href({ [k]: list(sp[k]).filter((x) => x !== v) });
 
   const chips: { label: string; to: string; tag?: string }[] = [
+    ...(f.drafts ? [{ label: t(L, "console.contacts.chip.draft"), to: href({ draft: null }) }] : []),
     ...(f.q ? [{ label: t(L, "console.contacts.chip.search", { query: f.q }), to: href({ q: null }) }] : []),
     ...f.sites!.map((v) => ({ label: t(L, "console.contacts.chip.site", { name: siteOf.get(v)?.name ?? t(L, "console.contacts.unknown") }), to: without("site", v) })),
     ...f.tags!.flatMap((v) => (tagOf.get(v) ? [{ label: t(L, "console.contacts.chip.tag", { name: tagOf.get(v)!.name }), to: withoutTag(v), tag: tagOf.get(v)!.color }] : [])),
@@ -155,6 +156,10 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
         <div className="q-fdr">
         <div className="q-fdr-head"><b>{t(L, "console.contacts.filters")}</b><label htmlFor="crm-fdr" className="q-btn ghost icon" role="button" aria-label={t(L, "common.close")}><Icon name="x" /></label></div>
         <div className="q-side-body">
+          <Sec title={t(L, "console.contacts.draft.facet")} count={f.drafts ? 1 : 0} open>
+            <Check name="draft" value="1" label={t(L, "console.contacts.draft.filter")} checked={!!f.drafts} n={draftCount} />
+            <p className="q-side-help">{t(L, "console.contacts.draft.help")}</p>
+          </Sec>
           <Sec title={t(L, "console.common.sites")} count={f.sites!.length} open>
             {siteItems.slice(0, SHOWN)}
             {sites.length > SHOWN && <details className="q-more-wrap" open={hiddenSelected}><summary className="q-more">{t(L, "console.contacts.moreSites", { n: sites.length - SHOWN })}</summary>{siteItems.slice(SHOWN)}</details>}
@@ -228,7 +233,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
 
       <section className="q-res" aria-label={t(L, "console.common.customerList")}>
         <header className="q-res-head">
-          <span className="q-muted q-num">{matched === total ? tn(L, "console.contacts.totalCount", total) : t(L, "console.contacts.matchedCount", { matched, total })}</span>
+          <span className="q-muted q-num">{f.drafts ? t(L, "console.contacts.matchedDraftCount", { matched, total, drafts: draftCount }) : matched === total ? tn(L, "console.contacts.totalCount", total) : t(L, "console.contacts.matchedCount", { matched, total })}</span>
           <div className="end">
           <ColumnPicker label={t(L, "console.contacts.columns")} empty={t(L, "console.contacts.columnsNone")} fields={fieldDefs} on={columns.map((d) => d.id)} action={setContactColumns.bind(null, ws)} />
           <AutoForm action={base} className="end">
@@ -257,11 +262,12 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
             ))}
           </div>
         )}
+        {!f.drafts && draftCount > 0 && <p className="q-draft-hint">{tn(L, "console.contacts.draft.hint", draftCount)} <Link href={href({ draft: "1" })}>{t(L, "console.contacts.draft.filter")}</Link></p>}
         {chips.length > 0 && (
           <div className="q-active" aria-label={t(L, "console.contacts.appliedFilters")}>
             {t(L, "console.contacts.filters")}
             {chips.map((c) => <Link key={c.label} href={c.to} className={`q-pill${c.tag ? ` q-tag ${c.tag}` : ""}`}>{c.label}<Icon name="x" label={t(L, "console.contacts.removeFilter")} /></Link>)}
-            <Link href={href({ q: null, site: null, st: null, who: null, seen: null, ct: null, src: null, first: null, tag: null, tagm: null, ...Object.fromEntries(Object.keys(f.fields!).map((id) => [`f.${id}`, null])) })} className="q-link">{t(L, "console.contacts.clearAll")}</Link>
+            <Link href={href({ q: null, draft: null, site: null, st: null, who: null, seen: null, ct: null, src: null, first: null, tag: null, tagm: null, ...Object.fromEntries(Object.keys(f.fields!).map((id) => [`f.${id}`, null])) })} className="q-link">{t(L, "console.contacts.clearAll")}</Link>
           </div>
         )}
           </>}>
@@ -299,7 +305,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                       <td className="c-who">
                         <Link href={`/${ws}/contacts/${r.id}`} className="q-who">
                           <Avatar who={r} label={r.label} />
-                          <span className="q-who-t"><b><ContactLink bare ws={ws} id={r.id} locale={L}>{r.label}</ContactLink></b>{sub && sub !== r.label && <small>{sub}</small>}</span>
+                          <span className="q-who-t"><b><ContactLink bare ws={ws} id={r.id} locale={L}>{r.label}</ContactLink></b>{sub && sub !== r.label && <small>{sub}</small>}{r.draft && <small><span className="q-tag q-draft">{t(L, "console.contacts.draft.badge")}</span> {t(L, "console.contacts.draft.noContact")}</small>}</span>
                         </Link>
                       </td>
                       <td className="c-tags">{r.tags.length ? <span className="q-tags">{r.tags.map((x) => <span key={x.id} className={`q-tag ${x.color}`}>{x.name}</span>)}</span> : <span className="q-none">{t(L, "common.none")}</span>}</td>
