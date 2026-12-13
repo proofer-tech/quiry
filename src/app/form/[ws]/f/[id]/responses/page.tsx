@@ -223,7 +223,7 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
             ))}
             {page < pages ? <Link className="qf-pb" aria-label="다음 페이지" href={link({ page: page + 1 })}><Icon name="link" /></Link> : <span className="qf-pb" aria-label="다음 페이지" aria-disabled="true"><Icon name="link" /></span>}
           </div>
-          <PerPage per={per} options={PER_OPTIONS} />
+          <PerPage per={per} options={PER_OPTIONS} locale={ctx.locale} />
         </nav>
       </main>
       <ResponseDetail ws={ctx.workspace.slug} items={details} offset={(page - 1) * per} total={rows.length} selected={sel >= 0 ? one("r") : null} prevHref={at((page - 1) * per - 1)} nextHref={at(page * per)} inbox={inbox} origin={Q} locale={ctx.locale} />
