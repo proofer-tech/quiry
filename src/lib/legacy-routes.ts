@@ -17,12 +17,16 @@ async function routes(): Promise<LegacyRoute[]> {
   return rows;
 }
 
+const SETTINGS_APP = "console-settings-app";
+
 // 경로에 처음 맞는 줄과 (redirect 이면) 새 주소. 경로와 쿼리는 그대로 붙인다
 export function matchLegacy(rows: LegacyRoute[], path: string, search: string): { route: LegacyRoute; to: string | null } | null {
   for (const r of rows) {
     let re: RegExp;
     try { re = new RegExp(r.pattern); } catch { continue; }
     if (!re.test(path)) continue;
+    // 설정 줄은 문의 아닌 앱(?app= 이 있고 inquiry 가 아님)일 때만 쓴다. 아니면 건너뛰어 console-chat 이 301 한다
+    if (r.id === SETTINGS_APP) { const app = new URLSearchParams(search).get("app"); if (!app || app === "inquiry") continue; }
     return { route: r, to: r.mode === "redirect" && r.target ? path.replace(re, r.target) + search : null };
   }
   return null;
