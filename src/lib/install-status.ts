@@ -58,7 +58,7 @@ export async function formInstall(ctx: ConsoleCtx, siteId: string) {
   return { href: site ? `/${ctx.workspace.slug}/${site.key}/install` : null, domain: site?.domain ?? site?.name ?? "", core: at(st?.core.seen_at), form: at(st?.modules.find((m) => m.name === "form")?.seen_at) };
 }
 
-function whenEn(iso: string) {
+export function whenEn(iso: string) {
   const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", ...o });
   const same = (a: Date, b: Date) => f({ dateStyle: "short" }).format(a) === f({ dateStyle: "short" }).format(b);
   const d = new Date(iso), n = new Date();
