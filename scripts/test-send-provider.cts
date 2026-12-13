@@ -19,6 +19,7 @@ require.cache[dbPath]!.exports = {
   state.ws = { send_provider: "ses", send_paused: true };
   ok((await m.dispatchSend("s1")) === "waiting" && state.rpcs.length === 0, "send_paused 면 발송 없이 waiting, 발송 행(cmd_send_begin)을 건드리지 않는다");
   state.ws = { send_provider: "resend", send_paused: false };
+  ok((await m.wsDeliver("w1")) === m.PROVIDERS.ses, "send_provider=resend 여도 SES");
   await m.dispatchSend("s1");
   ok(state.rpcs[0] === "cmd_send_begin", "일시중지가 아니면 기존대로 진행한다");
 })();

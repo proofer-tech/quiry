@@ -31,13 +31,13 @@ export class SendError extends Error {
 const actorJson = (a: SendActor) => a;
 
 // ---- 워크스페이스 바탕(연동 값, 보내는 사람 정보) ----
-export type SendWs = { id: string; slug: string; name: string; plan: string; hide_brand: boolean; send_enabled: boolean; link_enabled: boolean; sender: Sender; accent: string | null; locked: boolean; send_provider?: string; ses_tenant_name?: string | null; send_domain?: string | null; send_from_local?: string | null };
+export type SendWs = { id: string; slug: string; name: string; plan: string; hide_brand: boolean; send_enabled: boolean; link_enabled: boolean; sender: Sender; accent: string | null; locked: boolean; ses_tenant_name?: string | null; send_domain?: string | null; send_from_local?: string | null };
 export async function loadSendWs(wsId: string): Promise<SendWs> {
-  const w = must(await db().from("workspaces").select("id,slug,name,plan,hide_brand,settings,send_sender,locked_at,send_provider,ses_tenant_name,send_domain_id,send_from_local").eq("id", wsId).single()) as
-    { send_domain_id?: string | null; send_from_local?: string | null; send_provider?: string; ses_tenant_name?: string | null; id: string; slug: string; name: string; plan: string; hide_brand: boolean | null; settings: Record<string, unknown> | null; send_sender: Sender | null; locked_at: string | null };
+  const w = must(await db().from("workspaces").select("id,slug,name,plan,hide_brand,settings,send_sender,locked_at,ses_tenant_name,send_domain_id,send_from_local").eq("id", wsId).single()) as
+    { send_domain_id?: string | null; send_from_local?: string | null; ses_tenant_name?: string | null; id: string; slug: string; name: string; plan: string; hide_brand: boolean | null; settings: Record<string, unknown> | null; send_sender: Sender | null; locked_at: string | null };
   const on = servicesOn(w.settings);
   const d = w.send_domain_id ? (must(await db().from("send_mail_domains").select("domain").eq("id", w.send_domain_id).eq("status", "verified").maybeSingle()) as { domain: string } | null) : null;
-  return { send_domain: d?.domain ?? null, send_from_local: w.send_from_local, id: w.id, slug: w.slug, name: w.name, plan: w.plan, hide_brand: hideBrandOf({ plan: w.plan, hide_brand: w.hide_brand }), send_enabled: on.send, link_enabled: on.link, sender: w.send_sender ?? {}, accent: null, locked: !!w.locked_at, send_provider: w.send_provider, ses_tenant_name: w.ses_tenant_name };
+  return { send_domain: d?.domain ?? null, send_from_local: w.send_from_local, id: w.id, slug: w.slug, name: w.name, plan: w.plan, hide_brand: hideBrandOf({ plan: w.plan, hide_brand: w.hide_brand }), send_enabled: on.send, link_enabled: on.link, sender: w.send_sender ?? {}, accent: null, locked: !!w.locked_at, ses_tenant_name: w.ses_tenant_name };
 }
 export async function sendEnabled(wsId: string): Promise<boolean> {
   const w = must(await db().from("workspaces").select("settings").eq("id", wsId).maybeSingle()) as { settings: Record<string, unknown> | null } | null;
@@ -251,10 +251,9 @@ export function previewMail(ws: SendWs, s: Pick<SendRow, "subject" | "preheader"
 }
 export const fromAddress = () => FROM_ADDR();
 const FROM_ADDR = () => (process.env.SEND_MAIL_FROM ?? process.env.MAIL_FROM ?? "quiry <noreply@no-reply.proofer.tech>").replace(/^.*<(.+)>$/, "$1");
-// ses 워크스페이스의 일반 발송은 verified 도메인 주소로만 나간다(없으면 send_domain_required). 시험 발송만 quiry 공용 도메인(SES_FROM_DOMAIN)을 쓴다. resend 는 그대로.
+// 모든 워크스페이스의 일반 발송은 verified 도메인 주소로만 나간다(없으면 send_domain_required). 시험 발송만 quiry 공용 도메인(SES_FROM_DOMAIN)을 쓴다.
 // ponytail: 주소 앞부분 기본값은 noreply. 보내는 사람 화면(send_senders)이 생기면 거기서 고른다
 export const fromAddr = (ws: SendWs, test = false) => {
-  if (ws.send_provider !== "ses") return FROM_ADDR();
   if (test) return `noreply@${process.env.SES_FROM_DOMAIN || "send-test.proofer.tech"}`;
   if (!ws.send_domain) throw new Error("send_domain_required");
   return `${ws.send_from_local || "noreply"}@${ws.send_domain}`;
@@ -320,9 +319,9 @@ const sesDeliver: Deliver = async (m) => {
 };
 export const PROVIDERS: Record<"resend" | "ses", Deliver> = { resend: resendDeliver, ses: sesDeliver };
 export const providerDeliver = (p: string | null | undefined): Deliver => (p === "ses" ? PROVIDERS.ses : PROVIDERS.resend);
-async function wsDeliver(wsId: string): Promise<Deliver> {
-  const w = must(await db().from("workspaces").select("send_provider").eq("id", wsId).maybeSingle()) as { send_provider: string | null } | null;
-  return providerDeliver(w?.send_provider);
+// send_provider 열은 읽지 않는다(하위 호환으로 열만 남김). 발송은 항상 SES
+export async function wsDeliver(_wsId: string): Promise<Deliver> {
+  return PROVIDERS.ses;
 }
 
 // 테스트 발송: 받은 사람 기록 없이 한 주소로 보낸다. 수신 거부 링크는 눌러도 아무것도 바뀌지 않는 미리보기 주소다
@@ -357,7 +356,7 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   if (s.status !== "draft") throw new SendError("not_draft");
   const ws = await loadSendWs(wsId);
   if (!ws.send_enabled) throw new SendError("disabled");
-  if (ws.send_provider === "ses" && !ws.send_domain) throw new SendError("domain_required");
+  if (!ws.send_domain) throw new SendError("domain_required");
   const miss = checksOf(s, ws);
   if (miss.length) throw new SendError("check", miss);
   if (at && at.getTime() < Date.now() - 60_000) throw new SendError("past");

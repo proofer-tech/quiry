@@ -10,5 +10,5 @@ ok(fromAddr(ses, true) === "noreply@pub.example.com", "시험 발송만 SES_FROM
 let msg = ""; try { fromAddr({ ...ses, send_domain: null }); } catch (e) { msg = (e as Error).message; }
 ok(msg === "send_domain_required", "verified 도메인이 없으면 send_domain_required 로 막힌다(예약 발송은 수신자 실패 사유로 남는다)");
 ok(fromAddr({ ...ses, send_domain: null }, true) === "noreply@pub.example.com", "도메인이 없어도 시험 발송은 된다");
-ok(fromAddr({ ...base, send_provider: "resend" }) === fromAddr({ ...base }), "resend 는 도메인 요구 없이 그대로");
+ok(fromAddr({ ...ses, send_provider: "resend" }) === "hello@acme.com", "send_provider 값과 상관없이 verified 도메인으로 나간다");
 ok(new SendError("domain_required").message === "send_domain_required", "SendError domain_required 코드");

@@ -26,8 +26,8 @@ const call = async (auth: string | null, body: unknown) => {
   await call("Bearer s3cret", { workspace: "11111111-1111-1111-1111-111111111111", provider: "ses" });
   ok(eqs.at(-1)![0] === "id", "uuid 는 id 로 조회");
   enabled.length = 0;
-  const r2 = await call("Bearer s3cret", { workspace: "acme", provider: "resend" });
-  ok(r2.s === 200 && !enabled.length && updates.length === 1 && updates[0].send_provider === "resend" && Object.keys(updates[0]).length === 1, "resend 요청 -> 발송사만 되돌림");
+  ok((await call("Bearer s3cret", { workspace: "acme", provider: "resend" })).s === 400 && !enabled.length && !updates.length, "resend 요청 -> 400, 아무것도 바꾸지 않는다");
+  ok((await call("Bearer s3cret", { workspace: "acme" })).s === 200 && enabled.length === 1, "provider 없이도 tenant 를 다시 만든다");
   found = false;
   ok((await call("Bearer s3cret", { workspace: "nope", provider: "ses" })).s === 404, "없는 워크스페이스 -> 404");
 })();

@@ -36,11 +36,11 @@ const emit = (wsId: string, type: string, id: string, actor: Actor, payload: Rec
 
 const arnOf = (tenantArn: string, region: string, domain: string) => `arn:aws:ses:${region}:${tenantArn.split(":")[4]}:identity/${domain}`;
 async function tenantOf(wsId: string, ses: SesApi) {
-  let w = must(await db().from("workspaces").select("send_provider,ses_tenant_name,ses_tenant_arn").eq("id", wsId).maybeSingle()) as { send_provider: string; ses_tenant_name: string | null; ses_tenant_arn: string | null } | null;
+  let w = must(await db().from("workspaces").select("ses_tenant_name,ses_tenant_arn").eq("id", wsId).maybeSingle()) as { ses_tenant_name: string | null; ses_tenant_arn: string | null } | null;
   if (!w) throw new Error("workspace_not_found");
-  if (w.send_provider !== "ses" || !w.ses_tenant_name || !w.ses_tenant_arn) {
+  if (!w.ses_tenant_name || !w.ses_tenant_arn) {
     const t = await enableSes(wsId, ses);
-    w = { send_provider: "ses", ses_tenant_name: t.name, ses_tenant_arn: t.arn };
+    w = { ses_tenant_name: t.name, ses_tenant_arn: t.arn };
   }
   return { name: w.ses_tenant_name!, arn: w.ses_tenant_arn! };
 }
