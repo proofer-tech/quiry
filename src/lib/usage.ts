@@ -1,6 +1,6 @@
 import "server-only";
 import { rpc } from "./db";
-import { esc, facts, mailLayout, sendMail } from "./mail";
+import { esc, facts, mailLayout, sendMail, quiryBrand } from "./mail";
 import { t } from "./i18n";
 
 // Free 워크스페이스 사용량 운영 알림 기준. 바꾸는 곳은 여기 한 곳이다(환경변수가 있으면 그 값).
@@ -39,7 +39,7 @@ export async function runUsageAlerts() {
         subject: t(L, "mail.usageAlert.subject", { workspace: h.name, slug: h.slug, metric }),
         text: `${title}\n\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\n${t(L, "mail.usageAlert.footNote")}`,
         html: mailLayout({
-          brand: { name: "quiry", logo: null }, preheader: t(L, "mail.usageAlert.preheader", { metric, value, limit }), title,
+          brand: quiryBrand(), preheader: t(L, "mail.usageAlert.preheader", { metric, value, limit }), title,
           body: facts(rows.map(([k, v]) => [k, esc(v)])), footNote: t(L, "mail.usageAlert.footNote"),
         }, L),
       });

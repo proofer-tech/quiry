@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { esc, mailLayout, sendMail } from "./mail";
+import { esc, mailLayout, sendMail, quiryBrand } from "./mail";
 import { DEFAULT_LOCALE, isLocale, t, type Locale } from "./i18n";
 
 // Supabase Auth Send Email Hook(Standard Webhooks) 서명 검증. 비밀 값은 `v1,whsec_<base64>`.
@@ -41,7 +41,7 @@ export function planAuthMails(b: HookBody) {
     const url = p.hash ? verifyUrl(p.hash, kind, red) : "";
     const hasHint = k !== "invite";
     const html = mailLayout({
-      brand: { name: "quiry" }, preheader: k === "login" || k === "change" ? A("Preheader") : A("Title"), title: A("Title"),
+      brand: quiryBrand(), preheader: k === "login" || k === "change" ? A("Preheader") : A("Title"), title: A("Title"),
       body: `<p style="margin:0">${esc(A("Body"))}</p>`, hint: hasHint ? A("Hint") : undefined,
       button: url ? { label: A("Button"), url } : undefined, footNote: k === "invite" ? A("Title") : A("Foot"),
     }, L);

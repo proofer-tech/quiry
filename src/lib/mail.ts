@@ -38,6 +38,8 @@ export type MailParts = {
   hideBrand?: boolean; // Partner 워크스페이스: 푸터의 quiry 표시를 뺀다
 };
 
+export const quiryBrand = (): Brand => ({ name: "quiry", logo: `${BASE()}/brand/quiry-app-icon-192.png` });
+
 const logoBox = (b: Brand) => b.logo
   ? `<img src="${esc(b.logo)}" alt="${esc(b.name)}" width="32" height="32" style="display:block;width:32px;height:32px;border-radius:8px;border:0;background:#fff">`
   : `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td width="32" height="32" align="center" valign="middle" style="width:32px;height:32px;border-radius:8px;background:${C.p};color:#fff;font-size:14px;font-weight:700;line-height:32px">${esc([...b.name][0] ?? "q")}</td></tr></table>`;

@@ -16,7 +16,7 @@
 
 ## 확인
 
-- 로그인 화면에서 메일을 요청해 받은 메일의 보낸 사람이 `no-reply@send.quiry.me` 인지, 링크를 눌러 콘솔이 열리는지 본다.
+- 로그인 화면에서 메일을 요청해 받은 메일의 보낸 사람이 `noreply@send.quiry.me` 인지, 링크를 눌러 콘솔이 열리는지 본다.
 - Vercel 로그에서 `auth-email-hook` 을 검색한다. `rejected=signature` 가 보이면 비밀 값이 다르다. `failed` 는 SES 오류이다.
 
 ## 되돌리기

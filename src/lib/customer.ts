@@ -1,7 +1,7 @@
 import "server-only";
 import { db, must, rpc } from "./db";
 import { normEmail } from "./identity";
-import { sendMail, mailLayout, esc } from "./mail";
+import { sendMail, mailLayout, esc, quiryBrand } from "./mail";
 import { t } from "./i18n";
 import { anonLocale } from "./locale";
 import { HttpError, loadWidget } from "./widget";
@@ -34,7 +34,7 @@ export async function sendCode(email: string, purpose: Purpose, accountId: strin
     to, locale: L, subject: t(L, "mail.verifyCode.subject", { workspace: "quiry", code }),
     text: `${t(L, "mail.verifyCode.textCode", { code })}\n${t(L, "mail.verifyCode.instruction")}\n${t(L, "mail.verifyCode.footNote")}`,
     html: mailLayout({
-      brand: { name: "quiry", logo: null }, preheader: t(L, "mail.verifyCode.preheader"), title: t(L, "mail.verifyCode.title"),
+      brand: quiryBrand(), preheader: t(L, "mail.verifyCode.preheader"), title: t(L, "mail.verifyCode.title"),
       body: `<table role="presentation" cellpadding="0" cellspacing="0" aria-label="${esc(t(L, "mail.verifyCode.ariaLabel", { code }))}" style="margin:0 0 16px"><tr>${digits}</tr></table><p style="margin:0;color:#5B6172">${esc(t(L, "mail.verifyCode.instruction"))}</p>`,
       footNote: t(L, "mail.verifyCode.footNote"), sentBy: false,
     }, L),
