@@ -60,3 +60,9 @@ export function profileRedirect(host: string, path: string, search: string): str
   const to = `/console/${m[1]}/settings/profile?${q}`;
   return chat ? `${baseUrl()}${to}` : to;
 }
+// 매뉴얼(/docs, /en/docs 와 그 하위)은 quiry.me 에서 연다. chat 호스트로 들어오면 quiry.me 의 같은 경로로 보낸다(쿼리 유지). 아니면 null
+// 목적지 호스트가 chat 이 아니라 고리가 생기지 않는다
+export function docsRedirect(host: string, path: string, search: string): string | null {
+  if (!CHAT_HOST.test(host) || !/^(\/en)?\/docs(\/|$)/.test(path)) return null;
+  return `${baseUrl()}${path}${search}`;
+}

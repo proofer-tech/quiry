@@ -2,14 +2,17 @@
 // 실행: NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-legacy-routes.ts
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { baseUrl, profileRedirect } from "../src/lib/base-url";
+import { CHAT_HOST, baseUrl, docsRedirect, profileRedirect } from "../src/lib/base-url";
 import { LEGACY_HOST, legacyDecision, matchLegacy, type LegacyRoute } from "../src/lib/legacy-routes";
 
-const sql = ["20261213040000_legacy_routes", "20261213060000_legacy_settings_app", "20261213080000_legacy_profile"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
+const sql = ["20261213040000_legacy_routes", "20261213060000_legacy_settings_app", "20261213080000_legacy_profile", "20261213100000_legacy_docs_off"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
+// 끄는 줄(update ... set enabled = false where id = 'x')은 표에서 뺀다
+const off = new Set([...sql.matchAll(/set enabled = false where id = '([^']+)'/g)].map((m) => m[1]));
 const rows = [...sql.matchAll(/^\s*\('([^']+)',\s*'([^']+)',\s*(null|'[^']+'),\s*'(redirect|count)',\s*(\d+),/gm)]
   .map((m) => ({ id: m[1], pattern: m[2], target: m[3] === "null" ? null : m[3].slice(1, -1), mode: m[4] as "redirect" | "count", priority: Number(m[5]) }))
+  .filter((r) => !off.has(r.id))
   .sort((a, b) => a.priority - b.priority) as (LegacyRoute & { priority: number })[];
-assert.equal(rows.length, 13);
+assert.equal(rows.length, 12);
 const go = (path: string, search = "") => { const r = matchLegacy(rows, path, search); return r && { id: r.route.id, to: r.to }; };
 
 // 301
@@ -23,9 +26,6 @@ assert.deepEqual(go("/c/site1/conv", "?z=1"), { id: "inquiry-pages", to: "https:
 assert.deepEqual(go("/en"), { id: "landing-en", to: "https://chat.quiry.me/en" });
 assert.deepEqual(go("/channeltalk"), { id: "channeltalk", to: "https://chat.quiry.me/channeltalk" });
 assert.deepEqual(go("/en/channeltalk"), { id: "channeltalk", to: "https://chat.quiry.me/en/channeltalk" });
-assert.deepEqual(go("/docs"), { id: "docs", to: "https://chat.quiry.me/docs" });
-assert.deepEqual(go("/docs/install.md"), { id: "docs", to: "https://chat.quiry.me/docs/install.md" });
-assert.deepEqual(go("/en/docs/install"), { id: "docs", to: "https://chat.quiry.me/en/docs/install" });
 // 설정: 문의 아닌 앱은 남고(세기만), 문의/앱 없음은 chat 으로 301
 assert.deepEqual(go("/console/ws/settings/members", "?app=lead"), { id: "console-settings-app", to: null });
 for (const a of ["form", "link", "send", "family"]) assert.deepEqual(go("/console/ws/settings", `?app=${a}`), { id: "console-settings-app", to: null }, a);
@@ -56,4 +56,13 @@ assert.equal(profileRedirect("quiry.me", "/console/ws/settings/profile", "?e=own
 assert.equal(profileRedirect("quiry.me", "/console/ws/settings/profile", ""), "/console/ws/settings/profile?app=family");
 assert.equal(profileRedirect("localhost:3000", "/console/ws/settings/profile", "?app=lead"), "/console/ws/settings/profile?app=family");
 for (const p of ["/console/ws/settings", "/console/ws/settings/profilex", "/console/ws/settings/me/notifications", "/console/ws/inbox"]) assert.equal(profileRedirect("chat.quiry.me", p, ""), null, p);
+// 매뉴얼: quiry.me 는 표가 보내지 않고(docs 줄 꺼짐), chat 은 quiry.me 로 보낸다. 목적지는 chat 이 아니라 고리가 없다
+for (const p of ["/docs", "/docs/install.md", "/en/docs", "/en/docs/install"]) assert.equal(go(p), null, p);
+assert.equal(docsRedirect("chat.quiry.me", "/docs", ""), `${B}/docs`);
+assert.equal(docsRedirect("chat.quiry.me", "/en/docs/install", "?a=1"), `${B}/en/docs/install?a=1`);
+assert.equal(docsRedirect("chat.localhost:3000", "/docs/install.md", ""), `${B}/docs/install.md`);
+for (const h of ["quiry.me", "localhost:3000", "form.quiry.me"]) assert.equal(docsRedirect(h, "/docs", ""), null, h);
+for (const p of ["/docsx", "/en/docsx", "/c/x", "/en"]) assert.equal(docsRedirect("chat.quiry.me", p, ""), null, p);
+const dest = new URL(docsRedirect("chat.quiry.me", "/docs", "")!);
+assert.ok(!CHAT_HOST.test(dest.host), "리다이렉트 고리");
 console.log("legacy-routes ok");

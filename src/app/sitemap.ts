@@ -16,20 +16,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (link) return pair("", "/en"); // 짧은 주소는 나열하지 않는다
   // form 호스트: 폼 랜딩과 Tally 옮기기만. 사이트맵 URL 은 그 사이트 호스트와 같아야 한다(네이버 서치어드바이저 규칙)
   if (FORM_HOST.test(host)) return [{ url: formBaseUrl() }, { url: formBaseUrl() + "/tally" }];
-  // chat 호스트: 문의 랜딩, 채널톡 이관, 매뉴얼. 사이트맵 URL 은 그 사이트 호스트와 같아야 한다
+  // chat 호스트: 문의 랜딩, 채널톡 이관. 사이트맵 URL 은 그 사이트 호스트와 같아야 한다
   if (CHAT_HOST.test(host)) {
     const C = CHAT_ORIGIN;
     const cp = (ko: string, en: string) => [
       { url: C + ko, alternates: { languages: { ko: C + ko, en: C + en } } },
       { url: C + en, alternates: { languages: { ko: C + ko, en: C + en } } },
     ];
-    return [...cp("", "/en"), ...cp("/channeltalk", "/en/channeltalk"), ...MANUAL_SLUGS.flatMap((s) => cp(manualPath("ko", s), manualPath("en", s)))];
+    return [...cp("", "/en"), ...cp("/channeltalk", "/en/channeltalk")];
   }
-  // quiry.me: 패밀리 첫 화면과 약관, 처리방침만(문의 랜딩과 매뉴얼은 chat 사이트맵)
+  // quiry.me: 패밀리 첫 화면과 약관, 처리방침만와 매뉴얼(문의 랜딩은 chat 사이트맵)
   return [
     { url: B },
     ...pair("/privacy", "/en/privacy"),
     ...pair("/terms", "/en/terms"),
     ...pair("/terms/dpa", "/en/terms/dpa"),
+    ...MANUAL_SLUGS.flatMap((s) => pair(manualPath("ko", s), manualPath("en", s))),
   ];
 }
