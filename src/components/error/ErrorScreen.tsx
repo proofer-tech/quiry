@@ -4,7 +4,7 @@ import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import { isLocale, pickLocale, t, type Locale } from "@/lib/i18n";
 import { privacyOn, termsOn } from "@/lib/legal";
 import { browserSupabase } from "@/lib/supabase-browser";
-import { accountOrigin } from "@/lib/base-url";
+import { accountOrigin, errorHome } from "@/lib/base-url";
 import ErrorScene from "./ErrorScene";
 import "./error.css";
 
@@ -43,12 +43,18 @@ export default function ErrorScreen({ kind, locale, reset, who, email, next, sb 
     const c = document.cookie.match(/(?:^|; )q_locale=(\w+)/)?.[1];
     setL(isLocale(c) ? c : pickLocale(navigator.language));
   }, [locale]);
+  // quiry.me 가 아닌 호스트(chat, form, link, send, lead)에서는 링크를 quiry.me 절대 주소로. 호스트 앞머리를 떼서 만들어 로컬과 미리 보기에서도 맞다. quiry.me 는 상대 주소 그대로
+  const [home, setHome] = useState(""), [chat, setChat] = useState(false);
+  useEffect(() => {
+    const h = errorHome(location.protocol, location.host);
+    if (h) { setHome(h.origin); setChat(h.chat); }
+  }, []);
   const nf = kind === "notFound";
   const scene = { notFound: "cut", server: "tangle", forbidden: "lock", linkExpired: "clock" } as const;
   return (
     <div className="er" lang={L}>
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
-      <header className="er-top"><a href="/" aria-label={t(L, "landing.nav.home")}><img src="/brand/quiry-wordmark.svg" alt="quiry" /></a>{who && <span className="who"><span className="num">{who}</span><form action="/auth/logout" method="post"><button className="so">{t(L, "console.shell.logout")}</button></form></span>}</header>
+      <header className="er-top"><a href={`${home}/`} aria-label={t(L, "landing.nav.home")}><img src="/brand/quiry-wordmark.svg" alt="quiry" /></a>{who && <span className="who"><span className="num">{who}</span><form action="/auth/logout" method="post"><button className="so">{t(L, "console.shell.logout")}</button></form></span>}</header>
       <main className="er-main"><div className="er-box">
         <ErrorScene scene={scene[kind]} />
         <h1>{t(L, `error.${kind === "linkExpired" ? "expired" : kind}.title`)}</h1>
@@ -58,22 +64,22 @@ export default function ErrorScreen({ kind, locale, reset, who, email, next, sb 
           <p className="er-sub">{t(L, "error.expired.invite")}</p>
         </> : <div className="er-acts">
           {kind === "forbidden" ? <>
-            <a className="btn" href={next ?? "/console"}>{t(L, "error.openInbox")}</a>
+            <a className="btn" href={chat ? (next ?? "/console") : `${home}${next ?? "/console"}`}>{t(L, "error.openInbox")}</a>
           </> : nf ? <>
-            <a className="btn" href="/">{t(L, "error.home")}</a>
-            <a className="btn line" href="/console">{t(L, "error.openConsole")}</a>
+            <a className="btn" href={`${home}/`}>{t(L, "error.home")}</a>
+            <a className="btn line" href={`${home}/console`}>{t(L, "error.openConsole")}</a>
           </> : <>
             <button type="button" className="btn" onClick={() => (reset ? reset() : location.reload())}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></svg>
               {t(L, "error.retry")}
             </button>
-            <a className="btn line" href="/">{t(L, "error.home")}</a>
+            <a className="btn line" href={`${home}/`}>{t(L, "error.home")}</a>
           </>}
         </div>}
       </div></main>
       <footer className="er-foot">
-        {termsOn() && <a href="/terms">{t(L, "legal.doc.terms")}</a>}
-        {privacyOn() && <a href="/privacy">{t(L, "legal.doc.privacy")}</a>}
+        {termsOn() && <a href={`${home}/terms`}>{t(L, "legal.doc.terms")}</a>}
+        {privacyOn() && <a href={`${home}/privacy`}>{t(L, "legal.doc.privacy")}</a>}
         <span>{t(L, "error.copyright")}</span>
       </footer>
     </div>

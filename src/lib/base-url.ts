@@ -69,3 +69,9 @@ export function docsRedirect(host: string, path: string, search: string): string
 }
 // 계정 메일(로그인 링크, 이메일 변경 확인)이 돌아올 출처: chat 에서 눌러도 quiry.me 로 돌아온다. 그 밖의 호스트는 그대로
 export const accountOrigin = (origin: string) => (CHAT_HOST.test(new URL(origin).host) ? baseUrl() : origin);
+
+/** 호스트가 chat, form, link, send, lead 면 quiry.me 쪽 출처와 chat 여부를, 아니면 null(상대 주소 그대로) */
+export function errorHome(protocol: string, host: string) {
+  const m = /^(chat|form|link|send|lead)\.(.+)$/i.exec(host);
+  return m ? { origin: `${protocol}//${m[2]}`, chat: m[1].toLowerCase() === "chat" } : null;
+}
