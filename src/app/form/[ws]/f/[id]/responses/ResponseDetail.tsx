@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Locale } from "@/lib/i18n";
+import { t, type Locale } from "@/lib/i18n";
 import Avatar from "@/components/console/Avatar";
 import ContactLink from "@/components/console/ContactLink";
 import Icon from "@/components/console/Icon";
@@ -93,40 +93,40 @@ export default function ResponseDetail({ ws, items, offset, total, selected, pre
   const dl = (a: Item["answers"][number]) => (
     <div key={a.key}>
       <dt>{a.label || a.key}<span className="mono">{a.key}</span></dt>
-      <dd className={a.hidden ? "mono" : undefined}>{a.value || <span className="dim">-</span>}{a.okMail && <span className="okm" role="img" aria-label="확인 코드로 확인한 이메일"><Icon name="check" /></span>}</dd>
+      <dd className={a.hidden ? "mono" : undefined}>{a.value || <span className="dim">-</span>}{a.okMail && <span className="okm" role="img" aria-label={t(locale, "form.res.verifiedMail")}><Icon name="check" /></span>}</dd>
     </div>
   );
   const arrow = (up: boolean) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={up ? "m18 15-6-6-6 6" : "m6 9 6 6 6-6"} /></svg>;
 
   return (
-    <aside ref={panel} className="rd" role="dialog" aria-label={`응답, ${it.name}`} tabIndex={-1}>
+    <aside ref={panel} className="rd" role="dialog" aria-label={t(locale, "form.res.d.dlg", { name: it.name })} tabIndex={-1}>
       <header className="rd-h">
-        <h2>응답</h2><span className="qr-n qe-num rd-n">{total}개 중 {offset + idx + 1}번째</span>
+        <h2>{t(locale, "form.res.d.title")}</h2><span className="qr-n qe-num rd-n">{t(locale, "form.res.d.pos", { total, n: offset + idx + 1 })}</span>
         <div className="rd-end">
-          <button type="button" className="ib" aria-label="이전 응답" title="이전 응답 (K)" disabled={idx === 0 && !prevHref} onClick={() => step(-1)}>{arrow(true)}</button>
-          <button type="button" className="ib" aria-label="다음 응답" title="다음 응답 (J)" disabled={idx === items.length - 1 && !nextHref} onClick={() => step(1)}>{arrow(false)}</button>
-          <button type="button" className="ib" aria-label="닫기" title="닫기 (Esc)" onClick={close}><Icon name="x" /></button>
+          <button type="button" className="ib" aria-label={t(locale, "form.res.d.prev")} title={t(locale, "form.res.d.prevT")} disabled={idx === 0 && !prevHref} onClick={() => step(-1)}>{arrow(true)}</button>
+          <button type="button" className="ib" aria-label={t(locale, "form.res.d.next")} title={t(locale, "form.res.d.nextT")} disabled={idx === items.length - 1 && !nextHref} onClick={() => step(1)}>{arrow(false)}</button>
+          <button type="button" className="ib" aria-label={t(locale, "form.res.d.close")} title={t(locale, "form.res.d.closeT")} onClick={close}><Icon name="x" /></button>
         </div>
       </header>
       <div className="rd-b">
         <div className="who">
           {it.contact ? <Avatar who={it.contact.avatar} label={it.name} size="lg" /> : <span className="q-av lg" aria-hidden="true">{(it.name.trim()[0] ?? "?").toUpperCase()}</span>}
-          <div><b>{it.name}</b><span className="rd-sub">{it.company ? `${it.company} · ` : ""}{it.when} 제출</span></div>
+          <div><b>{it.name}</b><span className="rd-sub">{it.company ? `${it.company} · ` : ""}{t(locale, "form.res.d.when", { when: it.when })}</span></div>
           {it.reply && <span className="rd-end"><span className={`qe-chip dot ${it.replyCode === "end" ? "end" : it.replyCode === "done" ? "ok" : "memo"}`}>{it.reply}</span></span>}
         </div>
         <dl className="ans">{vis.map(dl)}</dl>
-        {hid.length > 0 && <><p className="sub-h">숨긴 질문</p><dl className="ans">{hid.map(dl)}</dl></>}
+        {hid.length > 0 && <><p className="sub-h">{t(locale, "form.res.d.hidden")}</p><dl className="ans">{hid.map(dl)}</dl></>}
         <dl className="meta">
-          <dt>제출</dt><dd className="qe-num">{it.full}</dd>
-          {it.imported !== null && <><dt>가져옴</dt><dd>{it.imported || "파일"}</dd></>}
-          <dt>quiry 고객</dt><dd>{it.contact ? <ContactLink ws={ws} id={it.contact.id} locale={locale} origin={origin} className="link-q">{it.name}</ContactLink> : <span className="dim">-</span>}</dd>
+          <dt>{t(locale, "form.res.d.submitted")}</dt><dd className="qe-num">{it.full}</dd>
+          {it.imported !== null && <><dt>{t(locale, "form.res.d.imported")}</dt><dd>{it.imported || t(locale, "form.res.d.file")}</dd></>}
+          <dt>{t(locale, "form.res.col.customer")}</dt><dd>{it.contact ? <ContactLink ws={ws} id={it.contact.id} locale={locale} origin={origin} className="link-q">{it.name}</ContactLink> : <span className="dim">-</span>}</dd>
         </dl>
       </div>
       <footer className="rd-f">
-        <span className="rd-sub"><kbd>J</kbd> <kbd>K</kbd> 다음, 이전</span>
+        <span className="rd-sub"><kbd>J</kbd> <kbd>K</kbd> {t(locale, "form.res.d.kbd")}</span>
         <div className="rd-end">
-          <button type="button" className="qe-btn outline" onClick={copy}>{copied ? "복사했어요" : "답변 복사"}</button>
-          {it.conv ? <a className="qe-btn q" href={`${inbox}${it.conv}`}>대화 보기<Icon name="arrowUpRight" /></a> : it.openable ? <OpenConv ws={ws} responseId={it.id} inbox={inbox} cls="qe-btn q" label="대화 보기" /> : null}
+          <button type="button" className="qe-btn outline" onClick={copy}>{t(locale, copied ? "form.res.d.copied" : "form.res.d.copy")}</button>
+          {it.conv ? <a className="qe-btn q" href={`${inbox}${it.conv}`}>{t(locale, "form.res.viewConv")}<Icon name="arrowUpRight" /></a> : it.openable ? <OpenConv locale={locale} ws={ws} responseId={it.id} inbox={inbox} cls="qe-btn q" label={t(locale, "form.res.viewConv")} /> : null}
         </div>
       </footer>
     </aside>

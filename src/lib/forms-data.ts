@@ -5,6 +5,7 @@ import type { ConsoleCtx } from "./console-auth";
 import { accountSiteIds } from "./site-scope";
 import { siteIconOf } from "./console-data";
 import { isFormOpen } from "./form-submit";
+import { t, type Locale } from "./i18n";
 
 // quiry 폼 목록 화면 데이터. 설문은 사이트(widgets)에 속하고, 기본 설문(위젯 연락처 받기)은 DB 에 없이 위젯 설정에서 만든다.
 // ponytail: 사이트의 설문을 모두 읽어 메모리에서 검색, 정렬, 쪽 나누기를 한다. 설문이 수천 개가 되면 DB 쪽으로 옮긴다.
@@ -29,11 +30,10 @@ export async function formSites(ctx: ConsoleCtx): Promise<FormSite[]> {
 function hostOf(u: string | null) { try { return u ? new URL(u).host : null; } catch { return u; } }
 
 // 기본 설문의 질문: 위젯 연락처 받기 설정(이름, 이메일, 휴대폰, 필수 여부)에서 만든다
-export function defaultQuestions(site: FormSite) {
+export function defaultQuestions(site: FormSite, L: Locale = "ko") {
   const ch = (site.notify_contact as { channels?: string[] } | null)?.channels;
   const f = contactFields(site.contact_required, ch);
-  const label = { name: "이름", email: "이메일", phone: "휴대폰" } as const;
-  return (Object.keys(label) as (keyof typeof label)[]).map((k) => ({ key: k, label: label[k], required: f[k].required }));
+  return (["name", "email", "phone"] as const).map((k) => ({ key: k, label: t(L, `form.res.q.${k}`), required: f[k].required }));
 }
 
 export async function loadSiteForms(ctx: ConsoleCtx, site: FormSite): Promise<FormItem[]> {
@@ -87,12 +87,13 @@ export function applyQuery(items: FormItem[], q: ListQuery) {
 }
 
 // 오늘 오후 2:20, 어제(withTime 이면 어제 오후 6:41), 11월 18일(작년이면 연도 포함). 시각은 한국 시간
-export function whenKo(iso: string, now = new Date(), withTime = false) {
+export function whenKo(iso: string, now = new Date(), withTime = false, L: Locale = "ko") {
   const kst = (d: Date) => new Date(d.getTime() + 9 * 3_600_000);
   const d = kst(new Date(iso)), n = kst(now);
   const day = (x: Date) => Math.floor(x.getTime() / 86_400_000);
-  const at = () => { const h = d.getUTCHours(); return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
-  if (day(d) === day(n)) return `오늘 ${at()}`;
-  if (day(d) === day(n) - 1) return withTime ? `어제 ${at()}` : "어제";
-  return `${d.getUTCFullYear() === n.getUTCFullYear() ? "" : `${d.getUTCFullYear()}년 `}${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
+  const at = () => { const h = d.getUTCHours(); return t(L, "form.res.when.time", { ampm: t(L, h < 12 ? "form.res.when.am" : "form.res.when.pm"), h: h % 12 || 12, min: String(d.getUTCMinutes()).padStart(2, "0") }); };
+  if (day(d) === day(n)) return t(L, "form.res.when.today", { time: at() });
+  if (day(d) === day(n) - 1) return withTime ? t(L, "form.res.when.yesterdayAt", { time: at() }) : t(L, "form.res.when.yesterday");
+  const m = L === "en" ? new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(d) : d.getUTCMonth() + 1;
+  return t(L, d.getUTCFullYear() === n.getUTCFullYear() ? "form.res.when.date" : "form.res.when.dateY", { y: d.getUTCFullYear(), m, d: d.getUTCDate() });
 }

@@ -2,6 +2,7 @@ import { csvCell } from "./import-csv";
 import { t, type Locale } from "./i18n";
 // 설문 응답 필터. 주소 파라미터 <-> 조건 <-> 응답 거르기. 서버(응답 표)와 클라이언트(값별 응답 수)와 CSV 가 같은 판정을 쓴다.
 // 주소: st=open,snoozed,closed  rp=need|done  cu=linked|unverified  from=YYYY-MM-DD  to=YYYY-MM-DD  k.<키>=값(반복, 빈 값은 비어 있음)  t.<키>=<op>:<글>
+import { t, type Locale } from "./i18n";
 export type FRow = { answers: Record<string, unknown>; submitted_at: string; state: string; reply: string; linked: boolean };
 export type TextOp = "inc" | "eq" | "ninc" | "empty" | "nempty";
 export type FFilter = { st: string[]; rp: "" | "need" | "done"; cu: "" | "linked" | "unverified"; from: string; to: string; k: Record<string, string[]>; t: Record<string, { op: TextOp; v: string }> };
@@ -11,6 +12,10 @@ export const REPLIES = [["need", "답장 필요"], ["done", "답장함"]] as con
 export const REPLY_LABELS = [...REPLIES, ["end", "종료"]] as const;
 // 종료한 대화는 마지막이 고객 메시지여도 답장 필요로 세지 않는다. 목록, 패널, CSV, 필터가 모두 이 판정을 쓴다
 export const replyOf = (c: { status: string; last_message_sender: string | null } | null | undefined) => (!c ? "" : c.status === "closed" ? "end" : c.last_message_sender === "contact" ? "need" : "done");
+// 화면용 라벨(en 지원). 위 상수의 한국어 값은 CSV 와 MCP 가 그대로 쓴다
+export const stateLabel = (L: Locale, c: string) => t(L, `form.res.state.${c}`);
+export const replyLabel = (L: Locale, c: string) => t(L, `form.res.reply.${c}`);
+export const opLabel = (L: Locale, c: string) => t(L, `form.res.op.${c}`);
 export const TEXT_OPS: [TextOp, string][] = [["inc", "포함"], ["eq", "같음"], ["ninc", "포함 안 함"], ["empty", "비어 있음"], ["nempty", "비어 있지 않음"]];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 

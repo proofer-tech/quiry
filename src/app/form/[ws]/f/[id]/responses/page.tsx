@@ -24,7 +24,8 @@ import { memberAvatars } from "@/lib/avatar";
 import type { Access } from "../FormShare";
 import { formInstall } from "@/lib/install-status";
 import type { AvatarStackItem } from "@/components/AvatarStack";
-import { REPLY_LABELS, replyOf, filterParams, kstDay, matches, parseFilter, show, type FRow } from "@/lib/forms-filter";
+import { t, type Locale } from "@/lib/i18n";
+import { replyOf, filterParams, kstDay, matches, parseFilter, show, type FRow } from "@/lib/forms-filter";
 import "@/styles/q-base.css";
 import "../../../../form-list.css";
 import "../../../../form.css";
@@ -40,7 +41,6 @@ export const dynamic = "force-dynamic";
 type Row = { id: string; answers: Record<string, unknown>; submitted_at: string; conversation_id: string | null; import_id: string | null; contact_id: string | null; contact_verified: boolean };
 
 // 설문 응답 표(시안 FormResponses, FormResponsesFilter). 거른 조건은 주소에 남고 CSV 가 같은 파서를 쓴다.
-const REPLY_TIP: Record<string, string> = { end: "종료한 대화. 마지막이 고객 메시지여도 답장 필요로 세지 않아요", done: "마지막 메시지가 운영자 답장" };
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { ws, id } = await params;
   const sp = await searchParams;
@@ -65,18 +65,18 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <div className="qe">
       <header className="qe-top">
         <div className="qe-crumb">
-          <Link href={`/${ctx.workspace.slug}`}><Icon name="left" />설문</Link><span aria-hidden="true" className="qe-sub">/</span>
+          <Link href={`/${ctx.workspace.slug}`}><Icon name="left" />{t(ctx.locale, "form.res.crumb")}</Link><span aria-hidden="true" className="qe-sub">/</span>
           <b className="qr-title">{f.title}</b>
-          <span className={`qe-chip ${open ? "ok" : ""}`}>{open ? "공개 중" : "비공개"}</span>
+          <span className={`qe-chip ${open ? "ok" : ""}`}>{t(ctx.locale, open ? "form.res.open" : "form.res.closed")}</span>
         </div>
         <TopActions ws={ctx.workspace.slug} wsName={ctx.workspace.name} locale={ctx.locale} formId={f.id} title={f.title} manage={manage} access={formAccess(f) as Access} members={{ items, count: ms.length }} install={await formInstall(ctx, f.widget_id)} />
       </header>
-      <nav className="qe-tabs" role="tablist" aria-label="설문 편집">
-        <Link className="qe-tab" role="tab" href={base} aria-selected="false">질문</Link>
-        <Link className="qe-tab" role="tab" href={`${base}/settings`} aria-selected="false">설정</Link>
-        <Link className="qe-tab" role="tab" href={here} aria-selected="true">응답<span className="qr-n qe-num">{total}</span></Link>
+      <nav className="qe-tabs" role="tablist" aria-label={t(ctx.locale, "form.res.tabs")}>
+        <Link className="qe-tab" role="tab" href={base} aria-selected="false">{t(ctx.locale, "form.res.tab.questions")}</Link>
+        <Link className="qe-tab" role="tab" href={`${base}/settings`} aria-selected="false">{t(ctx.locale, "form.res.tab.settings")}</Link>
+        <Link className="qe-tab" role="tab" href={here} aria-selected="true">{t(ctx.locale, "form.res.tab.responses")}<span className="qr-n qe-num">{total}</span></Link>
       </nav>
-      <Suspense fallback={<TableSkeleton />}>
+      <Suspense fallback={<TableSkeleton locale={ctx.locale} />}>
         <Table ctx={ctx} f={f} sp={sp} here={here} manage={manage} />
       </Suspense>
     </div>
@@ -84,10 +84,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
 }
 
 // 표 자리 스켈레톤: 도구 줄 한 줄과 행 몇 줄 회색 막대
-function TableSkeleton() {
+function TableSkeleton({ locale }: { locale: Locale }) {
   return (
     <main className="qr-content" aria-busy="true">
-      <span className="sr-only" role="status">응답을 불러오는 중이에요</span>
+      <span className="sr-only" role="status">{t(locale, "form.res.loading")}</span>
       <Late>
         <div style={{ display: "flex", gap: 8 }}><Sk w={240} h={32} r="8px" /><Sk w={88} h={32} r="8px" /></div>
         <div style={{ display: "flex", flexDirection: "column", gap: 14, paddingTop: 8 }}>
@@ -114,7 +114,7 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
   for (let i = 0; i < convIds.length; i += 200) for (const c of must(await db().from("conversations").select("id,status,last_message_sender").eq("workspace_id", ctx.workspace.id).in("id", convIds.slice(i, i + 200))) as { id: string; status: string; last_message_sender: string | null }[]) conv.set(c.id, c);
   const stateCode = (cid: string | null) => { const c = cid ? conv.get(cid) : null; return !c ? "" : c.status; };
   const replyCode = (cid: string | null) => replyOf(cid ? conv.get(cid) : null);
-  const stateOf = (cid: string | null) => { const code = replyCode(cid); return { code, label: REPLY_LABELS.find(([c]) => c === code)?.[1] ?? "" }; };
+  const stateOf = (cid: string | null) => { const code = replyCode(cid); return { code, label: code ? t(ctx.locale, `form.res.reply.${code}`) : "" }; };
   const frows: FRow[] = all.map((r) => ({ answers: r.answers ?? {}, submitted_at: r.submitted_at, state: stateCode(r.conversation_id), reply: replyCode(r.conversation_id), linked: !!r.contact_id && r.contact_verified }));
   const flt = parseFilter({ all: (k) => (Array.isArray(sp[k]) ? (sp[k] as string[]) : typeof sp[k] === "string" ? [sp[k] as string] : []), keys: () => Object.keys(sp) });
   const q = one("q").trim().toLowerCase();
@@ -144,17 +144,17 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
   const imps = must(await db().from("imports").select("id,file_name,status,counts,applied_at").eq("workspace_id", ctx.workspace.id).eq("form_id", f.id).in("status", ["applied", "undone"]).order("applied_at", { ascending: false }).limit(50)) as { id: string; file_name: string | null; status: string; counts: Record<string, number>; applied_at: string | null }[];
   const impName = new Map(imps.map((i) => [i.id, i.file_name ?? ""]));
   const last = imps.find((i) => i.status === "applied" && i.applied_at && Date.now() - Date.parse(i.applied_at) < IMPORT_UNDO_MS);
-  const untilKo = last ? new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(Date.parse(last.applied_at!) + IMPORT_UNDO_MS)) : "";
+  const untilAt = last ? new Intl.DateTimeFormat(ctx.locale === "en" ? "en-US" : "ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(Date.parse(last.applied_at!) + IMPORT_UNDO_MS)) : "";
   const inbox = `${Q}/console/${ctx.workspace.slug}/inbox?f=all&s=open,snoozed,closed&c=`;
   // 오른쪽 패널(시안 FormResponsesDetail): 지금 쪽 응답을 전부 보낸다. 쪽 끝 이전, 다음은 이웃 쪽 주소로 넘긴다
-  const fullKo = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+  const fullFmt = new Intl.DateTimeFormat(ctx.locale === "en" ? "en-US" : "ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
   const nameKey = questions.find((k) => k.kind === "name")?.key, coKey = questions.find((k) => k.key === "company" || /회사|소속/.test(k.label))?.key;
   const details: Item[] = shown.map((r) => {
     const cid = r.contact_id && r.contact_verified && names.has(r.contact_id) ? r.contact_id : null;
     const st = stateOf(r.conversation_id);
     return {
-      id: r.id, name: (cid && names.get(cid)) || (nameKey && show(r.answers?.[nameKey])) || "응답", company: coKey ? show(r.answers?.[coKey]) : "",
-      when: whenKo(r.submitted_at, new Date(), true), full: fullKo.format(new Date(r.submitted_at)), reply: st.label, replyCode: st.code,
+      id: r.id, name: (cid && names.get(cid)) || (nameKey && show(r.answers?.[nameKey])) || t(ctx.locale, "form.res.fallbackName"), company: coKey ? show(r.answers?.[coKey]) : "",
+      when: whenKo(r.submitted_at, new Date(), true, ctx.locale), full: fullFmt.format(new Date(r.submitted_at)), reply: st.label, replyCode: st.code,
       contact: cid ? { id: cid, avatar: avatars.get(cid)! } : null,
       answers: questions.map((k) => { const v = show(r.answers?.[k.key]); return { key: k.key, label: k.label, hidden: k.hidden, value: v, okMail: emailKeys.has(k.key) && r.contact_verified && !!v }; }),
       imported: r.import_id ? impName.get(r.import_id) ?? "" : null, conv: r.conversation_id, openable: !!r.import_id && !r.conversation_id && !!r.contact_id,
@@ -165,23 +165,23 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
   return (
     <>
       <main className="qr-content">
-        {last && <ImportedBand ws={ctx.workspace.slug} importId={last.id} until={untilKo} text={`${last.file_name ?? "파일"} 에서 응답 ${last.counts.responses ?? 0}개를 가져왔어요. 새 고객 ${last.counts.contacts_new ?? 0}명, 건너뛴 줄 ${last.counts.skipped ?? 0}개`} />}
+        {last && <ImportedBand locale={ctx.locale} ws={ctx.workspace.slug} importId={last.id} until={untilAt} text={t(ctx.locale, "form.res.importedBand", { file: last.file_name ?? t(ctx.locale, "form.res.file"), responses: last.counts.responses ?? 0, contacts: last.counts.contacts_new ?? 0, skipped: last.counts.skipped ?? 0 })} />}
         <form method="get" className="qr-tools">
-          <label className="qf-srch"><Icon name="search" /><span className="sr-only">응답 검색</span><input name="q" defaultValue={one("q")} placeholder="답변 전체에서 검색" /></label>
+          <label className="qf-srch"><Icon name="search" /><span className="sr-only">{t(ctx.locale, "form.res.search")}</span><input name="q" defaultValue={one("q")} placeholder={t(ctx.locale, "form.res.searchPh")} /></label>
           <input type="hidden" name="per" value={per} />
           {[...filterParams(flt)].map(([k, v], i) => <input key={i} type="hidden" name={k} value={v} />)}
-          <FilterBar questions={questions.map((k) => ({ key: k.key, label: k.label, kind: k.kind, hidden: k.hidden, options: k.options ?? [] }))} rows={frows} today={today} />
+          <FilterBar questions={questions.map((k) => ({ key: k.key, label: k.label, kind: k.kind, hidden: k.hidden, options: k.options ?? [] }))} rows={frows} today={today} locale={ctx.locale} />
           <span className="qr-end" />
-          {manage && <ImportFlow ws={ctx.workspace.slug} formId={f.id} title={f.title} questions={questions.map((k) => ({ key: k.key, label: k.label, kind: k.kind, hidden: k.hidden }))} />}
-          <a className="qe-btn outline qr-csv" href={`${here}/csv?${new URLSearchParams([...(one("q") ? [["q", one("q")]] : []), ...filterParams(flt)])}`} download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4" /><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>CSV 내려받기 <span className="qf-num">({rows.length})</span></a>
+          {manage && <ImportFlow locale={ctx.locale} ws={ctx.workspace.slug} formId={f.id} title={f.title} questions={questions.map((k) => ({ key: k.key, label: k.label, kind: k.kind, hidden: k.hidden }))} />}
+          <a className="qe-btn outline qr-csv" href={`${here}/csv?${new URLSearchParams([...(one("q") ? [["q", one("q")]] : []), ...filterParams(flt)])}`} download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4" /><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>{t(ctx.locale, "form.res.csv")} <span className="qf-num">({rows.length})</span></a>
         </form>
         <div className="qr-tw">
           <table className="qr-tb">
             <thead><tr>
-              <th>제출</th>
-              {questions.map((k) => <th key={k.key} className={k.hidden ? "hidc" : undefined}>{k.hidden && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-label="숨김 질문" role="img"><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.4 0 10 7 10 7a18 18 0 0 1-2.16 3.19M6.6 6.6A17.6 17.6 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M14.1 14.1a3 3 0 0 1-4.2-4.2" /><path d="m2 2 20 20" /></svg>}{k.label || k.key}<span className="mono">{k.key}</span></th>)}
-              <th title="회원 ID나 인증한 연락처로 확인된 응답은 quiry 고객에 이어져요. 이름에 올리면 요약 카드, 누르면 고객 상세">quiry 고객</th>
-              <th>대화</th>
+              <th>{t(ctx.locale, "form.res.col.submitted")}</th>
+              {questions.map((k) => <th key={k.key} className={k.hidden ? "hidc" : undefined}>{k.hidden && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-label={t(ctx.locale, "form.res.col.hidden")} role="img"><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.4 0 10 7 10 7a18 18 0 0 1-2.16 3.19M6.6 6.6A17.6 17.6 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M14.1 14.1a3 3 0 0 1-4.2-4.2" /><path d="m2 2 20 20" /></svg>}{k.label || k.key}<span className="mono">{k.key}</span></th>)}
+              <th title={t(ctx.locale, "form.res.col.customerTip")}>{t(ctx.locale, "form.res.col.customer")}</th>
+              <th>{t(ctx.locale, "form.res.col.conv")}</th>
             </tr></thead>
             <tbody>
               {shown.map((r) => {
@@ -189,7 +189,7 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
                 const st = stateOf(r.conversation_id);
                 return (
                   <tr key={r.id} data-r={r.id} tabIndex={0} className={r.id === one("r") ? "sel" : undefined} aria-selected={r.id === one("r") ? true : undefined}>
-                    <td className="qf-num dim">{whenKo(r.submitted_at, new Date(), true)}{r.import_id && <span className="imc" title={`${impName.get(r.import_id) ?? ""} 에서 가져옴`}>가져옴</span>}</td>
+                    <td className="qf-num dim">{whenKo(r.submitted_at, new Date(), true, ctx.locale)}{r.import_id && <span className="imc" title={t(ctx.locale, "form.res.importedFrom", { file: impName.get(r.import_id) ?? "" })}>{t(ctx.locale, "form.res.imported")}</span>}</td>
                     {questions.map((k) => {
                       const v = show(r.answers?.[k.key]);
                       const okMail = emailKeys.has(k.key) && r.contact_verified && !!v;
@@ -197,31 +197,31 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
                         <td key={k.key} className={v.length > 40 ? "msg" : undefined}>
                           {!v ? <span className="dim">-</span> : v.length > 40 ? <span>{v}</span> : v}
                           {okMail && (
-                            <span className="okm" role="img" tabIndex={0} aria-label="확인됨" aria-describedby={`okm-${r.id}`}>
-                              <span className="tip" role="tooltip" id={`okm-${r.id}`}>확인 코드로 확인한 이메일</span><Icon name="check" />
+                            <span className="okm" role="img" tabIndex={0} aria-label={t(ctx.locale, "form.res.verified")} aria-describedby={`okm-${r.id}`}>
+                              <span className="tip" role="tooltip" id={`okm-${r.id}`}>{t(ctx.locale, "form.res.verifiedMail")}</span><Icon name="check" />
                             </span>
                           )}
                         </td>
                       );
                     })}
                     <td>{name && r.contact_id ? <span className="cu"><ContactLink ws={ctx.workspace.slug} id={r.contact_id} locale={ctx.locale} origin={Q}>{name}</ContactLink></span> : <span className="dim">-</span>}</td>
-                    <td>{r.import_id && !r.conversation_id ? (r.contact_id ? <OpenConv ws={ctx.workspace.slug} responseId={r.id} inbox={inbox} /> : <span className="dim">-</span>) : r.conversation_id ? <a className={`cv ${st.label ? st.code : "end"}`} aria-label={st.label ? `${st.label}, 대화 보기` : "대화 보기"} title={REPLY_TIP[st.code]} href={`${Q}/console/${ctx.workspace.slug}/inbox?f=all&s=open,snoozed,closed&c=${r.conversation_id}`}><i />{st.label || "대화 보기"}<Icon name="arrowUpRight" /></a> : <span className="dim">-</span>}</td>
+                    <td>{r.import_id && !r.conversation_id ? (r.contact_id ? <OpenConv locale={ctx.locale} ws={ctx.workspace.slug} responseId={r.id} inbox={inbox} /> : <span className="dim">-</span>) : r.conversation_id ? <a className={`cv ${st.label ? st.code : "end"}`} aria-label={st.label ? t(ctx.locale, "form.res.viewConvLabel", { state: st.label }) : t(ctx.locale, "form.res.viewConv")} title={st.code === "end" || st.code === "done" ? t(ctx.locale, `form.res.tip.${st.code}`) : undefined} href={`${Q}/console/${ctx.workspace.slug}/inbox?f=all&s=open,snoozed,closed&c=${r.conversation_id}`}><i />{st.label || t(ctx.locale, "form.res.viewConv")}<Icon name="arrowUpRight" /></a> : <span className="dim">-</span>}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-          {!shown.length && <p className="qf-empty">{q || fOn ? "조건에 맞는 응답이 없어요." : "아직 받은 응답이 없어요."}</p>}
+          {!shown.length && <p className="qf-empty">{t(ctx.locale, q || fOn ? "form.res.emptyFiltered" : "form.res.empty")}</p>}
         </div>
-        <nav className="qf-foot" aria-label="응답 페이지">
-          <span className="qf-num">{rows.length ? `${rows.length}개 중 ${(page - 1) * per + 1}-${(page - 1) * per + shown.length}${rows.length !== all.length ? ` (전체 ${all.length}개)` : ""}` : "0개"}</span>
+        <nav className="qf-foot" aria-label={t(ctx.locale, "form.res.pageNav")}>
+          <span className="qf-num">{rows.length ? `${t(ctx.locale, "form.res.range", { total: rows.length, from: (page - 1) * per + 1, to: (page - 1) * per + shown.length })}${rows.length !== all.length ? t(ctx.locale, "form.res.rangeAll", { all: all.length }) : ""}` : t(ctx.locale, "form.res.none")}</span>
           <div className="qf-pg">
-            {page > 1 ? <Link className="qf-pb" aria-label="이전 페이지" href={link({ page: page - 1 })}><Icon name="left" /></Link> : <span className="qf-pb" aria-label="이전 페이지" aria-disabled="true"><Icon name="left" /></span>}
+            {page > 1 ? <Link className="qf-pb" aria-label={t(ctx.locale, "form.res.prev")} href={link({ page: page - 1 })}><Icon name="left" /></Link> : <span className="qf-pb" aria-label={t(ctx.locale, "form.res.prev")} aria-disabled="true"><Icon name="left" /></span>}
             {Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 1).map((n, i, a) => (
               <span key={n} style={{ display: "contents" }}>{i > 0 && n - a[i - 1] > 1 && <span className="qf-gap">…</span>}
                 <Link className="qf-pb qf-num" href={link({ page: n })} aria-current={n === page ? "page" : undefined}>{n}</Link></span>
             ))}
-            {page < pages ? <Link className="qf-pb" aria-label="다음 페이지" href={link({ page: page + 1 })}><Icon name="link" /></Link> : <span className="qf-pb" aria-label="다음 페이지" aria-disabled="true"><Icon name="link" /></span>}
+            {page < pages ? <Link className="qf-pb" aria-label={t(ctx.locale, "form.res.next")} href={link({ page: page + 1 })}><Icon name="link" /></Link> : <span className="qf-pb" aria-label={t(ctx.locale, "form.res.next")} aria-disabled="true"><Icon name="link" /></span>}
           </div>
           <PerPage per={per} options={PER_OPTIONS} locale={ctx.locale} />
         </nav>
