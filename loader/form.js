@@ -118,5 +118,5 @@
   scan(); new MutationObserver(scan).observe(d.documentElement, { childList: true, subtree: true });
   if (Q.module) return Q.module("form", "0.1.0", impl);
   (Q.m = Q.m || []).push(["form", "0.1.0", impl]);
-  setTimeout(function () { w.Quiry.__q || console.warn("[quiry] core.js 가 먼저 필요해요"); }, 3000);
+  setTimeout(function () { w.Quiry.__q || console.warn("[quiry] core.js 가 먼저 필요해요: " + sb + "/docs/install"); }, 3000);
 })(window, document);

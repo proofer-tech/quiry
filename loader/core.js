@@ -54,6 +54,8 @@
   api.k = st.t > n - 2592e6 && st.f + "," + st.l;
   beacon({ t: "visit", url: location.href.split("#")[0], ref: d.referrer, ts: n });
   // 모듈 자동 로드: data-modules="chat,form". 옛 w.js 는 chat 만
+  // 옛 w.js 설치는 한 번 새 설치 코드를 안내한다(미리보기 제외)
+  /\/w\.js(\?|$)/.test(s.src) && !pv && console.warn('[quiry] 새 코어로 옮겨 주세요. 이 코드로 바꾸면 돼요: <script src="https://quiry.me/core.js" data-workspace="' + ws + '" data-modules="chat" data-widget="' + wk + '" async></script> 안내: https://quiry.me/docs/install');
   var list = A("modules") || (/\/w\.js(\?|$)/.test(s.src) ? "chat" : "");
   list.split(",").forEach(function (m) {
     m = m.trim();
