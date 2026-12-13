@@ -220,8 +220,8 @@ const PAIRS: [string, string][] = [
   "Make a short link for quiry link to <span class=\"s\">proofer.tech/pricing</span>. Set the source to <span class=\"s\">card</span>, the medium to <span class=\"s\">qr</span>, and the campaign to <span class=\"s\">2026-kfair</span>. Give me the QR code for my business card as an SVG with a logo in the center."
  ],
  [
-  "&lt;!-- 이미 쓰는 quiry 설치 코드면 충분해요 --&gt;",
-  "&lt;!-- The quiry install code you already use is enough --&gt;"
+  "&lt;!-- quiry 코어만 있으면 돼요. 이미 쓰는 설치 코드도 그대로 --&gt;",
+  "&lt;!-- All you need is the quiry core. Your existing install code works as is --&gt;"
  ],
  [
   "// link.quiry.me/Ev2rH5 를 누르면",
