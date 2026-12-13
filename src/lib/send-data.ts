@@ -492,3 +492,11 @@ export async function contactSendPrefs(wsId: string, contactId: string): Promise
     { send_mail_off_at: string | null; send_mail_off_via: string | null; send_sms_off_at: string | null; send_sms_off_via: string | null } | null;
   return { mail: { off: !!c?.send_mail_off_at, at: c?.send_mail_off_at ?? null, via: c?.send_mail_off_via ?? null }, sms: { off: !!c?.send_sms_off_at, at: c?.send_sms_off_at ?? null, via: c?.send_sms_off_via ?? null } };
 }
+
+// ---- SES tenant 정지와 재개(SNS 웹훅이 부른다) ----
+export async function setTenantPause(k: { name?: string; id?: string; arn?: string }, paused: boolean, reason: string, at: Date): Promise<number> {
+  const col = k.id ? ["ses_tenant_id", k.id] : k.arn ? ["ses_tenant_arn", k.arn] : k.name ? ["ses_tenant_name", k.name] : null;
+  if (!col) return 0;
+  const patch = paused ? { send_paused: true, send_pause_reason: reason.slice(0, 200), send_pause_at: at.toISOString() } : { send_paused: false, send_pause_reason: null, send_pause_at: null };
+  return (must(await db().from("workspaces").update(patch).eq(col[0], col[1]).select("id")) as unknown[]).length;
+}
