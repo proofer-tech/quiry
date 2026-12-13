@@ -220,7 +220,8 @@ export function registerContactAdmin(server: Srv) {
     if (no) return no;
     const row = must(await db().from("saved_searches").insert({
       workspace_id: t.workspaceId, account_id: t.accountId, name: a.name.trim().slice(0, 60) || T("mcp.saveSearch.defaultName"), query: searchString(a),
-    }).select("id,name,query").single());
+    }).select("id,name,query").single()) as { id: string; name: string };
+    await auditMcp(t, "saved_search.created", "saved_search", row.id, { name: row.name });
     return json(row);
   });
 
@@ -233,6 +234,7 @@ export function registerContactAdmin(server: Srv) {
     const no = requireKey(t, "contact.read");
     if (no) return no;
     const rows = must(await db().from("saved_searches").delete().eq("id", a.id).eq("workspace_id", t.workspaceId).eq("account_id", t.accountId).select("id")) as { id: string }[];
+    if (rows.length) await auditMcp(t, "saved_search.deleted", "saved_search", a.id);
     return rows.length ? json({ ok: true, id: a.id }) : notFound();
   });
 }

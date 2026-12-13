@@ -8,6 +8,7 @@ import { requireAccount, requirePermission } from "@/lib/console-auth";
 import { deleteContactData, logDeletion } from "@/lib/privacy";
 import { listFieldDefs } from "@/lib/lead";
 import { logProcessing } from "@/lib/processing-log";
+import { audit } from "@/lib/settings";
 
 // 검색 저장: 현재 조건(필터 폼 값)을 내 계정에 이름과 함께 남긴다. 테이블은 supabase/migrations 의 saved_searches
 export async function saveSearch(ws: string, name: string, f: FormData) {
@@ -15,9 +16,11 @@ export async function saveSearch(ws: string, name: string, f: FormData) {
   await requirePermission(ctx, "contact.read");
   const p = new URLSearchParams();
   for (const [k, v] of f.entries()) if (typeof v === "string" && v && !k.startsWith("$")) p.append(k, v);
-  must(await db().from("saved_searches").insert({
-    workspace_id: ctx.workspace.id, account_id: ctx.account.id, name: name.trim().slice(0, 60) || t(ctx.locale, "console.contacts.savedSearchDefaultName"), query: p.toString().slice(0, 1000),
-  }).select("id"));
+  const nm = name.trim().slice(0, 60) || t(ctx.locale, "console.contacts.savedSearchDefaultName");
+  const row = must(await db().from("saved_searches").insert({
+    workspace_id: ctx.workspace.id, account_id: ctx.account.id, name: nm, query: p.toString().slice(0, 1000),
+  }).select("id").single()) as { id: string };
+  await audit(ctx, "saved_search.created", "saved_search", row.id, { name: nm });
   revalidatePath(`/lead/${ws}`);
   redirect(`/${ws}${p.toString() ? `?${p}` : ""}`);
 }
@@ -35,7 +38,8 @@ export async function setContactColumns(ws: string, f: FormData) {
 export async function deleteSearch(ws: string, id: string) {
   const ctx = await requireAccount(ws);
   await requirePermission(ctx, "contact.read");
-  must(await db().from("saved_searches").delete().eq("id", id).eq("workspace_id", ctx.workspace.id).eq("account_id", ctx.account.id).select("id"));
+  const rows = must(await db().from("saved_searches").delete().eq("id", id).eq("workspace_id", ctx.workspace.id).eq("account_id", ctx.account.id).select("id")) as unknown[];
+  if (rows.length) await audit(ctx, "saved_search.deleted", "saved_search", id);
   revalidatePath(`/lead/${ws}`);
 }
 
