@@ -25,3 +25,14 @@ export function featureAvailable(feature: string, on: ServicesOn): boolean {
   return (SERVICES as readonly { requires?: readonly (string | { service: string; feature: string })[] }[]).every((s) =>
     (s.requires ?? []).every((r) => typeof r === "string" || r.feature !== feature || on[r.service as ServiceId] === true));
 }
+
+type Req = { service: string; feature: string };
+const reqs = () => (SERVICES as readonly { id: string; requires?: readonly (string | Req)[] }[]).flatMap((s) => (s.requires ?? []).flatMap((r) => (typeof r === "string" ? [] : [{ owner: s.id, ...r }])));
+
+// 기능을 켤 때: 그 기능에 필요한데 꺼져 있는 서비스. 비어 있지 않으면 함께 켤지 묻는다(수락하면 이 서비스들을 켠 뒤 기능을 켜고, 거절하면 기능은 꺼진 채 둔다).
+export const enableNeeds = (feature: string, on: ServicesOn): ServiceId[] =>
+  [...new Set(reqs().filter((r) => r.feature === feature && !on[r.service as ServiceId]).map((r) => r.service as ServiceId))];
+
+// 서비스를 끌 때: 그 서비스가 필요한 기능 중 지금 쓰는 기능(inUse)과 그 기능을 가진 서비스가 켜져 있는 것. 비어 있으면 확인 없이 끈다.
+export const disableStops = (service: ServiceId, on: ServicesOn, inUse: readonly string[]): string[] =>
+  [...new Set(reqs().filter((r) => r.service === service && on[r.owner as ServiceId] && inUse.includes(r.feature)).map((r) => r.feature))];
