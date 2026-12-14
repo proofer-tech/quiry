@@ -32,8 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // 앱 색은 랜딩 패밀리 구역(FamilySection)과 같다. 고객 보라, 문의 파랑, 폼 청록, 링크 하늘, 센드 주황, 약관 연두
 const LOOK: Record<AppId, { bg: string; fg: string }> = {
-  lead: { bg: "#F3EEFF", fg: "#6D28D9" }, inbox: { bg: "#EEF2FF", fg: "#344FE0" }, form: { bg: "#E8F6F7", fg: "#0E7581" },
-  link: { bg: "#E6F4FC", fg: "#0A7BC4" }, send: { bg: "#FFF1E8", fg: "#C2410C" }, term: { bg: "#F1F7E6", fg: "#4D7C0F" },
+  lead: { bg: "#F3EEFF", fg: "#6D28D9" }, inbox: { bg: "var(--q-primary-soft)", fg: "var(--q-primary)" }, form: { bg: "var(--q-form-soft)", fg: "var(--q-form)" },
+  link: { bg: "var(--q-link-soft)", fg: "var(--q-link)" }, send: { bg: "var(--q-send-soft)", fg: "var(--q-send)" }, term: { bg: "var(--q-term-soft)", fg: "var(--q-term)" },
 };
 const ICON: Record<AppId, string> = { lead: "contacts", inbox: "inbox", form: "form", link: "chain", send: "send", term: "file-check" };
 

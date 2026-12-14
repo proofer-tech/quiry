@@ -7,7 +7,7 @@ export type PortalApp = { id: AppId; name: string; desc: string; icon: React.Rea
   status?: "base" | "on" | "off"; href: string; fav?: boolean; locked?: boolean };
 export type PortalText = { base: string; on: string; off: string; open: string; enable: string; more: string; lock: string; add: string; remove: string; addTip: string; removeTip: string; fail: string };
 
-const STAR = (on: boolean) => <svg viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true"><path d="m12 2.8 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L3 9.4l6.2-.9z" /></svg>;
+const STAR = (on: boolean) => <svg viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>;
 
 // 포털의 앱 카드 목록. ws 가 있으면 로그인한 모습(상태, 별, 열기), 없으면 방문자 모습(자세히 보기).
 // 별은 서버 액션이 저장하고 레이아웃을 다시 그리게 해서 레일 즐겨찾기가 바로 바뀐다.
