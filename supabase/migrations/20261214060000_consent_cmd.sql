@@ -43,7 +43,7 @@ revoke all on function public.consent_seed_on_workspace() from public, anon, aut
 -- p_action: item_create, text_create, text_update, text_publish, grant, withdraw, manual
 --   item_create {name}                         text_create {item_id, effective_on, body, deploy_note?}
 --   text_update {text_id, body}                text_publish {text_id}
---   grant|withdraw {contact_id, item_id, text_id?, source?, meta?}
+--   grant|withdraw {contact_id, item_id, text_id?, source?, meta?, occurred_at?}
 --   manual {contact_id, item_id, text_id?, path, evidence, meta?}  직접 입력(수기 기록). path(경로)와 evidence(증빙)가 모두 있어야 저장한다.
 create or replace function public.cmd_consent(p_ws uuid, p_actor uuid, p_action text, p_args jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
@@ -91,8 +91,8 @@ begin
     if v_text is not null and not exists (select 1 from consent_texts where workspace_id = p_ws and id = v_text and item_id = v_item) then
       raise exception '동의 문구가 항목과 맞지 않아요' using errcode = 'P0001';
     end if;
-    insert into consent_events (workspace_id, contact_id, item_id, text_id, kind, source, meta)
-    values (p_ws, v_contact, v_item, v_text, v_kind, v_src, v_meta) returning id into v_ev;
+    insert into consent_events (workspace_id, contact_id, item_id, text_id, kind, source, meta, occurred_at)
+    values (p_ws, v_contact, v_item, v_text, v_kind, v_src, v_meta, coalesce(nullif(a->>'occurred_at', '')::timestamptz, now())) returning id into v_ev;
     insert into consents (workspace_id, contact_id, item_id, status, text_id, event_id, updated_at)
     values (p_ws, v_contact, v_item, v_kind, v_text, v_ev, now())
     on conflict (workspace_id, contact_id, item_id) do update
