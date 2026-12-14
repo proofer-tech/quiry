@@ -6,7 +6,8 @@ import { loadPubTerm } from "@/lib/term-data";
 import { classify, blocks, toc, diffBlocks, kstToday, type Listed } from "@/lib/term-public";
 import { termShowsBrand } from "@/lib/term-settings";
 import { termBaseUrl } from "@/lib/base-url";
-import "../../../pub.css";
+import "../../../../pub.css";
+import { HeightBridge, CloseButton } from "./Bridge";
 
 export const dynamic = "force-dynamic";
 type P = { ws: string; item: string; ver?: string[] };
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<P> }): Prom
   return { title: d ? `${d.item.name} | ${d.ws.name}` : "약관", robots: { index: !!d, follow: !!d } };
 }
 
-export default async function Page({ params, searchParams }: { params: Promise<P>; searchParams: Promise<{ vs?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<P>; searchParams: Promise<{ vs?: string; embed?: string }> }) {
   const p = await params;
   const slug = decodeURIComponent(p.ws);
   const ver = p.ver?.length ? decodeURIComponent(p.ver[0]) : null;
@@ -36,7 +37,9 @@ export default async function Page({ params, searchParams }: { params: Promise<P
   const base = `/${p.ws}/${p.item}`;
   const url = (t: Listed) => `${base}/${t.version}`;
   const all = [...v.upcoming.slice().reverse(), ...(v.current ? [v.current] : []), ...v.past];
-  const vs = (await searchParams).vs;
+  const sp = await searchParams;
+  const vs = sp.vs;
+  const em = sp.embed === "inline" || sp.embed === "layer" ? sp.embed : sp.embed === "1" ? "modal" : null; // 임베드: inline 본문만, modal 과 layer 는 머리말에 닫기
   const prev = vs ? all.find((t) => t.version === vs && t.id !== cur.id) ?? null : null;
   const kind = (t: Listed) => (t.effective_on > today ? "up" : t.id === v.current?.id ? "cur" : "old");
   const bl = blocks(cur.body);
@@ -45,6 +48,21 @@ export default async function Page({ params, searchParams }: { params: Promise<P
   const L = pickLocale((await headers()).get("accept-language"));
   const brand = termShowsBrand(d.ws.settings, d.ws.plan);
   const nextUp = kind(cur) !== "up" ? v.upcoming[0] : null;
+  const brandEl = brand && <span className="brand"><img src="/brand/quiry-favicon.svg" alt="" width={16} height={16} />{t(L, "term.pub.brand")}</span>;
+  if (em) {
+    const ver = `${cur.version} · ${short(cur.effective_on)} 시행`;
+    const body = bl.map((b, i) => (b.kind === "h" ? <h2 key={i} id={b.id}>{b.text}</h2> : <p key={i}>{b.text}</p>));
+    if (em === "inline") return (
+      <div className="tp emb inline"><HeightBridge /><span className="ver">{ver}</span><div className="doc">{body}</div>{brandEl && <div className="by">{brandEl}</div>}</div>
+    );
+    return (
+      <div className={`tp emb ${em}`} role="dialog" aria-label={d.item.name}>
+        <div className="mh"><b>{d.item.name}</b><span className="ver">{ver}</span><CloseButton /></div>
+        <div className="scroll"><div className={em === "layer" ? "wrap" : "pad"}><div className="doc">{body}</div></div></div>
+        <div className="by"><a href={url(cur)} target="_blank" rel="noopener">이전 버전 보기 · 공개 주소에서 열기</a>{brandEl}</div>
+      </div>
+    );
+  }
   return (
     <div className="tp">
       <header className="bar"><span className="fav">{d.ws.name.slice(0, 1)}</span><b>{d.ws.name}</b></header>

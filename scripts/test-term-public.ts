@@ -36,3 +36,18 @@ assert.ok(t("ko", "term.pub.brand").includes("quiry") && t("en", "term.pub.brand
 const src = readFileSync("src/app/term/p/[ws]/[item]/[[...ver]]/page.tsx", "utf8");
 assert.ok(/brand && <span/.test(src) && /termShowsBrand\(d\.ws\.settings/.test(src)); // 페이지가 이 판정으로만 표시한다
 console.log("term-brand ok");
+// 결함 셋(7b2d94e1): pub.css 경로, 임베드 화면, 템플릿 키 주소
+import { existsSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+const pdir = "src/app/term/p/[ws]/[item]/[[...ver]]";
+const css = /import "(\.[^"]*pub\.css)"/.exec(src)?.[1] ?? "";
+assert.ok(existsSync(resolve(pdir, css)), "pub.css import 경로가 실제 파일이어야 한다");
+for (const k of ['"inline"', '"layer"', 'sp.embed === "1"', "HeightBridge", "CloseButton"]) assert.ok(src.includes(k), k);
+assert.ok(/em === "inline"[\s\S]*HeightBridge/.test(src) && !/inline[\s\S]{0,40}CloseButton/.test(src.split("return (\n      <div className={`tp emb")[0]), "inline 은 높이만, 닫기는 modal 과 layer");
+const bridge = readFileSync(`${pdir}/Bridge.tsx`, "utf8");
+assert.ok(/quiry: true/.test(bridge) && /"term-height"/.test(bridge) && /"term-close"/.test(bridge)); // loader/term.js 가 기다리는 메시지
+const loader = readFileSync("loader/term.js", "utf8");
+assert.ok(/m\.type == "term-height"/.test(loader) && /m\.type == "term-close"/.test(loader) && /"\?embed=" \+ e/.test(loader) && /"layer" : "1"/.test(loader) && /"inline"/.test(loader));
+const data = readFileSync("src/lib/term-data.ts", "utf8");
+assert.ok(/consentItemByKey\(ws\.id, itemId\)/.test(data) && !/\{36\}/.test(data), "템플릿 키(privacy)도 받는다");
+console.log("term-embed ok");
