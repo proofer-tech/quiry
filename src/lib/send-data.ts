@@ -552,18 +552,18 @@ export async function listRecipients(wsId: string, id: string, f: { q?: string; 
 }
 
 // ---- 수신 거부 페이지(로그인 없음) ----
-export type UnsubInfo = { workspace: string; email: string; off: boolean; sender: Sender } | null;
+export type UnsubInfo = { workspace: string; email: string; off: boolean; offAt: string | null; sender: Sender } | null;
 export async function recipientInfo(token: string): Promise<UnsubInfo> {
   if (!/^[A-Za-z0-9]{16,24}$/.test(token)) return null;
   const r = must(await db().from("send_recipients").select("workspace_id,email,unsub_at,contact_id").eq("id", token).maybeSingle()) as { workspace_id: string; email: string; unsub_at: string | null; contact_id: string | null } | null;
   if (!r) return null;
   const ws = await loadSendWs(r.workspace_id);
-  let off = !!r.unsub_at;
+  let off = !!r.unsub_at; let offAt = r.unsub_at;
   if (r.contact_id) {
     const c = must(await db().from("contacts").select("send_mail_off_at").eq("id", r.contact_id).maybeSingle()) as { send_mail_off_at: string | null } | null;
-    off = !!c?.send_mail_off_at;
+    off = !!c?.send_mail_off_at; offAt = c?.send_mail_off_at ?? null;
   }
-  return { workspace: ws.sender.from_name || ws.name, email: r.email, off, sender: ws.sender };
+  return { workspace: ws.sender.from_name || ws.name, email: r.email, off, offAt, sender: ws.sender };
 }
 export async function unsubscribe(token: string, off: boolean): Promise<boolean> {
   if (!/^[A-Za-z0-9]{16,24}$/.test(token)) return false;

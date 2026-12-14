@@ -335,7 +335,10 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-unsub { min-height: 100dvh; display: grid; place-items: center; background: var(--page); padding: 24px; }
 .sd-un-card { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 32px; background: var(--wh); border: var(--q-line-w) solid var(--line); border-radius: var(--r16); }
 .sd-un-brand { font-size: var(--fs15); }
-.sd-un-card h1 { font-size: var(--fs22); }
+.sd-un-card h1 { font-size: var(--fs22); white-space: pre-line; }
+.sd-un-submit { width: 100%; height: 48px; }
+.sd-un-note { font-size: var(--fs125); }
+.sd-un-link { background: none; border: 0; padding: 0; color: var(--p); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .sd-un-card p { color: var(--sub); font-size: var(--fs14); line-height: 1.65; }
 .sd-un-card small { color: var(--sub); font-size: var(--fs125); }
 .sd-un-done { color: var(--ok); }

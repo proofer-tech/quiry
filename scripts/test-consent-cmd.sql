@@ -13,7 +13,7 @@ begin
   insert into events (workspace_id, type, aggregate_id, payload) values (ws, t, aid, p);
 end $$;
 insert into workspaces default values;
-\i supabase/migrations/20261214050000_consent_tables.sql
+\i supabase/migrations/20261214055000_consent_tables.sql
 \i supabase/migrations/20261214060000_consent_cmd.sql
 \i supabase/migrations/20261214070000_consent_item_seed.sql
 
@@ -73,6 +73,27 @@ begin
   -- 워크스페이스 삭제 연쇄는 통과한다
   delete from workspaces where id = w;
   assert (select count(*) from consent_events where workspace_id = w) = 0, '연쇄 삭제';
+end $$;
+
+-- 수신 거부 링크(20261214120000): 그 사이트의 마케팅 동의만 철회하고, 다른 사이트의 광고 동의는 그대로다
+\i supabase/migrations/20261214120000_send_unsub_consent.sql
+do $$
+declare w1 uuid; w2 uuid; c1 uuid := gen_random_uuid(); c2 uuid := gen_random_uuid(); i1 uuid; i2 uuid; a uuid := gen_random_uuid(); n int;
+begin
+  insert into workspaces default values returning id into w1; insert into workspaces default values returning id into w2;
+  select id into i1 from consent_items where workspace_id = w1 and template_key = 'marketing_email';
+  select id into i2 from consent_items where workspace_id = w2 and template_key = 'marketing_email';
+  perform cmd_consent(w1, a, 'grant', jsonb_build_object('contact_id', c1, 'item_id', i1));
+  perform cmd_consent(w2, a, 'grant', jsonb_build_object('contact_id', c2, 'item_id', i2));
+  perform send_unsub_consent(w1, c1, true); perform send_unsub_consent(w1, c1, true);
+  assert (select status from consents where contact_id = c1 and item_id = i1) = 'withdrawn', '메일을 보낸 사이트는 철회';
+  assert (select status from consents where contact_id = c2 and item_id = i2) = 'granted', '다른 사이트의 광고 동의는 그대로';
+  assert (select count(*) from consent_events where contact_id = c1 and source = 'unsub_link') = 1, '두 번 눌러도 이력은 한 건';
+  perform send_unsub_consent(w1, c1, false);
+  assert (select status from consents where contact_id = c1 and item_id = i1) = 'granted', '다시 수신하기';
+  -- 동의 기록이 없던 고객은 거부해도 동의 기록을 만들지 않는다
+  perform send_unsub_consent(w1, gen_random_uuid(), true);
+  select count(*) into n from consent_events where source = 'unsub_link'; assert n = 1, '동의 없던 고객은 기록 없음';
 end $$;
 
 -- 왕복: 되돌리고 다시 적용한다
