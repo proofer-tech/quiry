@@ -90,3 +90,13 @@
 .td-ni { display: flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: var(--r8); color: var(--sub); }
 .td-ni:hover { background: var(--wh); color: var(--ink); }
 .td-ni[aria-current="page"] { background: var(--ps); color: var(--ph); }
+
+/* 배포 모달(TermItemPublish) */
+.td-pub { max-width: 520px; }
+.td-math { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; margin: 12px 0; border-radius: var(--r8); background: var(--soft); font-size: var(--fs135); }
+.td-math div { display: flex; gap: 12px; }
+.td-math dt { flex: 0 0 56px; color: var(--sub); }
+.td-req { color: var(--dg); font-weight: 400; }
+.td-ta { height: auto; padding: 10px 12px; resize: vertical; }
+.td-agree { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs135); }
+.td-draft { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

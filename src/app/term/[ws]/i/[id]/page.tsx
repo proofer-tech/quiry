@@ -3,10 +3,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
-import { listItems, getItem } from "@/lib/consent-items";
+import { listItems, getItem, getDraft } from "@/lib/consent-items";
 import { isPartner } from "@/lib/term-settings";
 import PartnerBadge from "@/components/PartnerBadge";
 import { termCtx } from "../../../title";
+import PublishButton from "../../../PublishButton";
 
 export const dynamic = "force-dynamic";
 
@@ -27,10 +28,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const ctx = await termCtx(ws);
   await requirePermission(ctx, "send.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
-  const [found, items] = await Promise.all([getItem(ctx.workspace.id, id), listItems(ctx.workspace.id)]);
+  const [found, items, draft] = await Promise.all([getItem(ctx.workspace.id, id), listItems(ctx.workspace.id), getDraft(ctx.workspace.id, id)]);
   if (!found) notFound();
   const { item, versions } = found;
   const partner = isPartner(ctx.workspace.plan);
+  const canWrite = !ctx.workspace.locked_at && ctx.can("send.write");
+  const pub = Object.fromEntries(["btn", "title", "item", "ver", "eff", "note", "req", "ph", "hint", "agree", "cancel", "err.invalid"].map((k) => [k, t(L, `term.pub.${k}`)]).concat([["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]])) as React.ComponentProps<typeof PublishButton>["T"];
   const want = (TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "text";
   const tab = want !== "text" && !partner ? "text" : want;
   const href = (k: string) => `/${slug}/i/${id}${k === "text" ? "" : `?tab=${k}`}`;
@@ -58,7 +61,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             {tabEl("result", t(L, "term.d.tabResult"), !partner)}
             {tabEl("re", t(L, "term.d.tabRe"), !partner)}
           </div>
-          <div className="td-slot">{t(L, tab === "text" ? "term.d.slotText" : "term.d.slotNotice")}</div>
+          {tab === "text" && draft
+            ? <div className="td-slot td-draft"><span>{t(L, "term.pub.draft", { ver: draft.version })}</span>
+              <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} effectiveOn={draft.effective_on} can={canWrite} T={pub} /></div>
+            : <div className="td-slot">{t(L, tab === "text" ? "term.d.slotText" : "term.d.slotNotice")}</div>}
         </section>
         <section className="td-sec">
           <h2>{t(L, "term.ver.title")}</h2>

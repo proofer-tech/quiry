@@ -33,3 +33,14 @@ export async function createItemAction(ws: string, name: string): Promise<TermRe
   revalidatePath(`/${ws}`);
   return { ok: true };
 }
+
+// 배포: 배포 메모(필수)와 책임 확인을 서버에서도 확인한다. 메모는 DB 트리거도 한 번 더 막는다.
+export async function publishTextAction(ws: string, textId: string, note: string, agreed: boolean): Promise<TermResult> {
+  const ctx = await guard(ws);
+  if (!ctx) return { ok: false, error: "forbidden" };
+  const n = typeof note === "string" ? note.trim().slice(0, 500) : "";
+  if (!n || agreed !== true || typeof textId !== "string" || !/^[0-9a-f-]{36}$/i.test(textId)) return { ok: false, error: "invalid" };
+  try { await cmdConsent(ctx.workspace.id, ctx.account.id, "text_publish", { text_id: textId, deploy_note: n }); } catch { return { ok: false, error: "fail" }; }
+  revalidatePath(`/${ws}`);
+  return { ok: true };
+}

@@ -37,7 +37,7 @@ export async function listItems(wsId: string): Promise<TermItem[]> {
 }
 
 // 쓰기: cmd_consent 한 곳
-export async function cmdConsent<T = Record<string, unknown>>(wsId: string, actor: string, action: "item_create" | "item_seed", args: Record<string, unknown>): Promise<T> {
+export async function cmdConsent<T = Record<string, unknown>>(wsId: string, actor: string, action: "item_create" | "item_seed" | "text_publish", args: Record<string, unknown>): Promise<T> {
   return rpc<T>("cmd_consent", { p_ws: wsId, p_actor: actor, p_action: action, p_args: args });
 }
 
@@ -55,3 +55,12 @@ export async function getItem(wsId: string, id: string): Promise<{ item: Omit<Te
   }));
   return { item: item[0], versions };
 }
+
+// 배포 전 초안(가장 새 것). 배포 메모는 내부 화면 전용이라 여기서만 읽는다(D25).
+export type TermDraft = { id: string; effective_on: string; version: string; body: string };
+export async function getDraft(wsId: string, itemId: string): Promise<TermDraft | null> {
+  const rows = must(await db().from("consent_texts").select("id,effective_on,seq,version,body").eq("workspace_id", wsId).eq("item_id", itemId).is("published_at", null).order("created_at", { ascending: false }).limit(1)) as (TermDraft & { seq: number })[];
+  const r = rows[0];
+  return r ? { id: r.id, effective_on: r.effective_on, body: r.body, version: versionName(r.effective_on, r.seq) } : null;
+}
+
