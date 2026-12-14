@@ -4,6 +4,7 @@ import { db, must } from "@/lib/db";
 import { settingsCtx } from "@/lib/settings";
 import { cleanFormDefaults, cleanSendSettings } from "@/lib/app-settings";
 import { emitSettingsUpdated, saveSender } from "@/lib/send-data";
+import { createSender, updateSender, deleteSender, listSenders, SenderError } from "@/lib/send-senders";
 
 type R = { ok: boolean };
 async function ctxOf(ws: string, perm: string, path: string) {
@@ -32,6 +33,34 @@ export async function saveSendSettings(ws: string, input: Record<string, unknown
   if (!ctx) return { ok: false };
   await saveSender(ctx.workspace.id, cleanSendSettings(input));
   await event(ctx.account.id, ctx.workspace.id, ["send_sender"]);
+  revalidatePath(`/console/${ws}/settings/app/send`, "layout");
+  return { ok: true };
+}
+
+// 보내는 사람(SendSenders): send_senders 에 이름, 주소, 사이트를 저장하고, 회사 정보, 답장 주소, 수신 거부 문구는 옛 send_sender 에 합쳐 쓴다(보내는 사람별 칸이 없다)
+// 첫 보내는 사람의 이름은 옛 from_name 에도 써서 아직 옛 값을 읽는 발송 경로가 같은 이름을 쓴다.
+export async function saveSenderCard(ws: string, input: Record<string, unknown>): Promise<{ ok: boolean; code?: string }> {
+  const ctx = await ctxOf(ws, "send.write", "settings/app/send/sender");
+  if (!ctx) return { ok: false };
+  const id = typeof input.id === "string" && input.id !== "legacy" ? input.id : null;
+  const body = { name: String(input.name ?? ""), local_part: String(input.local_part ?? ""), domain_id: String(input.domain_id ?? ""), sites: Array.isArray(input.sites) ? input.sites.map(String) : [] };
+  try {
+    const s = id ? await updateSender(ctx.workspace.id, id, body) : await createSender(ctx.workspace.id, body);
+    const first = (await listSenders(ctx.workspace.id))[0];
+    await saveSender(ctx.workspace.id, { company: String(input.company ?? ""), address: String(input.address ?? ""), contact: String(input.contact ?? ""), reply_to: String(input.reply_to ?? ""), unsub_text: String(input.unsub_text ?? ""), ...(first?.id === s.id ? { from_name: s.name } : {}) });
+  } catch (e) {
+    if (e instanceof SenderError) return { ok: false, code: e.code };
+    throw e;
+  }
+  await event(ctx.account.id, ctx.workspace.id, ["send_sender"]);
+  revalidatePath(`/console/${ws}/settings/app/send`, "layout");
+  return { ok: true };
+}
+
+export async function deleteSenderCard(ws: string, id: string): Promise<R> {
+  const ctx = await ctxOf(ws, "send.write", "settings/app/send/sender");
+  if (!ctx) return { ok: false };
+  await deleteSender(ctx.workspace.id, id);
   revalidatePath(`/console/${ws}/settings/app/send`, "layout");
   return { ok: true };
 }

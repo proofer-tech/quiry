@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SaveStatus } from "@/components/console/SaveStatus";
 import type { SaveState } from "@/hooks/useSaveState";
@@ -10,8 +11,8 @@ import { saveSendSettings } from "./actions";
 
 // 센드 앱 설정: 보내는 사람과 수신 거부(시안 SettingsSend). 메일 이름과 답장 주소, 수신 거부 문구는 발송에 쓰인다. 문자 번호는 저장만 한다(문자 사업자가 아직 없다)
 const LIGHT = "#F5C84C"; // 밝은 버튼 색의 예(시안 SettingsSend). DS 색이 아니라 사용자가 고를 수 있는 버튼 색의 예다
-type Value = Required<Omit<SendSettings, "sms_numbers">> & { sms_numbers: { number: string; default?: boolean }[] };
-export default function SendSettingsForm({ ws, locale, initial, fromAddr, manage }: { ws: string; locale: Locale; initial: Value; fromAddr: string; manage: boolean }) {
+type Value = Required<Omit<SendSettings, "sms_numbers" | "from_name" | "reply_to">> & { sms_numbers: { number: string; default?: boolean }[] };
+export default function SendSettingsForm({ ws, locale, initial, manage }: { ws: string; locale: Locale; initial: Value; manage: boolean }) {
   const T = (k: string) => t(locale, `settings.app.${k}`);
   const router = useRouter();
   const [v, setV] = useState(initial);
@@ -37,12 +38,10 @@ export default function SendSettingsForm({ ws, locale, initial, fromAddr, manage
   const off = !manage;
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (manage) void submit(); }}>
-      <header className="q-head"><div><h1>{t(locale, "settings.app.send.sender")}</h1><p className="q-muted">{T("ss.desc")}</p></div></header>
+      <header className="q-head"><div><h1>{t(locale, "settings.app.send.unsub")}</h1><p className="q-muted">{T("ss.desc")}</p></div></header>
       <section className="q-sec" style={{ borderTop: 0, paddingTop: 0 }}>
         <h2>{T("ss.mail")}</h2>
-        <label className="q-frow"><span className="lbl">{T("ss.fromName")}</span><input className="q-input" style={{ maxWidth: 400 }} value={v.from_name} maxLength={40} disabled={off} onChange={(e) => set({ from_name: e.target.value })} /></label>
-        <div className="q-frow"><span className="lbl">{T("ss.fromAddr")}</span><span><b className="q-num">{fromAddr}</b> <span className="q-muted">{T("ss.fromAddrNote")}</span></span></div>
-        <label className="q-frow"><span className="lbl">{T("ss.replyTo")}</span><input className="q-input" type="email" style={{ maxWidth: 400 }} value={v.reply_to} disabled={off} onChange={(e) => set({ reply_to: e.target.value })} /></label>
+        <p className="q-muted">{T("sdr.moved")} <Link href={`/console/${ws}/settings/app/send/sender`} className="q-link">{T("sdr.movedLink")}</Link></p>
         <div className="q-frow top"><span className="lbl">{T("ss.btnColor")}</span><span className="q-field">
           <span className="q-actions">
             <input type="color" className="q-colorpick" value={bc} disabled={off} aria-label={T("ss.btnColorPick")} onChange={(e) => { const c = e.target.value.toUpperCase(); setHex(c); set({ btn_color: c }); }} />

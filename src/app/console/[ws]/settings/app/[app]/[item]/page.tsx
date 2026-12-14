@@ -5,12 +5,14 @@ import { APP_ITEMS, isSettingsApp } from "@/lib/settings-apps";
 import PlaceHolder from "../../../PlaceHolder";
 import { readFormDefaults, type FormDefaults } from "@/lib/app-settings";
 import { db, must } from "@/lib/db";
-import { fromAddress } from "@/lib/send-data";
+import { listSenders } from "@/lib/send-senders";
+import { listDomains } from "@/lib/send-domains";
+import { visibleSites } from "@/lib/settings/sites";
 import type { Sender } from "@/lib/send-blocks";
 import FormDefaultsForm from "./FormDefaults";
 import SendSettingsForm from "./SendSettings";
 import SendDomains from "./SendDomains";
-import { listDomains } from "@/lib/send-domains";
+import SendSendersView from "./SendSenders";
 
 export const dynamic = "force-dynamic";
 
@@ -32,8 +34,16 @@ export default async function AppSetting({ params }: { params: Promise<{ ws: str
   if (app === "send") {
     const w = must(await db().from("workspaces").select("send_sender").eq("id", ctx.workspace.id).single()) as { send_sender: Sender | null };
     const s = w.send_sender ?? {};
-    const init = { from_name: s.from_name ?? "", btn_color: s.btn_color ?? "", reply_to: s.reply_to ?? "", unsub_text: s.unsub_text ?? "", sms_free: s.sms_free ?? "", sms_numbers: s.sms_numbers ?? [] };
-    return <SendSettingsForm ws={ws} locale={ctx.locale} initial={init} fromAddr={fromAddress()} manage={ctx.can("send.write")} />;
+    if (item === "sender") {
+      const ss = await listSenders(ctx.workspace.id);
+      const doms = await listDomains(ctx.workspace.id);
+      const sites = await visibleSites(ctx);
+      return <SendSendersView ws={ws} locale={ctx.locale} manage={ctx.can("send.write")} partner={ctx.workspace.plan === "partner"} sites={sites.map((x) => ({ id: x.id, name: x.name, icon: x.icon }))}
+        domains={doms.map((d) => ({ id: d.id, domain: d.domain, verified: d.status === "verified" }))} senders={ss.map((x) => ({ id: x.id, name: x.name, local_part: x.local_part, domain_id: x.domain_id, sites: x.sites, legacy: x.legacy }))}
+        extra={{ company: s.company ?? "", address: s.address ?? "", contact: s.contact ?? "", reply_to: s.reply_to ?? "", unsub_text: s.unsub_text ?? "" }} />;
+    }
+    const init = { btn_color: s.btn_color ?? "", unsub_text: s.unsub_text ?? "", sms_free: s.sms_free ?? "", sms_numbers: s.sms_numbers ?? [] };
+    return <SendSettingsForm ws={ws} locale={ctx.locale} initial={init} manage={ctx.can("send.write")} />;
   }
   return <PlaceHolder L={ctx.locale} title={t(ctx.locale, entry.label)} />;
 }
