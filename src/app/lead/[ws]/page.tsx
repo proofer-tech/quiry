@@ -19,6 +19,7 @@ import BulkTags from "@/components/console/crm/BulkTags";
 import TagPicker from "@/components/console/crm/TagPicker";
 import FieldRange from "@/components/console/crm/FieldRange";
 import ColumnPicker from "@/components/console/crm/ColumnPicker";
+import { SEND_ROUTES } from "@/lib/send-routes";
 import { CONSENT_CHANNELS, CONSENT_STATUSES, parseConsent, consentParams } from "@/lib/consent-filter";
 import { deleteSearch, saveSearch, setContactColumns } from "./actions";
 
@@ -132,8 +133,8 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   const Check = ({ name, value, label, n, checked, icon }: { name: string; value: string; label: string; n?: number; checked: boolean; icon?: React.ReactNode }) => (
     <label className={`q-nav-item q-opt${checked ? " on" : ""}`}><input type="checkbox" name={name} value={value} defaultChecked={checked} />{icon}<span>{label}</span>{n !== undefined && <span className="n">{n}</span>}</label>
   );
-  const Radio = ({ name, value, label, checked }: { name: string; value: string; label: string; checked: boolean }) => (
-    <label className={`q-nav-item q-opt${checked ? " on" : ""}`}><input type="radio" name={name} value={value} defaultChecked={checked} /><span>{label}</span></label>
+  const Radio = ({ name, value, label, checked, n }: { name: string; value: string; label: string; checked: boolean; n?: number }) => (
+    <label className={`q-nav-item q-opt${checked ? " on" : ""}`}><input type="radio" name={name} value={value} defaultChecked={checked} /><span>{label}</span>{n !== undefined && <span className="n">{n}</span>}</label>
   );
   const Sec = ({ title, count, value, open, children }: { title: string; count?: number; value?: string; open?: boolean; children: React.ReactNode }) => (
     <details className="q-side-sec" open={open || !!count}>
@@ -224,7 +225,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
           {servicesOn(ctx.workspace.settings).send && (
             <>
               <Sec title={t(L, "send.consent.title")} count={f.consent ? 1 : 0}>
-                {consentItems.map((i) => <Radio key={i.id} name="ci" value={i.id} label={i.name} checked={f.consent?.item === i.id} />)}
+                {consentItems.map((i) => <Radio key={i.id} name="ci" value={i.id} label={i.name} checked={f.consent?.item === i.id} n={i.granted} />)}
                 {f.consent && consentItem && (
                   <>
                     {CONSENT_CHANNELS.map((k) => <Check key={k} name="cch" value={k} label={t(L, `send.channel.${k}`)} checked={f.consent!.channels.includes(k)} />)}
@@ -233,6 +234,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                     <select name="cver" className="q-input sm" defaultValue={f.consent.version ?? ""} aria-label={t(L, "send.consent.version")}><option value="">{t(L, "send.consent.versionAll")}</option>{consentItem.versions.map((v) => <option key={v} value={v}>{v}</option>)}</select>
                   </>
                 )}
+                <a className="q-nav-item" href={SEND_ROUTES.termItem(ctx.workspace.slug)}><span>{t(L, "send.consent.manage")}</span></a>
               </Sec>
               <Sec title={t(L, "send.filter.title")} count={f.sendMail!.length}>
                 {(["off", "bounced"] as const).map((k) => <Check key={k} name="sm" value={k} label={t(L, `send.filter.${k}`)} checked={f.sendMail!.includes(k)} n={facet("sendMail", (r) => (mailState.get(r.id) ?? "on") === k)} />)}

@@ -466,9 +466,13 @@ export async function savedSearches(ctx: ConsoleCtx) {
 // ponytail: 항목 수만큼 문구를 한 번에 읽는다. 항목은 많아야 수십 개
 export async function consentFilterOptions(ctx: ConsoleCtx) {
   const wsId = ctx.workspace.id;
-  const [items, texts] = await Promise.all([
+  const [items, texts, granted] = await Promise.all([
     must(await db().from("consent_items").select("id,name,template_key").eq("workspace_id", wsId).order("created_at", { ascending: true }).order("id")) as { id: string; name: string; template_key: string | null }[],
     must(await db().from("consent_texts").select("item_id,version").eq("workspace_id", wsId).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false })) as { item_id: string; version: string }[],
+    // ponytail: 항목 옆 건수는 동의함 기록 수. 행을 읽어 센다(고객 수만 건이면 rpc 집계로)
+    must(await db().from("consents").select("item_id").eq("workspace_id", wsId).eq("status", "granted").limit(50000)) as { item_id: string }[],
   ]);
-  return items.map((i) => ({ ...i, channel: i.template_key ? CHANNEL_OF[i.template_key] ?? null : null, versions: texts.filter((x) => x.item_id === i.id).map((x) => x.version) }));
+  const nOf = new Map<string, number>();
+  for (const g of granted) nOf.set(g.item_id, (nOf.get(g.item_id) ?? 0) + 1);
+  return items.map((i) => ({ ...i, granted: nOf.get(i.id) ?? 0, channel: i.template_key ? CHANNEL_OF[i.template_key] ?? null : null, versions: texts.filter((x) => x.item_id === i.id).map((x) => x.version) }));
 }

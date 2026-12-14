@@ -1,3 +1,4 @@
+import { fillNotice } from "@/lib/consent-notice";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -48,7 +49,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const when = readNotice(ctx.workspace.settings);
     const write = ctx.can("send.write") && !ctx.workspace.locked_at;
     const fills = ["site", "name", "consent", "optout"];
-    const text = tpl.blocks.flatMap((b) => ("runs" in b ? [b.runs.map((r) => r.text).join("")] : [])).join("\n");
+    const filled = fillNotice(key, tpl, { site: ctx.workspace.name, requestLabel: t(L, "term.n.tbl.reqName"), requestedOn: new Date(), resultLabel: t(L, "term.n.tbl.resName"), labels: { sender: t(L, "term.n.tbl.sender"), request: t(L, "term.n.tbl.request"), requestedOn: t(L, "term.n.tbl.on"), result: t(L, "term.n.tbl.result") } });
+    const text = filled.blocks.flatMap((b) => ("runs" in b ? [b.runs.map((r) => r.text).join("")] : [])).join("\n");
     const opts = k === "re" ? [{ v: "30", label: t(L, "term.n.when.30") }, { v: "14", label: t(L, "term.n.when.14") }] : [{ v: "now", label: t(L, "term.n.when.now") }, { v: "d7", label: t(L, "term.n.when.d7") }];
     return (
       <div className="td-two">
@@ -63,7 +65,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <div className="td-f2">
           <div className="td-sech"><h2>{t(L, "term.n.preview")}</h2></div>
           <div className="td-card">
-            <div className="td-cb"><b>{tpl.subject}</b></div>
+            <div className="td-cb"><b>{filled.subject}</b></div>
             <div className="td-cb" style={{ lineHeight: 1.7 }}>{text.split("\n").map((p, i) => <p key={i}>{p}</p>)}<span className="sd-btn outline xs" style={{ alignSelf: "flex-start" }}>{t(L, "term.n.optout")}</span></div>
             <div className="td-cb td-tiny">{t(L, "term.n.legal")}</div>
           </div>

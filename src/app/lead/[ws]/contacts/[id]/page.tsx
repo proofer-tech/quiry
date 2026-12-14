@@ -163,7 +163,9 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
     const C = (k: string, v?: Record<string, string>) => t(L, `console.consent.${k}`, v);
     const byKey = (k: string) => cs.items.find((i) => i.template_key === k);
     const stOf = (k: string) => { const it = byKey(k); return it ? cs.status.get(it.id) : undefined; };
-    const chip = (on: boolean | undefined) => <span className={`q-chip dot ${on ? "success" : "danger"}`}>{C(on ? "on" : "off")}</span>;
+    const chip = (on: boolean | undefined, due?: boolean) => due && on ? <span className="q-chip dot memo">{C("reconfirm")}</span> : <span className={`q-chip dot ${on ? "success" : "danger"}`}>{C(on ? "on" : "off")}</span>;
+    // 재확인은 처음 동의한 날 기준 2년마다다. 안내 발송 기록과 반송 상태는 저장하지 않아 날짜만 본다
+    const nextOf = (iso?: string) => { if (!iso) return null; const d = new Date(iso); d.setFullYear(d.getFullYear() + 2); return d; };
     const dateOf = (iso?: string) => (iso ? fmtShort(iso, L) : C("none"));
     // ponytail: 동의는 워크스페이스마다 한 벌이라 사이트 줄은 같은 값을 사이트별로 펼쳐 보여 준다. 사이트별 동의를 저장하게 되면 meta.site_id 로 나눈다
     const sites = ov.sites.length ? ov.sites : [{ id: "", name: C("all"), favicon: null }];
@@ -177,9 +179,9 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         {ctx.can("contact.edit") && cs.items.length > 0 && <ConsentManual ws={ws} contactId={contact.id} items={cs.items} T={T} />}
       </span></div>
       <div className="q-table-wrap"><table className="q-table">
-        <thead><tr>{["site", "channel", "ad", "night", "first"].map((k) => <th key={k}>{C(`col.${k}`)}</th>)}</tr></thead>
-        <tbody>{sites.flatMap((s) => (["mail", "sms"] as const).map((ch) => { const ad = stOf(ch === "mail" ? "marketing_email" : "marketing_sms"); const it = byKey(ch === "mail" ? "marketing_email" : "marketing_sms");
-          return <tr key={`${s.id}${ch}`}><td><span className="q-site"><SiteIcon src={s.favicon} name={s.name} />{s.name}</span></td><td>{C(`ch.${ch}`)}</td><td>{chip(ad?.status === "granted")}</td><td>{chip(night)}</td><td>{dateOf(it ? cs.first.get(it.id) : undefined)}</td></tr>; }))}</tbody>
+        <thead><tr>{["site", "channel", "ad", "night", "first", "next"].map((k) => <th key={k}>{C(`col.${k}`)}</th>)}</tr></thead>
+        <tbody>{sites.flatMap((s) => (["mail", "sms"] as const).map((ch) => { const ad = stOf(ch === "mail" ? "marketing_email" : "marketing_sms"); const it = byKey(ch === "mail" ? "marketing_email" : "marketing_sms"); const nx = nextOf(it ? cs.first.get(it.id) : undefined); const due = !!nx && nx.getTime() < Date.now();
+          return <tr key={`${s.id}${ch}`}><td><span className="q-site"><SiteIcon src={s.favicon} name={s.name} />{s.name}</span></td><td>{C(`ch.${ch}`)}</td><td>{chip(ad?.status === "granted", due)}</td><td>{chip(night)}</td><td>{dateOf(it ? cs.first.get(it.id) : undefined)}</td><td>{nx && ad?.status === "granted" ? (due ? C("passed", { date: fmtShort(nx.toISOString(), L) }) : fmtShort(nx.toISOString(), L)) : C("none")}</td></tr>; }))}</tbody>
       </table></div>
       <p className="q-muted">{C("adNote")}</p>
       <div className="q-cd-h2">{C("others")}</div>

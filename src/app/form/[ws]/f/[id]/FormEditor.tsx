@@ -8,7 +8,7 @@ import type { AvatarStackItem } from "@/components/AvatarStack";
 
 export type Kind = "name" | "email" | "phone" | "short_text" | "long_text" | "single_choice" | "multi_choice" | "consent";
 export type ConsentCfg = { item_id: string; sites: string[]; channels: ("mail" | "sms")[]; night: boolean };
-export type ConsentItemOpt = { id: string; name: string; template_key: string | null; published: boolean };
+export type ConsentItemOpt = { id: string; name: string; template_key: string | null; published: boolean; version: string | null };
 export type ConsentEnv = { on: boolean; items: ConsentItemOpt[]; sites: { id: string; name: string }[]; manageHref: string };
 export type EditQuestion = { cid: string; key: string; kind: Kind; label: string; required: boolean; placeholder: string | null; help_text: string | null; hidden: boolean; options: string[]; max_length: number | null; display: "buttons" | "select"; max_choices: number | null; allow_other: boolean; consent: ConsentCfg | null };
 const KINDS: Kind[] = ["name", "email", "phone", "short_text", "long_text", "single_choice", "multi_choice"];
@@ -227,8 +227,8 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
                     <div className="qe-optedit" role="group" aria-label={T("form.kind.consent")}>
                       <label className="qe-limrow">{T("form.edit.consentItem")}
                         <select value={q.consent.item_id} onChange={(e) => pickItem(q, e.target.value)}>
-                          {(cenv?.items ?? []).map((it) => <option key={it.id} value={it.id} disabled={!it.published}>{it.name}{it.published ? "" : ` (${T("form.edit.consentNoText")})`}</option>)}
-                        </select><span className="qe-muted">{T("form.edit.consentOff")} <a href={cenv?.manageHref}>{T("form.edit.consentManage")}</a></span></label>
+                          {(cenv?.items ?? []).map((it) => <option key={it.id} value={it.id} disabled={!it.published}>{it.name}{it.published ? ` · ${it.version}` : ` (${T("form.edit.consentNoText")})`}</option>)}
+                        </select>{cItem(q)?.version && <span className="qe-muted">{T(cItem(q)!.template_key ? "form.edit.consentKindTpl" : "form.edit.consentKindCustom")} · {cItem(q)!.version} · <a href={`${cenv?.manageHref}/${q.consent.item_id}`} target="_blank" rel="noreferrer">{T("form.edit.consentFull")}</a></span>}<span className="qe-muted">{T("form.edit.consentOff")} <a href={cenv?.manageHref}>{T("form.edit.consentManage")}</a></span></label>
                       {isMkt(q) && <>
                         <div className="qe-limrow">{T("form.edit.consentSites")}
                           <span>{(cenv?.sites ?? []).map((st) => <label key={st.id} className="qe-muted"><input type="checkbox" checked={q.consent!.sites.includes(st.id)} onChange={(e) => setC(q, { sites: e.target.checked ? [...q.consent!.sites, st.id] : q.consent!.sites.filter((x) => x !== st.id) })} /> {st.name} </label>)}</span></div>
