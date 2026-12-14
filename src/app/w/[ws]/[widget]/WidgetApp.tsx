@@ -162,6 +162,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
   const [identities, setIdentities] = useState<Identity[]>([]);
   const [fields, setFields] = useState<ContactFields>(() => contactFields(undefined, ["email"])); // 연락처 카드 칸(필수 여부는 서버가 알림 채널까지 합쳐 내려 준다)
   const [contactName, setContactName] = useState<string | null>(null);
+  const [adText, setAdText] = useState<string | null>(null); // 광고 동의 문구(약관과 동의가 꺼져 있으면 null 이라 체크가 보이지 않는다)
   const [convs, setConvs] = useState<Conv[]>([]);
   const [notifyOff, setNotifyOff] = useState<NotifyOff[]>([]); // 답변 알림을 끈 문의(내 정보)
   const [offToast, setOffToast] = useState<string | null>(null); // 끄기 링크로 들어왔을 때 방금 끈 문의 id
@@ -255,10 +256,11 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     }
     tokenRef.current = data.session!.access_token;
     sb.realtime.setAuth(tokenRef.current);
-    const r = await api<{ contactId: string; name?: string | null; identities: Identity[]; conversations: Conv[]; notifyOff?: NotifyOff[]; site?: { contactFields?: ContactFields } }>("boot", { user: pendingUser.current ?? undefined, host: hostPage() });
+    const r = await api<{ contactId: string; name?: string | null; identities: Identity[]; conversations: Conv[]; notifyOff?: NotifyOff[]; site?: { contactFields?: ContactFields; adConsent?: string | null } }>("boot", { user: pendingUser.current ?? undefined, host: hostPage() });
     setContactId(r.contactId);
     setContactName(r.name ?? null);
     if (r.site?.contactFields) setFields(r.site.contactFields);
+    setAdText(r.site?.adConsent ?? null);
     setIdentities(r.identities);
     setConvs(r.conversations);
     setNotifyOff(r.notifyOff ?? []);
@@ -402,8 +404,8 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     </div>
   );
 
-  const addContact = async (v: Vals, via: string, replaceName?: boolean) => {
-    const r = await api<{ needs_verification: boolean; identities: Identity[] }>("contact-info", { ...v, via, replace_name: replaceName });
+  const addContact = async (v: Vals, via: string, replaceName?: boolean, ad?: boolean) => {
+    const r = await api<{ needs_verification: boolean; identities: Identity[] }>("contact-info", { ...v, via, replace_name: replaceName, ad: ad === true });
     setIdentities(r.identities);
     if (v.name.trim() && (replaceName || !contactName)) setContactName(v.name.trim());
     return r;
@@ -550,7 +552,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
             refreshList().catch(() => {});
             return { message_id: r.message_id };
           }}
-          addContact={addContact} fields={fields} contactName={contactName}
+          addContact={addContact} adText={adText} fields={fields} contactName={contactName}
           install={!app && !preview && pageSlug ? { ws, widget, slug: pageSlug } : null} nextOpen={nextOpenWhen(L, businessHours)} closed={open === false} declined={declined}
           onDecline={() => {
             const cur = viewRef.current, cid = cur.name === "conv" ? cur.id ?? sentConv.current : null;
@@ -678,7 +680,7 @@ function Bar({ title, sub, onBack, onClose, preview, back }: { title: string; su
 function Conversation(p: {
   theme: Theme; faq: Faq; intro?: { title: string; body: string } | null; id: string | null; loading?: boolean; msgs: Msg[]; formCard?: FormCard | null; viaMail?: { value: string | null; slug: string } | null; imported?: boolean; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
   onBack: () => void; onClose: () => void; app?: boolean; offline?: boolean; send: (body: string, faq: number[] | undefined, files: File[], key: string) => Promise<{ message_id?: string }>; typing: (on: boolean) => void; sign: (path: string) => Promise<string>;
-  addContact: (v: Vals, via: string) => Promise<{ needs_verification: boolean }>; fields: ContactFields; contactName: string | null;
+  addContact: (v: Vals, via: string, replaceName?: boolean, ad?: boolean) => Promise<{ needs_verification: boolean }>; adText?: string | null; fields: ContactFields; contactName: string | null;
   nextOpen: string | null; closed: boolean; declined: boolean; onDecline: () => void; install?: { ws: string; widget: string; slug: string } | null;
 }) {
   const { L, t } = useT();
@@ -805,7 +807,7 @@ function Conversation(p: {
     if (showCard && g.me && g.msgs.includes(anchor!)) {
       rows.push(<NotifyCard key="notify" app={p.app} closed={p.closed} nextOpen={p.nextOpen} done={doneEmail && !changing ? doneEmail : null}
         fields={p.fields} nameKnown={!!p.contactName}
-        install={p.install} add={async (v) => { const r = await p.addContact(v, "notify_card"); const e = normIdentity("email", v.email), ph = normIdentity("phone", v.phone); setDoneEmail(e ? { kind: "email", value: e.value } : ph ? { kind: "phone", value: ph.value } : { kind: "name", value: v.name.trim() }); setChanging(false); return r; }}
+        install={p.install} adText={p.adText} add={async (v, ad) => { const r = await p.addContact(v, "notify_card", undefined, ad); const e = normIdentity("email", v.email), ph = normIdentity("phone", v.phone); setDoneEmail(e ? { kind: "email", value: e.value } : ph ? { kind: "phone", value: ph.value } : { kind: "name", value: v.name.trim() }); setChanging(false); return r; }}
         onChange={() => setChanging(true)} onSkip={p.onDecline} />);
     }
   };
@@ -972,12 +974,14 @@ function FieldInputs({ fields, hidden, v, set, errs, firstRef, onEnter }: { fiel
 }
 
 // 대화 안 기다림 안내와 알림 연락처 카드(시안 CmpWidgetNotify). 위젯과 고객 앱(/c)이 함께 쓴다. done 이면 접힌 한 줄
-function NotifyCard({ add, onSkip, onChange, app, closed, nextOpen, done, install, fields, nameKnown }: { install?: { ws: string; widget: string; slug: string } | null; app?: boolean; closed: boolean; nextOpen: string | null; done: { kind: "email" | "phone" | "name"; value: string } | null; fields: ContactFields; nameKnown: boolean; add: (v: Vals) => Promise<{ needs_verification: boolean }>; onSkip: () => void; onChange: () => void }) {
+function NotifyCard({ add, onSkip, onChange, app, closed, nextOpen, done, install, fields, nameKnown, adText }: { adText?: string | null; install?: { ws: string; widget: string; slug: string } | null; app?: boolean; closed: boolean; nextOpen: string | null; done: { kind: "email" | "phone" | "name"; value: string } | null; fields: ContactFields; nameKnown: boolean; add: (v: Vals, ad: boolean) => Promise<{ needs_verification: boolean }>; onSkip: () => void; onChange: () => void }) {
   const { t } = useT();
   const [v, setV] = useState<Vals>(NO_VALS);
   const [errs, setErrs] = useState<FieldErrors>({});
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ad, setAd] = useState(false); // 광고 동의는 선택이고 기본 꺼짐
+  const [full, setFull] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const wasDone = useRef(false);
   const hidden: FieldKey[] = nameKnown ? ["name"] : [];
@@ -988,7 +992,7 @@ function NotifyCard({ add, onSkip, onChange, app, closed, nextOpen, done, instal
     setErrs(e); setErr(null);
     if (Object.keys(e).length) { setErr(e.none ? t("widget.notify.err.none") : null); return; }
     setBusy(true);
-    try { await add(v); setV(NO_VALS); } catch { setErr(t("widget.notify.saveFailed")); }
+    try { await add(v, ad && !!adText && !!v.email.trim()); setV(NO_VALS); setAd(false); } catch { setErr(t("widget.notify.saveFailed")); }
     finally { setBusy(false); }
   }
   if (done) return (
@@ -1014,8 +1018,15 @@ function NotifyCard({ add, onSkip, onChange, app, closed, nextOpen, done, instal
       </div>
       {app && <AppPush />}
       <FieldInputs fields={fields} hidden={hidden} v={v} set={(p) => setV({ ...v, ...p })} errs={errs} firstRef={inputRef} onEnter={save} />
+      {adText && !hidden.includes("email") && (
+        <div className="qw-ad">
+          <label className="qw-check"><input type="checkbox" checked={ad} onChange={(x) => setAd(x.target.checked)} /><span>{t("widget.ad.label")} <button type="button" className="qw-link" aria-expanded={full} onClick={() => setFull(!full)}>{t("widget.ad.full")}</button></span></label>
+          {full && <p className="qw-ad-body">{adText}</p>}
+        </div>
+      )}
       {err && <p className="qw-err" role="alert">{err}</p>}
       <button className={`qw-btn block${app ? " sub" : ""}`} aria-busy={busy || undefined} onClick={save}>{t("widget.notify.save")}</button>
+      {adText && <p className="qw-ad-note">{t("widget.ad.note")}</p>}
       <div className="foot"><LegalLine /><button className="qw-link sub" onClick={onSkip}>{t("widget.notify.skip")}</button></div>
     </section>
   );

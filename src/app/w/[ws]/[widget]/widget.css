@@ -373,3 +373,9 @@ html, body { height: 100%; margin: 0; background: transparent; }
 .me-toast span { flex: 1; }
 .me-toast button { border: 0; background: none; color: var(--q-primary-soft); font: inherit; cursor: pointer; }
 .me-hl { box-shadow: 0 0 0 2px var(--q-primary); border-radius: var(--q-radius-field); }
+
+.qw-ad { display: flex; flex-direction: column; gap: 6px; }
+.qw-check { display: flex; align-items: flex-start; gap: 8px; font-size: var(--q-fs-help); color: var(--q-ink); }
+.qw-check input { margin-top: 2px; }
+.qw-ad-body { margin: 0; padding: 8px 10px; border-radius: var(--q-radius-control); background: var(--q-surface-soft); color: var(--q-ink-sub); font-size: var(--q-fs-help); white-space: pre-wrap; max-height: 140px; overflow: auto; }
+.qw-ad-note { margin: 0; color: var(--q-ink-sub); font-size: var(--q-fs-help); }

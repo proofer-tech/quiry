@@ -21,6 +21,7 @@ import { submitForm, getDraft, saveDraft, getFormState } from "@/lib/form-submit
 import { checkFields, contactFields } from "@/lib/contact-fields";
 import * as lead from "@/lib/lead";
 import { consentItemByKey, dbDeps, runCollect } from "@/lib/collect";
+import { widgetAdText, grantWidgetAd } from "@/lib/widget-ad";
 import { attributeClicks } from "@/lib/link-attrib";
 import { offList, muteConversation, unmuteConversation, setChannel } from "@/lib/notify/off";
 import {
@@ -195,7 +196,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           identities,
           conversations,
           workspace: { name: v.workspace.name, settings: { businessHours: (siteOf(v) as Body).businessHours ?? null } },
-          site: { contactFields: contactFields(v.widget.contact_required, (siteOf(v) as { contactNotify?: { channels?: string[] } }).contactNotify?.channels), privacyUrl: v.widget.privacy_url ?? null, introTitle: v.widget.intro_title ?? null, introBody: v.widget.intro_body ?? null },
+          site: { contactFields: contactFields(v.widget.contact_required, (siteOf(v) as { contactNotify?: { channels?: string[] } }).contactNotify?.channels), privacyUrl: v.widget.privacy_url ?? null, introTitle: v.widget.intro_title ?? null, introBody: v.widget.intro_body ?? null, adConsent: await widgetAdText(v.workspace) },
           theme: widgetTheme(v),
         });
       }
@@ -298,6 +299,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         }
         if (name) await lead.setName(v.contactId, name, true);
         if (isLocale(b.locale)) await lead.setLocale(v.contactId, b.locale);
+        // 광고 동의는 체크했고 이메일을 남긴 경우에만 기록한다(체크하지 않으면 기록이 생기지 않는다)
+        if (val.email && normIdentity("email", val.email)) await grantWidgetAd(v.workspace, v.contactId, b.ad === true, req.headers.get("user-agent") ?? "");
         return Response.json({ ...(r ?? { needs_verification: false, already_verified: false }), identities: await myIdentities(v) });
       }
       case "verify-start": {

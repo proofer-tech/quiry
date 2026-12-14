@@ -568,6 +568,9 @@ export const ko: Record<string, string> = {
   "widget.notify.saveFailed": "저장하지 못했어요. 다시 시도해 주세요.",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:614 | Notify card dismiss link.
   "widget.notify.skip": "다음에 할게요",
+  "widget.ad.label": "[선택] 행사, 할인 소식을 메일로 받겠습니다. 언제든지 거부할 수 있습니다.",
+  "widget.ad.full": "문구 전체",
+  "widget.ad.note": "답변 알림은 동의와 상관없이 가요.",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:611 | Notify card submit button.
   "widget.notify.submit": "알림 받기",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:604 | In-chat notify card heading, shown after the customer's first message when no contact info exists.
@@ -4973,6 +4976,9 @@ export const en: Record<string, string> = {
   "widget.notify.newEmailTitle": "Enter your new email",
   "widget.notify.saveFailed": "We couldn't save it. Please try again.",
   "widget.notify.skip": "Maybe later",
+  "widget.ad.label": "[Optional] I agree to receive event and discount news by email. You can opt out at any time.",
+  "widget.ad.full": "Full text",
+  "widget.ad.note": "Reply notifications are sent regardless of this choice.",
   "widget.notify.submit": "Notify me",
   "widget.notify.title": "A team member will check and reply personally",
   "widget.notify.received": "We got your message",
