@@ -19,6 +19,10 @@
   --q-send: #C2410C;
   --q-send-hover: #9A3412;
   --q-send-soft: #FFF1E8;
+  /* 약관과 동의 서비스 색(시안 CmpAppSwitcher) */
+  --q-term: #4D7C0F;
+  --q-term-hover: #3F6A0B;
+  --q-term-soft: #F1F7E6;
 
   --q-fs-meta: 12px;      /* 시간, 탭 라벨, 섹션 머리 */
   --q-fs-help: 13.5px;    /* 보조 문장, 도움말, 패널 라벨 */

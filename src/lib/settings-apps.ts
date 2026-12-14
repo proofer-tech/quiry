@@ -46,7 +46,7 @@ export function settingsHome(app: SettingsApp, base: string): string {
 }
 
 // 레일 서비스 id(AppId)를 설정 앱 이름으로
-export const settingsAppOf = (id: "lead" | "inbox" | "form" | "link" | "send"): SettingsApp => (id === "inbox" ? "inquiry" : id);
+export const settingsAppOf = (id: "lead" | "inbox" | "form" | "link" | "send" | "term"): SettingsApp => (id === "inbox" ? "inquiry" : id);
 
 // 문의 설정의 사이트 범위: /settings/s/<사이트>/... 이면 그 사이트 값, 아니면 모든 사이트 값
 const SECTIONS = ["design", "conversation", "notifications"];
