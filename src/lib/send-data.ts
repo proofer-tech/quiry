@@ -446,35 +446,39 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   if (s.purpose === "ad" && !(await adAvailable(wsId))) miss.unshift("purpose");
   if (miss.length) throw new SendError("check", miss);
   if (at && at.getTime() < Date.now() - 60_000) throw new SendError("past");
-  const plan = await planSend(wsId, s, { at, night: opts.night ?? "drop" }, ctx);
+  const plan = await stage("plan", () => planSend(wsId, s, { at, night: opts.night ?? "drop" }, ctx));
   const r = plan;
   at = plan.at;
   if (!r.items.length) throw new SendError("no_recipients");
-  const firstAd = s.purpose === "ad" && (await isFirstAd(wsId));
+  const firstAd = s.purpose === "ad" && (await stage("first_ad", () => isFirstAd(wsId)));
   if (firstAd && !opts.adAck) throw new SendError("ad_ack");
-  const lim = await monthLimit(wsId, ws.plan);
-  if (lim !== null && (await monthUsed(wsId, at ?? new Date())) + r.items.length > lim) throw new SendError("limit");
+  const lim = await stage("limit", () => monthLimit(wsId, ws.plan));
+  if (lim !== null && (await stage("limit", () => monthUsed(wsId, at ?? new Date()))) + r.items.length > lim) throw new SendError("limit");
   const fresh = r.items.filter((i) => !i.contact_id);
   if (fresh.length) {
-    const ens = await rpc<{ email: string; contact_id: string }[]>("cmd_send_contacts_ensure", { p_ws: wsId, p_actor: actorJson(actor), p_items: fresh.map((i) => ({ email: i.email, name: i.name })) });
+    const ens = await stage("contacts", () => rpc<{ email: string; contact_id: string }[]>("cmd_send_contacts_ensure", { p_ws: wsId, p_actor: actorJson(actor), p_items: fresh.map((i) => ({ email: i.email, name: i.name })) }));
     const m = new Map(ens.map((e) => [e.email.toLowerCase(), e.contact_id]));
     for (const i of fresh) i.contact_id = m.get(i.email.toLowerCase()) ?? null;
   }
   const links: Record<string, { hash: string; link_id: string }> = {};
   if (ws.link_enabled) {
     for (const url of linkUrls(s.blocks)) {
-      const l = await createLink(wsId, actor.type === "system" ? { type: "system" } : actor, { name: `${t("ko", "send.link.namePrefix")} ${s.subject}`.slice(0, 200), target_url: url, params: [["utm_source", "quiry-send"], ["utm_medium", "email"], ["utm_campaign", s.id.slice(0, 8)]] });
+      const l = await stage("link", () => createLink(wsId, actor.type === "system" ? { type: "system" } : actor, { name: `${t("ko", "send.link.namePrefix")} ${s.subject}`.slice(0, 200), target_url: url, params: [["utm_source", "quiry-send"], ["utm_medium", "email"], ["utm_campaign", s.id.slice(0, 8)]] }));
       links[url] = { hash: l.hash, link_id: l.id };
     }
   }
   const excluded = { off: r.off, bounced: r.bounced, ...r.ex };
   const items = r.items.map((i) => ({ id: randomId(20), contact_id: i.contact_id, email: i.email, name: i.name }));
-  const res = await rpc<{ recipient_count: number; scheduled_at: string }>("cmd_send_schedule", {
+  const res = await stage("schedule", () => rpc<{ recipient_count: number; scheduled_at: string }>("cmd_send_schedule", {
     p_ws: wsId, p_actor: actorJson(actor), p_id: id, p_at: at ? at.toISOString() : null, p_items: items, p_excluded: excluded, p_links: links,
-  });
+  }));
   if (firstAd) await rpc("cmd_send_ad_ack", { p_ws: wsId, p_actor: actorJson(actor), p_id: id }).catch((e) => console.error("send ad_ack", (e as Error).message));
-  await enqueue(id, at ? (at.getTime() - Date.now()) / 1000 : 0);
+  await stage("enqueue", () => enqueue(id, at ? (at.getTime() - Date.now()) / 1000 : 0)); // 이 시점에 이미 scheduled 이므로 로그의 단계로 구분한다
   return { ...res, excluded };
+}
+// 예상 못한 예외는 어느 단계에서 났는지 메시지 앞에 붙여 로그에서 구분한다(SendError 는 코드가 이미 단계를 말한다)
+async function stage<T>(name: string, f: () => Promise<T>): Promise<T> {
+  try { return await f(); } catch (e) { if (e instanceof SendError) throw e; throw new Error(`confirm.${name}: ${(e as Error).message}`, { cause: e }); }
 }
 export async function cancelSend(wsId: string, actor: SendActor, id: string) {
   const r = await db().rpc("cmd_send_cancel", { p_ws: wsId, p_actor: actorJson(actor), p_id: id, p_reason: "operator" });
