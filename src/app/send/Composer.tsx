@@ -100,6 +100,8 @@ export default function Composer(p: Props) {
     unsubUrl: "#", replyNote: T.replyNote, unsubLabel: T.unsubLabel, sentByLabel: p.hideBrand ? null : T.sentBy,
     ad: purpose === "ad" ? { prefix: T.adPrefix, consent: T.adConsent, pre: T.adPre, tail: T.adTail } : undefined,
   }).html, [subject, preheader, purpose, clean, cur, sender, fromName, p.brandName, p.hideBrand, T]);
+  const [shown, setShown] = useState(html);
+  useEffect(() => { const t = setTimeout(() => setShown(html), 300); return () => clearTimeout(t); }, [html]);
   const lint = useMemo(() => mailChecks(html, clean, subject), [html, clean, subject]);
 
   const upload = useCallback(async (file: File) => {
@@ -177,10 +179,10 @@ export default function Composer(p: Props) {
           {view !== "html" ? (
             <div ref={wrap} className="sd-mwrap" style={{ height: Math.ceil(PREVIEW_H * scale) }}>
               <div className="sd-frame" style={{ width: W, height: PREVIEW_H, transform: `scale(${scale})`, transformOrigin: "top center" }}>
-                <iframe title={T.previewTitle} sandbox="" srcDoc={html} />
+                <iframe title={T.previewTitle} sandbox="" srcDoc={shown} />
               </div>
             </div>
-          ) : <pre className="sd-code">{html}</pre>}
+          ) : <pre className="sd-code">{shown}</pre>}
           <Banners warn={g.warn} drop={g.drop} T={T} />
           {g.drop.length > 1 && <small className="sd-muted">{f(T.vDgAll, { n: g.excluded })}</small>}
           {rv.total > rv.people.length && (g.warn.length > 0 || g.drop.length > 0) && <small className="sd-muted">{f(T.vSample, { n: rv.people.length })}</small>}
