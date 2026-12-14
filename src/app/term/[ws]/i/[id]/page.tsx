@@ -77,7 +77,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <p>{paras[0]}</p>
               {rows.length > 0 && <div className="td-math">{rows.map(([k2, v]) => <div key={k2} className="td-mr"><span>{k2}</span><span>{v}</span></div>)}</div>}
               {paras.slice(1).map((p, i) => <p key={i}>{p}</p>)}
-              {k === "re" && <div className="td-mbtn"><span className="sd-btn outline">{t(L, "term.n.keep")}</span><span className="sd-btn">{t(L, "term.n.stop")}</span></div>}
+              {k === "re" && <div className="td-nbtn"><span className="sd-btn outline">{t(L, "term.n.keep")}</span><span className="sd-btn">{t(L, "term.n.stop")}</span></div>}
             </div>
             <div className="td-nf">{company}<br />{t(L, "term.n.legal")}{k === "re" ? ` ${t(L, "term.n.noAd")}` : <> <u>{t(L, "term.n.withdraw")}</u></>}</div>
           </div>
