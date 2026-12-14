@@ -46,8 +46,8 @@ export default function SendSenders({ ws, locale, senders, sites, domains, partn
   const off = !manage;
   return (
     <div>
-      <header className="q-head"><div><h1>{T("title")}</h1><p className="q-muted" style={{ marginTop: 6 }}>{T("lead")}</p></div>
-        <button type="button" className="q-btn" disabled={!partner || !manage} title={partner ? undefined : T("partnerOnly")} onClick={() => pick(NEW, true)}>{T("bundle")} <span className="q-chip memo">Partner</span></button></header>
+      <header className="q-head"><div style={{ maxWidth: "none" }}><h1>{T("title")}</h1><p className="q-muted">{T("lead")}</p></div>
+        <button type="button" className="q-btn outline" disabled={!partner || !manage} title={partner ? undefined : T("partnerOnly")} onClick={() => pick(NEW, true)}>{T("bundle")} <span className="q-partner">Partner</span></button></header>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,360px) minmax(0,1fr)", gap: 24, alignItems: "start" }}>
         <div className="q-card" role="list">
           {senders.map((s, i) => {
@@ -84,10 +84,10 @@ export default function SendSenders({ ws, locale, senders, sites, domains, partn
               <label key={k} className="q-frow"><span className="lbl">{T(k)}</span><input className={`q-input${k === "contact" ? " q-num" : ""}`} value={x[k]} disabled={off} onChange={(e) => { setX({ ...x, [k]: e.target.value }); setState("idle"); }} /></label>))}
             <label className="q-frow top"><span className="lbl">{T("unsub")}</span><textarea className="q-textarea" rows={2} maxLength={200} value={x.unsub_text} disabled={off} onChange={(e) => { setX({ ...x, unsub_text: e.target.value }); setState("idle"); }} /></label>
             <hr style={{ border: 0, borderTop: "var(--q-line-w) solid var(--q-line)", width: "100%", margin: "4px 0" }} />
-            <div className="q-frow"><span className="lbl">{T("sms")}</span><span className="q-actions"><select className="q-input" style={{ width: "auto" }} disabled aria-label={T("sms")}><option>{T("smsSoon")}</option></select><span className="q-chip memo">Partner</span></span></div>
+            <div className="q-frow"><span className="lbl">{T("sms")}</span><span className="q-actions"><select className="q-input" style={{ width: "auto" }} disabled aria-label={T("sms")}><option>{T("smsSoon")}</option></select><span className="q-partner">Partner</span></span></div>
             {err && <p className="q-muted" role="alert">{err}</p>}
             {manage ? <div className="q-actions"><button className="q-btn" disabled={state === "saving"}>{t(locale, "common.save")}</button><span className="q-muted">{T("saveNote")}</span><SaveStatus state={state} failKey="settings.app.ss.saveFailed" locale={locale} />
-              {cur && !cur.legacy && <button type="button" className="q-btn" style={{ marginLeft: "auto" }} onClick={() => void remove()}>{T("remove")}</button>}</div>
+              {cur && !cur.legacy && <button type="button" className="q-btn danger" style={{ marginLeft: "auto" }} onClick={() => void remove()}>{T("remove")}</button>}</div>
               : <p className="q-muted">{t(locale, "settings.app.ss.readOnly")}</p>}
           </div>
         </form>

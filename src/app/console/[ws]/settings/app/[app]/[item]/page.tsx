@@ -40,10 +40,11 @@ export default async function AppSetting({ params }: { params: Promise<{ ws: str
     return <SendDomains ws={ws} locale={ctx.locale} initial={await listDomains(ctx.workspace.id)} free={w.plan === "free"} usedId={w.send_domain_id} usedBy={w.send_sender?.from_name ?? ""} manage={ctx.can("send.write")} />;
   }
   if (app === "send" && item === "start") {
-    const [doms, senders] = await Promise.all([listDomains(ctx.workspace.id), listSenders(ctx.workspace.id)]);
+    const [doms, senders, w] = await Promise.all([listDomains(ctx.workspace.id), listSenders(ctx.workspace.id), db().from("workspaces").select("plan,settings").eq("id", ctx.workspace.id).single().then((r) => must(r) as { plan: string; settings: Record<string, unknown> | null })]);
+    const tm = readTerm(w.settings, w.plan);
     const v = doms.find((d) => d.status === "verified");
     // 보내는 사람 표에 행이 없으면 listSenders 가 workspaces 의 옛 값으로 폴백한다. 이름이 비어 있으면 주소 앞부분을 쓴다.
-    return <SendStart L={ctx.locale} s={{ slug: ws, domain: v ? { name: v.domain, at: v.verified_at } : null, senders: senders.map((x) => x.name || x.local_part), partner: ctx.workspace.plan === "partner" }} />;
+    return <SendStart L={ctx.locale} s={{ slug: ws, domain: v ? { name: v.domain, at: v.verified_at } : null, senders: senders.map((x) => x.name || x.local_part), partner: ctx.workspace.plan === "partner", auto: { notice: tm.autoNotice.on, reconfirm: tm.reconfirm.on } }} />;
   }
   if (app === "send") {
     const w = must(await db().from("workspaces").select("send_sender").eq("id", ctx.workspace.id).single()) as { send_sender: Sender | null };
