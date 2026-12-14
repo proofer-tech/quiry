@@ -7,6 +7,7 @@ import { t } from "@/lib/i18n";
 import { listItems, getItem, getDraft } from "@/lib/consent-items";
 import { isPartner, readNotice } from "@/lib/term-settings";
 import { listTemplates } from "@/lib/send-templates";
+import { loadSendWs } from "@/lib/send-data";
 import { sendBaseUrl, baseUrl } from "@/lib/base-url";
 import { SEND_ROUTES } from "@/lib/send-routes";
 import NoticeWhen from "../../../NoticeWhen";
@@ -50,7 +51,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const write = ctx.can("send.write") && !ctx.workspace.locked_at;
     const fills = ["site", "name", "consent", "optout"];
     const filled = fillNotice(key, tpl, { site: ctx.workspace.name, requestLabel: t(L, "term.n.tbl.reqName"), requestedOn: new Date(), resultLabel: t(L, "term.n.tbl.resName"), labels: { sender: t(L, "term.n.tbl.sender"), request: t(L, "term.n.tbl.request"), requestedOn: t(L, "term.n.tbl.on"), result: t(L, "term.n.tbl.result") } });
-    const text = filled.blocks.flatMap((b) => ("runs" in b ? [b.runs.map((r) => r.text).join("")] : [])).join("\n");
+    const sw = await loadSendWs(ctx.workspace.id);
+    const para = (b: (typeof filled.blocks)[number]) => ("runs" in b ? b.runs.map((r) => r.text).join("") : "");
+    const nRows = k === "re" ? 0 : 4; // fillNotice 가 첫 문단 뒤에 보내는 쪽 표 네 줄을 넣는다
+    const rows = filled.blocks.slice(1, 1 + nRows).map((b) => ("runs" in b ? [b.runs[0].text.trim(), b.runs[1]?.text ?? ""] : ["", ""]));
+    const paras = filled.blocks.filter((_, i) => i === 0 || i > nRows).map(para);
+    const fromAddr = sw.send_domain && sw.send_from_local ? ` <${sw.send_from_local}@${sw.send_domain}>` : "";
+    const company = [sw.sender.company ?? ctx.workspace.name, sw.sender.address, sw.sender.contact].filter(Boolean).join(" · ");
     const opts = k === "re" ? [{ v: "30", label: t(L, "term.n.when.30") }, { v: "14", label: t(L, "term.n.when.14") }] : [{ v: "now", label: t(L, "term.n.when.now") }, { v: "d7", label: t(L, "term.n.when.d7") }];
     return (
       <div className="td-two">
@@ -65,9 +72,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <div className="td-f2">
           <div className="td-sech"><h2>{t(L, "term.n.preview")}</h2></div>
           <div className="td-card td-mail">
-            <div className="td-cb"><b>{filled.subject}</b></div>
-            <div className="td-cb" style={{ lineHeight: 1.7, fontSize: "var(--fs135)" }}>{text.split("\n").map((p, i) => <p key={i}>{p}</p>)}<span className="sd-btn outline xs" style={{ alignSelf: "flex-start" }}>{t(L, "term.n.optout")}</span></div>
-            <div className="td-cb td-tiny">{t(L, "term.n.legal")}</div>
+            <div className="td-nh"><b>{filled.subject}</b><span className="td-tiny">{ctx.workspace.name}{fromAddr}</span></div>
+            <div className="td-nb">
+              <p>{paras[0]}</p>
+              {rows.length > 0 && <div className="td-math">{rows.map(([k2, v]) => <div key={k2} className="td-mr"><span>{k2}</span><span>{v}</span></div>)}</div>}
+              {paras.slice(1).map((p, i) => <p key={i}>{p}</p>)}
+              {k === "re" && <div className="td-mbtn"><span className="sd-btn outline">{t(L, "term.n.keep")}</span><span className="sd-btn">{t(L, "term.n.stop")}</span></div>}
+            </div>
+            <div className="td-nf">{company}<br />{t(L, "term.n.legal")}{k === "re" ? ` ${t(L, "term.n.noAd")}` : <> <u>{t(L, "term.n.withdraw")}</u></>}</div>
           </div>
           <p className="td-tiny">{t(L, "term.n.previewFoot")}</p>
         </div>

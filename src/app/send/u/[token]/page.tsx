@@ -6,6 +6,7 @@ import { recipientInfo, unsubscribe } from "@/lib/send-data";
 import { mergeTheme, themeCss } from "@/lib/theme";
 import "@/styles/q-base.css";
 import "../../send.css";
+import LkIcon from "@/app/link/LkIcon";
 import { UnsubForm } from "./UndoButton";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,7 @@ function Shell({ L, workspace, email, token, sender, preview, offAt }: { L: "ko"
     <div className="sd-console sd-unsub">
       <style dangerouslySetInnerHTML={{ __html: themeCss(mergeTheme({}), ":root") }} />
       <main className="sd-un-card">
+        <span className="sd-ic" aria-hidden="true"><LkIcon name="globe" /></span>
         <h1>{t(L, "send.unsub.title", { workspace })}</h1>
         <p>{preview ? t(L, "send.unsub.preview") : t(L, "send.unsub.body", { email, workspace })}</p>
         {token && <UnsubForm token={token} initialAt={offAt ?? null} L={labels} />}

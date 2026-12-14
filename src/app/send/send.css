@@ -330,16 +330,18 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-arch .sd-row.hd > span:nth-child(n+2) { text-align: left; }
 
 /* ── 수신 거부 완료(받는 사람 화면) ── */
-.sd-unsub { min-height: 100dvh; display: grid; place-items: center; background: var(--page); padding: 24px; }
-.sd-un-card { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 32px; background: var(--wh); border: var(--q-line-w) solid var(--line); border-radius: var(--r16); }
-.sd-un-brand { font-size: var(--fs15); }
+.sd-unsub { min-height: 100dvh; display: flex; justify-content: center; background: var(--wh); padding: 48px 24px 24px; }
+.sd-un-card { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
 .sd-un-card h1 { font-size: var(--fs22); white-space: pre-line; }
 .sd-un-submit { width: 100%; height: 48px; }
-.sd-un-note { font-size: var(--fs125); }
-.sd-un-link { background: none; border: 0; padding: 0; color: var(--p); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.sd-un-card p { color: var(--sub); font-size: var(--fs14); line-height: 1.65; }
-.sd-un-card small { color: var(--sub); font-size: var(--fs125); }
-.sd-un-done { color: var(--ok); }
+.sd-un-note { font-size: var(--fs12); }
+.sd-un-link { background: none; border: 0; padding: 0; color: var(--p); font-size: var(--fs135); cursor: pointer; }
+.sd-un-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sd-un-card p { color: var(--sub); font-size: var(--fs135); line-height: 1.5; }
+.sd-un-card small { color: var(--sub); font-size: var(--fs12); }
+.sd-un-done { display: flex; align-items: flex-start; gap: 12px; width: 100%; margin-top: 8px; padding: 14px 16px; border-radius: var(--r10); background: var(--oks); border: var(--q-line-w) solid color-mix(in srgb, var(--ok) 25%, var(--oks)); color: var(--ink); }
+.sd-un-done svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--ok); }
+.sd-un-card p.sd-un-note { font-size: var(--fs12); }
 
 /* ── 받는 사람 고르기(시안 NewsImport, NewsImportCond) ── */
 .sd-modal.sd-pick { top: 28px; width: 980px; height: min(844px, calc(100dvh - 56px)); max-height: none; overflow: hidden; }

@@ -2,6 +2,7 @@
 import { useMemo, useRef, useState } from "react";
 import { fillVars } from "@/lib/send-vars";
 import { filterOpts, gaps, toVars, tokenOf, varOpts, type Person, type VarOpt } from "@/lib/send-compose-vars";
+import LkIcon from "@/app/link/LkIcon";
 import { VarMenu, Banners, Stepper } from "./Vars";
 
 // 문자 템플릿 작성(시안 NewsSmsTemplate): 내용에서 { 로 치환자를 넣고, 받는 사람이 보는 문자를 한 명씩 본다.
@@ -49,7 +50,8 @@ export default function SmsTemplate({ T, value, onChange, people, fieldNames, by
             else if (e.key === "Enter") { e.preventDefault(); const o = shown[Math.min(vm.idx, shown.length - 1)]; if (o) insert(o); }
             else if (e.key === "Escape") { e.preventDefault(); setVm(null); }
           }} />
-        <small className="sd-muted">{b ? <>{T.smsBytes.replace("{b}", String(b.max))} · {T.smsLong}</> : T.smsNoFn} {T.smsHint}</small>
+        <small className="sd-muted">{b ? <>{T.smsBytes.replace("{b}", String(b.max))} · {T.smsShort} {T.smsLong}</> : T.smsNoFn} {T.smsHint}</small>
+        {b && b.longPeople === 0 && <div className="sd-banner info"><LkIcon name="info" /><div>{T.smsNoLong.replace("{n}", String(sendable.length))}</div></div>}
         {b && b.longPeople > 0 && <div className="sd-banner warn"><div><b>{b.longPeople}</b>{T.smsLong}</div></div>}
         <Banners warn={g.warn} drop={g.drop} T={T} />
         {vm && <VarMenu opts={opts} q={vm.q} idx={vm.idx} def={def} setDef={setDef} onPick={insert} onClose={() => { setVm(null); setDef(""); }} style={{ top: 48, left: 0 }} T={T} />}
