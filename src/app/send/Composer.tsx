@@ -8,7 +8,7 @@ import { cleanBlocks, mailChecks, preflight, renderMail, type Block, type Sender
 import type { Audience } from "@/lib/send-data";
 import BlockEditor, { withIds, type EBlock } from "./BlockEditor";
 import AudiencePicker from "./AudiencePicker";
-import { confirmSendAction, previewAudienceAction, saveDraftAction, saveSenderAction, testSendAction, type AudiencePreview } from "./actions";
+import { confirmSendAction, previewAudienceAction, saveDraftAction, saveSenderAction, saveTemplateAction, testSendAction, type AudiencePreview } from "./actions";
 
 // 메일 작성(시안 NewsCompose), 받는 사람 고르기(NewsImport), 보내기(NewsSend). 한 화면에서 창으로 이어진다.
 // 문구는 서버가 사전에서 골라 T 로 넘긴다. 자동 저장은 고친 뒤 0.8초에 한 번이다.
@@ -17,6 +17,7 @@ type Props = {
   ws: string; id: string; subject: string; preheader: string; blocks: Block[]; audience: Audience; testSentAt: string | null;
   sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; accountEmail: string;
   T: Record<string, string>; locale: "ko" | "en";
+  tpl?: { id: string; name: string } | null; // 이 메일을 연 템플릿
 };
 const f = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
 const PREVIEW_H = 760;
@@ -30,9 +31,10 @@ export default function Composer(p: Props) {
   const [sender, setSender] = useState<Sender>(p.sender);
   const [saved, setSaved] = useState<{ at: string } | { err: string } | null>(null);
   const [view, setView] = useState<"mobile" | "desktop" | "html">("mobile");
-  const [dlg, setDlg] = useState<null | "audience" | "send" | "sender">(null);
+  const [dlg, setDlg] = useState<null | "audience" | "send" | "sender" | "tpl">(null);
   const fmtTime = (iso: string) => new Date(iso).toLocaleString(p.locale === "ko" ? "ko-KR" : "en-US", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const [testMsg, setTestMsg] = useState<string | null>(p.testSentAt ? f(T.testDone, { time: fmtTime(p.testSentAt) }) : null);
+  const [tpl, setTpl] = useState(p.tpl ?? null);
   const [toast, setToast] = useState<string | null>(null);
   const [count, setCount] = useState<AudiencePreview | null>(null);
   const dirty = useRef(false);
@@ -119,6 +121,7 @@ export default function Composer(p: Props) {
         <span className="sd-prod"><Icon name="send" /><span>{T.product}</span></span><span className="sd-vsep" />
         <span className="sd-muted">{p.brandName}</span>
         <span className="sd-muted" role="status" style={{ marginLeft: "auto" }}>{savedText}</span>
+        <button type="button" className="sd-btn outline xs" aria-expanded={dlg === "tpl"} onClick={() => setDlg("tpl")}>{T.tplSave}</button>
         <button type="button" className="sd-btn outline xs" onClick={testSend}>{T.test}</button>
         {p.canDeliver && <button type="button" className="sd-btn xs" onClick={async () => { if (await flush()) setDlg("send"); }}>{T.send}</button>}
       </header>
@@ -160,6 +163,14 @@ export default function Composer(p: Props) {
       {dlg === "audience" && (
         <AudiencePicker ws={ws} T={T} audience={audience} onClose={() => setDlg(null)} onApply={(a) => { setAudience(a); setDlg(null); }} />
       )}
+      {dlg === "tpl" && (
+        <TemplateDialog T={T} tpl={tpl} initialName={subject.trim().slice(0, 80)} onClose={() => setDlg(null)}
+          onSave={async (mode, name) => {
+            const r = await saveTemplateAction(ws, { mode, tplId: tpl?.id, name, subject, blocks: clean });
+            if (!r.ok) return T.tplFail;
+            setTpl({ id: r.id, name: r.name }); setDlg(null); say(T.tplDone); return null;
+          }} />
+      )}
       {dlg === "sender" && (
         <SenderDialog T={T} sender={sender} onClose={() => setDlg(null)} onSave={async (s) => { const r = await saveSenderAction(ws, s); if (r.ok && r.sender) { setSender(r.sender); setDlg(null); } }} />
       )}
@@ -187,6 +198,34 @@ function Modal({ title, onClose, children, foot, wide }: { title: string; onClos
         <div className="sd-mf">{foot}</div>
       </div>
     </>
+  );
+}
+
+// 템플릿으로 저장(시안 NewsComposeSaveTemplate): 연 템플릿이 있으면 고치기와 새로 저장 중에서 고른다. 받는 사람, 보낼 때, 받는 사람 파일은 저장하지 않는다
+function TemplateDialog({ T, tpl, initialName, onClose, onSave }: { T: Record<string, string>; tpl: { id: string; name: string } | null; initialName: string; onClose: () => void; onSave: (mode: "new" | "update", name: string) => Promise<string | null> }) {
+  const [mode, setMode] = useState<"new" | "update">(tpl ? "update" : "new");
+  const [name, setName] = useState(tpl ? tpl.name : initialName);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const pick = (m: "new" | "update") => { setMode(m); if (m === "update" && tpl) setName(tpl.name); };
+  return (
+    <Modal title={T.tplTitle} onClose={onClose} foot={<>
+      {err && <div className="sd-ferr" role="alert"><LkIcon name="alert" />{err}</div>}
+      <button type="button" className="sd-btn outline" onClick={onClose}>{T.cancel}</button>
+      <button type="button" className="sd-btn" disabled={busy || !name.trim()} onClick={async () => { setBusy(true); setErr(await onSave(mode, name)); setBusy(false); }}>{T.save}</button></>}>
+      {tpl && (
+        <div className="sd-fld" role="radiogroup" aria-label={T.tplTitle}>
+          <label className="sd-radio"><input type="radio" name="sv" checked={mode === "update"} onChange={() => pick("update")} /><span><b>{f(T.tplUpdate, { name: tpl.name })}</b><br /><small className="sd-muted">{T.tplUpdateSub}</small></span></label>
+          <label className="sd-radio"><input type="radio" name="sv" checked={mode === "new"} onChange={() => pick("new")} /><span><b>{T.tplNew}</b><br /><small className="sd-muted">{T.tplNewSub}</small></span></label>
+        </div>
+      )}
+      <div className="sd-fld"><label>{T.tplName}</label><input className="sd-input" value={name} maxLength={80} readOnly={mode === "update"} onChange={(e) => setName(e.target.value)} /></div>
+      <div className="sd-fld">
+        <div className="sd-sumrow"><span className="sd-muted">{T.tplKeeps}</span><span>{T.tplKeepsV}</span></div>
+        <div className="sd-sumrow"><span className="sd-muted">{T.tplDrops}</span><span>{T.tplDropsV}</span></div>
+      </div>
+      <p className="sd-hint">{T.tplFileNote}</p>
+    </Modal>
   );
 }
 

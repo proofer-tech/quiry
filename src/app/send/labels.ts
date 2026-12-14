@@ -35,4 +35,5 @@ export const COMPOSE_LABELS = [
   "tableSearch", "tableSearchLabel", "test", "testDone", "testSent", "thCustomer", "thRecv", "thSeen",
   "thTags", "to", "unsubLabel", "varLabel", "view.all", "view.in", "view.out", "viewLabel",
   "when",
+  "tplSave", "tplTitle", "tplUpdate", "tplUpdateSub", "tplNew", "tplNewSub", "tplName", "tplKeeps", "tplKeepsV", "tplDrops", "tplDropsV", "tplFileNote", "tplDone", "tplFail",
 ] as const;

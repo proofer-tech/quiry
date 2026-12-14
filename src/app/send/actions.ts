@@ -10,6 +10,7 @@ import {
 } from "@/lib/send-data";
 import type { Sender } from "@/lib/send-blocks";
 import { cleanCond, cleanIds, condOptions, pickPage, type CondOptions, type PickPage } from "@/lib/send-audience";
+import { createTemplate, deleteTemplate, listTemplates, updateTemplate } from "@/lib/send-templates";
 import { servicesOn } from "@/lib/services-on";
 
 // 센드 쓰기. 로그인, 워크스페이스 멤버, 권한(send.write 작성, send.deliver 보내기와 예약)은 서버가 다시 확인한다.
@@ -129,4 +130,32 @@ export async function setContactSendPrefAction(ws: string, contactId: string, ch
     revalidatePath(`/lead/${ctx.workspace.slug}/contacts/${contactId}`);
     return { ok: true };
   } catch { return { ok: false }; }
+}
+
+// ---- 템플릿(시안 SendTemplates, NewsComposeSaveTemplate) ----
+// 저장 입력은 제목과 본문 블록뿐이다. 받는 사람, 보낼 때, 받는 사람 파일은 이 경로로 들어갈 수 없다(D18)
+export async function saveTemplateAction(ws: string, input: { mode: "new" | "update"; tplId?: string; name: string; subject: string; blocks: unknown }): Promise<{ ok: true; id: string; name: string } | { ok: false; code: string }> {
+  const ctx = await guard(ws, "send.write");
+  if (!ctx) return { ok: false, code: "auth" };
+  const body = { channel: "mail" as const, name: input.name, subject: input.subject, blocks: input.blocks };
+  try {
+    const r = input.mode === "update" && input.tplId ? await updateTemplate(ctx.workspace.id, input.tplId, body) : await createTemplate(ctx.workspace.id, body, ctx.account.id);
+    revalidatePath(`/send/${ws}/templates`);
+    return { ok: true, id: r.id, name: r.name };
+  } catch (e) { return { ok: false, code: codeOf(e) }; }
+}
+export async function deleteTemplateAction(ws: string, id: string): Promise<void> {
+  const ctx = await guard(ws, "send.write");
+  if (ctx) { try { await deleteTemplate(ctx.workspace.id, id); } catch { /* 이미 지웠거나 시스템 템플릿이다 */ } }
+  revalidatePath(`/send/${ws}/templates`);
+  redirect(`/${ws}/templates`);
+}
+// 템플릿으로 새 메일 초안을 만들어 작성 화면으로 보낸다. tpl 을 달아 두면 작성 화면에서 "고치기"를 고를 수 있다
+export async function useTemplateAction(ws: string, id: string, edit: boolean): Promise<void> {
+  const ctx = await guard(ws, "send.write");
+  if (!ctx) redirect(`/${ws}`);
+  const tpl = (await listTemplates(ctx.workspace.id, "mail")).find((x) => x.id === id);
+  if (!tpl) redirect(`/${ws}/templates`);
+  const s = await createSend(ctx.workspace.id, actorOf(ctx), { subject: tpl.subject, blocks: tpl.blocks });
+  redirect(`/${ctx.workspace.slug}/s/${s.id}${edit && !tpl.system ? `?tpl=${tpl.id}` : ""}`);
 }

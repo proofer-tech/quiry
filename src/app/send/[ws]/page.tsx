@@ -51,7 +51,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     : s.status === "sent" ? <span className="sd-chip ok">{t(L, "send.status.sent")}</span> : <span className="sd-chip">{t(L, "send.status.draft")}</span>;
   return (
     <div className="sd-shell">
-      <header className="sd-top"><span className="sd-prod"><Icon name="send" /><span>{t(L, "send.console.product")}</span></span><span className="sd-vsep" /><span className="sd-muted">{ctx.workspace.name}</span></header>
+      <header className="sd-top"><span className="sd-prod"><Icon name="send" /><span>{t(L, "send.console.product")}</span></span><span className="sd-vsep" /><span className="sd-muted">{ctx.workspace.name}</span>
+        <nav className="sd-ttabs" aria-label={t(L, "send.tpl.nav")}><Link href={`/${slug}`} aria-current="page">{t(L, "send.tpl.navList")}</Link><Link href={`/${slug}/templates`}>{t(L, "send.tpl.navTpl")}</Link></nav></header>
       <main className="sd-content"><div className="sd-wrap">
         <header className="sd-head">
           <div><h1>{t(L, "send.console.list.title")}</h1><p className="sd-sub">{t(L, "send.console.list.sub")}</p></div>

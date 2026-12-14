@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
+import { listTemplates } from "@/lib/send-templates";
 import { servicesOn } from "@/lib/services-on";
 import { cleanAudience, getSend, loadSendWs, reportOf } from "@/lib/send-data";
 import { sendBaseUrl } from "@/lib/base-url";
@@ -29,8 +30,9 @@ export async function generateMetadata({ params }: { params: Promise<{ ws: strin
 const pct = (n: number, d: number) => (d > 0 ? `${Math.round((n / d) * 100)}%` : "-");
 
 // 임시 저장은 작성 화면(NewsCompose), 예약과 보낸 것은 결과 화면(NewsReport)
-export default async function Page({ params }: { params: Promise<{ ws: string; id: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<{ tpl?: string }> }) {
   const { ws, id } = await params;
+  const { tpl } = await searchParams;
   if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/s/${id}`)}`);
   const ctx = await sendCtx(ws);
   await requirePermission(ctx, "send.read");
@@ -42,10 +44,11 @@ export default async function Page({ params }: { params: Promise<{ ws: string; i
 
   if (s.status === "draft") {
     if (!ctx.can("send.write")) redirect(`/${slug}`);
+    const opened = tpl ? (await listTemplates(ctx.workspace.id, "mail")).find((x) => x.id === tpl && !x.system) : undefined;
     return (
       <Composer ws={slug} id={s.id} subject={s.subject} preheader={s.preheader} blocks={s.blocks} audience={s.audience.mode ? cleanAudience(s.audience) : s.audience} testSentAt={s.test_sent_at}
         sender={sw.sender} brandName={ctx.workspace.name} hideBrand={sw.hide_brand} linkOn={sw.link_enabled} canDeliver={ctx.can("send.deliver")} accountEmail={ctx.account.email}
-        T={labels(L, "send.compose", COMPOSE_LABELS)} locale={L} />
+        T={labels(L, "send.compose", COMPOSE_LABELS)} locale={L} tpl={opened ? { id: opened.id, name: opened.name } : null} />
     );
   }
 
