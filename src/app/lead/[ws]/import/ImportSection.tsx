@@ -2,6 +2,8 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/console/Icon";
+import SitePick from "@/components/console/SitePick";
+import type { Locale } from "@/lib/i18n";
 
 // 데이터 가져오기(설정 > 기본). 파일을 올리면 서버가 미리보기(DB 에 쓰지 않음)를 만들고, 사람이 누르면 조각으로 나눠 반영한다.
 // 문구는 서버가 사전에서 골라 labels 로 내려 준다(자리표시자 {n} 등을 여기서 채운다).
@@ -51,8 +53,8 @@ function colRows(cp: ContactPv, L: Record<string, string>, extra: Record<string,
   return rows;
 }
 
-export default function ImportSection({ ws, labels: L, recent, canContacts, canConversations, sites }: {
-  ws: string; labels: Record<string, string>; recent: Recent; sites: Site[]; canContacts: boolean; canConversations: boolean;
+export default function ImportSection({ ws, locale, labels: L, recent, canContacts, canConversations, sites }: {
+  ws: string; locale: Locale; labels: Record<string, string>; recent: Recent; sites: Site[]; canContacts: boolean; canConversations: boolean;
 }) {
   const router = useRouter();
   const base = `/api/console/${ws}/import`;
@@ -188,13 +190,15 @@ export default function ImportSection({ ws, labels: L, recent, canContacts, canC
             </div>
             {cp && (
               <>
-                <label style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                   <span className="q-muted">{L["preview.site"]}</span>
-                  <select className="q-input" value={site} disabled={!!progress || !!busy} onChange={(e) => fileRef.current && load(fileRef.current, e.target.value, extra, pv.token)} style={{ width: "auto", maxWidth: 280 }}>
-                    <option value="">{L["preview.siteNone"]}</option>
-                    {sites.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                  </select>
-                </label>
+                  <div style={{ maxWidth: 280, ...(progress || busy ? { pointerEvents: "none", opacity: 0.5 } : null) }}>
+                    {(() => {
+                      const it = [{ key: "", name: L["preview.siteNone"], sub: null, icon: null, href: "#" }, ...sites.map((x) => ({ key: x.id, name: x.name, sub: null, icon: null, href: "#" }))];
+                      return <SitePick locale={locale} variant="field" current={it.find((x) => x.key === site) ?? it[0]} items={it} footHref={`/console/${ws}/settings/sites/new`} onPick={(k) => fileRef.current && load(fileRef.current, k, extra, pv.token)} />;
+                    })()}
+                  </div>
+                </div>
                 <p className="q-muted" style={{ margin: "-6px 0 0" }}>{L["preview.siteNote"]}</p>
                 {cp.site_missing_total > 0 && <p className="q-note warn" style={{ margin: 0 }}>{fill(L["preview.siteMissing"], { n: cp.site_missing_total })}</p>}
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--q-fs-help)" }}>

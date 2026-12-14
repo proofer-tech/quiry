@@ -5,7 +5,7 @@
 .qsp > summary::-webkit-details-marker { display: none; }
 .qsp-b { display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: var(--q-control-sm); padding: 0 10px 0 8px; border-radius: var(--q-radius-control); background: transparent; color: var(--q-ink); cursor: pointer; text-align: left; }
 .qsp-b:hover { background: var(--q-surface-soft); }
-.qsp-b.qsp-field { width: 100%; height: 40px; padding: 0 12px 0 10px; background: var(--q-surface); box-shadow: inset 0 0 0 var(--q-line-w) color-mix(in srgb, var(--q-ink-sub) 70%, var(--q-surface)); }
+.qsp-b.qsp-field { width: 100%; height: 40px; padding: 0 12px 0 10px; background: var(--q-surface); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line-input); }
 .qsp-b.qsp-field:hover { background: var(--q-surface); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-ink-sub); }
 .qsp-b:focus-visible { outline: 2px solid var(--q-primary); outline-offset: 2px; }
 .qsp-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -24,5 +24,5 @@
 .qsp-i[aria-current="true"] { background: var(--q-primary-soft); }
 .qsp-ck { margin-left: auto; color: var(--q-primary); }
 .qsp-sep { height: var(--q-line-w); margin: 4px 0; background: var(--q-line); }
-.qsp-f { text-decoration: none; display: flex; align-items: center; gap: 8px; min-height: var(--q-control-sm); padding: 0 10px; border-radius: var(--q-radius-chip); color: var(--q-ink-sub); font-size: var(--q-fs-help); }
+.qsp-f { text-decoration: none; display: flex; align-items: center; gap: 8px; min-height: var(--q-control-sm); padding: 0 10px; border-radius: var(--q-radius-chip); color: var(--q-ink-sub); font-size: 13px; }
 .qsp-f:hover { background: var(--q-surface-soft); color: var(--q-ink); }

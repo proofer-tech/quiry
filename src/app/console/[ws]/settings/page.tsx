@@ -211,7 +211,7 @@ export default async function General({ params, searchParams }: { params: Promis
           </section>
         <div className="q-actions q-foot" style={{ marginBottom: 40 }}><button className="q-btn">{T("common.save")}</button></div>
       </form>
-      <ImportSection ws={ws} sites={importSites} labels={importLabels} recent={recent} canContacts={false} canConversations={ctx.can("workspace.settings")} />
+      <ImportSection ws={ws} locale={ctx.locale} sites={importSites} labels={importLabels} recent={recent} canContacts={false} canConversations={ctx.can("workspace.settings")} />
       {ctx.can("workspace.export") && (
         <section className="q-sec">
           <h2>{T("settings.privacy.exportTitle")}</h2>

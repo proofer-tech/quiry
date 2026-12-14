@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
 import Icon from "@/components/console/Icon";
+import SitePick from "@/components/console/SitePick";
 
 type Q = { note: string; key: string; kind: string; label: string; required: boolean; hidden: boolean; options: string[] };
 type Preview = { lines: number; total: number; required: number; changed: number; questions: Q[]; warnings: { row: number; code: string; text: string }[] };
@@ -59,7 +60,10 @@ export default function ImportButton({ ws, siteId, sites, blocked, tip, locale }
           <div className="qf-dlg-body">
             <div className="qf-dlg-row"><strong>{f?.name}</strong><span className="qf-dlg-lines">{T("lines", { n: pv.lines })}</span><button type="button" className="qf-btn ghost xs qf-dlg-again" onClick={reset}>{T("again")}</button></div>
             <label className="qf-dlg-field">{T("name")}<input value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} /></label>
-            <label className="qf-dlg-field">{T("site")}<select value={site} onChange={(e) => setSite(e.target.value)}>{sites.map((s) => <option key={s.id} value={s.id}>{s.domain || s.name}</option>)}</select></label>
+            <div className="qf-dlg-field">{T("site")}{(() => {
+              const it = sites.map((s) => ({ key: s.id, name: s.name, sub: s.domain || null, icon: null, href: "#" }));
+              return <SitePick locale={locale} variant="field" current={it.find((x) => x.key === site) ?? it[0]} items={it} footHref={`/console/${ws}/settings/sites/new`} onPick={setSite} />;
+            })()}</div>
             <dl className="qf-dlg-stats"><div><dd>{pv.total}</dd><dt>{T("statQ")}</dt></div><div><dd>{pv.required}</dd><dt>{T("statReq")}</dt></div><div><dd>{pv.changed}</dd><dt>{T("statChanged")}</dt></div></dl>
             <ol className="qf-dlg-qs">{pv.questions.map((q, i) => {
               return <li key={q.key}><span>{i + 1}</span><div><b>{q.label}</b> <code>{q.key}</code>{q.required && <span className="qf-chip memo">{T("required")}</span>}{q.hidden && <span className="qf-chip">{T("hidden")}</span>}

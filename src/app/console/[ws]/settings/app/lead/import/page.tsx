@@ -14,7 +14,7 @@ export default async function LeadImport({ params }: { params: Promise<{ ws: str
   return (
     <section>
       <h1 className="q-h1">{T("settings.app.lead.import")}</h1>
-      <ImportSection ws={ws} sites={importSites} labels={importLabels} recent={recent} canContacts={ctx.can("contact.edit")} canConversations={false} />
+      <ImportSection ws={ws} locale={ctx.locale} sites={importSites} labels={importLabels} recent={recent} canContacts={ctx.can("contact.edit")} canConversations={false} />
       {ctx.can("workspace.export") && (
         <section className="q-sec">
           <h2>{T("settings.privacy.exportTitle")}</h2>
