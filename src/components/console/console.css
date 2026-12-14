@@ -1560,3 +1560,4 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-draft-hint { display: flex; align-items: center; gap: 6px; margin: 13px 0; padding: 0 24px 12px; font-size: 13px; color: var(--sub, #5B6172); }
 .q-draft-hint a { color: var(--p, #344FE0); font-weight: 600; text-decoration: none; }
 .q-tag.q-draft { height: 22px; padding: 0 8px; background: #EEF0F4; color: #4B5563; font-size: 12px; }
+.q-svc-t .q-svc-note { margin-top: 2px; font-size: 12.5px; color: #3F6212; }
