@@ -57,6 +57,9 @@ export async function addDomain(wsId: string, raw: string, actor: Actor = { type
   if (row && row.workspace_id !== wsId) throw new Error("domain_taken");
   let created = false;
   if (!row) {
+    // Free 는 도메인 1개. 화면에서도 안내하지만 여기서 막는다.
+    const w = must(await db().from("workspaces").select("plan").eq("id", wsId).maybeSingle()) as { plan?: string } | null;
+    if (w?.plan === "free" && (must(await db().from("send_mail_domains").select("id").eq("workspace_id", wsId)) as unknown[]).length >= 1) throw new Error("domain_limit");
     const ins = await db().from("send_mail_domains").insert({ workspace_id: wsId, domain }).select("*").maybeSingle();
     if (ins.error) { if (ins.error.code === "23505") throw new Error("domain_taken"); throw new Error(ins.error.message); }
     row = ins.data as DomainRow; created = true;
@@ -136,7 +139,7 @@ export async function checkDue(api?: SesApi, now = Date.now()): Promise<{ checke
 }
 
 // 콘솔 API 와 MCP 가 같이 쓰는 오류 번역. 알려진 코드는 4xx, 그 밖은 다시 던진다.
-const CODES: Record<string, number> = { domain_invalid: 400, domain_reserved: 400, domain_taken: 409, domain_not_found: 404, workspace_not_found: 404 };
+const CODES: Record<string, number> = { domain_invalid: 400, domain_reserved: 400, domain_taken: 409, domain_limit: 403, domain_not_found: 404, workspace_not_found: 404 };
 export const domainErrorStatus = (e: unknown): { code: string; status: number } | null => {
   const m = (e as Error)?.message;
   return m && m in CODES ? { code: m, status: CODES[m] } : null;

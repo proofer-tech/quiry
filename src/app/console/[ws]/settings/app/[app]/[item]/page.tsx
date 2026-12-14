@@ -9,6 +9,8 @@ import { fromAddress } from "@/lib/send-data";
 import type { Sender } from "@/lib/send-blocks";
 import FormDefaultsForm from "./FormDefaults";
 import SendSettingsForm from "./SendSettings";
+import SendDomains from "./SendDomains";
+import { listDomains } from "@/lib/send-domains";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +24,10 @@ export default async function AppSetting({ params }: { params: Promise<{ ws: str
     const d = readFormDefaults(ctx.workspace.settings);
     const init: FormDefaults = { header_source: d.header_source ?? "site", done_message: d.done_message ?? "" };
     return <FormDefaultsForm ws={ws} locale={ctx.locale} initial={init} manage={ctx.can("workspace.settings")} />;
+  }
+  if (app === "send" && item === "domain") {
+    const w = must(await db().from("workspaces").select("plan,send_domain_id,send_sender").eq("id", ctx.workspace.id).single()) as { plan: string; send_domain_id: string | null; send_sender: Sender | null };
+    return <SendDomains ws={ws} locale={ctx.locale} initial={await listDomains(ctx.workspace.id)} free={w.plan === "free"} usedId={w.send_domain_id} usedBy={w.send_sender?.from_name ?? ""} manage={ctx.can("send.write")} />;
   }
   if (app === "send") {
     const w = must(await db().from("workspaces").select("send_sender").eq("id", ctx.workspace.id).single()) as { send_sender: Sender | null };

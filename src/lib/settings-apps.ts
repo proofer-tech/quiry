@@ -20,6 +20,7 @@ export const APP_ITEMS: Record<SettingsApp, { href: string; label: string; perm:
   form: [{ href: "/app/form/defaults", label: "settings.app.form.defaults", perm: null }],
   send: [
     { href: "/app/send/sender", label: "settings.app.send.sender", perm: null },
+    { href: "/app/send/domain", label: "settings.app.send.domain", perm: null },
     { href: "/app/send/unsub", label: "settings.app.send.unsub", perm: null },
   ],
   link: [],

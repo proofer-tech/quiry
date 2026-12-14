@@ -4,6 +4,7 @@ process.env.SES_REGION = "ap-northeast-2"; process.env.SES_CONFIGURATION_SET = "
 process.env.SES_TENANT_REPUTATION_POLICY = "p";
 type Row = Record<string, any>;
 const T: Record<string, Row[]> = { workspaces: [{ id: "w1", send_provider: "resend", ses_tenant_name: null, ses_tenant_arn: null, send_paused: false, send_pause_reason: null, send_domain_id: null, send_from_local: null }, { id: "w2", send_provider: "ses", ses_tenant_name: "ws-w2", ses_tenant_arn: "arn:aws:ses:ap-northeast-2:111:tenant/ws-w2/t2", send_paused: false }], send_mail_domains: [] };
+T.workspaces.push({ id: "w3", plan: "free", ses_tenant_name: "ws-w3", ses_tenant_arn: "arn:aws:ses:ap-northeast-2:111:tenant/ws-w3/t3", send_paused: false });
 const events: Row[] = []; let seq = 0;
 const cp = (r: any) => ({ ...r, data: r.data && JSON.parse(JSON.stringify(r.data)) });
 function q(table: string) {
@@ -44,6 +45,9 @@ const api = { send: async (c: any) => {
   ok(again.id === r.id && T.send_mail_domains.length === 1 && events.length === 1, "다시 추가해도 같은 결과, 행과 이벤트가 늘지 않는다");
   for (const bad of ["quiry.me", "a.quiry.me", "proofer.tech", "x.proofer.tech"]) { let e = ""; try { await S.addDomain("w1", bad, {}, api); } catch (x) { e = (x as Error).message; } ok(e === "domain_reserved", "거절 " + bad); }
   let e2 = ""; try { await S.addDomain("w2", "shop.example.com", {}, api); } catch (x) { e2 = (x as Error).message; } ok(e2 === "domain_taken", "다른 워크스페이스가 쓰는 도메인 거절");
+  ok((await S.addDomain("w3", "one.org", {}, api)).workspace_id === "w3", "Free 는 첫 도메인 허용");
+  let e3 = ""; try { await S.addDomain("w3", "two.org", {}, api); } catch (x) { e3 = (x as Error).message; } ok(e3 === "domain_limit", "Free 는 두 번째 도메인을 서버에서 거절");
+  ok((await S.addDomain("w3", "one.org", {}, api)).domain === "one.org", "Free 도 가진 도메인을 다시 부르는 것은 허용");
   const before = calls.length;
   ok((await S.addDomain("w2", "other.org", {}, api)).workspace_id === "w2" && !calls.slice(before).some((x: string) => x.startsWith("CreateTenant:")), "이미 SES 인 워크스페이스는 enableSes 를 부르지 않는다");
   events.length = 0; dkim = "SUCCESS"; mf = "SUCCESS";

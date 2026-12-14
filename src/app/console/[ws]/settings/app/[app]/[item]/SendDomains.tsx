@@ -1,0 +1,90 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { t, type Locale } from "@/lib/i18n";
+import { visibleRecords, shownValue, copyAll, bindZone, type Rec } from "@/lib/send-domain-dns";
+
+// 센드 메일 도메인: 추가, DNS 값 표(줄 복사, 전부 복사, BIND 복사), 상태와 다시 확인(시안 SendDomains). 서버 호출은 콘솔 op send-domain-* 를 쓴다.
+// ponytail: 레코드마다의 확인 상태는 API 에 없어 도메인 상태로 대신 보인다. Domain Connect 자동 넣기는 따로 티켓이 맡는다.
+type Dom = { id: string; domain: string; status: "pending" | "verified" | "failed"; dns_records: Rec[]; checked_at: string | null };
+const CHIP = { verified: "success", pending: "memo", failed: "danger" } as const;
+const SEND_ADDR = "send.quiry.me";
+const fmt = (iso: string | null, never: string) => (iso ? new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : never);
+
+export default function SendDomains({ ws, locale, initial, free, usedId, usedBy, manage }: { ws: string; locale: Locale; initial: Dom[]; free: boolean; usedId: string | null; usedBy: string; manage: boolean }) {
+  const T = (k: string, v?: Record<string, string>) => Object.entries(v ?? {}).reduce((s, [a, b]) => s.replace(`{${a}}`, b), t(locale, `settings.app.sd.${k}`));
+  const router = useRouter();
+  const [open, setOpen] = useState<string | null>(initial.find((d) => d.status !== "verified")?.domain ?? initial[0]?.domain ?? null);
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [advanced, setAdvanced] = useState(false);
+  const [copied, setCopied] = useState("");
+  const full = free && initial.length >= 1;
+  const call = async (op: string, domain: string) => {
+    setBusy(true); setErr("");
+    const r = await fetch(`/api/console/${ws}/${op}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ domain }) }).catch(() => null);
+    setBusy(false);
+    if (r?.ok) { router.refresh(); return true; }
+    const code = ((await r?.json().catch(() => null)) as { error?: string } | null)?.error ?? "other";
+    setErr(T(`err.${["domain_invalid", "domain_reserved", "domain_taken", "domain_limit", "locked"].includes(code) ? code : "other"}`));
+    return false;
+  };
+  const copy = async (id: string, text: string) => { await navigator.clipboard?.writeText(text).catch(() => null); setCopied(id); setTimeout(() => setCopied(""), 1500); };
+  const add = async () => { if (name.trim() && (await call("send-domain-add", name.trim()))) { setOpen(name.trim().toLowerCase().replace(/\.$/, "")); setName(""); setAdding(false); } };
+  const cur = initial.find((d) => d.domain === open);
+  const bad = initial.find((d) => d.status === "failed");
+  const rows = cur ? visibleRecords(cur.dns_records, advanced) : [];
+  return (
+    <div>
+      <header className="q-head"><div><h1>{T("title")}</h1><p className="q-muted">{T("desc")}</p></div>
+        {manage && <button type="button" className="q-btn primary" disabled={full || busy} onClick={() => { setAdding(!adding); setErr(""); }}>{T("add")}</button>}</header>
+      {adding && <div className="q-actions" style={{ paddingBottom: 16 }}>
+        <input className="q-input" style={{ width: 280 }} value={name} placeholder={T("ph")} aria-label={T("colDomain")} autoFocus onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void add(); }} />
+        <button type="button" className="q-btn primary" disabled={busy || !name.trim()} onClick={() => void add()}>{T("addGo")}</button>
+        <button type="button" className="q-btn" onClick={() => setAdding(false)}>{T("cancel")}</button></div>}
+      {err && <p className="q-muted" role="alert" style={{ color: "var(--q-danger)", paddingBottom: 12 }}>{err}</p>}
+      <section className="q-sec" style={{ borderTop: 0, paddingTop: 0 }}>
+        {initial.length ? (
+          <div className="q-table-wrap"><table className="q-table"><thead><tr><th>{T("colDomain")}</th><th>{T("colStatus")}</th><th>{T("colSenders")}</th><th>{T("colChecked")}</th><th><span className="sr-only">{T("colAct")}</span></th></tr></thead><tbody>
+            {initial.map((d) => (
+              <tr key={d.id} style={d.domain === open ? { background: "var(--q-surface-soft)" } : undefined}>
+                <td><b>{d.domain}</b></td>
+                <td><span className={`q-chip dot ${CHIP[d.status]}`}>{T(d.status)}</span></td>
+                <td className={usedId === d.id && usedBy ? "" : "q-muted"}>{usedId === d.id && usedBy ? usedBy : T("none")}</td>
+                <td className="q-num q-muted">{fmt(d.checked_at, T("never"))}</td>
+                <td style={{ textAlign: "right" }}><span className="q-actions" style={{ justifyContent: "flex-end" }}>
+                  <button type="button" className="q-btn" onClick={() => setOpen(d.domain)}>{T("dns")}</button>
+                  {manage && d.status !== "verified" && <button type="button" className="q-btn" disabled={busy} onClick={() => void call("send-domain-check", d.domain)}>{T("recheck")}</button>}
+                  {manage && d.status === "failed" && <button type="button" className="q-btn" disabled={busy} onClick={() => { if (confirm(T("removeAsk"))) void call("send-domain-remove", d.domain); }}>{T("remove")}</button>}
+                </span></td></tr>
+            ))}
+          </tbody></table></div>
+        ) : <p className="q-muted">{T("empty")}</p>}
+      </section>
+      {cur && <section className="q-sec">
+        <div className="q-sech"><h2>{T("dnsFor", { domain: cur.domain })}</h2><span className="q-muted">{T("auto")}</span></div>
+        <div className="q-sech"><span className="q-muted">{T("manual")}</span><span className="q-actions">
+          <button type="button" className="q-btn" onClick={() => void copy("all", copyAll(rows))}>{copied === "all" ? T("copied") : T("copyAll")}</button>
+          <button type="button" className="q-btn" onClick={() => void copy("bind", bindZone(rows))}>{copied === "bind" ? T("copied") : T("copyBind")}</button></span></div>
+        <div className="q-table-wrap"><table className="q-table"><thead><tr><th>{T("colType")}</th><th>{T("colName")}</th><th>{T("colValue")}</th><th>{T("colKind")}</th><th>{T("colState")}</th><th><span className="sr-only">{T("copy")}</span></th></tr></thead><tbody>
+          {rows.map((r, i) => (
+            <tr key={i}><td>{r.type}</td><td className="q-mono">{r.name}</td><td className="q-mono">{shownValue(r)}</td>
+              <td><span className={`q-chip${r.required ? " brand" : ""}`}>{T(r.required ? "required" : "recommended")}</span></td>
+              <td>{r.purpose === "dmarc" ? <span className="q-muted">-</span> : <span className={`q-chip ${cur.status === "verified" ? "success" : "memo"}`}>{T(cur.status === "verified" ? "ok" : "seeking")}</span>}</td>
+              <td style={{ textAlign: "right" }}><button type="button" className="q-btn" aria-label={T("copyRow", { name: r.name })} onClick={() => void copy(`r${i}`, shownValue(r))}>{copied === `r${i}` ? T("copied") : t(locale, "common.copy")}</button></td></tr>
+          ))}
+        </tbody></table></div>
+        <p className="q-muted">{T("recNote")}</p>
+        <details className="q-details" open={advanced} onToggle={(e) => setAdvanced((e.target as HTMLDetailsElement).open)}>
+          <summary>{T("adv")}</summary><div className="q-details-body"><p className="q-muted">{T("advNote")}</p></div></details>
+      </section>}
+      <section className="q-sec">
+        {bad && <div className="q-note warn"><b>{T("failTitle", { domain: bad.domain })}</b><br />{T("failBody")}</div>}
+        <div className="q-note"><b>{T("dropTitle")}</b><br />{T("dropBody")}</div>
+        <p className="q-muted">{T("rule")} {free ? T("freeLimit") : ""} {T("test", { addr: SEND_ADDR })}</p>
+      </section>
+    </div>
+  );
+}
