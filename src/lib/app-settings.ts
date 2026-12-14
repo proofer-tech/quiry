@@ -16,7 +16,7 @@ export const cleanFormDefaults = (input: unknown): Partial<FormDefaults> => read
 
 // 센드 설정 입력에서 들어온 키만 골라 정리한다. 들어오지 않은 키는 기존 값을 그대로 둔다(작성 화면의 보내는 사람 창과 같은 값을 나눠 쓴다)
 export type SendSettings = {
-  from_name?: string; reply_to?: string; unsub_text?: string; sms_free?: string;
+  from_name?: string; btn_color?: string; reply_to?: string; unsub_text?: string; sms_free?: string;
   sms_numbers?: { number: string; default?: boolean }[];
 };
 const clip = (v: unknown, n: number) => (typeof v === "string" ? v.trim().slice(0, n) : "");
@@ -24,6 +24,7 @@ export const PHONE = /^[0-9][0-9-]{6,14}[0-9]$/;
 export function cleanSendSettings(input: Record<string, unknown>): SendSettings {
   const o: SendSettings = {};
   if ("from_name" in input) o.from_name = clip(input.from_name, 60);
+  if ("btn_color" in input) { const v = clip(input.btn_color, 7); o.btn_color = /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : ""; }
   if ("reply_to" in input) { const v = clip(input.reply_to, 120); o.reply_to = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v) ? v : ""; }
   if ("unsub_text" in input) o.unsub_text = clip(input.unsub_text, 200);
   if ("sms_free" in input) { const v = clip(input.sms_free, 20); o.sms_free = PHONE.test(v) ? v : ""; }

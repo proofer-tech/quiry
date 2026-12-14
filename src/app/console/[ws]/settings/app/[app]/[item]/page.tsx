@@ -26,7 +26,7 @@ export default async function AppSetting({ params }: { params: Promise<{ ws: str
   if (app === "send") {
     const w = must(await db().from("workspaces").select("send_sender").eq("id", ctx.workspace.id).single()) as { send_sender: Sender | null };
     const s = w.send_sender ?? {};
-    const init = { from_name: s.from_name ?? "", reply_to: s.reply_to ?? "", unsub_text: s.unsub_text ?? "", sms_free: s.sms_free ?? "", sms_numbers: s.sms_numbers ?? [] };
+    const init = { from_name: s.from_name ?? "", btn_color: s.btn_color ?? "", reply_to: s.reply_to ?? "", unsub_text: s.unsub_text ?? "", sms_free: s.sms_free ?? "", sms_numbers: s.sms_numbers ?? [] };
     return <SendSettingsForm ws={ws} locale={ctx.locale} initial={init} fromAddr={fromAddress()} manage={ctx.can("send.write")} />;
   }
   return <PlaceHolder L={ctx.locale} title={t(ctx.locale, entry.label)} />;

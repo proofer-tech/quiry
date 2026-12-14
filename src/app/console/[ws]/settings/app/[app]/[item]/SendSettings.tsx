@@ -5,9 +5,11 @@ import { SaveStatus } from "@/components/console/SaveStatus";
 import type { SaveState } from "@/hooks/useSaveState";
 import { t, type Locale } from "@/lib/i18n";
 import { PHONE, type SendSettings } from "@/lib/app-settings";
+import { btnColor, btnInk, isHex } from "@/lib/send-blocks";
 import { saveSendSettings } from "./actions";
 
 // 센드 앱 설정: 보내는 사람과 수신 거부(시안 SettingsSend). 메일 이름과 답장 주소, 수신 거부 문구는 발송에 쓰인다. 문자 번호는 저장만 한다(문자 사업자가 아직 없다)
+const LIGHT = "#F5C84C"; // 밝은 버튼 색의 예(시안 SettingsSend). DS 색이 아니라 사용자가 고를 수 있는 버튼 색의 예다
 type Value = Required<Omit<SendSettings, "sms_numbers">> & { sms_numbers: { number: string; default?: boolean }[] };
 export default function SendSettingsForm({ ws, locale, initial, fromAddr, manage }: { ws: string; locale: Locale; initial: Value; fromAddr: string; manage: boolean }) {
   const T = (k: string) => t(locale, `settings.app.${k}`);
@@ -16,6 +18,8 @@ export default function SendSettingsForm({ ws, locale, initial, fromAddr, manage
   const [num, setNum] = useState("");
   const [bad, setBad] = useState(false);
   const [state, setState] = useState<SaveState>("idle");
+  const [hex, setHex] = useState(initial.btn_color); // 코드 칸은 치는 동안 형식이 안 맞을 수 있다. 맞을 때만 값으로 올린다
+  const bc = btnColor(v.btn_color);
   const set = (p: Partial<Value>) => { setV({ ...v, ...p }); setState("idle"); };
   const add = () => {
     const n = num.trim();
@@ -39,6 +43,14 @@ export default function SendSettingsForm({ ws, locale, initial, fromAddr, manage
         <label className="q-frow"><span className="lbl">{T("ss.fromName")}</span><input className="q-input" style={{ maxWidth: 400 }} value={v.from_name} maxLength={40} disabled={off} onChange={(e) => set({ from_name: e.target.value })} /></label>
         <div className="q-frow"><span className="lbl">{T("ss.fromAddr")}</span><span><b className="q-num">{fromAddr}</b> <span className="q-muted">{T("ss.fromAddrNote")}</span></span></div>
         <label className="q-frow"><span className="lbl">{T("ss.replyTo")}</span><input className="q-input" type="email" style={{ maxWidth: 400 }} value={v.reply_to} disabled={off} onChange={(e) => set({ reply_to: e.target.value })} /></label>
+        <div className="q-frow top"><span className="lbl">{T("ss.btnColor")}</span><span className="q-field">
+          <span className="q-actions">
+            <input type="color" className="q-colorpick" value={bc} disabled={off} aria-label={T("ss.btnColorPick")} onChange={(e) => { const c = e.target.value.toUpperCase(); setHex(c); set({ btn_color: c }); }} />
+            <input className="q-input q-num" style={{ width: 110 }} value={hex || bc} maxLength={7} disabled={off} aria-label={T("ss.btnColorCode")} onChange={(e) => { const raw = e.target.value.trim(), c = raw.startsWith("#") ? raw : `#${raw}`; setHex(raw); if (isHex(c)) set({ btn_color: c.toUpperCase() }); }} />
+            <span className="q-bsample" style={{ background: bc, color: btnInk(bc) }}>{T("ss.btnSample")}</span>
+            <span className="q-bsample" style={{ background: LIGHT, color: btnInk(LIGHT) }}>{T("ss.btnSampleLight")}</span>
+          </span>
+          <span className="q-muted">{T("ss.btnColorNote")}</span></span></div>
       </section>
       <section className="q-sec">
         <h2>{T("ss.sms")}</h2>

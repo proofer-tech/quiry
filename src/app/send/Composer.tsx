@@ -132,7 +132,7 @@ export default function Composer(p: Props) {
             <span className="sd-fromrow"><span>{sender.from_name || p.brandName}</span><button type="button" className="sd-link" onClick={() => setDlg("sender")}>{T.senderEdit}</button></span>
           </div>
           <hr className="sd-hr" />
-          <BlockEditor blocks={blocks} setBlocks={(fn) => setBlocks(fn)} T={T} upload={upload} />
+          <BlockEditor blocks={blocks} setBlocks={(fn) => setBlocks(fn)} T={T} upload={upload} wsBtn={sender.btn_color} />
         </section>
         <aside className="sd-prev" aria-label={T.previewLabel}>
           <div className="sd-ph"><span>{T.previewTitle}</span>

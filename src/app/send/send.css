@@ -214,12 +214,27 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-b { position: relative; border-radius: var(--r6); padding: 2px 4px; margin: 0 -4px; }
 .sd-b.drop-a { box-shadow: 0 -2px 0 var(--p); }
 .sd-b.drop-b { box-shadow: 0 2px 0 var(--p); }
-.sd-gut { position: absolute; left: -52px; top: 3px; display: flex; gap: 2px; opacity: 0; transition: opacity .12s; }
-.sd-b:hover .sd-gut, .sd-b:focus-within .sd-gut { opacity: 1; }
+/* 블록 옵션 팝오버(시안 PR #139, #140): 옵션 있는 블록의 손잡이를 누르면 블록 아래에 뜬다 */
+.q-pp.form.sd-opop { left: -4px; width: 360px; gap: 10px; } /* 공용 패널(PopPanel form) 위에 시안 NewsCompose 의 너비만 더한다 */
+.q-pp.sd-opop .row input:focus, .q-pp.sd-opop .row select:focus { border-color: var(--p); }
+.q-pp.sd-opop .row input.warn { border-color: var(--memo); background: var(--memos); }
+.q-pp.sd-opop .bcol { display: flex; align-items: center; gap: 8px; }
+.q-pp.sd-opop .bcol input[type=color] { width: 32px; height: 32px; flex: none; padding: 2px; border: var(--q-line-w) solid var(--line); border-radius: var(--r7); background: var(--wh); cursor: pointer; }
+.q-pp.sd-opop .bcol input.hex { width: 96px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: var(--fs125); text-transform: uppercase; }
+.sd-gut { position: absolute; left: -52px; top: 3px; display: flex; gap: 2px; }
+.sd-gut button { opacity: 0; transition: opacity .12s, background .12s, color .12s; }
+.sd-b:hover .sd-gut button, .sd-b:focus-within .sd-gut button { opacity: 1; }
 .sd-gut button { display: grid; place-items: center; width: 22px; height: 24px; border: 0; border-radius: var(--r5); background: none; color: var(--inp); cursor: pointer; padding: 0; }
 .sd-gut button:hover { background: var(--soft); color: var(--ink); }
 .sd-gut button svg { width: 16px; height: 16px; }
 .sd-gut .hd { cursor: grab; }
+/* 옵션 있는 블록(버튼, 이미지, 여백)의 손잡이: 호버 없이 늘 보이고 오른쪽 위에 점. 빠진 필수 값이 있으면 주황, 열렸거나 호버면 채운 색 */
+.sd-gut .hd.has-opt { position: relative; opacity: 1; background: var(--ps); color: var(--p); }
+.sd-gut .hd.has-opt::after { content: ""; position: absolute; top: 1px; right: 1px; width: 6px; height: 6px; border-radius: 50%; background: var(--p); box-shadow: 0 0 0 1.5px var(--wh); }
+.sd-gut .hd.has-opt:hover, .sd-gut .hd.has-opt[aria-expanded="true"] { background: var(--p); color: var(--on); }
+.sd-gut .hd.has-opt.warn { background: var(--memos); color: var(--memo); }
+.sd-gut .hd.has-opt.warn::after { background: var(--memo); }
+.sd-gut .hd.has-opt.warn:hover, .sd-gut .hd.has-opt.warn[aria-expanded="true"] { background: var(--memo); color: var(--on); }
 .sd-tx { outline: 0; font-size: 15.5px; line-height: 1.75; min-height: 1.75em; margin: 0; word-break: keep-all; }
 .sd-tx:empty::before { content: attr(data-ph); color: var(--faint); }
 .sd-b:not(:focus-within):not(.only) .sd-tx:empty::before { content: ""; }
@@ -237,26 +252,19 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-bimg .pic.empty { background: var(--soft); border-color: var(--inp); color: var(--sub); }
 .sd-bimg .pic svg { width: 20px; height: 20px; }
 .sd-bimg .pic img { display: block; max-width: 100%; max-height: 260px; object-fit: contain; }
-.sd-bimg .alt { display: flex; align-items: center; gap: 8px; font-size: var(--fs125); color: var(--sub); }
-.sd-bimg .alt input { flex: 1; height: 30px; padding: 0 10px; border: var(--q-line-w) solid var(--line); border-radius: var(--r7); font-size: var(--fs13); background: var(--wh); }
-.sd-bimg .alt input:focus { outline: none; border-color: var(--p); }
-.sd-bimg .alt.warn input { border-color: var(--memo); background: var(--memos); }
 .sd-bbtn { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 4px 0; }
-.sd-bbtn .lbl { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: var(--r8); background: var(--p); color: var(--on); font-size: var(--fs15); font-weight: 700; outline: 0; white-space: nowrap; }
+.sd-bbtn .lbl { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: var(--r8); background: var(--bb, var(--p)); color: var(--bi, var(--on)); font-size: var(--fs15); font-weight: 700; outline: 0; white-space: nowrap; }
 .sd-bbtn .lbl:empty::before { content: attr(data-ph); opacity: .7; }
 .sd-bbtn .lbl:focus { box-shadow: 0 0 0 3px var(--ps); }
-.sd-bbtn input { width: 240px; height: 32px; padding: 0 10px; border: var(--q-line-w) solid var(--line); border-radius: var(--r7); font-size: var(--fs13); color: var(--sub); background: var(--wh); }
-.sd-bbtn input:focus { outline: none; border-color: var(--p); color: var(--ink); }
-.sd-bbtn input.warn { border-color: var(--memo); background: var(--memos); }
 .sd-bhr { padding: 12px 0; }
 .sd-bhr hr { border: 0; border-top: var(--q-line-w) solid var(--line); margin: 0; }
 .sd-bsp { display: flex; align-items: center; gap: 8px; height: 36px; color: var(--sub); font-size: var(--fs12); }
+.sd-bsp span { white-space: nowrap; }
 .sd-bsp::before, .sd-bsp::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
-.sd-bsp select { border: 0; background: none; font-size: var(--fs12); color: var(--sub); cursor: pointer; }
 .sd-addline { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 4px; margin: 4px -4px 0; border: 0; border-radius: var(--r6); background: none; color: var(--faint2); font-size: var(--fs14); cursor: text; text-align: left; }
 .sd-addline:hover { background: var(--soft); color: var(--sub); }
 .sd-addline svg { width: 16px; height: 16px; }
-.sd-slash { position: absolute; z-index: 30; width: 280px; max-height: 380px; overflow: auto; padding: 6px; border: var(--q-line-w) solid var(--line); border-radius: var(--r12); background: var(--wh); box-shadow: var(--pop); }
+.q-pp.menu.sd-slash { display: block; width: 280px; max-height: 380px; overflow: auto; } /* 공용 패널(PopPanel menu) 위에 시안 NewsCompose 의 너비와 높이만 더한다 */
 .sd-slash .grp { padding: 8px 10px 4px; font-size: var(--fs115); color: var(--sub); }
 .sd-slash button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border: 0; border-radius: var(--r8); background: none; text-align: left; cursor: pointer; color: var(--ink); }
 .sd-slash button[aria-selected="true"] { background: var(--soft); }

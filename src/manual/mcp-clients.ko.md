@@ -34,11 +34,14 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 | 사이트 | `list_sites` `add_site` `delete_site` `update_site_info` `set_site_agent_display` `set_site_intro` `set_site_contact_fields` `set_site_faq` `set_site_theme` `set_site_notify` `set_site_override` `set_site_app_visibility` `set_site_origins` `set_site_page` `rotate_site_identity_secret` |
 | 멤버와 권한 | `list_members` `list_invitations` `invite_member` `cancel_invitation` `set_member_status` `list_permission_groups` `save_permission_group` `delete_permission_group` `assign_member_groups` |
 | 알림 | `list_notification_settings` `save_notification_rules` `set_notify_sites` `save_email_subscription` `update_subscription` `remove_subscription` `send_test_notification` `subscribe_web_push` `unsubscribe_web_push` `set_adapter_enabled` |
+| 센드 | `list_sends` `create_send` `update_send` `send_test` `schedule_send` `cancel_send` `get_send_report` `get_send_settings` `update_send_settings` `list_send_domains` `add_send_domain` `check_send_domain` `remove_send_domain` |
 | 웹훅 | `add_webhook` `update_webhook_url` `save_webhook_config` `delete_webhook` `preview_webhook` `test_webhook` `list_webhook_deliveries` `reveal_webhook_secret` `rotate_webhook_secret` |
 | 토큰과 앱 | `list_api_tokens` `create_api_token` `update_api_token` `revoke_api_token` `list_oauth_clients` `create_oauth_client` `revoke_oauth_client` `list_connected_apps` `revoke_connected_app` |
 | 내 계정 | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | 기록과 내보내기 | `list_events` `export_workspace` `export_contacts_csv` |
 | 가져오기 | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
+
+센드 메일의 버튼 블록(`btn`)에는 `color`(예: `#3A79E3`)를 넣을 수 있어요. 형식이 틀린 값은 버려지고, 비우면 센드 설정의 기본 버튼 색을 써요. 기본 버튼 색은 `get_send_settings`, `update_send_settings`의 `btn_color`로 읽고 바꿔요. 버튼 글자는 버튼 색에 맞춰 흰색이나 검정으로 정해져요.
 
 `get_conversation`의 `conversation.notify_declined_at`은 고객이 알림 연락처 카드에서 "다음에 할게요"를 누른 시각이고, 누르면 `list_events`에 `conversation.notify_declined`가 한 줄 남아요.
 

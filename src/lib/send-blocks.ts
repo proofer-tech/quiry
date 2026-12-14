@@ -7,7 +7,7 @@ export type Block =
   | { type: "p" | "h1" | "h2" | "quote"; runs: Run[] }
   | { type: "ul" | "ol"; items: Run[][] }
   | { type: "img"; url: string; alt: string }
-  | { type: "btn"; label: string; url: string }
+  | { type: "btn"; label: string; url: string; color?: string } // color: #RRGGBB. 없으면 워크스페이스 기본 버튼 색
   | { type: "hr" }
   | { type: "sp"; size: 16 | 32 | 48 };
 
@@ -17,6 +17,13 @@ const URL_RE = /^https?:\/\/[^\s<>\x22\x27]+$/i;
 
 export const isHttpUrl = (u: unknown): u is string => typeof u === "string" && u.length <= 2000 && URL_RE.test(u);
 export const isHttpsUrl = (u: unknown): u is string => isHttpUrl(u) && u.toLowerCase().startsWith("https://");
+
+// ---- 버튼 색: 블록 color > 워크스페이스 기본 버튼 색 > 서비스 색. 글자는 흰색 우선: 흰 글자의 WCAG 대비가 3:1 이상이면 흰색, 아래인 밝은 버튼만 검정(시안 PR #138) ----
+export const BTN_COLOR = "#C2410C";
+export const isHex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
+export const btnColor = (blockColor?: string | null, wsColor?: string | null) => (isHex(blockColor) ? blockColor : isHex(wsColor) ? wsColor : BTN_COLOR).toUpperCase();
+const lum = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
+export const btnInk = (bg: string) => (1.05 / (lum(isHex(bg) ? bg : BTN_COLOR) + 0.05) >= 3 ? "#FFFFFF" : "#000000");
 
 // 본문의 {이름}(이름) 자리표시자. 코드에는 한글 리터럴을 쓰지 않는다
 export const NAME_TOKEN = /\{(?:이름|name)\}/g;
@@ -78,7 +85,7 @@ export function cleanBlocks(input: unknown): Block[] {
     if (t === "p" || t === "h1" || t === "h2" || t === "quote") out.push({ type: t, runs: cleanRuns(o.runs) });
     else if (t === "ul" || t === "ol") out.push({ type: t, items: (Array.isArray(o.items) ? o.items : []).slice(0, 100).map(cleanRuns) });
     else if (t === "img") out.push({ type: "img", url: isHttpUrl(o.url) ? o.url : "", alt: str(o.alt, 200) });
-    else if (t === "btn") out.push({ type: "btn", label: str(o.label, 60), url: isHttpUrl(o.url) ? o.url : "" });
+    else if (t === "btn") out.push({ type: "btn", label: str(o.label, 60), url: isHttpUrl(o.url) ? o.url : "", ...(isHex(o.color) ? { color: o.color.toUpperCase() } : {}) });
     else if (t === "hr") out.push({ type: "hr" });
     else if (t === "sp") out.push({ type: "sp", size: o.size === 16 || o.size === "16" ? 16 : o.size === 48 || o.size === "48" ? 48 : 32 });
     // 1단계에서 저장한 형식: heading, text, image, button, divider
@@ -107,7 +114,7 @@ export function linkUrls(blocks: Block[]): string[] {
 
 export const esc = (s: string) => s.replace(/[&<>\x22\x27]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export type Sender = { company?: string; address?: string; contact?: string; from_name?: string; reply_to?: string; unsub_text?: string; sms_free?: string; sms_numbers?: { number: string; default?: boolean }[] };
+export type Sender = { btn_color?: string /* 워크스페이스 기본 버튼 색 */; company?: string; address?: string; contact?: string; from_name?: string; reply_to?: string; unsub_text?: string; sms_free?: string; sms_numbers?: { number: string; default?: boolean }[] };
 export type RenderInput = {
   subject: string; preheader: string; blocks: Block[];
   name: string | null; // 받는 사람 이름
@@ -115,7 +122,7 @@ export type RenderInput = {
   sender: Sender; brandName: string;
   unsubUrl: string; replyNote: string; unsubLabel: string; sentByLabel: string | null; // sentByLabel 이 null 이면 quiry 표시를 뺀다(Partner)
   linkMap?: Record<string, string>; // 본문 주소 -> quiry 링크 주소
-  accent?: string; // 버튼 색. 없으면 서비스 색
+  accent?: string; // 본문 링크 색. 없으면 서비스 색
 };
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif";
@@ -123,7 +130,7 @@ const INK = "#1F2330", SUB = "#6B7080", PAGE = "#F4F4F6";
 const mapUrl = (u: string, m?: Record<string, string>) => m?.[u] ?? u;
 
 export function renderMail(r: RenderInput): { html: string; text: string } {
-  const acc = /^#[0-9a-fA-F]{6}$/.test(r.accent ?? "") ? r.accent! : "#C2410C";
+  const acc = isHex(r.accent) ? r.accent : BTN_COLOR;
   const f = (s: string) => fillName(s, r.name, r.nameFallback);
   const runsHtml = (rs: Run[]) => rs.map((x) => {
     let h = esc(x.v ? (r.name ?? "").trim() || r.nameFallback : f(x.text)).replace(/\n/g, "<br>");
@@ -155,8 +162,8 @@ export function renderMail(r: RenderInput): { html: string; text: string } {
       if (isHttpUrl(b.url)) rows += `<tr><td style="padding:0 32px 20px;"><img src="${esc(b.url)}" width="536" alt="${esc(b.alt)}" style="display:block;width:100%;max-width:536px;height:auto;border:0;outline:none;text-decoration:none;border-radius:8px;"></td></tr>\n`;
     } else if (b.type === "btn") {
       if (isHttpUrl(b.url) && b.label.trim()) {
-        const href = mapUrl(b.url, r.linkMap);
-        rows += `<tr><td style="padding:4px 32px 24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="${acc}" style="border-radius:8px;"><a href="${esc(href)}" target="_blank" style="display:inline-block;padding:13px 24px;font-family:${FONT};font-size:16px;font-weight:bold;line-height:1.2;color:#FFFFFF;text-decoration:none;border-radius:8px;">${esc(f(b.label))}</a></td></tr></table></td></tr>\n`;
+        const href = mapUrl(b.url, r.linkMap), bg = btnColor(b.color, r.sender.btn_color);
+        rows += `<tr><td style="padding:4px 32px 24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="${bg}" style="border-radius:8px;"><a href="${esc(href)}" target="_blank" style="display:inline-block;padding:13px 24px;font-family:${FONT};font-size:16px;font-weight:bold;line-height:1.2;color:${btnInk(bg)};text-decoration:none;border-radius:8px;">${esc(f(b.label))}</a></td></tr></table></td></tr>\n`;
         text.push(`${f(b.label)}: ${href}`);
       }
     } else if (b.type === "hr") {

@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import LkIcon from "@/app/link/LkIcon";
-import { isHttpUrl, isHttpsUrl, type Block, type Run } from "@/lib/send-blocks";
+import PopPanel from "@/components/PopPanel";
+import { btnColor, btnInk, isHex, isHttpUrl, isHttpsUrl, type Block, type Run } from "@/lib/send-blocks";
 
 // 메일 본문 편집기(시안 NewsCompose). 노션처럼 블록으로 쓴다: / 메뉴, 마크다운 단축키(#, ##, -, 1., >, ---), 글자를 고르면 굵게, 기울임, 링크, {이름},
 // 블록 손잡이로 순서 바꾸기, Enter 로 새 블록, 빈 목록 줄에서 Enter 로 목록 나가기, 빈 블록에서 Backspace 로 본문으로 바꾸거나 지우기. 붙여 넣기는 서식 없는 글로 받는다.
@@ -70,11 +71,11 @@ function parseRuns(el: Element): Run[] {
 const hostOf = (n: Node | null) => ((n && (n.nodeType === 1 ? (n as Element) : n.parentElement))?.closest('[contenteditable="true"][data-bid]') as HTMLElement | null) ?? null;
 const blank = (b: EBlock) => isText(b.type) && "runs" in b && !b.runs.some((r) => r.v || r.text.replace(/^\//, "").trim());
 
-function make(t: Kind, id: string): EBlock {
+function make(t: Kind, id: string, wsBtn?: string): EBlock {
   if (isText(t)) return { id, type: t as "p", runs: [] };
   if (isList(t)) return { id, type: t as "ul", items: [[]] };
   if (t === "img") return { id, type: "img", url: "", alt: "" };
-  if (t === "btn") return { id, type: "btn", label: "", url: "" };
+  if (t === "btn") return { id, type: "btn", label: "", url: "", ...(isHex(wsBtn) ? { color: wsBtn.toUpperCase() } : {}) }; // 새 버튼은 워크스페이스 기본 버튼 색으로 시작한다
   if (t === "sp") return { id, type: "sp", size: 32 };
   return { id, type: "hr" };
 }
@@ -82,7 +83,8 @@ function make(t: Kind, id: string): EBlock {
 type Slash = { id: string; plus: boolean; q: string; idx: number; top: number; left: number };
 type Bub = { top: number; left: number; bold: boolean; italic: boolean };
 
-export default function BlockEditor({ blocks, setBlocks, T, upload }: { blocks: EBlock[]; setBlocks: (f: (l: EBlock[]) => EBlock[]) => void; T: Record<string, string>; upload: (file: File) => Promise<string | null> }) {
+export default function BlockEditor({ blocks, setBlocks, T, upload, wsBtn }: { blocks: EBlock[]; setBlocks: (f: (l: EBlock[]) => EBlock[]) => void; T: Record<string, string>; upload: (file: File) => Promise<string | null>; wsBtn?: string }) {
+  const mk = (t: Kind, id: string) => make(t, id, wsBtn);
   const B = useRef(blocks); B.current = blocks;
   const root = useRef<HTMLDivElement>(null);
   const focusId = useRef<string | null>(null);
@@ -90,6 +92,8 @@ export default function BlockEditor({ blocks, setBlocks, T, upload }: { blocks: 
   const [slash, setSlash] = useState<Slash | null>(null);
   const [bub, setBub] = useState<Bub | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [opt, setOpt] = useState<string | null>(null); // 옵션 팝오버가 열린 블록(한 번에 하나)
+  const hdOf = (id: string) => root.current?.querySelector<HTMLElement>(`.sd-b[data-id="${id}"] .sd-gut .hd`) ?? null;
 
   useEffect(() => {
     const id = focusId.current;
@@ -108,8 +112,8 @@ export default function BlockEditor({ blocks, setBlocks, T, upload }: { blocks: 
   const insertKind = (anchor: string | null, t: Kind, replaceIfBlank: boolean) => {
     const id = nid(), pid = nid();
     restructure((bs) => {
-      const i = bs.findIndex((x) => x.id === anchor), nb = make(t, id);
-      const extra = t === "hr" || t === "sp" || t === "img" ? [make("p", pid)] : [];
+      const i = bs.findIndex((x) => x.id === anchor), nb = mk(t, id);
+      const extra = t === "hr" || t === "sp" || t === "img" ? [mk("p", pid)] : [];
       if (i < 0) return [...bs, nb, ...extra];
       const cur = bs[i], bare = "runs" in cur ? ({ ...cur, runs: strip(cur.runs) } as EBlock) : cur; // / 로 연 메뉴의 입력 글자는 센다
       if (replaceIfBlank && blank(bare)) return [...bs.slice(0, i), nb, ...extra, ...bs.slice(i + 1)];
@@ -123,7 +127,7 @@ export default function BlockEditor({ blocks, setBlocks, T, upload }: { blocks: 
       if (x.id !== id) return x;
       if (isText(t) && "runs" in x) return { ...x, id: nidv, type: t as "p", runs: strip(x.runs) } as EBlock;
       if (isList(t) && "runs" in x) return { id: nidv, type: t as "ul", items: [strip(x.runs)] };
-      return make(t, nidv);
+      return mk(t, nidv);
     }), nidv);
   };
 
@@ -192,7 +196,7 @@ export default function BlockEditor({ blocks, setBlocks, T, upload }: { blocks: 
           const i = bs.findIndex((x) => x.id === id), cur = bs[i];
           if (!("items" in cur)) return bs;
           const items = cur.items.slice(0, -1);
-          return [...bs.slice(0, i), ...(items.length ? [{ ...cur, id: nid(), items } as EBlock] : []), make("p", pid), ...bs.slice(i + 1)];
+          return [...bs.slice(0, i), ...(items.length ? [{ ...cur, id: nid(), items } as EBlock] : []), mk("p", pid), ...bs.slice(i + 1)];
         }, pid);
       }
       return;
@@ -207,7 +211,7 @@ export default function BlockEditor({ blocks, setBlocks, T, upload }: { blocks: 
       }
       return;
     }
-    if (e.key === " " && b.type === "p" && MD[text]) { e.preventDefault(); el.textContent = ""; const t = MD[text]; const nidv = nid(); restructure((bs) => bs.map((x) => (x.id === id ? make(t, nidv) : x)), nidv); }
+    if (e.key === " " && b.type === "p" && MD[text]) { e.preventDefault(); el.textContent = ""; const t = MD[text]; const nidv = nid(); restructure((bs) => bs.map((x) => (x.id === id ? mk(t, nidv) : x)), nidv); }
   };
   const onPaste = (e: React.ClipboardEvent) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); };
 
@@ -269,13 +273,19 @@ export default function BlockEditor({ blocks, setBlocks, T, upload }: { blocks: 
   return (
     <div className="sd-docwrap" ref={root} onMouseUp={checkSel} onKeyUp={checkSel}>
       <div className="sd-doc" role="group" aria-label={T.bodyLabel} onDragOver={onDragOver} onDrop={onDrop} onDragEnd={onDragEnd}>
-        {blocks.map((b) => (
+        {blocks.map((b) => {
+          // 옵션 있는 블록(버튼, 이미지, 여백): 손잡이를 끌면 옮기고 누르면 옵션 팝오버(시안 PR #140). 빠진 필수 값(버튼 https 링크, 이미지 대체 텍스트)이 있으면 주황
+          const hasOpt = b.type === "img" || b.type === "btn" || b.type === "sp";
+          const warn = (b.type === "img" && !b.alt.trim()) || (b.type === "btn" && !isHttpsUrl(b.url));
+          const hdLabel = b.type === "img" ? T.hdImg : b.type === "btn" ? T.hdBtn : b.type === "sp" ? T.hdSp : T.drag;
+          return (
           <div key={b.id} className={`sd-b${blocks.length === 1 ? " only" : ""}`} data-t={b.type} data-id={b.id}
             onDragStart={(e) => { if (!dragId.current) return; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", ""); } catch { /* 일부 브라우저 */ } }}>
             <div className="sd-gut">
               <button type="button" className="ad" aria-label={T.addBelow} title={T.addBelow} onClick={() => openSlash(b.id, true)}><LkIcon name="plus" /></button>
-              <button type="button" className="hd" aria-label={T.drag} title={T.drag}
+              <button type="button" className={`hd${hasOpt ? " has-opt" : ""}${warn ? " warn" : ""}`} aria-label={hdLabel} title={hdLabel} aria-haspopup={hasOpt ? "dialog" : undefined} aria-expanded={hasOpt ? opt === b.id : undefined}
                 onMouseDown={(e) => { dragId.current = b.id; e.currentTarget.closest(".sd-b")?.setAttribute("draggable", "true"); }}
+                onClick={(e) => { if (!hasOpt) return; dragId.current = null; e.currentTarget.closest(".sd-b")?.removeAttribute("draggable"); setOpt(opt === b.id ? null : b.id); setSlash(null); setBub(null); }}
                 onKeyDown={(e) => {
                   const i = B.current.findIndex((x) => x.id === b.id);
                   if (e.key === "ArrowUp" && i > 0) { e.preventDefault(); moveBlock(b.id, B.current[i - 1].id, false); }
@@ -290,33 +300,46 @@ export default function BlockEditor({ blocks, setBlocks, T, upload }: { blocks: 
                   onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); e.stopPropagation(); void doUpload(b.id, e.dataTransfer.files[0]); } }}>
                   {b.url ? <img src={b.url} alt="" /> : <><LkIcon name="image" />{busy === b.id ? T.imgUploading : T.imgEmpty}</>}
                 </button>
-                <label className={`alt${b.alt.trim() ? "" : " warn"}`}>{T.imgAlt}
-                  <input value={b.alt} maxLength={200} placeholder={T.imgAltHint} onChange={(e) => update(b.id, { alt: e.target.value } as Partial<EBlock>)} /></label>
               </div>
             )}
+            {b.type === "img" && opt === b.id && (
+              <PopPanel kind="form" className="sd-opop" label={T.optImg} title={T.optImg} closeLabel={T.close} onClose={() => setOpt(null)} trigger={() => hdOf(b.id)}>
+                <label className="row">{T.imgAlt}<input className={b.alt.trim() ? "" : "warn"} value={b.alt} maxLength={200} placeholder={T.imgAltHint} onChange={(e) => update(b.id, { alt: e.target.value } as Partial<EBlock>)} /></label>
+              </PopPanel>
+            )}
             {b.type === "btn" && (
-              <div className="sd-bbtn">
+              <div className="sd-bbtn" style={{ ["--bb" as string]: btnColor(b.color, wsBtn), ["--bi" as string]: btnInk(btnColor(b.color, wsBtn)) }}>
                 {rich(b)}
-                <input value={b.url} className={isHttpsUrl(b.url) ? "" : "warn"} maxLength={2000} placeholder={T.btnUrlHint} aria-label={T.btnLink} onChange={(e) => update(b.id, { url: e.target.value } as Partial<EBlock>)} />
               </div>
+            )}
+            {b.type === "btn" && opt === b.id && (
+              <PopPanel kind="form" className="sd-opop" label={T.optBtn} title={T.optBtn} closeLabel={T.close} onClose={() => setOpt(null)} trigger={() => hdOf(b.id)}>
+                <label className="row">{T.link}<input value={b.url} className={isHttpsUrl(b.url) ? "" : "warn"} maxLength={2000} placeholder={T.btnUrlHint} onChange={(e) => update(b.id, { url: e.target.value } as Partial<EBlock>)} /></label>
+                <div className="row"><span>{T.btnColorLabel}</span><BtnColor value={btnColor(b.color, wsBtn)} T={T} onPick={(c) => update(b.id, { color: c } as Partial<EBlock>)} /></div>
+                <p className="hint">{T.btnColorHint}</p>
+              </PopPanel>
             )}
             {b.type === "hr" && <div className="sd-bhr"><hr /></div>}
             {b.type === "sp" && (
-              <div className="sd-bsp">
-                <select aria-label={T.spLabel} value={b.size} onChange={(e) => update(b.id, { size: Number(e.target.value) as 16 | 32 | 48 } as Partial<EBlock>)}>
+              <div className="sd-bsp"><span>{T.spText.replace("{n}", String(b.size))}</span></div>
+            )}
+            {b.type === "sp" && opt === b.id && (
+              <PopPanel kind="form" className="sd-opop" label={T.optSp} title={T.optSp} closeLabel={T.close} onClose={() => setOpt(null)} trigger={() => hdOf(b.id)}>
+                <label className="row">{T.spSize}<select value={b.size} onChange={(e) => update(b.id, { size: Number(e.target.value) as 16 | 32 | 48 } as Partial<EBlock>)}>
                   <option value={16}>{T.sp16}</option><option value={32}>{T.sp32}</option><option value={48}>{T.sp48}</option>
-                </select>
-              </div>
+                </select></label>
+              </PopPanel>
             )}
           </div>
-        ))}
+          );
+        })}
       </div>
       <button type="button" className="sd-addline" onClick={() => {
         const last = blocks[blocks.length - 1];
         if (last && blank(last)) { focusId.current = last.id; setBlocks((l) => [...l]); } else insertKind(last?.id ?? null, "p", false);
       }}><LkIcon name="plus" />{T.addLine}</button>
       {slash && (
-        <div className="sd-slash" role="listbox" aria-label={T.slashLabel} style={{ top: slash.top, left: slash.left }}>
+        <PopPanel kind="menu" className="sd-slash" role="listbox" label={T.slashLabel} style={{ top: slash.top, left: slash.left }} onClose={() => setSlash(null)}>
           {kinds.map((k, i) => {
             const head = k.g !== g ? T[k.g] : ""; g = k.g;
             return (
@@ -330,7 +353,7 @@ export default function BlockEditor({ blocks, setBlocks, T, upload }: { blocks: 
           })}
           {!kinds.length && <div className="none">{T.slashNone.replace("{q}", q)}</div>}
           <div className="foot">{T.slashFoot}</div>
-        </div>
+        </PopPanel>
       )}
       {bub && (
         <div className="sd-bub" role="toolbar" aria-label={T.bubLabel} style={{ top: bub.top, left: bub.left }}>
@@ -356,4 +379,17 @@ function RichText({ b, label, ph, onInput, onKeyDown, onPaste }: {
   if (b.type === "ol") return <ol className="sd-tx" {...common} />;
   if (b.type === "btn") return <span className="lbl" data-ph={ph} {...common} />;
   return <div className="sd-tx" data-ph={ph} {...common} />;
+}
+
+// 버튼 색: 색 고르기와 코드 칸. 코드 칸은 치는 동안 형식이 안 맞을 수 있어 맞을 때만 블록에 올린다
+function BtnColor({ value, T, onPick }: { value: string; T: Record<string, string>; onPick: (c: string) => void }) {
+  const [hex, setHex] = useState<string | null>(null);
+  return (
+    <span className="bcol" title={T.btnColor}>
+      <input type="color" value={value} aria-label={T.btnColor} onChange={(e) => { setHex(null); onPick(e.target.value.toUpperCase()); }} />
+      <input className="hex" value={hex ?? value} maxLength={7} aria-label={T.btnColorCode}
+        onChange={(e) => { const raw = e.target.value.trim(), c = raw.startsWith("#") ? raw : `#${raw}`; setHex(raw); if (isHex(c)) onPick(c.toUpperCase()); }}
+        onBlur={() => setHex(null)} />
+    </span>
+  );
 }

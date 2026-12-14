@@ -1,19 +1,20 @@
 import "server-only";
 import { z } from "zod";
-import { cancelSend, confirmSend, createSend, getSend, listSends, reportOf, sendTest, updateSend, SendError, type SendActor, type SendRow } from "../send-data";
+import { cancelSend, confirmSend, createSend, getSend, listSends, loadSendWs, reportOf, saveSender, sendTest, updateSend, SendError, type SendActor, type SendRow } from "../send-data";
+import { isHex, type Sender } from "../send-blocks";
 import { addDomain, checkDomain, domainErrorStatus, listDomains, removeDomain } from "../send-domains";
-import { err, json, mcpCtx, notFound, T, tokOf, requireKey, requireAnyKey, type Srv, type Tok } from "./guard";
+import { auditMcp, err, json, mcpCtx, notFound, T, tokOf, requireKey, requireAnyKey, type Srv, type Tok } from "./guard";
 
 // quiry 센드 도구(콘솔 send.quiry.me 와 같은 기능): 발송 목록, 만들기, 고치기, 테스트 발송, 예약과 지금 보내기, 예약 취소, 결과 조회.
 // 읽기는 send.read, 만들기와 테스트는 send.write, 보내기와 예약과 취소는 send.deliver. 범위는 토큰의 워크스페이스(send-data 가 workspace_id 로 묶는다).
 // 메일은 받는 사람을 보낼 때마다 고른다(audience). 메일 받기를 끈 고객과 반송된 주소는 자동으로 빠진다. 센드를 끈 워크스페이스는 보내기와 테스트가 거절된다.
 const actor = (t: Tok): SendActor => ({ type: "token", id: t.tokenId, via: "mcp" });
 const RUN = z.object({ text: z.string().max(8000).optional(), b: z.boolean().optional(), i: z.boolean().optional(), href: z.string().max(2000).optional(), v: z.boolean().optional() });
-// p, h1, h2, quote 는 runs, ul, ol 은 items(글 조각 배열의 배열), img 는 url 과 alt(필수), btn 은 label 과 https url, sp 는 size(16, 32, 48). heading, text, image, button, divider 는 1단계의 옛 이름이다
+// p, h1, h2, quote 는 runs, ul, ol 은 items(글 조각 배열의 배열), img 는 url 과 alt(필수), btn 은 label 과 https url 과 선택 color(#RRGGBB, 형식이 틀리면 버린다), sp 는 size(16, 32, 48). heading, text, image, button, divider 는 1단계의 옛 이름이다
 const BLOCKS = z.array(z.object({
   type: z.enum(["p", "h1", "h2", "quote", "ul", "ol", "img", "btn", "hr", "sp", "heading", "text", "image", "button", "divider"]),
   runs: z.array(RUN).optional(), items: z.array(z.array(RUN)).optional(), size: z.number().optional(),
-  text: z.string().optional(), url: z.string().optional(), label: z.string().optional(), alt: z.string().optional(),
+  text: z.string().optional(), url: z.string().optional(), label: z.string().optional(), alt: z.string().optional(), color: z.string().max(20).optional(),
 })).max(100);
 const AUDIENCE = z.object({
   mode: z.enum(["contacts", "file", "manual"]).optional(), tag_ids: z.array(z.string().uuid()).max(50).optional(), has_email: z.boolean().optional(),
@@ -99,6 +100,30 @@ export function registerSend(server: Srv) {
     const r = await reportOf(t.workspaceId, a.send_id);
     if (!r) return notFound(T("mcp.send.notFound"));
     return json({ send: out(r.send), delivered: r.sent, bounced: r.bounced, failed: r.failed, opened: r.opened, clicked: r.clicked, replied: r.replied, unsubscribed: r.unsub, links: r.links, replies: r.replies });
+  });
+
+  // 센드 설정(콘솔 센드 설정 > 보내는 사람과 같은 send_sender): 보내는 이름, 답장 주소, 기본 버튼 색, 사업자 정보, 수신 거부 문구. 읽기는 send.read, 쓰기는 send.write
+  const senderOut = (s: Sender) => ({ from_name: s.from_name ?? "", reply_to: s.reply_to ?? "", btn_color: s.btn_color || null, company: s.company ?? "", address: s.address ?? "", contact: s.contact ?? "", unsub_text: s.unsub_text ?? "" });
+  reg("get_send_settings", {}, async (_a: unknown, ctx: unknown) => {
+    const t = tokOf(ctx);
+    const no = requireAnyKey(t, ["send.read", "send.write", "send.deliver"]);
+    if (no) return no;
+    return json(senderOut((await loadSendWs(t.workspaceId)).sender));
+  });
+  reg("update_send_settings", {
+    btn_color: z.string().max(20).nullable().optional(), from_name: z.string().max(60).optional(), reply_to: z.string().max(120).optional(),
+    company: z.string().max(100).optional(), address: z.string().max(200).optional(), contact: z.string().max(100).optional(), unsub_text: z.string().max(200).optional(),
+  }, async (a: Record<string, string | null | undefined>, ctx: unknown) => {
+    const t = tokOf(ctx);
+    const no = requireKey(t, "send.write");
+    if (no) return no;
+    const input = Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined).map(([k, v]) => [k, v ?? ""])) as Record<string, string>;
+    // 기본 버튼 색은 #RRGGBB 이거나 비우기(null, "")만 받는다. 틀린 값으로 저장된 색을 지우지 않게 거절한다
+    if ("btn_color" in input && input.btn_color !== "" && !isHex(input.btn_color)) return err(JSON.stringify({ error: "invalid_btn_color" }));
+    if (!Object.keys(input).length) return err(T("mcp.error.invalid"));
+    const s = await saveSender(t.workspaceId, input as Sender);
+    await auditMcp(t, "workspace.settings_updated", "workspace", t.workspaceId, { keys: ["send_sender"] });
+    return json(senderOut(s));
   });
 
   // 보내는 도메인: 목록과 DNS 레코드, 추가, 확인, 삭제. 읽기는 send.read, 나머지는 send.write.
