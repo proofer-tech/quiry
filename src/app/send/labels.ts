@@ -36,4 +36,5 @@ export const COMPOSE_LABELS = [
   "thTags", "to", "unsubLabel", "varLabel", "view.all", "view.in", "view.out", "viewLabel",
   "when",
   "tplSave", "tplTitle", "tplUpdate", "tplUpdateSub", "tplNew", "tplNewSub", "tplName", "tplKeeps", "tplKeepsV", "tplDrops", "tplDropsV", "tplFileNote", "tplDone", "tplFail",
+  "vTitle", "vBtn", "vHint", "vGContact", "vGField", "vGCol", "vField", "vName", "vEmail", "vPhone", "vHave", "vNone", "vDefault", "vDefaultNote", "vWho", "vPrev", "vNext", "vNoWho", "vWarnT", "vWarnB", "vDgT", "vDgB", "vDgAll", "vSample", "smsTitle", "smsFrom", "smsBody", "smsWho", "smsBytes", "smsLong", "smsNoFn", "smsHint",
 ] as const;

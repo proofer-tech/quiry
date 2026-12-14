@@ -12,6 +12,7 @@ import type { Sender } from "@/lib/send-blocks";
 import { cleanCond, cleanIds, condOptions, pickPage, type CondOptions, type PickPage } from "@/lib/send-audience";
 import { createTemplate, deleteTemplate, listTemplates, updateTemplate } from "@/lib/send-templates";
 import { servicesOn } from "@/lib/services-on";
+import { fieldValuesOf, listFieldDefs } from "@/lib/lead";
 
 // 센드 쓰기. 로그인, 워크스페이스 멤버, 권한(send.write 작성, send.deliver 보내기와 예약)은 서버가 다시 확인한다.
 // 센드를 끈 워크스페이스는 모두 막는다(연동 설정이 켜기를 맡는다).
@@ -58,6 +59,26 @@ export async function previewAudienceAction(ws: string, audience: Audience): Pro
   try {
     const r = await resolveAudience(ctx.workspace.id, cleanAudience(audience), ctx);
     return { ok: true, total: r.items.length, matched: r.matched, off: r.off, bounced: r.bounced, sample: r.items.slice(0, 5).map((i) => ({ email: i.email, name: i.name })) };
+  } catch { return { ok: false, code: "fail" }; }
+}
+
+// 치환자 미리보기용 받는 사람 목록: 이름, 이메일, 추가 필드 값(필드 이름 기준). 화면은 앞 PEOPLE_CAP 명만 받고 총 인원은 total 로 안다
+// ponytail: 파일의 열(열.머리글)은 아직 저장하지 않아 cols 는 비어 있다. 받는 사람 파일에 열을 담는 단계에서 채운다
+const PEOPLE_CAP = 500;
+export type RecipientVars = { ok: true; total: number; fieldNames: string[]; people: { email: string; name: string | null; fields: Record<string, string> }[] } | { ok: false; code: string };
+export async function recipientVarsAction(ws: string, audience: Audience): Promise<RecipientVars> {
+  const ctx = await guard(ws, "send.read");
+  if (!ctx) return { ok: false, code: "auth" };
+  try {
+    const r = await resolveAudience(ctx.workspace.id, cleanAudience(audience), ctx);
+    const defs = await listFieldDefs(ctx.workspace.id);
+    const head = r.items.slice(0, PEOPLE_CAP);
+    const vals = await fieldValuesOf(ctx.workspace.id, head.flatMap((i) => (i.contact_id ? [i.contact_id] : [])));
+    const people = head.map((i) => {
+      const v = (i.contact_id && vals.get(i.contact_id)) || {};
+      return { email: i.email, name: i.name, fields: Object.fromEntries(defs.filter((d) => v[d.id]).map((d) => [d.name, v[d.id]])) };
+    });
+    return { ok: true, total: r.items.length, fieldNames: defs.map((d) => d.name), people };
   } catch { return { ok: false, code: "fail" }; }
 }
 

@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import LkIcon from "@/app/link/LkIcon";
 import PopPanel from "@/components/PopPanel";
+import { VarMenu } from "./Vars";
+import { filterOpts, tokenOf, type VarOpt } from "@/lib/send-compose-vars";
 import { btnColor, btnInk, isHex, isHttpUrl, isHttpsUrl, type Block, type Run } from "@/lib/send-blocks";
 
 // 메일 본문 편집기(시안 NewsCompose). 노션처럼 블록으로 쓴다: / 메뉴, 마크다운 단축키(#, ##, -, 1., >, ---), 글자를 고르면 굵게, 기울임, 링크, {이름},
@@ -81,9 +83,10 @@ function make(t: Kind, id: string, wsBtn?: string): EBlock {
 }
 
 type Slash = { id: string; plus: boolean; q: string; idx: number; top: number; left: number };
+type VarState = { typed: boolean; q: string; idx: number; top: number; left: number; host: HTMLElement; range: Range };
 type Bub = { top: number; left: number; bold: boolean; italic: boolean };
 
-export default function BlockEditor({ blocks, setBlocks, T, upload, wsBtn }: { blocks: EBlock[]; setBlocks: (f: (l: EBlock[]) => EBlock[]) => void; T: Record<string, string>; upload: (file: File) => Promise<string | null>; wsBtn?: string }) {
+export default function BlockEditor({ blocks, setBlocks, T, upload, wsBtn, varOpts = [] }: { blocks: EBlock[]; setBlocks: (f: (l: EBlock[]) => EBlock[]) => void; T: Record<string, string>; upload: (file: File) => Promise<string | null>; wsBtn?: string; varOpts?: VarOpt[] }) {
   const mk = (t: Kind, id: string) => make(t, id, wsBtn);
   const B = useRef(blocks); B.current = blocks;
   const root = useRef<HTMLDivElement>(null);
@@ -92,6 +95,10 @@ export default function BlockEditor({ blocks, setBlocks, T, upload, wsBtn }: { b
   const [slash, setSlash] = useState<Slash | null>(null);
   const [bub, setBub] = useState<Bub | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [vm, setVm] = useState<VarState | null>(null); // 치환자 메뉴: { 를 치거나 버튼으로 연다
+  const [vdef, setVdef] = useState("");
+  const lastSel = useRef<{ host: HTMLElement; range: Range } | null>(null);
+  const vbtn = useRef<HTMLButtonElement>(null);
   const [opt, setOpt] = useState<string | null>(null); // 옵션 팝오버가 열린 블록(한 번에 하나)
   const hdOf = (id: string) => root.current?.querySelector<HTMLElement>(`.sd-b[data-id="${id}"] .sd-gut .hd`) ?? null;
 
@@ -162,6 +169,37 @@ export default function BlockEditor({ blocks, setBlocks, T, upload, wsBtn }: { b
     else if (b.type === "btn") update(id, { label: el.textContent ?? "" } as Partial<EBlock>);
   };
 
+  // 치환자 메뉴. 글에는 {키} 나 {키|기본값} 글자로 들어가고, { 와 친 글자는 지우고 넣는다
+  const vshown = vm ? filterOpts(varOpts, vm.q) : [];
+  const placeVar = (host: HTMLElement, range: Range, typed: boolean, q: string) => {
+    const wr = root.current?.getBoundingClientRect(), r = range.getBoundingClientRect(), br = r.width || r.height ? r : host.getBoundingClientRect();
+    let top = 0, left = 0;
+    if (wr) { top = br.bottom - wr.top + 4; if (br.bottom + 420 > window.innerHeight) top = br.top - wr.top - 414; left = Math.max(0, br.left - wr.left); }
+    setVm((o) => ({ typed, q, idx: o && o.q === q ? o.idx : 0, top, left, host, range }));
+  };
+  const insertVar = (o: VarOpt) => {
+    if (!vm) return;
+    const { host, range, typed } = vm, tok = tokenOf(o, vdef);
+    host.focus();
+    const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(range);
+    if (typed && range.startContainer.nodeType === 3) {
+      const t = range.startContainer.textContent ?? "", i = t.lastIndexOf("{", range.startOffset - 1);
+      if (i >= 0) { const r = document.createRange(); r.setStart(range.startContainer, i); r.setEnd(range.startContainer, range.startOffset); sel?.removeAllRanges(); sel?.addRange(r); r.deleteContents(); }
+    }
+    document.execCommand("insertText", false, tok);
+    setVm(null); setVdef("");
+    sync(host);
+  };
+  const openVarButton = () => {
+    const l = lastSel.current ?? (() => { const h = root.current?.querySelector<HTMLElement>('[contenteditable="true"][data-bid]'); if (!h) return null; const r = document.createRange(); r.selectNodeContents(h); r.collapse(false); return { host: h, range: r }; })();
+    if (l) placeVar(l.host, l.range, false, "");
+  };
+  useEffect(() => {
+    const on = () => { const s = getSelection(), h = hostOf(s?.anchorNode ?? null); if (s && h && s.rangeCount) lastSel.current = { host: h, range: s.getRangeAt(0).cloneRange() }; };
+    document.addEventListener("selectionchange", on);
+    return () => document.removeEventListener("selectionchange", on);
+  }, []);
+
   const onInput = (e: React.FormEvent<HTMLElement>) => {
     const el = e.currentTarget, id = el.getAttribute("data-bid") ?? "", b = B.current.find((x) => x.id === id);
     if (!b) return;
@@ -169,6 +207,9 @@ export default function BlockEditor({ blocks, setBlocks, T, upload, wsBtn }: { b
       const t = el.textContent ?? "";
       if (t === "") el.innerHTML = "";
       if (t === "---") { el.textContent = ""; insertKind(id, "hr", true); return; }
+      const sel = getSelection(), vt = sel?.anchorNode?.nodeType === 3 ? (sel.anchorNode.textContent ?? "").slice(0, sel.anchorOffset).match(/\{([^{}|\n]{0,40})$/) : null;
+      if (vt && varOpts.length && sel?.rangeCount) { placeVar(el, sel.getRangeAt(0).cloneRange(), true, vt[1]); setSlash(null); sync(el); return; }
+      if (vm?.typed) setVm(null);
       const m = t.match(/(?:^|\s)\/([^\s/]*)$/);
       if (m) { if (!slash || slash.id !== id) openSlash(id, false, m[1]); else setSlash({ ...slash, q: m[1], idx: 0 }); }
       else if (slash && !slash.plus) setSlash(null);
@@ -179,6 +220,12 @@ export default function BlockEditor({ blocks, setBlocks, T, upload, wsBtn }: { b
     if (e.nativeEvent.isComposing) return;
     const el = e.currentTarget, id = el.getAttribute("data-bid") ?? "", b = B.current.find((x) => x.id === id);
     if (!b) return;
+    if (vm?.typed) {
+      if (e.key === "ArrowDown") { e.preventDefault(); setVm({ ...vm, idx: (vm.idx + 1) % Math.max(1, vshown.length) }); return; }
+      if (e.key === "ArrowUp") { e.preventDefault(); setVm({ ...vm, idx: (vm.idx - 1 + vshown.length) % Math.max(1, vshown.length) }); return; }
+      if (e.key === "Enter") { e.preventDefault(); const o = vshown[Math.min(vm.idx, vshown.length - 1)]; if (o) insertVar(o); return; }
+      if (e.key === "Escape") { e.preventDefault(); setVm(null); return; }
+    }
     if (slash) {
       if (e.key === "ArrowDown") { e.preventDefault(); setSlash({ ...slash, idx: (idx + 1) % Math.max(1, kinds.length) }); return; }
       if (e.key === "ArrowUp") { e.preventDefault(); setSlash({ ...slash, idx: (idx - 1 + kinds.length) % Math.max(1, kinds.length) }); return; }
@@ -338,6 +385,7 @@ export default function BlockEditor({ blocks, setBlocks, T, upload, wsBtn }: { b
         const last = blocks[blocks.length - 1];
         if (last && blank(last)) { focusId.current = last.id; setBlocks((l) => [...l]); } else insertKind(last?.id ?? null, "p", false);
       }}><LkIcon name="plus" />{T.addLine}</button>
+      {vm && <VarMenu opts={varOpts} q={vm.q} idx={vm.idx} def={vdef} setDef={setVdef} onPick={insertVar} onClose={() => { setVm(null); setVdef(""); }} style={{ top: vm.top, left: vm.left }} T={T} trigger={() => vbtn.current} />}
       {slash && (
         <PopPanel kind="menu" className="sd-slash" role="listbox" label={T.slashLabel} style={{ top: slash.top, left: slash.left }} onClose={() => setSlash(null)}>
           {kinds.map((k, i) => {
