@@ -13,7 +13,7 @@ quiry 는 프루퍼 사이트의 문의 채팅이다. Next.js 16 app router, Sup
 - 위젯을 띄울 도메인은 `next.config.ts` 의 `FRAME_ANCESTORS` 로만 늘린다. `*` 나 너무 넓은 와일드카드는 잡는다.
 
 ## 데이터 흐름
-- 메시지 발송, 읽음, 상태 변경, 배정, 연락처 식별과 병합은 `cmd_*` RPC 로만 한다(이벤트가 함께 남는다). 이 테이블들(conversations, messages, contacts 병합, contact_identities 추가)을 `db().from(...)` 로 직접 insert/update 하면 잡는다.
+- 메시지 발송, 읽음, 상태 변경, 배정, 연락처 식별과 병합은 `cmd_*` RPC 로만 한다(이벤트가 함께 남는다). 이 테이블들(conversations, messages, contacts 병합, contact_identities 추가)을 `db().from(...)` 로 직접 insert/update 하면 잡는다. 동의 기록(consent_items, consent_texts, consent_events, consents)도 `cmd_consent` 로만 쓴다(DB 가 직접 쓰기 권한을 회수했고 트리거도 막는다). 직접 입력(수기 기록)은 경로와 증빙이 모두 있어야 저장한다.
 - 직접 쓰기가 허용되는 곳: operator_presence, subscriptions, api_tokens.last_used_at, workspaces 설정, contacts 표시 정보 수정.
 - 큐는 pgmq(`q_send`, `q_read`, `q_delete`, `q_archive`). 처리 실패 시 메시지를 지우지 않고 남기는지 본다.
 - MCP `reply` 는 고객에게 실제로 발송된다. 확인 없이 자동 발송하는 경로를 만들면 잡는다.
