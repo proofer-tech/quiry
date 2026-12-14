@@ -139,7 +139,6 @@ export default function Composer(p: Props) {
       </header>
       <div className="sd-compose">
         <section className="sd-edit" aria-label={T.editLabel}>
-          <Link href={`/${ws}`} className="sd-back"><LkIcon name="left" />{T.back}</Link>
           <div className="sd-fld"><span className="lb">{T["kind.label"]}{!purpose && <> <span className="sd-need">{T["kind.need"]}</span></>}</span>
             <div className="sd-kind" role="radiogroup" aria-label={T["kind.label"]}>
               {(["general", "ad"] as const).map((k) => {

@@ -199,9 +199,6 @@ select.sd-input { appearance: none; padding-right: 36px; }
 /* ── 작성 화면 ── */
 .sd-compose { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 460px; }
 .sd-edit { overflow: auto; padding: 24px 56px 120px 72px; display: flex; flex-direction: column; gap: 14px; border-right: var(--q-line-w) solid var(--line); position: relative; }
-.sd-back { display: inline-flex; align-items: center; gap: 4px; margin-left: -16px; align-self: flex-start; color: var(--sub); font-size: var(--fs135); }
-.sd-back svg { width: 16px; height: 16px; }
-.sd-back:hover { color: var(--ink); }
 .sd-tline { width: 100%; padding: 0; border: 0; outline: 0; background: none; font-size: 26px; font-weight: 700; letter-spacing: var(--q-tracking-tight); color: var(--ink); }
 .sd-tline::placeholder { color: var(--faint); }
 .sd-meta2 { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px 12px; align-items: center; font-size: var(--fs135); }
