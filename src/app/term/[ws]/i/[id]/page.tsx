@@ -38,7 +38,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { item, versions } = found;
   const partner = isPartner(ctx.workspace.plan);
   const canWrite = !ctx.workspace.locked_at && ctx.can("send.write");
-  const pub = Object.fromEntries(["btn", "title", "item", "ver", "eff", "note", "req", "ph", "hint", "agree", "cancel", "err.invalid"].map((k) => [k, t(L, `term.pub.${k}`)]).concat([["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]])) as React.ComponentProps<typeof PublishButton>["T"];
+  const pub = Object.fromEntries(["btn", "title", "item", "ver", "eff", "note", "req", "ph", "hint", "agree", "cancel", "close", "err.invalid"].map((k) => [k, t(L, `term.pub.${k}`)]).concat([["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]])) as React.ComponentProps<typeof PublishButton>["T"];
   const want = (TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "text";
   const tab = want !== "text" && !partner ? "text" : want;
   const href = (k: string) => `/${slug}/i/${id}${k === "text" ? "" : `?tab=${k}`}`;
@@ -64,9 +64,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         </div>
         <div className="td-f2">
           <div className="td-sech"><h2>{t(L, "term.n.preview")}</h2></div>
-          <div className="td-card">
+          <div className="td-card td-mail">
             <div className="td-cb"><b>{filled.subject}</b></div>
-            <div className="td-cb" style={{ lineHeight: 1.7 }}>{text.split("\n").map((p, i) => <p key={i}>{p}</p>)}<span className="sd-btn outline xs" style={{ alignSelf: "flex-start" }}>{t(L, "term.n.optout")}</span></div>
+            <div className="td-cb" style={{ lineHeight: 1.7, fontSize: "var(--fs135)" }}>{text.split("\n").map((p, i) => <p key={i}>{p}</p>)}<span className="sd-btn outline xs" style={{ alignSelf: "flex-start" }}>{t(L, "term.n.optout")}</span></div>
             <div className="td-cb td-tiny">{t(L, "term.n.legal")}</div>
           </div>
           <p className="td-tiny">{t(L, "term.n.previewFoot")}</p>
@@ -89,6 +89,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <h1>{item.name}</h1>
           <p className="sd-sub td-lead">{t(L, item.template_key ? "term.d.lead" : "term.d.leadCustom")}</p>
         </div></header>
+        <div className="td-banner warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg><div><b>{t(L, "term.draft.title")}</b>{t(L, "term.d.draftBody")}</div></div>
         <section className="td-sec first">
           <div className="td-tabs" role="tablist" aria-label={t(L, "term.d.tabsLabel")}>
             <span className="td-tiny">{t(L, "term.d.tabText")}</span>
@@ -100,7 +101,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </div>
           {tab === "text" && draft
             ? <div className="td-slot td-draft"><span>{t(L, "term.pub.draft", { ver: draft.version })}</span>
-              <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} effectiveOn={draft.effective_on} can={canWrite} T={pub} /></div>
+              <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} liveNote={versions[0] ? t(L, "term.pub.liveNote", { live: versions[0].version }) : null} effectiveOn={draft.effective_on} can={canWrite} T={pub} /></div>
             : tab === "text" ? <div className="td-slot">{t(L, "term.d.slotText")}</div> : await notice(tab as "result" | "re")}
         </section>
         <section className="td-sec">

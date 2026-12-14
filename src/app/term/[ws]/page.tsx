@@ -94,7 +94,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <p className="sd-muted">{t(L, "term.auto.sub")}</p>
           <div className="td-swrow"><div className="td-swt2"><b>{t(L, "term.auto.result")}</b><span>{t(L, "term.auto.resultSub")}</span></div>{sw(t(L, "term.auto.resultSw"))}</div>
           <div className="td-swrow"><div className="td-swt2"><b>{t(L, "term.auto.re")}</b><span>{t(L, "term.auto.reSub")}</span></div>{sw(t(L, "term.auto.reSw"))}</div>
-          <div className="td-banner"><div><b>{t(L, "term.free.title")}</b>{t(L, "term.free.body")}</div></div>
+          <div className="td-banner info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg><div><b>{t(L, "term.free.title")}</b>{t(L, "term.free.body")}</div></div>
         </section>
         <section className="td-sec" id="brand">
           <div className="td-sech"><h2>{t(L, "term.brand.title")} <PartnerBadge /></h2></div>
