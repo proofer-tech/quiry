@@ -144,10 +144,7 @@ const mapUrl = (u: string, m?: Record<string, string>) => m?.[u] ?? u;
 const BADGE_URL = "https://quiry.me/?utm_source=send&utm_medium=badge";
 function badge(label: string | null): string {
   if (!label) return "";
-  const [lead, cta] = label.split(" \u00B7 ");
-  const m = /^(quiry (?:발송|Send))/.exec(lead);
-  const lh = m ? `<strong style="color:#6B7080;">${esc(m[1])}</strong>${esc(lead.slice(m[1].length))}` : esc(lead);
-  return `<br><a href="${BADGE_URL}" target="_blank" style="color:#9AA0AE;text-decoration:none;">${lh}${cta ? ` &middot; <span style="color:#344FE0;text-decoration:underline;">${esc(cta)}</span>` : ""}</a>`;
+  return `<br><a href="${BADGE_URL}" target="_blank" style="color:#9AA0AE;text-decoration:none;">${esc(label)}</a>`;
 }
 
 export function renderMail(r: RenderInput): { html: string; text: string } {
