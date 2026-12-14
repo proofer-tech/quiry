@@ -409,7 +409,7 @@ a.q-panel-head:hover .q-panel-chev { color: var(--q-ink); }
 .q-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
 .q-grid2 .q-frow, .q-frow.wide { grid-template-columns: 168px minmax(0, 1fr); }
 .q-dns td { font-size: 13px; }
-.q-dns td.q-mono { word-break: break-all; }
+.q-dns td.q-mono { width: auto; word-break: break-all; }
 .q-copy { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--q-ink-sub); cursor: pointer; }
 .q-copy:hover { background: var(--q-surface-soft); color: var(--q-ink); }
 .q-copy svg { width: 15px; height: 15px; }
