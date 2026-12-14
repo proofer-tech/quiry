@@ -89,11 +89,12 @@ export async function listSends(wsId: string, filter: "all" | "scheduled" | "sen
   return rows.map((r) => ({ ...r, ...(stat.get(r.id) ?? { opened: 0, clicked: 0, replied: 0, sent: 0 }) }));
 }
 // 시스템 알림(문의 답변 알림 메일과 문자)의 건별 발송. 목록에서 보통 발송과 같은 줄로 섞어 보이려고 한 건을 한 줄로 바꾼다.
-export type SystemDelivery = { id: string; channel: "mail" | "sms"; subject: string; sent_at: string; opened: boolean; clicked: boolean };
+export type SystemDelivery = { id: string; channel: "mail" | "sms"; subject: string; sent_at: string; opened: boolean; clicked: boolean; system_template: boolean };
 export async function listSystemDeliveries(wsId: string): Promise<SystemDelivery[]> {
-  const r = must(await db().from("send_deliveries").select("id,channel,subject,sent_at,opened_at,clicked_at").eq("workspace_id", wsId).eq("status", "sent").not("sent_at", "is", null).order("sent_at", { ascending: false }).limit(200)) as
-    { id: string; channel: "mail" | "sms"; subject: string; sent_at: string; opened_at: string | null; clicked_at: string | null }[];
-  return r.map((d) => ({ id: d.id, channel: d.channel, subject: d.subject, sent_at: d.sent_at, opened: !!d.opened_at, clicked: !!d.clicked_at }));
+  const r = must(await db().from("send_deliveries").select("id,channel,subject,sent_at,opened_at,clicked_at,source").eq("workspace_id", wsId).eq("status", "sent").not("sent_at", "is", null).order("sent_at", { ascending: false }).limit(200)) as
+    { id: string; channel: "mail" | "sms"; subject: string; sent_at: string; opened_at: string | null; clicked_at: string | null; source: string }[];
+  // system_template: 시스템 템플릿(send_templates)을 읽어 만든 본문으로 나간 메일. 화면은 모두 "시스템 안내"로 표시한다
+  return r.map((d) => ({ id: d.id, channel: d.channel, subject: d.subject, sent_at: d.sent_at, opened: !!d.opened_at, clicked: !!d.clicked_at, system_template: d.source === "system_template" }));
 }
 async function counts(sendId: string) {
   const base = () => db().from("send_recipients").select("id", { count: "exact", head: true }).eq("send_id", sendId);

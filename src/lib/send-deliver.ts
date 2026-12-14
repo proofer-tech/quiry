@@ -7,7 +7,7 @@ import { sendMail } from "./mail";
 // 센드 연동(send_is_on)과 무관하게 항상 동작한다: 연동을 끄면 화면만 숨는다.
 // 보내는 주소, 반송, 발신번호는 호출한 쪽이 넘기는 quiry 기본값을 쓴다(워크스페이스 센드 설정을 읽지 않는다).
 export type Delivery =
-  | { channel: "mail"; ws: string; to: string; subject: string; html: string; text: string; from?: string; replyTo?: string; locale?: Parameters<typeof sendMail>[0]["locale"]; notificationId?: string }
+  | { channel: "mail"; ws: string; to: string; subject: string; html: string; text: string; from?: string; replyTo?: string; locale?: Parameters<typeof sendMail>[0]["locale"]; notificationId?: string; source?: string }
   | { channel: "sms"; ws: string; to: string; text: string; notificationId?: string };
 export type Result = { status: "sent" | "skipped" | "failed"; error?: string };
 
@@ -19,7 +19,7 @@ export type Store = {
 export type Drivers = { mail: (d: Extract<Delivery, { channel: "mail" }>) => Promise<{ id: string }>; sms?: (d: Extract<Delivery, { channel: "sms" }>) => Promise<{ id: string }> };
 
 export const dbStore: Store = {
-  open: (d) => rpc<string>("cmd_send_delivery_open", { p_ws: d.ws, p_channel: d.channel, p_to: d.to, p_subject: d.channel === "mail" ? d.subject : "", p_notification: d.notificationId ?? null }),
+  open: (d) => rpc<string>("cmd_send_delivery_open", { p_ws: d.ws, p_channel: d.channel, p_to: d.to, p_subject: d.channel === "mail" ? d.subject : "", p_source: d.channel === "mail" ? d.source ?? "notify" : "notify", p_notification: d.notificationId ?? null }),
   mark: async (id, status, providerId, error) => { await rpc("cmd_send_delivery_mark", { p_id: id, p_status: status, p_provider: providerId ?? null, p_error: error ?? null }); },
 };
 export const defaultDrivers: Drivers = {

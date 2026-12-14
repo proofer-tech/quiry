@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { esc, bubble, facts, mailLayout, sendMail, timeKo, type MailCtx } from "../../mail";
 import { deliver } from "../../send-deliver";
+import { systemMail, type SystemMail } from "../../system-mail";
 import { DEFAULT_LOCALE, isLocale, t, tn, type Locale } from "../../i18n";
 import { mailFrom } from "../../site-view";
 import type { Adapter } from "../types";
@@ -30,7 +31,7 @@ export const emailAdapter: Adapter = {
     const now = new Date().toISOString();
     const addr = (process.env.MAIL_FROM ?? "noreply@no-reply.proofer.tech").match(/<([^>]+)>/)?.[1] ?? process.env.MAIL_FROM ?? "noreply@no-reply.proofer.tech";
     // 사이트의 알림 메일 설정(보내는 이름, 답장 주소)이 먼저, 없으면 어댑터 설정
-    let subject: string, html: string, text: string, from = (config.from as string | undefined) ?? (n.audience === "contact" ? mailFrom({ mail_from_name: p.mail_from_name as string | null }, addr) : undefined);
+    let subject: string, html: string, text: string, tpl: SystemMail | null = null, from = (config.from as string | undefined) ?? (n.audience === "contact" ? mailFrom({ mail_from_name: p.mail_from_name as string | null }, addr) : undefined);
     // 고객 메일만 사이트의 답장 주소를 쓴다. 운영자 알림은 보내는 이름 기본값(quiry)이고 Reply-To 가 없다
     const replyTo = n.audience === "contact" ? (p.mail_reply_to as string | null) || (config.replyTo as string | undefined) : (config.replyTo as string | undefined);
     if (n.audience === "contact") {
@@ -43,8 +44,12 @@ export const emailAdapter: Adapter = {
         if (disp) from = `${disp} <${addr}>`;
       }
       subject = t(L, "mail.customerReply.subject", { workspace: p.workspace_name });
+      // 시스템 템플릿(inquiry_reply)이 있으면 제목과 안내 문단을 거기서 읽는다. 한국어 받는 사람만 쓰고, 없거나 실패하면 위 기본 문구 그대로다
+      if (L === "ko") tpl = await systemMail("inquiry_reply");
+      if (tpl) subject = tpl.subject;
       const site = m?.site || p.workspace_name;
-      const body = shown.map((r) => bubble(r.name, timeKo(r.at, L), r.body, false, r.avatar, r.letter, r.ai ? t(L, "common.aiReply") : null)).join("")
+      const intro = tpl?.paragraphs.map((x) => `<p style="margin:0 0 12px;font-size:14px;color:#1F2330">${esc(x)}</p>`).join("") ?? "";
+      const body = intro + shown.map((r) => bubble(r.name, timeKo(r.at, L), r.body, false, r.avatar, r.letter, r.ai ? t(L, "common.aiReply") : null)).join("")
         + (more > 0 ? `<p style="margin:0 0 12px;font-size:13px;color:#5B6172">${esc(tn(L, "mail.customerReply.more", more))}</p>` : "")
         + (m?.firstQuestion ? `<p style="margin:8px 0 0;padding-top:12px;border-top:1px solid #E9EBF2;font-size:13px;color:#5B6172">${esc(t(L, "mail.customerReply.myQuestion", { question: m.firstQuestion }))}</p>` : "");
       // 이 문의의 답변 알림 끄기 링크(눌러서 로그인 없이 바로 끈다). 코드를 만들지 못해도 메일은 나간다
@@ -57,7 +62,7 @@ export const emailAdapter: Adapter = {
         footNote: t(L, "mail.customerReply.footNote", { site }),
         footLink: mute, sentBy: true,
       }, L);
-      text = `${t(L, "mail.customerReply.title")}\n\n${shown.map((r) => `${r.name} ${timeKo(r.at, L)}\n${r.body}`).join("\n\n")}${more > 0 ? `\n\n${tn(L, "mail.customerReply.more", more)}` : ""}${m?.firstQuestion ? `\n\n${t(L, "mail.customerReply.myQuestion", { question: m.firstQuestion })}` : ""}\n\n${t(L, "mail.customerReply.button")}: ${p.url}${mute ? `\n${mute.label}: ${mute.url}` : ""}\n\n${t(L, "mail.customerReply.footNote", { site })}`;
+      text = `${t(L, "mail.customerReply.title")}\n\n${tpl?.paragraphs.length ? `${tpl.paragraphs.join("\n\n")}\n\n` : ""}${shown.map((r) => `${r.name} ${timeKo(r.at, L)}\n${r.body}`).join("\n\n")}${more > 0 ? `\n\n${tn(L, "mail.customerReply.more", more)}` : ""}${m?.firstQuestion ? `\n\n${t(L, "mail.customerReply.myQuestion", { question: m.firstQuestion })}` : ""}\n\n${t(L, "mail.customerReply.button")}: ${p.url}${mute ? `\n${mute.label}: ${mute.url}` : ""}\n\n${t(L, "mail.customerReply.footNote", { site })}`;
     } else {
       const isNew = p.is_new !== false;
       const who = String(p.contact_label ?? t(L, "mail.member.customerFallback"));
@@ -84,7 +89,7 @@ export const emailAdapter: Adapter = {
     }
     try {
       // 고객 답변 알림은 센드 발송 계층으로. 멤버 알림은 quiry 자체 메일이다
-      if (n.audience === "contact") return await deliver({ channel: "mail", ws: n.workspace_id, to, subject, html, text, from, replyTo, locale: L, notificationId: n.id });
+      if (n.audience === "contact") return await deliver({ channel: "mail", ws: n.workspace_id, to, subject, html, text, from, replyTo, locale: L, notificationId: n.id, source: tpl ? "system_template" : undefined });
       await sendMail({ to, subject, html, text, from, replyTo, locale: L, workspaceId: n.workspace_id });
       return { status: "sent" };
     } catch (e) {

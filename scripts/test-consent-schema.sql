@@ -1,11 +1,11 @@
--- 동의 테이블(20261214050000) 시험: 배포 문구 수정과 삭제 거절, 이력 추가만, 해시, 시드, 왕복. 기초 테이블은 뼈대로 만든다.
+-- 동의 테이블(20261214055000) 시험: 배포 문구 수정과 삭제 거절, 이력 추가만, 해시, 시드, 왕복. 기초 테이블은 뼈대로 만든다.
 create role authenticated; create role anon; create role service_role;
 create function auth_uid() returns uuid language sql as $$ select null::uuid $$;
 create schema auth; create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
 create table workspaces (id uuid primary key default gen_random_uuid());
 create function account_has_site_permission(a uuid, w uuid, s uuid, k text[]) returns boolean language sql as $$ select false $$;
 insert into workspaces default values;
-\i supabase/migrations/20261214050000_consent_tables.sql
+\i supabase/migrations/20261214055000_consent_tables.sql
 
 do $$
 declare w uuid; i uuid; t uuid; t2 uuid; e bigint; n int; c uuid := gen_random_uuid();
@@ -41,5 +41,5 @@ end $$;
 drop table consents, consent_events, consent_texts, consent_items;
 drop function consent_texts_guard(), consent_events_append_only(), consent_seed_items(uuid);
 drop trigger consent_seed on workspaces; drop function consent_seed_on_workspace();
-\i supabase/migrations/20261214050000_consent_tables.sql
+\i supabase/migrations/20261214055000_consent_tables.sql
 select 'consent schema ok: ' || count(*) from consent_items;
