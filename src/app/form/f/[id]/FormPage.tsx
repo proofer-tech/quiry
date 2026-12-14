@@ -4,7 +4,7 @@ import { takeQlk } from "@/lib/qlk-client";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { t, type Locale } from "@/lib/i18n";
 
-export type PubQuestion = { key: string; kind: string; label: string; required: boolean; placeholder: string | null; help_text: string | null; hidden: boolean; options: unknown; max_length: number | null; display: string; max_choices: number | null; allow_other: boolean };
+export type PubQuestion = { key: string; kind: string; label: string; required: boolean; placeholder: string | null; help_text: string | null; hidden: boolean; options: unknown; max_length: number | null; display: string; max_choices: number | null; allow_other: boolean; consent?: { text: string; night: boolean; nightText: string } | null };
 export type PubForm = { id: string; title: string; done: string; gate: boolean; once: boolean; draft: boolean; questions: PubQuestion[]; closeAfter?: number | null };
 type Answers = Record<string, string | string[]>;
 
@@ -273,6 +273,17 @@ export default function FormPage({ embed, layer, locale, closed, form, brand, si
           const opts = Array.isArray(q.options) ? q.options.map(String) : [];
           const label = <span className="lb">{q.label}{q.required ? <span className="req" aria-label={tt("form.page.required")}>*</span> : null}</span>;
           const help = q.help_text ? <span className="help">{q.help_text}</span> : null;
+          if (q.kind === "consent" && q.consent) { // 약관과 동의: 늘 선택이고 꺼진 채로 보인다. 야간 체크는 설정이 켜진 질문에만 있고 광고 동의가 켜져야 고를 수 있다
+            const cur = Array.isArray(vals[q.key]) ? (vals[q.key] as string[]) : [];
+            const tog = (tok: string) => set(q.key, tok === "ok" ? (cur.includes("ok") ? [] : ["ok", ...cur.filter((x) => x === "night")]) : cur.includes("night") ? cur.filter((x) => x !== "night") : [...cur, "night"]);
+            return <fieldset key={q.key} className="f">
+              <label className={cur.includes("ok") ? "opt on" : "opt"}><input type="checkbox" name={q.key} className="sr" checked={cur.includes("ok")} onChange={() => tog("ok")} /><i aria-hidden="true" />{tt("form.page.consentOpt")} {q.label}</label>
+              {q.consent.text ? <span className="help" style={{ whiteSpace: "pre-wrap" }}>{q.consent.text}</span> : null}
+              {q.consent.night ? <><label className={cur.includes("night") ? "opt on" : "opt"}><input type="checkbox" className="sr" checked={cur.includes("night")} disabled={!cur.includes("ok")} onChange={() => tog("night")} /><i aria-hidden="true" />{tt("form.page.consentOpt")} {tt("form.page.consentNight")}</label>
+                {q.consent.nightText ? <span className="help" style={{ whiteSpace: "pre-wrap" }}>{q.consent.nightText}</span> : null}</> : null}
+              {help}
+            </fieldset>;
+          }
           if (q.kind === "single_choice" || q.kind === "multi_choice") {
             const multi = q.kind === "multi_choice";
             const cur = vals[q.key];

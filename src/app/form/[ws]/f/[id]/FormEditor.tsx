@@ -6,8 +6,11 @@ import { t, type Locale } from "@/lib/i18n";
 import FormShare, { type Access, type Install } from "./FormShare";
 import type { AvatarStackItem } from "@/components/AvatarStack";
 
-export type Kind = "name" | "email" | "phone" | "short_text" | "long_text" | "single_choice" | "multi_choice";
-export type EditQuestion = { cid: string; key: string; kind: Kind; label: string; required: boolean; placeholder: string | null; help_text: string | null; hidden: boolean; options: string[]; max_length: number | null; display: "buttons" | "select"; max_choices: number | null; allow_other: boolean };
+export type Kind = "name" | "email" | "phone" | "short_text" | "long_text" | "single_choice" | "multi_choice" | "consent";
+export type ConsentCfg = { item_id: string; sites: string[]; channels: ("mail" | "sms")[]; night: boolean };
+export type ConsentItemOpt = { id: string; name: string; template_key: string | null; published: boolean };
+export type ConsentEnv = { on: boolean; items: ConsentItemOpt[]; sites: { id: string; name: string }[]; manageHref: string };
+export type EditQuestion = { cid: string; key: string; kind: Kind; label: string; required: boolean; placeholder: string | null; help_text: string | null; hidden: boolean; options: string[]; max_length: number | null; display: "buttons" | "select"; max_choices: number | null; allow_other: boolean; consent: ConsentCfg | null };
 const KINDS: Kind[] = ["name", "email", "phone", "short_text", "long_text", "single_choice", "multi_choice"];
 const RES: Kind[] = ["name", "email", "phone"]; // 예약 키 = quiry 고객 연결(키가 종류와 같다)
 const KEY_RE = /^[a-z][a-z0-9_]{0,39}$/;
@@ -36,6 +39,7 @@ const G: Record<string, React.ReactNode> = {
   short_text: <path d="M4 9h16M4 15h10" />,
   long_text: <path d="M4 6h16M4 10h16M4 14h16M4 18h10" />,
   single_choice: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.5" fill="currentColor" /></>,
+  consent: <><path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6z" /><path d="m8.5 12 2.5 2.5 4.5-5" /></>,
   multi_choice: <><rect x="4" y="4" width="16" height="16" rx="3" /><path d="m8 12 3 3 5-6" /></>,
 };
 const Ic = ({ n, fill }: { n: string; fill?: boolean }) => (
@@ -45,14 +49,14 @@ const Ic = ({ n, fill }: { n: string; fill?: boolean }) => (
 let seq = 0;
 const cid = () => `c${++seq}`;
 
-export default function FormEditor({ ws, locale, formId, title: title0, description: desc0, statusOpen, access: access0, wsName, members, manage, install, initial, isDefault, responses }: {
-  ws: string; locale: Locale; formId: string; title: string; description: string; statusOpen: boolean; access: Access; wsName: string; members: { items: AvatarStackItem[]; count: number }; manage: boolean; install: Install; initial: Omit<EditQuestion, "cid">[]; isDefault?: boolean; responses?: number | null;
+export default function FormEditor({ ws, locale, formId, title: title0, description: desc0, statusOpen, access: access0, wsName, members, manage, install, initial, isDefault, responses, consent: cenv }: {
+  ws: string; locale: Locale; formId: string; title: string; description: string; statusOpen: boolean; access: Access; wsName: string; members: { items: AvatarStackItem[]; count: number }; manage: boolean; install: Install; initial: Omit<EditQuestion, "cid">[]; isDefault?: boolean; responses?: number | null; consent?: ConsentEnv;
 }) {
   const [access, setAccess] = useState<Access>(access0);
   const [sharing, setSharing] = useState(false);
   const isOpen = statusOpen && access !== "private";
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
-  const [qs, setQs] = useState<EditQuestion[]>(() => initial.map((q) => ({ ...q, cid: cid(), options: Array.isArray(q.options) ? q.options.map(String) : [], display: q.display === "select" ? "select" : "buttons", max_length: q.max_length ?? null, max_choices: q.max_choices ?? null, allow_other: q.allow_other === true })));
+  const [qs, setQs] = useState<EditQuestion[]>(() => initial.map((q) => ({ ...q, cid: cid(), options: Array.isArray(q.options) ? q.options.map(String) : [], display: q.display === "select" ? "select" : "buttons", max_length: q.max_length ?? null, max_choices: q.max_choices ?? null, allow_other: q.allow_other === true, consent: q.consent ?? null })));
   const [title, setTitle] = useState(title0);
   const [desc, setDesc] = useState(desc0);
   const [headOpen, setHeadOpen] = useState(false);
@@ -75,8 +79,8 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
   const firstBad = qs.find((q) => keyProblem(q));
   const nextKey = () => { let i = qs.length + 1; while (qs.some((q) => q.key === `q${i}`)) i++; return `q${i}`; };
 
-  const add = () => { const q: EditQuestion = { cid: cid(), key: nextKey(), kind: "short_text", label: "", required: false, placeholder: "", help_text: "", hidden: false, options: [], max_length: null, display: "buttons", max_choices: null, allow_other: false }; edit([...qs, q]); setOpen(q.cid); };
-  const dup = (q: EditQuestion) => { const c = { ...q, cid: cid(), key: nextKey(), options: [...q.options] }; const i = qs.indexOf(q); edit([...qs.slice(0, i + 1), c, ...qs.slice(i + 1)]); setOpen(c.cid); };
+  const add = () => { const q: EditQuestion = { cid: cid(), key: nextKey(), kind: "short_text", label: "", required: false, placeholder: "", help_text: "", hidden: false, options: [], max_length: null, display: "buttons", max_choices: null, allow_other: false, consent: null }; edit([...qs, q]); setOpen(q.cid); };
+  const dup = (q: EditQuestion) => { const c = { ...q, cid: cid(), key: nextKey(), options: [...q.options], consent: q.consent ? { ...q.consent } : null }; const i = qs.indexOf(q); edit([...qs.slice(0, i + 1), c, ...qs.slice(i + 1)]); setOpen(c.cid); };
   // 종류를 바꿔도 질문 글과 키는 그대로. 새 종류에 없는 설정은 저장할 때 서버가 버린다
   // 종류를 바꾸면 연결이 풀리고 키는 그대로 둔다(예약 키면 email_1 처럼 바꾼다). 새 질문(키 q숫자)이 이름, 이메일, 전화 종류가 되고 그 연결이 비어 있으면 자동으로 연결한다
   const freeKey = (base: string, self: EditQuestion) => { let k = `${base}_1`, i = 1; while (qs.some((x) => x !== self && x.key === k)) k = `${base}_${++i}`; return k; };
@@ -84,7 +88,13 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
     const key = isRes(q.key) && q.key !== kind ? freeKey(q.key, q) : q.key;
     const auto = isRes(kind) && /^q\d+$/.test(key) && !qs.some((x) => x !== q && x.key === kind);
     setUnlinked(unlinked.filter((c) => c !== q.cid));
-    patch(q.cid, { kind, key: auto ? kind : key, options: isChoice(kind) && !q.options.length ? [""] : q.options, ...(kind === "email" && auto ? { required: true } : {}) });
+    if (kind === "consent") { // 확정 문구가 있는 첫 항목으로 시작한다. 늘 선택이다
+      const it = cenv?.items.find((x) => x.published);
+      if (!it) return;
+      patch(q.cid, { kind, key, required: false, hidden: false, consent: { item_id: it.id, sites: [], channels: ["mail"], night: false }, ...(q.label ? {} : { label: it.name }) });
+      return;
+    }
+    patch(q.cid, { kind, consent: null, key: auto ? kind : key, options: isChoice(kind) && !q.options.length ? [""] : q.options, ...(kind === "email" && auto ? { required: true } : {}) });
   };
   // 연결: 키를 예약 키로 정한다. 연결 안 함: 키를 직접 쓰게 하고 예약 키였으면 email_1 처럼 바꾼다
   const link = (q: EditQuestion, on: boolean) => {
@@ -117,6 +127,10 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
   const base = `/${ws}/f/${formId}`;
   const shown = qs.filter((q) => !q.hidden).length;
   const status = state === "saving" ? "…" : state === "saved" ? T("form.edit.saved") : state === "error" ? err : dirty ? T("form.edit.dirty") : "";
+  const cItem = (q: EditQuestion) => cenv?.items.find((x) => x.id === q.consent?.item_id);
+  const isMkt = (q: EditQuestion) => cItem(q)?.template_key === "marketing_email";
+  const setC = (q: EditQuestion, p: Partial<ConsentCfg>) => patch(q.cid, { consent: { ...q.consent!, ...p } });
+  const pickItem = (q: EditQuestion, id: string) => { const it = cenv?.items.find((x) => x.id === id); if (!it?.published) return; patch(q.cid, { consent: { item_id: id, sites: [], channels: ["mail"], night: false }, label: q.label && q.label !== cItem(q)?.name ? q.label : it.name }); };
   const lbl = (q: EditQuestion) => q.label || T(`form.kind.${q.kind}`);
 
   return (
@@ -178,7 +192,8 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
                 <div key={q.cid} className="qe-q" role="button" tabIndex={0} aria-label={T("form.edit.editQuestion", { label: lbl(q) })} onClick={press} onKeyDown={kd} {...dnd}>
                   {grip}
                   <span className="qe-lb">{lbl(q)}{q.required && <span className="qe-req" aria-hidden="true">*</span>}{linked(q) && <span className="qe-rk" title={T(`form.edit.chipTitle.${q.kind}`)}><Ic n="link" />{T(`form.edit.chip.${q.kind}`)}</span>}</span>
-                  {q.kind === "long_text" ? <textarea className="qe-in" placeholder={q.placeholder ?? ""} tabIndex={-1} readOnly />
+                  {q.kind === "consent" ? <div className="qe-opts"><span className="qe-opt"><i />{T("form.page.consentOpt")} {cItem(q)?.name ?? ""}</span></div>
+                    : q.kind === "long_text" ? <textarea className="qe-in" placeholder={q.placeholder ?? ""} tabIndex={-1} readOnly />
                     : isChoice(q.kind) ? <div className="qe-opts">{q.options.map((o) => <span key={o} className="qe-opt"><i />{o}</span>)}</div>
                     : <input className="qe-in" placeholder={q.placeholder ?? ""} tabIndex={-1} readOnly />}
                   {q.help_text && <span className="qe-help">{q.help_text}</span>}
@@ -202,11 +217,29 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
                               <button type="button" role="option" aria-selected={k === q.kind} className="qe-tyi" onClick={() => { setTyOpen(false); changeKind(q, k); }}><span className="qe-tyl"><span className="qe-lead"><Ic n={k === "email" ? "mail" : k} /></span>{T(`form.kind.${k}`)}</span>{SUBS.includes(k) && <small>{T(`form.edit.typeSub.${k}`)}</small>}</button>
                             </div>
                           ))}
+                          {cenv?.on && <div><div className="qe-tysep" role="separator" />
+                            <button type="button" role="option" aria-selected={q.kind === "consent"} className="qe-tyi" disabled={!cenv.items.some((x) => x.published)} onClick={() => { setTyOpen(false); changeKind(q, "consent"); }}><span className="qe-tyl"><span className="qe-lead"><Ic n="consent" /></span>{T("form.kind.consent")}</span><small>{T("form.edit.typeSub.consent")}</small></button></div>}
                           <p className="qe-tyfoot">{T("form.edit.typeFoot")}</p>
                         </div>
                       )}</div>
                   </div>
-                  {isChoice(q.kind) ? (
+                  {q.kind === "consent" && q.consent ? (
+                    <div className="qe-optedit" role="group" aria-label={T("form.kind.consent")}>
+                      <label className="qe-limrow">{T("form.edit.consentItem")}
+                        <select value={q.consent.item_id} onChange={(e) => pickItem(q, e.target.value)}>
+                          {(cenv?.items ?? []).map((it) => <option key={it.id} value={it.id} disabled={!it.published}>{it.name}{it.published ? "" : ` (${T("form.edit.consentNoText")})`}</option>)}
+                        </select><span className="qe-muted">{T("form.edit.consentOff")} <a href={cenv?.manageHref}>{T("form.edit.consentManage")}</a></span></label>
+                      {isMkt(q) && <>
+                        <div className="qe-limrow">{T("form.edit.consentSites")}
+                          <span>{(cenv?.sites ?? []).map((st) => <label key={st.id} className="qe-muted"><input type="checkbox" checked={q.consent!.sites.includes(st.id)} onChange={(e) => setC(q, { sites: e.target.checked ? [...q.consent!.sites, st.id] : q.consent!.sites.filter((x) => x !== st.id) })} /> {st.name} </label>)}</span></div>
+                        <div className="qe-limrow">{T("form.edit.consentChannels")}
+                          <span>{(["mail", "sms"] as const).map((c) => <label key={c} className="qe-muted"><input type="checkbox" checked={q.consent!.channels.includes(c)} onChange={(e) => setC(q, { channels: e.target.checked ? [...q.consent!.channels, c] : q.consent!.channels.filter((x) => x !== c) })} /> {T(c === "mail" ? "form.edit.consentMail" : "form.edit.consentSms")} </label>)}</span></div>
+                        <label className="qe-limrow">{T("form.edit.consentNight")}
+                          <input type="checkbox" role="switch" className="qe-sw" checked={q.consent.night} onChange={(e) => setC(q, { night: e.target.checked })} /><span className="qe-muted">{T("form.edit.consentNightHint")}</span></label>
+                      </>}
+                      <p className="qe-tnote">{T("form.edit.consentNote")}</p>
+                    </div>
+                  ) : isChoice(q.kind) ? (
                     <div className="qe-optedit" role="group" aria-label={T("form.edit.optionsLabel")}>
                       {q.options.map((o, i) => (
                         <div key={i} className="qe-optrow"><i className={q.kind === "multi_choice" ? "qe-radio sq" : "qe-radio"} aria-hidden="true" />
@@ -273,8 +306,8 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
                     <button type="button" className="qe-ib" aria-label={q.hidden ? T("form.edit.show") : T("form.edit.hide")} title={q.hidden ? T("form.edit.show") : T("form.edit.hide")} onClick={() => patch(q.cid, q.hidden ? { hidden: false } : { hidden: true, required: false })}><Ic n={q.hidden ? "eye" : "eyeOff"} /></button>
                     <button type="button" className="qe-ib" aria-label={T("form.edit.remove")} title={T("form.edit.remove")} onClick={() => remove(q)}><Ic n="trash" /></button>
                     <span className="qe-vbar" aria-hidden="true" />
-                    <label className="qe-reqt" data-locked={(linked(q) && q.kind === "email") || q.hidden || undefined}>{T("form.edit.required")}
-                      <input type="checkbox" role="switch" className="qe-sw" checked={q.required || (linked(q) && q.kind === "email")} disabled={(linked(q) && q.kind === "email") || q.hidden} title={q.hidden ? T("form.edit.requiredHidden") : undefined} onChange={(e) => patch(q.cid, { required: e.target.checked })} />
+                    <label className="qe-reqt" data-locked={(linked(q) && q.kind === "email") || q.hidden || q.kind === "consent" || undefined}>{T("form.edit.required")}
+                      <input type="checkbox" role="switch" className="qe-sw" checked={q.kind !== "consent" && (q.required || (linked(q) && q.kind === "email"))} disabled={(linked(q) && q.kind === "email") || q.hidden || q.kind === "consent"} title={q.kind === "consent" ? T("form.edit.consentRequired") : q.hidden ? T("form.edit.requiredHidden") : undefined} onChange={(e) => patch(q.cid, { required: e.target.checked })} />
                       {linked(q) && q.kind === "email" && <span className="qe-tip" role="tooltip">{T("form.edit.requiredLocked")}</span>}</label>
                   </div>
                 </fieldset>
