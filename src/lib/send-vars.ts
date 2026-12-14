@@ -81,3 +81,11 @@ export function previewFor(texts: string[], v: Vars, nameFallback: string): { te
   const missing = [...new Set(out.flatMap((o) => o.missing))];
   return { texts: out.map((o) => o.text), excluded: missing.length > 0, missing };
 }
+
+// 보내기 확정 때 값도 기본값도 없는 받는 사람을 뺀다. items 와 vars 는 같은 순서다
+export function dropUnfilled<T>(items: T[], vars: Vars[], texts: string[], nameFallback: string): { keep: T[]; excluded: number } {
+  const t = tally(texts, vars, nameFallback), bad = new Set(t.excluded);
+  return { keep: items.filter((_, i) => !bad.has(i)), excluded: t.excludedCount };
+}
+// 글에 추가 필드 치환자가 있는가(없으면 필드 값을 읽지 않는다)
+export const usesFields = (texts: string[]) => texts.some((t) => [...t.matchAll(TOKEN)].some((m) => parseKey(m[1])?.kind === "field"));

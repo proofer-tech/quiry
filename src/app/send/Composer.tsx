@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import LkIcon from "@/app/link/LkIcon";
 import Icon from "@/components/console/Icon";
-import { cleanBlocks, mailChecks, preflight, renderMail, stripAd, withPurpose, type Block, type Sender } from "@/lib/send-blocks";
+import { cleanBlocks, fillVarsText, mailChecks, preflight, renderMail, stripAd, withPurpose, type Block, type Sender } from "@/lib/send-blocks";
+import { blockTexts, gaps, toVars, type Person } from "@/lib/send-compose-vars";
 import type { Audience } from "@/lib/send-data";
 import BlockEditor, { withIds, type EBlock } from "./BlockEditor";
 import SitePick, { type SitePickItem } from "@/components/console/SitePick";
 import AudiencePicker from "./AudiencePicker";
-import { confirmSendAction, previewAudienceAction, saveDraftAction, saveSenderAction, saveTemplateAction, testSendAction, type AudiencePreview } from "./actions";
+import { Banners, Stepper } from "./Vars";
+import { confirmSendAction, previewAudienceAction, recipientVarsAction, saveDraftAction, saveSenderAction, saveTemplateAction, testSendAction, type AudiencePreview } from "./actions";
 
 // 메일 작성(시안 NewsCompose), 받는 사람 고르기(NewsImport), 보내기(NewsSend). 한 화면에서 창으로 이어진다.
 // 문구는 서버가 사전에서 골라 T 로 넘긴다. 자동 저장은 고친 뒤 0.8초에 한 번이다.
@@ -45,6 +47,8 @@ export default function Composer(p: Props) {
   const first = useRef(true);
   const wrap = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState(412);
+  const [rv, setRv] = useState<{ people: Person[]; total: number }>({ people: [], total: 0 });
+  const [who, setWho] = useState(0);
 
   const say = (m: string) => { setToast(m); setTimeout(() => setToast(null), 3200); };
 
@@ -72,6 +76,13 @@ export default function Composer(p: Props) {
     return () => ro.disconnect();
   }, [view]);
 
+  // 받는 사람별 미리보기(시안 NewsComposeVars): 고른 받는 사람의 이름, 이메일, 추가 필드를 불러온다
+  useEffect(() => {
+    let live = true;
+    const h = setTimeout(async () => { const r = await recipientVarsAction(ws, audience); if (live && r.ok) { setRv({ people: r.people, total: r.total }); setWho(0); } }, 300);
+    return () => { live = false; clearTimeout(h); };
+  }, [ws, audience]);
+
   const flush = useCallback(async () => {
     const r = await saveDraftAction(ws, id, { subject, preheader, purpose, blocks, audience });
     dirty.current = false;
@@ -79,13 +90,16 @@ export default function Composer(p: Props) {
     return r.ok;
   }, [ws, id, subject, preheader, purpose, blocks, audience]);
 
-  // 오른쪽 미리보기: 받는 사람이 보는 메일. {이름} 은 예시 이름으로 채운다
+  // 오른쪽 미리보기: 받는 사람이 보는 메일. 받는 사람을 고르기 전에는 {이름} 을 예시 이름으로 채운다
   const clean = useMemo(() => cleanBlocks(blocks), [blocks]);
+  const cur = rv.people[Math.min(who, rv.people.length - 1)];
+  const vars = cur ? toVars(cur) : { name: T.sampleName };
+  const g = useMemo(() => gaps([subject, preheader, ...blockTexts(clean)], rv.people, T), [subject, preheader, clean, rv.people, T]);
   const html = useMemo(() => renderMail({
-    subject: withPurpose(subject, purpose), preheader, blocks: clean, name: T.sampleName, nameFallback: T.nameFallback, sender, brandName: fromName,
+    subject: withPurpose(subject, purpose), preheader, blocks: clean, name: cur ? cur.name : T.sampleName, vars: cur ? toVars(cur) : undefined, nameFallback: T.nameFallback, sender, brandName: fromName,
     unsubUrl: "#", replyNote: T.replyNote, unsubLabel: T.unsubLabel, sentByLabel: p.hideBrand ? null : T.sentBy,
     ad: purpose === "ad" ? { prefix: T.adPrefix, consent: T.adConsent, pre: T.adPre, tail: T.adTail } : undefined,
-  }).html, [subject, preheader, purpose, clean, sender, fromName, p.brandName, p.hideBrand, T]);
+  }).html, [subject, preheader, purpose, clean, cur, sender, fromName, p.brandName, p.hideBrand, T]);
   const lint = useMemo(() => mailChecks(html, clean, subject), [html, clean, subject]);
 
   const upload = useCallback(async (file: File) => {
@@ -153,9 +167,10 @@ export default function Composer(p: Props) {
             <span className="sd-seg2" role="group" aria-label={T.previewLabel}>
               {(["mobile", "desktop", "html"] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{T[v]}</button>)}
             </span></div>
+          <div className="sd-ph"><span>{T.vWho}</span>{rv.people.length > 0 ? <Stepper people={rv.people} i={Math.min(who, rv.people.length - 1)} setI={setWho} T={T} /> : <small className="sd-muted">{T.vNoWho}</small>}</div>
           <div className="sd-inbox" aria-label={T.inboxLabel}>
             <div className="r1"><b>{fromName}</b><span>{new Date().toLocaleTimeString(p.locale === "ko" ? "ko-KR" : "en-US", { hour: "numeric", minute: "2-digit" })}</span></div>
-            <div className="r2">{withPurpose(subject, purpose) || T.noSubject}</div><div className="r3">{preheader}</div>
+            <div className="r2">{fillVarsText(withPurpose(subject, purpose), vars, T.nameFallback) || T.noSubject}</div><div className="r3">{fillVarsText(preheader, vars, T.nameFallback)}</div>
           </div>
           {view !== "html" ? (
             <div ref={wrap} className="sd-mwrap" style={{ height: Math.ceil(PREVIEW_H * scale) }}>
@@ -164,6 +179,9 @@ export default function Composer(p: Props) {
               </div>
             </div>
           ) : <pre className="sd-code">{html}</pre>}
+          <Banners warn={g.warn} drop={g.drop} T={T} />
+          {g.drop.length > 1 && <small className="sd-muted">{f(T.vDgAll, { n: g.excluded })}</small>}
+          {rv.total > rv.people.length && (g.warn.length > 0 || g.drop.length > 0) && <small className="sd-muted">{f(T.vSample, { n: rv.people.length })}</small>}
           <div className="sd-lint" aria-live="polite"><b>{T["lint.title"]}</b>
             {lint.map((c) => <span key={c.code} className={c.ok ? "ok" : "wn"}>{mark(c)} {f(T[`lint.${c.code}`], { kb: c.kb ?? 0 })}</span>)}
           </div>
@@ -296,6 +314,7 @@ function SendDialog({ T, ws, id, audience, purpose, brandName, adLocked, audienc
           {row("o", ok.off, isAd ? T.sumOff : T.sumOffAll)}
           {row("b", ok.bounced, T.sumBounced)}
           {!isAd ? row("c", ok.consent, T.sumConsent) : null}
+          {row("v", ok.vars, T.sumVars)}
           {isAd && night === "drop" ? row("n", ok.night, T.sumNight) : null}
           <div className="tot"><span>{T.sumTotal}</span><span className="num">{n(ok.total)}</span></div></div>}
         <small className="sd-muted">{T.sumNote}</small></div>

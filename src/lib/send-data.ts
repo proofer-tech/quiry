@@ -9,6 +9,9 @@ import { cleanBlocks, fillVarsText, hasConsentAsk, linkUrls, promoWord, prefligh
 import { cleanCond, cleanIds, consentFilter, finalIds, isNight, systemCtx, type AudCond, type ConsentExcluded } from "./send-audience";
 import { cleanSendSettings } from "./app-settings";
 import type { ConsoleCtx } from "./console-auth";
+import { dropUnfilled, usesFields, type Vars } from "./send-vars";
+import { blockTexts } from "./send-compose-vars";
+import { fieldValuesOf, listFieldDefs } from "./lead";
 
 // quiry 센드(send.quiry.me) 데이터와 발송. 콘솔 화면, 서버 액션, MCP 도구, 보내기 작업이 같은 함수를 쓴다.
 // 쓰기는 모두 cmd_send_* 로 한다(이벤트가 함께 남는다). 읽기는 workspace_id 로 묶는다.
@@ -20,7 +23,7 @@ export type Audience = { mode?: "contacts" | "file" | "manual"; cond?: AudCond; 
 export type SendRow = {
   id: string; workspace_id: string; kind: "mail"; status: "draft" | "scheduled" | "sending" | "sent" | "canceled";
   subject: string; preheader: string; purpose: "general" | "ad" | null; blocks: Block[]; audience: Audience; links: Record<string, { hash: string; link_id: string }>;
-  scheduled_at: string | null; started_at: string | null; sent_at: string | null; recipient_count: number; excluded: { off?: number; bounced?: number; marketing?: number; night?: number; consent?: number };
+  scheduled_at: string | null; started_at: string | null; sent_at: string | null; recipient_count: number; excluded: { off?: number; bounced?: number; marketing?: number; night?: number; consent?: number; vars?: number };
   test_sent_at: string | null; created_by: string | null; created_at: string; updated_at: string;
 };
 const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at";
@@ -240,9 +243,22 @@ export async function listTags(wsId: string): Promise<TagOpt[]> {
 
 // ---- 메일 만들기 ----
 const nameFallback = (L: Locale) => t(L, "send.mail.nameFallback");
-function renderFor(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "blocks"> & { purpose?: SendRow["purpose"] }, who: { name: string | null; unsubUrl: string }, linkMap: Record<string, string> | undefined, L: Locale) {
+// 치환자를 채울 글(제목, 미리 보기 글, 본문 조각)
+export const mailTexts = (s: Pick<SendRow, "subject" | "preheader" | "blocks">) => [s.subject, s.preheader ?? "", ...blockTexts(s.blocks ?? [])];
+// 받는 사람별 치환자 값: 이름, 이메일, 추가 필드(필드 이름 기준). 글에 필드 치환자가 없으면 필드 값을 읽지 않는다
+// ponytail: 받는 사람 파일의 열(열.머리글)은 아직 저장하지 않아 cols 는 비어 있다
+export async function varsFor(wsId: string, items: { contact_id: string | null; email: string; name: string | null }[], texts: string[]): Promise<Vars[]> {
+  let byId = new Map<string, Record<string, string>>();
+  if (usesFields(texts)) {
+    const defs = await listFieldDefs(wsId);
+    const vals = await fieldValuesOf(wsId, [...new Set(items.flatMap((i) => (i.contact_id ? [i.contact_id] : [])))]);
+    byId = new Map([...vals].map(([cid, v]) => [cid, Object.fromEntries(defs.filter((d) => v[d.id]).map((d) => [d.name, v[d.id]]))]));
+  }
+  return items.map((i) => ({ name: i.name, email: i.email, fields: (i.contact_id && byId.get(i.contact_id)) || {}, cols: {} }));
+}
+function renderFor(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "blocks"> & { purpose?: SendRow["purpose"] }, who: { name: string | null; unsubUrl: string; vars?: Vars }, linkMap: Record<string, string> | undefined, L: Locale) {
   return renderMail({
-    subject: withPurpose(s.subject, s.purpose), preheader: s.preheader, blocks: s.blocks, name: who.name, nameFallback: nameFallback(L),
+    subject: withPurpose(s.subject, s.purpose), preheader: s.preheader, blocks: s.blocks, name: who.name, vars: who.vars, nameFallback: nameFallback(L),
     sender: ws.sender, brandName: ws.sender.from_name || ws.name, unsubUrl: who.unsubUrl, linkMap,
     replyNote: ws.sender.unsub_text || t(L, "send.mail.replyNote"), unsubLabel: t(L, "send.mail.unsub"), sentByLabel: ws.hide_brand ? null : t(L, "send.mail.sentBy"),
     ad: s.purpose === "ad" ? { prefix: t(L, "send.mail.adPrefix"), consent: t(L, "send.mail.adConsent"), pre: t(L, "send.mail.adPre"), tail: t(L, "send.mail.adTail") } : undefined,
@@ -365,13 +381,13 @@ export async function isFirstAd(wsId: string): Promise<boolean> {
 }
 export type NightMode = "defer" | "drop";
 export type SendPlan = {
-  items: Picked[]; matched: number; off: number; bounced: number; ex: ConsentExcluded;
+  items: Picked[]; matched: number; off: number; bounced: number; ex: ConsentExcluded & { vars: number }; // vars: 치환자 값도 기본값도 없어서 빠진 사람
   night: boolean; nightMissing: number; // 야간 발송이고, 야간 동의가 없어서 이 시각이면 빠질 사람 수
   deferTo: Date | null; at: Date | null; // at: 실제로 보낼 시각(미루면 다음 08:00)
   consentAsk: boolean; promo: string | null; noMarketing: number; // 일반 메일에서 광고 동의가 없는 사람 수
 };
 const NOON = new Date("2026-01-01T03:00:00Z"); // 낮 시각 기준(야간이 아닌 때)
-export async function planSend(wsId: string, s: Pick<SendRow, "purpose" | "subject" | "blocks" | "audience">, o: { at: Date | null; night?: NightMode }, ctx?: ConsoleCtx): Promise<SendPlan> {
+export async function planSend(wsId: string, s: Pick<SendRow, "purpose" | "subject" | "blocks" | "audience"> & { preheader?: string }, o: { at: Date | null; night?: NightMode }, ctx?: ConsoleCtx): Promise<SendPlan> {
   const r = await resolveAudience(wsId, s.audience, ctx);
   const purpose = s.purpose ?? "general";
   const now = o.at ?? new Date();
@@ -385,8 +401,12 @@ export async function planSend(wsId: string, s: Pick<SendRow, "purpose" | "subje
   const keep = new Set(f.ids);
   // 아직 고객이 아닌 주소는 동의 기록이 없다: 광고와 동의 요청이 보이는 일반에서는 뺀다
   const dropFresh = purpose === "ad" || consentAsk;
-  const items = r.items.filter((i) => (i.contact_id ? keep.has(i.contact_id) : !dropFresh));
-  const ex = { ...f.excluded };
+  const kept = r.items.filter((i) => (i.contact_id ? keep.has(i.contact_id) : !dropFresh));
+  // 치환자 값도 기본값도 없는 사람은 뺀다(D16). 동의로 빠진 사람은 이미 빠져서 두 번 세지 않는다
+  const texts = mailTexts({ subject: s.subject, preheader: s.preheader ?? "", blocks: s.blocks });
+  const dv = dropUnfilled(kept, await varsFor(wsId, kept, texts), texts, nameFallback("ko"));
+  const items = dv.keep;
+  const ex = { ...f.excluded, vars: dv.excluded };
   if (dropFresh) { if (purpose === "ad") ex.marketing += fresh; else ex.consent += fresh; }
   const nightMissing = night ? (await consentFilter(wsId, ids, { purpose, at: now })).excluded.night : 0;
   const noMarketing = purpose === "general" && !consentAsk ? (await consentFilter(wsId, ids, { purpose: "ad", at: NOON })).excluded.marketing + fresh : 0;
@@ -395,7 +415,7 @@ export async function planSend(wsId: string, s: Pick<SendRow, "purpose" | "subje
 
 // at 이 null 이면 지금 보낸다. 받는 사람을 다시 가려 고객으로 남기고, 링크가 켜져 있으면 본문 주소를 quiry 링크로 바꾼다
 // opts.night: 야간 광고에서 야간 동의가 없는 사람을 어떻게 할지(기본 빼기). opts.adAck: 첫 광고 책임 확인
-export async function confirmSend(wsId: string, actor: SendActor, id: string, at: Date | null, enqueue: Enqueue = enqueueDispatch, ctx?: ConsoleCtx, opts: { night?: NightMode; adAck?: boolean } = {}): Promise<{ recipient_count: number; scheduled_at: string; excluded: { off: number; bounced: number; marketing: number; night: number; consent: number } }> {
+export async function confirmSend(wsId: string, actor: SendActor, id: string, at: Date | null, enqueue: Enqueue = enqueueDispatch, ctx?: ConsoleCtx, opts: { night?: NightMode; adAck?: boolean } = {}): Promise<{ recipient_count: number; scheduled_at: string; excluded: { off: number; bounced: number; marketing: number; night: number; consent: number; vars: number } }> {
   const s = await getSend(wsId, id);
   if (!s) throw new SendError("not_found");
   if (s.status !== "draft") throw new SendError("not_draft");
@@ -478,15 +498,16 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
     // 보내기 직전에 한 번 더: 그 사이 수신 거부했거나 반송된 사람은 보내지 않는다
     const cids = rows.map((r) => r.contact_id).filter((x): x is string => !!x);
     const cur = cids.length ? await loadContacts(sr.workspace_id, cids) : { contacts: [], idents: [] };
-    await Promise.all(rows.map(async (r) => {
+    const vs = await varsFor(sr.workspace_id, rows.map((r) => ({ ...r, name: cur.contacts.find((x) => x.id === r.contact_id)?.name ?? r.name })), mailTexts(sr));
+    await Promise.all(rows.map(async (r, k) => {
       if (!(await rpc<boolean>("cmd_send_claim", { p_recipient: r.id }))) return;
       const c = cur.contacts.find((x) => x.id === r.contact_id);
       const ident = cur.idents.find((x) => x.contact_id === r.contact_id && x.value.toLowerCase() === r.email.toLowerCase());
       if (c?.send_mail_off_at || ident?.bounced_at) { await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "skipped", p_provider: null, p_error: c?.send_mail_off_at ? "off" : "bounced" }); return; }
       try {
         const unsubUrl = `${sendBaseUrl()}/u/${r.id}`;
-        const { html, text } = renderFor(ws, sr, { name: c?.name ?? r.name, unsubUrl }, map, L);
-        const out = await deliver({ to: r.email, from: fromHeader(ws), subject: fillSubject(withPurpose(sr.subject, sr.purpose), c?.name ?? r.name, L), html, text, replyTo: replyTo(ws, r.id), unsubUrl, tenant: ws.ses_tenant_name });
+        const { html, text } = renderFor(ws, sr, { name: c?.name ?? r.name, unsubUrl, vars: vs[k] }, map, L);
+        const out = await deliver({ to: r.email, from: fromHeader(ws), subject: fillSubject(withPurpose(sr.subject, sr.purpose), vs[k], L), html, text, replyTo: replyTo(ws, r.id), unsubUrl, tenant: ws.ses_tenant_name });
         await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "sent", p_provider: out.id, p_error: null });
       } catch (e) {
         await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "failed", p_provider: null, p_error: (e as Error).message });
@@ -498,7 +519,7 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
   await rpc("cmd_send_finish", { p_id: id });
   return "done";
 }
-const fillSubject = (s: string, name: string | null, L: Locale) => fillVarsText(s, { name }, nameFallback(L));
+const fillSubject = (s: string, v: Vars, L: Locale) => fillVarsText(s, v, nameFallback(L));
 
 // ---- 결과 ----
 export type Report = {
