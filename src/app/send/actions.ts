@@ -5,7 +5,7 @@ import { waitUntil } from "@vercel/functions";
 import { assertCan, currentUser, requireAccount, type ConsoleCtx } from "@/lib/console-auth";
 import { rpc } from "@/lib/db";
 import {
-  cancelSend, cleanAudience, confirmSend, createSend, deleteSend, dispatchSend, resolveAudience, saveSender, emitSettingsUpdated, sendTest, updateSend,
+  cancelSend, cleanAudience, confirmSend, createSend, deleteSend, dispatchSend, resolveAudience, FREE_MONTHLY, getSend, isFirstAd, loadSendWs, monthUsed, planSend, saveSender, emitSettingsUpdated, sendTest, updateSend,
   SendError, type Audience, type SendActor,
 } from "@/lib/send-data";
 import type { Sender } from "@/lib/send-blocks";
@@ -54,13 +54,30 @@ export async function saveDraftAction(ws: string, id: string, patch: { subject?:
   try { const s = await updateSend(ctx.workspace.id, id, patch); return { ok: true, at: s.updated_at }; } catch (e) { return { ok: false, code: codeOf(e) }; }
 }
 
-export type AudiencePreview = { ok: true; total: number; matched: number; off: number; bounced: number; sample: { email: string; name: string | null }[] } | { ok: false; code: string };
-export async function previewAudienceAction(ws: string, audience: Audience): Promise<AudiencePreview> {
+export type AudiencePreview = {
+  ok: true; total: number; matched: number; off: number; bounced: number; sample: { email: string; name: string | null }[];
+  marketing: number; night: number; consent: number; // 동의가 없어서 빠진 사람 수
+  isNight: boolean; nightMissing: number; deferTo: string | null; // 야간 광고: 야간 동의가 없는 사람 수와 미루면 보낼 시각
+  consentAsk: boolean; promo: string | null; noMarketing: number; // 일반 메일: 본문의 동의 요청, 홍보로 보이는 낱말, 광고 동의가 없는 사람 수
+  firstAd: boolean; plan: string; used: number; limit: number | null; // 첫 광고 확인, 요금제와 이번 달 보낸 수와 한도
+} | { ok: false; code: string };
+// id 가 있으면 저장된 메일의 종류와 본문으로 동의 걸러내기까지 계산한다. at 은 예약 시각(없으면 지금), night 은 야간 광고 처리
+export async function previewAudienceAction(ws: string, audience: Audience, id?: string, at?: string | null, night?: "defer" | "drop"): Promise<AudiencePreview> {
   const ctx = await guard(ws, "send.read");
   if (!ctx) return { ok: false, code: "auth" };
   try {
-    const r = await resolveAudience(ctx.workspace.id, cleanAudience(audience), ctx);
-    return { ok: true, total: r.items.length, matched: r.matched, off: r.off, bounced: r.bounced, sample: r.items.slice(0, 5).map((i) => ({ email: i.email, name: i.name })) };
+    const wsId = ctx.workspace.id;
+    const s = id ? await getSend(wsId, id) : null;
+    const when = at ? new Date(at) : null;
+    const p = await planSend(wsId, { purpose: s?.purpose ?? "general", subject: s?.subject ?? "", blocks: s?.blocks ?? [], audience: cleanAudience(audience) }, { at: when && !Number.isNaN(when.getTime()) ? when : null, night }, ctx);
+    const plan = (await loadSendWs(wsId)).plan;
+    const used = await monthUsed(wsId, p.at ?? new Date());
+    return {
+      ok: true, total: p.items.length, matched: p.matched, off: p.off, bounced: p.bounced, sample: p.items.slice(0, 5).map((i) => ({ email: i.email, name: i.name })),
+      marketing: p.ex.marketing, night: p.ex.night, consent: p.ex.consent, isNight: p.night, nightMissing: p.nightMissing, deferTo: p.deferTo?.toISOString() ?? null,
+      consentAsk: p.consentAsk, promo: p.promo, noMarketing: p.noMarketing,
+      firstAd: s?.purpose === "ad" ? await isFirstAd(wsId) : false, plan, used, limit: plan === "free" ? FREE_MONTHLY : null,
+    };
   } catch { return { ok: false, code: "fail" }; }
 }
 
@@ -112,13 +129,13 @@ export async function testSendAction(ws: string, id: string, to: string[]): Prom
 
 export type ConfirmResult = { ok: true; count: number } | { ok: false; code: string; checks?: string[] };
 // at 이 null 이면 지금 보낸다. 받는 사람을 다시 가려 확정하고 보내기 작업을 맡긴다
-export async function confirmSendAction(ws: string, id: string, at: string | null): Promise<ConfirmResult> {
+export async function confirmSendAction(ws: string, id: string, at: string | null, opts: { night?: "defer" | "drop"; adAck?: boolean } = {}): Promise<ConfirmResult> {
   const ctx = await guard(ws, "send.deliver");
   if (!ctx) return { ok: false, code: "auth" };
   const when = at ? new Date(at) : null;
   if (when && Number.isNaN(when.getTime())) return { ok: false, code: "past" };
   try {
-    const r = await confirmSend(ctx.workspace.id, actorOf(ctx), id, when, undefined, ctx);
+    const r = await confirmSend(ctx.workspace.id, actorOf(ctx), id, when, undefined, ctx, { night: opts.night === "defer" ? "defer" : "drop", adAck: opts.adAck === true });
     if (!when) waitUntil(dispatchSend(id).catch((e) => console.error("send dispatch", (e as Error).message)));
     revalidatePath(`/send/${ctx.workspace.slug}`, "layout");
     return { ok: true, count: r.recipient_count };

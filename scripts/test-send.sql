@@ -19,6 +19,8 @@ create table oauth_tokens (id uuid primary key default gen_random_uuid(), permis
 \i supabase/migrations/20261207010000_send.sql
 \i supabase/migrations/20261207010000_send.sql
 \i supabase/migrations/20261213000000_send_deliveries.sql
+\i supabase/migrations/20261214090000_send_purpose.sql
+\i supabase/migrations/20261214100000_send_ad_ack.sql
 
 do $$
 declare w uuid; a jsonb := '{"type":"system"}'; s uuid; r jsonb; c1 uuid; c2 uuid; n int; ens jsonb;
@@ -81,4 +83,20 @@ begin
     assert (select count(*) from send_deliveries where workspace_id = w) = 2, 'D2';
   end;
   raise notice 'send ok';
+end $$;
+
+-- 첫 광고 책임 확인: 광고 발송에만 남고, 한 번 남으면 그대로다
+do $$
+declare w uuid; a jsonb := '{"type":"user","id":"u1"}'; s uuid; g uuid;
+begin
+  insert into workspaces default values returning id into w;
+  s := cmd_send_create(w, a, '광고', '[]'); g := cmd_send_create(w, a, '일반', '[]');
+  perform cmd_send_update(w, s, '{"purpose":"ad"}'); perform cmd_send_update(w, g, '{"purpose":"general"}');
+  perform cmd_send_ad_ack(w, a, g);
+  assert (select ad_ack is null from sends where id = g), 'ack: 일반에는 남지 않는다';
+  perform cmd_send_ad_ack(w, a, s);
+  assert (select ad_ack->'by'->>'id' = 'u1' and ad_ack->>'at' is not null from sends where id = s), 'ack: 광고에 사람과 시각';
+  perform cmd_send_ad_ack(w, a, s);
+  assert (select count(*) from sends where workspace_id = w and ad_ack is not null) = 1, 'ack: 한 번만';
+  raise notice 'ad ack ok';
 end $$;

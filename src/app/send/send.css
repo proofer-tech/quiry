@@ -488,3 +488,15 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-need { color: var(--dg); font-weight: 400; }
 .sd-subj { display: flex; align-items: baseline; gap: 6px; }
 .sd-adtag { flex: none; font-size: 26px; font-weight: 700; color: var(--sub); }
+
+/* 보내기 확인: 받는 사람 계산표, 야간 선택, 한도 */
+.sd-sum { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs14); }
+.sd-sum > div { display: flex; justify-content: space-between; gap: 12px; }
+.sd-sum .neg { color: var(--sub); }
+.sd-sum .tot { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 2px; font-weight: 700; }
+.sd-box { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r8); font-size: var(--fs135); }
+.sd-box > b { font-size: var(--fs14); }
+.sd-box small { display: block; color: var(--sub); }
+.sd-box.dg { border-color: var(--dg); color: var(--dg); }
+.sd-ack { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs135); }
+.sd-banner .sd-link { background: none; border: 0; cursor: pointer; padding: 0; margin-top: 4px; text-decoration: underline; color: inherit; }

@@ -5,8 +5,8 @@ import { sendBaseUrl, shortUrl } from "./base-url";
 import { featureAvailable, servicesOn } from "./services-on";
 import { hideBrandOf } from "./brand";
 import { t, type Locale } from "./i18n";
-import { cleanBlocks, fillVarsText, linkUrls, preflight, renderMail, withPurpose, type Block, type Sender, type SendCheck } from "./send-blocks";
-import { cleanCond, cleanIds, finalIds, systemCtx, type AudCond } from "./send-audience";
+import { cleanBlocks, fillVarsText, hasConsentAsk, linkUrls, promoWord, preflight, renderMail, withPurpose, type Block, type Sender, type SendCheck } from "./send-blocks";
+import { cleanCond, cleanIds, consentFilter, finalIds, isNight, systemCtx, type AudCond, type ConsentExcluded } from "./send-audience";
 import { cleanSendSettings } from "./app-settings";
 import type { ConsoleCtx } from "./console-auth";
 
@@ -20,13 +20,13 @@ export type Audience = { mode?: "contacts" | "file" | "manual"; cond?: AudCond; 
 export type SendRow = {
   id: string; workspace_id: string; kind: "mail"; status: "draft" | "scheduled" | "sending" | "sent" | "canceled";
   subject: string; preheader: string; purpose: "general" | "ad" | null; blocks: Block[]; audience: Audience; links: Record<string, { hash: string; link_id: string }>;
-  scheduled_at: string | null; started_at: string | null; sent_at: string | null; recipient_count: number; excluded: { off?: number; bounced?: number };
+  scheduled_at: string | null; started_at: string | null; sent_at: string | null; recipient_count: number; excluded: { off?: number; bounced?: number; marketing?: number; night?: number; consent?: number };
   test_sent_at: string | null; created_by: string | null; created_at: string; updated_at: string;
 };
 const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at";
 
 export class SendError extends Error {
-  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required" | "system_locked" | "suspended" | "invalid", public checks: SendCheck[] = []) { super(`send_${code}`); }
+  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required" | "system_locked" | "suspended" | "invalid" | "ad_ack" | "limit", public checks: SendCheck[] = []) { super(`send_${code}`); }
 }
 const actorJson = (a: SendActor) => a;
 
@@ -341,8 +341,55 @@ export const enqueueDispatch: Enqueue = async (sendId, delaySec) => {
   await rpc("q_send", { p_queue: "jobs", p_msg: { kind: "send.dispatch", send_id: sendId }, p_delay: Math.max(0, Math.ceil(delaySec)) });
 };
 
+// ---- 보내기 계획: 광고와 일반의 동의 걸러내기, 야간 처리, 한도(D12, D13) ----
+export const FREE_MONTHLY = 100;
+const KST = 9 * 3600_000;
+const nextEight = (at: Date) => { const k = new Date(at.getTime() + KST); k.setUTCHours(8, 0, 0, 0); if (k.getTime() <= at.getTime() + KST) k.setUTCDate(k.getUTCDate() + 1); return new Date(k.getTime() - KST); };
+const monthRange = (d: Date) => { const k = new Date(d.getTime() + KST), y = k.getUTCFullYear(), m = k.getUTCMonth(); return [new Date(Date.UTC(y, m, 1) - KST), new Date(Date.UTC(y, m + 1, 1) - KST)]; };
+// 이번 달(한국 시각) 보냈거나 보내기로 한 메일 수
+export async function monthUsed(wsId: string, d: Date): Promise<number> {
+  const [from, to] = monthRange(d);
+  const rows = must(await db().from("sends").select("recipient_count").eq("workspace_id", wsId).is("deleted_at", null).in("status", ["scheduled", "sending", "sent"]).gte("scheduled_at", from.toISOString()).lt("scheduled_at", to.toISOString()).limit(50000)) as { recipient_count: number }[];
+  return rows.reduce((a, r) => a + (r.recipient_count ?? 0), 0);
+}
+// 워크스페이스의 첫 광고인가. 책임 확인을 남긴 발송이 없으면 첫 광고다(열이 없는 환경에서도 묻는 쪽으로 기운다)
+export async function isFirstAd(wsId: string): Promise<boolean> {
+  const r = await db().from("sends").select("id").eq("workspace_id", wsId).not("ad_ack", "is", null).limit(1);
+  return r.error ? true : !(r.data ?? []).length;
+}
+export type NightMode = "defer" | "drop";
+export type SendPlan = {
+  items: Picked[]; matched: number; off: number; bounced: number; ex: ConsentExcluded;
+  night: boolean; nightMissing: number; // 야간 발송이고, 야간 동의가 없어서 이 시각이면 빠질 사람 수
+  deferTo: Date | null; at: Date | null; // at: 실제로 보낼 시각(미루면 다음 08:00)
+  consentAsk: boolean; promo: string | null; noMarketing: number; // 일반 메일에서 광고 동의가 없는 사람 수
+};
+const NOON = new Date("2026-01-01T03:00:00Z"); // 낮 시각 기준(야간이 아닌 때)
+export async function planSend(wsId: string, s: Pick<SendRow, "purpose" | "subject" | "blocks" | "audience">, o: { at: Date | null; night?: NightMode }, ctx?: ConsoleCtx): Promise<SendPlan> {
+  const r = await resolveAudience(wsId, s.audience, ctx);
+  const purpose = s.purpose ?? "general";
+  const now = o.at ?? new Date();
+  const night = purpose === "ad" && isNight(now);
+  const deferTo = night && o.night === "defer" ? nextEight(now) : null;
+  const at = deferTo ?? o.at;
+  const consentAsk = purpose === "general" && hasConsentAsk(s.blocks);
+  const known = r.items.filter((i) => i.contact_id), fresh = r.items.length - known.length;
+  const ids = known.map((i) => i.contact_id as string);
+  const f = await consentFilter(wsId, ids, { purpose, at: at ?? new Date(), consentShown: consentAsk });
+  const keep = new Set(f.ids);
+  // 아직 고객이 아닌 주소는 동의 기록이 없다: 광고와 동의 요청이 보이는 일반에서는 뺀다
+  const dropFresh = purpose === "ad" || consentAsk;
+  const items = r.items.filter((i) => (i.contact_id ? keep.has(i.contact_id) : !dropFresh));
+  const ex = { ...f.excluded };
+  if (dropFresh) { if (purpose === "ad") ex.marketing += fresh; else ex.consent += fresh; }
+  const nightMissing = night ? (await consentFilter(wsId, ids, { purpose, at: now })).excluded.night : 0;
+  const noMarketing = purpose === "general" && !consentAsk ? (await consentFilter(wsId, ids, { purpose: "ad", at: NOON })).excluded.marketing + fresh : 0;
+  return { items, matched: r.matched, off: r.off, bounced: r.bounced, ex, night, nightMissing, deferTo, at, consentAsk, promo: purpose === "general" ? promoWord(s.subject, s.blocks) : null, noMarketing };
+}
+
 // at 이 null 이면 지금 보낸다. 받는 사람을 다시 가려 고객으로 남기고, 링크가 켜져 있으면 본문 주소를 quiry 링크로 바꾼다
-export async function confirmSend(wsId: string, actor: SendActor, id: string, at: Date | null, enqueue: Enqueue = enqueueDispatch, ctx?: ConsoleCtx): Promise<{ recipient_count: number; scheduled_at: string; excluded: { off: number; bounced: number } }> {
+// opts.night: 야간 광고에서 야간 동의가 없는 사람을 어떻게 할지(기본 빼기). opts.adAck: 첫 광고 책임 확인
+export async function confirmSend(wsId: string, actor: SendActor, id: string, at: Date | null, enqueue: Enqueue = enqueueDispatch, ctx?: ConsoleCtx, opts: { night?: NightMode; adAck?: boolean } = {}): Promise<{ recipient_count: number; scheduled_at: string; excluded: { off: number; bounced: number; marketing: number; night: number; consent: number } }> {
   const s = await getSend(wsId, id);
   if (!s) throw new SendError("not_found");
   if (s.status !== "draft") throw new SendError("not_draft");
@@ -356,8 +403,13 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   if (s.purpose === "ad" && !(await adAvailable(wsId))) miss.unshift("purpose");
   if (miss.length) throw new SendError("check", miss);
   if (at && at.getTime() < Date.now() - 60_000) throw new SendError("past");
-  const r = await resolveAudience(wsId, s.audience, ctx);
+  const plan = await planSend(wsId, s, { at, night: opts.night ?? "drop" }, ctx);
+  const r = plan;
+  at = plan.at;
   if (!r.items.length) throw new SendError("no_recipients");
+  const firstAd = s.purpose === "ad" && (await isFirstAd(wsId));
+  if (firstAd && !opts.adAck) throw new SendError("ad_ack");
+  if (ws.plan === "free" && (await monthUsed(wsId, at ?? new Date())) + r.items.length > FREE_MONTHLY) throw new SendError("limit");
   const fresh = r.items.filter((i) => !i.contact_id);
   if (fresh.length) {
     const ens = await rpc<{ email: string; contact_id: string }[]>("cmd_send_contacts_ensure", { p_ws: wsId, p_actor: actorJson(actor), p_items: fresh.map((i) => ({ email: i.email, name: i.name })) });
@@ -371,12 +423,14 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
       links[url] = { hash: l.hash, link_id: l.id };
     }
   }
+  const excluded = { off: r.off, bounced: r.bounced, ...r.ex };
   const items = r.items.map((i) => ({ id: randomId(20), contact_id: i.contact_id, email: i.email, name: i.name }));
   const res = await rpc<{ recipient_count: number; scheduled_at: string }>("cmd_send_schedule", {
-    p_ws: wsId, p_actor: actorJson(actor), p_id: id, p_at: at ? at.toISOString() : null, p_items: items, p_excluded: { off: r.off, bounced: r.bounced }, p_links: links,
+    p_ws: wsId, p_actor: actorJson(actor), p_id: id, p_at: at ? at.toISOString() : null, p_items: items, p_excluded: excluded, p_links: links,
   });
+  if (firstAd) await rpc("cmd_send_ad_ack", { p_ws: wsId, p_actor: actorJson(actor), p_id: id }).catch((e) => console.error("send ad_ack", (e as Error).message));
   await enqueue(id, at ? (at.getTime() - Date.now()) / 1000 : 0);
-  return { ...res, excluded: { off: r.off, bounced: r.bounced } };
+  return { ...res, excluded };
 }
 export async function cancelSend(wsId: string, actor: SendActor, id: string) {
   const r = await db().rpc("cmd_send_cancel", { p_ws: wsId, p_actor: actorJson(actor), p_id: id, p_reason: "operator" });

@@ -225,3 +225,13 @@ export function preflight(subject: string, blocks: Block[], sender: Sender): Sen
   return miss;
 }
 
+
+// ---- 보내기 확인용 본문 감지(D12, D13) ----
+const blockText = (b: Block): string => ("runs" in b ? b.runs.map((r) => r.text).join("") : "items" in b ? b.items.map((it) => it.map((r) => r.text).join("")).join(" ") : "label" in b ? b.label : "");
+export const bodyText = (blocks: Block[]) => blocks.map(blockText).join("\n");
+// 동의 요청: 동의를 청하는 말과 링크가 함께 있을 때. ponytail: 낱말 규칙이라 놓치거나 잘못 잡을 수 있다. 보낼 때 화면이 결과를 보여 주므로 작성자가 본문을 고쳐 다시 본다
+const ASK = /동의[^.\n]{0,12}(주세요|부탁|해요|하세요|바랍니다)|(받으려면|하시려면|하려면)[^.\n]{0,12}동의|\bconsent\b/i;
+export const hasConsentAsk = (blocks: Block[]) => ASK.test(bodyText(blocks)) && linkUrls(blocks).length > 0;
+// 홍보로 보이는 말. 처음 걸린 낱말을 돌려준다
+const PROMO = /할인 코드|할인|쿠폰|프로모션|특가|이벤트|세일|무료 체험|얼리버드|\bsale\b|\bcoupon\b|\bdiscount\b/i;
+export const promoWord = (subject: string, blocks: Block[]): string | null => (`${subject}\n${bodyText(blocks)}`.match(PROMO)?.[0] ?? null);

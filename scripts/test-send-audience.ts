@@ -63,3 +63,13 @@ assert.deepEqual([l2.ids, l2.excluded], [[], { marketing: 1, night: 2, consent: 
 const l3 = await consentFilter("w", ids, { purpose: "general", at: day, consentShown: false });
 assert.deepEqual(l3.ids, ids, "동의 요청이 안 보이면 아무도 안 뺀다");
 console.log("send-audience consent ok");
+
+// 본문 감지: 동의 요청과 홍보 낱말
+import { hasConsentAsk, promoWord, type Block } from "../src/lib/send-blocks";
+const p = (text: string, href?: string): Block => ({ type: "p", runs: [{ text, ...(href ? { href } : {}) }] });
+assert.equal(hasConsentAsk([p("소식 메일을 계속 받으려면 동의해 주세요."), p("동의하기", "https://x.co/c")]), true, "동의를 청하는 말과 링크가 있으면 동의 요청이다");
+assert.equal(hasConsentAsk([p("소식 메일을 계속 받으려면 동의해 주세요.")]), false, "링크가 없으면 동의 요청이 아니다");
+assert.equal(hasConsentAsk([p("점검 안내예요.", "https://x.co/a")]), false);
+assert.equal(promoWord("할인 코드 안내", []), "할인 코드");
+assert.equal(promoWord("서비스 점검", [p("새벽 2시부터 30분 동안이에요.")]), null);
+console.log("send-audience body ok");

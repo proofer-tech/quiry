@@ -37,7 +37,6 @@ export default function Composer(p: Props) {
   const [testMsg, setTestMsg] = useState<string | null>(p.testSentAt ? f(T.testDone, { time: fmtTime(p.testSentAt) }) : null);
   const [tpl, setTpl] = useState(p.tpl ?? null);
   const [toast, setToast] = useState<string | null>(null);
-  const [count, setCount] = useState<AudiencePreview | null>(null);
   const dirty = useRef(false);
   const first = useRef(true);
   const wrap = useRef<HTMLDivElement>(null);
@@ -97,13 +96,6 @@ export default function Composer(p: Props) {
   const audienceLabel = audience.mode === "contacts"
     ? (Object.keys(audience.cond ?? {}).length ? f(T.audCond, { n: Object.keys(audience.cond ?? {}).length }) : T.audAll) + ((audience.out?.length ?? 0) + (audience.add?.length ?? 0) ? f(T.audTouched, { n: (audience.out?.length ?? 0) + (audience.add?.length ?? 0) }) : "")
     : f(T.audList, { n: audience.emails?.length ?? 0 });
-
-  useEffect(() => {
-    if (dlg !== "send") return;
-    let live = true;
-    const h = setTimeout(async () => { const r = await previewAudienceAction(ws, audience); if (live) setCount(r); }, 250);
-    return () => { live = false; clearTimeout(h); };
-  }, [dlg, audience, ws]);
 
   const testSend = async () => {
     if (!(await flush())) return;
@@ -190,10 +182,11 @@ export default function Composer(p: Props) {
         <SenderDialog T={T} sender={sender} onClose={() => setDlg(null)} onSave={async (s) => { const r = await saveSenderAction(ws, s); if (r.ok && r.sender) { setSender(r.sender); setDlg(null); } }} />
       )}
       {dlg === "send" && (
-        <SendDialog T={T} audienceLabel={audienceLabel} count={count} checks={checks} testMsg={testMsg} locale={p.locale}
+        <SendDialog T={T} ws={ws} id={id} audience={audience} purpose={purpose} brandName={sender.from_name || p.brandName} adLocked={p.adLocked} audienceLabel={audienceLabel} checks={checks} testMsg={testMsg} locale={p.locale}
+          onToAd={() => { setPurpose("ad"); setDlg(null); }}
           onPickAudience={() => setDlg("audience")} onClose={() => setDlg(null)}
-          onConfirm={async (at) => {
-            const r = await confirmSendAction(ws, id, at);
+          onConfirm={async (at, opts) => {
+            const r = await confirmSendAction(ws, id, at, opts);
             if (r.ok) { router.push(`/${ws}/s/${id}`); router.refresh(); return null; }
             return r.code === "check" ? T.errCheck : T[`err.${r.code}`] ?? T.errFail;
           }} />
@@ -259,30 +252,60 @@ function SenderDialog({ T, sender, onClose, onSave }: { T: Record<string, string
   );
 }
 
-function SendDialog({ T, audienceLabel, count, checks, testMsg, locale, onPickAudience, onClose, onConfirm }: {
-  T: Record<string, string>; audienceLabel: string; count: AudiencePreview | null; checks: string[]; testMsg: string | null; locale: "ko" | "en";
-  onPickAudience: () => void; onClose: () => void; onConfirm: (at: string | null) => Promise<string | null>;
+function SendDialog({ T, ws, id, audience, purpose, brandName, adLocked, audienceLabel, checks, testMsg, locale, onPickAudience, onToAd, onClose, onConfirm }: {
+  T: Record<string, string>; ws: string; id: string; audience: Audience; purpose: "general" | "ad" | null; brandName: string; adLocked: boolean; audienceLabel: string; checks: string[]; testMsg: string | null; locale: "ko" | "en";
+  onPickAudience: () => void; onToAd: () => void; onClose: () => void; onConfirm: (at: string | null, opts: { night: "defer" | "drop"; adAck: boolean }) => Promise<string | null>;
 }) {
   const [mode, setMode] = useState<"now" | "later">("now");
   const [when, setWhen] = useState("");
+  const [night, setNight] = useState<"defer" | "drop">("drop");
+  const [ack, setAck] = useState(false);
+  const [count, setCount] = useState<AudiencePreview | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const ok = count && count.ok ? count : null;
   const at = mode === "later" && when ? new Date(when).toISOString() : null;
-  const bad = (mode === "later" && (!when || Date.parse(when) < Date.now())) || checks.length > 0 || !ok || ok.total === 0;
-  const label = mode === "now" ? T.sendNow : when ? f(T.sendAt, { time: new Date(when).toLocaleString(locale === "ko" ? "ko-KR" : "en-US", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) }) : T.sendLater;
+  const isAd = purpose === "ad";
+  useEffect(() => {
+    if (mode === "later" && !when) return;
+    let live = true;
+    const h = setTimeout(async () => { const r = await previewAudienceAction(ws, audience, id, at, night); if (live) setCount(r); }, 250);
+    return () => { live = false; clearTimeout(h); };
+  }, [ws, id, audience, at, night, mode, when]);
+  const over = !!ok && ok.limit !== null && ok.used + ok.total > ok.limit;
+  const bad = (mode === "later" && (!when || Date.parse(when) < Date.now())) || checks.length > 0 || !ok || ok.total === 0 || over || (isAd && !!ok?.firstAd && !ack);
+  const timeOf = (iso: string) => new Date(iso).toLocaleString(locale === "ko" ? "ko-KR" : "en-US", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const label = mode === "now" ? (ok ? f(T.sendTo, { n: ok.total }) : T.sendNow) : when ? f(T.sendAt, { time: new Date(when).toLocaleString(locale === "ko" ? "ko-KR" : "en-US", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) }) : T.sendLater;
+  const n = (v: number) => f(T.sumPeople, { n: v.toLocaleString() });
+  const row = (k: string, v: number, name: string) => v > 0 ? <div key={k} className="neg"><span>{name}</span><span className="num">−{v.toLocaleString()}</span></div> : null;
   return (
     <Modal title={T.sendTitle} onClose={onClose} foot={<>
       <button type="button" className="sd-btn outline" onClick={onClose}>{T.cancel}</button>
-      <button type="button" className="sd-btn" disabled={bad || busy} onClick={async () => { setBusy(true); setErr(await onConfirm(at)); setBusy(false); }}>{label}</button></>}>
+      <button type="button" className="sd-btn" disabled={bad || busy} onClick={async () => { setBusy(true); setErr(await onConfirm(at, { night, adAck: ack })); setBusy(false); }}>{label}</button></>}>
       <div className="sd-fld"><span className="lb">{T.to}</span>
-        <div className="sd-sumrow"><span>{audienceLabel}{ok ? ` · ${f(T.people, { n: ok.total })}` : ""}</span><button type="button" className="sd-link" onClick={onPickAudience}>{T.changePick}</button></div>
-        {ok && (ok.off > 0 || ok.bounced > 0) && <small className="sd-muted">{f(T.excluded, { off: ok.off, bounced: ok.bounced })}</small>}
-        <small className="sd-muted">{T.excludeNote}</small></div>
+        <div className="sd-sumrow"><span>{audienceLabel}{ok ? ` · ${n(ok.matched)}` : ""}</span><button type="button" className="sd-link" onClick={onPickAudience}>{T.changePick}</button></div>
+        {ok && <div className="sd-sum">
+          {isAd ? row("m", ok.marketing, T.sumMarketing) : null}
+          {row("o", ok.off, isAd ? T.sumOff : T.sumOffAll)}
+          {row("b", ok.bounced, T.sumBounced)}
+          {!isAd ? row("c", ok.consent, T.sumConsent) : null}
+          {isAd && night === "drop" ? row("n", ok.night, T.sumNight) : null}
+          <div className="tot"><span>{T.sumTotal}</span><span className="num">{n(ok.total)}</span></div></div>}
+        <small className="sd-muted">{T.sumNote}</small></div>
       <div className="sd-fld"><span className="lb">{T.when}</span>
         <label className="sd-radio"><input type="radio" name="when" checked={mode === "now"} onChange={() => setMode("now")} />{T.now}</label>
         <label className="sd-radio"><input type="radio" name="when" checked={mode === "later"} onChange={() => setMode("later")} />{T.later}</label>
         {mode === "later" && <input className="sd-input" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} aria-label={T.later} />}</div>
+      {isAd && ok?.isNight && ok.nightMissing > 0 && <div className="sd-box"><b>{T.nightTitle}</b>{f(T.nightBody, { n: ok.nightMissing })}
+        <label className="sd-radio"><input type="radio" name="night" checked={night === "defer"} onChange={() => setNight("defer")} /><span>{T.nightDefer}{ok.deferTo && <small>{f(T.nightDeferD, { time: timeOf(ok.deferTo) })}</small>}</span></label>
+        <label className="sd-radio"><input type="radio" name="night" checked={night === "drop"} onChange={() => setNight("drop")} /><span>{T.nightDrop}<small>{T.nightDropD}</small></span></label></div>}
+      {isAd && <div className="sd-fld"><span className="lb">{T.autoTitle}</span><ul className="sd-checks">
+        <li className="ok"><LkIcon name="check" />{T.autoTag}</li><li className="ok"><LkIcon name="check" />{T.autoSender}</li><li className="ok"><LkIcon name="check" />{T.autoUnsub}</li></ul></div>}
+      {isAd && ok?.firstAd && <label className="sd-ack"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} /><span><b>{T.ackTitle}</b> {f(T.ackBody, { brand: brandName })}</span></label>}
+      {ok && ok.limit !== null && <div className={`sd-box${over ? " dg" : ""}`}><b>{T.limitTitle}</b><span className="num">{f(T.limitMeter, { used: ok.used, limit: ok.limit })}</span>{over && <span role="alert">{f(T.limitOver, { n: ok.total, limit: ok.limit })}</span>}</div>}
+      {!isAd && ok?.consentAsk && <div className="sd-banner warn"><div><b>{T.askTitle}</b>{f(T.askBody, { n: ok.consent })}<br /><button type="button" className="sd-link" onClick={onClose}>{T.fixBody}</button></div></div>}
+      {!isAd && ok?.promo && <div className="sd-banner warn"><div><b>{T.promoTitle}</b>{f(T.promoBody, { word: ok.promo })}{!adLocked && <><br /><button type="button" className="sd-link" onClick={onToAd}>{T.toAd}</button></>}</div></div>}
+      {!isAd && ok && !ok.consentAsk && ok.noMarketing > 0 && <div className="sd-banner warn"><div><b>{T.noMktTitle}</b>{f(T.noMktBody, { n: ok.noMarketing })}</div></div>}
       <ul className="sd-checks">
         <li className="ok"><LkIcon name="check" />{T.checkUnsub}</li>
         <li className={checks.includes("sender") ? "no" : "ok"}><LkIcon name={checks.includes("sender") ? "alert" : "check"} />{checks.includes("sender") ? T.checkSenderMissing : T.checkSender}</li>
