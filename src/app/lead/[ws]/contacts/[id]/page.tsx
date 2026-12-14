@@ -15,6 +15,8 @@ import { logProcessing } from "@/lib/processing-log";
 import { contactActivity, contactTagFields, listFieldDefs, listTags } from "@/lib/lead";
 import ContactTags from "@/components/console/ContactTags";
 import ContactSendPrefs from "@/components/console/ContactSendPrefs";
+import { contactConsent } from "@/lib/contact-consent";
+import ConsentManual from "@/components/console/ConsentManual";
 import { contactSendPrefs, type SendPrefs } from "@/lib/send-data";
 import { servicesOn } from "@/lib/services-on";
 import { ContactInfo, ContactMemo, MemoButton } from "@/components/console/ContactEditor";
@@ -31,7 +33,8 @@ import LinkCard from "@/components/link/LinkCard";
 export const dynamic = "force-dynamic";
 
 const STATUS: Record<string, string> = { open: "console.common.status.open", snoozed: "console.common.status.snoozed", closed: "console.common.status.closed" };
-const TABS = [["overview", "console.contactDetail.tab.overview"], ["activity", "console.contactDetail.tab.activity"]] as const;
+const TABS = [["overview", "console.contactDetail.tab.overview"], ["activity", "console.contactDetail.tab.activity"], ["consent", "console.consent.tab"]] as const;
+const AD_KEYS = ["marketing_email", "marketing_sms", "night_ad"];
 const ACT_ICON: Record<Activity["kind"], React.ComponentProps<typeof Icon>["name"]> = {
   start: "message", reply: "message", notice: "mail", status: "check", assign: "user", identity: "user", merge: "user", edit: "pencil", tag: "pencil", field: "pencil", link: "chain", form: "file",
 };
@@ -54,8 +57,10 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   const { ws, id } = await params;
   const spAll = await searchParams;
   const { tab: tabParam, e } = spAll;
-  const tab = TABS.some(([k]) => k === tabParam) ? tabParam! : "overview";
   const ctx = await consoleCtx(ws, `/${ws}/contacts/${id}`);
+  const sendOn = !!servicesOn(ctx.workspace.settings).send;
+  const tabs = TABS.filter(([k]) => k !== "consent" || sendOn);
+  const tab = tabs.some(([k]) => k === tabParam) ? tabParam! : "overview";
   const L = ctx.locale;
   const st = (s: string) => (STATUS[s] ? t(L, STATUS[s]) : s);
   if (!ctx.can("contact.read")) return <div className="q-card q-shell"><div className="q-empty-page">{t(L, "console.contacts.noPermission")}</div></div>;
@@ -152,9 +157,56 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
     </>;
   };
 
+  const cs = tab === "consent" ? await contactConsent(ctx.workspace.id, contact.id) : null;
+  const ConsentTab = () => {
+    if (!cs) return null;
+    const C = (k: string, v?: Record<string, string>) => t(L, `console.consent.${k}`, v);
+    const byKey = (k: string) => cs.items.find((i) => i.template_key === k);
+    const stOf = (k: string) => { const it = byKey(k); return it ? cs.status.get(it.id) : undefined; };
+    const chip = (on: boolean | undefined) => <span className={`q-chip dot ${on ? "success" : "danger"}`}>{C(on ? "on" : "off")}</span>;
+    const dateOf = (iso?: string) => (iso ? fmtShort(iso, L) : C("none"));
+    // ponytail: 동의는 워크스페이스마다 한 벌이라 사이트 줄은 같은 값을 사이트별로 펼쳐 보여 준다. 사이트별 동의를 저장하게 되면 meta.site_id 로 나눈다
+    const sites = ov.sites.length ? ov.sites : [{ id: "", name: C("all"), favicon: null }];
+    const night = stOf("night_ad")?.status === "granted";
+    const others = cs.items.filter((i) => !AD_KEYS.includes(i.template_key ?? ""));
+    const src = (e: (typeof cs.events)[number]) => { const k = `console.consent.src.${e.source}`; try { return t(L, k); } catch { return e.source; } };
+    const T = Object.fromEntries(["open", "item", "path", "pathPick", "path.phone", "path.paper", "path.event", "date", "evidence", "required", "evidencePh", "note", "cancel", "submit", "fail"].map((k) => [k, C(`m.${k}`)]));
+    return <>
+      <div className="q-cd-h2">{C("status")}<span className="end">
+        <a href={`${base}/consent.csv`} className="q-btn" download>{C("download")}</a>
+        {ctx.can("contact.edit") && cs.items.length > 0 && <ConsentManual ws={ws} contactId={contact.id} items={cs.items} T={T} />}
+      </span></div>
+      <div className="q-table-wrap"><table className="q-table">
+        <thead><tr>{["site", "channel", "ad", "night", "first"].map((k) => <th key={k}>{C(`col.${k}`)}</th>)}</tr></thead>
+        <tbody>{sites.flatMap((s) => (["mail", "sms"] as const).map((ch) => { const ad = stOf(ch === "mail" ? "marketing_email" : "marketing_sms"); const it = byKey(ch === "mail" ? "marketing_email" : "marketing_sms");
+          return <tr key={`${s.id}${ch}`}><td><span className="q-site"><SiteIcon src={s.favicon} name={s.name} />{s.name}</span></td><td>{C(`ch.${ch}`)}</td><td>{chip(ad?.status === "granted")}</td><td>{chip(night)}</td><td>{dateOf(it ? cs.first.get(it.id) : undefined)}</td></tr>; }))}</tbody>
+      </table></div>
+      <p className="q-muted">{C("adNote")}</p>
+      <div className="q-cd-h2">{C("others")}</div>
+      <div className="q-table-wrap"><table className="q-table">
+        <thead><tr>{["item", "state", "version", "from"].map((k) => <th key={k}>{C(`col.${k}`)}</th>)}</tr></thead>
+        <tbody>{others.map((it) => { const c = cs.status.get(it.id); const on = c?.status === "granted"; const v = c?.text_id ? cs.versions.get(c.text_id) : undefined; const last = cs.latest.get(it.id); const old = on && !!v && !!last && v !== last;
+          const ev = cs.events.find((e) => e.item_id === it.id && e.kind === "granted");
+          return <tr key={it.id}><td>{it.name}</td><td>{on ? (old ? C("stale") : C("on")) : C("off")}</td>
+            <td>{on && v ? (old ? C("staleOf", { version: v, latest: last! }) : `${v}${last === v ? ` (${C("latest")})` : ""}`) : C("none")}</td>
+            <td>{on && ev ? `${src(ev)} · ${fmtShort(ev.occurred_at, L)}` : C("none")}</td></tr>; })}</tbody>
+      </table></div>
+      <p className="q-muted">{C("othersNote")}</p>
+      <div className="q-cd-h2">{C("history")}</div>
+      {cs.events.length === 0 ? <p className="q-empty">{C("noHistory")}</p> : (
+        <ol className="q-feed">{cs.events.map((e) => { const m = e.meta as { path?: string; evidence?: string };
+          return <li key={e.id} className={`q-ev ${e.kind}`}><span className="dot" aria-hidden="true"><Icon name="check" /></span><div>
+            <p>{C(`ev.${e.kind}`, { item: e.item })}<em> {src(e)}{e.version ? ` · ${C("version", { version: e.version })}` : ""}</em></p>
+            {e.note && <p className="q-muted">{C("deployNote", { note: e.note })}</p>}
+            {m.evidence && <p className="q-muted">{C("manualBy", { path: m.path ? C(`m.path.${m.path}`) : "", evidence: m.evidence })}</p>}
+          </div><time dateTime={e.occurred_at} title={fmtFull(e.occurred_at, L)}>{fmtShort(e.occurred_at, L)}</time></li>; })}</ol>
+      )}
+    </>;
+  };
+
   const nt = await contactNotify(ctx, contact.id);
   // 센드를 켠 워크스페이스에만: 발송 메일·문자 받기(문의 답변 알림과 별개의 값)
-  const sp = servicesOn(ctx.workspace.settings).send ? await contactSendPrefs(ctx.workspace.id, contact.id) : null;
+  const sp = sendOn ? await contactSendPrefs(ctx.workspace.id, contact.id) : null;
   return (
     <div className="q-card q-shell q-cdetail">
       <header className="q-cd-top">
@@ -239,7 +291,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
 
         <section className="q-cd-main" aria-label={t(L, "console.common.customerHistory")}>
           <nav className="q-tabs q-cd-tabs" aria-label={t(L, "console.contactDetail.views")}>
-            {TABS.map(([k, l]) => (
+            {tabs.map(([k, l]) => (
               <Link key={k} href={k === "overview" ? base : `${base}?tab=${k}`} className="q-tab" aria-current={tab === k ? "page" : undefined}>
                 {t(L, l)}
               </Link>
@@ -280,6 +332,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
               </div>
             </>}
             {tab === "activity" && <ActTab />}
+            {tab === "consent" && <ConsentTab />}
           </div>
         </section>
       </div>

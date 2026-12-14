@@ -9,6 +9,7 @@ import { deleteContactData, logDeletion } from "@/lib/privacy";
 import { listFieldDefs } from "@/lib/lead";
 import { logProcessing } from "@/lib/processing-log";
 import { audit } from "@/lib/settings";
+import { MANUAL_PATHS, manualConsent } from "@/lib/contact-consent";
 
 // 검색 저장: 현재 조건(필터 폼 값)을 내 계정에 이름과 함께 남긴다. 테이블은 supabase/migrations 의 saved_searches
 export async function saveSearch(ws: string, name: string, f: FormData) {
@@ -55,4 +56,19 @@ export async function deleteContact(ws: string, id: string) {
   } catch { redirect(`/${ws}/contacts/${id}?e=delete`); }
   revalidatePath(`/lead/${ws}`);
   redirect(`/${ws}`);
+}
+
+// 수신 동의 직접 입력(D37). 경로와 증빙이 없으면 서버에서도 저장하지 않는다. 저장은 cmd_consent(manual) 한 곳이다.
+export async function manualConsentAction(ws: string, contactId: string, f: { item: string; path: string; evidence: string; date: string }): Promise<{ ok: boolean }> {
+  const ctx = await requireAccount(ws);
+  await requirePermission(ctx, "contact.edit");
+  const path = MANUAL_PATHS.includes(f.path as (typeof MANUAL_PATHS)[number]) ? f.path : "";
+  const evidence = typeof f.evidence === "string" ? f.evidence.trim().slice(0, 500) : "";
+  const uuid = /^[0-9a-f-]{36}$/i;
+  if (!path || !evidence || !uuid.test(f.item) || !uuid.test(contactId) || (f.date && !/^\d{4}-\d{2}-\d{2}$/.test(f.date))) return { ok: false };
+  const c = must(await db().from("contacts").select("id").eq("workspace_id", ctx.workspace.id).eq("id", contactId).maybeSingle());
+  if (!c) return { ok: false };
+  try { await manualConsent(ctx.workspace.id, ctx.account.id, { contact_id: contactId, item_id: f.item, path, evidence, occurred_at: f.date ? `${f.date}T00:00:00+09:00` : undefined }); } catch { return { ok: false }; }
+  revalidatePath(`/lead/${ws}/contacts/${contactId}`);
+  return { ok: true };
 }
