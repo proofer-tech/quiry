@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>팝오버 변형 정리</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.pv{box-sizing:border-box;width:1840px;padding:40px;background:#F6F7FA;font-family:var(--q-font,"LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif);color:#0B1020;-webkit-font-smoothing:antialiased}
+.pv *{box-sizing:border-box}
+.pv h1{margin:0 0 6px;font-size:28px;letter-spacing:-0.02em}
+.pv .lead{margin:0 0 24px;font-size:15px;color:#5B6172;max-width:1100px;line-height:1.6}
+.pv .common{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:28px}
+.pv .common div{padding:14px 16px;border-radius:12px;background:#fff;border:1px solid #E9EBF2;font-size:13.5px;line-height:1.6}
+.pv .common b{display:block;margin-bottom:2px;font-size:12px;color:#5B6172;font-weight:700}
+.pv .grid{display:grid;grid-template-columns:300px 390px 410px 300px 300px;gap:16px;align-items:start}
+.pv .card{display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:14px;background:#fff;border:1px solid #E9EBF2;min-height:600px}
+.pv .card h2{margin:0;font-size:17px}
+.pv .card h2 code{margin-left:6px;font-size:12px;font-weight:400;color:#5B6172}
+.pv .stage{display:flex;align-items:flex-start;justify-content:center;min-height:300px;padding:18px 0;border-radius:10px;background:#F6F7FA;overflow:hidden}
+.pv .stage .z{zoom:.66}
+.pv ul{margin:0;padding-left:18px;font-size:13px;line-height:1.65;color:#2B3040}
+.pv .use{font-size:12.5px;color:#5B6172;line-height:1.6}
+</style>
+</helmet>
+<div class="pv">
+  <h1>팝오버 변형</h1>
+  <p class="lead">quiry 전체에서 팝오버는 아래 다섯 가지만 씁니다. 새 화면에서 팝오버가 필요하면 CmpPopover 의 kind 를 고르고, 다섯 가지에 맞지 않으면 원본에 변형을 먼저 더합니다. 지금 보드에 섞여 있는 반경 10, 12, 14와 서로 다른 그림자는 이 기준으로 맞춥니다.</p>
+  <div class="common">
+    <div><b>바탕과 테두리</b>흰 바탕, 1px 선(--q-line), 반경 12. 툴팁과 서식 막대만 진한 바탕(--q-ink)</div>
+    <div><b>그림자</b>0 18px 50px -22px rgba(20,30,80,.34) 하나(--q-shadow-pop). 툴팁은 그림자 없음</div>
+    <div><b>자리</b>여는 버튼에서 6px 떨어져 아래, 왼쪽 맞춤. 화면 밖으로 나가면 위로 뒤집음. z-index 30</div>
+    <div><b>열고 닫기</b>한 번에 하나만 열림. 바깥 누르기, Esc, 여는 버튼 다시 누르기로 닫히고 초점은 여는 버튼으로 돌아감</div>
+  </div>
+  <div class="grid">
+    <section class="card">
+      <h2>메뉴<code>kind="menu"</code></h2>
+      <div class="stage"><dc-import name="CmpPopover" kind="menu" title="대화 더보기" hint-size="292px,220px"></dc-import></div>
+      <ul><li>폭 220~280, 안쪽 여백 6</li><li>항목 높이 36 이상, 반경 8, 아이콘 16 + 글자 14, 설명 12</li><li>묶음 제목 12 회색, 구분선 1px</li><li>위험한 항목은 맨 아래, 빨강</li><li>role=menu, 위아래 화살표로 이동</li></ul>
+      <p class="use">쓰는 곳: 앱 바꾸기, 계정 메뉴, 받은 문의 더보기, 센드 슬래시 메뉴, 링크 키값 고르기, 질문 유형 고르기</p>
+    </section>
+    <section class="card">
+      <h2>옵션<code>kind="form"</code></h2>
+      <div class="stage"><dc-import name="CmpPopover" kind="form" title="버튼 옵션" hint-size="352px,220px"></dc-import></div>
+      <ul><li>폭 320(넓게 360), 안쪽 여백 12 16 16</li><li>머리: 제목 13.5 굵게 + 닫기 28</li><li>줄: 라벨 72 + 입력 높이 32</li><li>안내 12 회색</li><li>바꾼 값은 바로 반영. 적용 버튼이 필요하면 오른쪽 아래 작은 버튼</li><li>role=dialog</li></ul>
+      <p class="use">쓰는 곳: 센드 블록 옵션(버튼, 이미지, 여백), 고객 태그 한꺼번에 달기, 테마 설정의 팝오버</p>
+    </section>
+    <section class="card">
+      <h2>나눔<code>kind="split"</code></h2>
+      <div class="stage"><div class="z"><dc-import name="CmpPopover" kind="split" title="상세 필터" hint-size="572px,340px"></dc-import></div></div>
+      <ul><li>폭 520~560</li><li>왼쪽 200 목록(연한 바탕), 오른쪽 내용</li><li>머리와 바닥은 선으로 나눔, 바닥 오른쪽에 초기화와 적용</li><li>조건이 여럿인 필터처럼 고를 것과 정할 것이 나뉠 때만</li></ul>
+      <p class="use">쓰는 곳: 폼 응답 필터, 센드 가져오기 조건</p>
+    </section>
+    <section class="card">
+      <h2>툴팁<code>kind="tip"</code></h2>
+      <div class="stage"><dc-import name="CmpPopover" kind="tip" title="끌어서 옮기기, 눌러서 버튼 옵션" hint-size="272px,60px"></dc-import></div>
+      <ul><li>진한 바탕, 흰 글자 12, 반경 6, 안쪽 여백 6 10</li><li>폭 240까지, 글자만(누를 것 없음)</li><li>마우스를 올리거나 초점이 가면 0.4초 뒤</li><li>role=tooltip, 설명 대상과 aria-describedby 로 잇기</li></ul>
+      <p class="use">쓰는 곳: 아이콘만 있는 버튼 설명, 폼 편집 도움말, 빈 입력 보내기 안내</p>
+    </section>
+    <section class="card">
+      <h2>서식 막대<code>kind="bar"</code></h2>
+      <div class="stage"><dc-import name="CmpPopover" kind="bar" title="글자 꾸미기" hint-size="300px,72px"></dc-import></div>
+      <ul><li>진한 바탕, 반경 10, 안쪽 여백 4</li><li>버튼 높이 28, 눌린 상태는 흰색 14% 바탕</li><li>글자를 고른 자리 위 8px</li><li>role=toolbar</li></ul>
+      <p class="use">쓰는 곳: 센드 본문 글자 꾸미기</p>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1840,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
