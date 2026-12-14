@@ -76,7 +76,7 @@ export default function SendDomains({ ws, locale, initial, free, usedId, usedBy,
         <div className="q-sech"><span className="q-muted">{T("manual")}</span><span className="q-actions">
           <button type="button" className="q-btn" onClick={() => void copy("all", copyAll(rows))}>{copied === "all" ? T("copied") : T("copyAll")}</button>
           <button type="button" className="q-btn" onClick={() => void copy("bind", bindZone(rows))}>{copied === "bind" ? T("copied") : T("copyBind")}</button></span></div>
-        <div className="q-table-wrap"><table className="q-table"><thead><tr><th>{T("colType")}</th><th>{T("colName")}</th><th>{T("colValue")}</th><th>{T("colKind")}</th><th>{T("colState")}</th><th><span className="sr-only">{T("copy")}</span></th></tr></thead><tbody>
+        <div className="q-table-wrap"><table className="q-table"><thead><tr><th>{T("colType")}</th><th>{T("colName")}</th><th>{T("colValue")}</th><th>{T("colKind")}</th><th>{T("colState")}</th><th><span className="sr-only">{t(locale, "common.copy")}</span></th></tr></thead><tbody>
           {rows.map((r, i) => (
             <tr key={i}><td>{r.type}</td><td className="q-mono">{r.name}</td><td className="q-mono">{shownValue(r)}</td>
               <td><span className={`q-chip${r.required ? " brand" : ""}`}>{T(r.required ? "required" : "recommended")}</span></td>
