@@ -4,6 +4,8 @@ import { db, must } from "@/lib/db";
 import { settingsCtx } from "@/lib/settings";
 import { cleanFormDefaults, cleanSendSettings } from "@/lib/app-settings";
 import { emitSettingsUpdated, saveSender } from "@/lib/send-data";
+import { applyTerm, type TermPatch } from "@/lib/term-settings";
+import { enableNeeds, servicesOn } from "@/lib/services-on";
 import { createSender, updateSender, deleteSender, listSenders, SenderError } from "@/lib/send-senders";
 
 type R = { ok: boolean };
@@ -62,5 +64,27 @@ export async function deleteSenderCard(ws: string, id: string): Promise<R> {
   if (!ctx) return { ok: false };
   await deleteSender(ctx.workspace.id, id);
   revalidatePath(`/console/${ws}/settings/app/send`, "layout");
+  return { ok: true };
+}
+
+// 약관과 동의 설정(TermNotice): quiry 표시, 자동 통지, 재확인. Free/Partner 범위는 여기서 서버가 막는다(D33).
+// 자동 통지나 재확인을 켤 때 발송이 꺼져 있으면 needs_send 로 돌려보내고, 화면이 묻고 withSend 로 다시 부르면 발송도 함께 켠다(D3).
+export async function saveTermSettings(ws: string, patch: TermPatch, withSend = false): Promise<{ ok: boolean; code?: "partner_only" | "needs_send" }> {
+  const ctx = await ctxOf(ws, "workspace.settings", "settings/app/term/notice");
+  if (!ctx) return { ok: false };
+  const p: TermPatch = { showQuiry: typeof patch.showQuiry === "boolean" ? patch.showQuiry : undefined, autoNotice: typeof patch.autoNotice === "boolean" ? patch.autoNotice : undefined, reconfirm: typeof patch.reconfirm === "boolean" ? patch.reconfirm : undefined };
+  const row = must(await db().from("workspaces").select("plan,settings").eq("id", ctx.workspace.id).single()) as { plan: string; settings: Record<string, unknown> | null };
+  const r = applyTerm(row.settings, row.plan, p, ctx.account.id, new Date());
+  if (!r.ok) return { ok: false, code: r.code };
+  let settings: Record<string, unknown> = { ...(row.settings ?? {}), term: r.term };
+  if (p.autoNotice || p.reconfirm) {
+    const needs = enableNeeds("term.auto_notice", servicesOn(settings));
+    if (needs.length && !withSend) return { ok: false, code: "needs_send" };
+    if (needs.length) settings = { ...settings, services: { ...servicesOn(settings), ...Object.fromEntries(needs.map((n) => [n, true])) } };
+  }
+  // ponytail: 읽고 쓰는 사이에 다른 설정 저장이 끼면 되돌아간다(saveFormDefaults 와 같다)
+  must(await db().from("workspaces").update({ settings }).eq("id", ctx.workspace.id).select("id"));
+  await event(ctx.account.id, ctx.workspace.id, ["term"]);
+  revalidatePath(`/console/${ws}/settings`, "layout");
   return { ok: true };
 }

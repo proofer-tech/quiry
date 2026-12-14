@@ -25,7 +25,7 @@ export const APP_ITEMS: Record<SettingsApp, { href: string; label: string; perm:
     { href: "/app/send/unsub", label: "settings.app.send.unsub", perm: null },
   ],
   link: [],
-  term: [],
+  term: [{ href: "/app/term/notice", label: "settings.app.term.notice", perm: null }],
   family: [],
 };
 

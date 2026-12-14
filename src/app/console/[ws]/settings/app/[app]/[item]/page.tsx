@@ -10,6 +10,8 @@ import { listDomains } from "@/lib/send-domains";
 import { visibleSites } from "@/lib/settings/sites";
 import type { Sender } from "@/lib/send-blocks";
 import FormDefaultsForm from "./FormDefaults";
+import { readTerm } from "@/lib/term-settings";
+import TermNotice from "./TermNotice";
 import SendStart from "./SendStart";
 import SendSettingsForm from "./SendSettings";
 import SendDomains from "./SendDomains";
@@ -27,6 +29,11 @@ export default async function AppSetting({ params }: { params: Promise<{ ws: str
     const d = readFormDefaults(ctx.workspace.settings);
     const init: FormDefaults = { header_source: d.header_source ?? "site", done_message: d.done_message ?? "" };
     return <FormDefaultsForm ws={ws} locale={ctx.locale} initial={init} manage={ctx.can("workspace.settings")} />;
+  }
+  if (app === "term") {
+    const w = must(await db().from("workspaces").select("plan,settings").eq("id", ctx.workspace.id).single()) as { plan: string; settings: Record<string, unknown> | null };
+    const tm = readTerm(w.settings, w.plan);
+    return <TermNotice ws={ws} locale={ctx.locale} term={tm} partner={w.plan === "partner"} manage={ctx.can("workspace.settings")} />;
   }
   if (app === "send" && item === "domain") {
     const w = must(await db().from("workspaces").select("plan,send_domain_id,send_sender").eq("id", ctx.workspace.id).single()) as { plan: string; send_domain_id: string | null; send_sender: Sender | null };
