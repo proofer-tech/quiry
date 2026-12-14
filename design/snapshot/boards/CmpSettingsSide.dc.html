@@ -55,7 +55,7 @@ body{margin:0}
   <div>
     <div class="ss-lbl ss-app"><span class="ss-dot" aria-hidden="true" style="background: {{ appColor }};"></span>{{ appName }}</div>
     <sc-if value="{{ isInquiry }}" hint-placeholder-val="{{ true }}">
-      <label class="ss-scope"><span class="sr">적용할 사이트</span><select aria-label="적용할 사이트"><option selected="{{ selAll }}">모든 사이트</option><option selected="{{ selSite }}">프루퍼에만</option><option>pofol에만</option><option>에이치알어벤져스에만</option></select></label>
+      <div style="padding:0 2px 8px"><dc-import name="CmpSitePick" current="{{ spCur }}" all="{{ true }}" variant="field" hint-size="100%,40px"></dc-import></div>
       <div class="ss-grp">
         <a class="ss-i" href="{{ h.general }}" aria-current="{{ cur.general }}"><span>기본</span></a>
         <a class="ss-i" href="{{ h.theme }}" aria-current="{{ cur.theme }}"><span>디자인</span></a>
@@ -76,7 +76,9 @@ body{margin:0}
     </sc-if>
     <sc-if value="{{ isSend }}" hint-placeholder-val="{{ false }}">
       <div class="ss-grp">
-        <a class="ss-i" href="SettingsSend.dc.html" aria-current="{{ cur.sendSender }}"><span>보내는 사람</span></a>
+        <a class="ss-i" href="SendStart.dc.html" aria-current="{{ cur.sendStart }}"><span>시작하기</span></a>
+        <a class="ss-i" href="SendDomains.dc.html" aria-current="{{ cur.sendDomain }}"><span>메일 도메인</span></a>
+        <a class="ss-i" href="SendSenders.dc.html" aria-current="{{ cur.sendSender }}"><span>보내는 사람</span></a>
         <a class="ss-i" href="SettingsSend.dc.html#unsub" aria-current="{{ cur.sendUnsub }}"><span>수신 거부</span></a>
       </div>
     </sc-if>
@@ -122,16 +124,16 @@ body{margin:0}
   </div>
 </nav>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"app": {"editor": "enum", "options": ["inquiry", "lead", "form", "send", "link", "family"], "default": "inquiry"}, "scope": {"editor": "enum", "options": ["all", "site"], "default": "all"}, "current": {"editor": "enum", "options": ["general", "theme", "conversation", "notifications", "leadFields", "leadImport", "formBasic", "sendSender", "sendUnsub", "workspace", "integrations", "webhooks", "legal", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"], "default": "general"}, "profileHref": {"editor": null}, "notiHref": {"editor": null}, "$preview": {"width": 216, "height": 900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"app": {"editor": "enum", "options": ["inquiry", "lead", "form", "send", "link", "family"], "default": "inquiry"}, "scope": {"editor": "enum", "options": ["all", "site"], "default": "all"}, "current": {"editor": "enum", "options": ["general", "theme", "conversation", "notifications", "leadFields", "leadImport", "leadConsent", "formBasic", "sendStart", "sendDomain", "sendSender", "sendConsent", "sendUnsub", "workspace", "integrations", "webhooks", "legal", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"], "default": "general"}, "profileHref": {"editor": null}, "notiHref": {"editor": null}, "$preview": {"width": 216, "height": 900}}'>
 class Component extends DCLogic {
   renderVals() {
     const c = this.props.current ?? 'general';
     const app = this.props.app ?? 'inquiry';
     const site = (this.props.scope ?? 'all') === 'site';
-    const keys = ["general", "theme", "conversation", "notifications", "leadFields", "leadImport", "formBasic", "sendSender", "sendUnsub", "workspace", "integrations", "webhooks", "legal", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"];
+    const keys = ["general", "theme", "conversation", "notifications", "leadFields", "leadImport", "leadConsent", "formBasic", "sendStart", "sendDomain", "sendSender", "sendConsent", "sendUnsub", "workspace", "integrations", "webhooks", "legal", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"];
     const cur = {};
     keys.forEach((k) => { cur[k] = c === k ? 'page' : undefined; });
-    const names = { inquiry: '문의', lead: '고객', form: '폼', send: '센드', link: '링크' };
+    const names = { inquiry: '문의', lead: '고객', form: '폼', send: '발송', link: '링크' };
     const colors = { inquiry: '#344FE0', lead: '#6D28D9', form: '#0E7581', send: '#C2410C', link: '#0A7BC4' };
     const h = site
       ? { general: 'SiteBasic.dc.html', theme: 'SettingsTheme.dc.html', conversation: 'SiteConversation.dc.html', notifications: 'SiteNotifications.dc.html' }
@@ -142,7 +144,7 @@ class Component extends DCLogic {
       appColor: colors[app] || colors.inquiry,
       hasApp: app !== 'family', allTop: app === 'family' ? '' : undefined,
       isInquiry: app === 'inquiry', isLead: app === 'lead', isForm: app === 'form', isSend: app === 'send', isLink: app === 'link',
-      selAll: site ? undefined : '', selSite: site ? '' : undefined,
+      selAll: site ? undefined : '', selSite: site ? '' : undefined, spCur: site ? 'proofer' : 'all',
       profileHref: this.props.profileHref ?? 'SettingsProfile.dc.html', notiHref: this.props.notiHref ?? 'SettingsNotifications.dc.html'
     };
   }

@@ -59,18 +59,22 @@ body{margin:0}
       <button type="button" class="as-star" aria-pressed="false" aria-label="링크 즐겨찾기에 넣기" title="즐겨찾기에 넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
     </div>
     <div class="as-r" aria-current="{{ cur_send }}">
-      <a class="as-o" href="NewsList.dc.html" title="send.quiry.me"><span class="as-ic" style="background:#FFF1E8;color:#C2410C"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></span><span class="as-t">센드</span></a>
-      <button type="button" class="as-star" aria-pressed="false" aria-label="센드 즐겨찾기에 넣기" title="즐겨찾기에 넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+      <a class="as-o" href="NewsList.dc.html" title="send.quiry.me"><span class="as-ic" style="background:#FFF1E8;color:#C2410C"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></span><span class="as-t">발송</span></a>
+      <button type="button" class="as-star" aria-pressed="false" aria-label="발송 즐겨찾기에 넣기" title="즐겨찾기에 넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+    </div>
+    <div class="as-r" aria-current="{{ cur_term }}">
+      <a class="as-o" href="TermItems.dc.html" title="term.quiry.me"><span class="as-ic" style="background:#F1F7E6;color:#4D7C0F"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg></span><span class="as-t">약관과 동의</span></a>
+      <button type="button" class="as-star" aria-pressed="false" aria-label="약관과 동의 즐겨찾기에 넣기" title="즐겨찾기에 넣기"></button>
     </div>
   </div>
   <div class="as-f"><small>연동에서 켠 앱만 보여요</small><a class="as-more" href="FamilyPortal.dc.html">더보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["inbox","lead","form","link","send"],"default":"inbox"},"$preview":{"width":320,"height":320}}'>
+<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["inbox","lead","form","link","send","term"],"default":"inbox"},"$preview":{"width":320,"height":320}}'>
 class Component extends DCLogic {
   renderVals() {
     const c = this.props.current ?? 'inbox';
-    return { cur_lead: c === 'lead' ? 'page' : undefined, now_lead: c === 'lead', cur_inbox: c === 'inbox' ? 'page' : undefined, now_inbox: c === 'inbox', cur_form: c === 'form' ? 'page' : undefined, now_form: c === 'form', cur_link: c === 'link' ? 'page' : undefined, now_link: c === 'link', cur_send: c === 'send' ? 'page' : undefined, now_send: c === 'send' };
+    return { cur_lead: c === 'lead' ? 'page' : undefined, now_lead: c === 'lead', cur_inbox: c === 'inbox' ? 'page' : undefined, now_inbox: c === 'inbox', cur_form: c === 'form' ? 'page' : undefined, now_form: c === 'form', cur_link: c === 'link' ? 'page' : undefined, now_link: c === 'link', cur_send: c === 'send' ? 'page' : undefined, now_send: c === 'send', cur_term: c === 'term' ? 'page' : undefined, now_term: c === 'term' };
   }
 }
 </script>

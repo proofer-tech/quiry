@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 사이트 고르기 (quiry 전체 공통. 헤더, 설정 범위, 보내는 사람)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.qsp{position:relative;display:inline-flex;max-width:100%;font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;line-height:1.4;color:#0B1020;word-break:keep-all}
+.qsp.qsp-full{display:flex;width:100%}
+.qsp *{box-sizing:border-box}
+.qsp-b{display:inline-flex;align-items:center;gap:8px;min-width:0;height:36px;padding:0 10px 0 8px;border:0;border-radius:8px;background:transparent;color:#0B1020;font:inherit;cursor:pointer;text-align:left}
+.qsp-b:hover{background:#F6F7FA}
+.qsp-b.qsp-field{width:100%;height:40px;padding:0 12px 0 10px;background:#fff;box-shadow:inset 0 0 0 1px #8A90A2}
+.qsp-b.qsp-field:hover{background:#fff;box-shadow:inset 0 0 0 1px #5B6172}
+.qsp-b:focus-visible{outline:2px solid #344FE0;outline-offset:2px}
+.qsp-b .qsp-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qsp-b small,.qsp-i small{color:#5B6172;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qsp-b .qsp-cv{margin-left:auto;flex:none;width:16px;height:16px;color:#5B6172}
+.qsp-fav{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px #E9EBF2;color:#5B6172;font-size:12px;line-height:1}
+.qsp-fav.qsp-all{background:#F6F7FA;box-shadow:none}
+.qsp-fav svg{width:14px;height:14px}
+.qsp-fav img{display:block;width:16px;height:16px;object-fit:contain}
+.qsp-m{position:absolute;top:calc(100% + 4px);left:0;z-index:20;min-width:280px;padding:4px;background:#fff;border:1px solid #E9EBF2;border-radius:8px;box-shadow:0 12px 32px -12px rgba(11,16,32,.25);display:flex;flex-direction:column}
+.qsp-h{padding:8px 10px 4px;font-size:12px;color:#5B6172}
+.qsp-i{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px 0 8px;border-radius:6px;color:#0B1020;text-decoration:none;white-space:nowrap}
+.qsp-i:hover{background:#F6F7FA}
+.qsp-i[aria-current="true"]{background:#EEF2FF}
+.qsp-i .qsp-ck{margin-left:auto;width:16px;height:16px;color:#344FE0}
+.qsp-sep{height:1px;margin:4px 0;background:#E9EBF2}
+.qsp-f{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;border-radius:6px;color:#5B6172;font-size:13px;text-decoration:none}
+.qsp-f:hover{background:#F6F7FA;color:#0B1020}
+</style>
+</helmet>
+<span class="{{ rootCls }}">
+  <button type="button" class="{{ btnCls }}" aria-haspopup="menu" aria-expanded="{{ expanded }}" aria-label="{{ aria }}">
+    <sc-if value="{{ isAll }}" hint-placeholder-val="{{ false }}"><span class="qsp-fav qsp-all" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span></sc-if>
+    <sc-if value="{{ notAll }}" hint-placeholder-val="{{ true }}"><span class="qsp-fav" aria-hidden="true"><img src="{{ cur.img }}" alt="" width="16" height="16"></span></sc-if>
+    <span class="qsp-n">{{ cur.name }}</span><small>{{ cur.sub }}</small>
+    <svg class="qsp-cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+  <div class="qsp-m" role="menu" aria-label="{{ menuLabel }}">
+    <span class="qsp-h">{{ menuLabel }}</span>
+    <sc-if value="{{ all }}" hint-placeholder-val="{{ false }}">
+      <a class="qsp-i" role="menuitem" href="#" aria-current="{{ allCur }}"><span class="qsp-fav qsp-all" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span>모든 사이트</span><small>사이트 3개</small></a>
+      <span class="qsp-sep"></span>
+    </sc-if>
+    <sc-for list="{{ items }}" as="it" hint-placeholder-count="3">
+      <a class="qsp-i" role="menuitem" href="#" aria-current="{{ it.cur }}"><span class="qsp-fav" aria-hidden="true"><img src="{{ it.img }}" alt="" width="16" height="16"></span><span>{{ it.name }}</span><small>{{ it.sub }}</small></a>
+    </sc-for>
+    <span class="qsp-sep"></span>
+    <a class="qsp-f" href="{{ footHref }}">{{ footText }}</a>
+  </div>
+  </sc-if>
+</span>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"current":{"editor":"enum","options":["proofer","pofol","hr","all"],"default":"proofer"},"kind":{"editor":"enum","options":["site","sender"],"default":"site"},"variant":{"editor":"enum","options":["ghost","field"],"default":"ghost"},"all":{"editor":"boolean","default":false},"open":{"editor":"boolean","default":false},"$preview":{"width":320,"height":260}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const kind = this.props.kind ?? 'site';
+    const sender = kind === 'sender';
+    const c = this.props.current ?? 'proofer';
+    const field = (this.props.variant ?? 'ghost') === 'field';
+    const open = this.props.open === true || this.props.open === 'true';
+    const all = this.props.all === true || this.props.all === 'true';
+    const sites = [
+      { id: 'proofer', img: '/_blob/0246f80620eddfd9d7343d27704d7ba2', ch: 'p', name: '프루퍼', site: 'proofer.tech', mail: 'hello@proofer.tech' },
+      { id: 'pofol', img: '/_blob/6975af3ad232edbcff9870dbdcfe87c4', ch: 'P', name: 'pofol', site: 'pofol.works', mail: 'news@pofol.works' },
+      { id: 'hr', img: '/_blob/102fd12e50a6bf8c800624c1e69b8106', ch: 'H', name: '에이치알어벤져스', site: 'hravengers.co.kr', mail: 'hr@proofer.tech' }
+    ];
+    const items = sites.map((s) => ({ img: s.img, ch: s.ch, name: s.name, sub: sender ? s.mail : s.site, cur: s.id === c ? 'true' : undefined }));
+    const isAll = c === 'all';
+    const found = items[sites.findIndex((s) => s.id === c)] || items[0];
+    const cur = isAll ? { img: '', ch: '', name: '모든 사이트', sub: '사이트 3개' } : found;
+    const menuLabel = sender ? '보내는 사람' : '사이트';
+    return {
+      cur, items, open, all, isAll, notAll: !isAll,
+      allCur: isAll ? 'true' : undefined,
+      expanded: open ? 'true' : 'false',
+      rootCls: field ? 'qsp qsp-full' : 'qsp',
+      btnCls: field ? 'qsp-b qsp-field' : 'qsp-b',
+      menuLabel,
+      aria: menuLabel + ' 고르기, 지금 ' + cur.name,
+      footText: sender ? '보내는 사람 관리' : '사이트 추가',
+      footHref: sender ? 'SendSenders.dc.html' : 'SiteInfo.dc.html'
+    };
+  }
+}
+</script>
+</body>
+</html>
