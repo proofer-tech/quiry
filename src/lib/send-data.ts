@@ -154,7 +154,7 @@ export async function updateSend(wsId: string, id: string, patch: { subject?: st
   if (patch.preheader !== undefined) p.preheader = clip(patch.preheader, 200);
   if (patch.purpose !== undefined) p.purpose = patch.purpose === "general" || patch.purpose === "ad" ? patch.purpose : "";
   if (patch.blocks !== undefined) p.blocks = cleanBlocks(patch.blocks);
-  if (patch.audience !== undefined) p.audience = cleanAudience(patch.audience);
+  if (patch.audience !== undefined) p.audience = (patch.audience as Audience | null)?.mode ? cleanAudience(patch.audience) : {}; // 받는 사람을 아직 안 고른 초안은 빈 값으로 둔다
   const r = await db().rpc("cmd_send_update", { p_ws: wsId, p_id: id, p_patch: p });
   if (r.error) throw mapRpc(r.error);
   return (await getSend(wsId, id))!;

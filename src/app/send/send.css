@@ -542,3 +542,4 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-box.dg { border-color: var(--dg); color: var(--dg); }
 .sd-ack { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs135); }
 .sd-banner .sd-link { background: none; border: 0; cursor: pointer; padding: 0; margin-top: 4px; text-decoration: underline; color: inherit; }
+.sd-rnone { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px; border: 1.5px dashed var(--inp); border-radius: var(--r12, 12px); background: var(--soft); font-size: var(--fs135); color: var(--sub); }
