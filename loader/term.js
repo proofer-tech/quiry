@@ -1,4 +1,4 @@
-/* 약관 모듈(/m/term.js): Quiry.term.open(약관, { mode, target, site }), Quiry.term.close(), data-quiry-term="<약관>" 요소 클릭.
+/* 약관 모듈(/m/term.js): Quiry.term.open(약관, { mode, target, site }), Quiry.term.close(), Quiry.term.consent(항목, 켬 여부), <div data-quiry-consent="항목,...">, data-quiry-term="<약관>" 요소 클릭.
  * <script data-modules="term"> 으로 코어가 불러온다. 코어가 ctx.ws 를 넘기므로 site 는 생략하면 data-workspace 를 쓴다.
  * mode: modal(기본, 휴대폰은 전체 화면) | layer(전체 레이어) | page(공개 주소로 이동) | embed(target 자리에 끼움, 코드 없이는 data-mode="embed").
  * 본문은 공개 주소 term.<호스트>/<사이트>/<약관> 을 ?embed 로 iframe 에 띄운다. */
@@ -50,6 +50,23 @@
       if (!el.__qe && SL.test(t)) { el.__qe = 1; open(t, { mode: "embed", target: el, site: el.getAttribute("data-site") }); }
     });
   }
+  // 동의 기록: 서버 collect 가 cmd_consent 로 쓴다(켜면 동의, 끄면 철회). 서버 키는 브라우저에 없다
+  function consent(k, on, src) { x.beacon && x.beacon({ t: "consent", item: k, on: !!on, s: src || "api" }); }
+  // 코드 없이: <div data-quiry-consent="marketing,privacy"> 에 체크와 전문 보기를 그린다. 항목 이름은 서버에서 읽는다
+  function draw(el) {
+    var ks = el.getAttribute("data-quiry-consent").split(",").map(function (k) { return k.trim(); }).filter(function (k) { return SL.test(k); });
+    ks.length && fetch(x.base + "/api/widget/consent-items?ws=" + encodeURIComponent(x.ws) + "&keys=" + encodeURIComponent(ks.join(","))).then(function (r) { return r.json(); }).then(function (j) {
+      (j.items || []).forEach(function (it) {
+        var l = d.createElement("label"), c = d.createElement("input"), t = d.createElement("span"), a = d.createElement("a");
+        c.type = "checkbox"; c.onchange = function () { consent(it.key, c.checked, "embed"); };
+        t.textContent = " " + it.name + " "; a.textContent = K ? "전문 보기" : "View full text"; a.href = url(it.key, {}); a.target = "_blank"; a.rel = "noopener";
+        a.onclick = function (e) { e.preventDefault(); open(it.key); };
+        l.style.cssText = "display:block;margin:6px 0"; l.append(c, t, a); el.appendChild(l);
+      });
+    }).catch(function () {});
+  }
+  function scanC() { [].forEach.call(d.querySelectorAll("[data-quiry-consent]"), function (el) { if (!el.__qc) { el.__qc = 1; draw(el); } }); }
+  scanC(); new MutationObserver(scanC).observe(d.documentElement, { childList: true, subtree: true });
   scan(); new MutationObserver(scan).observe(d.documentElement, { childList: true, subtree: true });
-  return { open: open, close: function () { cur && cur(); } };
+  return { open: open, consent: function (k, on) { SL.test(k) && consent(k, on, "api"); }, close: function () { cur && cur(); } };
 });

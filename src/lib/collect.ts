@@ -13,6 +13,7 @@ import { verifyIdentityHash } from "./widget";
 //   t: "identify" | "attrib" | "visit"
 //     identify: user { id, email?, name?, hash }. hash = hex(HMAC-SHA256(identity_secret, id)), 위젯 boot 와 같은 서명이 있어야 한다
 //     attrib:   qlk "처음,마지막" | [처음, 마지막] | { f, l }  (link-attrib 의 parseQlk 와 같다)
+//     consent:  item(항목 키: template_key, 별칭 marketing, 또는 id), on(true 동의, false 철회), s("api"|"embed", 기본 api). cmd_consent 로만 기록한다
 //     visit:    url(http/https), referrer?, at?(ms, 지금에서 ±1일만, 아니면 서버 시각)
 // Origin(없으면 Referer)이 사이트의 허용 도메인과 맞을 때만 쓴다. 같은 키는 1분에 30건까지(서버 인스턴스별).
 // 방문 기록은 contact_visits 에 저장만 한다(고객 상세 보드에 자리가 없다).
@@ -23,6 +24,7 @@ export type CollectDeps = {
   identify(deviceId: string, user: { id: string; email: string | null; name: string | null }): Promise<string>;
   attribute(contactId: string, qlk: unknown): Promise<unknown>;
   visit(contactId: string, row: { url: string; referrer: string | null; at: string }): Promise<void>;
+  consent(contactId: string, item: string, on: boolean, source: "api" | "embed"): Promise<boolean>;
 };
 
 const KEY = /^[A-Za-z0-9_-]{16,64}$/;
@@ -42,10 +44,11 @@ const httpUrl = (s: string | null) => { try { return s && /^https?:$/.test(new U
 
 export async function runCollect(d: CollectDeps, c: CollectCtx, origin: string | null, j: Body, now = Date.now()): Promise<boolean> {
   if (!origin || !originAllowed(origin, c.allowed)) return false;
-  const key = typeof j.v === "string" && KEY.test(j.v) ? j.v : null;
+  const kv = j.v ?? j.a; // 코어는 a 로 보낸다
+  const key = typeof kv === "string" && KEY.test(kv) ? kv : null;
   if (!key || !allow(`${c.wsId}:${key}`, now)) return false;
   const t = j.t;
-  if (t !== "identify" && t !== "attrib" && t !== "visit") return false;
+  if (t !== "identify" && t !== "attrib" && t !== "visit" && t !== "consent") return false;
   if (t === "visit" && !httpUrl(str(j.url, 500))) return false;
   const vis = await d.visitor(key);
   if (!vis) return false;
@@ -55,6 +58,10 @@ export async function runCollect(d: CollectDeps, c: CollectCtx, origin: string |
     if (!u || typeof u.id !== "string" || !u.id || typeof u.hash !== "string" || !verifyIdentityHash(c.secret, u.id, u.hash)) return false;
     const email = typeof u.email === "string" ? normIdentity("email", u.email)?.value ?? null : null;
     contactId = await d.identify(vis.deviceId, { id: u.id.slice(0, 200), email, name: str(u.name, 100) });
+  } else if (t === "consent") {
+    const item = str(j.item, 80);
+    if (!item || typeof j.on !== "boolean") return false;
+    return d.consent(contactId, item, j.on, j.s === "embed" ? "embed" : "api");
   } else if (t === "attrib") {
     await d.attribute(contactId, j.qlk);
   } else {
@@ -93,6 +100,20 @@ export function dbDeps(wsId: string, ua: string): CollectDeps {
       return r.contact_id;
     },
     attribute: (contactId, qlk) => attributeClicks(wsId, contactId, qlk, "identify", { source: "collect" }),
+    async consent(contactId, item, on, source) {
+      const it = await consentItemByKey(wsId, item);
+      if (!it) return false;
+      const txt = must(await db().from("consent_texts").select("id").eq("item_id", it.id).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false }).limit(1)) as { id: string }[];
+      await rpc("cmd_consent", { p_ws: wsId, p_actor: null, p_action: on ? "grant" : "withdraw", p_args: { contact_id: contactId, item_id: it.id, text_id: txt[0]?.id ?? null, source } });
+      return true;
+    },
     async visit(contactId, row) { must(await db().from("contact_visits").insert({ workspace_id: wsId, contact_id: contactId, ...row })); },
   };
+}
+
+// 동의 항목 찾기: id, template_key, 별칭 marketing(= marketing_email). 이 워크스페이스 안에서만
+export async function consentItemByKey(wsId: string, key: string): Promise<{ id: string; name: string; template_key: string | null } | null> {
+  const k = key === "marketing" ? "marketing_email" : key;
+  const col = /^[0-9a-f-]{36}$/i.test(k) ? "id" : "template_key";
+  return must(await db().from("consent_items").select("id,name,template_key").eq("workspace_id", wsId).eq(col, k).maybeSingle()) as { id: string; name: string; template_key: string | null } | null;
 }

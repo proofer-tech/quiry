@@ -14,7 +14,9 @@ const d: CollectDeps = {
   async identify(dev, u) { const id = dev.replace("dev-", ""); Object.assign(contacts.get(id)!, { external: u.id, email: u.email, name: u.name }); return id; },
   async attribute(id, qlk) { contacts.get(id)!.qlk.push(qlk); },
   async visit(id, row) { contacts.get(id)!.visits.push(row); },
+  async consent(id, item, on, source) { consents.push([id, item, on, source]); return item != "nope"; },
 };
+const consents: unknown[][] = [];
 const secret = "s3cret", ctx = { wsId: "ws1", secret, allowed: ["https://shop.example.com", "https://*.example.org"] };
 const O = "https://shop.example.com", K = "anonkey0123456789abcdef";
 const hash = (id: string) => createHmac("sha256", secret).update(id).digest("hex");
@@ -45,4 +47,11 @@ const k2 = "ratekey0123456789abcd";
 let ok = 0; for (let i = 0; i < 40; i++) if (allow(`r:${k2}`, now)) ok++;
 assert.equal(ok, 30);
 assert.equal(allow(`r:${k2}`, now + 61_000), true);
+// 동의 체크: 켜면 grant, 끄면 철회, source 는 api 기본·embed. 코어는 키를 a 로 보낸다
+assert.equal(await runCollect(d, ctx, O, { a: K, t: "consent", item: "privacy", on: true }, now), true);
+assert.equal(await runCollect(d, ctx, O, { v: K, t: "consent", item: "privacy", on: false, s: "embed" }, now), true);
+assert.deepEqual(consents, [["c1", "privacy", true, "api"], ["c1", "privacy", false, "embed"]]);
+assert.equal(await runCollect(d, ctx, O, { v: K, t: "consent", item: "privacy", on: "yes" }, now), false);
+assert.equal(await runCollect(d, ctx, "https://evil.com", { v: K, t: "consent", item: "privacy", on: true }, now), false);
+assert.equal(consents.length, 2);
 console.log("collect ok");

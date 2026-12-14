@@ -20,7 +20,7 @@ import { normIdentity } from "@/lib/identity";
 import { submitForm, getDraft, saveDraft, getFormState } from "@/lib/form-submit";
 import { checkFields, contactFields } from "@/lib/contact-fields";
 import * as lead from "@/lib/lead";
-import { dbDeps, runCollect } from "@/lib/collect";
+import { consentItemByKey, dbDeps, runCollect } from "@/lib/collect";
 import { attributeClicks } from "@/lib/link-attrib";
 import { offList, muteConversation, unmuteConversation, setChannel } from "@/lib/notify/off";
 import {
@@ -77,6 +77,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ op: stri
         { color: t.color?.primary ?? null, logo: g && /^https?:\/\//.test(g) ? g : null, launcher: t.launcher, label: tr(L, "widget.launcher.label"), close: tr(L, "common.close"), faq: wc.widget.faq ?? [], privacyUrl: wc.widget.privacy_url ?? null, introTitle: wc.widget.intro_title ?? null, introBody: wc.widget.intro_body ?? null },
         { headers: { "Access-Control-Allow-Origin": "*", "Vary": "Accept-Language", "Vercel-Cache-Tag": widgetCacheTags(wc.workspace.slug, wc.widget.key), "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300" } },
       );
+    }
+    // 동의 체크 그리기용 항목 이름(공개, 로그인 없음). 요청한 키의 이름만 내보낸다
+    if (op === "consent-items") {
+      const wc = await loadWidget(u.searchParams.get("ws") ?? "", u.searchParams.get("w") ?? "");
+      const keys = (u.searchParams.get("keys") ?? "").split(",").slice(0, 10).map((x) => x.trim()).filter(Boolean);
+      const items = (await Promise.all(keys.map(async (k) => { const it = await consentItemByKey(wc.workspace.id, k); return it && { key: k, name: it.name }; }))).filter(Boolean);
+      return Response.json({ items }, { headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=30, s-maxage=60" } });
     }
     const v = await authVisitor(req);
     if (op === "conversations") return Response.json({ conversations: await withTitles(v, await listMyConversations(v)) });

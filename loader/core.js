@@ -30,7 +30,7 @@
   }
   function reg(n, v, o) {
     mods[n] = v;
-    Q[n] = typeof o == "function" ? o({ s: s, base: base, ws: ws, wk: wk, A: A, pv: pv }) : o;
+    Q[n] = typeof o == "function" ? o({ s: s, base: base, ws: ws, wk: wk, A: A, pv: pv, beacon: beacon }) : o;
     held.splice(0).forEach(run); seen();
   }
   var api = w.Quiry = function (n) { run([n, [].slice.call(arguments, 1)]); };
