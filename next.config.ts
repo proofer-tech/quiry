@@ -53,6 +53,7 @@ const config: NextConfig = {
       { source: "/", destination: "/send" },
       { source: "/u/:token", destination: "/send/u/:token" },
       { source: `/:ws(${sskip})`, destination: "/send/:ws" },
+      { source: `/:ws(${sskip})/:page(templates|sms)`, destination: "/send/:ws/:page" },
       { source: `/:ws(${sskip})/s/:id`, destination: "/send/:ws/s/:id" },
       { source: `/:ws(${sskip})/s/:id/archive`, destination: "/send/:ws/s/:id/archive" },
     ].map((r) => ({ ...r, has: sendHas }));
