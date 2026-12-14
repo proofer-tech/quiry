@@ -1,4 +1,4 @@
-# quiry 센드 1단계(메일) - 구현 메모
+# quiry 발송 1단계(메일) - 구현 메모
 
 요구 티켓 b77fb184, 시안 `design/snapshot` (#115, 노트 `n-news`). 화면 모양과 문구는 시안이 정본이고, 여기에는 시안이 정하지 않은 데이터, 권한, 이벤트, 운영 설정, 그리고 구현에서 정한 값을 적는다.
 문자(2단계)는 만들지 않았다. 화면과 코드 어디에도 "뉴스레터", "구독"이라는 말을 쓰지 않는다.
@@ -12,13 +12,13 @@
 | `sends` | 발송 한 건. status 는 draft, scheduled, sending, sent. subject, preheader, blocks, audience, links(본문 주소 -> quiry 링크), scheduled_at, excluded |
 | `send_recipients` | 받는 사람 한 줄. id 는 20자 토큰이고 수신 거부 주소에 들어간다. 열람, 클릭, 답장, 수신 거부, 반송 시각 |
 | `send_clicks` | 받는 사람별 링크 클릭 |
-| `contacts.send_mail_off_at`, `send_sms_off_at` (+ `_via`) | 고객의 "센드 메일 받기", "센드 문자 받기" 값. 문의 답변 알림(`contact_identities.notify`)과 별개다 |
-| `contact_identities.bounced_at` | 반송된 주소. 센드가 자동으로 뺀다 |
+| `contacts.send_mail_off_at`, `send_sms_off_at` (+ `_via`) | 고객의 "발송 메일 받기", "발송 문자 받기" 값. 문의 답변 알림(`contact_identities.notify`)과 별개다 |
+| `contact_identities.bounced_at` | 반송된 주소. 발송이 자동으로 뺀다 |
 | `workspaces.send_sender` | 보내는 사람 정보 `{company, address, contact, from_name, reply_to}` |
 
-- 센드 켜짐은 `workspaces.settings.services.send`(연동 설정, 기본 꺼짐)다. DB 함수 `send_is_on` 이 같은 값을 읽고, 꺼져 있으면 예약과 발송 시작이 거절된다.
+- 발송 켜짐은 `workspaces.settings.services.send`(연동 설정, 기본 꺼짐)다. DB 함수 `send_is_on` 이 같은 값을 읽고, 꺼져 있으면 예약과 발송 시작이 거절된다.
 - 쓰기는 모두 `cmd_send_*` 로 한다. 이벤트: `send.created`, `send.scheduled`, `send.canceled`, `send.sent`, `contact.send_pref_changed`.
-- 연동에서 센드를 끄면 `cmd_send_cancel_all` 이 예약된 발송을 임시 저장으로 돌린다(받는 사람 목록은 지운다). 끄기 확인 창에 건수가 나온다. 보낸 기록과 받기 값은 지우지 않는다.
+- 연동에서 발송을 끄면 `cmd_send_cancel_all` 이 예약된 발송을 임시 저장으로 돌린다(받는 사람 목록은 지운다). 끄기 확인 창에 건수가 나온다. 보낸 기록과 받기 값은 지우지 않는다.
 
 ## 2. 흐름
 
@@ -36,7 +36,7 @@
 
 - DNS: `send.quiry.me` CNAME 을 Vercel 로. Vercel 도메인에 `send.quiry.me` 추가.
 - 발송은 Amazon SES(서울 리전)다. 고객사 워크스페이스마다 tenant(`ws-<id>`)가 있고 시스템 메일(로그인 링크, 초대, 문의 알림)은 tenant `quiry-system`(`SES_SYSTEM_TENANT`)으로 나간다. 환경변수는 `SES_REGION`, `SES_ROLE_ARN`, `SES_CONFIGURATION_SET`, `SES_EVENTS_TOPIC_ARN`, `SES_FROM_DOMAIN`.
-- SES 웹훅: SNS 토픽을 `https://send.quiry.me/api/send/ses-webhook` 에 구독시킨다(구독 확인은 라우트가 한다). 반송(Permanent)과 스팸 신고, 전달 완료가 센드 기록에 반영된다. tenant 정지와 재개 이벤트는 EventBridge 에서 같은 주소로 보내고 `SES_WEBHOOK_SECRET` 을 Authorization Bearer 로 맞춘다. tenant `quiry-system` 이벤트는 로그만 남긴다.
+- SES 웹훅: SNS 토픽을 `https://send.quiry.me/api/send/ses-webhook` 에 구독시킨다(구독 확인은 라우트가 한다). 반송(Permanent)과 스팸 신고, 전달 완료가 발송 기록에 반영된다. tenant 정지와 재개 이벤트는 EventBridge 에서 같은 주소로 보내고 `SES_WEBHOOK_SECRET` 을 Authorization Bearer 로 맞춘다. tenant `quiry-system` 이벤트는 로그만 남긴다.
 - 보내는 주소는 고객사가 인증한 도메인(`send_domain`)의 주소다. 인증 전에는 보낼 수 없다(`send_domain_required`). 시험 발송만 `SES_FROM_DOMAIN` 을 쓴다.
 - 답장 주소는 워크스페이스의 답장 주소(보내는 사람 정보)만 쓴다. 답장을 받은 문의 대화로 잇는 수신 경로는 없다.
 
@@ -45,8 +45,8 @@
 - Free 월 발송 한도: 정하지 않아 막지 않는다. 목록 머리에 이번 달 보낸 수만 보여 준다.
 - 본문 편집기 수준: 6절의 블록 편집기로 정했다(티켓 56020136, 시안 PR 117).
 - 보내는 도메인과 발송 정책: quiry 기본 보내는 주소를 같이 쓴다. 따로 인증한 도메인은 정하지 않았다.
-- 스티비에서 옮기기: 만들지 않았다. 파일 올리기로 주소를 넣으면 고객으로 남는다. 기존 수신 거부 기록은 받는 사람 파일이 아니라 고객 정보의 "센드 메일 받기" 값으로 옮겨야 한다(CSV 가져오기 열로 정한다면 후속 티켓).
-- 꺼진 서비스의 API 와 MCP 호출 차단: 읽기는 막지 않고, 보내기와 테스트 발송은 센드가 꺼져 있으면 거절한다.
+- 스티비에서 옮기기: 만들지 않았다. 파일 올리기로 주소를 넣으면 고객으로 남는다. 기존 수신 거부 기록은 받는 사람 파일이 아니라 고객 정보의 "발송 메일 받기" 값으로 옮겨야 한다(CSV 가져오기 열로 정한다면 후속 티켓).
+- 꺼진 서비스의 API 와 MCP 호출 차단: 읽기는 막지 않고, 보내기와 테스트 발송은 발송이 꺼져 있으면 거절한다.
 
 ## 6. 메일 작성 편집기(티켓 56020136, 시안 NewsCompose)
 
@@ -55,7 +55,7 @@
 - 편집기(`BlockEditor.tsx`): / 메뉴, 마크다운 단축키(`#`, `##`, `-`, `1.`, `>`, `---`), 글자를 고르면 굵게, 기울임, 링크, `{이름}`, 손잡이를 끌어 순서 바꾸기(손잡이에서 위아래 화살표로도), Enter 로 새 블록, 빈 목록 줄에서 Enter 로 목록 나가기, 빈 블록에서 Backspace 로 본문으로 바꾸거나 지우기. 붙여 넣기는 서식 없는 글이다.
 - 보낼 HTML 은 `renderMail` 한 곳에서 나온다: 표 레이아웃, 인라인 스타일, 너비 600px, 웹 안전 글꼴, 숨은 미리보기 문구. 스크립트, 폼, 배경 이미지, flex, grid, 웹 글꼴은 쓰지 않는다. 미리보기(iframe), HTML 보기, 테스트 발송, 실제 발송이 같은 함수를 부른다.
 - 미리보기 아래 "메일 표준 확인"(`mailChecks`): 구조(금지된 코드가 있으면 경고), 크기(90KB 넘으면 경고, 102KB 넘으면 Gmail 이 자른다), 이미지 대체 텍스트 누락, 올리지 않은 이미지, 버튼 링크(https), 제목. 보내기 전 확인(`preflight`)은 이미지 대체 텍스트, 올리지 않은 이미지, 버튼 글자와 https 링크가 비면 막는다. 크기는 알리기만 한다.
-- 버튼 색(티켓 a0361a11, 시안 PR 137, 138): 버튼 블록의 `color`(`#RRGGBB`) > 워크스페이스 기본 버튼 색(`send_sender.btn_color`) > `#C2410C` 순으로 정한다(`btnColor`). `cleanBlocks` 는 형식이 맞는 color 만 남긴다. 작성 화면의 새 버튼은 기본 버튼 색을 color 로 넣고 시작한다. 기본 버튼 색은 센드 설정 > 보내는 사람의 메일 칸과 MCP `get_send_settings`, `update_send_settings` 로 읽고 바꾼다(틀린 값은 거절, 비우면 지운다). 스키마는 바꾸지 않았다(`send_sender` jsonb).
+- 버튼 색(티켓 a0361a11, 시안 PR 137, 138): 버튼 블록의 `color`(`#RRGGBB`) > 워크스페이스 기본 버튼 색(`send_sender.btn_color`) > `#C2410C` 순으로 정한다(`btnColor`). `cleanBlocks` 는 형식이 맞는 color 만 남긴다. 작성 화면의 새 버튼은 기본 버튼 색을 color 로 넣고 시작한다. 기본 버튼 색은 발송 설정 > 보내는 사람의 메일 칸과 MCP `get_send_settings`, `update_send_settings` 로 읽고 바꾼다(틀린 값은 거절, 비우면 지운다). 스키마는 바꾸지 않았다(`send_sender` jsonb).
 - 블록 옵션(시안 PR 139, 140): 버튼 링크와 색, 이미지 대체 텍스트, 여백 크기는 본문에 두지 않고 팝오버에 둔다. 옵션 있는 블록의 손잡이는 호버 없이 늘 보이고(빠진 필수 값이 있으면 주황), 끌면 옮기고 누르면 팝오버가 열린다. 닫기 버튼, Esc, 바깥 누름, 손잡이 다시 누르기로 닫힌다.
 - 팝오버는 공용 패널 `src/components/PopPanel.tsx`(시안 CmpPopover, PR 141)를 쓴다: 옵션 팝오버는 form 변형(여백 12 16 16, 레이블 72px, 너비는 시안 NewsCompose 의 360), 슬래시 메뉴는 menu 변형(너비 280). 반지름 카드(12), pop 그림자, z 30, 공간이 모자라면 위로 띄운다. split, tip, bar 변형과 다른 화면의 팝오버 옮기기는 아직 하지 않았다.
 - 버튼 글자 색(`btnInk`)은 흰색 우선이다: 흰 글자와 버튼 색의 WCAG 대비가 3:1 이상이면 `#FFFFFF`, 아래인 밝은 버튼만 `#000000`. 편집기 버튼, 미리보기, 테스트 발송, 실제 발송이 같은 함수를 쓴다. 본문 링크 색은 `#C2410C` 그대로다.
@@ -64,7 +64,7 @@
 ## 7. 받는 사람 표와 조건 추가(티켓 56020136, 시안 NewsImport, NewsImportCond)
 
 - `audience`(contacts): `cond`(조건) + `out`(직접 뺀 고객 id) + `add`(직접 더한 고객 id). 조건 키는 `site`, `tag`, `contact`(email, phone), `mail`(on, off, bounced), `seen`(today, 7d, 30d), `src`, `field`(필드 id -> 값). 1단계의 `tag_ids`, `has_email` 은 읽을 때 조건으로 바꾼다.
-- 조건 규칙과 조회는 고객 목록과 같다: `contactsIndex` 를 그대로 부르고(`send-audience.ts` 의 `condQuery`), 항목 안에서는 하나라도, 항목끼리는 모두 맞아야 한다(연락처 항목만 고른 값이 모두 있어야 한다). 값마다 사람 수는 그 함수의 `facet` 이다. `contactsIndex` 는 `opt.limit`, `opt.contacts` 로 행 수와 읽는 고객 수를 넓힌다(센드는 전체 20000명).
+- 조건 규칙과 조회는 고객 목록과 같다: `contactsIndex` 를 그대로 부르고(`send-audience.ts` 의 `condQuery`), 항목 안에서는 하나라도, 항목끼리는 모두 맞아야 한다(연락처 항목만 고른 값이 모두 있어야 한다). 값마다 사람 수는 그 함수의 `facet` 이다. `contactsIndex` 는 `opt.limit`, `opt.contacts` 로 행 수와 읽는 고객 수를 넓힌다(발송은 전체 20000명).
 - 표(`pickPage`): 10명씩, 보기 전체, 받는 사람, 빠진 사람, 검색은 조건 밖 고객도 찾는다. 수신 거부, 반송, 이메일 없음은 체크박스가 막힌다. 합계는 조건 - 이메일 없음 - 수신 거부 - 반송 - 직접 뺌 + 직접 더함이다.
 - 받는 사람 확정(`resolveAudience`)은 조건에서 직접 뺀 고객을 빼고 직접 더한 고객을 넣은 뒤 받기를 끈 고객과 반송 주소를 다시 뺀다. 화면에서는 고른 사람의 권한 범위(고객 범위)로, MCP 는 토큰 범위로, 그 밖에는 모든 고객을 보는 시스템 범위(`systemCtx`)로 조회한다. `직접 뺌`과 `직접 더함`은 발송의 `audience` 에 저장되므로 예약 발송에도 그대로 쓰인다.
 - 조건이 바뀌어도 직접 뺀 사람과 더한 사람은 유지한다(임시 판단). 조건대로 되돌리기로 한 번에 비운다.
