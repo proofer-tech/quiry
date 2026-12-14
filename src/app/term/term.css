@@ -74,3 +74,19 @@
 .qsp-t b { font-weight: 400; font-size: var(--fs14); }
 .qsp-t small { font-size: var(--fs12); color: var(--sub); }
 .qsp-sep { width: 100%; border: 0; border-top: var(--q-line-w) solid var(--line); margin: 4px 0; }
+
+/* 항목 상세(TermItemDetail): 왼쪽 항목 목록, 탭, 버전 표 */
+.td-back { display: block; padding: 4px 10px 12px; color: var(--sub); }
+.td-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; border-bottom: var(--q-line-w) solid var(--line); }
+.td-tabs .td-tiny { padding: 0 8px; display: inline-flex; align-items: center; gap: 6px; }
+.td-tab { padding: 8px 14px; font-size: var(--fs14); color: var(--sub); border-bottom: var(--q-line-strong-w) solid transparent; margin-bottom: calc(var(--q-line-w) * -1); }
+.td-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--p); font-weight: 700; }
+.td-tab[aria-disabled="true"] { cursor: not-allowed; opacity: .5; }
+.td-tabsep { width: var(--q-line-w); height: 20px; background: var(--line); margin: 0 6px; }
+.td-slot { padding: 24px; border: var(--q-line-w) dashed var(--line); border-radius: var(--r12); color: var(--sub); }
+.td-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; }
+.td-side { flex: 0 0 240px; padding: 16px 10px; background: var(--soft); border-right: var(--q-line-w) solid var(--line); display: flex; flex-direction: column; }
+.td-nav { display: flex; flex-direction: column; gap: 2px; }
+.td-ni { display: flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: var(--r8); color: var(--sub); }
+.td-ni:hover { background: var(--wh); color: var(--ink); }
+.td-ni[aria-current="page"] { background: var(--ps); color: var(--ph); }

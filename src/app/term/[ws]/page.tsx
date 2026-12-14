@@ -63,7 +63,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <td><Stack sites={shown} label={cur ? cur.name : t(L, ad ? "term.site.each" : "term.allSites")} /></td>
         <td className="sd-num">{it.version ?? "-"}</td>
         <td className="td-r sd-num">{it.version ? t(L, "term.people", { n: it.granted.toLocaleString(L === "en" ? "en-US" : "ko-KR") }) : "-"}</td>
-        <td className="td-r"><button type="button" className="sd-btn ghost xs" disabled>{t(L, it.version ? "term.act.view" : "term.act.on")}</button></td>
+        <td className="td-r"><a className="sd-btn ghost xs" href={`/${slug}/i/${it.id}`}>{t(L, it.version ? "term.act.view" : "term.act.on")}</a></td>
       </tr>
     );
   };

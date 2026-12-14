@@ -1,5 +1,6 @@
 import "server-only";
 import { db, must, rpc } from "@/lib/db";
+import { versionName } from "@/lib/term-version";
 
 // 약관과 동의 항목(term.quiry.me 목록). 읽기는 테이블에서, 쓰기는 cmd_consent 로만 한다(직접 쓰기 권한은 회수돼 있다).
 export type TermSite = { id: string; key: string; name: string; domain: string | null; icon: string | null };
@@ -31,11 +32,26 @@ export async function listItems(wsId: string): Promise<TermItem[]> {
     const txt = must(await db().from("consent_texts").select("version,effective_on,seq").eq("item_id", it.id).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false }).limit(1)) as { version: string; effective_on: string; seq: number }[];
     const { count } = await db().from("consents").select("contact_id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("item_id", it.id).eq("status", "granted");
     const v = txt[0];
-    return { ...it, version: v ? (v.version || `${v.effective_on.replaceAll("-", "")}-${v.seq}`) : null, granted: count ?? 0 };
+    return { ...it, version: v ? (v.version || versionName(v.effective_on, v.seq)) : null, granted: count ?? 0 };
   }));
 }
 
 // 쓰기: cmd_consent 한 곳
 export async function cmdConsent<T = Record<string, unknown>>(wsId: string, actor: string, action: "item_create" | "item_seed", args: Record<string, unknown>): Promise<T> {
   return rpc<T>("cmd_consent", { p_ws: wsId, p_actor: actor, p_action: action, p_args: args });
+}
+
+export type TermVersion = { id: string; version: string; effective_on: string; deploy_note: string | null; body_sha256: string; published_at: string; granted: number };
+// 항목 하나와 배포한 버전들(새것이 앞). 다른 워크스페이스의 항목 id 면 null.
+export async function getItem(wsId: string, id: string): Promise<{ item: Omit<TermItem, "version" | "granted">; versions: TermVersion[] } | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const item = must(await db().from("consent_items").select("id,name,template_key,created_at").eq("workspace_id", wsId).eq("id", id).limit(1)) as Omit<TermItem, "version" | "granted">[];
+  if (!item[0]) return null;
+  const rows = must(await db().from("consent_texts").select("id,version,effective_on,seq,deploy_note,body_sha256,published_at").eq("workspace_id", wsId).eq("item_id", id).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false })) as (Omit<TermVersion, "granted"> & { seq: number })[];
+  // ponytail: 버전마다 세는 쿼리 하나. 버전은 한 항목에 많아야 수십 개
+  const versions = await Promise.all(rows.map(async (r) => {
+    const { count } = await db().from("consents").select("contact_id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("item_id", id).eq("text_id", r.id).eq("status", "granted");
+    return { id: r.id, version: r.version || versionName(r.effective_on, r.seq), effective_on: r.effective_on, deploy_note: r.deploy_note, body_sha256: r.body_sha256, published_at: r.published_at, granted: count ?? 0 };
+  }));
+  return { item: item[0], versions };
 }
