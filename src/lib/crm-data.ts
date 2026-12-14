@@ -8,6 +8,7 @@ import { siteIconOf, canReadAny, contactScope, convScope, labelOf, type Identity
 import { displayIdentity, identityMatches } from "./identity";
 import { linkActivities, type LinkActivity } from "./contact-link-activity";
 import { listFieldDefs, listTags, type FieldDef, type Tag } from "./lead";
+import { CHANNEL_OF, CONSENT_STATUSES, consentMatch, type ConsentCond, type ConsentFacts, type ConsentStatus } from "./consent-filter";
 
 // 고객 목록(검색 사이드바)과 고객 상세(CRM) 조회. 쓰기는 하지 않는다.
 
@@ -35,7 +36,8 @@ export type ContactQuery = {
   q?: string; sites?: string[]; status?: string[]; who?: string[]; seen?: string; contact?: string[]; src?: string[]; first?: string;
   view?: string; sort?: string;
   drafts?: boolean; // 임시 고객도 포함. 기본은 뺀다
-  sendMail?: string[]; // 센드 메일 받기 상태(on, off, bounced). 센드를 켠 워크스페이스에서만 쓴다
+  sendMail?: string[]; // 발송 상태(off 모든 메일 받지 않기, bounced 반송). 센드를 켠 워크스페이스에서만 쓴다. 옛 저장 조건의 on 도 읽는다
+  consent?: ConsentCond; // 동의 조건(항목 하나, 채널, 상태, 사이트, 버전). consents 를 조회한다
   tags?: string[]; tagAll?: boolean; fields?: Record<string, string>; // 태그 id, '모두' 여부, { 필드 id: 조건 } (docs/contact-tags.md 4절)
 };
 
@@ -165,6 +167,23 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
     for (const id of live) mailState.set(id, off.has(id) ? "off" : bad.has(id) && !good.has(id) ? "bounced" : "on");
   }
 
+  // 동의 조건: 항목 하나의 consents 와 문구 버전을 읽는다(조건이 있을 때만)
+  let consentFacts: ConsentFacts | null = null;
+  if (f.consent) {
+    const wsId = ctx.workspace.id, itemId = f.consent.item;
+    const [itemRows, textRows, cRows] = await Promise.all([
+      must(await db().from("consent_items").select("template_key").eq("workspace_id", wsId).eq("id", itemId).limit(1)) as { template_key: string | null }[],
+      must(await db().from("consent_texts").select("id,version,effective_on,seq").eq("workspace_id", wsId).eq("item_id", itemId).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false })) as { id: string; version: string }[],
+      must(await db().from("consents").select("contact_id,status,text_id").eq("workspace_id", wsId).eq("item_id", itemId).limit(50000)) as { contact_id: string; status: "granted" | "withdrawn"; text_id: string | null }[],
+    ]);
+    const byContact = new Map(cRows.map((r) => [r.contact_id, r]));
+    consentFacts = {
+      channelOfItem: itemRows[0]?.template_key ? CHANNEL_OF[itemRows[0].template_key] ?? null : null,
+      latestTextId: textRows[0]?.id ?? null, versionOfText: new Map(textRows.map((x) => [x.id, x.version])),
+      rowOf: (id) => byContact.get(id),
+    };
+  }
+
   // 임시 고객(draft)은 기본에서 뺀다. 포함하면 rows, matched, facet 에만 들어가고 total 과 빠른 보기 숫자는 일반 고객만 센다
   let pool: ContactRow[] = contacts.map(({ locked_at, import_id, ...c0 }) => {
     const c = { ...c0, source: c0.source !== "channeltalk" && import_id ? "import" : c0.source }; // 가져오기로 만든 고객은 source 가 quiry 라서 import_id 로 가른다
@@ -210,13 +229,21 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
     src: (r) => !f.src?.length || f.src.includes(r.source === "channeltalk" || r.source === "import" ? r.source : "widget"),
     first: (r) => !f.first || !FIRST[f.first] || within(r.firstSeen, FIRST[f.first]),
     sendMail: (r) => !f.sendMail?.length || f.sendMail.includes(mailState.get(r.id) ?? "on"),
+    consent: (r) => !f.consent || !consentFacts || consentMatch(f.consent, consentFacts, r),
   };
   // 잠긴 고객은 숨긴 값(상태, 담당, 접속, 연락처, 유입)이 필요한 필터가 걸리면 빠진다. 사이트, 처음 방문, 빠른 보기만 통과한다
-  const active: Record<string, boolean> = { status: !!f.status?.length, who: !!f.who?.length, seen: !!f.seen && !!SEEN[f.seen], contact: !!f.contact?.length, src: !!f.src?.length, sendMail: !!f.sendMail?.length, tags: !!f.tags?.length, fields: conds.length > 0 };
+  const active: Record<string, boolean> = { status: !!f.status?.length, who: !!f.who?.length, seen: !!f.seen && !!SEEN[f.seen], contact: !!f.contact?.length, src: !!f.src?.length, sendMail: !!f.sendMail?.length, consent: !!f.consent, tags: !!f.tags?.length, fields: conds.length > 0 };
   const pass = (r: ContactRow, skip?: string) => Object.entries(tests).every(([k, t]) => k === skip || (r.locked && k in active ? !active[k] : t(r)));
   const shown = f.drafts ? [...all, ...draftRows] : all;
   const rows = shown.filter((r) => pass(r));
   const facet = (key: string, test: (r: ContactRow) => boolean) => shown.filter((r) => (!r.locked || key === "sites") && pass(r, key) && test(r)).length;
+
+  // 동의 상태 묶음의 건수: 상태 조건만 뺀 나머지로 센다
+  const consentCounts = {} as Record<ConsentStatus, number>;
+  if (f.consent && consentFacts) {
+    const base = shown.filter((r) => !r.locked && pass(r, "consent"));
+    for (const st of CONSENT_STATUSES) consentCounts[st] = base.filter((r) => consentMatch({ ...f.consent!, statuses: [st] }, consentFacts!, r)).length;
+  }
 
   const sort = f.sort ?? "seen";
   const t = (s: string | null) => (s ? Date.parse(s) : 0);
@@ -227,7 +254,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
         : sort === "name" ? a.label.localeCompare(b.label, INTL_LOCALE[ctx.locale])
           : seenAt(b) - seenAt(a));
 
-  return { rows: rows.slice(0, opt.limit ?? 300), total: all.length, draftCount: draftRows.length, matched: rows.length, viewCounts, facet, tagList, fieldDefs: defs, columns, mailState };
+  return { rows: rows.slice(0, opt.limit ?? 300), total: all.length, draftCount: draftRows.length, matched: rows.length, viewCounts, facet, tagList, fieldDefs: defs, columns, mailState, consentCounts };
 }
 
 // ---------- 고객 상세 ----------
@@ -433,4 +460,15 @@ export async function savedSearches(ctx: ConsoleCtx) {
   const r = await db().from("saved_searches").select("id,name,query").eq("workspace_id", ctx.workspace.id).eq("account_id", ctx.account.id)
     .order("created_at", { ascending: false }).limit(20);
   return r.error ? null : (r.data as { id: string; name: string; query: string }[]);
+}
+
+// 동의 필터의 선택지: 항목(이름, 채널)과 항목마다 배포한 버전 이름
+// ponytail: 항목 수만큼 문구를 한 번에 읽는다. 항목은 많아야 수십 개
+export async function consentFilterOptions(ctx: ConsoleCtx) {
+  const wsId = ctx.workspace.id;
+  const [items, texts] = await Promise.all([
+    must(await db().from("consent_items").select("id,name,template_key").eq("workspace_id", wsId).order("created_at", { ascending: true }).order("id")) as { id: string; name: string; template_key: string | null }[],
+    must(await db().from("consent_texts").select("item_id,version").eq("workspace_id", wsId).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false })) as { item_id: string; version: string }[],
+  ]);
+  return items.map((i) => ({ ...i, channel: i.template_key ? CHANNEL_OF[i.template_key] ?? null : null, versions: texts.filter((x) => x.item_id === i.id).map((x) => x.version) }));
 }

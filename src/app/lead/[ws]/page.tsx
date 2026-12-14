@@ -7,7 +7,7 @@ import { t, tn, type Locale } from "@/lib/i18n";
 import { requireAccount } from "@/lib/console-auth";
 import { lockedCount, membersOf } from "@/lib/console-data";
 import PartnerDialog from "@/components/console/PartnerDialog";
-import { contactsIndex, savedSearches, sitesOf, VIEWS, fmtDuration, type ContactQuery } from "@/lib/crm-data";
+import { contactsIndex, consentFilterOptions, savedSearches, sitesOf, VIEWS, fmtDuration, type ContactQuery } from "@/lib/crm-data";
 import { fmtShort, initial } from "@/components/console/fmt";
 import ContactLink from "@/components/console/ContactLink";
 import Avatar from "@/components/console/Avatar";
@@ -19,6 +19,7 @@ import BulkTags from "@/components/console/crm/BulkTags";
 import TagPicker from "@/components/console/crm/TagPicker";
 import FieldRange from "@/components/console/crm/FieldRange";
 import ColumnPicker from "@/components/console/crm/ColumnPicker";
+import { CONSENT_CHANNELS, CONSENT_STATUSES, parseConsent, consentParams } from "@/lib/consent-filter";
 import { deleteSearch, saveSearch, setContactColumns } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ const FIRST: [string, string][] = [["", "common.all"], ["7d", "console.contacts.
 const CONTACT: [string, string][] = [["email", "console.contacts.contactFacet.hasEmail"], ["phone", "console.contacts.contactFacet.hasMobile"], ["verified", "console.common.verified"]];
 const SRC: [string, string][] = [["widget", "console.common.widget"], ["channeltalk", "console.common.channelTalk"], ["import", "console.common.import"]];
 const SORT: [string, string][] = [["seen", "console.contacts.sort.seen"], ["conv", "console.contacts.sort.conv"], ["first", "console.contacts.sort.first"], ["name", "console.contacts.sort.name"]];
-const MULTI = ["site", "st", "who", "ct", "src", "sm"] as const;
+const MULTI = ["site", "st", "who", "ct", "src", "sm", "cch", "cst"] as const;
 
 export const generateMetadata = consoleTitle("console.contacts.title");
 
@@ -69,10 +70,10 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   const f: ContactQuery = {
     q: one(sp.q), sites: list(sp.site), status: list(sp.st), who: list(sp.who), seen: one(sp.seen), contact: list(sp.ct), src: list(sp.src),
     drafts: one(sp.draft) === "1", first: one(sp.first), view: one(sp.view) ?? "all", sort: one(sp.sort) ?? "seen",
-    sendMail: list(sp.sm), tags: one(sp.tag)?.split(",").filter(Boolean) ?? [], tagAll: one(sp.tagm) === "all",
+    sendMail: list(sp.sm), consent: servicesOn(ctx.workspace.settings).send ? parseConsent(sp) : undefined, tags: one(sp.tag)?.split(",").filter(Boolean) ?? [], tagAll: one(sp.tagm) === "all",
     fields: Object.fromEntries(Object.entries(sp).filter(([k]) => k.startsWith("f.")).flatMap(([k, v]) => (one(v) ? [[k.slice(2), one(v)!]] : []))),
   };
-  const [{ rows, total, draftCount, matched, viewCounts, facet, tagList, fieldDefs, columns, mailState }, sites, members, saved] = await Promise.all([contactsIndex(ctx, f), sitesOf(ctx), membersOf(ctx), savedSearches(ctx)]);
+  const [{ rows, total, draftCount, matched, viewCounts, facet, tagList, fieldDefs, columns, mailState, consentCounts }, sites, members, saved, consentItems] = await Promise.all([contactsIndex(ctx, f), sitesOf(ctx), membersOf(ctx), savedSearches(ctx), servicesOn(ctx.workspace.settings).send ? consentFilterOptions(ctx) : Promise.resolve([])]);
   const siteOf = new Map(sites.map((s) => [s.id, s]));
   const nameOf = (id: string) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? t(L, "console.common.memberFallback"); };
   const base = `/${ws}`;
@@ -81,7 +82,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   const href = (patch: Record<string, string | string[] | null>) => {
     const p = new URLSearchParams();
     const cur: Record<string, string[]> = {
-      q: list(sp.q), site: f.sites!, st: f.status!, who: f.who!, seen: list(sp.seen), ct: f.contact!, src: f.src!, sm: f.sendMail!, first: list(sp.first),
+      q: list(sp.q), site: f.sites!, st: f.status!, who: f.who!, seen: list(sp.seen), ct: f.contact!, src: f.src!, sm: f.sendMail!, first: list(sp.first), ...consentParams(f.consent),
       draft: f.drafts ? ["1"] : [], view: f.view === "all" ? [] : [f.view!], sort: f.sort === "seen" ? [] : [f.sort!],
       tag: f.tags!.length ? [f.tags!.join(",")] : [], tagm: f.tagAll && f.tags!.length > 0 ? ["all"] : [],
       ...Object.fromEntries(Object.entries(f.fields!).map(([id, v]) => [`f.${id}`, [v]])),
@@ -104,6 +105,14 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   const condDefs = fieldDefs.filter((d) => f.fields![d.id] || list(sp.fadd).includes(d.id));
   const without = (k: (typeof MULTI)[number], v: string) => href({ [k]: list(sp[k]).filter((x) => x !== v) });
 
+  const consentItem = consentItems.find((i) => i.id === f.consent?.item);
+  const consentChip = () => {
+    const c = f.consent!;
+    const parts = [consentItem!.name, ...c.channels.map((v) => t(L, `send.channel.${v}`)), ...c.statuses.map((v) => t(L, `send.consent.${v}`))];
+    if (c.site) parts.push(t(L, "console.contacts.chip.site", { name: siteOf.get(c.site)?.name ?? t(L, "console.contacts.unknown") }));
+    if (c.version) parts.push(c.version);
+    return `${t(L, "send.consent.title")}: ${parts.join(" · ")}`;
+  };
   const chips: { label: string; to: string; tag?: string }[] = [
     ...(f.drafts ? [{ label: t(L, "console.contacts.chip.draft"), to: href({ draft: null }) }] : []),
     ...(f.q ? [{ label: t(L, "console.contacts.chip.search", { query: f.q }), to: href({ q: null }) }] : []),
@@ -112,6 +121,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
     ...fieldDefs.filter((d) => f.fields![d.id]).map((d) => ({ label: fieldChip(d, f.fields![d.id]), to: href({ [`f.${d.id}`]: null }) })),
     ...f.status!.map((v) => ({ label: lab(STATUS, v, v), to: without("st", v) })),
     ...f.sendMail!.map((v) => ({ label: `${t(L, "send.filter.title")}: ${t(L, `send.filter.${v}`)}`, to: without("sm", v) })),
+    ...(f.consent && consentItem ? [{ label: consentChip(), to: href(consentParams(undefined)) }] : []),
     ...f.who!.map((v) => ({ label: t(L, "console.contacts.chip.assignee", { name: nameOf(v) }), to: without("who", v) })),
     ...(f.seen ? [{ label: t(L, "console.contacts.chip.lastSeen", { period: lab(SEEN, f.seen) }), to: href({ seen: null }) }] : []),
     ...f.contact!.map((v) => ({ label: lab(CONTACT, v, v), to: without("ct", v) })),
@@ -212,9 +222,22 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
               n={facet("contact", (r) => k === "email" ? r.identities.some((i) => i.kind === "email") : k === "phone" ? r.identities.some((i) => i.kind !== "email") : r.identities.some((i) => !!i.verified_at))} />)}
           </Sec>
           {servicesOn(ctx.workspace.settings).send && (
-            <Sec title={t(L, "send.filter.title")} count={f.sendMail!.length}>
-              {(["on", "off", "bounced"] as const).map((k) => <Check key={k} name="sm" value={k} label={t(L, `send.filter.${k}`)} checked={f.sendMail!.includes(k)} n={facet("sendMail", (r) => (mailState.get(r.id) ?? "on") === k)} />)}
-            </Sec>
+            <>
+              <Sec title={t(L, "send.consent.title")} count={f.consent ? 1 : 0}>
+                {consentItems.map((i) => <Radio key={i.id} name="ci" value={i.id} label={i.name} checked={f.consent?.item === i.id} />)}
+                {f.consent && consentItem && (
+                  <>
+                    {CONSENT_CHANNELS.map((k) => <Check key={k} name="cch" value={k} label={t(L, `send.channel.${k}`)} checked={f.consent!.channels.includes(k)} />)}
+                    {CONSENT_STATUSES.map((k) => <Check key={k} name="cst" value={k} label={t(L, `send.consent.${k}`)} checked={f.consent!.statuses.includes(k)} n={consentCounts[k]} />)}
+                    <select name="csite" className="q-input sm" defaultValue={f.consent.site ?? ""} aria-label={t(L, "send.consent.site")}><option value="">{t(L, "send.consent.siteAll")}</option>{sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+                    <select name="cver" className="q-input sm" defaultValue={f.consent.version ?? ""} aria-label={t(L, "send.consent.version")}><option value="">{t(L, "send.consent.versionAll")}</option>{consentItem.versions.map((v) => <option key={v} value={v}>{v}</option>)}</select>
+                  </>
+                )}
+              </Sec>
+              <Sec title={t(L, "send.filter.title")} count={f.sendMail!.length}>
+                {(["off", "bounced"] as const).map((k) => <Check key={k} name="sm" value={k} label={t(L, `send.filter.${k}`)} checked={f.sendMail!.includes(k)} n={facet("sendMail", (r) => (mailState.get(r.id) ?? "on") === k)} />)}
+              </Sec>
+            </>
           )}
           <Sec title={t(L, "console.common.source")} count={f.src!.length}>
             {SRC.map(([k, l]) => <Check key={k} name="src" value={k} label={t(L, l)} checked={f.src!.includes(k)} n={facet("src", (r) => (r.source === "channeltalk" || r.source === "import" ? r.source : "widget") === k)} />)}
