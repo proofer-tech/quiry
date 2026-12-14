@@ -165,10 +165,11 @@ export default function Composer(p: Props) {
         </section>
         <aside className="sd-prev" aria-label={T.previewLabel}>
           <div className="sd-ph"><span>{T.previewTitle}</span>
-            <span className="sd-seg2" role="group" aria-label={T.previewLabel}>
-              {(["mobile", "desktop", "html"] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{T[v]}</button>)}
-            </span></div>
-          <div className="sd-ph"><span>{T.vWho}</span>{rv.people.length > 0 ? <Stepper people={rv.people} i={Math.min(who, rv.people.length - 1)} setI={setWho} T={T} /> : <small className="sd-muted">{T.vNoWho}</small>}</div>
+            <span className="sd-phc">
+              {rv.people.length > 0 ? <Stepper people={rv.people} i={Math.min(who, rv.people.length - 1)} setI={setWho} T={T} /> : <small className="sd-muted">{T.vNoWho}</small>}
+              <span className="sd-seg2" role="group" aria-label={T.previewLabel}>
+                {(["mobile", "desktop", "html"] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{T[v]}</button>)}
+              </span></span></div>
           <div className="sd-inbox" aria-label={T.inboxLabel}>
             <div className="r1"><b>{fromName}</b><span>{new Date().toLocaleTimeString(p.locale === "ko" ? "ko-KR" : "en-US", { hour: "numeric", minute: "2-digit" })}</span></div>
             <div className="r2">{fillVarsText(withPurpose(subject, purpose), vars, T.nameFallback) || T.noSubject}</div><div className="r3">{fillVarsText(preheader, vars, T.nameFallback)}</div>
