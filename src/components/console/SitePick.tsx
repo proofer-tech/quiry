@@ -12,7 +12,7 @@ export type SitePickItem = { key: string; name: string; sub: string | null; icon
 type Props = {
   locale: Locale; kind?: "site" | "sender"; variant?: "ghost" | "field";
   current: SitePickItem | "all"; items: SitePickItem[];
-  all?: { href: string }; // 있으면 메뉴 맨 위에 "모든 사이트"
+  all?: { href: string; onPick?: () => void }; // 있으면 메뉴 맨 위에 "모든 사이트"
   footHref: string; open?: boolean; onPick?: (key: string) => void; // onPick 이 있으면 항목은 이동하지 않고 고르기만 한다
   // open 은 시안 비교용 초기 열림
 };
@@ -41,7 +41,7 @@ export default function SitePick({ locale: L, kind = "site", variant = "ghost", 
       <div className="qsp-m" role="menu" aria-label={menu}>
         <span className="qsp-h">{menu}</span>
         {all && <>
-          <Link className="qsp-i" role="menuitem" href={all.href} aria-current={current === "all" ? "true" : undefined}><AllFav /><span>{t(L, "console.sitePick.all")}</span><small>{allSub}</small>{current === "all" && <span className="qsp-ck"><Icon name="check" /></span>}</Link>
+          <Link className="qsp-i" role="menuitem" href={all.href} aria-current={current === "all" ? "true" : undefined} onClick={all.onPick ? (e) => { e.preventDefault(); all.onPick!(); (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); } : undefined}><AllFav /><span>{t(L, "console.sitePick.all")}</span><small>{allSub}</small>{current === "all" && <span className="qsp-ck"><Icon name="check" /></span>}</Link>
           <span className="qsp-sep" />
         </>}
         {items.map((s) => {

@@ -5,7 +5,7 @@ export const labels = (L: Locale, prefix: string, names: readonly string[]): Rec
 
 export const COMPOSE_LABELS = [
   "addBelow", "addLine", "allAria", "audAll", "audCond", "audList", "audTouched", "autoSave",
-  "back", "blockedTitle", "kind.label", "kind.need", "kind.general", "kind.generalD", "kind.ad", "kind.adD", "kind.adLocked", "kind.banner", "kind.bannerD", "kind.tagNote", "kind.sendLocked", "adFooterNote", "err.ad_locked", "checkPurpose", "adPrefix", "adConsent", "adPre", "adTail", "bodyLabel", "bold", "bounceLabel", "btnColor", "btnColorCode", "btnColorHint", "btnColorLabel", "btnLink", "btnUrlHint", "bubLabel",
+  "back", "blockedTitle", "kind.label", "kind.need", "kind.general", "kind.generalD", "kind.ad", "kind.adD", "kind.adLocked", "kind.adLockedD", "kind.adLockedGo", "navList", "navTpl", "navLabel", "kind.banner", "kind.bannerD", "kind.tagNote", "kind.sendLocked", "adFooterNote", "err.ad_locked", "checkPurpose", "adPrefix", "adConsent", "adPre", "adTail", "bodyLabel", "bold", "bounceLabel", "btnColor", "btnColorCode", "btnColorHint", "btnColorLabel", "btnLink", "btnUrlHint", "bubLabel",
   "cancel", "changePick", "close", "checkAlt", "checkBody", "checkButton", "checkImage", "checkSender", "checkSenderMissing",
   "checkSubject", "checkTest", "checkUnsub", "cond", "condAdd", "condAnd", "condClear", "condEditHint",
   "condItems", "condOr", "condRemove", "decide", "decide0", "desktop", "drag", "editLabel",

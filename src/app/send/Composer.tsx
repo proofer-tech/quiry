@@ -19,7 +19,7 @@ import { confirmSendAction, previewAudienceAction, recipientVarsAction, saveDraf
 type Props = {
   ws: string; id: string; subject: string; preheader: string; purpose: "general" | "ad" | null; adLocked: boolean; blocks: Block[]; audience: Audience; testSentAt: string | null;
   senders: SitePickItem[]; sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; accountEmail: string;
-  T: Record<string, string>; locale: "ko" | "en"; sites: { key: string; name: string }[];
+  T: Record<string, string>; locale: "ko" | "en"; sites: SitePickItem[];
   tpl?: { id: string; name: string } | null; // 이 메일을 연 템플릿
 };
 const f = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
@@ -129,9 +129,9 @@ export default function Composer(p: Props) {
   return (
     <div className="sd-shell">
       <header className="sd-top">
-        <Link href={`/${ws}`} className="sd-ib" aria-label={T.back} title={T.back}><LkIcon name="left" /></Link>
         <span className="sd-prod"><Icon name="send" /><span>{T.product}</span></span><span className="sd-vsep" />
         <span className="sd-muted">{p.brandName}</span>
+        <nav className="sd-ttabs" aria-label={T.navLabel}><Link href={`/${ws}`} aria-current="page">{T.navList}</Link><Link href={`/${ws}/templates`}>{T.navTpl}</Link></nav>
         <span className="sd-muted" role="status" style={{ marginLeft: "auto" }}>{savedText}</span>
         <button type="button" className="sd-btn outline xs" aria-expanded={dlg === "tpl"} onClick={() => setDlg("tpl")}>{T.tplSave}</button>
         <button type="button" className="sd-btn outline xs" onClick={testSend}>{T.test}</button>
@@ -145,12 +145,13 @@ export default function Composer(p: Props) {
                 const lock = k === "ad" && p.adLocked;
                 return <label key={k} className={`sd-ko${purpose === k ? " on" : ""}${lock ? " off" : ""}`} title={lock ? T["kind.adLocked"] : undefined}>
                   <input type="radio" name="kind" checked={purpose === k} disabled={lock} onChange={() => setPurpose(k)} />
-                  <span><b>{T[`kind.${k}`]}</b><span>{lock ? T["kind.adLocked"] : T[`kind.${k}D`]}</span></span></label>;
+                  <span><b>{T[`kind.${k}`]}</b><span>{T[`kind.${k}D`]}</span></span></label>;
               })}
             </div>
-            {!purpose && <div className="sd-banner info" role="status"><div><b>{T["kind.banner"]}</b>{T["kind.bannerD"]}</div></div>}
+            {p.adLocked && <div className="sd-note ok" role="note"><span>{T["kind.adLockedD"]}</span><a className="sd-btn outline xs" href={`/console/${ws}/settings/integrations`}>{T["kind.adLockedGo"]}</a></div>}
+            {!purpose && <div className="sd-banner info" role="status"><LkIcon name="info" /><div><b>{T["kind.banner"]}</b>{T["kind.bannerD"]}</div></div>}
           </div>
-          <div className="sd-subj">{purpose === "ad" && <span className="sd-adtag" title={T["kind.tagNote"]}>(광고)</span>}
+          <div className="sd-subj">{purpose === "ad" && <span className="sd-adtag" title={T["kind.tagNote"]}><Icon name="lock" />(광고)</span>}
             <input className="sd-tline" value={subject} maxLength={200} aria-label={T.subject} placeholder={T.subjectHint} onChange={(e) => setSubject(purpose === "ad" ? stripAd(e.target.value) : e.target.value)} /></div>
           {purpose === "ad" && <small className="sd-hint">{T["kind.tagNote"]}</small>}
           <div className="sd-meta2">
@@ -192,7 +193,7 @@ export default function Composer(p: Props) {
         <AudiencePicker ws={ws} T={T} audience={audience} onClose={() => setDlg(null)} onApply={(a) => { setAudience(a); setDlg(null); }} />
       )}
       {dlg === "tpl" && (
-        <TemplateDialog T={T} tpl={tpl} sites={p.sites} purposeLabel={purpose === "ad" ? `(${T["kind.ad"]})` : ""} initialName={subject.trim().slice(0, 80)} onClose={() => setDlg(null)}
+        <TemplateDialog T={T} ws={ws} locale={p.locale} tpl={tpl} sites={p.sites} purposeLabel={purpose === "ad" ? `(${T["kind.ad"]})` : ""} initialName={subject.trim().slice(0, 80)} onClose={() => setDlg(null)}
           onSave={async (mode, name, site) => {
             const r = await saveTemplateAction(ws, { mode, tplId: tpl?.id, name, subject, blocks: clean, purpose, site_key: site || null });
             if (!r.ok) return T.tplFail;
@@ -231,7 +232,7 @@ function Modal({ title, onClose, children, foot, wide }: { title: string; onClos
 }
 
 // 템플릿으로 저장(시안 NewsComposeSaveTemplate): 연 템플릿이 있으면 고치기와 새로 저장 중에서 고른다. 받는 사람, 보낼 때, 받는 사람 파일은 저장하지 않는다
-function TemplateDialog({ T, tpl, sites, purposeLabel, initialName, onClose, onSave }: { T: Record<string, string>; tpl: { id: string; name: string } | null; sites: { key: string; name: string }[]; purposeLabel: string; initialName: string; onClose: () => void; onSave: (mode: "new" | "update", name: string, site: string) => Promise<string | null> }) {
+function TemplateDialog({ T, ws, locale, tpl, sites, purposeLabel, initialName, onClose, onSave }: { T: Record<string, string>; ws: string; locale: "ko" | "en"; tpl: { id: string; name: string } | null; sites: SitePickItem[]; purposeLabel: string; initialName: string; onClose: () => void; onSave: (mode: "new" | "update", name: string, site: string) => Promise<string | null> }) {
   const [site, setSite] = useState("");
   const [mode, setMode] = useState<"new" | "update">(tpl ? "update" : "new");
   const [name, setName] = useState(tpl ? tpl.name : initialName);
@@ -241,22 +242,22 @@ function TemplateDialog({ T, tpl, sites, purposeLabel, initialName, onClose, onS
   return (
     <Modal title={T.tplTitle} onClose={onClose} foot={<>
       {err && <div className="sd-ferr" role="alert"><LkIcon name="alert" />{err}</div>}
-      <button type="button" className="sd-btn outline" onClick={onClose}>{T.cancel}</button>
+      <button type="button" className="sd-btn ghost" onClick={onClose}>{T.cancel}</button>
       <button type="button" className="sd-btn" disabled={busy || !name.trim()} onClick={async () => { setBusy(true); setErr(await onSave(mode, name, site)); setBusy(false); }}>{T.save}</button></>}>
       {tpl && (
-        <div className="sd-fld" role="radiogroup" aria-label={T.tplTitle}>
-          <label className="sd-radio"><input type="radio" name="sv" checked={mode === "update"} onChange={() => pick("update")} /><span><b>{f(T.tplUpdate, { name: tpl.name })}</b><br /><small className="sd-muted">{T.tplUpdateSub}</small></span></label>
-          <label className="sd-radio"><input type="radio" name="sv" checked={mode === "new"} onChange={() => pick("new")} /><span><b>{T.tplNew}</b><br /><small className="sd-muted">{T.tplNewSub}</small></span></label>
+        <div className="sd-kind" role="radiogroup" aria-label={T.tplTitle}>
+          <label className={`sd-ko${mode === "update" ? " on" : ""}`}><input type="radio" name="sv" checked={mode === "update"} onChange={() => pick("update")} /><span><b>{f(T.tplUpdate, { name: tpl.name })}</b><span>{T.tplUpdateSub}</span></span></label>
+          <label className={`sd-ko${mode === "new" ? " on" : ""}`}><input type="radio" name="sv" checked={mode === "new"} onChange={() => pick("new")} /><span><b>{T.tplNew}</b><span>{T.tplNewSub}</span></span></label>
         </div>
       )}
-      <div className="sd-fld"><label>{T.tplName}</label><input className="sd-input" value={name} maxLength={80} readOnly={mode === "update"} onChange={(e) => setName(e.target.value)} /></div>
-      <div className="sd-fld"><label htmlFor="tpl-site">{T.tplSite}</label>
-        <select id="tpl-site" className="sd-input" value={site} onChange={(e) => setSite(e.target.value)}><option value="">{T.tplSiteAll}</option>{sites.map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}</select></div>
-      <div className="sd-fld">
-        <div className="sd-sumrow"><span className="sd-muted">{T.tplKeeps}</span><span>{T.tplKeepsV.replace("{kind}", purposeLabel)}</span></div>
-        <div className="sd-sumrow"><span className="sd-muted">{T.tplDrops}</span><span>{T.tplDropsV}</span></div>
+      <label className="sd-fld"><span className="lb">{T.tplName}</span><input className="sd-input" value={name} maxLength={80} readOnly={mode === "update"} onChange={(e) => setName(e.target.value)} /></label>
+      <div className="sd-fld"><span className="lb">{T.tplSite}</span>
+        <SitePick locale={locale} variant="field" current={sites.find((x) => x.key === site) ?? "all"} items={sites} onPick={setSite} all={{ href: "#", onPick: () => setSite("") }} footHref={`/console/${ws}/settings/sites/new`} /></div>
+      <div className="sd-math">
+        <div><span>{T.tplKeeps}</span><span>{T.tplKeepsV.replace("{kind}", purposeLabel)}</span></div>
+        <div><span>{T.tplDrops}</span><span>{T.tplDropsV}</span></div>
       </div>
-      <p className="sd-hint">{T.tplFileNote}</p>
+      <p className="sd-hint tiny">{T.tplFileNote}</p>
     </Modal>
   );
 }
@@ -328,9 +329,9 @@ function SendDialog({ T, ws, id, audience, purpose, brandName, adLocked, audienc
         <li className="ok"><LkIcon name="check" />{T.autoTag}</li><li className="ok"><LkIcon name="check" />{T.autoSender}</li><li className="ok"><LkIcon name="check" />{T.autoUnsub}</li></ul></div>}
       {isAd && ok?.firstAd && <label className="sd-ack"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} /><span><b>{T.ackTitle}</b> {f(T.ackBody, { brand: brandName })}</span></label>}
       {ok && ok.limit !== null && <div className={`sd-box${over ? " dg" : ""}`}><b>{T.limitTitle}</b><span className="num">{f(T.limitMeter, { used: ok.used, limit: ok.limit })}{ok.plan === "free" ? " · Free" : ""}</span>{over && <span role="alert">{f(T.limitOver, { n: ok.total, limit: ok.limit })}</span>}</div>}
-      {!isAd && ok?.consentAsk && <div className="sd-banner warn"><div><b>{T.askTitle}</b>{f(T.askBody, { n: ok.consent })}<br /><button type="button" className="sd-link" onClick={onClose}>{T.fixBody}</button></div></div>}
-      {!isAd && ok?.promo && <div className="sd-banner warn"><div><b>{T.promoTitle}</b>{f(T.promoBody, { word: ok.promo })}{!adLocked && <><br /><button type="button" className="sd-link" onClick={onToAd}>{T.toAd}</button></>}</div></div>}
-      {!isAd && ok && !ok.consentAsk && ok.noMarketing > 0 && <div className="sd-banner warn"><div><b>{T.noMktTitle}</b>{f(T.noMktBody, { n: ok.noMarketing })}</div></div>}
+      {!isAd && ok?.consentAsk && <div className="sd-banner warn"><LkIcon name="alert" /><div><b>{T.askTitle}</b>{f(T.askBody, { n: ok.consent })}<br /><button type="button" className="sd-link" onClick={onClose}>{T.fixBody}</button></div></div>}
+      {!isAd && ok?.promo && <div className="sd-banner warn"><LkIcon name="alert" /><div><b>{T.promoTitle}</b>{f(T.promoBody, { word: ok.promo })}{!adLocked && <><br /><button type="button" className="sd-link" onClick={onToAd}>{T.toAd}</button></>}</div></div>}
+      {!isAd && ok && !ok.consentAsk && ok.noMarketing > 0 && <div className="sd-banner warn"><LkIcon name="alert" /><div><b>{T.noMktTitle}</b>{f(T.noMktBody, { n: ok.noMarketing })}</div></div>}
       <ul className="sd-checks">
         <li className="ok"><LkIcon name="check" />{T.checkUnsub}</li>
         <li className={checks.includes("sender") ? "no" : "ok"}><LkIcon name={checks.includes("sender") ? "alert" : "check"} />{checks.includes("sender") ? T.checkSenderMissing : T.checkSender}</li>

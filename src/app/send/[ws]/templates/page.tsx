@@ -64,52 +64,56 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         {write && (tab === "sms" ? <Link href={`/${slug}/sms`} className="sd-btn xs">{t(L, "send.tpl.new")}</Link>
           : <form action={createSendAction.bind(null, slug)}><button type="submit" className="sd-btn xs">{t(L, "send.tpl.new")}</button></form>)}
       </header>
-      <main className="sd-content"><div className="sd-wrap">
+      <main className="sd-content tplpg"><div className="sd-wrap">
         <header className="sd-head"><div><h1>{t(L, "send.tpl.title")}</h1><p className="sd-sub">{t(L, "send.tpl.sub")}</p></div>
           <SitePick locale={L} current={cur ? { key: cur.key, name: cur.name, sub: cur.domain, icon: cur.icon, href: q(`site=${encodeURIComponent(cur.key)}`) } : "all"}
             items={sites.map((x) => ({ key: x.key, name: x.name, sub: x.domain, icon: x.icon, href: q(`site=${encodeURIComponent(x.key)}`) }))} all={{ href: q("") }} footHref={`/console/${slug}/settings/sites/new`} /></header>
-        <nav className="sd-tabs" aria-label={t(L, "send.tpl.title")}>
-          <Link href={`/${slug}/templates`} aria-current={tab === "mail" ? "page" : undefined}>{t(L, "send.tpl.tabMail")} <small>{count("mail")}</small></Link>
-          <Link href={`/${slug}/templates?tab=sms`} aria-current={tab === "sms" ? "page" : undefined}>{t(L, "send.tpl.tabSms")} <small>{count("sms")}</small></Link>
+        <nav className="sd-tabs tpl" aria-label={t(L, "send.tpl.title")}>
+          <Link href={`/${slug}/templates`} aria-current={tab === "mail" ? "page" : undefined}>{t(L, "send.tpl.tabMail")}&nbsp;<small className="sd-num">{count("mail")}</small></Link>
+          <Link href={`/${slug}/templates?tab=sms`} aria-current={tab === "sms" ? "page" : undefined}>{t(L, "send.tpl.tabSms")}&nbsp;<small className="sd-num">{count("sms")}</small></Link>
         </nav>
-        <div className={`sd-list sd-tpl mine ${tab}`} role="table" aria-label={t(L, "send.tpl.title")}>
-          <div className="sd-row hd" role="row"><span role="columnheader">{t(L, "send.tpl.col.name")}</span>{tab === "mail" && <span role="columnheader">{t(L, "send.tpl.col.kind")}</span>}<span role="columnheader">{t(L, "send.tpl.col.vars")}</span><span role="columnheader">{t(L, "send.tpl.col.site")}</span><span role="columnheader">{t(L, "send.tpl.col.used")}</span><span role="columnheader">{t(L, "send.tpl.col.updated")}</span><span role="columnheader"><span className="sd-sr">{t(L, "send.tpl.col.act")}</span></span></div>
+        <div className="sd-ttw"><table className="sd-tb" aria-label={t(L, "send.tpl.title")}>
+          <thead><tr><th>{t(L, "send.tpl.col.name")}</th>{tab === "mail" && <th>{t(L, "send.tpl.col.kind")}</th>}<th>{t(L, "send.tpl.col.vars")}</th><th>{t(L, "send.tpl.col.site")}</th><th>{t(L, "send.tpl.col.used")}</th><th>{t(L, "send.tpl.col.updated")}</th><th><span className="sd-sr">{t(L, "send.tpl.col.act")}</span></th></tr></thead>
+          <tbody>
           {mine.map((tp) => (
-            <div key={tp.id} className="sd-row" role="row">
-              <span className="sd-name" role="cell">{tp.name}</span>
-              {tab === "mail" && <span role="cell"><span className={`sd-chip${tp.purpose === "ad" ? " brand" : ""}`}>{t(L, tp.purpose === "ad" ? "send.tpl.kindAd" : "send.tpl.kindGeneral")}</span></span>}
-              <span role="cell"><Vars tp={tp} L={L} /></span>
-              <span role="cell">{siteName(tp.site_key)}</span>
-              <span role="cell">{t(L, "send.tpl.usedN", { n: tp.used_count })}</span>
-              <span className="sd-muted" role="cell">{[who.get(tp.updated_by ?? tp.created_by ?? ""), monthDay(tp.updated_at, L)].filter(Boolean).join(" · ")}</span>
-              <span className="sd-acts" role="cell">
+            <tr key={tp.id}>
+              <td><b>{tp.name}</b></td>
+              {tab === "mail" && <td><span className={`sd-chip${tp.purpose === "ad" ? " brand" : ""}`}>{t(L, tp.purpose === "ad" ? "send.tpl.kindAd" : "send.tpl.kindGeneral")}</span></td>}
+              <td><Vars tp={tp} L={L} /></td>
+              <td>{siteName(tp.site_key)}</td>
+              <td className="sd-num">{t(L, "send.tpl.usedN", { n: tp.used_count })}</td>
+              <td className="sd-muted">{[who.get(tp.updated_by ?? tp.created_by ?? ""), monthDay(tp.updated_at, L)].filter(Boolean).join(" · ")}</td>
+              <td className="r"><span className="sd-acts">
                 {write && tp.channel === "mail" && <>
                   <form action={useTemplateAction.bind(null, slug, tp.id, false)}><button type="submit" className="sd-btn outline xs">{t(L, "send.tpl.use")}</button></form>
                   <form action={useTemplateAction.bind(null, slug, tp.id, true)}><button type="submit" className="sd-btn ghost xs">{t(L, "send.tpl.edit")}</button></form>
                 </>}
                 {write && tp.channel === "sms" && <Link href={`/${slug}/sms?tpl=${tp.id}`} className="sd-btn outline xs">{t(L, "send.tpl.use")}</Link>}
                 {write && <form action={deleteTemplateAction.bind(null, slug, tp.id)}><button type="submit" className="sd-btn ghost xs" aria-label={`${t(L, "send.tpl.delete")}: ${tp.name}`}>{t(L, "send.tpl.delete")}</button></form>}
-              </span>
-            </div>
+              </span></td>
+            </tr>
           ))}
-          {!mine.length && <div className="sd-empty">{t(L, "send.tpl.empty")}</div>}
-        </div>
+          {!mine.length && <tr><td colSpan={tab === "mail" ? 7 : 6} className="sd-empty">{t(L, "send.tpl.empty")}</td></tr>}
+          </tbody>
+        </table></div>
         <p className="sd-muted">{t(L, "send.tpl.keep")}</p>
         {!!sys.length && <>
           <div className="sd-sech"><h2>{t(L, "send.tpl.sysTitle")}</h2><span className="sd-hint">{t(L, "send.tpl.sysSub")}</span></div>
-          <div className="sd-list sd-tpl sys" role="table" aria-label={t(L, "send.tpl.sysTitle")}>
-            <div className="sd-row hd" role="row"><span role="columnheader">{t(L, "send.tpl.col.name")}</span><span role="columnheader">{t(L, "send.tpl.col.vars")}</span><span role="columnheader">{t(L, "send.tpl.col.app")}</span><span role="columnheader"><span className="sd-sr">{t(L, "send.tpl.col.act")}</span></span></div>
+          <div className="sd-ttw"><table className="sd-tb" aria-label={t(L, "send.tpl.sysTitle")}>
+            <thead><tr><th>{t(L, "send.tpl.col.name")}</th><th>{t(L, "send.tpl.col.app")}</th><th>{t(L, "send.tpl.col.vars")}</th><th><span className="sd-sr">{t(L, "send.tpl.col.act")}</span></th></tr></thead>
+            <tbody>
             {sys.map((tp) => (
-              <div key={tp.id} className="sd-row" role="row">
-                <span className="sd-name" role="cell">{tp.name} <span className="sd-chip" title={t(L, "send.tpl.sysLocked")}><Icon name="lock" />{t(L, "send.tpl.sysChip")}</span></span>
-                <span role="cell"><Vars tp={tp} L={L} /></span>
-                <span className="sd-muted" role="cell">{t(L, `send.tpl.app.${tp.system_key}`)}</span>
-                <span className="sd-acts" role="cell">
+              <tr key={tp.id}>
+                <td><b>{tp.name}</b> <span className="sd-chip" title={t(L, "send.tpl.sysLocked")}><Icon name="lock" />{t(L, "send.tpl.sysChip")}</span></td>
+                <td>{t(L, `send.tpl.app.${tp.system_key}`)}</td>
+                <td><Vars tp={tp} L={L} /></td>
+                <td className="r"><span className="sd-acts">
                   <details className="sd-prevbox"><summary className="sd-btn ghost xs">{t(L, "send.tpl.preview")}</summary><div className="sd-prevtxt"><b>{tp.subject}</b><p>{tp.channel === "sms" ? tp.body : plain(tp)}</p></div></details>
-                </span>
-              </div>
+                </span></td>
+              </tr>
             ))}
-          </div>
+            </tbody>
+          </table></div>
           <p className="sd-hint">{t(L, "send.tpl.sysFoot")}</p>
         </>}
       </div></main>
