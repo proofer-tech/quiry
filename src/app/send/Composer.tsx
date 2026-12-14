@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import LkIcon from "@/app/link/LkIcon";
 import Icon from "@/components/console/Icon";
-import { cleanBlocks, mailChecks, preflight, renderMail, type Block, type Sender } from "@/lib/send-blocks";
+import { cleanBlocks, mailChecks, preflight, renderMail, stripAd, withPurpose, type Block, type Sender } from "@/lib/send-blocks";
 import type { Audience } from "@/lib/send-data";
 import BlockEditor, { withIds, type EBlock } from "./BlockEditor";
 import AudiencePicker from "./AudiencePicker";
@@ -14,7 +14,7 @@ import { confirmSendAction, previewAudienceAction, saveDraftAction, saveSenderAc
 // 문구는 서버가 사전에서 골라 T 로 넘긴다. 자동 저장은 고친 뒤 0.8초에 한 번이다.
 // 오른쪽 미리보기, HTML 보기, 실제 발송 HTML 은 모두 renderMail 한 곳에서 나온다.
 type Props = {
-  ws: string; id: string; subject: string; preheader: string; blocks: Block[]; audience: Audience; testSentAt: string | null;
+  ws: string; id: string; subject: string; preheader: string; purpose: "general" | "ad" | null; adLocked: boolean; blocks: Block[]; audience: Audience; testSentAt: string | null;
   sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; accountEmail: string;
   T: Record<string, string>; locale: "ko" | "en";
   tpl?: { id: string; name: string } | null; // 이 메일을 연 템플릿
@@ -26,6 +26,7 @@ export default function Composer(p: Props) {
   const router = useRouter();
   const [subject, setSubject] = useState(p.subject);
   const [preheader, setPreheader] = useState(p.preheader);
+  const [purpose, setPurpose] = useState(p.purpose);
   const [blocks, setBlocks] = useState<EBlock[]>(() => withIds(p.blocks.length ? p.blocks : [{ type: "p", runs: [] }]));
   const [audience, setAudience] = useState<Audience>(p.audience.mode ? p.audience : { mode: "contacts", cond: { contact: ["email"] }, out: [], add: [] });
   const [sender, setSender] = useState<Sender>(p.sender);
@@ -49,12 +50,12 @@ export default function Composer(p: Props) {
     if (first.current) { first.current = false; return; }
     dirty.current = true;
     const h = setTimeout(async () => {
-      const r = await saveDraftAction(ws, id, { subject, preheader, blocks, audience });
+      const r = await saveDraftAction(ws, id, { subject, preheader, purpose, blocks, audience });
       dirty.current = false;
       setSaved(r.ok ? { at: r.at } : { err: r.code });
     }, 800);
     return () => clearTimeout(h);
-  }, [subject, preheader, blocks, audience, ws, id]);
+  }, [subject, preheader, purpose, blocks, audience, ws, id]);
   useEffect(() => {
     const on = (e: BeforeUnloadEvent) => { if (dirty.current) e.preventDefault(); };
     window.addEventListener("beforeunload", on);
@@ -69,18 +70,19 @@ export default function Composer(p: Props) {
   }, [view]);
 
   const flush = useCallback(async () => {
-    const r = await saveDraftAction(ws, id, { subject, preheader, blocks, audience });
+    const r = await saveDraftAction(ws, id, { subject, preheader, purpose, blocks, audience });
     dirty.current = false;
     setSaved(r.ok ? { at: r.at } : { err: r.code });
     return r.ok;
-  }, [ws, id, subject, preheader, blocks, audience]);
+  }, [ws, id, subject, preheader, purpose, blocks, audience]);
 
   // 오른쪽 미리보기: 받는 사람이 보는 메일. {이름} 은 예시 이름으로 채운다
   const clean = useMemo(() => cleanBlocks(blocks), [blocks]);
   const html = useMemo(() => renderMail({
-    subject, preheader, blocks: clean, name: T.sampleName, nameFallback: T.nameFallback, sender, brandName: sender.from_name || p.brandName,
+    subject: withPurpose(subject, purpose), preheader, blocks: clean, name: T.sampleName, nameFallback: T.nameFallback, sender, brandName: sender.from_name || p.brandName,
     unsubUrl: "#", replyNote: T.replyNote, unsubLabel: T.unsubLabel, sentByLabel: p.hideBrand ? null : T.sentBy,
-  }).html, [subject, preheader, clean, sender, p.brandName, p.hideBrand, T]);
+    ad: purpose === "ad" ? { prefix: T.adPrefix, consent: T.adConsent, pre: T.adPre, tail: T.adTail } : undefined,
+  }).html, [subject, preheader, purpose, clean, sender, p.brandName, p.hideBrand, T]);
   const lint = useMemo(() => mailChecks(html, clean, subject), [html, clean, subject]);
 
   const upload = useCallback(async (file: File) => {
@@ -123,12 +125,25 @@ export default function Composer(p: Props) {
         <span className="sd-muted" role="status" style={{ marginLeft: "auto" }}>{savedText}</span>
         <button type="button" className="sd-btn outline xs" aria-expanded={dlg === "tpl"} onClick={() => setDlg("tpl")}>{T.tplSave}</button>
         <button type="button" className="sd-btn outline xs" onClick={testSend}>{T.test}</button>
-        {p.canDeliver && <button type="button" className="sd-btn xs" onClick={async () => { if (await flush()) setDlg("send"); }}>{T.send}</button>}
+        {p.canDeliver && <button type="button" className="sd-btn xs" disabled={!purpose} title={purpose ? undefined : T["kind.sendLocked"]} onClick={async () => { if (await flush()) setDlg("send"); }}>{T.send}</button>}
       </header>
       <div className="sd-compose">
         <section className="sd-edit" aria-label={T.editLabel}>
           <Link href={`/${ws}`} className="sd-back"><LkIcon name="left" />{T.back}</Link>
-          <input className="sd-tline" value={subject} maxLength={200} aria-label={T.subject} placeholder={T.subjectHint} onChange={(e) => setSubject(e.target.value)} />
+          <div className="sd-fld"><span className="lb">{T["kind.label"]}{!purpose && <> <span className="sd-need">{T["kind.need"]}</span></>}</span>
+            <div className="sd-kind" role="radiogroup" aria-label={T["kind.label"]}>
+              {(["general", "ad"] as const).map((k) => {
+                const lock = k === "ad" && p.adLocked;
+                return <label key={k} className={`sd-ko${purpose === k ? " on" : ""}${lock ? " off" : ""}`} title={lock ? T["kind.adLocked"] : undefined}>
+                  <input type="radio" name="kind" checked={purpose === k} disabled={lock} onChange={() => setPurpose(k)} />
+                  <span><b>{T[`kind.${k}`]}</b><span>{lock ? T["kind.adLocked"] : T[`kind.${k}D`]}</span></span></label>;
+              })}
+            </div>
+            {!purpose && <div className="sd-banner info" role="status"><div><b>{T["kind.banner"]}</b>{T["kind.bannerD"]}</div></div>}
+          </div>
+          <div className="sd-subj">{purpose === "ad" && <span className="sd-adtag" title={T["kind.tagNote"]}>(광고)</span>}
+            <input className="sd-tline" value={subject} maxLength={200} aria-label={T.subject} placeholder={T.subjectHint} onChange={(e) => setSubject(purpose === "ad" ? stripAd(e.target.value) : e.target.value)} /></div>
+          {purpose === "ad" && <small className="sd-hint">{T["kind.tagNote"]}</small>}
           <div className="sd-meta2">
             <span>{T.preheader}</span><input className="sd-input sm" value={preheader} maxLength={200} aria-label={T.preheader} placeholder={T.preheaderHint} onChange={(e) => setPreheader(e.target.value)} />
             <span>{T.from}</span>
@@ -144,7 +159,7 @@ export default function Composer(p: Props) {
             </span></div>
           <div className="sd-inbox" aria-label={T.inboxLabel}>
             <div className="r1"><b>{sender.from_name || p.brandName}</b><span>{new Date().toLocaleTimeString(p.locale === "ko" ? "ko-KR" : "en-US", { hour: "numeric", minute: "2-digit" })}</span></div>
-            <div className="r2">{subject || T.noSubject}</div><div className="r3">{preheader}</div>
+            <div className="r2">{withPurpose(subject, purpose) || T.noSubject}</div><div className="r3">{preheader}</div>
           </div>
           {view !== "html" ? (
             <div ref={wrap} className="sd-mwrap" style={{ height: Math.ceil(PREVIEW_H * scale) }}>

@@ -2,10 +2,10 @@ import "server-only";
 import { db, must, rpc } from "./db";
 import { randomId, createLink } from "./link-data";
 import { sendBaseUrl, shortUrl } from "./base-url";
-import { servicesOn } from "./services-on";
+import { featureAvailable, servicesOn } from "./services-on";
 import { hideBrandOf } from "./brand";
 import { t, type Locale } from "./i18n";
-import { cleanBlocks, fillVarsText, linkUrls, preflight, renderMail, type Block, type Sender, type SendCheck } from "./send-blocks";
+import { cleanBlocks, fillVarsText, linkUrls, preflight, renderMail, withPurpose, type Block, type Sender, type SendCheck } from "./send-blocks";
 import { cleanCond, cleanIds, finalIds, systemCtx, type AudCond } from "./send-audience";
 import { cleanSendSettings } from "./app-settings";
 import type { ConsoleCtx } from "./console-auth";
@@ -19,11 +19,11 @@ export type SendActor = { type: "operator"; id: string } | { type: "token"; id: 
 export type Audience = { mode?: "contacts" | "file" | "manual"; cond?: AudCond; out?: string[]; add?: string[]; tag_ids?: string[]; has_email?: boolean; emails?: { email: string; name?: string }[] };
 export type SendRow = {
   id: string; workspace_id: string; kind: "mail"; status: "draft" | "scheduled" | "sending" | "sent" | "canceled";
-  subject: string; preheader: string; blocks: Block[]; audience: Audience; links: Record<string, { hash: string; link_id: string }>;
+  subject: string; preheader: string; purpose: "general" | "ad" | null; blocks: Block[]; audience: Audience; links: Record<string, { hash: string; link_id: string }>;
   scheduled_at: string | null; started_at: string | null; sent_at: string | null; recipient_count: number; excluded: { off?: number; bounced?: number };
   test_sent_at: string | null; created_by: string | null; created_at: string; updated_at: string;
 };
-const COLS = "id,workspace_id,kind,status,subject,preheader,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at";
+const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at";
 
 export class SendError extends Error {
   constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required" | "system_locked" | "invalid", public checks: SendCheck[] = []) { super(`send_${code}`); }
@@ -134,10 +134,11 @@ export function cleanAudience(a: unknown): Audience {
   }
   return out;
 }
-export async function updateSend(wsId: string, id: string, patch: { subject?: string; preheader?: string; blocks?: unknown; audience?: unknown }): Promise<SendRow> {
+export async function updateSend(wsId: string, id: string, patch: { subject?: string; preheader?: string; purpose?: string | null; blocks?: unknown; audience?: unknown }): Promise<SendRow> {
   const p: Record<string, unknown> = {};
   if (patch.subject !== undefined) p.subject = clip(patch.subject, 200);
   if (patch.preheader !== undefined) p.preheader = clip(patch.preheader, 200);
+  if (patch.purpose !== undefined) p.purpose = patch.purpose === "general" || patch.purpose === "ad" ? patch.purpose : "";
   if (patch.blocks !== undefined) p.blocks = cleanBlocks(patch.blocks);
   if (patch.audience !== undefined) p.audience = cleanAudience(patch.audience);
   const r = await db().rpc("cmd_send_update", { p_ws: wsId, p_id: id, p_patch: p });
@@ -239,14 +240,15 @@ export async function listTags(wsId: string): Promise<TagOpt[]> {
 
 // ---- 메일 만들기 ----
 const nameFallback = (L: Locale) => t(L, "send.mail.nameFallback");
-function renderFor(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "blocks">, who: { name: string | null; unsubUrl: string }, linkMap: Record<string, string> | undefined, L: Locale) {
+function renderFor(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "blocks"> & { purpose?: SendRow["purpose"] }, who: { name: string | null; unsubUrl: string }, linkMap: Record<string, string> | undefined, L: Locale) {
   return renderMail({
-    subject: s.subject, preheader: s.preheader, blocks: s.blocks, name: who.name, nameFallback: nameFallback(L),
+    subject: withPurpose(s.subject, s.purpose), preheader: s.preheader, blocks: s.blocks, name: who.name, nameFallback: nameFallback(L),
     sender: ws.sender, brandName: ws.sender.from_name || ws.name, unsubUrl: who.unsubUrl, linkMap,
     replyNote: ws.sender.unsub_text || t(L, "send.mail.replyNote"), unsubLabel: t(L, "send.mail.unsub"), sentByLabel: ws.hide_brand ? null : t(L, "send.mail.sentBy"),
+    ad: s.purpose === "ad" ? { prefix: t(L, "send.mail.adPrefix"), consent: t(L, "send.mail.adConsent"), pre: t(L, "send.mail.adPre"), tail: t(L, "send.mail.adTail") } : undefined,
   });
 }
-export function previewMail(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "blocks" | "links">, name: string | null, L: Locale) {
+export function previewMail(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "blocks" | "links"> & { purpose?: SendRow["purpose"] }, name: string | null, L: Locale) {
   const map = Object.fromEntries(Object.entries(s.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
   return renderFor(ws, s, { name, unsubUrl: `${sendBaseUrl()}/u/preview` }, map, L);
 }
@@ -320,13 +322,17 @@ export async function sendTest(wsId: string, id: string, to: string[], L: Locale
   const list = [...new Set(to.map((x) => x.trim().toLowerCase()).filter((x) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(x)))].slice(0, 5);
   for (const addr of list) {
     const { html, text } = previewMail(ws, s, t(L, "send.mail.testName"), L);
-    await deliver({ to: addr, from: fromHeader(ws, true), subject: `${t(L, "send.mail.testPrefix")} ${s.subject || t(L, "send.common.noSubject")}`, html, text, replyTo: replyTo(ws, null), unsubUrl: `${sendBaseUrl()}/u/preview`, tenant: ws.ses_tenant_name });
+    await deliver({ to: addr, from: fromHeader(ws, true), subject: `${t(L, "send.mail.testPrefix")} ${withPurpose(s.subject, s.purpose) || t(L, "send.common.noSubject")}`, html, text, replyTo: replyTo(ws, null), unsubUrl: `${sendBaseUrl()}/u/preview`, tenant: ws.ses_tenant_name });
   }
   if (list.length) await rpc("cmd_send_test_sent", { p_ws: wsId, p_id: id });
   return list.length;
 }
 
 // ---- 보내기 확정 ----
+export async function adAvailable(wsId: string): Promise<boolean> {
+  const w = must(await db().from("workspaces").select("settings").eq("id", wsId).single()) as { settings: Record<string, unknown> | null };
+  return featureAvailable("send.ad", servicesOn(w.settings));
+}
 export function checksOf(s: Pick<SendRow, "subject" | "blocks">, ws: SendWs): SendCheck[] {
   return preflight(s.subject, s.blocks, ws.sender);
 }
@@ -344,6 +350,9 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   if (!ws.send_enabled) throw new SendError("disabled");
   if (!ws.send_domain) throw new SendError("domain_required");
   const miss = checksOf(s, ws);
+  // 일반과 광고 중 하나를 꼭 골라야 한다(기본값 없음). 광고는 약관과 동의가 켜져 있어야 한다(send.ad)
+  if (!s.purpose) miss.unshift("purpose");
+  if (s.purpose === "ad" && !(await adAvailable(wsId))) miss.unshift("purpose");
   if (miss.length) throw new SendError("check", miss);
   if (at && at.getTime() < Date.now() - 60_000) throw new SendError("past");
   const r = await resolveAudience(wsId, s.audience, ctx);
@@ -413,7 +422,7 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
       try {
         const unsubUrl = `${sendBaseUrl()}/u/${r.id}`;
         const { html, text } = renderFor(ws, sr, { name: c?.name ?? r.name, unsubUrl }, map, L);
-        const out = await deliver({ to: r.email, from: fromHeader(ws), subject: fillSubject(sr.subject, c?.name ?? r.name, L), html, text, replyTo: replyTo(ws, r.id), unsubUrl, tenant: ws.ses_tenant_name });
+        const out = await deliver({ to: r.email, from: fromHeader(ws), subject: fillSubject(withPurpose(sr.subject, sr.purpose), c?.name ?? r.name, L), html, text, replyTo: replyTo(ws, r.id), unsubUrl, tenant: ws.ses_tenant_name });
         await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "sent", p_provider: out.id, p_error: null });
       } catch (e) {
         await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "failed", p_provider: null, p_error: (e as Error).message });

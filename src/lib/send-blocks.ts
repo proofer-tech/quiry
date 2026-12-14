@@ -128,7 +128,13 @@ export type RenderInput = {
   unsubUrl: string; replyNote: string; unsubLabel: string; sentByLabel: string | null; // sentByLabel 이 null 이면 quiry 표시를 뺀다(Partner)
   linkMap?: Record<string, string>; // 본문 주소 -> quiry 링크 주소
   accent?: string; // 본문 링크 색. 없으면 서비스 색
+  ad?: { prefix: string; consent: string; pre: string; tail: string }; // 광고 메일 하단 문구(D19). 있으면 광고 하단으로 바꾼다
 };
+
+// 광고 메일은 제목 앞에 (광고)가 늘 붙는다. 이미 적혀 있으면 한 번만 남긴다.
+export const AD_TAG = "(광고)";
+export const stripAd = (s: string) => s.replace(/^\s*\(광고\)\s*/, "");
+export const withPurpose = (subject: string, purpose: string | null | undefined) => (purpose === "ad" ? `${AD_TAG} ${stripAd(subject)}` : subject);
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif";
 const INK = "#1F2330", SUB = "#6B7080", PAGE = "#F4F4F6";
@@ -180,10 +186,12 @@ export function renderMail(r: RenderInput): { html: string; text: string } {
     }
   }
   const info = [r.sender.company, r.sender.address, r.sender.contact].filter((x) => x && x.trim()).join(" · ");
-  const foot = `${info ? `${esc(info)}<br>` : ""}${esc(r.replyNote)} <a href="${esc(r.unsubUrl)}" style="color:${SUB};text-decoration:underline;">${esc(r.unsubLabel)}</a>${r.sentByLabel ? `<br>${esc(r.sentByLabel)}` : ""}`;
+  const foot = r.ad
+    ? `${esc(r.ad.prefix)} ${esc(info)}<br>${esc(r.ad.consent)}<br>${esc(r.ad.pre)} <a href="${esc(r.unsubUrl)}" style="color:${SUB};text-decoration:underline;">${esc(r.unsubLabel)}</a>${esc(r.ad.tail)}${r.sentByLabel ? `<br>${esc(r.sentByLabel)}` : ""}`
+    : `${info ? `${esc(info)}<br>` : ""}${esc(r.replyNote)} <a href="${esc(r.unsubUrl)}" style="color:${SUB};text-decoration:underline;">${esc(r.unsubLabel)}</a>${r.sentByLabel ? `<br>${esc(r.sentByLabel)}` : ""}`;
   const pre = esc(f(r.preheader));
   const html = `<!DOCTYPE html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<meta name="x-apple-disable-message-reformatting">\n<meta name="color-scheme" content="light">\n<title>${esc(f(r.subject))}</title>\n</head>\n<body style="margin:0;padding:0;background:${PAGE};">\n<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${pre}&#8199;&#847;&#8199;&#847;</div>\n<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PAGE}"><tr><td align="center" style="padding:24px 12px;">\n<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:10px;">\n<tr><td style="padding:28px 32px 12px;font-family:${FONT};font-size:14px;font-weight:bold;color:${INK};">${esc(r.brandName)}</td></tr>\n${rows}<tr><td style="padding:20px 32px 28px;border-top:1px solid #EEEFF3;font-family:${FONT};font-size:12px;line-height:1.6;color:${SUB};">${foot}</td></tr>\n</table>\n</td></tr></table>\n</body>\n</html>`;
-  const plain = [...text, info, r.replyNote, `${r.unsubLabel}: ${r.unsubUrl}`].filter(Boolean).join("\n\n");
+  const plain = [...text, ...(r.ad ? [`${r.ad.prefix} ${info}`, r.ad.consent, `${r.ad.pre} ${r.unsubLabel}${r.ad.tail}`] : [info, r.replyNote]), `${r.unsubLabel}: ${r.unsubUrl}`].filter(Boolean).join("\n\n");
   return { html, text: plain };
 }
 
@@ -205,7 +213,7 @@ export function mailChecks(html: string, blocks: Block[], subject: string): Mail
 }
 
 // 빈 제목, 빈 본문, 이미지 대체 텍스트 누락, 버튼 링크 오류, 보내는 사람 정보 누락 같은 보내기 전 확인. 코드만 돌려주고 문구는 화면이 붙인다
-export type SendCheck = "subject" | "body" | "sender" | "alt" | "button" | "image";
+export type SendCheck = "purpose" | "subject" | "body" | "sender" | "alt" | "button" | "image";
 export function preflight(subject: string, blocks: Block[], sender: Sender): SendCheck[] {
   const miss: SendCheck[] = [];
   if (!subject.trim()) miss.push("subject");

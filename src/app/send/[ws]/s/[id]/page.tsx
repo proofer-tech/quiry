@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { listTemplates } from "@/lib/send-templates";
-import { servicesOn } from "@/lib/services-on";
+import { featureAvailable, servicesOn } from "@/lib/services-on";
 import { cleanAudience, getSend, loadSendWs, reportOf } from "@/lib/send-data";
 import { sendBaseUrl } from "@/lib/base-url";
 import LkIcon from "@/app/link/LkIcon";
@@ -46,7 +46,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     if (!ctx.can("send.write")) redirect(`/${slug}`);
     const opened = tpl ? (await listTemplates(ctx.workspace.id, "mail")).find((x) => x.id === tpl && !x.system) : undefined;
     return (
-      <Composer ws={slug} id={s.id} subject={s.subject} preheader={s.preheader} blocks={s.blocks} audience={s.audience.mode ? cleanAudience(s.audience) : s.audience} testSentAt={s.test_sent_at}
+      <Composer ws={slug} id={s.id} subject={s.subject} preheader={s.preheader} purpose={s.purpose} adLocked={!featureAvailable("send.ad", servicesOn(ctx.workspace.settings))} blocks={s.blocks} audience={s.audience.mode ? cleanAudience(s.audience) : s.audience} testSentAt={s.test_sent_at}
         sender={sw.sender} brandName={ctx.workspace.name} hideBrand={sw.hide_brand} linkOn={sw.link_enabled} canDeliver={ctx.can("send.deliver")} accountEmail={ctx.account.email}
         T={labels(L, "send.compose", COMPOSE_LABELS)} locale={L} tpl={opened ? { id: opened.id, name: opened.name } : null} />
     );

@@ -11,7 +11,7 @@ import {
 import type { Sender } from "@/lib/send-blocks";
 import { cleanCond, cleanIds, condOptions, pickPage, type CondOptions, type PickPage } from "@/lib/send-audience";
 import { createTemplate, deleteTemplate, listTemplates, updateTemplate } from "@/lib/send-templates";
-import { servicesOn } from "@/lib/services-on";
+import { featureAvailable, servicesOn } from "@/lib/services-on";
 import { fieldValuesOf, listFieldDefs } from "@/lib/lead";
 
 // 센드 쓰기. 로그인, 워크스페이스 멤버, 권한(send.write 작성, send.deliver 보내기와 예약)은 서버가 다시 확인한다.
@@ -46,9 +46,11 @@ export async function deleteSendAction(ws: string, id: string): Promise<void> {
 }
 
 export type SaveResult = { ok: true; at: string } | { ok: false; code: string };
-export async function saveDraftAction(ws: string, id: string, patch: { subject?: string; preheader?: string; blocks?: unknown; audience?: unknown }): Promise<SaveResult> {
+export async function saveDraftAction(ws: string, id: string, patch: { subject?: string; preheader?: string; purpose?: string | null; blocks?: unknown; audience?: unknown }): Promise<SaveResult> {
   const ctx = await guard(ws, "send.write");
   if (!ctx) return { ok: false, code: "auth" };
+  // 약관과 동의가 꺼져 있으면 광고는 고를 수 없다(서버에서도 거절)
+  if (patch.purpose === "ad" && !featureAvailable("send.ad", servicesOn(ctx.workspace.settings))) return { ok: false, code: "ad_locked" };
   try { const s = await updateSend(ctx.workspace.id, id, patch); return { ok: true, at: s.updated_at }; } catch (e) { return { ok: false, code: codeOf(e) }; }
 }
 
