@@ -1,4 +1,4 @@
-import { chatBaseUrl, formBaseUrl, leadBaseUrl, linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
+import { chatBaseUrl, formBaseUrl, leadBaseUrl, linkBaseUrl, sendBaseUrl, termBaseUrl } from "@/lib/base-url";
 
 // quiry 앱 목록의 단일 출처. 레일 즐겨찾기 버튼, 앱 바꾸기 팝오버, /api/account/intros 허용 kind 가 모두 여기서 나온다.
 // 순서는 고객, 문의, 폼, 링크, 센드(src/lib/app-favorites.ts 의 APP_ORDER 와 같다).
@@ -36,7 +36,7 @@ export const SERVICES = [
     can: (can) => can("send.read"),
     cls: "q-rail-item q-rail-doc q-rail-send", name: "app.name.send", tip: "send.rail.tip",
     requires: [{ service: "term", feature: "send.ad" }] },
-  { id: "term", intro: "term_shortcut", icon: "file-check", fg: "#4D7C0F", bg: "#F1F7E6", href: (s) => `${chatBaseUrl()}/console/${s}/settings/app/term`,
+  { id: "term", intro: "term_shortcut", icon: "file-check", fg: "#4D7C0F", bg: "#F1F7E6", href: (s) => `${termBaseUrl()}/${s}`,
     cls: "q-rail-item q-rail-doc q-rail-term", name: "app.name.term", tip: "term.rail.tip",
     requires: [{ service: "send", feature: "term.auto_notice" }] },
 ] as const satisfies readonly Service[];

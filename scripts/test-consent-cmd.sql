@@ -15,6 +15,7 @@ end $$;
 insert into workspaces default values;
 \i supabase/migrations/20261214050000_consent_tables.sql
 \i supabase/migrations/20261214060000_consent_cmd.sql
+\i supabase/migrations/20261214070000_consent_item_seed.sql
 
 do $$
 declare w uuid; a uuid := gen_random_uuid(); c uuid := gen_random_uuid(); i uuid; t uuid; r jsonb; n int; denied boolean;
@@ -24,6 +25,9 @@ begin
   -- 서비스 키로 워크스페이스를 만들면 시드가 돈다(시드는 소유자 권한)
   insert into workspaces default values;
   assert (select count(*) from consent_items) >= 8, '시드가 service_role 에서도 돌아야 한다';
+  -- item_seed: 기본 템플릿 4개를 없는 것만 만든다(이미 있으면 두 번 불러도 4개)
+  r := cmd_consent(w, a, 'item_seed', '{}'); r := cmd_consent(w, a, 'item_seed', '{}');
+  assert (r->>'count')::int = 4 and (select count(*) from consent_items where workspace_id = w and template_key is not null) = 4, 'item_seed 는 중복을 만들지 않는다';
   r := cmd_consent(w, a, 'item_create', '{"name":"행사 안내"}'); i := (r->>'id')::uuid;
   r := cmd_consent(w, a, 'text_create', jsonb_build_object('item_id', i, 'effective_on', '2026-12-20', 'body', '안내 수신에 동의합니다'));
   t := (r->>'id')::uuid;
@@ -74,4 +78,5 @@ end $$;
 -- 왕복: 되돌리고 다시 적용한다
 drop function cmd_consent(uuid, uuid, text, jsonb), consent_write_guard() cascade;
 \i supabase/migrations/20261214060000_consent_cmd.sql
+\i supabase/migrations/20261214070000_consent_item_seed.sql
 select 'consent cmd ok: ' || count(*) from consent_items;

@@ -8,6 +8,8 @@ export const linkBaseUrl = () => process.env.LINK_BASE_URL ?? baseUrl().replace(
 export const shortUrl = (hash: string) => `${linkBaseUrl()}/${hash}`;
 // quiry 센드 주소(send.quiry.me): SEND_BASE_URL 이 있으면 그것, 없으면 서비스 주소 앞에 send. 를 붙인다.
 export const sendBaseUrl = () => process.env.SEND_BASE_URL ?? baseUrl().replace("://", "://send.");
+// quiry 약관과 동의 주소(term.quiry.me): TERM_BASE_URL 이 있으면 그것, 없으면 서비스 주소 앞에 term. 을 붙인다.
+export const termBaseUrl = () => process.env.TERM_BASE_URL ?? baseUrl().replace("://", "://term.");
 // quiry 고객 주소(lead.quiry.me): LEAD_BASE_URL 이 있으면 그것, 없으면 서비스 주소 앞에 lead. 를 붙인다.
 export const leadBaseUrl = () => process.env.LEAD_BASE_URL ?? baseUrl().replace("://", "://lead.");
 // quiry 챗 주소(chat.quiry.me): CHAT_BASE_URL 이 있으면 그것, 없으면 서비스 주소 앞에 chat. 을 붙인다.
@@ -20,6 +22,8 @@ export const CHAT_HOST = /^chat\.(quiry\.me|localhost)(:\d+)?$/i;
 export const LEAD_HOST = /^lead\.(quiry\.me|localhost)(:\d+)?$/i;
 // 센드 호스트 판정(next.config 의 send 다시 쓰기와 같은 호스트)
 export const SEND_HOST = /^send\.(quiry\.me|localhost)(:\d+)?$/i;
+// 약관과 동의 호스트 판정(next.config 의 term 다시 쓰기와 같은 호스트)
+export const TERM_HOST = /^term\.(quiry\.me|localhost)(:\d+)?$/i;
 // link 호스트 판정(프록시와 robots/sitemap 이 같이 쓴다)
 export const LINK_HOST = /^link\.(quiry\.me|localhost)(:\d+)?$/i;
 // quiry 폼 호스트 판정(robots/sitemap 이 호스트별로 갈라 쓴다. next.config 의 form 다시 쓰기와 같은 호스트)
@@ -27,7 +31,7 @@ export const FORM_HOST = /^form\.(quiry\.me|localhost)(:\d+)?$/i;
 // link 호스트 요청의 출처 주소: 환경변수가 아니라 요청 호스트에서 만든다(운영 link.quiry.me 로 고정된다)
 export const linkOrigin = (host: string) => `${/^link\.localhost/i.test(host) ? "http" : "https"}://${host.toLowerCase()}`;
 // 로그인 콜백이 돌아갈 수 있는 호스트: quiry.me, form., link., 로컬, 그리고 PUBLIC_BASE_URL 의 호스트
-const ALLOWED_HOST = /^(form\.|link\.|send\.|lead\.|chat\.)?(quiry\.me|localhost)(:\d+)?$/i;
+const ALLOWED_HOST = /^(form\.|link\.|send\.|term\.|lead\.|chat\.)?(quiry\.me|localhost)(:\d+)?$/i;
 // 로그인 뒤 돌아갈 출처: 요청 호스트(프록시 뒤면 x-forwarded-host)로 만들고, 허용 밖이면 서비스 주소로 대체한다
 export function callbackOrigin(host: string | null, forwarded?: string | null): string {
   const h = (forwarded?.split(",")[0] || host || "").trim().toLowerCase();
@@ -43,7 +47,7 @@ export function enterPath(host: string | null, slug: string, keep = false): stri
   const h = host ?? "";
   if (FORM_HOST.test(h)) return `/${slug}`;
   if (LINK_HOST.test(h)) return `/${slug}/links`;
-  if (SEND_HOST.test(h) || LEAD_HOST.test(h)) return `/${slug}`;
+  if (SEND_HOST.test(h) || TERM_HOST.test(h) || LEAD_HOST.test(h)) return `/${slug}`;
   return keep || CHAT_HOST.test(h) ? `/console/${slug}/inbox` : `/auth/enter?ws=${encodeURIComponent(slug)}`;
 }
 
@@ -75,8 +79,8 @@ export function docsRedirect(host: string, path: string, search: string): string
 // 계정 메일(로그인 링크, 이메일 변경 확인)이 돌아올 출처: chat 에서 눌러도 quiry.me 로 돌아온다. 그 밖의 호스트는 그대로
 export const accountOrigin = (origin: string) => (CHAT_HOST.test(new URL(origin).host) ? baseUrl() : origin);
 
-/** 호스트가 chat, form, link, send, lead 면 quiry.me 쪽 출처와 chat 여부를, 아니면 null(상대 주소 그대로) */
+/** 호스트가 chat, form, link, send, term, lead 면 quiry.me 쪽 출처와 chat 여부를, 아니면 null(상대 주소 그대로) */
 export function errorHome(protocol: string, host: string) {
-  const m = /^(chat|form|link|send|lead)\.(.+)$/i.exec(host);
+  const m = /^(chat|form|link|send|term|lead)\.(.+)$/i.exec(host);
   return m ? { origin: `${protocol}//${m[2]}`, chat: m[1].toLowerCase() === "chat" } : null;
 }

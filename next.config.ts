@@ -56,6 +56,13 @@ const config: NextConfig = {
       { source: `/:ws(${sskip})/s/:id`, destination: "/send/:ws/s/:id" },
       { source: `/:ws(${sskip})/s/:id/archive`, destination: "/send/:ws/s/:id/archive" },
     ].map((r) => ({ ...r, has: sendHas }));
+    // term.quiry.me(로컬은 term.localhost): 약관과 동의 콘솔은 /term 아래로 다시 쓴다.
+    const termHas = [{ type: "host" as const, value: "term\\.(quiry\\.me|localhost)" }];
+    const tskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|term)(?:/|$))[^/.]+";
+    const term = [
+      { source: "/", destination: "/term" },
+      { source: `/:ws(${tskip})`, destination: "/term/:ws" },
+    ].map((r) => ({ ...r, has: termHas }));
     // lead.quiry.me(로컬은 lead.localhost): 고객 목록, 상세, 필드와 태그, 가져오기와 내보내기는 /lead 아래로 다시 쓴다.
     const leadHas = [{ type: "host" as const, value: "lead\\.(quiry\\.me|localhost)" }];
     const kskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|lead)(?:/|$))[^/.]+";
@@ -72,7 +79,7 @@ const config: NextConfig = {
       { source: `/:ws(${lskip})/links/:id`, destination: "/link/:ws/links/:id" },
     ].map((r) => ({ ...r, has: linkHas }));
     return {
-      beforeFiles: [...form, ...link, ...send, ...lead],
+      beforeFiles: [...form, ...link, ...send, ...term, ...lead],
       afterFiles: [{ source: "/docs/:slug.md", destination: "/manual-md/ko/:slug" }, { source: "/en/docs/:slug.md", destination: "/manual-md/en/:slug" }],
       fallback: [],
     };
