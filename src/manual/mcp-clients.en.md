@@ -43,6 +43,8 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 
 A Send button block (`btn`) can take `color` (for example `#3A79E3`). Invalid values are dropped, and without it the default button color from Send settings is used. Read and change the default with `btn_color` in `get_send_settings` and `update_send_settings`. Button text turns white or black to match the button color.
 
+`list_send_domains` and `check_send_domain` return a `status` for each DNS record (`success`, `failed`, `pending`). A domain is verified once the three DKIM records pass. MAIL FROM is optional.
+
 In `get_conversation`, `conversation.notify_declined_at` is when the customer chose "Maybe later" on the notification contact card. Choosing it also adds one `conversation.notify_declined` entry to `list_events`.
 
 `search_contacts` leaves out draft customers by default, meaning customers with no name, email, phone, or member ID. They are not counted in `total` or `matched` either. Pass `include_drafts: true` to include them. Each customer then carries a `draft` value, and `get_contact` shows `draft: true` when you open a draft customer. `save_search` accepts the same `include_drafts` option.

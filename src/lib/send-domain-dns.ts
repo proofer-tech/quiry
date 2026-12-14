@@ -10,3 +10,10 @@ export const copyAll = (rs: Rec[]): string => rs.map((r) => [r.type, r.name, sho
 // 존 파일(BIND): 줄마다 `이름. IN TTL 종류 값`. CNAME 과 MX 의 대상은 끝 점을 붙여 절대 이름으로 쓴다.
 export const bindZone = (rs: Rec[], ttl = 3600): string =>
   rs.map((r) => `${r.name}. IN ${ttl} ${r.type} ${r.type === "CNAME" ? `${r.value}.` : r.type === "MX" ? `${r.priority ?? 10} ${r.value}.` : `"${r.value}"`}`).join("\n");
+// 레코드별 확인 상태: dkim 은 dkim_status, mail_from 과 spf 는 mail_from_status, dmarc 는 확인 대상이 아니라 null.
+export type RecState = "success" | "failed" | "pending";
+export const recStatus = (purpose: string, dkim: string | null, mailFrom: string | null): RecState | null => {
+  if (purpose === "dmarc") return null;
+  const s = purpose === "dkim" ? dkim : mailFrom;
+  return s === "success" ? "success" : s === "failed" ? "failed" : "pending";
+};

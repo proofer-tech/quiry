@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { visibleRecords, bindZone, copyAll, shownValue, type Rec } from "../src/lib/send-domain-dns";
+import { visibleRecords, bindZone, copyAll, shownValue, recStatus, type Rec } from "../src/lib/send-domain-dns";
 
 const d = "pofol.works";
 const rs: Rec[] = [
@@ -20,4 +20,10 @@ base.forEach((r, i) => assert.ok(lines[i].startsWith(`${r.name}. IN `) && lines[
 assert.ok(bindZone(rs).includes("mail.pofol.works. IN 3600 MX 10 feedback-smtp.ap-northeast-2.amazonses.com."));
 assert.equal(copyAll(base).split("\n").length, 4);
 assert.equal(shownValue(base[3]), '"v=DMARC1; p=none;"');
+assert.equal(recStatus("dkim", "success", "pending"), "success");
+assert.equal(recStatus("dkim", "pending", "success"), "pending");
+assert.equal(recStatus("dkim", null, null), "pending");
+assert.equal(recStatus("mail_from", "success", "failed"), "failed");
+assert.equal(recStatus("spf", "pending", "success"), "success");
+assert.equal(recStatus("dmarc", "success", "success"), null);
 console.log("send-domain-dns ok");
