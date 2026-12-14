@@ -16,6 +16,10 @@ export type Service = {
   can?: (can: (key: string) => boolean) => boolean; // 쓸 권한이 없으면 레일과 팝오버에서 숨긴다
   name: string; // 앱 이름 i18n 키
   tip: string; // 레일 툴팁 i18n 키
+  // 필요한 서비스. 서비스 id 는 꼭 필요(core 와 고객처럼 끌 수 없는 것), { service, feature } 는 feature 기능이 그 service 를 필요로 한다는 뜻이다.
+  // 기능에 필요한 서비스는 서비스 자체를 잠그지 않는다. 켜졌는지는 services-on.ts 의 featureAvailable 이 판정한다.
+  // 없으면 core 와 고객만 필요하다. 옛 형태(빈 값, 문자열 배열)도 그대로 읽힌다.
+  requires?: readonly (string | { service: string; feature: string })[];
 };
 
 export const SERVICES = [
@@ -30,7 +34,11 @@ export const SERVICES = [
     cls: "q-rail-item q-rail-doc q-rail-link", name: "app.name.link", tip: "link.rail.tip" },
   { id: "send", intro: "send_shortcut", icon: "send", fg: "#C2410C", bg: "#FFF1E8", href: (s) => `${sendBaseUrl()}/${s}`,
     can: (can) => can("send.read"),
-    cls: "q-rail-item q-rail-doc q-rail-send", name: "app.name.send", tip: "send.rail.tip" },
+    cls: "q-rail-item q-rail-doc q-rail-send", name: "app.name.send", tip: "send.rail.tip",
+    requires: [{ service: "term", feature: "send.ad" }] },
+  { id: "term", intro: "term_shortcut", icon: "file-check", fg: "#4D7C0F", bg: "#F1F7E6", href: (s) => `${chatBaseUrl()}/console/${s}/settings/app/term`,
+    cls: "q-rail-item q-rail-doc q-rail-term", name: "app.name.term", tip: "term.rail.tip",
+    requires: [{ service: "send", feature: "term.auto_notice" }] },
 ] as const satisfies readonly Service[];
 
 export type IntroKind = (typeof SERVICES)[number]["intro"];

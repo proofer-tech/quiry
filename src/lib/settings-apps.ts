@@ -1,8 +1,8 @@
 // 설정 화면의 앱별 메뉴(순수 함수). 시안 CmpSettingsSide, CmpSettingsSideApps.
 // 설정을 연 앱은 쿼리 ?app= 또는 /settings/app/<앱>/... 주소로 안다. 없으면 문의다.
 // family 는 앱이 아니라 패밀리 첫 화면에서 연 설정(앱 설정 묶음 없음). 고르는 입력은 쿼리 ?app=family 하나뿐이다(76256565 로 주소가 정해지면 여기에 연결)
-export type SettingsApp = "inquiry" | "lead" | "form" | "send" | "link" | "family";
-export const SETTINGS_APPS: readonly SettingsApp[] = ["inquiry", "lead", "form", "send", "link", "family"];
+export type SettingsApp = "inquiry" | "lead" | "form" | "send" | "link" | "term" | "family";
+export const SETTINGS_APPS: readonly SettingsApp[] = ["inquiry", "lead", "form", "send", "link", "term", "family"];
 export const isSettingsApp = (v: unknown): v is SettingsApp => typeof v === "string" && (SETTINGS_APPS as readonly string[]).includes(v);
 
 // 앱 설정 항목: href 는 /console/<ws>/settings 뒤에 붙는다. 본문은 앱마다 하위 티켓이 채운다(문의 4개만 지금 화면이 있다)
@@ -23,6 +23,7 @@ export const APP_ITEMS: Record<SettingsApp, { href: string; label: string; perm:
     { href: "/app/send/unsub", label: "settings.app.send.unsub", perm: null },
   ],
   link: [],
+  term: [],
   family: [],
 };
 

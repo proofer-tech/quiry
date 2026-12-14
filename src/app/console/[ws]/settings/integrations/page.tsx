@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const generateMetadata = consoleTitle("settings.nav.integrations", true);
 
-const COUNT: Record<ServiceId, { w: number; l: number; k: number }> = { form: { w: 4, l: 4, k: 3 }, link: { w: 3, l: 3, k: 2 }, send: { w: 4, l: 3, k: 2 } };
+const COUNT: Record<(typeof SERVICE_IDS)[number], { w: number; l: number; k: number }> = { form: { w: 4, l: 4, k: 3 }, link: { w: 3, l: 3, k: 2 }, send: { w: 4, l: 3, k: 2 } };
 
 // 워크스페이스 > 연동(시안 SettingsIntegrations, SettingsIntegrationsOff). 폼, 링크, 센드를 켜고 끈다. 값은 workspaces.settings.services 에 저장한다.
 // 끄면 입구(레일, 첫 안내, 권한 묶음, 웹훅 이벤트, 짧은 링크)만 숨기고 기록과 데이터는 그대로 둔다. 저장 권한은 workspace.settings.

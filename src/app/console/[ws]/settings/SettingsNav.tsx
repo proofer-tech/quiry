@@ -9,7 +9,7 @@ import { appFromUrl, siteScope, scopeHref, type SettingsApp } from "@/lib/settin
 // url: 다른 호스트로 가는 항목(내 정보는 언제나 quiry.me). 현재 항목 판정은 href 로 한다
 type Item = { href: string; label: string; icon?: ReactNode; url?: string };
 type Group = { label: string | null; items: Item[]; acct?: boolean };
-const COLOR: Record<SettingsApp, string> = { inquiry: "#344FE0", lead: "#6D28D9", form: "#0E7581", send: "#C2410C", link: "#0A7BC4", family: "#344FE0" };
+const COLOR: Record<SettingsApp, string> = { inquiry: "#344FE0", lead: "#6D28D9", form: "#0E7581", send: "#C2410C", link: "#0A7BC4", term: "#4D7C0F", family: "#344FE0" };
 
 // 위쪽은 설정을 연 앱(주소의 app 쿼리 또는 /settings/app/<앱>)의 설정, 아래쪽 전체 설정과 내 계정은 앱과 상관없이 같다
 export default function SettingsNav({ base, apps, sites, scopeLabel, allSitesLabel, groups, title, ariaLabel }: { base: string; apps: Record<SettingsApp, { title: string; items: Item[]; none: string }>; sites: { key: string; name: string }[]; scopeLabel: string; allSitesLabel: string; groups: Group[]; title: string; ariaLabel: string }) {
