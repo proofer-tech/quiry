@@ -85,6 +85,11 @@ export async function checkDomain(wsId: string, domain: string, actor: Actor = {
   const ses = api ?? (await defaultClient());
   const row = must(await db().from("send_mail_domains").select("*").eq("workspace_id", wsId).eq("domain", domain).maybeSingle()) as DomainRow | null;
   if (!row) throw new Error("domain_not_found");
+  // SES 에는 MAIL FROM 즉시 확인 API 가 없어 다시 저장해야 확인이 새로 시작된다. cron 은 10분마다 재시작하지 않는다.
+  // 실패해도 DKIM 기준 판정에는 영향이 없다.
+  if (row.mail_from_status !== "success" && actor.via !== "cron") {
+    try { await ses.send(new PutEmailIdentityMailFromAttributesCommand({ EmailIdentity: domain, MailFromDomain: `mail.${domain}`, BehaviorOnMxFailure: "USE_DEFAULT_VALUE" })); } catch (e) { console.error("[send-domains] mail_from restart", domain, (e as Error).message); }
+  }
   const id = (await ses.send(new GetEmailIdentityCommand({ EmailIdentity: domain }))) as Identity;
   // TEMPORARY_FAILURE 는 SES 쪽 일시 오류라 이전 값을 유지한다.
   const pick = (s: string | undefined, prev: string | null) => (!s || s === "TEMPORARY_FAILURE" ? prev : s.toLowerCase());

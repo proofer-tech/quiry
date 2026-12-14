@@ -69,6 +69,13 @@ const api = { send: async (c: any) => {
   ok(c.status === "verified", "DKIM 성공 + MAIL FROM 대기 -> verified");
   mf = "FAILED"; c = await S.checkDomain("w1", "shop.example.com", {}, api);
   ok(c.status === "verified" && c.mail_from_status === "failed" && !events.some((e) => e.p_type === "send.domain_failed"), "MAIL FROM 실패여도 DKIM 성공이면 verified, failed 이벤트 없음");
+  const puts = () => calls.filter((x: string) => x.startsWith("PutEmailIdentityMailFromAttributes")).length;
+  dkim = "SUCCESS"; mf = "PENDING"; calls.length = 0;
+  await S.checkDomain("w1", "shop.example.com", { type: "system", via: "cron" }, api); ok(puts() === 0, "cron 확인은 MAIL FROM 을 재시작하지 않는다");
+  calls.length = 0; await S.checkDomain("w1", "shop.example.com", { type: "operator" }, api); ok(puts() === 1 && calls.indexOf("PutEmailIdentityMailFromAttributes:shop.example.com") < calls.indexOf("GetEmailIdentity:shop.example.com"), "사람 확인 + MAIL FROM 대기면 읽기 전에 재시작");
+  mf = "SUCCESS"; await S.checkDomain("w1", "shop.example.com", {}, api); calls.length = 0; await S.checkDomain("w1", "shop.example.com", {}, api); ok(puts() === 0, "MAIL FROM success 면 재시작하지 않는다");
+  mf = "PENDING"; await S.checkDomain("w1", "shop.example.com", {}, api); const ap = api.send; api.send = async (c: any) => { if (c.constructor.name.startsWith("PutEmailIdentityMailFrom")) throw new Error("boom"); return ap(c); };
+  dkim = "SUCCESS"; c = await S.checkDomain("w1", "shop.example.com", {}, api); api.send = ap; ok(c.status === "verified", "재시작 실패해도 상태 읽기와 판정은 계속");
   dkim = "FAILED"; mf = "SUCCESS"; c = await S.checkDomain("w1", "shop.example.com", {}, api);
   ok(c.status === "failed", "DKIM 실패 -> failed");
   dkim = "SUCCESS"; mf = "SUCCESS";

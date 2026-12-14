@@ -1213,7 +1213,7 @@ export const sendEn: Record<string, string> = {
   "mcp.add_send_domain.title": "Add a sender domain",
   "mcp.add_send_domain.description": "Register a domain for sending and return the DNS records (DKIM CNAME, MAIL FROM MX, SPF TXT, optional DMARC TXT) to add at the DNS host. Safe to call again. Key: send.write",
   "mcp.check_send_domain.title": "Check a sender domain",
-  "mcp.check_send_domain.description": "Re-check DNS verification of a domain now. A verified domain that stops verifying pauses sending until it passes again. Key: send.write",
+  "mcp.check_send_domain.description": "Re-check DNS verification of a domain now. Also restarts the MAIL FROM check. A verified domain that stops verifying pauses sending until it passes again. Key: send.write",
   "mcp.remove_send_domain.title": "Remove a sender domain",
   "mcp.remove_send_domain.description": "Remove a domain and clear it from the workspace sender setting. Key: send.write",
   "mcp.send_test.title": "Send a test email",
