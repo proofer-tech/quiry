@@ -7,7 +7,7 @@ await mkdir(new URL("../public/m/", import.meta.url), { recursive: true });
 await writeFile(new URL("../public/w.css", import.meta.url), (await readFile(new URL("../loader/w.css", import.meta.url), "utf8")).trim()); // 패널 스타일(w.js 가 처음 연결할 때 받는다)
 await writeFile(new URL("../public/m/form.css", import.meta.url), (await readFile(new URL("../loader/form.css", import.meta.url), "utf8")).trim()); // 설문 불러오는 무대 스타일(form.js 가 열 때 링크한다)
 let over = false;
-for (const name of ["core", "m/chat", "m/form", "m"]) {
+for (const name of ["core", "m/chat", "m/form", "m/term", "m"]) {
   const src = await readFile(new URL(`../loader/${name.replace("m/", "")}.js`, import.meta.url), "utf8");
   const out = await minify(src, { ecma: 2020, compress: { passes: 4, unsafe: true, unsafe_arrows: true, unsafe_methods: true, pure_getters: true, keep_fargs: false, hoist_props: true }, mangle: true, format: { comments: false, ascii_only: true } });
   await writeFile(new URL(`../public/${name}.js`, import.meta.url), out.code);
