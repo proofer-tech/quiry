@@ -10,6 +10,10 @@ import { deleteTemplateAction, useTemplateAction } from "../../actions";
 import { sendCtx } from "../../title";
 import { SendOff } from "../../SendOff";
 import { monthDay } from "../../fmt";
+import { db, must } from "@/lib/db";
+import { visibleSites } from "@/lib/settings/sites";
+import SitePick from "@/components/console/SitePick";
+import { createSendAction } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +35,7 @@ const Vars = ({ tp, L }: { tp: TemplateRow; L: "ko" | "en" }) => {
 const plain = (tp: TemplateRow) => tp.blocks.flatMap((b) => ("runs" in b ? [b.runs.map((r) => r.text).join("")] : "items" in b ? b.items.map((it) => it.map((r) => r.text).join("")) : [])).filter(Boolean).join("\n");
 
 // 템플릿 목록(시안 SendTemplates): 메일과 문자 탭, 내 템플릿, quiry 시스템 템플릿(잠김)
-export default async function Page({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ tab?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ tab?: string; site?: string }> }) {
   const { ws } = await params;
   const sp = await searchParams;
   if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/templates`)}`);
@@ -41,7 +45,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!servicesOn(ctx.workspace.settings).send) return <SendOff L={L} slug={slug} />;
   const tab = sp.tab === "sms" ? "sms" : "mail";
   const all = await listTemplates(ctx.workspace.id);
-  const mine = all.filter((x) => !x.system && x.channel === tab);
+  const sites = await visibleSites(ctx);
+  const cur = sites.find((x) => x.key === sp.site);
+  // 사이트를 고르면 그 사이트용과 모든 사이트용 템플릿이 보인다
+  const mine = all.filter((x) => !x.system && x.channel === tab && (!cur || !x.site_key || x.site_key === cur.key));
+  const ids = [...new Set(mine.map((x) => x.updated_by ?? x.created_by).filter((x): x is string => !!x))];
+  const who = new Map((ids.length ? must(await db().from("accounts").select("id,name,email").in("id", ids)) as { id: string; name: string | null; email: string }[] : []).map((a) => [a.id, a.name || a.email.split("@")[0]]));
+  const q = (extra: string) => { const p = [tab === "sms" ? "tab=sms" : "", extra].filter(Boolean).join("&"); return `/${slug}/templates${p ? `?${p}` : ""}`; };
+  const siteName = (k: string | null) => (k ? sites.find((x) => x.key === k)?.name ?? k : t(L, "send.tpl.allSites"));
   const sys = all.filter((x) => x.system && x.channel === tab);
   const count = (c: "mail" | "sms") => all.filter((x) => !x.system && x.channel === c).length;
   const write = ctx.can("send.write") && !ctx.workspace.locked_at;
@@ -49,21 +60,28 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <div className="sd-shell">
       <header className="sd-top"><span className="sd-prod"><Icon name="send" /><span>{t(L, "send.console.product")}</span></span><span className="sd-vsep" /><span className="sd-muted">{ctx.workspace.name}</span>
         <nav className="sd-ttabs" aria-label={t(L, "send.tpl.nav")}><Link href={`/${slug}`}>{t(L, "send.tpl.navList")}</Link><Link href={`/${slug}/templates`} aria-current="page">{t(L, "send.tpl.navTpl")}</Link></nav>
+        <span style={{ flex: 1 }} />
+        {write && (tab === "sms" ? <Link href={`/${slug}/sms`} className="sd-btn xs">{t(L, "send.tpl.new")}</Link>
+          : <form action={createSendAction.bind(null, slug)}><button type="submit" className="sd-btn xs">{t(L, "send.tpl.new")}</button></form>)}
       </header>
       <main className="sd-content"><div className="sd-wrap">
         <header className="sd-head"><div><h1>{t(L, "send.tpl.title")}</h1><p className="sd-sub">{t(L, "send.tpl.sub")}</p></div>
-          {write && tab === "sms" && <Link href={`/${slug}/sms`} className="sd-btn">{t(L, "send.tpl.newSms")}</Link>}</header>
+          <SitePick locale={L} current={cur ? { key: cur.key, name: cur.name, sub: cur.domain, icon: cur.icon, href: q(`site=${encodeURIComponent(cur.key)}`) } : "all"}
+            items={sites.map((x) => ({ key: x.key, name: x.name, sub: x.domain, icon: x.icon, href: q(`site=${encodeURIComponent(x.key)}`) }))} all={{ href: q("") }} footHref={`/console/${slug}/settings/sites/new`} /></header>
         <nav className="sd-tabs" aria-label={t(L, "send.tpl.title")}>
           <Link href={`/${slug}/templates`} aria-current={tab === "mail" ? "page" : undefined}>{t(L, "send.tpl.tabMail")} <small>{count("mail")}</small></Link>
           <Link href={`/${slug}/templates?tab=sms`} aria-current={tab === "sms" ? "page" : undefined}>{t(L, "send.tpl.tabSms")} <small>{count("sms")}</small></Link>
         </nav>
-        <div className="sd-list sd-tpl" role="table" aria-label={t(L, "send.tpl.title")}>
-          <div className="sd-row hd" role="row"><span role="columnheader">{t(L, "send.tpl.col.name")}</span><span role="columnheader">{t(L, "send.tpl.col.vars")}</span><span role="columnheader">{t(L, "send.tpl.col.updated")}</span><span role="columnheader"><span className="sd-sr">{t(L, "send.tpl.col.act")}</span></span></div>
+        <div className={`sd-list sd-tpl mine ${tab}`} role="table" aria-label={t(L, "send.tpl.title")}>
+          <div className="sd-row hd" role="row"><span role="columnheader">{t(L, "send.tpl.col.name")}</span>{tab === "mail" && <span role="columnheader">{t(L, "send.tpl.col.kind")}</span>}<span role="columnheader">{t(L, "send.tpl.col.vars")}</span><span role="columnheader">{t(L, "send.tpl.col.site")}</span><span role="columnheader">{t(L, "send.tpl.col.used")}</span><span role="columnheader">{t(L, "send.tpl.col.updated")}</span><span role="columnheader"><span className="sd-sr">{t(L, "send.tpl.col.act")}</span></span></div>
           {mine.map((tp) => (
             <div key={tp.id} className="sd-row" role="row">
               <span className="sd-name" role="cell">{tp.name}</span>
+              {tab === "mail" && <span role="cell"><span className={`sd-chip${tp.purpose === "ad" ? " brand" : ""}`}>{t(L, tp.purpose === "ad" ? "send.tpl.kindAd" : "send.tpl.kindGeneral")}</span></span>}
               <span role="cell"><Vars tp={tp} L={L} /></span>
-              <span className="sd-muted" role="cell">{monthDay(tp.updated_at, L)}</span>
+              <span role="cell">{siteName(tp.site_key)}</span>
+              <span role="cell">{t(L, "send.tpl.usedN", { n: tp.used_count })}</span>
+              <span className="sd-muted" role="cell">{[who.get(tp.updated_by ?? tp.created_by ?? ""), monthDay(tp.updated_at, L)].filter(Boolean).join(" · ")}</span>
               <span className="sd-acts" role="cell">
                 {write && tp.channel === "mail" && <>
                   <form action={useTemplateAction.bind(null, slug, tp.id, false)}><button type="submit" className="sd-btn outline xs">{t(L, "send.tpl.use")}</button></form>

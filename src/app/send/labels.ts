@@ -36,6 +36,6 @@ export const COMPOSE_LABELS = [
   "thTags", "to", "unsubLabel", "varLabel", "view.all", "view.in", "view.out", "viewLabel",
   "when",
   "sumTotal", "sumMarketing", "sumNight", "sumOff", "sumOffAll", "sumBounced", "sumConsent", "sumPeople", "sumNote", "nightTitle", "nightBody", "nightDefer", "nightDeferD", "nightDrop", "nightDropD", "autoTitle", "autoTag", "autoSender", "autoUnsub", "ackTitle", "ackBody", "limitTitle", "limitMeter", "limitOver", "askTitle", "askBody", "fixBody", "promoTitle", "promoBody", "toAd", "noMktTitle", "noMktBody", "sendTo", "err.ad_ack", "err.limit",
-  "tplSave", "tplTitle", "tplUpdate", "tplUpdateSub", "tplNew", "tplNewSub", "tplName", "tplKeeps", "tplKeepsV", "tplDrops", "tplDropsV", "tplFileNote", "tplDone", "tplFail",
+  "tplSite", "tplSiteAll", "tplSave", "tplTitle", "tplUpdate", "tplUpdateSub", "tplNew", "tplNewSub", "tplName", "tplKeeps", "tplKeepsV", "tplDrops", "tplDropsV", "tplFileNote", "tplDone", "tplFail",
   "vTitle", "vBtn", "vHint", "vGContact", "vGField", "vGCol", "vField", "vName", "vEmail", "vPhone", "vHave", "vNone", "vDefault", "vDefaultNote", "vWho", "vPrev", "vNext", "vNoWho", "vWarnT", "vWarnB", "vDgT", "vDgB", "vDgAll", "vSample", "smsTitle", "smsFrom", "smsBody", "smsWho", "smsBytes", "smsLong", "smsNoFn", "smsHint", "smsStart", "smsSave", "smsName", "smsSaved", "smsFail",
 ] as const;

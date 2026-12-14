@@ -449,6 +449,8 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-ttabs a[aria-current="page"] { background: var(--ps); color: var(--ph); }
 .sd-console .sd-tpl .sd-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) 120px auto; }
 .sd-console .sd-tpl .sd-row.hd > span:nth-child(n+2) { text-align: left; }
+.sd-console .sd-tpl.mine.mail .sd-row { grid-template-columns: minmax(0, 1.2fr) 70px minmax(0, 1.4fr) 110px 70px 130px auto; }
+.sd-console .sd-tpl.mine.sms .sd-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) 110px 70px 130px auto; }
 .sd-tpl .sd-acts { display: flex; justify-content: flex-end; gap: 4px; flex-wrap: wrap; }
 .sd-vars { display: flex; flex-wrap: wrap; gap: 4px; }
 .sd-var { display: inline-flex; align-items: center; height: 22px; padding: 0 6px; border-radius: var(--r5); background: var(--ps); color: var(--ph); font-size: var(--fs13); font-family: ui-monospace, Menlo, monospace; }

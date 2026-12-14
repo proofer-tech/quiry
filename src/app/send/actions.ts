@@ -11,7 +11,7 @@ import {
 } from "@/lib/send-data";
 import type { Sender } from "@/lib/send-blocks";
 import { cleanCond, cleanIds, condOptions, pickPage, type CondOptions, type PickPage } from "@/lib/send-audience";
-import { createTemplate, deleteTemplate, listTemplates, updateTemplate } from "@/lib/send-templates";
+import { bumpTemplateUse, createTemplate, deleteTemplate, listTemplates, updateTemplate } from "@/lib/send-templates";
 import { featureAvailable, servicesOn } from "@/lib/services-on";
 import { fieldValuesOf, listFieldDefs } from "@/lib/lead";
 
@@ -175,12 +175,12 @@ export async function setContactSendPrefAction(ws: string, contactId: string, ch
 
 // ---- 템플릿(시안 SendTemplates, NewsComposeSaveTemplate) ----
 // 저장 입력은 제목과 본문 블록뿐이다. 받는 사람, 보낼 때, 받는 사람 파일은 이 경로로 들어갈 수 없다(D18)
-export async function saveTemplateAction(ws: string, input: { mode: "new" | "update"; tplId?: string; name: string; subject: string; blocks: unknown }): Promise<{ ok: true; id: string; name: string } | { ok: false; code: string }> {
+export async function saveTemplateAction(ws: string, input: { mode: "new" | "update"; tplId?: string; name: string; subject: string; blocks: unknown; purpose?: "general" | "ad" | null; site_key?: string | null }): Promise<{ ok: true; id: string; name: string } | { ok: false; code: string }> {
   const ctx = await guard(ws, "send.write");
   if (!ctx) return { ok: false, code: "auth" };
-  const body = { channel: "mail" as const, name: input.name, subject: input.subject, blocks: input.blocks };
+  const body = { channel: "mail" as const, name: input.name, subject: input.subject, blocks: input.blocks, purpose: input.purpose, site_key: input.site_key };
   try {
-    const r = input.mode === "update" && input.tplId ? await updateTemplate(ctx.workspace.id, input.tplId, body) : await createTemplate(ctx.workspace.id, body, ctx.account.id);
+    const r = input.mode === "update" && input.tplId ? await updateTemplate(ctx.workspace.id, input.tplId, body, ctx.account.id) : await createTemplate(ctx.workspace.id, body, ctx.account.id);
     revalidatePath(`/send/${ws}/templates`);
     return { ok: true, id: r.id, name: r.name };
   } catch (e) { return { ok: false, code: codeOf(e) }; }
@@ -207,6 +207,7 @@ export async function useTemplateAction(ws: string, id: string, edit: boolean): 
   const tpl = (await listTemplates(ctx.workspace.id, "mail")).find((x) => x.id === id);
   if (!tpl) redirect(`/${ws}/templates`);
   const s = await createSend(ctx.workspace.id, actorOf(ctx), { subject: tpl.subject, blocks: tpl.blocks });
+  if (!tpl.system) await bumpTemplateUse(ctx.workspace.id, tpl.id).catch(() => {});
   redirect(`/${ctx.workspace.slug}/s/${s.id}${edit && !tpl.system ? `?tpl=${tpl.id}` : ""}`);
 }
 

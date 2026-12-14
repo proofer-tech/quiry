@@ -55,7 +55,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     return (
       <Composer ws={slug} senders={senders} id={s.id} subject={s.subject} preheader={s.preheader} purpose={s.purpose} adLocked={!featureAvailable("send.ad", servicesOn(ctx.workspace.settings))} blocks={s.blocks} audience={s.audience.mode ? cleanAudience(s.audience) : s.audience} testSentAt={s.test_sent_at}
         sender={sw.sender} brandName={ctx.workspace.name} hideBrand={sw.hide_brand} linkOn={sw.link_enabled} canDeliver={ctx.can("send.deliver")} accountEmail={ctx.account.email}
-        T={labels(L, "send.compose", COMPOSE_LABELS)} locale={L} tpl={opened ? { id: opened.id, name: opened.name } : null} />
+        T={labels(L, "send.compose", COMPOSE_LABELS)} locale={L} sites={(await visibleSites(ctx)).map((x) => ({ key: x.key, name: x.name }))} tpl={opened ? { id: opened.id, name: opened.name } : null} />
     );
   }
 

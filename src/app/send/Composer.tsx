@@ -17,7 +17,7 @@ import { confirmSendAction, previewAudienceAction, saveDraftAction, saveSenderAc
 type Props = {
   ws: string; id: string; subject: string; preheader: string; purpose: "general" | "ad" | null; adLocked: boolean; blocks: Block[]; audience: Audience; testSentAt: string | null;
   senders: SitePickItem[]; sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; accountEmail: string;
-  T: Record<string, string>; locale: "ko" | "en";
+  T: Record<string, string>; locale: "ko" | "en"; sites: { key: string; name: string }[];
   tpl?: { id: string; name: string } | null; // 이 메일을 연 템플릿
 };
 const f = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
@@ -175,9 +175,9 @@ export default function Composer(p: Props) {
         <AudiencePicker ws={ws} T={T} audience={audience} onClose={() => setDlg(null)} onApply={(a) => { setAudience(a); setDlg(null); }} />
       )}
       {dlg === "tpl" && (
-        <TemplateDialog T={T} tpl={tpl} initialName={subject.trim().slice(0, 80)} onClose={() => setDlg(null)}
-          onSave={async (mode, name) => {
-            const r = await saveTemplateAction(ws, { mode, tplId: tpl?.id, name, subject, blocks: clean });
+        <TemplateDialog T={T} tpl={tpl} sites={p.sites} purposeLabel={purpose === "ad" ? `(${T["kind.ad"]})` : ""} initialName={subject.trim().slice(0, 80)} onClose={() => setDlg(null)}
+          onSave={async (mode, name, site) => {
+            const r = await saveTemplateAction(ws, { mode, tplId: tpl?.id, name, subject, blocks: clean, purpose, site_key: site || null });
             if (!r.ok) return T.tplFail;
             setTpl({ id: r.id, name: r.name }); setDlg(null); say(T.tplDone); return null;
           }} />
@@ -214,7 +214,8 @@ function Modal({ title, onClose, children, foot, wide }: { title: string; onClos
 }
 
 // 템플릿으로 저장(시안 NewsComposeSaveTemplate): 연 템플릿이 있으면 고치기와 새로 저장 중에서 고른다. 받는 사람, 보낼 때, 받는 사람 파일은 저장하지 않는다
-function TemplateDialog({ T, tpl, initialName, onClose, onSave }: { T: Record<string, string>; tpl: { id: string; name: string } | null; initialName: string; onClose: () => void; onSave: (mode: "new" | "update", name: string) => Promise<string | null> }) {
+function TemplateDialog({ T, tpl, sites, purposeLabel, initialName, onClose, onSave }: { T: Record<string, string>; tpl: { id: string; name: string } | null; sites: { key: string; name: string }[]; purposeLabel: string; initialName: string; onClose: () => void; onSave: (mode: "new" | "update", name: string, site: string) => Promise<string | null> }) {
+  const [site, setSite] = useState("");
   const [mode, setMode] = useState<"new" | "update">(tpl ? "update" : "new");
   const [name, setName] = useState(tpl ? tpl.name : initialName);
   const [err, setErr] = useState<string | null>(null);
@@ -224,7 +225,7 @@ function TemplateDialog({ T, tpl, initialName, onClose, onSave }: { T: Record<st
     <Modal title={T.tplTitle} onClose={onClose} foot={<>
       {err && <div className="sd-ferr" role="alert"><LkIcon name="alert" />{err}</div>}
       <button type="button" className="sd-btn outline" onClick={onClose}>{T.cancel}</button>
-      <button type="button" className="sd-btn" disabled={busy || !name.trim()} onClick={async () => { setBusy(true); setErr(await onSave(mode, name)); setBusy(false); }}>{T.save}</button></>}>
+      <button type="button" className="sd-btn" disabled={busy || !name.trim()} onClick={async () => { setBusy(true); setErr(await onSave(mode, name, site)); setBusy(false); }}>{T.save}</button></>}>
       {tpl && (
         <div className="sd-fld" role="radiogroup" aria-label={T.tplTitle}>
           <label className="sd-radio"><input type="radio" name="sv" checked={mode === "update"} onChange={() => pick("update")} /><span><b>{f(T.tplUpdate, { name: tpl.name })}</b><br /><small className="sd-muted">{T.tplUpdateSub}</small></span></label>
@@ -232,8 +233,10 @@ function TemplateDialog({ T, tpl, initialName, onClose, onSave }: { T: Record<st
         </div>
       )}
       <div className="sd-fld"><label>{T.tplName}</label><input className="sd-input" value={name} maxLength={80} readOnly={mode === "update"} onChange={(e) => setName(e.target.value)} /></div>
+      <div className="sd-fld"><label htmlFor="tpl-site">{T.tplSite}</label>
+        <select id="tpl-site" className="sd-input" value={site} onChange={(e) => setSite(e.target.value)}><option value="">{T.tplSiteAll}</option>{sites.map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}</select></div>
       <div className="sd-fld">
-        <div className="sd-sumrow"><span className="sd-muted">{T.tplKeeps}</span><span>{T.tplKeepsV}</span></div>
+        <div className="sd-sumrow"><span className="sd-muted">{T.tplKeeps}</span><span>{T.tplKeepsV.replace("{kind}", purposeLabel)}</span></div>
         <div className="sd-sumrow"><span className="sd-muted">{T.tplDrops}</span><span>{T.tplDropsV}</span></div>
       </div>
       <p className="sd-hint">{T.tplFileNote}</p>
