@@ -1,10 +1,14 @@
 /* 공용 팝오버 패널(시안 CmpPopover). 흰 바탕, 선 1px, 반지름 카드(12), pop 그림자, 트리거 6px 아래, z 30 */
 .q-pp { position: absolute; z-index: 30; box-sizing: border-box; display: flex; flex-direction: column; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); box-shadow: var(--q-shadow-pop); color: var(--q-ink); font-size: calc(var(--q-fs-help) - 0.5px); }
 .q-pp:not([style]) { left: 0; top: calc(100% + 6px); }
+.q-pp.tip:not([style]) { top: auto; bottom: calc(100% + 6px); }
 .q-pp.up:not([style]) { top: auto; bottom: calc(100% + 6px); }
 .q-pp * { box-sizing: border-box; }
 .q-pp.menu { width: 260px; padding: 6px; gap: 2px; }
 .q-pp.form { width: 320px; max-width: calc(100vw - 32px); padding: 12px 16px 16px; gap: 12px; }
+.q-pp.split { width: 540px; max-width: calc(100vw - 32px); overflow: hidden; }
+.q-pp.tip { width: max-content; max-width: 260px; padding: 6px 10px; border: 0; border-radius: 6px; background: var(--q-ink); color: var(--q-surface); font-size: var(--q-fs-meta); line-height: 1.4; box-shadow: none; pointer-events: none; }
+.q-pp.bar { flex-direction: row; align-items: center; gap: 2px; padding: 4px; border: 0; border-radius: 10px; background: var(--q-ink); color: var(--q-surface); }
 .q-pp-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--q-fs-help); font-weight: 700; }
 .q-pp-x { display: grid; place-items: center; width: 28px; height: 28px; margin-right: -6px; padding: 0; border: 0; border-radius: var(--q-radius-chip); background: none; color: var(--q-ink-sub); cursor: pointer; }
 .q-pp-x:hover { background: var(--q-surface-soft); color: var(--q-ink); }

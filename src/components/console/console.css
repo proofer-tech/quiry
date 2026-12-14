@@ -50,8 +50,8 @@
 .q-me { position: relative; margin-top: 6px; }
 .q-me summary { display: grid; place-items: center; width: 40px; height: 40px; list-style: none; cursor: pointer; border-radius: 50%; }
 .q-me summary::-webkit-details-marker { display: none; }
-.q-pop { position: absolute; z-index: 20; min-width: 220px; padding: 6px; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); box-shadow: var(--q-shadow-pop); display: flex; flex-direction: column; gap: 2px; }
-.q-me .q-pop { left: 44px; bottom: 0; width: 280px; padding: 8px; gap: 2px; }
+.q-pop { position: absolute; z-index: 30; min-width: 260px; padding: 6px; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); box-shadow: var(--q-shadow-pop); display: flex; flex-direction: column; gap: 2px; }
+.q-me .q-pop { left: 44px; bottom: 0; width: 260px; padding: 6px; gap: 2px; }
 .q-me summary[aria-expanded="true"] .q-av, .q-me[open] > summary .q-av { box-shadow: 0 0 0 2px var(--q-surface), 0 0 0 4px var(--q-primary-soft); }
 .q-rail-label, .q-rail-m { display: none; }
 /* 767 이하: 같은 nav 가 아래 탭이 된다. 페이지 안에 .q-hide-tabs 요소가 있으면 탭이 숨는다(받은 문의 conv/info, 고객 필터 서랍). */
@@ -92,7 +92,7 @@
 .q-menu { position: relative; }
 .q-menu > summary { list-style: none; }
 .q-menu > summary::-webkit-details-marker { display: none; }
-.q-menu .q-pop { right: 0; top: 42px; min-width: 160px; }
+.q-menu .q-pop { right: 0; top: calc(100% + 6px); min-width: 260px; }
 .q-pop-item { display: block; width: 100%; min-height: 40px; padding: 0 12px; border: 0; border-radius: var(--q-radius-item); background: none; text-align: left; cursor: pointer; font-size: var(--q-fs-ui); }
 .q-pop-item:hover { background: var(--q-surface-soft); }
 
@@ -222,7 +222,7 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 .q-table .none, .q-none { color: var(--q-ink-sub); }
 .q-ok-mark { display: inline-flex; vertical-align: -2px; margin-left: 6px; color: var(--q-success); }
 .q-ok-mark { position: relative; border-radius: 4px; cursor: help; }
-.q-ok-mark .q-tip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 3; padding: 6px 10px; border-radius: 6px; background: var(--q-ink); color: #fff; font-size: var(--q-fs-meta); line-height: 1.4; white-space: nowrap; box-shadow: var(--q-shadow-pop); opacity: 0; visibility: hidden; pointer-events: none; }
+.q-ok-mark .q-tip { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 30; padding: 6px 10px; border-radius: 6px; background: var(--q-ink); color: #fff; font-size: var(--q-fs-meta); line-height: 1.4; white-space: nowrap; opacity: 0; visibility: hidden; pointer-events: none; }
 .q-ok-mark .q-tip::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--q-ink); }
 .q-ok-mark:hover .q-tip, .q-ok-mark:focus-visible .q-tip { opacity: 1; visibility: visible; }
 /* 사이드 패널은 overflow-y auto 라 가로로도 잘린다. 말풍선을 체크 오른쪽 끝에 맞춰 패널 안에 둔다 */
@@ -822,7 +822,7 @@ dialog.q-dialog:not([open]) { display: none; }
 .q-guide-lbl { position: fixed; padding: 2px 6px; border-radius: var(--q-radius-chip); background: var(--q-primary); color: var(--q-on-primary); font-size: var(--q-fs-meta); font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* 테마 편집: 위젯 옆 설정 팝오버 */
-.q-tpop { position: fixed; z-index: 2147483002; display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 16px; border-radius: var(--q-radius-card); background: var(--q-surface); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line), var(--q-shadow-pop); }
+.q-tpop { position: fixed; z-index: 2147483002; display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 16px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface); box-shadow: var(--q-shadow-pop); box-sizing: border-box; }
 .q-tpop-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .q-tpop-head strong { font-size: var(--q-fs-ui); }
 .q-tpop-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 40px; }
@@ -852,7 +852,7 @@ dialog.q-dialog:not([open]) { display: none; }
 .q-gpop > summary { list-style: none; }
 .q-gpop > summary::-webkit-details-marker { display: none; }
 .q-gpop[open] > summary { background: var(--q-surface-soft); }
-.q-gpop > form { position: absolute; z-index: 5; left: 0; top: calc(100% + 6px); width: 240px; padding: 12px; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); box-shadow: var(--q-shadow-pop); display: flex; flex-direction: column; gap: 4px; }
+.q-gpop > form { position: absolute; z-index: 30; left: 0; top: calc(100% + 6px); width: 320px; max-width: calc(100vw - 32px); padding: 12px 16px 16px; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); box-shadow: var(--q-shadow-pop); display: flex; flex-direction: column; gap: 4px; }
 .q-gpop > form > .cap { padding: 0 4px 4px; font-size: 12px; font-weight: 400; color: var(--q-ink-sub); }
 .q-gpop > form > .q-actions { padding-top: 8px; margin-top: 4px; border-top: var(--q-hair) solid var(--q-line); }
 .q-plist { display: flex; flex-direction: column; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); }
@@ -913,8 +913,8 @@ dialog.q-dialog:not([open]) { display: none; }
 
 /* 권한 설명 툴팁(보드 .tip). 체크를 가리지 않도록 pointer-events none */
 .tipw { position: relative; }
-.tip { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 6; width: max-content; max-width: 260px; padding: 8px 10px; border-radius: 8px; background: #0B1020; color: #fff; font-size: 12.5px; line-height: 1.5; font-weight: 400; white-space: normal; pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s; }
-.tip::after { content: ""; position: absolute; left: 14px; top: 100%; border: 5px solid transparent; border-top-color: #0B1020; }
+.tip { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 30; width: max-content; max-width: 260px; padding: 6px 10px; border-radius: 6px; background: var(--q-ink); color: #fff; font-size: 12.5px; line-height: 1.5; font-weight: 400; white-space: normal; pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity .12s, transform .12s; }
+.tip::after { content: ""; position: absolute; left: 14px; top: 100%; border: 5px solid transparent; border-top-color: var(--q-ink); }
 .tipw:hover > .tip, .tipw:focus-within > .tip { opacity: 1; transform: none; }
 
 /* 스켈레톤: 토큰 하나, 1.4초 깜빡임, 300ms 안에 끝나면 보이지 않는다 */
@@ -1128,7 +1128,7 @@ form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member
 .q-up-note { margin: 0; text-align: center; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
 .q-closed-note { margin: 0 0 8px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
 .q-tipwrap { position: relative; display: inline-flex; }
-.q-tip { position: absolute; bottom: calc(100% + 6px); right: 0; padding: 6px 10px; white-space: nowrap; font-size: var(--q-fs-meta); color: var(--q-on-primary); background: var(--q-ink); border-radius: var(--q-radius-control); pointer-events: none; }
+.q-tip { position: absolute; z-index: 30; bottom: calc(100% + 6px); right: 0; padding: 6px 10px; white-space: nowrap; font-size: var(--q-fs-meta); color: var(--q-on-primary); background: var(--q-ink); border-radius: 6px; pointer-events: none; }
 
 /* 운영자 이름 칸: 점선 밑줄, 올리거나 초점을 주면 보낸 사람 툴팁 */
 .q-who { position: relative; display: inline-flex; cursor: default; }
@@ -1200,7 +1200,7 @@ form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member
 .q-fpick .tok { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 0 2px 0 10px; border: 1px solid #CDD6FF; border-radius: 999px; background: var(--q-primary-soft); color: var(--q-primary-hover); font-size: 13px; white-space: nowrap; }
 .q-fpick .tok button { display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 .q-fpick .tok svg { width: 12px; height: 12px; }
-.q-fpick .opts { position: absolute; z-index: 2; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; max-height: 220px; overflow-y: auto; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: 10px; box-shadow: var(--q-shadow-pop); }
+.q-fpick .opts { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; max-height: 220px; overflow-y: auto; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); box-shadow: var(--q-shadow-pop); }
 .q-fpick .opts li { display: flex; gap: 8px; align-items: baseline; padding: 7px 10px; border-radius: 6px; color: var(--q-ink); font-size: 13.5px; cursor: pointer; }
 .q-fpick .opts li small { color: var(--q-ink-sub); font-size: 12px; }
 .q-fpick .opts li[aria-selected="true"], .q-fpick .opts li:hover { background: var(--q-primary-soft); }
@@ -1229,7 +1229,7 @@ form:has(input[name="agent_avatar"]:not([value="member"]):checked) .q-pav-member
 .q-lfb.set { border-color: #CDD6FF; background: var(--q-primary-soft); color: var(--q-primary-hover); }
 .q-lfb.set .v { color: var(--q-primary-hover); }
 .q-lfb:focus-visible { outline: 2px solid var(--q-primary); outline-offset: 2px; }
-.q-lfdd { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; min-width: 220px; max-height: 320px; overflow-y: auto; padding: 4px; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: 10px; box-shadow: var(--q-shadow-pop); }
+.q-lfdd { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 260px; max-height: 320px; overflow-y: auto; padding: 6px; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); box-shadow: var(--q-shadow-pop); }
 .q-lfdd .dsr { display: block; padding: 4px; }
 .q-lfdd .dsr input { width: 100%; height: 34px; padding: 0 10px; border: var(--q-line-w) solid var(--q-line-input); border-radius: 8px; font: inherit; font-size: 13.5px; }
 .q-lfdd .cap { padding: 2px 10px 6px; font-size: 12px; color: var(--q-ink-sub); }
@@ -1424,13 +1424,13 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-bulk .end { margin-left: auto; }
 .q-bulk-pop { position: relative; display: inline-flex; gap: 8px; }
 .q-bulk .q-btn.on { box-shadow: inset 0 0 0 1px var(--q-primary), 0 0 0 1px var(--q-primary); }
-.q-tpop { position: absolute; z-index: 10; top: calc(100% + 6px); left: 0; width: 300px; padding: 8px; display: flex; flex-direction: column; gap: 2px; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: 12px; box-shadow: 0 18px 50px -12px rgba(11, 16, 32, .28); }
-.q-tpop .q-input { margin-bottom: 4px; }
-.q-tpop .q-pop-item { display: flex; align-items: center; gap: 10px; min-height: 34px; }
-.q-tpop .q-pop-item.new { color: var(--q-primary-hover); background: var(--q-primary-soft); }
-.q-tpop .q-pop-item svg { width: 14px; height: 14px; }
-.q-tpop .n { margin-left: auto; font-size: 12px; color: var(--q-ink-sub); }
-.q-tpop-none { padding: 8px; font-size: 13px; }
+.q-bpop { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: 320px; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 2px; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); box-shadow: var(--q-shadow-pop); }
+.q-bpop .q-input { margin-bottom: 4px; }
+.q-bpop .q-pop-item { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.q-bpop .q-pop-item.new { color: var(--q-primary-hover); background: var(--q-primary-soft); }
+.q-bpop .q-pop-item svg { width: 14px; height: 14px; }
+.q-bpop .n { margin-left: auto; font-size: 12px; color: var(--q-ink-sub); }
+.q-bpop-none { padding: 8px; font-size: 13px; }
 .q-cb { width: 16px; height: 16px; flex: none; display: grid; place-items: center; border: 1px solid var(--q-line-input); border-radius: 4px; color: #fff; }
 .q-cb.on, .q-cb.part { background: var(--q-primary); border-color: var(--q-primary); }
 .q-cb svg { width: 12px; height: 12px; }
@@ -1441,7 +1441,7 @@ a.q-src-form:hover { background: #D5EEF0; }
 @media (max-width: 767px) {
   .q-bulk { flex-wrap: wrap; padding: 10px 16px; }
   .q-crm-table .sel { display: none; }
-  .q-tpop { width: min(300px, calc(100vw - 32px)); }
+  .q-bpop { width: min(320px, calc(100vw - 32px)); }
 }
 
 /* 연동 설정(보드 SettingsIntegrations): 서비스 행, 보내는 메일과 문자 칸, 끄기 확인 창 */

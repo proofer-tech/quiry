@@ -291,7 +291,7 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .qsh-dd { display: inline-flex; align-items: center; gap: 4px; width: fit-content; height: 30px; padding: 0 6px 0 8px; margin-left: -8px; border: 0; border-radius: 6px; background: transparent; font: inherit; color: inherit; cursor: pointer; }
 .qsh-dd:hover:not(:disabled) { background: var(--q-surface-soft); } .qsh-dd:disabled { cursor: default; } .qsh-dd svg { width: 16px; height: 16px; color: var(--q-ink-sub); }
 .qsh-acc { position: relative; }
-.qsh-menu { position: absolute; z-index: 6; top: calc(100% + 2px); left: 48px; right: 0; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: var(--q-line-w) solid var(--q-line); border-radius: 12px; background: var(--q-surface); box-shadow: var(--q-shadow-pop); }
+.qsh-menu { position: absolute; z-index: 30; top: calc(100% + 6px); left: 48px; right: 0; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface); box-shadow: var(--q-shadow-pop); }
 .qsh-wi { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
 .qsh-wi:hover, .qsh-wi:focus-visible { background: var(--q-surface-soft); outline: none; }
 .qsh-wi .qsh-ic { width: 32px; height: 32px; background: var(--q-surface-soft); color: var(--q-ink-sub); } .qsh-wi .qsh-ic svg { width: 16px; height: 16px; }
@@ -357,8 +357,8 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .vf.donev .close { font-size: 12.5px; color: var(--q-ink-sub); }
 .qe-reqt { position: relative; }
 .qe-reqt[data-locked] { cursor: default; }
-.qe-tip { display: none; position: absolute; right: -6px; top: -40px; padding: 6px 10px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; }
-.qe-tip::after { content: ""; position: absolute; right: 22px; top: 100%; border: 5px solid transparent; border-top-color: var(--ink); }
+.qe-tip { display: none; position: absolute; z-index: 30; right: -6px; top: -40px; padding: 6px 10px; border-radius: 6px; background: var(--q-ink); color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; }
+.qe-tip::after { content: ""; position: absolute; right: 22px; top: 100%; border: 5px solid transparent; border-top-color: var(--q-ink); }
 .qe-reqt[data-locked]:hover .qe-tip, .qe-reqt[data-locked]:focus-within .qe-tip { display: block; }
 
 /* 설문 편집 질문 종류별 펼침(시안 FormEditTypes) */
@@ -369,7 +369,7 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .qe-lead { display: grid; place-items: center; }
 .qe-tyl { display: flex; align-items: center; gap: 10px; }
 .qe-tyi .qe-lead svg { width: 16px; height: 16px; }
-.qe-tymenu { position: absolute; z-index: 5; top: calc(100% + 4px); right: 0; width: 220px; padding: 6px; border-radius: var(--q-radius-card); background: var(--q-surface); box-shadow: 0 0 0 var(--q-hair) var(--q-line), var(--q-shadow-pop); }
+.qe-tymenu { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; width: 260px; padding: 6px; border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface); box-shadow: var(--q-shadow-pop); }
 .qe-tyi { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 36px; padding: 0 10px; border: 0; border-radius: var(--q-radius-chip); background: transparent; text-align: left; cursor: pointer; }
 .qe-tyi:hover, .qe-tyi[aria-selected="true"] { background: var(--q-form-soft); }
 .qe-tyi small { color: var(--q-ink-sub); font-size: var(--q-fs-meta); }

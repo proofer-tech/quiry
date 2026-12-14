@@ -31,7 +31,7 @@
 .qr-tb .cu .q-clink { color: var(--q-primary); }
 .okm { position: relative; display: inline-flex; vertical-align: -2px; margin-left: 4px; color: var(--q-success); border-radius: 4px; cursor: help; }
 .okm svg { width: 14px; height: 14px; }
-.okm .tip { display: none; position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 3; padding: 6px 10px; border-radius: 6px; background: var(--q-ink); color: #fff; font-size: var(--q-fs-meta); line-height: 1.4; white-space: nowrap; }
+.okm .tip { display: none; position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 30; padding: 6px 10px; border-radius: 6px; background: var(--q-ink); color: #fff; font-size: var(--q-fs-meta); line-height: 1.4; white-space: nowrap; }
 .okm:hover .tip, .okm:focus-visible .tip { display: block; }
 
 /* 필터 칩과 필터 더하기(시안 FormResponses, FormResponsesFilter, FormResponsesFilterVars) */
@@ -47,7 +47,7 @@
 .qr-fadd:hover { background: var(--q-form-soft); }
 .qr-fadd svg { width: 14px; height: 14px; }
 .qr-fa { position: relative; }
-.fpop { position: absolute; z-index: 30; left: 0; top: calc(100% + 8px); width: 520px; max-width: calc(100vw - 32px); display: grid; grid-template-columns: 200px 1fr; border: var(--q-line-w) solid var(--q-line); border-radius: 12px; background: var(--q-surface); box-shadow: var(--q-shadow-pop); font-size: var(--q-fs-ui); color: var(--q-ink); overflow: hidden; }
+.q-pp.fpop { display: grid; grid-template-columns: 200px 1fr; font-size: var(--q-fs-ui); }
 .fpop * { box-sizing: border-box; }
 .fpop .fl { display: flex; flex-direction: column; gap: 2px; padding: 8px; max-height: 420px; overflow-y: auto; border-right: var(--q-line-w) solid var(--q-line); background: #FBFBFC; }
 .fpop .fi { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; font: inherit; color: var(--q-ink); text-align: left; cursor: pointer; }

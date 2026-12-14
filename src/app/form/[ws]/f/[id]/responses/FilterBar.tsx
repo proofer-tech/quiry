@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Icon from "@/components/console/Icon";
 import { t as tt, type Locale } from "@/lib/i18n";
 import { REPLIES, STATES, TEXT_OPS, filterParams, opLabel, replyLabel, stateLabel, matches, parseFilter, show, type FFilter, type FRow, type TextOp } from "@/lib/forms-filter";
+import PopPanel from "@/components/PopPanel";
 
 export type FQ = { key: string; label: string; kind: string; hidden: boolean; options: string[] };
 const LESS = 5;
@@ -133,7 +134,7 @@ export default function FilterBar({ questions, rows, today, locale }: { question
       <span className="qr-fa" ref={box}>
         <button type="button" className="qr-fadd" aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? setOpen(false) : openAt(tab))}><Icon name="plus" />{tr("form.res.f.filter")}</button>
         {open && (
-          <div className="fpop" role="dialog" aria-label={tr("form.res.f.addFilter")}>
+          <PopPanel kind="split" className="fpop" label={tr("form.res.f.addFilter")} onClose={() => setOpen(false)} trigger={() => box.current?.querySelector<HTMLElement>(".qr-fadd") ?? null}>
             <div className="fl" role="tablist" aria-label={tr("form.res.f.by")}>
               {tabs.map(([id, name, k]) => (
                 <button key={id} type="button" className={`fi${tab === id ? " on" : ""}`} role="tab" aria-selected={tab === id} onClick={() => pick(id)}><span>{name}</span>{k && <span className="k">{k}</span>}</button>
@@ -176,7 +177,7 @@ export default function FilterBar({ questions, rows, today, locale }: { question
               </>}
               <div className="ft"><span>{tr("form.res.f.picked")} <b className="qe-num">{tr("form.res.f.count", { n: total })}</b></span><button type="button" className="clr" disabled={nothing} onClick={reset}>{tr("form.res.f.reset")}</button></div>
             </div>
-          </div>
+          </PopPanel>
         )}
       </span>
     </div>

@@ -274,7 +274,7 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-slash button small { display: block; font-size: var(--fs12); color: var(--sub); }
 .sd-slash .foot { margin-top: 4px; padding: 8px 10px; border-top: var(--q-line-w) solid var(--line); font-size: var(--fs115); color: var(--sub); line-height: 1.5; }
 .sd-slash .none { padding: 10px; font-size: var(--fs13); color: var(--sub); }
-.sd-bub { position: absolute; z-index: 31; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: var(--r9); background: var(--ink); box-shadow: var(--pop); }
+.q-pp.sd-bub { z-index: 31; }
 .sd-bub button { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border: 0; border-radius: var(--r6); background: none; color: var(--wh); font-size: var(--fs13); cursor: pointer; }
 .sd-bub button:hover, .sd-bub button[aria-pressed="true"] { background: color-mix(in srgb, var(--wh) 16%, transparent); }
 .sd-bub button svg { width: 15px; height: 15px; }
@@ -362,8 +362,8 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-cchip button svg { width: 13px; height: 13px; }
 .sd-cond .addc[aria-expanded="true"] { background: var(--soft); }
 .sd-clr { border: 0; background: none; color: var(--sub); font-size: var(--fs13); cursor: pointer; padding: 0 6px; text-decoration: underline; }
-.sd-cpop { position: absolute; z-index: 20; left: 44px; top: 38px; width: 560px; border: var(--q-line-w) solid var(--line); border-radius: var(--r12); background: var(--wh); box-shadow: var(--pop); display: flex; flex-direction: column; overflow: hidden; }
-.sd-cpop .cb { display: grid; grid-template-columns: 184px minmax(0, 1fr); height: 320px; }
+.q-pp.sd-cpop:not([style]) { left: 44px; top: 38px; }
+.sd-cpop .cb { display: grid; grid-template-columns: 200px minmax(0, 1fr); height: 320px; }
 .sd-cpop .gl { border-right: var(--q-line-w) solid var(--line); padding: 6px; overflow: auto; display: flex; flex-direction: column; gap: 1px; }
 .sd-cpop .gl button { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 34px; padding: 0 10px; border: 0; border-radius: var(--r7); background: none; font-size: var(--fs135); text-align: left; cursor: pointer; color: var(--ink); }
 .sd-cpop .gl button:hover { background: var(--soft); }

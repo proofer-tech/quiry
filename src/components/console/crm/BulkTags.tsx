@@ -57,7 +57,7 @@ export default function BulkTags({ ws, locale, rows, tags, before, children }: {
             <button type="button" className={`q-btn outline sm${mode === "add" ? " on" : ""}`} aria-expanded={mode === "add"} onClick={() => open("add")}><Icon name="plus" />{t(locale, "console.contacts.bulk.add")}</button>
             <button type="button" className={`q-btn outline sm${mode === "remove" ? " on" : ""}`} aria-expanded={mode === "remove"} onClick={() => open("remove")}>{t(locale, "console.contacts.bulk.remove")}</button>
             {mode && (
-              <div className="q-tpop" role="dialog" aria-label={title}>
+              <div className="q-bpop" role="dialog" aria-label={title}>
                 <input ref={input} className="q-input sm" value={q} maxLength={40} placeholder={t(locale, "console.contactTags.placeholder")} aria-label={t(locale, "console.contactTags.placeholder")}
                   onChange={(x) => { setQ(x.target.value); clear(); }}
                   onKeyDown={(k) => { if (k.key !== "Enter" || !key || pending) return; k.preventDefault(); if (mode === "add") { if (exact) add(exact); else send({ add: [q.trim()] }); } else if (list[0]) pick(list[0]); }} />
@@ -65,14 +65,14 @@ export default function BulkTags({ ws, locale, rows, tags, before, children }: {
                 {list.map((x) => {
                   const n = count(x.id);
                   return (
-                    <button key={x.id} type="button" className="q-pop-item q-tpop-it" disabled={pending} onClick={() => pick(x)}>
+                    <button key={x.id} type="button" className="q-pop-item q-bpop-it" disabled={pending} onClick={() => pick(x)}>
                       {mode === "add" && <span className={`q-cb${n === sel.length ? " on" : n ? " part" : ""}`} aria-hidden="true">{n === sel.length ? <Icon name="check" /> : n > 0 && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 12h12" /></svg>}</span>}
                       <span className={`q-tdot ${x.color}`} aria-hidden="true" /><span>{x.name}</span>
                       <span className="n">{n === sel.length ? t(locale, "console.contacts.bulk.all", { n }) : n || ""}</span>
                     </button>
                   );
                 })}
-                {list.length === 0 && !(mode === "add" && key) && <span className="q-muted q-tpop-none">{t(locale, "console.contacts.bulk.none")}</span>}
+                {list.length === 0 && !(mode === "add" && key) && <span className="q-muted q-bpop-none">{t(locale, "console.contacts.bulk.none")}</span>}
               </div>
             )}
           </span>

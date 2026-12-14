@@ -356,13 +356,13 @@ export default function BlockEditor({ blocks, setBlocks, T, upload, wsBtn }: { b
         </PopPanel>
       )}
       {bub && (
-        <div className="sd-bub" role="toolbar" aria-label={T.bubLabel} style={{ top: bub.top, left: bub.left }}>
+        <PopPanel kind="bar" className="sd-bub" label={T.bubLabel} style={{ top: bub.top, left: bub.left }} onClose={() => {}}>
           <button type="button" aria-label={T.bold} aria-pressed={bub.bold} onMouseDown={cmd(() => document.execCommand("bold"))}><LkIcon name="bold" /></button>
           <button type="button" aria-label={T.italic} aria-pressed={bub.italic} onMouseDown={cmd(() => document.execCommand("italic"))}><LkIcon name="italic" /></button>
           <button type="button" onMouseDown={cmd(() => { const u = window.prompt(T.linkPrompt, "https://"); if (u && isHttpUrl(u)) document.execCommand("createLink", false, u); })}><LkIcon name="link" />{T.link}</button>
           <span className="sp" />
           <button type="button" onMouseDown={cmd(() => document.execCommand("insertHTML", false, `<span class="sd-var" contenteditable="false" data-var="1" data-label="${escH(T.varLabel)}"></span>&nbsp;`))}>{`{${T.varLabel}}`}</button>
-        </div>
+        </PopPanel>
       )}
     </div>
   );

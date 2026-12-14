@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import PopPanel from "@/components/PopPanel";
 import LkIcon from "@/app/link/LkIcon";
 import type { AudCond, CondOptions, PickPage, PickRow } from "@/lib/send-audience";
 import type { Audience } from "@/lib/send-data";
@@ -164,7 +165,7 @@ export default function AudiencePicker({ ws, T, audience, onClose, onApply }: { 
             <button type="button" className="sd-btn xs ghost addc" aria-haspopup="dialog" aria-expanded={pop} onClick={() => (pop ? setPop(false) : openPop(keys[0] ?? "tag"))}><LkIcon name="plus" />{T.condAdd}</button>
             {keys.length > 0 && <button type="button" className="sd-clr" onClick={() => { setCond({}); setPage(0); }}>{T.condClear}</button>}
             {pop && (
-              <div className="sd-cpop" role="dialog" aria-label={T.condAdd} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setPop(false); } }}>
+              <PopPanel kind="split" className="sd-cpop" label={T.condAdd} onClose={() => setPop(false)} trigger={() => document.querySelector<HTMLElement>(".sd-btn.addc")}>
                 <div className="cb">
                   <div className="gl" role="tablist" aria-label={T.condItems}>
                     {GROUPS.map((k) => (
@@ -187,7 +188,7 @@ export default function AudiencePicker({ ws, T, audience, onClose, onApply }: { 
                 <div className="cf"><span>{T.popRule}</span><b className="pre">{f(T.popPre, { n: opts.matched })}</b>
                   <button type="button" className="sd-btn xs ghost" onClick={() => setPop(false)}>{T.cancel}</button>
                   <button type="button" className="sd-btn xs" onClick={applyPop}>{T.popApply}</button></div>
-              </div>
+              </PopPanel>
             )}
           </div>
 
