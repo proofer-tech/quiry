@@ -341,8 +341,16 @@ img.favicon{display:inline-block;flex:none;border-radius:3px;background:none;box
 .b{position:relative;border-radius:6px;padding:2px 4px;margin:0 -4px}
 .b.drop-a{box-shadow:0 -2px 0 var(--p)}
 .b.drop-b{box-shadow:0 2px 0 var(--p)}
-.b .gut{position:absolute;left:-52px;top:3px;display:flex;gap:2px;opacity:0;transition:opacity .12s}
-.b:hover .gut,.b:focus-within .gut{opacity:1}
+.b .gut{position:absolute;left:-52px;top:3px;display:flex;gap:2px}
+.b .gut button{opacity:0;transition:opacity .12s,background .12s,color .12s}
+.b:hover .gut button,.b:focus-within .gut button{opacity:1}
+.gut .hd.has-opt{position:relative;opacity:1;background:var(--ps);color:var(--p)}
+.gut .hd.has-opt::after{content:"";position:absolute;top:1px;right:1px;width:6px;height:6px;border-radius:50%;background:var(--p);box-shadow:0 0 0 1.5px #fff}
+.gut .hd.has-opt:hover{background:var(--p);color:#fff}
+.gut .hd.has-opt[aria-expanded="true"]{background:var(--p);color:#fff}
+.gut .hd.has-opt.warn{background:#FFF4E0;color:#B45309}
+.gut .hd.has-opt.warn::after{background:#E0A33B}
+.gut .hd.has-opt.warn:hover,.gut .hd.has-opt.warn[aria-expanded="true"]{background:#E0A33B;color:#fff}
 .gut button{display:grid;place-items:center;width:22px;height:24px;border:0;border-radius:5px;background:none;color:var(--inp);cursor:pointer;padding:0}
 .gut button:hover{background:var(--soft);color:var(--ink)}
 .gut button svg{width:16px;height:16px}
@@ -374,11 +382,6 @@ img.favicon{display:inline-block;flex:none;border-radius:3px;background:none;box
 .bbtn input{width:240px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:7px;font-size:13px;color:var(--sub);background:#fff}
 .bbtn input:focus{outline:none;border-color:var(--p);color:var(--ink)}
 .bbtn input.warn{border-color:#E0A33B;background:#FFFBF2}
-.opt{position:absolute;left:-3px;top:3px;bottom:3px;width:9px;display:flex;justify-content:center;padding:0;border:0;background:none;cursor:pointer;z-index:2}
-.opt::before{content:"";width:3px;height:100%;border-radius:2px;background:var(--inp);transition:background .12s,width .12s}
-.opt:hover::before,.opt[aria-expanded="true"]::before{width:4px;background:var(--p)}
-.opt.warn::before{background:#E0A33B}
-.opt:focus-visible{outline:2px solid var(--p);outline-offset:1px;border-radius:3px}
 .opop{position:absolute;left:-4px;top:calc(100% + 6px);z-index:30;width:360px;box-sizing:border-box;padding:12px 14px 14px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(11,16,32,.14);display:flex;flex-direction:column;gap:10px;font-size:13px}
 .opop .oh{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--ink)}
 .opop .oh button{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--sub);cursor:pointer;padding:0}
@@ -494,8 +497,7 @@ img.favicon{display:inline-block;flex:none;border-radius:3px;background:none;box
           <div class="doc" aria-label="본문" onDragOver="{{ dragOver }}" onDrop="{{ drop }}" onDragEnd="{{ dragEnd }}">
             <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="6">
             <div class="{{ b.cls }}" data-t="{{ b.t }}" data-id="{{ b.id }}" onDragStart="{{ b.dragStart }}">
-              <div class="gut"><button type="button" class="ad" aria-label="아래에 블록 넣기" onClick="{{ b.plus }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="hd" aria-label="끌어서 옮기기" onMouseDown="{{ b.grab }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></button></div>
-              <sc-if value="{{ b.hasOpt }}" hint-placeholder-val="{{ false }}"><button type="button" class="{{ b.optCls }}" title="{{ b.optTitle }}" aria-label="{{ b.optTitle }}" aria-haspopup="dialog" aria-expanded="{{ b.optOpen }}" onClick="{{ b.toggleOpt }}"></button></sc-if>
+              <div class="gut"><button type="button" class="ad" aria-label="아래에 블록 넣기" onClick="{{ b.plus }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="{{ b.hdCls }}" aria-label="{{ b.hdLabel }}" title="{{ b.hdLabel }}" aria-expanded="{{ b.optOpen }}" onMouseDown="{{ b.grab }}" onClick="{{ b.toggleOpt }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></button></div>
               <sc-if value="{{ b.isText }}" hint-placeholder-val="{{ true }}"><div class="tx" contenteditable="true" data-ph="{{ b.ph }}" data-id="{{ b.id }}" onInput="{{ onInput }}" onKeyDown="{{ onKey }}" onPaste="{{ onPaste }}"><sc-for list="{{ b.runs }}" as="r" hint-placeholder-count="1"><sc-if value="{{ r.isVar }}" hint-placeholder-val="{{ false }}"><span class="var" contenteditable="false" data-var="이름">이름</span></sc-if><sc-if value="{{ r.isLink }}" hint-placeholder-val="{{ false }}"><a href="{{ r.href }}" style="{{ r.css }}">{{ r.text }}</a></sc-if><sc-if value="{{ r.isPlain }}" hint-placeholder-val="{{ true }}"><span style="{{ r.css }}">{{ r.text }}</span></sc-if></sc-for></div></sc-if>
               <sc-if value="{{ b.isUl }}" hint-placeholder-val="{{ false }}"><ul class="tx" contenteditable="true" data-id="{{ b.id }}" onInput="{{ onInput }}" onKeyDown="{{ onKey }}" onPaste="{{ onPaste }}"><sc-for list="{{ b.items }}" as="it" hint-placeholder-count="3"><li><sc-for list="{{ it.runs }}" as="r" hint-placeholder-count="1"><sc-if value="{{ r.isVar }}" hint-placeholder-val="{{ false }}"><span class="var" contenteditable="false" data-var="이름">이름</span></sc-if><sc-if value="{{ r.isLink }}" hint-placeholder-val="{{ false }}"><a href="{{ r.href }}" style="{{ r.css }}">{{ r.text }}</a></sc-if><sc-if value="{{ r.isPlain }}" hint-placeholder-val="{{ true }}"><span style="{{ r.css }}">{{ r.text }}</span></sc-if></sc-for></li></sc-for></ul></sc-if>
               <sc-if value="{{ b.isOl }}" hint-placeholder-val="{{ false }}"><ol class="tx" contenteditable="true" data-id="{{ b.id }}" onInput="{{ onInput }}" onKeyDown="{{ onKey }}" onPaste="{{ onPaste }}"><sc-for list="{{ b.items }}" as="it" hint-placeholder-count="3"><li><sc-for list="{{ it.runs }}" as="r" hint-placeholder-count="1"><sc-if value="{{ r.isVar }}" hint-placeholder-val="{{ false }}"><span class="var" contenteditable="false" data-var="이름">이름</span></sc-if><sc-if value="{{ r.isLink }}" hint-placeholder-val="{{ false }}"><a href="{{ r.href }}" style="{{ r.css }}">{{ r.text }}</a></sc-if><sc-if value="{{ r.isPlain }}" hint-placeholder-val="{{ true }}"><span style="{{ r.css }}">{{ r.text }}</span></sc-if></sc-for></li></sc-for></ol></sc-if>
@@ -769,10 +771,10 @@ class Component extends DCLogic {
       label: b.label || '', url: b.url || '', urlCls: /^https:\/\//.test(b.url || '') ? '' : 'warn', setUrl: (e) => updateBlock(b.id, { url: e.target.value }),
       size: b.size || '32', setSize: (e) => updateBlock(b.id, { size: e.target.value }),
       hasOpt: b.t === 'img' || b.t === 'btn' || b.t === 'sp',
-      optCls: 'opt' + (((b.t === 'img' && !(b.alt || '').trim()) || (b.t === 'btn' && !/^https:\/\//.test(b.url || ''))) ? ' warn' : ''),
-      optTitle: b.t === 'img' ? '이미지 옵션' : b.t === 'btn' ? '버튼 옵션' : '여백 옵션',
+      hdCls: 'hd' + ((b.t === 'img' || b.t === 'btn' || b.t === 'sp') ? ' has-opt' : '') + (((b.t === 'img' && !(b.alt || '').trim()) || (b.t === 'btn' && !/^https:\/\//.test(b.url || ''))) ? ' warn' : ''),
+      hdLabel: b.t === 'img' ? '끌어서 옮기기, 눌러서 이미지 옵션' : b.t === 'btn' ? '끌어서 옮기기, 눌러서 버튼 옵션' : b.t === 'sp' ? '끌어서 옮기기, 눌러서 여백 옵션' : '끌어서 옮기기',
       optOpen: S.opt === b.id ? 'true' : 'false', optShow: S.opt === b.id,
-      toggleOpt: () => set({ opt: S.opt === b.id ? null : b.id, slash: null, bub: null }), closeOpt: () => set({ opt: null }),
+      toggleOpt: () => { if (b.t !== 'img' && b.t !== 'btn' && b.t !== 'sp') return; set({ opt: S.opt === b.id ? null : b.id, slash: null, bub: null }); }, closeOpt: () => set({ opt: null }),
       optKey: (e) => { if (e.key === 'Escape') { e.preventDefault(); set({ opt: null }); } },
       altInCls: (b.alt || '').trim() ? '' : 'warn',
       plus: () => openSlash(b.id, true),
