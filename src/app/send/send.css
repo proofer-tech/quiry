@@ -280,12 +280,14 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-bub button:hover, .sd-bub button[aria-pressed="true"] { background: color-mix(in srgb, var(--wh) 16%, transparent); }
 .sd-bub button svg { width: 15px; height: 15px; }
 .sd-bub .sp { width: 1px; height: 18px; background: color-mix(in srgb, var(--wh) 25%, transparent); margin: 0 2px; }
-.sd-prev { overflow: auto; padding: 16px 20px 24px; background: var(--soft); display: flex; flex-direction: column; gap: 10px; }
-.sd-ph { display: flex; align-items: center; justify-content: space-between; font-size: var(--fs13); color: var(--sub); }
-.sd-ph { flex-wrap: wrap; gap: 8px; }
-.sd-phc { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-left: auto; }
-.sd-ph .sd-seg2 button { background: none; }
-.sd-ph .sd-seg2 button[aria-pressed="true"] { background: var(--wh); color: var(--ink); box-shadow: var(--lift); }
+.sd-prev { overflow: auto; padding: 20px 24px; background: var(--soft); display: flex; flex-direction: column; gap: 12px; }
+.sd-ph { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: var(--fs13); color: var(--sub); }
+.sd-prev .sd-ph > span:first-child { white-space: nowrap; margin-right: auto; }
+.sd-phc { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-left: auto; justify-content: flex-end; }
+.sd-phc small { font-size: var(--fs125); color: var(--sub); }
+.sd-phc .sd-stepper { font-size: var(--fs125); font-variant-numeric: tabular-nums; }
+.sd-phc .sd-stepper button:disabled { opacity: 1; color: #C2C6D0; }
+.sd-phc .sd-seg2 { background: var(--line); }
 .sd-inbox { display: flex; flex-direction: column; gap: 1px; padding: 10px 12px; border-radius: var(--r10); background: var(--wh); box-shadow: var(--lift); font-size: var(--fs125); line-height: 1.5; }
 .sd-inbox .r1 { display: flex; justify-content: space-between; gap: 8px; }
 .sd-inbox .r1 b { font-size: var(--fs13); }
