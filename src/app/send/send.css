@@ -493,7 +493,7 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-stepper button:disabled { opacity: .4; cursor: default; }
 .sd-banner { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: var(--q-line-w) solid var(--line); border-radius: var(--r10); background: var(--soft); font-size: var(--fs135); line-height: 1.5; }
 .sd-banner b { display: block; margin-bottom: 2px; font-size: var(--fs14); }
-.sd-banner > div { flex: 1; min-width: 0; }
+.sd-banner > div:not(.ba) { flex: 1; min-width: 0; }
 .sd-banner svg { width: 20px; height: 20px; flex: none; margin-top: 1px; color: var(--sub); }
 .sd-banner.warn { background: var(--memos); border-color: color-mix(in srgb, var(--memo) 25%, var(--q-surface)); }
 .sd-banner.warn svg { color: var(--memo); }
@@ -521,6 +521,15 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-math { display: flex; flex-direction: column; border: var(--q-line-w) solid var(--line); border-radius: var(--r10); overflow: hidden; font-size: var(--fs135); }
 .sd-math > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 14px; border-top: var(--q-line-w) solid var(--line); }
 .sd-math > div:first-child { border-top: 0; }
+.sd-math .minus span:first-child { padding-left: 14px; color: var(--sub); }
+.sd-math .sum { background: var(--soft); font-weight: 700; }
+.sd-seg2.lg button { height: 30px; padding: 0 12px; font-size: var(--fs13); }
+.sd-banner .ba { display: flex; gap: 8px; flex: none; align-self: center; }
+.sd-chk { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--r10); background: var(--soft); font-size: var(--fs13); }
+.sd-mf .sd-tiny { margin-right: auto; font-size: var(--fs12); color: var(--sub); }
+.sd-meter { height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; }
+.sd-meter i { display: block; height: 100%; background: var(--p); }
+.sd-meter.dg i { background: var(--dg); }
 
 /* 보내기 확인: 받는 사람 계산표, 야간 선택, 한도 */
 .sd-sum { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs14); }
