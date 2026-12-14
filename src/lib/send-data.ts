@@ -26,7 +26,7 @@ export type SendRow = {
 const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at";
 
 export class SendError extends Error {
-  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required" | "system_locked" | "invalid", public checks: SendCheck[] = []) { super(`send_${code}`); }
+  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required" | "system_locked" | "suspended" | "invalid", public checks: SendCheck[] = []) { super(`send_${code}`); }
 }
 const actorJson = (a: SendActor) => a;
 
@@ -349,6 +349,7 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   const ws = await loadSendWs(wsId);
   if (!ws.send_enabled) throw new SendError("disabled");
   if (!ws.send_domain) throw new SendError("domain_required");
+  if ((await sendStatus(wsId))?.blocked) throw new SendError("suspended"); // 정지 중에는 화면과 무관하게 서버가 거절한다
   const miss = checksOf(s, ws);
   // 일반과 광고 중 하나를 꼭 골라야 한다(기본값 없음). 광고는 약관과 동의가 켜져 있어야 한다(send.ad)
   if (!s.purpose) miss.unshift("purpose");
@@ -392,6 +393,8 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
   if (pre) {
     const p = must(await db().from("workspaces").select("send_paused").eq("id", pre.workspace_id).maybeSingle()) as { send_paused: boolean | null } | null;
     if (p?.send_paused) return "waiting";
+    // 위반 정지는 열린 정지 기록이 있는 동안 막는다(SES 쪽 재개가 send_paused 를 풀어도 풀리지 않는다)
+    if (must(await db().from("send_suspensions").select("id").eq("workspace_id", pre.workspace_id).is("released_at", null).maybeSingle())) return "waiting";
   }
   const begun = await rpc<boolean>("cmd_send_begin", { p_id: id });
   const sr = must(await db().from("sends").select(COLS).eq("id", id).maybeSingle()) as SendRow | null;
@@ -506,6 +509,12 @@ export async function unsubscribe(token: string, off: boolean): Promise<boolean>
   const r = await db().rpc("cmd_send_unsub", { p_recipient: token, p_off: off });
   return !r.error;
 }
+
+// ---- 위반 정지와 한도 상태(cmd_send_status 한곳에서 읽는다) ----
+export type SendStatus = { state: "ok" | "violation" | "ses" | "domain" | "limit_100" | "warning" | "limit_80"; flags: string[]; blocked: boolean; reason: "complaints" | "rate" | null; complaints: number; sent_30d: number; suspended_at: string | null; limit: number | null; used: number | null; review: boolean };
+export const sendStatus = (wsId: string) => rpc<SendStatus | null>("cmd_send_status", { p_ws: wsId });
+// 운영자 해제: 정지가 있었으면 true
+export const releaseSuspension = (wsId: string, actor: SendActor) => rpc<boolean>("cmd_send_violation_release", { p_ws: wsId, p_actor: actorJson(actor) });
 
 // ---- SES 웹훅이 부르는 반응 기록 ----
 export async function trackMail(providerId: string, kind: "delivered" | "opened" | "clicked" | "bounced" | "complained", at: Date, url?: string) {

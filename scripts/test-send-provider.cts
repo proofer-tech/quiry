@@ -4,7 +4,7 @@ const state = { ws: { send_provider: "resend", send_paused: false } as Record<st
 const q = (table: string) => {
   const b: Record<string, unknown> = {};
   for (const k of ["select", "eq", "is", "order", "limit"]) b[k] = () => b;
-  b.maybeSingle = b.single = async () => ({ data: table === "workspaces" ? state.ws : { id: "s1", workspace_id: "w1" }, error: null });
+  b.maybeSingle = b.single = async () => ({ data: table === "workspaces" ? state.ws : table === "send_suspensions" ? null : { id: "s1", workspace_id: "w1" }, error: null });
   return b;
 };
 const dbPath = require.resolve("../src/lib/db");
