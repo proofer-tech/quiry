@@ -140,6 +140,16 @@ const FONT = "-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Got
 const INK = "#1F2330", SUB = "#6B7080", PAGE = "#F4F4F6";
 const mapUrl = (u: string, m?: Record<string, string>) => m?.[u] ?? u;
 
+// 하단 quiry 유입 배지: 한 줄 전체가 링크. 본문 링크가 아니라 linkMap(클릭 추적)에 들어가지 않는다. utm_campaign 은 넣지 않는다
+const BADGE_URL = "https://quiry.me/?utm_source=send&utm_medium=badge";
+function badge(label: string | null): string {
+  if (!label) return "";
+  const [lead, cta] = label.split(" \u00B7 ");
+  const m = /^(quiry (?:발송|Send))/.exec(lead);
+  const lh = m ? `<strong style="color:#6B7080;">${esc(m[1])}</strong>${esc(lead.slice(m[1].length))}` : esc(lead);
+  return `<br><a href="${BADGE_URL}" target="_blank" style="color:#9AA0AE;text-decoration:none;">${lh}${cta ? ` &middot; <span style="color:#344FE0;text-decoration:underline;">${esc(cta)}</span>` : ""}</a>`;
+}
+
 export function renderMail(r: RenderInput): { html: string; text: string } {
   const acc = isHex(r.accent) ? r.accent : BTN_COLOR;
   const vars: Vars = { ...r.vars, name: r.name };
@@ -187,8 +197,8 @@ export function renderMail(r: RenderInput): { html: string; text: string } {
   }
   const info = [r.sender.company, r.sender.address, r.sender.contact].filter((x) => x && x.trim()).join(" · ");
   const foot = r.ad
-    ? `${esc(r.ad.prefix)} ${esc(info)}<br>${esc(r.ad.consent)}<br>${esc(r.ad.pre)} <a href="${esc(r.unsubUrl)}" style="color:${SUB};text-decoration:underline;">${esc(r.unsubLabel)}</a>${esc(r.ad.tail)}${r.sentByLabel ? `<br>${esc(r.sentByLabel)}` : ""}`
-    : `${info ? `${esc(info)}<br>` : ""}${esc(r.replyNote)} <a href="${esc(r.unsubUrl)}" style="color:${SUB};text-decoration:underline;">${esc(r.unsubLabel)}</a>${r.sentByLabel ? `<br>${esc(r.sentByLabel)}` : ""}`;
+    ? `${esc(r.ad.prefix)} ${esc(info)}<br>${esc(r.ad.consent)}<br>${esc(r.ad.pre)} <a href="${esc(r.unsubUrl)}" style="color:${SUB};text-decoration:underline;">${esc(r.unsubLabel)}</a>${esc(r.ad.tail)}${badge(r.sentByLabel)}`
+    : `${info ? `${esc(info)}<br>` : ""}${esc(r.replyNote)} <a href="${esc(r.unsubUrl)}" style="color:${SUB};text-decoration:underline;">${esc(r.unsubLabel)}</a>${badge(r.sentByLabel)}`;
   const pre = esc(f(r.preheader));
   const html = `<!DOCTYPE html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<meta name="x-apple-disable-message-reformatting">\n<meta name="color-scheme" content="light">\n<title>${esc(f(r.subject))}</title>\n</head>\n<body style="margin:0;padding:0;background:${PAGE};">\n<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${pre}&#8199;&#847;&#8199;&#847;</div>\n<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PAGE}"><tr><td align="center" style="padding:24px 12px;">\n<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:10px;">\n<tr><td style="padding:28px 32px 12px;font-family:${FONT};font-size:14px;font-weight:bold;color:${INK};">${esc(r.brandName)}</td></tr>\n${rows}<tr><td style="padding:20px 32px 28px;border-top:1px solid #EEEFF3;font-family:${FONT};font-size:12px;line-height:1.6;color:${SUB};">${foot}</td></tr>\n</table>\n</td></tr></table>\n</body>\n</html>`;
   const plain = [...text, ...(r.ad ? [`${r.ad.prefix} ${info}`, r.ad.consent, `${r.ad.pre} ${r.unsubLabel}${r.ad.tail}`] : [info, r.replyNote]), `${r.unsubLabel}: ${r.unsubUrl}`].filter(Boolean).join("\n\n");

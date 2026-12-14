@@ -31,7 +31,7 @@ assert.equal(fillName(NAME, null, "there"), "there");
 
 const base = {
   subject: "Hi", preheader: "pre", blocks, name: "Kim <b>", nameFallback: "there", sender: { company: "Proofer", address: "Seoul", contact: "a@b.co" }, brandName: "Proofer",
-  unsubUrl: "https://send.quiry.me/u/TOKEN", replyNote: "Reply", unsubLabel: "Unsubscribe", sentByLabel: "Sent with quiry Send",
+  unsubUrl: "https://send.quiry.me/u/TOKEN", replyNote: "Reply", unsubLabel: "Unsubscribe", sentByLabel: "Sent with quiry Send \u00B7 Send from your service too",
 };
 const r = renderMail({ ...base, linkMap: { "https://example.com/apply": "https://link.quiry.me/aB3x9K" } });
 assert.ok(r.html.includes("https://send.quiry.me/u/TOKEN"), "수신 거부 링크");
@@ -42,6 +42,9 @@ assert.ok(r.text.includes("Unsubscribe: https://send.quiry.me/u/TOKEN"));
 const off = renderMail(base); // linkMap 없음: 링크를 바꾸지 않는다
 assert.ok(off.html.includes('href="https://example.com/apply"') && !off.html.includes("link.quiry.me"), "링크가 꺼져 있으면 바꾸지 않는다");
 assert.ok(!renderMail({ ...base, sentByLabel: null }).html.includes("Sent with quiry Send"), "Partner 는 quiry 표시를 뺀다");
+assert.ok(!renderMail({ ...base, sentByLabel: null }).html.includes("utm_source=send"), "hide_brand 면 배지 링크도 없다");
+assert.ok(/<a href="https:\/\/quiry\.me\/\?utm_source=send&utm_medium=badge" target="_blank"[^>]*><strong[^>]*>quiry Send<\/strong> with|<a href="https:\/\/quiry\.me\/\?utm_source=send&utm_medium=badge"/.test(r.html) && !r.html.includes("utm_campaign"), "배지 링크, utm_campaign 없음");
+assert.ok(!r.html.includes("link.quiry.me/aB3x9K\" target=\"_blank\" style=\"color:#9AA0AE") && !linkUrls(blocks).includes("https://quiry.me/?utm_source=send&utm_medium=badge"), "배지는 클릭 추적 대상이 아니다");
 assert.ok(!/뉴스레터|구독/.test(r.html), "메일에 뉴스레터, 구독이라는 말이 없다");
 
 // 보낼 HTML: 표 레이아웃, 인라인 스타일, 너비 600px, 웹 안전 글꼴. 스크립트, 폼, 배경 이미지, flex, grid, 웹 글꼴이 없다
