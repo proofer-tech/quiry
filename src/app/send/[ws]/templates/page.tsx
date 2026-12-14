@@ -51,7 +51,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <nav className="sd-ttabs" aria-label={t(L, "send.tpl.nav")}><Link href={`/${slug}`}>{t(L, "send.tpl.navList")}</Link><Link href={`/${slug}/templates`} aria-current="page">{t(L, "send.tpl.navTpl")}</Link></nav>
       </header>
       <main className="sd-content"><div className="sd-wrap">
-        <header className="sd-head"><div><h1>{t(L, "send.tpl.title")}</h1><p className="sd-sub">{t(L, "send.tpl.sub")}</p></div></header>
+        <header className="sd-head"><div><h1>{t(L, "send.tpl.title")}</h1><p className="sd-sub">{t(L, "send.tpl.sub")}</p></div>
+          {write && tab === "sms" && <Link href={`/${slug}/sms`} className="sd-btn">{t(L, "send.tpl.newSms")}</Link>}</header>
         <nav className="sd-tabs" aria-label={t(L, "send.tpl.title")}>
           <Link href={`/${slug}/templates`} aria-current={tab === "mail" ? "page" : undefined}>{t(L, "send.tpl.tabMail")} <small>{count("mail")}</small></Link>
           <Link href={`/${slug}/templates?tab=sms`} aria-current={tab === "sms" ? "page" : undefined}>{t(L, "send.tpl.tabSms")} <small>{count("sms")}</small></Link>
@@ -68,6 +69,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                   <form action={useTemplateAction.bind(null, slug, tp.id, false)}><button type="submit" className="sd-btn outline xs">{t(L, "send.tpl.use")}</button></form>
                   <form action={useTemplateAction.bind(null, slug, tp.id, true)}><button type="submit" className="sd-btn ghost xs">{t(L, "send.tpl.edit")}</button></form>
                 </>}
+                {write && tp.channel === "sms" && <Link href={`/${slug}/sms?tpl=${tp.id}`} className="sd-btn outline xs">{t(L, "send.tpl.use")}</Link>}
                 {write && <form action={deleteTemplateAction.bind(null, slug, tp.id)}><button type="submit" className="sd-btn ghost xs" aria-label={`${t(L, "send.tpl.delete")}: ${tp.name}`}>{t(L, "send.tpl.delete")}</button></form>}
               </span>
             </div>

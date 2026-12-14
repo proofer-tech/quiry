@@ -185,6 +185,15 @@ export async function saveTemplateAction(ws: string, input: { mode: "new" | "upd
     return { ok: true, id: r.id, name: r.name };
   } catch (e) { return { ok: false, code: codeOf(e) }; }
 }
+export async function saveSmsTemplateAction(ws: string, input: { name: string; body: string }): Promise<{ ok: true; id: string } | { ok: false; code: string }> {
+  const ctx = await guard(ws, "send.write");
+  if (!ctx) return { ok: false, code: "auth" };
+  try {
+    const r = await createTemplate(ctx.workspace.id, { channel: "sms", name: input.name, body: input.body }, ctx.account.id);
+    revalidatePath(`/send/${ws}/templates`);
+    return { ok: true, id: r.id };
+  } catch (e) { return { ok: false, code: codeOf(e) }; }
+}
 export async function deleteTemplateAction(ws: string, id: string): Promise<void> {
   const ctx = await guard(ws, "send.write");
   if (ctx) { try { await deleteTemplate(ctx.workspace.id, id); } catch { /* 이미 지웠거나 시스템 템플릿이다 */ } }
