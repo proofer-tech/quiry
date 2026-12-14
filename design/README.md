@@ -64,6 +64,8 @@ python3 design/snapshot/stamp.py --check
 | CmpTabBar | 컴포넌트 원본: 위젯과 quiry 앱 아래 탭 바(kind, current, dot) | WidgetApp.tsx 탭, src/app/c/AppNav.tsx | 위젯, /c |
 | CmpNewFab | 컴포넌트 원본: 새 문의 떠 있는 버튼(href) | WidgetApp.tsx, src/app/c/NewFab.tsx | 위젯, /c |
 | CmpWidgetBar | 컴포넌트 원본: 위젯 대화 머리(title, status, hours, close) | WidgetApp.tsx | 위젯 |
+| CmpPopover | 컴포넌트 원본: 팝오버(kind = menu, form, split, tip, bar). 흰 바탕, 1px 선, 반지름 12, 그림자 pop, 트리거 6px 아래 | 팝오버 공통 컴포넌트(새로) | 콘솔, 센드, 폼 전체 |
+| PopoverVariants | 팝오버 변형 정리: 공통 규칙, 다섯 가지 변형의 크기와 여백, 쓰는 곳 | 위와 같음 | 위와 같음 |
 | CmpWidgetHead | 컴포넌트 원본: 위젯 홈 머리(사이트 이름, 운영 상태) | WidgetApp.tsx | 위젯 |
 | CmpWidgetComposer | 컴포넌트 원본: 위젯 입력창(send, pend) | src/lib/chat, WidgetApp.tsx | 위젯, /c |
 | CmpWidgetNotify | 컴포넌트 원본: 첫 메시지 뒤 기다림 안내와 알림 연락처 카드(state open, closed, done, app). 이름, 이메일, 휴대폰 칸은 새 대화 설정의 선택/필수를 따르고, 고객 알림을 켠 채널은 필수 + 답이 오면 알림 칩(channels, nameRequired, emailRequired, phoneRequired) | WidgetApp.tsx 알림 카드 | 위젯, /c |

@@ -2276,6 +2276,22 @@
       "w": 1440,
       "x": 1520,
       "y": 8380
+    },
+    "CmpPopover.dc.html": {
+      "h": 240,
+      "page": "components",
+      "title": "컴포넌트 원본: 팝오버(kind = menu | form | split | tip | bar, title)",
+      "w": 360,
+      "x": 0,
+      "y": 1923
+    },
+    "PopoverVariants.dc.html": {
+      "h": 1000,
+      "page": "components",
+      "title": "팝오버 변형 정리: 공통 규칙과 다섯 가지 변형, 쓰는 곳",
+      "w": 1840,
+      "x": 440,
+      "y": 1923
     }
   },
   "createdOnFiles": {
@@ -2380,7 +2396,8 @@
     "n-lead",
     "tfa3",
     "tfa4",
-    "tld3"
+    "tld3",
+    "tc-pop"
   ],
   "notes": {
     "n-ai-reply": {
@@ -3162,6 +3179,15 @@
       "w": 400,
       "x": 0,
       "y": 1480
+    },
+    "tc-pop": {
+      "kind": "title1",
+      "maxW": 2280,
+      "page": "components",
+      "text": "팝오버",
+      "w": 400,
+      "x": 0,
+      "y": 1700
     }
   },
   "order": [
@@ -3436,7 +3462,9 @@
     "FamilyLanding.dc.html",
     "FamilyLandingMotion.dc.html",
     "FamilyPortal.dc.html",
-    "FamilyPortalPublic.dc.html"
+    "FamilyPortalPublic.dc.html",
+    "CmpPopover.dc.html",
+    "PopoverVariants.dc.html"
   ],
   "pages": [
     {
