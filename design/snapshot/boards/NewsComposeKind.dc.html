@@ -304,8 +304,9 @@ header.top{display:flex;align-items:center;gap:12px;height:60px;flex:none;paddin
           <div class="fld"><span class="lb">어떤 메일인가요? <span class="dg" style="color:var(--dg);font-weight:400">꼭 골라 주세요</span></span>
             <div class="kind" role="radiogroup" aria-label="메일 종류">
               <label class="{{ genCls }}"><input type="radio" name="kind" checked="{{ genChk }}"><span><b>일반</b><span>서비스 상태, 정책 변경, 신청 확인처럼 광고가 아닌 안내. 동의 없이 보낼 수 있어요.</span></span></label>
-              <label class="{{ adCls }}"><input type="radio" name="kind" checked="{{ adChk }}"><span><b>광고</b><span>행사, 할인, 새 상품 소식. 광고 동의한 사람에게만 가고 제목에 (광고)가 붙어요.</span></span></label>
+              <label class="{{ adCls }}" style="{{ adSty }}"><input type="radio" name="kind" checked="{{ adChk }}" disabled="{{ adDis }}"><span><b>광고</b><span>행사, 할인, 새 상품 소식. 광고 동의한 사람에게만 가고 제목에 (광고)가 붙어요.</span></span></label>
             </div>
+            <sc-if value="{{ noTerm }}" hint-placeholder-val="{{ false }}"><div role="note" style="margin-top:10px;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;background:#F1F7E6;color:#3F6212;font-size:13px"><span style="flex:1">광고는 quiry 약관과 동의가 켜져 있어야 보낼 수 있어요. 광고 대상은 약관과 동의의 마케팅·광고 정보 수신 동의로 정해요. 일반 메일은 지금 그대로 보낼 수 있어요.</span><a class="btn outline xs" href="SettingsIntegrations.dc.html">약관과 동의 켜기</a></div></sc-if>
           </div>
           <div class="fld"><span class="lb">보내는 사람</span><div style="max-width:420px"><dc-import name="CmpSitePick" kind="sender" current="proofer" variant="field" hint-size="420px,40px"></dc-import></div>
             <sc-if value="{{ isAd }}" hint-placeholder-val="{{ true }}"><small>프루퍼에 메일 광고 동의한 1,284명 중에서 받는 사람을 골라요.</small></sc-if></div>
@@ -340,14 +341,16 @@ header.top{display:flex;align-items:center;gap:12px;height:60px;flex:none;paddin
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"kind": {"editor": "enum", "options": ["ad", "general", "none"], "default": "ad"}, "$preview": {"width": 1440, "height": 900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"kind": {"editor": "enum", "options": ["ad", "general", "none", "adNoTerm"], "default": "ad"}, "$preview": {"width": 1440, "height": 900}}'>
 class Component extends DCLogic {
   renderVals() {
     const k = this.props.kind ?? 'ad';
-    const ad = k === 'ad', gen = k === 'general', none = k === 'none';
+    const noTerm = k === 'adNoTerm';
+    const ad = k === 'ad', gen = k === 'general', none = k === 'none' || noTerm;
     const subj = ad ? '12월 with CTO 얼리버드, 이번 주 금요일까지' : gen ? '12월 16일 새벽 2시 서비스 점검 안내' : '12월 소식';
     return {
       isAd: ad, isGen: gen, isNone: none, notAd: !ad, picked: !none,
+      noTerm, adSty: noTerm ? 'opacity:.5;cursor:not-allowed' : '', adDis: noTerm ? '' : undefined,
       adCls: ad ? 'ko on' : 'ko', genCls: gen ? 'ko on' : 'ko',
       adChk: ad ? '' : undefined, genChk: gen ? '' : undefined,
       subject: subj,
