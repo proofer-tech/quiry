@@ -2,6 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { assertCan, currentUser, requireAccount } from "@/lib/console-auth";
 import { cmdConsent } from "@/lib/consent-items";
+import { db, must } from "@/lib/db";
+import { applyNotice } from "@/lib/term-settings";
 
 // 약관과 동의 쓰기. 로그인, 멤버, 권한(send.write)은 서버가 다시 확인하고, 저장은 cmd_consent 로만 한다.
 // ponytail: 약관 전용 권한 키가 없어 발송 권한을 빌린다. 키가 생기면 여기와 화면의 can 을 함께 바꾼다
@@ -42,5 +44,17 @@ export async function publishTextAction(ws: string, textId: string, note: string
   if (!n || agreed !== true || typeof textId !== "string" || !/^[0-9a-f-]{36}$/i.test(textId)) return { ok: false, error: "invalid" };
   try { await cmdConsent(ctx.workspace.id, ctx.account.id, "text_publish", { text_id: textId, deploy_note: n }); } catch { return { ok: false, error: "fail" }; }
   revalidatePath(`/${ws}`);
+  return { ok: true };
+}
+
+// 안내 메일 보내는 때 저장(D27). Partner 가 아니면 거절한다(D33). 값은 workspaces.settings.term 에 합쳐 쓴다.
+// cmd_consent 는 동의 기록용이라 설정은 다른 설정 화면처럼 workspaces 에 직접 쓴다.
+export async function saveNoticeAction(ws: string, patch: { result?: string; reconfirm?: number }): Promise<TermResult> {
+  const ctx = await guard(ws);
+  if (!ctx) return { ok: false, error: "forbidden" };
+  const r = applyNotice(ctx.workspace.settings, ctx.workspace.plan, patch);
+  if (!r.ok) return { ok: false, error: r.code === "invalid" ? "invalid" : "forbidden" };
+  try { must(await db().from("workspaces").update({ settings: { ...ctx.workspace.settings, term: r.term } }).eq("id", ctx.workspace.id).select("id").single()); } catch { return { ok: false, error: "fail" }; }
+  revalidatePath(`/${ws}`, "layout");
   return { ok: true };
 }

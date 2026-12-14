@@ -44,3 +44,19 @@ export function applyTerm(settings: unknown, plan: string | null | undefined, pa
   }
   return { ok: true, term: out };
 }
+
+// 안내 메일을 보내는 때(D27): 고객이 고르는 것은 이것뿐이다. 문구는 발송의 시스템 템플릿이라 고칠 수 없다.
+// 처리 결과 통지는 처리 직후(now) 또는 7일 뒤(d7), 재확인 안내는 2년이 되기 30일 전 또는 14일 전. 둘 다 법정 기한 안이다.
+export type NoticeWhen = { result: "now" | "d7"; reconfirm: 30 | 14 };
+export type NoticePatch = { result?: string; reconfirm?: number };
+export const readNotice = (settings: unknown): NoticeWhen => {
+  const t = raw(settings);
+  return { result: t.result_when === "d7" ? "d7" : "now", reconfirm: t.reconfirm_lead_days === 14 ? 14 : 30 };
+};
+export function applyNotice(settings: unknown, plan: string | null | undefined, patch: NoticePatch): TermResult | { ok: false; code: "invalid" } {
+  if (!isPartner(plan)) return { ok: false, code: "partner_only" };
+  const out: Record<string, unknown> = { ...raw(settings) };
+  if (patch.result !== undefined) { if (patch.result !== "now" && patch.result !== "d7") return { ok: false, code: "invalid" }; out.result_when = patch.result; }
+  if (patch.reconfirm !== undefined) { if (patch.reconfirm !== 30 && patch.reconfirm !== 14) return { ok: false, code: "invalid" }; out.reconfirm_lead_days = patch.reconfirm; }
+  return { ok: true, term: out };
+}

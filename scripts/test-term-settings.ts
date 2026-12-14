@@ -27,3 +27,14 @@ assert.equal(readTerm(s, "partner").autoNotice.on, true);
 const off = applyTerm(s, "partner", { autoNotice: false }, "a3", now);
 assert.ok(off.ok && readTerm({ term: off.ok ? off.term : {} }, "partner").autoNotice.by === "a3");
 console.log("term-settings ok");
+
+// 안내 메일 보내는 때(D27): Free 는 거절, Partner 는 허용된 값만
+import { readNotice, applyNotice } from "../src/lib/term-settings";
+assert.deepEqual(readNotice({}), { result: "now", reconfirm: 30 });
+assert.deepEqual(applyNotice({}, "free", { reconfirm: 14 }), { ok: false, code: "partner_only" });
+assert.deepEqual(applyNotice({}, "partner", { reconfirm: 7 }), { ok: false, code: "invalid" });
+assert.deepEqual(applyNotice({}, "partner", { result: "later" }), { ok: false, code: "invalid" });
+const n = applyNotice({ term: { show_quiry: false } }, "partner", { result: "d7", reconfirm: 14 });
+assert.ok(n.ok && n.term.show_quiry === false);
+assert.deepEqual(readNotice({ term: n.ok ? n.term : {} }), { result: "d7", reconfirm: 14 });
+console.log("term-notice ok");

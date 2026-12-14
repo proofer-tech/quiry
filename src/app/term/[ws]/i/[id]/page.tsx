@@ -4,7 +4,11 @@ import { notFound, redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { listItems, getItem, getDraft } from "@/lib/consent-items";
-import { isPartner } from "@/lib/term-settings";
+import { isPartner, readNotice } from "@/lib/term-settings";
+import { listTemplates } from "@/lib/send-templates";
+import { sendBaseUrl, baseUrl } from "@/lib/base-url";
+import { SEND_ROUTES } from "@/lib/send-routes";
+import NoticeWhen from "../../../NoticeWhen";
 import PartnerBadge from "@/components/PartnerBadge";
 import { termCtx } from "../../../title";
 import PublishButton from "../../../PublishButton";
@@ -37,8 +41,39 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const want = (TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "text";
   const tab = want !== "text" && !partner ? "text" : want;
   const href = (k: string) => `/${slug}/i/${id}${k === "text" ? "" : `?tab=${k}`}`;
+  const notice = async (k: "result" | "re") => {
+    const key = k === "re" ? "consent_reconfirm" : "consent_result";
+    const tpl = (await listTemplates(ctx.workspace.id, "mail")).find((x) => x.system && x.system_key === key);
+    if (!tpl) return <div className="td-slot">{t(L, "term.n.missing")}</div>;
+    const when = readNotice(ctx.workspace.settings);
+    const write = ctx.can("send.write") && !ctx.workspace.locked_at;
+    const fills = ["site", "name", "consent", "optout"];
+    const text = tpl.blocks.flatMap((b) => ("runs" in b ? [b.runs.map((r) => r.text).join("")] : [])).join("\n");
+    const opts = k === "re" ? [{ v: "30", label: t(L, "term.n.when.30") }, { v: "14", label: t(L, "term.n.when.14") }] : [{ v: "now", label: t(L, "term.n.when.now") }, { v: "d7", label: t(L, "term.n.when.d7") }];
+    return (
+      <div className="td-two">
+        <div className="td-f2">
+          <div className="td-sech"><h2>{t(L, k === "re" ? "term.n.reTitle" : "term.n.resTitle")} <PartnerBadge /></h2><a className="sd-chip" href={`${sendBaseUrl()}/${slug}`}>{t(L, "term.n.chip")}</a></div>
+          <p className="sd-muted">{t(L, k === "re" ? "term.n.re.lead" : "term.n.res.lead")}</p>
+          <div className="td-fills">{fills.map((f) => <div key={f} className="td-mr"><span>{t(L, `term.n.fill.${f}`)}</span><span>{t(L, `term.n.fill.${f}From`)}</span></div>)}</div>
+          <div className="td-frow"><span className="sd-muted">{t(L, "term.n.when")}</span><NoticeWhen ws={slug} kind={k === "re" ? "reconfirm" : "result"} value={k === "re" ? String(when.reconfirm) : when.result} options={opts} can={write} err={t(L, "term.err.fail")} /></div>
+          <div className="td-frow"><span className="sd-muted">{t(L, "term.n.via")}</span><span className="sd-muted">{t(L, "term.n.viaVal")} <a className="td-link" href={`${baseUrl()}${SEND_ROUTES.senders(slug)}`}>{t(L, "term.n.senders")}</a></span></div>
+          <p className="td-tiny">{t(L, "term.n.foot")}</p>
+        </div>
+        <div className="td-f2">
+          <div className="td-sech"><h2>{t(L, "term.n.preview")}</h2></div>
+          <div className="td-card">
+            <div className="td-cb"><b>{tpl.subject}</b></div>
+            <div className="td-cb" style={{ lineHeight: 1.7 }}>{text.split("\n").map((p, i) => <p key={i}>{p}</p>)}<span className="sd-btn outline xs" style={{ alignSelf: "flex-start" }}>{t(L, "term.n.optout")}</span></div>
+            <div className="td-cb td-tiny">{t(L, "term.n.legal")}</div>
+          </div>
+          <p className="td-tiny">{t(L, "term.n.previewFoot")}</p>
+        </div>
+      </div>
+    );
+  };
   const tabEl = (k: (typeof TABS)[number], label: string, locked = false) => locked
-    ? <span key={k} className="td-tab" role="tab" aria-selected="false" aria-disabled="true" title={t(L, "term.d.partnerOnly")}>{label}</span>
+    ? <span key={k} className="td-tab" role="tab" aria-selected="false" aria-disabled="true" title={t(L, "term.n.locked")}>{label}</span>
     : <Link key={k} href={href(k)} className="td-tab" role="tab" aria-selected={tab === k}>{label}</Link>;
   return (
     <div className="sd-shell">
@@ -64,7 +99,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           {tab === "text" && draft
             ? <div className="td-slot td-draft"><span>{t(L, "term.pub.draft", { ver: draft.version })}</span>
               <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} effectiveOn={draft.effective_on} can={canWrite} T={pub} /></div>
-            : <div className="td-slot">{t(L, tab === "text" ? "term.d.slotText" : "term.d.slotNotice")}</div>}
+            : tab === "text" ? <div className="td-slot">{t(L, "term.d.slotText")}</div> : await notice(tab as "result" | "re")}
         </section>
         <section className="td-sec">
           <h2>{t(L, "term.ver.title")}</h2>

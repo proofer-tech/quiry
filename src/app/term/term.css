@@ -100,3 +100,11 @@
 .td-ta { height: auto; padding: 10px 12px; resize: vertical; }
 .td-agree { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs135); }
 .td-draft { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* 안내 메일 탭(TermItemNotice) */
+.td-f2 { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.td-fills { display: flex; flex-direction: column; border: var(--q-line-w) solid var(--line); border-radius: var(--r10); background: var(--soft); }
+.td-mr { display: flex; justify-content: space-between; gap: 16px; padding: 10px 14px; font-size: var(--fs135); }
+.td-mr + .td-mr { border-top: var(--q-line-w) solid var(--line); }
+.td-mr span:last-child { color: var(--sub); }
+.td-frow { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 16px; }
+.td-link { color: var(--ph); }
