@@ -1,0 +1,70 @@
+import "server-only";
+import { db, must } from "@/lib/db";
+
+// 보내는 사람: 사이트마다 하나, 사이트 둘 이상 묶음은 Partner 만, 주소는 verified 도메인에서만.
+export type SenderRow = { id: string; workspace_id: string; name: string; local_part: string; domain_id: string; sites: string[]; address: string | null; legacy?: boolean };
+export type SenderInput = { name: string; local_part: string; domain_id: string; sites: string[]; channel?: "mail" | "sms" };
+export class SenderError extends Error {
+  constructor(public code: "domain_required" | "forbidden" | "sms_unavailable" | "invalid" | "site_taken" | "not_found") { super(`sender_${code}`); }
+}
+type Raw = { id: string; workspace_id: string; name: string; local_part: string; domain_id: string };
+
+const LOCAL = /^[a-z0-9](?:[a-z0-9._+-]{0,62}[a-z0-9])?$/;
+async function check(wsId: string, i: SenderInput, selfId?: string) {
+  if (i.channel === "sms") throw new SenderError("sms_unavailable"); // 문자 발신은 발송사 확정 전까지 막는다
+  const local = i.local_part.trim().toLowerCase(), name = i.name.trim();
+  const sites = [...new Set(i.sites)];
+  if (!name || !LOCAL.test(local) || !sites.length) throw new SenderError("invalid");
+  const d = must(await db().from("send_mail_domains").select("id,status,domain").eq("workspace_id", wsId).eq("id", i.domain_id).maybeSingle()) as { id: string; status: string; domain: string } | null;
+  if (!d || d.status !== "verified") throw new SenderError("domain_required");
+  if (sites.length > 1) {
+    const w = must(await db().from("workspaces").select("plan").eq("id", wsId).maybeSingle()) as { plan: string } | null;
+    if (w?.plan !== "partner") throw new SenderError("forbidden");
+  }
+  const taken = must(await db().from("send_sender_sites").select("widget_id,sender_id").eq("workspace_id", wsId).in("widget_id", sites)) as { widget_id: string; sender_id: string }[];
+  if (taken.some((t) => t.sender_id !== selfId)) throw new SenderError("site_taken");
+  return { name, local, sites, domain: d.domain };
+}
+
+async function load(wsId: string, rows: Raw[]): Promise<SenderRow[]> {
+  if (!rows.length) return [];
+  const links = must(await db().from("send_sender_sites").select("widget_id,sender_id").eq("workspace_id", wsId)) as { widget_id: string; sender_id: string }[];
+  const doms = must(await db().from("send_mail_domains").select("id,domain").eq("workspace_id", wsId)) as { id: string; domain: string }[];
+  return rows.map((r) => ({ ...r, sites: links.filter((l) => l.sender_id === r.id).map((l) => l.widget_id), address: doms.find((d) => d.id === r.domain_id) ? `${r.local_part}@${doms.find((d) => d.id === r.domain_id)!.domain}` : null }));
+}
+
+export async function listSenders(wsId: string): Promise<SenderRow[]> {
+  const rows = must(await db().from("send_senders").select("*").eq("workspace_id", wsId).order("created_at", { ascending: true })) as Raw[];
+  if (rows.length) return load(wsId, rows);
+  // 옛 코어 호환 폴백: 새 보내는 사람이 없으면 workspaces.send_sender 와 send_from_local 로 한 건을 만들어 보여 준다(저장하지 않는다).
+  const w = must(await db().from("workspaces").select("send_sender,send_from_local,send_domain_id").eq("id", wsId).maybeSingle()) as { send_sender: { name?: string } | null; send_from_local: string | null; send_domain_id: string | null } | null;
+  if (!w?.send_domain_id) return [];
+  const d = must(await db().from("send_mail_domains").select("domain").eq("id", w.send_domain_id).maybeSingle()) as { domain: string } | null;
+  const local = w.send_from_local || "noreply";
+  return [{ id: "legacy", workspace_id: wsId, name: w.send_sender?.name ?? "", local_part: local, domain_id: w.send_domain_id, sites: [], address: d ? `${local}@${d.domain}` : null, legacy: true }];
+}
+
+async function setSites(wsId: string, id: string, sites: string[]) {
+  must(await db().from("send_sender_sites").delete().eq("sender_id", id).select("widget_id"));
+  must(await db().from("send_sender_sites").insert(sites.map((widget_id) => ({ widget_id, workspace_id: wsId, sender_id: id }))).select("widget_id"));
+}
+
+export async function createSender(wsId: string, i: SenderInput): Promise<SenderRow> {
+  const c = await check(wsId, i);
+  const r = must(await db().from("send_senders").insert({ workspace_id: wsId, name: c.name, local_part: c.local, domain_id: i.domain_id }).select("*").maybeSingle()) as Raw;
+  try { await setSites(wsId, r.id, c.sites); } catch (e) { await db().from("send_senders").delete().eq("id", r.id); throw e; }
+  return (await load(wsId, [r]))[0];
+}
+
+export async function updateSender(wsId: string, id: string, i: SenderInput): Promise<SenderRow> {
+  const cur = must(await db().from("send_senders").select("id").eq("workspace_id", wsId).eq("id", id).maybeSingle());
+  if (!cur) throw new SenderError("not_found");
+  const c = await check(wsId, i, id);
+  const r = must(await db().from("send_senders").update({ name: c.name, local_part: c.local, domain_id: i.domain_id }).eq("id", id).select("*").maybeSingle()) as Raw;
+  await setSites(wsId, id, c.sites);
+  return (await load(wsId, [r]))[0];
+}
+
+export async function deleteSender(wsId: string, id: string): Promise<void> {
+  must(await db().from("send_senders").delete().eq("workspace_id", wsId).eq("id", id).select("id"));
+}
