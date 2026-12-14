@@ -129,6 +129,7 @@ export default function Composer(p: Props) {
   return (
     <div className="sd-shell">
       <header className="sd-top">
+        <Link href={`/${ws}`} className="sd-ib" aria-label={T.back} title={T.back}><LkIcon name="left" /></Link>
         <span className="sd-prod"><Icon name="send" /><span>{T.product}</span></span><span className="sd-vsep" />
         <span className="sd-muted">{p.brandName}</span>
         <nav className="sd-ttabs" aria-label={T.navLabel}><Link href={`/${ws}`} aria-current="page">{T.navList}</Link><Link href={`/${ws}/templates`}>{T.navTpl}</Link></nav>
