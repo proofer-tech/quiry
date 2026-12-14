@@ -11,7 +11,6 @@ import { visibleSites } from "@/lib/settings/sites";
 import type { Sender } from "@/lib/send-blocks";
 import FormDefaultsForm from "./FormDefaults";
 import SendStart from "./SendStart";
-import { listSenders } from "@/lib/send-senders";
 import SendSettingsForm from "./SendSettings";
 import SendDomains from "./SendDomains";
 import SendSendersView from "./SendSenders";
