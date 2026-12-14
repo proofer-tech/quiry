@@ -1561,3 +1561,20 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-draft-hint a { color: var(--p, #344FE0); font-weight: 600; text-decoration: none; }
 .q-tag.q-draft { height: 22px; padding: 0 8px; background: #EEF0F4; color: #4B5563; font-size: 12px; }
 .q-svc-t .q-svc-note { margin-top: 2px; font-size: 12.5px; color: #3F6212; }
+
+/* 발송 시작하기 5단계(시안 SendStart) */
+.q-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: var(--q-hair) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface); }
+.q-step { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 20px; border-top: var(--q-hair) solid var(--q-line); }
+.q-step:first-child { border-top: 0; }
+.q-sn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--q-surface-soft); color: var(--q-ink-sub); font-size: 13px; font-weight: 700; }
+.q-step.done .q-sn { background: var(--q-success-soft); color: var(--q-success); }
+.q-step.now .q-sn { background: var(--q-primary-soft); color: var(--q-primary-hover); }
+.q-sn svg { width: 14px; height: 14px; flex: none; }
+.q-step h3 { font-size: 15px; margin: 0 0 4px; }
+.q-sb { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.q-sa { display: flex; gap: 8px; align-items: center; }
+.q-term-chip { background: var(--q-term-soft); color: var(--q-term-hover); }
+.q-partner { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: var(--q-radius-chip); background: var(--q-primary-soft); color: var(--q-primary-hover); font-size: 11.5px; }
+.q-agree { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: var(--q-radius-field); background: var(--q-surface-soft); font-size: var(--q-fs-help); line-height: 1.6; }
+.q-agree input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--q-primary); }
+.q-tiny { font-size: var(--q-fs-meta); color: var(--q-ink-sub); margin: 0; }
