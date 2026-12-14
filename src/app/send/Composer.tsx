@@ -129,7 +129,6 @@ export default function Composer(p: Props) {
   return (
     <div className="sd-shell">
       <header className="sd-top">
-        <Link href={`/${ws}`} className="sd-ib" aria-label={T.back} title={T.back}><LkIcon name="left" /></Link>
         <span className="sd-prod"><Icon name="send" /><span>{T.product}</span></span><span className="sd-vsep" />
         <span className="sd-muted">{p.brandName}</span>
         <nav className="sd-ttabs" aria-label={T.navLabel}><Link href={`/${ws}`} aria-current="page">{T.navList}</Link><Link href={`/${ws}/templates`}>{T.navTpl}</Link></nav>
@@ -140,6 +139,7 @@ export default function Composer(p: Props) {
       </header>
       <div className="sd-compose">
         <section className="sd-edit" aria-label={T.editLabel}>
+          <Link href={`/${ws}`} className="sd-back"><LkIcon name="left" />{T.product}</Link>
           <div className="sd-fld"><span className="lb">{T["kind.label"]}{!purpose && <> <span className="sd-need">{T["kind.need"]}</span></>}</span>
             <div className="sd-kind" role="radiogroup" aria-label={T["kind.label"]}>
               {(["general", "ad"] as const).map((k) => {
