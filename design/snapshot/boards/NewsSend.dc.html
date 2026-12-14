@@ -377,7 +377,7 @@ img.favicon{display:inline-block;flex:none;border-radius:3px;background:none;box
 <div class="qf nw" style="width:1440px;height:900px">
   <nav class="rail" aria-label="quiry send 메뉴">
     <a class="rlogo" href="FamilyPortal.dc.html" aria-label="프루퍼 워크스페이스, quiry 홈" title="프루퍼 워크스페이스" style="background:#344FE0"><span aria-hidden="true">프</span></a>
-    <a class="ri" href="NewsList.dc.html" aria-current="page" aria-label="센드"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></a>
+    <a class="ri" href="NewsList.dc.html" aria-current="page" aria-label="발송"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></a>
     <div class="rsp"></div>
     <a class="ri fv-lead" href="LeadList.dc.html" aria-label="quiry 고객으로 가기, 즐겨찾기" title="quiry 고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></a>
     <a class="ri fv-inbox" href="ConsoleInbox.dc.html" aria-label="quiry 문의로 가기, 즐겨찾기" title="quiry 문의"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></a>
@@ -390,15 +390,15 @@ img.favicon{display:inline-block;flex:none;border-radius:3px;background:none;box
   <div class="main">
     <div class="shell">
       <header class="top">
-        <span class="prod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg><span>센드</span></span><span class="vsep"></span>
+        <span class="prod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg><span>발송</span></span><span class="vsep"></span>
         <span class="muted">프루퍼 워크스페이스</span>
         <span style="flex:1"></span><span class="muted">12월 7일 19:40 자동 저장</span><button type="button" class="btn outline xs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>테스트 발송</button><a class="btn xs" href="NewsSend.dc.html">보내기</a>
       </header>
 <div class="cmp">
         <div class="ed">
-          <a class="back" href="NewsList.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>센드</a>
+          <a class="back" href="NewsList.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>발송</a>
           <input class="tline" value="with CTO 11회차 안내: AI 에이전트로 사내 업무 자동화하기" aria-label="제목">
-          <div class="meta"><span>미리보기 문구</span><input class="input sm" value="12월 9일, AI 에이전트를 실제 업무에 붙여 본 세 팀의 이야기"><span>보내는 사람</span><select class="input sm"><option>with CTO &lt;news@proofer.tech&gt;</option></select></div>
+          <div class="meta"><span>미리보기 문구</span><input class="input sm" value="12월 9일, AI 에이전트를 실제 업무에 붙여 본 세 팀의 이야기"><span>보내는 사람</span><span style="display:inline-flex;width:280px"><dc-import name="CmpSitePick" kind="sender" current="proofer" variant="field" hint-size="280px,40px"></dc-import></span></div>
           <hr style="border:0;border-top:1px solid var(--line);width:100%;margin:4px 0">
           <div class="blk"><p><span class="mono" style="background:var(--ps);color:var(--ph);padding:1px 6px;border-radius:5px;font-size:13px">{이름}</span> 님, 안녕하세요. 12월 with CTO 는 AI 에이전트를 실제 업무에 붙여 본 세 팀의 이야기로 준비했어요.</p></div>
           <div class="blk"><div class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg> 이미지를 끌어다 놓거나 눌러서 올려요</div></div>
