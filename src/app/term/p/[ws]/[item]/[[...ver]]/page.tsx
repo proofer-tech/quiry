@@ -1,0 +1,79 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { loadPubTerm } from "@/lib/term-data";
+import { classify, blocks, toc, diffBlocks, kstToday, type Listed } from "@/lib/term-public";
+import { termShowsBrand } from "@/lib/term-settings";
+import { termBaseUrl } from "@/lib/base-url";
+import "../../../pub.css";
+
+export const dynamic = "force-dynamic";
+type P = { ws: string; item: string; ver?: string[] };
+
+// 공개 약관(시안 TermPublic): 로그인 없이 연다. 현재 버전과 시행 예정 버전, 버전 고정 주소(/<ws>/<항목>/<버전>), 이전 버전과 비교(?vs=<버전>).
+// 배포 메모는 읽지도 싣지도 않는다(D25). ponytail: 본문은 일반 텍스트. 마크다운 표나 목록이 필요하면 렌더러를 붙인다
+const day = (d: string) => { const [y, m, dd] = d.split("-"); return `${y}년 ${+m}월 ${+dd}일`; };
+const short = (d: string) => { const [y, m, dd] = d.split("-"); return `${y}. ${+m}. ${+dd}`; };
+
+export async function generateMetadata({ params }: { params: Promise<P> }): Promise<Metadata> {
+  const { ws, item } = await params;
+  const d = await loadPubTerm(decodeURIComponent(ws), item);
+  return { title: d ? `${d.item.name} | ${d.ws.name}` : "약관", robots: { index: !!d, follow: !!d } };
+}
+
+export default async function Page({ params, searchParams }: { params: Promise<P>; searchParams: Promise<{ vs?: string }> }) {
+  const p = await params;
+  const slug = decodeURIComponent(p.ws);
+  const ver = p.ver?.length ? decodeURIComponent(p.ver[0]) : null;
+  if (p.ver && p.ver.length > 1) notFound();
+  const d = await loadPubTerm(slug, p.item);
+  if (!d) notFound();
+  const today = kstToday(new Date());
+  const v = classify(d.texts, today, ver);
+  const cur = v.shown;
+  if (!cur) notFound();
+  const base = `/${p.ws}/${p.item}`;
+  const url = (t: Listed) => `${base}/${t.version}`;
+  const all = [...v.upcoming.slice().reverse(), ...(v.current ? [v.current] : []), ...v.past];
+  const vs = (await searchParams).vs;
+  const prev = vs ? all.find((t) => t.version === vs && t.id !== cur.id) ?? null : null;
+  const kind = (t: Listed) => (t.effective_on > today ? "up" : t.id === v.current?.id ? "cur" : "old");
+  const bl = blocks(cur.body);
+  const rows = prev ? diffBlocks(blocks(prev.body), bl) : null;
+  const older = all.filter((t) => t.effective_on < cur.effective_on)[0]; // 보는 버전의 바로 이전
+  const brand = termShowsBrand(d.ws.settings, d.ws.plan);
+  const nextUp = kind(cur) !== "up" ? v.upcoming[0] : null;
+  return (
+    <div className="tp">
+      <header className="bar"><span className="fav">{d.ws.name.slice(0, 1)}</span><b>{d.ws.name}</b></header>
+      <div className="grid">
+        <main className="doc">
+          <h1>{d.item.name}</h1>
+          <div className="meta">
+            <span className={`chip${kind(cur) === "old" ? " g" : ""}`}>{kind(cur) === "up" ? "시행 예정" : kind(cur) === "cur" ? "현재 버전" : "이전 버전"}</span>
+            <span>{day(cur.effective_on)} 시행 · {cur.version}</span>
+            {older && !prev && <a href={`${url(cur)}?vs=${older.version}`}>{older.version} 과 비교</a>}
+            {prev && <a href={url(cur)}>비교 닫기</a>}
+          </div>
+          {kind(cur) === "old" && v.current && <p className="note">이 버전은 {cur.until ? `${day(cur.until)}까지` : ""} 시행했어요. <a href={url(v.current)}>현재 버전 보기</a></p>}
+          {nextUp && <p className="note">{day(nextUp.effective_on)}부터 새 버전({nextUp.version})이 시행됩니다. <a href={url(nextUp)}>새 버전 미리 보기</a></p>}
+          {prev && <p className="note">{prev.version} 과 비교한 결과입니다. 초록은 새로 생긴 내용, 빨강은 사라진 내용입니다.</p>}
+          {rows
+            ? rows.map((r, i) => <p key={i} className={r.op === "same" ? undefined : r.op}>{r.text}</p>)
+            : bl.map((b, i) => (b.kind === "h" ? <h2 key={i} id={b.id}>{b.text}</h2> : <p key={i}>{b.text}</p>))}
+        </main>
+        <aside>
+          {!rows && toc(bl).length > 0 && <nav aria-label="목차"><h2>목차</h2>{toc(bl).map((h) => <a key={h.id} className="toc" href={`#${h.id}`}>{h.text}</a>)}</nav>}
+          <h2>버전</h2>
+          {all.map((t) => (
+            <a key={t.id} className="ed" href={url(t)} aria-current={t.id === cur.id ? "page" : undefined}>
+              <b>{t.version}{kind(t) === "up" ? " 시행 예정" : kind(t) === "cur" ? " 현재 버전" : ""}</b>
+              <small>{kind(t) === "old" ? `${short(t.effective_on)} ~ ${t.until ? short(t.until) : ""}` : `${short(t.effective_on)} 시행`}</small>
+            </a>
+          ))}
+          <small>이전 버전도 삭제하지 않고 이 주소에서 볼 수 있습니다.</small>
+        </aside>
+      </div>
+      <footer className="foot">{d.ws.name} · {termBaseUrl().replace(/^https?:\/\//, "")}{url(cur)}{brand ? " · quiry 약관과 동의로 게시" : ""}</footer>
+    </div>
+  );
+}

@@ -62,6 +62,8 @@ const config: NextConfig = {
     const term = [
       { source: "/", destination: "/term" },
       { source: `/:ws(${tskip})`, destination: "/term/:ws" },
+      // 공개 약관(로그인 없음): /<ws>/<항목>[/<버전>]
+      { source: `/:ws(${tskip})/:item/:ver*`, destination: "/term/p/:ws/:item/:ver*" },
     ].map((r) => ({ ...r, has: termHas }));
     // lead.quiry.me(로컬은 lead.localhost): 고객 목록, 상세, 필드와 태그, 가져오기와 내보내기는 /lead 아래로 다시 쓴다.
     const leadHas = [{ type: "host" as const, value: "lead\\.(quiry\\.me|localhost)" }];

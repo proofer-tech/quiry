@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { classify, blocks, toc, diffBlocks, TEXT_COLS, type PubText } from "../src/lib/term-public";
+
+const mk = (effective_on: string, seq = 1, published = true): PubText => ({ id: effective_on + seq, effective_on, seq, version: `${effective_on}-${seq}`, body: "b", published_at: published ? "2026-01-01T00:00:00Z" : (null as unknown as string) });
+const v = classify([mk("2026-06-01"), mk("2026-12-14"), mk("2027-01-15"), mk("2027-02-01", 1, false)], "2026-12-20");
+assert.equal(v.current?.version, "2026-12-14-1");
+assert.deepEqual(v.upcoming.map((t) => t.version), ["2027-01-15-1"]); // 미배포는 안 보인다
+assert.deepEqual(v.past.map((t) => t.version), ["2026-06-01-1"]);
+assert.equal(v.past[0].until, "2026-12-13");
+assert.equal(v.shown?.version, "2026-12-14-1");
+assert.equal(classify([mk("2026-06-01")], "2026-12-20", "2027-02-01-1").shown, null); // 없는 고정 주소
+assert.equal(classify([mk("2027-01-15")], "2026-12-20").shown?.version, "2027-01-15-1"); // 현재가 없으면 예정 버전
+assert.equal(classify([mk("2026-12-14", 2), mk("2026-12-14", 1)], "2026-12-14").current?.seq, 2);
+
+const b = blocks("제1조 (목적)\n이 약관은 목적을 정합니다.\n\n제2조 (신청)\n신청은 접수 때 시작됩니다.\n\n부칙: 시행합니다.");
+assert.deepEqual(toc(b).map((x) => x.text), ["제1조 (목적)", "제2조 (신청)", "부칙: 시행합니다."]);
+const d = diffBlocks(blocks("제1조\n가\n\n제2조\n나"), blocks("제1조\n가\n\n제2조\n다"));
+assert.deepEqual(d.map((r) => r.op), ["same", "same", "same", "del", "add"]);
+// D25: 배포 메모는 읽지도 싣지도 않는다
+assert.ok(!/deploy_note/.test(TEXT_COLS));
+for (const f of ["src/lib/term-data.ts", "src/lib/term-public.ts", "src/app/term/p/[ws]/[item]/[[...ver]]/page.tsx"]) assert.ok(!/deploy_note/.test(readFileSync(f, "utf8").replace(/^\/\/.*\n/gm, "")), f);
+console.log("term-public ok");
