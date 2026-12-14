@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { t, pickLocale } from "@/lib/i18n";
 import { loadPubTerm } from "@/lib/term-data";
 import { classify, blocks, toc, diffBlocks, kstToday, type Listed } from "@/lib/term-public";
 import { termShowsBrand } from "@/lib/term-settings";
@@ -40,6 +42,7 @@ export default async function Page({ params, searchParams }: { params: Promise<P
   const bl = blocks(cur.body);
   const rows = prev ? diffBlocks(blocks(prev.body), bl) : null;
   const older = all.filter((t) => t.effective_on < cur.effective_on)[0]; // 보는 버전의 바로 이전
+  const L = pickLocale((await headers()).get("accept-language"));
   const brand = termShowsBrand(d.ws.settings, d.ws.plan);
   const nextUp = kind(cur) !== "up" ? v.upcoming[0] : null;
   return (
@@ -73,7 +76,7 @@ export default async function Page({ params, searchParams }: { params: Promise<P
           <small>이전 버전도 삭제하지 않고 이 주소에서 볼 수 있습니다.</small>
         </aside>
       </div>
-      <footer className="foot">{d.ws.name} · {termBaseUrl().replace(/^https?:\/\//, "")}{url(cur)}{brand ? " · quiry 약관과 동의로 게시" : ""}</footer>
+      <footer className="foot">{d.ws.name} · {termBaseUrl().replace(/^https?:\/\//, "")}{url(cur)}{brand && <span className="brand"><img src="/brand/quiry-favicon.svg" alt="" width={16} height={16} />{t(L, "term.pub.brand")}</span>}</footer>
     </div>
   );
 }

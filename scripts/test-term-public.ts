@@ -21,3 +21,18 @@ assert.deepEqual(d.map((r) => r.op), ["same", "same", "same", "del", "add"]);
 assert.ok(!/deploy_note/.test(TEXT_COLS));
 for (const f of ["src/lib/term-data.ts", "src/lib/term-public.ts", "src/app/term/p/[ws]/[item]/[[...ver]]/page.tsx"]) assert.ok(!/deploy_note/.test(readFileSync(f, "utf8").replace(/^\/\/.*\n/gm, "")), f);
 console.log("term-public ok");
+// D32: 하단 quiry 게시 표시. Free 는 항상 켜짐, Partner 는 끄면 사라지고 저장된다
+import { termShowsBrand, applyTerm, readTerm } from "../src/lib/term-settings";
+import { t } from "../src/lib/i18n";
+assert.equal(termShowsBrand({}, "free"), true);
+assert.equal(termShowsBrand({ term: { show_quiry: false } }, "free"), true); // Free 는 저장값이 있어도 켜짐
+const off = applyTerm({}, "partner", { showQuiry: false }, "a1", new Date());
+assert.ok(off.ok);
+const saved = { term: off.ok ? off.term : {} };
+assert.equal(readTerm(saved, "partner").showQuiry, false);
+assert.equal(termShowsBrand(saved, "partner"), false);
+assert.equal(termShowsBrand(saved, "free"), true); // 내려가면 다시 켜짐, 값은 남는다
+assert.ok(t("ko", "term.pub.brand").includes("quiry") && t("en", "term.pub.brand").includes("quiry") && t("en", "term.pub.brand") !== t("ko", "term.pub.brand"));
+const src = readFileSync("src/app/term/p/[ws]/[item]/[[...ver]]/page.tsx", "utf8");
+assert.ok(/brand && <span/.test(src) && /termShowsBrand\(d\.ws\.settings/.test(src)); // 페이지가 이 판정으로만 표시한다
+console.log("term-brand ok");
