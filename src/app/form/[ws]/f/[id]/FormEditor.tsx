@@ -62,6 +62,8 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
   const [headOpen, setHeadOpen] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [tyOpen, setTyOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [addPane, setAddPane] = useState(false); // 오른쪽에 약관과 동의 항목을 펼친 상태
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [dirty, setDirty] = useState(false);
   const [err, setErr] = useState("");
@@ -79,7 +81,12 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
   const firstBad = qs.find((q) => keyProblem(q));
   const nextKey = () => { let i = qs.length + 1; while (qs.some((q) => q.key === `q${i}`)) i++; return `q${i}`; };
 
-  const add = () => { const q: EditQuestion = { cid: cid(), key: nextKey(), kind: "short_text", label: "", required: false, placeholder: "", help_text: "", hidden: false, options: [], max_length: null, display: "buttons", max_choices: null, allow_other: false, consent: null }; edit([...qs, q]); setOpen(q.cid); };
+  // 질문 추가 메뉴(시안 FormAddConsent): 종류를 고르면 그 종류의 새 질문이 붙고, 약관과 동의는 항목까지 골라 붙는다
+  const add = (kind: Kind | "hidden" = "short_text", item?: ConsentItemOpt) => {
+    const res = isRes(kind) && !qs.some((x) => x.key === kind);
+    const q: EditQuestion = { cid: cid(), key: res ? kind : nextKey(), kind: kind === "hidden" ? "short_text" : kind, label: item?.name ?? "", required: kind === "email" && res, placeholder: "", help_text: "", hidden: kind === "hidden", options: isChoice(kind as Kind) ? [""] : [], max_length: null, display: "buttons", max_choices: null, allow_other: false, consent: item ? { item_id: item.id, sites: [], channels: ["mail"], night: false } : null };
+    edit([...qs, q]); setOpen(q.cid); setAddOpen(false); setAddPane(false);
+  };
   const dup = (q: EditQuestion) => { const c = { ...q, cid: cid(), key: nextKey(), options: [...q.options], consent: q.consent ? { ...q.consent } : null }; const i = qs.indexOf(q); edit([...qs.slice(0, i + 1), c, ...qs.slice(i + 1)]); setOpen(c.cid); };
   // 종류를 바꿔도 질문 글과 키는 그대로. 새 종류에 없는 설정은 저장할 때 서버가 버린다
   // 종류를 바꾸면 연결이 풀리고 키는 그대로 둔다(예약 키면 email_1 처럼 바꾼다). 새 질문(키 q숫자)이 이름, 이메일, 전화 종류가 되고 그 연결이 비어 있으면 자동으로 연결한다
@@ -224,20 +231,24 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
                       )}</div>
                   </div>
                   {q.kind === "consent" && q.consent ? (
-                    <div className="qe-optedit" role="group" aria-label={T("form.kind.consent")}>
-                      <label className="qe-limrow">{T("form.edit.consentItem")}
-                        <select value={q.consent.item_id} onChange={(e) => pickItem(q, e.target.value)}>
+                    <div className="qe-optedit qe-consent" role="group" aria-label={T("form.kind.consent")}>
+                      <div className="qe-crow"><span className="lbl">{T("form.edit.consentItem")}</span>
+                        <span className="ctl"><select value={q.consent.item_id} onChange={(e) => pickItem(q, e.target.value)}>
                           {(cenv?.items ?? []).map((it) => <option key={it.id} value={it.id} disabled={!it.published}>{it.name}{it.published ? ` · ${it.version}` : ` (${T("form.edit.consentNoText")})`}</option>)}
-                        </select>{cItem(q)?.version && <span className="qe-muted">{T(cItem(q)!.template_key ? "form.edit.consentKindTpl" : "form.edit.consentKindCustom")} · {cItem(q)!.version} · <a href={`${cenv?.manageHref}/${q.consent.item_id}`} target="_blank" rel="noreferrer">{T("form.edit.consentFull")}</a></span>}<span className="qe-muted">{T("form.edit.consentOff")} <a href={cenv?.manageHref}>{T("form.edit.consentManage")}</a></span></label>
+                        </select><a href={cenv?.manageHref}>{T("form.edit.consentManage")}</a></span></div>
                       {isMkt(q) && <>
-                        <div className="qe-limrow">{T("form.edit.consentSites")}
-                          <span>{(cenv?.sites ?? []).map((st) => <label key={st.id} className="qe-muted"><input type="checkbox" checked={q.consent!.sites.includes(st.id)} onChange={(e) => setC(q, { sites: e.target.checked ? [...q.consent!.sites, st.id] : q.consent!.sites.filter((x) => x !== st.id) })} /> {st.name} </label>)}</span></div>
-                        <div className="qe-limrow">{T("form.edit.consentChannels")}
-                          <span>{(["mail", "sms"] as const).map((c) => <label key={c} className="qe-muted"><input type="checkbox" checked={q.consent!.channels.includes(c)} onChange={(e) => setC(q, { channels: e.target.checked ? [...q.consent!.channels, c] : q.consent!.channels.filter((x) => x !== c) })} /> {T(c === "mail" ? "form.edit.consentMail" : "form.edit.consentSms")} </label>)}</span></div>
-                        <label className="qe-limrow">{T("form.edit.consentNight")}
-                          <input type="checkbox" role="switch" className="qe-sw" checked={q.consent.night} onChange={(e) => setC(q, { night: e.target.checked })} /><span className="qe-muted">{T("form.edit.consentNightHint")}</span></label>
+                        <div className="qe-crow top"><span className="lbl">{T("form.edit.consentSites")}</span>
+                          <span className="stack">{(cenv?.sites ?? []).map((st) => <label key={st.id} className="qe-check"><input type="checkbox" checked={q.consent!.sites.includes(st.id)} onChange={(e) => setC(q, { sites: e.target.checked ? [...q.consent!.sites, st.id] : q.consent!.sites.filter((x) => x !== st.id) })} /> {st.name}</label>)}</span></div>
+                        <div className="qe-crow top"><span className="lbl">{T("form.edit.consentChannels")}</span>
+                          <span className="stack">{(["mail", "sms"] as const).map((c) => <label key={c} className="qe-check"><input type="checkbox" checked={q.consent!.channels.includes(c)} onChange={(e) => setC(q, { channels: e.target.checked ? [...q.consent!.channels, c] : q.consent!.channels.filter((x) => x !== c) })} /> {T(c === "mail" ? "form.edit.consentMail" : "form.edit.consentSms")}</label>)}</span></div>
+                        <div className="qe-crow top"><span className="lbl">{T("form.edit.consentNightLabel")}</span>
+                          <span className="stack"><label className="qe-check"><input type="checkbox" checked={q.consent.night} onChange={(e) => setC(q, { night: e.target.checked })} /> {T("form.edit.consentNight")}</label>
+                            <span className="qe-muted">{T("form.edit.consentNightHint")}</span></span></div>
                       </>}
-                      <p className="qe-tnote">{T("form.edit.consentNote")}</p>
+                      <p className="qe-cnote">{T("form.edit.consentNote")}</p>
+                      {isMkt(q) && <p className="qe-muted">{T("form.edit.consentMktNote")}</p>}
+                      {cItem(q)?.version && <div className="qe-crow"><span className="lbl">{T("form.edit.consentText")}</span>
+                        <span className="ctl"><span className="qe-muted">{T(cItem(q)!.template_key ? "form.edit.consentKindTpl" : "form.edit.consentKindCustom")} · {cItem(q)!.version}</span><a href={`${cenv?.manageHref}/${q.consent.item_id}`} target="_blank" rel="noreferrer">{T("form.edit.consentFix")}</a></span></div>}
                     </div>
                   ) : isChoice(q.kind) ? (
                     <div className="qe-optedit" role="group" aria-label={T("form.edit.optionsLabel")}>
@@ -314,7 +325,32 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
               </div>
             );
           })}
-          {manage && <button type="button" className="qe-add" onClick={add}><Ic n="plus" />{T("form.edit.add")}</button>}
+          {manage && <div className="qe-addw" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) { setAddOpen(false); setAddPane(false); } }} onKeyDown={(e) => { if (e.key === "Escape") { setAddOpen(false); setAddPane(false); } }}>
+            {addOpen && (
+              <div className="qe-qmenu" role="dialog" aria-label={T("form.edit.add")}>
+                <div className="qg" role="listbox" aria-label={T("form.edit.type")}>
+                  <span className="qh">{T("form.edit.addGroup")}</span>
+                  {KINDS.map((k) => <button key={k} type="button" className="qo" role="option" aria-selected="false" onClick={() => add(k)}>{T(`form.kind.${k}`)}</button>)}
+                  <button type="button" className="qo" role="option" aria-selected="false" onClick={() => add("hidden")}>{T("form.edit.addHidden")}</button>
+                  {cenv?.on && <><span className="qh">{T("form.kind.consent")}</span>
+                    <button type="button" className="qo" role="option" aria-selected={addPane} onClick={() => setAddPane(!addPane)}>{T("form.kind.consent")} <span aria-hidden="true">›</span></button></>}
+                </div>
+                {addPane && cenv?.on && (
+                  <div><div className="qr" role="listbox" aria-label={T("form.edit.addConsentList")}>
+                    <span className="qh">{T("form.edit.addConsentHead")}</span>
+                    {cenv.items.map((it) => (
+                      <button key={it.id} type="button" className="ci" role="option" aria-disabled={!it.published || undefined} onClick={() => it.published && add("consent", it)}>
+                        <b>{it.name} <span className={`bd ${it.template_key ? (it.published ? "t" : "t") : ""}`}>{T(it.template_key ? "form.edit.consentKindTpl" : "form.edit.consentKindCustom")}{it.published ? ` · ${it.version}` : ""}</span></b>
+                        {!it.published ? <small>{T("form.edit.addNoText")}</small> : it.template_key === "marketing_email" ? <small>{T("form.edit.addMktSub")}</small> : null}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mf"><span>{T("form.edit.typeSub.consent")}</span><a href={cenv.manageHref}>{T("form.edit.consentManage")}</a></div></div>
+                )}
+              </div>
+            )}
+            <button type="button" className="qe-add" aria-expanded={addOpen} onClick={() => { setAddOpen(!addOpen); setAddPane(false); }}><Ic n="plus" />{T("form.edit.add")}</button>
+          </div>}
         </div>
       </div>
       {sharing && <FormShare ws={ws} wsName={wsName} locale={locale} formId={formId} title={title} manage={manage} initial={access} members={members} install={install} onClose={() => setSharing(false)} onSaved={setAccess} />}

@@ -1595,3 +1595,25 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-banner.dg { background: var(--q-danger-soft); }
 .q-banner.dg > svg, .q-banner.warn > svg { color: var(--q-danger); }
 .q-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+
+/* 수신 동의 탭 이력 타임라인(시안 LeadConsent .tl) */
+.q-cd-h2.mt { margin-top: 8px; }
+.q-tl { display: flex; flex-direction: column; border-left: 2px solid var(--q-line); margin-left: 6px; }
+.q-tl .te { position: relative; padding: 0 0 18px 20px; }
+.q-tl .te::before { content: ""; position: absolute; left: -7px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--q-surface); border: 2px solid var(--q-line-input); }
+.q-tl .te.g::before { border-color: var(--q-success); background: var(--q-success-soft); }
+.q-tl .te.r::before { border-color: var(--q-danger); background: var(--q-danger-soft); }
+.q-tl .te b { font-size: var(--q-fs-ui); }
+.q-tl .te p { margin: 0; font-size: 13px; color: var(--q-ink-sub); }
+.q-tl .te .ev { margin-top: 6px; padding: 8px 10px; border-radius: var(--q-radius-control); background: var(--q-surface-soft); font-size: 12.5px; color: var(--q-ink-sub); }
+.q-cd-h2 + .q-tl { margin-top: 4px; }
+.q-cd-manual { position: relative; }
+.q-cd-manual > .q-card { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; width: 400px; max-width: calc(100vw - 32px); box-shadow: var(--q-shadow-pop); text-align: left; }
+.q-cd-manual .ch { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: var(--q-line-w) solid var(--q-line); }
+.q-cd-manual .ch h3 { margin: 0; flex: 1; font-size: 15px; }
+.q-cd-manual .cb { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px; }
+.q-cd-manual .cb .q-field > .lbl .req { color: var(--q-danger); }
+.q-cd-manual .cb .q-input { width: 100%; }
+.q-cd-manual .cb textarea.q-input { height: auto; min-height: 88px; padding: 10px 12px; line-height: 1.6; resize: vertical; }
+.q-cd-manual .acts { display: flex; align-items: center; gap: 8px; }
+.q-cd-manual .acts .end { margin-left: auto; }

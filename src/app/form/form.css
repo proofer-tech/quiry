@@ -454,3 +454,38 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 }
 /* 레일 아래 내 계정: 시안 FormList .rav 처럼 28px 원에 위 여백 6px(40px 칸이 아니다) */
 @media (min-width: 768px) { .q-rail .qf-me { width: 28px; height: 28px; margin-top: 6px; border-radius: 50%; } }
+
+/* 약관과 동의 질문 편집(시안 FormConsentQuestion): 왼쪽 이름, 오른쪽 값의 행 */
+.qe-consent { gap: 12px; }
+.qe-crow { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 16px; font-size: var(--q-fs-ui); }
+.qe-crow.top { align-items: start; }
+.qe-crow > .lbl { color: var(--q-ink-sub); }
+.qe-crow.top > .lbl { padding-top: 4px; }
+.qe-crow .ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.qe-crow .ctl select { max-width: 320px; height: var(--q-control); padding: 0 12px; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-field); background: var(--q-surface); color: var(--q-ink); }
+.qe-crow .ctl a, .qe-consent .qe-muted a { color: var(--q-form-hover); font-size: 13.5px; }
+.qe-crow .stack { display: flex; flex-direction: column; gap: 6px; }
+.qe-check { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; cursor: pointer; }
+.qe-check input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--q-form); cursor: pointer; }
+.qe-cnote { margin: 0; padding: 12px 16px; border-radius: var(--q-radius-control); background: var(--q-surface-soft); font-size: 13.5px; }
+
+/* 질문 추가 메뉴(시안 FormAddConsent .qmenu): 왼쪽 종류, 오른쪽 약관과 동의 항목 */
+.qe-addw { position: relative; margin: 6px 12px 0; }
+.qe-addw .qe-add { margin: 0; background: var(--q-form-soft); width: 100%; }
+.qe-qmenu { position: absolute; left: 0; bottom: 52px; z-index: 30; width: 600px; max-width: 100%; display: grid; grid-template-columns: 200px minmax(0, 1fr); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); background: var(--q-surface); box-shadow: var(--q-shadow-pop); overflow: hidden; }
+.qe-qmenu:not(:has(.qr)) { grid-template-columns: 200px; width: 200px; }
+.qe-qmenu .qg { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-right: var(--q-line-w) solid var(--q-line); background: var(--q-surface-soft); }
+.qe-qmenu .qh { padding: 8px 10px 4px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.qe-qmenu .qo { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--q-radius-control); background: transparent; color: var(--q-ink); text-align: left; cursor: pointer; }
+.qe-qmenu .qo:hover { background: var(--q-surface); }
+.qe-qmenu .qo[aria-selected="true"] { background: var(--q-surface); color: var(--q-form-hover); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-form); }
+.qe-qmenu .qr { display: flex; flex-direction: column; gap: 2px; padding: 10px; }
+.qe-qmenu .ci { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 0; border-radius: var(--q-radius-control); background: transparent; color: var(--q-ink); text-align: left; cursor: pointer; }
+.qe-qmenu .ci:hover { background: var(--q-surface-soft); }
+.qe-qmenu .ci b { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.qe-qmenu .ci small { font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.qe-qmenu .ci[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.qe-qmenu .bd { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: var(--q-radius-chip); font-size: 11.5px; font-weight: 400; background: var(--q-surface-soft); color: var(--q-ink-sub); }
+.qe-qmenu .bd.t { background: var(--q-form-soft); color: var(--q-form-hover); }
+.qe-qmenu .mf { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-top: var(--q-line-w) solid var(--q-line); font-size: 13px; color: var(--q-ink-sub); }
+.qe-qmenu .mf a { color: var(--q-form-hover); }

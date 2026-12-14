@@ -376,6 +376,6 @@ html, body { height: 100%; margin: 0; background: transparent; }
 
 .qw-ad { display: flex; flex-direction: column; gap: 6px; }
 .qw-check { display: flex; align-items: flex-start; gap: 8px; font-size: var(--q-fs-help); color: var(--q-ink); }
-.qw-check input { margin-top: 2px; }
+.qw-check input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--q-primary); cursor: pointer; }
 .qw-ad-body { margin: 0; padding: 8px 10px; border-radius: var(--q-radius-control); background: var(--q-surface-soft); color: var(--q-ink-sub); font-size: var(--q-fs-help); white-space: pre-wrap; max-height: 140px; overflow: auto; }
-.qw-ad-note { margin: 0; color: var(--q-ink-sub); font-size: var(--q-fs-help); }
+.qw-ad-note { margin: 0; color: var(--q-ink-sub); font-size: var(--q-fs-meta); }
