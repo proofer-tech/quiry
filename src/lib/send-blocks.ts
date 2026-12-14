@@ -25,9 +25,13 @@ export const btnColor = (blockColor?: string | null, wsColor?: string | null) =>
 const lum = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
 export const btnInk = (bg: string) => (1.05 / (lum(isHex(bg) ? bg : BTN_COLOR) + 0.05) >= 3 ? "#FFFFFF" : "#000000");
 
+import { fillVars, type Vars } from "./send-vars";
+
 // 본문의 {이름}(이름) 자리표시자. 코드에는 한글 리터럴을 쓰지 않는다
 export const NAME_TOKEN = /\{(?:이름|name)\}/g;
 export const fillName = (s: string, name: string | null | undefined, fallback: string) => s.replace(NAME_TOKEN, (name ?? "").trim() || fallback);
+// 치환자 전체({이름|기본값}, 필드, 열 포함). 값 없는 치환자는 빈 글로 두고 제외 판정은 send-vars 의 tally 가 한다
+export const fillVarsText = (s: string, v: Vars, fallback: string) => fillVars(s, v, fallback).text;
 
 const URL_IN_TEXT = /https?:\/\/[^\s<>\x22\x27]+/g;
 const trimUrl = (u: string) => u.replace(/[.,)\]!?]+$/, "");
@@ -119,6 +123,7 @@ export type RenderInput = {
   subject: string; preheader: string; blocks: Block[];
   name: string | null; // 받는 사람 이름
   nameFallback: string; // 이름이 없을 때 {이름} 자리에 넣는 말
+  vars?: Vars; // 이메일, 전화, 추가 필드, 파일 열. 없으면 이름만 치환한다(옛 발송)
   sender: Sender; brandName: string;
   unsubUrl: string; replyNote: string; unsubLabel: string; sentByLabel: string | null; // sentByLabel 이 null 이면 quiry 표시를 뺀다(Partner)
   linkMap?: Record<string, string>; // 본문 주소 -> quiry 링크 주소
@@ -131,7 +136,8 @@ const mapUrl = (u: string, m?: Record<string, string>) => m?.[u] ?? u;
 
 export function renderMail(r: RenderInput): { html: string; text: string } {
   const acc = isHex(r.accent) ? r.accent : BTN_COLOR;
-  const f = (s: string) => fillName(s, r.name, r.nameFallback);
+  const vars: Vars = { ...r.vars, name: r.name };
+  const f = (s: string) => fillVarsText(s, vars, r.nameFallback);
   const runsHtml = (rs: Run[]) => rs.map((x) => {
     let h = esc(x.v ? (r.name ?? "").trim() || r.nameFallback : f(x.text)).replace(/\n/g, "<br>");
     if (x.b) h = `<strong style="font-weight:bold;">${h}</strong>`;

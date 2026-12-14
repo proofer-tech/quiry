@@ -5,7 +5,7 @@ import { sendBaseUrl, shortUrl } from "./base-url";
 import { servicesOn } from "./services-on";
 import { hideBrandOf } from "./brand";
 import { t, type Locale } from "./i18n";
-import { cleanBlocks, fillName, linkUrls, preflight, renderMail, type Block, type Sender, type SendCheck } from "./send-blocks";
+import { cleanBlocks, fillVarsText, linkUrls, preflight, renderMail, type Block, type Sender, type SendCheck } from "./send-blocks";
 import { cleanCond, cleanIds, finalIds, systemCtx, type AudCond } from "./send-audience";
 import { cleanSendSettings } from "./app-settings";
 import type { ConsoleCtx } from "./console-auth";
@@ -424,7 +424,7 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
   await rpc("cmd_send_finish", { p_id: id });
   return "done";
 }
-const fillSubject = (s: string, name: string | null, L: Locale) => fillName(s, name, nameFallback(L));
+const fillSubject = (s: string, name: string | null, L: Locale) => fillVarsText(s, { name }, nameFallback(L));
 
 // ---- 결과 ----
 export type Report = {
