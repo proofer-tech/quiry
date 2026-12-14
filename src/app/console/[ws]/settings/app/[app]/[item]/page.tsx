@@ -32,6 +32,7 @@ export default async function AppSetting({ params }: { params: Promise<{ ws: str
   if (app === "send" && item === "domain") {
     const w = must(await db().from("workspaces").select("plan,send_domain_id,send_sender").eq("id", ctx.workspace.id).single()) as { plan: string; send_domain_id: string | null; send_sender: Sender | null };
     return <SendDomains ws={ws} locale={ctx.locale} initial={await listDomains(ctx.workspace.id)} free={w.plan === "free"} usedId={w.send_domain_id} usedBy={w.send_sender?.from_name ?? ""} manage={ctx.can("send.write")} />;
+  }
   if (app === "send" && item === "start") {
     const [doms, senders] = await Promise.all([listDomains(ctx.workspace.id), listSenders(ctx.workspace.id)]);
     const v = doms.find((d) => d.status === "verified");
