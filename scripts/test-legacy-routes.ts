@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { CHAT_HOST, baseUrl, docsRedirect, profileRedirect } from "../src/lib/base-url";
 import { LEGACY_HOST, legacyDecision, matchLegacy, type LegacyRoute } from "../src/lib/legacy-routes";
 
-const sql = ["20261213040000_legacy_routes", "20261213060000_legacy_settings_app", "20261213080000_legacy_profile", "20261213100000_legacy_docs_off", "20261213090000_legacy_family_settings"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
+const sql = ["20261213040000_legacy_routes", "20261213060000_legacy_settings_app", "20261213080000_legacy_profile", "20261213100000_legacy_docs_off", "20261213090001_legacy_family_settings"].map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8")).join("\n");
 // 끄는 줄(update ... set enabled = false where id = 'x')은 표에서 뺀다
 const off = new Set([...sql.matchAll(/set enabled = false where id = '([^']+)'/g)].map((m) => m[1]));
 const rows = [...sql.matchAll(/^\s*\('([^']+)',\s*'([^']+)',\s*(null|'[^']+'),\s*'(redirect|count)',\s*(\d+),/gm)]
