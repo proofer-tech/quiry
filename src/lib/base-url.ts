@@ -84,7 +84,3 @@ export function errorHome(protocol: string, host: string) {
   const m = /^(chat|form|link|send|term|lead)\.(.+)$/i.exec(host);
   return m ? { origin: `${protocol}//${m[2]}`, chat: m[1].toLowerCase() === "chat" } : null;
 }
-// quiry 약관 주소(term.quiry.me): TERM_BASE_URL 이 있으면 그것, 없으면 서비스 주소 앞에 term. 을 붙인다.
-export const termBaseUrl = () => process.env.TERM_BASE_URL ?? baseUrl().replace("://", "://term.");
-// 약관 호스트 판정(next.config 의 term 다시 쓰기와 같은 호스트)
-export const TERM_HOST = /^term\.(quiry\.me|localhost)(:\d+)?$/i;
