@@ -295,8 +295,8 @@ header.top{display:flex;align-items:center;gap:12px;height:60px;flex:none;paddin
         <span class="prod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:18px;height:18px;color:#C2410C"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg><span>발송</span></span><span class="vsep"></span>
         <span class="muted">프루퍼 워크스페이스</span>
         <span style="flex:1"></span><span class="muted">12월 14일 13:40 자동 저장</span><button type="button" class="btn outline xs">나에게 시험 발송</button>
-        <sc-if value="{{ isNone }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn xs" disabled="" title="일반과 광고 중 하나를 골라야 보낼 수 있어요">보내기</button></sc-if>
-        <sc-if value="{{ picked }}" hint-placeholder-val="{{ true }}"><a class="btn xs" href="{{ sendHref }}">보내기</a></sc-if>
+        <sc-if value="{{ isNone }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn xs" disabled="" title="일반과 광고 중 하나를 골라야 발송 설정으로 갈 수 있어요">발송 설정</button></sc-if>
+        <sc-if value="{{ picked }}" hint-placeholder-val="{{ true }}"><a class="btn xs" href="{{ sendHref }}">발송 설정</a></sc-if>
       </header>
       <div style="display:grid;grid-template-columns:minmax(0,1fr) 440px;flex:1;min-height:0">
         <div style="padding:28px 40px;display:flex;flex-direction:column;gap:18px;border-right:1px solid var(--line)">

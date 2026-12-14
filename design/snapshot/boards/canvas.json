@@ -1517,6 +1517,14 @@
       "x": 0,
       "y": 11560
     },
+    "NewsComposePreviewHead.dc.html": {
+      "h": 760,
+      "page": "news",
+      "title": "발송 메일 작성: 미리보기 머리 변형 (제목 한 번, 받는 사람 넘기기와 휴대폰/컴퓨터/HTML 함께, 좁을 때)",
+      "w": 1200,
+      "x": 1520,
+      "y": 14160
+    },
     "NewsComposeSaveTemplate.dc.html": {
       "h": 900,
       "page": "news",
@@ -3815,6 +3823,7 @@
     "TermItemNotice.dc.html",
     "SendTemplates.dc.html",
     "NewsComposeVars.dc.html",
+    "NewsComposePreviewHead.dc.html",
     "NewsComposeSaveTemplate.dc.html",
     "NewsSmsTemplate.dc.html"
   ],
