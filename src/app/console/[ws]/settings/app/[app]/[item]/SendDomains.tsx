@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
 import { visibleRecords, shownValue, copyAll, bindZone, type Rec } from "@/lib/send-domain-dns";
@@ -21,6 +21,12 @@ export default function SendDomains({ ws, locale, initial, free, usedId, usedBy,
   const [err, setErr] = useState("");
   const [advanced, setAdvanced] = useState(false);
   const [copied, setCopied] = useState("");
+  const [dc, setDc] = useState<{ supported?: boolean; provider?: string; url?: string | null }>({});
+  useEffect(() => {
+    setDc({});
+    if (!open) return;
+    fetch(`/api/console/${ws}/send-domain-connect`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ domain: open }) }).then((r) => r.json()).then(setDc).catch(() => null);
+  }, [ws, open]);
   const full = free && initial.length >= 1;
   const call = async (op: string, domain: string) => {
     setBusy(true); setErr("");
@@ -65,6 +71,8 @@ export default function SendDomains({ ws, locale, initial, free, usedId, usedBy,
       </section>
       {cur && <section className="q-sec">
         <div className="q-sech"><h2>{T("dnsFor", { domain: cur.domain })}</h2><span className="q-muted">{T("auto")}</span></div>
+        {manage && dc.supported && dc.url && <div className="q-note" style={{ display: "flex", alignItems: "center", gap: 12 }}><div style={{ flex: 1 }}><b>{T("dcTitle", { domain: cur.domain, provider: dc.provider ?? "" })}</b><br />{T("dcBody")}</div>
+          <a className="q-btn primary" href={dc.url} rel="noopener noreferrer">{T("dcGo", { provider: dc.provider ?? "" })}</a></div>}
         <div className="q-sech"><span className="q-muted">{T("manual")}</span><span className="q-actions">
           <button type="button" className="q-btn" onClick={() => void copy("all", copyAll(rows))}>{copied === "all" ? T("copied") : T("copyAll")}</button>
           <button type="button" className="q-btn" onClick={() => void copy("bind", bindZone(rows))}>{copied === "bind" ? T("copied") : T("copyBind")}</button></span></div>
@@ -77,6 +85,7 @@ export default function SendDomains({ ws, locale, initial, free, usedId, usedBy,
           ))}
         </tbody></table></div>
         <p className="q-muted">{T("recNote")}</p>
+        <p className="q-muted" style={{ fontSize: "var(--q-fs-meta)" }}>{T("dcNote")}</p>
         <details className="q-details" open={advanced} onToggle={(e) => setAdvanced((e.target as HTMLDetailsElement).open)}>
           <summary>{T("adv")}</summary><div className="q-details-body"><p className="q-muted">{T("advNote")}</p></div></details>
       </section>}
