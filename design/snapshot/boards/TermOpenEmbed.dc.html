@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>약관 여는 방식 3: 임베드와 동의 체크 (고객사 가입 폼 안, data-quiry-term · data-quiry-consent)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.ds{position:relative;width:1440px;height:1000px;overflow:hidden;background:#fff;color:#0B1020;font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.6;word-break:keep-all}
+.ds *{box-sizing:border-box}
+.ds h1,.ds h2,.ds h3,.ds p{margin:0}
+.ds .nav{display:flex;align-items:center;gap:28px;height:68px;padding:0 48px;border-bottom:1px solid #E9EBF2}
+.ds .nav b{font-size:20px;letter-spacing:-0.02em}
+.ds .nav span{color:#5B6172;font-size:14px}
+.ds .hero{padding:80px 48px;display:flex;flex-direction:column;gap:16px;max-width:760px}
+.ds .hero h1{font-size:44px;letter-spacing:-0.03em;line-height:1.2}
+.ds .scrim{position:absolute;inset:0;background:rgba(11,16,32,.45)}
+.ds .doc{display:flex;flex-direction:column;gap:18px}
+.ds .doc h2{font-size:16px}
+.ds .doc p{color:#3A4050;font-size:14.5px;line-height:1.8}
+.ds .mh{display:flex;align-items:center;gap:10px;padding:18px 24px;border-bottom:1px solid #E9EBF2}
+.ds .mh b{font-size:17px}
+.ds .ver{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:7px;background:#F6F7FA;color:#5B6172;font-size:13px}
+.ds .x{margin-left:auto;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:#5B6172;cursor:pointer}
+.ds .x svg{width:18px;height:18px}
+.ds .by{padding:12px 24px;border-top:1px solid #E9EBF2;font-size:12px;color:#5B6172;display:flex;justify-content:space-between}
+.ds .cap{position:absolute;left:24px;bottom:16px;padding:6px 10px;border-radius:8px;background:#0B1020;color:#fff;font-size:12.5px;font-family:ui-monospace,Menlo,monospace}
+.ds .fld{display:flex;flex-direction:column;gap:6px}
+.ds .fld input{height:44px;padding:0 12px;border:1px solid #8A90A2;border-radius:8px;font:inherit}
+.ds .chk{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.ds .chk input{width:18px;height:18px;margin:2px 0 0;accent-color:#0B1020}
+.ds .chk a{color:#4D7C0F}
+.ds .btn{height:48px;border:0;border-radius:10px;background:#0B1020;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+</style>
+</helmet>
+<div class="ds"><div class="nav"><b>proofer</b><span>서비스</span><span>사례</span><span>요금</span><span style="margin-left:auto">with CTO 신청</span></div><div class="hero" style="display:none"><h1>CTO 없이도, CTO처럼.<br>with CTO 12월 프로그램</h1><p style="color:#5B6172">AI 에이전트를 실제 업무에 붙여 본 세 팀의 이야기.</p></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:48px;padding:48px">
+  <div style="display:flex;flex-direction:column;gap:14px"><h1 style="font-size:28px">with CTO 이용약관</h1><div style="padding:24px;border:1px dashed #A3C26B;border-radius:12px;position:relative"><span style="position:absolute;top:-11px;left:16px;padding:0 8px;background:#fff;color:#4D7C0F;font-size:12.5px">data-quiry-term="with-cto-terms" data-mode="embed"</span><span class="ver" style="margin-bottom:14px">20261214-1 · 2026. 12. 14 시행</span><div class="doc"><section><h2>제1조 (목적)</h2><p>이 약관은 (주)프루퍼가 제공하는 with CTO 프로그램 신청과 참여에 관한 조건을 정합니다. [YOUR TERMS]</p></section><section><h2>제2조 (신청과 확정)</h2><p>신청은 신청서를 제출한 때 접수되고, 회사가 확정 메일을 보낸 때 확정됩니다. [YOUR TERMS]</p></section><section><h2>제3조 (취소와 환불)</h2><p>행사 7일 전까지 취소하면 전액을 환불합니다. [YOUR TERMS]</p></section></div><div style="margin-top:18px;font-size:12px;color:#5B6172"><span style="display:inline-flex;align-items:center;gap:6px"><img src="/_blob/73e7f433929ca51fd86fdc1b9bfd6b3f" alt="" width="16" height="16" style="display:block;width:16px;height:16px">quiry 약관과 동의로 게시</span></div></div></div>
+  <form style="display:flex;flex-direction:column;gap:14px;padding:28px;border:1px solid #E9EBF2;border-radius:16px;align-self:start"><h2 style="font-size:20px">12월 프로그램 신청</h2>
+    <label class="fld"><span>이름</span><input value="김서연"></label><label class="fld"><span>이메일</span><input value="seoyeon@example.com"></label>
+    <div style="display:flex;flex-direction:column;gap:10px;padding:14px;border:1px dashed #A3C26B;border-radius:10px;position:relative"><span style="position:absolute;top:-11px;left:12px;padding:0 6px;background:#fff;color:#4D7C0F;font-size:12px">data-quiry-consent="terms,privacy,marketing"</span>
+      <label class="chk"><input type="checkbox" checked=""><span>[필수] with CTO 이용약관에 동의합니다 <a href="#">전문 보기</a></span></label>
+      <label class="chk"><input type="checkbox" checked=""><span>[필수] 개인정보 수집·이용에 동의합니다 <a href="#">전문 보기</a></span></label>
+      <label class="chk"><input type="checkbox"><span>[선택] 프루퍼의 행사, 할인 소식을 메일로 받겠습니다 <a href="#">전문 보기</a></span></label></div>
+    <button type="button" class="btn">신청하기</button><span style="font-size:12.5px;color:#5B6172">제출하시면 체크하신 항목에 동의한 것으로 기록됩니다.</span></form>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

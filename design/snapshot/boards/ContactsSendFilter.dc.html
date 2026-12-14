@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>콘솔 고객 목록: 발송 받기 조건 (quiry 센드를 켰을 때만)</title>
+<title>콘솔 고객 목록: 약관과 동의 항목으로 거르기 (항목, 채널, 상태, 보내는 사람, 버전)</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
 </head>
@@ -280,12 +280,23 @@ body{margin:0}
           <a class="q-more" href="LeadSettings.dc.html">태그 관리</a>
         </div>
         <div class="send-hl">
-        <div class="q-side-label">발송 받기 <span class="cnt" style="color:#C2410C">quiry 센드</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"></path></svg></div>
+        <div class="q-side-label">동의<span class="cnt">1개 선택</span></div>
         <div class="q-side-group">
-          <a class="q-nav-item" href="#" aria-current="true"><span class="cb on" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"></path></svg></span><span>메일 받음</span><span class="n">47</span></a>
-          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span>메일 거부</span><span class="n">3</span></a>
-          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span>문자 받음</span><span class="n">21</span></a>
-          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span>문자 거부</span><span class="n">2</span></a>
+          <a class="q-nav-item" href="#" aria-current="true"><span class="cb on" aria-hidden="true"></span><span>마케팅·광고 정보 수신</span><span class="n">47</span></a>
+          <div style="display:flex;flex-direction:column;gap:6px;margin:2px 0 8px 30px;padding:10px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px #F3D9C4;font-size:12.5px">
+            <span style="display:flex;flex-wrap:wrap;gap:4px"><span style="padding:2px 8px;border-radius:6px;background:#FFF1E8;color:#9A3412">메일</span><span style="padding:2px 8px;border-radius:6px;color:#5B6172;box-shadow:inset 0 0 0 1px #E9EBF2">문자</span></span>
+            <span style="display:flex;flex-wrap:wrap;gap:4px"><span style="padding:2px 8px;border-radius:6px;background:#FFF1E8;color:#9A3412">동의함 47</span><span style="padding:2px 8px;border-radius:6px;color:#5B6172;box-shadow:inset 0 0 0 1px #E9EBF2">동의 안 함 4</span><span style="padding:2px 8px;border-radius:6px;color:#5B6172;box-shadow:inset 0 0 0 1px #E9EBF2">철회 3</span><span style="padding:2px 8px;border-radius:6px;color:#5B6172;box-shadow:inset 0 0 0 1px #E9EBF2">재확인 필요 2</span></span>
+            <span style="color:#5B6172">사이트: 모두 · 버전: 모두</span>
+          </div>
+          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span>야간 광고 수신</span><span class="n">6</span></a>
+          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span>개인정보 수집·이용</span><span class="n">52</span></a>
+          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span>프루퍼 이용약관</span><span class="n">49</span></a>
+          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span>행사 사진 촬영·게시</span><span class="n">12</span></a>
+          <a class="q-more" href="TermItems.dc.html">약관과 동의 관리</a>
+        </div>
+        <div class="q-side-label">발송 상태 <span class="cnt" style="color:#C2410C">quiry 발송</span></div>
+        <div class="q-side-group">
+          <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span>모든 메일 받지 않기</span><span class="n">3</span></a>
           <a class="q-nav-item" href="#"><span class="cb" aria-hidden="true"></span><span>메일 반송</span><span class="n">1</span></a>
         </div>
         </div>
@@ -325,7 +336,7 @@ body{margin:0}
         <a class="sp" href="#">연락처 확인됨 <b>12</b></a>
         <a class="sp" href="#">같은 고객 후보 <b>1</b></a>
       </div>
-      <div class="active">필터<span class="pill">사이트: pofol <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25"><path d="M18 6 6 18M6 6l12 12"></path></svg></span><span class="pill">최근 접속 30일 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25"><path d="M18 6 6 18M6 6l12 12"></path></svg></span><span class="pill" style="background:#FFF1E8;color:#9A3412">발송 받기: 메일 받음</span><a href="#">모두 지우기</a></div>
+      <div class="active">필터<span class="pill">사이트: pofol <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25"><path d="M18 6 6 18M6 6l12 12"></path></svg></span><span class="pill">최근 접속 30일 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25"><path d="M18 6 6 18M6 6l12 12"></path></svg></span><span class="pill" style="background:#FFF1E8;color:#9A3412">동의: 마케팅·광고 정보 수신 · 메일 · 동의함</span><a href="#">모두 지우기</a></div>
       <div style="overflow:auto">
         <table class="tbl">
           <thead><tr><th>고객</th><th>태그</th><th>사이트</th><th>문의</th><th>최근 문의</th><th>최근 접속</th><th>처음 방문</th><th>유입</th></tr></thead>
