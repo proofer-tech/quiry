@@ -17,3 +17,49 @@ assert.deepEqual(cleanAudience({ mode: "contacts", has_email: false }).cond, {})
 assert.deepEqual(cleanAudience({ mode: "contacts", cond: { tag: [U] }, out: [U], add: ["bad"] }), { mode: "contacts", cond: { tag: [U] }, out: [U], add: [] }, "직접 뺌과 더함을 저장한다");
 assert.deepEqual(cleanAudience({ mode: "manual", emails: [{ email: "A@x.co" }, { email: "a@x.co" }, { email: "bad" }] }).emails, [{ email: "a@x.co", name: "" }]);
 console.log("send-audience ok");
+
+// 동의로 걸러내기(D12, D13): 계산 층은 동의 집합만 받으므로 DB 없이 시험한다
+import { applyConsent, isNight, consentFilter } from "../src/lib/send-audience";
+const S = (...a: string[]) => new Set(a);
+const g = { marketing: S("a", "b", "c"), night: S("a"), privacy: S("a", "b") };
+const all = ["a", "b", "c", "d"];
+assert.deepEqual(applyConsent(all, g, { purpose: "ad", night: false, consentShown: false }), { ids: ["a", "b", "c"], excluded: { marketing: 1, night: 0, consent: 0 } }, "광고는 마케팅 동의가 없으면 뺀다");
+assert.deepEqual(applyConsent(all, g, { purpose: "ad", night: true, consentShown: false }), { ids: ["a"], excluded: { marketing: 1, night: 2, consent: 0 } }, "야간 광고는 야간 동의도 필요하다");
+assert.deepEqual(applyConsent(all, g, { purpose: "general", night: true, consentShown: true }), { ids: ["a", "b"], excluded: { marketing: 0, night: 0, consent: 2 } }, "동의 요청이 보이면 미동의자를 뺀다");
+assert.deepEqual(applyConsent(all, g, { purpose: "general", night: false, consentShown: false }).ids, all, "동의 요청이 안 보이면 아무도 안 뺀다");
+assert.equal(isNight(new Date("2026-12-14T12:00:00Z")), true, "21시 KST"); // 12:00Z = 21:00 KST
+assert.equal(isNight(new Date("2026-12-14T11:59:00Z")), false);
+assert.equal(isNight(new Date("2026-12-13T22:59:00Z")), true, "07:59 KST");
+assert.equal(isNight(new Date("2026-12-13T23:00:00Z")), false, "08:00 KST");
+
+// consents 가 없는 환경: send_pref 를 읽는다(가짜 db 로 같은 계산을 확인)
+const fake = (tables: Record<string, unknown[] | { code: string }>) => ({ from: (t: string) => { const v = tables[t]; const q: any = { select: () => q, eq: () => q, in: () => q, then: (r: (x: unknown) => void) => r(Array.isArray(v) ? { data: v, error: null } : { data: null, error: v }) }; return q; } });
+
+// DB 층: PostgREST 응답을 fetch 로 흉내 낸다. consents 가 있는 환경과 없는 환경(send_pref)을 모두 본다
+process.env.SUPABASE_URL = "http://stub.local"; process.env.SUPABASE_SECRET_KEY = "k";
+let env: "consents" | "legacy" = "consents";
+const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
+globalThis.fetch = (async (u: string | URL | Request) => {
+  const p = new URL(String(u instanceof Request ? u.url : u)).pathname;
+  if (p.endsWith("/consent_items")) return env === "legacy" ? json({ code: "PGRST205", message: "missing", details: null, hint: null }, 404)
+    : json([{ id: "i-p", template_key: "privacy" }, { id: "i-m", template_key: "marketing_email" }, { id: "i-n", template_key: "night_ad" }]);
+  if (p.endsWith("/consents")) return json([{ contact_id: "a", item_id: "i-m" }, { contact_id: "a", item_id: "i-n" }, { contact_id: "b", item_id: "i-m" }, { contact_id: "a", item_id: "i-p" }]);
+  if (p.endsWith("/contacts")) return json([{ id: "a", send_mail_off_at: null }, { id: "b", send_mail_off_at: "2026-01-01T00:00:00Z" }, { id: "c", send_mail_off_at: null }]);
+  return json([], 404);
+}) as typeof fetch;
+const day = new Date("2026-12-14T03:00:00Z"), night = new Date("2026-12-14T14:00:00Z");
+const ids = ["a", "b", "c"];
+const r1 = await consentFilter("w", ids, { purpose: "ad", at: day });
+assert.deepEqual([r1.via, r1.ids, r1.excluded], ["consents", ["a", "b"], { marketing: 1, night: 0, consent: 0 }]);
+const r2 = await consentFilter("w", ids, { purpose: "ad", at: night });
+assert.deepEqual([r2.ids, r2.excluded], [["a"], { marketing: 1, night: 1, consent: 0 }]);
+const r3 = await consentFilter("w", ids, { purpose: "general", at: day, consentShown: true });
+assert.deepEqual([r3.ids, r3.excluded], [["a"], { marketing: 0, night: 0, consent: 2 }]);
+env = "legacy";
+const l1 = await consentFilter("w", ids, { purpose: "ad", at: day });
+assert.deepEqual([l1.via, l1.ids, l1.excluded], ["send_pref", ["a", "c"], { marketing: 1, night: 0, consent: 0 }], "send_pref 로 끈 사람이 빠진다");
+const l2 = await consentFilter("w", ids, { purpose: "ad", at: night });
+assert.deepEqual([l2.ids, l2.excluded], [[], { marketing: 1, night: 2, consent: 0 }], "야간 동의 기록이 없으면 야간 광고는 모두 뺀다");
+const l3 = await consentFilter("w", ids, { purpose: "general", at: day, consentShown: false });
+assert.deepEqual(l3.ids, ids, "동의 요청이 안 보이면 아무도 안 뺀다");
+console.log("send-audience consent ok");

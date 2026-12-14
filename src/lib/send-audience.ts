@@ -134,3 +134,52 @@ export async function condOptions(ctx: ConsoleCtx, draft: AudCond): Promise<Cond
     },
   };
 }
+
+// ---- 동의로 걸러내기(D12, D13) ----
+// 광고(ad)는 마케팅 동의(marketing_email)가 있어야 하고, 야간(21시~8시, 한국 시각)이면 야간 동의(night_ad)도 있어야 한다. 메일의 야간 동의는 법정 요건이 아니라 서비스 정책이다.
+// 일반(general)은 메일에 동의 요청이 보일 때만 개인정보 동의(privacy)가 없는 사람을 뺀다. 보이지 않으면 아무도 빼지 않는다.
+// consents 가 없는 환경(묶음 4 이관 전)에서는 send_pref(contacts.send_mail_off_at)를 읽는다: 끈 사람은 마케팅과 개인정보 동의가 없는 것으로 보고, 야간 동의는 기록이 없어 없는 것으로 본다.
+export type ConsentExcluded = { marketing: number; night: number; consent: number };
+export type ConsentGranted = { marketing: Set<string>; night: Set<string>; privacy: Set<string> };
+export const isNight = (at: Date) => { const h = (at.getUTCHours() + 9) % 24; return h >= 21 || h < 8; };
+
+// 동의 집합이 이미 정해진 뒤의 계산. 광고에서 마케팅이 먼저, 그다음 야간이다(한 사람은 한 이유로만 센다).
+export function applyConsent(ids: string[], g: ConsentGranted, o: { purpose: "general" | "ad"; night: boolean; consentShown: boolean }): { ids: string[]; excluded: ConsentExcluded } {
+  const excluded: ConsentExcluded = { marketing: 0, night: 0, consent: 0 };
+  const keep = ids.filter((id) => {
+    if (o.purpose === "ad") {
+      if (!g.marketing.has(id)) { excluded.marketing++; return false; }
+      if (o.night && !g.night.has(id)) { excluded.night++; return false; }
+      return true;
+    }
+    if (o.consentShown && !g.privacy.has(id)) { excluded.consent++; return false; }
+    return true;
+  });
+  return { ids: keep, excluded };
+}
+
+const KEYS = ["privacy", "marketing_email", "night_ad"] as const;
+const part = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, (i + 1) * n));
+// ponytail: 고객 200명씩 조회. 수만 명이면 서버 쪽 집계 함수로 옮긴다
+export async function consentFilter(wsId: string, ids: string[], o: { purpose: "general" | "ad"; at: Date; consentShown?: boolean }): Promise<{ ids: string[]; excluded: ConsentExcluded; via: "consents" | "send_pref" }> {
+  const opt = { purpose: o.purpose, night: isNight(o.at), consentShown: !!o.consentShown };
+  const items = await db().from("consent_items").select("id,template_key").eq("workspace_id", wsId).in("template_key", [...KEYS]);
+  const g: ConsentGranted = { marketing: new Set(), night: new Set(), privacy: new Set() };
+  if (items.error) {
+    // consents 테이블이 아직 없다(42P01, PostgREST PGRST205). 다른 오류는 그대로 올린다
+    if (items.error.code !== "42P01" && items.error.code !== "PGRST205") throw new Error(items.error.message);
+    for (const p of part(ids, 200)) {
+      const rows = must(await db().from("contacts").select("id,send_mail_off_at").eq("workspace_id", wsId).in("id", p)) as { id: string; send_mail_off_at: string | null }[];
+      for (const r of rows) if (!r.send_mail_off_at) { g.marketing.add(r.id); g.privacy.add(r.id); }
+    }
+    return { ...applyConsent(ids, g, opt), via: "send_pref" };
+  }
+  const slot: Record<string, Set<string>> = {};
+  for (const it of items.data as { id: string; template_key: string }[]) slot[it.id] = it.template_key === "privacy" ? g.privacy : it.template_key === "night_ad" ? g.night : g.marketing;
+  const itemIds = Object.keys(slot);
+  if (itemIds.length) for (const p of part(ids, 200)) {
+    const rows = must(await db().from("consents").select("contact_id,item_id").eq("workspace_id", wsId).eq("status", "granted").in("item_id", itemIds).in("contact_id", p)) as { contact_id: string; item_id: string }[];
+    for (const r of rows) slot[r.item_id]?.add(r.contact_id);
+  }
+  return { ...applyConsent(ids, g, opt), via: "consents" };
+}
