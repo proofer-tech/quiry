@@ -5,7 +5,7 @@ import { currentUser, requireAccount } from "@/lib/console-auth";
 import { db } from "@/lib/db";
 import { isLocale, t, type Locale } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
-import { baseUrl, chatBaseUrl, formBaseUrl, leadBaseUrl, linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
+import { baseUrl, chatBaseUrl, formBaseUrl, leadBaseUrl, linkBaseUrl, sendBaseUrl, termBaseUrl } from "@/lib/base-url";
 import { APP_ORDER, ALWAYS_ON, canToggle, type AppId } from "@/lib/app-favorites";
 import { readFavorites } from "@/lib/app-favorites-data";
 import { servicesOn } from "@/lib/services-on";
@@ -30,17 +30,15 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t(await pageLocale(), "family.title"), alternates: { canonical: `${baseUrl()}/family` } };
 }
 
-// 패밀리 포털은 약관과 동의를 아직 싣지 않는다(이후 티켓)
-type PApp = Exclude<AppId, "term">;
-// 앱 색은 랜딩 패밀리 구역(FamilySection)과 같다. 고객 보라, 문의 파랑, 폼 청록, 링크 하늘, 센드 주황
-const LOOK: Record<Exclude<AppId, "term">, { bg: string; fg: string }> = {
+// 앱 색은 랜딩 패밀리 구역(FamilySection)과 같다. 고객 보라, 문의 파랑, 폼 청록, 링크 하늘, 센드 주황, 약관 연두
+const LOOK: Record<AppId, { bg: string; fg: string }> = {
   lead: { bg: "#F3EEFF", fg: "#6D28D9" }, inbox: { bg: "#EEF2FF", fg: "#344FE0" }, form: { bg: "#E8F6F7", fg: "#0E7581" },
-  link: { bg: "#E6F4FC", fg: "#0A7BC4" }, send: { bg: "#FFF1E8", fg: "#C2410C" },
+  link: { bg: "#E6F4FC", fg: "#0A7BC4" }, send: { bg: "#FFF1E8", fg: "#C2410C" }, term: { bg: "#F1F7E6", fg: "#4D7C0F" },
 };
-const ICON: Record<Exclude<AppId, "term">, string> = { lead: "contacts", inbox: "inbox", form: "form", link: "chain", send: "send" };
+const ICON: Record<AppId, string> = { lead: "contacts", inbox: "inbox", form: "form", link: "chain", send: "send", term: "file-check" };
 
 // 앱 주소. slug 가 있으면 그 워크스페이스의 앱 첫 화면, 없으면(방문자) 서비스 주소
-function appUrl(id: PApp, slug?: string): string {
+function appUrl(id: AppId, slug?: string): string {
   const s = slug ? `/${slug}` : "/";
   switch (id) {
     case "lead": return `${leadBaseUrl()}${s}`;
@@ -48,9 +46,10 @@ function appUrl(id: PApp, slug?: string): string {
     case "form": return `${formBaseUrl()}${s}`;
     case "link": return `${linkBaseUrl()}${slug ? `/${slug}/links` : "/"}`;
     case "send": return `${sendBaseUrl()}${s}`;
+    case "term": return `${termBaseUrl()}${s}`;
   }
 }
-const hostOf = (id: PApp) => new URL(appUrl(id)).host;
+const hostOf = (id: AppId) => new URL(appUrl(id)).host;
 
 // 들어갈 워크스페이스: 마지막에 연 곳이 내 것이고 열려 있으면 그곳, 아니면 이름순 첫 번째 열린 곳
 async function pickSlug(accountId: string): Promise<string | null> {
@@ -72,7 +71,7 @@ export default async function FamilyPortal() {
   const favorites = ctx ? await readFavorites(ctx.workspace.id, ctx.account.id, ctx.workspace.settings) : [];
   const on = servicesOn(ctx?.workspace.settings);
 
-  const apps: PortalApp[] = APP_ORDER.filter((id): id is PApp => id !== "term").map((id) => ({
+  const apps: PortalApp[] = APP_ORDER.map((id) => ({
     id, name: t(L, `family.app.${id}`), desc: t(L, `family.desc.${id}`), icon: <Icon name={ICON[id]} />, ...LOOK[id], host: hostOf(id),
     href: ctx ? (id !== "lead" && id !== "inbox" && !on[id] ? `${baseUrl()}/console/${ctx.workspace.slug}/settings/integrations?app=family` : appUrl(id, ctx.workspace.slug)) : appUrl(id),
     ...(ctx ? { status: id === "lead" || id === "inbox" ? "base" as const : on[id as "form"] ? "on" as const : "off" as const, fav: favorites.includes(id), locked: !canToggle(id) } : {}),
