@@ -343,6 +343,12 @@ export const enqueueDispatch: Enqueue = async (sendId, delaySec) => {
 
 // ---- 보내기 계획: 광고와 일반의 동의 걸러내기, 야간 처리, 한도(D12, D13) ----
 export const FREE_MONTHLY = 100;
+// 이번 달 한도: 운영자가 정한 workspaces.send_month_limit 이 먼저고, 없으면 Free 만 100통. null 이면 한도 없음
+export async function monthLimit(wsId: string, plan: string): Promise<number | null> {
+  const r = await db().from("workspaces").select("send_month_limit").eq("id", wsId).maybeSingle();
+  const set = r.error ? null : (r.data as { send_month_limit: number | null } | null)?.send_month_limit ?? null;
+  return set && set > 0 ? set : plan === "free" ? FREE_MONTHLY : null;
+}
 const KST = 9 * 3600_000;
 const nextEight = (at: Date) => { const k = new Date(at.getTime() + KST); k.setUTCHours(8, 0, 0, 0); if (k.getTime() <= at.getTime() + KST) k.setUTCDate(k.getUTCDate() + 1); return new Date(k.getTime() - KST); };
 const monthRange = (d: Date) => { const k = new Date(d.getTime() + KST), y = k.getUTCFullYear(), m = k.getUTCMonth(); return [new Date(Date.UTC(y, m, 1) - KST), new Date(Date.UTC(y, m + 1, 1) - KST)]; };
@@ -409,7 +415,8 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   if (!r.items.length) throw new SendError("no_recipients");
   const firstAd = s.purpose === "ad" && (await isFirstAd(wsId));
   if (firstAd && !opts.adAck) throw new SendError("ad_ack");
-  if (ws.plan === "free" && (await monthUsed(wsId, at ?? new Date())) + r.items.length > FREE_MONTHLY) throw new SendError("limit");
+  const lim = await monthLimit(wsId, ws.plan);
+  if (lim !== null && (await monthUsed(wsId, at ?? new Date())) + r.items.length > lim) throw new SendError("limit");
   const fresh = r.items.filter((i) => !i.contact_id);
   if (fresh.length) {
     const ens = await rpc<{ email: string; contact_id: string }[]>("cmd_send_contacts_ensure", { p_ws: wsId, p_actor: actorJson(actor), p_items: fresh.map((i) => ({ email: i.email, name: i.name })) });

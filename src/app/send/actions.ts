@@ -5,7 +5,7 @@ import { waitUntil } from "@vercel/functions";
 import { assertCan, currentUser, requireAccount, type ConsoleCtx } from "@/lib/console-auth";
 import { rpc } from "@/lib/db";
 import {
-  cancelSend, cleanAudience, confirmSend, createSend, deleteSend, dispatchSend, resolveAudience, FREE_MONTHLY, getSend, isFirstAd, loadSendWs, monthUsed, planSend, saveSender, emitSettingsUpdated, sendTest, updateSend,
+  cancelSend, cleanAudience, confirmSend, createSend, deleteSend, dispatchSend, resolveAudience, getSend, isFirstAd, loadSendWs, monthLimit, monthUsed, planSend, saveSender, emitSettingsUpdated, sendTest, updateSend,
   SendError, type Audience, type SendActor,
 } from "@/lib/send-data";
 import type { Sender } from "@/lib/send-blocks";
@@ -76,7 +76,7 @@ export async function previewAudienceAction(ws: string, audience: Audience, id?:
       ok: true, total: p.items.length, matched: p.matched, off: p.off, bounced: p.bounced, sample: p.items.slice(0, 5).map((i) => ({ email: i.email, name: i.name })),
       marketing: p.ex.marketing, night: p.ex.night, consent: p.ex.consent, isNight: p.night, nightMissing: p.nightMissing, deferTo: p.deferTo?.toISOString() ?? null,
       consentAsk: p.consentAsk, promo: p.promo, noMarketing: p.noMarketing,
-      firstAd: s?.purpose === "ad" ? await isFirstAd(wsId) : false, plan, used, limit: plan === "free" ? FREE_MONTHLY : null,
+      firstAd: s?.purpose === "ad" ? await isFirstAd(wsId) : false, plan, used, limit: await monthLimit(wsId, plan),
     };
   } catch { return { ok: false, code: "fail" }; }
 }

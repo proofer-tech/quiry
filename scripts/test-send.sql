@@ -20,7 +20,7 @@ create table oauth_tokens (id uuid primary key default gen_random_uuid(), permis
 \i supabase/migrations/20261207010000_send.sql
 \i supabase/migrations/20261213000000_send_deliveries.sql
 \i supabase/migrations/20261214090000_send_purpose.sql
-\i supabase/migrations/20261214100000_send_ad_ack.sql
+\i supabase/migrations/20261214110000_send_ad_ack.sql
 
 do $$
 declare w uuid; a jsonb := '{"type":"system"}'; s uuid; r jsonb; c1 uuid; c2 uuid; n int; ens jsonb;
