@@ -4,12 +4,14 @@ import { redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { servicesOn } from "@/lib/services-on";
-import { listSends, listStats, listSystemDeliveries, type SendListItem } from "@/lib/send-data";
+import { listSends, listStats, listSystemDeliveries, statusNotice, type SendListItem } from "@/lib/send-data";
 import LkIcon from "@/app/link/LkIcon";
 import Icon from "@/components/console/Icon";
 import { createSendAction, deleteSendAction } from "../actions";
 import { sendCtx } from "../title";
 import { SendOff } from "../SendOff";
+import { StatusNotice, type NoticeView } from "../StatusNotice";
+import { baseUrl } from "@/lib/base-url";
 import { monthDay, whenLabel } from "../fmt";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +35,23 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const tab = (TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as (typeof TABS)[number]) : "all";
   const [rows, all] = await Promise.all([listSends(ctx.workspace.id, tab), listSends(ctx.workspace.id, "all")]);
   const stats = await listStats(ctx.workspace.id, all);
+  const notice = await statusNotice(ctx.workspace.id);
+  const nv = ((): NoticeView | null => {
+    if (!notice) return null;
+    const { st, sched, people, domain } = notice, c = `${baseUrl()}/console/${slug}/settings`;
+    const plan = { href: `${c}/workspace`, label: t(L, "send.note.plan") };
+    switch (st.state) {
+      case "violation": return { tone: "dg", title: t(L, "send.note.vio.title"),
+        body: (st.reason === "rate" ? t(L, "send.note.vio.rate") : t(L, "send.note.vio.complaints", { n: st.complaints, lim: 3 })) + (sched ? t(L, "send.note.vio.sched", { n: sched }) : "") + t(L, "send.note.vio.body"),
+        ask: { label: t(L, "send.note.vio.ask"), ph: t(L, "send.note.vio.ph"), send: t(L, "send.note.vio.send"), sent: t(L, "send.note.vio.sent"), fail: t(L, "send.note.vio.fail") } };
+      case "warning": return { tone: "warn", title: t(L, "send.note.warn.title"), body: t(L, "send.note.warn.body", { n: st.complaints, lim: 3 }) };
+      case "domain": return { tone: "dg", title: domain ? t(L, "send.note.dom.title", { domain }) : t(L, "send.note.dom.titleNo"), body: t(L, "send.note.dom.body"), link: { href: `${c}/integrations`, label: t(L, "send.note.dom.go") } };
+      case "ses": return { tone: "dg", title: t(L, "send.note.ses.title"), body: t(L, "send.note.ses.body") };
+      case "limit_80": { const lim = st.limit ?? 0, used = st.used ?? 0; return { tone: "warn", title: t(L, "send.note.l80.title", { used }), body: t(L, "send.note.l80.body", { lim, left: Math.max(lim - used, 0) }), link: plan }; }
+      case "limit_100": return { tone: "warn", title: t(L, "send.note.l100.title", { lim: st.limit ?? 0 }), body: sched ? t(L, "send.note.l100.body", { n: sched, people: people.toLocaleString() }) : t(L, "send.note.l100.bodyNo"), link: plan };
+      default: return null;
+    }
+  })();
   // 시스템 알림은 처음에 빠져 있고 필터를 켜면(?sys=1) 보냄 기준으로 섞인다. 예약과 임시 저장에는 없다.
   const sys = sp.sys === "1";
   const sysAll = sys ? await listSystemDeliveries(ctx.workspace.id) : [];
@@ -58,6 +77,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <div><h1>{t(L, "send.console.list.title")}</h1><p className="sd-sub">{t(L, "send.console.list.sub")}</p></div>
           {write && <form action={createSendAction.bind(null, slug)}><button type="submit" className="sd-btn"><LkIcon name="plus" />{t(L, "send.console.list.new")}</button></form>}
         </header>
+        {nv && <StatusNotice ws={slug} v={nv} />}
         <div className="sd-stats">
           <div className="sd-stat"><b>{stats.open === null ? "-" : `${stats.open}%`}</b><span>{t(L, "send.console.list.statOpen")}</span><small>{t(L, "send.console.list.statOpenSub")}</small></div>
           <div className="sd-stat"><b>{stats.click === null ? "-" : `${stats.click}%`}</b><span>{t(L, "send.console.list.statClick")}</span><small>{t(L, "send.console.list.statClickSub")}</small></div>

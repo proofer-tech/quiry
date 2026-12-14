@@ -574,6 +574,21 @@ export async function unsubscribe(token: string, off: boolean): Promise<boolean>
 // ---- 위반 정지와 한도 상태(cmd_send_status 한곳에서 읽는다) ----
 export type SendStatus = { state: "ok" | "violation" | "ses" | "domain" | "limit_100" | "warning" | "limit_80"; flags: string[]; blocked: boolean; reason: "complaints" | "rate" | null; complaints: number; sent_30d: number; suspended_at: string | null; limit: number | null; used: number | null; review: boolean };
 export const sendStatus = (wsId: string) => rpc<SendStatus | null>("cmd_send_status", { p_ws: wsId });
+// 목록 위 알림에 필요한 값: 상태, 남은 예약, 풀린 도메인 이름(ponytail: 목록을 열 때마다 조회. 느려지면 상태에 묶어 캐시)
+export type StatusNotice = { st: SendStatus; sched: number; people: number; domain: string | null };
+export async function statusNotice(wsId: string): Promise<StatusNotice | null> {
+  const st = await sendStatus(wsId);
+  if (!st || st.state === "ok") return null;
+  const q = await db().from("sends").select("recipient_count").eq("workspace_id", wsId).eq("status", "scheduled").is("deleted_at", null);
+  const rows = ((q.data ?? []) as { recipient_count: number }[]);
+  let domain: string | null = null;
+  if (st.state === "domain") {
+    const w = await db().from("workspaces").select("send_domain_id").eq("id", wsId).maybeSingle();
+    const id = (w.data as { send_domain_id: string | null } | null)?.send_domain_id;
+    if (id) domain = ((await db().from("send_mail_domains").select("domain").eq("id", id).maybeSingle()).data as { domain: string } | null)?.domain ?? null;
+  }
+  return { st, sched: rows.length, people: rows.reduce((a, r) => a + (r.recipient_count || 0), 0), domain };
+}
 // 운영자 해제: 정지가 있었으면 true
 export const releaseSuspension = (wsId: string, actor: SendActor) => rpc<boolean>("cmd_send_violation_release", { p_ws: wsId, p_actor: actorJson(actor) });
 

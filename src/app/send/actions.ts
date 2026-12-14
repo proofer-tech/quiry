@@ -4,9 +4,10 @@ import { revalidatePath } from "next/cache";
 import { waitUntil } from "@vercel/functions";
 import { assertCan, currentUser, requireAccount, type ConsoleCtx } from "@/lib/console-auth";
 import { rpc } from "@/lib/db";
+import { esc, sendMail } from "@/lib/mail";
 import {
   cancelSend, cleanAudience, confirmSend, createSend, deleteSend, dispatchSend, resolveAudience, getSend, isFirstAd, loadSendWs, monthLimit, monthUsed, planSend, saveSender, emitSettingsUpdated, sendTest, updateSend,
-  SendError, type Audience, type SendActor,
+  SendError, sendStatus, type Audience, type SendActor,
 } from "@/lib/send-data";
 import type { Sender } from "@/lib/send-blocks";
 import { cleanCond, cleanIds, condOptions, pickPage, type CondOptions, type PickPage } from "@/lib/send-audience";
@@ -198,4 +199,17 @@ export async function useTemplateAction(ws: string, id: string, edit: boolean): 
   if (!tpl) redirect(`/${ws}/templates`);
   const s = await createSend(ctx.workspace.id, actorOf(ctx), { subject: tpl.subject, blocks: tpl.blocks });
   redirect(`/${ctx.workspace.slug}/s/${s.id}${edit && !tpl.system ? `?tpl=${tpl.id}` : ""}`);
+}
+
+// 정지 해제 요청: 새 경로 없이 운영 알림 메일(OPS_ALERT_EMAIL, 없으면 OWNER_EMAIL)로 보낸다. 풀지는 운영자가 정한다.
+export async function requestReleaseAction(ws: string, note: string): Promise<{ ok: boolean }> {
+  const ctx = await guard(ws, "send.read");
+  if (!ctx) return { ok: false };
+  const st = await sendStatus(ctx.workspace.id);
+  if (!st?.blocked) return { ok: false };
+  const to = process.env.OPS_ALERT_EMAIL || process.env.OWNER_EMAIL;
+  if (!to) return { ok: false };
+  const body = `${ctx.workspace.name} (${ctx.workspace.slug})\n${ctx.account.email ?? ""}\n${st.reason ?? ""} complaints=${st.complaints} sent_30d=${st.sent_30d}\n\n${note.slice(0, 2000)}`;
+  try { await sendMail({ to, locale: "ko", subject: `[운영] ${ctx.workspace.name}(${ctx.workspace.slug}) 발송 정지 해제 요청`, text: body, html: `<pre style="font-family:inherit;white-space:pre-wrap">${esc(body)}</pre>`, replyTo: ctx.account.email ?? undefined }); } catch { return { ok: false }; }
+  return { ok: true };
 }
