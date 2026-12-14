@@ -1583,3 +1583,14 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-agree { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: var(--q-radius-field); background: var(--q-surface-soft); font-size: var(--q-fs-help); line-height: 1.6; }
 .q-agree input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--q-primary); }
 .q-tiny { font-size: var(--q-fs-meta); color: var(--q-ink-sub); margin: 0; }
+/* 센드 도메인 안내 상자: 시안 SendDomains .banner (아이콘, 제목, 본문, 오른쪽 단추) */
+.q-banner { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: var(--q-radius-field); background: var(--q-surface-soft); border: var(--q-line-w) solid var(--q-line); font-size: var(--q-fs-help); }
+.q-banner b { display: block; font-size: var(--q-fs-ui); font-weight: 700; margin-bottom: 2px; }
+.q-banner > svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--q-ink-sub); }
+.q-banner .q-bt { flex: 1; min-width: 0; }
+.q-banner .q-ba { display: flex; gap: 8px; flex: none; align-self: center; }
+.q-banner.ok { background: var(--q-success-soft); align-items: center; }
+.q-banner.ok > svg { color: var(--q-success); }
+.q-banner.warn { background: var(--q-memo-soft); }
+.q-banner.dg { background: var(--q-danger-soft); }
+.q-banner.dg > svg, .q-banner.warn > svg { color: var(--q-danger); }

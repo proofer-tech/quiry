@@ -9,6 +9,10 @@ import { visibleRecords, shownValue, copyAll, bindZone, type Rec } from "@/lib/s
 type Dom = { id: string; domain: string; status: "pending" | "verified" | "failed"; dns_records: Rec[]; checked_at: string | null };
 const CHIP = { verified: "success", pending: "memo", failed: "danger" } as const;
 const ICON = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>;
+const I = (d: React.ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+const CHECK = I(<path d="M20 6 9 17l-5-5" />);
+const WARN = I(<><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></>);
+const INFO = I(<><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></>);
 const SEND_ADDR = "send.quiry.me";
 const fmt = (iso: string | null, never: string) => (iso ? new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : never);
 
@@ -52,7 +56,7 @@ export default function SendDomains({ ws, locale, initial, free, usedId, usedBy,
         <button type="button" className="q-btn primary" disabled={busy || !name.trim()} onClick={() => void add()}>{T("addGo")}</button>
         <button type="button" className="q-btn" onClick={() => setAdding(false)}>{T("cancel")}</button></div>}
       {err && <p className="q-muted" role="alert" style={{ color: "var(--q-danger)", paddingBottom: 12 }}>{err}</p>}
-      <section className="q-sec" style={{ borderTop: 0, paddingTop: 0 }}>
+      <section className="q-sec first">
         {initial.length ? (
           <div className="q-table-wrap"><table className="q-table"><thead><tr><th>{T("colDomain")}</th><th>{T("colStatus")}</th><th>{T("colSenders")}</th><th>{T("colChecked")}</th><th><span className="sr-only">{T("colAct")}</span></th></tr></thead><tbody>
             {initial.map((d) => (
@@ -71,9 +75,9 @@ export default function SendDomains({ ws, locale, initial, free, usedId, usedBy,
         ) : <p className="q-muted">{T("empty")}</p>}
       </section>
       {cur && <section className="q-sec">
-        <div className="q-sech"><h2>{T("dnsFor", { domain: cur.domain })}</h2><span className="q-muted">{T("auto")}</span></div>
-        {manage && dc.supported && dc.url && <div className="q-note" style={{ display: "flex", alignItems: "center", gap: 12 }}><div style={{ flex: 1 }}><b>{T("dcTitle", { domain: cur.domain, provider: dc.provider ?? "" })}</b><br />{T("dcBody")}</div>
-          <a className="q-btn xs" href={dc.url} rel="noopener noreferrer">{T("dcGo", { provider: dc.provider ?? "" })}</a></div>}
+        <div className="q-sech"><h2>{T("dnsFor", { domain: cur.domain })}</h2><span className="q-tiny">{T("auto")}</span></div>
+        {manage && dc.supported && dc.url && <div className="q-banner ok">{CHECK}<div className="q-bt"><b>{T("dcTitle", { domain: cur.domain, provider: dc.provider ?? "" })}</b>{T("dcBody")}</div>
+          <div className="q-ba"><a className="q-btn xs" href={dc.url} rel="noopener noreferrer">{T("dcGo", { provider: dc.provider ?? "" })}</a></div></div>}
         <div className="q-sech"><span className="q-muted">{T("manual")}</span><span className="q-actions">
           <button type="button" className="q-btn outline xs" onClick={() => void copy("all", copyAll(rows))}>{ICON}{copied === "all" ? T("copied") : T("copyAll")}</button>
           <button type="button" className="q-btn ghost xs" onClick={() => void copy("bind", bindZone(rows))}>{copied === "bind" ? T("copied") : T("copyBind")}</button></span></div>
@@ -86,13 +90,13 @@ export default function SendDomains({ ws, locale, initial, free, usedId, usedBy,
           ))}
         </tbody></table></div>
         <p className="q-muted">{T("recNote")}</p>
-        <p className="q-muted" style={{ fontSize: "var(--q-fs-meta)" }}>{T("dcNote")}</p>
+        <p className="q-tiny">{T("dcNote")}</p>
         <details className="q-details" open={advanced} onToggle={(e) => setAdvanced((e.target as HTMLDetailsElement).open)}>
           <summary>{T("adv")}</summary><div className="q-details-body"><p className="q-muted">{T("advNote")}</p></div></details>
       </section>}
       <section className="q-sec">
-        {bad && <div className="q-note warn"><b>{T("failTitle", { domain: bad.domain })}</b><br />{T("failBody")}</div>}
-        <div className="q-note"><b>{T("dropTitle")}</b><br />{T("dropBody")}</div>
+        {bad && <div className="q-banner dg">{WARN}<div className="q-bt"><b>{T("failTitle", { domain: bad.domain })}</b>{T("failBody")}</div></div>}
+        <div className="q-banner">{INFO}<div className="q-bt"><b>{T("dropTitle")}</b>{T("dropBody")}</div></div>
         <p className="q-muted">{T("rule")} {free ? T("freeLimit") : ""} {T("test", { addr: SEND_ADDR })}</p>
       </section>
     </div>
