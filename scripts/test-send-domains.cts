@@ -64,6 +64,14 @@ const api = { send: async (c: any) => {
   dkim = "FAILED"; await S.checkDomain("w1", "shop.example.com", {}, api); Object.assign(w1, { send_pause_reason: "tenant_suspended" }); dkim = "SUCCESS";
   await S.checkDomain("w1", "shop.example.com", {}, api);
   ok(w1.send_paused === true && w1.send_pause_reason === "tenant_suspended", "다른 사유 정지는 건드리지 않는다");
+  dkim = "SUCCESS"; mf = "PENDING"; events.length = 0;
+  c = await S.checkDomain("w1", "shop.example.com", {}, api);
+  ok(c.status === "verified", "DKIM 성공 + MAIL FROM 대기 -> verified");
+  mf = "FAILED"; c = await S.checkDomain("w1", "shop.example.com", {}, api);
+  ok(c.status === "verified" && c.mail_from_status === "failed" && !events.some((e) => e.p_type === "send.domain_failed"), "MAIL FROM 실패여도 DKIM 성공이면 verified, failed 이벤트 없음");
+  dkim = "FAILED"; mf = "SUCCESS"; c = await S.checkDomain("w1", "shop.example.com", {}, api);
+  ok(c.status === "failed", "DKIM 실패 -> failed");
+  dkim = "SUCCESS"; mf = "SUCCESS";
   w1.send_domain_id = r.id; w1.send_from_local = "hello"; events.length = 0; calls.length = 0;
   await S.removeDomain("w1", "shop.example.com", {}, api);
   ok(calls.join() === "DeleteTenantResourceAssociation:ws-w1,DeleteEmailIdentity:shop.example.com", "연결 해제 -> identity 삭제");

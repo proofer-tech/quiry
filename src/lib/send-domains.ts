@@ -25,8 +25,8 @@ export function dnsRecords(domain: string, tokens: string[]): DnsRecord[] {
   const mf = `mail.${domain}`;
   return [
     ...tokens.map((t): DnsRecord => ({ type: "CNAME", name: `${t}._domainkey.${domain}`, value: `${t}.dkim.amazonses.com`, purpose: "dkim", required: true })),
-    { type: "MX", name: mf, value: "feedback-smtp.ap-northeast-2.amazonses.com", priority: 10, purpose: "mail_from", required: true },
-    { type: "TXT", name: mf, value: "v=spf1 include:amazonses.com ~all", purpose: "spf", required: true },
+    { type: "MX", name: mf, value: "feedback-smtp.ap-northeast-2.amazonses.com", priority: 10, purpose: "mail_from", required: false },
+    { type: "TXT", name: mf, value: "v=spf1 include:amazonses.com ~all", purpose: "spf", required: false },
     { type: "TXT", name: `_dmarc.${domain}`, value: "v=DMARC1; p=none;", purpose: "dmarc", required: false },
   ];
 }
@@ -89,7 +89,8 @@ export async function checkDomain(wsId: string, domain: string, actor: Actor = {
   // TEMPORARY_FAILURE 는 SES 쪽 일시 오류라 이전 값을 유지한다.
   const pick = (s: string | undefined, prev: string | null) => (!s || s === "TEMPORARY_FAILURE" ? prev : s.toLowerCase());
   const dkim = pick(id.DkimAttributes?.Status, row.dkim_status), mf = pick(id.MailFromAttributes?.MailFromDomainStatus, row.mail_from_status);
-  const status: DomainRow["status"] = dkim === "success" && mf === "success" ? "verified" : dkim === "failed" || mf === "failed" ? "failed" : "pending";
+  // DKIM 만 필수다. mail_from_status 는 저장만 하고 판정에 쓰지 않는다.
+  const status: DomainRow["status"] = dkim === "success" ? "verified" : dkim === "failed" ? "failed" : "pending";
   const now = new Date().toISOString();
   const patch: Record<string, unknown> = { dkim_status: dkim, mail_from_status: mf, status, checked_at: now };
   if (status === "verified" && row.status !== "verified") patch.verified_at = now;
