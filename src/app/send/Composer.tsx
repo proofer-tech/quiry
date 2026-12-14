@@ -7,6 +7,7 @@ import Icon from "@/components/console/Icon";
 import { cleanBlocks, mailChecks, preflight, renderMail, stripAd, withPurpose, type Block, type Sender } from "@/lib/send-blocks";
 import type { Audience } from "@/lib/send-data";
 import BlockEditor, { withIds, type EBlock } from "./BlockEditor";
+import SitePick, { type SitePickItem } from "@/components/console/SitePick";
 import AudiencePicker from "./AudiencePicker";
 import { confirmSendAction, previewAudienceAction, saveDraftAction, saveSenderAction, saveTemplateAction, testSendAction, type AudiencePreview } from "./actions";
 
@@ -15,7 +16,7 @@ import { confirmSendAction, previewAudienceAction, saveDraftAction, saveSenderAc
 // 오른쪽 미리보기, HTML 보기, 실제 발송 HTML 은 모두 renderMail 한 곳에서 나온다.
 type Props = {
   ws: string; id: string; subject: string; preheader: string; purpose: "general" | "ad" | null; adLocked: boolean; blocks: Block[]; audience: Audience; testSentAt: string | null;
-  sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; accountEmail: string;
+  senders: SitePickItem[]; sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; accountEmail: string;
   T: Record<string, string>; locale: "ko" | "en";
   tpl?: { id: string; name: string } | null; // 이 메일을 연 템플릿
 };
@@ -30,6 +31,9 @@ export default function Composer(p: Props) {
   const [blocks, setBlocks] = useState<EBlock[]>(() => withIds(p.blocks.length ? p.blocks : [{ type: "p", runs: [] }]));
   const [audience, setAudience] = useState<Audience>(p.audience.mode ? p.audience : { mode: "contacts", cond: { contact: ["email"] }, out: [], add: [] });
   const [sender, setSender] = useState<Sender>(p.sender);
+  const [fromKey, setFromKey] = useState(p.senders[0]?.key ?? "");
+  const fromItem = p.senders.find((x) => x.key === fromKey) ?? p.senders[0];
+  const fromName = fromItem?.name || sender.from_name || p.brandName; // ponytail: 보내는 사람 고르기는 미리보기 이름만 바꾼다. 발송은 아직 워크스페이스 보내는 사람 하나를 쓴다
   const [saved, setSaved] = useState<{ at: string } | { err: string } | null>(null);
   const [view, setView] = useState<"mobile" | "desktop" | "html">("mobile");
   const [dlg, setDlg] = useState<null | "audience" | "send" | "sender" | "tpl">(null);
@@ -78,10 +82,10 @@ export default function Composer(p: Props) {
   // 오른쪽 미리보기: 받는 사람이 보는 메일. {이름} 은 예시 이름으로 채운다
   const clean = useMemo(() => cleanBlocks(blocks), [blocks]);
   const html = useMemo(() => renderMail({
-    subject: withPurpose(subject, purpose), preheader, blocks: clean, name: T.sampleName, nameFallback: T.nameFallback, sender, brandName: sender.from_name || p.brandName,
+    subject: withPurpose(subject, purpose), preheader, blocks: clean, name: T.sampleName, nameFallback: T.nameFallback, sender, brandName: fromName,
     unsubUrl: "#", replyNote: T.replyNote, unsubLabel: T.unsubLabel, sentByLabel: p.hideBrand ? null : T.sentBy,
     ad: purpose === "ad" ? { prefix: T.adPrefix, consent: T.adConsent, pre: T.adPre, tail: T.adTail } : undefined,
-  }).html, [subject, preheader, purpose, clean, sender, p.brandName, p.hideBrand, T]);
+  }).html, [subject, preheader, purpose, clean, sender, fromName, p.brandName, p.hideBrand, T]);
   const lint = useMemo(() => mailChecks(html, clean, subject), [html, clean, subject]);
 
   const upload = useCallback(async (file: File) => {
@@ -139,7 +143,7 @@ export default function Composer(p: Props) {
           <div className="sd-meta2">
             <span>{T.preheader}</span><input className="sd-input sm" value={preheader} maxLength={200} aria-label={T.preheader} placeholder={T.preheaderHint} onChange={(e) => setPreheader(e.target.value)} />
             <span>{T.from}</span>
-            <span className="sd-fromrow"><span>{sender.from_name || p.brandName}</span><button type="button" className="sd-link" onClick={() => setDlg("sender")}>{T.senderEdit}</button></span>
+            <div className="sd-fromsel">{fromItem ? <SitePick locale={p.locale} kind="sender" variant="field" current={fromItem} items={p.senders} onPick={setFromKey} footHref={`/console/${ws}/settings/app/send/sender`} /> : <span>{fromName}</span>}<button type="button" className="sd-link" onClick={() => setDlg("sender")}>{T.senderEdit}</button></div>
           </div>
           <hr className="sd-hr" />
           <BlockEditor blocks={blocks} setBlocks={(fn) => setBlocks(fn)} T={T} upload={upload} wsBtn={sender.btn_color} />
@@ -150,7 +154,7 @@ export default function Composer(p: Props) {
               {(["mobile", "desktop", "html"] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{T[v]}</button>)}
             </span></div>
           <div className="sd-inbox" aria-label={T.inboxLabel}>
-            <div className="r1"><b>{sender.from_name || p.brandName}</b><span>{new Date().toLocaleTimeString(p.locale === "ko" ? "ko-KR" : "en-US", { hour: "numeric", minute: "2-digit" })}</span></div>
+            <div className="r1"><b>{fromName}</b><span>{new Date().toLocaleTimeString(p.locale === "ko" ? "ko-KR" : "en-US", { hour: "numeric", minute: "2-digit" })}</span></div>
             <div className="r2">{withPurpose(subject, purpose) || T.noSubject}</div><div className="r3">{preheader}</div>
           </div>
           {view !== "html" ? (

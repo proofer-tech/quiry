@@ -206,8 +206,9 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-tline::placeholder { color: var(--faint); }
 .sd-meta2 { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px 12px; align-items: center; font-size: var(--fs135); }
 .sd-meta2 > span:nth-child(odd) { color: var(--sub); }
-.sd-fromrow { display: flex; align-items: center; gap: 10px; }
-.sd-fromrow .sd-link { margin-left: auto; background: none; border: 0; cursor: pointer; padding: 0; }
+.sd-fromsel { display: flex; align-items: center; gap: 10px; }
+.sd-fromsel .qsp { width: 280px; max-width: 100%; } /* 보드 NewsCompose: 보내는 사람 칸 280px */
+.sd-fromsel .sd-link { background: none; border: 0; cursor: pointer; padding: 0; white-space: nowrap; }
 .sd-edit > .sd-hr { margin: 0; width: 100%; }
 .sd-docwrap { position: relative; max-width: 640px; }
 .sd-doc { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }

@@ -13,7 +13,8 @@ type Props = {
   locale: Locale; kind?: "site" | "sender"; variant?: "ghost" | "field";
   current: SitePickItem | "all"; items: SitePickItem[];
   all?: { href: string }; // 있으면 메뉴 맨 위에 "모든 사이트"
-  footHref: string; open?: boolean; // open 은 시안 비교용 초기 열림
+  footHref: string; open?: boolean; onPick?: (key: string) => void; // onPick 이 있으면 항목은 이동하지 않고 고르기만 한다
+  // open 은 시안 비교용 초기 열림
 };
 
 export function Fav({ src, name, size }: { src: string | null; name: string; size?: number }) {
@@ -26,7 +27,7 @@ export function Fav({ src, name, size }: { src: string | null; name: string; siz
 }
 const AllFav = () => <span className="qsp-fav qsp-all" aria-hidden="true"><Icon name="grid" /></span>;
 
-export default function SitePick({ locale: L, kind = "site", variant = "ghost", current, items, all, footHref, open }: Props) {
+export default function SitePick({ locale: L, kind = "site", variant = "ghost", current, items, all, footHref, open, onPick }: Props) {
   const sender = kind === "sender", field = variant === "field";
   const menu = t(L, sender ? "console.sitePick.menuSender" : "console.sitePick.menuSite");
   const allSub = t(L, "console.sitePick.allSub", { n: items.length });
@@ -45,7 +46,7 @@ export default function SitePick({ locale: L, kind = "site", variant = "ghost", 
         </>}
         {items.map((s) => {
           const on = current !== "all" && current.key === s.key;
-          return <Link key={s.key} className="qsp-i" role="menuitem" href={s.href} aria-current={on ? "true" : undefined}><Fav src={s.icon} name={s.name} /><span>{s.name}</span>{s.sub && <small>{s.sub}</small>}{on && <span className="qsp-ck"><Icon name="check" /></span>}</Link>;
+          return <Link key={s.key} className="qsp-i" role="menuitem" href={s.href} aria-current={on ? "true" : undefined} onClick={onPick ? (e) => { e.preventDefault(); onPick(s.key); (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); } : undefined}><Fav src={s.icon} name={s.name} /><span>{s.name}</span>{s.sub && <small>{s.sub}</small>}{on && <span className="qsp-ck"><Icon name="check" /></span>}</Link>;
         })}
         <span className="qsp-sep" />
         <Link className="qsp-f" href={footHref}>{t(L, sender ? "console.sitePick.footSender" : "console.sitePick.footSite")}</Link>
