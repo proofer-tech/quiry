@@ -1,4 +1,5 @@
 // 실행: npx -y tsx --conditions=react-server scripts/sms-text.test.mjs
+import "../src/lib/notify/core.ts"; // 운영과 같은 진입 순서(순환 import 때문에 core 가 먼저)
 import assert from "node:assert/strict";
 import { smsBytes, smsReplyText, smsCodeText } from "../src/lib/notify/adapters/sms.ts";
 

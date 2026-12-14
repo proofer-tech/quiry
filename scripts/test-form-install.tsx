@@ -7,7 +7,7 @@ import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared
 import { ModuleStep } from "../src/app/form/[ws]/[site]/install/InstallSteps";
 
 const router = { refresh() {}, push() {}, replace() {}, back() {}, forward() {}, prefetch() {} } as never;
-const r = (seen: boolean) => renderToStaticMarkup(createElement(AppRouterContext.Provider, { value: router }, createElement(ModuleStep, { ai: "AI 문구", code: "코드", seen, now: true, no: "2", chip: seen ? "확인됨 · 오늘 오후 2:31" : "아직 확인 못 함" })));
+const r = (seen: boolean) => renderToStaticMarkup(createElement(AppRouterContext.Provider, { value: router }, createElement(ModuleStep, { locale: "ko", ai: "AI 문구", code: "코드", seen, now: true, no: "2", chip: seen ? "확인됨 · 오늘 오후 2:31" : "아직 확인 못 함" })));
 const no = r(false), yes = r(true);
 assert.match(no, /qi-step now/); assert.match(no, /qf-chip memo">아직 확인 못 함/); assert.match(no, /다시 확인/); assert.match(no, /AI 문구/);
 assert.match(yes, /qi-step done/); assert.match(yes, /qf-chip ok">확인됨 · 오늘 오후 2:31/); assert.doesNotMatch(yes, /아직 확인 못 함/);

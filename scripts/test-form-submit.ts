@@ -106,7 +106,7 @@ reset(); assert.equal(await status(getDraft(v, body())), 403, "임시저장을 �
 
 // 질문 저장 op: 종류 검증, 선택지는 고르기 종류만, 키 중복은 400 duplicate_key, 다른 워크스페이스 설문은 404
 const { formOp } = await import("../src/lib/form-ops");
-const ctx = { workspace: { id: "w1" }, account: { id: "a1" }, isOwner: true, permissions: new Set() } as never;
+const ctx = { workspace: { id: "w1" }, account: { id: "a1" }, isOwner: true, locale: "ko", permissions: new Set() } as never;
 const q = (key: string, o: Record<string, unknown> = {}) => ({ key, kind: "short_text", label: key, ...o });
 reset(); state.form.status = "open";
 let r = await formOp(ctx, "form-save", { form_id: state.form.id, title: "t", questions: [q("a"), q("b", { kind: "single_choice", options: ["x", " ", "y"] }), q("c", { options: ["z"] })] });

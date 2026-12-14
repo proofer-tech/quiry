@@ -3,42 +3,52 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Popover } from "./Popover";
+import Icon from "./Icon";
+import { t, type Locale } from "@/lib/i18n";
+import "./site-pick.css";
 
-// 한 사이트를 고르는 곳(시안 CmpSitePick): 파비콘, 이름, 도메인. 파비콘이 없거나 깨지면 이름 첫 글자.
-// all 이면 메뉴 맨 위에 "모든 사이트". 항목은 주소(href)로 이동한다. 공통 컴포넌트 68a13050 이 들어오면 그 파일이 이 파일을 대신한다.
-export type PickSite = { key: string; name: string; domain: string | null; icon: string | null };
+// 한 사이트(또는 보내는 사람)를 고르는 공통 메뉴. 시안 CmpSitePick. 이름 첫 글자 대체는 사진이 없거나 불러오기에 실패했을 때다.
+export type SitePickItem = { key: string; name: string; sub: string | null; icon: string | null; href: string };
+type Props = {
+  locale: Locale; kind?: "site" | "sender"; variant?: "ghost" | "field";
+  current: SitePickItem | "all"; items: SitePickItem[];
+  all?: { href: string }; // 있으면 메뉴 맨 위에 "모든 사이트"
+  footHref: string; open?: boolean; // open 은 시안 비교용 초기 열림
+};
 
-export function Fav({ src, name, size = 20 }: { src: string | null; name: string; size?: number }) {
-  const [bad, setBad] = useState(false);
+export function Fav({ src, name, size }: { src: string | null; name: string; size?: number }) {
+  const [bad, setBad] = useState<string | null>(null);
   return (
-    <span className="qsp-fav" aria-hidden="true" style={{ width: size, height: size }}>
-      {src && !bad ? <img src={src} alt="" width={16} height={16} decoding="async" onError={() => setBad(true)} /> : (name.trim()[0] ?? "?").toUpperCase()}
+    <span className="qsp-fav" aria-hidden="true" style={size ? { width: size, height: size } : undefined}>
+      {src && bad !== src ? <img src={src} alt="" width={16} height={16} decoding="async" onError={() => setBad(src)} /> : (name.trim()[0] ?? "?").toUpperCase()}
     </span>
   );
 }
+const AllFav = () => <span className="qsp-fav qsp-all" aria-hidden="true"><Icon name="grid" /></span>;
 
-export default function SitePick({ sites, current, all, href, L }: {
-  sites: PickSite[]; current: string | null; all?: boolean; href: (key: string | null) => string;
-  L: { label: string; all: string; allSub: string; title: string };
-}) {
-  const cur = sites.find((s) => s.key === current) ?? null;
+export default function SitePick({ locale: L, kind = "site", variant = "ghost", current, items, all, footHref, open }: Props) {
+  const sender = kind === "sender", field = variant === "field";
+  const menu = t(L, sender ? "console.sitePick.menuSender" : "console.sitePick.menuSite");
+  const allSub = t(L, "console.sitePick.allSub", { n: items.length });
+  const cur = current === "all" ? { name: t(L, "console.sitePick.all"), sub: allSub } : current;
   return (
-    <Popover className="qsp" summary={
-      <summary className="qsp-btn" aria-label={`${L.label}: ${cur?.name ?? L.all}`}>
-        {cur ? <Fav src={cur.icon} name={cur.name} /> : <span className="qsp-fav" aria-hidden="true">▦</span>}
-        <span className="qsp-name">{cur?.name ?? L.all}</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-      </summary>
-    }>
-      <div className="qsp-menu" role="menu">
-        <b className="qsp-title">{L.title}</b>
+    <Popover className={field ? "qsp qsp-full" : "qsp"} open={open}
+      summary={<summary className={field ? "qsp-b qsp-field" : "qsp-b"} aria-label={t(L, "console.sitePick.aria", { menu, name: cur.name })} aria-haspopup="menu">
+        {current === "all" ? <AllFav /> : <Fav src={current.icon} name={current.name} />}
+        <span className="qsp-n">{cur.name}</span>{cur.sub && <small>{cur.sub}</small>}<span className="qsp-cv"><Icon name="down" /></span>
+      </summary>}>
+      <div className="qsp-m" role="menu" aria-label={menu}>
+        <span className="qsp-h">{menu}</span>
         {all && <>
-          <Link role="menuitem" className="qsp-it" href={href(null)} aria-current={!cur ? "true" : undefined}><span className="qsp-fav" aria-hidden="true">▦</span><span className="qsp-t"><b>{L.all}</b><small>{L.allSub}</small></span></Link>
-          <hr className="qsp-sep" />
+          <Link className="qsp-i" role="menuitem" href={all.href} aria-current={current === "all" ? "true" : undefined}><AllFav /><span>{t(L, "console.sitePick.all")}</span><small>{allSub}</small>{current === "all" && <span className="qsp-ck"><Icon name="check" /></span>}</Link>
+          <span className="qsp-sep" />
         </>}
-        {sites.map((s) => (
-          <Link key={s.key} role="menuitem" className="qsp-it" href={href(s.key)} aria-current={cur?.key === s.key ? "true" : undefined}><Fav src={s.icon} name={s.name} /><span className="qsp-t"><b>{s.name}</b>{s.domain && <small>{s.domain}</small>}</span></Link>
-        ))}
+        {items.map((s) => {
+          const on = current !== "all" && current.key === s.key;
+          return <Link key={s.key} className="qsp-i" role="menuitem" href={s.href} aria-current={on ? "true" : undefined}><Fav src={s.icon} name={s.name} /><span>{s.name}</span>{s.sub && <small>{s.sub}</small>}{on && <span className="qsp-ck"><Icon name="check" /></span>}</Link>;
+        })}
+        <span className="qsp-sep" />
+        <Link className="qsp-f" href={footHref}>{t(L, sender ? "console.sitePick.footSender" : "console.sitePick.footSite")}</Link>
       </div>
     </Popover>
   );

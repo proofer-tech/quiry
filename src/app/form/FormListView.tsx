@@ -8,7 +8,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentUser, requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
 import { applyQuery, defaultQuestions, formSites, FREE_FORM_LIMIT, loadSiteForms, parseQuery, PER_OPTIONS, whenKo, type FormItem } from "@/lib/forms-data";
-import { Popover } from "@/components/console/Popover";
+import SitePick from "@/components/console/SitePick";
 import Icon from "@/components/console/Icon";
 import { archiveForm, createForm, unarchiveForm } from "./actions";
 import FormTools from "./FormTools";
@@ -16,7 +16,6 @@ import ImportButton from "./ImportButton";
 import NewButton from "./NewButton";
 import PerPage from "./PerPage";
 import RowMenu from "./RowMenu";
-import SiteIcon from "@/components/console/SiteIcon";
 import "@/styles/q-base.css";
 import "./form-list.css";
 
@@ -37,6 +36,7 @@ export default async function FormListView({ params, searchParams, kind }: { par
   if (!site) { if (sites[0]) redirect(`/${ctx.workspace.slug}/${sites[0].key}`); notFound(); }
   const manage = await canSite(ctx, "form.manage", site.id);
   const base = `/${ctx.workspace.slug}`;
+  const pickItem = (s: { key: string; name: string; domain?: string | null; icon: string | null }, href: string) => ({ key: s.key, name: s.name, sub: s.domain || null, icon: s.icon, href });
   const L = ctx.locale, T = (k: string, v?: Record<string, string | number>) => t(L, `form.fl.${k}`, v);
 
   const all = await loadSiteForms(ctx, site);
@@ -60,10 +60,7 @@ export default async function FormListView({ params, searchParams, kind }: { par
   return (
     <div className="qf-shell">
       <header className="qf-top">
-        <Popover className="qf-sitepick-wrap" summary={<summary className="qf-sitepick" aria-label={T("sitePick", { name: site.name })} aria-haspopup="menu">
-          <SiteIcon src={site.icon} name={site.name} /><span>{site.name}</span>{site.domain && <small>{site.domain}</small>}<Icon name="down" /></summary>}>
-          <div className="qf-menu qf-sites" role="menu">{sites.map((s) => <Link key={s.id} className="qf-menu-item" role="menuitem" aria-current={s.key === site.key ? "page" : undefined} href={`${base}/${s.key}`}><SiteIcon src={s.icon} name={s.name} /><span>{s.name}</span>{s.domain && <small>{s.domain}</small>}</Link>)}</div>
-        </Popover>
+        <SitePick locale={L} current={pickItem(site, `${base}/${site.key}`)} items={sites.map((s) => pickItem(s, `${base}/${s.key}`))} footHref={`/console/${ctx.workspace.slug}/settings/sites/new`} />
         <InstallChip href={`${base}/${site.key}/install`} ok={!!inst.core && !!inst.form} locale={ctx.locale} />
       </header>
       <main className="qf-content"><div className="qf-wrap">

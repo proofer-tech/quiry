@@ -1,12 +1,11 @@
 import { formConsoleTitle } from "@/lib/form-meta";
-import SiteIcon from "@/components/console/SiteIcon";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { currentUser, requireAccount } from "@/lib/console-auth";
 import { formSites, loadSiteForms, whenKo } from "@/lib/forms-data";
 import { siteInstallStatus, whenEn } from "@/lib/install-status";
 import { installCode } from "@/lib/install-code";
-import { Popover } from "@/components/console/Popover";
+import SitePick from "@/components/console/SitePick";
 import Icon from "@/components/console/Icon";
 import InstallChip from "../../../InstallChip";
 import { t } from "@/lib/i18n";
@@ -33,6 +32,7 @@ export default async function Page({ params }: { params: Promise<{ ws: string; s
   const L = ctx.locale;
   const when = (iso: string) => (L === "en" ? whenEn(iso) : whenKo(iso, new Date(), true));
   const base = `/${ctx.workspace.slug}`;
+  const pickItem = (s: { key: string; name: string; domain?: string | null; icon: string | null }, href: string) => ({ key: s.key, name: s.name, sub: s.domain || null, icon: s.icon, href });
   const st = await siteInstallStatus(ctx, site.id);
   const coreAt = st?.core.seen_at ?? null;
   const chatAt = st?.modules.find((m) => m.name === "chat")?.seen_at ?? null;
@@ -49,10 +49,7 @@ export default async function Page({ params }: { params: Promise<{ ws: string; s
   return (
     <div className="qf-shell">
       <header className="qf-top">
-        <Popover className="qf-sitepick-wrap" summary={<summary className="qf-sitepick" aria-label={t(L, "form.install.pick", { name: site.name })} aria-haspopup="menu">
-          <SiteIcon src={site.icon} name={site.name} /><span>{site.name}</span>{site.domain && <small>{site.domain}</small>}<Icon name="down" /></summary>}>
-          <div className="qf-menu qf-sites" role="menu">{sites.map((s) => <Link key={s.id} className="qf-menu-item" role="menuitem" aria-current={s.key === site.key ? "page" : undefined} href={`${base}/${s.key}/install`}><SiteIcon src={s.icon} name={s.name} /><span>{s.name}</span>{s.domain && <small>{s.domain}</small>}</Link>)}</div>
-        </Popover>
+        <SitePick locale={L} current={pickItem(site, `${base}/${site.key}/install`)} items={sites.map((s) => pickItem(s, `${base}/${s.key}/install`))} footHref={`/console/${ctx.workspace.slug}/settings/sites/new`} />
         <InstallChip href={`${base}/${site.key}/install`} ok={!!coreAt && !!formAt} locale={L} here />
       </header>
       <main className="qf-content"><div className="qf-wrap" style={{ gap: 24 }}>

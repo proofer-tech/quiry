@@ -20,6 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ws: strin
 // 광고 항목은 사이트마다 따로 쌓이고(보내는 사람과 채널 단위), 필수로 바꿀 수 없다
 const AD = new Set(["marketing_email", "marketing_sms", "night_ad"]);
 
+const pickOf = (slug: string) => (s: TermSite) => ({ key: s.key, name: s.name, sub: s.domain || null, icon: s.icon, href: `/${slug}?site=${encodeURIComponent(s.key)}` });
 function Stack({ sites, label }: { sites: TermSite[]; label: string }) {
   return (
     <span className="td-sites">
@@ -37,6 +38,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const ctx = await termCtx(ws);
   await requirePermission(ctx, "send.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
+  const pick = pickOf(slug);
   if (!servicesOn(ctx.workspace.settings).term) return (
     <div className="sd-shell"><main className="sd-content"><div className="sd-wrap">
       <header className="sd-head"><div><h1>{t(L, "term.off.title")}</h1><p className="sd-sub">{t(L, "term.off.body")}</p></div></header>
@@ -76,8 +78,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <header className="sd-head">
           <div><span className="td-eyebrow">{t(L, "term.eyebrow")}</span><h1>{t(L, "term.title")}</h1><p className="sd-sub td-lead">{t(L, "term.lead")}</p></div>
           <span className="td-acts">
-            <SitePick sites={sites} current={cur?.key ?? null} all href={(k) => (k ? `/${slug}?site=${encodeURIComponent(k)}` : `/${slug}`)}
-              L={{ label: t(L, "term.site.label"), all: t(L, "term.site.all"), allSub: t(L, "term.site.allSub", { n: sites.length }), title: t(L, "term.site.title") }} />
+            <SitePick locale={L} current={cur ? pick(cur) : "all"} items={sites.map(pick)} all={{ href: `/${slug}` }} footHref={`/console/${slug}/settings/sites/new`} />
             <TermActions ws={slug} can={write} T={T} />
           </span>
         </header>

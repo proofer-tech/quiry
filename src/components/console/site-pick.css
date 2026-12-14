@@ -1,0 +1,28 @@
+/* 사이트 고르기(SitePick). 시안 CmpSitePick 의 qsp- 접두사를 그대로 쓴다. 색과 반경은 --q-* 토큰만 쓴다. */
+.qsp { position: relative; display: inline-flex; max-width: 100%; font-size: var(--q-fs-ui); line-height: 1.4; color: var(--q-ink); word-break: keep-all; }
+.qsp.qsp-full { display: flex; width: 100%; }
+.qsp > summary { list-style: none; }
+.qsp > summary::-webkit-details-marker { display: none; }
+.qsp-b { display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: var(--q-control-sm); padding: 0 10px 0 8px; border-radius: var(--q-radius-control); background: transparent; color: var(--q-ink); cursor: pointer; text-align: left; }
+.qsp-b:hover { background: var(--q-surface-soft); }
+.qsp-b.qsp-field { width: 100%; height: 40px; padding: 0 12px 0 10px; background: var(--q-surface); box-shadow: inset 0 0 0 var(--q-line-w) color-mix(in srgb, var(--q-ink-sub) 70%, var(--q-surface)); }
+.qsp-b.qsp-field:hover { background: var(--q-surface); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-ink-sub); }
+.qsp-b:focus-visible { outline: 2px solid var(--q-primary); outline-offset: 2px; }
+.qsp-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qsp-b small, .qsp-i small { color: var(--q-ink-sub); font-size: var(--q-fs-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qsp-cv, .qsp-ck { display: inline-flex; }
+.qsp-cv svg, .qsp-ck svg { width: 16px; height: 16px; }
+.qsp-cv { margin-left: auto; flex: none; color: var(--q-ink-sub); }
+.qsp-fav { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px; border-radius: var(--q-radius-chip); background: var(--q-surface); box-shadow: inset 0 0 0 var(--q-line-w) var(--q-line); color: var(--q-ink-sub); font-size: var(--q-fs-meta); line-height: 1; }
+.qsp-fav.qsp-all { background: var(--q-surface-soft); box-shadow: none; }
+.qsp-fav svg { width: 14px; height: 14px; }
+.qsp-fav img { display: block; width: 16px; height: 16px; object-fit: contain; }
+.qsp-m { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; min-width: 280px; padding: 4px; background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-control); box-shadow: var(--q-shadow-pop); display: flex; flex-direction: column; }
+.qsp-h { padding: 8px 10px 4px; font-size: var(--q-fs-meta); color: var(--q-ink-sub); }
+.qsp-i { text-decoration: none; display: flex; align-items: center; gap: 8px; min-height: var(--q-control-sm); padding: 0 10px 0 8px; border-radius: var(--q-radius-chip); color: var(--q-ink); white-space: nowrap; }
+.qsp-i:hover { background: var(--q-surface-soft); }
+.qsp-i[aria-current="true"] { background: var(--q-primary-soft); }
+.qsp-ck { margin-left: auto; color: var(--q-primary); }
+.qsp-sep { height: var(--q-line-w); margin: 4px 0; background: var(--q-line); }
+.qsp-f { text-decoration: none; display: flex; align-items: center; gap: 8px; min-height: var(--q-control-sm); padding: 0 10px; border-radius: var(--q-radius-chip); color: var(--q-ink-sub); font-size: var(--q-fs-help); }
+.qsp-f:hover { background: var(--q-surface-soft); color: var(--q-ink); }
