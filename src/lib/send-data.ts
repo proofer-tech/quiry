@@ -26,7 +26,7 @@ export type SendRow = {
 const COLS = "id,workspace_id,kind,status,subject,preheader,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at";
 
 export class SendError extends Error {
-  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required", public checks: SendCheck[] = []) { super(`send_${code}`); }
+  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required" | "system_locked" | "invalid", public checks: SendCheck[] = []) { super(`send_${code}`); }
 }
 const actorJson = (a: SendActor) => a;
 
