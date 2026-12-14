@@ -25,11 +25,11 @@
     }
     cur && cur();
     var h = d.createElement("div"), r = h.attachShadow({ mode: "open" }), pv = d.activeElement, ov = d.body.style.overflow, L = mode == "layer";
-    r.innerHTML = "<style>.o{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;background:rgba(11,16,32,.45)}" +
+    r.innerHTML = "<style>.o{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:start center;padding-top:64px;background:rgba(11,16,32,.45)}" +
       ".c{position:relative;width:640px;max-width:100%;height:772px;max-height:calc(100% - 128px);overflow:hidden;border-radius:16px;background:#fff;box-shadow:0 24px 60px -24px rgba(11,16,32,.5)}" +
       "iframe{display:block;border:0;width:100%;height:100%}" +
-      ".x{position:absolute;top:14px;right:14px;z-index:1;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:#fff;color:#5B6172;cursor:pointer}.x:hover{background:#F6F7FA}.x svg{width:18px;height:18px}" +
-      ".l .c{display:block;width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none;background:#fff}@media(max-width:480px){.o{display:block;background:#fff}.c{width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none}}</style>" +
+      ".x{position:absolute;top:18px;right:24px;z-index:1;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:#fff;color:#5B6172;cursor:pointer}.x:hover{background:#F6F7FA}.x svg{width:18px;height:18px}" +
+      ".l{padding:0}.l .c{display:block;width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none;background:#fff}@media(max-width:480px){.o{display:block;padding:0;background:#fff}.c{width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none}}</style>" +
       "<div class='o" + (L ? " l" : "") + "' role='dialog' aria-modal='true'><div class='c'><button class='x' type='button' aria-label='" + (K ? "닫기" : "Close") + "'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'><path d='M18 6 6 18M6 6l12 12'/></svg></button></div></div>";
     f.src = url(t, o, L ? "layer" : "1"); r.querySelector(".c").appendChild(f);
     function close() { d.removeEventListener("keydown", key); w.removeEventListener("message", msg); h.remove(); d.body.style.overflow = ov; cur = 0; pv && pv.focus && pv.focus(); }
