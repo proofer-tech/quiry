@@ -277,7 +277,12 @@ export const fromAddr = (ws: SendWs, test = false) => {
   if (!ws.send_domain) throw new Error("send_domain_required");
   return `${ws.send_from_local || "noreply"}@${ws.send_domain}`;
 };
-const fromHeader = (ws: SendWs, test = false) => `${(ws.sender.from_name || ws.name).replace(/[<>"\r\n]/g, "")} <${fromAddr(ws, test)}>`;
+// 표시 이름은 공백과 한글이 들어갈 수 있어 SES 가 주소로 오해하지 않게 ASCII 는 따옴표로 감싸고 그 밖은 RFC 2047 로 인코딩한다
+const fromHeader = (ws: SendWs, test = false) => {
+  const n = (ws.sender.from_name || ws.name).replace(/[<>"\\\r\n]/g, "").trim();
+  const d = !n ? "" : /^[\x20-\x7e]+$/.test(n) ? `"${n}" ` : `=?UTF-8?B?${Buffer.from(n, "utf8").toString("base64")}?= `;
+  return `${d}<${fromAddr(ws, test)}>`;
+};
 // 답장 주소: 워크스페이스 답장 주소만 쓴다(답장 수신 경로는 없다)
 const replyTo = (ws: SendWs, _token: string | null) => ws.sender.reply_to || undefined;
 
@@ -338,9 +343,21 @@ export async function sendTest(wsId: string, id: string, to: string[], L: Locale
   const list = [...new Set(to.map((x) => x.trim().toLowerCase()).filter((x) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(x)))].slice(0, 5);
   for (const addr of list) {
     const { html, text } = previewMail(ws, s, t(L, "send.mail.testName"), L);
-    await deliver({ to: addr, from: fromHeader(ws, true), subject: `${t(L, "send.mail.testPrefix")} ${withPurpose(s.subject, s.purpose) || t(L, "send.common.noSubject")}`, html, text, replyTo: replyTo(ws, null), unsubUrl: `${sendBaseUrl()}/u/preview`, tenant: ws.ses_tenant_name });
+    const from = fromHeader(ws, true);
+    try {
+      await deliver({ to: addr, from, subject: `${t(L, "send.mail.testPrefix")} ${withPurpose(s.subject, s.purpose) || t(L, "send.common.noSubject")}`, html, text, replyTo: replyTo(ws, null), unsubUrl: `${sendBaseUrl()}/u/preview`, tenant: ws.ses_tenant_name });
+    } catch (e) {
+      const x = e as Error; // 실패 단계 구분: SES 전송
+      console.error("send test stage=ses", JSON.stringify({ name: x.name, message: x.message, from, tenant: ws.ses_tenant_name ?? null }));
+      throw e;
+    }
   }
-  if (list.length) await rpc("cmd_send_test_sent", { p_ws: wsId, p_id: id });
+  if (list.length) {
+    try { await rpc("cmd_send_test_sent", { p_ws: wsId, p_id: id }); } catch (e) { // 실패 단계 구분: 기록 rpc (메일은 이미 나갔다)
+      console.error("send test stage=rpc", (e as Error).message);
+      throw e;
+    }
+  }
   return list.length;
 }
 
