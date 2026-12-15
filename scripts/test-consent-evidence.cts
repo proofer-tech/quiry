@@ -42,7 +42,7 @@ const last = () => calls[calls.length - 1];
   assert.equal(last()[0], "cmd_send_unsub"); want(last()[1].p_meta, "UA-mail");
   // CSV 열: 원문, 해시, ip, ua, 입력한 사람
   const { consentCsv } = require("../src/lib/contact-consent");
-  const v = { events: [
+  const v = { notices: [], events: [
     { id: 2, item: "메일", kind: "granted", source: "manual", meta: { path: "phone", evidence: "통화", ip: "198.51.100.9", ua: "UA-operator", by: "operator" }, occurred_at: "t", version: "v1", note: null, body: "문구, 원문", sha: "abc" },
     { id: 1, item: "메일", kind: "granted", source: "api", meta: { ip: "203.0.113.7", ua: "UA-customer" }, occurred_at: "t", version: "v1", note: null, body: "문구, 원문", sha: "abc" },
   ] };

@@ -12,7 +12,7 @@ const csv = consentCsv(v, ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"
 assert.ok(csv.startsWith("﻿"), "BOM");
 const lines = csv.trim().split("\r\n");
 assert.equal(lines.length, 4);
-assert.ok(lines[1].startsWith("2026-12-02") && lines[1].endsWith("result,a@x.co,bounced"), "안내 기록 행이 시각순으로 섞인다");
+assert.ok(lines[1].startsWith("2026-12-02") && lines[1].endsWith("result,a@x.co,bounced,,,,,"), "안내 기록 행이 시각순으로 섞인다");
 assert.deepEqual(consentTimeline(v).map((r) => r.t), ["notice", "event", "event"]);
 assert.ok(lines.every((l, i) => i === 0 || l.split(",").length >= 11 || l.includes('"')), "열 수");
 assert.ok(!/(^|,)=HYPERLINK/.test(lines[2]), "수식은 그대로 실행되지 않게 막는다");
