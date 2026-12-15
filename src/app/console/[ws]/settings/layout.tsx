@@ -29,6 +29,7 @@ export default async function SettingsLayout({ children, params }: { children: R
       { href: "/workspace", label: T("settings.nav.workspace"), perm: "workspace.settings" },
       { href: "/integrations", label: T("settings.nav.integrations"), perm: null },
       { href: "/webhooks", label: T("settings.nav.webhooks"), perm: "workspace.settings" },
+      { href: "/plan", label: T("settings.nav.plan"), perm: null },
       // 처리방침 시행일이 정해지기 전(초안)에는 숨긴다
       ...(privacyOn() ? [{ href: "/legal", label: T("settings.nav.legal"), perm: null }] : []),
     ] },
