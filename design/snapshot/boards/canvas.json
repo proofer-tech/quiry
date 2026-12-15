@@ -1575,6 +1575,14 @@
       "x": 0,
       "y": 180
     },
+    "NewsListGroup.dc.html": {
+      "h": 1460,
+      "page": "news",
+      "title": "quiry send 발송 목록: 그룹 발송 묶음 (한 사람씩 보낸 안내를 한 줄로 묶고 펼치면 받는 사람별 결과, 설문 응답 묶음과 같은 방식)",
+      "w": 1440,
+      "x": 4560,
+      "y": 3580
+    },
     "NewsListStatus.dc.html": {
       "h": 900,
       "page": "news",
@@ -2188,6 +2196,14 @@
       "title": "quiry 약관과 동의: 배포를 누르면 여는 모달 (배포 메모 필수, 책임 확인, 시행일 안내)",
       "w": 1440,
       "x": 4560,
+      "y": 240
+    },
+    "TermItemPublishNotice.dc.html": {
+      "h": 1440,
+      "page": "term",
+      "title": "quiry 약관과 동의: 새 버전 배포, 동의한 고객에게 알리기 (알리지 않음/알림 고르기, 시행일 7일 전·불리하면 30일 전, 그룹 발송, 기록 자동)",
+      "w": 1440,
+      "x": 6080,
       "y": 240
     },
     "TermItems.dc.html": {
@@ -3787,6 +3803,7 @@
     "NewsArchive.dc.html",
     "NewsSms.dc.html",
     "NewsListSystem.dc.html",
+    "NewsListGroup.dc.html",
     "LeadList.dc.html",
     "LeadListDrafts.dc.html",
     "LeadDetail.dc.html",
@@ -3829,6 +3846,7 @@
     "TermOpenLayer.dc.html",
     "TermOpenEmbed.dc.html",
     "TermItemPublish.dc.html",
+    "TermItemPublishNotice.dc.html",
     "TermItemNotice.dc.html",
     "SendTemplates.dc.html",
     "NewsComposeVars.dc.html",
