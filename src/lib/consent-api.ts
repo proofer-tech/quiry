@@ -1,0 +1,110 @@
+import "server-only";
+import { db, must, rpc } from "./db";
+import { consentItemByKey } from "./collect";
+import { contactConsent } from "./contact-consent";
+import { versionName } from "./term-version";
+
+// 공개 동의 API(/api/v1/consents)와 MCP 도구(get_consent_status, record_consent)의 공통 핵심. 인증과 권한은 호출하는 쪽이 하고,
+// 여기는 워크스페이스 안에서만 고객/항목을 찾고 cmd_consent 로만 쓴다(이벤트는 cmd_consent 가 쓰기와 한 쌍으로 남긴다).
+export type Ref = { contact_id?: unknown; external_id?: unknown };
+export type WriteEntry = Ref & { item?: unknown; action?: unknown; occurred_at?: unknown; text_version?: unknown; source?: unknown };
+export type WriteResult = { ok: true; contact_id: string; item: string; status: "granted" | "withdrawn"; event_id: number } | { ok: false; error: string; message: string };
+export type StatusItem = { item_id: string; key: string | null; name: string; status: "granted" | "withdrawn" | "none"; at: string | null; version: string | null };
+
+export type ConsentApiDeps = {
+  contact(ws: string, ref: { contact_id?: string; external_id?: string }): Promise<string | null>; // 이 워크스페이스, 토큰 범위 안의 고객만. 병합된 고객은 합쳐진 쪽
+  item(ws: string, key: string): Promise<{ id: string } | null>;
+  text(ws: string, itemId: string, version: string | null): Promise<string | null | undefined>; // undefined: 그 버전이 없음, null: 배포한 문구 없음
+  write(ws: string, actor: string | null, action: "grant" | "withdraw", args: Record<string, unknown>): Promise<{ event_id: number }>;
+};
+
+// 토큰 확인. lookup 은 lookupToken(주입해서 DB 없이 시험한다). 성공이면 토큰 권한 키 집합과 워크스페이스를 돌려준다
+export async function authorize<T extends { keys: Set<string> }>(lookup: (bearer: string) => Promise<T | null>, header: string | null, key: string): Promise<{ t: T } | { status: 401 | 403; error: string; message: string }> {
+  const bearer = /^Bearer\s+(\S+)$/i.exec(header ?? "")?.[1];
+  const t = bearer ? await lookup(bearer) : null;
+  if (!t) return { status: 401, error: "unauthorized", message: "Missing or invalid API token. Send it as Authorization: Bearer <token>." };
+  if (!t.keys.has(key)) return { status: 403, error: "forbidden", message: `This token lacks the ${key} permission.` };
+  return { t };
+}
+
+export const MAX_ENTRIES = 100;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SKEW_MS = 60_000; // 서버와 기업 서버 시계 차이는 1분까지 봐 준다
+const bad = (error: string, message: string): WriteResult => ({ ok: false, error, message });
+const asStr = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+
+export function parseRef(r: Ref): { contact_id?: string; external_id?: string } | null {
+  const contact_id = asStr(r.contact_id), external_id = asStr(r.external_id);
+  if (!contact_id === !external_id) return null; // 둘 중 정확히 하나
+  if (contact_id) return UUID.test(contact_id) ? { contact_id } : null;
+  return { external_id: external_id!.slice(0, 200) };
+}
+
+export async function writeConsents(d: ConsentApiDeps, ws: string, actor: string | null, entries: unknown, meta: Record<string, unknown>, now = Date.now()): Promise<WriteResult[]> {
+  if (!Array.isArray(entries) || !entries.length || entries.length > MAX_ENTRIES) throw new RangeError(`entries must be an array of 1 to ${MAX_ENTRIES} items.`);
+  const out: WriteResult[] = [];
+  for (const raw of entries) {
+    const e = (raw && typeof raw === "object" ? raw : {}) as WriteEntry;
+    const ref = parseRef(e), item = asStr(e.item);
+    const action = e.action === "grant" || e.action === "granted" ? "grant" : e.action === "withdraw" || e.action === "withdrawn" ? "withdraw" : null;
+    if (!ref) { out.push(bad("bad_request", "Give exactly one of contact_id (uuid) or external_id.")); continue; }
+    if (!item || !action) { out.push(bad("bad_request", "item and action (grant or withdraw) are required.")); continue; }
+    const source = e.source === undefined ? "api" : e.source;
+    if (source !== "api" && source !== "import") { out.push(bad("bad_request", "source must be api or import.")); continue; }
+    let at: string | undefined;
+    if (e.occurred_at !== undefined) {
+      const ms = typeof e.occurred_at === "string" ? Date.parse(e.occurred_at) : NaN;
+      if (!Number.isFinite(ms)) { out.push(bad("bad_request", "occurred_at must be an ISO 8601 timestamp.")); continue; }
+      if (ms > now + SKEW_MS) { out.push(bad("future_time", "occurred_at must not be in the future.")); continue; }
+      at = new Date(ms).toISOString();
+    }
+    const contactId = await d.contact(ws, ref);
+    if (!contactId) { out.push(bad("contact_not_found", "Customer not found.")); continue; }
+    const it = await d.item(ws, item);
+    if (!it) { out.push(bad("item_not_found", "Consent item not found.")); continue; }
+    const tv = e.text_version === undefined ? null : asStr(e.text_version);
+    if (e.text_version !== undefined && !tv) { out.push(bad("bad_request", "text_version must be a non-empty string.")); continue; }
+    const text = await d.text(ws, it.id, tv ?? null);
+    if (text === undefined) { out.push(bad("version_not_found", "That text version is not published for this item.")); continue; }
+    const r = await d.write(ws, actor, action, { contact_id: contactId, item_id: it.id, text_id: text, source, meta, occurred_at: at });
+    out.push({ ok: true, contact_id: contactId, item, status: action === "grant" ? "granted" : "withdrawn", event_id: r.event_id });
+  }
+  return out;
+}
+
+export async function consentStatus(d: Pick<ConsentApiDeps, "contact" | "item">, ws: string, ref: Ref, itemKey?: string): Promise<{ contact_id: string; items: StatusItem[] } | { error: "bad_request" | "contact_not_found" | "item_not_found" }> {
+  const r = parseRef(ref);
+  if (!r) return { error: "bad_request" };
+  const id = await d.contact(ws, r);
+  if (!id) return { error: "contact_not_found" };
+  let only: string | null = null;
+  if (itemKey) { const it = await d.item(ws, itemKey); if (!it) return { error: "item_not_found" }; only = it.id; }
+  const v = await contactConsent(ws, id);
+  const items = v.items.filter((x) => !only || x.id === only).map((x): StatusItem => {
+    const s = v.status.get(x.id);
+    return { item_id: x.id, key: x.template_key, name: x.name, status: s?.status ?? "none", at: s?.at ?? null, version: s?.text_id ? v.versions.get(s.text_id) ?? null : null };
+  });
+  return { contact_id: id, items };
+}
+
+// 운영 연결. scope 는 토큰의 고객 범위 검사(contactInScope)를 받는다
+export function dbDeps(scope: (contactId: string) => Promise<boolean>): ConsentApiDeps {
+  return {
+    async contact(ws, ref) {
+      let q = db().from("contacts").select("id,merged_into").eq("workspace_id", ws).is("deleted_at", null);
+      q = ref.contact_id ? q.eq("id", ref.contact_id) : q.eq("external_id", ref.external_id!);
+      const rows = must(await q.limit(1)) as { id: string; merged_into: string | null }[];
+      const c = rows[0];
+      if (!c) return null;
+      const id = c.merged_into ?? c.id;
+      return (await scope(id)) ? id : null;
+    },
+    item: (ws, key) => consentItemByKey(ws, key),
+    async text(ws, itemId, version) {
+      const tx = must(await db().from("consent_texts").select("id,version,effective_on,seq").eq("workspace_id", ws).eq("item_id", itemId).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false })) as { id: string; version: string | null; effective_on: string; seq: number }[];
+      if (!version) return tx[0]?.id ?? null;
+      return tx.find((x) => (x.version || versionName(x.effective_on, x.seq)) === version)?.id;
+    },
+    write: (ws, actor, action, args) => rpc<{ event_id: number }>("cmd_consent", { p_ws: ws, p_actor: actor, p_action: action, p_args: args }),
+  };
+}

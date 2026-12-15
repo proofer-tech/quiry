@@ -3009,6 +3009,14 @@ export const ko: Record<string, string> = {
   "mcp.getContact.notFound": "고객이 없습니다",
   // src/app/api/mcp/route.ts:159 | MCP client. Tool title (get_contact).
   "mcp.getContact.title": "고객 보기",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.getConsentStatus.description": "고객 한 명의 수신 동의 현재 상태를 항목별로 읽습니다(granted, withdrawn, none과 시각, 문구 버전). 고객 id 또는 회원 id(external_id)로 찾습니다.",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.getConsentStatus.title": "수신 동의 상태 보기",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.recordConsent.description": "수신 동의나 철회를 기록합니다(최대 100건). 발생 시각은 미래일 수 없고, source는 api(기본) 또는 import(과거 이관)입니다. 이력은 지워지지 않고 쌓입니다.",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.recordConsent.title": "수신 동의 기록하기",
   // src/app/api/mcp/route.ts:74 | MCP client. Tool description.
   "mcp.getConversation.description": "대화 하나의 전체 메시지(내부 메모 포함)와 고객. mark_read 가 true 면 토큰 소유자 기준으로 읽음 처리. 열 수 있는 첨부에는 10분짜리 url 이 붙는다.",
   // src/app/api/mcp/route.ts:73 | MCP client. Tool title (get_conversation).
@@ -6554,6 +6562,14 @@ export const en: Record<string, string> = {
   "mcp.getContact.description": "One customer and all of their conversations (most recent first).",
   "mcp.getContact.notFound": "Customer not found",
   "mcp.getContact.title": "View customer",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.getConsentStatus.description": "Read one customer's current consent state per item (granted, withdrawn or none, with time and text version). Look the customer up by id or by member id (external_id).",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.getConsentStatus.title": "View consent status",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.recordConsent.description": "Record consent grants or withdrawals (up to 100 entries). occurred_at cannot be in the future, and source is api (default) or import (past migration). History is appended, never erased.",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.recordConsent.title": "Record consent",
   "mcp.getConversation.description": "All messages in one conversation (including internal notes) and its customer. If mark_read is true, marks it as read for the token owner. Attachments you can open carry a url valid for 10 minutes.",
   "mcp.getConversation.title": "View conversation",
   "mcp.getInboxSummary.title": "Today's inbox summary",

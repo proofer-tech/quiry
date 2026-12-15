@@ -1,6 +1,7 @@
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { lookupToken as lookup } from "@/lib/mcp/auth";
 import { registerContacts } from "@/lib/mcp/contacts";
+import { registerConsent } from "@/lib/mcp/consent";
 import { registerContactAdmin } from "@/lib/mcp/contact-admin";
 import { registerConversations } from "@/lib/mcp/conversations";
 import { registerEvents } from "@/lib/mcp/events";
@@ -36,6 +37,7 @@ const handler = createMcpHandler(
     // 고객 서비스(lead) 도구: 기존 이름 그대로, 새 묶음 이름(lead_*)으로도 등록한다
     registerContacts(leadAlias(server));
     registerContactAdmin(leadAlias(server));
+    registerConsent(leadAlias(server));
     registerEvents(server);
     registerAccount(server);
     registerLinks(server);

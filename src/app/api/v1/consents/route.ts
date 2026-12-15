@@ -1,0 +1,42 @@
+import { lookupToken } from "@/lib/mcp/auth";
+import { contactInScope, mcpCtx, T, type Tok } from "@/lib/mcp/guard";
+import { MAX_ENTRIES, authorize, consentStatus, dbDeps, writeConsents } from "@/lib/consent-api";
+
+export const dynamic = "force-dynamic";
+
+// 수신 동의 API. 토큰과 권한은 MCP 와 같다(읽기 contact.read, 쓰기 contact.edit). 쓰기는 cmd_consent 로만 하고 대량(entries 배열)을 받는다.
+// GET  ?external_id=<회원 id> 또는 ?contact_id=<uuid>, 선택 &item=<항목 키> -> { contact_id, items: [{ item_id, key, name, status: granted|withdrawn|none, at, version }] }
+// POST { entries: [{ external_id | contact_id, item, action: grant|withdraw, occurred_at?, text_version?, source?: api|import }] } 또는 항목 하나를 그대로 -> { results: [...] }
+// 웹훅, 재시도, 멱등키는 아직 없다(ponytail: 같은 항목을 다시 보내면 이벤트가 하나 더 쌓인다)
+const fail = (status: number, error: string, message: string) => Response.json({ error, message }, { status });
+
+async function auth(req: Request, key: string): Promise<Tok | Response> {
+  const a = await authorize(lookupToken, req.headers.get("authorization"), key);
+  if (!("t" in a)) return fail(a.status, a.error, a.message);
+  if ((await mcpCtx(a.t)).workspace.locked_at) return fail(403, "workspace_locked", T("mcp.error.workspaceLocked"));
+  return a.t;
+}
+
+export async function GET(req: Request) {
+  const t = await auth(req, "contact.read");
+  if (t instanceof Response) return t;
+  const q = new URL(req.url).searchParams;
+  const r = await consentStatus(dbDeps((id) => contactInScope(t, id)), t.workspaceId, { contact_id: q.get("contact_id") ?? undefined, external_id: q.get("external_id") ?? undefined }, q.get("item") ?? undefined);
+  if ("error" in r) return r.error === "bad_request" ? fail(400, "bad_request", "Give exactly one of contact_id (uuid) or external_id.") : fail(404, r.error, r.error === "item_not_found" ? "Consent item not found." : "Customer not found.");
+  return Response.json(r);
+}
+
+export async function POST(req: Request) {
+  const t = await auth(req, "contact.edit");
+  if (t instanceof Response) return t;
+  let b: unknown = null;
+  try { b = await req.json(); } catch { /* 아래에서 400 */ }
+  const entries = Array.isArray(b) ? b : b && typeof b === "object" && "entries" in b ? (b as { entries: unknown }).entries : b && typeof b === "object" ? [b] : null;
+  try {
+    const results = await writeConsents(dbDeps((id) => contactInScope(t, id)), t.workspaceId, t.accountId, entries, { via: "api", token_id: t.apiTokenId }, Date.now());
+    return Response.json({ results }, { status: results.every((x) => x.ok) ? 201 : results.some((x) => x.ok) ? 207 : 400 });
+  } catch (e) {
+    if (e instanceof RangeError) return fail(400, "bad_request", `entries must be an array of 1 to ${MAX_ENTRIES} items.`);
+    throw e;
+  }
+}
