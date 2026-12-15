@@ -299,24 +299,31 @@ const replyTo = (ws: SendWs, _token: string | null) => ws.sender.reply_to || und
 
 type Out = { to: string; from: string; subject: string; html: string; text: string; replyTo?: string; unsubUrl?: string; tenant?: string | null };
 export type Deliver = (m: Out) => Promise<{ id: string }>;
-// SES: 계정 초당 14통을 넘지 않게 최근 14통의 실제 발송 시각을 보고 기다린다
-// ponytail: 프로세스 안에서만 조절한다. 서버리스 인스턴스가 여럿 동시에 돌면 합이 14를 넘을 수 있어 그때 공유 카운터(DB)로 올린다
+// SES: 계정 초당 14통을 넘지 않게 DB 공유 카운터(ses_rate_take)에서 자리를 얻고, 못 얻으면 알려 준 만큼 기다린다
+// 인스턴스가 몇 개든 같은 표를 세므로 합이 한도를 넘지 않는다. 시험에서는 sesGate.take 를 바꿔 끼운다
 const SES_PER_SEC = 14, SES_WINDOW_MS = 1050; // 타이머 오차 여유 50ms
-const sesSent: number[] = [];
-let sesLock: Promise<void> = Promise.resolve();
-const sesThrottle = () => {
-  const run = sesLock.then(async () => {
-    for (;;) {
-      const now = Date.now();
-      if (sesSent.length < SES_PER_SEC || now - sesSent[sesSent.length - SES_PER_SEC] >= SES_WINDOW_MS) break;
-      await new Promise((r) => setTimeout(r, sesSent[sesSent.length - SES_PER_SEC] + SES_WINDOW_MS - now));
-    }
-    sesSent.push(Date.now());
-    if (sesSent.length > SES_PER_SEC) sesSent.shift();
-  });
-  sesLock = run;
-  return run;
+export const sesGate = { take: (): Promise<number> => rpc<number>("ses_rate_take", { p_limit: SES_PER_SEC, p_window_ms: SES_WINDOW_MS }) };
+const sesThrottle = async () => {
+  for (;;) {
+    const wait = await sesGate.take();
+    if (!wait) return;
+    await new Promise((r) => setTimeout(r, wait));
+  }
 };
+// Throttling(Maximum sending rate exceeded)은 받는 사람 잘못이 아니므로 큐로 되돌린다
+export const isThrottle = (e: unknown) => {
+  const x = e as { name?: string; message?: string } | null;
+  return /Throttl|TooManyRequests/i.test(x?.name ?? "") || /Maximum sending rate exceeded|Throttling/i.test(x?.message ?? "");
+};
+export const THROTTLE_MAX = 6;
+export const backoffSec = (attempts: number) => Math.min(60, 2 ** (attempts + 1)); // 2, 4, 8, 16, 32, 60 초
+// 한 명의 발송 오류 처리: Throttling 이면 되돌리고(상한 뒤에는 failed), 그 밖은 바로 failed
+export async function settleError(r: { id: string; attempts: number }, e: unknown, call: typeof rpc = rpc): Promise<"queued" | "failed"> {
+  const msg = (e as Error).message;
+  if (isThrottle(e)) return ((await call<string | null>("cmd_send_requeue", { p_recipient: r.id, p_error: msg, p_delay_sec: backoffSec(r.attempts), p_max: THROTTLE_MAX })) ?? "failed") as "queued" | "failed";
+  await call("cmd_send_mark", { p_recipient: r.id, p_status: "failed", p_provider: null, p_error: msg });
+  return "failed";
+}
 const sesSdk = () => require("@aws-sdk/client-sesv2") as typeof import("@aws-sdk/client-sesv2"); // eslint-disable-line @typescript-eslint/no-require-imports -- 필요할 때만 읽는다(resend 경로는 SDK 를 올리지 않는다)
 let sesClient: { send: (c: unknown) => Promise<{ MessageId?: string }> } | null = null;
 const sesDeliver: Deliver = async (m) => {
@@ -498,7 +505,7 @@ export async function cancelSend(wsId: string, actor: SendActor, id: string) {
 
 // ---- 보내기 작업(큐 job send.dispatch) ----
 const BUDGET_MS = 40_000;
-type RecRow = { id: string; contact_id: string | null; email: string; name: string | null };
+type RecRow = { id: string; contact_id: string | null; email: string; name: string | null; attempts: number };
 export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enqueue = enqueueDispatch, now: () => number = Date.now): Promise<"idle" | "waiting" | "more" | "done"> {
   const started = now();
   // 발송 일시중지 워크스페이스: 발송 행을 건드리지 않고 큐에 남겨 둔다
@@ -525,7 +532,7 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
   const L: Locale = "ko";
   const map = Object.fromEntries(Object.entries(sr.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
   while (now() - started < BUDGET_MS) {
-    const rows = must(await db().from("send_recipients").select("id,contact_id,email,name").eq("send_id", id).eq("status", "queued").order("id").limit(10)) as RecRow[];
+    const rows = must(await db().from("send_recipients").select("id,contact_id,email,name,attempts").eq("send_id", id).eq("status", "queued").or(`retry_at.is.null,retry_at.lte.${new Date(now()).toISOString()}`).order("id").limit(10)) as RecRow[];
     if (!rows.length) break;
     // 보내기 직전에 한 번 더: 그 사이 수신 거부했거나 반송된 사람은 보내지 않는다
     const cids = rows.map((r) => r.contact_id).filter((x): x is string => !!x);
@@ -542,12 +549,21 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
         const out = await deliver({ to: r.email, from: fromHeader(ws), subject: fillSubject(withPurpose(sr.subject, sr.purpose), vs[k], L), html, text, replyTo: replyTo(ws, r.id), unsubUrl, tenant: ws.ses_tenant_name });
         await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "sent", p_provider: out.id, p_error: null });
       } catch (e) {
-        await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "failed", p_provider: null, p_error: (e as Error).message });
+        await settleError(r, e);
       }
     }));
   }
   const left = await db().from("send_recipients").select("id", { count: "exact", head: true }).eq("send_id", id).in("status", ["queued"]);
-  if ((left.count ?? 0) > 0) { await enqueue(id, 1); return "more"; }
+  if ((left.count ?? 0) > 0) {
+    // 남은 사람이 모두 백오프 중이면 가장 이른 재시도 시각까지 기다렸다 부른다
+    const due = must(await db().from("send_recipients").select("retry_at").eq("send_id", id).eq("status", "queued").or(`retry_at.is.null,retry_at.lte.${new Date(now()).toISOString()}`).limit(1)) as unknown[];
+    let delay = 1;
+    if (!due.length) {
+      const nx = must(await db().from("send_recipients").select("retry_at").eq("send_id", id).eq("status", "queued").order("retry_at").limit(1)) as { retry_at: string }[];
+      delay = Math.max(1, Math.ceil((Date.parse(nx[0].retry_at) - now()) / 1000));
+    }
+    await enqueue(id, delay); return "more";
+  }
   await rpc("cmd_send_finish", { p_id: id });
   return "done";
 }

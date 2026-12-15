@@ -9,7 +9,10 @@ fake("@aws-sdk/client-sesv2", {
 fake("@vercel/oidc-aws-credentials-provider", { awsCredentialsProvider: () => async () => ({}) });
 process.env.SES_CONFIGURATION_SET = "cfg1";
 (async () => {
-  const { PROVIDERS } = require("../src/lib/send-data");
+  const { PROVIDERS, sesGate } = require("../src/lib/send-data");
+  // DB 카운터 대신 같은 규칙(1050ms 창에 14자리)의 메모리 표를 끼운다. 두 "인스턴스"가 한 표를 함께 쓴다
+  const slots: number[] = [];
+  sesGate.take = async () => { const t = Date.now(), live = slots.filter((x) => x > t - 1050); if (live.length < 14) { slots.push(t); return 0; } return live[0] + 1050 - t; };
   const r = await PROVIDERS.ses({ to: "a@b.co", from: "x <noreply@send-test.proofer.tech>", subject: "s", html: "<p>h</p>", text: "h", unsubUrl: "https://q.io/u/abc", tenant: "ten1" });
   const i = inputs[0], h = Object.fromEntries(i.Content.Simple.Headers.map((x: any) => [x.Name, x.Value]));
   ok(r.id === "mid-1", "MessageId 를 provider id 로 돌려준다");
