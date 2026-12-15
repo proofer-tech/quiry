@@ -3017,6 +3017,28 @@ export const ko: Record<string, string> = {
   "mcp.recordConsent.description": "수신 동의나 철회를 기록합니다(최대 100건). 발생 시각은 미래일 수 없고, source는 api(기본) 또는 import(과거 이관)입니다. 이력은 지워지지 않고 쌓입니다.",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.recordConsent.title": "수신 동의 기록하기",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.listConsentItems.description": "약관과 동의 항목 목록을 읽습니다(항목 id, 이름, 배포한 최신 버전, 동의한 고객 수).",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.listConsentItems.title": "약관 항목 목록 보기",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.getConsentItem.description": "항목 하나의 배포한 문구 버전 목록(시행일, 배포 메모, 동의 수)과 배포 전 초안을 읽습니다.",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.getConsentItem.title": "약관 항목 상세 보기",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.createConsentDraft.description": "항목에 새 문구 초안을 만듭니다(item_id, effective_on, body). 배포 전까지는 고칠 수 있습니다. 본문은 최대 1,000,000자입니다.",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.createConsentDraft.title": "약관 초안 만들기",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.updateConsentDraft.description": "배포 전 초안의 본문을 바꿉니다(text_id, body). 이미 배포한 문구는 거절됩니다.",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.updateConsentDraft.title": "약관 초안 고치기",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.publishConsentText.description": "초안을 배포합니다. 책임 확인(agreed: true)과 비어 있지 않은 deploy_note가 필수이고 기본값으로 채우지 않습니다. effective_on은 과거도 됩니다. notify는 none(기본) 또는 consenters입니다.",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.publishConsentText.title": "약관 문구 배포하기",
+  // src/lib/mcp/consent.ts | MCP client. Error text.
+  "mcp.publishConsentText.needAgreed": "배포하려면 agreed: true와 비어 있지 않은 deploy_note가 필요합니다.",
   // src/app/api/mcp/route.ts:74 | MCP client. Tool description.
   "mcp.getConversation.description": "대화 하나의 전체 메시지(내부 메모 포함)와 고객. mark_read 가 true 면 토큰 소유자 기준으로 읽음 처리. 열 수 있는 첨부에는 10분짜리 url 이 붙는다.",
   // src/app/api/mcp/route.ts:73 | MCP client. Tool title (get_conversation).
@@ -6588,6 +6610,28 @@ export const en: Record<string, string> = {
   "mcp.recordConsent.description": "Record consent grants or withdrawals (up to 100 entries). occurred_at cannot be in the future, and source is api (default) or import (past migration). History is appended, never erased.",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.recordConsent.title": "Record consent",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.listConsentItems.description": "Read the terms and consent items (item id, name, latest published version, number of customers who agreed).",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.listConsentItems.title": "List terms items",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.getConsentItem.description": "Read one item's published text versions (effective date, deploy note, consent count) and its unpublished draft.",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.getConsentItem.title": "View terms item",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.createConsentDraft.description": "Create a new text draft on an item (item_id, effective_on, body). It stays editable until published. Body up to 1,000,000 characters.",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.createConsentDraft.title": "Create terms draft",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.updateConsentDraft.description": "Replace the body of an unpublished draft (text_id, body). Already published texts are rejected.",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.updateConsentDraft.title": "Edit terms draft",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.publishConsentText.description": "Publish a draft. Requires agreed: true (accepting responsibility) and a non-empty deploy_note, neither is defaulted. effective_on may be in the past. notify is none (default) or consenters.",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.publishConsentText.title": "Publish terms text",
+  // src/lib/mcp/consent.ts | MCP client. Error text.
+  "mcp.publishConsentText.needAgreed": "Publishing requires agreed: true and a non-empty deploy_note.",
   "mcp.getConversation.description": "All messages in one conversation (including internal notes) and its customer. If mark_read is true, marks it as read for the token owner. Attachments you can open carry a url valid for 10 minutes.",
   "mcp.getConversation.title": "View conversation",
   "mcp.getInboxSummary.title": "Today's inbox summary",
