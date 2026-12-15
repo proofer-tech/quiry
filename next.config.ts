@@ -65,6 +65,8 @@ const config: NextConfig = {
       { source: `/:ws(${tskip})`, destination: "/term/:ws" },
       // 항목 상세(콘솔)는 공개 규칙보다 먼저 잡는다. 아니면 /<ws>/i/<id> 가 공개 약관으로 가서 404 가 난다.
       { source: `/:ws(${tskip})/i/:id`, destination: "/term/:ws/i/:id" },
+      // 공개 약관 목록(로그인 없음). 항목 키는 template_key 4종과 uuid 뿐이라 terms 와 겹치지 않는다
+      { source: `/:ws(${tskip})/terms`, destination: "/term/p/:ws/terms" },
       // 공개 약관(로그인 없음): /<ws>/<항목>[/<버전>]
       { source: `/:ws(${tskip})/:item/:ver*`, destination: "/term/p/:ws/:item/:ver*" },
     ].map((r) => ({ ...r, has: termHas }));

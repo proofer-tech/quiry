@@ -71,7 +71,7 @@ export default async function Page({ params, searchParams }: { params: Promise<P
   }
   return (
     <div className="tp">
-      <header className="bar"><span className={`fav${logoUrl ? " logo" : ""}`} aria-hidden="true">{logoUrl ? <img src={logoUrl} alt="" width={20} height={20} /> : d.ws.name.slice(0, 1)}</span><b>{d.ws.name}</b></header>
+      <header className="bar"><span className={`fav${logoUrl ? " logo" : ""}`} aria-hidden="true">{logoUrl ? <img src={logoUrl} alt="" width={20} height={20} /> : d.ws.name.slice(0, 1)}</span><b>{d.ws.name}</b><span style={{ flex: 1 }}></span><a href={`/${p.ws}/terms`}>{t(L, "term.pub.all", { name: d.ws.name })}</a></header>
       <div className="grid">
         <main className="doc">
           <div className="hd"><h1>{d.item.name}</h1>
