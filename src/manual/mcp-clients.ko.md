@@ -40,6 +40,7 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 | 내 계정 | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | 기록과 내보내기 | `list_events` `export_workspace` `export_contacts_csv` |
 | 가져오기 | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
+| 약관 항목 | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` |
 
 발송 메일의 버튼 블록(`btn`)에는 `color`(예: `#3A79E3`)를 넣을 수 있어요. 형식이 틀린 값은 버려지고, 비우면 발송 설정의 기본 버튼 색을 써요. 기본 버튼 색은 `get_send_settings`, `update_send_settings`의 `btn_color`로 읽고 바꿔요. 버튼 글자는 버튼 색에 맞춰 흰색이나 검정으로 정해져요.
 
@@ -56,6 +57,26 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 파일을 보낼 때는 `upload_attachment`로 먼저 올리고, 받은 경로를 `reply`나 `add_note`에 붙여요. 한 메시지에 5개, 파일 하나에 10MB까지예요.
 
 `reply`에는 `ai`를 꼭 넣어요. AI가 쓴 글이면 `true`, 사람이 쓴 글을 대신 보내면 `false`예요. `true`면 고객에게 **AI 답변** 표시가 붙고, 이름 자리에는 토큰 이름이 들어가요.
+
+## MCP로 약관 쓰고 배포하기
+
+약관 항목의 본문은 MCP로 쓰고 배포할 수 있어요. 읽는 도구는 토큰에 `term.read` 권한이 있어야 하고, 쓰는 도구는 `term.write` 권한이 있어야 해요.
+
+| 도구 | 하는 일 | 권한 | 넘기는 값 |
+|---|---|---|---|
+| `list_consent_items` | 약관 항목 목록 | `term.read` | 없음 |
+| `get_consent_item` | 항목 하나와 그 초안 | `term.read` | `item_id` |
+| `create_consent_draft` | 새 초안 만들기 | `term.write` | `item_id`, `effective_on`, `body` |
+| `update_consent_draft` | 초안 본문 고치기 | `term.write` | `text_id`, `body` |
+| `publish_consent_text` | 초안 배포 | `term.write` | `text_id`, `deploy_note`, `agreed: true` |
+
+`effective_on`은 `2026-12-31`처럼 날짜로 쓰고, `body`는 1,000,000자까지예요. 배포 전까지는 `update_consent_draft`로 얼마든지 고칠 수 있어요.
+
+배포할 때는 `agreed: true`와 비어 있지 않은 `deploy_note`(배포 메모, 500자까지)를 꼭 넘겨요. 빠뜨리면 배포되지 않고, 기본값으로 채워 주지도 않아요. 시행일을 바꾸려면 `effective_on`을 같이 넘겨요. 과거 날짜도 되니 날짜를 잘못 넣지 않았는지 확인하세요.
+
+고객에게 알리려면 `notify`에 `consenters`를 넘겨요. 기본값은 `none`이라 알리지 않아요. 고객에게 불리한 변경이면 `unfavorable: true`도 함께 넘겨요. 시행일이 7일(불리한 변경은 30일)보다 가까우면 `notify_too_close` 오류가 나요.
+
+> 배포는 되돌릴 수 없어요. 배포한 문구는 고칠 수 없으니, 고쳐야 하면 새 초안을 만들어 다시 배포해요.
 
 ## MCP로 할 수 없는 것
 

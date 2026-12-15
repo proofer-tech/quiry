@@ -40,6 +40,7 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 | My account | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | History and export | `list_events` `export_workspace` `export_contacts_csv` |
 | Import | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
+| Terms items | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` |
 
 A Send button block (`btn`) can take `color` (for example `#3A79E3`). Invalid values are dropped, and without it the default button color from Send settings is used. Read and change the default with `btn_color` in `get_send_settings` and `update_send_settings`. Button text turns white or black to match the button color.
 
@@ -56,6 +57,26 @@ Pass `grouped=true` to `list_conversations` and the result gains `form_groups`. 
 To send a file, upload it first with `upload_attachment`, then add the returned path to `reply` or `add_note`. Up to 5 files per message, 10MB each.
 
 Always pass `ai` to `reply`: `true` if an AI wrote the reply, `false` if you are sending words a person wrote. When `true`, customers see an **AI reply** badge and the token name in place of a person's name.
+
+## Write and publish terms with MCP
+
+You can write and publish the text of a terms item through MCP. The reading tools need the `term.read` permission on the token, and the writing tools need `term.write`.
+
+| Tool | What it does | Permission | Arguments |
+|---|---|---|---|
+| `list_consent_items` | List terms items | `term.read` | none |
+| `get_consent_item` | One item and its draft | `term.read` | `item_id` |
+| `create_consent_draft` | Create a new draft | `term.write` | `item_id`, `effective_on`, `body` |
+| `update_consent_draft` | Edit a draft's body | `term.write` | `text_id`, `body` |
+| `publish_consent_text` | Publish a draft | `term.write` | `text_id`, `deploy_note`, `agreed: true` |
+
+Write `effective_on` as a date such as `2026-12-31`. `body` can be up to 1,000,000 characters. Until you publish, you can edit the draft with `update_consent_draft` as often as you like.
+
+To publish, always pass `agreed: true` and a non-empty `deploy_note` (the deploy memo, up to 500 characters). Without them nothing is published, and neither is filled in by default. To change the effective date, pass `effective_on` too. A past date is accepted, so check that you did not enter the wrong one.
+
+To tell customers, pass `consenters` as `notify`. The default is `none`, which tells no one. If the change is unfavorable to customers, also pass `unfavorable: true`. When the effective date is less than 7 days away (30 days for an unfavorable change), you get a `notify_too_close` error.
+
+> Publishing cannot be undone. Published text cannot be edited, so to change it, create a new draft and publish again.
 
 ## What you can't do with MCP
 
