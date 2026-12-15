@@ -17,7 +17,7 @@ export const SYSTEM_TENANT = () => process.env.SES_SYSTEM_TENANT || "quiry-syste
 export async function sendMail(p: MailIn) {
   const r = await PROVIDERS.ses({
     to: p.to, subject: p.subject, html: p.html, text: p.text, replyTo: p.replyTo || undefined, // 사이트나 워크스페이스에 값이 있을 때만. env 로 채우지 않는다
-    from: p.from ?? `${t(p.locale ?? DEFAULT_LOCALE, "mail.shell.fromName")} <noreply@send.quiry.me>`, tenant: SYSTEM_TENANT(),
+    from: p.from ?? `${t(p.locale ?? DEFAULT_LOCALE, "mail.shell.fromName")} <noreply@send.quiry.me>`, tenant: SYSTEM_TENANT(), system: true,
   });
   // 집계 실패는 발송을 실패로 만들지 않는다(마이그레이션 20261201090000 전에도 메일은 나간다)
   if (p.workspaceId) await rpc("mail_usage_bump", { p_ws: p.workspaceId }).catch(() => null);

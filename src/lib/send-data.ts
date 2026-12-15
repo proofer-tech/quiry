@@ -25,10 +25,10 @@ export type SendRow = {
   id: string; workspace_id: string; kind: "mail"; status: "draft" | "scheduled" | "sending" | "sent" | "canceled";
   subject: string; preheader: string; purpose: "general" | "ad" | null; blocks: Block[]; audience: Audience; links: Record<string, { hash: string; link_id: string }>;
   scheduled_at: string | null; started_at: string | null; sent_at: string | null; recipient_count: number; excluded: { off?: number; bounced?: number; marketing?: number; night?: number; consent?: number; vars?: number };
-  test_sent_at: string | null; created_by: string | null; created_at: string; updated_at: string;
+  test_sent_at: string | null; created_by: string | null; created_at: string; updated_at: string; carried_at: string | null;
   group_kind: GroupKind | null; group_key: string | null;
 };
-const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at,group_kind,group_key";
+const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at,carried_at,group_kind,group_key";
 export type GroupKind = "change" | "reconfirm" | "result";
 
 export class SendError extends Error {
@@ -300,15 +300,17 @@ const fromHeader = (ws: SendWs, test = false) => {
 // 답장 주소: 워크스페이스 답장 주소만 쓴다(답장 수신 경로는 없다)
 const replyTo = (ws: SendWs, _token: string | null) => ws.sender.reply_to || undefined;
 
-type Out = { to: string; from: string; subject: string; html: string; text: string; replyTo?: string; unsubUrl?: string; tenant?: string | null };
+type Out = { system?: boolean; to: string; from: string; subject: string; html: string; text: string; replyTo?: string; unsubUrl?: string; tenant?: string | null };
 export type Deliver = (m: Out) => Promise<{ id: string }>;
 // SES: 계정 초당 14통을 넘지 않게 DB 공유 카운터(ses_rate_take)에서 자리를 얻고, 못 얻으면 알려 준 만큼 기다린다
 // 인스턴스가 몇 개든 같은 표를 세므로 합이 한도를 넘지 않는다. 시험에서는 sesGate.take 를 바꿔 끼운다
 const SES_PER_SEC = 14, SES_WINDOW_MS = 1050; // 타이머 오차 여유 50ms
-export const sesGate = { take: (): Promise<number> => rpc<number>("ses_rate_take", { p_limit: SES_PER_SEC, p_window_ms: SES_WINDOW_MS }) };
-const sesThrottle = async () => {
+// 시스템 메일(로그인 링크 등)은 같은 카운터를 쓰되 한도 전체를, 대량 발송은 SYSTEM_SLOTS 만큼 모자란 한도를 쓴다: 대량 발송이 가득 차도 시스템 메일 자리가 남는다
+export const SYSTEM_SLOTS = 2;
+export const sesGate = { take: (limit: number = SES_PER_SEC): Promise<number> => rpc<number>("ses_rate_take", { p_limit: limit, p_window_ms: SES_WINDOW_MS }) };
+const sesThrottle = async (system = false) => {
   for (;;) {
-    const wait = await sesGate.take();
+    const wait = await sesGate.take(system ? SES_PER_SEC : SES_PER_SEC - SYSTEM_SLOTS);
     if (!wait) return;
     await new Promise((r) => setTimeout(r, wait));
   }
@@ -329,15 +331,44 @@ export async function settleError(r: { id: string; attempts: number }, e: unknow
 }
 const sesSdk = () => require("@aws-sdk/client-sesv2") as typeof import("@aws-sdk/client-sesv2"); // eslint-disable-line @typescript-eslint/no-require-imports -- 필요할 때만 읽는다(resend 경로는 SDK 를 올리지 않는다)
 let sesClient: { send: (c: unknown) => Promise<{ MessageId?: string }> } | null = null;
-const sesDeliver: Deliver = async (m) => {
+function getSes() {
   if (!sesClient) {
     const { SESv2Client } = sesSdk();
     const { awsCredentialsProvider } = require("@vercel/oidc-aws-credentials-provider") as typeof import("@vercel/oidc-aws-credentials-provider"); // eslint-disable-line @typescript-eslint/no-require-imports
     sesClient = new SESv2Client({ region: process.env.SES_REGION, credentials: awsCredentialsProvider({ roleArn: process.env.SES_ROLE_ARN! }) }) as unknown as typeof sesClient;
   }
+  return sesClient!;
+}
+// 하루 한도(SendQuota): GetAccount 로 남은 양을 보고 60초 캐시한다. 시험에서는 sesQuota.fetch 를 바꿔 끼운다
+export const sesQuota = {
+  fetch: async (): Promise<{ max: number; used: number }> => {
+    const { GetAccountCommand } = sesSdk();
+    const r = (await getSes().send(new GetAccountCommand({}))) as { SendQuota?: { Max24HourSend?: number; SentLast24Hours?: number } };
+    if (r.SendQuota?.Max24HourSend == null) throw new Error("ses_no_quota");
+    return { max: r.SendQuota.Max24HourSend, used: r.SendQuota.SentLast24Hours ?? 0 };
+  },
+};
+const QUOTA_TTL_MS = 60_000;
+let quotaCache: { at: number; left: number; reserve: number } | null = null;
+export const resetQuotaCache = () => { quotaCache = null; };
+export const CARRY_DELAY_SEC = 3600; // SES 하루 한도는 24시간 이동 창이라 한 시간 뒤에 다시 본다
+export const FALLBACK_BATCH = 100; // 조회 실패 시 한 번 부를 때 보내는 상한
+// 대량 발송이 쓸 수 있는 남은 양 = 하루 남은 양 - 시스템 메일 몫(5%, 최소 50통). 조회에 실패하면 마지막으로 안 값을 쓰고, 그것도 없으면 null.
+// 규칙: 조회 실패는 발송을 막지 않는다. 처음부터 모르면 호출 한 번에 FALLBACK_BATCH 통까지만 보낸다(null 을 받은 쪽이 센다).
+export async function bulkLeft(now: number = Date.now()): Promise<number | null> {
+  if (!quotaCache || now - quotaCache.at > QUOTA_TTL_MS) {
+    try {
+      const q = await sesQuota.fetch();
+      quotaCache = { at: now, left: q.max - q.used, reserve: Math.max(50, Math.ceil(q.max * 0.05)) };
+    } catch { if (quotaCache) quotaCache.at = now - QUOTA_TTL_MS + 10_000; /* 낡은 값으로 10초 더 버틴다 */ }
+  }
+  return quotaCache ? quotaCache.left - quotaCache.reserve : null;
+}
+const quotaSpent = (n: number) => { if (quotaCache) quotaCache.left -= n; };
+const sesDeliver: Deliver = async (m) => {
   const { SendEmailCommand } = sesSdk();
-  await sesThrottle();
-  const res = await sesClient!.send(new SendEmailCommand({
+  await sesThrottle(m.system);
+  const res = await getSes().send(new SendEmailCommand({
     FromEmailAddress: m.from, Destination: { ToAddresses: [m.to] }, ReplyToAddresses: m.replyTo ? [m.replyTo] : undefined,
     ConfigurationSetName: process.env.SES_CONFIGURATION_SET || undefined, TenantName: m.tenant || undefined,
     Content: { Simple: {
@@ -536,9 +567,16 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
   deliver ??= await wsDeliver(sr.workspace_id);
   const L: Locale = "ko";
   const map = Object.fromEntries(Object.entries(sr.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
+  let carry = false, cleared = false, unknown = FALLBACK_BATCH;
   while (now() - started < BUDGET_MS) {
-    const rows = must(await db().from("send_recipients").select("id,contact_id,email,name,attempts,subject,blocks").eq("send_id", id).eq("status", "queued").or(`retry_at.is.null,retry_at.lte.${new Date(now()).toISOString()}`).order("id").limit(10)) as RecRow[];
+    // 하루 한도: 남은 양(시스템 메일 몫 제외)만큼만 보내고 나머지는 queued 로 남겨 이월한다
+    const bl = await bulkLeft(now());
+    const avail = bl ?? unknown;
+    if (avail <= 0) { carry = true; break; }
+    const rows = must(await db().from("send_recipients").select("id,contact_id,email,name,attempts,subject,blocks").eq("send_id", id).eq("status", "queued").or(`retry_at.is.null,retry_at.lte.${new Date(now()).toISOString()}`).order("id").limit(Math.min(10, avail))) as RecRow[];
     if (!rows.length) break;
+    if (bl === null) unknown -= rows.length; else quotaSpent(rows.length);
+    if (sr.carried_at && !carry && !cleared) { cleared = true; await rpc("cmd_send_carry", { p_id: id, p_on: false }); }
     // 보내기 직전에 한 번 더: 그 사이 수신 거부했거나 반송된 사람은 보내지 않는다
     const cids = rows.map((r) => r.contact_id).filter((x): x is string => !!x);
     const cur = cids.length ? await loadContacts(sr.workspace_id, cids) : { contacts: [], idents: [] };
@@ -560,6 +598,7 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
   }
   const left = await db().from("send_recipients").select("id", { count: "exact", head: true }).eq("send_id", id).in("status", ["queued"]);
   if ((left.count ?? 0) > 0) {
+    if (carry) { if (!sr.carried_at) await rpc("cmd_send_carry", { p_id: id, p_on: true }); await enqueue(id, CARRY_DELAY_SEC); return "more"; }
     // 남은 사람이 모두 백오프 중이면 가장 이른 재시도 시각까지 기다렸다 부른다
     const due = must(await db().from("send_recipients").select("retry_at").eq("send_id", id).eq("status", "queued").or(`retry_at.is.null,retry_at.lte.${new Date(now()).toISOString()}`).limit(1)) as unknown[];
     let delay = 1;

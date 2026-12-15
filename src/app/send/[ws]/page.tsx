@@ -68,7 +68,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const groups = new Map<string, GroupPreview>(await Promise.all(rows.filter((x) => x.group_kind).map(async (x) => [x.id, await groupPreview(x.id)] as const)));
   const write = ctx.can("send.write") && !ctx.workspace.locked_at;
   const pct = (n: number, d: number) => (d > 0 ? `${Math.round((n / d) * 100)}%` : "-");
-  const statusChip = (s: SendListItem) => s.status === "scheduled" || s.status === "sending" ? <span className="sd-chip brand">{t(L, s.status === "sending" ? "send.status.sending" : "send.status.scheduled")}</span>
+  const statusChip = (s: SendListItem) => s.status === "scheduled" || s.status === "sending" ? <><span className="sd-chip brand">{t(L, s.status === "sending" ? "send.status.sending" : "send.status.scheduled")}</span>{s.status === "sending" && s.carried_at ? <span className="sd-chip">{t(L, "send.status.carried")}</span> : null}</>
     : s.status === "sent" ? <span className="sd-chip ok">{t(L, "send.status.sent")}</span> : <span className="sd-chip">{t(L, "send.status.draft")}</span>;
   return (
     <div className="sd-shell">
