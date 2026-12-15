@@ -4,6 +4,7 @@ import { t, type Locale } from "./i18n";
 import { normEmail, normPhone } from "./identity";
 import { IMPORT_LIMITS, isParseError, parseCsv, parseLocalTime, readImport, toCsv, colLabel, type ImportKind, type ParsedFile, type ParsedRow, type TableKind } from "./import-csv";
 import { maxLen, QUESTION_COLS, type QuestionRow } from "./form-submit";
+import { versionName } from "./term-version";
 import { fieldValuesOf, listFieldDefs, listTags, tagsOf, type FieldDef } from "./lead";
 
 // 데이터 가져오기 서버 쪽. 미리보기와 반영은 같은 계획(plan)을 쓴다: 파일 전체를 한 번에 읽고 기존 고객 색인과 맞춰 작업(ops)을 만들면,
@@ -18,7 +19,9 @@ const CHUNK = { contacts: 200, messages: 1000, responses: 500 };
 
 type Idents = { emails: string[]; phones: string[] };
 // tags: 태그 이름, fields: { 필드 id 또는 'n:<새 필드 이름>': 값 }, sites: 사이트 id(cmd_import_chunk 가 읽는다. 20261206040000)
-type Extras = { tags?: string[]; fields?: Record<string, string>; sites?: string[] };
+// consents: 과거 동의 이관. cmd_import_chunk 가 import_apply_extras 로 cmd_consent(source=import) 에 넘긴다(20261216010000)
+export type ConsentOp = { item_id: string; kind: "granted" | "withdrawn"; at: string; text_id: string | null };
+type Extras = { tags?: string[]; fields?: Record<string, string>; sites?: string[]; consents?: ConsentOp[] };
 export type Op =
   | ({ t: "c_new"; ref: string; name: string | null; memo: string | null; external_id: string | null } & Idents & Extras)
   | ({ t: "c_upd"; id: string; name?: string; memo?: string; external_id?: string } & Idents & Extras)
@@ -27,8 +30,8 @@ export type Op =
 export type Skip = { row: number; reason: string; cells: string[] };
 export type FirstConv = { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] };
 // 고객 파일 미리보기: 열마다 들어가는 곳(to), 새로 만들 태그 수, 맞는 필드가 없는 열, 사이트를 못 찾은 줄
-export type ContactColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "field" | "new_field" | "memo_append" | "skip";
-export type ContactPreview = { cols: { header: string; to: ContactColTo; field?: string }[]; new_tags: number; new_tag_names: string[]; unmatched_cols: string[]; site_missing: { row: number; value: string }[]; site_missing_total: number; site: string | null };
+export type ContactColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "consent_item" | "consent_status" | "consent_at" | "consent_version" | "field" | "new_field" | "memo_append" | "skip";
+export type ContactPreview = { cols: { header: string; to: ContactColTo; field?: string }[]; consents?: number; new_tags: number; new_tag_names: string[]; unmatched_cols: string[]; site_missing: { row: number; value: string }[]; site_missing_total: number; site: string | null };
 export type ExtraChoice = "field" | "memo" | "skip";
 export type PlanOpts = { site?: string | null; extra?: Record<string, ExtraChoice>; extraDefault?: ExtraChoice }; // site: 파일 전체 사이트 id, extra: 맞는 필드가 없는 열 이름 -> 처리(기본 건너뛰기)
 export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] } };
@@ -185,19 +188,52 @@ async function existingOf(ws: string, ids: string[]): Promise<Map<string, Existi
 // 줄의 태그, 필드 값, 사이트를 고객 작업에 합친다. 이미 있는 고객이면 지금 있는 것과 같은 값은 뺀다. 바뀐 것이 있으면 true
 function addExtras(r: Rec, x: Required<Extras>, ex: Existing | undefined): boolean {
   const o: Extras = r.op ?? r.upd ?? {};
-  const had = (): Required<Extras> => ({ tags: o.tags ?? [], fields: o.fields ?? {}, sites: o.sites ?? [] });
+  const had = (): Required<Extras> => ({ tags: o.tags ?? [], fields: o.fields ?? {}, sites: o.sites ?? [], consents: o.consents ?? [] });
   const cur = had();
   const tags = x.tags.filter((n) => !ex?.tags.has(lc(n)) && !cur.tags.some((y) => lc(y) === lc(n)));
   const fields = Object.entries(x.fields).filter(([k, v]) => (ex?.values[k] ?? cur.fields[k]) !== v);
   const sites = x.sites.filter((w) => !ex?.sites.has(w) && !cur.sites.includes(w));
-  if (!tags.length && !fields.length && !sites.length) return false;
+  // 동의는 이력에 추가만 하므로 같은 항목, 시각, 상태가 이미 작업에 있는 것만 뺀다
+  const consents = x.consents.filter((c) => !cur.consents.some((y) => y.item_id === c.item_id && y.at === c.at && y.kind === c.kind));
+  if (!tags.length && !fields.length && !sites.length && !consents.length) return false;
   const tgt = (r.op ?? (r.upd ??= { t: "c_upd", id: r.id, emails: [], phones: [] })) as Extras;
-  tgt.tags = [...cur.tags, ...tags]; tgt.fields = { ...cur.fields, ...Object.fromEntries(fields) }; tgt.sites = [...cur.sites, ...sites];
+  tgt.tags = [...cur.tags, ...tags]; tgt.fields = { ...cur.fields, ...Object.fromEntries(fields) }; tgt.sites = [...cur.sites, ...sites]; if (consents.length) tgt.consents = [...cur.consents, ...consents];
   return true;
 }
 
-async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: string, opts: PlanOpts = {}): Promise<Plan> {
+// 과거 동의 이관 열을 줄마다 읽는다. 열이 없거나 칸이 모두 비면 null, 틀렸으면 사유(문자열), 맞으면 ConsentOp
+const nrmWord = (s: string) => s.trim().toLowerCase().replace(/\s+/g, "");
+const GRANT = new Set(["동의", "동의함", "granted", "grant", "agree", "agreed", "y", "yes", "o"]);
+const WITHDRAW = new Set(["철회", "철회함", "withdrawn", "withdraw", "revoked", "revoke", "n", "no", "x"]);
+async function consentReader(ws: string, file: ParsedFile, L: Locale, tz: string): Promise<(v: Record<string, string>) => ConsentOp | string | null> {
+  if (!["consent_item", "consent_status", "consent_at", "consent_version"].some((k) => k in file.cols)) return () => null;
+  const [items, texts] = await Promise.all([
+    db().from("consent_items").select("id,name").eq("workspace_id", ws),
+    db().from("consent_texts").select("id,item_id,version,effective_on,seq").eq("workspace_id", ws),
+  ]);
+  const byName = new Map((must(items) as { id: string; name: string }[]).map((i) => [nrmWord(i.name), i.id]));
+  const ver = new Map((must(texts) as { id: string; item_id: string; version: string; effective_on: string; seq: number }[]).map((x) => [`${x.item_id}|${x.version || versionName(x.effective_on, x.seq)}`, x.id]));
+  const now = Date.now();
+  return (v) => {
+    const [item, status, at, version] = [v.consent_item ?? "", v.consent_status ?? "", v.consent_at ?? "", v.consent_version ?? ""];
+    if (!item && !status && !at && !version) return null;
+    if (!item || !status || !at) return t(L, "import.skip.consentIncomplete");
+    const id = byName.get(nrmWord(item));
+    if (!id) return t(L, "import.skip.consentItem", { value: item.slice(0, 40) });
+    const k = nrmWord(status), kind = GRANT.has(k) ? "granted" : WITHDRAW.has(k) ? "withdrawn" : null;
+    if (!kind) return t(L, "import.skip.consentStatus", { value: status.slice(0, 20) });
+    const iso = parseLocalTime(at, tz);
+    if (!iso) return t(L, "import.skip.consentTime", { value: at.slice(0, 30) });
+    if (Date.parse(iso) > now) return t(L, "import.skip.consentFuture", { value: at.slice(0, 30) });
+    let text_id: string | null = null;
+    if (version) { text_id = ver.get(`${id}|${version.trim()}`) ?? null; if (!text_id) return t(L, "import.skip.consentVersion", { value: version.slice(0, 30) }); }
+    return { item_id: id, kind, at: iso, text_id };
+  };
+}
+
+async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: string, tz: string, opts: PlanOpts = {}): Promise<Plan> {
   const skips: Skip[] = [], ok: { p: ParsedRow; w: Who; memo: string; x: Required<Extras> }[] = [];
+  const consentOf = await consentReader(ws, file, L, tz);
   const [defs, tagList, sf] = await Promise.all([listFieldDefs(ws), listTags(ws), siteFinder(ws)]);
   const defBy = new Map(defs.map((d) => [lc(d.name), d]));
   const fileSite = opts.site && sf.ids.has(opts.site) ? opts.site : null;
@@ -217,7 +253,7 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
     let memo = p.v.memo ?? "";
     if (name.length > LEN.name) { skips.push(skipOf(file, p, t(L, "import.skip.tooLong", { field: colLabel("contacts", "name", L) }))); continue; }
     const cells = file.cells.get(p.row) ?? [];
-    const x: Required<Extras> = { tags: [], fields: {}, sites: [] };
+    const x: Required<Extras> = { tags: [], fields: {}, sites: [], consents: [] };
     let bad: string | null = null;
     for (const c of xcols) {
       const v = (cells[c.i] ?? "").trim();
@@ -239,6 +275,9 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
       for (const part of whole ? [sv] : sv.split(",").map((z) => z.trim()).filter(Boolean)) { const id = whole ?? sf.find(part); if (id) x.sites.push(id); else siteMissing.push({ row: p.row, value: part.slice(0, 80) }); }
     }
     else if (fileSite) x.sites.push(fileSite);
+    const cs = consentOf(p.v);
+    if (typeof cs === "string") { skips.push(skipOf(file, p, cs)); continue; }
+    if (cs) x.consents.push(cs);
     if (memo.length > LEN.memo) { skips.push(skipOf(file, p, t(L, "import.skip.tooLong", { field: colLabel("contacts", "memo", L) }))); continue; }
     if (!name && !hasWho(w)) { skips.push(skipOf(file, p, t(L, "import.skip.allEmpty"))); continue; }
     if (!hasWho(w)) { skips.push(skipOf(file, p, t(L, "import.skip.noKey"))); continue; } // 이름만으로는 같은 고객인지 알 수 없다
@@ -270,7 +309,8 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
     const hd = h.replace(/^﻿/, "").trim();
     return xc ? { header: hd, to: xc.to, ...(xc.def ? { field: xc.def.name } : {}) } : { header: hd, to: (colOf.get(i) as ContactColTo | undefined) ?? "skip" };
   }).filter((c) => c.header);
-  const contact: ContactPreview = { cols, new_tags: newTags.size, new_tag_names: [...newTagNames.values()].slice(0, 20), unmatched_cols: xcols.filter((c) => !c.def).map((c) => c.h), site_missing: siteMissing.slice(0, 50), site_missing_total: siteMissing.length, site: fileSite };
+  const nConsents = ops.reduce((n, o) => n + ("consents" in o ? o.consents?.length ?? 0 : 0), 0);
+  const contact: ContactPreview = { cols, ...(nConsents ? { consents: nConsents } : {}), new_tags: newTags.size, new_tag_names: [...newTagNames.values()].slice(0, 20), unmatched_cols: xcols.filter((c) => !c.def).map((c) => c.h), site_missing: siteMissing.slice(0, 50), site_missing_total: siteMissing.length, site: fileSite };
   const summary: Summary = { kind: "contacts", rows: file.rows.length, new: nNew, updated: ops.length - nNew, skipped: skips.length, locked: await lockedOf(ws, nNew), conversations: 0, messages: 0, contacts_created: nNew, contact };
   return { v: 1, kind: "contacts", file_name: fileName, header: file.header, skips, chunks: batches(ops, CHUNK.contacts), summary };
 }
@@ -378,7 +418,7 @@ export async function buildPlan(ws: string, kind: TableKind, text: string, L: Lo
   if (isParseError(file)) {
     return { error: file.error, message: t(L, `import.err.${file.error}`, { columns: file.columns ?? "", limit: String(file.limit ?? "") }) };
   }
-  return kind === "contacts" ? planContacts(ws, file, L, fileName, opts) : planConversations(ws, file, L, fileName, tz);
+  return kind === "contacts" ? planContacts(ws, file, L, fileName, tz, opts) : planConversations(ws, file, L, fileName, tz);
 }
 export const isFail = (x: Plan | PlanFail): x is PlanFail => "error" in x;
 

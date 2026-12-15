@@ -12,7 +12,8 @@ export const IMPORT_COLS = {
   conversations: ["conv", "email", "phone", "external_id", "sender", "operator", "at", "body", "status"],
 } as const;
 // 고객 가져오기가 읽는 열. IMPORT_COLS.contacts 는 내보내기 머리글도 정하므로 건드리지 않고, 가져오기는 사이트와 태그 열을 더해서 읽는다
-export const CONTACT_IMPORT_COLS = [...IMPORT_COLS.contacts, "site", "tags"] as const;
+// 과거 동의 이관(consent_*): 한 줄에 항목 하나. 항목, 상태, 원래 시각은 함께 있어야 하고 문구 버전은 비워도 된다
+export const CONTACT_IMPORT_COLS = [...IMPORT_COLS.contacts, "site", "tags", "consent_item", "consent_status", "consent_at", "consent_version"] as const;
 const colsOf = (kind: TableKind): readonly string[] => (kind === "contacts" ? CONTACT_IMPORT_COLS : IMPORT_COLS[kind]);
 export type ContactCol = (typeof CONTACT_IMPORT_COLS)[number];
 export type ConvCol = (typeof IMPORT_COLS.conversations)[number];
@@ -20,7 +21,7 @@ export type ConvCol = (typeof IMPORT_COLS.conversations)[number];
 // 한글과 영어 머리글 말고 받아 주는 영어 별칭(엑셀에서 흔히 쓰는 이름)
 const ALIASES: Record<string, string[]> = {
   "contacts.email": ["e-mail", "mail"], "contacts.phone": ["mobile", "phone number", "tel"], "contacts.external_id": ["externalid", "external id", "id", "member id", "user id", "회원 id", "회원id", "외부 id"],
-  "contacts.memo": ["note", "notes"], "contacts.site": ["website"], "contacts.tags": ["tag", "labels"], "conversations.email": ["customer email", "e-mail"], "conversations.phone": ["customer phone", "mobile"],
+  "contacts.memo": ["note", "notes"], "contacts.site": ["website"], "contacts.tags": ["tag", "labels"], "contacts.consent_item": ["consent item", "consent"], "contacts.consent_status": ["consent status"], "contacts.consent_at": ["consent time", "consented at"], "contacts.consent_version": ["consent version", "terms version"], "conversations.email": ["customer email", "e-mail"], "conversations.phone": ["customer phone", "mobile"],
   "conversations.external_id": ["customer external id", "customer id"], "conversations.conv": ["conversation", "conversation id", "conversation no"],
   "conversations.operator": ["operator", "agent"], "conversations.at": ["time", "sent at", "timestamp", "date"], "conversations.body": ["message", "text", "content"],
 };
