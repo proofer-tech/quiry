@@ -18,6 +18,7 @@ import { sendCtx } from "../../../title";
 import { dayTime } from "../../../fmt";
 import { SendOff } from "../../../SendOff";
 import { CancelButton } from "./CancelButton";
+import { SendingWatch } from "./SendingWatch";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +64,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const r = (await reportOf(ctx.workspace.id, id))!;
   const base = r.sent || s.recipient_count;
   const max = Math.max(1, ...r.hours);
-  const scheduled = s.status === "scheduled" || s.status === "sending";
+  const sending = s.status === "sending";
+  const scheduled = s.status === "scheduled";
+  const live = sending ? "send.report.accruing" : "";
+  const nowHour = sending ? (() => { const t0 = s.started_at ?? s.scheduled_at; return t0 ? Math.floor((Date.now() - Date.parse(t0)) / 3600_000) : -1; })() : -1;
   const write = ctx.can("send.write") && !ctx.workspace.locked_at;
   return (
     <div className="sd-shell">
@@ -76,28 +80,30 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <div>
             <h1>{s.subject || t(L, "send.common.noSubject")}</h1>
             <p className="sd-sub">
-              <span className={`sd-chip ${scheduled ? "brand" : "ok"}`}>{t(L, scheduled ? (s.status === "sending" ? "send.status.sending" : "send.status.scheduled") : "send.status.sent")}</span>{" "}
-              {scheduled && s.scheduled_at ? t(L, "send.report.scheduledAt", { time: dayTime(s.scheduled_at, L), n: s.recipient_count }) : s.sent_at ? t(L, "send.report.sentAt", { time: dayTime(s.sent_at, L), n: r.sent }) : ""}
+              <span className={`sd-chip ${scheduled || sending ? "brand" : "ok"}${sending ? " ing" : ""}`}>{t(L, sending ? "send.status.sending" : scheduled ? "send.status.scheduled" : "send.status.sent")}</span>{" "}
+              {sending && (s.started_at ?? s.scheduled_at) ? t(L, "send.report.startedAt", { time: dayTime((s.started_at ?? s.scheduled_at)!, L), n: s.recipient_count }) : scheduled && s.scheduled_at ? t(L, "send.report.scheduledAt", { time: dayTime(s.scheduled_at, L), n: s.recipient_count }) : s.sent_at ? t(L, "send.report.sentAt", { time: dayTime(s.sent_at, L), n: r.sent }) : ""}
             </p>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
-            {!scheduled && <Link className="sd-btn outline" href={`/${slug}/s/${id}/archive`}>{t(L, "send.report.archive")}</Link>}
+            {!scheduled && !sending && <Link className="sd-btn outline" href={`/${slug}/s/${id}/archive`}>{t(L, "send.report.archive")}</Link>}
             {write && <form action={duplicateSendAction.bind(null, slug, id)}><button type="submit" className="sd-btn outline">{t(L, "send.report.duplicate")}</button></form>}
-            {scheduled && s.status === "scheduled" && ctx.can("send.deliver") && <CancelButton ws={slug} id={id} T={labels(L, "send.report", ["cancel", "cancelTitle", "cancelBody", "cancelYes", "cancelNo", "cancelled"])} />}
+            {scheduled && ctx.can("send.deliver") && <CancelButton ws={slug} id={id} T={labels(L, "send.report", ["cancel", "cancelTitle", "cancelBody", "cancelYes", "cancelNo", "cancelled"])} />}
           </div>
         </header>
+        {sending && <SendingWatch sent={r.sent} total={s.recipient_count} bounced={r.bounced} T={labels(L, "send.report", ["progSent", "progPoll", "progNow", "progAgo", "progLeft", "progBounced", "progNote", "progAria"])} />}
         {!scheduled && (<>
           <div className="sd-stats sd-stats5">
-            <div className="sd-stat"><span>{t(L, "send.report.received")}</span><b>{r.sent.toLocaleString()}</b><small>{t(L, "send.report.bounced", { n: r.bounced })}</small></div>
+            <div className="sd-stat"><span>{t(L, "send.report.received")}{sending && <> <span className="sd-live">{t(L, live)}</span></>}</span><b>{r.sent.toLocaleString()}</b><small>{t(L, "send.report.bounced", { n: r.bounced })}</small></div>
             <div className="sd-stat"><span>{t(L, "send.report.opened")}</span><b>{r.opened.toLocaleString()}</b><small>{pct(r.opened, base)}</small></div>
             <div className="sd-stat"><span>{t(L, "send.report.clicked")}</span><b>{r.clicked.toLocaleString()}</b><small>{pct(r.clicked, base)}</small></div>
-            <div className="sd-stat"><span>{t(L, "send.report.replied")}</span><b>{r.replied.toLocaleString()}</b><small>{t(L, "send.report.repliedSub")}</small></div>
-            <div className="sd-stat"><span>{t(L, "send.report.unsub")}</span><b>{r.unsub.toLocaleString()}</b><small>{pct(r.unsub, base)}</small></div>
+            <div className={`sd-stat${sending ? " wait" : ""}`}><span>{t(L, "send.report.replied")}</span><b>{r.replied.toLocaleString()}</b><small>{t(L, "send.report.repliedSub")}</small></div>
+            <div className={`sd-stat${sending ? " wait" : ""}`}><span>{t(L, "send.report.unsub")}</span><b>{r.unsub.toLocaleString()}</b><small>{pct(r.unsub, base)}</small></div>
           </div>
           {s.excluded && ((s.excluded.off ?? 0) > 0 || (s.excluded.bounced ?? 0) > 0) && <div className="sd-note"><LkIcon name="info" /><span>{t(L, "send.report.excluded", { off: s.excluded.off ?? 0, bounced: s.excluded.bounced ?? 0 })}</span></div>}
           <section className="sd-card">
             <h2>{t(L, "send.report.hours")}<small>{t(L, "send.report.hoursSub")}</small></h2>
-            <div className="sd-bars" role="img" aria-label={t(L, "send.report.hours")}>{r.hours.map((n, i) => <span key={i} style={{ height: `${Math.max(2, (n / max) * 100)}%` }} title={`${i}h · ${n}`} />)}</div>
+            <div className="sd-bars" role="img" aria-label={t(L, "send.report.hours")}>{r.hours.map((n, i) => <span key={i} className={i === nowHour ? "now" : undefined} style={{ height: `${Math.max(2, (n / max) * 100)}%` }} title={i === nowHour ? t(L, "send.report.hoursNow") : `${i}h · ${n}`} />)}</div>
+            {sending && <p className="sd-bx sd-muted">{t(L, "send.report.hoursLive")}</p>}
           </section>
           <section className="sd-card">
             <h2>{t(L, "send.report.links")}<small>{s.links && Object.keys(s.links).length ? t(L, "send.report.linksSub") : t(L, "send.report.linksOff")}</small></h2>

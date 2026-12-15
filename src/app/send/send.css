@@ -550,3 +550,22 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-ack { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs135); }
 .sd-banner .sd-link { background: none; border: 0; cursor: pointer; padding: 0; margin-top: 4px; text-decoration: underline; color: inherit; }
 .sd-rnone { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px; border: 1.5px dashed var(--inp); border-radius: var(--r12, 12px); background: var(--soft); font-size: var(--fs135); color: var(--sub); }
+
+/* ── 보내는 중 ── */
+@keyframes sd-pulse { 50% { opacity: .25; } }
+@keyframes sd-stripe { to { background-position: 16px 0; } }
+.sd-chip.ing::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: sd-pulse 1.2s ease-in-out infinite; }
+.sd-prog { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border: var(--q-line-w) solid var(--ps); border-radius: var(--r12); background: var(--ps); }
+.sd-prog .l1 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: var(--fs15); }
+.sd-prog .l1 em { font-style: normal; font-size: var(--fs24); letter-spacing: var(--q-tracking-tight); color: var(--ph); }
+.sd-prog .l1 small { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs125); color: var(--sub); }
+.sd-prog .l1 small i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); animation: sd-pulse 1.2s ease-in-out infinite; }
+.sd-prog .track { position: relative; height: 10px; border-radius: 999px; background: var(--wh); overflow: hidden; }
+.sd-prog .track span { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background-color: var(--p); background-image: linear-gradient(45deg, rgba(255,255,255,.22) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.22) 50%, rgba(255,255,255,.22) 75%, transparent 75%); background-size: 16px 16px; animation: sd-stripe 1s linear infinite; }
+.sd-prog .l2 { display: flex; flex-wrap: wrap; gap: 16px; font-size: var(--fs13); color: var(--sub); }
+.sd-prog .l2 .sep { margin-left: auto; }
+.sd-live { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: var(--r6); background: var(--oks); color: var(--ok); font-size: var(--fs125); }
+.sd-stat.wait b { color: var(--sub); }
+.sd-bars span.now { background: repeating-linear-gradient(0deg, var(--p) 0 3px, transparent 3px 6px); }
+.sd-bx { display: flex; justify-content: space-between; font-size: var(--fs125); color: var(--sub); }
+@media (prefers-reduced-motion: reduce) { .sd-chip.ing::before, .sd-prog .l1 small i, .sd-prog .track span { animation: none; } }
