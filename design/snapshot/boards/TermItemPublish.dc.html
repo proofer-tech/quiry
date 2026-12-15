@@ -273,6 +273,16 @@ header.top{display:flex;align-items:center;gap:12px;height:60px;flex:none;paddin
 .ib svg{width:18px;height:18px}
 
 
+.qc .nt-opts{display:flex;flex-direction:column;gap:8px}
+.qc .nt-opt{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;line-height:1.55;cursor:pointer}
+.qc .nt-opt input{width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:var(--p)}
+.qc .nt-opt b{display:block;font-size:14px;font-weight:700}
+.qc .nt-opt small{display:block;color:var(--sub);font-size:12.5px}
+.qc .nt-opt:has(input:checked){border-color:var(--p);background:var(--ps)}
+.qc .nt-more{display:flex;flex-direction:column;gap:12px;margin:2px 0 0 28px}
+.qc .nt-pv{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.6;background:#fff}
+.qc .nt-pv .sj{font-weight:700;font-size:13.5px;margin-bottom:4px}
+.qc .nt-pv .l{color:var(--p);text-decoration:underline;text-underline-offset:3px}
 </style>
 </helmet>
 <div class="qc" style="--p:#4D7C0F;--ph:#3F6212;--ps:#F1F7E6;min-height: 1440px;">
@@ -350,6 +360,10 @@ header.top{display:flex;align-items:center;gap:12px;height:60px;flex:none;paddin
         <div class="mr"><span>시행일</span><span class="num">2026. 12. 15 (내일)</span></div>
       </div>
       <label class="fld"><span class="lb">배포 메모 <span style="color:var(--dg);font-weight:400">필수</span></span><textarea class="ta" rows="4" placeholder="무엇을 왜 바꿨는지 적어 주세요. 예: 수신 거부 방법에 080 번호 안내를 더함">문자 광고 동의를 함께 받게 되어, 채널 안내 문장을 다듬었어요.</textarea><small>팀 안에서만 보는 내부 메모예요. 버전 표와 고객 상세 동의 이력에 남고, 공개 약관 페이지에는 보이지 않아요.</small></label>
+      <div class="fld" role="radiogroup" aria-label="고객에게 알리기"><span class="lb">고객에게 알리기</span><div class="nt-opts">
+        <label class="nt-opt"><input type="radio" name="nt" checked=""><span><b>알리지 않아요</b><small>오탈자나 문장만 다듬어 동의 내용이 그대로일 때</small></span></label>
+        <label class="nt-opt"><input type="radio" name="nt"><span><b>동의한 고객에게 알려요</b><small>무엇을, 어디로, 얼마나 받는지처럼 동의 내용이 바뀔 때. 시행일 7일 전(불리한 변경은 30일 전)에 보내요</small></span></label>
+      </div><small>고른 것은 배포 기록에 함께 남아요.</small></div>
       <label class="agree"><input type="checkbox" checked=""><span>이 문구를 검토했고 내용에 책임져요. 배포한 사람과 시각이 남고, 배포한 버전은 고칠 수 없어요.</span></label>
       <p class="tiny">시행일 전까지는 지금 버전(20261214-1)으로 동의를 받고, 시행일부터 새 버전으로 바뀌어요.</p>
     </div>
