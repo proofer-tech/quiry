@@ -557,7 +557,7 @@ const fillSubject = (s: string, v: Vars, L: Locale) => fillVarsText(s, v, nameFa
 export type Report = {
   send: SendRow; sent: number; bounced: number; opened: number; clicked: number; replied: number; unsub: number; failed: number;
   hours: number[]; // 보낸 뒤 48시간 시간별 열람
-  links: { url: string; short: string | null; recipients: number; clicks: number }[];
+  links: { url: string; short: string | null; link_id: string | null; recipients: number; clicks: number }[];
   replies: { recipient_id: string; name: string | null; email: string; conversation_id: string | null; preview: string }[];
 };
 export async function reportOf(wsId: string, id: string): Promise<Report | null> {
@@ -576,7 +576,8 @@ export async function reportOf(wsId: string, id: string): Promise<Report | null>
   const per = new Map<string, Set<string>>();
   for (const c of clicks) per.set(c.url, (per.get(c.url) ?? new Set()).add(c.recipient_id));
   const shortOf = new Map(Object.entries(send.links ?? {}).map(([u, l]) => [shortUrl(l.hash), u]));
-  const linkRows = [...per.entries()].map(([url, set]) => ({ url: shortOf.get(url) ?? url, short: shortOf.has(url) ? url : null, recipients: set.size, clicks: 0 }));
+  const idOf = new Map(Object.entries(send.links ?? {}).map(([u, l]) => [shortUrl(l.hash), l.link_id]));
+  const linkRows = [...per.entries()].map(([url, set]) => ({ url: shortOf.get(url) ?? url, short: shortOf.has(url) ? url : null, link_id: idOf.get(url) ?? null, recipients: set.size, clicks: 0 }));
   // quiry 짧은 링크 클릭 로그(link_clicks). SES 가 이미 준 링크는 중복해 세지 않는다. 봇은 뺀다
   const lids = Object.entries(send.links ?? {}).filter(([u, l]) => !per.has(u) && !per.has(shortUrl(l.hash)));
   const since = send.sent_at ?? send.started_at;
@@ -586,7 +587,7 @@ export async function reportOf(wsId: string, id: string): Promise<Report | null>
       const mine = lc.filter((c) => c.link_id === l.link_id && c.device !== "bot");
       if (!mine.length) continue;
       const people = new Set(mine.map((c) => c.contact_id).filter((x): x is string => !!x));
-      linkRows.push({ url: u, short: shortUrl(l.hash), recipients: people.size, clicks: mine.length });
+      linkRows.push({ url: u, short: shortUrl(l.hash), link_id: l.link_id, recipients: people.size, clicks: mine.length });
     }
   }
   linkRows.sort((a, b) => b.recipients - a.recipients || b.clicks - a.clicks);

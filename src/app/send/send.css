@@ -331,6 +331,13 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-linklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .sd-linklist li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: var(--q-line-w) solid var(--line); font-size: var(--fs135); }
 .sd-linklist li:first-child { border-top: 0; }
+.sd-linklist li:has(> a.go) { padding: 0; }
+.sd-linklist a.go { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 10px 8px; margin: 0 -8px; border-radius: 6px; color: inherit; text-decoration: none; }
+.sd-linklist a.go .sd-mono { flex: 1; }
+.sd-linklist a.go svg { width: 16px; height: 16px; flex: none; }
+.sd-linklist a.go:hover { background: var(--q-link-soft); }
+.sd-linklist a.go:hover .sd-mono { text-decoration: underline; }
+.sd-linklist a.go:hover svg { color: var(--q-link); }
 .sd-linklist .sd-mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 @media (max-width: 767px) { .sd-stats5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .sd-arch .sd-row { grid-template-columns: 140px minmax(0, 1.4fr) 90px 130px minmax(0, 1fr) 70px; }

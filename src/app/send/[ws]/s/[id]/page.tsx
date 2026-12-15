@@ -8,7 +8,7 @@ import { featureAvailable, servicesOn } from "@/lib/services-on";
 import { cleanAudience, getSend, loadSendWs, reportOf } from "@/lib/send-data";
 import { listSenders } from "@/lib/send-senders";
 import { visibleSites } from "@/lib/settings/sites";
-import { sendBaseUrl } from "@/lib/base-url";
+import { linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
 import LkIcon from "@/app/link/LkIcon";
 import Icon from "@/components/console/Icon";
 import Composer from "../../../Composer";
@@ -41,6 +41,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const L = ctx.locale, slug = ctx.workspace.slug;
   if (!servicesOn(ctx.workspace.settings).send) return <SendOff L={L} slug={slug} />;
   const s = await getSend(ctx.workspace.id, id);
+  const linkOk = servicesOn(ctx.workspace.settings).link && ctx.can("link.read");
   if (!s) notFound();
   const sw = await loadSendWs(ctx.workspace.id);
 
@@ -100,7 +101,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </section>
           <section className="sd-card">
             <h2>{t(L, "send.report.links")}<small>{s.links && Object.keys(s.links).length ? t(L, "send.report.linksSub") : t(L, "send.report.linksOff")}</small></h2>
-            {r.links.length ? <ul className="sd-linklist">{r.links.map((l) => <li key={l.url}><span className="sd-mono">{l.url}{l.short ? ` · ${l.short.replace(/^https?:\/\//, "")}` : ""}</span><b>{l.recipients ? t(L, "send.report.linkPeople", { n: l.recipients }) : l.clicks > 0 ? t(L, "send.report.linkClicks", { n: l.clicks }) : l.recipients}</b></li>)}</ul> : <p className="sd-muted">{t(L, "send.report.noLinks")}</p>}
+            {r.links.length ? <ul className="sd-linklist">{r.links.map((l) => {
+              const name = `${l.url}${l.short ? ` · ${l.short.replace(/^https?:\/\//, "")}` : ""}`;
+              const cnt = l.recipients ? t(L, "send.report.linkPeople", { n: l.recipients }) : l.clicks > 0 ? t(L, "send.report.linkClicks", { n: l.clicks }) : l.recipients;
+              if (!(l.short && l.link_id && linkOk)) return <li key={l.url}><span className="sd-mono">{name}</span><b>{cnt}</b></li>;
+              const go = t(L, "send.report.linkOpen");
+              return <li key={l.url}><a className="br go" href={`${linkBaseUrl()}/${slug}/links/${l.link_id}`} title={go} aria-label={`${name}, ${cnt}, ${go}`}><span className="sd-mono">{name}</span><b>{cnt}</b><LkIcon name="right" /></a></li>;
+            })}</ul> : <p className="sd-muted">{t(L, "send.report.noLinks")}</p>}
           </section>
           <section className="sd-card">
             <h2>{t(L, "send.report.replies")}<small>{t(L, "send.report.repliesSub")}</small></h2>
