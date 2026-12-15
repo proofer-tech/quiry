@@ -16,6 +16,7 @@ import PartnerBadge from "@/components/PartnerBadge";
 import { termCtx } from "../../../title";
 import PublishButton from "../../../PublishButton";
 import TextEditor from "../../../TextEditor";
+import VersionRow from "../../../VersionRow";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const mailKeys: [string, string][] = [["nt.pvSubject", "subject"], ["nt.pvBody.a", "a"], ["nt.pvBody.cmp", "cmp"], ["nt.pvBody.b", "b"], ["nt.pvBody.wd", "wd"], ["nt.pvBody.c", "c"]];
   const pub = Object.fromEntries([...pubKeys.map((k) => [k, t(L, `term.pub.${k}`)]), ...mailKeys.map(([k, m]) => [k, t(L, `term.nt.mail.${m}`)]), ["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]]) as React.ComponentProps<typeof PublishButton>["T"];
   const edT = Object.fromEntries([...["eff", "effHint", "body", "ph", "preview", "empty", "create", "save", "saved"].map((k) => [k, t(L, `term.ed.${k}`)]), ...["invalid", "forbidden", "fail"].map((k) => [`err.${k}`, t(L, `term.ed.err.${k}`)])]) as React.ComponentProps<typeof TextEditor>["T"];
+  const today = kstToday(new Date());
+  const liveId = versions.find((v) => v.effective_on <= today)?.id;
   const want = (TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "text";
   const tab = want !== "text" && !partner ? "text" : want;
   const href = (k: string) => `/${slug}/i/${id}${k === "text" ? "" : `?tab=${k}`}`;
@@ -127,15 +130,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <div className="td-tw"><table className="td-tb">
             <thead><tr>{["ver", "state", "at", "note", "hash", "granted"].map((k) => <th key={k} className={k === "granted" ? "td-r" : undefined}>{t(L, `term.ver.col.${k}`)}</th>)}<th><span className="sd-sr">{t(L, "term.ver.col.act")}</span></th></tr></thead>
             <tbody>{versions.map((v, i) => (
-              <tr key={v.id}>
+              <VersionRow key={v.id} body={v.body} T={{ view: t(L, "term.ver.view"), hide: t(L, "term.ver.hide") }}>
                 <td style={{ whiteSpace: "nowrap" }}><b>{v.version}</b></td>
-                <td><span className={`sd-chip${i === 0 ? " ok" : ""}`}>{t(L, i === 0 ? "term.ver.live" : "term.ver.old")}</span></td>
-                <td>{day(v.published_at, L)}</td>
+                <td><span className={`sd-chip${v.id === liveId ? " ok" : ""}`}>{t(L, v.id === liveId ? "term.ver.live" : v.effective_on > today ? "term.ver.soon" : "term.ver.old")}</span></td>
+                <td>{v.by ? `${v.by} · ` : ""}{day(v.published_at, L)}</td>
                 <td className={v.deploy_note ? undefined : "sd-muted"}>{v.deploy_note || t(L, "term.ver.noNote")}</td>
                 <td className="td-mono">{hash(v.body_sha256)}</td>
                 <td className="td-r sd-num">{t(L, "term.people", { n: v.granted.toLocaleString(L === "en" ? "en-US" : "ko-KR") })}</td>
-                <td className="td-r"><button type="button" className="sd-btn ghost xs" disabled>{t(L, "term.ver.view")}</button></td>
-              </tr>))}</tbody>
+              </VersionRow>))}</tbody>
           </table>{!versions.length && <div className="sd-empty">{t(L, "term.ver.empty")}</div>}</div>
           <p className="sd-muted">{t(L, "term.ver.foot")}</p>
         </section>
