@@ -216,6 +216,12 @@ async function loadContacts(wsId: string, ids: string[]) {
   return { contacts, idents };
 }
 
+// 고객 id 로 쓸 수 있는 받는 사람을 가린다(메일 받기를 끈 고객과 반송 주소는 뺀다)
+export async function resolveContacts(wsId: string, ids: string[]): Promise<Picked[]> {
+  const { contacts, idents } = await loadContacts(wsId, ids);
+  return classify(contacts, idents, true).items;
+}
+
 // 고르기 미리보기와 보내기 확정이 같이 쓴다. 파일과 직접 입력의 새 주소는 contact_id 없이 돌려주고, 보내기를 확정할 때 고객으로 만든다
 export async function resolveAudience(wsId: string, aud: Audience, ctx?: ConsoleCtx): Promise<Resolved> {
   const a = cleanAudience(aud);
@@ -767,10 +773,10 @@ export function groupKey(kind: GroupKind, at: Date, deployId?: string): string {
   const y = day.getUTCFullYear(), w = Math.ceil(((day.getTime() - Date.UTC(y, 0, 1)) / 86400_000 + 1) / 7);
   return `${y}-W${String(w).padStart(2, "0")}`;
 }
-export type GroupItem = { contact_id: string | null; email: string; name?: string | null; subject?: string; blocks?: unknown };
+export type GroupItem = { id?: string; contact_id: string | null; email: string; name?: string | null; subject?: string; blocks?: unknown };
 export async function addGroupRecipients(wsId: string, actor: SendActor, input: { kind: GroupKind; subject: string; items: GroupItem[]; deployId?: string; at?: Date }, enqueue: Enqueue = enqueueDispatch): Promise<{ send_id: string; created: boolean; added: number }> {
   const key = groupKey(input.kind, input.at ?? new Date(), input.deployId);
-  const items = input.items.filter((i) => i.email?.trim()).map((i) => ({ id: randomId(20), contact_id: i.contact_id, email: i.email.trim(), name: i.name ?? null, subject: i.subject ? clip(i.subject, 200) : null, blocks: i.blocks === undefined ? null : cleanBlocks(i.blocks) }));
+  const items = input.items.filter((i) => i.email?.trim()).map((i) => ({ id: i.id ?? randomId(20), contact_id: i.contact_id, email: i.email.trim(), name: i.name ?? null, subject: i.subject ? clip(i.subject, 200) : null, blocks: i.blocks === undefined ? null : cleanBlocks(i.blocks) }));
   if (!items.length) throw new SendError("no_recipients");
   const r = await rpc<{ send_id: string; created: boolean; added: number }>("cmd_send_group_add", { p_ws: wsId, p_actor: actorJson(actor), p_kind: input.kind, p_key: key, p_subject: clip(input.subject, 200), p_items: items });
   await enqueue(r.send_id, 0);
