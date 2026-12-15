@@ -774,14 +774,23 @@ export function groupKey(kind: GroupKind, at: Date, deployId?: string): string {
   return `${y}-W${String(w).padStart(2, "0")}`;
 }
 export type GroupItem = { id?: string; contact_id: string | null; email: string; name?: string | null; subject?: string; blocks?: unknown };
-export async function addGroupRecipients(wsId: string, actor: SendActor, input: { kind: GroupKind; subject: string; items: GroupItem[]; deployId?: string; at?: Date }, enqueue: Enqueue = enqueueDispatch): Promise<{ send_id: string; created: boolean; added: number }> {
+export async function addGroupRecipients(wsId: string, actor: SendActor, input: { kind: GroupKind; subject: string; items: GroupItem[]; deployId?: string; at?: Date; sendAt?: Date }, enqueue: Enqueue = enqueueDispatch): Promise<{ send_id: string; created: boolean; added: number }> {
   const key = groupKey(input.kind, input.at ?? new Date(), input.deployId);
   const items = input.items.filter((i) => i.email?.trim()).map((i) => ({ id: i.id ?? randomId(20), contact_id: i.contact_id, email: i.email.trim(), name: i.name ?? null, subject: i.subject ? clip(i.subject, 200) : null, blocks: i.blocks === undefined ? null : cleanBlocks(i.blocks) }));
   if (!items.length) throw new SendError("no_recipients");
-  const r = await rpc<{ send_id: string; created: boolean; added: number }>("cmd_send_group_add", { p_ws: wsId, p_actor: actorJson(actor), p_kind: input.kind, p_key: key, p_subject: clip(input.subject, 200), p_items: items });
-  await enqueue(r.send_id, 0);
+  const r = await rpc<{ send_id: string; created: boolean; added: number }>("cmd_send_group_add", { p_ws: wsId, p_actor: actorJson(actor), p_kind: input.kind, p_key: key, p_subject: clip(input.subject, 200), p_items: items, p_at: input.sendAt?.toISOString() ?? null });
+  await enqueue(r.send_id, input.sendAt ? Math.max(0, (input.sendAt.getTime() - Date.now()) / 1000) : 0);
   return r;
 }
+// 항목에 지금 동의한 고객 중 메일을 받을 수 있는 사람(변경 알림 대상). 메일을 끈 고객과 쓸 주소가 없는 고객은 빠진다
+export async function consenterItems(wsId: string, itemId: string): Promise<GroupItem[]> {
+  const ids = (must(await db().from("consents").select("contact_id").eq("workspace_id", wsId).eq("item_id", itemId).eq("status", "granted").limit(50000)) as { contact_id: string }[]).map((r) => r.contact_id);
+  const { contacts, idents } = await loadContacts(wsId, ids);
+  return classify(contacts, idents, true).items.map((i) => ({ contact_id: i.contact_id, email: i.email, name: i.name }));
+}
+// 알림 발송에 쌓인 받는 사람 전체를 안내 기록(kind=change)으로 남긴다
+export const recordChangeNotices = (wsId: string, actor: SendActor, sendId: string, textId: string, itemId: string) =>
+  rpc<{ recorded: number }>("cmd_consent_notice_change", { p_ws: wsId, p_actor: actorJson(actor), p_send: sendId, p_cycle: textId, p_item: itemId });
 // 목록의 묶음 줄을 펼칠 때 보이는 받는 사람별 결과(앞쪽 몇 명)와 합계. 전체는 받는 사람별 기록 화면(/s/<id>/archive)이 보인다
 export type GroupPreview = { rows: { id: string; name: string | null; email: string; status: string; sent_at: string | null; opened_at: string | null; bounced_at: string | null }[]; total: number; bounced: number; failed: number };
 export async function groupPreview(sendId: string, n = 4): Promise<GroupPreview> {

@@ -114,6 +114,17 @@
 .td-ta { height: auto; min-height: 88px; padding: 10px 12px; line-height: 1.6; resize: vertical; }
 .td-agree { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: var(--r10); background: var(--soft); font-size: var(--fs135); line-height: 1.6; }
 .td-agree input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--p); }
+.td-nt { display: flex; flex-direction: column; gap: 8px; }
+.td-nt-opt { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: var(--q-line-w) solid var(--line); border-radius: var(--r10); font-size: var(--fs135); line-height: 1.55; cursor: pointer; }
+.td-nt-opt input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--p); }
+.td-nt-opt b { display: block; font-size: var(--fs14); font-weight: 700; }
+.td-nt-opt small { display: block; color: var(--sub); font-size: var(--fs125); font-weight: 400; }
+.td-nt-opt:has(input:checked) { border-color: var(--p); background: var(--ps); }
+.td-nt-opt.off { cursor: not-allowed; opacity: .5; }
+.td-nt-more { display: flex; flex-direction: column; gap: 12px; margin: 2px 0 0 28px; }
+.td-nt-pv { border: var(--q-line-w) solid var(--line); border-radius: var(--r10); padding: 12px 14px; font-size: var(--fs13); line-height: 1.6; background: #fff; }
+.td-nt-pv .sj { margin: 0 0 4px; font-weight: 700; font-size: var(--fs135); }
+.td-nt-pv .l { color: var(--p); text-decoration: underline; text-underline-offset: 3px; }
 .td-draft { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 /* 안내 메일 탭(TermItemNotice) */
 .td-f2 { display: flex; flex-direction: column; gap: 16px; min-width: 0; }

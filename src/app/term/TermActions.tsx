@@ -11,7 +11,7 @@ export default function TermActions({ ws, can, T }: { ws: string; can: boolean; 
   const [name, setName] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, run] = useTransition();
-  const done = (r: TermResult, d: HTMLDialogElement | null) => { if (r.ok) { setErr(null); setName(""); d?.close(); } else setErr(T[`err.${r.error}`]); };
+  const done = (r: TermResult, d: HTMLDialogElement | null) => { if (r.ok) { setErr(null); setName(""); d?.close(); } else setErr(T[`err.${r.error === "too_close" ? "fail" : r.error}`]); };
   return (
     <>
       <button type="button" className="sd-btn outline" disabled={!can} onClick={() => { setErr(null); seed.current?.showModal(); }}>{T.seed}</button>

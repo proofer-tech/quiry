@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { listItems, getItem, getDraft } from "@/lib/consent-items";
+import { kstToday } from "@/lib/term-public";
 import { isPartner, readNotice } from "@/lib/term-settings";
 import { listTemplates } from "@/lib/send-templates";
 import { loadSendWs } from "@/lib/send-data";
@@ -39,7 +40,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { item, versions } = found;
   const partner = isPartner(ctx.workspace.plan);
   const canWrite = !ctx.workspace.locked_at && ctx.can("term.write");
-  const pub = Object.fromEntries(["btn", "title", "item", "ver", "eff", "effHint", "note", "req", "ph", "hint", "agree", "cancel", "close", "err.invalid"].map((k) => [k, t(L, `term.pub.${k}`)]).concat([["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]])) as React.ComponentProps<typeof PublishButton>["T"];
+  const pubKeys = ["btn", "title", "item", "ver", "eff", "effHint", "note", "req", "ph", "hint", "agree", "cancel", "close", "err.invalid", "err.too_close", "warn.notify", "btnNotify", ...["label", "none", "noneHint", "yes", "yesHint", "to", "toV", "when", "whenV", "how", "howV", "unf", "unfHint", "pv", "foot", "saved", "off"].map((k) => `nt.${k}`)];
+  const mailKeys: [string, string][] = [["nt.pvSubject", "subject"], ["nt.pvBody.a", "a"], ["nt.pvBody.cmp", "cmp"], ["nt.pvBody.b", "b"], ["nt.pvBody.wd", "wd"], ["nt.pvBody.c", "c"]];
+  const pub = Object.fromEntries([...pubKeys.map((k) => [k, t(L, `term.pub.${k}`)]), ...mailKeys.map(([k, m]) => [k, t(L, `term.nt.mail.${m}`)]), ["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]]) as React.ComponentProps<typeof PublishButton>["T"];
   const want = (TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "text";
   const tab = want !== "text" && !partner ? "text" : want;
   const href = (k: string) => `/${slug}/i/${id}${k === "text" ? "" : `?tab=${k}`}`;
@@ -113,7 +116,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </div>
           {tab === "text" && draft
             ? <div className="td-slot td-draft"><span>{t(L, "term.pub.draft", { ver: draft.version })}</span>
-              <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} liveNote={versions[0] ? t(L, "term.pub.liveNote", { live: versions[0].version }) : null} effectiveOn={draft.effective_on} can={canWrite} T={pub} /></div>
+              <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} liveNote={versions[0] ? t(L, "term.pub.liveNote", { live: versions[0].version }) : null} effectiveOn={draft.effective_on} can={canWrite} consenters={items.find((x) => x.id === id)?.granted ?? 0} site={ctx.workspace.name} today={kstToday(new Date())} lang={L} T={pub} /></div>
             : tab === "text" ? <div className="td-slot">{t(L, "term.d.slotText")}</div> : await notice(tab as "result" | "re")}
         </section>
         <section className="td-sec">
