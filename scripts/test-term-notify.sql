@@ -29,6 +29,7 @@ create table imports (id uuid primary key, workspace_id uuid); create table cont
 \i supabase/migrations/20261216040001_consent_notices.sql
 \i supabase/migrations/20261216060001_send_group.sql
 \i supabase/migrations/20261216070000_consent_publish_notify.sql
+\i supabase/migrations/20261216080000_consent_text_events.sql
 
 do $$
 declare w uuid; a uuid := gen_random_uuid(); i uuid; t1 uuid; t2 uuid; t3 uuid; t4 uuid; r jsonb; today date := (now() at time zone 'Asia/Seoul')::date; bad boolean; c1 uuid := gen_random_uuid(); c2 uuid := gen_random_uuid();
@@ -90,5 +91,14 @@ begin
   assert (select count(*) from events where type = 'consent.notice_recorded' and aggregate_id = s) = 2, 'R5 쓰기마다 신호';
   perform cmd_send_mark('NAAAAAAAAAAAAAAA', 'sent', 'p1', null);
   assert (select status = 'sent' from consent_notices where recipient_id = 'NAAAAAAAAAAAAAAA'), 'R6 발송 결과가 기록에 따라온다';
+  -- 약관 초안 만들기와 고치기도 신호를 한 건씩 남기고, 본문과 배포 메모는 싣지 않는다
+  t4 := (cmd_consent(w, a, 'text_create', jsonb_build_object('item_id', i, 'effective_on', today + 50, 'body', '비밀본문', 'deploy_note', '비밀메모'))->>'id')::uuid;
+  assert (select count(*) from events where type = 'consent.text_created' and aggregate_id = t4) = 1, 'E1 초안 만들기 신호 한 건';
+  perform cmd_consent(w, a, 'text_update', jsonb_build_object('text_id', t4, 'body', '고친본문'));
+  assert (select count(*) from events where type = 'consent.text_updated' and aggregate_id = t4) = 1, 'E2 고치기 신호 한 건';
+  assert (select count(*) from events where aggregate_id = t4 and (payload::text like '%본문%' or payload::text like '%메모%')) = 0, 'E3 본문과 메모는 싣지 않음';
+  assert (select payload->>'seq' = '1' and payload->>'item_id' = i::text and payload->>'effective_on' = (today + 50)::text from events where type = 'consent.text_created' and aggregate_id = t4), 'E4 payload 필드';
+  perform cmd_consent(w, a, 'text_publish', jsonb_build_object('text_id', t4, 'deploy_note', 'm'));
+  assert (select count(*) from events where type = 'consent.text_published' and aggregate_id = t4) = 1, 'E5 배포 신호는 그대로 한 건';
   raise notice 'ok term notify';
 end $$;
