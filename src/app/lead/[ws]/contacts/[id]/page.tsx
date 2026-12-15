@@ -11,7 +11,7 @@ import { ACT_GROUP, ACT_SVCS, NOTIFY_VIA, contactNotify, contactOverview, fmtDur
 import { filterActivity, filterCards, matchCount, parseTab, tabActive } from "@/lib/contact-filter";
 import ListFilterBar, { type Group } from "@/components/console/ListFilterBar";
 import { db } from "@/lib/db";
-import { logProcessing } from "@/lib/processing-log";
+import { logProcessing, logConsentView } from "@/lib/processing-log";
 import { contactActivity, contactTagFields, listFieldDefs, listTags } from "@/lib/lead";
 import ContactTags from "@/components/console/ContactTags";
 import ContactSendPrefs from "@/components/console/ContactSendPrefs";
@@ -159,6 +159,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   };
 
   const cs = tab === "consent" ? await contactConsent(ctx.workspace.id, contact.id) : null;
+  if (cs) await logConsentView(ctx, contact.id);
   const ConsentTab = () => {
     if (!cs) return null;
     const C = (k: string, v?: Record<string, string>) => t(L, `console.consent.${k}`, v);
