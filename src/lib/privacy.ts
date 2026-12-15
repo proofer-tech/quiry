@@ -133,7 +133,9 @@ export async function purgeAccount(accountId: string): Promise<Counts> {
 async function pageAll(table: string, wsId: string, order = "id"): Promise<Record<string, unknown>[]> {
   const out: Record<string, unknown>[] = [];
   for (let from = 0; ; from += 1000) {
-    const r = must(await db().from(table).select("*").eq("workspace_id", wsId).order(order).range(from, from + 999)) as Record<string, unknown>[];
+    let q = db().from(table).select("*").eq("workspace_id", wsId);
+    if (table === "contacts") q = q.is("deleted_at", null); // 지운 고객은 내보내기에서 뺀다
+    const r = must(await q.order(order).range(from, from + 999)) as Record<string, unknown>[];
     out.push(...r);
     if (r.length < 1000) return out;
   }

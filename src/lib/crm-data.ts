@@ -119,7 +119,7 @@ export const VIEWS = [
 // opt.limit: 돌려줄 행 수(기본 300), opt.contacts: 읽을 고객 수(기본 2000). 센드의 받는 사람 고르기가 같은 조회로 전체를 읽을 때 넓힌다
 export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { limit?: number; contacts?: number } = {}) {
   const contacts = must(await db().from("contacts").select("id,name,source,import_id,created_at,last_seen_at,avatar_animal,avatar_color,locked_at,draft").eq("workspace_id", ctx.workspace.id)
-    .is("merged_into", null).limit(opt.contacts ?? 2000)) as { id: string; name: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null; draft: boolean; import_id: string | null }[];
+    .is("merged_into", null).is("deleted_at", null).limit(opt.contacts ?? 2000)) as { id: string; name: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null; draft: boolean; import_id: string | null }[];
   const cs = await contactScope(ctx);
   if (cs) contacts.splice(0, contacts.length, ...contacts.filter((c) => cs.has(c.id)));
   const live = new Set(contacts.filter((c) => !c.locked_at).map((c) => c.id)); // 잠긴 고객의 연락처는 읽지 않는다(같은 고객 후보에도 안 들어간다)

@@ -53,7 +53,7 @@ export function registerContacts(server: Srv) {
     const t = tokOf(ctx);
     const no = requireKey(t, "contact.read");
     if (no) return no;
-    const c = must(await db().from("contacts").select("id,name,memo,external_id,draft,merged_into,last_seen_at,created_at").eq("id", a.id).eq("workspace_id", t.workspaceId).maybeSingle()) as { id: string; merged_into: string | null } | null;
+    const c = must(await db().from("contacts").select("id,name,memo,external_id,draft,merged_into,last_seen_at,created_at").eq("id", a.id).eq("workspace_id", t.workspaceId).is("deleted_at", null).maybeSingle()) as { id: string; merged_into: string | null } | null;
     const id = c ? (c.merged_into ?? c.id) : "";
     if (!c || !(await contactInScope(t, c.id, id))) return notFound(T("mcp.getContact.notFound"));
     await assertOpen(t, id);

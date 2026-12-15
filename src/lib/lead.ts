@@ -165,7 +165,7 @@ export const setLocale = (contactId: string, locale: string) => patchContact(con
 export const setName = (contactId: string, name: string, onlyIfEmpty = false) => patchContact(contactId, { name }, onlyIfEmpty);
 
 // ---- 고객 삭제 ----
-// 합쳐진 옛 고객까지 지운다. 먼저 contact.deleted 이벤트를 발행하고 소비자(문의 쪽 정리)를 바로 돌린 뒤 고객 행을 지운다.
+// 합쳐진 옛 고객까지 지운 것으로 처리한다(soft delete). 먼저 contact.deleted 이벤트를 발행하고 소비자(문의 쪽 정리)를 바로 돌린 뒤 식별값을 지우고 고객 행에는 deleted_at 만 기록한다.
 // 이 함수는 문의 테이블을 직접 지우지 않는다. 지운 개수를 돌려준다.
 export async function deleteContact(wsId: string, contactId: string): Promise<Record<string, number>> {
   const merged = must(await db().from("contacts").select("id").eq("workspace_id", wsId).eq("merged_into", contactId)) as { id: string }[];
@@ -189,7 +189,12 @@ export async function deleteContact(wsId: string, contactId: string): Promise<Re
   };
   await del("events", "aggregate_id", cids, (q) => q.neq("type", "contact.deleted")); // 삭제 이벤트는 남긴다(고객 id 만 담았다)
   await del("contact_identities", "contact_id", cids);
-  await del("contacts", "id", cids);
+  // 행은 지우지 않는다(soft delete). 개인정보인 값만 비우고 deleted_at 을 기록한다. 복구는 문의가 왔을 때 운영자가 deleted_at 을 비워서 한다.
+  for (let i = 0; i < cids.length; i += 100) {
+    const r = await db().from("contacts").update({ deleted_at: new Date().toISOString(), name: null, memo: null, external_id: null }, { count: "exact" }).in("id", cids.slice(i, i + 100));
+    if (r.error) throw new Error(`contacts: ${r.error.message}`);
+    counts.contacts_soft_deleted = (counts.contacts_soft_deleted ?? 0) + (r.count ?? 0);
+  }
   return counts;
 }
 

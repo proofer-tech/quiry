@@ -19,6 +19,9 @@ create table link_tokens (token_hash text primary key, contact_id uuid not null)
 create table events (id bigserial primary key, aggregate_id uuid, type text);
 \i supabase/migrations/20261213070000_widget_collect.sql
 \i supabase/migrations/20261214000000_collect_draft_purge.sql
+create function contacts_unlock(p_ws uuid, p_reason text) returns void language sql as $$ select 1 $$;
+create function contacts_unlock_trg() returns trigger language plpgsql as $$ begin return null; end $$;
+\i supabase/migrations/20261215050000_contact_soft_delete.sql
 create function mk(ws uuid, em text, age text, collect boolean default true) returns uuid language plpgsql as $$
 declare u uuid; c uuid;
 begin
@@ -47,20 +50,23 @@ begin
 
   r := purge_collect_drafts(1000);
   raise notice '%', r;
-  assert not exists (select 1 from contacts where id = old_), '25시간 지난 방문만 고객은 지워짐';
-  assert not exists (select 1 from contact_visits where contact_id = old_), '방문 기록 지워짐';
-  assert not exists (select 1 from devices where contact_id = old_), '기기 지워짐';
-  assert not exists (select 1 from collect_visitors where auth_user_id in (select id from auth.users where email = 'collect-1@collect.invalid')), 'collect_visitors 지워짐';
-  assert not exists (select 1 from auth.users where email = 'collect-1@collect.invalid'), '수집 로그인 사용자 지워짐';
+  assert (select count(*) from contacts where id = old_ and deleted_at is not null) > 0, '25시간 지난 방문만 고객은 deleted_at 만 찍힘';
+  assert (select count(*) from contact_visits where contact_id = old_) > 0, '방문 기록은 그대로';
+  assert (select count(*) from devices where contact_id = old_) > 0, '기기는 그대로';
+  assert (select count(*) from auth.users where email = 'collect-1@collect.invalid') > 0, '수집 로그인 사용자도 그대로';
+  assert (select count(*) from contacts where deleted_at is not null) = 1, '다른 고객은 표시되지 않음';
   assert (select count(*) from contacts where id = any(keep)) = 8, '24시간 전, 식별값, 대화, 태그, 토큰, 위젯 고객, 병합 관계, 다른 이벤트가 있으면 남음';
-  assert (select count(*) from auth.users) = 8, '다른 사용자는 그대로(지운 것은 1명)';
-  assert (select count(*) from contact_visits) = 8, '남은 고객의 방문 기록은 그대로';
-  assert (r->>'contacts')::int = 1;
-  -- 한도: 둘 만들고 1 만 지움
+  assert (r->>'soft_deleted')::int = 1;
+  assert (purge_collect_drafts(1000)->>'soft_deleted')::int = 0, '이미 표시된 행은 다시 고르지 않음';
+  -- 되살리기(collect.ts 의 update 와 같은 문장): deleted_at 을 비우고 created_at 을 지금으로. 24시간 전에는 다시 안 고른다
+  update contacts set deleted_at = null, created_at = now() where id = old_ and draft and deleted_at is not null;
+  assert (purge_collect_drafts(1000)->>'soft_deleted')::int = 0, '되살린 고객은 24시간 전까지 안 지워짐';
+  update contacts set created_at = now() - interval '25 hours' where id = old_;
+  assert (purge_collect_drafts(1000)->>'soft_deleted')::int = 1, '24시간이 지나면 다시 표시됨';
   perform mk(w, 'collect-a@collect.invalid', '50 hours'); perform mk(w, 'collect-b@collect.invalid', '50 hours');
-  assert (purge_collect_drafts(1)->>'contacts')::int = 1, '상한 1';
-  assert (purge_collect_drafts(1000)->>'contacts')::int = 1, '나머지 1';
-  assert (purge_collect_drafts(1000)->>'contacts')::int = 0, '멱등';
+  assert (purge_collect_drafts(1)->>'soft_deleted')::int = 1, '상한 1';
+  assert (purge_collect_drafts(1000)->>'soft_deleted')::int = 1, '나머지 1';
+  assert (purge_collect_drafts(1000)->>'soft_deleted')::int = 0, '멱등';
   raise notice 'PASS';
 end $$;
 SQL

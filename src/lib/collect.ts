@@ -93,6 +93,8 @@ export function dbDeps(wsId: string, ua: string): CollectDeps {
         if (!uid) return null;
       }
       const r = await rpc<{ device_id: string; contact_id: string }>("ensure_device", { p_ws: wsId, p_auth_user: uid, p_user_agent: ua });
+      // 자동 정리로 지운 임시 고객의 기기가 다시 오면 되살린다. 정리 조건의 24시간을 다시 채우도록 created_at 도 지금으로 옮긴다(기록이 없는 임시 고객뿐이라 잃는 것이 없다)
+      must(await db().from("contacts").update({ deleted_at: null, created_at: new Date().toISOString() }).eq("id", r.contact_id).eq("draft", true).not("deleted_at", "is", null));
       return { deviceId: r.device_id, contactId: r.contact_id };
     },
     async identify(deviceId, u) {

@@ -316,7 +316,7 @@ async function contactReads(conversationId: string) {
 
 export async function contactDetail(ctx: ConsoleCtx, contactId: string) {
   const c = must(await db().from("contacts").select("id,name,memo,external_id,last_seen_at,created_at,merged_into,source,avatar_animal,avatar_color,locked_at,draft")
-    .eq("id", contactId).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
+    .eq("id", contactId).eq("workspace_id", ctx.workspace.id).is("deleted_at", null).maybeSingle()) as
     { id: string; name: string | null; memo: string | null; external_id: string | null; last_seen_at: string | null; created_at: string; merged_into: string | null; source: string; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null; draft: boolean } | null;
   if (!c) return null;
   const cs = await contactScope(ctx);
@@ -340,7 +340,7 @@ export type ContactCard = {
 };
 export async function contactCard(ctx: ConsoleCtx, contactId: string): Promise<ContactCard | null> {
   const c = must(await db().from("contacts").select("id,name,created_at,avatar_animal,avatar_color,locked_at")
-    .eq("id", contactId).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { id: string; name: string | null; created_at: string; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null } | null;
+    .eq("id", contactId).eq("workspace_id", ctx.workspace.id).is("deleted_at", null).maybeSingle()) as { id: string; name: string | null; created_at: string; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null } | null;
   if (!c) return null;
   const cs = await contactScope(ctx);
   if (cs && !cs.has(c.id)) return null;
@@ -365,14 +365,14 @@ export async function contactCard(ctx: ConsoleCtx, contactId: string): Promise<C
 
 export async function listContacts(ctx: ConsoleCtx, q?: string | null) {
   let query = db().from("contacts").select("id,name,last_seen_at,created_at,source,avatar_animal,avatar_color").eq("workspace_id", ctx.workspace.id)
-    .is("merged_into", null).is("locked_at", null).order("last_seen_at", { ascending: false, nullsFirst: false }).limit(200);
+    .is("merged_into", null).is("deleted_at", null).is("locked_at", null).order("last_seen_at", { ascending: false, nullsFirst: false }).limit(200);
   let matchIds: string[] | null = null;
   if (q && q.trim()) {
     const s = q.trim().toLowerCase().replace(/[%,()]/g, "");
     const byIdent = ctx.can("contact.pii.read")
       ? (must(await db().from("contact_identities").select("contact_id").eq("workspace_id", ctx.workspace.id).or(phoneNeedle(s) ? `value.ilike.%${s}%,value.ilike.%${phoneNeedle(s)}%` : `value.ilike.%${s}%`).limit(200)) as { contact_id: string }[]).map((r) => r.contact_id)
       : [];
-    const byName = (must(await db().from("contacts").select("id").eq("workspace_id", ctx.workspace.id).ilike("name", `%${s}%`).limit(200)) as { id: string }[]).map((r) => r.id);
+    const byName = (must(await db().from("contacts").select("id").eq("workspace_id", ctx.workspace.id).is("deleted_at", null).ilike("name", `%${s}%`).limit(200)) as { id: string }[]).map((r) => r.id);
     matchIds = [...new Set([...byIdent, ...byName])];
     if (!matchIds.length) return [];
     query = query.in("id", matchIds);
