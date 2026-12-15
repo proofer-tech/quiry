@@ -1598,6 +1598,7 @@ a.q-src-form:hover { background: #D5EEF0; }
 
 /* 수신 동의 탭 이력 타임라인(시안 LeadConsent .tl) */
 .q-cd-h2.mt { margin-top: 8px; }
+.q-cd-h2 > .end { display: inline-flex; align-items: center; gap: 8px; }
 .q-tl { display: flex; flex-direction: column; border-left: 2px solid var(--q-line); margin-left: 6px; }
 .q-tl .te { position: relative; padding: 0 0 18px 20px; }
 .q-tl .te::before { content: ""; position: absolute; left: -7px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--q-surface); border: 2px solid var(--q-line-input); }
