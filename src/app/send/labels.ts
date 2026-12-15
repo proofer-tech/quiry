@@ -27,7 +27,7 @@ export const COMPOSE_LABELS = [
   "popNoMatch", "popPre", "popRule", "popSearch", "popSearchLabel", "preheader", "preheaderHint", "prevPage",
   "previewLabel", "previewTitle", "product", "range", "recipients", "replyNote", "rowAria", "sampleName",
   "save", "saveFail", "saved", "seen.days", "seen.today", "sel.add", "sel.manual", "sel.out",
-  "sel.page", "spSize", "spText", "sel.pageReset", "sel.reset", "send", "sendAt", "sendLater", "sendNow", "sendTitle",
+  "sel.page", "sel.picked", "audPick", "spSize", "spText", "sel.pageReset", "sel.reset", "send", "sendAt", "sendLater", "sendNow", "sendTitle",
   "senderAddress", "senderCompany", "senderContact", "senderEdit", "senderName", "senderNote", "senderReply", "senderTitle",
   "sentBy", "slashFoot", "slashLabel", "slashNone", "sp16", "sp32", "sp48", "spLabel",
   "st.add", "st.bounced", "st.cond", "st.noemail", "st.off", "st.ok", "st.out", "subject",
