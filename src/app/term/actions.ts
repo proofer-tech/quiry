@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { assertCan, currentUser, requireAccount } from "@/lib/console-auth";
-import { cmdConsent, getItem } from "@/lib/consent-items";
+import { cmdConsent, getItem, getDraft } from "@/lib/consent-items";
 import { compareUrl, queueChangeNotice } from "@/lib/term-notify";
 import { db, must } from "@/lib/db";
 import { applyNotice } from "@/lib/term-settings";
@@ -63,6 +63,39 @@ export async function publishTextAction(ws: string, textId: string, note: string
       compareUrl: compareUrl(ws, r.item_id, got.versions[i].version, got.versions[i + 1]?.version ?? null), sendAt: new Date(r.notify_at),
     });
   } catch { return { ok: true, warn: "notify" }; }
+  return { ok: true };
+}
+
+// 본문 길이: 서버 액션 한도 3MB(next.config) 안에서 글자 수로 50만 자(UTF-8 최대 1.5MB). DB 에는 길이 제한이 없다. 100KB 는 충분히 넘는다.
+const MAX_BODY = 500_000;
+const UUID = /^[0-9a-f-]{36}$/i;
+const okBody = (b: unknown): b is string => typeof b === "string" && b.trim().length > 0 && b.length <= MAX_BODY;
+
+// 초안 만들기: 항목마다 배포 전 초안은 하나만 둔다(화면이 하나만 보인다)
+export async function createTextAction(ws: string, itemId: string, effectiveOn: string, body: string): Promise<TermResult & { id?: string }> {
+  const ctx = await guard(ws);
+  if (!ctx) return { ok: false, error: "forbidden" };
+  if (typeof itemId !== "string" || !UUID.test(itemId) || !okBody(body) || typeof effectiveOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveOn) || new Date(effectiveOn).toISOString().slice(0, 10) !== effectiveOn || effectiveOn < "1990-01-01" || effectiveOn > "2100-12-31") return { ok: false, error: "invalid" };
+  try {
+    if (!(await getItem(ctx.workspace.id, itemId))) return { ok: false, error: "invalid" };
+    if (await getDraft(ctx.workspace.id, itemId)) return { ok: false, error: "invalid" };
+    const r = await cmdConsent<{ id?: string }>(ctx.workspace.id, ctx.account.id, "text_create", { item_id: itemId, effective_on: effectiveOn, body });
+    revalidatePath(`/${ws}`);
+    return { ok: true, id: r.id };
+  } catch { return { ok: false, error: "fail" }; }
+}
+
+// 초안 고치기: 배포한 문구는 서버가 먼저 거절하고 DB 트리거가 한 번 더 막는다
+export async function updateTextAction(ws: string, textId: string, body: string): Promise<TermResult> {
+  const ctx = await guard(ws);
+  if (!ctx) return { ok: false, error: "forbidden" };
+  if (typeof textId !== "string" || !UUID.test(textId) || !okBody(body)) return { ok: false, error: "invalid" };
+  try {
+    const rows = must(await db().from("consent_texts").select("id,published_at").eq("workspace_id", ctx.workspace.id).eq("id", textId).limit(1)) as { id: string; published_at: string | null }[];
+    if (!rows[0] || rows[0].published_at) return { ok: false, error: "invalid" };
+    await cmdConsent(ctx.workspace.id, ctx.account.id, "text_update", { text_id: textId, body });
+  } catch { return { ok: false, error: "fail" }; }
+  revalidatePath(`/${ws}`);
   return { ok: true };
 }
 

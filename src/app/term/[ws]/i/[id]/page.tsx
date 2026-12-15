@@ -15,6 +15,7 @@ import NoticeWhen from "../../../NoticeWhen";
 import PartnerBadge from "@/components/PartnerBadge";
 import { termCtx } from "../../../title";
 import PublishButton from "../../../PublishButton";
+import TextEditor from "../../../TextEditor";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const pubKeys = ["btn", "title", "item", "ver", "eff", "effHint", "note", "req", "ph", "hint", "agree", "cancel", "close", "err.invalid", "err.too_close", "warn.notify", "btnNotify", ...["label", "none", "noneHint", "yes", "yesHint", "to", "toV", "when", "whenV", "how", "howV", "unf", "unfHint", "pv", "foot", "saved", "off"].map((k) => `nt.${k}`)];
   const mailKeys: [string, string][] = [["nt.pvSubject", "subject"], ["nt.pvBody.a", "a"], ["nt.pvBody.cmp", "cmp"], ["nt.pvBody.b", "b"], ["nt.pvBody.wd", "wd"], ["nt.pvBody.c", "c"]];
   const pub = Object.fromEntries([...pubKeys.map((k) => [k, t(L, `term.pub.${k}`)]), ...mailKeys.map(([k, m]) => [k, t(L, `term.nt.mail.${m}`)]), ["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]]) as React.ComponentProps<typeof PublishButton>["T"];
+  const edT = Object.fromEntries([...["eff", "effHint", "body", "ph", "preview", "empty", "create", "save", "saved"].map((k) => [k, t(L, `term.ed.${k}`)]), ...["invalid", "forbidden", "fail"].map((k) => [`err.${k}`, t(L, `term.ed.err.${k}`)])]) as React.ComponentProps<typeof TextEditor>["T"];
   const want = (TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "text";
   const tab = want !== "text" && !partner ? "text" : want;
   const href = (k: string) => `/${slug}/i/${id}${k === "text" ? "" : `?tab=${k}`}`;
@@ -114,10 +116,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             {tabEl("result", t(L, "term.d.tabResult"), !partner)}
             {tabEl("re", t(L, "term.d.tabRe"), !partner)}
           </div>
+          {tab === "text" && <TextEditor key={draft?.id ?? "new"} ws={slug} itemId={id} textId={draft?.id ?? null} initial={draft?.body ?? ""} effectiveOn={draft?.effective_on ?? ""} can={canWrite} T={edT} />}
           {tab === "text" && draft
             ? <div className="td-slot td-draft"><span>{t(L, "term.pub.draft", { ver: draft.version })}</span>
               <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} liveNote={versions[0] ? t(L, "term.pub.liveNote", { live: versions[0].version }) : null} effectiveOn={draft.effective_on} can={canWrite} consenters={items.find((x) => x.id === id)?.granted ?? 0} site={ctx.workspace.name} today={kstToday(new Date())} lang={L} T={pub} /></div>
-            : tab === "text" ? <div className="td-slot">{t(L, "term.d.slotText")}</div> : await notice(tab as "result" | "re")}
+            : tab === "text" ? null : await notice(tab as "result" | "re")}
         </section>
         <section className="td-sec">
           <h2>{t(L, "term.ver.title")}</h2>
