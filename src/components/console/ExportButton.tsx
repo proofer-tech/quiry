@@ -34,7 +34,7 @@ function save(blob: Blob, name: string) {
 
 // apps: 고른 앱의 데이터만 파일에 담는다(inquiry=대화와 메시지, lead=고객). 없으면 전부.
 // ponytail: 고른 앱만 담는 일은 받은 조각을 거르는 방식이다. 서버가 앱별로 쪼개 주면 그때 서버에서 거른다
-const APP_KEYS: Record<string, readonly string[]> = { inquiry: ["conversations", "messages"], lead: ["contacts", "identities", "tags", "field_defs"] };
+const APP_KEYS: Record<string, readonly string[]> = { inquiry: ["conversations", "messages"], lead: ["contacts", "identities", "tags", "field_defs", "consent_items", "consent_texts", "consent_events", "consents"] };
 export function ExportButton({ ws, name, label, className = "q-btn outline", apps, disabled }: { ws: string; name: string; label: string; className?: string; apps?: string[]; disabled?: boolean }) {
   const [busy, setBusy] = useState(false);
   const base = `/api/console/${ws}/export`;

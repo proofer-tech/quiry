@@ -184,22 +184,29 @@ async function enrichContacts(wsId: string, rows: Record<string, unknown>[]) {
 // 시작 시각(cutoff)까지의 행만 표 순서 + keyset(created_at, id) 로 자른다. 조각의 끝 커서는 조각 완료 이벤트에 남겨
 // 다음 조각이 그 커서에서 시작한다(서버가 커서를 정하므로 여러 요청에 걸쳐도 빠지거나 겹치지 않는다).
 // 상태는 events(aggregate_type "export", aggregate_id = 내보내기 id)에만 둔다. 새 테이블이 없다.
-export const EXPORT_TABLES = [["contacts", "contacts"], ["contact_identities", "identities"], ["conversations", "conversations"], ["messages", "messages"], ["contact_tags", "tags"], ["contact_field_defs", "field_defs"]] as const;
+export const EXPORT_TABLES = [["contacts", "contacts"], ["contact_identities", "identities"], ["conversations", "conversations"], ["messages", "messages"], ["contact_tags", "tags"], ["contact_field_defs", "field_defs"], ["consent_items", "consent_items"], ["consent_texts", "consent_texts"], ["consent_events", "consent_events"], ["consents", "consents"]] as const;
 export type ExportKey = (typeof EXPORT_TABLES)[number][1];
 // 조각 하나의 행 수 상한. 운영 행의 JSON 평균 크기(474, 278, 2080, 744B, 2026-12-01 측정)로 조각 하나가 약 3MB 가 되게 잡았다.
 // 긴 행이 몰려도 Vercel 응답 4.5MB 를 넘지 않게 EXPORT_CHUNK_BYTES 에서 한 번 더 자른다(그때는 조각 수가 시작 때 센 것보다 늘 수 있다).
-export const EXPORT_CHUNK_ROWS: Record<ExportKey, number> = { contacts: 6000, identities: 10000, conversations: 1400, messages: 4000, tags: 5000, field_defs: 1000 };
+export const EXPORT_CHUNK_ROWS: Record<ExportKey, number> = { contacts: 6000, identities: 10000, conversations: 1400, messages: 4000, tags: 5000, field_defs: 1000, consent_items: 1000, consent_texts: 500, consent_events: 5000, consents: 5000 };
 export const EXPORT_CHUNK_BYTES = 4_000_000;
 export const EXPORT_TTL_MS = DAY;
 const PAGE = 1000;
 export type ExportCursor = { t: number; after: [string, string] | null };
 export type ExportChunk = { key: ExportKey; rows: Record<string, unknown>[]; next: ExportCursor | null };
 
+// 표마다 정렬 키(시각 열, 유일 열). 동의 이력은 created_at 이 없어 occurred_at, 지금 상태(consents)는 행 id 가 없어 updated_at 과 event_id 를 쓴다.
+// ponytail: consent_events 는 occurred_at 으로 cutoff 를 자른다. 이관으로 과거 시각을 넣은 행이 내보내는 도중 끼어들면 그 내보내기에 들어갈 수 있다
+const KEYCOLS: Record<string, [string, string]> = { consent_events: ["occurred_at", "id"], consents: ["updated_at", "event_id"] };
+const keycols = (table: string): [string, string] => KEYCOLS[table] ?? ["created_at", "id"];
+const cursorOf = (table: string, r: Record<string, unknown>): [string, string] => { const [t, i] = keycols(table); return [String(r[t]), String(r[i])]; };
+
 function keyset(table: string, wsId: string, cutoff: string, after: [string, string] | null, limit: number) {
-  let q = db().from(table).select("*").eq("workspace_id", wsId).lte("created_at", cutoff);
+  const [tc, ic] = keycols(table);
+  let q = db().from(table).select("*").eq("workspace_id", wsId).lte(tc, cutoff);
   if (table === "contact_field_defs") q = q.is("deleted_at", null); // 지운 필드는 내보내지 않는다
-  if (after) q = q.or(`created_at.gt."${after[0]}",and(created_at.eq."${after[0]}",id.gt.${after[1]})`);
-  return q.order("created_at").order("id").limit(limit);
+  if (after) q = q.or(`${tc}.gt."${after[0]}",and(${tc}.eq."${after[0]}",${ic}.gt.${after[1]})`);
+  return q.order(tc).order(ic).limit(limit);
 }
 
 // 메시지 첨부(이미지, 파일)에 zip 안 경로를 적는다. 이름, 크기, 대화 id(행의 conversation_id)는 원래 행에 있다
@@ -228,14 +235,14 @@ export async function readExportChunk(wsId: string, cutoff: string, cur: ExportC
       }
       if (page.length < want) break;
       const last = rows[rows.length - 1];
-      a = [String(last.created_at), String(last.id)];
+      a = cursorOf(table, last);
     }
     if (full) {
       // 크기로 잘랐으면 남은 행이 있다. 다음 조각은 마지막으로 담은 행 뒤에서 시작한다
       const last = rows[rows.length - 1];
       if (key === "messages") withZipPaths(rows);
       if (key === "contacts") await enrichContacts(wsId, rows);
-      return { key, rows, next: { t, after: [String(last.created_at), String(last.id)] } };
+      return { key, rows, next: { t, after: cursorOf(table, last) } };
     }
     if (key === "messages") withZipPaths(rows);
     if (key === "contacts") await enrichContacts(wsId, rows);
@@ -244,7 +251,7 @@ export async function readExportChunk(wsId: string, cutoff: string, cur: ExportC
     if (rows.length < cap) return { key, rows, next: nextTable };
     // 상한만큼 찼으면 남은 행이 있는지 한 줄만 본다(정확히 상한 배수일 때 빈 조각을 만들지 않게)
     const last = rows[rows.length - 1];
-    const end: [string, string] = [String(last.created_at), String(last.id)];
+    const end = cursorOf(table, last);
     const more = (must(await keyset(table, wsId, cutoff, end, 1)) as unknown[]).length > 0;
     return { key, rows, next: more ? { t, after: end } : nextTable };
   }
@@ -255,7 +262,7 @@ export async function countExportChunks(wsId: string, cutoff: string): Promise<{
   const rows = {} as Record<ExportKey, number>;
   let chunks = 0;
   for (const [table, key] of EXPORT_TABLES) {
-    let cq = db().from(table).select("id", { count: "exact", head: true }).eq("workspace_id", wsId).lte("created_at", cutoff);
+    let cq = db().from(table).select("*", { count: "exact", head: true }).eq("workspace_id", wsId).lte(keycols(table)[0], cutoff);
     if (table === "contact_field_defs") cq = cq.is("deleted_at", null);
     const r = await cq;
     if (r.error) throw new Error(`${table}: ${r.error.message}`);
