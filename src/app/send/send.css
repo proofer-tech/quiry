@@ -355,11 +355,11 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-pick .sd-mh { padding: 18px 24px 2px; }
 .sd-sub2 { margin: 2px 0 0; font-size: var(--fs13); color: var(--sub); }
 .sd-pickbody { flex: 1; min-height: 0; padding: 12px 24px; gap: 12px; }
-.sd-pickfoot { flex-wrap: wrap; }
-.sd-sum { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-right: auto; font-size: var(--fs135); color: var(--sub); }
-.sd-sum b { color: var(--ink); font-variant-numeric: tabular-nums; }
-.sd-sum .eq { color: var(--sub); }
-.sd-sum .tot { color: var(--ink); font-weight: 700; font-size: var(--fs15); }
+.sd-pickfoot { flex-wrap: nowrap; align-items: center; }
+.sd-pickfoot .sd-sum { flex: 1; flex-direction: row; justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 6px; margin-right: auto; font-size: var(--fs13); color: var(--sub); }
+.sd-pickfoot .sd-sum b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.sd-pickfoot .sd-sum .eq { color: var(--ink); }
+.sd-pickfoot .sd-sum .tot { color: var(--ink); font-weight: 700; font-size: var(--fs15); border: 0; padding: 0; margin: 0; }
 .sd-catch { position: fixed; inset: 0; z-index: 19; }
 .sd-cond { position: relative; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 32px; }
 .sd-cond .lb { font-size: var(--fs13); font-weight: 700; margin-right: 4px; }
@@ -404,15 +404,15 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-tsrch input:focus { outline: none; border-color: var(--p); box-shadow: 0 0 0 var(--q-line-w) var(--p); }
 .sd-tsrch svg { position: absolute; left: 10px; top: 9px; width: 14px; height: 14px; color: var(--sub); }
 .sd-tw { flex: 1; min-height: 0; border: var(--q-line-w) solid var(--line); border-radius: var(--r10); overflow: auto; display: flex; flex-direction: column; }
-.sd-selbar { padding: 8px 14px; background: var(--ps); color: var(--ph); font-size: var(--fs13); border-bottom: var(--q-line-w) solid var(--line); }
+.sd-selbar { display: flex; align-items: center; justify-content: center; gap: 4px; height: 34px; padding: 0 14px; flex: none; background: var(--ps); color: var(--ph); font-size: var(--fs13); border-bottom: var(--q-line-w) solid var(--line); }
 .sd-selbar button { border: 0; background: none; color: var(--ph); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; margin-left: 4px; }
 .sd-pt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--fs135); }
-.sd-pt th { height: 36px; padding: 0 12px; background: var(--soft); font-size: var(--fs125); font-weight: 400; color: var(--sub); text-align: left; border-bottom: var(--q-line-w) solid var(--line); position: sticky; top: 0; }
+.sd-pt th { height: 36px; padding: 0 12px; background: var(--soft); font-size: var(--fs125); font-weight: 400; color: var(--sub); text-align: left; border-bottom: 0; box-shadow: inset 0 calc(-1 * var(--q-line-w)) 0 var(--line); position: sticky; top: 0; z-index: 2; }
 .sd-pt td { height: 44px; padding: 0 12px; border-bottom: var(--q-line-w) solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sd-pt th.c1, .sd-pt td.c1 { width: 44px; }
-.sd-pt th:nth-child(3), .sd-pt td:nth-child(3) { width: 24%; }
-.sd-pt th:nth-child(4), .sd-pt td:nth-child(4) { width: 14%; }
-.sd-pt th:nth-child(5), .sd-pt td:nth-child(5) { width: 14%; }
+.sd-pt th:nth-child(2), .sd-pt td:nth-child(2) { width: 300px; }
+.sd-pt th:nth-child(4), .sd-pt td:nth-child(4) { width: 110px; }
+.sd-pt th:nth-child(5), .sd-pt td:nth-child(5) { width: 120px; }
 .sd-pt tr.out td { color: var(--sub); }
 .sd-pt tr.out td .nm b { color: var(--sub); }
 .sd-pt input[type=checkbox] { accent-color: var(--p); width: 16px; height: 16px; margin: 0; vertical-align: middle; cursor: pointer; }
@@ -436,7 +436,7 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-pgbar button:hover { background: var(--soft); }
 .sd-pgbar button:disabled { color: var(--faint); cursor: default; }
 .sd-pgbar button:disabled:hover { background: transparent; }
-.sd-pgbar button[aria-current="page"] { background: var(--ps); color: var(--ph); }
+.sd-pgbar button[aria-current="page"] { background: var(--ink); color: var(--wh); }
 .sd-pgbar button svg { width: 16px; height: 16px; }
 .sd-pgbar .pgn { display: inline-flex; align-items: center; }
 .sd-pgbar .el { padding: 0 4px; }
