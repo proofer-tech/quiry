@@ -242,3 +242,38 @@ export const hasConsentAsk = (blocks: Block[]) => ASK.test(bodyText(blocks)) && 
 // 홍보로 보이는 말. 처음 걸린 낱말을 돌려준다
 const PROMO = /할인 코드|할인|쿠폰|프로모션|특가|이벤트|세일|무료 체험|얼리버드|\bsale\b|\bcoupon\b|\bdiscount\b/i;
 export const promoWord = (subject: string, blocks: Block[]): string | null => (`${subject}\n${bodyText(blocks)}`.match(PROMO)?.[0] ?? null);
+
+// ---- 편집기 텍스트 블록 쪼개기와 합치기(Enter, Backspace, Delete). 화면 없이 시험할 수 있게 여기 둔다 ----
+type IdBlock = Block & { id: string };
+const TEXT_TYPES = ["p", "h1", "h2", "quote"];
+const isTextBlock = (b: IdBlock | undefined): b is IdBlock & { runs: Run[] } => !!b && TEXT_TYPES.includes(b.type) && "runs" in b;
+export const runsEmpty = (r: Run[]) => !r.some((x) => x.v || x.text);
+// 이어 붙이면서 서식이 같은 이웃 조각은 하나로 합친다(치환자는 합치지 않는다)
+export const joinRuns = (a: Run[], b: Run[]): Run[] => {
+  const out = a.map((r) => ({ ...r }));
+  for (const r of b) {
+    const l = out[out.length - 1];
+    if (l && !l.v && !r.v && l.b === r.b && l.i === r.i && l.href === r.href) l.text += r.text; else out.push({ ...r });
+  }
+  return out;
+};
+// 글자 수로 센 위치: 치환자와 줄바꿈은 1칸
+export const runsUnits = (r: Run[]) => r.reduce((n, x) => n + (x.v ? 1 : x.text.length), 0);
+export type EditResult = { blocks: IdBlock[]; focus: string; at: number | "end" | "start" };
+// Enter: 커서 앞(before)과 뒤(after)의 글로 블록을 쪼갠다. 앞은 원래 종류, 뒤는 본문. 끝이면 빈 본문이 아래에, 맨 앞이면 빈 본문이 위에 생긴다
+export function splitText(bs: IdBlock[], id: string, before: Run[], after: Run[], ids: [string, string]): EditResult | null {
+  const i = bs.findIndex((x) => x.id === id), cur = bs[i];
+  if (!isTextBlock(cur)) return null;
+  const rest = [...bs.slice(i + 1)];
+  if (runsEmpty(after)) return { blocks: [...bs.slice(0, i), { ...cur, runs: before } as IdBlock, { type: "p", runs: [], id: ids[1] }, ...rest], focus: ids[1], at: "end" };
+  if (runsEmpty(before)) return { blocks: [...bs.slice(0, i), { type: "p", runs: [], id: ids[1] }, cur, ...rest], focus: cur.id, at: "start" };
+  return { blocks: [...bs.slice(0, i), { ...cur, runs: before, id: ids[0] } as IdBlock, { type: "p", runs: after, id: ids[1] }, ...rest], focus: ids[1], at: "start" };
+}
+// Backspace(dir -1: 맨 앞) 또는 Delete(dir 1: 맨 끝): 이웃 텍스트 블록과 합친다. 앞쪽 블록의 종류를 남기고 커서는 붙인 경계에 둔다
+export function mergeText(bs: IdBlock[], id: string, dir: -1 | 1, newId: string): EditResult | null {
+  const i = bs.findIndex((x) => x.id === id), cur = bs[i], nb = bs[i + dir];
+  if (!isTextBlock(cur) || !isTextBlock(nb)) return null;
+  const [a, b, at] = dir < 0 ? [nb, cur, i - 1] : [cur, nb, i];
+  const merged = { ...a, id: newId, runs: joinRuns(a.runs, b.runs) } as IdBlock;
+  return { blocks: [...bs.slice(0, at), merged, ...bs.slice(at + 2)], focus: newId, at: runsUnits(a.runs) };
+}

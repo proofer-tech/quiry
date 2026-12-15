@@ -4,7 +4,7 @@ import LkIcon from "@/app/link/LkIcon";
 import PopPanel from "@/components/PopPanel";
 import { VarMenu } from "./Vars";
 import { filterOpts, tokenOf, type VarOpt } from "@/lib/send-compose-vars";
-import { btnColor, btnInk, isHex, isHttpUrl, isHttpsUrl, type Block, type Run } from "@/lib/send-blocks";
+import { btnColor, btnInk, isHex, isHttpUrl, isHttpsUrl, mergeText, splitText, type EditResult, type Block, type Run } from "@/lib/send-blocks";
 
 // 메일 본문 편집기(시안 NewsCompose). 노션처럼 블록으로 쓴다: / 메뉴, 마크다운 단축키(#, ##, -, 1., >, ---), 글자를 고르면 굵게, 기울임, 링크, {이름},
 // 블록 손잡이로 순서 바꾸기, Enter 로 새 블록, 빈 목록 줄에서 Enter 로 목록 나가기, 빈 블록에서 Backspace 로 본문으로 바꾸거나 지우기. 붙여 넣기는 서식 없는 글로 받는다.
@@ -70,6 +70,23 @@ function parseRuns(el: Element): Run[] {
   while (out.length && !out[out.length - 1].v && out[out.length - 1].text === "\n") out.pop();
   return out;
 }
+// 글자 수(치환자와 줄바꿈은 1칸)로 센 자리에 커서 범위를 접는다
+function placeAt(host: HTMLElement, r: Range, n: number) {
+  const w = document.createTreeWalker(host, NodeFilter.SHOW_ALL);
+  let node: Node | null;
+  while ((node = w.nextNode())) {
+    const e = node as Element, par = node.parentElement;
+    if (node.nodeType === 3 && !par?.closest(".sd-var")) {
+      const len = (node.textContent ?? "").length;
+      if (n <= len) { r.setStart(node, n); r.collapse(true); return; }
+      n -= len;
+    } else if (node.nodeType === 1 && (e.classList.contains("sd-var") || e.tagName === "BR")) {
+      if (n <= 1) { r.setStartAfter(node); r.collapse(true); if (n === 0) { r.setStartBefore(node); r.collapse(true); } return; }
+      n -= 1;
+    }
+  }
+  r.collapse(false);
+}
 const hostOf = (n: Node | null) => ((n && (n.nodeType === 1 ? (n as Element) : n.parentElement))?.closest('[contenteditable="true"][data-bid]') as HTMLElement | null) ?? null;
 const blank = (b: EBlock) => isText(b.type) && "runs" in b && !b.runs.some((r) => r.v || r.text.replace(/^\//, "").trim());
 
@@ -91,6 +108,7 @@ export default function BlockEditor({ blocks, setBlocks, T, upload, wsBtn, varOp
   const B = useRef(blocks); B.current = blocks;
   const root = useRef<HTMLDivElement>(null);
   const focusId = useRef<string | null>(null);
+  const focusAt = useRef<number | "start" | null>(null); // 새로 그린 블록에서 커서를 놓을 자리(없으면 맨 끝)
   const dragId = useRef<string | null>(null);
   const [slash, setSlash] = useState<Slash | null>(null);
   const [bub, setBub] = useState<Bub | null>(null);
@@ -110,7 +128,11 @@ export default function BlockEditor({ blocks, setBlocks, T, upload, wsBtn, varOp
     if (!el) return;
     el.focus();
     const tgt = el.tagName === "UL" || el.tagName === "OL" ? (el.lastElementChild ?? el) : el;
-    const r = document.createRange(); r.selectNodeContents(tgt); r.collapse(false);
+    const r = document.createRange(); r.selectNodeContents(tgt);
+    const at = focusAt.current; focusAt.current = null;
+    if (at === "start") r.collapse(true);
+    else if (typeof at === "number") placeAt(el, r, at);
+    else r.collapse(false);
     const s = getSelection(); s?.removeAllRanges(); s?.addRange(r);
   });
 
@@ -233,6 +255,27 @@ export default function BlockEditor({ blocks, setBlocks, T, upload, wsBtn, varOp
       if (e.key === "Escape") { e.preventDefault(); setSlash(null); return; }
     }
     const text = el.textContent ?? "";
+    if (!e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && isText(b.type) && "runs" in b && (e.key === "Enter" || e.key === "Backspace" || e.key === "Delete")) {
+      const sel = getSelection(), rg = sel?.rangeCount ? sel.getRangeAt(0) : null;
+      if (rg && el.contains(rg.startContainer) && el.contains(rg.endContainer)) {
+        const inVar = (n: Node) => !!(n.nodeType === 1 ? (n as Element) : n.parentElement)?.closest(".sd-var");
+        if (e.key === "Enter" && (inVar(rg.startContainer) || inVar(rg.endContainer))) { e.preventDefault(); return; }
+        const runsOf = (from: (r: Range) => void) => { const r = document.createRange(); r.selectNodeContents(el); from(r); const d = document.createElement("div"); d.appendChild(r.cloneContents()); return parseRuns(d); };
+        const before = runsOf((r) => r.setEnd(rg.startContainer, rg.startOffset)), after = runsOf((r) => r.setStart(rg.endContainer, rg.endOffset));
+        const bs = B.current, i = bs.findIndex((x) => x.id === id);
+        let res: EditResult | null = null;
+        if (e.key === "Enter") res = splitText(bs, id, before, after, [nid(), nid()]);
+        else if (rg.collapsed && e.key === "Backspace" && before.length === 0 && text !== "") { if (i > 0 && isText(bs[i - 1].type)) res = mergeText(bs, id, -1, nid()); }
+        else if (rg.collapsed && e.key === "Delete" && after.length === 0) { if (i >= 0 && i + 1 < bs.length) { res = mergeText(bs, id, 1, nid()); if (!res) { e.preventDefault(); return; } } }
+        if (res) {
+          e.preventDefault();
+          const out = res.blocks as EBlock[];
+          focusAt.current = res.at === "end" ? null : res.at;
+          restructure(() => out, res.focus);
+          return;
+        }
+      }
+    }
     if (e.key === "Enter" && !e.shiftKey && (isText(b.type) || b.type === "btn")) { e.preventDefault(); insertKind(id, "p", false); return; }
     if (e.key === "Enter" && !e.shiftKey && isList(b.type)) {
       const lis = el.querySelectorAll(":scope > li"), last = lis[lis.length - 1], s = getSelection();
