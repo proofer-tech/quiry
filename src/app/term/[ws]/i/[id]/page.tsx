@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
-import { listItems, getItem, getDraft } from "@/lib/consent-items";
+import { listItems, getItem, getDraft, termSites } from "@/lib/consent-items";
 import { kstToday } from "@/lib/term-public";
 import { isPartner, readNotice } from "@/lib/term-settings";
 import { listTemplates } from "@/lib/send-templates";
@@ -12,6 +12,7 @@ import { loadSendWs } from "@/lib/send-data";
 import { sendBaseUrl, baseUrl } from "@/lib/base-url";
 import { SEND_ROUTES } from "@/lib/send-routes";
 import NoticeWhen from "../../../NoticeWhen";
+import SitePick from "@/components/console/SitePick";
 import PartnerBadge from "@/components/PartnerBadge";
 import { termCtx } from "../../../title";
 import PublishButton from "../../../PublishButton";
@@ -30,14 +31,14 @@ const hash = (h: string) => `${h.slice(0, 4)}…${h.slice(-4)}`;
 const day = (iso: string, L: string) => new Date(iso).toLocaleString(L === "en" ? "en-US" : "ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" });
 
 // 약관과 동의 항목 상세(시안 TermItemDetail): 동의 문구 | 안내 메일 탭과 버전 표. 탭 안 내용은 다음 티켓이 채운다.
-export default async function Page({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<{ tab?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<{ tab?: string; site?: string }> }) {
   const { ws, id } = await params;
   const sp = await searchParams;
   if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/i/${id}`)}`);
   const ctx = await termCtx(ws);
   await requirePermission(ctx, "term.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
-  const [found, items, draft] = await Promise.all([getItem(ctx.workspace.id, id), listItems(ctx.workspace.id), getDraft(ctx.workspace.id, id)]);
+  const [found, items, draft, sites] = await Promise.all([getItem(ctx.workspace.id, id), listItems(ctx.workspace.id), getDraft(ctx.workspace.id, id), termSites(ctx.workspace.id)]);
   if (!found) notFound();
   const { item, versions } = found;
   const partner = isPartner(ctx.workspace.plan);
@@ -45,12 +46,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const pubKeys = ["btn", "title", "item", "ver", "eff", "effHint", "note", "req", "ph", "hint", "agree", "cancel", "close", "err.invalid", "err.too_close", "warn.notify", "btnNotify", ...["label", "none", "noneHint", "yes", "yesHint", "to", "toV", "when", "whenV", "how", "howV", "unf", "unfHint", "pv", "foot", "saved", "off"].map((k) => `nt.${k}`)];
   const mailKeys: [string, string][] = [["nt.pvSubject", "subject"], ["nt.pvBody.a", "a"], ["nt.pvBody.cmp", "cmp"], ["nt.pvBody.b", "b"], ["nt.pvBody.wd", "wd"], ["nt.pvBody.c", "c"]];
   const pub = Object.fromEntries([...pubKeys.map((k) => [k, t(L, `term.pub.${k}`)]), ...mailKeys.map(([k, m]) => [k, t(L, `term.nt.mail.${m}`)]), ["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]]) as React.ComponentProps<typeof PublishButton>["T"];
-  const edT = Object.fromEntries([...["eff", "effHint", "body", "ph", "preview", "empty", "create", "save", "saved"].map((k) => [k, t(L, `term.ed.${k}`)]), ...["invalid", "forbidden", "fail"].map((k) => [`err.${k}`, t(L, `term.ed.err.${k}`)])]) as React.ComponentProps<typeof TextEditor>["T"];
+  const edT = Object.fromEntries([...["editing", "basedOn", "firstVer", "verHint", "recv", "recvHint", "eff", "effHint", "body", "ph", "preview", "empty", "create", "save", "saved"].map((k) => [k, t(L, `term.ed.${k}`)]), ...["invalid", "forbidden", "fail"].map((k) => [`err.${k}`, t(L, `term.ed.err.${k}`)])]) as React.ComponentProps<typeof TextEditor>["T"];
   const today = kstToday(new Date());
   const liveId = versions.find((v) => v.effective_on <= today)?.id;
   const want = (TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "text";
   const tab = want !== "text" && !partner ? "text" : want;
   const href = (k: string) => `/${slug}/i/${id}${k === "text" ? "" : `?tab=${k}`}`;
+  const curSite = sites.find((x) => x.key === sp.site) ?? null;
+  const pickSite = (x: (typeof sites)[number]) => ({ key: x.key, name: x.name, sub: x.domain || null, icon: x.icon, href: `${href(tab)}${tab === "text" ? "?" : "&"}site=${encodeURIComponent(x.key)}` });
   const notice = async (k: "result" | "re") => {
     const key = k === "re" ? "consent_reconfirm" : "consent_result";
     const tpl = (await listTemplates(ctx.workspace.id, "mail")).find((x) => x.system && x.system_key === key);
@@ -108,7 +111,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <span className="td-eyebrow">{t(L, "term.d.eyebrow", { kind: t(L, item.template_key ? "term.kind.template" : "term.kind.custom") })}</span>
           <h1>{item.name}</h1>
           <p className="sd-sub td-lead">{t(L, item.template_key ? "term.d.lead" : "term.d.leadCustom")}</p>
-        </div></header>
+        </div>
+        <div className="td-pick"><SitePick locale={L} variant="field" current={curSite ? pickSite(curSite) : "all"} items={sites.map(pickSite)} all={{ href: href("text") }} footHref={`/console/${slug}/settings/sites/new`} /></div></header>
         <div className="td-banner warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg><div><b>{t(L, "term.draft.title")}</b>{t(L, "term.d.draftBody")}</div></div>
         <section className="td-sec first">
           <div className="td-tabs" role="tablist" aria-label={t(L, "term.d.tabsLabel")}>
@@ -119,11 +123,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             {tabEl("result", t(L, "term.d.tabResult"), !partner)}
             {tabEl("re", t(L, "term.d.tabRe"), !partner)}
           </div>
-          {tab === "text" && <TextEditor key={draft?.id ?? "new"} ws={slug} itemId={id} textId={draft?.id ?? null} initial={draft?.body ?? ""} effectiveOn={draft?.effective_on ?? ""} can={canWrite} T={edT} />}
-          {tab === "text" && draft
-            ? <div className="td-slot td-draft"><span>{t(L, "term.pub.draft", { ver: draft.version })}</span>
-              <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} liveNote={versions[0] ? t(L, "term.pub.liveNote", { live: versions[0].version }) : null} effectiveOn={draft.effective_on} can={canWrite} consenters={items.find((x) => x.id === id)?.granted ?? 0} site={ctx.workspace.name} today={kstToday(new Date())} lang={L} T={pub} /></div>
-            : tab === "text" ? null : await notice(tab as "result" | "re")}
+          {tab === "text"
+            ? <TextEditor key={draft?.id ?? "new"} ws={slug} itemId={id} itemName={item.name} textId={draft?.id ?? null} initial={draft?.body ?? ""} effectiveOn={draft?.effective_on ?? ""} base={versions[0]?.version ?? null} version={draft?.version ?? null} can={canWrite} T={edT}>
+              {draft && <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} liveNote={versions[0] ? t(L, "term.pub.liveNote", { live: versions[0].version }) : null} effectiveOn={draft.effective_on} can={canWrite} consenters={items.find((x) => x.id === id)?.granted ?? 0} site={ctx.workspace.name} today={kstToday(new Date())} lang={L} T={pub} />}
+            </TextEditor>
+            : await notice(tab as "result" | "re")}
         </section>
         <section className="td-sec">
           <h2>{t(L, "term.ver.title")}</h2>
