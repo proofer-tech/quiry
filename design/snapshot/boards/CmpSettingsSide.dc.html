@@ -92,6 +92,7 @@ body{margin:0}
     <div class="ss-lbl">전체</div>
     <div class="ss-grp">
       <a class="ss-i" href="SettingsWorkspace.dc.html" aria-current="{{ cur.workspace }}"><span>워크스페이스</span></a>
+      <a class="ss-i" href="SettingsPlan.dc.html" aria-current="{{ cur.plan }}"><span>요금제</span></a>
       <a class="ss-i" href="SettingsIntegrations.dc.html" aria-current="{{ cur.integrations }}"><span>연동</span></a>
       <a class="ss-i" href="SettingsWebhooks.dc.html" aria-current="{{ cur.webhooks }}"><span>웹훅</span></a>
       <a class="ss-i" href="SettingsLegal.dc.html" aria-current="{{ cur.legal }}"><span>약관과 개인정보</span></a>
@@ -124,13 +125,13 @@ body{margin:0}
   </div>
 </nav>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"app": {"editor": "enum", "options": ["inquiry", "lead", "form", "send", "link", "family"], "default": "inquiry"}, "scope": {"editor": "enum", "options": ["all", "site"], "default": "all"}, "current": {"editor": "enum", "options": ["general", "theme", "conversation", "notifications", "leadFields", "leadImport", "leadConsent", "formBasic", "sendStart", "sendDomain", "sendSender", "sendConsent", "sendUnsub", "workspace", "integrations", "webhooks", "legal", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"], "default": "general"}, "profileHref": {"editor": null}, "notiHref": {"editor": null}, "$preview": {"width": 216, "height": 900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"app": {"editor": "enum", "options": ["inquiry", "lead", "form", "send", "link", "family"], "default": "inquiry"}, "scope": {"editor": "enum", "options": ["all", "site"], "default": "all"}, "current": {"editor": "enum", "options": ["general", "theme", "conversation", "notifications", "leadFields", "leadImport", "leadConsent", "formBasic", "sendStart", "sendDomain", "sendSender", "sendConsent", "sendUnsub", "workspace", "plan", "integrations", "webhooks", "legal", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"], "default": "general"}, "profileHref": {"editor": null}, "notiHref": {"editor": null}, "$preview": {"width": 216, "height": 900}}'>
 class Component extends DCLogic {
   renderVals() {
     const c = this.props.current ?? 'general';
     const app = this.props.app ?? 'inquiry';
     const site = (this.props.scope ?? 'all') === 'site';
-    const keys = ["general", "theme", "conversation", "notifications", "leadFields", "leadImport", "leadConsent", "formBasic", "sendStart", "sendDomain", "sendSender", "sendConsent", "sendUnsub", "workspace", "integrations", "webhooks", "legal", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"];
+    const keys = ["general", "theme", "conversation", "notifications", "leadFields", "leadImport", "leadConsent", "formBasic", "sendStart", "sendDomain", "sendSender", "sendConsent", "sendUnsub", "workspace", "plan", "integrations", "webhooks", "legal", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"];
     const cur = {};
     keys.forEach((k) => { cur[k] = c === k ? 'page' : undefined; });
     const names = { inquiry: '문의', lead: '고객', form: '폼', send: '발송', link: '링크' };

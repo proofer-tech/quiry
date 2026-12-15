@@ -1848,6 +1848,24 @@
       "x": 6080,
       "y": 9930
     },
+    "SettingsPlan.dc.html": {
+      "expand": "fill",
+      "h": 1360,
+      "page": "family",
+      "title": "콘솔 전체 설정 요금제 (지금 사용량, Free와 Partner, 결제 내역. 약관과 동의의 Partner 로 바꾸기에서 옴)",
+      "w": 1440,
+      "x": 0,
+      "y": 8130
+    },
+    "SettingsPlanCheckout.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "page": "family",
+      "title": "콘솔 전체 설정 요금제 Partner 결제 (주기, 결제 수단, 세금계산서, 요약)",
+      "w": 1440,
+      "x": 3040,
+      "y": 8330
+    },
     "SettingsProfile.dc.html": {
       "expand": "fill",
       "h": 1110,
@@ -3689,6 +3707,8 @@
     "ConsoleContactsLocked.dc.html",
     "SettingsGeneral.dc.html",
     "SettingsWorkspace.dc.html",
+    "SettingsPlan.dc.html",
+    "SettingsPlanCheckout.dc.html",
     "SettingsWebhooks.dc.html",
     "SiteInfo.dc.html",
     "SettingsIntegrations.dc.html",
