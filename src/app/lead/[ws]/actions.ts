@@ -60,7 +60,7 @@ export async function deleteContact(ws: string, id: string) {
 
 // 수신 동의 직접 입력(D37). 경로와 증빙이 없으면 서버에서도 저장하지 않는다. 저장은 cmd_consent(manual) 한 곳이다.
 export async function manualConsentAction(ws: string, contactId: string, f: { item: string; path: string; evidence: string; date: string }): Promise<{ ok: boolean }> {
-  const ctx = await requireAccount(ws);
+  const ctx = await requireAccount(ws, undefined, { allowOverLimit: true }); // 연락처 1,000명 초과로 잠겨도 동의 기록은 막지 않는다(동의 이력은 법적 증빙이다)
   await requirePermission(ctx, "contact.edit");
   const path = MANUAL_PATHS.includes(f.path as (typeof MANUAL_PATHS)[number]) ? f.path : "";
   const evidence = typeof f.evidence === "string" ? f.evidence.trim().slice(0, 500) : "";

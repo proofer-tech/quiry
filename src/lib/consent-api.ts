@@ -27,6 +27,12 @@ export async function authorize<T extends { keys: Set<string> }>(lookup: (bearer
   return { t };
 }
 
+// 동의 기록과 조회는 연락처 1,000명 초과 잠금(contact_locked_at)에서도 열어 둔다. Free 1개 남기기 잠금(locked_at)만 막는다
+export async function consentBlocked(wsId: string): Promise<boolean> {
+  const w = must(await db().from("workspaces").select("locked_at").eq("id", wsId).maybeSingle()) as { locked_at: string | null } | null;
+  return !w || !!w.locked_at;
+}
+
 export const MAX_ENTRIES = 100;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SKEW_MS = 60_000; // 서버와 기업 서버 시계 차이는 1분까지 봐 준다

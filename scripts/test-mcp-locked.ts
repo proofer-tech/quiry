@@ -27,4 +27,19 @@ assert.equal(await call("export_workspace"), "ran");
 assert.equal(await call("delete_contact"), "ran");
 const r2 = await call("list_conversations") as { isError: boolean; content: { text: string }[] };
 assert.equal(r2.isError, true); assert.match(r2.content[0].text, /workspace_locked/);
+// 동의 도구: 연락처 초과 잠금(over)에서도 열리고, 진짜 잠금(locked)에서만 workspace_locked 로 막힌다
+const { registerConsent } = await import("../src/lib/mcp/consent");
+const ctools = new Map<string, (...a: unknown[]) => Promise<unknown>>();
+const cserver = { registerTool: (n: string, _c: unknown, cb: (...a: unknown[]) => Promise<unknown>) => { ctools.set(n, cb); } };
+guardLocked(cserver as never);
+registerConsent(cserver as never);
+const ccall = (n: string, a: unknown) => ctools.get(n)!(a, { http: { authInfo: { extra: { tok: { tokenId: "t", workspaceId: "w", accountId: "u", keys: new Set(["contact.read", "contact.edit"]) } } } } }) as Promise<{ isError: boolean; content: { text: string }[] }>;
+const UU = "11111111-1111-1111-1111-111111111111";
+locked = null; over = "2026-12-13T00:00:00Z";
+for (const [n, a] of [["get_consent_status", { contact_id: UU }], ["record_consent", { entries: [{ contact_id: UU, item: "marketing_email", action: "withdraw" }] }]] as const) {
+  const ok = await ccall(n, a); // 잠금에 막히지 않고 고객 조회까지 간다(가짜 DB 에는 고객이 없다)
+  assert.doesNotMatch(JSON.stringify(ok), /workspace_locked|locked/i, n);
+}
+locked = "2026-12-01T00:00:00Z";
+for (const n of ["get_consent_status", "record_consent"]) assert.match(JSON.stringify(await ccall(n, n === "record_consent" ? { entries: [{ contact_id: UU, item: "x", action: "grant" }] } : { contact_id: UU })), /workspace_locked/i, n);
 console.log("ok");

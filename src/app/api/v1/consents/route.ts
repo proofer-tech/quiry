@@ -1,6 +1,6 @@
 import { lookupToken } from "@/lib/mcp/auth";
-import { contactInScope, mcpCtx, T, type Tok } from "@/lib/mcp/guard";
-import { MAX_ENTRIES, authorize, consentStatus, dbDeps, writeConsents } from "@/lib/consent-api";
+import { contactInScope, T, type Tok } from "@/lib/mcp/guard";
+import { MAX_ENTRIES, authorize, consentBlocked, consentStatus, dbDeps, writeConsents } from "@/lib/consent-api";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ const fail = (status: number, error: string, message: string) => Response.json({
 async function auth(req: Request, key: string): Promise<Tok | Response> {
   const a = await authorize(lookupToken, req.headers.get("authorization"), key);
   if (!("t" in a)) return fail(a.status, a.error, a.message);
-  if ((await mcpCtx(a.t)).workspace.locked_at) return fail(403, "workspace_locked", T("mcp.error.workspaceLocked"));
+  if (await consentBlocked(a.t.workspaceId)) return fail(403, "workspace_locked", T("mcp.error.workspaceLocked"));
   return a.t;
 }
 

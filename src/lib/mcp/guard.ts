@@ -118,7 +118,8 @@ export async function auditMcp(t: Tok, type: string, aggType: string, aggId: str
 }
 
 // 잠긴 워크스페이스(Free 1개만 남김)의 토큰은 내보내기 도구만 된다. 나머지는 workspace_locked 로 거절한다. MCP 서버를 만든 직후 한 번 부른다.
-const LOCKED_OK = new Set(["export_workspace", "export_contacts_csv", "delete_contact"]);
+// 동의 도구는 연락처 초과 잠금에서도 되고, 자기 안에서 진짜 잠금(locked_at)만 막는다(consent.ts)
+const LOCKED_OK = new Set(["export_workspace", "export_contacts_csv", "delete_contact", "get_consent_status", "record_consent", "lead_get_consent_status", "lead_record_consent"]);
 export function guardLocked(server: Srv) {
   const orig = server.registerTool.bind(server) as (...a: unknown[]) => unknown;
   (server as unknown as { registerTool: unknown }).registerTool = (name: string, cfg: unknown, cb: (...a: unknown[]) => Promise<unknown>) =>

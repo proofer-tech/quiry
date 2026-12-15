@@ -54,4 +54,9 @@ assert.equal(parseRef({}), null);
 assert.deepEqual(await consentStatus(d, OTHER, { external_id: "u1" }), { error: "contact_not_found" });
 assert.deepEqual(await consentStatus(d, WS, {}), { error: "bad_request" });
 assert.deepEqual(await consentStatus(d, WS, { external_id: "u1" }, "nope"), { error: "item_not_found" });
+// 발송 거르기: 철회한 고객(granted 집합에 없음)은 잠김 여부와 상관없이 광고, 야간, 개인정보 동의 조건에서 빠진다
+const { applyConsent } = await import("../src/lib/send-audience");
+const g = { marketing: new Set(["a"]), night: new Set(["a"]), privacy: new Set(["a"]) };
+assert.deepEqual(applyConsent(["a", "w"], g, { purpose: "ad", night: true, consentShown: false }).ids, ["a"]);
+assert.deepEqual(applyConsent(["a", "w"], g, { purpose: "general", night: false, consentShown: true }).ids, ["a"]);
 console.log("consent api ok");

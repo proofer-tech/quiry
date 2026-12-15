@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { consentStatus, dbDeps, MAX_ENTRIES, writeConsents } from "../consent-api";
+import { consentBlocked, consentStatus, dbDeps, MAX_ENTRIES, writeConsents } from "../consent-api";
 import { contactInScope, err, json, requireKey, T, tokOf, type Srv } from "./guard";
 
 // 공개 동의 API(/api/v1/consents)와 같은 동작. 읽기는 contact.read, 쓰기는 contact.edit
@@ -15,6 +15,7 @@ export function registerConsent(server: Srv) {
     const t = tokOf(ctx);
     const no = requireKey(t, "contact.read");
     if (no) return no;
+    if (await consentBlocked(t.workspaceId)) return err(T("mcp.error.workspaceLocked"));
     const r = await consentStatus(dbDeps((id) => contactInScope(t, id)), t.workspaceId, a, a.item);
     return "error" in r ? err(r.error) : json(r);
   });
@@ -29,6 +30,7 @@ export function registerConsent(server: Srv) {
     const t = tokOf(ctx);
     const no = requireKey(t, "contact.edit");
     if (no) return no;
+    if (await consentBlocked(t.workspaceId)) return err(T("mcp.error.workspaceLocked"));
     return json({ results: await writeConsents(dbDeps((id) => contactInScope(t, id)), t.workspaceId, t.accountId, a.entries, { via: "mcp", token_id: t.apiTokenId }) });
   });
 }
