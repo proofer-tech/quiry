@@ -31,7 +31,7 @@ export function sesTenant(ev: Record<string, any>): string | undefined { // esli
 }
 
 export type Action =
-  | { op: "track"; id: string; kind: "delivered" | "bounced" | "complained"; at: Date }
+  | { op: "track"; id: string; kind: "delivered" | "opened" | "clicked" | "bounced" | "complained"; at: Date; url?: string }
   | { op: "tenant"; paused: boolean; reason: string; name?: string; id?: string; arn?: string; at: Date }
   | { op: "noop" };
 type Any = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -54,6 +54,8 @@ export function interpret(ev: Any): Action {
   if (!id) return { op: "noop" };
   if (type === "Delivery") return { op: "track", id, kind: "delivered", at: new Date(ev.delivery?.timestamp ?? Date.now()) };
   if (type === "Bounce") return ev.bounce?.bounceType === "Permanent" ? { op: "track", id, kind: "bounced", at: new Date(ev.bounce?.timestamp ?? Date.now()) } : { op: "noop" };
+  if (type === "Open") return { op: "track", id, kind: "opened", at: new Date(ev.open?.timestamp ?? Date.now()) };
+  if (type === "Click") return { op: "track", id, kind: "clicked", at: new Date(ev.click?.timestamp ?? Date.now()), url: ev.click?.link };
   if (type === "Complaint") return { op: "track", id, kind: "complained", at: new Date(ev.complaint?.timestamp ?? Date.now()) };
   return { op: "noop" }; // Send, Reject, DeliveryDelay, Rendering Failure: ponytail: 발송 상태 열이 없어 저장하지 않는다
 }

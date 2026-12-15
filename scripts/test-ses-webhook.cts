@@ -45,6 +45,12 @@ const used = (fn: string) => calls.filter((c) => c.fn === fn);
   const t = used("cmd_send_track").map((x: any) => `${x.args[0].p_provider}:${x.args[0].p_kind}`);
   ok(t.join() === "ses-1:bounced,ses-2:complained,ses-3:delivered", "Bounce(Permanent), Complaint, Delivery 가 resend 와 같은 cmd_send_track 으로 저장된다(Transient 는 저장 안 함)");
 
+  calls.length = 0;
+  await post(r, sns("Notification", { eventType: "Open", mail: { messageId: "ses-5" }, open: { timestamp: "2026-12-14T05:00:00.000Z" } }));
+  await post(r, sns("Notification", { eventType: "Click", mail: { messageId: "ses-6" }, click: { timestamp: "2026-12-14T06:00:00.000Z", link: "https://example.com/a" } }));
+  const oc = used("cmd_send_track").map((x: any) => x.args[0]);
+  ok(oc.map((a: any) => `${a.p_provider}:${a.p_kind}`).join() === "ses-5:opened,ses-6:clicked" && oc[1].p_url === "https://example.com/a", "Open, Click 이 opened, clicked 로 저장되고 클릭 링크가 넘어간다");
+
   const dis = { "detail-type": "Sending Status Disabled", source: "aws.ses", time: "2026-12-14T04:00:00Z", detail: { tenantName: "ws-a", tenantId: "t-123" } };
   calls.length = 0;
   ok((await post(r, sns("Notification", dis))).status === 200, "SNS 로 온 tenant 정지 이벤트");

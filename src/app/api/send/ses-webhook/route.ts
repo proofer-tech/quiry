@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   // 시스템 메일(quiry-system tenant)은 로그만 남긴다. 고객사 발송 기록, 차단 목록, tenant 정지 상태를 바꾸지 않는다.
   const tn = sesTenant(ev) ?? (a.op === "tenant" ? a.name : undefined);
   if (tn === (process.env.SES_SYSTEM_TENANT || "quiry-system")) return NextResponse.json({ ok: true, system: true });
-  if (a.op === "track") await trackMail(a.id, a.kind, a.at);
+  if (a.op === "track") await trackMail(a.id, a.kind, a.at, a.url);
   else if (a.op === "tenant") await setTenantPause(a, a.paused, a.reason, a.at);
   return NextResponse.json({ ok: true });
 }
