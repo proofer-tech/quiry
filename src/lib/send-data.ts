@@ -267,10 +267,10 @@ export async function varsFor(wsId: string, items: { contact_id: string | null; 
   }
   return items.map((i) => ({ name: i.name, email: i.email, fields: (i.contact_id && byId.get(i.contact_id)) || {}, cols: {} }));
 }
-function renderFor(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "blocks"> & { purpose?: SendRow["purpose"] }, who: { name: string | null; unsubUrl: string; vars?: Vars; pixel?: string }, linkMap: Record<string, string> | undefined, L: Locale) {
+function renderFor(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "blocks"> & { purpose?: SendRow["purpose"] }, who: { name: string | null; unsubUrl: string; vars?: Vars }, linkMap: Record<string, string> | undefined, L: Locale) {
   return renderMail({
     subject: withPurpose(s.subject, s.purpose), preheader: s.preheader, blocks: s.blocks, name: who.name, vars: who.vars, nameFallback: nameFallback(L),
-    sender: ws.sender, brandName: ws.sender.from_name || ws.name, unsubUrl: who.unsubUrl, linkMap, pixel: who.pixel,
+    sender: ws.sender, brandName: ws.sender.from_name || ws.name, unsubUrl: who.unsubUrl, linkMap,
     replyNote: ws.sender.unsub_text || t(L, "send.mail.replyNote"), unsubLabel: t(L, "send.mail.unsub"), sentByLabel: ws.hide_brand ? null : t(L, "send.mail.sentBy"),
     ad: s.purpose === "ad" ? { prefix: t(L, "send.mail.adPrefix"), consent: t(L, "send.mail.adConsent"), pre: t(L, "send.mail.adPre"), tail: t(L, "send.mail.adTail") } : undefined,
   });
@@ -538,7 +538,7 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
       if (c?.send_mail_off_at || ident?.bounced_at) { await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "skipped", p_provider: null, p_error: c?.send_mail_off_at ? "off" : "bounced" }); return; }
       try {
         const unsubUrl = `${sendBaseUrl()}/u/${r.id}`;
-        const { html, text } = renderFor(ws, sr, { name: c?.name ?? r.name, unsubUrl, vars: vs[k], pixel: `${sendBaseUrl()}/api/send/open/${r.id}` }, map, L);
+        const { html, text } = renderFor(ws, sr, { name: c?.name ?? r.name, unsubUrl, vars: vs[k] }, map, L);
         const out = await deliver({ to: r.email, from: fromHeader(ws), subject: fillSubject(withPurpose(sr.subject, sr.purpose), vs[k], L), html, text, replyTo: replyTo(ws, r.id), unsubUrl, tenant: ws.ses_tenant_name });
         await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "sent", p_provider: out.id, p_error: null });
       } catch (e) {
@@ -654,16 +654,6 @@ export const releaseSuspension = (wsId: string, actor: SendActor) => rpc<boolean
 // ---- SES 웹훅이 부르는 반응 기록 ----
 export async function trackMail(providerId: string, kind: "delivered" | "opened" | "clicked" | "bounced" | "complained", at: Date, url?: string) {
   await rpc("cmd_send_track", { p_provider: providerId, p_kind: kind, p_at: at.toISOString(), p_url: url ?? null });
-}
-
-// 메일 안 열림 그림이 불렸을 때: 받는 사람 토큰으로 provider id 를 찾아 SES Open 과 같은 기록을 남긴다.
-// ponytail: SES 설정 세트에 OPEN 이벤트 대상이 없어 quiry 가 직접 센다. 나중에 SES OPEN 을 켜면 open_count 가 두 번 오르니 둘 중 하나만 둔다
-export async function trackOpen(token: string, at = new Date()): Promise<boolean> {
-  if (!/^[A-Za-z0-9]{16,24}$/.test(token)) return false;
-  const r = must(await db().from("send_recipients").select("provider_id").eq("id", token).maybeSingle()) as { provider_id: string | null } | null;
-  if (!r?.provider_id) return false;
-  await trackMail(r.provider_id, "opened", at);
-  return true;
 }
 
 // ---- 목록 머리의 숫자 ----
