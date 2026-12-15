@@ -48,9 +48,6 @@
 .td-sw input:checked + .td-swt::after { transform: translateX(16px); }
 .td-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .td-card { border: var(--q-line-w) solid var(--line); border-radius: var(--r12); background: var(--wh); }
-.td-ch { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: var(--q-line-w) solid var(--line); }
-.td-ch h3 { font-size: var(--fs15); }
-.td-cb { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px; }
 
 /* 안내 메일 미리보기(시안 ConsentNoticeMails) */
 .td-mail { overflow: hidden; }

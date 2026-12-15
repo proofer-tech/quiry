@@ -30,7 +30,7 @@ function Stack({ sites, label }: { sites: TermSite[]; label: string }) {
   );
 }
 
-// 약관과 동의 항목 목록(시안 TermItems): 항목 표, 자동 통지와 재확인, quiry 표시, 항목 종류
+// 약관과 동의 항목 목록(시안 TermItems): 항목 표, 자동 통지와 재확인, quiry 표시
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ site?: string }> }) {
   const { ws } = await params;
   const sp = await searchParams;
@@ -99,13 +99,6 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <section className="td-sec" id="brand">
           <div className="td-sech"><h2>{t(L, "term.brand.title")} <PartnerBadge /></h2></div>
           <div className="td-swrow"><div className="td-swt2"><b>{t(L, "term.brand.sw")}</b><span>{t(L, "term.brand.sub")}</span></div>{sw(t(L, "term.brand.swLabel"), true)}</div>
-        </section>
-        <section className="td-sec">
-          <h2>{t(L, "term.kinds.title")}</h2>
-          <div className="td-two">
-            <div className="td-card"><div className="td-ch"><h3>{t(L, "term.kinds.tpl")}</h3><span className="sd-chip brand">{t(L, "term.kinds.tplChip")}</span></div><div className="td-cb"><p className="sd-muted">{t(L, "term.kinds.tplA")}</p><p className="sd-muted">{t(L, "term.kinds.tplB")}</p></div></div>
-            <div className="td-card"><div className="td-ch"><h3>{t(L, "term.kinds.own")}</h3><span className="sd-chip">{t(L, "term.kinds.ownChip")}</span></div><div className="td-cb"><p className="sd-muted">{t(L, "term.kinds.ownA")}</p><p className="sd-muted">{t(L, "term.kinds.ownB")}</p></div></div>
-          </div>
         </section>
       </div></main>
     </div>
