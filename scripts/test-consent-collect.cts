@@ -14,9 +14,9 @@ require.cache[dbPath]!.exports = { db: () => ({ from: q }), must: (r: any) => r.
 (async () => {
   const { dbDeps } = require("../src/lib/collect");
   const d = dbDeps("ws", "ua");
-  assert.equal(await d.consent("c1", "marketing", true, "embed"), true); // 별칭 marketing = marketing_email
-  assert.equal(await d.consent("c1", "privacy", false, "api"), true);
-  assert.equal(await d.consent("c1", "night_ad", true, "api"), false); // 다른 워크스페이스 항목은 못 찾는다
+  assert.equal(await d.consent("c1", "marketing", true, "embed", { signed: false }), true); // 별칭 marketing = marketing_email
+  assert.equal(await d.consent("c1", "privacy", false, "api", { signed: true }), true);
+  assert.equal(await d.consent("c1", "night_ad", true, "api", { signed: true }), false); // 다른 워크스페이스 항목은 못 찾는다
   assert.equal(await d.consent("c1", "22222222-2222-2222-2222-222222222222", true, "api"), true);
   assert.deepEqual(calls.map((c) => [c[0], c[1].p_action, c[1].p_args.item_id.slice(0, 2), c[1].p_args.source, c[1].p_args.text_id]),
     [["cmd_consent", "grant", "22", "embed", "tx1"], ["cmd_consent", "withdraw", "11", "api", "tx1"], ["cmd_consent", "grant", "22", "api", "tx1"]]);

@@ -13,7 +13,8 @@ import { verifyIdentityHash } from "./widget";
 //   t: "identify" | "attrib" | "visit"
 //     identify: user { id, email?, name?, hash }. hash = hex(HMAC-SHA256(identity_secret, id)), 위젯 boot 와 같은 서명이 있어야 한다
 //     attrib:   qlk "처음,마지막" | [처음, 마지막] | { f, l }  (link-attrib 의 parseQlk 와 같다)
-//     consent:  item(항목 키: template_key, 별칭 marketing, 또는 id), on(true 동의, false 철회), s("api"|"embed", 기본 api). cmd_consent 로만 기록한다
+//     consent:  item(항목 키: template_key, 별칭 marketing, 또는 id), on(true 동의, false 철회), s("api"|"embed", 기본 api), user { id, hash }?. cmd_consent 로만 기록한다
+//               user 가 서명되면 그 회원 고객에 s 로, 없으면 source "visitor"(익명 방문자 동의)로 기록한다. 둘 다 meta.signed 를 남기고, 틀린 서명은 기록하지 않는다
 //     visit:    url(http/https), referrer?, at?(ms, 지금에서 ±1일만, 아니면 서버 시각)
 // Origin(없으면 Referer)이 사이트의 허용 도메인과 맞을 때만 쓴다. 같은 키는 1분에 30건까지(서버 인스턴스별).
 // 방문 기록은 contact_visits 에 저장만 한다(고객 상세 보드에 자리가 없다).
@@ -24,7 +25,7 @@ export type CollectDeps = {
   identify(deviceId: string, user: { id: string; email: string | null; name: string | null }): Promise<string>;
   attribute(contactId: string, qlk: unknown): Promise<unknown>;
   visit(contactId: string, row: { url: string; referrer: string | null; at: string }): Promise<void>;
-  consent(contactId: string, item: string, on: boolean, source: "api" | "embed"): Promise<boolean>;
+  consent(contactId: string, item: string, on: boolean, source: "api" | "embed" | "visitor", meta: { signed: boolean }): Promise<boolean>;
 };
 
 const KEY = /^[A-Za-z0-9_-]{16,64}$/;
@@ -61,7 +62,12 @@ export async function runCollect(d: CollectDeps, c: CollectCtx, origin: string |
   } else if (t === "consent") {
     const item = str(j.item, 80);
     if (!item || typeof j.on !== "boolean") return false;
-    return d.consent(contactId, item, j.on, j.s === "embed" ? "embed" : "api");
+    // 서명된 회원(user.id + hash)이면 그 회원 고객에 정식 source 로, 서명이 없으면 익명 방문자 동의("visitor")로 구분해 기록한다. 틀린 서명은 기록하지 않는다
+    const u = j.user as { id?: unknown; hash?: unknown } | undefined;
+    if (u === undefined || u === null) return d.consent(contactId, item, j.on, "visitor", { signed: false });
+    if (typeof u.id !== "string" || !u.id || typeof u.hash !== "string" || !verifyIdentityHash(c.secret, u.id, u.hash)) return false;
+    contactId = await d.identify(vis.deviceId, { id: u.id.slice(0, 200), email: null, name: null });
+    return d.consent(contactId, item, j.on, j.s === "embed" ? "embed" : "api", { signed: true });
   } else if (t === "attrib") {
     await d.attribute(contactId, j.qlk);
   } else {
@@ -102,11 +108,11 @@ export function dbDeps(wsId: string, ua: string): CollectDeps {
       return r.contact_id;
     },
     attribute: (contactId, qlk) => attributeClicks(wsId, contactId, qlk, "identify", { source: "collect" }),
-    async consent(contactId, item, on, source) {
+    async consent(contactId, item, on, source, meta) {
       const it = await consentItemByKey(wsId, item);
       if (!it) return false;
       const txt = must(await db().from("consent_texts").select("id").eq("item_id", it.id).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false }).limit(1)) as { id: string }[];
-      await rpc("cmd_consent", { p_ws: wsId, p_actor: null, p_action: on ? "grant" : "withdraw", p_args: { contact_id: contactId, item_id: it.id, text_id: txt[0]?.id ?? null, source } });
+      await rpc("cmd_consent", { p_ws: wsId, p_actor: null, p_action: on ? "grant" : "withdraw", p_args: { contact_id: contactId, item_id: it.id, text_id: txt[0]?.id ?? null, source, meta } });
       return true;
     },
     async visit(contactId, row) { must(await db().from("contact_visits").insert({ workspace_id: wsId, contact_id: contactId, ...row })); },

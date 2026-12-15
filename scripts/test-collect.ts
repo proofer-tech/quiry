@@ -14,7 +14,7 @@ const d: CollectDeps = {
   async identify(dev, u) { const id = dev.replace("dev-", ""); Object.assign(contacts.get(id)!, { external: u.id, email: u.email, name: u.name }); return id; },
   async attribute(id, qlk) { contacts.get(id)!.qlk.push(qlk); },
   async visit(id, row) { contacts.get(id)!.visits.push(row); },
-  async consent(id, item, on, source) { consents.push([id, item, on, source]); return item != "nope"; },
+  async consent(id, item, on, source, meta) { consents.push([id, item, on, source, meta.signed]); return item != "nope"; },
 };
 const consents: unknown[][] = [];
 const secret = "s3cret", ctx = { wsId: "ws1", secret, allowed: ["https://shop.example.com", "https://*.example.org"] };
@@ -48,10 +48,13 @@ let ok = 0; for (let i = 0; i < 40; i++) if (allow(`r:${k2}`, now)) ok++;
 assert.equal(ok, 30);
 assert.equal(allow(`r:${k2}`, now + 61_000), true);
 // 동의 체크: 켜면 grant, 끄면 철회, source 는 api 기본·embed. 코어는 키를 a 로 보낸다
+// 동의: 서명 없으면 익명 방문자(visitor, signed=false), 서명된 회원이면 정식 source(api 기본·embed, signed=true), 틀린 서명은 기록 안 함. 코어는 키를 a 로 보낸다
 assert.equal(await runCollect(d, ctx, O, { a: K, t: "consent", item: "privacy", on: true }, now), true);
-assert.equal(await runCollect(d, ctx, O, { v: K, t: "consent", item: "privacy", on: false, s: "embed" }, now), true);
-assert.deepEqual(consents, [["c1", "privacy", true, "api"], ["c1", "privacy", false, "embed"]]);
+assert.equal(await runCollect(d, ctx, O, { v: K, t: "consent", item: "privacy", on: false, user: { id: "u1", hash: hash("u1") } }, now), true);
+assert.equal(await runCollect(d, ctx, O, { v: K, t: "consent", item: "privacy", on: true, s: "embed", user: { id: "u1", hash: hash("u1") } }, now), true);
+assert.equal(await runCollect(d, ctx, O, { v: K, t: "consent", item: "privacy", on: true, user: { id: "u1", hash: "bad" } }, now), false);
+assert.deepEqual(consents, [["c1", "privacy", true, "visitor", false], ["c1", "privacy", false, "api", true], ["c1", "privacy", true, "embed", true]]);
 assert.equal(await runCollect(d, ctx, O, { v: K, t: "consent", item: "privacy", on: "yes" }, now), false);
 assert.equal(await runCollect(d, ctx, "https://evil.com", { v: K, t: "consent", item: "privacy", on: true }, now), false);
-assert.equal(consents.length, 2);
+assert.equal(consents.length, 3);
 console.log("collect ok");

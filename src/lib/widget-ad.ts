@@ -15,5 +15,5 @@ export async function widgetAdText(ws: { id: string; settings: Record<string, un
 // 켜짐일 때만 부른다. 서비스가 꺼져 있거나 문구가 없으면 아무것도 쓰지 않는다
 export async function grantWidgetAd(ws: { id: string; settings: Record<string, unknown> }, contactId: string, on: boolean, ua: string): Promise<boolean> {
   if (!on || !(await widgetAdText(ws))) return false;
-  return dbDeps(ws.id, ua).consent(contactId, "marketing_email", true, "embed");
+  return dbDeps(ws.id, ua).consent(contactId, "marketing_email", true, "embed", { signed: false });
 }
