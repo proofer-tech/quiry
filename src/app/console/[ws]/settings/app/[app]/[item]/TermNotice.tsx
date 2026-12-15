@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
+import { planPath } from "@/lib/base-url";
 import type { Switch, TermPatch, TermSettings } from "@/lib/term-settings";
 import { saveTermSettings } from "./actions";
 
@@ -46,7 +47,7 @@ export default function TermNotice({ ws, locale, term, partner, manage }: { ws: 
         <p className="q-muted">{T("desc")}</p>
         {row("autoNotice", T("autoName"), T("autoDesc"), T("autoSwitch"), term.autoNotice)}
         {row("reconfirm", T("reName"), T("reDesc"), T("reSwitch"), term.reconfirm)}
-        {!partner && <div className="q-note"><b>{T("freeTitle")}</b><p>{T("freeBody")}</p></div>}
+        {!partner && <div className="q-note"><b>{T("freeTitle")}</b><p>{T("freeBody")}</p><a className="q-btn" href={planPath(ws, "term")}>{T("upgrade")}</a></div>}
       </section>
       <section className="q-sec">
         <h2>{T("brandTitle")} <span className="q-muted">{T("partner")}</span></h2>

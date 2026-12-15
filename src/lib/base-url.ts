@@ -84,3 +84,7 @@ export function errorHome(protocol: string, host: string) {
   const m = /^(chat|form|link|send|term|lead)\.(.+)$/i.exec(host);
   return m ? { origin: `${protocol}//${m[2]}`, chat: m[1].toLowerCase() === "chat" } : null;
 }
+// 요금제 화면 주소: from 은 어느 화면에서 왔는지(term 등). Partner 로 바꾸기 버튼과 한도 안내가 같은 함수로 만든다
+// planPath 는 상대 주소(클라이언트 컴포넌트용, PUBLIC_BASE_URL 이 없는 곳), planUrl 은 절대 주소(서버용)
+export const planPath = (ws: string, from?: string) => `/console/${ws}/settings/plan${from ? `?from=${encodeURIComponent(from)}` : ""}`;
+export const planUrl = (ws: string, from?: string) => `${baseUrl()}${planPath(ws, from)}`;

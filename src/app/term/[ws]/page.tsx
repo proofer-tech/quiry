@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { servicesOn } from "@/lib/services-on";
-import { baseUrl } from "@/lib/base-url";
+import { baseUrl, planUrl } from "@/lib/base-url";
 import { listItems, termSites, type TermItem, type TermSite } from "@/lib/consent-items";
 import PartnerBadge from "@/components/PartnerBadge";
 import SitePick, { Fav } from "@/components/console/SitePick";
@@ -90,7 +90,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </table>{!items.length && <div className="sd-empty">{t(L, "term.empty")}</div>}</div>
         </section>
         <section className="td-sec" id="auto">
-          <div className="td-sech"><h2>{t(L, "term.auto.title")} <PartnerBadge /></h2><a className="sd-btn xs" href={`${baseUrl()}/console/${slug}/settings`}>{t(L, "term.auto.switch")}</a></div>
+          <div className="td-sech"><h2>{t(L, "term.auto.title")} <PartnerBadge /></h2><a className="sd-btn xs" href={planUrl(slug, "term")}>{t(L, "term.auto.switch")}</a></div>
           <p className="sd-muted">{t(L, "term.auto.sub")}</p>
           <div className="td-swrow"><div className="td-swt2"><b>{t(L, "term.auto.result")}</b><span>{t(L, "term.auto.resultSub")}</span></div>{sw(t(L, "term.auto.resultSw"))}</div>
           <div className="td-swrow"><div className="td-swt2"><b>{t(L, "term.auto.re")}</b><span>{t(L, "term.auto.reSub")}</span></div>{sw(t(L, "term.auto.reSw"))}</div>
