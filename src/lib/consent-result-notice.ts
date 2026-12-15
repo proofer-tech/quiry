@@ -1,0 +1,32 @@
+// 처리 결과 자동 통지의 순수 규칙(시험 대상): 보낼 시점과 보낼지 말지. DB 와 발송은 consent-result-job.ts 가 맡는다.
+// 대상 이벤트는 consent.granted(granted) 와 consent.withdrawn(withdrawn) 이고, 같은 이벤트에는 한 번만 보낸다(기록 고유 키 cycle_key = e<이벤트 id>).
+import { createHmac } from "node:crypto";
+import { readNotice, readTerm } from "./term-settings";
+
+export const DAY = 86400_000;
+export const RESULT_ITEM_KEY = "marketing_email"; // 이 통지는 메일 광고 수신 동의 항목만 다룬다(시스템 템플릿 문구가 그렇다)
+export const LOOKBACK_DAYS = 30; // 켜기 전이나 오래전 이벤트를 뒤늦게 쏟아내지 않는다
+
+// 보낼 시점: 바로(now) 는 기록된 때, 7일 안(d7) 은 기록하고 7일 뒤. 법정 기한 안이다(D27).
+export const noticeDueAt = (occurredAt: Date, when: "now" | "d7"): Date => new Date(occurredAt.getTime() + (when === "d7" ? 7 * DAY : 0));
+export const noticeCycleKey = (eventId: number) => `e${eventId}`;
+// 같은 이벤트는 같은 받는 사람 id 라 두 번 들어가지 않는다. id 는 수신 거부 링크에 들어가는 토큰이라(영숫자 16~24자) 이벤트 번호만으로 짐작되면 안 되고, 서버 비밀로 HMAC 한다.
+export const noticeRecipientId = (eventId: number, secret: string) => createHmac("sha256", secret).update(`consent-result:${eventId}`).digest("hex").slice(0, 24);
+
+export type Gate = { settings: unknown; plan: string | null | undefined; sendEnabled: boolean };
+// Partner 만, 자동 통지가 켜져 있고 발송이 켜져 있을 때만 보낸다(needs_send 규칙). 켠 시각이 없으면 보내지 않는다.
+export function noticeGate(g: Gate): { when: "now" | "d7"; since: Date } | null {
+  const a = readTerm(g.settings, g.plan).autoNotice;
+  if (!a.on || !g.sendEnabled || !a.at) return null;
+  return { when: readNotice(g.settings).result, since: new Date(a.at) };
+}
+
+export type EventLite = { id: number; kind: "granted" | "withdrawn"; occurred_at: string };
+// 지금 보낼 이벤트만 고른다: 켠 뒤에 기록됐고, 너무 오래되지 않았고, 시점이 지났고, 이미 보낸 기록이 없는 것
+export function dueEvents(events: EventLite[], done: Set<number>, gate: { when: "now" | "d7"; since: Date }, now: Date): EventLite[] {
+  const floor = Math.max(gate.since.getTime(), now.getTime() - LOOKBACK_DAYS * DAY);
+  return events.filter((e) => {
+    const at = new Date(e.occurred_at);
+    return !done.has(e.id) && at.getTime() >= floor && noticeDueAt(at, gate.when).getTime() <= now.getTime();
+  });
+}

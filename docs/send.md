@@ -85,3 +85,11 @@
 - 쓰기: 서버 `addGroupRecipients`(`send-data.ts`) -> DB `cmd_send_group_add`. 같은 종류와 기간이면 기존 그룹에 받는 사람을 더하고 `recipient_count` 가 늘어난다. 이미 보낸 그룹에 더하면 다시 `scheduled` 로 돌아가 큐 작업 `send.dispatch` 가 새로 등록된다. 이벤트: 새로 만들 때 `send.created`, 더할 때마다 `send.group_added`(added 수 포함).
 - 보내기: 기존 큐 소비자 `dispatchSend` 가 그대로 보낸다. 받는 사람별 제목과 본문이 있으면 그것으로 그리고(`mailOf`), 수신 거부와 반송 확인, 중복 방지(`cmd_send_claim`)도 같다. 그룹 발송은 시스템 안내라서 센드 연동이 꺼져 있어도 시작한다(`cmd_send_begin`). 연락처 잠금은 따른다.
 - 목록: 그룹 발송은 한 줄 묶음(받은 사람 수, 열람률, 그룹 발송 표시)이고 펼치면 앞 4명의 결과와 합계가 나온다. "받는 사람 모두 보기"는 받는 사람별 기록 화면(`/s/<id>/archive`)이다.
+
+## 9. 처리 결과 자동 통지(티켓 ba7797f2, 요구 d946f88f)
+- 작업은 `/api/cron/consent-notice`(10분마다)가 `src/lib/consent-result-job.ts` 를 불러 돌린다. 규칙(보낼 시점, 게이트)은 `src/lib/consent-result-notice.ts` 에 있고 `scripts/test-consent-result-notice.ts` 가 고정한다.
+- 대상은 메일 광고 수신 동의 항목(marketing_email)의 granted, withdrawn 이벤트다. 문구가 메일 광고 수신 동의 기준이라 SMS 와 야간 광고 항목은 이 통지에 넣지 않았다.
+- 보낼 시점은 term-settings 의 result_when 이다. 바로(now)는 기록된 때고, 7일 안(d7)은 기록한 뒤 7일이 지난 때다. 자동 통지를 켠 시각보다 앞선 이벤트와 30일이 넘게 지난 이벤트는 보내지 않는다.
+- Partner 이고 자동 통지가 켜져 있고 발송이 켜져 있을 때만 보낸다(needs_send 규칙).
+- 시스템 템플릿 consent_result 를 채워 그룹 발송(result, ISO 주)에 받는 사람으로 더하고, 안내 기록(consent_notices, kind result, cycle_key e<이벤트 id>)을 남긴다. 받는 사람 id 는 이벤트 id 를 서버 비밀로 HMAC 한 값이라 같은 이벤트를 다시 더해도 한 줄이고, 기록 고유 키가 두 번째 기록을 거절한다.
+- 메일 주소가 없는 고객은 건너뛴다. 수신 거부한 고객에게도 처리 결과는 알린다(법정 통지).

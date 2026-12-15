@@ -1,0 +1,66 @@
+import "server-only";
+import { db, must } from "./db";
+import { fillNotice } from "./consent-notice";
+import { RESULT_ITEM_KEY, dueEvents, noticeCycleKey, noticeGate, noticeRecipientId, type EventLite } from "./consent-result-notice";
+import { addGroupRecipients, loadSendWs, type GroupItem } from "./send-data";
+import { listTemplates } from "./send-templates";
+import { rpc } from "./db";
+import { t } from "./i18n";
+
+// 처리 결과 자동 통지 작업(cron 이 10분마다 부른다). 동의나 철회가 기록되면 설정한 때(바로, 7일 안)에 시스템 템플릿 consent_result 로
+// 그룹 발송(주 단위)에 받는 사람을 더하고, 같은 이벤트에 한 번만 보내도록 안내 기록(consent_notices, 고유 키)을 남긴다.
+// ponytail: 워크스페이스를 전부 훑는다. 자동 통지를 켠 곳이 수백 곳이 되면 settings 조건을 DB 쪽으로 옮긴다.
+type Ws = { id: string; plan: string | null; settings: unknown };
+export type JobResult = { workspaces: number; sent: number; skipped: number };
+
+export async function runResultNotices(now = new Date(), only?: string): Promise<JobResult> {
+  const out: JobResult = { workspaces: 0, sent: 0, skipped: 0 };
+  let q = db().from("workspaces").select("id,plan,settings").eq("plan", "partner").not("settings->term->auto_notice", "is", null);
+  if (only) q = q.eq("id", only);
+  for (const w of must(await q) as Ws[]) {
+    try { const r = await noticeWorkspace(w, now); out.workspaces++; out.sent += r.sent; out.skipped += r.skipped; }
+    catch (e) { console.error("[consent-result]", w.id, e); }
+  }
+  return out;
+}
+
+export async function noticeWorkspace(w: Ws, now: Date): Promise<{ sent: number; skipped: number }> {
+  const ws = await loadSendWs(w.id);
+  const gate = noticeGate({ settings: w.settings, plan: w.plan, sendEnabled: ws.send_enabled });
+  if (!gate || ws.locked) return { sent: 0, skipped: 0 };
+  const item = must(await db().from("consent_items").select("id").eq("workspace_id", w.id).eq("template_key", RESULT_ITEM_KEY).maybeSingle()) as { id: string } | null;
+  if (!item) return { sent: 0, skipped: 0 };
+  const since = new Date(Math.max(gate.since.getTime(), now.getTime() - 31 * 86400_000)).toISOString();
+  const rows = must(await db().from("consent_events").select("id,contact_id,kind,occurred_at").eq("workspace_id", w.id).eq("item_id", item.id).gte("occurred_at", since).order("id").limit(500)) as (EventLite & { contact_id: string })[];
+  if (!rows.length) return { sent: 0, skipped: 0 };
+  const done = new Set((must(await db().from("consent_notices").select("event_id").eq("workspace_id", w.id).eq("kind", "result").in("event_id", rows.map((r) => r.id))) as { event_id: number }[]).map((r) => r.event_id));
+  const due = dueEvents(rows, done, gate, now);
+  if (!due.length) return { sent: 0, skipped: 0 };
+  const tpl = (await listTemplates(w.id, "mail")).find((x) => x.system && x.system_key === "consent_result");
+  if (!tpl) return { sent: 0, skipped: due.length };
+  const cids = [...new Set(due.map((e) => rows.find((r) => r.id === e.id)!.contact_id))];
+  const ids = must(await db().from("contact_identities").select("contact_id,value").eq("workspace_id", w.id).eq("kind", "email").in("contact_id", cids)) as { contact_id: string; value: string }[];
+  const names = must(await db().from("contacts").select("id,name").eq("workspace_id", w.id).in("id", cids)) as { id: string; name: string | null }[];
+  if (!process.env.SUPABASE_SECRET_KEY) throw new Error("SUPABASE_SECRET_KEY is required");
+  const L = "ko" as const;
+  const labels = { sender: t(L, "term.n.tbl.sender"), request: t(L, "term.n.tbl.request"), requestedOn: t(L, "term.n.tbl.on"), result: t(L, "term.n.tbl.result") };
+  const items: (GroupItem & { event: EventLite & { contact_id: string } })[] = [];
+  for (const e of due) {
+    const ev = rows.find((r) => r.id === e.id)!;
+    const email = ids.find((i) => i.contact_id === ev.contact_id)?.value;
+    if (!email) continue; // 메일 주소가 없는 고객은 이 통지를 보낼 수 없다
+    const f = fillNotice("consent_result", tpl, { site: ws.name, company: ws.sender.company, requestLabel: t(L, "term.n.tbl.reqName"), requestedOn: new Date(ev.occurred_at), resultLabel: t(L, ev.kind === "granted" ? "term.n.tbl.resName" : "term.n.tbl.resWd"), labels });
+    items.push({ id: noticeRecipientId(ev.id, process.env.SUPABASE_SECRET_KEY ?? ""), contact_id: ev.contact_id, email, name: names.find((n) => n.id === ev.contact_id)?.name ?? null, subject: f.subject, blocks: f.blocks, event: ev });
+  }
+  if (!items.length) return { sent: 0, skipped: due.length };
+  // 받는 사람 id 가 이벤트마다 정해져 있어 같은 이벤트를 다시 더해도 한 줄이다(on conflict do nothing). 그룹에 먼저 더하고 기록을 남긴다
+  await addGroupRecipients(w.id, { type: "system" }, { kind: "result", subject: items[0].subject ?? "", items, at: now });
+  let sent = 0;
+  for (const i of items) {
+    try {
+      await rpc("cmd_consent_notice", { p_ws: w.id, p_actor: null, p_action: "record", p_args: { contact_id: i.contact_id, item_id: item.id, event_id: i.event.id, kind: "result", cycle_key: noticeCycleKey(i.event.id), email: i.email, recipient_id: i.id } });
+      sent++;
+    } catch (e) { if ((e as { code?: string }).code !== "23505") throw e; } // 이미 보낸 이벤트
+  }
+  return { sent, skipped: due.length - sent };
+}
