@@ -372,6 +372,12 @@ img.favicon{display:inline-block;flex:none;border-radius:3px;background:none;box
 .ri.apps{color:var(--sub)}
 .ri.apps:hover{background:var(--soft);color:var(--ink)}
 .ll{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 링크별 클릭 행: 누르면 quiry 링크 상세로 (2026-12-15) */
+a.br.go{grid-template-columns:minmax(0,1fr) 46px 16px;margin:0 -8px;padding:4px 8px;border-radius:8px;color:inherit}
+a.br.go:hover{background:var(--soft)}
+a.br.go:hover .bar span{text-decoration:underline;text-underline-offset:3px}
+a.br.go>svg{width:16px;height:16px;color:var(--sub)}
+a.br.go:hover>svg{color:#0A7BC4}
 </style>
 </helmet>
 <div class="qf nw" style="width:1440px;height:900px">
@@ -409,9 +415,9 @@ img.favicon{display:inline-block;flex:none;border-radius:3px;background:none;box
           <div class="g2">
             <div class="card"><h3>보낸 뒤 시간별 열람 <small>첫 48시간</small></h3><div class="bars"><i style="height:4%" title="4"></i><i style="height:30%" title="30"></i><i style="height:92%" title="92"></i><i style="height:66%" title="66"></i><i style="height:41%" title="41"></i><i style="height:28%" title="28"></i><i style="height:22%" title="22"></i><i style="height:18%" title="18"></i><i style="height:25%" title="25"></i><i style="height:31%" title="31"></i><i style="height:20%" title="20"></i><i style="height:12%" title="12"></i><i style="height:9%" title="9"></i><i style="height:7%" title="7"></i></div><div class="bx"><span>08시</span><span>11월 27일 밤</span><span>48시간</span></div></div>
             <div class="card"><h3>링크별 클릭 <small>본문 링크는 quiry 링크로 바뀌어 고객 활동에 남아요</small></h3><div class="brk">
-<div class="br"><span class="bar" style="--w:100%"><span>발표 자료 모음 · link.quiry.me/r4Tm1Z</span></span><b class="num">24</b></div>
-<div class="br"><span class="bar" style="--w:46%"><span>11회차 미리 신청 · link.quiry.me/p0LzW8</span></span><b class="num">11</b></div>
-<div class="br"><span class="bar" style="--w:13%"><span>quiry 소개 · link.quiry.me/aB3x9K</span></span><b class="num">3</b></div>
+<a class="br go" href="LinkDetail.dc.html" title="quiry 링크에서 보기" aria-label="발표 자료 모음, 클릭 24번, quiry 링크에서 보기"><span class="bar" style="--w:100%"><span>발표 자료 모음 · link.quiry.me/r4Tm1Z</span></span><b class="num">24</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+<a class="br go" href="LinkDetail.dc.html" title="quiry 링크에서 보기" aria-label="11회차 미리 신청, 클릭 11번, quiry 링크에서 보기"><span class="bar" style="--w:46%"><span>11회차 미리 신청 · link.quiry.me/p0LzW8</span></span><b class="num">11</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+<a class="br go" href="LinkDetail.dc.html" title="quiry 링크에서 보기" aria-label="quiry 소개, 클릭 3번, quiry 링크에서 보기"><span class="bar" style="--w:13%"><span>quiry 소개 · link.quiry.me/aB3x9K</span></span><b class="num">3</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
             </div></div>
           </div>
           <div class="card"><h3>답장 <small>답장은 받은 문의 대화가 돼요</small></h3>
