@@ -39,7 +39,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { item, versions } = found;
   const partner = isPartner(ctx.workspace.plan);
   const canWrite = !ctx.workspace.locked_at && ctx.can("send.write");
-  const pub = Object.fromEntries(["btn", "title", "item", "ver", "eff", "note", "req", "ph", "hint", "agree", "cancel", "close", "err.invalid"].map((k) => [k, t(L, `term.pub.${k}`)]).concat([["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]])) as React.ComponentProps<typeof PublishButton>["T"];
+  const pub = Object.fromEntries(["btn", "title", "item", "ver", "eff", "effHint", "note", "req", "ph", "hint", "agree", "cancel", "close", "err.invalid"].map((k) => [k, t(L, `term.pub.${k}`)]).concat([["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]])) as React.ComponentProps<typeof PublishButton>["T"];
   const want = (TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "text";
   const tab = want !== "text" && !partner ? "text" : want;
   const href = (k: string) => `/${slug}/i/${id}${k === "text" ? "" : `?tab=${k}`}`;

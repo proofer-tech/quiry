@@ -37,12 +37,15 @@ export async function createItemAction(ws: string, name: string): Promise<TermRe
 }
 
 // 배포: 배포 메모(필수)와 책임 확인을 서버에서도 확인한다. 메모는 DB 트리거도 한 번 더 막는다.
-export async function publishTextAction(ws: string, textId: string, note: string, agreed: boolean): Promise<TermResult> {
+export async function publishTextAction(ws: string, textId: string, note: string, agreed: boolean, effectiveOn?: string): Promise<TermResult> {
   const ctx = await guard(ws);
   if (!ctx) return { ok: false, error: "forbidden" };
   const n = typeof note === "string" ? note.trim().slice(0, 500) : "";
   if (!n || agreed !== true || typeof textId !== "string" || !/^[0-9a-f-]{36}$/i.test(textId)) return { ok: false, error: "invalid" };
-  try { await cmdConsent(ctx.workspace.id, ctx.account.id, "text_publish", { text_id: textId, deploy_note: n }); } catch { return { ok: false, error: "fail" }; }
+  // 시행일은 과거도 된다(과거 약관 이관). 형식과 실제 날짜만 서버에서 확인하고, 배포 시각은 DB 가 now() 로 남긴다.
+  const eff = typeof effectiveOn === "string" && effectiveOn ? effectiveOn : undefined;
+  if (eff && (!/^\d{4}-\d{2}-\d{2}$/.test(eff) || new Date(eff).toISOString().slice(0, 10) !== eff || eff < "1990-01-01" || eff > "2100-12-31")) return { ok: false, error: "invalid" };
+  try { await cmdConsent(ctx.workspace.id, ctx.account.id, "text_publish", { text_id: textId, deploy_note: n, ...(eff ? { effective_on: eff } : {}) }); } catch { return { ok: false, error: "fail" }; }
   revalidatePath(`/${ws}`);
   return { ok: true };
 }
