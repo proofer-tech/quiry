@@ -21,8 +21,8 @@ insert into permission_group_items values
   ('00000000-0000-0000-0000-000000000002', 'send.read'), ('00000000-0000-0000-0000-000000000003', 'contact.read');
 insert into api_tokens (name, permission_keys) values ('both', array['send.read', 'send.write']), ('nosend', array['contact.read', 'contact.edit']), ('readonly', array['send.read']);
 insert into oauth_tokens (name, permission_keys) values ('all', null);
-\i supabase/migrations/20261216020000_term_permissions.sql
-\i supabase/migrations/20261216020000_term_permissions.sql
+\i supabase/migrations/20261216030000_term_permissions.sql
+\i supabase/migrations/20261216030000_term_permissions.sql
 do $$ begin
   assert (select count(*) from permissions where key like 'term.%') = 2, 'two keys';
   assert (select array_agg(permission_key order by permission_key) from permission_group_items where group_id = '00000000-0000-0000-0000-000000000001') = array['send.read', 'send.write', 'term.read', 'term.write'], 'both group';
