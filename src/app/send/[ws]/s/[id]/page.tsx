@@ -100,7 +100,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </section>
           <section className="sd-card">
             <h2>{t(L, "send.report.links")}<small>{s.links && Object.keys(s.links).length ? t(L, "send.report.linksSub") : t(L, "send.report.linksOff")}</small></h2>
-            {r.links.length ? <ul className="sd-linklist">{r.links.map((l) => <li key={l.url}><span className="sd-mono">{l.url}{l.short ? ` · ${l.short.replace(/^https?:\/\//, "")}` : ""}</span><b>{l.recipients}</b></li>)}</ul> : <p className="sd-muted">{t(L, "send.report.noLinks")}</p>}
+            {r.links.length ? <ul className="sd-linklist">{r.links.map((l) => <li key={l.url}><span className="sd-mono">{l.url}{l.short ? ` · ${l.short.replace(/^https?:\/\//, "")}` : ""}</span><b>{l.recipients ? t(L, "send.report.linkPeople", { n: l.recipients }) : l.clicks > 0 ? t(L, "send.report.linkClicks", { n: l.clicks }) : l.recipients}</b></li>)}</ul> : <p className="sd-muted">{t(L, "send.report.noLinks")}</p>}
           </section>
           <section className="sd-card">
             <h2>{t(L, "send.report.replies")}<small>{t(L, "send.report.repliesSub")}</small></h2>

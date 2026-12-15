@@ -557,7 +557,7 @@ const fillSubject = (s: string, v: Vars, L: Locale) => fillVarsText(s, v, nameFa
 export type Report = {
   send: SendRow; sent: number; bounced: number; opened: number; clicked: number; replied: number; unsub: number; failed: number;
   hours: number[]; // 보낸 뒤 48시간 시간별 열람
-  links: { url: string; short: string | null; recipients: number }[];
+  links: { url: string; short: string | null; recipients: number; clicks: number }[];
   replies: { recipient_id: string; name: string | null; email: string; conversation_id: string | null; preview: string }[];
 };
 export async function reportOf(wsId: string, id: string): Promise<Report | null> {
@@ -576,12 +576,26 @@ export async function reportOf(wsId: string, id: string): Promise<Report | null>
   const per = new Map<string, Set<string>>();
   for (const c of clicks) per.set(c.url, (per.get(c.url) ?? new Set()).add(c.recipient_id));
   const shortOf = new Map(Object.entries(send.links ?? {}).map(([u, l]) => [shortUrl(l.hash), u]));
-  const linkRows = [...per.entries()].map(([url, set]) => ({ url: shortOf.get(url) ?? url, short: shortOf.has(url) ? url : null, recipients: set.size })).sort((a, b) => b.recipients - a.recipients);
+  const linkRows = [...per.entries()].map(([url, set]) => ({ url: shortOf.get(url) ?? url, short: shortOf.has(url) ? url : null, recipients: set.size, clicks: 0 }));
+  // quiry 짧은 링크 클릭 로그(link_clicks). SES 가 이미 준 링크는 중복해 세지 않는다. 봇은 뺀다
+  const lids = Object.entries(send.links ?? {}).filter(([u, l]) => !per.has(u) && !per.has(shortUrl(l.hash)));
+  const since = send.sent_at ?? send.started_at;
+  if (lids.length && since) {
+    const lc = must(await db().from("link_clicks").select("link_id,contact_id,device").in("link_id", lids.map(([, l]) => l.link_id)).gte("at", since).limit(50000)) as { link_id: string; contact_id: string | null; device: string | null }[];
+    for (const [u, l] of lids) {
+      const mine = lc.filter((c) => c.link_id === l.link_id && c.device !== "bot");
+      if (!mine.length) continue;
+      const people = new Set(mine.map((c) => c.contact_id).filter((x): x is string => !!x));
+      linkRows.push({ url: u, short: shortUrl(l.hash), recipients: people.size, clicks: mine.length });
+    }
+  }
+  linkRows.sort((a, b) => b.recipients - a.recipients || b.clicks - a.clicks);
+  const logClicks = linkRows.reduce((a, l) => a + (l.recipients || l.clicks), 0);
   const rep = must(await db().from("send_recipients").select("id,name,email,conversation_id,replied_at").eq("send_id", id).not("replied_at", "is", null).order("replied_at", { ascending: false }).limit(20)) as { id: string; name: string | null; email: string; conversation_id: string | null }[];
   const convs = rep.map((r) => r.conversation_id).filter((x): x is string => !!x);
   const pre = convs.length ? (must(await db().from("conversations").select("id,last_message_preview").eq("workspace_id", wsId).in("id", convs)) as { id: string; last_message_preview: string | null }[]) : [];
   return {
-    send, sent: sent.count ?? 0, bounced: bounced.count ?? 0, opened: opened.count ?? 0, clicked: clicked.count ?? 0, replied: replied.count ?? 0, unsub: unsub.count ?? 0, failed: failed.count ?? 0,
+    send, sent: sent.count ?? 0, bounced: bounced.count ?? 0, opened: opened.count ?? 0, clicked: clicked.count || logClicks, replied: replied.count ?? 0, unsub: unsub.count ?? 0, failed: failed.count ?? 0,
     hours, links: linkRows,
     replies: rep.map((r) => ({ recipient_id: r.id, name: r.name, email: r.email, conversation_id: r.conversation_id, preview: pre.find((p) => p.id === r.conversation_id)?.last_message_preview ?? "" })),
   };
