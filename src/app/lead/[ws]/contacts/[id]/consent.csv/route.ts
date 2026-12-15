@@ -12,7 +12,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ ws: str
   const ctx = await requireAccount(ws, undefined, { allowLocked: true });
   if (!ctx.can("term.read") || !/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const v = await contactConsent(ctx.workspace.id, id);
-  await logProcessing(ctx, "consent.export", { type: "contact", id }, { format: "csv", rows: v.events.length });
-  const head = ["at", "item", "kind", "source", "version", "deploy_note", "path", "evidence"].map((k) => t(ctx.locale, `console.consent.csv.${k}`));
+  await logProcessing(ctx, "consent.export", { type: "contact", id }, { format: "csv", rows: v.events.length + v.notices.length });
+  const head = ["at", "item", "kind", "source", "version", "deploy_note", "path", "evidence", "notice_kind", "notice_to", "notice_result"].map((k) => t(ctx.locale, `console.consent.csv.${k}`));
   return new Response(consentCsv(v, head), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${ctx.workspace.slug}-consent-${id.slice(0, 8)}.csv"`, "cache-control": "no-store" } });
 }

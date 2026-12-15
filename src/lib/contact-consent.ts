@@ -5,7 +5,10 @@ import { versionName } from "@/lib/term-version";
 
 // 고객 상세 수신 동의 탭(D37). 읽기는 consents 와 consent_events 에서, 직접 입력은 cmd_consent 의 manual 로만 쓴다.
 export type ConsentEvent = { id: number; item_id: string; kind: "granted" | "withdrawn"; source: string; meta: Record<string, unknown>; occurred_at: string; text_id: string | null };
+// 동의 안내 발송 기록(cmd_consent_notice). 결과는 발송 상태를 따라간다
+export type ConsentNotice = { id: string; item_id: string; event_id: number | null; kind: "result" | "reconfirm" | "change"; email: string; status: string; sent_at: string | null; created_at: string };
 export type ConsentView = {
+  notices: (ConsentNotice & { item: string; at: string })[];
   items: { id: string; name: string; template_key: string | null }[];
   status: Map<string, { status: "granted" | "withdrawn"; text_id: string | null; at: string }>;
   first: Map<string, string>; // 항목별 처음 동의한 때
@@ -15,12 +18,13 @@ export type ConsentView = {
 };
 
 export async function contactConsent(wsId: string, contactId: string): Promise<ConsentView> {
-  const [items, cons, evs, txt] = await Promise.all([
+  const [items, cons, evs, txt, nts] = await Promise.all([
     db().from("consent_items").select("id,name,template_key").eq("workspace_id", wsId).order("created_at").order("id"),
     db().from("consents").select("item_id,status,text_id,updated_at").eq("workspace_id", wsId).eq("contact_id", contactId),
     // ponytail: 이력은 최근 500건만. 고객 한 명이 그 이상 바꾸는 일은 드물다
     db().from("consent_events").select("id,item_id,text_id,kind,source,meta,occurred_at").eq("workspace_id", wsId).eq("contact_id", contactId).order("occurred_at", { ascending: false }).order("id", { ascending: false }).limit(500),
     db().from("consent_texts").select("id,item_id,version,effective_on,seq,deploy_note,published_at").eq("workspace_id", wsId),
+    db().from("consent_notices").select("id,item_id,event_id,kind,email,status,sent_at,created_at").eq("workspace_id", wsId).eq("contact_id", contactId).order("created_at", { ascending: false }).limit(500),
   ]);
   const it = must(items) as ConsentView["items"];
   const name = new Map(it.map((x) => [x.id, x.name]));
@@ -34,7 +38,8 @@ export async function contactConsent(wsId: string, contactId: string): Promise<C
   const first = new Map<string, string>();
   for (const e of [...events].reverse()) if (e.kind === "granted" && !first.has(e.item_id)) first.set(e.item_id, e.occurred_at);
   const status = new Map((must(cons) as { item_id: string; status: "granted" | "withdrawn"; text_id: string | null; updated_at: string }[]).map((c) => [c.item_id, { status: c.status, text_id: c.text_id, at: c.updated_at }]));
-  return { items: it, status, first, events, latest, versions };
+  const notices = (must(nts) as ConsentNotice[]).map((n) => ({ ...n, item: name.get(n.item_id) ?? "", at: n.sent_at ?? n.created_at }));
+  return { items: it, status, first, events, notices, latest, versions };
 }
 
 // 직접 입력: 경로와 증빙이 없으면 저장하지 않는다(DB 의 cmd_consent 도 한 번 더 막는다)
@@ -44,8 +49,17 @@ export async function manualConsent(wsId: string, actor: string, a: { contact_id
 
 export const MANUAL_PATHS = ["phone", "paper", "event"] as const;
 
+// 동의 이력과 안내 기록을 시각 내림차순으로 섞는다(같은 시각이면 동의 이력이 먼저)
+export type TimelineRow = { t: "event"; at: string; e: ConsentView["events"][number] } | { t: "notice"; at: string; n: ConsentView["notices"][number] };
+export const consentTimeline = (v: ConsentView): TimelineRow[] =>
+  [...v.events.map((e) => ({ t: "event" as const, at: e.occurred_at, e })), ...v.notices.map((n) => ({ t: "notice" as const, at: n.at, n }))]
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.t === b.t ? 0 : a.t === "event" ? -1 : 1));
+
 // 이력 CSV: 앞에 BOM 을 붙여 엑셀에서 한글이 깨지지 않게 한다
 export function consentCsv(v: ConsentView, head: string[]): string {
-  const rows = v.events.map((e) => [e.occurred_at, e.item, e.kind, e.source, e.version ?? "", e.note ?? "", e.meta.path ?? "", e.meta.evidence ?? ""]);
+  // 앞 8열은 동의 이력, 뒤 3열(안내 종류, 받는 사람, 결과)은 안내 기록 행에만 채운다. 시각 내림차순으로 섞인다
+  const rows = consentTimeline(v).map((r) => r.t === "event"
+    ? [r.e.occurred_at, r.e.item, r.e.kind, r.e.source, r.e.version ?? "", r.e.note ?? "", r.e.meta.path ?? "", r.e.meta.evidence ?? "", "", "", ""]
+    : [r.n.at, r.n.item, "notice", "", "", "", "", "", r.n.kind, r.n.email, r.n.status]);
   return "﻿" + [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }

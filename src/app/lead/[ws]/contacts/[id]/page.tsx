@@ -15,7 +15,7 @@ import { logProcessing, logConsentView } from "@/lib/processing-log";
 import { contactActivity, contactTagFields, listFieldDefs, listTags } from "@/lib/lead";
 import ContactTags from "@/components/console/ContactTags";
 import ContactSendPrefs from "@/components/console/ContactSendPrefs";
-import { contactConsent } from "@/lib/contact-consent";
+import { contactConsent, consentTimeline } from "@/lib/contact-consent";
 import { termBaseUrl } from "@/lib/base-url";
 import ConsentManual from "@/components/console/ConsentManual";
 import { contactSendPrefs, type SendPrefs } from "@/lib/send-data";
@@ -198,8 +198,13 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
       </table></div>
       <p className="q-muted">{C("othersNote", { link: "\u0000" }).split("\u0000").flatMap((x, i) => i ? [<a key="l" className="q-link" href={`${termBaseUrl()}/${ws}`}>{C("linkName")}</a>, x] : [x])}</p>
       <h2 className="q-cd-h2 mt">{C("history")}</h2>
-      {cs.events.length === 0 ? <p className="q-empty">{C("noHistory")}</p> : (
-        <div className="q-tl">{cs.events.map((e) => { const m = e.meta as { path?: string; evidence?: string };
+      {cs.events.length + cs.notices.length === 0 ? <p className="q-empty">{C("noHistory")}</p> : (
+        <div className="q-tl">{consentTimeline(cs).map((r) => { if (r.t === "notice") { const n = r.n;
+          return <div key={`n${n.id}`} className="te">
+            <b>{C(`notice.${n.kind}`, { item: n.item })}</b>
+            <p>{fmtFull(n.at, L)} · {C("notice.to", { email: n.email })} · {C(`notice.st.${n.status}`)}</p>
+          </div>; }
+          const e = r.e, m = e.meta as { path?: string; evidence?: string };
           return <div key={e.id} className={`te ${e.kind === "granted" ? "g" : "r"}`}>
             <b>{C(`ev.${e.kind}`, { item: e.item })}</b>
             <p>{fmtFull(e.occurred_at, L)} · {src(e)}{e.version ? ` · ${C("version", { version: e.version })}` : ""}</p>
