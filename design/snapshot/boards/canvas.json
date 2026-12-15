@@ -1599,6 +1599,14 @@
       "x": 7600,
       "y": 180
     },
+    "NewsReportSending.dc.html": {
+      "h": 900,
+      "page": "news",
+      "title": "quiry send 메일 발송 결과: 보내는 중 (진행 막대, 숫자는 쌓이는 대로, 몇 초마다 상태를 다시 읽어 다 보내면 보냄 결과로 바뀜)",
+      "w": 1440,
+      "x": 7600,
+      "y": 1160
+    },
     "NewsSend.dc.html": {
       "h": 900,
       "page": "news",
@@ -3766,6 +3774,7 @@
     "NewsCompose.dc.html",
     "NewsSend.dc.html",
     "NewsReport.dc.html",
+    "NewsReportSending.dc.html",
     "NewsSubscribers.dc.html",
     "ContactsSendFilter.dc.html",
     "ContactActivitySend.dc.html",
