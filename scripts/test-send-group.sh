@@ -1,5 +1,5 @@
 #!/bin/sh
-# 임시 postgres 로 그룹 발송(20261216060000)를 시험한다. 실행: sh scripts/test-send-group.sh (postgres 17 필요)
+# 임시 postgres 로 그룹 발송(20261216060001)를 시험한다. 실행: sh scripts/test-send-group.sh (postgres 17 필요)
 set -e
 export LC_ALL=en_US.UTF-8
 D=$(mktemp -d /tmp/pgit.XXXXXX); P=${PGPORT_TEST:-54995}; B=${PG_BIN:-/opt/homebrew/opt/postgresql@17/bin}

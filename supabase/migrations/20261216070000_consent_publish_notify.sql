@@ -2,9 +2,9 @@
 -- 1) consent_texts 에 notify, notify_unfavorable, notify_at. 2) cmd_consent text_publish 가 notify 와 unfavorable 을 받아 시행일 7일 전(불리한 변경은 30일 전) 오전 10시(한국 시각)를 계산하고,
 --    그 날이 오늘(한국)보다 이르면 거절한다(notify_too_close). 오늘이고 10시가 지났으면 지금 보낸다. 3) cmd_send_group_add 에 예약 시각 p_at 추가(없으면 지금).
 -- 4) cmd_consent_notice_change: 변경 알림 발송 한 건의 받는 사람 전체를 안내 기록(kind=change, 주기 키=문구 id)으로 한 번에 남긴다.
--- 선행: 20261216060000_send_group.sql, 20261216040000_consent_notices.sql, 20261216020000_consent_import.sql. 운영 적용은 사용자 승인 뒤에 한다.
+-- 선행: 20261216060001_send_group.sql, 20261216040001_consent_notices.sql, 20261216020000_consent_import.sql. 운영 적용은 사용자 승인 뒤에 한다.
 -- 되돌리기: alter table public.consent_texts drop column notify, drop column notify_unfavorable, drop column notify_at; drop function public.cmd_consent_notice_change(uuid, jsonb, uuid, text, uuid);
---   drop function public.cmd_send_group_add(uuid, jsonb, text, text, text, jsonb, timestamptz); cmd_send_group_add 는 20261216060000 의 정의로, cmd_consent 는 20261216020000 의 정의로 다시 만든다.
+--   drop function public.cmd_send_group_add(uuid, jsonb, text, text, text, jsonb, timestamptz); cmd_send_group_add 는 20261216060001 의 정의로, cmd_consent 는 20261216020000 의 정의로 다시 만든다.
 
 alter table public.consent_texts add column if not exists notify text not null default 'none' check (notify in ('none', 'consenters'));
 alter table public.consent_texts add column if not exists notify_unfavorable boolean not null default false;

@@ -26,8 +26,8 @@ create table oauth_tokens (id uuid primary key default gen_random_uuid(), permis
 \i supabase/migrations/20261216010000_consent_publish_backdated.sql
 create table imports (id uuid primary key, workspace_id uuid); create table contact_field_defs (id uuid primary key); -- import_apply_extras 의 행 타입 뼈대
 \i supabase/migrations/20261216020000_consent_import.sql
-\i supabase/migrations/20261216040000_consent_notices.sql
-\i supabase/migrations/20261216060000_send_group.sql
+\i supabase/migrations/20261216040001_consent_notices.sql
+\i supabase/migrations/20261216060001_send_group.sql
 \i supabase/migrations/20261216070000_consent_publish_notify.sql
 
 do $$

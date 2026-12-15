@@ -1,4 +1,4 @@
--- 그룹 발송(20261216060000) 시험: 같은 종류와 기간이면 한 발송에 쌓이고, 받는 사람별 본문이 큐 소비 함수를 거쳐 보존된다. 기초 테이블은 뼈대로 만든다.
+-- 그룹 발송(20261216060001) 시험: 같은 종류와 기간이면 한 발송에 쌓이고, 받는 사람별 본문이 큐 소비 함수를 거쳐 보존된다. 기초 테이블은 뼈대로 만든다.
 create extension if not exists pgcrypto;
 create role authenticated; create role anon; create role service_role;
 create table workspaces (id uuid primary key default gen_random_uuid(), settings jsonb default '{}', contact_locked_at timestamptz);
@@ -17,7 +17,7 @@ create table permission_group_items (group_id uuid, permission_key text, primary
 create table api_tokens (id uuid primary key default gen_random_uuid(), permission_keys text[]);
 create table oauth_tokens (id uuid primary key default gen_random_uuid(), permission_keys text[]);
 \i supabase/migrations/20261207010000_send.sql
-\i supabase/migrations/20261216060000_send_group.sql
+\i supabase/migrations/20261216060001_send_group.sql
 
 do $$
 declare w uuid; a jsonb := '{"type":"system"}'; r jsonb; r2 jsonb; r3 jsonb; s uuid;

@@ -1,4 +1,4 @@
--- 동의 안내 발송 기록(20261216040000) 시험: 기록, 같은 (고객, 항목, 종류, 주기 키) 두 번째 거절, 발송 결과 따라가기, 이벤트 짝.
+-- 동의 안내 발송 기록(20261216040001) 시험: 기록, 같은 (고객, 항목, 종류, 주기 키) 두 번째 거절, 발송 결과 따라가기, 이벤트 짝.
 create role authenticated; create role anon; create role service_role bypassrls;
 alter default privileges in schema public grant all on tables to service_role;
 alter default privileges in schema public grant all on sequences to service_role;
@@ -11,7 +11,7 @@ create function account_has_site_permission(a uuid, w uuid, s uuid, k text[]) re
 create table send_recipients (id text primary key, workspace_id uuid not null, email text not null,
   status text not null default 'queued' check (status in ('queued', 'sending', 'sent', 'skipped', 'failed')), sent_at timestamptz, bounced_at timestamptz);
 \i supabase/migrations/20261214055000_consent_tables.sql
-\i supabase/migrations/20261216040000_consent_notices.sql
+\i supabase/migrations/20261216040001_consent_notices.sql
 
 do $$
 declare
