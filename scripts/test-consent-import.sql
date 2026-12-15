@@ -1,4 +1,4 @@
--- 고객 가져오기로 과거 동의 이관(20261216010000) 시험: 원래 시각과 source=import 기록, 미래 시각 거절, 지금 상태는 더 새로운 기록이 이긴다, 되돌려도 이력이 남는다.
+-- 고객 가져오기로 과거 동의 이관(20261216020000) 시험: 원래 시각과 source=import 기록, 미래 시각 거절, 지금 상태는 더 새로운 기록이 이긴다, 되돌려도 이력이 남는다.
 create extension if not exists pgcrypto;
 create role authenticated; create role anon; create role service_role bypassrls;
 alter default privileges in schema public grant all on tables to service_role;
@@ -34,7 +34,8 @@ alter table imports add column form_id uuid; alter table form_responses add colu
 \i supabase/migrations/20261214060000_consent_cmd.sql
 \i supabase/migrations/20261214070000_consent_item_seed.sql
 \i supabase/migrations/20261214080000_consent_publish_note.sql
-\i supabase/migrations/20261216010000_consent_import.sql
+\i supabase/migrations/20261216010000_consent_publish_backdated.sql
+\i supabase/migrations/20261216020000_consent_import.sql
 
 do $$
 declare

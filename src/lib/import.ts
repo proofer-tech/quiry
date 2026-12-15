@@ -19,7 +19,7 @@ const CHUNK = { contacts: 200, messages: 1000, responses: 500 };
 
 type Idents = { emails: string[]; phones: string[] };
 // tags: 태그 이름, fields: { 필드 id 또는 'n:<새 필드 이름>': 값 }, sites: 사이트 id(cmd_import_chunk 가 읽는다. 20261206040000)
-// consents: 과거 동의 이관. cmd_import_chunk 가 import_apply_extras 로 cmd_consent(source=import) 에 넘긴다(20261216010000)
+// consents: 과거 동의 이관. cmd_import_chunk 가 import_apply_extras 로 cmd_consent(source=import) 에 넘긴다(20261216020000)
 export type ConsentOp = { item_id: string; kind: "granted" | "withdrawn"; at: string; text_id: string | null };
 type Extras = { tags?: string[]; fields?: Record<string, string>; sites?: string[]; consents?: ConsentOp[] };
 export type Op =

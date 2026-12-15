@@ -1,12 +1,12 @@
--- 고객 가져오기 CSV 로 과거 동의를 이관한다(요구 52bafad6). 선행: 20261214080000, 20261206040000. 운영 적용은 사용자 승인 뒤에 한다.
--- 1) cmd_consent: 20261214080000 에서 빠진 occurred_at 을 되살린다. 미래 시각은 거절하고, consents(지금 상태)는 occurred_at 이 더 새로운 기록만 덮는다(같으면 event id 큰 쪽).
+-- 고객 가져오기 CSV 로 과거 동의를 이관한다(요구 52bafad6). 선행: 20261216010000, 20261206040000. 운영 적용은 사용자 승인 뒤에 한다.
+-- 1) cmd_consent: 미래 시각은 거절하고, consents(지금 상태)는 occurred_at 이 더 새로운 기록만 덮는다(같으면 event id 큰 쪽).
 -- 2) import_apply_extras: 작업의 consents [{item_id, kind, at, text_id}] 를 cmd_consent 로 source=import 기록한다. 가져오기 되돌리기는 동의 이력을 지우지 않는다(추가만 규칙).
--- 되돌리기 SQL: 20261214080000 의 cmd_consent 와 20261206040000 의 import_apply_extras 정의로 다시 create or replace 한다.
+-- 되돌리기 SQL: 20261216010000 의 cmd_consent 와 20261206040000 의 import_apply_extras 정의로 다시 create or replace 한다.
 
 create or replace function public.cmd_consent(p_ws uuid, p_actor uuid, p_action text, p_args jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
-  a jsonb := coalesce(p_args, '{}'); v_id uuid; v_ev bigint; v_kind text; v_src text; v_meta jsonb; v_occ timestamptz; v_text uuid; v_item uuid; v_contact uuid;
+  a jsonb := coalesce(p_args, '{}'); v_id uuid; v_ev bigint; v_kind text; v_src text; v_meta jsonb; v_occ timestamptz; v_text uuid; v_item uuid; v_contact uuid; v_eff date;
   actor jsonb := jsonb_build_object('type', 'operator', 'id', p_actor);
 begin
   perform set_config('quiry.consent_cmd', '1', true);
@@ -34,9 +34,18 @@ begin
   elsif p_action = 'text_publish' then
     -- 배포 메모는 필수다(D24). 메모는 내부용이라 공개 응답에는 싣지 않는다(D25).
     if coalesce(btrim(a->>'deploy_note'), '') = '' then raise exception '배포 메모가 비었어요' using errcode = 'P0001'; end if;
+    -- 시행일(effective_on)을 주면 초안의 시행일을 그 날로 바꾼다. 과거 날짜도 되고(과거 약관 이관), 배포 시각은 항상 지금이다.
+    -- 같은 시행일의 다음 순번을 새로 매겨 버전 이름이 겹치지 않게 한다. 배포한 문구는 이 갱신이 거절된다.
+    if coalesce(a->>'effective_on', '') <> '' then
+      update consent_texts t set effective_on = (a->>'effective_on')::date,
+        seq = coalesce((select max(o.seq) + 1 from consent_texts o where o.item_id = t.item_id and o.effective_on = (a->>'effective_on')::date and o.id <> t.id), 1)
+        where t.workspace_id = p_ws and t.id = (a->>'text_id')::uuid and t.published_at is null and t.effective_on is distinct from (a->>'effective_on')::date;
+    end if;
     update consent_texts set published_at = now(), deploy_note = btrim(a->>'deploy_note'), published_by = p_actor
-      where workspace_id = p_ws and id = (a->>'text_id')::uuid and published_at is null;
+      where workspace_id = p_ws and id = (a->>'text_id')::uuid and published_at is null returning item_id, effective_on into v_item, v_eff;
     if not found then raise exception '배포할 동의 문구를 찾을 수 없어요' using errcode = 'P0002'; end if;
+    perform emit_event(p_ws, 'consent.text_published', 'consent_text', (a->>'text_id')::uuid, actor,
+      jsonb_build_object('item_id', v_item, 'effective_on', v_eff, 'visibility', 'internal'));
     perform set_config('quiry.consent_cmd', '', true);
     return jsonb_build_object('id', a->>'text_id');
   elsif p_action in ('grant', 'withdraw', 'manual') then
