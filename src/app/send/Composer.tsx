@@ -116,7 +116,7 @@ export default function Composer(p: Props) {
 
   const checks = preflight(subject, clean, sender);
   const audienceLabel = audience.mode === "contacts"
-    ? (Object.keys(audience.cond ?? {}).length ? f(T.audCond, { n: Object.keys(audience.cond ?? {}).length }) : T.audAll) + ((audience.out?.length ?? 0) + (audience.add?.length ?? 0) ? f(T.audTouched, { n: (audience.out?.length ?? 0) + (audience.add?.length ?? 0) }) : "")
+    ? audience.pick ? f(T.audPick, { n: audience.pick.length }) : (Object.keys(audience.cond ?? {}).length ? f(T.audCond, { n: Object.keys(audience.cond ?? {}).length }) : T.audAll) + ((audience.out?.length ?? 0) + (audience.add?.length ?? 0) ? f(T.audTouched, { n: (audience.out?.length ?? 0) + (audience.add?.length ?? 0) }) : "")
     : f(T.audList, { n: audience.emails?.length ?? 0 });
 
   const testSend = async () => {

@@ -5,7 +5,7 @@ import LkIcon from "@/app/link/LkIcon";
 import type { AudCond, CondOptions, PickPage, PickRow } from "@/lib/send-audience";
 import type { Audience } from "@/lib/send-data";
 import { parseEmails } from "./parse-emails";
-import { condOptionsAction, pickPageAction, previewAudienceAction, type AudiencePreview } from "./actions";
+import { condOptionsAction, legacyPickAction, pickAllAction, pickPageAction, previewAudienceAction, type AudiencePreview } from "./actions";
 
 // 받는 사람 고르기(시안 NewsImport, NewsImportCond): 조건으로 고른 사람을 10명씩 표로 보여 주고 체크박스로 한 명씩 빼거나 더한다.
 // 조건 추가 팝오버는 적용을 눌러야 바뀌고, 누르기 전에 "적용하면 N명"을 보여 준다. 조건 규칙과 조회는 고객 목록과 같다.
@@ -36,14 +36,15 @@ function Modal({ title, sub, onClose, children, foot }: { title: string; sub?: s
 export default function AudiencePicker({ ws, T, audience, onClose, onApply }: { ws: string; T: Record<string, string>; audience: Audience; onClose: () => void; onApply: (a: Audience) => void }) {
   const [mode, setMode] = useState<"contacts" | "file" | "manual">(audience.mode ?? "contacts");
   const [cond, setCond] = useState<AudCond>(audience.mode === "contacts" || !audience.mode ? (audience.cond ?? {}) : {});
-  const [out, setOut] = useState<string[]>(audience.out ?? []);
-  const [add, setAdd] = useState<string[]>(audience.add ?? []);
+  // 받는 사람은 체크한 사람(pick)뿐이다. 옛 audience(조건에서 직접 뺌과 더함)는 열 때 체크한 사람으로 바꾼다
+  const legacy = (audience.mode === "contacts" || !audience.mode) && !audience.pick && !!(Object.keys(audience.cond ?? {}).length || audience.out?.length || audience.add?.length);
+  const [pick, setPick] = useState<string[]>(audience.pick ?? []);
+  const [ready, setReady] = useState(!legacy);
   const [view, setView] = useState<"all" | "in" | "out">("all");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(0);
   const [data, setData] = useState<PickPage | null>(null);
   const [failed, setFailed] = useState(false);
-  const [pageAll, setPageAll] = useState(false);
   const [opts, setOpts] = useState<CondOptions>(BLANK);
   const [names, setNames] = useState<Record<string, string>>({});
   const [pop, setPop] = useState(false);
@@ -53,17 +54,22 @@ export default function AudiencePicker({ ws, T, audience, onClose, onApply }: { 
   const seq = useRef(0);
   const allRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (!legacy) return;
+    legacyPickAction(ws, { cond: audience.cond, out: audience.out, add: audience.add }).then((r) => { if (r.ok) setPick(r.ids); setReady(true); });
+  }, [legacy, ws, audience]);
+
   // 표 한 쪽
   useEffect(() => {
-    if (mode !== "contacts") return;
+    if (mode !== "contacts" || !ready) return;
     const my = ++seq.current;
     const h = setTimeout(async () => {
-      const r = await pickPageAction(ws, { cond, out, add, view, q, page });
+      const r = await pickPageAction(ws, { cond, pick, view, q, page });
       if (my !== seq.current) return;
       if (r.ok) { setData(r.data); setFailed(false); if (r.data.page !== page) setPage(r.data.page); } else setFailed(true);
     }, 180);
     return () => clearTimeout(h);
-  }, [ws, mode, cond, out, add, view, q, page]);
+  }, [ws, mode, ready, cond, pick, view, q, page]);
 
   // 팝오버의 값과 값마다 사람 수(고른 draft 기준). 칩의 이름도 여기서 얻는다
   useEffect(() => {
@@ -79,18 +85,18 @@ export default function AudiencePicker({ ws, T, audience, onClose, onApply }: { 
   }, [ws, mode, pop, draft, cond]);
 
   const rows = data?.rows ?? [];
-  const live = rows.filter((r) => !r.blocked);
-  const onN = live.filter((r) => r.on).length;
-  useEffect(() => { if (allRef.current) allRef.current.indeterminate = onN > 0 && onN < live.length; }, [onN, live.length]);
+  // 머리 체크박스의 기준은 쪽이 아니라 필터 전체(조건, 탭, 검색어)다
+  const pickable = data?.pickable ?? 0, picked = data?.picked ?? 0;
+  useEffect(() => { if (allRef.current) allRef.current.indeterminate = picked > 0 && picked < pickable; }, [picked, pickable]);
 
-  const toggle = (r: PickRow, on: boolean) => {
-    setPageAll(false);
-    if (on) { if (r.status === "out") setOut((l) => l.filter((x) => x !== r.id)); else if (r.status === "cond") setAdd((l) => [...l, r.id]); }
-    else if (r.status === "ok") setOut((l) => [...l, r.id]);
-    else if (r.status === "add") setAdd((l) => l.filter((x) => x !== r.id));
+  const toggle = (r: PickRow, on: boolean) => setPick((l) => (on ? (l.includes(r.id) ? l : [...l, r.id]) : l.filter((x) => x !== r.id)));
+  const toggleAll = async (on: boolean) => {
+    const r = await pickAllAction(ws, { cond, pick, view, q });
+    if (!r.ok) { setFailed(true); return; }
+    const ids = new Set(r.ids);
+    setPick((l) => (on ? [...new Set([...l, ...r.ids])] : l.filter((x) => !ids.has(x))));
   };
-  const toggleAll = (on: boolean) => { live.forEach((r) => toggle(r, on)); setPageAll(on); };
-  const reset = () => { setOut([]); setAdd([]); setPageAll(false); };
+  const reset = () => setPick([]);
 
   // 조건 칩과 팝오버
   const valName = (k: GroupKey, v: string) => (k === "site" || k === "tag" ? names[v] ?? "" : T[`o.${v}`] ?? v);
@@ -105,7 +111,7 @@ export default function AudiencePicker({ ws, T, audience, onClose, onApply }: { 
     else { const a = (n[k] ?? []) as string[]; const next = on ? [...a, v] : a.filter((x) => x !== v); if (next.length) (n as Record<string, unknown>)[k] = next; else delete n[k]; }
     return n;
   });
-  const applyPop = () => { setCond(draft); setPage(0); setPop(false); setPageAll(false); };
+  const applyPop = () => { setCond(draft); setPage(0); setPop(false); };
   const items = opts.groups[cur];
   const qq = popQ.trim().toLowerCase();
   const label = (k: GroupKey, i: { v: string; label?: string }) => i.label ?? T[`o.${i.v}`] ?? i.v;
@@ -128,8 +134,8 @@ export default function AudiencePicker({ ws, T, audience, onClose, onApply }: { 
   }, [a, mode, ws]);
   const ok = cnt && cnt.ok ? cnt : null;
 
-  const total = mode === "contacts" ? data?.sum.total ?? 0 : ok?.total ?? 0;
-  const apply = () => onApply(mode === "contacts" ? { mode, cond, out, add } : { ...a, mode });
+  const total = mode === "contacts" ? (ready ? data?.sum.total ?? 0 : 0) : ok?.total ?? 0;
+  const apply = () => onApply(mode === "contacts" ? { mode, cond, pick } : { ...a, mode });
   const sum = data?.sum;
 
   return (
@@ -137,11 +143,6 @@ export default function AudiencePicker({ ws, T, audience, onClose, onApply }: { 
       {mode === "contacts" && sum && (
         <div className="sd-sum" aria-live="polite">
           <span>{T["sum.cond"]} <b>{sum.cond}</b></span>
-          {sum.noEmail > 0 && <span>{T["sum.noEmail"]} <b>{`−${sum.noEmail}`}</b></span>}
-          {sum.off > 0 && <span>{T["sum.off"]} <b>{`−${sum.off}`}</b></span>}
-          {sum.bounced > 0 && <span>{T["sum.bounced"]} <b>{`−${sum.bounced}`}</b></span>}
-          {sum.out > 0 && <span>{T["sum.out"]} <b>{`−${sum.out}`}</b></span>}
-          {sum.add > 0 && <span>{T["sum.add"]} <b>{`+${sum.add}`}</b></span>}
           <span className="eq">=</span><span className="tot">{f(T.people, { n: sum.total })}</span>
         </div>
       )}
@@ -200,15 +201,12 @@ export default function AudiencePicker({ ws, T, audience, onClose, onApply }: { 
           </div>
 
           <div className="sd-tw">
-            {(out.length > 0 || add.length > 0) && (
-              <div className="sd-selbar">
-                {pageAll && onN === live.length && out.length ? f(T["sel.page"], { n: live.length }) : f(T["sel.manual"], { parts: [out.length ? f(T["sel.out"], { n: out.length }) : "", add.length ? f(T["sel.add"], { n: add.length }) : ""].filter(Boolean).join(", ") })}{" "}
-                {pageAll && onN === live.length && out.length ? <button type="button" onClick={() => setOut([])}>{f(T["sel.pageReset"], { n: out.length })}</button> : <button type="button" onClick={reset}>{T["sel.reset"]}</button>}
-              </div>
+            {pick.length > 0 && (
+              <div className="sd-selbar">{f(T["sel.picked"], { n: pick.length })} <button type="button" onClick={reset}>{T["sel.reset"]}</button></div>
             )}
             <table className="sd-pt">
               <thead><tr>
-                <th className="c1"><input ref={allRef} type="checkbox" aria-label={T.allAria} checked={live.length > 0 && onN === live.length} disabled={!live.length} onChange={(e) => toggleAll(e.target.checked)} /></th>
+                <th className="c1"><input ref={allRef} type="checkbox" aria-label={T.allAria} checked={pickable > 0 && picked === pickable} disabled={!pickable || !ready} onChange={(e) => toggleAll(e.target.checked)} /></th>
                 <th>{T.thCustomer}</th><th>{T.thTags}</th><th>{T.thSeen}</th><th>{T.thRecv}</th>
               </tr></thead>
               <tbody>

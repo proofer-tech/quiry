@@ -10,7 +10,7 @@ import {
   SendError, sendStatus, type Audience, type SendActor,
 } from "@/lib/send-data";
 import type { Sender } from "@/lib/send-blocks";
-import { cleanCond, cleanIds, condOptions, pickPage, type CondOptions, type PickPage } from "@/lib/send-audience";
+import { cleanCond, cleanIds, condOptions, finalIds, pickAllIds, pickPage, PICK_MAX, type CondOptions, type PickPage } from "@/lib/send-audience";
 import { bumpTemplateUse, createTemplate, deleteTemplate, listTemplates, updateTemplate } from "@/lib/send-templates";
 import { featureAvailable, servicesOn } from "@/lib/services-on";
 import { fieldValuesOf, listFieldDefs } from "@/lib/lead";
@@ -104,14 +104,29 @@ export async function recipientVarsAction(ws: string, audience: Audience): Promi
 }
 
 // 받는 사람 표 한 쪽(10명). 조건, 직접 뺌, 직접 더함은 화면이 들고 있다가 부를 때마다 함께 보낸다. 보기(전체, 받는 사람, 빠진 사람)와 검색어와 쪽
-export type PickQuery = { cond: unknown; out: unknown; add: unknown; view: "all" | "in" | "out"; q: string; page: number };
+export type PickQuery = { cond: unknown; pick: unknown; view: "all" | "in" | "out"; q: string; page: number };
 export async function pickPageAction(ws: string, p: PickQuery): Promise<{ ok: true; data: PickPage } | { ok: false }> {
   const ctx = await guard(ws, "send.read");
   if (!ctx) return { ok: false };
   try {
     const view = p.view === "in" || p.view === "out" ? p.view : "all";
-    return { ok: true, data: await pickPage(ctx, { cond: cleanCond(p.cond), out: cleanIds(p.out), add: cleanIds(p.add) }, { view, q: String(p.q ?? "").slice(0, 100), page: Math.max(0, Math.floor(Number(p.page) || 0)) }) };
+    return { ok: true, data: await pickPage(ctx, { cond: cleanCond(p.cond), pick: cleanIds(p.pick, PICK_MAX) }, { view, q: String(p.q ?? "").slice(0, 100), page: Math.max(0, Math.floor(Number(p.page) || 0)) }) };
   } catch (e) { console.error("send pick", (e as Error).message); return { ok: false }; }
+}
+// 머리 체크박스: 현재 조건, 탭, 검색어에 든 받을 수 있는 사람 id 전부(쪽과 무관)
+export async function pickAllAction(ws: string, p: Omit<PickQuery, "page">): Promise<{ ok: true; ids: string[] } | { ok: false }> {
+  const ctx = await guard(ws, "send.read");
+  if (!ctx) return { ok: false };
+  try {
+    const view = p.view === "in" || p.view === "out" ? p.view : "all";
+    return { ok: true, ids: await pickAllIds(ctx, { cond: cleanCond(p.cond), pick: cleanIds(p.pick, PICK_MAX) }, { view, q: String(p.q ?? "").slice(0, 100) }) };
+  } catch (e) { console.error("send pick all", (e as Error).message); return { ok: false }; }
+}
+// 옛 audience(조건에서 직접 뺌과 더함)를 다시 열 때 체크한 사람 id 로 바꾼다
+export async function legacyPickAction(ws: string, a: { cond: unknown; out: unknown; add: unknown }): Promise<{ ok: true; ids: string[] } | { ok: false }> {
+  const ctx = await guard(ws, "send.read");
+  if (!ctx) return { ok: false };
+  try { return { ok: true, ids: (await finalIds(ctx, { cond: cleanCond(a.cond), out: cleanIds(a.out), add: cleanIds(a.add) })).ids.slice(0, PICK_MAX) }; } catch (e) { console.error("send legacy pick", (e as Error).message); return { ok: false }; }
 }
 // 조건 추가 팝오버: 고른 조건(draft) 기준의 항목별 값과 값마다 사람 수, 적용하면 몇 명인지
 export async function condOptionsAction(ws: string, draft: unknown): Promise<{ ok: true; data: CondOptions } | { ok: false }> {

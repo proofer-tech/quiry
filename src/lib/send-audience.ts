@@ -32,7 +32,8 @@ export function cleanCond(c: unknown): AudCond {
   return out;
 }
 export const condQuery = (c: AudCond): ContactQuery => ({ sites: c.site, tags: c.tag, contact: c.contact, sendMail: c.mail, seen: c.seen, src: c.src, fields: c.field });
-export const cleanIds = (v: unknown): string[] => [...new Set((Array.isArray(v) ? v : []).filter((x): x is string => typeof x === "string" && UUID.test(x)))].slice(0, 5000);
+export const cleanIds = (v: unknown, max = 5000): string[] => [...new Set((Array.isArray(v) ? v : []).filter((x): x is string => typeof x === "string" && UUID.test(x)))].slice(0, max);
+export const PICK_MAX = 20000;
 
 // 모든 고객을 볼 수 있는 ctx. 예약 발송과 MCP 처럼 화면 없이 받는 사람을 확정할 때 쓴다
 export async function systemCtx(wsId: string): Promise<ConsoleCtx> {
@@ -54,54 +55,60 @@ export async function condIds(ctx: ConsoleCtx, cond: AudCond): Promise<string[]>
 
 export type PickRow = {
   id: string; name: string; email: string; tags: string[]; seenDays: number | null;
-  status: "ok" | "out" | "add" | "cond" | "off" | "bounced" | "noemail"; // 받음, 직접 뺌, 직접 더함, 조건 밖, 수신 거부, 반송, 이메일 없음
+  status: "ok" | "out" | "off" | "bounced" | "noemail"; // 받음(체크함), 체크 안 함, 수신 거부, 반송, 이메일 없음
   on: boolean; blocked: boolean;
 };
-export type PickSum = { cond: number; noEmail: number; off: number; bounced: number; out: number; add: number; total: number };
-export type PickPage = { rows: PickRow[]; page: number; pages: number; shown: number; counts: { all: number; in: number; out: number }; sum: PickSum };
+export type PickSum = { cond: number; total: number };
+export type PickPage = { rows: PickRow[]; page: number; pages: number; shown: number; pickable: number; picked: number; counts: { all: number; in: number; out: number }; sum: PickSum };
 export const PICK_PER = 10;
+export type PickArg = { cond: AudCond; pick: string[] };
+type PickView = { view: "all" | "in" | "out"; q: string };
 
-const DAY = 86_400_000;
-export async function pickPage(ctx: ConsoleCtx, a: { cond: AudCond; out: string[]; add: string[] }, v: { view: "all" | "in" | "out"; q: string; page: number }): Promise<PickPage> {
+// 받는 사람은 체크한 사람(pick)뿐이다. 조건은 표에 보일 후보를 좁힐 뿐이고 체크 상태를 바꾸지 않는다.
+async function scope(ctx: ConsoleCtx, a: PickArg, v: PickView) {
   const idx = await contactsIndex(ctx, condQuery(a.cond), BIG);
   const mail = idx.mailState;
   const inRows = idx.rows.filter((r) => !r.locked);
-  const inSet = new Set(inRows.map((r) => r.id)), outS = new Set(a.out), addS = new Set(a.add);
-  const needU = !!v.q.trim() || a.add.some((id) => !inSet.has(id));
+  const inSet = new Set(inRows.map((r) => r.id)), pickS = new Set(a.pick);
+  const needU = !!v.q.trim() || a.pick.some((id) => !inSet.has(id));
   const uni = needU ? (await contactsIndex(ctx, {}, BIG)).rows.filter((r) => !r.locked) : [];
   const byId = new Map<string, ContactRow>([...uni, ...inRows].map((r) => [r.id, r]));
   const blocked = (r: ContactRow) => stateOf(r, mail) !== "ok";
-  const gets = (r: ContactRow) => !blocked(r) && ((inSet.has(r.id) && !outS.has(r.id)) || addS.has(r.id));
-  const status = (r: ContactRow): PickRow["status"] => {
-    const s = stateOf(r, mail);
-    if (s !== "ok") return s;
-    if (addS.has(r.id)) return "add";
-    if (inSet.has(r.id) && outS.has(r.id)) return "out";
-    return inSet.has(r.id) ? "ok" : "cond";
-  };
-  const base = [...inRows, ...a.add.filter((id) => !inSet.has(id)).map((id) => byId.get(id)).filter((r): r is ContactRow => !!r)];
+  const gets = (r: ContactRow) => !blocked(r) && pickS.has(r.id);
+  // 조건 밖에서 체크했던 사람도 합계에는 들고, 받는 사람 탭에서는 보인다
+  const base = [...inRows, ...a.pick.filter((id) => !inSet.has(id)).map((id) => byId.get(id)).filter((r): r is ContactRow => !!r)];
   const q = v.q.trim().toLowerCase();
   const found = q ? uni.filter((r) => `${r.label} ${r.identities.map((i) => `${i.value} ${i.display}`).join(" ")}`.toLowerCase().includes(q)) : base;
-  const on = base.filter(gets).length;
   const list = found.filter((r) => (v.view === "in" ? gets(r) : v.view === "out" ? !gets(r) : true));
+  return { mail, inRows, base, list, blocked, gets };
+}
+
+// 필터(조건, 탭, 검색어)에 든 받을 수 있는 사람 id 전부. 머리 체크박스가 쪽과 무관하게 쓴다
+export async function pickAllIds(ctx: ConsoleCtx, a: PickArg, v: PickView): Promise<string[]> {
+  const s = await scope(ctx, a, v);
+  return s.list.filter((r) => !s.blocked(r)).map((r) => r.id);
+}
+
+const DAY = 86_400_000;
+export async function pickPage(ctx: ConsoleCtx, a: PickArg, v: PickView & { page: number }): Promise<PickPage> {
+  const { mail, inRows, base, list, blocked, gets } = await scope(ctx, a, v);
+  const on = base.filter(gets).length;
   const pages = Math.max(1, Math.ceil(list.length / PICK_PER)), page = Math.min(Math.max(0, v.page), pages - 1);
+  const status = (r: ContactRow): PickRow["status"] => { const s = stateOf(r, mail); return s !== "ok" ? s : gets(r) ? "ok" : "out"; };
   const rows = list.slice(page * PICK_PER, page * PICK_PER + PICK_PER).map((r): PickRow => ({
     id: r.id, name: r.label, email: r.identities.find((i) => i.kind === "email")?.display ?? "", tags: r.tags.map((x) => x.name),
     seenDays: r.last_seen_at ? Math.max(0, Math.floor((Date.now() - Date.parse(r.last_seen_at)) / DAY)) : null, status: status(r), on: gets(r), blocked: blocked(r),
   }));
-  const st = inRows.map((r) => stateOf(r, mail));
-  const sum: PickSum = {
-    cond: inRows.length, noEmail: st.filter((s) => s === "noemail").length, off: st.filter((s) => s === "off").length, bounced: st.filter((s) => s === "bounced").length,
-    out: inRows.filter((r) => !blocked(r) && outS.has(r.id)).length, add: base.filter((r) => !inSet.has(r.id) && addS.has(r.id) && !blocked(r)).length, total: on,
-  };
-  return { rows, page, pages, shown: list.length, counts: { all: base.length, in: on, out: base.length - on }, sum };
+  const pickable = list.filter((r) => !blocked(r));
+  return { rows, page, pages, shown: list.length, pickable: pickable.length, picked: pickable.filter(gets).length, counts: { all: base.length, in: on, out: base.length - on }, sum: { cond: inRows.length, total: on } };
 }
 
-// 최종 고객 id: (조건 - 직접 뺌) + 직접 더함
-export async function finalIds(ctx: ConsoleCtx, a: { cond: AudCond; out: string[]; add: string[] }): Promise<{ ids: string[]; matched: number }> {
+// 최종 고객 id. pick 이 있으면 체크한 사람만이고, 없으면 옛 형식이다: (조건 - 직접 뺌) + 직접 더함
+export async function finalIds(ctx: ConsoleCtx, a: { cond: AudCond; pick?: string[]; out?: string[]; add?: string[] }): Promise<{ ids: string[]; matched: number }> {
+  if (a.pick) return { ids: a.pick, matched: a.pick.length };
   const inIds = await condIds(ctx, a.cond);
-  const outS = new Set(a.out);
-  return { ids: [...new Set([...inIds.filter((id) => !outS.has(id)), ...a.add])], matched: inIds.length };
+  const outS = new Set(a.out ?? []);
+  return { ids: [...new Set([...inIds.filter((id) => !outS.has(id)), ...(a.add ?? [])])], matched: inIds.length };
 }
 
 // ---- 조건 추가 팝오버: 항목별 값과 값마다 사람 수 ----

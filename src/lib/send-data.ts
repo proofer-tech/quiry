@@ -6,7 +6,7 @@ import { featureAvailable, servicesOn } from "./services-on";
 import { hideBrandOf } from "./brand";
 import { t, type Locale } from "./i18n";
 import { cleanBlocks, fillVarsText, hasConsentAsk, linkUrls, promoWord, preflight, renderMail, withPurpose, type Block, type Sender, type SendCheck } from "./send-blocks";
-import { cleanCond, cleanIds, consentFilter, finalIds, isNight, systemCtx, type AudCond, type ConsentExcluded } from "./send-audience";
+import { PICK_MAX, cleanCond, cleanIds, consentFilter, finalIds, isNight, systemCtx, type AudCond, type ConsentExcluded } from "./send-audience";
 import { cleanSendSettings } from "./app-settings";
 import type { ConsoleCtx } from "./console-auth";
 import { dropUnfilled, usesFields, type Vars } from "./send-vars";
@@ -18,8 +18,8 @@ import { fieldValuesOf, listFieldDefs } from "./lead";
 // 받는 사람은 보낼 때마다 고른다(구독자 목록은 없다). 받기를 끈 고객과 반송된 주소는 고를 때와 보내기 직전에 두 번 뺀다.
 
 export type SendActor = { type: "operator"; id: string } | { type: "token"; id: string; via?: string } | { type: "system" };
-// contacts: 조건(cond)으로 고른 고객에서 직접 뺀 사람(out)을 빼고 직접 더한 사람(add)을 넣는다. tag_ids 와 has_email 은 1단계에서 저장한 옛 형식이다
-export type Audience = { mode?: "contacts" | "file" | "manual"; cond?: AudCond; out?: string[]; add?: string[]; tag_ids?: string[]; has_email?: boolean; emails?: { email: string; name?: string }[] };
+// contacts: pick 이 있으면 체크한 고객만 받는다(cond 는 고를 때 후보를 좁힌 조건). pick 이 없는 옛 값은 조건(cond)으로 고른 고객에서 직접 뺀 사람(out)을 빼고 직접 더한 사람(add)을 넣는다. tag_ids 와 has_email 은 1단계에서 저장한 옛 형식이다
+export type Audience = { mode?: "contacts" | "file" | "manual"; cond?: AudCond; out?: string[]; add?: string[]; pick?: string[]; tag_ids?: string[]; has_email?: boolean; emails?: { email: string; name?: string }[] };
 export type SendRow = {
   id: string; workspace_id: string; kind: "mail"; status: "draft" | "scheduled" | "sending" | "sent" | "canceled";
   subject: string; preheader: string; purpose: "general" | "ad" | null; blocks: Block[]; audience: Audience; links: Record<string, { hash: string; link_id: string }>;
@@ -133,8 +133,8 @@ export function cleanAudience(a: unknown): Audience {
   if (mode === "contacts") {
     const legacy = !o.cond && (Array.isArray(o.tag_ids) || o.has_email !== undefined);
     out.cond = cleanCond(legacy ? { tag: o.tag_ids, contact: o.has_email === false ? [] : ["email"] } : o.cond);
-    out.out = cleanIds(o.out);
-    out.add = cleanIds(o.add);
+    if (Array.isArray(o.pick)) out.pick = cleanIds(o.pick, PICK_MAX);
+    else { out.out = cleanIds(o.out); out.add = cleanIds(o.add); }
   } else {
     const seen = new Set<string>();
     out.emails = [];
@@ -217,7 +217,7 @@ async function loadContacts(wsId: string, ids: string[]) {
 export async function resolveAudience(wsId: string, aud: Audience, ctx?: ConsoleCtx): Promise<Resolved> {
   const a = cleanAudience(aud);
   if (a.mode === "contacts") {
-    const { ids, matched } = await finalIds(ctx ?? (await systemCtx(wsId)), { cond: a.cond ?? {}, out: a.out ?? [], add: a.add ?? [] });
+    const { ids, matched } = await finalIds(ctx ?? (await systemCtx(wsId)), { cond: a.cond ?? {}, pick: a.pick, out: a.out, add: a.add });
     const { contacts, idents } = await loadContacts(wsId, ids);
     const r = classify(contacts, idents, true);
     return { ...r, matched };

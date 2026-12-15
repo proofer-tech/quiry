@@ -1,6 +1,6 @@
 // quiry 센드 받는 사람 조건 정리와 옛 형식 변환 시험. 실행: NODE_OPTIONS=--conditions=react-server npx tsx scripts/test-send-audience.ts
 import assert from "node:assert/strict";
-import { cleanCond, cleanIds, condQuery } from "../src/lib/send-audience";
+import { cleanCond, cleanIds, condQuery, finalIds } from "../src/lib/send-audience";
 import { cleanAudience } from "../src/lib/send-data";
 
 const U = "0b1f3a52-7c1e-4d0a-9d6e-1a2b3c4d5e6f";
@@ -16,6 +16,14 @@ assert.deepEqual(cleanAudience({ mode: "contacts", tag_ids: [U], has_email: true
 assert.deepEqual(cleanAudience({ mode: "contacts", has_email: false }).cond, {});
 assert.deepEqual(cleanAudience({ mode: "contacts", cond: { tag: [U] }, out: [U], add: ["bad"] }), { mode: "contacts", cond: { tag: [U] }, out: [U], add: [] }, "직접 뺌과 더함을 저장한다");
 assert.deepEqual(cleanAudience({ mode: "manual", emails: [{ email: "A@x.co" }, { email: "a@x.co" }, { email: "bad" }] }).emails, [{ email: "a@x.co", name: "" }]);
+// 받는 사람은 체크한 사람(pick)뿐이다. pick 이 있으면 out 과 add 는 저장하지 않고, 옛 값은 그대로 읽는다
+const U2 = "1c1f3a52-7c1e-4d0a-9d6e-1a2b3c4d5e6f";
+assert.deepEqual(cleanAudience({ mode: "contacts", cond: { tag: [U] }, pick: [U, U2, "bad", U], out: [U] }), { mode: "contacts", cond: { tag: [U] }, pick: [U, U2] }, "pick 은 중복과 잘못된 값을 버리고 out 은 버린다");
+assert.deepEqual(cleanAudience({ mode: "contacts", pick: [] }).pick, [], "빈 pick 은 아무도 안 받는다(조건 전체가 아니다)");
+const big = Array.from({ length: 6000 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+assert.equal(cleanAudience({ mode: "contacts", pick: big }).pick?.length, 6000, "28쪽 이상을 한 번에 체크해도 5000에서 잘리지 않는다");
+const fin = await finalIds({} as never, { cond: { tag: [U] }, pick: [U2] });
+assert.deepEqual(fin, { ids: [U2], matched: 1 }, "확정 받는 사람은 pick 그대로다(조건을 다시 펼치지 않는다)");
 console.log("send-audience ok");
 
 // 동의로 걸러내기(D12, D13): 계산 층은 동의 집합만 받으므로 DB 없이 시험한다

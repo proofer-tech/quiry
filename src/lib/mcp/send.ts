@@ -19,9 +19,9 @@ const BLOCKS = z.array(z.object({
 })).max(100);
 const AUDIENCE = z.object({
   mode: z.enum(["contacts", "file", "manual"]).optional(), tag_ids: z.array(z.string().uuid()).max(50).optional(), has_email: z.boolean().optional(),
-  // 조건(항목 안에서는 하나라도, 항목끼리는 모두): site, tag, field 의 id, contact(email, phone), mail(on, off, bounced), seen(today, 7d, 30d), src(widget, channeltalk, import). out 과 add 는 직접 뺀 고객과 더한 고객 id
+  // 조건(항목 안에서는 하나라도, 항목끼리는 모두): site, tag, field 의 id, contact(email, phone), mail(on, off, bounced), seen(today, 7d, 30d), src(widget, channeltalk, import). pick 은 받는 사람으로 체크한 고객 id(있으면 이 사람들만 받는다). 옛 형식 out 과 add 는 직접 뺀 고객과 더한 고객 id
   cond: z.object({ site: z.array(z.string()).optional(), tag: z.array(z.string()).optional(), contact: z.array(z.string()).optional(), mail: z.array(z.string()).optional(), seen: z.string().optional(), src: z.array(z.string()).optional(), field: z.record(z.string(), z.string()).optional() }).optional(),
-  out: z.array(z.string().uuid()).max(5000).optional(), add: z.array(z.string().uuid()).max(5000).optional(),
+  pick: z.array(z.string().uuid()).max(20000).optional(), out: z.array(z.string().uuid()).max(5000).optional(), add: z.array(z.string().uuid()).max(5000).optional(),
   emails: z.array(z.object({ email: z.string().max(254), name: z.string().max(100).optional() })).max(5000).optional(),
 });
 const out = (s: SendRow) => ({
