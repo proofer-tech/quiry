@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { t, pickLocale } from "@/lib/i18n";
 import { loadPubTerm } from "@/lib/term-data";
 import { classify, blocks, toc, diffBlocks, kstToday, type Listed } from "@/lib/term-public";
+import { MdBlock } from "@/lib/term-md";
 import { termShowsBrand } from "@/lib/term-settings";
 import { termBaseUrl } from "@/lib/base-url";
 import "../../../../pub.css";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 type P = { ws: string; item: string; ver?: string[] };
 
 // 공개 약관(시안 TermPublic): 로그인 없이 연다. 현재 버전과 시행 예정 버전, 버전 고정 주소(/<ws>/<항목>/<버전>), 이전 버전과 비교(?vs=<버전>).
-// 배포 메모는 읽지도 싣지도 않는다(D25). ponytail: 본문은 일반 텍스트. 마크다운 표나 목록이 필요하면 렌더러를 붙인다
+// 배포 메모는 읽지도 싣지도 않는다(D25). 본문은 src/lib/term-md.tsx 로 마크다운(표, 목록, 굵게, 링크)을 그린다
 const day = (d: string) => { const [y, m, dd] = d.split("-"); return `${y}년 ${+m}월 ${+dd}일`; };
 const pubShort = (iso: string) => { const d = new Date(Date.parse(iso) + 9 * 3600_000); return `${d.getUTCMonth() + 1}. ${d.getUTCDate()}`; };
 const short = (d: string) => { const [y, m, dd] = d.split("-"); return `${y}. ${+m}. ${+dd}`; };
@@ -51,7 +52,7 @@ export default async function Page({ params, searchParams }: { params: Promise<P
   const logo = ((d.ws.settings as { theme?: { logo?: { light?: unknown } } } | null)?.theme?.logo?.light);
   const logoUrl = typeof logo === "string" && logo ? logo : null;
   const secs = bl.reduce<{ h?: (typeof bl)[number]; ps: (typeof bl)[number][] }[]>((a, b) => { if (b.kind === "h" || !a.length) a.push(b.kind === "h" ? { h: b, ps: [] } : { ps: [b] }); else a[a.length - 1].ps.push(b); return a; }, []);
-  const sections = secs.map((c, i) => <section key={i} id={c.h && c.h.kind === "h" ? c.h.id : undefined}>{c.h && <h2>{c.h.text}</h2>}{c.ps.map((p, j) => <p key={j}>{p.text}</p>)}</section>);
+  const sections = secs.map((c, i) => <section key={i} id={c.h && c.h.kind === "h" ? c.h.id : undefined}>{c.h && <h2>{c.h.text}</h2>}{c.ps.map((p, j) => <MdBlock key={j} text={p.text} />)}</section>);
   const nextUp = kind(cur) !== "up" ? v.upcoming[0] : null;
   const brandEl = brand && <span className="brand"><img src="/brand/quiry-favicon.svg" alt="" width={16} height={16} />{t(L, "term.pub.brand")}</span>;
   if (em) {
@@ -84,7 +85,7 @@ export default async function Page({ params, searchParams }: { params: Promise<P
           {nextUp && <p className="note">{day(nextUp.effective_on)}부터 새 버전({nextUp.version})이 시행됩니다. <a href={url(nextUp)}>새 버전 미리 보기</a></p>}
           {prev && <p className="note">{prev.version} 과 비교한 결과입니다. 초록은 새로 생긴 내용, 빨강은 사라진 내용입니다.</p>}
           {rows
-            ? rows.map((r, i) => <p key={i} className={r.op === "same" ? undefined : r.op}>{r.text}</p>)
+            ? rows.map((r, i) => <div key={i} className={r.op === "same" ? undefined : r.op}><MdBlock text={r.text} /></div>)
             : sections}
         </main>
         <aside>

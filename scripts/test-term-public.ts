@@ -51,3 +51,25 @@ assert.ok(/m\.type == "term-height"/.test(loader) && /m\.type == "term-close"/.t
 const data = readFileSync("src/lib/term-data.ts", "utf8");
 assert.ok(/consentItemByKey\(ws\.id, itemId\)/.test(data) && !/\{36\}/.test(data), "템플릿 키(privacy)도 받는다");
 console.log("term-embed ok");
+
+// 마크다운 렌더: 표, 목록, 굵게, 링크, HTML 이스케이프, 안전하지 않은 scheme
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MdBlock } from "../src/lib/term-md";
+const md = (t: string) => renderToStaticMarkup(createElement(MdBlock, { text: t }));
+const tbl = "| 항목 | 기간 |\n| --- | --- |\n| 이름 | **1년** |\n| 메일 | [문의](mailto:a@b.kr) |";
+const m1 = md(tbl);
+assert.match(m1, /<table>.*<th>항목<\/th>.*<td><strong>1년<\/strong><\/td>.*href="mailto:a@b.kr"/);
+assert.equal((m1.match(/<tr>/g) ?? []).length, 3);
+assert.match(md("1. 가\n2. 나"), /<ol><li>가<\/li><li>나<\/li><\/ol>/);
+assert.match(md("- 가\n- 나"), /<ul><li>가<\/li><li>나<\/li><\/ul>/);
+assert.match(md("[x](https://q.kr)"), /<a href="https:\/\/q.kr"/);
+const bad = md("<script>alert(1)</script> <img src=x onerror=alert(1)> [x](javascript:alert(1))");
+assert.ok(!bad.includes("<script") && !bad.includes("<img") && !bad.includes("<a "));
+assert.ok(bad.includes("&lt;script&gt;") && bad.includes("[x](javascript:alert(1))"));
+// 표는 한 블록: 셀 하나만 바뀌면 표 블록 하나가 del+add
+const t2 = tbl.replace("1년", "2년");
+const dd = diffBlocks(blocks("## 보유\n\n" + tbl + "\n\n끝"), blocks("## 보유\n\n" + t2 + "\n\n끝"));
+assert.deepEqual(dd.map((r) => r.op), ["same", "del", "add", "same"]);
+assert.deepEqual(toc(blocks("## 보유\n\n" + tbl)).map((x) => x.text), ["보유"]);
+console.log("md ok");

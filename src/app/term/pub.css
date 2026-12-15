@@ -11,6 +11,14 @@
 .tp .doc section{display:flex;flex-direction:column;gap:6px;scroll-margin-top:16px}
 .tp .doc h2{font-size:17px}
 .tp .doc p{white-space:pre-wrap;overflow-wrap:anywhere}
+.tp .doc p,.tp .doc .md{overflow-wrap:anywhere}
+.tp .doc .md{display:flex;flex-direction:column;gap:8px}
+.tp .doc .md ol,.tp .doc .md ul{margin:0;padding-left:22px;color:#3A4050;line-height:1.8}
+.tp .doc .md .tbl{overflow-x:auto;max-width:100%}
+.tp .doc .md table{border-collapse:collapse;min-width:100%;font-size:14px}
+.tp .doc .md th,.tp .doc .md td{border:1px solid var(--q-hair,#E9EBF2);padding:8px 10px;text-align:left;vertical-align:top;overflow-wrap:normal;min-width:96px}
+.tp .doc .md th{background:var(--q-term-soft,#F6F7FA);font-weight:700}
+.tp .doc .add,.tp .doc .del{display:block}
 .tp .doc section p{color:#3A4050;line-height:1.8}
 .tp .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:#5B6172;font-size:14px}
 .tp .chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:6px;font-size:12.5px;background:#F1F7E6;color:#3F6212}
