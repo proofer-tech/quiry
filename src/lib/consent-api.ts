@@ -1,3 +1,4 @@
+import { consentEvidence } from "@/lib/consent-evidence";
 import "server-only";
 import { db, must, rpc } from "./db";
 import { consentItemByKey } from "./collect";
@@ -111,6 +112,6 @@ export function dbDeps(scope: (contactId: string) => Promise<boolean>): ConsentA
       if (!version) return tx[0]?.id ?? null;
       return tx.find((x) => (x.version || versionName(x.effective_on, x.seq)) === version)?.id;
     },
-    write: (ws, actor, action, args) => rpc<{ event_id: number }>("cmd_consent", { p_ws: ws, p_actor: actor, p_action: action, p_args: args }),
+    write: async (ws, actor, action, args) => rpc<{ event_id: number }>("cmd_consent", { p_ws: ws, p_actor: actor, p_action: action, p_args: { ...args, meta: { ...(args.meta as object), ...(await consentEvidence()) } } }),
   };
 }

@@ -204,12 +204,14 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
             <b>{C(`notice.${n.kind}`, { item: n.item })}</b>
             <p>{fmtFull(n.at, L)} · {C("notice.to", { email: n.email })} · {C(`notice.st.${n.status}`)}</p>
           </div>; }
-          const e = r.e, m = e.meta as { path?: string; evidence?: string };
+          const e = r.e, m = e.meta as { path?: string; evidence?: string; ip?: string; ua?: string; by?: string };
           return <div key={e.id} className={`te ${e.kind === "granted" ? "g" : "r"}`}>
             <b>{C(`ev.${e.kind}`, { item: e.item })}</b>
             <p>{fmtFull(e.occurred_at, L)} · {src(e)}{e.version ? ` · ${C("version", { version: e.version })}` : ""}</p>
             {e.note && <p>{C("deployNote", { note: e.note })}</p>}
             {m.evidence && <div className="ev">{C("manualBy", { path: m.path ? C(`m.path.${m.path}`) : "", evidence: m.evidence })}</div>}
+            {(m.ip || m.ua) && <div className="ev">{C(m.by === "operator" ? "proofOperator" : "proof", { ip: m.ip ?? "-", ua: m.ua ?? "-" })}</div>}
+            {e.body && <details className="ev"><summary>{C("proofBody")}</summary><p>{e.body}</p><p>{C("proofHash", { sha: e.sha ?? "" })}</p></details>}
           </div>; })}</div>
       )}
     </>;

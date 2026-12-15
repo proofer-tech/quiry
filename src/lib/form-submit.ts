@@ -1,3 +1,4 @@
+import { consentEvidence } from "@/lib/consent-evidence";
 import "server-only";
 import { createHash } from "node:crypto";
 import { db, must, rpc } from "./db";
@@ -88,10 +89,11 @@ export async function recordConsents(wsId: string, contactId: string, questions:
       if (q.consent.channels?.includes("sms")) { const sms = await consentItemByKey(wsId, "marketing_sms"); if (sms) ids.push(sms.id); }
       if (a.includes("night")) { const n = await consentItemByKey(wsId, "night_ad"); if (n) ids.push(n.id); }
     }
+    const ev = await consentEvidence();
     for (const item_id of ids) {
       const txt = must(await db().from("consent_texts").select("id").eq("item_id", item_id).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false }).limit(1)) as { id: string }[];
       if (!txt[0]) continue;
-      await rpc("cmd_consent", { p_ws: wsId, p_actor: null, p_action: "grant", p_args: { contact_id: contactId, item_id, text_id: txt[0].id, source: "form", meta: { form_id: ctx.form_id, response_id: ctx.response_id, sites: q.consent.sites ?? [], channels: q.consent.channels ?? [] } } })
+      await rpc("cmd_consent", { p_ws: wsId, p_actor: null, p_action: "grant", p_args: { contact_id: contactId, item_id, text_id: txt[0].id, source: "form", meta: { form_id: ctx.form_id, response_id: ctx.response_id, sites: q.consent.sites ?? [], channels: q.consent.channels ?? [], ...ev } } })
         .catch(() => null);
     }
   }

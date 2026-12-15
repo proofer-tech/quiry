@@ -1,3 +1,4 @@
+import { consentEvidence } from "@/lib/consent-evidence";
 import "server-only";
 import { db, must, rpc } from "@/lib/db";
 import { csvCell } from "@/lib/import-csv";
@@ -12,7 +13,7 @@ export type ConsentView = {
   items: { id: string; name: string; template_key: string | null }[];
   status: Map<string, { status: "granted" | "withdrawn"; text_id: string | null; at: string }>;
   first: Map<string, string>; // 항목별 처음 동의한 때
-  events: (ConsentEvent & { item: string; version: string | null; note: string | null })[];
+  events: (ConsentEvent & { item: string; version: string | null; note: string | null; body: string | null; sha: string | null })[];
   latest: Map<string, string>; // 항목별 배포한 가장 새 버전 이름
   versions: Map<string, string>; // 문구 id -> 버전 이름
 };
@@ -23,18 +24,19 @@ export async function contactConsent(wsId: string, contactId: string): Promise<C
     db().from("consents").select("item_id,status,text_id,updated_at").eq("workspace_id", wsId).eq("contact_id", contactId),
     // ponytail: 이력은 최근 500건만. 고객 한 명이 그 이상 바꾸는 일은 드물다
     db().from("consent_events").select("id,item_id,text_id,kind,source,meta,occurred_at").eq("workspace_id", wsId).eq("contact_id", contactId).order("occurred_at", { ascending: false }).order("id", { ascending: false }).limit(500),
-    db().from("consent_texts").select("id,item_id,version,effective_on,seq,deploy_note,published_at").eq("workspace_id", wsId),
+    db().from("consent_texts").select("id,item_id,version,effective_on,seq,deploy_note,published_at,body,body_sha256").eq("workspace_id", wsId),
     db().from("consent_notices").select("id,item_id,event_id,kind,email,status,sent_at,created_at").eq("workspace_id", wsId).eq("contact_id", contactId).order("created_at", { ascending: false }).limit(500),
   ]);
   const it = must(items) as ConsentView["items"];
   const name = new Map(it.map((x) => [x.id, x.name]));
-  const tx = must(txt) as { id: string; item_id: string; version: string; effective_on: string; seq: number; deploy_note: string | null; published_at: string | null }[];
+  const tx = must(txt) as { id: string; item_id: string; version: string; effective_on: string; seq: number; deploy_note: string | null; published_at: string | null; body: string; body_sha256: string }[];
   const ver = (x: (typeof tx)[number]) => x.version || versionName(x.effective_on, x.seq);
   const versions = new Map(tx.map((x) => [x.id, ver(x)]));
   const latest = new Map<string, string>();
   for (const x of tx.filter((y) => y.published_at).sort((a, b) => (a.effective_on + a.seq).localeCompare(b.effective_on + b.seq))) latest.set(x.item_id, ver(x));
   const notes = new Map(tx.map((x) => [x.id, x.deploy_note]));
-  const events = (must(evs) as ConsentEvent[]).map((e) => ({ ...e, item: name.get(e.item_id) ?? "", version: e.text_id ? versions.get(e.text_id) ?? null : null, note: e.text_id ? notes.get(e.text_id) ?? null : null }));
+  const byId = new Map(tx.map((x) => [x.id, x]));
+  const events = (must(evs) as ConsentEvent[]).map((e) => ({ ...e, item: name.get(e.item_id) ?? "", version: e.text_id ? versions.get(e.text_id) ?? null : null, note: e.text_id ? notes.get(e.text_id) ?? null : null, body: e.text_id ? byId.get(e.text_id)?.body ?? null : null, sha: e.text_id ? byId.get(e.text_id)?.body_sha256 ?? null : null }));
   const first = new Map<string, string>();
   for (const e of [...events].reverse()) if (e.kind === "granted" && !first.has(e.item_id)) first.set(e.item_id, e.occurred_at);
   const status = new Map((must(cons) as { item_id: string; status: "granted" | "withdrawn"; text_id: string | null; updated_at: string }[]).map((c) => [c.item_id, { status: c.status, text_id: c.text_id, at: c.updated_at }]));
@@ -44,7 +46,7 @@ export async function contactConsent(wsId: string, contactId: string): Promise<C
 
 // 직접 입력: 경로와 증빙이 없으면 저장하지 않는다(DB 의 cmd_consent 도 한 번 더 막는다)
 export async function manualConsent(wsId: string, actor: string, a: { contact_id: string; item_id: string; path: string; evidence: string; occurred_at?: string; site_id?: string }) {
-  return rpc("cmd_consent", { p_ws: wsId, p_actor: actor, p_action: "manual", p_args: { contact_id: a.contact_id, item_id: a.item_id, path: a.path, evidence: a.evidence, occurred_at: a.occurred_at || undefined, meta: a.site_id ? { site_id: a.site_id } : {} } });
+  return rpc("cmd_consent", { p_ws: wsId, p_actor: actor, p_action: "manual", p_args: { contact_id: a.contact_id, item_id: a.item_id, path: a.path, evidence: a.evidence, occurred_at: a.occurred_at || undefined, meta: { ...(a.site_id ? { site_id: a.site_id } : {}), ...(await consentEvidence("operator")) } } });
 }
 
 export const MANUAL_PATHS = ["phone", "paper", "event"] as const;
@@ -59,7 +61,7 @@ export const consentTimeline = (v: ConsentView): TimelineRow[] =>
 export function consentCsv(v: ConsentView, head: string[]): string {
   // 앞 8열은 동의 이력, 뒤 3열(안내 종류, 받는 사람, 결과)은 안내 기록 행에만 채운다. 시각 내림차순으로 섞인다
   const rows = consentTimeline(v).map((r) => r.t === "event"
-    ? [r.e.occurred_at, r.e.item, r.e.kind, r.e.source, r.e.version ?? "", r.e.note ?? "", r.e.meta.path ?? "", r.e.meta.evidence ?? "", "", "", ""]
-    : [r.n.at, r.n.item, "notice", "", "", "", "", "", r.n.kind, r.n.email, r.n.status]);
+    ? [r.e.occurred_at, r.e.item, r.e.kind, r.e.source, r.e.version ?? "", r.e.note ?? "", r.e.meta.path ?? "", r.e.meta.evidence ?? "", "", "", "", r.e.body ?? "", r.e.sha ?? "", r.e.meta.ip ?? "", r.e.meta.ua ?? "", r.e.meta.by === "operator" ? "operator" : "customer"]
+    : [r.n.at, r.n.item, "notice", "", "", "", "", "", r.n.kind, r.n.email, r.n.status, "", "", "", "", ""]);
   return "﻿" + [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }

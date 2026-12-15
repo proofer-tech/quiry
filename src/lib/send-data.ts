@@ -1,3 +1,4 @@
+import { consentEvidence } from "@/lib/consent-evidence";
 import "server-only";
 import { db, must, rpc } from "./db";
 import { randomId, createLink } from "./link-data";
@@ -651,7 +652,7 @@ export async function recipientInfo(token: string): Promise<UnsubInfo> {
 }
 export async function unsubscribe(token: string, off: boolean): Promise<boolean> {
   if (!/^[A-Za-z0-9]{16,24}$/.test(token)) return false;
-  const r = await db().rpc("cmd_send_unsub", { p_recipient: token, p_off: off });
+  const r = await db().rpc("cmd_send_unsub", { p_recipient: token, p_off: off, p_meta: await consentEvidence() });
   return !r.error;
 }
 

@@ -1,3 +1,4 @@
+import { consentEvidence } from "@/lib/consent-evidence";
 import "server-only";
 import { createHash } from "node:crypto";
 import { db, must, rpc } from "./db";
@@ -112,7 +113,7 @@ export function dbDeps(wsId: string, ua: string): CollectDeps {
       const it = await consentItemByKey(wsId, item);
       if (!it) return false;
       const txt = must(await db().from("consent_texts").select("id").eq("item_id", it.id).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false }).limit(1)) as { id: string }[];
-      await rpc("cmd_consent", { p_ws: wsId, p_actor: null, p_action: on ? "grant" : "withdraw", p_args: { contact_id: contactId, item_id: it.id, text_id: txt[0]?.id ?? null, source, meta } });
+      await rpc("cmd_consent", { p_ws: wsId, p_actor: null, p_action: on ? "grant" : "withdraw", p_args: { contact_id: contactId, item_id: it.id, text_id: txt[0]?.id ?? null, source, meta: { ...meta, ...(await consentEvidence()) } } });
       return true;
     },
     async visit(contactId, row) { must(await db().from("contact_visits").insert({ workspace_id: wsId, contact_id: contactId, ...row })); },
