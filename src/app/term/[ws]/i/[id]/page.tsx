@@ -32,13 +32,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const sp = await searchParams;
   if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/i/${id}`)}`);
   const ctx = await termCtx(ws);
-  await requirePermission(ctx, "send.read");
+  await requirePermission(ctx, "term.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
   const [found, items, draft] = await Promise.all([getItem(ctx.workspace.id, id), listItems(ctx.workspace.id), getDraft(ctx.workspace.id, id)]);
   if (!found) notFound();
   const { item, versions } = found;
   const partner = isPartner(ctx.workspace.plan);
-  const canWrite = !ctx.workspace.locked_at && ctx.can("send.write");
+  const canWrite = !ctx.workspace.locked_at && ctx.can("term.write");
   const pub = Object.fromEntries(["btn", "title", "item", "ver", "eff", "effHint", "note", "req", "ph", "hint", "agree", "cancel", "close", "err.invalid"].map((k) => [k, t(L, `term.pub.${k}`)]).concat([["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]])) as React.ComponentProps<typeof PublishButton>["T"];
   const want = (TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "text";
   const tab = want !== "text" && !partner ? "text" : want;
@@ -48,7 +48,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const tpl = (await listTemplates(ctx.workspace.id, "mail")).find((x) => x.system && x.system_key === key);
     if (!tpl) return <div className="td-slot">{t(L, "term.n.missing")}</div>;
     const when = readNotice(ctx.workspace.settings);
-    const write = ctx.can("send.write") && !ctx.workspace.locked_at;
+    const write = ctx.can("term.write") && !ctx.workspace.locked_at;
     const fills = ["site", "name", "consent", "optout"];
     const filled = fillNotice(key, tpl, { site: ctx.workspace.name, requestLabel: t(L, "term.n.tbl.reqName"), requestedOn: new Date(), resultLabel: t(L, "term.n.tbl.resName"), labels: { sender: t(L, "term.n.tbl.sender"), request: t(L, "term.n.tbl.request"), requestedOn: t(L, "term.n.tbl.on"), result: t(L, "term.n.tbl.result") } });
     const sw = await loadSendWs(ctx.workspace.id);

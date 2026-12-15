@@ -60,7 +60,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   const { tab: tabParam, e } = spAll;
   const ctx = await consoleCtx(ws, `/${ws}/contacts/${id}`);
   const sendOn = !!servicesOn(ctx.workspace.settings).send;
-  const tabs = TABS.filter(([k]) => k !== "consent" || sendOn);
+  const tabs = TABS.filter(([k]) => k !== "consent" || (sendOn && ctx.can("term.read")));
   const tab = tabs.some(([k]) => k === tabParam) ? tabParam! : "overview";
   const L = ctx.locale;
   const st = (s: string) => (STATUS[s] ? t(L, STATUS[s]) : s);
@@ -178,7 +178,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
     return <>
       <div className="q-cd-h2">{C("status")}<span className="end">
         <a href={`${base}/consent.csv`} className="q-btn outline xs" download><Icon name="download" />{C("download")}</a>
-        {ctx.can("contact.edit") && cs.items.length > 0 && <ConsentManual ws={ws} contactId={contact.id} items={cs.items} T={T} />}
+        {ctx.can("term.write") && cs.items.length > 0 && <ConsentManual ws={ws} contactId={contact.id} items={cs.items} T={T} />}
       </span></div>
       <div className="q-table-wrap"><table className="q-table">
         <thead><tr>{["site", "channel", "ad", "night", "first", "next"].map((k) => <th key={k}>{C(`col.${k}`)}</th>)}</tr></thead>

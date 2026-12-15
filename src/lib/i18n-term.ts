@@ -1,5 +1,9 @@
 // quiry 약관과 동의(term.quiry.me) 문구. i18n.ts 가 ko, en 사전에 합친다. 키는 term.*
 export const termKo: Record<string, string> = {
+  "settings.permissions.term_read.label": "약관과 동의 보기",
+  "settings.permissions.term_read.hint": "약관 버전과 동의 항목, 고객 상세의 동의 이력, 동의 내역 CSV, 동의 조회 API를 쓸 수 있어요",
+  "settings.permissions.term_write.label": "약관과 동의 작성",
+  "settings.permissions.term_write.hint": "약관과 동의 항목을 고치고 배포하며, 동의를 직접 입력하고 동의 기록 API를 쓸 수 있어요",
   "term.title.brand": "quiry 약관과 동의",
   "term.docTitle": "약관과 동의",
   "term.rail.label": "quiry 약관과 동의 메뉴",
@@ -230,6 +234,10 @@ export const termKo: Record<string, string> = {
   "console.consent.csv.evidence": "증빙",
 };
 export const termEn: Record<string, string> = {
+  "settings.permissions.term_read.label": "View Terms and consent",
+  "settings.permissions.term_read.hint": "See terms versions, consent items, each customer's consent history, the consent CSV and the consent status API",
+  "settings.permissions.term_write.label": "Write Terms and consent",
+  "settings.permissions.term_write.hint": "Edit and publish terms and consent items, record consent by hand and use the consent write API",
   "term.title.brand": "quiry Terms & Consent",
   "term.docTitle": "Terms & Consent",
   "term.rail.label": "quiry Terms & Consent menu",

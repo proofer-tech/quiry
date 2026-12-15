@@ -4,7 +4,7 @@ import { MAX_ENTRIES, authorize, consentBlocked, consentStatus, dbDeps, writeCon
 
 export const dynamic = "force-dynamic";
 
-// 수신 동의 API. 토큰과 권한은 MCP 와 같다(읽기 contact.read, 쓰기 contact.edit). 쓰기는 cmd_consent 로만 하고 대량(entries 배열)을 받는다.
+// 수신 동의 API. 토큰과 권한은 MCP 와 같다(읽기 term.read, 쓰기 term.write). 쓰기는 cmd_consent 로만 하고 대량(entries 배열)을 받는다.
 // GET  ?external_id=<회원 id> 또는 ?contact_id=<uuid>, 선택 &item=<항목 키> -> { contact_id, items: [{ item_id, key, name, status: granted|withdrawn|none, at, version }] }
 // POST { entries: [{ external_id | contact_id, item, action: grant|withdraw, occurred_at?, text_version?, source?: api|import }] } 또는 항목 하나를 그대로 -> { results: [...] }
 // 웹훅, 재시도, 멱등키는 아직 없다(ponytail: 같은 항목을 다시 보내면 이벤트가 하나 더 쌓인다)
@@ -18,7 +18,7 @@ async function auth(req: Request, key: string): Promise<Tok | Response> {
 }
 
 export async function GET(req: Request) {
-  const t = await auth(req, "contact.read");
+  const t = await auth(req, "term.read");
   if (t instanceof Response) return t;
   const q = new URL(req.url).searchParams;
   const r = await consentStatus(dbDeps((id) => contactInScope(t, id)), t.workspaceId, { contact_id: q.get("contact_id") ?? undefined, external_id: q.get("external_id") ?? undefined }, q.get("item") ?? undefined);
@@ -27,7 +27,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const t = await auth(req, "contact.edit");
+  const t = await auth(req, "term.write");
   if (t instanceof Response) return t;
   let b: unknown = null;
   try { b = await req.json(); } catch { /* 아래에서 400 */ }

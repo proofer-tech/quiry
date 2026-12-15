@@ -36,7 +36,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const sp = await searchParams;
   if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}`)}`);
   const ctx = await termCtx(ws);
-  await requirePermission(ctx, "send.read");
+  await requirePermission(ctx, "term.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
   const pick = pickOf(slug);
   if (!servicesOn(ctx.workspace.settings).term) return (
@@ -48,7 +48,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const [sites, items] = await Promise.all([termSites(ctx.workspace.id), listItems(ctx.workspace.id)]);
   const cur = sites.find((s) => s.key === sp.site) ?? null;
   const shown = cur ? [cur] : sites;
-  const write = ctx.can("send.write") && !ctx.workspace.locked_at;
+  const write = ctx.can("term.write") && !ctx.workspace.locked_at;
   const T = {
     seed: t(L, "term.add.seed"), create: t(L, "term.add.create"), seedTitle: t(L, "term.seed.title"), seedBody: t(L, "term.seed.body"), seedGo: t(L, "term.seed.go"),
     createTitle: t(L, "term.create.title"), createName: t(L, "term.create.name"), createPh: t(L, "term.create.ph"), createGo: t(L, "term.create.go"), cancel: t(L, "term.cancel"),

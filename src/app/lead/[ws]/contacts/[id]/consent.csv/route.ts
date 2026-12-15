@@ -6,11 +6,11 @@ import { t } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
-// 수신 동의 이력 CSV. 고객 읽기 권한이 필요하고 이 워크스페이스의 고객만 읽는다.
+// 수신 동의 이력 CSV. term.read 권한이 필요하고 이 워크스페이스의 고객만 읽는다.
 export async function GET(_req: Request, { params }: { params: Promise<{ ws: string; id: string }> }) {
   const { ws, id } = await params;
   const ctx = await requireAccount(ws, undefined, { allowLocked: true });
-  if (!ctx.can("contact.read") || !/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (!ctx.can("term.read") || !/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const v = await contactConsent(ctx.workspace.id, id);
   await logProcessing(ctx, "consent.export", { type: "contact", id }, { format: "csv", rows: v.events.length });
   const head = ["at", "item", "kind", "source", "version", "deploy_note", "path", "evidence"].map((k) => t(ctx.locale, `console.consent.csv.${k}`));
