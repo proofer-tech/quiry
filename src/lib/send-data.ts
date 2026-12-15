@@ -26,8 +26,10 @@ export type SendRow = {
   subject: string; preheader: string; purpose: "general" | "ad" | null; blocks: Block[]; audience: Audience; links: Record<string, { hash: string; link_id: string }>;
   scheduled_at: string | null; started_at: string | null; sent_at: string | null; recipient_count: number; excluded: { off?: number; bounced?: number; marketing?: number; night?: number; consent?: number; vars?: number };
   test_sent_at: string | null; created_by: string | null; created_at: string; updated_at: string;
+  group_kind: GroupKind | null; group_key: string | null;
 };
-const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at";
+const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at,group_kind,group_key";
+export type GroupKind = "change" | "reconfirm" | "result";
 
 export class SendError extends Error {
   constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required" | "system_locked" | "suspended" | "invalid" | "ad_ack" | "limit", public checks: SendCheck[] = []) { super(`send_${code}`); }
@@ -506,7 +508,9 @@ export async function cancelSend(wsId: string, actor: SendActor, id: string) {
 
 // ---- 보내기 작업(큐 job send.dispatch) ----
 const BUDGET_MS = 40_000;
-type RecRow = { id: string; contact_id: string | null; email: string; name: string | null; attempts: number };
+type RecRow = { id: string; contact_id: string | null; email: string; name: string | null; attempts: number; subject: string | null; blocks: Block[] | null };
+// 그룹 발송은 받는 사람마다 제목과 본문이 다를 수 있다. 개별 값이 없으면 발송 한 건의 값을 쓴다
+const mailOf = (s: SendRow, r: RecRow): SendRow => ({ ...s, subject: r.subject ?? s.subject, blocks: r.blocks ?? s.blocks });
 export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enqueue = enqueueDispatch, now: () => number = Date.now): Promise<"idle" | "waiting" | "more" | "done"> {
   const started = now();
   // 발송 일시중지 워크스페이스: 발송 행을 건드리지 않고 큐에 남겨 둔다
@@ -533,12 +537,12 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
   const L: Locale = "ko";
   const map = Object.fromEntries(Object.entries(sr.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
   while (now() - started < BUDGET_MS) {
-    const rows = must(await db().from("send_recipients").select("id,contact_id,email,name,attempts").eq("send_id", id).eq("status", "queued").or(`retry_at.is.null,retry_at.lte.${new Date(now()).toISOString()}`).order("id").limit(10)) as RecRow[];
+    const rows = must(await db().from("send_recipients").select("id,contact_id,email,name,attempts,subject,blocks").eq("send_id", id).eq("status", "queued").or(`retry_at.is.null,retry_at.lte.${new Date(now()).toISOString()}`).order("id").limit(10)) as RecRow[];
     if (!rows.length) break;
     // 보내기 직전에 한 번 더: 그 사이 수신 거부했거나 반송된 사람은 보내지 않는다
     const cids = rows.map((r) => r.contact_id).filter((x): x is string => !!x);
     const cur = cids.length ? await loadContacts(sr.workspace_id, cids) : { contacts: [], idents: [] };
-    const vs = await varsFor(sr.workspace_id, rows.map((r) => ({ ...r, name: cur.contacts.find((x) => x.id === r.contact_id)?.name ?? r.name })), mailTexts(sr));
+    const vs = await varsFor(sr.workspace_id, rows.map((r) => ({ ...r, name: cur.contacts.find((x) => x.id === r.contact_id)?.name ?? r.name })), rows.flatMap((r) => mailTexts(mailOf(sr, r))));
     await Promise.all(rows.map(async (r, k) => {
       if (!(await rpc<boolean>("cmd_send_claim", { p_recipient: r.id }))) return;
       const c = cur.contacts.find((x) => x.id === r.contact_id);
@@ -546,8 +550,8 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
       if (c?.send_mail_off_at || ident?.bounced_at) { await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "skipped", p_provider: null, p_error: c?.send_mail_off_at ? "off" : "bounced" }); return; }
       try {
         const unsubUrl = `${sendBaseUrl()}/u/${r.id}`;
-        const { html, text } = renderFor(ws, sr, { name: c?.name ?? r.name, unsubUrl, vars: vs[k] }, map, L);
-        const out = await deliver({ to: r.email, from: fromHeader(ws), subject: fillSubject(withPurpose(sr.subject, sr.purpose), vs[k], L), html, text, replyTo: replyTo(ws, r.id), unsubUrl, tenant: ws.ses_tenant_name });
+        const { html, text } = renderFor(ws, mailOf(sr, r), { name: c?.name ?? r.name, unsubUrl, vars: vs[k] }, map, L);
+        const out = await deliver({ to: r.email, from: fromHeader(ws), subject: fillSubject(withPurpose(mailOf(sr, r).subject, sr.purpose), vs[k], L), html, text, replyTo: replyTo(ws, r.id), unsubUrl, tenant: ws.ses_tenant_name });
         await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "sent", p_provider: out.id, p_error: null });
       } catch (e) {
         await settleError(r, e);
@@ -711,4 +715,35 @@ export async function setTenantPause(k: { name?: string; id?: string; arn?: stri
   if (!col) return 0;
   const patch = paused ? { send_paused: true, send_pause_reason: reason.slice(0, 200), send_pause_at: at.toISOString() } : { send_paused: false, send_pause_reason: null, send_pause_at: null };
   return (must(await db().from("workspaces").update(patch).eq(col[0], col[1]).select("id")) as unknown[]).length;
+}
+
+// ---- 그룹 발송: 받는 사람마다 내용이 다른 안내를 종류와 기간 단위로 한 발송에 쌓는다(규칙은 docs/send.md) ----
+// 묶음 기간 키. result: ISO 주(한국 시각), reconfirm: 월, change: 배포 한 건의 id(호출자가 준다)
+export function groupKey(kind: GroupKind, at: Date, deployId?: string): string {
+  if (kind === "change") { if (!deployId?.trim()) throw new SendError("invalid"); return deployId.trim().slice(0, 80); }
+  const d = new Date(at.getTime() + KST);
+  if (kind === "reconfirm") return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  const day = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  day.setUTCDate(day.getUTCDate() + 4 - (day.getUTCDay() || 7)); // 그 주의 목요일이 속한 해가 ISO 연도
+  const y = day.getUTCFullYear(), w = Math.ceil(((day.getTime() - Date.UTC(y, 0, 1)) / 86400_000 + 1) / 7);
+  return `${y}-W${String(w).padStart(2, "0")}`;
+}
+export type GroupItem = { contact_id: string | null; email: string; name?: string | null; subject?: string; blocks?: unknown };
+export async function addGroupRecipients(wsId: string, actor: SendActor, input: { kind: GroupKind; subject: string; items: GroupItem[]; deployId?: string; at?: Date }, enqueue: Enqueue = enqueueDispatch): Promise<{ send_id: string; created: boolean; added: number }> {
+  const key = groupKey(input.kind, input.at ?? new Date(), input.deployId);
+  const items = input.items.filter((i) => i.email?.trim()).map((i) => ({ id: randomId(20), contact_id: i.contact_id, email: i.email.trim(), name: i.name ?? null, subject: i.subject ? clip(i.subject, 200) : null, blocks: i.blocks === undefined ? null : cleanBlocks(i.blocks) }));
+  if (!items.length) throw new SendError("no_recipients");
+  const r = await rpc<{ send_id: string; created: boolean; added: number }>("cmd_send_group_add", { p_ws: wsId, p_actor: actorJson(actor), p_kind: input.kind, p_key: key, p_subject: clip(input.subject, 200), p_items: items });
+  await enqueue(r.send_id, 0);
+  return r;
+}
+// 목록의 묶음 줄을 펼칠 때 보이는 받는 사람별 결과(앞쪽 몇 명)와 합계. 전체는 받는 사람별 기록 화면(/s/<id>/archive)이 보인다
+export type GroupPreview = { rows: { id: string; name: string | null; email: string; status: string; sent_at: string | null; opened_at: string | null; bounced_at: string | null }[]; total: number; bounced: number; failed: number };
+export async function groupPreview(sendId: string, n = 4): Promise<GroupPreview> {
+  const base = () => db().from("send_recipients").select("id", { count: "exact", head: true }).eq("send_id", sendId);
+  const [rows, total, bounced, failed] = await Promise.all([
+    db().from("send_recipients").select("id,name,email,status,sent_at,opened_at,bounced_at").eq("send_id", sendId).order("sent_at", { ascending: true, nullsFirst: false }).order("email").limit(n),
+    base(), base().not("bounced_at", "is", null), base().eq("status", "failed"),
+  ]);
+  return { rows: must(rows) as GroupPreview["rows"], total: total.count ?? 0, bounced: bounced.count ?? 0, failed: failed.count ?? 0 };
 }

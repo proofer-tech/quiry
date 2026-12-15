@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { servicesOn } from "@/lib/services-on";
-import { listSends, listStats, listSystemDeliveries, statusNotice, type SendListItem } from "@/lib/send-data";
+import { groupPreview, listSends, listStats, listSystemDeliveries, statusNotice, type GroupPreview, type SendListItem } from "@/lib/send-data";
 import LkIcon from "@/app/link/LkIcon";
 import Icon from "@/components/console/Icon";
 import { createSendAction, deleteSendAction } from "../actions";
@@ -12,7 +12,7 @@ import { sendCtx } from "../title";
 import { SendOff } from "../SendOff";
 import { StatusNotice, type NoticeView } from "../StatusNotice";
 import { baseUrl } from "@/lib/base-url";
-import { monthDay, whenLabel } from "../fmt";
+import { monthDay, stamp, whenLabel } from "../fmt";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +64,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const tabHref = (k: string) => { const q = [k === "all" ? "" : `tab=${k}`, sys ? "sys=1" : ""].filter(Boolean).join("&"); return q ? `/${slug}?${q}` : `/${slug}`; };
   const sysHref = (() => { const q = [tab === "all" ? "" : `tab=${tab}`, sys ? "" : "sys=1"].filter(Boolean).join("&"); return q ? `/${slug}?${q}` : `/${slug}`; })();
   type Line = { key: string; at: string; };
+  // 그룹 발송은 한 줄 묶음이고 펼치면 앞쪽 받는 사람의 결과가 보인다(시안 NewsListGroup). 전체는 받는 사람별 기록 화면
+  const groups = new Map<string, GroupPreview>(await Promise.all(rows.filter((x) => x.group_kind).map(async (x) => [x.id, await groupPreview(x.id)] as const)));
   const write = ctx.can("send.write") && !ctx.workspace.locked_at;
   const pct = (n: number, d: number) => (d > 0 ? `${Math.round((n / d) * 100)}%` : "-");
   const statusChip = (s: SendListItem) => s.status === "scheduled" || s.status === "sending" ? <span className="sd-chip brand">{t(L, s.status === "sending" ? "send.status.sending" : "send.status.scheduled")}</span>
@@ -108,6 +110,40 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               </div>
             );
             const s = rows.find((x) => x.id === ln.key)!;
+            const g = groups.get(s.id);
+            if (g && s.group_kind) {
+              const title = s.subject || t(L, `send.group.kind.${s.group_kind}`);
+              return (
+              <details key={s.id} className="sd-gb" role="rowgroup" aria-label={t(L, "send.group.aria", { title, n: g.total })}>
+                <summary className="sd-row" role="row">
+                  <div className="sd-ttl" role="cell">
+                    <span className="l1"><span className="sd-name">{title}</span>{statusChip(s)}<span className="sd-chip">{t(L, "send.channel.mail")}</span><span className="sd-chip brand">{t(L, "send.group.chip")}</span><span className="sd-sys">{t(L, "send.console.list.sysChip")}</span></span>
+                    <span className="l2 sd-muted">{t(L, `send.group.kind.${s.group_kind}`)} · {s.group_key} · {whenLabel(s, L)}</span>
+                  </div>
+                  <span className="n" role="cell">{g.total.toLocaleString()}</span>
+                  <span className="n" role="cell">{pct(s.opened, s.sent)}</span>
+                  <span className="n" role="cell">{pct(s.clicked, s.sent)}</span>
+                  <span className="n" role="cell">{s.replied}</span>
+                  <span className="sd-acts sd-gtgl" role="cell"><span className="o">{t(L, "send.group.open")}</span><span className="c">{t(L, "send.group.close")}</span></span>
+                </summary>
+                <div className="sd-gsub" role="table" aria-label={t(L, "send.group.table")}>
+                  <div className="sd-grow hd" role="row"><span>{t(L, "send.group.col.who")}</span><span>{t(L, "send.group.col.result")}</span><span className="r">{t(L, "send.group.col.sent")}</span><span className="r">{t(L, "send.group.col.opened")}</span></div>
+                  {g.rows.map((r) => {
+                    const st = r.bounced_at ? "bounced" : r.opened_at ? "opened" : r.status === "sent" ? "received" : r.status === "failed" ? "failed" : r.status === "skipped" ? "skipped" : "queued";
+                    return (
+                      <div key={r.id} className="sd-grow" role="row">
+                        <span className="who"><b>{r.name || r.email}</b>{r.name && <small>{r.email}</small>}</span>
+                        <span className={`sd-gst ${st}`}>{t(L, `send.group.st.${st}`)}</span>
+                        <span className="r n">{r.sent_at ? stamp(r.sent_at, L) : "-"}</span>
+                        <span className="r n">{r.opened_at ? stamp(r.opened_at, L) : "-"}</span>
+                      </div>
+                    );
+                  })}
+                  <div className="sd-gfoot"><span>{t(L, "send.group.foot", { total: g.total.toLocaleString(), n: g.rows.length, bounced: g.bounced, failed: g.failed })}</span><Link href={`/${slug}/s/${s.id}/archive`}>{t(L, "send.group.all")}</Link></div>
+                </div>
+              </details>
+              );
+            }
             return (
             <div key={s.id} className="sd-row" role="row">
               <div className="sd-ttl" role="cell">
