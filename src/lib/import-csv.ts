@@ -19,7 +19,7 @@ export type ConvCol = (typeof IMPORT_COLS.conversations)[number];
 
 // 한글과 영어 머리글 말고 받아 주는 영어 별칭(엑셀에서 흔히 쓰는 이름)
 const ALIASES: Record<string, string[]> = {
-  "contacts.email": ["e-mail", "mail"], "contacts.phone": ["mobile", "phone number", "tel"], "contacts.external_id": ["externalid", "external id", "id"],
+  "contacts.email": ["e-mail", "mail"], "contacts.phone": ["mobile", "phone number", "tel"], "contacts.external_id": ["externalid", "external id", "id", "member id", "user id", "회원 id", "회원id", "외부 id"],
   "contacts.memo": ["note", "notes"], "contacts.site": ["website"], "contacts.tags": ["tag", "labels"], "conversations.email": ["customer email", "e-mail"], "conversations.phone": ["customer phone", "mobile"],
   "conversations.external_id": ["customer external id", "customer id"], "conversations.conv": ["conversation", "conversation id", "conversation no"],
   "conversations.operator": ["operator", "agent"], "conversations.at": ["time", "sent at", "timestamp", "date"], "conversations.body": ["message", "text", "content"],

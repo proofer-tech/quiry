@@ -48,12 +48,12 @@ export function registerContactAdmin(server: Srv) {
   server.registerTool("update_contact", {
     title: T("mcp.updateContact.title"),
     description: T("mcp.updateContact.description"),
-    inputSchema: z.object({ id: z.string().uuid(), name: z.string().max(100).nullable().optional(), memo: z.string().max(4000).nullable().optional(), email: z.string().max(200).nullable().optional(), phone: z.string().max(40).nullable().optional(), fields: z.record(z.string().max(40), z.string().max(1000).nullable()).optional() }),
+    inputSchema: z.object({ id: z.string().uuid(), external_id: z.string().max(200).nullable().optional(), name: z.string().max(100).nullable().optional(), memo: z.string().max(4000).nullable().optional(), email: z.string().max(200).nullable().optional(), phone: z.string().max(40).nullable().optional(), fields: z.record(z.string().max(40), z.string().max(1000).nullable()).optional() }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
     const no = requireKey(t, "contact.edit");
     if (no) return no;
-    const edit = { name: a.name, memo: a.memo, email: a.email, phone: a.phone };
+    const edit = { name: a.name, memo: a.memo, email: a.email, phone: a.phone, external_id: a.external_id };
     if (Object.values(edit).every((v) => v === undefined) && !a.fields) return notFound(T("mcp.updateContact.nothing"));
     if (a.email !== undefined || a.phone !== undefined) { const nop = requireKey(t, "contact.pii.read"); if (nop) return nop; }
     if (!(await contactInScope(t, a.id))) return notFound(T("mcp.getContact.notFound"));

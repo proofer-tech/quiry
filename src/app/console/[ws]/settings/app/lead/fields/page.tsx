@@ -27,6 +27,8 @@ export default async function ContactFieldsPage({ params }: { params: Promise<{ 
   const since = Date.now() - 24 * 3600 * 1000;
   const live = defs.filter((d) => !d.deleted_at);
   const gone = defs.filter((d) => d.deleted_at && new Date(d.deleted_at).getTime() > since);
+  const member = await db().from("contacts").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).is("merged_into", null).is("deleted_at", null).not("external_id", "is", null);
+  if (member.error) throw member.error;
   const [fc, tc] = await Promise.all([counts("contact_field_values", "field_id", live.map((d) => d.id)), counts("contact_tag_links", "tag_id", tags.map((x) => x.id))]);
 
   // 쓰기는 한 서버 액션으로 모은다. 권한 판정은 RPC 가 p_account 로 다시 한다.
@@ -59,7 +61,7 @@ export default async function ContactFieldsPage({ params }: { params: Promise<{ 
   return (
     <section>
       <h1 className="q-h1">{T("settings.app.lead.fields")}</h1><p className="q-muted">{T("settings.cf.lead")}</p>
-      <ContactFields locale={ctx.locale} act={act} canFields={ctx.can("workspace.settings")} canTags={ctx.can("contact.edit")}
+      <ContactFields locale={ctx.locale} act={act} canFields={ctx.can("workspace.settings")} canTags={ctx.can("contact.edit")} memberCount={member.count ?? 0}
         fields={live.map((d) => ({ id: d.id, name: d.name, kind: d.kind, options: d.options ?? [], count: fc[d.id] ?? 0 }))}
         gone={gone.map((d) => ({ id: d.id, name: d.name }))}
         tags={tags.map((x) => ({ id: x.id, name: x.name, color: x.color, count: tc[x.id] ?? 0 }))} />

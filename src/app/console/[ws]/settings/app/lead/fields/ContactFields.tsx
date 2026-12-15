@@ -24,8 +24,8 @@ const PLUS = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWi
 const GRIP = <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ width: 16, height: 16, color: "#B4B9C6", verticalAlign: -3, cursor: "grab" }}><circle cx="9" cy="6" r="1.5" /><circle cx="15" cy="6" r="1.5" /><circle cx="9" cy="12" r="1.5" /><circle cx="15" cy="12" r="1.5" /><circle cx="9" cy="18" r="1.5" /><circle cx="15" cy="18" r="1.5" /></svg>;
 const opts = (s: string) => [...new Set(s.split(/[,\n]/).map((x) => x.trim()).filter(Boolean))];
 
-export default function ContactFields({ locale, act, canFields, canTags, fields, gone, tags }: {
-  locale: Locale; act: (a: Act) => Promise<{ error?: string }>; canFields: boolean; canTags: boolean; fields: F[]; gone: { id: string; name: string }[]; tags: Tg[];
+export default function ContactFields({ locale, act, canFields, canTags, fields, gone, tags, memberCount }: {
+  locale: Locale; act: (a: Act) => Promise<{ error?: string }>; canFields: boolean; canTags: boolean; fields: F[]; memberCount: number; gone: { id: string; name: string }[]; tags: Tg[];
 }) {
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const { pending, error, run } = useConsoleAction();
@@ -69,6 +69,13 @@ export default function ContactFields({ locale, act, canFields, canTags, fields,
           <table className="q-table">
             <thead><tr><th /><th>{T("common.name")}</th><th>{T("settings.cf.kind")}</th><th className="is-num">{T("settings.cf.withValue")}</th><th><span className="sr-only">{T("settings.notifications.colActions")}</span></th></tr></thead>
             <tbody>
+              <tr>
+                <td style={{ width: 36, paddingRight: 0 }} />
+                <td><b>{T("console.common.userId")}</b><span className="q-chip" style={{ marginLeft: 8 }}>{T("settings.cf.fixed")}</span></td>
+                <td>{kindLabel("text")}</td>
+                <td className="is-num">{tn(locale, "settings.cf.people", memberCount)}</td>
+                <td />
+              </tr>
               {shown.map((f) => editing === f.id ? (
                 <tr key={f.id}><td colSpan={5}>
                   <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 160px auto", gap: 8, alignItems: "center" }}>
