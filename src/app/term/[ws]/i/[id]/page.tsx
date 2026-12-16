@@ -28,6 +28,8 @@ export async function generateMetadata({ params }: { params: Promise<{ ws: strin
 
 const TABS = ["text", "result", "re"] as const;
 const hash = (h: string) => `${h.slice(0, 4)}…${h.slice(-4)}`;
+// 짧은 날짜(KST): 올해면 "12. 14", 지난해면 "2024. 10. 28"
+const short = (iso: string) => { const k = (x: number) => new Date(x + 9 * 36e5), d = k(new Date(iso).getTime()), y = d.getUTCFullYear(), md = `${d.getUTCMonth() + 1}. ${d.getUTCDate()}`; return y === k(Date.now()).getUTCFullYear() ? md : `${y}. ${md}`; };
 const day = (iso: string, L: string) => new Date(iso).toLocaleString(L === "en" ? "en-US" : "ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" });
 
 // 약관과 동의 항목 상세(시안 TermItemDetail): 동의 문구 | 안내 메일 탭과 버전 표. 탭 안 내용은 다음 티켓이 채운다.
@@ -118,35 +120,35 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <div className="td-banner warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg><div><b>{t(L, "term.draft.title")}</b>{t(L, "term.d.draftBody")}</div></div>
         <section className="td-sec first">
           <div className="td-tabs" role="tablist" aria-label={t(L, "term.d.tabsLabel")}>
-            <span className="td-tiny">{t(L, "term.d.tabText")}</span>
             {tabEl("text", t(L, "term.d.tabText"))}
             <span className="td-tabsep" />
             <span className="td-tiny">{t(L, "term.d.tabNotice")} <PartnerBadge /></span>
             {tabEl("result", t(L, "term.d.tabResult"), !partner)}
             {tabEl("re", t(L, "term.d.tabRe"), !partner)}
           </div>
-          {tab === "text" && seed && <p className="td-tiny">{t(L, "term.ed.seeded", { ver: seed.version })}</p>}
-          {tab === "text"
-            ? <TextEditor key={draft?.id ?? "new"} ws={slug} itemId={id} itemName={item.name} textId={draft?.id ?? null} initial={draft?.body ?? seed?.body ?? ""} effectiveOn={draft?.effective_on ?? ""} base={versions[0]?.version ?? null} version={draft?.version ?? null} can={canWrite} T={edT} L={tbT}>
+          {tab === "text" ? (
+            <div className="td-vsplit">
+              <aside className="td-vcol" aria-label={t(L, "term.ver.title")}>
+                <div className="td-sech"><h2>{t(L, "term.ver.title")}</h2><span className="td-tiny">{t(L, "term.d.vcount", { n: versions.length + 1 })}</span></div>
+                <div className="td-vlist" role="list">
+                  <div className="td-vi" role="listitem" aria-current="true"><span className="td-vit"><b>{t(L, "term.d.vnew")}</b><span className="sd-chip memo">{t(L, "term.d.vdraft")}</span></span><small>{versions[0] ? t(L, "term.d.vbase", { ver: versions[0].version }) : t(L, "term.ed.firstVer")}</small></div>
+                  {versions.map((v) => (
+                    <VersionRow key={v.id} url={`${termBaseUrl()}/${encodeURIComponent(slug)}/${id}/${encodeURIComponent(v.version)}`} note={v.deploy_note}
+                      T={{ view: t(L, "term.ver.view"), modal: t(L, "term.ver.modal"), layer: t(L, "term.ver.layer"), inline: t(L, "term.ver.inline"), page: t(L, "term.ver.page"), close: t(L, "term.ver.close"), memo: t(L, "term.d.vmemo", { note: "{note}" }), noMemo: t(L, "term.d.vnoMemo") }}
+                      head={<><b title={t(L, "term.d.vhash", { h: hash(v.body_sha256) })}>{v.version}</b><span className={`sd-chip${v.id === liveId ? " ok" : ""}`}>{t(L, v.id === liveId ? "term.ver.live" : v.effective_on > today ? "term.ver.soon" : "term.ver.old")}</span></>}
+                      meta={<span className="td-vim"><span className="td-by" title={`${v.by ? `${v.by} · ` : ""}${t(L, "term.d.vat", { at: day(v.published_at, L) })}`}>{v.by && <i aria-label={v.by}>{[...v.by][0]}</i>}{short(v.published_at)}</span><span className="td-vn" title={t(L, "term.ver.col.granted")}>{t(L, "term.people", { n: v.granted.toLocaleString(L === "en" ? "en-US" : "ko-KR") })}</span></span>} />
+                  ))}
+                </div>
+                <p className="td-tiny">{t(L, "term.d.vfoot")}</p>
+              </aside>
+              <div className="td-vedit">
+                {seed && <p className="td-tiny">{t(L, "term.ed.seeded", { ver: seed.version })}</p>}
+                <TextEditor key={draft?.id ?? "new"} ws={slug} itemId={id} itemName={item.name} textId={draft?.id ?? null} initial={draft?.body ?? seed?.body ?? ""} effectiveOn={draft?.effective_on ?? ""} base={versions[0]?.version ?? null} version={draft?.version ?? null} can={canWrite} T={edT} L={tbT}>
               {draft && <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} liveNote={versions[0] ? t(L, "term.pub.liveNote", { live: versions[0].version }) : null} effectiveOn={draft.effective_on} can={canWrite} consenters={items.find((x) => x.id === id)?.granted ?? 0} site={ctx.workspace.name} today={kstToday(new Date())} lang={L} T={pub} />}
             </TextEditor>
-            : await notice(tab as "result" | "re")}
-        </section>
-        <section className="td-sec">
-          <h2>{t(L, "term.ver.title")}</h2>
-          <div className="td-tw"><table className="td-tb">
-            <thead><tr>{["ver", "state", "at", "note", "hash", "granted"].map((k) => <th key={k} className={k === "granted" ? "td-r" : undefined}>{t(L, `term.ver.col.${k}`)}</th>)}<th><span className="sd-sr">{t(L, "term.ver.col.act")}</span></th></tr></thead>
-            <tbody>{versions.map((v, i) => (
-              <VersionRow key={v.id} url={`${termBaseUrl()}/${encodeURIComponent(slug)}/${id}/${encodeURIComponent(v.version)}`} T={{ view: t(L, "term.ver.view"), modal: t(L, "term.ver.modal"), layer: t(L, "term.ver.layer"), inline: t(L, "term.ver.inline"), page: t(L, "term.ver.page"), close: t(L, "term.ver.close") }}>
-                <td style={{ whiteSpace: "nowrap" }}><b>{v.version}</b></td>
-                <td><span className={`sd-chip${v.id === liveId ? " ok" : ""}`}>{t(L, v.id === liveId ? "term.ver.live" : v.effective_on > today ? "term.ver.soon" : "term.ver.old")}</span></td>
-                <td>{v.by ? `${v.by} · ` : ""}{day(v.published_at, L)}</td>
-                <td className={v.deploy_note ? undefined : "sd-muted"}>{v.deploy_note || t(L, "term.ver.noNote")}</td>
-                <td className="td-mono">{hash(v.body_sha256)}</td>
-                <td className="td-r sd-num">{t(L, "term.people", { n: v.granted.toLocaleString(L === "en" ? "en-US" : "ko-KR") })}</td>
-              </VersionRow>))}</tbody>
-          </table>{!versions.length && <div className="sd-empty">{t(L, "term.ver.empty")}</div>}</div>
-          <p className="sd-muted">{t(L, "term.ver.foot")}</p>
+              </div>
+            </div>
+          ) : await notice(tab as "result" | "re")}
         </section>
       </div></main>
     </div>

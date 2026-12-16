@@ -3,12 +3,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 type Mode = "modal" | "layer" | "inline";
-type T = { view: string; modal: string; layer: string; inline: string; page: string; close: string };
+type T = { view: string; modal: string; layer: string; inline: string; page: string; close: string; memo: string; noMemo: string };
 
-// 버전 표 한 행. 원문 보기 메뉴에서 고객 사이트 공유 모듈(public/m/term.js)과 같은 iframe 껍데기(?embed=)를 콘솔 위에 띄운다.
+// 버전 목록 한 항목(시안 TermItemDetail). 원문 보기 메뉴에서 고객 사이트 공유 모듈(public/m/term.js)과 같은 iframe 껍데기(?embed=)를 콘솔 위에 띄운다.
 // inline 은 모듈이 페이지 안에 끼우는 모양이라 콘솔에서는 폭 640 카드로 띄운다.
-export default function VersionRow({ url, T, children }: { url: string; T: T; children: React.ReactNode }) {
+export default function VersionRow({ url, T, note, head, meta }: { url: string; T: T; note: string | null; head: React.ReactNode; meta: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [tip, setTip] = useState(false);
   const [pos, setPos] = useState<{ right: number; top?: number; bottom?: number } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
@@ -55,8 +56,19 @@ export default function VersionRow({ url, T, children }: { url: string; T: T; ch
 
   const pick = (m: Mode) => { setOpen(false); setH(420); setMode(m); };
   return (<>
-    <tr>{children}<td className="td-r">
-      <button ref={btn} type="button" className="sd-btn ghost xs" aria-haspopup="menu" aria-expanded={!!menu} onClick={() => { setPos(null); setOpen(!open); }}>{T.view}</button>
+    <div className="td-vi" role="listitem">
+      <span className="td-vit">{head}
+        <span className="td-vix">
+          <button type="button" className="td-memo" disabled={!note} aria-label={note ? T.memo.replace("{note}", note) : T.noMemo} aria-expanded={tip} onClick={() => setTip(!tip)} onMouseEnter={() => setTip(true)} onMouseLeave={() => setTip(false)} onBlur={() => setTip(false)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M8 9h8M8 13h5" /></svg>
+            {tip && note && <span className="td-tip" role="tooltip">{note}</span>}
+          </button>
+      <button ref={btn} type="button" className="td-memo" aria-haspopup="menu" aria-expanded={!!menu} aria-label={T.view} title={T.view} onClick={() => { setPos(null); setOpen(!open); }}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+      </button>
+        </span>
+      </span>
+      {meta}
       {menu && createPortal(<>
         <div className="td-scrim" onClick={() => close(true)} />
         <div ref={pop} className="q-pop td-vmenu" role="menu" onKeyDown={arrow} style={{ ...pos, right: pos?.right ?? 0, visibility: pos ? undefined : "hidden" }}>
@@ -72,6 +84,6 @@ export default function VersionRow({ url, T, children }: { url: string; T: T; ch
         </div>
       </div>
     , host())}
-    </td></tr>
+    </div>
   </>);
 }
