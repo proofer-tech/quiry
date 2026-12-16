@@ -231,6 +231,18 @@ button.ri{border:0;padding:0;background:transparent;cursor:pointer}
 .qc .pi small{font-size:12.5px;color:var(--sub)}
 .qc .partner{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;background:#F3EEFF;color:#5B21B6;font-size:11.5px}
 .qc .tpl{border:1px solid var(--inp);border-radius:10px;padding:14px 16px;line-height:1.75;font-size:14px;background:#fff}
+/* 마크다운 위지윅: 도구 막대 + 본문. 저장은 마크다운 그대로(공개 약관의 MdBlock 이 그리는 범위) */
+.qc .wy{border:1px solid var(--inp);border-radius:10px;background:#fff;overflow:hidden}
+.qc .wy:focus-within{border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.qc .wy .tpl{border:0;border-radius:0;min-height:140px;outline:none}
+.qc .wy-bar{display:flex;align-items:center;gap:2px;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--soft)}
+.qc .wy-b{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--sub);font-size:13px;cursor:pointer}
+.qc .wy-b:hover{background:#fff;color:var(--ink)}
+.qc .wy-b[aria-pressed="true"]{background:#fff;color:var(--ph);box-shadow:inset 0 0 0 1px var(--strong)}
+.qc .wy-b svg{width:16px;height:16px}
+.qc .wy-sep{width:1px;height:18px;margin:0 4px;background:var(--line)}
+.qc .wy-md{margin-left:auto}
+.qc .prefill{display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:8px;background:var(--ps);color:var(--ph);font-size:13px}
 .qc .slot{display:inline;padding:1px 6px;border-radius:5px;background:var(--ps);color:var(--ph);font-size:13px}
 .qc .pfx{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border-radius:7px;background:var(--ink);color:#fff;font-size:13px;flex:none}
 .qc .pfx svg{width:12px;height:12px}
@@ -309,7 +321,8 @@ header.top{display:flex;align-items:center;gap:12px;height:60px;flex:none;paddin
             <div class="two">
               <div class="field">
                 <div class="sech"><h2>새 버전 고치는 중</h2><span class="tiny">20261214-1 을 바탕으로</span></div>
-                <div class="tpl" contenteditable="true" aria-label="동의 문구"><b>[선택] 광고성 정보 메일 수신 동의</b><br><span class="slot">사이트 이름</span>(이)가 보내는 새 프로그램, 할인, 행사 소식을 메일로 받습니다. 동의하지 않아도 문의와 신청은 그대로 할 수 있으며, 메일 하단의 수신 거부 링크로 언제든지 수신을 거부할 수 있습니다.</div>
+                <p class="prefill" role="status">초안이 없어서 지금 사용 중인 20261214-1 문구를 넣어 두었어요. 바꿀 곳만 고치면 돼요.</p>
+                <div class="wy"><div class="wy-bar" role="toolbar" aria-label="서식"><button type="button" class="wy-b" aria-label="굵게" aria-pressed="true"><b>B</b></button><button type="button" class="wy-b" aria-label="기울임"><i>I</i></button><span class="wy-sep"></span><button type="button" class="wy-b" aria-label="글머리 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button><button type="button" class="wy-b" aria-label="번호 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg></button><button type="button" class="wy-b" aria-label="링크"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button><button type="button" class="wy-b" aria-label="표"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg></button><button type="button" class="wy-b" aria-label="사이트 이름 넣기">{ } 사이트 이름</button><button type="button" class="wy-b wy-md" aria-label="마크다운 원문으로 보기">마크다운</button></div><div class="tpl" contenteditable="true" aria-label="동의 문구"><b>[선택] 광고성 정보 메일 수신 동의</b><br><span class="slot">사이트 이름</span>(이)가 보내는 새 프로그램, 할인, 행사 소식을 메일로 받습니다. 동의하지 않아도 문의와 신청은 그대로 할 수 있으며, 메일 하단의 수신 거부 링크로 언제든지 수신을 거부할 수 있습니다.</div></div>
                 <label class="frow"><span class="lbl">시행일</span><span class="ctl"><input class="input" value="2026-12-15" style="width:160px"><span class="muted">버전 이름은 20261215-1 이 돼요</span></span></label>
                 <p class="tiny">꼭 들어가야 하는 것: 사이트 이름 · 무엇을(광고성 정보) · 어떤 채널로 · 언제든 거부할 수 있다는 것. 빠지면 확정할 수 없어요.</p>
                 <div class="chk" style="display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:10px;background:var(--soft);font-size:13px"><span style="display:flex;gap:8px;color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> 사이트 이름</span><span style="display:flex;gap:8px;color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> 광고성 정보라는 것</span><span style="display:flex;gap:8px;color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> 채널(메일)</span><span style="display:flex;gap:8px;color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> 언제든 거부할 수 있다는 것</span></div>
@@ -327,7 +340,7 @@ header.top{display:flex;align-items:center;gap:12px;height:60px;flex:none;paddin
             <div class="tw"><table class="tb">
               <thead><tr><th>버전</th><th>상태</th><th>배포</th><th>배포 메모</th><th>원문 지문</th><th>이 문구로 받은 동의</th><th><span class="sr">동작</span></th></tr></thead>
               <tbody>
-                <tr><td style="white-space:nowrap"><b>20261214-1</b></td><td><span class="chip ok">쓰는 중</span></td><td>이지원 · 2026. 12. 14 11:05</td><td>사이트 이름을 문구 맨 앞에 두었어요</td><td class="mono" style="white-space:nowrap">a91f…3c0e</td><td class="num">38명</td><td class="r"><button type="button" class="btn ghost xs">원문 보기</button></td></tr>
+                <tr><td style="white-space:nowrap"><b>20261214-1</b></td><td><span class="chip ok">사용 중</span></td><td>이지원 · 2026. 12. 14 11:05</td><td>사이트 이름을 문구 맨 앞에 두었어요</td><td class="mono" style="white-space:nowrap">a91f…3c0e</td><td class="num">38명</td><td class="r"><button type="button" class="btn ghost xs">원문 보기</button></td></tr>
                 <tr><td style="white-space:nowrap"><b>20241101-1</b></td><td><span class="chip">지난 버전</span></td><td>이지원 · 2024. 10. 28 16:40</td><td class="muted">처음 배포</td><td class="mono" style="white-space:nowrap">5d27…b812</td><td class="num">1,246명</td><td class="r"><button type="button" class="btn ghost xs">원문 보기</button></td></tr>
               </tbody>
             </table></div>
