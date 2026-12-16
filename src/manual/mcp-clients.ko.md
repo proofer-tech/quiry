@@ -60,7 +60,7 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 ## MCP로 약관 쓰고 배포하기
 
-약관 항목의 본문은 MCP로 쓰고 배포할 수 있어요. 읽는 도구는 토큰에 `term.read` 권한이 있어야 하고, 쓰는 도구는 `term.write` 권한이 있어야 해요.
+읽는 도구는 토큰에 `term.read` 권한이 있어야 하고, 쓰는 도구는 `term.write` 권한이 있어야 해요.
 
 | 도구 | 하는 일 | 권한 | 넘기는 값 |
 |---|---|---|---|
