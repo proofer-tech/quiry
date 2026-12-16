@@ -40,7 +40,7 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 | My account | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | History and export | `list_events` `export_workspace` `export_contacts_csv` |
 | Import | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
-| Terms items | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` `get_term_notice` `update_term_notice` |
+| Terms items | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` `copy_consent_items` `get_term_notice` `update_term_notice` |
 
 A Send button block (`btn`) can take `color` (for example `#3A79E3`). Invalid values are dropped, and without it the default button color from Send settings is used. Read and change the default with `btn_color` in `get_send_settings` and `update_send_settings`. Button text turns white or black to match the button color.
 
@@ -64,11 +64,18 @@ You can write and publish the text of a terms item through MCP. The reading tool
 
 | Tool | What it does | Permission | Arguments |
 |---|---|---|---|
-| `list_consent_items` | List terms items | `term.read` | none |
+| `list_consent_items` | List the terms items of one site | `term.read` | `site` |
 | `get_consent_item` | One item and its draft | `term.read` | `item_id` |
 | `create_consent_draft` | Create a new draft | `term.write` | `item_id`, `effective_on`, `body` |
 | `update_consent_draft` | Edit a draft's body | `term.write` | `text_id`, `body` |
 | `publish_consent_text` | Publish a draft | `term.write` | `text_id`, `deploy_note`, `agreed: true` |
+| `copy_consent_items` | Import items from another site as drafts | `term.write` | `from_site`, `to_site`, `item_ids`, `overwrite_item_ids` |
+
+Terms items belong to a site. Always pass the site key as `site` to `list_consent_items`. If you leave it out you get a `site_required` error, and a key that doesn't exist gives `site_not_found`. `get_consent_item`, `create_consent_draft`, `update_consent_draft` and `publish_consent_text` are called by item id or text id, so they need no `site`.
+
+For `get_consent_status` and `record_consent`, if you give `item` as a name such as `marketing` instead of an item id, also pass the site key as `site`. The name is looked up only among that site's items. A name without `site` gives a `site_required` error.
+
+`copy_consent_items` copies the last text published on `from_site` into a draft on `to_site`. `item_ids` are item ids on the source site, 1 to 50 of them. If `to_site` has the same default template, the text becomes a new draft of that item; if not, a new item is created. An item that was never published can't be imported. A draft in progress on a `to_site` item is left alone; put only the ids of items whose draft you want replaced in `overwrite_item_ids`. Consent records and publish records are not imported, and you publish the imported drafts separately with `publish_consent_text`.
 
 Write `effective_on` as a date such as `2026-12-31`. `body` can be up to 1,000,000 characters. Until you publish, you can edit the draft with `update_consent_draft` as often as you like.
 

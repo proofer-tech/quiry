@@ -40,7 +40,7 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 | 내 계정 | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | 기록과 내보내기 | `list_events` `export_workspace` `export_contacts_csv` |
 | 가져오기 | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
-| 약관 항목 | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` `get_term_notice` `update_term_notice` |
+| 약관 항목 | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` `copy_consent_items` `get_term_notice` `update_term_notice` |
 
 발송 메일의 버튼 블록(`btn`)에는 `color`(예: `#3A79E3`)를 넣을 수 있어요. 형식이 틀린 값은 버려지고, 비우면 발송 설정의 기본 버튼 색을 써요. 기본 버튼 색은 `get_send_settings`, `update_send_settings`의 `btn_color`로 읽고 바꿔요. 버튼 글자는 버튼 색에 맞춰 흰색이나 검정으로 정해져요.
 
@@ -64,11 +64,18 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 | 도구 | 하는 일 | 권한 | 넘기는 값 |
 |---|---|---|---|
-| `list_consent_items` | 약관 항목 목록 | `term.read` | 없음 |
+| `list_consent_items` | 사이트 하나의 약관 항목 목록 | `term.read` | `site` |
 | `get_consent_item` | 항목 하나와 그 초안 | `term.read` | `item_id` |
 | `create_consent_draft` | 새 초안 만들기 | `term.write` | `item_id`, `effective_on`, `body` |
 | `update_consent_draft` | 초안 본문 고치기 | `term.write` | `text_id`, `body` |
 | `publish_consent_text` | 초안 배포 | `term.write` | `text_id`, `deploy_note`, `agreed: true` |
+| `copy_consent_items` | 다른 사이트의 항목을 초안으로 가져오기 | `term.write` | `from_site`, `to_site`, `item_ids`, `overwrite_item_ids` |
+
+약관 항목은 사이트마다 따로 있어요. `list_consent_items`에는 사이트 키를 `site`로 꼭 넘겨요. 빠뜨리면 `site_required`, 없는 키면 `site_not_found` 오류가 나요. `get_consent_item`, `create_consent_draft`, `update_consent_draft`, `publish_consent_text`는 항목 id나 문구 id로 부르므로 `site`가 필요 없어요.
+
+`get_consent_status`와 `record_consent`는 `item`에 항목 id 대신 `marketing` 같은 이름을 넣으면 `site`로 사이트 키를 함께 넘겨야 해요. 그 사이트의 항목에서만 찾아요. 이름을 넣고 `site`를 빠뜨리면 `site_required` 오류가 나요.
+
+`copy_consent_items`는 `from_site`에서 마지막으로 배포한 문구를 `to_site`의 초안으로 복사해요. `item_ids`는 원본 사이트의 항목 id이고 1개에서 50개까지 넘겨요. `to_site`에 같은 기본 템플릿이 있으면 그 항목의 새 초안이 되고, 없으면 새 항목이 만들어져요. 배포한 적 없는 항목은 가져올 수 없어요. `to_site`의 항목에 쓰는 중인 초안이 있으면 건드리지 않고, 그 초안을 바꾸려는 항목 id만 `overwrite_item_ids`에 넣어요. 동의 기록과 배포 기록은 가져오지 않고, 가져온 초안은 `publish_consent_text`로 따로 배포해야 해요.
 
 `effective_on`은 `2026-12-31`처럼 날짜로 쓰고, `body`는 1,000,000자까지예요. 배포 전까지는 `update_consent_draft`로 얼마든지 고칠 수 있어요.
 

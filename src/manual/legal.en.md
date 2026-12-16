@@ -14,6 +14,30 @@ Taking conversations through quiry means handling your customers' personal data.
 
 **View** opens the full text of each, and you can see who agreed to it and when. If the sub-processors change, the owner is told by email 30 days ahead.
 
+## Terms and consent items per site
+
+Consent items and terms are saved separately for each site. Choose a site at the top of the **Terms & Consent** screen and you see only that site's items. You can't use the screen without a site chosen. Forms, the widget and Send can pick only their own site's items, and consent records also build up separately for each site item.
+
+When you create a site, 4 default templates are already in as drafts. A draft can't be picked in forms, the widget or Send until it is published, so edit the text to fit your business and then publish it.
+
+### Import from another site
+
+If another site already has text you use, import it instead of writing it again.
+
+1. Choose the site that will receive the text and select **Import from another site**.
+2. Choose the **Source site**. Its items appear in a list.
+3. Check the items to import. Only published items can be checked; an item never published is marked **Not published**.
+4. Select **Import n items**.
+
+The last text published on the source site lands in this site as a **draft**. It isn't published right away. Check and edit the draft in the item, then publish it here with the effective date and notice you want for this site.
+
+Some things don't come along:
+
+- Consent records and publish records
+- Where the item is used (forms, widget, Send)
+
+If this site has the same default template, the text goes in as a new draft of that item; if not, a new item is created. If a site item already has a draft in progress, the list says so, and picking that item replaces the draft with the imported text. After importing, the items on the two sites change independently, so editing one leaves the other as it is.
+
 ## Text for your privacy policy
 
 Taking conversations through quiry means entrusting customer data processing to Proofer, so your own privacy policy needs to say so in its sections on processors and overseas transfer.
