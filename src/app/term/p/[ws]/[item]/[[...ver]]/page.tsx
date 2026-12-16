@@ -22,7 +22,7 @@ const short = (d: string) => { const [y, m, dd] = d.split("-"); return `${y}. ${
 export async function generateMetadata({ params }: { params: Promise<P> }): Promise<Metadata> {
   const { ws, item } = await params;
   const d = await loadPubTerm(decodeURIComponent(ws), item);
-  return { title: d ? `${d.item.name} | ${d.ws.name}` : "약관", robots: { index: !!d, follow: !!d } };
+  return { title: d ? `${d.item.name} | ${d.ws.name}` : "약관", ...(d?.ws.logoUrl && { icons: { icon: d.ws.logoUrl } }), robots: { index: !!d, follow: !!d } };
 }
 
 export default async function Page({ params, searchParams }: { params: Promise<P>; searchParams: Promise<{ vs?: string; embed?: string }> }) {
@@ -49,8 +49,7 @@ export default async function Page({ params, searchParams }: { params: Promise<P
   const older = all.filter((t) => t.effective_on < cur.effective_on)[0]; // 보는 버전의 바로 이전
   const L = pickLocale((await headers()).get("accept-language"));
   const brand = termShowsBrand(d.ws.settings, d.ws.plan);
-  const logo = ((d.ws.settings as { theme?: { logo?: { light?: unknown } } } | null)?.theme?.logo?.light);
-  const logoUrl = typeof logo === "string" && logo ? logo : null;
+  const logoUrl = d.ws.logoUrl;
   const secs = bl.reduce<{ h?: (typeof bl)[number]; ps: (typeof bl)[number][] }[]>((a, b) => { if (b.kind === "h" || !a.length) a.push(b.kind === "h" ? { h: b, ps: [] } : { ps: [b] }); else a[a.length - 1].ps.push(b); return a; }, []);
   const sections = secs.map((c, i) => <section key={i} id={c.h && c.h.kind === "h" ? c.h.id : undefined}>{c.h && <h2>{c.h.text}</h2>}{c.ps.map((p, j) => <MdBlock key={j} text={p.text} />)}</section>);
   const nextUp = kind(cur) !== "up" ? v.upcoming[0] : null;

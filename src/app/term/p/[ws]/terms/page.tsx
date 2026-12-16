@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 // 공개 약관 목록: 배포한 버전이 있는 항목만 이름순으로. 항목 페이지와 같은 머리줄과 토큰을 쓴다.
 export async function generateMetadata({ params }: { params: Promise<{ ws: string }> }): Promise<Metadata> {
   const d = await loadPubList(decodeURIComponent((await params).ws));
-  return { title: d ? `${d.ws.name} 약관` : "약관", robots: { index: !!d, follow: !!d } };
+  return { title: d ? `${d.ws.name} 약관` : "약관", ...(d?.ws.logoUrl && { icons: { icon: d.ws.logoUrl } }), robots: { index: !!d, follow: !!d } };
 }
 
 export default async function Page({ params }: { params: Promise<{ ws: string }> }) {
@@ -20,8 +20,7 @@ export default async function Page({ params }: { params: Promise<{ ws: string }>
   if (!d) notFound();
   const L = pickLocale((await headers()).get("accept-language"));
   const today = kstToday(new Date());
-  const logo = (d.ws.settings as { theme?: { logo?: { light?: unknown } } } | null)?.theme?.logo?.light;
-  const logoUrl = typeof logo === "string" && logo ? logo : null;
+  const logoUrl = d.ws.logoUrl;
   return (
     <div className="tp">
       <header className="bar"><span className={`fav${logoUrl ? " logo" : ""}`} aria-hidden="true">{logoUrl ? <img src={logoUrl} alt="" width={20} height={20} /> : d.ws.name.slice(0, 1)}</span><b>{d.ws.name}</b></header>
