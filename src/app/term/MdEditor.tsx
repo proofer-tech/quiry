@@ -18,6 +18,9 @@ const ICON = {
   link: svg(<><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></>),
   table: svg(<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M3 15h18M9 4v16" /></>),
 };
+// 위지윅은 제목 노드를 끄고 있어서 `# 제목` 이 들어 있으면 문서 전체가 거부되어 빈 편집기가 된다. 제목 줄은 굵은 글씨 줄로 바꿔 넣는다.
+// ponytail: 편집기에서 고쳐 저장하면 제목 표기가 굵은 글씨로 바뀐다. 공개 MdBlock 이 제목을 그리게 되면 heading 을 켜고 이 변환을 뺀다.
+const forEditor = (md: string) => md.replace(/^ {0,3}#{1,6}[ \t]+(.+?)[ \t#]*$/gm, "**$1**");
 const okUrl = (u: string) => /^(https?:|mailto:)/i.test(u);
 
 export default function MdEditor({ value, onChange, disabled, label, placeholder, L }: { value: string; onChange: (v: string) => void; disabled: boolean; label: string; placeholder: string; L: Lb }) {
@@ -30,7 +33,7 @@ export default function MdEditor({ value, onChange, disabled, label, placeholder
   const box = useRef<HTMLDivElement>(null), timer = useRef<ReturnType<typeof setTimeout>>(undefined), openLink = useRef<() => void>(() => {});
   const editor = useEditor({
     extensions: [...extensions(), Markdown, Placeholder.configure({ placeholder })],
-    content: value, contentType: "markdown", editable: !disabled, immediatelyRender: false,
+    content: forEditor(value), contentType: "markdown", editable: !disabled, immediatelyRender: false,
     editorProps: {
       attributes: { class: "td-wys", "aria-label": label },
       handleKeyDown: (_v, e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openLink.current(); return true; } return false; },
@@ -43,7 +46,7 @@ export default function MdEditor({ value, onChange, disabled, label, placeholder
   const toggleRaw = () => {
     if (!editor) return;
     if (!raw) { setH(box.current?.querySelector(".td-wys")?.getBoundingClientRect().height ?? 0); setText(normalize(editor.getMarkdown())); setLink(null); }
-    else editor.commands.setContent(text, { contentType: "markdown", emitUpdate: false });
+    else editor.commands.setContent(forEditor(text), { contentType: "markdown", emitUpdate: false });
     setRaw(!raw);
   };
   const place = (el: Element) => { const r = el.getBoundingClientRect(), b = box.current!.getBoundingClientRect(); return { left: r.left - b.left, top: r.bottom }; };
