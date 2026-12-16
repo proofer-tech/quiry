@@ -6,6 +6,7 @@ import { versionName } from "@/lib/term-version";
 export type TermSite = { id: string; key: string; name: string; domain: string | null; icon: string | null };
 export type TermItem = {
   id: string; name: string; template_key: string | null; created_at: string;
+  widget_id: string; // 항목이 속한 사이트(widgets.id)
   version: string | null; // 배포한 가장 새 문구의 버전 이름(YYYYMMDD-n)
   granted: number; // 지금 동의한 고객 수
 };
@@ -26,8 +27,11 @@ export async function termSites(wsId: string): Promise<TermSite[]> {
 
 // 항목 + 배포한 최신 버전 + 동의한 고객 수. 항목은 만든 순서.
 // ponytail: 항목마다 세는 쿼리 2개. 항목은 많아야 수십 개라 한 번에 묶지 않는다
-export async function listItems(wsId: string): Promise<TermItem[]> {
-  const items = must(await db().from("consent_items").select("id,name,template_key,created_at").eq("workspace_id", wsId).order("created_at", { ascending: true }).order("id")) as Omit<TermItem, "version" | "granted">[];
+// siteId 를 주면 그 사이트 항목만. 항목은 모두 사이트 하나에 속한다.
+export async function listItems(wsId: string, siteId?: string): Promise<TermItem[]> {
+  let q = db().from("consent_items").select("id,name,template_key,created_at,widget_id").eq("workspace_id", wsId);
+  if (siteId) q = q.eq("widget_id", siteId);
+  const items = must(await q.order("created_at", { ascending: true }).order("id")) as Omit<TermItem, "version" | "granted">[];
   return Promise.all(items.map(async (it) => {
     const txt = must(await db().from("consent_texts").select("version,effective_on,seq").eq("item_id", it.id).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false }).limit(1)) as { version: string; effective_on: string; seq: number }[];
     const { count } = await db().from("consents").select("contact_id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("item_id", it.id).eq("status", "granted");
@@ -38,6 +42,7 @@ export async function listItems(wsId: string): Promise<TermItem[]> {
 
 // 쓰기: cmd_consent 한 곳
 export async function cmdConsent<T = Record<string, unknown>>(wsId: string, actor: string, action: "item_create" | "item_seed" | "text_create" | "text_update" | "text_publish", args: Record<string, unknown>): Promise<T> {
+  // item_create 는 args.site_id(widgets.id) 필수, item_seed 는 site_id 를 주면 그 사이트만 만든다.
   return rpc<T>("cmd_consent", { p_ws: wsId, p_actor: actor, p_action: action, p_args: args });
 }
 
@@ -45,7 +50,7 @@ export type TermVersion = { id: string; version: string; effective_on: string; d
 // 항목 하나와 배포한 버전들(새것이 앞). 다른 워크스페이스의 항목 id 면 null.
 export async function getItem(wsId: string, id: string): Promise<{ item: Omit<TermItem, "version" | "granted">; versions: TermVersion[] } | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const item = must(await db().from("consent_items").select("id,name,template_key,created_at").eq("workspace_id", wsId).eq("id", id).limit(1)) as Omit<TermItem, "version" | "granted">[];
+  const item = must(await db().from("consent_items").select("id,name,template_key,created_at,widget_id").eq("workspace_id", wsId).eq("id", id).limit(1)) as Omit<TermItem, "version" | "granted">[];
   if (!item[0]) return null;
   const rows = must(await db().from("consent_texts").select("id,version,effective_on,seq,deploy_note,body_sha256,published_at,body,published_by").eq("workspace_id", wsId).eq("item_id", id).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false })) as (Omit<TermVersion, "granted" | "by"> & { seq: number; published_by: string | null })[];
   const ids = [...new Set(rows.map((r) => r.published_by).filter((x): x is string => !!x))];
