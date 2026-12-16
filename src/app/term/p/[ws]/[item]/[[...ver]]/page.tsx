@@ -59,7 +59,7 @@ export default async function Page({ params, searchParams }: { params: Promise<P
     const ver = `${cur.version} · ${short(cur.effective_on)} 시행`;
     const body = sections;
     if (em === "inline") return (
-      <div className="tp emb inline"><HeightBridge /><span className="ver">{ver}</span><div className="doc">{body}</div>{brandEl && <div className="by">{brandEl}</div>}</div>
+      <div className="tp emb inline"><style>{"html,html body{background:transparent!important;color-scheme:light}"}</style><HeightBridge /><span className="ver">{ver}</span><div className="doc">{body}</div>{brandEl && <div className="by">{brandEl}</div>}</div>
     );
     return (
       <div className={`tp emb ${em}`} role="dialog" aria-label={d.item.name}>

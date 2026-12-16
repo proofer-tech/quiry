@@ -52,7 +52,7 @@
 .tp.emb .brand{margin-left:0}
 .tp.emb .doc section{gap:0}
 .tp.inline .by{margin-top:4px}
-.tp.inline{min-height:0;display:flex;flex-direction:column;gap:14px}
+.tp.inline{background:transparent;min-height:0;display:flex;flex-direction:column;gap:14px}
 .tp.modal,.tp.layer{height:100vh;min-height:0;display:flex;flex-direction:column}
 .tp.emb .mh{display:flex;align-items:center;gap:10px;padding:18px 24px;border-bottom:1px solid #E9EBF2}
 .tp.emb .mh b{font-size:17px}
