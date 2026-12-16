@@ -45,6 +45,10 @@ body{margin:0}
 .wrap{max-width:960px;display:flex;flex-direction:column}
 .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:24px}
 .head h1{font-size:24px}
+/* 설명은 줄어들고 버튼 묶음은 늘 오른쪽. 사이트를 골라 고르개가 넓어져도 버튼이 아래로 내려가지 않게 고르개 폭을 고정한다 */
+.head>div:first-child{flex:1 1 420px;min-width:0}
+.head>.actions{flex:none;flex-wrap:nowrap}
+.head>.actions>:first-child{width:240px;flex:none}
 .sec{display:flex;flex-direction:column;gap:16px;padding:24px 0;border-top:1px solid var(--line)}
 .sec.first{border-top:0;padding-top:0}
 .sec>h2,.sech h2{font-size:15px}
