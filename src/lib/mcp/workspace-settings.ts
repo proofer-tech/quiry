@@ -6,6 +6,8 @@ import { createInvite } from "../member-invite";
 import { storeLogo } from "../workspace-logo";
 import { purgeWidgetConfig } from "../widget";
 import { hideBrandDenied } from "../brand";
+import { readNotice, readTerm } from "../term-settings";
+import { saveTerm } from "../term-save";
 import * as S from "../site-settings";
 import { sanitizeTheme } from "../settings/theme-validate";
 import { signAvatar } from "../avatar-sign";
@@ -346,6 +348,31 @@ export function registerWorkspaceSettings(server: Srv) {
     const r = must(await db().from("permission_groups").delete().eq("id", a.id).eq("workspace_id", t.workspaceId).select("id,name")) as { name: string }[];
     if (!r.length) return notFound();
     await auditMcp(t, "permission_group.deleted", "permission_group", a.id, { name: r[0].name });
+    return json({ ok: true });
+  });
+
+  // 콘솔 settings/app/term/notice(TermNotice)와 같은 값과 같은 저장 명령(saveTerm). 요금제는 mcpCtx 가 읽은 plan 으로 판정한다
+  server.registerTool("get_term_notice", {
+    title: T("mcp.getTermNotice.title"), description: T("mcp.getTermNotice.description"), inputSchema: z.object({}),
+  }, async (_a, ctx) => {
+    const t = tokOf(ctx);
+    const no = requireKey(t, "workspace.settings");
+    if (no) return no;
+    const w = (await mcpCtx(t)).workspace;
+    const term = readTerm(w.settings, w.plan), when = readNotice(w.settings);
+    return json({ plan: w.plan ?? null, partner: w.plan === "partner", show_quiry: term.showQuiry, auto_notice: term.autoNotice, reconfirm: term.reconfirm, result_when: when.result, reconfirm_lead_days: when.reconfirm });
+  });
+  server.registerTool("update_term_notice", {
+    title: T("mcp.updateTermNotice.title"), description: T("mcp.updateTermNotice.description"),
+    inputSchema: z.object({ show_quiry: z.boolean().optional(), auto_notice: z.boolean().optional(), reconfirm: z.boolean().optional(), with_send: z.boolean().optional() }),
+  }, async (a, ctx) => {
+    const t = tokOf(ctx);
+    const no = requireKey(t, "workspace.settings");
+    if (no) return no;
+    if (a.show_quiry === undefined && a.auto_notice === undefined && a.reconfirm === undefined) return err(T("mcp.error.invalid"));
+    const r = await saveTerm(t.workspaceId, t.accountId, { showQuiry: a.show_quiry, autoNotice: a.auto_notice, reconfirm: a.reconfirm }, a.with_send === true);
+    if (!r.ok) return err(r.code === "needs_send" ? T("mcp.error.termNeedsSend") : T("mcp.error.termPartnerOnly"));
+    await auditMcp(t, "workspace.settings_updated", "workspace", t.workspaceId, { keys: ["term"] });
     return json({ ok: true });
   });
 }

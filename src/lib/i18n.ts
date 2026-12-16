@@ -2970,6 +2970,13 @@ export const ko: Record<string, string> = {
   "mcp.updateWorkspace.description": "워크스페이스 이름과 콘솔 설정 > 기본 값(응대 표시 agent_source, agent_display, agent_avatar, 위젯 언어, 운영 시간, 처리방침 주소)을 바꾼다. 넘긴 항목만 바뀌고 privacy_url 의 null 은 비운다. workspace.settings 권한이 필요하다.",
   // src/lib/mcp/workspace-settings.ts | MCP client. Tool title.
   "mcp.updateWorkspace.title": "워크스페이스 저장",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool and error text.
+  "mcp.getTermNotice.title": "약관 통지 설정 보기",
+  "mcp.getTermNotice.description": "약관 통지 설정(quiry 표시 show_quiry, 자동 통지 auto_notice, 재확인 reconfirm, 통지 시점)을 읽는다. 요금제가 Partner 가 아니면 자동 통지와 재확인은 꺼짐, quiry 표시는 켜짐으로 읽힌다. workspace.settings 권한이 필요하다.",
+  "mcp.updateTermNotice.title": "약관 통지 설정 저장",
+  "mcp.updateTermNotice.description": "약관 자동 통지, 재확인, quiry 표시를 바꾼다. 넘긴 항목만 바뀐다. Free 에서 켜기나 표시 끄기는 partner_only 로 멈춘다. 켤 때 발송이 꺼져 있으면 needs_send 로 멈추고 with_send 를 true 로 주면 발송도 함께 켠다. workspace.settings 권한이 필요하다.",
+  "mcp.error.termPartnerOnly": "partner_only: 이 설정은 Partner 요금제에서만 바꿀 수 있습니다",
+  "mcp.error.termNeedsSend": "needs_send: 발송이 꺼져 있습니다. with_send 를 true 로 주면 발송도 함께 켭니다",
   // src/lib/mcp/workspace-settings.ts | MCP client. Tool description.
   "mcp.setWorkspaceLogo.description": "로고를 올리거나(data_base64 와 content_type) remove 로 뺀다. png, svg, jpg, webp 800KB 이하.",
   // src/lib/mcp/workspace-settings.ts | MCP client. Tool title.
@@ -6640,6 +6647,13 @@ export const en: Record<string, string> = {
   "mcp.deleteSearch.description": "Deletes one of your saved searches. You cannot delete someone else's.",
   "mcp.updateWorkspace.description": "Changes the workspace name and the console Settings > General defaults (responder agent_source, agent_display, agent_avatar, widget language, business hours, privacy URL). Only the fields you pass change; null privacy_url clears it. Requires the workspace.settings permission.",
   "mcp.updateWorkspace.title": "Update workspace",
+  // src/lib/mcp/workspace-settings.ts | MCP client. Tool and error text.
+  "mcp.getTermNotice.title": "Get term notice settings",
+  "mcp.getTermNotice.description": "Reads the term notice settings (show_quiry, auto_notice, reconfirm, notice timing). Without the Partner plan, auto_notice and reconfirm read as off and show_quiry as on. Requires the workspace.settings permission.",
+  "mcp.updateTermNotice.title": "Update term notice settings",
+  "mcp.updateTermNotice.description": "Changes term auto notice, reconfirmation and the quiry badge. Only the fields you pass change. On Free, turning a switch on or hiding the badge stops with partner_only. If sending is off when you turn one on, it stops with needs_send; pass with_send=true to turn sending on too. Requires the workspace.settings permission.",
+  "mcp.error.termPartnerOnly": "partner_only: this setting can only be changed on the Partner plan",
+  "mcp.error.termNeedsSend": "needs_send: sending is off. Pass with_send=true to turn sending on too",
   "mcp.setWorkspaceLogo.description": "Uploads the workspace logo (data_base64 and content_type) or removes it with remove. PNG, SVG, JPG, or WebP up to 800KB.",
   "mcp.setWorkspaceLogo.title": "Set workspace logo",
   "mcp.deleteWorkspace.description": "Schedules the workspace for deletion (purged after 30 days). confirm_slug must equal the workspace slug. Call only after a person has confirmed.",

@@ -42,7 +42,7 @@ export function mcpCtx(t: Tok): Promise<ConsoleCtx> {
   if (!p) {
     p = (async () => {
       const [ws, acc] = await Promise.all([
-        db().from("workspaces").select("id,slug,name,theme,settings,owner_account_id,deleted_at,locked_at,contact_locked_at").eq("id", t.workspaceId).maybeSingle(),
+        db().from("workspaces").select("id,slug,name,theme,settings,owner_account_id,deleted_at,locked_at,contact_locked_at,plan,hide_brand").eq("id", t.workspaceId).maybeSingle(),
         db().from("accounts").select("id,email,name,avatar_url,avatar_animal,avatar_color,locale").eq("id", t.accountId).maybeSingle(),
       ]);
       const workspace = must(ws) as ConsoleCtx["workspace"] | null;
