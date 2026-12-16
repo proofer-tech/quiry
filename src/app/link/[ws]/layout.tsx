@@ -46,7 +46,7 @@ export default async function LinkConsoleLayout({ children, params }: { children
         <AppRail current="link" L={L} ws={ctx.workspace} account={ctx.account.id} settings={ctx.workspace.settings} can={ctx.can} />
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />
         <a className="q-rail-item q-rail-doc" href={`${quiry}${L === "en" ? "/en/docs" : "/docs"}`} target="_blank" rel="noopener" title={t(L, "console.shell.manual")} aria-label={t(L, "console.shell.manual")}><Icon name="book" /></a>
-        <a className="q-rail-item" href={settingsHome("link", `${quiry}/console/${ctx.workspace.slug}`)} title={t(L, "console.shell.settings")} aria-label={t(L, "console.shell.settings")}><Icon name="settings" /></a>
+        <a className="q-rail-item q-rail-set" href={settingsHome("link", `${quiry}/console/${ctx.workspace.slug}`)} title={t(L, "console.shell.settings")} aria-label={t(L, "console.shell.settings")}><Icon name="settings" /></a>
         <AccountMenu account={ctx.account} workspace={ctx.workspace} isOwner={ctx.isOwner} L={L} />
       </nav>
       <div className="qc-main">{children}</div>
