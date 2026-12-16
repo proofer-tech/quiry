@@ -46,6 +46,14 @@ export async function cmdConsent<T = Record<string, unknown>>(wsId: string, acto
   return rpc<T>("cmd_consent", { p_ws: wsId, p_actor: actor, p_action: action, p_args: args });
 }
 
+export type ImportErrorCode = "same_site" | "site_not_found" | "item_not_found" | "item_not_published" | "items_required";
+export type ImportResult = { items: { from_item: string; item_id: string; text_id: string; status: "created" | "drafted" | "overwritten" | "skipped" }[] };
+// 다른 사이트 항목의 최신 배포 문구를 대상 사이트 항목의 초안으로 가져온다. 사람 화면과 MCP 가 같이 쓴다(cmd_consent_import).
+// overwriteIds 에 든 원본 항목만, 대상에 이미 있는 초안을 덮어쓴다. 오류 코드는 ImportErrorCode 가 예외 메시지에 담긴다.
+export async function importConsentItems(wsId: string, actor: string, fromSite: string, toSite: string, itemIds: string[], overwriteIds: string[] = []): Promise<ImportResult> {
+  return rpc<ImportResult>("cmd_consent_import", { p_ws: wsId, p_actor: actor, p_from: fromSite, p_to: toSite, p_items: itemIds, p_overwrite: overwriteIds });
+}
+
 export type TermVersion = { id: string; version: string; effective_on: string; deploy_note: string | null; body_sha256: string; published_at: string; granted: number; body: string; by: string | null };
 // 항목 하나와 배포한 버전들(새것이 앞). 다른 워크스페이스의 항목 id 면 null.
 export async function getItem(wsId: string, id: string): Promise<{ item: Omit<TermItem, "version" | "granted">; versions: TermVersion[] } | null> {
