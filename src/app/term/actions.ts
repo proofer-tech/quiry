@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { assertCan, currentUser, requireAccount } from "@/lib/console-auth";
-import { cmdConsent, getItem, getDraft } from "@/lib/consent-items";
+import { cmdConsent, getItem, getDraft, importConsentItems, listItems, termSites } from "@/lib/consent-items";
 import { compareUrl, queueChangeNotice } from "@/lib/term-notify";
 import { db, must } from "@/lib/db";
 import { applyNotice, applyTerm, type TermPatch } from "@/lib/term-settings";
@@ -20,21 +20,29 @@ async function guard(ws: string) {
 export type TermResult = { ok: true; warn?: "notify" } | { ok: false; error: "forbidden" | "invalid" | "fail" | "too_close" };
 
 // 기본 템플릿 4개로 만들기: 없는 것만 만든다
-export async function seedItemsAction(ws: string): Promise<TermResult> {
+const UID = /^[0-9a-f-]{36}$/i;
+// 사이트(widgets.id)가 이 워크스페이스 것인지 서버에서 다시 확인한다
+async function siteOf(wsId: string, id: unknown) {
+  return typeof id === "string" && UID.test(id) ? (await termSites(wsId)).find((s) => s.id === id) ?? null : null;
+}
+
+export async function seedItemsAction(ws: string, siteId: string): Promise<TermResult> {
   const ctx = await guard(ws);
   if (!ctx) return { ok: false, error: "forbidden" };
-  try { await cmdConsent(ctx.workspace.id, ctx.account.id, "item_seed", {}); } catch { return { ok: false, error: "fail" }; }
+  if (!(await siteOf(ctx.workspace.id, siteId))) return { ok: false, error: "invalid" };
+  try { await cmdConsent(ctx.workspace.id, ctx.account.id, "item_seed", { site_id: siteId }); } catch { return { ok: false, error: "fail" }; }
   revalidatePath(`/${ws}`);
   return { ok: true };
 }
 
 // 직접 만들기: 이름만으로 항목을 만든다
-export async function createItemAction(ws: string, name: string): Promise<TermResult> {
+export async function createItemAction(ws: string, siteId: string, name: string): Promise<TermResult> {
   const ctx = await guard(ws);
   if (!ctx) return { ok: false, error: "forbidden" };
+  if (!(await siteOf(ctx.workspace.id, siteId))) return { ok: false, error: "invalid" };
   const n = typeof name === "string" ? name.trim().slice(0, 80) : "";
   if (!n) return { ok: false, error: "invalid" };
-  try { await cmdConsent(ctx.workspace.id, ctx.account.id, "item_create", { name: n }); } catch { return { ok: false, error: "fail" }; }
+  try { await cmdConsent(ctx.workspace.id, ctx.account.id, "item_create", { name: n, site_id: siteId }); } catch { return { ok: false, error: "fail" }; }
   revalidatePath(`/${ws}`);
   return { ok: true };
 }
@@ -133,5 +141,28 @@ export async function saveTermSwitchAction(ws: string, patch: TermPatch, withSen
     await emitSettingsUpdated(ctx.workspace.id, ctx.account.id, ["term"]);
   } catch { return { ok: false, code: "fail" }; }
   revalidatePath(`/${ws}`, "layout");
+  return { ok: true };
+}
+
+// 가져오기 모달의 원본 사이트 항목. 배포한 적 없는 항목은 고를 수 없고(published=false), 대상 사이트에 같은 기본 템플릿이 있는지와 그 초안이 있는지를 함께 준다.
+export type CopyRow = { id: string; name: string; template_key: string | null; version: string | null; mode: "new" | "draft" | "over" };
+export async function copyCandidatesAction(ws: string, fromId: string, toId: string): Promise<CopyRow[] | null> {
+  const ctx = await guard(ws);
+  if (!ctx || fromId === toId || !(await siteOf(ctx.workspace.id, fromId)) || !(await siteOf(ctx.workspace.id, toId))) return null;
+  const [src, tgt] = await Promise.all([listItems(ctx.workspace.id, fromId), listItems(ctx.workspace.id, toId)]);
+  return Promise.all(src.map(async (it) => {
+    const m = it.template_key ? tgt.find((x) => x.template_key === it.template_key) : undefined;
+    const mode = !m ? "new" : (await getDraft(ctx.workspace.id, m.id)) ? "over" : "draft";
+    return { id: it.id, name: it.name, template_key: it.template_key, version: it.version, mode };
+  }));
+}
+
+// 가져오기: 고른 원본 항목의 최신 배포 문구를 대상 사이트 초안으로. 이미 초안이 있는 항목은 모달에서 고른 것만 바꾼다(cmd_consent_import).
+export async function importItemsAction(ws: string, fromId: string, toId: string, itemIds: string[]): Promise<TermResult> {
+  const ctx = await guard(ws);
+  if (!ctx) return { ok: false, error: "forbidden" };
+  if (!Array.isArray(itemIds) || !itemIds.length || itemIds.length > 50 || !itemIds.every((x) => typeof x === "string" && UID.test(x)) || fromId === toId || !(await siteOf(ctx.workspace.id, fromId)) || !(await siteOf(ctx.workspace.id, toId))) return { ok: false, error: "invalid" };
+  try { await importConsentItems(ctx.workspace.id, ctx.account.id, fromId, toId, itemIds, itemIds); } catch { return { ok: false, error: "fail" }; }
+  revalidatePath(`/${ws}`);
   return { ok: true };
 }

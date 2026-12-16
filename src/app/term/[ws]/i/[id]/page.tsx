@@ -12,7 +12,7 @@ import { loadSendWs } from "@/lib/send-data";
 import { sendBaseUrl, baseUrl, termBaseUrl } from "@/lib/base-url";
 import { SEND_ROUTES } from "@/lib/send-routes";
 import NoticeWhen from "../../../NoticeWhen";
-import SitePick from "@/components/console/SitePick";
+import { Fav } from "@/components/console/SitePick";
 import PartnerBadge from "@/components/PartnerBadge";
 import { termCtx } from "../../../title";
 import PublishButton from "../../../PublishButton";
@@ -40,9 +40,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const ctx = await termCtx(ws);
   await requirePermission(ctx, "term.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
-  const [found, items, draft, sites] = await Promise.all([getItem(ctx.workspace.id, id), listItems(ctx.workspace.id), getDraft(ctx.workspace.id, id), termSites(ctx.workspace.id)]);
+  const [found, draft, sites] = await Promise.all([getItem(ctx.workspace.id, id), getDraft(ctx.workspace.id, id), termSites(ctx.workspace.id)]);
   if (!found) notFound();
   const { item, versions } = found;
+  const site = sites.find((x) => x.id === item.widget_id) ?? null;
+  const items = await listItems(ctx.workspace.id, item.widget_id); // 왼쪽 목록은 같은 사이트 항목만
   const partner = isPartner(ctx.workspace.plan);
   const canWrite = !ctx.workspace.locked_at && ctx.can("term.write");
   const pubKeys = ["btn", "title", "item", "ver", "eff", "effHint", "note", "req", "ph", "hint", "agree", "cancel", "close", "err.invalid", "err.too_close", "warn.notify", "btnNotify", ...["label", "none", "noneHint", "yes", "yesHint", "to", "toV", "when", "whenV", "how", "howV", "unf", "unfHint", "pv", "foot", "saved", "off"].map((k) => `nt.${k}`)];
@@ -56,8 +58,6 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const want = (TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "text";
   const tab = want !== "text" && !partner ? "text" : want;
   const href = (k: string) => `/${slug}/i/${id}${k === "text" ? "" : `?tab=${k}`}`;
-  const curSite = sites.find((x) => x.key === sp.site) ?? null;
-  const pickSite = (x: (typeof sites)[number]) => ({ key: x.key, name: x.name, sub: x.domain || null, icon: x.icon, href: `${href(tab)}${tab === "text" ? "?" : "&"}site=${encodeURIComponent(x.key)}` });
   const notice = async (k: "result" | "re") => {
     const key = k === "re" ? "consent_reconfirm" : "consent_result";
     const tpl = (await listTemplates(ctx.workspace.id, "mail")).find((x) => x.system && x.system_key === key);
@@ -107,7 +107,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <div className="sd-shell td-shell">
       <aside className="td-side">
-        <Link className="td-back" href={`/${slug}`}>{t(L, "term.d.back")}</Link>
+        <Link className="td-back" href={`/${slug}${site ? `?site=${encodeURIComponent(site.key)}` : ""}`}>{t(L, "term.d.back")}</Link>
         <nav className="td-nav">{items.map((it) => <Link key={it.id} className="td-ni" href={`/${slug}/i/${it.id}`} aria-current={it.id === id ? "page" : undefined}>{it.name}</Link>)}</nav>
       </aside>
       <main className="sd-content"><div className="sd-wrap td-wrap">
@@ -116,7 +116,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <h1>{item.name}</h1>
           <p className="sd-sub td-lead">{t(L, item.template_key ? "term.d.lead" : "term.d.leadCustom")}</p>
         </div>
-        <div className="td-pick"><SitePick locale={L} variant="field" current={curSite ? pickSite(curSite) : "all"} items={sites.map(pickSite)} all={{ href: href("text") }} footHref={`/console/${slug}/settings/sites/new`} /></div></header>
+        {site && <div className="td-pick"><span className="td-site" title={t(L, "term.d.site")}><Fav src={site.icon} name={site.name} size={22} /><b>{site.name}</b>{site.domain && <span className="sd-muted">{site.domain}</span>}</span></div>}</header>
         <div className="td-banner warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg><div><b>{t(L, "term.draft.title")}</b>{t(L, "term.d.draftBody")}</div></div>
         <section className="td-sec first">
           <div className="td-tabs" role="tablist" aria-label={t(L, "term.d.tabsLabel")}>

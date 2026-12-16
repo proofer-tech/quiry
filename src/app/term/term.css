@@ -3,11 +3,11 @@
 .td-console .q-rail-item[aria-current="page"] { background: var(--ps); color: var(--ph); }
 .td-wrap { max-width: 1120px; gap: 0; }
 .td-wrap .sd-head { flex-wrap: wrap; padding-bottom: 24px; }
-.td-wrap .sd-head > div:first-child { display: flex; flex-direction: column; gap: 6px; flex: 1 1 420px; min-width: 0; }
+.td-wrap .sd-head > div:first-child { display: flex; flex-direction: column; gap: 6px; flex: 1 1 560px; min-width: min(560px, 100%); }
 .td-wrap .sd-head .sd-sub { margin-top: 0; }
 .td-eyebrow { display: block; font-size: var(--fs12); color: var(--ph); }
 .td-lead { max-width: 720px; font-size: var(--fs14); }
-.td-acts { display: flex; flex: none; flex-wrap: nowrap; align-items: center; gap: 8px; }
+.td-acts { display: flex; flex: none; margin-left: auto; flex-wrap: nowrap; align-items: center; gap: 8px; }
 .td-acts .qsp { width: 240px; max-width: 240px; }
 .td-acts .qsp-b { width: 100%; }
 .td-acts .qsp-b small { flex: 0 1 auto; min-width: 0; }
@@ -224,3 +224,18 @@
 .td-tip { position: absolute; right: -6px; bottom: calc(100% + 8px); z-index: 7; width: max-content; max-width: 240px; padding: 8px 10px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 12.5px; line-height: 1.5; text-align: left; white-space: normal; }
 .td-tip::after { content: ""; position: absolute; right: 14px; top: 100%; border: 5px solid transparent; border-top-color: var(--ink); }
 @media (max-width: 900px) { .td-vsplit { grid-template-columns: 1fr; } .td-vcol { position: static; } }
+
+/* 가져오기 모달(TermItemsCopy) */
+.td-cp { max-width: 560px; }
+.td-cph { display: flex; align-items: center; justify-content: space-between; }
+.td-cph h2 { margin: 0; }
+.td-cpto { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: var(--fs135); color: var(--sub); }
+.td-cpto b { color: var(--ink); font-weight: 400; }
+.td-cpl { display: flex; flex-direction: column; border: var(--q-line-w) solid var(--line); border-radius: var(--r10); }
+.td-cpr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border-top: var(--q-line-w) solid var(--line); color: var(--ink); cursor: pointer; }
+.td-cpr:first-child { border-top: 0; }
+.td-cpr.off { color: var(--sub); cursor: not-allowed; }
+.td-cpr small { display: block; color: var(--sub); font-size: var(--fs12); }
+.td-cpr input { width: 18px; height: 18px; accent-color: var(--p); }
+.td-site { display: inline-flex; align-items: center; gap: 6px; }
+.td-banner .td-ba { margin-left: auto; align-self: center; }
