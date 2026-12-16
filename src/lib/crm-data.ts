@@ -118,9 +118,12 @@ export const VIEWS = [
 // 문의 상태 빠른 보기(open, waiting)는 시안 LeadList 에서 빠졌다. 옛 주소(?view=open)는 계속 걸러지도록 viewMatch 에는 남긴다
 
 // opt.limit: 돌려줄 행 수(기본 300), opt.contacts: 읽을 고객 수(기본 2000). 센드의 받는 사람 고르기가 같은 조회로 전체를 읽을 때 넓힌다
+// 회원 ID(external_id) 일부 일치, 대소문자 무시. q 는 소문자로 들어온다.
+export const memberIdMatches = (ext: string | null | undefined, q: string) => !!ext && ext.toLowerCase().includes(q);
+
 export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { limit?: number; contacts?: number } = {}) {
-  const contacts = must(await db().from("contacts").select("id,name,source,import_id,created_at,last_seen_at,avatar_animal,avatar_color,locked_at,draft").eq("workspace_id", ctx.workspace.id)
-    .is("merged_into", null).is("deleted_at", null).limit(opt.contacts ?? 2000)) as { id: string; name: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null; draft: boolean; import_id: string | null }[];
+  const contacts = must(await db().from("contacts").select("id,name,external_id,source,import_id,created_at,last_seen_at,avatar_animal,avatar_color,locked_at,draft").eq("workspace_id", ctx.workspace.id)
+    .is("merged_into", null).is("deleted_at", null).limit(opt.contacts ?? 2000)) as { id: string; name: string | null; external_id: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null; draft: boolean; import_id: string | null }[];
   const cs = await contactScope(ctx);
   if (cs) contacts.splice(0, contacts.length, ...contacts.filter((c) => cs.has(c.id)));
   const live = new Set(contacts.filter((c) => !c.locked_at).map((c) => c.id)); // 잠긴 고객의 연락처는 읽지 않는다(같은 고객 후보에도 안 들어간다)
@@ -196,12 +199,13 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
   let all = pool.filter((r) => !r.draft);
   let draftRows = pool.filter((r) => r.draft);
 
-  // 검색: 이름, 연락처(열람 권한이 있을 때), 문의 내용
+  // 검색: 이름, 연락처와 회원 ID(열람 권한이 있을 때), 문의 내용
   const q = f.q?.trim().toLowerCase();
   if (q) {
     const byMsg = await messageMatches(ctx, q);
     const pii = ctx.can("contact.pii.read");
-    const hit = (r: ContactRow) => !r.locked && ((r.name ?? "").toLowerCase().includes(q) || (pii && r.identities.some((i) => identityMatches(i.kind, i.value, q))) || byMsg.has(r.id));
+    const extById = new Map(contacts.map((c) => [c.id, c.external_id]));
+    const hit = (r: ContactRow) => !r.locked && ((r.name ?? "").toLowerCase().includes(q) || (pii && memberIdMatches(extById.get(r.id), q)) || (pii && r.identities.some((i) => identityMatches(i.kind, i.value, q))) || byMsg.has(r.id));
     all = all.filter(hit); draftRows = draftRows.filter(hit); // 임시 고객은 이름, 연락처가 없어 문의 내용으로만 걸린다
   }
 

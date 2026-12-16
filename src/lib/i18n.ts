@@ -1101,7 +1101,7 @@ export const ko: Record<string, string> = {
   // src/app/console/[ws]/contacts/page.tsx:109
   "console.contacts.searchPlaceholder": "이름, 문의 내용",
   // src/app/console/[ws]/contacts/page.tsx:109 | When the user can read personal info
-  "console.contacts.searchPlaceholderPii": "이름, 이메일, 휴대폰, 문의 내용",
+  "console.contacts.searchPlaceholderPii": "이름, 이메일, 휴대폰, 회원 ID",
   // src/app/console/[ws]/contacts/page.tsx:95 | Facet section summary
   "console.contacts.selectedCount": "{count}개 선택",
   // src/app/console/[ws]/contacts/page.tsx:197
@@ -5478,7 +5478,7 @@ export const en: Record<string, string> = {
   "console.contacts.savedSearches": "Saved searches",
   "console.contacts.searchLabel": "Search customers",
   "console.contacts.searchPlaceholder": "Name or message",
-  "console.contacts.searchPlaceholderPii": "Name, email, mobile, or message",
+  "console.contacts.searchPlaceholderPii": "Name, email, mobile, or member ID",
   "console.contacts.selectedCount": "{count} selected",
   "console.contacts.selectedCount#one": "{count} selected",
   "console.contacts.snoozedCount": "{count} snoozed",
