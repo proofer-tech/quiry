@@ -9,6 +9,8 @@ import PartnerBadge from "@/components/PartnerBadge";
 import SitePick, { Fav } from "@/components/console/SitePick";
 import { termCtx } from "../title";
 import TermActions from "../TermActions";
+import TermSwitch from "../TermSwitch";
+import { readTerm, isPartner } from "@/lib/term-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -69,8 +71,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       </tr>
     );
   };
-  const sw = (label: string, on = false) => (
-    <label className="td-sw"><input type="checkbox" disabled defaultChecked={on} /><span className="td-swt" /><span className="sd-sr">{label}</span></label>
+  const partner = isPartner(ctx.workspace.plan), term = readTerm(ctx.workspace.settings, ctx.workspace.plan);
+  const sw = (label: string, field: "autoNotice" | "reconfirm" | "showQuiry") => partner ? (
+    <TermSwitch ws={slug} field={field} on={field === "showQuiry" ? term.showQuiry : term[field].on} label={label} needs={t(L, "term.auto.needs")} err={t(L, "term.err.fail")} />
+  ) : (
+    <label className="td-sw"><input type="checkbox" disabled defaultChecked={field === "showQuiry"} /><span className="td-swt" /><span className="sd-sr">{label}</span></label>
   );
   return (
     <div className="sd-shell">
@@ -90,16 +95,15 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </table>{!items.length && <div className="sd-empty">{t(L, "term.empty")}</div>}</div>
         </section>
         <section className="td-sec" id="auto">
-          <div className="td-sech"><h2>{t(L, "term.auto.title")} <PartnerBadge /></h2><a className="sd-btn xs" href={planUrl(slug, "term")}>{t(L, "term.auto.switch")}</a></div>
+          <div className="td-sech"><h2>{t(L, "term.auto.title")} {!partner && <PartnerBadge />}</h2>{!partner && <a className="sd-btn xs" href={planUrl(slug, "term")}>{t(L, "term.auto.switch")}</a>}</div>
           <p className="sd-muted">{t(L, "term.auto.sub")}</p>
-          <div className="td-swrow"><div className="td-swt2"><b>{t(L, "term.auto.result")}</b><span>{t(L, "term.auto.resultSub")}</span></div>{sw(t(L, "term.auto.resultSw"))}</div>
-          <div className="td-swrow"><div className="td-swt2"><b>{t(L, "term.auto.re")}</b><span>{t(L, "term.auto.reSub")}</span></div>{sw(t(L, "term.auto.reSw"))}</div>
-          <div className="td-banner info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg><div><b>{t(L, "term.free.title")}</b>{t(L, "term.free.body")}</div></div>
+          <div className="td-swrow"><div className="td-swt2"><b>{t(L, "term.auto.result")}</b><span>{t(L, "term.auto.resultSub")}</span></div>{sw(t(L, "term.auto.resultSw"), "autoNotice")}</div>
+          <div className="td-swrow"><div className="td-swt2"><b>{t(L, "term.auto.re")}</b><span>{t(L, "term.auto.reSub")}</span></div>{sw(t(L, "term.auto.reSw"), "reconfirm")}</div>
+          {!partner && <div className="td-banner info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg><div><b>{t(L, "term.free.title")}</b>{t(L, "term.free.body")}</div></div>}
         </section>
         <section className="td-sec" id="brand">
-          <div className="td-sech"><h2>{t(L, "term.brand.title")} <PartnerBadge /></h2></div>
-          <div className="td-swrow"><div className="td-swt2"><b>{t(L, "term.brand.sw")}</b><span>{t(L, ctx.workspace.plan === "partner" ? "term.brand.subPartner" : "term.brand.sub")}</span></div>{sw(t(L, "term.brand.swLabel"), true)}</div>
-        </section>
+          <div className="td-sech"><h2>{t(L, "term.brand.title")} {!partner && <PartnerBadge />}</h2></div>
+          <div className="td-swrow"><div className="td-swt2"><b>{t(L, "term.brand.sw")}</b><span>{t(L, partner ? "term.brand.subPartner" : "term.brand.sub")}</span></div>{sw(t(L, "term.brand.swLabel"), "showQuiry")}</div>
       </div></main>
     </div>
   );

@@ -4,7 +4,9 @@ import { assertCan, currentUser, requireAccount } from "@/lib/console-auth";
 import { cmdConsent, getItem, getDraft } from "@/lib/consent-items";
 import { compareUrl, queueChangeNotice } from "@/lib/term-notify";
 import { db, must } from "@/lib/db";
-import { applyNotice } from "@/lib/term-settings";
+import { applyNotice, applyTerm, type TermPatch } from "@/lib/term-settings";
+import { enableNeeds, servicesOn } from "@/lib/services-on";
+import { emitSettingsUpdated } from "@/lib/send-data";
 
 // 약관과 동의 쓰기. 로그인, 멤버, 권한(term.write)은 서버가 다시 확인하고, 저장은 cmd_consent 로만 한다.
 // ponytail: 약관 전용 권한 키가 없어 발송 권한을 빌린다. 키가 생기면 여기와 화면의 can 을 함께 바꾼다
@@ -107,6 +109,29 @@ export async function saveNoticeAction(ws: string, patch: { result?: string; rec
   const r = applyNotice(ctx.workspace.settings, ctx.workspace.plan, patch);
   if (!r.ok) return { ok: false, error: r.code === "invalid" ? "invalid" : "forbidden" };
   try { must(await db().from("workspaces").update({ settings: { ...ctx.workspace.settings, term: r.term } }).eq("id", ctx.workspace.id).select("id").single()); } catch { return { ok: false, error: "fail" }; }
+  revalidatePath(`/${ws}`, "layout");
+  return { ok: true };
+}
+
+// 자동 통지, 재확인, quiry 표시 스위치. 콘솔 saveTermSettings 와 같은 규칙(Partner 만, 켤 때 발송 필요)으로 같은 settings.term 에 쓰고 같은 설정 변경 이벤트를 남긴다.
+// ponytail: 읽고 쓰는 사이에 다른 설정 저장이 끼면 되돌아간다(콘솔 쪽과 같다)
+export async function saveTermSwitchAction(ws: string, patch: TermPatch, withSend = false): Promise<{ ok: boolean; code?: "forbidden" | "needs_send" | "fail" }> {
+  const ctx = await guard(ws);
+  if (!ctx) return { ok: false, code: "forbidden" };
+  const p: TermPatch = { showQuiry: typeof patch.showQuiry === "boolean" ? patch.showQuiry : undefined, autoNotice: typeof patch.autoNotice === "boolean" ? patch.autoNotice : undefined, reconfirm: typeof patch.reconfirm === "boolean" ? patch.reconfirm : undefined };
+  try {
+    const row = must(await db().from("workspaces").select("plan,settings").eq("id", ctx.workspace.id).single()) as { plan: string; settings: Record<string, unknown> | null };
+    const r = applyTerm(row.settings, row.plan, p, ctx.account.id, new Date());
+    if (!r.ok) return { ok: false, code: "forbidden" };
+    let settings: Record<string, unknown> = { ...(row.settings ?? {}), term: r.term };
+    if (p.autoNotice || p.reconfirm) {
+      const needs = enableNeeds("term.auto_notice", servicesOn(settings));
+      if (needs.length && !withSend) return { ok: false, code: "needs_send" };
+      if (needs.length) settings = { ...settings, services: { ...servicesOn(settings), ...Object.fromEntries(needs.map((n) => [n, true])) } };
+    }
+    must(await db().from("workspaces").update({ settings }).eq("id", ctx.workspace.id).select("id"));
+    await emitSettingsUpdated(ctx.workspace.id, ctx.account.id, ["term"]);
+  } catch { return { ok: false, code: "fail" }; }
   revalidatePath(`/${ws}`, "layout");
   return { ok: true };
 }
