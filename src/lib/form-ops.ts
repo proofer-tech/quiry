@@ -143,6 +143,12 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
       max_choices: kind === "multi_choice" ? q.max_choices ?? null : null, allow_other: choice && q.allow_other === true,
     });
   }
+  // 동의 질문의 항목은 폼의 사이트(forms.widget_id) 항목만 허용한다. 다른 사이트나 없는 항목은 consent_item_invalid
+  const cids = [...new Set(questions.flatMap((q) => (q.consent ? [q.consent.item_id as string] : [])))];
+  if (cids.length) {
+    const ok = must(await db().from("consent_items").select("id").eq("workspace_id", ctx.workspace.id).eq("widget_id", f.widget_id).in("id", cids)) as { id: string }[];
+    if (ok.length !== cids.length) return { status: 400, body: { error: "consent_item_invalid" } };
+  }
   try {
     const r = await rpc<{ count: number }>("cmd_form_save", { p_ws: ctx.workspace.id, p_form: f.id, p_title: str(b.title, 60), p_questions: questions, p_description: str(b.description, 300) });
     return { status: 200, body: { ok: true, ...r } };

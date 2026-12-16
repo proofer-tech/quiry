@@ -80,7 +80,7 @@ export async function runCollect(d: CollectDeps, c: CollectCtx, origin: string |
 }
 
 // 운영 연결: 익명 키 해시 -> 방문자 사용자 -> ensure_device(기존 위젯 경로와 같은 고객)
-export function dbDeps(wsId: string, ua: string): CollectDeps {
+export function dbDeps(wsId: string, ua: string, siteId?: string): CollectDeps {
   const hash = (k: string) => createHash("sha256").update(k).digest("hex");
   return {
     async visitor(key) {
@@ -110,7 +110,7 @@ export function dbDeps(wsId: string, ua: string): CollectDeps {
     },
     attribute: (contactId, qlk) => attributeClicks(wsId, contactId, qlk, "identify", { source: "collect" }),
     async consent(contactId, item, on, source, meta) {
-      const it = await consentItemByKey(wsId, item);
+      const it = await consentItemByKey(wsId, item, siteId);
       if (!it) return false;
       const txt = must(await db().from("consent_texts").select("id").eq("item_id", it.id).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false }).limit(1)) as { id: string }[];
       await rpc("cmd_consent", { p_ws: wsId, p_actor: null, p_action: on ? "grant" : "withdraw", p_args: { contact_id: contactId, item_id: it.id, text_id: txt[0]?.id ?? null, source, meta: { ...meta, ...(await consentEvidence()) } } });
@@ -120,9 +120,12 @@ export function dbDeps(wsId: string, ua: string): CollectDeps {
   };
 }
 
-// 동의 항목 찾기: id, template_key, 별칭 marketing(= marketing_email). 이 워크스페이스 안에서만
-export async function consentItemByKey(wsId: string, key: string): Promise<{ id: string; name: string; template_key: string | null } | null> {
+// 동의 항목 찾기: id, template_key, 별칭 marketing(= marketing_email). 이 워크스페이스 안에서만, siteId(widgets.id)를 주면 그 사이트 항목만
+// template_key 는 사이트마다 같은 값이 있으므로 사이트 경로(폼, 위젯)는 siteId 를 꼭 준다
+export async function consentItemByKey(wsId: string, key: string, siteId?: string): Promise<{ id: string; name: string; template_key: string | null } | null> {
   const k = key === "marketing" ? "marketing_email" : key;
   const col = /^[0-9a-f-]{36}$/i.test(k) ? "id" : "template_key";
-  return must(await db().from("consent_items").select("id,name,template_key").eq("workspace_id", wsId).eq(col, k).maybeSingle()) as { id: string; name: string; template_key: string | null } | null;
+  let q = db().from("consent_items").select("id,name,template_key").eq("workspace_id", wsId).eq(col, k);
+  if (siteId) q = q.eq("widget_id", siteId);
+  return must(await q.maybeSingle()) as { id: string; name: string; template_key: string | null } | null;
 }

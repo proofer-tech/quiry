@@ -83,7 +83,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ op: stri
     if (op === "consent-items") {
       const wc = await loadWidget(u.searchParams.get("ws") ?? "", u.searchParams.get("w") ?? "");
       const keys = (u.searchParams.get("keys") ?? "").split(",").slice(0, 10).map((x) => x.trim()).filter(Boolean);
-      const items = (await Promise.all(keys.map(async (k) => { const it = await consentItemByKey(wc.workspace.id, k); return it && { key: k, name: it.name }; }))).filter(Boolean);
+      const items = (await Promise.all(keys.map(async (k) => { const it = await consentItemByKey(wc.workspace.id, k, wc.widget.id); return it && { key: k, name: it.name }; }))).filter(Boolean);
       return Response.json({ items }, { headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=30, s-maxage=60" } });
     }
     const v = await authVisitor(req);
@@ -126,7 +126,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           let origin: string | null = null;
           try { const h = req.headers.get("origin") ?? req.headers.get("referer"); origin = h ? new URL(h).origin : null; } catch { origin = null; }
           const allowed = [...(wc.widget.allowed_origins ?? []), ...(wc.widget.favicon_origin ? [wc.widget.favicon_origin] : [])];
-          await runCollect(dbDeps(wc.workspace.id, req.headers.get("user-agent") ?? ""), { wsId: wc.workspace.id, secret: wc.widget.identity_secret, allowed }, origin, j);
+          await runCollect(dbDeps(wc.workspace.id, req.headers.get("user-agent") ?? "", wc.widget.id), { wsId: wc.workspace.id, secret: wc.widget.identity_secret, allowed }, origin, j);
         } catch (e) { console.error("collect", (e as Error).message); }
       }
       return new Response(null, { status: 204 });
@@ -196,7 +196,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           identities,
           conversations,
           workspace: { name: v.workspace.name, settings: { businessHours: (siteOf(v) as Body).businessHours ?? null } },
-          site: { contactFields: contactFields(v.widget.contact_required, (siteOf(v) as { contactNotify?: { channels?: string[] } }).contactNotify?.channels), privacyUrl: v.widget.privacy_url ?? null, introTitle: v.widget.intro_title ?? null, introBody: v.widget.intro_body ?? null, adConsent: await widgetAdText(v.workspace) },
+          site: { contactFields: contactFields(v.widget.contact_required, (siteOf(v) as { contactNotify?: { channels?: string[] } }).contactNotify?.channels), privacyUrl: v.widget.privacy_url ?? null, introTitle: v.widget.intro_title ?? null, introBody: v.widget.intro_body ?? null, adConsent: await widgetAdText(v.workspace, v.widget.id) },
           theme: widgetTheme(v),
         });
       }
@@ -300,7 +300,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         if (name) await lead.setName(v.contactId, name, true);
         if (isLocale(b.locale)) await lead.setLocale(v.contactId, b.locale);
         // 광고 동의는 체크했고 이메일을 남긴 경우에만 기록한다(체크하지 않으면 기록이 생기지 않는다)
-        if (val.email && normIdentity("email", val.email)) await grantWidgetAd(v.workspace, v.contactId, b.ad === true, req.headers.get("user-agent") ?? "");
+        if (val.email && normIdentity("email", val.email)) await grantWidgetAd(v.workspace, v.widget.id, v.contactId, b.ad === true, req.headers.get("user-agent") ?? "");
         return Response.json({ ...(r ?? { needs_verification: false, already_verified: false }), identities: await myIdentities(v) });
       }
       case "verify-start": {

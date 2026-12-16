@@ -47,7 +47,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const on = servicesOn(ctx.workspace.settings).term;
   const consent: ConsentEnv = { on, manageHref: `${termBaseUrl()}/${ctx.workspace.slug}`, items: [], sites: [] };
   if (on || questions.some((q) => q.kind === "consent")) {
-    consent.items = (await listItems(ctx.workspace.id)).map((i) => ({ id: i.id, name: i.name, template_key: i.template_key, published: i.version !== null, version: i.version }));
+    consent.items = (await listItems(ctx.workspace.id, f.widget_id)).map((i) => ({ id: i.id, name: i.name, template_key: i.template_key, published: i.version !== null, version: i.version }));
     consent.sites = (await termSites(ctx.workspace.id)).map((x) => ({ id: x.id, name: x.name }));
   }
   return <FormEditor consent={consent} ws={ctx.workspace.slug} locale={ctx.locale} formId={f.id} title={f.title} description={f.description ?? ""} statusOpen={isFormOpen(f)} access={formAccess(f) as Access} wsName={ctx.workspace.name} members={{ items, count: ms.length }} manage={manage} install={await formInstall(ctx, f.widget_id)} partner={isPartnerPlan(ctx.workspace)} initial={questions} responses={responses} />;

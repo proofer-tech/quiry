@@ -78,16 +78,18 @@ export function composeBody(questions: QuestionRow[], answers: Record<string, st
 
 // 동의 질문의 답을 cmd_consent 로 기록한다(쓰기는 cmd_consent 한 곳). 마케팅 항목(marketing_email)이면 채널에 문자가 있을 때 marketing_sms 도, 야간 체크가 있으면 night_ad 도 함께 기록한다.
 // 항목에 배포한 문구가 없으면 기록하지 않는다. 기록 실패는 제출을 막지 않는다(응답은 이미 저장됨)
-export async function recordConsents(wsId: string, contactId: string, questions: QuestionRow[], answers: Record<string, string | string[]>, ctx: { form_id: string; response_id: string }) {
+export async function recordConsents(wsId: string, contactId: string, questions: QuestionRow[], answers: Record<string, string | string[]>, ctx: { form_id: string; response_id: string; site_id?: string }) {
   for (const q of questions) {
     const a = answers[q.key];
     if (q.kind !== "consent" || !q.consent || !Array.isArray(a) || !a.includes("ok")) continue;
-    const main = must(await db().from("consent_items").select("id,template_key").eq("workspace_id", wsId).eq("id", q.consent.item_id).maybeSingle()) as { id: string; template_key: string | null } | null;
+    let mq = db().from("consent_items").select("id,template_key").eq("workspace_id", wsId).eq("id", q.consent.item_id);
+    if (ctx.site_id) mq = mq.eq("widget_id", ctx.site_id); // 폼의 사이트 항목만
+    const main = must(await mq.maybeSingle()) as { id: string; template_key: string | null } | null;
     if (!main) continue;
     const ids = [main.id];
     if (main.template_key === "marketing_email") {
-      if (q.consent.channels?.includes("sms")) { const sms = await consentItemByKey(wsId, "marketing_sms"); if (sms) ids.push(sms.id); }
-      if (a.includes("night")) { const n = await consentItemByKey(wsId, "night_ad"); if (n) ids.push(n.id); }
+      if (q.consent.channels?.includes("sms")) { const sms = await consentItemByKey(wsId, "marketing_sms", ctx.site_id); if (sms) ids.push(sms.id); }
+      if (a.includes("night")) { const n = await consentItemByKey(wsId, "night_ad", ctx.site_id); if (n) ids.push(n.id); }
     }
     const ev = await consentEvidence();
     for (const item_id of ids) {
@@ -247,7 +249,7 @@ export async function submitForm(v: Visitor, req: Request, b: Record<string, unk
     });
     if (questions.some((q) => q.kind === "consent" && answers[q.key])) {
       const c = must(await db().from("conversations").select("contact_id").eq("id", r.conversation_id).maybeSingle()) as { contact_id: string } | null;
-      if (c) await recordConsents(v.workspace.id, c.contact_id, questions, answers, { form_id: f.id, response_id: r.response_id });
+      if (c) await recordConsents(v.workspace.id, c.contact_id, questions, answers, { form_id: f.id, response_id: r.response_id, site_id: f.widget_id });
     }
     // quiry link: 이 기기(설치 코드, 단독 주소, 문의 페이지)가 들고 온 링크 클릭을 설문을 낸 고객에 붙인다(응답 뒤에)
     if (b.qlk) {
