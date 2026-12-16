@@ -49,8 +49,8 @@ const Ic = ({ n, fill }: { n: string; fill?: boolean }) => (
 let seq = 0;
 const cid = () => `c${++seq}`;
 
-export default function FormEditor({ ws, locale, formId, title: title0, description: desc0, statusOpen, access: access0, wsName, members, manage, install, initial, isDefault, responses, consent: cenv }: {
-  ws: string; locale: Locale; formId: string; title: string; description: string; statusOpen: boolean; access: Access; wsName: string; members: { items: AvatarStackItem[]; count: number }; manage: boolean; install: Install; initial: Omit<EditQuestion, "cid">[]; isDefault?: boolean; responses?: number | null; consent?: ConsentEnv;
+export default function FormEditor({ ws, locale, formId, title: title0, description: desc0, statusOpen, access: access0, wsName, members, manage, install, initial, isDefault, responses, consent: cenv, partner }: {
+  ws: string; locale: Locale; formId: string; title: string; description: string; statusOpen: boolean; access: Access; wsName: string; members: { items: AvatarStackItem[]; count: number }; manage: boolean; install: Install; partner?: boolean; initial: Omit<EditQuestion, "cid">[]; isDefault?: boolean; responses?: number | null; consent?: ConsentEnv;
 }) {
   const [access, setAccess] = useState<Access>(access0);
   const [sharing, setSharing] = useState(false);
@@ -353,7 +353,7 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
           </div>}
         </div>
       </div>
-      {sharing && <FormShare ws={ws} wsName={wsName} locale={locale} formId={formId} title={title} manage={manage} initial={access} members={members} install={install} onClose={() => setSharing(false)} onSaved={setAccess} />}
+      {sharing && <FormShare ws={ws} wsName={wsName} locale={locale} formId={formId} title={title} manage={manage} initial={access} members={members} install={install} partner={partner} onClose={() => setSharing(false)} onSaved={setAccess} />}
     </div>
   );
 }

@@ -27,8 +27,8 @@ const P: Record<string, React.ReactNode> = {
 const Ic = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[n]}</svg>;
 
 // 공유 창(시안 FormShare, FormShareWho). 단독 주소는 form.quiry.me/f/:id. 접근 범위는 고르는 즉시 서버에 저장하고 단독 주소 제출은 서버가 막는다.
-export default function FormShare({ ws, wsName, locale, formId, title, manage, initial, members, install, onClose, onSaved }: {
-  ws: string; wsName: string; locale: Locale; formId: string; title: string; manage: boolean; initial: Access; members: { items: AvatarStackItem[]; count: number }; install: Install; onClose: () => void; onSaved: (a: Access) => void;
+export default function FormShare({ ws, wsName, locale, formId, title, manage, initial, members, install, partner, onClose, onSaved }: {
+  ws: string; wsName: string; locale: Locale; formId: string; title: string; manage: boolean; initial: Access; members: { items: AvatarStackItem[]; count: number }; install: Install; partner?: boolean; onClose: () => void; onSaved: (a: Access) => void;
 }) {
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const [acc, setAcc] = useState<Access>(initial);
@@ -123,7 +123,7 @@ export default function FormShare({ ws, wsName, locale, formId, title, manage, i
             {MODES.map((m) => (
               <label key={m} className="qsh-md"><input type="radio" name="fmode" checked={mode === m} onChange={() => setMode(m)} />
                 <span className={`qsh-th ${m[0]}`} aria-hidden="true"><i />{m === "page" && <em>form.quiry.me</em>}</span>
-                <b>{T(`form.share.m.${m}`)}{m === "embed" && <PartnerBadge className="qsh-chip" label={T("form.share.m.partner")} />}</b><small>{T(`form.share.m.${m}Help`)}</small></label>
+                <b>{T(`form.share.m.${m}`)}{m === "embed" && !partner && <PartnerBadge className="qsh-chip" label={T("form.share.m.partner")} />}</b><small>{T(`form.share.m.${m}Help`)}</small></label>
             ))}
           </div>
           <code className="qsh-code">{code}</code>

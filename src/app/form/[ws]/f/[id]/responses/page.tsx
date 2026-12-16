@@ -23,6 +23,7 @@ import { IMPORT_UNDO_MS } from "@/lib/import";
 import { memberAvatars } from "@/lib/avatar";
 import type { Access } from "../FormShare";
 import { formInstall } from "@/lib/install-status";
+import { isPartnerPlan } from "@/lib/brand";
 import type { AvatarStackItem } from "@/components/AvatarStack";
 import { t, type Locale } from "@/lib/i18n";
 import { replyOf, filterParams, kstDay, matches, parseFilter, show, type FRow } from "@/lib/forms-filter";
@@ -69,7 +70,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <b className="qr-title">{f.title}</b>
           <span className={`qe-chip ${open ? "ok" : ""}`}>{t(ctx.locale, open ? "form.res.open" : "form.res.closed")}</span>
         </div>
-        <TopActions ws={ctx.workspace.slug} wsName={ctx.workspace.name} locale={ctx.locale} formId={f.id} title={f.title} manage={manage} access={formAccess(f) as Access} members={{ items, count: ms.length }} install={await formInstall(ctx, f.widget_id)} />
+        <TopActions ws={ctx.workspace.slug} wsName={ctx.workspace.name} locale={ctx.locale} formId={f.id} title={f.title} manage={manage} access={formAccess(f) as Access} members={{ items, count: ms.length }} install={await formInstall(ctx, f.widget_id)} partner={isPartnerPlan(ctx.workspace)} />
       </header>
       <nav className="qe-tabs" role="tablist" aria-label={t(ctx.locale, "form.res.tabs")}>
         <Link className="qe-tab" role="tab" href={base} aria-selected="false">{t(ctx.locale, "form.res.tab.questions")}</Link>

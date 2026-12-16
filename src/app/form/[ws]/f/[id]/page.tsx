@@ -8,6 +8,7 @@ import type { AvatarStackItem } from "@/components/AvatarStack";
 import { db, must } from "@/lib/db";
 import { memberAvatars } from "@/lib/avatar";
 import { formInstall } from "@/lib/install-status";
+import { isPartnerPlan } from "@/lib/brand";
 import { defaultQuestions, formSites } from "@/lib/forms-data";
 import { t } from "@/lib/i18n";
 import { responseCount } from "@/lib/form-responses";
@@ -49,7 +50,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     consent.items = (await listItems(ctx.workspace.id)).map((i) => ({ id: i.id, name: i.name, template_key: i.template_key, published: i.version !== null, version: i.version }));
     consent.sites = (await termSites(ctx.workspace.id)).map((x) => ({ id: x.id, name: x.name }));
   }
-  return <FormEditor consent={consent} ws={ctx.workspace.slug} locale={ctx.locale} formId={f.id} title={f.title} description={f.description ?? ""} statusOpen={isFormOpen(f)} access={formAccess(f) as Access} wsName={ctx.workspace.name} members={{ items, count: ms.length }} manage={manage} install={await formInstall(ctx, f.widget_id)} initial={questions} responses={responses} />;
+  return <FormEditor consent={consent} ws={ctx.workspace.slug} locale={ctx.locale} formId={f.id} title={f.title} description={f.description ?? ""} statusOpen={isFormOpen(f)} access={formAccess(f) as Access} wsName={ctx.workspace.name} members={{ items, count: ms.length }} manage={manage} install={await formInstall(ctx, f.widget_id)} partner={isPartnerPlan(ctx.workspace)} initial={questions} responses={responses} />;
 }
 
 // 기본 설문(위젯 연락처 받기): DB 행 없이 사이트 설정에서 만든 이름, 이메일, 휴대폰 세 칸을 읽기 전용으로 보여 준다(저장하지 않음).
@@ -59,5 +60,5 @@ async function DefaultQuestions(ctx: Awaited<ReturnType<typeof requireAccount>>,
   if (!site) notFound();
   const kind = { name: "name", email: "email", phone: "phone" } as const;
   const initial: Omit<EditQuestion, "cid">[] = defaultQuestions(site).map((q) => ({ key: q.key, kind: kind[q.key as keyof typeof kind], label: q.label, required: q.required, placeholder: null, help_text: null, hidden: false, options: [], max_length: null, display: "buttons", max_choices: null, allow_other: false, consent: null }));
-  return <FormEditor ws={ctx.workspace.slug} locale={ctx.locale} formId="default" title={t(ctx.locale, "form.settings.defaultTitle")} description="" statusOpen access="anyone" wsName={ctx.workspace.name} members={{ items: [], count: 0 }} manage={false} isDefault install={await formInstall(ctx, site.id)} initial={initial} />;
+  return <FormEditor ws={ctx.workspace.slug} locale={ctx.locale} formId="default" title={t(ctx.locale, "form.settings.defaultTitle")} description="" statusOpen access="anyone" wsName={ctx.workspace.name} members={{ items: [], count: 0 }} manage={false} isDefault install={await formInstall(ctx, site.id)} partner={isPartnerPlan(ctx.workspace)} initial={initial} />;
 }

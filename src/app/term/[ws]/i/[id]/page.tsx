@@ -77,7 +77,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     return (
       <div className="td-two">
         <div className="td-f2">
-          <div className="td-sech"><h2>{t(L, k === "re" ? "term.n.reTitle" : "term.n.resTitle")} <PartnerBadge /></h2><a className="sd-chip" href={`${sendBaseUrl()}/${slug}`}>{t(L, "term.n.chip")}</a></div>
+          <div className="td-sech"><h2>{t(L, k === "re" ? "term.n.reTitle" : "term.n.resTitle")} {!partner && <PartnerBadge />}</h2><a className="sd-chip" href={`${sendBaseUrl()}/${slug}`}>{t(L, "term.n.chip")}</a></div>
           <p className="sd-muted">{t(L, k === "re" ? "term.n.re.lead" : "term.n.res.lead")}</p>
           <div className="td-fills">{fills.map((f) => <div key={f} className="td-mr"><span>{t(L, `term.n.fill.${f}`)}</span><span>{t(L, `term.n.fill.${f}From`)}</span></div>)}</div>
           <div className="td-frow"><span className="sd-muted">{t(L, "term.n.when")}</span><NoticeWhen ws={slug} kind={k === "re" ? "reconfirm" : "result"} value={k === "re" ? String(when.reconfirm) : when.result} options={opts} can={write} err={t(L, "term.err.fail")} /></div>
@@ -122,7 +122,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <div className="td-tabs" role="tablist" aria-label={t(L, "term.d.tabsLabel")}>
             {tabEl("text", t(L, "term.d.tabText"))}
             <span className="td-tabsep" />
-            <span className="td-tiny">{t(L, "term.d.tabNotice")} <PartnerBadge /></span>
+            <span className="td-tiny">{t(L, "term.d.tabNotice")} {!partner && <PartnerBadge />}</span>
             {tabEl("result", t(L, "term.d.tabResult"), !partner)}
             {tabEl("re", t(L, "term.d.tabRe"), !partner)}
           </div>
