@@ -88,13 +88,19 @@
 .td-tabsep { width: var(--q-line-w); height: 20px; align-self: center; background: var(--line); }
 .td-slot { padding: 24px; border: var(--q-line-w) dashed var(--line); border-radius: var(--r12); color: var(--sub); }
 .td-mono { font-family: var(--mono); font-size: var(--fs125); white-space: nowrap; }
-.sd-shell.td-shell { flex-direction: row; flex-wrap: wrap; }
+.sd-shell.td-shell { flex-direction: row; }
 .td-shell > .sd-content { flex: 1 1 0; min-width: 0; }
-.td-side { flex: 0 0 240px; padding: 16px 10px; background: var(--soft); border-right: var(--q-line-w) solid var(--line); display: flex; flex-direction: column; }
+.td-side { flex: 0 0 240px; padding: 16px 10px; background: var(--soft); border-right: var(--q-line-w) solid var(--line); display: flex; flex-direction: column; overflow-y: auto; }
 .td-nav { display: flex; flex-direction: column; gap: 2px; }
 .td-ni { display: flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: var(--r8); color: var(--sub); }
 .td-ni:hover { background: var(--wh); color: var(--ink); }
 .td-ni[aria-current="page"] { background: var(--ps); color: var(--ph); }
+
+/* 좁은 폭: 목록 열이 본문 위로 접힌다 */
+@media (max-width: 767px) {
+  .sd-shell.td-shell { flex-direction: column; }
+  .td-side { flex: none; max-height: 40%; border-right: 0; border-bottom: var(--q-line-w) solid var(--line); }
+}
 
 /* 배포 모달(TermItemPublish) */
 .td-pub { max-width: 640px; padding: 0; border-radius: var(--r16); box-shadow: var(--q-shadow-pop); overflow: hidden; }
