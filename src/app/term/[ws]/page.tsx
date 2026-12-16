@@ -104,6 +104,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <section className="td-sec" id="brand">
           <div className="td-sech"><h2>{t(L, "term.brand.title")} {!partner && <PartnerBadge />}</h2></div>
           <div className="td-swrow"><div className="td-swt2"><b>{t(L, "term.brand.sw")}</b><span>{t(L, partner ? "term.brand.subPartner" : "term.brand.sub")}</span></div>{sw(t(L, "term.brand.swLabel"), "showQuiry")}</div>
+        </section>
       </div></main>
     </div>
   );
