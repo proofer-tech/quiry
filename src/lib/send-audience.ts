@@ -145,7 +145,7 @@ export async function condOptions(ctx: ConsoleCtx, draft: AudCond): Promise<Cond
 // ---- 동의로 걸러내기(D12, D13) ----
 // 광고(ad)는 마케팅 동의(marketing_email)가 있어야 하고, 야간(21시~8시, 한국 시각)이면 야간 동의(night_ad)도 있어야 한다. 메일의 야간 동의는 법정 요건이 아니라 서비스 정책이다.
 // 일반(general)은 메일에 동의 요청이 보일 때만 개인정보 동의(privacy)가 없는 사람을 뺀다. 보이지 않으면 아무도 빼지 않는다.
-// consents 가 없는 환경(묶음 4 이관 전)에서는 send_pref(contacts.send_mail_off_at)를 읽는다: 끈 사람은 마케팅과 개인정보 동의가 없는 것으로 보고, 야간 동의는 기록이 없어 없는 것으로 본다.
+// 사이트 기준은 보내는 사람의 사이트(sends.widget_id)다. consents 가 없는 환경(묶음 4 이관 전)에서는 send_pref(contacts.send_mail_off_at)를 읽는다: 끈 사람은 마케팅과 개인정보 동의가 없는 것으로 보고, 야간 동의는 기록이 없어 없는 것으로 본다.
 export type ConsentExcluded = { marketing: number; night: number; consent: number };
 export type ConsentGranted = { marketing: Set<string>; night: Set<string>; privacy: Set<string> };
 export const isNight = (at: Date) => { const h = (at.getUTCHours() + 9) % 24; return h >= 21 || h < 8; };
@@ -168,9 +168,12 @@ export function applyConsent(ids: string[], g: ConsentGranted, o: { purpose: "ge
 const KEYS = ["privacy", "marketing_email", "night_ad"] as const;
 const part = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, (i + 1) * n));
 // ponytail: 고객 200명씩 조회. 수만 명이면 서버 쪽 집계 함수로 옮긴다
-export async function consentFilter(wsId: string, ids: string[], o: { purpose: "general" | "ad"; at: Date; consentShown?: boolean }): Promise<{ ids: string[]; excluded: ConsentExcluded; via: "consents" | "send_pref" }> {
+export async function consentFilter(wsId: string, ids: string[], o: { purpose: "general" | "ad"; at: Date; consentShown?: boolean; siteId?: string | null }): Promise<{ ids: string[]; excluded: ConsentExcluded; via: "consents" | "send_pref" }> {
   const opt = { purpose: o.purpose, night: isNight(o.at), consentShown: !!o.consentShown };
-  const items = await db().from("consent_items").select("id,template_key").eq("workspace_id", wsId).in("template_key", [...KEYS]);
+  // 동의 항목은 사이트마다 따로라 보내는 사람의 사이트 항목으로만 거른다. 사이트를 못 정하면 항목이 없어 아무도 동의한 것으로 치지 않는다
+  let iq = db().from("consent_items").select("id,template_key").eq("workspace_id", wsId).in("template_key", [...KEYS]);
+  iq = o.siteId ? iq.eq("widget_id", o.siteId) : iq.is("widget_id", null);
+  const items = await iq;
   const g: ConsentGranted = { marketing: new Set(), night: new Set(), privacy: new Set() };
   if (items.error) {
     // consents 테이블이 아직 없다(42P01, PostgREST PGRST205). 다른 오류는 그대로 올린다

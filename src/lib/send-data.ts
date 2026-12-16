@@ -23,12 +23,12 @@ export type SendActor = { type: "operator"; id: string } | { type: "token"; id: 
 export type Audience = { mode?: "contacts" | "file" | "manual"; cond?: AudCond; out?: string[]; add?: string[]; pick?: string[]; tag_ids?: string[]; has_email?: boolean; emails?: { email: string; name?: string }[] };
 export type SendRow = {
   id: string; workspace_id: string; kind: "mail"; status: "draft" | "scheduled" | "sending" | "sent" | "canceled";
-  subject: string; preheader: string; purpose: "general" | "ad" | null; blocks: Block[]; audience: Audience; links: Record<string, { hash: string; link_id: string }>;
+  subject: string; preheader: string; purpose: "general" | "ad" | null; widget_id?: string | null; blocks: Block[]; audience: Audience; links: Record<string, { hash: string; link_id: string }>;
   scheduled_at: string | null; started_at: string | null; sent_at: string | null; recipient_count: number; excluded: { off?: number; bounced?: number; marketing?: number; night?: number; consent?: number; vars?: number };
   test_sent_at: string | null; created_by: string | null; created_at: string; updated_at: string; carried_at: string | null;
   group_kind: GroupKind | null; group_key: string | null;
 };
-const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at,carried_at,group_kind,group_key";
+const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at,carried_at,group_kind,group_key,widget_id";
 export type GroupKind = "change" | "reconfirm" | "result";
 
 export class SendError extends Error {
@@ -151,11 +151,12 @@ export function cleanAudience(a: unknown): Audience {
   }
   return out;
 }
-export async function updateSend(wsId: string, id: string, patch: { subject?: string; preheader?: string; purpose?: string | null; blocks?: unknown; audience?: unknown }): Promise<SendRow> {
+export async function updateSend(wsId: string, id: string, patch: { subject?: string; preheader?: string; purpose?: string | null; widget_id?: string | null; blocks?: unknown; audience?: unknown }): Promise<SendRow> {
   const p: Record<string, unknown> = {};
   if (patch.subject !== undefined) p.subject = clip(patch.subject, 200);
   if (patch.preheader !== undefined) p.preheader = clip(patch.preheader, 200);
   if (patch.purpose !== undefined) p.purpose = patch.purpose === "general" || patch.purpose === "ad" ? patch.purpose : "";
+  if (patch.widget_id !== undefined) p.widget_id = patch.widget_id ?? "";
   if (patch.blocks !== undefined) p.blocks = cleanBlocks(patch.blocks);
   if (patch.audience !== undefined) p.audience = (patch.audience as Audience | null)?.mode ? cleanAudience(patch.audience) : {}; // 받는 사람을 아직 안 고른 초안은 빈 값으로 둔다
   const r = await db().rpc("cmd_send_update", { p_ws: wsId, p_id: id, p_patch: p });
@@ -454,6 +455,17 @@ export async function isFirstAd(wsId: string): Promise<boolean> {
   const r = await db().from("sends").select("id").eq("workspace_id", wsId).not("ad_ack", "is", null).limit(1);
   return r.error ? true : !(r.data ?? []).length;
 }
+// 발송의 사이트: 고른 보내는 사람의 사이트(sends.widget_id). 비어 있으면 From 이 되는 첫 보내는 사람의 사이트, 그것도 없으면 사이트가 하나일 때 그 사이트
+export async function sendSiteId(wsId: string, s: { widget_id?: string | null }): Promise<string | null> {
+  if (s.widget_id) return s.widget_id;
+  const first = must(await db().from("send_senders").select("id").eq("workspace_id", wsId).order("created_at", { ascending: true }).limit(1)) as { id: string }[];
+  if (first[0]) {
+    const l = must(await db().from("send_sender_sites").select("widget_id").eq("workspace_id", wsId).eq("sender_id", first[0].id).limit(1)) as { widget_id: string }[];
+    if (l[0]) return l[0].widget_id;
+  }
+  const w = must(await db().from("widgets").select("id").eq("workspace_id", wsId).limit(2)) as { id: string }[];
+  return w.length === 1 ? w[0].id : null;
+}
 export type NightMode = "defer" | "drop";
 export type SendPlan = {
   items: Picked[]; matched: number; off: number; bounced: number; ex: ConsentExcluded & { vars: number }; // vars: 치환자 값도 기본값도 없어서 빠진 사람
@@ -462,7 +474,7 @@ export type SendPlan = {
   consentAsk: boolean; promo: string | null; noMarketing: number; // 일반 메일에서 광고 동의가 없는 사람 수
 };
 const NOON = new Date("2026-01-01T03:00:00Z"); // 낮 시각 기준(야간이 아닌 때)
-export async function planSend(wsId: string, s: Pick<SendRow, "purpose" | "subject" | "blocks" | "audience"> & { preheader?: string }, o: { at: Date | null; night?: NightMode }, ctx?: ConsoleCtx): Promise<SendPlan> {
+export async function planSend(wsId: string, s: Pick<SendRow, "purpose" | "subject" | "blocks" | "audience"> & { preheader?: string; widget_id?: string | null }, o: { at: Date | null; night?: NightMode }, ctx?: ConsoleCtx): Promise<SendPlan> {
   const r = await resolveAudience(wsId, s.audience, ctx);
   const purpose = s.purpose ?? "general";
   const now = o.at ?? new Date();
@@ -472,7 +484,8 @@ export async function planSend(wsId: string, s: Pick<SendRow, "purpose" | "subje
   const consentAsk = purpose === "general" && hasConsentAsk(s.blocks);
   const known = r.items.filter((i) => i.contact_id), fresh = r.items.length - known.length;
   const ids = known.map((i) => i.contact_id as string);
-  const f = await consentFilter(wsId, ids, { purpose, at: at ?? new Date(), consentShown: consentAsk });
+  const siteId = await sendSiteId(wsId, s);
+  const f = await consentFilter(wsId, ids, { purpose, at: at ?? new Date(), consentShown: consentAsk, siteId });
   const keep = new Set(f.ids);
   // 아직 고객이 아닌 주소는 동의 기록이 없다: 광고와 동의 요청이 보이는 일반에서는 뺀다
   const dropFresh = purpose === "ad" || consentAsk;
@@ -483,8 +496,8 @@ export async function planSend(wsId: string, s: Pick<SendRow, "purpose" | "subje
   const items = dv.keep;
   const ex = { ...f.excluded, vars: dv.excluded };
   if (dropFresh) { if (purpose === "ad") ex.marketing += fresh; else ex.consent += fresh; }
-  const nightMissing = night ? (await consentFilter(wsId, ids, { purpose, at: now })).excluded.night : 0;
-  const noMarketing = purpose === "general" && !consentAsk ? (await consentFilter(wsId, ids, { purpose: "ad", at: NOON })).excluded.marketing + fresh : 0;
+  const nightMissing = night ? (await consentFilter(wsId, ids, { purpose, at: now, siteId })).excluded.night : 0;
+  const noMarketing = purpose === "general" && !consentAsk ? (await consentFilter(wsId, ids, { purpose: "ad", at: NOON, siteId })).excluded.marketing + fresh : 0;
   return { items, matched: r.matched, off: r.off, bounced: r.bounced, ex, night, nightMissing, deferTo, at, consentAsk, promo: purpose === "general" ? promoWord(s.subject, s.blocks) : null, noMarketing };
 }
 
@@ -505,6 +518,8 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   if (miss.length) throw new SendError("check", miss);
   if (at && at.getTime() < Date.now() - 60_000) throw new SendError("past");
   const plan = await stage("plan", () => planSend(wsId, s, { at, night: opts.night ?? "drop" }, ctx));
+  // 수신 거부가 같은 사이트 항목에 남도록 정해진 사이트를 발송에 저장한다
+  if (!s.widget_id) { const site = await sendSiteId(wsId, s); if (site) must(await db().from("sends").update({ widget_id: site }).eq("id", id).select("id")); }
   const r = plan;
   at = plan.at;
   if (!r.items.length) throw new SendError("no_recipients");

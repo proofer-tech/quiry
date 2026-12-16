@@ -71,7 +71,7 @@ export async function previewAudienceAction(ws: string, audience: Audience, id?:
     const wsId = ctx.workspace.id;
     const s = id ? await getSend(wsId, id) : null;
     const when = at ? new Date(at) : null;
-    const p = await planSend(wsId, { purpose: s?.purpose ?? "general", subject: s?.subject ?? "", preheader: s?.preheader ?? "", blocks: s?.blocks ?? [], audience: cleanAudience(audience) }, { at: when && !Number.isNaN(when.getTime()) ? when : null, night }, ctx);
+    const p = await planSend(wsId, { purpose: s?.purpose ?? "general", subject: s?.subject ?? "", preheader: s?.preheader ?? "", blocks: s?.blocks ?? [], audience: cleanAudience(audience), widget_id: s?.widget_id }, { at: when && !Number.isNaN(when.getTime()) ? when : null, night }, ctx);
     const plan = (await loadSendWs(wsId)).plan;
     const used = await monthUsed(wsId, p.at ?? new Date());
     return {

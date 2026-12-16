@@ -28,8 +28,14 @@ export async function noticeWorkspace(w: Ws, now: Date): Promise<{ sent: number;
   const ws = await loadSendWs(w.id);
   const gate = noticeGate({ settings: w.settings, plan: w.plan, sendEnabled: ws.send_enabled });
   if (!gate || ws.locked) return { sent: 0, skipped: 0 };
-  const item = must(await db().from("consent_items").select("id").eq("workspace_id", w.id).eq("template_key", RESULT_ITEM_KEY).maybeSingle()) as { id: string } | null;
-  if (!item) return { sent: 0, skipped: 0 };
+  // 동의 항목은 사이트마다 있어 사이트별 marketing_email 항목을 하나씩 처리한다(통지 기록도 그 항목 기준)
+  const found = must(await db().from("consent_items").select("id").eq("workspace_id", w.id).eq("template_key", RESULT_ITEM_KEY).order("created_at").order("id")) as { id: string }[];
+  const out = { sent: 0, skipped: 0 };
+  for (const item of found) { const r = await noticeItem(w, ws, gate, item, now); out.sent += r.sent; out.skipped += r.skipped; }
+  return out;
+}
+
+async function noticeItem(w: Ws, ws: Awaited<ReturnType<typeof loadSendWs>>, gate: NonNullable<ReturnType<typeof noticeGate>>, item: { id: string }, now: Date): Promise<{ sent: number; skipped: number }> {
   const since = new Date(Math.max(gate.since.getTime(), now.getTime() - 31 * 86400_000)).toISOString();
   const rows = must(await db().from("consent_events").select("id,contact_id,kind,occurred_at").eq("workspace_id", w.id).eq("item_id", item.id).gte("occurred_at", since).order("id").limit(500)) as (EventLite & { contact_id: string })[];
   if (!rows.length) return { sent: 0, skipped: 0 };
