@@ -49,6 +49,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const edT = Object.fromEntries([...["editing", "basedOn", "firstVer", "verHint", "recv", "recvHint", "eff", "effHint", "body", "ph", "preview", "empty", "create", "save", "saved"].map((k) => [k, t(L, `term.ed.${k}`)]), ...["invalid", "forbidden", "fail"].map((k) => [`err.${k}`, t(L, `term.ed.err.${k}`)])]) as React.ComponentProps<typeof TextEditor>["T"];
   const today = kstToday(new Date());
   const liveId = versions.find((v) => v.effective_on <= today)?.id;
+  const seed = draft ? null : (versions.find((v) => v.id === liveId) ?? versions[0] ?? null);
   const want = (TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "text";
   const tab = want !== "text" && !partner ? "text" : want;
   const href = (k: string) => `/${slug}/i/${id}${k === "text" ? "" : `?tab=${k}`}`;
@@ -123,8 +124,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             {tabEl("result", t(L, "term.d.tabResult"), !partner)}
             {tabEl("re", t(L, "term.d.tabRe"), !partner)}
           </div>
+          {tab === "text" && seed && <p className="td-tiny">{t(L, "term.ed.seeded", { ver: seed.version })}</p>}
           {tab === "text"
-            ? <TextEditor key={draft?.id ?? "new"} ws={slug} itemId={id} itemName={item.name} textId={draft?.id ?? null} initial={draft?.body ?? ""} effectiveOn={draft?.effective_on ?? ""} base={versions[0]?.version ?? null} version={draft?.version ?? null} can={canWrite} T={edT}>
+            ? <TextEditor key={draft?.id ?? "new"} ws={slug} itemId={id} itemName={item.name} textId={draft?.id ?? null} initial={draft?.body ?? seed?.body ?? ""} effectiveOn={draft?.effective_on ?? ""} base={versions[0]?.version ?? null} version={draft?.version ?? null} can={canWrite} T={edT}>
               {draft && <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} liveNote={versions[0] ? t(L, "term.pub.liveNote", { live: versions[0].version }) : null} effectiveOn={draft.effective_on} can={canWrite} consenters={items.find((x) => x.id === id)?.granted ?? 0} site={ctx.workspace.name} today={kstToday(new Date())} lang={L} T={pub} />}
             </TextEditor>
             : await notice(tab as "result" | "re")}

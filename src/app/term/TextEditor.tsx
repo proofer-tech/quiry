@@ -9,7 +9,7 @@ import { MdBlock } from "@/lib/term-md";
 export default function TextEditor({ ws, itemId, itemName, textId, initial, effectiveOn, base, version, can, T, children }: { ws: string; itemId: string; itemName: string; textId: string | null; initial: string; effectiveOn: string; base: string | null; version: string | null; can: boolean; children?: ReactNode; T: Record<"editing" | "basedOn" | "firstVer" | "verHint" | "recv" | "recvHint" | "eff" | "effHint" | "body" | "ph" | "preview" | "empty" | "create" | "save" | "saved" | "err.invalid" | "err.forbidden" | "err.fail", string> }) {
   const [body, setBody] = useState(initial), [eff, setEff] = useState(effectiveOn), [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [busy, run] = useTransition();
-  const dirty = textId ? body !== initial : true;
+  const dirty = body !== initial;
   const ok = can && !busy && !!body.trim() && dirty && (!!textId || !!eff);
   const done = (r: { ok: boolean; error?: string }, okText: string) => setMsg(r.ok ? { ok: true, t: okText } : { ok: false, t: T[`err.${r.error === "forbidden" || r.error === "invalid" ? r.error : "fail"}` as "err.fail"] });
   // PublishButton 이 자기 form 을 품고 있어 편집 쪽은 form 을 쓰지 않는다(중첩 금지)
