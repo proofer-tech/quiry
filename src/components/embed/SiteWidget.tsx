@@ -21,12 +21,22 @@ export default function SiteWidget() {
   const skip = visitorForm || linkVisit || path.startsWith("/w/") || path === "/c" || path.startsWith("/c/") || path.endsWith("/settings/theme") || path.endsWith("/settings/design");
   // 콘솔(/console...)은 떠 있는 버튼을 숨기고 레일의 문의 버튼이 위젯을 연다. 설정(보이기)은 건드리지 않는다.
   const inConsole = leadHost || path === "/console" || path.startsWith("/console/") || path.startsWith("/lead/") || (formHost && path !== "/" && !path.startsWith("/f/")) || (linkHost && /^\/[^/]+\/links(\/|$)/.test(path));
+  // 오류 화면(ErrorScreen, 클래스 er)에는 콘솔 레일이 없어 레일 버튼으로 열 수 없으므로 콘솔 경로여도 런처를 보인다.
+  // 클라이언트에서 오류 경계가 나중에 떠도 알 수 있게 ErrorScreen 이 마운트되면 이벤트를 보낸다
+  const [errPage, setErrPage] = useState(false);
+  useEffect(() => {
+    const on = () => setErrPage(true);
+    if (document.querySelector(".er")) on();
+    window.addEventListener("quiry:errorpage", on);
+    return () => window.removeEventListener("quiry:errorpage", on);
+  }, []);
+  const hideLauncher = inConsole && !errPage;
   useEffect(() => {
     if (skip) return;
-    const off = mountQuiry(inConsole ? { "data-workspace": "proofer", "data-widget": "quiry", "data-launcher": "false" } : { "data-workspace": "proofer", "data-widget": "quiry" });
+    const off = mountQuiry(hideLauncher ? { "data-workspace": "proofer", "data-widget": "quiry", "data-launcher": "false" } : { "data-workspace": "proofer", "data-widget": "quiry" });
     // destroy 하면 콜백이 사라지므로 붙일 때마다 다시 건다. 레일 버튼이 이 이벤트를 듣는다.
     quiry()?.onUnread?.((count: number) => window.dispatchEvent(new CustomEvent("quiry:unread", { detail: count })));
     return off;
-  }, [skip, inConsole]);
+  }, [skip, hideLauncher]);
   return null;
 }
