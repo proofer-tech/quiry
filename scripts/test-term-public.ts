@@ -34,7 +34,7 @@ assert.equal(termShowsBrand(saved, "partner"), false);
 assert.equal(termShowsBrand(saved, "free"), true); // 내려가면 다시 켜짐, 값은 남는다
 assert.ok(t("ko", "term.pub.brand").includes("quiry") && t("en", "term.pub.brand").includes("quiry") && t("en", "term.pub.brand") !== t("ko", "term.pub.brand"));
 const src = readFileSync("src/app/term/p/[ws]/[item]/[[...ver]]/page.tsx", "utf8");
-assert.ok(/brand && <span/.test(src) && /termShowsBrand\(d\.ws\.settings/.test(src)); // 페이지가 이 판정으로만 표시한다
+assert.ok(/brand && <a className="brand"/.test(src) && /termShowsBrand\(d\.ws\.settings/.test(src)); // 페이지가 이 판정으로만 표시한다
 console.log("term-brand ok");
 // 결함 셋(7b2d94e1): pub.css 경로, 임베드 화면, 템플릿 키 주소
 import { existsSync } from "node:fs";
