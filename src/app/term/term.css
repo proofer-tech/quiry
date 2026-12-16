@@ -208,7 +208,7 @@
 .td-vlist { display: flex; flex-direction: column; border: var(--q-line-w) solid var(--line); border-radius: 12px; background: var(--wh); }
 .td-vi { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-top: var(--q-line-w) solid var(--line); }
 .td-vi:first-child { border-top: 0; border-radius: 12px 12px 0 0; }
-.td-vi[aria-current="true"] { background: var(--ps); box-shadow: inset 3px 0 0 var(--p); }
+.td-vi[aria-current="true"] { background: var(--ps); }
 .td-vit { display: flex; align-items: center; gap: 8px; min-height: 30px; }
 .td-vit b { font-size: var(--fs14); }
 .td-vi small { font-size: 12.5px; color: var(--sub); }
