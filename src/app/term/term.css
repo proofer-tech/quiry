@@ -88,7 +88,7 @@
 .td-tabsep { width: var(--q-line-w); height: 20px; align-self: center; background: var(--line); }
 .td-slot { padding: 24px; border: var(--q-line-w) dashed var(--line); border-radius: var(--r12); color: var(--sub); }
 .td-mono { font-family: var(--mono); font-size: var(--fs125); white-space: nowrap; }
-.td-shell { flex-direction: row; flex-wrap: wrap; }
+.sd-shell.td-shell { flex-direction: row; flex-wrap: wrap; }
 .td-shell > .sd-content { flex: 1 1 0; min-width: 0; }
 .td-side { flex: 0 0 240px; padding: 16px 10px; background: var(--soft); border-right: var(--q-line-w) solid var(--line); display: flex; flex-direction: column; }
 .td-nav { display: flex; flex-direction: column; gap: 2px; }
