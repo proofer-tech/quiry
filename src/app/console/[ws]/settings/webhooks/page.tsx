@@ -62,7 +62,7 @@ export default async function Webhooks({ params, searchParams }: { params: Promi
         </table>
       </div>
       {canAdd && <div className="q-actions"><Link className="q-btn outline" href={`/console/${ws}/settings/webhooks/new`}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{T("settings.notifications.addWebhook")}</Link></div>}
-      <span className="q-muted">{T("settings.webhooks.limitNote")}</span>
+      <span className="q-muted">{T(ctx.workspace.plan === "partner" ? "settings.webhooks.limitNotePartner" : "settings.webhooks.limitNote")}</span>
       {lock === "webhook" && <PartnerDialog locale={L} kind="webhook" closeHref={`/console/${ws}/settings/webhooks`} />}
     </section>
   );

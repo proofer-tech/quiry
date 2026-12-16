@@ -54,7 +54,7 @@ export default function TermNotice({ ws, locale, term, partner, manage }: { ws: 
         <div className="q-frow top">
           <span className="lbl">{T("brandName")}</span>
           <span className="q-field">
-            <span>{T("brandDesc")}</span>
+            <span>{T(partner ? "brandDescPartner" : "brandDesc")}</span>
             <label className="q-sw">
               <input type="checkbox" role="switch" checked={term.showQuiry} disabled={!manage || !partner || busy} aria-label={T("brandSwitch")} onChange={(e) => void run({ showQuiry: e.target.checked })} />
               <span className="q-sw-t" aria-hidden="true" />

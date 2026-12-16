@@ -61,11 +61,11 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
       </div>
       <div className="q-sec">
         <PlanCards locale={L} plan={w.plan} />
-        <p className="q-muted">{T("settings.plan.inquiryNote")}</p>
+        {free && <p className="q-muted">{T("settings.plan.inquiryNote")}</p>}
       </div>
       <div className="q-sec">
         <h2>{T("settings.plan.period")}</h2>
-        <div className="q-empty" style={{ border: "1px dashed var(--q-line)", borderRadius: 12, padding: "28px 16px" }}>{T("settings.plan.periodEmpty")}</div>
+        <div className="q-empty" style={{ border: "1px dashed var(--q-line)", borderRadius: 12, padding: "28px 16px" }}>{T(free ? "settings.plan.periodEmpty" : "settings.plan.periodNow")}</div>
       </div>
     </section>
   );

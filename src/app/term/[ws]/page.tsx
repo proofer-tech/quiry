@@ -98,7 +98,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         </section>
         <section className="td-sec" id="brand">
           <div className="td-sech"><h2>{t(L, "term.brand.title")} <PartnerBadge /></h2></div>
-          <div className="td-swrow"><div className="td-swt2"><b>{t(L, "term.brand.sw")}</b><span>{t(L, "term.brand.sub")}</span></div>{sw(t(L, "term.brand.swLabel"), true)}</div>
+          <div className="td-swrow"><div className="td-swt2"><b>{t(L, "term.brand.sw")}</b><span>{t(L, ctx.workspace.plan === "partner" ? "term.brand.subPartner" : "term.brand.sub")}</span></div>{sw(t(L, "term.brand.swLabel"), true)}</div>
         </section>
       </div></main>
     </div>

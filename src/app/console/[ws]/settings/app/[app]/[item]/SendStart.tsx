@@ -25,7 +25,7 @@ export default function SendStart({ L, s }: { L: Locale; s: StartState }) {
           <div className="q-sa"><a className="q-btn outline xs" href={SEND_ROUTES.senders(s.slug)}>{T("s2.go")}</a></div></li>
         <li className={cls(2)}>{num(2)}<div className="q-sb"><h3>{T("s3.title")} {term}</h3><p className="q-muted">{T("s3.body")}</p></div>
           <div className="q-sa"><a className={`q-btn xs${done[2] ? " outline" : ""}`} href={SEND_ROUTES.termItem(s.slug)}>{T("s3.go")}</a></div></li>
-        <li className={cls(3)}>{num(3)}<div className="q-sb"><h3>{T("s4.title")} {term} <span className="q-partner">Partner</span></h3><p className="q-muted">{T("s4.body")}</p><span className="q-ctl"><span className={`q-chip ${s.auto.notice ? "success" : "memo"}`}>{T("s4.notice")} · {T(s.auto.notice ? "on" : "off")}</span><span className={`q-chip ${s.auto.reconfirm ? "success" : "memo"}`}>{T("s4.reconfirm")} · {T(s.auto.reconfirm ? "on" : "off")}</span></span></div>
+        <li className={cls(3)}>{num(3)}<div className="q-sb"><h3>{T("s4.title")} {term} {!s.partner && <span className="q-partner">Partner</span>}</h3><p className="q-muted">{T(s.partner ? "s4.bodyPartner" : "s4.body")}</p><span className="q-ctl"><span className={`q-chip ${s.auto.notice ? "success" : "memo"}`}>{T("s4.notice")} · {T(s.auto.notice ? "on" : "off")}</span><span className={`q-chip ${s.auto.reconfirm ? "success" : "memo"}`}>{T("s4.reconfirm")} · {T(s.auto.reconfirm ? "on" : "off")}</span></span></div>
           <div className="q-sa"><a className="q-btn outline xs" href={SEND_ROUTES.termAuto(s.slug)}>{T("s4.go")}</a></div></li>
         <li className={cls(4)}>{num(4)}<div className="q-sb"><h3>{T("s5.title")}</h3>
           <div className="q-note">{T("s5.note")}</div>
