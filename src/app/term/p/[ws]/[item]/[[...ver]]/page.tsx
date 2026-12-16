@@ -54,7 +54,7 @@ export default async function Page({ params, searchParams }: { params: Promise<P
   const secs = bl.reduce<{ h?: (typeof bl)[number]; ps: (typeof bl)[number][] }[]>((a, b) => { if (b.kind === "h" || !a.length) a.push(b.kind === "h" ? { h: b, ps: [] } : { ps: [b] }); else a[a.length - 1].ps.push(b); return a; }, []);
   const sections = secs.map((c, i) => <section key={i} id={c.h && c.h.kind === "h" ? c.h.id : undefined}>{c.h && <h2>{c.h.text}</h2>}{c.ps.map((p, j) => <MdBlock key={j} text={p.text} />)}</section>);
   const nextUp = kind(cur) !== "up" ? v.upcoming[0] : null;
-  const brandEl = brand && <span className="brand"><img src="/brand/quiry-favicon.svg" alt="" width={16} height={16} />{t(L, "term.pub.brand")}</span>;
+  const brandEl = brand && <a className="brand" href={termBaseUrl() + "/?utm_source=term&utm_medium=badge"} target="_blank" rel="noopener" aria-label={t(L, "term.pub.brandAria")}><img src="/brand/quiry-favicon.svg" alt="" width={16} height={16} />{t(L, "term.pub.brand")}</a>;
   if (em) {
     const ver = `${cur.version} · ${short(cur.effective_on)} 시행`;
     const body = sections;
