@@ -9,7 +9,7 @@ import { kstToday } from "@/lib/term-public";
 import { isPartner, readNotice } from "@/lib/term-settings";
 import { listTemplates } from "@/lib/send-templates";
 import { loadSendWs } from "@/lib/send-data";
-import { sendBaseUrl, baseUrl } from "@/lib/base-url";
+import { sendBaseUrl, baseUrl, termBaseUrl } from "@/lib/base-url";
 import { SEND_ROUTES } from "@/lib/send-routes";
 import NoticeWhen from "../../../NoticeWhen";
 import SitePick from "@/components/console/SitePick";
@@ -136,7 +136,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <div className="td-tw"><table className="td-tb">
             <thead><tr>{["ver", "state", "at", "note", "hash", "granted"].map((k) => <th key={k} className={k === "granted" ? "td-r" : undefined}>{t(L, `term.ver.col.${k}`)}</th>)}<th><span className="sd-sr">{t(L, "term.ver.col.act")}</span></th></tr></thead>
             <tbody>{versions.map((v, i) => (
-              <VersionRow key={v.id} body={v.body} T={{ view: t(L, "term.ver.view"), hide: t(L, "term.ver.hide") }}>
+              <VersionRow key={v.id} url={`${termBaseUrl()}/${encodeURIComponent(slug)}/${id}/${encodeURIComponent(v.version)}`} T={{ view: t(L, "term.ver.view"), modal: t(L, "term.ver.modal"), layer: t(L, "term.ver.layer"), inline: t(L, "term.ver.inline"), page: t(L, "term.ver.page"), close: t(L, "term.ver.close") }}>
                 <td style={{ whiteSpace: "nowrap" }}><b>{v.version}</b></td>
                 <td><span className={`sd-chip${v.id === liveId ? " ok" : ""}`}>{t(L, v.id === liveId ? "term.ver.live" : v.effective_on > today ? "term.ver.soon" : "term.ver.old")}</span></td>
                 <td>{v.by ? `${v.by} · ` : ""}{day(v.published_at, L)}</td>
