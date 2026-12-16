@@ -54,7 +54,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const fresh = items.length > 0 && items.every((i) => i.template_key && !i.version);
   const cp = { id: cur.id, name: cur.name, domain: cur.domain };
   const write = ctx.can("term.write") && !ctx.workspace.locked_at;
-  const kc = ["btn", "title", "close", "to", "from", "items", "pick", "none", "new", "draft", "over", "unpub", "unpubV", "note", "go", "done"];
+  const kc = ["title", "close", "to", "from", "items", "pick", "none", "new", "draft", "over", "unpub", "unpubV", "note", "go", "done"];
   const C = { ...Object.fromEntries(kc.map((k) => [k, t(L, `term.copy.${k}`)])), btn: t(L, "term.add.copy"), cancel: t(L, "term.cancel"), kindT: t(L, "term.kind.template"), kindC: t(L, "term.kind.custom"), "err.forbidden": t(L, "term.err.forbidden"), "err.invalid": t(L, "term.err.invalid"), "err.fail": t(L, "term.err.fail") } as React.ComponentProps<typeof TermCopy>["T"];
   const T = {
     seed: t(L, "term.add.seed"), create: t(L, "term.add.create"), seedTitle: t(L, "term.seed.title"), seedBody: t(L, "term.seed.body"), seedGo: t(L, "term.seed.go"),
