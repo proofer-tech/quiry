@@ -733,6 +733,10 @@ dialog.q-dialog:not([open]) { display: none; }
 
 /* quiry 고객 앱(lead.quiry.me): 시안 LeadList 는 앱 색 보라로 그린다 */
 .q-app-lead { --q-primary: #6D28D9; --q-primary-hover: #5B21B6; --q-primary-soft: #F3EEFF; }
+.q-app-form { --q-primary: #0E7581; --q-primary-hover: #0B5860; --q-primary-soft: #E8F6F7; }
+.q-app-link { --q-primary: #0A7BC4; --q-primary-hover: #075E96; --q-primary-soft: #E6F4FC; }
+.q-app-send { --q-primary: #C2410C; --q-primary-hover: #9A3412; --q-primary-soft: #FFF1E8; }
+.q-app-term { --q-primary: #4D7C0F; --q-primary-hover: #3F6212; --q-primary-soft: #F1F7E6; }
 /* 임시 고객 안내(시안 LeadList .draft-hint) */
 .q-draft-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; padding: 12px 24px; font-size: 13px; color: var(--q-ink-sub); border-bottom: var(--q-line-w) solid var(--q-line); }
 .q-draft-hint a { color: var(--q-primary); font-weight: 600; }

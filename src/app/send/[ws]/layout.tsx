@@ -33,7 +33,7 @@ export default async function SendConsoleLayout({ children, params }: { children
   const slug = ctx.workspace.slug;
   const quiry = baseUrl();
   return (
-    <div className="qc sd-console">
+    <div className="qc sd-console q-app-send">
       <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ":root") }} />
       <nav className="q-rail" aria-label={t(L, "send.console.rail.label")}>
         <Link href={`${baseUrl()}/family`} className="q-rail-logo" aria-label={t(L, "send.console.rail.logo", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>

@@ -35,7 +35,7 @@ export default async function LinkConsoleLayout({ children, params }: { children
   const slug = ctx.workspace.slug;
   const quiry = baseUrl();
   return (
-    <div className="qc lk-console">
+    <div className="qc lk-console q-app-link">
       <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ":root") }} />
       <nav className="q-rail" aria-label={t(L, "link.console.rail.label")}>
         <Link href={`${baseUrl()}/family`} className="q-rail-logo" aria-label={t(L, "link.console.rail.logo", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>

@@ -32,7 +32,7 @@ export default async function TermConsoleLayout({ children, params }: { children
   const slug = ctx.workspace.slug;
   const quiry = baseUrl();
   return (
-    <div className="qc sd-console td-console">
+    <div className="qc sd-console td-console q-app-term">
       <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ":root") }} />
       <nav className="q-rail" aria-label={t(L, "term.rail.label")}>
         <Link href={`${quiry}/family`} className="q-rail-logo" aria-label={t(L, "term.rail.logo", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>

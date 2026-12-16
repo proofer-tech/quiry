@@ -36,7 +36,7 @@ export default async function FormConsoleLayout({ children, params }: { children
   const me = ctx.account.name ?? ctx.account.email;
   const base = `/${ctx.workspace.slug}`;
   return (
-    <div className="qc qf-console">
+    <div className="qc qf-console q-app-form">
       <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ":root") }} />
       <nav className="q-rail" aria-label={t(L, "form.rail.label")}>
         <Link href={`${baseUrl()}/family`} className="q-rail-logo" aria-label={t(L, "form.rail.logo", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>
