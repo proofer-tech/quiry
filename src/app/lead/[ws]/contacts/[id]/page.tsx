@@ -163,26 +163,29 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   const ConsentTab = () => {
     if (!cs) return null;
     const C = (k: string, v?: Record<string, string>) => t(L, `console.consent.${k}`, v);
-    const byKey = (k: string) => cs.items.find((i) => i.template_key === k);
-    const stOf = (k: string) => { const it = byKey(k); return it ? cs.status.get(it.id) : undefined; };
+    // 항목은 사이트마다 따로 있다: (사이트, 템플릿 키)로 찾는다
+    const byKey = (sid: string, k: string) => cs.items.find((i) => i.widget_id === sid && i.template_key === k);
+    const stOf = (sid: string, k: string) => { const it = byKey(sid, k); return it ? cs.status.get(it.id) : undefined; };
     const chip = (on: boolean | undefined, due?: boolean) => due && on ? <span className="q-chip dot danger">{C("reconfirm")}</span> : <span className={`q-chip dot ${on ? "success" : "danger"}`}>{C(on ? "on" : "off")}</span>;
     // 재확인은 처음 동의한 날 기준 2년마다다. 안내 발송 기록과 반송 상태는 저장하지 않아 날짜만 본다
     const nextOf = (iso?: string) => { if (!iso) return null; const d = new Date(iso); d.setFullYear(d.getFullYear() + 2); return d; };
     const dateOf = (iso?: string) => (iso ? fmtShort(iso, L) : C("none"));
-    // ponytail: 동의는 워크스페이스마다 한 벌이라 사이트 줄은 같은 값을 사이트별로 펼쳐 보여 준다. 사이트별 동의를 저장하게 되면 meta.site_id 로 나눈다
-    const sites = ov.sites.length ? ov.sites : [{ id: "", name: C("all"), favicon: null }];
-    const night = stOf("night_ad")?.status === "granted";
-    const others = cs.items.filter((i) => !AD_KEYS.includes(i.template_key ?? ""));
+    // 사이트별로 묶는다: 고객이 속한 사이트 + 동의 기록이 있는 사이트(없으면 항목이 있는 모든 사이트)
+    const withRec = new Set(cs.items.filter((i) => cs.status.has(i.id)).map((i) => i.widget_id));
+    const known = new Set(ov.sites.map((s) => s.id));
+    const extra = [...(withRec.size || known.size ? withRec : new Set(cs.items.map((i) => i.widget_id)))].filter((id) => !known.has(id)).map((id) => ({ id, name: cs.sites.get(id) ?? "", favicon: null as string | null }));
+    const sites = [...ov.sites, ...extra];
+    const others = cs.items.filter((i) => !AD_KEYS.includes(i.template_key ?? "")).sort((a, b) => a.site.localeCompare(b.site, "ko"));
     const src = (e: (typeof cs.events)[number]) => { const k = `console.consent.src.${e.source}`; try { return t(L, k); } catch { return e.source; } };
     const T = Object.fromEntries(["open", "item", "path", "pathPick", "path.phone", "path.paper", "path.event", "date", "evidence", "required", "evidencePh", "note", "cancel", "submit", "fail"].map((k) => [k, C(`m.${k}`)]));
     return <>
       <div className="q-cd-h2">{C("status")}<span className="end">
         <a href={`${base}/consent.csv`} className="q-btn outline xs" download><Icon name="download" />{C("download")}</a>
-        {ctx.can("term.write") && cs.items.length > 0 && <ConsentManual ws={ws} contactId={contact.id} items={cs.items} T={T} />}
+        {ctx.can("term.write") && cs.items.length > 0 && <ConsentManual ws={ws} contactId={contact.id} items={cs.items.map((i) => ({ id: i.id, name: i.site ? `${i.name} · ${i.site}` : i.name }))} T={T} />}
       </span></div>
       <div className="q-table-wrap"><table className="q-table">
         <thead><tr>{["site", "channel", "ad", "night", "first", "next"].map((k) => <th key={k}>{C(`col.${k}`)}</th>)}</tr></thead>
-        <tbody>{sites.flatMap((s) => (["mail", "sms"] as const).map((ch) => { const ad = stOf(ch === "mail" ? "marketing_email" : "marketing_sms"); const it = byKey(ch === "mail" ? "marketing_email" : "marketing_sms"); const nx = nextOf(it ? cs.first.get(it.id) : undefined); const due = !!nx && nx.getTime() < Date.now();
+        <tbody>{sites.flatMap((s) => (["mail", "sms"] as const).map((ch) => { const ad = stOf(s.id, ch === "mail" ? "marketing_email" : "marketing_sms"); const it = byKey(s.id, ch === "mail" ? "marketing_email" : "marketing_sms"); const night = stOf(s.id, "night_ad")?.status === "granted"; const nx = nextOf(it ? cs.first.get(it.id) : undefined); const due = !!nx && nx.getTime() < Date.now();
           const on = ad?.status === "granted"; const dash = <td className="q-none">{C("none")}</td>; // 동의가 없는 줄은 야간, 처음 동의, 다음 재확인이 '-' 로 흐리게 보인다(시안 LeadConsent)
           return <tr key={`${s.id}${ch}`}><td><b><span className="q-site"><SiteIcon src={s.favicon} name={s.name} />{s.name}</span></b></td><td>{C(`ch.${ch}`)}</td><td>{chip(on, due)}</td>{on ? <><td>{chip(night)}</td><td className="num">{dateOf(it ? cs.first.get(it.id) : undefined)}</td><td className="num">{nx ? (due ? C("passed", { date: fmtShort(nx.toISOString(), L) }) : fmtShort(nx.toISOString(), L)) : C("none")}</td></> : <>{dash}{dash}{dash}</>}</tr>; }))}</tbody>
       </table></div>
@@ -192,7 +195,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
         <thead><tr>{["item", "state", "version", "from"].map((k) => <th key={k}>{C(`col.${k}`)}</th>)}</tr></thead>
         <tbody>{others.map((it) => { const c = cs.status.get(it.id); const on = c?.status === "granted"; const v = c?.text_id ? cs.versions.get(c.text_id) : undefined; const last = cs.latest.get(it.id); const old = on && !!v && !!last && v !== last;
           const ev = cs.events.find((e) => e.item_id === it.id && e.kind === "granted");
-          return <tr key={it.id}><td><b>{it.name}</b></td><td><span className={`q-chip dot${on ? (old ? " memo" : " success") : ""}`}>{on ? (old ? C("stale") : C("on")) : C("off")}</span></td>
+          return <tr key={it.id}><td><b>{it.name}</b>{it.site && <span className="q-muted"> · {it.site}</span>}</td><td><span className={`q-chip dot${on ? (old ? " memo" : " success") : ""}`}>{on ? (old ? C("stale") : C("on")) : C("off")}</span></td>
             <td className={on && v ? undefined : "q-none"}>{on && v ? (old ? C("staleOf", { version: v, latest: last! }) : `${v}${last === v ? ` (${C("latest")})` : ""}`) : C("none")}</td>
             <td className="q-none">{on && ev ? `${src(ev)} · ${fmtShort(ev.occurred_at, L)}` : C("none")}</td></tr>; })}</tbody>
       </table></div>

@@ -10,7 +10,7 @@ import { versionName } from "./term-version";
 export type Ref = { contact_id?: unknown; external_id?: unknown };
 export type WriteEntry = Ref & { item?: unknown; action?: unknown; occurred_at?: unknown; text_version?: unknown; source?: unknown };
 export type WriteResult = { ok: true; contact_id: string; item: string; status: "granted" | "withdrawn"; event_id: number } | { ok: false; error: string; message: string };
-export type StatusItem = { item_id: string; key: string | null; name: string; status: "granted" | "withdrawn" | "none"; at: string | null; version: string | null };
+export type StatusItem = { item_id: string; key: string | null; site: string; name: string; status: "granted" | "withdrawn" | "none"; at: string | null; version: string | null };
 
 export type ConsentApiDeps = {
   contact(ws: string, ref: { contact_id?: string; external_id?: string }): Promise<string | null>; // 이 워크스페이스, 토큰 범위 안의 고객만. 병합된 고객은 합쳐진 쪽
@@ -89,7 +89,7 @@ export async function consentStatus(d: Pick<ConsentApiDeps, "contact" | "item">,
   const v = await contactConsent(ws, id);
   const items = v.items.filter((x) => !only || x.id === only).map((x): StatusItem => {
     const s = v.status.get(x.id);
-    return { item_id: x.id, key: x.template_key, name: x.name, status: s?.status ?? "none", at: s?.at ?? null, version: s?.text_id ? v.versions.get(s.text_id) ?? null : null };
+    return { item_id: x.id, key: x.template_key, site: x.site, name: x.name, status: s?.status ?? "none", at: s?.at ?? null, version: s?.text_id ? v.versions.get(s.text_id) ?? null : null };
   });
   return { contact_id: id, items };
 }

@@ -76,6 +76,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   };
   const [{ rows, total, draftCount, matched, viewCounts, facet, tagList, fieldDefs, columns, mailState, consentCounts, acts }, sites, members, saved, consentItems] = await Promise.all([contactsIndex(ctx, f, { activity: true }), sitesOf(ctx), membersOf(ctx), savedSearches(ctx), servicesOn(ctx.workspace.settings).send ? consentFilterOptions(ctx) : Promise.resolve([])]);
   const siteOf = new Map(sites.map((s) => [s.id, s]));
+  const multiSite = new Set(consentItems.map((i) => i.widget_id)).size > 1;
   const nameOf = (id: string) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? t(L, "console.common.memberFallback"); };
   const base = `/${ws}`;
 
@@ -225,7 +226,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
           {servicesOn(ctx.workspace.settings).send && (
             <>
               <Sec title={t(L, "send.consent.title")} count={f.consent ? 1 : 0}>
-                {consentItems.map((i) => <Radio key={i.id} name="ci" value={i.id} label={i.name} checked={f.consent?.item === i.id} n={i.granted} />)}
+                {consentItems.map((i) => <Radio key={i.id} name="ci" value={i.id} label={multiSite && i.site ? `${i.name} (${i.site})` : i.name} checked={f.consent?.item === i.id} n={i.granted} />)}
                 {f.consent && consentItem && (
                   <>
                     {CONSENT_CHANNELS.map((k) => <Check key={k} name="cch" value={k} label={t(L, `send.channel.${k}`)} checked={f.consent!.channels.includes(k)} />)}

@@ -1,6 +1,5 @@
 import "server-only";
 import { db, must } from "./db";
-import { consentItemByKey } from "./collect";
 import { TEXT_COLS, type PubText } from "./term-public";
 
 // 로고는 settings 가 아니라 workspaces.theme.logo.light 에 있다(storeLogo)
@@ -12,7 +11,14 @@ export async function loadPubTerm(slug: string, itemId: string): Promise<PubTerm
   if (!/^[\w-]{1,64}$/.test(itemId)) return null;
   const ws = must(await db().from("workspaces").select("id,slug,name,plan,settings,theme").eq("slug", slug).maybeSingle()) as { id: string; slug: string; name: string; plan: string; settings: unknown; theme: unknown } | null;
   if (!ws) return null;
-  const item = await consentItemByKey(ws.id, itemId);
+  // 공개 주소의 키는 id 이거나 template_key. 같은 키가 사이트마다 있으면 배포한 문구가 있는 항목 중 가장 먼저 만든 것(proofer 사이트)을 연다
+  const k = itemId === "marketing" ? "marketing_email" : itemId;
+  const cands = must(await db().from("consent_items").select("id,name,template_key").eq("workspace_id", ws.id).eq(/^[0-9a-f-]{36}$/i.test(k) ? "id" : "template_key", k).order("created_at").order("id")) as { id: string; name: string; template_key: string | null }[];
+  let item = cands[0];
+  if (cands.length > 1) {
+    const pub = new Set((must(await db().from("consent_texts").select("item_id").eq("workspace_id", ws.id).in("item_id", cands.map((c) => c.id)).not("published_at", "is", null)) as { item_id: string }[]).map((r) => r.item_id));
+    item = cands.find((c) => pub.has(c.id)) ?? cands[0];
+  }
   if (!item) return null;
   const texts = must(await db().from("consent_texts").select(TEXT_COLS).eq("workspace_id", ws.id).eq("item_id", item.id).not("published_at", "is", null)) as PubText[];
   return { ws: { slug: ws.slug, name: ws.name, plan: ws.plan, settings: ws.settings, logoUrl: logoOf(ws.theme) }, item, texts };
@@ -28,6 +34,7 @@ export async function loadPubList(slug: string): Promise<PubList | null> {
   const items = ids.length ? must(await db().from("consent_items").select("id,name,template_key").eq("workspace_id", ws.id).in("id", ids)) as { id: string; name: string; template_key: string | null }[] : [];
   return {
     ws: { slug: ws.slug, name: ws.name, plan: ws.plan, settings: ws.settings, logoUrl: logoOf(ws.theme) },
-    items: items.map((i) => ({ key: i.template_key ?? i.id, name: i.name, texts: texts.filter((x) => x.item_id === i.id) })).sort((a, b) => a.name.localeCompare(b.name, "ko")),
+    // 같은 template_key 가 사이트마다 있으면 주소가 겹치니 id 로 연다
+    items: items.map((i) => ({ key: i.template_key && items.filter((x) => x.template_key === i.template_key).length === 1 ? i.template_key : i.id, name: i.name, texts: texts.filter((x) => x.item_id === i.id) })).sort((a, b) => a.name.localeCompare(b.name, "ko")),
   };
 }

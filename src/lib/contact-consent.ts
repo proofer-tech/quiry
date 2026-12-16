@@ -3,6 +3,7 @@ import "server-only";
 import { db, must, rpc } from "@/lib/db";
 import { csvCell } from "@/lib/import-csv";
 import { versionName } from "@/lib/term-version";
+import { termSites } from "@/lib/consent-items";
 
 // 고객 상세 수신 동의 탭(D37). 읽기는 consents 와 consent_events 에서, 직접 입력은 cmd_consent 의 manual 로만 쓴다.
 export type ConsentEvent = { id: number; item_id: string; kind: "granted" | "withdrawn"; source: string; meta: Record<string, unknown>; occurred_at: string; text_id: string | null };
@@ -10,7 +11,8 @@ export type ConsentEvent = { id: number; item_id: string; kind: "granted" | "wit
 export type ConsentNotice = { id: string; item_id: string; event_id: number | null; kind: "result" | "reconfirm" | "change"; email: string; status: string; sent_at: string | null; created_at: string };
 export type ConsentView = {
   notices: (ConsentNotice & { item: string; at: string })[];
-  items: { id: string; name: string; template_key: string | null }[];
+  items: { id: string; name: string; template_key: string | null; widget_id: string; site: string }[]; // site: 항목이 속한 사이트 이름
+  sites: Map<string, string>; // 사이트 id -> 이름
   status: Map<string, { status: "granted" | "withdrawn"; text_id: string | null; at: string }>;
   first: Map<string, string>; // 항목별 처음 동의한 때
   events: (ConsentEvent & { item: string; version: string | null; note: string | null; body: string | null; sha: string | null })[];
@@ -19,16 +21,19 @@ export type ConsentView = {
 };
 
 export async function contactConsent(wsId: string, contactId: string): Promise<ConsentView> {
-  const [items, cons, evs, txt, nts] = await Promise.all([
-    db().from("consent_items").select("id,name,template_key").eq("workspace_id", wsId).order("created_at").order("id"),
+  const [items, cons, evs, txt, nts, sites] = await Promise.all([
+    db().from("consent_items").select("id,name,template_key,widget_id").eq("workspace_id", wsId).order("created_at").order("id"),
     db().from("consents").select("item_id,status,text_id,updated_at").eq("workspace_id", wsId).eq("contact_id", contactId),
     // ponytail: 이력은 최근 500건만. 고객 한 명이 그 이상 바꾸는 일은 드물다
     db().from("consent_events").select("id,item_id,text_id,kind,source,meta,occurred_at").eq("workspace_id", wsId).eq("contact_id", contactId).order("occurred_at", { ascending: false }).order("id", { ascending: false }).limit(500),
     db().from("consent_texts").select("id,item_id,version,effective_on,seq,deploy_note,published_at,body,body_sha256").eq("workspace_id", wsId),
     db().from("consent_notices").select("id,item_id,event_id,kind,email,status,sent_at,created_at").eq("workspace_id", wsId).eq("contact_id", contactId).order("created_at", { ascending: false }).limit(500),
+    termSites(wsId),
   ]);
-  const it = must(items) as ConsentView["items"];
-  const name = new Map(it.map((x) => [x.id, x.name]));
+  const siteName = new Map(sites.map((s) => [s.id, s.name]));
+  const it = (must(items) as Omit<ConsentView["items"][number], "site">[]).map((x) => ({ ...x, site: siteName.get(x.widget_id) ?? "" }));
+  // 사이트가 둘 이상이면 같은 이름 항목이 사이트마다 있으니 이력과 안내에는 사이트 이름을 붙인다
+  const name = new Map(it.map((x) => [x.id, sites.length > 1 && x.site ? `${x.name} (${x.site})` : x.name]));
   const tx = must(txt) as { id: string; item_id: string; version: string; effective_on: string; seq: number; deploy_note: string | null; published_at: string | null; body: string; body_sha256: string }[];
   const ver = (x: (typeof tx)[number]) => x.version || versionName(x.effective_on, x.seq);
   const versions = new Map(tx.map((x) => [x.id, ver(x)]));
@@ -41,7 +46,7 @@ export async function contactConsent(wsId: string, contactId: string): Promise<C
   for (const e of [...events].reverse()) if (e.kind === "granted" && !first.has(e.item_id)) first.set(e.item_id, e.occurred_at);
   const status = new Map((must(cons) as { item_id: string; status: "granted" | "withdrawn"; text_id: string | null; updated_at: string }[]).map((c) => [c.item_id, { status: c.status, text_id: c.text_id, at: c.updated_at }]));
   const notices = (must(nts) as ConsentNotice[]).map((n) => ({ ...n, item: name.get(n.item_id) ?? "", at: n.sent_at ?? n.created_at }));
-  return { items: it, status, first, events, notices, latest, versions };
+  return { items: it, sites: siteName, status, first, events, notices, latest, versions };
 }
 
 // 직접 입력: 경로와 증빙이 없으면 저장하지 않는다(DB 의 cmd_consent 도 한 번 더 막는다)

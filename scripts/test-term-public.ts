@@ -49,7 +49,7 @@ assert.ok(/quiry: true/.test(bridge) && /"term-height"/.test(bridge) && /"term-c
 const loader = readFileSync("loader/term.js", "utf8");
 assert.ok(/m\.type == "term-height"/.test(loader) && /m\.type == "term-close"/.test(loader) && /"\?embed=" \+ e/.test(loader) && /"layer" : "1"/.test(loader) && /"inline"/.test(loader));
 const data = readFileSync("src/lib/term-data.ts", "utf8");
-assert.ok(/consentItemByKey\(ws\.id, itemId\)/.test(data) && !/\{36\}/.test(data), "템플릿 키(privacy)도 받는다");
+assert.ok(/"template_key", k\)/.test(data) && /cands\.length > 1/.test(data), "템플릿 키(privacy)도 받고 사이트마다 있으면 배포한 항목을 연다");
 console.log("term-embed ok");
 
 // 마크다운 렌더: 표, 목록, 굵게, 링크, HTML 이스케이프, 안전하지 않은 scheme
