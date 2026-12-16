@@ -243,6 +243,33 @@ button.ri{border:0;padding:0;background:transparent;cursor:pointer}
 .qc .wy-sep{width:1px;height:18px;margin:0 4px;background:var(--line)}
 .qc .wy-md{margin-left:auto}
 .qc .prefill{display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:8px;background:var(--ps);color:var(--ph);font-size:13px}
+/* 버전은 왼쪽 열, 편집은 오른쪽 열. 받는 사람 미리보기는 위지윅이 대신한다 */
+.qc .vsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px;align-items:start}
+.qc .vcol{display:flex;flex-direction:column;gap:10px;position:sticky;top:16px}
+.qc .vlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:#fff}
+.qc .vi{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.qc .vi:first-child{border-top:0;border-radius:12px 12px 0 0}
+.qc .vi[aria-current="true"]{background:var(--ps);box-shadow:inset 3px 0 0 var(--p)}
+.qc .vi-t{display:flex;align-items:center;gap:8px;min-height:30px}
+.qc .vi-t b{font-size:14px}
+.qc .vi small{font-size:12.5px;color:var(--sub)}
+.qc .vi-m{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--sub)}
+.qc .vi-m .num{margin-left:auto;color:var(--ink)}
+.qc .by{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--sub)}
+.qc .by i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--soft);color:var(--ink);font-size:11px;font-style:normal;box-shadow:inset 0 0 0 1px var(--line)}
+.qc .vi-x{margin-left:auto;display:flex;align-items:center;gap:0}
+.qc .memo-i{position:relative;display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--sub);cursor:pointer}
+.qc .memo-i:hover,.qc .memo-i[aria-expanded="true"]{background:var(--soft);color:var(--ink)}
+.qc .memo-i svg{width:16px;height:16px}
+.qc .memo-i[disabled]{opacity:.35;cursor:default}
+.qc .tip{position:absolute;right:-6px;bottom:calc(100% + 8px);z-index:7;width:max-content;max-width:240px;padding:8px 10px;border-radius:8px;background:var(--ink);color:#fff;font-size:12.5px;line-height:1.5;text-align:left;white-space:normal;box-shadow:var(--pop)}
+.qc .tip::after{content:"";position:absolute;right:14px;top:100%;border:5px solid transparent;border-top-color:var(--ink)}
+.qc .vcol .vw-pop{top:calc(100% + 6px);bottom:auto}
+.qc .wy .tpl{min-height:220px;max-height:560px;overflow:auto}
+.qc .wy .tpl b{font-weight:700}
+.qc .wy .tpl p{margin:0 0 6px}
+.qc .wy .tpl ul{margin:4px 0 8px;padding-left:20px}
+.qc .wy .tpl a{color:var(--ph);text-decoration:underline}
 /* 원문 보기: 공유 모듈(term.js)을 모드별로 그대로 띄운다 */
 .qc .vw{position:relative;display:inline-block}
 .qc .tw:has(.vw-pop){overflow:visible}
@@ -320,39 +347,32 @@ header.top{display:flex;align-items:center;gap:12px;height:60px;flex:none;paddin
         <a class="ni" href="#">행사 사진 촬영·게시</a>
       </aside>
       <main class="content">
-        <div class="wrap">
+        <div class="wrap" style="max-width:1120px">
 
           <header class="head"><div style="display:flex;flex-direction:column;gap:6px"><span class="tiny" style="color:#3F6212">quiry 약관과 동의 · 기본 템플릿 항목</span><h1>마케팅·광고 정보 수신 동의</h1><p class="lead">기본 템플릿 항목이에요. quiry 발송은 광고 대상을 이 항목으로 정해요. 사이트마다 문구를 확정해야 그 사이트 이름으로 동의를 받을 수 있어요.</p></div><div style="width:300px"><dc-import name="CmpSitePick" current="proofer" variant="field" hint-size="300px,40px"></dc-import></div></header>
           <div class="banner warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><div class="bt"><b>템플릿은 초안이에요</b>법률 자문이 아니에요. 사업에 맞게 고치고 확정해 주세요. 보내는 쪽 책임은 워크스페이스에 있어요.</div></div>
           <section class="sec first" style="padding-top:24px">
             <div class="tabs" role="tablist"><span class="tiny" style="align-self:center">동의 문구</span><button type="button" class="tab" role="tab" aria-selected="true">메일 광고</button><button type="button" class="tab" role="tab" aria-selected="false">메일 야간 광고</button><button type="button" class="tab" role="tab" aria-selected="false">문자 광고</button><button type="button" class="tab" role="tab" aria-selected="false">문자 야간 광고</button><span style="width:1px;height:20px;align-self:center;background:var(--line)"></span><span class="tiny" style="align-self:center">안내 메일 <span class="partner">Partner</span></span><button type="button" class="tab" role="tab" aria-selected="false">처리 결과 통지</button><button type="button" class="tab" role="tab" aria-selected="false">재확인</button></div>
-            <div class="two">
+            <div class="vsplit">
+              <aside class="vcol" aria-label="버전">
+                <div class="sech"><h2>버전</h2><span class="tiny">3개</span></div>
+                <div class="vlist" role="list">
+                  <a class="vi" role="listitem" aria-current="true" href="#"><span class="vi-t"><b>새 버전</b><span class="chip memo">초안</span></span><small>20261214-1 을 바탕으로 고치는 중</small></a>
+                  <div class="vi" role="listitem"><span class="vi-t"><b title="원문 지문 a91f…3c0e">20261214-1</b><span class="chip ok">사용 중</span><span class="vi-x"><button type="button" class="memo-i" aria-label="배포 메모: 사이트 이름을 문구 맨 앞에 두었어요" aria-expanded="true" title="사이트 이름을 문구 맨 앞에 두었어요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span class="tip" role="tooltip">사이트 이름을 문구 맨 앞에 두었어요</span></button><span class="vw"><button type="button" class="memo-i" aria-haspopup="menu" aria-expanded="false" aria-label="원문 보기" title="원문 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></span></span><span class="vi-m"><span class="by" title="이지원 · 2026. 12. 14 11:05 배포"><i aria-label="이지원">이</i>12. 14</span><span class="num" title="이 문구로 받은 동의">38명</span></span></div>
+                  <div class="vi" role="listitem"><span class="vi-t"><b title="원문 지문 5d27…b812">20241101-1</b><span class="chip">지난 버전</span><span class="vi-x"><button type="button" class="memo-i" aria-label="배포 메모: 처음 배포" aria-expanded="false" title="처음 배포"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></button><span class="vw"><button type="button" class="memo-i" aria-haspopup="menu" aria-expanded="false" aria-label="원문 보기" title="원문 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></span></span><span class="vi-m"><span class="by" title="이지원 · 2024. 10. 28 16:40 배포"><i aria-label="이지원">이</i>2024. 10. 28</span><span class="num" title="이 문구로 받은 동의">1,246명</span></span></div>
+                </div>
+                <p class="tiny">지난 버전으로 받은 동의도 그대로 살아 있어요.</p>
+              </aside>
               <div class="field">
                 <div class="sech"><h2>새 버전 고치는 중</h2><span class="tiny">20261214-1 을 바탕으로</span></div>
                 <p class="prefill" role="status">초안이 없어서 지금 사용 중인 20261214-1 문구를 넣어 두었어요. 바꿀 곳만 고치면 돼요.</p>
-                <div class="wy"><div class="wy-bar" role="toolbar" aria-label="서식"><button type="button" class="wy-b" aria-label="굵게" aria-pressed="true"><b>B</b></button><button type="button" class="wy-b" aria-label="기울임"><i>I</i></button><span class="wy-sep"></span><button type="button" class="wy-b" aria-label="글머리 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button><button type="button" class="wy-b" aria-label="번호 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg></button><button type="button" class="wy-b" aria-label="링크"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button><button type="button" class="wy-b" aria-label="표"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg></button><button type="button" class="wy-b" aria-label="사이트 이름 넣기">{ } 사이트 이름</button><button type="button" class="wy-b wy-md" aria-label="마크다운 원문으로 보기">마크다운</button></div><div class="tpl" contenteditable="true" aria-label="동의 문구"><b>[선택] 광고성 정보 메일 수신 동의</b><br><span class="slot">사이트 이름</span>(이)가 보내는 새 프로그램, 할인, 행사 소식을 메일로 받습니다. 동의하지 않아도 문의와 신청은 그대로 할 수 있으며, 메일 하단의 수신 거부 링크로 언제든지 수신을 거부할 수 있습니다.</div></div>
+                <div class="wy"><div class="wy-bar" role="toolbar" aria-label="서식"><button type="button" class="wy-b" aria-label="굵게" aria-pressed="true"><b>B</b></button><button type="button" class="wy-b" aria-label="기울임"><i>I</i></button><span class="wy-sep"></span><button type="button" class="wy-b" aria-label="글머리 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button><button type="button" class="wy-b" aria-label="번호 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg></button><button type="button" class="wy-b" aria-label="링크"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button><button type="button" class="wy-b" aria-label="표"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg></button><button type="button" class="wy-b" aria-label="사이트 이름 넣기">{ } 사이트 이름</button><button type="button" class="wy-b wy-md" aria-label="마크다운 원문으로 보기">마크다운</button></div><div class="tpl" contenteditable="true" aria-label="동의 문구"><p><b>[선택] 광고성 정보 메일 수신 동의</b></p><p><span class="slot">{ } 사이트 이름</span>(이)가 보내는 아래 소식을 메일로 받습니다.</p><ul><li>새 프로그램과 행사 안내</li><li>할인과 혜택 소식</li></ul><p>동의하지 않아도 문의와 신청은 그대로 할 수 있으며, 메일 하단의 <a href="#">수신 거부 링크</a>로 언제든지 수신을 거부할 수 있습니다.</p></div></div>
                 <label class="frow"><span class="lbl">시행일</span><span class="ctl"><input class="input" value="2026-12-15" style="width:160px"><span class="muted">버전 이름은 20261215-1 이 돼요</span></span></label>
                 <p class="tiny">꼭 들어가야 하는 것: 사이트 이름 · 무엇을(광고성 정보) · 어떤 채널로 · 언제든 거부할 수 있다는 것. 빠지면 확정할 수 없어요.</p>
                 <div class="chk" style="display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:10px;background:var(--soft);font-size:13px"><span style="display:flex;gap:8px;color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> 사이트 이름</span><span style="display:flex;gap:8px;color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> 광고성 정보라는 것</span><span style="display:flex;gap:8px;color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> 채널(메일)</span><span style="display:flex;gap:8px;color:var(--ok)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> 언제든 거부할 수 있다는 것</span></div>
                 <div class="actions"><a class="btn" href="TermItemPublish.dc.html">배포</a><button type="button" class="btn ghost">초안 버리기</button></div>
               </div>
-              <div class="field">
-                <div class="sech"><h2>받는 사람이 보는 모습</h2></div>
-                <div class="card"><div class="cb"><label class="check"><input type="checkbox"> <span><b>[선택] 광고성 정보 메일 수신 동의</b></span></label><p class="muted">프루퍼(이)가 보내는 새 프로그램, 할인, 행사 소식을 메일로 받습니다. 동의하지 않아도 문의와 신청은 그대로 할 수 있으며, 메일 하단의 수신 거부 링크로 언제든지 수신을 거부할 수 있습니다.</p></div></div>
-                <p class="tiny">체크는 늘 꺼진 채로 보여요. 필수로 바꿀 수 없어요.</p>
-              </div>
             </div>
-          </section>
-          <section class="sec">
-            <h2>버전</h2>
-            <div class="tw"><table class="tb">
-              <thead><tr><th>버전</th><th>상태</th><th>배포</th><th>배포 메모</th><th>원문 지문</th><th>이 문구로 받은 동의</th><th><span class="sr">동작</span></th></tr></thead>
-              <tbody>
-                <tr><td style="white-space:nowrap"><b>20261214-1</b></td><td><span class="chip ok">사용 중</span></td><td>이지원 · 2026. 12. 14 11:05</td><td>사이트 이름을 문구 맨 앞에 두었어요</td><td class="mono" style="white-space:nowrap">a91f…3c0e</td><td class="num">38명</td><td class="r"><span class="vw"><button type="button" class="btn ghost xs" aria-haspopup="menu" aria-expanded="true">원문 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px"><path d="m6 9 6 6 6-6"/></svg></button><div class="vw-pop" role="menu" aria-label="원문을 어떻게 볼까요"><span class="vw-h">고객에게 보이는 그대로, 공유하는 모듈로 열어요</span><a role="menuitem" href="TermOpenModal.dc.html">모달로 보기</a><a role="menuitem" href="TermOpenLayer.dc.html">전체 레이어로 보기</a><a role="menuitem" href="TermOpenEmbed.dc.html">임베드로 보기</a><a role="menuitem" href="TermPublic.dc.html">공개 페이지로 보기</a></div></span></td></tr>
-                <tr><td style="white-space:nowrap"><b>20241101-1</b></td><td><span class="chip">지난 버전</span></td><td>이지원 · 2024. 10. 28 16:40</td><td class="muted">처음 배포</td><td class="mono" style="white-space:nowrap">5d27…b812</td><td class="num">1,246명</td><td class="r"><span class="vw"><button type="button" class="btn ghost xs" aria-haspopup="menu" aria-expanded="false">원문 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px"><path d="m6 9 6 6 6-6"/></svg></button></span></td></tr>
-              </tbody>
-            </table></div>
-            <p class="muted">새 버전을 확정해도 지난 버전으로 받은 동의는 그대로 살아 있어요. 고객 상세에서 누가 어느 버전에 동의했는지 볼 수 있어요.</p>
           </section>
 
         </div>
