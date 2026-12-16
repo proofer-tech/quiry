@@ -74,7 +74,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
     sendMail: list(sp.sm), consent: servicesOn(ctx.workspace.settings).send ? parseConsent(sp) : undefined, tags: one(sp.tag)?.split(",").filter(Boolean) ?? [], tagAll: one(sp.tagm) === "all",
     fields: Object.fromEntries(Object.entries(sp).filter(([k]) => k.startsWith("f.")).flatMap(([k, v]) => (one(v) ? [[k.slice(2), one(v)!]] : []))),
   };
-  const [{ rows, total, draftCount, matched, viewCounts, facet, tagList, fieldDefs, columns, mailState, consentCounts }, sites, members, saved, consentItems] = await Promise.all([contactsIndex(ctx, f), sitesOf(ctx), membersOf(ctx), savedSearches(ctx), servicesOn(ctx.workspace.settings).send ? consentFilterOptions(ctx) : Promise.resolve([])]);
+  const [{ rows, total, draftCount, matched, viewCounts, facet, tagList, fieldDefs, columns, mailState, consentCounts, acts }, sites, members, saved, consentItems] = await Promise.all([contactsIndex(ctx, f, { activity: true }), sitesOf(ctx), membersOf(ctx), savedSearches(ctx), servicesOn(ctx.workspace.settings).send ? consentFilterOptions(ctx) : Promise.resolve([])]);
   const siteOf = new Map(sites.map((s) => [s.id, s]));
   const nameOf = (id: string) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? t(L, "console.common.memberFallback"); };
   const base = `/${ws}`;
@@ -301,7 +301,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
             <p className="q-empty">{t(L, total === 0 ? "console.contacts.empty" : "console.contacts.noMatch")}</p>
           ) : (
             <table className="q-table q-crm-table">
-              <thead><tr>{canTag && <th className="sel"><input type="checkbox" data-sel-all aria-label={t(L, "console.contacts.bulk.selectAll")} /></th>}<th>{t(L, "console.common.customer")}</th><th>{t(L, "console.common.tags")}</th><th>{t(L, "console.common.sites")}</th><th>{t(L, "console.common.conversations")}</th><th>{t(L, "console.common.lastConversation")}</th><th>{t(L, "console.common.lastSeen")}</th><th>{t(L, "console.common.firstVisit")}</th><th>{t(L, "console.common.source")}</th>{columns.map((d) => <th key={d.id} className="c-fld">{d.name}</th>)}</tr></thead>
+              <thead><tr>{canTag && <th className="sel"><input type="checkbox" data-sel-all aria-label={t(L, "console.contacts.bulk.selectAll")} /></th>}<th>{t(L, "console.common.customer")}</th><th>{t(L, "console.common.tags")}</th><th>{t(L, "console.common.sites")}</th><th>{t(L, "console.contacts.lastActivity")}</th><th>{t(L, "console.common.lastSeen")}</th><th>{t(L, "console.common.firstVisit")}</th><th>{t(L, "console.common.source")}</th>{columns.map((d) => <th key={d.id} className="c-fld">{d.name}</th>)}</tr></thead>
               <tbody>
                 {rows.map((r) => {
                   if (r.locked) return (
@@ -315,8 +315,6 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                       </td>
                       <td className="c-tags q-muted">-</td>
                       <td className="c-sites"><span className="q-favs">{r.sites.map((s) => siteOf.get(s)).filter(Boolean).map((s) => <span key={s!.id} title={s!.name}><SiteIcon src={s!.favicon} name={s!.name} /></span>)}</span></td>
-                      <td className="c-conv q-muted">{r.total > 0 ? tn(L, "console.contacts.convCount", r.total) : <span className="q-none">{t(L, "common.none")}</span>}</td>
-                      <td className="q-num c-last q-muted" data-l={t(L, "console.common.lastConversation")}>-</td>
                       <td className="c-act" />
                       <td className="q-num c-seen q-muted" data-l={t(L, "console.contacts.seenShort")}>-</td>
                       <td className="q-num c-first">{fmtShort(r.firstSeen, L)}</td>
@@ -325,8 +323,8 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                     </tr>
                   );
                   const sub = r.identities.find((i) => i.kind === "email")?.display ?? r.identities[0]?.display;
-                  // 휴대폰 행 둘째 줄의 최근 활동(시안 LeadList 최근 활동 열). 지금 목록 조회에 있는 문의만 보인다
-                  const act = r.total === 0 ? null : r.waitingSince ? t(L, "console.contacts.waitingFor", { duration: fmtDuration(Date.now() - Date.parse(r.waitingSince), L) }) : r.open + r.snoozed > 0 ? tn(L, "console.contacts.openCount", r.open + r.snoozed) : t(L, "console.contacts.allClosed");
+                  // 최근 활동: 고객별로 가장 최근 하나(문의, 설문, 링크, 발송). 휴대폰은 행 둘째 줄, 넓은 화면은 최근 활동 열
+                  const act = acts.get(r.id);
                   return (
                     <tr key={r.id}>
                       {canTag && <td className="sel"><input type="checkbox" data-sel={r.id} aria-label={t(L, "console.contacts.bulk.selectRow", { name: r.label })} /></td>}
@@ -338,9 +336,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                       </td>
                       <td className="c-tags">{r.tags.length ? <span className="q-tags">{r.tags.map((x) => <span key={x.id} className={`q-tag ${x.color}`}>{x.name}</span>)}</span> : <span className="q-none">{t(L, "common.none")}</span>}</td>
                       <td className="c-sites"><span className="q-favs">{r.sites.map((s) => siteOf.get(s)).filter(Boolean).map((s) => <span key={s!.id} title={s!.name}><SiteIcon src={s!.favicon} name={s!.name} /></span>)}</span></td>
-                      <td className="c-conv">{r.total > 0 ? <span className="q-conv-count"><span className="q-conv-total">{tn(L, "console.contacts.convCount", r.total)}</span>{r.open + r.snoozed > 0 ? <span className="q-chip brand dot">{tn(L, "console.contacts.openCount", r.open + r.snoozed)}</span> : <span className="q-muted">{t(L, "console.contacts.allClosed")}</span>}</span> : <span className="q-none">{t(L, "common.none")}</span>}</td>
-                      <td className="q-num c-last" data-l={t(L, "console.common.lastConversation")}>{r.waitingSince ? <span className="q-wait">{t(L, "console.contacts.waitingFor", { duration: fmtDuration(Date.now() - Date.parse(r.waitingSince), L) })}</span> : r.lastConvAt ? fmtShort(r.lastConvAt, L) : <span className="q-none">{t(L, "common.none")}</span>}</td>
-                      <td className="c-act">{act && <span className="q-lact"><span className="q-svb inquiry">{t(L, "console.listFilter.svc.inquiry")}</span><span className="q-lact-t">{act}</span>{r.lastConvAt && <small>{fmtShort(r.lastConvAt, L)}</small>}</span>}</td>
+                      <td className="c-act">{act && <span className="q-lact"><span className={`q-svb ${act.svc}`}>{t(L, `console.listFilter.svc.${act.svc}`)}</span><span className="q-lact-t">{act.text}</span><small>{fmtShort(act.at, L)}</small></span>}</td>
                       <td className="q-num c-seen" data-l={t(L, "console.contacts.seenShort")}>{r.last_seen_at ? fmtShort(r.last_seen_at, L) : <span className="q-none">{t(L, "common.none")}</span>}</td>
                       <td className="q-num c-first">{fmtShort(r.firstSeen, L)}</td>
                       <td className="q-muted c-src">{t(L, r.source === "channeltalk" ? "console.common.channelTalk" : r.source === "import" ? "console.common.import" : "console.common.widget")}</td>

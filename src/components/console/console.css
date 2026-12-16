@@ -743,10 +743,12 @@ dialog.q-dialog:not([open]) { display: none; }
 .q-fdr-open { gap: 6px; }
 .q-fdr-open svg { width: 16px; height: 16px; }
 .q-fdr-open b { color: var(--q-primary-hover); font-weight: inherit; font-variant-numeric: tabular-nums; }
-/* 최근 활동: 서비스 배지 + 내용 + 시각. 넓은 화면 표에서는 문의, 최근 문의 열이 대신한다 */
-.q-crm-table .c-act { display: none; }
+/* 최근 활동: 서비스 배지 + 내용 + 시각(표의 한 열, 휴대폰은 행 둘째 줄) */
 .q-svb { display: inline-flex; align-items: center; flex: none; height: 20px; padding: 0 7px; border-radius: 5px; font-size: 11.5px; white-space: nowrap; }
 .q-svb.inquiry { background: #EEF2FF; color: #344FE0; }
+.q-svb.form { background: #E8F6F7; color: #0E7581; }
+.q-svb.link { background: #E6F4FC; color: #075E96; }
+.q-svb.send { background: #FFF1E8; color: #9A3412; }
 .q-lact { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; white-space: nowrap; }
 .q-lact-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .q-lact small { flex: none; color: var(--q-ink-sub); font-size: 12.5px; }

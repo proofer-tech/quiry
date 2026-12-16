@@ -121,7 +121,7 @@ export const VIEWS = [
 // 회원 ID(external_id) 일부 일치, 대소문자 무시. q 는 소문자로 들어온다.
 export const memberIdMatches = (ext: string | null | undefined, q: string) => !!ext && ext.toLowerCase().includes(q);
 
-export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { limit?: number; contacts?: number } = {}) {
+export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { limit?: number; contacts?: number; activity?: boolean } = {}) {
   const contacts = must(await db().from("contacts").select("id,name,external_id,source,import_id,created_at,last_seen_at,avatar_animal,avatar_color,locked_at,draft").eq("workspace_id", ctx.workspace.id)
     .is("merged_into", null).is("deleted_at", null).limit(opt.contacts ?? 2000)) as { id: string; name: string | null; external_id: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null; draft: boolean; import_id: string | null }[];
   const cs = await contactScope(ctx);
@@ -259,7 +259,44 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
         : sort === "name" ? a.label.localeCompare(b.label, INTL_LOCALE[ctx.locale])
           : seenAt(b) - seenAt(a));
 
-  return { rows: rows.slice(0, opt.limit ?? 300), total: all.length, draftCount: draftRows.length, matched: rows.length, viewCounts, facet, tagList, fieldDefs: defs, columns, mailState, consentCounts };
+  const shownRows = rows.slice(0, opt.limit ?? 300);
+  const acts = opt.activity ? await latestActivities(ctx, shownRows) : new Map<string, ListAct>();
+  return { rows: shownRows, acts, total: all.length, draftCount: draftRows.length, matched: rows.length, viewCounts, facet, tagList, fieldDefs: defs, columns, mailState, consentCounts };
+}
+
+// 목록 최근 활동: 고객별로 가장 최근 하나(문의, 설문, 링크, 발송). 서비스마다 워크스페이스 단위로 한 번씩만 읽어 조회 수가 고객 수와 무관하다.
+// 켜지 않은 서비스(servicesOn)는 읽지 않는다. 고객 상세 활동과 같은 테이블이다(form_responses, contact.attributed, send_recipients).
+// ponytail: 서비스마다 최근 5000건만 훑는다. 그보다 오래된 활동만 있는 고객은 문의 활동으로 대체되거나 비어 보인다. 커지면 고객 id 묶음 조회로 바꾼다
+export type ListAct = { svc: "inquiry" | "form" | "link" | "send"; text: string; at: string };
+const ACT_SCAN = 5000;
+async function latestActivities(ctx: ConsoleCtx, rows: ContactRow[]) {
+  const L = ctx.locale, ws = ctx.workspace.id, on = servicesOn(ctx.workspace.settings);
+  const want = new Set(rows.filter((r) => !r.locked).map((r) => r.id));
+  const best = new Map<string, ListAct>();
+  const put = (id: string, a: ListAct) => { if (want.has(id) && Date.parse(a.at) > Date.parse(best.get(id)?.at ?? "1970-01-01")) best.set(id, a); };
+  const firstPer = <T extends { contact_id: string }>(list: T[], fn: (r: T) => ListAct | null) => { const seen = new Set<string>(); for (const r of list) { if (seen.has(r.contact_id)) continue; seen.add(r.contact_id); const a = fn(r); if (a) put(r.contact_id, a); } };
+  for (const r of rows) {
+    if (r.locked || r.total === 0 || !r.lastConvAt) continue;
+    const text = r.waitingSince ? tr(L, "console.contacts.waitingFor", { duration: fmtDuration(Date.now() - Date.parse(r.waitingSince), L) }) : r.open + r.snoozed > 0 ? tn(L, "console.contacts.openCount", r.open + r.snoozed) : tr(L, "console.contacts.allClosed");
+    put(r.id, { svc: "inquiry", text, at: r.lastConvAt });
+  }
+  await Promise.all([
+    on.form && (async () => {
+      const l = must(await db().from("form_responses").select("contact_id,submitted_at").eq("workspace_id", ws).eq("draft", false).not("submitted_at", "is", null).not("contact_id", "is", null).order("submitted_at", { ascending: false }).limit(ACT_SCAN)) as { contact_id: string; submitted_at: string }[];
+      firstPer(l, (r) => ({ svc: "form", text: tr(L, "console.contacts.act.form"), at: r.submitted_at }));
+    })(),
+    on.link && (async () => {
+      const l = must(await db().from("events").select("aggregate_id,created_at,payload").eq("workspace_id", ws).eq("type", "contact.attributed").order("created_at", { ascending: false }).limit(ACT_SCAN)) as { aggregate_id: string; created_at: string; payload: { clicked_at?: string } | null }[];
+      firstPer(l.map((e) => ({ contact_id: e.aggregate_id, at: e.payload?.clicked_at || e.created_at })), (r) => ({ svc: "link", text: tr(L, "console.contacts.act.link"), at: r.at }));
+    })(),
+    on.send && (async () => {
+      try {
+        const l = must(await db().from("send_recipients").select("contact_id,sent_at,opened_at,clicked_at,bounced_at").eq("workspace_id", ws).eq("status", "sent").not("sent_at", "is", null).order("sent_at", { ascending: false }).limit(ACT_SCAN)) as { contact_id: string; sent_at: string; opened_at: string | null; clicked_at: string | null; bounced_at: string | null }[];
+        firstPer(l, (r) => ({ svc: "send", text: tr(L, `console.contacts.act.${r.bounced_at ? "bounced" : r.clicked_at ? "clicked" : r.opened_at ? "opened" : "sent"}`), at: r.sent_at }));
+      } catch { /* 센드 테이블이 아직 없다 */ }
+    })(),
+  ]);
+  return best;
 }
 
 // ---------- 고객 상세 ----------
