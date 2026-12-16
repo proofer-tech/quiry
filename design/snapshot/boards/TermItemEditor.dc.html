@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>quiry 약관과 동의: 동의 문구 편집기 상태와 규격</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qc{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--on:#FFFFFF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--strong:#CDD6FF;--inp:#8A90A2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;--dg:#B42318;--dgs:#FDECEB;--dgf:#D92D20;--memo:#9A6400;--memos:#FFF3E0;--pop:0 18px 50px -22px rgba(20,30,80,.34);
+  position:relative;box-sizing:border-box;display:flex;flex-wrap:wrap;background:var(--page);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.qc *{box-sizing:border-box}
+.qc :where(a){color:inherit;text-decoration:none}
+.qc h1,.qc h2,.qc h3{margin:0;font-weight:700;letter-spacing:-0.02em}
+.qc p{margin:0}
+.qc :where(button,input,textarea,select){font:inherit;color:inherit}
+.qc .num{font-variant-numeric:tabular-nums}
+.qc .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.rail{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.rlogo{display:grid;place-items:center;width:32px;height:32px;margin-bottom:10px;border-radius:8px;background:var(--p);color:var(--on);font-weight:700}
+.ri{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;color:var(--sub)}
+.ri:hover{background:var(--soft);color:var(--ink)}
+.ri[aria-current="page"]{background:var(--ps);color:var(--ph)}
+.ri svg{width:20px;height:20px}
+.rsp{flex:1}
+.av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--ps);color:var(--ph);font-size:13px;font-weight:400;line-height:1}
+.av.sm{width:28px;height:28px;font-size:11px}
+.av.muted{background:var(--soft);color:var(--sub)}
+.main{flex:999 1 600px;min-width:0;padding:8px 8px 8px 0;display:flex}
+.shell{flex:1;display:flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.side{flex:0 0 216px;padding:16px 10px;background:var(--soft);border-right:1px solid var(--line)}
+.side h2{padding:4px 10px 12px;font-size:17px}
+.sgrp{display:flex;flex-direction:column;gap:2px}
+.slbl{padding:18px 12px 6px;font-size:12px;font-weight:400;color:var(--sub)}
+.ni{display:flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;color:var(--sub)}
+.ni:hover{background:#fff;color:var(--ink)}
+.ni[aria-current="page"]{background:var(--ps);color:var(--ph);font-weight:400}
+.content{flex:999 1 480px;min-width:0;padding:32px 40px 64px}
+.wrap{max-width:960px;display:flex;flex-direction:column}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:24px}
+.head h1{font-size:24px}
+.sec{display:flex;flex-direction:column;gap:16px;padding:24px 0;border-top:1px solid var(--line)}
+.sec.first{border-top:0;padding-top:0}
+.sec>h2,.sech h2{font-size:15px}
+.sech{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.frow{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:16px}
+.frow.top{align-items:start}
+.frow.top>.lbl{padding-top:9px}
+.frow>.lbl{color:var(--sub)}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0}
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.input{width:100%;height:40px;padding:0 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px}
+.input:focus-visible,.ta:focus-visible{outline:none;border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.input.sm{height:36px}
+.input::placeholder,.ta::placeholder{color:var(--sub);opacity:1}
+.input.mono,.ta.mono,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px}
+.input.live{border-color:var(--p);background:var(--ps);color:var(--ph);font-weight:400}
+select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6172' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
+.ta{display:block;width:100%;min-height:88px;padding:10px 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px;line-height:1.6;resize:vertical}
+.code{display:block;margin:0;padding:12px 14px;white-space:pre-wrap;word-break:break-all;background:var(--soft);border:1px solid var(--line);border-radius:8px;line-height:1.6}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--p);color:var(--on);font-size:14px;font-weight:400;white-space:nowrap;cursor:pointer}
+.btn:hover{background:var(--ph)}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.outline{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--inp)}
+.btn.outline:hover,.btn.ghost:hover{background:var(--soft)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.danger{background:transparent;color:var(--dg)}
+.btn.danger:hover{background:var(--dgs)}
+.btn.xs{height:30px;padding:0 10px;font-size:13.5px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:400;white-space:nowrap;background:var(--soft);color:var(--sub)}
+.chip.brand{background:var(--ps);color:var(--ph)}
+.chip.ok{background:var(--oks);color:var(--ok)}
+.chip.memo{background:var(--memos);color:var(--memo)}
+.chip.dg{background:var(--dgs);color:var(--dg)}
+.chip.dot::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.chip svg{width:12px;height:12px}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.check input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--p);cursor:pointer}
+.check.off{color:var(--sub)}
+.muted{color:var(--sub);font-size:13.5px}
+.bcol{display:inline-flex;align-items:center;gap:8px}
+.bcol input[type=color]{width:40px;height:40px;padding:3px;border:1px solid var(--inp);border-radius:8px;background:#fff;cursor:pointer}
+.bsample{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:8px;font-size:14px;font-weight:700;white-space:nowrap}
+.none{color:var(--sub)}
+.qc .link{color:var(--p);font-size:13.5px}
+.qc .link:hover{text-decoration:underline;text-underline-offset:3px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.actions .end{margin-left:auto}
+.bar{padding-top:24px;border-top:1px solid var(--line)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th{padding:12px 16px;border-bottom:1px solid var(--line);font-size:12px;font-weight:400;color:var(--sub);text-align:left;white-space:nowrap}
+.tb td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tb tbody tr:last-child td{border-bottom:0}
+.tb tbody tr:hover{background:var(--soft)}
+.tb .r{text-align:right}
+.tb tr.dim td{opacity:.5}
+.tabs{display:flex;align-items:stretch;gap:20px;border-bottom:1px solid var(--line)}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 2px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--sub);white-space:nowrap;cursor:pointer}
+.tab[aria-selected="true"]{border-bottom-color:var(--p);color:var(--ink);font-weight:400}
+.split{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.glist{flex:0 0 240px;display:flex;flex-direction:column;gap:2px}
+.gi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:8px}
+.gi:hover{background:var(--soft)}
+.gi[aria-current="true"]{background:var(--ps)}
+.gi b{display:flex;align-items:center;gap:8px;font-size:14px}
+.gi small{font-size:12px;color:var(--sub)}
+.fav{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--sub);font-size:11px;font-weight:400;line-height:1}
+.details>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-weight:400}
+.details>summary::-webkit-details-marker{display:none}
+.details>summary svg{width:16px;height:16px}
+.note{padding:12px 16px;border-radius:8px;background:var(--soft);font-size:13.5px}
+.note.warn{background:var(--memos)}
+.pop{position:absolute;z-index:5;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--pop);display:flex;flex-direction:column;gap:4px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px}
+.grid2 .frow{grid-template-columns:168px minmax(0,1fr)}
+.cfrow{grid-template-columns:168px minmax(0,1fr)}
+.mlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px}
+.mrow{display:grid;grid-template-columns:150px minmax(0,1fr) auto;align-items:center;gap:16px;min-height:64px;padding:10px 16px;border-top:1px solid var(--line)}
+.mrow:first-child{border-top:0}
+.mname{display:flex;flex-direction:column}
+.vsep{width:1px;height:20px;background:var(--line)}
+.sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw-t{position:relative;flex:none;width:36px;height:20px;border-radius:10px;background:var(--inp);transition:background .18s}
+.sw-t::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .18s}
+.sw input:checked+.sw-t{background:var(--p)}
+.sw input:checked+.sw-t::after{transform:translateX(16px)}
+.sw input:focus-visible+.sw-t{outline:2px solid var(--p);outline-offset:2px}
+.sw input:disabled+.sw-t{background:var(--line)}
+.sw:has(input:disabled){cursor:not-allowed;color:var(--sub)}
+.sw-l{font-size:13.5px;line-height:20px;color:var(--sub)}
+.av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
+@media (max-width:767px){.rdoc{display:none!important}}
+.rail{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.rlogo{display:grid;place-items:center;width:32px;height:32px;margin-bottom:10px;border-radius:8px;background:#344FE0;color:#fff;font-size:14px;font-weight:700;overflow:hidden}
+.ri{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:8px;color:var(--sub)}
+button.ri{border:0;padding:0;background:transparent;cursor:pointer}
+.ri:hover{background:var(--soft);color:var(--ink)}
+.ri[aria-current="page"]{background:var(--ps);color:var(--ph)}
+.ri svg{width:20px;height:20px}
+.ri.q{color:var(--q)}
+.ri.q:hover{background:var(--qs)}
+.rsp{flex:1}
+.rav{display:inline-flex;width:28px;height:28px;margin-top:6px;border-radius:50%;overflow:hidden;background:#C7E6F8}
+.rav img{display:block;width:100%;height:100%;object-fit:cover}
+.ri.fm{color:var(--f)}
+.ri.fm:hover{background:var(--fs)}
+.rav{background:#FED7C3}
+.ri.lk{color:#0A7BC4}
+.ri.lk:hover{background:#E6F4FC}
+.ri.fm{color:var(--f)}
+.ri.fm:hover{background:var(--fs)}
+.ri.ld{color:#6D28D9}
+.ri.ld:hover{background:#F3EEFF;color:#5B21B6}
+/* 즐겨찾기(앱 바꾸기 위) 와 앱 바꾸기 (2026-12-13) */
+.ri.fv-inbox{color:#344FE0}
+.ri.fv-inbox:hover{background:#EEF2FF}
+.ri.fv-lead{color:#6D28D9}
+.ri.fv-lead:hover{background:#F3EEFF}
+.ri.fv-form{color:#0E7581}
+.ri.fv-form:hover{background:#E8F6F7}
+.ri.fv-link{color:#0A7BC4}
+.ri.fv-link:hover{background:#E6F4FC}
+.ri.fv-send{color:#C2410C}
+.ri.fv-send:hover{background:#FFF1E8}
+.ri.apps{color:var(--sub)}
+.ri.apps:hover{background:var(--soft);color:var(--ink)}
+.ll{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.qc .rset[aria-current="page"]{background:var(--ps);color:var(--ph)}
+.qc .frow.top{align-items:flex-start}
+.qc .stack{display:flex;flex-direction:column;gap:6px}
+
+
+.nw{--p:#C2410C;--ph:#9A3412;--ps:#FFF1E8}
+.qc .content{padding:32px 40px 64px}
+.qc .lead{font-size:14px;color:var(--sub)}
+.qc .h2s{display:flex;align-items:center;gap:8px}
+.qc .tiny{font-size:12px;color:var(--sub)}
+.qc .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px}
+.qc .banner{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:10px;background:var(--soft);border:1px solid var(--line);font-size:13.5px}
+.qc .banner b{display:block;font-size:14px;margin-bottom:2px}
+.qc .banner .bt{flex:1;min-width:0}
+.qc .banner .ba{display:flex;gap:8px;flex:none;align-self:center}
+.qc .banner svg{flex:none;width:20px;height:20px;margin-top:1px}
+.qc .banner.warn{background:var(--memos);border-color:#F3D9A8}
+.qc .banner.warn svg{color:var(--memo)}
+.qc .banner.dg{background:var(--dgs);border-color:#F6C9C4}
+.qc .banner.dg svg{color:var(--dg)}
+.qc .banner.info svg{color:var(--sub)}
+.qc .banner.ok{background:var(--oks);border-color:#BFE3CA}
+.qc .banner.ok svg{color:var(--ok)}
+.qc .steps{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:#fff}
+.qc .step{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:16px;align-items:start;padding:20px;border-top:1px solid var(--line)}
+.qc .step:first-child{border-top:0}
+.qc .sn{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--sub);font-size:13px;font-weight:700}
+.qc .step.done .sn{background:var(--oks);color:var(--ok)}
+.qc .step.now .sn{background:var(--ps);color:var(--ph)}
+.qc .sn svg{width:14px;height:14px;flex:none}
+.qc .step h3{font-size:15px;margin-bottom:4px}
+.qc .step .sb{display:flex;flex-direction:column;gap:10px;min-width:0}
+.qc .step .sa{display:flex;gap:8px;align-items:center}
+.qc .swrow{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px}
+.qc .swrow .t b{display:block;font-size:14px}
+.qc .swrow .t span{font-size:13px;color:var(--sub)}
+.qc .agree{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border-radius:10px;background:var(--soft);font-size:13.5px;line-height:1.6}
+.qc .agree input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--p)}
+.qc .dns td{font-size:13px}
+.qc .dns td.mono{word-break:break-all}
+.qc .copy{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:var(--sub);cursor:pointer}
+.qc .copy:hover{background:var(--soft);color:var(--ink)}
+.qc .copy svg{width:15px;height:15px}
+.qc .card{border:1px solid var(--line);border-radius:12px;background:#fff}
+.qc .card .ch{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.qc .card .ch h3{font-size:15px}
+.qc .card .cb{padding:16px 20px;display:flex;flex-direction:column;gap:14px}
+.qc .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.qc .twoL{display:grid;grid-template-columns:360px minmax(0,1fr);gap:24px;align-items:start}
+.qc .plist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.qc .pi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-top:1px solid var(--line)}
+.qc .pi:first-child{border-top:0}
+.qc .pi[aria-current="true"]{background:var(--ps)}
+.qc .pi b{display:flex;align-items:center;gap:8px;font-size:14px}
+.qc .pi small{font-size:12.5px;color:var(--sub)}
+.qc .partner{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;background:#F3EEFF;color:#5B21B6;font-size:11.5px}
+.qc .tpl{border:1px solid var(--inp);border-radius:10px;padding:14px 16px;line-height:1.75;font-size:14px;background:#fff}
+/* 마크다운 위지윅: 도구 막대 + 본문. 저장은 마크다운 그대로(공개 약관의 MdBlock 이 그리는 범위) */
+.qc .wy{border:1px solid var(--inp);border-radius:10px;background:#fff;overflow:hidden}
+.qc .wy:focus-within{border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.qc .wy .tpl{border:0;border-radius:0;min-height:140px;outline:none}
+.qc .wy-bar{display:flex;align-items:center;gap:2px;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--soft)}
+.qc .wy-b{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--sub);font-size:13px;cursor:pointer}
+.qc .wy-b:hover{background:#fff;color:var(--ink)}
+.qc .wy-b[aria-pressed="true"]{background:#fff;color:var(--ph);box-shadow:inset 0 0 0 1px var(--strong)}
+.qc .wy-b svg{width:16px;height:16px}
+.qc .wy-sep{width:1px;height:18px;margin:0 4px;background:var(--line)}
+.qc .wy-md{margin-left:auto}
+.qc .prefill{display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:8px;background:var(--ps);color:var(--ph);font-size:13px}
+/* 버전은 왼쪽 열, 편집은 오른쪽 열. 받는 사람 미리보기는 위지윅이 대신한다 */
+.qc .vsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px;align-items:start}
+.qc .vcol{display:flex;flex-direction:column;gap:10px;position:sticky;top:16px}
+.qc .vlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:#fff}
+.qc .vi{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.qc .vi:first-child{border-top:0;border-radius:12px 12px 0 0}
+.qc .vi[aria-current="true"]{background:var(--ps);box-shadow:inset 3px 0 0 var(--p)}
+.qc .vi-t{display:flex;align-items:center;gap:8px;min-height:30px}
+.qc .vi-t b{font-size:14px}
+.qc .vi small{font-size:12.5px;color:var(--sub)}
+.qc .vi-m{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--sub)}
+.qc .vi-m .num{margin-left:auto;color:var(--ink)}
+.qc .by{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--sub)}
+.qc .by i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--soft);color:var(--ink);font-size:11px;font-style:normal;box-shadow:inset 0 0 0 1px var(--line)}
+.qc .vi-x{margin-left:auto;display:flex;align-items:center;gap:0}
+.qc .memo-i{position:relative;display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:6px;background:none;color:var(--sub);cursor:pointer}
+.qc .memo-i:hover,.qc .memo-i[aria-expanded="true"]{background:var(--soft);color:var(--ink)}
+.qc .memo-i svg{width:16px;height:16px}
+.qc .memo-i[disabled]{opacity:.35;cursor:default}
+.qc .tip{position:absolute;right:-6px;bottom:calc(100% + 8px);z-index:7;width:max-content;max-width:240px;padding:8px 10px;border-radius:8px;background:var(--ink);color:#fff;font-size:12.5px;line-height:1.5;text-align:left;white-space:normal;box-shadow:var(--pop)}
+.qc .tip::after{content:"";position:absolute;right:14px;top:100%;border:5px solid transparent;border-top-color:var(--ink)}
+.qc .vcol .vw-pop{top:calc(100% + 6px);bottom:auto}
+.qc .wy .tpl{min-height:220px;max-height:560px;overflow:auto}
+.qc .wy .tpl b{font-weight:700}
+.qc .wy .tpl p{margin:0 0 6px}
+.qc .wy .tpl ul{margin:4px 0 8px;padding-left:20px}
+.qc .wy .tpl a{color:var(--ph);text-decoration:underline}
+/* 원문 보기: 공유 모듈(term.js)을 모드별로 그대로 띄운다 */
+.qc .vw{position:relative;display:inline-block}
+.qc .tw:has(.vw-pop){overflow:visible}
+/* 표 밖으로 뜨고, 아래 공간이 모자라면 위로 펼친다(구현은 body 포털 + 자리 뒤집기) */
+.qc .vw-pop{position:absolute;right:0;bottom:calc(100% + 6px);z-index:6;display:flex;flex-direction:column;min-width:220px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px -22px rgba(20,30,80,.34);text-align:left}
+.qc .vw-h{padding:6px 10px 8px;font-size:12px;color:var(--sub);white-space:normal}
+.qc .vw-pop a{display:flex;align-items:center;min-height:36px;padding:0 10px;border-radius:8px;font-size:14px;white-space:nowrap}
+.qc .vw-pop a:hover{background:var(--soft)}
+.qc .slot{display:inline;padding:1px 6px;border-radius:5px;background:var(--ps);color:var(--ph);font-size:13px}
+.qc .pfx{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border-radius:7px;background:var(--ink);color:#fff;font-size:13px;flex:none}
+.qc .pfx svg{width:12px;height:12px}
+.qc .kind{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qc .ko{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--inp);border-radius:10px;background:#fff;cursor:pointer}
+.qc .ko input{margin:3px 0 0;accent-color:var(--p);width:16px;height:16px;flex:none}
+.qc .ko b{display:block;font-size:14px}
+.qc .ko span{font-size:12.5px;color:var(--sub)}
+.qc .ko.on{border-color:var(--p);box-shadow:inset 0 0 0 1px var(--p);background:var(--ps)}
+.qc .math{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13.5px}
+.qc .math .mr{display:flex;justify-content:space-between;gap:12px;padding:9px 14px;border-top:1px solid var(--line)}
+.qc .math .mr:first-child{border-top:0}
+.qc .math .mr.minus span:first-child{padding-left:14px;color:var(--sub)}
+.qc .math .mr.sum{background:var(--soft);font-weight:700}
+.qc .meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.qc .meter i{display:block;height:100%;background:var(--p);border-radius:4px}
+.qc .tl{display:flex;flex-direction:column;gap:0;border-left:2px solid var(--line);margin-left:6px}
+.qc .te{position:relative;padding:0 0 18px 20px}
+.qc .te::before{content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--inp)}
+.qc .te.g::before{border-color:var(--ok);background:var(--oks)}
+.qc .te.r::before{border-color:var(--dg);background:var(--dgs)}
+.qc .te b{font-size:14px}
+.qc .te p{font-size:13px;color:var(--sub)}
+.qc .te .ev{margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--soft);font-size:12.5px;color:var(--sub)}
+header.top{display:flex;align-items:center;gap:12px;height:60px;flex:none;padding:0 20px;border-bottom:1px solid var(--line)}
+.prod{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;letter-spacing:-0.02em}
+.scrim{position:absolute;inset:0;background:rgba(11,16,32,.38);z-index:5}
+.modal{position:absolute;z-index:6;left:50%;top:48px;transform:translateX(-50%);width:640px;background:#fff;border-radius:16px;box-shadow:var(--pop);display:flex;flex-direction:column;overflow:hidden}
+.mh{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 4px}
+.mh h2{font-size:18px}
+.mb{padding:12px 24px 20px;display:flex;flex-direction:column;gap:16px}
+.mf{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:14px 24px;border-top:1px solid var(--line);background:var(--soft)}
+.fld{display:flex;flex-direction:column;gap:6px}
+.lb{font-size:13px;font-weight:700}
+.fld small{font-size:12.5px;color:var(--sub)}
+.seg{display:inline-flex;padding:3px;border-radius:9px;background:var(--soft);gap:2px}
+.seg span{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:7px;font-size:13px;color:var(--sub)}
+.seg span[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(20,30,80,.12)}
+.ib{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--sub);cursor:pointer}
+.ib svg{width:18px;height:18px}
+
+
+
+.board{padding:40px 48px 64px;display:flex;flex-direction:column;gap:24px}
+.board>h1{font-size:24px}
+.board>p{color:var(--sub);font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:28px 32px;align-items:start}
+.st{display:flex;flex-direction:column;gap:10px}
+.st-h{display:flex;align-items:center;gap:10px}
+.st-h h2{font-size:15px}
+.st-n{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--ink);color:#fff;font-size:12px}
+.st-note{font-size:12.5px;color:var(--sub);line-height:1.6}
+.qc .wy{position:relative}
+.qc .wy.focus{border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.qc .wy .tpl{min-height:180px}
+.qc .wy .tpl b{font-weight:700}
+.qc .wy .tpl p{margin:0 0 6px}
+.qc .wy .tpl ul{margin:4px 0 8px;padding-left:20px}
+.qc .wy .tpl a{color:var(--ph);text-decoration:underline}
+.qc .wy .tpl table{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}
+.qc .wy .tpl th,.qc .wy .tpl td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+.qc .wy .tpl th{background:var(--soft)}
+.qc .wy .tpl td.cur{box-shadow:inset 0 0 0 2px var(--p)}
+.qc .wy .tpl .ph{color:var(--sub)}
+.qc .wy .tpl .sel{background:var(--strong)}
+.qc .wy.ro .tpl{background:var(--soft)}
+.qc .wy-b{position:relative;white-space:nowrap}
+.qc .wy-b[disabled]{opacity:.35;cursor:default}
+.qc .wy-b.dg{color:var(--dg)}
+.qc .wy-bar .tip{position:absolute;left:50%;right:auto;top:calc(100% + 8px);bottom:auto;transform:translateX(-50%);z-index:7;width:max-content;padding:6px 9px;border-radius:7px;background:var(--ink);color:#fff;font-size:12px;box-shadow:var(--pop)}
+.qc .wy-bar .tip::after{display:none}
+.qc .lpop{position:absolute;left:120px;top:46px;z-index:7;display:flex;gap:6px;align-items:center;width:440px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--pop)}
+.qc textarea.raw{display:block;width:100%;min-height:220px;padding:14px 16px;border:0;outline:none;resize:none;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;line-height:1.7;color:var(--ink);background:#fff}
+.spec ul{margin:0;padding:16px 20px 16px 36px;border:1px solid var(--line);border-radius:12px;background:#fff;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:1.6}
+</style>
+</helmet>
+<div class="qc" style="--p:#4D7C0F;--ph:#3F6212;--ps:#F1F7E6;min-height:1600px;background:#fff">
+<div class="board">
+<h1>동의 문구 편집기</h1>
+<p>항목 상세(TermItemDetail) 오른쪽 편집기의 상태 모음이에요. 모든 상태가 같은 상자와 같은 도구 막대를 써요.</p>
+<div class="grid">
+<section class="st"><div class="st-h"><span class="st-n">1</span><h2>기본: 커서가 굵은 글씨 안, 링크 버튼에 마우스</h2></div><div class="wy focus"><div class="wy-bar" role="toolbar" aria-label="서식"><button type="button" class="wy-b" aria-label="굵게" aria-pressed="true"><b>B</b></button><button type="button" class="wy-b" aria-label="기울임"><i>I</i></button><span class="wy-sep"></span><button type="button" class="wy-b" aria-label="글머리 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button><button type="button" class="wy-b" aria-label="번호 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg></button><span class="wy-sep"></span><button type="button" class="wy-b" aria-label="링크"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span class="tip" role="tooltip">링크 Cmd+K</span></button><button type="button" class="wy-b" aria-label="표"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg></button><button type="button" class="wy-b" aria-label="사이트 이름 넣기">{ } 사이트 이름</button><button type="button" class="wy-b wy-md" aria-label="마크다운 원문으로 보기">마크다운</button></div><div class="tpl" contenteditable="true"><p><b>[선택] 광고성 정보 메일 수신 동의</b></p><p><span class="slot">{ } 사이트 이름</span>(이)가 보내는 아래 소식을 메일로 받습니다.</p><ul><li>새 프로그램과 행사 안내</li><li>할인과 혜택 소식</li></ul><p>동의하지 않아도 문의와 신청은 그대로 할 수 있으며, 메일 하단의 <a href="#">수신 거부 링크</a>로 언제든지 수신을 거부할 수 있습니다.</p></div></div><p class="st-note">커서가 있는 서식 버튼은 눌린 모양(흰 배경, 진한 글자, 안쪽 1px 테두리). 마우스를 올리면 0.4초 뒤 이름과 단축키 툴팁. 굵게 Cmd+B, 기울임 Cmd+I, 링크 Cmd+K.</p></section>
+<section class="st"><div class="st-h"><span class="st-n">2</span><h2>링크 넣기: 글자를 고르고 링크 버튼</h2></div><div class="wy focus" style="overflow:visible"><div class="wy-bar" role="toolbar" aria-label="서식"><button type="button" class="wy-b" aria-label="굵게"><b>B</b></button><button type="button" class="wy-b" aria-label="기울임"><i>I</i></button><span class="wy-sep"></span><button type="button" class="wy-b" aria-label="글머리 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button><button type="button" class="wy-b" aria-label="번호 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg></button><span class="wy-sep"></span><button type="button" class="wy-b" aria-label="링크" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button><button type="button" class="wy-b" aria-label="표"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg></button><button type="button" class="wy-b" aria-label="사이트 이름 넣기">{ } 사이트 이름</button><button type="button" class="wy-b wy-md" aria-label="마크다운 원문으로 보기">마크다운</button></div><div class="lpop" role="dialog" aria-label="링크"><input class="input sm" value="https://proofer.tech/unsubscribe"><button type="button" class="btn xs">적용</button><button type="button" class="btn ghost xs">링크 빼기</button></div><div class="tpl" contenteditable="true"><p><b>[선택] 광고성 정보 메일 수신 동의</b></p><p><span class="slot">{ } 사이트 이름</span>(이)가 보내는 아래 소식을 메일로 받습니다.</p><ul><li>새 프로그램과 행사 안내</li><li>할인과 혜택 소식</li></ul><p>동의하지 않아도 문의와 신청은 그대로 할 수 있으며, 메일 하단의 <span class="sel">수신 거부 링크</span>로 언제든지 수신을 거부할 수 있습니다.</p></div></div><p class="st-note">window.prompt 대신 링크 버튼 아래 작은 팝오버. Enter 적용, Esc 닫기. http, https, mailto 만 받고 그 밖은 입력칸 아래 빨간 한 줄 안내. 링크 안에 커서가 있으면 지금 주소가 채워지고 링크 빼기가 보인다.</p></section>
+<section class="st"><div class="st-h"><span class="st-n">3</span><h2>표 안에서: 표 도구가 막대에 붙음</h2></div><div class="wy focus"><div class="wy-bar" role="toolbar" aria-label="서식"><button type="button" class="wy-b" aria-label="굵게"><b>B</b></button><button type="button" class="wy-b" aria-label="기울임"><i>I</i></button><span class="wy-sep"></span><button type="button" class="wy-b" aria-label="글머리 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button><button type="button" class="wy-b" aria-label="번호 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg></button><span class="wy-sep"></span><button type="button" class="wy-b" aria-label="링크"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button><button type="button" class="wy-b" aria-label="표" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg></button><button type="button" class="wy-b" aria-label="사이트 이름 넣기">{ } 사이트 이름</button><span class="wy-sep"></span><button type="button" class="wy-b">행 추가</button><button type="button" class="wy-b">열 추가</button><button type="button" class="wy-b">행 삭제</button><button type="button" class="wy-b">열 삭제</button><button type="button" class="wy-b dg">표 지우기</button><button type="button" class="wy-b wy-md" aria-label="마크다운 원문으로 보기">마크다운</button></div><div class="tpl" contenteditable="true"><p>수집하는 항목과 보관 기간</p><table><thead><tr><th>항목</th><th>보관 기간</th></tr></thead><tbody><tr><td>이름, 메일</td><td class="cur">동의 철회 시까지</td></tr><tr><td>연락처</td><td>1년</td></tr></tbody></table></div></div><p class="st-note">표 버튼은 머리 행이 있는 2x2 표를 넣는다. 커서가 표 안에 있을 때만 표 도구 5개가 나타나고, 표를 벗어나면 사라진다. 칸 테두리 1px var(--line), 머리 행 배경 var(--soft), 칸 안 여백 6px 10px.</p></section>
+<section class="st"><div class="st-h"><span class="st-n">4</span><h2>마크다운 원문: 저장되는 그대로 보기</h2></div><div class="wy focus"><div class="wy-bar" role="toolbar" aria-label="서식"><button type="button" class="wy-b" aria-label="굵게" disabled><b>B</b></button><button type="button" class="wy-b" aria-label="기울임" disabled><i>I</i></button><span class="wy-sep"></span><button type="button" class="wy-b" aria-label="글머리 목록" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button><button type="button" class="wy-b" aria-label="번호 목록" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg></button><span class="wy-sep"></span><button type="button" class="wy-b" aria-label="링크" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button><button type="button" class="wy-b" aria-label="표" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg></button><button type="button" class="wy-b" aria-label="사이트 이름 넣기" disabled>{ } 사이트 이름</button><button type="button" class="wy-b wy-md" aria-label="마크다운 원문으로 보기" aria-pressed="true">서식으로 보기</button></div><textarea class="raw" spellcheck="false">**[선택] 광고성 정보 메일 수신 동의**
+
+{사이트 이름}(이)가 보내는 아래 소식을 메일로 받습니다.
+
+- 새 프로그램과 행사 안내
+- 할인과 혜택 소식
+
+동의하지 않아도 문의와 신청은 그대로 할 수 있으며, 메일 하단의 [수신 거부 링크](https://proofer.tech/unsubscribe)로 언제든지 수신을 거부할 수 있습니다.</textarea></div><p class="st-note">같은 상자 안에서 본문만 고정폭 글꼴 textarea 로 바뀐다. 서식 버튼은 흐리게 꺼지고 오른쪽 버튼만 "서식으로 보기"로 눌린 채 남는다. 높이는 바꾸기 전 본문 높이를 그대로 쓴다.</p></section>
+<section class="st"><div class="st-h"><span class="st-n">5</span><h2>비어 있음: 배포한 버전이 하나도 없음</h2></div><div class="wy"><div class="wy-bar" role="toolbar" aria-label="서식"><button type="button" class="wy-b" aria-label="굵게"><b>B</b></button><button type="button" class="wy-b" aria-label="기울임"><i>I</i></button><span class="wy-sep"></span><button type="button" class="wy-b" aria-label="글머리 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button><button type="button" class="wy-b" aria-label="번호 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg></button><span class="wy-sep"></span><button type="button" class="wy-b" aria-label="링크"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button><button type="button" class="wy-b" aria-label="표"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg></button><button type="button" class="wy-b" aria-label="사이트 이름 넣기">{ } 사이트 이름</button><button type="button" class="wy-b wy-md" aria-label="마크다운 원문으로 보기">마크다운</button></div><div class="tpl" contenteditable="true"><p class="ph">동의 문구를 적어 주세요. { } 사이트 이름 버튼으로 사이트 이름이 들어갈 자리를 넣을 수 있어요.</p></div></div><p class="st-note">배포한 버전이 없을 때만 빈 칸. 자리 표시 글은 var(--sub), 첫 글자를 치면 사라진다. 버전이 하나라도 있으면 사용 중 버전(없으면 가장 최근 버전) 본문을 넣어 두고 위에 안내 한 줄.</p></section>
+<section class="st"><div class="st-h"><span class="st-n">6</span><h2>읽기 전용: 쓰기 권한이 없음</h2></div><div class="wy ro"><div class="tpl"><p><b>[선택] 광고성 정보 메일 수신 동의</b></p><p><span class="slot">{ } 사이트 이름</span>(이)가 보내는 아래 소식을 메일로 받습니다.</p><ul><li>새 프로그램과 행사 안내</li><li>할인과 혜택 소식</li></ul><p>동의하지 않아도 문의와 신청은 그대로 할 수 있으며, 메일 하단의 <a href="#">수신 거부 링크</a>로 언제든지 수신을 거부할 수 있습니다.</p></div></div><p class="st-note">도구 막대를 숨기고 본문 배경 var(--soft). 시행일, 배포, 초안 버리기도 숨긴다. 버전 목록과 원문 보기는 그대로.</p></section>
+</div>
+<section class="st spec"><div class="st-h"><span class="st-n">규격</span><h2>치수와 동작</h2></div><ul>
+<li>상자: 테두리 1px var(--inp), 모서리 10px, 흰 배경. 포커스면 테두리 var(--p)와 바깥 1px 링. 도구 막대와 본문이 한 상자 안에 있다.</li>
+<li>도구 막대: 높이 42px(위아래 6px + 버튼 30px), 배경 var(--soft), 아래 경계 1px var(--line). 한 줄 고정, 넘치면 가로 스크롤(줄바꿈 금지). 본문을 스크롤해도 막대는 상자 위에 붙어 있다.</li>
+<li>버튼: 30x30 이상, 모서리 6px, 테두리 없음, 아이콘 16px, 글자 13px, 사이 2px. 묶음 사이에 1x18px 구분선. 마크다운 버튼만 오른쪽 끝.</li>
+<li>본문: 안쪽 여백 14px 16px, 글자 14px, 줄 높이 1.75. 높이는 내용 따라 늘고 최소 220px, 최대 560px, 넘치면 본문 안에서만 스크롤.</li>
+<li>{사이트 이름}: 본문에서는 연두 칩으로 보이고 한 덩어리로 지워진다. 저장할 때는 {사이트 이름} 글자 그대로.</li>
+<li>켜는 서식은 공개 약관이 그리는 범위뿐: 굵게, 기울임, 글머리 목록, 번호 목록, 링크, 표. 제목, 인용, 코드, 이미지는 붙여 넣으면 보통 글로 바뀐다.</li>
+<li>받는 사람 미리보기는 두지 않는다. 편집기 본문이 공개 약관과 같은 모양으로 그린다.</li>
+</ul></section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1600}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
