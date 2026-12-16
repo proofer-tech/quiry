@@ -245,7 +245,9 @@ button.ri{border:0;padding:0;background:transparent;cursor:pointer}
 .qc .prefill{display:flex;gap:8px;align-items:center;padding:8px 12px;border-radius:8px;background:var(--ps);color:var(--ph);font-size:13px}
 /* 원문 보기: 공유 모듈(term.js)을 모드별로 그대로 띄운다 */
 .qc .vw{position:relative;display:inline-block}
-.qc .vw-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:6;display:flex;flex-direction:column;min-width:220px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px -22px rgba(20,30,80,.34);text-align:left}
+.qc .tw:has(.vw-pop){overflow:visible}
+/* 표 밖으로 뜨고, 아래 공간이 모자라면 위로 펼친다(구현은 body 포털 + 자리 뒤집기) */
+.qc .vw-pop{position:absolute;right:0;bottom:calc(100% + 6px);z-index:6;display:flex;flex-direction:column;min-width:220px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px -22px rgba(20,30,80,.34);text-align:left}
 .qc .vw-h{padding:6px 10px 8px;font-size:12px;color:var(--sub);white-space:normal}
 .qc .vw-pop a{display:flex;align-items:center;min-height:36px;padding:0 10px;border-radius:8px;font-size:14px;white-space:nowrap}
 .qc .vw-pop a:hover{background:var(--soft)}
