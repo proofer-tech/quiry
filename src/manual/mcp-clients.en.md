@@ -40,7 +40,7 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 | My account | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | History and export | `list_events` `export_workspace` `export_contacts_csv` |
 | Import | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
-| Terms items | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` |
+| Terms items | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` `get_term_notice` `update_term_notice` |
 
 A Send button block (`btn`) can take `color` (for example `#3A79E3`). Invalid values are dropped, and without it the default button color from Send settings is used. Read and change the default with `btn_color` in `get_send_settings` and `update_send_settings`. Button text turns white or black to match the button color.
 
@@ -77,6 +77,26 @@ To publish, always pass `agreed: true` and a non-empty `deploy_note` (the deploy
 To tell customers, pass `consenters` as `notify`. The default is `none`, which tells no one. If the change is unfavorable to customers, also pass `unfavorable: true`. When the effective date is less than 7 days away (30 days for an unfavorable change), you get a `notify_too_close` error.
 
 > Publishing cannot be undone. Published text cannot be edited, so to change it, create a new draft and publish again.
+
+## Read and change terms notice settings with MCP
+
+Settings that decide how customers are told when your terms change are read with `get_term_notice` and changed with `update_term_notice`. Both tools need the `workspace.settings` permission on the token. Auto notice, reconfirmation, and the quiry mark are Partner plan settings.
+
+| Tool | What it does | Arguments |
+|---|---|---|
+| `get_term_notice` | Read the current settings | none |
+| `update_term_notice` | Change settings | `show_quiry`, `auto_notice`, `reconfirm`, `with_send` |
+
+`get_term_notice` returns `plan`, `partner`, `show_quiry`, `auto_notice`, and `reconfirm`. `reconfirm` holds whether it is on (`on`), who turned it on (`by`), and when (`at`). Read the notice timing in `result_when` and the reconfirmation lead time in `reconfirm_lead_days`.
+
+All four values of `update_term_notice` are `true` or `false`. Pass at least one of the first three; only the values you pass change. A change adds one `workspace.settings_updated` entry to `list_events`.
+
+- `show_quiry`: whether the terms screen shows the quiry mark. Turning it off needs Partner.
+- `auto_notice`: whether customers are told automatically when you publish terms.
+- `reconfirm`: whether customers are asked to confirm the terms again.
+- `with_send`: whether to turn sending on too when it is off.
+
+On Free, turning on auto notice or reconfirmation, or turning off the quiry mark, stops with a `partner_only` error and nothing changes. Reading works on Free too. On Partner with sending off, you get a `needs_send` error. Pass `with_send: true` along with it and sending is turned on and the settings are saved.
 
 ## What you can't do with MCP
 

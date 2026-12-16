@@ -40,7 +40,7 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 | 내 계정 | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | 기록과 내보내기 | `list_events` `export_workspace` `export_contacts_csv` |
 | 가져오기 | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
-| 약관 항목 | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` |
+| 약관 항목 | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` `get_term_notice` `update_term_notice` |
 
 발송 메일의 버튼 블록(`btn`)에는 `color`(예: `#3A79E3`)를 넣을 수 있어요. 형식이 틀린 값은 버려지고, 비우면 발송 설정의 기본 버튼 색을 써요. 기본 버튼 색은 `get_send_settings`, `update_send_settings`의 `btn_color`로 읽고 바꿔요. 버튼 글자는 버튼 색에 맞춰 흰색이나 검정으로 정해져요.
 
@@ -77,6 +77,26 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 고객에게 알리려면 `notify`에 `consenters`를 넘겨요. 기본값은 `none`이라 알리지 않아요. 고객에게 불리한 변경이면 `unfavorable: true`도 함께 넘겨요. 시행일이 7일(불리한 변경은 30일)보다 가까우면 `notify_too_close` 오류가 나요.
 
 > 배포는 되돌릴 수 없어요. 배포한 문구는 고칠 수 없으니, 고쳐야 하면 새 초안을 만들어 다시 배포해요.
+
+## MCP로 약관 통지 설정 읽고 바꾸기
+
+약관을 바꿨을 때 고객에게 알리는 설정은 `get_term_notice`로 읽고 `update_term_notice`로 바꿔요. 두 도구 모두 토큰에 `workspace.settings` 권한이 있어야 해요. 자동 통지, 재확인, quiry 표시는 Partner 요금제 설정이에요.
+
+| 도구 | 하는 일 | 넘기는 값 |
+|---|---|---|
+| `get_term_notice` | 현재 설정 읽기 | 없음 |
+| `update_term_notice` | 설정 바꾸기 | `show_quiry`, `auto_notice`, `reconfirm`, `with_send` |
+
+`get_term_notice`는 `plan`, `partner`, `show_quiry`, `auto_notice`, `reconfirm`을 돌려줘요. `reconfirm`에는 켜짐 여부(`on`)와 켠 사람(`by`), 켠 시각(`at`)이 들어 있어요. 통지 시점은 `result_when`, 재확인 안내 기간은 `reconfirm_lead_days`로 읽어요.
+
+`update_term_notice`의 네 값은 모두 `true`나 `false`예요. 앞의 세 개 중 하나는 꼭 넘기고, 넘긴 항목만 바뀌어요. 바뀌면 `list_events`에 `workspace.settings_updated`가 한 줄 남아요.
+
+- `show_quiry`: 약관 화면에 quiry 표시를 보일지 정해요. 끄려면 Partner여야 해요.
+- `auto_notice`: 약관을 배포하면 고객에게 자동으로 통지할지 정해요.
+- `reconfirm`: 고객에게 약관 재확인을 받을지 정해요.
+- `with_send`: 발송이 꺼져 있을 때 발송도 함께 켤지 정해요.
+
+Free에서 자동 통지, 재확인을 켜거나 quiry 표시를 끄면 `partner_only` 오류가 나고 아무것도 바뀌지 않아요. 읽기는 Free에서도 돼요. Partner인데 발송이 꺼져 있으면 `needs_send` 오류가 나요. `with_send: true`를 함께 넘기면 발송도 켜지고 설정이 저장돼요.
 
 ## MCP로 할 수 없는 것
 
