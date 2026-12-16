@@ -2,7 +2,6 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { createTextAction, updateTextAction } from "./actions";
-import { MdBlock } from "@/lib/term-md";
 import MdEditor from "./MdEditor";
 
 // 동의 문구 편집(TermItemDetail 의 동의 문구 탭). 초안이 없으면 시행일과 본문으로 만들고, 있으면 본문을 고친다. 미리보기는 공개 약관 페이지와 같은 MdBlock 이다.
@@ -29,14 +28,6 @@ export default function TextEditor({ ws, itemId, itemName, textId, initial, effe
             {children}
             {msg && <span className={msg.ok ? "sd-muted" : "td-err"} role={msg.ok ? "status" : "alert"}>{msg.t}</span>}
           </div>
-        </div>
-        <div className="td-f2">
-          <div className="td-sech"><h2>{T.recv}</h2></div>
-          <div className="td-card"><div className="td-cb">
-            <label className="td-chk"><input type="checkbox" checked={false} readOnly disabled /><b>{itemName}</b></label>
-            <div className="td-md" aria-live="polite">{body.trim() ? <MdBlock text={body} /> : <p className="sd-muted">{T.empty}</p>}</div>
-          </div></div>
-          <p className="td-tiny">{T.recvHint}</p>
         </div>
       </div>
     </div>

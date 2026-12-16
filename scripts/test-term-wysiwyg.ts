@@ -35,7 +35,7 @@ import { createElement as h } from "react";
   e = mk("글"); e.commands.selectAll(); e.chain().focus().toggleOrderedList().run(); assert.equal(md(e), "1. 글");
   e = mk("글"); e.commands.selectAll(); e.chain().focus().setLink({ href: "https://a.com" }).run(); assert.equal(md(e), "[글](https://a.com)");
   e = mk(""); e.chain().focus().insertTable({ rows: 2, cols: 2, withHeaderRow: true }).run(); assert.match(md(e), /^\| {1,}\| {1,}\|\n\| --- \| --- \|\n/);
-  e = mk(""); e.chain().focus().insertContent("{사이트 이름}").run(); assert.equal(md(e), "{사이트 이름}");
+  e = mk(""); e.chain().focus().insertContent({ type: "siteSlot" }).run(); assert.equal(md(e), "{사이트 이름}");
 
   // 3. 원문 보기에서 고친 내용이 위지윅으로 돌아와도 유지
   e = mk("처음"); e.commands.setContent(rich + "\n\n끝", { contentType: "markdown" }); assert.equal(md(e), rich + "\n\n끝");
@@ -45,6 +45,26 @@ import { createElement as h } from "react";
   const html = renderToStaticMarkup(h(MdBlock, { text: md(e) }));
   assert.match(html, /<table>.*<th>a<\/th>.*<a href="https:\/\/b\.com"[^>]*>x<\/a>/); assert.match(html, /<a href="https:\/\/a\.com"[^>]*>이름<\/a>/);
   assert.match(renderToStaticMarkup(h(MdBlock, { text: "*기울임*" })), /<em>기울임<\/em>/);
+
+  // 4b. {사이트 이름} 은 atom 노드로 파싱되고 저장 값은 글자 그대로다
+  e = mk("가 {사이트 이름}(은) 나"); assert.equal(e.getJSON().content![0].content!.some((n: any) => n.type === "siteSlot"), true); assert.equal(md(e), "가 {사이트 이름}(은) 나");
+
+  // 4c. MdEditor 마운트: 사용 중 버전 본문이 그대로 보이고, 마운트와 읽기 전용 전환에서 onChange 가 불리지 않는다
+  const { createRoot } = await import("react-dom/client"); const { act } = await import("react");
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  const { default: MdEditor } = await import("../src/app/term/MdEditor");
+  const L = Object.fromEntries(["bold", "italic", "ul", "ol", "link", "table", "site", "siteBtn", "raw", "rawAria", "wys", "apply", "unlink", "linkBad", "addRow", "addCol", "delRow", "delCol", "delTable"].map((k) => [k, k])) as any;
+  const calls: string[] = [];
+  const host = document.createElement("div"); document.body.appendChild(host);
+  const root = createRoot(host);
+  const view = (disabled: boolean) => h(MdEditor, { value: rich, onChange: (v: string) => calls.push(v), disabled, label: "본문", placeholder: "", L });
+  await act(async () => { root.render(view(false)); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+  assert.match(host.querySelector(".td-wys")!.textContent!, /\[필수\] 약관/); assert.equal(host.querySelector(".td-wys .slot")?.textContent, "{ } 사이트 이름");
+  assert.equal(host.querySelectorAll(".td-wy-bar .td-wy-b").length, 8);
+  await act(async () => { root.render(view(true)); }); await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+  assert.equal(host.querySelector(".td-wy-bar"), null);
+  assert.deepEqual(calls, [], "마운트와 읽기 전용 전환에서 onChange 가 불리면 안 된다");
 
   // 5. 읽기 전용
   e = mk("글", false); assert.equal(e.isEditable, false);

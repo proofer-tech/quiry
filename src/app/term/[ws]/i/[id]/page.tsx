@@ -48,7 +48,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const pubKeys = ["btn", "title", "item", "ver", "eff", "effHint", "note", "req", "ph", "hint", "agree", "cancel", "close", "err.invalid", "err.too_close", "warn.notify", "btnNotify", ...["label", "none", "noneHint", "yes", "yesHint", "to", "toV", "when", "whenV", "how", "howV", "unf", "unfHint", "pv", "foot", "saved", "off"].map((k) => `nt.${k}`)];
   const mailKeys: [string, string][] = [["nt.pvSubject", "subject"], ["nt.pvBody.a", "a"], ["nt.pvBody.cmp", "cmp"], ["nt.pvBody.b", "b"], ["nt.pvBody.wd", "wd"], ["nt.pvBody.c", "c"]];
   const pub = Object.fromEntries([...pubKeys.map((k) => [k, t(L, `term.pub.${k}`)]), ...mailKeys.map(([k, m]) => [k, t(L, `term.nt.mail.${m}`)]), ["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]]) as React.ComponentProps<typeof PublishButton>["T"];
-  const tbT = Object.fromEntries(["bold", "italic", "ul", "ol", "link", "table", "site", "raw", "wys", "linkAsk"].map((k) => [k, t(L, `term.ed.tb.${k}`)])) as React.ComponentProps<typeof TextEditor>["L"];
+  const tbT = Object.fromEntries(["bold", "italic", "ul", "ol", "link", "table", "site", "siteBtn", "raw", "rawAria", "wys", "apply", "unlink", "linkBad", "addRow", "addCol", "delRow", "delCol", "delTable"].map((k) => [k, t(L, `term.ed.tb.${k}`)])) as React.ComponentProps<typeof TextEditor>["L"];
   const edT = Object.fromEntries([...["editing", "basedOn", "firstVer", "verHint", "recv", "recvHint", "eff", "effHint", "body", "ph", "preview", "empty", "create", "save", "saved"].map((k) => [k, t(L, `term.ed.${k}`)]), ...["invalid", "forbidden", "fail"].map((k) => [`err.${k}`, t(L, `term.ed.err.${k}`)])]) as React.ComponentProps<typeof TextEditor>["T"];
   const today = kstToday(new Date());
   const liveId = versions.find((v) => v.effective_on <= today)?.id;
@@ -143,7 +143,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               </aside>
               <div className="td-vedit">
                 {seed && <p className="td-tiny">{t(L, "term.ed.seeded", { ver: seed.version })}</p>}
-                <TextEditor key={draft?.id ?? "new"} ws={slug} itemId={id} itemName={item.name} textId={draft?.id ?? null} initial={draft?.body ?? seed?.body ?? ""} effectiveOn={draft?.effective_on ?? ""} base={versions[0]?.version ?? null} version={draft?.version ?? null} can={canWrite} T={edT} L={tbT}>
+                <TextEditor key={draft?.id ?? "new"} ws={slug} itemId={id} itemName={item.name} textId={draft?.id ?? null} initial={draft?.body ?? seed?.body ?? ""} effectiveOn={draft?.effective_on ?? ""} base={versions[0]?.version ?? null} version={draft?.version ?? null} can={canWrite} T={versions.length ? { ...edT, ph: "" } : edT} L={tbT}>
               {draft && <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} liveNote={versions[0] ? t(L, "term.pub.liveNote", { live: versions[0].version }) : null} effectiveOn={draft.effective_on} can={canWrite} consenters={items.find((x) => x.id === id)?.granted ?? 0} site={ctx.workspace.name} today={kstToday(new Date())} lang={L} T={pub} />}
             </TextEditor>
               </div>

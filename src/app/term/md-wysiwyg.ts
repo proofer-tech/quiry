@@ -1,13 +1,25 @@
 import StarterKit from "@tiptap/starter-kit";
 import { Table, TableRow, TableHeader, TableCell } from "@tiptap/extension-table";
 import { MarkdownManager } from "@tiptap/markdown";
-import type { AnyExtension } from "@tiptap/core";
+import { Node, type AnyExtension } from "@tiptap/core";
 
 // 위지윅이 켜는 서식은 공개 MdBlock(src/lib/term-md.tsx)이 그리는 범위(굵게, 기울임, 링크, 글머리/번호 목록, 표)다. 제목, 취소선, 코드, 인용, 이미지, 구분선은 끈다.
 export const SITE_TOKEN = "{사이트 이름}";
+// {사이트 이름}: 본문에서 연두 칩으로 보이고 한 덩어리로 지워지는 인라인 atom. 저장 값은 글자 그대로 {사이트 이름}.
+export const SiteSlot = Node.create({
+  name: "siteSlot", group: "inline", inline: true, atom: true, selectable: true,
+  parseHTML: () => [{ tag: "span[data-slot]" }],
+  renderHTML: () => ["span", { "data-slot": "", class: "slot", contenteditable: "false" }, "{ } 사이트 이름"],
+  markdownTokenizer: {
+    name: "siteSlot", level: "inline", start: (src: string) => src.indexOf(SITE_TOKEN),
+    tokenize: (src: string) => (src.startsWith(SITE_TOKEN) ? { type: "siteSlot", raw: SITE_TOKEN } : undefined),
+  },
+  parseMarkdown: () => ({ type: "siteSlot" }),
+  renderMarkdown: () => SITE_TOKEN,
+});
 export const extensions = (): AnyExtension[] => [
   StarterKit.configure({ heading: false, strike: false, code: false, codeBlock: false, blockquote: false, horizontalRule: false, underline: false, link: { openOnClick: false, autolink: false, protocols: ["http", "https", "mailto"] } }),
-  Table, TableRow, TableHeader, TableCell,
+  Table, TableRow, TableHeader, TableCell, SiteSlot,
   // @tiptap/markdown 은 에디터 쪽에서 Markdown 확장으로 붙인다(use-editor 에서 추가)
 ];
 
