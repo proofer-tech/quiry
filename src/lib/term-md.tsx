@@ -1,16 +1,17 @@
 import { createElement as h, type ReactNode } from "react";
 
-// 공개 약관 본문 마크다운(표, 번호 목록, 글머리 목록, 굵게, 링크). 문자열을 React 요소로만 만들어서 HTML 직접 입력은 이스케이프된다.
-// ponytail: 필요한 문법만 직접 해석한다(중첩 목록, 기울임, 코드, 이미지 없음). 더 필요하면 marked 같은 파서를 붙인다.
+// 공개 약관 본문 마크다운(표, 번호 목록, 글머리 목록, 굵게, 기울임, 링크). 문자열을 React 요소로만 만들어서 HTML 직접 입력은 이스케이프된다.
+// ponytail: 필요한 문법만 직접 해석한다(중첩 목록, 코드, 이미지 없음). 더 필요하면 marked 같은 파서를 붙인다.
 const SAFE = /^(https?:|mailto:)/i;
 export function inline(s: string): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  const re = /\*\*(.+?)\*\*|\*([^*\s][^*\n]*?)\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
   let i = 0, m: RegExpExecArray | null, k = 0;
   while ((m = re.exec(s))) {
     if (m.index > i) out.push(s.slice(i, m.index));
     if (m[1] !== undefined) out.push(h("strong", { key: k++ }, inline(m[1])));
-    else if (SAFE.test(m[3])) out.push(h("a", { key: k++, href: m[3], rel: "noopener noreferrer", target: m[3][0] === "m" ? undefined : "_blank" }, m[2]));
+    else if (m[2] !== undefined) out.push(h("em", { key: k++ }, inline(m[2])));
+    else if (SAFE.test(m[4])) out.push(h("a", { key: k++, href: m[4], rel: "noopener noreferrer", target: m[4][0] === "m" ? undefined : "_blank" }, m[3]));
     else out.push(m[0]); // 허용하지 않는 scheme 은 일반 텍스트
     i = m.index + m[0].length;
   }

@@ -170,3 +170,13 @@
 .td-ov.inline .td-ovc { height: auto; max-height: calc(100% - 128px); overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
 .td-ov.inline .td-ovc iframe { height: auto; }
 .td-ovx { align-self: flex-end; }
+.td-wy { display: flex; flex-direction: column; gap: 8px; }
+.td-tbar { display: flex; flex-wrap: wrap; gap: 4px; }
+.td-tb[aria-pressed="true"] { background: var(--soft); }
+.td-wys { font-family: inherit; line-height: 1.7; overflow: auto; max-height: 640px; }
+.td-wys:focus-visible { outline: var(--q-line-w) solid var(--line); }
+.td-wys p { margin: 0 0 8px; }
+.td-wys table { border-collapse: collapse; min-width: 100%; font-size: var(--fs125); }
+.td-wys th, .td-wys td { border: var(--q-line-w) solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; min-width: 3em; }
+.td-wys th { background: var(--soft); }
+.td-wys a { text-decoration: underline; }
