@@ -113,8 +113,9 @@ const SEEN: Record<string, number> = { today: 1, "7d": 7, "30d": 30 };
 const FIRST: Record<string, number> = { "7d": 7, "30d": 30, "90d": 90 };
 
 export const VIEWS = [
-  ["all", "common.all"], ["open", "console.contacts.view.open"], ["waiting", "console.common.waitingForReply"], ["new", "console.contacts.view.new"], ["verified", "console.contacts.view.verified"], ["dup", "console.contacts.view.dup"],
+  ["all", "common.all"], ["new", "console.contacts.view.new"], ["verified", "console.contacts.view.verified"], ["dup", "console.contacts.view.dup"],
 ] as const;
+// 문의 상태 빠른 보기(open, waiting)는 시안 LeadList 에서 빠졌다. 옛 주소(?view=open)는 계속 걸러지도록 viewMatch 에는 남긴다
 
 // opt.limit: 돌려줄 행 수(기본 300), opt.contacts: 읽을 고객 수(기본 2000). 센드의 받는 사람 고르기가 같은 조회로 전체를 읽을 때 넓힌다
 export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { limit?: number; contacts?: number } = {}) {
@@ -212,7 +213,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
     verified: (r) => r.identities.some((i) => !!i.verified_at),
     dup: (r) => dups.has(r.id),
   };
-  const viewCounts = Object.fromEntries(VIEWS.map(([k]) => [k, all.filter(viewMatch[k]).length])) as Record<string, number>;
+  const viewCounts = Object.fromEntries(Object.keys(viewMatch).map((k) => [k, all.filter(viewMatch[k]).length])) as Record<string, number>;
 
   // 필터 하나씩: 각 묶음의 건수는 그 묶음을 뺀 나머지 조건으로 센다
   const tests: Record<string, (r: ContactRow) => boolean> = {

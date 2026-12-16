@@ -163,7 +163,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
             <input type="search" name="q" defaultValue={f.q ?? ""} placeholder={t(L, ctx.can("contact.pii.read") ? "console.contacts.searchPlaceholderPii" : "console.contacts.searchPlaceholder")} />
           </label>
         </div>
-        <label htmlFor="crm-fdr" className="q-btn outline q-fdr-open" role="button">{t(L, "console.contacts.filterBtn", { n: nFilters })}</label>
+        <label htmlFor="crm-fdr" className="q-btn outline q-fdr-open" role="button" aria-label={t(L, "console.contacts.filterBtn", { n: nFilters })}><Icon name="sliders" />{t(L, "console.contacts.filters")}{nFilters > 0 && <b>{nFilters}</b>}</label>
         <div className="q-fdr">
         <div className="q-fdr-head"><b>{t(L, "console.contacts.filters")}</b><label htmlFor="crm-fdr" className="q-btn ghost icon" role="button" aria-label={t(L, "common.close")}><Icon name="x" /></label></div>
         <div className="q-side-body">
@@ -317,6 +317,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                       <td className="c-sites"><span className="q-favs">{r.sites.map((s) => siteOf.get(s)).filter(Boolean).map((s) => <span key={s!.id} title={s!.name}><SiteIcon src={s!.favicon} name={s!.name} /></span>)}</span></td>
                       <td className="c-conv q-muted">{r.total > 0 ? tn(L, "console.contacts.convCount", r.total) : <span className="q-none">{t(L, "common.none")}</span>}</td>
                       <td className="q-num c-last q-muted" data-l={t(L, "console.common.lastConversation")}>-</td>
+                      <td className="c-act" />
                       <td className="q-num c-seen q-muted" data-l={t(L, "console.contacts.seenShort")}>-</td>
                       <td className="q-num c-first">{fmtShort(r.firstSeen, L)}</td>
                       <td className="q-muted c-src">-</td>
@@ -324,6 +325,8 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                     </tr>
                   );
                   const sub = r.identities.find((i) => i.kind === "email")?.display ?? r.identities[0]?.display;
+                  // 휴대폰 행 둘째 줄의 최근 활동(시안 LeadList 최근 활동 열). 지금 목록 조회에 있는 문의만 보인다
+                  const act = r.total === 0 ? null : r.waitingSince ? t(L, "console.contacts.waitingFor", { duration: fmtDuration(Date.now() - Date.parse(r.waitingSince), L) }) : r.open + r.snoozed > 0 ? tn(L, "console.contacts.openCount", r.open + r.snoozed) : t(L, "console.contacts.allClosed");
                   return (
                     <tr key={r.id}>
                       {canTag && <td className="sel"><input type="checkbox" data-sel={r.id} aria-label={t(L, "console.contacts.bulk.selectRow", { name: r.label })} /></td>}
@@ -337,6 +340,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                       <td className="c-sites"><span className="q-favs">{r.sites.map((s) => siteOf.get(s)).filter(Boolean).map((s) => <span key={s!.id} title={s!.name}><SiteIcon src={s!.favicon} name={s!.name} /></span>)}</span></td>
                       <td className="c-conv">{r.total > 0 ? <span className="q-conv-count"><span className="q-conv-total">{tn(L, "console.contacts.convCount", r.total)}</span>{r.open + r.snoozed > 0 ? <span className="q-chip brand dot">{tn(L, "console.contacts.openCount", r.open + r.snoozed)}</span> : <span className="q-muted">{t(L, "console.contacts.allClosed")}</span>}</span> : <span className="q-none">{t(L, "common.none")}</span>}</td>
                       <td className="q-num c-last" data-l={t(L, "console.common.lastConversation")}>{r.waitingSince ? <span className="q-wait">{t(L, "console.contacts.waitingFor", { duration: fmtDuration(Date.now() - Date.parse(r.waitingSince), L) })}</span> : r.lastConvAt ? fmtShort(r.lastConvAt, L) : <span className="q-none">{t(L, "common.none")}</span>}</td>
+                      <td className="c-act">{act && <span className="q-lact"><span className="q-svb inquiry">{t(L, "console.listFilter.svc.inquiry")}</span><span className="q-lact-t">{act}</span>{r.lastConvAt && <small>{fmtShort(r.lastConvAt, L)}</small>}</span>}</td>
                       <td className="q-num c-seen" data-l={t(L, "console.contacts.seenShort")}>{r.last_seen_at ? fmtShort(r.last_seen_at, L) : <span className="q-none">{t(L, "common.none")}</span>}</td>
                       <td className="q-num c-first">{fmtShort(r.firstSeen, L)}</td>
                       <td className="q-muted c-src">{t(L, r.source === "channeltalk" ? "console.common.channelTalk" : r.source === "import" ? "console.common.import" : "console.common.widget")}</td>
