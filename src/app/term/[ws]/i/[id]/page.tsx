@@ -101,7 +101,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     ? <span key={k} className="td-tab" role="tab" aria-selected="false" aria-disabled="true" title={t(L, "term.n.locked")}>{label}</span>
     : <Link key={k} href={href(k)} className="td-tab" role="tab" aria-selected={tab === k}>{label}</Link>;
   return (
-    <div className="sd-shell">
+    <div className="sd-shell td-shell">
       <aside className="td-side">
         <Link className="td-back" href={`/${slug}`}>{t(L, "term.d.back")}</Link>
         <nav className="td-nav">{items.map((it) => <Link key={it.id} className="td-ni" href={`/${slug}/i/${it.id}`} aria-current={it.id === id ? "page" : undefined}>{it.name}</Link>)}</nav>
