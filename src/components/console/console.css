@@ -95,8 +95,9 @@
 .q-menu > summary { list-style: none; }
 .q-menu > summary::-webkit-details-marker { display: none; }
 .q-menu .q-pop { right: 0; top: calc(100% + 6px); min-width: 260px; }
-.q-pop-item { display: block; width: 100%; min-height: 40px; padding: 0 12px; border: 0; border-radius: var(--q-radius-item); background: none; text-align: left; cursor: pointer; font-size: var(--q-fs-ui); }
+.q-pop-item { display: flex; align-items: center; width: 100%; min-height: 40px; padding: 0 12px; border: 0; border-radius: var(--q-radius-item); background: none; text-align: left; text-decoration: none; color: inherit; cursor: pointer; font-size: var(--q-fs-ui); }
 .q-pop-item:hover { background: var(--q-surface-soft); }
+.q-pop-item:focus-visible { outline: 2px solid var(--q-primary); outline-offset: -2px; }
 
 /* 흰 카드 */
 .q-card { background: var(--q-surface); border: var(--q-line-w) solid var(--q-line); border-radius: var(--q-radius-card); }
