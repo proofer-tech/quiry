@@ -88,11 +88,21 @@ body{margin:0}
 @media (prefers-reduced-motion:reduce){.wait i{animation:none}}
 .acts{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:24px}
 .acts .lk{font-size:14px}
+.steps{list-style:none;margin:0 0 20px;padding:0;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+.steps li{display:flex;align-items:center;gap:6px}
+.steps li+li::before{content:"";width:16px;height:1px;background:var(--inp);margin-right:2px}
+.steps .n{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--inp);font-size:11.5px;font-variant-numeric:tabular-nums}
+.steps [aria-current="step"]{color:var(--ink)}
+.steps [aria-current="step"] .n{background:var(--p);box-shadow:none;color:#fff}
+.steps .done .n{background:var(--ps);box-shadow:none;color:var(--p)}
+.from{display:inline-flex;align-items:center;gap:6px;height:24px;margin-bottom:12px;padding:0 10px;border-radius:999px;background:var(--ps);color:var(--p);font-size:12.5px}
+.next{margin-top:4px;font-size:13px;color:var(--sub);text-align:center}
 </style>
 </helmet>
 <div class="lg">
   <a href="Landing.dc.html" aria-label="quiry 홈"><img class="wm" src="/_blob/1b96b426652ab14f3bf91cd0ab3c88a4" alt="quiry"></a>
   <main class="card wide">
+    <ol class="steps" aria-label="가입 단계"><li class="done"><span class="n">1</span>워크스페이스</li><li class="done"><span class="n">2</span>사이트</li><li aria-current="step"><span class="n">3</span>위젯 설치</li></ol>
     <h1>위젯을 붙여 주세요</h1>
     <p class="d">코딩 AI에게 아래 문장을 그대로 보내면 돼요.</p>
     <div class="ctabs" role="tablist" aria-label="설치 방법"><button type="button" role="tab" aria-selected="true">AI에게 부탁</button><button type="button" role="tab" aria-selected="false" tabindex="-1">코드로 넣기</button></div>
@@ -101,7 +111,7 @@ body{margin:0}
       <span><span class="k">quiry.me/docs</span> 를 읽고 우리 사이트 모든 페이지에 quiry 위젯을 붙여 줘. 워크스페이스는 <span class="s">today-table</span>, 위젯은 <span class="s">todaytable-lovable-app</span> 야. 로그인한 회원이면 이름과 이메일도 quiry에 넘겨 줘.</span>
     </div>
     <div class="wait" role="status"><i aria-hidden="true"></i>todaytable.lovable.app 에서 위젯이 뜨기를 기다리고 있어요</div>
-    <div class="acts"><a class="lk" href="ConsoleInbox.dc.html">나중에 붙일게요</a><a class="btn" href="ConsoleInbox.dc.html" style="width:auto;padding:0 20px">문의함으로 가기</a></div>
+    <div class="acts"><a class="lk" href="ConsoleInboxFirst.dc.html">나중에 붙일게요</a><a class="btn" href="ConsoleInbox.dc.html" style="width:auto;padding:0 20px">문의함으로 가기</a></div>
   </main>
 </div>
 </x-dc>
