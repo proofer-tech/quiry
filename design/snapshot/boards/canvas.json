@@ -1689,6 +1689,24 @@
       "x": 1520,
       "y": 2920
     },
+    "OnboardSite.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "family",
+      "title": "가입 2 사이트 추가 (공통, quiry.me 에서 가입: 끝나면 패밀리 포털)",
+      "w": 1440,
+      "x": 0,
+      "y": 5360
+    },
+    "OnboardSiteChat.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "family",
+      "title": "가입 2 사이트 추가 (chat.quiry.me 에서 가입: 위젯 설치로 이어짐)",
+      "w": 1440,
+      "x": 3040,
+      "y": 5360
+    },
     "PopoverVariants.dc.html": {
       "h": 1000,
       "page": "components",
@@ -1778,7 +1796,7 @@
     },
     "SettingsIntegrations.dc.html": {
       "expand": "fill",
-      "h": 1800,
+      "h": 1920,
       "page": "family",
       "title": "콘솔 설정 연동 (quiry 서비스 켜고 끄기, 서비스 사이 관계: 발송은 약관이 필요)",
       "w": 1440,
@@ -2508,10 +2526,19 @@
       "expand": "fill",
       "h": 900,
       "page": "family",
-      "title": "콘솔 워크스페이스 만들기 (셀프 가입)",
+      "title": "가입 1 워크스페이스 만들기 (공통, quiry.me 에서 가입)",
       "w": 1440,
       "x": 4560,
       "y": 1940
+    },
+    "WorkspaceNoneChat.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "family",
+      "title": "가입 1 워크스페이스 만들기 (chat.quiry.me 에서 가입)",
+      "w": 1440,
+      "x": 1520,
+      "y": 5360
     },
     "WorkspacePick.dc.html": {
       "expand": "fill",
@@ -2544,7 +2571,7 @@
       "expand": "fill",
       "h": 900,
       "page": "family",
-      "title": "콘솔 워크스페이스 첫 설치",
+      "title": "가입 3 위젯 설치 (문의에서 가입했을 때만 붙는 단계)",
       "w": 1440,
       "x": 4560,
       "y": 2920
@@ -3005,6 +3032,15 @@
       "x": 14340,
       "y": 180
     },
+    "n-onb": {
+      "fill": "blue",
+      "page": "family",
+      "size": 24,
+      "text": "가입 온보딩: 공통 + 가입한 앱의 추가 단계 (2026-12-17 임한솔 요청, 시안)\n- 공통: 1 워크스페이스(이름, 주소), 2 사이트. 사이트는 문의만의 것이 아니라 위젯, 폼 팝업, 약관 공개 페이지가 함께 쓰는 단위라 공통에 둔다. 건너뛸 수 있다.\n- 가입한 곳: 가입을 시작한 앱을 from 으로 들고 온다. chat.quiry.me 랜딩, 문의 매뉴얼, 위젯 아래 '우리 서비스에도 추가하기'는 from=chat. quiry.me 와 패밀리 랜딩은 from 없음.\n- from 없음: 공통 두 단계 뒤 패밀리 포털(FamilyPortal). 고객만 켜진 상태로 시작하고, 나머지 앱은 포털이나 연동에서 켠다.\n- from=chat: 공통 뒤에 3 위젯 설치(WorkspaceStart)를 잇고 문의를 켠다. 건너뛰면 받은 문의 첫 화면(ConsoleInboxFirst)으로 가고, 남은 일은 그 화면의 시작하기 목록이 이어받는다.\n- 다른 앱: 폼, 링크, 발송도 같은 자리에 추가 단계를 붙일 수 있게 from 값만 늘린다. 각 앱의 추가 단계는 아직 정하지 않았다.\n- 같이 고친 것(2026-12-17): 패밀리 포털의 문의 배지를 '기본'에서 '켜짐'으로, 로그인 전 안내 문구를 고객 중심으로. 연동에 문의 카드(켜고 끄기) 추가. 받은 문의 시작하기 목록의 '사이트 추가'는 이미 완료로 그려져 있어 그대로.\n- 정하지 않은 것: 문의 끄기 확인 창(발송 끄기 확인처럼 빠지는 곳과 그대로인 것), 로그인 화면의 '우리 사이트에 quiry 붙이기'는 그대로 둔다(임한솔).",
+      "w": 560,
+      "x": 4560,
+      "y": 5360
+    },
     "n-preview-toggle": {
       "page": "page-1",
       "size": 24,
@@ -3365,6 +3401,14 @@
       "w": 400,
       "x": 0,
       "y": 4980
+    },
+    "tfa-onb": {
+      "kind": "title1",
+      "maxW": 5120,
+      "page": "family",
+      "text": "가입 온보딩 (공통: 워크스페이스, 사이트 + 가입한 앱의 추가 단계)",
+      "x": 0,
+      "y": 5120
     },
     "tfa1": {
       "kind": "title1",
@@ -3794,6 +3838,9 @@
     "WorkspacePickLimit.dc.html",
     "WorkspaceDowngradePick.dc.html",
     "WorkspaceNone.dc.html",
+    "OnboardSite.dc.html",
+    "WorkspaceNoneChat.dc.html",
+    "OnboardSiteChat.dc.html",
     "WorkspaceStart.dc.html",
     "WorkspacePickLocked.dc.html",
     "Legal.dc.html",
