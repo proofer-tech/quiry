@@ -32,9 +32,9 @@ export default async function Webhooks({ params, searchParams }: { params: Promi
   for (const k of new Set(rows.map((r) => r.widget_id))) can.set(k, await canSite(ctx, "notification.adapter.manage", k));
   const canAdd = (await canSite(ctx, "notification.adapter.manage", null)) || (await Promise.all(sites.map((s) => canSite(ctx, "notification.adapter.manage", s.id)))).some(Boolean);
   return (
-    <section>
-      <h1 className="q-h1">{T("settings.nav.webhooks")}</h1>
-      <p className="q-muted">{T("settings.webhooks.lead")}</p>
+    <>
+      <header className="q-head"><div><h1>{T("settings.nav.webhooks")}</h1><p className="q-muted">{T("settings.webhooks.lead")}</p></div></header>
+      <section className="q-sec first">
       <div className="q-table-wrap">
         <table className="q-table" style={{ minWidth: 860 }}>
           <thead><tr><th>{T("common.name")}</th><th>{T("settings.webhooks.colWhen")}</th><th>{T("settings.webhooks.site")}</th><th>{T("settings.webhooks.colTo")}</th><th>{T("settings.notifications.colEnabled")}</th><th><span className="sr-only">{T("settings.webhooks.colActions")}</span></th></tr></thead>
@@ -62,8 +62,9 @@ export default async function Webhooks({ params, searchParams }: { params: Promi
         </table>
       </div>
       {canAdd && <div className="q-actions"><Link className="q-btn outline" href={`/console/${ws}/settings/webhooks/new`}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{T("settings.notifications.addWebhook")}</Link></div>}
-      <span className="q-muted">{T(ctx.workspace.plan === "partner" ? "settings.webhooks.limitNotePartner" : "settings.webhooks.limitNote")}</span>
+      <p className="q-muted">{T(ctx.workspace.plan === "partner" ? "settings.webhooks.limitNotePartner" : "settings.webhooks.limitNote")}</p>
       {lock === "webhook" && <PartnerDialog locale={L} kind="webhook" closeHref={`/console/${ws}/settings/webhooks`} />}
-    </section>
+      </section>
+    </>
   );
 }
