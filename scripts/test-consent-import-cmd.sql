@@ -32,6 +32,8 @@ create table imports (id uuid primary key, workspace_id uuid); create table cont
 \i supabase/migrations/20261216080000_consent_text_events.sql
 \i supabase/migrations/20261217010000_consent_items_site.sql
 \i supabase/migrations/20261217020000_consent_import.sql
+create table terms_acceptances (id uuid primary key default gen_random_uuid());
+\i supabase/migrations/20261218010000_consent_posted_on.sql
 
 do $$
 declare w uuid; w2 uuid; a uuid := gen_random_uuid(); pofol uuid; proofer uuid; other uuid; ipp uuid; ipr uuid; icus uuid; inp uuid; t uuid; t2 uuid; r jsonb; code text; ev int;
@@ -84,4 +86,28 @@ begin
   assert (select count(*) = 1 from events where type = 'consent.text_updated' and payload ? 'copied_from_text'), 'I6c text_updated';
   assert (select count(*) = 0 from consents where item_id in (select id from consent_items where widget_id = proofer)), 'I7 proofer 동의 기록 0';
   raise notice 'ok';
+end $$;
+
+-- 게시일(posted_on)과 item_create 이벤트(20261218010000)
+do $$
+declare w uuid; a uuid := gen_random_uuid(); s uuid; i uuid; t1 uuid; t2 uuid; t3 uuid; t4 uuid; bad text;
+begin
+  insert into workspaces default values returning id into w;
+  insert into widgets (workspace_id, key) values (w, 'po') returning id into s;
+  i := (cmd_consent(w, a, 'item_create', jsonb_build_object('name', '이관', 'site_id', s))->>'id')::uuid;
+  assert (select count(*) = 1 and bool_and(payload->>'site' = 'po') from events where type = 'consent.item_created' and aggregate_id = i), 'P0 item_create 이벤트';
+  t1 := (cmd_consent(w, a, 'text_create', jsonb_build_object('item_id', i, 'effective_on', '2025-03-01', 'body', 'a'))->>'id')::uuid;
+  perform cmd_consent(w, a, 'text_publish', jsonb_build_object('text_id', t1, 'deploy_note', 'x', 'posted_on', '2025-02-20'));
+  assert (select posted_on = '2025-02-20' from consent_texts where id = t1), 'P1 과거 게시일 저장';
+  t2 := (cmd_consent(w, a, 'text_create', jsonb_build_object('item_id', i, 'effective_on', '2025-04-01', 'body', 'b'))->>'id')::uuid;
+  perform cmd_consent(w, a, 'text_publish', jsonb_build_object('text_id', t2, 'deploy_note', 'x'));
+  assert (select posted_on is null from consent_texts where id = t2), 'P2 비우면 null';
+  t3 := (cmd_consent(w, a, 'text_create', jsonb_build_object('item_id', i, 'effective_on', '2025-05-01', 'body', 'c'))->>'id')::uuid;
+  bad := null; begin perform cmd_consent(w, a, 'text_publish', jsonb_build_object('text_id', t3, 'deploy_note', 'x', 'posted_on', '2025-05-02')); exception when others then bad := sqlerrm; end;
+  assert bad = 'posted_on_after_effective', 'P3 시행일 이후 거절 ' || coalesce(bad, 'null');
+  t4 := (cmd_consent(w, a, 'text_create', jsonb_build_object('item_id', i, 'effective_on', '2099-01-01', 'body', 'd'))->>'id')::uuid;
+  bad := null; begin perform cmd_consent(w, a, 'text_publish', jsonb_build_object('text_id', t4, 'deploy_note', 'x', 'posted_on', (current_date + 2)::text)); exception when others then bad := sqlerrm; end;
+  assert bad = 'posted_on_future', 'P4 오늘 이후 거절 ' || coalesce(bad, 'null');
+  assert (select count(*) = 2 and bool_and(published_at is null) from consent_texts where id in (t3, t4)), 'P5 거절되면 배포 안 됨';
+  raise notice 'posted_on ok';
 end $$;

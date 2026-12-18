@@ -56,6 +56,12 @@ const e = (item: string) => ({ entries: [{ contact_id: "cccccccc-cccc-cccc-cccc-
 const r0 = await call("record_consent", e("marketing"));
 assert.ok(r0.isError && text(r0) === "site_required");
 assert.equal(text(await call("get_consent_status", { external_id: "m1", item: "marketing" })), "site_required");
+// 3b. create_consent_item 은 site 키로 사이트를 찾아 item_create 를 부른다. publish 는 posted_on 을 넘긴다
+assert.equal(text(await call("create_consent_item", { name: "직접" })), "site_required");
+assert.ok(!(await call("create_consent_item", { site: "beta", name: "직접" })).isError);
+assert.deepEqual(rpcs.at(-1)!.body.p_args, { site_id: B, name: "직접" });
+assert.ok(!(await call("publish_consent_text", { text_id: "33333333-3333-3333-3333-333333333333", deploy_note: "n", agreed: true, posted_on: "2025-01-02" })).isError);
+assert.equal((rpcs.at(-1)!.body.p_args as { posted_on: string }).posted_on, "2025-01-02");
 // 4. copy_consent_items 는 cmd_consent_import 를 사이트 id 로 부른다. lead_ 쌍은 같은 도구
 const c = await call("copy_consent_items", { from_site: "alpha", to_site: "beta", item_ids: [IA] });
 assert.ok(!c.isError, text(c));

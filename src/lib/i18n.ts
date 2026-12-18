@@ -3039,6 +3039,8 @@ export const ko: Record<string, string> = {
   "mcp.recordConsent.title": "수신 동의 기록하기",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
   "mcp.listConsentItems.description": "사이트 하나의 약관과 동의 항목 목록을 읽습니다(항목 id, 이름, 배포한 최신 버전, 동의한 고객 수). site 는 사이트 키이고 꼭 필요합니다.",
+  "mcp.createConsentItem.title": "약관 항목 직접 만들기",
+  "mcp.createConsentItem.description": "사이트 키(site)와 이름(name)으로 그 사이트에 새 약관 항목을 만듭니다. 만든 항목의 id 로 초안을 쓰고 배포합니다.",
   "mcp.copyConsentItems.title": "다른 사이트의 약관 항목 가져오기",
   "mcp.copyConsentItems.description": "from_site 에서 배포한 최신 문구를 to_site 의 초안으로 복사합니다. 사이트 키 두 개와 가져올 항목 id 를 줍니다. 배포한 적 없는 항목은 가져올 수 없고, 대상에 이미 있는 초안은 overwrite_item_ids 에 든 항목만 덮어씁니다. 동의 기록과 배포 기록은 가져오지 않습니다.",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
@@ -3056,7 +3058,7 @@ export const ko: Record<string, string> = {
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.updateConsentDraft.title": "약관 초안 고치기",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
-  "mcp.publishConsentText.description": "초안을 배포합니다. 책임 확인(agreed: true)과 비어 있지 않은 deploy_note가 필수이고 기본값으로 채우지 않습니다. effective_on은 과거도 됩니다. notify는 none(기본) 또는 consenters입니다.",
+  "mcp.publishConsentText.description": "초안을 배포합니다. 책임 확인(agreed: true)과 비어 있지 않은 deploy_note가 필수이고 기본값으로 채우지 않습니다. effective_on은 과거도 됩니다. posted_on은 이관하는 옛 판의 원래 게시일입니다(오늘과 시행일 이후는 거절). notify는 none(기본) 또는 consenters입니다.",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.publishConsentText.title": "약관 문구 배포하기",
   // src/lib/mcp/consent.ts | MCP client. Error text.
@@ -6694,6 +6696,8 @@ export const en: Record<string, string> = {
   "mcp.recordConsent.title": "Record consent",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
   "mcp.listConsentItems.description": "Read the terms and consent items of one site (item id, name, latest published version, number of customers who agreed). site is the site key and is required.",
+  "mcp.createConsentItem.title": "Create a terms item",
+  "mcp.createConsentItem.description": "Create a new terms item on a site, given the site key and a name. Use the returned id to write a draft and publish it.",
   "mcp.copyConsentItems.title": "Copy terms items from another site",
   "mcp.copyConsentItems.description": "Copy the latest published text of items on from_site into drafts on to_site. Give two site keys and the item ids to copy. Items never published cannot be copied; an existing draft on the target is overwritten only for items listed in overwrite_item_ids. Consent records and publish history are not copied.",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
@@ -6711,7 +6715,7 @@ export const en: Record<string, string> = {
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.updateConsentDraft.title": "Edit terms draft",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
-  "mcp.publishConsentText.description": "Publish a draft. Requires agreed: true (accepting responsibility) and a non-empty deploy_note, neither is defaulted. effective_on may be in the past. notify is none (default) or consenters.",
+  "mcp.publishConsentText.description": "Publish a draft. Requires agreed: true (accepting responsibility) and a non-empty deploy_note, neither is defaulted. effective_on may be in the past. posted_on is the original posting date of a migrated old version (rejected if after today or after effective_on). notify is none (default) or consenters.",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.publishConsentText.title": "Publish terms text",
   // src/lib/mcp/consent.ts | MCP client. Error text.

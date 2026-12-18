@@ -76,6 +76,15 @@ export function registerConsent(server: Srv) {
     return "error" in s ? err(s.error) : json({ items: await listItems(t.workspaceId, s.id) });
   });
 
+  server.registerTool("create_consent_item", { title: T("mcp.createConsentItem.title"), description: T("mcp.createConsentItem.description"), inputSchema: z.object({ site: z.string().max(80).describe("사이트 키 / site key"), name: z.string().min(1).max(80) }) }, async (a, ctx) => {
+    const t = tokOf(ctx);
+    const no = await gate(t, "term.write");
+    if (no) return no;
+    const s = await siteId(t.workspaceId, a.site);
+    if ("error" in s) return err(s.error);
+    try { return json(await cmdConsent(t.workspaceId, t.accountId, "item_create", { site_id: s.id, name: a.name })); } catch (e) { return fail(e); }
+  });
+
   server.registerTool("get_consent_item", { title: T("mcp.getConsentItem.title"), description: T("mcp.getConsentItem.description"), inputSchema: z.object({ item_id: uid }) }, async (a, ctx) => {
     const t = tokOf(ctx);
     const no = await gate(t, "term.read");
@@ -101,14 +110,14 @@ export function registerConsent(server: Srv) {
 
   server.registerTool("publish_consent_text", {
     title: T("mcp.publishConsentText.title"), description: T("mcp.publishConsentText.description"),
-    inputSchema: z.object({ text_id: uid, deploy_note: z.string().max(500), agreed: z.boolean().optional(), effective_on: day.optional(), notify: z.enum(["none", "consenters"]).optional(), unfavorable: z.boolean().optional() }),
+    inputSchema: z.object({ text_id: uid, deploy_note: z.string().max(500), agreed: z.boolean().optional(), effective_on: day.optional(), posted_on: day.optional().describe("게시일(과거 약관 이관용) / original posting date"), notify: z.enum(["none", "consenters"]).optional(), unfavorable: z.boolean().optional() }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
     const note = a.deploy_note.trim();
     const no = requireKey(t, "term.write") ?? (a.agreed !== true || !note ? err(T("mcp.publishConsentText.needAgreed")) : await gate(t, "term.write"));
     if (no) return no;
     const to = a.notify === "consenters" ? "consenters" : "none";
-    try { return json(await cmdConsent(t.workspaceId, t.accountId, "text_publish", { text_id: a.text_id, deploy_note: note, ...(a.effective_on ? { effective_on: a.effective_on } : {}), notify: to, unfavorable: to === "consenters" && a.unfavorable === true })); } catch (e) { return fail(e); }
+    try { return json(await cmdConsent(t.workspaceId, t.accountId, "text_publish", { text_id: a.text_id, deploy_note: note, ...(a.effective_on ? { effective_on: a.effective_on } : {}), ...(a.posted_on ? { posted_on: a.posted_on } : {}), notify: to, unfavorable: to === "consenters" && a.unfavorable === true })); } catch (e) { return fail(e); }
   });
 
   server.registerTool("copy_consent_items", {
