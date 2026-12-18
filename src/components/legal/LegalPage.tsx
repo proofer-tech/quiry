@@ -2,8 +2,12 @@ import DocsHeader from "@/components/DocsHeader";
 import SiteFooter from "@/components/SiteFooter";
 import type { Metadata } from "next";
 import { t, type Locale } from "@/lib/i18n";
-import { DOCS, EDITION, EDITIONS_OF, LEGAL, docOn, effectiveOf, fmtLegalDate, type LegalDoc } from "@/lib/legal";
-import { inline, parseMd, readLegalFile, type Block } from "@/lib/legal-md";
+import { DOCS, QUIRY_LEGAL_ITEMS, fmtLegalDate, type LegalDoc } from "@/lib/legal";
+import { inline, parseMd, type Block } from "@/lib/legal-md";
+import { pickEdition } from "@/lib/legal-edition";
+import { loadLegalTexts } from "@/lib/legal-data-public";
+import { kstToday } from "@/lib/term-public";
+import { notFound } from "next/navigation";
 import { shareMeta } from "@/lib/seo";
 import "./legal.css";
 
@@ -12,24 +16,25 @@ import "./legal.css";
 const ORIGIN = "https://quiry.me";
 const lp = (path: string, L: Locale) => (L === "en" ? "/en" + path : path);
 
-export function legalMetadata(doc: LegalDoc, L: Locale): Metadata {
+export async function legalMetadata(doc: LegalDoc, L: Locale): Promise<Metadata> {
+  const docOn = (await loadLegalTexts(QUIRY_LEGAL_ITEMS[doc])).some((x) => x.effective_on <= kstToday(new Date()));
   const d = DOCS.find((x) => x.key === doc)!;
   const title = t(L, "legal.meta.title", { doc: t(L, d.titleKey) }), description = t(L, d.descKey);
   const url = ORIGIN + lp(d.path, L);
   return {
     title: { absolute: title }, description,
     alternates: { canonical: url, languages: { ko: ORIGIN + d.path, en: ORIGIN + lp(d.path, "en"), "x-default": ORIGIN + d.path } },
-    ...shareMeta(L, title, description, url), robots: !docOn(doc) ? { index: false, follow: false } : { index: true, follow: true },
+    ...shareMeta(L, title, description, url), robots: !docOn ? { index: false, follow: false } : { index: true, follow: true },
   };
 }
 
 type Group = { head?: { text: string }; blocks: Block[] };
 const PRIVACY_SUMMARY = ["collect", "why", "keep", "who", "abroad", "ask"];
 
-export default function LegalPage({ doc, v, L = "ko" }: { doc: LegalDoc; v?: string; L?: Locale }) {
-  const eds = doc === "privacy" || doc === "terms" ? EDITIONS_OF[doc] : null;
-  const ed = eds ? eds.find((e) => e.date === v) ?? eds[0] : null;
-  const blocks = parseMd(readLegalFile(ed ? ed.file : `${doc}.ko.md`));
+export default async function LegalPage({ doc, v, L = "ko" }: { doc: LegalDoc; v?: string; L?: Locale }) {
+  const { list: eds, shown: ed, inForce } = pickEdition(await loadLegalTexts(QUIRY_LEGAL_ITEMS[doc]), kstToday(new Date()), v);
+  if (!ed) notFound();
+  const blocks = parseMd(ed.text.body);
   const groups: Group[] = [{ blocks: [] }];
   for (const b of blocks) {
     if (b.t === "h2") groups.push({ head: { text: b.text }, blocks: [] });
@@ -50,9 +55,8 @@ export default function LegalPage({ doc, v, L = "ko" }: { doc: LegalDoc; v?: str
     if (g.head) { const id = idOf(g.head.text, idx++); gid.set(g, id); toc.push({ id, text: g.head.text }); }
     if (h2s.length < 3) g.blocks.forEach((b) => { if (b.t === "h3" && b.text.startsWith("\uc81c")) { const id = `a${idx++}`; arts.set(b, id); toc.push({ id, text: b.text }); } });
   });
-  const draft = !docOn(doc);
-  const key = doc === "privacy" ? "privacyEffectiveDate" : "termsEffectiveDate";
-  const date = fmtLegalDate(ed ? ed.date : EDITION[doc], L);
+  const draft = !inForce;
+  const date = fmtLegalDate(ed.date, L);
   const title = t(L, DOCS.find((d) => d.key === doc)!.titleKey);
   const render = (b: Block, k: number) => {
     if (b.t === "h3") return <h3 key={k} id={arts.get(b)}>{inline(b.text, L)}</h3>;
@@ -75,8 +79,8 @@ export default function LegalPage({ doc, v, L = "ko" }: { doc: LegalDoc; v?: str
           <h1>{title}</h1>
           <div className="meta">
             <span>{t(L, "legal.edition", { date })}</span>
-            <span>{t(L, "legal.effective")} {ed ? fmtLegalDate(ed.effective, L) : inline(effectiveOf(doc) ? "{{" + key + "}}" : "{{" + key + ":" + t(L, "legal.tbd") + "}}", L)}</span>
-            {ed && eds ? <span className="eds" aria-label={t(L, "legal.editionSelect")}>{eds.map((e, i) => <a key={e.date} href={lp(i ? `/${doc}?v=${e.date}` : `/${doc}`, L)} aria-current={e === ed ? "true" : undefined}>{t(L, i ? "legal.edition" : "legal.editionCurrent", { date: fmtLegalDate(e.date, L) })}</a>)}</span> : <select aria-label={t(L, "legal.editionSelect")} defaultValue={EDITION[doc]}><option value={EDITION[doc]}>{t(L, "legal.editionCurrent", { date })}</option></select>}
+            <span>{t(L, "legal.effective")} {fmtLegalDate(ed.effective, L)}</span>
+            {eds.length > 1 ? <span className="eds" aria-label={t(L, "legal.editionSelect")}>{eds.map((e) => <a key={e.text.id} href={lp(e.state === "current" ? `/${doc}` : `/${doc}?v=${eds.filter((x) => x.date === e.date).length > 1 ? e.text.version : e.date}`, L)} aria-current={e === ed ? "true" : undefined}>{t(L, e.state === "current" ? "legal.editionCurrent" : "legal.edition", { date: fmtLegalDate(e.date, L) })}{e.state === "upcoming" ? ` (${t(L, "legal.upcoming")})` : ""}</a>)}</span> : <select aria-label={t(L, "legal.editionSelect")} defaultValue={ed.date}><option value={ed.date}>{t(L, "legal.editionCurrent", { date })}</option></select>}
           </div>
           <nav className="tabs" aria-label={t(L, "legal.tabs")}>
             {DOCS.map((d) => <a key={d.key} href={lp(d.path, L)} aria-current={d.key === doc ? "page" : undefined}>{t(L, d.titleKey)}</a>)}
