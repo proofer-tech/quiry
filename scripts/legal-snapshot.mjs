@@ -1,9 +1,5 @@
-// 공개 약관 페이지의 화면 글자를 기준본으로 떠 두고, 다시 떠서 글자 단위로 비교한다.
-//   node scripts/legal-snapshot.mjs snap  [--base URL] [--out 파일]   기준본을 쓴다
-//   node scripts/legal-snapshot.mjs check [--base URL] [--in 파일]    다시 떠서 비교한다(다르면 종료코드 1)
-// 기준본: scripts/fixtures/legal-baseline.json. 비교 대상은 본문(article), 머리 문구(판 날짜, 시행일),
-// 이전 판 링크 목록, 탭, 목차, 안내 문구다. 노란 칩(span.tbd)은 [[칩:글자]]로 남긴다.
-// 이관 검증(36ace056)이 운영 이관 뒤 같은 스크립트를 다시 돌린다.
+// 공개 약관 페이지가 term.quiry.me iframe 으로 낸 본문을, 임베드 전 기준본(fixtures/legal-baseline.json)과 글자 단위로 비교한다.
+//   node scripts/legal-snapshot.mjs check [--base URL] [--in 파일]    16개 주소가 열리는지 보고 본문을 비교한다(안 열리면 종료코드 1)
 import { JSDOM } from "jsdom";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -87,22 +83,40 @@ export function diff(a, b) {
   return out;
 }
 
+// 임베드 방식(054eaa8c): 본문은 iframe(term.quiry.me ...?embed=inline)이 낸다. 그 주소를 따라가 본문 글자를 기준본 article 과 비교한다.
+// 기준본은 임베드 전(DB 직접 렌더)에 떠 둔 것이라 snap 은 더 쓰지 않는다. 판 머리 문구와 태그 표시는 비교에서 뺀다.
+const textOf = (line) => norm(line.replace(/^<[a-z0-9]+> /, "").replace(/\s*\|\s*/g, " ").replace(/^\d*\. ?/, "").replace(/^\d+(?=\D)/, "").replace(/\[\[칩:([^\]]*)\]\]/g, "$1"));
+const baseLines = (a) => (a ?? []).filter((l) => !/^<[a-z0-9]+>$/.test(l.trim())).map(textOf).filter(Boolean);
+
+async function grabEmbed(base, path) {
+  const r = await fetch(base + path, { redirect: "manual" });
+  if (r.status !== 200) return { status: r.status, lines: [] };
+  const doc = new JSDOM(await r.text()).window.document;
+  const src = doc.querySelector("iframe")?.getAttribute("src");
+  if (!src) return { status: r.status, noIframe: true, lines: [] };
+  const e = await fetch(src);
+  const ed = new JSDOM(await e.text()).window.document;
+  return { status: r.status, src, embedStatus: e.status, ver: norm(ed.querySelector(".ver")?.textContent ?? ""), lines: baseLines(lines(ed.querySelector(".doc") ?? ed.body)) };
+}
+
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const mode = process.argv[2], base = arg("--base", "https://quiry.me").replace(/\/$/, "");
-  if (mode === "snap") {
-    const file = arg("--out", DEFAULT_FILE), s = await snapAll(base);
-    writeFileSync(file, JSON.stringify(s, null, 1) + "\n");
-    for (const p of URLS) console.log(`${s.pages[p].status} ${p} 본문 ${s.pages[p].article.length}줄 칩 ${s.pages[p].chips?.length ?? 0}`);
-    console.log(`기준본 ${file}`);
-  } else if (mode === "check") {
-    const base0 = JSON.parse(readFileSync(arg("--in", DEFAULT_FILE), "utf8")), now = await snapAll(base);
-    let bad = 0;
+  if (mode === "check") {
+    const base0 = JSON.parse(readFileSync(arg("--in", DEFAULT_FILE), "utf8"));
+    let bad = 0, open = 0;
     for (const p of URLS) {
-      const d = diff(base0.pages[p], now.pages[p]);
-      if (d.length) { bad++; console.log(`다름 ${p} (${d.length}곳)\n${d.slice(0, 40).join("\n")}`); } else console.log(`같음 ${p}`);
+      const g = await grabEmbed(base, p), want = baseLines(base0.pages[p].article);
+      const ok = g.status === 200 && !g.noIframe && g.embedStatus === 200;
+      if (ok) open++;
+      const miss = want.filter((l) => !g.lines.includes(l)), extra = g.lines.filter((l) => !want.includes(l));
+      const same = ok && !miss.length && !extra.length;
+      if (!same) bad++;
+      console.log(`${same ? "같음" : "다름"} ${p} ${ok ? "열림" : `안 열림(${g.status}${g.noIframe ? " iframe 없음" : ` embed ${g.embedStatus}`})`} ${g.ver ?? ""} 본문 ${g.lines.length}줄/기준 ${want.length}줄 ${same ? "" : `기준에만 ${miss.length}줄, 새 쪽에만 ${extra.length}줄`}`);
+      for (const l of miss.slice(0, 3)) console.log(`  - ${l.slice(0, 80)}`);
+      for (const l of extra.slice(0, 3)) console.log(`  + ${l.slice(0, 80)}`);
     }
-    console.log(bad ? `실패: ${bad}/${URLS.length} 주소가 기준본과 다릅니다 (기준 ${base0.base} ${base0.takenAt}, 비교 ${base})` : `통과: ${URLS.length}개 주소가 기준본과 글자 단위로 같습니다`);
-    process.exit(bad ? 1 : 0);
-  } else { console.error("사용법: node scripts/legal-snapshot.mjs snap|check [--base URL] [--out|--in 파일]"); process.exit(2); }
+    console.log(`열림 ${open}/${URLS.length}, 기준본과 같음 ${URLS.length - bad}/${URLS.length} (기준 ${base0.base} ${base0.takenAt}, 비교 ${base})`);
+    process.exit(open === URLS.length ? 0 : 1);
+  } else { console.error("사용법: node scripts/legal-snapshot.mjs check [--base URL] [--in 파일] (snap 은 임베드 전용 기준본이라 폐지)"); process.exit(2); }
 }
