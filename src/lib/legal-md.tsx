@@ -2,7 +2,7 @@ import "server-only";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Fragment, type ReactNode } from "react";
-import { LEGAL, fmtLegalDate, type LegalKey } from "./legal";
+import { LEGAL, type LegalKey } from "./legal";
 import { t, type Locale } from "./i18n";
 
 // 약관 본문(src/legal/*.ko.md)을 읽어 그리는 작은 마크다운 변환. 제목(##, ###), 문단, 목록(번호, 글머리, 한 단계 중첩), 표, **굵게**, {{키:제안값}} 만 쓴다.
@@ -67,7 +67,7 @@ const TOKEN = /\{\{(\w+)(?::([^}]*))?\}\}/g;
 /** 설정값이 있으면 글자로, 없으면 노란 칩(제안값 또는 "미정") */
 function tokenNode(key: string, proposed: string | undefined, locale: Locale): ReactNode {
   const v = (LEGAL as unknown as Record<string, string>)[key as LegalKey];
-  if (v) return /EffectiveDate$/.test(key) ? fmtLegalDate(v, locale) : v;
+  if (v) return v;
   return <span className="tbd">{proposed || t(locale, "legal.tbd")}</span>;
 }
 

@@ -5,7 +5,8 @@ import { headers } from "next/headers";
 import { isLocale } from "@/lib/i18n";
 import { widgetLocale, widgetSetting } from "@/lib/locale";
 import { HttpError, loadWidget, siteOf, widgetTheme } from "@/lib/widget";
-import { CUSTOMER_POLICY_PATH, privacyOn } from "@/lib/legal";
+import { CUSTOMER_POLICY_PATH } from "@/lib/legal";
+import { privacyOn } from "@/lib/legal-data-public";
 import { themeCss } from "@/lib/theme";
 import WidgetApp from "./WidgetApp";
 import "@/styles/q-base.css";
@@ -45,7 +46,7 @@ export default async function WidgetPage({ params, searchParams }: { params: Pro
   const settings = siteOf(ctx);
   const locale = preview && isLocale(sp.lang) ? sp.lang : widgetLocale(settings, (await headers()).get("accept-language"));
   // 알림 신청 칸 아래 처리방침 링크: 고객사 주소, 없으면 quiry 안내 페이지. 처리방침 시행 전이면 링크를 두지 않는다
-  const legal = privacyOn() ? { name: ctx.workspace.name, url: ctx.widget.privacy_url ?? CUSTOMER_POLICY_PATH } : null;
+  const legal = (await privacyOn()) ? { name: ctx.workspace.name, url: ctx.widget.privacy_url ?? CUSTOMER_POLICY_PATH } : null;
   return (
     <>
       <style id="qw-theme" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />

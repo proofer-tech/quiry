@@ -1,5 +1,5 @@
 import { t, type Locale } from "@/lib/i18n";
-import { privacyOn, termsOn } from "@/lib/legal";
+import { privacyOn, termsOn } from "@/lib/legal-data-public";
 import SignInForm from "./SignInForm";
 import "./signin.css";
 
@@ -13,7 +13,8 @@ const DECO: { n: 1 | 2 | 3; css: string; svc: string; bub: string; bg: string }[
 const css = (s: string) => Object.fromEntries(s.split(";").map((x) => x.split(":") as [string, string]).map(([k, v]) => [k.startsWith("--") ? k : k.replace(/-([a-z])/g, (_, c) => c.toUpperCase()), v]));
 
 // 로그아웃 상태의 /c/ 와 보호된 화면(/c/services, /c/me): 하단 탭 없이 이메일 로그인과 코드 입력 화면을 보여 준다
-export default function SignedOut({ L }: { L: Locale }) {
+export default async function SignedOut({ L }: { L: Locale }) {
+  const [tOn, pOn] = await Promise.all([termsOn(), privacyOn()]);
   const s = Object.fromEntries(KEYS.map((k) => [k, t(L, `app.signin.${k}`)]));
   return (
     <div className="cs">
@@ -26,7 +27,7 @@ export default function SignedOut({ L }: { L: Locale }) {
             </span>
           ))}
         </div>}
-        legal={<>{termsOn() && <a href="/terms">{s.terms}</a>}{privacyOn() && <a href="/privacy">{s.privacy}</a>}</>} />
+        legal={<>{tOn && <a href="/terms">{s.terms}</a>}{pOn && <a href="/privacy">{s.privacy}</a>}</>} />
     </div>
   );
 }

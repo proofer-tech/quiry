@@ -1,8 +1,7 @@
 // 법무 설정값과 약관 문서 한 곳. 서버와 브라우저가 함께 쓸 수 있도록 server-only 를 붙이지 않는다.
 // 약관 문서와 설정값. 본문(src/legal/*.ko.md)의 {{키:제안값}} 자리는 아래 LEGAL 값으로 채운다.
 // 값이 비어 있으면 화면에 노란 "미정" 칩(제안값이 있으면 그 글자)으로 보인다.
-// 시행일은 문서마다 둘이다. privacyEffectiveDate 는 처리방침, termsEffectiveDate 는 이용약관과 처리위탁 약관. 채우면 그 문서의 초안 상태가 풀리고 딸린 링크와 고지가 켜진다.
-// 켜기 전에 supabase/migrations/20261129050000_legal.sql 을 운영 DB 에 적용해야 한다.
+// 약관 시행 상태와 판은 consent_texts 가 정한다(legal-data-public.ts).
 
 // 보관 기간(일). 파기 크론(privacy.ts)과 처리 기록(processing-log.ts)이 읽고, 처리방침 숫자도 같은 값에서 나온다
 export const RETENTION = {
@@ -17,12 +16,6 @@ export const RETENTION = {
 };
 
 export const LEGAL = {
-  /** 개인정보 처리방침 시행일 "YYYY-MM-DD". 비어 있으면 /privacy 는 초안이고 처리방침 링크와 고지, 설정 메뉴가 숨는다 */
-  privacyEffectiveDate: "2026-11-30",
-  /** 이용약관과 처리위탁 약관 시행일. 비어 있으면 /terms, /terms/dpa 는 초안이고 로그인 동의 한 줄, 동의 기록과 안내, 바닥 이용약관 링크가 숨는다 */
-  termsEffectiveDate: "2026-12-01",
-  /** 처리위탁 약관 시행일(이용약관 새 판과 따로 둔다) */
-  dpaEffectiveDate: "2026-11-30",
   /** 개인정보 보호책임자 표시(이름, 직책) */
   officer: "임한솔, 대표이사",
   email: "hsol@proofer.tech",
@@ -42,41 +35,12 @@ export const LEGAL = {
 
 export type LegalKey = keyof typeof LEGAL;
 
-/** 문서마다 지금 공개할 판. 문서를 고쳐 새로 시행할 때 그 문서의 판만 더한다(이전 판 보기는 판 하나일 때 비활성) */
-export const EDITION = { terms: "2026-12-02", dpa: "2026-11-29", privacy: "2026-12-14" } as const;
-/** 처리방침 판 목록(새 판이 앞). file 은 src/legal 아래 본문, effective 는 그 판의 시행일. 방침 10절: 새 판은 시행 7일 전에 올리고 이전 판도 둔다 */
-export const PRIVACY_EDITIONS = [
-  // 2026-12-14 판: 메일 수탁자를 Resend 에서 Amazon SES(서울 리전)로 바꾸고 국외 이전 표에서 메일 줄을 뺌
-  { date: "2026-12-14", effective: "2026-12-14", file: "privacy.ko.md" },
-  { date: "2026-12-02", effective: "2026-12-09", file: "privacy.2026-12-02.ko.md" },
-  { date: "2026-12-01", effective: "2026-12-08", file: "privacy.2026-12-01.ko.md" },
-  { date: "2026-11-29", effective: "2026-11-30", file: "privacy.2026-11-29.ko.md" },
-] as const;
-
-/** 이용약관 판 목록(새 판이 앞). 처리방침과 같은 형식 */
-export const TERMS_EDITIONS = [
-  { date: "2026-12-02", effective: "2026-12-09", file: "terms.ko.md" },
-  { date: "2026-12-01", effective: "2026-12-01", file: "terms.2026-12-01.ko.md" },
-  { date: "2026-11-29", effective: "2026-11-30", file: "terms.2026-11-29.ko.md" },
-] as const;
-/** 이전 판 보기를 쓰는 문서의 판 목록 */
-export const EDITIONS_OF = { terms: TERMS_EDITIONS, privacy: PRIVACY_EDITIONS } as const;
-
 export type LegalDoc = "terms" | "dpa" | "privacy";
 export const DOCS: { key: LegalDoc; path: string; titleKey: string; descKey: string }[] = [
   { key: "terms", path: "/terms", titleKey: "legal.doc.terms", descKey: "legal.doc.termsDesc" },
   { key: "dpa", path: "/terms/dpa", titleKey: "legal.doc.dpa", descKey: "legal.doc.dpaDesc" },
   { key: "privacy", path: "/privacy", titleKey: "legal.doc.privacy", descKey: "legal.doc.privacyDesc" },
 ];
-/** 동의를 기록하는 문서(처리방침은 안내만 한다) */
-export const CONSENT_DOCS: LegalDoc[] = ["terms", "dpa"];
-
-export const privacyOn = () => !!LEGAL.privacyEffectiveDate;
-export const termsOn = () => !!LEGAL.termsEffectiveDate;
-/** 문서별 시행 여부와 시행일. 처리위탁 약관은 이용약관과 같이 시행한다 */
-export const docOn = (doc: LegalDoc) => (doc === "privacy" ? privacyOn() : termsOn());
-export const effectiveOf = (doc: LegalDoc) => (doc === "privacy" ? LEGAL.privacyEffectiveDate : doc === "dpa" ? LEGAL.dpaEffectiveDate : LEGAL.termsEffectiveDate);
-
 /** 고객사 처리방침 주소를 비웠을 때 위젯이 가리키는 곳 */
 export const CUSTOMER_POLICY_PATH = "/privacy#customer";
 

@@ -1,7 +1,7 @@
 import { requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
 import { t } from "@/lib/i18n";
-import { privacyOn } from "@/lib/legal";
+import { privacyOn } from "@/lib/legal-data-public";
 import { visibleSites } from "@/lib/settings/sites";
 import SiteIcon from "@/components/console/SiteIcon";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
@@ -31,7 +31,7 @@ export default async function SettingsLayout({ children, params }: { children: R
       { href: "/webhooks", label: T("settings.nav.webhooks"), perm: "workspace.settings" },
       { href: "/plan", label: T("settings.nav.plan"), perm: null },
       // 처리방침 시행일이 정해지기 전(초안)에는 숨긴다
-      ...(privacyOn() ? [{ href: "/legal", label: T("settings.nav.legal"), perm: null }] : []),
+      ...((await privacyOn()) ? [{ href: "/legal", label: T("settings.nav.legal"), perm: null }] : []),
     ] },
     { label: T("settings.nav.groupSites"), items: [
       ...sites.map((s) => ({ href: `/sites/${s.key}`, label: s.name, perm: null, icon: <SiteIcon src={s.icon} name={s.name} /> })),

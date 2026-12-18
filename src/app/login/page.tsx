@@ -10,7 +10,7 @@ import { hostTitle } from "@/lib/host-brand";
 import { anonLocale } from "@/lib/locale";
 import { currentUser } from "@/lib/console-auth";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
-import { privacyOn, termsOn } from "@/lib/legal";
+import { privacyOn, termsOn } from "@/lib/legal-data-public";
 import LoginForm from "./LoginForm";
 import "./login.css";
 
@@ -36,7 +36,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <a href="/" aria-label={t(locale, "landing.nav.home")}><img className="wm" src="/brand/quiry-wordmark.svg" alt="quiry" /></a>
       {pending && <TrackOnMount name="link_onboard" step="login_view" />}
-      <LoginForm pending={pending?.replace(/^https?:\/\//, "").replace(/\/$/, "")} url={process.env.SUPABASE_URL!} pk={process.env.SUPABASE_PUBLISHABLE_KEY!} next={next} locale={locale} failed={sp.e === "google" ? "google" : !!sp.error} legal={termsOn() ? (privacyOn() ? "all" : "terms") : null} />
+      <LoginForm pending={pending?.replace(/^https?:\/\//, "").replace(/\/$/, "")} url={process.env.SUPABASE_URL!} pk={process.env.SUPABASE_PUBLISHABLE_KEY!} next={next} locale={locale} failed={sp.e === "google" ? "google" : !!sp.error} legal={(await termsOn()) ? ((await privacyOn()) ? "all" : "terms") : null} />
     </div>
   );
 }

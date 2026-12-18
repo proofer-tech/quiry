@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import { isLocale, pickLocale, t, type Locale } from "@/lib/i18n";
-import { privacyOn, termsOn } from "@/lib/legal";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { accountOrigin, errorHome } from "@/lib/base-url";
 import ErrorScene from "./ErrorScene";
@@ -79,8 +78,9 @@ export default function ErrorScreen({ kind, locale, reset, who, email, next, sb 
         </div>}
       </div></main>
       <footer className="er-foot">
-        {termsOn() && <a href={`${home}/terms`}>{t(L, "legal.doc.terms")}</a>}
-        {privacyOn() && <a href={`${home}/privacy`}>{t(L, "legal.doc.privacy")}</a>}
+        {/* ponytail: 클라이언트 컴포넌트라 시행 여부를 못 읽어 두 링크를 항상 보인다. 약관이 다시 초안이 되면 서버에서 prop 으로 내린다 */}
+        <a href={`${home}/terms`}>{t(L, "legal.doc.terms")}</a>
+        <a href={`${home}/privacy`}>{t(L, "legal.doc.privacy")}</a>
         <span>{t(L, "error.copyright")}</span>
       </footer>
     </div>

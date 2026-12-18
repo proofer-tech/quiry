@@ -4,7 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { widgetLocale, widgetSetting } from "@/lib/locale";
 import { loadWidget, siteOf, widgetTheme } from "@/lib/widget";
-import { CUSTOMER_POLICY_PATH, privacyOn } from "@/lib/legal";
+import { CUSTOMER_POLICY_PATH } from "@/lib/legal";
+import { privacyOn } from "@/lib/legal-data-public";
 import { themeCss } from "@/lib/theme";
 import { siteByPageSlug } from "@/lib/page-slug";
 import WidgetApp from "../../w/[ws]/[widget]/WidgetApp";
@@ -38,7 +39,7 @@ export default async function SiteScreen({ site, conversation, linkKey }: { site
   const theme = widgetTheme(ctx);
   const settings = siteOf(ctx);
   const locale = widgetLocale(settings, (await headers()).get("accept-language"));
-  const legal = privacyOn() ? { name: ctx.workspace.name, url: ctx.widget.privacy_url ?? CUSTOMER_POLICY_PATH } : null;
+  const legal = (await privacyOn()) ? { name: ctx.workspace.name, url: ctx.widget.privacy_url ?? CUSTOMER_POLICY_PATH } : null;
   const { s, L } = await appCtx();
   const unread = s ? await loadAccount(s).then(({ convs, sites }) => buildInbox(convs, sites, { view: "unread" }).length > 0).catch(() => false) : false;
   return (
