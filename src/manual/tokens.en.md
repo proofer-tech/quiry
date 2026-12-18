@@ -98,7 +98,7 @@ Without authentication you can get the current version and earlier versions of a
 curl https://quiry.me/api/v1/terms/<item id>
 ```
 
-It returns `current`, `upcoming` and `previous` (newest first). Each version has `version`, `effective_on` and `posted_on`. `404` means nothing is published, `400` means the item id is malformed.
+It returns `current`, `upcoming` and `previous` (newest first). Each version has `text_id`, `version`, `effective_on` and `posted_on`. `404` means nothing is published, `400` means the item id is malformed.
 
 ## Connected apps
 

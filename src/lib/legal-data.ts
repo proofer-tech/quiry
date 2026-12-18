@@ -1,6 +1,13 @@
 import "server-only";
 import { db, must } from "./db";
 import { legalNow } from "./legal-data-public";
+import { TEXT_COLS } from "./term-public";
+import type { LegalText } from "./legal-edition";
+
+// 공개 약관 페이지와 판 조회 API 가 쓰는 배포 버전 읽기. deploy_note 는 읽지 않는다(TEXT_COLS)
+export async function loadLegalTexts(itemId: string): Promise<LegalText[]> {
+  return must(await db().from("consent_texts").select(`${TEXT_COLS},posted_on`).eq("item_id", itemId).not("published_at", "is", null)) as LegalText[];
+}
 
 import { QUIRY_LEGAL_ITEMS, QUIRY_LEGAL_SITE } from "./legal";
 import { dbDeps, runCollect } from "./collect";

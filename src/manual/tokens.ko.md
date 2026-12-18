@@ -98,7 +98,7 @@ API와 MCP로 보낸 답장은 콘솔의 대화에 `API 토큰 '이름'으로 �
 curl https://quiry.me/api/v1/terms/<항목 id>
 ```
 
-`current`(지금 시행 판), `upcoming`(시행 예정 판), `previous`(이전 판, 최신 순)가 돌아오고, 각 판은 `version`, `effective_on`(시행일), `posted_on`(게시일)이에요. 발행한 판이 없으면 `404`, 항목 id 모양이 틀리면 `400`이에요.
+`current`(지금 시행 판), `upcoming`(시행 예정 판), `previous`(이전 판, 최신 순)가 돌아오고, 각 판은 `text_id`, `version`, `effective_on`(시행일), `posted_on`(게시일)이에요. 발행한 판이 없으면 `404`, 항목 id 모양이 틀리면 `400`이에요.
 
 ## 연결된 앱
 

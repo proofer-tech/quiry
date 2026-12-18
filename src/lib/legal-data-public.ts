@@ -1,23 +1,24 @@
 import "server-only";
 import { cache } from "react";
-import { db, must } from "./db";
-import { TEXT_COLS, kstToday } from "./term-public";
+import { baseUrl } from "./base-url";
 import { QUIRY_LEGAL_ITEMS, type LegalDoc } from "./legal";
-import { pickEdition, type Edition, type LegalText } from "./legal-edition";
 
-// quiry 자신의 약관 항목에서 배포한 버전을 읽는다. 매 요청마다 읽고 캐시하지 않는다. deploy_note 는 읽지 않는다(TEXT_COLS).
-export async function loadLegalTexts(itemId: string): Promise<LegalText[]> {
-  return must(await db().from("consent_texts").select(`${TEXT_COLS},posted_on`).eq("item_id", itemId).not("published_at", "is", null)) as LegalText[];
+// quiry 자신의 약관 시행 판은 고객사와 같은 공개 API(GET /api/v1/terms/<항목 id>)로 판정한다. DB 를 직접 읽지 않는다.
+export type Now = { text: { id: string; version: string }; date: string; effective: string };
+
+async function current(itemId: string): Promise<Now | null> {
+  const r = await fetch(`${baseUrl()}/api/v1/terms/${itemId}`, { cache: "no-store" });
+  if (r.status === 404) return null; // 발행한 판이 없음 = 초안
+  if (!r.ok) throw new Error(`terms api ${r.status}`); // 판정 실패를 초안으로 오해하지 않는다(가입 동의 기록이 빠질 수 있음)
+  const c = ((await r.json()) as { current: { text_id: string; version: string; effective_on: string; posted_on: string } | null }).current;
+  return c && { text: { id: c.text_id, version: c.version }, date: c.posted_on, effective: c.effective_on };
 }
 
 // 문서별 지금 시행 중인 버전(없으면 null = 초안). 한 요청 안에서는 한 번만 읽는다.
-// ponytail: 요청마다 쿼리 1회. 트래픽이 늘면 짧은 TTL 메모리 캐시
-export const legalNow = cache(async (): Promise<Record<LegalDoc, Edition | null>> => {
-  const ids = Object.values(QUIRY_LEGAL_ITEMS);
-  const rows = must(await db().from("consent_texts").select(`item_id,${TEXT_COLS},posted_on`).in("item_id", ids).not("published_at", "is", null)) as (LegalText & { item_id: string })[];
-  const today = kstToday(new Date());
-  const cur = (doc: LegalDoc) => pickEdition(rows.filter((r) => r.item_id === QUIRY_LEGAL_ITEMS[doc]), today).list.find((e) => e.state === "current") ?? null;
-  return { terms: cur("terms"), dpa: cur("dpa"), privacy: cur("privacy") };
+// ponytail: 요청마다 공개 API 호출 3회. 트래픽이 늘면 짧은 TTL 메모리 캐시
+export const legalNow = cache(async (): Promise<Record<LegalDoc, Now | null>> => {
+  const [terms, dpa, privacy] = await Promise.all([current(QUIRY_LEGAL_ITEMS.terms), current(QUIRY_LEGAL_ITEMS.dpa), current(QUIRY_LEGAL_ITEMS.privacy)]);
+  return { terms, dpa, privacy };
 });
 export const termsOn = async () => !!(await legalNow()).terms;
 export const privacyOn = async () => !!(await legalNow()).privacy;
