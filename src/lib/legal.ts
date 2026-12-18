@@ -51,6 +51,7 @@ export function fmtLegalDate(ymd: string, locale: string) {
 }
 
 /** quiry 자신의 약관 셋 항목 id(워크스페이스 proofer 의 사이트 quiry, dira 884fda23 이관). 아직 다른 코드는 읽지 않는다 */
+export const QUIRY_LEGAL_SITE = "d268354f-5fb2-4f28-afcd-6f163fbc2d57"; // 사이트 quiry(widgets.id). 가입 동의는 이 사이트 항목에 남긴다
 export const QUIRY_LEGAL_ITEMS = {
   terms: "d08bb04a-be7c-4c06-8c8c-0cc02d6ef4d5",
   dpa: "a9879f9f-21c2-44ff-8880-8ba3e2c09f51",
