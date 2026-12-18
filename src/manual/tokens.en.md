@@ -88,6 +88,18 @@ A successful call returns `201` and the created message. Errors look like `{ "er
 
 In the console conversation, replies sent through the API or MCP also show `Sent with API token 'name'`. Renaming a token does not change replies already sent; they keep the name they were sent with.
 
+## Terms version API
+
+Without authentication you can get the current version and earlier versions of a terms item, for example to show an effective date on your site. Only published versions are returned, never the body or the deploy note.
+
+`GET https://quiry.me/api/v1/terms/{item id}`
+
+```
+curl https://quiry.me/api/v1/terms/<item id>
+```
+
+It returns `current`, `upcoming` and `previous` (newest first). Each version has `version`, `effective_on` and `posted_on`. `404` means nothing is published, `400` means the item id is malformed.
+
 ## Connected apps
 
 Apps connected by logging in, instead of with a token, appear under **Connected apps**. When an app asks to connect, quiry shows a screen asking which API token to connect with, and only apps you allowed stay listed. The list shows which token each app connected with.
