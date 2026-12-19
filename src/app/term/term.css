@@ -240,3 +240,17 @@
 .td-cpr input { width: 18px; height: 18px; accent-color: var(--p); }
 .td-site { display: inline-flex; align-items: center; gap: 6px; }
 .td-banner .td-ba { margin-left: auto; align-self: center; }
+
+/* 항목 상세 휴대폰 배치(767 이하): 2열은 1열, 라벨은 값 위, 머리 버튼과 탭은 줄바꿈 */
+@media (max-width: 767px) {
+  .td-wrap .sd-head > .td-pick { width: 100%; flex: 1 1 100%; }
+  .td-wrap .sd-head > .td-pick .td-site { max-width: 100%; }
+  .td-acts { margin-left: 0; flex-wrap: wrap; width: 100%; }
+  .td-acts .qsp { width: 100%; max-width: none; }
+  .td-two { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .td-frow { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 6px; }
+  .td-tabs { gap: 4px 16px; }
+  .td-mr { flex-wrap: wrap; }
+  .td-mr > span { min-width: 0; overflow-wrap: anywhere; }
+  .td-ed-ta, .td-md, .td-mail { max-width: 100%; }
+}
