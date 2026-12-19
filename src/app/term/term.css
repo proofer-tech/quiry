@@ -174,6 +174,7 @@
 /* 휴대폰: 편집기, 모달, 미리보기가 390 폭 안에 들어온다 */
 @media (max-width: 767px) {
   .td-ov.modal .td-ovc { width: 100%; height: 100%; max-height: none; border-radius: 0; box-shadow: none; }
+  .td-ov.inline .td-ovc { box-sizing: border-box; width: 100%; max-width: 100%; max-height: 100%; border-radius: 0; box-shadow: none; }
   .td-dlg, .td-pub { width: calc(100% - 32px); max-width: calc(100vw - 32px); }
   .td-pub .td-dact, .td-dlg .td-dact { flex-wrap: wrap; }
   .td-pub .td-mh, .td-pub .td-mb, .td-pub .td-dact { padding-left: 16px; padding-right: 16px; }
