@@ -253,4 +253,15 @@
   .td-mr { flex-wrap: wrap; }
   .td-mr > span { min-width: 0; overflow-wrap: anywhere; }
   .td-ed-ta, .td-md, .td-mail { max-width: 100%; }
+
+/* 휴대폰(767 이하) 목록 화면: 머리 버튼 줄이 아래로 내려가고 표는 열을 숨긴다 */
+@media (max-width: 767px) {
+  .td-wrap .sd-head > div:first-child { flex: 1 1 100%; min-width: 0; }
+  .td-wrap .sd-head > .td-acts { flex: 1 1 100%; flex-wrap: wrap; margin-left: 0; min-width: 0; }
+  .td-acts .qsp { width: 100%; max-width: none; flex: 1 1 100%; }
+  .td-tb th:nth-child(2), .td-tb td:nth-child(2),
+  .td-tb th:nth-child(3), .td-tb td:nth-child(3),
+  .td-tb th:nth-child(4), .td-tb td:nth-child(4) { display: none; }
+  .td-swrow { flex-wrap: wrap; }
+  .td-swt2 { flex: 1 1 0; min-width: 0; }
 }
