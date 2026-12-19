@@ -184,6 +184,8 @@
 .rd .ib:disabled { opacity: .4; cursor: default; }
 .rd .ib svg { width: 18px; height: 18px; }
 .rd-b { flex: 1; min-height: 0; overflow: auto; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+/* 자식이 줄어들면 .ans(overflow: hidden)가 답을 잘라 먹고 패널에 스크롤이 안 생긴다. 줄이지 말고 .rd-b 가 스크롤하게 둔다 */
+.rd-b > * { flex: none; }
 .rd .who { display: flex; align-items: center; gap: 12px; }
 .rd .who .q-av { width: 40px; height: 40px; }
 .rd .who b { display: block; font-size: var(--q-fs-input); font-weight: 700; }
