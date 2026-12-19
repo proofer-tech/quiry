@@ -171,6 +171,18 @@
 .td-ov.inline .td-ovc { height: auto; max-height: calc(100% - 128px); overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
 .td-ov.inline .td-ovc iframe { height: auto; }
 .td-ovx { align-self: flex-end; }
+/* 휴대폰: 편집기, 모달, 미리보기가 390 폭 안에 들어온다 */
+@media (max-width: 767px) {
+  .td-ov.modal .td-ovc { width: 100%; height: 100%; max-height: none; border-radius: 0; box-shadow: none; }
+  .td-dlg, .td-pub { width: calc(100% - 32px); max-width: calc(100vw - 32px); }
+  .td-pub .td-dact, .td-dlg .td-dact { flex-wrap: wrap; }
+  .td-pub .td-mh, .td-pub .td-mb, .td-pub .td-dact { padding-left: 16px; padding-right: 16px; }
+  .td-eff input { width: 100%; max-width: 160px; }
+  .td-wy-pop { left: 0 !important; right: 0; width: auto; }
+  .td-wy-prow { flex-wrap: wrap; }
+  .td-wy-prow input { min-width: 0; flex: 1 1 120px; }
+  .td-md, .td-wys, .td-ed-ta { max-width: 100%; }
+}
 /* 동의 문구 위지윅(시안 TermItemEditor 의 .wy). 버튼은 .td-tb(버전 표)와 겹치지 않게 td-wy-b 로 짓는다 */
 .td-wy { position: relative; }
 .td-wy-box { border: var(--q-line-w) solid var(--inp); border-radius: var(--r10); background: #fff; overflow: hidden; }
