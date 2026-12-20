@@ -12,7 +12,7 @@ import LkIcon from "./LkIcon";
 
 // 새 링크, 링크 고치기 창(시안 LinkCreate, LinkUtmFields, LinkCreateQuery, LinkCreateRaw).
 // 짧은 주소, 복사, QR 은 저장한 뒤에만 보인다(시안 메모 n-link): 이 창에는 없고, 만들기를 누르면 상세로 가서 짧은 주소를 복사한다.
-// quiry 이동 화면(3초)은 기본으로 켜져 있고 Partner 만 링크마다 끌 수 있다(판정 src/lib/brand.ts skipScreenOf). Free 는 켜진 채로 잠근다.
+// quiry 이동 화면(3초)은 기본으로 켜져 있고 Business 만 링크마다 끌 수 있다(판정 src/lib/brand.ts skipScreenOf). Free 는 켜진 채로 잠근다.
 // 키·값은 표, 쿼리, JSON 세 방식이 서로 바로 바뀌고 같은 규칙(link-utm.ts validate)으로 검사한다. 어기면 그 줄을 표시하고 만들기를 막는다.
 
 type Row = { k: string; v: string; custom: boolean };
@@ -146,7 +146,7 @@ export default function LinkEditor({ locale: L, ws, link, partner, suggestions, 
     setTried(true); setServer(null);
     if (!tgt || !nameOk || blocked || busy) return;
     setBusy(true);
-    // 이동 화면은 바꿨을 때만 보낸다(Partner 에서 내려간 링크의 저장값을 건드리지 않는다)
+    // 이동 화면은 바꿨을 때만 보낸다(Business 에서 내려간 링크의 저장값을 건드리지 않는다)
     const input = { name: name.trim(), target_url: tgt.url, params: pairs, ...(skipChanged ? { skip_screen: skip } : {}) };
     const r = link ? await updateLinkAction(ws, link.id, input) : await createLinkAction(ws, input);
     setBusy(false);

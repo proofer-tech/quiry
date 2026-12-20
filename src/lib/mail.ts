@@ -35,7 +35,7 @@ export type MailParts = {
   brand: Brand; preheader: string; headRight?: string; title: string; body: string;
   hint?: string; button?: { label: string; url: string };
   footNote: string; footLink?: { label: string; url: string }; sentBy?: boolean;
-  hideBrand?: boolean; // Partner 워크스페이스: 푸터의 quiry 표시를 뺀다
+  hideBrand?: boolean; // Business 워크스페이스: 푸터의 quiry 표시를 뺀다
 };
 
 export const quiryBrand = (): Brand => ({ name: "quiry", logo: `${BASE()}/brand/quiry-app-icon-192.png` });

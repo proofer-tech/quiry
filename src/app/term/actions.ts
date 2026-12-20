@@ -109,7 +109,7 @@ export async function updateTextAction(ws: string, textId: string, body: string)
   return { ok: true };
 }
 
-// 안내 메일 보내는 때 저장(D27). Partner 가 아니면 거절한다(D33). 값은 workspaces.settings.term 에 합쳐 쓴다.
+// 안내 메일 보내는 때 저장(D27). Business 가 아니면 거절한다(D33). 값은 workspaces.settings.term 에 합쳐 쓴다.
 // cmd_consent 는 동의 기록용이라 설정은 다른 설정 화면처럼 workspaces 에 직접 쓴다.
 export async function saveNoticeAction(ws: string, patch: { result?: string; reconfirm?: number }): Promise<TermResult> {
   const ctx = await guard(ws);
@@ -121,7 +121,7 @@ export async function saveNoticeAction(ws: string, patch: { result?: string; rec
   return { ok: true };
 }
 
-// 자동 통지, 재확인, quiry 표시 스위치. 콘솔 saveTermSettings 와 같은 규칙(Partner 만, 켤 때 발송 필요)으로 같은 settings.term 에 쓰고 같은 설정 변경 이벤트를 남긴다.
+// 자동 통지, 재확인, quiry 표시 스위치. 콘솔 saveTermSettings 와 같은 규칙(Business 만, 켤 때 발송 필요)으로 같은 settings.term 에 쓰고 같은 설정 변경 이벤트를 남긴다.
 // ponytail: 읽고 쓰는 사이에 다른 설정 저장이 끼면 되돌아간다(콘솔 쪽과 같다)
 export async function saveTermSwitchAction(ws: string, patch: TermPatch, withSend = false): Promise<{ ok: boolean; code?: "forbidden" | "needs_send" | "fail" }> {
   const ctx = await guard(ws);

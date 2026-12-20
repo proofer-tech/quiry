@@ -14,7 +14,7 @@ export const noticeCycleKey = (eventId: number) => `e${eventId}`;
 export const noticeRecipientId = (eventId: number, secret: string) => createHmac("sha256", secret).update(`consent-result:${eventId}`).digest("hex").slice(0, 24);
 
 export type Gate = { settings: unknown; plan: string | null | undefined; sendEnabled: boolean };
-// Partner 만, 자동 통지가 켜져 있고 발송이 켜져 있을 때만 보낸다(needs_send 규칙). 켠 시각이 없으면 보내지 않는다.
+// Business 만, 자동 통지가 켜져 있고 발송이 켜져 있을 때만 보낸다(needs_send 규칙). 켠 시각이 없으면 보내지 않는다.
 export function noticeGate(g: Gate): { when: "now" | "d7"; since: Date } | null {
   const a = readTerm(g.settings, g.plan).autoNotice;
   if (!a.on || !g.sendEnabled || !a.at) return null;

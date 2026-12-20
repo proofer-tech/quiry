@@ -38,7 +38,7 @@ export async function widgetSeen(slug: string, key: string): Promise<boolean> {
   return !!w.data?.first_seen_at;
 }
 
-// Partner 끝남: 남길 워크스페이스 고르기(시안 WorkspaceDowngradePick). 소유자 본인만, DB 함수가 소유와 상태를 다시 확인한다
+// Business 끝남: 남길 워크스페이스 고르기(시안 WorkspaceDowngradePick). 소유자 본인만, DB 함수가 소유와 상태를 다시 확인한다
 export async function keepWorkspaceAction(f: FormData) {
   const user = await currentUser();
   if (!user) redirect("/login?next=/console");

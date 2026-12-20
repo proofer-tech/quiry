@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveTermSwitchAction } from "./actions";
 
-// Partner 의 스위치 하나. 켜는 데 발송이 필요하면 묻고, 저장에 실패하면 되돌린다.
+// Business 의 스위치 하나. 켜는 데 발송이 필요하면 묻고, 저장에 실패하면 되돌린다.
 export default function TermSwitch({ ws, field, on, label, needs, err }: { ws: string; field: "autoNotice" | "reconfirm" | "showQuiry"; on: boolean; label: string; needs: string; err: string }) {
   const [v, setV] = useState(on), [bad, setBad] = useState(false), [busy, run] = useTransition();
   const router = useRouter();

@@ -62,7 +62,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   }
   if (!row || !ctx) return <Frame css={themeCss(DEFAULT_THEME)} embed={embed}><FormPage embed={embed} layer={layer} locale={widgetLocale(null, accept)} closed="missing" form={null} brand /></Frame>;
 
-  // 임베드(inline)는 form_embed 기능(Partner). 아니면(내려간 경우 포함) 설문을 그리지 않고 부모 로더에 알린다
+  // 임베드(inline)는 form_embed 기능(Business). 아니면(내려간 경우 포함) 설문을 그리지 않고 부모 로더에 알린다
   if (inline && !hasFeature(ctx.workspace, "form_embed")) return <Unavailable />;
   const locale = widgetLocale(siteOf(ctx), accept);
   const theme = widgetTheme(ctx);

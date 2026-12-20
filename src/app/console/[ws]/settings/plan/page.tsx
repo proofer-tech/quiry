@@ -16,7 +16,7 @@ const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) =
   return r.count ?? 0;
 };
 
-// 전체 설정 > 요금제: 지금 요금제와 사용량, Free와 Partner 비교, 결제 내역(빈 상태). 결제는 아직 없다
+// 전체 설정 > 요금제: 지금 요금제와 사용량, Free와 Business 비교, 결제 내역(빈 상태). 결제는 아직 없다
 export default async function Plan({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ from?: string }> }) {
   const { ws } = await params;
   const { from } = await searchParams;

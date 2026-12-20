@@ -6,7 +6,7 @@ import { DEFAULT_LOCALE, INTL_LOCALE, isLocale, t, type Locale } from "./i18n";
 import { baseUrl } from "./base-url";
 import { esc, mailLayout, sendMail } from "./mail";
 
-// Partner 가 끝나 소유 Free 가 2개 이상이 된 소유자에게 보내는 안내 메일(이용약관 제9조 제3항 "회사는 소유자에게 이를 알리고").
+// Business 가 끝나 소유 Free 가 2개 이상이 된 소유자에게 보내는 안내 메일(이용약관 제9조 제3항 "회사는 소유자에게 이를 알리고").
 // 첫 메일은 keep_required_at 이 생긴 뒤 cron 이 처음 도는 때 보내고, 그 발송 시각을 새 keep_required_at 으로 삼아 7일을 센다.
 // 3일 남았을 때 한 번 더 보낸다. 고르면 keep_required_at 이 지워져 더 가지 않는다.
 // 발송 기록은 기존 알림 방식(notifications + deliveries)이라 마이그레이션이 없다: type workspace.keep_required / workspace.keep_reminder.

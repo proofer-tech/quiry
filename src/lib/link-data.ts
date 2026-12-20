@@ -31,7 +31,7 @@ export const newClickId = () => randomId(12);
 export class LinkInputError extends Error {
   constructor(public code: "target" | "name" | "params", public errors: PairError[] = []) { super(`link_input_${code}`); }
 }
-// 이동 화면 끄기(skip_screen)는 Partner 만 된다. 콘솔과 MCP 가 같은 뜻으로 멈춘다
+// 이동 화면 끄기(skip_screen)는 Business 만 된다. 콘솔과 MCP 가 같은 뜻으로 멈춘다
 export class LinkPlanError extends Error {
   constructor() { super("skip_screen_partner_only"); }
 }

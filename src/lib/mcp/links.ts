@@ -15,7 +15,7 @@ const out = (l: { id: string; hash: string; name: string; target_url: string; pa
   id: l.id, short_url: shortUrl(l.hash), qr_url: `${shortUrl(l.hash)}/qr.png`, name: l.name, target_url: l.target_url, params: l.params, qr_logo: l.qr_logo, status: l.status, skip_screen: l.skip_screen,
   from_form: l.form_id, site_name: l.site_name, created_at: l.created_at, updated_at: l.updated_at,
 });
-// 이동 화면 끄기는 콘솔처럼 Partner 만 된다. 기계가 읽을 코드와 사람 문구를 같이 돌려준다
+// 이동 화면 끄기는 콘솔처럼 Business 만 된다. 기계가 읽을 코드와 사람 문구를 같이 돌려준다
 const inputErr = (e: unknown) =>
   e instanceof LinkInputError ? err(JSON.stringify({ error: `invalid_${e.code}`, rows: e.errors }))
   : e instanceof LinkPlanError ? err(JSON.stringify({ error: "skip_screen_partner_only", message: T("mcp.error.skipScreenPartnerOnly") }))

@@ -41,7 +41,7 @@ export async function runReconfirm(deps: Deps, now: Date, labels: NoticeFacts["l
   const tpl = await deps.template();
   if (!tpl) return out;
   for (const w of await deps.workspaces()) {
-    if (!readTerm(w.settings, w.plan).reconfirm.on) continue; // Partner 가 아니거나 재확인이 꺼진 곳
+    if (!readTerm(w.settings, w.plan).reconfirm.on) continue; // Business 가 아니거나 재확인이 꺼진 곳
     if (!(await deps.sendOn(w.id))) continue;
     out.workspaces++;
     const lead = readNotice(w.settings).reconfirm;

@@ -20,7 +20,7 @@ async function record(t: Tok, format: "json" | "csv", contacts: number, messages
 
 export function registerExport(server: Srv) {
   // 콘솔과 같은 조각, 같은 cutoff 와 커서, 같은 하루 1회 카운터(events workspace.export_started)를 쓴다.
-  // Free: 시작은 하루 1회, 시작한 내보내기는 24시간 안에 next_cursor 로 이어 받는다. Partner: 횟수 제한 없이 조각을 받는다.
+  // Free: 시작은 하루 1회, 시작한 내보내기는 24시간 안에 next_cursor 로 이어 받는다. Business: 횟수 제한 없이 조각을 받는다.
   server.registerTool("export_workspace", {
     title: T("mcp.exportWorkspace.title"),
     description: T("mcp.exportWorkspace.description"),
@@ -59,7 +59,7 @@ export function registerExport(server: Srv) {
     });
   });
 
-  // 첨부 정보: 이름, 대화, 크기와 파일마다 받는 경로. Free 는 문의함의 attachment-url, Partner 는 내보내기 파일 경로(콘솔 로그인 필요).
+  // 첨부 정보: 이름, 대화, 크기와 파일마다 받는 경로. Free 는 문의함의 attachment-url, Business 는 내보내기 파일 경로(콘솔 로그인 필요).
   function withDownloads(m: Record<string, unknown>, slug: string, exportId: string, partner: boolean) {
     if (!Array.isArray(m.attachments)) return m.attachments;
     return (m.attachments as Record<string, unknown>[]).map((x) => typeof x?.path !== "string" ? x : {

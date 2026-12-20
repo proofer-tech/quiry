@@ -3,7 +3,7 @@ import { loadPlanTable } from "./plan-load";
 import { hasFeature } from "./plan-table";
 import { db, must } from "@/lib/db";
 
-// 보내는 사람: 사이트마다 하나, 사이트 둘 이상 묶음은 Partner 만, 주소는 verified 도메인에서만.
+// 보내는 사람: 사이트마다 하나, 사이트 둘 이상 묶음은 Business 만, 주소는 verified 도메인에서만.
 export type SenderRow = { id: string; workspace_id: string; name: string; local_part: string; domain_id: string; sites: string[]; address: string | null; legacy?: boolean };
 export type SenderInput = { name: string; local_part: string; domain_id: string; sites: string[]; channel?: "mail" | "sms" };
 export class SenderError extends Error {

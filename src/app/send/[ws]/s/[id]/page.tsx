@@ -11,6 +11,7 @@ import { visibleSites } from "@/lib/settings/sites";
 import { linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
 import LkIcon from "@/app/link/LkIcon";
 import Icon from "@/components/console/Icon";
+import { loadCreditRates } from "@/lib/credit-rates";
 import Composer from "../../../Composer";
 import { duplicateSendAction } from "../../../actions";
 import { COMPOSE_LABELS, labels } from "../../../labels";
@@ -55,7 +56,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       return { key: x.id, name: x.name || x.local_part, sub: x.address, icon: site?.icon ?? null, href: "#" };
     });
     return (
-      <Composer ws={slug} senders={senders} id={s.id} subject={s.subject} preheader={s.preheader} purpose={s.purpose} adLocked={!featureAvailable("send.ad", servicesOn(ctx.workspace.settings))} blocks={s.blocks} audience={s.audience.mode ? cleanAudience(s.audience) : s.audience} testSentAt={s.test_sent_at}
+      <Composer mailRate={(await loadCreditRates()).send_mail} ws={slug} senders={senders} id={s.id} subject={s.subject} preheader={s.preheader} purpose={s.purpose} adLocked={!featureAvailable("send.ad", servicesOn(ctx.workspace.settings))} blocks={s.blocks} audience={s.audience.mode ? cleanAudience(s.audience) : s.audience} testSentAt={s.test_sent_at}
         sender={sw.sender} brandName={ctx.workspace.name} hideBrand={sw.hide_brand} linkOn={sw.link_enabled} canDeliver={ctx.can("send.deliver")} accountEmail={ctx.account.email}
         T={labels(L, "send.compose", COMPOSE_LABELS)} locale={L} sites={(await visibleSites(ctx)).map((x) => ({ key: x.key, name: x.name, sub: x.domain, icon: x.icon, href: "#" }))} tpl={opened ? { id: opened.id, name: opened.name } : null} />
     );

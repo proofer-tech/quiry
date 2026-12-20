@@ -6,7 +6,7 @@ import { sendKeepNotices } from "@/lib/keep-notice";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// Partner 가 끝나 소유 Free 가 2개 이상인데 7일 안에 고르지 않은 계정: 최근 문의가 들어온 1개를 남기고 나머지를 잠근다(DB 함수 keep_free_auto).
+// Business 가 끝나 소유 Free 가 2개 이상인데 7일 안에 고르지 않은 계정: 최근 문의가 들어온 1개를 남기고 나머지를 잠근다(DB 함수 keep_free_auto).
 // 그 전에 소유자 안내 메일(첫 메일, 3일 남았을 때 한 번 더)을 보낸다. 하루 한 번(Vercel Cron). 잠근 워크스페이스는 위젯 설정 캐시를 비운다.
 export async function GET(req: Request) {
   if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {

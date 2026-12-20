@@ -4,7 +4,7 @@ import { plansWithLimit } from "./plan-table";
 import { db, must, rpc } from "./db";
 import { purgeWidgetConfig } from "./widget";
 
-// Partner 가 끝나 소유 Free 가 2개 이상이 되면 남길 1개를 고른다(DB 함수 keep_free_workspace 가 잠금, 이벤트, 요구 해제를 한 트랜잭션에서 한다).
+// Business 가 끝나 소유 Free 가 2개 이상이 되면 남길 1개를 고른다(DB 함수 keep_free_workspace 가 잠금, 이벤트, 요구 해제를 한 트랜잭션에서 한다).
 // 이 파일은 그 뒤 위젯 설정 캐시를 비우는 일까지 묶는다. 잠금을 푸는 쪽(set-plan.sql)은 DB 라 캐시를 못 비우므로 60초 안에 풀린다.
 export type KeepState = { pickIds: string[] };
 

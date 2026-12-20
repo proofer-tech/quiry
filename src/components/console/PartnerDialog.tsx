@@ -7,9 +7,9 @@ import { trackEvent } from "@/components/track";
 import { t, type Locale } from "@/lib/i18n";
 import Icon from "./Icon";
 
-// Free 한도 Partner 안내 팝업(시안 ConsoleInboxLocked, ConsoleContactsLocked, WorkspacePickLimit).
+// Free 한도 Business 안내 팝업(시안 ConsoleInboxLocked, ConsoleContactsLocked, WorkspacePickLimit).
 // 서버가 주소의 lock 값으로 띄운다: 잠긴 줄을 누르거나 잠긴 주소로 들어오면 열리고, 닫으면 closeHref(보던 화면)로 간다.
-// "Partner 도입 문의"는 랜딩과 같은 경로(프루퍼 quiry 위젯 open, spot 으로 어느 한도인지 남긴다).
+// "Business 도입 문의"는 랜딩과 같은 경로(프루퍼 quiry 위젯 open, spot 으로 어느 한도인지 남긴다).
 export default function PartnerDialog({ locale, kind, n, note, closeHref, replace = true, login = false, planHref }: {
   locale: Locale; kind: "contacts" | "workspace" | "webhook"; n?: number; note?: "inbox" | "contacts"; closeHref: string; replace?: boolean; login?: boolean; planHref?: string; // planHref: planPath()로 만든 요금제 화면 주소(없으면 도입 문의만). 한도 안내에서 쓸 연결 지점 / login: 워크스페이스 선택 화면(콘솔 틀 밖)의 스타일
 }) {

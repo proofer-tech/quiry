@@ -74,7 +74,7 @@ export default function ThemeEditor(p: {
   // 사이트 디자인 탭만 준다(섹션마다 같게/따로). 워크스페이스 디자인은 없이 쓴다
   inherit?: { own: { color: boolean; launcher: boolean }; setOwn: (section: "color" | "launcher", own: boolean) => Promise<boolean>; wsHref: string };
   saveTheme: (raw: string) => Promise<{ ok: boolean; errors?: string[] }>;
-  // 워크스페이스 디자인만 준다. quiry 표시는 Partner 만 끌 수 있고 토글은 바로 저장한다
+  // 워크스페이스 디자인만 준다. quiry 표시는 Business 만 끌 수 있고 토글은 바로 저장한다
   brand?: { partner: boolean; hide: boolean; save: (hide: boolean) => Promise<boolean> };
 }) {
   const L = p.locale;

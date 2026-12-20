@@ -41,7 +41,7 @@ export default function StartForm({ locale, linkUrl }: { locale: Locale; linkUrl
       </label>
       {generic && <p className="err" role="alert">{T(`console.start.err.${generic}`)}</p>}
       <button className="btn" disabled={pending}>{T("console.start.submit")}</button>
-      {/* 서버가 free_limit 으로 막으면 일반 오류 대신 Partner 안내 팝업(닫으면 워크스페이스 선택 화면) */}
+      {/* 서버가 free_limit 으로 막으면 일반 오류 대신 Business 안내 팝업(닫으면 워크스페이스 선택 화면) */}
       {e === "freeLimit" && <PartnerDialog locale={locale} kind="workspace" closeHref="/console" login />}
     </form>
   );

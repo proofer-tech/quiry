@@ -1,6 +1,6 @@
 import { hasFeature, type PlanRef } from "./plan-table";
-// 약관과 동의 설정(순수 함수, 시험 대상): quiry 표시, 자동 통지, 재확인 스위치와 Free/Partner 범위. 결정 D32, D33, D40.
-// 값은 workspaces.settings.term 에 둔다. 요금제가 Partner 가 아니면 저장된 값이 있어도 quiry 표시는 켜짐, 자동 통지와 재확인은 꺼짐으로 읽는다(내려갔다 올라와도 값이 남는다).
+// 약관과 동의 설정(순수 함수, 시험 대상): quiry 표시, 자동 통지, 재확인 스위치와 Free/Business 범위. 결정 D32, D33, D40.
+// 값은 workspaces.settings.term 에 둔다. 요금제가 Business 가 아니면 저장된 값이 있어도 quiry 표시는 켜짐, 자동 통지와 재확인은 꺼짐으로 읽는다(내려갔다 올라와도 값이 남는다).
 export type Switch = { on: boolean; by: string | null; at: string | null }; // 켜고 끈 사람(계정 id)과 시각
 export type TermSettings = { showQuiry: boolean; autoNotice: Switch; reconfirm: Switch };
 export type TermPatch = { showQuiry?: boolean; autoNotice?: boolean; reconfirm?: boolean };

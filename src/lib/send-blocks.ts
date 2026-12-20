@@ -125,7 +125,7 @@ export type RenderInput = {
   nameFallback: string; // 이름이 없을 때 {이름} 자리에 넣는 말
   vars?: Vars; // 이메일, 전화, 추가 필드, 파일 열. 없으면 이름만 치환한다(옛 발송)
   sender: Sender; brandName: string;
-  unsubUrl: string; replyNote: string; unsubLabel: string; sentByLabel: string | null; // sentByLabel 이 null 이면 quiry 표시를 뺀다(Partner)
+  unsubUrl: string; replyNote: string; unsubLabel: string; sentByLabel: string | null; // sentByLabel 이 null 이면 quiry 표시를 뺀다(Business)
   linkMap?: Record<string, string>; // 본문 주소 -> quiry 링크 주소
   accent?: string; // 본문 링크 색. 없으면 서비스 색
   ad?: { prefix: string; consent: string; pre: string; tail: string }; // 광고 메일 하단 문구(D19). 있으면 광고 하단으로 바꾼다

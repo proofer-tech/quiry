@@ -1,5 +1,5 @@
-// Partner 전용 표시의 단일 모양(시안 .plan): 흰 바탕, 회색 1px 선, 작은 자물쇠, 둥근 알약. 스타일은 console.css 의 .q-partner.
-export default function PartnerBadge({ className, label = "Partner", href, title }: { className?: string; label?: string; href?: string; title?: string }) {
+// Business 전용 표시의 단일 모양(시안 .plan): 흰 바탕, 회색 1px 선, 작은 자물쇠, 둥근 알약. 스타일은 console.css 의 .q-partner.
+export default function PartnerBadge({ className, label = "Business", href, title }: { className?: string; label?: string; href?: string; title?: string }) {
   const Tag = href ? "a" : "span", cn = className ? `q-partner ${className}` : "q-partner";
   return (
     <Tag className={cn} {...(href ? { href, title } : {})}>

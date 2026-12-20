@@ -10,6 +10,7 @@ import type { Audience } from "@/lib/send-data";
 import BlockEditor, { withIds, type EBlock } from "./BlockEditor";
 import SitePick, { type SitePickItem } from "@/components/console/SitePick";
 import AudiencePicker from "./AudiencePicker";
+import CreditCost from "@/components/CreditCost";
 import { Banners, Stepper } from "./Vars";
 import { confirmSendAction, previewAudienceAction, recipientVarsAction, saveDraftAction, saveSenderAction, saveTemplateAction, testSendAction, type AudiencePreview } from "./actions";
 
@@ -18,7 +19,7 @@ import { confirmSendAction, previewAudienceAction, recipientVarsAction, saveDraf
 // 오른쪽 미리보기, HTML 보기, 실제 발송 HTML 은 모두 renderMail 한 곳에서 나온다.
 type Props = {
   ws: string; id: string; subject: string; preheader: string; purpose: "general" | "ad" | null; adLocked: boolean; blocks: Block[]; audience: Audience; testSentAt: string | null;
-  senders: SitePickItem[]; sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; accountEmail: string;
+  senders: SitePickItem[]; sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; accountEmail: string; mailRate?: number;
   T: Record<string, string>; locale: "ko" | "en"; sites: SitePickItem[];
   tpl?: { id: string; name: string } | null; // 이 메일을 연 템플릿
 };
@@ -138,7 +139,7 @@ export default function Composer(p: Props) {
         <nav className="sd-ttabs" aria-label={T.navLabel}><Link href={`/console/${ws}`} aria-current="page">{T.navList}</Link><Link href={`/console/${ws}/templates`}>{T.navTpl}</Link></nav>
         <span className="sd-muted" role="status" style={{ marginLeft: "auto" }}>{savedText}</span>
         <button type="button" className="sd-btn outline xs" aria-expanded={dlg === "tpl"} onClick={() => setDlg("tpl")}>{T.tplSave}</button>
-        <button type="button" className="sd-btn outline xs" onClick={testSend}>{T.test}</button>
+        <button type="button" className="sd-btn outline xs" onClick={testSend}>{T.test}<CreditCost n={p.mailRate} locale={p.locale} /></button>
         {p.canDeliver && <button type="button" className="sd-btn xs" disabled={!purpose} title={purpose ? undefined : T["kind.sendLocked"]} onClick={async () => { if (await flush()) setDlg("send"); }}>{T.send}</button>}
       </header>
       <div className="sd-compose">
@@ -207,7 +208,7 @@ export default function Composer(p: Props) {
         <SenderDialog T={T} sender={sender} onClose={() => setDlg(null)} onSave={async (s) => { const r = await saveSenderAction(ws, s); if (r.ok && r.sender) { setSender(r.sender); setDlg(null); } }} />
       )}
       {dlg === "send" && (
-        <SendDialog T={T} ws={ws} id={id} audience={audience} purpose={purpose} brandName={sender.from_name || p.brandName} adLocked={p.adLocked} audienceLabel={audienceLabel} checks={checks} locale={p.locale}
+        <SendDialog T={T} ws={ws} id={id} audience={audience} purpose={purpose} brandName={sender.from_name || p.brandName} adLocked={p.adLocked} audienceLabel={audienceLabel} checks={checks} locale={p.locale} mailRate={p.mailRate}
           onToAd={() => { setPurpose("ad"); setDlg(null); }}
           onPickAudience={() => setPick(true)} onClose={() => { if (!pick) setDlg(null); }}
           onConfirm={async (at, opts) => {
@@ -281,8 +282,8 @@ function SenderDialog({ T, sender, onClose, onSave }: { T: Record<string, string
   );
 }
 
-function SendDialog({ T, ws, id, audience, purpose, brandName, adLocked, audienceLabel, checks, locale, onPickAudience, onToAd, onClose, onConfirm }: {
-  T: Record<string, string>; ws: string; id: string; audience: Audience; purpose: "general" | "ad" | null; brandName: string; adLocked: boolean; audienceLabel: string; checks: string[]; locale: "ko" | "en";
+function SendDialog({ T, ws, id, audience, purpose, brandName, adLocked, audienceLabel, checks, locale, mailRate, onPickAudience, onToAd, onClose, onConfirm }: {
+  T: Record<string, string>; ws: string; id: string; audience: Audience; purpose: "general" | "ad" | null; brandName: string; adLocked: boolean; audienceLabel: string; checks: string[]; locale: "ko" | "en"; mailRate?: number;
   onPickAudience: () => void; onToAd: () => void; onClose: () => void; onConfirm: (at: string | null, opts: { night: "defer" | "drop"; adAck: boolean }) => Promise<string | null>;
 }) {
   const [mode, setMode] = useState<"now" | "later">("now");
@@ -314,7 +315,7 @@ function SendDialog({ T, ws, id, audience, purpose, brandName, adLocked, audienc
     <Modal title={isAd ? T.sendTitleAd : purpose === "general" ? T.sendTitleGeneral : T.sendTitle} onClose={onClose} foot={<>
       {isAd && <span className="sd-tiny">{T.footAdNote}</span>}
       <button type="button" className="sd-btn ghost" onClick={onClose}>{T.cancel}</button>
-      <button type="button" className="sd-btn" disabled={bad || busy} onClick={async () => { setBusy(true); setErr(await onConfirm(at, { night, adAck: ack })); setBusy(false); }}>{label}</button></>}>
+      <button type="button" className="sd-btn" disabled={bad || busy} onClick={async () => { setBusy(true); setErr(await onConfirm(at, { night, adAck: ack })); setBusy(false); }}>{label}{!none && ok && mailRate != null && <CreditCost n={ok.total * mailRate} tone="dark" locale={locale} />}</button></>}>
       <div className="sd-fld"><span className="lb" style={{ display: "flex", justifyContent: "space-between" }}><span>{T.to}</span>{!none && <button type="button" className="sd-link" onClick={onPickAudience}>{T.rcptChange}</button>}</span>
         {none ? <div className="sd-rnone"><span>{T.rcptNone}</span><button type="button" className="sd-btn outline xs" onClick={onPickAudience}>{T.rcptPick}</button></div> :
         <div className="sd-math">

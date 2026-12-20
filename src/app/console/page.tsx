@@ -95,7 +95,7 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
     </div>
   );
 
-  // Partner 끝남(시안 WorkspaceDowngradePick): 소유 Free 가 2개 이상이면 남길 1개를 먼저 고른다. 고르기 전에는 자기 Free 워크스페이스로 들어가지 못한다
+  // Business 끝남(시안 WorkspaceDowngradePick): 소유 Free 가 2개 이상이면 남길 1개를 먼저 고른다. 고르기 전에는 자기 Free 워크스페이스로 들어가지 못한다
   const pick = await keepCandidates(user.id);
   if (pick.length) {
     const info = await Promise.all(pick.map(async (w) => ({
@@ -215,7 +215,7 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
             </li>
           ))}
           <li>
-            {/* 시안 WorkspacePick: 칸이 버튼이다. Free 로 이미 1개를 소유했으면 만들기 대신 Partner 안내(WorkspacePickLimit) */}
+            {/* 시안 WorkspacePick: 칸이 버튼이다. Free 로 이미 1개를 소유했으면 만들기 대신 Business 안내(WorkspacePickLimit) */}
             {freeFull
               ? <a className="add" href="/console?limit=1" role="button" aria-haspopup="dialog"><span className="lo" aria-hidden="true">{PLUS}</span><span className="nm"><b>{t(locale, "console.workspaces.add")}</b><span>{t(locale, "console.workspaces.addFull")}</span></span></a>
               : <a className="add" href="/console?new=1"><span className="lo" aria-hidden="true">{PLUS}</span><span className="nm"><b>{t(locale, "console.workspaces.add")}</b><span>{t(locale, "console.workspaces.addFree")}</span></span>{ARROW}</a>}

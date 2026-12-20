@@ -49,5 +49,5 @@ export function planLimit(r: PlanRef, key: LimitKey): number | null {
 
 // 한도가 있는 플랜의 code 들(예: workspace_limit 가 있는 Free). 쿼리의 .in("plan", ...) 용이다.
 export const plansWithLimit = (key: LimitKey): string[] => Object.values(cur.plans).filter((p) => p[key] !== null).map((p) => p.code);
-// 기능을 못 쓰는 플랜들(예: Partner 기능이 없는 Free, Business). .in("plan", ...) 용이다.
+// 기능을 못 쓰는 플랜들(예: Business 기능이 없는 Free, Business). .in("plan", ...) 용이다.
 export const plansWithFeature = (key: string): string[] => Object.values(cur.plans).filter((p) => hasFeature(p.code, key)).map((p) => p.code);

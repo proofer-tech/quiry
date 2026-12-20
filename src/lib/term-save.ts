@@ -4,7 +4,7 @@ import { db, must } from "./db";
 import { applyTerm, type TermPatch } from "./term-settings";
 import { enableNeeds, servicesOn } from "./services-on";
 
-// 약관 통지 설정 저장의 공용 명령. 콘솔 saveTermSettings 와 MCP update_term_notice 가 같이 쓴다(Free/Partner 범위 D33, 발송 연동 D3).
+// 약관 통지 설정 저장의 공용 명령. 콘솔 saveTermSettings 와 MCP update_term_notice 가 같이 쓴다(Free/Business 범위 D33, 발송 연동 D3).
 // 이벤트는 호출한 쪽이 남긴다(콘솔은 emitSettingsUpdated, MCP 는 auditMcp 로 via 를 붙인다).
 // ponytail: 읽고 쓰는 사이에 다른 설정 저장이 끼면 되돌아간다(saveFormDefaults 와 같다)
 export async function saveTerm(wsId: string, actor: string, patch: TermPatch, withSend = false): Promise<{ ok: boolean; code?: "partner_only" | "needs_send" }> {

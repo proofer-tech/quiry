@@ -170,7 +170,7 @@ export function registerAccount(server: Srv) {
     return json({ ok: true });
   });
 
-  // ---- 내 워크스페이스와 남길 1개 고르기: 토큰 소유 계정 본인만(Partner 가 끝나 소유 Free 가 2개 이상일 때). 키는 필요 없고 DB 함수가 소유를 확인한다 ----
+  // ---- 내 워크스페이스와 남길 1개 고르기: 토큰 소유 계정 본인만(Business 가 끝나 소유 Free 가 2개 이상일 때). 키는 필요 없고 DB 함수가 소유를 확인한다 ----
   tool("list_my_workspaces", "listMyWorkspaces", {}, async (_a, t) => {
     const rows = must(await db().from("workspaces").select("slug,name,plan,locked_at,keep_required_at,owner_account_id").eq("owner_account_id", t.accountId).is("deleted_at", null).order("name")) as
       { slug: string; name: string; plan: string; locked_at: string | null; keep_required_at: string | null }[];

@@ -13,6 +13,7 @@ import { sendCtx, sendTemplate } from "../title";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
 import "../send.css";
+import "@/components/credit-cost.css";
 
 export const dynamic = "force-dynamic";
 

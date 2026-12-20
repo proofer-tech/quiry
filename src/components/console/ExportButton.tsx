@@ -4,7 +4,7 @@ import { zipWriter } from "@/lib/zip";
 
 // 데이터 내보내기(JSON) 버튼. 받는 동안 비활성.
 // Free: 시작(POST) 뒤 조각을 하나씩 차례로 받아 JSON 파일 하나로 저장한다. 하루 1회라 이미 시작했으면(429) 그 내보내기를 이어 받는다.
-// Partner: 시작 응답이 zip 스트림이다. 중간에 끊기면 같은 내보내기의 조각과 첨부 원본을 하나씩 받아 같은 zip 을 만든다.
+// Business: 시작 응답이 zip 스트림이다. 중간에 끊기면 같은 내보내기의 조각과 첨부 원본을 하나씩 받아 같은 zip 을 만든다.
 // ponytail: 진행 표시와 실패 안내 문구는 캔버스 확정 뒤 별도 티켓. 지금은 실패하면 버튼만 다시 켜진다.
 type Data = Record<"contacts" | "identities" | "conversations" | "messages", Record<string, unknown>[]>;
 const KEYS = ["contacts", "identities", "conversations", "messages"] as const;
@@ -54,7 +54,7 @@ export function ExportButton({ ws, name, label, className = "q-btn outline", app
     return { json: JSON.stringify({ workspace: { slug: ws, name }, exported_at: exportedAt, ...data }, null, 1), data };
   }
 
-  // Partner 이어 받기: export.json 과 첨부 원본을 하나씩 받아 서버 스트림과 같은 구조의 zip 으로 만든다
+  // Business 이어 받기: export.json 과 첨부 원본을 하나씩 받아 서버 스트림과 같은 구조의 zip 으로 만든다
   async function zipResume(id: string) {
     const { json, data } = await chunks(id);
     const z = zipWriter(), parts: BlobPart[] = [];
