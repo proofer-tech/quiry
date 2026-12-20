@@ -13,7 +13,7 @@
 
 body{margin:0}
 :where(b,strong){font-weight:inherit}
-.qc{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--on:#FFFFFF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--strong:#CDD6FF;--inp:#8A90A2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;--dg:#B42318;--dgs:#FDECEB;--dgf:#D92D20;--memo:#9A6400;--memos:#FFF3E0;--pop:0 18px 50px -22px rgba(20,30,80,.34);
+.qc{--q:#344FE0;--qs:#EEF2FF;--f:#0E7581;--fs:#E8F6F7;--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--on:#FFFFFF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--strong:#CDD6FF;--inp:#8A90A2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;--dg:#B42318;--dgs:#FDECEB;--dgf:#D92D20;--memo:#9A6400;--memos:#FFF3E0;--pop:0 18px 50px -22px rgba(20,30,80,.34);
   position:relative;box-sizing:border-box;display:flex;flex-wrap:wrap;background:var(--page);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
 .qc *{box-sizing:border-box}
 .qc :where(a){color:inherit;text-decoration:none}
@@ -291,7 +291,7 @@ header.top{display:flex;align-items:center;gap:12px;height:60px;flex:none;paddin
   <div class="main">
     <div class="shell" style="min-height: 1024px;flex-direction:column;flex-wrap:nowrap">
 
-      <header class="top"><span class="prod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:18px;height:18px;color:#C2410C"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg><span>발송</span></span><span class="vsep"></span><span class="muted">프루퍼 워크스페이스</span><span style="flex:1"></span><button type="button" class="btn outline xs">나에게 시험 발송</button><a class="btn xs" href="#">발송 설정</a></header>
+      <header class="top"><span class="prod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:18px;height:18px;color:#C2410C"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg><span>발송</span></span><span class="vsep"></span><span class="muted">프루퍼 워크스페이스</span><span style="flex:1"></span><button type="button" class="btn outline xs">나에게 시험 발송<dc-import name="CmpCreditCost" n="10" hint-size="46px,22px"></dc-import></button><a class="btn xs" href="#">발송 설정</a></header>
       <div style="padding:28px 40px;display:flex;flex-direction:column;gap:14px"><span class="ctl"><span class="pfx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>(광고)</span><b style="font-size:20px">12월 with CTO 얼리버드, 이번 주 금요일까지</b></span><p class="muted">서연 님, 안녕하세요. 12월 with CTO 는 AI 에이전트를 실제 업무에 붙여 본 세 팀의 이야기로 준비했어요.</p></div>
 
     </div>
@@ -316,9 +316,9 @@ header.top{display:flex;align-items:center;gap:12px;height:60px;flex:none;paddin
         <div class="kind"><label class="ko on"><input type="radio" name="night" checked=""><span><b>아침 8시로 미루기</b><span>130명은 12월 16일 08:00 에</span></span></label><label class="ko"><input type="radio" name="night"><span><b>이번 발송에서 빼기</b><span>야간 동의한 18명에게만</span></span></label></div></div>
       <div class="chk" style="display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:10px;background:var(--soft);font-size:13px"><span>제목 앞 (광고)</span><span>보내는 사람 정보와 동의 날짜</span><span>로그인 없는 수신 거부 링크와 원클릭 해제</span></div>
       <label class="agree"><input type="checkbox"><span><b>광고를 처음 보내요.</b> 받는 사람 모두 프루퍼 광고에 직접 동의했고, 보내는 쪽 책임이 워크스페이스에 있다는 것을 확인해요. 확인한 사람과 시각이 남아요.</span></label>
-      <div class="fld"><span class="lb" style="display:flex;justify-content:space-between"><span>이번 달 발송 메일</span><span class="num" style="font-weight:400">52 / 100통 · Free</span></span><div class="meter"><i style="width:52%"></i></div><small>이 발송 148명은 한도를 넘어요. 100통까지 보내고 나머지 100명은 1월 1일에 이어 보내거나, <a class="link" href="#">Partner</a> 로 바꾸면 지금 다 보내요.</small></div>
+      <div class="fld"><span class="lb" style="display:flex;justify-content:space-between"><span>이 발송에 드는 크레딧</span><span class="num" style="font-weight:400">1,480 / 남은 79,178</span></span><div class="meter"><i style="width:2%"></i></div><small>148명 x 메일 1통 <dc-import name="CmpCreditCost" n="10" per="통마다" hint-size="85px,22px"></dc-import> 이에요. 보내기 전에 남은 크레딧을 다시 확인하고, 모자라면 시작하지 않아요.</small></div>
     </div>
-    <div class="mf"><span class="tiny" style="margin-right:auto">일반 메일로 바꾸려면 작성 화면에서 골라요</span><button type="button" class="btn ghost">취소</button><sc-if value="{{ hasRcpt }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" disabled="">12월 15일 22:00 에 보내기</button></sc-if><sc-if value="{{ noRcpt }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" disabled="" title="받는 사람을 골라야 보낼 수 있어요">받는 사람을 골라 주세요</button></sc-if></div>
+    <div class="mf"><span class="tiny" style="margin-right:auto">일반 메일로 바꾸려면 작성 화면에서 골라요</span><button type="button" class="btn ghost">취소</button><sc-if value="{{ hasRcpt }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" disabled="">12월 15일 22:00 에 보내기<dc-import name="CmpCreditCost" n="1,480" tone="dark" hint-size="70px,22px"></dc-import></button></sc-if><sc-if value="{{ noRcpt }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" disabled="" title="받는 사람을 골라야 보낼 수 있어요">받는 사람을 골라 주세요</button></sc-if></div>
   </div>
 </div>
 </x-dc>
