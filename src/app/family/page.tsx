@@ -41,7 +41,7 @@ const ICON: Record<AppId, string> = { lead: "contacts", inbox: "inbox", form: "f
 function appUrl(id: AppId, slug?: string): string {
   const s = slug ? `/console/${slug}` : "/";
   switch (id) {
-    case "lead": return `${leadBaseUrl()}${s}`;
+    case "lead": return `${leadBaseUrl()}${slug ? `/console${s}` : "/"}`;
     case "inbox": return slug ? `${chatBaseUrl()}/console/${slug}/inbox` : `${chatBaseUrl()}/`;
     case "form": return `${formBaseUrl()}${s}`;
     case "link": return `${linkBaseUrl()}${slug ? `/console/${slug}/links` : "/"}`;

@@ -23,7 +23,7 @@ export async function saveSearch(ws: string, name: string, f: FormData) {
   }).select("id").single()) as { id: string };
   await audit(ctx, "saved_search.created", "saved_search", row.id, { name: nm });
   revalidatePath(`/lead/${ws}`);
-  redirect(`/${ws}${p.toString() ? `?${p}` : ""}`);
+  redirect(`/console/${ws}${p.toString() ? `?${p}` : ""}`);
 }
 
 // 고객 목록에 켜 둘 추가 필드 열: 내 멤버십(계정-워크스페이스)에만 남긴다. 이 워크스페이스의 필드 id 만 받는다.
@@ -49,13 +49,13 @@ export async function deleteContact(ws: string, id: string) {
   const ctx = await requireAccount(ws, undefined, { allowOverLimit: true }); // 연락처 1,000명 초과로 잠겨도 지우기는 열려 있다
   await requirePermission(ctx, "contact.delete");
   const own = must(await db().from("contacts").select("id").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { id: string } | null;
-  if (!own) redirect(`/${ws}`);
+  if (!own) redirect(`/console/${ws}`);
   try {
     await logDeletion("contact", ctx.workspace.id, ctx.account.id, await deleteContactData(ctx.workspace.id, id));
     await logProcessing(ctx, "contact.delete", { type: "contact", id });
-  } catch { redirect(`/${ws}/contacts/${id}?e=delete`); }
+  } catch { redirect(`/console/${ws}/contacts/${id}?e=delete`); }
   revalidatePath(`/lead/${ws}`);
-  redirect(`/${ws}`);
+  redirect(`/console/${ws}`);
 }
 
 // 수신 동의 직접 입력(D37). 경로와 증빙이 없으면 서버에서도 저장하지 않는다. 저장은 cmd_consent(manual) 한 곳이다.

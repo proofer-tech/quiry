@@ -50,8 +50,8 @@ export function enterPath(host: string | null, slug: string, keep = false): stri
   return keep || CHAT_HOST.test(h) ? `/console/${slug}/inbox` : `/auth/enter?ws=${encodeURIComponent(slug)}`;
 }
 
-// 고객 화면 주소(상대): 고객 호스트 안의 경로. 목록 /<ws>, 상세 /<ws>/contacts/<id>, 필드와 태그 /<ws>/fields, 가져오기와 내보내기 /<ws>/import
-export const leadPath = (ws: string, sub = "") => `/${ws}${sub}`;
+// 고객 화면 주소(상대): 고객 호스트 안의 경로. 목록 /console/<ws>, 상세 /console/<ws>/contacts/<id>, 필드와 태그 /console/<ws>/fields, 가져오기와 내보내기 /console/<ws>/import
+export const leadPath = (ws: string, sub = "") => `/console/${ws}${sub}`;
 // 예전 콘솔 주소(/console/<ws>/contacts...)가 넘어갈 새 주소(절대). rest 는 "" 또는 "/<id>"
 export const leadUrl = (ws: string, rest = "") => `${leadBaseUrl()}/console/${ws}${rest ? `/contacts${rest}` : ""}`;
 // 전체 설정(워크스페이스, 연동, 웹훅, 약관과 개인정보, 사이트, 멤버, 권한 그룹, API 토큰, 내 알림, 내 정보): 어느 앱에서 열어도 quiry.me 의 패밀리 레일(?app=family)에서 연다

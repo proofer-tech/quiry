@@ -69,9 +69,9 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
     db().from("contacts").select("merged_into").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle(),
     contactDetail(ctx, id), mergeCandidates(ctx, id), membersOf(ctx),
   ]);
-  if (m.data?.merged_into) redirect(`/${ws}/contacts/${m.data.merged_into}`);
+  if (m.data?.merged_into) redirect(`/console/${ws}/contacts/${m.data.merged_into}`);
   // 잠긴 고객(Free 한도): 상세는 그리지 않고 고객 목록으로 보내며 Partner 안내 팝업을 띄운다
-  if (contact === "locked") redirect(`/${ws}?lock=1`);
+  if (contact === "locked") redirect(`/console/${ws}?lock=1`);
   if (!contact) return <div className="q-card q-shell"><div className="q-empty-page">{t(L, "console.contactDetail.notFound")}</div></div>;
   await logProcessing(ctx, "contact.view", { type: "contact", id });
   const nameOf = (aid: string | null) => { if (!aid) return null; const x = members.find((y) => y.id === aid); return x?.name ?? x?.email ?? t(L, "console.common.memberFallback"); };
@@ -79,7 +79,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   // 활동 한 줄: 문의, 설문 응답, 링크 유입, 받은 발송을 합친다(데이터 함수는 lead 모듈)
   const ov = { ...ov0, activity: await contactActivity(ctx.workspace.id, id, L, ov0.activity) };
   const fields = defs.map((d) => ({ id: d.id, name: d.name, kind: d.kind, options: d.options, value: xt.values[d.id] ?? "" }));
-  const base = `/${ws}/contacts/${id}`;
+  const base = `/console/${ws}/contacts/${id}`;
   const inboxHref = (c: ConvCard | { id: string; status: string }) => `${baseUrl()}/console/${ws}/inbox?f=all&s=${c.status}&c=${c.id}`;
   const open = ov.cards.find((c) => c.status === "open");
   const live = contact.devices.some(watching);
@@ -226,8 +226,8 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   return (
     <div className="q-card q-shell q-cdetail">
       <header className="q-cd-top">
-        <Link href={`/${ws}`} className="q-btn ghost icon" aria-label={t(L, "console.contactDetail.back")}><Icon name="chevronLeft" /></Link>
-        <Link href={`/${ws}`} className="q-muted">{t(L, "console.contacts.title")}</Link><span className="q-muted" aria-hidden="true">/</span>
+        <Link href={`/console/${ws}`} className="q-btn ghost icon" aria-label={t(L, "console.contactDetail.back")}><Icon name="chevronLeft" /></Link>
+        <Link href={`/console/${ws}`} className="q-muted">{t(L, "console.contacts.title")}</Link><span className="q-muted" aria-hidden="true">/</span>
         <h1>{contact.label}</h1>
         {contact.draft && <span className="q-chip">{t(L, "console.contactDetail.draft")}</span>}
         {live && <span className="q-chip success dot">{t(L, "console.common.viewing")}</span>}
