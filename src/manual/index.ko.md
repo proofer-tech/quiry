@@ -37,6 +37,7 @@ quiry 콘솔로 문의를 받고 답하는 방법을 화면 순서대로 적었�
 - [디자인](/docs/design): 위젯 색과 위젯 위치
 - [새 대화](/docs/conversation): 소개 카드와 자주 묻는 질문
 - [알림](/docs/notifications): 고객 알림 간격, 웹훅, 알림 메일
+- [요금제와 크레딧](/docs/plan-credits): 플랜별 크레딧과 단가, 잔액이 0일 때, 충전과 환불
 
 ## quiry 폼
 

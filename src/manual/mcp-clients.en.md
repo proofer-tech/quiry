@@ -105,6 +105,12 @@ All four values of `update_term_notice` are `true` or `false`. Pass at least one
 
 On Free, turning on auto notice or reconfirmation, or turning off the quiry mark, stops with a `partner_only` error and nothing changes. Reading works on Free too. On Partner with sending off, you get a `needs_send` error. Pass `with_send: true` along with it and sending is turned on and the settings are saved.
 
+## The error when credits run out
+
+API and MCP calls use no credits, so the call itself is never blocked. A tool that does use credits, such as sending mail, returns a `credit_exhausted` error and sends nothing when your remaining credits are short. You can run into it in `schedule_send`, which starts a send. If credits are short for the number of recipients, it does not send to some of them. It does not start at all.
+
+When you see it, check your remaining credits under **Settings > Plan**, then top up or wait for the refill on the 1st of next month. Once credits are back, send the same call again. See [Plans and credits](/docs/plan-credits) for details.
+
 ## What you can't do with MCP
 
 Site setting tools cannot write to a site that follows the workspace for that section; they return a `section_follows_workspace` error. Turn that section to own first with `set_site_override`. When you turn it on, the site keeps its existing value and the workspace value is copied only if the site value is empty. Going back to following does not erase the site value.

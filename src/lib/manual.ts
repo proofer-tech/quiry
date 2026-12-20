@@ -10,7 +10,7 @@ export const MANUAL_GROUPS: { key: string; slugs: string[] }[] = [
   { key: "builders", slugs: ["lovable", "cursor", "bolt", "v0", "replit"] },
   { key: "tasks", slugs: ["add-chat-nextjs", "identify-users", "email-reply"] },
   { key: "reply", slugs: ["inbox", "contacts", "my-notifications", "customer-side"] },
-  { key: "settings", slugs: ["settings", "basic", "design", "conversation", "notifications"] },
+  { key: "settings", slugs: ["settings", "basic", "design", "conversation", "notifications", "plan-credits"] },
   { key: "form", slugs: ["forms", "form-install", "form-responses"] },
   { key: "team", slugs: ["members", "tokens", "mcp-clients"] },
   { key: "ops", slugs: ["legal", "troubleshooting"] },

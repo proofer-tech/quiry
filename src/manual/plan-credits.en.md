@@ -1,0 +1,102 @@
+# Plans and credits
+
+**Settings > Plan** shows the plan you are on and the credits you have left this month. Plans and credits are set per workspace. When you finish this chapter, you will know what costs what on your workspace.
+
+## Three plans
+
+| | Free | Business | Partner |
+|---|---|---|---|
+| Monthly price | KRW 0 | KRW 49,000, excl. VAT | Billed separately |
+| Credits refilled each month | 100,000 | 1,000,000 | As contracted |
+| Credit top-ups | Not available | Available | Depends on the contract |
+| Customer contacts | 1,000 | 100,000 | Discussed |
+| Workspaces, surveys, webhooks | 1 each | No limit | No limit |
+| Attachment storage | 1 GB | 100 GB | Depends on the contract |
+| Members | No limit | No limit | No limit |
+
+The 1,000,000 credits on Business and the top-up prices are drafts, so the plan screen marks them as a draft.
+
+Business unlocks features Free does not have.
+
+- Result notices and the automatic 2-year reconfirmation
+- Turning off the quiry mark on widgets, forms, mail, and terms
+- Turning off the link redirect screen
+- Sending and notifying by text message
+- Downloading all app data and original attachments at once
+
+Partner has everything in Business, plus an order-form contract, billing and settlement terms, and dedicated support. Once you pass 100,000 customer contacts, you are on Partner. Workspaces already on Partner stay on Partner.
+
+Payment is not open yet. If you need Business or Partner, leave an inquiry with **Ask about Business** and we will get back to you. If you need a tax invoice, say so in the inquiry and we will issue it.
+
+## One credit for everything you use
+
+Mail, text messages, conversations, and survey responses are all counted in credits. Each use takes a set amount, and on the 1st of every month (Korea time) your plan's credits are refilled. Unused monthly credits do not carry over.
+
+Customer contacts, workspaces, surveys, and webhooks are counted by number. These four use no credits and only follow the plan's limits.
+
+The meter on the plan screen shows the credits used this month. Open the credit usage log to see, line by line, when credits were used and on what, and download it as CSV.
+
+## Rates
+
+This is what each use takes. Open it from the credit rates button on the plan screen.
+
+| What you use | When it is charged | Credits |
+|---|---|---|
+| Link click | 1 click on a link with the redirect screen off | 1 |
+| Consent record | 1 record | 1 |
+| Sent email | 1 email | 10 |
+| Survey response | 1 submission | 30 |
+| Conversation | 1 when a visitor leaves an inquiry | 90 |
+| Text message (SMS) | 1 message | 900 |
+| Text message (LMS) | 1 message | 2,250 |
+| Alimtalk | 1 message | 650 |
+| API, MCP | Every call | 0 |
+
+A few things use no credits.
+
+- Link clicks that pass through the 3-second redirect screen. Free links always show it, so they never use credits.
+- System mail such as result notices, 2-year reconfirmation, and reply notifications.
+- Visitors who open the widget and never send an inquiry.
+
+For example, if you use one service only, Free's 100,000 credits cover 10,000 emails, 1,100 conversations, or 3,300 survey responses. Business's 1,000,000 credits cover ten times that.
+
+## Charges expected in the next 7 days
+
+Mail that goes out without anyone pressing send, such as a scheduled send, takes its credits all at once. The plan screen shows how many credits are expected to go in the next 7 days. If your balance is short, top up before then.
+
+## When credits run out
+
+The owner gets an email and a console notice when usage reaches 80% and 100%. At 0, this happens.
+
+| What | What happens |
+|---|---|
+| New conversations, survey responses, consent records | They are received and locked in the console. Locked items do not show their content |
+| Sent mail and text messages | They stop. A scheduled send stays stopped at its time |
+| Links | They keep redirecting, through the 3-second screen like Free |
+| API, MCP | Tools that use credits return a `credit_exhausted` error. See [Check and answer conversations from Claude, ChatGPT, and Cursor](/docs/mcp-clients) |
+
+Nothing customers left is thrown away. When you top up or next month's credits are refilled, locked items are released in the order they arrived. A locked consent record is still saved and can still be withdrawn.
+
+## Topping up credits
+
+On Business, pick a pack under the top-up button and add it.
+
+| Pack | Price, excl. VAT | Per 10,000 credits |
+|---|---|---|
+| 100,000 credits | KRW 4,900 | KRW 490 |
+| 500,000 credits | KRW 22,000 | KRW 440 |
+| 2,000,000 credits | KRW 78,400 | KRW 392 |
+
+Monthly credits are used first, then topped-up credits. Topped-up credits carry over and are valid for one year from the day you pay.
+
+Turn on auto top-up and the pack you chose is charged automatically when your balance falls below 10%. It runs at most 3 times a month, and stops and tells you if credits are draining faster than usual.
+
+> Payment is not open yet, and the pack prices and the auto top-up trigger are drafts. If you need credits before it opens, leave an inquiry.
+
+## Refunds within 7 days
+
+Within 7 days of topping up, you get back the part you have not used, even if you used some. After 7 days there is no refund, and you can use the credits until they expire after one year. If we end the service for our own reasons, we return what is left.
+
+For the monthly Business fee, you get the full amount if it is within 7 days of paying and you have not used that month's credits, and the remaining part if you have. Canceling after that takes effect from the next billing date.
+
+Next: [Create a survey](/docs/forms).
