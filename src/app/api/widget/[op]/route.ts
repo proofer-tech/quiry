@@ -15,6 +15,7 @@ import { UploadError } from "@/lib/attachment-rules";
 import { draftAttachments, readBody, signForConversation, storeAttachments } from "@/lib/attachment-storage";
 import { issueHandoff } from "@/lib/customer";
 import { reportInstall, reportSeen } from "@/lib/install-status";
+import { ipKeyOf } from "@/lib/link-click";
 import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { normIdentity } from "@/lib/identity";
 import { submitForm, getDraft, saveDraft, getFormState } from "@/lib/form-submit";
@@ -226,7 +227,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         if ((recent.count ?? 0) >= 10) throw new HttpError(429, "too_fast");
         const send = (conv: string | null, text: string, attachments: Attachment[] = []) => rpc<{ conversation_id: string; message_id: string; created: boolean }>("cmd_contact_send", {
           p_device: v.deviceId, p_widget: v.widget.id, p_conversation: conv,
-          p_body: text, p_attachments: attachments, p_spot: str(b.spot, 60), p_page_url: str(b.page_url, 500),
+          p_body: text, p_attachments: attachments, p_spot: str(b.spot, 60), p_page_url: str(b.page_url, 500), p_ip_key: ipKeyOf(req.headers),
         });
         // FAQ 를 누른 새 대화: 서버가 가진 질문과 답변(클라이언트 값은 안 믿는다)을 고객 질문과 자동응답 두 건으로 남겨 멤버가 맥락을 본다
         // faq 는 번호 하나나 번호 배열(고른 순서). 같은 FAQ 가 겹치면 한 번만 남긴다

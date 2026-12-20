@@ -30,3 +30,11 @@ export function dueEvents(events: EventLite[], done: Set<number>, gate: { when: 
     return !done.has(e.id) && at.getTime() >= floor && noticeDueAt(at, gate.when).getTime() <= now.getTime();
   });
 }
+
+// 같은 연락처에는 처리 결과 통지를 하루 1통만 보낸다(남용 상한). 이미 24시간 안에 보낸 연락처는 건너뛰고(다음 날 다시 본다),
+// 한 번에 여럿이 due 이면 가장 최근 이벤트 하나만 남긴다. 더 새 이벤트가 있는 옛 이벤트는 다시 보내지 않아 법정 기한(14일) 안에 현재 상태가 나간다.
+export function oneDaily<T extends EventLite & { contact_id: string }>(due: T[], all: T[], recentContacts: Set<string>): T[] {
+  const latest = new Map<string, number>();
+  for (const e of all) latest.set(e.contact_id, Math.max(latest.get(e.contact_id) ?? 0, e.id));
+  return due.filter((e) => !recentContacts.has(e.contact_id) && latest.get(e.contact_id) === e.id);
+}

@@ -9,10 +9,12 @@ import { buildTarget, pickTracking } from "./link-utm";
 // 짧은 링크 클릭 한 건을 기록하고 이동할 주소를 만든다(proxy.ts 가 link.quiry.me/<hash> 에서 부른다).
 // IP 원문은 저장하지 않는다. 방문자는 (날짜, IP, 브라우저)의 해시로 하루 단위로만 센다.
 
-const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|kakaotalk-scrap|whatsapp|telegrambot|discordbot|slackbot|linkedinbot|twitterbot|headless|lighthouse|curl|wget|python-requests|go-http-client/i;
+const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|kakaotalk-scrap|whatsapp|telegrambot|discordbot|slackbot|linkedinbot|twitterbot|headless|lighthouse|curl|wget|python-requests|go-http-client|slack-img|kakaotalk-scrap|yeti|daumoa|skypeuripreview|microsoft office|mattermost|pinterest|iframely|vkshare|zalo|okhttp|node-fetch|axios|java\/|libwww|httpclient|ia_archiver|bytespider|google-|linkpreview|unfurl|pingdom|statuscake/i;
+// 미리보기 크롤러와 봇은 클릭으로 세지 않는다(남용 상한). UA 가 비어 있어도 사람의 브라우저가 아니다
+export const isBotUa = (ua: string) => !ua.trim() || BOT.test(ua);
 
 export function parseUa(ua: string) {
-  const bot = BOT.test(ua);
+  const bot = isBotUa(ua);
   const tablet = /iPad|Tablet|SM-T|Tab\b/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
   const mobile = !tablet && /Mobi|iPhone|iPod|Android/i.test(ua);
   const os = /iPhone|iPod/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /CrOS/.test(ua) ? "ChromeOS"
@@ -24,6 +26,9 @@ export function parseUa(ua: string) {
 }
 
 const salt = () => process.env.LINK_VISITOR_SALT ?? process.env.SUPABASE_SECRET_KEY ?? "quiry-link";
+// 같은 IP 같은 링크 10분 중복을 DB 가 가리는 키. IP 원문은 저장하지 않고 UA 는 섞지 않는다(브라우저를 바꿔도 같은 IP 다)
+export function ipKey(ip: string, day = new Date().toISOString().slice(0, 10)) { return createHash("sha256").update(`${salt()}|ip|${day}|${ip}`).digest("base64url").slice(0, 22); }
+export const ipKeyOf = (h: Headers): string | null => { const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || ""; return ip ? ipKey(ip) : null; };
 export function visitorHash(ip: string, ua: string, day = new Date().toISOString().slice(0, 10)) {
   return createHash("sha256").update(`${salt()}|${day}|${ip}|${ua}`).digest("base64url").slice(0, 22);
 }
@@ -67,7 +72,7 @@ export async function recordClick(hash: string, headers: Headers, search: URLSea
     const write = rpc("cmd_link_click", {
       p_link: link.id, p_id: id, p_row: {
         utm, click_ids: clickIds, referrer_domain: refDomain(headers.get("referer"), host), device: u.device, os: u.os, browser: u.browser,
-        country: headers.get("x-vercel-ip-country"), region: dec(headers.get("x-vercel-ip-city")), qr: search.get("q") === "1", visitor: visitorHash(ip, ua),
+        country: headers.get("x-vercel-ip-country"), region: dec(headers.get("x-vercel-ip-city")), qr: search.get("q") === "1", visitor: visitorHash(ip, ua), ip_key: ip ? ipKey(ip) : null,
       },
     }).then(() => true, (e) => { console.error("link click", link.id, (e as Error).message); return false; });
     if (direct && defer) defer(write);

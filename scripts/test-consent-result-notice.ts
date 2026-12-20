@@ -1,5 +1,5 @@
 // 처리 결과 자동 통지 규칙 시험. 실행: npx -y tsx scripts/test-consent-result-notice.ts
-import { DAY, dueEvents, noticeCycleKey, noticeDueAt, noticeGate, noticeRecipientId } from "../src/lib/consent-result-notice";
+import { DAY, dueEvents, oneDaily, noticeCycleKey, noticeDueAt, noticeGate, noticeRecipientId } from "../src/lib/consent-result-notice";
 
 const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
 const at = (s: string) => new Date(s);
@@ -28,3 +28,10 @@ ok(noticeGate({ settings: { term: { auto_notice: { on: false, at: "2026-12-01T00
 ok(noticeGate({ settings: on(), plan: "free", sendEnabled: true }) === null, "Partner 가 아니면 안 보낸다");
 ok(noticeGate({ settings: on(), plan: "partner", sendEnabled: false }) === null, "발송이 꺼져 있으면 안 보낸다");
 ok(noticeGate({ settings: { term: { auto_notice: { on: true } } }, plan: "partner", sendEnabled: true }) === null, "켠 시각이 없으면 안 보낸다");
+
+// 같은 연락처 하루 1통
+const E = (id: number, c: string) => ({ id, contact_id: c, kind: "granted" as const, occurred_at: "2026-12-10T00:00:00Z" });
+const all = [E(1, "a"), E(2, "a"), E(3, "b"), E(4, "c")];
+ok(oneDaily(all, all, new Set()).map((e) => e.id).join() === "2,3,4", "한 연락처의 이벤트 둘은 최근 것 하나만");
+ok(oneDaily(all, all, new Set(["a"])).map((e) => e.id).join() === "3,4", "24시간 안에 보낸 연락처는 오늘 건너뛴다");
+ok(oneDaily([E(1, "a")], [E(1, "a"), E(2, "a")], new Set()).length === 0, "더 새 이벤트가 있는 옛 이벤트는 보내지 않는다");

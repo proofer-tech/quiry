@@ -3,7 +3,7 @@ import { loadPlanTable } from "./plan-load";
 import { plansWithFeature } from "./plan-table";
 import { db, must } from "./db";
 import { fillNotice } from "./consent-notice";
-import { RESULT_ITEM_KEY, dueEvents, noticeCycleKey, noticeGate, noticeRecipientId, type EventLite } from "./consent-result-notice";
+import { DAY, RESULT_ITEM_KEY, dueEvents, oneDaily, noticeCycleKey, noticeGate, noticeRecipientId, type EventLite } from "./consent-result-notice";
 import { addGroupRecipients, loadSendWs, type GroupItem } from "./send-data";
 import { listTemplates } from "./send-templates";
 import { rpc } from "./db";
@@ -43,8 +43,14 @@ async function noticeItem(w: Ws, ws: Awaited<ReturnType<typeof loadSendWs>>, gat
   const rows = must(await db().from("consent_events").select("id,contact_id,kind,occurred_at").eq("workspace_id", w.id).eq("item_id", item.id).gte("occurred_at", since).order("id").limit(500)) as (EventLite & { contact_id: string })[];
   if (!rows.length) return { sent: 0, skipped: 0 };
   const done = new Set((must(await db().from("consent_notices").select("event_id").eq("workspace_id", w.id).eq("kind", "result").in("event_id", rows.map((r) => r.id))) as { event_id: number }[]).map((r) => r.event_id));
-  const due = dueEvents(rows, done, gate, now);
-  if (!due.length) return { sent: 0, skipped: 0 };
+  const rowsC = rows as (EventLite & { contact_id: string })[];
+  const due0 = dueEvents(rowsC, done, gate, now) as (EventLite & { contact_id: string })[];
+  if (!due0.length) return { sent: 0, skipped: 0 };
+  // 같은 연락처에는 하루 1통: 24시간 안에 결과 통지를 만든 연락처는 오늘 건너뛴다
+  const dayAgo = new Date(now.getTime() - DAY).toISOString();
+  const recent = new Set((must(await db().from("consent_notices").select("contact_id").eq("workspace_id", w.id).eq("kind", "result").gte("created_at", dayAgo).in("contact_id", [...new Set(due0.map((e) => e.contact_id))])) as { contact_id: string }[]).map((r) => r.contact_id));
+  const due = oneDaily(due0, rowsC, recent);
+  if (!due.length) return { sent: 0, skipped: due0.length };
   const tpl = (await listTemplates(w.id, "mail")).find((x) => x.system && x.system_key === "consent_result");
   if (!tpl) return { sent: 0, skipped: due.length };
   const cids = [...new Set(due.map((e) => rows.find((r) => r.id === e.id)!.contact_id))];
