@@ -70,47 +70,4 @@ export const LAW_DOMAIN_HTML = `
       </div>
     </div>
   </section>
-
-  <section class="sec price" id="pricing" aria-labelledby="price-t">
-    <div class="wrap">
-      <div class="deco" aria-hidden="true">
-        <span class="stk" style="--bg:var(--c-mint);--r:-6deg;left:40px;top:-8px"><img src="/_blob/1fb75b9edb3bae22beec3290040f1b04" alt=""></span>
-        <span class="stk" style="--bg:var(--c-pink);--r:7deg;right:56px;top:40px"><img src="/_blob/7d34f2057c987af8e6512f58ca7e3a02" alt=""></span>
-      </div>
-      <div class="head">
-        <h2 id="price-t">한 달 100통까지<br>무료로 보내 보세요</h2>
-        <p><a class="sib" href="Landing.dc.html">quiry 문의</a>, <a class="sib" href="FormLanding.dc.html">폼</a>, <a class="sib" href="LinkLanding.dc.html">링크</a>를 쓰는 팀은 지금 워크스페이스와 요금제 그대로 씁니다.</p>
-      </div>
-      <div class="plans">
-        <div class="plan">
-          <span class="stk" style="--bg:var(--c-sky);--r:-6deg;" aria-hidden="true"><img src="/_blob/96a66e8d1d7d8c4b672fda5fe8913c52" alt=""></span>
-          <span class="nm">Free</span>
-          <span class="pr">0원</span>
-          <span class="for">고객에게 처음 메일을 보내 보는 팀</span>
-          <ul>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>한 달 메일 100통</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>우리 도메인 1개, 사이트마다 보내는 사람</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>템플릿과 치환자, 열람·클릭·답장 기록</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>광고 표기, 수신 거부, 동의 확인</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>메일 아래 quiry 표시<small>"quiry 발송으로 보냈어요" 한 줄</small></span></li>
-          </ul>
-          <a class="btn" href="Login.dc.html">Free로 시작하기</a>
-        </div>
-        <div class="plan pro">
-          <span class="nm">Partner</span>
-          <span class="pr">협의 후 결정</span>
-          <span class="for">소식과 광고를 자주 보내는 팀</span>
-          <ul>
-            <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Free의 모든 기능</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>보내는 양과 도메인 수를 규모에 맞춰</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>여러 사이트를 묶은 보내는 사람</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>메일 아래 quiry 표시 끄기</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>동의 처리 결과 통지와 재확인 자동 발송</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>문자 발송<small>준비 중이에요</small></span></li>
-          </ul>
-          <a class="btn" href="#">도입 문의</a>
-        </div>
-      </div>
-    </div>
-  </section>
 `;
