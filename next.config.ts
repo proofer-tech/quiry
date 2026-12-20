@@ -21,9 +21,14 @@ const config: NextConfig = {
     // form.quiry.me(로컬은 form.localhost)의 /docs 와 그 하위는 본 사이트의 폼 설치 장으로 영구 이동(308)
     const formHas = [{ type: "host" as const, value: "form\\.(quiry\\.me|localhost)" }];
     const formDocs = ["/docs", "/docs/:path*"].map((source) => ({ source, has: formHas, destination: "https://quiry.me/docs/form-install", permanent: true }));
+    // term.quiry.me 옛 콘솔 경로(/<ws>, /<ws>/i/<id>)는 /console/ 아래로 301. 쿼리는 Next 가 그대로 이어 붙인다.
+    const termHas = [{ type: "host" as const, value: "term\\.(quiry\\.me|localhost)" }];
+    const tk = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|term|en|docs)(?:/|$))[^/.]+";
+    const termOld = [{ source: `/:ws(${tk})`, destination: "/console/:ws" }, { source: `/:ws(${tk})/i/:id`, destination: "/console/:ws/i/:id" }]
+      .map((r) => ({ ...r, has: termHas, permanent: true }));
     return ["/login", "/auth/:path*", "/console/:path*"].map((source) => ({ source, has, destination: `https://quiry.me${source}`, permanent: true }))
       .concat([{ source: "/", has, destination: "https://quiry.me/", permanent: true }])
-      .concat(formDocs).concat([leadRoot]);
+      .concat(formDocs).concat(termOld).concat([leadRoot]);
   },
   // 매뉴얼 장의 마크다운 원문(/docs/<장>.md, /en/docs/<장>.md)
   async rewrites() {
@@ -62,9 +67,9 @@ const config: NextConfig = {
     const tskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|term)(?:/|$))[^/.]+";
     const term = [
       { source: "/", destination: "/term" },
-      { source: `/:ws(${tskip})`, destination: "/term/:ws" },
-      // 항목 상세(콘솔)는 공개 규칙보다 먼저 잡는다. 아니면 /<ws>/i/<id> 가 공개 약관으로 가서 404 가 난다.
-      { source: `/:ws(${tskip})/i/:id`, destination: "/term/:ws/i/:id" },
+      // 콘솔은 /console/<ws> 아래로 묶는다(/console 자체는 공용 워크스페이스 입구가 그대로 연다)
+      { source: "/console/:ws", destination: "/term/:ws" },
+      { source: "/console/:ws/i/:id", destination: "/term/:ws/i/:id" },
       // 공개 약관 목록(로그인 없음). 항목 키는 template_key 4종과 uuid 뿐이라 terms 와 겹치지 않는다
       { source: `/:ws(${tskip})/terms`, destination: "/term/p/:ws/terms" },
       // 공개 약관(로그인 없음): /<ws>/<항목>[/<버전>]

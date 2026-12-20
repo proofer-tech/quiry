@@ -36,7 +36,7 @@ const day = (iso: string, L: string) => new Date(iso).toLocaleString(L === "en" 
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<{ tab?: string; site?: string }> }) {
   const { ws, id } = await params;
   const sp = await searchParams;
-  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/i/${id}`)}`);
+  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/console/${ws}/i/${id}`)}`);
   const ctx = await termCtx(ws);
   await requirePermission(ctx, "term.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
@@ -57,7 +57,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const seed = draft ? null : (versions.find((v) => v.id === liveId) ?? versions[0] ?? null);
   const want = (TABS as readonly string[]).includes(sp.tab ?? "") ? sp.tab! : "text";
   const tab = want !== "text" && !partner ? "text" : want;
-  const href = (k: string) => `/${slug}/i/${id}${k === "text" ? "" : `?tab=${k}`}`;
+  const href = (k: string) => `/console/${slug}/i/${id}${k === "text" ? "" : `?tab=${k}`}`;
   const notice = async (k: "result" | "re") => {
     const key = k === "re" ? "consent_reconfirm" : "consent_result";
     const tpl = (await listTemplates(ctx.workspace.id, "mail")).find((x) => x.system && x.system_key === key);
@@ -107,8 +107,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <div className="sd-shell td-shell">
       <aside className="td-side">
-        <Link className="td-back" href={`/${slug}${site ? `?site=${encodeURIComponent(site.key)}` : ""}`}>{t(L, "term.d.back")}</Link>
-        <nav className="td-nav">{items.map((it) => <Link key={it.id} className="td-ni" href={`/${slug}/i/${it.id}`} aria-current={it.id === id ? "page" : undefined}>{it.name}</Link>)}</nav>
+        <Link className="td-back" href={`/console/${slug}${site ? `?site=${encodeURIComponent(site.key)}` : ""}`}>{t(L, "term.d.back")}</Link>
+        <nav className="td-nav">{items.map((it) => <Link key={it.id} className="td-ni" href={`/console/${slug}/i/${it.id}`} aria-current={it.id === id ? "page" : undefined}>{it.name}</Link>)}</nav>
       </aside>
       <main className="sd-content"><div className="sd-wrap td-wrap">
         <header className="sd-head"><div>

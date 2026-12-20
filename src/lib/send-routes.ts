@@ -5,7 +5,7 @@ const S = (ws: string) => `/console/${ws}/settings`;
 export const SEND_ROUTES = {
   domains: (ws: string) => `${S(ws)}/app/send/domain?app=send`,
   senders: (ws: string) => `${S(ws)}/app/send/sender?app=send`,
-  termItem: (ws: string) => `${termBaseUrl()}/${ws}`,
-  termAuto: (ws: string) => `${termBaseUrl()}/${ws}#auto`,
+  termItem: (ws: string) => `${termBaseUrl()}/console/${ws}`,
+  termAuto: (ws: string) => `${termBaseUrl()}/console/${ws}#auto`,
   terms11: "/legal/terms",
 } as const;

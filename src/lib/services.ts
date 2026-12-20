@@ -36,7 +36,7 @@ export const SERVICES = [
     can: (can) => can("send.read"),
     cls: "q-rail-item q-rail-doc q-rail-send", name: "app.name.send", tip: "send.rail.tip",
     requires: [{ service: "term", feature: "send.ad" }] },
-  { id: "term", intro: "term_shortcut", icon: "file-check", fg: "#4D7C0F", bg: "#F1F7E6", href: (s) => `${termBaseUrl()}/${s}`,
+  { id: "term", intro: "term_shortcut", icon: "file-check", fg: "#4D7C0F", bg: "#F1F7E6", href: (s) => `${termBaseUrl()}/console/${s}`,
     cls: "q-rail-item q-rail-doc q-rail-term", name: "app.name.term", tip: "term.rail.tip",
     requires: [{ service: "send", feature: "term.auto_notice" }] },
 ] as const satisfies readonly Service[];

@@ -47,7 +47,8 @@ export function enterPath(host: string | null, slug: string, keep = false): stri
   const h = host ?? "";
   if (FORM_HOST.test(h)) return `/${slug}`;
   if (LINK_HOST.test(h)) return `/${slug}/links`;
-  if (SEND_HOST.test(h) || TERM_HOST.test(h) || LEAD_HOST.test(h)) return `/${slug}`;
+  if (TERM_HOST.test(h)) return `/console/${slug}`;
+  if (SEND_HOST.test(h) || LEAD_HOST.test(h)) return `/${slug}`;
   return keep || CHAT_HOST.test(h) ? `/console/${slug}/inbox` : `/auth/enter?ws=${encodeURIComponent(slug)}`;
 }
 

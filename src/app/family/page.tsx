@@ -46,7 +46,7 @@ function appUrl(id: AppId, slug?: string): string {
     case "form": return `${formBaseUrl()}${s}`;
     case "link": return `${linkBaseUrl()}${slug ? `/${slug}/links` : "/"}`;
     case "send": return `${sendBaseUrl()}${s}`;
-    case "term": return `${termBaseUrl()}${s}`;
+    case "term": return `${termBaseUrl()}${slug ? `/console/${slug}` : "/"}`;
   }
 }
 const hostOf = (id: AppId) => new URL(appUrl(id)).host;

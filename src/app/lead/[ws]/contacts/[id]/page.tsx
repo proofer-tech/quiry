@@ -199,7 +199,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
             <td className={on && v ? undefined : "q-none"}>{on && v ? (old ? C("staleOf", { version: v, latest: last! }) : `${v}${last === v ? ` (${C("latest")})` : ""}`) : C("none")}</td>
             <td className="q-none">{on && ev ? `${src(ev)} · ${fmtShort(ev.occurred_at, L)}` : C("none")}</td></tr>; })}</tbody>
       </table></div>
-      <p className="q-muted">{C("othersNote", { link: "\u0000" }).split("\u0000").flatMap((x, i) => i ? [<a key="l" className="q-link" href={`${termBaseUrl()}/${ws}`}>{C("linkName")}</a>, x] : [x])}</p>
+      <p className="q-muted">{C("othersNote", { link: "\u0000" }).split("\u0000").flatMap((x, i) => i ? [<a key="l" className="q-link" href={`${termBaseUrl()}/console/${ws}`}>{C("linkName")}</a>, x] : [x])}</p>
       <h2 className="q-cd-h2 mt">{C("history")}</h2>
       {cs.events.length + cs.notices.length === 0 ? <p className="q-empty">{C("noHistory")}</p> : (
         <div className="q-tl">{consentTimeline(cs).map((r) => { if (r.t === "notice") { const n = r.n;

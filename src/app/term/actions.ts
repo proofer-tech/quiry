@@ -31,7 +31,7 @@ export async function seedItemsAction(ws: string, siteId: string): Promise<TermR
   if (!ctx) return { ok: false, error: "forbidden" };
   if (!(await siteOf(ctx.workspace.id, siteId))) return { ok: false, error: "invalid" };
   try { await cmdConsent(ctx.workspace.id, ctx.account.id, "item_seed", { site_id: siteId }); } catch { return { ok: false, error: "fail" }; }
-  revalidatePath(`/${ws}`);
+  revalidatePath(`/console/${ws}`);
   return { ok: true };
 }
 
@@ -43,7 +43,7 @@ export async function createItemAction(ws: string, siteId: string, name: string)
   const n = typeof name === "string" ? name.trim().slice(0, 80) : "";
   if (!n) return { ok: false, error: "invalid" };
   try { await cmdConsent(ctx.workspace.id, ctx.account.id, "item_create", { name: n, site_id: siteId }); } catch { return { ok: false, error: "fail" }; }
-  revalidatePath(`/${ws}`);
+  revalidatePath(`/console/${ws}`);
   return { ok: true };
 }
 
@@ -61,7 +61,7 @@ export async function publishTextAction(ws: string, textId: string, note: string
   let r: { item_id: string; effective_on: string; notify_at: string | null };
   try { r = await cmdConsent(ctx.workspace.id, ctx.account.id, "text_publish", { text_id: textId, deploy_note: n, ...(eff ? { effective_on: eff } : {}), notify: to, unfavorable: to === "consenters" && notify?.unfavorable === true }); }
   catch (e) { return { ok: false, error: /notify_too_close/.test(String((e as Error).message)) ? "too_close" : "fail" }; }
-  revalidatePath(`/${ws}`);
+  revalidatePath(`/console/${ws}`);
   if (to !== "consenters" || !r.notify_at) return { ok: true };
   // 배포는 끝났다. 알림 예약이 실패하면 배포를 되돌리지 않고 경고로 알린다
   try {
@@ -90,7 +90,7 @@ export async function createTextAction(ws: string, itemId: string, effectiveOn: 
     if (!(await getItem(ctx.workspace.id, itemId))) return { ok: false, error: "invalid" };
     if (await getDraft(ctx.workspace.id, itemId)) return { ok: false, error: "invalid" };
     const r = await cmdConsent<{ id?: string }>(ctx.workspace.id, ctx.account.id, "text_create", { item_id: itemId, effective_on: effectiveOn, body });
-    revalidatePath(`/${ws}`);
+    revalidatePath(`/console/${ws}`);
     return { ok: true, id: r.id };
   } catch { return { ok: false, error: "fail" }; }
 }
@@ -105,7 +105,7 @@ export async function updateTextAction(ws: string, textId: string, body: string)
     if (!rows[0] || rows[0].published_at) return { ok: false, error: "invalid" };
     await cmdConsent(ctx.workspace.id, ctx.account.id, "text_update", { text_id: textId, body });
   } catch { return { ok: false, error: "fail" }; }
-  revalidatePath(`/${ws}`);
+  revalidatePath(`/console/${ws}`);
   return { ok: true };
 }
 
@@ -117,7 +117,7 @@ export async function saveNoticeAction(ws: string, patch: { result?: string; rec
   const r = applyNotice(ctx.workspace.settings, ctx.workspace.plan, patch);
   if (!r.ok) return { ok: false, error: r.code === "invalid" ? "invalid" : "forbidden" };
   try { must(await db().from("workspaces").update({ settings: { ...ctx.workspace.settings, term: r.term } }).eq("id", ctx.workspace.id).select("id").single()); } catch { return { ok: false, error: "fail" }; }
-  revalidatePath(`/${ws}`, "layout");
+  revalidatePath(`/console/${ws}`, "layout");
   return { ok: true };
 }
 
@@ -140,7 +140,7 @@ export async function saveTermSwitchAction(ws: string, patch: TermPatch, withSen
     must(await db().from("workspaces").update({ settings }).eq("id", ctx.workspace.id).select("id"));
     await emitSettingsUpdated(ctx.workspace.id, ctx.account.id, ["term"]);
   } catch { return { ok: false, code: "fail" }; }
-  revalidatePath(`/${ws}`, "layout");
+  revalidatePath(`/console/${ws}`, "layout");
   return { ok: true };
 }
 
@@ -163,6 +163,6 @@ export async function importItemsAction(ws: string, fromId: string, toId: string
   if (!ctx) return { ok: false, error: "forbidden" };
   if (!Array.isArray(itemIds) || !itemIds.length || itemIds.length > 50 || !itemIds.every((x) => typeof x === "string" && UID.test(x)) || fromId === toId || !(await siteOf(ctx.workspace.id, fromId)) || !(await siteOf(ctx.workspace.id, toId))) return { ok: false, error: "invalid" };
   try { await importConsentItems(ctx.workspace.id, ctx.account.id, fromId, toId, itemIds, itemIds); } catch { return { ok: false, error: "fail" }; }
-  revalidatePath(`/${ws}`);
+  revalidatePath(`/console/${ws}`);
   return { ok: true };
 }

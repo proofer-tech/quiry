@@ -38,7 +38,7 @@ export default async function TermConsoleLayout({ children, params }: { children
         <Link href={`${quiry}/family`} className="q-rail-logo" aria-label={t(L, "term.rail.logo", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>
           {theme.logo?.light ? <img src={theme.logo.light} alt="" /> : <span aria-hidden="true">{(theme.name ?? ctx.workspace.name ?? "q").slice(0, 1)}</span>}
         </Link>
-        <Link href={`/${slug}`} className="q-rail-item" aria-current="page" aria-label={t(L, "term.rail.go")} title={t(L, "term.rail.tip")}><Icon name="file-check" /></Link>
+        <Link href={`/console/${slug}`} className="q-rail-item" aria-current="page" aria-label={t(L, "term.rail.go")} title={t(L, "term.rail.tip")}><Icon name="file-check" /></Link>
         <div className="q-rail-spacer" />
         <AppRail current="term" L={L} ws={ctx.workspace} account={ctx.account.id} settings={ctx.workspace.settings} can={ctx.can} />
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />

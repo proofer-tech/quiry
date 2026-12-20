@@ -45,7 +45,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const responses = (await canSite(ctx, "form.response.read", f.widget_id)) ? await responseCount(f.id) : null; // 응답 보기 권한이 있을 때만 탭 숫자
   // 약관과 동의가 꺼져 있으면 질문 추가 목록에서 숨긴다(이미 붙인 질문은 그대로 보인다). 항목은 배포한 문구가 있는 것만 고를 수 있다
   const on = servicesOn(ctx.workspace.settings).term;
-  const consent: ConsentEnv = { on, manageHref: `${termBaseUrl()}/${ctx.workspace.slug}`, items: [], sites: [] };
+  const consent: ConsentEnv = { on, manageHref: `${termBaseUrl()}/console/${ctx.workspace.slug}`, items: [], sites: [] };
   if (on || questions.some((q) => q.kind === "consent")) {
     consent.items = (await listItems(ctx.workspace.id, f.widget_id)).map((i) => ({ id: i.id, name: i.name, template_key: i.template_key, published: i.version !== null, version: i.version }));
     consent.sites = (await termSites(ctx.workspace.id)).map((x) => ({ id: x.id, name: x.name }));

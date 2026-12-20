@@ -29,7 +29,7 @@ const pickOf = (slug: string) => (s: TermSite) => ({ key: s.key, name: s.name, s
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ site?: string }> }) {
   const { ws } = await params;
   const sp = await searchParams;
-  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}`)}`);
+  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/console/${ws}`)}`);
   const ctx = await termCtx(ws);
   await requirePermission(ctx, "term.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
@@ -71,7 +71,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <td>{t(L, "term.use.none")}</td>
         <td className="sd-num">{it.version ?? <span className="sd-chip memo">{t(L, "term.chip.draft")}</span>}</td>
         <td className="td-r sd-num">{it.version ? t(L, "term.people", { n: it.granted.toLocaleString(L === "en" ? "en-US" : "ko-KR") }) : "-"}</td>
-        <td className="td-r"><a className="sd-btn ghost xs" href={`/${slug}/i/${it.id}`}>{t(L, it.version ? "term.act.view" : "term.act.edit")}</a></td>
+        <td className="td-r"><a className="sd-btn ghost xs" href={`/console/${slug}/i/${it.id}`}>{t(L, it.version ? "term.act.view" : "term.act.edit")}</a></td>
       </tr>
     );
   };
