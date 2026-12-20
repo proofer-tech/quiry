@@ -131,7 +131,7 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
     }
   };
 
-  const base = `/${ws}/f/${formId}`;
+  const base = `/console/${ws}/f/${formId}`;
   const shown = qs.filter((q) => !q.hidden).length;
   const status = state === "saving" ? "…" : state === "saved" ? T("form.edit.saved") : state === "error" ? err : dirty ? T("form.edit.dirty") : "";
   const cItem = (q: EditQuestion) => cenv?.items.find((x) => x.id === q.consent?.item_id);
@@ -144,7 +144,7 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
     <div className="qe">
       <header className="qe-top">
         <div className="qe-crumb">
-          <Link href={`/${ws}`}><Ic n="back" />{T("form.edit.crumbBack")}</Link><span aria-hidden="true" className="qe-sub">/</span>
+          <Link href={`/console/${ws}`}><Ic n="back" />{T("form.edit.crumbBack")}</Link><span aria-hidden="true" className="qe-sub">/</span>
           <label><span className="qe-sr">{T("form.edit.nameLabel")}</span><input value={title} maxLength={60} disabled={!manage} onChange={(e) => { setTitle(e.target.value); setDirty(true); setState("idle"); }} /></label>
           <span className={`qe-chip ${isOpen ? "ok" : ""}`}>{isOpen ? T("form.edit.open") : T("form.edit.notOpen")}</span>
         </div>

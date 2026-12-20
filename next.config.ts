@@ -45,26 +45,30 @@ const config: NextConfig = {
       { source: `/:ws(${sk})/s/:id`, destination: "/console/:ws/s/:id" },
       { source: `/:ws(${sk})/s/:id/archive`, destination: "/console/:ws/s/:id/archive" },
     ].map((r) => ({ ...r, has: sendHasR, permanent: true }));
+    // form.quiry.me 옛 콘솔 경로(/<ws>, /<ws>/<사이트>, /<ws>/f/<id>...)는 /console 아래로 301. 공개 화면과 설치 경로는 뺀다.
+    const fk = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|form|en|tally|f|w|m|docs|privacy|terms|u|robots|sitemap|llms)(?:/|$))[^/.]+";
+    const formOld = [{ source: `/:ws(${fk})/:rest*`, destination: "/console/:ws/:rest*" }].map((r) => ({ ...r, has: formHas, statusCode: 301 }));
     const old = ["/login", "/auth/:path*", "/console/:path*"].map((source) => ({ source, has, destination: `https://quiry.me${source}`, permanent: true }));
-    return [...old, { source: "/", has, destination: "https://quiry.me/", permanent: true }, ...formDocs, ...termOld, ...sendOld, ...leadOld, leadRoot] as Redirect[];
+    return [...old, { source: "/", has, destination: "https://quiry.me/", permanent: true }, ...formDocs, ...formOld, ...termOld, ...sendOld, ...leadOld, leadRoot] as Redirect[];
   },
   // 매뉴얼 장의 마크다운 원문(/docs/<장>.md, /en/docs/<장>.md)
   async rewrites() {
     // form.quiry.me(로컬은 form.localhost): 같은 앱의 /form 아래 화면으로 다시 쓴다. 정적 파일, api, 로그인은 그대로 둔다.
     const has = [{ type: "host" as const, value: "form\\.(quiry\\.me|localhost)" }];
     const skip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|form)(?:/|$))[^/.]+";
+    // 콘솔은 /console/<ws>/... 아래다. 서브도메인 루트의 옛 콘솔 경로는 redirects 가 301 로 보낸다.
     const form = [
       { source: "/", destination: "/form" },
       { source: "/en", destination: "/form/en" },
       { source: "/tally", destination: "/form/tally" },
       { source: "/f/:id", destination: "/form/f/:id" },
-      { source: `/:ws(${skip})/f/:id`, destination: "/form/:ws/f/:id" },
-      { source: `/:ws(${skip})/f/:id/:tab(responses|settings)`, destination: "/form/:ws/f/:id/:tab" },
-      { source: `/:ws(${skip})/f/:id/responses/csv`, destination: "/form/:ws/f/:id/responses/csv" },
-      { source: `/:ws(${skip})/:site/archive`, destination: "/form/:ws/:site/archive" },
-      { source: `/:ws(${skip})/:site/install`, destination: "/form/:ws/:site/install" },
-      { source: `/:ws(${skip})/:site`, destination: "/form/:ws/:site" },
-      { source: `/:ws(${skip})`, destination: "/form/:ws" },
+      { source: "/console/:ws/f/:id", destination: "/form/:ws/f/:id" },
+      { source: "/console/:ws/f/:id/:tab(responses|settings)", destination: "/form/:ws/f/:id/:tab" },
+      { source: "/console/:ws/f/:id/responses/csv", destination: "/form/:ws/f/:id/responses/csv" },
+      { source: "/console/:ws/:site/archive", destination: "/form/:ws/:site/archive" },
+      { source: "/console/:ws/:site/install", destination: "/form/:ws/:site/install" },
+      { source: "/console/:ws/:site", destination: "/form/:ws/:site" },
+      { source: "/console/:ws", destination: "/form/:ws" },
     ].map((r) => ({ ...r, has }));
     // link.quiry.me(로컬은 link.localhost): 랜딩과 콘솔은 /link 아래로 다시 쓴다. 짧은 주소(/<hash>)는 proxy.ts 가 클릭을 기록하고 이동시킨다.
     const linkHas = [{ type: "host" as const, value: "link\\.(quiry\\.me|localhost)" }];

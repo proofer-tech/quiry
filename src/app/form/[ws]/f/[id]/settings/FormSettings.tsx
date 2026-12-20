@@ -73,13 +73,13 @@ export default function FormSettings({ ws, locale, formId, title, isOpen, manage
     if (!HEADER_ERRORS.includes(code)) throw new Error(code);
     return { field: code.startsWith("header_icon") ? "icon" as const : "name" as const, msg: T(`form.header.error.${code}`) };
   };
-  const archive = async () => { try { await call("form-archive", {}); router.push(`/${ws}`); } catch { setState("error"); } };
+  const archive = async () => { try { await call("form-archive", {}); router.push(`/console/${ws}`); } catch { setState("error"); } };
   const remove = async () => {
     if (!window.confirm(T("form.settings.deleteConfirm", { title }))) return;
-    try { await call("form-delete", {}); router.push(`/${ws}`); } catch { setState("error"); }
+    try { await call("form-delete", {}); router.push(`/console/${ws}`); } catch { setState("error"); }
   };
 
-  const base = `/${ws}/f/${formId}`;
+  const base = `/console/${ws}/f/${formId}`;
   const off = !manage && !isDefault;
   const status = state === "saving" ? "…" : state === "saved" ? T("form.edit.saved") : state === "error" ? T("form.edit.saveFailed") : state === "default" ? T("form.settings.defaultNoSave") : dirty ? T("form.edit.dirty") : "";
   const sw = (on: boolean, label: string, set: (v: boolean) => void, disabled = false) => (
@@ -95,7 +95,7 @@ export default function FormSettings({ ws, locale, formId, title, isOpen, manage
     <div className="qe">
       <header className="qe-top">
         <div className="qe-crumb">
-          <Link href={`/${ws}`}>{T("form.edit.crumbBack")}</Link><span aria-hidden="true" className="qe-sub">/</span>
+          <Link href={`/console/${ws}`}>{T("form.edit.crumbBack")}</Link><span aria-hidden="true" className="qe-sub">/</span>
           <label><span className="qe-sr">{T("form.edit.nameLabel")}</span><input value={title} readOnly /></label>
           <span className={`qe-chip ${isOpen ? "ok" : ""}`}>{isOpen ? T("form.edit.open") : T("form.edit.notOpen")}</span>
         </div>

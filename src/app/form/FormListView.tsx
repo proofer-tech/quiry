@@ -28,14 +28,14 @@ const Chip = ({ s, L }: { s: string; L: Locale }) => { const c = STATUS[s]; retu
 export default async function FormListView({ params, searchParams, kind }: { params: Promise<{ ws: string; site: string }>; searchParams: Promise<Record<string, string | string[] | undefined>>; kind: "list" | "archive" }) {
   const { ws, site: siteKey } = await params;
   const sp = await searchParams;
-  const here = `/${ws}/${siteKey}${kind === "archive" ? "/archive" : ""}`;
+  const here = `/console/${ws}/${siteKey}${kind === "archive" ? "/archive" : ""}`;
   if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(here)}`);
   const ctx = await requireAccount(ws, undefined, { allowLocked: true });
   const sites = await formSites(ctx);
   const site = sites.find((s) => s.key === siteKey);
-  if (!site) { if (sites[0]) redirect(`/${ctx.workspace.slug}/${sites[0].key}`); notFound(); }
+  if (!site) { if (sites[0]) redirect(`/console/${ctx.workspace.slug}/${sites[0].key}`); notFound(); }
   const manage = await canSite(ctx, "form.manage", site.id);
-  const base = `/${ctx.workspace.slug}`;
+  const base = `/console/${ctx.workspace.slug}`;
   const pickItem = (s: { key: string; name: string; domain?: string | null; icon: string | null }, href: string) => ({ key: s.key, name: s.name, sub: s.domain || null, icon: s.icon, href });
   const L = ctx.locale, T = (k: string, v?: Record<string, string | number>) => t(L, `form.fl.${k}`, v);
 
@@ -116,7 +116,7 @@ export default async function FormListView({ params, searchParams, kind }: { par
 
 function Row({ L, f, kind, ws, siteKey, manage, free }: { L: Locale; f: FormItem; kind: "list" | "archive"; ws: string; siteKey: string; manage: boolean; free: boolean }) {
   const locked = f.status === "locked", T = (k: string, v?: Record<string, string | number>) => t(L, `form.fl.row.${k}`, v);
-  const edit = `/${ws}/f/${f.id}`, resp = `${edit}/responses`;
+  const edit = `/console/${ws}/f/${f.id}`, resp = `${edit}/responses`;
   if (kind === "archive") {
     const day = f.archived_at ? (L === "en" ? whenEn(f.archived_at) : whenKo(f.archived_at)).replace(/^(오늘|Today).*/i, T("today")) : null;
     const who = [[day, f.archived_by_name ? T("archivedBy", { name: f.archived_by_name }) : T("archivedTo")].filter(Boolean).join(" "), free ? T("counts") : null].filter(Boolean).join(" · ");

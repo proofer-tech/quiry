@@ -21,8 +21,8 @@ export function useSurveysHref(ws: string): string {
     const m = document.cookie.split("; ").find((c) => c.startsWith(siteCookie(ws) + "="));
     setSaved(m ? decodeURIComponent(m.slice(siteCookie(ws).length + 1)) : null);
   }, [ws, path]);
-  const seg = path.replace(/^\/form(?=\/)/, "").split("/").filter(Boolean); // form.quiry.me 는 /form 을 떼고 쓴다
-  const base = `/${ws}`;
+  const seg = path.replace(/^\/form(?=\/)/, "").replace(/^\/console(?=\/)/, "").split("/").filter(Boolean); // form.quiry.me 는 /form 과 /console 을 떼고 쓴다
+  const base = `/console/${ws}`;
   let key: string | null = null;
   if (seg[0] === ws && seg[1] && seg[1] !== "f") key = seg[1];
   else if (seg[1] === "f" && seg[2] === "default") key = q.get("site") ?? saved;

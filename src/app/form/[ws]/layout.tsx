@@ -34,7 +34,7 @@ export default async function FormConsoleLayout({ children, params }: { children
   const L = ctx.locale;
   const theme = mergeTheme(ctx.workspace.theme);
   const me = ctx.account.name ?? ctx.account.email;
-  const base = `/${ctx.workspace.slug}`;
+  const base = `/console/${ctx.workspace.slug}`;
   return (
     <div className="qc qf-console q-app-form">
       <style dangerouslySetInnerHTML={{ __html: themeCss(theme, ":root") }} />

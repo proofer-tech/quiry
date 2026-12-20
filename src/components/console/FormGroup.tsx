@@ -39,7 +39,7 @@ export default function FormGroup({ ws, locale, formId, title, count, unread, wh
     try { for (const id of ids) await consoleApi(ws, "status", { conversation_id: id, status: "closed" }); } catch (e) { setErr((e as Error).message); }
     router.refresh();
   });
-  const base = `https://form.quiry.me/${ws}/f/${formId}`;
+  const base = `https://form.quiry.me/console/${ws}/f/${formId}`;
   const formIcon = <Icon name="form" />;
   return (
     <div className={`q-fg${open ? " open" : ""}`} role="group" aria-label={t(locale, "console.inbox.groupLabel", { title, count })}>

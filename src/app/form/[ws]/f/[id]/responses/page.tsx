@@ -45,7 +45,7 @@ type Row = { id: string; answers: Record<string, unknown>; submitted_at: string;
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { ws, id } = await params;
   const sp = await searchParams;
-  const here = `/${ws}/f/${id}/responses`;
+  const here = `/console/${ws}/f/${id}/responses`;
   if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(here)}`);
   const ctx = await requireAccount(ws, undefined, { allowLocked: true });
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -54,7 +54,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!f) notFound();
   if (!(await canSite(ctx, "form.response.read", f.widget_id))) notFound(); // 응답 보기 권한(CSV 포함)
 
-  const base = `/${ctx.workspace.slug}/f/${f.id}`;
+  const base = `/console/${ctx.workspace.slug}/f/${f.id}`;
   const manage = (await canSite(ctx, "form.manage", f.widget_id)) && !ctx.workspace.locked_at && f.status !== "locked" && f.status !== "archived";
   // 탭과 숫자를 먼저 그린다: 숫자는 행을 읽지 않는 count, 표(응답 전부와 대화 상태)는 아래 Suspense 로 뒤에 채운다
   const total = await responseCount(f.id);
@@ -66,7 +66,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <div className="qe">
       <header className="qe-top">
         <div className="qe-crumb">
-          <Link href={`/${ctx.workspace.slug}`}><Icon name="left" />{t(ctx.locale, "form.res.crumb")}</Link><span aria-hidden="true" className="qe-sub">/</span>
+          <Link href={`/console/${ctx.workspace.slug}`}><Icon name="left" />{t(ctx.locale, "form.res.crumb")}</Link><span aria-hidden="true" className="qe-sub">/</span>
           <b className="qr-title">{f.title}</b>
           <span className={`qe-chip ${open ? "ok" : ""}`}>{t(ctx.locale, open ? "form.res.open" : "form.res.closed")}</span>
         </div>

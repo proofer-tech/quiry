@@ -77,7 +77,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const origin = (ctx.widget.allowed_origins ?? []).find((o) => /^https?:\/\//i.test(o)) ?? null; // 워크스페이스 사이트 주소
   // 편집 권한이 있는 멤버가 단독 주소(팝업 아님)에서 닫힌 설문을 보면 맨 위 줄을 얹는다
   const bar = !embed && !shown && (await viewerCanManageForm(row.workspace_id, row.widget_id))
-    ? <OwnerBar locale={locale} kind={row.status === "archived" ? "archived" : "private"} ws={slug!} id={row.id} listHref={`/${slug}/${site!.key}`} /> : null;
+    ? <OwnerBar locale={locale} kind={row.status === "archived" ? "archived" : "private"} ws={slug!} id={row.id} listHref={`/console/${slug}/${site!.key}`} /> : null;
   const form: PubForm = { id: row.id, title: row.title, done: row.done_message, gate: row.verify_contact || row.one_per_person || row.allow_draft, once: row.one_per_person, draft: row.allow_draft, questions: qs.filter((q) => !q.hidden), closeAfter: inline ? null : row.popup_close_seconds };
   return (
     <Frame css={themeCss(theme)} embed={embed} inline={inline} bar={bar}>

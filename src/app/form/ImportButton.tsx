@@ -32,7 +32,7 @@ export default function ImportButton({ ws, siteId, sites, blocked, tip, locale }
     setBusy(true); setErr("");
     const r = await fetch(api("create", `&title=${encodeURIComponent(title.trim())}`), { method: "POST", body: f });
     if (!r.ok) return fail(r);
-    router.push(`/${ws}/f/${((await r.json()) as { form_id: string }).form_id}`);
+    router.push(`/console/${ws}/f/${((await r.json()) as { form_id: string }).form_id}`);
   }
 
   return (

@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 // 설문 설정 탭(시안 FormSettings). id 가 default 면 기본 설문(위젯 연락처 받기)이라 DB 행 없이 기본값으로 보여 주고 저장하지 않는다.
 export default async function Page({ params }: { params: Promise<{ ws: string; id: string }> }) {
   const { ws, id } = await params;
-  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/f/${id}/settings`)}`);
+  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/console/${ws}/f/${id}/settings`)}`);
   const ctx = await requireAccount(ws, undefined, { allowLocked: true });
   const dflt = id === "default";
   if (!dflt && !/^[0-9a-f-]{36}$/i.test(id)) notFound();

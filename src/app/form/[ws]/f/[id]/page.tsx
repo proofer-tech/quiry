@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
 // 설문 편집 질문 탭(시안 FormEdit). 레이아웃이 레일과 멤버 확인을 맡는다.
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { ws, id } = await params;
-  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/f/${id}`)}`);
+  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/console/${ws}/f/${id}`)}`);
   const ctx = await requireAccount(ws, undefined, { allowLocked: true });
   if (id === "default") return DefaultQuestions(ctx, (await searchParams).site);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();

@@ -24,14 +24,14 @@ export const dynamic = "force-dynamic";
 // 사이트에 설치(시안 FormInstall): 설치 코드 확인, 설문 모듈 붙이기, 설문 띄우기, 오른쪽 모듈 목록
 export default async function Page({ params }: { params: Promise<{ ws: string; site: string }> }) {
   const { ws, site: siteKey } = await params;
-  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/${siteKey}/install`)}`);
+  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/console/${ws}/${siteKey}/install`)}`);
   const ctx = await requireAccount(ws, undefined, { allowLocked: true });
   const sites = await formSites(ctx);
   const site = sites.find((s) => s.key === siteKey);
-  if (!site) { if (sites[0]) redirect(`/${ctx.workspace.slug}/${sites[0].key}/install`); notFound(); }
+  if (!site) { if (sites[0]) redirect(`/console/${ctx.workspace.slug}/${sites[0].key}/install`); notFound(); }
   const L = ctx.locale;
   const when = (iso: string) => (L === "en" ? whenEn(iso) : whenKo(iso, new Date(), true));
-  const base = `/${ctx.workspace.slug}`;
+  const base = `/console/${ctx.workspace.slug}`;
   const pickItem = (s: { key: string; name: string; domain?: string | null; icon: string | null }, href: string) => ({ key: s.key, name: s.name, sub: s.domain || null, icon: s.icon, href });
   const st = await siteInstallStatus(ctx, site.id);
   const coreAt = st?.core.seen_at ?? null;
