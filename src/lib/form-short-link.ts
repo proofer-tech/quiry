@@ -28,6 +28,6 @@ export async function formShortLinkOp(ctx: ConsoleCtx, formId: string): Promise<
   }
   const card = id ? (await readLinkCards(ctx.workspace.id, [id])).get(id) : undefined;
   if (!card || card.deleted) return { status: 200, body: { link: null } };
-  const link: FormShortLink = { id: card.id, short: card.short, qr: qrText(card.short), name: card.name, clicks: card.clicks, href: `${linkBaseUrl()}/${ctx.workspace.slug}/links/${card.id}` };
+  const link: FormShortLink = { id: card.id, short: card.short, qr: qrText(card.short), name: card.name, clicks: card.clicks, href: `${linkBaseUrl()}/console/${ctx.workspace.slug}/links/${card.id}` };
   return { status: 200, body: { link } };
 }

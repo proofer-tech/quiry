@@ -112,7 +112,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               const cnt = l.recipients ? t(L, "send.report.linkPeople", { n: l.recipients }) : l.clicks > 0 ? t(L, "send.report.linkClicks", { n: l.clicks }) : l.recipients;
               if (!(l.short && l.link_id && linkOk)) return <li key={l.url}><span className="sd-mono">{name}</span><b>{cnt}</b></li>;
               const go = t(L, "send.report.linkOpen");
-              return <li key={l.url}><a className="br go" href={`${linkBaseUrl()}/${slug}/links/${l.link_id}`} title={go} aria-label={`${name}, ${cnt}, ${go}`}><span className="sd-mono">{name}</span><b>{cnt}</b><LkIcon name="right" /></a></li>;
+              return <li key={l.url}><a className="br go" href={`${linkBaseUrl()}/console/${slug}/links/${l.link_id}`} title={go} aria-label={`${name}, ${cnt}, ${go}`}><span className="sd-mono">{name}</span><b>{cnt}</b><LkIcon name="right" /></a></li>;
             })}</ul> : <p className="sd-muted">{t(L, "send.report.noLinks")}</p>}
           </section>
           <section className="sd-card">

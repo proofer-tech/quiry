@@ -40,7 +40,7 @@ export async function linkActivities(wsId: string, wsSlug: string, events: Attri
     const utm = ["utm_source", "utm_medium", "utm_campaign"].map((k) => utmSrc[k]).filter(Boolean).join(" · ");
     const source = s(p.referrer_domain) || (p.qr ? t(L, "link.card.qr") : t(L, "link.card.direct"));
     const view: LinkCardView = {
-      name, gone: !card || card.deleted, href: card ? `${linkBaseUrl()}/${wsSlug}/links/${card.id}` : null,
+      name, gone: !card || card.deleted, href: card ? `${linkBaseUrl()}/console/${wsSlug}/links/${card.id}` : null,
       source, dest, utm, device: click ? [click.os, browser(click.browser), click.region].filter(Boolean).join(" · ") : "",
     };
     const compact = first && lastAt.has(e.created_at);

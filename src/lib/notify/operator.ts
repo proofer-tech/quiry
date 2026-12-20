@@ -181,7 +181,7 @@ export async function onFormEvent(e: EventRow, deps: Deps = defaultDeps) {
     workspace_id: ws.id, type: e.type, audience: "operator", conversation_id: null, recipient_account_id: ws.owner_account_id, recipient_contact_id: null,
     payload: {
       batch_key: `form:${e.id}`, workspace_name: ws.name, locale: L, title: formMessage(L, e.type, String(e.payload.status ?? ""), name), lines: [],
-      url: `${formBaseUrl()}/${ws.slug}/f/${formId}`, form_id: formId, form_name: name, status: String(e.payload.status ?? ""), started_via: "",
+      url: `${formBaseUrl()}/console/${ws.slug}/f/${formId}`, form_id: formId, form_name: name, status: String(e.payload.status ?? ""), started_via: "",
     },
   });
   if (!created) return { result: "duplicate" as const };

@@ -39,14 +39,14 @@ const ICON: Record<AppId, string> = { lead: "contacts", inbox: "inbox", form: "f
 
 // 앱 주소. slug 가 있으면 그 워크스페이스의 앱 첫 화면, 없으면(방문자) 서비스 주소
 function appUrl(id: AppId, slug?: string): string {
-  const s = slug ? `/${slug}` : "/";
+  const s = slug ? `/console/${slug}` : "/";
   switch (id) {
     case "lead": return `${leadBaseUrl()}${s}`;
     case "inbox": return slug ? `${chatBaseUrl()}/console/${slug}/inbox` : `${chatBaseUrl()}/`;
     case "form": return `${formBaseUrl()}${s}`;
-    case "link": return `${linkBaseUrl()}${slug ? `/${slug}/links` : "/"}`;
+    case "link": return `${linkBaseUrl()}${slug ? `/console/${slug}/links` : "/"}`;
     case "send": return `${sendBaseUrl()}${s}`;
-    case "term": return `${termBaseUrl()}${slug ? `/console/${slug}` : "/"}`;
+    case "term": return `${termBaseUrl()}${s}`;
   }
 }
 const hostOf = (id: AppId) => new URL(appUrl(id)).host;

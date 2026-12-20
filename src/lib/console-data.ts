@@ -290,7 +290,7 @@ async function formCardOf(ctx: ConsoleCtx, c: { id: string; form_id?: string | n
   const unverifiedEmail = !!resp && resp.contact_verified === false && questions.some((q) => q.kind === "email" && typeof answers[q.key] === "string" && !!(answers[q.key] as string).trim());
   const val = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v));
   const rows = questions.slice(0, FORM_CARD_MAX).map((q) => ({ label: q.hidden ? q.key : q.label || q.key, hidden: q.hidden, value: val(answers[q.key]) }));
-  return { id: f.id, title: f.title, unverifiedEmail, at: resp?.created_at ?? null, rows, total: questions.length, href: `${formBaseUrl()}/${ctx.workspace.slug}/f/${f.id}/responses${resp ? `?r=${resp.id}` : ""}` }; // 이 대화의 응답 상세 시트를 바로 연다
+  return { id: f.id, title: f.title, unverifiedEmail, at: resp?.created_at ?? null, rows, total: questions.length, href: `${formBaseUrl()}/console/${ctx.workspace.slug}/f/${f.id}/responses${resp ? `?r=${resp.id}` : ""}` }; // 이 대화의 응답 상세 시트를 바로 연다
 }
 
 // 이 대화에서 고객에게 실제로 나간 답변 알림. 알림 1건(같은 답장으로 나간 것)의 전송 완료된 수단을 한 묶음으로 돌려준다.

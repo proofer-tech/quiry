@@ -25,7 +25,7 @@ export async function onSendWebhookEvent(e: EventRow, deps: Deps = defaultDeps) 
       batch_key: `send:${e.id}`, workspace_name: ws.name, locale: L,
       title: isSend ? t(L, "webhook.send.sent", { subject }) : t(L, p.off ? "webhook.send.prefOff" : "webhook.send.prefOn", { channel: t(L, p.channel === "sms" ? "send.channel.sms" : "send.channel.mail") }),
       lines: isSend ? [t(L, "webhook.send.sentLine", { sent: Number(p.sent ?? 0), skipped: Number(p.skipped ?? 0), failed: Number(p.failed ?? 0) })] : [String(p.via ?? "")].filter(Boolean),
-      url: isSend ? `${sendBaseUrl()}/${ws.slug}/s/${e.aggregate_id}` : `${baseUrl()}/console/${ws.slug}/contacts/${contactId}`,
+      url: isSend ? `${sendBaseUrl()}/console/${ws.slug}/s/${e.aggregate_id}` : `${baseUrl()}/console/${ws.slug}/contacts/${contactId}`,
       send_id: isSend ? e.aggregate_id : "", channel: String(p.channel ?? ""), off: p.off === true ? "true" : "false", via: String(p.via ?? ""), started_via: "",
     },
   });

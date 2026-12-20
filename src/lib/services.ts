@@ -23,16 +23,16 @@ export type Service = {
 };
 
 export const SERVICES = [
-  { id: "lead", intro: "lead_shortcut", icon: "contacts", fg: "#6D28D9", bg: "#F3EEFF", href: (s) => `${leadBaseUrl()}/${s}`,
+  { id: "lead", intro: "lead_shortcut", icon: "contacts", fg: "#6D28D9", bg: "#F3EEFF", href: (s) => `${leadBaseUrl()}/console/${s}`,
     cls: "q-rail-item q-rail-lead", name: "app.name.lead", tip: "lead.rail.tip" },
   { id: "inbox", intro: "form_inbox", icon: "inbox", fg: "#344FE0", bg: "#EEF2FF", href: (s) => `${chatBaseUrl()}/console/${s}/inbox`,
     cls: "q-rail-item q-rail-doc qf-to-quiry", name: "app.name.inbox", tip: "console.inbox.title" },
-  { id: "form", intro: "form_shortcut", icon: "form", fg: "#0E7581", bg: "#E8F6F7", href: (s) => `${formBaseUrl()}/${s}`,
+  { id: "form", intro: "form_shortcut", icon: "form", fg: "#0E7581", bg: "#E8F6F7", href: (s) => `${formBaseUrl()}/console/${s}`,
     can: (can) => can("form.read") || can("form.manage"),
     cls: "q-rail-item q-rail-doc q-rail-form", name: "app.name.form", tip: "console.shell.toFormTip" },
-  { id: "link", intro: "link_shortcut", icon: "chain", fg: "#0A7BC4", bg: "#E6F4FC", href: (s) => `${linkBaseUrl()}/${s}/links`,
+  { id: "link", intro: "link_shortcut", icon: "chain", fg: "#0A7BC4", bg: "#E6F4FC", href: (s) => `${linkBaseUrl()}/console/${s}/links`,
     cls: "q-rail-item q-rail-doc q-rail-link", name: "app.name.link", tip: "link.rail.tip" },
-  { id: "send", intro: "send_shortcut", icon: "send", fg: "#C2410C", bg: "#FFF1E8", href: (s) => `${sendBaseUrl()}/${s}`,
+  { id: "send", intro: "send_shortcut", icon: "send", fg: "#C2410C", bg: "#FFF1E8", href: (s) => `${sendBaseUrl()}/console/${s}`,
     can: (can) => can("send.read"),
     cls: "q-rail-item q-rail-doc q-rail-send", name: "app.name.send", tip: "send.rail.tip",
     requires: [{ service: "term", feature: "send.ad" }] },

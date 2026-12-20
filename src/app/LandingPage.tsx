@@ -70,7 +70,7 @@ export default function LandingPage({ L }: { L: Locale }) {
           </nav>
           <span className="sp" />
           <div className="acts">
-            <a className="btn sm ghost" href="/login">{T("nav.login")}</a>
+            <a className="btn sm ghost" href="/login?next=/console">{T("nav.login")}</a>
             <OpenWidget spot="landing-header" className="btn sm">{T("nav.contact")}</OpenWidget>
           </div>
         </div>
@@ -231,7 +231,7 @@ export default function LandingPage({ L }: { L: Locale }) {
               <span className="pr num">{T("pricing.free.price")}</span>
               <span className="for">{T("pricing.free.for")}</span>
               <ul>{[1, 2, 3, 4, 5, 6].map((i) => <li key={i}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>{T(`pricing.free.i${i}`)}</li>)}</ul>
-              <CtaLink cta="start_free" spot="landing-pricing" className="btn line" href="/login">{T("pricing.free.cta")}</CtaLink>
+              <CtaLink cta="start_free" spot="landing-pricing" className="btn line" href="/login?next=/console">{T("pricing.free.cta")}</CtaLink>
             </article>
             <article className="plan pro">
               <svg className="heart" viewBox="0 0 120 100" aria-hidden="true"><path d="M8 92 C26 98 44 92 58 80 C30 60 16 44 20 28 C24 12 46 8 58 26 C70 8 94 12 98 28 C102 44 86 60 58 80" /><circle cx="8" cy="92" r="6" /></svg>

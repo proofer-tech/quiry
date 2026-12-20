@@ -79,7 +79,7 @@ export default async function ConsoleLayout({ children, params }: { children: Re
         <h1>{t(L0, over ? "console.locked.overTitle" : "console.locked.title")}</h1>
         <p>{t(L0, over ? "console.locked.overBody" : "console.locked.body")}</p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {over && ctx.can("contact.delete") && <a className="q-btn" href={`${leadBaseUrl()}/${ctx.workspace.slug}`}>{t(L0, "console.locked.overDelete")}</a>}
+          {over && ctx.can("contact.delete") && <a className="q-btn" href={`${leadBaseUrl()}/console/${ctx.workspace.slug}`}>{t(L0, "console.locked.overDelete")}</a>}
           {ctx.can("workspace.export") && <>
             <ExportButton ws={ws} name={ctx.workspace.name} label={t(L0, "settings.privacy.exportJson")} />
             <a className="q-btn outline" href={`/api/console/${ws}/export?format=csv`}>{t(L0, "settings.privacy.exportCsv")}</a>
