@@ -217,6 +217,7 @@ export const FORM_LANDING_HTML_EN = `
           <span class="pr">$0</span>
           <span class="for">For teams trying surveys for the first time</span>
           <ul>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>100,000 credits a month<small>Surveys only: 3,300 responses</small></span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>1 survey<small>The site default survey does not count toward the limit</small></span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Modal, layer, standalone address, and QR</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Continue chats in Inbox</li>
@@ -226,16 +227,36 @@ export const FORM_LANDING_HTML_EN = `
           <a class="btn" href="/login">Start with Free</a>
         </div>
         <div class="plan pro">
-          <span class="nm">Partner</span>
-          <span class="pr">Custom pricing</span>
-          <span class="for">For teams that need more surveys</span>
+          <span class="nm">Business</span>
+          <span class="pr">KRW 49,000<small>/month, excl. VAT</small></span>
+          <span class="for">For teams that run many surveys</span>
           <ul>
             <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Everything in Free</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>No survey limit</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Turn off the quiry badge</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>1,000,000 credits a month, top up if you run short<small>Surveys only: 33,000 responses</small></span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>No survey limit, 100GB of attachments</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Turn off the quiry badge under the survey</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Consent result notices and 2-year reconfirmation emails</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Download all responses and original attachments at once</li>
+          </ul>
+          <a class="btn" href="https://quiry.me">Start Business</a>
+        </div>
+        <div class="plan ptn">
+          <span class="nm">Partner</span>
+          <span class="pr">Billed separately</span>
+          <span class="for">Companies that need a contract and dedicated support</span>
+          <ul>
+            <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Everything in Business</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Credits and workspaces as contracted</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Customer contact limit by agreement</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Order-form contract, billing and settlement by agreement</li>
           </ul>
           <a class="btn" href="https://quiry.me">Contact us</a>
         </div>
+      </div>
+      <div class="crs">
+        <h3 id="crs-t">How credits are used</h3>
+        <ul><li>1 survey response<span class="ccc" role="img" aria-label="30 credits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2a4 4 0 1 0 0 5.6"/></svg><span>30</span></span></li><li>1 consent<span class="ccc" role="img" aria-label="1 credits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2a4 4 0 1 0 0 5.6"/></svg><span>1</span></span></li><li>1 email<span class="ccc" role="img" aria-label="10 credits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2a4 4 0 1 0 0 5.6"/></svg><span>10</span></span></li></ul>
+        <p>API and MCP use no credits. When credits run out, new responses are still received but locked. Topping up or the 1st of next month releases them in the order they arrived.</p>
       </div>
     </div>
   </section>

@@ -217,6 +217,7 @@ export const FORM_LANDING_HTML = `
           <span class="pr">0원</span>
           <span class="for">처음 설문을 받아 보는 팀</span>
           <ul>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>매달 10만 크레딧<small>설문만 받으면 응답 3,300건</small></span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>설문 1개<small>사이트 기본 설문은 개수에서 빠집니다</small></span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>모달, 레이어, 단독 주소와 QR</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>받은 문의로 대화 잇기</li>
@@ -226,16 +227,36 @@ export const FORM_LANDING_HTML = `
           <a class="btn" href="/login">Free로 시작하기</a>
         </div>
         <div class="plan pro">
-          <span class="nm">Partner</span>
-          <span class="pr">협의 후 결정</span>
-          <span class="for">설문이 더 필요한 팀</span>
+          <span class="nm">Business</span>
+          <span class="pr">49,000원<small>/월, VAT 별도</small></span>
+          <span class="for">설문을 여러 개 운영하는 팀</span>
           <ul>
             <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Free의 모든 기능</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>설문 개수 제한 없음</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>quiry 표시 끄기</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>매달 100만 크레딧, 모자라면 충전<small>설문만 받으면 응답 3만 3천 건</small></span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>설문 개수 제한 없음, 첨부 100GB</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>설문 아래 quiry 표시 끄기</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>동의 처리 결과 통지와 2년 재확인 메일</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>모든 응답과 첨부 원본 한 번에 내려받기</li>
+          </ul>
+          <a class="btn" href="https://quiry.me">Business 시작하기</a>
+        </div>
+        <div class="plan ptn">
+          <span class="nm">Partner</span>
+          <span class="pr">별도 과금</span>
+          <span class="for">계약과 전담 지원이 필요한 기업</span>
+          <ul>
+            <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Business의 모든 기능</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>크레딧과 워크스페이스는 계약한 만큼</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>고객 연락처 한도 협의</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>주문서 계약, 청구와 정산 협의</li>
           </ul>
           <a class="btn" href="https://quiry.me">도입 문의</a>
         </div>
+      </div>
+      <div class="crs">
+        <h3 id="crs-t">크레딧은 이렇게 빠져요</h3>
+        <ul><li>설문 응답 1건<span class="ccc" role="img" aria-label="30 크레딧"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2a4 4 0 1 0 0 5.6"/></svg><span>30</span></span></li><li>동의 1건<span class="ccc" role="img" aria-label="1 크레딧"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2a4 4 0 1 0 0 5.6"/></svg><span>1</span></span></li><li>메일 1통<span class="ccc" role="img" aria-label="10 크레딧"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2a4 4 0 1 0 0 5.6"/></svg><span>10</span></span></li></ul>
+        <p>API와 MCP는 크레딧이 빠지지 않아요. 크레딧을 다 쓰면 새 응답은 받아 두지만 잠겨요. 충전하거나 다음 달 1일이 되면 먼저 온 순서로 풀려요.</p>
       </div>
     </div>
   </section>
