@@ -76,7 +76,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       </tr>
     );
   };
-  const partner = hasFeature(ctx.workspace, "consent_auto_notice"), term = readTerm(ctx.workspace.settings, ctx.workspace);
+  const partner = hasFeature(ctx.workspace, "consent_notice_mail"), term = readTerm(ctx.workspace.settings, ctx.workspace);
   const sw = (label: string, field: "autoNotice" | "reconfirm" | "showQuiry") => partner ? (
     <TermSwitch ws={slug} field={field} on={field === "showQuiry" ? term.showQuiry : term[field].on} label={label} needs={t(L, "term.auto.needs")} err={t(L, "term.err.fail")} />
   ) : (

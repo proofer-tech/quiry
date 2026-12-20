@@ -53,7 +53,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     return `/console/${slug}/links${s ? `?${s}` : ""}`;
   };
   const filtered = !!f.q || f.from !== "all";
-  const free = !hasFeature(ctx.workspace, "skip_link_screen");
+  const free = !hasFeature(ctx.workspace, "link_no_interstitial");
 
   return (
     <div className="lk-shell">

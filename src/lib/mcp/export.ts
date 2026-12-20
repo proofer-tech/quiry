@@ -33,6 +33,7 @@ export function registerExport(server: Srv) {
     if (!ws) return notFound();
     await loadPlanTable();
     const partner = hasFeature(ws, "bulk_export");
+    if (!partner) return err(T("export.businessOnly"));
     const actor = { type: "operator", id: t.accountId };
     let exp, n = 1;
     if (a.cursor) {

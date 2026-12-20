@@ -17,7 +17,7 @@ const INFO = I(<><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /
 const SEND_ADDR = "send.quiry.me";
 const fmt = (iso: string | null, never: string) => (iso ? new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : never);
 
-export default function SendDomains({ ws, locale, initial, free, usedId, usedBy, manage }: { ws: string; locale: Locale; initial: Dom[]; free: boolean; usedId: string | null; usedBy: string; manage: boolean }) {
+export default function SendDomains({ ws, locale, initial, limit, usedId, usedBy, manage }: { ws: string; locale: Locale; initial: Dom[]; limit: number | null; usedId: string | null; usedBy: string; manage: boolean }) {
   const T = (k: string, v?: Record<string, string>) => Object.entries(v ?? {}).reduce((s, [a, b]) => s.replace(`{${a}}`, b), t(locale, `settings.app.sd.${k}`));
   const router = useRouter();
   const [open, setOpen] = useState<string | null>(initial.find((d) => d.status !== "verified")?.domain ?? initial[0]?.domain ?? null);
@@ -33,7 +33,7 @@ export default function SendDomains({ ws, locale, initial, free, usedId, usedBy,
     if (!open) return;
     fetch(`/api/console/${ws}/send-domain-connect`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ domain: open }) }).then((r) => r.json()).then(setDc).catch(() => null);
   }, [ws, open]);
-  const full = free && initial.length >= 1;
+  const full = limit !== null && initial.length >= limit;
   const call = async (op: string, domain: string) => {
     setBusy(true); setErr("");
     const r = await fetch(`/api/console/${ws}/${op}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ domain }) }).catch(() => null);
@@ -98,7 +98,7 @@ export default function SendDomains({ ws, locale, initial, free, usedId, usedBy,
       <section className="q-sec">
         {bad && <div className="q-banner dg">{WARN}<div className="q-bt"><b>{T("failTitle", { domain: bad.domain })}</b>{T("failBody")}</div></div>}
         <div className="q-banner">{INFO}<div className="q-bt"><b>{T("dropTitle")}</b>{T("dropBody")}</div></div>
-        <p className="q-muted">{T("rule")} {free ? T("freeLimit") : ""} {T("test", { addr: SEND_ADDR })}</p>
+        <p className="q-muted">{T("rule")} {limit !== null ? T("freeLimit") : ""} {T("test", { addr: SEND_ADDR })}</p>
       </section>
     </div>
   );

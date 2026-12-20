@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { consoleTitle } from "@/lib/console-title";
+import { hasFeature } from "@/lib/plan-table";
 import { ExportButton } from "@/components/console/ExportButton";
 import { revalidatePath } from "next/cache";
 import { db, must } from "@/lib/db";
@@ -10,7 +11,7 @@ import { mergeTheme } from "@/lib/theme";
 import { avatarView } from "@/lib/avatar";
 import { buildPatch, oneOf, httpUrl, parseHours } from "@/lib/site-settings";
 import { t } from "@/lib/i18n";
-import { profileUrl } from "@/lib/base-url";
+import { planPath, profileUrl } from "@/lib/base-url";
 import LogoRow from "./LogoRow";
 import ImportSection from "@/app/lead/[ws]/import/ImportSection";
 import { importProps } from "@/lib/import-props";
@@ -217,7 +218,9 @@ export default async function General({ params, searchParams }: { params: Promis
           <h2>{T("settings.privacy.exportTitle")}</h2>
           <span className="q-muted">{T("settings.privacy.exportHint")}</span>
           <div className="q-actions" style={{ display: "flex", gap: 8 }}>
-            <ExportButton ws={ws} name={ctx.workspace.name} label={T("settings.privacy.exportJson")} />
+            {hasFeature(ctx.workspace, "bulk_export")
+              ? <ExportButton ws={ws} name={ctx.workspace.name} label={T("settings.privacy.exportJson")} />
+              : <a className="q-btn outline" href={planPath(ws, "export")} title={T("settings.privacy.exportLocked")}>{T("settings.privacy.exportUpgrade")}</a>}
             <a className="q-btn outline" href={`/api/console/${ws}/export?format=csv`}>{T("settings.privacy.exportCsv")}</a>
           </div>
         </section>

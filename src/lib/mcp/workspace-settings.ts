@@ -364,7 +364,7 @@ export function registerWorkspaceSettings(server: Srv) {
     await loadPlanTable();
     const w = (await mcpCtx(t)).workspace;
     const term = readTerm(w.settings, w.plan), when = readNotice(w.settings);
-    return json({ plan: w.plan ?? null, partner: hasFeature(w, "consent_auto_notice"), show_quiry: term.showQuiry, auto_notice: term.autoNotice, reconfirm: term.reconfirm, result_when: when.result, reconfirm_lead_days: when.reconfirm });
+    return json({ plan: w.plan ?? null, partner: hasFeature(w, "consent_notice_mail"), show_quiry: term.showQuiry, auto_notice: term.autoNotice, reconfirm: term.reconfirm, result_when: when.result, reconfirm_lead_days: when.reconfirm });
   });
   server.registerTool("update_term_notice", {
     title: T("mcp.updateTermNotice.title"), description: T("mcp.updateTermNotice.description"),

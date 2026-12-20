@@ -7,6 +7,7 @@ import { SEED, hasFeature, planLimit, plansWithFeature, plansWithLimit } from ".
 const dir = new URL("../supabase/migrations/", import.meta.url);
 const plansSql = readFileSync(new URL("20261222010000_plans_table.sql", dir), "utf8");
 const featSql = readFileSync(new URL("20261222020000_plan_features_seed.sql", dir), "utf8");
+const bizSql = readFileSync(new URL("20261222020100_business_features.sql", dir), "utf8"); // 79a236d2: 시드 위에 겹쳐 쓴다
 
 // plans 시드: ('free', 100000, 1000, 1, 1, 1, 1, 0) 꼴(null 포함)
 const cols = ["monthly_credits", "contact_limit", "workspace_limit", "form_limit", "webhook_limit", "attach_gb", "rank"] as const;
@@ -20,12 +21,18 @@ for (const m of rows) {
   for (const c of cols) assert.equal(app[c], sql[c], `${m[1]}.${c}`);
 }
 // features 시드
-const feats = Object.fromEntries([...featSql.matchAll(/\('(\w+)',\s*'(\w+)'\)/g)].map((m) => [m[1], m[2]]));
+const pairs = (sql: string) => [...sql.matchAll(/\('(\w+)',\s*'(\w+)'\)/g)].map((m) => [m[1], m[2]] as const);
+const feats: Record<string, string> = Object.fromEntries(pairs(featSql));
+for (const k of bizSql.match(/delete from public\.features where key in \(([^)]*)\)/)![1].match(/\w+/g)!.filter((x) => x !== "key")) delete feats[k];
+Object.assign(feats, Object.fromEntries(pairs(bizSql.split("insert into public.features")[1]))); // 마이그레이션의 update 는 같은 키의 insert 값과 같다
 assert.deepEqual(feats, SEED.features);
+assert.match(bizSql, /update public\.plans set send_domain_limit = 1 where code = 'free'/);
+assert.equal(SEED.plans.free.send_domain_limit, 1);
+assert.equal(SEED.plans.business.send_domain_limit, null);
 
 // can_use 와 plan_value 판정(psql 로 확인한 값과 같다)
 assert.equal(hasFeature("free", "hide_brand"), false);
-assert.equal(hasFeature("business", "hide_brand"), false); // 지금은 Partner 전용
+assert.equal(hasFeature("business", "hide_brand"), true); // 79a236d2: Business 에 연다
 assert.equal(hasFeature("partner", "hide_brand"), true);
 assert.equal(hasFeature("partner", "nope"), false); // 모르는 기능
 assert.equal(hasFeature(null, "hide_brand"), false);
@@ -37,7 +44,7 @@ assert.equal(planLimit("partner", "contact_limit"), null);
 assert.equal(planLimit({ plan: "business", plan_override: { contact_limit: 5 } }, "contact_limit"), 5);
 assert.equal(planLimit({ plan: "free", plan_override: { contact_limit: null } }, "contact_limit"), null); // json null 은 무제한
 assert.deepEqual(plansWithLimit("workspace_limit"), ["free"]);
-assert.deepEqual(plansWithFeature("consent_auto_notice"), ["partner"]);
+assert.deepEqual(plansWithFeature("consent_notice_mail"), ["business", "partner"]);
 console.log("plan-table ok");
 
 // 변경 전 분기와 같은 결과: 예전에는 plan === "partner" 인지로 모든 기능을, plan === "free" 인지로 한도를 갈랐다.

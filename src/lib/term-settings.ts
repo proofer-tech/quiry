@@ -19,7 +19,7 @@ const raw = (settings: unknown): Record<string, unknown> => {
 // 요금제를 반영해 지금 효력이 있는 값
 export function readTerm(settings: unknown, plan: PlanRef): TermSettings {
   const t = raw(settings);
-  const notice = hasFeature(plan, "consent_auto_notice");
+  const notice = hasFeature(plan, "consent_notice_mail");
   return {
     showQuiry: hasFeature(plan, "hide_brand") ? t.show_quiry !== false : true,
     autoNotice: notice ? sw(t.auto_notice) : { ...OFF, ...sw(t.auto_notice), on: false },
@@ -33,7 +33,7 @@ export const termShowsBrand = (settings: unknown, plan: PlanRef) => readTerm(set
 export function applyTerm(settings: unknown, plan: PlanRef, patch: TermPatch, actor: string, now: Date): TermResult {
   const cur = raw(settings);
   const out: Record<string, unknown> = { ...cur };
-  const brand = hasFeature(plan, "hide_brand"), partner = hasFeature(plan, "consent_auto_notice");
+  const brand = hasFeature(plan, "hide_brand"), partner = hasFeature(plan, "consent_notice_mail");
   if (patch.showQuiry !== undefined) {
     if (!brand && patch.showQuiry === false) return { ok: false, code: "partner_only" };
     if (brand) out.show_quiry = patch.showQuiry;
@@ -57,7 +57,7 @@ export const readNotice = (settings: unknown): NoticeWhen => {
   return { result: t.result_when === "d7" ? "d7" : "now", reconfirm: t.reconfirm_lead_days === 14 ? 14 : 30 };
 };
 export function applyNotice(settings: unknown, plan: PlanRef, patch: NoticePatch): TermResult | { ok: false; code: "invalid" } {
-  if (!hasFeature(plan, "consent_auto_notice")) return { ok: false, code: "partner_only" };
+  if (!hasFeature(plan, "consent_notice_mail")) return { ok: false, code: "partner_only" };
   const out: Record<string, unknown> = { ...raw(settings) };
   if (patch.result !== undefined) { if (patch.result !== "now" && patch.result !== "d7") return { ok: false, code: "invalid" }; out.result_when = patch.result; }
   if (patch.reconfirm !== undefined) { if (patch.reconfirm !== 30 && patch.reconfirm !== 14) return { ok: false, code: "invalid" }; out.reconfirm_lead_days = patch.reconfirm; }

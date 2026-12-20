@@ -11,6 +11,8 @@ import { SETTINGS_APPS } from "@/lib/settings-apps";
 import ConfirmDialog from "@/components/console/ConfirmDialog";
 import LogoRow from "../LogoRow";
 import ExportApps from "./ExportApps";
+import { hasFeature } from "@/lib/plan-table";
+import { planPath } from "@/lib/base-url";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = consoleTitle("settings.nav.workspace", true);
@@ -84,8 +86,10 @@ export default async function Workspace({ params, searchParams }: { params: Prom
         <section className="q-sec">
           <h2>{T("settings.privacy.exportTitle")}</h2>
           <span className="q-muted">{T("settings.workspace.exportHint")}</span>
-          <ExportApps ws={ws} name={ctx.workspace.name} apps={SETTINGS_APPS.filter((a) => a !== "family").map((a) => ({ id: a, label: T(`settings.workspace.app.${a}`) }))}
-            label={T("settings.workspace.exportGo")} groupLabel={T("settings.workspace.exportApps")} />
+          {!hasFeature(ctx.workspace, "bulk_export") ? (
+            <div className="q-note"><p>{T("settings.privacy.exportLocked")}</p><a className="q-btn" href={planPath(ws, "export")}>{T("settings.privacy.exportUpgrade")}</a></div>
+          ) : <ExportApps ws={ws} name={ctx.workspace.name} apps={SETTINGS_APPS.filter((a) => a !== "family").map((a) => ({ id: a, label: T(`settings.workspace.app.${a}`) }))}
+            label={T("settings.workspace.exportGo")} groupLabel={T("settings.workspace.exportApps")} />}
         </section>
       )}
       {ctx.can("workspace.delete") && (

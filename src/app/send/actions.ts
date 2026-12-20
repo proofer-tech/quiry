@@ -13,6 +13,7 @@ import {
 import type { Sender } from "@/lib/send-blocks";
 import { cleanCond, cleanIds, condOptions, finalIds, pickAllIds, pickPage, PICK_MAX, type CondOptions, type PickPage } from "@/lib/send-audience";
 import { bumpTemplateUse, createTemplate, deleteTemplate, listTemplates, updateTemplate } from "@/lib/send-templates";
+import { smsGate, smsKindOf } from "@/lib/sms-gate";
 import { featureAvailable, servicesOn } from "@/lib/services-on";
 import { fieldValuesOf, listFieldDefs } from "@/lib/lead";
 
@@ -205,11 +206,19 @@ export async function saveTemplateAction(ws: string, input: { mode: "new" | "upd
 export async function saveSmsTemplateAction(ws: string, input: { name: string; body: string }): Promise<{ ok: true; id: string } | { ok: false; code: string }> {
   const ctx = await guard(ws, "send.write");
   if (!ctx) return { ok: false, code: "auth" };
+  if (!hasFeature(ctx.workspace, "sms")) return { ok: false, code: "plan" }; // Free 는 문자 작성이 잠긴다(이미 만든 템플릿은 그대로 남는다)
   try {
     const r = await createTemplate(ctx.workspace.id, { channel: "sms", name: input.name, body: input.body }, ctx.account.id);
     revalidatePath(`/send/${ws}/templates`);
     return { ok: true, id: r.id };
   } catch (e) { return { ok: false, code: codeOf(e) }; }
+}
+// 문자 발송(서버 틀). 플랜과 플래그를 통과해도 발송 연동이 없어 지금은 "not_implemented" 로 끝난다.
+export async function sendSmsAction(ws: string, input: { body: string }): Promise<{ ok: false; code: "auth" | "plan" | "flag_off" | "not_implemented" }> {
+  const ctx = await guard(ws, "send.deliver");
+  if (!ctx) return { ok: false, code: "auth" };
+  const denied = smsGate(ctx.workspace, smsKindOf(Buffer.byteLength(input.body, "utf8")));
+  return { ok: false, code: denied ?? "not_implemented" };
 }
 export async function deleteTemplateAction(ws: string, id: string): Promise<void> {
   const ctx = await guard(ws, "send.write");

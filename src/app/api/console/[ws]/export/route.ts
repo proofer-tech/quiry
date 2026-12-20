@@ -14,7 +14,10 @@ export const maxDuration = 300;
 
 type Ctx = ConsoleCtx & { workspace: ConsoleCtx["workspace"] & { plan?: string } };
 const actorOf = (ctx: Ctx): ExportActor => ({ type: "operator", id: ctx.account.id });
-const isPartner = (ctx: Ctx) => hasFeature(ctx.workspace, "bulk_export"); // 전체를 파일로 받는 내보내기(Partner)
+const isPartner = (ctx: Ctx) => hasFeature(ctx.workspace, "bulk_export"); // 전체를 파일로 받는 내보내기(Business 이상)
+// Free 는 한 번에 내려받기(JSON, ZIP)가 잠긴다(CSV 는 그대로). 삭제 예약과 잠금 중에는 내보내기가 마지막 통로라 플랜과 상관없이 연다.
+const bulkOk = (ctx: Ctx) => isPartner(ctx) || !!ctx.workspace.deleted_at || !!ctx.workspace.locked_at;
+const businessOnly = () => NextResponse.json({ error: "business_only" }, { status: 403 });
 const fileName = (ctx: Ctx, kind: string, ext: string) => `${ctx.workspace.slug}-${kind}-${new Date().toISOString().slice(0, 10)}.${ext}`;
 
 async function auth(params: Promise<{ ws: string }>): Promise<Ctx | Response> {
@@ -42,6 +45,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
       headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${fileName(ctx, "contacts", "csv")}"`, "cache-control": "no-store" },
     });
   }
+  if (!bulkOk(ctx)) return businessOnly();
   const exp = await getExport(ctx.workspace.id, q.get("id") ?? "");
   if (!exp) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const file = q.get("file");
@@ -67,6 +71,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
 export async function POST(_req: Request, { params }: { params: Promise<{ ws: string }> }) {
   const ctx = await auth(params);
   if (ctx instanceof Response) return ctx;
+  if (!bulkOk(ctx)) return businessOnly();
   const wsId = ctx.workspace.id, partner = isPartner(ctx);
   if (!partner) {
     // ponytail: 확인과 시작 기록 사이가 원자적이지 않아 같은 순간 두 시작은 둘 다 통과할 수 있다. 문제가 되면 DB 함수로 잠근다

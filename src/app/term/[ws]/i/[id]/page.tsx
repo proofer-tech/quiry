@@ -46,7 +46,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { item, versions } = found;
   const site = sites.find((x) => x.id === item.widget_id) ?? null;
   const items = await listItems(ctx.workspace.id, item.widget_id); // 왼쪽 목록은 같은 사이트 항목만
-  const partner = hasFeature(ctx.workspace, "consent_auto_notice");
+  const partner = hasFeature(ctx.workspace, "consent_notice_mail");
   const canWrite = !ctx.workspace.locked_at && ctx.can("term.write");
   const pubKeys = ["btn", "title", "item", "ver", "eff", "effHint", "note", "req", "ph", "hint", "agree", "cancel", "close", "err.invalid", "err.too_close", "warn.notify", "btnNotify", ...["label", "none", "noneHint", "yes", "yesHint", "to", "toV", "when", "whenV", "how", "howV", "unf", "unfHint", "pv", "foot", "saved", "off"].map((k) => `nt.${k}`)];
   const mailKeys: [string, string][] = [["nt.pvSubject", "subject"], ["nt.pvBody.a", "a"], ["nt.pvBody.cmp", "cmp"], ["nt.pvBody.b", "b"], ["nt.pvBody.wd", "wd"], ["nt.pvBody.c", "c"]];
