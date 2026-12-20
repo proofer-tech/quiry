@@ -333,10 +333,25 @@ export const isThrottle = (e: unknown) => {
 export const THROTTLE_MAX = 6;
 export const backoffSec = (attempts: number) => Math.min(60, 2 ** (attempts + 1)); // 2, 4, 8, 16, 32, 60 초
 // 한 명의 발송 오류 처리: Throttling 이면 되돌리고(상한 뒤에는 failed), 그 밖은 바로 failed
-export async function settleError(r: { id: string; attempts: number }, e: unknown, call: typeof rpc = rpc): Promise<"queued" | "failed"> {
+// ---- 크레딧: 보내기 직전에 받는 사람 한 명(send_mail 10)을 잡고, 실패나 반송은 돌려준다 ----
+// 같은 받는 사람 ref 로 다시 불러도 한 번만 빠진다(재시도, 이월). 잔액이 모자라도 막지 않고 부족분을 로그로만 남긴다(잠금은 별도 티켓).
+// 장부 오류가 발송을 막지 않게 삼킨다. ponytail: 보낸 뒤 확정 단계 없이 수락 실패 때 반환하는 방식이라 SES 수락 뒤 프로세스가 죽으면 차감은 남는다.
+export async function creditHold(ws: string, recipientId: string, call: typeof rpc = rpc): Promise<number> {
+  try {
+    const short = await call<number>("consume_credit", { p_ws: ws, p_meter: "send_mail", p_qty: 1, p_ref_type: "send_recipient", p_ref_id: recipientId });
+    if (Number(short) > 0) console.log(`credit short ws=${ws} recipient=${recipientId} short=${short}`);
+    return Number(short) || 0;
+  } catch (e) { console.log(`credit hold error ws=${ws} recipient=${recipientId} ${(e as Error).message}`); return 0; }
+}
+export async function creditRelease(ws: string, recipientId: string, call: typeof rpc = rpc): Promise<void> {
+  try { await call("credit_refund", { p_ws: ws, p_meter: "send_mail", p_ref_type: "send_recipient", p_ref_id: recipientId }); }
+  catch (e) { console.log(`credit refund error ws=${ws} recipient=${recipientId} ${(e as Error).message}`); }
+}
+export async function settleError(r: { id: string; attempts: number; ws?: string }, e: unknown, call: typeof rpc = rpc): Promise<"queued" | "failed"> {
   const msg = (e as Error).message;
   if (isThrottle(e)) return ((await call<string | null>("cmd_send_requeue", { p_recipient: r.id, p_error: msg, p_delay_sec: backoffSec(r.attempts), p_max: THROTTLE_MAX })) ?? "failed") as "queued" | "failed";
   await call("cmd_send_mark", { p_recipient: r.id, p_status: "failed", p_provider: null, p_error: msg });
+  if (r.ws) await creditRelease(r.ws, r.id, call);
   return "failed";
 }
 const sesSdk = () => require("@aws-sdk/client-sesv2") as typeof import("@aws-sdk/client-sesv2"); // eslint-disable-line @typescript-eslint/no-require-imports -- 필요할 때만 읽는다(resend 경로는 SDK 를 올리지 않는다)
@@ -610,13 +625,14 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
       const c = cur.contacts.find((x) => x.id === r.contact_id);
       const ident = cur.idents.find((x) => x.contact_id === r.contact_id && x.value.toLowerCase() === r.email.toLowerCase());
       if (c?.send_mail_off_at || ident?.bounced_at) { await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "skipped", p_provider: null, p_error: c?.send_mail_off_at ? "off" : "bounced" }); return; }
+      await creditHold(sr.workspace_id, r.id);
       try {
         const unsubUrl = `${sendBaseUrl()}/u/${r.id}`;
         const { html, text } = renderFor(ws, mailOf(sr, r), { name: c?.name ?? r.name, unsubUrl, vars: vs[k] }, map, L);
         const out = await deliver({ to: r.email, from: fromHeader(ws), subject: fillSubject(withPurpose(mailOf(sr, r).subject, sr.purpose), vs[k], L), html, text, replyTo: replyTo(ws, r.id), unsubUrl, tenant: ws.ses_tenant_name });
         await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "sent", p_provider: out.id, p_error: null });
       } catch (e) {
-        await settleError(r, e);
+        await settleError({ ...r, ws: sr.workspace_id }, e);
       }
     }));
   }
@@ -753,6 +769,11 @@ export const releaseSuspension = (wsId: string, actor: SendActor) => rpc<boolean
 // ---- SES 웹훅이 부르는 반응 기록 ----
 export async function trackMail(providerId: string, kind: "delivered" | "opened" | "clicked" | "bounced" | "complained", at: Date, url?: string) {
   await rpc("cmd_send_track", { p_provider: providerId, p_kind: kind, p_at: at.toISOString(), p_url: url ?? null });
+  if (kind === "bounced") {
+    const r = await db().from("send_recipients").select("id,workspace_id").eq("provider_id", providerId).maybeSingle();
+    const d = r.data as { id: string; workspace_id: string } | null;
+    if (d) await creditRelease(d.workspace_id, d.id);
+  }
 }
 
 // ---- 목록 머리의 숫자 ----
