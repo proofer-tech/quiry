@@ -9,7 +9,7 @@ import { contactsCsv, exportContacts, exportChunk, exportZipStream, getExport, r
 import { hasFeature } from "@/lib/plan-table";
 
 export const dynamic = "force-dynamic";
-// Partner 스트림이 끝까지 가도록 300초(Vercel Hobby fluid 상한, Pro 기본값). 넘으면 끊기고 클라이언트가 순차 조각으로 이어 받는다.
+// Business 스트림이 끝까지 가도록 300초(Vercel Hobby fluid 상한, Pro 기본값). 넘으면 끊기고 클라이언트가 순차 조각으로 이어 받는다.
 export const maxDuration = 300;
 
 type Ctx = ConsoleCtx & { workspace: ConsoleCtx["workspace"] & { plan?: string } };
@@ -31,7 +31,7 @@ async function auth(params: Promise<{ ws: string }>): Promise<Ctx | Response> {
 }
 
 // GET ?format=csv: 고객 CSV(제한 없음). GET ?id=<내보내기>&chunk=<n>: 조각 하나.
-// GET ?id=<내보내기>&file=<저장 경로>: 첨부 원본 하나(Partner 의 zip 이어 받기용). Free 는 문의함에서 파일마다 받는다.
+// GET ?id=<내보내기>&file=<저장 경로>: 첨부 원본 하나(Business 의 zip 이어 받기용). Free 는 문의함에서 파일마다 받는다.
 // 삭제 예약(해지) 중에도 플랜 규칙 그대로 된다.
 export async function GET(req: Request, { params }: { params: Promise<{ ws: string }> }) {
   const ctx = await auth(params);
@@ -66,7 +66,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
 }
 
 // POST: 내보내기 시작. Free 는 하루 1회(24시간 안에 시작한 것이 있으면 429 와 그 내보내기를 돌려주어 이어 받게 한다).
-// Partner 는 횟수 제한 없이 이 응답으로 export.json 과 첨부 원본을 zip 하나로 스트리밍한다(x-export-id 헤더로 이어 받기 정보를 준다).
+// Business 는 횟수 제한 없이 이 응답으로 export.json 과 첨부 원본을 zip 하나로 스트리밍한다(x-export-id 헤더로 이어 받기 정보를 준다).
 // 해지, 삭제 예약 예외는 없다(결정이력 2026-12-01).
 export async function POST(_req: Request, { params }: { params: Promise<{ ws: string }> }) {
   const ctx = await auth(params);
