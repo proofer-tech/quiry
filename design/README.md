@@ -183,7 +183,7 @@ python3 design/snapshot/stamp.py --check
 
 ### 반응형 보기 보드 (캔버스 "반응형 (휴대폰, 태블릿)" 페이지)
 
-원본 보드를 기기 폭으로 불러와 보여 주는 보드입니다. 내용은 원본(ConsoleInbox, ConsoleContacts, ConsoleContactDetail, SettingsProfile, Landing)이 정하고, 이 보드들은 그 폭에서 어떻게 보여야 하는지의 판정 기준입니다. 파일만 열면 원본을 불러오지 못하니 캔버스 화면이나 원본 보드를 그 폭으로 열어 봅니다.
+원본 보드를 기기 폭으로 불러와 보여 주는 보드입니다. 내용은 원본(ConsoleInbox, ConsoleContacts, ConsoleContactDetail, SettingsProfile, Landing, TermItems 외 약관과 동의 보드)이 정하고, 이 보드들은 그 폭에서 어떻게 보여야 하는지의 판정 기준입니다. 파일만 열면 원본을 불러오지 못하니 캔버스 화면이나 원본 보드를 그 폭으로 열어 봅니다.
 
 | 폭 | 보드 |
 |---|---|
@@ -191,6 +191,7 @@ python3 design/snapshot/stamp.py --check
 | 태블릿 세로 834 x 1112 | TabletInboxConv, TabletInboxInfo(고객 정보 서랍), TabletContacts, TabletContactDetail, TabletProfile |
 | 태블릿 가로 1180 x 820 | TabletWideInboxConv, TabletWideInboxInfo(고객 정보 서랍), TabletWideContactDetail |
 | 휴대폰 390 x 844 (랜딩) | CompactLanding(quiry.me 랜딩. 보드 안에서 스크롤) |
+| 휴대폰 390 x 844 (약관과 동의) | CompactTermItems(목록), CompactTermItemDetail(항목 상세), CompactTermItemEditor(편집기 상태), CompactTermItemPublish(배포 모달). 원본 TermItems, TermItemDetail, TermItemEditor, TermItemPublish 의 767 블록(결정이력 2026-12-19 약관과 동의 콘솔 휴대폰 배치) |
 
 ### quiry 폼 보드 (캔버스 "콰이어리 폼 (form.quiry.me)" 페이지)
 

@@ -386,6 +386,38 @@
       "x": 4230,
       "y": 180
     },
+    "CompactTermItemDetail.dc.html": {
+      "h": 844,
+      "page": "responsive",
+      "title": "휴대폰 약관과 동의 항목 상세 (TermItemDetail)",
+      "w": 390,
+      "x": 470,
+      "y": 5840
+    },
+    "CompactTermItemEditor.dc.html": {
+      "h": 844,
+      "page": "responsive",
+      "title": "휴대폰 약관과 동의 편집기 상태 (TermItemEditor)",
+      "w": 390,
+      "x": 940,
+      "y": 5840
+    },
+    "CompactTermItemPublish.dc.html": {
+      "h": 844,
+      "page": "responsive",
+      "title": "휴대폰 약관과 동의 배포 모달 (TermItemPublish)",
+      "w": 390,
+      "x": 1410,
+      "y": 5840
+    },
+    "CompactTermItems.dc.html": {
+      "h": 844,
+      "page": "responsive",
+      "title": "휴대폰 약관과 동의 목록 (TermItems)",
+      "w": 390,
+      "x": 0,
+      "y": 5840
+    },
     "ConsentNoticeMails.dc.html": {
       "h": 1400,
       "page": "term",
@@ -3213,6 +3245,15 @@
       "x": 0,
       "y": 1424
     },
+    "rt-term": {
+      "kind": "title1",
+      "maxW": 1800,
+      "page": "responsive",
+      "text": "약관과 동의 콘솔 휴대폰 (390)",
+      "w": 240,
+      "x": 0,
+      "y": 5660
+    },
     "t1": {
       "kind": "title1",
       "maxW": 8000,
@@ -3966,7 +4007,11 @@
     "NewsComposeVars.dc.html",
     "NewsComposePreviewHead.dc.html",
     "NewsComposeSaveTemplate.dc.html",
-    "NewsSmsTemplate.dc.html"
+    "NewsSmsTemplate.dc.html",
+    "CompactTermItems.dc.html",
+    "CompactTermItemDetail.dc.html",
+    "CompactTermItemEditor.dc.html",
+    "CompactTermItemPublish.dc.html"
   ],
   "pages": [
     {
