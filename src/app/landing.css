@@ -276,12 +276,11 @@
 .lp .pricing .head{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:16px;max-width:760px;margin:0 auto;text-align:center}
 .lp .pricing .head h2{font-size:56px;line-height:1.18;letter-spacing:-.03em;font-weight:700}
 .lp .pricing .head p{font-size:20px;color:var(--sub)}
-.lp .plans{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:64px}
+.lp .plans{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:64px}
 .lp .plan{position:relative;display:flex;flex-direction:column;padding:40px;border-radius:28px;background:var(--paper)}
 .lp .plan.pro{background:var(--ink);color:#fff}
 .lp .plan .nm{font-size:22px;font-weight:700;letter-spacing:-.02em}
 .lp .plan .pr{margin-top:12px;font-size:48px;line-height:1.1;letter-spacing:-.03em;font-weight:700}
-.lp .plan.pro .pr{font-size:28px;line-height:1.3;padding:11px 0 6px}
 .lp .plan .for{margin-top:12px;font-size:17px;color:var(--sub)}
 .lp .plan.pro .for{color:color-mix(in srgb,#fff 66%,transparent)}
 .lp .plan ul{list-style:none;display:flex;flex-direction:column;gap:14px;margin:32px 0 36px;padding:28px 0 0;border-top:1.5px solid var(--line)}
@@ -303,8 +302,8 @@
 .lp .plan .btn{margin-top:auto;align-self:stretch;min-height:64px;font-size:19px}
 .lp .plan .btn::after{content:"\2192";margin-left:4px;transition:transform .2s}
 .lp .plan .btn:hover::after{transform:translateX(4px)}
-.lp .plan:not(.pro) .btn{background:var(--ink);color:#fff;box-shadow:none}
-.lp .plan:not(.pro) .btn:hover{background:var(--p)}
+.lp .plan:not(.pro):not(.ptn) .btn{background:var(--ink);color:#fff;box-shadow:none}
+.lp .plan:not(.pro):not(.ptn) .btn:hover{background:var(--p)}
 .lp .plan.pro .btn{background:#fff;color:var(--ink)}
 .lp .plan.pro .btn:hover{background:var(--c-yellow)}
 .lp .plan .stk{right:28px;top:-26px;width:72px}
@@ -317,10 +316,30 @@
   .lp .plans{grid-template-columns:minmax(0,1fr);margin-top:40px}
   .lp .plan{padding:28px 24px;border-radius:22px}
   .lp .plan .pr{font-size:40px}
-  .lp .plan.pro .pr{font-size:28px}
+  .lp .plan.ptn .pr{font-size:28px}
   .lp .plan .stk{width:56px;right:20px;top:-20px}
   .lp .pricing .deco .stk{width:44px;border-width:3px}
   .lp .pricing .deco .stk:nth-child(1){left:20px!important;top:-64px!important}
   .lp .pricing .deco .stk:nth-child(2){right:24px!important;top:-52px!important}
   .lp .pricing .deco .s3{display:none}
 }
+
+/* 요금 3단: Free, Business(진한 카드), Partner(밝은 카드) */
+.lp .plan li small{display:block;margin-top:4px;font-size:14px;line-height:1.5;color:var(--sub)}
+.lp .plan.pro li small{color:color-mix(in srgb,#fff 62%,transparent)}
+.lp .plan .pr small{margin-left:6px;font-size:17px;font-weight:400;letter-spacing:0;color:var(--sub)}
+.lp .plan.pro .pr small{color:color-mix(in srgb,#fff 66%,transparent)}
+.lp .plan:not(.pro) li.base{color:var(--sub)}
+.lp .plan.ptn{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.lp .plan.ptn .pr{font-size:28px;line-height:1.3;padding:11px 0 6px}
+.lp .plan.ptn .btn{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.lp .plan.ptn .btn:hover{background:var(--paper2)}
+@media (min-width:961px){.lp .plan{padding:36px 32px}.lp .plan .pr{font-size:42px}.lp .plan.ptn .pr{font-size:28px}}
+.lp .crs{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin-top:28px;padding:24px 32px;border-radius:24px;background:var(--paper)}
+.lp .crs h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.lp .crs ul{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0;padding:0;list-style:none}
+.lp .crs li{display:inline-flex;align-items:center;gap:8px;font-size:15px}
+.lp .crs p{flex-basis:100%;margin:0;font-size:14px;line-height:1.6;color:var(--sub)}
+.lp .ccc{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 5px;border-radius:999px;background:#FFF4D6;color:#7A4F00;font-size:12.5px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lp .ccc svg{width:15px;height:15px;flex:none;color:#C98A00}
+@media (max-width:960px){.lp .crs{padding:20px;border-radius:20px}}

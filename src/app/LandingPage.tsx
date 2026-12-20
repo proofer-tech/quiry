@@ -32,7 +32,11 @@ const SYMBOL = <svg viewBox="-12.2 96.3 276.5 276.5" fill="none" stroke="current
 // ponytail: .moments 윗변 y 는 1440 이상 레이아웃에서 고정이라 상수로 둔다. 문단 높이가 바뀌면 이 값을 다시 잰다
 const END = { x: 720, y: 3715 };
 const THREAD_H = END.y + 40;
-const FAQ = [1, 2, 3, 4, 5, 6, 7, 8];
+const FAQ = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+// 시안 그대로의 크레딧 표기 숫자(문의 대화, 메일, SMS, 알림톡). 서버의 plans 값이 이 앱에 없어서 한 곳에 모아 둔다
+const CRS = [90, 10, 900, 650];
+const lines = (s: string): React.ReactNode[] => s.split("\n").flatMap((x, i) => (i ? [<br key={i} />, x] : [x]));
+const CHECK = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>;
 const CABLE = `M306 374 C520 360 800 382 1134 364 C1290 356 1396 390 1396 540 L1396 1490 C1396 1660 1000 1660 1000 1847 L1000 2327 C1000 2407 440 2367 440 2447 L440 2927 C440 3007 1000 2967 1000 3047 C1000 3340 ${END.x} 3420 ${END.x} ${END.y}`;
 
 const stk = (animal: string, bg: string, r: number, pos: React.CSSProperties) => (
@@ -223,33 +227,49 @@ export default function LandingPage({ L }: { L: Locale }) {
             {stk("rabbit", "pink", 7, { right: 56, top: 40 })}
             <span className="s3">{stk("fox", "orange", -4, { right: 190, top: -20, width: 56 })}</span>
           </div>
-          <div className="head"><h2 id="pricing-t">{T("pricing.t1")}<br />{T("pricing.t2")}</h2><p>{T("pricing.desc")}</p></div>
+          <div className="head"><h2 id="pricing-t">{T("pricing.t1")}<br />{T("pricing.t2")}</h2><p>{lines(T("pricing.desc"))}</p></div>
           <div className="plans">
             <article className="plan">
               {stk("otter", "sky", -6, {})}
               <span className="nm">{T("pricing.free.name")}</span>
               <span className="pr num">{T("pricing.free.price")}</span>
               <span className="for">{T("pricing.free.for")}</span>
-              <ul>{[1, 2, 3, 4, 5, 6].map((i) => <li key={i}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>{T(`pricing.free.i${i}`)}</li>)}</ul>
+              <ul>
+                <li>{CHECK}<span>{T("pricing.free.c1")}<small>{T("pricing.free.c1s")}</small></span></li>
+                {[1, 2, 3, 4, 5].map((i) => <li key={i}>{CHECK}{T(`pricing.free.l${i}`)}</li>)}
+              </ul>
               <CtaLink cta="start_free" spot="landing-pricing" className="btn line" href="/login?next=/console">{T("pricing.free.cta")}</CtaLink>
             </article>
             <article className="plan pro">
               <svg className="heart" viewBox="0 0 120 100" aria-hidden="true"><path d="M8 92 C26 98 44 92 58 80 C30 60 16 44 20 28 C24 12 46 8 58 26 C70 8 94 12 98 28 C102 44 86 60 58 80" /><circle cx="8" cy="92" r="6" /></svg>
+              <span className="nm">{T("pricing.biz.name")}</span>
+              <span className="pr num">{T("pricing.biz.price")}<small>{T("pricing.biz.unit")}</small></span>
+              <span className="for">{T("pricing.biz.for")}</span>
+              <ul>
+                <li className="base">{CHECK}{T("pricing.biz.base")}</li>
+                <li>{CHECK}<span>{T("pricing.biz.c1")}<small>{T("pricing.biz.c1s")}</small></span></li>
+                {[1, 2, 3].map((i) => <li key={i}>{CHECK}{T(`pricing.biz.l${i}`)}</li>)}
+                <li>{CHECK}<span>{T("pricing.biz.sms")}<small>{T("pricing.biz.smss")}</small></span></li>
+                <li>{CHECK}{T("pricing.biz.l4")}</li>
+              </ul>
+              {/* 결제 플래그가 꺼져 있는 동안 Business 시작은 도입 문의다 */}
+              <OpenWidget spot="landing-pricing-business" className="btn">{T("pricing.biz.cta")}</OpenWidget>
+            </article>
+            <article className="plan ptn">
               <span className="nm">{T("pricing.partner.name")}</span>
               <span className="pr">{T("pricing.partner.price")}</span>
               <span className="for">{T("pricing.partner.for")}</span>
               <ul>
-                <li className="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>{T("pricing.partner.i1")}</li>
-                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>{T("pricing.partner.i2")}</li>
-                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>{T("pricing.partner.i3")}</li>
-                <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg><span>{T("pricing.partner.i4")}<span className="soon">{T("pricing.soon")}</span></span></li>
-                <li className="next" aria-label={T("pricing.next")}>
-                  <span className="lb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{T("pricing.next")}</span>
-                  <span className="ghost" aria-hidden="true"><i style={{ width: "62%" }} /></span><span className="ghost" aria-hidden="true"><i style={{ width: "48%" }} /></span><span className="ghost" aria-hidden="true"><i style={{ width: "55%" }} /></span>
-                </li>
+                <li className="base">{CHECK}{T("pricing.partner.base")}</li>
+                {[1, 2, 3].map((i) => <li key={i}>{CHECK}{T(`pricing.partner.l${i}`)}</li>)}
               </ul>
               <OpenWidget spot="landing-pricing" className="btn">{T("pricing.partner.cta")}</OpenWidget>
             </article>
+          </div>
+          <div className="crs" role="group" aria-labelledby="crs-t">
+            <h3 id="crs-t">{T("crs.title")}</h3>
+            <ul>{CRS.map((n, i) => <li key={i}>{T(`crs.i${i + 1}`)}<span className="ccc" role="img" aria-label={`${n} ${T("crs.unit")}`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M14.8 9.2a4 4 0 1 0 0 5.6" /></svg><span>{n}</span></span></li>)}</ul>
+            <p>{T("crs.note")}</p>
           </div>
         </div>
       </section>
