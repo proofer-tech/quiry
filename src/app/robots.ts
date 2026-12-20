@@ -1,12 +1,17 @@
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
-import { CHAT_HOST, CHAT_ORIGIN, DEFAULT_BASE_URL, FORM_HOST, LINK_HOST, SEND_HOST, formBaseUrl, linkOrigin } from "@/lib/base-url";
+import { CHAT_HOST, CHAT_ORIGIN, DEFAULT_BASE_URL, FORM_HOST, LINK_HOST, SEND_HOST, formBaseUrl, linkOrigin, sendBaseUrl } from "@/lib/base-url";
 
 // link 호스트는 랜딩(/ 와 /en)만 열고 짧은 주소(/<hash>)는 막지 않는다. 호스트를 읽으므로 요청마다 만든다.
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const host = (await headers()).get("host") ?? "";
-  // send 호스트는 로그인한 사람의 콘솔과 받는 사람 화면(수신 거부)뿐이라 전부 막는다
-  if (SEND_HOST.test(host)) return { rules: { userAgent: "*", disallow: "/" } };
+  // send 호스트: 랜딩(/)만 열고 콘솔, 받는 사람 화면(/u/<토큰>, 수신 거부), 로그인, api 는 막는다
+  if (SEND_HOST.test(host)) {
+    return {
+      rules: { userAgent: "*", allow: "/", disallow: ["/console", "/u/", "/login", "/api"] },
+      sitemap: `${sendBaseUrl()}/sitemap.xml`,
+    };
+  }
   if (LINK_HOST.test(host)) {
     return { rules: { userAgent: "*", allow: "/" }, sitemap: `${linkOrigin(host)}/sitemap.xml` };
   }
