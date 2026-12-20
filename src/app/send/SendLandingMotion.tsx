@@ -9,7 +9,12 @@ export default function SendLandingMotion() {
     const root = document.querySelector<HTMLElement>(".ll");
     if (!root) return;
     const offUi = tabsCopy(root);
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { const offT = thread(root, false); return () => { offUi(); offT(); }; }
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // 148명의 끝난 모습 그대로 두고, 다시 볼 움직임이 없으니 버튼은 숨긴다
+      root.querySelectorAll<HTMLElement>(".replay").forEach((b) => { b.hidden = true; });
+      const offT = thread(root, false);
+      return () => { offUi(); offT(); };
+    }
     root.classList.add("m-on");
     // 마지막 띠: 보이면 스티커가 차례로 튄다(시안 스크립트 8번)
     const timers: number[] = [];
@@ -22,8 +27,8 @@ export default function SendLandingMotion() {
       }, i * 85)));
     }), { threshold: 0.5 });
     if (band) io.observe(band);
-    const offThread = thread(root, true), offMotion = motion(root);
-    return () => { io.disconnect(); timers.forEach(clearTimeout); offThread(); offMotion(); offUi(); root.classList.remove("m-on"); };
+    const offThread = thread(root, true), offMotion = motion(root), offHero = heroMotion(root);
+    return () => { io.disconnect(); timers.forEach(clearTimeout); offThread(); offMotion(); offHero(); offUi(); root.classList.remove("m-on"); };
   }, []);
   return null;
 }
@@ -153,4 +158,128 @@ function tabsCopy(root: HTMLElement): () => void {
     off.push(() => clearTimeout(timer));
   });
   return () => off.forEach((f) => f());
+}
+
+// 히어로: 진입(스티커, 제목 줄, 밑줄 실과 매듭, 설명) 다음 212명에서 148명 데모. 시안 SendLanding 보드 스크립트를 옮겼다.
+function heroMotion(root: HTMLElement): () => void {
+  const timers: ReturnType<typeof setTimeout>[] = [], offs: (() => void)[] = [];
+  const $ = <T extends HTMLElement>(q: string, el: ParentNode = root) => el.querySelector<T>(q);
+  const $$ = <T extends HTMLElement>(q: string, el: ParentNode = root) => Array.from(el.querySelectorAll<T>(q));
+  const anim = (el: Element | null | undefined, kf: Keyframe[], o: KeyframeAnimationOptions) => el?.animate?.(kf, o) ?? null;
+  const rot = (el: Element) => getComputedStyle(el).getPropertyValue("--r").trim() || "0deg";
+  const later = (fn: () => void, ms: number) => { timers.push(setTimeout(fn, ms)); };
+
+  $$(".hero .deco > .stk, .hero .deco > .pair").forEach((el, i) => {
+    const r = rot(el);
+    anim(el, [
+      { transform: `rotate(${r}) scale(0)`, opacity: 0 },
+      { transform: `rotate(${r}) scale(1.12)`, opacity: 1, offset: 0.55 },
+      { transform: `rotate(${r}) scale(.96)`, offset: 0.8 },
+      { transform: `rotate(${r}) scale(1)`, opacity: 1 },
+    ], { duration: 640, delay: 80 + i * 70, easing: EASE, fill: "backwards" });
+  });
+  $$(".hero h1 .li").forEach((el, i) => anim(el, [{ transform: "translateY(105%)" }, { transform: "none" }], { duration: 760, delay: 140 + i * 120, easing: EASE, fill: "backwards" }));
+  anim($(".hero h1 .hl svg"), [{ clipPath: "inset(-20% 100% -20% 0)" }, { clipPath: "inset(-20% 0 -20% 0)" }], { duration: 700, delay: 620, easing: "cubic-bezier(.65,0,.35,1)", fill: "backwards" });
+  anim($(".hero h1 .hl b"), [{ transform: "scale(0)" }, { transform: "scale(1.5)", offset: 0.6 }, { transform: "scale(1)" }], { duration: 420, delay: 1240, easing: "ease-out", fill: "backwards" });
+  $$(".hero .lead, .hero .cta").forEach((el, i) => anim(el, [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: 420 + i * 90, easing: EASE, fill: "backwards" }));
+
+  // 스티커: 무작위로 한 마리씩 튀고, 누르면 더 높이 튄다
+  const hopping = new WeakSet<Element>();
+  const hop = (el: Element | null | undefined, h?: number) => {
+    if (!el || hopping.has(el)) return;
+    hopping.add(el);
+    const r = rot(el), y = h ?? 10 + Math.random() * 6;
+    const a = anim(el, [
+      { transform: `rotate(${r}) translateY(0) scale(1,1)` },
+      { transform: `rotate(${r}) translateY(2px) scale(1.06,.92)`, offset: 0.12 },
+      { transform: `rotate(${r}) translateY(-${y}px) scale(.96,1.05)`, offset: 0.42 },
+      { transform: `rotate(${r}) translateY(0) scale(1.07,.9)`, offset: 0.7 },
+      { transform: `rotate(${r}) translateY(-3px) scale(.99,1.01)`, offset: 0.85 },
+      { transform: `rotate(${r}) translateY(0) scale(1,1)` },
+    ], { duration: 720, easing: "linear" });
+    if (a) a.onfinish = () => hopping.delete(el); else hopping.delete(el);
+  };
+  const visible = (el: Element) => { const b = el.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight && b.width > 0; };
+  let last: Element | null = null, ht: ReturnType<typeof setTimeout>;
+  const tick = () => {
+    const list = $$(".hero .stk, .hero .pair").filter((el) => !el.matches(".pair .stk") && visible(el) && el !== last && !el.matches(":hover"));
+    if (list.length) { last = list[Math.floor(Math.random() * list.length)]; hop(last); }
+    ht = setTimeout(tick, 2600 + Math.random() * 2600);
+  };
+  ht = setTimeout(tick, 1800);
+  offs.push(() => clearTimeout(ht));
+  $$(".hero .stk").forEach((el) => {
+    const f = () => hop(el.closest(".pair") ?? el, 18);
+    el.addEventListener("click", f);
+    offs.push(() => el.removeEventListener("click", f));
+  });
+
+  // 데모: 212명에서 빠질 사람이 빠지고 148명에게 예약, 실이 이어지고 보낸 뒤 열람과 클릭, 답장
+  const tile = $(".hero .tile");
+  if (tile) {
+    const outs = $$(".sm-row.out", tile), sum = $(".sm-row.sum", tile), sumn = $(".sumn", tile), btn = $(".sm-btn", tile);
+    const line = $(".dm-line path", tile), dot = $(".dm-line circle", tile), lis = $$(".sm-rep .sm-li", tile), stats = $$(".sm-stats b", tile), replay = $(".replay", tile);
+    const finals = stats.map((b) => b.textContent ?? "");
+    const btnText = btn?.textContent ?? "";
+    let run = 0;
+    const wait = (ms: number, id: number) => new Promise<void>((res) => later(() => { if (id === run) res(); }, ms));
+    const count = (el: HTMLElement, from: number, to: number, ms: number, fmt: (n: number) => string) => {
+      const t0 = performance.now(), id = run;
+      const step = (t: number) => {
+        if (id !== run) return;
+        const k = Math.min(1, (t - t0) / ms);
+        el.textContent = fmt(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))));
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const reset = () => {
+      tile.classList.add("pre");
+      if (btn) { btn.classList.remove("press", "sent"); btn.textContent = btnText; }
+      if (sumn) sumn.textContent = "212명";
+      stats.forEach((b) => { b.textContent = "0"; });
+      replay?.classList.remove("show");
+    };
+    const play = async () => {
+      const id = ++run;
+      reset();
+      await wait(400, id);
+      for (const o of outs) { o.style.opacity = "1"; o.style.transform = "none"; await wait(260, id); }
+      if (sum) { sum.style.opacity = "1"; sum.style.transform = "none"; }
+      if (sumn) count(sumn, 212, 148, 700, (n) => n + "명");
+      await wait(900, id);
+      if (btn) { btn.classList.add("press"); await wait(160, id); btn.classList.remove("press"); btn.classList.add("sent"); btn.textContent = "예약했어요"; }
+      await wait(260, id);
+      tile.classList.remove("pre");
+      anim(line, [{ strokeDashoffset: 180 }, { strokeDashoffset: 0 }], { duration: 620, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
+      anim(dot, [{ transform: "scale(0)", opacity: 0 }, { transform: "scale(1.6)", opacity: 1, offset: 0.6 }, { transform: "scale(1)", opacity: 1 }], { duration: 420, delay: 600, easing: "ease-out", fill: "backwards" });
+      lis.forEach((li) => { li.style.opacity = "0"; });
+      await wait(700, id);
+      stats.forEach((b, i) => { const v = parseInt(finals[i], 10); count(b, 0, v, 900, (n) => n + (finals[i].includes("%") ? "%" : "")); });
+      await wait(700, id);
+      for (const li of lis) { li.style.opacity = ""; anim(li, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: EASE }); await wait(360, id); }
+      await wait(800, id);
+      replay?.classList.add("show");
+    };
+    reset();
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.disconnect(); later(() => void play(), 600); } }), { threshold: 0.45 });
+      io.observe(tile);
+      offs.push(() => io.disconnect());
+    } else later(() => void play(), 600);
+    const again = () => void play();
+    replay?.addEventListener("click", again);
+    offs.push(() => replay?.removeEventListener("click", again));
+    // 정리: 진행 중인 재생을 끊고 148명의 끝난 모습으로 되돌린다
+    offs.push(() => {
+      run++;
+      tile.classList.remove("pre");
+      if (btn) { btn.classList.remove("press", "sent"); btn.textContent = btnText; }
+      if (sumn) sumn.textContent = "148명";
+      stats.forEach((b, i) => { b.textContent = finals[i]; });
+      lis.forEach((li) => { li.style.opacity = ""; });
+      [...outs, sum].forEach((o) => { if (o) { o.style.opacity = ""; o.style.transform = ""; } });
+    });
+  }
+  return () => { offs.forEach((f) => f()); timers.forEach(clearTimeout); };
 }

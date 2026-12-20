@@ -70,6 +70,86 @@
 /* 사이트 바닥과 패밀리는 공용 컴포넌트(SiteFooter, FamilySection)가 그린다 */
 
 /* ===== 구역: 히어로(hero.ts) ===== */
+.ll .hero{position:relative;padding-top:96px}
+.ll .hero .txt{position:relative;z-index:2;text-align:center}
+.ll .hero h1{font-size:min(92px,7.4vw);line-height:1.1;letter-spacing:-.035em;font-weight:700}
+.ll .hero h1 .ln{display:block;overflow:hidden;padding:0 .12em .04em}
+.ll .hero h1 .li{display:inline-block;white-space:nowrap}
+.ll .hero h1 .hl{position:relative;display:inline-block;padding:0 .06em .2em}
+.ll .hero h1 .hl svg{position:absolute;left:0;bottom:0;width:100%;height:.22em;overflow:visible}
+.ll .hero h1 .hl path{fill:none;stroke:var(--p);stroke-width:5;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.ll .hero h1 .hl b{position:absolute;right:-.08em;bottom:.05em;width:12px;height:12px;border-radius:50%;background:var(--p)}
+.ll .hero .lead{margin-top:24px;font-size:24px;line-height:1.5;color:var(--sub)}
+.ll .hero .cta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;margin-top:40px}
+.ll .hero .cta .btns{display:flex;justify-content:center;gap:12px}
+.ll .hero .cta .sub{display:flex;align-items:center;gap:14px;font-size:15px;color:var(--sub)}
+.ll .hero .deco{position:absolute;inset:0;z-index:1;pointer-events:none}
+.ll .hero .deco>*{pointer-events:auto}
+.ll .tile{position:relative;margin-top:80px;height:712px;border-radius:32px;background:var(--c-orange);overflow:hidden}
+.ll .tile .sm-card{text-align:left}
+.ll .sm-tg{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;background:#F3F4F8;font-size:12px}
+.ll .sm-kind{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:#F1F2F6}
+.ll .sm-kind span{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:7px;font-size:12.5px}
+.ll .sm-kind span.on{background:#fff;color:var(--ph);font-weight:700;box-shadow:0 1px 2px rgba(20,30,80,.12)}
+.ll .sm-subj{font-size:18px;line-height:1.4;font-weight:700;letter-spacing:-.02em}
+.ll .sm-subj i{font-style:normal;color:var(--p)}
+.ll .sm-math{border:1px solid #E9EBF2;border-radius:12px;overflow:hidden}
+.ll .sm-row{display:flex;justify-content:space-between;gap:12px;padding:9px 14px;font-size:13.5px;border-top:1px solid #F0F1F5}
+.ll .sm-row:first-child{border-top:0}
+.ll .sm-row b{font-weight:700;font-variant-numeric:tabular-nums}
+.ll .sm-row.out{padding-left:28px;color:var(--sub)}
+.ll .sm-row.out b{color:#B42318;font-weight:400}
+.ll .sm-row.sum{background:#F7F8FA}
+.ll .sm-row.sum b{color:var(--ph);font-size:15px}
+.ll .sm-btn{display:flex;align-items:center;justify-content:center;height:44px;border-radius:10px;background:var(--p);color:#fff;font-size:14.5px;font-weight:700;transition:transform .15s,background .2s}
+.ll .sm-btn.press{transform:scale(.97)}
+.ll .sm-btn.sent{background:#2C7A47}
+.ll .sm-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ll .sm-stats div{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;background:#F7F8FA}
+.ll .sm-stats span{font-size:12.5px;color:var(--sub)}
+.ll .sm-stats b{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ll .sm-cap{font-size:12.5px;color:var(--sub)}
+.ll .sm-list{list-style:none;display:flex;flex-direction:column;gap:2px;margin:-6px 0 0}
+.ll .sm-list li{display:flex;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid #F0F1F5;font-size:13.5px}
+.ll .sm-list li:first-child{border-top:0}
+.ll .sm-list .av{flex:none;width:30px;height:30px;border-radius:50%;padding:3px;background:var(--c-orange)}
+.ll .sm-list span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#2B3040}
+.ll .sm-list span b{margin-right:8px;font-weight:700;color:var(--ink)}
+.ll .sm-list em{flex:none;font-style:normal;font-size:12.5px;color:var(--ph)}
+.ll .dm-line path{stroke-dasharray:180;stroke-dashoffset:0}
+.ll .replay{position:absolute;right:24px;bottom:24px;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:0;border-radius:999px;background:#fff;color:var(--ph);font:inherit;font-size:14px;cursor:pointer;box-shadow:var(--sh-stk);opacity:0;transition:opacity .3s,background .15s}
+.ll .replay svg{width:15px;height:15px}
+.ll .replay:hover{background:var(--ps)}
+.ll .replay:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.ll .replay.show{opacity:1}
+.ll.m-on .tile .sm-row.out,.ll.m-on .tile .sm-row.sum,.ll.m-on .tile .sm-rep{transition:opacity .4s var(--ease-out),transform .45s var(--ease-out)}
+.ll .tile.pre .sm-row.out,.ll .tile.pre .sm-row.sum{opacity:0;transform:translateY(-6px)}
+.ll .tile.pre .sm-rep{opacity:0;transform:translateY(18px)}
+.ll .tile.pre .sm-li{opacity:0}
+.ll .tile.pre .dm-line path{stroke-dashoffset:180}
+.ll .tile.pre .dm-line circle{opacity:0}
+.ll .tile .sm-li{transition:opacity .4s var(--ease-out)}
+@media (prefers-reduced-motion:reduce){.ll .sm-btn,.ll .tile .sm-li{transition:none}}
+@media (max-width:1279px){
+  .ll .hero .deco .pair{display:none}
+  .ll .hero .deco .stk{border-width:4px}
+  .ll .hero .deco .stk:nth-of-type(1){left:22px!important;top:30px!important;width:78px!important}
+  .ll .hero .deco .stk:nth-of-type(2){right:26px!important;top:18px!important;width:62px!important}
+  .ll .tile{height:auto!important;display:flex;flex-direction:column;align-items:center;gap:28px;padding:48px 24px}
+  .ll .tile>svg{display:none}
+  .ll .tile .sm-card{position:relative;left:auto!important;top:auto!important;width:100%!important;max-width:520px}
+}
+@media (max-width:960px){
+  .ll .wrap{padding:0 24px}
+  .ll .hero{padding-top:150px}
+  .ll .hero h1{font-size:min(44px,calc((100vw - 48px)/10.4))}
+  .ll .hero .lead{font-size:18px}
+  .ll .hero .cta{align-items:stretch}
+  .ll .hero .cta .btns{flex-direction:column;align-items:stretch}
+  .ll .hero .cta .sub{justify-content:center;text-align:center}
+  .ll .tile{margin-top:48px;border-radius:24px;padding:32px 16px}
+  .ll .hero + .sec{padding-top:96px}
+}
 
 /* ===== 구역: 이야기(how.ts): 고객 기록 -> 메일 -> 고객 기록, 실이 세 그림 뒤를 가로로 꿴다 ===== */
 .ll{--ease-out:cubic-bezier(.2,.8,.2,1);--ease-io:cubic-bezier(.65,0,.35,1)}
