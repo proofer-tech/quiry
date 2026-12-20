@@ -256,10 +256,6 @@ const PAIRS: [string, string][] = [
   "If your site already uses the <a class=\"sib\" href=\"https://quiry.me\">quiry inquiry widget</a>, you keep your current workspace and plan."
  ],
  [
-  "<span class=\"pr\">0원</span>",
-  "<span class=\"pr\">0 KRW</span>"
- ],
- [
   "링크 유입을 처음 재 보는 팀",
   "For teams measuring link traffic for the first time"
  ],
@@ -276,16 +272,8 @@ const PAIRS: [string, string][] = [
   "Keep the incoming link in customer activity"
  ],
  [
-  "이동 전에 quiry 화면을 잠깐 보여 줌<small>3초 뒤 원래 주소로 갑니다</small>",
-  "A quiry screen shows briefly before the redirect<small>You go to the original address after 3 seconds</small>"
- ],
- [
   "Free로 시작하기",
   "Start with Free"
- ],
- [
-  "<span class=\"pr\">협의 후 결정</span>",
-  "<span class=\"pr\">Priced after a talk</span>"
  ],
  [
   "광고와 인쇄물에 링크를 많이 쓰는 팀",
@@ -294,10 +282,6 @@ const PAIRS: [string, string][] = [
  [
   "Free의 모든 기능",
   "Everything in Free"
- ],
- [
-  "링크마다 quiry 화면 끄고 바로 이동",
-  "Turn off the quiry screen per link and go straight to the destination"
  ],
  [
   "QR 가운데 우리 로고",
@@ -310,6 +294,98 @@ const PAIRS: [string, string][] = [
  [
   "<a class=\"btn line\" href=\"https://quiry.me\">도입 문의</a>",
   "<a class=\"btn line\" href=\"https://quiry.me\">Contact us</a>"
+ ],
+ [
+  "<span class=\"pr num\">0원</span>",
+  "<span class=\"pr num\">0 KRW</span>"
+ ],
+ [
+  "3초 화면 링크는 클릭이 무료<small>이동 전에 quiry 화면을 3초 보여 주고 원래 주소로 갑니다</small>",
+  "Clicks on 3-second screen links are free<small>A quiry screen shows for 3 seconds before the redirect to the original address</small>"
+ ],
+ [
+  "매달 10만 크레딧<small>문의, 폼, 발송과 함께 써요</small>",
+  "100,000 credits a month<small>Shared with inquiries, forms, and sending</small>"
+ ],
+ [
+  "<span class=\"pr num\">49,000원<small>/월, VAT 별도</small></span>",
+  "<span class=\"pr num\">KRW 49,000<small>/month, excl. VAT</small></span>"
+ ],
+ [
+  "링크마다 3초 화면 끄고 바로 이동<small>바로 이동 링크는 클릭 1회에 ",
+  "Turn off the 3-second screen per link and go straight through<small>Each click on a direct-redirect link costs "
+ ],
+ [
+  "매달 100만 크레딧, 모자라면 충전<small>바로 이동 링크만 쓰면 클릭 100만 회</small>",
+  "1,000,000 credits a month, top up if you run short<small>1,000,000 clicks if you only use direct-redirect links</small>"
+ ],
+ [
+  "워크스페이스 제한 없음, 고객 연락처 10만 명",
+  "No limit on workspaces, 100,000 customer contacts"
+ ],
+ [
+  "Business의 모든 기능",
+  "Everything in Business"
+ ],
+ [
+  "<a class=\"btn\" href=\"https://quiry.me\">Business 시작하기</a>",
+  "<a class=\"btn\" href=\"https://quiry.me\">Start Business</a>"
+ ],
+ [
+  "<span class=\"pr\">별도 과금</span>",
+  "<span class=\"pr\">Billed separately</span>"
+ ],
+ [
+  "계약과 전담 지원이 필요한 기업",
+  "Companies that need a contract and dedicated support"
+ ],
+ [
+  "크레딧과 워크스페이스는 계약한 만큼",
+  "Credits and workspaces as contracted"
+ ],
+ [
+  "고객 연락처 한도 협의",
+  "Customer contact limit by agreement"
+ ],
+ [
+  "주문서 계약, 청구와 정산 협의",
+  "Order-form contract, billing and settlement by agreement"
+ ],
+ [
+  "크레딧은 이렇게 빠져요",
+  "How credits are used"
+ ],
+ [
+  "3초 화면 링크 클릭",
+  "Click on a 3-second screen link"
+ ],
+ [
+  "바로 이동 링크 클릭",
+  "Click on a direct-redirect link"
+ ],
+ [
+  "링크로 들어온 문의 대화 1건",
+  "1 inquiry conversation that came in by link"
+ ],
+ [
+  "aria-label=\"무료\"",
+  "aria-label=\"Free\""
+ ],
+ [
+  "<span>무료</span>",
+  "<span>Free</span>"
+ ],
+ [
+  "aria-label=\"1 크레딧\"",
+  "aria-label=\"1 credit\""
+ ],
+ [
+  "aria-label=\"90 크레딧\"",
+  "aria-label=\"90 credits\""
+ ],
+ [
+  "QR 스캔도 링크 클릭과 같아요. 크레딧을 다 쓰면 바로 이동 링크도 3초 화면을 거쳐 원래 주소로 가요. 링크는 멈추지 않아요.",
+  "A QR scan counts the same as a link click. When credits run out, direct-redirect links also go through the 3-second screen to the original address. Links never stop."
  ],
  [
   "다음 캠페인 링크부터는<br>고객까지 이어 보세요",
@@ -326,12 +402,16 @@ const FAQ: [string, string][] = [
   "Click counts, regions, and devices look much the same. The difference is that when a visitor sends an inquiry or a survey, quiry link adds the link they came from to the customer record. A feature to use your own domain as the short address is not available yet."
  ],
  [
-  "Is the URL shortener free?",
-  "Yes. On the Free plan you shorten URLs, make QR codes, and see the click log. On Free, a quiry screen shows for 3 seconds before the redirect."
+  "Is URL shortening free?",
+  "Yes. On the Free plan you shorten URLs, make QR codes, and see the click log. On Free, a quiry screen shows for 3 seconds before the redirect, and those links use no credits no matter how many times they are clicked."
  ],
  [
   "What is the quiry screen on Free?",
-  "When someone clicks your link, the quiry link screen shows for 3 seconds, then they go to the original address. It also shows the domain they are headed to, so visitors can proceed with confidence. Partner can turn this screen off for each link and send visitors straight through."
+  "When someone clicks your link, the quiry link screen shows for 3 seconds, then they go to the original address. It also shows the domain they are headed to, so visitors can proceed with confidence. Business can turn this screen off for each link and send visitors straight through, and each click on a direct-redirect link uses 1 credit."
+ ],
+ [
+  "Do links stop when credits run out?",
+  "No. Direct-redirect links also go through the 3-second screen to the original address. Once you top up, or credits refill on the 1st of next month, they go straight through again."
  ],
  [
   "Can I send visitors to a site that doesn't have the quiry install code?",
