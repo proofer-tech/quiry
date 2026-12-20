@@ -1756,6 +1756,16 @@
       "x": 1520,
       "y": 9640
     },
+    "SendLanding.dc.html": {
+      "expand": "fill",
+      "h": 8000,
+      "is_interactive": true,
+      "page": "news",
+      "title": "send.quiry.me 랜딩 (quiry·form·link 랜딩과 같은 톤, 서비스 색 주황 #C2410C, 그림은 발송 시안 내용의 HTML)",
+      "w": 1440,
+      "x": 0,
+      "y": 15340
+    },
     "SendSenders.dc.html": {
       "expand": "fill",
       "h": 1300,
@@ -2765,7 +2775,12 @@
     "n-sitepick",
     "tt4",
     "tn9",
-    "n-term-site"
+    "n-term-site",
+    "tn10",
+    "n-send-landing",
+    "tfa-onb",
+    "n-onb",
+    "rt-term"
   ],
   "notes": {
     "n-ai-reply": {
@@ -3080,6 +3095,14 @@
       "w": 1440,
       "x": 12760,
       "y": 7200
+    },
+    "n-send-landing": {
+      "fill": "orange",
+      "page": "news",
+      "text": "send.quiry.me 랜딩 (2026-12-20 시안)\n- 다른 랜딩과 같은 순서: 히어로 -> 이야기(고객 기록 -> 메일 -> 고객 기록, 세 그림을 실이 가로로 꿰고 틈에서만 보임) -> 큰 글자 띠(다른 메일 도구를 쓰던 때는) -> MCP로 보내기 -> 법적 요건 -> 도메인 연결 -> 요금 -> 자주 묻는 질문 -> 마지막 띠 -> quiry 패밀리 -> 사이트 바닥.\n- 서비스 색 주황 #C2410C(흰 글씨 5.2:1), 눌렀을 때 #9A3412, 연한 바탕 #FFF1E8. 히어로 그림과 큰 글자 띠 바탕은 스티커 주황(#FDDCC4).\n- 워드마크: quiry 끈 그대로, 뒤 글자 send 를 같은 끈 문법(0.58배, 기준선 맞춤)으로.\n- 그림은 화면 캡처 대신 발송 시안과 같은 내용의 HTML 그림: 받는 사람 계산(NewsSendAd), 치환자(NewsComposeVars), 결과와 답장(NewsReport), 광고 메일(NewsEmail), 도메인(SendDomains). 시안이 바뀌면 같이 고친다.\n- 히어로 데모: 212명에서 빠질 사람이 한 줄씩 빠지고 148명 -> 예약 -> 실 -> 열람·클릭 숫자 -> 답장 세 줄. 다시 보기 버튼. 움직임 줄이기면 끝난 모습.\n- 실제 서비스 이름은 로고와 함께(Cloudflare, Vercel, GoDaddy, IONOS, simple-icons CC0).\n- 숫자와 약속은 시안 결정만 쓴다: Free 한 달 100통, 도메인 1개, 메일 아래 quiry 표시. Partner 보내는 양·도메인 규모 맞춤, 묶은 보내는 사람, quiry 표시 끄기, 통지·재확인 자동, 문자(준비 중).\n- MCP로 보내기: 실제 도구 이름만 쓴다(create_send, update_send, send_test, schedule_send, cancel_send, list_sends, get_send_report, add_send_domain, check_send_domain, get_consent_status). 보내기와 예약은 send.deliver 키. 도구가 바뀌면 같이 고친다.",
+      "w": 420,
+      "x": 1520,
+      "y": 15340
     },
     "n-settings": {
       "page": "page-1",
@@ -3448,6 +3471,7 @@
       "maxW": 5120,
       "page": "family",
       "text": "가입 온보딩 (공통: 워크스페이스, 사이트 + 가입한 앱의 추가 단계)",
+      "w": 240,
       "x": 0,
       "y": 5120
     },
@@ -3594,6 +3618,15 @@
       "w": 400,
       "x": 0,
       "y": 0
+    },
+    "tn10": {
+      "kind": "title1",
+      "maxW": 2960,
+      "page": "news",
+      "text": "랜딩",
+      "w": 400,
+      "x": 0,
+      "y": 15160
     },
     "tn2": {
       "kind": "title1",
@@ -4011,7 +4044,8 @@
     "CompactTermItems.dc.html",
     "CompactTermItemDetail.dc.html",
     "CompactTermItemEditor.dc.html",
-    "CompactTermItemPublish.dc.html"
+    "CompactTermItemPublish.dc.html",
+    "SendLanding.dc.html"
   ],
   "pages": [
     {
