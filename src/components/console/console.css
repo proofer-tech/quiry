@@ -1678,3 +1678,46 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-pl li.hit { font-weight: 700; }
 .q-pl .q-btn { height: 44px; font-size: 15px; margin-top: auto; }
 .q-pl .q-btn.outline[disabled] { opacity: 1; color: var(--q-ink-sub); background: var(--q-surface-soft); box-shadow: none; }
+
+/* 요금제: 크레딧 (시안 SettingsPlan, SettingsPlanCredits) */
+.q-pmeter { width: 100%; align-self: stretch; display: flex; flex-direction: column; gap: 14px; padding: 20px 24px; border: var(--q-hair) solid var(--q-line); border-radius: 16px; background: #fff; }
+.q-pmeter-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.q-pmeter-top b { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+.q-pmeter-top b small { font-size: 14px; font-weight: 400; color: var(--q-ink-sub); }
+.q-pmeter-tr { height: 10px; border-radius: 999px; background: var(--q-surface-soft); overflow: hidden; display: flex; }
+.q-pmeter-tr i { display: block; height: 100%; }
+.q-pmeter-leg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 24px; font-size: 13.5px; }
+.q-pmeter-leg div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.q-pmeter-leg i { width: 8px; height: 8px; flex: none; border-radius: 2px; }
+.q-pmeter-leg span { flex: 1; color: var(--q-ink-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-pmeter-leg b { font-weight: 400; }
+.q-swrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 14px; border: var(--q-hair) solid var(--q-line); border-radius: 10px; }
+.q-swrow.mid { align-items: center; margin-top: 16px; }
+.q-swrow .t b { display: block; font-size: 14px; }
+.q-swrow .t span { font-size: 13px; color: var(--q-ink-sub); }
+.q-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.q-tier { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--q-line); cursor: pointer; }
+.q-tier input { width: 16px; height: 16px; margin: 0; accent-color: var(--q-primary); }
+.q-tier:has(input:checked) { box-shadow: inset 0 0 0 2px var(--q-primary); background: var(--q-primary-soft); }
+.q-tier .tn { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.q-tier .tn small { font-size: 12px; color: var(--q-ink-sub); }
+.q-tier .tp { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; white-space: nowrap; }
+.q-tier .tp b { font-size: 16px; font-weight: 700; }
+.q-tier .tp s { font-size: 12px; color: var(--q-ink-sub); }
+.q-tier .tp small { font-size: 11.5px; color: var(--q-ink-sub); }
+.q-tier .off { display: inline-flex; align-items: center; height: 20px; margin-left: 4px; padding: 0 7px; border-radius: 999px; background: var(--q-success-soft); color: var(--q-success); font-size: 11.5px; font-style: normal; font-weight: 700; vertical-align: 1px; }
+.q-draft { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 5px; background: var(--q-memo-soft); color: var(--q-memo); font-size: 11.5px; }
+.q-plans.three { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); max-width: none; }
+.q-pl li small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--q-ink-sub); }
+.q-logbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.q-logmore { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 0; font-size: 13px; }
+.q-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--q-line); border-top-color: var(--q-primary); animation: q-spn .8s linear infinite; }
+@keyframes q-spn { to { transform: rotate(360deg); } }
+.q-ratepanel { width: 600px; max-width: calc(100% - 32px); max-height: calc(100vh - 48px); overflow: auto; }
+.q-ratepanel .q-table-wrap { flex: none; }
+.q-ratepanel td:first-child { white-space: nowrap; }
+.q-ratepanel { top: 24px; transform: translateX(-50%); }
+.q-rp-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.q-rp-h b { display: block; font-size: 16px; }
+.q-rp-f { display: flex; justify-content: flex-end; }
+@media (max-width: 767px) { .q-tiers { grid-template-columns: 1fr; } .q-pmeter-leg { grid-template-columns: 1fr; } }
