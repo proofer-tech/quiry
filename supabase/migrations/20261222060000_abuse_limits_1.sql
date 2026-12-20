@@ -34,9 +34,9 @@ begin
     perform pg_advisory_xact_lock(hashtextextended(p_link::text || v_ip, 0));
     if exists (select 1 from link_clicks where link_id = p_link and ip_key = v_ip and at > now() - interval '10 minutes') then return; end if;
   end if;
-  insert into link_clicks (id, link_id, workspace_id, utm, click_ids, referrer_domain, device, os, browser, country, region, qr, visitor, ip_key)
+  insert into link_clicks (id, link_id, workspace_id, utm, click_ids, referrer_domain, device, os, browser, country, region, qr, visitor, ip_key, direct)
   values (p_id, p_link, v_ws, coalesce(p_row->'utm', '{}'), coalesce(p_row->'click_ids', '{}'), p_row->>'referrer_domain',
-    p_row->>'device', p_row->>'os', p_row->>'browser', p_row->>'country', p_row->>'region', coalesce((p_row->>'qr')::boolean, false), p_row->>'visitor', v_ip);
+    p_row->>'device', p_row->>'os', p_row->>'browser', p_row->>'country', p_row->>'region', coalesce((p_row->>'qr')::boolean, false), p_row->>'visitor', v_ip, coalesce((p_row->>'direct')::boolean, false));
   perform emit_event(v_ws, 'link.clicked', 'link', p_link, jsonb_build_object('type', 'system'),
     jsonb_build_object('link_id', p_link, 'click_id', p_id, 'qr', coalesce((p_row->>'qr')::boolean, false), 'visibility', 'internal'));
 end $$;
@@ -96,7 +96,7 @@ grant execute on function public.cmd_contact_send(uuid, uuid, uuid, text, text, 
 
 -- 대화 시작 차감: 상한을 넘은 대화는 스팸 의심 표시와 함께 held(차감 보류)로 받는다
 create or replace function public.credit_on_message() returns trigger language plpgsql security definer set search_path = public as $$
-declare c record; v_n int; v_over boolean;
+declare c record; v_n int; v_over boolean; v_st text;
 begin
   if new.kind <> 'message' or new.sender_type <> 'contact' then return new; end if;
   select id, workspace_id, contact_id, form_id, source, import_id, ip_key into c from conversations where id = new.conversation_id;
@@ -110,7 +110,8 @@ begin
   if v_over then
     update conversations set deduct_state = 'held', spam_state = 'suspected', spam_flagged_at = now() where id = c.id and deduct_state is null;
   else
-    update conversations set deduct_state = credit_deduct(c.workspace_id, 'conversation', 'conversation', c.id::text) where id = c.id and deduct_state is null;
+    v_st := credit_deduct(c.workspace_id, 'conversation', 'conversation', c.id::text);
+    update conversations set deduct_state = v_st, locked_at = case when v_st = 'pending' then clock_timestamp() end where id = c.id and deduct_state is null;
   end if;
   return new;
 end $$;
@@ -123,6 +124,7 @@ begin
     new.deduct_state := 'none';
   elsif new.spam_state = 'normal' then
     new.deduct_state := credit_deduct(new.workspace_id, 'conversation', 'conversation', new.id::text);
+    if new.deduct_state = 'pending' then new.locked_at := clock_timestamp(); end if; -- 크레딧이 모자라면 받아 두고 잠근다(20261222050000)
   end if;
   return new;
 end $$;
@@ -144,15 +146,14 @@ do $$ begin
   end if;
 end $$;
 
--- 보정: 0597da23 이 기능 키 skip_link_screen 을 link_no_interstitial 로 바꿨는데 1분 잡이 옛 키를 봐서 직행 링크 클릭이 차감되지 않았다. 새 키로 다시 정의한다
+-- 보정: 0597da23 이 기능 키를 link_no_interstitial 로 바꿨는데 1분 잡이 옛 키를 봤다. 판정을 links 와 플랜 조회에서 클릭 행의 direct(앱이 기록)로 옮겨 키 이름에 기대지 않는다(티켓 1c6fe129)
 create or replace function public.credit_link_clicks(p_limit int default 20000)
 returns table (ws uuid, n int, st text) language plpgsql security definer set search_path = public as $$
 declare w uuid; v_ids text[]; v_state text;
 begin
   for w in select distinct lc.workspace_id from link_clicks lc where lc.deduct_state is null loop
     update link_clicks lc set deduct_state = 'none'
-      where lc.workspace_id = w and lc.deduct_state is null
-        and not exists (select 1 from links l where l.id = lc.link_id and l.skip_screen and can_use(w, 'link_no_interstitial'));
+      where lc.workspace_id = w and lc.deduct_state is null and not lc.direct; -- direct 는 앱이 클릭 때 정한다(3초 화면을 거쳤거나 크레딧이 0 이면 false)
     select array_agg(x.id order by x.id) into v_ids from (
       select lc.id from link_clicks lc where lc.workspace_id = w and lc.deduct_state is null order by lc.id limit p_limit for update skip locked) x;
     if v_ids is null then continue; end if;

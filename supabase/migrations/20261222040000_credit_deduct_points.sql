@@ -8,6 +8,7 @@
 --   null     링크 클릭만. 아직 잡이 보지 않음
 --   none     차감 대상 아님(이 마이그레이션 이전 행, 3초 화면 링크, Free 링크)
 --   paid     차감함(원장에 한 줄 이상)
+--   held     스팸 의심으로 차감을 보류한 대화(20261222060000). 운영자 처리나 7일 뒤에 none, paid, pending 이 된다
 --   pending  잔액이 모자라거나 차감이 실패해 못 뺌. 장부는 그대로이고 행은 정상으로 받는다. 보류 처리는 다음 티켓
 -- 기존 행은 기본값 'none' 의 빠른 열 추가(메타데이터만 바뀜)로 'none' 이 되고, 곧바로 기본값을 null 로 바꿔 새 행은 트리거가 채운다.
 
@@ -23,7 +24,7 @@ alter table public.link_clicks alter column deduct_state set default null;
 do $$ declare t text; begin
   foreach t in array array['conversations', 'form_responses', 'consent_events', 'link_clicks'] loop
     if not exists (select 1 from pg_constraint where conname = t || '_deduct_state_check') then
-      execute format('alter table public.%I add constraint %I check (deduct_state in (''none'', ''paid'', ''pending''))', t, t || '_deduct_state_check');
+      execute format('alter table public.%I add constraint %I check (deduct_state in (''none'', ''paid'', ''pending'', ''held''))', t, t || '_deduct_state_check');
     end if;
   end loop;
 end $$;
