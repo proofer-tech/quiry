@@ -132,12 +132,10 @@ export default async function FamilyLanding({ L = "ko" }: { L?: Locale }) {
                   <>
                     <div className="top"><span className="ai">{ICON[id]}</span><div><h3>{T(`app.${id}`)}</h3><span className="dm">{a.dm}</span></div></div>
                     <p>{T(`card.${id}`)}</p>
-                    {id === "send" ? <span className="chip">{T("card.soon")}</span> : <span className="go">{T("card.go")}{GO}</span>}
+                    <span className="go">{T("card.go")}{GO}</span>
                   </>
                 );
-                return id === "send"
-                  ? <div key={id} className="fl-card" style={look(a)}>{inner}</div>
-                  : <a key={id} className="fl-card" href={`https://${a.dm}/`} style={look(a)}>{inner}</a>;
+                return <a key={id} className="fl-card" href={`https://${a.dm}/`} style={look(a)}>{inner}</a>;
               })}
             </div>
             <svg className="fl-ties" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
