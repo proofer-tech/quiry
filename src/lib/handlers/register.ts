@@ -4,4 +4,5 @@ import "./trace";
 import "./notify";
 import "./link";
 import "./send";
+import "./credit";
 import "./conversation-purge";

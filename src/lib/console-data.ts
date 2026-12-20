@@ -138,7 +138,7 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   const msgNeeds = !!adv && (adv.attach || adv.ai || adv.note || (!!adv.q && (adv.in.includes("m") || adv.in.includes("n") || adv.in.includes("a"))));
   const scope = await convScope(ctx);
   let q = scope.apply(db().from("conversations")
-    .select("id,status,contact_id,widget_id,assignee_account_id,last_message_at,created_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,form_id,started_at,contacts!inner(name,merged_into,avatar_animal,avatar_color,locked_at),widgets(key)"))
+    .select("id,status,contact_id,widget_id,assignee_account_id,last_message_at,created_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,form_id,started_at,locked_at,contacts!inner(name,merged_into,avatar_animal,avatar_color,locked_at),widgets(key)"))
     .eq("workspace_id", ctx.workspace.id)
     .order("last_message_at", { ascending: false }).limit(msgNeeds ? 500 : o.limit ?? 100);
   if (o.contactId) q = q.eq("contact_id", o.contactId);
@@ -162,10 +162,11 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
     if (adv.unread) q = q.gt("operator_unread_count", 0);
     if (adv.imported) q = q.neq("source", "quiry");
   }
-  const rows = must(await q) as unknown as (Omit<ConvRow, "contact_label" | "widget_key" | "contact_avatar" | "locked"> & { created_at?: string; contacts: { name: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null }; widgets: { key: string } | null })[];
+  const rows = must(await q) as unknown as (Omit<ConvRow, "contact_label" | "widget_key" | "contact_avatar" | "locked"> & { created_at?: string; locked_at?: string | null; contacts: { name: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null }; widgets: { key: string } | null })[];
   // 잠긴 고객은 이름, 연락처, 내용을 여기서 비운다(아래 검색은 잠긴 줄을 건너뛰어 숨긴 값으로 찾지 않는다)
-  const ids = await identitiesOf(ctx, [...new Set(rows.filter((r) => !r.contacts?.locked_at).map((r) => r.contact_id))]);
-  let out: ConvRow[] = rows.map(({ contacts, widgets, ...r }) => contacts?.locked_at
+  const ids = await identitiesOf(ctx, [...new Set(rows.filter((r) => !r.contacts?.locked_at && !r.locked_at).map((r) => r.contact_id))]);
+  // 크레딧이 모자라 받아만 둔 대화(conversations.locked_at)도 같은 모양으로 잠근다. 충전이나 월 지급으로 풀린다
+  let out: ConvRow[] = rows.map(({ contacts, widgets, locked_at: creditLocked, ...r }) => contacts?.locked_at || creditLocked
     ? { ...r, last_message_preview: null, last_message_sender: null, contact_label: "", contact_avatar: { avatar_animal: null, avatar_color: null }, widget_key: widgets?.key ?? null, locked: true }
     : { ...r, contact_label: labelOf(contacts?.name ?? null, ids.get(r.contact_id), ctx.locale), contact_avatar: { avatar_animal: contacts?.avatar_animal ?? null, avatar_color: contacts?.avatar_color ?? null }, widget_key: widgets?.key ?? null, locked: false });
   // 설문 뱃지가 응답 상세로 가도록 응답 id 를 붙인다(대화당 마지막 제출 1건)
@@ -250,7 +251,7 @@ export async function conversationDetail(ctx: ConsoleCtx, id: string) {
   const c = must(await scope.apply(db().from("conversations").select("*")).eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
     (ConvRow & { page_url: string | null; spot: string | null; created_at: string; has_full_history: boolean; contact_last_read_at: string | null }) | null;
   if (!c) return null;
-  if (await isLocked(c.contact_id)) return "locked" as const; // 대화 내용은 서버에서 그리지 않는다
+  if ((c as { locked_at?: string | null }).locked_at || (await isLocked(c.contact_id))) return "locked" as const; // 대화 내용은 서버에서 그리지 않는다(크레딧으로 잠긴 대화 포함)
   const messages = await selectMsgs<{ id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments: Attachment[]; created_at: string; client_key?: string | null; ai?: boolean; via?: string | null; sender_view?: { name?: string } | null; sender_token_name?: string | null }>("id,sender_type,sender_account_id,kind,body,attachments,created_at,ai,via,sender_view,sender_token_name",
     (cols) => db().from("messages").select(cols).eq("conversation_id", id).order("created_at"));
   // 저장된 sender_view 가 없는 옛 운영자 답장은 지금 응대 표시 설정으로 계산한 고객용 이름을 채운다(계정과 토큰이 같으면 한 번만 계산)

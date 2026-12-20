@@ -34,7 +34,7 @@ const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audie
 export type GroupKind = "change" | "reconfirm" | "result";
 
 export class SendError extends Error {
-  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required" | "system_locked" | "suspended" | "invalid" | "ad_ack" | "limit", public checks: SendCheck[] = []) { super(`send_${code}`); }
+  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required" | "system_locked" | "suspended" | "invalid" | "ad_ack" | "limit" | "credit_short", public checks: SendCheck[] = []) { super(`send_${code}`); }
 }
 const actorJson = (a: SendActor) => a;
 
@@ -545,6 +545,8 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   if (firstAd && !opts.adAck) throw new SendError("ad_ack");
   const lim = await stage("limit", () => monthLimit(wsId, ws));
   if (lim !== null && (await stage("limit", () => monthUsed(wsId, at ?? new Date()))) + r.items.length > lim) throw new SendError("limit");
+  // 크레딧 사전 차단: 받는 사람 수만큼 모자라면 시작하지 않는다(일부만 보내지 않는다). 판정은 DB 의 credit_short 한 곳이다.
+  if (Number(await stage("credit", () => rpc<number>("credit_short", { p_ws: wsId, p_meter: "send_mail", p_qty: r.items.length }))) > 0) throw new SendError("credit_short");
   const fresh = r.items.filter((i) => !i.contact_id);
   if (fresh.length) {
     const ens = await stage("contacts", () => rpc<{ email: string; contact_id: string }[]>("cmd_send_contacts_ensure", { p_ws: wsId, p_actor: actorJson(actor), p_items: fresh.map((i) => ({ email: i.email, name: i.name })) }));
@@ -588,6 +590,9 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
   if (pre) {
     const p = must(await db().from("workspaces").select("send_paused").eq("id", pre.workspace_id).maybeSingle()) as { send_paused: boolean | null } | null;
     if (p?.send_paused) return "waiting";
+    // 크레딧이 모자라면 예약 발송은 그 시각에 멈춤 상태로 둔다(행은 그대로). 크레딧이 채워져 workspace.credits_unlocked 가 오면 send-resume 이 다시 넣는다
+    const q = await db().from("send_recipients").select("id", { count: "exact", head: true }).eq("send_id", id).eq("status", "queued");
+    if ((q.count ?? 0) > 0 && Number(await rpc<number>("credit_short", { p_ws: pre.workspace_id, p_meter: "send_mail", p_qty: 1 })) > 0) return "waiting";
     // 위반 정지는 열린 정지 기록이 있는 동안 막는다(SES 쪽 재개가 send_paused 를 풀어도 풀리지 않는다)
     if (must(await db().from("send_suspensions").select("id").eq("workspace_id", pre.workspace_id).is("released_at", null).maybeSingle())) return "waiting";
   }

@@ -7,6 +7,7 @@ import { signAttachmentUrl } from "@/lib/attachment-storage";
 import { importLocale } from "@/lib/import";
 import { contactsCsv, exportContacts, exportChunk, exportZipStream, getExport, recentExport, startExport, EXPORT_TTL_MS, type ExportActor } from "@/lib/privacy";
 import { hasFeature } from "@/lib/plan-table";
+import { rpc } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 // Business 스트림이 끝까지 가도록 300초(Vercel Hobby fluid 상한, Pro 기본값). 넘으면 끊기고 클라이언트가 순차 조각으로 이어 받는다.
@@ -73,6 +74,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ ws: st
   if (ctx instanceof Response) return ctx;
   if (!bulkOk(ctx)) return businessOnly();
   const wsId = ctx.workspace.id, partner = isPartner(ctx);
+  // 한 번에 내려받기(zip 스트림)는 워크스페이스가 시작하는 크레딧 행동이라 잔액이 0 이면 시작 전에 막는다(한도 없는 플랜은 null 이라 통과).
+  // 조각으로 받는 내보내기(Free)는 데이터 이동 권리라 막지 않고 잠긴 문의도 들어간다.
+  if (partner && (await rpc<number | null>("credit_available", { p_ws: wsId }).catch(() => null)) === 0) return NextResponse.json({ error: "credit_exhausted" }, { status: 402 });
   if (!partner) {
     // ponytail: 확인과 시작 기록 사이가 원자적이지 않아 같은 순간 두 시작은 둘 다 통과할 수 있다. 문제가 되면 DB 함수로 잠근다
     const prev = await recentExport(wsId);

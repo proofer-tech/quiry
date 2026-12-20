@@ -25,7 +25,7 @@ export async function contactConsent(wsId: string, contactId: string): Promise<C
     db().from("consent_items").select("id,name,template_key,widget_id").eq("workspace_id", wsId).order("created_at").order("id"),
     db().from("consents").select("item_id,status,text_id,updated_at").eq("workspace_id", wsId).eq("contact_id", contactId),
     // ponytail: 이력은 최근 500건만. 고객 한 명이 그 이상 바꾸는 일은 드물다
-    db().from("consent_events").select("id,item_id,text_id,kind,source,meta,occurred_at").eq("workspace_id", wsId).eq("contact_id", contactId).order("occurred_at", { ascending: false }).order("id", { ascending: false }).limit(500),
+    db().from("consent_events").select("id,item_id,text_id,kind,source,meta,occurred_at").eq("workspace_id", wsId).eq("contact_id", contactId).is("locked_at", null).order("occurred_at", { ascending: false }).order("id", { ascending: false }).limit(500),
     db().from("consent_texts").select("id,item_id,version,effective_on,seq,deploy_note,published_at,body,body_sha256").eq("workspace_id", wsId),
     db().from("consent_notices").select("id,item_id,event_id,kind,email,status,sent_at,created_at").eq("workspace_id", wsId).eq("contact_id", contactId).order("created_at", { ascending: false }).limit(500),
     termSites(wsId),

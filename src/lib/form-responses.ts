@@ -32,7 +32,7 @@ export async function filteredResponses(ctx: ConsoleCtx, formId: string, flt: FF
   const qs = must(await db().from("form_questions").select("key,kind").eq("form_id", formId).order("position")) as Q[];
   const all: RespRow[] = [];
   for (let from = 0; ; from += 500) {
-    const part = must(await db().from("form_responses").select("id,answers,submitted_at,conversation_id,contact_id,contact_verified").eq("form_id", formId).eq("draft", false).order("submitted_at", { ascending: false }).order("id").range(from, from + 499)) as RespRow[];
+    const part = must(await db().from("form_responses").select("id,answers,submitted_at,conversation_id,contact_id,contact_verified").eq("form_id", formId).eq("draft", false).is("locked_at", null).order("submitted_at", { ascending: false }).order("id").range(from, from + 499)) as RespRow[];
     all.push(...part);
     if (part.length < 500) break;
   }

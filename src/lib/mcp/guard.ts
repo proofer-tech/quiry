@@ -67,6 +67,8 @@ export async function convInScope(t: Tok, id: string, cols = "*") {
   const scope = await convScope(await mcpCtx(t));
   const c = must(await scope.apply(db().from("conversations").select(cols === "*" || cols.includes("contact_id") ? cols : `${cols},contact_id`)).eq("id", id).eq("workspace_id", t.workspaceId).maybeSingle()) as Record<string, unknown> | null;
   if (c) await assertOpen(t, c.contact_id as string); // 잠긴 고객의 문의는 사람이 팝업에 막히는 자리에서 오류로 멈춘다
+  // 크레딧이 모자라 받아만 둔 대화(locked_at)도 같다. 열람과 답장은 충전이나 월 지급 뒤에 열린다
+  if (c && (await db().from("conversations").select("locked_at").eq("id", id).maybeSingle()).data?.locked_at) throw new Error("credit_locked: credits_needed");
   return c;
 }
 

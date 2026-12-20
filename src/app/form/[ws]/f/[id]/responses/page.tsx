@@ -105,7 +105,7 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
   // ponytail: 응답 전부를 500건씩 읽어 메모리에서 거르고 자른다(CSV 와 같은 정렬과 판정). 수만 건이 되면 jsonb 검색과 count 로 DB 에서 센다
   const all: Row[] = [];
   for (let from = 0; ; from += 500) {
-    const part = must(await db().from("form_responses").select("id,answers,submitted_at,conversation_id,import_id,contact_id,contact_verified").eq("form_id", f.id).eq("draft", false).order("submitted_at", { ascending: false }).order("id").range(from, from + 499)) as Row[];
+    const part = must(await db().from("form_responses").select("id,answers,submitted_at,conversation_id,import_id,contact_id,contact_verified").eq("form_id", f.id).eq("draft", false).is("locked_at", null).order("submitted_at", { ascending: false }).order("id").range(from, from + 499)) as Row[];
     all.push(...part);
     if (part.length < 500) break;
   }

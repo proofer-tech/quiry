@@ -44,18 +44,18 @@ insert into links (id, workspace_id, hash, name, target_url, skip_screen) values
   ('00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-0000000000a1', 'freelink1', 'f', 'https://a.example', true),
   ('00000000-0000-0000-0000-000000000102', '00000000-0000-0000-0000-0000000000a2', 'partner01', 'p', 'https://a.example', false),
   ('00000000-0000-0000-0000-000000000103', '00000000-0000-0000-0000-0000000000a2', 'partner02', 'p2', 'https://a.example', true);
-insert into link_clicks (id, link_id, workspace_id, visitor) values
-  ('clickfree01', '00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-0000000000a1', 'v'),
-  ('clickp3s001', '00000000-0000-0000-0000-000000000102', '00000000-0000-0000-0000-0000000000a2', 'v'),
-  ('clickdir001', '00000000-0000-0000-0000-000000000103', '00000000-0000-0000-0000-0000000000a2', 'v'),
-  ('clickdir002', '00000000-0000-0000-0000-000000000103', '00000000-0000-0000-0000-0000000000a2', 'v');
+insert into link_clicks (id, link_id, workspace_id, visitor, direct) values
+  ('clickfree01', '00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-0000000000a1', 'v', false),
+  ('clickp3s001', '00000000-0000-0000-0000-000000000102', '00000000-0000-0000-0000-0000000000a2', 'v', false),
+  ('clickdir001', '00000000-0000-0000-0000-000000000103', '00000000-0000-0000-0000-0000000000a2', 'v', true),
+  ('clickdir002', '00000000-0000-0000-0000-000000000103', '00000000-0000-0000-0000-0000000000a2', 'v', true);
 select pg_temp.eq(pg_temp.led('link_click'), '-', '잡 전에는 차감 없음');
 select credit_link_clicks();
 select pg_temp.eq(pg_temp.led('link_click'), '-2', '직행 클릭 2건을 묶어 -2 한 줄');
 select pg_temp.eq((select count(*) from link_clicks where deduct_state = 'none'), 2::bigint, 'Free, 3초 화면 링크는 none');
 select credit_link_clicks();
 select pg_temp.eq(pg_temp.led('link_click'), '-2', '잡 재실행해도 늘지 않음');
-insert into link_clicks (id, link_id, workspace_id, visitor) values ('clickdir003', '00000000-0000-0000-0000-000000000103', '00000000-0000-0000-0000-0000000000a2', 'v');
+insert into link_clicks (id, link_id, workspace_id, visitor, direct) values ('clickdir003', '00000000-0000-0000-0000-000000000103', '00000000-0000-0000-0000-0000000000a2', 'v', true);
 select credit_link_clicks();
 select pg_temp.eq(pg_temp.led('link_click'), '-2,-1', '새 클릭만 다음 묶음');
 

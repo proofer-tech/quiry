@@ -29,6 +29,7 @@ const out = (s: SendRow) => ({
   recipient_count: s.recipient_count, excluded: s.excluded, created_at: s.created_at, updated_at: s.updated_at,
 });
 const fail = (e: unknown) => {
+  if (e instanceof SendError && e.code === "credit_short") return err(JSON.stringify({ error: "credit_exhausted" })); // API, MCP 로 크레딧이 드는 행동: 호출은 받고 오류 코드로 돌려준다
   if (e instanceof SendError) return err(JSON.stringify({ error: `send_${e.code}`, ...(e.checks.length ? { missing: e.checks } : {}) }));
   throw e;
 };
