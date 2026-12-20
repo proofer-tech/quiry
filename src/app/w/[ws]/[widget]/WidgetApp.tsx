@@ -54,6 +54,7 @@ const SAMPLE = (L: Locale) => ({
 });
 
 // 위젯을 띄운 사이트 주소(파비콘 저장용). 부모 페이지의 referrer 정책상 보통 origin 까지만 온다
+const NO_LOGIN = new Set(["heartbeat", "read", "typing", "conversations"]); // 로그인 없이 보내면 건너뛰는 호출
 const hostPage = () => { try { return location.ancestorOrigins?.[0] || document.referrer || undefined; } catch { return undefined; } };
 const toParent = (m: Record<string, unknown>) => { if (window.parent !== window) window.parent.postMessage({ quiry: true, ...m }, "*"); };
 
@@ -177,6 +178,11 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
   const meta = useRef<{ spot?: string; page_url?: string }>({});
   const pendingUser = useRef<Record<string, unknown> | null>(null);
   const tokenRef = useRef<string | null>(null);
+  const loginRef = useRef<() => Promise<void>>(async () => {});
+  const loginP = useRef<Promise<void> | null>(null);
+  // 코어(core.js)가 사이트 localStorage 에 만든 익명 키. 로더가 위젯 주소 해시(#a=)로 넘긴다. 로그인 때 서버에 보내 같은 고객에 붙인다
+  const coreKey = useRef<string | null>(null);
+  if (coreKey.current === null && typeof location !== "undefined") coreKey.current = new URLSearchParams(location.hash.slice(1)).get("a") ?? "";
   // quiry link 클릭(처음,마지막): 사이트 위젯은 설치 코드가 iframe 주소 해시(#k=)로 넘기고, 문의 페이지(quiry.me/c, iframe 아님)는
   // 도착 주소의 qlk 를 이 기기에 기억한 값을 쓴다. 서버가 대화 시작과 identify 때 고객 활동에 붙인다
   const qlk = useRef<string | null>(null);
@@ -193,6 +199,11 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
       if (op === "conversations") return { conversations: SM.convs } as T;
       if (op === "conversation") return { messages: q.includes("p-1") ? SM.msgs : SM.msgs.slice(0, 1), operators: SM.ops } as T;
       throw new Error("preview");
+    }
+    // 로그인은 첫 동작 때 한다. 보기만 하는 호출(읽음, 활동 신호, 입력 중, 목록)은 로그인을 만들지 않고 건너뛴다
+    if (!tokenRef.current && op !== "boot") {
+      if (NO_LOGIN.has(op)) throw new Error("no_session");
+      await loginRef.current();
     }
     // files 가 있으면 multipart 로 보낸다(Content-Type 은 브라우저가 경계와 함께 정한다)
     const up = (body?.files as File[] | undefined)?.length ? (body!.files as File[]) : null;
@@ -246,17 +257,9 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     if (!offline && v.name === "conv" && v.id) loadConv(v.id).catch(() => {});
   }, [offline, loadConv]);
 
-  // 부트: 익명 세션 -> 기기와 고객 -> 실시간 구독
-  const boot = useCallback(async () => {
-    let { data } = await sb.auth.getSession();
-    if (!data.session) {
-      const r = await sb.auth.signInAnonymously();
-      if (r.error) throw r.error;
-      data = { session: r.data.session! };
-    }
-    tokenRef.current = data.session!.access_token;
-    sb.realtime.setAuth(tokenRef.current);
-    const r = await api<{ contactId: string; name?: string | null; identities: Identity[]; conversations: Conv[]; notifyOff?: NotifyOff[]; site?: { contactFields?: ContactFields; adConsent?: string | null } }>("boot", { user: pendingUser.current ?? undefined, host: hostPage() });
+  // 부트: 이미 세션이 있는 방문자는 바로 기기와 고객을 읽는다. 처음 온 방문자는 로그인하지 않고 공개 사이트 값만 읽는다(첫 동작 때 login)
+  const loadBoot = useCallback(async () => {
+    const r = await api<{ contactId: string; name?: string | null; identities: Identity[]; conversations: Conv[]; notifyOff?: NotifyOff[]; site?: { contactFields?: ContactFields; adConsent?: string | null } }>("boot", { user: pendingUser.current ?? undefined, host: hostPage(), a: coreKey.current || undefined });
     setContactId(r.contactId);
     setContactName(r.name ?? null);
     if (r.site?.contactFields) setFields(r.site.contactFields);
@@ -264,10 +267,35 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
     setIdentities(r.identities);
     setConvs(r.conversations);
     setNotifyOff(r.notifyOff ?? []);
-    setReady(true);
-    if (app) setPanelOpen(true);
-    toParent({ type: "ready", hasSession: true, label: t("widget.launcher.label"), close: t("common.close"), color: theme.color?.primary, logo: theme.logo?.light ?? null, launcher: theme.launcher });
-  }, [sb, api, theme.color?.primary, theme.launcher]);
+  }, [api]);
+  const useSession = (token: string) => { tokenRef.current = token; sb.realtime.setAuth(token); };
+
+  // 첫 동작(메시지 보내기 등) 때 익명 로그인하고 고객을 만든다. 여러 호출이 겹쳐도 한 번만 한다
+  loginRef.current = () => loginP.current ??= (async () => {
+    const r = await sb.auth.signInAnonymously();
+    if (r.error || !r.data.session) throw r.error ?? new Error("no_session");
+    useSession(r.data.session.access_token);
+    await loadBoot();
+    toParent({ type: "acted" }); // 로더가 담아 둔 방문과 유입을 보낸다(키가 이미 이 사용자에 묶였다)
+  })().catch((e) => { loginP.current = null; throw e; });
+
+  const boot = useCallback(async () => {
+    const { data } = await sb.auth.getSession();
+    const ready0 = () => {
+      setReady(true);
+      if (app) setPanelOpen(true);
+      toParent({ type: "ready", hasSession: !!tokenRef.current, label: t("widget.launcher.label"), close: t("common.close"), color: theme.color?.primary, logo: theme.logo?.light ?? null, launcher: theme.launcher });
+    };
+    if (data.session || app || pendingOpen.current) {
+      // 세션이 이미 있거나(MAU 가 늘지 않는다), 고객 앱과 알림 링크처럼 처음부터 대화가 필요한 열기
+      if (data.session) { useSession(data.session.access_token); loginP.current = Promise.resolve(); await loadBoot(); } else await loginRef.current();
+      return ready0();
+    }
+    const site = await fetch(`/api/widget/site?ws=${encodeURIComponent(ws)}&w=${encodeURIComponent(widget)}`, { signal: AbortSignal.timeout(15000) }).then((x) => (x.ok ? x.json() : Promise.reject(new Error(`http_${x.status}`))));
+    if (site.contactFields) setFields(site.contactFields);
+    setAdText(site.adConsent ?? null);
+    ready0();
+  }, [sb, loadBoot, ws, widget, app, theme.color?.primary, theme.launcher]);
 
   useEffect(() => {
     if (preview) {

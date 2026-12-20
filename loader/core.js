@@ -2,7 +2,8 @@
  * 모듈 런타임(등록, 쌓기, 점 이름 호출 재실행, 모듈 안 오면 경고, seen 보고)과 범용 고객 추적(identify, quiry link 귀속, 방문 기록)을 맡는다.
  * 모듈(/m/<이름>.js)은 Quiry.module(이름, 버전, 구현)을 부르고, 코어보다 먼저 오면 Quiry.m 에 [이름, 버전, 구현] 을 쌓는다.
  * 구현이 함수면 코어가 ctx({s: 코어 script, base, ws, wk, A: data- 속성 읽기, pv}) 로 불러 그 결과를 Quiry[이름] 에 둔다.
- * 수집: POST {base}/api/widget/collect, sendBeacon JSON {ws, w, t, a(익명 키), ...}. t=identify {user} | attrib {f, l: qlk 처음, 마지막} | visit {url, ref, ts}.
+ * 수집: POST {base}/api/widget/collect, sendBeacon JSON {ws, w, t, a(익명 키), ...}. t=identify {user} | consent {item, on, s} | batch.
+ * 방문(vq: [url, ref, ts] 최대 50)과 링크 유입(qlk 처음,마지막)은 localStorage 에만 담아 두고, 방문자가 행동할 때(첫 메시지, identify, 동의) 그 요청에 실어 한꺼번에 보낸다.
  * 옛 w.js 는 이 파일을 그대로 복사한 것이고, data-modules 가 없으면 chat 을 불러온다. */
 (function (w, d) {
   if (w.Quiry && w.Quiry.__q) return;
@@ -15,8 +16,13 @@
   try { st = JSON.parse(ls.getItem(key) || "{}"); } catch (e) {}
   var save = function () { if (!pv) try { ls.setItem(key, JSON.stringify(st)); } catch (e) {} };
   // 익명 키: 방문자를 가르는 기기별 랜덤 값. identify 가 오면 서버가 같은 lead 로 합친다
+  st.vq = st.vq || [];
   if (!st.a) { st.a = (w.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + "" + Math.random()).replace(/-/g, ""); save(); }
-  function beacon(p) { if (!pv) { p.ws = ws; p.w = wk; p.a = st.a; try { navigator.sendBeacon(base + "/api/widget/collect", JSON.stringify(p)); } catch (e) {} } }
+  // 보내는 쪽은 beacon(p) 하나다: 담아 둔 방문과 유입을 p 에 실어 보내고 비운다
+  function beacon(p) {
+    if (p.vq = st.vq, st.vq = [], st.p) p.qlk = st.f + "," + st.l, st.p = 0;
+    if (!pv) { p.ws = ws; p.w = wk; p.a = st.a; save(); try { navigator.sendBeacon(base + "/api/widget/collect", JSON.stringify(p)); } catch (e) {} }
+  }
   function run(c) {
     var n = c[0] + "", i = n.indexOf("."), o = Q, f = n;
     if (i > 0) { f = n.slice(i + 1); n = n.slice(0, i); if (!mods[n]) return held.push(c); o = Q[n]; }
@@ -35,7 +41,7 @@
   }
   var api = w.Quiry = function (n) { run([n, [].slice.call(arguments, 1)]); };
   Object.assign(api, {
-    __q: 1, held: held, module: reg, m: Q.m || [],
+    __q: 1, held: held, a: st.a, flush: function () { (st.vq.length || st.p) && beacon({ t: "batch" }); }, module: reg, m: Q.m || [],
     identify: function (u) {
       if (!u) return; beacon({ t: "identify", user: u });
       for (var n in mods) try { Q[n] && Q[n].identify && Q[n].identify(u); } catch (e) {}
@@ -49,10 +55,10 @@
   if (c) {
     st.f = st.t > n - 2592e6 && st.f || c; st.l = c; st.t = n; save();
     lk.delete("qlk"); history.replaceState(history.state, "", location.pathname + (lk.toString() ? "?" + lk : "") + location.hash);
-    beacon({ t: "attrib", f: st.f, l: st.l });
+    st.p = 1;
   }
   api.k = st.t > n - 2592e6 && st.f + "," + st.l;
-  beacon({ t: "visit", url: location.href.split("#")[0], ref: d.referrer, ts: n });
+  st.vq = (st.vq || []).concat([[location.href.split("#")[0].slice(0, 300), d.referrer.slice(0, 300), n]]).slice(-50); save();
   // 모듈 자동 로드: data-modules="chat,form". 옛 w.js 는 chat 만
   // 옛 w.js 설치는 한 번 새 설치 코드를 안내한다(미리보기 제외)
   /\/w\.js(\?|$)/.test(s.src) && !pv && console.warn('[quiry] 새 코어로 옮겨 주세요. 이 코드로 바꾸면 돼요: <script src="https://quiry.me/core.js" data-workspace="' + ws + '" data-modules="chat" data-widget="' + wk + '" async></script> 안내: https://quiry.me/docs/install');

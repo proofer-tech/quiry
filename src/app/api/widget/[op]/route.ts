@@ -20,7 +20,7 @@ import { normIdentity } from "@/lib/identity";
 import { submitForm, getDraft, saveDraft, getFormState } from "@/lib/form-submit";
 import { checkFields, contactFields } from "@/lib/contact-fields";
 import * as lead from "@/lib/lead";
-import { consentItemByKey, dbDeps, runCollect } from "@/lib/collect";
+import { bindCoreKey, consentItemByKey, dbDeps, runCollect } from "@/lib/collect";
 import { widgetAdText, grantWidgetAd } from "@/lib/widget-ad";
 import { attributeClicks } from "@/lib/link-attrib";
 import { offList, muteConversation, unmuteConversation, setChannel } from "@/lib/notify/off";
@@ -86,6 +86,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ op: stri
       const items = (await Promise.all(keys.map(async (k) => { const it = await consentItemByKey(wc.workspace.id, k, wc.widget.id); return it && { key: k, name: it.name }; }))).filter(Boolean);
       return Response.json({ items }, { headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=30, s-maxage=60" } });
     }
+    // 로그인 전 위젯이 읽는 사이트 값(공개, 로그인 없음). 소개, FAQ, 운영 시간, 테마는 페이지가 이미 내려 준다
+    if (op === "site") {
+      const wc = await loadWidget(u.searchParams.get("ws") ?? "", u.searchParams.get("w") ?? "");
+      return Response.json({ contactFields: contactFields(wc.widget.contact_required, (siteOf(wc) as { contactNotify?: { channels?: string[] } }).contactNotify?.channels), adConsent: await widgetAdText(wc.workspace, wc.widget.id) },
+        { headers: { "Cache-Control": "public, max-age=30, s-maxage=60" } });
+    }
     const v = await authVisitor(req);
     if (op === "conversations") return Response.json({ conversations: await withTitles(v, await listMyConversations(v)) });
     if (op === "conversation") return Response.json(await myConversation(v, u.searchParams.get("id") ?? ""));
@@ -113,7 +119,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
     // 코어 수집(sendBeacon JSON, 항상 204). 모양과 규칙은 lib/collect.ts 머리 주석
     if (op === "collect") {
       const text = await req.text();
-      if (text.length <= 4096) {
+      if (text.length <= 32768) { // 방문 50건을 실은 batch 까지
         try {
           const j = JSON.parse(text) as Body;
           let wk = typeof j.w === "string" ? j.w : "";
@@ -164,6 +170,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         return Response.json({ url: await signForConversation(v.workspace.id, conv, b.path, b.thumb === true || b.thumb === "1") });
       }
       case "boot": {
+        // 첫 메시지 때 로그인한 위젯: 코어 키를 이 사용자에 묶어 같은 고객으로 모은다
+        await bindCoreKey(v.workspace.id, b.a, v.authUserId);
         // 설치된 사이트의 파비콘: 허용 도메인에서 뜬 위젯일 때만 응답 뒤에 받아 둔다
         const host = str(b.host, 500);
         let origin: string | null = null;

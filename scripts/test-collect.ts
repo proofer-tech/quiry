@@ -58,3 +58,20 @@ assert.equal(await runCollect(d, ctx, O, { v: K, t: "consent", item: "privacy", 
 assert.equal(await runCollect(d, ctx, "https://evil.com", { v: K, t: "consent", item: "privacy", on: true }, now), false);
 assert.equal(consents.length, 3);
 console.log("collect ok");
+
+// 담아 둔 방문과 유입은 행동 요청(batch, identify)에 실려 한꺼번에 온다
+{
+  const K2 = "batchkey0123456789abcdef";
+  const vq = [["https://shop.example.com/a", "", now - 5000], ["https://shop.example.com/b", "https://google.com/", now - 1000], ["javascript:x", "", now]];
+  assert.equal(await runCollect(d, ctx, O, { a: K2, t: "batch", vq, qlk: "AbCdEf123456,ZyXwVu987654" }, now), true);
+  const b = contacts.get(byKey.get(K2)!)!;
+  assert.deepEqual(b.visits.map((x) => x.url), ["https://shop.example.com/a", "https://shop.example.com/b"]); // http 가 아닌 주소는 버린다
+  assert.equal(b.qlk.length, 1);
+  const big = Array.from({ length: 80 }, (_, i) => [`https://shop.example.com/p${i}`, "", now]);
+  assert.equal(await runCollect(d, ctx, O, { a: K2, t: "batch", vq: big }, now), true);
+  assert.equal(b.visits.length, 2 + 50); // 최대 50건
+  assert.equal(await runCollect(d, ctx, O, { a: K2, t: "identify", vq: [["https://shop.example.com/c", "", now]], user: { id: "u9", hash: hash("u9") } }, now), true);
+  assert.equal(b.visits.at(-1)!.url, "https://shop.example.com/c"); // identify 요청에도 실린다
+  assert.equal(await runCollect(d, ctx, "https://evil.example.net", { a: K2, t: "batch", vq }, now), false); // 허용 도메인이 아니면 안 받는다
+  console.log("PASS batch");
+}

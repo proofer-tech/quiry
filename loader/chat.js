@@ -69,7 +69,7 @@
     var f = st.frame = d.createElement("iframe");
     f.title = btn.ariaLabel || "Contact us"; f.allow = "clipboard-write";
     // quiry link 클릭(처음,마지막)은 해시로 넘긴다(서버 로그에 남기지 않는다). 위젯이 대화 시작, identify 때 서버로 보낸다
-    f.src = base + "/w/" + encodeURIComponent(ws) + "/" + encodeURIComponent(wk) + (pv ? "?preview=1" : "") + "#k=" + w.Quiry.k;
+    f.src = base + "/w/" + encodeURIComponent(ws) + "/" + encodeURIComponent(wk) + (pv ? "?preview=1" : "") + "#k=" + w.Quiry.k + "&a=" + w.Quiry.a;
     panel.appendChild(f);
     fetch(base + "/w.css").then(r => r.text()).then(t => { var e = d.createElement("style"); e.textContent = t; root.append(e); });
     setTimeout(function () { if (!st.ready && !st.failed) { st.failed = 1; fire("error"); } }, 15000);
@@ -98,6 +98,7 @@
     }
     if (m.type === "error" && !st.failed) { st.failed = 1; fire("error"); }
     if (m.type === "close") close();
+    if (m.type === "acted") w.Quiry.flush(); // 첫 메시지로 위젯이 로그인했다: 담아 둔 방문과 유입을 보낸다
     if (m.type === "unread") {
       st.unread = m.count || 0; badge.textContent = st.unread > 9 ? "9+" : st.unread;
       badge.style.display = st.unread && !st.open ? "block" : "none"; fire("unread", st.unread);
