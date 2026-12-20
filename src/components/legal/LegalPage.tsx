@@ -3,7 +3,7 @@ import SiteFooter from "@/components/SiteFooter";
 import type { Metadata } from "next";
 import { t, type Locale } from "@/lib/i18n";
 import { DOCS, QUIRY_LEGAL_ITEMS, type LegalDoc } from "@/lib/legal";
-import { termBaseUrl } from "@/lib/base-url";
+import { baseUrl, termBaseUrl } from "@/lib/base-url";
 import LegalEmbed from "./LegalEmbed";
 import { shareMeta } from "@/lib/seo";
 import "./legal.css";
@@ -25,26 +25,26 @@ export async function legalMetadata(doc: LegalDoc, L: Locale): Promise<Metadata>
   };
 }
 
-// ?v= 는 판 version 이면 그대로, YYYY-MM-DD 면 공개 페이지의 판 목록(시행일)에서 찾아 version 으로 바꾼다. 못 찾으면 현재 판.
-// ponytail: 옛 ?v=날짜 는 게시일(posted_on)이었으나 공개 페이지는 시행일만 낸다. 시행일과 다른 날짜는 현재 판으로 간다
-async function resolveVersion(itemUrl: string, v?: string) {
+// ?v= 는 판 version 이면 그대로, YYYY-MM-DD 면 공개 API 의 판 목록에서 게시일(posted_on), 없으면 시행일(effective_on)이 같은 판의 version 으로 바꾼다.
+// 둘 다 없거나 API 가 실패하면 현재 판. 게시일이 우선이고 같은 날짜가 여러 판이면 시행일이 늦은 판을 고른다.
+type Ver = { version: string; effective_on: string; posted_on: string };
+async function resolveVersion(itemId: string, v?: string) {
   if (!v) return undefined;
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
-  if (!m) return v;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
   try {
-    const html = await (await fetch(itemUrl, { next: { revalidate: 300 } })).text();
-    const want = `${m[1]}. ${+m[2]}. ${+m[3]}`;
-    for (const a of html.matchAll(/<a[^>]*class="ed"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
-      if (a[2].replace(/<[^>]+>/g, "").includes(want + " ")) return decodeURIComponent(a[1].split("/").pop()!);
-    }
-  } catch {}
-  return undefined;
+    const r = await fetch(`${baseUrl()}/api/v1/terms/${itemId}`, { next: { revalidate: 60 } });
+    if (!r.ok) return undefined;
+    const j = (await r.json()) as { current: Ver | null; upcoming: Ver[]; previous: Ver[] };
+    const all = [...(j.current ? [j.current] : []), ...j.upcoming, ...j.previous];
+    const pick = (k: "posted_on" | "effective_on") => all.filter((e) => e[k] === v).sort((a, b) => b.effective_on.localeCompare(a.effective_on))[0];
+    return (pick("posted_on") ?? pick("effective_on"))?.version;
+  } catch { return undefined; }
 }
 
 export default async function LegalPage({ doc, v, L = "ko" }: { doc: LegalDoc; v?: string; L?: Locale }) {
   const origin = termBaseUrl();
   const itemUrl = `${origin}/proofer/${QUIRY_LEGAL_ITEMS[doc]}`;
-  const ver = await resolveVersion(itemUrl, v);
+  const ver = await resolveVersion(QUIRY_LEGAL_ITEMS[doc], v);
   const pub = ver ? `${itemUrl}/${encodeURIComponent(ver)}` : itemUrl;
   const title = t(L, DOCS.find((d) => d.key === doc)!.titleKey);
   return (
