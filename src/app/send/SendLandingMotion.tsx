@@ -8,7 +8,8 @@ export default function SendLandingMotion() {
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".ll");
     if (!root) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return thread(root, false);
+    const offUi = tabsCopy(root);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { const offT = thread(root, false); return () => { offUi(); offT(); }; }
     root.classList.add("m-on");
     // 마지막 띠: 보이면 스티커가 차례로 튄다(시안 스크립트 8번)
     const timers: number[] = [];
@@ -22,7 +23,7 @@ export default function SendLandingMotion() {
     }), { threshold: 0.5 });
     if (band) io.observe(band);
     const offThread = thread(root, true), offMotion = motion(root);
-    return () => { io.disconnect(); timers.forEach(clearTimeout); offThread(); offMotion(); root.classList.remove("m-on"); };
+    return () => { io.disconnect(); timers.forEach(clearTimeout); offThread(); offMotion(); offUi(); root.classList.remove("m-on"); };
   }, []);
   return null;
 }
@@ -123,4 +124,33 @@ function thread(root: HTMLElement, animate: boolean): () => void {
   const onResize = () => { if (root.offsetWidth === lastW) return; clearTimeout(timer); timer = setTimeout(start, 150); };
   addEventListener("resize", onResize);
   return () => { dead = true; clearTimeout(timer); removeEventListener("resize", onResize); stop(); };
+}
+
+// 탭(MCP, 도메인)은 선택한 탭의 패널만 보이게 하고, 복사 버튼은 코드 상자의 줄을 클립보드에 넣는다. 움직임 줄이기와 무관하게 동작한다.
+function tabsCopy(root: HTMLElement): () => void {
+  const off: Array<() => void> = [];
+  const on = (el: Element, ev: string, fn: EventListener) => { el.addEventListener(ev, fn); off.push(() => el.removeEventListener(ev, fn)); };
+  root.querySelectorAll<HTMLElement>(".ctabs").forEach((grp) => {
+    const tabs = Array.from(grp.querySelectorAll<HTMLElement>('[role="tab"]'));
+    tabs.forEach((t) => on(t, "click", () => tabs.forEach((x) => {
+      const sel = x === t;
+      x.setAttribute("aria-selected", sel ? "true" : "false");
+      x.tabIndex = sel ? 0 : -1;
+      const pnl = root.querySelector<HTMLElement>("#" + x.getAttribute("aria-controls"));
+      if (pnl) pnl.hidden = !sel;
+    })));
+  });
+  root.querySelectorAll<HTMLButtonElement>(".code .copy").forEach((copy) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const idle = copy.textContent;
+    on(copy, "click", () => {
+      const text = Array.from(copy.closest(".code")?.querySelectorAll(".ln") ?? []).map((l) => l.textContent).join("\n");
+      navigator.clipboard?.writeText(text).catch(() => {});
+      copy.textContent = "복사됨"; copy.classList.add("done");
+      clearTimeout(timer);
+      timer = setTimeout(() => { copy.textContent = idle; copy.classList.remove("done"); }, 1600);
+    });
+    off.push(() => clearTimeout(timer));
+  });
+  return () => off.forEach((f) => f());
 }
