@@ -15,6 +15,8 @@ function Stk({ a, r, style }: { a: string; r: number; style?: CSSProperties }) {
 }
 
 const lines = (s: string): ReactNode[] => s.split("\n").flatMap((x, i) => (i ? [<br key={i} />, x] : [x]));
+// 시안 그대로의 크레딧 표기 숫자(문의 대화, 설문 응답, 메일, 링크 클릭, 동의, SMS). 서버의 plans 값이 이 앱에 없어서 한 곳에 모아 둔다
+const CRS = [90, 30, 10, 1, 1, 900];
 const SVG = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 const CHECK = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>;
 
@@ -107,7 +109,7 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
             <p>{lines(T("price.body"))}</p>
           </div>
           <div className="plans">
-            <svg className="fl-ptie" viewBox="0 0 1200 120" aria-hidden="true"><path d="M563 70 C700 20 930 14 1066 52" /><circle cx="563" cy="70" r="7" /></svg>
+            <svg className="fl-ptie" viewBox="0 0 1200 120" aria-hidden="true"><path d="M359 70 C450 20 570 14 658 52" /><circle cx="359" cy="70" r="7" /></svg>
             <div className="plan">
               <Stk a="otter" r={-6} />
               <span className="nm">Free</span>
@@ -115,27 +117,41 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
               <span className="for">{T("price.free.for")}</span>
               <ul>
                 <li className="base">{CHECK}{T("price.free.base")}</li>
-                {[1, 2, 3, 4].map((i) => <li key={i}>{CHECK}{T(`price.free.l${i}`)}</li>)}
+                <li>{CHECK}<span>{T("price.free.c1")}<small>{T("price.free.c1s")}</small></span></li>
+                {[1, 2, 3].map((i) => <li key={i}>{CHECK}{T(`price.free.l${i}`)}</li>)}
               </ul>
               <CtaLink cta="start_free" spot="landing-pricing" className="btn line" href={login}>{T("price.free.cta")}</CtaLink>
             </div>
             <div className="plan pro">
               <svg className="heart" viewBox="0 0 120 100" aria-hidden="true"><path className="halo" d="M8 92 C26 98 44 92 58 80 C30 60 16 44 20 28 C24 12 46 8 58 26 C70 8 94 12 98 28 C102 44 86 60 58 80" /><path d="M8 92 C26 98 44 92 58 80 C30 60 16 44 20 28 C24 12 46 8 58 26 C70 8 94 12 98 28 C102 44 86 60 58 80" /><circle cx="8" cy="92" r="6" /></svg>
-              <span className="nm">Partner</span>
-              <span className="pr">{T("price.pro.price")}</span>
-              <span className="for">{T("price.pro.for")}</span>
+              <span className="nm">Business</span>
+              <span className="pr num">{T("price.biz.price")}<small>{T("price.biz.unit")}</small></span>
+              <span className="for">{T("price.biz.for")}</span>
               <ul>
-                <li className="base">{CHECK}{T("price.pro.base")}</li>
-                <li>{CHECK}{T("price.pro.l1")}</li>
-                <li>{CHECK}<span>{T("price.pro.l2")}<span className="soon">{T("price.pro.soon")}</span></span></li>
-                <li>{CHECK}{T("price.pro.l3")}</li>
-                <li className="next" aria-label={T("price.pro.nextLabel")}>
-                  <span className="lb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{T("price.pro.next")}</span>
-                  {[62, 48, 55].map((w) => <span className="ghost" aria-hidden="true" key={w}><i style={{ width: `${w}%` }} /></span>)}
-                </li>
+                <li className="base">{CHECK}{T("price.biz.base")}</li>
+                <li>{CHECK}<span>{T("price.biz.c1")}<small>{T("price.biz.c1s")}</small></span></li>
+                {[1, 2, 3, 4].map((i) => <li key={i}>{CHECK}{T(`price.biz.l${i}`)}</li>)}
+                <li>{CHECK}<span>{T("price.biz.sms")}<small>{T("price.biz.smss")}</small></span></li>
+                {[5, 6].map((i) => <li key={i}>{CHECK}{T(`price.biz.l${i}`)}</li>)}
               </ul>
-              <OpenWidget spot="landing-pricing" className="btn">{T("price.pro.cta")}</OpenWidget>
+              {/* 결제 플래그가 꺼져 있는 동안 Business 시작은 도입 문의다 */}
+              <OpenWidget spot="landing-pricing-business" className="btn">{T("price.biz.cta")}</OpenWidget>
             </div>
+            <div className="plan ptn">
+              <span className="nm">Partner</span>
+              <span className="pr">{T("price.ptn.price")}</span>
+              <span className="for">{T("price.ptn.for")}</span>
+              <ul>
+                <li className="base">{CHECK}{T("price.ptn.base")}</li>
+                {[1, 2, 3].map((i) => <li key={i}>{CHECK}{T(`price.ptn.l${i}`)}</li>)}
+              </ul>
+              <OpenWidget spot="landing-pricing" className="btn">{T("price.ptn.cta")}</OpenWidget>
+            </div>
+          </div>
+          <div className="crs" aria-labelledby="crs-t">
+            <h3 id="crs-t">{T("crs.title")}</h3>
+            <ul>{CRS.map((n, i) => <li key={i}>{T(`crs.i${i + 1}`)}<span className="ccc" role="img" aria-label={`${n} ${T("crs.unit")}`}><svg {...SVG}><circle cx="12" cy="12" r="9" /><path d="M14.8 9.2a4 4 0 1 0 0 5.6" /></svg><span>{n}</span></span></li>)}</ul>
+            <p>{T("crs.note")}</p>
           </div>
         </div>
       </section>
