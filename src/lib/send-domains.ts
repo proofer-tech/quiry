@@ -1,4 +1,6 @@
 import "server-only";
+import { loadPlanTable } from "./plan-load";
+import { hasFeature } from "./plan-table";
 import { CreateEmailIdentityCommand, PutEmailIdentityMailFromAttributesCommand, GetEmailIdentityCommand, DeleteEmailIdentityCommand, CreateTenantResourceAssociationCommand, DeleteTenantResourceAssociationCommand } from "@aws-sdk/client-sesv2";
 import { db, must, rpc } from "@/lib/db";
 import { enableSes, defaultClient, type SesApi } from "@/lib/ses-tenant";
@@ -58,8 +60,9 @@ export async function addDomain(wsId: string, raw: string, actor: Actor = { type
   let created = false;
   if (!row) {
     // Free 는 도메인 1개. 화면에서도 안내하지만 여기서 막는다.
-    const w = must(await db().from("workspaces").select("plan").eq("id", wsId).maybeSingle()) as { plan?: string } | null;
-    if (w?.plan === "free" && (must(await db().from("send_mail_domains").select("id").eq("workspace_id", wsId)) as unknown[]).length >= 1) throw new Error("domain_limit");
+    await loadPlanTable();
+    const w = must(await db().from("workspaces").select("plan,plan_override").eq("id", wsId).maybeSingle()) as { plan?: string; plan_override?: unknown } | null;
+    if (w && !hasFeature(w, "send_multi_domain") && (must(await db().from("send_mail_domains").select("id").eq("workspace_id", wsId)) as unknown[]).length >= 1) throw new Error("domain_limit");
     const ins = await db().from("send_mail_domains").insert({ workspace_id: wsId, domain }).select("*").maybeSingle();
     if (ins.error) { if (ins.error.code === "23505") throw new Error("domain_taken"); throw new Error(ins.error.message); }
     row = ins.data as DomainRow; created = true;

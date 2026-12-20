@@ -5,7 +5,8 @@ import { visibleSites } from "@/lib/settings/sites";
 import { sanitizeTheme } from "@/lib/settings/theme-validate";
 import { purgeWidgetConfig } from "@/lib/widget";
 import { t } from "@/lib/i18n";
-import { hideBrandDenied, isPartnerPlan } from "@/lib/brand";
+import { hideBrandDenied } from "@/lib/brand";
+import { hasFeature } from "@/lib/plan-table";
 import { mergeTheme } from "@/lib/theme";
 import ThemeEditor from "../s/[site]/design/ThemeEditor";
 
@@ -43,7 +44,7 @@ export default async function WsDesign({ params }: { params: Promise<{ ws: strin
   async function saveBrand(hide: boolean): Promise<boolean> {
     "use server";
     const c = await settingsCtx(ws, "workspace.settings", "settings/design");
-    const cur = must(await db().from("workspaces").select("plan,hide_brand").eq("id", c.workspace.id).single()) as { plan: string; hide_brand: boolean };
+    const cur = must(await db().from("workspaces").select("plan,plan_override,hide_brand").eq("id", c.workspace.id).single()) as { plan: string; plan_override: unknown; hide_brand: boolean };
     if (hideBrandDenied(cur, hide)) return false;
     if (cur.hide_brand === hide) return true;
     must(await db().from("workspaces").update({ hide_brand: hide }).eq("id", c.workspace.id).select("id").single());
@@ -56,5 +57,5 @@ export default async function WsDesign({ params }: { params: Promise<{ ws: strin
   const { name: _n, greeting: _g, logo: _l, ...initial } = mergeTheme(ctx.workspace.theme);
   return <ThemeEditor locale={ctx.locale} initial={initial} preview={first ? { ws, widget: first.key } : null}
     site={{ name: first?.name ?? ctx.workspace.name, icon: first?.icon ?? null, basicHref: `/console/${ws}/settings` }} canEdit={canEdit} saveTheme={saveTheme}
-    brand={{ partner: isPartnerPlan(ctx.workspace), hide: ctx.workspace.hide_brand === true, save: saveBrand }} />;
+    brand={{ partner: hasFeature(ctx.workspace, "hide_brand"), hide: ctx.workspace.hide_brand === true, save: saveBrand }} />;
 }

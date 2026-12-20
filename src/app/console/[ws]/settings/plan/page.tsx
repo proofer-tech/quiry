@@ -4,13 +4,12 @@ import { settingsCtx } from "@/lib/settings";
 import { t } from "@/lib/i18n";
 import Icon from "@/components/console/Icon";
 import PlanCards from "./PlanCards";
+import { planLimit, type LimitKey } from "@/lib/plan-table";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = consoleTitle("settings.nav.plan", true);
 
 // Free 한도(plan 문구, DB 트리거와 같은 값)
-const FREE_LIMIT = { contacts: 1000, workspaces: 1, forms: 1, webhooks: 1 } as const;
-
 const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) => {
   const r = await q;
   if (r.error) throw r.error;
@@ -23,7 +22,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   const { from } = await searchParams;
   const ctx = await settingsCtx(ws, undefined, "settings/plan");
   const L = ctx.locale, T = (k: string, v?: Record<string, string | number>) => t(L, k, v);
-  const w = must(await db().from("workspaces").select("plan,owner_account_id").eq("id", ctx.workspace.id).single()) as { plan: string; owner_account_id: string | null };
+  const w = must(await db().from("workspaces").select("plan,plan_override,owner_account_id").eq("id", ctx.workspace.id).single()) as { plan: string; plan_override: unknown; owner_account_id: string | null };
   const head = { count: "exact" as const, head: true };
   const [contacts, workspaces, forms, webhooks] = await Promise.all([
     count(db().from("contacts").select("id", head).eq("workspace_id", ctx.workspace.id).is("merged_into", null).eq("draft", false)),
@@ -31,12 +30,13 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
     count(db().from("forms").select("id", head).eq("workspace_id", ctx.workspace.id).neq("status", "archived")),
     count(db().from("channel_adapters").select("id", head).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook")),
   ]);
-  const free = w.plan === "free";
-  const rows: [string, number, number, string][] = [
-    ["settings.plan.useContacts", contacts, FREE_LIMIT.contacts, "settings.plan.unitPeople"],
-    ["settings.plan.useWorkspaces", workspaces, FREE_LIMIT.workspaces, "settings.plan.unitCount"],
-    ["settings.plan.useForms", forms, FREE_LIMIT.forms, "settings.plan.unitCount"],
-    ["settings.plan.useWebhooks", webhooks, FREE_LIMIT.webhooks, "settings.plan.unitCount"],
+  const lim = (k: LimitKey) => planLimit(w, k);
+  const free = lim("contact_limit") !== null; // 한도가 있는 플랜(지금은 Free)이 막대와 문의 안내를 본다
+  const rows: [string, number, number | null, string][] = [
+    ["settings.plan.useContacts", contacts, lim("contact_limit"), "settings.plan.unitPeople"],
+    ["settings.plan.useWorkspaces", workspaces, lim("workspace_limit"), "settings.plan.unitCount"],
+    ["settings.plan.useForms", forms, lim("form_limit"), "settings.plan.unitCount"],
+    ["settings.plan.useWebhooks", webhooks, lim("webhook_limit"), "settings.plan.unitCount"],
   ];
   const n = (v: number) => v.toLocaleString(L === "en" ? "en-US" : "ko-KR");
   return (
@@ -45,15 +45,15 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
       <p className="q-muted">{T("settings.plan.lead")}</p>
       {from === "term" && <div className="q-from" role="note"><Icon name="info" /><div><b>{T("settings.plan.fromTermTitle")}</b>{T("settings.plan.fromTermBody")}</div></div>}
       <div className="q-sec first">
-        <div className="q-sech"><h2>{T("settings.plan.now")} <span className={`q-chip${free ? "" : " brand"}`} style={{ marginLeft: 6 }}>{free ? "Free" : "Partner"}</span></h2></div>
+        <div className="q-sech"><h2>{T("settings.plan.now")} <span className={`q-chip${free ? "" : " brand"}`} style={{ marginLeft: 6 }}>{w.plan.charAt(0).toUpperCase() + w.plan.slice(1)}</span></h2></div>
         <div className="q-use">
           {rows.map(([label, v, max, unit]) => {
-            const full = free && v >= max;
+            const full = max !== null && v >= max;
             return (
               <div key={label} className={`q-um${full ? " full" : ""}`}>
                 <span>{T(label)}</span>
-                <b className="q-num">{n(v)}{free ? <small> / {n(max)}{T(unit)}</small> : <small>{T(unit)}</small>}</b>
-                {free && <div className="q-um-tr"><i style={{ width: `${Math.min(100, Math.round((v / max) * 100))}%` }} /></div>}
+                <b className="q-num">{n(v)}{max !== null ? <small> / {n(max)}{T(unit)}</small> : <small>{T(unit)}</small>}</b>
+                {max !== null && <div className="q-um-tr"><i style={{ width: `${Math.min(100, Math.round((v / max) * 100))}%` }} /></div>}
               </div>
             );
           })}

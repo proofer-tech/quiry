@@ -1,5 +1,6 @@
 import "server-only";
 import { db, must, rpc } from "./db";
+import { loadPlanTable } from "./plan-load";
 import { randomId } from "./link-data";
 import { addGroupRecipients, resolveContacts, sendEnabled } from "./send-data";
 import { runReconfirm, type Deps } from "./consent-reconfirm";
@@ -8,7 +9,7 @@ import type { Block } from "./send-blocks";
 // 일일 작업: 동의 2년 도래 고객에게 재확인 안내를 보낸다(그룹 발송 reconfirm, 월 단위). 대상 판정은 consent-reconfirm.ts.
 // ponytail: 워크스페이스를 전부 읽는다. 수백 곳을 넘으면 term.reconfirm.on 인 곳만 SQL 로 거른다.
 const deps: Deps = {
-  workspaces: async () => must(await db().from("workspaces").select("id,name,plan,settings")) as { id: string; name: string; plan: string; settings: unknown }[],
+  workspaces: async () => { await loadPlanTable(); return must(await db().from("workspaces").select("id,name,plan,settings")) as { id: string; name: string; plan: string; settings: unknown }[]; },
   sendOn: sendEnabled,
   candidates: async (ws) => {
     const items = must(await db().from("consent_items").select("id").eq("workspace_id", ws).eq("template_key", "marketing_email")) as { id: string }[];

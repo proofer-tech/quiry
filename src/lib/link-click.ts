@@ -1,4 +1,5 @@
 import "server-only";
+import { loadPlanTable } from "./plan-load";
 import { createHash } from "node:crypto";
 import { db, must, rpc } from "./db";
 import { linkByHash, newClickId, type LinkRow } from "./link-data";
@@ -50,7 +51,8 @@ export async function recordClick(hash: string, headers: Headers, search: URLSea
   if (!link) return { kind: "gone", reason: "missing" };
   if (link.deleted_at) return { kind: "gone", reason: "deleted" };
   if (link.status !== "active") return { kind: "gone", reason: "paused" };
-  const ws = must(await db().from("workspaces").select("plan").eq("id", link.workspace_id).maybeSingle()) as { plan: string } | null;
+  await loadPlanTable();
+  const ws = must(await db().from("workspaces").select("plan,plan_override").eq("id", link.workspace_id).maybeSingle()) as { plan: string; plan_override: unknown } | null;
   const direct = skipScreenOf(ws, link);
   const ua = headers.get("user-agent") ?? "";
   const u = parseUa(ua);

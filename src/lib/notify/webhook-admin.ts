@@ -1,4 +1,6 @@
 import "server-only";
+import { loadPlanTable } from "../plan-load";
+import { planLimit } from "../plan-table";
 import { randomUUID } from "node:crypto";
 import { db, must } from "../db";
 import { BASE_URL } from "./core";
@@ -11,12 +13,14 @@ import type { NotificationRow } from "./types";
 // 웹훅 설정 저장, 미리 보기, 시험 보내기, 기록. 권한 검사는 호출하는 서버 액션이 한다.
 // Free 웹훅 1개 한도(DB 트리거 webhooks_limit_check 가 던지는 오류)
 export const isWebhookLimit = (e: unknown) => (e as { code?: string })?.code === "P0001" && String((e as Error).message).includes("webhook_limit");
-// 새로 추가하기 전에 화면이 미리 묻는 용도: Free 이고 웹훅이 이미 있으면 true(최종 판정은 DB 트리거)
+// 새로 추가하기 전에 화면이 미리 묻는 용도: 웹훅 한도가 있고 이미 한도만큼 있으면 true(최종 판정은 DB 트리거)
 export async function webhookAddBlocked(wsId: string) {
-  const w = must(await db().from("workspaces").select("plan").eq("id", wsId).single()) as { plan: string };
-  if (w.plan !== "free") return false;
-  const n = must(await db().from("channel_adapters").select("id").eq("workspace_id", wsId).eq("kind", "webhook").limit(1)) as unknown[];
-  return n.length > 0;
+  await loadPlanTable();
+  const w = must(await db().from("workspaces").select("plan,plan_override").eq("id", wsId).single()) as { plan: string; plan_override: unknown };
+  const lim = planLimit(w, "webhook_limit");
+  if (lim === null) return false;
+  const n = must(await db().from("channel_adapters").select("id").eq("workspace_id", wsId).eq("kind", "webhook").limit(lim)) as unknown[];
+  return n.length >= lim;
 }
 
 export type WebhookInput = Omit<WebhookConfig, "secret">;

@@ -10,7 +10,6 @@ import { t, type Locale } from "./i18n";
 // quiry 폼 목록 화면 데이터. 설문은 사이트(widgets)에 속하고, 기본 설문(위젯 연락처 받기)은 DB 에 없이 위젯 설정에서 만든다.
 // ponytail: 사이트의 설문을 모두 읽어 메모리에서 검색, 정렬, 쪽 나누기를 한다. 설문이 수천 개가 되면 DB 쪽으로 옮긴다.
 
-export const FREE_FORM_LIMIT = 1;
 const READ_KEYS = ["form.read", "form.manage"]; // 설문 목록을 볼 수 있는 키(form.manage 는 목록 보기를 포함한다)
 
 export type FormSite = { id: string; key: string; name: string; domain: string | null; icon: string | null; contact_required: unknown; notify_contact: unknown };

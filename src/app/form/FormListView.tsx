@@ -7,7 +7,7 @@ import ModuleNudge from "./ModuleNudge";
 import { notFound, redirect } from "next/navigation";
 import { currentUser, requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
-import { applyQuery, defaultQuestions, formSites, FREE_FORM_LIMIT, loadSiteForms, parseQuery, PER_OPTIONS, whenKo, type FormItem } from "@/lib/forms-data";
+import { applyQuery, defaultQuestions, formSites, loadSiteForms, parseQuery, PER_OPTIONS, whenKo, type FormItem } from "@/lib/forms-data";
 import SitePick from "@/components/console/SitePick";
 import Icon from "@/components/console/Icon";
 import { archiveForm, createForm, unarchiveForm } from "./actions";
@@ -18,6 +18,7 @@ import PerPage from "./PerPage";
 import RowMenu from "./RowMenu";
 import "@/styles/q-base.css";
 import "./form-list.css";
+import { planLimit } from "@/lib/plan-table";
 
 const STATUS: Record<string, { cls: string; icon?: string }> = {
   open: { cls: "ok dot" }, closed: { cls: "", icon: "lockForm" }, locked: { cls: "memo", icon: "lockForm" }, archived: { cls: "", icon: "archive" },
@@ -40,9 +41,9 @@ export default async function FormListView({ params, searchParams, kind }: { par
   const L = ctx.locale, T = (k: string, v?: Record<string, string | number>) => t(L, `form.fl.${k}`, v);
 
   const all = await loadSiteForms(ctx, site);
-  const free = ctx.workspace.plan !== "partner";
+  const formLimit = planLimit(ctx.workspace, "form_limit"), free = formLimit !== null;
   const inList = all.filter((f) => f.status !== "archived"), archived = all.filter((f) => f.status === "archived");
-  const blocked = free && all.length >= FREE_FORM_LIMIT; // 보관한 설문도 센다
+  const blocked = formLimit !== null && all.length >= formLimit; // 보관한 설문도 센다
   const q = parseQuery(sp, kind);
   const page = applyQuery(kind === "list" ? inList : archived, q);
   const link = (over: Record<string, string | number>) => {

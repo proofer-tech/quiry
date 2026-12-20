@@ -9,7 +9,8 @@ import { avatarView } from "@/lib/avatar";
 import { getLink, linkStats, recentClicks, refIcons, valueSuggestions } from "@/lib/link-data";
 import { domainOf, shortDest, REQUIRED } from "@/lib/link-utm";
 import { baseUrl, shortUrl } from "@/lib/base-url";
-import { isPartnerPlan, skipScreenOf } from "@/lib/brand";
+import { skipScreenOf } from "@/lib/brand";
+import { hasFeature } from "@/lib/plan-table";
 import { BreakdownCard, DetailActions, type BrkRow } from "../../../DetailParts";
 import LkIcon, { Favicon } from "../../../LkIcon";
 import { linkCtx } from "../../../title";
@@ -57,7 +58,7 @@ export default async function Page({ params }: { params: Promise<{ ws: string; i
   const short = shortUrl(link.hash);
   const dom = domainOf(link.target_url);
   const utm = REQUIRED.map((k) => link.params.find((p) => p[0] === k)?.[1]).filter(Boolean) as string[];
-  const partner = isPartnerPlan(ctx.workspace);
+  const partner = hasFeature(ctx.workspace, "skip_link_screen");
   const viaScreen = !skipScreenOf(ctx.workspace, link); // 기본은 3초 이동 화면을 거친다. Partner 가 이 링크에서 껐을 때만 바로 이동
   const unknown = t(L, "link.console.detail.unknown");
   const daily = stats.daily ?? [];

@@ -1,4 +1,6 @@
 import "server-only";
+import { loadPlanTable } from "../plan-load";
+import { hasFeature } from "../plan-table";
 import { z } from "zod";
 import { db } from "../db";
 import { importLocale } from "../import";
@@ -27,9 +29,10 @@ export function registerExport(server: Srv) {
     const t = tokOf(ctx);
     const no = requireKey(t, "workspace.export");
     if (no) return no;
-    const ws = (await db().from("workspaces").select("slug,name,plan").eq("id", t.workspaceId).maybeSingle()).data as { slug: string; name: string; plan?: string } | null;
+    const ws = (await db().from("workspaces").select("slug,name,plan,plan_override").eq("id", t.workspaceId).maybeSingle()).data as { slug: string; name: string; plan?: string; plan_override?: unknown } | null;
     if (!ws) return notFound();
-    const partner = ws.plan === "partner";
+    await loadPlanTable();
+    const partner = hasFeature(ws, "bulk_export");
     const actor = { type: "operator", id: t.accountId };
     let exp, n = 1;
     if (a.cursor) {

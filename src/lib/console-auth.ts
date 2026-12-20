@@ -20,6 +20,7 @@ export { Forbidden, canSite, assertCanSite, accountSiteIds } from "./site-scope"
 // 역할은 없다. ctx.permissions 는 계정에 할당된 권한 그룹들의 합집합이고, 워크스페이스 소유자는 전부를 가진다.
 
 import { lockBlocks } from "./lock-gate";
+import { loadPlanTable } from "./plan-load";
 export type Account = { id: string; email: string; name: string | null; avatar_url: string | null; avatar_animal: string | null; avatar_color: string | null; locale: string };
 export const ACCOUNT_COLS = "id,email,name,avatar_url,avatar_animal,avatar_color,locale";
 
@@ -27,7 +28,7 @@ export type ConsoleCtx = {
   account: Account;
   /** 콘솔 화면 언어(accounts.locale). 화면 문구는 t(ctx.locale, key) 로만 읽는다 */
   locale: Locale;
-  workspace: { id: string; slug: string; name: string; theme: Record<string, unknown>; settings: Record<string, unknown>; owner_account_id: string | null; deleted_at: string | null; locked_at?: string | null; contact_locked_at?: string | null; keep_required_at?: string | null; plan?: string; hide_brand?: boolean };
+  workspace: { id: string; slug: string; name: string; plan_override?: unknown; theme: Record<string, unknown>; settings: Record<string, unknown>; owner_account_id: string | null; deleted_at: string | null; locked_at?: string | null; contact_locked_at?: string | null; keep_required_at?: string | null; plan?: string; hide_brand?: boolean };
   permissions: Set<string>;
   isOwner: boolean;
   can: (key: string) => boolean;
@@ -80,6 +81,7 @@ export async function requireAccount(wsSlug: string, next?: string, opts: { allo
   const email = (user.email ?? "").toLowerCase();
   let account = await ensureAccount(user);
 
+  await loadPlanTable(); // 화면의 플랜 판정(hasFeature, planLimit)이 쓰는 표
   const ws = must(await db().from("workspaces").select("*").eq("slug", wsSlug).maybeSingle()) as ConsoleCtx["workspace"] | null;
   if (!ws) redirect("/console");
 

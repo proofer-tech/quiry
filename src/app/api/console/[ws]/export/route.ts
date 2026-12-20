@@ -6,6 +6,7 @@ import { attachmentPathOk } from "@/lib/attachment-rules";
 import { signAttachmentUrl } from "@/lib/attachment-storage";
 import { importLocale } from "@/lib/import";
 import { contactsCsv, exportContacts, exportChunk, exportZipStream, getExport, recentExport, startExport, EXPORT_TTL_MS, type ExportActor } from "@/lib/privacy";
+import { hasFeature } from "@/lib/plan-table";
 
 export const dynamic = "force-dynamic";
 // Partner 스트림이 끝까지 가도록 300초(Vercel Hobby fluid 상한, Pro 기본값). 넘으면 끊기고 클라이언트가 순차 조각으로 이어 받는다.
@@ -13,7 +14,7 @@ export const maxDuration = 300;
 
 type Ctx = ConsoleCtx & { workspace: ConsoleCtx["workspace"] & { plan?: string } };
 const actorOf = (ctx: Ctx): ExportActor => ({ type: "operator", id: ctx.account.id });
-const isPartner = (ctx: Ctx) => ctx.workspace.plan === "partner";
+const isPartner = (ctx: Ctx) => hasFeature(ctx.workspace, "bulk_export"); // 전체를 파일로 받는 내보내기(Partner)
 const fileName = (ctx: Ctx, kind: string, ext: string) => `${ctx.workspace.slug}-${kind}-${new Date().toISOString().slice(0, 10)}.${ext}`;
 
 async function auth(params: Promise<{ ws: string }>): Promise<Ctx | Response> {

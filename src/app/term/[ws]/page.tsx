@@ -11,7 +11,8 @@ import { termCtx } from "../title";
 import TermActions from "../TermActions";
 import TermCopy from "../TermCopy";
 import TermSwitch from "../TermSwitch";
-import { readTerm, isPartner } from "@/lib/term-settings";
+import { readTerm } from "@/lib/term-settings";
+import { hasFeature } from "@/lib/plan-table";
 
 export const dynamic = "force-dynamic";
 
@@ -75,7 +76,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       </tr>
     );
   };
-  const partner = isPartner(ctx.workspace.plan), term = readTerm(ctx.workspace.settings, ctx.workspace.plan);
+  const partner = hasFeature(ctx.workspace, "consent_auto_notice"), term = readTerm(ctx.workspace.settings, ctx.workspace);
   const sw = (label: string, field: "autoNotice" | "reconfirm" | "showQuiry") => partner ? (
     <TermSwitch ws={slug} field={field} on={field === "showQuiry" ? term.showQuiry : term[field].on} label={label} needs={t(L, "term.auto.needs")} err={t(L, "term.err.fail")} />
   ) : (

@@ -24,6 +24,7 @@ import PartnerDialog from "@/components/console/PartnerDialog";
 import Setup from "./Setup";
 import { TrackOnMount } from "@/components/track";
 import "@/app/login/login.css";
+import { plansWithLimit } from "@/lib/plan-table";
 
 export const dynamic = "force-dynamic";
 
@@ -72,7 +73,7 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
   }
 
   // Free 는 소유한 워크스페이스 1개까지(초대받은 것은 세지 않는다). 막는 것은 서버(create_free_workspace)이고 여기는 안내다
-  const owned = await db().from("workspaces").select("id", { count: "exact", head: true }).eq("owner_account_id", user.id).eq("plan", "free").is("deleted_at", null);
+  const owned = await db().from("workspaces").select("id", { count: "exact", head: true }).eq("owner_account_id", user.id).in("plan", plansWithLimit("workspace_limit")).is("deleted_at", null);
   const freeFull = (owned.count ?? 0) >= 1;
 
   const acc = (await db().from("accounts").select("name,email,avatar_url,avatar_animal,avatar_color").eq("id", user.id).maybeSingle()).data as

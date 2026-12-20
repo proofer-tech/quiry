@@ -1,4 +1,5 @@
 import "server-only";
+import { loadPlanTable } from "./plan-load";
 import { db, must } from "./db";
 import { applyTerm, type TermPatch } from "./term-settings";
 import { enableNeeds, servicesOn } from "./services-on";
@@ -8,8 +9,9 @@ import { enableNeeds, servicesOn } from "./services-on";
 // ponytail: 읽고 쓰는 사이에 다른 설정 저장이 끼면 되돌아간다(saveFormDefaults 와 같다)
 export async function saveTerm(wsId: string, actor: string, patch: TermPatch, withSend = false): Promise<{ ok: boolean; code?: "partner_only" | "needs_send" }> {
   const p: TermPatch = { showQuiry: typeof patch.showQuiry === "boolean" ? patch.showQuiry : undefined, autoNotice: typeof patch.autoNotice === "boolean" ? patch.autoNotice : undefined, reconfirm: typeof patch.reconfirm === "boolean" ? patch.reconfirm : undefined };
-  const row = must(await db().from("workspaces").select("plan,settings").eq("id", wsId).single()) as { plan: string; settings: Record<string, unknown> | null };
-  const r = applyTerm(row.settings, row.plan, p, actor, new Date());
+  await loadPlanTable();
+  const row = must(await db().from("workspaces").select("plan,plan_override,settings").eq("id", wsId).single()) as { plan: string; plan_override: unknown; settings: Record<string, unknown> | null };
+  const r = applyTerm(row.settings, row, p, actor, new Date());
   if (!r.ok) return { ok: false, code: r.code };
   let settings: Record<string, unknown> = { ...(row.settings ?? {}), term: r.term };
   if (p.autoNotice || p.reconfirm) {

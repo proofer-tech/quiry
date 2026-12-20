@@ -1,4 +1,5 @@
 import "server-only";
+import { loadPlanTable } from "./plan-load";
 import { randomBytes } from "node:crypto";
 import { db, must, rpc } from "./db";
 import { fetchSiteMeta, toMailPng } from "./favicon";
@@ -36,7 +37,8 @@ export class LinkPlanError extends Error {
 }
 async function assertSkipScreen(wsId: string, skip: boolean | undefined) {
   if (skip !== true) return;
-  const ws = must(await db().from("workspaces").select("plan").eq("id", wsId).maybeSingle()) as { plan: string } | null;
+  await loadPlanTable();
+  const ws = must(await db().from("workspaces").select("plan,plan_override").eq("id", wsId).maybeSingle()) as { plan: string; plan_override: unknown } | null;
   if (skipScreenDenied(ws, skip)) throw new LinkPlanError();
 }
 

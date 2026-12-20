@@ -48,7 +48,7 @@ export default async function Page({ params, searchParams }: { params: Promise<P
   const rows = prev ? diffBlocks(blocks(prev.body), bl) : null;
   const older = all.filter((t) => t.effective_on < cur.effective_on)[0]; // 보는 버전의 바로 이전
   const L = pickLocale((await headers()).get("accept-language"));
-  const brand = termShowsBrand(d.ws.settings, d.ws.plan);
+  const brand = termShowsBrand(d.ws.settings, d.ws);
   const logoUrl = d.ws.logoUrl;
   const secs = bl.reduce<{ h?: (typeof bl)[number]; ps: (typeof bl)[number][] }[]>((a, b) => { if (b.kind === "h" || !a.length) a.push(b.kind === "h" ? { h: b, ps: [] } : { ps: [b] }); else a[a.length - 1].ps.push(b); return a; }, []);
   const sections = secs.map((c, i) => <section key={i} id={c.h && c.h.kind === "h" ? c.h.id : undefined}>{c.h && <h2>{c.h.text}</h2>}{c.ps.map((p, j) => <MdBlock key={j} text={p.text} />)}</section>);

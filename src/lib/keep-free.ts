@@ -1,4 +1,6 @@
 import "server-only";
+import { loadPlanTable } from "./plan-load";
+import { plansWithLimit } from "./plan-table";
 import { db, must, rpc } from "./db";
 import { purgeWidgetConfig } from "./widget";
 
@@ -8,8 +10,9 @@ export type KeepState = { pickIds: string[] };
 
 // 고를 차례인 워크스페이스(소유 + free + 열림 + keep_required_at). 2개 미만이면 고를 것이 없다
 export async function keepCandidates(ownerId: string) {
+  await loadPlanTable();
   const rows = must(await db().from("workspaces").select("id,slug,name,theme,created_at,widgets(count),memberships(count)")
-    .eq("owner_account_id", ownerId).eq("plan", "free").is("deleted_at", null).is("locked_at", null).not("keep_required_at", "is", null)) as unknown as
+    .eq("owner_account_id", ownerId).in("plan", plansWithLimit("workspace_limit")).is("deleted_at", null).is("locked_at", null).not("keep_required_at", "is", null)) as unknown as
     { id: string; slug: string; name: string; theme: { logo?: { light?: string } } | null; created_at: string; widgets: { count: number }[]; memberships: { count: number }[] }[];
   return rows.length >= 2 ? rows : [];
 }

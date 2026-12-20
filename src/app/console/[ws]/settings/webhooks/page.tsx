@@ -9,6 +9,7 @@ import { eventsByApp } from "@/lib/webhook-events";
 import AdapterSwitch from "@/components/console/AdapterSwitch";
 import PartnerDialog from "@/components/console/PartnerDialog";
 import { removeAnyWebhook } from "../notifications/actions";
+import { planLimit } from "@/lib/plan-table";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = consoleTitle("settings.nav.webhooks", true);
@@ -62,7 +63,7 @@ export default async function Webhooks({ params, searchParams }: { params: Promi
         </table>
       </div>
       {canAdd && <div className="q-actions"><Link className="q-btn outline" href={`/console/${ws}/settings/webhooks/new`}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{T("settings.notifications.addWebhook")}</Link></div>}
-      <p className="q-muted">{T(ctx.workspace.plan === "partner" ? "settings.webhooks.limitNotePartner" : "settings.webhooks.limitNote")}</p>
+      <p className="q-muted">{T(planLimit(ctx.workspace, "webhook_limit") === null ? "settings.webhooks.limitNotePartner" : "settings.webhooks.limitNote")}</p>
       {lock === "webhook" && <PartnerDialog locale={L} kind="webhook" closeHref={`/console/${ws}/settings/webhooks`} />}
       </section>
     </>

@@ -1,4 +1,6 @@
 import "server-only";
+import { loadPlanTable } from "../plan-load";
+import { hasFeature } from "../plan-table";
 import { z } from "zod";
 import { db, must } from "../db";
 import { normEmail } from "../identity";
@@ -81,7 +83,8 @@ export function registerWorkspaceSettings(server: Srv) {
     if (no) return no;
     const c = await mcpCtx(t);
     if (a.theme === undefined && a.hide_brand === undefined) return err(T("mcp.error.invalid"));
-    const brandRow = must(await db().from("workspaces").select("plan,hide_brand").eq("id", t.workspaceId).single()) as { plan: string; hide_brand: boolean };
+    await loadPlanTable();
+    const brandRow = must(await db().from("workspaces").select("plan,plan_override,hide_brand").eq("id", t.workspaceId).single()) as { plan: string; plan_override: unknown; hide_brand: boolean };
     if (a.hide_brand !== undefined && hideBrandDenied(brandRow, a.hide_brand)) return err(T("mcp.error.hideBrandPartnerOnly"));
     if (a.hide_brand !== undefined && a.hide_brand !== brandRow.hide_brand) {
       must(await db().from("workspaces").update({ hide_brand: a.hide_brand }).eq("id", t.workspaceId).select("id").single());
@@ -358,9 +361,10 @@ export function registerWorkspaceSettings(server: Srv) {
     const t = tokOf(ctx);
     const no = requireKey(t, "workspace.settings");
     if (no) return no;
+    await loadPlanTable();
     const w = (await mcpCtx(t)).workspace;
     const term = readTerm(w.settings, w.plan), when = readNotice(w.settings);
-    return json({ plan: w.plan ?? null, partner: w.plan === "partner", show_quiry: term.showQuiry, auto_notice: term.autoNotice, reconfirm: term.reconfirm, result_when: when.result, reconfirm_lead_days: when.reconfirm });
+    return json({ plan: w.plan ?? null, partner: hasFeature(w, "consent_auto_notice"), show_quiry: term.showQuiry, auto_notice: term.autoNotice, reconfirm: term.reconfirm, result_when: when.result, reconfirm_lead_days: when.reconfirm });
   });
   server.registerTool("update_term_notice", {
     title: T("mcp.updateTermNotice.title"), description: T("mcp.updateTermNotice.description"),

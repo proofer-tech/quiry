@@ -346,7 +346,7 @@ function SendDialog({ T, ws, id, audience, purpose, brandName, adLocked, audienc
             <label className={`sd-ko${night === "drop" ? " on" : ""}`}><input type="radio" name="night" checked={night === "drop"} onChange={() => setNight("drop")} /><span><b>{T.nightDrop}</b><span>{T.nightDropD}</span></span></label></div></>}</div>
       {isAd && <div className="sd-chk"><span>{T.autoTag}</span><span>{T.autoSender}</span><span>{T.autoUnsub}</span></div>}
       {isAd && ok?.firstAd && <label className="sd-ack"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} /><span><b>{T.ackTitle}</b> {f(T.ackBody, { brand: brandName })}</span></label>}
-      {isAd && ok && ok.limit !== null && <div className="sd-fld"><span className="lb" style={{ display: "flex", justifyContent: "space-between" }}><span>{T.limitTitle}</span><span className="num" style={{ fontWeight: 400 }}>{f(T.limitMeter, { used: ok.used, limit: ok.limit })}{ok.plan === "free" ? " · Free" : ""}</span></span>
+      {isAd && ok && ok.limit !== null && <div className="sd-fld"><span className="lb" style={{ display: "flex", justifyContent: "space-between" }}><span>{T.limitTitle}</span><span className="num" style={{ fontWeight: 400 }}>{f(T.limitMeter, { used: ok.used, limit: ok.limit })}{ok.capped ? " · Free" : ""}</span></span>
         <div className={`sd-meter${over ? " dg" : ""}`}><i style={{ width: `${Math.min(100, Math.round(((ok.used + ok.total) / ok.limit) * 100))}%` }} /></div></div>}
       {err && <div className="sd-ferr" role="alert"><LkIcon name="alert" />{err}</div>}
     </Modal>

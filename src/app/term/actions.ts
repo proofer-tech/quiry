@@ -114,7 +114,7 @@ export async function updateTextAction(ws: string, textId: string, body: string)
 export async function saveNoticeAction(ws: string, patch: { result?: string; reconfirm?: number }): Promise<TermResult> {
   const ctx = await guard(ws);
   if (!ctx) return { ok: false, error: "forbidden" };
-  const r = applyNotice(ctx.workspace.settings, ctx.workspace.plan, patch);
+  const r = applyNotice(ctx.workspace.settings, ctx.workspace, patch);
   if (!r.ok) return { ok: false, error: r.code === "invalid" ? "invalid" : "forbidden" };
   try { must(await db().from("workspaces").update({ settings: { ...ctx.workspace.settings, term: r.term } }).eq("id", ctx.workspace.id).select("id").single()); } catch { return { ok: false, error: "fail" }; }
   revalidatePath(`/console/${ws}`, "layout");
@@ -128,8 +128,8 @@ export async function saveTermSwitchAction(ws: string, patch: TermPatch, withSen
   if (!ctx) return { ok: false, code: "forbidden" };
   const p: TermPatch = { showQuiry: typeof patch.showQuiry === "boolean" ? patch.showQuiry : undefined, autoNotice: typeof patch.autoNotice === "boolean" ? patch.autoNotice : undefined, reconfirm: typeof patch.reconfirm === "boolean" ? patch.reconfirm : undefined };
   try {
-    const row = must(await db().from("workspaces").select("plan,settings").eq("id", ctx.workspace.id).single()) as { plan: string; settings: Record<string, unknown> | null };
-    const r = applyTerm(row.settings, row.plan, p, ctx.account.id, new Date());
+    const row = must(await db().from("workspaces").select("plan,plan_override,settings").eq("id", ctx.workspace.id).single()) as { plan: string; plan_override: unknown; settings: Record<string, unknown> | null };
+    const r = applyTerm(row.settings, row, p, ctx.account.id, new Date());
     if (!r.ok) return { ok: false, code: "forbidden" };
     let settings: Record<string, unknown> = { ...(row.settings ?? {}), term: r.term };
     if (p.autoNotice || p.reconfirm) {

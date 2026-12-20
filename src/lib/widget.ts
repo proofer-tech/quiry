@@ -14,13 +14,14 @@ import { widgetLocale } from "./locale";
 import { signedView } from "./reply";
 import { agentSubject, effectiveSite, mailFrom, siteSettings, type SiteRow } from "./site-view";
 import { hideBrandOf } from "@/lib/brand";
+import { loadPlanTable } from "./plan-load";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
 export type WidgetCtx = {
-  workspace: { id: string; slug: string; name: string; plan?: string; hide_brand?: boolean; theme: Theme; settings: Record<string, unknown> };
+  workspace: { id: string; slug: string; name: string; plan?: string; plan_override?: unknown; hide_brand?: boolean; theme: Theme; settings: Record<string, unknown> };
   widget: SiteRow & {
     id: string; key: string; name: string; theme_override: Theme; settings: Record<string, unknown>; identity_secret: string;
     allowed_origins: string[]; page_slug: string | null; favicon_origin: string | null; favicon_fetched_at: string | null; faq: { q: string; a: string }[];
@@ -31,6 +32,7 @@ const cache = new Map<string, { at: number; v: WidgetCtx }>();
 export async function loadWidget(wsSlug: string, widgetKey: string): Promise<WidgetCtx> {
   const k = `${wsSlug}/${widgetKey}`;
   const hit = cache.get(k);
+  await loadPlanTable();
   if (hit && Date.now() - hit.at < 60_000) return hit.v;
   const ws = must(await db().from("workspaces").select("*").eq("slug", wsSlug).maybeSingle()) as (WidgetCtx["workspace"] & { deleted_at?: string | null; locked_at?: string | null }) | null;
   if (!ws || ws.deleted_at || ws.locked_at) throw new HttpError(404, "workspace_not_found"); // 삭제 예약되거나 잠긴(Free 1개만 남김) 워크스페이스는 위젯을 닫는다

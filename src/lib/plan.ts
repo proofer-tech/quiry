@@ -1,4 +1,6 @@
 import "server-only";
+import { loadPlanTable } from "./plan-load";
+import { planLimit } from "./plan-table";
 import { db, must } from "./db";
 import { esc, mailLayout, sendMail } from "./mail";
 import { t, type Locale } from "./i18n";
@@ -36,8 +38,9 @@ async function sendLimitMail(j: Record<string, unknown>) {
   });
 }
 
-// 콘솔 배너용: free 이고 한도에 도달했는가
+// 콘솔 배너용: 연락처 한도가 있는 플랜이고 한도에 도달했는가
 export async function contactLimitReached(workspaceId: string) {
-  const w = must(await db().from("workspaces").select("plan,contact_limit_notified_at").eq("id", workspaceId).maybeSingle()) as { plan: string; contact_limit_notified_at: string | null } | null;
-  return w?.plan === "free" && !!w.contact_limit_notified_at;
+  await loadPlanTable();
+  const w = must(await db().from("workspaces").select("plan,plan_override,contact_limit_notified_at").eq("id", workspaceId).maybeSingle()) as { plan: string; plan_override: unknown; contact_limit_notified_at: string | null } | null;
+  return !!w && planLimit(w, "contact_limit") !== null && !!w.contact_limit_notified_at;
 }

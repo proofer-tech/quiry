@@ -11,6 +11,7 @@ import QrButton from "../../QrButton";
 import LkIcon, { Favicon } from "../../LkIcon";
 import { monthDay } from "../../fmt";
 import { linkCtx } from "../../title";
+import { hasFeature } from "@/lib/plan-table";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     return `/console/${slug}/links${s ? `?${s}` : ""}`;
   };
   const filtered = !!f.q || f.from !== "all";
-  const free = ctx.workspace.plan !== "partner";
+  const free = !hasFeature(ctx.workspace, "skip_link_screen");
 
   return (
     <div className="lk-shell">

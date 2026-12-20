@@ -1,4 +1,6 @@
 import "server-only";
+import { loadPlanTable } from "./plan-load";
+import { hasFeature } from "./plan-table";
 import { db, must } from "@/lib/db";
 
 // 보내는 사람: 사이트마다 하나, 사이트 둘 이상 묶음은 Partner 만, 주소는 verified 도메인에서만.
@@ -18,8 +20,9 @@ async function check(wsId: string, i: SenderInput, selfId?: string) {
   const d = must(await db().from("send_mail_domains").select("id,status,domain").eq("workspace_id", wsId).eq("id", i.domain_id).maybeSingle()) as { id: string; status: string; domain: string } | null;
   if (!d || d.status !== "verified") throw new SenderError("domain_required");
   if (sites.length > 1) {
-    const w = must(await db().from("workspaces").select("plan").eq("id", wsId).maybeSingle()) as { plan: string } | null;
-    if (w?.plan !== "partner") throw new SenderError("forbidden");
+    await loadPlanTable();
+    const w = must(await db().from("workspaces").select("plan,plan_override").eq("id", wsId).maybeSingle()) as { plan: string; plan_override: unknown } | null;
+    if (!hasFeature(w, "send_senders")) throw new SenderError("forbidden");
   }
   const taken = must(await db().from("send_sender_sites").select("widget_id,sender_id").eq("workspace_id", wsId).in("widget_id", sites)) as { widget_id: string; sender_id: string }[];
   if (taken.some((t) => t.sender_id !== selfId)) throw new SenderError("site_taken");

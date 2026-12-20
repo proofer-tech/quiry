@@ -1,4 +1,6 @@
 import "server-only";
+import { loadPlanTable } from "./plan-load";
+import { plansWithLimit } from "./plan-table";
 import { db, must } from "./db";
 import { DEFAULT_LOCALE, INTL_LOCALE, isLocale, t, type Locale } from "./i18n";
 import { baseUrl } from "./base-url";
@@ -47,8 +49,9 @@ async function sendOne(acc: Acc, wsId: string, type: string, mail: ReturnType<ty
 }
 
 export async function sendKeepNotices(now = Date.now()) {
+  await loadPlanTable();
   const rows = must(await db().from("workspaces").select("id,owner_account_id,keep_required_at")
-    .eq("plan", "free").is("deleted_at", null).is("locked_at", null).not("keep_required_at", "is", null).not("owner_account_id", "is", null)) as Row[];
+    .in("plan", plansWithLimit("workspace_limit")).is("deleted_at", null).is("locked_at", null).not("keep_required_at", "is", null).not("owner_account_id", "is", null)) as Row[];
   const byOwner = new Map<string, Row[]>();
   for (const r of rows) byOwner.set(r.owner_account_id, [...(byOwner.get(r.owner_account_id) ?? []), r]);
   let first = 0, reminder = 0;

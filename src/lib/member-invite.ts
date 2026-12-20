@@ -16,7 +16,7 @@ export async function createInvite(
   const inviter = c.account.name ?? c.account.email;
   const gnames = valid.map((g) => g.name).join(", ") || t(c.locale, "mail.common.none");
   const exp = new Date(Date.now() + 14 * 86400_000).toLocaleDateString(INTL_LOCALE[c.locale], { month: "long", day: "numeric", timeZone: "Asia/Seoul" });
-  const wsRow = (await db().from("workspaces").select("theme,plan,hide_brand").eq("id", c.workspace.id).maybeSingle()).data as { plan?: string; hide_brand?: boolean; theme?: { logo?: { light?: string | null } } } | null;
+  const wsRow = (await db().from("workspaces").select("theme,plan,plan_override,hide_brand").eq("id", c.workspace.id).maybeSingle()).data as { plan?: string; plan_override?: unknown; hide_brand?: boolean; theme?: { logo?: { light?: string | null } } } | null;
   const logo = wsRow?.theme?.logo?.light ?? null;
   await sendMail({
     to: email, workspaceId: c.workspace.id, locale: c.locale, // 초대 메일은 초대한 사람의 언어

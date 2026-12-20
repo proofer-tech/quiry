@@ -6,7 +6,8 @@ import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { listItems, getItem, getDraft, termSites } from "@/lib/consent-items";
 import { kstToday } from "@/lib/term-public";
-import { isPartner, readNotice } from "@/lib/term-settings";
+import { readNotice } from "@/lib/term-settings";
+import { hasFeature } from "@/lib/plan-table";
 import { listTemplates } from "@/lib/send-templates";
 import { loadSendWs } from "@/lib/send-data";
 import { sendBaseUrl, baseUrl, termBaseUrl } from "@/lib/base-url";
@@ -45,7 +46,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { item, versions } = found;
   const site = sites.find((x) => x.id === item.widget_id) ?? null;
   const items = await listItems(ctx.workspace.id, item.widget_id); // 왼쪽 목록은 같은 사이트 항목만
-  const partner = isPartner(ctx.workspace.plan);
+  const partner = hasFeature(ctx.workspace, "consent_auto_notice");
   const canWrite = !ctx.workspace.locked_at && ctx.can("term.write");
   const pubKeys = ["btn", "title", "item", "ver", "eff", "effHint", "note", "req", "ph", "hint", "agree", "cancel", "close", "err.invalid", "err.too_close", "warn.notify", "btnNotify", ...["label", "none", "noneHint", "yes", "yesHint", "to", "toV", "when", "whenV", "how", "howV", "unf", "unfHint", "pv", "foot", "saved", "off"].map((k) => `nt.${k}`)];
   const mailKeys: [string, string][] = [["nt.pvSubject", "subject"], ["nt.pvBody.a", "a"], ["nt.pvBody.cmp", "cmp"], ["nt.pvBody.b", "b"], ["nt.pvBody.wd", "wd"], ["nt.pvBody.c", "c"]];

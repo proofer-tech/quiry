@@ -1,4 +1,6 @@
 import { consentEvidence } from "@/lib/consent-evidence";
+import { hasFeature, type PlanRef } from "./plan-table";
+import { loadPlanTable } from "./plan-load";
 import "server-only";
 import { db, must, rpc } from "./db";
 import { randomId, createLink } from "./link-data";
@@ -37,7 +39,7 @@ export class SendError extends Error {
 const actorJson = (a: SendActor) => a;
 
 // ---- 워크스페이스 바탕(연동 값, 보내는 사람 정보) ----
-export type SendWs = { id: string; slug: string; name: string; plan: string; hide_brand: boolean; send_enabled: boolean; link_enabled: boolean; sender: Sender; accent: string | null; locked: boolean; ses_tenant_name?: string | null; send_domain?: string | null; send_from_local?: string | null };
+export type SendWs = { id: string; slug: string; name: string; plan: string; plan_override?: unknown; hide_brand: boolean; send_enabled: boolean; link_enabled: boolean; sender: Sender; accent: string | null; locked: boolean; ses_tenant_name?: string | null; send_domain?: string | null; send_from_local?: string | null };
 // 발송 From 의 출처: 워크스페이스의 첫 보내는 사람(send_senders) 중 도메인이 verified 인 것. 없으면 옛 send_domain_id 로 폴백한다.
 // ponytail: 발송마다 보내는 사람을 고르는 곳이 아직 없어 가장 먼저 만든 사람을 쓴다
 async function sendFromOf(wsId: string, legacyDomainId: string | null, legacyLocal: string | null): Promise<{ domain: string | null; local: string | null }> {
@@ -50,11 +52,12 @@ async function sendFromOf(wsId: string, legacyDomainId: string | null, legacyLoc
   return { domain: d?.domain ?? null, local: legacyLocal };
 }
 export async function loadSendWs(wsId: string): Promise<SendWs> {
-  const w = must(await db().from("workspaces").select("id,slug,name,plan,hide_brand,settings,send_sender,locked_at,ses_tenant_name,send_domain_id,send_from_local").eq("id", wsId).single()) as
-    { send_domain_id?: string | null; send_from_local?: string | null; ses_tenant_name?: string | null; id: string; slug: string; name: string; plan: string; hide_brand: boolean | null; settings: Record<string, unknown> | null; send_sender: Sender | null; locked_at: string | null };
+  await loadPlanTable();
+  const w = must(await db().from("workspaces").select("id,slug,name,plan,plan_override,hide_brand,settings,send_sender,locked_at,ses_tenant_name,send_domain_id,send_from_local").eq("id", wsId).single()) as
+    { send_domain_id?: string | null; send_from_local?: string | null; ses_tenant_name?: string | null; id: string; slug: string; name: string; plan: string; plan_override: unknown; hide_brand: boolean | null; settings: Record<string, unknown> | null; send_sender: Sender | null; locked_at: string | null };
   const on = servicesOn(w.settings);
   const d = await sendFromOf(wsId, w.send_domain_id ?? null, w.send_from_local ?? null);
-  return { send_domain: d.domain, send_from_local: d.local, id: w.id, slug: w.slug, name: w.name, plan: w.plan, hide_brand: hideBrandOf({ plan: w.plan, hide_brand: w.hide_brand }), send_enabled: on.send, link_enabled: on.link, sender: w.send_sender ?? {}, accent: null, locked: !!w.locked_at, ses_tenant_name: w.ses_tenant_name };
+  return { send_domain: d.domain, send_from_local: d.local, id: w.id, slug: w.slug, name: w.name, plan: w.plan, plan_override: w.plan_override, hide_brand: hideBrandOf({ plan: w.plan, plan_override: w.plan_override, hide_brand: w.hide_brand }), send_enabled: on.send, link_enabled: on.link, sender: w.send_sender ?? {}, accent: null, locked: !!w.locked_at, ses_tenant_name: w.ses_tenant_name };
 }
 export async function sendEnabled(wsId: string): Promise<boolean> {
   const w = must(await db().from("workspaces").select("settings").eq("id", wsId).maybeSingle()) as { settings: Record<string, unknown> | null } | null;
@@ -435,11 +438,11 @@ export const enqueueDispatch: Enqueue = async (sendId, delaySec) => {
 
 // ---- 보내기 계획: 광고와 일반의 동의 걸러내기, 야간 처리, 한도(D12, D13) ----
 export const FREE_MONTHLY = 100;
-// 이번 달 한도: 운영자가 정한 workspaces.send_month_limit 이 먼저고, 없으면 Free 만 100통. null 이면 한도 없음
-export async function monthLimit(wsId: string, plan: string): Promise<number | null> {
+// 이번 달 한도: 운영자가 정한 workspaces.send_month_limit 이 먼저고, 없으면 send_unlimited 기능이 없는 플랜(Free)만 100통. null 이면 한도 없음
+export async function monthLimit(wsId: string, plan: PlanRef): Promise<number | null> {
   const r = await db().from("workspaces").select("send_month_limit").eq("id", wsId).maybeSingle();
   const set = r.error ? null : (r.data as { send_month_limit: number | null } | null)?.send_month_limit ?? null;
-  return set && set > 0 ? set : plan === "free" ? FREE_MONTHLY : null;
+  return set && set > 0 ? set : hasFeature(plan, "send_unlimited") ? null : FREE_MONTHLY;
 }
 const KST = 9 * 3600_000;
 const nextEight = (at: Date) => { const k = new Date(at.getTime() + KST); k.setUTCHours(8, 0, 0, 0); if (k.getTime() <= at.getTime() + KST) k.setUTCDate(k.getUTCDate() + 1); return new Date(k.getTime() - KST); };
@@ -525,7 +528,7 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   if (!r.items.length) throw new SendError("no_recipients");
   const firstAd = s.purpose === "ad" && (await stage("first_ad", () => isFirstAd(wsId)));
   if (firstAd && !opts.adAck) throw new SendError("ad_ack");
-  const lim = await stage("limit", () => monthLimit(wsId, ws.plan));
+  const lim = await stage("limit", () => monthLimit(wsId, ws));
   if (lim !== null && (await stage("limit", () => monthUsed(wsId, at ?? new Date()))) + r.items.length > lim) throw new SendError("limit");
   const fresh = r.items.filter((i) => !i.contact_id);
   if (fresh.length) {

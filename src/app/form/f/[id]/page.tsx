@@ -12,7 +12,8 @@ import { t } from "@/lib/i18n";
 import { loadWidget, siteOf, widgetTheme } from "@/lib/widget";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import FormPage, { type PubForm } from "./FormPage";
-import { hideBrandOf, isPartnerPlan } from "@/lib/brand";
+import { hideBrandOf } from "@/lib/brand";
+import { hasFeature } from "@/lib/plan-table";
 import Unavailable from "./Unavailable";
 
 export const dynamic = "force-dynamic";
@@ -61,8 +62,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   }
   if (!row || !ctx) return <Frame css={themeCss(DEFAULT_THEME)} embed={embed}><FormPage embed={embed} layer={layer} locale={widgetLocale(null, accept)} closed="missing" form={null} brand /></Frame>;
 
-  // 임베드(inline)는 Partner 전용. 아니면(내려간 경우 포함) 설문을 그리지 않고 부모 로더에 알린다
-  if (inline && !isPartnerPlan(ctx.workspace)) return <Unavailable />;
+  // 임베드(inline)는 form_embed 기능(Partner). 아니면(내려간 경우 포함) 설문을 그리지 않고 부모 로더에 알린다
+  if (inline && !hasFeature(ctx.workspace, "form_embed")) return <Unavailable />;
   const locale = widgetLocale(siteOf(ctx), accept);
   const theme = widgetTheme(ctx);
   const open = row.status === "open" && row.submit_by === "anyone"; // 실제 제출 가능 여부(closedReason 규칙 유지)

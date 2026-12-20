@@ -1,4 +1,6 @@
 import "server-only";
+import { loadPlanTable } from "./plan-load";
+import { plansWithFeature } from "./plan-table";
 import { db, must } from "./db";
 import { fillNotice } from "./consent-notice";
 import { RESULT_ITEM_KEY, dueEvents, noticeCycleKey, noticeGate, noticeRecipientId, type EventLite } from "./consent-result-notice";
@@ -15,7 +17,8 @@ export type JobResult = { workspaces: number; sent: number; skipped: number };
 
 export async function runResultNotices(now = new Date(), only?: string): Promise<JobResult> {
   const out: JobResult = { workspaces: 0, sent: 0, skipped: 0 };
-  let q = db().from("workspaces").select("id,plan,settings").eq("plan", "partner").not("settings->term->auto_notice", "is", null);
+  await loadPlanTable();
+  let q = db().from("workspaces").select("id,plan,settings").in("plan", plansWithFeature("consent_auto_notice")).not("settings->term->auto_notice", "is", null);
   if (only) q = q.eq("id", only);
   for (const w of must(await q) as Ws[]) {
     try { const r = await noticeWorkspace(w, now); out.workspaces++; out.sent += r.sent; out.skipped += r.skipped; }
