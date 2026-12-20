@@ -14,7 +14,7 @@ export const LAW_DOMAIN_HTML = `
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg><span>밤 9시부터 아침 8시까지는 야간 광고에 동의한 사람에게만</span></li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg><span>처음 보내는 광고는 보내는 쪽 책임을 한 번 확인</span></li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg><span>언제 어느 버전에 동의했는지 quiry 약관과 동의에 남아요</span></li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg><span>동의 처리 결과 통지와 재확인 메일은 Partner에서 자동으로</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"></path></svg><span>동의 처리 결과 통지와 2년 재확인 메일은 Business에서 자동으로</span></li>
         </ul>
       </div>
       <div class="site mailv" aria-label="받는 사람이 보는 광고 메일: 제목 앞 (광고), 아래 보내는 쪽 정보와 수신 거부 링크">

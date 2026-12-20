@@ -14,7 +14,7 @@ export const HERO_HTML = `
       <p class="lead">quiry 고객에 모인 연락처로 바로 메일을 보내세요.<br>광고 표기와 수신 거부, 동의 확인은 보낼 때마다 quiry가 챙겨요.</p>
       <div class="cta">
         <div class="btns"><a class="btn" href="/login?next=%2Fconsole">무료로 시작하기</a><a class="btn line" href="#how">받는 사람이 보는 메일</a></div>
-        <p class="sub"><span>우리 도메인을 인증하면 바로 보내요. 한 달 100통까지 무료예요.</span></p>
+        <p class="sub"><span>우리 도메인을 인증하면 바로 보내요. 매달 메일 1만 통 분량이 무료예요.</span></p>
       </div>
     </div>
     <div class="wrap">

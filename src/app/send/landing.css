@@ -351,12 +351,11 @@
 .ll .price .head{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:16px;max-width:760px;margin:0 auto}
 .ll .price .head h2{font-size:56px;line-height:1.18}
 .ll .price .head p{margin:0;font-size:20px}
-.ll .plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:64px}
+.ll .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:64px}
 .ll .plan{position:relative;display:flex;flex-direction:column;padding:40px;border-radius:28px;background:var(--paper)}
 .ll .plan.pro{background:var(--ink);color:#fff}
 .ll .plan .nm{font-size:22px;font-weight:700;letter-spacing:-.02em}
 .ll .plan .pr{margin-top:12px;font-size:48px;line-height:1.1;letter-spacing:-.03em;font-weight:700}
-.ll .plan.pro .pr{font-size:28px;line-height:1.3;padding:11px 0 6px}
 .ll .plan .for{margin-top:12px;font-size:17px;color:var(--sub)}
 .ll .plan.pro .for{color:color-mix(in srgb,#fff 66%,transparent)}
 .ll .plan ul{list-style:none;display:flex;flex-direction:column;gap:14px;margin:32px 0 36px;padding:28px 0 0;border-top:1.5px solid var(--line)}
@@ -368,8 +367,8 @@
 .ll .plan li small{display:block;font-size:14px;color:var(--sub)}
 .ll .plan .btn{margin-top:auto;align-self:stretch;min-height:64px;font-size:19px}
 .ll .plan .btn::after{content:"→";margin-left:4px}
-.ll .plan:not(.pro) .btn{background:var(--ink);color:#fff;box-shadow:none}
-.ll .plan:not(.pro) .btn:hover{background:var(--p)}
+.ll .plan:not(.pro):not(.ptn) .btn{background:var(--ink);color:#fff;box-shadow:none}
+.ll .plan:not(.pro):not(.ptn) .btn:hover{background:var(--p)}
 .ll .plan.pro .btn{background:#fff;color:var(--ink)}
 .ll .plan.pro .btn:hover{background:var(--c-orange)}
 .ll .plan .stk{right:28px;top:-26px;width:72px}
@@ -419,7 +418,7 @@
   .ll .plans{grid-template-columns:minmax(0,1fr);margin-top:40px}
   .ll .plan{padding:28px 24px;border-radius:22px}
   .ll .plan .pr{font-size:40px}
-  .ll .plan.pro .pr{font-size:28px}
+  .ll .plan.ptn .pr{font-size:28px}
   .ll .plan .stk{width:56px;right:20px;top:-20px}
   .ll .price .deco{display:none}
   .ll .faq summary{font-size:18px}
@@ -428,3 +427,24 @@
   .ll .band .cta{flex-direction:column;align-items:stretch}
   .ll .band .row .stk{width:52px;border-width:3px}
 }
+
+/* 요금 3단: Free, Business(진한 카드), Partner(밝은 카드) */
+.ll .plan li small{line-height:1.5;margin-top:4px}
+.ll .plan.pro li small{color:color-mix(in srgb,#fff 62%,transparent)}
+.ll .plan .pr small{margin-left:6px;font-size:17px;font-weight:400;letter-spacing:0;color:var(--sub)}
+.ll .plan.pro .pr small{color:color-mix(in srgb,#fff 66%,transparent)}
+.ll .plan:not(.pro) li.base{color:var(--sub)}
+.ll .plan li svg{flex:none}
+.ll .plan.ptn{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.ll .plan.ptn .pr{font-size:28px;line-height:1.3;padding:11px 0 6px}
+.ll .plan.ptn .btn{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.ll .plan.ptn .btn:hover{background:var(--paper2)}
+@media (min-width:961px){.ll .plan{padding:36px 32px}.ll .plan .pr{font-size:42px}.ll .plan.ptn .pr{font-size:28px}}
+.ll .crs{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin-top:28px;padding:24px 32px;border-radius:24px;background:var(--paper)}
+.ll .crs h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.ll .crs ul{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0;padding:0;list-style:none}
+.ll .crs li{display:inline-flex;align-items:center;gap:8px;font-size:15px}
+.ll .crs p{flex-basis:100%;margin:0;font-size:14px;line-height:1.6;color:var(--sub)}
+.ll .ccc{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 5px;border-radius:999px;background:#FFF4D6;color:#7A4F00;font-size:12.5px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ll .ccc svg{width:15px;height:15px;flex:none;color:#C98A00;margin:0}
+@media (max-width:960px){.ll .crs{padding:20px;border-radius:20px}}
