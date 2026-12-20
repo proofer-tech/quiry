@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { currentUser } from "@/lib/console-auth";
 import { pickLocale, t } from "@/lib/i18n";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
+import SiteFooter from "@/components/SiteFooter";
 import "@/styles/q-base.css";
 import "../send/send.css";
 import "./term.css";
@@ -16,6 +17,7 @@ export default async function TermHome() {
   if (await currentUser()) redirect("/console");
   const L = pickLocale((await headers()).get("accept-language"));
   return (
+    <div style={{ background: "var(--wh)" }}>
     <div className="sd-console td-console sd-unsub">
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <main className="sd-un-card">
@@ -24,6 +26,8 @@ export default async function TermHome() {
         <p>{t(L, "term.home.body")}</p>
         <a className="sd-btn" href={`/login?next=${encodeURIComponent("/console")}`}>{t(L, "term.home.login")}</a>
       </main>
+    </div>
+    <SiteFooter L={L} base="https://quiry.me" maxw={440} pad={24} line={false} />
     </div>
   );
 }
