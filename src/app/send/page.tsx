@@ -30,9 +30,17 @@ export const metadata: Metadata = {
   },
 };
 
+// 화면 FAQ 와 같은 문구를 쓰려고 landing-html 의 details 에서 질문과 답을 뽑는다.
+const FAQ = [...SEND_LANDING_HTML.matchAll(/<details[^>]*><summary>(.*?)<\/summary><p>(.*?)<\/p><\/details>/g)].map((m) => ({
+  "@type": "Question",
+  name: m[1],
+  acceptedAnswer: { "@type": "Answer", text: m[2] },
+}));
+
 const LD = [
   { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "quiry 발송", url: URL, applicationCategory: "BusinessApplication", operatingSystem: "Web", inLanguage: "ko", description: DESC },
   { "@context": "https://schema.org", "@type": "Organization", name: "quiry", url: "https://quiry.me/", logo: "https://quiry.me/icon.svg" },
+  { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ },
 ];
 
 // send.quiry.me / : 로그인한 사람은 워크스페이스 입구(/console)로, 아니면 랜딩. 시안 SendLanding.
