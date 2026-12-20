@@ -1,4 +1,4 @@
-import { lookupToken } from "@/lib/mcp/auth";
+import { lookupToken, throttle } from "@/lib/mcp/auth";
 import { contactInScope, T, type Tok } from "@/lib/mcp/guard";
 import { MAX_ENTRIES, authorize, consentBlocked, consentStatus, dbDeps, writeConsents } from "@/lib/consent-api";
 
@@ -13,6 +13,8 @@ const fail = (status: number, error: string, message: string) => Response.json({
 async function auth(req: Request, key: string): Promise<Tok | Response> {
   const a = await authorize(lookupToken, req.headers.get("authorization"), key);
   if (!("t" in a)) return fail(a.status, a.error, a.message);
+  const limited = await throttle(a.t, req);
+  if (limited) return limited;
   if (await consentBlocked(a.t.workspaceId)) return fail(403, "workspace_locked", T("mcp.error.workspaceLocked"));
   return a.t;
 }

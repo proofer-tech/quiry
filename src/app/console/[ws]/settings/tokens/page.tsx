@@ -34,6 +34,7 @@ export default async function Tokens({ params, searchParams }: { params: Promise
     { id: string; api_token_id: string | null; last_used_at: string | null; created_at: string; client: { client_name: string | null } | null; account: { email: string } | null; api: { name: string; permission_keys: string[] } | null }[];
   const conns = new Map<string, number>(); // 토큰별 살아 있는 Claude 연결 수
   for (const a of apps) if (a.api_token_id) conns.set(a.api_token_id, (conns.get(a.api_token_id) ?? 0) + 1);
+  const surges = must(await db().rpc("api_call_surges")) as { workspace_id: string; name: string; last_hour: number }[]; // 메일은 끈 상태: 콘솔 알림만
   const perms = must(pr) as { key: string; area: string; description: string }[];
 
   const cmd = `claude mcp add --transport http quiry ${BASE}/api/mcp --header "Authorization: Bearer ${t(ctx.locale, "settings.tokens.tokenPlaceholder")}"`;
@@ -131,6 +132,7 @@ export default async function Tokens({ params, searchParams }: { params: Promise
           <h1>{T("settings.nav.tokens")}</h1>
         </div>
       </header>
+      {surges.filter((x) => x.workspace_id === ctx.workspace.id).map((x) => <div key={x.name} className="q-banner dg"><div className="q-bt"><b>{T("settings.tokens.surgeTitle", { name: x.name })}</b>{T("settings.tokens.surgeBody", { n: x.last_hour })}</div></div>)}
       <section className="q-sec">
         <div className="q-sech"><h2>{T("settings.tokens.mcp")}</h2><CopyCmd text={cmd} label={T("settings.tokens.copyCommand")} copiedLabel={T("common.copied")} /></div>
         <code className="q-code">{cmd}</code>

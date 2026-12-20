@@ -1,5 +1,5 @@
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
-import { lookupToken as lookup } from "@/lib/mcp/auth";
+import { lookupToken as lookup, throttle } from "@/lib/mcp/auth";
 import { registerContacts } from "@/lib/mcp/contacts";
 import { registerConsent } from "@/lib/mcp/consent";
 import { registerContactAdmin } from "@/lib/mcp/contact-admin";
@@ -53,12 +53,15 @@ const handler = createMcpHandler(
   { serverInfo: SERVER_INFO },
 );
 
+const limits = new WeakMap<Request, Response>();
 const authed = withMcpAuth(
   handler,
-  async (_req, token) => {
+  async (req, token) => {
     if (!token) return undefined;
     const tok = await lookup(token);
     if (!tok) return undefined;
+    const limited = await throttle(tok, req);
+    if (limited) { limits.set(req, limited); return undefined; } // withMcpAuth 는 던진 예외를 401 로 바꾸므로 gate 가 꺼내 쓴다
     return { token, clientId: `${token.startsWith("qoa_") ? "oauth" : "api_token"}:${tok.tokenId}`, scopes: [...tok.keys], extra: { tok } };
   },
   { required: true, resourceMetadataPath: "/.well-known/oauth-protected-resource/api/mcp" },
@@ -74,7 +77,8 @@ async function gate(req: Request): Promise<Response> {
     const anon = msgs.every((m) => m && typeof m === "object" && (m as { method?: unknown }).method !== "tools/call");
     if (anon) return handler(req);
   }
-  return authed(req);
+  const res = await authed(req);
+  return limits.get(req) ?? res;
 }
 
 export { gate as GET, gate as POST, gate as DELETE };

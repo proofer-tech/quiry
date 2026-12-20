@@ -29,3 +29,11 @@ async function lookupOauth(token: string): Promise<Tok | null> {
   return { tokenId: t.id, apiTokenId: t.api_token_id, apiTokenName: t.api.name, workspaceId: t.workspace_id, accountId: t.account_id, keys: new Set(t.api.permission_keys.filter((k) => held.has(k))) };
 }
 
+
+// 토큰별 호출 기록과 상한(분당 rate_per_min, 하루 rate_per_day: api_tokens 열). 통과면 null, 막으면 429 응답.
+// 인증을 통과한 모든 API 와 MCP 호출이 api_calls 에 남는다(OAuth 연결도 가리키는 API 토큰 몫으로 센다).
+export async function throttle(tok: { apiTokenId: string }, req: Request): Promise<Response | null> {
+  const wait = await rpc<number>("api_call_take", { p_token: tok.apiTokenId, p_path: new URL(req.url).pathname });
+  if (!wait) return null;
+  return Response.json({ error: "rate_limited", message: `Too many requests for this token. Retry in ${wait} seconds.` }, { status: 429, headers: { "Retry-After": String(wait) } });
+}
