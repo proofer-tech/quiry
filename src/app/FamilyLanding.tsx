@@ -3,6 +3,7 @@ import { t, type Locale } from "@/lib/i18n";
 import FamilyLandingB from "./FamilyLandingB";
 import "./family-landing.css";
 import FamilyMotion from "./FamilyMotion";
+import SiteFooter from "@/components/SiteFooter";
 
 // quiry.me 패밀리 랜딩 위쪽 절반: 머리, 히어로, 고객 상세, 앱 카드, 큰 글자 띠.
 // 시안 design/snapshot/boards/FamilyLanding.dc.html 을 그대로 옮긴다. 아래 구역(설치, 요금, 자주 묻는 질문)은 FamilyLandingB 가 그린다.
@@ -44,7 +45,7 @@ const stk = (animal: string, bg: string, r: number, pos: React.CSSProperties, ke
   <span key={key} className="stk" style={{ "--bg": `var(--c-${bg})`, "--r": `${r}deg`, ...pos } as React.CSSProperties}><img src={`/avatars/${animal}.webp`} alt="" /></span>
 );
 
-export default function FamilyLanding({ L = "ko" }: { L?: Locale }) {
+export default async function FamilyLanding({ L = "ko" }: { L?: Locale }) {
   const T = (k: string) => t(L, `fl.${k}`);
   const lines = (k: string) => T(k).split("|").map((s, i) => <Fragment key={i}>{i > 0 && <br />}{s}</Fragment>);
   const hubApps: [App, React.CSSProperties][] = [
@@ -177,6 +178,7 @@ export default function FamilyLanding({ L = "ko" }: { L?: Locale }) {
         </div>
       </section>
       <div className="flb"><FamilyLandingB L={L} /></div>
+      <SiteFooter L={L} switchTo />
     </div>
   );
 }
