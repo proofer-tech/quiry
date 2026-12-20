@@ -10,7 +10,7 @@ import LkIcon from "@/app/link/LkIcon";
 import { UnsubForm } from "./UndoButton";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: t("ko", "send.title.brand"), robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: { absolute: t("ko", "send.title.brand") }, robots: { index: false, follow: false } };
 
 // 메일의 수신 거부 링크(시안 ConsentUnsubChoice): 로그인 없이 "수신 거부"를 한 번 누르면 이 메일을 보낸 사이트의 광고 수신만 거부한다.
 // 문의 답변 알림 메일은 계속 간다. 옛 링크(/u/<토큰>)도 같은 주소로 동작하고, 메일 앱의 원클릭 거부는 POST /api/send/unsub 가 받는다.

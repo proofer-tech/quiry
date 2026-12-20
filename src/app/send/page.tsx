@@ -19,7 +19,7 @@ const OG_IMAGE_SEND = { url: "https://send.quiry.me/og-send.png?v=20261220", wid
 const URL = "https://send.quiry.me/";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESC,
   alternates: { canonical: URL },
   robots: { index: true, follow: true },
