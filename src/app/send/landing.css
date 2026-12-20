@@ -1,0 +1,90 @@
+/* send.quiry.me 랜딩. 시안 SendLanding.dc.html 의 CSS 를 .ll 아래로 묶었다(link 랜딩과 같은 방식). 서비스 색은 주황 #C2410C */
+/* ===== 공통: 토큰, 상단 바, 워드마크, 버튼, 섹션 머리 ===== */
+.ll{
+  --paper:#FBF6EC;--paper2:#F4EDDF;--ink:#0B1020;--sub:#5B6172;--line:#E8E0D0;
+  --p:#C2410C;--ph:#9A3412;--ps:#FFF1E8;--on-p:#FFFFFF;--q:#344FE0;--qs:#EEF2FF;
+  --c-yellow:#FCE7A1;--c-blue:#C3D0FB;--c-red:#F9C2BC;--c-pink:#F8CFE0;--c-purple:#D9CEF5;
+  --c-green:#C6E6CD;--c-orange:#FDDCC4;--c-sky:#C7E6F8;--c-lime:#DCEDB6;--c-mint:#BFEBDF;--c-teal:#BFE4E8;--c-sky:#CDE8F9;
+  --code-bg:#0B1020;--code-fg:#E6E9F5;--code-dim:#8A93B2;--code-str:#FDBA8C;
+  --sh-stk:0 10px 24px -10px rgba(40,30,10,.35);
+  --sh-shot:0 30px 60px -28px rgba(20,30,80,.45);
+  position:relative;width:100%;background:var(--paper);color:var(--ink);
+  font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  font-size:18px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:clip;word-break:keep-all}
+.ll *{box-sizing:border-box}
+.ll :where(a){color:inherit;text-decoration:none}
+.ll :where(h1,h2,h3,p,ul,figure){margin:0;padding:0}
+.ll img{display:block;max-width:100%;height:auto}
+.ll svg{flex:none}
+.ll .wrap{width:100%;max-width:1320px;margin:0 auto;padding:0 60px}
+
+.ll .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:0 28px;border-radius:999px;border:0;background:var(--p);color:var(--on-p);font:inherit;font-size:17px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background .15s,transform .15s}
+.ll .btn:hover{background:var(--ph)}
+.ll .btn:active{transform:translateY(1px)}
+.ll .btn:focus-visible{outline:2px solid var(--p);outline-offset:3px}
+.ll .btn.line{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.ll .btn.line:hover{background:var(--paper2)}
+.ll .btn.sm{min-height:42px;padding:0 18px;font-size:15px}
+.ll .btn.ghost{background:transparent;color:var(--ink);font-weight:400}
+.ll .btn.ghost:hover{background:var(--paper2)}
+
+/* 헤더 */
+.ll .hd{position:relative;z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);border-bottom:1px solid var(--line)}
+.ll .hd .wrap{display:flex;align-items:center;gap:40px;height:72px}
+.ll .wm{display:inline-flex;align-items:center;gap:8px}
+/* quiry 워드마크 끈 그대로, form 은 같은 끈 문법으로 작게(0.58배, 기준선 맞춤) 청록 */
+.ll .wm svg{display:block;height:34px;width:auto}
+.ll .hd nav{display:flex;gap:28px;font-size:16px;color:var(--sub)}
+.ll .hd nav a:hover{color:var(--ink)}
+.ll .hd .sp{flex:1}
+.ll .hd .acts{display:flex;align-items:center;gap:8px}
+.ll .sib{color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-color:color-mix(in srgb,var(--sub) 50%,transparent)}
+.ll .sib:hover{text-decoration-color:currentColor}
+
+/* 스티커 */
+.ll .stk{position:absolute;display:block;aspect-ratio:1;border-radius:50%;background:var(--bg);border:6px solid #fff;box-shadow:var(--sh-stk);transform:rotate(var(--r,0deg))}
+.ll .stk img{width:100%;height:100%;object-fit:contain;padding:8%}
+.ll .bub{position:absolute;max-width:290px;padding:14px 18px;border-radius:22px;border:5px solid #fff;box-shadow:var(--sh-stk);font-size:16px;line-height:1.45}
+.ll .bub.me{background:var(--p);color:var(--on-p);border-bottom-right-radius:8px}
+.ll .bub.team{background:#fff;color:var(--ink);border-bottom-left-radius:8px}
+.ll .bub .who{display:block;margin-bottom:4px;font-size:13px;opacity:.72}
+/* 말풍선과 프로필은 한 덩어리: 꼬리 쪽에 프로필이 붙고 같이 움직인다 */
+.ll .pair{position:absolute;display:flex;align-items:flex-end}
+.ll .pair .bub{position:relative;max-width:300px}
+.ll .pair .stk{position:relative;flex:none;width:64px;z-index:1;margin-bottom:-14px}
+.ll .pair.me .stk{margin-left:-14px}
+.ll .pair.team .stk{margin-right:-14px}
+.ll .pair{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.ll .pair:hover{transform:translateY(-6px)}
+.ll .pair .stk:hover{transform:rotate(var(--r,0deg))}
+
+/* 섹션 머리 */
+.ll .sec{padding:152px 0}
+.ll .hero + .sec{padding-top:192px}
+.ll .head{text-align:center}
+.ll .head h2{font-size:64px;line-height:1.15;letter-spacing:-.03em;font-weight:700}
+.ll .head p{margin:24px auto 0;max-width:640px;font-size:20px;color:var(--sub)}
+.ll #how .head p{max-width:860px}
+
+
+/* 사이트 바닥과 패밀리는 공용 컴포넌트(SiteFooter, FamilySection)가 그린다 */
+
+/* ===== 구역: 히어로(hero.ts) ===== */
+
+/* ===== 구역: 이야기(how.ts): 고객 기록 -> 메일 -> 고객 기록, 실이 세 그림 뒤를 가로로 꿴다 ===== */
+
+/* ===== 구역: 큰 글자 띠(how.ts): 다른 메일 도구를 쓰던 때는 ===== */
+
+/* ===== 구역: MCP로 보내기(mcp.ts) ===== */
+
+/* ===== 구역: 법적 요건(law-domain.ts) ===== */
+
+/* ===== 구역: 도메인 연결(law-domain.ts) ===== */
+
+/* ===== 구역: 요금(price-faq.ts) ===== */
+
+/* ===== 구역: 자주 묻는 질문(price-faq.ts) ===== */
+
+/* ===== 구역: 마지막 띠(price-faq.ts) ===== */
+
+/* ===== 구역: 모션과 인터랙션(SendLandingMotion.tsx) ===== */

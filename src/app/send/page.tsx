@@ -1,32 +1,51 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { currentUser } from "@/lib/console-auth";
-import { pickLocale, t } from "@/lib/i18n";
-import { DEFAULT_THEME, themeCss } from "@/lib/theme";
+import { JsonLd } from "@/components/JsonLd";
+import FamilySection from "@/components/FamilySection";
 import SiteFooter from "@/components/SiteFooter";
-import "@/styles/q-base.css";
-import "./send.css";
+import { shareMeta } from "@/lib/seo";
+import { DEFAULT_THEME, themeCss } from "@/lib/theme";
+import SendLandingMotion from "./SendLandingMotion";
+import { SEND_LANDING_HTML } from "./landing-html";
+import "./landing.css";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: t("ko", "send.title.brand") };
 
-// send.quiry.me / : 로그인한 사람은 워크스페이스 입구(/console)로, 아니면 안내와 로그인.
-export default async function SendHome() {
+const TITLE = "고객 기록에서 받는 사람을 골라 메일 보내기 - quiry 발송";
+const DESC = "고객 기록에서 받는 사람을 골라 메일을 보내요. 열람과 클릭을 보고, 답장은 받은 문의로 들어와요.";
+// send.quiry.me 공유 미리보기 1200x630. public/og-send.png 를 바꾸면 v 값을 올린다.
+const OG_IMAGE_SEND = { url: "https://send.quiry.me/og-send.png?v=20261220", width: 1200, height: 630 };
+const URL = "https://send.quiry.me/";
+
+export const metadata: Metadata = {
+  title: TITLE,
+  description: DESC,
+  alternates: { canonical: URL },
+  robots: { index: true, follow: true },
+  ...shareMeta("ko", TITLE, DESC, URL, OG_IMAGE_SEND),
+  verification: {
+    ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+    ...(process.env.NAVER_SITE_VERIFICATION ? { other: { "naver-site-verification": process.env.NAVER_SITE_VERIFICATION } } : {}),
+  },
+};
+
+const LD = [
+  { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "quiry 발송", url: URL, applicationCategory: "BusinessApplication", operatingSystem: "Web", inLanguage: "ko", description: DESC },
+  { "@context": "https://schema.org", "@type": "Organization", name: "quiry", url: "https://quiry.me/", logo: "https://quiry.me/icon.svg" },
+];
+
+// send.quiry.me / : 로그인한 사람은 워크스페이스 입구(/console)로, 아니면 랜딩. 시안 SendLanding.
+export default async function SendLanding() {
   if (await currentUser()) redirect("/console");
-  const L = pickLocale((await headers()).get("accept-language"));
   return (
-    <div style={{ background: "var(--wh)" }}>
-    <div className="sd-console sd-unsub">
+    <div className="ll" lang="ko">
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
-      <main className="sd-un-card">
-        <b className="sd-un-brand">quiry send</b>
-        <h1>{t(L, "send.home.title")}</h1>
-        <p>{t(L, "send.home.body")}</p>
-        <a className="sd-btn" href={`/login?next=${encodeURIComponent("/console")}`}>{t(L, "send.home.login")}</a>
-      </main>
-    </div>
-    <SiteFooter L={L} base="https://quiry.me" maxw={440} pad={24} line={false} />
+      <div dangerouslySetInnerHTML={{ __html: SEND_LANDING_HTML }} />
+      <FamilySection current="send" />
+      <SiteFooter L="ko" line={false} />
+      <SendLandingMotion />
+      {LD.map((d) => <JsonLd key={d["@type"]} data={d} />)}
     </div>
   );
 }
