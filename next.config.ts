@@ -20,47 +20,18 @@ const config: NextConfig = {
     // lead.quiry.me 첫 화면은 워크스페이스 고르기(콘솔 입구, 같은 호스트의 /console)로 보낸다
     const leadHas = [{ type: "host" as const, value: "lead\\.(quiry\\.me|localhost)" }];
     const leadRoot = { source: "/", has: leadHas, destination: "/console", permanent: false };
-    // 옛 고객 콘솔 경로(/<ws>...)는 /console/<ws>... 로 301. 쿼리는 Next 가 그대로 붙인다
-    const kskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|lead)(?:/|$))[^/.]+";
-    const leadOld: Redirect[] = [
-      { source: `/:ws(${kskip})`, destination: "/console/:ws" },
-      { source: `/:ws(${kskip})/contacts/:id`, destination: "/console/:ws/contacts/:id" },
-      { source: `/:ws(${kskip})/contacts/:id/consent.csv`, destination: "/console/:ws/contacts/:id/consent.csv" },
-      { source: `/:ws(${kskip})/:page(fields|import)`, destination: "/console/:ws/:page" },
-    ].map((r) => ({ ...r, has: leadHas, statusCode: 301 }));
     // form.quiry.me(로컬은 form.localhost)의 /docs 와 그 하위는 본 사이트의 폼 설치 장으로 영구 이동(308)
     const formHas = [{ type: "host" as const, value: "form\\.(quiry\\.me|localhost)" }];
     const formDocs = ["/docs", "/docs/:path*"].map((source) => ({ source, has: formHas, destination: "https://quiry.me/docs/form-install", permanent: true }));
-    // term.quiry.me 옛 콘솔 경로(/<ws>, /<ws>/i/<id>)는 /console/ 아래로 301. 쿼리는 Next 가 그대로 이어 붙인다.
-    const termHas = [{ type: "host" as const, value: "term\\.(quiry\\.me|localhost)" }];
-    const tk = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|term|en|docs)(?:/|$))[^/.]+";
-    const termOld = [{ source: `/:ws(${tk})`, destination: "/console/:ws" }, { source: `/:ws(${tk})/i/:id`, destination: "/console/:ws/i/:id" }]
-      .map((r) => ({ ...r, has: termHas, permanent: true }));
-    // send.quiry.me 옛 콘솔 경로(/<ws>...)는 /console/ 아래로 301. 쿼리는 Next 가 그대로 이어 붙인다.
-    const sendHasR = [{ type: "host" as const, value: "send\\.(quiry\\.me|localhost)" }];
-    const sk = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|send|u|en|docs)(?:/|$))[^/.]+";
-    const sendOld = [
-      { source: `/:ws(${sk})`, destination: "/console/:ws" },
-      { source: `/:ws(${sk})/:page(templates|sms)`, destination: "/console/:ws/:page" },
-      { source: `/:ws(${sk})/s/:id`, destination: "/console/:ws/s/:id" },
-      { source: `/:ws(${sk})/s/:id/archive`, destination: "/console/:ws/s/:id/archive" },
-    ].map((r) => ({ ...r, has: sendHasR, permanent: true }));
-    // link.quiry.me 의 옛 콘솔 주소(/<ws>/links[/<id>])는 /console/<ws>/links[/<id>] 로 영구 이동(301). 쿼리는 Next 가 그대로 붙인다
-    const lskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|link)(?:/|$))[^/.]+";
-    const linkOldHas = [{ type: "host" as const, value: "link\\.(quiry\\.me|localhost)" }];
-    const linkOld = [["/links", "/console/:ws/links"], ["/links/:id", "/console/:ws/links/:id"]].map(([tail, destination]) => ({ source: `/:ws(${lskip})${tail}`, has: linkOldHas, destination, statusCode: 301 }));
-    // form.quiry.me 옛 콘솔 경로(/<ws>, /<ws>/<사이트>, /<ws>/f/<id>...)는 /console 아래로 301. 공개 화면과 설치 경로는 뺀다.
-    const fk = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|form|en|tally|f|w|m|docs|privacy|terms|u|robots|sitemap|llms)(?:/|$))[^/.]+";
-    const formOld = [{ source: `/:ws(${fk})/:rest*`, destination: "/console/:ws/:rest*" }].map((r) => ({ ...r, has: formHas, statusCode: 301 }));
     const old = ["/login", "/auth/:path*", "/console/:path*"].map((source) => ({ source, has, destination: `https://quiry.me${source}`, permanent: true }));
-    return [...old, { source: "/", has, destination: "https://quiry.me/", permanent: true }, ...formDocs, ...formOld, ...termOld, ...sendOld, ...leadOld, ...linkOld, leadRoot] as Redirect[];
+    return [...old, { source: "/", has, destination: "https://quiry.me/", permanent: true }, ...formDocs, leadRoot] as Redirect[];
   },
   // 매뉴얼 장의 마크다운 원문(/docs/<장>.md, /en/docs/<장>.md)
   async rewrites() {
     // form.quiry.me(로컬은 form.localhost): 같은 앱의 /form 아래 화면으로 다시 쓴다. 정적 파일, api, 로그인은 그대로 둔다.
     const has = [{ type: "host" as const, value: "form\\.(quiry\\.me|localhost)" }];
     const skip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|form)(?:/|$))[^/.]+";
-    // 콘솔은 /console/<ws>/... 아래다. 서브도메인 루트의 옛 콘솔 경로는 redirects 가 301 로 보낸다.
+    // 콘솔은 /console/<ws>/... 아래다. 서브도메인 루트의 옛 콘솔 경로(/<ws>...)는 더 이상 이동시키지 않는다.
     const form = [
       { source: "/", destination: "/form" },
       { source: "/en", destination: "/form/en" },
