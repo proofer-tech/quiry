@@ -45,11 +45,15 @@ const config: NextConfig = {
       { source: `/:ws(${sk})/s/:id`, destination: "/console/:ws/s/:id" },
       { source: `/:ws(${sk})/s/:id/archive`, destination: "/console/:ws/s/:id/archive" },
     ].map((r) => ({ ...r, has: sendHasR, permanent: true }));
+    // link.quiry.me 의 옛 콘솔 주소(/<ws>/links[/<id>])는 /console/<ws>/links[/<id>] 로 영구 이동(301). 쿼리는 Next 가 그대로 붙인다
+    const lskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|link)(?:/|$))[^/.]+";
+    const linkOldHas = [{ type: "host" as const, value: "link\\.(quiry\\.me|localhost)" }];
+    const linkOld = [["/links", "/console/:ws/links"], ["/links/:id", "/console/:ws/links/:id"]].map(([tail, destination]) => ({ source: `/:ws(${lskip})${tail}`, has: linkOldHas, destination, statusCode: 301 }));
     // form.quiry.me 옛 콘솔 경로(/<ws>, /<ws>/<사이트>, /<ws>/f/<id>...)는 /console 아래로 301. 공개 화면과 설치 경로는 뺀다.
     const fk = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|form|en|tally|f|w|m|docs|privacy|terms|u|robots|sitemap|llms)(?:/|$))[^/.]+";
     const formOld = [{ source: `/:ws(${fk})/:rest*`, destination: "/console/:ws/:rest*" }].map((r) => ({ ...r, has: formHas, statusCode: 301 }));
     const old = ["/login", "/auth/:path*", "/console/:path*"].map((source) => ({ source, has, destination: `https://quiry.me${source}`, permanent: true }));
-    return [...old, { source: "/", has, destination: "https://quiry.me/", permanent: true }, ...formDocs, ...formOld, ...termOld, ...sendOld, ...leadOld, leadRoot] as Redirect[];
+    return [...old, { source: "/", has, destination: "https://quiry.me/", permanent: true }, ...formDocs, ...formOld, ...termOld, ...sendOld, ...leadOld, ...linkOld, leadRoot] as Redirect[];
   },
   // 매뉴얼 장의 마크다운 원문(/docs/<장>.md, /en/docs/<장>.md)
   async rewrites() {
@@ -110,8 +114,8 @@ const config: NextConfig = {
       { source: "/", destination: "/link" },
       { source: "/en", destination: "/link/en" },
       { source: "/:hash([A-Za-z0-9]{6,12})/:file(qr\\.png|qr\\.svg)", destination: "/link/qr/:hash/:file" },
-      { source: `/:ws(${lskip})/links`, destination: "/link/:ws/links" },
-      { source: `/:ws(${lskip})/links/:id`, destination: "/link/:ws/links/:id" },
+      { source: "/console/:ws/links", destination: "/link/:ws/links" },
+      { source: "/console/:ws/links/:id", destination: "/link/:ws/links/:id" },
     ].map((r) => ({ ...r, has: linkHas }));
     return {
       beforeFiles: [...form, ...link, ...send, ...term, ...lead],
@@ -136,12 +140,6 @@ const config: NextConfig = {
       },
       {
         source: "/console/:path*",
-        headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "X-Robots-Tag", value: "noindex" }],
-      },
-      // link.quiry.me 콘솔(/<ws>/links...)
-      {
-        source: "/:ws/links/:path*",
-        has: [{ type: "host" as const, value: "link\\.(quiry\\.me|localhost)" }],
         headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "X-Robots-Tag", value: "noindex" }],
       },
     ];

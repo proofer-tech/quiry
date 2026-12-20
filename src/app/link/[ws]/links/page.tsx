@@ -26,7 +26,7 @@ const pick = <T extends string>(v: unknown, opts: readonly T[], d: T): T => (opt
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { ws } = await params;
   const sp = await searchParams;
-  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/links`)}`);
+  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/console/${ws}/links`)}`);
   const ctx = await linkCtx(ws);
   await requirePermission(ctx, "link.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
@@ -49,7 +49,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     if (f.sort !== "recent") u.set("sort", f.sort);
     if (n > 1) u.set("page", String(n));
     const s = u.toString();
-    return `/${slug}/links${s ? `?${s}` : ""}`;
+    return `/console/${slug}/links${s ? `?${s}` : ""}`;
   };
   const filtered = !!f.q || f.from !== "all";
   const free = ctx.workspace.plan !== "partner";
@@ -82,7 +82,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <div key={l.id} className={`lk-row${l.status === "paused" ? " off" : ""}`} role="row">
                 <span className="lk-ic" role="cell"><Favicon src={l.favicon} title={l.favicon ? t(L, "link.console.fav.of", { domain: dom }) : t(L, "link.console.fav.none")} /></span>
                 <span className="lk-ttl" role="cell">
-                  <span className="l1"><Link className="lk-name lk-stretch" href={`/${slug}/links/${l.id}`}>{l.name}</Link>
+                  <span className="l1"><Link className="lk-name lk-stretch" href={`/console/${slug}/links/${l.id}`}>{l.name}</Link>
                     {l.status === "paused" && <span className="lk-from paused">{t(L, "link.console.chip.paused")}</span>}</span>
                   <span className="l2"><span className="lk-dest">{shortDest(l.target_url)}</span>
                     {l.form_id ? <span className="lk-from f">{t(L, "link.console.chip.form")}</span> : utm.map(([k, v]) => <span key={k} className="lk-utm">{v}</span>)}</span>

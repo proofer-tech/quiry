@@ -39,7 +39,7 @@ const kstDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { time
 // 링크 상세(시안 LinkDetail): 제목은 링크 이름, 짧은 주소는 그 아래 작은 줄
 export default async function Page({ params }: { params: Promise<{ ws: string; id: string }> }) {
   const { ws, id } = await params;
-  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/links/${id}`)}`);
+  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/console/${ws}/links/${id}`)}`);
   const ctx = await linkCtx(ws);
   await requirePermission(ctx, "link.read");
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -77,7 +77,7 @@ export default async function Page({ params }: { params: Promise<{ ws: string; i
         <span className="lk-muted">{ctx.workspace.name}</span>
       </header>
       <main className="lk-content"><div className="lk-wrap">
-        <Link className="lk-back" href={`/${slug}/links`}><LkIcon name="left" />{t(L, "link.console.detail.back")}</Link>
+        <Link className="lk-back" href={`/console/${slug}/links`}><LkIcon name="left" />{t(L, "link.console.detail.back")}</Link>
         <div className="lk-dh">
           <span className="lk-ic"><Favicon src={link.favicon} big title={link.favicon ? t(L, "link.console.fav.of", { domain: dom }) : t(L, "link.console.fav.none")} /></span>
           <div className="t">

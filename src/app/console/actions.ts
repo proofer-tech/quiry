@@ -20,7 +20,7 @@ export async function startWorkspace(_prev: StartState, f: FormData): Promise<St
   if (!r.ok) return { error: r.error, values };
   // link 랜딩에서 온 새 계정: 위젯 설치 안내 대신 링크 목록의 새 링크 창으로 간다
   const lu = LINK_HOST.test((await headers()).get("host") ?? "") ? linkPrefill(f.get("link_url")) : null;
-  if (lu) redirect(`/${r.slug}/links?new=1&url=${encodeURIComponent(lu)}`);
+  if (lu) redirect(`/console/${r.slug}/links?new=1&url=${encodeURIComponent(lu)}`);
   redirect(`/console?setup=${r.slug}/${r.widgetKey}`);
 }
 

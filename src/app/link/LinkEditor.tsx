@@ -155,7 +155,7 @@ export default function LinkEditor({ locale: L, ws, link, partner, suggestions, 
     if (pre) trackEvent({ name: "link_onboard", step: "create" });
     const copied = await copyText(r.short);
     onClose();
-    router.push(`/${ws}/links/${r.id}`);
+    router.push(`/console/${ws}/links/${r.id}`);
     toast(t(L, copied ? "link.console.toast.created" : "link.console.toast.createdNoCopy"));
   };
 

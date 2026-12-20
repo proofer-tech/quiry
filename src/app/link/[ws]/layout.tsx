@@ -41,7 +41,7 @@ export default async function LinkConsoleLayout({ children, params }: { children
         <Link href={`${baseUrl()}/family`} className="q-rail-logo" aria-label={t(L, "link.console.rail.logo", { workspace: ctx.workspace.name })} title={ctx.workspace.name}>
           {theme.logo?.light ? <img src={theme.logo.light} alt="" /> : <span aria-hidden="true">{(theme.name ?? ctx.workspace.name ?? "q").slice(0, 1)}</span>}
         </Link>
-        <Link href={`/${slug}/links`} className="q-rail-item" aria-current="page" aria-label={t(L, "link.console.rail.links")} title={t(L, "link.console.rail.links")}><LkIcon name="link" /></Link>
+        <Link href={`/console/${slug}/links`} className="q-rail-item" aria-current="page" aria-label={t(L, "link.console.rail.links")} title={t(L, "link.console.rail.links")}><LkIcon name="link" /></Link>
         <div className="q-rail-spacer" />
         <AppRail current="link" L={L} ws={ctx.workspace} account={ctx.account.id} settings={ctx.workspace.settings} can={ctx.can} />
         <ConsoleHelpButton label={t(L, "console.shell.contactProofer")} unreadLabel={t(L, "console.shell.contactProoferUnread")} spot="console-rail" className="q-rail-item q-rail-doc" />

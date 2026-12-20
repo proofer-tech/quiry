@@ -44,7 +44,7 @@ export function DetailActions({ locale: L, ws, link, hash, short, status, qrLogo
     setBusy(false);
     if (!r.ok) { toast(t(L, "link.console.toast.fail")); return; }
     setConfirm(false);
-    router.push(`/${ws}/links`);
+    router.push(`/console/${ws}/links`);
     toast(t(L, "link.console.toast.deleted"));
   };
 
