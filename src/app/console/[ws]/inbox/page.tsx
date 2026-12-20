@@ -8,12 +8,14 @@ import { consoleCtx, namedTitle } from "@/lib/console-title";
 import type { Metadata } from "next";
 import { t, tn } from "@/lib/i18n";
 import {
-  canReadAll, canReadAny, conversationDetail, counts, listConversations, lockedCount, membersOf, widgetsOf, type Filter, type Status,
+  canReadAll, canReadAny, conversationDetail, counts, listConversations, lockedCount, creditLockedCount, membersOf, widgetsOf, type Filter, type Status,
 } from "@/lib/console-data";
 import { fmtShort, initial } from "@/components/console/fmt";
 import ContactLink from "@/components/console/ContactLink";
 import Avatar from "@/components/console/Avatar";
 import PartnerDialog from "@/components/console/PartnerDialog";
+import { loadCreditRates } from "@/lib/credit-rates";
+import CreditLockDialog from "@/components/console/CreditLockDialog";
 import FormBadge from "@/components/console/FormBadge";
 import Icon from "@/components/console/Icon";
 import type { AvatarStackItem } from "@/components/AvatarStack";
@@ -43,7 +45,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   return namedTitle(ws, `/console/${ws}/inbox`, "console.inbox.title", async (ctx) => {
     if (!sp.c) return null;
     const d = await detailC(ctx, sp.c);
-    return d && d !== "locked" ? d.contact?.label : null;
+    return d && d !== "locked" && d !== "credit_locked" ? d.contact?.label : null;
   });
 }
 
@@ -88,6 +90,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
   if (sp.c) {
     const d = await detailC(ctx, sp.c);
     if (d === "locked") redirect(href({ c: undefined, lock: "1" }));
+    if (d === "credit_locked") redirect(href({ c: undefined, lock: "credit" }));
   }
   const view = !sp.c ? "list" : sp.panel === "contact" ? "info" : "conv";
   const listKey = JSON.stringify([filter, advKey]);
@@ -136,7 +139,8 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
         </Suspense>
       )}
     </div>
-    {sp.lock && <PartnerDialog locale={L} kind="contacts" n={await lockedCount(ctx.workspace.id)} note="inbox" closeHref={href({})} />}
+    {sp.lock === "credit" && <CreditLockDialog locale={L} ws={ws} n={await creditLockedCount(ctx.workspace.id)} rates={await loadCreditRates()} closeHref={href({ lock: undefined })} />}
+    {sp.lock && sp.lock !== "credit" && <PartnerDialog locale={L} kind="contacts" n={await lockedCount(ctx.workspace.id)} note="inbox" closeHref={href({})} />}
     </div>
   );
 }
@@ -220,11 +224,11 @@ async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; 
   // 묶음 안 응답 행은 담당자 줄이 없다(묶음 머리가 담당자를 보여 준다, 시안 ConsoleInboxFormGroupOpen)
   const renderRow = (r: (typeof rows)[number], inGroup = false) => {
         if (r.locked) return (
-          <Link key={r.id} href={href({ lock: "1" })} className="q-item locked" aria-label={t(L, "limit.lockedConvLabel")}>
+          <Link key={r.id} href={href({ lock: r.credit_locked ? "credit" : "1" })} className="q-item locked" aria-label={t(L, r.credit_locked ? "credit.lockedConvLabel" : "limit.lockedConvLabel")}>
             <span className="q-av lock" aria-hidden="true"><Icon name="lock" /></span>
             <span className="q-item-body">
               <span className="q-item-top"><span className="who">{t(L, "limit.lockedName")}</span>{r.widget_key && <span className="src">{r.widget_key}</span>}<span className="when">{fmtShort(r.last_message_at, L)}</span></span>
-              <span className="q-item-pv"><span>{t(L, "limit.lockedConv")}</span></span>
+              <span className="q-item-pv"><span>{t(L, r.credit_locked ? "credit.lockedConv" : "limit.lockedConv")}</span></span>
             </span>
           </Link>
         );
@@ -275,7 +279,7 @@ async function Conversation({ ctx, ws, sp, href }: { ctx: Ctx; ws: string; sp: S
   const L = ctx.locale;
   if (!sp.c) return <RightPanel ctx={ctx} href={href} siteId={sp.w ?? null} vapid={process.env.VAPID_PUBLIC_KEY ?? null} />;
   const [detail, members] = await Promise.all([detailC(ctx, sp.c), membersC(ctx)]);
-  if (!detail || detail === "locked") return <div className="q-empty-page">{t(L, "console.inbox.notFound")}</div>;
+  if (!detail || detail === "locked" || detail === "credit_locked") return <div className="q-empty-page">{t(L, "console.inbox.notFound")}</div>;
   return (
     <ConversationView
       ws={ws}
@@ -292,7 +296,7 @@ async function Conversation({ ctx, ws, sp, href }: { ctx: Ctx; ws: string; sp: S
 
 async function Panel({ ctx, ws, sp, href }: { ctx: Ctx; ws: string; sp: SP; href: Href }) {
   const [detail, members, widgets] = await Promise.all([detailC(ctx, sp.c!), membersC(ctx), widgetsC(ctx)]);
-  if (!detail || detail === "locked" || !detail.contact) return null;
+  if (!detail || detail === "locked" || detail === "credit_locked" || !detail.contact) return null;
   const nameOf = nameIn(members);
   return (
     <div className="q-card q-panel-card">

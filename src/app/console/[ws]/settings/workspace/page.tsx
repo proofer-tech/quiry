@@ -84,10 +84,16 @@ export default async function Workspace({ params, searchParams }: { params: Prom
       </form>
       {ctx.can("workspace.export") && (
         <section className="q-sec">
-          <h2>{T("settings.privacy.exportTitle")}</h2>
-          <span className="q-muted">{T("settings.workspace.exportHint")}</span>
+          <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}>{T("settings.privacy.exportTitle")}{!hasFeature(ctx.workspace, "bulk_export") && <span className="q-chip brand">Business</span>}</h2>
+          <span className="q-muted">{hasFeature(ctx.workspace, "bulk_export") ? T("settings.workspace.exportHint") : T("settings.workspace.exportLockedLead")}</span>
           {!hasFeature(ctx.workspace, "bulk_export") ? (
-            <div className="q-note"><p>{T("settings.privacy.exportLocked")}</p><a className="q-btn" href={planPath(ws, "export")}>{T("settings.privacy.exportUpgrade")}</a></div>
+            <>
+              <div role="group" aria-label={T("settings.workspace.exportApps")} style={{ display: "flex", flexWrap: "wrap", gap: "8px 20px" }}>
+                {SETTINGS_APPS.filter((a) => a !== "family" && a !== "term").map((a) => <label key={a} className="q-check" style={{ opacity: 0.55, cursor: "default" }}><input type="checkbox" checked disabled readOnly /> {T(`settings.workspace.app.${a}`)}</label>)}
+              </div>
+              <div className="q-actions"><button type="button" className="q-btn outline" disabled title={T("settings.workspace.exportLockedTip")}>{T("settings.workspace.exportLockedGo")}</button><a className="q-btn" href={planPath(ws, "export")}>{T("settings.privacy.exportUpgrade")}</a></div>
+              <span className="q-muted">{T("settings.workspace.exportLockedCsv")}</span>
+            </>
           ) : <ExportApps ws={ws} name={ctx.workspace.name} apps={SETTINGS_APPS.filter((a) => a !== "family").map((a) => ({ id: a, label: T(`settings.workspace.app.${a}`) }))}
             label={T("settings.workspace.exportGo")} groupLabel={T("settings.workspace.exportApps")} />}
         </section>

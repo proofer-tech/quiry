@@ -61,6 +61,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
   const [text, setText] = useState("");
   const [big, setBig] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [full, setFull] = useState<string[]>([]); // 첨부 저장 공간이 차서 올리지 못한 파일 이름(서버가 attach_full 로 막는다)
   const [sending, startSend] = useTransition();
   const [acting, startAct] = useTransition();
   const [actKey, setActKey] = useState("");
@@ -130,6 +131,7 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
         .then((att) => patch(id, { att, ratio: 1 }))
         .catch((e: Error) => {
           setPend((l) => l.filter((p) => p.id !== id));
+          if (e.message === "attach_full") { setFull((l) => [...l, f.name]); return; }
           setErr(e.message === "unsupported_type" ? t("console.compose.attachBadType") : e.message === "file_too_large" ? t("console.compose.attachTooBig", { size: ATTACHMENT_LIMITS.maxBytes / 1048576 }) : t("console.compose.attachFailed"));
         });
     });
@@ -311,6 +313,14 @@ export default function ConversationView({ ws, locale, detail, members, me, perm
 
       {stick.more > 0 && <NewMessagesPill cls="q-newpill" label={t("console.chat.newMessages", { n: stick.more })} icon={<Icon name="chevronDown" />} onClick={stick.down} />}
       <div className="q-compose-wrap">
+        {full.length > 0 && (
+          <div className="q-note warn q-attachfull" role="alert">
+            <Icon name="alert" />
+            <div className="t"><b>{t("credit.attachFull.title")}</b>{t("credit.attachFull.body", { files: full.slice(0, 3).join(", ") + (full.length > 3 ? ` +${full.length - 3}` : "") })}</div>
+            <a className="q-btn xs" href={`/console/${ws}/settings/plan?from=attach`}>{t("settings.app.term.upgrade")}</a>
+            <button type="button" className="q-icon-btn" aria-label={t("limit.close")} onClick={() => setFull([])}><Icon name="x" /></button>
+          </div>
+        )}
         {coTyper && mode === "message" && (() => { const m = members.find((x) => x.id === coTyper.account_id); const n = m ? m.name ?? m.email : t("console.common.memberFallback"); return <p className="q-cotype" role="status">{m ? <Avatar who={m} label={n} /> : null}{t("console.compose.coTyping", { name: n })}</p>; })()}
         {perms.reply || perms.note ? (
           <>

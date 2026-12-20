@@ -11,6 +11,8 @@ const MESSAGES: Record<string, string> = {
   invalid_email: "console.contactEdit.invalidEmail",
   invalid_phone: "console.contactEdit.invalidPhone",
   locked: "console.common.error.forbidden",
+  credit_locked: "credit.lock.err",
+  credit_exhausted: "credit.exhausted.err",
   duplicate: "console.contactEdit.duplicate",
   server_error: "console.common.error.serverError",
 };

@@ -309,3 +309,8 @@ select.lk-input { appearance: none; padding-right: 36px; }
 .lk-acts:has(.lk-pop) { z-index: 21; }
 .lk-console .lk-me { display: inline-flex; width: 28px; height: 28px; margin-top: 6px; border-radius: 50%; }
 .lk-console .lk-me .q-av { width: 28px; height: 28px; }
+/* 크레딧 0 안내(티켓 af07c9d5, LinkListCreditOut) */
+.lk-note.warn { background: var(--memos); align-items: center; }
+.lk-note.warn svg { color: var(--memo); }
+.lk-note .nt { flex: 1; min-width: 0; }
+.lk-note .nt b { display: block; margin-bottom: 2px; }

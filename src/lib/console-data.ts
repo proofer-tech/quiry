@@ -24,6 +24,7 @@ export type ConvRow = {
   operator_unread_count: number; snoozed_until: string | null; source: string; form_id: string | null; started_at?: string | null; form_response_id?: string | null; // 설문으로 시작한 대화면 그 설문 id와 응답 id
   contact_label: string; widget_key: string | null; contact_avatar: { avatar_animal: string | null; avatar_color: string | null };
   locked: boolean; // Free 한도를 넘어 받아 둔 고객: 이름, 연락처, 내용을 내려주지 않는다
+  credit_locked?: boolean; // 연락처 한도가 아니라 크레딧이 모자라 잠긴 대화(충전이나 월 지급으로 풀린다)
 };
 
 export type Identity = { kind: string; value: string; verified_at: string | null; display: string };
@@ -87,6 +88,12 @@ export async function lockedMessage(workspaceId: string) {
 // 이 워크스페이스에서 잠긴 고객 수(Business 안내 팝업의 N)
 export async function lockedCount(workspaceId: string) {
   const r = await db().from("contacts").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).is("merged_into", null).eq("draft", false).not("locked_at", "is", null);
+  return r.count ?? 0;
+}
+
+/** 크레딧이 모자라 받아만 둔(locked_at) 대화 수. 연락처 한도로 잠긴 대화는 lockedCount 쪽이다 */
+export async function creditLockedCount(workspaceId: string) {
+  const r = await db().from("conversations").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).not("locked_at", "is", null);
   return r.count ?? 0;
 }
 
@@ -167,7 +174,7 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   const ids = await identitiesOf(ctx, [...new Set(rows.filter((r) => !r.contacts?.locked_at && !r.locked_at).map((r) => r.contact_id))]);
   // 크레딧이 모자라 받아만 둔 대화(conversations.locked_at)도 같은 모양으로 잠근다. 충전이나 월 지급으로 풀린다
   let out: ConvRow[] = rows.map(({ contacts, widgets, locked_at: creditLocked, ...r }) => contacts?.locked_at || creditLocked
-    ? { ...r, last_message_preview: null, last_message_sender: null, contact_label: "", contact_avatar: { avatar_animal: null, avatar_color: null }, widget_key: widgets?.key ?? null, locked: true }
+    ? { ...r, last_message_preview: null, last_message_sender: null, contact_label: "", contact_avatar: { avatar_animal: null, avatar_color: null }, widget_key: widgets?.key ?? null, locked: true, credit_locked: !!creditLocked && !contacts?.locked_at }
     : { ...r, contact_label: labelOf(contacts?.name ?? null, ids.get(r.contact_id), ctx.locale), contact_avatar: { avatar_animal: contacts?.avatar_animal ?? null, avatar_color: contacts?.avatar_color ?? null }, widget_key: widgets?.key ?? null, locked: false });
   // 설문 뱃지가 응답 상세로 가도록 응답 id 를 붙인다(대화당 마지막 제출 1건)
   const fids = out.filter((r) => r.form_id && !r.locked).map((r) => r.id);
@@ -251,7 +258,8 @@ export async function conversationDetail(ctx: ConsoleCtx, id: string) {
   const c = must(await scope.apply(db().from("conversations").select("*")).eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as
     (ConvRow & { page_url: string | null; spot: string | null; created_at: string; has_full_history: boolean; contact_last_read_at: string | null }) | null;
   if (!c) return null;
-  if ((c as { locked_at?: string | null }).locked_at || (await isLocked(c.contact_id))) return "locked" as const; // 대화 내용은 서버에서 그리지 않는다(크레딧으로 잠긴 대화 포함)
+  if (await isLocked(c.contact_id)) return "locked" as const;
+  if ((c as { locked_at?: string | null }).locked_at) return "credit_locked" as const; // 대화 내용은 서버에서 그리지 않는다(크레딧으로 잠긴 대화 포함)
   const messages = await selectMsgs<{ id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; attachments: Attachment[]; created_at: string; client_key?: string | null; ai?: boolean; via?: string | null; sender_view?: { name?: string } | null; sender_token_name?: string | null }>("id,sender_type,sender_account_id,kind,body,attachments,created_at,ai,via,sender_view,sender_token_name",
     (cols) => db().from("messages").select(cols).eq("conversation_id", id).order("created_at"));
   // 저장된 sender_view 가 없는 옛 운영자 답장은 지금 응대 표시 설정으로 계산한 고객용 이름을 채운다(계정과 토큰이 같으면 한 번만 계산)

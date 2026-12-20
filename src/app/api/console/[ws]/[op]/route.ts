@@ -3,6 +3,7 @@ import { assertCan, assertCanSite, Forbidden, requireAccount } from "@/lib/conso
 import { contactCard, contactScope, convScope, isLocked } from "@/lib/console-data";
 import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { db, must, rpc } from "@/lib/db";
+import { planLimit } from "@/lib/plan-table";
 import { siteOp } from "@/lib/site-ops";
 import { formOp } from "@/lib/form-ops";
 import { sendDomainOp } from "@/lib/send-domain-ops";
@@ -39,7 +40,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
       const c = must(await (await convScope(ctx)).apply(db().from("conversations").select("id,widget_id,contact_id,locked_at")).eq("id", conv).eq("workspace_id", ctx.workspace.id).maybeSingle());
       if (!c) return Response.json({ error: "not_found" }, { status: 404 });
       // Free 한도로 잠긴 고객의 대화는 열람과 응대를 서버에서 막는다(읽기, 답장, 배정, 상태, 첨부)
-      if ((c as { locked_at: string | null }).locked_at || (await isLocked((c as { contact_id: string }).contact_id))) return Response.json({ error: "locked" }, { status: 403 });
+      if (await isLocked((c as { contact_id: string }).contact_id)) return Response.json({ error: "locked" }, { status: 403 });
+      // 크레딧이 모자라 받아만 둔 대화: 화면이 충전 안내를 띄우도록 다른 코드로 돌려준다(충전이나 월 지급으로 풀린다)
+      if ((c as { locked_at: string | null }).locked_at) return Response.json({ error: "credit_locked" }, { status: 403 });
       convSite = (c as { widget_id: string | null }).widget_id;
     }
     // 문의를 바꾸는 권한(답장, 메모, 담당, 상태)도 그 문의의 사이트 범위에서 판정한다
@@ -85,7 +88,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
         // 삭제 예약 중에는 내보내기 권한으로 원본 받기만 연다(올리기는 막는다)
         if (op === "attachment-url" && (ctx.workspace.deleted_at || ctx.workspace.locked_at)) assertCan(ctx, "workspace.export");
         else await canConv(b.kind === "note" ? "conversation.note" : "conversation.reply");
-        if (op === "upload") return Response.json({ attachments: await storeAttachments(ctx.workspace.id, conv, files) });
+        if (op === "upload") {
+          // 첨부 저장 공간 한도(Free 1GB). 다 찼으면 올리지 않고 글은 그대로 보낼 수 있다(화면이 안내한다). 한도 없는 플랜은 null 이다
+          const cap = planLimit(ctx.workspace, "attach_gb");
+          if (cap !== null && Number(await rpc<number>("attach_bytes", { p_ws: ctx.workspace.id }).catch(() => 0)) >= cap * 1024 ** 3) return Response.json({ error: "attach_full" }, { status: 413 });
+          return Response.json({ attachments: await storeAttachments(ctx.workspace.id, conv, files) });
+        }
         return Response.json({ url: await signForConversation(ctx.workspace.id, conv, b.path, b.thumb === true || b.thumb === "1") });
       case "send": {
         const kind = b.kind === "note" ? "note" : "message";

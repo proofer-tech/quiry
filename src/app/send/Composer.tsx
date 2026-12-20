@@ -19,7 +19,7 @@ import { confirmSendAction, previewAudienceAction, recipientVarsAction, saveDraf
 // 오른쪽 미리보기, HTML 보기, 실제 발송 HTML 은 모두 renderMail 한 곳에서 나온다.
 type Props = {
   ws: string; id: string; subject: string; preheader: string; purpose: "general" | "ad" | null; adLocked: boolean; blocks: Block[]; audience: Audience; testSentAt: string | null;
-  senders: SitePickItem[]; sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; accountEmail: string; mailRate?: number;
+  senders: SitePickItem[]; sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; accountEmail: string; mailRate?: number; credits?: number | null;
   T: Record<string, string>; locale: "ko" | "en"; sites: SitePickItem[];
   tpl?: { id: string; name: string } | null; // 이 메일을 연 템플릿
 };
@@ -208,7 +208,7 @@ export default function Composer(p: Props) {
         <SenderDialog T={T} sender={sender} onClose={() => setDlg(null)} onSave={async (s) => { const r = await saveSenderAction(ws, s); if (r.ok && r.sender) { setSender(r.sender); setDlg(null); } }} />
       )}
       {dlg === "send" && (
-        <SendDialog T={T} ws={ws} id={id} audience={audience} purpose={purpose} brandName={sender.from_name || p.brandName} adLocked={p.adLocked} audienceLabel={audienceLabel} checks={checks} locale={p.locale} mailRate={p.mailRate}
+        <SendDialog T={T} ws={ws} id={id} audience={audience} purpose={purpose} brandName={sender.from_name || p.brandName} adLocked={p.adLocked} audienceLabel={audienceLabel} checks={checks} locale={p.locale} mailRate={p.mailRate} credits={p.credits}
           onToAd={() => { setPurpose("ad"); setDlg(null); }}
           onPickAudience={() => setPick(true)} onClose={() => { if (!pick) setDlg(null); }}
           onConfirm={async (at, opts) => {
@@ -282,8 +282,8 @@ function SenderDialog({ T, sender, onClose, onSave }: { T: Record<string, string
   );
 }
 
-function SendDialog({ T, ws, id, audience, purpose, brandName, adLocked, audienceLabel, checks, locale, mailRate, onPickAudience, onToAd, onClose, onConfirm }: {
-  T: Record<string, string>; ws: string; id: string; audience: Audience; purpose: "general" | "ad" | null; brandName: string; adLocked: boolean; audienceLabel: string; checks: string[]; locale: "ko" | "en"; mailRate?: number;
+function SendDialog({ T, ws, id, audience, purpose, brandName, adLocked, audienceLabel, checks, locale, mailRate, credits, onPickAudience, onToAd, onClose, onConfirm }: {
+  T: Record<string, string>; ws: string; id: string; audience: Audience; purpose: "general" | "ad" | null; brandName: string; adLocked: boolean; audienceLabel: string; checks: string[]; locale: "ko" | "en"; mailRate?: number; credits?: number | null;
   onPickAudience: () => void; onToAd: () => void; onClose: () => void; onConfirm: (at: string | null, opts: { night: "defer" | "drop"; adAck: boolean }) => Promise<string | null>;
 }) {
   const [mode, setMode] = useState<"now" | "later">("now");
@@ -304,7 +304,10 @@ function SendDialog({ T, ws, id, audience, purpose, brandName, adLocked, audienc
     return () => { live = false; clearTimeout(h); };
   }, [ws, id, audience, at, night, mode, when, none]);
   const over = !!ok && ok.limit !== null && ok.used + ok.total > ok.limit;
-  const bad = (mode === "later" && (!when || Date.parse(when) < Date.now())) || none || checks.length > 0 || !ok || ok.total === 0 || over || (isAd && !!ok?.firstAd && !ack);
+  // 크레딧 사전 차단과 같은 계산(서버는 DB 의 credit_short 가 판정한다). credits 가 null 이면 한도 없는 플랜이다
+  const need = ok && mailRate != null ? ok.total * mailRate : 0;
+  const short = credits != null && ok ? Math.max(0, need - credits) : 0;
+  const bad = short > 0 || (mode === "later" && (!when || Date.parse(when) < Date.now())) || none || checks.length > 0 || !ok || ok.total === 0 || over || (isAd && !!ok?.firstAd && !ack);
   const timeOf = (iso: string) => new Date(iso).toLocaleString(locale === "ko" ? "ko-KR" : "en-US", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const label = none ? T.sendPick : mode === "now" ? (ok ? f(T.sendTo, { n: ok.total }) : T.sendNow) : when ? f(T.sendAt, { time: new Date(when).toLocaleString(locale === "ko" ? "ko-KR" : "en-US", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) }) : T.sendLater;
   const n = (v: number) => f(T.sumPeople, { n: v.toLocaleString() });
@@ -313,7 +316,7 @@ function SendDialog({ T, ws, id, audience, purpose, brandName, adLocked, audienc
   const errText: Record<string, string> = { sender: T.checkSenderMissing, subject: T.checkSubject, body: T.checkBody, image: T.checkImage, alt: T.checkAlt, button: T.checkButton };
   return (
     <Modal title={isAd ? T.sendTitleAd : purpose === "general" ? T.sendTitleGeneral : T.sendTitle} onClose={onClose} foot={<>
-      {isAd && <span className="sd-tiny">{T.footAdNote}</span>}
+      {short > 0 ? <span className="sd-tiny" style={{ marginRight: "auto" }}>{T.creditFoot}</span> : isAd && <span className="sd-tiny">{T.footAdNote}</span>}
       <button type="button" className="sd-btn ghost" onClick={onClose}>{T.cancel}</button>
       <button type="button" className="sd-btn" disabled={bad || busy} onClick={async () => { setBusy(true); setErr(await onConfirm(at, { night, adAck: ack })); setBusy(false); }}>{label}{!none && ok && mailRate != null && <CreditCost n={ok.total * mailRate} tone="dark" locale={locale} />}</button></>}>
       <div className="sd-fld"><span className="lb" style={{ display: "flex", justifyContent: "space-between" }}><span>{T.to}</span>{!none && <button type="button" className="sd-link" onClick={onPickAudience}>{T.rcptChange}</button>}</span>
@@ -349,6 +352,10 @@ function SendDialog({ T, ws, id, audience, purpose, brandName, adLocked, audienc
       {isAd && ok?.firstAd && <label className="sd-ack"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} /><span><b>{T.ackTitle}</b> {f(T.ackBody, { brand: brandName })}</span></label>}
       {isAd && ok && ok.limit !== null && <div className="sd-fld"><span className="lb" style={{ display: "flex", justifyContent: "space-between" }}><span>{T.limitTitle}</span><span className="num" style={{ fontWeight: 400 }}>{f(T.limitMeter, { used: ok.used, limit: ok.limit })}{ok.capped ? " · Free" : ""}</span></span>
         <div className={`sd-meter${over ? " dg" : ""}`}><i style={{ width: `${Math.min(100, Math.round(((ok.used + ok.total) / ok.limit) * 100))}%` }} /></div></div>}
+      {short > 0 && credits != null && ok && mailRate != null && <div className="sd-fld"><span className="lb" style={{ display: "flex", justifyContent: "space-between" }}><span>{T.creditNeed}</span><span className="num" style={{ fontWeight: 400 }}>{f(T.creditMeter, { need: need.toLocaleString(), left: credits.toLocaleString() })}</span></span>
+        <div className="sd-meter dg"><i style={{ width: "100%" }} /></div>
+        <small className="sd-muted">{f(T.creditCalc, { n: ok.total.toLocaleString() })}<CreditCost n={mailRate} per={T.creditPer} locale={locale} /></small>
+        <div className="sd-banner dg" role="alert"><LkIcon name="alert" /><div><b>{f(T.creditShortTitle, { n: short.toLocaleString() })}</b>{T.creditShortBody}</div><div className="ba"><a className="sd-btn xs" href={`/console/${ws}/settings/plan#charge`}>{T.creditCharge}</a></div></div></div>}
       {err && <div className="sd-ferr" role="alert"><LkIcon name="alert" />{err}</div>}
     </Modal>
   );

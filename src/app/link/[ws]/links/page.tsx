@@ -12,6 +12,8 @@ import LkIcon, { Favicon } from "../../LkIcon";
 import { monthDay } from "../../fmt";
 import { linkCtx } from "../../title";
 import { hasFeature } from "@/lib/plan-table";
+import { rpc } from "@/lib/db";
+import CreditCost from "@/components/CreditCost";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +56,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   };
   const filtered = !!f.q || f.from !== "all";
   const free = !hasFeature(ctx.workspace, "link_no_interstitial");
+  // 크레딧 0 이면 바로 이동 링크가 3초 화면으로 돌아간다(서버의 링크 이동이 같은 값으로 판정한다). 한도 없는 플랜은 null
+  const out = !free && (await rpc<number | null>("credit_available", { p_ws: ctx.workspace.id }).catch(() => null)) === 0;
 
   return (
     <div className="lk-shell">
@@ -68,6 +72,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         </header>
         {free && (
           <div className="lk-note"><LkIcon name="info" /><span>{t(L, "link.console.list.free")} <a className="lk-link" href={`${linkBaseUrl()}/#pricing`}>{t(L, "link.console.list.freeMore")}</a></span></div>
+        )}
+        {out && (
+          <div className="lk-note warn" role="status"><LkIcon name="alert" /><span className="nt"><b>{t(L, "link.console.list.out.title")}</b>{t(L, "link.console.list.out.a")}<CreditCost n={1} locale={L} />{t(L, "link.console.list.out.b")}</span><a className="lk-btn xs" href={`/console/${slug}/settings/plan#charge`}>{t(L, "link.console.list.out.charge")}</a></div>
         )}
         <ListTools locale={L} q={f.q} from={f.from} period={f.period} sort={f.sort} />
         <div className="lk-list" role="table" aria-label={t(L, "link.console.list.table")}>
@@ -84,7 +91,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 <span className="lk-ic" role="cell"><Favicon src={l.favicon} title={l.favicon ? t(L, "link.console.fav.of", { domain: dom }) : t(L, "link.console.fav.none")} /></span>
                 <span className="lk-ttl" role="cell">
                   <span className="l1"><Link className="lk-name lk-stretch" href={`/console/${slug}/links/${l.id}`}>{l.name}</Link>
-                    {l.status === "paused" && <span className="lk-from paused">{t(L, "link.console.chip.paused")}</span>}</span>
+                    {l.status === "paused" && <span className="lk-from paused">{t(L, "link.console.chip.paused")}</span>}
+                    {out && l.skip_screen && <span className="lk-from paused">{t(L, "link.console.chip.screenBack")}</span>}</span>
                   <span className="l2"><span className="lk-dest">{shortDest(l.target_url)}</span>
                     {l.form_id ? <span className="lk-from f">{t(L, "link.console.chip.form")}</span> : utm.map(([k, v]) => <span key={k} className="lk-utm">{v}</span>)}</span>
                 </span>

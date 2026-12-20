@@ -1,5 +1,5 @@
 import { consoleTitle } from "@/lib/console-title";
-import { db, must } from "@/lib/db";
+import { db, must, rpc } from "@/lib/db";
 import { settingsCtx } from "@/lib/settings";
 import { t } from "@/lib/i18n";
 import Icon from "@/components/console/Icon";
@@ -36,12 +36,16 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   const lim = (k: LimitKey) => planLimit(w, k);
   const monthly = lim("monthly_credits");
   const [usage, upcoming] = await Promise.all([creditUsage(ctx.workspace.id).catch(() => []), creditUpcoming(ctx.workspace.id).catch(() => null)]);
+  // 잔액 0(한도 있는 플랜만): 다 쓴 상태. credit_available 은 한도 없는 플랜에서 null 이다. 판정 실패는 평소 화면으로 둔다
+  const avail = monthly === null ? null : await rpc<number | null>("credit_available", { p_ws: ctx.workspace.id }).catch(() => null);
+  const empty = avail !== null && Number(avail) <= 0;
   const used = usage.reduce((a, u) => a + u.credits, 0);
   const COLORS = ["#344FE0", "#9A6400", "#B6BCCB", "#D6DAE4"];
   const shown = usage.filter((u) => (METERS as readonly string[]).includes(u.meter)).slice(0, 4);
   const payEnabled = process.env.CREDIT_PAY_ENABLED === "1"; // 결제 플래그. PayApp 실결제는 켜지 않는다
   const kst = new Date(Date.now() + 9 * 3600_000);
-  const refill = T("settings.plan.meterRefill", { date: `${kst.getUTCMonth() === 11 ? 1 : kst.getUTCMonth() + 2}월 1일` });
+  const refillDate = `${kst.getUTCMonth() === 11 ? 1 : kst.getUTCMonth() + 2}월 1일`;
+  const refill = T("settings.plan.meterRefill", { date: refillDate });
   const day = (iso: string) => { const d = new Date(Date.parse(iso) + 9 * 3600_000); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
   const free = lim("contact_limit") !== null; // 한도가 있는 플랜(지금은 Free)이 막대와 문의 안내를 본다
   const rows: [string, number, number | null, string][] = [
@@ -58,8 +62,18 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
       {from === "term" && <div className="q-from" role="note"><Icon name="info" /><div><b>{T("settings.plan.fromTermTitle")}</b>{T("settings.plan.fromTermBody")}</div></div>}
       <div className="q-sec first">
         <div className="q-sech"><h2>{T("settings.plan.now")} <span className={`q-chip${free ? "" : " brand"}`} style={{ marginLeft: 6 }}>{w.plan.charAt(0).toUpperCase() + w.plan.slice(1)}</span></h2><Link className="q-link" href={`/console/${ws}/settings/plan/credits`}>{T("settings.plan.creditLog")}</Link></div>
+        {empty && (
+          <div className="q-note warn q-empty0" role="status">
+            <div className="t">
+              <b>{T("settings.plan.empty.title", { date: refillDate })}</b>
+              <ul><li>{T("settings.plan.empty.l1")}</li><li>{T("settings.plan.empty.l2")}</li><li>{T("settings.plan.empty.l3")}</li></ul>
+              <span className="q-muted">{T(free ? "settings.plan.empty.free" : "settings.plan.empty.biz")}</span>
+            </div>
+            <div className="acts">{free ? <a className="q-btn" href="#plans">{T("settings.plan.empty.toBiz")}</a> : <a className="q-btn" href="#charge">{T("settings.plan.empty.charge")}</a>}</div>
+          </div>
+        )}
         <div className="q-pmeter">
-          <div className="q-pmeter-top"><b className="q-num">{n(used)} {monthly !== null && <small>/ {n(monthly)} {T("settings.plan.meterUnit")}</small>}{monthly === null && <small>{T("settings.plan.meterUnit")}</small>}</b><span className="q-muted">{monthly === null ? T("settings.plan.meterPartner") : refill}</span></div>
+          <div className="q-pmeter-top"><b className={`q-num${empty ? " out" : ""}`}>{n(empty && monthly !== null ? monthly : used)} {monthly !== null && <small>/ {n(monthly)} {T("settings.plan.meterUnit")}</small>}{monthly === null && <small>{T("settings.plan.meterUnit")}</small>}</b><span className="q-muted">{monthly === null ? T("settings.plan.meterPartner") : empty ? T("settings.plan.empty.meter", { date: refillDate, n: n(monthly) }) : refill}</span></div>
           {monthly !== null && (
             <div className="q-pmeter-tr" role="img" aria-label={T("settings.plan.meterAria", { pct: Math.min(100, Math.round((used / monthly) * 100)) })}>
               {shown.map((u, i) => <i key={u.meter} style={{ width: `${Math.min(100, (u.credits / monthly) * 100)}%`, background: COLORS[i] }} />)}
@@ -81,13 +95,15 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
             );
           })}
         </div>
-        <div className="q-swrow mid"><div className="t"><b>{T("settings.plan.upcoming")} {upcoming && upcoming.mails > 0 && <span className="q-num">{T("settings.plan.upcomingAbout", { n: n(upcoming.credits) })}</span>}</b><span>{upcoming && upcoming.firstAt ? T("settings.plan.upcomingBody", { date: day(upcoming.firstAt), mails: n(upcoming.firstMails) }) : T("settings.plan.upcomingNone")}</span></div></div>
+        {empty && upcoming && upcoming.firstAt ? (
+          <div className="q-swrow mid"><div className="t"><b>{T("settings.plan.empty.heldTitle", { date: day(upcoming.firstAt) })} <span className="q-chip memo">{T("settings.plan.empty.heldChip")}</span></b><span>{T("settings.plan.empty.heldBody", { mails: n(upcoming.firstMails), n: n(upcoming.firstMails * 10) })}</span></div>{free && <a className="q-btn outline xs" href="#plans" style={{ flex: "none" }}>{T("settings.plan.empty.toBiz")}</a>}</div>
+        ) : <div className="q-swrow mid"><div className="t"><b>{T("settings.plan.upcoming")} {upcoming && upcoming.mails > 0 && <span className="q-num">{T("settings.plan.upcomingAbout", { n: n(upcoming.credits) })}</span>}</b><span>{upcoming && upcoming.firstAt ? T("settings.plan.upcomingBody", { date: day(upcoming.firstAt), mails: n(upcoming.firstMails) }) : T("settings.plan.upcomingNone")}</span></div></div>}
         <div id="charge" style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 24 }}>
           <div className="q-sech"><h2>{T("settings.plan.charge")} <span className="q-chip" style={{ marginLeft: 6 }}>Business</span></h2><span className="q-draft">{T("settings.plan.chargeDraft")}</span></div>
           <ChargePanel locale={L} payEnabled={payEnabled} />
         </div>
       </div>
-      <div className="q-sec">
+      <div className="q-sec" id="plans">
         <div className="q-sech"><h2>{T("settings.plan.pick")}</h2><Link className="q-link" href={`/console/${ws}/settings/plan/credits?rate=1`}>{T("settings.plan.creditHow")}</Link></div>
         <PlanCards locale={L} plan={w.plan} />
         <p className="q-muted">{T("settings.plan.rules")}</p>

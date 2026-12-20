@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { zipWriter } from "@/lib/zip";
+import { pickLocale, t } from "@/lib/i18n";
 
 // 데이터 내보내기(JSON) 버튼. 받는 동안 비활성.
 // Free: 시작(POST) 뒤 조각을 하나씩 차례로 받아 JSON 파일 하나로 저장한다. 하루 1회라 이미 시작했으면(429) 그 내보내기를 이어 받는다.
@@ -37,6 +38,7 @@ function save(blob: Blob, name: string) {
 const APP_KEYS: Record<string, readonly string[]> = { inquiry: ["conversations", "messages"], lead: ["contacts", "identities", "tags", "field_defs", "consent_items", "consent_texts", "consent_events", "consents"] };
 export function ExportButton({ ws, name, label, className = "q-btn outline", apps, disabled }: { ws: string; name: string; label: string; className?: string; apps?: string[]; disabled?: boolean }) {
   const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
   const base = `/api/console/${ws}/export`;
   const want = apps ? new Set(apps.flatMap((a) => APP_KEYS[a] ?? [])) : null;
   const file = (ext: string) => `${ws}-export-${new Date().toISOString().slice(0, 10)}.${ext}`;
@@ -70,9 +72,11 @@ export function ExportButton({ ws, name, label, className = "q-btn outline", app
   }
 
   async function run() {
-    setBusy(true);
+    setBusy(true); setMsg(null);
     try {
       const r = await fetch(base, { method: "POST" });
+      // 크레딧이 0 이면 Business 의 한 번에 내려받기는 시작 전에 막힌다(서버가 402 credit_exhausted). 충전하면 바로 받을 수 있다
+      if (r.status === 402) { setMsg(t(pickLocale(document.documentElement.lang), "credit.exhausted.err")); return; }
       if (r.headers.get("x-export-mode") === "stream") {
         const id = r.headers.get("x-export-id") ?? "";
         if (want) { await r.body?.cancel().catch(() => {}); await zipResume(id); return; } // 앱을 골랐으면 서버 스트림 대신 조각으로 받아 거른다
@@ -93,5 +97,5 @@ export function ExportButton({ ws, name, label, className = "q-btn outline", app
     }
   }
 
-  return <button type="button" className={className} disabled={busy || disabled} aria-busy={busy} onClick={run}>{label}</button>;
+  return <><button type="button" className={className} disabled={busy || disabled} aria-busy={busy} onClick={run}>{label}</button>{msg && <span className="q-err" role="alert">{msg}</span>}</>;
 }
