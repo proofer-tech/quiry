@@ -8,6 +8,7 @@
     { "path": "/api/cron/legacy", "schedule": "7 4 * * 1" },
     { "path": "/api/cron/collect", "schedule": "23 * * * *" },
     { "path": "/api/cron/send-domains", "schedule": "*/10 * * * *" },
-    { "path": "/api/cron/consent-notice", "schedule": "*/10 * * * *" }
+    { "path": "/api/cron/consent-notice", "schedule": "*/10 * * * *" },
+    { "path": "/api/cron/billing", "schedule": "11 * * * *" }
   ]
 }
