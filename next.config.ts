@@ -26,9 +26,18 @@ const config: NextConfig = {
     const tk = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|term|en|docs)(?:/|$))[^/.]+";
     const termOld = [{ source: `/:ws(${tk})`, destination: "/console/:ws" }, { source: `/:ws(${tk})/i/:id`, destination: "/console/:ws/i/:id" }]
       .map((r) => ({ ...r, has: termHas, permanent: true }));
+    // send.quiry.me 옛 콘솔 경로(/<ws>...)는 /console/ 아래로 301. 쿼리는 Next 가 그대로 이어 붙인다.
+    const sendHasR = [{ type: "host" as const, value: "send\\.(quiry\\.me|localhost)" }];
+    const sk = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|send|u|en|docs)(?:/|$))[^/.]+";
+    const sendOld = [
+      { source: `/:ws(${sk})`, destination: "/console/:ws" },
+      { source: `/:ws(${sk})/:page(templates|sms)`, destination: "/console/:ws/:page" },
+      { source: `/:ws(${sk})/s/:id`, destination: "/console/:ws/s/:id" },
+      { source: `/:ws(${sk})/s/:id/archive`, destination: "/console/:ws/s/:id/archive" },
+    ].map((r) => ({ ...r, has: sendHasR, permanent: true }));
     return ["/login", "/auth/:path*", "/console/:path*"].map((source) => ({ source, has, destination: `https://quiry.me${source}`, permanent: true }))
       .concat([{ source: "/", has, destination: "https://quiry.me/", permanent: true }])
-      .concat(formDocs).concat(termOld).concat([leadRoot]);
+      .concat(formDocs).concat(termOld).concat(sendOld).concat([leadRoot]);
   },
   // 매뉴얼 장의 마크다운 원문(/docs/<장>.md, /en/docs/<장>.md)
   async rewrites() {
@@ -57,10 +66,11 @@ const config: NextConfig = {
     const send = [
       { source: "/", destination: "/send" },
       { source: "/u/:token", destination: "/send/u/:token" },
-      { source: `/:ws(${sskip})`, destination: "/send/:ws" },
-      { source: `/:ws(${sskip})/:page(templates|sms)`, destination: "/send/:ws/:page" },
-      { source: `/:ws(${sskip})/s/:id`, destination: "/send/:ws/s/:id" },
-      { source: `/:ws(${sskip})/s/:id/archive`, destination: "/send/:ws/s/:id/archive" },
+      // 콘솔은 /console/<ws> 아래로 묶는다(/console 자체는 공용 워크스페이스 입구가 그대로 연다)
+      { source: "/console/:ws", destination: "/send/:ws" },
+      { source: "/console/:ws/:page(templates|sms)", destination: "/send/:ws/:page" },
+      { source: "/console/:ws/s/:id", destination: "/send/:ws/s/:id" },
+      { source: "/console/:ws/s/:id/archive", destination: "/send/:ws/s/:id/archive" },
     ].map((r) => ({ ...r, has: sendHas }));
     // term.quiry.me(로컬은 term.localhost): 약관과 동의 콘솔은 /term 아래로 다시 쓴다.
     const termHas = [{ type: "host" as const, value: "term\\.(quiry\\.me|localhost)" }];

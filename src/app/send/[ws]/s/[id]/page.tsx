@@ -36,7 +36,7 @@ const pct = (n: number, d: number) => (d > 0 ? `${Math.round((n / d) * 100)}%` :
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<{ tpl?: string }> }) {
   const { ws, id } = await params;
   const { tpl } = await searchParams;
-  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/s/${id}`)}`);
+  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/console/${ws}/s/${id}`)}`);
   const ctx = await sendCtx(ws);
   await requirePermission(ctx, "send.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
@@ -47,7 +47,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const sw = await loadSendWs(ctx.workspace.id);
 
   if (s.status === "draft") {
-    if (!ctx.can("send.write")) redirect(`/${slug}`);
+    if (!ctx.can("send.write")) redirect(`/console/${slug}`);
     const opened = tpl ? (await listTemplates(ctx.workspace.id, "mail")).find((x) => x.id === tpl && !x.system) : undefined;
     const [rows, sites] = await Promise.all([listSenders(ctx.workspace.id), visibleSites(ctx)]);
     const senders = rows.map((x) => {
@@ -72,7 +72,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <div className="sd-shell">
       <header className="sd-top">
-        <Link href={`/${slug}`} className="sd-ib" aria-label={t(L, "send.compose.back")} title={t(L, "send.compose.back")}><LkIcon name="left" /></Link>
+        <Link href={`/console/${slug}`} className="sd-ib" aria-label={t(L, "send.compose.back")} title={t(L, "send.compose.back")}><LkIcon name="left" /></Link>
         <span className="sd-prod"><Icon name="send" /><span>{t(L, "send.console.product")}</span></span><span className="sd-vsep" /><span className="sd-muted">{ctx.workspace.name}</span>
       </header>
       <main className="sd-content"><div className="sd-wrap">
@@ -85,7 +85,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             </p>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
-            {!scheduled && !sending && <Link className="sd-btn outline" href={`/${slug}/s/${id}/archive`}>{t(L, "send.report.archive")}</Link>}
+            {!scheduled && !sending && <Link className="sd-btn outline" href={`/console/${slug}/s/${id}/archive`}>{t(L, "send.report.archive")}</Link>}
             {write && <form action={duplicateSendAction.bind(null, slug, id)}><button type="submit" className="sd-btn outline">{t(L, "send.report.duplicate")}</button></form>}
             {scheduled && ctx.can("send.deliver") && <CancelButton ws={slug} id={id} T={labels(L, "send.report", ["cancel", "cancelTitle", "cancelBody", "cancelYes", "cancelNo", "cancelled"])} />}
           </div>

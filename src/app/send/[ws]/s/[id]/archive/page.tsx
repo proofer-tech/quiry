@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ws: strin
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string; id: string }>; searchParams: Promise<{ q?: string; state?: string; page?: string }> }) {
   const { ws, id } = await params;
   const sp = await searchParams;
-  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/s/${id}/archive`)}`);
+  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/console/${ws}/s/${id}/archive`)}`);
   const ctx = await sendCtx(ws);
   await requirePermission(ctx, "send.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
@@ -36,17 +36,17 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const page = Math.max(1, Number(sp.page) || 1);
   const { rows, total } = await listRecipients(ctx.workspace.id, id, { q, state, page, per: PER });
   const pages = Math.max(1, Math.ceil(total / PER));
-  const href = (n: number) => { const u = new URLSearchParams(); if (q) u.set("q", q); if (state !== "all") u.set("state", state); if (n > 1) u.set("page", String(n)); const x = u.toString(); return `/${slug}/s/${id}/archive${x ? `?${x}` : ""}`; };
+  const href = (n: number) => { const u = new URLSearchParams(); if (q) u.set("q", q); if (state !== "all") u.set("state", state); if (n > 1) u.set("page", String(n)); const x = u.toString(); return `/console/${slug}/s/${id}/archive${x ? `?${x}` : ""}`; };
   const stateOf = (r: (typeof rows)[number]) => r.bounced_at ? "bounced" : r.opened_at ? "opened" : r.status === "sent" ? "sent" : r.status;
   return (
     <div className="sd-shell">
       <header className="sd-top">
-        <Link href={`/${slug}/s/${id}`} className="sd-ib" aria-label={t(L, "send.compose.back")} title={t(L, "send.compose.back")}><LkIcon name="left" /></Link>
+        <Link href={`/console/${slug}/s/${id}`} className="sd-ib" aria-label={t(L, "send.compose.back")} title={t(L, "send.compose.back")}><LkIcon name="left" /></Link>
         <span className="sd-prod"><Icon name="send" /><span>{t(L, "send.console.product")}</span></span><span className="sd-vsep" /><span className="sd-muted">{s.subject}</span>
       </header>
       <main className="sd-content"><div className="sd-wrap">
         <header className="sd-head"><div><h1>{t(L, "send.archive.title")}</h1><p className="sd-sub">{t(L, "send.archive.sub", { n: s.recipient_count })}</p></div></header>
-        <form className="sd-tools" action={`/${slug}/s/${id}/archive`} method="get">
+        <form className="sd-tools" action={`/console/${slug}/s/${id}/archive`} method="get">
           <label className="sd-srch"><LkIcon name="search" /><input name="q" defaultValue={q} placeholder={t(L, "send.archive.search")} aria-label={t(L, "send.archive.search")} maxLength={100} /></label>
           <span className="sd-sel"><select className="sd-input sm" name="state" defaultValue={state} aria-label={t(L, "send.archive.state")}>
             {(["all", "opened", "sent", "bounced"] as const).map((k) => <option key={k} value={k}>{t(L, `send.archive.state.${k}`)}</option>)}</select></span>

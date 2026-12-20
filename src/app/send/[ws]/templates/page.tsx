@@ -38,7 +38,7 @@ const plain = (tp: TemplateRow) => tp.blocks.flatMap((b) => ("runs" in b ? [b.ru
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ tab?: string; site?: string }> }) {
   const { ws } = await params;
   const sp = await searchParams;
-  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}/templates`)}`);
+  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/console/${ws}/templates`)}`);
   const ctx = await sendCtx(ws);
   await requirePermission(ctx, "send.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
@@ -51,7 +51,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const mine = all.filter((x) => !x.system && x.channel === tab && (!cur || !x.site_key || x.site_key === cur.key));
   const ids = [...new Set(mine.map((x) => x.updated_by ?? x.created_by).filter((x): x is string => !!x))];
   const who = new Map((ids.length ? must(await db().from("accounts").select("id,name,email").in("id", ids)) as { id: string; name: string | null; email: string }[] : []).map((a) => [a.id, a.name || a.email.split("@")[0]]));
-  const q = (extra: string) => { const p = [tab === "sms" ? "tab=sms" : "", extra].filter(Boolean).join("&"); return `/${slug}/templates${p ? `?${p}` : ""}`; };
+  const q = (extra: string) => { const p = [tab === "sms" ? "tab=sms" : "", extra].filter(Boolean).join("&"); return `/console/${slug}/templates${p ? `?${p}` : ""}`; };
   const siteName = (k: string | null) => (k ? sites.find((x) => x.key === k)?.name ?? k : t(L, "send.tpl.allSites"));
   const sys = all.filter((x) => x.system && x.channel === tab);
   const count = (c: "mail" | "sms") => all.filter((x) => !x.system && x.channel === c).length;
@@ -59,9 +59,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <div className="sd-shell">
       <header className="sd-top"><span className="sd-prod"><Icon name="send" /><span>{t(L, "send.console.product")}</span></span><span className="sd-vsep" /><span className="sd-muted">{ctx.workspace.name}</span>
-        <nav className="sd-ttabs" aria-label={t(L, "send.tpl.nav")}><Link href={`/${slug}`}>{t(L, "send.tpl.navList")}</Link><Link href={`/${slug}/templates`} aria-current="page">{t(L, "send.tpl.navTpl")}</Link></nav>
+        <nav className="sd-ttabs" aria-label={t(L, "send.tpl.nav")}><Link href={`/console/${slug}`}>{t(L, "send.tpl.navList")}</Link><Link href={`/console/${slug}/templates`} aria-current="page">{t(L, "send.tpl.navTpl")}</Link></nav>
         <span style={{ flex: 1 }} />
-        {write && (tab === "sms" ? <Link href={`/${slug}/sms`} className="sd-btn xs">{t(L, "send.tpl.new")}</Link>
+        {write && (tab === "sms" ? <Link href={`/console/${slug}/sms`} className="sd-btn xs">{t(L, "send.tpl.new")}</Link>
           : <form action={createSendAction.bind(null, slug)}><button type="submit" className="sd-btn xs">{t(L, "send.tpl.new")}</button></form>)}
       </header>
       <main className="sd-content tplpg"><div className="sd-wrap">
@@ -69,8 +69,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <SitePick locale={L} current={cur ? { key: cur.key, name: cur.name, sub: cur.domain, icon: cur.icon, href: q(`site=${encodeURIComponent(cur.key)}`) } : "all"}
             items={sites.map((x) => ({ key: x.key, name: x.name, sub: x.domain, icon: x.icon, href: q(`site=${encodeURIComponent(x.key)}`) }))} all={{ href: q("") }} footHref={`/console/${slug}/settings/sites/new`} /></header>
         <nav className="sd-tabs tpl" aria-label={t(L, "send.tpl.title")}>
-          <Link href={`/${slug}/templates`} aria-current={tab === "mail" ? "page" : undefined}>{t(L, "send.tpl.tabMail")}&nbsp;<small className="sd-num">{count("mail")}</small></Link>
-          <Link href={`/${slug}/templates?tab=sms`} aria-current={tab === "sms" ? "page" : undefined}>{t(L, "send.tpl.tabSms")}&nbsp;<small className="sd-num">{count("sms")}</small></Link>
+          <Link href={`/console/${slug}/templates`} aria-current={tab === "mail" ? "page" : undefined}>{t(L, "send.tpl.tabMail")}&nbsp;<small className="sd-num">{count("mail")}</small></Link>
+          <Link href={`/console/${slug}/templates?tab=sms`} aria-current={tab === "sms" ? "page" : undefined}>{t(L, "send.tpl.tabSms")}&nbsp;<small className="sd-num">{count("sms")}</small></Link>
         </nav>
         <div className="sd-ttw"><table className="sd-tb" aria-label={t(L, "send.tpl.title")}>
           <thead><tr><th>{t(L, "send.tpl.col.name")}</th>{tab === "mail" && <th>{t(L, "send.tpl.col.kind")}</th>}<th>{t(L, "send.tpl.col.vars")}</th><th>{t(L, "send.tpl.col.site")}</th><th>{t(L, "send.tpl.col.used")}</th><th>{t(L, "send.tpl.col.updated")}</th><th><span className="sd-sr">{t(L, "send.tpl.col.act")}</span></th></tr></thead>
@@ -88,7 +88,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                   <form action={useTemplateAction.bind(null, slug, tp.id, false)}><button type="submit" className="sd-btn outline xs">{t(L, "send.tpl.use")}</button></form>
                   <form action={useTemplateAction.bind(null, slug, tp.id, true)}><button type="submit" className="sd-btn ghost xs">{t(L, "send.tpl.edit")}</button></form>
                 </>}
-                {write && tp.channel === "sms" && <Link href={`/${slug}/sms?tpl=${tp.id}`} className="sd-btn outline xs">{t(L, "send.tpl.use")}</Link>}
+                {write && tp.channel === "sms" && <Link href={`/console/${slug}/sms?tpl=${tp.id}`} className="sd-btn outline xs">{t(L, "send.tpl.use")}</Link>}
                 {write && <form action={deleteTemplateAction.bind(null, slug, tp.id)}><button type="submit" className="sd-btn ghost xs" aria-label={`${t(L, "send.tpl.delete")}: ${tp.name}`}>{t(L, "send.tpl.delete")}</button></form>}
               </span></td>
             </tr>

@@ -135,7 +135,7 @@ export default function Composer(p: Props) {
       <header className="sd-top">
         <span className="sd-prod"><Icon name="send" /><span>{T.product}</span></span><span className="sd-vsep" />
         <span className="sd-muted">{p.brandName}</span>
-        <nav className="sd-ttabs" aria-label={T.navLabel}><Link href={`/${ws}`} aria-current="page">{T.navList}</Link><Link href={`/${ws}/templates`}>{T.navTpl}</Link></nav>
+        <nav className="sd-ttabs" aria-label={T.navLabel}><Link href={`/console/${ws}`} aria-current="page">{T.navList}</Link><Link href={`/console/${ws}/templates`}>{T.navTpl}</Link></nav>
         <span className="sd-muted" role="status" style={{ marginLeft: "auto" }}>{savedText}</span>
         <button type="button" className="sd-btn outline xs" aria-expanded={dlg === "tpl"} onClick={() => setDlg("tpl")}>{T.tplSave}</button>
         <button type="button" className="sd-btn outline xs" onClick={testSend}>{T.test}</button>
@@ -143,7 +143,7 @@ export default function Composer(p: Props) {
       </header>
       <div className="sd-compose">
         <section className="sd-edit" aria-label={T.editLabel}>
-          <Link href={`/${ws}`} className="sd-back"><LkIcon name="left" />{T.product}</Link>
+          <Link href={`/console/${ws}`} className="sd-back"><LkIcon name="left" />{T.product}</Link>
           <div className="sd-fld"><span className="lb">{T["kind.label"]}{!purpose && <> <span className="sd-need">{T["kind.need"]}</span></>}</span>
             <div className="sd-kind" role="radiogroup" aria-label={T["kind.label"]}>
               {(["general", "ad"] as const).map((k) => {
@@ -212,7 +212,7 @@ export default function Composer(p: Props) {
           onPickAudience={() => setPick(true)} onClose={() => { if (!pick) setDlg(null); }}
           onConfirm={async (at, opts) => {
             const r = await confirmSendAction(ws, id, at, opts);
-            if (r.ok) { router.push(`/${ws}/s/${id}`); router.refresh(); return null; }
+            if (r.ok) { router.push(`/console/${ws}/s/${id}`); router.refresh(); return null; }
             return r.code === "check" ? T.errCheck : T[`err.${r.code}`] ?? T.errFail;
           }} />
       )}

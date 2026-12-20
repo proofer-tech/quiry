@@ -29,21 +29,21 @@ const codeOf = (e: unknown) => (e instanceof SendError ? e.code : "fail");
 
 export async function createSendAction(ws: string): Promise<void> {
   const ctx = await guard(ws, "send.write");
-  if (!ctx) redirect(`/${ws}`);
+  if (!ctx) redirect(`/console/${ws}`);
   const s = await createSend(ctx.workspace.id, actorOf(ctx));
-  redirect(`/${ctx.workspace.slug}/s/${s.id}`);
+  redirect(`/console/${ctx.workspace.slug}/s/${s.id}`);
 }
 export async function duplicateSendAction(ws: string, id: string): Promise<void> {
   const ctx = await guard(ws, "send.write");
-  if (!ctx) redirect(`/${ws}`);
+  if (!ctx) redirect(`/console/${ws}`);
   const s = await createSend(ctx.workspace.id, actorOf(ctx), { from: id });
-  redirect(`/${ctx.workspace.slug}/s/${s.id}`);
+  redirect(`/console/${ctx.workspace.slug}/s/${s.id}`);
 }
 export async function deleteSendAction(ws: string, id: string): Promise<void> {
   const ctx = await guard(ws, "send.write");
   if (ctx) { try { await deleteSend(ctx.workspace.id, id); } catch { /* 이미 지웠거나 임시 저장이 아니다 */ } }
   revalidatePath(`/send/${ws}`);
-  redirect(`/${ws}`);
+  redirect(`/console/${ws}`);
 }
 
 export type SaveResult = { ok: true; at: string } | { ok: false; code: string };
@@ -214,17 +214,17 @@ export async function deleteTemplateAction(ws: string, id: string): Promise<void
   const ctx = await guard(ws, "send.write");
   if (ctx) { try { await deleteTemplate(ctx.workspace.id, id); } catch { /* 이미 지웠거나 시스템 템플릿이다 */ } }
   revalidatePath(`/send/${ws}/templates`);
-  redirect(`/${ws}/templates`);
+  redirect(`/console/${ws}/templates`);
 }
 // 템플릿으로 새 메일 초안을 만들어 작성 화면으로 보낸다. tpl 을 달아 두면 작성 화면에서 "고치기"를 고를 수 있다
 export async function useTemplateAction(ws: string, id: string, edit: boolean): Promise<void> {
   const ctx = await guard(ws, "send.write");
-  if (!ctx) redirect(`/${ws}`);
+  if (!ctx) redirect(`/console/${ws}`);
   const tpl = (await listTemplates(ctx.workspace.id, "mail")).find((x) => x.id === id);
-  if (!tpl) redirect(`/${ws}/templates`);
+  if (!tpl) redirect(`/console/${ws}/templates`);
   const s = await createSend(ctx.workspace.id, actorOf(ctx), { subject: tpl.subject, blocks: tpl.blocks });
   if (!tpl.system) await bumpTemplateUse(ctx.workspace.id, tpl.id).catch(() => {});
-  redirect(`/${ctx.workspace.slug}/s/${s.id}${edit && !tpl.system ? `?tpl=${tpl.id}` : ""}`);
+  redirect(`/console/${ctx.workspace.slug}/s/${s.id}${edit && !tpl.system ? `?tpl=${tpl.id}` : ""}`);
 }
 
 // 정지 해제 요청: 새 경로 없이 운영 알림 메일(OPS_ALERT_EMAIL, 없으면 OWNER_EMAIL)로 보낸다. 풀지는 운영자가 정한다.

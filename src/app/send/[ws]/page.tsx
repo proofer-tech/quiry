@@ -27,7 +27,7 @@ const TABS = ["all", "scheduled", "sent", "draft"] as const;
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ tab?: string; sys?: string }> }) {
   const { ws } = await params;
   const sp = await searchParams;
-  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/${ws}`)}`);
+  if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/console/${ws}`)}`);
   const ctx = await sendCtx(ws);
   await requirePermission(ctx, "send.read");
   const L = ctx.locale, slug = ctx.workspace.slug;
@@ -61,8 +61,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     all: all.length + sysAll.length, scheduled: all.filter((x) => x.status === "scheduled" || x.status === "sending").length,
     sent: all.filter((x) => x.status === "sent").length + sysAll.length, draft: all.filter((x) => x.status === "draft").length,
   };
-  const tabHref = (k: string) => { const q = [k === "all" ? "" : `tab=${k}`, sys ? "sys=1" : ""].filter(Boolean).join("&"); return q ? `/${slug}?${q}` : `/${slug}`; };
-  const sysHref = (() => { const q = [tab === "all" ? "" : `tab=${tab}`, sys ? "" : "sys=1"].filter(Boolean).join("&"); return q ? `/${slug}?${q}` : `/${slug}`; })();
+  const tabHref = (k: string) => { const q = [k === "all" ? "" : `tab=${k}`, sys ? "sys=1" : ""].filter(Boolean).join("&"); return q ? `/console/${slug}?${q}` : `/console/${slug}`; };
+  const sysHref = (() => { const q = [tab === "all" ? "" : `tab=${tab}`, sys ? "" : "sys=1"].filter(Boolean).join("&"); return q ? `/console/${slug}?${q}` : `/console/${slug}`; })();
   type Line = { key: string; at: string; };
   // 그룹 발송은 한 줄 묶음이고 펼치면 앞쪽 받는 사람의 결과가 보인다(시안 NewsListGroup). 전체는 받는 사람별 기록 화면
   const groups = new Map<string, GroupPreview>(await Promise.all(rows.filter((x) => x.group_kind).map(async (x) => [x.id, await groupPreview(x.id)] as const)));
@@ -73,7 +73,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <div className="sd-shell">
       <header className="sd-top"><span className="sd-prod"><Icon name="send" /><span>{t(L, "send.console.product")}</span></span><span className="sd-vsep" /><span className="sd-muted">{ctx.workspace.name}</span>
-        <nav className="sd-ttabs" aria-label={t(L, "send.tpl.nav")}><Link href={`/${slug}`} aria-current="page">{t(L, "send.tpl.navList")}</Link><Link href={`/${slug}/templates`}>{t(L, "send.tpl.navTpl")}</Link></nav></header>
+        <nav className="sd-ttabs" aria-label={t(L, "send.tpl.nav")}><Link href={`/console/${slug}`} aria-current="page">{t(L, "send.tpl.navList")}</Link><Link href={`/console/${slug}/templates`}>{t(L, "send.tpl.navTpl")}</Link></nav></header>
       <main className="sd-content"><div className="sd-wrap">
         <header className="sd-head">
           <div><h1>{t(L, "send.console.list.title")}</h1><p className="sd-sub">{t(L, "send.console.list.sub")}</p></div>
@@ -139,7 +139,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                       </div>
                     );
                   })}
-                  <div className="sd-gfoot"><span>{t(L, "send.group.foot", { total: g.total.toLocaleString(), n: g.rows.length, bounced: g.bounced, failed: g.failed })}</span><Link href={`/${slug}/s/${s.id}/archive`}>{t(L, "send.group.all")}</Link></div>
+                  <div className="sd-gfoot"><span>{t(L, "send.group.foot", { total: g.total.toLocaleString(), n: g.rows.length, bounced: g.bounced, failed: g.failed })}</span><Link href={`/console/${slug}/s/${s.id}/archive`}>{t(L, "send.group.all")}</Link></div>
                 </div>
               </details>
               );
@@ -147,7 +147,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             return (
             <div key={s.id} className="sd-row" role="row">
               <div className="sd-ttl" role="cell">
-                <span className="l1"><Link className="sd-name sd-stretch" href={`/${slug}/s/${s.id}`}>{s.subject || t(L, "send.common.noSubject")}</Link>{statusChip(s)}</span>
+                <span className="l1"><Link className="sd-name sd-stretch" href={`/console/${slug}/s/${s.id}`}>{s.subject || t(L, "send.common.noSubject")}</Link>{statusChip(s)}</span>
                 <span className="l2 sd-muted">{whenLabel(s, L)}</span>
               </div>
               <span className="n" role="cell">{s.recipient_count ? s.recipient_count.toLocaleString() : "-"}</span>
