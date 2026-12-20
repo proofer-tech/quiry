@@ -12,7 +12,7 @@ process.env.SES_EVENTS_TOPIC_ARN = TOPIC; process.env.SES_WEBHOOK_SECRET = "sec"
 const calls: { fn: string; args: unknown[] }[] = [];
 const fetched: string[] = [];
 (globalThis as any).fetch = async (u: string) => { fetched.push(u); return { ok: true, text: async () => cert }; };
-const q = (t: string) => { const b: any = {}; for (const k of ["select", "update"]) b[k] = (...a: unknown[]) => { calls.push({ fn: `${t}.${k}`, args: a }); return b; }; b.eq = (...a: unknown[]) => { calls.push({ fn: "eq", args: a }); return { select: () => ({ data: [{ id: "w1" }], error: null }) }; }; return b; };
+const q = (t: string) => { const b: any = {}; for (const k of ["select", "update"]) b[k] = (...a: unknown[]) => { calls.push({ fn: `${t}.${k}`, args: a }); return b; }; b.eq = (...a: unknown[]) => { calls.push({ fn: "eq", args: a }); return { select: () => ({ data: [{ id: "w1" }], error: null }), maybeSingle: async () => ({ data: null, error: null }) }; }; return b; };
 const dbPath = require.resolve("../src/lib/db"); require("../src/lib/db");
 require.cache[dbPath]!.exports = { db: () => ({ from: q }), must: (r: any) => r.data, rpc: async (n: string, a: unknown) => { calls.push({ fn: n, args: [a] }); } };
 
