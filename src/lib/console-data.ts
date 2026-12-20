@@ -146,7 +146,7 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   if (o.filter === "unassigned") q = q.is("assignee_account_id", null);
   if (o.filter === "unread") q = q.gt("operator_unread_count", 0);
   // 탭 자리: 시작 안 된 설문 응답은 설문 보관 상태로 정한다(form-group.ts tabFilter)
-  const archived = (must(await db().from("forms").select("id").eq("workspace_id", ctx.workspace.id).not("archived_at", "is", null)) as { id: string }[]).map((f) => f.id);
+  const archived = (must(await db().from("forms").select("id").eq("workspace_id", ctx.workspace.id).eq("status", "archived")) as { id: string }[]).map((f) => f.id);
   q = q.or(tabFilter(adv?.statuses.length ? adv.statuses : [o.status], archived));
   if (!adv) { if (o.widget) q = q.eq("widget_id", o.widget); }
   else {

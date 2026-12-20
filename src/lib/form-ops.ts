@@ -73,7 +73,8 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
   const f = id ? must(await db().from("forms").select("id,widget_id,status,submit_by").eq("id", id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { id: string; widget_id: string; status: string; submit_by: string } | null : null;
   if (!f) return { status: 404, body: { error: "not_found" } };
   await assertCanSite(ctx, op === "form-delete" ? "form.delete" : "form.manage", f.widget_id); // 지우기만 form.delete, 나머지 편집은 form.manage
-  if (op === "form-status") { // open, closed, archived, unarchive(보관에서 비공개로). 한도로 잠긴 설문은 손으로 못 바꾼다
+  if (op === "form-status" || op === "form-archive") { // open, closed, archived, unarchive(보관에서 비공개로). 한도로 잠긴 설문은 손으로 못 바꾼다. form-archive 는 archived 와 같은 갱신이다
+    if (op === "form-archive") b = { ...b, status: "archived" };
     const to = b.status === "unarchive" ? "closed" : b.status;
     if (to !== "open" && to !== "closed" && to !== "archived") return { status: 400, body: { error: "bad_request" } };
     if (f.status === "locked") return { status: 403, body: { error: "form_closed:locked" } };
@@ -86,7 +87,6 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
   }
   if (f.status === "locked" || f.status === "archived") return { status: 403, body: { error: `form_closed:${f.status}` } };
   if (op === "form-delete") { must(await db().from("forms").delete().eq("id", f.id).eq("workspace_id", ctx.workspace.id)); return { status: 200, body: { ok: true } }; } // 응답은 cascade, 대화는 form_id 만 비운다
-  if (op === "form-archive") { must(await db().from("forms").update({ status: "archived" }).eq("id", f.id).eq("workspace_id", ctx.workspace.id)); return { status: 200, body: { ok: true } }; }
   if (op === "form-access") {
     if (typeof b.submit_by !== "string" || !["anyone", "verified", "members", "private"].includes(b.submit_by)) return { status: 400, body: { error: "bad_request" } };
     // 공개 상태도 함께 바꾼다: private -> closed, 그 외 -> open. 무료 한도로 열 수 없으면 DB 트리거가 form_limit 로 거절한다

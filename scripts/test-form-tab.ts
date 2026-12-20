@@ -9,6 +9,7 @@ import type { ConsoleCtx } from "../src/lib/console-auth";
 import { groupFormConversations } from "../src/lib/form-group";
 import { inboxToday } from "../src/lib/inbox-today";
 import { parseInbox } from "../src/lib/inbox-filter";
+import { formOp } from "../src/lib/form-ops";
 
 type R = { id: string; status: "open" | "snoozed" | "closed"; form_id: string | null; started_at: string | null; workspace_id: string; last_message_at: string };
 const URL_ = process.env.SUPABASE_URL!, K = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -64,6 +65,25 @@ try {
       assert.equal(d.needReply, need.filter((r) => !r.locked && (!r.form_id || r.started_at)).length, "needReply 는 시작 안 된 응답을 세지 않는다");
       assert.equal(d.waitingGrouped.some((x) => "kind" in x && x.form_id === fid), !archivedNow, "오늘 화면 묶음은 보관 전에만 보인다");
       console.log(`실제 보관 ${archivedNow ? "됨" : "안 됨"}: MCP open 묶음 ${o.length}, closed 묶음 ${c2.length}, snoozed 0, 오늘 needReply ${d.needReply}(시작 안 된 응답 ${await unstartedNeed()}개 제외), 오늘 묶음 ${d.waitingGrouped.filter((x) => "kind" in x && x.form_id === fid).length}`);
+    }
+    // 실제 보관 명령 경로: form-archive, form-status archived/unarchive 가 같은 패치(archived_at, archived_by)와 이벤트 한 줄을 남기고 탭이 따라간다
+    const row = async () => (await (await fetch(`${URL_}/rest/v1/forms?select=status,archived_at,archived_by&id=eq.${fid}`, { headers: H })).json())[0];
+    const evCount = async () => (await (await fetch(`${URL_}/rest/v1/events?select=id&type=eq.form.status_changed&aggregate_id=eq.${fid}`, { headers: H })).json()).length as number;
+    await setForm({ status: "closed", archived_at: null, archived_by: null });
+    for (const [archiveOp, archiveBody] of [["form-archive", {}], ["form-status", { status: "archived" }]] as const) {
+      const ev0 = await evCount();
+      const a = await formOp(ctx, archiveOp, { form_id: fid, ...archiveBody });
+      assert.equal(a?.status, 200, `${archiveOp} 200`);
+      const r1 = await row();
+      assert.equal(r1.status, "archived"); assert.ok(r1.archived_at && r1.archived_by, `${archiveOp}: archived_at, archived_by 가 채워진다`);
+      assert.equal((await mcp("open")).length, 0, `${archiveOp}: open 탭에서 빠진다`); assert.equal((await mcp("closed")).length, 1, `${archiveOp}: closed 탭에 나온다`);
+      const u2 = await formOp(ctx, "form-status", { form_id: fid, status: "unarchive" });
+      assert.equal(u2?.status, 200, "unarchive 200");
+      const r2 = await row();
+      assert.equal(r2.status, "closed"); assert.equal(r2.archived_at, null); assert.equal(r2.archived_by, null);
+      assert.equal((await mcp("open")).length, 1, `${archiveOp}: 꺼내면 open 으로 돌아온다`); assert.equal((await mcp("closed")).length, 0);
+      assert.equal((await evCount()) - ev0, 2, `${archiveOp}: 보관, 꺼내기마다 form.status_changed 한 줄`);
+      console.log(`${archiveOp}: 보관 -> 꺼내기 확인(archived_at 채움/비움, 탭 이동, 이벤트 2줄)`);
     }
   } finally { await setForm({ status: form.status, archived_at: form.archived_at }); }
 } finally { await setStatus(sn.id, "open"); await setStatus(cl.id, "open"); }
