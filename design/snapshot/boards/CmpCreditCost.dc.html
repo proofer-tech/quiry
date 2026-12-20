@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컴포넌트: 크레딧 표기 (크레딧이 빠지는 기능 옆에 붙는 동전과 숫자)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sc-host[data-sc-name="CmpCreditCost"]:not(#dc-root>*){display:contents}
+#dc-root>.sc-host[data-sc-name="CmpCreditCost"]{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#F8F8F8}
+/* 크레딧이 빠지는 기능 옆에 늘 같은 모양으로 붙는다. 동전 하나와 숫자, 필요하면 단위(통마다, 건마다).
+   tone: default(밝은 바탕), dark(어두운 카드 위), none(빠지지 않음: 숫자 대신 "무료"). size: sm(목록, 버튼 옆), md(표, 카드) */
+.ccc{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 5px;border-radius:999px;background:#FFF4D6;color:#7A4F00;
+  font:700 12.5px/1 "LINESeedKR","LINE Seed Sans KR",-apple-system,"Apple SD Gothic Neo",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:2px}
+.ccc svg{width:15px;height:15px;flex:none;color:#C98A00}
+.ccc-u{font-weight:400;opacity:.85}
+.ccc-u:empty{display:none}
+.ccc[data-size="md"]{height:26px;padding:0 10px 0 6px;font-size:13.5px}
+.ccc[data-size="md"] svg{width:17px;height:17px}
+.ccc[data-tone="dark"]{background:rgba(255,255,255,.14);color:#FFE08A}
+.ccc[data-tone="dark"] svg{color:#FFD24A}
+.ccc[data-tone="none"]{background:#E8F5EC;color:#2C7A47}
+.ccc[data-tone="none"] svg{color:#2C7A47}
+</style>
+</helmet>
+<span class="ccc" data-tone="{{ tone }}" data-size="{{ size }}" role="img" aria-label="{{ label }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2a4 4 0 1 0 0 5.6"/></svg><span>{{ n }}</span><span class="ccc-u">{{ per }}</span></span>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"n":{"editor":"text","default":"10"},"per":{"editor":"text","default":""},"tone":{"editor":"enum","options":["default","dark","none"],"default":"default"},"size":{"editor":"enum","options":["sm","md"],"default":"sm"},"$preview":{"width":200,"height":60}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const n = this.props.n ?? '10', per = this.props.per ?? '', tone = this.props.tone ?? 'default';
+    return { n, per, tone, size: this.props.size ?? 'sm',
+      label: tone === 'none' ? '크레딧이 빠지지 않아요' : `${per ? per + ' ' : ''}${n} 크레딧` };
+  }
+}
+</script>
+</body>
+</html>

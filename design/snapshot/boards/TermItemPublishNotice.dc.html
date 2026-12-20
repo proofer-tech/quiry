@@ -13,7 +13,7 @@
 
 body{margin:0}
 :where(b,strong){font-weight:inherit}
-.qc{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--on:#FFFFFF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--strong:#CDD6FF;--inp:#8A90A2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;--dg:#B42318;--dgs:#FDECEB;--dgf:#D92D20;--memo:#9A6400;--memos:#FFF3E0;--pop:0 18px 50px -22px rgba(20,30,80,.34);
+.qc{--q:#344FE0;--qs:#EEF2FF;--f:#0E7581;--fs:#E8F6F7;--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--on:#FFFFFF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--strong:#CDD6FF;--inp:#8A90A2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;--dg:#B42318;--dgs:#FDECEB;--dgf:#D92D20;--memo:#9A6400;--memos:#FFF3E0;--pop:0 18px 50px -22px rgba(20,30,80,.34);
   position:relative;box-sizing:border-box;display:flex;flex-wrap:wrap;background:var(--page);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
 .qc *{box-sizing:border-box}
 .qc :where(a){color:inherit;text-decoration:none}
@@ -315,7 +315,7 @@ header.top{display:flex;align-items:center;gap:12px;height:60px;flex:none;paddin
           <header class="head"><div style="display:flex;flex-direction:column;gap:6px"><span class="tiny" style="color:#3F6212">quiry 약관과 동의 · 기본 템플릿 항목</span><h1>마케팅·광고 정보 수신 동의</h1><p class="lead">기본 템플릿 항목이에요. quiry 발송은 광고 대상을 이 항목으로 정해요. 사이트마다 문구를 확정해야 그 사이트 이름으로 동의를 받을 수 있어요.</p></div><div style="width:300px"><dc-import name="CmpSitePick" current="proofer" variant="field" hint-size="300px,40px"></dc-import></div></header>
           <div class="banner warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><div class="bt"><b>템플릿은 초안이에요</b>법률 자문이 아니에요. 사업에 맞게 고치고 확정해 주세요. 보내는 쪽 책임은 워크스페이스에 있어요.</div></div>
           <section class="sec first" style="padding-top:24px">
-            <div class="tabs" role="tablist"><span class="tiny" style="align-self:center">동의 문구</span><button type="button" class="tab" role="tab" aria-selected="true">메일 광고</button><button type="button" class="tab" role="tab" aria-selected="false">메일 야간 광고</button><button type="button" class="tab" role="tab" aria-selected="false">문자 광고</button><button type="button" class="tab" role="tab" aria-selected="false">문자 야간 광고</button><span style="width:1px;height:20px;align-self:center;background:var(--line)"></span><span class="tiny" style="align-self:center">안내 메일 <span class="partner">Partner</span></span><button type="button" class="tab" role="tab" aria-selected="false">처리 결과 통지</button><button type="button" class="tab" role="tab" aria-selected="false">재확인</button></div>
+            <div class="tabs" role="tablist"><span class="tiny" style="align-self:center">동의 문구</span><button type="button" class="tab" role="tab" aria-selected="true">메일 광고</button><button type="button" class="tab" role="tab" aria-selected="false">메일 야간 광고</button><button type="button" class="tab" role="tab" aria-selected="false">문자 광고</button><button type="button" class="tab" role="tab" aria-selected="false">문자 야간 광고</button><span style="width:1px;height:20px;align-self:center;background:var(--line)"></span><span class="tiny" style="align-self:center">안내 메일 <span class="partner">Business</span></span><button type="button" class="tab" role="tab" aria-selected="false">처리 결과 통지</button><button type="button" class="tab" role="tab" aria-selected="false">재확인</button></div>
             <div class="two">
               <div class="field">
                 <div class="sech"><h2>새 버전 고치는 중</h2><span class="tiny">20261214-1 을 바탕으로</span></div>
@@ -376,7 +376,7 @@ header.top{display:flex;align-items:center;gap:12px;height:60px;flex:none;paddin
       <label class="agree"><input type="checkbox" checked=""><span>이 문구를 검토했고 내용에 책임져요. 배포한 사람과 시각이 남고, 배포한 버전은 고칠 수 없어요.</span></label>
       <p class="tiny">시행일 전까지는 지금 버전(20261214-1)으로 동의를 받고, 시행일부터 새 버전으로 바뀌어요.</p>
     </div>
-    <div class="mf"><button type="button" class="btn ghost">취소</button><button type="button" class="btn">배포하고 알림 예약</button></div>
+    <div class="mf"><button type="button" class="btn ghost">취소</button><button type="button" class="btn">배포하고 알림 예약<dc-import name="CmpCreditCost" n="무료" tone="none" hint-size="60px,22px"></dc-import></button></div>
   </div>
 </div>
 </x-dc>
