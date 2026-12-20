@@ -141,6 +141,10 @@
 }
 @media (max-width:960px){
   .ll .wrap{padding:0 24px}
+  .ll .hd .wrap{gap:16px}
+  .ll .hd nav{display:none}
+  .ll .hd .acts{white-space:nowrap}
+  .ll .wm svg{height:28px}
   .ll .hero{padding-top:150px}
   .ll .hero h1{font-size:min(44px,calc((100vw - 48px)/10.4))}
   .ll .hero .lead{font-size:18px}
