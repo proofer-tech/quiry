@@ -47,6 +47,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   const kst = new Date(Date.now() + 9 * 3600_000);
   const refillDate = `${kst.getUTCMonth() === 11 ? 1 : kst.getUTCMonth() + 2}월 1일`;
   const day = (iso: string) => { const d = new Date(Date.parse(iso) + 9 * 3600_000); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
+  const partner = monthly === null; // 크레딧 한도가 없는 계약 플랜(Partner)
   const free = lim("contact_limit") !== null; // 한도가 있는 플랜(지금은 Free)이 막대와 문의 안내를 본다
   const rows: [string, number, number | null, string][] = [
     ["settings.plan.useContacts", contacts, lim("contact_limit"), "settings.plan.unitPeople"],
@@ -74,7 +75,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
           </div>
         )}
         <div className="q-pmeter">
-          <div className="q-pmeter-top"><b className={`q-num${empty ? " out" : ""}`}>{monthly === null ? <>{T("settings.plan.meterPartnerLabel")} {n(used)}</> : <>{n(left)} <small>{T("settings.plan.meterLeft", { max: n(monthly) })}</small></>}</b><span className="q-muted">{monthly === null ? T("settings.plan.meterPartner") : refill}</span></div>
+          <div className="q-pmeter-top"><div className="q-pm-k"><span className="q-pm-lab">{T(partner ? "settings.plan.meterLabelUsed" : "settings.plan.meterLabelLeft")}</span><b className={`q-num${empty ? " out" : ""}`}>{partner ? n(used) : <>{n(left)}<small>{T("settings.plan.meterLeft", { max: n(monthly) })}</small></>}</b></div><span className="q-muted">{partner ? T("settings.plan.meterPartner") : refill}</span></div>
           {(monthly !== null || shown.length > 0) && (
             <div className="q-pmeter-tr" role="img" aria-label={T("settings.plan.meterAria", { pct: monthly === null ? 100 : Math.min(100, Math.round((used / monthly) * 100)) })}>
               {shown.map((u, i) => <i key={u.meter} style={{ width: `${Math.min(100, (u.credits / (monthly ?? shownSum)) * 100)}%`, background: COLORS[i] }} />)}
@@ -96,20 +97,20 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
             );
           })}
         </div>
-        {empty && upcoming && upcoming.firstAt ? (
+        {partner ? null : empty && upcoming && upcoming.firstAt ? (
           <div className="q-swrow mid"><div className="t"><b>{T("settings.plan.empty.heldTitle", { date: day(upcoming.firstAt) })} <span className="q-chip memo">{T("settings.plan.empty.heldChip")}</span></b><span>{T("settings.plan.empty.heldBody", { mails: n(upcoming.firstMails), n: n(upcoming.firstMails * 10) })}</span></div>{free && <a className="q-btn outline xs" href="#plans" style={{ flex: "none" }}>{T("settings.plan.empty.toBiz")}</a>}</div>
         ) : upcoming && upcoming.mails > 0 && upcoming.firstAt ? (
           <div className="q-swrow mid"><div className="t"><b>{T("settings.plan.upcoming")} <span className="q-num">{T("settings.plan.upcomingAbout", { n: n(upcoming.credits) })}</span></b><span>{T("settings.plan.upcomingBody", { date: day(upcoming.firstAt), mails: n(upcoming.firstMails) })}</span></div></div>
         ) : null}
-        <div id="charge" style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 24 }}>
+        {!partner && <div id="charge" style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 24 }}>
           <div className="q-sech"><h2>{T("settings.plan.charge")} <span className="q-chip" style={{ marginLeft: 6 }}>Business</span></h2></div>
           <ChargePanel locale={L} payEnabled={payEnabled} />
-        </div>
+        </div>}
       </div>
       <div className="q-sec" id="plans">
         <div className="q-sech"><h2>{T("settings.plan.pick")}</h2><Link className="q-link" href={`/console/${ws}/settings/plan/credits?rate=1`}>{T("settings.plan.creditHow")}</Link></div>
         <PlanCards locale={L} plan={w.plan} />
-        <p className="q-muted">{T("settings.plan.rules")}</p>
+        {!partner && <p className="q-muted">{T("settings.plan.rules")}</p>}
       </div>
     </section>
   );

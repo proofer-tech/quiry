@@ -1682,8 +1682,12 @@ a.q-src-form:hover { background: #D5EEF0; }
 /* 요금제: 크레딧 (시안 SettingsPlan, SettingsPlanCredits) */
 .q-pmeter { width: 100%; align-self: stretch; display: flex; flex-direction: column; gap: 14px; padding: 20px 24px; border: var(--q-hair) solid var(--q-line); border-radius: 16px; background: #fff; }
 .q-pmeter-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
-.q-pmeter-top b { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
-.q-pmeter-top b small { font-size: 14px; font-weight: 400; color: var(--q-ink-sub); }
+.q-pmeter-top b { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.q-pmeter-top b small { font-size: 15px; font-weight: 400; color: var(--q-ink-sub); letter-spacing: 0; }
+.q-pm-k { display: flex; flex-direction: column; gap: 6px; }
+.q-pm-lab { font-size: 13px; font-weight: 500; color: var(--q-ink-sub); }
+.q-pmeter-top > .q-muted { font-size: 13.5px; max-width: 420px; text-align: right; }
+@media (max-width: 767px) { .q-pmeter-top > .q-muted { text-align: left; } }
 .q-pmeter-tr { height: 10px; border-radius: 999px; background: var(--q-surface-soft); overflow: hidden; display: flex; }
 .q-pmeter-tr i { display: block; height: 100%; }
 .q-pmeter-leg { display: flex; flex-wrap: wrap; gap: 8px 32px; font-size: 13.5px; }
