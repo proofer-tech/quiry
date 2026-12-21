@@ -192,8 +192,12 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
 /* 크레딧 */
 .pmeter{width:100%;box-sizing:border-box;align-self:stretch;display:flex;flex-direction:column;gap:14px;padding:20px 24px;border:1px solid var(--line);border-radius:16px;background:#fff}
 .pmeter-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
-.pmeter-top b{font-size:28px;font-weight:700;letter-spacing:-0.02em}
-.pmeter-top b small{font-size:14px;font-weight:400;color:var(--sub)}
+.pmeter-top b{font-size:32px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.pmeter-top b small{font-size:15px;font-weight:400;color:var(--sub);letter-spacing:0}
+.pm-k{display:flex;flex-direction:column;gap:6px}
+.pm-lab{font-size:13px;font-weight:500;color:var(--sub)}
+.pmeter-top>.muted{font-size:13.5px;max-width:420px;text-align:right}
+@media (max-width:767px){.pmeter-top>.muted{text-align:left}}
 .pmeter .tr{height:10px;border-radius:999px;background:var(--soft);overflow:hidden;display:flex}
 .pmeter .tr i{display:block;height:100%}
 .pmeter-leg{display:flex;flex-wrap:wrap;gap:8px 32px;font-size:13.5px}
@@ -247,9 +251,9 @@ select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("
           <section class="sec first">
             <div class="sech"><h2>지금 요금제 <span class="chip" style="margin-left:6px">Free</span></h2><a class="link" href="SettingsPlanCredits.dc.html">크레딧 사용 내역</a></div>
             <div class="pmeter">
-              <div class="pmeter-top"><b class="num">79,178 <small>남음 / 100,000 크레딧</small></b><span class="muted">이번 달 20,822 크레딧을 썼어요. 1월 1일에 다시 채워지고, 남은 크레딧은 넘어가지 않아요.</span></div>
+              <div class="pmeter-top"><div class="pm-k"><span class="pm-lab">이번 달 남은 크레딧</span><b class="num">79,178<small> / 100,000</small></b></div><span class="muted">이번 달 20,822 크레딧을 썼어요. 1월 1일에 다시 채워지고, 남은 크레딧은 넘어가지 않아요.</span></div>
               <div class="tr" role="img" aria-label="이번 달 크레딧 21% 사용"><i style="width:13.86%;background:#344FE0"></i><i style="width:4.21%;background:#9A6400"></i><i style="width:1.52%;background:#B6BCCB"></i><i style="width:1.23%;background:#D6DAE4"></i></div>
-              <div class="pmeter-leg"><div><i style="background:#344FE0"></i><span>대화 154건</span><b class="num">13,860</b></div><div><i style="background:#9A6400"></i><span>발송 메일 421통</span><b class="num">4,210</b></div><div><i style="background:#B6BCCB"></i><span>동의 기록 1,522건</span><b class="num">1,522</b></div><div><i style="background:#D6DAE4"></i><span>설문 응답 41건</span><b class="num">1,230</b></div></div>
+              <div class="pmeter-leg"><div><i style="background:#344FE0"></i><span>새 문의 154건</span><b class="num">13,860</b></div><div><i style="background:#9A6400"></i><span>발송 메일 421통</span><b class="num">4,210</b></div><div><i style="background:#B6BCCB"></i><span>동의 기록 1,522건</span><b class="num">1,522</b></div><div><i style="background:#D6DAE4"></i><span>설문 응답 41건</span><b class="num">1,230</b></div></div>
             </div>
             <div class="use">
               <div class="um"><span>고객 연락처</span><b class="num">842 <small>/ 1,000명</small></b><div class="tr"><i style="width:84%"></i></div></div>
