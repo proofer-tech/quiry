@@ -27,8 +27,7 @@ export default async function Credits({ params, searchParams }: { params: Promis
   if (!months.includes(cur.ym)) months.push(cur.ym);
   return (
     <section>
-      <h1 className="q-h1">{t(L, "credit.log.title")}</h1>
-      <p className="q-muted">{t(L, "credit.log.lead")}</p>
+      <header className="q-head"><div><h1>{t(L, "credit.log.title")}</h1><p className="q-muted">{t(L, "credit.log.lead")}</p></div></header>
       <CreditLog ws={ws} locale={L} ym={cur.ym} meter={meter} months={months} monthly={monthlyOf(w)} balance={balance} initial={first} openRate={sp.rate === "1"} />
     </section>
   );

@@ -57,8 +57,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   const n = (v: number) => v.toLocaleString(L === "en" ? "en-US" : "ko-KR");
   return (
     <section>
-      <h1 className="q-h1">{T("settings.nav.plan")}</h1>
-      <p className="q-muted">{T("settings.plan.lead")}</p>
+      <header className="q-head"><div><h1>{T("settings.nav.plan")}</h1><p className="q-muted">{T("settings.plan.lead")}</p></div></header>
       {from === "term" && <div className="q-from" role="note"><Icon name="info" /><div><b>{T("settings.plan.fromTermTitle")}</b>{T("settings.plan.fromTermBody")}</div></div>}
       <div className="q-sec first">
         <div className="q-sech"><h2>{T("settings.plan.now")} <span className={`q-chip${free ? "" : " brand"}`} style={{ marginLeft: 6 }}>{w.plan.charAt(0).toUpperCase() + w.plan.slice(1)}</span></h2><Link className="q-link" href={`/console/${ws}/settings/plan/credits`}>{T("settings.plan.creditLog")}</Link></div>
