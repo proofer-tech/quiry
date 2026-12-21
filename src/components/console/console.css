@@ -1732,3 +1732,14 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-attachfull > svg { width: 16px; height: 16px; flex: none; color: var(--q-memo); }
 .q-attachfull .t { flex: 1; min-width: 0; }
 .q-attachfull .t b { font-weight: 700; }
+.q-pl.rec { border-color: var(--q-primary); }
+.q-swrow.ac { align-items: center; }
+.q-swrow.ac .t { flex: 1; min-width: 0; }
+.ac-ava { display: block; width: 40px; height: 40px; flex: none; border-radius: 50%; background: #C7E6F8; border: 2px solid #fff; box-shadow: 0 4px 10px -6px rgba(40,30,10,.4); overflow: hidden; transform-origin: 50% 100%; animation: achop 4.8s linear infinite; }
+.ac-ava img { display: block; width: 100%; height: 100%; object-fit: contain; padding: 6%; }
+@keyframes achop { 0%,16%,100% { transform: translateY(0) scale(1,1) } 2% { transform: translateY(1px) scale(1.06,.92) } 7% { transform: translateY(-7px) scale(.96,1.05) } 11% { transform: translateY(0) scale(1.07,.9) } 14% { transform: translateY(-2px) scale(.99,1.01) } }
+@media (prefers-reduced-motion: reduce) { .ac-ava { animation: none; } }
+.q-payrow { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.q-payrow p { flex: 1; min-width: 0; margin: 0; line-height: 1.6; }
+.q-payrow .q-btn { flex: none; }
+@media (max-width: 767px) { .q-payrow { flex-direction: column; align-items: stretch; gap: 12px; } .q-payrow .q-btn { width: 100%; justify-content: center; } }

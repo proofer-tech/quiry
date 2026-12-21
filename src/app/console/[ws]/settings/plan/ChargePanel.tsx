@@ -32,18 +32,18 @@ export default function ChargePanel({ locale, payEnabled }: { locale: Locale; pa
           </label>
         ))}
       </div>
-      <div className="q-swrow">
+      <div className="q-swrow ac">
+        <span className="ac-ava" aria-hidden="true"><img src="/avatars/otter.webp" alt="" /></span>
         <div className="t"><b>{T("settings.plan.auto")}</b><span>{T("settings.plan.autoBody")}</span></div>
         <label className="q-sw"><input type="checkbox" disabled={!payEnabled} /><span className="q-sw-t" /><span className="sr-only">{T("settings.plan.autoAria")}</span></label>
       </div>
-      <div className="q-actions" style={{ display: "flex", justifyContent: "flex-end" }}><button type="button" className="q-btn" onClick={pay}>{T("settings.plan.pay")}</button></div>
+      <div className="q-payrow"><p className="q-muted">{T("settings.plan.refundNote")}</p><button type="button" className="q-btn" onClick={pay}>{T("settings.plan.pay")}</button></div>
       {closed && (
         <div className="q-note" role="status">
           {T("settings.plan.payClosed")}{" "}
           <button type="button" className="q-link" style={{ background: "none", border: 0, padding: 0, cursor: "pointer" }} onClick={() => (quiry()?.open as ((o: { spot: string }) => void) | undefined)?.({ spot: "settings-plan-charge" })}>{T("settings.plan.payInquire")}</button>
         </div>
       )}
-      <p className="q-muted">{T("settings.plan.refundNote")}</p>
     </>
   );
 }
