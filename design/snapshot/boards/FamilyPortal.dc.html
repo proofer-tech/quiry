@@ -63,6 +63,7 @@ body{margin:0}
 .cta p{font-size:13.5px;color:var(--sub)}
 .fp[data-pub="true"] .main{padding:0}
 .fp[data-pub="true"] .card{border:0;border-radius:0}
+.foot{margin-top:auto}
 </style>
 </helmet>
 <div class="fp" data-pub="{{ pubAttr }}">
@@ -118,6 +119,7 @@ body{margin:0}
       <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><p class="note">별을 누른 앱은 콘솔 레일의 앱 버튼 위에 고정돼요. 앱을 켜고 끄는 곳은 <a href="SettingsIntegrations.dc.html">설정 &gt; 연동</a>이에요.</p></sc-if>
       <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}"><div class="cta"><div><b>필요한 앱부터 하나씩 켜 보세요</b><p>가입하면 고객이 바로 켜지고, 문의나 폼처럼 가입한 곳의 앱도 함께 켜져요. 나머지 앱은 필요할 때 연동에서 켜요.</p></div><a class="btn" href="Login.dc.html">무료로 시작하기</a></div></sc-if>
     </div>
+    <div class="foot"><dc-import name="CmpSiteFooter" maxw="{{ 1040 }}" pad="{{ 40 }}" hint-size="100%,200px"></dc-import></div>
   </div></div>
 </div>
 </x-dc>
