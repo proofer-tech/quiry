@@ -16,7 +16,6 @@ function Stk({ a, r, style }: { a: string; r: number; style?: CSSProperties }) {
 
 const lines = (s: string): ReactNode[] => s.split("\n").flatMap((x, i) => (i ? [<br key={i} />, x] : [x]));
 // 시안 그대로의 크레딧 표기 숫자(문의 대화, 설문 응답, 메일, 링크 클릭, 동의, SMS). 서버의 plans 값이 이 앱에 없어서 한 곳에 모아 둔다
-const CRS = [90, 30, 10, 1, 1, 900];
 const SVG = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 const CHECK = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>;
 
@@ -150,7 +149,6 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
           </div>
           <div className="crs" aria-labelledby="crs-t">
             <h3 id="crs-t">{T("crs.title")}</h3>
-            <ul>{CRS.map((n, i) => <li key={i}>{T(`crs.i${i + 1}`)}<span className="ccc" role="img" aria-label={`${n} ${T("crs.unit")}`}><svg {...SVG}><circle cx="12" cy="12" r="9" /><path d="M14.8 9.2a4 4 0 1 0 0 5.6" /></svg><span>{n}</span></span></li>)}</ul>
             <p>{T("crs.note")}</p>
           </div>
         </div>

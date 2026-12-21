@@ -1,10 +1,7 @@
 // 요금(#pricing), 자주 묻는 질문(#faq), 마지막 띠(.band) 섹션. 시안 SendLanding.dc.html 마크업을 옮겼다(정적, 신뢰한 문자열).
 // page.tsx 가 details 에서 질문과 답을 뽑아 FAQPage JSON-LD 를 만들므로 summary 와 p 는 한 줄에 둔다.
-// 크레딧 표기(시안 CmpCreditCost). 숫자는 시안 값이고 서버의 plans 값이 이 정적 문자열에는 없어서 이 섹션에서만 쓴다
 // 결제 플래그가 꺼져 있는 동안 Business 시작하기 버튼은 도입 문의(quiry.me)로 간다
 const CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>`;
-const ccc = (n: string) =>
-  `<span class="ccc" role="img" aria-label="${n} 크레딧"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2a4 4 0 1 0 0 5.6"/></svg><span>${n}</span></span>`;
 export const PRICE_FAQ_HTML = `
   <section class="sec price" id="pricing" aria-labelledby="price-t">
     <div class="wrap">
@@ -60,8 +57,7 @@ export const PRICE_FAQ_HTML = `
         </div>
       </div>
       <div class="crs">
-        <h3 id="crs-t">크레딧은 이렇게 빠져요</h3>
-        <ul><li>메일 1통${ccc("10")}</li><li>SMS 1건${ccc("900")}</li><li>LMS 1건${ccc("2,250")}</li><li>알림톡 1건${ccc("650")}</li><li>수신 동의 1건${ccc("1")}</li></ul>
+        <h3 id="crs-t">크레딧</h3>
         <p>남은 크레딧이 모자라면 발송은 시작하기 전에 멈춰요. Business는 충전하면 바로 보낼 수 있고, 다음 달 1일에 크레딧이 다시 채워져요. API와 MCP는 크레딧이 빠지지 않아요.</p>
       </div>
     </div>
@@ -77,7 +73,7 @@ export const PRICE_FAQ_HTML = `
         <details><summary>밤에도 광고를 보낼 수 있나요?</summary><p>밤 9시부터 아침 8시 사이에는 야간 광고에도 따로 동의한 사람에게만 갑니다. 예약 시각이 이 시간대라면 아침으로 미루거나 야간 동의가 없는 사람을 빼고 보낼 수 있습니다.</p></details>
         <details><summary>우리 도메인이 꼭 있어야 하나요?</summary><p>네. 고객에게 가는 메일은 인증한 우리 도메인 주소로만 나갑니다. 인증 전에도 쓰고 있는 메일을 나에게 보내 보는 시험 발송은 할 수 있습니다.</p></details>
         <details><summary>크레딧을 다 쓰면 어떻게 되나요?</summary><p>80%를 쓰면 미리 알려 드립니다. 남은 크레딧보다 많이 보내는 발송은 시작하기 전에 멈춥니다. Business에서는 충전하면 바로 보낼 수 있고, Free는 다음 달 1일에 크레딧이 다시 채워집니다.</p></details>
-        <details><summary>문자도 보낼 수 있나요?</summary><p>네. Business에서 SMS, LMS, 알림톡을 보냅니다. 한 건에 SMS 900, LMS 2,250, 알림톡 650 크레딧이 빠집니다.</p></details>
+        <details><summary>문자도 보낼 수 있나요?</summary><p>네. Business에서 SMS, LMS, 알림톡을 보냅니다. 보내기 전에 빠질 크레딧을 화면에서 미리 보여 드립니다.</p></details>
       </div>
     </div>
   </section>

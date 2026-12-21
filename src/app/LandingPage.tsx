@@ -34,7 +34,6 @@ const END = { x: 720, y: 3715 };
 const THREAD_H = END.y + 40;
 const FAQ = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 // 시안 그대로의 크레딧 표기 숫자(문의 대화, 메일, SMS, 알림톡). 서버의 plans 값이 이 앱에 없어서 한 곳에 모아 둔다
-const CRS = [90, 10, 900, 650];
 const lines = (s: string): React.ReactNode[] => s.split("\n").flatMap((x, i) => (i ? [<br key={i} />, x] : [x]));
 const CHECK = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>;
 const CABLE = `M306 374 C520 360 800 382 1134 364 C1290 356 1396 390 1396 540 L1396 1490 C1396 1660 1000 1660 1000 1847 L1000 2327 C1000 2407 440 2367 440 2447 L440 2927 C440 3007 1000 2967 1000 3047 C1000 3340 ${END.x} 3420 ${END.x} ${END.y}`;
@@ -268,7 +267,6 @@ export default function LandingPage({ L }: { L: Locale }) {
           </div>
           <div className="crs" role="group" aria-labelledby="crs-t">
             <h3 id="crs-t">{T("crs.title")}</h3>
-            <ul>{CRS.map((n, i) => <li key={i}>{T(`crs.i${i + 1}`)}<span className="ccc" role="img" aria-label={`${n} ${T("crs.unit")}`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M14.8 9.2a4 4 0 1 0 0 5.6" /></svg><span>{n}</span></span></li>)}</ul>
             <p>{T("crs.note")}</p>
           </div>
         </div>

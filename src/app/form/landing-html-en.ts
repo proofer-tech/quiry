@@ -254,8 +254,7 @@ export const FORM_LANDING_HTML_EN = `
         </div>
       </div>
       <div class="crs">
-        <h3 id="crs-t">How credits are used</h3>
-        <ul><li>1 survey response<span class="ccc" role="img" aria-label="30 credits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2a4 4 0 1 0 0 5.6"/></svg><span>30</span></span></li><li>1 consent<span class="ccc" role="img" aria-label="1 credits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2a4 4 0 1 0 0 5.6"/></svg><span>1</span></span></li><li>1 email<span class="ccc" role="img" aria-label="10 credits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2a4 4 0 1 0 0 5.6"/></svg><span>10</span></span></li></ul>
+        <h3 id="crs-t">Credits</h3>
         <p>API and MCP use no credits. When credits run out, new responses are still received but locked. Topping up or the 1st of next month releases them in the order they arrived.</p>
       </div>
     </div>

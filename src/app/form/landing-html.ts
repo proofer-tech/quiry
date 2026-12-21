@@ -254,8 +254,7 @@ export const FORM_LANDING_HTML = `
         </div>
       </div>
       <div class="crs">
-        <h3 id="crs-t">크레딧은 이렇게 빠져요</h3>
-        <ul><li>설문 응답 1건<span class="ccc" role="img" aria-label="30 크레딧"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2a4 4 0 1 0 0 5.6"/></svg><span>30</span></span></li><li>동의 1건<span class="ccc" role="img" aria-label="1 크레딧"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2a4 4 0 1 0 0 5.6"/></svg><span>1</span></span></li><li>메일 1통<span class="ccc" role="img" aria-label="10 크레딧"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2a4 4 0 1 0 0 5.6"/></svg><span>10</span></span></li></ul>
+        <h3 id="crs-t">크레딧</h3>
         <p>API와 MCP는 크레딧이 빠지지 않아요. 크레딧을 다 쓰면 새 응답은 받아 두지만 잠겨요. 충전하거나 다음 달 1일이 되면 먼저 온 순서로 풀려요.</p>
       </div>
     </div>

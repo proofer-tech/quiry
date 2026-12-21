@@ -312,8 +312,8 @@ const PAIRS: [string, string][] = [
   "<span class=\"pr num\">KRW 49,000<small>/month, excl. VAT</small></span>"
  ],
  [
-  "링크마다 3초 화면 끄고 바로 이동<small>바로 이동 링크는 클릭 1회에 ",
-  "Turn off the 3-second screen per link and go straight through<small>Each click on a direct-redirect link costs "
+  "링크마다 3초 화면 끄고 바로 이동",
+  "Turn off the 3-second screen per link and go straight through"
  ],
  [
   "매달 100만 크레딧, 모자라면 충전<small>바로 이동 링크만 쓰면 클릭 100만 회</small>",
@@ -352,36 +352,8 @@ const PAIRS: [string, string][] = [
   "Order-form contract, billing and settlement by agreement"
  ],
  [
-  "크레딧은 이렇게 빠져요",
-  "How credits are used"
- ],
- [
-  "3초 화면 링크 클릭",
-  "Click on a 3-second screen link"
- ],
- [
-  "바로 이동 링크 클릭",
-  "Click on a direct-redirect link"
- ],
- [
-  "링크로 들어온 문의 대화 1건",
-  "1 inquiry conversation that came in by link"
- ],
- [
-  "aria-label=\"무료\"",
-  "aria-label=\"Free\""
- ],
- [
-  "<span>무료</span>",
-  "<span>Free</span>"
- ],
- [
-  "aria-label=\"1 크레딧\"",
-  "aria-label=\"1 credit\""
- ],
- [
-  "aria-label=\"90 크레딧\"",
-  "aria-label=\"90 credits\""
+  "<h3 id=\"crs-t\">크레딧</h3>",
+  "<h3 id=\"crs-t\">Credits</h3>"
  ],
  [
   "QR 스캔도 링크 클릭과 같아요. 크레딧을 다 쓰면 바로 이동 링크도 3초 화면을 거쳐 원래 주소로 가요. 링크는 멈추지 않아요.",
@@ -407,7 +379,7 @@ const FAQ: [string, string][] = [
  ],
  [
   "What is the quiry screen on Free?",
-  "When someone clicks your link, the quiry link screen shows for 3 seconds, then they go to the original address. It also shows the domain they are headed to, so visitors can proceed with confidence. Business can turn this screen off for each link and send visitors straight through, and each click on a direct-redirect link uses 1 credit."
+  "When someone clicks your link, the quiry link screen shows for 3 seconds, then they go to the original address. It also shows the domain they are headed to, so visitors can proceed with confidence. Business can turn this screen off for each link and send visitors straight through."
  ],
  [
   "Do links stop when credits run out?",
