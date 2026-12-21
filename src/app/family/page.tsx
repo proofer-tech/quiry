@@ -14,6 +14,7 @@ import Icon from "@/components/console/Icon";
 import AppRail from "@/components/console/AppRail";
 import NavLink from "@/components/console/NavLink";
 import AccountMenu from "@/components/console/AccountMenu";
+import SiteFooter from "@/components/SiteFooter";
 import FamilyApps, { type PortalApp } from "./FamilyApps";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
@@ -105,6 +106,7 @@ export default async function FamilyPortal() {
           {list}
           <div className="fp-cta"><div><b>{t(L, "family.cta.title")}</b><p>{t(L, "family.cta.body")}</p></div><Link className="fp-btn" href="/login">{t(L, "family.start")}</Link></div>
         </main>
+        <div className="fp-foot"><SiteFooter L={L} maxw={1040} pad={40} switchTo /></div>
       </div>
     );
   }
@@ -130,6 +132,7 @@ export default async function FamilyPortal() {
             {list}
             <p className="fp-note">{t(L, "family.note.a")}<Link href={`/console/${w.slug}/settings/integrations?app=family`}>{t(L, "family.note.link")}</Link>{t(L, "family.note.b")}</p>
           </div>
+          <div className="fp-foot"><SiteFooter L={L} maxw={1040} pad={40} switchTo /></div>
         </div>
       </div>
     </div>
