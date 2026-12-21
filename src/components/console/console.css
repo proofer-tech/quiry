@@ -1686,10 +1686,10 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-pmeter-top b small { font-size: 14px; font-weight: 400; color: var(--q-ink-sub); }
 .q-pmeter-tr { height: 10px; border-radius: 999px; background: var(--q-surface-soft); overflow: hidden; display: flex; }
 .q-pmeter-tr i { display: block; height: 100%; }
-.q-pmeter-leg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 24px; font-size: 13.5px; }
+.q-pmeter-leg { display: flex; flex-wrap: wrap; gap: 8px 32px; font-size: 13.5px; }
 .q-pmeter-leg div { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .q-pmeter-leg i { width: 8px; height: 8px; flex: none; border-radius: 2px; }
-.q-pmeter-leg span { flex: 1; color: var(--q-ink-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-pmeter-leg span { color: var(--q-ink-sub); white-space: nowrap; }
 .q-pmeter-leg b { font-weight: 400; }
 .q-swrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 14px; border: var(--q-hair) solid var(--q-line); border-radius: 10px; }
 .q-swrow.mid { align-items: center; margin-top: 16px; }
@@ -1720,7 +1720,7 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-rp-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .q-rp-h b { display: block; font-size: 16px; }
 .q-rp-f { display: flex; justify-content: flex-end; }
-@media (max-width: 767px) { .q-tiers { grid-template-columns: 1fr; } .q-pmeter-leg { grid-template-columns: 1fr; } }
+@media (max-width: 767px) { .q-tiers { grid-template-columns: 1fr; } .q-pmeter-leg { flex-direction: column; } }
 /* 크레딧 0 안내(티켓 af07c9d5, SettingsPlanEmpty) */
 .q-note.q-empty0 { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
 .q-empty0 .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
