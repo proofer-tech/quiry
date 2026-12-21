@@ -3569,7 +3569,7 @@ export const ko: Record<string, string> = {
   "credit.free": "무료",
   "credit.perLabel": "{n} 크레딧",
   "credit.freeLabel": "크레딧이 빠지지 않아요",
-  "방문자가 새 문의를 시작할 때 1번. 그 안에서 주고받는 메시지 수는 세지 않아요": "방문자가 문의를 보낼 때 1건",
+  "credit.when.conversation": "방문자가 새 문의를 시작할 때 1번. 그 안에서 주고받는 메시지 수는 세지 않아요",
   "credit.when.form_response": "제출 1건",
   "credit.when.send_mail": "1통",
   "credit.when.link_click": "이동 화면을 끈 링크 1회. 3초 이동 화면을 거치면 빠지지 않아요",
