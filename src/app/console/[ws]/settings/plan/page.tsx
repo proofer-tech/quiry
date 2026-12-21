@@ -42,10 +42,10 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   const used = usage.reduce((a, u) => a + u.credits, 0);
   const COLORS = ["#344FE0", "#9A6400", "#B6BCCB", "#D6DAE4"];
   const shown = usage.filter((u) => (METERS as readonly string[]).includes(u.meter)).slice(0, 4);
+  const shownSum = shown.reduce((a, u) => a + u.credits, 0) || 1; // Partner 막대는 보이는 종류의 합을 100%로 둔다
   const payEnabled = process.env.CREDIT_PAY_ENABLED === "1"; // 결제 플래그. PayApp 실결제는 켜지 않는다
   const kst = new Date(Date.now() + 9 * 3600_000);
   const refillDate = `${kst.getUTCMonth() === 11 ? 1 : kst.getUTCMonth() + 2}월 1일`;
-  const refill = T("settings.plan.meterRefill", { date: refillDate });
   const day = (iso: string) => { const d = new Date(Date.parse(iso) + 9 * 3600_000); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
   const free = lim("contact_limit") !== null; // 한도가 있는 플랜(지금은 Free)이 막대와 문의 안내를 본다
   const rows: [string, number, number | null, string][] = [
@@ -55,6 +55,8 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
     ["settings.plan.useWebhooks", webhooks, lim("webhook_limit"), "settings.plan.unitCount"],
   ];
   const n = (v: number) => v.toLocaleString(L === "en" ? "en-US" : "ko-KR");
+  const refill = T("settings.plan.meterRefill", { date: refillDate, used: n(used) });
+  const left = Math.max(0, Number(avail ?? 0)); // 충전 크레딧을 합친 남은 양
   return (
     <section>
       <header className="q-head"><div><h1>{T("settings.nav.plan")}</h1><p className="q-muted">{T("settings.plan.lead")}</p></div></header>
@@ -72,10 +74,10 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
           </div>
         )}
         <div className="q-pmeter">
-          <div className="q-pmeter-top"><b className={`q-num${empty ? " out" : ""}`}>{n(empty && monthly !== null ? monthly : used)} {monthly !== null && <small>/ {n(monthly)} {T("settings.plan.meterUnit")}</small>}{monthly === null && <small>{T("settings.plan.meterUnit")}</small>}</b><span className="q-muted">{monthly === null ? T("settings.plan.meterPartner") : empty ? T("settings.plan.empty.meter", { date: refillDate, n: n(monthly) }) : refill}</span></div>
-          {monthly !== null && (
-            <div className="q-pmeter-tr" role="img" aria-label={T("settings.plan.meterAria", { pct: Math.min(100, Math.round((used / monthly) * 100)) })}>
-              {shown.map((u, i) => <i key={u.meter} style={{ width: `${Math.min(100, (u.credits / monthly) * 100)}%`, background: COLORS[i] }} />)}
+          <div className="q-pmeter-top"><b className={`q-num${empty ? " out" : ""}`}>{monthly === null ? <>{T("settings.plan.meterPartnerLabel")} {n(used)}</> : <>{n(left)} <small>{T("settings.plan.meterLeft", { max: n(monthly) })}</small></>}</b><span className="q-muted">{monthly === null ? T("settings.plan.meterPartner") : refill}</span></div>
+          {(monthly !== null || shown.length > 0) && (
+            <div className="q-pmeter-tr" role="img" aria-label={T("settings.plan.meterAria", { pct: monthly === null ? 100 : Math.min(100, Math.round((used / monthly) * 100)) })}>
+              {shown.map((u, i) => <i key={u.meter} style={{ width: `${Math.min(100, (u.credits / (monthly ?? shownSum)) * 100)}%`, background: COLORS[i] }} />)}
             </div>
           )}
           {shown.length ? (
@@ -96,9 +98,11 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
         </div>
         {empty && upcoming && upcoming.firstAt ? (
           <div className="q-swrow mid"><div className="t"><b>{T("settings.plan.empty.heldTitle", { date: day(upcoming.firstAt) })} <span className="q-chip memo">{T("settings.plan.empty.heldChip")}</span></b><span>{T("settings.plan.empty.heldBody", { mails: n(upcoming.firstMails), n: n(upcoming.firstMails * 10) })}</span></div>{free && <a className="q-btn outline xs" href="#plans" style={{ flex: "none" }}>{T("settings.plan.empty.toBiz")}</a>}</div>
-        ) : <div className="q-swrow mid"><div className="t"><b>{T("settings.plan.upcoming")} {upcoming && upcoming.mails > 0 && <span className="q-num">{T("settings.plan.upcomingAbout", { n: n(upcoming.credits) })}</span>}</b><span>{upcoming && upcoming.firstAt ? T("settings.plan.upcomingBody", { date: day(upcoming.firstAt), mails: n(upcoming.firstMails) }) : T("settings.plan.upcomingNone")}</span></div></div>}
+        ) : upcoming && upcoming.mails > 0 && upcoming.firstAt ? (
+          <div className="q-swrow mid"><div className="t"><b>{T("settings.plan.upcoming")} <span className="q-num">{T("settings.plan.upcomingAbout", { n: n(upcoming.credits) })}</span></b><span>{T("settings.plan.upcomingBody", { date: day(upcoming.firstAt), mails: n(upcoming.firstMails) })}</span></div></div>
+        ) : null}
         <div id="charge" style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 24 }}>
-          <div className="q-sech"><h2>{T("settings.plan.charge")} <span className="q-chip" style={{ marginLeft: 6 }}>Business</span></h2><span className="q-draft">{T("settings.plan.chargeDraft")}</span></div>
+          <div className="q-sech"><h2>{T("settings.plan.charge")} <span className="q-chip" style={{ marginLeft: 6 }}>Business</span></h2></div>
           <ChargePanel locale={L} payEnabled={payEnabled} />
         </div>
       </div>

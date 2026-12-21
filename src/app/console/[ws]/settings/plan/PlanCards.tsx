@@ -21,7 +21,7 @@ export default function PlanCards({ locale, plan }: { locale: Locale; plan: stri
         {is("free") ? cur : <button type="button" className="q-btn outline" disabled>Free</button>}
       </article>
       <article className={`q-pl${is("business") ? " on" : is("free") ? " rec" : ""}`}>
-        <div className="q-pl-t"><h3>Business</h3>{is("business") ? <span className="q-chip">{T("settings.plan.using")}</span> : <span className="q-draft">{T("settings.plan.draftCredits")}</span>}</div>
+        <div className="q-pl-t"><h3>Business</h3>{is("business") && <span className="q-chip">{T("settings.plan.using")}</span>}</div>
         <div className="q-pl-p"><b className="q-num">{T("settings.plan.bizPrice")}</b><span>{T("settings.plan.bizPriceSub")}</span></div>
         <p className="q-pl-for">{T("settings.plan.bizFor")}</p>
         <ul>{li("b1", true, "b1s")}{["b2", "b3", "b4", "b5", "b6", "b7", "b8"].map((k) => li(k))}</ul>
