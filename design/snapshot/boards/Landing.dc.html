@@ -367,6 +367,10 @@ body{margin:0}
 .plan.pro .btn{background:#fff;color:var(--ink)}
 .plan.pro .btn:hover{background:var(--c-yellow)}
 .plan .stk{position:absolute;right:28px;top:-26px;width:72px}
+.plan .alt{align-self:center;margin-top:16px;padding:4px 8px;border-radius:8px;font-size:15px;color:color-mix(in srgb,#fff 72%,transparent);text-decoration:underline;text-underline-offset:4px}
+.plan .alt:hover{color:#fff}
+.plan .alt:focus-visible{outline:2px solid var(--c-yellow);outline-offset:2px}
+.svc-wm{display:inline-block;height:.72em;width:auto;vertical-align:-.03em;margin-right:.3em}
 /* 요금 3단: Free, Business(진한 카드), Partner(밝은 카드). 2026-12-20 */
 .plan li small{display:block;margin-top:4px;font-size:14px;line-height:1.5;color:var(--sub)}
 .plan.pro li small{color:color-mix(in srgb,#fff 62%,transparent)}
@@ -620,7 +624,7 @@ a.fc2:hover .go svg{transform:translateX(3px)}
       </div>
       <div class="head">
         <h2 id="price-t">무료로 시작해도 좋고,<br>함께 키우면 더 좋습니다</h2>
-        <p>첫 문의는 오늘, 바로 설치하여 받으세요. Free로 매달 대화 1,100건을 받아요.<br>문의가 몰려오는 날엔 Business로 넉넉하게 받으세요.</p>
+        <p>첫 문의는 오늘, 바로 설치하여 받으세요. Free로 매달 대화 1,100건을 받아요.<br>문의가 몰려오는 날엔 <svg class="svc-wm" viewBox="-16 40 506 240" role="img" aria-label="chat"><path d="M108,170 A58,58 0 1 0 108,232 M150,84 V260 M150,188 C150,160 166,146 188,146 C208,146 218,160 218,182 V260 M372,142 V260 M372,201 A58,58 0 1 0 256,201 A58,58 0 1 0 372,201 M432,98 V228 C432,252 448,262 474,256 M404,146 H466" fill="none" stroke="#344FE0" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/></svg>Business로 넉넉하게 받으세요.</p>
       </div>
       <div class="plans">
         <div class="plan">
@@ -640,26 +644,25 @@ a.fc2:hover .go svg{transform:translateX(3px)}
         </div>
         <div class="plan pro">
           <svg class="heart" viewBox="0 0 120 100" aria-hidden="true"><path class="halo" d="M8 92 C26 98 44 92 58 80 C30 60 16 44 20 28 C24 12 46 8 58 26 C70 8 94 12 98 28 C102 44 86 60 58 80"></path><path d="M8 92 C26 98 44 92 58 80 C30 60 16 44 20 28 C24 12 46 8 58 26 C70 8 94 12 98 28 C102 44 86 60 58 80"></path><circle cx="8" cy="92" r="6"></circle></svg>
-          <span class="nm">Business</span>
-          <span class="pr num">49,000원<small>/월, VAT 별도</small></span>
-          <span class="for">문의가 많은 팀과 기업</span>
+          <span class="nm"><svg class="svc-wm" viewBox="-16 40 506 240" role="img" aria-label="chat"><path d="M108,170 A58,58 0 1 0 108,232 M150,84 V260 M150,188 C150,160 166,146 188,146 C208,146 218,160 218,182 V260 M372,142 V260 M372,201 A58,58 0 1 0 256,201 A58,58 0 1 0 372,201 M432,98 V228 C432,252 448,262 474,256 M404,146 H466" fill="none" stroke="#344FE0" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/></svg>Business</span>
+          <span class="pr num">29,000원<small>/월, VAT 별도</small></span>
+          <span class="for">문의가 많은 팀</span>
           <ul>
             <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Free의 모든 기능</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>매달 100만 크레딧, 모자라면 충전<small>새 문의만 받으면 1만 1천 건</small></span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>매달 59만 크레딧, 모자라면 충전<small>새 문의만 받으면 약 6,500건</small></span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>고객 연락처 10만 명</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>워크스페이스, 웹훅 제한 없음, 첨부 100GB</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>위젯과 알림 메일의 quiry 표시 끄기</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>문자 알림<small>SMS, LMS, 알림톡</small></span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>모든 데이터 한 번에 내려받기</li>
           </ul>
           <a class="btn" href="Login.dc.html">Business 시작하기</a>
+          <a class="alt" href="FamilyLanding.dc.html#pricing">다른 앱도 쓴다면 Business+</a>
         </div>
         <div class="plan ptn">
           <span class="nm">Partner</span>
           <span class="pr">별도 과금</span>
           <span class="for">계약과 전담 지원이 필요한 기업</span>
           <ul>
-            <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Business의 모든 기능</li>
+            <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Business+의 모든 기능</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>크레딧과 워크스페이스는 계약한 만큼</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>고객 연락처 한도 협의</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>주문서 계약, 청구와 정산 협의</li>
@@ -708,7 +711,7 @@ a.fc2:hover .go svg{transform:translateX(3px)}
         </details>
         <details>
           <summary>비용은 어떻게 되나요?</summary>
-          <p>Free는 0원이고 매달 10만 크레딧이 채워집니다. 새 문의만 받으면 한 달에 1,100건쯤 받습니다. 문의 하나에서 주고받는 메시지 수는 세지 않습니다. 워크스페이스 1개, 고객 연락처 1,000명, 웹훅 1개까지입니다. 더 많이 받거나 quiry 표시 끄기, 문자 알림을 쓰려면 Business(한 달 49,000원, VAT 별도)를 씁니다. 계약과 전담 지원이 필요하면 Partner 도입을 문의해 주세요.</p>
+          <p>Free는 0원이고 매달 10만 크레딧이 채워집니다. 새 문의만 받으면 한 달에 1,100건쯤 받습니다. 문의 하나에서 주고받는 메시지 수는 세지 않습니다. 워크스페이스 1개, 고객 연락처 1,000명, 웹훅 1개까지입니다. 더 많이 받거나 quiry 표시 끄기, 문자 알림을 쓰려면 <svg class="svc-wm" viewBox="-16 40 506 240" role="img" aria-label="chat"><path d="M108,170 A58,58 0 1 0 108,232 M150,84 V260 M150,188 C150,160 166,146 188,146 C208,146 218,160 218,182 V260 M372,142 V260 M372,201 A58,58 0 1 0 256,201 A58,58 0 1 0 372,201 M432,98 V228 C432,252 448,262 474,256 M404,146 H466" fill="none" stroke="#344FE0" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/></svg>Business(한 달 29,000원, VAT 별도)를 씁니다. 다른 앱도 함께 쓰면 Business+(한 달 49,000원)가 낫습니다. 계약과 전담 지원이 필요하면 Partner 도입을 문의해 주세요.</p>
         </details>
         <details>
           <summary>크레딧을 다 쓰면 어떻게 되나요?</summary>

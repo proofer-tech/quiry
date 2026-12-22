@@ -365,6 +365,22 @@ body{margin:0}
 .plan.pro .btn{background:#fff;color:var(--ink)}
 .plan.pro .btn:hover{background:var(--c-yellow)}
 .plan .stk{position:absolute;right:28px;top:-26px;width:72px}
+.plan .alt{align-self:center;margin-top:16px;padding:4px 8px;border-radius:8px;font-size:15px;color:color-mix(in srgb,#fff 72%,transparent);text-decoration:underline;text-underline-offset:4px}
+.plan .alt:hover{color:#fff}
+.plan .alt:focus-visible{outline:2px solid var(--c-yellow);outline-offset:2px}
+.singles{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:24px;padding:24px 28px;border-radius:24px;background:var(--paper)}
+.singles h3{margin:0 12px 0 0;font-size:18px;font-weight:700;letter-spacing:-.02em}
+.singles h3 small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--sub);letter-spacing:0}
+.singles .pk{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-size:15px;color:var(--ink)}
+.singles a.pk:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.singles a.pk:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.singles .pk b{font-weight:700}
+.svc-wm{display:inline-block;height:.72em;width:auto;vertical-align:-.03em;margin-right:.3em}
+.plan .apps{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.plan .apps a{display:inline-flex;align-items:center;height:36px;padding:0 12px;border-radius:999px;background:#fff;font-size:17px}
+.plan .apps a:hover{box-shadow:0 0 0 2px var(--c-yellow)}
+.plan .apps a:focus-visible{outline:2px solid var(--c-yellow);outline-offset:2px}
+.plan .apps .svc-wm{height:1.1em;margin:0}
 /* 요금 3단: Free, Business(진한 카드), Partner(밝은 카드). 2026-12-20 */
 .plan li small{display:block;margin-top:4px;font-size:14px;line-height:1.5;color:var(--sub)}
 .plan.pro li small{color:color-mix(in srgb,#fff 62%,transparent)}
@@ -834,34 +850,40 @@ a.fl-card:hover .go svg{transform:translateX(4px)}
         </div>
         <div class="plan pro">
           <svg class="heart" viewBox="0 0 120 100" aria-hidden="true"><path class="halo" d="M8 92 C26 98 44 92 58 80 C30 60 16 44 20 28 C24 12 46 8 58 26 C70 8 94 12 98 28 C102 44 86 60 58 80"></path><path d="M8 92 C26 98 44 92 58 80 C30 60 16 44 20 28 C24 12 46 8 58 26 C70 8 94 12 98 28 C102 44 86 60 58 80"></path><circle cx="8" cy="92" r="6"></circle></svg>
-          <span class="nm">Business</span>
+          <span class="nm">Business+</span>
           <span class="pr num">49,000원<small>/월, VAT 별도</small></span>
           <span class="for">고객 응대, 수집, 동의를 한곳에서 운영하는 팀</span>
           <ul>
             <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Free의 모든 기능</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>매달 100만 크레딧, 모자라면 충전<small>서비스 하나만 쓰면 메일 10만 통, 새 문의 1만 1천 건, 설문 응답 3만 3천 건, 링크 클릭 100만 회</small></span></li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>고객 연락처 10만 명</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>워크스페이스, 설문, 웹훅 제한 없음, 첨부 100GB</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>위젯, 폼, 메일, 약관의 quiry 표시 끄기</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>링크 3초 이동 화면 끄기</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>문자 발송<small>SMS, LMS, 알림톡</small></span></li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>처리 결과 통지와 2년 재확인 메일</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>워크스페이스, 웹훅 제한 없음, 첨부 100GB</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>모든 데이터 한 번에 내려받기</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>모든 개별팩 기능<span class="apps"><a href="Landing.dc.html#pricing" aria-label="chat Business 보기"><svg class="svc-wm" viewBox="-16 40 506 240" aria-hidden="true"><path d="M108,170 A58,58 0 1 0 108,232 M150,84 V260 M150,188 C150,160 166,146 188,146 C208,146 218,160 218,182 V260 M372,142 V260 M372,201 A58,58 0 1 0 256,201 A58,58 0 1 0 372,201 M432,98 V228 C432,252 448,262 474,256 M404,146 H466" fill="none" stroke="#344FE0" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a href="SendLanding.dc.html#pricing" aria-label="send Business 보기"><svg class="svc-wm" viewBox="-12 40 574 240" aria-hidden="true"><path d="M88,160 C80,147 66,142 48,142 C24,142 10,156 10,172 C10,190 26,196 48,201 C72,206 90,214 90,232 C90,250 74,260 50,260 C30,260 14,254 4,240 M124,201 H240 A58,58 0 1 0 224,242 M290,260 V142 M290,196 C290,160 312,142 340,142 C368,142 390,160 390,196 V260 M546,60 V260 M546,201 A58,58 0 1 0 430,201 A58,58 0 1 0 546,201" fill="none" stroke="#C2410C" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a href="FormLanding.dc.html#pricing" aria-label="form Business 보기"><svg class="svc-wm" viewBox="-16 40 470 240" aria-hidden="true"><path d="M70,84 C62,60 26,58 26,96 V260 M0,152 H58 C80,152 92,158 100,170 M158,142 A58,58 0 1 0 158.1,142 M240,260 V190 C240,158 262,142 292,146 M318,260 V176 A30,30 0 0 1 378,176 V260 M378,176 A30,30 0 0 1 438,176 V260" fill="none" stroke="#0E7581" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a href="#singles" aria-label="term Business 보기"><svg class="svc-wm" viewBox="-12 40 488 240" aria-hidden="true"><g fill="none" stroke="#4D7C0F" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(-400 0)" d="M432,98 V228 C432,252 448,262 474,256 M404,146 H466"/><path transform="translate(-14 0)" d="M124,201 H240 A58,58 0 1 0 224,242"/><path transform="translate(22 0)" d="M240,260 V190 C240,158 262,142 292,146 M318,260 V176 A30,30 0 0 1 378,176 V260 M378,176 A30,30 0 0 1 438,176 V260"/></g></svg></a><a href="LinkLanding.dc.html#pricing" aria-label="link Business 보기"><svg class="svc-wm" viewBox="10 40 422 240" aria-hidden="true"><path d="M26,60 V230 C26,256 44,262 60,254 M110,142 V260 M170,260 V142 M170,196 C170,160 192,142 220,142 C248,142 270,160 270,196 V260 M330,60 V260 M410,142 L334,214 M360,190 L416,260" fill="none" stroke="#0A7BC4" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/><circle cx="110" cy="92" r="19" fill="#0A7BC4"/></svg></a></span></span></li>
           </ul>
-          <a class="btn" href="Login.dc.html">Business 시작하기</a>
+          <a class="btn" href="Login.dc.html">Business+ 시작하기</a>
+          <a class="alt" href="#singles">앱 하나만 쓴다면 개별팩 보기</a>
         </div>
         <div class="plan ptn">
           <span class="nm">Partner</span>
           <span class="pr">별도 과금</span>
           <span class="for">계약과 전담 지원이 필요한 기업</span>
           <ul>
-            <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Business의 모든 기능</li>
+            <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Business+의 모든 기능</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>크레딧과 워크스페이스는 계약한 만큼</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>고객 연락처 한도 협의</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>주문서 계약, 청구와 정산 협의</li>
           </ul>
           <a class="btn" href="#">도입 문의</a>
         </div>
+      </div>
+      <div class="singles" id="singles" aria-labelledby="singles-t">
+        <h3 id="singles-t">개별팩<small>앱 하나만 쓸 때, 한 달 VAT 별도</small></h3>
+        <a class="pk" href="Landing.dc.html#pricing"><svg class="svc-wm" viewBox="-16 40 506 240" role="img" aria-label="chat"><path d="M108,170 A58,58 0 1 0 108,232 M150,84 V260 M150,188 C150,160 166,146 188,146 C208,146 218,160 218,182 V260 M372,142 V260 M372,201 A58,58 0 1 0 256,201 A58,58 0 1 0 372,201 M432,98 V228 C432,252 448,262 474,256 M404,146 H466" fill="none" stroke="#344FE0" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/></svg>Business <b class="num">29,000원</b></a>
+        <a class="pk" href="SendLanding.dc.html#pricing"><svg class="svc-wm" viewBox="-12 40 574 240" role="img" aria-label="send"><path d="M88,160 C80,147 66,142 48,142 C24,142 10,156 10,172 C10,190 26,196 48,201 C72,206 90,214 90,232 C90,250 74,260 50,260 C30,260 14,254 4,240 M124,201 H240 A58,58 0 1 0 224,242 M290,260 V142 M290,196 C290,160 312,142 340,142 C368,142 390,160 390,196 V260 M546,60 V260 M546,201 A58,58 0 1 0 430,201 A58,58 0 1 0 546,201" fill="none" stroke="#C2410C" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/></svg>Business <b class="num">29,000원</b></a>
+        <a class="pk" href="FormLanding.dc.html#pricing"><svg class="svc-wm" viewBox="-16 40 470 240" role="img" aria-label="form"><path d="M70,84 C62,60 26,58 26,96 V260 M0,152 H58 C80,152 92,158 100,170 M158,142 A58,58 0 1 0 158.1,142 M240,260 V190 C240,158 262,142 292,146 M318,260 V176 A30,30 0 0 1 378,176 V260 M378,176 A30,30 0 0 1 438,176 V260" fill="none" stroke="#0E7581" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/></svg>Business <b class="num">19,000원</b></a>
+        <span class="pk"><svg class="svc-wm" viewBox="-12 40 488 240" role="img" aria-label="term"><g fill="none" stroke="#4D7C0F" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(-400 0)" d="M432,98 V228 C432,252 448,262 474,256 M404,146 H466"/><path transform="translate(-14 0)" d="M124,201 H240 A58,58 0 1 0 224,242"/><path transform="translate(22 0)" d="M240,260 V190 C240,158 262,142 292,146 M318,260 V176 A30,30 0 0 1 378,176 V260 M378,176 A30,30 0 0 1 438,176 V260"/></g></svg>Business <b class="num">14,900원</b></span>
+        <a class="pk" href="LinkLanding.dc.html#pricing"><svg class="svc-wm" viewBox="10 40 422 240" role="img" aria-label="link"><path d="M26,60 V230 C26,256 44,262 60,254 M110,142 V260 M170,260 V142 M170,196 C170,160 192,142 220,142 C248,142 270,160 270,196 V260 M330,60 V260 M410,142 L334,214 M360,190 L416,260" fill="none" stroke="#0A7BC4" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"/><circle cx="110" cy="92" r="19" fill="#0A7BC4"/></svg>Business <b class="num">9,900원</b></a>
       </div>
       <div class="crs">
         <h3 id="crs-t">크레딧</h3>
