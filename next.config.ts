@@ -20,11 +20,19 @@ const config: NextConfig = {
     // lead.quiry.me 첫 화면은 워크스페이스 고르기(콘솔 입구, 같은 호스트의 /console)로 보낸다
     const leadHas = [{ type: "host" as const, value: "lead\\.(quiry\\.me|localhost)" }];
     const leadRoot = { source: "/", has: leadHas, destination: "/console", permanent: false };
+    // 옛 /<ws>... 주소(북마크, 옛 메일 링크)는 /console/<ws>... 로 임시 이동(302). 영구(301)로 하면 브라우저가 기억한다
+    const kskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|lead|family)(?:/|$))[^/.]+";
+    const leadOld: Redirect[] = [
+      { source: `/:ws(${kskip})`, destination: "/console/:ws" },
+      { source: `/:ws(${kskip})/contacts/:id`, destination: "/console/:ws/contacts/:id" },
+      { source: `/:ws(${kskip})/contacts/:id/consent.csv`, destination: "/console/:ws/contacts/:id/consent.csv" },
+      { source: `/:ws(${kskip})/:page(fields|import)`, destination: "/console/:ws/:page" },
+    ].map((r) => ({ ...r, has: leadHas, permanent: false }));
     // form.quiry.me(로컬은 form.localhost)의 /docs 와 그 하위는 본 사이트의 폼 설치 장으로 영구 이동(308)
     const formHas = [{ type: "host" as const, value: "form\\.(quiry\\.me|localhost)" }];
     const formDocs = ["/docs", "/docs/:path*"].map((source) => ({ source, has: formHas, destination: "https://quiry.me/docs/form-install", permanent: true }));
     const old = ["/login", "/auth/:path*", "/console/:path*"].map((source) => ({ source, has, destination: `https://quiry.me${source}`, permanent: true }));
-    return [...old, { source: "/", has, destination: "https://quiry.me/", permanent: true }, ...formDocs, leadRoot] as Redirect[];
+    return [...old, { source: "/", has, destination: "https://quiry.me/", permanent: true }, ...formDocs, ...leadOld, leadRoot] as Redirect[];
   },
   // 매뉴얼 장의 마크다운 원문(/docs/<장>.md, /en/docs/<장>.md)
   async rewrites() {
