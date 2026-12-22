@@ -1962,7 +1962,7 @@
       "expand": "fill",
       "h": 2080,
       "page": "family",
-      "title": "콘솔 전체 설정 요금제 (이번 달 크레딧, Free / Business 49,000원과 충전 / Partner 별도 과금)",
+      "title": "콘솔 전체 설정 요금제 (이번 달 크레딧, Free / Business+ 49,000원과 충전, 개별팩 보기 / Partner 별도 과금)",
       "w": 1440,
       "x": 0,
       "y": 8130
@@ -1993,6 +1993,15 @@
       "w": 1440,
       "x": 13680,
       "y": 8130
+    },
+    "SettingsPlanSingle.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "page": "family",
+      "title": "콘솔 전체 설정 요금제 개별팩 (chat, send, form, term, link Business. 가격 가안)",
+      "w": 1440,
+      "x": 9120,
+      "y": 8400
     },
     "SettingsProfile.dc.html": {
       "expand": "fill",
@@ -3175,6 +3184,15 @@
       "x": 4560,
       "y": 5360
     },
+    "n-plan-pack": {
+      "fill": "blue",
+      "page": "family",
+      "size": 24,
+      "text": "요금제: Business+ 와 개별팩 (2026-12-22 임한솔 결정)\n- Business+ (비즈니스 플러스라고 읽는다): 지금의 Business(49,000원, 모든 앱). 화면에 \"통합팩\"이라고 쓰지 않는다. 카드에는 모든 앱에 공통인 것(크레딧, 연락처 10만 명, 워크스페이스와 웹훅 제한 없음, 첨부 100GB, 전체 내려받기)만 적고, 앱별 기능은 \"모든 개별팩 기능\" 줄의 앱 로고(chat, send, form, term, link)를 눌러 각 개별팩에서 본다.\n- 개별팩: chat, send, form, term, link Business. 앱 하나만 쓰는 팀에게 Business 가 비싸 보여서 만든다. 각 앱 랜딩의 가운데 카드가 그 앱의 개별팩이고, 그 아래 '다른 앱도 쓴다면 Business+' 링크. 개별팩 이름의 앱 글자는 로고 워드마크 글자를 그대로 쓴다(term 은 로고가 없어 같은 획의 t, e, r, m 을 이어 만들었다).\n- Business+가 보이는 곳(패밀리 랜딩, 요금제 설정)에는 '앱 하나만 쓴다면 개별팩 보기' 작은 버튼. 설정은 SettingsPlanSingle, 패밀리 랜딩은 요금 카드 아래 개별팩 줄.\n- 크레딧: 개별팩 크레딧도 공용 지갑에 더한다. 1만 크레딧당 490원으로 Business+, 충전과 같은 값. 개별팩도 충전할 수 있다.\n- 한도: 고객 연락처는 개별팩도 10만 명(Business+와 같다). 워크스페이스와 웹훅 제한 없음, 첨부 100GB, 모든 앱 데이터 한 번에 내려받기는 Business+에만.\n- 가격 가안: chat 29,000원(59만 크레딧), send 29,000원(59만), form 19,000원(39만), term 14,900원(30만), link 9,900원(20만). 여러 개를 함께 쓸 수 있고, 합이 49,000원을 넘으면 Business+를 안내한다.\n- 예전 메모 읽는 법: n-consent 의 'Free 발송 메일 월 100통', n-form 과 n-limit 에서 Partner 로 올라간다고 적힌 곳은 Business(Business+ 또는 그 앱 개별팩)로 읽는다. Partner 는 계약이 필요할 때만.\n- 정하지 않은 것: term 랜딩(아직 없음), 개별팩과 Business+ 사이 바꿀 때 일할 계산, 개별팩 여러 개에서 Business+로 올리라고 알리는 때.",
+      "w": 560,
+      "x": 7600,
+      "y": 8530
+    },
     "n-plan-partner": {
       "page": "family",
       "size": 24,
@@ -3969,6 +3987,7 @@
     "SettingsWorkspace.dc.html",
     "SettingsWorkspaceExportLocked.dc.html",
     "SettingsPlan.dc.html",
+    "SettingsPlanSingle.dc.html",
     "SettingsPlanEmpty.dc.html",
     "SettingsPlanPartner.dc.html",
     "SettingsPlanCredits.dc.html",
