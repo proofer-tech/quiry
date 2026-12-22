@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ws: strin
 // 광고 항목은 사이트마다 따로 쌓이고(보내는 사람과 채널 단위), 필수로 바꿀 수 없다
 const AD = new Set(["marketing_email", "marketing_sms", "night_ad"]);
 
-const pickOf = (slug: string) => (s: TermSite) => ({ key: s.key, name: s.name, sub: s.domain || null, icon: s.icon, href: `/${slug}?site=${encodeURIComponent(s.key)}` });
+const pickOf = (slug: string) => (s: TermSite) => ({ key: s.key, name: s.name, sub: s.domain || null, icon: s.icon, href: `/console/${slug}?site=${encodeURIComponent(s.key)}` });
 
 // 약관과 동의 항목 목록(시안 TermItems): 항목 표, 자동 통지와 재확인, quiry 표시
 export default async function Page({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ site?: string }> }) {

@@ -47,7 +47,7 @@ const contactDetail = cache(contactDetailRaw);
 // 제목: '고객: {고객 이름}'
 export async function generateMetadata({ params }: { params: Promise<{ ws: string; id: string }> }): Promise<Metadata> {
   const { ws, id } = await params;
-  return namedTitle(ws, `/${ws}/contacts/${id}`, "console.contacts.title", async (ctx) => {
+  return namedTitle(ws, `/console/${ws}/contacts/${id}`, "console.contacts.title", async (ctx) => {
     if (!ctx.can("contact.read")) return null;
     const c = await contactDetail(ctx, id);
     return c && c !== "locked" ? c.label : null;
@@ -58,7 +58,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
   const { ws, id } = await params;
   const spAll = await searchParams;
   const { tab: tabParam, e } = spAll;
-  const ctx = await consoleCtx(ws, `/${ws}/contacts/${id}`);
+  const ctx = await consoleCtx(ws, `/console/${ws}/contacts/${id}`);
   const sendOn = !!servicesOn(ctx.workspace.settings).send;
   const tabs = TABS.filter(([k]) => k !== "consent" || (sendOn && ctx.can("term.read")));
   const tab = tabs.some(([k]) => k === tabParam) ? tabParam! : "overview";
