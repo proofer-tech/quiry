@@ -34,9 +34,9 @@ export type Skip = { row: number; reason: string; cells: string[] };
 export type FirstConv = { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] };
 // 고객 파일 미리보기: 열마다 들어가는 곳(to), 새로 만들 태그 수, 맞는 필드가 없는 열, 사이트를 못 찾은 줄
 export type ContactColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "send_mail" | "send_mail_off_at" | "consent_item" | "consent_status" | "consent_at" | "consent_version" | "field" | "new_field" | "memo_append" | "skip";
-export type ContactPreview = { cols: { header: string; to: ContactColTo; field?: string }[]; consents?: number; mail_off?: number; new_tags: number; new_tag_names: string[]; unmatched_cols: string[]; site_missing: { row: number; value: string }[]; site_missing_total: number; site: string | null };
+export type ContactPreview = { stibee?: { mail: "on" | "off" | null; ask: boolean }; cols: { header: string; to: ContactColTo; field?: string }[]; consents?: number; mail_off?: number; new_tags: number; new_tag_names: string[]; unmatched_cols: string[]; site_missing: { row: number; value: string }[]; site_missing_total: number; site: string | null };
 export type ExtraChoice = "field" | "memo" | "skip";
-export type PlanOpts = { site?: string | null; extra?: Record<string, ExtraChoice>; extraDefault?: ExtraChoice }; // site: 파일 전체 사이트 id, extra: 맞는 필드가 없는 열 이름 -> 처리(기본 건너뛰기)
+export type PlanOpts = { mail?: "on" | "off" | null; site?: string | null; extra?: Record<string, ExtraChoice>; extraDefault?: ExtraChoice }; // site: 파일 전체 사이트 id, extra: 맞는 필드가 없는 열 이름 -> 처리(기본 건너뛰기)
 export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] } };
 export type Plan = { v: 1; kind: ImportKind; form_id?: string; file_name: string; header: string[]; skips: Skip[]; chunks: Op[][]; summary: Summary };
 export type PlanFail = { error: "empty" | "missingColumn" | "tooManyRows" | "tooLarge"; message: string };
@@ -249,6 +249,7 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
     const def = defBy.get(lc(e.h));
     if (def) return { ...e, def, to: "field" as const };
     const pick = opts.extra?.[e.h] ?? opts.extraDefault ?? "skip";
+    if (file.stibee?.memo.has(e.i)) return { ...e, to: "memo_append" as const };
     return { ...e, to: pick === "field" && e.h.length <= 40 ? "new_field" as const : pick === "skip" ? "skip" as const : "memo_append" as const };
   });
   const siteMissing: { row: number; value: string }[] = [];
@@ -260,7 +261,10 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
     if (name.length > LEN.name) { skips.push(skipOf(file, p, t(L, "import.skip.tooLong", { field: colLabel("contacts", "name", L) }))); continue; }
     const cells = file.cells.get(p.row) ?? [];
     const x: Full = { tags: [], fields: {}, sites: [], consents: [] };
-    const sm = readSendMail(p.v.send_mail ?? "");
+    // 스티비 파일에 구독 상태 열이 없으면 파일 전체 선택(수신거부했어요)을 줄마다 적용하고 시각은 그 줄의 마지막 업데이트일이다
+    const fileOff = !!file.stibee && !("send_mail" in file.cols) && opts.mail === "off";
+    if (fileOff && file.stibee!.at !== null) p.v.send_mail_off_at = (cells[file.stibee!.at] ?? "").trim();
+    const sm = fileOff ? "off" : readSendMail(p.v.send_mail ?? "");
     if (sm === "bad") { skips.push(skipOf(file, p, t(L, "import.skip.sendMail", { value: (p.v.send_mail ?? "").slice(0, 20) }))); continue; }
     if (sm === "off") { // 안 받음 줄만 끈다. 받음과 빈 칸은 지금 값을 둔다
       const at = (p.v.send_mail_off_at ?? "").trim();
@@ -325,7 +329,7 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
   }).filter((c) => c.header);
   const nMailOff = ops.reduce((n, o) => n + ("mail_off" in o && o.mail_off ? 1 : 0), 0);
   const nConsents = ops.reduce((n, o) => n + ("consents" in o ? o.consents?.length ?? 0 : 0), 0);
-  const contact: ContactPreview = { cols, ...(nConsents ? { consents: nConsents } : {}), ...("send_mail" in file.cols ? { mail_off: nMailOff } : {}), new_tags: newTags.size, new_tag_names: [...newTagNames.values()].slice(0, 20), unmatched_cols: xcols.filter((c) => !c.def).map((c) => c.h), site_missing: siteMissing.slice(0, 50), site_missing_total: siteMissing.length, site: fileSite };
+  const contact: ContactPreview = { cols, ...(nConsents ? { consents: nConsents } : {}), ...("send_mail" in file.cols || (file.stibee && opts.mail === "off") ? { mail_off: nMailOff } : {}), ...(file.stibee ? { stibee: { mail: opts.mail ?? null, ask: !("send_mail" in file.cols) } } : {}), new_tags: newTags.size, new_tag_names: [...newTagNames.values()].slice(0, 20), unmatched_cols: xcols.filter((c) => !c.def).map((c) => c.h), site_missing: siteMissing.slice(0, 50), site_missing_total: siteMissing.length, site: fileSite };
   const summary: Summary = { kind: "contacts", rows: file.rows.length, new: nNew, updated: ops.length - nNew, skipped: skips.length, locked: await lockedOf(ws, nNew), conversations: 0, messages: 0, contacts_created: nNew, contact };
   return { v: 1, kind: "contacts", file_name: fileName, header: file.header, skips, chunks: batches(ops, CHUNK.contacts), summary };
 }

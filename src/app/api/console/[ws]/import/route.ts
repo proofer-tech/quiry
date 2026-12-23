@@ -24,7 +24,8 @@ function planOpts(q: URLSearchParams): PlanOpts {
     for (const [k, v] of Object.entries(raw)) if (v === "field" || v === "memo" || v === "skip") extra[k] = v;
   } catch { extra = {}; }
   const d = q.get("extra_default");
-  return { site: tokenOk(site) ? site : null, extra, extraDefault: d === "field" || d === "memo" ? d : undefined };
+  const mail = q.get("mail");
+  return { mail: mail === "on" || mail === "off" ? mail : null, site: tokenOk(site) ? site : null, extra, extraDefault: d === "field" || d === "memo" ? d : undefined };
 }
 
 // 가져오기(콘솔). 고객은 contact.edit, 대화 기록은 workspace.settings 권한(콘솔 권한 키와 같다).

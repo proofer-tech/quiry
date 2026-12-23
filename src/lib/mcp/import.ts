@@ -106,9 +106,10 @@ export function registerImport(server: Srv) {
       csv: z.string().max(CSV_MAX).describe(T("mcp.importContactsCsv.param.csv")),
       dry_run: z.boolean().default(true).describe(T("mcp.importContactsCsv.param.dryRun")),
       site_id: z.string().uuid().optional().describe(T("mcp.importContactsCsv.param.siteId")),
+      stibee_mail: z.enum(["on", "off"]).optional().describe(T("mcp.importContactsCsv.param.stibeeMail")),
       extra_columns: z.record(z.string(), z.enum(["field", "memo", "skip"])).optional().describe(T("mcp.importContactsCsv.param.extraColumns")),
     }),
-  }, async (a, ctx) => run(tokOf(ctx), "contacts", a.csv, a.dry_run, undefined, { site: a.site_id ?? null, extra: a.extra_columns }));
+  }, async (a, ctx) => run(tokOf(ctx), "contacts", a.csv, a.dry_run, undefined, { site: a.site_id ?? null, extra: a.extra_columns, mail: a.stibee_mail ?? null }));
 
   server.registerTool("import_conversations_csv", {
     title: T("mcp.importConversationsCsv.title"),

@@ -9,7 +9,7 @@ import type { Locale } from "@/lib/i18n";
 // 문구는 서버가 사전에서 골라 labels 로 내려 준다(자리표시자 {n} 등을 여기서 채운다).
 type Kind = "contacts" | "conversations";
 type ColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "send_mail" | "send_mail_off_at" | "field" | "new_field" | "memo_append" | "skip";
-type ContactPv = { cols: { header: string; to: ColTo; field?: string }[]; mail_off?: number; new_tags: number; new_tag_names?: string[]; unmatched_cols: string[]; site_missing_total: number; site: string | null };
+type ContactPv = { stibee?: { mail: "on" | "off" | null; ask: boolean }; cols: { header: string; to: ColTo; field?: string }[]; mail_off?: number; new_tags: number; new_tag_names?: string[]; unmatched_cols: string[]; site_missing_total: number; site: string | null };
 type Summary = { contact?: ContactPv; first?: { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] }; locked_conversations?: number; kind: Kind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number };
 type Preview = { token: string; file_name: string; summary: Summary; chunks: number; skips: { row: number; reason: string }[] };
 export type Recent = { id: string; text: string; undoable: boolean } | null;
@@ -64,6 +64,7 @@ export default function ImportSection({ ws, locale, labels: L, recent, canContac
   const kindRef = useRef<Kind>("contacts");
   const fileRef = useRef<File | null>(null);
   const [site, setSite] = useState("");
+  const [mail, setMail] = useState("");
   const [extra, setExtra] = useState<Record<string, "field" | "memo" | "skip">>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,18 +79,18 @@ export default function ImportSection({ ws, locale, labels: L, recent, canContac
   function pick(kind: Kind) { kindRef.current = kind; picker.current?.click(); }
 
   // 같은 파일을 사이트, 열 처리 선택과 함께 다시 읽는다(미리보기는 DB 에 쓰지 않는다). 이전 계획은 버린다
-  async function load(f: File, st: string, ex: Record<string, string>, prev?: string) {
+  async function load(f: File, st: string, ex: Record<string, string>, prev?: string, ml = mail) {
     setError(null);
     setBusy(L.uploading);
     try {
       const { body, gz } = await gzip(await f.arrayBuffer());
       const qs = new URLSearchParams({ action: "preview", kind: kindRef.current, name: f.name });
-      if (kindRef.current === "contacts") { if (st) qs.set("site", st); qs.set("extra_default", "field"); if (Object.keys(ex).length) qs.set("extra", JSON.stringify(ex)); }
+      if (kindRef.current === "contacts") { if (st) qs.set("site", st); qs.set("extra_default", "field"); if (ml) qs.set("mail", ml); if (Object.keys(ex).length) qs.set("extra", JSON.stringify(ex)); }
       const r = await fetch(`${base}?${qs}`, { method: "POST", body, headers: gz ? { "x-gzip": "1" } : {} });
       const j = await r.json();
       if (!r.ok) return fail(j.error, j.message);
       if (prev) await post("cancel", { token: prev }).catch(() => null);
-      setPv(j as Preview); setSite(st); setExtra(ex as typeof extra);
+      setPv(j as Preview); setSite(st); setMail(ml); setExtra(ex as typeof extra);
       if (!dlg.current?.open) dlg.current?.showModal();
     } catch { fail(undefined); } finally { setBusy(null); if (picker.current) picker.current.value = ""; }
   }
@@ -99,7 +100,7 @@ export default function ImportSection({ ws, locale, labels: L, recent, canContac
     setError(null);
     if (f.size > 10 * 1024 * 1024) return fail("too_large");
     fileRef.current = f;
-    await load(f, "", {});
+    await load(f, "", {}, undefined, "");
   }
 
   async function post(action: string, data: Record<string, unknown>) {
@@ -189,6 +190,19 @@ export default function ImportSection({ ws, locale, labels: L, recent, canContac
                 </div>
               ))}
             </div>
+            {cp?.stibee && <p style={{ margin: 0 }}><b>{L["preview.stibee"]}</b></p>}
+            {cp?.stibee?.ask && (
+              <fieldset style={{ border: 0, margin: 0, padding: 0, display: "grid", gap: 6 }} disabled={!!progress || !!busy}>
+                <legend className="q-muted" style={{ padding: 0, marginBottom: 6 }}>{L["preview.stibeeWho"]}</legend>
+                {([["on", "preview.stibeeOn", "preview.stibeeOnSub"], ["off", "preview.stibeeOff", "preview.stibeeOffSub"]] as const).map(([v, a, b]) => (
+                  <label key={v} style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+                    <input type="radio" name="stibee-mail" checked={(cp.stibee!.mail ?? "on") === v} onChange={() => fileRef.current && load(fileRef.current, site, extra, pv.token, v)} />
+                    <span><b>{L[a]}</b> <span className="q-muted">{L[b]}</span></span>
+                  </label>
+                ))}
+                <p className="q-muted" style={{ margin: 0 }}>{L["preview.stibeeNote"]}</p>
+              </fieldset>
+            )}
             {cp && (
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
