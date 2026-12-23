@@ -237,7 +237,6 @@ export const FORM_LANDING_HTML = `
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>고객 연락처 10만 명</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>설문 개수 제한 없음, 첨부 100GB</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>설문 아래 quiry 표시 끄기</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>모든 응답과 첨부 원본 한 번에 내려받기</li>
           </ul>
           <a class="btn" href="https://quiry.me">Business 시작하기</a>
           <a class="alt" href="https://quiry.me/#pricing">다른 앱도 쓴다면 Business+</a>
