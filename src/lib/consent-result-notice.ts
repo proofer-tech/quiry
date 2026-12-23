@@ -2,6 +2,7 @@
 // 대상 이벤트는 consent.granted(granted) 와 consent.withdrawn(withdrawn) 이고, 같은 이벤트에는 한 번만 보낸다(기록 고유 키 cycle_key = e<이벤트 id>).
 import { createHmac } from "node:crypto";
 import { readNotice, readTerm } from "./term-settings";
+import type { PlanRef } from "./plan-table";
 
 export const DAY = 86400_000;
 export const RESULT_ITEM_KEY = "marketing_email"; // 이 통지는 메일 광고 수신 동의 항목만 다룬다(시스템 템플릿 문구가 그렇다)
@@ -13,7 +14,7 @@ export const noticeCycleKey = (eventId: number) => `e${eventId}`;
 // 같은 이벤트는 같은 받는 사람 id 라 두 번 들어가지 않는다. id 는 수신 거부 링크에 들어가는 토큰이라(영숫자 16~24자) 이벤트 번호만으로 짐작되면 안 되고, 서버 비밀로 HMAC 한다.
 export const noticeRecipientId = (eventId: number, secret: string) => createHmac("sha256", secret).update(`consent-result:${eventId}`).digest("hex").slice(0, 24);
 
-export type Gate = { settings: unknown; plan: string | null | undefined; sendEnabled: boolean };
+export type Gate = { settings: unknown; plan: PlanRef; sendEnabled: boolean };
 // Business 만, 자동 통지가 켜져 있고 발송이 켜져 있을 때만 보낸다(needs_send 규칙). 켠 시각이 없으면 보내지 않는다.
 export function noticeGate(g: Gate): { when: "now" | "d7"; since: Date } | null {
   const a = readTerm(g.settings, g.plan).autoNotice;

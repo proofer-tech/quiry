@@ -39,7 +39,7 @@ export class SendError extends Error {
 const actorJson = (a: SendActor) => a;
 
 // ---- 워크스페이스 바탕(연동 값, 보내는 사람 정보) ----
-export type SendWs = { id: string; slug: string; name: string; plan: string; plan_override?: unknown; hide_brand: boolean; send_enabled: boolean; link_enabled: boolean; sender: Sender; accent: string | null; locked: boolean; ses_tenant_name?: string | null; send_domain?: string | null; send_from_local?: string | null };
+export type SendWs = { id: string; slug: string; name: string; plan: string; plan_override?: unknown; workspace_app_packs?: { pack: string }[]; hide_brand: boolean; send_enabled: boolean; link_enabled: boolean; sender: Sender; accent: string | null; locked: boolean; ses_tenant_name?: string | null; send_domain?: string | null; send_from_local?: string | null };
 // 발송 From 의 출처: 워크스페이스의 첫 보내는 사람(send_senders) 중 도메인이 verified 인 것. 없으면 옛 send_domain_id 로 폴백한다.
 // ponytail: 발송마다 보내는 사람을 고르는 곳이 아직 없어 가장 먼저 만든 사람을 쓴다
 async function sendFromOf(wsId: string, legacyDomainId: string | null, legacyLocal: string | null): Promise<{ domain: string | null; local: string | null }> {
@@ -53,11 +53,11 @@ async function sendFromOf(wsId: string, legacyDomainId: string | null, legacyLoc
 }
 export async function loadSendWs(wsId: string): Promise<SendWs> {
   await loadPlanTable();
-  const w = must(await db().from("workspaces").select("id,slug,name,plan,plan_override,hide_brand,settings,send_sender,locked_at,ses_tenant_name,send_domain_id,send_from_local").eq("id", wsId).single()) as
-    { send_domain_id?: string | null; send_from_local?: string | null; ses_tenant_name?: string | null; id: string; slug: string; name: string; plan: string; plan_override: unknown; hide_brand: boolean | null; settings: Record<string, unknown> | null; send_sender: Sender | null; locked_at: string | null };
+  const w = must(await db().from("workspaces").select("id,slug,name,plan,plan_override,hide_brand,settings,send_sender,locked_at,ses_tenant_name,send_domain_id,send_from_local,workspace_app_packs(pack)").eq("id", wsId).single()) as
+    { send_domain_id?: string | null; send_from_local?: string | null; ses_tenant_name?: string | null; id: string; slug: string; name: string; plan: string; plan_override: unknown; workspace_app_packs?: { pack: string }[]; hide_brand: boolean | null; settings: Record<string, unknown> | null; send_sender: Sender | null; locked_at: string | null };
   const on = servicesOn(w.settings);
   const d = await sendFromOf(wsId, w.send_domain_id ?? null, w.send_from_local ?? null);
-  return { send_domain: d.domain, send_from_local: d.local, id: w.id, slug: w.slug, name: w.name, plan: w.plan, plan_override: w.plan_override, hide_brand: hideBrandOf({ plan: w.plan, plan_override: w.plan_override, hide_brand: w.hide_brand }), send_enabled: on.send, link_enabled: on.link, sender: w.send_sender ?? {}, accent: null, locked: !!w.locked_at, ses_tenant_name: w.ses_tenant_name };
+  return { send_domain: d.domain, send_from_local: d.local, id: w.id, slug: w.slug, name: w.name, plan: w.plan, plan_override: w.plan_override, workspace_app_packs: w.workspace_app_packs, hide_brand: hideBrandOf({ plan: w.plan, plan_override: w.plan_override, workspace_app_packs: w.workspace_app_packs, hide_brand: w.hide_brand }, "send"), send_enabled: on.send, link_enabled: on.link, sender: w.send_sender ?? {}, accent: null, locked: !!w.locked_at, ses_tenant_name: w.ses_tenant_name };
 }
 export async function sendEnabled(wsId: string): Promise<boolean> {
   const w = must(await db().from("workspaces").select("settings").eq("id", wsId).maybeSingle()) as { settings: Record<string, unknown> | null } | null;
@@ -756,7 +756,7 @@ export async function statusNotice(wsId: string): Promise<StatusNotice | null> {
   const rows = ((q.data ?? []) as { recipient_count: number }[]);
   let domain: string | null = null;
   if (st.state === "domain") {
-    const w = await db().from("workspaces").select("send_domain_id,send_from_local").eq("id", wsId).maybeSingle();
+    const w = await db().from("workspaces").select("send_domain_id,send_from_local,workspace_app_packs(pack)").eq("id", wsId).maybeSingle();
     const r = w.data as { send_domain_id: string | null; send_from_local: string | null } | null;
     domain = (await sendFromOf(wsId, r?.send_domain_id ?? null, r?.send_from_local ?? null)).domain;
     // 문제가 난 도메인 이름을 보여줘야 하니 verified 가 아니어도 보내는 사람의 첫 도메인 이름을 쓴다

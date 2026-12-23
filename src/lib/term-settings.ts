@@ -21,7 +21,7 @@ export function readTerm(settings: unknown, plan: PlanRef): TermSettings {
   const t = raw(settings);
   const notice = hasFeature(plan, "consent_notice_mail");
   return {
-    showQuiry: hasFeature(plan, "hide_brand") ? t.show_quiry !== false : true,
+    showQuiry: hasFeature(plan, "hide_brand_term") ? t.show_quiry !== false : true,
     autoNotice: notice ? sw(t.auto_notice) : { ...OFF, ...sw(t.auto_notice), on: false },
     reconfirm: notice ? sw(t.reconfirm) : { ...OFF, ...sw(t.reconfirm), on: false },
   };
@@ -33,7 +33,7 @@ export const termShowsBrand = (settings: unknown, plan: PlanRef) => readTerm(set
 export function applyTerm(settings: unknown, plan: PlanRef, patch: TermPatch, actor: string, now: Date): TermResult {
   const cur = raw(settings);
   const out: Record<string, unknown> = { ...cur };
-  const brand = hasFeature(plan, "hide_brand"), partner = hasFeature(plan, "consent_notice_mail");
+  const brand = hasFeature(plan, "hide_brand_term"), partner = hasFeature(plan, "consent_notice_mail");
   if (patch.showQuiry !== undefined) {
     if (!brand && patch.showQuiry === false) return { ok: false, code: "partner_only" };
     if (brand) out.show_quiry = patch.showQuiry;

@@ -127,7 +127,7 @@ export async function runOperatorJob(job: Record<string, unknown>, deps: Deps = 
     const { row, created } = await createNotification({
       workspace_id: ws.id, type, audience: "operator", conversation_id: convId, recipient_account_id: acct, recipient_contact_id: null,
       payload: {
-        batch_key: st.pending_since, workspace_name: ws.name, hide_brand: hideBrandOf(ws), locale: L,
+        batch_key: st.pending_since, workspace_name: ws.name, hide_brand: hideBrandOf(ws, "chat"), locale: L,
         title: titleIn(L, msgs.length),
         lines: linesIn(L), url: `${chatBaseUrl()}/console/${ws.slug}/inbox?f=all&c=${convId}&to=${acct}`, contact_label: whoIn(L),
         is_new: isNew, mail, mail_from_name: site?.mail_from_name ?? null, mail_reply_to: site?.mail_reply_to ?? null, times: msgTimes, settings_url: `${chatBaseUrl()}/console/${ws.slug}/settings/me/notifications`,

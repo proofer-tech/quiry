@@ -170,7 +170,7 @@ export async function runContactJob(job: Record<string, unknown>, deps: Deps = d
     workspace_id: ws.id, type: "message.from_operator", audience: "contact", conversation_id: convId,
     recipient_account_id: null, recipient_contact_id: conv.contact_id,
     payload: {
-      batch_key: st.pending_since, workspace_name: brandName, hide_brand: hideBrandOf(ws), title: tn(L, "notify.contact.title", msgs.length, { workspace: brandName }), locale: L,
+      batch_key: st.pending_since, workspace_name: brandName, hide_brand: hideBrandOf(ws, "chat"), title: tn(L, "notify.contact.title", msgs.length, { workspace: brandName }), locale: L,
       lines: msgs.map((m) => m.body.slice(0, 1000)), url: openLink({ pageUrl: conv.page_url, installed: !!w?.core_seen_at, fallbackOrigin: formId ? null : w?.allowed_origins?.[0] ?? null, slug: w?.page_slug, convId, key }), message_count: msgs.length, mail: { ...mail, logo: brandLogo }, mail_from_name: site?.mail_from_name ?? null, mail_reply_to: site?.mail_reply_to ?? null, replies,
     },
   });

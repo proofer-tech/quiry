@@ -82,7 +82,7 @@ export async function requireAccount(wsSlug: string, next?: string, opts: { allo
   let account = await ensureAccount(user);
 
   await loadPlanTable(); // 화면의 플랜 판정(hasFeature, planLimit)이 쓰는 표
-  const ws = must(await db().from("workspaces").select("*").eq("slug", wsSlug).maybeSingle()) as ConsoleCtx["workspace"] | null;
+  const ws = must(await db().from("workspaces").select("*,workspace_app_packs(pack)").eq("slug", wsSlug).maybeSingle()) as ConsoleCtx["workspace"] | null;
   if (!ws) redirect("/console");
 
   // 첫 소유자 지정: 소유자가 비어 있고 OWNER_EMAIL 과 같으면

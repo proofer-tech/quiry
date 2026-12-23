@@ -7,7 +7,7 @@ export type AppPack = { code: string; app: string; price_won: number; monthly_cr
 // features: 기능 키 -> 최소 플랜 code. featureApp: 기능 키 -> 그 기능을 여는 개별팩 code(없으면 Business+ 만).
 export type PlanTable = { plans: Record<string, PlanRow>; features: Record<string, string>; featureApp: Record<string, string>; appPacks: Record<string, AppPack> };
 // app_packs: 워크스페이스가 켠 개별팩 code 목록(workspace_app_packs).
-export type PlanRef = string | null | undefined | { plan?: string | null; plan_override?: unknown; app_packs?: string[] | null };
+export type PlanRef = string | null | undefined | { plan?: string | null; plan_override?: unknown; app_packs?: string[] | null; workspace_app_packs?: { pack: string }[] | null };
 
 const P = (code: string, rank: number, monthly_credits: number | null, contact_limit: number | null, workspace_limit: number | null, form_limit: number | null, webhook_limit: number | null, attach_gb: number | null, send_domain_limit: number | null): PlanRow =>
   ({ code, rank, monthly_credits, contact_limit, workspace_limit, form_limit, webhook_limit, attach_gb, send_domain_limit });
@@ -45,7 +45,7 @@ export const getPlanTable = () => cur;
 const ref = (r: PlanRef): { plan: string | null; ov: Record<string, unknown> | null; packs: string[] } => {
   const plan = typeof r === "string" ? r : r?.plan ?? null;
   const o = r && typeof r === "object" ? r.plan_override : null;
-  const packs = r && typeof r === "object" && Array.isArray(r.app_packs) ? r.app_packs : [];
+  const packs = r && typeof r === "object" ? [...(Array.isArray(r.app_packs) ? r.app_packs : []), ...(Array.isArray(r.workspace_app_packs) ? r.workspace_app_packs.map((x) => x.pack) : [])] : [];
   return { packs, plan, ov: o && typeof o === "object" && !Array.isArray(o) ? (o as Record<string, unknown>) : null };
 };
 

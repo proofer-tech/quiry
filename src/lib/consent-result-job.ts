@@ -1,6 +1,5 @@
 import "server-only";
 import { loadPlanTable } from "./plan-load";
-import { plansWithFeature } from "./plan-table";
 import { db, must } from "./db";
 import { fillNotice } from "./consent-notice";
 import { DAY, RESULT_ITEM_KEY, dueEvents, oneDaily, noticeCycleKey, noticeGate, noticeRecipientId, type EventLite } from "./consent-result-notice";
@@ -12,13 +11,13 @@ import { t } from "./i18n";
 // 처리 결과 자동 통지 작업(cron 이 10분마다 부른다). 동의나 철회가 기록되면 설정한 때(바로, 7일 안)에 시스템 템플릿 consent_result 로
 // 그룹 발송(주 단위)에 받는 사람을 더하고, 같은 이벤트에 한 번만 보내도록 안내 기록(consent_notices, 고유 키)을 남긴다.
 // ponytail: 워크스페이스를 전부 훑는다. 자동 통지를 켠 곳이 수백 곳이 되면 settings 조건을 DB 쪽으로 옮긴다.
-type Ws = { id: string; plan: string | null; settings: unknown };
+type Ws = { id: string; plan: string | null; plan_override?: unknown; workspace_app_packs?: { pack: string }[]; settings: unknown };
 export type JobResult = { workspaces: number; sent: number; skipped: number };
 
 export async function runResultNotices(now = new Date(), only?: string): Promise<JobResult> {
   const out: JobResult = { workspaces: 0, sent: 0, skipped: 0 };
   await loadPlanTable();
-  let q = db().from("workspaces").select("id,plan,settings").in("plan", plansWithFeature("consent_notice_mail")).not("settings->term->auto_notice", "is", null);
+  let q = db().from("workspaces").select("id,plan,plan_override,settings,workspace_app_packs(pack)").not("settings->term->auto_notice", "is", null);
   if (only) q = q.eq("id", only);
   for (const w of must(await q) as Ws[]) {
     try { const r = await noticeWorkspace(w, now); out.workspaces++; out.sent += r.sent; out.skipped += r.skipped; }
@@ -29,7 +28,7 @@ export async function runResultNotices(now = new Date(), only?: string): Promise
 
 export async function noticeWorkspace(w: Ws, now: Date): Promise<{ sent: number; skipped: number }> {
   const ws = await loadSendWs(w.id);
-  const gate = noticeGate({ settings: w.settings, plan: w.plan, sendEnabled: ws.send_enabled });
+  const gate = noticeGate({ settings: w.settings, plan: w, sendEnabled: ws.send_enabled });
   if (!gate || ws.locked) return { sent: 0, skipped: 0 };
   // 동의 항목은 사이트마다 있어 사이트별 marketing_email 항목을 하나씩 처리한다(통지 기록도 그 항목 기준)
   const found = must(await db().from("consent_items").select("id").eq("workspace_id", w.id).eq("template_key", RESULT_ITEM_KEY).order("created_at").order("id")) as { id: string }[];

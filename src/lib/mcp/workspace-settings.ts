@@ -84,7 +84,7 @@ export function registerWorkspaceSettings(server: Srv) {
     const c = await mcpCtx(t);
     if (a.theme === undefined && a.hide_brand === undefined) return err(T("mcp.error.invalid"));
     await loadPlanTable();
-    const brandRow = must(await db().from("workspaces").select("plan,plan_override,hide_brand").eq("id", t.workspaceId).single()) as { plan: string; plan_override: unknown; hide_brand: boolean };
+    const brandRow = must(await db().from("workspaces").select("plan,plan_override,hide_brand,workspace_app_packs(pack)").eq("id", t.workspaceId).single()) as { plan: string; plan_override: unknown; workspace_app_packs: { pack: string }[]; hide_brand: boolean };
     if (a.hide_brand !== undefined && hideBrandDenied(brandRow, a.hide_brand)) return err(T("mcp.error.hideBrandPartnerOnly"));
     if (a.hide_brand !== undefined && a.hide_brand !== brandRow.hide_brand) {
       must(await db().from("workspaces").update({ hide_brand: a.hide_brand }).eq("id", t.workspaceId).select("id").single());
@@ -363,7 +363,7 @@ export function registerWorkspaceSettings(server: Srv) {
     if (no) return no;
     await loadPlanTable();
     const w = (await mcpCtx(t)).workspace;
-    const term = readTerm(w.settings, w.plan), when = readNotice(w.settings);
+    const term = readTerm(w.settings, w), when = readNotice(w.settings);
     return json({ plan: w.plan ?? null, partner: hasFeature(w, "consent_notice_mail"), show_quiry: term.showQuiry, auto_notice: term.autoNotice, reconfirm: term.reconfirm, result_when: when.result, reconfirm_lead_days: when.reconfirm });
   });
   server.registerTool("update_term_notice", {

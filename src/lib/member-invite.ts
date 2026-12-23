@@ -16,12 +16,12 @@ export async function createInvite(
   const inviter = c.account.name ?? c.account.email;
   const gnames = valid.map((g) => g.name).join(", ") || t(c.locale, "mail.common.none");
   const exp = new Date(Date.now() + 14 * 86400_000).toLocaleDateString(INTL_LOCALE[c.locale], { month: "long", day: "numeric", timeZone: "Asia/Seoul" });
-  const wsRow = (await db().from("workspaces").select("theme,plan,plan_override,hide_brand").eq("id", c.workspace.id).maybeSingle()).data as { plan?: string; plan_override?: unknown; hide_brand?: boolean; theme?: { logo?: { light?: string | null } } } | null;
+  const wsRow = (await db().from("workspaces").select("theme,plan,plan_override,hide_brand,workspace_app_packs(pack)").eq("id", c.workspace.id).maybeSingle()).data as { plan?: string; plan_override?: unknown; workspace_app_packs?: { pack: string }[]; hide_brand?: boolean; theme?: { logo?: { light?: string | null } } } | null;
   const logo = wsRow?.theme?.logo?.light ?? null;
   await sendMail({
     to: email, workspaceId: c.workspace.id, locale: c.locale, // 초대 메일은 초대한 사람의 언어
     from: process.env.ACCOUNT_MAIL_FROM || undefined, // 계정 메일 발신 주소(quiry.me 도메인). 없으면 기본 발신 주소
-    ...inviteMail({ locale: c.locale, inviter, workspace: c.workspace.name, groups: gnames, exp, link, logo, hide: hideBrandOf(wsRow) }),
+    ...inviteMail({ locale: c.locale, inviter, workspace: c.workspace.name, groups: gnames, exp, link, logo, hide: hideBrandOf(wsRow, "chat") }),
   });
   return { id: r.id, groupIds: valid.map((g) => g.id) };
 }

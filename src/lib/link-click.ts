@@ -57,7 +57,7 @@ export async function recordClick(hash: string, headers: Headers, search: URLSea
   if (link.deleted_at) return { kind: "gone", reason: "deleted" };
   if (link.status !== "active") return { kind: "gone", reason: "paused" };
   await loadPlanTable();
-  const ws = must(await db().from("workspaces").select("plan,plan_override").eq("id", link.workspace_id).maybeSingle()) as { plan: string; plan_override: unknown } | null;
+  const ws = must(await db().from("workspaces").select("plan,plan_override,workspace_app_packs(pack)").eq("id", link.workspace_id).maybeSingle()) as { plan: string; plan_override: unknown } | null;
   // 잔액이 0 이면 Free 처럼 3초 화면으로 보내고 그 클릭은 차감하지 않는다(이동은 막지 않는다). 한도 없는 플랜은 null 이라 늘 열려 있다.
   const direct = skipScreenOf(ws, link) && ((await rpc<number | null>("credit_available", { p_ws: link.workspace_id }).catch(() => null)) ?? 1) > 0; // 판정 실패는 이동을 늦추지 않고 연다
   const ua = headers.get("user-agent") ?? "";

@@ -23,7 +23,7 @@ export function reconfirmCycle(grantedAt: Date, now: Date, lead: number): string
 export type Candidate = { contact_id: string; item_id: string; event_id: number | null; granted_at: Date };
 export type Target = { contact_id: string; email: string; name: string | null };
 export type Notice = { contact_id: string; item_id: string; event_id: number | null; cycle_key: string; email: string; recipient_id: string };
-export type Ws = { id: string; name: string; plan: string; settings: unknown };
+export type Ws = { id: string; name: string; plan: string; plan_override?: unknown; workspace_app_packs?: { pack: string }[]; settings: unknown };
 export type Deps = {
   workspaces(): Promise<Ws[]>;
   sendOn(wsId: string): Promise<boolean>;
@@ -41,7 +41,7 @@ export async function runReconfirm(deps: Deps, now: Date, labels: NoticeFacts["l
   const tpl = await deps.template();
   if (!tpl) return out;
   for (const w of await deps.workspaces()) {
-    if (!readTerm(w.settings, w.plan).reconfirm.on) continue; // Business 가 아니거나 재확인이 꺼진 곳
+    if (!readTerm(w.settings, w).reconfirm.on) continue; // Business 가 아니거나 재확인이 꺼진 곳
     if (!(await deps.sendOn(w.id))) continue;
     out.workspaces++;
     const lead = readNotice(w.settings).reconfirm;

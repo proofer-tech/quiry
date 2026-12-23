@@ -38,7 +38,7 @@ export class LinkPlanError extends Error {
 async function assertSkipScreen(wsId: string, skip: boolean | undefined) {
   if (skip !== true) return;
   await loadPlanTable();
-  const ws = must(await db().from("workspaces").select("plan,plan_override").eq("id", wsId).maybeSingle()) as { plan: string; plan_override: unknown } | null;
+  const ws = must(await db().from("workspaces").select("plan,plan_override,workspace_app_packs(pack)").eq("id", wsId).maybeSingle()) as { plan: string; plan_override: unknown } | null;
   if (skipScreenDenied(ws, skip)) throw new LinkPlanError();
 }
 

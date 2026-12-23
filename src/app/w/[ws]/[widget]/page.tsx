@@ -52,7 +52,7 @@ export default async function WidgetPage({ params, searchParams }: { params: Pro
       <style id="qw-theme" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
       <WidgetApp
         ws={ws}
-        hideBrand={hideBrandOf(ctx.workspace)}
+        hideBrand={hideBrandOf(ctx.workspace, "chat")}
         widget={widget}
         supabaseUrl={process.env.SUPABASE_URL!}
         publishableKey={process.env.SUPABASE_PUBLISHABLE_KEY!}

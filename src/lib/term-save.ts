@@ -10,7 +10,7 @@ import { enableNeeds, servicesOn } from "./services-on";
 export async function saveTerm(wsId: string, actor: string, patch: TermPatch, withSend = false): Promise<{ ok: boolean; code?: "partner_only" | "needs_send" }> {
   const p: TermPatch = { showQuiry: typeof patch.showQuiry === "boolean" ? patch.showQuiry : undefined, autoNotice: typeof patch.autoNotice === "boolean" ? patch.autoNotice : undefined, reconfirm: typeof patch.reconfirm === "boolean" ? patch.reconfirm : undefined };
   await loadPlanTable();
-  const row = must(await db().from("workspaces").select("plan,plan_override,settings").eq("id", wsId).single()) as { plan: string; plan_override: unknown; settings: Record<string, unknown> | null };
+  const row = must(await db().from("workspaces").select("plan,plan_override,settings,workspace_app_packs(pack)").eq("id", wsId).single()) as { plan: string; plan_override: unknown; workspace_app_packs?: { pack: string }[]; settings: Record<string, unknown> | null };
   const r = applyTerm(row.settings, row, p, actor, new Date());
   if (!r.ok) return { ok: false, code: r.code };
   let settings: Record<string, unknown> = { ...(row.settings ?? {}), term: r.term };

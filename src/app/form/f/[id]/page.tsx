@@ -83,7 +83,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <Frame css={themeCss(theme)} embed={embed} inline={inline} bar={bar}>
       <FormPage
-        embed={embed} layer={layer} locale={locale} closed={open ? null : "closed"} form={form} brand={!hideBrandOf(ctx.workspace)}
+        embed={embed} layer={layer} locale={locale} closed={open ? null : "closed"} form={form} brand={!hideBrandOf(ctx.workspace, "form")}
         site={{ ...headerOf(row, { name: ctx.workspace.name, logo: wsLogo(ctx.workspace.theme) }, ctx.widget), ws: slug!, widget: site!.key, url: origin }}
         supabase={{ url: process.env.SUPABASE_URL!, key: process.env.SUPABASE_PUBLISHABLE_KEY! }}
       />

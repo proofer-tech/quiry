@@ -21,7 +21,7 @@ export class HttpError extends Error {
 }
 
 export type WidgetCtx = {
-  workspace: { id: string; slug: string; name: string; plan?: string; plan_override?: unknown; hide_brand?: boolean; theme: Theme; settings: Record<string, unknown> };
+  workspace: { id: string; slug: string; name: string; plan?: string; plan_override?: unknown; workspace_app_packs?: { pack: string }[]; hide_brand?: boolean; theme: Theme; settings: Record<string, unknown> };
   widget: SiteRow & {
     id: string; key: string; name: string; theme_override: Theme; settings: Record<string, unknown>; identity_secret: string;
     allowed_origins: string[]; page_slug: string | null; favicon_origin: string | null; favicon_fetched_at: string | null; faq: { q: string; a: string }[];
@@ -34,7 +34,7 @@ export async function loadWidget(wsSlug: string, widgetKey: string): Promise<Wid
   const hit = cache.get(k);
   await loadPlanTable();
   if (hit && Date.now() - hit.at < 60_000) return hit.v;
-  const ws = must(await db().from("workspaces").select("*").eq("slug", wsSlug).maybeSingle()) as (WidgetCtx["workspace"] & { deleted_at?: string | null; locked_at?: string | null }) | null;
+  const ws = must(await db().from("workspaces").select("*,workspace_app_packs(pack)").eq("slug", wsSlug).maybeSingle()) as (WidgetCtx["workspace"] & { deleted_at?: string | null; locked_at?: string | null }) | null;
   if (!ws || ws.deleted_at || ws.locked_at) throw new HttpError(404, "workspace_not_found"); // 삭제 예약되거나 잠긴(Free 1개만 남김) 워크스페이스는 위젯을 닫는다
   const w = must(await db().from("widgets").select("id,key,name,theme_override,settings,identity_secret,allowed_origins,page_slug,favicon_origin,favicon_fetched_at,faq,overrides,display_name,favicon_url,agent_source,agent_display,agent_avatar,widget_locale,business_hours,privacy_url,intro_title,intro_body,contact_required,notify_operator,notify_contact,mail_from_name,mail_reply_to").eq("workspace_id", ws.id).eq("key", widgetKey).maybeSingle()) as WidgetCtx["widget"] | null;
   if (!w) throw new HttpError(404, "widget_not_found");
@@ -135,7 +135,7 @@ export async function startVerification(v: Visitor, kind: "email" | "phone", val
     html: mailLayout({
       brand: { name: brand, logo }, preheader: t(L, "mail.verifyCode.preheader"), title: t(L, "mail.verifyCode.title"),
       body: `<table role="presentation" cellpadding="0" cellspacing="0" aria-label="${esc(t(L, "mail.verifyCode.ariaLabel", { code }))}" style="margin:0 0 16px"><tr>${digits}</tr></table><p style="margin:0;color:#5B6172">${esc(t(L, "mail.verifyCode.instruction"))}</p>`,
-      footNote: t(L, "mail.verifyCode.footNote"), sentBy: true, hideBrand: hideBrandOf(v.workspace),
+      footNote: t(L, "mail.verifyCode.footNote"), sentBy: true, hideBrand: hideBrandOf(v.workspace, "chat"),
     }, L),
   });
 }

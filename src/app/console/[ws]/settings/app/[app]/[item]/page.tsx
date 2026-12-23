@@ -32,16 +32,16 @@ export default async function AppSetting({ params }: { params: Promise<{ ws: str
     return <FormDefaultsForm ws={ws} locale={ctx.locale} initial={init} manage={ctx.can("workspace.settings")} />;
   }
   if (app === "term") {
-    const w = must(await db().from("workspaces").select("plan,plan_override,settings").eq("id", ctx.workspace.id).single()) as { plan: string; plan_override: unknown; settings: Record<string, unknown> | null };
+    const w = must(await db().from("workspaces").select("plan,plan_override,settings,workspace_app_packs(pack)").eq("id", ctx.workspace.id).single()) as { plan: string; plan_override: unknown; workspace_app_packs?: { pack: string }[]; settings: Record<string, unknown> | null };
     const tm = readTerm(w.settings, w);
     return <TermNotice ws={ws} locale={ctx.locale} term={tm} partner={hasFeature(w, "consent_notice_mail")} manage={ctx.can("workspace.settings")} />;
   }
   if (app === "send" && item === "domain") {
-    const w = must(await db().from("workspaces").select("plan,plan_override,send_domain_id,send_sender").eq("id", ctx.workspace.id).single()) as { plan: string; plan_override: unknown; send_domain_id: string | null; send_sender: Sender | null };
+    const w = must(await db().from("workspaces").select("plan,plan_override,send_domain_id,send_sender").eq("id", ctx.workspace.id).single()) as { plan: string; plan_override: unknown; workspace_app_packs?: { pack: string }[]; send_domain_id: string | null; send_sender: Sender | null };
     return <SendDomains ws={ws} locale={ctx.locale} initial={await listDomains(ctx.workspace.id)} limit={planLimit(w, "send_domain_limit")} usedId={w.send_domain_id} usedBy={w.send_sender?.from_name ?? ""} manage={ctx.can("send.write")} />;
   }
   if (app === "send" && item === "start") {
-    const [doms, senders, w] = await Promise.all([listDomains(ctx.workspace.id), listSenders(ctx.workspace.id), db().from("workspaces").select("plan,plan_override,settings").eq("id", ctx.workspace.id).single().then((r) => must(r) as { plan: string; plan_override: unknown; settings: Record<string, unknown> | null })]);
+    const [doms, senders, w] = await Promise.all([listDomains(ctx.workspace.id), listSenders(ctx.workspace.id), db().from("workspaces").select("plan,plan_override,settings,workspace_app_packs(pack)").eq("id", ctx.workspace.id).single().then((r) => must(r) as { plan: string; plan_override: unknown; workspace_app_packs?: { pack: string }[]; settings: Record<string, unknown> | null })]);
     const tm = readTerm(w.settings, w);
     const v = doms.find((d) => d.status === "verified");
     // 보내는 사람 표에 행이 없으면 listSenders 가 workspaces 의 옛 값으로 폴백한다. 이름이 비어 있으면 주소 앞부분을 쓴다.
