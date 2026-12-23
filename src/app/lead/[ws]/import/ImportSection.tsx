@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Icon from "@/components/console/Icon";
 import SitePick from "@/components/console/SitePick";
 import type { Locale } from "@/lib/i18n";
+import type { ImportLabels } from "@/lib/import-props";
 
 // 데이터 가져오기(설정 > 기본). 파일을 올리면 서버가 미리보기(DB 에 쓰지 않음)를 만들고, 사람이 누르면 조각으로 나눠 반영한다.
 // 문구는 서버가 사전에서 골라 labels 로 내려 준다(자리표시자 {n} 등을 여기서 채운다).
@@ -27,7 +28,7 @@ const BASE: ColTo[] = ["name", "email", "phone", "external_id", "memo"];
 const PICK: Record<string, "field" | "memo" | "skip"> = { new_field: "field", memo_append: "memo", skip: "skip" };
 
 // 열마다 들어가는 곳. 이름, 이메일, 휴대폰, 외부 ID 는 한 줄로 묶고 맞는 필드가 없는 열은 처리를 고르는 칸을 둔다
-function colRows(cp: ContactPv, L: Record<string, string>, extra: Record<string, string>, set: (h: string, v: string) => void, off: boolean) {
+function colRows(cp: ContactPv, L: ImportLabels, extra: Record<string, string>, set: (h: string, v: string) => void, off: boolean) {
   const td = { padding: "9px 8px", borderTop: "var(--q-line-w) solid var(--q-line)", verticalAlign: "middle" } as const;
   const k = { color: "var(--q-muted)", marginRight: 6 } as const;
   const unm = new Set(cp.unmatched_cols);
@@ -55,7 +56,7 @@ function colRows(cp: ContactPv, L: Record<string, string>, extra: Record<string,
 }
 
 export default function ImportSection({ ws, locale, labels: L, recent, canContacts, canConversations, sites }: {
-  ws: string; locale: Locale; labels: Record<string, string>; recent: Recent; sites: Site[]; canContacts: boolean; canConversations: boolean;
+  ws: string; locale: Locale; labels: ImportLabels; recent: Recent; sites: Site[]; canContacts: boolean; canConversations: boolean;
 }) {
   const router = useRouter();
   const base = `/api/console/${ws}/import`;
