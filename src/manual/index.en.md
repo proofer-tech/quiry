@@ -55,6 +55,7 @@ How to receive and answer conversations in the quiry console, in the order you m
 ## quiry Send
 
 - [Send an email and check the results](/docs/send-newsletter): connect a domain, write, send, check opens, clicks and replies, send with MCP
+- [Collect newsletter subscribers](/docs/newsletter-signup): a signup form, marketing consent, and sending to people who agreed
 
 ## quiry Terms
 

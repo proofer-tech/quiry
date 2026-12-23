@@ -10,10 +10,10 @@ const USE_COUNT: Record<LlmsApp, number> = { chat: 6, form: 5, link: 4, send: 5,
 // 앱-장 대응표: 앱 llms.txt 의 매뉴얼 링크는 여기서만 만든다. MANUAL_GROUPS 에 없는 장은 링크에서 빠지고, 장이 생기면 코드 수정 없이 나타난다.
 const APP_CHAPTERS: Record<LlmsApp, string[]> = {
   chat: ["install", "add-chat-nextjs", "identify-users", "email-reply", "mcp-clients"],
-  form: ["forms", "form-install", "form-responses", "lovable-form", "v0-form", "nextjs-form", "mcp-clients"],
+  form: ["forms", "form-install", "form-responses", "lovable-form", "v0-form", "nextjs-form", "newsletter-signup", "mcp-clients"],
   link: ["link-campaign", "mcp-clients"],
-  send: ["send-newsletter", "mcp-clients"],
-  term: ["term-consent", "mcp-clients"],
+  send: ["send-newsletter", "newsletter-signup", "mcp-clients"],
+  term: ["term-consent", "newsletter-signup", "mcp-clients"],
 };
 // 앱의 MCP 도구 이름(src/lib/mcp/*.ts 의 등록 이름)
 export const APP_TOOLS: Record<LlmsApp, string[]> = {
