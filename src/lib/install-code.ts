@@ -4,6 +4,6 @@ import { baseUrl } from "./base-url";
 // 이 형식으로 내보내는 곳은 모두 이 함수를 쓴다(설정 설치 탭, 시작하기, 빈 받은함, 폼 설치).
 // 옛 w.js, /m.js, /m/form.js 설치는 그대로 동작하지만 새로 내보내지 않는다.
 export const coreSrc = () => `${baseUrl()}/core.js`;
-export function installCode(ws: string, site: string, modules: string[] = ["chat"]) {
-  return `<script src="${coreSrc()}" data-workspace="${ws}" data-modules="${modules.join(",")}" data-widget="${site}" async></script>`;
+export function installCode(ws: string, site: string, modules: string[] = ["chat"], ref?: string) {
+  return `<script src="${coreSrc()}" data-workspace="${ws}" data-modules="${modules.join(",")}" data-widget="${site}"${ref ? ` data-ref="${ref}"` : ""} async></script>`;
 }
