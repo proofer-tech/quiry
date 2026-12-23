@@ -20,7 +20,7 @@ If you don't have an install code yet, do [Install the widget](/docs/install) fi
 2. Add `form` to `data-modules`. If you also use the inquiry widget, it is `chat,form`.
 
 ```
-<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat,form" data-widget="my-site" async></script>
+<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat,form" data-widget="my-site" data-ref="docs-form-install" async></script>
 ```
 
 If you prefer a separate script tag, you can add `https://quiry.me/m/form.js` directly. Sites that already include `m/form.js` keep working as they are.

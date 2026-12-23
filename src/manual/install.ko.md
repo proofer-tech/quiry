@@ -12,7 +12,7 @@ Cursor, Claude Code, Lovable 같은 코딩 AI에게 `quiry.me/docs`를 읽고 �
 
 ```
 <script>window.Quiry=window.Quiry||{q:[]};["open","close","identify","onReady","onError","onUnread"].forEach(function(m){Quiry[m]=Quiry[m]||function(){Quiry.q.push([m,arguments])}});</script>
-<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat" data-widget="my-site" async></script>
+<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat" data-widget="my-site" data-ref="docs-install" async></script>
 ```
 
 > 허용 도메인에 사이트 주소가 없으면 위젯이 뜨지 않아요. 새 사이트를 붙일 때 먼저 확인해 주세요.

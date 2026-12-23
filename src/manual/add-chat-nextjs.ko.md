@@ -10,7 +10,7 @@ Next.js 앱에 고객 문의 채팅을 붙이려면 `app/layout.tsx`의 `</body>
 4. 앱을 열어 오른쪽 아래 문의 버튼을 누르고 시험 문의를 보내요. 콘솔 **받은 문의**에 들어오면 끝이에요.
 
 ```
-<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat" data-widget="my-site" async></script>
+<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat" data-widget="my-site" data-ref="docs-add-chat-nextjs" async></script>
 ```
 
 `data-workspace`와 `data-widget` 값은 **설치 코드**에 있는 값을 그대로 써요. 위의 `my-team`, `my-site`는 예시예요.

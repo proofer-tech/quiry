@@ -12,7 +12,7 @@ You can ask a coding AI such as Cursor, Claude Code, or Lovable to read `quiry.m
 
 ```
 <script>window.Quiry=window.Quiry||{q:[]};["open","close","identify","onReady","onError","onUnread"].forEach(function(m){Quiry[m]=Quiry[m]||function(){Quiry.q.push([m,arguments])}});</script>
-<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat" data-widget="my-site" async></script>
+<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat" data-widget="my-site" data-ref="docs-install" async></script>
 ```
 
 > The widget does not appear if your site address is missing from the allowed domains. Check this first when you add a new site.

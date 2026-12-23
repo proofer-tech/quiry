@@ -10,7 +10,7 @@ To add a support chat to a Next.js app, put the quiry install code once before `
 4. Open the app, click the chat button at the bottom right, and send a test message. If it shows up in the console under **Inbox**, you are done.
 
 ```
-<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat" data-widget="my-site" async></script>
+<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat" data-widget="my-site" data-ref="docs-add-chat-nextjs" async></script>
 ```
 
 Use the `data-workspace` and `data-widget` values from your own **Install code**. `my-team` and `my-site` above are examples.

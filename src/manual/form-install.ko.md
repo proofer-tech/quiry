@@ -20,7 +20,7 @@ quiry 설치 코드는 코어 하나예요. 코어만 넣어도 고객 식별과
 2. `data-modules`에 `form`을 더해요. 문의 위젯도 쓰면 `chat,form`이에요.
 
 ```
-<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat,form" data-widget="my-site" async></script>
+<script src="https://quiry.me/core.js" data-workspace="my-team" data-modules="chat,form" data-widget="my-site" data-ref="docs-form-install" async></script>
 ```
 
 스크립트 태그를 따로 넣고 싶다면 `https://quiry.me/m/form.js`를 직접 넣어도 돼요. 이미 `m/form.js`를 넣어 둔 사이트는 그대로 동작해요.
