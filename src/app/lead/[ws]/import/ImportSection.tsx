@@ -10,7 +10,7 @@ import type { ImportLabels } from "@/lib/import-props";
 // 문구는 서버가 사전에서 골라 labels 로 내려 준다(자리표시자 {n} 등을 여기서 채운다).
 type Kind = "contacts" | "conversations";
 type ColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "send_mail" | "send_mail_off_at" | "field" | "new_field" | "memo_append" | "skip";
-type ContactPv = { stibee?: { mail: "on" | "off" | null; ask: boolean; consent: number; no_date: number; blocked: "site" | "item" | null }; cols: { header: string; to: ColTo; field?: string }[]; mail_off?: number; new_tags: number; new_tag_names?: string[]; unmatched_cols: string[]; site_missing_total: number; site: string | null };
+type ContactPv = { stibee?: { mail: "on" | "off" | null; ask: boolean; consent: number; no_date: number; blocked: "site" | "item" | null; ad: string[] }; cols: { header: string; to: ColTo; field?: string }[]; mail_off?: number; new_tags: number; new_tag_names?: string[]; unmatched_cols: string[]; site_missing_total: number; site: string | null };
 type Summary = { contact?: ContactPv; first?: { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] }; locked_conversations?: number; kind: Kind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number };
 type Preview = { token: string; file_name: string; summary: Summary; chunks: number; skips: { row: number; reason: string }[] };
 export type Recent = { id: string; text: string; undoable: boolean } | null;
@@ -35,8 +35,21 @@ function colRows(cp: ContactPv, L: ImportLabels, extra: Record<string, string>, 
   const base = cp.cols.filter((c) => BASE.includes(c.to)).map((c) => c.header);
   const rows: React.ReactNode[] = [];
   if (base.length) rows.push(<tr key="base"><td style={{ ...td, fontWeight: 700, width: 120 }}>{base.join(", ")}</td><td style={td}>{L["preview.toBase"]}</td></tr>);
+  // 스티비 파일: 광고 동의 열 셋은 동의 기록 한 줄로, 나머지 건너뛰는 열은 건너뛰기 한 줄로 묶는다
+  const ad = new Set(cp.stibee?.ad ?? []);
+  const skipped = cp.stibee ? cp.cols.filter((c) => c.to === "skip" && !ad.has(c.header) && !unm.has(c.header)).map((c) => c.header) : [];
   for (const c of cp.cols) {
     if (BASE.includes(c.to)) continue;
+    if (cp.stibee) {
+      if (ad.has(c.header)) {
+        if (c.header === cp.stibee.ad[0]) rows.push(<tr key="ad"><td style={{ ...td, fontWeight: 700, width: 120 }}>{c.header}</td><td style={td}><span className="q-tag" style={{ marginRight: 6 }}>{L["preview.consentRecord"]}</span>{L["preview.toConsent"]}</td></tr>);
+        continue;
+      }
+      if (skipped.includes(c.header)) {
+        if (c.header === skipped[0]) rows.push(<tr key="skip"><td style={{ ...td, fontWeight: 700, width: 120, color: "var(--q-muted)" }}>{skipped.join(", ")}</td><td style={td}>{L["preview.pickSkip"]}</td></tr>);
+        continue;
+      }
+    }
     let to: React.ReactNode;
     if (unm.has(c.header)) {
       to = (
@@ -181,10 +194,10 @@ export default function ImportSection({ ws, locale, labels: L, recent, canContac
               <b>{pv.file_name}</b><span className="q-muted">{fill(L["preview.rows"], { n: s.rows })}</span>
               <button type="button" className="q-link" style={{ ...linkBtn, marginLeft: "auto" }} disabled={!!progress} onClick={() => { close(true).then(() => pick(s.kind)); }}>{L["preview.other"]}</button>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: `repeat(${isConv ? 4 : 3}, 1fr)`, gap: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: `repeat(${isConv || cp?.stibee ? 4 : 3}, 1fr)`, gap: 8 }}>
               {(isConv
                 ? [[s.conversations, L["preview.newConv"], 0], [s.messages, L["preview.messages"], 0], [s.contacts_created, L["preview.newContacts"], 0], [s.skipped, L["preview.skipped"], 1]]
-                : [[s.new, L["preview.new"], 0], [s.updated, L["preview.updated"], 0], [s.skipped, L["preview.skipped"], 1]]
+                : [[s.new, L["preview.new"], 0], [s.updated, L["preview.updated"], 0], ...(cp?.stibee ? [[cp.stibee.consent, L["preview.stibeeMoved"], 0]] : []), [s.skipped, L["preview.skipped"], 1]]
               ).map(([n, l, bad]) => (
                 <div key={String(l)} className="q-card" style={{ padding: "12px 14px" }}>
                   <b style={{ fontSize: 24, color: bad && Number(n) > 0 ? "var(--q-danger)" : undefined }}>{n}</b><div className="q-muted">{l}</div>
