@@ -55,6 +55,14 @@ export async function manualConsent(wsId: string, actor: string, a: { contact_id
 }
 
 export const MANUAL_PATHS = ["phone", "paper", "event"] as const;
+// 이력 줄 증빙: 직접 입력은 '직접 입력 · 경로 · 증빙', 가져오기 등은 증빙만 보인다. 사전에 없는 경로 값은 그대로 보인다(예: 옛 '스티비 가져오기').
+// 스티비 수신동의일 없음 증빙은 저장된 한국어 문구라 사전 문구로 바꿔 보인다
+export function consentEvidenceText(source: string, meta: { path?: string; evidence?: string }, C: (k: string, v?: Record<string, string>) => string): string | null {
+  if (!meta.evidence) return null;
+  if (source === "manual") return C("manualBy", { path: meta.path ? ((MANUAL_PATHS as readonly string[]).includes(meta.path) ? C(`m.path.${meta.path}`) : meta.path) : "", evidence: meta.evidence });
+  const sb = /^스티비에서 옮김, 수신동의일 없음 \((.*)\)$/.exec(meta.evidence);
+  return sb ? C("stibeeNoDate", { via: sb[1] === "가져온 시각" ? C("importedAt") : sb[1] }) : meta.evidence;
+}
 
 // 동의 이력과 안내 기록을 시각 내림차순으로 섞는다(같은 시각이면 동의 이력이 먼저)
 export type TimelineRow = { t: "event"; at: string; e: ConsentView["events"][number] } | { t: "notice"; at: string; n: ConsentView["notices"][number] };

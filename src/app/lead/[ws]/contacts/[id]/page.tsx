@@ -15,7 +15,7 @@ import { logProcessing, logConsentView } from "@/lib/processing-log";
 import { contactActivity, contactTagFields, listFieldDefs, listTags } from "@/lib/lead";
 import ContactTags from "@/components/console/ContactTags";
 import ContactSendPrefs from "@/components/console/ContactSendPrefs";
-import { contactConsent, consentTimeline } from "@/lib/contact-consent";
+import { contactConsent, consentEvidenceText, consentTimeline } from "@/lib/contact-consent";
 import { termBaseUrl } from "@/lib/base-url";
 import ConsentManual from "@/components/console/ConsentManual";
 import { contactSendPrefs, type SendPrefs } from "@/lib/send-data";
@@ -212,7 +212,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
             <b>{C(`ev.${e.kind}`, { item: e.item })}</b>
             <p>{fmtFull(e.occurred_at, L)} · {src(e)}{e.version ? ` · ${C("version", { version: e.version })}` : ""}</p>
             {e.note && <p>{C("deployNote", { note: e.note })}</p>}
-            {m.evidence && <div className="ev">{C("manualBy", { path: m.path ? C(`m.path.${m.path}`) : "", evidence: m.evidence })}</div>}
+            {m.evidence && <div className="ev">{consentEvidenceText(e.source, m, C)}</div>}
             {(m.ip || m.ua) && <div className="ev">{C(m.by === "operator" ? "proofOperator" : "proof", { ip: m.ip ?? "-", ua: m.ua ?? "-" })}</div>}
             {e.body && <details className="ev"><summary>{C("proofBody")}</summary><p>{e.body}</p><p>{C("proofHash", { sha: e.sha ?? "" })}</p></details>}
           </div>; })}</div>

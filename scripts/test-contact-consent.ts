@@ -1,6 +1,7 @@
 // 수신 동의 탭: CSV 형식과 직접 입력의 경로, 증빙 검증(서버 액션은 DB 없이 검증 분기만)
 import assert from "node:assert/strict";
-import { consentCsv, consentTimeline, MANUAL_PATHS, type ConsentView } from "../src/lib/contact-consent";
+import { consentCsv, consentEvidenceText, consentTimeline, MANUAL_PATHS, type ConsentView } from "../src/lib/contact-consent";
+import { t } from "../src/lib/i18n";
 
 const v = { events: [
   { id: 2, item_id: "i", item: "문자 광고", kind: "granted", source: "manual", meta: { path: "phone", evidence: "=HYPERLINK(\"x\")" }, occurred_at: "2026-12-01T00:00:00Z", text_id: null, version: null, note: null },
@@ -18,4 +19,15 @@ assert.ok(lines.every((l, i) => i === 0 || l.split(",").length >= 11 || l.includ
 assert.ok(!/(^|,)=HYPERLINK/.test(lines[2]), "수식은 그대로 실행되지 않게 막는다");
 assert.ok(lines[3].includes('"처음 배포, 쉼표"'), "쉼표는 따옴표로 감싼다");
 assert.deepEqual([...MANUAL_PATHS], ["phone", "paper", "event"]);
+// 이력 줄 증빙: 사전에 없는 경로로 예외가 나지 않고, 가져오기 기록은 '직접 입력'으로 보이지 않는다
+for (const L of ["ko", "en"] as const) {
+  const C = (k: string, x?: Record<string, string>) => t(L, `console.consent.${k}`, x);
+  const sb = consentEvidenceText("import", { path: "스티비 가져오기", evidence: "스티비에서 옮김, 수신동의일 없음 (구독일)" }, C)!;
+  assert.equal(sb, L === "ko" ? "스티비에서 옮김, 수신동의일 없음 (구독일)" : "Moved from Stibee, no consent date (구독일)");
+  assert.ok(!sb.includes(C("src.manual")), "가져오기는 직접 입력이 아니다");
+  assert.equal(consentEvidenceText("import", { evidence: "스티비에서 옮김, 수신동의일 없음 (가져온 시각)" }, C), C("stibeeNoDate", { via: C("importedAt") }));
+  assert.equal(consentEvidenceText("manual", { path: "스티비 가져오기", evidence: "x" }, C), C("manualBy", { path: "스티비 가져오기", evidence: "x" }));
+  assert.equal(consentEvidenceText("manual", { path: "phone", evidence: "x" }, C), C("manualBy", { path: C("m.path.phone"), evidence: "x" }));
+  assert.equal(consentEvidenceText("import", {}, C), null);
+}
 console.log("ok test-contact-consent");
