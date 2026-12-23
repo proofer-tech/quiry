@@ -64,6 +64,7 @@
 .ct .step .n{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;font-size:16px}
 .ct .step h3{font-size:21px;letter-spacing:-.02em;font-weight:700}
 .ct .step p{font-size:16px;color:var(--sub)}
+.ct .step .say{margin-top:6px;padding:10px 14px;border-radius:14px 14px 14px 4px;background:var(--paper2,#f3efe6);font-size:15px;color:var(--ink)}
 .ct .step .who{margin-top:auto;padding-top:12px;font-size:14px;color:var(--ink)}
 .ct .step .who b{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;background:var(--bg,var(--paper2))}
 .ct .swap{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);align-items:stretch;margin-top:56px}

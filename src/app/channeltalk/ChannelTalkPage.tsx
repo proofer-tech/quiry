@@ -1,6 +1,7 @@
 import SiteFooter from "@/components/SiteFooter";
 import type { Metadata } from "next";
 import { t, type Locale } from "@/lib/i18n";
+import { SEED, BUSINESS_PRICE_WON } from "@/lib/plan-table";
 import { shareMeta } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 import { CHAT_ORIGIN } from "@/lib/base-url";
@@ -26,7 +27,10 @@ export function meta(L: "ko" | "en", url: string): Metadata {
 }
 
 export function ChannelTalkPage({ L }: { L: Locale }) {
-  const T = (k: string) => t(L, `ct.${k}`);
+  const fmt = new Intl.NumberFormat(L === "en" ? "en-US" : "ko-KR");
+  // 요금은 plan-table 값을 읽는다(chat 개별팩, Business+)
+  const price = { chat: fmt.format(SEED.appPacks.chat.price_won), bus: fmt.format(BUSINESS_PRICE_WON) };
+  const T = (k: string) => t(L, `ct.${k}`, price);
   const home = L === "en" ? "/en" : "/", path = L === "en" ? "/en/channeltalk" : "/channeltalk";
   const docs = L === "en" ? "/en/docs" : "/docs";
   const manual = `${docs}/from-channeltalk`;
@@ -125,7 +129,7 @@ export function ChannelTalkPage({ L }: { L: Locale }) {
           </div>
           <div className="steps"><svg className="cord" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 C120 0 200 60 333 30 S540 0 667 30 S880 60 1000 30" /></svg>
             {([["blue", 1], ["yellow", 2], ["green", 3], ["yellow", 4]] as const).map(([bg, i]) => (
-              <div className="step" key={i}><span className="n num">{i}</span><h3>{T(`step.${i}.t`)}</h3><p>{T(`step.${i}.p`)}</p><span className="who" style={{ "--bg": `var(--c-${bg})` } as React.CSSProperties}><b>{T(`step.${i}.w`)}</b></span></div>
+              <div className="step" key={i}><span className="n num">{i}</span><h3>{T(`step.${i}.t`)}</h3><p>{T(`step.${i}.p`)}</p>{i === 4 && <p className="say">{T("step.4.say")}</p>}<span className="who" style={{ "--bg": `var(--c-${bg})` } as React.CSSProperties}><b>{T(`step.${i}.w`)}</b></span></div>
             ))}
           </div>
         </div>

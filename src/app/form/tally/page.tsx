@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import SiteFooter from "@/components/SiteFooter";
 import { JsonLd } from "@/components/JsonLd";
 import { OG_IMAGE_FORM, shareMeta } from "@/lib/seo";
+import { SEED, BUSINESS_PRICE_WON } from "@/lib/plan-table";
 import MotionBand from "./MotionBand";
 import "../../channeltalk/channeltalk.css";
 import "./tally.css";
@@ -29,11 +30,13 @@ const MOMENTS = [
   ["줄마다 따로 쌓이던 사람", "같은 이메일로 남긴 지난 응답과 문의가 같은 고객에 모여요. 지난달 견적을 물었던 사람인지 바로 알아요."],
   ["회원에게 또 묻던 이메일", "사이트가 아는 값은 미리 채워 두고, 설문은 보던 페이지 위에 띄워요."],
 ] as const;
+// 요금은 plan-table 값을 읽는다
+const won = (n: number) => n.toLocaleString("ko-KR");
 const FAQ = [
   ["지난 응답은 버려야 하나요?", "아니요. 응답 탭의 가져오기로 원래 제출 시각 그대로 들어와요. 응답한 사람은 quiry 고객에 이어지고, 잘못 가져오면 24시간 안에 되돌릴 수 있어요."],
   ["내려받은 파일을 그대로 올리면 되나요?", "quiry 폼 템플릿에 열을 맞춰 붙여 넣어 주세요. 쓰던 AI를 MCP로 연결했다면 열 맞추기까지 맡겨도 돼요."],
   ["문의 위젯 없이 설문만 써도 되나요?", "네. 단독 주소와 QR은 위젯 없이도 돼요. 사이트 위에 팝업으로 띄울 때만 설치 코드가 필요해요."],
-  ["요금은 어떻게 되나요?", "설문 1개는 무료예요. 더 필요하면 Business로 설문 개수 제한 없이 써요."],
+  ["요금은 어떻게 되나요?", `설문 1개는 무료예요. 더 필요하면 form Business(월 ${won(SEED.appPacks.form.price_won)}원)로 설문 개수 제한 없이 써요. 문의나 발송도 함께 쓰면 Business+(월 ${won(BUSINESS_PRICE_WON)}원)가 더 싸요.`],
 ] as const;
 const MAP = [
   ["질문", "설문 질문", "질문 템플릿이나 쓰던 AI로 다시 만들어요"],
