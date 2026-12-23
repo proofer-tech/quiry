@@ -75,3 +75,6 @@ export function planLimit(r: PlanRef, key: LimitKey): number | null {
 export const plansWithLimit = (key: LimitKey): string[] => Object.values(cur.plans).filter((p) => p[key] !== null).map((p) => p.code);
 // 기능을 못 쓰는 플랜들(예: Business 기능이 없는 Free, Business). .in("plan", ...) 용이다.
 export const plansWithFeature = (key: string): string[] => Object.values(cur.plans).filter((p) => hasFeature(p.code, key)).map((p) => p.code);
+
+// Business+ 월 가격(VAT 별도). plans 표에는 가격 열이 없어 여기 한 곳에서 읽는다. 개별팩 합이 이 값을 넘으면 Business+ 가 더 싸다.
+export const BUSINESS_PRICE_WON = 49000;

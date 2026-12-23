@@ -1755,3 +1755,10 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-payrow p { flex: 1; min-width: 0; margin: 0; line-height: 1.6; }
 .q-payrow .q-btn { flex: none; }
 @media (max-width: 767px) { .q-payrow { flex-direction: column; align-items: stretch; gap: 12px; } .q-payrow .q-btn { width: 100%; justify-content: center; } }
+.q-packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1100px) { .q-packs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .q-packs { grid-template-columns: minmax(0, 1fr); } }
+.q-pk-app { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12.5px; }
+.q-pl li small.q-muted { display: block; margin-top: 2px; font-size: 12.5px; }
+.q-bundle { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-radius: 12px; background: var(--q-primary-soft, var(--q-surface-soft)); }
+.q-bundle p { font-size: 14px; }
