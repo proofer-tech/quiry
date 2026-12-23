@@ -4,6 +4,8 @@ import { CtaLink } from "@/components/track";
 import OpenWidget from "./OpenWidget";
 import FamilyThreads from "./FamilyThreads";
 import "./FamilyLandingB.css";
+import PackName, { type PackApp } from "@/components/PackName";
+import { getPlanTable } from "@/lib/plan-table";
 
 // 패밀리 랜딩 아래쪽 절반: AI Native, 쓰던 AI로, 요금, FAQ, 마지막 띠. 화면 정본은 design/snapshot/boards/FamilyLanding.dc.html
 // 움직임(스크롤 등장, 끈 그리기)과 복사 동작은 이 티켓 범위 밖이라 정적이다. 위쪽 절반은 같은 .flb 래퍼 안에서 A1 컴포넌트가 맡는다
@@ -31,6 +33,9 @@ const ROWS = [
 export default function FamilyLandingB({ L }: { L: Locale }) {
   const T = (k: string) => t(L, `flb.${k}`);
   const login = "/login";
+  // 개별팩 이름과 가격은 plan-table 표에서 읽는다. 표 값을 바꾸면 이 줄이 따라 바뀐다
+  const PACKS = ["chat", "send", "form", "term", "link"].map((c) => getPlanTable().appPacks[c]).filter(Boolean);
+  const won = (n: number) => (L === "en" ? `KRW ${n.toLocaleString("en-US")}` : `${n.toLocaleString("ko-KR")}원`);
   return (
     <>
       <section className="sec install" id="install" aria-labelledby="install-t">
@@ -123,7 +128,7 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
             </div>
             <div className="plan pro">
               <svg className="heart" viewBox="0 0 120 100" aria-hidden="true"><path className="halo" d="M8 92 C26 98 44 92 58 80 C30 60 16 44 20 28 C24 12 46 8 58 26 C70 8 94 12 98 28 C102 44 86 60 58 80" /><path d="M8 92 C26 98 44 92 58 80 C30 60 16 44 20 28 C24 12 46 8 58 26 C70 8 94 12 98 28 C102 44 86 60 58 80" /><circle cx="8" cy="92" r="6" /></svg>
-              <span className="nm">Business</span>
+              <span className="nm">Business+</span>
               <span className="pr num">{T("price.biz.price")}<small>{T("price.biz.unit")}</small></span>
               <span className="for">{T("price.biz.for")}</span>
               <ul>
@@ -132,9 +137,11 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
                 {[1, 2, 3, 4].map((i) => <li key={i}>{CHECK}{T(`price.biz.l${i}`)}</li>)}
                 <li>{CHECK}<span>{T("price.biz.sms")}<small>{T("price.biz.smss")}</small></span></li>
                 {[5, 6].map((i) => <li key={i}>{CHECK}{T(`price.biz.l${i}`)}</li>)}
+                <li>{CHECK}<span>{T("price.biz.packs")}<span className="apps">{PACKS.map((p) => <span key={p.code}><PackName app={p.app as PackApp} /></span>)}</span></span></li>
               </ul>
               {/* 결제 플래그가 꺼져 있는 동안 Business 시작은 도입 문의다 */}
               <OpenWidget spot="landing-pricing-business" className="btn">{T("price.biz.cta")}</OpenWidget>
+              <a className="alt" href="#singles">{T("price.biz.alt")}</a>
             </div>
             <div className="plan ptn">
               <span className="nm">Partner</span>
@@ -146,6 +153,10 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
               </ul>
               <OpenWidget spot="landing-pricing" className="btn">{T("price.ptn.cta")}</OpenWidget>
             </div>
+          </div>
+          <div className="singles" id="singles" aria-labelledby="singles-t">
+            <h3 id="singles-t">{T("singles.title")}<small>{T("singles.sub")}</small></h3>
+            {PACKS.map((p) => <span className="pk" key={p.code}><PackName app={p.app as PackApp} /><b className="num">{won(p.price_won)}</b></span>)}
           </div>
           <div className="crs" aria-labelledby="crs-t">
             <h3 id="crs-t">{T("crs.title")}</h3>
