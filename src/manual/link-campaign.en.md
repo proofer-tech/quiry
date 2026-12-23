@@ -71,4 +71,4 @@ Use utm_source=newsletter, utm_medium=email, utm_campaign=spring_sale, and get t
 
 > Tokens and how to connect are in [API tokens and MCP](/docs/tokens).
 
-Next: [Members and permission groups](/docs/members).
+Next: [Create terms and consent and add them to your site](/docs/term-consent).

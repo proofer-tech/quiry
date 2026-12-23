@@ -49,6 +49,10 @@ How to receive and answer conversations in the quiry console, in the order you m
 
 - [Make, place and check a link](/docs/link-campaign): short links, QR codes, UTM tags and visits
 
+## quiry Terms
+
+- [Create terms and consent and add them to your site](/docs/term-consent): create and publish items, install code and consent checkboxes, check consent records
+
 ## Team and integrations
 
 - [Members and permission groups](/docs/members): invite members and decide what they can do
