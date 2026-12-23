@@ -227,9 +227,6 @@
 @media (max-width:960px){.flb .crs{padding:20px;border-radius:20px}}
 
 /* 요금: Business+ 카드의 개별팩 줄과 보기 링크, 요금 아래 개별팩 줄(시안 FamilyLanding .singles) */
-.flb .plan .alt{align-self:center;margin-top:16px;padding:4px 8px;border-radius:8px;font-size:15px;color:color-mix(in srgb,#fff 72%,transparent);text-decoration:underline;text-underline-offset:4px}
-.flb .plan .alt:hover{color:#fff}
-.flb .plan .alt:focus-visible{outline:2px solid var(--c-yellow);outline-offset:2px}
 /* 모든 개별팩 기능 줄의 ? 팝오버(시안 .plan .tip* 규칙. 콘솔 전역 .tip 과 겹치지 않게 ptip 으로 부른다) */
 .flb .plan .ptip-line{display:inline-flex;align-items:center;gap:8px}
 .flb .plan .ptip{position:relative;display:inline-flex}
@@ -241,12 +238,8 @@
 .flb .plan .ptip-in{display:flex;flex-direction:column;gap:2px;padding:8px;background:#fff;border-radius:16px;box-shadow:var(--sh-shot)}
 .flb .plan .ptip-in a{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:10px;color:var(--ink);font-size:17px;text-decoration:none}
 .flb .plan .ptip-in a:hover{background:var(--paper)}
+.flb .plan .ptip-in .ptip-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:10px;color:var(--ink);font-size:17px}
 .flb .plan .ptip-in a:focus-visible{outline:2px solid var(--p);outline-offset:-2px}
 .flb .plan.pro .ptip-in small{margin-top:0;font-size:14px;line-height:1.5;color:var(--sub)}
 /* 시안은 ? 단추 기준(left:-12px)이라 390px 폭에서 오른쪽이 잘린다. 모바일은 줄 첫머리 기준으로 붙인다 */
 @media (max-width:960px){.flb .plan .ptip-line{position:relative}.flb .plan .ptip{position:static}.flb .plan .ptip-pop{left:0;width:280px}}
-.flb .singles{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:24px;padding:24px 28px;border-radius:24px;background:var(--paper)}
-.flb .singles h3{margin:0 12px 0 0;font-size:18px;font-weight:700;letter-spacing:-.02em}
-.flb .singles h3 small{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--sub);letter-spacing:0}
-.flb .singles .pk{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-size:15px;color:var(--ink)}
-.flb .singles .pk b{font-weight:700}

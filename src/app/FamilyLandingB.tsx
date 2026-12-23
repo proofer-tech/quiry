@@ -36,9 +36,9 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
   const login = "/login";
   // 개별팩 이름과 가격은 plan-table 표에서 읽는다. 표 값을 바꾸면 이 줄이 따라 바뀐다
   const PACKS = ["chat", "send", "form", "term", "link"].map((c) => getPlanTable().appPacks[c]).filter(Boolean);
-  // 팝오버의 각 줄은 그 앱 랜딩 요금으로 간다. term 랜딩은 아직 없어 아래 개별팩 줄로, send 는 영어 랜딩이 없어 한국어로 보낸다
+  // 팝오버의 각 줄은 그 앱 랜딩 요금으로 간다. term 랜딩은 아직 없어 링크 없는 줄이고, send 는 영어 랜딩이 없어 한국어로 보낸다
   const en = L === "en" ? "/en" : "";
-  const packHref = (app: string) => ({ chat: `${chatBaseUrl()}${en}/#pricing`, send: `${sendBaseUrl()}/#pricing`, form: `${formBaseUrl()}${en}/#pricing`, link: `${linkBaseUrl()}${en}/#pricing` } as Record<string, string>)[app] ?? "#singles";
+  const packHref = (app: string) => ({ chat: `${chatBaseUrl()}${en}/#pricing`, send: `${sendBaseUrl()}/#pricing`, form: `${formBaseUrl()}${en}/#pricing`, link: `${linkBaseUrl()}${en}/#pricing` } as Record<string, string>)[app] ?? "";
   const won = (n: number) => (L === "en" ? `KRW ${n.toLocaleString("en-US")}` : `${n.toLocaleString("ko-KR")}원`);
   return (
     <>
@@ -141,11 +141,10 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
                 {[1, 2, 3, 4].map((i) => <li key={i}>{CHECK}{T(`price.biz.l${i}`)}</li>)}
                 <li>{CHECK}<span>{T("price.biz.sms")}<small>{T("price.biz.smss")}</small></span></li>
                 {[5, 6].map((i) => <li key={i}>{CHECK}{T(`price.biz.l${i}`)}</li>)}
-                <li>{CHECK}<span className="ptip-line">{T("price.biz.packs")}<span className="ptip"><button type="button" className="ptip-b" aria-label={T("price.biz.packsAria")} aria-haspopup="true">?</button><span className="ptip-pop"><span className="ptip-in">{PACKS.map((p) => <a key={p.code} href={packHref(p.app)} aria-label={`${p.app} Business: ${T(`price.biz.pack.${p.app}`)}`}><PackName app={p.app as PackApp} bare /><small aria-hidden="true">{T(`price.biz.pack.${p.app}`)}</small></a>)}</span></span></span></span></li>
+                <li>{CHECK}<span className="ptip-line">{T("price.biz.packs")}<span className="ptip"><button type="button" className="ptip-b" aria-label={T("price.biz.packsAria")} aria-haspopup="true">?</button><span className="ptip-pop"><span className="ptip-in">{PACKS.map((p) => { const t = `${T("price.biz.pack.price").replace("{n}", won(p.price_won))}${T(`price.biz.pack.${p.app}`)}`; const href = packHref(p.app); const inner = <><PackName app={p.app as PackApp} bare /><small aria-hidden="true">{t}</small></>; const label = `${p.app} Business: ${t}`; return href ? <a key={p.code} href={href} aria-label={label}>{inner}</a> : <span key={p.code} className="ptip-row" role="group" aria-label={label}>{inner}</span>; })}</span></span></span></span></li>
               </ul>
               {/* 결제 플래그가 꺼져 있는 동안 Business 시작은 도입 문의다 */}
               <OpenWidget spot="landing-pricing-business" className="btn">{T("price.biz.cta")}</OpenWidget>
-              <a className="alt" href="#singles">{T("price.biz.alt")}</a>
             </div>
             <div className="plan ptn">
               <span className="nm">Partner</span>
@@ -157,10 +156,6 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
               </ul>
               <OpenWidget spot="landing-pricing" className="btn">{T("price.ptn.cta")}</OpenWidget>
             </div>
-          </div>
-          <div className="singles" id="singles" aria-labelledby="singles-t">
-            <h3 id="singles-t">{T("singles.title")}<small>{T("singles.sub")}</small></h3>
-            {PACKS.map((p) => <span className="pk" key={p.code}><PackName app={p.app as PackApp} /><b className="num">{won(p.price_won)}</b></span>)}
           </div>
           <div className="crs" aria-labelledby="crs-t">
             <h3 id="crs-t">{T("crs.title")}</h3>
