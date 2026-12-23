@@ -195,6 +195,7 @@
 .fl .plan{position:relative;display:flex;flex-direction:column;padding:40px;border-radius:28px;background:var(--paper)}
 .fl .plan.pro{background:var(--ink);color:#fff}
 .fl .plan .nm{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.fl .svc-wm{display:inline-block;height:.72em;width:auto;vertical-align:-.03em;margin-right:.3em}
 .fl .plan .pr{margin-top:12px;font-size:48px;line-height:1.1;letter-spacing:-.03em;font-weight:700}
 .fl .plan .for{margin-top:12px;font-size:17px;color:var(--sub)}
 .fl .plan.pro .for{color:color-mix(in srgb,#fff 66%,transparent)}
