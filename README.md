@@ -92,6 +92,20 @@ Claude 커스텀 커넥터(설정 > 커넥터 추가)는 인증 방식을 셋 �
 도구: `list_conversations`, `get_conversation`, `reply`, `add_note`, `set_status`, `assign`, `search_contacts`, `get_contact`, `list_events`.
 `reply` 는 고객에게 바로 나가므로 사람이 확인한 뒤 부릅니다.
 
+## 코딩 AI 스킬
+
+`skills/quiry/SKILL.md` 는 코딩 AI가 사용자의 요청(문의 폼, 설문, 단축 링크, 뉴스레터, 동의 칸)에 맞는 quiry 앱을 고르고 설치하게 하는 스킬입니다. 이 레포가 Claude Code 플러그인 마켓플레이스이기도 해서 스킬과 MCP 서버를 함께 설치합니다.
+
+```
+/plugin install quiry --marketplace proofer-tech/quiry
+```
+
+다른 코딩 AI(Codex, Cursor 등)는 skills CLI 로 스킬만 받습니다.
+
+```bash
+npx skills add proofer-tech/quiry
+```
+
 ## 구조
 
 - Next.js 16(App Router), React 19, TypeScript. 외부 UI 라이브러리 없이 `src/styles`, `src/components/console/console.css` 로 그립니다

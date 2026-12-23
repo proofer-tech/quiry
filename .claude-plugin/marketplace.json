@@ -1,0 +1,11 @@
+{
+  "name": "quiry",
+  "owner": { "name": "proofer Inc.", "url": "https://quiry.me" },
+  "plugins": [
+    {
+      "name": "quiry",
+      "source": "./",
+      "description": "Support chat, forms, short links, email and SMS, and consent records for your website or app."
+    }
+  ]
+}
