@@ -329,8 +329,8 @@ const PAIRS: [string, string][] = [
   "Using other apps too? Business+"
  ],
  [
-  "Business의 모든 기능",
-  "Everything in Business"
+  "Business+의 모든 기능",
+  "Everything in Business+"
  ],
  [
   "<a class=\"btn\" href=\"https://quiry.me\">Business 시작하기</a>",

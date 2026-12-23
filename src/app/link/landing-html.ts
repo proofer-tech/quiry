@@ -199,7 +199,7 @@ export const LINK_LANDING_HTML = `
           <span class="pr">별도 과금</span>
           <span class="for">계약과 전담 지원이 필요한 기업</span>
           <ul>
-            <li class="base">${CHECK}Business의 모든 기능</li>
+            <li class="base">${CHECK}Business+의 모든 기능</li>
             <li>${CHECK}크레딧과 워크스페이스는 계약한 만큼</li>
             <li>${CHECK}고객 연락처 한도 협의</li>
             <li>${CHECK}주문서 계약, 청구와 정산 협의</li>
