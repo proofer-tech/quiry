@@ -1,14 +1,18 @@
 "use client";
 
 import { quiry } from "@/components/embed/quiry";
+import Link from "next/link";
 import Icon from "@/components/console/Icon";
 import { t, type Locale } from "@/lib/i18n";
 
 // Free, Business, Partner 비교 카드. 결제 화면이 없어 Business 와 Partner 의 시작 버튼은 위젯으로 도입 문의를 연다.
-export default function PlanCards({ locale, plan }: { locale: Locale; plan: string }) {
+export default function PlanCards({ locale, plan, ws }: { locale: Locale; plan: string; ws: string }) {
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const ask = (spot: string) => (quiry()?.open as ((o: { spot: string }) => void) | undefined)?.({ spot });
   const li = (k: string, hit?: boolean, sub?: string) => <li key={k} className={hit ? "hit" : undefined}><Icon name="check" /><span>{T(`settings.plan.${k}`)}{sub && <small>{T(`settings.plan.${sub}`)}</small>}</span></li>;
+  const allLi = (
+    <li key="all"><Icon name="check" /><span className="q-tipline">{T("settings.plan.all")}<span className="q-tip"><button type="button" className="q-tip-b" aria-label={T("settings.plan.allAria")} aria-haspopup="true">?</button><span className="q-tip-pop"><span className="q-tip-in">{["Chat", "Send", "Form", "Term", "Link"].map((k) => <small key={k}>{T(`settings.plan.pack${k}`)}</small>)}</span></span></span></span></li>
+  );
   const is = (p: string) => plan === p;
   const cur = <button type="button" className="q-btn outline" disabled>{T("settings.plan.current")}</button>;
   return (
@@ -21,11 +25,12 @@ export default function PlanCards({ locale, plan }: { locale: Locale; plan: stri
         {is("free") ? cur : !is("partner") && <button type="button" className="q-btn outline" disabled>Free</button>}
       </article>
       <article className={`q-pl${is("business") ? " on" : is("free") ? " rec" : ""}`}>
-        <div className="q-pl-t"><h3>Business</h3>{is("business") && <span className="q-chip">{T("settings.plan.using")}</span>}</div>
+        <div className="q-pl-t"><h3>Business+</h3>{is("business") && <span className="q-chip">{T("settings.plan.using")}</span>}</div>
         <div className="q-pl-p"><b className="q-num">{T("settings.plan.bizPrice")}</b><span>{T("settings.plan.bizPriceSub")}</span></div>
         <p className="q-pl-for">{T("settings.plan.bizFor")}</p>
-        <ul>{li("b1", true, "b1s")}{["b2", "b3", "b4", "b5", "b6", "b7", "b8"].map((k) => li(k))}</ul>
+        <ul>{li("b1", true, "b1s")}{["b2", "b3", "b8"].map((k) => li(k))}{allLi}</ul>
         {is("business") ? cur : is("free") && <button type="button" className="q-btn" onClick={() => ask("settings-plan-business")}>{T("settings.plan.bizStart")}</button>}
+        {!is("partner") && <Link className="q-link q-pl-single" href={`/console/${ws}/settings/plan/single`}>{T("settings.plan.singleLink")}</Link>}
       </article>
       <article className={`q-pl${is("partner") ? " on" : ""}`}>
         <div className="q-pl-t"><h3>Partner</h3><span className="q-chip brand">{T(is("partner") ? "settings.plan.using" : "settings.plan.inquiry")}</span></div>

@@ -109,7 +109,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
       </div>
       <div className="q-sec" id="plans">
         <div className="q-sech"><h2>{T("settings.plan.pick")}</h2><Link className="q-link" href={`/console/${ws}/settings/plan/credits?rate=1`}>{T("settings.plan.creditHow")}</Link></div>
-        <PlanCards locale={L} plan={w.plan} />
+        <PlanCards locale={L} plan={w.plan} ws={ws} />
         {!partner && <p className="q-muted">{T("settings.plan.rules")}</p>}
       </div>
     </section>
