@@ -32,6 +32,8 @@ async function run(t: Tok, kind: ImportKind, csv: string, dry: boolean, formId?:
   const plan = kind === "form_responses" ? await buildFormPlan(t.workspaceId, formId!, csv, ctx.locale, "mcp", tz) : await buildPlan(t.workspaceId, kind as TableKind, csv, ctx.locale, "mcp", tz, opts);
   if (isFail(plan)) return err(plan.message);
   const view = (p: Plan) => ({ ...p.summary, skipped_rows: p.skips.slice(0, SKIPS_SHOWN).map((s) => ({ row: s.row, reason: s.reason })), skipped_rows_truncated: p.skips.length > SKIPS_SHOWN });
+  const sb = plan.summary.contact?.stibee;
+  if (!dry && sb?.blocked) return err(tr(ctx.locale, sb.blocked === "site" ? "import.preview.stibeeBlockSite" : "import.preview.stibeeBlockItem"));
   if (dry) {
     await emitPreviewed(t.workspaceId, { type: "operator", id: t.accountId }, "mcp", plan.summary);
     return json({ dry_run: true, ...view(plan) });

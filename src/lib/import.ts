@@ -2,7 +2,7 @@ import "server-only";
 import { db, must, rpc } from "./db";
 import { t, type Locale } from "./i18n";
 import { normEmail, normPhone } from "./identity";
-import { IMPORT_LIMITS, isParseError, parseCsv, parseLocalTime, readImport, readSendMail, toCsv, colLabel, type ImportKind, type ParsedFile, type ParsedRow, type TableKind } from "./import-csv";
+import { IMPORT_LIMITS, type Stibee, isParseError, parseCsv, parseLocalTime, readImport, readSendMail, toCsv, colLabel, type ImportKind, type ParsedFile, type ParsedRow, type TableKind } from "./import-csv";
 import { maxLen, QUESTION_COLS, type QuestionRow } from "./form-submit";
 import { versionName } from "./term-version";
 import { fieldValuesOf, listFieldDefs, listTags, tagsOf, type FieldDef } from "./lead";
@@ -20,7 +20,7 @@ const CHUNK = { contacts: 200, messages: 1000, responses: 500 };
 type Idents = { emails: string[]; phones: string[] };
 // tags: 태그 이름, fields: { 필드 id 또는 'n:<새 필드 이름>': 값 }, sites: 사이트 id(cmd_import_chunk 가 읽는다. 20261206040000)
 // consents: 과거 동의 이관. cmd_import_chunk 가 import_apply_extras 로 cmd_consent(source=import) 에 넘긴다(20261216020000)
-export type ConsentOp = { item_id: string; kind: "granted" | "withdrawn"; at: string; text_id: string | null };
+export type ConsentOp = { item_id: string; kind: "granted" | "withdrawn"; at: string; text_id: string | null; meta?: { path: string; evidence: string } };
 // mail_off: 발송 메일 안 받음으로 넣는다. at 은 '메일 끈 시각'(없으면 null: cmd_import_chunk 가 반영 시각을 쓴다). 이미 끈 고객은 DB 가 그대로 둔다(20261223070000)
 export type MailOff = { at: string | null };
 type Extras = { tags?: string[]; fields?: Record<string, string>; sites?: string[]; consents?: ConsentOp[]; mail_off?: MailOff };
@@ -34,7 +34,7 @@ export type Skip = { row: number; reason: string; cells: string[] };
 export type FirstConv = { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] };
 // 고객 파일 미리보기: 열마다 들어가는 곳(to), 새로 만들 태그 수, 맞는 필드가 없는 열, 사이트를 못 찾은 줄
 export type ContactColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "send_mail" | "send_mail_off_at" | "consent_item" | "consent_status" | "consent_at" | "consent_version" | "field" | "new_field" | "memo_append" | "skip";
-export type ContactPreview = { stibee?: { mail: "on" | "off" | null; ask: boolean }; cols: { header: string; to: ContactColTo; field?: string }[]; consents?: number; mail_off?: number; new_tags: number; new_tag_names: string[]; unmatched_cols: string[]; site_missing: { row: number; value: string }[]; site_missing_total: number; site: string | null };
+export type ContactPreview = { stibee?: { mail: "on" | "off" | null; ask: boolean; consent: number; no_date: number; blocked: "site" | "item" | null }; cols: { header: string; to: ContactColTo; field?: string }[]; consents?: number; mail_off?: number; new_tags: number; new_tag_names: string[]; unmatched_cols: string[]; site_missing: { row: number; value: string }[]; site_missing_total: number; site: string | null };
 export type ExtraChoice = "field" | "memo" | "skip";
 export type PlanOpts = { mail?: "on" | "off" | null; site?: string | null; extra?: Record<string, ExtraChoice>; extraDefault?: ExtraChoice }; // site: 파일 전체 사이트 id, extra: 맞는 필드가 없는 열 이름 -> 처리(기본 건너뛰기)
 export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] } };
@@ -237,12 +237,51 @@ async function consentReader(ws: string, file: ParsedFile, L: Locale, tz: string
   };
 }
 
+// 스티비 광고성 정보 수신 동의를 marketing_email 항목 동의로 읽는다. 동의함+수신동의일 -> granted, 수신거부일 -> withdrawn, 둘 다 있으면 늦은 쪽.
+// 동의함인데 수신동의일이 비면 구독일, 마지막 업데이트일, 가져온 시각 순으로 쓰고 증빙에 그 사실과 쓴 열 이름을 남긴다. 문구 버전은 비운다
+const NO_DATE = "스티비에서 옮김, 수신동의일 없음";
+function stibeeConsent(sb: Stibee, header: string[], item: string, L: Locale, tz: string) {
+  const now = Date.now();
+  return (cells: string[]): ConsentOp | string | null => {
+    const cell = (i: number | null) => (i === null ? "" : (cells[i] ?? "").trim());
+    const k = nrmWord(cell(sb.ad));
+    const agree = GRANT.has(k), refuse = WITHDRAW.has(k) || ["거부", "거부함", "수신거부"].includes(k);
+    if (!agree && !refuse) return null;
+    const time = (s: string): string | null => parseLocalTime(s, tz);
+    const bad = (s: string) => t(L, "import.skip.consentTime", { value: s.slice(0, 30) });
+    const future = (s: string) => t(L, "import.skip.consentFuture", { value: s.slice(0, 30) });
+    const stamp = (s: string): { iso: string } | string => { const iso = time(s); return !iso ? bad(s) : Date.parse(iso) > now ? future(s) : { iso }; };
+    const on = cell(sb.adAt), off = cell(sb.adOff);
+    let onAt: string | null = null, offAt: string | null = null, via = "";
+    if (on) { const r = stamp(on); if (typeof r === "string") return r; onAt = r.iso; }
+    if (off) { const r = stamp(off); if (typeof r === "string") return r; offAt = r.iso; }
+    if (agree && !onAt) { // 수신동의일 없이 동의함: 구독일, 마지막 업데이트일, 가져온 시각 순
+      for (const i of [sb.sub, sb.at]) { const v = cell(i); const iso = v ? time(v) : null; if (iso && Date.parse(iso) <= now) { onAt = iso; via = header[i!].replace(/^\uFEFF/, "").trim(); break; } }
+      if (!onAt) { onAt = new Date(now).toISOString(); via = "가져온 시각"; }
+    }
+    if (refuse && !offAt) { const v = cell(sb.at); const iso = v ? time(v) : null; offAt = iso && Date.parse(iso) <= now ? iso : new Date(now).toISOString(); }
+    if (onAt && (!offAt || Date.parse(onAt) > Date.parse(offAt))) return { item_id: item, kind: "granted", at: onAt, text_id: null, ...(via ? { meta: { path: "스티비 가져오기", evidence: `${NO_DATE} (${via})` } } : {}) };
+    return { item_id: item, kind: "withdrawn", at: offAt!, text_id: null };
+  };
+}
+
 async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: string, tz: string, opts: PlanOpts = {}): Promise<Plan> {
   const skips: Skip[] = [], ok: { p: ParsedRow; w: Who; memo: string; x: Full }[] = [];
   const consentOf = await consentReader(ws, file, L, tz);
   const [defs, tagList, sf] = await Promise.all([listFieldDefs(ws), listTags(ws), siteFinder(ws)]);
   const defBy = new Map(defs.map((d) => [lc(d.name), d]));
   const fileSite = opts.site && sf.ids.has(opts.site) ? opts.site : null;
+  // 스티비 파일의 광고 동의는 고른 사이트의 marketing_email 항목에 쌓인다. 사이트를 안 골랐거나 그 항목이 없으면 가져오기를 막는다
+  let sbItem: string | null = null, blocked: "site" | "item" | null = null;
+  if (file.stibee) {
+    if (!fileSite) blocked = "site";
+    else {
+      const it = must(await db().from("consent_items").select("id").eq("workspace_id", ws).eq("widget_id", fileSite).eq("template_key", "marketing_email").limit(1)) as { id: string }[];
+      sbItem = it[0]?.id ?? null;
+      if (!sbItem) blocked = "item";
+    }
+  }
+  const sbConsent = file.stibee && sbItem ? stibeeConsent(file.stibee, file.header, sbItem, L, tz) : null;
   // 이름을 모르는 열: 추가 필드 이름과 맞으면 그 필드, 아니면 고른 처리(새 필드, 메모에 붙이기, 건너뛰기. 기본은 건너뛰기)
   type XCol = { h: string; i: number; def?: FieldDef; to: "field" | "new_field" | "memo_append" | "skip" };
   const xcols: XCol[] = file.extras.map((e) => {
@@ -293,7 +332,7 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
       for (const part of whole ? [sv] : sv.split(",").map((z) => z.trim()).filter(Boolean)) { const id = whole ?? sf.find(part); if (id) x.sites.push(id); else siteMissing.push({ row: p.row, value: part.slice(0, 80) }); }
     }
     else if (fileSite) x.sites.push(fileSite);
-    const cs = consentOf(p.v);
+    const cs = sbConsent ? sbConsent(cells) : consentOf(p.v);
     if (typeof cs === "string") { skips.push(skipOf(file, p, cs)); continue; }
     if (cs) x.consents.push(cs);
     if (memo.length > LEN.memo) { skips.push(skipOf(file, p, t(L, "import.skip.tooLong", { field: colLabel("contacts", "memo", L) }))); continue; }
@@ -329,7 +368,7 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
   }).filter((c) => c.header);
   const nMailOff = ops.reduce((n, o) => n + ("mail_off" in o && o.mail_off ? 1 : 0), 0);
   const nConsents = ops.reduce((n, o) => n + ("consents" in o ? o.consents?.length ?? 0 : 0), 0);
-  const contact: ContactPreview = { cols, ...(nConsents ? { consents: nConsents } : {}), ...("send_mail" in file.cols || (file.stibee && opts.mail === "off") ? { mail_off: nMailOff } : {}), ...(file.stibee ? { stibee: { mail: opts.mail ?? null, ask: !("send_mail" in file.cols) } } : {}), new_tags: newTags.size, new_tag_names: [...newTagNames.values()].slice(0, 20), unmatched_cols: xcols.filter((c) => !c.def).map((c) => c.h), site_missing: siteMissing.slice(0, 50), site_missing_total: siteMissing.length, site: fileSite };
+  const contact: ContactPreview = { cols, ...(nConsents ? { consents: nConsents } : {}), ...("send_mail" in file.cols || (file.stibee && opts.mail === "off") ? { mail_off: nMailOff } : {}), ...(file.stibee ? { stibee: { mail: opts.mail ?? null, ask: !("send_mail" in file.cols), consent: nConsents, no_date: ops.reduce((n, o) => n + ("consents" in o ? o.consents?.filter((c) => c.meta).length ?? 0 : 0), 0), blocked } } : {}), new_tags: newTags.size, new_tag_names: [...newTagNames.values()].slice(0, 20), unmatched_cols: xcols.filter((c) => !c.def).map((c) => c.h), site_missing: siteMissing.slice(0, 50), site_missing_total: siteMissing.length, site: fileSite };
   const summary: Summary = { kind: "contacts", rows: file.rows.length, new: nNew, updated: ops.length - nNew, skipped: skips.length, locked: await lockedOf(ws, nNew), conversations: 0, messages: 0, contacts_created: nNew, contact };
   return { v: 1, kind: "contacts", file_name: fileName, header: file.header, skips, chunks: batches(ops, CHUNK.contacts), summary };
 }
@@ -619,6 +658,7 @@ export type ApplyStep = { import_id: string; n: number; total: number; done: boo
 
 // 조각 n(0부터)을 반영한다. 0번이면 가져오기를 시작하고(import_id 발급), 마지막 조각이면 끝낸다(import.applied)
 export async function applyChunk(a: { ws: string; account: string; via: "console" | "mcp"; plan: Plan; importId: string | null; n: number }): Promise<ApplyStep> {
+  if (a.plan.summary.contact?.stibee?.blocked) throw new Error("import_blocked");
   const total = Math.max(a.plan.chunks.length, 1);
   let id = a.importId;
   if (a.n === 0 && !id) id = await rpc<string>("cmd_import_begin", { p_account: a.account, p_ws: a.ws, p_kind: a.plan.kind, p_file: a.plan.file_name, p_via: a.via, p_form: a.plan.form_id ?? null });

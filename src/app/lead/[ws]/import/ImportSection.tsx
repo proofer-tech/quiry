@@ -9,7 +9,7 @@ import type { Locale } from "@/lib/i18n";
 // 문구는 서버가 사전에서 골라 labels 로 내려 준다(자리표시자 {n} 등을 여기서 채운다).
 type Kind = "contacts" | "conversations";
 type ColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "send_mail" | "send_mail_off_at" | "field" | "new_field" | "memo_append" | "skip";
-type ContactPv = { stibee?: { mail: "on" | "off" | null; ask: boolean }; cols: { header: string; to: ColTo; field?: string }[]; mail_off?: number; new_tags: number; new_tag_names?: string[]; unmatched_cols: string[]; site_missing_total: number; site: string | null };
+type ContactPv = { stibee?: { mail: "on" | "off" | null; ask: boolean; consent: number; no_date: number; blocked: "site" | "item" | null }; cols: { header: string; to: ColTo; field?: string }[]; mail_off?: number; new_tags: number; new_tag_names?: string[]; unmatched_cols: string[]; site_missing_total: number; site: string | null };
 type Summary = { contact?: ContactPv; first?: { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] }; locked_conversations?: number; kind: Kind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number };
 type Preview = { token: string; file_name: string; summary: Summary; chunks: number; skips: { row: number; reason: string }[] };
 export type Recent = { id: string; text: string; undoable: boolean } | null;
@@ -146,7 +146,7 @@ export default function ImportSection({ ws, locale, labels: L, recent, canContac
   const s = pv?.summary;
   const isConv = s?.kind === "conversations";
   const cp = s?.contact;
-  const applyCount = s ? (isConv ? s.conversations : s.new + s.updated) : 0;
+  const applyCount = s && !s.contact?.stibee?.blocked ? (isConv ? s.conversations : s.new + s.updated) : 0;
   const row = (kind: Kind, can: boolean) => can && (
     <div key={kind} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderTop: "var(--q-line-w) solid var(--q-line)" }}>
       <div style={{ flex: 1, minWidth: 0 }}><b>{L[`${kind}.title`]}</b><div className="q-muted">{L[`${kind}.cols`]}</div></div>
@@ -215,6 +215,9 @@ export default function ImportSection({ ws, locale, labels: L, recent, canContac
                   </div>
                 </div>
                 <p className="q-muted" style={{ margin: "-6px 0 0" }}>{L["preview.siteNote"]}</p>
+                {cp.stibee?.blocked && <p className="q-note warn" style={{ margin: 0 }}>{L[cp.stibee.blocked === "site" ? "preview.stibeeBlockSite" : "preview.stibeeBlockItem"]}</p>}
+                {cp.stibee && !cp.stibee.blocked && cp.stibee.consent > 0 && <p className="q-muted" style={{ margin: 0 }}>{fill(L["preview.stibeeConsent"], { n: cp.stibee.consent })}</p>}
+                {cp.stibee && cp.stibee.no_date > 0 && <p className="q-muted" style={{ margin: 0 }}>{fill(L["preview.stibeeNoDate"], { n: cp.stibee.no_date })}</p>}
                 {cp.mail_off !== undefined && <p className="q-muted" style={{ margin: 0 }}>{fill(L["preview.mailOff"], { n: cp.mail_off })}</p>}
                 {cp.site_missing_total > 0 && <p className="q-note warn" style={{ margin: 0 }}>{fill(L["preview.siteMissing"], { n: cp.site_missing_total })}</p>}
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--q-fs-help)" }}>

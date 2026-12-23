@@ -44,14 +44,15 @@ function headerMap(kind: TableKind): Map<string, string> {
 
 // 스티비 구독자 파일: 머리글에 '광고성 정보 수신 동의'와 '광고성 정보 수신동의일'이 함께 있으면 스티비 내보내기로 본다.
 // 이메일 주소는 이메일, 그룹은 태그로 맞추고 구독 해지 사유는 메모에 붙인다. 구독일, 추가 경로, 마지막 업데이트일(수신거부 시각으로 쓴다)과 광고 동의 두 열은 건너뛴다. 나머지 열은 사용자 정의 필드라 기본 처리를 따른다
-const STIBEE_SKIP = new Set(["추가경로", "구독일", "마지막업데이트일", "광고성정보수신동의", "광고성정보수신동의일"]);
-function stibeeOf(header: string[], cols: Record<string, number>): { at: number | null; memo: Set<number> } | undefined {
+const STIBEE_SKIP = new Set(["추가경로", "구독일", "마지막업데이트일", "광고성정보수신동의", "광고성정보수신동의일", "광고성정보수신거부일"]);
+function stibeeOf(header: string[], cols: Record<string, number>): Stibee | undefined {
   const idx = (h: string) => header.findIndex((x) => norm(x) === h);
   if (idx("광고성정보수신동의") < 0 || idx("광고성정보수신동의일") < 0) return undefined;
   const em = idx("이메일주소"), gr = idx("그룹"), at = idx("마지막업데이트일"), why = idx("구독해지사유");
   if (em >= 0 && !("email" in cols)) cols.email = em;
   if (gr >= 0 && !("tags" in cols)) cols.tags = gr;
-  return { at: at >= 0 ? at : null, memo: new Set(why >= 0 ? [why] : []) };
+  const adOff = idx("광고성정보수신거부일"), sub = idx("구독일");
+  return { at: at >= 0 ? at : null, memo: new Set(why >= 0 ? [why] : []), ad: idx("광고성정보수신동의"), adAt: idx("광고성정보수신동의일"), adOff: adOff >= 0 ? adOff : null, sub: sub >= 0 ? sub : null };
 }
 
 // 바이트 -> 글자. UTF-8(BOM 유무)을 먼저 보고, 깨지면 CP949(엑셀 한국어 기본 저장)로 읽는다
@@ -102,7 +103,8 @@ export function templateCsv(kind: TableKind, locale: Locale, fieldNames: string[
 
 export type ParsedRow = { row: number; v: Record<string, string> }; // row: 파일의 줄 번호(머리글이 1)
 // extras: 이름을 아는 열 말고 머리글이 있는 열(고객 파일만). 추가 필드 이름과 맞추거나 새 필드, 메모, 건너뛰기를 고른다
-export type ParsedFile = { header: string[]; cols: Record<string, number>; rows: ParsedRow[]; cells: Map<number, string[]>; extras: { h: string; i: number }[]; stibee?: { at: number | null; memo: Set<number> } };
+export type Stibee = { at: number | null; memo: Set<number>; ad: number; adAt: number; adOff: number | null; sub: number | null };
+export type ParsedFile = { header: string[]; cols: Record<string, number>; rows: ParsedRow[]; cells: Map<number, string[]>; extras: { h: string; i: number }[]; stibee?: Stibee };
 export type ParseError = { error: "empty" | "missingColumn" | "tooManyRows" | "tooLarge"; columns?: string; limit?: number };
 
 const isSample = (cells: string[]) => {

@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 
-const srv = createServer((_req, res) => { res.setHeader("content-type", "application/json"); res.end("[]"); });
+const SITE = "11111111-1111-1111-1111-111111111111", ITEM = "22222222-2222-2222-2222-222222222222";
+const tables: Record<string, unknown[]> = { widgets: [{ id: SITE, name: "s", display_name: null, allowed_origins: [] }] };
+const srv = createServer((req, res) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(tables[new URL(req.url!, "http://x").pathname.split("/").pop()!] ?? [])); });
 (async () => {
   await new Promise<void>((r) => srv.listen(0, r));
   process.env.SUPABASE_URL = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`;
@@ -28,7 +30,7 @@ const srv = createServer((_req, res) => { res.setHeader("content-type", "applica
   assert.equal(to("이메일 주소"), "email"); assert.equal(to("그룹"), "tags"); assert.equal(to("구독 해지 사유"), "memo_append");
   assert.equal(to("회사"), "new_field");
   for (const h of ["추가 경로", "구독일", "마지막 업데이트일"]) assert.equal(to(h), "skip", h);
-  assert.deepEqual(c.stibee, { mail: null, ask: true });
+  assert.deepEqual([c.stibee!.mail, c.stibee!.ask], [null, true]);
   const opsOn = on.chunks.flat() as any[];
   assert.deepEqual(opsOn.find((o) => o.emails?.includes("a@x.co")).tags, ["뉴스레터", "얼리버드"]);
   assert.ok(opsOn.every((o) => !o.mail_off), "구독 중이면 끄지 않는다");
@@ -46,6 +48,29 @@ const srv = createServer((_req, res) => { res.setHeader("content-type", "applica
   assert.equal(p.summary.contact!.stibee!.ask, false);
   const po = p.chunks.flat() as any[];
   assert.ok(po.find((o) => o.emails?.includes("a@x.co")).mail_off && !po.find((o) => o.emails?.includes("b@x.co")).mail_off);
+  // 광고 동의 이관: 사이트와 marketing_email 항목이 있어야 한다
+  const H2 = "이메일 주소,광고성 정보 수신 동의,광고성 정보 수신동의일,광고성 정보 수신거부일,구독일,마지막 업데이트일";
+  const ccsv = [H2, "a@x.co,동의,2025-01-01,,,", "b@x.co,동의,,,2024-01-02,2024-05-05", "c@x.co,동의,2025-01-01,2025-02-01,,", "d@x.co,동의,2025-03-01,2025-02-01,,", "e@x.co,동의,2999-01-01,,,", "f@x.co,,,,,", "g@x.co,동의,,,,"].join("\r\n");
+  const none = await buildPlan("w", "contacts", ccsv, "ko", "t.csv", "Asia/Seoul", {});
+  assert.ok(!isFail(none)); assert.equal(none.summary.contact!.stibee!.blocked, "site");
+  const noItem = await buildPlan("w", "contacts", ccsv, "ko", "t.csv", "Asia/Seoul", { site: SITE });
+  assert.ok(!isFail(noItem)); assert.equal(noItem.summary.contact!.stibee!.blocked, "item");
+  const { applyChunk } = await import("../src/lib/import");
+  await assert.rejects(applyChunk({ ws: "w", account: "a", via: "console", plan: noItem, importId: null, n: 0 }), /import_blocked/);
+  tables.consent_items = [{ id: ITEM }];
+  const cp = await buildPlan("w", "contacts", ccsv, "ko", "t.csv", "Asia/Seoul", { site: SITE });
+  assert.ok(!isFail(cp)); assert.equal(cp.summary.contact!.stibee!.blocked, null);
+  const co = (cp.chunks.flat() as any[]);
+  const cs = (e: string) => co.find((o) => o.emails?.includes(e))?.consents?.[0];
+  assert.deepEqual(cs("a@x.co"), { item_id: ITEM, kind: "granted", at: "2024-12-31T15:00:00.000Z", text_id: null }, "동의함+수신동의일");
+  assert.equal(cs("b@x.co").at, "2024-01-01T15:00:00.000Z"); assert.match(cs("b@x.co").meta.evidence, /스티비에서 옮김, 수신동의일 없음 \(구독일\)/);
+  assert.deepEqual([cs("c@x.co").kind, cs("c@x.co").at], ["withdrawn", "2025-01-31T15:00:00.000Z"], "둘 다 있으면 늦은 쪽(거부)");
+  assert.equal(cs("d@x.co").kind, "granted", "둘 다 있으면 늦은 쪽(동의)");
+  assert.ok(!co.some((o) => o.emails?.includes("e@x.co")), "미래 날짜 줄은 건너뛴다");
+  assert.ok(cp.skips.some((k) => k.row === 6));
+  assert.equal(cs("f@x.co"), undefined);
+  assert.match(cs("g@x.co").meta.evidence, /가져온 시각/);
+  assert.equal(cp.summary.contact!.stibee!.no_date, 2);
   console.log("ok");
   srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });
