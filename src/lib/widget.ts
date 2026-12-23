@@ -1,4 +1,5 @@
 import "server-only";
+import { claimedSlug } from "./claimable";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { dangerouslyDeleteByTag } from "@vercel/functions";
 import { selectMsgs } from "@/lib/chat/server";
@@ -37,7 +38,11 @@ export async function loadWidget(wsSlug: string, widgetKey: string): Promise<Wid
   if (hit && Date.now() - hit.at < 60_000) return hit.v;
   const ws = must(await db().from("workspaces").select("*,workspace_app_packs(pack)").eq("slug", wsSlug).maybeSingle()) as (WidgetCtx["workspace"] & { deleted_at?: string | null; locked_at?: string | null }) | null;
   if (!ws || ws.deleted_at || ws.locked_at) throw new HttpError(404, "workspace_not_found"); // 삭제 예약되거나 잠긴(Free 1개만 남김) 워크스페이스는 위젯을 닫는다
-  const w = must(await db().from("widgets").select("id,key,name,theme_override,settings,identity_secret,allowed_origins,page_slug,favicon_origin,favicon_fetched_at,faq,overrides,display_name,favicon_url,agent_source,agent_display,agent_avatar,widget_locale,business_hours,privacy_url,intro_title,intro_body,contact_required,notify_operator,notify_contact,mail_from_name,mail_reply_to").eq("workspace_id", ws.id).eq("key", widgetKey).maybeSingle()) as WidgetCtx["widget"] | null;
+  let w = must(await db().from("widgets").select("id,key,name,theme_override,settings,identity_secret,allowed_origins,page_slug,favicon_origin,favicon_fetched_at,faq,overrides,display_name,favicon_url,agent_source,agent_display,agent_avatar,widget_locale,business_hours,privacy_url,intro_title,intro_body,contact_required,notify_operator,notify_contact,mail_from_name,mail_reply_to").eq("workspace_id", ws.id).eq("key", widgetKey).maybeSingle()) as WidgetCtx["widget"] | null;
+  if (!w && wsSlug.startsWith("tmp-")) { // 연결된 임시 주소: 설치 코드는 그대로 두고 고른 워크스페이스의 사이트로 이어 준다
+    const to = await claimedSlug(wsSlug);
+    if (to) { const v = await loadWidget(to, widgetKey); cache.set(k, { at: Date.now(), v }); return v; }
+  }
   if (!w) throw new HttpError(404, "widget_not_found");
   if ((await claimableState(ws)) === "expired") throw new HttpError(404, "workspace_not_found"); // 기한이 지난 임시 워크스페이스는 조용히 닫는다
   const v = { workspace: ws, widget: effectiveSite(ws as never, w) }; // 이 뒤로는 합친 값만 쓴다

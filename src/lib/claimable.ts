@@ -1,12 +1,12 @@
 import "server-only";
-import { createHmac, createHash, randomBytes } from "node:crypto";
+import { createHmac, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { db, must } from "./db";
 import { baseUrl } from "./base-url";
 import { installCode } from "./install-code";
 import { CLAIMABLE, isPreviewHost } from "./claimable-config";
 import { t, type Locale } from "./i18n";
 import { parseRef } from "./install-status";
-import { parseSiteUrl, widgetKeyOf } from "./self-signup";
+import { parseSiteUrl, widgetKeyOf, slugFormat, RESERVED_WS } from "./self-signup";
 
 // 임시 워크스페이스 만들기. 토큰과 6자리 코드는 저장하지 않고 id 에서 서버 비밀값으로 다시 계산한다(DB 에는 해시만 있다).
 // ponytail: 비밀값은 SUPABASE_SECRET_KEY 를 그대로 쓴다. 키를 돌리면 이미 낸 링크가 무효가 된다(7일 임시라 허용)
@@ -15,7 +15,7 @@ const mac = (kind: string, id: string) => createHmac("sha256", secret()).update(
 export const claimToken = (id: string) => mac("token", id).toString("base64url").slice(0, 32); // 192bit
 export const claimCode = (id: string) => String(mac("code", id).readUInt32BE(0) % 1_000_000).padStart(6, "0");
 export const hashOf = (v: string) => createHash("sha256").update(v).digest("hex");
-const ipHash = (ip: string) => createHmac("sha256", secret()).update(`ip|${ip}`).digest("hex").slice(0, 32);
+export const ipHash = (ip: string) => createHmac("sha256", secret()).update(`ip|${ip}`).digest("hex").slice(0, 32);
 
 export function parseModules(v: unknown): string[] | null {
   if (v == null) return [...CLAIMABLE.defaultModules];
@@ -102,4 +102,96 @@ export async function claimBand(ws: string, w: string, origin: string | null, lo
     title: t(locale, "claim.band.title"), body: t(locale, "claim.band.body"), codeLabel: t(locale, "claim.band.code"),
     left: t(locale, "claim.band.left", { n: left }), cta: t(locale, "claim.band.cta"),
   };
+}
+
+// ---- 연결: 링크(토큰)와 6자리 코드를 확인하고 새 워크스페이스나 기존 워크스페이스에 사이트로 더한다 ----
+type Full = Row & { token_hash: string; code_hash: string; wrong_count: number; locked_at: string | null; retired_at: string | null };
+const FULL = `${COLS},token_hash,code_hash,wrong_count,locked_at,retired_at`;
+const byToken = async (token: string) => token.length === 32 && /^[A-Za-z0-9_-]+$/.test(token)
+  ? must(await db().from("claimables").select(FULL).eq("token_hash", hashOf(token)).maybeSingle()) as Full | null : null;
+const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
+
+// 코드 전에 돌려주는 값: 상태와 사이트 주소뿐이다. 연결된 링크는 연결 시각만(연결한 계정은 숨김)
+export async function claimPeek(token: string): Promise<Result> {
+  const c = await byToken(token);
+  if (!c) return fail(404, "not_found", "This link is not valid.");
+  if (c.claimed_at) return { status: 200, body: { state: "claimed", claimed_at: c.claimed_at } };
+  if (c.retired_at || Date.parse(c.expires_at) <= Date.now()) return { status: 200, body: { state: "expired", origin: c.origin } };
+  if (c.locked_at) return { status: 200, body: { state: "locked", origin: c.origin } };
+  return { status: 200, body: { state: "open", origin: c.origin } };
+}
+
+type Check = { ok: true; c: Full } | { ok: false; r: Result };
+async function checkCode(token: string, code: unknown): Promise<Check> {
+  const c = await byToken(token);
+  if (!c) return { ok: false, r: fail(404, "not_found", "This link is not valid.") };
+  if (c.claimed_at) return { ok: false, r: { status: 409, body: { error: "claimed", claimed_at: c.claimed_at } } };
+  if (c.retired_at || Date.parse(c.expires_at) <= Date.now()) return { ok: false, r: fail(410, "expired", "This link has expired.") };
+  if (c.locked_at) return { ok: false, r: fail(423, "locked", "This link is locked after too many wrong codes.") };
+  if (typeof code !== "string" || !/^\d{6}$/.test(code) || !same(hashOf(code), c.code_hash)) {
+    const w = must(await db().rpc("cmd_claim_wrong", { p_id: c.id, p_max: CLAIMABLE.maxWrongCodes })) as { wrong_count: number; locked: boolean };
+    if (w.locked) return { ok: false, r: fail(423, "locked", "This link is locked after too many wrong codes.") };
+    return { ok: false, r: { status: 403, body: { error: "wrong_code", attempts_left: Math.max(CLAIMABLE.maxWrongCodes - w.wrong_count, 0) } } };
+  }
+  return { ok: true, c };
+}
+
+// 코드가 맞으면 이 임시가 받아 둔 것을 요약한다(연결 화면이 보여 준다). 오입력은 센다
+export async function claimVerify(token: string, code: unknown): Promise<Result> {
+  const k = await checkCode(token, code);
+  if (!k.ok) return k.r;
+  const n = async (t: string) => (await db().from(t).select("id", { count: "exact", head: true }).eq("workspace_id", k.c.workspace_id)).count ?? 0;
+  return { status: 200, body: { ok: true, origin: k.c.origin, expires_at: k.c.expires_at, received: { conversations: await n("conversations"), form_responses: await n("form_responses") } } };
+}
+
+export type ClaimTarget = { workspace: string } | { name: string; slug: string };
+const ERR: Record<string, [number, string]> = {
+  claim_taken: [409, "claimed"], claim_locked: [423, "locked"], claim_expired: [410, "expired"], claim_not_found: [404, "not_found"],
+  domain_taken: [409, "domain_taken"], free_limit: [409, "free_limit"], not_member: [403, "forbidden"],
+};
+
+// account 는 로그인한 계정, canAddSite 는 그 계정이 기존 워크스페이스에 사이트를 더할 권한이 있는지(호출한 라우트가 확인한다)
+export async function claimConnect(token: string, code: unknown, account: string, target: ClaimTarget, canAddSite: (workspaceId: string) => Promise<boolean>, ip: string): Promise<Result> {
+  const k = await checkCode(token, code);
+  if (!k.ok) return k.r;
+  let wsId: string | null = null, slug = "", name = "";
+  if ("workspace" in target) {
+    const w = must(await db().from("workspaces").select("id").eq("slug", String(target.workspace)).maybeSingle()) as { id: string } | null;
+    if (!w || !(await canAddSite(w.id))) return fail(403, "forbidden", "You cannot add a site to this workspace.");
+    wsId = w.id;
+  } else {
+    slug = String(target.slug ?? "").trim().toLowerCase(); name = String(target.name ?? "").trim().slice(0, 60);
+    if (!name) return fail(400, "bad_name", "name is required");
+    if (!slugFormat(slug) || RESERVED_WS.has(slug) || slug.startsWith("tmp-")) return fail(400, "bad_slug", "slug is not usable");
+  }
+  const r = await db().rpc("cmd_claim_connect", { p_id: k.c.id, p_account: account, p_target: wsId, p_slug: slug, p_name: name, p_ip_hash: ip ? ipHash(ip) : null });
+  if (r.error) {
+    if (r.error.code === "23505") return fail(409, wsId ? "site_exists" : "slug_taken", "That address or site is already in use.");
+    const e = ERR[r.error.message]; if (e) return fail(e[0], e[1], r.error.message);
+    throw r.error;
+  }
+  const d = r.data as { slug: string };
+  return { status: 200, body: { ok: true, workspace: d.slug, site: (must(await db().from("widgets").select("key").eq("id", k.c.widget_id!).single()) as { key: string }).key } };
+}
+
+// 이미 연결됨 화면의 신고 버튼: 기록만 남긴다
+export async function claimReport(token: string, note: unknown, ip: string): Promise<Result> {
+  const c = await byToken(token);
+  if (!c || !c.claimed_at) return fail(404, "not_found", "This link is not valid.");
+  must(await db().rpc("cmd_claim_report", { p_id: c.id, p_ip_hash: ip ? ipHash(ip) : null, p_note: typeof note === "string" ? note : "" }));
+  return { status: 200, body: { ok: true } };
+}
+
+// 되돌리기(운영자 전용 경로: scripts/claim-undo.ts)
+export async function claimUndo(claimableId: string, by: string) { return must(await db().rpc("cmd_claim_undo", { p_id: claimableId, p_by: by })); }
+
+// 연결된 임시 주소의 이어주기: 옛 설치 코드(data-workspace=tmp-...)가 고른 워크스페이스로 닿게 한다. 없으면 null
+export async function claimedSlug(tmpSlug: string): Promise<string | null> {
+  if (!tmpSlug.startsWith("tmp-")) return null;
+  const tmp = must(await db().from("workspaces").select("id").eq("slug", tmpSlug).maybeSingle()) as { id: string } | null;
+  if (!tmp) return null;
+  const c = must(await db().from("claimables").select("claimed_workspace_id").eq("workspace_id", tmp.id).not("claimed_at", "is", null).maybeSingle()) as { claimed_workspace_id: string } | null;
+  if (!c) return null;
+  const w = must(await db().from("workspaces").select("slug").eq("id", c.claimed_workspace_id).maybeSingle()) as { slug: string } | null;
+  return w?.slug ?? null;
 }
