@@ -396,3 +396,7 @@
 .fl .ccc{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 5px;border-radius:999px;background:#FFF4D6;color:#7A4F00;font-size:12.5px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .fl .ccc svg{width:15px;height:15px;flex:none;margin:0;color:#C98A00}
 @media (max-width:960px){.fl .crs{padding:20px;border-radius:20px}}
+
+.fl .plan .alt{align-self:center;margin-top:16px;padding:4px 8px;border-radius:8px;font-size:15px;color:color-mix(in srgb,#fff 72%,transparent);text-decoration:underline;text-underline-offset:4px}
+.fl .plan .alt:hover{color:#fff}
+.fl .plan .alt:focus-visible{outline:2px solid var(--c-yellow);outline-offset:2px}

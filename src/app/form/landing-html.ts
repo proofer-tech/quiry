@@ -1,5 +1,6 @@
 // form 랜딩 본문. 시안 design/snapshot/boards/FormLanding.dc.html 의 마크업을 그대로 옮겼다(정적, 신뢰한 문자열).
 // ponytail: JSX 로 풀지 않고 문자열로 둔다. P2 모션 티켓이 구조를 바꿀 때 JSX 로 푼다
+import { packWm, packWon, packManCredit } from "@/lib/pack-landing";
 export const FORM_LANDING_HTML = `
   <header class="hd">
     <div class="wrap">
@@ -227,18 +228,19 @@ export const FORM_LANDING_HTML = `
           <a class="btn" href="/login">Free로 시작하기</a>
         </div>
         <div class="plan pro">
-          <span class="nm">Business</span>
-          <span class="pr">49,000원<small>/월, VAT 별도</small></span>
+          <span class="nm">${packWm("form")}Business</span>
+          <span class="pr">${packWon("form")}원<small>/월, VAT 별도</small></span>
           <span class="for">설문을 여러 개 운영하는 팀</span>
           <ul>
             <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Free의 모든 기능</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>매달 100만 크레딧, 모자라면 충전<small>설문만 받으면 응답 3만 3천 건</small></span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>매달 ${packManCredit("form")}만 크레딧, 모자라면 충전<small>설문만 받으면 응답 약 1만 3천 건</small></span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>고객 연락처 10만 명</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>설문 개수 제한 없음, 첨부 100GB</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>설문 아래 quiry 표시 끄기</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>동의 처리 결과 통지와 2년 재확인 메일</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>모든 응답과 첨부 원본 한 번에 내려받기</li>
           </ul>
           <a class="btn" href="https://quiry.me">Business 시작하기</a>
+          <a class="alt" href="https://quiry.me/#pricing">다른 앱도 쓴다면 Business+</a>
         </div>
         <div class="plan ptn">
           <span class="nm">Partner</span>

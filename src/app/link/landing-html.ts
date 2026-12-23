@@ -1,6 +1,7 @@
 // link 랜딩 본문. 시안 design/snapshot/boards/LinkLanding.dc.html 의 마크업을 그대로 옮겼다(정적, 신뢰한 문자열).
 // ponytail: form 랜딩처럼 JSX 로 풀지 않고 문자열로 둔다. 패밀리 섹션과 바닥은 공용 컴포넌트가 그린다
 // 예시 링크: 시안 문구의 link.quiry.me/Ev2rH5. 운영에 이 링크가 있어야 한다
+import { packWm, packWon, packManCredit } from "@/lib/pack-landing";
 const EXAMPLE = "https://link.quiry.me/Ev2rH5";
 // 결제 플래그가 꺼져 있는 동안 Business 시작하기 버튼은 도입 문의(quiry.me)로 간다
 const CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>`;
@@ -180,17 +181,18 @@ export const LINK_LANDING_HTML = `
           <a class="btn" href="/login?next=/console">Free로 시작하기</a>
         </div>
         <div class="plan pro">
-          <span class="nm">Business</span>
-          <span class="pr num">49,000원<small>/월, VAT 별도</small></span>
+          <span class="nm">${packWm("link")}Business</span>
+          <span class="pr num">${packWon("link")}원<small>/월, VAT 별도</small></span>
           <span class="for">광고와 인쇄물에 링크를 많이 쓰는 팀</span>
           <ul>
             <li class="base">${CHECK}Free의 모든 기능</li>
+            <li>${CHECK}<span>매달 ${packManCredit("link")}만 크레딧, 모자라면 충전<small>바로 이동 링크만 쓰면 클릭 ${packManCredit("link")}만 회</small></span></li>
+            <li>${CHECK}고객 연락처 10만 명</li>
             <li>${CHECK}<span>링크마다 3초 화면 끄고 바로 이동</span></li>
-            <li>${CHECK}<span>매달 100만 크레딧, 모자라면 충전<small>바로 이동 링크만 쓰면 클릭 100만 회</small></span></li>
             <li>${CHECK}QR 가운데 우리 로고</li>
-            <li>${CHECK}워크스페이스 제한 없음, 고객 연락처 10만 명</li>
           </ul>
           <a class="btn" href="https://quiry.me">Business 시작하기</a>
+          <a class="alt" href="https://quiry.me/#pricing">다른 앱도 쓴다면 Business+</a>
         </div>
         <div class="plan ptn">
           <span class="nm">Partner</span>
@@ -218,7 +220,7 @@ export const LINK_LANDING_HTML = `
       <div>
         <details open=""><summary>Bitly 같은 URL 단축 서비스와 뭐가 다른가요?</summary><p>클릭 수와 지역, 기기는 비슷하게 보여 줍니다. quiry 링크는 그 방문자가 문의나 설문을 남기면 고객 기록에 어느 링크로 왔는지를 붙여 줍니다. 내 도메인을 짧은 주소로 쓰는 기능은 아직 없습니다.</p></details>
         <details><summary>URL 단축은 무료인가요?</summary><p>네. Free 요금제로 단축 URL과 QR을 만들고 클릭 기록까지 봅니다. Free에서는 이동 전에 quiry 화면이 3초 보이고, 이런 링크는 몇 번을 눌러도 크레딧이 빠지지 않습니다.</p></details>
-        <details><summary>Free에서 나오는 quiry 화면은 뭔가요?</summary><p>링크를 누르면 3초 동안 quiry 링크 화면이 보이고 원래 주소로 넘어갑니다. 이동할 곳의 도메인을 함께 보여 줘서 방문자가 안심하고 넘어가요. Business는 링크마다 이 화면을 끄고 바로 보낼 수 있고.</p></details>
+        <details><summary>Free에서 나오는 quiry 화면은 뭔가요?</summary><p>링크를 누르면 3초 동안 quiry 링크 화면이 보이고 원래 주소로 넘어갑니다. 이동할 곳의 도메인을 함께 보여 줘서 방문자가 안심하고 넘어가요. ${packWm("link")}Business는 링크마다 이 화면을 끄고 바로 보낼 수 있어요.</p></details>
         <details><summary>크레딧을 다 쓰면 링크가 멈추나요?</summary><p>멈추지 않아요. 바로 이동 링크도 3초 화면을 거쳐 원래 주소로 갑니다. 충전하거나 다음 달 1일에 크레딧이 채워지면 다시 바로 이동해요.</p></details>
         <details><summary>quiry 설치 코드가 없는 사이트로도 보낼 수 있나요?</summary><p>네. 클릭 기록과 UTM은 어디로 보내든 남습니다. 고객 기록에 이어 붙이는 건 quiry 설치 코드가 있는 사이트, quiry 폼, quiry 대화 페이지로 보낼 때만 됩니다.</p></details>
         <details><summary>UTM은 어떻게 붙나요?</summary><p>링크를 만들 때 고른 출처, 매체, 캠페인이 도착 주소 뒤에 붙습니다. 자주 쓰는 값은 고르기만 하면 되고 소문자로 맞춰 줘서 GA4 보고서가 둘로 갈리지 않아요. 원래 주소에 UTM이 이미 있으면 그 값을 그대로 둡니다.</p></details>

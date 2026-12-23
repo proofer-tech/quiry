@@ -1,5 +1,6 @@
 // form 랜딩 영어판 본문. 한국어판(landing-html.ts)과 같은 장 구성이고, 영어 문구가 이미 들어 있는 마크업이다.
 // 한국어 문구를 바꾸면 이 파일의 같은 자리도 같이 바꾼다(용어는 사전과 맞춘다: Inbox, customer record, survey, form).
+import { packWm, packWon, packManCredit } from "@/lib/pack-landing";
 export const FORM_LANDING_HTML_EN = `
   <header class="hd">
     <div class="wrap">
@@ -227,18 +228,19 @@ export const FORM_LANDING_HTML_EN = `
           <a class="btn" href="/login">Start with Free</a>
         </div>
         <div class="plan pro">
-          <span class="nm">Business</span>
-          <span class="pr">KRW 49,000<small>/month, excl. VAT</small></span>
+          <span class="nm">${packWm("form")}Business</span>
+          <span class="pr">KRW ${packWon("form")}<small>/month, excl. VAT</small></span>
           <span class="for">For teams that run many surveys</span>
           <ul>
             <li class="base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Everything in Free</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>1,000,000 credits a month, top up if you run short<small>Surveys only: 33,000 responses</small></span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg><span>${packManCredit("form")}0,000 credits a month, top up if you run short<small>Surveys only: about 13,000 responses</small></span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>100,000 customer contacts</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>No survey limit, 100GB of attachments</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Turn off the quiry badge under the survey</li>
-            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Consent result notices and 2-year reconfirmation emails</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>Download all responses and original attachments at once</li>
           </ul>
           <a class="btn" href="https://quiry.me">Start Business</a>
+          <a class="alt" href="https://quiry.me/#pricing">Using other apps too? Business+</a>
         </div>
         <div class="plan ptn">
           <span class="nm">Partner</span>

@@ -469,3 +469,7 @@
 .ll .ccc[data-tone="none"]{background:#E8F5EC;color:#2C7A47}
 .ll .ccc[data-tone="none"] svg{display:none}
 @media (max-width:960px){.ll .crs{padding:20px;border-radius:20px}}
+
+.ll .plan .alt{align-self:center;margin-top:16px;padding:4px 8px;border-radius:8px;font-size:15px;color:color-mix(in srgb,#fff 72%,transparent);text-decoration:underline;text-underline-offset:4px}
+.ll .plan .alt:hover{color:#fff}
+.ll .plan .alt:focus-visible{outline:2px solid var(--c-yellow);outline-offset:2px}

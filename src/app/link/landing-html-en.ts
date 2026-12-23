@@ -1,5 +1,6 @@
 // link 랜딩 영어판 본문. 한국어 마크업(landing-html.ts)을 그대로 쓰고 문구만 docs/link-landing-en.md 로 바꾼다.
 // ponytail: 마크업을 복제하지 않고 문구 치환표로 둔다. 한국어 문구가 바뀌면 아래 assert 가 빌드에서 바로 알린다
+import { packWon, packManCredit, packWm } from "@/lib/pack-landing";
 import { LINK_LANDING_HTML } from "./landing-html";
 
 const PAIRS: [string, string][] = [
@@ -308,20 +309,24 @@ const PAIRS: [string, string][] = [
   "100,000 credits a month<small>Shared with inquiries, forms, and sending</small>"
  ],
  [
-  "<span class=\"pr num\">49,000원<small>/월, VAT 별도</small></span>",
-  "<span class=\"pr num\">KRW 49,000<small>/month, excl. VAT</small></span>"
+  `<span class="pr num">${packWon("link")}원<small>/월, VAT 별도</small></span>`,
+  `<span class="pr num">KRW ${packWon("link")}<small>/month, excl. VAT</small></span>`
  ],
  [
   "링크마다 3초 화면 끄고 바로 이동",
   "Turn off the 3-second screen per link and go straight through"
  ],
  [
-  "매달 100만 크레딧, 모자라면 충전<small>바로 이동 링크만 쓰면 클릭 100만 회</small>",
-  "1,000,000 credits a month, top up if you run short<small>1,000,000 clicks if you only use direct-redirect links</small>"
+  `매달 ${packManCredit("link")}만 크레딧, 모자라면 충전<small>바로 이동 링크만 쓰면 클릭 ${packManCredit("link")}만 회</small>`,
+  `${packManCredit("link")}0,000 credits a month, top up if you run short<small>${packManCredit("link")}0,000 clicks if you only use direct-redirect links</small>`
  ],
  [
-  "워크스페이스 제한 없음, 고객 연락처 10만 명",
-  "No limit on workspaces, 100,000 customer contacts"
+  "고객 연락처 10만 명",
+  "100,000 customer contacts"
+ ],
+ [
+  "다른 앱도 쓴다면 Business+",
+  "Using other apps too? Business+"
  ],
  [
   "Business의 모든 기능",
