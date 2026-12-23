@@ -65,6 +65,8 @@ export function planLimit(r: PlanRef, key: LimitKey): number | null {
   const { plan, ov, packs } = ref(r);
   if (ov && key in ov) return ov[key] === null ? null : Number(ov[key]);
   const v = (plan ? cur.plans[plan]?.[key] : null) ?? null;
+  // free 에 개별팩이 있으면 켜진 팩 크레딧의 합(free 값은 쓰지 않는다). DB monthly_credits_total 과 같다.
+  if (v !== null && key === "monthly_credits" && plan === "free" && packs.length) return packs.reduce((a, c) => a + (cur.appPacks[c]?.monthly_credits ?? 0), 0);
   // 개별팩: 하나라도 있으면 연락처 10만 이상, form 개별팩은 설문 무제한. 나머지 한도는 Business+ 만 푼다.
   if (v !== null && key === "contact_limit" && packs.length) return Math.max(v, PACK_CONTACT_LIMIT);
   if (v !== null && key === "form_limit" && packs.includes("form")) return null;

@@ -53,6 +53,12 @@ assert.equal(hasFeature({ plan: "partner", plan_override: { features: { hide_bra
 assert.equal(planLimit("free", "contact_limit"), 1000);
 assert.equal(planLimit("business", "contact_limit"), 100000);
 assert.equal(planLimit("partner", "contact_limit"), null);
+const pk = (plan: string, ...p: string[]) => ({ plan, workspace_app_packs: p.map((pack) => ({ pack })) });
+assert.equal(planLimit(pk("free", "chat"), "monthly_credits"), 590000);
+assert.equal(planLimit(pk("free", "chat", "form"), "monthly_credits"), 980000);
+assert.equal(planLimit(pk("free"), "monthly_credits"), 100000);
+assert.equal(planLimit({ ...pk("free", "chat"), plan_override: { monthly_credits: 7 } }, "monthly_credits"), 7);
+assert.equal(planLimit(pk("business", "chat"), "monthly_credits"), planLimit("business", "monthly_credits"));
 assert.equal(planLimit({ plan: "business", plan_override: { contact_limit: 5 } }, "contact_limit"), 5);
 assert.equal(planLimit({ plan: "free", plan_override: { contact_limit: null } }, "contact_limit"), null); // json null 은 무제한
 assert.deepEqual(plansWithLimit("workspace_limit"), ["free"]);

@@ -14,7 +14,7 @@ export default async function Credits({ params, searchParams }: { params: Promis
   const sp = await searchParams;
   const ctx = await settingsCtx(ws, undefined, "settings/plan/credits");
   const L = ctx.locale;
-  const w = must(await db().from("workspaces").select("plan,plan_override,created_at").eq("id", ctx.workspace.id).single()) as { plan: string; plan_override: unknown; created_at: string };
+  const w = must(await db().from("workspaces").select("plan,plan_override,created_at,workspace_app_packs(pack)").eq("id", ctx.workspace.id).single()) as { plan: string; plan_override: unknown; created_at: string; workspace_app_packs: { pack: string }[] };
   const cur = kstMonth(sp.m);
   const meter = sp.k && sp.k !== "all" ? sp.k : null;
   const [first, balance] = await Promise.all([creditLog(ctx.workspace.id, cur.ym, meter, null), creditBalance(ctx.workspace.id)]);

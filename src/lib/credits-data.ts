@@ -1,6 +1,6 @@
 import "server-only";
 import { db, must } from "./db";
-import { planLimit } from "./plan-table";
+import { planLimit, type PlanRef } from "./plan-table";
 
 // 설정 > 요금제 화면의 크레딧 읽기(티켓 04271e62). 장부는 credit_usage, credit_log(20261222031000)가 읽는다.
 export const METERS = ["conversation", "form_response", "send_mail", "link_click", "consent", "api", "sms", "lms", "alimtalk"] as const;
@@ -81,7 +81,7 @@ export async function creditLog(ws: string, ym: string | undefined, meter: strin
   return { rows: out, next };
 }
 
-export const monthlyOf = (w: { plan: string; plan_override: unknown }) => planLimit(w, "monthly_credits");
+export const monthlyOf = (w: PlanRef) => planLimit(w, "monthly_credits");
 export async function creditBalance(ws: string): Promise<number> {
   const r = must(await db().from("workspaces").select("credit_balance").eq("id", ws).single()) as { credit_balance: number };
   return Number(r.credit_balance);

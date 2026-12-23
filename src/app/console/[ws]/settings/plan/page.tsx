@@ -25,7 +25,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   const { from } = await searchParams;
   const ctx = await settingsCtx(ws, undefined, "settings/plan");
   const L = ctx.locale, T = (k: string, v?: Record<string, string | number>) => t(L, k, v);
-  const w = must(await db().from("workspaces").select("plan,plan_override,owner_account_id").eq("id", ctx.workspace.id).single()) as { plan: string; plan_override: unknown; owner_account_id: string | null };
+  const w = must(await db().from("workspaces").select("plan,plan_override,owner_account_id,workspace_app_packs(pack)").eq("id", ctx.workspace.id).single()) as { plan: string; plan_override: unknown; owner_account_id: string | null; workspace_app_packs: { pack: string }[] };
   const head = { count: "exact" as const, head: true };
   const [contacts, workspaces, forms, webhooks] = await Promise.all([
     count(db().from("contacts").select("id", head).eq("workspace_id", ctx.workspace.id).is("merged_into", null).eq("draft", false)),
