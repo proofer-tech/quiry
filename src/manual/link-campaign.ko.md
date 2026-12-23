@@ -71,4 +71,4 @@ utm_source=newsletter, utm_medium=email, utm_campaign=spring_sale 로 하고 QR 
 
 > 토큰과 연결 방법은 [API 토큰과 MCP](/docs/tokens)에 있어요.
 
-다음은 [약관과 동의 만들고 사이트에 붙이기](/docs/term-consent)예요.
+다음은 [메일 만들어 보내고 결과 확인하기](/docs/send-newsletter)예요.

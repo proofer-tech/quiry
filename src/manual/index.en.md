@@ -49,6 +49,10 @@ How to receive and answer conversations in the quiry console, in the order you m
 
 - [Make, place and check a link](/docs/link-campaign): short links, QR codes, UTM tags and visits
 
+## quiry Send
+
+- [Send an email and check the results](/docs/send-newsletter): connect a domain, write, send, check opens, clicks and replies, send with MCP
+
 ## quiry Terms
 
 - [Create terms and consent and add them to your site](/docs/term-consent): create and publish items, install code and consent checkboxes, check consent records

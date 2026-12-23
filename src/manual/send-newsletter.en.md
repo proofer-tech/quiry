@@ -1,0 +1,110 @@
+# Send an email and check the results
+
+How to send a newsletter, an announcement or an ad email to your customers. The console steps come first, and the same job through MCP in an AI tool comes after. Text messages are not covered in this chapter.
+
+## Before you start
+
+1. Send opens at send.quiry.me. If you see a notice instead of the list, turn on quiry Send under **Integrations** in **settings**. While it is off, sending and test sends are refused.
+2. Email goes out from an address on your own verified domain. Connect a domain first.
+3. Fill in the sender details. Without company, address and contact you can't send. They are added to the bottom of every email.
+
+### Connect a mail domain
+
+1. Open **Mail domain** under **Send settings** in **settings**.
+2. Press **Add domain**, type a domain such as `example.com`, and press **Add**.
+3. Add the **DNS records** from the table where you manage the domain. **Copy all** copies them in one go. Hosts that support automatic setup, such as Cloudflare, Vercel and GoDaddy, show their own button.
+4. Press **Check now** after adding them. They are also checked automatically four times a day, and it can take minutes to a day.
+
+When the status becomes **Verified**, you're done. The three DKIM rows are required and DMARC is recommended. If the records of a verified domain disappear, sending on that domain stops, and it reopens once you restore them. Before verification, **Send a test to me** still goes out from a quiry address.
+
+> Free allows 1 domain.
+
+## Write it
+
+1. In the send list, press **New email**. A draft is created.
+2. Fill in the **Subject** and **Preview text**. Preview text shows next to the subject in the inbox list.
+3. Write the body. Type `/` on a line to open the **Add a block** menu. You can add text, a big heading, a small heading, a bulleted list, a numbered list, a quote, an image, a button, a divider and a spacer.
+4. Select text to use **Bold**, **Italic** and **Link**. To insert the recipient's name, type `{name}` or pick it with **{ } Insert variable**.
+5. Images must be PNG, JPG, WEBP or GIF up to 5MB, and they need **alt text**. A button needs button text and a link that starts with `https://`.
+6. In the preview on the right, switch between **Phone**, **Computer** and **HTML**, and check that **Email standards check** shows no warnings. Gmail cuts off the end of an email over 102KB.
+
+Your changes are saved automatically. Links in the body become quiry links, so clicks are recorded, only while quiry links are turned on. If they are off, links stay as they are and **Clicks by link** stays empty.
+
+### Choose recipients
+
+Press **Choose recipients** to see three ways.
+
+| Way | When to use it |
+|---|---|
+| **From quiry customers** | Narrow by site, tag, contact, receiving, last seen, source and custom fields with **Add condition**, then check people in the table |
+| **Upload a file** | Upload a CSV or text file. Put one address per line, and a name on the same line if you like |
+| **Type addresses** | One person per line, like `kim@example.com, Seoyeon Kim` |
+
+Addresses from a file or typed in are kept as customers when you send. Customers who turned off email and bounced addresses can't be checked in the table, and they are left out once more right before sending. When you're done, press **Choose {n} people**.
+
+## Send it
+
+1. Receive a test first with **Send a test to me** at the top. `[Test]` is added to the subject.
+2. Press **Send settings**.
+3. Under **What kind of email is this?**, choose **General** or **Advertising**. There is no default, so you can't send until you choose.
+4. Under **When**, choose **Send now** or **Schedule**. For a schedule, set the time. A time in the past is refused.
+5. Check **Will receive** and **Credits this send needs**, then press **Send to {n}**.
+
+| Kind | Who gets it | Added automatically |
+|---|---|---|
+| **General** | You can send without consent. Notices such as service status, policy changes and sign-up confirmations | Unsubscribe link, sender details |
+| **Advertising** | Only people who agreed to ads | `(Ad)` before the subject, consent date, an unsubscribe link that needs no login |
+
+Advertising needs **Terms & Consent** to be on, and asks you to confirm once the first time you send. Between 9 pm and 8 am, you choose for people without night ad consent: **Postpone to 8 am** or **Leave them out of this send**. If the body has wording that looks like promotion, a prompt shows **Change to ad**.
+
+### Credits and the limit
+
+An email costs 10 credits each. If credits fall short, it never sends to only some people, so everyone waits. Top up with **Top up** and it sends right away. Free can send 100 emails a month, and sends beyond the remaining count move to the 1st of next month. Pricing and top-ups are in [Plans and credits](/docs/plan-credits).
+
+Cancel a scheduled email with **Cancel schedule** on the result screen. It goes back to a draft and you choose recipients again.
+
+## Check the results
+
+Open an email from the send list. The status is **Draft**, **Scheduled**, **Sending** or **Sent**. While it sends, the count of people sent refreshes every 5 seconds. Sending continues if you close the window.
+
+After sending, the result screen shows these numbers.
+
+| Item | Meaning |
+|---|---|
+| **Received** | People the email reached, and the bounce count |
+| **Opened** | People who opened it |
+| **Clicked** | People who pressed a link in the body |
+| **Replied** | People who replied. Replies come into your inbox |
+| **Opted out** | People who pressed the unsubscribe link |
+
+Below that, see **Opens by hour after sending** (the first 48 hours), **Clicks by link** and **Replies**. **Open conversation** on a reply goes to that conversation in your inbox. **Records by recipient** shows, per person, whether they received it, when they opened it, which links they pressed and whether they replied, and you can filter by status. **Copy and write new** makes the same email again.
+
+A customer who opted out gets **Opted out** under **Receive email** in the customer detail, and is left out of every later send.
+
+## Send with MCP
+
+You can do the same jobs with MCP tools. Connecting is in [Check and reply to conversations from Claude, ChatGPT and Cursor](/docs/mcp-clients). Give the token `send.read` to read, `send.write` to write and test, and `send.deliver` to send, schedule and cancel. A tool without its permission is refused.
+
+| Job | Tool |
+|---|---|
+| See domains and DNS records | `list_send_domains` |
+| Add, recheck or remove a domain | `add_send_domain` `check_send_domain` `remove_send_domain` |
+| Read and change sender details and the default button color | `get_send_settings` `update_send_settings` |
+| Create or edit an email | `create_send` `update_send` |
+| Send a test to yourself (up to 5 addresses at a time) | `send_test` |
+| Send now or schedule | `schedule_send` |
+| Cancel a schedule | `cancel_send` |
+| See the list and results | `list_sends` `get_send_report` |
+
+Tell the AI tool to go in this order.
+
+1. Check for a verified domain with `list_send_domains`. If there is none, put the DNS records that `add_send_domain` returns into your DNS host and confirm with `check_send_domain`.
+2. Check with `get_send_settings` that company, address and contact are filled in. If not, fill them with `update_send_settings`.
+3. Give `create_send` the `subject`, `blocks` and `audience`. Block types are `p` `h1` `h2` `quote` `ul` `ol` `img` `btn` `hr` `sp`. `img` needs `alt`, and `btn` needs a `label` and an https `url`. For recipients, give conditions in `cond` of `audience`, or give addresses directly in `emails`.
+4. Ask it to send a test to your own address with `send_test` first.
+5. `schedule_send` without `at` sends right away, and with an ISO 8601 time it schedules. It really sends to customers, so have a person confirm before you ask for it.
+6. After sending, read `delivered`, `opened`, `clicked`, `replied`, `unsubscribed` and clicks by link with `get_send_report`.
+
+If credits fall short, `schedule_send` returns `credit_exhausted`. It is also refused with an error code that starts with `send_` when sender details are empty or Send is off.
+
+Next: [Create terms and consent and add them to your site](/docs/term-consent).
