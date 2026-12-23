@@ -1,3 +1,4 @@
+import { purgeExpiredClaimables } from "./claimable-limits";
 import "server-only";
 import { fmtPhone } from "./identity";
 import { db, must, rpc } from "./db";
@@ -472,6 +473,7 @@ export async function runPurge(): Promise<{ counts: Counts; errors: string[] }> 
   for (const w of due) {
     try { await deleteWorkspaceData(w.id, null); add(counts, "workspaces", 1); } catch (e) { errors.push(`workspace ${w.id}: ${(e as Error).message}`); }
   }
+  await step("claimables", purgeExpiredClaimables); // 기한 지난 연결 전 임시 워크스페이스
   const dueAcc = must(await db().from("accounts").select("id").lt("deleted_at", ago(RETENTION.accountGraceDays))) as { id: string }[];
   for (const a of dueAcc) {
     try { await purgeAccount(a.id); add(counts, "accounts", 1); } catch (e) { errors.push(`account ${a.id}: ${(e as Error).message}`); }

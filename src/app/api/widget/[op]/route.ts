@@ -15,6 +15,7 @@ import { clientAttachments } from "@/lib/attachment-storage";
 import { UploadError } from "@/lib/attachment-rules";
 import { draftAttachments, readBody, signForConversation, storeAttachments } from "@/lib/attachment-storage";
 import { issueHandoff } from "@/lib/customer";
+import { autoReplyIfClaimable, conversationLimitReached } from "@/lib/claimable-limits";
 import { reportInstall, reportSeen } from "@/lib/install-status";
 import { ipKeyOf } from "@/lib/link-click";
 import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
@@ -232,6 +233,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         const recent = await db().from("messages").select("id", { count: "exact", head: true })
           .eq("sender_contact_id", v.contactId).gte("created_at", since);
         if ((recent.count ?? 0) >= 10) throw new HttpError(429, "too_fast");
+        if (!str(b.conversation_id, 40) && await conversationLimitReached(v.workspace)) throw new HttpError(403, "claimable_limit"); // 연결 전 임시 워크스페이스의 새 문의 한도
         const send = (conv: string | null, text: string, attachments: Attachment[] = []) => rpc<{ conversation_id: string; message_id: string; created: boolean }>("cmd_contact_send", {
           p_device: v.deviceId, p_widget: v.widget.id, p_conversation: conv,
           p_body: text, p_attachments: attachments, p_spot: str(b.spot, 60), p_page_url: str(b.page_url, 500), p_ip_key: ipKeyOf(req.headers),
@@ -268,6 +270,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
           await rpc("emit_event", messageUpdatedArgs(v.workspace.id, v.contactId, r.conversation_id, r.message_id, all)); // message.created 는 첨부 없이 나갔으니 붙인 직후 알린다
         } else r = await send(conv0, body, await withLinks());
         if (ckey) await tagKey(r.message_id, ckey);
+        if (r.created) await autoReplyIfClaimable(v.workspace, v.deviceId, r.conversation_id, (k) => tr(isLocale(b.locale) ? b.locale : "ko", k), (a) => rpc("cmd_bot_reply", a)).catch((e) => console.error("claimable auto reply", (e as Error).message));
         if (r.created && isLocale(b.locale)) await lead.setLocale(v.contactId, b.locale);
         // quiry link: 새 대화를 시작한 고객에 이 기기가 들고 온 링크 클릭을 붙인다
         if (r.created && b.qlk) { const ws0 = v.workspace.id, c0 = v.contactId, k0 = b.qlk, cv0 = r.conversation_id; after(() => attributeClicks(ws0, c0, k0, "conversation_start", { conversation_id: cv0 })); }

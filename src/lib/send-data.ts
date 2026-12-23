@@ -1,3 +1,4 @@
+import { claimableState } from "./claimable-limits";
 import { consentEvidence } from "@/lib/consent-evidence";
 import { hasFeature, type PlanRef } from "./plan-table";
 import { loadPlanTable } from "./plan-load";
@@ -527,6 +528,7 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   if (s.status !== "draft") throw new SendError("not_draft");
   const ws = await loadSendWs(wsId);
   if (!ws.send_enabled) throw new SendError("disabled");
+  if ((await claimableState(ws)) !== "none") throw new SendError("system_locked"); // 임시 워크스페이스는 계정에 연결하기 전까지 발송과 문자를 막는다
   if (!ws.send_domain) throw new SendError("domain_required");
   if ((await sendStatus(wsId))?.blocked) throw new SendError("suspended"); // 정지 중에는 화면과 무관하게 서버가 거절한다
   const miss = checksOf(s, ws);

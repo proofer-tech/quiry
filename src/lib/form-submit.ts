@@ -1,3 +1,5 @@
+import { t as tr } from "./i18n";
+import { autoReplyIfClaimable, formResponseLimitReached } from "./claimable-limits";
 import { consentEvidence } from "@/lib/consent-evidence";
 import "server-only";
 import { createHash } from "node:crypto";
@@ -239,6 +241,7 @@ export async function submitForm(v: Visitor, req: Request, b: Record<string, unk
   const why = closedReason(f, verified);
   if (why) throw new HttpError(403, `form_closed:${why}`);
   // 예약 키 답: 같은 종류 질문의 답만 고객에 반영한다(키 name 이름, email 이메일, 키 phone 휴대폰)
+  if (await formResponseLimitReached(v.workspace)) throw new HttpError(403, "claimable_limit"); // 연결 전 임시 워크스페이스의 설문 응답 한도
   const linked = (k: "name" | "email" | "phone") => { const q = questions.find((x) => x.key === k && x.kind === k && !x.hidden); const a = q && answers[k]; return typeof a === "string" ? a : null; };
   const em = linked("email"), ph = linked("phone");
   try {
@@ -247,6 +250,7 @@ export async function submitForm(v: Visitor, req: Request, b: Record<string, unk
       p_page_url: typeof b.page_url === "string" ? b.page_url.split("#")[0].slice(0, 500) : null, p_verified: verified, p_ip_hash: hash,
       p_name: linked("name"), p_email: em && normIdentity("email", em)?.value, p_phone: ph && normIdentity("phone", ph)?.value,
     });
+    await autoReplyIfClaimable(v.workspace, v.deviceId, r.conversation_id, (k) => tr("ko", k), (a) => rpc("cmd_bot_reply", a)).catch((e) => console.error("claimable auto reply", (e as Error).message));
     if (questions.some((q) => q.kind === "consent" && answers[q.key])) {
       const c = must(await db().from("conversations").select("contact_id").eq("id", r.conversation_id).maybeSingle()) as { contact_id: string } | null;
       if (c) await recordConsents(v.workspace.id, c.contact_id, questions, answers, { form_id: f.id, response_id: r.response_id, site_id: f.widget_id });

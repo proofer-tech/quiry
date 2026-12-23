@@ -510,6 +510,8 @@ export const ko: Record<string, string> = {
   "widget.home.verified": "확인됨",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:338 | Ghost button on the home contact card when the email is not verified; opens the verify screen.
   "widget.home.verify": "확인하기",
+  // src/lib/claimable-limits.ts | Auto reply to inquiries received while the site is a temporary workspace.
+  "claimable.autoReply": "문의가 접수됐어요. 사이트 운영자가 확인하면 답해 드려요.",
   // loader/w.js:28, loader/w.js:74, loader/w.js:64, public/w.js:1
   "widget.launcher.label": "문의하기",
   // src/app/w/[ws]/[widget]/WidgetApp.tsx:430 | Status label: last message is from the customer.
@@ -5363,6 +5365,7 @@ export const en: Record<string, string> = {
   "widget.home.unreadReplyAria": "Unread reply",
   "widget.home.verified": "Verified",
   "widget.home.verify": "Verify",
+  "claimable.autoReply": "We got your message. The site owner will reply once they check in.",
   "widget.launcher.label": "Contact us",
   "widget.list.awaitingReply": "Waiting for reply",
   "widget.list.closed": "Closed",

@@ -8,7 +8,7 @@ export const CLAIMABLE = {
   defaultModules: ["chat"],
   // 연결 띠와 코드를 보여 줄 미리보기 주소: 호스트 정확히 일치 또는 "*." 로 시작하면 그 아래 호스트
   previewHosts: ["localhost", "127.0.0.1", "*.lovable.app", "*.vercel.app", "*.replit.dev", "*.netlify.app", "*.pages.dev", "*.github.io"],
-  autoReply: "문의가 접수됐어요. 사이트 운영자가 확인하면 답해 드려요.",
+  autoReplyKey: "claimable.autoReply", // 문구는 사전(src/lib/i18n.ts)에 둔다: 문의가 접수됐어요. 사이트 운영자가 확인하면 답해 드려요.
 } as const;
 
 export const isPreviewHost = (host: string) =>

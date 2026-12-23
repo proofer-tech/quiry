@@ -1,3 +1,4 @@
+import { siteLimitReached } from "./claimable-limits";
 import "server-only";
 import { assertCanSite, Forbidden } from "./site-scope";
 import type { ConsoleCtx } from "./console-auth";
@@ -96,6 +97,7 @@ export async function siteOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
     await assertCanSite(ctx, SITE_KEY, null); // 특정 사이트가 없으니 모든 사이트 범위 그룹만
     const key = S.siteKey(b.key), name = S.displayName(b.name), origins = S.parseOrigins(b.allowed_origins ?? "");
     if (!key || !name || !origins) return err(400, "bad_request");
+    if (await siteLimitReached(ctx.workspace)) return err(403, "claimable_limit"); // 연결 전 임시 워크스페이스는 사이트 1개
     const r = await db().from("widgets").insert({ workspace_id: ctx.workspace.id, key, name, display_name: name, allowed_origins: origins }).select("id").single();
     if (r.error) return err(r.error.code === "23505" ? 409 : 500, r.error.code === "23505" ? "duplicate_key" : "server_error");
     if (pageSlug(key)) await rpc("set_page_slug", { p_ws: ctx.workspace.id, p_widget: r.data.id, p_slug: key }).catch(() => null); // 겹치면 비워 두고 설치 탭에서 정한다
