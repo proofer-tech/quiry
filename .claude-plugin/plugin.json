@@ -1,0 +1,15 @@
+{
+  "name": "quiry",
+  "version": "0.1.0",
+  "description": "Add support chat, forms, short links, email and SMS sending, and consent records to a website or app with quiry. Includes the quiry skill and the quiry MCP server.",
+  "author": { "name": "proofer Inc.", "url": "https://proofer.tech" },
+  "homepage": "https://quiry.me",
+  "repository": "https://github.com/proofer-tech/quiry",
+  "keywords": ["contact form", "support chat", "forms", "short links", "newsletter", "sms", "consent", "mcp"],
+  "documentationUrl": "https://quiry.me/docs",
+  "privacyPolicyUrl": "https://quiry.me/privacy",
+  "skills": "./skills",
+  "mcpServers": {
+    "quiry": { "type": "http", "url": "https://quiry.me/api/mcp" }
+  }
+}
