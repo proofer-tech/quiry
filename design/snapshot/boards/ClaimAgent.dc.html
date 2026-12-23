@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>가입 없이 먼저 붙기: AI가 하는 일과 받는 응답</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.ca{--p:#344FE0;--ps:#EEF2FF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--soft:#F6F7FA;
+  width:1440px;height:1100px;box-sizing:border-box;padding:64px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:40px;background:#fff;color:var(--ink);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.6;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.ca *{box-sizing:border-box}
+.ca :where(h1,h2,p,ol,ul,pre){margin:0}
+.ca h1{font-size:30px;line-height:1.3;font-weight:700;letter-spacing:-0.03em}
+.ca .lead{margin-top:10px;color:var(--sub);font-size:16px}
+.col{display:flex;flex-direction:column;gap:24px;min-width:0}
+.term{flex:1;display:flex;flex-direction:column;gap:18px;padding:28px 30px;border-radius:20px;background:#0B1020;color:#E6E9F5;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:14.5px;line-height:1.7}
+.term .bar{display:flex;align-items:center;gap:8px;color:#8A93B2;font-size:12.5px}
+.term .bar i{width:10px;height:10px;border-radius:50%;background:#2A3146}
+.term .you{color:#fff}
+.term .you::before{content:"> ";color:#8A93B2}
+.term .step{display:flex;gap:10px;color:#B7BED6}
+.term .step::before{content:"";flex:none;width:8px;height:8px;margin-top:8px;border-radius:50%;background:#58D68D}
+.term .step code{color:#FCE7A1}
+.term .say{padding:16px 18px;border-radius:12px;background:#151B2E;color:#fff;font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.7}
+.term .say a{color:#9DB2FF;text-decoration:underline;text-underline-offset:3px}
+.card{padding:24px 26px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line)}
+.card h2{font-size:15px;font-weight:700;margin-bottom:12px}
+.json{padding:18px 20px;border-radius:12px;background:var(--soft);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13px;line-height:1.75;white-space:pre-wrap;word-break:break-all;color:var(--ink)}
+.json .k{color:#5B6172}
+.json .s{color:#0E7581}
+.rules{list-style:none;padding:0;display:flex;flex-direction:column;gap:10px;font-size:14px}
+.rules li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px}
+.rules b{font-weight:700}
+.rules span{color:var(--sub)}
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:#FFF3E0;color:#8A5A00;font-size:12px;margin-left:6px;vertical-align:2px}
+</style>
+</helmet>
+<div class="ca">
+  <div class="col">
+    <div>
+      <h1>가입 없이 먼저 붙기</h1>
+      <p class="lead">AI가 계정 없이 임시 워크스페이스를 만들어 위젯을 바로 붙이고, 사람은 나중에 링크 하나로 자기 계정에 연결해요.</p>
+    </div>
+    <div class="term" role="img" aria-label="Claude Code 에서 문의 위젯을 붙이는 대화 예시">
+      <div class="bar"><i></i><i></i><i></i>&nbsp;todaytable · Claude Code</div>
+      <p class="you">우리 사이트에 문의하기 버튼 달아 줘</p>
+      <p class="step">quiry 스킬과 chat.quiry.me/llms.txt 를 읽었어요</p>
+      <p class="step">quiry 계정이 연결돼 있지 않아 임시 워크스페이스를 만들었어요 <code>POST /api/v1/claimable</code></p>
+      <p class="step"><code>app/layout.tsx</code> 의 &lt;/body&gt; 앞에 설치 코드를 넣었어요</p>
+      <p class="step">localhost:3000 에서 시험 문의를 보내 들어가는 걸 확인했어요</p>
+      <div class="say">오른쪽 아래에 문의하기 버튼을 붙였어요. 아직 quiry 계정에 묶이지 않은 임시 위젯이라 받은 문의를 볼 사람이 없어요. 12월 30일까지 아래 링크에서 quiry 계정에 연결하면 문의함에서 답할 수 있어요. 연결 코드는 localhost:3000 을 열면 위젯 위 띠에 보여요. 링크는 다른 사람에게 보내지 마세요.<br><a href="ClaimPage.dc.html">quiry.me/claim/k7Qm2xPa</a></div>
+    </div>
+  </div>
+  <div class="col">
+    <section class="card">
+      <h2>AI가 받는 응답</h2>
+<pre class="json"><span class="k">POST</span> https://quiry.me/api/v1/claimable
+{ <span class="k">"origin"</span>: <span class="s">"https://todaytable.lovable.app"</span>, <span class="k">"modules"</span>: [<span class="s">"chat"</span>], <span class="k">"ref"</span>: <span class="s">"skill"</span> }
+
+{
+  <span class="k">"workspace"</span>: <span class="s">"tmp-k7qm2x"</span>,
+  <span class="k">"site"</span>: <span class="s">"todaytable"</span>,
+  <span class="k">"install"</span>: <span class="s">"&lt;script src=…core.js data-workspace=tmp-k7qm2x …&gt;"</span>,
+  <span class="k">"claim_url"</span>: <span class="s">"https://quiry.me/claim/k7Qm2xPa"</span>,
+  <span class="k">"expires_at"</span>: <span class="s">"2026-12-30T13:30:00+09:00"</span>,
+  <span class="k">"limits"</span>: { <span class="k">"conversations"</span>: 50, <span class="k">"form_responses"</span>: 100 },
+  <span class="k">"tell_user"</span>: <span class="s">"…계정 연결 안내 문장…"</span>,
+  <span class="k">"claim_url_handling"</span>: <span class="s">"사용자에게만 말하고 파일, 커밋, 이슈에 적지 않기"</span>
+}</pre>
+    </section>
+    <section class="card">
+      <h2>규칙 <span class="tag">가안</span></h2>
+      <ul class="rules">
+        <li><b>기한</b><span>7일. 지나면 위젯을 끄고 받은 것을 지워요</span></li>
+        <li><b>한도</b><span>사이트 1개, 새 문의 50건, 설문 응답 100건. 발송, 문자는 계정에 연결한 뒤에</span></li>
+        <li><b>방문자</b><span>임시라는 표시를 보지 않아요. 평소 위젯과 같아요</span></li>
+        <li><b>만든 사람</b><span>localhost 와 미리보기 주소에서만 위젯 위에 계정 연결 띠가 보여요</span></li>
+        <li><b>연결 코드</b><span>링크와 따로 6자리. localhost 와 미리보기 주소의 위젯 띠에만 보여요. 5번 틀리면 링크 잠금</span></li>
+        <li><b>계정 연결</b><span>로그인 뒤 새 워크스페이스나 기존 워크스페이스에 연결. 설치 코드는 그대로</span></li>
+        <li><b>남용 막기</b><span>같은 origin 에 임시는 하나, 만드는 빈도 제한. 연결된 링크는 바로 무효</span></li>
+        <li><b>규약</b><span>auth.md 익명 등록 방식(Claimable Neon 과 같은 흐름)</span></li>
+      </ul>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
