@@ -44,4 +44,6 @@ In an app that moves between pages, like Next.js, putting the install code in ev
 
 To show a survey inside your site, change `data-modules` in the install code to `chat,form`. The steps are in [Show a survey on your site](/docs/form-install). Add `Read quiry.me/docs/form-install and turn on the survey module too` to the prompt.
 
+For a waitlist form, see [Add a waitlist form to your Next.js app](/docs/nextjs-form). To collect newsletter subscribers, see [Collect newsletter subscribers](/docs/newsletter-signup).
+
 Next is [Identify logged-in users in the support chat](/docs/identify-users).

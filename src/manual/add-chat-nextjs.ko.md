@@ -44,4 +44,6 @@ Next.js처럼 페이지를 옮겨 다니는 앱에서 설치 코드를 라우트
 
 설문을 사이트 안에 띄우려면 설치 코드의 `data-modules`를 `chat,form`으로 바꿔요. 방법은 [사이트에 설문 띄우기](/docs/form-install)에 있어요. 프롬프트에는 `quiry.me/docs/form-install 을 읽고 설문 모듈도 켜 줘`를 더하면 돼요.
 
+대기자 명단 폼은 [Next.js 앱에 대기자 명단 폼 붙이기](/docs/nextjs-form)에, 뉴스레터 구독 폼을 받으려면 [뉴스레터 구독 받기](/docs/newsletter-signup)를 봐요.
+
 다음은 [고객 문의 채팅에서 로그인한 회원 알아보기](/docs/identify-users)예요.
