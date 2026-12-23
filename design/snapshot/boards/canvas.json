@@ -41,6 +41,58 @@
       "x": 10060,
       "y": 180
     },
+    "ClaimAgent.dc.html": {
+      "h": 1100,
+      "page": "family",
+      "title": "가입 없이 먼저 붙기 1: AI가 임시 워크스페이스를 만들고 받는 응답 (가안)",
+      "w": 1440,
+      "x": 0,
+      "y": 29860
+    },
+    "ClaimExpired.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "family",
+      "title": "가입 없이 먼저 붙기 5: 기한이 지난 링크",
+      "w": 1440,
+      "x": 5040,
+      "y": 29860
+    },
+    "ClaimPage.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "family",
+      "title": "가입 없이 먼저 붙기 3: quiry.me/claim/<토큰> 로그인 전",
+      "w": 1440,
+      "x": 2000,
+      "y": 29860
+    },
+    "ClaimPick.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "family",
+      "title": "가입 없이 먼저 붙기 4: 로그인 뒤 어느 워크스페이스에 연결할지",
+      "w": 1440,
+      "x": 3520,
+      "y": 29860
+    },
+    "ClaimTaken.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "family",
+      "title": "가입 없이 먼저 붙기 6: 이미 다른 계정에 연결된 링크",
+      "w": 1440,
+      "x": 6560,
+      "y": 29860
+    },
+    "ClaimWidget.dc.html": {
+      "h": 700,
+      "page": "family",
+      "title": "가입 없이 먼저 붙기 2: 주인 없는 위젯 (localhost, 미리보기 주소에서만 띠)",
+      "w": 400,
+      "x": 1520,
+      "y": 29860
+    },
     "CmpAppSwitcher.dc.html": {
       "h": 320,
       "page": "components",
@@ -2896,6 +2948,15 @@
       "x": 19080,
       "y": 4580
     },
+    "n-claim": {
+      "fill": "orange",
+      "page": "family",
+      "size": 24,
+      "text": "가입 없이 먼저 붙기 (2026-12-23 시안, 임한솔 요청)\n- 왜: 바이브코딩 도구가 \"문의 버튼 달아 줘\"를 받았을 때 quiry 가입이 막히면 AI는 멈추거나 폼을 직접 만든다. 가입 전에 붙고, 사람은 나중에 자기 계정에 연결한다.\n- 흐름: AI가 POST /api/v1/claimable(origin, modules, ref) → 임시 워크스페이스와 사이트, 설치 코드, 가져가기 링크, 기한을 받는다 → 설치하고 사용자에게 링크를 전한다 → 사람이 quiry.me/claim/<토큰>에서 로그인하고 새 워크스페이스나 기존 워크스페이스에 연결한다.\n- 규칙(가안): 기한 7일. 사이트 1개, 새 문의 50건, 설문 응답 100건. 발송과 문자는 계정에 연결한 뒤에. 방문자에게는 임시 표시가 없다. localhost 와 미리보기 주소에서만 위젯 위 계정 연결 띠. 같은 origin 에 임시 하나, 만드는 빈도 제한.\n- 연결해도 설치 코드를 바꾸지 않는다. 임시 주소(tmp-...)가 고른 워크스페이스로 이어진다.\n- 남이 먼저 연결하는 것 막기(2026-12-23 결정): 링크만으로는 연결이 안 된다. 링크와 따로 6자리 연결 코드를 받고, 코드는 localhost 와 미리보기 주소의 위젯 띠에만 보인다(AI 대화에는 쓰지 않는다). 5번 틀리면 링크 잠금. 링크는 길고 추측할 수 없는 값, 연결되면 바로 무효. AI 응답에 \"링크를 파일, 커밋, 이슈, 설치 코드에 적지 말고 사용자에게만 말할 것\"을 넣고 스킬과 llms.txt 에도 같은 줄. 이미 연결된 링크를 열면 \"이미 다른 계정에 연결됐어요\"와 신고 경로(ClaimTaken). 연결한 계정, 시각, IP 를 남겨 되돌릴 수 있게 한다. 기존 워크스페이스에 연결할 때 그 도메인이 다른 워크스페이스에서 확인된 사이트면 막는다.\n- 연결 코드를 넣기 전에는 받은 문의 수 같은 내용을 보여 주지 않는다. 사이트 주소만.\n- 규약은 auth.md 익명 등록 방식(Claimable Neon 과 같은 흐름).\n- 정하지 않은 것: 기한(7일과 3일), 한도 숫자, 미리보기 주소 목록(lovable.app, vercel.app, replit.dev 등, 미리보기 주소가 공유되면 코드도 보인다는 약점), 임시 기간에 들어온 문의를 운영자 없이 어떻게 답할지(자동 응답 문구), 같은 사람이 여러 번 만들 때.\n- 말: 화면과 AI 안내 문장에서 \"가져가기\"를 쓰지 않는다(빼앗는 느낌). \"내 계정에 연결\", \"연결하기\"로 쓴다. claim 은 코드와 주소에만.",
+      "w": 560,
+      "x": 8080,
+      "y": 29860
+    },
     "n-closed": {
       "fill": "gray",
       "page": "page-1",
@@ -3579,6 +3640,14 @@
       "x": 0,
       "y": 4980
     },
+    "tfa-claim": {
+      "kind": "title1",
+      "maxW": 6480,
+      "page": "family",
+      "text": "가입 없이 먼저 붙기 (AI가 만들고 사람이 계정에 연결)",
+      "x": 0,
+      "y": 29620
+    },
     "tfa-onb": {
       "kind": "title1",
       "maxW": 5120,
@@ -4169,7 +4238,13 @@
     "CompactTermItemEditor.dc.html",
     "CompactTermItemPublish.dc.html",
     "SendLanding.dc.html",
-    "CmpCreditCost.dc.html"
+    "CmpCreditCost.dc.html",
+    "ClaimAgent.dc.html",
+    "ClaimWidget.dc.html",
+    "ClaimPage.dc.html",
+    "ClaimPick.dc.html",
+    "ClaimExpired.dc.html",
+    "ClaimTaken.dc.html"
   ],
   "pages": [
     {
