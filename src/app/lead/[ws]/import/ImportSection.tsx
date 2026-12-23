@@ -85,9 +85,10 @@ export default function ImportSection({ ws, locale, labels: L, recent, canContac
   const [pv, setPv] = useState<Preview | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
-  const fail = (code: string | undefined, message?: string) => {
+  const fail = (code: string | undefined, message?: string, reason?: string) => {
     const m: Record<string, string> = { plan_gone: L["err.planGone"], undo_expired: L["err.undoExpired"], undo_done: L["err.undoDone"], not_found: L["err.notFound"], too_large: L["err.tooLarge"] };
-    setError(message ?? (code && m[code]) ?? L["err.failed"]);
+    const blocked = code === "import_blocked" ? L[reason === "site_missing" ? "preview.stibeeBlockSite" : "preview.stibeeBlockItem"] : undefined;
+    setError(message ?? blocked ?? (code && m[code]) ?? L["err.failed"]);
   };
 
   function pick(kind: Kind) { kindRef.current = kind; picker.current?.click(); }
@@ -136,12 +137,12 @@ export default function ImportSection({ ws, locale, labels: L, recent, canContac
     let importId: string | null = null;
     for (let n = 0; n < total; n++) {
       setProgress({ done: n, total });
-      let res: { ok: boolean; j: { import_id?: string; error?: string } } | null = null;
+      let res: { ok: boolean; j: { import_id?: string; error?: string; reason?: string } } | null = null;
       for (let i = 0; i < 4 && !res?.ok; i++) {
         res = await post("apply", { token: pv.token, n, import_id: importId }).catch(() => null) ?? { ok: false, j: {} };
         if (!res.ok && res.j.error && res.j.error !== "server_error") break;
       }
-      if (!res?.ok) { setProgress(null); return fail(res?.j.error); }
+      if (!res?.ok) { setProgress(null); return fail(res?.j.error, undefined, res?.j.reason); }
       importId = res.j.import_id ?? importId;
     }
     await close(false);

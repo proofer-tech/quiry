@@ -658,7 +658,8 @@ export type ApplyStep = { import_id: string; n: number; total: number; done: boo
 
 // 조각 n(0부터)을 반영한다. 0번이면 가져오기를 시작하고(import_id 발급), 마지막 조각이면 끝낸다(import.applied)
 export async function applyChunk(a: { ws: string; account: string; via: "console" | "mcp"; plan: Plan; importId: string | null; n: number }): Promise<ApplyStep> {
-  if (a.plan.summary.contact?.stibee?.blocked) throw new Error("import_blocked");
+  const blocked = a.plan.summary.contact?.stibee?.blocked;
+  if (blocked) throw new Error(`import_blocked:${blocked === "site" ? "site_missing" : "item_missing"}`);
   const total = Math.max(a.plan.chunks.length, 1);
   let id = a.importId;
   if (a.n === 0 && !id) id = await rpc<string>("cmd_import_begin", { p_account: a.account, p_ws: a.ws, p_kind: a.plan.kind, p_file: a.plan.file_name, p_via: a.via, p_form: a.plan.form_id ?? null });

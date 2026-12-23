@@ -56,7 +56,8 @@ const srv = createServer((req, res) => { res.setHeader("content-type", "applicat
   const noItem = await buildPlan("w", "contacts", ccsv, "ko", "t.csv", "Asia/Seoul", { site: SITE });
   assert.ok(!isFail(noItem)); assert.equal(noItem.summary.contact!.stibee!.blocked, "item");
   const { applyChunk } = await import("../src/lib/import");
-  await assert.rejects(applyChunk({ ws: "w", account: "a", via: "console", plan: noItem, importId: null, n: 0 }), /import_blocked/);
+  await assert.rejects(applyChunk({ ws: "w", account: "a", via: "console", plan: noItem, importId: null, n: 0 }), /^Error: import_blocked:item_missing$/);
+  await assert.rejects(applyChunk({ ws: "w", account: "a", via: "console", plan: none, importId: null, n: 0 }), /^Error: import_blocked:site_missing$/);
   tables.consent_items = [{ id: ITEM }];
   const cp = await buildPlan("w", "contacts", ccsv, "ko", "t.csv", "Asia/Seoul", { site: SITE });
   assert.ok(!isFail(cp)); assert.equal(cp.summary.contact!.stibee!.blocked, null);

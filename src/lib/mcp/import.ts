@@ -23,6 +23,13 @@ async function formGuard(t: Tok, formId: string, siteId?: string) {
   return (await canSiteMcp(t, "form.manage", f)) ? null : denied("form.manage");
 }
 
+type BlockReason = "site_missing" | "item_missing";
+// 사람용 문구는 그대로 두고, 기계가 읽을 error 와 reason 을 structuredContent 로 함께 돌려준다
+const blockedErr = (loc: Parameters<typeof tr>[0], reason: BlockReason) => ({
+  ...err(tr(loc, reason === "site_missing" ? "import.preview.stibeeBlockSite" : "import.preview.stibeeBlockItem")),
+  structuredContent: { error: "import_blocked", reason },
+});
+
 async function run(t: Tok, kind: ImportKind, csv: string, dry: boolean, formId?: string, opts: PlanOpts = {}) {
   const no = kind === "form_responses" ? await formGuard(t, formId!) : requireKey(t, IMPORT_PERM[kind]);
   if (no) return no;
@@ -33,12 +40,18 @@ async function run(t: Tok, kind: ImportKind, csv: string, dry: boolean, formId?:
   if (isFail(plan)) return err(plan.message);
   const view = (p: Plan) => ({ ...p.summary, skipped_rows: p.skips.slice(0, SKIPS_SHOWN).map((s) => ({ row: s.row, reason: s.reason })), skipped_rows_truncated: p.skips.length > SKIPS_SHOWN });
   const sb = plan.summary.contact?.stibee;
-  if (!dry && sb?.blocked) return err(tr(ctx.locale, sb.blocked === "site" ? "import.preview.stibeeBlockSite" : "import.preview.stibeeBlockItem"));
+  if (!dry && sb?.blocked) return blockedErr(ctx.locale, sb.blocked === "site" ? "site_missing" : "item_missing");
   if (dry) {
     await emitPreviewed(t.workspaceId, { type: "operator", id: t.accountId }, "mcp", plan.summary);
     return json({ dry_run: true, ...view(plan) });
   }
-  const counts = await applyAll(t.workspaceId, t.accountId, "mcp", plan);
+  let counts: Record<string, number>;
+  try { counts = await applyAll(t.workspaceId, t.accountId, "mcp", plan); }
+  catch (e) {
+    const m = (e as Error).message ?? "";
+    if (m.startsWith("import_blocked:")) return blockedErr(ctx.locale, m.slice("import_blocked:".length) as BlockReason);
+    throw e;
+  }
   await logProcessingMcp(t, "contact.edit", { type: "import", id: String(counts.import_id) }, { import: kind, ...counts });
   return json({ dry_run: false, import_id: counts.import_id, applied: counts, ...view(plan) });
 }

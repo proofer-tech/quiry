@@ -140,6 +140,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
     if (e instanceof Forbidden) return NextResponse.json({ error: "forbidden" }, { status: 403 });
     const msg = (e as Error).message ?? "";
     if (msg.startsWith("forbidden:")) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    if (msg.startsWith("import_blocked:")) return NextResponse.json({ error: "import_blocked", reason: msg.slice("import_blocked:".length) }, { status: 409 });
     if (msg === "import_undo_expired") return NextResponse.json({ error: "undo_expired" }, { status: 409 });
     if (msg === "import_already_undone") return NextResponse.json({ error: "undo_done" }, { status: 409 });
     if (msg === "import_chunk_order" || msg === "import_not_running") return NextResponse.json({ error: "order" }, { status: 409 });
