@@ -11,7 +11,7 @@ export const MANUAL_GROUPS: { key: string; slugs: string[] }[] = [
   { key: "tasks", slugs: ["add-chat-nextjs", "identify-users", "email-reply"] },
   { key: "reply", slugs: ["inbox", "contacts", "my-notifications", "customer-side"] },
   { key: "settings", slugs: ["settings", "basic", "design", "conversation", "notifications", "plan-credits"] },
-  { key: "form", slugs: ["forms", "form-install", "form-responses"] },
+  { key: "form", slugs: ["forms", "form-install", "form-responses", "lovable-form", "v0-form", "nextjs-form"] },
   { key: "link", slugs: ["link-campaign"] },
   { key: "send", slugs: ["send-newsletter"] },
   { key: "term", slugs: ["term-consent"] },

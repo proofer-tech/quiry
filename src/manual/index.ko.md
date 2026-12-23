@@ -44,6 +44,9 @@ quiry 콘솔로 문의를 받고 답하는 방법을 화면 순서대로 적었�
 - [설문 만들기](/docs/forms): 질문과 키, 숨긴 질문, 제출 뒤 설정, 보관
 - [사이트에 설문 띄우기](/docs/form-install): 설문 모듈 넣기, 버튼에 달기, Quiry.form.open
 - [응답과 받은 문의](/docs/form-responses): 응답 표와 필터, CSV, 설문으로 시작한 대화
+- [Lovable 앱에 대기자 명단 폼 붙이기](/docs/lovable-form): 가입 없이 form 모듈과 버튼 붙이기
+- [v0 앱에 대기자 명단 폼 붙이기](/docs/v0-form): 가입 없이 form 모듈과 버튼 붙이기
+- [Next.js 앱에 대기자 명단 폼 붙이기](/docs/nextjs-form): 가입 없이 form 모듈과 버튼 붙이기
 
 ## quiry 링크
 

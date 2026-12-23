@@ -113,4 +113,4 @@ When we can tell who responded, the response is attached to the quiry customer w
 
 > Viewing responses and downloading them as CSV needs the **View responses** permission. Without the permission to see full contacts, email and phone answers are masked. How to read responses over MCP is in [API tokens and MCP](/docs/tokens).
 
-Next: [Make, place and check a link](/docs/link-campaign).
+Next: [Add a waitlist form to your Lovable app](/docs/lovable-form).

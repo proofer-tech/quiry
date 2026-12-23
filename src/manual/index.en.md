@@ -44,6 +44,9 @@ How to receive and answer conversations in the quiry console, in the order you m
 - [Create a survey](/docs/forms): questions and keys, hidden questions, after-submit settings, archive
 - [Show a survey on your site](/docs/form-install): add the survey module, attach it to a button, Quiry.form.open
 - [Responses and conversations](/docs/form-responses): response table and filters, CSV, conversations started by a survey
+- [Add a waitlist form to your Lovable app](/docs/lovable-form): attach the form module and a button without signing up
+- [Add a waitlist form to your v0 app](/docs/v0-form): attach the form module and a button without signing up
+- [Add a waitlist form to your Next.js app](/docs/nextjs-form): attach the form module and a button without signing up
 
 ## quiry Link
 
