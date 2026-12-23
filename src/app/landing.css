@@ -306,6 +306,9 @@
 .lp .plan:not(.pro):not(.ptn) .btn:hover{background:var(--p)}
 .lp .plan.pro .btn{background:#fff;color:var(--ink)}
 .lp .plan.pro .btn:hover{background:var(--c-yellow)}
+.lp .plan .alt{align-self:center;margin-top:16px;padding:4px 8px;border-radius:8px;font-size:15px;color:color-mix(in srgb,#fff 72%,transparent);text-decoration:underline;text-underline-offset:4px}
+.lp .plan .alt:hover{color:#fff}
+.lp .plan .alt:focus-visible{outline:2px solid var(--c-yellow);outline-offset:2px}
 .lp .plan .stk{right:28px;top:-26px;width:72px}
 .lp .plan .heart{position:absolute;right:16px;top:-58px;width:124px;height:104px;overflow:visible;transform:rotate(8deg)}
 .lp .plan .heart path{fill:none;stroke:var(--p);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}

@@ -1,6 +1,16 @@
 // 요금(#pricing), 자주 묻는 질문(#faq), 마지막 띠(.band) 섹션. 시안 SendLanding.dc.html 마크업을 옮겼다(정적, 신뢰한 문자열).
 // page.tsx 가 details 에서 질문과 답을 뽑아 FAQPage JSON-LD 를 만들므로 summary 와 p 는 한 줄에 둔다.
 // 결제 플래그가 꺼져 있는 동안 Business 시작하기 버튼은 도입 문의(quiry.me)로 간다
+import { SEED } from "@/lib/plan-table";
+import { DEFAULT_BASE_URL } from "@/lib/base-url";
+
+// send 개별팩 가격과 크레딧은 plan-table 개별팩 표에서 읽는다(DB 표와 같은 값). 메일 한 통은 10크레딧이다.
+const PACK = SEED.appPacks.send;
+const PACK_PRICE = PACK.price_won.toLocaleString("ko-KR");
+const PACK_CREDITS = `${PACK.monthly_credits / 10000}만`;
+const mails = PACK.monthly_credits / 10, PACK_MAILS = `약 ${Math.floor(mails / 10000)}만 ${Math.floor((mails % 10000) / 1000)}천 통`;
+// 워드마크: src/components/PackName.tsx 의 send 글자와 같은 마크업이다(정적 HTML 이라 react-dom/server 로 못 그려 문자열로 둔다).
+const PACK_NAME = `<span data-pack="send"><svg viewBox="-12 40 574 240" role="img" aria-label="send" stroke="#C2410C" fill="none" stroke-width="31" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;height:.72em;width:auto;vertical-align:-.03em;margin-right:.3em"><path d="M88,160 C80,147 66,142 48,142 C24,142 10,156 10,172 C10,190 26,196 48,201 C72,206 90,214 90,232 C90,250 74,260 50,260 C30,260 14,254 4,240 M124,201 H240 A58,58 0 1 0 224,242 M290,260 V142 M290,196 C290,160 312,142 340,142 C368,142 390,160 390,196 V260 M546,60 V260 M546,201 A58,58 0 1 0 430,201 A58,58 0 1 0 546,201" /></svg>Business</span>`;
 const CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>`;
 export const PRICE_FAQ_HTML = `
   <section class="sec price" id="pricing" aria-labelledby="price-t">
@@ -29,25 +39,25 @@ export const PRICE_FAQ_HTML = `
           <a class="btn" href="/login?next=%2Fconsole">Free로 시작하기</a>
         </div>
         <div class="plan pro">
-          <span class="nm">Business</span>
-          <span class="pr num">49,000원<small>/월, VAT 별도</small></span>
+          <span class="nm">${PACK_NAME}</span>
+          <span class="pr num">${PACK_PRICE}원<small>/월, VAT 별도</small></span>
           <span class="for">소식과 광고를 자주 보내는 팀</span>
           <ul>
             <li class="base">${CHECK}Free의 모든 기능</li>
-            <li>${CHECK}<span>매달 100만 크레딧, 모자라면 충전<small>메일만 보내면 10만 통</small></span></li>
-            <li>${CHECK}고객 연락처 10만 명, 워크스페이스 제한 없음</li>
+            <li>${CHECK}<span>매달 ${PACK_CREDITS} 크레딧, 모자라면 충전<small>메일만 보내면 ${PACK_MAILS}</small></span></li>
+            <li>${CHECK}고객 연락처 10만 명</li>
             <li>${CHECK}메일 아래 quiry 표시 끄기</li>
-            <li>${CHECK}동의 처리 결과 통지와 2년 재확인 메일</li>
             <li>${CHECK}<span>문자 발송<small>SMS, LMS, 알림톡</small></span></li>
           </ul>
           <a class="btn" href="https://quiry.me">Business 시작하기</a>
+          <a class="alt" href="${DEFAULT_BASE_URL}/#pricing">다른 앱도 쓴다면 Business+</a>
         </div>
         <div class="plan ptn">
           <span class="nm">Partner</span>
           <span class="pr">별도 과금</span>
           <span class="for">계약과 전담 지원이 필요한 기업</span>
           <ul>
-            <li class="base">${CHECK}Business의 모든 기능</li>
+            <li class="base">${CHECK}Business+의 모든 기능</li>
             <li>${CHECK}크레딧과 워크스페이스는 계약한 만큼</li>
             <li>${CHECK}보내는 양과 도메인 수를 규모에 맞춰</li>
             <li>${CHECK}여러 사이트를 묶은 보내는 사람</li>

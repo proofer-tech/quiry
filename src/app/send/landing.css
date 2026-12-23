@@ -370,6 +370,9 @@
 .ll .plan:not(.pro):not(.ptn) .btn{background:var(--ink);color:#fff;box-shadow:none}
 .ll .plan:not(.pro):not(.ptn) .btn:hover{background:var(--p)}
 .ll .plan.pro .btn{background:#fff;color:var(--ink)}
+.ll .plan .alt{align-self:center;margin-top:16px;padding:4px 8px;border-radius:8px;font-size:15px;color:color-mix(in srgb,#fff 72%,transparent);text-decoration:underline;text-underline-offset:4px}
+.ll .plan .alt:hover{color:#fff}
+.ll .plan .alt:focus-visible{outline:2px solid #FDBA8C;outline-offset:2px}
 .ll .plan.pro .btn:hover{background:var(--c-orange)}
 .ll .plan .stk{right:28px;top:-26px;width:72px}
 .ll .plan .same{margin-top:-20px;margin-bottom:28px;font-size:14px;color:var(--sub)}

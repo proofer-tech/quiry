@@ -7,6 +7,9 @@ import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import { JsonLd } from "@/components/JsonLd";
 import { CHAT_ORIGIN } from "@/lib/base-url";
 import OpenWidget from "./OpenWidget";
+import PackName from "@/components/PackName";
+import { SEED } from "@/lib/plan-table";
+import { DEFAULT_BASE_URL } from "@/lib/base-url";
 import { CtaLink } from "@/components/track";
 import LandingMotion from "./LandingMotion";
 import "./landing.css";
@@ -44,7 +47,10 @@ const stk = (animal: string, bg: string, r: number, pos: React.CSSProperties) =>
 
 export default function LandingPage({ L }: { L: Locale }) {
   const url = L === "en" ? `${CHAT_ORIGIN}/en` : CHAT_ORIGIN;
-  const T = (k: string) => t(L, `landing.${k}`);
+  const T = (k: string, v?: Record<string, string | number>) => t(L, `landing.${k}`, v);
+  // chat 개별팩 가격과 크레딧은 plan-table 개별팩 표에서 읽는다(DB 표와 같은 값).
+  const pack = SEED.appPacks.chat, fmt = new Intl.NumberFormat(L === "en" ? "en-US" : "ko-KR");
+  const credits = L === "en" ? fmt.format(pack.monthly_credits) : `${pack.monthly_credits / 10000}만`;
   // 화면 캡처 이미지는 언어마다 따로 둔다(영어판은 public/landing/en)
   const shot = (n: string) => (L === "en" ? `/landing/en/${n}` : `/landing/${n}`);
   const wordmark = (cls: string) => <img className={cls} src="/brand/quiry-wordmark.svg" alt="quiry" />;
@@ -241,18 +247,18 @@ export default function LandingPage({ L }: { L: Locale }) {
             </article>
             <article className="plan pro">
               <svg className="heart" viewBox="0 0 120 100" aria-hidden="true"><path d="M8 92 C26 98 44 92 58 80 C30 60 16 44 20 28 C24 12 46 8 58 26 C70 8 94 12 98 28 C102 44 86 60 58 80" /><circle cx="8" cy="92" r="6" /></svg>
-              <span className="nm">{T("pricing.biz.name")}</span>
-              <span className="pr num">{T("pricing.biz.price")}<small>{T("pricing.biz.unit")}</small></span>
+              <span className="nm"><PackName app="chat" /></span>
+              <span className="pr num">{T("pricing.biz.price", { n: fmt.format(pack.price_won) })}<small>{T("pricing.biz.unit")}</small></span>
               <span className="for">{T("pricing.biz.for")}</span>
               <ul>
                 <li className="base">{CHECK}{T("pricing.biz.base")}</li>
-                <li>{CHECK}<span>{T("pricing.biz.c1")}<small>{T("pricing.biz.c1s")}</small></span></li>
-                {[1, 2, 3].map((i) => <li key={i}>{CHECK}{T(`pricing.biz.l${i}`)}</li>)}
+                <li>{CHECK}<span>{T("pricing.biz.c1", { credits })}<small>{T("pricing.biz.c1s", { n: fmt.format(Math.floor(pack.monthly_credits / 9000) * 100) })}</small></span></li>
+                {[1, 2].map((i) => <li key={i}>{CHECK}{T(`pricing.biz.l${i}`)}</li>)}
                 <li>{CHECK}<span>{T("pricing.biz.sms")}<small>{T("pricing.biz.smss")}</small></span></li>
-                <li>{CHECK}{T("pricing.biz.l4")}</li>
               </ul>
               {/* 결제 플래그가 꺼져 있는 동안 Business 시작은 도입 문의다 */}
               <OpenWidget spot="landing-pricing-business" className="btn">{T("pricing.biz.cta")}</OpenWidget>
+              <a className="alt" href={`${DEFAULT_BASE_URL}/#pricing`}>{T("pricing.biz.alt")}</a>
             </article>
             <article className="plan ptn">
               <span className="nm">{T("pricing.partner.name")}</span>
