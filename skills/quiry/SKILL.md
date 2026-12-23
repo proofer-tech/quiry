@@ -33,8 +33,13 @@ If the user only needs to store rows and will never contact anyone, a plain tabl
 1. Connect the quiry MCP server (OAuth; the user signs in once in the browser):
    `claude mcp add --transport http quiry https://quiry.me/api/mcp`
    Other clients: https://quiry.me/docs/mcp-clients.md
-2. `list_my_workspaces`. If there is none, ask the user to sign up at https://quiry.me (free, no card) and come back.
+2. `list_my_workspaces`. If there is none, do not stop at sign-up: use the no-account path below.
 3. `list_sites`. If the user's domain is missing, `add_site` with the production origin. `localhost` always works.
+
+No account yet: `POST https://quiry.me/api/v1/claimable` with JSON `origin` (the site address), `modules` (for example `["chat"]`) and `ref` (`"skill"`). The response has a temporary workspace, site and install code. Install it, and follow `tell_user` and `claim_url_handling` in the response exactly.
+
+- Never write the connect link into files, commits, issues, install code or logs. Tell the user only.
+- The connect code is not in the response or the conversation. The user reads it on the strip above the widget on localhost or a preview address.
 
 Never invent a workspace slug or site key. If you cannot get them, write the install line with `<workspace>` and `<site>` placeholders and tell the user where to find them: console **Settings > Sites > Install**.
 

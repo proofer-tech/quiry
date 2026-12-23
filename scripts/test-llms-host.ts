@@ -32,4 +32,5 @@ for (const [h] of hosts.slice(2)) assert.ok(llmsBody(h).trimEnd().endsWith("(htt
 // 아직 없는 장은 링크에서 빠진다
 assert.ok(!llmsBody("link.quiry.me").includes("link-campaign") || /link-campaign\.md/.test(llmsBody("link.quiry.me")));
 assert.ok(llmsBody("form.quiry.me").includes("/docs/forms.md"));
+for (const h of [...hosts.map((x) => x[0]), "send.quiry.me"]) { const b = llmsBody(h); assert.ok(b.includes("/api/v1/claimable") && b.includes("claim_url_handling") && !b.includes("가져가기"), `${h} claimable`); }
 console.log("ok");

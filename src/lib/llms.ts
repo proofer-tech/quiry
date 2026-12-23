@@ -61,6 +61,10 @@ ${core(mods, "llms-family")}
 
 ${both("llms.family.core")}
 
+## No account yet
+
+${both("llms.claimable")}
+
 ## MCP
 
 - [${manualTitle("mcp-clients", "ko")}](${B}${manualPath("ko", "mcp-clients")}.md): ${t("ko", "llms.family.mcp")}
@@ -96,6 +100,10 @@ ${use("en")}
 ## Install code
 
 ${install}
+
+## No account yet
+
+${both("llms.claimable")}
 
 ## MCP tools
 
