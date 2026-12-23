@@ -31,4 +31,14 @@ const on = { SMS_SEND_ENABLED: "1" };
 ok(smsGate(free, "sms", on) === "plan", "문자: Free 는 플래그가 켜져도 plan 거부");
 ok(smsGate(biz, "sms", {}) === "flag_off" && smsGate(biz, "lms", on) === null, "문자: Business 는 플래그가 꺼지면 막고 켜지면 통과");
 ok(smsKindOf(90) === "sms" && smsKindOf(91) === "lms", "90바이트 초과는 lms");
+// 개별팩(847a3528)
+const formOnly = { plan: "free", app_packs: ["form"] }, linkOnly = { plan: "free", app_packs: ["link"] };
+ok(planLimit(formOnly, "form_limit") === null && planLimit(formOnly, "contact_limit") === 100000 && planLimit(formOnly, "workspace_limit") === 1 && !hasFeature(formOnly, "bulk_export"), "form 개별팩만: 설문 무제한, 연락처 10만, 워크스페이스 1, 전체 내려받기 없음");
+ok(planLimit(linkOnly, "form_limit") === 1 && planLimit(linkOnly, "webhook_limit") === 1 && planLimit(linkOnly, "attach_gb") === 1, "link 개별팩은 form_limit, 웹훅, 첨부를 풀지 않는다");
+ok(hasFeature(linkOnly, "link_no_interstitial") && !hasFeature(linkOnly, "hide_brand_form") && !hasFeature(linkOnly, "sms") && !hasFeature(linkOnly, "hide_brand"), "link 개별팩: link_no_interstitial 만");
+ok(hasFeature(formOnly, "hide_brand_form") && !hasFeature(formOnly, "hide_brand_chat") && !hasFeature(formOnly, "consent_notice_mail"), "form 개별팩: form 의 hide_brand 만");
+ok(hasFeature({ plan: "free", app_packs: ["send"] }, "alimtalk") && hasFeature({ plan: "free", app_packs: ["chat"] }, "chat_reply_sms") && !hasFeature({ plan: "free", app_packs: ["chat"] }, "sms"), "문자는 send, 답변 알림 문자는 chat");
+ok(planLimit(free, "contact_limit") === 1000 && planLimit({ plan: "free", app_packs: [] }, "contact_limit") === 1000, "개별팩이 없으면 Free 그대로");
+ok(planLimit({ plan: "free", app_packs: ["form"], plan_override: { contact_limit: 5 } }, "contact_limit") === 5, "plan_override 가 개별팩보다 먼저");
+for (const k of ["hide_brand", "hide_brand_chat", "hide_brand_send", "hide_brand_form", "hide_brand_term", "link_no_interstitial", "consent_notice_mail", "sms", "lms", "alimtalk", "chat_reply_sms", "bulk_export"]) ok(hasFeature(biz, k) && hasFeature(partner, k), `${k}: business, partner 열림`);
 process.exit(bad ? 1 : 0);

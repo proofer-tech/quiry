@@ -25,7 +25,19 @@ const pairs = (sql: string) => [...sql.matchAll(/\('(\w+)',\s*'(\w+)'\)/g)].map(
 const feats: Record<string, string> = Object.fromEntries(pairs(featSql));
 for (const k of bizSql.match(/delete from public\.features where key in \(([^)]*)\)/)![1].match(/\w+/g)!.filter((x) => x !== "key")) delete feats[k];
 Object.assign(feats, Object.fromEntries(pairs(bizSql.split("insert into public.features")[1]))); // 마이그레이션의 update 는 같은 키의 insert 값과 같다
+// 847a3528: 개별팩 마이그레이션이 기능 5개와 app_pack 열을 더한다
+const packSql = readFileSync(new URL("20261223010000_app_packs.sql", dir), "utf8");
+const trip = (sql: string) => [...sql.matchAll(/\('(\w+)',\s*'(\w+)',\s*'(\w+)'\)/g)].map((m) => [m[1], m[2], m[3]] as const);
+const featApp: Record<string, string> = {};
+for (const [k, min, app] of trip(packSql.split("insert into public.features")[1].split("on conflict")[0])) { feats[k] = min; featApp[k] = app; }
+for (const m of packSql.matchAll(/update public\.features set app_pack = '(\w+)' where key (?:= '(\w+)'|in \(([^)]*)\))/g)) for (const k of (m[2] ?? m[3]).match(/\w+/g)!) featApp[k] = m[1];
 assert.deepEqual(feats, SEED.features);
+assert.deepEqual(featApp, SEED.featureApp);
+// app_packs 시드: ('chat', 'chat', 29000, 590000)
+const packRows = [...packSql.split("insert into public.app_packs")[1].split("on conflict")[0].matchAll(/\('(\w+)',\s*'(\w+)',\s*(\d+),\s*(\d+)\)/g)];
+assert.equal(packRows.length, Object.keys(SEED.appPacks).length, "app_packs 시드 줄 수");
+for (const m of packRows) assert.deepEqual(SEED.appPacks[m[1]], { code: m[1], app: m[2], price_won: Number(m[3]), monthly_credits: Number(m[4]) }, `app_packs ${m[1]}`);
+assert.match(packSql, /greatest\(r, 100000\)/); // PACK_CONTACT_LIMIT 과 같다
 assert.match(bizSql, /update public\.plans set send_domain_limit = 1 where code = 'free'/);
 assert.equal(SEED.plans.free.send_domain_limit, 1);
 assert.equal(SEED.plans.business.send_domain_limit, null);
