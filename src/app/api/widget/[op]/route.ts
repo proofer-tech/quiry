@@ -6,7 +6,8 @@ import type { AvatarFields } from "@/lib/avatar";
 import { after } from "next/server";
 import { db, must, rpc } from "@/lib/db";
 import { originAllowed, refreshFavicon } from "@/lib/favicon";
-import { isLocale, t as tr } from "@/lib/i18n";
+import { isLocale, pickLocale, t as tr } from "@/lib/i18n";
+import { claimBand } from "@/lib/claimable";
 import { widgetLocale } from "@/lib/locale";
 import { attachmentSummary, messageUpdatedArgs, type Attachment } from "@/lib/attachments";
 import { linkAttachments } from "@/lib/og";
@@ -79,6 +80,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ op: stri
         { color: t.color?.primary ?? null, logo: g && /^https?:\/\//.test(g) ? g : null, launcher: t.launcher, label: tr(L, "widget.launcher.label"), close: tr(L, "common.close"), faq: wc.widget.faq ?? [], privacyUrl: wc.widget.privacy_url ?? null, introTitle: wc.widget.intro_title ?? null, introBody: wc.widget.intro_body ?? null },
         { headers: { "Access-Control-Allow-Origin": "*", "Vary": "Accept-Language", "Vercel-Cache-Tag": widgetCacheTags(wc.workspace.slug, wc.widget.key), "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=300" } },
       );
+    }
+    // 임시 워크스페이스(tmp-) 계정 연결 띠: 미리보기 주소에서 온 요청에만 코드를 준다(claimBand). 캐시하지 않는다
+    if (op === "claim") {
+      const L = pickLocale(req.headers.get("accept-language"));
+      return Response.json(await claimBand(u.searchParams.get("ws") ?? "", u.searchParams.get("w") ?? "", req.headers.get("origin"), L),
+        { headers: { "Access-Control-Allow-Origin": "*", "Vary": "Origin, Accept-Language", "Cache-Control": "no-store" } });
     }
     // 동의 체크 그리기용 항목 이름(공개, 로그인 없음). 요청한 키의 이름만 내보낸다
     if (op === "consent-items") {

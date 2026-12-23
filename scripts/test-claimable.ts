@@ -23,7 +23,7 @@ const srv = createServer((req, res) => {
       const id = `ws${++n}`, wid = `w${n}`; wsList[id] = { id, slug: body.p_slug }; widgets[wid] = { id: wid, key: body.p_widget_key };
       return json({ workspace_id: id, widget_id: wid });
     }
-    if (last === "workspaces") return json(single ? wsList[u.searchParams.get("id")!.slice(3)] : []);
+    if (last === "workspaces") { const slug = u.searchParams.get("slug"); if (slug) return json(Object.values(wsList).find((x) => `eq.${x.slug}` === slug) ?? null); return json(single ? wsList[u.searchParams.get("id")!.slice(3)] : []); }
     if (last === "widgets") return json(single ? widgets[u.searchParams.get("id")!.slice(3)] : []);
     if (last === "claimables") {
       if (req.method === "POST") {
@@ -72,5 +72,18 @@ for (let i = 1; i < CLAIMABLE.createRate.perHour; i++) assert.equal((await call(
 assert.equal((await call({ origin: "https://over.vercel.app" })).status, 429);
 assert.equal((await call({ origin: "https://over.vercel.app" }, "2.2.2.2")).status, 201); // 다른 IP 는 통과
 assert.equal((await call({ origin: "https://shop.lovable.app" })).status, 200); // 기존 재호출은 제한과 무관
+// 위젯 띠: 미리보기 주소 요청에만 코드가 있고, 그 밖의 호스트와 Origin 없음에는 본문에도 없다
+const { GET } = await import("../src/app/api/widget/[op]/route");
+const band = async (ws: string, origin: string | null) => { const h: Record<string, string> = {}; if (origin) h.origin = origin; const rr = await GET(new Request(`http://x/api/widget/claim?ws=${ws}&w=shop`, { headers: h }), { params: Promise.resolve({ op: "claim" }) }); return { text: await rr.text() }; };
+const wantCode = claimCode(String(claimables[0].id));
+for (const o of ["http://localhost:3000", "http://127.0.0.1:5173", "https://x.lovable.app", "https://a.b.vercel.app", "https://x.replit.dev", "https://x.netlify.app", "https://x.pages.dev", "https://x.github.io"]) {
+  const t = (await band(a.workspace, o)).text; assert.ok(t.includes(wantCode), `${o} 에 코드가 없다`); assert.ok(JSON.parse(t).url.includes("/claim/"));
+}
+for (const o of ["https://shop.com", "https://evil-lovable.app", "https://lovable.app.evil.com", "null", null]) {
+  const t = (await band(a.workspace, o)).text; assert.equal(t, "{}", `${o} 에 띠 응답이 있다`); assert.equal(t.includes(wantCode), false);
+}
+assert.equal((await band("acme", "http://localhost:3000")).text, "{}", "tmp- 아닌 워크스페이스");
+claimables[0].expires_at = new Date(Date.now() - 1000).toISOString();
+assert.equal((await band(a.workspace, "http://localhost:3000")).text, "{}", "기한 지난 것");
 console.log("ok");
 process.exit(0);

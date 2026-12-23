@@ -70,6 +70,16 @@
   Q.m.splice(0).forEach(function (m) { reg.apply(0, m); });
   seen();
   queued.forEach(function (c) { run([c[0], [].slice.call(c[1])]); });
+  // 임시 워크스페이스(tmp-) 계정 연결 띠: 서버가 미리보기 주소의 요청에만 코드를 내려 주고, 받았을 때만 그린다(그 밖에는 DOM 에 아무것도 없다).
+  // 옛 w.js 는 이 파일의 복사본이라 같이 동작한다. ponytail: 런처 위 고정 위치라 패널이 열리면 겹친다. 문제가 되면 패널 위로 옮긴다
+  /^tmp-/.test(ws) && !pv && fetch(base + "/api/widget/claim?ws=" + encodeURIComponent(ws) + "&w=" + encodeURIComponent(wk)).then(function (r) { return r.json(); }).then(function (c) {
+    if (!c.code) return;
+    var h = d.createElement("div"), r = h.attachShadow({ mode: "open" }), e = function (t, x, p) { t = d.createElement(t); t.textContent = x; (p || b).append(t); return t; }, b = d.createElement("section"), k;
+    r.innerHTML = "<style>section{position:fixed;right:24px;bottom:92px;z-index:2147483000;width:320px;max-width:calc(100vw - 32px);box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:12px;background:#FFF3E0;color:#5A3A00;font:13.5px/1.5 system-ui,sans-serif;box-shadow:0 10px 24px -10px rgba(20,30,80,.35)}b{color:#0B1020;font-size:14px}p{margin:0}.c,.f{display:flex;align-items:center;justify-content:space-between;gap:8px}.c{padding:8px 12px;border-radius:8px;background:#fff;color:#0B1020}.c b{font-size:20px;letter-spacing:.08em}.f span{font-size:12px}a{padding:6px 14px;border-radius:8px;background:#0B1020;color:#fff;font-size:14px;text-decoration:none}</style>";
+    b.setAttribute("aria-label", c.title); e("b", c.title); e("p", c.body); k = e("div", "", 0); k.className = "c"; e("span", c.codeLabel, k); e("b", c.code.slice(0, 3) + " " + c.code.slice(3), k);
+    k = e("div", "", 0); k.className = "f"; e("span", c.left, k); k = e("a", c.cta, k); k.href = c.url; k.target = "_blank"; k.rel = "noopener";
+    r.append(b); (d.body || d.documentElement).append(h);
+  }).catch(function () {});
   // 3초 안에 모듈이 안 오면(설치 안 함) 한 번만 알린다
   setTimeout(function () {
     var o = {};

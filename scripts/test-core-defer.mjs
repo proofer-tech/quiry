@@ -39,3 +39,21 @@ assert.equal((await seenWith({ ref: "llms-chat" })).ref, "llms-chat");
 assert.equal((await seenWith({})).ref, null, "data-ref 없으면 null");
 assert.equal((await seenWith({}, "w.js")).ref, null, "옛 w.js 도 그대로");
 console.log("PASS core ref");
+
+// 임시 워크스페이스(tmp-): 서버가 띠 응답을 줄 때만 DOM 에 그린다. 일반 워크스페이스는 요청도 안 한다. 옛 w.js 도 같다
+const bandRun = async (wsName, resp, path = "core.js") => {
+  const asked = [], dom = [];
+  const mk = () => ({ children: [], style: {}, setAttribute() {}, append(...x) { this.children.push(...x); }, attachShadow() { return (this.sh = mk()); }, set innerHTML(v) {}, set textContent(v) { this.t = v; } });
+  const sc = { src: `https://quiry.me/${path}`, getAttribute: (n) => ({ "data-workspace": wsName, "data-widget": "shop" })[`${n}`] ?? null };
+  const body = mk(), d2 = { currentScript: sc, referrer: "", head: { append() {} }, body, documentElement: body, createElement: () => mk(), querySelector: () => sc };
+  const g = { localStorage: w.localStorage, crypto: w.crypto, document: d2, location: { search: "", pathname: "/", hash: "", href: "http://localhost:3000/" }, history: { state: null, replaceState() {} }, navigator: { sendBeacon() {} }, fetch: (u) => { asked.push(u); return Promise.resolve({ json: () => Promise.resolve(resp) }); }, URL, URLSearchParams, Date, JSON, console: { ...console, warn() {} }, setTimeout, clearTimeout, Proxy, Object, Math, encodeURIComponent };
+  g.window = g; vm.createContext(g); vm.runInContext(src, g);
+  await new Promise((r) => setTimeout(r, 10));
+  return { asked, drawn: body.children.length };
+};
+const full = { code: "482173", url: "https://quiry.me/claim/x", title: "t", body: "b", codeLabel: "c", left: "l", cta: "go" };
+let r = await bandRun("tmp-0123456789", full); assert.equal(r.asked.length, 1); assert.equal(r.drawn, 1, "미리보기 응답이면 띠를 그린다");
+r = await bandRun("tmp-0123456789", {}); assert.equal(r.asked.length, 1); assert.equal(r.drawn, 0, "빈 응답이면 DOM 에 없다");
+r = await bandRun("acme", full); assert.equal(r.asked.length, 0); assert.equal(r.drawn, 0, "일반 워크스페이스는 요청도 없다");
+r = await bandRun("tmp-0123456789", full, "w.js"); assert.equal(r.drawn, 1, "옛 w.js 설치도 띠를 그린다");
+console.log("PASS claim band loader");

@@ -3,7 +3,8 @@ import { createHmac, createHash, randomBytes } from "node:crypto";
 import { db, must } from "./db";
 import { baseUrl } from "./base-url";
 import { installCode } from "./install-code";
-import { CLAIMABLE } from "./claimable-config";
+import { CLAIMABLE, isPreviewHost } from "./claimable-config";
+import { t, type Locale } from "./i18n";
 import { parseRef } from "./install-status";
 import { parseSiteUrl, widgetKeyOf } from "./self-signup";
 
@@ -82,4 +83,23 @@ export async function createClaimable(body: unknown, ip: string): Promise<Result
     throw ins.error;
   }
   return view(ins.data as Row, false);
+}
+
+// 임시 워크스페이스 위젯 띠(ClaimWidget). 요청한 사이트(Origin)가 미리보기 주소일 때만 코드와 문구를 내려 준다. 그 밖에는 빈 객체라 응답 본문에도 코드가 없다.
+// ponytail: Origin 은 브라우저가 붙이는 값이라 curl 로 흉내 낼 수 있다(미리보기 주소가 공유되면 코드도 보이는 약점과 같은 선)
+export async function claimBand(ws: string, w: string, origin: string | null, locale: Locale): Promise<Record<string, unknown>> {
+  if (!/^tmp-[0-9a-f]{10}$/.test(ws)) return {};
+  let host = "";
+  try { host = new URL(origin ?? "").hostname; } catch { return {}; }
+  if (!isPreviewHost(host)) return {};
+  const wsRow = must(await db().from("workspaces").select("id").eq("slug", ws).maybeSingle()) as { id: string } | null;
+  if (!wsRow) return {};
+  const c = must(await db().from("claimables").select("id,expires_at,widget_id").eq("workspace_id", wsRow.id).is("claimed_at", null).is("retired_at", null).maybeSingle()) as { id: string; expires_at: string; widget_id: string | null } | null;
+  const left = c ? Math.ceil((Date.parse(c.expires_at) - Date.now()) / 86400_000) : 0;
+  if (!c || left <= 0) return {};
+  return {
+    code: claimCode(c.id), url: `${baseUrl()}/claim/${claimToken(c.id)}`,
+    title: t(locale, "claim.band.title"), body: t(locale, "claim.band.body"), codeLabel: t(locale, "claim.band.code"),
+    left: t(locale, "claim.band.left", { n: left }), cta: t(locale, "claim.band.cta"),
+  };
 }
