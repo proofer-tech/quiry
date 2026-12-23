@@ -45,6 +45,10 @@ How to receive and answer conversations in the quiry console, in the order you m
 - [Show a survey on your site](/docs/form-install): add the survey module, attach it to a button, Quiry.form.open
 - [Responses and conversations](/docs/form-responses): response table and filters, CSV, conversations started by a survey
 
+## quiry Link
+
+- [Make, place and check a link](/docs/link-campaign): short links, QR codes, UTM tags and visits
+
 ## Team and integrations
 
 - [Members and permission groups](/docs/members): invite members and decide what they can do
