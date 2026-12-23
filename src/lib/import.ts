@@ -2,7 +2,7 @@ import "server-only";
 import { db, must, rpc } from "./db";
 import { t, type Locale } from "./i18n";
 import { normEmail, normPhone } from "./identity";
-import { IMPORT_LIMITS, isParseError, parseCsv, parseLocalTime, readImport, toCsv, colLabel, type ImportKind, type ParsedFile, type ParsedRow, type TableKind } from "./import-csv";
+import { IMPORT_LIMITS, isParseError, parseCsv, parseLocalTime, readImport, readSendMail, toCsv, colLabel, type ImportKind, type ParsedFile, type ParsedRow, type TableKind } from "./import-csv";
 import { maxLen, QUESTION_COLS, type QuestionRow } from "./form-submit";
 import { versionName } from "./term-version";
 import { fieldValuesOf, listFieldDefs, listTags, tagsOf, type FieldDef } from "./lead";
@@ -21,7 +21,10 @@ type Idents = { emails: string[]; phones: string[] };
 // tags: 태그 이름, fields: { 필드 id 또는 'n:<새 필드 이름>': 값 }, sites: 사이트 id(cmd_import_chunk 가 읽는다. 20261206040000)
 // consents: 과거 동의 이관. cmd_import_chunk 가 import_apply_extras 로 cmd_consent(source=import) 에 넘긴다(20261216020000)
 export type ConsentOp = { item_id: string; kind: "granted" | "withdrawn"; at: string; text_id: string | null };
-type Extras = { tags?: string[]; fields?: Record<string, string>; sites?: string[]; consents?: ConsentOp[] };
+// mail_off: 발송 메일 안 받음으로 넣는다. at 은 '메일 끈 시각'(없으면 null: cmd_import_chunk 가 반영 시각을 쓴다). 이미 끈 고객은 DB 가 그대로 둔다(20261223070000)
+export type MailOff = { at: string | null };
+type Extras = { tags?: string[]; fields?: Record<string, string>; sites?: string[]; consents?: ConsentOp[]; mail_off?: MailOff };
+type Full = Required<Omit<Extras, "mail_off">> & Pick<Extras, "mail_off">;
 export type Op =
   | ({ t: "c_new"; ref: string; name: string | null; memo: string | null; external_id: string | null } & Idents & Extras)
   | ({ t: "c_upd"; id: string; name?: string; memo?: string; external_id?: string } & Idents & Extras)
@@ -30,8 +33,8 @@ export type Op =
 export type Skip = { row: number; reason: string; cells: string[] };
 export type FirstConv = { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] };
 // 고객 파일 미리보기: 열마다 들어가는 곳(to), 새로 만들 태그 수, 맞는 필드가 없는 열, 사이트를 못 찾은 줄
-export type ContactColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "consent_item" | "consent_status" | "consent_at" | "consent_version" | "field" | "new_field" | "memo_append" | "skip";
-export type ContactPreview = { cols: { header: string; to: ContactColTo; field?: string }[]; consents?: number; new_tags: number; new_tag_names: string[]; unmatched_cols: string[]; site_missing: { row: number; value: string }[]; site_missing_total: number; site: string | null };
+export type ContactColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "send_mail" | "send_mail_off_at" | "consent_item" | "consent_status" | "consent_at" | "consent_version" | "field" | "new_field" | "memo_append" | "skip";
+export type ContactPreview = { cols: { header: string; to: ContactColTo; field?: string }[]; consents?: number; mail_off?: number; new_tags: number; new_tag_names: string[]; unmatched_cols: string[]; site_missing: { row: number; value: string }[]; site_missing_total: number; site: string | null };
 export type ExtraChoice = "field" | "memo" | "skip";
 export type PlanOpts = { site?: string | null; extra?: Record<string, ExtraChoice>; extraDefault?: ExtraChoice }; // site: 파일 전체 사이트 id, extra: 맞는 필드가 없는 열 이름 -> 처리(기본 건너뛰기)
 export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] } };
@@ -174,30 +177,33 @@ async function siteFinder(ws: string): Promise<{ ids: Set<string>; find: (v: str
   return { ids: new Set(ws_.map((w) => w.id)), find: (v) => by.get(lc(v)) ?? by.get(hostOf(v)) ?? null };
 }
 
-type Existing = { tags: Set<string>; values: Record<string, string>; sites: Set<string> };
+type Existing = { tags: Set<string>; values: Record<string, string>; sites: Set<string>; mailOff: boolean };
 async function existingOf(ws: string, ids: string[]): Promise<Map<string, Existing>> {
   const [tg, fv] = await Promise.all([tagsOf(ws, ids), fieldValuesOf(ws, ids)]);
-  const out = new Map<string, Existing>(ids.map((id) => [id, { tags: new Set((tg.get(id) ?? []).map((x) => lc(x.name))), values: fv.get(id) ?? {}, sites: new Set<string>() }]));
+  const out = new Map<string, Existing>(ids.map((id) => [id, { tags: new Set((tg.get(id) ?? []).map((x) => lc(x.name))), values: fv.get(id) ?? {}, sites: new Set<string>(), mailOff: false }]));
   for (const b of batches(ids, 150)) {
     const r = must(await db().from("contact_sites").select("contact_id,widget_id").eq("workspace_id", ws).in("contact_id", b)) as { contact_id: string; widget_id: string }[];
     for (const x of r) out.get(x.contact_id)?.sites.add(x.widget_id);
+    const off = must(await db().from("contacts").select("id").eq("workspace_id", ws).in("id", b).not("send_mail_off_at", "is", null)) as { id: string }[];
+    for (const x of off) out.get(x.id)!.mailOff = true;
   }
   return out;
 }
 
 // 줄의 태그, 필드 값, 사이트를 고객 작업에 합친다. 이미 있는 고객이면 지금 있는 것과 같은 값은 뺀다. 바뀐 것이 있으면 true
-function addExtras(r: Rec, x: Required<Extras>, ex: Existing | undefined): boolean {
+function addExtras(r: Rec, x: Full, ex: Existing | undefined): boolean {
   const o: Extras = r.op ?? r.upd ?? {};
-  const had = (): Required<Extras> => ({ tags: o.tags ?? [], fields: o.fields ?? {}, sites: o.sites ?? [], consents: o.consents ?? [] });
+  const had = (): Full => ({ tags: o.tags ?? [], fields: o.fields ?? {}, sites: o.sites ?? [], consents: o.consents ?? [], mail_off: o.mail_off });
   const cur = had();
   const tags = x.tags.filter((n) => !ex?.tags.has(lc(n)) && !cur.tags.some((y) => lc(y) === lc(n)));
   const fields = Object.entries(x.fields).filter(([k, v]) => (ex?.values[k] ?? cur.fields[k]) !== v);
   const sites = x.sites.filter((w) => !ex?.sites.has(w) && !cur.sites.includes(w));
   // 동의는 이력에 추가만 하므로 같은 항목, 시각, 상태가 이미 작업에 있는 것만 뺀다
   const consents = x.consents.filter((c) => !cur.consents.some((y) => y.item_id === c.item_id && y.at === c.at && y.kind === c.kind));
-  if (!tags.length && !fields.length && !sites.length && !consents.length) return false;
+  const mail = x.mail_off && !ex?.mailOff && !cur.mail_off ? x.mail_off : undefined; // 이미 끈 고객과 이 파일에서 이미 끈 줄은 건너뛴다
+  if (!tags.length && !fields.length && !sites.length && !consents.length && !mail) return false;
   const tgt = (r.op ?? (r.upd ??= { t: "c_upd", id: r.id, emails: [], phones: [] })) as Extras;
-  tgt.tags = [...cur.tags, ...tags]; tgt.fields = { ...cur.fields, ...Object.fromEntries(fields) }; tgt.sites = [...cur.sites, ...sites]; if (consents.length) tgt.consents = [...cur.consents, ...consents];
+  tgt.tags = [...cur.tags, ...tags]; tgt.fields = { ...cur.fields, ...Object.fromEntries(fields) }; tgt.sites = [...cur.sites, ...sites]; if (consents.length) tgt.consents = [...cur.consents, ...consents]; if (mail) tgt.mail_off = mail;
   return true;
 }
 
@@ -232,7 +238,7 @@ async function consentReader(ws: string, file: ParsedFile, L: Locale, tz: string
 }
 
 async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: string, tz: string, opts: PlanOpts = {}): Promise<Plan> {
-  const skips: Skip[] = [], ok: { p: ParsedRow; w: Who; memo: string; x: Required<Extras> }[] = [];
+  const skips: Skip[] = [], ok: { p: ParsedRow; w: Who; memo: string; x: Full }[] = [];
   const consentOf = await consentReader(ws, file, L, tz);
   const [defs, tagList, sf] = await Promise.all([listFieldDefs(ws), listTags(ws), siteFinder(ws)]);
   const defBy = new Map(defs.map((d) => [lc(d.name), d]));
@@ -253,7 +259,15 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
     let memo = p.v.memo ?? "";
     if (name.length > LEN.name) { skips.push(skipOf(file, p, t(L, "import.skip.tooLong", { field: colLabel("contacts", "name", L) }))); continue; }
     const cells = file.cells.get(p.row) ?? [];
-    const x: Required<Extras> = { tags: [], fields: {}, sites: [], consents: [] };
+    const x: Full = { tags: [], fields: {}, sites: [], consents: [] };
+    const sm = readSendMail(p.v.send_mail ?? "");
+    if (sm === "bad") { skips.push(skipOf(file, p, t(L, "import.skip.sendMail", { value: (p.v.send_mail ?? "").slice(0, 20) }))); continue; }
+    if (sm === "off") { // 안 받음 줄만 끈다. 받음과 빈 칸은 지금 값을 둔다
+      const at = (p.v.send_mail_off_at ?? "").trim();
+      const iso = at ? parseLocalTime(at, tz) : null;
+      if (at && !iso) { skips.push(skipOf(file, p, t(L, "import.skip.mailOffTime", { value: at.slice(0, 30) }))); continue; }
+      x.mail_off = { at: iso && Date.parse(iso) <= Date.now() ? iso : null }; // 미래 시각은 반영 시각으로 둔다
+    }
     let bad: string | null = null;
     for (const c of xcols) {
       const v = (cells[c.i] ?? "").trim();
@@ -309,8 +323,9 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
     const hd = h.replace(/^﻿/, "").trim();
     return xc ? { header: hd, to: xc.to, ...(xc.def ? { field: xc.def.name } : {}) } : { header: hd, to: (colOf.get(i) as ContactColTo | undefined) ?? "skip" };
   }).filter((c) => c.header);
+  const nMailOff = ops.reduce((n, o) => n + ("mail_off" in o && o.mail_off ? 1 : 0), 0);
   const nConsents = ops.reduce((n, o) => n + ("consents" in o ? o.consents?.length ?? 0 : 0), 0);
-  const contact: ContactPreview = { cols, ...(nConsents ? { consents: nConsents } : {}), new_tags: newTags.size, new_tag_names: [...newTagNames.values()].slice(0, 20), unmatched_cols: xcols.filter((c) => !c.def).map((c) => c.h), site_missing: siteMissing.slice(0, 50), site_missing_total: siteMissing.length, site: fileSite };
+  const contact: ContactPreview = { cols, ...(nConsents ? { consents: nConsents } : {}), ...("send_mail" in file.cols ? { mail_off: nMailOff } : {}), new_tags: newTags.size, new_tag_names: [...newTagNames.values()].slice(0, 20), unmatched_cols: xcols.filter((c) => !c.def).map((c) => c.h), site_missing: siteMissing.slice(0, 50), site_missing_total: siteMissing.length, site: fileSite };
   const summary: Summary = { kind: "contacts", rows: file.rows.length, new: nNew, updated: ops.length - nNew, skipped: skips.length, locked: await lockedOf(ws, nNew), conversations: 0, messages: 0, contacts_created: nNew, contact };
   return { v: 1, kind: "contacts", file_name: fileName, header: file.header, skips, chunks: batches(ops, CHUNK.contacts), summary };
 }

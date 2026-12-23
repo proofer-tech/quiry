@@ -13,7 +13,8 @@ export const IMPORT_COLS = {
 } as const;
 // 고객 가져오기가 읽는 열. IMPORT_COLS.contacts 는 내보내기 머리글도 정하므로 건드리지 않고, 가져오기는 사이트와 태그 열을 더해서 읽는다
 // 과거 동의 이관(consent_*): 한 줄에 항목 하나. 항목, 상태, 원래 시각은 함께 있어야 하고 문구 버전은 비워도 된다
-export const CONTACT_IMPORT_COLS = [...IMPORT_COLS.contacts, "site", "tags", "consent_item", "consent_status", "consent_at", "consent_version"] as const;
+// 발송 메일 받기(send_mail)와 메일 끈 시각(send_mail_off_at): 스티비 같은 곳에서 수신거부한 사람을 옮길 때 쓴다. 가져오기는 끄기만 하고 끈 메일을 다시 켜지 않는다
+export const CONTACT_IMPORT_COLS = [...IMPORT_COLS.contacts, "site", "tags", "send_mail", "send_mail_off_at", "consent_item", "consent_status", "consent_at", "consent_version"] as const;
 const colsOf = (kind: TableKind): readonly string[] => (kind === "contacts" ? CONTACT_IMPORT_COLS : IMPORT_COLS[kind]);
 export type ContactCol = (typeof CONTACT_IMPORT_COLS)[number];
 export type ConvCol = (typeof IMPORT_COLS.conversations)[number];
@@ -21,7 +22,9 @@ export type ConvCol = (typeof IMPORT_COLS.conversations)[number];
 // 한글과 영어 머리글 말고 받아 주는 영어 별칭(엑셀에서 흔히 쓰는 이름)
 const ALIASES: Record<string, string[]> = {
   "contacts.email": ["e-mail", "mail"], "contacts.phone": ["mobile", "phone number", "tel"], "contacts.external_id": ["externalid", "external id", "id", "member id", "user id", "회원 id", "회원id", "외부 id"],
-  "contacts.memo": ["note", "notes"], "contacts.site": ["website"], "contacts.tags": ["tag", "labels"], "contacts.consent_item": ["consent item", "consent"], "contacts.consent_status": ["consent status"], "contacts.consent_at": ["consent time", "consented at"], "contacts.consent_version": ["consent version", "terms version"], "conversations.email": ["customer email", "e-mail"], "conversations.phone": ["customer phone", "mobile"],
+  "contacts.memo": ["note", "notes"], "contacts.site": ["website"],
+  "contacts.send_mail": ["수신거부", "수신 상태", "구독 상태", "구독상태", "unsubscribed", "subscribed", "subscription", "subscription status", "send mail", "email status", "mail status"],
+  "contacts.send_mail_off_at": ["수신거부일", "수신거부 시각", "수신거부 일시", "구독취소일", "unsubscribed at", "unsubscribe date", "unsubscribed date", "mail off at"], "contacts.tags": ["tag", "labels"], "contacts.consent_item": ["consent item", "consent"], "contacts.consent_status": ["consent status"], "contacts.consent_at": ["consent time", "consented at"], "contacts.consent_version": ["consent version", "terms version"], "conversations.email": ["customer email", "e-mail"], "conversations.phone": ["customer phone", "mobile"],
   "conversations.external_id": ["customer external id", "customer id"], "conversations.conv": ["conversation", "conversation id", "conversation no"],
   "conversations.operator": ["operator", "agent"], "conversations.at": ["time", "sent at", "timestamp", "date"], "conversations.body": ["message", "text", "content"],
 };
@@ -130,6 +133,15 @@ export function readImport(kind: TableKind, text: string): ParsedFile | ParseErr
 }
 
 export const isParseError = (x: ParsedFile | ParseError): x is ParseError => "error" in x;
+
+// 발송 메일 받기 칸의 값. 받음(on), 안 받음(off), 빈 칸(null: 지금 값을 둔다), 못 읽음(bad)
+const MAIL_ON = new Set(["받음", "구독중", "구독", "구독함", "발송", "subscribed", "subscribe", "receive", "receiving", "yes", "y", "true", "on", "1", "o"]);
+const MAIL_OFF = new Set(["안받음", "받지않음", "수신거부", "수신거부함", "거부", "구독취소", "구독해지", "해지", "unsubscribed", "unsubscribe", "optout", "optedout", "notreceiving", "no", "n", "false", "off", "0", "x"]);
+export function readSendMail(v: string): "on" | "off" | "bad" | null {
+  const k = v.trim().toLowerCase().replace(/[\s_\-]/g, "");
+  if (!k) return null;
+  return MAIL_OFF.has(k) ? "off" : MAIL_ON.has(k) ? "on" : "bad";
+}
 
 // 시각 "YYYY-MM-DD HH:mm"(초와 T 구분도 받는다)를 워크스페이스 시간대로 읽어 UTC ISO 로 바꾼다
 export function parseLocalTime(s: string, tz: string): string | null {

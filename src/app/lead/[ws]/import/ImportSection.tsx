@@ -8,8 +8,8 @@ import type { Locale } from "@/lib/i18n";
 // 데이터 가져오기(설정 > 기본). 파일을 올리면 서버가 미리보기(DB 에 쓰지 않음)를 만들고, 사람이 누르면 조각으로 나눠 반영한다.
 // 문구는 서버가 사전에서 골라 labels 로 내려 준다(자리표시자 {n} 등을 여기서 채운다).
 type Kind = "contacts" | "conversations";
-type ColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "field" | "new_field" | "memo_append" | "skip";
-type ContactPv = { cols: { header: string; to: ColTo; field?: string }[]; new_tags: number; new_tag_names?: string[]; unmatched_cols: string[]; site_missing_total: number; site: string | null };
+type ColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "send_mail" | "send_mail_off_at" | "field" | "new_field" | "memo_append" | "skip";
+type ContactPv = { cols: { header: string; to: ColTo; field?: string }[]; mail_off?: number; new_tags: number; new_tag_names?: string[]; unmatched_cols: string[]; site_missing_total: number; site: string | null };
 type Summary = { contact?: ContactPv; first?: { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] }; locked_conversations?: number; kind: Kind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number };
 type Preview = { token: string; file_name: string; summary: Summary; chunks: number; skips: { row: number; reason: string }[] };
 export type Recent = { id: string; text: string; undoable: boolean } | null;
@@ -47,6 +47,7 @@ function colRows(cp: ContactPv, L: Record<string, string>, extra: Record<string,
       to = <><span style={k}>{L["preview.toTags"]}</span>{cp.new_tags > 0 && <><span className="q-tags" style={{ display: "inline-flex", verticalAlign: "middle", maxWidth: "none" }}>{(cp.new_tag_names ?? []).map((n) => <span key={n} className="q-tag">{n}</span>)}</span><div style={{ color: "var(--q-ok, #2C7A47)", marginTop: 4 }}>{fill(L["preview.newTags"], { n: cp.new_tags })}</div></>}</>;
     } else if (c.to === "field") to = <><span style={k}>{L["preview.toField"]}</span>{c.field ?? c.header}</>;
     else if (c.to === "site") to = L["preview.toSite"];
+    else if (c.to === "send_mail" || c.to === "send_mail_off_at") to = L["preview.toSendMail"];
     else to = L["preview.pickSkip"];
     rows.push(<tr key={c.header}><td style={{ ...td, fontWeight: 700, width: 120 }}>{c.header}</td><td style={td}>{to}</td></tr>);
   }
@@ -200,6 +201,7 @@ export default function ImportSection({ ws, locale, labels: L, recent, canContac
                   </div>
                 </div>
                 <p className="q-muted" style={{ margin: "-6px 0 0" }}>{L["preview.siteNote"]}</p>
+                {cp.mail_off !== undefined && <p className="q-muted" style={{ margin: 0 }}>{fill(L["preview.mailOff"], { n: cp.mail_off })}</p>}
                 {cp.site_missing_total > 0 && <p className="q-note warn" style={{ margin: 0 }}>{fill(L["preview.siteMissing"], { n: cp.site_missing_total })}</p>}
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--q-fs-help)" }}>
                   <thead><tr className="q-muted"><th align="left" style={{ padding: "6px 8px", fontWeight: 400 }}>{L["preview.colFile"]}</th><th align="left" style={{ padding: "6px 8px", fontWeight: 400 }}>{L["preview.colTo"]}</th></tr></thead>

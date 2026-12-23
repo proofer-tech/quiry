@@ -1,0 +1,69 @@
+// 고객 가져오기의 발송 메일 받기 열 시험(머리글 별칭, 값 읽기, 안 받음만 끄기, 이미 끈 고객 건너뛰기, 미리 보기 수, 템플릿). DB 불필요: 가짜 PostgREST 서버에 실제 import.ts 를 붙인다.
+// 실행: NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-import-mail-off-plan.cts
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+
+const OFF_ID = "33333333-3333-3333-3333-333333333333";
+const tables: Record<string, unknown[]> = {
+  workspaces: [{ id: "w", plan: "partner" }],
+  contact_identities: [{ id: "i1", workspace_id: "w", contact_id: OFF_ID, kind: "email", value: "off@x.co", verified_at: null }],
+  contacts: [{ id: OFF_ID, workspace_id: "w", name: "이미끔", memo: null, external_id: null, merged_into: null, send_mail_off_at: "2025-01-01T00:00:00Z" }],
+};
+const srv = createServer((req, res) => {
+  const t = new URL(req.url!, "http://x").pathname.split("/").pop()!;
+  res.setHeader("content-type", "application/json");
+  res.end(JSON.stringify(tables[t] ?? []));
+});
+
+(async () => {
+  await new Promise<void>((r) => srv.listen(0, r));
+  process.env.SUPABASE_URL = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`;
+  process.env.SUPABASE_SECRET_KEY = "x";
+  const csvLib = await import("../src/lib/import-csv");
+  const { buildPlan, isFail } = await import("../src/lib/import");
+  // 내보내기 머리글은 그대로고 가져오기만 두 열을 더 읽는다
+  assert.ok(!(csvLib.IMPORT_COLS.contacts as readonly string[]).includes("send_mail"));
+  assert.ok(csvLib.CONTACT_IMPORT_COLS.includes("send_mail") && csvLib.CONTACT_IMPORT_COLS.includes("send_mail_off_at"));
+  // 머리글 별칭
+  for (const h of ["발송 메일 받기", "수신거부", "unsubscribed", "구독 상태", "Receive mail"]) {
+    const f = csvLib.readImport("contacts", `이메일,${h}\r\na@x.co,안 받음`);
+    assert.ok(!csvLib.isParseError(f), h);
+    assert.equal(Object.keys(f.cols).includes("send_mail"), true, `${h} -> send_mail`);
+  }
+  // 값 읽기
+  for (const v of ["안 받음", "수신거부", "unsubscribed"]) assert.equal(csvLib.readSendMail(v), "off", v);
+  for (const v of ["받음", "구독 중", "subscribed"]) assert.equal(csvLib.readSendMail(v), "on", v);
+  assert.equal(csvLib.readSendMail("  "), null);
+  assert.equal(csvLib.readSendMail("글쎄"), "bad");
+  // 템플릿
+  const tpl = csvLib.templateCsv("contacts", "ko");
+  assert.ok(tpl.includes("발송 메일 받기") && tpl.includes("메일 끈 시각"), "템플릿에 두 열");
+
+  const csv = [
+    "이름,이메일,발송 메일 받기,메일 끈 시각",
+    "김하나,a@x.co,안 받음,2025-03-02 14:30",
+    "이둘,b@x.co,수신거부,",
+    "삼,c@x.co,받음,",
+    "사,d@x.co,,",
+    "오,e@x.co,글쎄,",
+    "육,f@x.co,안 받음,어제",
+    "이미끔,off@x.co,안 받음,2025-04-01",
+  ].join("\r\n");
+  const p = await buildPlan("w", "contacts", csv, "ko", "t.csv", "Asia/Seoul");
+  assert.ok(!isFail(p));
+  const ops = p.chunks.flat() as any[];
+  const by = (e: string) => ops.find((o) => o.emails?.includes(e));
+  assert.deepEqual(by("a@x.co").mail_off, { at: "2025-03-02T05:30:00.000Z" }, "시각은 워크스페이스 시간대로 읽는다");
+  assert.deepEqual(by("b@x.co").mail_off, { at: null }, "시각이 없으면 반영 시각(null)");
+  assert.equal(by("c@x.co").mail_off, undefined, "받음은 지금 값을 둔다");
+  assert.equal(by("d@x.co").mail_off, undefined, "빈 칸은 지금 값을 둔다");
+  assert.equal(by("e@x.co"), undefined, "못 읽는 값은 건너뛴다");
+  assert.equal(by("f@x.co"), undefined, "못 읽는 시각은 건너뛴다");
+  assert.equal(by("off@x.co"), undefined, "이미 끈 고객은 작업이 없다");
+  assert.equal(p.skips.length, 3);
+  assert.equal(p.summary.contact?.mail_off, 2, "미리 보기: 안 받음으로 들어가는 사람");
+  assert.deepEqual(p.summary.contact?.cols.filter((c) => c.header.includes("발송") || c.header.includes("끈")).map((c) => c.to), ["send_mail", "send_mail_off_at"]);
+  console.log("ok import mail off plan");
+  srv.close();
+})().catch((e) => { console.error(e); process.exit(1); });
