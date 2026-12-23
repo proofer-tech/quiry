@@ -24,3 +24,18 @@ g.Quiry.identify({ id: "u1", hash: "x" });
 assert.equal(sent.length, 1); assert.equal(sent[0].t, "identify");
 assert.equal(sent[0].vq.length, 50, "방문은 최근 50건까지"); assert.ok(!sent[0].qlk);
 console.log("PASS core defer");
+
+// data-ref: 있으면 seen 보고에 싣고, 없으면(옛 설치) null
+// seen 은 500ms 뒤에 속성을 읽으므로 보고를 받을 때까지 속성을 바꿔 둔다
+const seenWith = async (extra, path = "core.js") => {
+  const o = script.src, ga = script.getAttribute;
+  script.src = "https://quiry.me/" + path; script.getAttribute = (n) => extra[n.replace("data-", "")] ?? ga(n);
+  sandbox("");
+  await new Promise((r) => setTimeout(r, 700));
+  script.src = o; script.getAttribute = ga;
+  return sent.find((m) => m.modules);
+};
+assert.equal((await seenWith({ ref: "llms-chat" })).ref, "llms-chat");
+assert.equal((await seenWith({})).ref, null, "data-ref 없으면 null");
+assert.equal((await seenWith({}, "w.js")).ref, null, "옛 w.js 도 그대로");
+console.log("PASS core ref");

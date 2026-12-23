@@ -1,4 +1,4 @@
-/* quiry 코어(core.js). <script src="https://quiry.me/core.js" data-workspace="<ws>" data-modules="chat,form" data-widget="<widget>" async></script>
+/* quiry 코어(core.js). <script src="https://quiry.me/core.js" data-workspace="<ws>" data-modules="chat,form" data-widget="<widget>" data-ref="<설치 출처 슬러그, 선택>" async></script>
  * 모듈 런타임(등록, 쌓기, 점 이름 호출 재실행, 모듈 안 오면 경고, seen 보고)과 범용 고객 추적(identify, quiry link 귀속, 방문 기록)을 맡는다.
  * 모듈(/m/<이름>.js)은 Quiry.module(이름, 버전, 구현)을 부르고, 코어보다 먼저 오면 Quiry.m 에 [이름, 버전, 구현] 을 쌓는다.
  * 구현이 함수면 코어가 ctx({s: 코어 script, base, ws, wk, A: data- 속성 읽기, pv}) 로 불러 그 결과를 Quiry[이름] 에 둔다.
@@ -32,7 +32,7 @@
   // 설치 보고: 코어와 모듈 이름, 버전. 등록이 몰리면 한 번으로 묶는다
   function seen() {
     clearTimeout(rt);
-    pv || (rt = setTimeout(function () { navigator.sendBeacon(base + "/api/widget/seen", JSON.stringify({ ws: ws, w: wk, modules: mods })); }, 500));
+    pv || (rt = setTimeout(function () { navigator.sendBeacon(base + "/api/widget/seen", JSON.stringify({ ws: ws, w: wk, modules: mods, ref: A("ref") })); }, 500));
   }
   function reg(n, v, o) {
     mods[n] = v;

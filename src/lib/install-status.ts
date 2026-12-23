@@ -14,6 +14,9 @@ export function parseModules(raw: unknown): { name: string; version: string }[] 
   return Object.entries(o as Record<string, unknown>).filter(([k, v]) => NAME.test(k) && typeof v === "string").slice(0, 16).map(([name, v]) => ({ name, version: (v as string).slice(0, 32) }));
 }
 
+// data-ref(설치 출처, 예: llms-chat, docs-lovable): 소문자 슬러그 1~32자만 받고 나머지는 없는 것으로 본다
+export function parseRef(v: unknown): string | null { return typeof v == "string" && /^[a-z0-9][a-z0-9-]{0,31}$/.test(v) ? v : null; }
+
 // 설치 확인 보고: 코어를 본 때는 항상, 모듈은 보고된 것만 갱신한다
 export async function reportInstall(widgetId: string, modules: unknown) {
   const now = new Date().toISOString();
@@ -25,10 +28,13 @@ export async function reportInstall(widgetId: string, modules: unknown) {
 // 모듈이 보낸 sendBeacon 보고(POST /api/widget/seen). Origin(없으면 Referer)이 이 사이트의 허용 도메인이나 파비콘 출처와 맞을 때만 쓴다
 // 같은 모듈은 1분에 한 번만 쓰고, 처음 보인 모듈은 site.module_seen 을 남긴다
 // ponytail: 읽고 쓰는 사이에 두 요청이 겹치면 이벤트가 두 번 남을 수 있다. 문제가 되면 DB 쪽 insert-on-conflict 로 옮긴다
-export async function reportSeen(w: { id: string; allowed_origins?: string[] | null; favicon_origin?: string | null }, workspaceId: string, req: Request, raw: unknown) {
+export async function reportSeen(w: { id: string; allowed_origins?: string[] | null; favicon_origin?: string | null }, workspaceId: string, req: Request, raw: unknown, ref?: unknown) {
   let origin: string | null = null;
   try { const h = req.headers.get("origin") ?? req.headers.get("referer"); origin = h ? new URL(h).origin : null; } catch { origin = null; }
   if (!origin || !originAllowed(origin, [...(w.allowed_origins ?? []), ...(w.favicon_origin ? [w.favicon_origin] : [])])) return;
+  const r = parseRef(ref);
+  // 첫 ref 만 남긴다: install_ref 가 비어 있을 때만 쓴다(이미 있으면 0행)
+  if (r) await db().from("widgets").update({ install_ref: r, install_ref_at: new Date().toISOString() }).eq("id", w.id).is("install_ref", null).then(() => null, () => null);
   const mods = parseModules(raw);
   if (!mods.length) return;
   const now = Date.now();

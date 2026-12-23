@@ -14,7 +14,7 @@ const srv = createServer((req, res) => {
     const json = (v: unknown) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(v)); };
     if (last === "widgets") {
       const w = widgets[eq("id")!]; const ok = !!w && (!eq("workspace_id") || w.workspace_id === eq("workspace_id"));
-      if (req.method === "PATCH") { if (ok) Object.assign(w, body); return json(null); }
+      if (req.method === "PATCH") { if (ok && (!u.searchParams.get("install_ref") || w.install_ref == null)) Object.assign(w, body); return json(null); }
       return json(ok ? (single ? w : [w]) : single ? null : []);
     }
     if (last === "widget_modules") {
@@ -27,7 +27,7 @@ const srv = createServer((req, res) => {
 await new Promise<void>((r) => srv.listen(0, r));
 process.env.SUPABASE_URL = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`;
 process.env.SUPABASE_SECRET_KEY = "x";
-const { reportInstall, siteInstallStatus, parseModules } = await import("../src/lib/install-status");
+const { reportInstall, siteInstallStatus, parseModules, parseRef, reportSeen } = await import("../src/lib/install-status");
 const ctx = { workspace: { id: "wA" } } as never;
 
 // modules 없는 기존 보고: core 만 갱신, 오류 없음
@@ -55,5 +55,15 @@ assert.deepEqual(st!.modules.map((m) => m.name), ["chat"]);
 await reportInstall("s2", { chat: "1.0.0", form: "1.0.0" });
 st = await siteInstallStatus(ctx, "s2");
 assert.deepEqual(st!.modules.map((m) => m.name), ["chat", "form"]);
+// data-ref: 슬러그만 받고, 첫 값만 남긴다(core 만 있는 설치도 포함)
+assert.equal(parseRef("llms-chat"), "llms-chat"); assert.equal(parseRef("Bad Ref"), null); assert.equal(parseRef("a".repeat(33)), null); assert.equal(parseRef(null), null);
+const rq = new Request("https://quiry.me/api/widget/seen", { method: "POST", headers: { origin: "https://shop.example.com" } });
+const w1 = { id: "s1", allowed_origins: ["https://shop.example.com"] };
+await reportSeen(w1, "wA", rq, {}, "llms-chat");
+assert.equal(widgets.s1.install_ref, "llms-chat"); assert.ok(widgets.s1.install_ref_at);
+await reportSeen(w1, "wA", rq, {}, "docs-lovable");
+assert.equal(widgets.s1.install_ref, "llms-chat", "이미 있으면 덮지 않는다");
+await reportSeen({ id: "sb", allowed_origins: ["https://shop.example.com"] }, "wB", rq, {}, "Bad Ref");
+assert.equal(widgets.sb.install_ref, undefined);
 console.log("ok install-status");
 srv.close();

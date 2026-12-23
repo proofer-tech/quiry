@@ -112,7 +112,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
         try {
           const j = JSON.parse(text) as Body;
           const wc = await loadWidget(String(j.ws ?? ""), String(j.w ?? ""));
-          await reportSeen(wc.widget, wc.workspace.id, req, j.modules);
+          await reportSeen(wc.widget, wc.workspace.id, req, j.modules, j.ref);
         } catch { /* 보고는 조용히 버린다 */ }
       }
       return new Response(null, { status: 204 });
