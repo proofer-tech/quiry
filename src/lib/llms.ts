@@ -6,7 +6,7 @@ import { getPlanTable } from "./plan-table";
 // 호스트별 llms.txt 본문. quiry.me, lead 는 패밀리 목차, 다섯 앱 호스트는 그 앱만 다룬다.
 export type LlmsApp = "chat" | "form" | "link" | "send" | "term";
 const APPS: LlmsApp[] = ["chat", "form", "link", "send", "term"];
-const USE_COUNT: Record<LlmsApp, number> = { chat: 4, form: 3, link: 3, send: 3, term: 3 };
+const USE_COUNT: Record<LlmsApp, number> = { chat: 6, form: 5, link: 4, send: 5, term: 4 };
 // 앱-장 대응표: 앱 llms.txt 의 매뉴얼 링크는 여기서만 만든다. MANUAL_GROUPS 에 없는 장은 링크에서 빠지고, 장이 생기면 코드 수정 없이 나타난다.
 const APP_CHAPTERS: Record<LlmsApp, string[]> = {
   chat: ["install", "add-chat-nextjs", "identify-users", "email-reply", "mcp-clients"],
@@ -52,6 +52,10 @@ function family(): string {
 ## Apps
 
 ${APPS.map((a) => `- [quiry ${a}](${host(a)}/llms.txt): ${t("ko", `llms.family.${a}`)} / ${t("en", `llms.family.${a}`)}`).join("\n")}
+
+## Why not build it yourself
+
+${both("llms.family.why")}
 
 ## Install code
 
