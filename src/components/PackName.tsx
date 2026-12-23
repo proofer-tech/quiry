@@ -14,12 +14,13 @@ const GLYPH: Record<PackApp, { vb: string; color: string; body: React.ReactNode 
   link: { vb: "10 40 422 240", color: "#0A7BC4", body: <><path d="M26,60 V230 C26,256 44,262 60,254 M110,142 V260 M170,260 V142 M170,196 C170,160 192,142 220,142 C248,142 270,160 270,196 V260 M330,60 V260 M410,142 L334,214 M360,190 L416,260" /><circle cx="110" cy="92" r="19" fill="#0A7BC4" stroke="none" /></> },
 };
 
-export default function PackName({ app, className }: { app: PackApp; className?: string }) {
+// bare: "Business" 없이 워드마크만 1.3em 으로 그린다(시안 FamilyLanding 의 ? 팝오버 .tip-in .svc-wm)
+export default function PackName({ app, className, bare }: { app: PackApp; className?: string; bare?: boolean }) {
   const g = GLYPH[app];
   return (
     <span className={className} data-pack={app}>
-      <svg viewBox={g.vb} role="img" aria-label={app} stroke={g.color} {...S} style={{ display: "inline-block", height: ".72em", width: "auto", verticalAlign: "-.03em", marginRight: ".3em" }}>{g.body}</svg>
-      Business
+      <svg viewBox={g.vb} role="img" aria-label={app} stroke={g.color} {...S} style={bare ? { display: "block", height: "1.3em", width: "auto", margin: 0 } : { display: "inline-block", height: ".72em", width: "auto", verticalAlign: "-.03em", marginRight: ".3em" }}>{g.body}</svg>
+      {!bare && "Business"}
     </span>
   );
 }

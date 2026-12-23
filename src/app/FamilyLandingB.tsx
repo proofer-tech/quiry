@@ -6,6 +6,7 @@ import FamilyThreads from "./FamilyThreads";
 import "./FamilyLandingB.css";
 import PackName, { type PackApp } from "@/components/PackName";
 import { getPlanTable } from "@/lib/plan-table";
+import { chatBaseUrl, formBaseUrl, linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
 
 // 패밀리 랜딩 아래쪽 절반: AI Native, 쓰던 AI로, 요금, FAQ, 마지막 띠. 화면 정본은 design/snapshot/boards/FamilyLanding.dc.html
 // 움직임(스크롤 등장, 끈 그리기)과 복사 동작은 이 티켓 범위 밖이라 정적이다. 위쪽 절반은 같은 .flb 래퍼 안에서 A1 컴포넌트가 맡는다
@@ -35,6 +36,9 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
   const login = "/login";
   // 개별팩 이름과 가격은 plan-table 표에서 읽는다. 표 값을 바꾸면 이 줄이 따라 바뀐다
   const PACKS = ["chat", "send", "form", "term", "link"].map((c) => getPlanTable().appPacks[c]).filter(Boolean);
+  // 팝오버의 각 줄은 그 앱 랜딩 요금으로 간다. term 랜딩은 아직 없어 아래 개별팩 줄로, send 는 영어 랜딩이 없어 한국어로 보낸다
+  const en = L === "en" ? "/en" : "";
+  const packHref = (app: string) => ({ chat: `${chatBaseUrl()}${en}/#pricing`, send: `${sendBaseUrl()}/#pricing`, form: `${formBaseUrl()}${en}/#pricing`, link: `${linkBaseUrl()}${en}/#pricing` } as Record<string, string>)[app] ?? "#singles";
   const won = (n: number) => (L === "en" ? `KRW ${n.toLocaleString("en-US")}` : `${n.toLocaleString("ko-KR")}원`);
   return (
     <>
@@ -137,7 +141,7 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
                 {[1, 2, 3, 4].map((i) => <li key={i}>{CHECK}{T(`price.biz.l${i}`)}</li>)}
                 <li>{CHECK}<span>{T("price.biz.sms")}<small>{T("price.biz.smss")}</small></span></li>
                 {[5, 6].map((i) => <li key={i}>{CHECK}{T(`price.biz.l${i}`)}</li>)}
-                <li>{CHECK}<span>{T("price.biz.packs")}<span className="apps">{PACKS.map((p) => <span key={p.code}><PackName app={p.app as PackApp} /></span>)}</span></span></li>
+                <li>{CHECK}<span className="ptip-line">{T("price.biz.packs")}<span className="ptip"><button type="button" className="ptip-b" aria-label={T("price.biz.packsAria")} aria-haspopup="true">?</button><span className="ptip-pop"><span className="ptip-in">{PACKS.map((p) => <a key={p.code} href={packHref(p.app)} aria-label={`${p.app} Business: ${T(`price.biz.pack.${p.app}`)}`}><PackName app={p.app as PackApp} bare /><small aria-hidden="true">{T(`price.biz.pack.${p.app}`)}</small></a>)}</span></span></span></span></li>
               </ul>
               {/* 결제 플래그가 꺼져 있는 동안 Business 시작은 도입 문의다 */}
               <OpenWidget spot="landing-pricing-business" className="btn">{T("price.biz.cta")}</OpenWidget>
