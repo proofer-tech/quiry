@@ -3,6 +3,7 @@
 import { quiry } from "@/components/embed/quiry";
 import Link from "next/link";
 import Icon from "@/components/console/Icon";
+import PackName, { type PackApp } from "@/components/PackName";
 import { t, type Locale } from "@/lib/i18n";
 
 // Free, Business, Partner 비교 카드. 결제 화면이 없어 Business 와 Partner 의 시작 버튼은 위젯으로 도입 문의를 연다.
@@ -11,7 +12,7 @@ export default function PlanCards({ locale, plan, ws }: { locale: Locale; plan: 
   const ask = (spot: string) => (quiry()?.open as ((o: { spot: string }) => void) | undefined)?.({ spot });
   const li = (k: string, hit?: boolean, sub?: string) => <li key={k} className={hit ? "hit" : undefined}><Icon name="check" /><span>{T(`settings.plan.${k}`)}{sub && <small>{T(`settings.plan.${sub}`)}</small>}</span></li>;
   const allLi = (
-    <li key="all"><Icon name="check" /><span className="q-tipline">{T("settings.plan.all")}<span className="q-plantip"><button type="button" className="q-plantip-b" aria-label={T("settings.plan.allAria")} aria-haspopup="true">?</button><span className="q-plantip-pop"><span className="q-plantip-in">{["Chat", "Send", "Form", "Term", "Link"].map((k) => <small key={k}>{T(`settings.plan.pack${k}`)}</small>)}</span></span></span></span></li>
+    <li key="all"><Icon name="check" /><span className="q-tipline">{T("settings.plan.all")}<span className="q-plantip"><button type="button" className="q-plantip-b" aria-label={T("settings.plan.allAria")} aria-haspopup="true">?</button><span className="q-plantip-pop"><span className="q-plantip-in"><small>{T("settings.plan.p4")}</small>{(["chat", "send", "form", "term", "link"] as PackApp[]).map((k) => { const d = T(`settings.plan.pack.${k}`); return <Link key={k} href={`/console/${ws}/settings/plan/single#pack-${k}`} aria-label={`${k} Business: ${d}`}><PackName app={k} bare /><small aria-hidden="true">{d}</small></Link>; })}</span></span></span></span></li>
   );
   const is = (p: string) => plan === p;
   const cur = <button type="button" className="q-btn outline" disabled>{T("settings.plan.current")}</button>;
