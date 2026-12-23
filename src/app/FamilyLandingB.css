@@ -226,7 +226,7 @@
 .flb .ccc svg{width:15px;height:15px;flex:none;color:#C98A00}
 @media (max-width:960px){.flb .crs{padding:20px;border-radius:20px}}
 
-/* 요금: Business+ 카드의 개별팩 줄과 보기 링크, 요금 아래 개별팩 줄(시안 FamilyLanding .singles) */
+/* 요금: Business+ 카드. 개별팩 목록은 ? 팝오버에 있다 */
 /* 모든 개별팩 기능 줄의 ? 팝오버(시안 .plan .tip* 규칙. 콘솔 전역 .tip 과 겹치지 않게 ptip 으로 부른다) */
 .flb .plan .ptip-line{display:inline-flex;align-items:center;gap:8px}
 .flb .plan .ptip{position:relative;display:inline-flex}
