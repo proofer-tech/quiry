@@ -118,7 +118,7 @@ export async function claimPeek(token: string): Promise<Result> {
   if (c.claimed_at) return { status: 200, body: { state: "claimed", claimed_at: c.claimed_at } };
   if (c.retired_at || Date.parse(c.expires_at) <= Date.now()) return { status: 200, body: { state: "expired", origin: c.origin } };
   if (c.locked_at) return { status: 200, body: { state: "locked", origin: c.origin } };
-  return { status: 200, body: { state: "open", origin: c.origin } };
+  return { status: 200, body: { state: "open", origin: c.origin, expires_at: c.expires_at } };
 }
 
 type Check = { ok: true; c: Full } | { ok: false; r: Result };
