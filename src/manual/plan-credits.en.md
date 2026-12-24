@@ -51,7 +51,7 @@ If Business+ ends and you own 2 or more Free workspaces, you pick the one to kee
 
 ## One credit for everything you use
 
-Mail, text messages, conversations, and survey responses are all counted in credits. Each use takes a set amount, and on the 1st of every month (Korea time) your plan's credits are refilled. Unused monthly credits do not carry over.
+Mail, conversations, and survey responses are all counted in credits. Text messages are coming soon. Each use takes a set amount, and on the 1st of every month (Korea time) your plan's credits are refilled. Unused monthly credits do not carry over.
 
 Customer contacts, workspaces, surveys, and webhooks are counted by number. These four use no credits and only follow the plan's limits.
 
@@ -92,7 +92,7 @@ The owner gets an email and a console notice when usage reaches 80% and 100%. At
 | What | What happens |
 |---|---|
 | New conversations, survey responses, consent records | They are received and locked in the console. Locked items do not show their content |
-| Sent mail and text messages | They stop. A scheduled send stays stopped at its time |
+| Sent mail and text messages (coming soon) | They stop. A scheduled send stays stopped at its time |
 | Links | They keep redirecting, through the 3-second screen like Free |
 | API, MCP | Tools that use credits return a `credit_exhausted` error. See [Check and answer conversations from Claude, ChatGPT, and Cursor](/docs/mcp-clients) |
 
