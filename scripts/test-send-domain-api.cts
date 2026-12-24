@@ -2,13 +2,14 @@
 const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
 process.env.CRON_SECRET = "s3cret";
 const H = 3600_000, now = Date.now(), iso = (ms: number) => new Date(now - ms).toISOString();
-const rows = [
+const rows: any[] = [
   { workspace_id: "w", domain: "p-new.com", status: "pending", created_at: iso(1 * H), checked_at: null },
   { workspace_id: "w", domain: "p-old.com", status: "pending", created_at: iso(80 * H), checked_at: null },
   { workspace_id: "w", domain: "v-fresh.com", status: "verified", created_at: iso(200 * H), checked_at: iso(2 * H) },
   { workspace_id: "w", domain: "v-stale.com", status: "verified", created_at: iso(200 * H), checked_at: iso(24 * H) },
   { workspace_id: "w", domain: "f.com", status: "failed", created_at: iso(5 * H), checked_at: iso(1 * H) },
 ];
+rows.forEach((r) => { r.dns_records ??= []; });
 const q = () => { const f: [string, any][] = []; let gte: string | null = null; const b: any = { select: () => b, order: () => b, eq: (k: string, v: any) => { f.push([k, v]); return b; }, gte: (_k: string, v: string) => { gte = v; return b; },
   maybeSingle: () => Promise.resolve({ data: rows.find((r: any) => f.every(([k, v]) => r[k] === v)) ?? null, error: null }),
   then: (a: any, c: any) => Promise.resolve({ data: rows.filter((r: any) => f.every(([k, v]) => r[k] === v) && (!gte || r.created_at >= gte)), error: null }).then(a, c) }; return b; };

@@ -1,4 +1,5 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { loadPlanTable } from "./plan-load";
 import { planLimit } from "./plan-table";
 import { CreateEmailIdentityCommand, PutEmailIdentityMailFromAttributesCommand, GetEmailIdentityCommand, DeleteEmailIdentityCommand, CreateTenantResourceAssociationCommand, DeleteTenantResourceAssociationCommand } from "@aws-sdk/client-sesv2";
@@ -7,8 +8,8 @@ import { enableSes, defaultClient, type SesApi } from "@/lib/ses-tenant";
 
 // 고객사 도메인 인증: 추가(identity 생성 -> MAIL FROM -> tenant 연결 -> DNS 레코드 저장), 확인(상태 갱신과 센드 정지-재개), 삭제.
 // 어느 단계든 이미 있으면 같은 결과로 수렴하므로 실패 뒤 다시 불러도 안전하다.
-export type DnsRecord = { type: "CNAME" | "MX" | "TXT"; name: string; value: string; priority?: number; purpose: "dkim" | "mail_from" | "spf" | "dmarc"; required: boolean };
-export type DomainRow = { id: string; workspace_id: string; domain: string; status: "pending" | "verified" | "failed"; dkim_status: string | null; mail_from_status: string | null; dns_records: DnsRecord[]; verified_at: string | null; checked_at: string | null };
+export type DnsRecord = { type: "CNAME" | "MX" | "TXT"; name: string; value: string; priority?: number; purpose: "dkim" | "mail_from" | "spf" | "dmarc" | "ownership"; required: boolean };
+export type DomainRow = { id: string; workspace_id: string; domain: string; status: "pending" | "verified" | "failed"; dkim_status: string | null; mail_from_status: string | null; dns_records: DnsRecord[]; verified_at: string | null; checked_at: string | null; ownership_key?: string | null; txt_status?: string | null; txt_verified_at?: string | null };
 export const PAUSE_REASON = "domain_unverified";
 type Actor = Record<string, unknown>;
 
@@ -33,13 +34,17 @@ export function normalizeDomain(raw: string): string {
   return d;
 }
 
-export function dnsRecords(domain: string, tokens: string[]): DnsRecord[] {
+// 소유 확인 키: 워크스페이스와 도메인 쌍마다 따로 만든다(행마다 하나). 128비트 이상 난수, 서버에서만 만든다.
+export const newOwnershipKey = () => randomBytes(24).toString("hex");
+
+export function dnsRecords(domain: string, tokens: string[], ownershipKey?: string | null): DnsRecord[] {
   const mf = `mail.${domain}`;
   return [
     ...tokens.map((t): DnsRecord => ({ type: "CNAME", name: `${t}._domainkey.${domain}`, value: `${t}.dkim.amazonses.com`, purpose: "dkim", required: true })),
     { type: "MX", name: mf, value: "feedback-smtp.ap-northeast-2.amazonses.com", priority: 10, purpose: "mail_from", required: false },
     { type: "TXT", name: mf, value: "v=spf1 include:amazonses.com ~all", purpose: "spf", required: false },
     { type: "TXT", name: `_dmarc.${domain}`, value: "v=DMARC1; p=none;", purpose: "dmarc", required: false },
+    ...(ownershipKey ? [{ type: "TXT" as const, name: `_quiry.${domain}`, value: `quiry-verify=${ownershipKey}`, purpose: "ownership" as const, required: true }] : []),
   ];
 }
 
@@ -74,7 +79,7 @@ export async function addDomain(wsId: string, raw: string, actor: Actor = { type
     const w = must(await db().from("workspaces").select("plan,plan_override").eq("id", wsId).maybeSingle()) as { plan?: string; plan_override?: unknown } | null;
     const lim = w ? planLimit(w, "send_domain_limit") : null;
     if (lim !== null && (must(await db().from("send_mail_domains").select("id").eq("workspace_id", wsId)) as unknown[]).length >= lim) throw new Error("domain_limit");
-    const ins = await db().from("send_mail_domains").insert({ workspace_id: wsId, domain }).select("*").maybeSingle();
+    const ins = await db().from("send_mail_domains").insert({ workspace_id: wsId, domain, ownership_key: newOwnershipKey(), txt_status: "pending" }).select("*").maybeSingle();
     if (ins.error) { if (ins.error.code === "23505") throw new Error("domain_taken"); throw new Error(ins.error.message); }
     row = ins.data as DomainRow; created = true;
   }
@@ -83,7 +88,10 @@ export async function addDomain(wsId: string, raw: string, actor: Actor = { type
   await ses.send(new PutEmailIdentityMailFromAttributesCommand({ EmailIdentity: domain, MailFromDomain: `mail.${domain}`, BehaviorOnMxFailure: "USE_DEFAULT_VALUE" }));
   await once(ses.send(new CreateTenantResourceAssociationCommand({ TenantName: t.name, ResourceArn: arnOf(t.arn, region, domain) })));
   const id = (await ses.send(new GetEmailIdentityCommand({ EmailIdentity: domain }))) as Identity;
-  const patch = { dns_records: dnsRecords(domain, id.DkimAttributes?.Tokens ?? []) };
+  // 옛 행(키 없음)은 다시 등록할 때 키를 채운다. 이미 있는 키는 바꾸지 않는다.
+  const key = row.ownership_key ?? newOwnershipKey();
+  const patch: Record<string, unknown> = { dns_records: dnsRecords(domain, id.DkimAttributes?.Tokens ?? [], key) };
+  if (!row.ownership_key) { patch.ownership_key = key; patch.txt_status = "pending"; }
   row = must(await db().from("send_mail_domains").update(patch).eq("id", row.id).select("*").maybeSingle()) as DomainRow;
   if (created) await emit(wsId, "send.domain_added", row.id, actor, { domain });
   return row;

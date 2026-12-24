@@ -37,7 +37,7 @@ const api = { send: async (c: any) => {
   ok(calls.join() === "CreateTenant:ws-w1,PutTenantSuppressionAttributes:ws-w1,UpdateReputationEntityPolicy:,CreateTenantResourceAssociation:ws-w1,CreateEmailIdentity:shop.example.com,PutEmailIdentityMailFromAttributes:shop.example.com,CreateTenantResourceAssociation:ws-w1,GetEmailIdentity:shop.example.com", "SES 워크스페이스가 아니면 enableSes 먼저, 그다음 identity -> MAIL FROM -> 연결 -> 조회");
   const ci = ids["shop.example.com"]; ok(ci.ConfigurationSetName === "quiry-send" && ci.DkimSigningAttributes.NextSigningKeyLength === "RSA_2048_BIT", "설정 세트와 RSA 2048");
   const rec = r.dns_records;
-  ok(rec.length === 6 && rec[0].name === "a1._domainkey.shop.example.com" && rec[0].value === "a1.dkim.amazonses.com" && rec[0].type === "CNAME", "DKIM CNAME 3개");
+  ok(rec.length === 7 && rec[0].name === "a1._domainkey.shop.example.com" && rec[0].value === "a1.dkim.amazonses.com" && rec[0].type === "CNAME", "DKIM CNAME 3개");
   ok(rec[3].type === "MX" && rec[3].name === "mail.shop.example.com" && rec[3].priority === 10 && rec[3].value === "feedback-smtp.ap-northeast-2.amazonses.com", "MAIL FROM MX");
   ok(rec[4].value === "v=spf1 include:amazonses.com ~all" && rec[5].name === "_dmarc.shop.example.com" && rec[5].value === "v=DMARC1; p=none;" && !rec[5].required, "SPF TXT 와 권장 DMARC");
   ok(events.map((e) => e.p_type).join() === "send.domain_added", "send.domain_added 발행");
@@ -95,6 +95,14 @@ const api = { send: async (c: any) => {
   dkim = "PENDING"; mf = "PENDING";
   for (const good of ["quiry.me", "foo.quiry.me"]) { const r = await S.addDomain("w1", good, {}, api); ok(r.domain === good && r.status === "pending", "일반 등록 " + good); }
   ok(calls.includes("CreateEmailIdentity:quiry.me"), "quiry.me 는 identity 를 만든다");
+  const rowOf = (d: string) => T.send_mail_domains.find((x: any) => x.domain === d);
+  const k1 = rowOf("quiry.me").ownership_key, k2 = rowOf("foo.quiry.me").ownership_key;
+  ok(/^[0-9a-f]{48}$/.test(k1) && k1 !== k2, "소유 확인 키는 192비트 난수이고 행마다 다르다");
+  await S.addDomain("w1", "quiry.me", {}, api);
+  ok(rowOf("quiry.me").ownership_key === k1, "같은 워크스페이스가 다시 등록해도 키가 같다");
+  const txt = rowOf("quiry.me").dns_records.find((x: any) => x.purpose === "ownership");
+  ok(txt && txt.type === "TXT" && txt.name === "_quiry.quiry.me" && txt.value === "quiry-verify=" + k1 && txt.required === true, "dns_records 에 _quiry TXT");
+  ok(rowOf("quiry.me").txt_status === "pending" && rowOf("quiry.me").status === "pending", "TXT 미확인 상태로 시작, 판정은 DKIM 그대로");
   calls.length = 0;
   ok(await reserved("w2", "foo.quiry.me") === "domain_taken" && calls.length === 0, "다른 워크스페이스가 등록한 도메인은 SES 호출 없이 domain_taken");
 })();

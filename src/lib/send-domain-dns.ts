@@ -13,7 +13,7 @@ export const bindZone = (rs: Rec[], ttl = 3600): string =>
 // 레코드별 확인 상태: dkim 은 dkim_status, mail_from 과 spf 는 mail_from_status, dmarc 는 확인 대상이 아니라 null.
 export type RecState = "success" | "failed" | "pending";
 export const recStatus = (purpose: string, dkim: string | null, mailFrom: string | null): RecState | null => {
-  if (purpose === "dmarc") return null;
+  if (purpose === "dmarc" || purpose === "ownership") return null; // ownership 판정은 다음 티켓
   const s = purpose === "dkim" ? dkim : mailFrom;
   return s === "success" ? "success" : s === "failed" ? "failed" : "pending";
 };
