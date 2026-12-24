@@ -101,7 +101,7 @@ You can do the same without the screen, through MCP. Get the template with `get_
 
 ## Where customers get your reply
 
-When a customer who asked through a survey clicks the button in a reply email or text, the conversation opens in the widget window on the start page if that page exists and the install code is confirmed on that site. Otherwise it opens in quiry's customer conversation screen.
+When a customer who asked through a survey clicks the button in a reply email, the conversation opens in the widget window on the start page if that page exists and the install code is confirmed on that site. Otherwise it opens in quiry's customer conversation screen.
 
 ## Link to a quiry customer
 

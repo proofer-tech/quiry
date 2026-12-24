@@ -47,7 +47,7 @@ export const PRICE_FAQ_HTML = `
             <li>${CHECK}<span>매달 ${PACK_CREDITS} 크레딧, 모자라면 충전<small>메일만 보내면 ${PACK_MAILS}</small></span></li>
             <li>${CHECK}고객 연락처 10만 명</li>
             <li>${CHECK}메일 아래 quiry 표시 끄기</li>
-            <li>${CHECK}<span>문자 발송<small>SMS, LMS, 알림톡</small></span></li>
+            <li>${CHECK}<span>문자 발송(준비 중)<small>SMS, LMS, 알림톡</small></span></li>
           </ul>
           <a class="btn" href="https://quiry.me">Business 시작하기</a>
           <a class="alt" href="${DEFAULT_BASE_URL}/#pricing">다른 앱도 쓴다면 Business+</a>
@@ -83,7 +83,7 @@ export const PRICE_FAQ_HTML = `
         <details><summary>밤에도 광고를 보낼 수 있나요?</summary><p>밤 9시부터 아침 8시 사이에는 야간 광고에도 따로 동의한 사람에게만 갑니다. 예약 시각이 이 시간대라면 아침으로 미루거나 야간 동의가 없는 사람을 빼고 보낼 수 있습니다.</p></details>
         <details><summary>우리 도메인이 꼭 있어야 하나요?</summary><p>네. 고객에게 가는 메일은 인증한 우리 도메인 주소로만 나갑니다. 인증 전에도 쓰고 있는 메일을 나에게 보내 보는 시험 발송은 할 수 있습니다.</p></details>
         <details><summary>크레딧을 다 쓰면 어떻게 되나요?</summary><p>80%를 쓰면 미리 알려 드립니다. 남은 크레딧보다 많이 보내는 발송은 시작하기 전에 멈춥니다. Business에서는 충전하면 바로 보낼 수 있고, Free는 다음 달 1일에 크레딧이 다시 채워집니다.</p></details>
-        <details><summary>문자도 보낼 수 있나요?</summary><p>네. Business에서 SMS, LMS, 알림톡을 보냅니다. 보내기 전에 빠질 크레딧을 화면에서 미리 보여 드립니다.</p></details>
+        <details><summary>문자도 보낼 수 있나요?</summary><p>아직 보낼 수 없습니다. 문자(SMS, LMS, 알림톡) 발송은 준비 중이고, 지금은 메일만 보냅니다.</p></details>
       </div>
     </div>
   </section>

@@ -11,7 +11,7 @@ const SEND_LOGO = `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" vi
 const GO = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 
 const SITES = [
-  { id: "quiry", href: "https://quiry.me/", dm: "quiry.me", fa: "#344FE0", fs: "#EEF2FF", desc: "사이트에 문의 위젯을 달아요. 창을 닫고 떠난 고객에게도 답장이 메일과 문자로 따라가요." },
+  { id: "quiry", href: "https://quiry.me/", dm: "quiry.me", fa: "#344FE0", fs: "#EEF2FF", desc: "사이트에 문의 위젯을 달아요. 창을 닫고 떠난 고객에게도 답장이 메일로 따라가요." },
   { id: "form", href: "https://form.quiry.me/", dm: "form.quiry.me", fa: "#0E7581", fs: "#E8F6F7", desc: "보던 페이지 위에 설문을 띄워요. 답변 하나하나가 받은 문의의 대화로 들어와요." },
   { id: "link", href: "https://link.quiry.me/", dm: "link.quiry.me", fa: "#0A7BC4", fs: "#E6F4FC", desc: "URL 단축 링크와 QR로 들어온 방문자를 고객 기록까지 이어요." },
   { id: "send", href: "https://send.quiry.me/", dm: "send.quiry.me", fa: "#C2410C", fs: "#FFF1E8", desc: "고객 기록에서 받는 사람을 골라 메일을 보내요. 답장은 받은 문의로 들어와요." },
@@ -19,7 +19,7 @@ const SITES = [
 
 // 영어판(link /en): 문구는 docs/link-landing-en.md 의 quiry family 절
 const EN = {
-  quiry: "Add an inquiry widget to your site. Replies reach customers by email and text even after they close the window.",
+  quiry: "Add an inquiry widget to your site. Replies reach customers by email even after they close the window.",
   form: "Show a survey over the page your visitor is on. Each answer opens a conversation in your inbox.",
   link: "Connect visitors from short links and QR codes to the customer record.",
   send: "Pick recipients from your customer records and send email. Replies come into your inbox.",

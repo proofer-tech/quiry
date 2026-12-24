@@ -31,8 +31,8 @@ Turn on only the apps you use among chat, send, form, term, and link. You can ha
 
 | App pack | Monthly price, excl. VAT | Credits refilled each month | Features it unlocks |
 |---|---|---|---|
-| chat | KRW 19,900 | 500,000 | Turn off the quiry mark on the widget, reply notification texts |
-| send | KRW 19,900 | 500,000 | Turn off the quiry mark on mail, text sending (SMS, LMS, Alimtalk) |
+| chat | KRW 19,900 | 500,000 | Turn off the quiry mark on the widget, reply notification texts (coming soon) |
+| send | KRW 19,900 | 500,000 | Turn off the quiry mark on mail, text sending (coming soon) |
 | form | KRW 14,900 | 400,000 | No limit on surveys, turn off the quiry mark on forms |
 | term | KRW 9,900 | 250,000 | Turn off the quiry mark on terms, result notices and 2-year reconfirmation |
 | link | KRW 9,900 | 250,000 | Turn off the 3-second redirect screen |
@@ -53,7 +53,7 @@ If Business+ ends and you own 2 or more Free workspaces, you pick the one to kee
 
 ## One credit for everything you use
 
-Mail, text messages, conversations, and survey responses are all counted in credits. Each use takes a set amount, and on the 1st of every month (Korea time) your plan's credits are refilled. Unused monthly credits do not carry over.
+Mail, conversations, and survey responses are all counted in credits. Text messages are coming soon. Each use takes a set amount, and on the 1st of every month (Korea time) your plan's credits are refilled. Unused monthly credits do not carry over.
 
 Customer contacts, workspaces, surveys, and webhooks are counted by number. These four use no credits and only follow the plan's limits.
 
@@ -70,9 +70,9 @@ This is what each use takes. Open it from the credit rates button on the plan sc
 | Sent email | 1 email | 10 |
 | Survey response | 1 submission | 30 |
 | Conversation | 1 when a visitor leaves an inquiry | 90 |
-| Text message (SMS) | 1 message | 900 |
-| Text message (LMS) | 1 message | 2,250 |
-| Alimtalk | 1 message | 650 |
+| Text message (SMS) | 1 message (coming soon) | 900 |
+| Text message (LMS) | 1 message (coming soon) | 2,250 |
+| Alimtalk | 1 message (coming soon) | 650 |
 | API, MCP | Every call | 0 |
 
 A few things use no credits.
@@ -94,7 +94,7 @@ The owner gets an email and a console notice when usage reaches 80% and 100%. At
 | What | What happens |
 |---|---|
 | New conversations, survey responses, consent records | They are received and locked in the console. Locked items do not show their content |
-| Sent mail and text messages | They stop. A scheduled send stays stopped at its time |
+| Sent mail and text messages (coming soon) | They stop. A scheduled send stays stopped at its time |
 | Links | They keep redirecting, through the 3-second screen like Free |
 | API, MCP | Tools that use credits return a `credit_exhausted` error. See [Check and answer conversations from Claude, ChatGPT, and Cursor](/docs/mcp-clients) |
 
