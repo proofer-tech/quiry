@@ -64,7 +64,7 @@ export async function billingStatus(a: Pick<Actor, "isOwner" | "workspaceId">, l
 // 동의 판은 서버가 정한다(화면이 보낸 문자열을 믿지 않는다). 켜진 다음 첫 청구는 정기 작업이 한다.
 export async function enableAutoCharge(a: Actor, pack: string, consent: boolean, env: Record<string, string | undefined> = process.env, call: Rpc = rpc): Promise<R<{ result: "enabled" }>> {
   if (!a.isOwner) return forbidden;
-  if (!businessPayEnabled(env)) return { ok: false, error: "flag_off" };
+  if (!businessPayEnabled(env, a.workspaceId)) return { ok: false, error: "flag_off" };
   if (!consent) return { ok: false, error: "consent_required" };
   if (!packByCode(pack)) return { ok: false, error: "unknown_pack" };
   const r = await call<string>("auto_charge_enable", { p_ws: a.workspaceId, p_account: a.accountId, p_pack: pack, p_consent_version: AUTO_CHARGE_CONSENT_VERSION });
@@ -73,7 +73,7 @@ export async function enableAutoCharge(a: Actor, pack: string, consent: boolean,
 
 export async function disableAutoCharge(a: Actor, env: Record<string, string | undefined> = process.env, call: Rpc = rpc): Promise<R<{ result: "disabled" }>> {
   if (!a.isOwner) return forbidden;
-  if (!businessPayEnabled(env)) return { ok: false, error: "flag_off" };
+  if (!businessPayEnabled(env, a.workspaceId)) return { ok: false, error: "flag_off" };
   await call("auto_charge_disable", { p_ws: a.workspaceId, p_account: a.accountId });
   return { ok: true, result: "disabled" };
 }

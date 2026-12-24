@@ -49,7 +49,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   const payEnabled = process.env.CREDIT_PAY_ENABLED === "1"; // 결제 플래그. 운영에서 켜져 있다(크레딧 충전 결제). Business+ 월 결제와 자동 충전은 BUSINESS_PAY_ENABLED 가 따로 연다
   // Business+ 시작: BUSINESS_PAY_ENABLED 와 PAYAPP_ENABLED 가 모두 켜져 있을 때만 열린다. 카드와 동의 기록이 있으면 등록 결제창에서 돌아온 것이다.
   let bizPay: BizPay = { mode: "off", cardReady: false };
-  if (w.plan === "free" && businessPayEnabled()) {
+  if (w.plan === "free" && businessPayEnabled(process.env, ctx.workspace.id)) {
     const card = await db().from("workspace_billing_cards").select("workspace_id").eq("workspace_id", ctx.workspace.id).maybeSingle();
     const consented = await rpc<boolean>("business_consent_get", { p_ws: ctx.workspace.id }).catch(() => null);
     if (consented !== null) bizPay = { mode: ctx.isOwner ? "owner" : "member", cardReady: ctx.isOwner && !card.error && !!card.data && consented === true }; // 동의 기록 함수가 없는 DB 에서는 닫아 둔다
@@ -57,7 +57,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   // 결제 관리: 두 플래그가 모두 켜져 있고 Business 이거나 등록한 카드가 있을 때만 연다. 새 열이나 표가 없는 DB 에서는 읽기가 실패해도 이 영역만 닫는다.
   let bill: BillView | null = null;
   let auto = { pack: null as string | null, paused: false };
-  if (businessPayEnabled()) {
+  if (businessPayEnabled(process.env, ctx.workspace.id)) {
     try {
       const s = await billingStatus({ isOwner: true, workspaceId: ctx.workspace.id }, 10); // 읽기 전용 조회라 소유자가 아니어도 보여 준다. 쓰기는 서버 액션이 소유자를 확인한다
       if (s.ok && (s.plan === "business" || s.card.registered)) {
