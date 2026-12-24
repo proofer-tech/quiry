@@ -12,6 +12,7 @@ export const RETENTION = {
   notificationDays: 90, // notifications, deliveries 보관
   processingLogDays: 730, // 개인정보 처리 기록(열람, 수정, 내보내기, 삭제): 2년
   permissionLogDays: 1095, // 권한 부여와 변경 기록: 3년
+  accessLogMonths: 3, // 접속 기록(access_logs): 통신비밀보호법 시행령 최소 3개월
   chatYears: 3, // 문의 대화와 폼 응답: 마지막 연락 뒤 파기까지(처리방침 2번 4호 chatRetention)
 };
 
