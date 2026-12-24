@@ -1,5 +1,5 @@
 import { rpc } from "@/lib/db";
-import { billPay, decryptBill, noticeVar1, payappEnabled, businessPayEnabled } from "@/lib/payapp";
+import { billPay, decryptBill, noticeVar1, payappEnabled, businessPayEnabled, businessPayAll, businessPayList } from "@/lib/payapp";
 import { BUSINESS_PLUS } from "@/lib/credit-pricing";
 import { chargeWithCard } from "@/lib/payapp-charge";
 import { runCardDeletions } from "@/lib/payapp-card";
@@ -21,7 +21,7 @@ export type BizResult = "paid" | "failed" | "unknown" | "skipped";
 // 응답을 받지 못했거나 state 를 확인하지 못한 건(unknown)은 자동으로 다시 청구하지 않고 확인 대상으로 남긴다. 결과 기록 RPC 가 실패해도 행은 requested 로 남아 30분 뒤 unknown 이 된다.
 export async function chargeBusiness(ws: string, cycle: string, d: Partial<BillingDeps> = {}): Promise<BizResult | "no_card"> {
   const env = d.env ?? process.env;
-  if (!businessPayEnabled(env)) return "skipped";
+  if (!businessPayEnabled(env, ws)) return "skipped";
   const call = d.rpc ?? rpc;
   const card = (await call<Card[]>("business_charge_card", { p_ws: ws }))[0];
   if (!card) return "no_card";
@@ -41,7 +41,7 @@ export async function chargeBusiness(ws: string, cycle: string, d: Partial<Billi
 export async function startBusinessPayment(ctx: { isOwner: boolean; workspaceId: string }, d: Partial<BillingDeps> = {}) {
   if (!ctx.isOwner) return { ok: false as const, error: "forbidden" };
   const env = d.env ?? process.env;
-  if (!businessPayEnabled(env)) return { ok: false as const, error: "flag_off" };
+  if (!businessPayEnabled(env, ctx.workspaceId)) return { ok: false as const, error: "flag_off" };
   // 월 결제에 동의한 기록이 있어야 한다(카드 등록 전에 받은 동의). 기록 함수가 없는 운영에서도 결제하지 않는다.
   const consented = await (d.rpc ?? rpc)<boolean>("business_consent_get", { p_ws: ctx.workspaceId }).catch(() => false);
   if (consented !== true) return { ok: false as const, error: "consent_required" };
@@ -65,15 +65,16 @@ export async function runBilling(d: Partial<BillingDeps> = {}) {
   const cancelled = await call<number>("business_cancel_expire", {}).catch((e) => { console.error("[billing] cancel expire", e instanceof Error ? e.message : e); return 0; });
   const biz = { paid: 0, failed: 0, unknown: 0, due: 0 };
   // BUSINESS_PAY_ENABLED 가 꺼져 있으면(1단계) 매달 결제와 자동 충전은 DB 도 PayApp 도 부르지 않는다. 위의 강등은 그대로 돈다.
-  if (!businessPayEnabled(env)) return { skipped: false as const, downgraded, cancelled, business: biz, due: 0, charged: 0 };
+  const all = businessPayAll(env), only = businessPayList(env);
+  if (!all && !only.length) return { skipped: false as const, downgraded, cancelled, business: biz, due: 0, charged: 0 };
   try { // 마이그레이션이 없는 운영에서도 아래 자동 충전은 돌게 한다
-    const bd = await call<{ workspace_id: string; cycle: string }[]>("business_charge_due", {});
+    const bd = (await call<{ workspace_id: string; cycle: string }[]>("business_charge_due", {})).filter((x) => all || only.includes(x.workspace_id.toLowerCase()));
     biz.due = bd.length;
     for (const x of bd) {
       try { const r = await chargeBusiness(x.workspace_id, x.cycle, { ...d, rpc: call, env }); if (r === "paid" || r === "failed" || r === "unknown") biz[r]++; } catch (e) { console.error("[billing] business", x.workspace_id, e instanceof Error ? e.message : "error"); }
     }
   } catch (e) { console.error("[billing] business due", e instanceof Error ? e.message : "error"); }
-  const due = await call<Due[]>("credit_auto_charge_due", {});
+  const due = await call<Due[]>("credit_auto_charge_due", all ? {} : { p_only: only });
   let charged = 0;
   for (const x of due) {
     const r = await charge({ ws: x.workspace_id, pack: x.pack_code, auto: true }, { env, baseUrl: d.baseUrl });

@@ -2,6 +2,8 @@
 import { runBilling, startBusinessPayment, chargeBusiness } from "../src/lib/billing";
 import { requestManualCharge } from "../src/lib/payapp-charge";
 import { requestCardRegistration } from "../src/lib/payapp-card";
+import { startBusinessSignup } from "../src/lib/business-start";
+import { enableAutoCharge, disableAutoCharge } from "../src/lib/billing-cancel";
 import { businessPayEnabled, payappEnabled } from "../src/lib/payapp";
 const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
 (async () => {
@@ -23,5 +25,26 @@ const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); proc
   const b = await startBusinessPayment({ isOwner: true, workspaceId: "w" }, { rpc, env: stage1 });
   const bc = await chargeBusiness("w", "2026-12", { rpc, env: stage1 });
   ok(!m.ok && m.error === "flag_off" && !c.ok && c.error === "flag_off" && !b.ok && b.error === "flag_off" && bc === "skipped" && fetched === 0 && calls.length === 0, "수동 충전, 카드 등록 시작, Business+ 결제는 flag_off 이고 DB 와 PayApp 을 부르지 않는다");
+  // 목록 모드: BUSINESS_PAY_WORKSPACES 에 있는 워크스페이스만 열린다
+  const L = { ...stage1, BUSINESS_PAY_WORKSPACES: " W-IN ,, other " };
+  ok(businessPayEnabled(L, "w-in") && businessPayEnabled(L, "OTHER") && !businessPayEnabled(L, "w-out") && !businessPayEnabled(L) && !businessPayEnabled({ ...L, PAYAPP_ENABLED: undefined }, "w-in") && businessPayEnabled({ ...L, BUSINESS_PAY_ENABLED: "1" }, "w-out") && !businessPayEnabled({ ...stage1, BUSINESS_PAY_WORKSPACES: " , " }, "w-in"), "목록 판정(공백, 빈 항목, 대소문자, 전체 켜기, PAYAPP 꺼짐)");
+  fetched = 0; calls.length = 0;
+  const act = (w: string) => ({ isOwner: true, workspaceId: w, accountId: "a" });
+  const out = [await requestManualCharge(act("w-out"), "pack2", true, { rpc, env: L }), await requestCardRegistration(act("w-out"), { buyerName: "kim", buyerPhone: "01011112222" }, L, f), await startBusinessPayment(act("w-out"), { rpc, env: L }), await startBusinessSignup({ ...act("w-out"), plan: "free", wsSlug: "s" }, { buyerName: "kim", buyerPhone: "01011112222", consent: true }, { rpc, env: L }), await enableAutoCharge(act("w-out"), "pack1", true, L, rpc), await disableAutoCharge(act("w-out"), L, rpc)];
+  ok(out.every((x) => !x.ok && (x as { error: string }).error === "flag_off") && (await chargeBusiness("w-out", "c", { rpc, env: L })) === "skipped" && fetched === 0 && calls.length === 0, "목록 밖 워크스페이스는 모든 서버 경로가 flag_off 이다");
+  const inn = await startBusinessSignup({ ...act("w-in"), plan: "free", wsSlug: "s" }, { buyerName: "", buyerPhone: "", consent: true }, { rpc, env: L });
+  ok(!inn.ok && inn.error === "invalid_buyer", "목록 안 워크스페이스는 플래그를 통과한다");
+  // 정기 작업
+  const log: { fn: string; a: Record<string, unknown> }[] = [], paid: string[] = [];
+  const rpc2 = (async (fn: string, a: Record<string, unknown>) => { log.push({ fn, a }); if (fn === "business_charge_due") return [{ workspace_id: "W-IN", cycle: "c" }, { workspace_id: "w-out", cycle: "c" }]; if (fn === "business_charge_card") return [{ enc_bill: "x", buyer_phone: null }]; if (fn === "business_charge_begin") return null; return (fn.endsWith("_due") ? [] : 0) as never; }) as never;
+  const ch2 = (async () => { paid.push("charge"); return { ok: true as const, mulNo: "m" }; }) as never;
+  const bp = (async () => { paid.push("billPay"); return { ok: true as const, mul_no: "m" }; }) as never;
+  await runBilling({ rpc: rpc2, charge: ch2, billPay: bp, env: L });
+  const cards = log.filter((x) => x.fn === "business_charge_card").map((x) => x.a.p_ws);
+  const auto = log.find((x) => x.fn === "credit_auto_charge_due");
+  ok(cards.length === 1 && cards[0] === "W-IN" && paid.length === 0 && JSON.stringify(auto?.a) === JSON.stringify({ p_only: ["w-in", "other"] }), "목록 모드 정기 작업: 목록 밖은 chargeBusiness 를 안 부르고 p_only 를 넘긴다");
+  log.length = 0;
+  await runBilling({ rpc: rpc2, charge: ch2, billPay: bp, env: { ...L, BUSINESS_PAY_ENABLED: "1" } });
+  ok(log.filter((x) => x.fn === "business_charge_card").length === 2 && JSON.stringify(log.find((x) => x.fn === "credit_auto_charge_due")?.a) === "{}", "전체 켜기: 걸러내지 않고 p_only 를 안 넘긴다");
   console.log("ok");
 })();

@@ -17,7 +17,7 @@ export async function startBusinessSignup(
 ): Promise<{ ok: false; error: string } | { ok: true; payurl: string }> {
   const env = d.env ?? process.env;
   if (!ctx.isOwner) return { ok: false, error: "forbidden" };
-  if (!businessPayEnabled(env)) return { ok: false, error: "flag_off" };
+  if (!businessPayEnabled(env, ctx.workspaceId)) return { ok: false, error: "flag_off" };
   if (ctx.plan !== "free") return { ok: false, error: "already_business" };
   if (a.consent !== true) return { ok: false, error: "consent_required" };
   const phone = String(a.buyerPhone ?? "").replace(/[-\s]/g, "");

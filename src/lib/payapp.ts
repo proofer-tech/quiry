@@ -10,7 +10,11 @@ export const payappEnabled = (env: Env = process.env) =>
 
 // 1단계(크레딧 일회 결제)는 PAYAPP_ENABLED 와 CREDIT_PAY_ENABLED 만 켠다. 등록 카드 결제(카드 등록 시작, 자동 충전, 수동 충전, Business+ 첫 결제와 매달 결제)는 BUSINESS_PAY_ENABLED=1 도 있어야 한다.
 // 통보 수신, 취소 통보 회수, 해지와 카드 삭제는 이 플래그와 무관하다.
-export const businessPayEnabled = (env: Env = process.env) => payappEnabled(env) && env.BUSINESS_PAY_ENABLED === "1";
+// BUSINESS_PAY_ENABLED=1 이면 모든 워크스페이스에 열린다. 아니면 BUSINESS_PAY_WORKSPACES(쉼표로 구분한 워크스페이스 id)에 ws 가 있을 때만 열린다. 값은 서버에서만 읽는다.
+export const businessPayList = (env: Env = process.env) => (env.BUSINESS_PAY_WORKSPACES ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+export const businessPayAll = (env: Env = process.env) => payappEnabled(env) && env.BUSINESS_PAY_ENABLED === "1";
+export const businessPayEnabled = (env: Env = process.env, ws?: string) =>
+  payappEnabled(env) && (env.BUSINESS_PAY_ENABLED === "1" || (!!ws && businessPayList(env).includes(ws.trim().toLowerCase())));
 
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");

@@ -17,7 +17,7 @@ export type ChargeResult = { ok: false; error: string } | { ok: true; mulNo: str
 // 응답을 못 받은 호출(네트워크 오류)은 실패가 아니라 unknown 으로 남기고 다시 청구하지 않는다. 지급은 PayApp 통보(payapp_process)가 한다.
 export async function chargeWithCard(a: { ws: string; pack: string; auto: boolean; actor?: string; consentVersion?: string }, d: Partial<ChargeDeps> = {}): Promise<ChargeResult> {
   const env = d.env ?? process.env;
-  if (!businessPayEnabled(env)) return { ok: false, error: "flag_off" };
+  if (!businessPayEnabled(env, a.ws)) return { ok: false, error: "flag_off" };
   const call = d.rpc ?? rpc;
   const pay = d.pay ?? billPay;
   const b = await call<Begin>("payment_charge_begin", { p_ws: a.ws, p_pack: a.pack, p_auto: a.auto, p_actor: a.actor ?? null, p_consent_version: a.auto ? null : a.consentVersion ?? null });

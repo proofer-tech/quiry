@@ -10,7 +10,7 @@ export async function requestCardRegistration(
   f: typeof fetch = fetch,
 ): Promise<{ ok: false; error: string } | { ok: true; payurl: string }> {
   if (!ctx.isOwner) return { ok: false, error: "forbidden" };
-  if (!businessPayEnabled(env)) return { ok: false, error: "flag_off" };
+  if (!businessPayEnabled(env, ctx.workspaceId)) return { ok: false, error: "flag_off" };
   const buyerName = a.buyerName.trim(), buyerPhone = a.buyerPhone.replace(/[^0-9]/g, "");
   if (!buyerName || buyerPhone.length < 9) return { ok: false, error: "invalid_buyer" };
   return billRequest({ buyerName, buyerPhone, feedbackUrl: `${baseUrl()}/api/payapp/notify`, returnUrl: a.returnUrl, var1: noticeVar1(ctx.workspaceId, "card") }, env, f);
