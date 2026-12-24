@@ -46,7 +46,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   const COLORS = ["#344FE0", "#9A6400", "#B6BCCB", "#D6DAE4"];
   const shown = usage.filter((u) => (METERS as readonly string[]).includes(u.meter)).slice(0, 4);
   const shownSum = shown.reduce((a, u) => a + u.credits, 0) || 1; // Partner 막대는 보이는 종류의 합을 100%로 둔다
-  const payEnabled = process.env.CREDIT_PAY_ENABLED === "1"; // 결제 플래그. PayApp 실결제는 켜지 않는다
+  const payEnabled = process.env.CREDIT_PAY_ENABLED === "1"; // 결제 플래그. 운영에서 켜져 있다(크레딧 충전 결제). Business+ 월 결제와 자동 충전은 BUSINESS_PAY_ENABLED 가 따로 연다
   // Business+ 시작: BUSINESS_PAY_ENABLED 와 PAYAPP_ENABLED 가 모두 켜져 있을 때만 열린다. 카드와 동의 기록이 있으면 등록 결제창에서 돌아온 것이다.
   let bizPay: BizPay = { mode: "off", cardReady: false };
   if (w.plan === "free" && businessPayEnabled()) {

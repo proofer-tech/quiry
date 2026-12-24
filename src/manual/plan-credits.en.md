@@ -14,8 +14,6 @@
 | Attachment storage | 1 GB | 100 GB | Depends on the contract |
 | Members | No limit | No limit | No limit |
 
-The 1,000,000 credits on Business+ and the top-up prices are drafts, so the plan screen marks them as a draft.
-
 Business+ unlocks features Free does not have.
 
 - Result notices and the automatic 2-year reconfirmation
@@ -26,7 +24,7 @@ Business+ unlocks features Free does not have.
 
 Partner has everything in Business+, plus an order-form contract, billing and settlement terms, and dedicated support. Once you pass 100,000 customer contacts, you are on Partner. Workspaces already on Partner stay on Partner.
 
-Payment is not open yet. If you need Business+ or Partner, leave an inquiry with **Ask about Business** and we will get back to you. If you need a tax invoice, say so in the inquiry and we will issue it.
+You pay for credit top-ups right on the plan screen. Starting Business+ and auto top-up are still taken by inquiry. Leave one with **Ask about Business** and we will get back to you. If you need a tax invoice, say so in the inquiry and we will issue it.
 
 ## Using just one app: app packs
 
@@ -105,7 +103,7 @@ Nothing customers left is thrown away. When you top up or next month's credits a
 
 ## Topping up credits
 
-On Business+, pick a pack under the top-up button and add it.
+On Business+ or a workspace with an app pack, pick a pack under the top-up button on the plan screen and pay for it. Only the workspace owner can pay.
 
 | Pack | Price before VAT | Charged with VAT | Per 10,000 credits, before VAT |
 |---|---|---|---|
@@ -119,7 +117,7 @@ Monthly credits are used first, then topped-up credits. Topped-up credits carry 
 
 Turn on auto top-up and the pack you chose is charged automatically when your balance falls below 10%. It runs at most 3 times a month, and stops and tells you if credits are draining faster than usual.
 
-> Payment is not open yet, and the pack prices and the auto top-up trigger are drafts. If you need credits before it opens, leave an inquiry.
+> Auto top-up is not open yet. If you want it turned on, leave an inquiry with **Ask about Business**.
 
 ## Refunds within 7 days
 
