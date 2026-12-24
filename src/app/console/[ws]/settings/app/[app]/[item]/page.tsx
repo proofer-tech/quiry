@@ -55,7 +55,7 @@ export default async function AppSetting({ params }: { params: Promise<{ ws: str
       const doms = await listDomains(ctx.workspace.id);
       const sites = await visibleSites(ctx);
       return <SendSendersView ws={ws} locale={ctx.locale} manage={ctx.can("send.write")} partner={hasFeature(ctx.workspace, "send_senders")} sites={sites.map((x) => ({ id: x.id, name: x.name, icon: x.icon }))}
-        domains={doms.map((d) => ({ id: d.id, domain: d.domain, verified: d.status === "verified" }))} senders={ss.map((x) => ({ id: x.id, name: x.name, local_part: x.local_part, domain_id: x.domain_id, sites: x.sites, legacy: x.legacy }))}
+        domains={doms.map((d) => ({ id: d.id, domain: d.domain, verified: d.status === "verified" }))} senders={ss.map((x) => ({ id: x.id, name: x.name, local_part: x.local_part, domain_id: x.domain_id, sites: x.sites, reply_to: x.reply_to ?? "", company: x.company ?? "", footer_address: x.footer_address ?? "", contact: x.contact ?? "", legacy: x.legacy }))}
         extra={{ company: s.company ?? "", address: s.address ?? "", contact: s.contact ?? "", reply_to: s.reply_to ?? "", unsub_text: s.unsub_text ?? "" }} />;
     }
     const init = { btn_color: s.btn_color ?? "", unsub_text: s.unsub_text ?? "", sms_free: s.sms_free ?? "", sms_numbers: s.sms_numbers ?? [] };
