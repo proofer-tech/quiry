@@ -138,9 +138,7 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
               <ul>
                 <li className="base">{CHECK}{T("price.biz.base")}</li>
                 <li>{CHECK}<span>{T("price.biz.c1")}<small>{T("price.biz.c1s")}</small></span></li>
-                {[1, 2, 3, 4].map((i) => <li key={i}>{CHECK}{T(`price.biz.l${i}`)}</li>)}
-                <li>{CHECK}<span>{T("price.biz.sms")}<small>{T("price.biz.smss")}</small></span></li>
-                {[5, 6].map((i) => <li key={i}>{CHECK}{T(`price.biz.l${i}`)}</li>)}
+                {[1, 2, 6].map((i) => <li key={i}>{CHECK}{T(`price.biz.l${i}`)}</li>)}
                 <li>{CHECK}<span className="ptip-line">{T("price.biz.packs")}<span className="ptip"><button type="button" className="ptip-b" aria-label={T("price.biz.packsAria")} aria-haspopup="true">?</button><span className="ptip-pop"><span className="ptip-in">{PACKS.map((p) => { const t = `${T("price.biz.pack.price").replace("{n}", won(p.price_won))}${T(`price.biz.pack.${p.app}`)}`; const href = packHref(p.app); const inner = <><PackName app={p.app as PackApp} bare /><small aria-hidden="true">{t}</small></>; const label = `${p.app} Business: ${t}`; return href ? <a key={p.code} href={href} aria-label={label}>{inner}</a> : <span key={p.code} className="ptip-row" role="group" aria-label={label}>{inner}</span>; })}</span></span></span></span></li>
               </ul>
               {/* 결제 플래그가 꺼져 있는 동안 Business 시작은 도입 문의다 */}
