@@ -84,4 +84,20 @@ const api = { send: async (c: any) => {
   ok(calls.join() === "DeleteTenantResourceAssociation:ws-w1,DeleteEmailIdentity:shop.example.com", "연결 해제 -> identity 삭제");
   ok(T.send_mail_domains.every((d) => d.domain !== "shop.example.com") && w1.send_domain_id === null && w1.send_from_local === null && events[0].p_type === "send.domain_removed", "행 삭제, 설정 비움, 이벤트");
   await S.removeDomain("w1", "shop.example.com", {}, api); ok(true, "없는 도메인 삭제는 조용히 끝난다");
+  // 운영사 도메인
+  process.env.SEND_OPERATOR_DOMAINS = "w2=send.quiry.me";
+  const reserved = async (w: string, d: string) => { try { await S.addDomain(w, d, {}, api); return ""; } catch (x) { return (x as Error).message; } };
+  for (const bad of ["quiry.me", "send.quiry.me", "proofer.tech", "a.proofer.tech"]) ok(await reserved("w3", bad) === "domain_reserved", "허용 안 한 워크스페이스는 거절 " + bad);
+  ok(await reserved("w2", "quiry.me") === "domain_reserved" && await reserved("w2", "proofer.tech") === "domain_reserved" && await reserved("w2", "a.send.quiry.me") === "domain_reserved", "허용한 워크스페이스도 다른 예약 도메인은 거절");
+  calls.length = 0; dkim = "SUCCESS"; mf = "SUCCESS";
+  const od = await S.addDomain("w2", "Send.Quiry.me", {}, api);
+  ok(od.domain === "send.quiry.me" && od.dns_records.length === 6, "허용한 워크스페이스는 send.quiry.me 행 생성");
+  const w2 = T.workspaces[1];
+  dkim = "FAILED"; await S.checkDomain("w2", "send.quiry.me", {}, api); dkim = "SUCCESS";
+  await S.checkDomain("w2", "send.quiry.me", {}, api); dkim = "FAILED"; mf = "PENDING";
+  await S.checkDomain("w2", "send.quiry.me", {}, api);
+  ok(w2.send_paused === false, "운영사 도메인 확인 실패는 send_paused 를 켜지 않는다");
+  await S.removeDomain("w2", "send.quiry.me", {}, api);
+  ok(calls.includes("CreateTenantResourceAssociation:ws-w2") && calls.includes("DeleteTenantResourceAssociation:ws-w2") && calls.includes("GetEmailIdentity:send.quiry.me"), "연결 생성-해제와 상태 조회만 한다");
+  ok(!calls.some((x: string) => /^(CreateEmailIdentity|PutEmailIdentityMailFromAttributes|DeleteEmailIdentity):/.test(x)), "운영사 도메인은 identity 생성, MAIL FROM, 삭제를 0건 부른다");
 })();
