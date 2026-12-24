@@ -36,6 +36,11 @@ const code = async (p: Promise<unknown>) => { try { await p; return "none"; } ca
   ok(await code(createSender("free", { name: "b", local_part: "x", domain_id: "d1", sites: ["w2"], channel: "sms" })) === "sender_sms_unavailable", "문자 발신은 거절");
   ok(await code(updateSender("free", s.id, { name: "도움", local_part: "hello", domain_id: "d2", sites: ["w1"] })) === "sender_domain_required", "update 도 verified 만");
   ok(await code(createSender("pt", { name: "p", local_part: "x", domain_id: "d3", sites: ["w2", "w3"] })) === "none", "Partner 는 묶음 허용");
+  ok(await code(createSender("pt", { name: "p", local_part: "y", domain_id: "d3", sites: ["w9"], reply_to: "not mail" })) === "sender_invalid", "잘못된 답장 주소는 invalid");
+  const f = await createSender("pt", { name: "p", local_part: "z", domain_id: "d3", sites: ["w8"], reply_to: " a@p.com ", company: "회사", footer_address: "", contact: "02" });
+  ok(f.reply_to === "a@p.com" && f.company === "회사" && f.footer_address === null && f.contact === "02" && f.address === "z@p.com", "꼬리말 열을 저장하고 빈 문자열은 null 로 둔다");
+  ok((await updateSender("pt", f.id, { name: "p", local_part: "z", domain_id: "d3", sites: ["w8"] })).company === "회사", "update 에서 키가 없으면 그대로 둔다");
+  ok((await updateSender("pt", f.id, { name: "p", local_part: "z", domain_id: "d3", sites: ["w8"], company: "" })).company === null, "빈 문자열이면 null 로 지운다");
   ok((await updateSender("free", s.id, { name: "새", local_part: "hi", domain_id: "d1", sites: ["w1"] })).name === "새", "update");
   await deleteSender("free", s.id); ok(T.send_senders.every((r) => r.workspace_id !== "free"), "delete");
 })();

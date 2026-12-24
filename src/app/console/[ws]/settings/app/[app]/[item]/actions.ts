@@ -45,7 +45,7 @@ export async function saveSenderCard(ws: string, input: Record<string, unknown>)
   const ctx = await ctxOf(ws, "send.write", "settings/app/send/sender");
   if (!ctx) return { ok: false };
   const id = typeof input.id === "string" && input.id !== "legacy" ? input.id : null;
-  const body = { name: String(input.name ?? ""), local_part: String(input.local_part ?? ""), domain_id: String(input.domain_id ?? ""), sites: Array.isArray(input.sites) ? input.sites.map(String) : [] };
+  const body = { name: String(input.name ?? ""), local_part: String(input.local_part ?? ""), domain_id: String(input.domain_id ?? ""), sites: Array.isArray(input.sites) ? input.sites.map(String) : [], reply_to: String(input.reply_to ?? ""), company: String(input.company ?? ""), footer_address: String(input.address ?? ""), contact: String(input.contact ?? "") };
   try {
     const s = id ? await updateSender(ctx.workspace.id, id, body) : await createSender(ctx.workspace.id, body);
     const first = (await listSenders(ctx.workspace.id))[0];

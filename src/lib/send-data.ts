@@ -58,17 +58,20 @@ export async function noticeFromSite(wsId: string, widgetId: string | null): Pro
   const ws = await loadSendWs(wsId);
   const wg = widgetId ? (must(await db().from("widgets").select("name,display_name").eq("workspace_id", wsId).eq("id", widgetId).maybeSingle()) as { name: string | null; display_name: string | null } | null) : null;
   const site = (wg?.display_name || wg?.name || "").trim() || ws.sender.from_name || ws.name;
-  let sender: { name: string; local_part: string; domain: string } | null = null;
+  let sender: { name: string; local_part: string; domain: string; reply_to: string | null; company: string | null; address: string | null; contact: string | null } | null = null;
   if (widgetId) {
     const l = must(await db().from("send_sender_sites").select("sender_id").eq("workspace_id", wsId).eq("widget_id", widgetId).limit(1)) as { sender_id: string }[];
-    const sr = l[0] ? (must(await db().from("send_senders").select("name,local_part,domain_id").eq("workspace_id", wsId).eq("id", l[0].sender_id).maybeSingle()) as { name: string; local_part: string; domain_id: string } | null) : null;
+    const sr = l[0] ? (must(await db().from("send_senders").select("*").eq("workspace_id", wsId).eq("id", l[0].sender_id).maybeSingle()) as { name: string; local_part: string; domain_id: string; reply_to?: string | null; company?: string | null; address?: string | null; contact?: string | null } | null) : null;
     const d = sr ? (must(await db().from("send_mail_domains").select("domain").eq("workspace_id", wsId).eq("id", sr.domain_id).eq("status", "verified").maybeSingle()) as { domain: string } | null) : null;
-    if (sr && d) sender = { name: sr.name, local_part: sr.local_part, domain: d.domain };
+    if (sr && d) sender = { name: sr.name, local_part: sr.local_part, domain: d.domain, reply_to: sr.reply_to ?? null, company: sr.company ?? null, address: sr.address ?? null, contact: sr.contact ?? null };
   }
   const name = sender ? sender.name || null : ws.sender.from_name || null;
   const domain = sender?.domain ?? ws.send_domain ?? null, local = sender?.local_part ?? ws.send_from_local ?? null;
   const address = domain ? `${local || "noreply"}@${domain}` : null;
-  return { site, widgetId, name, address, replyTo: ws.sender.reply_to || null, domain, local, footer: { ...ws.sender, from_name: name ?? undefined }, linked: !!sender };
+  // 필드마다 따로 폴백한다: 보내는 사람 값이 비어 있으면 워크스페이스 공통 값을 쓴다
+  const replyTo = sender?.reply_to || ws.sender.reply_to || null;
+  const footer: Sender = { ...ws.sender, from_name: name ?? undefined, reply_to: replyTo ?? undefined, company: sender?.company || ws.sender.company, address: sender?.address || ws.sender.address, contact: sender?.contact || ws.sender.contact };
+  return { site, widgetId, name, address, replyTo, domain, local, footer, linked: !!sender };
 }
 export async function noticeFromItem(wsId: string, itemId: string): Promise<NoticeFrom> {
   const it = must(await db().from("consent_items").select("widget_id").eq("workspace_id", wsId).eq("id", itemId).maybeSingle()) as { widget_id: string | null } | null;
