@@ -31,7 +31,9 @@ export type Deps = {
   done(wsId: string): Promise<Set<string>>; // 이미 보낸 `${contact}:${item}:${cycle}`
   targets(wsId: string, contactIds: string[]): Promise<Target[]>; // 쓸 수 있는 주소가 있고 메일 받기를 끄지 않은 고객
   template(): Promise<{ subject: string; blocks: Block[] } | null>;
-  send(wsId: string, items: { id: string; contact_id: string; email: string; name: string | null; subject: string; blocks: Block[] }[], subject: string): Promise<void>;
+  // 항목이 속한 사이트. linked(보내는 사람을 연결한 사이트)일 때만 사이트 이름과 회사로 채우고 그룹을 사이트별로 나눈다
+  site?(wsId: string, itemId: string): Promise<{ widgetId: string; site: string; company?: string } | null>;
+  send(wsId: string, items: { id: string; contact_id: string; email: string; name: string | null; subject: string; blocks: Block[] }[], subject: string, widgetId?: string | null): Promise<void>;
   record(wsId: string, n: Notice): Promise<"ok" | "dup">;
 };
 export type Run = { workspaces: number; sent: number; skipped: number };
@@ -52,8 +54,14 @@ export async function runReconfirm(deps: Deps, now: Date, labels: NoticeFacts["l
     const rows = due.flatMap((x) => { const t = mail.get(x.c.contact_id); return t ? [{ ...x, t, id: newId() }] : []; });
     out.skipped += due.length - rows.length;
     if (!rows.length) continue;
-    const items = rows.map((r) => ({ id: r.id, contact_id: r.t.contact_id, email: r.t.email, name: r.t.name, ...fillNotice("consent_reconfirm", tpl, { site: w.name, requestLabel: "", requestedOn: r.c.granted_at, labels }) }));
-    await deps.send(w.id, items, items[0].subject);
+    const sites = new Map<string, Awaited<ReturnType<NonNullable<Deps["site"]>>>>();
+    for (const r of rows) if (deps.site && !sites.has(r.c.item_id)) sites.set(r.c.item_id, await deps.site(w.id, r.c.item_id));
+    const groups = new Map<string, typeof rows>();
+    for (const r of rows) { const k = sites.get(r.c.item_id)?.widgetId ?? ""; groups.set(k, [...(groups.get(k) ?? []), r]); }
+    for (const [k, rs] of groups) {
+      const items = rs.map((r) => { const si = sites.get(r.c.item_id); return { id: r.id, contact_id: r.t.contact_id, email: r.t.email, name: r.t.name, ...fillNotice("consent_reconfirm", tpl, { site: si?.site ?? w.name, company: si?.company, requestLabel: "", requestedOn: r.c.granted_at, labels }) }; });
+      await deps.send(w.id, items, items[0].subject, k || null);
+    }
     for (const r of rows) {
       const res = await deps.record(w.id, { contact_id: r.c.contact_id, item_id: r.c.item_id, event_id: r.c.event_id, cycle_key: r.cycle, email: r.t.email, recipient_id: r.id });
       if (res === "ok") out.sent++; else out.skipped++;

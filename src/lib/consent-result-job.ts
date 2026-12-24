@@ -3,7 +3,7 @@ import { loadPlanTable } from "./plan-load";
 import { db, must } from "./db";
 import { fillNotice } from "./consent-notice";
 import { DAY, RESULT_ITEM_KEY, dueEvents, oneDaily, noticeCycleKey, noticeGate, noticeRecipientId, type EventLite } from "./consent-result-notice";
-import { addGroupRecipients, loadSendWs, type GroupItem } from "./send-data";
+import { addGroupRecipients, loadSendWs, noticeFromSite, type GroupItem } from "./send-data";
 import { listTemplates } from "./send-templates";
 import { rpc } from "./db";
 import { t } from "./i18n";
@@ -57,18 +57,22 @@ async function noticeItem(w: Ws, ws: Awaited<ReturnType<typeof loadSendWs>>, gat
   const names = must(await db().from("contacts").select("id,name").eq("workspace_id", w.id).in("id", cids)) as { id: string; name: string | null }[];
   if (!process.env.SUPABASE_SECRET_KEY) throw new Error("SUPABASE_SECRET_KEY is required");
   const L = "ko" as const;
+  // 항목이 속한 사이트의 이름, 보내는 사람, 꼬리말을 쓴다. 보내는 사람을 연결하지 않은 사이트는 예전처럼 워크스페이스 값이다
+  const wid = (must(await db().from("consent_items").select("widget_id").eq("workspace_id", w.id).eq("id", item.id).maybeSingle()) as { widget_id: string | null } | null)?.widget_id ?? null;
+  const nf = wid ? await noticeFromSite(w.id, wid) : null;
+  const site = nf?.linked ? nf.site : ws.name, company = nf?.linked ? nf.footer.company : ws.sender.company;
   const labels = { sender: t(L, "term.n.tbl.sender"), request: t(L, "term.n.tbl.request"), requestedOn: t(L, "term.n.tbl.on"), result: t(L, "term.n.tbl.result") };
   const items: (GroupItem & { event: EventLite & { contact_id: string } })[] = [];
   for (const e of due) {
     const ev = rows.find((r) => r.id === e.id)!;
     const email = ids.find((i) => i.contact_id === ev.contact_id)?.value;
     if (!email) continue; // 메일 주소가 없는 고객은 이 통지를 보낼 수 없다
-    const f = fillNotice("consent_result", tpl, { site: ws.name, company: ws.sender.company, requestLabel: t(L, "term.n.tbl.reqName"), requestedOn: new Date(ev.occurred_at), resultLabel: t(L, ev.kind === "granted" ? "term.n.tbl.resName" : "term.n.tbl.resWd"), labels });
+    const f = fillNotice("consent_result", tpl, { site, company, requestLabel: t(L, "term.n.tbl.reqName"), requestedOn: new Date(ev.occurred_at), resultLabel: t(L, ev.kind === "granted" ? "term.n.tbl.resName" : "term.n.tbl.resWd"), labels });
     items.push({ id: noticeRecipientId(ev.id, process.env.SUPABASE_SECRET_KEY ?? ""), contact_id: ev.contact_id, email, name: names.find((n) => n.id === ev.contact_id)?.name ?? null, subject: f.subject, blocks: f.blocks, event: ev });
   }
   if (!items.length) return { sent: 0, skipped: due.length };
   // 받는 사람 id 가 이벤트마다 정해져 있어 같은 이벤트를 다시 더해도 한 줄이다(on conflict do nothing). 그룹에 먼저 더하고 기록을 남긴다
-  await addGroupRecipients(w.id, { type: "system" }, { kind: "result", subject: items[0].subject ?? "", items, at: now });
+  await addGroupRecipients(w.id, { type: "system" }, { kind: "result", subject: items[0].subject ?? "", items, at: now, widgetId: nf?.linked ? wid : null });
   let sent = 0;
   for (const i of items) {
     try {

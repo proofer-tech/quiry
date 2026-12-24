@@ -2,7 +2,7 @@ import "server-only";
 import { db, must, rpc } from "./db";
 import { loadPlanTable } from "./plan-load";
 import { randomId } from "./link-data";
-import { addGroupRecipients, resolveContacts, sendEnabled } from "./send-data";
+import { addGroupRecipients, noticeFromItem, resolveContacts, sendEnabled } from "./send-data";
 import { runReconfirm, type Deps, type Ws } from "./consent-reconfirm";
 import type { Block } from "./send-blocks";
 
@@ -25,7 +25,8 @@ const deps: Deps = {
     const t = must(await db().from("send_templates").select("subject,blocks").eq("system", true).eq("system_key", "consent_reconfirm").maybeSingle()) as { subject: string; blocks: Block[] } | null;
     return t;
   },
-  send: async (ws, items, subject) => { await addGroupRecipients(ws, { type: "system" }, { kind: "reconfirm", subject, items }); },
+  site: async (ws, itemId) => { const f = await noticeFromItem(ws, itemId); return f.linked && f.widgetId ? { widgetId: f.widgetId, site: f.site, company: f.footer.company } : null; },
+  send: async (ws, items, subject, widgetId) => { await addGroupRecipients(ws, { type: "system" }, { kind: "reconfirm", subject, items, widgetId }); },
   record: async (ws, n) => {
     try { await rpc("cmd_consent_notice", { p_ws: ws, p_actor: null, p_action: "record", p_args: { ...n, kind: "reconfirm" } }); return "ok"; }
     catch (e) { if ((e as { code?: string }).code === "23505") return "dup"; throw e; }

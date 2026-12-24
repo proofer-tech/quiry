@@ -645,7 +645,7 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
     return "idle";
   }
   let ws = await loadSendWs(sr.workspace_id);
-  if (sr.group_kind === "change" && sr.widget_id) ws = withNoticeFrom(ws, await noticeFromSite(sr.workspace_id, sr.widget_id));
+  if ((sr.group_kind === "change" || sr.group_kind === "result" || sr.group_kind === "reconfirm") && sr.widget_id) ws = withNoticeFrom(ws, await noticeFromSite(sr.workspace_id, sr.widget_id));
   deliver ??= await wsDeliver(sr.workspace_id);
   const L: Locale = "ko";
   const map = Object.fromEntries(Object.entries(sr.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
@@ -846,8 +846,13 @@ export async function setTenantPause(k: { name?: string; id?: string; arn?: stri
 
 // ---- 그룹 발송: 받는 사람마다 내용이 다른 안내를 종류와 기간 단위로 한 발송에 쌓는다(규칙은 docs/send.md) ----
 // 묶음 기간 키. result: ISO 주(한국 시각), reconfirm: 월, change: 배포 한 건의 id(호출자가 준다)
-export function groupKey(kind: GroupKind, at: Date, deployId?: string): string {
+// widgetId 가 있으면 result, reconfirm 은 사이트별로 나눈다(`<기간>:<사이트 id>`, 80자 안). 없으면 예전 키 그대로다
+export function groupKey(kind: GroupKind, at: Date, deployId?: string, widgetId?: string | null): string {
   if (kind === "change") { if (!deployId?.trim()) throw new SendError("invalid"); return deployId.trim().slice(0, 80); }
+  const base = periodKey(kind, at);
+  return widgetId ? `${base}:${widgetId}`.slice(0, 80) : base;
+}
+function periodKey(kind: GroupKind, at: Date): string {
   const d = new Date(at.getTime() + KST);
   if (kind === "reconfirm") return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
   const day = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
@@ -857,7 +862,7 @@ export function groupKey(kind: GroupKind, at: Date, deployId?: string): string {
 }
 export type GroupItem = { id?: string; contact_id: string | null; email: string; name?: string | null; subject?: string; blocks?: unknown };
 export async function addGroupRecipients(wsId: string, actor: SendActor, input: { kind: GroupKind; subject: string; items: GroupItem[]; deployId?: string; at?: Date; sendAt?: Date; widgetId?: string | null }, enqueue: Enqueue = enqueueDispatch): Promise<{ send_id: string; created: boolean; added: number }> {
-  const key = groupKey(input.kind, input.at ?? new Date(), input.deployId);
+  const key = groupKey(input.kind, input.at ?? new Date(), input.deployId, input.widgetId);
   const items = input.items.filter((i) => i.email?.trim()).map((i) => ({ id: i.id ?? randomId(20), contact_id: i.contact_id, email: i.email.trim(), name: i.name ?? null, subject: i.subject ? clip(i.subject, 200) : null, blocks: i.blocks === undefined ? null : cleanBlocks(i.blocks) }));
   if (!items.length) throw new SendError("no_recipients");
   const r = await rpc<{ send_id: string; created: boolean; added: number }>("cmd_send_group_add", { p_ws: wsId, p_actor: actorJson(actor), p_kind: input.kind, p_key: key, p_subject: clip(input.subject, 200), p_items: items, p_at: input.sendAt?.toISOString() ?? null });
