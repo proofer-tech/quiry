@@ -16,11 +16,8 @@
 
 Business+ unlocks features Free does not have.
 
-- Result notices and the automatic 2-year reconfirmation
-- Turning off the quiry mark on widgets, forms, mail, and terms
-- Turning off the link redirect screen
-- Sending and notifying by text message
 - Downloading all app data and original attachments at once
+- Every feature of the five app packs below
 
 Partner has everything in Business+, plus an order-form contract, billing and settlement terms, and dedicated support. Once you pass 100,000 customer contacts, you are on Partner. Workspaces already on Partner stay on Partner.
 
@@ -30,13 +27,13 @@ You pay for credit top-ups right on the plan screen. Starting Business+ and auto
 
 Turn on only the apps you use among chat, send, form, term, and link. You can have several packs on one workspace.
 
-| App pack | Monthly price, excl. VAT | Credits refilled each month |
-|---|---|---|
-| chat | KRW 19,900 | 500,000 |
-| send | KRW 19,900 | 500,000 |
-| form | KRW 14,900 | 400,000 |
-| term | KRW 9,900 | 250,000 |
-| link | KRW 9,900 | 250,000 |
+| App pack | Monthly price, excl. VAT | Credits refilled each month | Features it unlocks |
+|---|---|---|---|
+| chat | KRW 19,900 | 500,000 | Turn off the quiry mark on the widget, reply notification texts |
+| send | KRW 19,900 | 500,000 | Turn off the quiry mark on mail, text sending (SMS, LMS, Alimtalk) |
+| form | KRW 14,900 | 400,000 | No limit on surveys, turn off the quiry mark on forms |
+| term | KRW 9,900 | 250,000 | Turn off the quiry mark on terms, result notices and 2-year reconfirmation |
+| link | KRW 9,900 | 250,000 | Turn off the 3-second redirect screen |
 
 With any app pack, you can hold up to 100,000 customer contacts. The credits of the packs you turn on add up to one balance, and you can top up with app packs alone. When the packs you picked add up to more than the Business+ price of KRW 39,000, Business+ is the better fit. That is usually the case with three or more apps. Business+ includes the features of every app.
 
