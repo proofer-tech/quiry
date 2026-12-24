@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { listItems, getItem, getDraft, termSites } from "@/lib/consent-items";
+import { noticeSchedule } from "@/lib/term-notice-rule";
 import { kstToday } from "@/lib/term-public";
 import { readNotice } from "@/lib/term-settings";
 import { hasFeature } from "@/lib/plan-table";
@@ -19,6 +20,8 @@ import { termCtx } from "../../../title";
 import PublishButton from "../../../PublishButton";
 import TextEditor from "../../../TextEditor";
 import VersionRow from "../../../VersionRow";
+import NoticeButton from "../../../NoticeButton";
+import type { PvT } from "../../../NoticePreview";
 
 export const dynamic = "force-dynamic";
 
@@ -48,9 +51,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const items = await listItems(ctx.workspace.id, item.widget_id); // 왼쪽 목록은 같은 사이트 항목만
   const partner = hasFeature(ctx.workspace, "consent_notice_mail");
   const canWrite = !ctx.workspace.locked_at && ctx.can("term.write");
-  const pubKeys = ["btn", "title", "item", "ver", "eff", "effHint", "note", "req", "ph", "hint", "agree", "cancel", "close", "err.invalid", "err.too_close", "warn.notify", "btnNotify", ...["label", "none", "noneHint", "yes", "yesHint", "to", "toV", "when", "whenV", "how", "howV", "unf", "unfHint", "pv", "foot", "saved", "off"].map((k) => `nt.${k}`)];
-  const mailKeys: [string, string][] = [["nt.pvSubject", "subject"], ["nt.pvBody.a", "a"], ["nt.pvBody.cmp", "cmp"], ["nt.pvBody.b", "b"], ["nt.pvBody.wd", "wd"], ["nt.pvBody.c", "c"]];
-  const pub = Object.fromEntries([...pubKeys.map((k) => [k, t(L, `term.pub.${k}`)]), ...mailKeys.map(([k, m]) => [k, t(L, `term.nt.mail.${m}`)]), ["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]]) as React.ComponentProps<typeof PublishButton>["T"];
+  const pubKeys = ["btn", "title", "item", "ver", "eff", "effHint", "note", "req", "ph", "hint", "agree", "cancel", "close", "err.invalid", "err.too_close", "warn.notify", "btnNotify", "err.too_long", ...["label", "none", "noneHint", "yes", "yesHint", "to", "toV", "when", "whenV", "how", "howV", "unf", "unfHint", "pv", "foot", "saved", "off", "msg", "msgHint", "msgPh"].map((k) => `nt.${k}`)];
+  const pvT = { ...Object.fromEntries(["open", "busy", "subject", "from", "to", "toV", "none", "fail", "foot"].map((k) => [k, t(L, `term.pub.pv.${k}`)])), label: t(L, "term.pub.nt.pv") } as PvT;
+  const exT = Object.fromEntries(["btn", "title", "unf", "when", "rule", "now", "at", "go", "cancel", "msg", "unfOff"].map((k) => [k, t(L, k === "msg" ? "term.pub.nt.msg" : k === "cancel" ? "term.pub.cancel" : `term.pub.ex.${k}`)])) as React.ComponentProps<typeof NoticeButton>["T"];
+  const exE = { "err.late": t(L, "term.pub.err.late"), "err.notice_exists": t(L, "term.pub.err.notice_exists"), "err.too_long": t(L, "term.pub.err.too_long"), "err.fail": t(L, "term.err.fail"), "err.forbidden": t(L, "term.err.forbidden"), "err.invalid": t(L, "term.err.fail") };
+  const pub = Object.fromEntries([...pubKeys.map((k) => [k, t(L, `term.pub.${k}`)]), ["pv", pvT], ["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]]) as React.ComponentProps<typeof PublishButton>["T"];
   const tbT = Object.fromEntries(["bold", "italic", "ul", "ol", "link", "table", "site", "siteBtn", "raw", "rawAria", "wys", "apply", "unlink", "linkBad", "addRow", "addCol", "delRow", "delCol", "delTable"].map((k) => [k, t(L, `term.ed.tb.${k}`)])) as React.ComponentProps<typeof TextEditor>["L"];
   const edT = Object.fromEntries([...["editing", "basedOn", "firstVer", "verHint", "recv", "recvHint", "eff", "effHint", "body", "ph", "preview", "empty", "create", "save", "saved"].map((k) => [k, t(L, `term.ed.${k}`)]), ...["invalid", "forbidden", "fail"].map((k) => [`err.${k}`, t(L, `term.ed.err.${k}`)])]) as React.ComponentProps<typeof TextEditor>["T"];
   const today = kstToday(new Date());
@@ -137,7 +142,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                     <VersionRow key={v.id} url={`${termBaseUrl()}/${encodeURIComponent(slug)}/${id}/${encodeURIComponent(v.version)}`} note={v.deploy_note}
                       T={{ view: t(L, "term.ver.view"), modal: t(L, "term.ver.modal"), layer: t(L, "term.ver.layer"), inline: t(L, "term.ver.inline"), page: t(L, "term.ver.page"), close: t(L, "term.ver.close"), memo: t(L, "term.d.vmemo", { note: "{note}" }), noMemo: t(L, "term.d.vnoMemo") }}
                       head={<><b title={t(L, "term.d.vhash", { h: hash(v.body_sha256) })}>{v.version}</b><span className={`sd-chip${v.id === liveId ? " ok" : ""}`}>{t(L, v.id === liveId ? "term.ver.live" : v.effective_on > today ? "term.ver.soon" : "term.ver.old")}</span></>}
-                      meta={<span className="td-vim"><span className="td-by" title={`${v.by ? `${v.by} · ` : ""}${t(L, "term.d.vat", { at: day(v.published_at, L) })}`}>{v.by && <i aria-label={v.by}>{[...v.by][0]}</i>}{short(v.published_at)}</span><span className="td-vn" title={t(L, "term.ver.col.granted")}>{t(L, "term.people", { n: v.granted.toLocaleString(L === "en" ? "en-US" : "ko-KR") })}</span></span>} />
+                      meta={<span className="td-vim"><span className="td-by" title={`${v.by ? `${v.by} · ` : ""}${t(L, "term.d.vat", { at: day(v.published_at, L) })}`}>{v.by && <i aria-label={v.by}>{[...v.by][0]}</i>}{short(v.published_at)}</span>{canWrite && !v.notified && v.effective_on > today && noticeSchedule(v.effective_on, false, new Date()).ok && <NoticeButton ws={slug} textId={v.id} effectiveOn={v.effective_on} lang={L} T={exT} E={exE} P={pvT} hint={t(L, "term.pub.nt.msgHint")} ph={t(L, "term.pub.nt.msgPh")} />}<span className="td-vn" title={t(L, "term.ver.col.granted")}>{t(L, "term.people", { n: v.granted.toLocaleString(L === "en" ? "en-US" : "ko-KR") })}</span></span>} />
                   ))}
                 </div>
                 <p className="td-tiny">{t(L, "term.d.vfoot")}</p>

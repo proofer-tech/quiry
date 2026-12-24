@@ -2,15 +2,16 @@
 
 import { useRef, useState, useTransition } from "react";
 import { publishTextAction } from "./actions";
+import NoticePreview, { type PvT } from "./NoticePreview";
 import { noticeDays, noticeSchedule } from "@/lib/term-notice-rule";
 
 // 배포 버튼과 모달(TermItemPublish). 버튼에는 버전 이름이 없고 모달에서 배포 메모(필수)와 책임 확인을 받는다.
-type Txt = Record<"btn" | "title" | "item" | "ver" | "eff" | "effHint" | "note" | "req" | "ph" | "hint" | "agree" | "cancel" | "close" | "err.invalid" | "err.forbidden" | "err.fail" | "err.too_close" | "warn.notify" | "btnNotify" | "nt.label" | "nt.none" | "nt.noneHint" | "nt.yes" | "nt.yesHint" | "nt.to" | "nt.toV" | "nt.when" | "nt.whenV" | "nt.how" | "nt.howV" | "nt.unf" | "nt.unfHint" | "nt.pv" | "nt.foot" | "nt.saved" | "nt.off" | "nt.pvSubject" | "nt.pvBody.a" | "nt.pvBody.cmp" | "nt.pvBody.b" | "nt.pvBody.wd" | "nt.pvBody.c", string>;
+type Txt = Record<"btn" | "title" | "item" | "ver" | "eff" | "effHint" | "note" | "req" | "ph" | "hint" | "agree" | "cancel" | "close" | "err.invalid" | "err.forbidden" | "err.fail" | "err.too_close" | "warn.notify" | "btnNotify" | "nt.label" | "nt.none" | "nt.noneHint" | "nt.yes" | "nt.yesHint" | "nt.to" | "nt.toV" | "nt.when" | "nt.whenV" | "nt.how" | "nt.howV" | "nt.unf" | "nt.unfHint" | "nt.pv" | "nt.foot" | "nt.saved" | "nt.off" | "nt.msg" | "nt.msgHint" | "nt.msgPh" | "err.too_long", string> & { pv: PvT };
 
 export default function PublishButton({ ws, textId, itemName, version, effectiveOn, liveNote, can, consenters, site, today, lang, T }: { ws: string; textId: string; itemName: string; version: string; effectiveOn: string; liveNote: string | null; can: boolean; consenters: number; site: string; today: string; lang: string; T: Txt }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [eff, setEff] = useState(effectiveOn), [note, setNote] = useState(""), [agree, setAgree] = useState(false), [err, setErr] = useState<string | null>(null);
-  const [nt, setNt] = useState(false), [unf, setUnf] = useState(false);
+  const [nt, setNt] = useState(false), [unf, setUnf] = useState(false), [msg, setMsg] = useState("");
   const [busy, run] = useTransition();
   // 보낼 날은 시행일 7일 전(불리한 변경은 30일 전) 오전 10시. 서버도 같은 규칙으로 다시 확인한다
   const days = noticeDays(unf), sch = eff ? noticeSchedule(eff, unf, new Date()) : null;
@@ -23,7 +24,7 @@ export default function PublishButton({ ws, textId, itemName, version, effective
     <>
       <button type="button" className="sd-btn" disabled={!can} onClick={() => { setErr(null); dlg.current?.showModal(); }}>{T.btn}</button>
       <dialog ref={dlg} className="td-dlg td-pub" aria-labelledby="td-pub-t">
-        <form onSubmit={(e) => { e.preventDefault(); if (!ok) return; run(async () => { const r = await publishTextAction(ws, textId, note, agree, eff, { to: on ? "consenters" : "none", unfavorable: on && unf }); if (r.ok && r.warn) { setNote(""); setAgree(false); setErr(T["warn.notify"]); } else if (r.ok) { setNote(""); setAgree(false); dlg.current?.close(); } else setErr(T[`err.${r.error}`]); }); }}>
+        <form onSubmit={(e) => { e.preventDefault(); if (!ok) return; run(async () => { const r = await publishTextAction(ws, textId, note, agree, eff, { to: on ? "consenters" : "none", unfavorable: on && unf, message: on ? msg : undefined }); if (r.ok && r.warn) { setNote(""); setMsg(""); setAgree(false); setErr(T["warn.notify"]); } else if (r.ok) { setNote(""); setMsg(""); setAgree(false); dlg.current?.close(); } else setErr(T[`err.${r.error}`]); }); }}>
           <div className="td-mh"><h2 id="td-pub-t">{T.title}</h2>
             <button type="button" className="td-ib" aria-label={T.close} onClick={() => dlg.current?.close()}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button></div>
           <div className="td-mb">
@@ -50,10 +51,10 @@ export default function PublishButton({ ws, textId, itemName, version, effective
                   <div><dt>{T["nt.how"]}</dt><dd>{T["nt.howV"].replace("{site}", site)}</dd></div>
                 </dl>
                 <label className="td-agree" style={{ background: "transparent", padding: 0 }}><input type="checkbox" checked={unf} onChange={(e) => setUnf(e.target.checked)} /><span>{T["nt.unf"]} <span className="sd-muted">{T["nt.unfHint"].replace("{on}", earliest(30))}</span></span></label>
-                <div className="td-nt-pv" aria-label={T["nt.pv"]}>
-                  <p className="sj">{T["nt.pvSubject"].replace("{site}", site).replace("{item}", itemName)}</p>
-                  <p>{T["nt.pvBody.a"].replace("{on}", (() => { const [y, m, d] = eff.split("-"); return `${y}. ${+m}. ${+d}`; })())}<span className="l">{T["nt.pvBody.cmp"]}</span>{T["nt.pvBody.b"]}<span className="l">{T["nt.pvBody.wd"]}</span>{T["nt.pvBody.c"]}</p>
-                </div>
+                <label className="td-f"><span>{T["nt.msg"]}</span>
+                  <textarea className="sd-input td-ta" rows={4} maxLength={3000} value={msg} placeholder={T["nt.msgPh"]} onChange={(e) => setMsg(e.target.value)} />
+                  <small>{T["nt.msgHint"]}</small></label>
+                <NoticePreview ws={ws} textId={textId} message={msg} effectiveOn={eff} lang={lang} T={{ ...T.pv, label: T["nt.pv"] }} />
                 <p className="td-tiny">{T["nt.foot"]}</p>
               </div>)}
             <small>{T["nt.saved"]}</small>

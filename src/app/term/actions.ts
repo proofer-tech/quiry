@@ -65,12 +65,12 @@ export async function noticeTextAction(ws: string, textId: string, o: { unfavora
 }
 
 // 고지 미리보기: 쓰거나 보내지 않는다. 제목, 본문, 보내는 사람, 받는 사람 수
-export async function previewNoticeAction(ws: string, textId: string, message?: string): Promise<{ ok: true; preview: NoticePreview } | { ok: false; error: "forbidden" | "invalid" | "too_long" }> {
+export async function previewNoticeAction(ws: string, textId: string, message?: string, effectiveOn?: string): Promise<{ ok: true; preview: NoticePreview } | { ok: false; error: "forbidden" | "invalid" | "too_long" }> {
   const ctx = await guard(ws);
   if (!ctx) return { ok: false, error: "forbidden" };
   if (typeof textId !== "string" || !UID.test(textId)) return { ok: false, error: "invalid" };
   if (typeof message === "string" && message.trim().length > NOTICE_MAX) return { ok: false, error: "too_long" };
-  const p = await previewNotice(ctx.workspace.id, textId, typeof message === "string" ? { message: message.trim() || null } : {});
+  const p = await previewNotice(ctx.workspace.id, textId, { ...(typeof message === "string" ? { message: message.trim() || null } : {}), ...(typeof effectiveOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(effectiveOn) ? { effectiveOn } : {}) });
   return p ? { ok: true, preview: p } : { ok: false, error: "invalid" };
 }
 

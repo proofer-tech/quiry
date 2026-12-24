@@ -142,13 +142,13 @@ function mailParams(x: NoticeText, site: string, o: { message?: string | null })
 }
 export type NoticePreview = { subject: string; blocks: Block[]; from: { site: string; name: string | null; address: string | null; replyTo: string | null }; recipients: number; contact: string | null };
 // 미리보기: 아무것도 쓰거나 보내지 않는다. 받는 사람 수는 이메일 있는 동의자 전원이다
-export async function previewNotice(ws: string, textId: string, o: { message?: string | null } = {}, d: NoticeDeps = {}): Promise<NoticePreview | null> {
+export async function previewNotice(ws: string, textId: string, o: { message?: string | null; effectiveOn?: string } = {}, d: NoticeDeps = {}): Promise<NoticePreview | null> {
   const io = d.io ?? realIo;
   const x = await (d.load ?? loadNoticeText)(ws, textId);
   if (!x) return null;
   const people = await io.consenters(ws, x.itemId);
   const nf = (io.from ? await io.from(ws, x.itemId) : null) as (NoticeFrom | null);
-  const p = mailParams(x, nf?.site ?? x.wsName ?? "", o);
+  const p = mailParams(o.effectiveOn ? { ...x, effectiveOn: o.effectiveOn } : x, nf?.site ?? x.wsName ?? "", o);
   const contact = nf?.replyTo || nf?.address || null;
   const m = changeNoticeMail({ site: p.site, itemName: p.itemName, effectiveOn: p.effectiveOn, compareUrl: p.compareUrl, withdrawUrl: `${sendBaseUrl()}/u/preview`, templateKey: p.templateKey, message: p.message, fullUrl: p.fullUrl, contact: contact ?? undefined });
   return { subject: m.subject, blocks: m.blocks, from: { site: nf?.site ?? x.wsName ?? "", name: nf?.name ?? null, address: nf?.address ?? null, replyTo: nf?.replyTo ?? null }, recipients: people.length, contact };

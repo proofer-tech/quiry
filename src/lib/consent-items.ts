@@ -54,19 +54,19 @@ export async function importConsentItems(wsId: string, actor: string, fromSite: 
   return rpc<ImportResult>("cmd_consent_import", { p_ws: wsId, p_actor: actor, p_from: fromSite, p_to: toSite, p_items: itemIds, p_overwrite: overwriteIds });
 }
 
-export type TermVersion = { id: string; version: string; effective_on: string; deploy_note: string | null; body_sha256: string; published_at: string; granted: number; body: string; by: string | null };
+export type TermVersion = { id: string; version: string; effective_on: string; deploy_note: string | null; body_sha256: string; published_at: string; granted: number; body: string; by: string | null; notified: boolean };
 // 항목 하나와 배포한 버전들(새것이 앞). 다른 워크스페이스의 항목 id 면 null.
 export async function getItem(wsId: string, id: string): Promise<{ item: Omit<TermItem, "version" | "granted">; versions: TermVersion[] } | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const item = must(await db().from("consent_items").select("id,name,template_key,created_at,widget_id").eq("workspace_id", wsId).eq("id", id).limit(1)) as Omit<TermItem, "version" | "granted">[];
   if (!item[0]) return null;
-  const rows = must(await db().from("consent_texts").select("id,version,effective_on,seq,deploy_note,body_sha256,published_at,body,published_by").eq("workspace_id", wsId).eq("item_id", id).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false })) as (Omit<TermVersion, "granted" | "by"> & { seq: number; published_by: string | null })[];
+  const rows = must(await db().from("consent_texts").select("id,version,effective_on,seq,deploy_note,body_sha256,published_at,body,published_by,notify_at").eq("workspace_id", wsId).eq("item_id", id).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false })) as (Omit<TermVersion, "granted" | "by" | "notified"> & { seq: number; published_by: string | null; notify_at: string | null })[];
   const ids = [...new Set(rows.map((r) => r.published_by).filter((x): x is string => !!x))];
   const names = new Map((ids.length ? must(await db().from("accounts").select("id,name,email").in("id", ids)) as { id: string; name: string | null; email: string }[] : []).map((a) => [a.id, a.name || a.email]));
   // ponytail: 버전마다 세는 쿼리 하나. 버전은 한 항목에 많아야 수십 개
   const versions = await Promise.all(rows.map(async (r) => {
     const { count } = await db().from("consents").select("contact_id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("item_id", id).eq("text_id", r.id).eq("status", "granted");
-    return { id: r.id, version: r.version || versionName(r.effective_on, r.seq), effective_on: r.effective_on, deploy_note: r.deploy_note, body_sha256: r.body_sha256, published_at: r.published_at, granted: count ?? 0, body: r.body, by: r.published_by ? names.get(r.published_by) ?? null : null };
+    return { id: r.id, version: r.version || versionName(r.effective_on, r.seq), effective_on: r.effective_on, deploy_note: r.deploy_note, body_sha256: r.body_sha256, published_at: r.published_at, granted: count ?? 0, body: r.body, by: r.published_by ? names.get(r.published_by) ?? null : null, notified: !!r.notify_at };
   }));
   return { item: item[0], versions };
 }
