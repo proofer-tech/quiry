@@ -132,7 +132,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
         ) : null}
         {!partner && <div id="charge" style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 24 }}>
           <div className="q-sech"><h2>{T("settings.plan.charge")} <span className="q-chip" style={{ marginLeft: 6 }}>Business</span></h2></div>
-          <ChargePanel locale={L} ws={ws} payEnabled={payEnabled} isOwner={ctx.isOwner} canCharge={w.plan !== "free" || w.workspace_app_packs.length > 0} balance={Number(avail ?? 0)} cardPay={bill ? { card: !!bill.card, autoPack: auto.pack, paused: auto.paused } : null} />
+          <ChargePanel locale={L} ws={ws} payEnabled={payEnabled} isOwner={ctx.isOwner} canCharge={w.plan !== "free" || w.workspace_app_packs.length > 0} apps={w.plan === "free" && w.workspace_app_packs.length > 0 ? w.workspace_app_packs.map((x) => x.pack) : undefined} balance={Number(avail ?? 0)} cardPay={bill ? { card: !!bill.card, autoPack: auto.pack, paused: auto.paused } : null} />
         </div>}
       </div>
       {bill && !partner && <div className="q-sec"><BillingPanel locale={L} ws={ws} v={bill} /></div>}

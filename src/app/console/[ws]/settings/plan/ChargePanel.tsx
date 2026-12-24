@@ -6,6 +6,7 @@ import Link from "next/link";
 import { quiry } from "@/components/embed/quiry";
 import { t, type Locale } from "@/lib/i18n";
 import { PACKS, payWaitState, type PayWait, CREDIT_EXPIRY_YEARS, REFUND_DAYS, AUTO_CHARGE } from "@/lib/credit-pricing";
+import { equivRows, equivNum } from "@/lib/credit-equiv";
 import PayDialog, { PaySum, PayField, PayCheck } from "./PayDialog";
 import { startCheckout, checkPayment, chargeCredits, turnOnAutoCharge, turnOffAutoCharge } from "./card-actions";
 
@@ -15,7 +16,7 @@ export type CardPay = { card: boolean; autoPack: string | null; paused: boolean 
 const perTenK = (won: number, credits: number) => Math.round((won / credits) * 10000);
 const WAIT_KEY = "quiry.charge.wait"; // {at: 결제창으로 나간 시각(ms), id: 결제 행 id}. 돌아오면 행 상태로 지급을 확인한다
 const WAIT_MS = 120_000; // ponytail: 3분 뒤에는 새로 고침을 멈추고 안내만 둔다. 통보가 늦으면 사용자가 다시 연다
-export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge, balance, cardPay = null }: { locale: Locale; ws: string; payEnabled: boolean; isOwner: boolean; canCharge: boolean; balance: number; cardPay?: CardPay | null }) {
+export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge, balance, cardPay = null, apps }: { locale: Locale; ws: string; payEnabled: boolean; isOwner: boolean; canCharge: boolean; balance: number; cardPay?: CardPay | null; apps?: string[] }) {
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const n = (v: number) => v.toLocaleString(locale === "en" ? "en-US" : "ko-KR");
   const router = useRouter();
@@ -34,6 +35,8 @@ export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge
   const [autoBusy, setAutoBusy] = useState(false);
   const [wait, setWait] = useState<"" | PayWait>("");
   const p = PACKS[pick];
+  // 환산: 값은 크레딧 단가(credit-equiv)에서 계산한다. apps 가 있으면(Free 에 개별팩만 켠 워크스페이스) 쓰는 팩의 단위만 보인다.
+  const eqv = (credits: number) => equivRows(credits, apps).map((r) => ({ k: r.meter, label: T(`settings.plan.eq.${r.meter}`), val: equivNum(r.n, locale === "en" ? "en" : "ko") + T(`settings.plan.equ.${r.meter}`) }));
 
   // 결제창에서 돌아오면(요금제 화면이 새로 열림) 결제 행 상태를 읽는다. paid 이면 잔액을 새로 읽고, requested 이면 시간이 다 될 때까지 계속 읽는다.
   useEffect(() => {
@@ -113,11 +116,17 @@ export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge
         {PACKS.map((x, i) => (
           <label key={x.code} className="q-tier">
             <input type="radio" name="pk" checked={pick === i} onChange={() => setPick(i)} />
-            <span className="tn"><b>{T(`settings.plan.${x.code}`)}{x.off > 0 && <em className="off">{T("settings.plan.off", { n: x.off })}</em>}</b><small>{T(`settings.plan.${x.code}s`)}</small></span>
+            <span className="tn"><b>{T(`settings.plan.${x.code}`)}{x.off > 0 && <em className="off">{T("settings.plan.off", { n: x.off })}</em>}</b>{apps?.length === 1 && <small>{eqv(x.credits).map((e) => `${e.label} ${e.val}`)}</small>}</span>
             <span className="tp q-num">{x.list && <s>{T("settings.plan.won", { n: n(x.list) })}</s>}<b>{T("settings.plan.won", { n: n(x.supply) })}</b><small>{T("settings.plan.vatNote")} · {T("settings.plan.perTenK", { n: n(perTenK(x.supply, x.credits)) })}</small></span>
           </label>
         ))}
       </div>
+      {apps?.length !== 1 && (
+        <div className="q-eq">
+          <p><b>{T("settings.plan.eq.title", { pack: T(`settings.plan.${p.code}`) })}</b><span>{T("settings.plan.eq.sub")}</span></p>
+          <dl className="q-num">{eqv(p.credits).map((e) => <div key={e.k}><dt>{e.label}</dt><dd>{e.val}</dd></div>)}</dl>
+        </div>
+      )}
       <div className="q-swrow ac">
         <span className="ac-ava" aria-hidden="true"><img src="/avatars/otter.webp" alt="" /></span>
         <div className="t"><b>{T("settings.plan.auto")}</b><span>{cardPay ? T(autoOn ? "settings.plan.auto.on" : cardPay.card ? "settings.plan.auto.off" : "settings.plan.auto.noCard", { pack: T(`settings.plan.${cardPay.autoPack ?? PACKS[0].code}`), pct: AUTO_CHARGE.pct }) : payEnabled ? T("settings.plan.autoClosed") : T("settings.plan.autoBody")}</span></div>
