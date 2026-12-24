@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { isLocale, t, tn, type Locale } from "@/lib/i18n";
@@ -16,13 +17,14 @@ import KeepSubmit from "./keep-submit";
 const ro = (n: string, L: Locale) => { const c = n.trim().codePointAt(n.trim().length - 1) ?? 0; const j = (c - 0xac00) % 28; return t(L, c < 0xac00 || c > 0xd7a3 ? "console.keep.ro.any" : j === 0 || j === 8 ? "console.keep.ro.a" : "console.keep.ro.b"); };
 import Inquiry from "./Inquiry";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
-import { baseUrl, chatBaseUrl, enterPath, LINK_HOST } from "@/lib/base-url";
+import { baseUrl, chatBaseUrl, enterPath, CHAT_HOST, FORM_HOST, LEAD_HOST, LINK_HOST, SEND_HOST, TERM_HOST } from "@/lib/base-url";
 import { installCode } from "@/lib/install-code";
 import { linkPrefill } from "@/lib/link-utm";
 import StartForm from "./StartForm";
 import PartnerDialog from "@/components/console/PartnerDialog";
 import Setup from "./Setup";
 import { TrackOnMount } from "@/components/track";
+import FamilyPortal from "@/app/family/Portal";
 import "@/app/login/login.css";
 import { plansWithLimit } from "@/lib/plan-table";
 
@@ -33,13 +35,34 @@ type Ws = { id: string; slug: string; name: string; theme: { logo?: { light?: st
 const PLUS = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>;
 const ARROW = <svg className="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const c = (await cookies()).get("q_locale")?.value;
-  return { title: t(isLocale(c) ? c : anonLocale((await headers()).get("accept-language")), "console.workspaces.list") };
+// quiry.me(패밀리 호스트): 이 주소가 로그인한 사용자의 패밀리 포털이다. chat, form, link, send, lead, term 호스트는 워크스페이스 입구 그대로다
+const isFamilyHost = (h: string | null) => !!h && ![CHAT_HOST, FORM_HOST, LEAD_HOST, LINK_HOST, SEND_HOST, TERM_HOST].some((r) => r.test(h));
+// 포털을 그릴지: 내 워크스페이스(삭제 제외)가 하나이고 열려 있으면 그곳, 둘 이상이면 q_last_ws 가 열린 내 워크스페이스일 때. 남길 1개 고르기(keepCandidates)가 먼저이고, 소유자가 고르기 전인 곳은 포털이 requireAccount 에서 다시 /console 로 보내 고리가 되므로 포털로 보내지 않는다.
+const portalReady = cache(async (userId: string, last: string): Promise<boolean> => {
+  const mem = await db().from("memberships").select("workspace_id").eq("account_id", userId).eq("status", "active");
+  const ids = (mem.data ?? []).map((m) => m.workspace_id as string);
+  const q = db().from("workspaces").select("slug,locked_at,keep_required_at,owner_account_id").is("deleted_at", null);
+  const { data } = await (ids.length ? q.or(`owner_account_id.eq.${userId},id.in.(${ids.join(",")})`) : q.eq("owner_account_id", userId));
+  const all = (data ?? []) as { slug: string; locked_at: string | null; keep_required_at: string | null; owner_account_id: string | null }[];
+  const open = all.filter((w) => !w.locked_at && !(w.owner_account_id === userId && w.keep_required_at));
+  const target = all.length === 1 ? open[0] : open.find((w) => w.slug === last);
+  return !!target && (await keepCandidates(userId)).length === 0;
+});
+type Sp = { pick?: string; denied?: string; new?: string; setup?: string; limit?: string; keeperr?: string };
+const plain = (sp: Sp) => !sp.pick && !sp.denied && !sp.new && !sp.setup && !sp.limit && !sp.keeperr;
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Sp> }): Promise<Metadata> {
+  const store = await cookies(), h = await headers();
+  const c = store.get("q_locale")?.value;
+  const L = isLocale(c) ? c : anonLocale(h.get("accept-language"));
+  // 본문이 포털을 그리는 조건(portalReady)과 같으므로 탭 제목도 family.title. cache 라 같은 요청에서 한 번만 조회한다
+  const user = isFamilyHost(h.get("host")) && plain(await searchParams) ? await currentUser() : null;
+  if (user && (await portalReady(user.id, store.get("q_last_ws")?.value ?? ""))) return { title: t(L, "family.title") };
+  return { title: t(L, "console.workspaces.list") };
 }
 
 // 콘솔 입구: 들어갈 곳이 하나면 바로, 둘 이상이면 선택 카드(시안 WorkspacePick), 없으면 안내 카드(WorkspaceNone)
-export default async function ConsoleHome({ searchParams }: { searchParams: Promise<{ link_url?: string; denied?: string; new?: string; setup?: string; limit?: string; keeperr?: string }> }) {
+export default async function ConsoleHome({ searchParams }: { searchParams: Promise<{ pick?: string; link_url?: string; denied?: string; new?: string; setup?: string; limit?: string; keeperr?: string }> }) {
   const sp = await searchParams;
   const store = await cookies();
   const c = store.get("q_locale")?.value;
@@ -50,6 +73,9 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
   const lu = LINK_HOST.test(host ?? "") ? linkPrefill(sp.link_url) : null;
   if (!user) redirect(`/login?next=${encodeURIComponent(lu ? `/console?link_url=${encodeURIComponent(lu)}` : "/console")}`);
   // form., link. 에서 로그인하면 next 기본값 /console 로 여기 온다. 그 호스트에서는 설문 목록(/:ws), 링크 목록(/:ws/links)으로 들어간다
+  // 패밀리 호스트의 첫 화면은 포털이다(/auth/enter 도 여기로 돌아오므로 이 판정이 앞서야 이동 고리가 생기지 않는다)
+  const family = isFamilyHost(host);
+  if (user && family && plain(sp) && (await portalReady(user.id, store.get("q_last_ws")?.value ?? ""))) return <FamilyPortal home="/console" />;
   const enter = (slug: string, keep = false) => enterPath(host, slug, keep) + (lu ? `?new=1&url=${encodeURIComponent(lu)}` : "");
   const email = (user.email ?? "").toLowerCase();
 
@@ -60,7 +86,7 @@ export default async function ConsoleHome({ searchParams }: { searchParams: Prom
   const { data } = await (ids.length ? q.or(`owner_account_id.eq.${user.id},id.in.(${ids.join(",")})`) : q.eq("owner_account_id", user.id));
   const list = (data ?? []) as unknown as Ws[];
 
-  if (list.length === 1 && !list[0].locked_at && !sp.denied && !sp.new && !sp.setup) redirect(enter(list[0].slug));
+  if (!family && list.length === 1 && !list[0].locked_at && !sp.denied && !sp.new && !sp.setup) redirect(enter(list[0].slug));
   if (!list.length && !sp.denied) {
     // 초대는 워크스페이스에 들어갈 때 수락되므로 받은 초대가 있으면 그 곳으로 보낸다
     if (email) {

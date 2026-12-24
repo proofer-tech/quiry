@@ -84,7 +84,7 @@ export default async function ConsoleLayout({ children, params }: { children: Re
             <ExportButton ws={ws} name={ctx.workspace.name} label={t(L0, "settings.privacy.exportJson")} />
             <a className="q-btn outline" href={`/api/console/${ws}/export?format=csv`}>{t(L0, "settings.privacy.exportCsv")}</a>
           </>}
-          <Link className="q-btn outline" href="/console">{t(L0, "console.locked.back")}</Link>
+          <Link className="q-btn outline" href="/console?pick=1">{t(L0, "console.locked.back")}</Link>
         </div>
       </div></div></div>
     );

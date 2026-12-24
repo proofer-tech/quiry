@@ -14,9 +14,9 @@ for (const bad of ["evil.com", "quiry.me.evil.com", "link.evil.com", "evilquiry.
 assert.equal(o("quiry.me", "evil.com"), "https://quiry.me");
 assert.equal(e("quiry.me", "a"), "/auth/enter?ws=a");
 assert.equal(e("quiry.me", "a", true), "/console/a/inbox");
-assert.equal(e("form.quiry.me", "a"), "/a");
-assert.equal(e("link.quiry.me", "a"), "/a/links");
+assert.equal(e("form.quiry.me", "a"), "/console/a");
+assert.equal(e("link.quiry.me", "a"), "/console/a/links");
 assert.equal(e("chat.quiry.me", "a"), "/console/a/inbox");
 assert.equal(e(null, "a"), "/auth/enter?ws=a");
-assert.equal(e("form.quiry.me", "a", true), "/a");
+assert.equal(e("form.quiry.me", "a", true), "/console/a");
 console.log("test-callback-origin ok");
