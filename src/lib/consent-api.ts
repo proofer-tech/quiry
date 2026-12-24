@@ -1,7 +1,8 @@
 import { consentEvidence } from "@/lib/consent-evidence";
 import "server-only";
 import { db, must, rpc } from "./db";
-import { consentItemByKey } from "./collect";
+import { consentItemByKey, shownText } from "./collect";
+import { kstToday } from "./term-public";
 import { contactConsent } from "./contact-consent";
 import { versionName } from "./term-version";
 
@@ -15,7 +16,7 @@ export type StatusItem = { item_id: string; key: string | null; site: string; na
 export type ConsentApiDeps = {
   contact(ws: string, ref: { contact_id?: string; external_id?: string }): Promise<string | null>; // 이 워크스페이스, 토큰 범위 안의 고객만. 병합된 고객은 합쳐진 쪽
   item(ws: string, key: string): Promise<{ id: string } | null>;
-  text(ws: string, itemId: string, version: string | null): Promise<string | null | undefined>; // undefined: 그 버전이 없음, null: 배포한 문구 없음
+  text(ws: string, itemId: string, version: string | null, day: string): Promise<string | null | undefined>; // version 이 null 이면 day(한국 날짜)에 시행 중인 버전, 없으면 가장 빠른 시행 예정. undefined: 그 버전이 없음, null: 배포한 문구 없음
   write(ws: string, actor: string | null, action: "grant" | "withdraw", args: Record<string, unknown>): Promise<{ event_id: number }>;
 };
 
@@ -71,7 +72,7 @@ export async function writeConsents(d: ConsentApiDeps, ws: string, actor: string
     if (!it) { out.push(bad("item_not_found", "Consent item not found.")); continue; }
     const tv = e.text_version === undefined ? null : asStr(e.text_version);
     if (e.text_version !== undefined && !tv) { out.push(bad("bad_request", "text_version must be a non-empty string.")); continue; }
-    const text = await d.text(ws, it.id, tv ?? null);
+    const text = await d.text(ws, it.id, tv ?? null, kstToday(new Date(at ?? now)));
     if (text === undefined) { out.push(bad("version_not_found", "That text version is not published for this item.")); continue; }
     const r = await d.write(ws, actor, action, { contact_id: contactId, item_id: it.id, text_id: text, source, meta, occurred_at: at });
     out.push({ ok: true, contact_id: contactId, item, status: action === "grant" ? "granted" : "withdrawn", event_id: r.event_id });
@@ -107,9 +108,9 @@ export function dbDeps(scope: (contactId: string) => Promise<boolean>): ConsentA
       return (await scope(id)) ? id : null;
     },
     item: (ws, key) => consentItemByKey(ws, key),
-    async text(ws, itemId, version) {
+    async text(ws, itemId, version, day) {
+      if (!version) return (await shownText(itemId, day))?.id ?? null;
       const tx = must(await db().from("consent_texts").select("id,version,effective_on,seq").eq("workspace_id", ws).eq("item_id", itemId).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false })) as { id: string; version: string | null; effective_on: string; seq: number }[];
-      if (!version) return tx[0]?.id ?? null;
       return tx.find((x) => (x.version || versionName(x.effective_on, x.seq)) === version)?.id;
     },
     write: async (ws, actor, action, args) => rpc<{ event_id: number }>("cmd_consent", { p_ws: ws, p_actor: actor, p_action: action, p_args: { ...args, meta: { ...(args.meta as object), ...(await consentEvidence()) } } }),

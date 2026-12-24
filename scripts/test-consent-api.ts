@@ -14,10 +14,11 @@ assert.equal("t" in (await authorize(lookup, "Bearer good", "contact.read")), tr
 
 const WS = "ws-a", OTHER = "ws-b", C1 = "11111111-1111-1111-1111-111111111111";
 const writes: unknown[][] = [];
+const days: string[] = [];
 const d: ConsentApiDeps = {
   async contact(ws, ref) { return ws === WS && (ref.external_id === "u1" || ref.contact_id === C1) ? C1 : null; },
   async item(ws, key) { return ws === WS && key === "marketing_email" ? { id: "item1" } : null; },
-  async text(_ws, _item, v) { return v === null ? "t-latest" : v === "v1" ? "t1" : undefined; },
+  async text(_ws, _item, v, day) { days.push(day); return v === null ? "t-latest" : v === "v1" ? "t1" : undefined; },
   async write(ws, actor, action, args) { writes.push([ws, actor, action, args]); return { event_id: writes.length }; },
 };
 const now = Date.parse("2026-12-16T00:00:00Z");
@@ -32,6 +33,7 @@ const r = await writeConsents(d, WS, "acc", [
 assert.deepEqual(r.map((x) => x.ok), [true, true, true]);
 assert.deepEqual(writes.map((w) => [w[2], (w[3] as { source: string }).source, (w[3] as { text_id: string }).text_id]), [["grant", "api", "t-latest"], ["withdraw", "api", "t-latest"], ["grant", "import", "t1"]]);
 assert.equal((writes[0][3] as { contact_id: string }).contact_id, C1);
+assert.deepEqual(days, ["2026-12-16", "2026-12-15", "2020-01-01"]); // 기준일 = occurred_at(없으면 지금)의 한국 날짜
 
 // 거절: 미래 시각, 없는 버전, 잘못된 source, 둘 다/둘 다 없는 식별자, 타 워크스페이스
 const n = writes.length;

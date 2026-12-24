@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 
 // 수신 동의 API. 토큰과 권한은 MCP 와 같다(읽기 term.read, 쓰기 term.write). 쓰기는 cmd_consent 로만 하고 대량(entries 배열)을 받는다.
 // GET  ?external_id=<회원 id> 또는 ?contact_id=<uuid>, 선택 &item=<항목 키> -> { contact_id, items: [{ item_id, key, name, status: granted|withdrawn|none, at, version }] }
+// text_version 을 비우면 occurred_at 의 한국 날짜(없으면 오늘)에 시행 중인 버전, 없으면 가장 빠른 시행 예정 버전에 붙는다
 // POST { entries: [{ external_id | contact_id, item, action: grant|withdraw, occurred_at?, text_version?, source?: api|import }] } 또는 항목 하나를 그대로 -> { results: [...] }
 // 웹훅, 재시도, 멱등키는 아직 없다(ponytail: 같은 항목을 다시 보내면 이벤트가 하나 더 쌓인다)
 const fail = (status: number, error: string, message: string) => Response.json({ error, message }, { status });

@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const calls: any[] = [];
 const day = (n: number) => new Date(Date.now() + 9 * 3600_000 + n * 86400_000).toISOString().slice(0, 10); // 한국 날짜 기준 n일 뒤
-const tx = (item: string, id: string, n: number, body = id) => ({ item_id: item, id, effective_on: day(n), seq: 1, version: id, body, published_at: "2020-01-01T00:00:00Z" });
+const tx = (item: string, id: string, n: number, body = id) => ({ workspace_id: "ws", item_id: item, id, effective_on: day(n), seq: 1, version: id, body, published_at: "2020-01-01T00:00:00Z" });
 const items: any[] = [{ id: "11111111-1111-1111-1111-111111111111", workspace_id: "ws", widget_id: "s1", template_key: "marketing_email", name: "메일" }, { id: "22222222-2222-2222-2222-222222222222", workspace_id: "ws", widget_id: "s1", template_key: "privacy", name: "개인정보" }];
 // 메일: 시행 중 1개 + 예정 2개 / 개인정보: 예정만 2개(늦은 것을 먼저 넣는다)
 const texts = [tx(items[0].id, "m-cur", -30), tx(items[0].id, "m-up1", 10), tx(items[0].id, "m-up2", 20), tx(items[1].id, "p-up2", 20), tx(items[1].id, "p-up1", 10)];
@@ -36,6 +36,19 @@ require.cache[dbPath]!.exports = { db: () => ({ from: q }), must: (r: any) => r.
   assert.equal((await shownText(mail)).body, "m-cur");
   const page = require("node:fs").readFileSync(__dirname + "/../src/app/form/f/[id]/page.tsx", "utf8");
   assert.match(page, /shownText\(item\)/);
+  // 동의 API, MCP(record_consent 가 쓰는 writeConsents + dbDeps): 버전 생략은 시행 중, 과거 occurred_at 은 그 날짜 기준, 명시 버전은 그대로
+  const { writeConsents, dbDeps: apiDeps } = require("../src/lib/consent-api");
+  const ad = apiDeps(async () => true);
+  const w = (e: any) => writeConsents({ ...ad, contact: async () => "c1" }, "ws", "acc", [{ external_id: "u1", item: mail, action: "grant", ...e }], {}).then(() => rec()[0]);
+  assert.equal(await w({}), "m-cur");
+  assert.equal(await w({ text_version: "m-up1" }), "m-up1");
+  assert.equal(await w({ text_version: "m-cur" }), "m-cur");
+  assert.equal(await w({ occurred_at: new Date(Date.now() - 86400_000).toISOString() }), "m-cur");
+  texts.push(tx(mail, "m-old", -90)); texts[0] = tx(mail, "m-cur", -30);
+  assert.equal(await w({ occurred_at: new Date(Date.now() - 60 * 86400_000).toISOString() }), "m-old"); // 60일 전에는 m-old 가 시행 중
+  assert.equal(await w({ occurred_at: new Date(Date.now() - 120 * 86400_000).toISOString() }), "m-old"); // 첫 시행일 이전이면 가장 빠른 버전
+  const i18n = require("node:fs").readFileSync(__dirname + "/../src/lib/i18n.ts", "utf8");
+  assert.equal((i18n.match(/mcp\.recordConsent\.description[^\n]*text_version/g) || []).length, 2); // ko, en
   // 한국 자정 경계: UTC 12-24 15:30 = 한국 12-25 00:30
   const t = new Date("2026-12-24T15:30:00Z");
   assert.equal(kstToday(t), "2026-12-25"); assert.notEqual(t.toISOString().slice(0, 10), kstToday(t));
