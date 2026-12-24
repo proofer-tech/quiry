@@ -69,7 +69,7 @@ The survey grows in height with its content. You can also place just `<div data-
 
 ## Where customers get your reply
 
-When a customer who asked through a survey clicks the button in a reply email or text, the conversation opens in the widget window on the start page if that page exists and the install code is confirmed on that site. Otherwise it opens in quiry's customer conversation screen. Confirming the install code brings customers back to your site.
+When a customer who asked through a survey clicks the button in a reply email, the conversation opens in the widget window on the start page if that page exists and the install code is confirmed on that site. Otherwise it opens in quiry's customer conversation screen. Confirming the install code brings customers back to your site.
 
 ## Ask an AI
 

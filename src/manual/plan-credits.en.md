@@ -31,8 +31,8 @@ Turn on only the apps you use among chat, send, form, term, and link. You can ha
 
 | App pack | Monthly price, excl. VAT | Credits refilled each month | Features it unlocks |
 |---|---|---|---|
-| chat | KRW 19,900 | 500,000 | Turn off the quiry mark on the widget, reply notification texts |
-| send | KRW 19,900 | 500,000 | Turn off the quiry mark on mail, text sending (SMS, LMS, Alimtalk) |
+| chat | KRW 19,900 | 500,000 | Turn off the quiry mark on the widget, reply notification texts (coming soon) |
+| send | KRW 19,900 | 500,000 | Turn off the quiry mark on mail, text sending (coming soon) |
 | form | KRW 14,900 | 400,000 | No limit on surveys, turn off the quiry mark on forms |
 | term | KRW 9,900 | 250,000 | Turn off the quiry mark on terms, result notices and 2-year reconfirmation |
 | link | KRW 9,900 | 250,000 | Turn off the 3-second redirect screen |
@@ -70,9 +70,9 @@ This is what each use takes. Open it from the credit rates button on the plan sc
 | Sent email | 1 email | 10 |
 | Survey response | 1 submission | 30 |
 | Conversation | 1 when a visitor leaves an inquiry | 90 |
-| Text message (SMS) | 1 message | 900 |
-| Text message (LMS) | 1 message | 2,250 |
-| Alimtalk | 1 message | 650 |
+| Text message (SMS) | 1 message (coming soon) | 900 |
+| Text message (LMS) | 1 message (coming soon) | 2,250 |
+| Alimtalk | 1 message (coming soon) | 650 |
 | API, MCP | Every call | 0 |
 
 A few things use no credits.
