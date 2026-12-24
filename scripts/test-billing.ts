@@ -5,7 +5,7 @@ import { encryptBill } from "../src/lib/payapp";
 const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
 (async () => {
   const calls: string[] = [];
-  const rpc = async (fn: string) => { calls.push("rpc:" + fn); return (fn === "credit_auto_charge_due" ? [{ workspace_id: "w", pack_code: "pack2", won: 22000, credits: 500000 }] : 1) as never; };
+  const rpc = async (fn: string) => { calls.push("rpc:" + fn); return (fn === "business_charge_due" ? [] : fn === "credit_auto_charge_due" ? [{ workspace_id: "w", pack_code: "pack2", won: 22000, credits: 500000 }] : 1) as never; };
   const charge = async () => { calls.push("charge"); return { ok: true as const, mulNo: "m1" }; };
   const keys = { PAYAPP_USERID: "u", PAYAPP_LINKKEY: "k", PAYAPP_LINKVAL: "v", PAYAPP_REQUESTKEY: "r", PAYAPP_BILLKEY_SECRET: "b" };
   for (const env of [{}, keys, { ...keys, PAYAPP_ENABLED: "0" }, { PAYAPP_ENABLED: "1" }]) {
@@ -14,7 +14,7 @@ const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); proc
   }
   const r = await runBilling({ rpc, charge, env: { ...keys, PAYAPP_ENABLED: "1" } });
   ok(!r.skipped && r.charged === 1, "켜면 강등, 판정, 카드 결제 순서로 돈다");
-  ok(calls.join(",") === "rpc:credit_billing_expire,rpc:business_cancel_expire,rpc:credit_auto_charge_due,charge", "호출 순서 " + calls.join(","));
+  ok(calls.join(",") === "rpc:credit_billing_expire,rpc:business_cancel_expire,rpc:business_charge_due,rpc:credit_auto_charge_due,charge", "호출 순서 " + calls.join(","));
   // 카드 결제 경로: 가짜 rpc 와 가짜 billPay 로 확인한다
   const on = { ...keys, PAYAPP_ENABLED: "1" };
   const enc = encryptBill("BILLKEY", on);
@@ -46,6 +46,52 @@ const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); proc
   ok(!nr.ok && nr.error === "forbidden" && m.log.length === 0 && paid.length === 0, "소유자가 아니면 DB 도 PayApp 도 부르지 않는다");
   const or = await requestManualCharge({ isOwner: true, workspaceId: "w", accountId: "a" }, "pack2", { rpc: m.rpc, pay: payOk, env: on });
   ok(or.ok && m.log[0].a.p_auto === false && m.log[0].a.p_actor === "a" && paid.length === 1, "소유자의 수동 충전은 같은 경로로 결제한다");
+  // 카드 결제: 가짜 rpc 와 가짜 billPay. 실제 PayApp 은 부르지 않는다.
+  const kenv = { ...keys, PAYAPP_ENABLED: "1" };
+  const noCharge = (async () => ({ ok: true as const })) as never;
+  const card = [{ enc_bill: encryptBill("BILLKEY", kenv), buyer_phone: "01012345678" }];
+  const mkb = (pay: (a: { encBill: string; price: number }) => unknown, due = [{ workspace_id: "w", cycle: "2027-01-31" }], begin: unknown = { id: "p1", amount: 42900 }) => {
+    const log: { fn: string; args: Record<string, unknown> }[] = []; const billed: unknown[] = [];
+    const rpc = async (fn: string, args: Record<string, unknown>) => { log.push({ fn, args }); return (fn === "business_charge_due" ? due : fn === "business_charge_card" ? card : fn === "business_charge_begin" ? begin : fn === "credit_auto_charge_due" ? [] : 0) as never; };
+    const bp = (async (a: { encBill: string; price: number }) => { billed.push(a); log.push({ fn: "billPay", args: {} }); return pay(a); }) as never;
+    return { log, billed, run: () => runBilling({ rpc, charge: noCharge, billPay: bp, env: kenv }) };
+  };
+  let t = mkb(() => ({ ok: true, mul_no: "m9", receiptUrl: "", price: "42900" }));
+  let r2 = await t.run();
+  ok(!r2.skipped && r2.business.paid === 1, "정기 작업이 갱신 대상을 결제한다");
+  ok((t.billed[0] as { encBill: string; price: number }).encBill === "BILLKEY" && (t.billed[0] as { price: number }).price === 42900, "복호화한 카드로, 금액은 DB(요금표)가 준 값으로 청구");
+  ok(t.log.map((x) => x.fn).filter((f) => f.startsWith("business_charge_") && f !== "business_charge_due" && f !== "business_charge_card" || f === "billPay").join(",") === "business_charge_begin,billPay,business_charge_result", "요청 행, billPay, 결과 기록 순서")
+  const res = t.log.find((x) => x.fn === "business_charge_result")!.args;
+  ok(res.p_outcome === "paid" && res.p_mul_no === "m9", "성공 결과를 기록");
+  t = mkb(() => ({ ok: false, error: "card_declined" }));
+  r2 = await t.run();
+  ok(!r2.skipped && r2.business.failed === 1 && t.log.find((x) => x.fn === "business_charge_result")!.args.p_outcome === "failed", "state=0 은 실패로 기록(유예와 재시도는 DB)");
+  t = mkb(() => ({ ok: false, error: "payapp_network", unknown: true }));
+  r2 = await t.run();
+  ok(!r2.skipped && r2.business.unknown === 1 && t.log.find((x) => x.fn === "business_charge_result")!.args.p_outcome === "unknown", "응답 모름은 unknown 으로 기록하고 다시 부르지 않는다");
+  ok(t.billed.length === 1, "billPay 는 한 번만");
+  ok(t.log.find((x) => x.fn === "business_charge_begin")!.args.p_expected === 42900, "청구액 기대값을 DB 에 넘겨 요금표와 대조");
+  t = mkb(() => ({ ok: true, mul_no: "x" }), [{ workspace_id: "w", cycle: "c" }], null);
+  r2 = await t.run();
+  ok(t.billed.length === 0 && !r2.skipped && r2.business.paid === 0, "같은 회차 행이 있으면(begin 이 null) 청구하지 않는다");
+  t = mkb(() => ({ ok: true, mul_no: "x" }));
+  const bad = { ...kenv, PAYAPP_BILLKEY_SECRET: "other" };
+  await runBilling({ rpc: async (fn: string, a: Record<string, unknown>) => { t.log.push({ fn, args: a }); return (fn === "business_charge_due" ? [{ workspace_id: "w", cycle: "c" }] : fn === "business_charge_card" ? card : fn === "business_charge_begin" ? { id: "p", amount: 1 } : fn === "credit_auto_charge_due" ? [] : 0) as never; }, charge: noCharge, billPay: (async () => { t.billed.push(1); return { ok: true }; }) as never, env: bad });
+  ok(t.billed.length === 0 && t.log.find((x) => x.fn === "business_charge_result")?.args.p_outcome === "failed", "카드 복호화 실패는 청구 없이 실패로 기록");
+  // 첫 결제: 소유자만, 꺼지면 외부 호출 없음
+  const { startBusinessPayment } = await import("../src/lib/billing");
+  t = mkb(() => ({ ok: true, mul_no: "f1", receiptUrl: "", price: "" }));
+  const mkd = { rpc: async (fn: string, a: Record<string, unknown>) => { t.log.push({ fn, args: a }); return (fn === "business_charge_card" ? card : fn === "business_charge_begin" ? { id: "p", amount: 42900 } : 0) as never; }, billPay: (async () => { t.billed.push(1); return { ok: true, mul_no: "f1", receiptUrl: "", price: "" }; }) as never, env: kenv };
+  ok((await startBusinessPayment({ isOwner: false, workspaceId: "w" }, mkd)).error === "forbidden" && t.log.length === 0, "소유자가 아니면 거절, 호출 없음");
+  ok((await startBusinessPayment({ isOwner: true, workspaceId: "w" }, { ...mkd, env: {} })).error === "flag_off" && t.log.length === 0, "플래그가 꺼지면 외부 호출 없음");
+  ok((await startBusinessPayment({ isOwner: true, workspaceId: "w" }, mkd)).ok === true && t.billed.length === 1 && String(t.log.find((x) => x.fn === "business_charge_begin")!.args.p_cycle).startsWith("init:"), "소유자 첫 결제 성공");
+  // unknown 구분: 네트워크 오류와 state=0
+  const { billPay: realPay } = await import("../src/lib/payapp");
+  const p = { encBill: "e", goodname: "g", price: 1, phone: "01012345678" };
+  const net = await realPay(p, kenv, (async () => { throw new Error("x"); }) as never);
+  const st0 = await realPay(p, kenv, (async () => new Response("state=0&errorMessage=declined")) as never);
+  const junk = await realPay(p, kenv, (async () => new Response("<html>502</html>")) as never);
+  ok(!net.ok && net.unknown === true && !st0.ok && !st0.unknown && !junk.ok && junk.unknown === true, "네트워크 오류와 이상 응답은 결과 모름, state=0 만 확정 실패");
   // 플래그가 꺼지면 외부 호출 없음
   paid = []; m = mk(okBegin);
   const off = await chargeWithCard({ ws: "w", pack: "pack2", auto: false }, { rpc: m.rpc, pay: payOk, env: keys });

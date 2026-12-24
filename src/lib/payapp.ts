@@ -26,17 +26,18 @@ export const noticeVar1 = (ws: string, kind: "pack" | "business" | "card") => `$
 // yyyymmddhhiiss(서버 시각, PayApp 은 ±15분 허용. 한국 표준시 기준으로 맞춘다)
 export const payappDate = (d = new Date()) => new Date(d.getTime() + 9 * 3600e3).toISOString().replace(/\D/g, "").slice(0, 14);
 
-type Fail = { ok: false; error: string };
+// unknown: 요청은 나갔을 수 있는데 PayApp 이 state=0 으로 거절했다고 확인하지 못한 경우(네트워크 오류, 응답 본문 이상). 결제가 됐는지 모른다.
+type Fail = { ok: false; error: string; unknown?: boolean };
 // 응답은 URL 인코딩된 쿼리 문자열이다. state=1 이 성공이고 실패 때는 PayApp 이 돌려준 errorMessage 만 쓴다.
 async function call(params: Record<string, string>, env: Env, f: typeof fetch): Promise<Fail | { ok: true; q: URLSearchParams }> {
   let text: string;
-  try { text = await (await f(PAYAPP_URL, { method: "POST", body: new URLSearchParams(params) })).text(); } catch { return { ok: false, error: "payapp_network" }; }
+  try { text = await (await f(PAYAPP_URL, { method: "POST", body: new URLSearchParams(params) })).text(); } catch { return { ok: false, error: "payapp_network", unknown: true }; }
   const q = new URLSearchParams(text);
   if (q.get("state") !== "1") {
     const secrets = [env.PAYAPP_LINKKEY, env.PAYAPP_LINKVAL, env.PAYAPP_REQUESTKEY, params.encBill, params.hash].filter(Boolean) as string[];
     let m = q.get("errorMessage") || (q.get("errno") ? `payapp_${q.get("errno")}` : "payapp_error");
     for (const s of secrets) m = m.split(s).join("***");
-    return { ok: false, error: m };
+    return { ok: false, error: m, unknown: q.get("state") !== "0" };
   }
   return { ok: true, q };
 }

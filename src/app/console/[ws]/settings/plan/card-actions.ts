@@ -1,6 +1,7 @@
 "use server";
 import { settingsCtx } from "@/lib/settings";
 import { requestCardRegistration } from "@/lib/payapp-card";
+import { startBusinessPayment } from "@/lib/billing";
 import { requestManualCharge } from "@/lib/payapp-charge";
 import { deleteCard, scheduleCancel, undoCancel } from "@/lib/billing-cancel";
 import { requestCheckout } from "@/lib/payapp-checkout";
@@ -30,4 +31,10 @@ export async function deleteBillingCard(ws: string) { return deleteCard(await ow
 export async function startCheckout(ws: string, pack: string, phone: string, consent: boolean) {
   const ctx = await settingsCtx(ws, undefined, "settings/plan");
   return requestCheckout({ isOwner: ctx.isOwner, workspaceId: ctx.workspace.id, accountId: ctx.account.id, wsSlug: ws }, { pack, phone, consent });
+}
+
+// Business+ 첫 결제: 등록한 카드로 billPay. 소유자만. 성공하면 Business 가 켜진다.
+export async function startBusinessCharge(ws: string) {
+  const ctx = await settingsCtx(ws, undefined, "settings/plan");
+  return startBusinessPayment({ isOwner: ctx.isOwner, workspaceId: ctx.workspace.id });
 }

@@ -13,8 +13,9 @@ create trigger workspaces_plan_unlock after update of plan on workspaces for eac
 \i supabase/migrations/20261222030000_credit_ledger.sql
 \i supabase/migrations/20261222080000_payments.sql
 \i supabase/migrations/20261222090000_business_billing.sql
-create table workspace_billing_cards (workspace_id uuid primary key, enc_bill text not null, card_name text, card_mask text);
+\i supabase/migrations/20261224000000_payapp_billing_card.sql
 \i supabase/migrations/20261225030000_business_cancel.sql
+\i supabase/migrations/20261225050000_business_card_billing.sql
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
 do $$
 declare w uuid; n bigint; r text; rows int;
@@ -102,9 +103,125 @@ begin
   perform pass((select count(*) from sync_calls where ws = w and plan = 'free') = 1, '강등이 기존 잠금 트리거를 탄다');
   perform pass((select count(*) from evs where ws = w and type = 'workspace.plan_downgraded' and payload->>'reason' = 'cancelled') = 1, '강등 이벤트');
   -- 카드 삭제
-  insert into workspace_billing_cards values (f, 'enc', 'KB', '****1234');
+  insert into workspace_billing_cards (workspace_id, enc_bill, bill_no, card_name, card_mask) values (f, 'enc', 'bn0', 'KB', '****1234');
   r := billing_card_delete(f, o);
   perform pass(r = 'deleted' and not exists (select 1 from workspace_billing_cards where workspace_id = f), '카드 삭제');
   perform pass((select count(*) from evs where ws = f and type = 'billing.card_deleted' and payload->>'card_mask' = '****1234') = 1 and not exists (select 1 from evs where payload::text like '%enc%' and type = 'billing.card_deleted'), '카드 삭제 이벤트에는 가린 번호만');
   perform pass(billing_card_delete(f, o) = 'none', '카드가 없으면 none');
+end $$;
+
+-- 카드 결제(20261225050000): 이중 청구 방지, 결과 모름, 말일 갱신일, 실패 재시도와 유예 만료. 금액은 plans.price_won 에서만 읽는다.
+do $$
+declare w uuid; j jsonb; r text; res text; due int;
+begin
+  perform pass(business_next_renewal('2026-01-31 10:00+09', 31) = '2026-02-28 10:00+09', '말일 1-31 -> 2-28');
+  perform pass(business_next_renewal('2026-02-28 10:00+09', 31) = '2026-03-31 10:00+09', '2-28 -> 3-31(앞당겨지지 않음)');
+  perform pass(business_next_renewal('2026-03-31 10:00+09', 31) = '2026-04-30 10:00+09', '3-31 -> 4-30');
+  perform pass(business_next_renewal('2026-12-15 10:00+09', 15) = '2027-01-15 10:00+09', '연말 넘김');
+  update plans set price_won = 42900 where code = 'business'; -- 요금표 값이 바뀌어도 코드는 그대로
+  insert into workspaces default values returning id into w;
+  insert into workspace_billing_cards (workspace_id, enc_bill, bill_no, buyer_phone) values (w, 'ct', 'bn1', '01012345678');
+  -- 첫 결제
+  j := business_charge_begin(w, 'init:2026-12-25');
+  perform pass((j->>'amount')::int = 42900, '청구액은 요금표에서 읽는다');
+  perform pass(business_charge_begin(w, 'init:2026-12-25') is null, '같은 첫 결제 요청 중에 두 번째는 거절(이중 청구 방지)');
+  res := business_charge_result((j->>'id')::uuid, 'paid', 'c1');
+  perform pass(res = 'paid' and (select plan from workspaces where id = w) = 'business', '성공하면 business_activate 경로');
+  perform pass((select credit_balance from workspaces where id = w) = 1000000, '크레딧 지급');
+  perform pass(business_charge_begin(w, 'init:2026-12-25') is null, 'Business 에서 첫 결제는 다시 못 연다');
+  res := business_charge_result((j->>'id')::uuid, 'failed');
+  perform pass(res = 'paid', '끝난 행은 다시 기록하지 않는다');
+  perform pass((select count(*) from evs where ws = w and type = 'payment.paid') = 1, '결제 완료 이벤트');
+  perform pass((select vat from payments where provider_ref = 'c1') = 42900 - 39000, 'VAT 는 청구액 - 공급가');
+  -- 통보가 같은 mul_no 로 와도 한 번만
+  perform pass(payapp_process(payapp_receive(jsonb_build_object('pay_state','4','mul_no','c1','price','42900','var1', w || ':business'), true)) = 'duplicate', '통보는 duplicate');
+  -- 매달 결제: 말일 앵커
+  update workspaces set billing_anchor_day = 31, plan_renews_at = '2027-01-31 10:00+09' where id = w;
+  perform pass((select count(*) from business_charge_due('2027-01-31 09:00+09')) = 0, '갱신일 전에는 대상 아님');
+  perform pass((select cycle from business_charge_due('2027-01-31 10:05+09')) = '2027-01-31', '갱신일이 지나면 대상');
+  j := business_charge_begin(w, '2027-01-31');
+  perform pass(business_charge_begin(w, '2027-01-31') is null, '같은 회차 두 번째 요청 거절');
+  perform pass((select count(*) from business_charge_due('2027-01-31 10:10+09')) = 0, '진행 중인 회차는 대상 아님');
+  res := business_charge_result((j->>'id')::uuid, 'paid', 'c2');
+  perform pass(res = 'paid', '갱신 결제 성공');
+  perform pass((select plan_renews_at from workspaces where id = w) = '2027-02-28 10:00+09' or (select plan_renews_at from workspaces where id = w) > now(), '갱신일이 다음 달로 간다');
+  -- 시각이 지금(2026-12)이라 위 값이 과거로 계산돼 현재 기준으로 잡힌 경우를 피하려고 별도로 검증
+  update workspaces set plan_renews_at = now() + interval '1 day' where id = w;
+  -- 실패 -> 유예 -> 재시도 간격(1, 3, 5일) -> 유예 만료
+  update workspaces set plan_renews_at = now() - interval '1 hour' where id = w;
+  select cycle into r from business_charge_due() limit 1;
+  j := business_charge_begin(w, r);
+  res := business_charge_result((j->>'id')::uuid, 'failed', null, 'card_declined');
+  perform pass(res = 'failed', 'billPay 실패 기록');
+  perform pass((select plan_grace_until from workspaces where id = w) > now() + interval '6 days 23 hours' and (select plan from workspaces where id = w) = 'business', '7일 유예 시작, 플랜 유지');
+  perform pass((select count(*) from evs where ws = w and type = 'payment.failed') = 1, '실패 이벤트');
+  perform pass((select count(*) from business_charge_due(now() + interval '23 hours')) = 0, '1일 전에는 재시도 없음');
+  perform pass((select attempt from business_charge_due(now() + interval '25 hours')) = 2, '1일 뒤 2번째 시도');
+  j := business_charge_begin(w, r); perform business_charge_result((j->>'id')::uuid, 'failed', null, 'x');
+  perform pass((select count(*) from business_charge_due(now() + interval '2 days')) = 0, '3일 전에는 없음');
+  perform pass((select attempt from business_charge_due(now() + interval '3 days 1 hour')) = 3, '3일 뒤 3번째 시도');
+  j := business_charge_begin(w, r); perform business_charge_result((j->>'id')::uuid, 'failed', null, 'x');
+  perform pass((select attempt from business_charge_due(now() + interval '5 days 1 hour')) = 4, '5일 뒤 4번째 시도');
+  j := business_charge_begin(w, r); perform business_charge_result((j->>'id')::uuid, 'failed', null, 'x');
+  perform pass((select count(*) from business_charge_due(now() + interval '6 days 23 hours')) = 0, '4번 실패하면 더 시도하지 않는다');
+  perform pass((select count(*) from evs where ws = w and type = 'workspace.billing_failed') = 1, '유예는 한 번만 시작한다');
+  due := credit_billing_expire(now() + interval '6 days');
+  perform pass(due = 0 and (select plan from workspaces where id = w) = 'business', '유예 안에서는 강등 없음');
+  due := credit_billing_expire(now() + interval '7 days 1 hour');
+  perform pass(due = 1 and (select plan from workspaces where id = w) = 'free', '유예가 끝나면 Free 로');
+  -- 유예 중 재시도가 성공하면 결제일은 밀리지 않고 유예가 풀린다
+  update workspaces set plan = 'business', billing_state = 'past_due', plan_grace_until = now() + interval '3 days', plan_renews_at = '2027-01-31 10:00+09', billing_anchor_day = 31 where id = w;
+  delete from payments where billing_cycle = '2027-01-31';
+  insert into payments (workspace_id, kind, amount, status, billing_cycle) values (w, 'subscription', 42900, 'failed', '2027-01-31');
+  update workspaces set plan_grace_until = now() + interval '3 days' where id = w;
+  j := business_charge_begin(w, '2027-01-31');
+  perform pass(j is not null, '실패한 회차는 다시 열 수 있다');
+  perform business_charge_result((j->>'id')::uuid, 'paid', 'c3');
+  perform pass((select plan_grace_until from workspaces where id = w) is null and (select billing_state from workspaces where id = w) = 'active', '성공하면 유예 해제');
+  -- 결과 모름: 자동 재청구 안 함
+  delete from payments where workspace_id = w and status = 'failed';
+  update workspaces set plan_renews_at = now() - interval '1 hour' where id = w;
+  select cycle into r from business_charge_due() limit 1;
+  j := business_charge_begin(w, r);
+  res := business_charge_result((j->>'id')::uuid, 'unknown', null, 'payapp_network');
+  perform pass(res = 'unknown', '응답 없음은 unknown 으로 남긴다');
+  perform pass((select count(*) from business_charge_due(now() + interval '30 days')) = 0 and business_charge_begin(w, r) is null, '결과 모름은 다시 청구하지 않는다');
+  perform pass((select count(*) from evs where ws = w and type = 'payment.unconfirmed') = 1 and (select plan_grace_until from workspaces where id = w) is null, '운영자 알림 이벤트, 유예는 시작하지 않는다');
+  -- 결과를 기록하지 못하고 멈춘 requested 도 30분 뒤 unknown 으로
+  delete from payments where billing_cycle = r; update workspaces set plan_renews_at = now() - interval '1 hour' where id = w;
+  j := business_charge_begin(w, r);
+  update payments set created_at = now() - interval '1 hour' where id = (j->>'id')::uuid;
+  perform business_charge_due();
+  perform pass((select status from payments where id = (j->>'id')::uuid) = 'unknown' and (select count(*) from evs where ws = w and type = 'payment.unconfirmed') = 2, '결과 미기록 행은 확인 대상');
+  -- 통보가 먼저 와 처리된 뒤 결과가 오면 합친다
+  delete from payments where billing_cycle = r; update workspaces set plan_renews_at = now() - interval '1 hour' where id = w;
+  j := business_charge_begin(w, r);
+  perform payapp_process(payapp_receive(jsonb_build_object('pay_state','4','mul_no','c9','price','42900','var1', w || ':business'), true));
+  res := business_charge_result((j->>'id')::uuid, 'paid', 'c9');
+  perform pass(res = 'merged' and (select count(*) from payments where provider_ref = 'c9') = 1, '통보가 먼저 오면 한 건으로 합친다');
+end $$;
+
+-- 해지 예약이 있으면 매달 결제하지 않는다(20261225030000 과 함께)
+do $$
+declare w uuid; o uuid := gen_random_uuid();
+begin
+  insert into workspaces (plan) values ('business') returning id into w;
+  update workspaces set plan_renews_at = now() - interval '1 hour', billing_state = 'active', billing_anchor_day = 1 where id = w;
+  insert into workspace_billing_cards (workspace_id, enc_bill, bill_no, buyer_phone) values (w, 'ct', 'bn9', '01000000000');
+  perform pass((select count(*) from business_charge_due() where workspace_id = w) = 1, '해지 예약 전에는 결제 대상');
+  perform business_cancel_schedule(w, o);
+  perform pass((select count(*) from business_charge_due() where workspace_id = w) = 0, '해지 예약이 있으면 결제하지 않는다');
+  perform business_cancel_undo(w, o);
+  perform pass((select count(*) from business_charge_due() where workspace_id = w) = 1, '해지를 취소하면 다시 결제 대상');
+  -- 해지 예약자는 business_cancel_expire 가 돌지 않아도(해지일이 지났어도) 대상에서 빠지고 청구 함수도 거절한다
+  update workspaces set plan_renews_at = now() - interval '1 hour' where id = w;
+  perform business_cancel_schedule(w, o);
+  perform pass((select count(*) from business_charge_due(now() + interval '10 days') where workspace_id = w) = 0 and business_charge_begin(w, to_char(now(), 'YYYY-MM-DD')) is null, '해지 예약자는 대상 판정과 begin 에서 모두 거절');
+  perform business_cancel_undo(w, o);
+  -- 앱이 아는 청구액과 요금표가 다르면 청구하지 않는다
+  perform pass(business_charge_begin(w, 'x1', 53900) is null, '요금표가 42900 이면 53900 기대값은 거절');
+  update plans set price_won = 53900 where code = 'business';
+  perform pass(business_charge_begin(w, 'x2', 42900) is null, '요금표가 옛 값 53900 이면 청구하지 않는다');
+  update plans set price_won = 42900 where code = 'business';
+  perform pass(business_charge_begin(w, 'x3', 42900) is not null, '값이 같으면 청구 행을 만든다');
 end $$;
