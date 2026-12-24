@@ -9,7 +9,7 @@ export type ChargeDeps = {
   baseUrl: string;
 };
 type Begin = { ok: false; error: string } | { ok: true; payment_id: string; enc_bill: string; phone: string | null; amount: number; credits: number };
-export type ChargeResult = { ok: false; error: string } | { ok: true; mulNo: string };
+export type ChargeResult = { ok: false; error: string } | { ok: true; mulNo: string; paymentId: string };
 
 // 등록한 카드(billPay)로 크레딧 묶음 한 건을 청구한다. 자동 충전과 소유자의 수동 충전이 같은 경로다.
 // 순서: 결제 행을 먼저 만들고(payment_charge_begin, 이전 청구가 정해지지 않았으면 거절) -> PayApp 호출 -> 결과 기록(payment_charge_finish, 같은 트랜잭션에서 이벤트).
@@ -36,7 +36,7 @@ export async function chargeWithCard(a: { ws: string; pack: string; auto: boolea
   }
   if (!r.mul_no) { await fin("unknown", null, "no_mul_no"); return { ok: false, error: "no_mul_no" }; }
   await fin("sent", r.mul_no, null);
-  return { ok: true, mulNo: r.mul_no };
+  return { ok: true, mulNo: r.mul_no, paymentId: b.payment_id };
 }
 
 // 소유자만 부르는 수동 충전. 소유자가 아니면 DB 도 PayApp 도 부르지 않고 거절한다.

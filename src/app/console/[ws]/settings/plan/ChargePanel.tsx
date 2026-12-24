@@ -5,15 +5,15 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { quiry } from "@/components/embed/quiry";
 import { t, type Locale } from "@/lib/i18n";
-import { PACKS, CREDIT_EXPIRY_YEARS, REFUND_DAYS, AUTO_CHARGE } from "@/lib/credit-pricing";
-import { startCheckout, chargeCredits, turnOnAutoCharge, turnOffAutoCharge } from "./card-actions";
+import { PACKS, payWaitState, type PayWait, CREDIT_EXPIRY_YEARS, REFUND_DAYS, AUTO_CHARGE } from "@/lib/credit-pricing";
+import { startCheckout, checkPayment, chargeCredits, turnOnAutoCharge, turnOffAutoCharge } from "./card-actions";
 
 // 충전 묶음은 src/lib/credit-pricing.ts 표에서 읽는다. 결제 플래그(payEnabled)가 꺼져 있으면 지금처럼 도입 문의 안내로 이어진다.
 // cardPay 가 있으면(BUSINESS_PAY_ENABLED 와 PAYAPP_ENABLED 가 모두 켜진 서버가 준다) 등록한 카드 결제와 자동 충전이 열린다. null 이면 결제창 결제만 남고 자동 충전은 안내 문구만 보인다.
 export type CardPay = { card: boolean; autoPack: string | null; paused: boolean };
 const perTenK = (won: number, credits: number) => Math.round((won / credits) * 10000);
-const WAIT_KEY = "quiry.charge.wait"; // 결제창으로 나간 시각(ms). 돌아오면 지급을 확인한다
-const WAIT_MS = 120_000; // ponytail: 2분 뒤에는 확인 중이라고만 두고 멈춘다. 통보가 늦으면 사용자가 새로 고친다
+const WAIT_KEY = "quiry.charge.wait"; // {at: 결제창으로 나간 시각(ms), id: 결제 행 id}. 돌아오면 행 상태로 지급을 확인한다
+const WAIT_MS = 120_000; // ponytail: 3분 뒤에는 새로 고침을 멈추고 안내만 둔다. 통보가 늦으면 사용자가 다시 연다
 export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge, balance, cardPay = null }: { locale: Locale; ws: string; payEnabled: boolean; isOwner: boolean; canCharge: boolean; balance: number; cardPay?: CardPay | null }) {
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const n = (v: number) => v.toLocaleString(locale === "en" ? "en-US" : "ko-KR");
@@ -31,24 +31,29 @@ export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge
   const [autoAgree, setAutoAgree] = useState(false);
   const [autoErr, setAutoErr] = useState("");
   const [autoBusy, setAutoBusy] = useState(false);
-  const [wait, setWait] = useState<"" | "checking" | "slow" | "done">("");
-  const [base] = useState(balance); // 결제창으로 나가기 전 잔액이 아니라 이 화면을 연 때의 잔액. 돌아오면 새로 열리므로 같은 뜻이다
+  const [wait, setWait] = useState<"" | PayWait>("");
   const p = PACKS[pick];
 
-  // 결제창에서 돌아오면(요금제 화면이 새로 열림) 잔액이 바뀔 때까지 새로 고친다.
+  // 결제창에서 돌아오면(요금제 화면이 새로 열림) 결제 행 상태를 읽는다. paid 이면 잔액을 새로 읽고, requested 이면 시간이 다 될 때까지 계속 읽는다.
   useEffect(() => {
-    const at = Number(sessionStorage.getItem(WAIT_KEY) || 0);
-    if (!at || Date.now() - at > 30 * 60_000) { sessionStorage.removeItem(WAIT_KEY); return; }
+    let at = 0, id = "";
+    try { const w = JSON.parse(sessionStorage.getItem(WAIT_KEY) || "null"); at = Number(w?.at) || 0; id = String(w?.id || ""); } catch { /* 옛 형식 */ }
+    if (!at || !id || Date.now() - at > 30 * 60_000) { sessionStorage.removeItem(WAIT_KEY); return; }
+    let stop = false, timer: ReturnType<typeof setTimeout>;
     setWait("checking");
-    const id = setInterval(() => {
-      if (Date.now() - at > WAIT_MS + 60_000) { setWait("slow"); clearInterval(id); return; }
-      router.refresh();
-    }, 5000);
-    return () => clearInterval(id);
-  }, [router, armed]);
-  useEffect(() => {
-    if (wait === "checking" && balance !== base) { sessionStorage.removeItem(WAIT_KEY); setWait("done"); }
-  }, [balance, base, wait]);
+    const tick = async () => {
+      let status: string | null = null;
+      try { const r = await checkPayment(ws, id); if (r.ok) status = r.status; else if (r.error === "not_found" || r.error === "forbidden") { sessionStorage.removeItem(WAIT_KEY); setWait(""); return; } } catch { /* 일시 오류는 다음 주기에 다시 */ }
+      if (stop) return;
+      const s = payWaitState(status, Date.now() - at, WAIT_MS + 60_000);
+      setWait(s);
+      if (s === "checking") { timer = setTimeout(tick, 5000); return; }
+      sessionStorage.removeItem(WAIT_KEY);
+      if (s === "done") router.refresh();
+    };
+    tick();
+    return () => { stop = true; clearTimeout(timer); };
+  }, [router, ws, armed]);
 
   const useCard = !!cardPay?.card && method === "card"; // 카드가 있으면 등록한 카드가 기본이다
   const pay = () => { if (!payEnabled && !cardPay?.card) setClosed(true); else setStep(true); };
@@ -58,7 +63,7 @@ export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge
     setBusy(true);
     try {
       const r = await chargeCredits(ws, p.code);
-      if (r.ok) { sessionStorage.setItem(WAIT_KEY, String(Date.now())); setStep(false); setArmed((x) => x + 1); setBusy(false); return; }
+      if (r.ok) { sessionStorage.setItem(WAIT_KEY, JSON.stringify({ at: Date.now(), id: r.paymentId })); setStep(false); setArmed((x) => x + 1); setBusy(false); return; }
       setErr(T(`settings.plan.err.${["flag_off", "forbidden", "no_card", "in_progress"].includes(r.error) ? r.error : "card_other"}`));
     } catch { setErr(T("settings.plan.err.card_other")); }
     setBusy(false);
@@ -89,7 +94,7 @@ export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge
     setBusy(true);
     try {
       const r = await startCheckout(ws, p.code, phone, agree);
-      if (r.ok) { sessionStorage.setItem(WAIT_KEY, String(Date.now())); window.location.href = r.payurl; return; }
+      if (r.ok) { sessionStorage.setItem(WAIT_KEY, JSON.stringify({ at: Date.now(), id: r.paymentId })); window.location.href = r.payurl; return; }
       setErr(T(`settings.plan.err.${["flag_off", "forbidden", "business_required", "invalid_phone", "consent_required"].includes(r.error) ? r.error : "other"}`));
     } catch { setErr(T("settings.plan.err.other")); }
     setBusy(false);
@@ -99,8 +104,8 @@ export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge
     <>
       {wait && (
         <div className="q-note" role="status">
-          <b>{T(wait === "done" ? "settings.plan.checked" : "settings.plan.checking")}</b>
-          {wait !== "done" && <> {T(wait === "slow" ? "settings.plan.checkingSlow" : "settings.plan.checkingBody")}</>}
+          <b>{T(wait === "done" ? "settings.plan.checked" : wait === "failed" ? "settings.plan.payFailed" : wait === "cancelled" ? "settings.plan.payCancelled" : "settings.plan.checking")}</b>
+          {(wait === "checking" || wait === "slow") && <> {T(wait === "slow" ? "settings.plan.checkingSlow" : "settings.plan.checkingBody")}</>}
         </div>
       )}
       <div className="q-tiers" role="radiogroup" aria-label={T("settings.plan.chargeAria")}>

@@ -18,3 +18,12 @@ export const REFUND_DAYS = 7;
 export const AUTO_CHARGE = { pct: 10, monthly: 3 } as const;
 export const AUTO_CHARGE_CONSENT_VERSION = "auto-charge-2026-12-25";
 export const CONSENT_VERSION = "credit-charge-2026-12-25";
+
+// 결제 확인 화면의 상태. 결제 행 status 와 기다린 시간으로만 정한다(잔액은 보지 않는다).
+export type PayWait = "checking" | "slow" | "done" | "failed" | "cancelled";
+export function payWaitState(status: string | null, elapsedMs: number, limitMs: number): PayWait {
+  if (status === "paid" || status === "refunded") return "done";
+  if (status === "failed") return "failed";
+  if (status === "cancelled") return "cancelled";
+  return elapsedMs > limitMs ? "slow" : "checking";
+}

@@ -1,11 +1,11 @@
-import { rpc } from "./db";
+import { rpc, db } from "./db";
 import { baseUrl } from "./base-url";
 import { CONSENT_VERSION, packByCode } from "./credit-pricing";
 import { payappEnabled, requestPayment } from "./payapp";
 
 type Env = Record<string, string | undefined>;
 export type CheckoutDeps = { rpc: <T>(fn: string, args: Record<string, unknown>) => Promise<T>; pay: typeof requestPayment; env: Env; baseUrl: string };
-export type CheckoutResult = { ok: false; error: string } | { ok: true; payurl: string };
+export type CheckoutResult = { ok: false; error: string } | { ok: true; payurl: string; paymentId: string };
 type Begin = { ok: false; error: string } | { ok: true; payment_id: string };
 
 // 카드 등록 없이 결제창으로 크레딧 묶음을 한 번 결제한다. 소유자만, 금액과 크레딧은 묶음 코드로 표에서 찾고 클라이언트 값은 받지 않는다.
@@ -36,5 +36,21 @@ export async function requestCheckout(
   if (!r.ok) { await fin(null, r.error); return { ok: false, error: r.error }; }
   if (!r.payurl || !r.mul_no) { await fin(null, "no_payurl"); return { ok: false, error: "no_payurl" }; }
   await fin(r.mul_no, null);
-  return { ok: true, payurl: r.payurl };
+  return { ok: true, payurl: r.payurl, paymentId: b.payment_id };
+}
+
+// 결제창에서 돌아온 화면이 결제 행의 상태를 읽는다. 잔액은 문의 접수나 발송으로도 바뀌므로 판단에 쓰지 않는다.
+// 소유자만, 그리고 로그인 확인에서 정해진 워크스페이스의 행만 읽는다. 행 id 는 클라이언트가 보내도 워크스페이스가 다르면 못 찾는다.
+export type PayStatus = "requested" | "paid" | "failed" | "cancelled" | "refunded";
+export async function readPaymentStatus(
+  ctx: { isOwner: boolean; workspaceId: string },
+  paymentId: string,
+  read: (id: string, ws: string) => Promise<string | null> = async (id, ws) =>
+    ((await db().from("payments").select("status").eq("id", id).eq("workspace_id", ws).eq("kind", "pack").maybeSingle()).data as { status: string } | null)?.status ?? null,
+): Promise<{ ok: false; error: string } | { ok: true; status: PayStatus }> {
+  if (!ctx.isOwner) return { ok: false, error: "forbidden" };
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(paymentId))) return { ok: false, error: "not_found" };
+  const s = await read(paymentId, ctx.workspaceId).catch(() => null);
+  if (!s) return { ok: false, error: "not_found" };
+  return { ok: true, status: s as PayStatus };
 }
