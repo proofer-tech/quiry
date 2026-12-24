@@ -3,15 +3,10 @@
 import { useState } from "react";
 import { quiry } from "@/components/embed/quiry";
 import { t, type Locale } from "@/lib/i18n";
+import { PACKS } from "@/lib/credit-pricing";
 
-// 충전 묶음(가안)과 자동 충전 스위치. 결제는 플래그(payEnabled)가 꺼져 있으면 비활성이 아니라 도입 문의 안내로 이어진다.
-const PACKS = [
-  { k: "pack1", won: 4900, list: null as number | null, off: 0 },
-  { k: "pack2", won: 22000, list: 24500, off: 10 },
-  { k: "pack3", won: 78400, list: 98000, off: 20 },
-];
+// 충전 묶음은 src/lib/credit-pricing.ts 표에서 읽는다. 결제는 플래그(payEnabled)가 꺼져 있으면 비활성이 아니라 도입 문의 안내로 이어진다.
 const perTenK = (won: number, credits: number) => Math.round((won / credits) * 10000);
-const CREDITS = [100000, 500000, 2000000];
 export default function ChargePanel({ locale, payEnabled }: { locale: Locale; payEnabled: boolean }) {
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const n = (v: number) => v.toLocaleString("ko-KR");
@@ -25,10 +20,10 @@ export default function ChargePanel({ locale, payEnabled }: { locale: Locale; pa
     <>
       <div className="q-tiers" role="radiogroup" aria-label={T("settings.plan.chargeAria")}>
         {PACKS.map((p, i) => (
-          <label key={p.k} className="q-tier">
+          <label key={p.code} className="q-tier">
             <input type="radio" name="pk" checked={pick === i} onChange={() => setPick(i)} />
-            <span className="tn"><b>{T(`settings.plan.${p.k}`)}{p.off > 0 && <em className="off">{T("settings.plan.off", { n: p.off })}</em>}</b><small>{T(`settings.plan.${p.k}s`)}</small></span>
-            <span className="tp q-num">{p.list && <s>{T("settings.plan.won", { n: n(p.list) })}</s>}<b>{T("settings.plan.won", { n: n(p.won) })}</b><small>{T("settings.plan.perTenK", { n: n(perTenK(p.won, CREDITS[i])) })}</small></span>
+            <span className="tn"><b>{T(`settings.plan.${p.code}`)}{p.off > 0 && <em className="off">{T("settings.plan.off", { n: p.off })}</em>}</b><small>{T(`settings.plan.${p.code}s`)}</small></span>
+            <span className="tp q-num">{p.list && <s>{T("settings.plan.won", { n: n(p.list) })}</s>}<b>{T("settings.plan.won", { n: n(p.supply) })}</b><small>{T("settings.plan.perTenK", { n: n(perTenK(p.supply, p.credits)) })}</small></span>
           </label>
         ))}
       </div>

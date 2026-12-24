@@ -1,0 +1,15 @@
+// 요금표의 단일 출처. 서버 결제 경로, ChargePanel, 동의 문구가 모두 여기서 읽는다. DB credit_packs(won, charge_won, credits)와 같은 값이어야 한다.
+// 금액은 클라이언트가 보내지 않고 묶음 코드로 이 표에서 찾는다.
+export type PackCode = "pack1" | "pack2" | "pack3";
+export type PackRow = { code: PackCode; credits: number; supply: number; vat: number; total: number; list: number | null; off: number };
+const row = (code: PackCode, credits: number, supply: number, list: number | null, off: number): PackRow => ({ code, credits, supply, vat: Math.round(supply * 0.1), total: supply + Math.round(supply * 0.1), list, off });
+export const PACKS: readonly PackRow[] = [row("pack1", 100000, 4900, null, 0), row("pack2", 500000, 22000, 24500, 10), row("pack3", 2000000, 78400, 98000, 20)];
+export const packByCode = (code: unknown) => PACKS.find((p) => p.code === code);
+
+// Business+ 월 요금(2단계). 공급가와 VAT 포함 청구액.
+export const BUSINESS_PLUS = { supply: 39000, total: 42900 } as const;
+
+// 동의 문구의 숫자와 판(버전). 문구를 바꾸면 판을 올린다. 결제 행에 이 판이 함께 남는다.
+export const CREDIT_EXPIRY_YEARS = 1;
+export const REFUND_DAYS = 7;
+export const CONSENT_VERSION = "credit-charge-2026-12-25";

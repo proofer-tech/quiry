@@ -18,6 +18,7 @@ alter table workspaces add column auto_charge_pack text, add column auto_charge_
 \i supabase/migrations/20261224000000_payapp_billing_card.sql
 \i supabase/migrations/20261225010000_payapp_cancel.sql
 \i supabase/migrations/20261225020000_payapp_charge.sql
+\i supabase/migrations/20261225030000_payapp_checkout.sql
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
 do $$
 declare n text; w uuid; w2 uuid; b jsonb; b2 jsonb; id1 uuid; rows int;
@@ -74,4 +75,26 @@ begin
   perform payment_charge_finish(id1, 'unknown', null, 'payapp_network');
   update payments set created_at = now() - interval '5 hours' where id = id1;
   perform pass((select count(*) from credit_auto_charge_due() where workspace_id = w2) = 0, '결과를 모르는 청구가 있으면 시간이 지나도 대상이 아니다');
+end $$;
+
+-- 결제창 요청(20261225030000)
+do $$
+declare wf uuid; wp uuid; wb uuid; acc uuid := gen_random_uuid(); b jsonb; pid uuid;
+begin
+  insert into workspaces (plan) values ('free') returning id into wf;
+  insert into workspaces (plan) values ('free') returning id into wp;
+  insert into workspaces (plan) values ('business') returning id into wb;
+  insert into workspace_app_packs (workspace_id, pack) values (wp, 'form');
+  perform pass(payment_checkout_begin(wf, 'pack2', acc, 'v1')->>'error' = 'business_required' and not exists (select 1 from payments where workspace_id = wf), 'Free 이고 개별팩이 없으면 행 없이 business_required');
+  perform pass(payment_checkout_begin(wb, 'pack2', acc, '')->>'error' = 'consent_required' and payment_checkout_begin(wb, 'nope', acc, 'v1')->>'error' = 'unknown_pack', '동의 판이 없거나 모르는 묶음은 거절');
+  b := payment_checkout_begin(wp, 'pack3', acc, 'v1');
+  perform pass((b->>'ok')::boolean and (b->>'amount')::int = 86240, '개별팩 Free 는 허용, 청구액은 DB 표에서');
+  pid := (b->>'payment_id')::uuid;
+  perform pass((select status = 'requested' and consent_version = 'v1' and consent_account = acc and consent_at is not null and provider_ref is null and amount = 86240 and vat = 7840 from payments where id = pid), '동의 판, 시각, 계정이 결제 행과 함께 남는다');
+  perform pass((select count(*) from evs where type = 'payment.checkout_requested' and ws = wp) = 1, '같은 트랜잭션에서 이벤트');
+  perform payment_checkout_finish(pid, '9001', null);
+  perform pass((select provider_ref = '9001' and status = 'requested' from payments where id = pid) and (select count(*) from credit_buckets where payment_id = pid) = 0, 'mul_no 만 붙이고 지급하지 않는다');
+  b := payment_checkout_begin(wb, 'pack1', acc, 'v1');
+  perform payment_checkout_finish((b->>'payment_id')::uuid, null, 'payapp_x');
+  perform pass((select status = 'failed' from payments where id = (b->>'payment_id')::uuid) and (select count(*) from evs where type = 'payment.checkout_failed') = 1, 'PayApp 거절은 실패로 닫고 이벤트');
 end $$;

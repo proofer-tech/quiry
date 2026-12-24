@@ -3,6 +3,7 @@ import { settingsCtx } from "@/lib/settings";
 import { requestCardRegistration } from "@/lib/payapp-card";
 import { requestManualCharge } from "@/lib/payapp-charge";
 import { deleteCard, scheduleCancel, undoCancel } from "@/lib/billing-cancel";
+import { requestCheckout } from "@/lib/payapp-checkout";
 
 // 카드 등록 결제창 주소. 소유자만 부를 수 있고 워크스페이스는 로그인 확인에서 정해진 것만 쓴다.
 export async function startCardRegistration(ws: string, buyerName: string, buyerPhone: string) {
@@ -24,3 +25,9 @@ const owner = async (ws: string) => {
 export async function cancelBusiness(ws: string) { return scheduleCancel(await owner(ws)); }
 export async function undoCancelBusiness(ws: string) { return undoCancel(await owner(ws)); }
 export async function deleteBillingCard(ws: string) { return deleteCard(await owner(ws)); }
+
+// 카드 등록 없이 결제창으로 크레딧 묶음 한 번 결제. 소유자만 부르고 금액은 서버가 묶음 코드로 정한다. 지급은 PayApp 통보가 한다.
+export async function startCheckout(ws: string, pack: string, phone: string, consent: boolean) {
+  const ctx = await settingsCtx(ws, undefined, "settings/plan");
+  return requestCheckout({ isOwner: ctx.isOwner, workspaceId: ctx.workspace.id, accountId: ctx.account.id, wsSlug: ws }, { pack, phone, consent });
+}

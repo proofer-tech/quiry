@@ -47,10 +47,12 @@ const signed = (env: Env, cmd: string) => {
 };
 
 // 결제 요청(결제창 방식). 플래그가 꺼져 있으면 요청하지 않고 flag_off 를 돌려준다.
-export async function requestPayment(a: { ws: string; kind: "pack" | "business"; goodname: string; price: number; phone: string; feedbackUrl: string }, env: Env = process.env, f: typeof fetch = fetch): Promise<Fail | { ok: true; payurl: string; mul_no: string }> {
+export async function requestPayment(a: { ws: string; kind: "pack" | "business"; goodname: string; price: number; phone: string; feedbackUrl: string; returnUrl?: string }, env: Env = process.env, f: typeof fetch = fetch): Promise<Fail | { ok: true; payurl: string; mul_no: string }> {
   if (!payappEnabled(env)) return { ok: false, error: "flag_off" };
   if (!a.phone) return { ok: false, error: "recvphone_required" };
-  const r = await call({ cmd: "payrequest", userid: env.PAYAPP_USERID!, goodname: a.goodname, price: String(a.price), recvphone: a.phone, var1: noticeVar1(a.ws, a.kind), feedbackurl: a.feedbackUrl, smsuse: "n", checkretry: "y" }, env, f);
+  const p: Record<string, string> = { cmd: "payrequest", userid: env.PAYAPP_USERID!, goodname: a.goodname, price: String(a.price), recvphone: a.phone, var1: noticeVar1(a.ws, a.kind), feedbackurl: a.feedbackUrl, smsuse: "n", checkretry: "y" };
+  if (a.returnUrl) p.returnurl = a.returnUrl;
+  const r = await call(p, env, f);
   if (!r.ok) return r;
   return { ok: true, payurl: r.q.get("payurl") ?? "", mul_no: r.q.get("mul_no") ?? "" };
 }
