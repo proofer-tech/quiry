@@ -11,6 +11,6 @@
 
 ## 배포 뒤 순서
 1. 배포 환경변수에 `SEND_OPERATOR_DOMAINS=<프루퍼 워크스페이스 id>=send.quiry.me` 를 넣고 재배포한다.
-2. send.quiry.me identity 가 us 가 아닌 SES_REGION 에 있고 DKIM 이 success 인지 확인한다.
+2. send.quiry.me identity 가 SES_REGION 에 있고 DKIM 이 success 인지 확인한다.
 3. 프루퍼 워크스페이스에서 도메인 추가 -> 확인을 누른다(연결 생성, 상태 읽기). 필요하면 수동으로 `aws sesv2 create-tenant-resource-association --tenant-name ws-<id> --resource-arn arn:aws:ses:<region>:<acct>:identity/send.quiry.me`.
 4. 48b9c40a 할 일 6 값을 넣는다(직접 넣지 않았다): 보내는 사람 이름 quiry, 주소 noreply@send.quiry.me, 사이트 quiry d268354f-5fb2-4f28-afcd-6f163fbc2d57, 답장 주소 hsol@quiry.me(수신 확인 뒤 확정), 꼬리말 회사 프루퍼 주식회사, 주소 https://quiry.me.
