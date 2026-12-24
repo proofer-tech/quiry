@@ -1,5 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { resolveTxt } from "node:dns/promises";
 import { loadPlanTable } from "./plan-load";
 import { planLimit } from "./plan-table";
 import { CreateEmailIdentityCommand, PutEmailIdentityMailFromAttributesCommand, GetEmailIdentityCommand, DeleteEmailIdentityCommand, CreateTenantResourceAssociationCommand, DeleteTenantResourceAssociationCommand } from "@aws-sdk/client-sesv2";
@@ -17,20 +18,15 @@ const named = (e: unknown, ...ns: string[]) => ns.includes((e as { name?: string
 const once = async (p: Promise<unknown>) => { try { await p; } catch (e) { if (!named(e, "AlreadyExistsException", "ConflictException")) throw e; } };
 const gone = async (p: Promise<unknown>) => { try { await p; } catch (e) { if (!named(e, "NotFoundException", "ConflictException")) throw e; } };
 
-// 시스템 메일이 쓰는 도메인은 SES 계정의 identity 를 공유하므로 고객이 등록하거나 삭제하지 못한다(정확히 일치와 하위 도메인).
-// 그 밖의 quiry.me 와 *.quiry.me 는 다른 고객 도메인과 같이 DKIM DNS 인증으로 소유를 증명한다.
-// ponytail: proofer.tech 는 SES 계정에 identity 가 이미 있을 수 있어 고유키(0588c6b8)가 들어갈 때까지 하위 도메인 포함 전부 예약한다.
-const SYSTEM_DOMAINS = ["send.quiry.me", "proofer.tech"];
-export function reservedDomains(): string[] {
+// 시스템 메일이 쓰는 SES identity. 고객 행을 지울 때 SES 에서는 지우지 않는다(행은 지워도 된다). 등록은 막지 않는다: 소유는 TXT 와 DKIM 이 증명한다.
+function systemIdentity(d: string): boolean {
   const env = ["MAIL_FROM", "SEND_MAIL_FROM", "ACCOUNT_MAIL_FROM", "SES_FROM_DOMAIN"].map((k) => (process.env[k] ?? "").trim().toLowerCase().replace(/^.*@/, "").replace(/[>\s]+$/, "")).filter(Boolean);
-  return [...SYSTEM_DOMAINS, ...env];
+  return ["send.quiry.me", "send-test.proofer.tech", "no-reply.proofer.tech", ...env].some((r) => d === r || d.endsWith("." + r));
 }
-const isReserved = (d: string) => reservedDomains().some((r) => d === r || d.endsWith("." + r));
 
 export function normalizeDomain(raw: string): string {
   const d = raw.trim().toLowerCase().replace(/\.$/, "");
   if (!/^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d)) throw new Error("domain_invalid");
-  if (isReserved(d)) throw new Error("domain_reserved");
   return d;
 }
 
@@ -62,38 +58,37 @@ async function tenantOf(wsId: string, ses: SesApi) {
   return { name: w.ses_tenant_name!, arn: w.ses_tenant_arn! };
 }
 
-type Identity = { DkimAttributes?: { Status?: string; Tokens?: string[] }; MailFromAttributes?: { MailFromDomainStatus?: string } };
+type Identity = { DkimAttributes?: { Status?: string; Tokens?: string[] }; MailFromAttributes?: { MailFromDomain?: string; MailFromDomainStatus?: string } };
 
-export async function addDomain(wsId: string, raw: string, actor: Actor = { type: "system" }, api?: SesApi): Promise<DomainRow> {
+// 소유 확인 TXT 조회. 시험은 가짜를 주입한다. 조회 실패(없음, 시간 초과)는 빈 목록이라 pending 으로 남는다.
+export type TxtLookup = (name: string) => Promise<string[]>;
+const dnsTxt: TxtLookup = async (name) => { try { return (await resolveTxt(name)).map((p) => p.join("")); } catch { return []; } };
+
+// 등록은 DB 행과 키만 만든다. TXT 로 소유가 확인되기 전에는 SES 를 부르지 않는다(DKIM 안내는 확인 뒤 checkDomain 이 채운다).
+// 같은 도메인을 여러 워크스페이스가 pending 으로 가질 수 있고, verified 는 하나뿐이다.
+export async function addDomain(wsId: string, raw: string, actor: Actor = { type: "system" }, _api?: SesApi): Promise<DomainRow> {
   const domain = normalizeDomain(raw);
-  const region = process.env.SES_REGION, cfg = process.env.SES_CONFIGURATION_SET;
-  if (!region || !cfg) throw new Error("ses_env_missing");
-  const ses = api ?? (await defaultClient());
-  // 먼저 도메인을 선점한다(유일 제약이 경쟁을 막는다). SES 호출이 실패해도 행이 남아 다시 부르면 이어진다.
-  let row = must(await db().from("send_mail_domains").select("*").eq("domain", domain).maybeSingle()) as DomainRow | null;
-  if (row && row.workspace_id !== wsId) throw new Error("domain_taken");
-  let created = false;
+  const rows = must(await db().from("send_mail_domains").select("*").eq("domain", domain)) as DomainRow[];
+  let row = rows.find((r) => r.workspace_id === wsId) ?? null;
+  if (rows.some((r) => r.workspace_id !== wsId && r.status === "verified")) throw new Error("domain_taken");
   if (!row) {
     // 한도(plans.send_domain_limit, Free 는 1개)는 화면에서도 안내하지만 여기서 막는다. DB 트리거 send_domains_limit 가 마지막 방어선이다.
     await loadPlanTable();
     const w = must(await db().from("workspaces").select("plan,plan_override").eq("id", wsId).maybeSingle()) as { plan?: string; plan_override?: unknown } | null;
-    const lim = w ? planLimit(w, "send_domain_limit") : null;
+    if (!w) throw new Error("workspace_not_found");
+    const lim = planLimit(w, "send_domain_limit");
     if (lim !== null && (must(await db().from("send_mail_domains").select("id").eq("workspace_id", wsId)) as unknown[]).length >= lim) throw new Error("domain_limit");
     const ins = await db().from("send_mail_domains").insert({ workspace_id: wsId, domain, ownership_key: newOwnershipKey(), txt_status: "pending" }).select("*").maybeSingle();
     if (ins.error) { if (ins.error.code === "23505") throw new Error("domain_taken"); throw new Error(ins.error.message); }
-    row = ins.data as DomainRow; created = true;
+    row = ins.data as DomainRow;
+    row = must(await db().from("send_mail_domains").update({ dns_records: dnsRecords(domain, [], row.ownership_key) }).eq("id", row.id).select("*").maybeSingle()) as DomainRow;
+    await emit(wsId, "send.domain_added", row.id, actor, { domain });
+    return row;
   }
-  const t = await tenantOf(wsId, ses);
-  await once(ses.send(new CreateEmailIdentityCommand({ EmailIdentity: domain, ConfigurationSetName: cfg, DkimSigningAttributes: { NextSigningKeyLength: "RSA_2048_BIT" } })));
-  await ses.send(new PutEmailIdentityMailFromAttributesCommand({ EmailIdentity: domain, MailFromDomain: `mail.${domain}`, BehaviorOnMxFailure: "USE_DEFAULT_VALUE" }));
-  await once(ses.send(new CreateTenantResourceAssociationCommand({ TenantName: t.name, ResourceArn: arnOf(t.arn, region, domain) })));
-  const id = (await ses.send(new GetEmailIdentityCommand({ EmailIdentity: domain }))) as Identity;
-  // 옛 행(키 없음)은 다시 등록할 때 키를 채운다. 이미 있는 키는 바꾸지 않는다.
-  const key = row.ownership_key ?? newOwnershipKey();
-  const patch: Record<string, unknown> = { dns_records: dnsRecords(domain, id.DkimAttributes?.Tokens ?? [], key) };
-  if (!row.ownership_key) { patch.ownership_key = key; patch.txt_status = "pending"; }
-  row = must(await db().from("send_mail_domains").update(patch).eq("id", row.id).select("*").maybeSingle()) as DomainRow;
-  if (created) await emit(wsId, "send.domain_added", row.id, actor, { domain });
+  if (!row.ownership_key) {
+    const key = newOwnershipKey();
+    row = must(await db().from("send_mail_domains").update({ ownership_key: key, txt_status: "pending", dns_records: dnsRecords(domain, [], key) }).eq("id", row.id).select("*").maybeSingle()) as DomainRow;
+  }
   return row;
 }
 
@@ -103,23 +98,58 @@ async function resumeIfClear(wsId: string) {
   must(await db().from("workspaces").update({ send_paused: false, send_pause_reason: null, send_pause_at: null }).eq("id", wsId).eq("send_pause_reason", PAUSE_REASON).select("id"));
 }
 
-export async function checkDomain(wsId: string, domain: string, actor: Actor = { type: "system" }, api?: SesApi): Promise<DomainRow> {
-  const ses = api ?? (await defaultClient());
-  const row = must(await db().from("send_mail_domains").select("*").eq("workspace_id", wsId).eq("domain", domain).maybeSingle()) as DomainRow | null;
+// 다른 워크스페이스가 pending 이나 failed 로 잡아 둔 같은 도메인을 정리한다(선점 이전). 연결된 보내는 사람과 사이트 연결도 함께 지운다.
+async function evictOthers(wsId: string, domain: string, ses: SesApi, region: string) {
+  const others = must(await db().from("send_mail_domains").select("*").eq("domain", domain).neq("workspace_id", wsId)) as DomainRow[];
+  for (const o of others) {
+    const w = must(await db().from("workspaces").select("ses_tenant_name,ses_tenant_arn").eq("id", o.workspace_id).maybeSingle()) as { ses_tenant_name: string | null; ses_tenant_arn: string | null } | null;
+    if (o.txt_status === "success" && w?.ses_tenant_name && w.ses_tenant_arn) await gone(ses.send(new DeleteTenantResourceAssociationCommand({ TenantName: w.ses_tenant_name, ResourceArn: arnOf(w.ses_tenant_arn, region, domain) })));
+    must(await db().from("send_senders").delete().eq("workspace_id", o.workspace_id).eq("domain_id", o.id).select("id")); // send_sender_sites 는 FK cascade
+    must(await db().from("workspaces").update({ send_domain_id: null, send_from_local: null }).eq("id", o.workspace_id).eq("send_domain_id", o.id).select("id"));
+    must(await db().from("send_mail_domains").delete().eq("id", o.id).select("id"));
+    await emit(o.workspace_id, "send.domain_removed", o.id, { type: "system", via: "transfer" }, { domain, reason: "transferred" });
+  }
+}
+
+// verified 는 TXT 와 DKIM 이 모두 통과해야 한다. TXT 가 확인되기 전에는 SES 를 한 번도 부르지 않는다.
+// 이미 SES 에 있던 identity 는 만들지도 바꾸지도 않고 상태만 읽는다. 백필된 verified 행(txt_status success)은 TXT 를 다시 보지 않는다.
+export async function checkDomain(wsId: string, domain: string, actor: Actor = { type: "system" }, api?: SesApi, txt: TxtLookup = dnsTxt): Promise<DomainRow> {
+  let row = must(await db().from("send_mail_domains").select("*").eq("workspace_id", wsId).eq("domain", domain).maybeSingle()) as DomainRow | null;
   if (!row) throw new Error("domain_not_found");
-  // SES 에는 MAIL FROM 즉시 확인 API 가 없어 다시 저장해야 확인이 새로 시작된다. cron 은 10분마다 재시작하지 않는다.
-  // 실패해도 DKIM 기준 판정에는 영향이 없다.
-  if (row.mail_from_status !== "success" && actor.via !== "cron") {
+  const now = new Date().toISOString();
+  if (row.txt_status !== "success") {
+    if (!row.ownership_key || !(await txt(`_quiry.${domain}`)).includes(`quiry-verify=${row.ownership_key}`)) {
+      return must(await db().from("send_mail_domains").update({ checked_at: now }).eq("id", row.id).select("*").maybeSingle()) as DomainRow;
+    }
+    const taken = must(await db().from("send_mail_domains").select("id").eq("domain", domain).eq("status", "verified").neq("workspace_id", wsId)) as unknown[];
+    if (taken.length) throw new Error("domain_taken");
+    const region0 = process.env.SES_REGION;
+    if (!region0) throw new Error("ses_env_missing");
+    await evictOthers(wsId, domain, api ?? (await defaultClient()), region0);
+    row = must(await db().from("send_mail_domains").update({ txt_status: "success", txt_verified_at: now }).eq("id", row.id).select("*").maybeSingle()) as DomainRow;
+  }
+  const region = process.env.SES_REGION, cfg = process.env.SES_CONFIGURATION_SET;
+  if (!region || !cfg) throw new Error("ses_env_missing");
+  const ses = api ?? (await defaultClient());
+  const t = await tenantOf(wsId, ses);
+  let id: Identity | null = null;
+  try { id = (await ses.send(new GetEmailIdentityCommand({ EmailIdentity: domain }))) as Identity; } catch (e) { if (!named(e, "NotFoundException")) throw e; }
+  if (!id) {
+    await once(ses.send(new CreateEmailIdentityCommand({ EmailIdentity: domain, ConfigurationSetName: cfg, DkimSigningAttributes: { NextSigningKeyLength: "RSA_2048_BIT" } })));
+    await ses.send(new PutEmailIdentityMailFromAttributesCommand({ EmailIdentity: domain, MailFromDomain: `mail.${domain}`, BehaviorOnMxFailure: "USE_DEFAULT_VALUE" }));
+  }
+  await once(ses.send(new CreateTenantResourceAssociationCommand({ TenantName: t.name, ResourceArn: arnOf(t.arn, region, domain) })));
+  // SES 에는 MAIL FROM 즉시 확인 API 가 없어 다시 저장해야 확인이 새로 시작된다. 우리가 정한 mail.<도메인> 일 때만 다시 저장하고 cron 은 재시작하지 않는다.
+  if (id && id.MailFromAttributes?.MailFromDomain === `mail.${domain}` && row.mail_from_status !== "success" && actor.via !== "cron") {
     try { await ses.send(new PutEmailIdentityMailFromAttributesCommand({ EmailIdentity: domain, MailFromDomain: `mail.${domain}`, BehaviorOnMxFailure: "USE_DEFAULT_VALUE" })); } catch (e) { console.error("[send-domains] mail_from restart", domain, (e as Error).message); }
   }
-  const id = (await ses.send(new GetEmailIdentityCommand({ EmailIdentity: domain }))) as Identity;
+  id = (await ses.send(new GetEmailIdentityCommand({ EmailIdentity: domain }))) as Identity;
   // TEMPORARY_FAILURE 는 SES 쪽 일시 오류라 이전 값을 유지한다.
   const pick = (s: string | undefined, prev: string | null) => (!s || s === "TEMPORARY_FAILURE" ? prev : s.toLowerCase());
   const dkim = pick(id.DkimAttributes?.Status, row.dkim_status), mf = pick(id.MailFromAttributes?.MailFromDomainStatus, row.mail_from_status);
-  // DKIM 만 필수다. mail_from_status 는 저장만 하고 판정에 쓰지 않는다.
+  // TXT 는 위에서 통과했고 DKIM 만 남았다. mail_from_status 는 저장만 하고 판정에 쓰지 않는다.
   const status: DomainRow["status"] = dkim === "success" ? "verified" : dkim === "failed" ? "failed" : "pending";
-  const now = new Date().toISOString();
-  const patch: Record<string, unknown> = { dkim_status: dkim, mail_from_status: mf, status, checked_at: now };
+  const patch: Record<string, unknown> = { dkim_status: dkim, mail_from_status: mf, status, checked_at: now, dns_records: dnsRecords(domain, id.DkimAttributes?.Tokens ?? [], row.ownership_key) };
   if (status === "verified" && row.status !== "verified") patch.verified_at = now;
   const out = must(await db().from("send_mail_domains").update(patch).eq("id", row.id).select("*").maybeSingle()) as DomainRow;
   if (status !== row.status) {
@@ -134,16 +164,17 @@ export async function checkDomain(wsId: string, domain: string, actor: Actor = {
 }
 
 export async function removeDomain(wsId: string, domain: string, actor: Actor = { type: "system" }, api?: SesApi): Promise<void> {
-  // 마지막 방어: 시스템 메일 identity 는 SES 호출 없이 거절한다.
-  if (isReserved(domain.trim().toLowerCase())) throw new Error("domain_reserved");
-  const region = process.env.SES_REGION;
-  if (!region) throw new Error("ses_env_missing");
-  const ses = api ?? (await defaultClient());
   const row = must(await db().from("send_mail_domains").select("*").eq("workspace_id", wsId).eq("domain", domain).maybeSingle()) as DomainRow | null;
   if (!row) return;
-  const w = must(await db().from("workspaces").select("ses_tenant_name,ses_tenant_arn").eq("id", wsId).maybeSingle()) as { ses_tenant_name: string | null; ses_tenant_arn: string | null } | null;
-  if (w?.ses_tenant_name && w.ses_tenant_arn) await gone(ses.send(new DeleteTenantResourceAssociationCommand({ TenantName: w.ses_tenant_name, ResourceArn: arnOf(w.ses_tenant_arn, region, domain) })));
-  await gone(ses.send(new DeleteEmailIdentityCommand({ EmailIdentity: domain })));
+  // SES 는 TXT 로 소유를 확인한 행만 만졌으므로 그 행만 정리한다. 시스템 메일 identity 는 행을 지워도 SES 에서는 지우지 않는다.
+  if (row.txt_status === "success") {
+    const region = process.env.SES_REGION;
+    if (!region) throw new Error("ses_env_missing");
+    const ses = api ?? (await defaultClient());
+    const w = must(await db().from("workspaces").select("ses_tenant_name,ses_tenant_arn").eq("id", wsId).maybeSingle()) as { ses_tenant_name: string | null; ses_tenant_arn: string | null } | null;
+    if (w?.ses_tenant_name && w.ses_tenant_arn) await gone(ses.send(new DeleteTenantResourceAssociationCommand({ TenantName: w.ses_tenant_name, ResourceArn: arnOf(w.ses_tenant_arn, region, domain) })));
+    if (!systemIdentity(domain)) await gone(ses.send(new DeleteEmailIdentityCommand({ EmailIdentity: domain })));
+  }
   must(await db().from("workspaces").update({ send_domain_id: null, send_from_local: null }).eq("id", wsId).eq("send_domain_id", row.id).select("id"));
   must(await db().from("send_mail_domains").delete().eq("id", row.id).select("id"));
   await emit(wsId, "send.domain_removed", row.id, actor, { domain });
@@ -156,20 +187,20 @@ export async function listDomains(wsId: string): Promise<DomainRow[]> {
 
 // 크론이 10분마다 부른다. pending 은 만든 지 72시간까지 매번, verified 는 마지막 확인 뒤 23시간이 지났을 때(하루 한 번), failed 는 건드리지 않는다(사람이 확인을 누른다).
 // ponytail: 도메인이 수백 개를 넘으면 한 번에 다 돌지 못한다. 그때 건수 상한과 오래된 순 정렬을 둔다.
-export async function checkDue(api?: SesApi, now = Date.now()): Promise<{ checked: number; failed: number }> {
+export async function checkDue(api?: SesApi, now = Date.now(), txt?: TxtLookup): Promise<{ checked: number; failed: number }> {
   const since = new Date(now - 72 * 3600_000).toISOString(), stale = new Date(now - 23 * 3600_000).toISOString();
   const pending = must(await db().from("send_mail_domains").select("workspace_id,domain").eq("status", "pending").gte("created_at", since)) as { workspace_id: string; domain: string }[];
   const verified = must(await db().from("send_mail_domains").select("workspace_id,domain,checked_at").eq("status", "verified")) as { workspace_id: string; domain: string; checked_at: string | null }[];
   const due = [...pending, ...verified.filter((r) => !r.checked_at || r.checked_at < stale)];
   let failed = 0;
   for (const r of due) {
-    try { await checkDomain(r.workspace_id, r.domain, { type: "system", via: "cron" }, api); } catch (e) { failed++; console.error("[send-domains] check", r.domain, (e as Error).message); }
+    try { await checkDomain(r.workspace_id, r.domain, { type: "system", via: "cron" }, api, txt); } catch (e) { failed++; console.error("[send-domains] check", r.domain, (e as Error).message); }
   }
   return { checked: due.length - failed, failed };
 }
 
 // 콘솔 API 와 MCP 가 같이 쓰는 오류 번역. 알려진 코드는 4xx, 그 밖은 다시 던진다.
-const CODES: Record<string, number> = { domain_invalid: 400, domain_reserved: 400, domain_taken: 409, domain_limit: 403, domain_not_found: 404, workspace_not_found: 404 };
+const CODES: Record<string, number> = { domain_invalid: 400, domain_taken: 409, domain_limit: 403, domain_not_found: 404, workspace_not_found: 404 };
 export const domainErrorStatus = (e: unknown): { code: string; status: number } | null => {
   const m = (e as Error)?.message;
   return m && m in CODES ? { code: m, status: CODES[m] } : null;

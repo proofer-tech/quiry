@@ -1,15 +1,12 @@
 # quiry.me 를 보내는 사람 도메인으로 등록하는 순서
 
-quiry.me 는 예외 없이 다른 고객 도메인과 같은 절차로 등록한다. 소유는 DKIM DNS 인증이 증명한다.
-
-## 막는 도메인
-시스템 메일 identity 와 겹치는 도메인만 domain_reserved 로 거절한다(정확히 일치와 하위 도메인). 코드 상수 send.quiry.me, proofer.tech 와 환경변수 MAIL_FROM, SEND_MAIL_FROM, ACCOUNT_MAIL_FROM, SES_FROM_DOMAIN 에서 읽은 도메인이다. removeDomain 도 같은 목록을 SES 호출 전에 확인해 시스템 identity 삭제를 막는다. proofer.tech 는 SES 계정에 identity 가 이미 있을 수 있어 고유키(0588c6b8)가 들어갈 때까지 하위 도메인 포함 전부 예약한다. quiry.me 와 foo.quiry.me 는 막지 않는다.
+quiry.me 는 예외 없이 다른 고객 도메인과 같은 절차로 등록한다. 예약 도메인 목록은 없고, 소유는 DNS 의 `_quiry` TXT 와 DKIM 이 함께 증명한다.
 
 ## 운영 순서
-0. 배포 전에 마이그레이션부터 적용한다. 20261225095000(보내는 사람별 답장 주소와 꼬리말 열 4개)과 20261225100000(소유 확인 키와 TXT 상태 열)이 대상이고 둘 다 더하기만 한다. 새 코드는 이 열을 읽으므로 코드를 먼저 배포하면 보내는 사람 화면과 발송이 열이 없다는 오류로 멈춘다. 순서는 마이그레이션 적용, 확인, 새 코드 배포다.
-1. 프루퍼 콘솔에서 quiry.me 를 추가한다.
-2. 표에 나온 DKIM CNAME 3개, mail.quiry.me 의 MX 와 TXT, 소유 확인용 `_quiry.quiry.me` TXT(`quiry-verify=` 로 시작하는 값)를 Vercel DNS 에 추가한다. 값은 표에 나온 그대로 복사한다.
-3. 확인을 눌러 verified 가 되는지 본다.
+0. 배포 전에 마이그레이션부터 적용한다. 20261225095000(보내는 사람별 답장 주소와 꼬리말 열 4개)과 20261225100000(소유 확인 키와 TXT 상태 열)이 대상이고 둘 다 더하기만 한다. 20261225101000(같은 도메인을 워크스페이스마다 pending 으로 둘 수 있게 유일 제약 변경)은 새 코드와 함께 적용한다. 새 코드는 이 열을 읽으므로 코드를 먼저 배포하면 보내는 사람 화면과 발송이 열이 없다는 오류로 멈춘다. 순서는 마이그레이션 적용, 확인, 새 코드 배포다.
+1. 프루퍼 콘솔에서 quiry.me 를 추가한다(이때는 SES 를 부르지 않는다).
+2. 표에 나온 소유 확인용 `_quiry.quiry.me` TXT(`quiry-verify=` 로 시작하는 값)를 Vercel DNS 에 추가하고 확인을 누른다. TXT 가 확인되면 SES identity 를 읽거나 만들고 DKIM 안내가 표에 채워진다.
+3. DKIM CNAME 3개와 mail.quiry.me 의 MX, TXT 를 Vercel DNS 에 추가하고 확인을 눌러 verified 가 되는지 본다. 값은 표에 나온 그대로 복사한다.
 4. 프루퍼 워크스페이스의 설정 > 발송 > 보내는 사람에서 아래 값으로 보내는 사람을 만든다.
 5. quiry 사이트에 그 보내는 사람을 연결한다(아래 절).
 6. 약관 메일을 확인한다(아래 절).
@@ -42,4 +39,10 @@ quiry.me 는 예외 없이 다른 고객 도메인과 같은 절차로 등록한
 - 꼬리말의 회사, 주소, 연락처가 위 표에서 정한 값과 같은지 본다.
 - 처리 결과 통지와 2년 재확인 메일도 같은 사이트의 이름과 보내는 사람으로 나간다. 이 둘은 미리보기가 없으니 처음 나간 메일의 From 으로 확인한다.
 
-quiry.me 에는 DMARC(p=none), Google Workspace MX, SPF 가 이미 있으니 그 레코드는 바꾸지 않는다. 화면 안내도 DMARC 가 이미 있으면 그대로 두라고 한다(settings.app.sd.recNote).
+quiry.me 에는 DMARC(p=none)와 Google Workspace MX, SPF 가 이미 있으니 그 레코드는 바꾸지 않는다. 화면 안내도 DMARC 가 이미 있으면 그대로 두라고 한다.
+
+## 시스템 identity
+send.quiry.me, send-test.proofer.tech, no-reply.proofer.tech 와 발신 환경변수(MAIL_FROM, SEND_MAIL_FROM, ACCOUNT_MAIL_FROM, SES_FROM_DOMAIN) 도메인은 SES 계정에 이미 있다. TXT 확인 전에는 identity 를 만들거나 바꾸지 않고, 이미 있는 identity 는 TXT 뒤에도 읽기만 한다. removeDomain 은 이 도메인의 SES identity 를 지우지 않고 행만 지운다.
+
+## 선점 이전
+같은 도메인을 여러 워크스페이스가 pending 으로 둘 수 있다. 진짜 소유자가 자기 키의 TXT 를 넣고 확인하면 다른 워크스페이스의 pending, failed 행과 연결을 정리하고 넘어온다. verified 도메인은 넘어가지 않는다(domain_taken).

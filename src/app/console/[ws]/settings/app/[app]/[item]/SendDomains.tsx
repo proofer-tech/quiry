@@ -40,7 +40,7 @@ export default function SendDomains({ ws, locale, initial, limit, usedId, usedBy
     setBusy(false);
     if (r?.ok) { router.refresh(); return true; }
     const code = ((await r?.json().catch(() => null)) as { error?: string } | null)?.error ?? "other";
-    setErr(T(`err.${["domain_invalid", "domain_reserved", "domain_taken", "domain_limit", "locked"].includes(code) ? code : "other"}`));
+    setErr(T(`err.${["domain_invalid", "domain_taken", "domain_limit", "locked"].includes(code) ? code : "other"}`));
     return false;
   };
   const copy = async (id: string, text: string) => { await navigator.clipboard?.writeText(text).catch(() => null); setCopied(id); setTimeout(() => setCopied(""), 1500); };
