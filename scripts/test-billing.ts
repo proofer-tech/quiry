@@ -12,11 +12,11 @@ const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); proc
     const r = await runBilling({ rpc, charge, env });
     ok(r.skipped && calls.length === 0, "꺼져 있으면 외부 호출 0: " + JSON.stringify(Object.keys(env)));
   }
-  const r = await runBilling({ rpc, charge, env: { ...keys, PAYAPP_ENABLED: "1" } });
+  const r = await runBilling({ rpc, charge, env: { ...keys, PAYAPP_ENABLED: "1", BUSINESS_PAY_ENABLED: "1" } });
   ok(!r.skipped && r.charged === 1, "켜면 강등, 판정, 카드 결제 순서로 돈다");
   ok(calls.join(",") === "rpc:credit_billing_expire,rpc:business_cancel_expire,rpc:business_charge_due,rpc:credit_auto_charge_due,charge", "호출 순서 " + calls.join(","));
   // 카드 결제 경로: 가짜 rpc 와 가짜 billPay 로 확인한다
-  const on = { ...keys, PAYAPP_ENABLED: "1" };
+  const on = { ...keys, PAYAPP_ENABLED: "1", BUSINESS_PAY_ENABLED: "1" };
   const enc = encryptBill("BILLKEY", on);
   type Log = { fn: string; a: Record<string, unknown> }[];
   const mk = (begin: unknown) => { const log: Log = []; return { log, rpc: (async (fn: string, a: Record<string, unknown>) => { log.push({ fn, a }); return fn === "payment_charge_begin" ? begin : null; }) as never }; };
@@ -47,7 +47,7 @@ const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); proc
   const or = await requestManualCharge({ isOwner: true, workspaceId: "w", accountId: "a" }, "pack2", { rpc: m.rpc, pay: payOk, env: on });
   ok(or.ok && m.log[0].a.p_auto === false && m.log[0].a.p_actor === "a" && paid.length === 1, "소유자의 수동 충전은 같은 경로로 결제한다");
   // 카드 결제: 가짜 rpc 와 가짜 billPay. 실제 PayApp 은 부르지 않는다.
-  const kenv = { ...keys, PAYAPP_ENABLED: "1" };
+  const kenv = { ...keys, PAYAPP_ENABLED: "1", BUSINESS_PAY_ENABLED: "1" };
   const noCharge = (async () => ({ ok: true as const })) as never;
   const card = [{ enc_bill: encryptBill("BILLKEY", kenv), buyer_phone: "01012345678" }];
   const mkb = (pay: (a: { encBill: string; price: number }) => unknown, due = [{ workspace_id: "w", cycle: "2027-01-31" }], begin: unknown = { id: "p1", amount: 42900 }) => {

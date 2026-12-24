@@ -1,6 +1,7 @@
 import "server-only";
 import { db, must, rpc, type EventRow } from "../db";
-import { loadMailCtx } from "../mail";
+import { loadMailCtx, sendMail, esc } from "../mail";
+import { alertKey, customerAlert, operatorAlert } from "../payapp-alert";
 import { t, tn, type Locale } from "../i18n";
 import { memberLocale } from "../locale";
 import { chatBaseUrl, formBaseUrl } from "../base-url";
@@ -188,24 +189,63 @@ export async function onFormEvent(e: EventRow, deps: Deps = defaultDeps) {
   return { result: "sent" as const, deliveries: await deliver(row, hooks.map((a) => ({ adapter: a, target: {} })), deps) };
 }
 
-// 결제는 됐는데 지급이 실패한 PayApp 통보(payapp_process 가 failed). 그 워크스페이스의 운영자 웹훅에 바로 보낸다(설문 변경 알림과 같은 방식). 콘솔 알림은 SQL 이 payment.grant_failed 로 남긴다.
-// 워크스페이스를 알 수 없으면(var1 깨짐) 로그만 남긴다. ponytail: 웹훅이 없으면 알릴 곳이 없다. 업그레이드: 소유자 메일.
+// 결제는 됐는데 지급이 실패한 PayApp 통보(payapp_process 가 failed). 알림은 둘이다.
+// (1) 프루퍼 운영 워크스페이스(OPERATOR_WORKSPACE_SLUG, 기본 proofer)로: 운영자 웹훅 -> 없으면 소유자 메일 -> 그것도 없으면 console.error. 결제번호, 고객 워크스페이스 이름, 금액, 내부 오류를 싣는다.
+// (2) 결제한 고객 워크스페이스의 운영자 웹훅으로: 내부 오류 없이 고객이 아는 말만(payapp-alert.ts). 콘솔 이벤트 payment.grant_failed 는 SQL 이 남긴다.
+// 같은 결제(mul_no)의 통보가 다시 와도(PayApp 재전송은 새 통보 행) 알림 키가 같아 한 번만 간다. var1 이 깨져 고객 워크스페이스를 몰라도 (1)은 나간다.
+async function alreadySent(wsId: string, key: string) {
+  const hit = must(await db().from("notifications").select("id").eq("workspace_id", wsId).eq("type", "payment.grant_failed").eq("payload->>batch_key", key).limit(1)) as { id: number }[];
+  return hit.length > 0;
+}
+
 export async function alertPaymentFailed(noticeId: number, deps: Deps = defaultDeps) {
   const nt = must(await db().from("payapp_notices").select("raw,error,mul_no").eq("id", noticeId).maybeSingle()) as { raw: Record<string, string>; error: string | null; mul_no: string | null } | null;
-  console.error("[payapp] 지급 실패", noticeId, nt?.mul_no, nt?.error);
-  const wsId = String(nt?.raw?.var1 ?? "").split(":")[0];
-  if (!/^[0-9a-f-]{36}$/i.test(wsId)) return { result: "no_workspace" as const };
-  const ws = await loadWorkspace(wsId);
-  const hooks = (await adaptersOf(ws.id, "operator")).filter((a) => a.kind === "webhook");
-  if (!hooks.length) return { result: "no_webhook" as const };
-  const L = memberLocale(null);
-  const { row, created } = await createNotification({
-    workspace_id: ws.id, type: "payment.grant_failed", audience: "operator", conversation_id: null, recipient_account_id: ws.owner_account_id, recipient_contact_id: null,
-    payload: {
-      batch_key: `payapp:${noticeId}`, workspace_name: ws.name, locale: L, title: `결제는 됐지만 지급에 실패했어요 (${nt?.mul_no ?? noticeId})`, lines: [nt?.error ?? ""],
-      url: `${BASE_URL}/console/${ws.slug}/settings/plan`, form_id: "", form_name: "", status: "", started_via: "",
-    },
-  });
-  if (!created) return { result: "duplicate" as const };
-  return { result: "sent" as const, deliveries: await deliver(row, hooks.map((a) => ({ adapter: a, target: {} })), deps) };
+  const n = { id: noticeId, mul_no: nt?.mul_no ?? null, error: nt?.error ?? null, raw: nt?.raw ?? null };
+  const key = alertKey(n);
+  const wsId = String(n.raw?.var1 ?? "").split(":")[0];
+  const cws = /^[0-9a-f-]{36}$/i.test(wsId) ? await loadWorkspace(wsId).catch(() => null) : null;
+  const out: Record<string, unknown> = { customer: cws ? "pending" : "no_workspace" };
+
+  // (1) 프루퍼 운영자
+  const view = operatorAlert(n, cws?.name ?? null);
+  try {
+    const slug = process.env.OPERATOR_WORKSPACE_SLUG || "proofer";
+    const ow = must(await db().from("workspaces").select("id").eq("slug", slug).maybeSingle()) as { id: string } | null;
+    if (!ow) { console.error("[payapp] 지급 실패(운영 워크스페이스 없음)", view.title, view.lines.join(" / ")); out.operator = "console"; }
+    else {
+      const ws = await loadWorkspace(ow.id);
+      if (await alreadySent(ws.id, key)) out.operator = "duplicate";
+      else {
+        const { row } = await createNotification({
+          workspace_id: ws.id, type: "payment.grant_failed", audience: "operator", conversation_id: null, recipient_account_id: ws.owner_account_id, recipient_contact_id: null,
+          payload: { batch_key: key, workspace_name: ws.name, locale: memberLocale(null), title: view.title, lines: view.lines, url: `${BASE_URL}/console/${ws.slug}`, form_id: "", form_name: "", status: "", started_via: "" },
+        });
+        const hooks = (await adaptersOf(ws.id, "operator")).filter((a) => a.kind === "webhook");
+        const owner = ws.owner_account_id ? must(await db().from("accounts").select("email").eq("id", ws.owner_account_id).maybeSingle()) as { email: string } | null : null;
+        if (hooks.length) out.operator = await deliver(row, hooks.map((a) => ({ adapter: a, target: {} })), deps);
+        else if (owner?.email) {
+          const r = await sendMail({ to: owner.email, subject: view.title, text: view.lines.join("\n"), html: view.lines.map((l) => `<p>${esc(l)}</p>`).join(""), workspaceId: ws.id }).then(() => "mail", (e) => { console.error("[payapp] alert mail", e instanceof Error ? e.message : "error"); return "mail_failed"; });
+          out.operator = r;
+          if (r === "mail_failed") console.error("[payapp] 지급 실패", view.title, view.lines.join(" / "));
+        } else { console.error("[payapp] 지급 실패(알릴 통로 없음)", view.title, view.lines.join(" / ")); out.operator = "console"; }
+      }
+    }
+  } catch (e) { console.error("[payapp] 지급 실패 운영자 알림 실패", noticeId, e instanceof Error ? e.message : "error", view.lines.join(" / ")); out.operator = "error"; }
+
+  // (2) 고객 워크스페이스
+  if (cws) {
+    try {
+      if (await alreadySent(cws.id, key)) out.customer = "duplicate";
+      else {
+        const hooks = (await adaptersOf(cws.id, "operator")).filter((a) => a.kind === "webhook");
+        const c = customerAlert();
+        const { row } = await createNotification({
+          workspace_id: cws.id, type: "payment.grant_failed", audience: "operator", conversation_id: null, recipient_account_id: cws.owner_account_id, recipient_contact_id: null,
+          payload: { batch_key: key, workspace_name: cws.name, locale: memberLocale(null), title: c.title, lines: c.lines, url: `${BASE_URL}/console/${cws.slug}/settings/plan`, form_id: "", form_name: "", status: "", started_via: "" },
+        });
+        out.customer = hooks.length ? await deliver(row, hooks.map((a) => ({ adapter: a, target: {} })), deps) : "no_webhook";
+      }
+    } catch (e) { console.error("[payapp] 지급 실패 고객 알림 실패", noticeId, e instanceof Error ? e.message : "error"); out.customer = "error"; }
+  }
+  return out;
 }

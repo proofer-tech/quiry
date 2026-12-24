@@ -1,5 +1,5 @@
 import { rpc } from "@/lib/db";
-import { billPay, decryptBill, noticeVar1, payappEnabled } from "@/lib/payapp";
+import { billPay, decryptBill, noticeVar1, payappEnabled, businessPayEnabled } from "@/lib/payapp";
 import { BUSINESS_PLUS } from "@/lib/credit-pricing";
 import { chargeWithCard } from "@/lib/payapp-charge";
 
@@ -20,7 +20,7 @@ export type BizResult = "paid" | "failed" | "unknown" | "skipped";
 // 응답을 받지 못했거나 state 를 확인하지 못한 건(unknown)은 자동으로 다시 청구하지 않고 확인 대상으로 남긴다. 결과 기록 RPC 가 실패해도 행은 requested 로 남아 30분 뒤 unknown 이 된다.
 export async function chargeBusiness(ws: string, cycle: string, d: Partial<BillingDeps> = {}): Promise<BizResult | "no_card"> {
   const env = d.env ?? process.env;
-  if (!payappEnabled(env)) return "skipped";
+  if (!businessPayEnabled(env)) return "skipped";
   const call = d.rpc ?? rpc;
   const card = (await call<Card[]>("business_charge_card", { p_ws: ws }))[0];
   if (!card) return "no_card";
@@ -39,7 +39,7 @@ export async function chargeBusiness(ws: string, cycle: string, d: Partial<Billi
 // 소유자가 결제 화면에서 시작하는 Business+ 첫 결제. 서버 액션이 isOwner 를 확인해 부른다. 등록한 카드가 없으면 no_card.
 export async function startBusinessPayment(ctx: { isOwner: boolean; workspaceId: string }, d: Partial<BillingDeps> = {}) {
   if (!ctx.isOwner) return { ok: false as const, error: "forbidden" };
-  if (!payappEnabled(d.env ?? process.env)) return { ok: false as const, error: "flag_off" };
+  if (!businessPayEnabled(d.env ?? process.env)) return { ok: false as const, error: "flag_off" };
   const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const r = await chargeBusiness(ctx.workspaceId, `init:${day}`, d);
   return r === "paid" ? { ok: true as const } : { ok: false as const, error: r === "skipped" ? "not_available" : r };
@@ -59,6 +59,8 @@ export async function runBilling(d: Partial<BillingDeps> = {}) {
   // 마이그레이션 20261225030000 이 없는 운영에서는 이 호출만 실패하고 나머지 작업은 이어진다.
   const cancelled = await call<number>("business_cancel_expire", {}).catch((e) => { console.error("[billing] cancel expire", e instanceof Error ? e.message : e); return 0; });
   const biz = { paid: 0, failed: 0, unknown: 0, due: 0 };
+  // BUSINESS_PAY_ENABLED 가 꺼져 있으면(1단계) 매달 결제와 자동 충전은 DB 도 PayApp 도 부르지 않는다. 위의 강등은 그대로 돈다.
+  if (!businessPayEnabled(env)) return { skipped: false as const, downgraded, cancelled, business: biz, due: 0, charged: 0 };
   try { // 마이그레이션이 없는 운영에서도 아래 자동 충전은 돌게 한다
     const bd = await call<{ workspace_id: string; cycle: string }[]>("business_charge_due", {});
     biz.due = bd.length;

@@ -4,7 +4,7 @@ import { requestCardRegistration } from "../src/lib/payapp-card";
 import { billDelete, billPay, billRequest, payappEnabled, payappDate, decryptBill, encryptBill, requestPayment, sanitizeNotice, verifyNotice } from "../src/lib/payapp";
 const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-const env = { PAYAPP_LINKKEY: "KEYSECRET", PAYAPP_LINKVAL: "VALSECRET", PAYAPP_USERID: "u", PAYAPP_REQUESTKEY: "RQSECRET", PAYAPP_BILLKEY_SECRET: "BK", PAYAPP_ENABLED: "1" };
+const env = { PAYAPP_LINKKEY: "KEYSECRET", PAYAPP_LINKVAL: "VALSECRET", PAYAPP_USERID: "u", PAYAPP_REQUESTKEY: "RQSECRET", PAYAPP_BILLKEY_SECRET: "BK", PAYAPP_ENABLED: "1", BUSINESS_PAY_ENABLED: "1" };
 const rd = "20261225120000";
 const good = { userid: "u", linkkey: "KEYSECRET", linkval: "VALSECRET", responsedate: rd, hash: sha("u" + rd + "RQSECRET") };
 ok(verifyNotice(good, env) && verifyNotice({ ...good, hash: good.hash.toUpperCase() }, env), "userid, linkkey, linkval, hash 가 맞으면 통과");

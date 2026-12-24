@@ -8,6 +8,10 @@ export const PAYAPP_URL = "https://api.payapp.kr/oapi/v2";
 export const payappEnabled = (env: Env = process.env) =>
   env.PAYAPP_ENABLED === "1" && !!env.PAYAPP_USERID && !!env.PAYAPP_LINKKEY && !!env.PAYAPP_LINKVAL && !!env.PAYAPP_REQUESTKEY && !!env.PAYAPP_BILLKEY_SECRET;
 
+// 1단계(크레딧 일회 결제)는 PAYAPP_ENABLED 와 CREDIT_PAY_ENABLED 만 켠다. 등록 카드 결제(카드 등록 시작, 자동 충전, 수동 충전, Business+ 첫 결제와 매달 결제)는 BUSINESS_PAY_ENABLED=1 도 있어야 한다.
+// 통보 수신, 취소 통보 회수, 해지와 카드 삭제는 이 플래그와 무관하다.
+export const businessPayEnabled = (env: Env = process.env) => payappEnabled(env) && env.BUSINESS_PAY_ENABLED === "1";
+
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
