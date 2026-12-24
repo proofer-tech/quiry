@@ -20,6 +20,7 @@ alter table workspaces add column auto_charge_pack text, add column auto_charge_
 \i supabase/migrations/20261225020000_payapp_charge.sql
 \i supabase/migrations/20261225040000_payapp_checkout.sql
 \i supabase/migrations/20261225092000_charge_consent.sql
+\i supabase/migrations/20261225101000_auto_charge_only.sql
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
 do $$
 declare n text; acct uuid := gen_random_uuid(); w uuid; w2 uuid; b jsonb; b2 jsonb; id1 uuid; rows int;
@@ -106,4 +107,23 @@ begin
   b := payment_checkout_begin(wb, 'pack1', acc, 'v1');
   perform payment_checkout_finish((b->>'payment_id')::uuid, null, 'payapp_x');
   perform pass((select status = 'failed' from payments where id = (b->>'payment_id')::uuid) and (select count(*) from evs where type = 'payment.checkout_failed') = 1, 'PayApp 거절은 실패로 닫고 이벤트');
+end $$;
+
+-- 대상 제한 p_only(20261225101000): 목록 밖은 급증이어도 멈춤 부작용이 없다
+do $$
+declare wa uuid; wb uuid; rows int;
+begin
+  insert into workspaces (plan, auto_charge_pack) values ('business', 'pack2') returning id into wa;
+  insert into workspaces (plan, auto_charge_pack) values ('business', 'pack2') returning id into wb;
+  insert into credit_buckets (workspace_id, kind, amount, remaining) values (wa, 'base', 1000000, 1000), (wb, 'base', 1000000, 1000);
+  perform pass((select count(*) from credit_auto_charge_due() where workspace_id in (wa, wb)) = 2, 'p_only 를 안 주면 기존과 같이 둘 다 대상');
+  perform pass((select count(*) from credit_auto_charge_due(now(), null) where workspace_id in (wa, wb)) = 2, 'p_only null 도 같다');
+  insert into credit_ledger (workspace_id, delta, reason, created_at) values (wa, -900000, 'consume', now() - interval '1 hour'), (wb, -900000, 'consume', now() - interval '1 hour');
+  select count(*) into rows from credit_auto_charge_due(now(), array[wa]) where workspace_id in (wa, wb);
+  perform pass(rows = 0, '목록 안 급증 워크스페이스는 멈추고 반환에 없다');
+  perform pass((select auto_charge_paused_at from workspaces where id = wa) is not null, '목록 안은 멈춤 설정');
+  perform pass((select auto_charge_paused_at from workspaces where id = wb) is null, '목록 밖은 auto_charge_paused_at 이 그대로');
+  perform pass((select count(*) from evs where type = 'workspace.auto_charge_paused' and ws = wb) = 0 and (select count(*) from evs where type = 'workspace.auto_charge_paused' and ws = wa) = 1, '목록 밖은 이벤트가 없다');
+  select count(*) into rows from credit_auto_charge_due(now(), array[wb]);
+  perform pass(rows = 0 and (select auto_charge_paused_at from workspaces where id = wb) is not null, '목록에 넣으면 그때 멈춘다');
 end $$;
