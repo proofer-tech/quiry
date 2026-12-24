@@ -52,6 +52,30 @@ async function sendFromOf(wsId: string, legacyDomainId: string | null, legacyLoc
   const d = legacyDomainId ? (must(await db().from("send_mail_domains").select("domain").eq("id", legacyDomainId).eq("status", "verified").maybeSingle()) as { domain: string } | null) : null;
   return { domain: d?.domain ?? null, local: legacyLocal };
 }
+// 고지 메일의 보내는 사람: 항목이 속한 사이트의 이름과, 그 사이트에 연결한 보내는 사람. 연결이 없거나 도메인이 verified 가 아니면 워크스페이스 첫 보내는 사람(null 이면 호출자가 그대로 쓴다)
+export type NoticeFrom = { site: string; widgetId: string | null; name: string | null; address: string | null; replyTo: string | null; domain: string | null; local: string | null; footer: Sender; linked: boolean };
+export async function noticeFromSite(wsId: string, widgetId: string | null): Promise<NoticeFrom> {
+  const ws = await loadSendWs(wsId);
+  const wg = widgetId ? (must(await db().from("widgets").select("name,display_name").eq("workspace_id", wsId).eq("id", widgetId).maybeSingle()) as { name: string | null; display_name: string | null } | null) : null;
+  const site = (wg?.display_name || wg?.name || "").trim() || ws.sender.from_name || ws.name;
+  let sender: { name: string; local_part: string; domain: string } | null = null;
+  if (widgetId) {
+    const l = must(await db().from("send_sender_sites").select("sender_id").eq("workspace_id", wsId).eq("widget_id", widgetId).limit(1)) as { sender_id: string }[];
+    const sr = l[0] ? (must(await db().from("send_senders").select("name,local_part,domain_id").eq("workspace_id", wsId).eq("id", l[0].sender_id).maybeSingle()) as { name: string; local_part: string; domain_id: string } | null) : null;
+    const d = sr ? (must(await db().from("send_mail_domains").select("domain").eq("workspace_id", wsId).eq("id", sr.domain_id).eq("status", "verified").maybeSingle()) as { domain: string } | null) : null;
+    if (sr && d) sender = { name: sr.name, local_part: sr.local_part, domain: d.domain };
+  }
+  const name = sender ? sender.name || null : ws.sender.from_name || null;
+  const domain = sender?.domain ?? ws.send_domain ?? null, local = sender?.local_part ?? ws.send_from_local ?? null;
+  const address = domain ? `${local || "noreply"}@${domain}` : null;
+  return { site, widgetId, name, address, replyTo: ws.sender.reply_to || null, domain, local, footer: { ...ws.sender, from_name: name ?? undefined }, linked: !!sender };
+}
+export async function noticeFromItem(wsId: string, itemId: string): Promise<NoticeFrom> {
+  const it = must(await db().from("consent_items").select("widget_id").eq("workspace_id", wsId).eq("id", itemId).maybeSingle()) as { widget_id: string | null } | null;
+  return noticeFromSite(wsId, it?.widget_id ?? null);
+}
+// 그룹 발송(change)이 사이트의 보내는 사람으로 나가게 ws 를 덮는다. 연결이 없으면 ws 그대로다
+export const withNoticeFrom = (ws: SendWs, f: NoticeFrom): SendWs => (f.linked ? { ...ws, send_domain: f.domain, send_from_local: f.local, sender: f.footer } : ws);
 export async function loadSendWs(wsId: string): Promise<SendWs> {
   await loadPlanTable();
   const w = must(await db().from("workspaces").select("id,slug,name,plan,plan_override,hide_brand,settings,send_sender,locked_at,ses_tenant_name,send_domain_id,send_from_local,workspace_app_packs(pack)").eq("id", wsId).single()) as
@@ -609,7 +633,8 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
     }
     return "idle";
   }
-  const ws = await loadSendWs(sr.workspace_id);
+  let ws = await loadSendWs(sr.workspace_id);
+  if (sr.group_kind === "change" && sr.widget_id) ws = withNoticeFrom(ws, await noticeFromSite(sr.workspace_id, sr.widget_id));
   deliver ??= await wsDeliver(sr.workspace_id);
   const L: Locale = "ko";
   const map = Object.fromEntries(Object.entries(sr.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
@@ -820,11 +845,12 @@ export function groupKey(kind: GroupKind, at: Date, deployId?: string): string {
   return `${y}-W${String(w).padStart(2, "0")}`;
 }
 export type GroupItem = { id?: string; contact_id: string | null; email: string; name?: string | null; subject?: string; blocks?: unknown };
-export async function addGroupRecipients(wsId: string, actor: SendActor, input: { kind: GroupKind; subject: string; items: GroupItem[]; deployId?: string; at?: Date; sendAt?: Date }, enqueue: Enqueue = enqueueDispatch): Promise<{ send_id: string; created: boolean; added: number }> {
+export async function addGroupRecipients(wsId: string, actor: SendActor, input: { kind: GroupKind; subject: string; items: GroupItem[]; deployId?: string; at?: Date; sendAt?: Date; widgetId?: string | null }, enqueue: Enqueue = enqueueDispatch): Promise<{ send_id: string; created: boolean; added: number }> {
   const key = groupKey(input.kind, input.at ?? new Date(), input.deployId);
   const items = input.items.filter((i) => i.email?.trim()).map((i) => ({ id: i.id ?? randomId(20), contact_id: i.contact_id, email: i.email.trim(), name: i.name ?? null, subject: i.subject ? clip(i.subject, 200) : null, blocks: i.blocks === undefined ? null : cleanBlocks(i.blocks) }));
   if (!items.length) throw new SendError("no_recipients");
   const r = await rpc<{ send_id: string; created: boolean; added: number }>("cmd_send_group_add", { p_ws: wsId, p_actor: actorJson(actor), p_kind: input.kind, p_key: key, p_subject: clip(input.subject, 200), p_items: items, p_at: input.sendAt?.toISOString() ?? null });
+  if (input.widgetId) must(await db().from("sends").update({ widget_id: input.widgetId }).eq("id", r.send_id).is("widget_id", null).select("id")); // 실제 발송 때 이 사이트의 보내는 사람을 쓴다(change)
   await enqueue(r.send_id, input.sendAt ? Math.max(0, (input.sendAt.getTime() - Date.now()) / 1000) : 0);
   return r;
 }

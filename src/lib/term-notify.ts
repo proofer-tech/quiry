@@ -3,7 +3,7 @@ import { termBaseUrl, sendBaseUrl } from "./base-url";
 import { randomId } from "./link-data";
 import { t, type Locale } from "./i18n";
 import { isHttpsUrl, type Block, type Run } from "./send-blocks";
-import { addGroupRecipients, consenterItems, recordChangeNotices, type GroupItem, type SendActor } from "./send-data";
+import { addGroupRecipients, consenterItems, noticeFromItem, recordChangeNotices, type GroupItem, type SendActor } from "./send-data";
 
 import { noticeSchedule, noticeDays } from "./term-notice-rule";
 export { noticeSchedule, noticeDays };
@@ -80,8 +80,9 @@ export type QueueIo = {
   consenters: (ws: string, item: string) => Promise<GroupItem[]>;
   add: typeof addGroupRecipients;
   record: typeof recordChangeNotices;
+  from?: (ws: string, item: string) => Promise<{ site: string; widgetId: string | null }>;
 };
-export const realIo: QueueIo = { consenters: consenterItems, add: addGroupRecipients, record: recordChangeNotices };
+export const realIo: QueueIo = { consenters: consenterItems, add: addGroupRecipients, record: recordChangeNotices, from: noticeFromItem };
 
 // 알려요 배포: 지금 이 항목에 동의한 고객을 배포 한 건마다 하나인 그룹 발송에 담고, 예약 시각(sendAt)까지 큐 작업을 미룬다.
 // 받는 사람마다 수신 동의 철회 링크(/u/<받는 사람 id>)가 다르다. 보낸 기록(안내 기록)은 같이 남긴다.
@@ -93,12 +94,14 @@ export async function queueChangeNotice(
 ): Promise<{ send_id: string; added: number } | null> {
   const people = await io.consenters(ws, p.itemId);
   if (!people.length) return null;
+  const nf = io.from ? await io.from(ws, p.itemId) : null; // 제목의 사이트 이름과 보내는 사람은 항목이 속한 사이트 기준이다
+  const site = nf?.site ?? p.site;
   const items = people.map((x) => {
     const id = randomId(20);
-    const m = changeNoticeMail({ site: p.site, itemName: p.itemName, effectiveOn: p.effectiveOn, compareUrl: p.compareUrl, withdrawUrl: `${sendBaseUrl()}/u/${id}`, templateKey: p.templateKey, message: p.message, fullUrl: p.fullUrl, contact: p.contact });
+    const m = changeNoticeMail({ site, itemName: p.itemName, effectiveOn: p.effectiveOn, compareUrl: p.compareUrl, withdrawUrl: `${sendBaseUrl()}/u/${id}`, templateKey: p.templateKey, message: p.message, fullUrl: p.fullUrl, contact: p.contact });
     return { ...x, id, subject: m.subject, blocks: m.blocks };
   });
-  const r = await io.add(ws, actor, { kind: "change", subject: items[0].subject, items, deployId: p.textId, sendAt: p.sendAt });
+  const r = await io.add(ws, actor, { kind: "change", subject: items[0].subject, items, deployId: p.textId, sendAt: p.sendAt, widgetId: nf?.widgetId ?? null });
   await io.record(ws, actor, r.send_id, p.textId, p.itemId);
   return r;
 }
