@@ -1,7 +1,7 @@
 // 결제 정기 작업 시험. 플래그가 꺼져 있으면 DB 도 PayApp 도 부르지 않는다. 실행: npx -y tsx scripts/test-billing.ts
 import { runBilling } from "../src/lib/billing";
 import { chargeWithCard, requestManualCharge } from "../src/lib/payapp-charge";
-import { encryptBill } from "../src/lib/payapp";
+import { encryptBill, billPay as realBillPay } from "../src/lib/payapp";
 const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
 (async () => {
   const calls: string[] = [];
@@ -35,11 +35,17 @@ const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); proc
   }
   // 결과를 모르는 건(네트워크)은 unknown, 거절은 failed
   m = mk(okBegin);
-  await chargeWithCard({ ws: "w", pack: "pack2", auto: true }, { rpc: m.rpc, pay: (async () => ({ ok: false, error: "payapp_network" })) as never, env: on });
+  await chargeWithCard({ ws: "w", pack: "pack2", auto: true }, { rpc: m.rpc, pay: (async () => ({ ok: false, error: "payapp_network", unknown: true })) as never, env: on });
   ok(m.log[1].a.p_result === "unknown", "응답을 못 받으면 unknown 으로 남긴다");
   m = mk(okBegin);
   await chargeWithCard({ ws: "w", pack: "pack2", auto: true }, { rpc: m.rpc, pay: (async () => ({ ok: false, error: "한도 초과" })) as never, env: on });
   ok(m.log[1].a.p_result === "failed" && m.log[1].a.p_error === "한도 초과", "거절은 failed 와 사유를 남긴다");
+  // 응답 본문이 비었거나 깨졌으면 결제가 됐는지 모르므로 unknown, state=0 거절만 failed
+  for (const [body, want] of [["", "unknown"], ["garbage", "unknown"], ["state=0&errorMessage=bad", "failed"]] as const) {
+    m = mk(okBegin);
+    await chargeWithCard({ ws: "w", pack: "pack2", auto: true }, { rpc: m.rpc, pay: ((a: never, e: never) => realBillPay(a, e, (async () => new Response(body)) as never)) as never, env: on });
+    ok(m.log[1].a.p_result === want, `PayApp 응답 "${body}" -> ${want}`);
+  }
   // 수동 충전: 소유자만
   paid = []; m = mk(okBegin);
   const nr = await requestManualCharge({ isOwner: false, workspaceId: "w", accountId: "a" }, "pack2", { rpc: m.rpc, pay: payOk, env: on });

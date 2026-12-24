@@ -30,8 +30,8 @@ export async function chargeWithCard(a: { ws: string; pack: string; auto: boolea
     feedbackUrl: `${d.baseUrl ?? env.PUBLIC_BASE_URL ?? ""}/api/payapp/notify`, var1: noticeVar1(a.ws, "pack"),
   }, env);
   if (!r.ok) {
-    // payapp_network 은 요청이 닿았는지 모르는 경우다. 그 밖의 오류는 PayApp 이 거절한 것이다.
-    await fin(r.error === "payapp_network" ? "unknown" : "failed", null, r.error);
+    // unknown 은 요청이 닿았는지, 결제가 됐는지 모르는 경우다(네트워크 오류, 빈 본문이나 깨진 본문). state=0 거절만 failed 다.
+    await fin(r.unknown ? "unknown" : "failed", null, r.error);
     return { ok: false, error: r.error };
   }
   if (!r.mul_no) { await fin("unknown", null, "no_mul_no"); return { ok: false, error: "no_mul_no" }; }
