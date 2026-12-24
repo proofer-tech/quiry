@@ -63,7 +63,7 @@ export type AudiencePreview = {
   vars: number; // 치환자 값도 기본값도 없어서 빠진 사람 수
   isNight: boolean; nightMissing: number; deferTo: string | null; // 야간 광고: 야간 동의가 없는 사람 수와 미루면 보낼 시각
   consentAsk: boolean; promo: string | null; noMarketing: number; // 일반 메일: 본문의 동의 요청, 홍보로 보이는 낱말, 광고 동의가 없는 사람 수
-  firstAd: boolean; plan: string; capped: boolean; used: number; limit: number | null; // 첫 광고 확인, 요금제와 이번 달 보낸 수와 한도
+  firstAd: boolean; plan: string; used: number; limit: number | null; // 첫 광고 확인, 요금제와 이번 달 보낸 수와 한도
 } | { ok: false; code: string };
 // id 가 있으면 저장된 메일의 종류와 본문으로 동의 걸러내기까지 계산한다. at 은 예약 시각(없으면 지금), night 은 야간 광고 처리
 export async function previewAudienceAction(ws: string, audience: Audience, id?: string, at?: string | null, night?: "defer" | "drop"): Promise<AudiencePreview> {
@@ -80,7 +80,7 @@ export async function previewAudienceAction(ws: string, audience: Audience, id?:
       ok: true, total: p.items.length, matched: p.matched, off: p.off, bounced: p.bounced, sample: p.items.slice(0, 5).map((i) => ({ email: i.email, name: i.name })),
       marketing: p.ex.marketing, night: p.ex.night, consent: p.ex.consent, vars: p.ex.vars, isNight: p.night, nightMissing: p.nightMissing, deferTo: p.deferTo?.toISOString() ?? null,
       consentAsk: p.consentAsk, promo: p.promo, noMarketing: p.noMarketing,
-      firstAd: s?.purpose === "ad" ? await isFirstAd(wsId) : false, plan, capped: !hasFeature(sws, "send_unlimited"), used, limit: await monthLimit(wsId, sws),
+      firstAd: s?.purpose === "ad" ? await isFirstAd(wsId) : false, plan, used, limit: await monthLimit(wsId),
     };
   } catch { return { ok: false, code: "fail" }; }
 }
