@@ -1,12 +1,12 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
-// PayApp 결제(REST v2). 키(PAYAPP_USERID, PAYAPP_LINKKEY, PAYAPP_LINKVAL, PAYAPP_REQUESTKEY)와 PAYAPP_ENABLED=1 이 모두 있을 때만 요청이 나간다.
+// PayApp 결제(REST v2). 키(PAYAPP_USERID, PAYAPP_LINKKEY, PAYAPP_LINKVAL, PAYAPP_REQUESTKEY, PAYAPP_BILLKEY_SECRET)와 PAYAPP_ENABLED=1 이 모두 있을 때만 요청이 나간다.
 // linkkey, linkval, requestkey, hash, encBill 원값은 로그와 오류 메시지에 싣지 않는다(오류는 코드 문자열만 돌려준다).
 type Env = Record<string, string | undefined>;
 export const PAYAPP_URL = "https://api.payapp.kr/oapi/v2";
 
 export const payappEnabled = (env: Env = process.env) =>
-  env.PAYAPP_ENABLED === "1" && !!env.PAYAPP_USERID && !!env.PAYAPP_LINKKEY && !!env.PAYAPP_LINKVAL && !!env.PAYAPP_REQUESTKEY;
+  env.PAYAPP_ENABLED === "1" && !!env.PAYAPP_USERID && !!env.PAYAPP_LINKKEY && !!env.PAYAPP_LINKVAL && !!env.PAYAPP_REQUESTKEY && !!env.PAYAPP_BILLKEY_SECRET;
 
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -21,7 +21,7 @@ export function verifyNotice(p: Record<string, string>, env: Env = process.env):
   return a && b && c && d;
 }
 
-export const noticeVar1 = (ws: string, kind: "pack" | "business") => `${ws}:${kind}`;
+export const noticeVar1 = (ws: string, kind: "pack" | "business" | "card") => `${ws}:${kind}`;
 
 // yyyymmddhhiiss(서버 시각, PayApp 은 ±15분 허용. 한국 표준시 기준으로 맞춘다)
 export const payappDate = (d = new Date()) => new Date(d.getTime() + 9 * 3600e3).toISOString().replace(/\D/g, "").slice(0, 14);
@@ -87,4 +87,27 @@ export async function billDelete(a: { encBill: string }, env: Env = process.env,
   if (!payappEnabled(env)) return { ok: false, error: "flag_off" };
   const r = await call({ ...signed(env, "billDelete"), encBill: a.encBill }, env, f);
   return r.ok ? { ok: true } : r;
+}
+
+// 등록 카드 키(encBill) 암호화: AES-256-GCM. 키는 PAYAPP_BILLKEY_SECRET 의 sha256. 형식 v1.<iv>.<tag>.<암호문>(base64url). 평문은 DB, 이벤트, 로그에 남기지 않는다.
+const billKey = (env: Env) => { if (!env.PAYAPP_BILLKEY_SECRET) throw new Error("billkey_secret_missing"); return createHash("sha256").update(env.PAYAPP_BILLKEY_SECRET).digest(); };
+export function encryptBill(plain: string, env: Env = process.env): string {
+  const iv = randomBytes(12), c = createCipheriv("aes-256-gcm", billKey(env), iv);
+  const ct = Buffer.concat([c.update(plain, "utf8"), c.final()]);
+  return ["v1", iv.toString("base64url"), c.getAuthTag().toString("base64url"), ct.toString("base64url")].join(".");
+}
+export function decryptBill(enc: string, env: Env = process.env): string {
+  const [v, iv, tag, ct] = enc.split(".");
+  if (v !== "v1" || !iv || !tag || !ct) throw new Error("billkey_format");
+  const d = createDecipheriv("aes-256-gcm", billKey(env), Buffer.from(iv, "base64url"));
+  d.setAuthTag(Buffer.from(tag, "base64url"));
+  return Buffer.concat([d.update(Buffer.from(ct, "base64url")), d.final()]).toString("utf8");
+}
+
+// 통보 원문에서 비밀값을 뺀다: encBill 은 암호문(encBillCt)으로 바꾸고 linkkey, linkval, hash 는 지운다. 키가 없으면 encBill 도 저장하지 않는다.
+export function sanitizeNotice(p: Record<string, string>, env: Env = process.env): Record<string, string> {
+  const { encBill, linkkey: _k, linkval: _v, hash: _h, ...rest } = p;
+  void _k; void _v; void _h;
+  if (!encBill) return rest;
+  try { return { ...rest, encBillCt: encryptBill(encBill, env) }; } catch { return rest; }
 }

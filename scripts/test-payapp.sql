@@ -11,6 +11,7 @@ create function credits_unlock(p_ws uuid, p_limit int default 1000) returns int 
 \i supabase/migrations/20261222030000_credit_ledger.sql
 \i supabase/migrations/20261222080000_payments.sql
 \i supabase/migrations/20261222090000_business_billing.sql
+\i supabase/migrations/20261224000000_payapp_billing_card.sql
 \i supabase/migrations/20261225010000_payapp_cancel.sql
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
 do $$
@@ -80,4 +81,23 @@ begin
   perform pass(payapp_refund((select id from payments where provider_ref = '3001')) = 19360, '안 쓴 몫(80%)만 환불 금액 19360원');
   update payments set paid_at = now() - interval '8 days' where provider_ref = '3001';
   perform pass(payapp_refund((select id from payments where provider_ref = '3001')) = 0, '7일 지나면 0');
+  -- 카드 등록 통보(20261224000000): 원문에서 비밀값을 뺀다
+  n := payapp_receive(jsonb_build_object('encBill','PLAIN','linkkey','K','linkval','V','hash','H','billNo','7','buyerName','kim','buyerPhone','010','card_name','국민','cardno','1234-56**-****-9876','var1', w || ':card','encBillCt','v1.a.b.c'), false);
+  perform pass(payapp_card_process(n) = 'failed' and (select count(*) from workspace_billing_cards) = 0, '검증 안 된 카드 통보는 저장하지 않는다');
+  perform pass(not ((select payapp_notices.raw::text from payapp_notices where id = n) ~ 'PLAIN|"K"|"V"|"H"|encBillCt'), 'raw 에 encBill, linkkey, linkval, hash, 암호문이 남지 않는다');
+  n := payapp_receive(jsonb_build_object('encBill','PLAIN','billNo','7','buyerName','kim','buyerPhone','010','card_name','국민','cardno','1234-56**-****-9876','var1', w || ':card','encBillCt','v1.a.b.c'), true);
+  perform pass((select payapp_notices.raw::text from payapp_notices where id = n) !~ 'PLAIN', '저장 시점에 평문 encBill 을 뺀다');
+  perform pass(payapp_card_process(n) = 'processed', '검증된 카드 통보는 처리된다');
+  perform pass((select enc_bill from workspace_billing_cards where workspace_id = w) = 'v1.a.b.c' and (select card_mask from workspace_billing_cards) = '****9876', '암호문과 가린 카드 번호 저장');
+  perform pass((select count(*) from evs where type = 'billing.card_registered' and ws = w) = 1 and (select payload::text from evs where type = 'billing.card_registered') !~ 'v1\.a|PLAIN', '이벤트 한 건, 암호문 없음');
+  perform pass((select payapp_notices.raw::text from payapp_notices where id = n) !~ 'encBillCt', '처리 뒤 원문에서 암호문도 지운다');
+  n := payapp_receive(jsonb_build_object('billNo','7','var1', w || ':card','encBillCt','v1.x.y.z'), true);
+  perform pass(payapp_card_process(n) = 'duplicate' and (select enc_bill from workspace_billing_cards) = 'v1.a.b.c' and (select count(*) from evs where type = 'billing.card_registered') = 1, '같은 billNo 통보는 한 번만');
+  perform pass(payapp_card_process(n) = 'duplicate', '처리한 통보를 다시 처리해도 같은 결과');
+  n := payapp_receive(jsonb_build_object('billNo','8','card_name','신한','cardno','1111222233334444','var1', w || ':card','encBillCt','v1.n.e.w'), true);
+  
+  r := payapp_card_process(n);
+  perform pass(r = 'processed' and (select count(*) from workspace_billing_cards) = 1 and (select enc_bill from workspace_billing_cards) = 'v1.n.e.w' and (select card_mask from workspace_billing_cards) = '****4444', '다시 등록하면 카드를 바꾼다');
+  n := payapp_receive(jsonb_build_object('billNo','9','var1', gen_random_uuid() || ':card','encBillCt','v1.n.e.w'), true);
+  perform pass(payapp_card_process(n) = 'failed' and (select count(*) from workspace_billing_cards) = 1, '없는 워크스페이스는 failed');
 end $$;

@@ -1,9 +1,10 @@
 // PayApp v2 시험: 통보 hash 검증, 플래그 꺼짐(fetch 호출 없음), 가짜 응답으로 요청 인자 확인, 비밀값 비노출. 실행: npx -y tsx scripts/test-payapp.ts
 import { createHash } from "node:crypto";
-import { billDelete, billPay, billRequest, payappEnabled, payappDate, requestPayment, verifyNotice } from "../src/lib/payapp";
+import { requestCardRegistration } from "../src/lib/payapp-card";
+import { billDelete, billPay, billRequest, payappEnabled, payappDate, decryptBill, encryptBill, requestPayment, sanitizeNotice, verifyNotice } from "../src/lib/payapp";
 const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
-const env = { PAYAPP_LINKKEY: "KEYSECRET", PAYAPP_LINKVAL: "VALSECRET", PAYAPP_USERID: "u", PAYAPP_REQUESTKEY: "RQSECRET", PAYAPP_ENABLED: "1" };
+const env = { PAYAPP_LINKKEY: "KEYSECRET", PAYAPP_LINKVAL: "VALSECRET", PAYAPP_USERID: "u", PAYAPP_REQUESTKEY: "RQSECRET", PAYAPP_BILLKEY_SECRET: "BK", PAYAPP_ENABLED: "1" };
 const rd = "20261225120000";
 const good = { userid: "u", linkkey: "KEYSECRET", linkval: "VALSECRET", responsedate: rd, hash: sha("u" + rd + "RQSECRET") };
 ok(verifyNotice(good, env) && verifyNotice({ ...good, hash: good.hash.toUpperCase() }, env), "userid, linkkey, linkval, hash 가 맞으면 통과");
@@ -51,4 +52,23 @@ const fake = (body: string) => (async (url: any, init: any) => { calls.push({ ur
   ok(!leak.ok && !/KEYSECRET|ENC|RQSECRET|VALSECRET/.test(leak.error), "오류 메시지에 비밀값이 없다");
   const net = await billDelete({ encBill: "ENC" }, env, (async () => { throw new Error("connect KEYSECRET"); }) as typeof fetch);
   ok(!net.ok && net.error === "payapp_network", "네트워크 오류는 코드만");
+
+  // 카드 등록: 소유자만, 결제창 주소 반환
+  const nb = calls.length;
+  const no = await requestCardRegistration({ isOwner: false, workspaceId: "w1" }, { buyerName: "kim", buyerPhone: "010-1111-2222" }, env, fake("state=1&payurl=x"));
+  ok(!no.ok && no.error === "forbidden" && calls.length === nb, "소유자가 아니면 거절하고 요청하지 않는다");
+  const yes = await requestCardRegistration({ isOwner: true, workspaceId: "w1" }, { buyerName: "kim", buyerPhone: "010-1111-2222" }, env, fake("state=1&payurl=https%3A%2F%2Fwww.payapp.kr%2FBILL%2FZ"));
+  const cp = calls[calls.length - 1].p;
+  ok(yes.ok && yes.payurl.endsWith("/BILL/Z") && cp.get("cmd") === "billRequest" && cp.get("var1") === "w1:card" && cp.get("buyerPhone") === "01011112222" && cp.get("feedbackurl")!.endsWith("/api/payapp/notify"), "소유자는 billRequest 로 결제창 주소를 받는다");
+  const bad = await requestCardRegistration({ isOwner: true, workspaceId: "w1" }, { buyerName: "", buyerPhone: "1" }, env, fake("state=1"));
+  ok(!bad.ok && bad.error === "invalid_buyer", "구매자 정보가 비면 거절");
+  ok(!(await requestCardRegistration({ isOwner: true, workspaceId: "w1" }, { buyerName: "k", buyerPhone: "01011112222" }, { ...env, PAYAPP_BILLKEY_SECRET: undefined }, fake("state=1"))).ok, "암호화 키가 없으면 꺼짐");
+  // 암호화와 원문 가림
+  const ct = encryptBill("ENCBILL1", env);
+  ok(!ct.includes("ENCBILL1") && decryptBill(ct, env) === "ENCBILL1" && encryptBill("ENCBILL1", env) !== ct, "AES-GCM 암호화와 복호화(매번 다른 iv)");
+  let tampered = false; try { decryptBill(ct.slice(0, -2) + "AA", env); } catch { tampered = true; }
+  ok(tampered, "변조하면 복호화가 실패");
+  const s = sanitizeNotice({ encBill: "ENCBILL1", linkkey: "KEYSECRET", linkval: "VALSECRET", hash: "h", billNo: "7", var1: "w:card" }, env);
+  ok(!JSON.stringify(s).match(/ENCBILL1|KEYSECRET|VALSECRET/) && !("hash" in s) && decryptBill(s.encBillCt, env) === "ENCBILL1" && s.billNo === "7", "저장용 원문에 평문 비밀이 없다");
+  ok(!("encBillCt" in sanitizeNotice({ encBill: "E" }, {})) , "키가 없으면 encBill 을 저장하지 않는다");
 })();
