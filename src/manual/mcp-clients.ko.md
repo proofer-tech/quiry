@@ -85,6 +85,19 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 고객에게 알리려면 `notify`에 `consenters`를 넘겨요. 기본값은 `none`이라 알리지 않아요. 고객에게 불리한 변경이면 `unfavorable: true`도 함께 넘겨요. 시행일이 7일(불리한 변경은 30일)보다 가까우면 `notify_too_close` 오류가 나요.
 
+배포하면서 고객 안내문을 같이 보내려면 `notice_message`를 넣어요. 3,000자까지이고, 빈 줄은 문단, `- `로 시작하는 줄은 목록, `[글](https://...)`와 https 주소는 링크가 돼요. 그 밖의 HTML은 글자 그대로 나가요. `deploy_note`와 달리 `notice_message`는 고객이 읽어요. `notify: consenters`를 고르면 배포와 함께 동의자마다 메일 한 통이 예약돼요.
+
+알리지 않고 배포한 판에는 나중에 `notify_consent_text`로 고지를 붙여요. 시행일이 지나지 않은 판에만 되고, 한 판에 한 번이에요. 이미 알렸다면 `notice_exists` 오류가 나요.
+
+- `text_id`: 배포한 문구 id예요.
+- `unfavorable`: 고객에게 불리한 변경이면 `true`예요. 보내는 날짜가 시행일 30일 전 기준이 돼요.
+- `send_at`: `now` 또는 ISO 시각이에요. 비우면 시행일 7일 전(불리한 변경은 30일 전) 오전 10시(한국 시각)예요. 이 시각보다 늦게 잡으면 `notify_too_close` 오류가 나요. 지난 시각을 넣으면 지금 보내요.
+- `message`: 고객 안내문이에요. 형식은 `notice_message`와 같아요.
+
+보내기 전에 `preview_consent_notice`로 메일을 확인해요. `text_id`와 `unfavorable`, `message`를 넘기면 제목, 본문, 보내는 사람, 받는 사람 수를 돌려줘요. 저장하거나 보내지는 않아요. 이 도구는 `term.read` 권한만 있으면 돼요. `message`를 비우면 저장된 안내문으로 만들어요.
+
+약관 항목(개인정보, 이용약관, 직접 만든 항목)과 광고 수신 동의 항목(마케팅 메일, 마케팅 문자, 야간 광고)은 메일 문구가 달라요. 약관 항목에는 시행일, 새 약관 전문 링크, 시행일까지 거부하지 않으면 동의한 것으로 본다는 문장, 거부 연락처가 들어가요. 수신 동의 철회 문장은 광고 수신 동의 항목에만 있어요.
+
 > 배포는 되돌릴 수 없어요. 배포한 문구는 고칠 수 없으니, 고쳐야 하면 새 초안을 만들어 다시 배포해요.
 
 ## MCP로 약관 통지 설정 읽고 바꾸기

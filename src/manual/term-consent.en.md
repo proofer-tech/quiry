@@ -62,6 +62,51 @@ To record from code, call `Quiry.term.consent("marketing_email", true)`. A secon
 
 Customers who agreed to an earlier version are not moved to the new one. They stay as they agreed, and you can pick them with a customer list filter to ask again.
 
+## Tell customers about published terms
+
+If you published without notifying, you can still notify later, as long as the effective date hasn't passed. A version past its effective date and an unpublished draft can't take a notice.
+
+- **When it goes out**: 10:00 a.m. Korea time, 7 days before the effective date, or 30 days before if the change is unfavorable to customers. Sending earlier than that is fine. If you set the time yourself with `now` or a date, it has to fall between now and that rule time.
+- **Who gets it**: one email for each customer who agreed and has an email address. Customers without an email are skipped.
+- **Once only**: a version takes one notice. Attaching a second one returns a `notice_exists` error. The body, effective date and version stay as they are.
+
+### Customer message and deploy note
+
+They are two different fields. The **deploy note** is an internal record that only your team sees. The **customer message** goes into the notice email and customers read it. You can leave the message empty, and then only the default text is sent.
+
+A message can be up to 3,000 characters.
+
+- A blank line starts a new paragraph.
+- A line that starts with `- ` becomes a list item.
+- `[text](https://...)` and a bare https address become links.
+- Any other HTML is not interpreted and shows as the characters you typed.
+
+The message is stored together with the notice record.
+
+### Terms items and ad-consent items get different emails
+
+| | Terms item | Ad-consent item |
+|---|---|---|
+| Which items | Personal data collection and use, terms of service, items you created | Marketing email, marketing SMS, night-time ads |
+| What the email has | Effective date, links to the full new terms and a comparison, your message, a contact for objections | A note that the consent text changed and a link to withdraw consent |
+| Deemed consent | "If you do not object by the effective date, you are deemed to have agreed to the changed terms." | None |
+
+For a terms item, the contact for objections is the reply address of the sender of that notice, or the sending address if there is no reply address. The site name and the sender follow the sender linked to the item's site. If none is linked, the workspace's first sender is used.
+
+### Preview before you send
+
+Before attaching a notice, preview what will go out: the **subject**, the **body**, the **sender** and the **number of recipients**. A preview saves nothing and sends nothing. The scheduled email is the same as the one you previewed.
+
+### Schedule a notice on a published version
+
+In the console, open the version you published without a notice in the **Versions** table of the item detail and attach the notice there. With MCP, follow these steps.
+
+1. Pass `text_id` to `preview_consent_notice` and check the email. If you have a customer message, pass it as `message`.
+2. If the change is unfavorable to customers, pass `unfavorable: true`.
+3. Pass the same values to `notify_consent_text` to schedule it. To send right away, set `send_at` to `now`.
+
+Once scheduled, one send is queued for each customer who agreed. You get `notice_exists` if the version already had a notice, `text_effective_passed` if the effective date has passed, and `notify_too_close` if the send date has passed. Arguments and errors are in [API tokens and MCP](/docs/tokens).
+
 ## Ask an AI
 
 If you build your site with a tool like Cursor, Claude Code, or Lovable, give it the address of this chapter.

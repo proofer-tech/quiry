@@ -85,6 +85,19 @@ To publish, always pass `agreed: true` and a non-empty `deploy_note` (the deploy
 
 To tell customers, pass `consenters` as `notify`. The default is `none`, which tells no one. If the change is unfavorable to customers, also pass `unfavorable: true`. When the effective date is less than 7 days away (30 days for an unfavorable change), you get a `notify_too_close` error.
 
+To send a customer message along with publishing, pass `notice_message`. It can be up to 3,000 characters: a blank line starts a paragraph, a line starting with `- ` becomes a list item, and `[text](https://...)` and https addresses become links. Other HTML is sent as the characters you typed. Unlike `deploy_note`, customers read `notice_message`. If you choose `notify: consenters`, one email per customer who agreed is scheduled together with the publish.
+
+For a version published without a notice, attach one later with `notify_consent_text`. It works only before the effective date and only once per version. If the version already has a notice you get a `notice_exists` error.
+
+- `text_id`: the id of the published text.
+- `unfavorable`: `true` if the change is unfavorable to customers. The send date is then counted 30 days before the effective date.
+- `send_at`: `now` or an ISO time. If empty, it is 10:00 a.m. Korea time, 7 days before the effective date (30 days for an unfavorable change). A later time than that gives a `notify_too_close` error. A time in the past sends now.
+- `message`: the customer message, in the same format as `notice_message`.
+
+Before sending, check the email with `preview_consent_notice`. Pass `text_id`, `unfavorable` and `message`, and it returns the subject, body, sender and the number of recipients. It saves nothing and sends nothing. It needs only the `term.read` permission. If you leave `message` empty, it uses the stored message.
+
+The email wording differs between terms items (personal data, terms of service, items you created) and ad-consent items (marketing email, marketing SMS, night-time ads). A terms item email has the effective date, a link to the full new terms, a sentence saying that no objection by the effective date counts as agreement, and a contact for objections. The sentence about withdrawing consent is only in the ad-consent items' email.
+
 > Publishing cannot be undone. Published text cannot be edited, so to change it, create a new draft and publish again.
 
 ## Read and change terms notice settings with MCP
