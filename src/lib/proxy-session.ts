@@ -1,0 +1,50 @@
+import { createServerClient } from "@supabase/ssr";
+import type { NextRequest, NextResponse } from "next/server";
+import { cookieDomain } from "./cookie-domain";
+
+type Cookie = { name: string; value: string; options?: Record<string, unknown> };
+export type SessionCarry = { cookies: Cookie[]; headers: Record<string, string> };
+
+// 로그인 화면과 콘솔(rewrite 전 주소 기준)만 갱신한다. 위젯(/w, /c), 설치 코드, 짧은 주소, 로그아웃과 로그인 콜백은 세션을 건드리지 않는다.
+export const SESSION_PATH = /^\/(login|console|auth\/enter)(\/|$)/;
+const AUTH_COOKIE = /^sb-.+-auth-token(\.\d+)?$/;
+
+export function wantsSession(pathname: string, cookieNames: string[]) {
+  return SESSION_PATH.test(pathname) && cookieNames.some((n) => AUTH_COOKIE.test(n));
+}
+
+// 같은 요청의 서버 컴포넌트가 새 토큰을 읽도록 요청 Cookie 헤더에 갱신 쿠키를 덮어쓴다.
+export function mergeCookieHeader(header: string, list: Cookie[]) {
+  const map = new Map<string, string>();
+  for (const part of header.split(/;\s*/)) { const i = part.indexOf("="); if (i > 0) map.set(part.slice(0, i), part.slice(i + 1)); }
+  for (const c of list) { if (c.value) map.set(c.name, c.value); else map.delete(c.name); }
+  return [...map].map(([k, v]) => `${k}=${v}`).join("; ");
+}
+
+// 요청마다 한 번 getClaims 로 갱신한다. 429 나 네트워크 오류는 삼키고 쿠키를 그대로 둔다(로그아웃 판정은 화면 몫).
+export async function refreshSession(req: NextRequest, claims?: (sb: ReturnType<typeof createServerClient>) => Promise<unknown>): Promise<SessionCarry | null> {
+  const all = req.cookies.getAll();
+  if (!wantsSession(req.nextUrl.pathname, all.map((c) => c.name))) return null;
+  const carry: SessionCarry = { cookies: [], headers: {} };
+  const domain = cookieDomain(req.headers.get("host"));
+  const sb = createServerClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    cookieOptions: domain ? { domain } : undefined,
+    cookies: {
+      getAll: () => all,
+      setAll: (list, headers) => { carry.cookies = list as Cookie[]; Object.assign(carry.headers, headers); },
+    },
+  });
+  try { await (claims ? claims(sb) : sb.auth.getClaims()); } catch { return null; }
+  return carry.cookies.length ? carry : null;
+}
+
+export function carryToRequest(h: Headers, carry: SessionCarry | null) {
+  if (carry) h.set("cookie", mergeCookieHeader(h.get("cookie") ?? "", carry.cookies));
+}
+
+export function carryToResponse<T extends NextResponse>(res: T, carry: SessionCarry | null): T {
+  if (!carry) return res;
+  for (const c of carry.cookies) res.cookies.set(c.name, c.value, c.options);
+  for (const [k, v] of Object.entries(carry.headers)) res.headers.set(k, v);
+  return res;
+}
