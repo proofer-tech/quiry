@@ -8,4 +8,4 @@
 \i supabase/migrations/20261225070000_business_consent.sql
 \i supabase/migrations/20261225080000_auto_charge_settings.sql
 \i supabase/migrations/20261225090000_business_cancel_clear.sql
-\i supabase/migrations/20261225090000_payapp_notice_pii.sql
+\i supabase/migrations/20261225091000_payapp_notice_pii.sql

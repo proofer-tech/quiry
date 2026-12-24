@@ -14,7 +14,7 @@ create function credits_unlock(p_ws uuid, p_limit int default 1000) returns int 
 update plans set price_won = 42900 where code = 'business'; -- 20261225060000 과 같은 값(그 파일은 app_packs 표도 갱신해 여기서는 못 쓴다)
 \i supabase/migrations/20261224000000_payapp_billing_card.sql
 \i supabase/migrations/20261225010000_payapp_cancel.sql
-\i supabase/migrations/20261225090000_payapp_notice_pii.sql
+\i supabase/migrations/20261225091000_payapp_notice_pii.sql
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
 do $$
 declare w uuid; n bigint; r text; raw jsonb; p2 uuid; bal bigint;
