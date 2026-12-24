@@ -28,6 +28,18 @@ Partner has everything in Business, plus an order-form contract, billing and set
 
 Payment is not open yet. If you need Business or Partner, leave an inquiry with **Ask about Business** and we will get back to you. If you need a tax invoice, say so in the inquiry and we will issue it.
 
+## Limits on Free
+
+- You can own 1 workspace. Workspaces you were invited to do not count.
+- Once you pass 1,000 customer contacts, customers and inquiries after that are received but locked in the console. They are released in the order they arrived when you move to Business or the count drops.
+- You can create 1 webhook.
+- Exports come in pieces, one after another, and you can start one per day. Attachments are downloaded one at a time.
+- The quiry mark appears on the widget, forms, and notification mail. Turning it off needs Business.
+
+Going over a limit never deletes data you already received, and locked items are included in exports.
+
+If Business ends and you own 2 or more Free workspaces, you pick the one to keep using. If you do not pick within 7 days of the notice, the workspace with the most recent inquiry is kept and the others are locked. A locked workspace does not show its widget to visitors and takes no new inquiries. Existing data stays and can be exported.
+
 ## One credit for everything you use
 
 Mail, text messages, conversations, and survey responses are all counted in credits. Each use takes a set amount, and on the 1st of every month (Korea time) your plan's credits are refilled. Unused monthly credits do not carry over.
@@ -81,13 +93,15 @@ Nothing customers left is thrown away. When you top up or next month's credits a
 
 On Business, pick a pack under the top-up button and add it.
 
-| Pack | Price, excl. VAT | Per 10,000 credits |
-|---|---|---|
-| 100,000 credits | KRW 4,900 | KRW 490 |
-| 500,000 credits | KRW 22,000 | KRW 440 |
-| 2,000,000 credits | KRW 78,400 | KRW 392 |
+| Pack | Price before VAT | Charged with VAT | Per 10,000 credits, before VAT |
+|---|---|---|---|
+| 100,000 credits | KRW 4,900 | KRW 5,390 | KRW 490 |
+| 500,000 credits | KRW 22,000 | KRW 24,200 | KRW 440 |
+| 2,000,000 credits | KRW 78,400 | KRW 86,240 | KRW 392 |
 
-Monthly credits are used first, then topped-up credits. Topped-up credits carry over and are valid for one year from the day you pay.
+Prices exclude VAT, and your card is charged with 10% VAT added.
+
+Monthly credits are used first, then topped-up credits. Topped-up credits carry over to the next month and are valid for one year from the day you pay. Within 7 days of topping up, the part you have not used is refunded. After 7 days it is not refunded.
 
 Turn on auto top-up and the pack you chose is charged automatically when your balance falls below 10%. It runs at most 3 times a month, and stops and tells you if credits are draining faster than usual.
 
