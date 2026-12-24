@@ -2027,6 +2027,33 @@
       "x": 0,
       "y": 8130
     },
+    "SettingsPlanAutoCharge.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "page": "family",
+      "title": "콘솔 전체 설정 요금제 자동 충전 켜기 확인 팝업 (카드를 등록한 뒤)",
+      "w": 1440,
+      "x": 18240,
+      "y": 8130
+    },
+    "SettingsPlanBusinessStart.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "page": "family",
+      "title": "콘솔 전체 설정 요금제 Business+ 시작 확인 팝업",
+      "w": 1440,
+      "x": 16720,
+      "y": 8130
+    },
+    "SettingsPlanCharge.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "page": "family",
+      "title": "콘솔 전체 설정 요금제 충전 결제 확인 팝업 (결제하기를 누른 뒤)",
+      "w": 1440,
+      "x": 15200,
+      "y": 8130
+    },
     "SettingsPlanCredits.dc.html": {
       "expand": "fill",
       "h": 1100,
@@ -4270,7 +4297,10 @@
     "ClaimPage.dc.html",
     "ClaimPick.dc.html",
     "ClaimExpired.dc.html",
-    "ClaimTaken.dc.html"
+    "ClaimTaken.dc.html",
+    "SettingsPlanCharge.dc.html",
+    "SettingsPlanBusinessStart.dc.html",
+    "SettingsPlanAutoCharge.dc.html"
   ],
   "pages": [
     {
