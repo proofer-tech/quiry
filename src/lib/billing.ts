@@ -2,6 +2,7 @@ import { rpc } from "@/lib/db";
 import { billPay, decryptBill, noticeVar1, payappEnabled, businessPayEnabled } from "@/lib/payapp";
 import { BUSINESS_PLUS } from "@/lib/credit-pricing";
 import { chargeWithCard } from "@/lib/payapp-charge";
+import { runCardDeletions } from "@/lib/payapp-card";
 
 type Due = { workspace_id: string; pack_code: string; won: number; credits: number };
 export type BillingDeps = {
@@ -79,5 +80,6 @@ export async function runBilling(d: Partial<BillingDeps> = {}) {
     if (!r.ok) { console.error("[billing] auto charge", x.workspace_id, r.error); continue; }
     charged++;
   }
+  await runCardDeletions(null, { env, call }).catch((e) => console.error("[billing] 이전 카드 삭제", e instanceof Error ? e.message : "error")); // 카드 교체 뒤 이전 카드 삭제 재시도(마이그레이션이 없는 운영에서는 이 호출만 실패한다)
   return { skipped: false as const, downgraded, cancelled, business: biz, due: due.length, charged };
 }

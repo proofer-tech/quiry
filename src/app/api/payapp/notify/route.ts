@@ -1,5 +1,6 @@
 import { rpc } from "@/lib/db";
 import { sanitizeNotice, verifyNotice } from "@/lib/payapp";
+import { runCardDeletions } from "@/lib/payapp-card";
 import { alertPaymentFailed } from "@/lib/notify/operator";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +16,13 @@ export async function POST(req: Request) {
   if (!verified) return new Response("unauthorized", { status: 401 });
   try {
     // failed 는 결제는 됐는데 지급이나 처리가 안 된 경우다. 운영자에게 알리고 500 을 돌려 PayApp 이 같은 통보를 다시 보내게 한다(재전송은 새 통보 행으로 처리되고 같은 mul_no 는 한 번만 지급된다).
-    if (await rpc<string>(card ? "payapp_card_process" : "payapp_process", { p_notice: id }) === "failed") {
+    const res = await rpc<string>(card ? "payapp_card_process" : "payapp_process", { p_notice: id });
+    if (res === "failed") {
       if (!card) await alertPaymentFailed(id).catch((e) => console.error("[payapp] alert", id, e instanceof Error ? e.message : "error"));
       return new Response("retry", { status: 500 });
     }
+    // 새 카드 저장이 커밋된 뒤 이전 카드를 지운다. 삭제가 실패해도 통보는 성공으로 답한다(대기 행이 남아 정기 작업이 다시 시도한다).
+    if (card && res === "processed") await runCardDeletions(String(p.var1 ?? "").split(":")[0]).catch((e) => console.error("[payapp] 이전 카드 삭제", id, e instanceof Error ? e.message : "error"));
   } catch (e) { console.error("[payapp]", id, e instanceof Error ? e.message : "error"); return new Response("retry", { status: 500 }); }
   return new Response("SUCCESS");
 }
