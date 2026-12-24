@@ -1,25 +1,90 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 
-// PayApp 결제. 키(PAYAPP_USERID, PAYAPP_LINKKEY, PAYAPP_LINKVAL)와 PAYAPP_ENABLED=1 이 모두 있을 때만 결제 요청이 나간다.
-export const payappEnabled = (env: Record<string, string | undefined> = process.env) =>
-  env.PAYAPP_ENABLED === "1" && !!env.PAYAPP_USERID && !!env.PAYAPP_LINKKEY && !!env.PAYAPP_LINKVAL;
+// PayApp 결제(REST v2). 키(PAYAPP_USERID, PAYAPP_LINKKEY, PAYAPP_LINKVAL, PAYAPP_REQUESTKEY)와 PAYAPP_ENABLED=1 이 모두 있을 때만 요청이 나간다.
+// linkkey, linkval, requestkey, hash, encBill 원값은 로그와 오류 메시지에 싣지 않는다(오류는 코드 문자열만 돌려준다).
+type Env = Record<string, string | undefined>;
+export const PAYAPP_URL = "https://api.payapp.kr/oapi/v2";
+
+export const payappEnabled = (env: Env = process.env) =>
+  env.PAYAPP_ENABLED === "1" && !!env.PAYAPP_USERID && !!env.PAYAPP_LINKKEY && !!env.PAYAPP_LINKVAL && !!env.PAYAPP_REQUESTKEY;
 
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
+const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
-// 통보 검증: 통보에 실린 linkkey, linkval 이 우리 값과 같아야 한다. 키가 설정돼 있지 않으면 어떤 통보도 통과시키지 않는다.
-export function verifyNotice(p: Record<string, string>, env: Record<string, string | undefined> = process.env): boolean {
-  if (!env.PAYAPP_LINKKEY || !env.PAYAPP_LINKVAL) return false;
-  return same(p.linkkey ?? "", env.PAYAPP_LINKKEY) && same(p.linkval ?? "", env.PAYAPP_LINKVAL);
+// 통보 검증: userid, linkkey, linkval 과 hash = sha256(userid + responsedate + requestkey)가 모두 같아야 한다. 키가 설정돼 있지 않으면 어떤 통보도 통과시키지 않는다.
+export function verifyNotice(p: Record<string, string>, env: Env = process.env): boolean {
+  if (!env.PAYAPP_USERID || !env.PAYAPP_LINKKEY || !env.PAYAPP_LINKVAL || !env.PAYAPP_REQUESTKEY) return false;
+  const a = same(p.userid ?? "", env.PAYAPP_USERID);
+  const b = same(p.linkkey ?? "", env.PAYAPP_LINKKEY);
+  const c = same(p.linkval ?? "", env.PAYAPP_LINKVAL);
+  const d = !!p.responsedate && same((p.hash ?? "").toLowerCase(), sha256(env.PAYAPP_USERID + p.responsedate + env.PAYAPP_REQUESTKEY));
+  return a && b && c && d;
 }
 
 export const noticeVar1 = (ws: string, kind: "pack" | "business") => `${ws}:${kind}`;
 
-// 결제 요청. 플래그가 꺼져 있으면 요청하지 않고 flag_off 를 돌려준다.
-export async function requestPayment(a: { ws: string; kind: "pack" | "business"; goodname: string; price: number; phone: string; feedbackUrl: string }, env: Record<string, string | undefined> = process.env): Promise<{ ok: false; error: string } | { ok: true; payurl: string; mul_no: string }> {
+// yyyymmddhhiiss(서버 시각, PayApp 은 ±15분 허용. 한국 표준시 기준으로 맞춘다)
+export const payappDate = (d = new Date()) => new Date(d.getTime() + 9 * 3600e3).toISOString().replace(/\D/g, "").slice(0, 14);
+
+type Fail = { ok: false; error: string };
+// 응답은 URL 인코딩된 쿼리 문자열이다. state=1 이 성공이고 실패 때는 PayApp 이 돌려준 errorMessage 만 쓴다.
+async function call(params: Record<string, string>, env: Env, f: typeof fetch): Promise<Fail | { ok: true; q: URLSearchParams }> {
+  let text: string;
+  try { text = await (await f(PAYAPP_URL, { method: "POST", body: new URLSearchParams(params) })).text(); } catch { return { ok: false, error: "payapp_network" }; }
+  const q = new URLSearchParams(text);
+  if (q.get("state") !== "1") {
+    const secrets = [env.PAYAPP_LINKKEY, env.PAYAPP_LINKVAL, env.PAYAPP_REQUESTKEY, params.encBill, params.hash].filter(Boolean) as string[];
+    let m = q.get("errorMessage") || (q.get("errno") ? `payapp_${q.get("errno")}` : "payapp_error");
+    for (const s of secrets) m = m.split(s).join("***");
+    return { ok: false, error: m };
+  }
+  return { ok: true, q };
+}
+
+const signed = (env: Env, cmd: string) => {
+  const requestdate = payappDate();
+  return { cmd, userid: env.PAYAPP_USERID!, linkkey: env.PAYAPP_LINKKEY!, requestdate, hash: sha256(env.PAYAPP_USERID! + requestdate + env.PAYAPP_REQUESTKEY!) };
+};
+
+// 결제 요청(결제창 방식). 플래그가 꺼져 있으면 요청하지 않고 flag_off 를 돌려준다.
+export async function requestPayment(a: { ws: string; kind: "pack" | "business"; goodname: string; price: number; phone: string; feedbackUrl: string }, env: Env = process.env, f: typeof fetch = fetch): Promise<Fail | { ok: true; payurl: string; mul_no: string }> {
   if (!payappEnabled(env)) return { ok: false, error: "flag_off" };
-  const body = new URLSearchParams({ cmd: "payrequest", userid: env.PAYAPP_USERID!, goodname: a.goodname, price: String(a.price), recvphone: a.phone, var1: noticeVar1(a.ws, a.kind), feedbackurl: a.feedbackUrl, smsuse: "n" });
-  const r = await fetch("https://api.payapp.kr/oapi/apiLoad.html", { method: "POST", body });
-  const q = new URLSearchParams(await r.text());
-  if (q.get("state") !== "1") return { ok: false, error: q.get("errorMessage") ?? "payapp_error" };
-  return { ok: true, payurl: q.get("payurl") ?? "", mul_no: q.get("mul_no") ?? "" };
+  if (!a.phone) return { ok: false, error: "recvphone_required" };
+  const r = await call({ cmd: "payrequest", userid: env.PAYAPP_USERID!, goodname: a.goodname, price: String(a.price), recvphone: a.phone, var1: noticeVar1(a.ws, a.kind), feedbackurl: a.feedbackUrl, smsuse: "n", checkretry: "y" }, env, f);
+  if (!r.ok) return r;
+  return { ok: true, payurl: r.q.get("payurl") ?? "", mul_no: r.q.get("mul_no") ?? "" };
+}
+
+// 카드 등록 요청: 구매자에게 줄 등록 페이지 주소(payurl)를 돌려준다. 등록 결과(encBill)는 feedbackurl 통보로 온다.
+export async function billRequest(a: { buyerName: string; buyerPhone: string; buyerId?: string; feedbackUrl: string; returnUrl?: string; var1?: string; var2?: string }, env: Env = process.env, f: typeof fetch = fetch): Promise<Fail | { ok: true; payurl: string }> {
+  if (!payappEnabled(env)) return { ok: false, error: "flag_off" };
+  if (!a.buyerPhone) return { ok: false, error: "recvphone_required" };
+  const p: Record<string, string> = { cmd: "billRequest", userid: env.PAYAPP_USERID!, buyerName: a.buyerName, buyerPhone: a.buyerPhone, feedbackurl: a.feedbackUrl, smsuse: "n" };
+  if (a.buyerId) p.buyerId = a.buyerId;
+  if (a.returnUrl) p.returnurl = a.returnUrl;
+  if (a.var1) p.var1 = a.var1;
+  if (a.var2) p.var2 = a.var2;
+  const r = await call(p, env, f);
+  if (!r.ok) return r;
+  return { ok: true, payurl: r.q.get("payurl") ?? "" };
+}
+
+// 등록한 카드로 결제. 응답의 mul_no 와 영수증 주소(CSTURL)를 돌려준다.
+export async function billPay(a: { encBill: string; goodname: string; price: number; phone: string; feedbackUrl?: string; var1?: string; var2?: string }, env: Env = process.env, f: typeof fetch = fetch): Promise<Fail | { ok: true; mul_no: string; receiptUrl: string; price: string }> {
+  if (!payappEnabled(env)) return { ok: false, error: "flag_off" };
+  if (!a.phone) return { ok: false, error: "recvphone_required" };
+  const p: Record<string, string> = { ...signed(env, "billPay"), encBill: a.encBill, goodname: a.goodname, price: String(a.price), recvphone: a.phone, checkretry: "y" };
+  if (a.feedbackUrl) p.feedbackurl = a.feedbackUrl;
+  if (a.var1) p.var1 = a.var1;
+  if (a.var2) p.var2 = a.var2;
+  const r = await call(p, env, f);
+  if (!r.ok) return r;
+  return { ok: true, mul_no: r.q.get("mul_no") ?? "", receiptUrl: r.q.get("CSTURL") ?? "", price: r.q.get("price") ?? "" };
+}
+
+// 등록한 카드 삭제
+export async function billDelete(a: { encBill: string }, env: Env = process.env, f: typeof fetch = fetch): Promise<Fail | { ok: true }> {
+  if (!payappEnabled(env)) return { ok: false, error: "flag_off" };
+  const r = await call({ ...signed(env, "billDelete"), encBill: a.encBill }, env, f);
+  return r.ok ? { ok: true } : r;
 }

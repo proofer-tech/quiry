@@ -5,7 +5,7 @@ const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); proc
   const calls: string[] = [];
   const rpc = async (fn: string) => { calls.push("rpc:" + fn); return (fn === "credit_auto_charge_due" ? [{ workspace_id: "w", pack_code: "pack2", won: 22000, credits: 500000 }] : 1) as never; };
   const pay = async () => { calls.push("pay"); return { ok: true as const, payurl: "u", mul_no: "m1" }; };
-  const keys = { PAYAPP_USERID: "u", PAYAPP_LINKKEY: "k", PAYAPP_LINKVAL: "v" };
+  const keys = { PAYAPP_USERID: "u", PAYAPP_LINKKEY: "k", PAYAPP_LINKVAL: "v", PAYAPP_REQUESTKEY: "r" };
   for (const env of [{}, keys, { ...keys, PAYAPP_ENABLED: "0" }, { PAYAPP_ENABLED: "1" }]) {
     const r = await runBilling({ rpc, pay, env });
     ok(r.skipped && calls.length === 0, "꺼져 있으면 외부 호출 0: " + JSON.stringify(Object.keys(env)));
