@@ -34,7 +34,7 @@ const get = (path: string, auth?: string) => require("../src/app/api/cron/send-d
   const l = await call(ctx(["send.read"]), "send-domain-list");
   ok(l.status === 200 && l.body.domains.length === 5, "send.read 로 목록 200");
   ok((await call(ctx(["send.write"], { locked_at: "x" }), "send-domain-remove", { domain: "a.com" })).status === 403, "잠긴 워크스페이스 쓰기 -> 403");
-  ok((await call(ctx(["send.write"]), "send-domain-add", { domain: "quiry.me" })).body.error === "domain_reserved", "예약 도메인 -> domain_reserved");
+  ok((await call(ctx(["send.write"]), "send-domain-add", { domain: "send.quiry.me" })).body.error === "domain_reserved", "예약 도메인 -> domain_reserved");
   ok((await call(ctx(["send.write"]), "send-domain-check", { domain: "nope.com" })).status === 404, "없는 도메인 확인 -> 404");
   ok((await call(ctx(["send.write"]), "send-domain-add", {})).status === 400, "도메인 없으면 400");
 })();

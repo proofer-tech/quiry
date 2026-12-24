@@ -43,7 +43,7 @@ const api = { send: async (c: any) => {
   ok(events.map((e) => e.p_type).join() === "send.domain_added", "send.domain_added 발행");
   const again = await S.addDomain("w1", "shop.example.com", {}, api);
   ok(again.id === r.id && T.send_mail_domains.length === 1 && events.length === 1, "다시 추가해도 같은 결과, 행과 이벤트가 늘지 않는다");
-  for (const bad of ["quiry.me", "a.quiry.me", "proofer.tech", "x.proofer.tech"]) { let e = ""; try { await S.addDomain("w1", bad, {}, api); } catch (x) { e = (x as Error).message; } ok(e === "domain_reserved", "거절 " + bad); }
+  for (const bad of ["send.quiry.me", "x.send.quiry.me", "send-test.proofer.tech", "no-reply.proofer.tech"]) { let e = ""; try { await S.addDomain("w1", bad, {}, api); } catch (x) { e = (x as Error).message; } ok(e === "domain_reserved", "거절 " + bad); }
   let e2 = ""; try { await S.addDomain("w2", "shop.example.com", {}, api); } catch (x) { e2 = (x as Error).message; } ok(e2 === "domain_taken", "다른 워크스페이스가 쓰는 도메인 거절");
   ok((await S.addDomain("w3", "one.org", {}, api)).workspace_id === "w3", "Free 는 첫 도메인 허용");
   let e3 = ""; try { await S.addDomain("w3", "two.org", {}, api); } catch (x) { e3 = (x as Error).message; } ok(e3 === "domain_limit", "Free 는 두 번째 도메인을 서버에서 거절");
@@ -84,20 +84,17 @@ const api = { send: async (c: any) => {
   ok(calls.join() === "DeleteTenantResourceAssociation:ws-w1,DeleteEmailIdentity:shop.example.com", "연결 해제 -> identity 삭제");
   ok(T.send_mail_domains.every((d) => d.domain !== "shop.example.com") && w1.send_domain_id === null && w1.send_from_local === null && events[0].p_type === "send.domain_removed", "행 삭제, 설정 비움, 이벤트");
   await S.removeDomain("w1", "shop.example.com", {}, api); ok(true, "없는 도메인 삭제는 조용히 끝난다");
-  // 운영사 도메인
-  process.env.SEND_OPERATOR_DOMAINS = "w2=send.quiry.me";
+  // 예약 도메인과 일반 도메인
   const reserved = async (w: string, d: string) => { try { await S.addDomain(w, d, {}, api); return ""; } catch (x) { return (x as Error).message; } };
-  for (const bad of ["quiry.me", "send.quiry.me", "proofer.tech", "a.proofer.tech"]) ok(await reserved("w3", bad) === "domain_reserved", "허용 안 한 워크스페이스는 거절 " + bad);
-  ok(await reserved("w2", "quiry.me") === "domain_reserved" && await reserved("w2", "proofer.tech") === "domain_reserved" && await reserved("w2", "a.send.quiry.me") === "domain_reserved", "허용한 워크스페이스도 다른 예약 도메인은 거절");
-  calls.length = 0; dkim = "SUCCESS"; mf = "SUCCESS";
-  const od = await S.addDomain("w2", "Send.Quiry.me", {}, api);
-  ok(od.domain === "send.quiry.me" && od.dns_records.length === 6, "허용한 워크스페이스는 send.quiry.me 행 생성");
-  const w2 = T.workspaces[1];
-  dkim = "FAILED"; await S.checkDomain("w2", "send.quiry.me", {}, api); dkim = "SUCCESS";
-  await S.checkDomain("w2", "send.quiry.me", {}, api); dkim = "FAILED"; mf = "PENDING";
-  await S.checkDomain("w2", "send.quiry.me", {}, api);
-  ok(w2.send_paused === false, "운영사 도메인 확인 실패는 send_paused 를 켜지 않는다");
-  await S.removeDomain("w2", "send.quiry.me", {}, api);
-  ok(calls.includes("CreateTenantResourceAssociation:ws-w2") && calls.includes("DeleteTenantResourceAssociation:ws-w2") && calls.includes("GetEmailIdentity:send.quiry.me"), "연결 생성-해제와 상태 조회만 한다");
-  ok(!calls.some((x: string) => /^(CreateEmailIdentity|PutEmailIdentityMailFromAttributes|DeleteEmailIdentity):/.test(x)), "운영사 도메인은 identity 생성, MAIL FROM, 삭제를 0건 부른다");
+  process.env.SES_FROM_DOMAIN = "mail.example.org"; process.env.MAIL_FROM = "Quiry <no-reply@alert.example.net>";
+  calls.length = 0;
+  for (const bad of ["send.quiry.me", "a.send.quiry.me", "proofer.tech", "send-test.proofer.tech", "x.no-reply.proofer.tech", "mail.example.org", "alert.example.net", "z.alert.example.net"]) ok(await reserved("w1", bad) === "domain_reserved", "거절 " + bad);
+  ok(calls.length === 0, "예약 도메인 추가는 SES 호출 0건");
+  for (const bad of ["send.quiry.me", "proofer.tech", "no-reply.proofer.tech", "mail.example.org"]) { let e = ""; try { await S.removeDomain("w1", bad, {}, api); } catch (x) { e = (x as Error).message; } ok(e === "domain_reserved", "삭제 거절 " + bad); }
+  ok(calls.length === 0, "예약 도메인 삭제도 SES 호출 0건");
+  dkim = "PENDING"; mf = "PENDING";
+  for (const good of ["quiry.me", "foo.quiry.me"]) { const r = await S.addDomain("w1", good, {}, api); ok(r.domain === good && r.status === "pending", "일반 등록 " + good); }
+  ok(calls.includes("CreateEmailIdentity:quiry.me"), "quiry.me 는 identity 를 만든다");
+  calls.length = 0;
+  ok(await reserved("w2", "foo.quiry.me") === "domain_taken" && calls.length === 0, "다른 워크스페이스가 등록한 도메인은 SES 호출 없이 domain_taken");
 })();
