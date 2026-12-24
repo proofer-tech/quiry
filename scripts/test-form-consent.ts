@@ -8,7 +8,7 @@ globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
   const url = String(u); const body = init?.body ? JSON.parse(String(init.body)) : undefined; calls.push({ url, body });
   if (url.includes("/rpc/cmd_consent")) return json({ status: "granted" });
   if (url.includes("consent_items")) { const night = url.includes("night_ad"), sms = url.includes("marketing_sms"); return json(night ? { id: "n1", template_key: "night_ad" } : sms ? { id: "s1", name: "sms", template_key: "marketing_sms" } : { id: "m1", template_key: "marketing_email" }); }
-  if (url.includes("consent_texts")) return json([{ id: "t-" + calls.length }]);
+  if (url.includes("consent_texts")) return json([{ id: "t-" + calls.length, published_at: "2020-01-01T00:00:00Z", effective_on: "2020-01-01", seq: 1, version: "1", body: "" }]);
   return json([]);
 }) as typeof fetch;
 

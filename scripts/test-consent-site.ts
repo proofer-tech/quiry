@@ -11,7 +11,7 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
   const url = new URL(String(u));
   if (url.pathname.endsWith("/rpc/cmd_consent")) { grants.push(JSON.parse(String(init?.body)).p_args.item_id); return json({ status: "granted" }); }
-  if (url.pathname.endsWith("/consent_texts")) return json([{ id: "t1" }]);
+  if (url.pathname.endsWith("/consent_texts")) return json([{ id: "t1", published_at: "2020-01-01T00:00:00Z", effective_on: "2020-01-01", seq: 1, version: "1", body: "" }]);
   if (url.pathname.endsWith("/consent_items")) {
     let rows = items;
     for (const [k, v] of url.searchParams) { const m = /^eq\.(.*)$/.exec(v); if (m) rows = rows.filter((r) => (r as Record<string, string>)[k] === m[1]); }

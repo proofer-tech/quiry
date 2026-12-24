@@ -8,7 +8,7 @@ import { normIdentity } from "./identity";
 import { HttpError, type Visitor } from "./widget";
 import { after } from "next/server";
 import { attributeClicks } from "./link-attrib";
-import { consentItemByKey } from "./collect";
+import { consentItemByKey, shownText } from "./collect";
 
 // 설문 제출 경로. 응답 1행, 받은 문의 대화 1개(시작점 = 설문 id), 새 문의 이벤트는 cmd_form_submit 한 트랜잭션이 만든다.
 // 알림은 conversation.opened 하나뿐이고 설문별 설정은 notify/operator.ts 가 form_id 로 판정한다.
@@ -95,9 +95,9 @@ export async function recordConsents(wsId: string, contactId: string, questions:
     }
     const ev = await consentEvidence();
     for (const item_id of ids) {
-      const txt = must(await db().from("consent_texts").select("id").eq("item_id", item_id).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false }).limit(1)) as { id: string }[];
-      if (!txt[0]) continue;
-      await rpc("cmd_consent", { p_ws: wsId, p_actor: null, p_action: "grant", p_args: { contact_id: contactId, item_id, text_id: txt[0].id, source: "form", meta: { form_id: ctx.form_id, response_id: ctx.response_id, sites: q.consent.sites ?? [], channels: q.consent.channels ?? [], ...ev } } })
+      const txt = await shownText(item_id);
+      if (!txt) continue;
+      await rpc("cmd_consent", { p_ws: wsId, p_actor: null, p_action: "grant", p_args: { contact_id: contactId, item_id, text_id: txt.id, source: "form", meta: { form_id: ctx.form_id, response_id: ctx.response_id, sites: q.consent.sites ?? [], channels: q.consent.channels ?? [], ...ev } } })
         .catch(() => null);
     }
   }

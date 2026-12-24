@@ -1,4 +1,4 @@
-import { consentItemByKey } from "@/lib/collect";
+import { consentItemByKey, shownText } from "@/lib/collect";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import "@/styles/q-base.css";
@@ -71,8 +71,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const qs = open
     ? (must(await db().from("form_questions").select("key,kind,label,required,placeholder,help_text,hidden,options,max_length,display,max_choices,allow_other,consent").eq("form_id", row.id).order("position")) as (PubForm["questions"][number] & { consent?: { item_id: string; night?: boolean } | null })[])
     : [];
-  // 약관과 동의 질문: 배포한 가장 새 문구를 읽어 붙인다(제출 때 기록하는 문구와 같다)
-  const latest = async (item: string) => ((must(await db().from("consent_texts").select("body").eq("item_id", item).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false }).limit(1)) as { body: string }[])[0]?.body ?? "");
+  // 약관과 동의 질문: 시행 중인 문구(없으면 가장 빠른 시행 예정)를 읽어 붙인다(제출 때 기록하는 문구와 같다)
+  const latest = async (item: string) => (await shownText(item))?.body ?? "";
   const night = qs.some((q) => q.kind === "consent" && q.consent?.night) ? await consentItemByKey(row.workspace_id, "night_ad", row.widget_id) : null;
   for (const q of qs) if (q.kind === "consent" && q.consent) q.consent = { ...q.consent, text: await latest(q.consent.item_id), night: q.consent.night === true && !!night, nightText: night ? await latest(night.id) : "" } as never;
   const origin = (ctx.widget.allowed_origins ?? []).find((o) => /^https?:\/\//i.test(o)) ?? null; // 워크스페이스 사이트 주소

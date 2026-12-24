@@ -6,7 +6,7 @@ function q(table: string) {
   const f: [string, any][] = [];
   const b: any = { select: () => b, eq: (k: string, v: any) => { f.push([k, v]); return b; }, not: () => b, order: () => b, limit: () => b,
     maybeSingle: () => Promise.resolve({ data: f.every(([k, v]) => (item as any)[k] === v) ? item : null, error: null }),
-    then: (a: any, c: any) => Promise.resolve({ data: table == "consent_texts" ? [{ id: "tx1", body: "광고 수신 문구" }] : [], error: null }).then(a, c) };
+    then: (a: any, c: any) => Promise.resolve({ data: table == "consent_texts" ? [{ id: "tx1", published_at: "2020-01-01T00:00:00Z", effective_on: "2020-01-01", seq: 1, version: "1", body: "광고 수신 문구" }] : [], error: null }).then(a, c) };
   return b;
 }
 const dbPath = require.resolve("../src/lib/db"); require("../src/lib/db");

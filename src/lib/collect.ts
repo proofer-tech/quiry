@@ -6,6 +6,7 @@ import { originAllowed } from "./favicon";
 import { attributeClicks } from "./link-attrib";
 import { normIdentity } from "./identity";
 import { verifyIdentityHash } from "./widget";
+import { classify, kstToday, TEXT_COLS, type PubText } from "./term-public";
 
 // 코어 수집 API: POST /api/widget/collect (sendBeacon, JSON, 항상 204). 코어(core.js)가 chat iframe 없이 서버로 직접 보낸다.
 // 본문 { ws, w?, v, t, ... }
@@ -132,12 +133,19 @@ export function dbDeps(wsId: string, ua: string, siteId?: string): CollectDeps {
     async consent(contactId, item, on, source, meta) {
       const it = await consentItemByKey(wsId, item, siteId);
       if (!it) return false;
-      const txt = must(await db().from("consent_texts").select("id").eq("item_id", it.id).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false }).limit(1)) as { id: string }[];
-      await rpc("cmd_consent", { p_ws: wsId, p_actor: null, p_action: on ? "grant" : "withdraw", p_args: { contact_id: contactId, item_id: it.id, text_id: txt[0]?.id ?? null, source, meta: { ...meta, ...(await consentEvidence()) } } });
+      const txt = await shownText(it.id);
+      await rpc("cmd_consent", { p_ws: wsId, p_actor: null, p_action: on ? "grant" : "withdraw", p_args: { contact_id: contactId, item_id: it.id, text_id: txt?.id ?? null, source, meta: { ...meta, ...(await consentEvidence()) } } });
       return true;
     },
     async visit(contactId, row) { must(await db().from("contact_visits").insert({ workspace_id: wsId, contact_id: contactId, ...row })); },
   };
+}
+
+// 동의를 기록하고 화면에 보여 줄 문구 버전 하나(기록과 화면이 같은 규칙): 기준일(기본 오늘의 한국 날짜)에 시행 중인 버전, 없으면 가장 빠른 시행 예정 버전.
+// 공개 약관 페이지의 classify().shown 과 같다. 배포한 문구가 없으면 null
+export async function shownText(itemId: string, today: string = kstToday(new Date())): Promise<PubText | null> {
+  const texts = must(await db().from("consent_texts").select(TEXT_COLS).eq("item_id", itemId).not("published_at", "is", null)) as PubText[];
+  return classify(texts, today).shown;
 }
 
 // 동의 항목 찾기: id, template_key, 별칭 marketing(= marketing_email). 이 워크스페이스 안에서만, siteId(widgets.id)를 주면 그 사이트 항목만
