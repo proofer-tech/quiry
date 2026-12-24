@@ -8,6 +8,12 @@ How to send a newsletter, an announcement or an ad email to your customers. The 
 2. Email goes out from an address on your own verified domain. Connect a domain first.
 3. Fill in the sender details. Without company, address and contact you can't send. They are added to the bottom of every email.
 
+### Give each sender its own reply address and footer
+
+You can create a separate sender for each site. Open a sender under **Senders** in **settings**. Below **Sender name** and **Sender address** you will find **Reply-to address**, **Company name**, **Address** and **Contact**. The reply-to address is where a customer's reply arrives. The other three go into the footer at the bottom of the email.
+
+If you leave a field empty, only that field falls back to the workspace's shared value. You can fill in just the reply-to address and leave the footer empty. Changes apply from the next send.
+
 ### Connect a mail domain
 
 1. Open **Mail domain** under **Send settings** in **settings**.

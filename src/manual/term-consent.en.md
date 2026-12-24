@@ -91,7 +91,13 @@ The message is stored together with the notice record.
 | What the email has | Effective date, links to the full new terms and a comparison, your message, a contact for objections | A note that the consent text changed and a link to withdraw consent |
 | Deemed consent | "If you do not object by the effective date, you are deemed to have agreed to the changed terms." | None |
 
-For a terms item, the contact for objections is the reply address of the sender of that notice, or the sending address if there is no reply address. The site name and the sender follow the sender linked to the item's site. If none is linked, the workspace's first sender is used.
+For a terms item, the contact for objections is the **Reply-to address** of the sender of that notice, or the sending address if there is no reply address.
+
+### Who the automatic terms emails come from
+
+Terms and consent sends three emails by itself: the notice of a change to the terms, the notice of how a consent or withdrawal was handled, and the reconfirmation sent every two years. All three go out under the name of the site the item belongs to. The sender name and address, the reply address and the footer at the bottom also come from the sender linked to that site. To send with a different name and reply address per site, create a sender for each site under **Senders** in **settings** and link it. How to fill in the fields is in [Send an email and check the results](/docs/send-newsletter).
+
+If you leave a sender's **Reply-to address**, **Company name**, **Address** or **Contact** empty, only that field uses the workspace's shared value. If no sender is linked to the site, the workspace's first sender is used.
 
 ### Preview before you send
 
