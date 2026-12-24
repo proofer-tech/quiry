@@ -50,7 +50,8 @@ const handler = createMcpHandler(
     registerForms(server);
     registerFormResponses(server);
   },
-  { serverInfo: SERVER_INFO },
+  // listChanged false: 목록 변경 알림을 보내지 않으므로 subscriptions/listen 대기 연결이 열려 함수를 점유하지 않게 한다
+  { serverInfo: SERVER_INFO, capabilities: { tools: { listChanged: false } } },
 );
 
 const limits = new WeakMap<Request, Response>();
