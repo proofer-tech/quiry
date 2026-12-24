@@ -14,4 +14,7 @@ export const BUSINESS_PLUS = { supply: 39000, total: 42900 } as const;
 export const BUSINESS_CONSENT_VERSION = "business-monthly-2026-12-25";
 export const CREDIT_EXPIRY_YEARS = 1;
 export const REFUND_DAYS = 7;
+// 자동 충전 기준(잔액 비율 %)과 한 달 상한. DB credit_auto_charge_due 와 auto_charge_enable 이 같은 값을 쓴다.
+export const AUTO_CHARGE = { pct: 10, monthly: 3 } as const;
+export const AUTO_CHARGE_CONSENT_VERSION = "auto-charge-2026-12-25";
 export const CONSENT_VERSION = "credit-charge-2026-12-25";

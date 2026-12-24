@@ -4,7 +4,7 @@ import { settingsCtx } from "@/lib/settings";
 import { requestCardRegistration } from "@/lib/payapp-card";
 import { startBusinessPayment } from "@/lib/billing";
 import { requestManualCharge } from "@/lib/payapp-charge";
-import { deleteCard, scheduleCancel, undoCancel } from "@/lib/billing-cancel";
+import { deleteCard, scheduleCancel, undoCancel, enableAutoCharge, disableAutoCharge } from "@/lib/billing-cancel";
 import { startBusinessSignup } from "@/lib/business-start";
 import { requestCheckout } from "@/lib/payapp-checkout";
 
@@ -28,6 +28,8 @@ const owner = async (ws: string) => {
 export async function cancelBusiness(ws: string) { return scheduleCancel(await owner(ws)); }
 export async function undoCancelBusiness(ws: string) { return undoCancel(await owner(ws)); }
 export async function deleteBillingCard(ws: string) { return deleteCard(await owner(ws)); }
+export async function turnOnAutoCharge(ws: string, pack: string, consent: boolean) { return enableAutoCharge(await owner(ws), pack, consent); }
+export async function turnOffAutoCharge(ws: string) { return disableAutoCharge(await owner(ws)); }
 
 // 카드 등록 없이 결제창으로 크레딧 묶음 한 번 결제. 소유자만 부르고 금액은 서버가 묶음 코드로 정한다. 지급은 PayApp 통보가 한다.
 export async function startCheckout(ws: string, pack: string, phone: string, consent: boolean) {

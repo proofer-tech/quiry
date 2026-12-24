@@ -17,6 +17,9 @@ create trigger workspaces_plan_unlock after update of plan on workspaces for eac
 update plans set price_won = 42900 where code = 'business'; -- 20261225060000 과 같은 값(그 파일은 app_packs 표도 갱신해 여기서는 못 쓴다)
 \i supabase/migrations/20261225030000_business_cancel.sql
 \i supabase/migrations/20261225050000_business_card_billing.sql
+create table if not exists workspace_app_packs (workspace_id uuid, pack text); -- 앱 개별팩 표(이 시험에서는 비어 있다)
+alter table credit_packs add column if not exists charge_won int; -- 20261225010000 이 더하는 열(그 파일 전체는 여기서 못 쓴다)
+\i supabase/migrations/20261225080000_auto_charge_settings.sql
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
 do $$
 declare w uuid; n bigint; r text; rows int;
@@ -225,4 +228,28 @@ begin
   perform pass(business_charge_begin(w, 'x2', 42900) is null, '요금표가 옛 값 53900 이면 청구하지 않는다');
   update plans set price_won = 42900 where code = 'business';
   perform pass(business_charge_begin(w, 'x3', 42900) is not null, '값이 같으면 청구 행을 만든다');
+end $$;
+
+-- 자동 충전 켜기와 끄기(20261225080000)
+do $$
+declare w uuid; f uuid; o uuid := gen_random_uuid(); k text;
+begin
+  select code into k from credit_packs order by won limit 1;
+  update credit_packs set charge_won = round(won * 1.1)::int where charge_won is null;
+  insert into workspaces (plan) values ('business') returning id into w;
+  insert into workspaces default values returning id into f;
+  perform pass(auto_charge_enable(w, o, k, 'v1') = 'no_card', '카드가 없으면 켤 수 없다');
+  insert into workspace_billing_cards (workspace_id, enc_bill, bill_no, card_name, card_mask) values (w, 'enc', 'bn1', 'KB', '****1234');
+  perform pass(auto_charge_enable(w, o, k, '') = 'consent_required', '동의 판이 없으면 거절');
+  perform pass(auto_charge_enable(w, o, 'nope', 'v1') = 'unknown_pack', '모르는 묶음은 거절');
+  insert into workspace_billing_cards (workspace_id, enc_bill, bill_no) values (f, 'enc', 'bn2');
+  perform pass(auto_charge_enable(f, o, k, 'v1') = 'business_required', 'Free 는 켤 수 없다');
+  update workspaces set auto_charge_pct = 50, auto_charge_paused_at = now() where id = w;
+  perform pass(auto_charge_enable(w, o, k, 'v1') = 'enabled', '켜면 enabled');
+  perform pass((select auto_charge_pack = k and auto_charge_pct = 10 and auto_charge_paused_at is null from workspaces where id = w), '켜면 묶음과 기준 10% 로 두고 멈춤을 푼다');
+  perform pass((select count(*) from evs where ws = w and type = 'workspace.auto_charge_enabled' and payload->>'consent_version' = 'v1' and (payload->>'monthly_limit')::int = 3) = 1, '동의 판을 이벤트에 남긴다');
+  perform pass(auto_charge_disable(w, o) = 'disabled', '끄기');
+  perform pass((select auto_charge_pack is null from workspaces where id = w), '끄면 묶음이 비워진다');
+  perform auto_charge_disable(w, o);
+  perform pass((select count(*) from evs where ws = w and type = 'workspace.auto_charge_disabled') = 1, '이미 꺼져 있으면 이벤트를 또 남기지 않는다');
 end $$;

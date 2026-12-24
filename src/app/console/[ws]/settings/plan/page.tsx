@@ -7,6 +7,8 @@ import Link from "next/link";
 import PlanCards, { type BizPay } from "./PlanCards";
 import { businessPayEnabled } from "@/lib/payapp";
 import ChargePanel from "./ChargePanel";
+import BillingPanel, { type BillView } from "./BillingPanel";
+import { billingStatus } from "@/lib/billing-cancel";
 import { creditUsage, creditUpcoming, METERS } from "@/lib/credits-data";
 import { planLimit, type LimitKey } from "@/lib/plan-table";
 
@@ -51,6 +53,24 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
     const card = await db().from("workspace_billing_cards").select("workspace_id").eq("workspace_id", ctx.workspace.id).maybeSingle();
     const consented = await rpc<boolean>("business_consent_get", { p_ws: ctx.workspace.id }).catch(() => null);
     if (consented !== null) bizPay = { mode: ctx.isOwner ? "owner" : "member", cardReady: ctx.isOwner && !card.error && !!card.data && consented === true }; // 동의 기록 함수가 없는 DB 에서는 닫아 둔다
+  }
+  // 결제 관리: 두 플래그가 모두 켜져 있고 Business 이거나 등록한 카드가 있을 때만 연다. 새 열이나 표가 없는 DB 에서는 읽기가 실패해도 이 영역만 닫는다.
+  let bill: BillView | null = null;
+  let auto = { pack: null as string | null, paused: false };
+  if (businessPayEnabled()) {
+    try {
+      const s = await billingStatus({ isOwner: true, workspaceId: ctx.workspace.id }, 10); // 읽기 전용 조회라 소유자가 아니어도 보여 준다. 쓰기는 서버 액션이 소유자를 확인한다
+      if (s.ok && (s.plan === "business" || s.card.registered)) {
+        const c = s.card as { registered: boolean; card_name?: string | null; card_mask?: string | null };
+        bill = {
+          isOwner: ctx.isOwner, plan: s.plan, state: s.billing_state, nextAt: s.next_payment_at, graceUntil: s.grace_until, cancelAt: s.cancel_effective_at,
+          card: c.registered ? { name: c.card_name ?? null, mask: c.card_mask ?? null } : null,
+          payments: (s.recent_payments as { kind: string; amount: number; status: string; paid_at: string | null; created_at: string }[]).map((p) => ({ kind: p.kind, amount: p.amount, status: p.status, at: p.paid_at ?? p.created_at })),
+        };
+        const a = await db().from("workspaces").select("auto_charge_pack,auto_charge_paused_at").eq("id", ctx.workspace.id).single();
+        if (!a.error) { const r = a.data as { auto_charge_pack: string | null; auto_charge_paused_at: string | null }; auto = { pack: r.auto_charge_pack, paused: !!r.auto_charge_paused_at }; }
+      }
+    } catch { bill = null; }
   }
   const kst = new Date(Date.now() + 9 * 3600_000);
   const refillDate = `${kst.getUTCMonth() === 11 ? 1 : kst.getUTCMonth() + 2}월 1일`;
@@ -112,9 +132,10 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
         ) : null}
         {!partner && <div id="charge" style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 24 }}>
           <div className="q-sech"><h2>{T("settings.plan.charge")} <span className="q-chip" style={{ marginLeft: 6 }}>Business</span></h2></div>
-          <ChargePanel locale={L} ws={ws} payEnabled={payEnabled} isOwner={ctx.isOwner} canCharge={w.plan !== "free" || w.workspace_app_packs.length > 0} balance={Number(avail ?? 0)} />
+          <ChargePanel locale={L} ws={ws} payEnabled={payEnabled} isOwner={ctx.isOwner} canCharge={w.plan !== "free" || w.workspace_app_packs.length > 0} balance={Number(avail ?? 0)} cardPay={bill ? { card: !!bill.card, autoPack: auto.pack, paused: auto.paused } : null} />
         </div>}
       </div>
+      {bill && !partner && <div className="q-sec"><BillingPanel locale={L} ws={ws} v={bill} /></div>}
       <div className="q-sec" id="plans">
         <div className="q-sech"><h2>{T("settings.plan.pick")}</h2><Link className="q-link" href={`/console/${ws}/settings/plan/credits?rate=1`}>{T("settings.plan.creditHow")}</Link></div>
         <PlanCards locale={L} plan={w.plan} ws={ws} bizPay={bizPay} />
