@@ -18,7 +18,7 @@ alter table workspaces add column auto_charge_pack text, add column auto_charge_
 \i supabase/migrations/20261224000000_payapp_billing_card.sql
 \i supabase/migrations/20261225010000_payapp_cancel.sql
 \i supabase/migrations/20261225020000_payapp_charge.sql
-\i supabase/migrations/20261225030000_payapp_checkout.sql
+\i supabase/migrations/20261225040000_payapp_checkout.sql
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
 do $$
 declare n text; w uuid; w2 uuid; b jsonb; b2 jsonb; id1 uuid; rows int;
@@ -77,7 +77,7 @@ begin
   perform pass((select count(*) from credit_auto_charge_due() where workspace_id = w2) = 0, '결과를 모르는 청구가 있으면 시간이 지나도 대상이 아니다');
 end $$;
 
--- 결제창 요청(20261225030000)
+-- 결제창 요청(20261225040000)
 do $$
 declare wf uuid; wp uuid; wb uuid; acc uuid := gen_random_uuid(); b jsonb; pid uuid;
 begin
