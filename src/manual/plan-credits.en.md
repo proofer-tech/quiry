@@ -4,9 +4,9 @@
 
 ## Three plans
 
-| | Free | Business | Partner |
+| | Free | Business+ | Partner |
 |---|---|---|---|
-| Monthly price | KRW 0 | KRW 49,000, excl. VAT | Billed separately |
+| Monthly price | KRW 0 | KRW 39,000, excl. VAT | Billed separately |
 | Credits refilled each month | 100,000 | 1,000,000 | As contracted |
 | Credit top-ups | Not available | Available | Depends on the contract |
 | Customer contacts | 1,000 | 100,000 | Discussed |
@@ -14,9 +14,9 @@
 | Attachment storage | 1 GB | 100 GB | Depends on the contract |
 | Members | No limit | No limit | No limit |
 
-The 1,000,000 credits on Business and the top-up prices are drafts, so the plan screen marks them as a draft.
+The 1,000,000 credits on Business+ and the top-up prices are drafts, so the plan screen marks them as a draft.
 
-Business unlocks features Free does not have.
+Business+ unlocks features Free does not have.
 
 - Result notices and the automatic 2-year reconfirmation
 - Turning off the quiry mark on widgets, forms, mail, and terms
@@ -24,21 +24,35 @@ Business unlocks features Free does not have.
 - Sending and notifying by text message
 - Downloading all app data and original attachments at once
 
-Partner has everything in Business, plus an order-form contract, billing and settlement terms, and dedicated support. Once you pass 100,000 customer contacts, you are on Partner. Workspaces already on Partner stay on Partner.
+Partner has everything in Business+, plus an order-form contract, billing and settlement terms, and dedicated support. Once you pass 100,000 customer contacts, you are on Partner. Workspaces already on Partner stay on Partner.
 
-Payment is not open yet. If you need Business or Partner, leave an inquiry with **Ask about Business** and we will get back to you. If you need a tax invoice, say so in the inquiry and we will issue it.
+Payment is not open yet. If you need Business+ or Partner, leave an inquiry with **Ask about Business** and we will get back to you. If you need a tax invoice, say so in the inquiry and we will issue it.
+
+## Using just one app: app packs
+
+Turn on only the apps you use among chat, send, form, term, and link. You can have several packs on one workspace.
+
+| App pack | Monthly price, excl. VAT | Credits refilled each month |
+|---|---|---|
+| chat | KRW 19,900 | 500,000 |
+| send | KRW 19,900 | 500,000 |
+| form | KRW 14,900 | 400,000 |
+| term | KRW 9,900 | 250,000 |
+| link | KRW 9,900 | 250,000 |
+
+With any app pack, you can hold up to 100,000 customer contacts. The credits of the packs you turn on add up to one balance, and you can top up with app packs alone. When the packs you picked add up to more than the Business+ price of KRW 39,000, Business+ is the better fit. That is usually the case with three or more apps. Business+ includes the features of every app.
 
 ## Limits on Free
 
 - You can own 1 workspace. Workspaces you were invited to do not count.
-- Once you pass 1,000 customer contacts, customers and inquiries after that are received but locked in the console. They are released in the order they arrived when you move to Business or the count drops.
+- Once you pass 1,000 customer contacts, customers and inquiries after that are received but locked in the console. They are released in the order they arrived when you move to Business+ or the count drops.
 - You can create 1 webhook.
 - Exports come in pieces, one after another, and you can start one per day. Attachments are downloaded one at a time.
-- The quiry mark appears on the widget, forms, and notification mail. Turning it off needs Business.
+- The quiry mark appears on the widget, forms, and notification mail. Turning it off needs Business+.
 
 Going over a limit never deletes data you already received, and locked items are included in exports.
 
-If Business ends and you own 2 or more Free workspaces, you pick the one to keep using. If you do not pick within 7 days of the notice, the workspace with the most recent inquiry is kept and the others are locked. A locked workspace does not show its widget to visitors and takes no new inquiries. Existing data stays and can be exported.
+If Business+ ends and you own 2 or more Free workspaces, you pick the one to keep using. If you do not pick within 7 days of the notice, the workspace with the most recent inquiry is kept and the others are locked. A locked workspace does not show its widget to visitors and takes no new inquiries. Existing data stays and can be exported.
 
 ## One credit for everything you use
 
@@ -70,7 +84,7 @@ A few things use no credits.
 - System mail such as result notices, 2-year reconfirmation, and reply notifications.
 - Visitors who open the widget and never send an inquiry.
 
-For example, if you use one service only, Free's 100,000 credits cover 10,000 emails, 1,100 conversations, or 3,300 survey responses. Business's 1,000,000 credits cover ten times that.
+For example, if you use one service only, Free's 100,000 credits cover 10,000 emails, 1,100 conversations, or 3,300 survey responses. Business+'s 1,000,000 credits cover ten times that.
 
 ## Charges expected in the next 7 days
 
@@ -91,7 +105,7 @@ Nothing customers left is thrown away. When you top up or next month's credits a
 
 ## Topping up credits
 
-On Business, pick a pack under the top-up button and add it.
+On Business+, pick a pack under the top-up button and add it.
 
 | Pack | Price before VAT | Charged with VAT | Per 10,000 credits, before VAT |
 |---|---|---|---|
@@ -111,6 +125,6 @@ Turn on auto top-up and the pack you chose is charged automatically when your ba
 
 Within 7 days of topping up, you get back the part you have not used, even if you used some. After 7 days there is no refund, and you can use the credits until they expire after one year. If we end the service for our own reasons, we return what is left.
 
-For the monthly Business fee, you get the full amount if it is within 7 days of paying and you have not used that month's credits, and the remaining part if you have. Canceling after that takes effect from the next billing date.
+For the monthly Business+ fee, you get the full amount if it is within 7 days of paying and you have not used that month's credits, and the remaining part if you have. Canceling after that takes effect from the next billing date.
 
 Next: [Create a survey](/docs/forms).
