@@ -14,6 +14,7 @@ create trigger workspaces_plan_unlock after update of plan on workspaces for eac
 \i supabase/migrations/20261222080000_payments.sql
 \i supabase/migrations/20261222090000_business_billing.sql
 \i supabase/migrations/20261224000000_payapp_billing_card.sql
+update plans set price_won = 42900 where code = 'business'; -- 20261225060000 과 같은 값(그 파일은 app_packs 표도 갱신해 여기서는 못 쓴다)
 \i supabase/migrations/20261225030000_business_cancel.sql
 \i supabase/migrations/20261225050000_business_card_billing.sql
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
@@ -24,12 +25,12 @@ begin
   perform credit_monthly(now(), true);
   perform pass((select credit_balance from workspaces where id = w) = 100000, 'free base 10만으로 시작');
   -- Business 결제 완료
-  n := payapp_receive(jsonb_build_object('pay_state','4','mul_no','b1','price','53900','var1', w || ':business'), true);
+  n := payapp_receive(jsonb_build_object('pay_state','4','mul_no','b1','price','42900','var1', w || ':business'), true);
   perform pass(payapp_process(n) = 'processed', 'business 결제 통보 처리');
   perform pass((select plan from workspaces where id = w) = 'business' and (select billing_state from workspaces where id = w) = 'active', 'plan=business');
   perform pass((select credit_balance from workspaces where id = w) = 1000000 and (select count(*) from credit_buckets where workspace_id = w and kind = 'base') = 1, 'base 가 100만으로 채워지고 묶음은 하나');
   perform pass((select kind from payments where provider_ref = 'b1') = 'subscription', 'payments 에 subscription');
-  n := payapp_receive(jsonb_build_object('pay_state','4','mul_no','b1','price','53900','var1', w || ':business'), true);
+  n := payapp_receive(jsonb_build_object('pay_state','4','mul_no','b1','price','42900','var1', w || ':business'), true);
   perform pass(payapp_process(n) = 'duplicate' and (select credit_balance from workspaces where id = w) = 1000000, '같은 mul_no 는 한 번만');
   n := payapp_receive(jsonb_build_object('pay_state','4','mul_no','b2','price','1000','var1', w || ':business'), true);
   perform pass(payapp_process(n) = 'failed', '모르는 business 금액은 실패');
@@ -47,7 +48,7 @@ begin
   perform pass((select count(*) from sync_calls where ws = w and plan = 'free') = 1, '강등이 plan 변경 트리거(기존 Free 다운그레이드 경로)를 탄다');
   -- 유예 중 재결제는 유예를 푼다
   update workspaces set plan = 'business', plan_grace_until = now() + interval '3 days', billing_state = 'past_due' where id = w;
-  n := payapp_receive(jsonb_build_object('pay_state','4','mul_no','b5','price','53900','var1', w || ':business'), true);
+  n := payapp_receive(jsonb_build_object('pay_state','4','mul_no','b5','price','42900','var1', w || ':business'), true);
   perform payapp_process(n);
   perform pass((select plan_grace_until from workspaces where id = w) is null and (select billing_state from workspaces where id = w) = 'active', '재결제하면 유예 해제');
   -- 자동 충전

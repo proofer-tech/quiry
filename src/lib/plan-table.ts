@@ -29,11 +29,11 @@ export const SEED: PlanTable = {
   },
   // 개별팩 가격(VAT 별도)과 매달 크레딧은 이 표 한 곳과 마이그레이션 app_packs 시드에서만 바꾼다.
   appPacks: {
-    chat: { code: "chat", app: "chat", price_won: 29000, monthly_credits: 590000 },
-    send: { code: "send", app: "send", price_won: 29000, monthly_credits: 590000 },
-    form: { code: "form", app: "form", price_won: 19000, monthly_credits: 390000 },
-    term: { code: "term", app: "term", price_won: 14900, monthly_credits: 300000 },
-    link: { code: "link", app: "link", price_won: 9900, monthly_credits: 200000 },
+    chat: { code: "chat", app: "chat", price_won: 19900, monthly_credits: 500000 },
+    send: { code: "send", app: "send", price_won: 19900, monthly_credits: 500000 },
+    form: { code: "form", app: "form", price_won: 14900, monthly_credits: 400000 },
+    term: { code: "term", app: "term", price_won: 9900, monthly_credits: 250000 },
+    link: { code: "link", app: "link", price_won: 9900, monthly_credits: 250000 },
   },
 };
 const PACK_CONTACT_LIMIT = 100000;
@@ -79,4 +79,8 @@ export const plansWithLimit = (key: LimitKey): string[] => Object.values(cur.pla
 export const plansWithFeature = (key: string): string[] => Object.values(cur.plans).filter((p) => hasFeature(p.code, key)).map((p) => p.code);
 
 // Business+ 월 가격(VAT 별도). plans 표에는 가격 열이 없어 여기 한 곳에서 읽는다. 개별팩 합이 이 값을 넘으면 Business+ 가 더 싸다.
-export const BUSINESS_PRICE_WON = 49000;
+export const BUSINESS_PRICE_WON = 39000;
+// 청구액(VAT 포함) = plans.price_won(business). DB 20261225060000 이 42900 으로 둔다.
+export const BUSINESS_BILLED_WON = Math.round(BUSINESS_PRICE_WON * 1.1);
+// 고른 개별팩 합(VAT 별도)이 Business+ 요금을 넘으면 Business+ 가 더 싸다는 안내를 띄운다.
+export const exceedsBusiness = (sum: number) => sum > BUSINESS_PRICE_WON;

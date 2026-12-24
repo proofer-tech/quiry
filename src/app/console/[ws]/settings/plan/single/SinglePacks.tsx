@@ -6,7 +6,7 @@ import { quiry } from "@/components/embed/quiry";
 import Icon from "@/components/console/Icon";
 import PackName, { type PackApp } from "@/components/PackName";
 import { t, type Locale } from "@/lib/i18n";
-import { BUSINESS_PRICE_WON, type AppPack } from "@/lib/plan-table";
+import { BUSINESS_PRICE_WON, exceedsBusiness, type AppPack } from "@/lib/plan-table";
 
 const FEATURES: Record<PackApp, number> = { chat: 2, send: 2, form: 2, term: 2, link: 1 };
 const COLOR: Record<PackApp, [string, string]> = { chat: ["#EEF2FF", "#344FE0"], send: ["#FFF1E8", "#C2410C"], form: ["#E8F6F7", "#0E7581"], term: ["#F1F7E6", "#4D7C0F"], link: ["#E6F4FC", "#0A7BC4"] };
@@ -45,7 +45,7 @@ export default function SinglePacks({ locale, ws, packs, on }: { locale: Locale;
           );
         })}
       </div>
-      {sum > BUSINESS_PRICE_WON && (
+      {exceedsBusiness(sum) && (
         <div className="q-bundle" role="status">
           <p>{T("settings.plan.single.bundle", { sum: n(sum), biz: n(BUSINESS_PRICE_WON) })}</p>
           <Link className="q-btn" href={`/console/${ws}/settings/plan`}>{T("settings.plan.single.toBiz")}</Link>

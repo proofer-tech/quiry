@@ -2,7 +2,7 @@
 // 마이그레이션 SQL 의 insert 값을 읽어 SEED 와 비교한다(눈으로 맞추지 않는다).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SEED, hasFeature, planLimit, plansWithFeature, plansWithLimit } from "../src/lib/plan-table";
+import { SEED, BUSINESS_PRICE_WON, BUSINESS_BILLED_WON, exceedsBusiness, hasFeature, planLimit, plansWithFeature, plansWithLimit } from "../src/lib/plan-table";
 
 const dir = new URL("../supabase/migrations/", import.meta.url);
 const plansSql = readFileSync(new URL("20261222010000_plans_table.sql", dir), "utf8");
@@ -33,10 +33,23 @@ for (const [k, min, app] of trip(packSql.split("insert into public.features")[1]
 for (const m of packSql.matchAll(/update public\.features set app_pack = '(\w+)' where key (?:= '(\w+)'|in \(([^)]*)\))/g)) for (const k of (m[2] ?? m[3]).match(/\w+/g)!) featApp[k] = m[1];
 assert.deepEqual(feats, SEED.features);
 assert.deepEqual(featApp, SEED.featureApp);
-// app_packs 시드: ('chat', 'chat', 29000, 590000)
+// app_packs 시드: 최초 마이그레이션 값에 20261225060000 의 update 를 덮어 확정 요금과 비교한다
 const packRows = [...packSql.split("insert into public.app_packs")[1].split("on conflict")[0].matchAll(/\('(\w+)',\s*'(\w+)',\s*(\d+),\s*(\d+)\)/g)];
 assert.equal(packRows.length, Object.keys(SEED.appPacks).length, "app_packs 시드 줄 수");
-for (const m of packRows) assert.deepEqual(SEED.appPacks[m[1]], { code: m[1], app: m[2], price_won: Number(m[3]), monthly_credits: Number(m[4]) }, `app_packs ${m[1]}`);
+const dbPacks: Record<string, { code: string; app: string; price_won: number; monthly_credits: number }> = {};
+for (const m of packRows) dbPacks[m[1]] = { code: m[1], app: m[2], price_won: Number(m[3]), monthly_credits: Number(m[4]) };
+// 0c95aeb4: 확정 요금 마이그레이션이 시드 값을 덮는다
+const priceSql = readFileSync(new URL("20261225060000_plan_price_update.sql", dir), "utf8");
+for (const m of priceSql.matchAll(/update public\.app_packs set price_won = (\d+),\s*monthly_credits = (\d+) where code (?:= '(\w+)'|in \(([^)]*)\))/g)) for (const k of (m[3] ?? m[4]).match(/\w+/g)!) { dbPacks[k].price_won = Number(m[1]); dbPacks[k].monthly_credits = Number(m[2]); }
+for (const k of Object.keys(dbPacks)) assert.deepEqual(SEED.appPacks[k], dbPacks[k], `app_packs ${k}`);
+const biz = priceSql.match(/update public\.plans set price_won = (\d+) where code = 'business'/)!;
+assert.equal(Number(biz[1]), BUSINESS_BILLED_WON, "plans.business 청구액(VAT 포함)");
+assert.equal(BUSINESS_BILLED_WON, 42900);
+assert.equal(BUSINESS_PRICE_WON, 39000);
+// 개별팩 합 안내: chat + send = 39,800 > Business+ 39,000
+assert.equal(exceedsBusiness(SEED.appPacks.chat.price_won + SEED.appPacks.send.price_won), true);
+assert.equal(exceedsBusiness(39000), false);
+assert.equal(exceedsBusiness(SEED.appPacks.chat.price_won + SEED.appPacks.form.price_won), false);
 assert.match(packSql, /greatest\(r, 100000\)/); // PACK_CONTACT_LIMIT 과 같다
 assert.match(bizSql, /update public\.plans set send_domain_limit = 1 where code = 'free'/);
 assert.equal(SEED.plans.free.send_domain_limit, 1);
@@ -54,8 +67,8 @@ assert.equal(planLimit("free", "contact_limit"), 1000);
 assert.equal(planLimit("business", "contact_limit"), 100000);
 assert.equal(planLimit("partner", "contact_limit"), null);
 const pk = (plan: string, ...p: string[]) => ({ plan, workspace_app_packs: p.map((pack) => ({ pack })) });
-assert.equal(planLimit(pk("free", "chat"), "monthly_credits"), 590000);
-assert.equal(planLimit(pk("free", "chat", "form"), "monthly_credits"), 980000);
+assert.equal(planLimit(pk("free", "chat"), "monthly_credits"), 500000);
+assert.equal(planLimit(pk("free", "chat", "form"), "monthly_credits"), 900000);
 assert.equal(planLimit(pk("free"), "monthly_credits"), 100000);
 assert.equal(planLimit({ ...pk("free", "chat"), plan_override: { monthly_credits: 7 } }, "monthly_credits"), 7);
 assert.equal(planLimit(pk("business", "chat"), "monthly_credits"), planLimit("business", "monthly_credits"));

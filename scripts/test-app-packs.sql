@@ -8,7 +8,7 @@ create table unlock_calls (ws uuid); create table evs (ws uuid, type text, paylo
 create function credits_unlock(p_ws uuid, p_limit int default 1000) returns int language plpgsql as $$ begin insert into unlock_calls values (p_ws); return 0; end $$;
 create function emit_event(ws uuid, t text, a text, b uuid, c jsonb, d jsonb) returns void language sql as $$ insert into evs values (ws, t, d) $$;
 create table app_packs (code text primary key, app text not null, price_won int not null, monthly_credits bigint not null);
-insert into app_packs values ('form', 'form', 19000, 390000), ('link', 'link', 9900, 200000);
+insert into app_packs values ('form', 'form', 14900, 400000), ('link', 'link', 9900, 250000);
 create table workspace_app_packs (workspace_id uuid not null references workspaces(id) on delete cascade, pack text not null references app_packs(code), enabled_at timestamptz not null default now(), primary key (workspace_id, pack));
 \i supabase/migrations/20261222030000_credit_ledger.sql
 \i supabase/migrations/20261222080000_payments.sql
@@ -22,17 +22,17 @@ begin
   perform credit_monthly(now(), true);
   perform pass((select credit_balance from workspaces where id = w) = 100000, 'free base 10만으로 시작');
   perform app_pack_activate(w, 'form');
-  perform pass((select amount from credit_buckets where workspace_id = w and kind = 'base') = 390000 and (select credit_balance from workspaces where id = w) = 390000, 'form 켜면 base 39만');
+  perform pass((select amount from credit_buckets where workspace_id = w and kind = 'base') = 400000 and (select credit_balance from workspaces where id = w) = 400000, 'form 켜면 base 40만');
   perform app_pack_activate(w, 'link');
-  perform pass((select amount from credit_buckets where workspace_id = w and kind = 'base') = 590000 and (select credit_balance from workspaces where id = w) = 590000, 'link 까지 켜면 base 59만(39만 + 20만)');
+  perform pass((select amount from credit_buckets where workspace_id = w and kind = 'base') = 650000 and (select credit_balance from workspaces where id = w) = 650000, 'link 까지 켜면 base 65만(40만 + 25만)');
   perform app_pack_activate(w, 'link');
-  perform pass((select credit_balance from workspaces where id = w) = 590000, '같은 개별팩을 또 켜도 그대로');
+  perform pass((select credit_balance from workspaces where id = w) = 650000, '같은 개별팩을 또 켜도 그대로');
   -- 다음 달 지급
   perform credit_monthly(now() + interval '1 month', true);
-  perform pass((select count(*) from credit_buckets where workspace_id = w and kind = 'base' and amount = 590000) = 2, 'credit_monthly 가 두 개별팩 합 59만 지급');
+  perform pass((select count(*) from credit_buckets where workspace_id = w and kind = 'base' and amount = 650000) = 2, 'credit_monthly 가 두 개별팩 합 65만 지급');
   -- 끄기: 이번 달은 그대로, 다음 지급부터 빠진다
   perform app_pack_deactivate(w, 'link');
-  perform pass((select credit_balance from workspaces where id = w) = 590000 and monthly_credits_total(w) = 390000, '끄면 이번 달은 그대로, 합계는 39만');
+  perform pass((select credit_balance from workspaces where id = w) = 650000 and monthly_credits_total(w) = 400000, '끄면 이번 달은 그대로, 합계는 40만');
   perform app_pack_deactivate(w, 'form');
   perform pass(monthly_credits_total(w) = 100000, '개별팩이 없으면 free 값');
   -- business 는 개별팩을 더하지 않는다

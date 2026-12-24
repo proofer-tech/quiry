@@ -11,6 +11,7 @@ create function credits_unlock(p_ws uuid, p_limit int default 1000) returns int 
 \i supabase/migrations/20261222030000_credit_ledger.sql
 \i supabase/migrations/20261222080000_payments.sql
 \i supabase/migrations/20261222090000_business_billing.sql
+update plans set price_won = 42900 where code = 'business'; -- 20261225060000 과 같은 값(그 파일은 app_packs 표도 갱신해 여기서는 못 쓴다)
 \i supabase/migrations/20261224000000_payapp_billing_card.sql
 \i supabase/migrations/20261225010000_payapp_cancel.sql
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
@@ -70,7 +71,7 @@ begin
   n := payapp_receive(jsonb_build_object('pay_state','64','mul_no','2001'), true);
   r := payapp_process(n); perform pass(r = 'processed' and (select credit_balance from workspaces where id = w) = bal - 100000, '64 는 refund 로 이미 거둔 몫을 또 거두지 않는다');
   perform pass((select min(remaining) from credit_buckets where workspace_id = w) >= 0, '묶음 잔량이 음수가 되지 않는다');
-  n := payapp_receive(jsonb_build_object('pay_state','4','mul_no','b1','price','53900','var1', w || ':business'), true);
+  n := payapp_receive(jsonb_build_object('pay_state','4','mul_no','b1','price','42900','var1', w || ':business'), true);
   r := payapp_process(n); perform pass(r = 'processed' and (select plan from workspaces where id = w) = 'business', 'business 결제');
   n := payapp_receive(jsonb_build_object('pay_state','9','mul_no','b1'), true);
   r := payapp_process(n); perform pass(r = 'processed' and (select plan from workspaces where id = w) = 'free' and (select count(*) from evs where type = 'workspace.plan_downgraded') = 1, 'business 전액 취소는 Free 로 내린다');

@@ -8,7 +8,7 @@ create table unlock_calls (ws uuid); create table evs (ws uuid, type text, paylo
 create function credits_unlock(p_ws uuid, p_limit int default 1000) returns int language plpgsql as $$ begin insert into unlock_calls values (p_ws); return 0; end $$;
 create function emit_event(ws uuid, t text, a text, b uuid, c jsonb, d jsonb) returns void language sql as $$ insert into evs values (ws, t, d) $$;
 create table app_packs (code text primary key, app text not null, price_won int not null, monthly_credits bigint not null);
-insert into app_packs values ('form', 'form', 19000, 390000), ('link', 'link', 9900, 200000);
+insert into app_packs values ('form', 'form', 14900, 400000), ('link', 'link', 9900, 250000);
 create table workspace_app_packs (workspace_id uuid not null references workspaces(id) on delete cascade, pack text not null references app_packs(code), enabled_at timestamptz not null default now(), primary key (workspace_id, pack));
 alter table workspaces add column auto_charge_pack text, add column auto_charge_pct int not null default 10, add column auto_charge_paused_at timestamptz, add column plan_grace_until timestamptz;
 \i supabase/migrations/20261222030000_credit_ledger.sql
