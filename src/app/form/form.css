@@ -242,6 +242,15 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .qs-in:focus-visible { outline: none; border-color: var(--q-form); box-shadow: 0 0 0 var(--q-hair) var(--q-form); }
 .qs-in[aria-invalid="true"] { border-color: var(--q-danger); }
 .qs-cnt { font-size: 12px; color: var(--q-ink-sub); font-variant-numeric: tabular-nums; }
+.qs-cnt.near { color: #9A6400; }
+.qs-cnt.full { color: #B42318; }
+.qe-fw { position: relative; display: block; }
+.qe-fw .qe-tt { padding-right: 72px; }
+.qe-fw .qe-dsc { padding-bottom: 28px; }
+.qe-dsc::placeholder { color: #8A90A2; opacity: 1; }
+.qe-cnt { position: absolute; right: 2px; bottom: 8px; pointer-events: none; }
+.qe-tt + .qe-cnt { bottom: 14px; }
+.qe-lim { margin: 0; font-size: 12px; color: #B42318; }
 .qs-err { font-size: 12.5px; color: var(--q-danger); }
 .qs-upl { display: flex; align-items: center; gap: 12px; }
 .qs-btns { display: flex; gap: 8px; }

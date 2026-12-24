@@ -49,6 +49,10 @@ const Ic = ({ n, fill }: { n: string; fill?: boolean }) => (
 let seq = 0;
 const cid = () => `c${++seq}`;
 
+function Cnt({ id, lbl, n, max }: { id: string; lbl: string; n: number; max: number }) {
+  return <span id={id} className={`qs-cnt qe-cnt qe-num${n >= max ? " full" : n >= max * 0.9 ? " near" : ""}`}><span className="qe-sr">{lbl} </span>{n}/{max}</span>;
+}
+
 export default function FormEditor({ ws, locale, formId, title: title0, description: desc0, statusOpen, access: access0, wsName, members, manage, install, initial, isDefault, responses, consent: cenv, partner }: {
   ws: string; locale: Locale; formId: string; title: string; description: string; statusOpen: boolean; access: Access; wsName: string; members: { items: AvatarStackItem[]; count: number }; manage: boolean; install: Install; partner?: boolean; initial: Omit<EditQuestion, "cid">[]; isDefault?: boolean; responses?: number | null; consent?: ConsentEnv;
 }) {
@@ -60,6 +64,12 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
   const [title, setTitle] = useState(title0);
   const [desc, setDesc] = useState(desc0);
   const [headOpen, setHeadOpen] = useState(false);
+  const [said, setSaid] = useState(""); // 90%에 처음 닿을 때 한 번만 알리는 남은 글자 수
+  const typing = (v: string, before: number, max: number, set: (v: string) => void) => {
+    set(v); setDirty(true); setState("idle");
+    const at = Math.ceil(max * 0.9);
+    if (before < at && v.length >= at && v.length < max) setSaid(T("form.edit.remain", { n: max - v.length }));
+  };
   const [open, setOpen] = useState<string | null>(null);
   const [tyOpen, setTyOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -164,9 +174,12 @@ export default function FormEditor({ ws, locale, formId, title: title0, descript
           <div className="qe-hint"><span>{manage ? T("form.edit.hint") : T("form.edit.readOnly")}</span><span className="qe-num">{T("form.edit.count", { n: shown })}</span></div>
           {headOpen && manage ? (
             <section className="qe-head on" role="group" aria-label={T("form.edit.headEditing")}>
-              <label><span className="qe-sr">{T("form.edit.titleLabel")}</span><input className="qe-tt" autoFocus value={title} maxLength={60} onChange={(e) => { setTitle(e.target.value); setDirty(true); setState("idle"); }} /></label>
-              <label><span className="qe-sr">{T("form.edit.descLabel")}</span><textarea className="qe-dsc" rows={2} value={desc} maxLength={300} onChange={(e) => { setDesc(e.target.value); setDirty(true); setState("idle"); }} /></label>
-              <p className="qe-hcap"><span>{T("form.edit.headCap")}</span><span className="qe-num">{title.length}/60 · {desc.length}/300</span></p>
+              <label className="qe-fw"><span className="qe-sr">{T("form.edit.titleLabel")}</span><input className="qe-tt" autoFocus value={title} maxLength={60} aria-describedby="qe-cnt-t" onChange={(e) => { typing(e.target.value, title.length, 60, setTitle); }} /><Cnt id="qe-cnt-t" lbl={T("form.edit.titleCount")} n={title.length} max={60} /></label>
+              {title.length >= 60 && <p className="qe-lim" role="status">{T("form.edit.titleMax")}</p>}
+              <label className="qe-fw"><span className="qe-sr">{T("form.edit.descLabel")}</span><textarea className="qe-dsc" rows={2} value={desc} maxLength={300} placeholder={T("form.edit.descPh")} aria-describedby="qe-cnt-d" onChange={(e) => { typing(e.target.value, desc.length, 300, setDesc); }} /><Cnt id="qe-cnt-d" lbl={T("form.edit.descCount")} n={desc.length} max={300} /></label>
+              {desc.length >= 300 && <p className="qe-lim" role="status">{T("form.edit.descMax")}</p>}
+              <p className="qe-hcap"><span>{T("form.edit.headCap")}</span></p>
+              <span className="qe-sr" role="status" aria-live="polite">{said}</span>
               <button type="button" className="qe-btn outline" onClick={() => setHeadOpen(false)}>{T("form.edit.headDone")}</button>
             </section>
           ) : (
