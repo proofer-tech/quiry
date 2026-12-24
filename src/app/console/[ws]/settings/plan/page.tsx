@@ -104,7 +104,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
         ) : null}
         {!partner && <div id="charge" style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 24 }}>
           <div className="q-sech"><h2>{T("settings.plan.charge")} <span className="q-chip" style={{ marginLeft: 6 }}>Business</span></h2></div>
-          <ChargePanel locale={L} payEnabled={payEnabled} />
+          <ChargePanel locale={L} ws={ws} payEnabled={payEnabled} isOwner={ctx.isOwner} canCharge={w.plan !== "free" || w.workspace_app_packs.length > 0} balance={Number(avail ?? 0)} />
         </div>}
       </div>
       <div className="q-sec" id="plans">

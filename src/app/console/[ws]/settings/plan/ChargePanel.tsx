@@ -1,38 +1,111 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { quiry } from "@/components/embed/quiry";
 import { t, type Locale } from "@/lib/i18n";
-import { PACKS } from "@/lib/credit-pricing";
+import { PACKS, CREDIT_EXPIRY_YEARS, REFUND_DAYS } from "@/lib/credit-pricing";
+import { startCheckout } from "./card-actions";
 
-// 충전 묶음은 src/lib/credit-pricing.ts 표에서 읽는다. 결제는 플래그(payEnabled)가 꺼져 있으면 비활성이 아니라 도입 문의 안내로 이어진다.
+// 충전 묶음은 src/lib/credit-pricing.ts 표에서 읽는다. 결제 플래그(payEnabled)가 꺼져 있으면 지금처럼 도입 문의 안내로 이어진다.
+// 1단계는 결제창 한 번 결제만 연다. 자동 충전은 닫아 둔다(2단계 티켓이 연다).
 const perTenK = (won: number, credits: number) => Math.round((won / credits) * 10000);
-export default function ChargePanel({ locale, payEnabled }: { locale: Locale; payEnabled: boolean }) {
+const WAIT_KEY = "quiry.charge.wait"; // 결제창으로 나간 시각(ms). 돌아오면 지급을 확인한다
+const WAIT_MS = 120_000; // ponytail: 2분 뒤에는 확인 중이라고만 두고 멈춘다. 통보가 늦으면 사용자가 새로 고친다
+export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge, balance }: { locale: Locale; ws: string; payEnabled: boolean; isOwner: boolean; canCharge: boolean; balance: number }) {
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
-  const n = (v: number) => v.toLocaleString("ko-KR");
+  const n = (v: number) => v.toLocaleString(locale === "en" ? "en-US" : "ko-KR");
+  const router = useRouter();
   const [pick, setPick] = useState(0);
   const [closed, setClosed] = useState(false);
-  const pay = () => {
-    // ponytail: 결제(PayApp)가 붙으면 payEnabled 분기에서 결제창을 연다. 지금은 켜지 않는다.
-    if (!payEnabled) setClosed(true);
+  const [step, setStep] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [agree, setAgree] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [wait, setWait] = useState<"" | "checking" | "slow" | "done">("");
+  const [base] = useState(balance); // 결제창으로 나가기 전 잔액이 아니라 이 화면을 연 때의 잔액. 돌아오면 새로 열리므로 같은 뜻이다
+  const p = PACKS[pick];
+
+  // 결제창에서 돌아오면(요금제 화면이 새로 열림) 잔액이 바뀔 때까지 새로 고친다.
+  useEffect(() => {
+    const at = Number(sessionStorage.getItem(WAIT_KEY) || 0);
+    if (!at || Date.now() - at > 30 * 60_000) { sessionStorage.removeItem(WAIT_KEY); return; }
+    setWait("checking");
+    const id = setInterval(() => {
+      if (Date.now() - at > WAIT_MS + 60_000) { setWait("slow"); clearInterval(id); return; }
+      router.refresh();
+    }, 5000);
+    return () => clearInterval(id);
+  }, [router]);
+  useEffect(() => {
+    if (wait === "checking" && balance !== base) { sessionStorage.removeItem(WAIT_KEY); setWait("done"); }
+  }, [balance, base, wait]);
+
+  const pay = () => { if (!payEnabled) setClosed(true); else setStep(true); };
+  const go = async () => {
+    setErr("");
+    if (!agree) return setErr(T("settings.plan.err.consent_required"));
+    setBusy(true);
+    try {
+      const r = await startCheckout(ws, p.code, phone, agree);
+      if (r.ok) { sessionStorage.setItem(WAIT_KEY, String(Date.now())); window.location.href = r.payurl; return; }
+      setErr(T(`settings.plan.err.${["flag_off", "forbidden", "business_required", "invalid_phone", "consent_required"].includes(r.error) ? r.error : "other"}`));
+    } catch { setErr(T("settings.plan.err.other")); }
+    setBusy(false);
   };
+  const blocked = payEnabled && (!isOwner || !canCharge);
   return (
     <>
+      {wait && (
+        <div className="q-note" role="status">
+          <b>{T(wait === "done" ? "settings.plan.checked" : "settings.plan.checking")}</b>
+          {wait !== "done" && <> {T(wait === "slow" ? "settings.plan.checkingSlow" : "settings.plan.checkingBody")}</>}
+        </div>
+      )}
       <div className="q-tiers" role="radiogroup" aria-label={T("settings.plan.chargeAria")}>
-        {PACKS.map((p, i) => (
-          <label key={p.code} className="q-tier">
+        {PACKS.map((x, i) => (
+          <label key={x.code} className="q-tier">
             <input type="radio" name="pk" checked={pick === i} onChange={() => setPick(i)} />
-            <span className="tn"><b>{T(`settings.plan.${p.code}`)}{p.off > 0 && <em className="off">{T("settings.plan.off", { n: p.off })}</em>}</b><small>{T(`settings.plan.${p.code}s`)}</small></span>
-            <span className="tp q-num">{p.list && <s>{T("settings.plan.won", { n: n(p.list) })}</s>}<b>{T("settings.plan.won", { n: n(p.supply) })}</b><small>{T("settings.plan.perTenK", { n: n(perTenK(p.supply, p.credits)) })}</small></span>
+            <span className="tn"><b>{T(`settings.plan.${x.code}`)}{x.off > 0 && <em className="off">{T("settings.plan.off", { n: x.off })}</em>}</b><small>{T(`settings.plan.${x.code}s`)}</small></span>
+            <span className="tp q-num">{x.list && <s>{T("settings.plan.won", { n: n(x.list) })}</s>}<b>{T("settings.plan.won", { n: n(x.supply) })}</b><small>{T("settings.plan.vatNote")} · {T("settings.plan.perTenK", { n: n(perTenK(x.supply, x.credits)) })}</small></span>
           </label>
         ))}
       </div>
       <div className="q-swrow ac">
         <span className="ac-ava" aria-hidden="true"><img src="/avatars/otter.webp" alt="" /></span>
-        <div className="t"><b>{T("settings.plan.auto")}</b><span>{T("settings.plan.autoBody")}</span></div>
-        <label className="q-sw"><input type="checkbox" disabled={!payEnabled} /><span className="q-sw-t" /><span className="sr-only">{T("settings.plan.autoAria")}</span></label>
+        <div className="t"><b>{T("settings.plan.auto")}</b><span>{payEnabled ? T("settings.plan.autoClosed") : T("settings.plan.autoBody")}</span></div>
+        <label className="q-sw"><input type="checkbox" disabled /><span className="q-sw-t" /><span className="sr-only">{T("settings.plan.autoAria")}</span></label>
       </div>
-      <div className="q-payrow"><p className="q-muted">{T("settings.plan.refundNote")}</p><button type="button" className="q-btn" onClick={pay}>{T("settings.plan.pay")}</button></div>
+      {blocked && <div className="q-note" role="status">{T(!isOwner ? "settings.plan.ownerOnly" : "settings.plan.needBiz")}</div>}
+      {step && !blocked && (
+        <div className="q-note" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <b>{T("settings.plan.chkTitle")}</b>
+          <div className="q-num">
+            <div>{T("settings.plan.chkSupply")} {T("settings.plan.won", { n: n(p.supply) })}</div>
+            <div>{T("settings.plan.chkVat")} {T("settings.plan.won", { n: n(p.vat) })}</div>
+            <div><b>{T("settings.plan.chkTotal")} {T("settings.plan.won", { n: n(p.total) })}</b></div>
+          </div>
+          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span>{T("settings.plan.phone")}</span>
+            <input className="q-in" type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <small className="q-muted">{T("settings.plan.phoneHint")} <Link className="q-link" href="/privacy" target="_blank">{T("settings.plan.privacy")}</Link></small>
+          </label>
+          <label style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ marginTop: 3 }} />
+            <span>{T("settings.plan.consent", { years: CREDIT_EXPIRY_YEARS, days: REFUND_DAYS })}{" "}
+              <Link className="q-link" href="/terms" target="_blank">{T("settings.plan.terms")}</Link>{" · "}
+              <Link className="q-link" href="/docs/plan-credits" target="_blank">{T("settings.plan.help")}</Link></span>
+          </label>
+          {err && <p role="alert" style={{ color: "var(--danger, #c0392b)", margin: 0 }}>{err}</p>}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" className="q-btn" disabled={busy || !agree || !phone.trim()} onClick={go}>{T(busy ? "settings.plan.going" : "settings.plan.go")}</button>
+            <button type="button" className="q-btn outline" disabled={busy} onClick={() => { setStep(false); setErr(""); }}>{T("settings.plan.cancel")}</button>
+          </div>
+        </div>
+      )}
+      <div className="q-payrow"><p className="q-muted">{T("settings.plan.refundNote")}</p><button type="button" className="q-btn" disabled={blocked || step} onClick={pay}>{T("settings.plan.pay")}</button></div>
       {closed && (
         <div className="q-note" role="status">
           {T("settings.plan.payClosed")}{" "}
