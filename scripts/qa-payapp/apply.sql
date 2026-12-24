@@ -5,3 +5,7 @@
 \i supabase/migrations/20261225040000_payapp_checkout.sql
 \i supabase/migrations/20261225050000_business_card_billing.sql
 \i supabase/migrations/20261225060000_plan_price_update.sql
+\i supabase/migrations/20261225070000_business_consent.sql
+\i supabase/migrations/20261225080000_auto_charge_settings.sql
+\i supabase/migrations/20261225090000_business_cancel_clear.sql
+\i supabase/migrations/20261225090000_payapp_notice_pii.sql
