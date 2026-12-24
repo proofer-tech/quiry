@@ -10,33 +10,41 @@ export async function loadLegalTexts(itemId: string): Promise<LegalText[]> {
 }
 
 import { QUIRY_LEGAL_ITEMS, QUIRY_LEGAL_SITE } from "./legal";
-import { dbDeps, runCollect } from "./collect";
+import { dbDeps, runCollect, type CollectDeps } from "./collect";
+import { baseUrl } from "./base-url";
 import { createHmac } from "node:crypto";
 
 // 약관 동의는 고객사와 같은 공개 수집 경로(runCollect, 서명한 회원 id)로 사이트 quiry 의 항목에 남긴다. 회원 id 는 계정 id 다.
 // 옛 기록(terms_acceptances)은 이력으로 읽기만 하고, 새 동의는 거기에 쓰지 않는다. 읽기는 오류를 비어 있음으로 본다.
 const DOCS = ["terms", "dpa"] as const;
+type Doc = (typeof DOCS)[number];
 
 type Site = { workspace_id: string; identity_secret: string };
 const site = async () => must(await db().from("widgets").select("workspace_id,identity_secret").eq("id", QUIRY_LEGAL_SITE).maybeSingle()) as Site | null;
+
+/** 계정을 사이트 quiry 의 고객(external_id = 계정 id, 이메일)으로 알리고 docs 에 동의를 남긴다. 출처는 서비스 주소(baseUrl).
+ *  runCollect 가 false 면 계정 id 와 단계만 오류 로그로 남긴다(이메일은 남기지 않는다). 가입을 막지 않고, 빠진 동의는 다음 콘솔 방문의 LegalNotice 가 다시 받는다 */
+export async function sendGrant(deps: CollectDeps, s: Site, accountId: string, a: { email: string | null; name: string | null } | null, docs: readonly Doc[], log: (...x: unknown[]) => void = console.error) {
+  const origin = new URL(baseUrl()).origin;
+  const ctx = { wsId: s.workspace_id, secret: s.identity_secret, allowed: [origin] };
+  const user = { id: accountId, hash: createHmac("sha256", s.identity_secret).update(accountId).digest("hex") };
+  const v = `acct-${accountId}`;
+  const fail = (step: string) => log("signup_consent_failed", { accountId, step });
+  if (!(await runCollect(deps, ctx, origin, { v, t: "identify", user: { ...user, email: a?.email ?? undefined, name: a?.name ?? undefined } }))) fail("identify");
+  for (const d of docs) if (!(await runCollect(deps, ctx, origin, { v, t: "consent", item: QUIRY_LEGAL_ITEMS[d], on: true, s: "api", user }))) fail(d);
+}
 
 async function grant(accountId: string) {
   const [now, s, acc] = await Promise.all([legalNow(), site(), db().from("accounts").select("email,name").eq("id", accountId).maybeSingle()]);
   const docs = DOCS.filter((d) => now[d]);
   if (!s || !docs.length) return;
-  const origin = new URL(process.env.PUBLIC_BASE_URL || "https://quiry.app").origin;
-  const ctx = { wsId: s.workspace_id, secret: s.identity_secret, allowed: [origin] };
-  const deps = dbDeps(s.workspace_id, "quiry-server", QUIRY_LEGAL_SITE);
-  const user = { id: accountId, hash: createHmac("sha256", s.identity_secret).update(accountId).digest("hex") };
-  const v = `acct-${accountId}`;
-  const a = acc.data as { email: string | null; name: string | null } | null;
-  await runCollect(deps, ctx, origin, { v, t: "identify", user: { ...user, email: a?.email ?? undefined, name: a?.name ?? undefined } });
-  for (const d of docs) await runCollect(deps, ctx, origin, { v, t: "consent", item: QUIRY_LEGAL_ITEMS[d], on: true, s: "api", user });
+  await sendGrant(dbDeps(s.workspace_id, "quiry-server", QUIRY_LEGAL_SITE), s, accountId, acc.data as { email: string | null; name: string | null } | null, docs);
 }
 
-/** 가입(처음 로그인) 때 이용약관과 처리위탁 약관의 현재 버전을 기록한다. 시행 중인 버전이 없으면 그 문서는 기록하지 않는다 */
+/** 가입(처음 로그인) 때 이용약관과 처리위탁 약관의 현재 버전을 기록한다. 시행 중인 버전이 없으면 그 문서는 기록하지 않는다.
+ *  기록이 던져도 가입은 막지 않는다(계정 id 만 로그에 남기고, 다음 콘솔 방문의 LegalNotice 가 다시 받는다) */
 export async function recordSignupConsent(accountId: string) {
-  await grant(accountId);
+  try { await grant(accountId); } catch { console.error("signup_consent_failed", { accountId, step: "throw" }); }
 }
 
 /** 한 번도 동의하지 않은 계정에 안내를 띄울지. 버전이 바뀌어도 이미 동의한 계정에는 다시 묻지 않는다(변경은 알림으로 한다) */
