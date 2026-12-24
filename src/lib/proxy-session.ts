@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import type { NextRequest, NextResponse } from "next/server";
+import { authErrorIsSignedOut } from "./auth-user";
 import { cookieDomain } from "./cookie-domain";
 
 type Cookie = { name: string; value: string; options?: Record<string, unknown> };
@@ -34,7 +35,12 @@ export async function refreshSession(req: NextRequest, claims?: (sb: ReturnType<
       setAll: (list, headers) => { carry.cookies = list as Cookie[]; Object.assign(carry.headers, headers); },
     },
   });
-  try { await (claims ? claims(sb) : sb.auth.getClaims()); } catch { return null; }
+  let r: unknown;
+  try { r = await (claims ? claims(sb) : sb.auth.getClaims()); } catch { return null; }
+  // 갱신이 429, 5xx, 네트워크 오류로 끝나면 auth-js 가 세션을 제거하며 빈 쿠키를 setAll 로 넘긴다. 로그아웃이 아니므로 버리고 쿠키를 그대로 둔다.
+  // 무효 토큰(400 계열), 세션 없음은 빈 쿠키를 그대로 싣는다.
+  const err = (r as { error?: { name?: string; status?: number } | null } | null | undefined)?.error;
+  if (err && !authErrorIsSignedOut(err)) return null;
   return carry.cookies.length ? carry : null;
 }
 

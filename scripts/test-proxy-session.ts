@@ -42,5 +42,20 @@ const mk = (path: string, cookie = `${C}=old`, host = "quiry.me") => new NextReq
   // 오류(429, 네트워크)는 삼키고 쿠키를 건드리지 않는다
   assert.equal(await refreshSession(mk("/console/x"), async () => { throw new Error("429"); }), null);
   void fake;
+  // 실제 클라이언트 + 가짜 인증 서버: 만료 쿠키로 refresh 가 429, 5xx 면 쿠키를 지우지 않고(null), 400 invalid_grant 면 지운다
+  const jwt = (exp: number) => `h.${Buffer.from(JSON.stringify({ sub: "u", exp, aud: "authenticated", role: "authenticated" })).toString("base64url")}.s`;
+  const session = { access_token: jwt(1), refresh_token: "r", expires_at: 1, expires_in: 3600, token_type: "bearer", user: { id: "u", aud: "authenticated" } };
+  const expired = `sb-127-auth-token=base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`;
+  const realFetch = globalThis.fetch;
+  const server = (status: number, body: object) => { globalThis.fetch = (async () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })) as typeof fetch; };
+  try {
+    server(429, { code: 429, error_code: "over_request_rate_limit", msg: "Request rate limit reached" });
+    assert.equal(await refreshSession(mk("/console/x", expired)), null, "429 는 쿠키를 지우지 않는다");
+    server(503, { msg: "down" });
+    assert.equal(await refreshSession(mk("/console/x", expired)), null, "503 은 쿠키를 지우지 않는다");
+    server(400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token: Refresh Token Not Found" });
+    const bad = await refreshSession(mk("/console/x", expired));
+    assert.ok(bad && bad.cookies.length > 0 && bad.cookies.every((c) => !c.value), "무효 refresh token 은 쿠키를 지운다");
+  } finally { globalThis.fetch = realFetch; }
   console.log("proxy-session ok");
 })();
