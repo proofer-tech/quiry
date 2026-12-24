@@ -76,7 +76,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   const refillDate = `${kst.getUTCMonth() === 11 ? 1 : kst.getUTCMonth() + 2}월 1일`;
   const day = (iso: string) => { const d = new Date(Date.parse(iso) + 9 * 3600_000); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
   const partner = monthly === null; // 크레딧 한도가 없는 계약 플랜(Partner)
-  const free = lim("contact_limit") !== null; // 한도가 있는 플랜(지금은 Free)이 막대와 문의 안내를 본다
+  const free = w.plan === "free"; // 플랜 코드로 판정한다. 한도 막대는 lim() 값을 직접 쓴다
   const rows: [string, number, number | null, string][] = [
     ["settings.plan.useContacts", contacts, lim("contact_limit"), "settings.plan.unitPeople"],
     ["settings.plan.useWorkspaces", workspaces, lim("workspace_limit"), "settings.plan.unitCount"],
