@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { t, type Locale } from "@/lib/i18n";
 import { BUSINESS_PLUS } from "@/lib/credit-pricing";
+import PayDialog, { PaySum, PayField, PayCheck } from "./PayDialog";
 import { startBusinessSignupAction, startBusinessCharge } from "./card-actions";
 
 // Free 의 Business+ 시작하기. 금액은 요금표(credit-pricing)에서 읽는다. 등록 결제창으로 나가며 남긴 표시가 있고 카드와 동의 기록이 있으면(resume) 돌아온 것이므로 첫 결제를 한 번 시작하고,
@@ -57,33 +58,17 @@ export default function BusinessStart({ locale, ws, resume, onClose }: { locale:
   if (resume && !paying) return <div className="q-note" role="alert" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><span>{err}</span><button type="button" className="q-btn" onClick={charge}>{T("settings.plan.biz.retry")}</button></div>;
   if (paying) return <div className="q-note" role="status"><b>{T("settings.plan.biz.paying")}</b> {T("settings.plan.biz.payingBody")}</div>;
   return (
-    <div className="q-note" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <b>{T("settings.plan.biz.title")}</b>
-      <div className="q-num">
-        <div>{T("settings.plan.biz.supply")} {T("settings.plan.won", { n: n(BUSINESS_PLUS.supply) })}</div>
-        <div>{T("settings.plan.biz.vat")} {T("settings.plan.won", { n: n(vat) })}</div>
-        <div><b>{T("settings.plan.biz.total")} {T("settings.plan.won", { n: n(BUSINESS_PLUS.total) })}</b></div>
-      </div>
-      <p style={{ margin: 0 }}>{T("settings.plan.biz.monthly")} {T("settings.plan.biz.next", { date: next })}</p>
-      <p className="q-muted" style={{ margin: 0 }}>{T("settings.plan.biz.cancelHow")}</p>
-      <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <span>{T("settings.plan.biz.name")}</span>
-        <input className="q-in" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <span>{T("settings.plan.phone")}</span>
-        <input className="q-in" type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        <small className="q-muted">{T("settings.plan.phoneHint")} <Link className="q-link" href="/privacy" target="_blank">{T("settings.plan.privacy")}</Link></small>
-      </label>
-      <label style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-        <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ marginTop: 3 }} />
-        <span>{T("settings.plan.biz.consent")} <Link className="q-link" href="/terms" target="_blank">{T("settings.plan.terms")}</Link></span>
-      </label>
-      {err && <p role="alert" style={{ color: "var(--danger, #c0392b)", margin: 0 }}>{err}</p>}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button type="button" className="q-btn" disabled={busy || !agree || !name.trim() || !phone.trim()} onClick={go}>{T(busy ? "settings.plan.biz.going" : "settings.plan.biz.go")}</button>
+    <PayDialog locale={locale} title={T("settings.plan.biz.title")} busy={busy} err={err} onClose={() => onClose?.()}
+      acts={<>
         <button type="button" className="q-btn outline" disabled={busy} onClick={onClose}>{T("settings.plan.cancel")}</button>
-      </div>
-    </div>
+        <button type="button" className="q-btn" disabled={busy || !agree || !name.trim() || !phone.trim()} onClick={go}>{T(busy ? "settings.plan.biz.going" : "settings.plan.biz.go")}</button>
+      </>}>
+      <PaySum rows={[[T("settings.plan.biz.supply"), T("settings.plan.won", { n: n(BUSINESS_PLUS.supply) })], [T("settings.plan.biz.vat"), T("settings.plan.won", { n: n(vat) })]]} total={[T("settings.plan.biz.total"), T("settings.plan.won", { n: n(BUSINESS_PLUS.total) })]} />
+      <p className="q-pd-tip">{T("settings.plan.biz.monthly")} {T("settings.plan.biz.next", { date: next })} {T("settings.plan.biz.cancelHow")}</p>
+      <PayField label={T("settings.plan.biz.name")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+      <PayField label={T("settings.plan.phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)}
+        hint={<>{T("settings.plan.phoneHint")} <Link className="q-link" href="/privacy" target="_blank">{T("settings.plan.privacy")}</Link></>} />
+      <PayCheck checked={agree} onChange={setAgree}>{T("settings.plan.biz.consent")} <Link className="q-link" href="/terms" target="_blank">{T("settings.plan.terms")}</Link></PayCheck>
+    </PayDialog>
   );
 }

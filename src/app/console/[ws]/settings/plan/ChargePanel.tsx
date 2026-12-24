@@ -6,6 +6,7 @@ import Link from "next/link";
 import { quiry } from "@/components/embed/quiry";
 import { t, type Locale } from "@/lib/i18n";
 import { PACKS, payWaitState, type PayWait, CREDIT_EXPIRY_YEARS, REFUND_DAYS, AUTO_CHARGE } from "@/lib/credit-pricing";
+import PayDialog, { PaySum, PayField, PayCheck } from "./PayDialog";
 import { startCheckout, checkPayment, chargeCredits, turnOnAutoCharge, turnOffAutoCharge } from "./card-actions";
 
 // 충전 묶음은 src/lib/credit-pricing.ts 표에서 읽는다. 결제 플래그(payEnabled)가 꺼져 있으면 지금처럼 도입 문의 안내로 이어진다.
@@ -126,65 +127,48 @@ export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge
       {cardPay?.paused && (
         <div className="q-note warn" role="status" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <span><b>{T("settings.plan.auto.pausedTitle")}</b> {T("settings.plan.auto.pausedBody")}</span>
-          {isOwner && !autoStep && <div><button type="button" className="q-btn outline" onClick={() => setAutoStep(true)}>{T("settings.plan.auto.resume")}</button></div>}
+          {isOwner && <div><button type="button" className="q-btn outline" onClick={() => setAutoStep(true)}>{T("settings.plan.auto.resume")}</button></div>}
         </div>
       )}
       {cardPay && !isOwner && <p className="q-muted">{T("settings.plan.ownerOnly")}</p>}
       {autoStep && cardPay && isOwner && (
-        <div className="q-note" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <b>{T("settings.plan.auto.askTitle")}</b>
-          <div className="q-num">
-            <div>{T("settings.plan.auto.pack")} {T(`settings.plan.${p.code}`)} ({n(p.credits)})</div>
-            <div>{T("settings.plan.auto.when")} {T("settings.plan.auto.whenVal", { pct: AUTO_CHARGE.pct })}</div>
-            <div>{T("settings.plan.auto.limit")} {T("settings.plan.auto.limitVal", { n: AUTO_CHARGE.monthly })}</div>
-            <div><b>{T("settings.plan.auto.amount")} {T("settings.plan.won", { n: n(p.total) })} ({T("settings.plan.auto.vatIn")})</b></div>
-          </div>
-          <label style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-            <input type="checkbox" checked={autoAgree} onChange={(e) => setAutoAgree(e.target.checked)} style={{ marginTop: 3 }} />
-            <span>{T("settings.plan.auto.consent", { pct: AUTO_CHARGE.pct, limit: AUTO_CHARGE.monthly, total: n(p.total) })}</span>
-          </label>
-          {autoErr && <p role="alert" style={{ color: "var(--danger, #c0392b)", margin: 0 }}>{autoErr}</p>}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="button" className="q-btn" disabled={autoBusy || !autoAgree} onClick={autoGo}>{T("settings.plan.auto.turnOn")}</button>
+        <PayDialog locale={locale} title={T("settings.plan.auto.askTitle")} busy={autoBusy} err={autoErr} onClose={() => { setAutoStep(false); setAutoErr(""); }}
+          acts={<>
             <button type="button" className="q-btn outline" disabled={autoBusy} onClick={() => { setAutoStep(false); setAutoErr(""); }}>{T("settings.plan.cancel")}</button>
-          </div>
-        </div>
+            <button type="button" className="q-btn" disabled={autoBusy || !autoAgree} onClick={autoGo}>{T("settings.plan.auto.turnOn")}</button>
+          </>}>
+          <PaySum rows={[
+            [T("settings.plan.auto.pack"), `${T(`settings.plan.${p.code}`)} (${n(p.credits)})`],
+            [T("settings.plan.auto.when"), T("settings.plan.auto.whenVal", { pct: AUTO_CHARGE.pct })],
+            [T("settings.plan.auto.limit"), T("settings.plan.auto.limitVal", { n: AUTO_CHARGE.monthly })],
+          ]} total={[T("settings.plan.auto.amount"), `${T("settings.plan.won", { n: n(p.total) })} (${T("settings.plan.auto.vatIn")})`]} />
+          <PayCheck checked={autoAgree} onChange={setAutoAgree}>{T("settings.plan.auto.consent", { pct: AUTO_CHARGE.pct, limit: AUTO_CHARGE.monthly, total: n(p.total) })}</PayCheck>
+        </PayDialog>
       )}
-      {!autoStep && autoErr && <p role="alert" style={{ color: "var(--danger, #c0392b)", margin: 0 }}>{autoErr}</p>}
+      {!autoStep && autoErr && <p role="alert" className="q-pd-err">{autoErr}</p>}
       {blocked && <div className="q-note" role="status">{T(!isOwner ? "settings.plan.ownerOnly" : "settings.plan.needBiz")}</div>}
       {step && !blocked && (
-        <div className="q-note" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <b>{T("settings.plan.chkTitle")}</b>
-          <div className="q-num">
-            <div>{T("settings.plan.chkSupply")} {T("settings.plan.won", { n: n(p.supply) })}</div>
-            <div>{T("settings.plan.chkVat")} {T("settings.plan.won", { n: n(p.vat) })}</div>
-            <div><b>{T("settings.plan.chkTotal")} {T("settings.plan.won", { n: n(p.total) })}</b></div>
-          </div>
-          {cardPay?.card && (
-            <div role="radiogroup" aria-label={T("settings.plan.method")} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <label style={{ display: "flex", gap: 8 }}><input type="radio" name="pm" checked={method === "card"} onChange={() => setMethod("card")} /><span>{T("settings.plan.method.card")}</span></label>
-              {payEnabled && <label style={{ display: "flex", gap: 8 }}><input type="radio" name="pm" checked={method === "window"} onChange={() => setMethod("window")} /><span>{T("settings.plan.method.window")}</span></label>}
-            </div>
-          )}
-          {!useCard && <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span>{T("settings.plan.phone")}</span>
-            <input className="q-in" type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            <small className="q-muted">{T("settings.plan.phoneHint")} <Link className="q-link" href="/privacy" target="_blank">{T("settings.plan.privacy")}</Link></small>
-          </label>}
-          <label style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ marginTop: 3 }} />
-            <span>{T("settings.plan.consent", { years: CREDIT_EXPIRY_YEARS, days: REFUND_DAYS })}{" "}
-              <Link className="q-link" href="/terms" target="_blank">{T("settings.plan.terms")}</Link>{" · "}
-              <Link className="q-link" href="/docs/plan-credits" target="_blank">{T("settings.plan.help")}</Link></span>
-          </label>
-          {err && <p role="alert" style={{ color: "var(--danger, #c0392b)", margin: 0 }}>{err}</p>}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="button" className="q-btn" disabled={busy || !agree || (!useCard && !phone.trim())} onClick={useCard ? goCard : go}>{useCard ? T(busy ? "settings.plan.going" : "settings.plan.goCard", { n: n(p.total) }) : T(busy ? "settings.plan.going" : "settings.plan.go")}</button>
+        <PayDialog locale={locale} title={T("settings.plan.chargeTitle", { pack: T(`settings.plan.${p.code}`) })} busy={busy} err={err} onClose={() => { setStep(false); setErr(""); }}
+          acts={<>
             <button type="button" className="q-btn outline" disabled={busy} onClick={() => { setStep(false); setErr(""); }}>{T("settings.plan.cancel")}</button>
-          </div>
-        </div>
+            <button type="button" className="q-btn" disabled={busy || !agree || (!useCard && !phone.trim())} onClick={useCard ? goCard : go}>{T(busy ? "settings.plan.going" : "settings.plan.goTotal", { n: n(p.total) })}</button>
+          </>}>
+          <PaySum rows={[[T("settings.plan.chkSupply"), T("settings.plan.won", { n: n(p.supply) })], [T("settings.plan.chkVat"), T("settings.plan.won", { n: n(p.vat) })]]} total={[T("settings.plan.chkTotal"), T("settings.plan.won", { n: n(p.total) })]} />
+          {cardPay?.card && (
+            <fieldset className="q-pd-m">
+              <legend>{T("settings.plan.method")}</legend>
+              <label className="q-check"><input type="radio" name="pm" checked={method === "card"} onChange={() => setMethod("card")} /><span>{T("settings.plan.method.card")}</span></label>
+              {payEnabled && <label className="q-check"><input type="radio" name="pm" checked={method === "window"} onChange={() => setMethod("window")} /><span>{T("settings.plan.method.window")}</span></label>}
+            </fieldset>
+          )}
+          {!useCard && <PayField label={T("settings.plan.phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)}
+            hint={<>{T("settings.plan.phoneHint")} <Link className="q-link" href="/privacy" target="_blank">{T("settings.plan.privacy")}</Link></>} />}
+          <PayCheck checked={agree} onChange={setAgree}>{T("settings.plan.consent", { years: CREDIT_EXPIRY_YEARS, days: REFUND_DAYS })}{" "}
+            <Link className="q-link" href="/terms" target="_blank">{T("settings.plan.terms")}</Link>{" · "}
+            <Link className="q-link" href="/docs/plan-credits" target="_blank">{T("settings.plan.help")}</Link></PayCheck>
+        </PayDialog>
       )}
-      <div className="q-payrow"><p className="q-muted">{T("settings.plan.refundNote")}</p><button type="button" className="q-btn" disabled={blocked || step} onClick={pay}>{T("settings.plan.pay")}</button></div>
+      <div className="q-payrow"><p className="q-muted">{T("settings.plan.refundNote")}</p><button type="button" className="q-btn" disabled={blocked} onClick={pay}>{T("settings.plan.pay")}</button></div>
       {closed && (
         <div className="q-note" role="status">
           {T("settings.plan.payClosed")}{" "}

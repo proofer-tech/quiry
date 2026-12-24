@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { t, type Locale } from "@/lib/i18n";
+import PayDialog, { PayField } from "./PayDialog";
 import { startCardRegistration, cancelBusiness, undoCancelBusiness, deleteBillingCard } from "./card-actions";
 
 // Business+ 결제 관리. 카드(카드사와 가린 번호만), 다음 결제일, 결제 내역, 해지 예약과 취소, 카드 바꾸기와 삭제, 유예 안내.
@@ -76,39 +77,33 @@ export default function BillingPanel({ locale, ws, v }: { locale: Locale; ws: st
         </div>
       ) : <p className="q-muted">{T("settings.plan.mg.viewOnly")}</p>}
       {v.isOwner && ask === "cancel" && (
-        <div className="q-note" style={box}>
-          <b>{T("settings.plan.mg.cancelAsk")}</b>
-          <p style={{ margin: 0 }}>{T("settings.plan.mg.cancelConfirm", { date: next || "-" })}</p>
-          {err && <p role="alert" style={{ color: "var(--danger, #c0392b)", margin: 0 }}>{err}</p>}
-          <div style={row}>
-            <button type="button" className="q-btn" disabled={busy} onClick={() => run(() => cancelBusiness(ws))}>{T("settings.plan.mg.cancelGo")}</button>
+        <PayDialog locale={locale} title={T("settings.plan.mg.cancelAsk")} busy={busy} err={err} onClose={close}
+          acts={<>
             <button type="button" className="q-btn outline" disabled={busy} onClick={close}>{T("settings.plan.cancel")}</button>
-          </div>
-        </div>
+            <button type="button" className="q-btn" disabled={busy} onClick={() => run(() => cancelBusiness(ws))}>{T("settings.plan.mg.cancelGo")}</button>
+          </>}>
+          <p className="q-pd-tip">{T("settings.plan.mg.cancelConfirm", { date: next || "-" })}</p>
+        </PayDialog>
       )}
       {v.isOwner && ask === "delete" && (
-        <div className="q-note" style={box}>
-          <b>{T("settings.plan.mg.deleteAsk")}</b>
-          <p style={{ margin: 0 }}>{T(biz ? "settings.plan.mg.deleteBiz" : "settings.plan.mg.deleteFree")}</p>
-          {err && <p role="alert" style={{ color: "var(--danger, #c0392b)", margin: 0 }}>{err}</p>}
-          <div style={row}>
-            <button type="button" className="q-btn" disabled={busy} onClick={() => run(() => deleteBillingCard(ws))}>{T("settings.plan.mg.deleteGo")}</button>
+        <PayDialog locale={locale} title={T("settings.plan.mg.deleteAsk")} busy={busy} err={err} onClose={close}
+          acts={<>
             <button type="button" className="q-btn outline" disabled={busy} onClick={close}>{T("settings.plan.cancel")}</button>
-          </div>
-        </div>
+            <button type="button" className="q-btn" disabled={busy} onClick={() => run(() => deleteBillingCard(ws))}>{T("settings.plan.mg.deleteGo")}</button>
+          </>}>
+          <p className="q-pd-tip">{T(biz ? "settings.plan.mg.deleteBiz" : "settings.plan.mg.deleteFree")}</p>
+        </PayDialog>
       )}
       {v.isOwner && ask === "card" && (
-        <div className="q-note" style={box}>
-          <b>{T(v.card ? "settings.plan.mg.change" : "settings.plan.mg.register")}</b>
-          <p style={{ margin: 0 }}>{T(v.card ? "settings.plan.mg.changeBody" : "settings.plan.mg.registerBody")}</p>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}><span>{T("settings.plan.biz.name")}</span><input className="q-in" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></label>
-          <label style={{ display: "flex", flexDirection: "column", gap: 4 }}><span>{T("settings.plan.phone")}</span><input className="q-in" type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-          {err && <p role="alert" style={{ color: "var(--danger, #c0392b)", margin: 0 }}>{err}</p>}
-          <div style={row}>
-            <button type="button" className="q-btn" disabled={busy || !name.trim() || !phone.trim()} onClick={reg}>{T(busy ? "settings.plan.biz.going" : "settings.plan.biz.go")}</button>
+        <PayDialog locale={locale} title={T(v.card ? "settings.plan.mg.change" : "settings.plan.mg.register")} busy={busy} err={err} onClose={close}
+          acts={<>
             <button type="button" className="q-btn outline" disabled={busy} onClick={close}>{T("settings.plan.cancel")}</button>
-          </div>
-        </div>
+            <button type="button" className="q-btn" disabled={busy || !name.trim() || !phone.trim()} onClick={reg}>{T(busy ? "settings.plan.biz.going" : "settings.plan.biz.go")}</button>
+          </>}>
+          <p className="q-pd-tip">{T(v.card ? "settings.plan.mg.changeBody" : "settings.plan.mg.registerBody")}</p>
+          <PayField label={T("settings.plan.biz.name")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+          <PayField label={T("settings.plan.phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </PayDialog>
       )}
       {!ask && err && <p role="alert" style={{ color: "var(--danger, #c0392b)", margin: 0 }}>{err}</p>}
       <div style={box}>
