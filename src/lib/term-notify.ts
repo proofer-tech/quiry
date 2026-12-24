@@ -6,7 +6,7 @@ import { isHttpsUrl, type Block, type Run } from "./send-blocks";
 import { db, must } from "./db";
 import { getItem } from "./consent-items";
 import { versionName } from "./term-version";
-import { addGroupRecipients, consenterItems, noticeFromItem, type NoticeFrom, recordChangeNotices, type GroupItem, type SendActor } from "./send-data";
+import { addGroupRecipients, consenterItems, loadSendWs, noticeFromItem, renderNotice, type NoticeFrom, type SendWs, recordChangeNotices, type GroupItem, type SendActor } from "./send-data";
 
 import { noticeSchedule, noticeDays } from "./term-notice-rule";
 export { noticeSchedule, noticeDays };
@@ -130,7 +130,7 @@ export const loadNoticeText: NoticeLoad = async (ws, textId) => {
   const prev = i >= 0 ? got.versions[i + 1] : got.versions[0];
   return { textId, itemId: tx.item_id, itemName: got.item.name, templateKey: got.item.template_key, effectiveOn: tx.effective_on, version, prevVersion: prev?.version ?? null, message: tx.notice_message, notifyAt: tx.notify_at, unfavorable: !!tx.notify_unfavorable, slug: w.slug, wsName: w.name };
 };
-export type NoticeDeps = { load?: NoticeLoad; io?: QueueIo };
+export type NoticeDeps = { load?: NoticeLoad; io?: QueueIo; ws?: SendWs };
 
 // 메일 한 통의 재료. 실제 예약과 미리보기가 같은 값을 쓴다(message 를 주면 저장된 안내문 대신 쓴다. null 은 안내문 없음)
 function mailParams(x: NoticeText, site: string, o: { message?: string | null }) {
@@ -140,7 +140,7 @@ function mailParams(x: NoticeText, site: string, o: { message?: string | null })
     templateKey: x.templateKey, message: o.message === undefined ? x.message : o.message,
   };
 }
-export type NoticePreview = { subject: string; blocks: Block[]; from: { site: string; name: string | null; address: string | null; replyTo: string | null }; recipients: number; contact: string | null };
+export type NoticePreview = { subject: string; blocks: Block[]; from: { site: string; name: string | null; address: string | null; replyTo: string | null }; recipients: number; contact: string | null; mail: { from: string | null; replyTo: string | null; html: string; text: string } | null };
 // 미리보기: 아무것도 쓰거나 보내지 않는다. 받는 사람 수는 이메일 있는 동의자 전원이다
 export async function previewNotice(ws: string, textId: string, o: { message?: string | null; effectiveOn?: string } = {}, d: NoticeDeps = {}): Promise<NoticePreview | null> {
   const io = d.io ?? realIo;
@@ -149,9 +149,11 @@ export async function previewNotice(ws: string, textId: string, o: { message?: s
   const people = await io.consenters(ws, x.itemId);
   const nf = (io.from ? await io.from(ws, x.itemId) : null) as (NoticeFrom | null);
   const p = mailParams(o.effectiveOn ? { ...x, effectiveOn: o.effectiveOn } : x, nf?.site ?? x.wsName ?? "", o);
+  const nf2 = nf as NoticeFrom | null;
+  const wsRow = nf2 ? (d.ws ?? (await loadSendWs(ws))) : null;
   const contact = nf?.replyTo || nf?.address || null;
   const m = changeNoticeMail({ site: p.site, itemName: p.itemName, effectiveOn: p.effectiveOn, compareUrl: p.compareUrl, withdrawUrl: `${sendBaseUrl()}/u/preview`, templateKey: p.templateKey, message: p.message, fullUrl: p.fullUrl, contact: contact ?? undefined });
-  return { subject: m.subject, blocks: m.blocks, from: { site: nf?.site ?? x.wsName ?? "", name: nf?.name ?? null, address: nf?.address ?? null, replyTo: nf?.replyTo ?? null }, recipients: people.length, contact };
+  return { subject: m.subject, blocks: m.blocks, from: { site: nf?.site ?? x.wsName ?? "", name: nf?.name ?? null, address: nf?.address ?? null, replyTo: nf?.replyTo ?? null }, recipients: people.length, contact, mail: nf2 && wsRow ? renderNotice(wsRow, nf2, m) : null };
 }
 // 예약: 판에 저장된 notify_at 과 안내문으로 동의자마다 한 통씩 쌓는다(게시나 text_notify 뒤에 부른다)
 export async function scheduleNotice(ws: string, actor: SendActor, textId: string, d: NoticeDeps = {}): Promise<{ send_id: string; added: number } | null> {

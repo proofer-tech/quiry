@@ -78,7 +78,7 @@ export async function noticeFromItem(wsId: string, itemId: string): Promise<Noti
   return noticeFromSite(wsId, it?.widget_id ?? null);
 }
 // 그룹 발송(change)이 사이트의 보내는 사람으로 나가게 ws 를 덮는다. 연결이 없으면 ws 그대로다
-export const withNoticeFrom = (ws: SendWs, f: NoticeFrom): SendWs => (f.linked ? { ...ws, send_domain: f.domain, send_from_local: f.local, sender: f.footer } : ws);
+export const withNoticeFrom = (ws: SendWs, f: NoticeFrom): SendWs => (f.linked ? { ...ws, send_domain: f.domain, send_from_local: f.local, sender: { ...f.footer, reply_to: f.replyTo ?? f.footer.reply_to } } : ws);
 export async function loadSendWs(wsId: string): Promise<SendWs> {
   await loadPlanTable();
   const w = must(await db().from("workspaces").select("id,slug,name,plan,plan_override,hide_brand,settings,send_sender,locked_at,ses_tenant_name,send_domain_id,send_from_local,workspace_app_packs(pack)").eq("id", wsId).single()) as
@@ -319,6 +319,14 @@ function renderFor(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "block
 export function previewMail(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "blocks" | "links"> & { purpose?: SendRow["purpose"] }, name: string | null, L: Locale) {
   const map = Object.fromEntries(Object.entries(s.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
   return renderFor(ws, s, { name, unsubUrl: `${sendBaseUrl()}/u/preview` }, map, L);
+}
+// 고지 미리보기: 실제 발송(withNoticeFrom -> renderFor, fromHeader, replyTo)과 같은 경로로 From, Reply-To, html, text 를 만든다
+export function renderNotice(ws0: SendWs, f: NoticeFrom, m: { subject: string; blocks: Block[] }, L: Locale = "ko") {
+  const ws = withNoticeFrom(ws0, f);
+  const { html, text } = renderFor(ws, { subject: m.subject, preheader: "", blocks: m.blocks } as never, { name: null, unsubUrl: `${sendBaseUrl()}/u/preview` }, undefined, L);
+  let from: string | null = null;
+  try { from = fromHeader(ws); } catch { /* 보내는 도메인이 아직 없으면 From 을 만들 수 없다 */ }
+  return { from, replyTo: replyTo(ws, null) ?? null, html, text };
 }
 export const fromAddress = () => FROM_ADDR();
 const FROM_ADDR = () => (process.env.SEND_MAIL_FROM ?? process.env.MAIL_FROM ?? "quiry <noreply@no-reply.proofer.tech>").replace(/^.*<(.+)>$/, "$1");
