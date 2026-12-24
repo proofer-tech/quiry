@@ -3088,11 +3088,19 @@ export const ko: Record<string, string> = {
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.updateConsentDraft.title": "약관 초안 고치기",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
-  "mcp.publishConsentText.description": "초안을 배포합니다. 책임 확인(agreed: true)과 비어 있지 않은 deploy_note가 필수이고 기본값으로 채우지 않습니다. effective_on은 과거도 됩니다. posted_on은 이관하는 옛 판의 원래 게시일입니다(오늘과 시행일 이후는 거절). notify는 none(기본) 또는 consenters입니다.",
+  "mcp.publishConsentText.description": "초안을 배포합니다. 책임 확인(agreed: true)과 비어 있지 않은 deploy_note가 필수이고 기본값으로 채우지 않습니다. effective_on은 과거도 됩니다. posted_on은 이관하는 옛 판의 원래 게시일입니다(오늘과 시행일 이후는 거절). notify는 none(기본) 또는 consenters입니다. notice_message는 고객 안내문(최대 3000자)입니다.",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.publishConsentText.title": "약관 문구 배포하기",
   // src/lib/mcp/consent.ts | MCP client. Error text.
   "mcp.publishConsentText.needAgreed": "배포하려면 agreed: true와 비어 있지 않은 deploy_note가 필요합니다.",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.notifyConsentText.description": "게시한 판에 고객 고지를 붙이고 동의한 고객마다 한 통씩 예약합니다(text_id, unfavorable?, send_at?, message?). 알리지 않고 게시했고 시행일이 아직 안 지난 판에만 됩니다. send_at은 \"now\" 또는 ISO 시각이고 없으면 시행일 7일 전(불리한 변경은 30일 전) 오전 10시입니다. message는 안내문(최대 3000자): 빈 줄은 문단, \"- \"로 시작하는 줄은 목록, [글](https://...)와 https 주소는 링크, 그 밖의 HTML은 글자 그대로입니다. 이미 고지한 판은 notice_exists 오류입니다.",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.notifyConsentText.title": "약관 고지 붙이기",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.previewConsentNotice.description": "고지 메일 미리보기입니다(text_id, unfavorable?, message?). 제목, 본문, 보내는 사람, 받는 사람 수를 돌려주고 아무것도 저장하거나 보내지 않습니다. message를 주면 저장된 안내문 대신 그 안내문으로 만듭니다.",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.previewConsentNotice.title": "약관 고지 미리보기",
   // src/app/api/mcp/route.ts:74 | MCP client. Tool description.
   "mcp.getConversation.description": "대화 하나의 전체 메시지(내부 메모 포함)와 고객. mark_read 가 true 면 토큰 소유자 기준으로 읽음 처리. 열 수 있는 첨부에는 10분짜리 url 이 붙는다.",
   // src/app/api/mcp/route.ts:73 | MCP client. Tool title (get_conversation).
@@ -7212,11 +7220,19 @@ export const en: Record<string, string> = {
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.updateConsentDraft.title": "Edit terms draft",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
-  "mcp.publishConsentText.description": "Publish a draft. Requires agreed: true (accepting responsibility) and a non-empty deploy_note, neither is defaulted. effective_on may be in the past. posted_on is the original posting date of a migrated old version (rejected if after today or after effective_on). notify is none (default) or consenters.",
+  "mcp.publishConsentText.description": "Publish a draft. Requires agreed: true (accepting responsibility) and a non-empty deploy_note, neither is defaulted. effective_on may be in the past. posted_on is the original posting date of a migrated old version (rejected if after today or after effective_on). notify is none (default) or consenters. notice_message is the customer notice text (max 3000 chars).",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.publishConsentText.title": "Publish terms text",
   // src/lib/mcp/consent.ts | MCP client. Error text.
   "mcp.publishConsentText.needAgreed": "Publishing requires agreed: true and a non-empty deploy_note.",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.notifyConsentText.description": "Attach a customer notice to a published version and schedule one mail per consenting customer (text_id, unfavorable?, send_at?, message?). Only for a version published without a notice whose effective date has not passed. send_at is \"now\" or an ISO time; default is 10:00 KST 7 days before the effective date (30 days for unfavorable changes). message is the notice text (max 3000 chars): blank lines make paragraphs, lines starting with \"- \" are lists, [text](https://...) and bare https URLs are links, other HTML is shown as plain text. A version that already has a notice returns notice_exists.",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.notifyConsentText.title": "Attach terms notice",
+  // src/lib/mcp/consent.ts | MCP client. Tool description.
+  "mcp.previewConsentNotice.description": "Preview the notice mail (text_id, unfavorable?, message?). Returns subject, body, sender and recipient count; nothing is saved or sent. If message is given it replaces the stored notice text.",
+  // src/lib/mcp/consent.ts | MCP client. Tool title.
+  "mcp.previewConsentNotice.title": "Preview terms notice",
   "mcp.getConversation.description": "All messages in one conversation (including internal notes) and its customer. If mark_read is true, marks it as read for the token owner. Attachments you can open carry a url valid for 10 minutes.",
   "mcp.getConversation.title": "View conversation",
   "mcp.getInboxSummary.title": "Today's inbox summary",

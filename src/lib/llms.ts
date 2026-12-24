@@ -21,7 +21,7 @@ export const APP_TOOLS: Record<LlmsApp, string[]> = {
   form: ["list_forms", "get_form", "create_form", "update_form", "set_form_status", "delete_form", "list_form_responses", "get_form_response", "export_form_responses_csv", "get_form_install_status"],
   link: ["list_links", "create_link", "update_link", "delete_link", "list_link_clicks", "get_link_qr"],
   send: ["list_sends", "create_send", "update_send", "send_test", "schedule_send", "cancel_send", "get_send_report", "get_send_settings", "update_send_settings"],
-  term: ["list_consent_items", "create_consent_item", "get_consent_item", "create_consent_draft", "update_consent_draft", "publish_consent_text", "copy_consent_items", "get_consent_status", "record_consent"],
+  term: ["list_consent_items", "create_consent_item", "get_consent_item", "create_consent_draft", "update_consent_draft", "publish_consent_text", "notify_consent_text", "preview_consent_notice", "copy_consent_items", "get_consent_status", "record_consent"],
 };
 // 설치 코드의 data-modules 값. link 는 켤 모듈이 없어 코어만 넣는다(loader 에 link 모듈 없음). term 은 loader/term.js 의 이름이다.
 const MODULE: Partial<Record<LlmsApp, string>> = { chat: "chat", form: "form", term: "term" };

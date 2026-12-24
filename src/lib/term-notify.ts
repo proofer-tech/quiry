@@ -3,7 +3,10 @@ import { termBaseUrl, sendBaseUrl } from "./base-url";
 import { randomId } from "./link-data";
 import { t, type Locale } from "./i18n";
 import { isHttpsUrl, type Block, type Run } from "./send-blocks";
-import { addGroupRecipients, consenterItems, noticeFromItem, recordChangeNotices, type GroupItem, type SendActor } from "./send-data";
+import { db, must } from "./db";
+import { getItem } from "./consent-items";
+import { versionName } from "./term-version";
+import { addGroupRecipients, consenterItems, noticeFromItem, type NoticeFrom, recordChangeNotices, type GroupItem, type SendActor } from "./send-data";
 
 import { noticeSchedule, noticeDays } from "./term-notice-rule";
 export { noticeSchedule, noticeDays };
@@ -80,7 +83,7 @@ export type QueueIo = {
   consenters: (ws: string, item: string) => Promise<GroupItem[]>;
   add: typeof addGroupRecipients;
   record: typeof recordChangeNotices;
-  from?: (ws: string, item: string) => Promise<{ site: string; widgetId: string | null }>;
+  from?: (ws: string, item: string) => Promise<{ site: string; widgetId: string | null; replyTo?: string | null; address?: string | null }>;
 };
 export const realIo: QueueIo = { consenters: consenterItems, add: addGroupRecipients, record: recordChangeNotices, from: noticeFromItem };
 
@@ -98,7 +101,7 @@ export async function queueChangeNotice(
   const site = nf?.site ?? p.site;
   const items = people.map((x) => {
     const id = randomId(20);
-    const m = changeNoticeMail({ site, itemName: p.itemName, effectiveOn: p.effectiveOn, compareUrl: p.compareUrl, withdrawUrl: `${sendBaseUrl()}/u/${id}`, templateKey: p.templateKey, message: p.message, fullUrl: p.fullUrl, contact: p.contact });
+    const m = changeNoticeMail({ site, itemName: p.itemName, effectiveOn: p.effectiveOn, compareUrl: p.compareUrl, withdrawUrl: `${sendBaseUrl()}/u/${id}`, templateKey: p.templateKey, message: p.message, fullUrl: p.fullUrl, contact: p.contact ?? (nf?.replyTo || nf?.address || undefined) });
     return { ...x, id, subject: m.subject, blocks: m.blocks };
   });
   const r = await io.add(ws, actor, { kind: "change", subject: items[0].subject, items, deployId: p.textId, sendAt: p.sendAt, widgetId: nf?.widgetId ?? null });
@@ -109,3 +112,57 @@ export async function queueChangeNotice(
 // 약관 비교 보기 주소: 새 버전 페이지에서 지난 버전과 비교(?vs=)한다
 export const compareUrl = (slug: string, itemId: string, version: string, prevVersion: string | null) =>
   `${termBaseUrl()}/${encodeURIComponent(slug)}/${itemId}/${encodeURIComponent(version)}${prevVersion ? `?vs=${encodeURIComponent(prevVersion)}` : ""}`;
+
+// ---- 고지 공통 함수: 콘솔 게시, 게시한 판에 고지 붙이기, MCP 도구, 미리보기가 모두 이 함수를 쓴다 ----
+export type NoticeText = { textId: string; itemId: string; itemName: string; templateKey: string | null; effectiveOn: string; version: string; prevVersion: string | null; wsName?: string; message: string | null; notifyAt: string | null; unfavorable: boolean; slug: string };
+export type NoticeLoad = (ws: string, textId: string) => Promise<NoticeText | null>;
+const UUID = /^[0-9a-f-]{36}$/i;
+export const loadNoticeText: NoticeLoad = async (ws, textId) => {
+  if (!UUID.test(textId)) return null;
+  const tx = must(await db().from("consent_texts").select("id,item_id,effective_on,seq,notify_at,notify_unfavorable,notice_message").eq("workspace_id", ws).eq("id", textId).maybeSingle()) as { id: string; item_id: string; effective_on: string; seq: number; notify_at: string | null; notify_unfavorable: boolean | null; notice_message: string | null } | null;
+  if (!tx) return null;
+  const got = await getItem(ws, tx.item_id);
+  const w = must(await db().from("workspaces").select("slug,name").eq("id", ws).maybeSingle()) as { slug: string; name: string } | null;
+  if (!got || !w) return null;
+  const i = got.versions.findIndex((v) => v.id === textId);
+  // 초안은 아직 versions 에 없다: 새 판의 이름은 시행일과 순번으로, 이전 판은 가장 새 배포판
+  const version = i >= 0 ? got.versions[i].version : versionName(tx.effective_on, tx.seq);
+  const prev = i >= 0 ? got.versions[i + 1] : got.versions[0];
+  return { textId, itemId: tx.item_id, itemName: got.item.name, templateKey: got.item.template_key, effectiveOn: tx.effective_on, version, prevVersion: prev?.version ?? null, message: tx.notice_message, notifyAt: tx.notify_at, unfavorable: !!tx.notify_unfavorable, slug: w.slug, wsName: w.name };
+};
+export type NoticeDeps = { load?: NoticeLoad; io?: QueueIo };
+
+// 메일 한 통의 재료. 실제 예약과 미리보기가 같은 값을 쓴다(message 를 주면 저장된 안내문 대신 쓴다. null 은 안내문 없음)
+function mailParams(x: NoticeText, site: string, o: { message?: string | null }) {
+  return {
+    textId: x.textId, itemId: x.itemId, itemName: x.itemName, site, effectiveOn: x.effectiveOn, sendAt: new Date(x.notifyAt ?? Date.now()),
+    compareUrl: compareUrl(x.slug, x.itemId, x.version, x.prevVersion), fullUrl: compareUrl(x.slug, x.itemId, x.version, null),
+    templateKey: x.templateKey, message: o.message === undefined ? x.message : o.message,
+  };
+}
+export type NoticePreview = { subject: string; blocks: Block[]; from: { site: string; name: string | null; address: string | null; replyTo: string | null }; recipients: number; contact: string | null };
+// 미리보기: 아무것도 쓰거나 보내지 않는다. 받는 사람 수는 이메일 있는 동의자 전원이다
+export async function previewNotice(ws: string, textId: string, o: { message?: string | null } = {}, d: NoticeDeps = {}): Promise<NoticePreview | null> {
+  const io = d.io ?? realIo;
+  const x = await (d.load ?? loadNoticeText)(ws, textId);
+  if (!x) return null;
+  const people = await io.consenters(ws, x.itemId);
+  const nf = (io.from ? await io.from(ws, x.itemId) : null) as (NoticeFrom | null);
+  const p = mailParams(x, nf?.site ?? x.wsName ?? "", o);
+  const contact = nf?.replyTo || nf?.address || null;
+  const m = changeNoticeMail({ site: p.site, itemName: p.itemName, effectiveOn: p.effectiveOn, compareUrl: p.compareUrl, withdrawUrl: `${sendBaseUrl()}/u/preview`, templateKey: p.templateKey, message: p.message, fullUrl: p.fullUrl, contact: contact ?? undefined });
+  return { subject: m.subject, blocks: m.blocks, from: { site: nf?.site ?? x.wsName ?? "", name: nf?.name ?? null, address: nf?.address ?? null, replyTo: nf?.replyTo ?? null }, recipients: people.length, contact };
+}
+// 예약: 판에 저장된 notify_at 과 안내문으로 동의자마다 한 통씩 쌓는다(게시나 text_notify 뒤에 부른다)
+export async function scheduleNotice(ws: string, actor: SendActor, textId: string, d: NoticeDeps = {}): Promise<{ send_id: string; added: number } | null> {
+  const x = await (d.load ?? loadNoticeText)(ws, textId);
+  if (!x || !x.notifyAt) throw new Error("version_not_found");
+  const io = d.io ?? realIo;
+  const nf = io.from ? await io.from(ws, x.itemId) : null;
+  return queueChangeNotice(ws, actor, mailParams(x, nf?.site ?? x.wsName ?? "", {}), io);
+}
+// cmd_consent 오류 메시지를 콘솔 오류 코드로(MCP 는 같은 메시지를 그대로 오류 문구로 낸다)
+export const noticeError = (e: unknown): "too_close" | "notice_exists" | "too_long" | "fail" => {
+  const m = String((e as Error)?.message ?? "");
+  return /notify_too_close/.test(m) ? "too_close" : /notice_exists/.test(m) ? "notice_exists" : /notice_message_too_long/.test(m) ? "too_long" : "fail";
+};

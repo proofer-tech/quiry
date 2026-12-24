@@ -3,6 +3,7 @@ import { z } from "zod";
 import { consentBlocked, consentStatus, dbDeps, MAX_ENTRIES, writeConsents } from "../consent-api";
 import { db, must } from "../db";
 import { cmdConsent, getDraft, getItem, importConsentItems, listItems, termSites } from "../consent-items";
+import { NOTICE_MAX, previewNotice, scheduleNotice } from "../term-notify";
 import { contactInScope, err, json, requireKey, T, tokOf, type Srv } from "./guard";
 
 // 공개 동의 API(/api/v1/consents)와 같은 동작. 읽기는 term.read, 쓰기는 term.write
@@ -66,7 +67,12 @@ export function registerConsent(server: Srv) {
   const body = z.string().min(1).max(1_000_000);
   const uid = z.string().uuid();
   const gate = async (t: ReturnType<typeof tokOf>, key: string) => requireKey(t, key) ?? ((await consentBlocked(t.workspaceId)) ? err(T("mcp.error.workspaceLocked")) : null);
-  const fail = (e: unknown) => err(/notify_too_close/.test(String((e as Error)?.message)) ? "notify_too_close" : String((e as Error)?.message ?? "fail").slice(0, 200));
+  const fail = (e: unknown) => {
+    const m = String((e as Error)?.message ?? "fail");
+    for (const c of ["notify_too_close", "notice_exists", "notice_message_too_long", "text_not_published", "text_effective_passed"]) if (m.includes(c)) return err(c);
+    return err(m.slice(0, 200));
+  };
+  const notice = z.string().max(NOTICE_MAX);
 
   server.registerTool("list_consent_items", { title: T("mcp.listConsentItems.title"), description: T("mcp.listConsentItems.description"), inputSchema: z.object({ site: z.string().max(80).describe("사이트 키 / site key") }) }, async (a, ctx) => {
     const t = tokOf(ctx);
@@ -110,14 +116,44 @@ export function registerConsent(server: Srv) {
 
   server.registerTool("publish_consent_text", {
     title: T("mcp.publishConsentText.title"), description: T("mcp.publishConsentText.description"),
-    inputSchema: z.object({ text_id: uid, deploy_note: z.string().max(500), agreed: z.boolean().optional(), effective_on: day.optional(), posted_on: day.optional().describe("게시일(과거 약관 이관용) / original posting date"), notify: z.enum(["none", "consenters"]).optional(), unfavorable: z.boolean().optional() }),
+    inputSchema: z.object({ text_id: uid, deploy_note: z.string().max(500), agreed: z.boolean().optional(), effective_on: day.optional(), posted_on: day.optional().describe("게시일(과거 약관 이관용) / original posting date"), notify: z.enum(["none", "consenters"]).optional(), unfavorable: z.boolean().optional(), notice_message: notice.optional() }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
     const note = a.deploy_note.trim();
     const no = requireKey(t, "term.write") ?? (a.agreed !== true || !note ? err(T("mcp.publishConsentText.needAgreed")) : await gate(t, "term.write"));
     if (no) return no;
     const to = a.notify === "consenters" ? "consenters" : "none";
-    try { return json(await cmdConsent(t.workspaceId, t.accountId, "text_publish", { text_id: a.text_id, deploy_note: note, ...(a.effective_on ? { effective_on: a.effective_on } : {}), ...(a.posted_on ? { posted_on: a.posted_on } : {}), notify: to, unfavorable: to === "consenters" && a.unfavorable === true })); } catch (e) { return fail(e); }
+    try {
+      const r = await cmdConsent<{ notify_at?: string | null }>(t.workspaceId, t.accountId, "text_publish", { text_id: a.text_id, deploy_note: note, ...(a.effective_on ? { effective_on: a.effective_on } : {}), ...(a.posted_on ? { posted_on: a.posted_on } : {}), notify: to, unfavorable: to === "consenters" && a.unfavorable === true, ...(a.notice_message?.trim() ? { notice_message: a.notice_message.trim() } : {}) });
+      if (to !== "consenters" || !r.notify_at) return json(r);
+      // 배포는 끝났다. 예약이 실패하면 배포를 되돌리지 않고 알린다(콘솔과 같다)
+      try { return json({ ...r, notice: await scheduleNotice(t.workspaceId, { type: "token", id: t.apiTokenId, via: "mcp" }, a.text_id) }); } catch { return json({ ...r, notice: null, warn: "notify_schedule_failed" }); }
+    } catch (e) { return fail(e); }
+  });
+
+  server.registerTool("notify_consent_text", {
+    title: T("mcp.notifyConsentText.title"), description: T("mcp.notifyConsentText.description"),
+    inputSchema: z.object({ text_id: uid, unfavorable: z.boolean().optional(), send_at: z.string().max(40).optional().describe('"now" 또는 ISO 시각 / "now" or an ISO time'), message: notice.optional() }),
+  }, async (a, ctx) => {
+    const t = tokOf(ctx);
+    const no = await gate(t, "term.write");
+    if (no) return no;
+    if (a.send_at && a.send_at !== "now" && Number.isNaN(Date.parse(a.send_at))) return err("invalid_send_at");
+    try {
+      const r = await cmdConsent<Record<string, unknown>>(t.workspaceId, t.accountId, "text_notify", { text_id: a.text_id, unfavorable: a.unfavorable === true, ...(a.send_at ? { send_at: a.send_at } : {}), ...(a.message?.trim() ? { notice_message: a.message.trim() } : {}) });
+      try { return json({ ...r, notice: await scheduleNotice(t.workspaceId, { type: "token", id: t.apiTokenId, via: "mcp" }, a.text_id) }); } catch { return json({ ...r, notice: null, warn: "notify_schedule_failed" }); }
+    } catch (e) { return fail(e); }
+  });
+
+  server.registerTool("preview_consent_notice", {
+    title: T("mcp.previewConsentNotice.title"), description: T("mcp.previewConsentNotice.description"),
+    inputSchema: z.object({ text_id: uid, unfavorable: z.boolean().optional(), message: notice.optional() }),
+  }, async (a, ctx) => {
+    const t = tokOf(ctx);
+    const no = await gate(t, "term.read");
+    if (no) return no;
+    const p = await previewNotice(t.workspaceId, a.text_id, a.message !== undefined ? { message: a.message.trim() || null } : {});
+    return p ? json(p) : err(T("mcp.error.notFound"));
   });
 
   server.registerTool("copy_consent_items", {

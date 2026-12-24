@@ -40,7 +40,7 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 | My account | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | History and export | `list_events` `export_workspace` `export_contacts_csv` |
 | Import | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
-| Terms items | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` `copy_consent_items` `get_term_notice` `update_term_notice` |
+| Terms items | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` `notify_consent_text` `preview_consent_notice` `copy_consent_items` `get_term_notice` `update_term_notice` |
 
 A Send button block (`btn`) can take `color` (for example `#3A79E3`). Invalid values are dropped, and without it the default button color from Send settings is used. Read and change the default with `btn_color` in `get_send_settings` and `update_send_settings`. Button text turns white or black to match the button color.
 
@@ -69,6 +69,8 @@ You can write and publish the text of a terms item through MCP. The reading tool
 | `create_consent_draft` | Create a new draft | `term.write` | `item_id`, `effective_on`, `body` |
 | `update_consent_draft` | Edit a draft's body | `term.write` | `text_id`, `body` |
 | `publish_consent_text` | Publish a draft | `term.write` | `text_id`, `deploy_note`, `agreed: true` |
+| `notify_consent_text` | Attach a customer notice to a published version | `term.write` | `text_id`, `unfavorable`, `send_at`, `message` |
+| `preview_consent_notice` | Preview the notice mail (saves nothing) | `term.read` | `text_id`, `message` |
 | `copy_consent_items` | Import items from another site as drafts | `term.write` | `from_site`, `to_site`, `item_ids`, `overwrite_item_ids` |
 
 Terms items belong to a site. Always pass the site key as `site` to `list_consent_items`. If you leave it out you get a `site_required` error, and a key that doesn't exist gives `site_not_found`. `get_consent_item`, `create_consent_draft`, `update_consent_draft` and `publish_consent_text` are called by item id or text id, so they need no `site`.

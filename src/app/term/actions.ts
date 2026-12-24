@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { assertCan, currentUser, requireAccount } from "@/lib/console-auth";
 import { cmdConsent, getItem, getDraft, importConsentItems, listItems, termSites } from "@/lib/consent-items";
-import { compareUrl, queueChangeNotice } from "@/lib/term-notify";
+import { NOTICE_MAX, noticeError, previewNotice, scheduleNotice, type NoticePreview } from "@/lib/term-notify";
 import { db, must } from "@/lib/db";
 import { applyNotice, applyTerm, type TermPatch } from "@/lib/term-settings";
 import { enableNeeds, servicesOn } from "@/lib/services-on";
@@ -18,6 +18,7 @@ async function guard(ws: string) {
 }
 
 export type TermResult = { ok: true; warn?: "notify" } | { ok: false; error: "forbidden" | "invalid" | "fail" | "too_close" };
+export type NoticeResult = { ok: true; warn?: "notify" } | { ok: false; error: "forbidden" | "invalid" | "fail" | "too_close" | "notice_exists" | "too_long" };
 
 // 기본 템플릿 4개로 만들기: 없는 것만 만든다
 const UID = /^[0-9a-f-]{36}$/i;
@@ -47,8 +48,34 @@ export async function createItemAction(ws: string, siteId: string, name: string)
   return { ok: true };
 }
 
+
+// 게시한 판에 고지 붙이기: cmd text_notify 로 예약 시각과 안내문을 저장하고, 같은 함수로 동의자마다 한 통씩 예약한다
+export async function noticeTextAction(ws: string, textId: string, o: { unfavorable?: boolean; sendAt?: string; message?: string } = {}): Promise<NoticeResult> {
+  const ctx = await guard(ws);
+  if (!ctx) return { ok: false, error: "forbidden" };
+  if (typeof textId !== "string" || !UID.test(textId)) return { ok: false, error: "invalid" };
+  const msg = typeof o.message === "string" ? o.message.trim() : "";
+  if (msg.length > NOTICE_MAX) return { ok: false, error: "too_long" };
+  if (o.sendAt && o.sendAt !== "now" && Number.isNaN(Date.parse(o.sendAt))) return { ok: false, error: "invalid" };
+  try { await cmdConsent(ctx.workspace.id, ctx.account.id, "text_notify", { text_id: textId, unfavorable: o.unfavorable === true, ...(o.sendAt ? { send_at: o.sendAt } : {}), ...(msg ? { notice_message: msg } : {}) }); }
+  catch (e) { return { ok: false, error: noticeError(e) }; }
+  revalidatePath(`/console/${ws}`);
+  try { await scheduleNotice(ctx.workspace.id, { type: "operator", id: ctx.account.id }, textId); } catch { return { ok: true, warn: "notify" }; }
+  return { ok: true };
+}
+
+// 고지 미리보기: 쓰거나 보내지 않는다. 제목, 본문, 보내는 사람, 받는 사람 수
+export async function previewNoticeAction(ws: string, textId: string, message?: string): Promise<{ ok: true; preview: NoticePreview } | { ok: false; error: "forbidden" | "invalid" | "too_long" }> {
+  const ctx = await guard(ws);
+  if (!ctx) return { ok: false, error: "forbidden" };
+  if (typeof textId !== "string" || !UID.test(textId)) return { ok: false, error: "invalid" };
+  if (typeof message === "string" && message.trim().length > NOTICE_MAX) return { ok: false, error: "too_long" };
+  const p = await previewNotice(ctx.workspace.id, textId, typeof message === "string" ? { message: message.trim() || null } : {});
+  return p ? { ok: true, preview: p } : { ok: false, error: "invalid" };
+}
+
 // 배포: 배포 메모(필수)와 책임 확인을 서버에서도 확인한다. 메모는 DB 트리거도 한 번 더 막는다.
-export async function publishTextAction(ws: string, textId: string, note: string, agreed: boolean, effectiveOn?: string, notify?: { to: "none" | "consenters"; unfavorable?: boolean }): Promise<TermResult> {
+export async function publishTextAction(ws: string, textId: string, note: string, agreed: boolean, effectiveOn?: string, notify?: { to: "none" | "consenters"; unfavorable?: boolean; message?: string }): Promise<TermResult> {
   const ctx = await guard(ws);
   if (!ctx) return { ok: false, error: "forbidden" };
   const n = typeof note === "string" ? note.trim().slice(0, 500) : "";
@@ -57,21 +84,16 @@ export async function publishTextAction(ws: string, textId: string, note: string
   const eff = typeof effectiveOn === "string" && effectiveOn ? effectiveOn : undefined;
   if (eff && (!/^\d{4}-\d{2}-\d{2}$/.test(eff) || new Date(eff).toISOString().slice(0, 10) !== eff || eff < "1990-01-01" || eff > "2100-12-31")) return { ok: false, error: "invalid" };
   const to = notify?.to === "consenters" ? "consenters" : "none";
+  const msg = typeof notify?.message === "string" ? notify.message.trim() : "";
+  if (msg.length > NOTICE_MAX) return { ok: false, error: "invalid" };
   // 알림 선택은 DB 도 다시 확인한다(시행일이 7일, 불리한 변경은 30일보다 가까우면 notify_too_close 로 거절)
   let r: { item_id: string; effective_on: string; notify_at: string | null };
-  try { r = await cmdConsent(ctx.workspace.id, ctx.account.id, "text_publish", { text_id: textId, deploy_note: n, ...(eff ? { effective_on: eff } : {}), notify: to, unfavorable: to === "consenters" && notify?.unfavorable === true }); }
-  catch (e) { return { ok: false, error: /notify_too_close/.test(String((e as Error).message)) ? "too_close" : "fail" }; }
+  try { r = await cmdConsent(ctx.workspace.id, ctx.account.id, "text_publish", { text_id: textId, deploy_note: n, ...(eff ? { effective_on: eff } : {}), notify: to, unfavorable: to === "consenters" && notify?.unfavorable === true, ...(msg ? { notice_message: msg } : {}) }); }
+  catch (e) { const c = noticeError(e); return { ok: false, error: c === "too_close" ? c : c === "fail" ? c : "invalid" }; }
   revalidatePath(`/console/${ws}`);
   if (to !== "consenters" || !r.notify_at) return { ok: true };
   // 배포는 끝났다. 알림 예약이 실패하면 배포를 되돌리지 않고 경고로 알린다
-  try {
-    const got = await getItem(ctx.workspace.id, r.item_id);
-    const i = got?.versions.findIndex((v) => v.id === textId) ?? -1;
-    if (!got || i < 0) throw new Error("version_not_found");
-    await queueChangeNotice(ctx.workspace.id, { type: "operator", id: ctx.account.id }, {
-      textId, itemId: r.item_id, itemName: got.item.name, site: ctx.workspace.name, effectiveOn: r.effective_on,
-      compareUrl: compareUrl(ws, r.item_id, got.versions[i].version, got.versions[i + 1]?.version ?? null), sendAt: new Date(r.notify_at),
-    });
+  try { await scheduleNotice(ctx.workspace.id, { type: "operator", id: ctx.account.id }, textId);
   } catch { return { ok: true, warn: "notify" }; }
   return { ok: true };
 }

@@ -41,7 +41,7 @@ export async function listItems(wsId: string, siteId?: string): Promise<TermItem
 }
 
 // 쓰기: cmd_consent 한 곳
-export async function cmdConsent<T = Record<string, unknown>>(wsId: string, actor: string, action: "item_create" | "item_seed" | "text_create" | "text_update" | "text_publish", args: Record<string, unknown>): Promise<T> {
+export async function cmdConsent<T = Record<string, unknown>>(wsId: string, actor: string, action: "item_create" | "item_seed" | "text_create" | "text_update" | "text_publish" | "text_notify", args: Record<string, unknown>): Promise<T> {
   // item_create 는 args.site_id(widgets.id) 필수, item_seed 는 site_id 를 주면 그 사이트만 만든다.
   return rpc<T>("cmd_consent", { p_ws: wsId, p_actor: actor, p_action: action, p_args: args });
 }
