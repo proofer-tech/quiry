@@ -1766,3 +1766,5 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-pl li small.q-muted { display: block; margin-top: 2px; font-size: 12.5px; }
 .q-bundle { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-radius: 12px; background: var(--q-primary-soft, var(--q-surface-soft)); }
 .q-bundle p { font-size: 14px; }
+/* 좁은 화면: 말풍선을 단추가 아니라 항목 줄 기준으로 펼쳐 화면 밖으로 나가지 않게 한다(티켓 7c60240e) */
+@media (max-width: 767px) { .q-pl li:has(.q-plantip) { position: relative; } .q-tipline, .q-plantip { position: static; } .q-plantip-pop { left: 0; right: 0; width: auto; } }
