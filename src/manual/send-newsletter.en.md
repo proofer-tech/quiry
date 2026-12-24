@@ -66,7 +66,7 @@ Advertising needs **Terms & Consent** to be on, and asks you to confirm once the
 
 ### Credits and the limit
 
-An email costs 10 credits each. If credits fall short, it never sends to only some people, so everyone waits. Top up with **Top up** and it sends right away. Free can send 100 emails a month, and sends beyond the remaining count move to the 1st of next month. Pricing and top-ups are in [Plans and credits](/docs/plan-credits).
+An email costs 10 credits each. If credits fall short, it never sends to only some people, so everyone waits. Top up with **Top up** and it sends right away. There is no monthly cap on the number of emails, so you can send as many as your credits cover. Pricing and top-ups are in [Plans and credits](/docs/plan-credits).
 
 Cancel a scheduled email with **Cancel schedule** on the result screen. It goes back to a draft and you choose recipients again.
 

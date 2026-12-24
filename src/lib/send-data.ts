@@ -1,6 +1,5 @@
 import { claimableState } from "./claimable-limits";
 import { consentEvidence } from "@/lib/consent-evidence";
-import { hasFeature, type PlanRef } from "./plan-table";
 import { loadPlanTable } from "./plan-load";
 import "server-only";
 import { db, must, rpc } from "./db";
@@ -488,12 +487,11 @@ export const enqueueDispatch: Enqueue = async (sendId, delaySec) => {
 };
 
 // ---- 보내기 계획: 광고와 일반의 동의 걸러내기, 야간 처리, 한도(D12, D13) ----
-export const FREE_MONTHLY = 100;
-// 이번 달 한도: 운영자가 정한 workspaces.send_month_limit 이 먼저고, 없으면 send_unlimited 기능이 없는 플랜(Free)만 100통. null 이면 한도 없음
-export async function monthLimit(wsId: string, plan: PlanRef): Promise<number | null> {
+// 이번 달 한도: 운영자가 정한 workspaces.send_month_limit 만 한도다. 없으면 null(한도 없음)이고 크레딧이 유일한 제한이다
+export async function monthLimit(wsId: string): Promise<number | null> {
   const r = await db().from("workspaces").select("send_month_limit").eq("id", wsId).maybeSingle();
   const set = r.error ? null : (r.data as { send_month_limit: number | null } | null)?.send_month_limit ?? null;
-  return set && set > 0 ? set : hasFeature(plan, "send_unlimited") ? null : FREE_MONTHLY;
+  return set && set > 0 ? set : null;
 }
 const KST = 9 * 3600_000;
 const nextEight = (at: Date) => { const k = new Date(at.getTime() + KST); k.setUTCHours(8, 0, 0, 0); if (k.getTime() <= at.getTime() + KST) k.setUTCDate(k.getUTCDate() + 1); return new Date(k.getTime() - KST); };
@@ -580,7 +578,7 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   if (!r.items.length) throw new SendError("no_recipients");
   const firstAd = s.purpose === "ad" && (await stage("first_ad", () => isFirstAd(wsId)));
   if (firstAd && !opts.adAck) throw new SendError("ad_ack");
-  const lim = await stage("limit", () => monthLimit(wsId, ws));
+  const lim = await stage("limit", () => monthLimit(wsId));
   if (lim !== null && (await stage("limit", () => monthUsed(wsId, at ?? new Date()))) + r.items.length > lim) throw new SendError("limit");
   // 크레딧 사전 차단: 받는 사람 수만큼 모자라면 시작하지 않는다(일부만 보내지 않는다). 판정은 DB 의 credit_short 한 곳이다.
   if (Number(await stage("credit", () => rpc<number>("credit_short", { p_ws: wsId, p_meter: "send_mail", p_qty: r.items.length }))) > 0) throw new SendError("credit_short");
