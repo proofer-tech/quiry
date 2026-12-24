@@ -11,7 +11,7 @@ Even if a customer leaves your site after sending a message, your reply still re
 
 ## Where the email button opens
 
-The button in the email or text takes the customer to the same conversation. If the start page exists and the install code is confirmed on that site, it opens in the widget window on that page. Otherwise, for example when the customer asked through a survey or the install code is not confirmed, it opens in quiry's customer conversation screen.
+The button in the email takes the customer to the same conversation. If the start page exists and the install code is confirmed on that site, it opens in the widget window on that page. Otherwise, for example when the customer asked through a survey or the install code is not confirmed, it opens in quiry's customer conversation screen.
 
 ## For signed-in members
 
