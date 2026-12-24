@@ -59,7 +59,7 @@ const keys = { PAYAPP_USERID: "u1", PAYAPP_LINKKEY: "LK", PAYAPP_LINKVAL: "LV", 
   calls.length = 0;
   const r3 = [
     await CARD.requestCardRegistration(other, { buyerName: "홍", buyerPhone: "01012345678" }, on),
-    await CH.requestManualCharge(other, "pack2", { env: on }),
+    await CH.requestManualCharge(other, "pack2", true, { env: on }),
     await B.startBusinessPayment(other, { env: on }),
     await BC.scheduleCancel(other), await BC.undoCancel(other), await BC.deleteCard(other, on), await BC.billingStatus(other),
   ];

@@ -18,7 +18,7 @@ const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); proc
   ok(calls.includes("business_charge_due") && calls.includes("credit_auto_charge_due"), "BUSINESS 를 켜면 둘 다 돈다");
   calls.length = 0;
   let fetched = 0; const f = (async () => { fetched++; return new Response("state=1"); }) as typeof fetch;
-  const m = await requestManualCharge({ isOwner: true, workspaceId: "w", accountId: "a" }, "pack2", { rpc, env: stage1 });
+  const m = await requestManualCharge({ isOwner: true, workspaceId: "w", accountId: "a" }, "pack2", true, { rpc, env: stage1 });
   const c = await requestCardRegistration({ isOwner: true, workspaceId: "w" }, { buyerName: "kim", buyerPhone: "01011112222" }, stage1, f);
   const b = await startBusinessPayment({ isOwner: true, workspaceId: "w" }, { rpc, env: stage1 });
   const bc = await chargeBusiness("w", "2026-12", { rpc, env: stage1 });

@@ -15,9 +15,9 @@ export async function startCardRegistration(ws: string, buyerName: string, buyer
 }
 
 // 크레딧 수동 충전: 등록한 카드로 묶음을 결제한다. 소유자만 부를 수 있다. 지급은 PayApp 통보가 오면 된다.
-export async function chargeCredits(ws: string, pack: string) {
+export async function chargeCredits(ws: string, pack: string, consent: boolean) {
   const ctx = await settingsCtx(ws, undefined, "settings/plan");
-  return requestManualCharge({ isOwner: ctx.isOwner, workspaceId: ctx.workspace.id, accountId: ctx.account.id }, pack);
+  return requestManualCharge({ isOwner: ctx.isOwner, workspaceId: ctx.workspace.id, accountId: ctx.account.id }, pack, consent);
 }
 
 // 해지 예약과 취소, 카드 삭제. 소유자만(함수가 한 번 더 막는다). 해지와 취소는 이벤트를 DB 함수가 같은 트랜잭션에서 남긴다.

@@ -19,36 +19,45 @@ alter table workspaces add column auto_charge_pack text, add column auto_charge_
 \i supabase/migrations/20261225010000_payapp_cancel.sql
 \i supabase/migrations/20261225020000_payapp_charge.sql
 \i supabase/migrations/20261225040000_payapp_checkout.sql
+\i supabase/migrations/20261225092000_charge_consent.sql
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
 do $$
-declare n text; w uuid; w2 uuid; b jsonb; b2 jsonb; id1 uuid; rows int;
+declare n text; acct uuid := gen_random_uuid(); w uuid; w2 uuid; b jsonb; b2 jsonb; id1 uuid; rows int;
 begin
   insert into workspaces (plan) values ('business') returning id into w;
   insert into workspaces (plan) values ('business') returning id into w2;
   -- 카드 없음
-  b := payment_charge_begin(w, 'pack2', false, null);
+  b := payment_charge_begin(w, 'pack2', false, acct, 'cv1');
   perform pass(b->>'error' = 'no_card' and (select count(*) from payments) = 0 and (select count(*) from evs) = 0, '수동 충전은 카드가 없으면 행도 이벤트도 남기지 않는다');
   b := payment_charge_begin(w, 'pack2', true, null);
   perform pass(b->>'error' = 'no_card' and (select status = 'failed' and charge_note = 'no_card' and amount = 24200 from payments where workspace_id = w), '자동 충전은 카드가 없으면 실패 행을 남긴다');
   perform pass((select count(*) from evs where type = 'payment.charge_failed' and ws = w and payload->>'error' = 'no_card') = 1, '카드 없음 사유 이벤트');
-  perform pass(payment_charge_begin(w, 'nope', false, null)->>'error' = 'unknown_pack', '모르는 묶음은 거절');
+  perform pass(payment_charge_begin(w, 'nope', false, acct, 'cv1')->>'error' = 'unknown_pack', '모르는 묶음은 거절');
   insert into workspace_billing_cards (workspace_id, enc_bill, bill_no, buyer_phone) values (w, 'v1.a.b.c', '7', '01012345678'), (w2, 'v1.a.b.c', '8', '01012345678');
+  -- 동의: 수동 충전은 동의 판이 없으면 행 없이 거절, 자동 충전은 동의 인자 없이 통과
+  perform pass(payment_charge_begin(w, 'pack2', false, acct)->>'error' = 'consent_required' and payment_charge_begin(w, 'pack2', false, acct, '')->>'error' = 'consent_required' and payment_charge_begin(w, 'pack2', false, null, 'cv1')->>'error' = 'consent_required' and (select count(*) from payments where workspace_id = w and status = 'requested') = 0, '동의 없는 수동 충전은 consent_required 이고 결제 행이 없다');
+  b := payment_charge_begin(w, 'pack2', false, acct, 'cv1'); id1 := (b->>'payment_id')::uuid;
+  perform pass((select consent_version = 'cv1' and consent_at is not null and consent_account = acct and not auto from payments where id = id1), '동의한 수동 충전은 결제 행에 판, 시각, 계정을 남긴다');
+  update payments set status = 'failed', charge_state = 'failed' where id = id1;
+  b := payment_charge_begin(w, 'pack1', true, null); id1 := (b->>'payment_id')::uuid;
+  perform pass((b->>'ok')::boolean and (select auto and consent_version is null and consent_account is null from payments where id = id1), '자동 충전은 동의 인자 없이 행을 만든다');
+  update payments set status = 'failed', charge_state = 'failed' where id = id1;
   -- 청구액과 이중 청구 방지
-  b := payment_charge_begin(w, 'pack2', false, null);
+  b := payment_charge_begin(w, 'pack2', false, acct, 'cv1');
   id1 := (b->>'payment_id')::uuid;
   perform pass((b->>'ok')::boolean and (b->>'amount')::int = 24200 and (b->>'credits')::bigint = 500000 and b->>'phone' = '01012345678', '청구액은 VAT 포함 24200');
   perform pass((select status = 'requested' and vat = 2200 and provider_ref is null and charge_state = 'pending' from payments where id = id1), '요청 전에 결제 행이 있다(VAT 2200)');
-  perform pass(payment_charge_begin(w, 'pack2', false, null)->>'error' = 'in_progress' and payment_charge_begin(w, 'pack1', true, null)->>'error' = 'in_progress', '결과가 정해지기 전에는 같은 워크스페이스를 다시 청구하지 않는다');
+  perform pass(payment_charge_begin(w, 'pack2', false, acct, 'cv1')->>'error' = 'in_progress' and payment_charge_begin(w, 'pack1', true, null)->>'error' = 'in_progress', '결과가 정해지기 전에는 같은 워크스페이스를 다시 청구하지 않는다');
   begin insert into payments (workspace_id, kind, amount, status, charge_state) values (w, 'pack', 1, 'requested', 'pending'); perform pass(false, '유일 인덱스'); exception when unique_violation then perform pass(true, '진행 중 청구는 DB 인덱스도 한 건만 허용'); end;
   -- 결과를 모르는 건은 남아서 계속 막는다
   perform payment_charge_finish(id1, 'unknown', null, 'payapp_network');
-  perform pass((select charge_state = 'unknown' and status = 'requested' from payments where id = id1) and payment_charge_begin(w, 'pack2', false, null)->>'error' = 'in_progress', 'unknown 은 확인 대상으로 남아 다시 청구하지 않는다');
+  perform pass((select charge_state = 'unknown' and status = 'requested' from payments where id = id1) and payment_charge_begin(w, 'pack2', false, acct, 'cv1')->>'error' = 'in_progress', 'unknown 은 확인 대상으로 남아 다시 청구하지 않는다');
   perform pass((select count(*) from evs where type = 'payment.charge_unknown' and ws = w) = 1, 'unknown 이벤트');
   perform payment_charge_finish(id1, 'sent', 'M1', null);
   perform pass((select charge_state = 'sent' and provider_ref = 'M1' from payments where id = id1) and (select count(*) from evs where type = 'payment.charged' and ws = w and payload->>'mul_no' = 'M1') = 1, 'unknown 이 나중에 sent 로 정리되고 완료 이벤트');
   -- 통보가 먼저 온 경우: 행이 합쳐진다
   update payments set status = 'failed' where id = id1;
-  b := payment_charge_begin(w, 'pack3', false, null); id1 := (b->>'payment_id')::uuid;
+  b := payment_charge_begin(w, 'pack3', false, acct, 'cv1'); id1 := (b->>'payment_id')::uuid;
   perform pass((b->>'amount')::int = 86240, 'pack3 청구액 86240');
   perform payapp_process(payapp_receive(jsonb_build_object('pay_state','4','mul_no','M2','price','86240','var1', w || ':pack'), true));
   perform payment_charge_finish(id1, 'sent', 'M2', null);

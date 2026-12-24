@@ -1,5 +1,6 @@
 // 결제 정기 작업 시험. 플래그가 꺼져 있으면 DB 도 PayApp 도 부르지 않는다. 실행: npx -y tsx scripts/test-billing.ts
 import { runBilling } from "../src/lib/billing";
+import { CONSENT_VERSION } from "../src/lib/credit-pricing";
 import { chargeWithCard, requestManualCharge } from "../src/lib/payapp-charge";
 import { encryptBill, billPay as realBillPay } from "../src/lib/payapp";
 const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
@@ -48,10 +49,12 @@ const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); proc
   }
   // 수동 충전: 소유자만
   paid = []; m = mk(okBegin);
-  const nr = await requestManualCharge({ isOwner: false, workspaceId: "w", accountId: "a" }, "pack2", { rpc: m.rpc, pay: payOk, env: on });
+  const nr = await requestManualCharge({ isOwner: false, workspaceId: "w", accountId: "a" }, "pack2", true, { rpc: m.rpc, pay: payOk, env: on });
   ok(!nr.ok && nr.error === "forbidden" && m.log.length === 0 && paid.length === 0, "소유자가 아니면 DB 도 PayApp 도 부르지 않는다");
-  const or = await requestManualCharge({ isOwner: true, workspaceId: "w", accountId: "a" }, "pack2", { rpc: m.rpc, pay: payOk, env: on });
-  ok(or.ok && m.log[0].a.p_auto === false && m.log[0].a.p_actor === "a" && paid.length === 1, "소유자의 수동 충전은 같은 경로로 결제한다");
+  const nc = await requestManualCharge({ isOwner: true, workspaceId: "w", accountId: "a" }, "pack2", false, { rpc: m.rpc, pay: payOk, env: on });
+  ok(!nc.ok && nc.error === "consent_required" && m.log.length === 0 && paid.length === 0, "동의 없는 수동 충전은 DB 도 PayApp 도 부르지 않는다");
+  const or = await requestManualCharge({ isOwner: true, workspaceId: "w", accountId: "a" }, "pack2", true, { rpc: m.rpc, pay: payOk, env: on });
+  ok(or.ok && m.log[0].a.p_auto === false && m.log[0].a.p_actor === "a" && m.log[0].a.p_consent_version === CONSENT_VERSION && paid.length === 1, "소유자의 수동 충전은 같은 경로로 결제한다");
   // 카드 결제: 가짜 rpc 와 가짜 billPay. 실제 PayApp 은 부르지 않는다.
   const kenv = { ...keys, PAYAPP_ENABLED: "1", BUSINESS_PAY_ENABLED: "1" };
   const noCharge = (async () => ({ ok: true as const })) as never;

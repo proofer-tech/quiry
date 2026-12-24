@@ -4,12 +4,12 @@ do $$
 declare w uuid; b jsonb; r text; x bigint; pid uuid;
 begin
   insert into workspaces (plan) values ('business') returning id into w;
-  b := payment_charge_begin(w, 'pack2', false, null);
+  b := payment_charge_begin(w, 'pack2', false, gen_random_uuid(), 'cv1');
   perform t(b->>'error' = 'no_card', 'P1 카드 없으면 no_card');
   perform card(w, 'P');
-  b := payment_charge_begin(w, 'pack2', false, gen_random_uuid());
+  b := payment_charge_begin(w, 'pack2', false, gen_random_uuid(), 'cv1');
   perform t((b->>'amount')::int = 24200 and b->>'phone' = '01012345678', 'P2 수동 충전 청구액 24200, 등록 전화 사용');
-  perform t(payment_charge_begin(w, 'pack3', false, null)->>'error' = 'in_progress', 'P3 결과 미정 청구가 있으면 두 번째 청구 거절');
+  perform t(payment_charge_begin(w, 'pack3', false, gen_random_uuid(), 'cv1')->>'error' = 'in_progress', 'P3 결과 미정 청구가 있으면 두 번째 청구 거절');
   perform payment_charge_finish((b->>'payment_id')::uuid, 'sent', 'MP1');
   x := bal(w);
   r := notice(jsonb_build_object('pay_state','4','mul_no','MP1','price','24200','var1', w||':pack'));
@@ -18,18 +18,18 @@ begin
   perform t(notice(jsonb_build_object('pay_state','4','mul_no','MP1','price','24200','var1', w||':pack')) = 'duplicate', 'P6 같은 통보 재전송 duplicate');
   perform t(bal(w) - x = 500000, 'P7 재전송에도 한 번만 지급');
   -- 통보 먼저
-  b := payment_charge_begin(w, 'pack1', false, null);
+  b := payment_charge_begin(w, 'pack1', false, gen_random_uuid(), 'cv1');
   r := notice(jsonb_build_object('pay_state','4','mul_no','MP2','price','5390','var1', w||':pack'));
   perform payment_charge_finish((b->>'payment_id')::uuid, 'sent', 'MP2');
   perform t(r = 'processed' and (select count(*) from payments where workspace_id=w and pack_code='pack1') = 1 and (select count(*) from payments where provider_ref='MP2') = 1, 'P8 통보 먼저 와도 결제 행 1개');
   -- 공급가 금액 통보는 실패
-  b := payment_charge_begin(w, 'pack2', false, null); perform payment_charge_finish((b->>'payment_id')::uuid, 'sent', 'MP3');
+  b := payment_charge_begin(w, 'pack2', false, gen_random_uuid(), 'cv1'); perform payment_charge_finish((b->>'payment_id')::uuid, 'sent', 'MP3');
   r := notice(jsonb_build_object('pay_state','4','mul_no','MP3','price','22000','var1', w||':pack'));
   perform t(r = 'failed' and exists (select 1 from evs where ws=w and type='payment.grant_failed'), 'P9 공급가(22000) 통보는 failed + payment.grant_failed: ' || r);
   -- unknown 은 다음 청구를 막는다
   insert into workspaces (plan) values ('business') returning id into w; perform card(w, 'P2');
   b := payment_charge_begin(w, 'pack1', true, null); perform payment_charge_finish((b->>'payment_id')::uuid, 'unknown', null, 'payapp_network');
-  perform t(payment_charge_begin(w, 'pack1', false, null)->>'error' = 'in_progress', 'P10 unknown 충전이 있으면 수동 충전도 거절');
+  perform t(payment_charge_begin(w, 'pack1', false, gen_random_uuid(), 'cv1')->>'error' = 'in_progress', 'P10 unknown 충전이 있으면 수동 충전도 거절');
   perform t((select count(*) from evs where ws=w and type in ('payment.charge_unknown')) = 1, 'P11 payment.charge_unknown 이벤트');
 end $$;
 -- A: 자동 충전 판정
@@ -48,7 +48,7 @@ do $$
 declare w uuid; b jsonb; r text; x bigint; pid uuid;
 begin
   insert into workspaces (plan) values ('business') returning id into w; perform card(w, 'X');
-  b := payment_charge_begin(w, 'pack2', false, null); perform payment_charge_finish((b->>'payment_id')::uuid, 'sent', 'MX1');
+  b := payment_charge_begin(w, 'pack2', false, gen_random_uuid(), 'cv1'); perform payment_charge_finish((b->>'payment_id')::uuid, 'sent', 'MX1');
   perform notice(jsonb_build_object('pay_state','4','mul_no','MX1','price','24200','var1', w||':pack'));
   x := bal(w);
   r := notice(jsonb_build_object('pay_state','70','mul_no','MX1c','orig_mul_no','MX1','price','12100','orig_price','24200'));
@@ -64,7 +64,7 @@ begin
   perform t(notice(jsonb_build_object('pay_state','9','mul_no','MX1')) = 'duplicate', 'X5 같은 9 재통보 duplicate');
   perform t((select count(*) from evs where ws=w and type='payment.cancelled') = 2, 'X6 payment.cancelled 이벤트(70, 9 각 1건)');
   -- payapp_refund 뒤 취소 통보
-  b := payment_charge_begin(w, 'pack1', false, null); perform payment_charge_finish((b->>'payment_id')::uuid, 'sent', 'MX2');
+  b := payment_charge_begin(w, 'pack1', false, gen_random_uuid(), 'cv1'); perform payment_charge_finish((b->>'payment_id')::uuid, 'sent', 'MX2');
   perform notice(jsonb_build_object('pay_state','4','mul_no','MX2','price','5390','var1', w||':pack'));
   pid := (select id from payments where provider_ref='MX2');
   x := bal(w);

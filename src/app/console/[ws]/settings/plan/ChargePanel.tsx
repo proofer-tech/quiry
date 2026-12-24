@@ -62,9 +62,9 @@ export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge
     if (!agree) return setErr(T("settings.plan.err.consent_required"));
     setBusy(true);
     try {
-      const r = await chargeCredits(ws, p.code);
+      const r = await chargeCredits(ws, p.code, agree);
       if (r.ok) { sessionStorage.setItem(WAIT_KEY, JSON.stringify({ at: Date.now(), id: r.paymentId })); setStep(false); setArmed((x) => x + 1); setBusy(false); return; }
-      setErr(T(`settings.plan.err.${["flag_off", "forbidden", "no_card", "in_progress"].includes(r.error) ? r.error : "card_other"}`));
+      setErr(T(`settings.plan.err.${["flag_off", "forbidden", "no_card", "in_progress", "consent_required"].includes(r.error) ? r.error : "card_other"}`));
     } catch { setErr(T("settings.plan.err.card_other")); }
     setBusy(false);
   };
