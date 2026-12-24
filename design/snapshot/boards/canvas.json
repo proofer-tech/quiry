@@ -2020,7 +2020,7 @@
     },
     "SettingsPlan.dc.html": {
       "expand": "fill",
-      "h": 2080,
+      "h": 2180,
       "page": "family",
       "title": "콘솔 전체 설정 요금제 (이번 달 크레딧, Free / Business+ 39,000원과 충전, 개별팩 보기 / Partner 별도 과금)",
       "w": 1440,
@@ -2082,13 +2082,13 @@
       "y": 8130
     },
     "SettingsPlanSingle.dc.html": {
-      "expand": "fill",
+      "x": 9120,
+      "y": 8400,
+      "w": 1440,
       "h": 1500,
       "page": "family",
-      "title": "콘솔 전체 설정 요금제 개별팩 (chat, send, form, term, link Business)",
-      "w": 1440,
-      "x": 9120,
-      "y": 8400
+      "expand": "fill",
+      "title": "콘솔 전체 설정 요금제 개별팩 (담기를 누르면 드로어가 열려요. 눌러 볼 수 있어요)"
     },
     "SettingsProfile.dc.html": {
       "expand": "fill",
@@ -2835,6 +2835,60 @@
       "w": 1440,
       "x": 1520,
       "y": 8380
+    },
+    "SettingsPlanSingleCart.dc.html": {
+      "x": 19760,
+      "y": 8130,
+      "w": 1440,
+      "h": 1100,
+      "page": "family",
+      "expand": "fill",
+      "title": "콘솔 개별팩 담은 드로어 (두 개 담음, 한 번에 결제, Business+까지 4,200원)"
+    },
+    "SettingsPlanSingleCartOver.dc.html": {
+      "x": 21280,
+      "y": 8130,
+      "w": 1440,
+      "h": 1100,
+      "page": "family",
+      "expand": "fill",
+      "title": "콘솔 개별팩 담은 드로어 (합이 Business+를 넘어 Business+ 권유)"
+    },
+    "SettingsPlanSinglePay.dc.html": {
+      "x": 22800,
+      "y": 8130,
+      "w": 1440,
+      "h": 1100,
+      "page": "family",
+      "expand": "fill",
+      "title": "콘솔 개별팩 한 번에 결제 확인 팝업 (카드 등록 전)"
+    },
+    "SettingsPlanSingleAdd.dc.html": {
+      "x": 24320,
+      "y": 8130,
+      "w": 1440,
+      "h": 1100,
+      "page": "family",
+      "expand": "fill",
+      "title": "콘솔 개별팩 쓰는 중에 더 담은 드로어 (남은 날만큼 결제)"
+    },
+    "SettingsPlanSingleAsk.dc.html": {
+      "x": 25840,
+      "y": 8130,
+      "w": 1440,
+      "h": 1100,
+      "page": "family",
+      "expand": "fill",
+      "title": "콘솔 개별팩 담은 드로어, 결제가 열리기 전 (문의하기)"
+    },
+    "SettingsPlanChargeOne.dc.html": {
+      "x": 27360,
+      "y": 8130,
+      "w": 1440,
+      "h": 1100,
+      "page": "family",
+      "expand": "fill",
+      "title": "콘솔 전체 설정 요금제 충전, 개별팩 하나만 쓰는 중 (그 앱 기준 환산)"
     }
   },
   "createdOnFiles": {
@@ -4300,7 +4354,13 @@
     "ClaimTaken.dc.html",
     "SettingsPlanCharge.dc.html",
     "SettingsPlanBusinessStart.dc.html",
-    "SettingsPlanAutoCharge.dc.html"
+    "SettingsPlanAutoCharge.dc.html",
+    "SettingsPlanSingleCart.dc.html",
+    "SettingsPlanSingleCartOver.dc.html",
+    "SettingsPlanSinglePay.dc.html",
+    "SettingsPlanSingleAdd.dc.html",
+    "SettingsPlanSingleAsk.dc.html",
+    "SettingsPlanChargeOne.dc.html"
   ],
   "pages": [
     {
