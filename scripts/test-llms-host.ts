@@ -1,5 +1,6 @@
 // 호스트별 llms.txt 시험. 실행: npx -y tsx scripts/test-llms-host.ts
 import assert from "node:assert/strict";
+import { SEED } from "../src/lib/plan-table";
 process.env.PUBLIC_BASE_URL = "https://quiry.me";
 const { llmsBody } = await import("../src/lib/llms");
 const hosts: [string, string, string][] = [
@@ -27,7 +28,7 @@ assert.equal(llmsBody("lead.quiry.me"), llmsBody("quiry.me"));
 // 앱별: 그 모듈만, 개별팩 이름과 가격, 패밀리 링크
 assert.ok(llmsBody("form.quiry.me").includes('data-modules="form"') && !llmsBody("form.quiry.me").includes('data-modules="chat'));
 assert.ok(llmsBody("term.quiry.me").includes('data-modules="term"'));
-assert.ok(llmsBody("form.quiry.me").includes("form Business") && llmsBody("form.quiry.me").includes("19,000"));
+assert.ok(llmsBody("form.quiry.me").includes("form Business") && llmsBody("form.quiry.me").includes(SEED.appPacks.form.price_won.toLocaleString("en-US")));
 for (const [h] of hosts.slice(2)) assert.ok(llmsBody(h).trimEnd().endsWith("(https://quiry.me/llms.txt)"), `${h} 패밀리 링크`);
 // 아직 없는 장은 링크에서 빠진다
 assert.ok(!llmsBody("link.quiry.me").includes("link-campaign") || /link-campaign\.md/.test(llmsBody("link.quiry.me")));
