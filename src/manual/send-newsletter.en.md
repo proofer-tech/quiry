@@ -18,10 +18,11 @@ If you leave a field empty, only that field falls back to the workspace's shared
 
 1. Open **Mail domain** under **Send settings** in **settings**.
 2. Press **Add domain**, type a domain such as `example.com`, and press **Add**.
-3. Add the **DNS records** from the table where you manage the domain. **Copy all** copies them in one go. Hosts that support automatic setup, such as Cloudflare, Vercel and GoDaddy, show their own button.
-4. Press **Check now** after adding them. They are also checked automatically four times a day, and it can take minutes to a day.
+3. Add the ownership TXT at the top of the table (`_quiry.example.com`) where you manage the domain, then press **Check now**. Once the TXT is found, three DKIM records appear in the table.
+4. Add the rest of the **DNS records** from the table. **Copy all** copies them in one go. Hosts that support automatic setup, such as Cloudflare, Vercel and GoDaddy, show their own button.
+5. Press **Check now** after adding them. They are also checked automatically four times a day, and it can take minutes to a day. Next to the status you can see whether the TXT and DKIM are each found.
 
-When the status becomes **Verified**, you're done. The three DKIM rows are required and DMARC is recommended. If the records of a verified domain disappear, sending on that domain stops, and it reopens once you restore them. Before verification, **Send a test to me** still goes out from a quiry address.
+When the status becomes **Verified**, you're done. The ownership TXT and the three DKIM rows are required, and DMARC is recommended. If the records of a verified domain disappear, sending on that domain stops, and it reopens once you restore them. Before verification, **Send a test to me** still goes out from a quiry address.
 
 > Free allows 1 domain.
 
@@ -104,7 +105,7 @@ You can do the same jobs with MCP tools. Connecting is in [Check and reply to co
 
 Tell the AI tool to go in this order.
 
-1. Check for a verified domain with `list_send_domains`. If there is none, put the DNS records that `add_send_domain` returns into your DNS host and confirm with `check_send_domain`.
+1. Check for a verified domain with `list_send_domains`. If there is none, put the ownership TXT that `add_send_domain` returns into your DNS host and confirm with `check_send_domain`. Then add the DKIM records that appear and check again with `check_send_domain`.
 2. Check with `get_send_settings` that company, address and contact are filled in. If not, fill them with `update_send_settings`.
 3. Give `create_send` the `subject`, `blocks` and `audience`. Block types are `p` `h1` `h2` `quote` `ul` `ol` `img` `btn` `hr` `sp`. `img` needs `alt`, and `btn` needs a `label` and an https `url`. For recipients, give conditions in `cond` of `audience`, or give addresses directly in `emails`.
 4. Ask it to send a test to your own address with `send_test` first.

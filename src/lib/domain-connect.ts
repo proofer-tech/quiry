@@ -4,7 +4,8 @@ import type { Rec } from "@/lib/send-domain-dns";
 
 // Domain Connect 감지: `_domainconnect.<도메인>` TXT 가 가리키는 호스트의 /v2/<도메인>/settings 를 읽는다.
 // 템플릿이 DNS 업체에 등록되기 전에는 적용 URL 을 내지 않는다(DOMAIN_CONNECT_TEMPLATE_READY=1 일 때만). docs/domain-connect.md
-export const PROVIDER_ID = "quiry.me", SERVICE_ID = "send-dkim";
+// 템플릿 둘: send-verify 는 소유 확인 TXT 한 줄(TXT 확인 전, DKIM 값이 아직 없을 때), send-dkim 은 TXT 와 DKIM 세 줄과 DMARC.
+export const PROVIDER_ID = "quiry.me", SERVICE_ID = "send-dkim", VERIFY_SERVICE_ID = "send-verify";
 // 서버가 고객이 정한 호스트로 요청을 보내므로(SSRF) 티켓이 정한 업체 도메인만 허용한다.
 const ALLOWED = ["cloudflare.com", "vercel.com", "godaddy.com", "ionos.com"];
 const allowed = (h: string) => ALLOWED.some((a) => h === a || h.endsWith("." + a));
@@ -26,8 +27,13 @@ export async function detect(domain: string, records: Rec[], redirect: string, d
     if (!s?.urlSyncUX || !/^https:\/\//.test(s.urlSyncUX)) return { supported: false };
     const p = s.providerName ?? host;
     if (!ready) return { supported: true, provider: p, url: null };
-    const q = new URLSearchParams({ domain, redirect_uri: redirect });
-    records.filter((r) => r.purpose === "dkim").forEach((r, i) => q.set(`dkim${i + 1}`, r.name.split("._domainkey.")[0]));
-    return { supported: true, provider: p, url: `${s.urlSyncUX.replace(/\/$/, "")}/v2/domainTemplates/providers/${PROVIDER_ID}/services/${SERVICE_ID}/apply?${q}` };
+    // 두 템플릿 모두 %verify% 를 쓰므로 소유 확인 TXT 가 없는 행(키 없는 옛 행)은 URL 을 내지 않는다.
+    const own = records.find((r) => r.purpose === "ownership");
+    if (!own) return { supported: true, provider: p, url: null };
+    const q = new URLSearchParams({ domain, verify: own.value.replace(/^quiry-verify=/, "") });
+    const dkim = records.filter((r) => r.purpose === "dkim");
+    dkim.forEach((r, i) => q.set(`dkim${i + 1}`, r.name.split("._domainkey.")[0]));
+    q.set("redirect_uri", redirect);
+    return { supported: true, provider: p, url: `${s.urlSyncUX.replace(/\/$/, "")}/v2/domainTemplates/providers/${PROVIDER_ID}/services/${dkim.length ? SERVICE_ID : VERIFY_SERVICE_ID}/apply?${q}` };
   } catch { return { supported: false }; }
 }

@@ -44,7 +44,7 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 
 A Send button block (`btn`) can take `color` (for example `#3A79E3`). Invalid values are dropped, and without it the default button color from Send settings is used. Read and change the default with `btn_color` in `get_send_settings` and `update_send_settings`. Button text turns white or black to match the button color.
 
-`list_send_domains` and `check_send_domain` return a `status` for each DNS record (`success`, `failed`, `pending`). A domain is verified once the three DKIM records pass. MAIL FROM is optional. `check_send_domain` also restarts the MAIL FROM check.
+`list_send_domains` and `check_send_domain` return a `status` for each DNS record (`success`, `failed`, `pending`). The ownership TXT (`_quiry.<domain>`, `purpose` `ownership`) comes first. Add it and check first; the three DKIM records then appear, and the domain is verified once DKIM passes too. Each domain has `txt_state` and `dkim_state`, and until it is verified `reason` is `txt_unverified` or `dkim_unverified`. MAIL FROM is optional. `check_send_domain` also restarts the MAIL FROM check.
 
 In `get_conversation`, `conversation.notify_declined_at` is when the customer chose "Maybe later" on the notification contact card. Choosing it also adds one `conversation.notify_declined` entry to `list_events`.
 

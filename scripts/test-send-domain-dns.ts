@@ -26,4 +26,9 @@ assert.equal(recStatus("dkim", null, null), "pending");
 assert.equal(recStatus("mail_from", "success", "failed"), "failed");
 assert.equal(recStatus("spf", "pending", "success"), "success");
 assert.equal(recStatus("dmarc", "success", "success"), null);
+// 소유 확인 TXT 는 저장 순서와 무관하게 표 맨 앞이고, 상태는 txt_status 를 따른다.
+const withOwn = [...rs, { type: "TXT" as const, name: `_quiry.${d}`, value: "quiry-verify=k", purpose: "ownership", required: true }];
+assert.deepEqual(visibleRecords(withOwn, false).map((r) => r.purpose), ["ownership", "dkim", "dkim", "dkim", "dmarc"]);
+assert.equal(recStatus("ownership", "success", "success", "pending"), "pending");
+assert.equal(recStatus("ownership", "pending", null, "success"), "success");
 console.log("send-domain-dns ok");

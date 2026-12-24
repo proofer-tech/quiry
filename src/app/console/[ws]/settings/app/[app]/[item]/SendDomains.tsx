@@ -2,11 +2,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
-import { visibleRecords, shownValue, copyAll, bindZone, recStatus, type Rec } from "@/lib/send-domain-dns";
+import { visibleRecords, shownValue, copyAll, bindZone, recStatus, txtState, dkimState, type Rec, type RecState } from "@/lib/send-domain-dns";
 
 // 센드 메일 도메인: 추가, DNS 값 표(줄 복사, 전부 복사, BIND 복사), 상태와 다시 확인(시안 SendDomains). 서버 호출은 콘솔 op send-domain-* 를 쓴다.
-// Domain Connect 자동 넣기는 따로 티켓이 맡는다.
-type Dom = { id: string; domain: string; status: "pending" | "verified" | "failed"; dkim_status: string | null; mail_from_status: string | null; dns_records: Rec[]; checked_at: string | null };
+// 소유 확인 TXT 를 표 맨 앞에 두고, 도메인 상태 옆에 TXT 와 DKIM 확인 상태를 따로 보인다. TXT 확인 전에는 DKIM 값이 아직 없다.
+type Dom = { id: string; domain: string; status: "pending" | "verified" | "failed"; txt_status?: string | null; dkim_status: string | null; mail_from_status: string | null; dns_records: Rec[]; checked_at: string | null };
 const REC_CHIP = { success: ["success", "ok"], failed: ["danger", "failed"], pending: ["memo", "seeking"] } as const;
 const CHIP = { verified: "success", pending: "memo", failed: "danger" } as const;
 const ICON = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>;
@@ -19,6 +19,7 @@ const fmt = (iso: string | null, never: string) => (iso ? new Date(iso).toLocale
 
 export default function SendDomains({ ws, locale, initial, limit, usedId, usedBy, manage }: { ws: string; locale: Locale; initial: Dom[]; limit: number | null; usedId: string | null; usedBy: string; manage: boolean }) {
   const T = (k: string, v?: Record<string, string>) => Object.entries(v ?? {}).reduce((s, [a, b]) => s.replace(`{${a}}`, b), t(locale, `settings.app.sd.${k}`));
+  const chip = (st: RecState | null, label?: string) => { if (!st) return <span className="q-muted">-</span>; const [c, k] = REC_CHIP[st]; return <span className={`q-chip ${c}`}>{label ? `${label} ${T(k)}` : T(k)}</span>; };
   const router = useRouter();
   const [open, setOpen] = useState<string | null>(initial.find((d) => d.status !== "verified")?.domain ?? initial[0]?.domain ?? null);
   const [adding, setAdding] = useState(false);
@@ -28,11 +29,12 @@ export default function SendDomains({ ws, locale, initial, limit, usedId, usedBy
   const [advanced, setAdvanced] = useState(false);
   const [copied, setCopied] = useState("");
   const [dc, setDc] = useState<{ supported?: boolean; provider?: string; url?: string | null }>({});
+  const openRecs = initial.find((d) => d.domain === open)?.dns_records.length ?? 0; // TXT 확인 뒤 DKIM 값이 생기면 자동 넣기 URL 을 다시 받는다
   useEffect(() => {
     setDc({});
     if (!open) return;
     fetch(`/api/console/${ws}/send-domain-connect`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ domain: open }) }).then((r) => r.json()).then(setDc).catch(() => null);
-  }, [ws, open]);
+  }, [ws, open, openRecs]);
   const full = limit !== null && initial.length >= limit;
   const call = async (op: string, domain: string) => {
     setBusy(true); setErr("");
@@ -63,7 +65,8 @@ export default function SendDomains({ ws, locale, initial, limit, usedId, usedBy
             {initial.map((d) => (
               <tr key={d.id} style={d.domain === open ? { background: "var(--q-surface-soft)" } : undefined}>
                 <td><b>{d.domain}</b></td>
-                <td><span className={`q-chip dot ${CHIP[d.status]}`}>{T(d.status)}</span></td>
+                <td><span className="q-actions"><span className={`q-chip dot ${CHIP[d.status]}`}>{T(d.status)}</span>
+                  {d.status !== "verified" && <>{chip(txtState(d), "TXT")}{txtState(d) === "success" && chip(dkimState(d), "DKIM")}</>}</span></td>
                 <td className={usedId === d.id && usedBy ? "" : "q-muted"}>{usedId === d.id && usedBy ? usedBy : T("none")}</td>
                 <td className="q-num q-muted">{fmt(d.checked_at, T("never"))}</td>
                 <td style={{ textAlign: "right" }}><span className="q-actions" style={{ justifyContent: "flex-end" }}>
@@ -79,6 +82,7 @@ export default function SendDomains({ ws, locale, initial, limit, usedId, usedBy
         <div className="q-sech"><h2>{T("dnsFor", { domain: cur.domain })}</h2><span className="q-tiny">{T("auto")}</span></div>
         {manage && dc.supported && dc.url && <div className="q-banner ok">{CHECK}<div className="q-bt"><b>{T("dcTitle", { domain: cur.domain, provider: dc.provider ?? "" })}</b>{T("dcBody")}</div>
           <div className="q-ba"><a className="q-btn xs" href={dc.url} rel="noopener noreferrer">{T("dcGo", { provider: dc.provider ?? "" })}</a></div></div>}
+        {cur.status !== "verified" && txtState(cur) !== "success" && <div className="q-banner">{INFO}<div className="q-bt"><b>{T("txtTitle")}</b>{T("txtBody")}</div></div>}
         <div className="q-sech"><span className="q-muted">{T("manual")}</span><span className="q-actions">
           <button type="button" className="q-btn outline xs" onClick={() => void copy("all", copyAll(rows))}>{ICON}{copied === "all" ? T("copied") : T("copyAll")}</button>
           <button type="button" className="q-btn ghost xs" onClick={() => void copy("bind", bindZone(rows))}>{copied === "bind" ? T("copied") : T("copyBind")}</button></span></div>
@@ -86,7 +90,7 @@ export default function SendDomains({ ws, locale, initial, limit, usedId, usedBy
           {rows.map((r, i) => (
             <tr key={i}><td>{r.type}</td><td className="q-mono">{r.name}</td><td className="q-mono">{shownValue(r)}</td>
               <td><span className={`q-chip${r.required ? " brand" : ""}`}>{T(r.required ? "required" : "recommended")}</span></td>
-              <td>{(() => { const st = recStatus(r.purpose, cur.dkim_status, cur.mail_from_status); if (!st) return <span className="q-muted">-</span>; const [c, k] = REC_CHIP[st]; return <span className={`q-chip ${c}`}>{T(k)}</span>; })()}</td>
+              <td>{chip(recStatus(r.purpose, cur.dkim_status, cur.mail_from_status, cur.txt_status))}</td>
               <td style={{ textAlign: "right" }}><button type="button" className="q-copy" aria-label={T("copyRow", { name: r.name })} title={copied === `r${i}` ? T("copied") : t(locale, "common.copy")} onClick={() => void copy(`r${i}`, shownValue(r))}>{ICON}</button></td></tr>
           ))}
         </tbody></table></div>

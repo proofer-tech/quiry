@@ -11,6 +11,8 @@ const rows: any[] = [
   { workspace_id: "w", domain: "f.com", status: "failed", created_at: iso(5 * H), checked_at: iso(1 * H) },
 ];
 rows.forEach((r) => { r.dns_records ??= []; });
+const own = { type: "TXT", name: "_quiry.p-new.com", value: "quiry-verify=k1", purpose: "ownership", required: true };
+rows[0].dns_records = [{ type: "TXT", name: "_dmarc.p-new.com", value: "v=DMARC1; p=none;", purpose: "dmarc", required: false }, own];
 const q = () => { const f: [string, any][] = []; let gte: string | null = null; let up: any = null; const b: any = { select: () => b, update: (v: any) => { up = v; return b; }, order: () => b, eq: (k: string, v: any) => { f.push([k, v]); return b; }, gte: (_k: string, v: string) => { gte = v; return b; },
   maybeSingle: () => { const r = rows.find((x: any) => f.every(([k, v]) => x[k] === v)) ?? null; if (r && up) Object.assign(r, up); return Promise.resolve({ data: r, error: null }); },
   then: (a: any, c: any) => Promise.resolve({ data: rows.filter((r: any) => f.every(([k, v]) => r[k] === v) && (!gte || r.created_at >= gte)), error: null }).then(a, c) }; return b; };
@@ -37,6 +39,13 @@ const get = (path: string, auth?: string) => require("../src/app/api/cron/send-d
   ok((await call(ctx([]), "send-domain-list")).status === 403, "권한 없이 목록 -> 403");
   const l = await call(ctx(["send.read"]), "send-domain-list");
   ok(l.status === 200 && l.body.domains.length === 5, "send.read 로 목록 200");
+  const pn = l.body.domains.find((d: any) => d.domain === "p-new.com"), vf = l.body.domains.find((d: any) => d.domain === "v-fresh.com");
+  ok(pn.dns_records[0].purpose === "ownership" && pn.dns_records[0].name === "_quiry.p-new.com" && pn.dns_records[0].value === "quiry-verify=k1" && pn.dns_records[0].status === "pending", "API 목록: ownership TXT 가 맨 앞이고 status pending");
+  ok(pn.reason === "txt_unverified" && pn.txt_state === "pending" && vf.reason === null && vf.txt_state === "success", "API 목록: TXT 미확인은 reason txt_unverified, verified 는 reason null");
+  const { domainOut } = require("../src/lib/send-domain-dns");
+  const dk = domainOut({ status: "pending", txt_status: "success", dkim_status: "pending", mail_from_status: null, dns_records: [own] });
+  ok(dk.reason === "dkim_unverified" && dk.dkim_state === "pending" && dk.dns_records[0].status === "success", "TXT 확인, DKIM 미확인은 reason dkim_unverified 이고 ownership status success");
+  ok(domainOut({ status: "failed", txt_status: "success", dkim_status: "failed", mail_from_status: null, dns_records: [] }).reason === "dkim_unverified", "DKIM 실패도 dkim_unverified");
   ok((await call(ctx(["send.write"], { locked_at: "x" }), "send-domain-remove", { domain: "a.com" })).status === 403, "잠긴 워크스페이스 쓰기 -> 403");
   ok((await call(ctx(["send.write"]), "send-domain-check", { domain: "nope.com" })).status === 404, "없는 도메인 확인 -> 404");
   ok((await call(ctx(["send.write"]), "send-domain-add", {})).status === 400, "도메인 없으면 400");
@@ -52,6 +61,8 @@ const get = (path: string, auth?: string) => require("../src/app/api/cron/send-d
   registerSend({ registerTool: (n: string, _o: unknown, cb: any) => { names.push(n); cbs[n] = cb; } });
   const want = ["list_send_domains", "add_send_domain", "check_send_domain", "remove_send_domain"];
   ok(want.every((n) => names.includes(n)) && names.includes("list_sends") && names.includes("get_send_report"), "MCP 도구 4종 등록, 기존 도구 유지");
-  ok((await cbs.list_send_domains({}, {})).content[0].text.includes('"domains"'), "send.read 로 list_send_domains");
+  const ml = JSON.parse((await cbs.list_send_domains({}, {})).content[0].text);
+  const mp = ml.domains.find((d: any) => d.domain === "p-new.com");
+  ok(mp.dns_records[0].purpose === "ownership" && mp.dns_records[0].value === "quiry-verify=k1" && mp.dns_records[0].status === "pending" && mp.reason === "txt_unverified", "MCP list_send_domains: ownership TXT 와 reason txt_unverified");
   ok((await cbs.add_send_domain({ domain: "a.com" }, {})).isError === true, "send.read 만으로 add_send_domain 거절");
 })();

@@ -1,6 +1,7 @@
 import "server-only";
 import { assertCan, type ConsoleCtx } from "./console-auth";
 import { detect } from "./domain-connect";
+import { domainOut } from "./send-domain-dns";
 import { addDomain, checkDomain, domainErrorStatus, listDomains, removeDomain } from "./send-domains";
 
 // 센드 도메인 콘솔 op(콘솔 route 가 넘긴다): send-domain-list 는 send.read, add/check/remove 는 send.write.
@@ -21,10 +22,10 @@ export async function sendDomainOp(ctx: ConsoleCtx, op: string, b: Record<string
       if (!row) return { status: 404, body: { error: "domain_not_found" } };
       return { status: 200, body: await detect(row.domain, row.dns_records, `${process.env.PUBLIC_BASE_URL ?? ""}/console/${ctx.workspace.slug}/settings/app/send/domain`) };
     }
-    if (read) return { status: 200, body: { domains: await listDomains(ws) } };
+    if (read) return { status: 200, body: { domains: (await listDomains(ws)).map(domainOut) } };
     if (!domain) return { status: 400, body: { error: "bad_request" } };
-    if (op === "send-domain-add") return { status: 200, body: { domain: await addDomain(ws, domain, actor) } };
-    if (op === "send-domain-check") return { status: 200, body: { domain: await checkDomain(ws, domain.trim().toLowerCase(), actor) } };
+    if (op === "send-domain-add") return { status: 200, body: { domain: domainOut(await addDomain(ws, domain, actor)) } };
+    if (op === "send-domain-check") return { status: 200, body: { domain: domainOut(await checkDomain(ws, domain.trim().toLowerCase(), actor)) } };
     await removeDomain(ws, domain.trim().toLowerCase(), actor);
     return { status: 200, body: { ok: true } };
   } catch (e) {

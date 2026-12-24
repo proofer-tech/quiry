@@ -44,7 +44,7 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 발송 메일의 버튼 블록(`btn`)에는 `color`(예: `#3A79E3`)를 넣을 수 있어요. 형식이 틀린 값은 버려지고, 비우면 발송 설정의 기본 버튼 색을 써요. 기본 버튼 색은 `get_send_settings`, `update_send_settings`의 `btn_color`로 읽고 바꿔요. 버튼 글자는 버튼 색에 맞춰 흰색이나 검정으로 정해져요.
 
-발송 도메인은 `list_send_domains`, `check_send_domain`이 레코드마다 `status`(`success`, `failed`, `pending`)를 돌려줘요. DKIM 세 줄이 통과하면 도메인이 verified이고, MAIL FROM은 선택이에요. `check_send_domain`은 MAIL FROM 확인도 다시 시작해요.
+발송 도메인은 `list_send_domains`, `check_send_domain`이 레코드마다 `status`(`success`, `failed`, `pending`)를 돌려줘요. 소유 확인 TXT(`_quiry.<도메인>`, `purpose`가 `ownership`)가 맨 앞에 와요. 이 TXT를 먼저 넣고 확인하면 DKIM 값 세 줄이 나오고, DKIM까지 통과하면 도메인이 verified예요. 도메인마다 `txt_state`, `dkim_state`가 따로 오고, 인증 전에는 `reason`이 `txt_unverified`나 `dkim_unverified`예요. MAIL FROM은 선택이에요. `check_send_domain`은 MAIL FROM 확인도 다시 시작해요.
 
 `get_conversation`의 `conversation.notify_declined_at`은 고객이 알림 연락처 카드에서 "다음에 할게요"를 누른 시각이고, 누르면 `list_events`에 `conversation.notify_declined`가 한 줄 남아요.
 

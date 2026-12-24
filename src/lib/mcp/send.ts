@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { cancelSend, confirmSend, createSend, getSend, listSends, loadSendWs, reportOf, saveSender, sendTest, updateSend, SendError, type SendActor, type SendRow } from "../send-data";
 import { isHex, type Sender } from "../send-blocks";
-import { recStatus } from "../send-domain-dns";
+import { domainOut } from "../send-domain-dns";
 import { type DomainRow, addDomain, checkDomain, domainErrorStatus, listDomains, removeDomain } from "../send-domains";
 import { auditMcp, err, json, mcpCtx, notFound, T, tokOf, requireKey, requireAnyKey, type Srv, type Tok } from "./guard";
 
@@ -141,8 +141,8 @@ export function registerSend(server: Srv) {
       }
     });
   const dactor = (t: Tok) => ({ type: "token", id: t.tokenId, via: "mcp" });
-  // 레코드마다 status(success, failed, pending, dmarc 는 null)를 붙인다. 화면 칩과 같은 규칙이다.
-  const withRec = (d: DomainRow) => ({ ...d, dns_records: d.dns_records.map((r) => ({ ...r, status: recStatus(r.purpose, d.dkim_status, d.mail_from_status) })) });
+  // 레코드마다 status(success, failed, pending, dmarc 는 null)와 도메인의 txt_state, dkim_state, reason 을 붙인다. 화면 칩과 같은 규칙이다(send-domain-dns.ts).
+  const withRec = (d: DomainRow) => domainOut(d);
   domainTool("list_send_domains", {}, ["send.read", "send.write", "send.deliver"], async (t) => ({ domains: (await listDomains(t.workspaceId)).map(withRec) }));
   domainTool("add_send_domain", { domain: z.string().max(300) }, ["send.write"], async (t, d) => ({ domain: withRec(await addDomain(t.workspaceId, d, dactor(t))) }));
   domainTool("check_send_domain", { domain: z.string().max(300) }, ["send.write"], async (t, d) => ({ domain: withRec(await checkDomain(t.workspaceId, d.trim().toLowerCase(), dactor(t))) }));
