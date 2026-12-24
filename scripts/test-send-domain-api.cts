@@ -52,4 +52,9 @@ const get = (path: string, auth?: string) => require("../src/app/api/cron/send-d
   ok(want.every((n) => names.includes(n)) && names.includes("list_sends") && names.includes("get_send_report"), "MCP 도구 4종 등록, 기존 도구 유지");
   ok((await cbs.list_send_domains({}, {})).content[0].text.includes('"domains"'), "send.read 로 list_send_domains");
   ok((await cbs.add_send_domain({ domain: "a.com" }, {})).isError === true, "send.read 만으로 add_send_domain 거절");
+  keys.add("send.write");
+  for (const d of ["send.quiry.me", "proofer.tech"]) {
+    const r = await cbs.add_send_domain({ domain: d }, {});
+    ok(r.isError === true && JSON.stringify(r).includes("domain_reserved"), `MCP add_send_domain ${d} -> domain_reserved`);
+  }
 })();
