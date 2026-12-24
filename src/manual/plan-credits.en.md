@@ -37,6 +37,45 @@ Turn on only the apps you use among chat, send, form, term, and link. You can ha
 
 With any app pack, you can hold up to 100,000 customer contacts. The credits of the packs you turn on add up to one balance, and you can top up with app packs alone. When the packs you picked add up to more than the Business+ price of KRW 39,000, Business+ is the better fit. That is usually the case with three or more apps. Business+ includes the features of every app.
 
+### Add to cart and pay once
+
+Press **Add** on a card and a drawer opens on the right with the packs you added. Add or remove packs there and check the monthly credits, monthly price before VAT, VAT, next billing date, and monthly charge. Adding alone does not charge you. The button at the bottom pays for everything you added in one charge.
+
+- Each workspace has one card and one billing date. The day of the first payment is the billing date.
+- When the first payment goes through, every pack you added turns on, and the monthly credits of those packs are added to your remaining credits.
+- After that, the monthly prices of the packs you use are added up and charged once on each billing date.
+- Only the workspace owner can pay. Members can add packs to look, but cannot pay.
+- On a workspace where payment is not open, the bottom button is **Ask about the packs I added**. The pack names and prices go at the start of the inquiry.
+- If the first payment fails, nothing is turned on.
+
+### Adding while you are using packs
+
+If you add a pack and pay while you already use packs, it turns on right away. You pay only for the days left in the current billing cycle.
+
+> Monthly price of the added pack before VAT x days from today to the day before the next billing date / days in this billing cycle. Rounded to the won, then VAT is added.
+
+For example, adding form (KRW 14,900) with 16 days left of a 31-day cycle costs KRW 7,690 plus VAT, which is KRW 8,459. Credits work the same way. Credits are refilled on the 1st, so you get the added pack's credits for the days from the day you add it to the end of the month right away, and the full monthly credits from the 1st of next month. From the next billing date, the added pack is included in the combined charge.
+
+- Adding twice on the same day is calculated separately each time. Neither is blocked, and neither is charged twice.
+- If the amount is below the minimum card payment, nothing is charged that day and the pack just turns on. Its price is included from the next billing date.
+- If the payment fails, the added pack does not turn on.
+
+### Removing a pack
+
+When you remove a pack, you keep using it **until the next billing date**, and it is not charged from that day. You can undo the removal any time before then. Fees you already paid are not refunded by the day. If you remove every pack, you move to Free on the billing date. You schedule and undo removals in the billing area.
+
+### Switching to Business+
+
+You can start Business+ even while you use app packs. It switches right away, and you pay the full month, KRW 42,900 with VAT. App pack fees are not taken back after the fact.
+
+- The day you pay is the new billing date, and the app pack billing ends.
+- For credits, **1,000,000 is added to your remaining credits.** It does not top you up to 1,000,000. Starting from Free works the same way.
+- Monthly renewal payments do not add it again. Monthly credits are refilled on the 1st.
+
+### When a payment fails or is canceled
+
+If a payment fails, you get a 7-day grace period and we retry at set intervals. If it still fails after that, every pack turns off and you move to Free. If a payment is canceled in full, the packs it turned on turn off, and the unused part of the credits it gave is taken back. Your balance never goes below zero, and topped-up credits are left alone.
+
 ## Limits on Free
 
 - You can own 1 workspace. Workspaces you were invited to do not count.
@@ -79,7 +118,7 @@ A few things use no credits.
 - System mail such as result notices, 2-year reconfirmation, and reply notifications.
 - Visitors who open the widget and never send an inquiry.
 
-For example, if you use one service only, Free's 100,000 credits cover 10,000 emails, 1,100 conversations, or 3,300 survey responses. Business+'s 1,000,000 credits cover ten times that.
+For example, if you spend Free's 100,000 credits on one thing only, that is 1,100 new inquiries, 10,000 sent emails, 3,300 survey responses, or 100,000 consent records or link clicks. Business+'s 1,000,000 credits cover ten times that.
 
 ## Charges expected in the next 7 days
 
@@ -109,6 +148,16 @@ On Business+ or a workspace with an app pack, pick a pack under the top-up butto
 | 2,000,000 credits | KRW 78,400 | KRW 86,240 | KRW 392 |
 
 Prices exclude VAT, and your card is charged with 10% VAT added.
+
+The top-up screen shows what the pack you pick covers, in this order: new inquiries, sent emails, survey responses, consent records, link clicks. The numbers are for spending on one thing only.
+
+| Pack | New inquiries | Sent emails | Survey responses | Consent records | Link clicks |
+|---|---|---|---|---|---|
+| 100,000 credits | 1,100 | 10,000 | 3,300 | 100,000 | 100,000 |
+| 500,000 credits | 5,500 | 50,000 | 16,000 | 500,000 | 500,000 |
+| 2,000,000 credits | 22,000 | 200,000 | 66,000 | 2,000,000 | 2,000,000 |
+
+A workspace with only app packs sees just the rows for the apps it uses. With form alone, for example, only survey responses show.
 
 Monthly credits are used first, then topped-up credits. Topped-up credits carry over to the next month and are valid for one year from the day you pay. Within 7 days of topping up, the part you have not used is refunded. After 7 days it is not refunded.
 
