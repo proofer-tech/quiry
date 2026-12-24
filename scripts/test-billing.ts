@@ -81,9 +81,14 @@ const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); proc
   // 첫 결제: 소유자만, 꺼지면 외부 호출 없음
   const { startBusinessPayment } = await import("../src/lib/billing");
   t = mkb(() => ({ ok: true, mul_no: "f1", receiptUrl: "", price: "" }));
-  const mkd = { rpc: async (fn: string, a: Record<string, unknown>) => { t.log.push({ fn, args: a }); return (fn === "business_charge_card" ? card : fn === "business_charge_begin" ? { id: "p", amount: 42900 } : 0) as never; }, billPay: (async () => { t.billed.push(1); return { ok: true, mul_no: "f1", receiptUrl: "", price: "" }; }) as never, env: kenv };
+  let consent = true;
+  const mkd = { rpc: async (fn: string, a: Record<string, unknown>) => { t.log.push({ fn, args: a }); return (fn === "business_charge_card" ? card : fn === "business_charge_begin" ? { id: "p", amount: 42900 } : fn === "business_consent_get" ? consent : 0) as never; }, billPay: (async () => { t.billed.push(1); return { ok: true, mul_no: "f1", receiptUrl: "", price: "" }; }) as never, env: kenv };
   ok((await startBusinessPayment({ isOwner: false, workspaceId: "w" }, mkd)).error === "forbidden" && t.log.length === 0, "소유자가 아니면 거절, 호출 없음");
   ok((await startBusinessPayment({ isOwner: true, workspaceId: "w" }, { ...mkd, env: {} })).error === "flag_off" && t.log.length === 0, "플래그가 꺼지면 외부 호출 없음");
+  ok((await startBusinessPayment({ isOwner: true, workspaceId: "w" }, { ...mkd, env: { ...kenv, BUSINESS_PAY_ENABLED: undefined } })).error === "flag_off" && t.log.length === 0, "BUSINESS_PAY_ENABLED 만 꺼져도 결제하지 않는다");
+  consent = false; t.log.length = 0;
+  ok((await startBusinessPayment({ isOwner: true, workspaceId: "w" }, mkd)).error === "consent_required" && t.billed.length === 0 && !t.log.some((x) => x.fn === "business_charge_begin"), "동의 기록이 없으면 결제하지 않는다");
+  consent = true; t.log.length = 0;
   ok((await startBusinessPayment({ isOwner: true, workspaceId: "w" }, mkd)).ok === true && t.billed.length === 1 && String(t.log.find((x) => x.fn === "business_charge_begin")!.args.p_cycle).startsWith("init:"), "소유자 첫 결제 성공");
   // unknown 구분: 네트워크 오류와 state=0
   const { billPay: realPay } = await import("../src/lib/payapp");

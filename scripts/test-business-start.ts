@@ -1,0 +1,35 @@
+// Business+ 시작하기 1단계(동의 기록 + 카드 등록 요청) 시험. 가짜 rpc 와 가짜 등록 함수만 쓴다. 실행: NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-business-start.ts
+import { startBusinessSignup } from "../src/lib/business-start";
+import { businessPayEnabled } from "../src/lib/payapp";
+import { BUSINESS_CONSENT_VERSION } from "../src/lib/credit-pricing";
+const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
+const keys = { PAYAPP_LINKKEY: "K", PAYAPP_LINKVAL: "V", PAYAPP_USERID: "u", PAYAPP_REQUESTKEY: "R", PAYAPP_BILLKEY_SECRET: "B" };
+const on = { ...keys, PAYAPP_ENABLED: "1", BUSINESS_PAY_ENABLED: "1" };
+const ctx = { isOwner: true, workspaceId: "ws", accountId: "acc", plan: "free", wsSlug: "acme" };
+const good = { buyerName: "홍길동", buyerPhone: "010-1234-5678", consent: true };
+(async () => {
+  ok(businessPayEnabled(on) && !businessPayEnabled({ ...on, BUSINESS_PAY_ENABLED: undefined }) && !businessPayEnabled({ ...on, PAYAPP_ENABLED: undefined }) && !businessPayEnabled({ ...keys, BUSINESS_PAY_ENABLED: "1" }), "두 플래그가 모두 켜져야 열린다");
+  let calls: string[] = [], consentOk = true;
+  const rpc = (async (fn: string, a: Record<string, unknown>) => { calls.push(fn + ":" + JSON.stringify(a)); return consentOk as never; }) as never;
+  let reg: Record<string, unknown>[] = [];
+  const register = (async (c: unknown, a: Record<string, unknown>) => { reg.push(a); return { ok: true as const, payurl: "https://pay/card" }; }) as never;
+  const run = (c = ctx, a = good, env: Record<string, string | undefined> = on) => (calls = [], reg = [], startBusinessSignup(c, a, { rpc, register, env, baseUrl: "https://q.test" }));
+  let r: any = await run();
+  ok(r.ok && r.payurl === "https://pay/card" && reg[0].buyerPhone === "01012345678" && reg[0].returnUrl === "https://q.test/console/acme/settings/plan", "정상 흐름: 카드 등록 주소와 돌아올 주소");
+  ok(calls.length === 1 && calls[0].startsWith("business_consent_record") && calls[0].includes(BUSINESS_CONSENT_VERSION) && calls[0].includes('"p_account":"acc"'), "동의 문구의 판과 계정을 남긴다");
+  r = await run(ctx, good, { ...on, BUSINESS_PAY_ENABLED: undefined });
+  ok(r.error === "flag_off" && !calls.length && !reg.length, "플래그가 꺼지면 동의 기록도 등록 요청도 없다");
+  r = await run({ ...ctx, isOwner: false });
+  ok(r.error === "forbidden" && !calls.length && !reg.length, "소유자가 아니면 거절");
+  r = await run(ctx, { ...good, consent: false });
+  ok(r.error === "consent_required" && !calls.length && !reg.length, "동의 없음은 거절");
+  r = await run({ ...ctx, plan: "business" });
+  ok(r.error === "already_business" && !calls.length && !reg.length, "이미 Business 면 거절");
+  r = await run(ctx, { ...good, buyerPhone: "123" });
+  ok(r.error === "invalid_buyer" && !reg.length, "번호 형식이 틀리면 거절");
+  r = await run(ctx, { ...good, buyerName: "  " });
+  ok(r.error === "invalid_buyer" && !reg.length, "이름이 비면 거절");
+  consentOk = false;
+  r = await run();
+  ok(r.error === "unavailable" && !reg.length, "동의 기록을 못 하면(마이그레이션 전) 등록 요청도 하지 않는다");
+})();

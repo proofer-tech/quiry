@@ -39,7 +39,11 @@ export async function chargeBusiness(ws: string, cycle: string, d: Partial<Billi
 // 소유자가 결제 화면에서 시작하는 Business+ 첫 결제. 서버 액션이 isOwner 를 확인해 부른다. 등록한 카드가 없으면 no_card.
 export async function startBusinessPayment(ctx: { isOwner: boolean; workspaceId: string }, d: Partial<BillingDeps> = {}) {
   if (!ctx.isOwner) return { ok: false as const, error: "forbidden" };
-  if (!businessPayEnabled(d.env ?? process.env)) return { ok: false as const, error: "flag_off" };
+  const env = d.env ?? process.env;
+  if (!businessPayEnabled(env)) return { ok: false as const, error: "flag_off" };
+  // 월 결제에 동의한 기록이 있어야 한다(카드 등록 전에 받은 동의). 기록 함수가 없는 운영에서도 결제하지 않는다.
+  const consented = await (d.rpc ?? rpc)<boolean>("business_consent_get", { p_ws: ctx.workspaceId }).catch(() => false);
+  if (consented !== true) return { ok: false as const, error: "consent_required" };
   const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const r = await chargeBusiness(ctx.workspaceId, `init:${day}`, d);
   return r === "paid" ? { ok: true as const } : { ok: false as const, error: r === "skipped" ? "not_available" : r };

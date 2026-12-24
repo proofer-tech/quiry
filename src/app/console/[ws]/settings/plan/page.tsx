@@ -4,7 +4,8 @@ import { settingsCtx } from "@/lib/settings";
 import { t } from "@/lib/i18n";
 import Icon from "@/components/console/Icon";
 import Link from "next/link";
-import PlanCards from "./PlanCards";
+import PlanCards, { type BizPay } from "./PlanCards";
+import { businessPayEnabled } from "@/lib/payapp";
 import ChargePanel from "./ChargePanel";
 import { creditUsage, creditUpcoming, METERS } from "@/lib/credits-data";
 import { planLimit, type LimitKey } from "@/lib/plan-table";
@@ -44,6 +45,13 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   const shown = usage.filter((u) => (METERS as readonly string[]).includes(u.meter)).slice(0, 4);
   const shownSum = shown.reduce((a, u) => a + u.credits, 0) || 1; // Partner 막대는 보이는 종류의 합을 100%로 둔다
   const payEnabled = process.env.CREDIT_PAY_ENABLED === "1"; // 결제 플래그. PayApp 실결제는 켜지 않는다
+  // Business+ 시작: BUSINESS_PAY_ENABLED 와 PAYAPP_ENABLED 가 모두 켜져 있을 때만 열린다. 카드와 동의 기록이 있으면 등록 결제창에서 돌아온 것이다.
+  let bizPay: BizPay = { mode: "off", cardReady: false };
+  if (w.plan === "free" && businessPayEnabled()) {
+    const card = await db().from("workspace_billing_cards").select("workspace_id").eq("workspace_id", ctx.workspace.id).maybeSingle();
+    const consented = await rpc<boolean>("business_consent_get", { p_ws: ctx.workspace.id }).catch(() => null);
+    if (consented !== null) bizPay = { mode: ctx.isOwner ? "owner" : "member", cardReady: ctx.isOwner && !card.error && !!card.data && consented === true }; // 동의 기록 함수가 없는 DB 에서는 닫아 둔다
+  }
   const kst = new Date(Date.now() + 9 * 3600_000);
   const refillDate = `${kst.getUTCMonth() === 11 ? 1 : kst.getUTCMonth() + 2}월 1일`;
   const day = (iso: string) => { const d = new Date(Date.parse(iso) + 9 * 3600_000); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
@@ -109,7 +117,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
       </div>
       <div className="q-sec" id="plans">
         <div className="q-sech"><h2>{T("settings.plan.pick")}</h2><Link className="q-link" href={`/console/${ws}/settings/plan/credits?rate=1`}>{T("settings.plan.creditHow")}</Link></div>
-        <PlanCards locale={L} plan={w.plan} ws={ws} />
+        <PlanCards locale={L} plan={w.plan} ws={ws} bizPay={bizPay} />
         {!partner && <p className="q-muted">{T("settings.plan.rules")}</p>}
       </div>
     </section>

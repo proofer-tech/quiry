@@ -10,6 +10,8 @@ export const packByCode = (code: unknown) => PACKS.find((p) => p.code === code);
 export const BUSINESS_PLUS = { supply: 39000, total: 42900 } as const;
 
 // 동의 문구의 숫자와 판(버전). 문구를 바꾸면 판을 올린다. 결제 행에 이 판이 함께 남는다.
+// Business+ 월 결제 동의 문구의 판. 문구를 바꾸면 올린다. business_consents 에 이 판이 남는다.
+export const BUSINESS_CONSENT_VERSION = "business-monthly-2026-12-25";
 export const CREDIT_EXPIRY_YEARS = 1;
 export const REFUND_DAYS = 7;
 export const CONSENT_VERSION = "credit-charge-2026-12-25";
