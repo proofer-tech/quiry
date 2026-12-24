@@ -139,7 +139,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                       </div>
                     );
                   })}
-                  <div className="sd-gfoot"><span>{t(L, "send.group.foot", { total: g.total.toLocaleString(), n: g.rows.length, bounced: g.bounced, failed: g.failed })}</span><Link href={`/console/${slug}/s/${s.id}/archive`}>{t(L, "send.group.all")}</Link></div>
+                  <div className="sd-gfoot"><span>{t(L, "send.group.foot", { total: g.total.toLocaleString(), n: g.rows.length, bounced: g.bounced, failed: g.failed })}</span><Link prefetch={false} href={`/console/${slug}/s/${s.id}/archive`}>{t(L, "send.group.all")}</Link></div>
                 </div>
               </details>
               );
@@ -147,7 +147,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             return (
             <div key={s.id} className="sd-row" role="row">
               <div className="sd-ttl" role="cell">
-                <span className="l1"><Link className="sd-name sd-stretch" href={`/console/${slug}/s/${s.id}`}>{s.subject || t(L, "send.common.noSubject")}</Link>{statusChip(s)}</span>
+                <span className="l1"><Link prefetch={false} className="sd-name sd-stretch" href={`/console/${slug}/s/${s.id}`}>{s.subject || t(L, "send.common.noSubject")}</Link>{statusChip(s)}</span>
                 <span className="l2 sd-muted">{whenLabel(s, L)}</span>
               </div>
               <span className="n" role="cell">{s.recipient_count ? s.recipient_count.toLocaleString() : "-"}</span>

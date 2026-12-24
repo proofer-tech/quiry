@@ -90,7 +90,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <div key={l.id} className={`lk-row${l.status === "paused" ? " off" : ""}`} role="row">
                 <span className="lk-ic" role="cell"><Favicon src={l.favicon} title={l.favicon ? t(L, "link.console.fav.of", { domain: dom }) : t(L, "link.console.fav.none")} /></span>
                 <span className="lk-ttl" role="cell">
-                  <span className="l1"><Link className="lk-name lk-stretch" href={`/console/${slug}/links/${l.id}`}>{l.name}</Link>
+                  <span className="l1"><Link prefetch={false} className="lk-name lk-stretch" href={`/console/${slug}/links/${l.id}`}>{l.name}</Link>
                     {l.status === "paused" && <span className="lk-from paused">{t(L, "link.console.chip.paused")}</span>}
                     {out && l.skip_screen && <span className="lk-from paused">{t(L, "link.console.chip.screenBack")}</span>}</span>
                   <span className="l2"><span className="lk-dest">{shortDest(l.target_url)}</span>

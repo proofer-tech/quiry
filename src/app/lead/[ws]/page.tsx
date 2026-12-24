@@ -330,7 +330,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                     <tr key={r.id}>
                       {canTag && <td className="sel"><input type="checkbox" data-sel={r.id} aria-label={t(L, "console.contacts.bulk.selectRow", { name: r.label })} /></td>}
                       <td className="c-who">
-                        <Link href={`/console/${ws}/contacts/${r.id}`} className="q-who">
+                        <Link prefetch={false} href={`/console/${ws}/contacts/${r.id}`} className="q-who">
                           <Avatar who={r} label={r.label} />
                           <span className="q-who-t"><b><ContactLink bare ws={ws} id={r.id} locale={L}>{r.label}</ContactLink></b>{sub && sub !== r.label && <small>{sub}</small>}{r.draft && <small><span className="q-tag q-draft">{t(L, "console.contacts.draft.badge")}</span> {t(L, "console.contacts.draft.noContact")}</small>}</span>
                         </Link>

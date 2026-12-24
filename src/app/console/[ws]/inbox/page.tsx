@@ -237,7 +237,7 @@ async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; 
         return (
           <div key={r.id} className={`q-item${unread ? " unread" : ""}`} aria-current={sp.c === r.id ? "true" : undefined}>
             {/* 행 전체는 대화 열기(겹친 링크), 이름만 고객 상세. 링크 안에 링크를 넣지 않는 구조 */}
-            <Link href={href({ c: r.id })} className="q-item-hit" aria-label={`${r.contact_label}${r.last_message_preview ? `, ${r.last_message_preview}` : ""}`} aria-current={sp.c === r.id ? "true" : undefined} />
+            <Link prefetch={false} href={href({ c: r.id })} className="q-item-hit" aria-label={`${r.contact_label}${r.last_message_preview ? `, ${r.last_message_preview}` : ""}`} aria-current={sp.c === r.id ? "true" : undefined} />
             <Avatar who={r.contact_avatar} label={r.contact_label} size="" />
             <span className="q-item-body">
               <span className="q-item-top">

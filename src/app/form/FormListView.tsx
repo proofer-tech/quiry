@@ -126,7 +126,7 @@ function Row({ L, f, kind, ws, siteKey, manage, free }: { L: Locale; f: FormItem
         <span className="qf-ic" aria-hidden="true"><Icon name="form" /></span>
         <span className="qf-ttl"><b>{f.title}<Chip s="archived" L={L} /></b><small>{who}</small></span>
         <span className="qf-cnt"><b className="qf-num">{f.n}</b>{T("responses")}</span>
-        <span className="qf-acts"><Link className="qf-btn outline xs" href={resp}>{T("view")}</Link>
+        <span className="qf-acts"><Link prefetch={false} className="qf-btn outline xs" href={resp}>{T("view")}</Link>
           {manage && <form action={unarchiveForm.bind(null, ws, siteKey, f.id)}><button className="qf-btn outline xs">{T("restore")}</button></form>}</span>
         <span />
       </div>
@@ -135,7 +135,7 @@ function Row({ L, f, kind, ws, siteKey, manage, free }: { L: Locale; f: FormItem
   return (
     <div className={`qf-row${locked ? " lk" : ""}`} role="listitem">
       <span className="qf-ic" aria-hidden="true"><Icon name="form" /></span>
-      <span className="qf-ttl"><b><Link className="qf-stretch" href={locked ? resp : edit}>{f.title}</Link><Chip s={f.status} L={L} /></b>
+      <span className="qf-ttl"><b><Link prefetch={false} className="qf-stretch" href={locked ? resp : edit}>{f.title}</Link><Chip s={f.status} L={L} /></b>
         <small>{locked ? T("lockedSub") : f.first_label ?? T("noQuestion")}</small></span>
       <span className="qf-cnt"><b className="qf-num">{f.n}</b>{T("responses")}</span>
       <span className="qf-cnt">{f.last_at ? <><span>{T("lastResponse")}</span><span className="qf-num qf-ink">{L === "en" ? whenEn(f.last_at) : whenKo(f.last_at)}</span></> : <span>{T("noResponse")}</span>}</span>
