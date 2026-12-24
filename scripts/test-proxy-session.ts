@@ -2,7 +2,7 @@
 // 실행: npx -y tsx scripts/test-proxy-session.ts
 import assert from "node:assert/strict";
 import { NextRequest, NextResponse } from "next/server";
-import { carryToRequest, carryToResponse, mergeCookieHeader, refreshSession, wantsSession } from "../src/lib/proxy-session";
+import { serverAuthClient, carryToRequest, carryToResponse, mergeCookieHeader, refreshSession, wantsSession } from "../src/lib/proxy-session";
 
 process.env.SUPABASE_URL = "http://127.0.0.1:1";
 process.env.SUPABASE_PUBLISHABLE_KEY = "k";
@@ -56,6 +56,24 @@ const mk = (path: string, cookie = `${C}=old`, host = "quiry.me") => new NextReq
     server(400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token: Refresh Token Not Found" });
     const bad = await refreshSession(mk("/console/x", expired));
     assert.ok(bad && bad.cookies.length > 0 && bad.cookies.every((c) => !c.value), "무효 refresh token 은 쿠키를 지운다");
+    // 서버 컴포넌트, 서버 액션, 라우트 핸들러용 클라이언트: getUser 가 429, 5xx 면 빈 쿠키를 쓰지 않고, 400 invalid_grant 면 지운다
+    const sets: [string, string][] = [];
+    const store = { getAll: () => [{ name: "sb-127-auth-token", value: expired.split("=").slice(1).join("=") }], set: (n: string, v: string) => { sets.push([n, v]); } };
+    const gu = async (status: number, body: object) => { server(status, body); sets.length = 0; const r = await serverAuthClient(store).auth.getUser(); return r.error; };
+    await gu(429, { code: 429, error_code: "over_request_rate_limit", msg: "Request rate limit reached" });
+    assert.deepEqual(sets, [], "429 는 쿠키를 쓰지 않는다");
+    await gu(503, { msg: "down" });
+    assert.deepEqual(sets, [], "503 은 쿠키를 쓰지 않는다");
+    await gu(400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token: Refresh Token Not Found" });
+    assert.ok(sets.length > 0 && sets.every(([, v]) => !v), "무효 refresh token 은 쿠키를 지운다");
+    // 세션 없음(쿠키 없음)은 쓸 것이 없고 오류만 돌려준다
+    const none = serverAuthClient({ getAll: () => [], set: () => { throw new Error("no write"); } });
+    assert.equal((await none.auth.getUser()).error?.name, "AuthSessionMissingError");
+    // 로그아웃은 getUser 밖이라 그대로 쓴다
+    const live = { ...session, access_token: jwt(Math.floor(Date.now() / 1000) + 3600), expires_at: Math.floor(Date.now() / 1000) + 3600 };
+    const liveStore = { ...store, getAll: () => [{ name: "sb-127-auth-token", value: `base64-${Buffer.from(JSON.stringify(live)).toString("base64url")}` }] };
+    globalThis.fetch = (async () => new Response(null, { status: 204 })) as typeof fetch; sets.length = 0; await serverAuthClient(liveStore).auth.signOut();
+    assert.ok(sets.length > 0 && sets.every(([, v]) => !v), "signOut 은 쿠키를 지운다");
   } finally { globalThis.fetch = realFetch; }
   console.log("proxy-session ok");
 })();

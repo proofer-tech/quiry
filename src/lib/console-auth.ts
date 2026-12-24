@@ -1,5 +1,4 @@
 import "server-only";
-import { createServerClient } from "@supabase/ssr";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { cookieDomain } from "./cookie-domain";
@@ -12,6 +11,7 @@ import { recordSignupConsent } from "./legal-data";
 import type { Locale } from "./i18n";
 import { Forbidden } from "./site-scope";
 import { AuthUnavailable, resolveUser } from "./auth-user";
+import { serverAuthClient } from "./proxy-session";
 
 export { Forbidden, canSite, assertCanSite, accountSiteIds } from "./site-scope"; // 사이트 범위 판정은 site-scope.ts
 
@@ -39,13 +39,7 @@ export type ConsoleCtx = {
 export async function supabaseServer() {
   const store = await cookies();
   const domain = cookieDomain((await headers()).get("host"));
-  return createServerClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
-    cookieOptions: domain ? { domain } : undefined,
-    cookies: {
-      getAll: () => store.getAll(),
-      setAll: (list) => { try { list.forEach(({ name, value, options }) => store.set(name, value, options)); } catch { /* 서버 컴포넌트에서는 쓰기 불가 */ } },
-    },
-  });
+  return serverAuthClient(store, domain);
 }
 
 // React cache: 한 요청에서 레이아웃과 화면이 함께 불러도 getUser 는 한 번

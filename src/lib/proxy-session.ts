@@ -54,3 +54,24 @@ export function carryToResponse<T extends NextResponse>(res: T, carry: SessionCa
   for (const [k, v] of Object.entries(carry.headers)) res.headers.set(k, v);
   return res;
 }
+
+// 서버 컴포넌트, 서버 액션, 라우트 핸들러용 클라이언트(supabaseServer 의 본체, 시험 대상). getUser 가 429, 5xx, 재시도 네트워크 오류로 끝나면
+// auth-js 가 세션을 제거하며 빈 쿠키를 setAll 로 넘기는데, 로그아웃이 아니므로 그 쓰기를 버린다. getUser 안에서 나온 쓰기는 끝날 때까지 모았다가 판정한다.
+// 무효 토큰(400, 401, 403), 세션 없음, signOut 은 그대로 쓴다.
+export function serverAuthClient(store: { getAll: () => Cookie[]; set: (name: string, value: string, options?: Record<string, unknown>) => void }, domain?: string | null) {
+  let held: Cookie[] | null = null;
+  const write = (list: Cookie[]) => { try { list.forEach(({ name, value, options }) => store.set(name, value, options)); } catch { /* 서버 컴포넌트에서는 쓰기 불가 */ } };
+  const sb = createServerClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    cookieOptions: domain ? { domain } : undefined,
+    cookies: { getAll: () => store.getAll(), setAll: (list) => { if (held) held.push(...(list as Cookie[])); else write(list as Cookie[]); } },
+  });
+  const getUser = sb.auth.getUser.bind(sb.auth) as (...a: Parameters<typeof sb.auth.getUser>) => ReturnType<typeof sb.auth.getUser>;
+  sb.auth.getUser = async (...a) => {
+    const mine: Cookie[] = held = [];
+    let r;
+    try { r = await getUser(...a); } finally { held = null; }
+    if (!r.error || authErrorIsSignedOut(r.error)) write(mine);
+    return r;
+  };
+  return sb;
+}
