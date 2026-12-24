@@ -71,9 +71,9 @@ export default function BillingPanel({ locale, ws, v }: { locale: Locale; ws: st
       {biz && !v.cancelAt && next && <div className="q-swrow mid"><div className="t"><b>{T("settings.plan.mg.next")}</b><span className="q-num">{next}</span></div></div>}
       {v.isOwner ? (
         <div style={row}>
-          <button type="button" className="q-btn outline" disabled={busy || !!ask} onClick={() => setAsk("card")}>{T(v.card ? "settings.plan.mg.change" : "settings.plan.mg.register")}</button>
-          {v.card && <button type="button" className="q-btn outline" disabled={busy || !!ask} onClick={() => setAsk("delete")}>{T("settings.plan.mg.delete")}</button>}
-          {biz && !v.cancelAt && <button type="button" className="q-btn outline" disabled={busy || !!ask} onClick={() => setAsk("cancel")}>{T("settings.plan.mg.cancel")}</button>}
+          <button type="button" className="q-btn outline" disabled={busy} onClick={() => setAsk("card")}>{T(v.card ? "settings.plan.mg.change" : "settings.plan.mg.register")}</button>
+          {v.card && <button type="button" className="q-btn outline" disabled={busy} onClick={() => setAsk("delete")}>{T("settings.plan.mg.delete")}</button>}
+          {biz && !v.cancelAt && <button type="button" className="q-btn outline" disabled={busy} onClick={() => setAsk("cancel")}>{T("settings.plan.mg.cancel")}</button>}
         </div>
       ) : <p className="q-muted">{T("settings.plan.mg.viewOnly")}</p>}
       {v.isOwner && ask === "cancel" && (

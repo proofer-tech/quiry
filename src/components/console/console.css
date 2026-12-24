@@ -486,6 +486,7 @@ dialog.q-dialog:not([open]) { display: none; }
 .q-pd-sum .total { margin-top: 4px; padding-top: 12px; border-top: var(--q-line-w) solid var(--q-line); }
 .q-pd-sum .total dt { color: var(--q-ink); font-weight: 700; }
 .q-pd-sum .total dd { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.q-pd-sum .total small { margin-left: 4px; font-size: 12.5px; font-weight: 400; letter-spacing: 0; color: var(--q-ink-sub); }
 .q-pd-m { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .q-pd-m legend { margin-bottom: 4px; padding: 0; }
 .q-pd-ck { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; line-height: 1.55; cursor: pointer; }

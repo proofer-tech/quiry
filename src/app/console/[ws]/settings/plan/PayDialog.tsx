@@ -43,12 +43,12 @@ export default function PayDialog({ locale, title, busy = false, onClose, err, a
   );
 }
 
-// 왼쪽 이름, 오른쪽 값. total 은 구분선 아래 굵게 보인다.
-export function PaySum({ rows, total }: { rows: [string, string][]; total?: [string, string] }) {
+// 왼쪽 이름, 오른쪽 값. total 은 구분선 아래 굵게 보이고, note 는 그 값 뒤에 작게 붙는다.
+export function PaySum({ rows, total }: { rows: [string, string][]; total?: [string, string, string?] }) {
   return (
     <dl className="q-pd-sum q-num">
       {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-      {total && <div className="total"><dt>{total[0]}</dt><dd>{total[1]}</dd></div>}
+      {total && <div className="total"><dt>{total[0]}</dt><dd>{total[1]}{total[2] && <small>{total[2]}</small>}</dd></div>}
     </dl>
   );
 }

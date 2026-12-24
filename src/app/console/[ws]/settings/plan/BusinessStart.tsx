@@ -63,8 +63,8 @@ export default function BusinessStart({ locale, ws, resume, onClose }: { locale:
         <button type="button" className="q-btn outline" disabled={busy} onClick={onClose}>{T("settings.plan.cancel")}</button>
         <button type="button" className="q-btn" disabled={busy || !agree || !name.trim() || !phone.trim()} onClick={go}>{T(busy ? "settings.plan.biz.going" : "settings.plan.biz.go")}</button>
       </>}>
-      <PaySum rows={[[T("settings.plan.biz.supply"), T("settings.plan.won", { n: n(BUSINESS_PLUS.supply) })], [T("settings.plan.biz.vat"), T("settings.plan.won", { n: n(vat) })]]} total={[T("settings.plan.biz.total"), T("settings.plan.won", { n: n(BUSINESS_PLUS.total) })]} />
-      <p className="q-pd-tip">{T("settings.plan.biz.monthly")} {T("settings.plan.biz.next", { date: next })} {T("settings.plan.biz.cancelHow")}</p>
+      <PaySum rows={[[T("settings.plan.biz.supply"), T("settings.plan.won", { n: n(BUSINESS_PLUS.supply) })], [T("settings.plan.biz.vat"), T("settings.plan.won", { n: n(vat) })], [T("settings.plan.biz.next"), next]]} total={[T("settings.plan.biz.total"), T("settings.plan.won", { n: n(BUSINESS_PLUS.total) })]} />
+      <p className="q-pd-tip">{T("settings.plan.biz.monthly")} {T("settings.plan.biz.cancelHow")}</p>
       <PayField label={T("settings.plan.biz.name")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
       <PayField label={T("settings.plan.phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)}
         hint={<>{T("settings.plan.phoneHint")} <Link className="q-link" href="/privacy" target="_blank">{T("settings.plan.privacy")}</Link></>} />

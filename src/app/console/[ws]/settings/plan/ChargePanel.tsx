@@ -138,10 +138,10 @@ export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge
             <button type="button" className="q-btn" disabled={autoBusy || !autoAgree} onClick={autoGo}>{T("settings.plan.auto.turnOn")}</button>
           </>}>
           <PaySum rows={[
-            [T("settings.plan.auto.pack"), `${T(`settings.plan.${p.code}`)} (${n(p.credits)})`],
+            [T("settings.plan.auto.pack"), T(`settings.plan.${p.code}`)],
             [T("settings.plan.auto.when"), T("settings.plan.auto.whenVal", { pct: AUTO_CHARGE.pct })],
             [T("settings.plan.auto.limit"), T("settings.plan.auto.limitVal", { n: AUTO_CHARGE.monthly })],
-          ]} total={[T("settings.plan.auto.amount"), `${T("settings.plan.won", { n: n(p.total) })} (${T("settings.plan.auto.vatIn")})`]} />
+          ]} total={[T("settings.plan.auto.amount"), T("settings.plan.won", { n: n(p.total) }), T("settings.plan.auto.vatIn")]} />
           <PayCheck checked={autoAgree} onChange={setAutoAgree}>{T("settings.plan.auto.consent", { pct: AUTO_CHARGE.pct, limit: AUTO_CHARGE.monthly, total: n(p.total) })}</PayCheck>
         </PayDialog>
       )}
