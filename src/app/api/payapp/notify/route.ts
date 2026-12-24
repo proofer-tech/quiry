@@ -1,5 +1,6 @@
 import { rpc } from "@/lib/db";
 import { verifyNotice } from "@/lib/payapp";
+import { alertPaymentFailed } from "@/lib/notify/operator";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,12 @@ export async function POST(req: Request) {
   const verified = verifyNotice(p);
   const id = await rpc<number>("payapp_receive", { p_raw: p, p_verified: verified });
   if (!verified) return new Response("unauthorized", { status: 401 });
-  try { await rpc("payapp_process", { p_notice: id }); } catch (e) { console.error("[payapp]", id, e); return new Response("retry", { status: 500 }); }
+  try {
+    // failed 는 결제는 됐는데 지급이나 처리가 안 된 경우다. 운영자에게 알리고 500 을 돌려 PayApp 이 같은 통보를 다시 보내게 한다(재전송은 새 통보 행으로 처리되고 같은 mul_no 는 한 번만 지급된다).
+    if (await rpc<string>("payapp_process", { p_notice: id }) === "failed") {
+      await alertPaymentFailed(id).catch((e) => console.error("[payapp] alert", id, e));
+      return new Response("retry", { status: 500 });
+    }
+  } catch (e) { console.error("[payapp]", id, e); return new Response("retry", { status: 500 }); }
   return new Response("SUCCESS");
 }

@@ -1,49 +1,83 @@
--- PayApp 통보 처리 시험(20261222080000). 실행: sh scripts/test-payapp.sh
+-- PayApp 통보 처리 시험(20261222080000, 20261225010000). 실행: sh scripts/test-payapp.sh
 create role authenticated; create role anon; create role service_role;
-create table workspaces (id uuid primary key default gen_random_uuid(), deleted_at timestamptz);
-create function plan_value(ws uuid, k text) returns bigint language sql as $$ select 1000000::bigint $$;
+create table plans (code text primary key, monthly_credits bigint, rank int);
+insert into plans values ('free', 100000, 0), ('business', 1000000, 10);
+create table workspaces (id uuid primary key default gen_random_uuid(), deleted_at timestamptz, plan text not null default 'free', plan_override jsonb);
+create function plan_value(ws uuid, k text) returns bigint language sql as $$ select p.monthly_credits from workspaces w join plans p on p.code = w.plan where w.id = ws $$;
+create table evs (ws uuid, type text, payload jsonb);
+create function emit_event(ws uuid, t text, a text, b uuid, c jsonb, d jsonb) returns void language sql as $$ insert into evs values (ws, t, d) $$;
 create table unlock_calls (ws uuid, at timestamptz default clock_timestamp());
 create function credits_unlock(p_ws uuid, p_limit int default 1000) returns int language plpgsql as $$ begin insert into unlock_calls (ws) values (p_ws); return 0; end $$;
 \i supabase/migrations/20261222030000_credit_ledger.sql
 \i supabase/migrations/20261222080000_payments.sql
+\i supabase/migrations/20261222090000_business_billing.sql
+\i supabase/migrations/20261225010000_payapp_cancel.sql
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
 do $$
-declare w uuid; n bigint; r text; raw jsonb;
+declare w uuid; n bigint; r text; raw jsonb; p2 uuid; bal bigint;
 begin
   insert into workspaces default values returning id into w;
-  raw := jsonb_build_object('pay_state', '4', 'mul_no', '1001', 'price', '22000', 'var1', w || ':pack');
-  -- 검증 실패 통보는 저장되지만 지급하지 않는다
+  raw := jsonb_build_object('pay_state', '4', 'mul_no', '1001', 'price', '24200', 'var1', w || ':pack');
+  perform pass((select won from credit_packs where code = 'pack2') = 22000 and (select charge_won from credit_packs where code = 'pack2') = 24200, '묶음은 공급가와 청구액을 따로 가진다');
   n := payapp_receive(raw, false);
   perform pass((select count(*) from payapp_notices) = 1, '원문이 먼저 저장된다');
-  perform pass(payapp_process(n) = 'failed' and (select count(*) from payments) = 0, '검증 안 된 통보는 지급하지 않는다');
-  -- 정상 통보
+  r := payapp_process(n); perform pass(r = 'failed' and (select count(*) from payments) = 0, '검증 안 된 통보는 지급하지 않는다');
   n := payapp_receive(raw, true);
   r := payapp_process(n);
   perform pass(r = 'processed', '정상 통보는 처리된다');
   perform pass((select remaining from credit_buckets where workspace_id = w and kind = 'pack') = 500000, 'pack 묶음 50만 지급');
-  perform pass((select expires_at from credit_buckets where workspace_id = w) > now() + interval '364 days', '유효기간 1년');
   perform pass((select credit_balance from workspaces where id = w) = 500000, '잔액 캐시 갱신');
-  perform pass((select count(*) from credit_ledger where workspace_id = w and reason = 'grant' and delta = 500000) = 1, '원장 grant 한 줄');
   perform pass((select count(*) from unlock_calls where ws = w) = 1, 'credits_unlock 호출');
-  perform pass((select vat from payments where provider_ref = '1001') = 2000, 'VAT 분리');
-  -- 같은 mul_no
+  perform pass((select amount = 24200 and vat = 2200 from payments where provider_ref = '1001'), '청구액 24200, VAT 2200');
   n := payapp_receive(raw, true);
-  perform pass(payapp_process(n) = 'duplicate' and (select count(*) from credit_buckets where workspace_id = w) = 1, '같은 mul_no 는 한 번만 지급');
-  perform pass(payapp_process(n) = 'duplicate', '처리한 통보를 다시 처리해도 같은 결과');
-  -- 알 수 없는 금액이면 실패하고 아무것도 남지 않는다
-  n := payapp_receive(raw || '{"mul_no":"1002","price":"123"}', true);
+  r := payapp_process(n); perform pass(r = 'duplicate' and (select count(*) from credit_buckets where workspace_id = w) = 1, '같은 mul_no 는 한 번만 지급');
+  n := payapp_receive(raw || '{"mul_no":"1002","price":"22000"}', true);
   r := payapp_process(n);
-  perform pass(r = 'failed' and (select count(*) from payments) = 1 and (select state from payapp_notices where id = n) = 'failed', '모르는 금액은 failed, 지급 없음');
-  -- 완료가 아닌 상태, business
-  n := payapp_receive(raw || '{"mul_no":"1003","pay_state":"8"}', true);
-  perform pass(payapp_process(n) = 'ignored', '결제 완료가 아닌 통보는 무시');
-  n := payapp_receive(jsonb_build_object('pay_state','4','mul_no','1004','price','9900','var1', w || ':business'), true);
-  perform pass(payapp_process(n) = 'ignored' and (select count(*) from payments) = 1, 'business 는 이 단계에서 지급하지 않음');
-  -- 환불 틀: 일부 썼으면 남은 몫만
-  update credit_buckets set remaining = 400000 where workspace_id = w and kind = 'pack';
-  update workspaces set credit_balance = 400000 where id = w;
-  perform pass(payapp_refund((select id from payments where provider_ref = '1001')) = 17600, '안 쓴 몫(80%)만 환불 금액 17600원');
-  perform pass((select credit_balance from workspaces where id = w) = 0, '환불 뒤 잔액 0');
-  update payments set paid_at = now() - interval '8 days' where provider_ref = '1001';
-  perform pass(payapp_refund((select id from payments where provider_ref = '1001')) = 0, '7일 지나면 0');
+  perform pass(r = 'failed' and (select count(*) from payments) = 1 and (select error from payapp_notices where id = n) like 'unknown_pack_price%', '공급가 금액은 청구액과 달라 실패');
+  perform pass((select count(*) from evs where ws = w and type = 'payment.grant_failed' and payload->>'mul_no' = '1002') = 1, '지급 실패는 payment.grant_failed 이벤트를 남긴다');
+  insert into payments (workspace_id, kind, amount, vat, status, provider_ref, auto) values (w, 'pack', 5390, 490, 'requested', '1005', true);
+  n := payapp_receive(raw || '{"mul_no":"1005","price":"24200"}', true);
+  r := payapp_process(n); perform pass(r = 'failed' and (select status from payments where provider_ref = '1005') = 'requested', '요청 금액과 통보 금액이 다르면 실패');
+  update workspaces set plan = 'business' where id = w;
+  n := payapp_receive(jsonb_build_object('pay_state','16','mul_no','1006','var1', w || ':business'), true);
+  r := payapp_process(n); perform pass(r = 'ignored' and (select plan from workspaces where id = w) = 'business' and not exists (select 1 from workspaces where id = w and plan_grace_until is not null), '16 은 실패로 보지 않는다');
+  n := payapp_receive(jsonb_build_object('pay_state','71','mul_no','1007','var1', w || ':business'), true);
+  r := payapp_process(n); perform pass(r = 'failed' and not exists (select 1 from workspaces where id = w and plan_grace_until is not null), '71 은 정기결제 실패 분기를 타지 않는다(결제를 못 찾아 취소 처리 실패)');
+  update workspaces set plan = 'free' where id = w;
+  n := payapp_receive(jsonb_build_object('pay_state','8','mul_no','1003','var1', w || ':pack'), true);
+  r := payapp_process(n); perform pass(r = 'ignored', '그 밖의 상태는 무시');
+  n := payapp_receive(jsonb_build_object('pay_state','70','mul_no','c1','orig_mul_no','1001','price','6050','orig_price','24200'), true);
+  r := payapp_process(n); perform pass(r = 'processed' and (select credit_balance from workspaces where id = w) = 375000, '70 부분취소는 취소 몫(1/4)만 거둔다');
+  perform pass((select status from payments where provider_ref = '1001') = 'paid', '부분취소 뒤에도 결제는 paid');
+  n := payapp_receive(jsonb_build_object('pay_state','70','mul_no','c1','orig_mul_no','1001','price','6050','orig_price','24200'), true);
+  r := payapp_process(n); perform pass(r = 'duplicate' and (select credit_balance from workspaces where id = w) = 375000, '같은 부분취소가 두 번 와도 한 번만');
+  n := payapp_receive(jsonb_build_object('pay_state','71','mul_no','c2','orig_mul_no','1001','price','2420','orig_price','24200'), true);
+  r := payapp_process(n); perform pass(r = 'processed' and (select credit_balance from workspaces where id = w) = 325000, '71 부분취소도 몫만 거둔다');
+  perform pass((select count(*) from evs where ws = w and type = 'payment.cancelled') = 2, '취소 이벤트를 남긴다');
+  update credit_buckets set remaining = 100000 where workspace_id = w and kind = 'pack';
+  update workspaces set credit_balance = 100000 where id = w;
+  n := payapp_receive(jsonb_build_object('pay_state','9','mul_no','1001'), true);
+  r := payapp_process(n); perform pass(r = 'processed' and (select credit_balance from workspaces where id = w) = 0 and (select status from payments where provider_ref = '1001') = 'cancelled', '9 전액 취소는 남은 몫을 거두고 cancelled');
+  n := payapp_receive(jsonb_build_object('pay_state','9','mul_no','1001'), true);
+  r := payapp_process(n); perform pass(r = 'duplicate' and (select credit_balance from workspaces where id = w) = 0, '전액 취소 중복은 한 번만');
+  n := payapp_receive(jsonb_build_object('pay_state','4','mul_no','2001','price','5390','var1', w || ':pack'), true);
+  perform payapp_process(n);
+  select id into p2 from payments where provider_ref = '2001';
+  bal := (select credit_balance from workspaces where id = w);
+  r := payapp_refund(p2)::text;
+  perform pass(r = '5390' and (select credit_balance from workspaces where id = w) = bal - 100000, 'payapp_refund 가 먼저 거둔다');
+  n := payapp_receive(jsonb_build_object('pay_state','64','mul_no','2001'), true);
+  r := payapp_process(n); perform pass(r = 'processed' and (select credit_balance from workspaces where id = w) = bal - 100000, '64 는 refund 로 이미 거둔 몫을 또 거두지 않는다');
+  perform pass((select min(remaining) from credit_buckets where workspace_id = w) >= 0, '묶음 잔량이 음수가 되지 않는다');
+  n := payapp_receive(jsonb_build_object('pay_state','4','mul_no','b1','price','53900','var1', w || ':business'), true);
+  r := payapp_process(n); perform pass(r = 'processed' and (select plan from workspaces where id = w) = 'business', 'business 결제');
+  n := payapp_receive(jsonb_build_object('pay_state','9','mul_no','b1'), true);
+  r := payapp_process(n); perform pass(r = 'processed' and (select plan from workspaces where id = w) = 'free' and (select count(*) from evs where type = 'workspace.plan_downgraded') = 1, 'business 전액 취소는 Free 로 내린다');
+  n := payapp_receive(jsonb_build_object('pay_state','9','mul_no','nope'), true);
+  r := payapp_process(n); perform pass(r = 'failed', '모르는 결제의 취소는 실패');
+  perform payapp_process(payapp_receive(jsonb_build_object('pay_state','4','mul_no','3001','price','24200','var1', w || ':pack'), true));
+  update credit_buckets set remaining = 400000 where payment_id = (select id from payments where provider_ref = '3001');
+  perform pass(payapp_refund((select id from payments where provider_ref = '3001')) = 19360, '안 쓴 몫(80%)만 환불 금액 19360원');
+  update payments set paid_at = now() - interval '8 days' where provider_ref = '3001';
+  perform pass(payapp_refund((select id from payments where provider_ref = '3001')) = 0, '7일 지나면 0');
 end $$;

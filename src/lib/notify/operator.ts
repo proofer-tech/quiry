@@ -187,3 +187,25 @@ export async function onFormEvent(e: EventRow, deps: Deps = defaultDeps) {
   if (!created) return { result: "duplicate" as const };
   return { result: "sent" as const, deliveries: await deliver(row, hooks.map((a) => ({ adapter: a, target: {} })), deps) };
 }
+
+// 결제는 됐는데 지급이 실패한 PayApp 통보(payapp_process 가 failed). 그 워크스페이스의 운영자 웹훅에 바로 보낸다(설문 변경 알림과 같은 방식). 콘솔 알림은 SQL 이 payment.grant_failed 로 남긴다.
+// 워크스페이스를 알 수 없으면(var1 깨짐) 로그만 남긴다. ponytail: 웹훅이 없으면 알릴 곳이 없다. 업그레이드: 소유자 메일.
+export async function alertPaymentFailed(noticeId: number, deps: Deps = defaultDeps) {
+  const nt = must(await db().from("payapp_notices").select("raw,error,mul_no").eq("id", noticeId).maybeSingle()) as { raw: Record<string, string>; error: string | null; mul_no: string | null } | null;
+  console.error("[payapp] 지급 실패", noticeId, nt?.mul_no, nt?.error);
+  const wsId = String(nt?.raw?.var1 ?? "").split(":")[0];
+  if (!/^[0-9a-f-]{36}$/i.test(wsId)) return { result: "no_workspace" as const };
+  const ws = await loadWorkspace(wsId);
+  const hooks = (await adaptersOf(ws.id, "operator")).filter((a) => a.kind === "webhook");
+  if (!hooks.length) return { result: "no_webhook" as const };
+  const L = memberLocale(null);
+  const { row, created } = await createNotification({
+    workspace_id: ws.id, type: "payment.grant_failed", audience: "operator", conversation_id: null, recipient_account_id: ws.owner_account_id, recipient_contact_id: null,
+    payload: {
+      batch_key: `payapp:${noticeId}`, workspace_name: ws.name, locale: L, title: `결제는 됐지만 지급에 실패했어요 (${nt?.mul_no ?? noticeId})`, lines: [nt?.error ?? ""],
+      url: `${BASE_URL}/console/${ws.slug}/settings/plan`, form_id: "", form_name: "", status: "", started_via: "",
+    },
+  });
+  if (!created) return { result: "duplicate" as const };
+  return { result: "sent" as const, deliveries: await deliver(row, hooks.map((a) => ({ adapter: a, target: {} })), deps) };
+}
