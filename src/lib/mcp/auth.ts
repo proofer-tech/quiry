@@ -1,5 +1,6 @@
 import "server-only";
 import { db, must, rpc } from "../db";
+import { noteWho } from "../access-log";
 import { sha256 } from "../settings";
 import type { Tok } from "./guard";
 
@@ -32,7 +33,8 @@ async function lookupOauth(token: string): Promise<Tok | null> {
 
 // 토큰별 호출 기록과 상한(분당 rate_per_min, 하루 rate_per_day: api_tokens 열). 통과면 null, 막으면 429 응답.
 // 인증을 통과한 모든 API 와 MCP 호출이 api_calls 에 남는다(OAuth 연결도 가리키는 API 토큰 몫으로 센다).
-export async function throttle(tok: { apiTokenId: string }, req: Request): Promise<Response | null> {
+export async function throttle(tok: { apiTokenId: string; accountId?: string; workspaceId?: string }, req: Request): Promise<Response | null> {
+  noteWho({ accountId: tok.accountId, workspaceId: tok.workspaceId });
   const wait = await rpc<number>("api_call_take", { p_token: tok.apiTokenId, p_path: new URL(req.url).pathname });
   if (!wait) return null;
   return Response.json({ error: "rate_limited", message: `Too many requests for this token. Retry in ${wait} seconds.` }, { status: 429, headers: { "Retry-After": String(wait) } });

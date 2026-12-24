@@ -2,6 +2,7 @@ import { claimPeek, claimVerify, claimConnect, claimReport, type ClaimTarget } f
 import { currentUser, ensureAccount } from "@/lib/console-auth";
 import { authGuard, AuthUnavailable } from "@/lib/auth-user";
 import { db, must, rpc } from "@/lib/db";
+import { logged } from "@/lib/access-log";
 
 export const dynamic = "force-dynamic";
 const H = { "cache-control": "no-store" };
@@ -48,5 +49,5 @@ function fail(e: unknown) {
 }
 
 // 인증 서버 오류는 401 이 아닌 503
-export const GET = authGuard(GET_);
-export const POST = authGuard(POST_);
+export const GET = logged("api", authGuard(GET_));
+export const POST = logged("api", authGuard(POST_));

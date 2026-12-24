@@ -3,6 +3,7 @@ import { requireAccount } from "@/lib/console-auth";
 import { authGuard } from "@/lib/auth-user";
 import { canReadAny, inboxFacets, type Filter } from "@/lib/console-data";
 import { parseInbox } from "@/lib/inbox-filter";
+import { logged } from "@/lib/access-log";
 
 export const dynamic = "force-dynamic";
 
@@ -17,4 +18,4 @@ async function GET_(req: Request, { params }: { params: Promise<{ ws: string }> 
 }
 
 // 인증 서버 오류는 401 이 아닌 503
-export const GET = authGuard(GET_);
+export const GET = logged("console", authGuard(GET_), () => true);

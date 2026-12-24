@@ -1,6 +1,7 @@
 import { loadLegalTexts } from "@/lib/legal-data";
 import { pickEdition, type Edition } from "@/lib/legal-edition";
 import { kstToday } from "@/lib/term-public";
+import { logged } from "@/lib/access-log";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const H = { "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=60" };
 const ver = (e: Edition) => ({ text_id: e.text.id, version: e.text.version, effective_on: e.effective, posted_on: e.date });
 
-export async function GET(_req: Request, ctx: { params: Promise<{ itemId: string }> }) {
+async function GET_(_req: Request, ctx: { params: Promise<{ itemId: string }> }) {
   const { itemId } = await ctx.params;
   if (!UUID.test(itemId)) return Response.json({ error: "bad_request", message: "itemId must be a uuid." }, { status: 400, headers: H });
   const list = pickEdition(await loadLegalTexts(itemId.toLowerCase()), kstToday(new Date())).list;
@@ -20,3 +21,5 @@ export async function GET(_req: Request, ctx: { params: Promise<{ itemId: string
   const of = (s: Edition["state"]) => list.filter((e) => e.state === s).map(ver);
   return Response.json({ item_id: itemId.toLowerCase(), current: of("current")[0] ?? null, upcoming: of("upcoming"), previous: of("past") }, { headers: H });
 }
+
+export const GET = logged("api", GET_);

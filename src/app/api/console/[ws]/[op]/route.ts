@@ -19,6 +19,7 @@ import { logProcessing } from "@/lib/processing-log";
 import { applyTags, setFieldValues } from "@/lib/lead";
 import { editContact } from "@/lib/lead";
 import { mergeContactsCore } from "@/lib/lead";
+import { logged } from "@/lib/access-log";
 
 export const dynamic = "force-dynamic";
 
@@ -229,4 +230,4 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string; o
 }
 
 // 인증 서버 오류는 401 이 아닌 503
-export const POST = authGuard(POST_);
+export const POST = logged("console", authGuard(POST_), (req) => /\/(presence|presence-leave|typing|read)$/.test(new URL(req.url).pathname));

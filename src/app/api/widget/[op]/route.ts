@@ -31,6 +31,7 @@ import {
   type Visitor, HttpError, authVisitor, loadWidget, openByLinkKey, checkVerification, fail, listMyConversations, myConversation, myIdentities,
   startVerification, verifyIdentityHash, widgetTheme, siteOf, subjectOf, widgetCacheTags,
 } from "@/lib/widget";
+import { logged } from "@/lib/access-log";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +62,7 @@ async function withTitles(v: Visitor, convs: Record<string, unknown>[]) {
   });
 }
 
-export async function GET(req: Request, { params }: { params: Promise<{ op: string }> }) {
+async function GET_(req: Request, { params }: { params: Promise<{ op: string }> }) {
   try {
     const { op } = await params;
     const u = new URL(req.url);
@@ -110,7 +111,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ op: stri
   }
 }
 
-export async function POST(req: Request, { params }: { params: Promise<{ op: string }> }) {
+async function POST_(req: Request, { params }: { params: Promise<{ op: string }> }) {
   try {
     const { op } = await params;
     // 설치 보고(sendBeacon, text/plain JSON): 방문자 인증 없이 받고 항상 204. 맞지 않는 Origin 은 기록하지 않는다
@@ -362,3 +363,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
     return fail(e instanceof UploadError ? new HttpError(e.status, e.code) : e);
   }
 }
+
+export const GET = logged("widget", GET_, (req) => /\/(conversations|conversation|config|site|consent-items|claim)$/.test(new URL(req.url).pathname));
+export const POST = logged("widget", POST_, (req) => /\/(heartbeat|typing|read|collect|seen)$/.test(new URL(req.url).pathname));

@@ -1,6 +1,7 @@
 import { lookupToken, throttle } from "@/lib/mcp/auth";
 import { contactInScope, T, type Tok } from "@/lib/mcp/guard";
 import { MAX_ENTRIES, authorize, consentBlocked, consentStatus, dbDeps, writeConsents } from "@/lib/consent-api";
+import { logged } from "@/lib/access-log";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ async function auth(req: Request, key: string): Promise<Tok | Response> {
   return a.t;
 }
 
-export async function GET(req: Request) {
+async function GET_(req: Request) {
   const t = await auth(req, "term.read");
   if (t instanceof Response) return t;
   const q = new URL(req.url).searchParams;
@@ -29,7 +30,7 @@ export async function GET(req: Request) {
   return Response.json(r);
 }
 
-export async function POST(req: Request) {
+async function POST_(req: Request) {
   const t = await auth(req, "term.write");
   if (t instanceof Response) return t;
   let b: unknown = null;
@@ -43,3 +44,6 @@ export async function POST(req: Request) {
     throw e;
   }
 }
+
+export const GET = logged("api", GET_);
+export const POST = logged("api", POST_);

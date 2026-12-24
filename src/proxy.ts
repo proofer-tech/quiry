@@ -4,7 +4,8 @@ import { loadWidget } from "@/lib/widget";
 import { recordClick } from "@/lib/link-click";
 import { LINK_HOST, docsRedirect, profileRedirect } from "@/lib/base-url";
 import { legacyDecision } from "@/lib/legacy-routes";
-import { carryToRequest, carryToResponse, refreshSession } from "@/lib/proxy-session";
+import { recordAccess, wsIdOfSlug } from "@/lib/access-log";
+import { carryToRequest, carryToResponse, refreshSession, sessionSub } from "@/lib/proxy-session";
 
 const HASH = /^\/([A-Za-z0-9]{6,12})$/;
 // 짧은 주소와 겹치면 안 되는 한 단어 경로(로그인, 정적 파일 등)
@@ -44,7 +45,24 @@ async function shortLink(req: NextRequest, hash: string) {
 export async function proxy(req: NextRequest) {
   // 콘솔 로그인 세션은 요청마다 여기서 한 번만 갱신하고, 바뀐 쿠키를 모든 응답(redirect, rewrite 포함)과 이어지는 서버 렌더에 싣는다
   const carry = await refreshSession(req);
-  return carryToResponse(await route(req, carry), carry);
+  const res = carryToResponse(await route(req, carry), carry);
+  logPage(req, res.status);
+  return res;
+}
+
+// 접속 기록: 콘솔, 로그인, 위젯(/w) 과 고객 앱(/c) 화면 요청. 응답 뒤(waitUntil)에 쓴다. 미리 읽기(prefetch)는 사람의 접속이 아니라 뺀다.
+// API 는 proxy 를 거치지 않으므로 각 라우트가 logged() 로 직접 쓴다. ponytail: 콘솔 워크스페이스는 slug 로 한 번 조회(프로세스 캐시)
+const PAGE = /^\/(login|auth\/enter|console|w|c)(\/|$)/;
+function logPage(req: NextRequest, status: number) {
+  const path = req.nextUrl.pathname;
+  const m = PAGE.exec(path);
+  if (!m || req.headers.get("next-router-prefetch") || req.headers.get("purpose") === "prefetch") return;
+  const console_ = m[1] !== "w" && m[1] !== "c";
+  const slug = m[1] === "console" || m[1] === "w" ? path.split("/")[2] : "";
+  waitUntil((async () => {
+    const workspaceId = slug && slug !== "forbidden" ? await wsIdOfSlug(decodeURIComponent(slug)).catch(() => null) : null;
+    await recordAccess(req, console_ ? "console" : "widget", { status, accountId: console_ ? sessionSub.get(req) ?? null : null, workspaceId });
+  })());
 }
 
 async function route(req: NextRequest, carry: Awaited<ReturnType<typeof refreshSession>>) {

@@ -6,6 +6,7 @@ import { ReplyError, sendOperatorMessage } from "@/lib/reply";
 import { storedAttachments } from "@/lib/attachment-storage";
 import { ATTACHMENT_LIMITS, UploadError } from "@/lib/attachment-rules";
 import type { Attachment } from "@/lib/attachments";
+import { logged } from "@/lib/access-log";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 const fail = (status: number, error: string, message: string) => Response.json({ error, message }, { status });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function POST_(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.get("authorization") ?? "")?.[1];
   const t = bearer ? await lookupToken(bearer) : null;
   if (!t) return fail(401, "unauthorized", "Missing or invalid API token. Send it as Authorization: Bearer <token>.");
@@ -56,3 +57,5 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     throw e;
   }
 }
+
+export const POST = logged("api", POST_);

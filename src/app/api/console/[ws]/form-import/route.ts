@@ -5,6 +5,7 @@ import { authGuard } from "@/lib/auth-user";
 import { db, must } from "@/lib/db";
 import { formOp } from "@/lib/form-ops";
 import { decodeCsv, IMPORT_LIMITS, questionTemplateCsv, readQuestionPlan, warningText } from "@/lib/import-csv";
+import { logged } from "@/lib/access-log";
 
 export const dynamic = "force-dynamic";
 const SHOWN = 50;
@@ -74,5 +75,5 @@ function fail(e: unknown) {
 }
 
 // 인증 서버 오류는 401 이 아닌 503
-export const GET = authGuard(GET_);
-export const POST = authGuard(POST_);
+export const GET = logged("console", authGuard(GET_));
+export const POST = logged("console", authGuard(POST_));

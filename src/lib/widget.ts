@@ -4,6 +4,7 @@ import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { dangerouslyDeleteByTag } from "@vercel/functions";
 import { selectMsgs } from "@/lib/chat/server";
 import { db, must, rpc } from "./db";
+import { noteWho } from "./access-log";
 import { resolveLinkKey } from "./linkkey";
 import { mergeTheme, type Theme } from "./theme";
 import { sendMail, mailLayout, esc } from "./mail";
@@ -89,6 +90,7 @@ export async function authVisitor(req: Request): Promise<Visitor> {
   const r = await rpc<{ device_id: string; contact_id: string }>("ensure_device", {
     p_ws: ctx.workspace.id, p_auth_user: data.user.id, p_user_agent: req.headers.get("user-agent") ?? "",
   });
+  noteWho({ workspaceId: ctx.workspace.id, visitorId: r.contact_id });
   return { ...ctx, authUserId: data.user.id, deviceId: r.device_id, contactId: r.contact_id };
 }
 

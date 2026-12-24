@@ -7,6 +7,8 @@ type Cookie = { name: string; value: string; options?: Record<string, unknown> }
 export type SessionCarry = { cookies: Cookie[]; headers: Record<string, string> };
 
 // 로그인 화면과 콘솔(rewrite 전 주소 기준)만 갱신한다. 위젯(/w, /c), 설치 코드, 짧은 주소, 로그아웃과 로그인 콜백은 세션을 건드리지 않는다.
+// 이번 요청에서 getClaims 가 확인한 계정 id(접속 기록용)
+export const sessionSub = new WeakMap<NextRequest, string>();
 export const SESSION_PATH = /^\/(login|console|auth\/enter)(\/|$)/;
 const AUTH_COOKIE = /^sb-.+-auth-token(\.\d+)?$/;
 
@@ -37,6 +39,8 @@ export async function refreshSession(req: NextRequest, claims?: (sb: ReturnType<
   });
   let r: unknown;
   try { r = await (claims ? claims(sb) : sb.auth.getClaims()); } catch { return null; }
+  const sub = (r as { data?: { claims?: { sub?: unknown } } | null } | null | undefined)?.data?.claims?.sub;
+  if (typeof sub === "string") sessionSub.set(req, sub);
   // 갱신이 429, 5xx, 네트워크 오류로 끝나면 auth-js 가 세션을 제거하며 빈 쿠키를 setAll 로 넘긴다. 로그아웃이 아니므로 버리고 쿠키를 그대로 둔다.
   // 무효 토큰(400 계열), 세션 없음은 빈 쿠키를 그대로 싣는다.
   const err = (r as { error?: { name?: string; status?: number } | null } | null | undefined)?.error;

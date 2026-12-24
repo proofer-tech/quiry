@@ -1,3 +1,4 @@
+import { logged } from "@/lib/access-log";
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 import { lookupToken as lookup, throttle } from "@/lib/mcp/auth";
 import { registerContacts } from "@/lib/mcp/contacts";
@@ -84,4 +85,5 @@ async function gate(req: Request): Promise<Response> {
   return limits.get(req) ?? res;
 }
 
-export { gate as GET, gate as POST, gate as DELETE };
+const logGate = logged("mcp", gate);
+export { logGate as GET, logGate as POST, logGate as DELETE };

@@ -9,6 +9,7 @@ import { importLocale } from "@/lib/import";
 import { contactsCsv, exportContacts, exportChunk, exportZipStream, getExport, recentExport, startExport, EXPORT_TTL_MS, type ExportActor } from "@/lib/privacy";
 import { hasFeature } from "@/lib/plan-table";
 import { rpc } from "@/lib/db";
+import { logged } from "@/lib/access-log";
 
 export const dynamic = "force-dynamic";
 // Business 스트림이 끝까지 가도록 300초(Vercel Hobby fluid 상한, Pro 기본값). 넘으면 끊기고 클라이언트가 순차 조각으로 이어 받는다.
@@ -97,5 +98,5 @@ async function POST_(_req: Request, { params }: { params: Promise<{ ws: string }
 }
 
 // 인증 서버 오류는 401 이 아닌 503
-export const GET = authGuard(GET_);
-export const POST = authGuard(POST_);
+export const GET = logged("console", authGuard(GET_));
+export const POST = logged("console", authGuard(POST_));

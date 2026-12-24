@@ -2,6 +2,7 @@ import { HttpError, fail } from "@/lib/widget";
 import { addEmail, authCustomer, dropPush, logout, myEmails, myPrefs, redeemHandoff, savePush, setEmailNotify, sendCode, verifyLogin, type DeviceRef } from "@/lib/customer";
 import { drawer, getLastSeen, inbox, setLastSeen } from "@/lib/customer-inbox";
 import { clearCookies, sessionCookies } from "@/lib/customer-core";
+import { logged } from "@/lib/access-log";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ const withCookies = (res: Response, cookies: string[]) => { for (const c of cook
 const secure = (req: Request) => new URL(req.url).protocol === "https:";
 
 // 고객 계정 API(/c/ 앱용). 문의함: GET inbox?site=&view=unread, GET drawer, GET last, POST last-seen. 로그인 코드: POST login-code, login-verify. 세션: GET me, POST logout. 알림: POST email-notify, push-sub, push-unsub. 이메일 추가: POST email-code, email-verify
-export async function GET(req: Request, { params }: { params: Promise<{ op: string }> }) {
+async function GET_(req: Request, { params }: { params: Promise<{ op: string }> }) {
   try {
     const { op } = await params;
     const s = await authCustomer(req);
@@ -28,7 +29,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ op: stri
   } catch (e) { return fail(e); }
 }
 
-export async function POST(req: Request, { params }: { params: Promise<{ op: string }> }) {
+async function POST_(req: Request, { params }: { params: Promise<{ op: string }> }) {
   try {
     const { op } = await params;
     const b = ((await req.json().catch(() => ({}))) ?? {}) as Body;
@@ -75,3 +76,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ op: str
     }
   } catch (e) { return fail(e); }
 }
+
+export const GET = logged("widget", GET_, (req) => /\/(inbox|drawer|last|me)$/.test(new URL(req.url).pathname));
+export const POST = logged("widget", POST_);

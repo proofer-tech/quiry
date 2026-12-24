@@ -8,6 +8,7 @@ import { decodeCsv, IMPORT_LIMITS, templateCsv, type ImportKind, type TableKind 
 import {
   applyChunk, belongsTo, buildFormPlan, buildPlan, dropPlan, formQuestions, formTemplateCsv, contactFieldNames, emitPreviewed, importLocale, IMPORT_PERM, isFail, loadPlan, savePlan, skipsCsv, tokenOk, undoImport, workspaceTz, type ExtraChoice, type PlanOpts,
 } from "@/lib/import";
+import { logged } from "@/lib/access-log";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -152,5 +153,5 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
 }
 
 // 인증 서버 오류는 401 이 아닌 503
-export const GET = authGuard(GET_);
-export const POST = authGuard(POST_);
+export const GET = logged("console", authGuard(GET_));
+export const POST = logged("console", authGuard(POST_));
