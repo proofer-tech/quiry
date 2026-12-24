@@ -50,3 +50,21 @@ ok(out.includes('href="https://send.quiry.me/u/abc"') && out.includes("vs=2026-1
   io.consenters = async () => [];
   ok((await queueChangeNotice("w1", { type: "system" }, { textId: "t1", itemId: "i1", itemName: "x", site: "x", effectiveOn: "2026-12-23", compareUrl: "u", sendAt: at }, io)) === null, "동의한 고객이 없으면 만들지 않는다");
 })();
+
+// 약관 항목 메일과 안내문(요구 42243549 시험 안내문)
+const MSG = "지금 파트너로 쓰고 계셔서 요금과 결제에 관한 내용은 해당하지 않습니다. 새로 결제하실 것 없이 지금처럼 쓰시면 됩니다.\n- Business 요금제의 요금, 크레딧을 새로 두었습니다. (파트너는 해당 없음)\n- 자세한 내용은 [안내](https://quiry.me/a)와 https://quiry.me/b 에 있습니다. <b>x</b>";
+const base = { site: "프루퍼", itemName: "이용약관", effectiveOn: "2026-12-23", compareUrl: "https://term.quiry.me/w/i1/v?vs=u", withdrawUrl: "https://send.quiry.me/u/abc", fullUrl: "https://term.quiry.me/w/i1/v", contact: "help@x.co" };
+const flat = (m: { blocks: { type: string; runs?: { text: string }[]; items?: { text: string }[][] }[] }) => m.blocks.map((b) => b.runs ? b.runs.map((r) => r.text).join("") : (b.items ?? []).map((i) => i.map((r) => r.text).join("")).join("|")).join("\n");
+const tm = changeNoticeMail({ ...base, templateKey: "privacy" });
+const txt = flat(tm as never);
+ok(txt.includes("2026. 12. 23") && txt.includes("시행일까지 거부 의사를 밝히지 않으시면 바뀐 약관에 동의하신 것으로 봅니다") && txt.includes("help@x.co") && !txt.includes("수신 동의 철회"), "약관 항목: 시행일, 동의 간주, 거부 연락처, 철회 문장 없음");
+const hrefs = JSON.stringify(tm.blocks);
+ok(hrefs.includes("https://term.quiry.me/w/i1/v\"") && hrefs.includes("vs=u") && !hrefs.includes("/u/abc"), "약관 항목: 전문 링크, 비교 링크, 철회 링크 없음");
+ok(changeNoticeMail({ ...base, templateKey: null }).blocks.length === tm.blocks.length, "template_key null 도 약관 항목");
+const ad1 = changeNoticeMail({ ...base, templateKey: "marketing_email" }), ad0 = changeNoticeMail({ ...base });
+ok(JSON.stringify(ad1) === JSON.stringify(ad0) && ad1.blocks.length === 1 && JSON.stringify(ad1).includes("수신 동의 철회"), "광고 수신 동의 항목은 기존과 같다(블록 하나, 철회 링크)");
+const wm = changeNoticeMail({ ...base, templateKey: "privacy", message: MSG });
+ok(wm.blocks.length === tm.blocks.length + 2 && wm.blocks[0].type === "p" && wm.blocks[1].type === "ul" && JSON.stringify(wm.blocks.slice(2)) === JSON.stringify(tm.blocks), "안내문: 문단과 목록이 기본 문구 위에 들어간다");
+const ul = wm.blocks[1].type === "ul" ? wm.blocks[1].items : [];
+ok(ul.length === 2 && ul[1].some((r) => r.href === "https://quiry.me/a" && r.text === "안내") && ul[1].some((r) => r.href === "https://quiry.me/b") && ul[1].some((r) => r.text.includes("<b>x</b>") && !r.href), "목록 항목, 마크다운 링크, 맨 주소 링크, HTML 은 글자 그대로");
+ok(JSON.stringify(changeNoticeMail({ ...base, templateKey: "privacy", message: "  \n " }).blocks) === JSON.stringify(tm.blocks), "안내문이 비면 기본 문구만");
