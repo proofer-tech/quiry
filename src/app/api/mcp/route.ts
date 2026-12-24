@@ -13,6 +13,7 @@ import { registerForms } from "@/lib/mcp/forms";
 import { registerFormResponses } from "@/lib/mcp/form-responses";
 import { registerSites } from "@/lib/mcp/sites";
 import { registerAccount } from "@/lib/mcp/account";
+import { registerBilling } from "@/lib/mcp/billing";
 import { registerLinks } from "@/lib/mcp/links";
 import { registerSend } from "@/lib/mcp/send";
 import { guardLocked, leadAlias } from "@/lib/mcp/guard";
@@ -46,6 +47,7 @@ const handler = createMcpHandler(
     registerExport(server);
     registerImport(server);
     registerWorkspaceSettings(server);
+    registerBilling(server);
     registerSites(server);
     registerForms(server);
     registerFormResponses(server);

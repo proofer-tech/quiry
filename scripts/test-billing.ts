@@ -14,7 +14,7 @@ const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); proc
   }
   const r = await runBilling({ rpc, charge, env: { ...keys, PAYAPP_ENABLED: "1" } });
   ok(!r.skipped && r.charged === 1, "켜면 강등, 판정, 카드 결제 순서로 돈다");
-  ok(calls.join(",") === "rpc:credit_billing_expire,rpc:credit_auto_charge_due,charge", "호출 순서 " + calls.join(","));
+  ok(calls.join(",") === "rpc:credit_billing_expire,rpc:business_cancel_expire,rpc:credit_auto_charge_due,charge", "호출 순서 " + calls.join(","));
   // 카드 결제 경로: 가짜 rpc 와 가짜 billPay 로 확인한다
   const on = { ...keys, PAYAPP_ENABLED: "1" };
   const enc = encryptBill("BILLKEY", on);

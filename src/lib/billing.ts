@@ -19,6 +19,9 @@ export async function runBilling(d: Partial<BillingDeps> = {}) {
   const call = d.rpc ?? rpc;
   const charge = d.charge ?? chargeWithCard;
   const downgraded = await call<number>("credit_billing_expire", {});
+  // 해지 예약일이 지난 Business 를 free 로 내린다. 해지 예약(plan_cancel_at)이 있는 워크스페이스는 매달 결제 대상에서 빠진다(결제 쪽은 plan_cancel_at is null 만 고른다).
+  // 마이그레이션 20261225030000 이 없는 운영에서는 이 호출만 실패하고 나머지 작업은 이어진다.
+  const cancelled = await call<number>("business_cancel_expire", {}).catch((e) => { console.error("[billing] cancel expire", e instanceof Error ? e.message : e); return 0; });
   const due = await call<Due[]>("credit_auto_charge_due", {});
   let charged = 0;
   for (const x of due) {
@@ -26,5 +29,5 @@ export async function runBilling(d: Partial<BillingDeps> = {}) {
     if (!r.ok) { console.error("[billing] auto charge", x.workspace_id, r.error); continue; }
     charged++;
   }
-  return { skipped: false as const, downgraded, due: due.length, charged };
+  return { skipped: false as const, downgraded, cancelled, due: due.length, charged };
 }

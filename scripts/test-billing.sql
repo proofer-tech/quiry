@@ -13,6 +13,8 @@ create trigger workspaces_plan_unlock after update of plan on workspaces for eac
 \i supabase/migrations/20261222030000_credit_ledger.sql
 \i supabase/migrations/20261222080000_payments.sql
 \i supabase/migrations/20261222090000_business_billing.sql
+create table workspace_billing_cards (workspace_id uuid primary key, enc_bill text not null, card_name text, card_mask text);
+\i supabase/migrations/20261225030000_business_cancel.sql
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
 do $$
 declare w uuid; n bigint; r text; rows int;
@@ -73,4 +75,36 @@ begin
   perform pass(rows = 0 and (select auto_charge_paused_at from workspaces where id = w) is not null, '급증이면 자동 충전을 멈춘다');
   perform pass((select count(*) from evs where type = 'workspace.auto_charge_paused' and payload->>'console' = 'true') = 1, '소유자 콘솔 알림 이벤트');
   perform pass((select count(*) from credit_auto_charge_due()) = 0, '멈춘 뒤에는 대상 아님');
+end $$;
+
+-- 해지 예약과 취소, 해지일 강등, 카드 삭제(20261225030000)
+do $$
+declare w uuid; f uuid; o uuid := gen_random_uuid(); r text; renew timestamptz;
+begin
+  insert into workspaces (plan) values ('business') returning id into w;
+  update workspaces set plan_renews_at = now() + interval '10 days', billing_state = 'active' where id = w;
+  insert into workspaces default values returning id into f;
+  perform pass(business_cancel_schedule(f, o) = 'not_business', 'free 는 해지 예약 못 한다');
+  perform pass(business_cancel_schedule(w, o) = 'scheduled', '해지 예약');
+  perform pass((select plan_cancel_at from workspaces where id = w) = (select plan_renews_at from workspaces where id = w), '해지일은 다음 결제일');
+  perform pass((select count(*) from evs where ws = w and type = 'workspace.cancel_scheduled') = 1, '해지 예약 이벤트');
+  perform pass(business_cancel_schedule(w, o) = 'already' and (select count(*) from evs where ws = w and type = 'workspace.cancel_scheduled') = 1, '두 번 예약해도 이벤트는 한 번');
+  perform pass(business_cancel_expire(now() + interval '9 days') = 0 and (select plan from workspaces where id = w) = 'business', '해지일 전에는 Business 그대로');
+  r := business_cancel_undo(w, o);
+  perform pass(r = 'undone' and (select plan_cancel_at from workspaces where id = w) is null, '해지 취소로 되돌린다');
+  perform pass((select count(*) from evs where ws = w and type = 'workspace.cancel_undone') = 1, '해지 취소 이벤트');
+  perform pass(business_cancel_undo(w, o) = 'none', '예약 없이 취소하면 none');
+  perform pass(business_cancel_expire(now() + interval '11 days') = 0, '취소한 뒤에는 해지일이 지나도 강등 안 함');
+  perform business_cancel_schedule(w, o);
+  r := business_cancel_expire(now() + interval '11 days');
+  perform pass(r = '1' and (select plan from workspaces where id = w) = 'free', '해지일이 지나면 Free 로 내린다');
+  perform pass((select plan_renews_at is null and plan_cancel_at is null and plan_grace_until is null from workspaces where id = w), '강등하면 결제일과 예약을 비운다');
+  perform pass((select count(*) from sync_calls where ws = w and plan = 'free') = 1, '강등이 기존 잠금 트리거를 탄다');
+  perform pass((select count(*) from evs where ws = w and type = 'workspace.plan_downgraded' and payload->>'reason' = 'cancelled') = 1, '강등 이벤트');
+  -- 카드 삭제
+  insert into workspace_billing_cards values (f, 'enc', 'KB', '****1234');
+  r := billing_card_delete(f, o);
+  perform pass(r = 'deleted' and not exists (select 1 from workspace_billing_cards where workspace_id = f), '카드 삭제');
+  perform pass((select count(*) from evs where ws = f and type = 'billing.card_deleted' and payload->>'card_mask' = '****1234') = 1 and not exists (select 1 from evs where payload::text like '%enc%' and type = 'billing.card_deleted'), '카드 삭제 이벤트에는 가린 번호만');
+  perform pass(billing_card_delete(f, o) = 'none', '카드가 없으면 none');
 end $$;

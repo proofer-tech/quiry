@@ -2993,6 +2993,13 @@ export const ko: Record<string, string> = {
   "mcp.updateWorkspace.description": "워크스페이스 이름과 콘솔 설정 > 기본 값(응대 표시 agent_source, agent_display, agent_avatar, 위젯 언어, 운영 시간, 처리방침 주소)을 바꾼다. 넘긴 항목만 바뀌고 privacy_url 의 null 은 비운다. workspace.settings 권한이 필요하다.",
   // src/lib/mcp/workspace-settings.ts | MCP client. Tool title.
   "mcp.updateWorkspace.title": "워크스페이스 저장",
+  "mcp.error.ownerOnly": "워크스페이스 소유자만 쓸 수 있습니다",
+  "mcp.billingStatus.title": "결제 상태",
+  "mcp.billingStatus.description": "플랜, 다음 결제일, 해지 예약 여부, 등록한 카드(카드사와 가린 번호만), 최근 결제 5건을 돌려준다. 워크스페이스 소유자만 쓸 수 있다.",
+  "mcp.cancelBusiness.title": "Business 해지 예약",
+  "mcp.cancelBusiness.description": "Business 를 해지 예약한다. 다음 결제일부터 결제하지 않고 그날 Free 로 내려간다. 그때까지는 Business 로 쓴다. 취소는 undo_cancel_business_plan 이다. 워크스페이스 소유자만 쓸 수 있다.",
+  "mcp.undoCancelBusiness.title": "Business 해지 취소",
+  "mcp.undoCancelBusiness.description": "해지 예약을 취소해 다음 결제일에 다시 결제하도록 되돌린다. 워크스페이스 소유자만 쓸 수 있다.",
   // src/lib/mcp/workspace-settings.ts | MCP client. Tool and error text.
   "mcp.getTermNotice.title": "약관 통지 설정 보기",
   "mcp.getTermNotice.description": "약관 통지 설정(quiry 표시 show_quiry, 자동 통지 auto_notice, 재확인 reconfirm, 통지 시점)을 읽는다. 요금제가 Business 가 아니면 자동 통지와 재확인은 꺼짐, quiry 표시는 켜짐으로 읽힌다. workspace.settings 권한이 필요하다.",
@@ -7020,6 +7027,13 @@ export const en: Record<string, string> = {
   "mcp.deleteSearch.description": "Deletes one of your saved searches. You cannot delete someone else's.",
   "mcp.updateWorkspace.description": "Changes the workspace name and the console Settings > General defaults (responder agent_source, agent_display, agent_avatar, widget language, business hours, privacy URL). Only the fields you pass change; null privacy_url clears it. Requires the workspace.settings permission.",
   "mcp.updateWorkspace.title": "Update workspace",
+  "mcp.error.ownerOnly": "Only the workspace owner can do this",
+  "mcp.billingStatus.title": "Billing status",
+  "mcp.billingStatus.description": "Returns the plan, next payment date, whether cancellation is scheduled, the registered card (card name and masked number only) and the 5 most recent payments. Workspace owner only.",
+  "mcp.cancelBusiness.title": "Schedule Business cancellation",
+  "mcp.cancelBusiness.description": "Schedules cancellation of Business. No payment is taken from the next payment date and the workspace moves to Free on that day; until then it stays on Business. Reverse it with undo_cancel_business_plan. Workspace owner only.",
+  "mcp.undoCancelBusiness.title": "Undo Business cancellation",
+  "mcp.undoCancelBusiness.description": "Cancels the scheduled cancellation so the next payment date is charged again. Workspace owner only.",
   // src/lib/mcp/workspace-settings.ts | MCP client. Tool and error text.
   "mcp.getTermNotice.title": "Get term notice settings",
   "mcp.getTermNotice.description": "Reads the term notice settings (show_quiry, auto_notice, reconfirm, notice timing). Without the Business plan, auto_notice and reconfirm read as off and show_quiry as on. Requires the workspace.settings permission.",
