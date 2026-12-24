@@ -1,5 +1,6 @@
 import { claimPeek, claimVerify, claimConnect, claimReport, type ClaimTarget } from "@/lib/claimable";
 import { currentUser, ensureAccount } from "@/lib/console-auth";
+import { authGuard, AuthUnavailable } from "@/lib/auth-user";
 import { db, must, rpc } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -8,14 +9,14 @@ const ipOf = (req: Request) => (req.headers.get("x-forwarded-for") ?? "").split(
 const send = (r: { status: number; body: Record<string, unknown> }) => Response.json(r.body, { status: r.status, headers: H });
 
 // GET: 링크 상태. 코드 전에는 상태와 사이트 주소뿐(연결된 링크는 연결 시각만)
-export async function GET(_: Request, { params }: { params: Promise<{ token: string }> }) {
+async function GET_(_: Request, { params }: { params: Promise<{ token: string }> }) {
   try { return send(await claimPeek((await params).token)); } catch (e) { return fail(e); }
 }
 
 // POST { action: "verify", code } 코드 확인(오입력은 센다, 5번째 오류에 잠김)
 // POST { action: "connect", code, target: { workspace } | { name, slug } } 로그인한 계정에 연결
 // POST { action: "report", note? } 연결된 링크의 신고 접수(기록만)
-export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
+async function POST_(req: Request, { params }: { params: Promise<{ token: string }> }) {
   try {
     const { token } = await params;
     let b: Record<string, unknown> = {};
@@ -41,6 +42,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
 }
 
 function fail(e: unknown) {
+  if (e instanceof AuthUnavailable) throw e; // authGuard 가 503 으로
   console.error("claim", e instanceof Error ? e.message : e);
   return Response.json({ error: "server_error", message: "Try again later." }, { status: 500, headers: H });
 }
+
+// 인증 서버 오류는 401 이 아닌 503
+export const GET = authGuard(GET_);
+export const POST = authGuard(POST_);

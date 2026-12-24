@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { gunzipSync } from "node:zlib";
 import { requireAccount, Forbidden, assertCan, canSite, type ConsoleCtx } from "@/lib/console-auth";
+import { authGuard } from "@/lib/auth-user";
 import { db, must } from "@/lib/db";
 import { logProcessing } from "@/lib/processing-log";
 import { decodeCsv, IMPORT_LIMITS, templateCsv, type ImportKind, type TableKind } from "@/lib/import-csv";
@@ -50,7 +51,7 @@ async function guard(params: Promise<{ ws: string }>, kind: ImportKind | null, f
   return ctx;
 }
 
-export async function GET(req: Request, { params }: { params: Promise<{ ws: string }> }) {
+async function GET_(req: Request, { params }: { params: Promise<{ ws: string }> }) {
   const q = new URL(req.url).searchParams;
   const tpl = kindOf(q.get("template"));
   if (tpl) {
@@ -71,7 +72,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
   return new NextResponse(skipsCsv(plan, ctx.locale), { headers: csvHeaders(`${ctx.workspace.slug}-import-skipped.csv`) });
 }
 
-export async function POST(req: Request, { params }: { params: Promise<{ ws: string }> }) {
+async function POST_(req: Request, { params }: { params: Promise<{ ws: string }> }) {
   try {
     const q = new URL(req.url).searchParams;
     const action = q.get("action");
@@ -149,3 +150,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }
+
+// 인증 서버 오류는 401 이 아닌 503
+export const GET = authGuard(GET_);
+export const POST = authGuard(POST_);

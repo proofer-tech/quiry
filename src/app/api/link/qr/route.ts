@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { assertCan, currentUser, requireAccount } from "@/lib/console-auth";
+import { authGuard } from "@/lib/auth-user";
 import { getLink } from "@/lib/link-data";
 import { centerLogo, qrPng, qrSvg, qrText } from "@/lib/link-qr";
 import { shortUrl } from "@/lib/base-url";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 // 링크 QR 그림(콘솔 QR 팝오버, PNG·SVG 받기). GET ?ws=<slug>&id=<linkId>&fmt=png|svg&v=workspace|none&dl=1
 // 링크 보기 권한(link.read)이 있는 멤버만, 그 워크스페이스의 링크만 그린다. 가운데는 링크의 qr_logo(워크스페이스 로고 또는 없음)
-export async function GET(req: NextRequest) {
+async function GET_(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const ws = sp.get("ws") ?? "", id = sp.get("id") ?? "";
   if (!ws || !/^[0-9a-f-]{36}$/i.test(id)) return new NextResponse(null, { status: 400 });
@@ -29,3 +30,6 @@ export async function GET(req: NextRequest) {
   if (sp.get("dl") === "1") headers["Content-Disposition"] = `attachment; filename="quiry-link-${link.hash}.${png ? "png" : "svg"}"`;
   return new NextResponse(body, { headers });
 }
+
+// 인증 서버 오류는 401 이 아닌 503
+export const GET = authGuard(GET_);

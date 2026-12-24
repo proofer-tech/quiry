@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { removeMyPush, saveMyPush } from "@/lib/account-self";
 import { Forbidden, assertCan, requireAccount } from "@/lib/console-auth";
+import { authGuard } from "@/lib/auth-user";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ function fail(e: unknown) {
 }
 
 // 운영자 본인의 웹 푸시 구독 저장
-export async function POST(req: Request, { params }: { params: Promise<{ ws: string }> }) {
+async function POST_(req: Request, { params }: { params: Promise<{ ws: string }> }) {
   try {
     const { ws } = await params;
     const ctx = await requireAccount(ws);
@@ -30,7 +31,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
   }
 }
 
-export async function DELETE(req: Request, { params }: { params: Promise<{ ws: string }> }) {
+async function DELETE_(req: Request, { params }: { params: Promise<{ ws: string }> }) {
   try {
     const { ws } = await params;
     const ctx = await requireAccount(ws);
@@ -42,3 +43,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ ws: s
     return fail(e);
   }
 }
+
+// 인증 서버 오류는 401 이 아닌 503
+export const POST = authGuard(POST_);
+export const DELETE = authGuard(DELETE_);

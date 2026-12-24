@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { gunzipSync } from "node:zlib";
 import { requireAccount, Forbidden, assertCanSite } from "@/lib/console-auth";
+import { authGuard } from "@/lib/auth-user";
 import { db, must } from "@/lib/db";
 import { formOp } from "@/lib/form-ops";
 import { decodeCsv, IMPORT_LIMITS, questionTemplateCsv, readQuestionPlan, warningText } from "@/lib/import-csv";
@@ -25,7 +26,7 @@ async function guard(params: Promise<{ ws: string }>, siteId: string | null) {
   return { ctx, site };
 }
 
-export async function GET(req: Request, { params }: { params: Promise<{ ws: string }> }) {
+async function GET_(req: Request, { params }: { params: Promise<{ ws: string }> }) {
   try {
     const { ws } = await params;
     const ctx = await requireAccount(ws);
@@ -34,7 +35,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
   } catch (e) { return fail(e); }
 }
 
-export async function POST(req: Request, { params }: { params: Promise<{ ws: string }> }) {
+async function POST_(req: Request, { params }: { params: Promise<{ ws: string }> }) {
   try {
     const q = new URL(req.url).searchParams, action = q.get("action");
     if (action !== "preview" && action !== "create") return NextResponse.json({ error: "bad_request" }, { status: 400 });
@@ -71,3 +72,7 @@ function fail(e: unknown) {
   console.error("form import failed", { msg: (e as Error).message });
   return NextResponse.json({ error: "server_error" }, { status: 500 });
 }
+
+// 인증 서버 오류는 401 이 아닌 503
+export const GET = authGuard(GET_);
+export const POST = authGuard(POST_);

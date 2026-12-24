@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentUser, ensureAccount } from "@/lib/console-auth";
+import { authGuard } from "@/lib/auth-user";
 import { db, must, rpc } from "@/lib/db";
 import { INTRO_KINDS } from "@/lib/services";
 
@@ -13,14 +14,14 @@ async function view(id: string) {
   return { seen: a?.seen_intros ?? [], created_at: a?.created_at ?? null };
 }
 
-export async function GET() {
+async function GET_() {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   await ensureAccount(user);
   return NextResponse.json(await view(user.id));
 }
 
-export async function POST(req: Request) {
+async function POST_(req: Request) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const body = (await req.json().catch(() => null)) as { kind?: string } | null;
@@ -30,3 +31,7 @@ export async function POST(req: Request) {
   await rpc("mark_intro_seen", { p_account: user.id, p_kind: kind });
   return NextResponse.json(await view(user.id));
 }
+
+// 인증 서버 오류는 401 이 아닌 503
+export const GET = authGuard(GET_);
+export const POST = authGuard(POST_);

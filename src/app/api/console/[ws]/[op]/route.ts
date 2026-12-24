@@ -1,5 +1,6 @@
 import { tagFieldSnapshot } from "@/lib/lead";
 import { assertCan, assertCanSite, Forbidden, requireAccount } from "@/lib/console-auth";
+import { authGuard, AuthUnavailable } from "@/lib/auth-user";
 import { contactCard, contactScope, convScope, isLocked } from "@/lib/console-data";
 import { broadcastTyping, keyOf, savedByKey, tagKey } from "@/lib/chat/server";
 import { db, must, rpc } from "@/lib/db";
@@ -26,7 +27,7 @@ const str = (v: unknown, max = 8000) => (typeof v === "string" ? v.slice(0, max)
 const uuid = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/.test(v) ? v : null);
 
 // 콘솔 쓰기. 모두 requireAccount 뒤 권한을 보고 명령 함수(cmd_*)를 불러 이벤트가 함께 남는다.
-export async function POST(req: Request, { params }: { params: Promise<{ ws: string; op: string }> }) {
+async function POST_(req: Request, { params }: { params: Promise<{ ws: string; op: string }> }) {
   try {
     const { ws, op } = await params;
     const ctx = await requireAccount(ws, undefined, { allowLocked: op === "attachment-url", allowOverLimit: op === "attachment-url" });
@@ -216,6 +217,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
     return Response.json({ error: "bad_request" }, { status: 400 });
   } catch (e) {
     if (e instanceof UploadError) return Response.json({ error: e.code }, { status: e.status });
+    if (e instanceof AuthUnavailable) throw e; // authGuard 가 503 으로
     if (e instanceof Forbidden) return Response.json({ error: e.message }, { status: 403 });
     const msg = (e as Error).message ?? "";
     if (msg.startsWith("forbidden:")) return Response.json({ error: msg }, { status: 403 });
@@ -225,3 +227,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ ws: str
     return Response.json({ error: "server_error", code }, { status: 500 });
   }
 }
+
+// 인증 서버 오류는 401 이 아닌 503
+export const POST = authGuard(POST_);

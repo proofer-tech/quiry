@@ -1,5 +1,6 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { cookieDomain } from "./cookie-domain";
 import { redirect } from "next/navigation";
@@ -10,6 +11,7 @@ import { accountLocale } from "./locale";
 import { recordSignupConsent } from "./legal-data";
 import type { Locale } from "./i18n";
 import { Forbidden } from "./site-scope";
+import { AuthUnavailable, resolveUser } from "./auth-user";
 
 export { Forbidden, canSite, assertCanSite, accountSiteIds } from "./site-scope"; // 사이트 범위 판정은 site-scope.ts
 
@@ -46,15 +48,14 @@ export async function supabaseServer() {
   });
 }
 
-export async function currentUser() {
+// React cache: 한 요청에서 레이아웃과 화면이 함께 불러도 getUser 는 한 번
+export const currentUser = cache(async () => {
   const sb = await supabaseServer();
-  const { data } = await sb.auth.getUser();
-  if (!data.user || data.user.is_anonymous) return null;
-  // 탈퇴 예약 계정은 로그인하지 않은 것으로 본다
-  const a = must(await db().from("accounts").select("deleted_at").eq("id", data.user.id).maybeSingle()) as { deleted_at: string | null } | null;
-  if (a?.deleted_at) return null;
-  return data.user;
-}
+  return resolveUser(() => sb.auth.getUser(), async (id) => {
+    const a = must(await db().from("accounts").select("deleted_at").eq("id", id).maybeSingle()) as { deleted_at: string | null } | null;
+    return !!a?.deleted_at; // 탈퇴 예약 계정은 로그인하지 않은 것으로 본다
+  });
+});
 
 // 로그인 계정의 accounts 행을 보장한다. 이름과 사진은 처음 만들 때만 채우고, 그 뒤에는 사용자가 바꾼 값을 지키며 이메일만 로그인 계정과 맞춘다.
 export async function ensureAccount(user: { id: string; email?: string | null; user_metadata?: unknown }): Promise<Account> {
