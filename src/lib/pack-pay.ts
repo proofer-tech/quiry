@@ -76,3 +76,44 @@ async function removal(ctx: Ctx, packs: string[], fn: string, want: string, d: P
   const r = await (d.rpc ?? rpc)<string>(fn, { p_ws: ctx.workspaceId, p_packs: list, p_actor: ctx.accountId });
   return r === want || r === "already" ? { ok: true } : { ok: false, error: String(r) };
 }
+
+// 개별팩 매달 결제와 유예 만료(정기 작업, billing.ts 가 부른다). PACK_PAY_ENABLED 와 PAYAPP_ENABLED 가 모두 켜져 있을 때만 DB 도 PayApp 도 부른다.
+// 순서: app_pack_charge_due -> app_pack_renew_begin(p_expected = 요금표 합계) -> billPay -> app_pack_charge_result. 이어서 빼기 예약 적용과 유예 만료.
+// 한 워크스페이스의 오류는 다른 워크스페이스를 막지 않고, DB 함수가 없는 운영에서는 이 함수 안에서만 실패한다. 결과를 모르는 응답(unknown)은 다시 청구하지 않는다.
+export type PackRenewResult = { due: number; paid: number; failed: number; unknown: number; skipped: number; mismatch: number; expired: number };
+export type PackPrices = (ws: string) => Promise<Record<string, number>>; // 지금 쓰는 팩(빼기 예약한 팩 제외)의 월 공급가
+const defaultPrices: PackPrices = async (ws) => {
+  const [a, k] = await Promise.all([db().from("workspace_app_packs").select("pack, remove_at").eq("workspace_id", ws), db().from("app_packs").select("code, price_won")]);
+  if (a.error || k.error) throw new Error("price_read");
+  const price = new Map((k.data ?? []).map((x: { code: string; price_won: number }) => [x.code, x.price_won] as const));
+  const now = Date.now(), out: Record<string, number> = {};
+  for (const x of (a.data ?? []) as { pack: string; remove_at: string | null }[]) if ((!x.remove_at || Date.parse(x.remove_at) > now) && price.has(x.pack)) out[x.pack] = price.get(x.pack)!;
+  return out;
+};
+export async function runPackRenewals(d: Partial<PackDeps> & { prices?: PackPrices } = {}): Promise<PackRenewResult | null> {
+  const env = d.env ?? process.env, call = d.rpc ?? rpc;
+  if (!packPayEnabled(env)) return null;
+  const r: PackRenewResult = { due: 0, paid: 0, failed: 0, unknown: 0, skipped: 0, mismatch: 0, expired: 0 };
+  let due: { workspace_id: string; cycle: string }[] = [];
+  try { due = await call<typeof due>("app_pack_charge_due", {}); } catch (e) { console.error("[pack-renew] due", e instanceof Error ? e.message : "error"); return r; }
+  r.due = due.length;
+  for (const x of due) {
+    try {
+      const sum = Object.values(await (d.prices ?? defaultPrices)(x.workspace_id)).reduce((s, v) => s + v, 0);
+      const card = (await call<{ enc_bill: string; buyer_phone: string | null }[]>("business_charge_card", { p_ws: x.workspace_id }))[0];
+      if (!card || sum <= 0) { r.skipped++; continue; } // 카드 없는 결제일은 charge_due 가 유예를 시작하고 여기까지 오지 않는다
+      const b = await call<{ id: string; amount: number; packs: string[] } | null>("app_pack_renew_begin", { p_ws: x.workspace_id, p_cycle: x.cycle, p_expected: sum + Math.round(sum * 0.1) });
+      if (!b) { r.mismatch++; console.error("[pack-renew] 청구하지 않음(금액 불일치 또는 진행 중)", x.workspace_id, x.cycle, sum + Math.round(sum * 0.1)); continue; }
+      let outcome: "paid" | "failed" | "unknown" = "failed", mul = "", err = "";
+      try {
+        const p = await (d.pay ?? billPay)({ encBill: decryptBill(card.enc_bill, env), goodname: `quiry 개별팩 ${b.packs.join(", ")}`, price: b.amount, phone: card.buyer_phone ?? "", feedbackUrl: `${d.baseUrl ?? env.PUBLIC_BASE_URL ?? ""}/api/payapp/notify`, var1: packNoticeVar1(x.workspace_id, b.id) }, env);
+        if (p.ok) { outcome = "paid"; mul = p.mul_no; } else { outcome = p.unknown ? "unknown" : "failed"; err = p.error; }
+      } catch (e) { err = e instanceof Error ? e.message : "error"; } // 복호화 실패 등은 billPay 전이라 청구되지 않았다
+      if (outcome === "unknown") console.error("[pack-renew] 결과 모름, 확인 필요", x.workspace_id, b.id);
+      await call("app_pack_charge_result", { p_pay: b.id, p_outcome: outcome, p_mul_no: mul || null, p_error: err || null }).catch((e) => console.error("[pack-renew] 결과 기록 실패", b.id, e instanceof Error ? e.message : "error"));
+      r[outcome]++;
+    } catch (e) { console.error("[pack-renew]", x.workspace_id, e instanceof Error ? e.message : "error"); }
+  }
+  r.expired = await call<number>("app_pack_remove_expire", {}).then(() => call<number>("app_pack_billing_expire", {})).catch((e) => { console.error("[pack-renew] expire", e instanceof Error ? e.message : "error"); return 0; });
+  return r;
+}

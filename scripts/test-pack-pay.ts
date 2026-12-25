@@ -1,5 +1,5 @@
 // 개별팩 결제 서버 시험. 가짜 rpc(결제 행 표)와 가짜 PayApp(billPay)만 쓴다. 실행: NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-pack-pay.ts
-import { startPackSignup, chargePacks, schedulePackRemoval, undoPackRemoval } from "../src/lib/pack-pay";
+import { runPackRenewals, startPackSignup, chargePacks, schedulePackRemoval, undoPackRemoval } from "../src/lib/pack-pay";
 import { packPayEnabled, encryptBill } from "../src/lib/payapp";
 const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
 const keys = { PAYAPP_LINKKEY: "K", PAYAPP_LINKVAL: "V", PAYAPP_USERID: "u", PAYAPP_REQUESTKEY: "R", PAYAPP_BILLKEY_SECRET: "B" };
@@ -77,6 +77,51 @@ const ctx = { isOwner: true, workspaceId: "ws", accountId: "acc", wsSlug: "acme"
   card = [];
   r = await run();
   ok(r.error === "no_card" && !calls.includes("app_pack_charge_begin"), "카드가 없으면 결제 행도 만들지 않는다");
+
+  // 매달 결제(정기 작업). 가짜 DB: 한 워크스페이스 w1(form 14,900 -> 16,390), 회차 행과 다음 결제일 이동 횟수를 센다.
+  {
+    let rrows: { id: string; ws: string; cycle: string; status: string; items: unknown; settled: boolean }[] = [], moved = 0, rcalls: string[] = [], wsList = ["w1"];
+    const settle = (r: (typeof rrows)[number]) => { if (!r.settled) { r.settled = true; moved++; } };
+    const rr = (async (fn: string, a: Record<string, unknown>) => {
+      rcalls.push(fn);
+      if (fn === "app_pack_charge_due") return wsList.map((w) => ({ workspace_id: w, cycle: "packrenew:2027-02-10", attempt: 1 }));
+      if (fn === "business_charge_card") return [{ enc_bill: encryptBill("BILL", on), buyer_phone: "01012345678" }];
+      if (fn === "app_pack_renew_begin") {
+        if (a.p_expected !== 16390) return null;
+        if (rrows.some((x) => x.ws === a.p_ws && x.cycle === a.p_cycle && x.status !== "failed")) return null;
+        const row = { id: "r" + (rrows.length + 1), ws: a.p_ws as string, cycle: a.p_cycle as string, status: "requested", items: [{ pack: "form", price: 14900 }], settled: false };
+        rrows.push(row); return { id: row.id, amount: 16390, packs: ["form"] };
+      }
+      if (fn === "app_pack_charge_result") { const r = rrows.find((x) => x.id === a.p_pay)!; if (r.status !== "requested") return r.status; r.status = a.p_outcome as string; if (r.status === "paid") settle(r); return r.status; }
+      if (fn === "app_pack_remove_expire" || fn === "app_pack_billing_expire") return 0;
+      throw new Error("unexpected " + fn);
+    }) as never;
+    const prices = (async (w: string) => (w === "bad" ? Promise.reject(new Error("x")) : { form: 14900 })) as never;
+    const base = { rpc: rr, env: on, prices, baseUrl: "https://q.test" };
+    let rp: Record<string, unknown>[] = [], rmode: "ok" | "decline" | "lost" | "early" = "ok";
+    const rpay = (async (x: Record<string, unknown>) => {
+      rp.push(x);
+      if (rmode === "early") { const row = rrows.find((y) => y.id === String(x.var1).split(":")[2])!; row.status = "paid"; settle(row); } // PayApp 통보가 billPay 응답보다 먼저 도착
+      return rmode === "ok" || rmode === "early" ? { ok: true as const, mul_no: "m", receiptUrl: "", price: String(x.price) } : rmode === "decline" ? { ok: false as const, error: "한도" } : { ok: false as const, error: "net", unknown: true as const };
+    }) as never;
+    const go = (o: Record<string, unknown> = {}) => runPackRenewals({ ...base, pay: rpay, ...o } as never) as Promise<any>;
+    let q = await go();
+    ok(q.paid === 1 && rp[0].price === 16390 && String(rp[0].var1) === "w1:apppack:r1" && moved === 1 && rcalls.includes("app_pack_billing_expire"), "매달 결제 성공: 요금표 합계로 청구, var1 에 결제 행 id, 만료 처리");
+    q = await go();
+    ok(q.mismatch === 1 && rp.length === 1, "같은 회차 다시 돌려도 청구하지 않는다");
+    rrows = []; rp = []; moved = 0; rmode = "decline"; q = await go();
+    ok(q.failed === 1 && rrows[0].status === "failed" && moved === 0, "실패: failed 기록(유예는 DB), 다음 결제일은 옮기지 않는다");
+    rmode = "lost"; rrows = []; rp = []; q = await go(); rmode = "ok"; const n1 = rp.length; q = await go();
+    ok(rrows[0].status === "unknown" && rp.length === n1, "결과 모름: unknown 기록, 다시 청구하지 않는다");
+    rrows = []; rp = []; rcalls = []; q = await go({ env: { ...on, PACK_PAY_ENABLED: undefined } });
+    ok(q === null && !rcalls.length && !rp.length, "플래그가 꺼지면 DB 도 PayApp 도 부르지 않는다");
+    rrows = []; rp = []; q = await go({ prices: (async () => ({ form: 9999 })) as never });
+    ok(q.mismatch === 1 && !rp.length && !rrows.length, "앱 요금표 합계와 DB 가 다르면 청구하지 않는다");
+    rrows = []; rp = []; moved = 0; rmode = "early"; wsList = ["bad", "w1"]; q = await go();
+    ok(q.paid === 1 && rp.length === 1 && rrows.length === 1 && rrows[0].items && rrows[0].cycle === "packrenew:2027-02-10" && moved === 1, "한 워크스페이스 오류가 다른 곳을 막지 않고, 통보가 먼저 와도 행 하나에 다음 결제일은 한 번만 옮긴다");
+    wsList = ["w1"]; rrows = []; rp = []; moved = 0; q = await go({ rpc: (async (fn: string, a: Record<string, unknown>) => { if (fn === "app_pack_charge_due") throw new Error("function does not exist"); return (rr as any)(fn, a); }) as never });
+    ok(q.due === 0 && !rp.length, "DB 함수가 없어도 예외 없이 돌아온다");
+  }
   // 1단계
   const reg: Record<string, unknown>[] = [];
   const register = (async (a: Record<string, unknown>) => { reg.push(a); return { ok: true as const, payurl: "https://pay/card" }; }) as never;

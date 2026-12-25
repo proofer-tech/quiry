@@ -2,6 +2,7 @@ import { rpc } from "@/lib/db";
 import { billPay, decryptBill, noticeVar1, payappEnabled, businessPayEnabled, businessPayAll, businessPayList } from "@/lib/payapp";
 import { BUSINESS_PLUS } from "@/lib/credit-pricing";
 import { chargeWithCard } from "@/lib/payapp-charge";
+import { runPackRenewals } from "@/lib/pack-pay";
 import { runCardDeletions } from "@/lib/payapp-card";
 
 type Due = { workspace_id: string; pack_code: string; won: number; credits: number };
@@ -63,10 +64,12 @@ export async function runBilling(d: Partial<BillingDeps> = {}) {
   // 해지 예약일이 지난 Business 를 free 로 내린다. 해지 예약(plan_cancel_at)이 있는 워크스페이스는 매달 결제 대상에서 빠진다(결제 쪽은 plan_cancel_at is null 만 고른다).
   // 마이그레이션 20261225030000 이 없는 운영에서는 이 호출만 실패하고 나머지 작업은 이어진다.
   const cancelled = await call<number>("business_cancel_expire", {}).catch((e) => { console.error("[billing] cancel expire", e instanceof Error ? e.message : e); return 0; });
+  // 개별팩 매달 결제와 유예 만료. 자체 플래그(PACK_PAY_ENABLED)가 꺼져 있거나 DB 함수가 없어도 아래 Business+ 결제와 자동 충전은 그대로 돈다.
+  const packs = await runPackRenewals({ rpc: call, env, pay: d.billPay, baseUrl: d.baseUrl }).catch((e) => { console.error("[billing] pack", e instanceof Error ? e.message : "error"); return null; });
   const biz = { paid: 0, failed: 0, unknown: 0, due: 0 };
   // BUSINESS_PAY_ENABLED 가 꺼져 있으면(1단계) 매달 결제와 자동 충전은 DB 도 PayApp 도 부르지 않는다. 위의 강등은 그대로 돈다.
   const all = businessPayAll(env), only = businessPayList(env);
-  if (!all && !only.length) return { skipped: false as const, downgraded, cancelled, business: biz, due: 0, charged: 0 };
+  if (!all && !only.length) return { skipped: false as const, downgraded, cancelled, business: biz, packs, due: 0, charged: 0 };
   try { // 마이그레이션이 없는 운영에서도 아래 자동 충전은 돌게 한다
     const bd = (await call<{ workspace_id: string; cycle: string }[]>("business_charge_due", {})).filter((x) => all || only.includes(x.workspace_id.toLowerCase()));
     biz.due = bd.length;
@@ -82,5 +85,5 @@ export async function runBilling(d: Partial<BillingDeps> = {}) {
     charged++;
   }
   await runCardDeletions(null, { env, call }).catch((e) => console.error("[billing] 이전 카드 삭제", e instanceof Error ? e.message : "error")); // 카드 교체 뒤 이전 카드 삭제 재시도(마이그레이션이 없는 운영에서는 이 호출만 실패한다)
-  return { skipped: false as const, downgraded, cancelled, business: biz, due: due.length, charged };
+  return { skipped: false as const, downgraded, cancelled, business: biz, packs, due: due.length, charged };
 }
