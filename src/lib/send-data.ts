@@ -858,7 +858,7 @@ function periodKey(kind: GroupKind, at: Date): string {
   const y = day.getUTCFullYear(), w = Math.ceil(((day.getTime() - Date.UTC(y, 0, 1)) / 86400_000 + 1) / 7);
   return `${y}-W${String(w).padStart(2, "0")}`;
 }
-export type GroupItem = { id?: string; contact_id: string | null; email: string; name?: string | null; subject?: string; blocks?: unknown };
+export type GroupItem = { id?: string; contact_id: string | null; email: string; name?: string | null; subject?: string; blocks?: unknown; text_id?: string | null };
 export async function addGroupRecipients(wsId: string, actor: SendActor, input: { kind: GroupKind; subject: string; items: GroupItem[]; deployId?: string; at?: Date; sendAt?: Date; widgetId?: string | null }, enqueue: Enqueue = enqueueDispatch): Promise<{ send_id: string; created: boolean; added: number }> {
   const key = groupKey(input.kind, input.at ?? new Date(), input.deployId, input.widgetId);
   const items = input.items.filter((i) => i.email?.trim()).map((i) => ({ id: i.id ?? randomId(20), contact_id: i.contact_id, email: i.email.trim(), name: i.name ?? null, subject: i.subject ? clip(i.subject, 200) : null, blocks: i.blocks === undefined ? null : cleanBlocks(i.blocks) }));
@@ -870,9 +870,10 @@ export async function addGroupRecipients(wsId: string, actor: SendActor, input: 
 }
 // 항목에 지금 동의한 고객 중 메일을 받을 수 있는 사람(변경 알림 대상). 메일을 끈 고객과 쓸 주소가 없는 고객은 빠진다
 export async function consenterItems(wsId: string, itemId: string): Promise<GroupItem[]> {
-  const ids = (must(await db().from("consents").select("contact_id").eq("workspace_id", wsId).eq("item_id", itemId).eq("status", "granted").limit(50000)) as { contact_id: string }[]).map((r) => r.contact_id);
-  const { contacts, idents } = await loadContacts(wsId, ids);
-  return classify(contacts, idents, true).items.map((i) => ({ contact_id: i.contact_id, email: i.email, name: i.name }));
+  const ids = (must(await db().from("consents").select("contact_id,text_id").eq("workspace_id", wsId).eq("item_id", itemId).eq("status", "granted").limit(50000)) as { contact_id: string; text_id: string | null }[]);
+  const textOf = new Map(ids.map((r) => [r.contact_id, r.text_id]));
+  const { contacts, idents } = await loadContacts(wsId, ids.map((r) => r.contact_id));
+  return classify(contacts, idents, true).items.map((i) => ({ contact_id: i.contact_id, email: i.email, name: i.name, text_id: textOf.get(i.contact_id ?? "") ?? null }));
 }
 // 알림 발송에 쌓인 받는 사람 전체를 안내 기록(kind=change)으로 남긴다
 export const recordChangeNotices = (wsId: string, actor: SendActor, sendId: string, textId: string, itemId: string) =>

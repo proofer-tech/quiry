@@ -68,3 +68,36 @@ ok(wm.blocks.length === tm.blocks.length + 2 && wm.blocks[0].type === "p" && wm.
 const ul = wm.blocks[1].type === "ul" ? wm.blocks[1].items : [];
 ok(ul.length === 2 && ul[1].some((r) => r.href === "https://quiry.me/a" && r.text === "안내") && ul[1].some((r) => r.href === "https://quiry.me/b") && ul[1].some((r) => r.text.includes("<b>x</b>") && !r.href), "목록 항목, 마크다운 링크, 맨 주소 링크, HTML 은 글자 그대로");
 ok(JSON.stringify(changeNoticeMail({ ...base, templateKey: "privacy", message: "  \n " }).blocks) === JSON.stringify(tm.blocks), "안내문이 비면 기본 문구만");
+
+// 비교 대상: 받는 사람이 마지막으로 동의한 판(요구 b57365ec). 같은 시행일의 앞 판은 쓰지 않는다
+import { pickCompare, previewCompare } from "../src/lib/term-notify";
+(async () => {
+  const V = [
+    { id: "t3", version: "20270131-2", effectiveOn: "2027-01-31" },
+    { id: "t2", version: "20270131-1", effectiveOn: "2027-01-31" },
+    { id: "t1", version: "20261209-1", effectiveOn: "2026-12-09" },
+    { id: "t0", version: "20261101-1", effectiveOn: "2026-11-01" },
+  ];
+  const x = { textId: "t3", effectiveOn: "2027-01-31", versions: V, prevVersion: null };
+  ok(pickCompare(x, "t1") === "20261209-1", "동의한 판이 시행일이 앞서면 그 판");
+  ok(pickCompare(x, "t0") === "20261101-1", "동의한 판이 더 오래돼도 그 판");
+  ok(pickCompare(x, "t2") === "20261209-1", "동의한 판이 같은 시행일이면 빼고 시행일이 앞선 최근 판");
+  ok(pickCompare(x, "t3") === "20261209-1", "동의한 판이 새 판 자신이면 빼고 대체");
+  ok(pickCompare(x, null) === "20261209-1", "동의한 판을 모르면 시행일이 앞선 최근 판(같은 시행일 20270131-1 이 아님)");
+  ok(pickCompare({ ...x, versions: [V[0], V[1]] }, null) === null, "비교할 판이 없으면 null");
+  ok(previewCompare(x, [{ text_id: "t0" }, { text_id: "t1" }, { text_id: "t1" }]) === "20261209-1", "미리보기는 다수 판");
+  ok(previewCompare(x, [{ text_id: "t0" }, { text_id: "t1" }]) === "20261209-1", "동수면 더 최근 판");
+
+  // 받는 사람마다 vs 가 다르다
+  const io: QueueIo = { consenters: async () => [{ contact_id: "c1", email: "a@x.co", text_id: "t1" }, { contact_id: "c2", email: "b@x.co", text_id: "t0" }, { contact_id: "c3", email: "c@x.co", text_id: "t2" }],
+    add: (async (_w: string, _a: unknown, input: unknown) => { got = input as typeof got; return { send_id: "s", created: true, added: 3 }; }) as never, record: (async () => ({})) as never };
+  let got: { items: { email: string; blocks: unknown }[] } = { items: [] };
+  const cf = (tid: string | null) => { const v = pickCompare(x, tid); return v ? compareUrl("w", "i1", "20270131-2", v) : null; };
+  await queueChangeNotice("w1", { type: "system" }, { textId: "t3", itemId: "i1", itemName: "이용약관", site: "s", effectiveOn: "2027-01-31", compareFor: cf, fullUrl: "https://term.quiry.me/w/i1/20270131-2", templateKey: null, sendAt: new Date() }, io);
+  const vs = got.items.map((i) => /vs=([^"&]+)/.exec(JSON.stringify(i.blocks))?.[1]);
+  ok(vs.join() === "20261209-1,20261101-1,20261209-1", "메일마다 vs 가 다르고 같은 시행일 판을 가리키지 않는다: " + vs.join());
+  const none = changeNoticeMail({ ...base, templateKey: null, compareUrl: undefined });
+  ok(!JSON.stringify(none).includes("vs=") && !flat(none as never).includes("비교") && flat(none as never).includes("새 약관 전문에서 확인하실 수 있습니다."), "비교 링크 없으면 전문 링크만");
+  const ad = changeNoticeMail({ ...base, compareUrl: undefined });
+  ok(flat(ad as never).includes("바뀝니다. 바뀐 내용에 동의하지 않으시면 수신 동의 철회를 눌러 주세요.") && !flat(ad as never).includes("비교"), "광고 항목도 비교 링크 없이 자연스럽다");
+})();

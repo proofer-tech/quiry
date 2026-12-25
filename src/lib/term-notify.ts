@@ -16,7 +16,7 @@ const ymd = (d: string) => { const [y, m, dd] = d.split("-"); return `${y}. ${+m
 export const AD_KEYS = ["marketing_email", "marketing_sms", "night_ad"];
 export const NOTICE_MAX = 3000;
 export type NoticeCtx = {
-  site: string; itemName: string; effectiveOn: string; compareUrl: string; withdrawUrl: string;
+  site: string; itemName: string; effectiveOn: string; compareUrl?: string; withdrawUrl: string;
   templateKey?: string | null; message?: string | null; fullUrl?: string; contact?: string;
 };
 
@@ -59,9 +59,11 @@ export function changeNoticeMail(c: NoticeCtx, L: Locale = "ko"): { subject: str
   // templateKey 를 안 넘기면(undefined) 예전 호출처럼 광고 수신 동의 문구. 약관 항목은 null 이나 privacy 로 넘긴다
   if (c.templateKey === undefined || AD_KEYS.includes(c.templateKey ?? "")) {
     return { subject, blocks: [...msg, { type: "p", runs: [
-      { text: t(L, "term.nt.mail.a", v) },
-      { text: t(L, "term.nt.mail.cmp"), href: c.compareUrl },
-      { text: t(L, "term.nt.mail.b") },
+      ...(c.compareUrl ? [
+        { text: t(L, "term.nt.mail.a", v) },
+        { text: t(L, "term.nt.mail.cmp"), href: c.compareUrl },
+        { text: t(L, "term.nt.mail.b") },
+      ] : [{ text: t(L, "term.nt.mail.a0", v) }]),
       { text: t(L, "term.nt.mail.wd"), href: c.withdrawUrl },
       { text: t(L, "term.nt.mail.c") },
     ] }] };
@@ -70,8 +72,7 @@ export function changeNoticeMail(c: NoticeCtx, L: Locale = "ko"): { subject: str
     { type: "p", runs: [{ text: t(L, "term.nt.mail.t.a", v) }] },
     { type: "p", runs: [
       { text: t(L, "term.nt.mail.t.full"), href: c.fullUrl },
-      { text: t(L, "term.nt.mail.t.sep") },
-      { text: t(L, "term.nt.mail.t.cmpl"), href: c.compareUrl },
+      ...(c.compareUrl ? [{ text: t(L, "term.nt.mail.t.sep") }, { text: t(L, "term.nt.mail.t.cmpl"), href: c.compareUrl }] : []),
       { text: t(L, "term.nt.mail.t.end") },
     ] },
     { type: "p", runs: [{ text: t(L, "term.nt.mail.t.deemed") }] },
@@ -92,7 +93,7 @@ export const realIo: QueueIo = { consenters: consenterItems, add: addGroupRecipi
 // ponytail: 대상은 배포 시점의 명단이다. 예약 사이에 철회한 고객은 보내기 직전 검사(수신 거부, 반송)로만 걸러진다
 export async function queueChangeNotice(
   ws: string, actor: SendActor,
-  p: { textId: string; itemId: string; itemName: string; site: string; effectiveOn: string; compareUrl: string; sendAt: Date } & Pick<NoticeCtx, "templateKey" | "message" | "fullUrl" | "contact">,
+  p: { textId: string; itemId: string; itemName: string; site: string; effectiveOn: string; compareUrl?: string; compareFor?: (consentedTextId: string | null) => string | null; sendAt: Date } & Pick<NoticeCtx, "templateKey" | "message" | "fullUrl" | "contact">,
   io: QueueIo = realIo,
 ): Promise<{ send_id: string; added: number } | null> {
   const people = await io.consenters(ws, p.itemId);
@@ -101,8 +102,10 @@ export async function queueChangeNotice(
   const site = nf?.site ?? p.site;
   const items = people.map((x) => {
     const id = randomId(20);
-    const m = changeNoticeMail({ site, itemName: p.itemName, effectiveOn: p.effectiveOn, compareUrl: p.compareUrl, withdrawUrl: `${sendBaseUrl()}/u/${id}`, templateKey: p.templateKey, message: p.message, fullUrl: p.fullUrl, contact: p.contact ?? (nf?.replyTo || nf?.address || undefined) });
-    return { ...x, id, subject: m.subject, blocks: m.blocks };
+    const cmp = p.compareFor ? p.compareFor(x.text_id ?? null) : p.compareUrl;
+    const m = changeNoticeMail({ site, itemName: p.itemName, effectiveOn: p.effectiveOn, compareUrl: cmp || undefined, withdrawUrl: `${sendBaseUrl()}/u/${id}`, templateKey: p.templateKey, message: p.message, fullUrl: p.fullUrl, contact: p.contact ?? (nf?.replyTo || nf?.address || undefined) });
+    const { text_id: _t, ...who } = x;
+    return { ...who, id, subject: m.subject, blocks: m.blocks };
   });
   const r = await io.add(ws, actor, { kind: "change", subject: items[0].subject, items, deployId: p.textId, sendAt: p.sendAt, widgetId: nf?.widgetId ?? null });
   await io.record(ws, actor, r.send_id, p.textId, p.itemId);
@@ -114,7 +117,25 @@ export const compareUrl = (slug: string, itemId: string, version: string, prevVe
   `${termBaseUrl()}/${encodeURIComponent(slug)}/${itemId}/${encodeURIComponent(version)}${prevVersion ? `?vs=${encodeURIComponent(prevVersion)}` : ""}`;
 
 // ---- 고지 공통 함수: 콘솔 게시, 게시한 판에 고지 붙이기, MCP 도구, 미리보기가 모두 이 함수를 쓴다 ----
-export type NoticeText = { textId: string; itemId: string; itemName: string; templateKey: string | null; effectiveOn: string; version: string; prevVersion: string | null; wsName?: string; message: string | null; notifyAt: string | null; unfavorable: boolean; slug: string };
+export type NoticeVer = { id: string; version: string; effectiveOn: string };
+export type NoticeText = { textId: string; itemId: string; itemName: string; templateKey: string | null; effectiveOn: string; version: string; prevVersion: string | null; versions?: NoticeVer[]; wsName?: string; message: string | null; notifyAt: string | null; unfavorable: boolean; slug: string };
+// 비교 대상 판정(실제 메일과 미리보기가 함께 쓴다). versions 는 새것이 앞이고 초안은 들어 있지 않다.
+// 받는 사람이 동의한 판이 새 판보다 시행일이 앞서면 그 판, 아니면(모르거나 같은 시행일이거나 새 판 자신) 시행일이 앞선 판 중 가장 최근 판.
+// 같은 시행일의 앞 판은 어느 경우에도 쓰지 않는다
+export function pickCompare(x: Pick<NoticeText, "textId" | "effectiveOn" | "versions" | "prevVersion">, consentedTextId: string | null): string | null {
+  if (!x.versions) return x.prevVersion;
+  const ok = (v: NoticeVer) => v.id !== x.textId && v.effectiveOn < x.effectiveOn;
+  const own = consentedTextId ? x.versions.find((v) => v.id === consentedTextId) : undefined;
+  return (own && ok(own) ? own : x.versions.find(ok))?.version ?? null;
+}
+// 미리보기용: 받는 사람 가운데 가장 많은 사람이 동의한 판(동수면 더 최근 판)을 기준으로 판정한다
+export function previewCompare(x: Parameters<typeof pickCompare>[0], people: { text_id?: string | null }[]): string | null {
+  const n = new Map<string, number>();
+  for (const q of people) if (q.text_id) n.set(q.text_id, (n.get(q.text_id) ?? 0) + 1);
+  const rank = (id: string) => { const i = x.versions?.findIndex((v) => v.id === id) ?? -1; return i < 0 ? 1e9 : i; };
+  const top = [...n].sort((a, b) => b[1] - a[1] || rank(a[0]) - rank(b[0]))[0]?.[0] ?? null;
+  return pickCompare(x, top);
+}
 export type NoticeLoad = (ws: string, textId: string) => Promise<NoticeText | null>;
 const UUID = /^[0-9a-f-]{36}$/i;
 export const loadNoticeText: NoticeLoad = async (ws, textId) => {
@@ -127,16 +148,19 @@ export const loadNoticeText: NoticeLoad = async (ws, textId) => {
   const i = got.versions.findIndex((v) => v.id === textId);
   // 초안은 아직 versions 에 없다: 새 판의 이름은 시행일과 순번으로, 이전 판은 가장 새 배포판
   const version = i >= 0 ? got.versions[i].version : versionName(tx.effective_on, tx.seq);
-  const prev = i >= 0 ? got.versions[i + 1] : got.versions[0];
-  return { textId, itemId: tx.item_id, itemName: got.item.name, templateKey: got.item.template_key, effectiveOn: tx.effective_on, version, prevVersion: prev?.version ?? null, message: tx.notice_message, notifyAt: tx.notify_at, unfavorable: !!tx.notify_unfavorable, slug: w.slug, wsName: w.name };
+  const versions = got.versions.map((v) => ({ id: v.id, version: v.version, effectiveOn: v.effective_on }));
+  const x = { textId, effectiveOn: tx.effective_on, versions, prevVersion: null };
+  return { textId, itemId: tx.item_id, itemName: got.item.name, templateKey: got.item.template_key, effectiveOn: tx.effective_on, version, prevVersion: pickCompare(x, null), versions, message: tx.notice_message, notifyAt: tx.notify_at, unfavorable: !!tx.notify_unfavorable, slug: w.slug, wsName: w.name };
 };
 export type NoticeDeps = { load?: NoticeLoad; io?: QueueIo; ws?: SendWs };
 
 // 메일 한 통의 재료. 실제 예약과 미리보기가 같은 값을 쓴다(message 를 주면 저장된 안내문 대신 쓴다. null 은 안내문 없음)
-function mailParams(x: NoticeText, site: string, o: { message?: string | null }) {
+function mailParams(x: NoticeText, site: string, o: { message?: string | null }, compareVer: string | null = x.prevVersion) {
   return {
     textId: x.textId, itemId: x.itemId, itemName: x.itemName, site, effectiveOn: x.effectiveOn, sendAt: new Date(x.notifyAt ?? Date.now()),
-    compareUrl: compareUrl(x.slug, x.itemId, x.version, x.prevVersion), fullUrl: compareUrl(x.slug, x.itemId, x.version, null),
+    compareUrl: compareVer ? compareUrl(x.slug, x.itemId, x.version, compareVer) : undefined,
+    compareFor: (tid: string | null) => { const v = pickCompare(x, tid); return v ? compareUrl(x.slug, x.itemId, x.version, v) : null; },
+    fullUrl: compareUrl(x.slug, x.itemId, x.version, null),
     templateKey: x.templateKey, message: o.message === undefined ? x.message : o.message,
   };
 }
@@ -148,7 +172,8 @@ export async function previewNotice(ws: string, textId: string, o: { message?: s
   if (!x) return null;
   const people = await io.consenters(ws, x.itemId);
   const nf = (io.from ? await io.from(ws, x.itemId) : null) as (NoticeFrom | null);
-  const p = mailParams(o.effectiveOn ? { ...x, effectiveOn: o.effectiveOn } : x, nf?.site ?? x.wsName ?? "", o);
+  const xe = o.effectiveOn ? { ...x, effectiveOn: o.effectiveOn } : x;
+  const p = mailParams(xe, nf?.site ?? x.wsName ?? "", o, previewCompare(xe, people));
   const nf2 = nf as NoticeFrom | null;
   const wsRow = nf2 ? (d.ws ?? (await loadSendWs(ws))) : null;
   const contact = nf?.replyTo || nf?.address || null;
