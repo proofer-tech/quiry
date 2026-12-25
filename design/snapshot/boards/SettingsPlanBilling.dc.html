@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콘솔 결제 관리 상태별 모습과 확인 팝업</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:where(b,strong){font-weight:inherit}
+.qc{--p:#344FE0;--ph:#0020B6;--ps:#EEF2FF;--on:#FFFFFF;--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--strong:#CDD6FF;--inp:#8A90A2;--soft:#F6F7FA;--page:#F8F8F8;--ok:#2C7A47;--oks:#E7F6EC;--dg:#B42318;--dgs:#FDECEB;--dgf:#D92D20;--memo:#9A6400;--memos:#FFF3E0;--pop:0 18px 50px -22px rgba(20,30,80,.34);
+  position:relative;box-sizing:border-box;display:flex;flex-wrap:wrap;background:var(--page);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.qc *{box-sizing:border-box}
+.qc :where(a){color:inherit;text-decoration:none}
+.qc h1,.qc h2,.qc h3{margin:0;font-weight:700;letter-spacing:-0.02em}
+.qc p{margin:0}
+.qc :where(button,input,textarea,select){font:inherit;color:inherit}
+.qc .num{font-variant-numeric:tabular-nums}
+.qc .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.rail{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.rlogo{display:grid;place-items:center;width:32px;height:32px;margin-bottom:10px;border-radius:8px;background:var(--p);color:var(--on);font-weight:700}
+.ri{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;color:var(--sub)}
+.ri:hover{background:var(--soft);color:var(--ink)}
+.ri[aria-current="page"]{background:var(--ps);color:var(--ph)}
+.ri svg{width:20px;height:20px}
+.rsp{flex:1}
+.av{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--ps);color:var(--ph);font-size:13px;font-weight:400;line-height:1}
+.av.sm{width:28px;height:28px;font-size:11px}
+.av.muted{background:var(--soft);color:var(--sub)}
+.main{flex:999 1 600px;min-width:0;padding:8px 8px 8px 0;display:flex}
+.shell{flex:1;display:flex;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.side{flex:0 0 216px;padding:16px 10px;background:var(--soft);border-right:1px solid var(--line)}
+.side h2{padding:4px 10px 12px;font-size:17px}
+.sgrp{display:flex;flex-direction:column;gap:2px}
+.slbl{padding:18px 12px 6px;font-size:12px;font-weight:400;color:var(--sub)}
+.ni{display:flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;color:var(--sub)}
+.ni:hover{background:#fff;color:var(--ink)}
+.ni[aria-current="page"]{background:var(--ps);color:var(--ph);font-weight:400}
+.content{flex:999 1 480px;min-width:0;padding:32px 40px 64px}
+.wrap{max-width:960px;display:flex;flex-direction:column}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:24px}
+.head h1{font-size:24px}
+.sec{display:flex;flex-direction:column;gap:16px;padding:24px 0;border-top:1px solid var(--line)}
+.sec.first{border-top:0;padding-top:0}
+.sec>h2,.sech h2{font-size:15px}
+.sech{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.frow{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;gap:16px}
+.frow.top{align-items:start}
+.frow.top>.lbl{padding-top:9px}
+.frow>.lbl{color:var(--sub)}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0}
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.input{width:100%;height:40px;padding:0 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px}
+.input:focus-visible,.ta:focus-visible{outline:none;border-color:var(--p);box-shadow:0 0 0 1px var(--p)}
+.input.sm{height:36px}
+.input::placeholder,.ta::placeholder{color:var(--sub);opacity:1}
+.input.mono,.ta.mono,.code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px}
+.input.live{border-color:var(--p);background:var(--ps);color:var(--ph);font-weight:400}
+select.input{appearance:none;width:auto;padding-right:36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6172' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
+.ta{display:block;width:100%;min-height:88px;padding:10px 12px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px;line-height:1.6;resize:vertical}
+.code{display:block;margin:0;padding:12px 14px;white-space:pre-wrap;word-break:break-all;background:var(--soft);border:1px solid var(--line);border-radius:8px;line-height:1.6}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;height:36px;padding:0 14px;border:0;border-radius:8px;background:var(--p);color:var(--on);font-size:14px;font-weight:400;white-space:nowrap;cursor:pointer}
+.btn:hover{background:var(--ph)}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.outline{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--inp)}
+.btn.outline:hover,.btn.ghost:hover{background:var(--soft)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.danger{background:transparent;color:var(--dg)}
+.btn.danger:hover{background:var(--dgs)}
+.btn.xs{height:30px;padding:0 10px;font-size:13.5px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:400;white-space:nowrap;background:var(--soft);color:var(--sub)}
+.chip.brand{background:var(--ps);color:var(--ph)}
+.chip.ok{background:var(--oks);color:var(--ok)}
+.chip.memo{background:var(--memos);color:var(--memo)}
+.chip.dg{background:var(--dgs);color:var(--dg)}
+.chip.dot::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.chip svg{width:12px;height:12px}
+.check{display:inline-flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.check input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--p);cursor:pointer}
+.check.off{color:var(--sub)}
+.muted{color:var(--sub);font-size:13.5px}
+.none{color:var(--sub)}
+.qc .link{color:var(--p);font-size:13.5px}
+.qc .link:hover{text-decoration:underline;text-underline-offset:3px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.payrow{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.payrow p{flex:1;min-width:0;margin:0;font-size:13px;line-height:1.6}
+.payrow .btn{flex:none}
+@media (max-width:767px){.payrow{flex-direction:column;align-items:stretch;gap:12px}.payrow .btn{width:100%;justify-content:center}}
+.actions .end{margin-left:auto}
+.bar{padding:24px 0 40px;border-top:1px solid var(--line)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th{padding:12px 16px;border-bottom:1px solid var(--line);font-size:12px;font-weight:400;color:var(--sub);text-align:left;white-space:nowrap}
+.tb td{padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tb tbody tr:last-child td{border-bottom:0}
+.tb tbody tr:hover{background:var(--soft)}
+.tb .r{text-align:right}
+.tb tr.dim td{opacity:.5}
+.tabs{display:flex;align-items:stretch;gap:20px;border-bottom:1px solid var(--line)}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 2px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--sub);white-space:nowrap;cursor:pointer}
+.tab[aria-selected="true"]{border-bottom-color:var(--p);color:var(--ink);font-weight:400}
+.split{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.glist{flex:0 0 240px;display:flex;flex-direction:column;gap:2px}
+.gi{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:8px}
+.gi:hover{background:var(--soft)}
+.gi[aria-current="true"]{background:var(--ps)}
+.gi b{display:flex;align-items:center;gap:8px;font-size:14px}
+.gi small{font-size:12px;color:var(--sub)}
+.fav{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--sub);font-size:11px;font-weight:400;line-height:1}
+.details>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-weight:400}
+.details>summary::-webkit-details-marker{display:none}
+.details>summary svg{width:16px;height:16px}
+.note{padding:12px 16px;border-radius:8px;background:var(--soft);font-size:13.5px}
+.note.warn{background:var(--memos)}
+.pop{position:absolute;z-index:5;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--pop);display:flex;flex-direction:column;gap:4px}
+.day{display:inline-flex;align-items:center;justify-content:center;width:44px;height:36px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--inp);background:#fff;color:var(--sub);cursor:pointer}
+.day.on{background:var(--ps);box-shadow:inset 0 0 0 1px var(--strong);color:var(--ph);font-weight:400}
+.wslogo{display:grid;place-items:center;width:48px;height:48px;flex:none;border-radius:12px;background:var(--p);color:var(--on);font-size:20px;font-weight:700}
+
+.av{overflow:hidden}.av img,.q-av img,.qw-av img{display:block;width:100%;height:100%;object-fit:cover}
+.nopts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:720px}
+.nopt{position:relative;display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);background:#fff;cursor:pointer}
+.nopt:hover{box-shadow:inset 0 0 0 1px var(--inp)}
+.nopt:has(input:checked){box-shadow:inset 0 0 0 2px var(--p);background:var(--ps)}
+.nopt:has(input:focus-visible){outline:2px solid var(--p);outline-offset:2px}
+.nopt .nt{display:flex;align-items:center;gap:8px;font-size:14px}
+.nopt .nt input{width:18px;height:18px;margin:0;accent-color:var(--p)}
+.nopt .code{padding:0;border:0;background:none;font-size:12px;color:var(--sub)}
+.npv{display:flex;align-items:flex-end;gap:8px;min-width:0}
+.npv .who{display:flex;flex-direction:column;gap:4px;min-width:0}
+.npv .nm{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.npv .bb{padding:8px 12px;border-radius:4px 14px 14px 14px;background:var(--soft);font-size:13px;line-height:1.4;white-space:nowrap}
+.npv .wl{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:8px;background:var(--p);color:#fff;font-size:12px;font-weight:700}
+.av{overflow:hidden}
+
+@media (max-width:767px){.rdoc{display:none!important}}
+
+/* 데이터 가져오기 */
+.imp{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px}
+.imp-row{display:flex;align-items:center;gap:16px;padding:14px 16px}
+.imp-row+.imp-row{border-top:1px solid var(--line)}
+.imp-row>div:first-child{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.imp-row b{font-size:14.5px;font-weight:700}
+.imp-row small{font-size:12.5px;color:var(--sub)}
+.imp-last{font-size:13px;color:var(--sub)}
+.imp-last a{color:var(--p);text-decoration:none}
+
+/* 요금제 */
+.from{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:8px;background:var(--ps);color:var(--ph);font-size:13.5px;margin-bottom:24px}
+.from svg{width:18px;height:18px;flex:none;margin-top:1px}
+.from b{font-weight:700;margin-right:4px}
+.use{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.um{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border:1px solid var(--line);border-radius:12px}
+.um span{font-size:12.5px;color:var(--sub)}
+.um b{font-size:18px;font-weight:700}
+.um b small{font-size:13px;font-weight:400;color:var(--sub)}
+.um .tr{height:6px;border-radius:999px;background:var(--soft);overflow:hidden}
+.um .tr i{display:block;height:100%;border-radius:999px;background:var(--p)}
+.um.full .tr i{background:var(--memo)}
+.um.full b{color:var(--memo)}
+.cyc{display:inline-flex;padding:3px;border-radius:10px;background:var(--soft);gap:2px}
+.cyc label{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:8px;color:var(--sub);cursor:pointer}
+.cyc input{position:absolute;opacity:0;width:1px;height:1px}
+.cyc label:has(input:checked){background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(20,30,80,.12)}
+.cyc label:has(input:focus-visible){outline:2px solid var(--p);outline-offset:1px}
+.cyc .chip{height:20px}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:860px}
+.pl{display:flex;flex-direction:column;gap:16px;padding:24px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.pl.on{border:2px solid var(--p);padding:23px}
+.pl .pt{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pl .pt h3{font-size:18px}
+.pl .pr{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.pl .pr b{font-size:30px;font-weight:700;letter-spacing:-0.02em}
+.pl .pr span{color:var(--sub);font-size:13.5px}
+.pl .pr s{color:var(--sub);font-size:14px}
+.pl .pr>*{white-space:nowrap}
+.pl .pr:has(b.num){flex-wrap:nowrap}
+.pl .for{color:var(--sub);font-size:13.5px;margin-top:-8px}
+.pl ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:14px}
+.pl li{display:flex;gap:8px;align-items:flex-start}
+.pl li svg{width:16px;height:16px;flex:none;margin-top:3px;color:var(--p)}
+.pl li.hit{font-weight:700}
+.pl li.hit svg{color:var(--ph)}
+.pl .btn{height:44px;font-size:15px;margin-top:auto}
+.pl .btn.outline[disabled]{opacity:1;color:var(--sub);background:var(--soft);box-shadow:none}
+.draft{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;background:var(--memos);color:var(--memo);font-size:11.5px}
+
+/* 크레딧 */
+.pmeter{width:100%;box-sizing:border-box;align-self:stretch;display:flex;flex-direction:column;gap:14px;padding:20px 24px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.pmeter-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+.pmeter-top b{font-size:32px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.pmeter-top b small{font-size:15px;font-weight:400;color:var(--sub);letter-spacing:0}
+.pm-k{display:flex;flex-direction:column;gap:6px}
+.pm-lab{font-size:13px;font-weight:500;color:var(--sub)}
+.pmeter-top>.muted{font-size:13.5px;max-width:420px;text-align:right}
+@media (max-width:767px){.pmeter-top>.muted{text-align:left}}
+.pmeter .tr{height:10px;border-radius:999px;background:var(--soft);overflow:hidden;display:flex}
+.pmeter .tr i{display:block;height:100%}
+.pmeter-leg{display:flex;flex-wrap:wrap;gap:8px 32px;font-size:13.5px}
+.pmeter-leg div{display:flex;align-items:center;gap:8px;min-width:0}
+.pmeter-leg i{width:8px;height:8px;flex:none;border-radius:2px}
+.pmeter-leg span{color:var(--sub);white-space:nowrap}
+.pmeter-leg b{font-weight:400}
+.hold{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13.5px;color:var(--sub)}
+.hold b{color:var(--ink);font-weight:400}
+.plans.three{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none}
+.tiers{display:flex;flex-direction:column;gap:6px}
+.tier{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
+.tier input{width:16px;height:16px;margin:0;accent-color:var(--p)}
+.tier:has(input:checked){box-shadow:inset 0 0 0 2px var(--p);background:var(--ps)}
+.tier .tn{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tier .tn small{font-size:12px;color:var(--sub)}
+.tier .tp{font-weight:700;white-space:nowrap}
+
+.empty{padding:28px 16px;text-align:center;color:var(--sub);border:1px dashed var(--line);border-radius:12px;font-size:13.5px}
+.swrow{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px}
+.swrow .t b{display:block;font-size:14px}
+.swrow .t span{font-size:13px;color:var(--sub)}
+.swrow.ac{align-items:center}
+.swrow.ac .t{flex:1;min-width:0}
+.ac-ava{display:block;width:40px;height:40px;flex:none;border-radius:50%;background:#C7E6F8;border:2px solid #fff;box-shadow:0 4px 10px -6px rgba(40,30,10,.4);overflow:hidden;transform-origin:50% 100%;animation:achop 4.8s linear infinite}
+.ac-ava img{display:block;width:100%;height:100%;object-fit:contain;padding:6%}
+@keyframes achop{0%,16%,100%{transform:translateY(0) scale(1,1)}2%{transform:translateY(1px) scale(1.06,.92)}7%{transform:translateY(-7px) scale(.96,1.05)}11%{transform:translateY(0) scale(1.07,.9)}14%{transform:translateY(-2px) scale(.99,1.01)}}
+@media (prefers-reduced-motion:reduce){.ac-ava{animation:none}}
+.tier .tp{display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-weight:400}
+.tier .tp b{font-size:16px;font-weight:700}
+.tier .tp s{font-size:12px;color:var(--sub)}
+.tier .tp small{font-size:11.5px;color:var(--sub)}
+.tier .off{display:inline-flex;align-items:center;height:20px;margin-left:4px;padding:0 7px;border-radius:999px;background:#E8F5EC;color:#2C7A47;font-size:11.5px;font-style:normal;font-weight:700;vertical-align:1px}
+.sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer;flex:none}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw-t{position:relative;flex:none;width:36px;height:20px;border-radius:10px;background:var(--inp);transition:background .18s}
+.sw-t::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .18s}
+.sw input:checked+.sw-t{background:var(--p)}
+.sw input:checked+.sw-t::after{transform:translateX(16px)}
+.sw input:focus-visible+.sw-t{outline:2px solid var(--p);outline-offset:2px}
+.pl .single{align-self:center;padding:4px 6px;border-radius:6px;color:var(--sub);font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
+.pl .single:hover{color:var(--ink)}
+.pl .single:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.svc-wm{display:inline-block;height:1.1em;width:auto;vertical-align:-.09em;margin-right:.14em}
+.tip{position:relative;display:inline-flex;vertical-align:-3px;margin-left:4px}
+.tip-b{display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);color:var(--sub);font-size:12px;font-weight:700;line-height:1;cursor:help}
+.tip-b:hover,.tip:focus-within .tip-b{color:var(--ink);box-shadow:inset 0 0 0 1px var(--inp)}
+.tip-b:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.pl li .tipline{display:inline-flex;align-items:center;gap:6px}
+.pl li .tipline .tip{margin-left:0;vertical-align:0}
+.tip-pop{display:none;position:absolute;z-index:6;left:-12px;top:100%;padding-top:8px;width:300px;font-weight:400}
+.tip:hover .tip-pop,.tip:focus-within .tip-pop{display:block}
+.tip-in{display:flex;flex-direction:column;gap:2px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--pop)}
+.tip-in a{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:8px;color:var(--ink)}
+.tip-in a:hover{background:var(--soft)}
+.tip-in a:focus-visible{outline:2px solid var(--p);outline-offset:-2px}
+.tip-in .svc-wm{height:1.3em;margin:0}
+.tip-in small{font-size:12.5px;color:var(--sub);line-height:1.5}
+.pl .apps{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:10px}
+.pl .apps a{display:inline-flex;align-items:center;white-space:nowrap;min-height:32px;padding:0;border-radius:4px;font-size:14px;font-weight:400;color:var(--ink)}
+.pl .apps a:hover{opacity:.7}
+.pl .apps a:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.pl .apps .svc-wm{height:1.8em;margin:0}
+.eq{display:none;flex-direction:column;gap:12px;padding:16px;border-radius:12px;background:var(--soft)}
+.eq p{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.eq p b{font-weight:700}
+.eq p span{font-size:13px;color:var(--sub)}
+.eq dl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0}
+.eq dt{font-size:13px;color:var(--sub)}
+.eq dd{margin:2px 0 0;font-size:15px;font-weight:700}
+.tiers:has(label:nth-child(1) input:checked)~.e1,.tiers:has(label:nth-child(2) input:checked)~.e2,.tiers:has(label:nth-child(3) input:checked)~.e3{display:flex}
+@media (max-width:767px){.eq dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 결제 관리 */
+.imp-row .actions{flex:none}
+.bl{display:flex;flex-direction:column}
+.bs{display:flex;flex-direction:column;gap:16px;padding:24px 0;border-top:1px solid var(--line)}
+.bs h2{font-size:15px}
+.st .bs:first-child{border-top:0;padding-top:0}
+.bl .tb td .chip{vertical-align:1px}
+.bl .tb .was{color:var(--sub);text-decoration:line-through}
+.bl .note.warn{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px}
+.bl .note.warn b{display:block;font-weight:700;font-size:14px}
+@media (max-width:767px){.bl .imp-row,.bl .note.warn{flex-direction:column;align-items:flex-start;gap:12px}.bl .tb th,.bl .tb td{padding:12px 10px}}
+.pd{position:absolute;z-index:41;left:50%;top:160px;transform:translateX(-50%);width:480px;max-width:calc(100% - 32px);display:flex;flex-direction:column;gap:20px;padding:24px 28px;border-radius:16px;background:#fff;box-shadow:0 18px 50px -22px rgba(20,30,80,.34),inset 0 0 0 1px var(--line);font-size:14px}
+.pd-head{display:flex;align-items:center;gap:8px}
+.pd-head h2{flex:1;font-size:20px}
+.pd-x{display:grid;place-items:center;width:32px;height:32px;margin-right:-8px;border:0;border-radius:8px;background:none;color:var(--sub);cursor:pointer}
+.pd-x:hover{background:var(--soft)}
+.pd-sum{display:flex;flex-direction:column;gap:8px;margin:0;padding:16px;border-radius:12px;background:var(--soft)}
+.pd-sum div{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.pd-sum dt{color:var(--sub)}
+.pd-sum dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.pd-sum .total{margin-top:4px;padding-top:12px;border-top:1px solid var(--line)}
+.pd-sum .total dt{color:var(--ink);font-weight:700}
+.pd-sum .total dd{font-size:22px;font-weight:700;letter-spacing:-0.02em}
+.pd-sum .total small{margin-left:4px;font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--sub)}
+.pd-f{display:flex;flex-direction:column;gap:8px}
+.pd-f small,.pd-tip{margin:0;font-size:13px;line-height:1.5;color:var(--sub)}
+.pd-m{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;border:0}
+.pd-m legend{margin-bottom:4px;padding:0}
+.pd-ck{display:flex;align-items:flex-start;gap:10px;font-size:13.5px;line-height:1.55;cursor:pointer}
+.pd-ck input{width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:var(--p);cursor:pointer}
+.pd-acts{display:flex;justify-content:flex-end;gap:8px}
+.pd-acts .btn{height:40px}
+.st-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,600px),1fr));gap:48px 40px;align-items:start}
+.st{min-width:0;display:flex;flex-direction:column;gap:16px}
+.st-l{padding-bottom:8px;border-bottom:1px solid var(--line);font-size:13px;color:var(--sub)}
+.st-p{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:32px 40px;align-items:start}
+.st-p .pd{position:static;transform:none;width:100%;max-width:480px}
+</style>
+</helmet>
+<div class="qc" style="display:block;padding:40px;background:#fff"><div class="st-g"><div class="st"><p class="st-l">Business+를 쓰는 중</p><div class="bl" id="billing"><section class="bs"><h2>정기 결제</h2><div class="imp"><div class="imp-row"><div><b>Business+ 월 42,900원</b><small class="num">VAT 포함. 다음 결제일은 2027년 1월 25일이에요.</small></div><div class="actions"><button type="button" class="btn outline xs">해지하기</button></div></div></div></section><section class="bs"><h2>결제 카드</h2><div class="imp"><div class="imp-row"><div><b>비씨카드 **** 1947</b><small class="num">Business+ 정기 결제와 크레딧 충전에 써요.</small></div><div class="actions"><button type="button" class="btn outline xs">삭제</button></div></div></div></section><section class="bs"><h2>결제 내역</h2><div class="tw"><table class="tb"><thead><tr><th>날짜</th><th>내용</th><th class="r">결제액</th><th class="r">상태</th></tr></thead><tbody><tr><td class="num" style="white-space:nowrap">2026. 12. 25.</td><td>Business+ 월 요금</td><td class="r num">42,900원</td><td class="r"><span class="chip ok">완료</span></td></tr><tr><td class="num" style="white-space:nowrap">2026. 12. 25.</td><td>크레딧 10만 충전</td><td class="r num"><span class=was>5,390원</span></td><td class="r"><span class="chip ">취소</span></td></tr></tbody></table></div></section></div></div><div class="st"><p class="st-l">Business+ 해지를 예약함</p><div class="bl" id="billing"><section class="bs"><h2>정기 결제</h2><div class="imp"><div class="imp-row"><div><b>Business+ 해지 예정</b><small class="num">2027년 1월 25일까지 그대로 쓸 수 있고, 그 뒤에는 결제하지 않고 Free로 바뀌어요.</small></div><div class="actions"><button type="button" class="btn outline xs">해지 취소</button></div></div></div></section><section class="bs"><h2>결제 카드</h2><div class="imp"><div class="imp-row"><div><b>비씨카드 **** 1947</b><small class="num">1월 25일부터는 크레딧 충전에만 써요.</small></div><div class="actions"><button type="button" class="btn outline xs">삭제</button></div></div></div></section><section class="bs"><h2>결제 내역</h2><div class="tw"><table class="tb"><thead><tr><th>날짜</th><th>내용</th><th class="r">결제액</th><th class="r">상태</th></tr></thead><tbody><tr><td class="num" style="white-space:nowrap">2026. 12. 25.</td><td>Business+ 월 요금</td><td class="r num">42,900원</td><td class="r"><span class="chip ok">완료</span></td></tr><tr><td class="num" style="white-space:nowrap">2026. 12. 25.</td><td>크레딧 10만 충전</td><td class="r num"><span class=was>5,390원</span></td><td class="r"><span class="chip ">취소</span></td></tr></tbody></table></div></section></div></div><div class="st"><p class="st-l">결제에 실패함 (7일 유예)</p><div class="bl" id="billing"><section class="bs"><h2>정기 결제</h2><div class="note warn" role="alert"><div><b>1월 25일 결제 실패</b>2월 1일까지 다시 시도하고, 그때도 안 되면 Free로 바뀌어요. 카드 한도와 잔액을 확인하거나, 아래에서 카드를 삭제하고 새 카드를 등록해 주세요.</div></div><div class="imp"><div class="imp-row"><div><b>Business+ 월 42,900원</b><small class="num">VAT 포함. 1월 25일 결제분이 남아 있어요.</small></div><div class="actions"><button type="button" class="btn outline xs">해지하기</button></div></div></div></section><section class="bs"><h2>결제 카드</h2><div class="imp"><div class="imp-row"><div><b>비씨카드 **** 1947</b><small class="num">Business+ 정기 결제와 크레딧 충전에 써요.</small></div><div class="actions"><button type="button" class="btn outline xs">삭제</button></div></div></div></section><section class="bs"><h2>결제 내역</h2><div class="tw"><table class="tb"><thead><tr><th>날짜</th><th>내용</th><th class="r">결제액</th><th class="r">상태</th></tr></thead><tbody><tr><td class="num" style="white-space:nowrap">2027. 1. 25.</td><td>Business+ 월 요금</td><td class="r num">42,900원</td><td class="r"><span class="chip dg">실패</span></td></tr><tr><td class="num" style="white-space:nowrap">2026. 12. 25.</td><td>Business+ 월 요금</td><td class="r num">42,900원</td><td class="r"><span class="chip ok">완료</span></td></tr><tr><td class="num" style="white-space:nowrap">2026. 12. 25.</td><td>크레딧 10만 충전</td><td class="r num"><span class=was>5,390원</span></td><td class="r"><span class="chip ">취소</span></td></tr></tbody></table></div></section></div></div><div class="st"><p class="st-l">Business+를 쓰는 중인데 카드를 삭제함</p><div class="bl" id="billing"><section class="bs"><h2>정기 결제</h2><div class="imp"><div class="imp-row"><div><b>Business+ 월 42,900원</b><small class="num">VAT 포함. 다음 결제일은 2027년 1월 25일이에요.</small></div><div class="actions"><button type="button" class="btn outline xs">해지하기</button></div></div></div></section><section class="bs"><h2>결제 카드</h2><div class="imp"><div class="imp-row"><div><b>등록된 카드 없음</b><small class="num">2027년 1월 25일 결제 전에 카드를 등록해 주세요. 그때까지 자동 충전은 멈춰요.</small></div><div class="actions"><button type="button" class="btn xs">카드 등록</button></div></div></div></section><section class="bs"><h2>결제 내역</h2><div class="tw"><table class="tb"><thead><tr><th>날짜</th><th>내용</th><th class="r">결제액</th><th class="r">상태</th></tr></thead><tbody><tr><td class="num" style="white-space:nowrap">2026. 12. 25.</td><td>Business+ 월 요금</td><td class="r num">42,900원</td><td class="r"><span class="chip ok">완료</span></td></tr><tr><td class="num" style="white-space:nowrap">2026. 12. 25.</td><td>크레딧 10만 충전</td><td class="r num"><span class=was>5,390원</span></td><td class="r"><span class="chip ">취소</span></td></tr></tbody></table></div></section></div></div><div class="st"><p class="st-l">개별팩을 쓰는 중, form은 빼기를 예약함</p><div class="bl" id="billing"><section class="bs"><h2>정기 결제</h2><div class="imp"><div class="imp-row"><div><b>chat 개별팩 월 19,900원</b><small class="num">VAT 별도. 매달 50만 크레딧</small></div><div class="actions"><button type="button" class="btn outline xs">빼기</button></div></div><div class="imp-row"><div><b>form 개별팩 빼기 예정</b><small class="num">2027년 1월 25일까지 그대로 쓸 수 있고, 다음 결제부터 빠져요.</small></div><div class="actions"><button type="button" class="btn outline xs">빼기 취소</button></div></div><div class="imp-row"><div><b>다음 결제 21,890원</b><small class="num">VAT 포함. 2027년 1월 25일에 한 번에 결제해요.</small></div></div></div></section><section class="bs"><h2>결제 카드</h2><div class="imp"><div class="imp-row"><div><b>비씨카드 **** 1947</b><small class="num">개별팩 정기 결제와 크레딧 충전에 써요.</small></div><div class="actions"><button type="button" class="btn outline xs">삭제</button></div></div></div></section><section class="bs"><h2>결제 내역</h2><div class="tw"><table class="tb"><thead><tr><th>날짜</th><th>내용</th><th class="r">결제액</th><th class="r">상태</th></tr></thead><tbody><tr><td class="num" style="white-space:nowrap">2026. 12. 25.</td><td>개별팩 월 요금 <small class="muted">chat, form</small></td><td class="r num">38,280원</td><td class="r"><span class="chip ok">완료</span></td></tr></tbody></table></div></section></div></div><div class="st"><p class="st-l">Free이고 카드만 등록함 (충전에 씀)</p><div class="bl" id="billing"><section class="bs"><h2>결제 카드</h2><div class="imp"><div class="imp-row"><div><b>비씨카드 **** 1947</b><small class="num">크레딧 충전에 써요.</small></div><div class="actions"><button type="button" class="btn outline xs">삭제</button></div></div></div></section><section class="bs"><h2>결제 내역</h2><div class="tw"><table class="tb"><thead><tr><th>날짜</th><th>내용</th><th class="r">결제액</th><th class="r">상태</th></tr></thead><tbody><tr><td class="num" style="white-space:nowrap">2026. 12. 25.</td><td>크레딧 10만 충전</td><td class="r num">5,390원</td><td class="r"><span class="chip ok">완료</span></td></tr></tbody></table></div></section></div></div><div class="st"><p class="st-l">소유자가 아닌 멤버가 볼 때</p><div class="bl" id="billing"><section class="bs"><h2>정기 결제</h2><div class="imp"><div class="imp-row"><div><b>Business+ 월 42,900원</b><small class="num">VAT 포함. 다음 결제일은 2027년 1월 25일이에요.</small></div></div></div></section><section class="bs"><h2>결제 카드</h2><div class="imp"><div class="imp-row"><div><b>비씨카드 **** 1947</b><small class="num">Business+ 정기 결제와 크레딧 충전에 써요.</small></div></div></div><p class="muted">카드와 해지는 워크스페이스 소유자만 바꿀 수 있어요.</p></section><section class="bs"><h2>결제 내역</h2><div class="tw"><table class="tb"><thead><tr><th>날짜</th><th>내용</th><th class="r">결제액</th><th class="r">상태</th></tr></thead><tbody><tr><td class="num" style="white-space:nowrap">2026. 12. 25.</td><td>Business+ 월 요금</td><td class="r num">42,900원</td><td class="r"><span class="chip ok">완료</span></td></tr><tr><td class="num" style="white-space:nowrap">2026. 12. 25.</td><td>크레딧 10만 충전</td><td class="r num"><span class=was>5,390원</span></td><td class="r"><span class="chip ">취소</span></td></tr></tbody></table></div></section></div></div><div class="st"><p class="st-l">Free이고 카드도 결제 내역도 없음</p><div class="bl" id="billing"><section class="bs"><h2>결제 카드</h2><div class="imp"><div class="imp-row"><div><b>등록된 카드 없음</b><small class="num">카드를 등록하면 크레딧을 바로 충전하고 자동 충전을 켤 수 있어요.</small></div><div class="actions"><button type="button" class="btn outline xs">카드 등록</button></div></div></div></section></div></div></div><p class="st-l" style="margin:48px 0 16px">누르면 뜨는 확인 팝업</p><div class="st-p"><section class="pd" role="dialog" aria-label="Business+를 해지할까요?"><header class="pd-head"><h2>Business+를 해지할까요?</h2><button type="button" class="pd-x" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></header><p class="pd-tip">2027년 1월 25일까지 그대로 쓰고, 그날 Free로 바뀌어요. 이미 낸 요금은 돌려드리지 않아요. 그 전에는 언제든 해지를 취소할 수 있어요.</p><div class="pd-acts"><button type="button" class="btn outline">계속 쓰기</button><button type="button" class="btn" style="background:var(--dgf)">해지하기</button></div></section><section class="pd" role="dialog" aria-label="form 개별팩을 뺄까요?"><header class="pd-head"><h2>form 개별팩을 뺄까요?</h2><button type="button" class="pd-x" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></header><p class="pd-tip">2027년 1월 25일까지 그대로 쓰고, 다음 결제부터 빠져요. 이미 낸 요금은 돌려드리지 않아요. 그 전에는 언제든 되돌릴 수 있어요.</p><dl class="pd-sum"><div><dt>현재 월 결제액</dt><dd>38,280원</dd></div><div class="total"><dt>변경 후 월 결제액</dt><dd>21,890원<small>VAT 포함</small></dd></div></dl><div class="pd-acts"><button type="button" class="btn outline">계속 쓰기</button><button type="button" class="btn" style="background:var(--dgf)">빼기</button></div></section><section class="pd" role="dialog" aria-label="카드를 삭제할까요?"><header class="pd-head"><h2>카드를 삭제할까요?</h2><button type="button" class="pd-x" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></header><p class="pd-tip">Business+는 계속 쓸 수 있어요. 2027년 1월 25일 결제 전에 새 카드를 등록해 주세요. 결제하지 못하면 7일 뒤 Free로 바뀌고, 자동 충전은 카드를 등록할 때까지 멈춰요.</p><div class="pd-acts"><button type="button" class="btn outline">취소</button><button type="button" class="btn" style="background:var(--dgf)">삭제하기</button></div></section><section class="pd" role="dialog" aria-label="카드 등록"><header class="pd-head"><h2>카드 등록</h2><button type="button" class="pd-x" aria-label="닫기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></header><p class="pd-tip">등록한 카드는 정기 결제와 크레딧 충전에 써요.</p><div class="pd-f"><label for="c-n">이름</label><input class="input" id="c-n" value="홍길동"></div><div class="pd-f"><label for="c-p">휴대전화 번호</label><input class="input" id="c-p" type="tel" value="010-1234-5678"></div><div class="pd-acts"><button type="button" class="btn outline">취소</button><button type="button" class="btn">카드 등록하러 가기</button></div></section></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3600}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
