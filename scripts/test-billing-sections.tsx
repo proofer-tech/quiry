@@ -49,7 +49,7 @@ const hs = r(<BillingPanel locale="ko" ws="w" v={hist} />);
 assert.equal((hs.match(/<table/g) ?? []).length, 1, "표 하나");
 const order = [...hs.matchAll(/<tr><td[^>]*>([^<]*)</g)].map((m) => m[1]);
 assert.deepEqual(order, ["2027. 1. 25.", "2026. 12. 30.", "2026. 12. 25.", "2026. 12. 25.", "2026. 11. 1.", "2026. 10. 1."], "날짜순");
-assert.match(hs, /개별팩 월 요금 <small[^>]*>문의, 폼<\/small>/);
+assert.match(hs, /개별팩 월 요금 <small[^>]*>chat, form<\/small>/);
 assert.match(hs, /<span class="q-was">5,390원<\/span>.*취소/);
 assert.match(hs, /<span class="q-was">1,000원<\/span>.*환불/);
 assert.match(hs, /확인 중/);
@@ -75,3 +75,14 @@ assert.match(g1, /개별팩 결제 실패.*1월 1일까지 다시 시도.*Free�
 assert.match(r(<BillingPanel locale="ko" ws="w" v={{ ...gp, card: null }} />), /등록된 카드가 없어서.*1월 1일까지 아래에서 카드를 등록/);
 assert.doesNotMatch(r(<BillingPanel locale="ko" ws="w" v={{ ...gp, pack: { ...gp.pack!, graceUntil: null } }} />), /개별팩 결제 실패/);
 assert.match(r(<BillingPanel locale="en" ws="w" v={gp} />), /Single pack payment failed.*retry until/);
+
+// 개별팩 유예 중: 다음 결제 줄은 지난 실패일을 남은 결제분으로 적고, 카드가 없으면 카드 구역도 유예 끝 날짜를 기한으로 적는다(4c0de534).
+const gn: BillView = { ...gp, pack: { ...gp.pack!, nextAt: "2026-12-25T00:00:00+09:00", graceUntil: "2027-01-01T00:00:00+09:00" } };
+const g2 = r(<BillingPanel locale="ko" ws="w" v={gn} />);
+assert.match(g2, /다음 결제 21,890원.*VAT 포함\. 12월 25일 결제분이 남아 있어요\./);
+assert.doesNotMatch(g2, /한 번에 결제해요/);
+const g3 = r(<BillingPanel locale="ko" ws="w" v={{ ...gn, card: null }} />);
+assert.match(g3, /등록된 카드 없음.*1월 1일까지 카드를 등록해 주세요\. 그때까지 자동 충전은 멈춰요\./);
+assert.doesNotMatch(g3, /결제 전에 카드를 등록/);
+assert.match(r(<BillingPanel locale="en" ws="w" v={{ ...gn, card: null }} />), /Register a card by January 1\./);
+console.log("billing-sections grace ok");

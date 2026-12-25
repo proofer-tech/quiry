@@ -18,7 +18,9 @@ export default function CardSection({ locale, ws, v }: { locale: Locale; ws: str
   if (!v.card && !biz && !packs) return null; // Free 이고 카드와 개별팩이 모두 없으면 구역이 없다
   const nextAt = biz ? v.nextAt : v.pack?.nextAt ?? null;
   const use = biz ? (v.cancelAt ? T("settings.plan.mg.card.useCancel", { day: day(v.cancelAt) }) : T("settings.plan.mg.card.useBiz")) : packs ? T("settings.plan.mg.card.usePack") : T("settings.plan.mg.card.useFree");
-  const sub = v.card ? use : nextAt ? T("settings.plan.mg.noCardBy", { date: date(nextAt) }) : "";
+  // 결제 실패 유예 중에는 next_payment_at 이 이미 지난 실패일이라, 기한을 유예 끝 날짜로 적는다(정기 결제 구역 안내와 같은 날짜)
+  const grace = biz ? (v.state === "past_due" ? v.graceUntil : null) : v.pack?.graceUntil ?? null;
+  const sub = v.card ? use : grace ? T("settings.plan.mg.noCardGrace", { date: day(grace) }) : nextAt ? T("settings.plan.mg.noCardBy", { date: date(nextAt) }) : "";
   const delBody = biz && !v.cancelAt && nextAt ? T("settings.plan.mg.deleteBiz", { date: date(nextAt) }) : !biz && packs && nextAt ? T("settings.plan.mg.deletePack", { date: date(nextAt) }) : T("settings.plan.mg.deleteFree");
   const reg = async () => {
     setErr(""); setBusy(true);
@@ -66,8 +68,8 @@ export default function CardSection({ locale, ws, v }: { locale: Locale; ws: str
             <button type="button" className="q-btn" disabled={busy || !name.trim() || !phone.trim()} onClick={reg}>{T(busy ? "settings.plan.biz.going" : "settings.plan.biz.go")}</button>
           </>}>
           <p className="q-pd-tip">{T("settings.plan.mg.registerBody")}</p>
-          <PayField label={T("settings.plan.biz.name")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
-          <PayField label={T("settings.plan.phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <PayField label={T("settings.plan.mg.regName")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+          <PayField label={T("settings.plan.mg.regPhone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </PayDialog>
       )}
     </section>

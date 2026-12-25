@@ -21,7 +21,7 @@ export default function RecurringSection({ locale, ws, v }: { locale: Locale; ws
   const nowWon = vat(keep.reduce((a, i) => a + i.price, 0));
   const grace = v.plan === "business" && v.state === "past_due" && v.graceUntil ? v.graceUntil : null;
   const failedAt = grace ? v.nextAt ?? new Date(Date.parse(grace) - 7 * 86400_000).toISOString() : null; // 실패해도 next_payment_at 은 그대로다
-  const packGrace = !grace && pk?.graceUntil ? pk.graceUntil : null; // 개별팩 매달 결제 실패 유예
+  const packGrace = !grace && pk?.graceUntil ? pk.graceUntil : null; // 개별팩 매달 결제 실패 유예. 실패해도 pack_renews_at 은 그대로라 그날은 남은 결제분이다
   const close = () => { setAsk(null); setErr(""); };
   const btn = (label: string, on: () => void) => own && <div className="actions"><button type="button" className="q-btn outline xs" disabled={busy} onClick={on}>{label}</button></div>;
   const row = (title: string, sub: string, act?: React.ReactNode, key?: string) => (
@@ -41,12 +41,12 @@ export default function RecurringSection({ locale, ws, v }: { locale: Locale; ws
         {v.plan === "business" && (v.cancelAt
           ? row(T("settings.plan.mg.rec.cancelTitle"), T("settings.plan.mg.rec.cancelBody", { date: date(v.cancelAt) }), btn(T("settings.plan.mg.undo"), () => run(() => undoCancelBusiness(ws))))
           : row(T("settings.plan.mg.rec.biz", { won: won(BUSINESS_BILLED_WON) }),
-            grace && failedAt ? T("settings.plan.mg.rec.bizDue", { date: day(failedAt) }) : v.nextAt ? T("settings.plan.mg.rec.bizNext", { date: date(v.nextAt) }) : T("settings.plan.mg.rec.vatIn"),
+            grace && failedAt ? T("settings.plan.mg.rec.due", { date: day(failedAt) }) : v.nextAt ? T("settings.plan.mg.rec.bizNext", { date: date(v.nextAt) }) : T("settings.plan.mg.rec.vatIn"),
             btn(T("settings.plan.mg.rec.cancel"), () => setAsk("cancel"))))}
         {pk?.items.map((i) => i.removeAt
           ? row(T("settings.plan.mg.rec.packRemoving", { app: i.pack }), T("settings.plan.mg.rec.packRemovingBody", { date: date(i.removeAt) }), btn(T("settings.plan.mg.rec.packUndo"), () => run(() => undoRemovePacksAction(ws, [i.pack]))), i.pack)
           : row(T("settings.plan.mg.rec.pack", { app: i.pack, won: won(i.price) }), T("settings.plan.mg.rec.packSub", { n: locale === "en" ? n(i.credits) : n(i.credits / 10000) }), btn(T("settings.plan.mg.rec.packRemove"), () => setAsk(i.pack)), i.pack))}
-        {pk && keep.length > 0 && pk.nextAt && row(T("settings.plan.mg.rec.packNext", { won: won(nowWon) }), T("settings.plan.mg.rec.packNextBody", { date: date(pk.nextAt) }))}
+        {pk && keep.length > 0 && pk.nextAt && row(T("settings.plan.mg.rec.packNext", { won: won(nowWon) }), packGrace ? T("settings.plan.mg.rec.due", { date: day(pk.nextAt) }) : T("settings.plan.mg.rec.packNextBody", { date: date(pk.nextAt) }))}
       </div>
       {!ask && err && <p role="alert" className="q-pd-err">{err}</p>}
       {own && ask === "cancel" && (
