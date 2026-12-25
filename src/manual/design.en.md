@@ -31,6 +31,7 @@ The widget opens only when your site's code calls `Quiry.open()`. Select the clo
 <button onclick="Quiry.open()">Contact us</button>
 ```
 
+- To open with a first message in the input box, use `Quiry.open({ message: "..." })`. It is not sent automatically, and without it the widget opens as before. The length limit and rules are in [Install the widget](/docs/install).
 - Select **Copy code** on the screen to copy this snippet.
 - The preview on the right shows only the widget, without the widget button.
 - No unread badge is drawn. If you need one, receive the count with `Quiry.onUnread` and show it on your own button.

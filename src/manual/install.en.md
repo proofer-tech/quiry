@@ -19,6 +19,18 @@ You can ask a coding AI such as Cursor, Claude Code, or Lovable to read `quiry.m
 
 Code you already placed with `https://quiry.me/w.js` keeps working as it is. Use the format above only for new installs.
 
+## Open the widget with a first message
+
+Pass `message`, as in `Quiry.open({ message: "Question about order 1234 delivery" })`, and the widget opens with that text already in the input box. It is not sent automatically. The customer can edit or clear it and send it themselves. `message` is optional, so without it the widget opens exactly as before.
+
+```html
+<button onclick="Quiry.open({ message: 'Question about order 1234 delivery' })">Delivery question</button>
+```
+
+- It is treated as plain text only. HTML is not interpreted, and only the first 500 characters are used. A value that is not a string, or is only whitespace, is ignored.
+- On a conversation screen, text the customer has already typed is never overwritten. The box is filled only when it is empty. Anywhere else, the text goes into a new inquiry.
+- You can use it together with `spot`. When the widget is opened from a notification link, `message` is ignored.
+
 ## Core and modules
 
 The install code is one line for the core, `core.js`. With the core alone, customer identification and link visits are recorded. The core loads only the modules named in `data-modules`, such as the inquiry widget and surveys. To add surveys, change the attribute to `data-modules="chat,form"`. The steps are in [Show a survey on your site](/docs/form-install).
