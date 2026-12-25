@@ -21,7 +21,7 @@ create table if not exists workspace_app_packs (workspace_id uuid, pack text); -
 alter table credit_packs add column if not exists charge_won int; -- 20261225010000 이 더하는 열(그 파일 전체는 여기서 못 쓴다)
 \i supabase/migrations/20261225080000_auto_charge_settings.sql
 \i supabase/migrations/20261225101000_auto_charge_only.sql
-\i supabase/migrations/20261225112000_auto_charge_skip_no_card.sql
+\i supabase/migrations/20261225121000_auto_charge_skip_no_card.sql
 \i supabase/migrations/20261225111000_business_no_card_grace.sql
 \i supabase/migrations/20261225111000_business_no_card_grace.sql -- 다시 적용해도 오류가 없다
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;

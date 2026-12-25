@@ -21,7 +21,7 @@ create table if not exists workspace_app_packs (workspace_id uuid, pack text); -
 alter table credit_packs add column if not exists charge_won int; -- 20261225010000 이 더하는 열(그 파일 전체는 여기서 못 쓴다)
 \i supabase/migrations/20261225080000_auto_charge_settings.sql
 \i supabase/migrations/20261225101000_auto_charge_only.sql
-\i supabase/migrations/20261225112000_auto_charge_skip_no_card.sql
+\i supabase/migrations/20261225121000_auto_charge_skip_no_card.sql
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
 do $$
 declare w uuid; n bigint; r text; rows int;
@@ -258,7 +258,7 @@ begin
   perform pass((select count(*) from evs where ws = w and type = 'workspace.auto_charge_disabled') = 1, '이미 꺼져 있으면 이벤트를 또 남기지 않는다');
 end $$;
 
--- 카드 삭제와 자동 충전 멈춤(20261225112000)
+-- 카드 삭제와 자동 충전 멈춤(20261225121000)
 do $$
 declare w uuid; o uuid := gen_random_uuid(); k text; ren timestamptz := now() + interval '10 days'; fails int;
 begin
