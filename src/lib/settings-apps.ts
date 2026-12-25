@@ -66,3 +66,6 @@ export const scopeHref = (base: string, key: string | null, section: string) => 
 export function withApp(href: string, app: SettingsApp): string {
   return app === "inquiry" ? href : `${href}${href.includes("?") ? "&" : "?"}app=${app}`;
 }
+// 767 이하에서 내 정보와 내 알림 밖의 설정 주소를 열면 내 정보로 보낸다. pc=1 은 컴퓨터에서 열라는 안내를 띄우는 표시다(호스트를 건너도 쿼리는 남는다). 넘기지 않으면 null
+export const compactSettingsTarget = (path: string, base: string): string | null =>
+  /\/settings\/(profile|me\/notifications)(\/|$)/.test(path) ? null : `${base}/profile?pc=1`;

@@ -1773,6 +1773,8 @@ export const ko: Record<string, string> = {
   "settings.nav.notifications": "알림",
   // src/app/console/[ws]/settings/layout.tsx:23, src/app/console/[ws]/settings/profile/page.tsx:13
   "settings.nav.profile": "내 정보",
+  "settings.pcNote.title": "설정은 컴퓨터에서 열어 주세요",
+  "settings.pcNote.body": "요금제와 결제, 워크스페이스 설정은 휴대폰에서 열리지 않아요.",
   // src/app/console/[ws]/settings/layout.tsx:14, src/app/console/[ws]/settings/theme/page.tsx:50, src/lib/settings/index.ts:33 | Also the 'theme' permission area label (AREA_LABEL)
   "settings.nav.theme": "테마",
   // src/app/console/[ws]/settings/SettingsNav.tsx:12, src/app/console/[ws]/settings/widgets/page.tsx:113 | WG:113 is the widget 'Settings' section heading
@@ -6595,6 +6597,8 @@ export const en: Record<string, string> = {
   "settings.nav.members": "Members",
   "settings.nav.notifications": "Notifications",
   "settings.nav.profile": "Profile",
+  "settings.pcNote.title": "Open settings on a computer",
+  "settings.pcNote.body": "Plans, billing, and workspace settings aren't available on mobile.",
   "settings.nav.theme": "Theme",
   "settings.nav.title": "Settings",
   "settings.nav.tokens": "API tokens",

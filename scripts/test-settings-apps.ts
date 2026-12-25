@@ -30,3 +30,11 @@ assert.equal(withApp(`${S}/profile`, "lead"), `${S}/profile?app=lead`);
 assert.equal(withApp(`${S}/notifications?lock=webhook`, "family"), `${S}/notifications?lock=webhook&app=family`);
 assert.equal(withApp(`${S}/profile`, "inquiry"), `${S}/profile`);
 console.log("withApp ok");
+
+import { compactSettingsTarget } from "../src/lib/settings-apps";
+assert.equal(compactSettingsTarget(`${S}/billing`, S), `${S}/profile?pc=1`);
+assert.equal(compactSettingsTarget(S, S), `${S}/profile?pc=1`);
+assert.equal(compactSettingsTarget(`${S}/app/send/unsub`, S), `${S}/profile?pc=1`);
+assert.equal(compactSettingsTarget(`${S}/profile`, S), null);
+assert.equal(compactSettingsTarget(`${S}/me/notifications`, S), null);
+console.log("compact ok");

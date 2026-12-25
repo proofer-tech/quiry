@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import SitePick from "@/components/console/SitePick";
 import type { Locale } from "@/lib/i18n";
-import { appFromUrl, siteScope, scopeHref, type SettingsApp } from "@/lib/settings-apps";
+import { appFromUrl, compactSettingsTarget, siteScope, scopeHref, type SettingsApp } from "@/lib/settings-apps";
 
 // url: 다른 호스트로 가는 항목(내 정보는 언제나 quiry.me). 현재 항목 판정은 href 로 한다
 type Item = { href: string; label: string; icon?: ReactNode; url?: string };
@@ -33,9 +33,10 @@ export default function SettingsNav({ base, apps, sites, locale, groups, title, 
     const top = el.getBoundingClientRect().top - nv.getBoundingClientRect().top + nv.scrollTop;
     nv.scrollTop = top - (nv.clientHeight - el.offsetHeight) / 2;
   }, [path]);
-  // 767 이하에서는 설정 화면을 쓰지 않는다: 내 정보와 내 알림 밖의 설정 주소는 내 정보로 보낸다
+  // 767 이하에서는 설정 화면을 쓰지 않는다: 내 정보와 내 알림 밖의 설정 주소는 내 정보로 보내고 컴퓨터에서 열라는 안내를 띄운다
   useEffect(() => {
-    if (matchMedia("(max-width: 767px)").matches && !/\/settings\/(profile|me\/notifications)(\/|$)/.test(path)) router.replace(`${base}/profile`);
+    const to = matchMedia("(max-width: 767px)").matches ? compactSettingsTarget(path, base) : null;
+    if (to) router.replace(to);
   }, [path, base, router]);
   return (
     <nav ref={nav} className="q-side" aria-label={ariaLabel}>
