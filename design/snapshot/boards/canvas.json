@@ -2908,6 +2908,14 @@
       "page": "family",
       "expand": "fill",
       "title": "콘솔 정기 결제, 결제 카드, 결제 내역의 상태별 모습과 확인 팝업"
+    },
+    "CompactProfilePc.dc.html": {
+      "h": 844,
+      "page": "responsive",
+      "title": "휴대폰 내 정보, 설정 주소로 들어왔을 때",
+      "w": 390,
+      "x": 4700,
+      "y": 180
     }
   },
   "createdOnFiles": {
@@ -4046,6 +4054,7 @@
     "CompactContactsFilter.dc.html",
     "CompactContactDetail.dc.html",
     "CompactProfile.dc.html",
+    "CompactProfilePc.dc.html",
     "TabletInboxConv.dc.html",
     "TabletInboxInfo.dc.html",
     "TabletContacts.dc.html",
