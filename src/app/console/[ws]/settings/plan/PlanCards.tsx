@@ -11,7 +11,7 @@ import { t, type Locale } from "@/lib/i18n";
 // Free, Business, Partner 비교 카드. 결제 화면이 없어 Business 와 Partner 의 시작 버튼은 위젯으로 도입 문의를 연다.
 // bizPay: 결제 시작이 닫혀 있으면 off(도입 문의 그대로), 소유자는 owner, 다른 멤버는 member. cardReady 는 카드 등록과 동의가 끝나 첫 결제만 남은 상태다.
 export type BizPay = { mode: "off" | "owner" | "member"; cardReady: boolean };
-export default function PlanCards({ locale, plan, ws, bizPay = { mode: "off", cardReady: false } }: { locale: Locale; plan: string; ws: string; bizPay?: BizPay }) {
+export default function PlanCards({ locale, plan, ws, bizPay = { mode: "off", cardReady: false }, usingPacks = false }: { locale: Locale; plan: string; ws: string; bizPay?: BizPay; usingPacks?: boolean }) {
   const [openBiz, setOpenBiz] = useState(false);
   const [resume, setResume] = useState(false);
   // 카드 등록 결제창으로 나가기 전에 남긴 표시(BusinessStart). 표시가 있을 때만 돌아온 것으로 보고 첫 결제를 시작한다. 예전에 등록한 카드가 남아 있다고 화면을 열 때마다 결제하지 않는다.
@@ -46,7 +46,7 @@ export default function PlanCards({ locale, plan, ws, bizPay = { mode: "off", ca
           : bizPay.mode === "owner"
             ? (!openBiz && <button type="button" className="q-btn" onClick={() => setOpenBiz(true)}>{T("settings.plan.bizStart")}</button>)
             : <div className="q-note" role="status">{T("settings.plan.biz.ownerReq")}</div>)}
-        {is("free") && bizPay.mode === "owner" && openBiz && <BusinessStart locale={locale} ws={ws} resume={resume} onClose={() => setOpenBiz(false)} />}
+        {is("free") && bizPay.mode === "owner" && openBiz && <BusinessStart locale={locale} ws={ws} resume={resume} usingPacks={usingPacks} onClose={() => setOpenBiz(false)} />}
         {!is("partner") && <Link className="q-link q-pl-single" href={`/console/${ws}/settings/plan/single`}>{T("settings.plan.singleLink")}</Link>}
       </article>
       <article className={`q-pl${is("partner") ? " on" : ""}`}>

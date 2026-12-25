@@ -6,6 +6,7 @@ import Icon from "@/components/console/Icon";
 import Link from "next/link";
 import PlanCards, { type BizPay } from "./PlanCards";
 import { businessPayEnabled, packPayEnabled } from "@/lib/payapp";
+import PackResume from "./single/PackResume";
 import ChargePanel from "./ChargePanel";
 import BillingPanel, { type BillView } from "./BillingPanel";
 import { billingStatus } from "@/lib/billing-cancel";
@@ -119,6 +120,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   return (
     <section>
       <header className="q-head"><div><h1>{T("settings.nav.plan")}</h1><p className="q-muted">{T("settings.plan.lead")}</p></div></header>
+      {ctx.isOwner && packPayEnabled(process.env) && <PackResume locale={L} ws={ws} />}
       {from === "term" && <div className="q-from" role="note"><Icon name="info" /><div><b>{T("settings.plan.fromTermTitle")}</b>{T("settings.plan.fromTermBody")}</div></div>}
       <div className="q-sec first">
         <div className="q-sech"><h2>{T("settings.plan.now")} <span className={`q-chip${free ? "" : " brand"}`} style={{ marginLeft: 6 }}>{w.plan.charAt(0).toUpperCase() + w.plan.slice(1)}</span></h2><Link className="q-link" href={`/console/${ws}/settings/plan/credits`}>{T("settings.plan.creditLog")}</Link></div>
@@ -168,7 +170,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
       {bill && !partner && <div className="q-sec"><BillingPanel locale={L} ws={ws} v={bill} /></div>}
       <div className="q-sec" id="plans">
         <div className="q-sech"><h2>{T("settings.plan.pick")}</h2><Link className="q-link" href={`/console/${ws}/settings/plan/credits?rate=1`}>{T("settings.plan.creditHow")}</Link></div>
-        <PlanCards locale={L} plan={w.plan} ws={ws} bizPay={bizPay} />
+        <PlanCards locale={L} plan={w.plan} ws={ws} bizPay={bizPay} usingPacks={w.plan === "free" && w.workspace_app_packs.length > 0} />
         {!partner && <p className="q-muted">{T("settings.plan.rules")}</p>}
       </div>
     </section>

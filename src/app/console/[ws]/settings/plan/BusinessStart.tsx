@@ -12,7 +12,7 @@ import { startBusinessSignupAction, startBusinessCharge } from "./card-actions";
 // 통보로 Business 가 켜질 때까지 화면을 새로 고친다(켜지면 이 컴포넌트는 사라진다).
 export const BIZ_KEY = "quiry.biz.start"; // 카드 등록 결제창으로 나간 시각(ms)
 const KNOWN = ["flag_off", "forbidden", "already_business", "consent_required", "invalid_buyer"];
-export default function BusinessStart({ locale, ws, resume, onClose }: { locale: Locale; ws: string; resume: boolean; onClose?: () => void }) {
+export default function BusinessStart({ locale, ws, resume, usingPacks = false, onClose }: { locale: Locale; ws: string; resume: boolean; usingPacks?: boolean; onClose?: () => void }) {
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const n = (v: number) => v.toLocaleString(locale === "en" ? "en-US" : "ko-KR");
   const router = useRouter();
@@ -64,7 +64,7 @@ export default function BusinessStart({ locale, ws, resume, onClose }: { locale:
         <button type="button" className="q-btn" disabled={busy || !agree || !name.trim() || !phone.trim()} onClick={go}>{T(busy ? "settings.plan.biz.going" : "settings.plan.biz.go")}</button>
       </>}>
       <PaySum rows={[[T("settings.plan.biz.supply"), T("settings.plan.won", { n: n(BUSINESS_PLUS.supply) })], [T("settings.plan.biz.vat"), T("settings.plan.won", { n: n(vat) })], [T("settings.plan.biz.next"), next]]} total={[T("settings.plan.biz.total"), T("settings.plan.won", { n: n(BUSINESS_PLUS.total) })]} />
-      <p className="q-pd-tip">{T("settings.plan.biz.monthly")} {T("settings.plan.biz.cancelHow")}</p>
+      <p className="q-pd-tip">{T("settings.plan.biz.monthly")} {T("settings.plan.biz.cancelHow")}{usingPacks && <> {T("settings.plan.biz.packEnd")}</>}</p>
       <PayField label={T("settings.plan.biz.name")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
       <PayField label={T("settings.plan.phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)}
         hint={<>{T("settings.plan.phoneHint")} <Link className="q-link" href="/privacy" target="_blank">{T("settings.plan.privacy")}</Link></>} />

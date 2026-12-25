@@ -1,0 +1,48 @@
+import type { AppPack } from "./plan-table";
+
+// 개별팩 담기 드로어의 금액 계산. 결제 금액은 DB(app_pack_charge_begin)가 다시 계산하고 앱이 아는 금액과 다르면 청구하지 않으므로,
+// 여기는 화면에 보이는 값과 p_expected 를 만드는 쪽이다. 날짜는 모두 한국 시각 기준 YYYY-MM-DD 문자열이다.
+const D = (s: string) => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+const S = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+const days = (a: string, b: string) => Math.round((D(b) - D(a)) / 86400000);
+const monthDays = (y: number, m0: number) => new Date(Date.UTC(y, m0 + 1, 0)).getUTCDate();
+
+// 다음 결제일 r 의 앞 달에서 결제일 a(없는 달은 말일). SQL app_pack_cycle_start 와 같다.
+export function cycleStart(r: string, a: number): string {
+  const [y, m] = r.split("-").map(Number);
+  const py = m === 1 ? y - 1 : y, pm0 = m === 1 ? 11 : m - 2;
+  return S(Date.UTC(py, pm0, Math.min(a, monthDays(py, pm0))));
+}
+
+// 오늘 + 한 달(없는 날은 말일). 첫 결제한 날이 결제일이다.
+export function plusMonth(today: string): string {
+  const [y, m, d] = today.split("-").map(Number);
+  const ny = m === 12 ? y + 1 : y, nm0 = m === 12 ? 0 : m;
+  return S(Date.UTC(ny, nm0, Math.min(d, monthDays(ny, nm0))));
+}
+
+export type Cart = {
+  adding: boolean; // 쓰는 개별팩이 있어 중간에 더하는 중
+  sum: number; credits: number; vat: number; total: number; // 쓰는 팩 + 담은 팩, 월 공급가-크레딧-VAT-매달 결제액
+  supplyToday: number; todayAmount: number; leftDays: number; // 더하기: 오늘 결제할 금액(VAT 포함)과 남은 날수
+  next: string; // 다음 결제일(첫 시작은 오늘 + 한 달, 더하기는 지금 결제일)
+  lastDay: string; // 더하기 결제가 덮는 마지막 날(다음 결제일 전날)
+  expected: number; // chargePacksAction 의 expected: 오늘 결제할 금액(VAT 포함)
+  gap: number; // Business+ 월 공급가까지 남은 금액(음수면 넘음)
+};
+export function cartOf(packs: AppPack[], using: string[], picks: string[], today: string, renew: string | null, anchor: number | null, bizPrice: number): Cart {
+  const sumOf = (l: string[]) => packs.filter((p) => l.includes(p.code)).reduce((a, p) => a + p.price_won, 0);
+  const sum = sumOf(using) + sumOf(picks), pick = sumOf(picks);
+  const credits = packs.filter((p) => using.includes(p.code) || picks.includes(p.code)).reduce((a, p) => a + p.monthly_credits, 0);
+  const vat = Math.round(sum * 0.1);
+  const adding = !!renew && using.length > 0;
+  let supplyToday = pick, leftDays = 0, next = plusMonth(today);
+  if (adding && renew) {
+    const cyc = days(cycleStart(renew, anchor ?? Number(renew.slice(8))), renew);
+    leftDays = Math.max(0, Math.min(days(today, renew), cyc));
+    supplyToday = cyc > 0 ? Math.round((pick * leftDays) / cyc) : 0;
+    next = renew;
+  }
+  const todayAmount = supplyToday + Math.round(supplyToday * 0.1);
+  return { adding, sum, credits, vat, total: sum + vat, supplyToday, todayAmount, leftDays, next, lastDay: S(D(next) - 86400000), expected: todayAmount, gap: bizPrice - sum };
+}
