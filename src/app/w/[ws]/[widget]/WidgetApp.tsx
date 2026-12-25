@@ -3,6 +3,7 @@
 import { TabBar, NewFabLabel } from "@/components/AppChrome";
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { cleanDraft } from "@/lib/widget-draft";
 import { takeQlk } from "@/lib/qlk-client";
 import { createContext, useContext } from "react";
 import { INTL_LOCALE, ko, t as tr, tn as trn, type Locale } from "@/lib/i18n";
@@ -188,6 +189,8 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
   const qlk = useRef<string | null>(null);
   if (qlk.current === null && typeof location !== "undefined") qlk.current = window.parent === window ? takeQlk() : new URLSearchParams(location.hash.slice(1)).get("k") ?? "";
   const openConvRef = useRef<((id: string, key?: string) => void) | null>(null);
+  const openConvRef2 = useRef<((id: string | null) => void) | null>(null);
+  const [draft, setDraft] = useState<{ text: string } | null>(null);
   const afterVerify = useRef<string | null>(null);
   const pendingOpen = useRef<{ id: string; key?: string } | null>(null);
   const viewRef = useRef(view);
@@ -322,6 +325,9 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
       if (d.type === "open") {
         meta.current = { spot: d.spot, page_url: d.page_url };
         setPanelOpen(true);
+        // open({ message }): 대화 화면이 아니면 새 문의를 열고 입력칸에 채운다(전송하지 않는다). 이미 대화 화면이면 그 대화에 채운다(쓰던 글이 있으면 덮지 않는다)
+        const draftText = typeof d.conversation_id === "string" && d.conversation_id ? null : cleanDraft(d.message);
+        if (draftText) { setDraft({ text: draftText }); if (viewRef.current.name !== "conv") openConvRef2.current?.(null); }
         // 알림 링크(quiry_open)로 들어오면 그 대화를 바로 연다. 내 대화가 아니면 서버가 404 를 돌려 홈에 머문다
         if (typeof d.conversation_id === "string" && /^[0-9a-f-]{36}$/.test(d.conversation_id)) openConvRef.current?.(d.conversation_id, typeof d.key === "string" ? d.key : undefined);
       }
@@ -402,6 +408,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
         else if (r.status === "expired") { afterVerify.current = id; setView({ name: "recover", value: r.kind === "email" ? r.value : undefined }); }
       }).catch(() => {});
   };
+  openConvRef2.current = openConv;
   openConvRef.current = (id: string, key?: string) => { if (tokenRef.current) openLinked(id, key); else pendingOpen.current = { id, key }; };
   useEffect(() => { if (ready && pendingOpen.current) { const p = pendingOpen.current; pendingOpen.current = null; openLinked(p.id, p.key); } });
   // 고객 앱: 주소의 대화를 바로 열고, 화면이 바뀌면 주소를 맞춘다(뒤로 가기 없이 replace)
@@ -563,7 +570,7 @@ function WidgetInner({ ws, hideBrand, widget, supabaseUrl, publishableKey, theme
 
       {view.name === "conv" && (
         <Conversation
-          key={convSeq}
+          key={convSeq} draft={draft} onDraft={() => setDraft(null)}
           theme={theme} faq={faq} intro={intro} id={view.id} loading={convLoading} msgs={msgs} formCard={formCard} viaMail={viaMail ? { value: contact?.value ?? null, slug: app?.slug ?? "" } : null} imported={imported} ops={ops} identities={identities} status={open === false ? null : status} preview={preview}
           onBack={() => { setView(app ? { name: "home" } : ongoing.length > 1 || closed.length ? { name: "list" } : { name: "home" }); refreshList().catch(() => {}); }} onClose={close} app={!!app}
           offline={offline}
@@ -709,10 +716,18 @@ function Conversation(p: {
   theme: Theme; faq: Faq; intro?: { title: string; body: string } | null; id: string | null; loading?: boolean; msgs: Msg[]; formCard?: FormCard | null; viaMail?: { value: string | null; slug: string } | null; imported?: boolean; ops: Op[]; identities: Identity[]; status: ReactNode; preview?: boolean;
   onBack: () => void; onClose: () => void; app?: boolean; offline?: boolean; send: (body: string, faq: number[] | undefined, files: File[], key: string) => Promise<{ message_id?: string }>; typing: (on: boolean) => void; sign: (path: string) => Promise<string>;
   addContact: (v: Vals, via: string, replaceName?: boolean, ad?: boolean) => Promise<{ needs_verification: boolean }>; adText?: string | null; fields: ContactFields; contactName: string | null;
+  draft?: { text: string } | null; onDraft?: () => void;
   nextOpen: string | null; closed: boolean; declined: boolean; onDecline: () => void; install?: { ws: string; widget: string; slug: string } | null;
 }) {
   const { L, t } = useT();
   const [text, setText] = useState("");
+  const textRef = useRef(text); textRef.current = text;
+  useEffect(() => {
+    if (!p.draft) return;
+    if (!textRef.current) { setText(p.draft.text); taRef.current?.focus(); } // 쓰던 글이 있으면 덮지 않는다
+    p.onDraft?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.draft]);
   const q = useSendQueue<{ files: File[]; faq?: number[] }>((it) => p.send(it.text, it.payload.faq, it.payload.files, it.key), p.msgs);
   const tsend = useTypingSender(p.typing, !!p.id && !p.preview);
   const peers = useTypingPeers((e) => e.who === "operator" && e.conversation_id === p.id);

@@ -77,7 +77,7 @@
   function open(o) {
     o = o || {};
     mount(); st.open = 1; sync();
-    post({ type: "open", spot: o.spot || null, page_url: location.href, conversation_id: o.conversationId || null, key: o.key || null });
+    post({ type: "open", spot: o.spot || null, page_url: location.href, conversation_id: o.conversationId || null, key: o.key || null, message: typeof o.message == "string" ? o.message : null });
     badge.style.display = "none";
   }
   function sync() { panel.classList.toggle("on", !!st.open); btn.classList.toggle("o", !!st.open); lb(); }
