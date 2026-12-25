@@ -62,7 +62,7 @@ For example, adding form (KRW 14,900) with 16 days left of a 31-day cycle costs 
 
 ### Removing a pack
 
-When you remove a pack, you keep using it **until the next billing date**, and it is not charged from that day. You can undo the removal any time before then. Fees you already paid are not refunded by the day. If you remove every pack, you move to Free on the billing date. You schedule and undo removals in the billing area.
+When you remove a pack, you keep using it **until the next billing date**, and it is not charged from that day. You can undo the removal any time before then. Fees you already paid are not refunded by the day. If you remove every pack, you move to Free on the billing date. You remove each pack separately under **Recurring payment**. The steps are in [Managing payment](#managing-payment) below.
 
 ### Switching to Business+
 
@@ -75,6 +75,47 @@ You can start Business+ even while you use app packs. It switches right away, an
 ### When a payment fails or is canceled
 
 If a payment fails, you get a 7-day grace period and we retry at set intervals. If it still fails after that, every pack turns off and you move to Free. If a payment is canceled in full, the packs it turned on turn off, and the unused part of the credits it gave is taken back. Your balance never goes below zero, and topped-up credits are left alone.
+
+## Managing payment
+
+On a workspace that has started paying, the lower part of **Settings > Plan** has three sections. Only the workspace owner can change payment settings. For members, the card and cancel buttons do not work.
+
+| Section | What is in it |
+|---|---|
+| Recurring payment | Monthly price, next billing date, **Cancel plan** |
+| Payment card | The registered card, **Delete**, **Register card** |
+| Payment history | Date, item, amount, status |
+
+### Deleting a card and registering again
+
+There is no button to swap a card. Press **Delete** under **Payment card**, then **Delete card** in the confirmation window, and the card is removed. Then follow **Register card** to add the new one.
+
+While there is no card:
+
+- Your plan and app packs keep working until the next billing date.
+- Auto top-up stops. The settings you turned on stay as they were.
+- Once you register a card again, auto top-up picks up where it left off.
+- If you do not register a card before the next billing date, the payment cannot go through. We retry for 7 days, and if it still fails you move to Free.
+
+The steps are the same during a grace period after a failed payment. Check the card limit and balance first, and if that does not help, delete the card and register a new one.
+
+### Canceling Business+ and undoing it
+
+Press **Cancel plan** under **Recurring payment** and confirm in the window. You keep Business+ until the next billing date, then you move to Free without a charge that day. Fees already paid are not refunded.
+
+Once cancellation is scheduled, you see **Business+ will be canceled**, and the Payment card section says the card is not used from that date. Until the billing date, press **Undo cancellation** any time to go back.
+
+### Removing an app pack and undoing it
+
+On a workspace with app packs, each pack you use is listed under **Recurring payment**. Press **Remove** on the pack and confirm in the window. The window shows your current monthly charge and the monthly charge after removal.
+
+- A pack scheduled for removal is marked **Pack removal scheduled**, and you keep using it until the next billing date. It drops out of the charge from the next payment.
+- Before the billing date, press **Undo removal** to put it back.
+- If you remove every pack, you move to Free on the billing date.
+
+### Reading the payment history
+
+**Payment history** lists monthly fees and top-up payments, one line each, with a status of done, failed, or canceled. If a payment failed, the Recurring payment section also shows the date it failed and the date we retry.
 
 ## Limits on Free
 
@@ -139,7 +180,9 @@ Nothing customers left is thrown away. When you top up or next month's credits a
 
 ## Topping up credits
 
-On Business+ or a workspace with an app pack, pick a pack under the top-up button on the plan screen and pay for it. Only the workspace owner can pay.
+On Business+ or a workspace with an app pack, pick a pack under **Top up credits** on the plan screen and press **Pay**. Only the workspace owner can pay. The payment goes to the card registered under **Payment card**.
+
+On Free, the **Top up credits** section does not show, because top-ups are not open on Free. To top up, first press **Start Business+**, or turn on the pack for the app you use under **Using just one app: view app packs**. Once one is on, **Top up credits** appears on the same screen.
 
 | Pack | Price before VAT | Charged with VAT | Per 10,000 credits, before VAT |
 |---|---|---|---|
@@ -161,7 +204,7 @@ A workspace with only app packs sees just the rows for the apps it uses. With fo
 
 Monthly credits are used first, then topped-up credits. Topped-up credits carry over to the next month and are valid for one year from the day you pay. Within 7 days of topping up, the part you have not used is refunded. After 7 days it is not refunded.
 
-Turn on auto top-up and the pack you chose is charged automatically when your balance falls below 10%. It runs at most 3 times a month, and stops and tells you if credits are draining faster than usual.
+Turn on auto top-up and the pack you chose is charged automatically when your balance falls below 10%. It runs at most 3 times a month, and stops and tells you if credits are draining faster than usual. If you delete the card, auto top-up stops, and when you register a card again it continues with the same settings.
 
 > Auto top-up is not open yet. If you want it turned on, leave an inquiry with **Ask about Business**.
 
@@ -169,6 +212,6 @@ Turn on auto top-up and the pack you chose is charged automatically when your ba
 
 Within 7 days of topping up, you get back the part you have not used, even if you used some. After 7 days there is no refund, and you can use the credits until they expire after one year. If we end the service for our own reasons, we return what is left.
 
-For the monthly Business+ fee, you get the full amount if it is within 7 days of paying and you have not used that month's credits, and the remaining part if you have. Canceling after that takes effect from the next billing date.
+For the monthly Business+ fee, you get the full amount if it is within 7 days of paying and you have not used that month's credits, and the remaining part if you have. Canceling after that takes effect from the next billing date. The steps are in [Managing payment](#managing-payment).
 
 Next: [Create a survey](/docs/forms).
