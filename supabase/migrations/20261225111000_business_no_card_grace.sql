@@ -1,5 +1,5 @@
 -- Business+ 매달 결제: 카드가 없는 결제일에도 7일 유예를 시작한다(티켓 c090834d). 이전 정의는 카드가 없는 워크스페이스를 건너뛰어 유예 없이 계속 Business 였다.
--- 개별팩 app_pack_charge_due 와 같은 규칙이다. 그 밖의 판정은 20261225050000 과 같다. 멱등. 운영 DB 에는 사람이 적용한다.
+-- 카드 없이 시작한 유예에서 카드를 다시 등록하면(실패 결제 0건) 정기 작업이 유예 안에서 첫 결제를 시도한다. 개별팩 app_pack_charge_due 와 같은 규칙이다. 그 밖의 판정은 20261225050000 과 같다. 멱등. 운영 DB 에는 사람이 적용한다.
 create or replace function public.business_charge_due(p_now timestamptz default now())
 returns table (workspace_id uuid, cycle text, attempt int) language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
@@ -23,9 +23,9 @@ begin
     if w.plan_grace_until is null then
       if w.plan_renews_at > p_now or v_failed > 0 then continue; end if;
     else
-      if w.plan_grace_until <= p_now or v_failed < 1 or v_failed > array_length(v_off, 1) then continue; end if;
+      if w.plan_grace_until <= p_now or v_failed > array_length(v_off, 1) then continue; end if; -- v_failed = 0: 카드 없이 시작한 유예에서 카드를 다시 등록했다. 바로 첫 결제를 시도한다.
       v_start := w.plan_grace_until - interval '7 days';
-      if p_now < v_start + v_off[v_failed] * interval '1 day' then continue; end if;
+      if v_failed > 0 and p_now < v_start + v_off[v_failed] * interval '1 day' then continue; end if;
     end if;
     return query select w.id, v_cycle, v_failed + 1;
   end loop;
