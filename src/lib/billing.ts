@@ -47,6 +47,7 @@ export async function startBusinessPayment(ctx: { isOwner: boolean; workspaceId:
   const consented = await (d.rpc ?? rpc)<boolean>("business_consent_get", { p_ws: ctx.workspaceId }).catch(() => false);
   if (consented !== true) return { ok: false as const, error: "consent_required" };
   const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  // 동의 소진과 진행 중인 첫 결제 요청은 business_charge_begin(DB)이 잠금 안에서 다시 확인한다(한 동의는 첫 결제 한 번에만 쓴다).
   const r = await chargeBusiness(ctx.workspaceId, `init:${day}`, d);
   return r === "paid" ? { ok: true as const } : { ok: false as const, error: r === "skipped" ? "not_available" : r };
 }

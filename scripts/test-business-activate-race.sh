@@ -8,7 +8,7 @@ $Q -f supabase/migrations/20261225104000_app_pack_pay.sql >/dev/null 2>&1
 $Q -f supabase/migrations/20261225110000_app_pack_renewal.sql >/dev/null 2>&1
 $Q -f supabase/migrations/20261225112000_app_pack_notice_16_71.sql >/dev/null 2>&1
 WS=00000000-0000-0000-0000-00000000b1
-clean() { for i in 1 2 3 4 5 6; do W=${WS}0$i; $Q -c "delete from payapp_notices where raw->>'var1' like '$W%'; delete from credit_ledger where workspace_id='$W'; delete from payments where workspace_id='$W'; delete from credit_buckets where workspace_id='$W';" >/dev/null 2>&1 || true; $Q -c "delete from workspaces where id='$W'" >/dev/null 2>&1 || true; done; }
+clean() { for i in 1 2 3 4 5 6; do W=${WS}0$i; $Q -c "delete from payapp_notices where raw->>'var1' like '$W%'; delete from credit_ledger where workspace_id='$W'; delete from payments where workspace_id='$W'; delete from credit_buckets where workspace_id='$W'; delete from business_consents where workspace_id='$W';" >/dev/null 2>&1 || true; $Q -c "delete from workspaces where id='$W'" >/dev/null 2>&1 || true; done; }
 trap clean EXIT; clean
 fail=0
 # 케이스 1,4: 결과가 락을 쥐고 통보가 기다림. 2,5: 통보가 락을 쥐고 결과가 기다림. 3,6: 동시에. 1~3 은 남은 크레딧 없음, 4~6 은 남은 크레딧 30만이 있다.
@@ -17,6 +17,7 @@ for n in 1 2 3 4 5 6; do
   $Q -c "insert into workspaces (id, slug, name, plan) values ('$W', 'brace-$n', 'r', 'free')" >/dev/null
   $Q -c "delete from credit_ledger where workspace_id='$W'; delete from credit_buckets where workspace_id='$W'; update workspaces set credit_balance = 0 where id='$W'" >/dev/null
   if [ $n -ge 4 ]; then $Q -c "insert into credit_buckets (workspace_id, kind, amount, remaining, expires_at) values ('$W', 'pack', 300000, 300000, now() + interval '1 year'); update workspaces set credit_balance = 300000 where id='$W'" >/dev/null; fi
+  $Q -c "select business_consent_record('$W', gen_random_uuid(), 'v1')" >/dev/null
   PAY=$($Q -c "select (business_charge_begin('$W', 'init:2027-01-12', 42900))->>'id'")
   RES="select business_charge_result('$PAY', 'paid', 'BR$n')"
   NOT="select payapp_process(payapp_receive(jsonb_build_object('pay_state','4','var1','$W:business','price','42900','mul_no','BR$n'), true))"
