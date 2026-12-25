@@ -43,7 +43,7 @@ export default function PlanCards({ locale, plan, ws, bizPay = { mode: "off", ca
         <div className="q-pl-p"><b className="q-num">{T("settings.plan.won", { n: "0" })}</b></div>
         <p className="q-pl-for">{T("settings.plan.freeFor")}</p>
         <ul>{li("f1", false, "f1s")}{li("f2")}{li("f3")}{li("f4")}</ul>
-        {is("free") ? cur : !is("partner") && <button type="button" className="q-btn outline" disabled>Free</button>}
+        {is("free") ? cur : is("business") ? <p className="q-muted" style={{ marginTop: "auto" }}>{T("settings.plan.downNote")}</p> : !is("partner") && <button type="button" className="q-btn outline" disabled>Free</button>}
       </article>
       <article className={`q-pl${is("business") ? " on" : is("free") ? " rec" : ""}`}>
         <div className="q-pl-t"><h3>Business+</h3>{is("business") && <span className="q-chip">{T("settings.plan.using")}</span>}</div>
@@ -56,7 +56,7 @@ export default function PlanCards({ locale, plan, ws, bizPay = { mode: "off", ca
             ? (!openBiz && <button type="button" className="q-btn" onClick={() => setOpenBiz(true)}>{T("settings.plan.bizStart")}</button>)
             : <div className="q-note" role="status">{T("settings.plan.biz.ownerReq")}</div>)}
         {is("free") && bizPay.mode === "owner" && openBiz && <BusinessStart locale={locale} ws={ws} resume={resume} usingPacks={usingPacks} onClose={() => setOpenBiz(false)} />}
-        {!is("partner") && <Link className="q-link q-pl-single" href={`/console/${ws}/settings/plan/single`}>{T("settings.plan.singleLink")}</Link>}
+        {is("free") && <Link className="q-link q-pl-single" href={`/console/${ws}/settings/plan/single`}>{T("settings.plan.singleLink")}</Link>}
       </article>
       <article className={`q-pl${is("partner") ? " on" : ""}`}>
         <div className="q-pl-t"><h3>Partner</h3><span className="q-chip brand">{T(is("partner") ? "settings.plan.using" : "settings.plan.inquiry")}</span></div>

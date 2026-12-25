@@ -136,15 +136,15 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
       {ctx.isOwner && packPayEnabled(process.env) && <PackResume locale={L} ws={ws} cardReady={packCardReady} />}
       {from === "term" && <div className="q-from" role="note"><Icon name="info" /><div><b>{T("settings.plan.fromTermTitle")}</b>{T("settings.plan.fromTermBody")}</div></div>}
       <div className="q-sec first">
-        <div className="q-sech"><h2>{T("settings.plan.now")} <span className={`q-chip${free ? "" : " brand"}`} style={{ marginLeft: 6 }}>{w.plan.charAt(0).toUpperCase() + w.plan.slice(1)}</span></h2><Link className="q-link" href={`/console/${ws}/settings/plan/credits`}>{T("settings.plan.creditLog")}</Link></div>
+        <div className="q-sech"><h2>{T("settings.plan.now")} <span className={`q-chip${free ? "" : " brand"}`} style={{ marginLeft: 6 }}>{w.plan === "business" ? "Business+" : w.plan.charAt(0).toUpperCase() + w.plan.slice(1)}</span></h2><Link className="q-link" href={`/console/${ws}/settings/plan/credits`}>{T("settings.plan.creditLog")}</Link></div>
         {empty && (
           <div className="q-note warn q-empty0" role="status">
             <div className="t">
               <b>{T("settings.plan.empty.title", { date: refillDate })}</b>
               <ul><li>{T("settings.plan.empty.l1")}</li><li>{T("settings.plan.empty.l2")}</li><li>{T("settings.plan.empty.l3")}</li></ul>
-              <span className="q-muted">{T(free ? "settings.plan.empty.free" : "settings.plan.empty.biz")}</span>
+              <span className="q-muted">{T(canCharge ? (free ? "settings.plan.empty.pack" : "settings.plan.empty.biz") : "settings.plan.empty.free")}</span>
             </div>
-            <div className="acts">{free ? <a className="q-btn" href="#plans">{T("settings.plan.empty.toBiz")}</a> : <a className="q-btn" href="#charge">{T("settings.plan.empty.charge")}</a>}</div>
+            <div className="acts">{!canCharge ? <a className="q-btn" href="#plans">{T("settings.plan.empty.toBiz")}</a> : <a className="q-btn" href="#charge">{T("settings.plan.empty.charge")}</a>}</div>
           </div>
         )}
         <div className="q-pmeter">

@@ -8,7 +8,7 @@ import { useBill } from "./bill-ui";
 export default function HistorySection({ locale, v }: { locale: Locale; v: BillView }) {
   const { T, won } = useBill(locale);
   const status = (s: string) => ["paid", "failed", "requested", "unknown", "refunded", "cancelled"].includes(s) ? s : "unknown";
-  const pkName = (c: string) => T(`settings.plan.single.${c}.app`);
+  const pkName = (c: string) => c; // 앱 이름은 정기 결제 줄과 같이 chat, form 으로 적는다
   type Row = { at: string; what: string; sub?: string; amount: number; status: string };
   const rows: Row[] = [
     ...v.payments.map((p) => ({ at: p.at, what: T(`settings.plan.mg.kind.${p.kind === "app_pack" ? "appPack" : p.kind}`), sub: p.kind === "app_pack" && p.items.length ? p.items.map((x) => pkName(x.pack)).join(", ") : undefined, amount: p.amount, status: status(p.status) })),
