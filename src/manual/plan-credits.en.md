@@ -21,7 +21,7 @@ Business+ unlocks features Free does not have.
 
 Partner has everything in Business+, plus an order-form contract, billing and settlement terms, and dedicated support. Once you pass 100,000 customer contacts, you are on Partner. Workspaces already on Partner stay on Partner.
 
-You pay for credit top-ups right on the plan screen. Starting Business+ and auto top-up are still taken by inquiry. Leave one with **Ask about Business** and we will get back to you. If you need a tax invoice, say so in the inquiry and we will issue it.
+You pay for credit top-ups right on the plan screen. Start Business+ with **Start Business+** on the plan screen. On a workspace where payment is not open yet, that button opens an inquiry window instead. Leave an inquiry and we will get back to you. If you need a tax invoice, say so in the inquiry and we will issue it.
 
 ## Using just one app: app packs
 
@@ -206,7 +206,7 @@ Monthly credits are used first, then topped-up credits. Topped-up credits carry 
 
 Turn on auto top-up and the pack you chose is charged automatically when your balance falls below 10%. It runs at most 3 times a month, and stops and tells you if credits are draining faster than usual. If you delete the card, auto top-up stops, and when you register a card again it continues with the same settings.
 
-> Auto top-up is not open yet. If you want it turned on, leave an inquiry with **Ask about Business**.
+> The workspace owner can turn on auto top-up once payment is open. On the **Auto top-up** row of the plan screen, register a card with **Register card** and the switch appears. While payment is not open yet, that row shows a notice only. To get it turned on, leave an inquiry with **Start Business+**.
 
 ## Refunds within 7 days
 
