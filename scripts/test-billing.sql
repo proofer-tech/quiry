@@ -20,6 +20,8 @@ update plans set price_won = 42900 where code = 'business'; -- 20261225060000 �
 create table if not exists workspace_app_packs (workspace_id uuid, pack text); -- 앱 개별팩 표(이 시험에서는 비어 있다)
 alter table credit_packs add column if not exists charge_won int; -- 20261225010000 이 더하는 열(그 파일 전체는 여기서 못 쓴다)
 \i supabase/migrations/20261225080000_auto_charge_settings.sql
+\i supabase/migrations/20261225101000_auto_charge_only.sql
+\i supabase/migrations/20261225112000_auto_charge_skip_no_card.sql
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
 do $$
 declare w uuid; n bigint; r text; rows int;
@@ -54,6 +56,7 @@ begin
   n := payapp_receive(jsonb_build_object('pay_state','4','mul_no','b5','price','42900','var1', w || ':business'), true);
   perform payapp_process(n);
   perform pass((select plan_grace_until from workspaces where id = w) is null and (select billing_state from workspaces where id = w) = 'active', '재결제하면 유예 해제');
+  insert into workspace_billing_cards (workspace_id, enc_bill, bill_no) values (w, 'enc', 'bn0');
   -- 자동 충전
   perform pass((select count(*) from credit_auto_charge_due()) = 0, '묶음을 고르지 않으면 대상 아님');
   update workspaces set auto_charge_pack = 'pack2' where id = w;
@@ -80,6 +83,7 @@ begin
   perform pass(rows = 0 and (select auto_charge_paused_at from workspaces where id = w) is not null, '급증이면 자동 충전을 멈춘다');
   perform pass((select count(*) from evs where type = 'workspace.auto_charge_paused' and payload->>'console' = 'true') = 1, '소유자 콘솔 알림 이벤트');
   perform pass((select count(*) from credit_auto_charge_due()) = 0, '멈춘 뒤에는 대상 아님');
+  delete from workspace_billing_cards where workspace_id = w;
 end $$;
 
 -- 해지 예약과 취소, 해지일 강등, 카드 삭제(20261225030000)
@@ -252,4 +256,24 @@ begin
   perform pass((select auto_charge_pack is null from workspaces where id = w), '끄면 묶음이 비워진다');
   perform auto_charge_disable(w, o);
   perform pass((select count(*) from evs where ws = w and type = 'workspace.auto_charge_disabled') = 1, '이미 꺼져 있으면 이벤트를 또 남기지 않는다');
+end $$;
+
+-- 카드 삭제와 자동 충전 멈춤(20261225112000)
+do $$
+declare w uuid; o uuid := gen_random_uuid(); k text; ren timestamptz := now() + interval '10 days'; fails int;
+begin
+  select code into k from credit_packs order by won limit 1;
+  update credit_packs set charge_won = round(won * 1.1)::int where charge_won is null;
+  insert into workspaces (plan, plan_renews_at, billing_state) values ('business', ren, 'active') returning id into w;
+  insert into workspace_billing_cards (workspace_id, enc_bill, bill_no, card_name, card_mask) values (w, 'enc', 'bn9', 'KB', '****1');
+  perform pass(auto_charge_enable(w, o, k, 'v1') = 'enabled', '카드 삭제 시험: 자동 충전 켬');
+  insert into credit_buckets (workspace_id, kind, amount, remaining, expires_at) values (w, 'base', 1000, 10, null);
+  perform pass((select count(*) from credit_auto_charge_due()) = 1, '카드가 있고 잔액이 적으면 대상');
+  perform pass(billing_card_delete(w, o) = 'deleted', 'Business+ 이용 중 카드 삭제 성공');
+  perform pass((select plan = 'business' and plan_renews_at = ren and billing_state = 'active' and plan_grace_until is null from workspaces where id = w), '삭제해도 plan 과 다음 결제일 그대로');
+  perform pass((select count(*) from credit_auto_charge_due()) = 0, '카드가 없는 동안은 자동 충전 대상 아님');
+  select count(*) into fails from payments where workspace_id = w and status = 'failed';
+  perform pass(fails = 0 and (select auto_charge_pack = k and auto_charge_paused_at is null from workspaces where id = w), '실패 결제 행 없음, 묶음과 켜짐 설정 그대로');
+  insert into workspace_billing_cards (workspace_id, enc_bill, bill_no) values (w, 'enc', 'bn10');
+  perform pass((select count(*) from credit_auto_charge_due()) = 1, '카드를 다시 등록하면 자동 충전이 이어진다');
 end $$;

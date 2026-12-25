@@ -23,7 +23,7 @@ export async function undoCancel(a: Actor, call: Rpc = rpc): Promise<R<{ result:
 }
 
 // 카드 삭제: PayApp billDelete 가 성공한 뒤에만 표에서 지운다(실패하면 카드를 남겨 다시 시도할 수 있다). 플래그가 꺼져 있으면 외부 호출 없이 flag_off.
-// Business 가 살아 있는 채로 지우면 다음 결제는 카드가 없어 실패 경로(7일 유예 -> free)를 탄다. 해지 예약은 하지 않는다.
+// Business+ 나 개별팩을 쓰는 채로 지워도 plan, 개별팩, 다음 결제일은 그대로다. 카드가 없는 Business+ 의 유예는 DB 가 맡고, 자동 충전은 카드가 없는 동안 건너뛴다(설정은 그대로). 해지 예약은 하지 않는다.
 export async function deleteCard(a: Actor, env: Record<string, string | undefined> = process.env, f: typeof fetch = fetch, call: Rpc = rpc, readEnc?: (ws: string) => Promise<string | null>): Promise<R<{ result: "deleted" }>> {
   if (!a.isOwner) return forbidden;
   if (!payappEnabled(env)) return { ok: false, error: "flag_off" };
@@ -42,17 +42,21 @@ export async function deleteCard(a: Actor, env: Record<string, string | undefine
 export async function billingStatus(a: Pick<Actor, "isOwner" | "workspaceId">, limit = 5) {
   if (!a.isOwner) return forbidden;
   const q = (cols: string) => db().from("workspaces").select(cols).eq("id", a.workspaceId).maybeSingle();
-  let w = await q("plan,billing_state,plan_renews_at,plan_grace_until,plan_cancel_at");
+  let w = await q("plan,billing_state,plan_renews_at,plan_grace_until,plan_cancel_at,auto_charge_pack,auto_charge_paused_at");
+  if (w.error) w = await q("plan,billing_state,plan_renews_at,plan_grace_until,plan_cancel_at");
   if (w.error) w = await q("plan,billing_state,plan_renews_at,plan_grace_until");
-  const ws = must(w) as unknown as { plan: string; billing_state: string | null; plan_renews_at: string | null; plan_grace_until: string | null; plan_cancel_at?: string | null } | null;
+  const ws = must(w) as unknown as { auto_charge_pack?: string | null; auto_charge_paused_at?: string | null; plan: string; billing_state: string | null; plan_renews_at: string | null; plan_grace_until: string | null; plan_cancel_at?: string | null } | null;
   if (!ws) return { ok: false as const, error: "not_found" };
   const [card, pays] = await Promise.all([
     db().from("workspace_billing_cards").select("card_name,card_mask,registered_at").eq("workspace_id", a.workspaceId).maybeSingle(),
     db().from("payments").select("kind,amount,status,paid_at,created_at").eq("workspace_id", a.workspaceId).order("created_at", { ascending: false }).limit(limit),
   ]);
   const c = card.error ? null : (card.data as { card_name: string | null; card_mask: string | null; registered_at: string } | null);
+  // 자동 충전을 켜 둔 채 카드가 없으면 정기 작업이 건너뛴다. 화면이 "카드 없음으로 멈춤"을 보여 줄 수 있게 따로 알린다.
+  const auto_charge_waiting_card = !!ws.auto_charge_pack && !ws.auto_charge_paused_at && !c;
   return {
     ok: true as const,
+    auto_charge_waiting_card,
     plan: ws.plan, billing_state: ws.billing_state, next_payment_at: ws.plan_renews_at, grace_until: ws.plan_grace_until,
     cancel_scheduled: !!ws.plan_cancel_at, cancel_effective_at: ws.plan_cancel_at ?? null,
     card: c ? { registered: true, card_name: c.card_name, card_mask: c.card_mask, registered_at: c.registered_at } : { registered: false },

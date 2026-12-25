@@ -57,7 +57,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   }
   // 결제 관리: 두 플래그가 모두 켜져 있고 Business 이거나 등록한 카드가 있을 때만 연다. 새 열이나 표가 없는 DB 에서는 읽기가 실패해도 이 영역만 닫는다.
   let bill: BillView | null = null;
-  let auto = { pack: null as string | null, paused: false };
+  let auto = { pack: null as string | null, paused: false, waitingCard: false };
   if (businessPayEnabled(process.env, ctx.workspace.id)) {
     try {
       const s = await billingStatus({ isOwner: true, workspaceId: ctx.workspace.id }, 10); // 읽기 전용 조회라 소유자가 아니어도 보여 준다. 쓰기는 서버 액션이 소유자를 확인한다
@@ -69,7 +69,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
           payments: (s.recent_payments as { kind: string; amount: number; status: string; paid_at: string | null; created_at: string }[]).map((p) => ({ kind: p.kind, amount: p.amount, status: p.status, at: p.paid_at ?? p.created_at })),
         };
         const a = await db().from("workspaces").select("auto_charge_pack,auto_charge_paused_at").eq("id", ctx.workspace.id).single();
-        if (!a.error) { const r = a.data as { auto_charge_pack: string | null; auto_charge_paused_at: string | null }; auto = { pack: r.auto_charge_pack, paused: !!r.auto_charge_paused_at }; }
+        if (!a.error) { const r = a.data as { auto_charge_pack: string | null; auto_charge_paused_at: string | null }; auto = { pack: r.auto_charge_pack, paused: !!r.auto_charge_paused_at, waitingCard: s.auto_charge_waiting_card }; }
       }
     } catch { bill = null; }
   }
