@@ -70,7 +70,8 @@ const config: NextConfig = {
     ].map((r) => ({ ...r, has: sendHas }));
     // term.quiry.me(로컬은 term.localhost): 약관과 동의 콘솔은 /term 아래로 다시 쓴다.
     const termHas = [{ type: "host" as const, value: "term\\.(quiry\\.me|localhost)" }];
-    const tskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|term)(?:/|$))[^/.]+";
+    // w(위젯 iframe)와 m(모듈 파일)을 빼지 않으면 두 마디 경로가 공개 약관 규칙에 잡혀 이 호스트에서 문의 위젯이 404 가 된다
+    const tskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|w|m|term)(?:/|$))[^/.]+";
     const term = [
       { source: "/", destination: "/term" },
       // 콘솔은 /console/<ws> 아래로 묶는다(/console 자체는 공용 워크스페이스 입구가 그대로 연다)
