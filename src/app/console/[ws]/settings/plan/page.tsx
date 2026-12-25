@@ -5,12 +5,12 @@ import { t } from "@/lib/i18n";
 import Icon from "@/components/console/Icon";
 import Link from "next/link";
 import PlanCards, { type BizPay } from "./PlanCards";
-import { businessPayEnabled } from "@/lib/payapp";
+import { businessPayEnabled, packPayEnabled } from "@/lib/payapp";
 import ChargePanel from "./ChargePanel";
 import BillingPanel, { type BillView } from "./BillingPanel";
 import { billingStatus } from "@/lib/billing-cancel";
 import { creditUsage, creditUpcoming, METERS } from "@/lib/credits-data";
-import { planLimit, type LimitKey } from "@/lib/plan-table";
+import { planLimit, getPlanTable, type LimitKey } from "@/lib/plan-table";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = consoleTitle("settings.nav.plan", true);
@@ -72,6 +72,36 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
       }
     } catch { bill = null; }
   }
+  // 개별팩 결제 관리: PACK_PAY_ENABLED 가 켜져 있고 쓰는 팩이 있을 때만. 빼기 예약 열(remove_at)이 아직 없는 DB 에서는 예약 없이 읽는다.
+  let packView: BillView["pack"] = null;
+  if (packPayEnabled(process.env)) {
+    try {
+      let rows = await db().from("workspace_app_packs").select("pack,remove_at").eq("workspace_id", ctx.workspace.id);
+      if (rows.error) rows = await db().from("workspace_app_packs").select("pack").eq("workspace_id", ctx.workspace.id) as typeof rows;
+      const on = (rows.data ?? []) as { pack: string; remove_at?: string | null }[];
+      if (on.length) {
+        const price = new Map(Object.values(getPlanTable().appPacks).flat().map((p) => [p.code, p.price_won]));
+        const supply = on.reduce((a, r) => a + (price.get(r.pack) ?? 0), 0);
+        const renew = await db().from("workspaces").select("pack_renews_at").eq("id", ctx.workspace.id).single();
+        const pay = await db().from("payments").select("amount,status,pack_items,pack_mode,paid_at,created_at").eq("workspace_id", ctx.workspace.id).eq("kind", "app_pack").order("created_at", { ascending: false }).limit(10);
+        packView = {
+          items: on.map((r) => ({ pack: r.pack, removeAt: r.remove_at ?? null })),
+          nextAt: renew.error ? null : (renew.data as { pack_renews_at: string | null }).pack_renews_at,
+          monthly: supply + Math.round(supply * 0.1),
+          payments: ((pay.data ?? []) as { amount: number; status: string; pack_items: { pack: string; price: number }[] | null; pack_mode: string | null; paid_at: string | null; created_at: string }[])
+            .map((p) => ({ amount: p.amount, status: p.status, mode: p.pack_mode, items: p.pack_items ?? [], at: p.paid_at ?? p.created_at })),
+        };
+      }
+    } catch { packView = null; }
+  }
+  if (packView && !bill) {
+    bill = { isOwner: ctx.isOwner, plan: w.plan, state: null, nextAt: null, graceUntil: null, cancelAt: null, card: null, payments: [] };
+    try {
+      const s = await billingStatus({ isOwner: true, workspaceId: ctx.workspace.id }, 10);
+      if (s.ok && s.card.registered) { const c = s.card as { card_name?: string | null; card_mask?: string | null }; bill.card = { name: c.card_name ?? null, mask: c.card_mask ?? null }; }
+    } catch { /* 카드 없이 보인다 */ }
+  }
+  if (bill && packView) bill.pack = packView;
   const kst = new Date(Date.now() + 9 * 3600_000);
   const refillDate = `${kst.getUTCMonth() === 11 ? 1 : kst.getUTCMonth() + 2}월 1일`;
   const day = (iso: string) => { const d = new Date(Date.parse(iso) + 9 * 3600_000); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
