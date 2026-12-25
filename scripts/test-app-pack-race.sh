@@ -7,15 +7,19 @@ Q="psql -h ${PGHOST:-127.0.0.1} -p ${PGPORT:-54322} -U postgres -q -v ON_ERROR_S
 $Q -f supabase/migrations/20261225104000_app_pack_pay.sql >/dev/null
 $Q -f supabase/migrations/20261225110000_app_pack_renewal.sql >/dev/null 2>&1
 $Q -f supabase/migrations/20261225112000_app_pack_notice_16_71.sql >/dev/null 2>&1
+$Q -f supabase/migrations/20261225113000_business_consent_once.sql >/dev/null 2>&1
+$Q -f supabase/migrations/20261225120000_app_pack_consent_once.sql >/dev/null 2>&1
 WS=00000000-0000-0000-0000-00000000f1
-clean() { for i in 1 2 3 4 5 6; do W=${WS}0$i; $Q -c "delete from payapp_notices where raw->>'var1' like '$W%'; delete from credit_ledger where workspace_id='$W'; delete from credit_buckets where workspace_id='$W';" >/dev/null 2>&1 || true; $Q -c "delete from workspaces where id='$W'" >/dev/null 2>&1 || true; done; }
+clean() { for i in 1 2 3 4 5 6; do W=${WS}0$i; $Q -c "delete from payapp_notices where raw->>'var1' like '$W%'; delete from credit_ledger where workspace_id='$W'; delete from credit_buckets where workspace_id='$W'; delete from business_consents where workspace_id='$W';" >/dev/null 2>&1 || true; $Q -c "delete from workspaces where id='$W'" >/dev/null 2>&1 || true; done; }
 trap clean EXIT; clean
 fail=0
 # 케이스 1~6: 1 결과 먼저 잡고 통보가 기다림, 2 통보 먼저 잡고 결과가 기다림, 3 동시에 둘 다
 for n in 1 2 3 4 5 6; do
   W=${WS}0$n
   $Q -c "insert into workspaces (id, slug, name, plan) values ('$W', 'race-$n', 'r', 'free')" >/dev/null
-  PAY=$($Q -c "select (app_pack_charge_begin('$W', array['term'], null))->>'id'")
+  AMTC=$($Q -c "select price_won + round(price_won * 0.1)::int from app_packs where code = 'term'")
+  CON=$($Q -c "select app_pack_consent_record('$W', gen_random_uuid(), 'app-pack-monthly-2026-12-25', array['term'], $AMTC)")
+  PAY=$($Q -c "select (app_pack_charge_begin('$W', array['term'], null, now(), '$CON'))->>'id'")
   AMT=$($Q -c "select amount from payments where id = '$PAY'")
   RES="select app_pack_charge_result('$PAY', 'paid', 'MR$n')"
   NOT="select payapp_process(payapp_receive(jsonb_build_object('pay_state','4','var1','$W:apppack:$PAY','price','$AMT','mul_no','MR$n'), true))"

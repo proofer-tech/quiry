@@ -13,6 +13,7 @@ export async function requestCardRegistration(
   if (!businessPayEnabled(env, ctx.workspaceId)) return { ok: false, error: "flag_off" };
   const buyerName = a.buyerName.trim(), buyerPhone = a.buyerPhone.replace(/[^0-9]/g, "");
   if (!buyerName || buyerPhone.length < 9) return { ok: false, error: "invalid_buyer" };
+  await rpc("app_pack_consent_void", { p_ws: ctx.workspaceId }).catch(() => null); // 다른 경로의 카드 등록이 시작되면 카드 등록을 기다리던 개별팩 결제 동의를 소진한다
   return billRequest({ buyerName, buyerPhone, feedbackUrl: `${baseUrl()}/api/payapp/notify`, returnUrl: a.returnUrl, var1: noticeVar1(ctx.workspaceId, "card") }, env, f);
 }
 

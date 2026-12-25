@@ -15,7 +15,7 @@ import { startPackSignupAction, chargePacksAction, removePacksAction, undoRemove
 
 const FEATURES: Record<PackApp, number> = { chat: 2, send: 2, form: 2, term: 2, link: 1 };
 const COLOR: Record<PackApp, [string, string]> = { chat: ["#EEF2FF", "#344FE0"], send: ["#FFF1E8", "#C2410C"], form: ["#E8F6F7", "#0E7581"], term: ["#F1F7E6", "#4D7C0F"], link: ["#E6F4FC", "#0A7BC4"] };
-export const PACK_KEY = "quiry.pack.start"; // 카드 등록 결제창으로 나가기 전에 남기는 표시 {packs, expected, at}. 요금제 화면의 PackResume 이 읽는다.
+export const PACK_KEY = "quiry.pack.start"; // 카드 등록 결제창으로 나가기 전에 남기는 표시 {packs, expected, consentId, at}. 요금제 화면의 PackResume 이 읽는다.
 const KNOWN = ["flag_off", "forbidden", "consent_required", "invalid_buyer", "not_available", "unknown", "no_card", "failed"];
 export type PackPayInfo = { open: boolean; isOwner: boolean; hasCard: boolean; today: string; renew: string | null; anchor: number | null };
 type Tr = (k: string, v?: Record<string, string | number>) => string;
@@ -169,10 +169,10 @@ function PackPay({ locale, ws, packs, picks, c, pay, T, n, onClose }: { locale: 
     if (!agree) return setErr(T("settings.plan.biz.err.consent_required"));
     setBusy(true);
     try {
-      const s = await startPackSignupAction(ws, name, phone, agree);
+      const s = await startPackSignupAction(ws, name, phone, agree, picks, c.expected);
       if (!s.ok) { fail(s.error); setBusy(false); return; }
-      if (s.payurl) { sessionStorage.setItem(PACK_KEY, JSON.stringify({ ws, packs: picks, expected: c.expected, at: Date.now() })); window.location.href = s.payurl; return; }
-      const r = await chargePacksAction(ws, picks, c.expected);
+      if (s.payurl) { sessionStorage.setItem(PACK_KEY, JSON.stringify({ ws, packs: picks, expected: c.expected, consentId: s.consentId, at: Date.now() })); window.location.href = s.payurl; return; }
+      const r = await chargePacksAction(ws, picks, c.expected, s.consentId);
       if (!r.ok) { fail(r.error); setBusy(false); return; }
       if (r.status === "activated") setNote(T("settings.plan.cart.activated"));
       setPaying(true); router.refresh();

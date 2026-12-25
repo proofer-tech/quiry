@@ -4,25 +4,28 @@ import { packPayEnabled, encryptBill } from "../src/lib/payapp";
 const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
 const keys = { PAYAPP_LINKKEY: "K", PAYAPP_LINKVAL: "V", PAYAPP_USERID: "u", PAYAPP_REQUESTKEY: "R", PAYAPP_BILLKEY_SECRET: "B" };
 const on = { ...keys, PAYAPP_ENABLED: "1", PACK_PAY_ENABLED: "1", PUBLIC_BASE_URL: "https://q.test" };
+const cid = (n: number) => "00000000-0000-0000-0000-" + String(n).padStart(12, "0");
 const ctx = { isOwner: true, workspaceId: "ws", accountId: "acc", wsSlug: "acme" };
 (async () => {
   ok(packPayEnabled(on) && !packPayEnabled({ ...on, PACK_PAY_ENABLED: undefined }) && !packPayEnabled({ ...on, PAYAPP_ENABLED: undefined }) && !packPayEnabled({ ...keys, PACK_PAY_ENABLED: "1" }), "두 플래그가 모두 켜져야 열린다(기본 꺼짐)");
   // 가짜 DB: 요금표 합과 회차 표. 같은 회차는 failed 가 아니면 한 번만 행이 생긴다. 첫 결제가 paid 가 되면 이후는 더하기다.
   const table: Record<string, number> = { form: 14900, term: 9900, tiny: 1000 };
-  let rows: { id: string; cycle: string; status: string }[] = [], calls: string[] = [], settled = false;
+  let cons: { id: string; used: boolean; packs: string; amount: number; card: boolean }[] = [], rows: { id: string; cycle: string; status: string }[] = [], calls: string[] = [], settled = false;
   let card: unknown[] = [{ enc_bill: encryptBill("BILL", on), buyer_phone: "01012345678" }];
   const rpc = (async (fn: string, a: Record<string, unknown>) => {
     calls.push(fn);
-    if (fn === "business_consent_record") return true;
+    if (fn === "app_pack_consent_record") { cons.push({ id: cid(cons.length + 1), used: false, packs: (a.p_packs as string[]).join("+"), amount: a.p_expected as number, card: a.p_card_requested === true }); return cid(cons.length); }
     if (fn === "business_charge_card") return card;
     if (fn === "app_pack_charge_begin") {
+      const cn = cons.find((x) => x.id === a.p_consent);
+      if (!cn || cn.used) return null; // DB 가 동의 한 건을 확인하고 소진한다(묶음과 금액이 같아야 한다)
       const packs = a.p_packs as string[], sum = packs.reduce((s, p) => s + table[p], 0);
       const mode = settled ? "add" : "start", supply = mode === "start" ? sum : Math.round(sum * 16 / 31), amount = supply + Math.round(supply * 0.1);
-      if (a.p_expected !== amount) return null;
-      if (mode === "add" && amount < 1000) return { id: null, activated: true, amount, mode, packs };
+      if (a.p_expected !== amount || cn.amount !== amount || cn.packs !== [...packs].sort().join("+")) return null;
+      if (mode === "add" && amount < 1000) { cn.used = true; return { id: null, activated: true, amount, mode, packs }; }
       const cycle = mode === "start" ? "packinit" : "add:" + packs.join("+");
       if (rows.some((r) => r.cycle === cycle && r.status !== "failed")) return null;
-      const id = "pay" + (rows.length + 1); rows.push({ id, cycle, status: "requested" });
+      const id = "pay" + (rows.length + 1); rows.push({ id, cycle, status: "requested" }); cn.used = true;
       return { id, activated: false, amount, mode, packs };
     }
     if (fn === "app_pack_charge_result") { const r = rows.find((x) => x.id === a.p_pay)!; r.status = a.p_outcome as string; if (a.p_outcome === "paid") settled = true; return r.status; }
@@ -31,8 +34,10 @@ const ctx = { isOwner: true, workspaceId: "ws", accountId: "acc", wsSlug: "acme"
   }) as never;
   let pays: Record<string, unknown>[] = [], mode: "ok" | "decline" | "lost" = "ok";
   const pay = (async (x: Record<string, unknown>) => { pays.push(x); return mode === "ok" ? { ok: true as const, mul_no: "m1", receiptUrl: "", price: String(x.price) } : mode === "decline" ? { ok: false as const, error: "카드 한도" } : { ok: false as const, error: "network", unknown: true as const }; }) as never;
-  const d = { rpc, pay, env: on, hasConsent: async () => true, baseUrl: "https://q.test" };
-  const run = (c = ctx, packs = ["form"], expected = 16390, dd: any = d) => chargePacks(c, { packs, expected }, dd) as Promise<any>;
+  const d = { rpc, pay, env: on, baseUrl: "https://q.test" };
+  // 동의는 결제 요청마다 한 건씩 새로 받는다(화면의 동의 확인). 아래 run 은 기본으로 새 동의를 만들고, consent 를 넘기면 그 id 를 쓴다.
+  const fresh = (packs: string[], expected: number) => { cons.push({ id: cid(cons.length + 1), used: false, packs: [...packs].sort().join("+"), amount: expected, card: false }); return cid(cons.length); };
+  const run = (c = ctx, packs = ["form"], expected = 16390, dd: any = d, consent?: string) => chargePacks(c, { packs, expected, consentId: consent ?? fresh(packs, expected) }, dd) as Promise<any>;
 
   // 첫 시작: 14,900 + VAT 1,490 = 16,390. var1 에 결제 행 id 가 실린다.
   let r = await run();
@@ -41,6 +46,17 @@ const ctx = { isOwner: true, workspaceId: "ws", accountId: "acc", wsSlug: "acme"
   settled = false; pays = []; rows = [{ id: "pay1", cycle: "packinit", status: "requested" }];
   r = await run();
   ok(!r.ok && pays.length === 0, "같은 버튼 두 번: 두 번째는 billPay 를 부르지 않는다");
+  // 소진한 동의로는 다시 청구하지 않는다(결제 행이 사라져도, 실패해도)
+  rows = []; pays = [];
+  const used = fresh(["form"], 16390);
+  r = await run(ctx, ["form"], 16390, d, used);
+  const n0 = pays.length;
+  rows = []; r = await run(ctx, ["form"], 16390, d, used);
+  ok(n0 === 1 && !r.ok && pays.length === 1, "소진한 동의 id 로 다시 부르면(결제 행이 없어도) 청구하지 않는다");
+  ok(!(await run(ctx, ["form"], 16390, d, fresh(["term"], 5621))).ok && pays.length === 1, "다른 팩 묶음에 한 동의로는 청구하지 않는다");
+  ok(!(await run(ctx, ["form"], 16390, d, fresh(["form"], 5621))).ok && pays.length === 1, "다른 금액에 한 동의로는 청구하지 않는다");
+  ok((await run(ctx, ["form"], 16390, d, "")).error === "consent_required" && (await run(ctx, ["form"], 16390, d, "x")).error === "consent_required" && pays.length === 1, "동의 id 가 없거나 형식이 틀리면 거절한다");
+  settled = false; rows = []; pays = [];
   // 더하기: 9,900 x 16/31 = 5,110 + 511 = 5,621
   settled = true; rows = []; pays = [];
   r = await run(ctx, ["term"], 5621);
@@ -72,7 +88,7 @@ const ctx = { isOwner: true, workspaceId: "ws", accountId: "acc", wsSlug: "acme"
   ok(r.error === "forbidden" && !calls.length, "소유자가 아니면 DB 도 PayApp 도 부르지 않는다");
   r = await run(ctx, ["form"], 16390, { ...d, env: { ...on, PACK_PAY_ENABLED: undefined } });
   ok(r.error === "flag_off" && !calls.length, "플래그가 꺼지면 부르지 않는다");
-  r = await run(ctx, ["form"], 16390, { ...d, hasConsent: async () => false });
+  r = await chargePacks(ctx, { packs: ["form"], expected: 16390, consentId: "" }, d as never) as any;
   ok(r.error === "consent_required" && !calls.length, "동의가 없으면 부르지 않는다");
   card = [];
   r = await run();
@@ -125,12 +141,14 @@ const ctx = { isOwner: true, workspaceId: "ws", accountId: "acc", wsSlug: "acme"
   // 1단계
   const reg: Record<string, unknown>[] = [];
   const register = (async (a: Record<string, unknown>) => { reg.push(a); return { ok: true as const, payurl: "https://pay/card" }; }) as never;
-  const good = { buyerName: "홍길동", buyerPhone: "010-1234-5678", consent: true };
+  const good = { buyerName: "홍길동", buyerPhone: "010-1234-5678", consent: true, packs: ["form"], expected: 16390 };
   calls = []; let s: any = await startPackSignup(ctx, good, { rpc, register, env: on, baseUrl: "https://q.test" });
-  ok(s.ok && s.payurl === "https://pay/card" && reg[0].buyerPhone === "01012345678" && String(reg[0].returnUrl) === "https://q.test/console/acme/settings/plan" && calls[0] === "business_consent_record", "카드가 없으면 동의 기록 뒤 카드 등록 주소");
+  ok(s.ok && s.payurl === "https://pay/card" && s.consentId === cid(cons.length) && cons[cons.length - 1].card && reg[0].buyerPhone === "01012345678" && String(reg[0].returnUrl) === "https://q.test/console/acme/settings/plan" && calls.includes("app_pack_consent_record"), "카드가 없으면 동의 기록 뒤 카드 등록 주소");
   card = [{ enc_bill: "x", buyer_phone: null }]; reg.length = 0;
   s = await startPackSignup(ctx, good, { rpc, register, env: on });
-  ok(s.ok && s.payurl === null && !reg.length, "카드가 있으면 등록 요청 없이 ok");
+  ok(s.ok && s.payurl === null && !reg.length && !cons[cons.length - 1].card, "카드가 있으면 등록 요청 없이 ok, 동의 id 를 돌려준다");
+  s = await startPackSignup(ctx, { ...good, packs: [] }, { rpc, register, env: on });
+  ok(s.error === "invalid_request", "묶음 없는 동의는 기록하지 않는다");
   s = await startPackSignup(ctx, { ...good, consent: false }, { rpc, register, env: on });
   ok(s.error === "consent_required", "동의 없음은 거절");
   s = await startPackSignup({ ...ctx, isOwner: false }, good, { rpc, register, env: on });

@@ -8,7 +8,6 @@ export type PackDeps = {
   rpc: <T>(fn: string, args: Record<string, unknown>) => Promise<T>;
   pay: typeof billPay;
   register: typeof billRequest;
-  hasConsent: (ws: string) => Promise<boolean>;
   env: Env;
   baseUrl: string;
 };
@@ -19,42 +18,40 @@ type Begin = { id: string | null; activated: boolean; amount: number; mode: "sta
 // 개별팩 결제 서버. Business+ 시작(business-start.ts, billing.ts)과 같은 순서다: 소유자, 플래그, 동의, 카드 -> 결제 행 먼저 -> billPay -> 결과 기록.
 // 금액은 어디서도 받지 않고 DB 요금표가 계산한다. 앱이 아는 금액(expected, 합계 VAT 포함)이 DB 계산과 다르면 청구하지 않는다.
 const packList = (x: unknown) => Array.isArray(x) ? [...new Set(x.map(String))].filter(Boolean) : [];
-const defaultConsent = async (ws: string) => {
-  const r = await db().from("business_consents").select("id").eq("workspace_id", ws).eq("version", PACK_CONSENT_VERSION).limit(1);
-  return !r.error && (r.data ?? []).length > 0;
-};
-
 // 1단계: 동의를 기록하고, 등록한 카드가 없으면 카드 등록 결제창 주소를 돌려준다. 카드가 있으면 payurl 없이 ok 만 돌려주고 화면이 곧바로 결제를 요청한다.
-export async function startPackSignup(ctx: Ctx, a: { buyerName: string; buyerPhone: string; consent: boolean }, d: Partial<PackDeps> = {}): Promise<Err | { ok: true; payurl: string | null }> {
+export async function startPackSignup(ctx: Ctx, a: { buyerName: string; buyerPhone: string; consent: boolean; packs: string[]; expected: number }, d: Partial<PackDeps> = {}): Promise<Err | { ok: true; payurl: string | null; consentId: string }> {
   const env = d.env ?? process.env, call = d.rpc ?? rpc;
   if (!ctx.isOwner) return { ok: false, error: "forbidden" };
   if (!packPayEnabled(env)) return { ok: false, error: "flag_off" };
   if (a.consent !== true) return { ok: false, error: "consent_required" };
-  const ok = await call<boolean>("business_consent_record", { p_ws: ctx.workspaceId, p_account: ctx.accountId, p_version: PACK_CONSENT_VERSION }).catch(() => false);
-  if (ok !== true) return { ok: false, error: "unavailable" };
+  const packs = packList(a.packs);
+  if (!packs.length || !Number.isInteger(a.expected) || a.expected <= 0) return { ok: false, error: "invalid_request" };
   const card = await call<unknown[]>("business_charge_card", { p_ws: ctx.workspaceId }).catch(() => null);
   if (card === null) return { ok: false, error: "unavailable" };
-  if (card[0]) return { ok: true, payurl: null };
   const phone = String(a.buyerPhone ?? "").replace(/[-\s]/g, "");
   const name = String(a.buyerName ?? "").trim();
-  if (!name || !/^01[016789]\d{7,8}$/.test(phone)) return { ok: false, error: "invalid_buyer" };
+  if (!card[0] && (!name || !/^01[016789]\d{7,8}$/.test(phone))) return { ok: false, error: "invalid_buyer" };
+  // 동의는 이 묶음과 금액에 한 건이고 결제 요청 한 번에 소진된다. 카드를 새로 등록하는 경우는 그 등록을 시작한 동의로만 이어서 결제한다.
+  const consentId = await call<string | null>("app_pack_consent_record", { p_ws: ctx.workspaceId, p_account: ctx.accountId, p_version: PACK_CONSENT_VERSION, p_packs: packs, p_expected: a.expected, p_card_requested: !card[0] }).catch(() => null);
+  if (typeof consentId !== "string" || !consentId) return { ok: false, error: "unavailable" };
+  if (card[0]) return { ok: true, payurl: null, consentId };
   const r = await (d.register ?? billRequest)({ buyerName: name, buyerPhone: phone, feedbackUrl: `${d.baseUrl ?? baseUrl()}/api/payapp/notify`, returnUrl: `${d.baseUrl ?? baseUrl()}/console/${ctx.wsSlug}/settings/plan`, var1: noticeVar1(ctx.workspaceId, "card") }, env);
-  return r.ok ? { ok: true, payurl: r.payurl } : { ok: false, error: r.error };
+  return r.ok ? { ok: true, payurl: r.payurl, consentId } : { ok: false, error: r.error };
 }
 
 // 2단계(첫 시작과 더하기 공통): 등록한 카드로 billPay. 첫 시작인지 더하기인지는 DB 가 정한다.
 // 결과를 모르는 응답(unknown)은 실패로 처리하지 않고 다시 청구하지 않는다. 같은 버튼 두 번은 같은 회차 행이 막아 null 이 된다(already_requested).
-export async function chargePacks(ctx: Ctx, a: { packs: string[]; expected: number }, d: Partial<PackDeps> = {}): Promise<Err | { ok: true; status: "paid" | "activated"; amount: number }> {
+export async function chargePacks(ctx: Ctx, a: { packs: string[]; expected: number; consentId: string }, d: Partial<PackDeps> = {}): Promise<Err | { ok: true; status: "paid" | "activated"; amount: number }> {
   const env = d.env ?? process.env, call = d.rpc ?? rpc;
   if (!ctx.isOwner) return { ok: false, error: "forbidden" };
   if (!packPayEnabled(env)) return { ok: false, error: "flag_off" };
   const packs = packList(a.packs);
   if (!packs.length || !Number.isInteger(a.expected) || a.expected < 0) return { ok: false, error: "invalid_request" };
-  if ((await (d.hasConsent ?? defaultConsent)(ctx.workspaceId).catch(() => false)) !== true) return { ok: false, error: "consent_required" };
+  if (typeof a.consentId !== "string" || !/^[0-9a-f-]{36}$/i.test(a.consentId)) return { ok: false, error: "consent_required" }; // 동의 한 건의 id. 묶음, 금액, 시간, 소진은 DB 가 판정한다
   const card = (await call<{ enc_bill: string; buyer_phone: string | null }[]>("business_charge_card", { p_ws: ctx.workspaceId }))[0];
   if (!card) return { ok: false, error: "no_card" };
-  const b = await call<Begin>("app_pack_charge_begin", { p_ws: ctx.workspaceId, p_packs: packs, p_expected: a.expected });
-  if (!b) return { ok: false, error: "not_available" }; // 금액 불일치, Free 아님, 이미 켠 팩, 같은 회차 진행 중
+  const b = await call<Begin>("app_pack_charge_begin", { p_ws: ctx.workspaceId, p_packs: packs, p_expected: a.expected, p_consent: a.consentId });
+  if (!b) return { ok: false, error: "not_available" }; // 금액 불일치, Free 아님, 이미 켠 팩, 같은 회차 진행 중, 동의가 없거나 소진됨
   if (b.activated || !b.id) return { ok: true, status: "activated", amount: b.amount }; // 최소 결제 금액 미만 더하기: 결제 없이 켰다
   let outcome: "paid" | "failed" | "unknown" = "failed", mul = "", err = "";
   try {

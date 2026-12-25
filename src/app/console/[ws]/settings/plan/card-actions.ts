@@ -59,7 +59,7 @@ export async function checkPayment(ws: string, paymentId: string) {
 
 // 개별팩 결제(PACK_PAY_ENABLED). 모두 소유자만, 금액은 서버 요금표가 정하고 expected 는 화면이 보인 합계(VAT 포함)라서 다르면 청구하지 않는다.
 const packCtx = async (ws: string) => ({ ...(await owner(ws)), wsSlug: ws });
-export async function startPackSignupAction(ws: string, buyerName: string, buyerPhone: string, consent: boolean) { return startPackSignup(await packCtx(ws), { buyerName, buyerPhone, consent }); }
-export async function chargePacksAction(ws: string, packs: string[], expected: number) { return chargePacks(await packCtx(ws), { packs, expected }); }
+export async function startPackSignupAction(ws: string, buyerName: string, buyerPhone: string, consent: boolean, packs: string[], expected: number) { return startPackSignup(await packCtx(ws), { buyerName, buyerPhone, consent, packs, expected }); }
+export async function chargePacksAction(ws: string, packs: string[], expected: number, consentId: string) { return chargePacks(await packCtx(ws), { packs, expected, consentId }); }
 export async function removePacksAction(ws: string, packs: string[]) { return schedulePackRemoval(await packCtx(ws), packs); }
 export async function undoRemovePacksAction(ws: string, packs: string[]) { return undoPackRemoval(await packCtx(ws), packs); }
