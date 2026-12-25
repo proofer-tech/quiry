@@ -5,7 +5,8 @@ import { requestCardRegistration } from "@/lib/payapp-card";
 import { startBusinessPayment } from "@/lib/billing";
 import { requestManualCharge } from "@/lib/payapp-charge";
 import { deleteCard, scheduleCancel, undoCancel, enableAutoCharge, disableAutoCharge } from "@/lib/billing-cancel";
-import { startBusinessSignup } from "@/lib/business-start";
+import { readCardSummaryFor } from "@/lib/card-summary";
+import { startBusinessSignup, startBusinessWithCard } from "@/lib/business-start";
 import { requestCheckout, readPaymentStatus } from "@/lib/payapp-checkout";
 import { startPackSignup, chargePacks, schedulePackRemoval, undoPackRemoval } from "@/lib/pack-pay";
 
@@ -49,6 +50,19 @@ export async function startBusinessSignupAction(ws: string, buyerName: string, b
 export async function startBusinessCharge(ws: string) {
   const ctx = await settingsCtx(ws, undefined, "settings/plan");
   return startBusinessPayment({ isOwner: ctx.isOwner, workspaceId: ctx.workspace.id });
+}
+
+// Business+ 첫 결제를 등록한 카드로 바로. 소유자만, Free 만, 동의 필수. plan 은 서버가 읽는다.
+export async function startBusinessWithCardAction(ws: string, consent: boolean) {
+  const ctx = await settingsCtx(ws, undefined, "settings/plan");
+  const plan = (must(await db().from("workspaces").select("plan").eq("id", ctx.workspace.id).single()) as { plan: string }).plan;
+  return startBusinessWithCard({ isOwner: ctx.isOwner, workspaceId: ctx.workspace.id, accountId: ctx.account.id, plan }, { consent });
+}
+
+// 화면에 보일 카드 요약(카드사 이름, 가린 번호). 소유자만. 암호화된 빌키는 읽지 않는다.
+export async function readCardSummary(ws: string) {
+  const ctx = await settingsCtx(ws, undefined, "settings/plan");
+  return readCardSummaryFor(ctx.isOwner, ctx.workspace.id);
 }
 
 // 결제창이나 카드 결제 뒤 돌아온 화면이 결제 행 상태를 읽는다. 소유자와 워크스페이스는 서버가 확인한다.
