@@ -1911,9 +1911,9 @@
     },
     "SettingsPlan.dc.html": {
       "expand": "fill",
-      "h": 2180,
+      "h": 1440,
       "page": "family",
-      "title": "콘솔 전체 설정 요금제 (이번 달 크레딧, Free / Business+ 39,000원과 충전, 개별팩 보기 / Partner 별도 과금)",
+      "title": "콘솔 전체 설정 요금제, Free를 쓰는 중 (업그레이드 안내, 충전 구역 없음)",
       "w": 1440,
       "x": 0,
       "y": 8130
