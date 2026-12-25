@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import BusinessStart, { BIZ_KEY } from "./BusinessStart";
+import BusinessStart from "./BusinessStart";
+import { takeBizResume } from "@/lib/biz-resume";
 import { quiry } from "@/components/embed/quiry";
 import Link from "next/link";
 import Icon from "@/components/console/Icon";
@@ -16,9 +17,10 @@ export default function PlanCards({ locale, plan, ws, bizPay = { mode: "off", ca
   const [resume, setResume] = useState(false);
   // 카드 등록 결제창으로 나가기 전에 남긴 표시(BusinessStart). 표시가 있을 때만 돌아온 것으로 보고 첫 결제를 시작한다. 예전에 등록한 카드가 남아 있다고 화면을 열 때마다 결제하지 않는다.
   useEffect(() => {
-    const at = Number(sessionStorage.getItem(BIZ_KEY) || 0);
-    if (bizPay.cardReady && at && Date.now() - at < 30 * 60_000) { sessionStorage.removeItem(BIZ_KEY); setResume(true); setOpenBiz(true); }
+    if (takeBizResume(sessionStorage, bizPay.cardReady)) { setResume(true); setOpenBiz(true); }
   }, [bizPay.cardReady]);
+  // plan 이 free 를 벗어나면(결제 성공) 자동 결제 표시를 접는다. router.refresh 로 free 에 다시 와도 첫 결제를 또 부르지 않는다.
+  useEffect(() => { if (plan !== "free") { setResume(false); setOpenBiz(false); } }, [plan]);
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const ask = (spot: string) => (quiry()?.open as ((o: { spot: string }) => void) | undefined)?.({ spot });
   const li = (k: string, hit?: boolean, sub?: string) => <li key={k} className={hit ? "hit" : undefined}><Icon name="check" /><span>{T(`settings.plan.${k}`)}{sub && <small>{T(`settings.plan.${sub}`)}</small>}</span></li>;

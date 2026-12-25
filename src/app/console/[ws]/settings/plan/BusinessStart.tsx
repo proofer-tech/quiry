@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { t, type Locale } from "@/lib/i18n";
 import { BUSINESS_PLUS } from "@/lib/credit-pricing";
+import { BIZ_KEY } from "@/lib/biz-resume";
 import PayDialog, { PaySum, PayField, PayCheck } from "./PayDialog";
 import { startBusinessSignupAction, startBusinessCharge } from "./card-actions";
 
 // Free 의 Business+ 시작하기. 금액은 요금표(credit-pricing)에서 읽는다. 등록 결제창으로 나가며 남긴 표시가 있고 카드와 동의 기록이 있으면(resume) 돌아온 것이므로 첫 결제를 한 번 시작하고,
 // 통보로 Business 가 켜질 때까지 화면을 새로 고친다(켜지면 이 컴포넌트는 사라진다).
-export const BIZ_KEY = "quiry.biz.start"; // 카드 등록 결제창으로 나간 시각(ms)
+export { BIZ_KEY };
 const KNOWN = ["flag_off", "forbidden", "already_business", "consent_required", "invalid_buyer"];
 export default function BusinessStart({ locale, ws, resume, usingPacks = false, onClose }: { locale: Locale; ws: string; resume: boolean; usingPacks?: boolean; onClose?: () => void }) {
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
