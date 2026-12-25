@@ -85,12 +85,13 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
       if (rows.error) rows = await db().from("workspace_app_packs").select("pack").eq("workspace_id", ctx.workspace.id) as typeof rows;
       const on = (rows.data ?? []) as { pack: string; remove_at?: string | null }[];
       if (on.length) {
-        const price = new Map(Object.values(getPlanTable().appPacks).flat().map((p) => [p.code, p.price_won]));
-        const supply = on.reduce((a, r) => a + (price.get(r.pack) ?? 0), 0);
+        const packs = getPlanTable().appPacks;
+        const price = (c: string) => packs[c]?.price_won ?? 0;
+        const supply = on.reduce((a, r) => a + price(r.pack), 0);
         const renew = await db().from("workspaces").select("pack_renews_at").eq("id", ctx.workspace.id).single();
         const pay = await db().from("payments").select("amount,status,pack_items,pack_mode,paid_at,created_at").eq("workspace_id", ctx.workspace.id).eq("kind", "app_pack").order("created_at", { ascending: false }).limit(10);
         packView = {
-          items: on.map((r) => ({ pack: r.pack, removeAt: r.remove_at ?? null })),
+          items: on.map((r) => ({ pack: r.pack, removeAt: r.remove_at ?? null, price: price(r.pack), credits: packs[r.pack]?.monthly_credits ?? 0 })),
           nextAt: renew.error ? null : (renew.data as { pack_renews_at: string | null }).pack_renews_at,
           monthly: supply + Math.round(supply * 0.1),
           payments: ((pay.data ?? []) as { amount: number; status: string; pack_items: { pack: string; price: number }[] | null; pack_mode: string | null; paid_at: string | null; created_at: string }[])
