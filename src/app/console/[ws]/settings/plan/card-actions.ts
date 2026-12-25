@@ -7,6 +7,7 @@ import { requestManualCharge } from "@/lib/payapp-charge";
 import { deleteCard, scheduleCancel, undoCancel, enableAutoCharge, disableAutoCharge } from "@/lib/billing-cancel";
 import { startBusinessSignup } from "@/lib/business-start";
 import { requestCheckout, readPaymentStatus } from "@/lib/payapp-checkout";
+import { startPackSignup, chargePacks, schedulePackRemoval, undoPackRemoval } from "@/lib/pack-pay";
 
 // 카드 등록 결제창 주소. 소유자만 부를 수 있고 워크스페이스는 로그인 확인에서 정해진 것만 쓴다.
 export async function startCardRegistration(ws: string, buyerName: string, buyerPhone: string) {
@@ -55,3 +56,10 @@ export async function checkPayment(ws: string, paymentId: string) {
   const ctx = await settingsCtx(ws, undefined, "settings/plan");
   return readPaymentStatus({ isOwner: ctx.isOwner, workspaceId: ctx.workspace.id }, paymentId);
 }
+
+// 개별팩 결제(PACK_PAY_ENABLED). 모두 소유자만, 금액은 서버 요금표가 정하고 expected 는 화면이 보인 합계(VAT 포함)라서 다르면 청구하지 않는다.
+const packCtx = async (ws: string) => ({ ...(await owner(ws)), wsSlug: ws });
+export async function startPackSignupAction(ws: string, buyerName: string, buyerPhone: string, consent: boolean) { return startPackSignup(await packCtx(ws), { buyerName, buyerPhone, consent }); }
+export async function chargePacksAction(ws: string, packs: string[], expected: number) { return chargePacks(await packCtx(ws), { packs, expected }); }
+export async function removePacksAction(ws: string, packs: string[]) { return schedulePackRemoval(await packCtx(ws), packs); }
+export async function undoRemovePacksAction(ws: string, packs: string[]) { return undoPackRemoval(await packCtx(ws), packs); }

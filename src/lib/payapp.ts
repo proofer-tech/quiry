@@ -16,6 +16,9 @@ export const businessPayAll = (env: Env = process.env) => payappEnabled(env) && 
 export const businessPayEnabled = (env: Env = process.env, ws?: string) =>
   payappEnabled(env) && (env.BUSINESS_PAY_ENABLED === "1" || (!!ws && businessPayList(env).includes(ws.trim().toLowerCase())));
 
+// 개별팩 결제는 PAYAPP_ENABLED 와 PACK_PAY_ENABLED=1 이 모두 켜져 있을 때만 열린다. 기본은 꺼짐이고 운영 값은 사람이 정한다.
+export const packPayEnabled = (env: Env = process.env) => payappEnabled(env) && env.PACK_PAY_ENABLED === "1";
+
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -30,6 +33,8 @@ export function verifyNotice(p: Record<string, string>, env: Env = process.env):
 }
 
 export const noticeVar1 = (ws: string, kind: "pack" | "business" | "card") => `${ws}:${kind}`;
+// 개별팩 결제 통보 표식. 결제 행 id 까지 실어 통보가 같은 행을 찾는다(payapp_process 의 apppack 분기).
+export const packNoticeVar1 = (ws: string, paymentId: string) => `${ws}:apppack:${paymentId}`;
 
 // yyyymmddhhiiss(서버 시각, PayApp 은 ±15분 허용. 한국 표준시 기준으로 맞춘다)
 export const payappDate = (d = new Date()) => new Date(d.getTime() + 9 * 3600e3).toISOString().replace(/\D/g, "").slice(0, 14);
