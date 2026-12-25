@@ -6,6 +6,7 @@ export PGPASSWORD=${PGPASSWORD:-postgres}
 Q="psql -h ${PGHOST:-127.0.0.1} -p ${PGPORT:-54322} -U postgres -q -v ON_ERROR_STOP=1 -At postgres"
 $Q -f supabase/migrations/20261225104000_app_pack_pay.sql >/dev/null
 $Q -f supabase/migrations/20261225110000_app_pack_renewal.sql >/dev/null 2>&1
+$Q -f supabase/migrations/20261225112000_app_pack_notice_16_71.sql >/dev/null 2>&1
 WS=00000000-0000-0000-0000-00000000f1
 clean() { for i in 1 2 3 4 5 6; do W=${WS}0$i; $Q -c "delete from payapp_notices where raw->>'var1' like '$W%'; delete from credit_ledger where workspace_id='$W'; delete from credit_buckets where workspace_id='$W';" >/dev/null 2>&1 || true; $Q -c "delete from workspaces where id='$W'" >/dev/null 2>&1 || true; done; }
 trap clean EXIT; clean

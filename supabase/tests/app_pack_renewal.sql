@@ -3,6 +3,7 @@
 begin;
 \i supabase/migrations/20261225104000_app_pack_pay.sql
 \i supabase/migrations/20261225110000_app_pack_renewal.sql
+\i supabase/migrations/20261225112000_app_pack_notice_16_71.sql
 create or replace function pg_temp.eq(a anyelement, b anyelement, msg text) returns void language plpgsql as $$
 begin if a is distinct from b then raise exception 'FAIL % (got %, want %)', msg, a, b; end if; raise notice 'ok %', msg; end $$;
 create or replace function pg_temp.bal(p_ws uuid) returns bigint language sql as $$ select credit_balance from workspaces where id = p_ws $$;
@@ -81,6 +82,10 @@ select pg_temp.eq(app_pack_charge_begin(:'c', array['term'], null, now()) is not
 select pg_temp.start_paid(:'d', array['term', 'link'], '2027-01-10 10:00+09', 'MD1');
 update workspaces set pack_renews_at = now() - interval '1 hour' where id = :'d';
 insert into r select 'd2', app_pack_renew_begin(:'d', (select cycle from app_pack_charge_due(now()) where workspace_id = :'d'), null, now());
+-- 통보 16(요청취소)과 71(부분취소)은 매달 결제 실패가 아니다: 유예를 시작하지 않고 16 은 결제 행도 그대로다
+select pg_temp.eq(payapp_process(payapp_receive(jsonb_build_object('pay_state', '16', 'var1', :'d' || ':apppack:' || (select (j->>'id') from r where k = 'd2'), 'price', '21780', 'mul_no', 'MD16'), true)), 'ignored', 'D 통보 16 은 ignored');
+select pg_temp.eq((select pack_grace_until is null from workspaces where id = :'d'), true, 'D 통보 16 은 유예를 시작하지 않는다');
+select pg_temp.eq((select status from payments where id = (select (j->>'id')::uuid from r where k = 'd2')), 'requested', 'D 통보 16 은 결제 행 상태를 바꾸지 않는다');
 select pg_temp.eq(app_pack_charge_result((select (j->>'id')::uuid from r where k = 'd2'), 'failed', null, 'card'), 'failed', 'D 매달 결제 실패');
 select pg_temp.eq((select pack_grace_until is not null from workspaces where id = :'d'), true, 'D 7일 유예 시작');
 select pg_temp.eq((select round(extract(epoch from pack_grace_until - now()) / 86400)::int from workspaces where id = :'d'), 7, 'D 유예는 7일');
@@ -95,6 +100,8 @@ select pg_temp.eq(app_pack_billing_expire(now() + interval '6 day'), 0, 'D 유�
 select pg_temp.eq(app_pack_billing_expire(now() + interval '7 day 1 minute'), 1, 'D 유예가 끝나면 내린다');
 select pg_temp.eq(pg_temp.packs(:'d'), '', 'D 팩이 모두 꺼졌다');
 select pg_temp.eq((select pack_renews_at is null and pack_grace_until is null from workspaces where id = :'d'), true, 'D Free 로 내려 결제 끝');
+select pg_temp.eq(payapp_process(payapp_receive(jsonb_build_object('pay_state', '71', 'var1', :'d' || ':apppack:' || (select (j->>'id') from r where k = 'd2'), 'price', '1000', 'orig_price', '21780', 'orig_mul_no', 'MD1', 'mul_no', 'MD71'), true)), 'processed', 'D 통보 71 은 부분취소로 처리');
+select pg_temp.eq((select pack_grace_until is null from workspaces where id = :'d'), true, 'D 통보 71 은 유예를 시작하지 않는다(Free 로 내린 뒤)');
 -- E: 재시도가 성공하면 유예가 풀리고 결제일이 갱신된다
 select pg_temp.start_paid(:'e', array['term'], '2027-01-10 10:00+09', 'ME1');
 update workspaces set pack_renews_at = now() - interval '1 hour' where id = :'e';
