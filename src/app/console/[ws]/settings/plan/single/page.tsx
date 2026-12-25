@@ -23,7 +23,7 @@ export default async function PlanSingle({ params }: { params: Promise<{ ws: str
   const st = await db().from("workspaces").select("pack_renews_at,billing_anchor_day").eq("id", ctx.workspace.id).maybeSingle();
   const wsRow = (st.error ? null : st.data) as { pack_renews_at: string | null; billing_anchor_day: number | null } | null;
   const day = (iso: string) => new Date(Date.parse(iso) + 9 * 3600_000).toISOString().slice(0, 10);
-  const open = packPayEnabled(process.env);
+  const open = packPayEnabled(process.env, ctx.workspace.id);
   const card = open && ctx.isOwner ? await db().from("workspace_billing_cards").select("workspace_id").eq("workspace_id", ctx.workspace.id).maybeSingle() : null;
   const pay = { open, isOwner: ctx.isOwner, hasCard: !!card && !card.error && !!card.data, today: day(new Date().toISOString()), renew: wsRow?.pack_renews_at ? day(wsRow.pack_renews_at) : null, anchor: wsRow?.billing_anchor_day ?? null };
   const packs = ["chat", "send", "form", "term", "link"].flatMap((c) => getPlanTable().appPacks[c] ?? []);

@@ -11,13 +11,19 @@ export const payappEnabled = (env: Env = process.env) =>
 // 1단계(크레딧 일회 결제)는 PAYAPP_ENABLED 와 CREDIT_PAY_ENABLED 만 켠다. 등록 카드 결제(카드 등록 시작, 자동 충전, 수동 충전, Business+ 첫 결제와 매달 결제)는 BUSINESS_PAY_ENABLED=1 도 있어야 한다.
 // 통보 수신, 취소 통보 회수, 해지와 카드 삭제는 이 플래그와 무관하다.
 // BUSINESS_PAY_ENABLED=1 이면 모든 워크스페이스에 열린다. 아니면 BUSINESS_PAY_WORKSPACES(쉼표로 구분한 워크스페이스 id)에 ws 가 있을 때만 열린다. 값은 서버에서만 읽는다.
-export const businessPayList = (env: Env = process.env) => (env.BUSINESS_PAY_WORKSPACES ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+// 목록은 uuid 형식만 남긴다(`none` 같은 자리표시 값과 오타는 버린다). 그러면 `none` 만 있는 목록은 빈 목록과 같다.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const idList = (v?: string) => (v ?? "").split(",").map((x) => x.trim().toLowerCase()).filter((x) => UUID.test(x));
+export const businessPayList = (env: Env = process.env) => idList(env.BUSINESS_PAY_WORKSPACES);
 export const businessPayAll = (env: Env = process.env) => payappEnabled(env) && env.BUSINESS_PAY_ENABLED === "1";
 export const businessPayEnabled = (env: Env = process.env, ws?: string) =>
   payappEnabled(env) && (env.BUSINESS_PAY_ENABLED === "1" || (!!ws && businessPayList(env).includes(ws.trim().toLowerCase())));
 
-// 개별팩 결제는 PAYAPP_ENABLED 와 PACK_PAY_ENABLED=1 이 모두 켜져 있을 때만 열린다. 기본은 꺼짐이고 운영 값은 사람이 정한다.
-export const packPayEnabled = (env: Env = process.env) => payappEnabled(env) && env.PACK_PAY_ENABLED === "1";
+// 개별팩 결제는 PAYAPP_ENABLED 가 켜져 있고, PACK_PAY_ENABLED=1 이면 모든 워크스페이스에, 아니면 PACK_PAY_WORKSPACES 에 ws 가 있을 때만 열린다. 기본은 꺼짐이고 운영 값은 사람이 정한다.
+export const packPayList = (env: Env = process.env) => idList(env.PACK_PAY_WORKSPACES);
+export const packPayAll = (env: Env = process.env) => payappEnabled(env) && env.PACK_PAY_ENABLED === "1";
+export const packPayEnabled = (env: Env = process.env, ws?: string) =>
+  payappEnabled(env) && (env.PACK_PAY_ENABLED === "1" || (!!ws && packPayList(env).includes(ws.trim().toLowerCase())));
 
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");

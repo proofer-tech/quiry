@@ -1,7 +1,7 @@
 import { db, rpc } from "./db";
 import { baseUrl } from "./base-url";
 import { PACK_CONSENT_VERSION } from "./credit-pricing";
-import { billPay, billRequest, decryptBill, noticeVar1, packNoticeVar1, packPayEnabled } from "./payapp";
+import { billPay, billRequest, decryptBill, noticeVar1, packNoticeVar1, packPayEnabled, packPayAll, packPayList, payappEnabled } from "./payapp";
 
 type Env = Record<string, string | undefined>;
 export type PackDeps = {
@@ -22,7 +22,7 @@ const packList = (x: unknown) => Array.isArray(x) ? [...new Set(x.map(String))].
 export async function startPackSignup(ctx: Ctx, a: { buyerName: string; buyerPhone: string; consent: boolean; packs: string[]; expected: number }, d: Partial<PackDeps> = {}): Promise<Err | { ok: true; payurl: string | null; consentId: string }> {
   const env = d.env ?? process.env, call = d.rpc ?? rpc;
   if (!ctx.isOwner) return { ok: false, error: "forbidden" };
-  if (!packPayEnabled(env)) return { ok: false, error: "flag_off" };
+  if (!packPayEnabled(env, ctx.workspaceId)) return { ok: false, error: "flag_off" };
   if (a.consent !== true) return { ok: false, error: "consent_required" };
   const packs = packList(a.packs);
   if (!packs.length || !Number.isInteger(a.expected) || a.expected <= 0) return { ok: false, error: "invalid_request" };
@@ -44,7 +44,7 @@ export async function startPackSignup(ctx: Ctx, a: { buyerName: string; buyerPho
 export async function chargePacks(ctx: Ctx, a: { packs: string[]; expected: number; consentId: string }, d: Partial<PackDeps> = {}): Promise<Err | { ok: true; status: "paid" | "activated"; amount: number }> {
   const env = d.env ?? process.env, call = d.rpc ?? rpc;
   if (!ctx.isOwner) return { ok: false, error: "forbidden" };
-  if (!packPayEnabled(env)) return { ok: false, error: "flag_off" };
+  if (!packPayEnabled(env, ctx.workspaceId)) return { ok: false, error: "flag_off" };
   const packs = packList(a.packs);
   if (!packs.length || !Number.isInteger(a.expected) || a.expected < 0) return { ok: false, error: "invalid_request" };
   if (typeof a.consentId !== "string" || !/^[0-9a-f-]{36}$/i.test(a.consentId)) return { ok: false, error: "consent_required" }; // 동의 한 건의 id. 묶음, 금액, 시간, 소진은 DB 가 판정한다
@@ -74,7 +74,7 @@ async function removal(ctx: Ctx, packs: string[], fn: string, want: string, d: P
   return r === want || r === "already" ? { ok: true } : { ok: false, error: String(r) };
 }
 
-// 개별팩 매달 결제와 유예 만료(정기 작업, billing.ts 가 부른다). PACK_PAY_ENABLED 와 PAYAPP_ENABLED 가 모두 켜져 있을 때만 DB 도 PayApp 도 부른다.
+// 개별팩 매달 결제와 유예 만료(정기 작업, billing.ts 가 부른다). PAYAPP_ENABLED 와 (PACK_PAY_ENABLED 또는 PACK_PAY_WORKSPACES)가 모두 켜져 있을 때만 DB 도 PayApp 도 부르고, 목록만 열렸으면 목록 안 워크스페이스만 청구한다.
 // 순서: app_pack_charge_due -> app_pack_renew_begin(p_expected = 요금표 합계) -> billPay -> app_pack_charge_result. 이어서 빼기 예약 적용과 유예 만료.
 // 한 워크스페이스의 오류는 다른 워크스페이스를 막지 않고, DB 함수가 없는 운영에서는 이 함수 안에서만 실패한다. 결과를 모르는 응답(unknown)은 다시 청구하지 않는다.
 export type PackRenewResult = { due: number; paid: number; failed: number; unknown: number; skipped: number; mismatch: number; expired: number };
@@ -89,10 +89,12 @@ const defaultPrices: PackPrices = async (ws) => {
 };
 export async function runPackRenewals(d: Partial<PackDeps> & { prices?: PackPrices } = {}): Promise<PackRenewResult | null> {
   const env = d.env ?? process.env, call = d.rpc ?? rpc;
-  if (!packPayEnabled(env)) return null;
+  const all = packPayAll(env), only = packPayList(env);
+  if (!payappEnabled(env) || (!all && !only.length)) return null; // 전체도 목록도 닫혀 있으면 DB 도 PayApp 도 부르지 않는다
   const r: PackRenewResult = { due: 0, paid: 0, failed: 0, unknown: 0, skipped: 0, mismatch: 0, expired: 0 };
   let due: { workspace_id: string; cycle: string }[] = [];
   try { due = await call<typeof due>("app_pack_charge_due", {}); } catch (e) { console.error("[pack-renew] due", e instanceof Error ? e.message : "error"); return r; }
+  due = due.filter((x) => all || only.includes(x.workspace_id.toLowerCase())); // 목록 밖은 청구하지 않는다(charge_due 는 행을 잠그거나 청구 중으로 바꾸지 않는다)
   r.due = due.length;
   for (const x of due) {
     try {
