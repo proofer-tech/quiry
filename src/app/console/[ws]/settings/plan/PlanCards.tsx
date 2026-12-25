@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import BusinessStart from "./BusinessStart";
 import { takeBizResume } from "@/lib/biz-resume";
+import { BIZ_OPEN } from "./UpgradeNote";
 import { quiry } from "@/components/embed/quiry";
 import Link from "next/link";
 import Icon from "@/components/console/Icon";
@@ -21,6 +22,12 @@ export default function PlanCards({ locale, plan, ws, bizPay = { mode: "off", ca
   }, [bizPay.cardReady]);
   // plan 이 free 를 벗어나면(결제 성공) 자동 결제 표시를 접는다. router.refresh 로 free 에 다시 와도 첫 결제를 또 부르지 않는다.
   useEffect(() => { if (plan !== "free") { setResume(false); setOpenBiz(false); } }, [plan]);
+  // 사용량 아래 업그레이드 안내(UpgradeNote)의 시작 단추가 같은 팝업을 열도록 알린다
+  useEffect(() => {
+    const on = () => setOpenBiz(true);
+    window.addEventListener(BIZ_OPEN, on);
+    return () => window.removeEventListener(BIZ_OPEN, on);
+  }, []);
   const T = (k: string, v?: Record<string, string | number>) => t(locale, k, v);
   const ask = (spot: string) => (quiry()?.open as ((o: { spot: string }) => void) | undefined)?.({ spot });
   const li = (k: string, hit?: boolean, sub?: string) => <li key={k} className={hit ? "hit" : undefined}><Icon name="check" /><span>{T(`settings.plan.${k}`)}{sub && <small>{T(`settings.plan.${sub}`)}</small>}</span></li>;

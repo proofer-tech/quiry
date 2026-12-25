@@ -4,6 +4,7 @@ import { settingsCtx } from "@/lib/settings";
 import { t } from "@/lib/i18n";
 import Icon from "@/components/console/Icon";
 import Link from "next/link";
+import UpgradeNote, { type FullKey } from "./UpgradeNote";
 import PlanCards, { type BizPay } from "./PlanCards";
 import { businessPayEnabled, packPayEnabled } from "@/lib/payapp";
 import PackResume from "./single/PackResume";
@@ -117,6 +118,10 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
     ["settings.plan.useForms", forms, lim("form_limit"), "settings.plan.unitCount"],
     ["settings.plan.useWebhooks", webhooks, lim("webhook_limit"), "settings.plan.unitCount"],
   ];
+  const fullKeys: FullKey[] = [];
+  rows.forEach(([label, v, max]) => { const k = ({ "settings.plan.useForms": "forms", "settings.plan.useWorkspaces": "workspaces", "settings.plan.useWebhooks": "webhooks", "settings.plan.useContacts": "contacts" } as Record<string, FullKey>)[label]; if (max !== null && v >= max) fullKeys.push(k); });
+  fullKeys.sort((a, b) => ["forms", "workspaces", "webhooks", "contacts"].indexOf(a) - ["forms", "workspaces", "webhooks", "contacts"].indexOf(b));
+  const canCharge = w.plan !== "free" || w.workspace_app_packs.length > 0; // Free 이면서 개별팩이 없으면 충전 구역을 숨긴다
   const n = (v: number) => v.toLocaleString(L === "en" ? "en-US" : "ko-KR");
   const refill = T("settings.plan.meterRefill", { date: refillDate, used: n(used) });
   const left = Math.max(0, Number(avail ?? 0)); // 충전 크레딧을 합친 남은 양
@@ -165,9 +170,10 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
         ) : upcoming && upcoming.mails > 0 && upcoming.firstAt ? (
           <div className="q-swrow mid"><div className="t"><b>{T("settings.plan.upcoming")} <span className="q-num">{T("settings.plan.upcomingAbout", { n: n(upcoming.credits) })}</span></b><span>{T("settings.plan.upcomingBody", { date: day(upcoming.firstAt), mails: n(upcoming.firstMails) })}</span></div></div>
         ) : null}
-        {!partner && <div id="charge" style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 24 }}>
+        {free && <UpgradeNote locale={L} full={fullKeys} bizPay={bizPay} />}
+        {!partner && canCharge && <div id="charge" style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 24 }}>
           <div className="q-sech"><h2>{T("settings.plan.charge")} <span className="q-chip" style={{ marginLeft: 6 }}>Business</span></h2></div>
-          <ChargePanel locale={L} ws={ws} payEnabled={payEnabled} isOwner={ctx.isOwner} canCharge={w.plan !== "free" || w.workspace_app_packs.length > 0} apps={w.plan === "free" && w.workspace_app_packs.length > 0 ? w.workspace_app_packs.map((x) => x.pack) : undefined} balance={Number(avail ?? 0)} cardPay={bill ? { card: !!bill.card, autoPack: auto.pack, paused: auto.paused } : null} />
+          <ChargePanel locale={L} ws={ws} payEnabled={payEnabled} isOwner={ctx.isOwner} canCharge={canCharge} apps={w.plan === "free" && w.workspace_app_packs.length > 0 ? w.workspace_app_packs.map((x) => x.pack) : undefined} balance={Number(avail ?? 0)} cardPay={bill ? { card: !!bill.card, autoPack: auto.pack, paused: auto.paused } : null} />
         </div>}
       </div>
       {bill && !partner && <div className="q-sec"><BillingPanel locale={L} ws={ws} v={bill} /></div>}
