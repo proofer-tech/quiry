@@ -9,7 +9,7 @@ import PackName, { type PackApp } from "@/components/PackName";
 import { useEscape } from "@/hooks/useEscape";
 import { t, type Locale } from "@/lib/i18n";
 import { BUSINESS_PRICE_WON, type AppPack } from "@/lib/plan-table";
-import { cartOf, type Cart } from "@/lib/pack-cart";
+import { cartOf, askMessage, type Cart } from "@/lib/pack-cart";
 import PayDialog, { PaySum, PayField, PayCheck } from "../PayDialog";
 import { startPackSignupAction, chargePacksAction, removePacksAction, undoRemovePacksAction } from "../card-actions";
 
@@ -93,7 +93,7 @@ function Drawer({ locale, ws, packs, on, removing, picks, c, pay, T, n, put, out
   const more = packs.filter((p) => !on.includes(p.code) && !picks.includes(p.code));
   const some = picks.length > 0, over = some && c.gap <= 0, near = some && c.gap > 0 && c.gap <= 10000;
   const crM = Math.round(c.credits / 10000), diff = crM - 100;
-  const ask = () => { onClose(); (quiry()?.open as ((o: { spot: string }) => void) | undefined)?.({ spot: `settings-plan-pack:${picks.join("+")}:${n(c.total)}` }) };
+  const ask = () => { onClose(); (quiry()?.open as ((o: { spot: string; message?: string }) => void) | undefined)?.({ spot: `settings-plan-pack:${picks.join("+")}:${n(c.total)}`, message: askMessage(T, on, picks, T("settings.plan.won", { n: n(c.total) })) }) };
   const date = (s: string) => fmtDate(locale, s), md = (s: string) => fmtMd(locale, s);
   const todayM = Number(pay.today.slice(5, 7)), nextMonth = todayM === 12 ? 1 : todayM + 1;
   return (

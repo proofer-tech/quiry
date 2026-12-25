@@ -46,3 +46,10 @@ export function cartOf(packs: AppPack[], using: string[], picks: string[], today
   const todayAmount = supplyToday + Math.round(supplyToday * 0.1);
   return { adding, sum, credits, vat, total: sum + vat, supplyToday, todayAmount, leftDays, next, lastDay: S(D(next) - 86400000), expected: todayAmount, gap: bizPrice - sum };
 }
+
+// 문의하기가 위젯에 넘기는 문장. total 은 드로어에 보이는 매달 결제액(VAT 포함)이고, 담은 팩도 쓰는 팩도 없으면 빈 문자열이다(문의 버튼이 보이지 않는 경우).
+export function askMessage(T: (k: string, v?: Record<string, string | number>) => string, using: string[], picks: string[], total: string): string {
+  const name = (l: string[]) => l.map((c) => T(`settings.plan.single.${c}.app`)).join(", ");
+  if (picks.length) return using.length ? T("settings.plan.cart.askMsgAdd", { using: name(using), names: name(picks), total }) : T("settings.plan.cart.askMsg", { names: name(picks), total });
+  return using.length ? T("settings.plan.cart.askMsgUsing", { using: name(using), total }) : "";
+}
