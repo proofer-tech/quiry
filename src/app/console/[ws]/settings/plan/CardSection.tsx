@@ -7,13 +7,19 @@ import { startCardRegistration, deleteBillingCard } from "./card-actions";
 import type { BillView } from "./BillingPanel";
 import { useBill } from "./bill-ui";
 
-// 결제 카드 구역. 카드사와 가린 번호, 카드 등록과 바꾸기, 삭제. 소유자가 아니면 보기만 하고 안내 문장을 보인다.
+// 결제 카드 구역. 카드사와 가린 번호, 쓰임 한 줄, 카드 등록과 삭제(바꾸기는 없다). 소유자가 아니면 보기만 하고 안내 문장을 보인다.
 export default function CardSection({ locale, ws, v }: { locale: Locale; ws: string; v: BillView }) {
-  const { T, busy, setBusy, err, setErr, fail, run } = useBill(locale);
+  const { T, date, day, busy, setBusy, err, setErr, fail, run } = useBill(locale);
   const [ask, setAsk] = useState<"" | "delete" | "card">("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const biz = v.plan === "business";
+  const packs = !!v.pack?.items.length;
+  if (!v.card && !biz && !packs) return null; // Free 이고 카드와 개별팩이 모두 없으면 구역이 없다
+  const nextAt = biz ? v.nextAt : v.pack?.nextAt ?? null;
+  const use = biz ? (v.cancelAt ? T("settings.plan.mg.card.useCancel", { day: day(v.cancelAt) }) : T("settings.plan.mg.card.useBiz")) : packs ? T("settings.plan.mg.card.usePack") : T("settings.plan.mg.card.useFree");
+  const sub = v.card ? use : nextAt ? T("settings.plan.mg.noCardBy", { date: date(nextAt) }) : "";
+  const delBody = biz && !v.cancelAt && nextAt ? T("settings.plan.mg.deleteBiz", { date: date(nextAt) }) : !biz && packs && nextAt ? T("settings.plan.mg.deletePack", { date: date(nextAt) }) : T("settings.plan.mg.deleteFree");
   const reg = async () => {
     setErr(""); setBusy(true);
     try {
@@ -31,11 +37,13 @@ export default function CardSection({ locale, ws, v }: { locale: Locale; ws: str
         <div className="q-imp-row">
           <div>
             <b>{v.card ? `${v.card.name ?? ""} ${v.card.mask ?? ""}`.trim() || T("settings.plan.mg.cardSet") : T("settings.plan.mg.noCard")}</b>
+            {sub && <small className="q-num">{sub}</small>}
           </div>
           {v.isOwner && (
             <div className="actions" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button type="button" className="q-btn outline xs" disabled={busy} onClick={() => setAsk("card")}>{T(v.card ? "settings.plan.mg.change" : "settings.plan.mg.register")}</button>
-              {v.card && <button type="button" className="q-btn outline xs" disabled={busy} onClick={() => setAsk("delete")}>{T("settings.plan.mg.delete")}</button>}
+              {v.card
+                ? <button type="button" className="q-btn outline xs" disabled={busy} onClick={() => setAsk("delete")}>{T("settings.plan.mg.delete")}</button>
+                : <button type="button" className="q-btn xs" disabled={busy} onClick={() => setAsk("card")}>{T("settings.plan.mg.register")}</button>}
             </div>
           )}
         </div>
@@ -48,16 +56,16 @@ export default function CardSection({ locale, ws, v }: { locale: Locale; ws: str
             <button type="button" className="q-btn outline" disabled={busy} onClick={close}>{T("settings.plan.cancel")}</button>
             <button type="button" className="q-btn" disabled={busy} onClick={() => run(() => deleteBillingCard(ws))}>{T("settings.plan.mg.deleteGo")}</button>
           </>}>
-          <p className="q-pd-tip">{T(biz ? "settings.plan.mg.deleteBiz" : "settings.plan.mg.deleteFree")}</p>
+          <p className="q-pd-tip">{delBody}</p>
         </PayDialog>
       )}
       {v.isOwner && ask === "card" && (
-        <PayDialog locale={locale} title={T(v.card ? "settings.plan.mg.change" : "settings.plan.mg.register")} busy={busy} err={err} onClose={close}
+        <PayDialog locale={locale} title={T("settings.plan.mg.register")} busy={busy} err={err} onClose={close}
           acts={<>
             <button type="button" className="q-btn outline" disabled={busy} onClick={close}>{T("settings.plan.cancel")}</button>
             <button type="button" className="q-btn" disabled={busy || !name.trim() || !phone.trim()} onClick={reg}>{T(busy ? "settings.plan.biz.going" : "settings.plan.biz.go")}</button>
           </>}>
-          <p className="q-pd-tip">{T(v.card ? "settings.plan.mg.changeBody" : "settings.plan.mg.registerBody")}</p>
+          <p className="q-pd-tip">{T("settings.plan.mg.registerBody")}</p>
           <PayField label={T("settings.plan.biz.name")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
           <PayField label={T("settings.plan.phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </PayDialog>

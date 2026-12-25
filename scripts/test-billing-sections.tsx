@@ -28,6 +28,31 @@ assert.match(due, /VAT 포함\. 1월 25일 결제분이 남아 있어요\./);
 
 const free = r(<BillingPanel locale="ko" ws="w" v={{ ...base, plan: "free", nextAt: null }} />);
 assert.deepEqual(h2(free), ["결제 카드", "결제 내역"], "Free 이고 개별팩이 없으면 정기 결제 구역이 없다");
+assert.match(free, /비씨카드 \*\*\*\* 1947.*지금은 결제에 쓰지 않아요\./);
+assert.deepEqual(h2(r(<BillingPanel locale="ko" ws="w" v={{ ...base, plan: "free", nextAt: null, card: null }} />)), ["결제 내역"], "Free 이고 카드가 없으면 카드 구역이 없다");
+assert.doesNotMatch(biz, /카드 바꾸기/);
+assert.match(biz, />삭제</);
+assert.match(biz, /Business\+ 정기 결제와 크레딧 충전에 써요\./);
+assert.match(off, /1월 25일부터는 결제에 쓰지 않아요\./);
+const nocard = r(<BillingPanel locale="ko" ws="w" v={{ ...base, card: null }} />);
+assert.match(nocard, /등록된 카드 없음.*2027년 1월 25일 결제 전에 카드를 등록해 주세요\. 그때까지 자동 충전은 멈춰요\..*카드 등록/);
+assert.doesNotMatch(nocard, />삭제</);
+const hist: BillView = { ...base, payments: [
+  { kind: "subscription", amount: 42900, status: "paid", at: "2026-12-25T01:00:00+09:00" },
+  { kind: "pack", amount: 5390, status: "cancelled", at: "2026-12-25T02:00:00+09:00" },
+  { kind: "subscription", amount: 42900, status: "failed", at: "2027-01-25T01:00:00+09:00" },
+  { kind: "pack", amount: 1000, status: "refunded", at: "2026-11-01T01:00:00+09:00" },
+  { kind: "pack", amount: 1000, status: "requested", at: "2026-10-01T01:00:00+09:00" },
+], pack: { nextAt: null, monthly: 0, items: [], payments: [{ amount: 38280, status: "paid", mode: null, items: [{ pack: "chat", price: 19900 }, { pack: "form", price: 14900 }], at: "2026-12-30T01:00:00+09:00" }] } };
+const hs = r(<BillingPanel locale="ko" ws="w" v={hist} />);
+assert.equal((hs.match(/<table/g) ?? []).length, 1, "표 하나");
+const order = [...hs.matchAll(/<tr><td[^>]*>([^<]*)</g)].map((m) => m[1]);
+assert.deepEqual(order, ["2027. 1. 25.", "2026. 12. 30.", "2026. 12. 25.", "2026. 12. 25.", "2026. 11. 1.", "2026. 10. 1."], "날짜순");
+assert.match(hs, /개별팩 월 요금 <small[^>]*>문의, 폼<\/small>/);
+assert.match(hs, /<span class="q-was">5,390원<\/span>.*취소/);
+assert.match(hs, /<span class="q-was">1,000원<\/span>.*환불/);
+assert.match(hs, /확인 중/);
+assert.match(hs, /q-chip danger">실패/);
 
 const pack: BillView = { ...base, plan: "free", nextAt: null, pack: { nextAt: "2027-01-25T00:00:00+09:00", monthly: 38280, payments: [], items: [
   { pack: "chat", removeAt: null, price: 19900, credits: 500000 },

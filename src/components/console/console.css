@@ -1842,3 +1842,4 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-upg b { display: block; font-size: 15px; font-weight: 700; }
 .q-upg .t span { display: block; margin-top: 2px; font-size: 13.5px; color: var(--q-ink-sub); }
 @media (max-width: 767px) { .q-upg { flex-direction: column; align-items: stretch; gap: 12px; } }
+.q-was { color: var(--q-ink-sub); text-decoration: line-through; }
