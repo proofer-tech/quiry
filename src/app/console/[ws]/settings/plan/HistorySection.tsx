@@ -11,9 +11,8 @@ export default function HistorySection({ locale, v }: { locale: Locale; v: BillV
   const pkName = (c: string) => T(`settings.plan.single.${c}.app`);
   type Row = { at: string; what: string; sub?: string; amount: number; status: string };
   const rows: Row[] = [
-    ...v.payments.map((p) => ({ at: p.at, what: T(`settings.plan.mg.kind.${p.kind === "subscription" ? "subscription" : "pack"}`), amount: p.amount, status: status(p.status) })),
-    ...(v.pack?.payments ?? []).map((p) => ({ at: p.at, what: T("settings.plan.mg.kind.appPack"), sub: p.items.map((x) => pkName(x.pack)).join(", "), amount: p.amount, status: status(p.status) })),
-  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)); // ponytail: 소수 건이라 전부 합쳐 정렬한다. 건수가 늘면 서버에서 합친다
+    ...v.payments.map((p) => ({ at: p.at, what: T(`settings.plan.mg.kind.${p.kind === "app_pack" ? "appPack" : p.kind}`), sub: p.kind === "app_pack" && p.items.length ? p.items.map((x) => pkName(x.pack)).join(", ") : undefined, amount: p.amount, status: status(p.status) })),
+  ]; // 서버가 최근 순으로 합쳐 보낸다(historyLines)
   return (
     <section className="q-bs">
       <h2>{T("settings.plan.mg.history")}</h2>

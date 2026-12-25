@@ -38,12 +38,13 @@ const nocard = r(<BillingPanel locale="ko" ws="w" v={{ ...base, card: null }} />
 assert.match(nocard, /등록된 카드 없음.*2027년 1월 25일 결제 전에 카드를 등록해 주세요\. 그때까지 자동 충전은 멈춰요\..*카드 등록/);
 assert.doesNotMatch(nocard, />삭제</);
 const hist: BillView = { ...base, payments: [
-  { kind: "subscription", amount: 42900, status: "paid", at: "2026-12-25T01:00:00+09:00" },
-  { kind: "pack", amount: 5390, status: "cancelled", at: "2026-12-25T02:00:00+09:00" },
-  { kind: "subscription", amount: 42900, status: "failed", at: "2027-01-25T01:00:00+09:00" },
-  { kind: "pack", amount: 1000, status: "refunded", at: "2026-11-01T01:00:00+09:00" },
-  { kind: "pack", amount: 1000, status: "requested", at: "2026-10-01T01:00:00+09:00" },
-], pack: { nextAt: null, monthly: 0, items: [], payments: [{ amount: 38280, status: "paid", mode: null, items: [{ pack: "chat", price: 19900 }, { pack: "form", price: 14900 }], at: "2026-12-30T01:00:00+09:00" }] } };
+  { kind: "app_pack", amount: 38280, status: "paid", at: "2026-12-30T01:00:00+09:00", items: [{ pack: "chat", price: 19900 }, { pack: "form", price: 14900 }] },
+  { kind: "subscription", amount: 42900, status: "paid", at: "2026-12-25T01:00:00+09:00", items: [] },
+  { kind: "pack", amount: 5390, status: "cancelled", at: "2026-12-25T02:00:00+09:00", items: [] },
+  { kind: "subscription", amount: 42900, status: "failed", at: "2027-01-25T01:00:00+09:00", items: [] },
+  { kind: "pack", amount: 1000, status: "refunded", at: "2026-11-01T01:00:00+09:00", items: [] },
+  { kind: "pack", amount: 1000, status: "requested", at: "2026-10-01T01:00:00+09:00", items: [] },
+].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)), pack: { nextAt: null, monthly: 0, items: [] } }; // 서버가 최근 순으로 보낸다
 const hs = r(<BillingPanel locale="ko" ws="w" v={hist} />);
 assert.equal((hs.match(/<table/g) ?? []).length, 1, "표 하나");
 const order = [...hs.matchAll(/<tr><td[^>]*>([^<]*)</g)].map((m) => m[1]);
@@ -66,3 +67,11 @@ assert.doesNotMatch(member, /<button/, "소유자가 아니면 단추가 없다"
 assert.match(member, /카드와 해지는 워크스페이스 소유자만 바꿀 수 있어요\./);
 assert.deepEqual(h2(r(<BillingPanel locale="en" ws="w" v={pack} />)), ["Recurring payments", "Payment card", "Payment history"]);
 console.log("billing-sections ok");
+
+// 개별팩 유예 안내: 카드가 있으면 확인하라고, 없으면 등록하라고 적는다. 유예가 없으면 안내가 없다.
+const gp: BillView = { ...base, plan: "free", card: { name: "비씨카드", mask: "**** 1947" }, pack: { nextAt: null, monthly: 0, items: [{ pack: "chat", removeAt: null, price: 19900, credits: 0 }], graceUntil: "2027-01-01T09:00:00+09:00" } };
+const g1 = r(<BillingPanel locale="ko" ws="w" v={gp} />);
+assert.match(g1, /개별팩 결제 실패.*1월 1일까지 다시 시도.*Free로 바뀌어요.*카드를 삭제하고 새 카드/);
+assert.match(r(<BillingPanel locale="ko" ws="w" v={{ ...gp, card: null }} />), /등록된 카드가 없어서.*1월 1일까지 아래에서 카드를 등록/);
+assert.doesNotMatch(r(<BillingPanel locale="ko" ws="w" v={{ ...gp, pack: { ...gp.pack!, graceUntil: null } }} />), /개별팩 결제 실패/);
+assert.match(r(<BillingPanel locale="en" ws="w" v={gp} />), /Single pack payment failed.*retry until/);

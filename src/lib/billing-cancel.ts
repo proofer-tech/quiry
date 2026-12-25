@@ -1,3 +1,4 @@
+import type { PayRow } from "@/lib/pay-history";
 import { db, must, rpc } from "./db";
 import { billDelete, decryptBill, payappEnabled, businessPayEnabled } from "./payapp";
 import { packByCode, AUTO_CHARGE_CONSENT_VERSION } from "./credit-pricing";
@@ -47,10 +48,12 @@ export async function billingStatus(a: Pick<Actor, "isOwner" | "workspaceId">, l
   if (w.error) w = await q("plan,billing_state,plan_renews_at,plan_grace_until");
   const ws = must(w) as unknown as { auto_charge_pack?: string | null; auto_charge_paused_at?: string | null; plan: string; billing_state: string | null; plan_renews_at: string | null; plan_grace_until: string | null; plan_cancel_at?: string | null } | null;
   if (!ws) return { ok: false as const, error: "not_found" };
-  const [card, pays] = await Promise.all([
+  const payQ = (cols: string) => db().from("payments").select(cols).eq("workspace_id", a.workspaceId).order("created_at", { ascending: false }).limit(limit);
+  const [card, pays0] = await Promise.all([
     db().from("workspace_billing_cards").select("card_name,card_mask,registered_at").eq("workspace_id", a.workspaceId).maybeSingle(),
-    db().from("payments").select("kind,amount,status,paid_at,created_at").eq("workspace_id", a.workspaceId).order("created_at", { ascending: false }).limit(limit),
+    payQ("kind,amount,status,paid_at,created_at,pack_items"),
   ]);
+  const pays = pays0.error ? await payQ("kind,amount,status,paid_at,created_at") : pays0; // pack_items 열이 없는 DB 는 팩 이름 없이 읽는다
   const c = card.error ? null : (card.data as { card_name: string | null; card_mask: string | null; registered_at: string } | null);
   // 자동 충전을 켜 둔 채 카드가 없으면 정기 작업이 건너뛴다. 화면이 "카드 없음으로 멈춤"을 보여 줄 수 있게 따로 알린다.
   const auto_charge_waiting_card = !!ws.auto_charge_pack && !ws.auto_charge_paused_at && !c;
@@ -60,7 +63,7 @@ export async function billingStatus(a: Pick<Actor, "isOwner" | "workspaceId">, l
     plan: ws.plan, billing_state: ws.billing_state, next_payment_at: ws.plan_renews_at, grace_until: ws.plan_grace_until,
     cancel_scheduled: !!ws.plan_cancel_at, cancel_effective_at: ws.plan_cancel_at ?? null,
     card: c ? { registered: true, card_name: c.card_name, card_mask: c.card_mask, registered_at: c.registered_at } : { registered: false },
-    recent_payments: pays.error ? [] : pays.data,
+    recent_payments: (pays.error ? [] : pays.data) as unknown as PayRow[],
   };
 }
 

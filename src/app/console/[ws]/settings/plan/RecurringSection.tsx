@@ -21,6 +21,7 @@ export default function RecurringSection({ locale, ws, v }: { locale: Locale; ws
   const nowWon = vat(keep.reduce((a, i) => a + i.price, 0));
   const grace = v.plan === "business" && v.state === "past_due" && v.graceUntil ? v.graceUntil : null;
   const failedAt = grace ? v.nextAt ?? new Date(Date.parse(grace) - 7 * 86400_000).toISOString() : null; // 실패해도 next_payment_at 은 그대로다
+  const packGrace = !grace && pk?.graceUntil ? pk.graceUntil : null; // 개별팩 매달 결제 실패 유예
   const close = () => { setAsk(null); setErr(""); };
   const btn = (label: string, on: () => void) => own && <div className="actions"><button type="button" className="q-btn outline xs" disabled={busy} onClick={on}>{label}</button></div>;
   const row = (title: string, sub: string, act?: React.ReactNode, key?: string) => (
@@ -32,6 +33,9 @@ export default function RecurringSection({ locale, ws, v }: { locale: Locale; ws
       <h2>{T("settings.plan.mg.rec.title")}</h2>
       {grace && failedAt && (
         <div className="q-note warn" role="alert"><div><b>{T("settings.plan.mg.rec.failTitle", { date: day(failedAt) })}</b>{T("settings.plan.mg.rec.failBody", { date: day(grace) })}</div></div>
+      )}
+      {packGrace && (
+        <div className="q-note warn" role="alert"><div><b>{T("settings.plan.mg.rec.packFailTitle")}</b>{T(v.card ? "settings.plan.mg.rec.packFailBody" : "settings.plan.mg.rec.packFailNoCard", { date: day(packGrace) })}</div></div>
       )}
       <div className="q-imp">
         {v.plan === "business" && (v.cancelAt

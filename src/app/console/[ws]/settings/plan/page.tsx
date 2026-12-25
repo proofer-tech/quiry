@@ -10,6 +10,7 @@ import { businessPayEnabled, packPayEnabled } from "@/lib/payapp";
 import PackResume from "./single/PackResume";
 import ChargePanel from "./ChargePanel";
 import BillingPanel, { type BillView } from "./BillingPanel";
+import { historyLines } from "@/lib/pay-history";
 import { billingStatus } from "@/lib/billing-cancel";
 import { creditUsage, creditUpcoming, METERS } from "@/lib/credits-data";
 import { planLimit, getPlanTable, type LimitKey } from "@/lib/plan-table";
@@ -70,7 +71,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
         bill = {
           isOwner: ctx.isOwner, plan: s.plan, state: s.billing_state, nextAt: s.next_payment_at, graceUntil: s.grace_until, cancelAt: s.cancel_effective_at,
           card: c.registered ? { name: c.card_name ?? null, mask: c.card_mask ?? null } : null,
-          payments: (s.recent_payments as { kind: string; amount: number; status: string; paid_at: string | null; created_at: string }[]).map((p) => ({ kind: p.kind, amount: p.amount, status: p.status, at: p.paid_at ?? p.created_at })),
+          payments: historyLines(s.recent_payments),
         };
         const a = await db().from("workspaces").select("auto_charge_pack,auto_charge_paused_at").eq("id", ctx.workspace.id).single();
         if (!a.error) { const r = a.data as { auto_charge_pack: string | null; auto_charge_paused_at: string | null }; auto = { pack: r.auto_charge_pack, paused: !!r.auto_charge_paused_at, waitingCard: s.auto_charge_waiting_card }; }
@@ -89,13 +90,12 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
         const price = (c: string) => packs[c]?.price_won ?? 0;
         const supply = on.reduce((a, r) => a + price(r.pack), 0);
         const renew = await db().from("workspaces").select("pack_renews_at").eq("id", ctx.workspace.id).single();
-        const pay = await db().from("payments").select("amount,status,pack_items,pack_mode,paid_at,created_at").eq("workspace_id", ctx.workspace.id).eq("kind", "app_pack").order("created_at", { ascending: false }).limit(10);
+        const gr = await db().from("workspaces").select("pack_grace_until").eq("id", ctx.workspace.id).single(); // 열이 없는 DB 는 유예 없이 연다
         packView = {
           items: on.map((r) => ({ pack: r.pack, removeAt: r.remove_at ?? null, price: price(r.pack), credits: packs[r.pack]?.monthly_credits ?? 0 })),
           nextAt: renew.error ? null : (renew.data as { pack_renews_at: string | null }).pack_renews_at,
           monthly: supply + Math.round(supply * 0.1),
-          payments: ((pay.data ?? []) as { amount: number; status: string; pack_items: { pack: string; price: number }[] | null; pack_mode: string | null; paid_at: string | null; created_at: string }[])
-            .map((p) => ({ amount: p.amount, status: p.status, mode: p.pack_mode, items: p.pack_items ?? [], at: p.paid_at ?? p.created_at })),
+          graceUntil: gr.error ? null : (gr.data as { pack_grace_until: string | null }).pack_grace_until,
         };
       }
     } catch { packView = null; }
@@ -104,7 +104,10 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
     bill = { isOwner: ctx.isOwner, plan: w.plan, state: null, nextAt: null, graceUntil: null, cancelAt: null, card: null, payments: [] };
     try {
       const s = await billingStatus({ isOwner: true, workspaceId: ctx.workspace.id }, 10);
-      if (s.ok && s.card.registered) { const c = s.card as { card_name?: string | null; card_mask?: string | null }; bill.card = { name: c.card_name ?? null, mask: c.card_mask ?? null }; }
+      if (s.ok) {
+        bill.payments = historyLines(s.recent_payments);
+        if (s.card.registered) { const c = s.card as { card_name?: string | null; card_mask?: string | null }; bill.card = { name: c.card_name ?? null, mask: c.card_mask ?? null }; }
+      }
     } catch { /* 카드 없이 보인다 */ }
   }
   if (bill && packView) bill.pack = packView;
@@ -174,7 +177,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
         ) : null}
         {free && <UpgradeNote locale={L} full={fullKeys} bizPay={bizPay} />}
         {!partner && canCharge && <div id="charge" style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 24 }}>
-          <div className="q-sech"><h2>{T("settings.plan.charge")} <span className="q-chip" style={{ marginLeft: 6 }}>Business</span></h2></div>
+          <div className="q-sech"><h2>{T("settings.plan.charge")}</h2></div>
           <ChargePanel locale={L} ws={ws} payEnabled={payEnabled} isOwner={ctx.isOwner} canCharge={canCharge} apps={w.plan === "free" && w.workspace_app_packs.length > 0 ? w.workspace_app_packs.map((x) => x.pack) : undefined} balance={Number(avail ?? 0)} cardPay={bill ? { card: !!bill.card, autoPack: auto.pack, paused: auto.paused } : null} />
         </div>}
       </div>
