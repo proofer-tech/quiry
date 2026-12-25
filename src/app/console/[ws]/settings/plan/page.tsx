@@ -53,9 +53,9 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   // Business+ 시작: BUSINESS_PAY_ENABLED 와 PAYAPP_ENABLED 가 모두 켜져 있을 때만 열린다. 카드와 동의 기록이 있으면 등록 결제창에서 돌아온 것이다.
   let bizPay: BizPay = { mode: "off", cardReady: false };
   if (w.plan === "free" && businessPayEnabled(process.env, ctx.workspace.id)) {
-    const card = await db().from("workspace_billing_cards").select("workspace_id").eq("workspace_id", ctx.workspace.id).maybeSingle();
+    const card = await db().from("workspace_billing_cards").select("card_name,card_mask").eq("workspace_id", ctx.workspace.id).maybeSingle(); // 암호화된 빌키는 읽지 않는다
     const consented = await rpc<boolean>("business_consent_get", { p_ws: ctx.workspace.id }).catch(() => null);
-    if (consented !== null) bizPay = { mode: ctx.isOwner ? "owner" : "member", cardReady: ctx.isOwner && !card.error && !!card.data && consented === true }; // 동의 기록 함수가 없는 DB 에서는 닫아 둔다
+    if (consented !== null) bizPay = { mode: ctx.isOwner ? "owner" : "member", cardReady: ctx.isOwner && !card.error && !!card.data && consented === true, card: ctx.isOwner && !card.error && card.data ? { name: (card.data as { card_name: string | null }).card_name, mask: (card.data as { card_mask: string | null }).card_mask } : null }; // 동의 기록 함수가 없는 DB 에서는 닫아 둔다
   }
   // 개별팩 첫 결제: 카드가 있을 때만 PackResume 이 결제를 요청한다(표시가 있어도 카드 없이 돌아온 화면은 결제하지 않는다).
   let packCardReady = false;

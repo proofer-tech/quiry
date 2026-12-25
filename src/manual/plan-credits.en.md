@@ -21,7 +21,7 @@ Business+ unlocks features Free does not have.
 
 Partner has everything in Business+, plus an order-form contract, billing and settlement terms, and dedicated support. Once you pass 100,000 customer contacts, you are on Partner. Workspaces already on Partner stay on Partner.
 
-You pay for credit top-ups right on the plan screen. Start Business+ with **Start Business+** on the plan screen. On a workspace where payment is not open yet, that button opens an inquiry window instead. Leave an inquiry and we will get back to you. If you need a tax invoice, say so in the inquiry and we will issue it.
+You pay for credit top-ups right on the plan screen. Start Business+ with **Start Business+** on the plan screen. If a card is already registered, press **Pay with this card** to make the first payment without entering card details again. To use a different card, press **Pay with another card** and register it. On a workspace where payment is not open yet, that button opens an inquiry window instead. Leave an inquiry and we will get back to you. If you need a tax invoice, say so in the inquiry and we will issue it.
 
 ## Using just one app: app packs
 
