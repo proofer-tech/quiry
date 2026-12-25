@@ -62,7 +62,7 @@ For example, adding form (KRW 14,900) with 16 days left of a 31-day cycle costs 
 
 ### Removing a pack
 
-When you remove a pack, you keep using it **until the next billing date**, and it is not charged from that day. You can undo the removal any time before then. Fees you already paid are not refunded by the day. If you remove every pack, you move to Free on the billing date. You remove each pack separately under **Recurring payment**. The steps are in [Managing payment](#managing-payment) below.
+When you remove a pack, you keep using it **until the next billing date**, and it is not charged from that day. You can undo the removal any time before then. Fees you already paid are not refunded by the day. If you remove every pack, you move to Free on the billing date. You remove each pack separately under **Recurring payments**. The steps are in [Managing payment](#managing-payment) below.
 
 ### Switching to Business+
 
@@ -82,13 +82,13 @@ On a workspace that has started paying, the lower part of **Settings > Plan** ha
 
 | Section | What is in it |
 |---|---|
-| Recurring payment | Monthly price, next billing date, **Cancel plan** |
+| Recurring payments | Monthly price, next billing date, **Cancel** |
 | Payment card | The registered card, **Delete**, **Register card** |
 | Payment history | Date, item, amount, status |
 
 ### Deleting a card and registering again
 
-There is no button to swap a card. Press **Delete** under **Payment card**, then **Delete card** in the confirmation window, and the card is removed. Then follow **Register card** to add the new one.
+There is no button to swap a card. Press **Delete** under **Payment card**, then **Delete** in the confirmation window, and the card is removed. Then follow **Register card** to add the new one.
 
 While there is no card:
 
@@ -101,21 +101,21 @@ The steps are the same during a grace period after a failed payment. Check the c
 
 ### Canceling Business+ and undoing it
 
-Press **Cancel plan** under **Recurring payment** and confirm in the window. You keep Business+ until the next billing date, then you move to Free without a charge that day. Fees already paid are not refunded.
+Press **Cancel** under **Recurring payments** and confirm in the window. You keep Business+ until the next billing date, then you move to Free without a charge that day. Fees already paid are not refunded.
 
-Once cancellation is scheduled, you see **Business+ will be canceled**, and the Payment card section says the card is not used from that date. Until the billing date, press **Undo cancellation** any time to go back.
+Once cancellation is scheduled, you see **Business+ cancellation scheduled**, and the Payment card section says the card is not used from that date. Until the billing date, press **Undo cancellation** any time to go back.
 
 ### Removing an app pack and undoing it
 
-On a workspace with app packs, each pack you use is listed under **Recurring payment**. Press **Remove** on the pack and confirm in the window. The window shows your current monthly charge and the monthly charge after removal.
+On a workspace with app packs, each pack you use is listed under **Recurring payments**. Press **Remove** on the pack and confirm in the window. The window shows your current monthly charge and the monthly charge after removal.
 
-- A pack scheduled for removal is marked **Pack removal scheduled**, and you keep using it until the next billing date. It drops out of the charge from the next payment.
+- A pack scheduled for removal is marked **form pack removal scheduled**, and you keep using it until the next billing date. It drops out of the charge from the next payment.
 - Before the billing date, press **Undo removal** to put it back.
 - If you remove every pack, you move to Free on the billing date.
 
 ### Reading the payment history
 
-**Payment history** lists monthly fees and top-up payments, one line each, with a status of done, failed, or canceled. If a payment failed, the Recurring payment section also shows the date it failed and the date we retry.
+**Payment history** lists monthly fees and top-up payments, one line each, with a status of done, failed, or canceled. If a payment failed, the Recurring payments section also shows the date it failed and the date we retry.
 
 ## Limits on Free
 
