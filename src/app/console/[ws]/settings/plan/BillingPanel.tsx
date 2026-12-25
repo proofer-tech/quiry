@@ -45,7 +45,7 @@ export default function BillingPanel({ locale, ws, v }: { locale: Locale; ws: st
     setErr(""); setBusy(true);
     try {
       const r = await startCardRegistration(ws, name, phone);
-      if (r.ok) { window.location.href = r.payurl; return; }
+      if (r.ok) { sessionStorage.removeItem("quiry.pack.start"); window.location.href = r.payurl; return; }
       setErr(T(`settings.plan.mg.err.${KNOWN.includes(r.error) ? r.error : "other"}`));
     } catch { setErr(T("settings.plan.mg.err.other")); }
     setBusy(false);

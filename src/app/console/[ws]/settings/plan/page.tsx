@@ -55,6 +55,9 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
     const consented = await rpc<boolean>("business_consent_get", { p_ws: ctx.workspace.id }).catch(() => null);
     if (consented !== null) bizPay = { mode: ctx.isOwner ? "owner" : "member", cardReady: ctx.isOwner && !card.error && !!card.data && consented === true }; // 동의 기록 함수가 없는 DB 에서는 닫아 둔다
   }
+  // 개별팩 첫 결제: 카드가 있을 때만 PackResume 이 결제를 요청한다(표시가 있어도 카드 없이 돌아온 화면은 결제하지 않는다).
+  let packCardReady = false;
+  if (ctx.isOwner && packPayEnabled(process.env)) { const c = await db().from("workspace_billing_cards").select("workspace_id").eq("workspace_id", ctx.workspace.id).maybeSingle(); packCardReady = !c.error && !!c.data; }
   // 결제 관리: 두 플래그가 모두 켜져 있고 Business 이거나 등록한 카드가 있을 때만 연다. 새 열이나 표가 없는 DB 에서는 읽기가 실패해도 이 영역만 닫는다.
   let bill: BillView | null = null;
   let auto = { pack: null as string | null, paused: false, waitingCard: false };
@@ -120,7 +123,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   return (
     <section>
       <header className="q-head"><div><h1>{T("settings.nav.plan")}</h1><p className="q-muted">{T("settings.plan.lead")}</p></div></header>
-      {ctx.isOwner && packPayEnabled(process.env) && <PackResume locale={L} ws={ws} />}
+      {ctx.isOwner && packPayEnabled(process.env) && <PackResume locale={L} ws={ws} cardReady={packCardReady} />}
       {from === "term" && <div className="q-from" role="note"><Icon name="info" /><div><b>{T("settings.plan.fromTermTitle")}</b>{T("settings.plan.fromTermBody")}</div></div>}
       <div className="q-sec first">
         <div className="q-sech"><h2>{T("settings.plan.now")} <span className={`q-chip${free ? "" : " brand"}`} style={{ marginLeft: 6 }}>{w.plan.charAt(0).toUpperCase() + w.plan.slice(1)}</span></h2><Link className="q-link" href={`/console/${ws}/settings/plan/credits`}>{T("settings.plan.creditLog")}</Link></div>

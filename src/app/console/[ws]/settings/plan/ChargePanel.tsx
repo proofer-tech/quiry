@@ -67,7 +67,7 @@ export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge
     setBusy(true);
     try {
       const r = await chargeCredits(ws, p.code, agree);
-      if (r.ok) { sessionStorage.setItem(WAIT_KEY, JSON.stringify({ at: Date.now(), id: r.paymentId })); setStep(false); setArmed((x) => x + 1); setBusy(false); return; }
+      if (r.ok) { sessionStorage.removeItem("quiry.pack.start"); sessionStorage.setItem(WAIT_KEY, JSON.stringify({ at: Date.now(), id: r.paymentId })); setStep(false); setArmed((x) => x + 1); setBusy(false); return; }
       setErr(T(`settings.plan.err.${["flag_off", "forbidden", "no_card", "in_progress", "consent_required"].includes(r.error) ? r.error : "card_other"}`));
     } catch { setErr(T("settings.plan.err.card_other")); }
     setBusy(false);

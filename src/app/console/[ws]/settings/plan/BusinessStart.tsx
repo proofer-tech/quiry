@@ -49,7 +49,7 @@ export default function BusinessStart({ locale, ws, resume, usingPacks = false, 
     setBusy(true);
     try {
       const r = await startBusinessSignupAction(ws, name, phone, agree);
-      if (r.ok) { sessionStorage.setItem(BIZ_KEY, String(Date.now())); window.location.href = r.payurl; return; }
+      if (r.ok) { sessionStorage.removeItem("quiry.pack.start"); sessionStorage.setItem(BIZ_KEY, String(Date.now())); window.location.href = r.payurl; return; }
       fail(r.error);
     } catch { fail("other"); }
     setBusy(false);
