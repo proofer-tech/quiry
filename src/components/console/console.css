@@ -1738,7 +1738,12 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-tier:has(input:checked) { box-shadow: inset 0 0 0 2px var(--q-primary); background: var(--q-primary-soft); }
 .q-tier .tn { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .q-tier .tn small { font-size: 12px; color: var(--q-ink-sub); }
-.q-tier .tp { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; white-space: nowrap; }
+.q-tier .tp { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; text-align: right; min-width: 0; }
+.q-tier .tp b, .q-tier .tp s { white-space: nowrap; }
+.q-tier .tp small { white-space: normal; }
+.q-tier { flex-wrap: wrap; }
+.q-tier .tn { flex: 1 1 120px; }
+.q-tier .tp { flex: 1 1 auto; }
 .q-tier .tp b { font-size: 16px; font-weight: 700; }
 .q-tier .tp s { font-size: 12px; color: var(--q-ink-sub); }
 .q-tier .tp small { font-size: 11.5px; color: var(--q-ink-sub); }
@@ -1765,7 +1770,7 @@ a.q-src-form:hover { background: #D5EEF0; }
 .q-rp-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .q-rp-h b { display: block; font-size: 16px; }
 .q-rp-f { display: flex; justify-content: flex-end; }
-@media (max-width: 767px) { .q-tiers { grid-template-columns: 1fr; } .q-pmeter-leg { flex-direction: column; } }
+@media (max-width: 767px) { .q-hist th, .q-hist td { padding: 10px 8px; } .q-hist td:first-child { white-space: normal !important; } .q-hist td:last-child, .q-hist th:last-child { white-space: nowrap; } .q-tiers { grid-template-columns: 1fr; } .q-pmeter-leg { flex-direction: column; } }
 /* 크레딧 0 안내(티켓 af07c9d5, SettingsPlanEmpty) */
 .q-note.q-empty0 { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
 .q-empty0 .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }

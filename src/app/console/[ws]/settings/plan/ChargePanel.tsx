@@ -139,7 +139,6 @@ export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge
           {isOwner && <div><button type="button" className="q-btn outline" onClick={() => setAutoStep(true)}>{T("settings.plan.auto.resume")}</button></div>}
         </div>
       )}
-      {cardPay && !isOwner && <p className="q-muted">{T("settings.plan.ownerOnly")}</p>}
       {autoStep && cardPay && isOwner && (
         <PayDialog locale={locale} title={T("settings.plan.auto.askTitle")} busy={autoBusy} err={autoErr} onClose={() => { setAutoStep(false); setAutoErr(""); }}
           acts={<>
@@ -177,7 +176,7 @@ export default function ChargePanel({ locale, ws, payEnabled, isOwner, canCharge
             <Link className="q-link" href="/docs/plan-credits" target="_blank">{T("settings.plan.help")}</Link></PayCheck>
         </PayDialog>
       )}
-      <div className="q-payrow"><p className="q-muted">{T("settings.plan.refundNote")}</p><button type="button" className="q-btn" disabled={blocked} onClick={pay}>{T("settings.plan.pay")}</button></div>
+      <div className="q-payrow"><p className="q-muted">{T("settings.plan.refundNote")}</p>{(isOwner || !blocked) && <button type="button" className="q-btn" disabled={blocked} onClick={pay}>{T("settings.plan.pay")}</button>}</div>
       {closed && (
         <div className="q-note" role="status">
           {T("settings.plan.payClosed")}{" "}

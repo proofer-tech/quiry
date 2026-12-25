@@ -18,7 +18,7 @@ export default function HistorySection({ locale, v }: { locale: Locale; v: BillV
       <h2>{T("settings.plan.mg.history")}</h2>
       {rows.length ? (
         <div className="q-table-wrap">
-          <table className="q-table">
+          <table className="q-table q-hist">
             <thead><tr><th>{T("settings.plan.mg.col.date")}</th><th>{T("settings.plan.mg.col.what")}</th><th className="is-num">{T("settings.plan.mg.col.amount")}</th><th className="is-num">{T("settings.plan.mg.col.status")}</th></tr></thead>
             <tbody>
               {rows.map((r, i) => (
