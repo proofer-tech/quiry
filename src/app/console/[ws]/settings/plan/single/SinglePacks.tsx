@@ -11,7 +11,7 @@ import { t, type Locale } from "@/lib/i18n";
 import { BUSINESS_PRICE_WON, type AppPack } from "@/lib/plan-table";
 import { cartOf, type Cart } from "@/lib/pack-cart";
 import PayDialog, { PaySum, PayField, PayCheck } from "../PayDialog";
-import { startPackSignupAction, chargePacksAction } from "../card-actions";
+import { startPackSignupAction, chargePacksAction, removePacksAction, undoRemovePacksAction } from "../card-actions";
 
 const FEATURES: Record<PackApp, number> = { chat: 2, send: 2, form: 2, term: 2, link: 1 };
 const COLOR: Record<PackApp, [string, string]> = { chat: ["#EEF2FF", "#344FE0"], send: ["#FFF1E8", "#C2410C"], form: ["#E8F6F7", "#0E7581"], term: ["#F1F7E6", "#4D7C0F"], link: ["#E6F4FC", "#0A7BC4"] };
@@ -22,7 +22,7 @@ type Tr = (k: string, v?: Record<string, string | number>) => string;
 
 // 개별팩 카드 다섯 개와 담기 드로어. 가격과 크레딧은 plan-table 에서 받은 packs 에서만 읽고, 결제 금액은 서버가 다시 계산해 다르면 청구하지 않는다.
 // 결제가 열려 있으면(pay.open) 드로어 마지막 버튼이 결제 확인 팝업(PayDialog)을 열고, 닫혀 있으면 담은 팩과 금액을 실은 문의를 연다.
-export default function SinglePacks({ locale, ws, packs, on, pay }: { locale: Locale; ws: string; packs: AppPack[]; on: string[]; pay: PackPayInfo }) {
+export default function SinglePacks({ locale, ws, packs, on, removing = [], pay }: { locale: Locale; ws: string; packs: AppPack[]; on: string[]; removing?: string[]; pay: PackPayInfo }) {
   const T: Tr = (k, v) => t(locale, k, v);
   const n = (v: number) => v.toLocaleString(locale === "en" ? "en-US" : "ko-KR");
   const [picks, setPicks] = useState<string[]>([]);
@@ -56,7 +56,7 @@ export default function SinglePacks({ locale, ws, packs, on, pay }: { locale: Lo
       </div>
       <div className="q-bundle"><p>{T("settings.plan.single.bundle", { biz: n(BUSINESS_PRICE_WON) })}</p><Link className="q-btn outline" href={`/console/${ws}/settings/plan#plans`}>{T("settings.plan.single.toBiz")}</Link></div>
       <p className="q-muted">{T("settings.plan.single.note")}</p>
-      {view === "open" && <Drawer locale={locale} ws={ws} packs={packs} on={on} picks={picks} c={c} pay={pay} T={T} n={n} put={put} out={out} onPay={() => setView("pay")} onClose={() => { setView("closed"); cartBtn.current?.focus(); }} />}
+      {view === "open" && <Drawer locale={locale} ws={ws} packs={packs} on={on} removing={removing} picks={picks} c={c} pay={pay} T={T} n={n} put={put} out={out} onPay={() => setView("pay")} onClose={() => { setView("closed"); cartBtn.current?.focus(); }} />}
       {view === "pay" && <PackPay locale={locale} ws={ws} packs={packs} on={on} picks={picks} c={c} pay={pay} T={T} n={n} onClose={() => setView("open")} />}
     </div>
   );
@@ -65,8 +65,11 @@ export default function SinglePacks({ locale, ws, packs, on, pay }: { locale: Lo
 const fmtDate = (locale: Locale, s: string) => { const [y, m, d] = s.split("-").map(Number); return locale === "en" ? new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }) : `${y}년 ${m}월 ${d}일`; };
 const fmtMd = (locale: Locale, s: string) => { const [, m, d] = s.split("-").map(Number); return locale === "en" ? new Date(Date.UTC(2000, m - 1, d)).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }) : `${m}월 ${d}일`; };
 const FOCUSABLE = "button:not([disabled]),input:not([disabled]),a[href]";
-function Drawer({ locale, ws, packs, on, picks, c, pay, T, n, put, out, onPay, onClose }: { locale: Locale; ws: string; packs: AppPack[]; on: string[]; picks: string[]; c: Cart; pay: PackPayInfo; T: Tr; n: (v: number) => string; put: (c: string) => void; out: (c: string) => void; onPay: () => void; onClose: () => void }) {
-  const id = useId(), box = useRef<HTMLElement>(null);
+function Drawer({ locale, ws, packs, on, removing, picks, c, pay, T, n, put, out, onPay, onClose }: { locale: Locale; ws: string; packs: AppPack[]; on: string[]; removing: string[]; picks: string[]; c: Cart; pay: PackPayInfo; T: Tr; n: (v: number) => string; put: (c: string) => void; out: (c: string) => void; onPay: () => void; onClose: () => void }) {
+  const id = useId(), box = useRef<HTMLElement>(null), router = useRouter();
+  const [busy, setBusy] = useState(false);
+  // 소유자만 누른다. 서버(removePacksAction)도 소유자가 아니면 거절한다.
+  const toggle = async (code: string, undo: boolean) => { setBusy(true); try { await (undo ? undoRemovePacksAction : removePacksAction)(ws, [code]); router.refresh(); } finally { setBusy(false); } };
   useEscape(onClose);
   // PayDialog 와 같다: 열면 닫기 버튼으로 포커스가 가고, Tab 은 안에서만 돌며, 닫으면 열었던 곳으로 돌아간다(담기 버튼은 사라지므로 부모가 담은 개별팩 버튼으로 돌린다).
   useEffect(() => {
@@ -103,8 +106,11 @@ function Drawer({ locale, ws, packs, on, picks, c, pay, T, n, put, out, onPay, o
           <ul className="q-dr-l">
             {rows.map(({ p, using }) => (
               <li key={p.code}>
-                <span className="nm"><b><PackName app={p.code as PackApp} /></b><small>{T(using ? "settings.plan.cart.using" : "settings.plan.cart.row", { n: locale === "en" ? n(p.monthly_credits) : p.monthly_credits / 10000 })}</small></span>
+                <span className="nm"><b><PackName app={p.code as PackApp} /></b><small>{using && removing.includes(p.code) ? `${T("settings.plan.cart.reserved")}` : ""}{using && removing.includes(p.code) ? ". " : ""}{T(using ? "settings.plan.cart.using" : "settings.plan.cart.row", { n: locale === "en" ? n(p.monthly_credits) : p.monthly_credits / 10000 })}</small></span>
                 <span className="q-num">{T("settings.plan.won", { n: n(p.price_won) })}</span>
+                {using && pay.open && pay.isOwner && (removing.includes(p.code)
+                  ? <button type="button" className="q-btn ghost xs" disabled={busy} aria-label={T("settings.plan.cart.unreserveAria", { app: p.code })} onClick={() => toggle(p.code, true)}>{T("settings.plan.cart.unreserve")}</button>
+                  : <button type="button" className="q-btn ghost xs" disabled={busy} aria-label={T("settings.plan.cart.reserveAria", { app: p.code })} onClick={() => toggle(p.code, false)}>{T("settings.plan.cart.reserve")}</button>)}
                 {!using && <button type="button" className="q-btn ghost xs" aria-label={T("settings.plan.cart.removeAria", { app: p.code })} onClick={() => out(p.code)}>{T("settings.plan.cart.remove")}</button>}
               </li>
             ))}

@@ -16,6 +16,9 @@ export default async function PlanSingle({ params }: { params: Promise<{ ws: str
   const ctx = await settingsCtx(ws, undefined, "settings/plan");
   const L = ctx.locale, T = (k: string) => t(L, k);
   const on = (must(await db().from("workspace_app_packs").select("pack").eq("workspace_id", ctx.workspace.id)) as { pack: string }[]).map((r) => r.pack);
+  // 빼기 예약(remove_at) 열이 아직 없는 DB 에서는 예약 없이 본다.
+  const rm = await db().from("workspace_app_packs").select("pack,remove_at").eq("workspace_id", ctx.workspace.id);
+  const removing = rm.error ? [] : ((rm.data ?? []) as { pack: string; remove_at: string | null }[]).filter((r) => r.remove_at).map((r) => r.pack);
   // 결제일(pack_renews_at)과 결제일 숫자는 개별팩 마이그레이션 전 DB 에는 없다. 읽지 못하면 첫 시작으로 본다.
   const st = await db().from("workspaces").select("pack_renews_at,billing_anchor_day").eq("id", ctx.workspace.id).maybeSingle();
   const wsRow = (st.error ? null : st.data) as { pack_renews_at: string | null; billing_anchor_day: number | null } | null;
@@ -31,7 +34,7 @@ export default async function PlanSingle({ params }: { params: Promise<{ ws: str
         <h1>{T("settings.plan.single.title")}</h1>
         <p className="q-muted">{T("settings.plan.single.lead")}</p>
       </header>
-      <SinglePacks locale={L} ws={ws} packs={packs} on={on} pay={pay} />
+      <SinglePacks locale={L} ws={ws} packs={packs} on={on} removing={removing} pay={pay} />
     </section>
   );
 }

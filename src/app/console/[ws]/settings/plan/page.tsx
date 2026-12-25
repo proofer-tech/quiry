@@ -109,8 +109,9 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   }
   if (bill && packView) bill.pack = packView;
   const kst = new Date(Date.now() + 9 * 3600_000);
-  const refillDate = `${kst.getUTCMonth() === 11 ? 1 : kst.getUTCMonth() + 2}월 1일`;
-  const day = (iso: string) => { const d = new Date(Date.parse(iso) + 9 * 3600_000); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
+  const nextM = kst.getUTCMonth() === 11 ? 1 : kst.getUTCMonth() + 2;
+  const refillDate = L === "en" ? new Date(Date.UTC(2000, nextM - 1, 1)).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }) : `${nextM}월 1일`;
+  const day = (iso: string) => { const d = new Date(Date.parse(iso) + 9 * 3600_000); return L === "en" ? d.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }) : `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
   const partner = monthly === null; // 크레딧 한도가 없는 계약 플랜(Partner)
   const free = w.plan === "free"; // 플랜 코드로 판정한다. 한도 막대는 lim() 값을 직접 쓴다
   const rows: [string, number, number | null, string][] = [
