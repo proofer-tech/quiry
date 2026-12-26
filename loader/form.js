@@ -1,6 +1,6 @@
 /* 설문 모듈(/m/form.js): Quiry.form.open(id, { mode, values, onSubmit }), Quiry.form.close(), data-quiry-form="<설문 id>" 요소 클릭.
  * <script src="https://quiry.me/m/form.js" async> 로 붙고 코어(core.js)보다 먼저 와도 된다. 등록은 Quiry.module(이름, 버전, 구현).
- * mode: modal(기본, 휴대폰은 전체 화면) | layer(전체 레이어) | page(form 호스트 단독 주소로 이동) | embed(target 자리에 끼움, Partner 전용, 코드 없이는 <div data-quiry-form="id" data-mode="embed">).
+ * mode: modal(기본, 휴대폰은 전체 화면) | layer(전체 레이어) | page(form 호스트 단독 주소로 이동) | embed(target 자리에 끼움, Business+ 와 Partner 전용, 코드 없이는 <div data-quiry-form="id" data-mode="embed">).
  * 설문 내용은 form 호스트 /f/<id>?embed 를 iframe 으로 띄운다. values 는 주소 해시(#v=JSON)로 넘겨 서버 로그에 남기지 않는다. 시작 페이지는 site 쿼리(해시 없는 사이트 주소)로 넘긴다. */
 (function (w, d) {
   var s = d.currentScript;
@@ -26,7 +26,7 @@
         var m = e.data;
         if (e.origin != fb || !m || m.quiry !== true || e.source != ef.contentWindow) return;
         if (m.type == "form-height" && m.h > 0) ef.style.height = m.h + "px";
-        if (m.type == "form-unavailable") { eoff(); console.warn("[quiry] Partner 전용이에요"); }
+        if (m.type == "form-unavailable") { eoff(); console.warn("[quiry] Business+, Partner 전용"); }
         if (m.type == "form-submitted") sub(m);
       };
       w.addEventListener("message", em); t.appendChild(ef);
