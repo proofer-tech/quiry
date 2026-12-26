@@ -11,18 +11,18 @@ export default function SiteWidget() {
   const path = usePathname() ?? "/";
   // 아무것도 그리지 않으니 첫 렌더부터 호스트를 읽는다(effect 로 미루면 방문자 화면에 위젯이 한 번 붙었다 떨어진다)
   const [host] = useState(() => (typeof location !== "undefined" ? location.hostname : ""));
-  const mode = widgetMode(host, path);
-  const skip = mode === "none";
-  // 오류 화면(ErrorScreen, 클래스 er)에는 콘솔 레일이 없어 레일 버튼으로 열 수 없으므로 콘솔 경로여도 런처를 보인다.
-  // 클라이언트에서 오류 경계가 나중에 떠도 알 수 있게 ErrorScreen 이 마운트되면 이벤트를 보낸다
-  const [errPage, setErrPage] = useState(false);
+  const [framed] = useState(() => typeof window !== "undefined" && window.top !== window.self);
+  // 오류 화면(ErrorScreen, 클래스 er)을 본 경로. 클라이언트에서 오류 경계가 나중에 뜨거나 걷혀도 알 수 있게
+  // ErrorScreen 이 마운트, 언마운트 때 이벤트를 보내고, 경로가 바뀌면 다시 확인한다
+  const [errAt, setErrAt] = useState<string | null>(null);
   useEffect(() => {
-    const on = () => setErrPage(true);
-    if (document.querySelector(".er")) on();
-    window.addEventListener("quiry:errorpage", on);
-    return () => window.removeEventListener("quiry:errorpage", on);
-  }, []);
-  const hideLauncher = mode === "hidden" && !errPage;
+    const check = () => setErrAt(document.querySelector(".er") ? path : null);
+    check();
+    window.addEventListener("quiry:errorpage", check);
+    return () => window.removeEventListener("quiry:errorpage", check);
+  }, [path]);
+  const mode = widgetMode(host, path, errAt === path, framed);
+  const skip = mode === "none", hideLauncher = mode === "hidden";
   useEffect(() => {
     if (skip) return;
     const off = mountQuiry(hideLauncher ? { "data-workspace": "proofer", "data-widget": "quiry", "data-launcher": "false" } : { "data-workspace": "proofer", "data-widget": "quiry" });

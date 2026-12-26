@@ -23,7 +23,7 @@ quiry 는 프루퍼 사이트의 문의 채팅이다. Next.js 16 app router, Sup
 - 로더는 호스트 페이지 전역을 더럽히지 않는다(`window.Quiry` 외 전역 금지).
 
 ## 자체 문의 위젯
-- quiry 자체 위젯(`SiteWidget`)은 고객의 방문자 화면에 붙이지 않는다. 판정은 `src/components/embed/widget-mode.ts` 한 곳에 두고, 새 `page.tsx` 는 `scripts/test-widget-mode.ts` 의 `PAGES` 에 분류한다. 방문자 화면을 `show` 나 `hidden` 으로 분류하면 잡는다.
+- quiry 자체 위젯(`SiteWidget`)은 고객의 방문자 화면에 붙이지 않는다. 예외로 공개 약관과 수신 거부의 오류 화면(`ErrorScreen`, 404 포함)은 직접 열었을 때 붙이고, iframe 안에서는 붙이지 않는다. 판정은 `src/components/embed/widget-mode.ts` 한 곳에 두고, 새 `page.tsx` 는 `scripts/test-widget-mode.ts` 의 `PAGES` 에 분류한다. 방문자 화면을 `show` 나 `hidden` 으로 분류하면 잡는다.
 
 ## 디자인 시스템
 - 색, 반경, 글자 크기는 `--q-*` 토큰(`src/lib/theme.ts`, `src/styles/q-base.css`)으로만 쓴다. CSS 와 인라인 스타일의 하드코딩 hex, px 반경은 needs_work 로 잡는다.

@@ -48,7 +48,11 @@ export default function ErrorScreen({ kind, locale, reset, who, email, next, sb 
     const h = errorHome(location.protocol, location.host);
     if (h) { setHome(h.origin); setChat(h.chat); }
   }, []);
-  useEffect(() => { window.dispatchEvent(new Event("quiry:errorpage")); }, []);
+  useEffect(() => {
+    const tell = () => window.dispatchEvent(new Event("quiry:errorpage"));
+    tell();
+    return () => { tell(); };
+  }, []);
   const nf = kind === "notFound";
   const scene = { notFound: "cut", server: "tangle", forbidden: "lock", linkExpired: "clock" } as const;
   return (

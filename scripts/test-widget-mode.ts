@@ -29,6 +29,19 @@ const rows: [string[], WidgetMode, string][] = [
 ];
 for (const [hosts, mode, paths] of rows) for (const h of hosts) for (const p of paths.split(" ")) assert.equal(widgetMode(h, p), mode, `${h}${p}`);
 
+// 1-2. 오류 화면: 공개 약관과 수신 거부는 직접 열면 보이고 iframe 안에서는 붙이지 않는다. 설문, 짧은 주소, 위젯 화면은 그대로다
+const err: [string, string, WidgetMode, WidgetMode][] = [ // 호스트, 주소, 직접, iframe
+  ["term.quiry.me", "/acme/night_ad", "show", "none"], ["term.localhost", "/nows/privacy", "show", "none"], ["term.localhost", "/acme/privacy/29990101-9", "show", "none"],
+  ["term.localhost", "/nows/terms", "show", "none"], ["term.localhost", "/acme", "show", "none"], ["send.localhost", "/u/nosuch", "show", "none"], ["quiry.me", "/send/u/nosuch", "show", "none"],
+  ["quiry.me", "/term/p/nows/privacy", "show", "none"], ["form.quiry.me", "/f/abc", "none", "none"], ["link.quiry.me", "/abc123", "none", "none"], ["quiry.me", "/link/gone", "none", "none"],
+  ["quiry.me", "/w/acme/main", "none", "none"], ["quiry.me", "/c/acme", "none", "none"], ["quiry.me", "/console/acme", "show", "show"],
+];
+for (const [h, p, top, framed] of err) {
+  assert.equal(widgetMode(h, p, true), top, `err ${h}${p}`);
+  assert.equal(widgetMode(h, p, true, true), framed, `err iframe ${h}${p}`);
+}
+for (const p of ["/acme/privacy", "/acme"]) assert.equal(widgetMode("term.localhost", p, false, true), "none", `iframe ${p}`);
+
 // 2. 모든 page.tsx 는 내부 경로 기준으로 분류돼 있어야 한다([x] 는 x 로 바꿔 판정한다)
 const PAGES: Record<WidgetMode, string> = {
   none: `c c/[site] c/[site]/[conversation] c/last c/me c/new c/offline c/services c/verify w/[...rest] w/[ws]/[widget]
