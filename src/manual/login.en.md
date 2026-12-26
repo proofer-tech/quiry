@@ -17,7 +17,7 @@ If you log in without an invite, the **Get started with quiry** screen opens.
 3. Send the sentence you see to your coding AI as it is. To add it yourself, choose **Paste code**. When the widget shows up on your site, the screen changes to **The widget is live**.
 4. Select **Go to inbox**. You can add the widget later.
 
-Free includes 1 workspace you created, up to 1,000 customer contacts, and 1 webhook. Workspaces you were invited to do not count. If you need more, select **Learn about Partner** on the **Choose a workspace** screen.
+Free includes 1 workspace you created, up to 1,000 customer contacts, and 1 webhook. Workspaces you were invited to do not count. To create more workspaces or webhooks you need Business+ or Partner. App packs do not raise these two limits. For customer contacts, Business+ or even a single app pack takes you up to 100,000. Compare the plans in [Plans and credits](/docs/plan-credits). You can also ask us: on the **Choose a workspace** screen, select **New workspace**, then **Ask about Business** in the window that opens.
 
 ## Log in
 
@@ -33,7 +33,7 @@ If the email does not show up, check your spam folder. If it is still missing, s
 
 If you can enter more than one workspace, the **Choose a workspace** screen comes first. Pick one and the **Inbox** opens.
 
-If a Partner plan ends and you own 2 or more Free workspaces, a screen asks which one to keep. Choose one and the others get **locked**. A locked workspace is hidden from customers and stops taking new inquiries. Existing inquiries and customer info stay as they are, and you can export them from the **Choose a workspace** screen or the locked workspace's address. If you don't choose within 7 days, the workspace with the most recent inquiry is kept. Switch a locked workspace back to Partner and it opens right away. To change which workspace is kept, contact us.
+If Business+ ends and you own 2 or more Free workspaces, a screen asks which one to keep. Choose one and the others get **locked**. A locked workspace is hidden from customers and stops taking new inquiries. Existing inquiries and customer info stay as they are, and you can export them from the **Choose a workspace** screen or the locked workspace's address. If you don't choose within 7 days of the notice, the workspace with the most recent inquiry is kept. Switch a locked workspace back to Business+ and it opens right away. To change which workspace is kept, contact us.
 
 If you do not see the workspace you were invited to, you logged in with a different address from the one that was invited. Select **Log in with another account** and use the address that received the invite.
 

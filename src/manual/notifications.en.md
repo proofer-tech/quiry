@@ -40,7 +40,7 @@ You can receive new conversations and customer messages in another service such 
 3. Paste the webhook URL that service gave you.
 4. Save, then select **Send test** to confirm it actually arrives.
 
-Free includes 1 webhook per workspace. To have more, switch to Partner.
+Free includes 1 webhook per workspace. To have more, you need Business+ or Partner. App packs do not raise this limit.
 
 - Under **Send when**, choose what to receive. **New conversation** and **Customer message** are on from the start, and **Form changes** is off. Turn on **Form changes** to be notified when a survey is created, edited, has its status changed, is deleted, is locked, or is unlocked. The event names are `form.created`, `form.updated`, `form.status_changed`, `form.deleted`, `form.locked`, and `form.unlocked`. Presets send a message with the survey name and an open link.
 - Turn off **Include the customer's name and contact info** to leave customer details out. Do this for channels many people can see.

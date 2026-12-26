@@ -8,7 +8,7 @@ When you open form.quiry.me, you see the surveys of the site picked at the top. 
 
 - The **Default survey** comes with every site from the start. It collects a name and contact in the widget, so it stays pinned to the top of the list. You can try editing it, but changes aren't saved, and it doesn't count toward your survey limit.
 - Click **New survey** to create an empty survey. Free includes 1 survey. Archived surveys count too.
-- A survey marked **Locked** is over the Free limit. You can still view the responses it received, and it opens again when you upgrade to Partner.
+- A survey marked **Locked** is over the Free limit of 1 survey. You can still view the responses it received, and it opens again with Business+, Partner, or the form app pack.
 
 ## Build questions
 
