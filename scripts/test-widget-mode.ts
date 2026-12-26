@@ -42,6 +42,8 @@ const err: [string, string, WidgetMode, WidgetMode][] = [ // 호스트, 주소, 
   ["send.localhost", "/u/nosuch", "none", "none"], ["quiry.me", "/send/u/nosuch", "none", "none"],
   ["quiry.me", "/term/p/nows/privacy", "none", "none"], ["form.quiry.me", "/f/abc", "none", "none"], ["link.quiry.me", "/abc123", "none", "none"], ["quiry.me", "/link/gone", "none", "none"],
   ["quiry.me", "/w/acme/main", "none", "none"], ["quiry.me", "/c/acme", "none", "none"], ["quiry.me", "/console/acme", "show", "show"],
+  // 삭제 예약, 잠긴 워크스페이스의 안내 카드(errPage 와 같은 표시로 판정한다)
+  ["quiry.me", "/console/acme/inbox", "show", "show"], ["lead.quiry.me", "/console/acme/contacts", "show", "show"], ["form.quiry.me", "/console/acme/f/1", "show", "show"],
   // 짧은 주소, 설문, 수신 거부 주소를 잘못 옮기거나 잘라 연 404
   ["link.quiry.me", "/abc", "none", "none"], ["link.localhost", "/abc", "none", "none"], ["link.quiry.me", "/abcdefghijklmn", "none", "none"], ["link.quiry.me", "/abc123.", "none", "none"],
   ["form.quiry.me", "/f", "none", "none"], ["form.localhost", "/f", "none", "none"], ["send.quiry.me", "/u", "none", "none"], ["send.localhost", "/u", "none", "none"],

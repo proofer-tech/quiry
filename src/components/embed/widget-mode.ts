@@ -24,7 +24,7 @@ function linkVisitor(path: string, errPage: boolean) {
   return /^[A-Za-z0-9]{6,12}$/.test(one) || (errPage && !LINK_PAGES.has(one.toLowerCase()));
 }
 
-// errPage: 지금 화면이 ErrorScreen 인지. framed: 다른 페이지의 iframe 안인지
+// errPage: 지금 화면이 레일도 편집기도 없는 대체 화면(ErrorScreen, 삭제 예약과 잠긴 워크스페이스 안내 카드)인지. framed: 다른 페이지의 iframe 안인지
 export function widgetMode(host: string, path: string, errPage = false, framed = false): WidgetMode {
   const form = /^form\./.test(host), link = /^link\./.test(host);
   // 다시 쓰기 규칙은 대소문자를 가리지 않아 /F/<id>, /U/<token> 도 같은 화면이 열린다. 짧은 주소 이름(LINK_RESERVED)만 proxy.ts 처럼 가린다
@@ -45,6 +45,6 @@ export function widgetMode(host: string, path: string, errPage = false, framed =
   // 워크스페이스를 고르는 /console)은 어느 호스트든 버튼을 보인다. 콘솔은 /console/<ws>... 와 그 내부 경로, link 의 /<ws>/links... 다
   const inConsole =
     /^\/(console|lead)\/[^/]/.test(p) || (form && /^\/form\/(?!(en|tally)(\/|$))[^/]/.test(p)) || (link && /^\/[^/]+\/links(\/|$)/.test(p));
-  // 오류 화면에는 콘솔 레일이 없어 레일 버튼으로 열 수 없으므로 콘솔 경로여도 런처를 보인다
+  // 오류 화면과 안내 카드에는 콘솔 레일이 없어 레일 버튼으로 열 수 없으므로 콘솔 경로여도 런처를 보인다
   return inConsole && !errPage ? "hidden" : "show";
 }

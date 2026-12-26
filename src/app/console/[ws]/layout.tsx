@@ -19,6 +19,7 @@ import Icon from "@/components/console/Icon";
 import AppRail from "@/components/console/AppRail";
 import { baseUrl, leadBaseUrl } from "@/lib/base-url";
 import ConsoleHelpButton from "@/components/console/ConsoleHelpButton";
+import { ScreenMark } from "@/components/embed/SiteWidget";
 import "@/styles/q-base.css";
 import "@/components/console/console.css";
 
@@ -28,6 +29,7 @@ export const dynamic = "force-dynamic";
 function SoloCard({ theme, children }: { theme: unknown; children: React.ReactNode }) {
   return (
     <div className="qc qc-solo">
+      <ScreenMark />
       <style dangerouslySetInnerHTML={{ __html: themeCss(mergeTheme(theme), ":root") }} />
       <div className="qc-main"><div className="q-card q-shell" style={{ padding: 32, display: "flex", flexDirection: "column", gap: 12, maxWidth: 560, margin: "48px auto" }}>{children}</div></div>
     </div>

@@ -4,6 +4,7 @@ import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import { isLocale, pickLocale, t, type Locale } from "@/lib/i18n";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { accountOrigin, errorHome } from "@/lib/base-url";
+import { ScreenMark } from "@/components/embed/SiteWidget";
 import ErrorScene from "./ErrorScene";
 import "./error.css";
 
@@ -48,15 +49,11 @@ export default function ErrorScreen({ kind, locale, reset, who, email, next, sb 
     const h = errorHome(location.protocol, location.host);
     if (h) { setHome(h.origin); setChat(h.chat); }
   }, []);
-  useEffect(() => {
-    const tell = () => window.dispatchEvent(new Event("quiry:errorpage"));
-    tell();
-    return () => { tell(); };
-  }, []);
   const nf = kind === "notFound";
   const scene = { notFound: "cut", server: "tangle", forbidden: "lock", linkExpired: "clock" } as const;
   return (
     <div className="er" lang={L}>
+      <ScreenMark />
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <header className="er-top"><a href={`${home}/`} aria-label={t(L, "landing.nav.home")}><img src="/brand/quiry-wordmark.svg" alt="quiry" /></a>{who && <span className="who"><span className="num">{who}</span><form action="/auth/logout" method="post"><button className="so">{t(L, "console.shell.logout")}</button></form></span>}</header>
       <main className="er-main"><div className="er-box">
