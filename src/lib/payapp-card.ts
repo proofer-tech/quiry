@@ -34,3 +34,6 @@ export async function runCardDeletions(ws: string | null = null, d: { env?: Reco
   }
   return out;
 }
+
+// 워크스페이스 삭제 예약이나 삭제 뒤: DB 트리거가 카드 키를 삭제 대기로 옮겨 두었으니 바로 billDelete 한다. 실패해도 삭제는 그대로 두고, 대기 행이 남아 결제 정기 작업에서 다시 시도한다.
+export const deleteCardsOf = (ws: string) => runCardDeletions(ws).catch((e) => console.error("[payapp] 워크스페이스 카드 삭제", ws, e instanceof Error ? e.message : "error"));

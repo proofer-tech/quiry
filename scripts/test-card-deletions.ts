@@ -42,6 +42,10 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
   ok(r.done === 1 && deletes().length === before + 1 && row.state === "done", "재시도에서 A 삭제가 성공하면 대기가 닫힌다");
   const r2 = await runCardDeletions(null);
   ok(r2.done === 0 && deletes().length === before + 1, "닫힌 뒤에는 billDelete 가 더 나가지 않는다");
+  // 3-1. 워크스페이스 삭제 뒤(행이 없는 워크스페이스): deleteCardsOf 는 그 워크스페이스로 claim 하고 실패해도 던지지 않는다
+  const { deleteCardsOf } = await import("../src/lib/payapp-card");
+  const cn = rpcLog.length; await deleteCardsOf(row.workspace_id);
+  ok(rpcLog.slice(cn).some((l) => l.startsWith("card_deletion_claim") && l.includes(row.workspace_id)), "deleteCardsOf: 그 워크스페이스 기준으로 삭제 대기를 잡는다");
   // 4. 플래그가 꺼져 있으면 DB 도 PayApp 도 부르지 않는다
   const n = rpcLog.length; await runCardDeletions(null, { env: {} });
   ok(rpcLog.length === n, "PAYAPP_ENABLED 가 꺼져 있으면 아무것도 부르지 않는다");

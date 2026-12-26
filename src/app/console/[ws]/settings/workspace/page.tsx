@@ -13,6 +13,7 @@ import LogoRow from "../LogoRow";
 import ExportApps from "./ExportApps";
 import { hasFeature } from "@/lib/plan-table";
 import { planPath } from "@/lib/base-url";
+import { deleteCardsOf } from "@/lib/payapp-card";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = consoleTitle("settings.nav.workspace", true);
@@ -60,6 +61,7 @@ export default async function Workspace({ params, searchParams }: { params: Prom
     if (str(f, "typed", 200) !== c.workspace.name) redirect(`${here}?e=name`);
     must(await db().from("workspaces").update({ deleted_at: new Date().toISOString() }).eq("id", c.workspace.id).select("id").single());
     await purgeWidgetConfig(c.workspace.slug);
+    await deleteCardsOf(c.workspace.id);
     await audit(c, "workspace.delete_requested", "workspace", c.workspace.id, {});
     revalidatePath(`/console/${ws}`, "layout");
     redirect(`/console/${ws}/inbox`);

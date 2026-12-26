@@ -11,6 +11,7 @@ import { colLabel, IMPORT_COLS, toCsv } from "./import-csv";
 import { purgeStalePlans } from "./import";
 import * as lead from "./lead";
 import { fieldValuesOf, listFieldDefs, tagsOf, type FieldDef } from "./lead";
+import { deleteCardsOf } from "./payapp-card";
 
 // 개인정보 권리 기능의 서버 로직: 고객 삭제, 워크스페이스 삭제, 계정 탈퇴, 내보내기, 자동 파기.
 // 지운 내용은 남기지 않고 deletion_log 에 누가, 언제, 몇 건인지만 남긴다.
@@ -85,6 +86,7 @@ export async function deleteWorkspaceData(wsId: string, actor: string | null): P
     r = await db().from("workspaces").delete().eq("id", wsId);
   }
   if (r.error) throw new Error(`workspaces: ${r.error.message}`);
+  await deleteCardsOf(wsId); // 카드 키는 삭제 트리거가 대기 표로 옮겨 두었다
   await logDeletion("workspace", wsId, actor, c);
   return c;
 }

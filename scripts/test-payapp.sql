@@ -16,6 +16,7 @@ update plans set price_won = 42900 where code = 'business'; -- 20261225060000 �
 \i supabase/migrations/20261225010000_payapp_cancel.sql
 \i supabase/migrations/20261225091000_payapp_notice_pii.sql
 \i supabase/migrations/20261225093000_payapp_card_deletions.sql
+\i supabase/migrations/20261226090000_workspace_delete_card.sql
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
 do $$
 declare w uuid; n bigint; r text; raw jsonb; p2 uuid; bal bigint;
@@ -122,4 +123,29 @@ begin
   perform pass((select state from payapp_card_deletions where bill_no = '8') = 'skipped', '지금 등록된 카드와 같은 대기는 지우지 않고 skipped 로 닫는다');
   n := payapp_receive(jsonb_build_object('billNo','9','var1', gen_random_uuid() || ':card','encBillCt','v1.n.e.w'), true);
   perform pass(payapp_card_process(n) = 'failed' and (select count(*) from workspace_billing_cards) = 1, '없는 워크스페이스는 failed');
+end $$;
+-- 워크스페이스 삭제 예약, 바로 지우기: 카드 키가 삭제 대기로 먼저 옮겨진다(20261226090000)
+do $$
+declare w uuid; w2 uuid; n bigint;
+begin
+  insert into workspaces default values returning id into w;
+  n := payapp_receive(jsonb_build_object('billNo','D1','var1', w || ':card','encBillCt','v1.d.1.k'), true);
+  perform pass(payapp_card_process(n) = 'processed', '삭제 시험용 카드 등록');
+  update workspaces set deleted_at = now() where id = w;
+  perform pass((select count(*) from workspace_billing_cards where workspace_id = w) = 0 and (select enc_bill from payapp_card_deletions where workspace_id = w and bill_no = 'D1' and state = 'pending') = 'v1.d.1.k', '삭제 예약: 카드 키가 삭제 대기로 옮겨지고 카드 행은 사라진다');
+  update workspaces set deleted_at = null where id = w;
+  perform pass((select count(*) from workspace_billing_cards where workspace_id = w) = 0 and (select count(*) from payapp_card_deletions where workspace_id = w) = 1, '예약을 되돌려도 카드는 없는 상태이고 대기는 그대로 한 건이다');
+  perform pass((select count(*) from card_deletion_claim(w, 10)) = 1, '삭제 대기를 잡는다');
+  perform card_deletion_result((select id from payapp_card_deletions where workspace_id = w), false, 'boom');
+  perform pass((select state from payapp_card_deletions where workspace_id = w) = 'pending' and (select count(*) from card_deletion_claim(w, 10)) = 1, 'billDelete 실패 뒤에도 대기가 남아 다시 잡힌다');
+  perform card_deletion_result((select id from payapp_card_deletions where workspace_id = w), true);
+  perform pass((select state = 'done' and enc_bill is null from payapp_card_deletions where workspace_id = w), '재시도 성공이면 대기가 닫힌다');
+  insert into workspaces default values returning id into w2;
+  n := payapp_receive(jsonb_build_object('billNo','D2','var1', w2 || ':card','encBillCt','v1.d.2.k'), true);
+  perform payapp_card_process(n);
+  delete from workspaces where id = w2;
+  perform pass((select count(*) from workspace_billing_cards where workspace_id = w2) = 0 and (select enc_bill from payapp_card_deletions where workspace_id = w2) = 'v1.d.2.k', '바로 지우기: 워크스페이스 행이 지워져도 billDelete 대상 키가 남는다');
+  perform pass((select count(*) from card_deletion_claim(w2, 10)) = 1, '행이 없는 워크스페이스의 대기도 잡힌다');
+  perform card_deletion_result((select id from payapp_card_deletions where workspace_id = w2), true);
+  perform pass((select state from payapp_card_deletions where workspace_id = w2) = 'done', '행이 없어도 결과 기록이 된다(이벤트 없이)');
 end $$;

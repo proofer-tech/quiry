@@ -14,6 +14,7 @@ import * as S from "../site-settings";
 import { sanitizeTheme } from "../settings/theme-validate";
 import { signAvatar } from "../avatar-sign";
 import { auditMcp, err, json, mcpCtx, notFound, requireKey, T, tokOf, type Srv, type Tok } from "./guard";
+import { deleteCardsOf } from "@/lib/payapp-card";
 
 // 워크스페이스 설정, 멤버, 권한 그룹 도구. 콘솔 settings/page, members/page, groups/page 의 액션과 같은 키와 같은 기록을 쓴다.
 // 권한 상승 방지: (1) 토큰이 지금 쥔 키만 남에게 준다 (2) 자기 자신의 권한을 올리는 변경은 거부한다 (3) 삭제는 confirm_slug 가 같아야 한다.
@@ -210,6 +211,7 @@ export function registerWorkspaceSettings(server: Srv) {
     if (a.confirm_slug !== c.workspace.slug) return err(T("mcp.error.confirmSlug"));
     must(await db().from("workspaces").update({ deleted_at: new Date().toISOString() }).eq("id", t.workspaceId).select("id").single());
     await purgeWidgetConfig(c.workspace.slug);
+    await deleteCardsOf(t.workspaceId);
     await auditMcp(t, "workspace.delete_requested", "workspace", t.workspaceId, {});
     return json({ ok: true });
   });

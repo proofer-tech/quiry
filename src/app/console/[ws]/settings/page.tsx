@@ -17,6 +17,7 @@ import ImportSection from "@/app/lead/[ws]/import/ImportSection";
 import { importProps } from "@/lib/import-props";
 import { t as tr, tn } from "@/lib/i18n";
 import ConfirmDialog from "@/components/console/ConfirmDialog";
+import { deleteCardsOf } from "@/lib/payapp-card";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +80,7 @@ export default async function General({ params, searchParams }: { params: Promis
     if (str(f, "typed", 200) !== c.workspace.name) redirect(`/console/${ws}/settings?e=name`);
     must(await db().from("workspaces").update({ deleted_at: new Date().toISOString() }).eq("id", c.workspace.id).select("id").single());
     await purgeWidgetConfig(c.workspace.slug);
+    await deleteCardsOf(c.workspace.id);
     await audit(c, "workspace.delete_requested", "workspace", c.workspace.id, {});
     revalidatePath(`/console/${ws}`, "layout");
     redirect(`/console/${ws}/inbox`);
