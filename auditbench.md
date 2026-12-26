@@ -23,7 +23,7 @@ quiry 는 프루퍼 사이트의 문의 채팅이다. Next.js 16 app router, Sup
 - 로더는 호스트 페이지 전역을 더럽히지 않는다(`window.Quiry` 외 전역 금지).
 
 ## 자체 문의 위젯
-- quiry 자체 위젯(`SiteWidget`)은 가입자의 사이트 쪽 화면(설문, 짧은 주소 방문자, 공개 약관, 수신 거부. quiry 가 그려도 띄우고 응대하는 주체가 가입자)에 붙이지 않는다. 오류 화면(`ErrorScreen`, 404 포함)도 같고, 워크스페이스나 토큰이 없어도 주소 모양이 그 자리면 붙이지 않는다. term 호스트의 한 마디 주소(`/<ws>`)는 오류 화면일 때 붙이지 않는다. 판정은 `src/components/embed/widget-mode.ts` 한 곳에 두고, 새 `page.tsx` 는 `scripts/test-widget-mode.ts` 의 `PAGES` 에 분류한다. 방문자 화면을 `show` 나 `hidden` 으로 분류하면 잡는다.
+- quiry 자체 위젯(`SiteWidget`)은 누가 그 화면을 쓰다가 오류를 겪고 누구에게 문의해야 하는지로 가른다. 사용자(quiry 에 가입해 쓰는 쪽)의 고객이 겪어 사용자에게 문의해야 하면 사용자의 화면이라 붙이지 않고, 사용자가 겪어 quiry 에 문의해야 하면 콰이어리의 화면이라 붙인다. 오류 화면(`ErrorScreen`, 404 포함)도 같은 기준이다. 사용자의 화면은 설문, 짧은 주소 방문자, 공개 약관, 수신 거부이고, 그 주소를 잘못 옮기거나 잘라 연 404(link 의 한 마디 주소, form 의 `/f`, send 의 `/u`, term 의 `/<ws>`)도 든다. 워크스페이스나 토큰이 없어도 주소 모양으로 가른다. 판정은 `src/components/embed/widget-mode.ts` 한 곳에 두고, 새 `page.tsx` 는 `scripts/test-widget-mode.ts` 의 `PAGES` 에 분류한다. 사용자의 화면을 `show` 나 `hidden` 으로 분류하면 잡는다.
 
 ## 디자인 시스템
 - 색, 반경, 글자 크기는 `--q-*` 토큰(`src/lib/theme.ts`, `src/styles/q-base.css`)으로만 쓴다. CSS 와 인라인 스타일의 하드코딩 hex, px 반경은 needs_work 로 잡는다.

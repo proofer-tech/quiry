@@ -21,21 +21,28 @@ const rows: [string[], WidgetMode, string][] = [
   [[...sub("term"), ...sub("send"), ...sub("form"), ...sub("link")], "show", "/"],
   // term 호스트의 한 마디 주소는 바깥 페이지가 그대로 열린다. login, claim 이 아닌 콘솔 입구도 그대로다
   [sub("term"), "show", "/terms /privacy /login"],
-  [[...HOSTS, ...sub("term"), ...sub("send"), ...sub("form")], "hidden", "/console /console/acme"],
-  // link 호스트의 /console 은 짧은 주소 모양(6~12자)이라 붙이지 않는다(기존 동작)
-  [sub("link"), "none", "/console"],
+  [[...HOSTS, ...sub("term"), ...sub("send"), ...sub("form"), ...sub("link")], "hidden", "/console /console/acme"],
+  [sub("link"), "show", "/en /login /docs /terms"],
   [sub("link"), "hidden", "/console/acme/links /console/acme/links/1 /acme/links"],
   [sub("lead"), "hidden", "/ /console /console/acme /console/acme/contacts/1"],
 ];
 for (const [hosts, mode, paths] of rows) for (const h of hosts) for (const p of paths.split(" ")) assert.equal(widgetMode(h, p), mode, `${h}${p}`);
 
-// 1-2. 오류 화면: 가입자의 사이트 쪽 주소는 직접 열어도 붙이지 않는다. quiry 자체 화면은 직접과 iframe 이 각각 아래와 같다
+// 1-2. 오류 화면: 사용자의 고객이 겪는 화면(사용자의 화면)은 직접 열어도 붙이지 않는다. 사용자가 겪는 콰이어리의 화면은 직접과 iframe 이 각각 아래와 같다
 const err: [string, string, WidgetMode, WidgetMode][] = [ // 호스트, 주소, 직접, iframe
   ["term.quiry.me", "/acme/night_ad", "none", "none"], ["term.localhost", "/nows/privacy", "none", "none"], ["term.localhost", "/acme/privacy/29990101-9", "none", "none"],
   ["term.localhost", "/nows/terms", "none", "none"], ["term.localhost", "/acme", "none", "none"], ["term.quiry.me", "/ACME/", "none", "none"],
   ["send.localhost", "/u/nosuch", "none", "none"], ["quiry.me", "/send/u/nosuch", "none", "none"],
   ["quiry.me", "/term/p/nows/privacy", "none", "none"], ["form.quiry.me", "/f/abc", "none", "none"], ["link.quiry.me", "/abc123", "none", "none"], ["quiry.me", "/link/gone", "none", "none"],
   ["quiry.me", "/w/acme/main", "none", "none"], ["quiry.me", "/c/acme", "none", "none"], ["quiry.me", "/console/acme", "show", "show"],
+  // 짧은 주소, 설문, 수신 거부 주소를 잘못 옮기거나 잘라 연 404
+  ["link.quiry.me", "/abc", "none", "none"], ["link.localhost", "/abc", "none", "none"], ["link.quiry.me", "/abcdefghijklmn", "none", "none"], ["link.quiry.me", "/abc123.", "none", "none"],
+  ["form.quiry.me", "/f", "none", "none"], ["form.localhost", "/f", "none", "none"], ["send.quiry.me", "/u", "none", "none"], ["send.localhost", "/u", "none", "none"],
+  // 짧은 주소로 보지 않는 이름과 quiry 화면의 오류, 다른 호스트의 같은 모양
+  ["link.quiry.me", "/console", "show", "show"], ["link.quiry.me", "/console/acme/links", "show", "show"], ["link.quiry.me", "/login", "show", "show"], ["link.quiry.me", "/landing", "show", "show"],
+  ["link.quiry.me", "/en", "show", "show"], ["link.quiry.me", "/", "show", "show"], ["form.quiry.me", "/claim", "show", "show"], ["send.quiry.me", "/nosuch", "show", "show"], ["quiry.me", "/f", "show", "show"], ["quiry.me", "/u", "show", "show"],
+  // 디자인과 테마 설정의 오류 화면
+  ["quiry.me", "/console/acme/settings/design", "show", "show"], ["chat.quiry.me", "/console/acme/settings/theme", "show", "show"],
   ["quiry.me", "/nosuch", "show", "show"], ["quiry.me", "/terms", "show", "show"], ["form.quiry.me", "/nosuch", "show", "show"],
 ];
 for (const [h, p, top, framed] of err) {

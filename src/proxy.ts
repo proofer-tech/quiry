@@ -3,13 +3,12 @@ import { waitUntil } from "@vercel/functions";
 import { loadWidget } from "@/lib/widget";
 import { recordClick } from "@/lib/link-click";
 import { LINK_HOST, docsRedirect, profileRedirect } from "@/lib/base-url";
+import { LINK_RESERVED } from "@/components/embed/widget-mode";
 import { legacyDecision } from "@/lib/legacy-routes";
 import { recordAccess, wsIdOfSlug } from "@/lib/access-log";
 import { carryToRequest, carryToResponse, refreshSession, sessionSub } from "@/lib/proxy-session";
 
 const HASH = /^\/([A-Za-z0-9]{6,12})$/;
-// 짧은 주소와 겹치면 안 되는 한 단어 경로(로그인, 정적 파일 등)
-const RESERVED = new Set(["login", "console", "brands", "landing", "avatars", "favicon", "robots", "sitemap"]);
 
 // link.quiry.me/<hash>: 클릭을 기록하고 이동시킨다(시안 LinkFlow). Business 가 그 링크의 이동 화면을 껐으면 화면 없이 302 이고 기록은 응답 뒤(waitUntil)에 쓴다.
 // 그 밖(기본, Free)은 3초 이동 화면(/link/go/<hash>)으로, 없거나 멈추거나 지운 링크는 404 화면(/link/gone)으로 다시 쓴다.
@@ -81,7 +80,7 @@ async function route(req: NextRequest, carry: Awaited<ReturnType<typeof refreshS
   const dr = req.method === "GET" || req.method === "HEAD" ? docsRedirect((req.headers.get("host") ?? "").toLowerCase(), req.nextUrl.pathname, req.nextUrl.search) : null;
   if (dr) return NextResponse.redirect(dr, 308);
   const hm = req.nextUrl.pathname.match(HASH);
-  if (hm && !RESERVED.has(hm[1]) && LINK_HOST.test(req.headers.get("host") ?? "")) return shortLink(req, hm[1]);
+  if (hm && !LINK_RESERVED.has(hm[1]) && LINK_HOST.test(req.headers.get("host") ?? "")) return shortLink(req, hm[1]);
   // /en 아래는 html lang 을 en 으로 내기 위해 루트 레이아웃에 알린다
   const h = new Headers(req.headers);
   if (req.nextUrl.pathname === "/en" || req.nextUrl.pathname.startsWith("/en/")) h.set("x-path-locale", "en");
