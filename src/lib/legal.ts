@@ -19,7 +19,7 @@ export const RETENTION = {
 export const LEGAL = {
   /** 개인정보 보호책임자 표시(이름, 직책) */
   officer: "임한솔, 대표이사",
-  email: "hsol@proofer.tech",
+  email: "contact@quiry.me",
   phone: "010-5182-0520",
   /** 문자 발송 사업자 이름 */
   smsVendor: "",
