@@ -48,4 +48,4 @@ Free: 매달 10만 크레딧(동의 기록만 남기면 10만 건). quiry 표시
 
 ## quiry family
 
-같은 계정으로 문의, 폼, 링크, 발송도 씁니다: https://quiry.me/llms.txt
+같은 계정으로 문의, 설문, 링크, 발송도 씁니다: https://quiry.me/llms.txt

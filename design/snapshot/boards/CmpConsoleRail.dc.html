@@ -29,7 +29,7 @@ body{margin:0}
 .cr-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .cr-me{margin-top:6px}
 button.cr-item{border:0;background:none;padding:0;cursor:pointer;font:inherit}
-/* quiry 폼으로 가기: 폼 콘솔 레일의 'quiry 받은 문의' 바로가기와 짝. 서비스 색 청록 */
+/* quiry 설문으로 가기: 설문 콘솔 레일의 'quiry 받은 문의' 바로가기와 짝. 서비스 색 청록 */
 .cr-form{color:#0E7581}
 .cr-fvinbox{color:#344FE0}
 .cr-fvinbox:hover{background:#EEF2FF;color:#0020B6}
@@ -77,7 +77,7 @@ button.cr-item{border:0;background:none;padding:0;cursor:pointer;font:inherit}
   <sc-if value="{{ leadFav }}" hint-placeholder-val="{{ true }}">
   <a class="cr-item cr-lead" href="{{ contactsHref }}" aria-current="{{ contactsCur }}" data-on="{{ contactsOn }}" aria-label="quiry 고객으로 가기, 즐겨찾기" title="quiry 고객"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="cr-label" aria-hidden="true">고객</span></a>
   </sc-if>
-  <a class="cr-item cr-form" href="FormList.dc.html" aria-label="quiry 폼으로 가기, 즐겨찾기" title="quiry 폼"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></a>
+  <a class="cr-item cr-form" href="FormList.dc.html" aria-label="quiry 설문으로 가기, 즐겨찾기" title="quiry 설문"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></a>
   <!-- 앱 바꾸기: 누르면 CmpAppSwitcher 팝오버. 더보기는 quiry 패밀리 포털(FamilyPortal) -->
   <a class="cr-item cr-apps" href="AppSwitcherOpen.dc.html" role="button" aria-haspopup="dialog" aria-label="quiry 앱 바꾸기" title="quiry 앱"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="cr-label" aria-hidden="true">앱</span></a>
   <!-- 프루퍼에 문의하기: 콘솔에서는 떠 있는 위젯 버튼을 숨기고(data-launcher="false") 여기서 위젯 창을 연다. 프루퍼 답장이 오면 점 -->

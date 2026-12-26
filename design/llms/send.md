@@ -46,4 +46,4 @@ Free: 매달 10만 크레딧(메일만 보내면 약 1만 통). 문자와 quiry 
 
 ## quiry family
 
-같은 계정으로 문의, 폼, 링크, 약관과 동의도 씁니다: https://quiry.me/llms.txt
+같은 계정으로 문의, 설문, 링크, 약관과 동의도 씁니다: https://quiry.me/llms.txt

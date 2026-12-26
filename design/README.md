@@ -59,12 +59,12 @@ python3 design/snapshot/stamp.py --check
 
 | 보드 | 화면 | 코드 | 주소 |
 |---|---|---|---|
-| CmpConsoleRail | 컴포넌트 원본: 콘솔 레일(current, unread, helpUnread). 아래 묶음 맨 위 'quiry 폼으로 가기'(청록 설문 아이콘, form.quiry.me 설문 목록), 그 아래 '프루퍼에 문의하기'(위젯 창 열기, 답장 오면 점). 휴대폰 폭에서 아래 탭 바(quiry 폼, 문의하기, 매뉴얼, 설정 빠짐) | 콘솔 레일 컴포넌트 | 콘솔 전체 |
+| CmpConsoleRail | 컴포넌트 원본: 콘솔 레일(current, unread, helpUnread). 아래 묶음 맨 위 'quiry 설문으로 가기'(청록 설문 아이콘, form.quiry.me 설문 목록), 그 아래 '프루퍼에 문의하기'(위젯 창 열기, 답장 오면 점). 휴대폰 폭에서 아래 탭 바(quiry 설문, 문의하기, 매뉴얼, 설정 빠짐) | 콘솔 레일 컴포넌트 | 콘솔 전체 |
 | CmpSettingsSide | 컴포넌트 원본: 설정 사이드 메뉴(current). 휴대폰 폭에서 내 계정 탭만 | src/app/console/[ws]/settings/SettingsNav.tsx | /console/:ws/settings/* |
 | CmpTabBar | 컴포넌트 원본: 위젯과 quiry 앱 아래 탭 바(kind, current, dot) | WidgetApp.tsx 탭, src/app/c/AppNav.tsx | 위젯, /c |
 | CmpNewFab | 컴포넌트 원본: 새 문의 떠 있는 버튼(href) | WidgetApp.tsx, src/app/c/NewFab.tsx | 위젯, /c |
 | CmpWidgetBar | 컴포넌트 원본: 위젯 대화 머리(title, status, hours, close) | WidgetApp.tsx | 위젯 |
-| CmpPopover | 컴포넌트 원본: 팝오버(kind = menu, form, split, tip, bar). 흰 바탕, 1px 선, 반지름 12, 그림자 pop, 트리거 6px 아래 | 팝오버 공통 컴포넌트(새로) | 콘솔, 센드, 폼 전체 |
+| CmpPopover | 컴포넌트 원본: 팝오버(kind = menu, form, split, tip, bar). 흰 바탕, 1px 선, 반지름 12, 그림자 pop, 트리거 6px 아래 | 팝오버 공통 컴포넌트(새로) | 콘솔, 센드, 설문 전체 |
 | PopoverVariants | 팝오버 변형 정리: 공통 규칙, 다섯 가지 변형의 크기와 여백, 쓰는 곳 | 위와 같음 | 위와 같음 |
 | CmpWidgetHead | 컴포넌트 원본: 위젯 홈 머리(사이트 이름, 운영 상태) | WidgetApp.tsx | 위젯 |
 | CmpWidgetComposer | 컴포넌트 원본: 위젯 입력창(send, pend) | src/lib/chat, WidgetApp.tsx | 위젯, /c |
@@ -75,7 +75,7 @@ python3 design/snapshot/stamp.py --check
 | CmpInboxPanel | 컴포넌트 원본: 받은 문의 오른쪽 고객 정보(files) | 콘솔 받은 문의 | /console/:ws |
 | CmpInboxComposer | 컴포넌트 원본: 받은 문의 입력창(mode, send, closed, tip, pend, cotype) | src/lib/chat, 콘솔 받은 문의 | /console/:ws |
 | CmpDocsHeader | 컴포넌트 원본: 매뉴얼, 약관 머리(lang, kind) | 매뉴얼, 약관 레이아웃 | /docs, /legal |
-| CmpManualToc | 컴포넌트 원본: 매뉴얼 목차(current). quiry 폼 묶음(설문 만들기, 사이트에 설문 띄우기, 응답과 받은 문의) | 매뉴얼 레이아웃 | /docs |
+| CmpManualToc | 컴포넌트 원본: 매뉴얼 목차(current). quiry 설문 묶음(설문 만들기, 사이트에 설문 띄우기, 응답과 받은 문의) | 매뉴얼 레이아웃 | /docs |
 | CmpManualPager | 컴포넌트 원본: 매뉴얼 이전 장, 다음 장 | 매뉴얼 레이아웃 | /docs |
 | CmpSiteFooter | 컴포넌트 원본: 사이트 바닥(lang, maxw, pad, line). 랜딩, 채널톡 이관, 매뉴얼, 약관 공통 | src/app/page.tsx 바닥, 매뉴얼, 약관 | /, /docs, /legal |
 | CmpErrorTop | 컴포넌트 원본: 오류 화면 머리(email) | src/app/error 계열 | 오류 화면 |
@@ -118,7 +118,7 @@ python3 design/snapshot/stamp.py --check
 | ConsoleContactDetailConvs | 고객 상세 문의 탭의 검색과 필터(상태, 사이트, 담당자, 기간, 정렬) | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id?tab=convs |
 | ConsoleContactDetailActivity | 고객 상세 활동 탭의 검색과 필터(종류, 누가, 사이트, 기간), 날짜별 묶음 | src/app/console/[ws]/contacts/[id]/page.tsx | /console/:ws/contacts/:id?tab=activity |
 | SettingsGeneral | 설정 워크스페이스 > 기본(로고와 이름, 그리고 모든 사이트의 기본값: 응대 표시, 위젯 언어, 운영 시간, 개인정보 처리방침 주소) | src/app/console/[ws]/settings/page.tsx | /console/:ws/settings |
-| WsTheme | 설정 워크스페이스 > 디자인(모든 사이트의 기본 색, 위젯, 고급. 머리 오른쪽 미리보기 스위치). 위젯에 'quiry 표시' 토글(위젯 홈, quiry 폼 설문, 고객 메일 맨 아래 quiry 표시. 기본 켜짐, Free는 잠김과 Partner 칩, Partner만 끌 수 있음) | 새로 만듦. 사이트 디자인 탭과 같은 편집기 | /console/:ws/settings/design |
+| WsTheme | 설정 워크스페이스 > 디자인(모든 사이트의 기본 색, 위젯, 고급. 머리 오른쪽 미리보기 스위치). 위젯에 'quiry 표시' 토글(위젯 홈, quiry 설문, 고객 메일 맨 아래 quiry 표시. 기본 켜짐, Free는 잠김과 Partner 칩, Partner만 끌 수 있음) | 새로 만듦. 사이트 디자인 탭과 같은 편집기 | /console/:ws/settings/design |
 | WsConversation | 설정 워크스페이스 > 새 대화(모든 사이트의 기본 소개 카드, 연락처 받기, 자주 묻는 질문) | 새로 만듦 | /console/:ws/settings/conversation |
 | WsNotifications | 설정 워크스페이스 > 알림(알림 간격, 고객에게 보내는 방법, 모든 사이트에 보내는 알림과 웹훅, 알림 메일) | 새로 만듦 | /console/:ws/settings/notifications |
 | SettingsWidgets | 설정 사이트 > 설치 탭(설치 코드, 문의 페이지 주소와 quiry 앱 문의함 표시, 허용 도메인, 로그인 사이트 연결) | settings/widgets/ 를 사이트 화면으로 옮김 | /console/:ws/settings/sites/:site/install |
@@ -159,7 +159,7 @@ python3 design/snapshot/stamp.py --check
 | ManualChapterEn | 매뉴얼 장 영어 | 같은 컴포넌트, src/manual/install.en.md | /en/docs/:장 |
 | CompactManual | 매뉴얼 장 휴대폰(390). ManualChapter 를 불러오는 보드 | 같은 컴포넌트 | 같은 주소 |
 | ManualChapterMigrate | 매뉴얼 장 "채널톡에서 옮겨 오기"(시작하기 묶음, 위젯 설치하기 다음). 원고 정본은 워크스페이스 `매뉴얼/원고/from-channeltalk.*.md` | 같은 컴포넌트, src/manual/from-channeltalk.*.md(새로 만듦) | /docs/from-channeltalk |
-| ManualChapterForms | 매뉴얼 장 "설문 만들기"(quiry 폼 묶음 첫 장). 설문 목록과 기본 설문, 질문 종류, 키, 숨긴 질문, 답장 연락처, 설정, 공유, 보관과 지우기 | 같은 컴포넌트, src/manual/forms.*.md | /docs/forms |
+| ManualChapterForms | 매뉴얼 장 "설문 만들기"(quiry 설문 묶음 첫 장). 설문 목록과 기본 설문, 질문 종류, 키, 숨긴 질문, 답장 연락처, 설정, 공유, 보관과 지우기 | 같은 컴포넌트, src/manual/forms.*.md | /docs/forms |
 | ManualChapterForm | 매뉴얼 장 "사이트에 설문 띄우기". 설치 코드와 모듈, 설문 모듈 넣기, data-quiry-form, Quiry.form.open 옵션, AI에게 부탁하기, 잘 안 될 때. 기존 장 보강은 메모 n-mcp | 같은 컴포넌트, src/manual/form-install.*.md | /docs/form-install (form.quiry.me/docs 가 여기로) |
 | ManualChapterFormResp | 매뉴얼 장 "응답과 받은 문의". 응답 표, 찾고 거르기, CSV, 받은 문의의 설문 대화, quiry 고객과 잇기. 종료한 대화는 답장 상태 대신 종료 | 같은 컴포넌트, src/manual/form-responses.*.md | /docs/form-responses |
 | ChannelTalkMigrate | 채널톡 이관 페이지(히어로, quiry 소개 네 항목, 프루퍼 사례 숫자와 날짜 흐름, 네 단계, 코드 대응표, 옮기는 범위 표, 자주 묻는 질문, 파란 띠 CTA). 랜딩과 같은 종이색, 동물 프로필, 파란 끈 | 새로 만듦 | /channeltalk |
@@ -193,7 +193,7 @@ python3 design/snapshot/stamp.py --check
 | 휴대폰 390 x 844 (랜딩) | CompactLanding(quiry.me 랜딩. 보드 안에서 스크롤) |
 | 휴대폰 390 x 844 (약관과 동의) | CompactTermItems(목록), CompactTermItemDetail(항목 상세), CompactTermItemEditor(편집기 상태), CompactTermItemPublish(배포 모달). 원본 TermItems, TermItemDetail, TermItemEditor, TermItemPublish 의 767 블록(결정이력 2026-12-19 약관과 동의 콘솔 휴대폰 배치) |
 
-### quiry 폼 보드 (캔버스 "콰이어리 폼 (form.quiry.me)" 페이지)
+### quiry 설문 보드 (캔버스 "콰이어리 설문 (form.quiry.me)" 페이지)
 
 form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크스페이스, 고객, DB, 디자인은 quiry.me 와 함께 쓰고, 서비스 색만 청록(#0E7581)입니다(메모 n-color). 방문자가 보는 설문 화면은 사이트 위젯 테마 색을 따릅니다. 화면 용어는 설문, 질문, 키입니다. 스펙은 캔버스 메모 n-form, 코어와 모듈 구조는 n-module, MCP·권한·매뉴얼은 n-mcp, 그리고 결정이력 '콰이어리 폼 (1)~(7)'.
 
@@ -236,10 +236,10 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | FormLoading | 설문 불러오는 중(사이트 모달 자리, 레이어·단독 주소도 같은 무대). 청록 끈이 그어지며 매듭, 캐릭터 셋이 차례로 콩, 뒤에 옅은 도형 배경. 0.3초 안이면 안 보임, 최소 0.6초, 8초 넘으면 '조금 오래 걸리고 있어요'+다시 시도, 움직임 줄이기, 청록 고정 | loader/form.js | Quiry.form.open |
 | ConsoleInboxForm | quiry.me 받은 문의: 설문으로 시작한 대화(목록 표시, 설문 카드 미리 보기 4개) | src/app/console/[ws]/inbox | /console/:ws/inbox |
 | ConsoleInboxFormLong | 받은 문의: 질문이 많은 설문(미리 보기만, 전체는 응답에서) | 같음 | 같음 |
-| ConsoleInboxFormIntro | quiry.me 콘솔 첫 안내: 레일의 청록 'quiry 폼으로 가기' 아이콘을 가리키는 말풍선 'quiry 폼에서 설문도 받을 수 있어요'(알겠어요 / quiry 폼 둘러보기). 계정마다 한 번, 설문 보기 권한 없는 멤버와 휴대폰 폭에는 안 띄움 | src/app/console/[ws]/inbox | /console/:ws/inbox |
+| ConsoleInboxFormIntro | quiry.me 콘솔 첫 안내: 레일의 청록 'quiry 설문으로 가기' 아이콘을 가리키는 말풍선 'quiry에서 설문도 받을 수 있어요'(알겠어요 / quiry 설문 둘러보기). 계정마다 한 번, 설문 보기 권한 없는 멤버와 휴대폰 폭에는 안 띄움 | src/app/console/[ws]/inbox | /console/:ws/inbox |
 | FormLanding | form.quiry.me 랜딩(quiry.me 랜딩 톤, 청록, 끈 로고 'form', 히어로 '응답은 쌓이는데 / 연락은 늦어지고 있나요?', 시그니처 '답변이 대화로' 데모(그림 속 설문 카드는 FormPopup, 대화 카드는 ConsoleInboxForm 모양 그대로), 위에서 아래로 한 이야기: 설문에 답변이 들어오면(누가 보냈는지 확인, 답변 아래에서 답장, 표와 CSV) -> 시트와 메일로 받던 때는(큰 글자 4줄, '설문은 사이트 안에서 받으세요') -> 설치는 코딩 AI에게 -> 요금 -> 끝 띠 '다음 답변부터는 늦지 않게 답장하세요'. 문구는 noslop 검토를 거침(숫자로 가리키는 말, 은유 없이), 한 가닥 실과 리본, FAQ 에 Tally 비교, 맨 끝 바닥 위에 'quiry 패밀리' 두 서비스 로고 카드) | 새로 만듦 | form.quiry.me |
 | FormLandingMotion | 랜딩 인터랙션과 모션 가이드(화면 아님) | FormLanding 과 같음 | |
-| TallyMigrate | Tally 사용자를 데려오는 마케팅 페이지. 채널톡 이관 페이지(ChannelTalkMigrate)와 같은 틀: 제목 위 알약 'Tally -> quiry 폼으로 옮기기', 'Tally 설문 응답, / 콰이어리가 옮겨 드려요'(채널톡 페이지 '채널톡 문의 기록, / 콰이어리가 옮겨 드려요'와 같은 꼴, Tally 로고를 어퍼스트로피처럼), 리드 '보이던 그대로 설문과 함께 지난 응답을 고객 데이터와 함께 가져와요.' -> 옮기는 순서(세 단계로 옮겨요, 단계마다 '우리 팀' 칩, 가져온 모습) -> 옮기는 범위(쓰던 설문 / quiry 폼 / 메모 표) -> 그런데 더 좋은 것도 있어요(큰 글자 띠 4줄, '이제 한곳에서 끝나요', 한계 한 줄) -> FAQ(요금은 맨 아래) -> 끝 띠. 히어로 끈은 viewBox 높이를 히어로 실제 높이 700에 맞춰 매듭이 말풍선 윗변에 걸림. form 랜딩 브랜드 문법(실, 매듭, 스티커, 말풍선, 리본) 그대로 | 새로 만듦 | form.quiry.me/tally |
+| TallyMigrate | Tally 사용자를 데려오는 마케팅 페이지. 채널톡 이관 페이지(ChannelTalkMigrate)와 같은 틀: 제목 위 알약 'Tally -> quiry 설문으로 옮기기', 'Tally 설문 응답, / 콰이어리가 옮겨 드려요'(채널톡 페이지 '채널톡 문의 기록, / 콰이어리가 옮겨 드려요'와 같은 꼴, Tally 로고를 어퍼스트로피처럼), 리드 '보이던 그대로 설문과 함께 지난 응답을 고객 데이터와 함께 가져와요.' -> 옮기는 순서(세 단계로 옮겨요, 단계마다 '우리 팀' 칩, 가져온 모습) -> 옮기는 범위(쓰던 설문 / quiry 설문 / 메모 표) -> 그런데 더 좋은 것도 있어요(큰 글자 띠 4줄, '이제 한곳에서 끝나요', 한계 한 줄) -> FAQ(요금은 맨 아래) -> 끝 띠. 히어로 끈은 viewBox 높이를 히어로 실제 높이 700에 맞춰 매듭이 말풍선 윗변에 걸림. form 랜딩 브랜드 문법(실, 매듭, 스티커, 말풍선, 리본) 그대로 | 새로 만듦 | form.quiry.me/tally |
 | ShareOgForm | form.quiry.me 공유 미리보기 이미지(og:image) 1280x640. 종이 바탕, 끈 로고 quiry form, 제목 '설문 답변에 / 바로 답장하세요'(청록 밑줄), 부제 '답한 고객 기록, 이메일 알림, CSV 내려받기까지', form.quiry.me, 오른쪽 청록 판에 견적 요청 설문 카드와 고객, 팀 말풍선. HTML로 그린 카드를 캡처해 PNG로 쓴다 | public/og-form.png(새로), src/lib/seo.ts | form.quiry.me 공개 페이지(랜딩, /tally). 설문 단독 주소 /f/:id 는 제외 |
 
 ### quiry.me 패밀리 첫 화면 보드 (캔버스 "quiry.me" 페이지, 2026-12-13)

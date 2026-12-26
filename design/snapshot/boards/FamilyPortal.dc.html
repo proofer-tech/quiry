@@ -92,7 +92,7 @@ body{margin:0}
           <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}"><div class="ft"><span class="note">chat.quiry.me</span><span class="sp"></span><a class="btn out sm" href="Landing.dc.html">자세히 보기</a></div></sc-if>
         </article>
         <article class="app">
-          <div class="hd"><span class="ic" style="background:#E8F6F7;color:#0E7581"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span class="nm"><b>quiry 폼<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><button type="button" class="fav on" aria-pressed="true" aria-label="폼 즐겨찾기에서 빼기" title="즐겨찾기에서 빼기"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button></sc-if></b><small>form.quiry.me</small></span></div>
+          <div class="hd"><span class="ic" style="background:#E8F6F7;color:#0E7581"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span class="nm"><b>quiry 설문<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><button type="button" class="fav on" aria-pressed="true" aria-label="설문 즐겨찾기에서 빼기" title="즐겨찾기에서 빼기"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button></sc-if></b><small>form.quiry.me</small></span></div>
           <p>설문과 신청서를 만들어 링크, QR, 사이트 팝업으로 받아요. 응답한 사람은 고객이 되고 응답은 문의로 이어 갈 수 있어요.</p>
           <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><div class="ft"><span class="chip on">켜짐</span><span class="sp"></span><a class="btn sm" href="FormList.dc.html">열기</a></div></sc-if>
           <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}"><div class="ft"><span class="note">form.quiry.me</span><span class="sp"></span><a class="btn out sm" href="Landing.dc.html">자세히 보기</a></div></sc-if>
@@ -111,13 +111,13 @@ body{margin:0}
         </article>
         <article class="app">
           <div class="hd"><span class="ic" style="background:#F1F7E6;color:#4D7C0F"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg></span><span class="nm"><b>quiry 약관과 동의<sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><button type="button" class="fav" aria-pressed="false" aria-label="약관과 동의 즐겨찾기에 넣기" title="즐겨찾기에 넣기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button></sc-if></b><small>term.quiry.me</small></span></div>
-          <p>약관과 동의문을 버전으로 관리하고 공개 주소에 게시해요. 폼, 위젯, 발송이 같은 항목을 쓰고, 고객이 언제 어떤 버전에 동의했는지 남아요.</p>
+          <p>약관과 동의문을 버전으로 관리하고 공개 주소에 게시해요. 설문, 위젯, 발송이 같은 항목을 쓰고, 고객이 언제 어떤 버전에 동의했는지 남아요.</p>
           <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><div class="ft"><span class="chip on">켜짐</span><span class="sp"></span><a class="btn sm" href="TermItems.dc.html">열기</a></div></sc-if>
           <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}"><div class="ft"><span class="note">term.quiry.me</span><span class="sp"></span><a class="btn out sm" href="Landing.dc.html">자세히 보기</a></div></sc-if>
         </article>
       </section>
       <sc-if value="{{ signedIn }}" hint-placeholder-val="{{ true }}"><p class="note">별을 누른 앱은 콘솔 레일의 앱 버튼 위에 고정돼요. 앱을 켜고 끄는 곳은 <a href="SettingsIntegrations.dc.html">설정 &gt; 연동</a>이에요.</p></sc-if>
-      <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}"><div class="cta"><div><b>필요한 앱부터 하나씩 켜 보세요</b><p>가입하면 고객이 바로 켜지고, 문의나 폼처럼 가입한 곳의 앱도 함께 켜져요. 나머지 앱은 필요할 때 연동에서 켜요.</p></div><a class="btn" href="Login.dc.html">무료로 시작하기</a></div></sc-if>
+      <sc-if value="{{ signedOut }}" hint-placeholder-val="{{ false }}"><div class="cta"><div><b>필요한 앱부터 하나씩 켜 보세요</b><p>가입하면 고객이 바로 켜지고, 문의나 설문처럼 가입한 곳의 앱도 함께 켜져요. 나머지 앱은 필요할 때 연동에서 켜요.</p></div><a class="btn" href="Login.dc.html">무료로 시작하기</a></div></sc-if>
     </div>
     <div class="foot"><dc-import name="CmpSiteFooter" maxw="{{ 1040 }}" pad="{{ 40 }}" hint-size="100%,200px"></dc-import></div>
   </div></div>
