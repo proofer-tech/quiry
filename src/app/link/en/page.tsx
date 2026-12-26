@@ -13,7 +13,7 @@ const DESC = "Shorten URLs and make QR codes for free. When a visitor from your 
 const URL = "https://link.quiry.me/en";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESC,
   alternates: { canonical: URL, languages: { ko: "https://link.quiry.me/", en: URL, "x-default": "https://link.quiry.me/" } },
   robots: { index: true, follow: true },

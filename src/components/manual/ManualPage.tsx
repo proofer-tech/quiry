@@ -21,7 +21,7 @@ export function manualMetadata(locale: Locale, slug: string | null): Metadata {
   const mt = slug === MANUAL_INDEX ? t(locale, "manual.meta.home") : t(locale, "manual.meta.title", { title });
   const md = first && first.t === "p" ? plain(first.text) : t(locale, "manual.meta.desc");
   return {
-    title: mt,
+    title: { absolute: mt },
     description: md,
     ...shareMeta(locale, mt, md, BASE + manualPath(locale, slug)),
     alternates: { canonical: BASE + manualPath(locale, slug), languages: { ko: BASE + manualPath("ko", slug), en: BASE + manualPath("en", slug) }, types: slug === MANUAL_INDEX ? undefined : { "text/markdown": BASE + manualPath(locale, slug) + ".md" } },

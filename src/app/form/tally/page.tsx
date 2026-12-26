@@ -12,7 +12,7 @@ const URL = "https://form.quiry.me/tally";
 const TITLE = "Tally, 구글폼 대안으로 설문 옮기기 - quiry 설문";
 const DESC = "Tally, 구글폼 대안이에요. 쓰던 설문은 다시 만들고, 지난 응답은 고객과 함께 가져와요. 응답이 온 자리에서 바로 답장해요. 설문 하나는 무료예요.";
 export const metadata: Metadata = {
-  title: TITLE, description: DESC,
+  title: { absolute: TITLE }, description: DESC,
   alternates: { canonical: URL },
   robots: { index: true, follow: true },
   ...shareMeta("ko", TITLE, DESC, URL, OG_IMAGE_FORM),

@@ -13,7 +13,7 @@ const DESC = "설문조사 폼에 견적 요청이 들어온 그 자리에서 �
 const URL = "https://form.quiry.me";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESC,
   alternates: { canonical: URL, languages: { ko: URL, en: URL + "/en", "x-default": URL } },
   robots: { index: true, follow: true },

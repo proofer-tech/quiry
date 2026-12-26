@@ -12,7 +12,7 @@ import "@/app/login/login.css";
 import "../claim.css";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "quiry", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: { absolute: "quiry" }, robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 const ICON = {
   lock: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,

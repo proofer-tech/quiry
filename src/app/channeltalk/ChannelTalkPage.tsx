@@ -19,7 +19,7 @@ const CALLS = [["ChannelIO('showMessenger')", "Quiry.open()"], ["ChannelIO('open
 export function meta(L: "ko" | "en", url: string): Metadata {
   const title = t(L, "ct.meta.title"), description = t(L, "ct.meta.desc");
   return {
-    title, description,
+    title: { absolute: title }, description,
     alternates: { canonical: url, languages: { ko: `${CHAT_ORIGIN}/channeltalk`, en: `${CHAT_ORIGIN}/en/channeltalk` } },
     robots: { index: true, follow: true },
     ...shareMeta(L, title, description, url),

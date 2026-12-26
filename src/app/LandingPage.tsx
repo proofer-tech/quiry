@@ -18,7 +18,7 @@ import "./landing.css";
 export function meta(L: Locale): Metadata {
   const url = L === "en" ? `${CHAT_ORIGIN}/en` : CHAT_ORIGIN;
   return {
-    title: t(L, "landing.meta.title"),
+    title: { absolute: t(L, "landing.meta.title") },
     description: t(L, "landing.meta.desc"),
     alternates: { canonical: url, languages: { ko: CHAT_ORIGIN, en: `${CHAT_ORIGIN}/en`, "x-default": CHAT_ORIGIN } },
     robots: { index: true, follow: true },

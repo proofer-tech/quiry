@@ -13,7 +13,7 @@ const DESC = "Reply to a quote request survey right where it comes in. A chat wi
 const URL = "https://form.quiry.me/en";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESC,
   alternates: { canonical: URL, languages: { ko: "https://form.quiry.me", en: URL, "x-default": "https://form.quiry.me" } },
   robots: { index: true, follow: true },

@@ -10,7 +10,7 @@ import "../send/send.css";
 import "./term.css";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: t("ko", "term.title.brand") };
+export const metadata: Metadata = { title: { absolute: t("ko", "term.title.brand") } };
 
 // term.quiry.me / : 로그인한 사람은 워크스페이스 입구(/console)로, 아니면 안내와 로그인.
 export default async function TermHome() {

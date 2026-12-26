@@ -28,7 +28,7 @@ async function pageLocale(): Promise<Locale> {
 }
 
 export async function portalMetadata(): Promise<Metadata> {
-  return { title: t(await pageLocale(), "family.title"), alternates: { canonical: `${baseUrl()}/family` } };
+  return { title: { absolute: t(await pageLocale(), "family.title") }, alternates: { canonical: `${baseUrl()}/family` } };
 }
 
 // 앱 색은 랜딩 패밀리 구역(FamilySection)과 같다. 고객 보라, 문의 파랑, 폼 청록, 링크 하늘, 센드 주황, 약관 연두

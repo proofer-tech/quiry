@@ -15,7 +15,7 @@ const OG_IMAGE_LINK = { url: "https://link.quiry.me/og-link.png?v=20261206", wid
 const URL = "https://link.quiry.me/";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESC,
   alternates: { canonical: URL, languages: { ko: URL, en: URL + "en", "x-default": URL } },
   robots: { index: true, follow: true },
