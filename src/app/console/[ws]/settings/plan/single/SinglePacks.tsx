@@ -200,6 +200,7 @@ function PackPay({ locale, ws, packs, on, picks, c, pay, T, n, onClose, onDone }
         <PayField label={T("settings.plan.phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)}
           hint={<>{T("settings.plan.phoneHint")} <Link className="q-link" href="/privacy" target="_blank">{T("settings.plan.privacy")}</Link></>} />
       </>}
+      <p className="q-pd-tip">{T("settings.plan.cart.refund")}</p>
       <PayCheck checked={agree} onChange={setAgree}>{T("settings.plan.cart.payConsent")} <Link className="q-link" href="/terms" target="_blank">{T("settings.plan.terms")}</Link></PayCheck>
     </PayDialog>
   );

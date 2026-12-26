@@ -18,7 +18,7 @@ for n in 1 2 3 4 5 6; do
   W=${WS}0$n
   $Q -c "insert into workspaces (id, slug, name, plan) values ('$W', 'race-$n', 'r', 'free')" >/dev/null
   AMTC=$($Q -c "select price_won + round(price_won * 0.1)::int from app_packs where code = 'term'")
-  CON=$($Q -c "select app_pack_consent_record('$W', gen_random_uuid(), 'app-pack-monthly-2026-12-25', array['term'], $AMTC)")
+  CON=$($Q -c "select app_pack_consent_record('$W', gen_random_uuid(), 'app-pack-monthly-2026-12-26', array['term'], $AMTC)")
   PAY=$($Q -c "select (app_pack_charge_begin('$W', array['term'], null, now(), '$CON'))->>'id'")
   AMT=$($Q -c "select amount from payments where id = '$PAY'")
   RES="select app_pack_charge_result('$PAY', 'paid', 'MR$n')"

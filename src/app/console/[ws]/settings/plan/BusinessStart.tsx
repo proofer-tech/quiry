@@ -80,7 +80,7 @@ export default function BusinessStart({ locale, ws, resume, card = null, usingPa
       <PaySum rows={[[T("settings.plan.biz.supply"), T("settings.plan.won", { n: n(BUSINESS_PLUS.supply) })], [T("settings.plan.biz.vat"), T("settings.plan.won", { n: n(vat) })], [T("settings.plan.biz.next"), next]]} total={[T("settings.plan.biz.total"), T("settings.plan.won", { n: n(BUSINESS_PLUS.total) })]} />
       <p className="q-pd-tip">{T(useCard ? "settings.plan.biz.monthlyCard" : "settings.plan.biz.monthly")} {T("settings.plan.biz.cancelHow")}{usingPacks && <> {T("settings.plan.biz.packEnd")}</>}</p>
     </>;
-  const consent = <PayCheck checked={agree} onChange={setAgree}>{T("settings.plan.biz.consent")} <Link className="q-link" href="/terms" target="_blank">{T("settings.plan.terms")}</Link></PayCheck>;
+  const consent = <><p className="q-pd-tip">{T("settings.plan.biz.refund")}</p><PayCheck checked={agree} onChange={setAgree}>{T("settings.plan.biz.consent")} <Link className="q-link" href="/terms" target="_blank">{T("settings.plan.terms")}</Link></PayCheck></>;
   if (useCard && card) return (
     <PayDialog locale={locale} title={T("settings.plan.biz.title")} busy={busy} err={err} onClose={() => onClose?.()}
       acts={<>
