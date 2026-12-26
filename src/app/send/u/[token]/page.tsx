@@ -28,7 +28,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
 function Shell({ L, workspace, email, token, sender, preview, offAt }: { L: "ko" | "en"; workspace: string; email: string; token?: string; sender?: { company?: string }; preview?: boolean; offAt?: string | null }) {
   const labels = {
     submit: t(L, "send.unsub.submit"), note: t(L, "send.unsub.note"), undo: t(L, "send.unsub.undo"), undone: t(L, "send.unsub.undone"),
-    done: (date: string) => t(L, "send.unsub.done", { workspace, date }),
+    done: t(L, "send.unsub.done", { workspace }), // {date} 는 클라이언트가 채운다(함수는 클라이언트 컴포넌트에 넘기지 못한다)
   };
   return (
     <div className="sd-console sd-unsub">
