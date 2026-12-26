@@ -9,7 +9,7 @@ import PackName, { type PackApp } from "@/components/PackName";
 import { useEscape } from "@/hooks/useEscape";
 import { t, type Locale } from "@/lib/i18n";
 import { BUSINESS_PRICE_WON, type AppPack } from "@/lib/plan-table";
-import { cartOf, askMessage, type Cart } from "@/lib/pack-cart";
+import { cartOf, askMessage, payingNext, type Cart } from "@/lib/pack-cart";
 import PayDialog, { PaySum, PayField, PayCheck } from "../PayDialog";
 import { startPackSignupAction, chargePacksAction, removePacksAction, undoRemovePacksAction } from "../card-actions";
 
@@ -57,7 +57,7 @@ export default function SinglePacks({ locale, ws, packs, on, removing = [], pay 
       <div className="q-bundle"><p>{T("settings.plan.single.bundle", { biz: n(BUSINESS_PRICE_WON) })}</p><Link className="q-btn outline" href={`/console/${ws}/settings/plan#plans`}>{T("settings.plan.single.toBiz")}</Link></div>
       <p className="q-muted">{T("settings.plan.single.note")}</p>
       {view === "open" && <Drawer locale={locale} ws={ws} packs={packs} on={on} removing={removing} picks={picks} c={c} pay={pay} T={T} n={n} put={put} out={out} onPay={() => setView("pay")} onClose={() => { setView("closed"); cartBtn.current?.focus(); }} />}
-      {view === "pay" && <PackPay locale={locale} ws={ws} packs={packs} on={on} picks={picks} c={c} pay={pay} T={T} n={n} onClose={() => setView("open")} />}
+      {view === "pay" && <PackPay locale={locale} ws={ws} packs={packs} on={on} picks={picks} c={c} pay={pay} T={T} n={n} onClose={() => setView("open")} onDone={() => { setPicks([]); setView("closed"); }} />}
     </div>
   );
 }
@@ -132,8 +132,8 @@ function Drawer({ locale, ws, packs, on, removing, picks, c, pay, T, n, put, out
         )}
         {some && (
           <PaySum rows={[[T("settings.plan.cart.credits"), man(c.credits)], [T("settings.plan.cart.supply"), T("settings.plan.won", { n: n(c.sum) })], [T("settings.plan.cart.vat"), T("settings.plan.won", { n: n(c.vat) })],
-            ...(c.adding ? [[T("settings.plan.cart.fromNext", { date: md(c.next) }), T("settings.plan.won", { n: n(c.total) })] as [string, string]] : [[T("settings.plan.cart.next"), date(c.next)] as [string, string]])]}
-            total={c.adding ? [T("settings.plan.cart.today"), T("settings.plan.won", { n: n(c.todayAmount) }), T("settings.plan.cart.todaySub", { date: md(c.lastDay), n: c.leftDays })] : [T("settings.plan.cart.total"), T("settings.plan.won", { n: n(c.total) })]} />
+            ...(c.split ? [[T("settings.plan.cart.fromNext", { date: md(c.next) }), T("settings.plan.won", { n: n(c.total) })] as [string, string]] : [[T("settings.plan.cart.next"), date(c.next)] as [string, string]])]}
+            total={c.adding ? [T("settings.plan.cart.today"), T("settings.plan.won", { n: n(c.todayAmount) }), T("settings.plan.cart.todaySub", { date: md(c.lastDay), n: c.leftDays })] : [T(c.split ? "settings.plan.cart.today" : "settings.plan.cart.total"), T("settings.plan.won", { n: n(c.todayAmount) })]} />
         )}
         {some && (
           <div className="q-dr-acts">
@@ -154,7 +154,7 @@ function Drawer({ locale, ws, packs, on, removing, picks, c, pay, T, n, put, out
 }
 
 // 결제 확인 팝업(PayDialog 재사용). 카드가 없으면 이름과 휴대전화를 받아 카드 등록 결제창으로 보내고, 있으면 곧바로 결제한다. 금액은 서버가 다시 계산하며 expected 와 다르면 청구하지 않는다.
-function PackPay({ locale, ws, packs, picks, c, pay, T, n, onClose }: { locale: Locale; ws: string; packs: AppPack[]; on: string[]; picks: string[]; c: Cart; pay: PackPayInfo; T: Tr; n: (v: number) => string; onClose: () => void }) {
+function PackPay({ locale, ws, packs, on, picks, c, pay, T, n, onClose, onDone }: { locale: Locale; ws: string; packs: AppPack[]; on: string[]; picks: string[]; c: Cart; pay: PackPayInfo; T: Tr; n: (v: number) => string; onClose: () => void; onDone: () => void }) {
   const router = useRouter();
   const [name, setName] = useState(""), [phone, setPhone] = useState(""), [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [paying, setPaying] = useState(false), [note, setNote] = useState("");
@@ -164,6 +164,8 @@ function PackPay({ locale, ws, packs, picks, c, pay, T, n, onClose }: { locale: 
     const id = setInterval(() => router.refresh(), 5000);
     return () => clearInterval(id);
   }, [paying, router]);
+  // 결제한 팩이 모두 켜지면 안내를 닫고 담은 팩을 비운다. 부모가 이 팝업을 내리므로 새로고침 interval 도 멈춘다.
+  useEffect(() => { if (paying && !payingNext(picks, on)) onDone(); }, [paying, picks, on, onDone]);
   const go = async () => {
     setErr("");
     if (!agree) return setErr(T("settings.plan.biz.err.consent_required"));
@@ -180,16 +182,19 @@ function PackPay({ locale, ws, packs, picks, c, pay, T, n, onClose }: { locale: 
   };
   if (paying) return <div className="q-note" role="status"><b>{T("settings.plan.cart.paying")}</b> {note || T("settings.plan.cart.payingBody")}</div>;
   const list = packs.filter((p) => picks.includes(p.code));
-  const vat = c.adding ? c.todayAmount - c.supplyToday : c.vat;
+  // 오늘 금액과 VAT 는 언제나 expected(서버가 청구하는 금액) 기준이다. 매달 결제액이 다르면 "다음 결제일부터" 줄로 따로 보인다.
+  const vat = c.todayAmount - c.supplyToday;
+  const tip = !pay.hasCard ? "settings.plan.cart.payTip" : c.adding ? "settings.plan.cart.payTipCardAdd" : "settings.plan.cart.payTipCard";
   return (
     <PayDialog locale={locale} title={T(c.adding ? "settings.plan.cart.payAddTitle" : "settings.plan.cart.payTitle")} busy={busy} err={err} onClose={onClose}
       acts={<>
         <button type="button" className="q-btn outline" disabled={busy} onClick={onClose}>{T("settings.plan.cancel")}</button>
         <button type="button" className="q-btn" disabled={busy || !agree || (!pay.hasCard && (!name.trim() || !phone.trim()))} onClick={go}>{T(busy ? "settings.plan.cart.going" : pay.hasCard ? "settings.plan.cart.goPay" : "settings.plan.cart.goCard")}</button>
       </>}>
-      <PaySum rows={[...list.map((p) => [`${p.code} Business`, T("settings.plan.won", { n: n(p.price_won) })] as [string, string]), [T("settings.plan.cart.vat"), T("settings.plan.won", { n: n(vat) })], ...(c.adding ? [] : [[T("settings.plan.cart.next"), fmtDate(locale, c.next)] as [string, string]])]}
-        total={c.adding ? [T("settings.plan.cart.today"), T("settings.plan.won", { n: n(c.todayAmount) })] : [T("settings.plan.cart.total"), T("settings.plan.won", { n: n(c.total) })]} />
-      <p className="q-pd-tip">{T("settings.plan.cart.payTip")}</p>
+      <PaySum rows={[...list.map((p) => [`${p.code} Business`, T("settings.plan.won", { n: n(p.price_won) })] as [string, string]), [T("settings.plan.cart.vat"), T("settings.plan.won", { n: n(vat) })],
+        c.split ? [T("settings.plan.cart.fromNext", { date: fmtMd(locale, c.next) }), T("settings.plan.won", { n: n(c.total) })] : [T("settings.plan.cart.next"), fmtDate(locale, c.next)]]}
+        total={[T(c.split ? "settings.plan.cart.today" : "settings.plan.cart.total"), T("settings.plan.won", { n: n(c.todayAmount) })]} />
+      <p className="q-pd-tip">{T(tip)}</p>
       {!pay.hasCard && <>
         <PayField label={T("settings.plan.biz.name")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
         <PayField label={T("settings.plan.phone")} type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)}
