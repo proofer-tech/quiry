@@ -122,7 +122,7 @@ Before attaching a notice, preview what will go out: the **subject**, the **body
 
 ### Schedule a notice on a published version
 
-In the console, find the version marked **No notice** in the **Versions** table of the item detail and select **Add notice**. With MCP, follow these steps.
+In the console, find the version marked **No notice** in the **Versions** table of the item detail and select **Add notice**. If you later published another version with the same effective date, the old one shows neither **No notice** nor **Add notice**. The newer version has replaced it, so attach the notice to the one published last. With MCP, follow these steps.
 
 1. Pass `text_id` to `preview_consent_notice` and check the email. If you have a customer message, pass it as `message`, and to say why the terms change, pass `reason`.
 2. If the change is unfavorable to customers, pass `unfavorable: true`.

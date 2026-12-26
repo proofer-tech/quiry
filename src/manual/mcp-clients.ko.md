@@ -97,7 +97,7 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 바뀌는 이유를 메일에 한 문장으로 넣으려면 `reason`을 넘겨요. 값은 `feature`(기능이나 요금제 추가), `law`(법령 반영), `wording`(표현 정리), `custom`(직접 쓰기) 가운데 하나예요. `custom`이면 `reason_text`에 200자까지 적어요. 값이 맞지 않으면 `notice_reason_invalid` 오류가 나요. 광고 수신 동의 항목의 메일에는 이유가 들어가지 않아요.
 
-알리지 않고 배포한 판에는 나중에 `notify_consent_text`로 고지를 붙여요. 시행일이 지나지 않은 판에만 되고, 한 판에 한 번이에요. 이미 알렸다면 `notice_exists` 오류가 나요.
+알리지 않고 배포한 판에는 나중에 `notify_consent_text`로 고지를 붙여요. 시행일이 지나지 않은 판에만 되고, 한 판에 한 번이에요. 이미 알렸다면 `notice_exists` 오류가 나요. 시행일이 같은 판을 더 나중에 게시했다면 옛 판에는 붙일 수 없어요. 이때는 `text_superseded: 20270131-2`처럼 최신 판 이름이 담긴 오류가 나니, `get_consent_item`의 `versions`에서 그 판의 `id`를 찾아 `text_id`로 넘겨 다시 불러요.
 
 - `text_id`: 배포한 문구 id예요.
 - `unfavorable`: 고객에게 불리한 변경이면 `true`예요. 보내는 날짜가 시행일 30일 전 기준이 돼요.

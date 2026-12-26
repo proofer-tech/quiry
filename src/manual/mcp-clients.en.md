@@ -97,7 +97,7 @@ To send a customer message along with publishing, pass `notice_message`. It can 
 
 To add one sentence about why the terms change, pass `reason`. It is one of `feature` (new features or plans), `law` (changes in law), `wording` (clearer wording) or `custom` (your own). With `custom`, write up to 200 characters in `reason_text`. A value that doesn't fit gives a `notice_reason_invalid` error. Emails for ad-consent items don't include the reason.
 
-For a version published without a notice, attach one later with `notify_consent_text`. It works only before the effective date and only once per version. If the version already has a notice you get a `notice_exists` error.
+For a version published without a notice, attach one later with `notify_consent_text`. It works only before the effective date and only once per version. If the version already has a notice you get a `notice_exists` error. If you later published another version with the same effective date, the old one can't take a notice. The error names the latest version, as in `text_superseded: 20270131-2`, so find that version's `id` in the `versions` returned by `get_consent_item` and call the tool again with it as `text_id`.
 
 - `text_id`: the id of the published text.
 - `unfavorable`: `true` if the change is unfavorable to customers. The send date is then counted 30 days before the effective date.
