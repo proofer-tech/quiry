@@ -15,7 +15,7 @@ OTH=$(Q -c "select price_won + round(price_won * 0.1)::int from app_packs where 
 mk() { Q -c "insert into workspaces (id, slug, name, plan) values ('$1', 'pc-$2', 'c', 'free')" >/dev/null; }
 card() { Q -c "insert into workspace_billing_cards (workspace_id, enc_bill, bill_no) values ('$1', 'x', 'b') on conflict (workspace_id) do update set updated_at = now()" >/dev/null; }
 # consent <ws> <packs> <amount> [card_requested] -> id
-consent() { Q -c "select app_pack_consent_record('$1', gen_random_uuid(), 'app-pack-monthly-2026-12-26', $2, $3, ${4:-false})"; }
+consent() { Q -c "select app_pack_consent_record('$1', gen_random_uuid(), 'app-pack-monthly-2026-12-26-2', $2, $3, ${4:-false})"; }
 # begin <ws> <packs> <amount> <consent> -> payment id or empty
 begin() { Q -c "select coalesce((app_pack_charge_begin('$1', $2, $3, now(), nullif('$4','')::uuid))->>'id', '')"; }
 used() { Q -c "select consumed_at is not null from business_consents where id = '$1'"; }
@@ -72,7 +72,7 @@ chk "5 오래된 동의로는 청구 없음" "$(begin $W "array['term']" $AMT $C
 chk "5 동의 없이는 청구 없음" "$(begin $W "array['term']" $AMT '')" ""
 chk "5 다른 워크스페이스 동의로는 청구 없음" "$(begin $W "array['term']" $AMT $(consent ${WS}01 "array['term']" $AMT))" ""
 chk "5 Business+ 동의 조회는 개별팩 동의를 세지 않는다" "$(Q -c "select business_consent_get('$W')")" "f"
-Q -c "select business_consent_record('$W', gen_random_uuid(), 'business-monthly-2026-12-26')" >/dev/null
+Q -c "select business_consent_record('$W', gen_random_uuid(), 'business-monthly-2026-12-26-2')" >/dev/null
 Q -c "select business_charge_begin('$W', 'init:2027-01-12', 42900)" >/dev/null
 chk "5 Business+ 첫 결제 요청이 개별팩 동의를 소진하지 않는다" "$(Q -c "select count(*) from business_consents where workspace_id='$W' and pack_items is not null and consumed_at is null")" "1"
 

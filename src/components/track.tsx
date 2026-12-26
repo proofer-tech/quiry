@@ -5,7 +5,7 @@ import { useEffect } from "react";
 // 퍼널 이벤트(Vercel Web Analytics). 랜딩, /login, 콘솔에서만 부른다. 위젯(/w/), w.js, 고객 앱(/c)에서는 부르지 않는다.
 // 데이터에는 enum 값만 넣는다. 이메일, 이름, 워크스페이스 이름 같은 식별값 금지.
 export type FunnelEvent =
-  | { name: "cta_click"; cta: "start_free" | "contact_sales"; spot: string }
+  | { name: "cta_click"; cta: "start_free" | "contact_sales" | "refund"; spot: string }
   | { name: "prompt_copy"; spot: string }
   | { name: "signup_start" }
   // link 랜딩에서 바로 만들기 퍼널: 랜딩 입력, 로그인 화면, 로그인 완료(링크 목록 도착), 새 링크 창 열림, 만들기

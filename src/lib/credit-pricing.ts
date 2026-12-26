@@ -11,9 +11,9 @@ export const BUSINESS_PLUS = { supply: 39000, total: 42900 } as const;
 
 // 동의 문구의 숫자와 판(버전). 문구를 바꾸면 판을 올린다. 결제 행에 이 판이 함께 남는다.
 // Business+ 월 결제 동의 문구의 판. 문구를 바꾸면 올린다. business_consents 에 이 판이 남는다.
-export const BUSINESS_CONSENT_VERSION = "business-monthly-2026-12-26";
+export const BUSINESS_CONSENT_VERSION = "business-monthly-2026-12-26-2";
 // 개별팩 매달 결제 동의 문구의 판. business_consents 에 같은 표로 남는다.
-export const PACK_CONSENT_VERSION = "app-pack-monthly-2026-12-26";
+export const PACK_CONSENT_VERSION = "app-pack-monthly-2026-12-26-2";
 export const CREDIT_EXPIRY_YEARS = 1;
 export const REFUND_DAYS = 7;
 // 자동 충전 기준(잔액 비율 %)과 한 달 상한. DB credit_auto_charge_due 와 auto_charge_enable 이 같은 값을 쓴다.

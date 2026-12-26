@@ -4,6 +4,7 @@ import { settingsCtx } from "@/lib/settings";
 import { t } from "@/lib/i18n";
 import Icon from "@/components/console/Icon";
 import Link from "next/link";
+import Inquiry from "../../../Inquiry";
 import UpgradeNote, { type FullKey } from "./UpgradeNote";
 import PlanCards, { type BizPay } from "./PlanCards";
 import { businessPayEnabled, packPayEnabled } from "@/lib/payapp";
@@ -33,11 +34,13 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
   const L = ctx.locale, T = (k: string, v?: Record<string, string | number>) => t(L, k, v);
   const w = must(await db().from("workspaces").select("plan,plan_override,owner_account_id,workspace_app_packs(pack)").eq("id", ctx.workspace.id).single()) as { plan: string; plan_override: unknown; owner_account_id: string | null; workspace_app_packs: { pack: string }[] };
   const head = { count: "exact" as const, head: true };
-  const [contacts, workspaces, forms, webhooks] = await Promise.all([
+  const [contacts, workspaces, forms, webhooks, everPaid] = await Promise.all([
     count(db().from("contacts").select("id", head).eq("workspace_id", ctx.workspace.id).is("merged_into", null).eq("draft", false)),
     w.owner_account_id ? count(db().from("workspaces").select("id", head).eq("owner_account_id", w.owner_account_id).is("deleted_at", null)) : Promise.resolve(1),
     count(db().from("forms").select("id", head).eq("workspace_id", ctx.workspace.id).neq("status", "archived")),
     count(db().from("channel_adapters").select("id", head).eq("workspace_id", ctx.workspace.id).eq("kind", "webhook")),
+    // 환불 문의 단추 조건: 결제가 된 적이 있다(환불, 해지, Free 전환 뒤에도 paid_at 은 남는다)
+    count(db().from("payments").select("id", head).eq("workspace_id", ctx.workspace.id).not("paid_at", "is", null)),
   ]);
   const lim = (k: LimitKey) => planLimit(w, k);
   const monthly = lim("monthly_credits");
@@ -182,6 +185,7 @@ export default async function Plan({ params, searchParams }: { params: Promise<{
         </div>}
       </div>
       {bill && !partner && <div className="q-sec"><BillingPanel locale={L} ws={ws} v={bill} /></div>}
+      {everPaid > 0 && <div className="q-sec"><div><Inquiry className="q-btn outline" cta="refund" spot="settings-plan-refund" label={T("settings.plan.mg.refund")} message={T("settings.plan.mg.refundMsg")} /></div></div>}
       <div className="q-sec" id="plans">
         <div className="q-sech"><h2>{T("settings.plan.pick")}</h2><Link className="q-link" href={`/console/${ws}/settings/plan/credits?rate=1`}>{T("settings.plan.creditHow")}</Link></div>
         <PlanCards locale={L} plan={w.plan} ws={ws} bizPay={bizPay} usingPacks={w.plan === "free" && w.workspace_app_packs.length > 0} />
