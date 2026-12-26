@@ -18,6 +18,10 @@ Business+ unlocks features Free does not have.
 
 - Downloading all app data and original attachments at once
 - Every feature of the five app packs below
+- [Embedding a survey inside a page on your site](/docs/form-install)
+- Creating one [sender](/docs/send-newsletter) that bundles several sites
+
+App packs do not unlock the embed or the bundled sender.
 
 Partner has everything in Business+, plus an order-form contract, billing and settlement terms, and dedicated support. Once you pass 100,000 customer contacts, you are on Partner. Workspaces already on Partner stay on Partner.
 

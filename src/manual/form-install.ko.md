@@ -58,14 +58,14 @@ Quiry.form.open("7Kp2xQ", {
 
 ### 페이지 안에 끼우기
 
-페이지 안 정한 자리에 설문을 넣으려면 `embed`로 열어요. Partner 요금제에서만 그려져요.
+페이지 안 정한 자리에 설문을 넣으려면 `embed`로 열어요. Business+와 Partner 요금제에서만 그려져요. form 개별팩으로는 열리지 않아요.
 
 ```
 <div id="survey"></div>
 Quiry.form.open("7Kp2xQ", { mode: "embed", target: "#survey", values: { email: user.email } });
 ```
 
-설문 높이는 내용에 맞춰 늘어나요. 코드 없이 `<div data-quiry-form="7Kp2xQ" data-mode="embed">`만 둬도 그 자리에 그려져요. 한 페이지에 모달 버튼과 임베드를 같이 써도 돼요. Partner가 아니면 아무것도 그려지지 않고 콘솔에 안내만 나와요.
+설문 높이는 내용에 맞춰 늘어나요. 코드 없이 `<div data-quiry-form="7Kp2xQ" data-mode="embed">`만 둬도 그 자리에 그려져요. 한 페이지에 모달 버튼과 임베드를 같이 써도 돼요. Free와 개별팩만 쓰는 워크스페이스에서는 아무것도 그려지지 않고 콘솔에 안내만 나와요.
 
 ## 고객이 답장을 받는 곳
 

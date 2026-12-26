@@ -58,14 +58,14 @@ To close it, call `Quiry.form.close()`.
 
 ### Embed it in a page
 
-To put a survey in a spot you choose on the page, open it with `embed`. It is drawn on the Partner plan only.
+To put a survey in a spot you choose on the page, open it with `embed`. It is drawn on the Business+ and Partner plans only. The form app pack does not unlock it.
 
 ```
 <div id="survey"></div>
 Quiry.form.open("7Kp2xQ", { mode: "embed", target: "#survey", values: { email: user.email } });
 ```
 
-The survey grows in height with its content. You can also place just `<div data-quiry-form="7Kp2xQ" data-mode="embed">` with no code. A modal button and an embed can share a page. On any other plan nothing is drawn and only a console message appears.
+The survey grows in height with its content. You can also place just `<div data-quiry-form="7Kp2xQ" data-mode="embed">` with no code. A modal button and an embed can share a page. On Free, or on a workspace with only app packs, nothing is drawn and only a console message appears.
 
 ## Where customers get your reply
 
