@@ -24,7 +24,7 @@ export default function NoticeButton({ ws, textId, effectiveOn, lang, T, E, P, h
     <>
       <button type="button" className="sd-btn outline xs" onClick={() => { setErr(null); dlg.current?.showModal(); }}>{T.btn}</button>
       <dialog ref={dlg} className="td-dlg td-pub" aria-labelledby={`td-ex-${textId}`}>
-        <form onSubmit={(e) => { e.preventDefault(); if (!ok) return; run(async () => { const r = await noticeTextAction(ws, textId, { unfavorable: unf, sendAt, message: msg, reason: why.code, reasonText: reasonInput(why).text }); if (r.ok) { setErr(null); dlg.current?.close(); } else setErr(E[`err.${r.error === "too_close" ? "late" : r.error}`] ?? E["err.fail"]); }); }}>
+        <form onSubmit={(e) => { e.preventDefault(); if (!ok) return; run(async () => { const r = await noticeTextAction(ws, textId, { unfavorable: unf, sendAt, message: msg, reason: why.code, reasonText: reasonInput(why).text }); if (r.ok) { setErr(null); dlg.current?.close(); } else setErr((E[`err.${r.error === "too_close" ? "late" : r.error}`] ?? E["err.fail"]).replaceAll("{latest}", "latest" in r ? r.latest : "")); }); }}>
           <div className="td-mh"><h2 id={`td-ex-${textId}`}>{T.title}</h2></div>
           <div className="td-mb">
             <label className="td-agree" style={{ background: "transparent", padding: 0 }}><input type="checkbox" checked={unf} disabled={unfOff} onChange={(e) => setUnf(e.target.checked)} /><span>{T.unf}{unfOff && <> <span className="sd-muted">{T.unfOff}</span></>}</span></label>

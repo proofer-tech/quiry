@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { consentBlocked, consentStatus, dbDeps, MAX_ENTRIES, writeConsents } from "../consent-api";
 import { db, must } from "../db";
-import { cmdConsent, getDraft, getItem, grantedCount, importConsentItems, listItems, termSites } from "../consent-items";
+import { cmdConsent, getDraft, getItem, grantedCount, importConsentItems, listItems, replacedBy, termSites } from "../consent-items";
 import { t as tr } from "../i18n";
 import { NOTICE_MAX, previewNotice, scheduleNotice } from "../term-notify";
 import { NOTICE_REASONS, REASON_MAX, noticeReason, notifyByDefault, priorVers, reasonArgs } from "../term-notice-rule";
@@ -163,6 +163,8 @@ export function registerConsent(server: Srv) {
     const r0 = noticeReason(a.reason, a.reason_text);
     if (r0 === "invalid") return err("notice_reason_invalid");
     try {
+      const latest = await replacedBy(t.workspaceId, a.text_id);
+      if (latest) return err(`text_superseded: ${latest}`);
       const r = await cmdConsent<Record<string, unknown>>(t.workspaceId, t.accountId, "text_notify", { text_id: a.text_id, unfavorable: a.unfavorable === true, ...(a.send_at ? { send_at: a.send_at } : {}), ...(a.message?.trim() ? { notice_message: a.message.trim() } : {}), ...reasonArgs(r0) });
       try { return json({ ...r, notice: await scheduleNotice(t.workspaceId, { type: "token", id: t.apiTokenId, via: "mcp" }, a.text_id) }); } catch { return json({ ...r, notice: null, warn: "notify_schedule_failed" }); }
     } catch (e) { return fail(e); }

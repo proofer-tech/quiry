@@ -27,8 +27,15 @@ export function noticeReason(code: unknown, text?: unknown): NoticeReason | null
   return { code: c, text: s || null };
 }
 export const reasonArgs = (r: NoticeReason | null) => (r ? { notice_reason: r.code, ...(r.text ? { notice_reason_text: r.text } : {}) } : {});
-// 버전 표 행에 "고지 없음"을 보일지: 시행일이 아직 남았고 고지(notify_at)가 없는 판. 붙이는 단추는 여기에 더해 쓰기 권한과 noticeSchedule.ok 가 필요하다.
-export const showNoNotice = (v: { notified: boolean; effective_on: string }, today: string) => !v.notified && v.effective_on > today;
+// 시행일이 같고 더 나중에 게시한 판이 있으면 옛 판은 효력이 없다. 그중 가장 나중에 게시한 판을 준다(없으면 null). versions 는 게시한 판만
+export type SameDayVer = { version: string; effective_on: string; published_at: string };
+export function supersededBy<V extends SameDayVer>(v: SameDayVer, versions: V[]): V | null {
+  let last: V | null = null;
+  for (const o of versions) if (o.effective_on === v.effective_on && Date.parse(o.published_at) > Date.parse((last ?? v).published_at)) last = o;
+  return last;
+}
+// 버전 표 행에 "고지 없음"을 보일지: 시행일이 아직 남았고 고지(notify_at)가 없으며 대체되지 않은 판. 붙이는 단추는 여기에 더해 쓰기 권한과 noticeSchedule.ok 가 필요하다.
+export const showNoNotice = (v: SameDayVer & { notified: boolean }, today: string, versions: SameDayVer[]) => !v.notified && v.effective_on > today && !supersededBy(v, versions);
 
 // 게시할 때 알리기 기본값(콘솔 미리 고름, MCP 는 notify 를 빼면 멈춤): 동의한 고객이 있고, 시행일이 고지 기한(7일)을 지킬 수 있고,
 // 본문이 직전 비교 판(시행일이 앞선 가장 새 게시 판, term-notify pickCompare 와 같은 판정)과 다를 때. 옛 판 이관(posted_on, 지난 시행일)은 빠진다

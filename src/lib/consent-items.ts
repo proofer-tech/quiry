@@ -1,5 +1,6 @@
 import "server-only";
 import { db, must, rpc } from "@/lib/db";
+import { supersededBy } from "./term-notice-rule";
 import { versionName } from "@/lib/term-version";
 
 // 약관과 동의 항목(term.quiry.me 목록). 읽기는 테이블에서, 쓰기는 cmd_consent 로만 한다(직접 쓰기 권한은 회수돼 있다).
@@ -74,6 +75,15 @@ export async function getItem(wsId: string, id: string): Promise<{ item: Omit<Te
     return { id: r.id, version: r.version || versionName(r.effective_on, r.seq), effective_on: r.effective_on, deploy_note: r.deploy_note, body_sha256: r.body_sha256, published_at: r.published_at, granted: count ?? 0, body: r.body, by: r.published_by ? names.get(r.published_by) ?? null : null, notified: !!r.notify_at };
   }));
   return { item: item[0], versions };
+}
+
+// 고지를 붙이려는 판이 같은 시행일의 새 판에 대체됐으면 그 최신 판 이름, 아니면 null(초안이나 없는 판은 cmd_consent 가 거절한다).
+// ponytail: 확인과 text_notify 사이에 새로 게시하는 경우는 막지 않는다. 문제가 되면 cmd_consent 안으로 옮긴다
+export async function replacedBy(wsId: string, textId: string): Promise<string | null> {
+  const x = must(await db().from("consent_texts").select("item_id").eq("workspace_id", wsId).eq("id", textId).maybeSingle()) as { item_id: string } | null;
+  const versions = x ? (await getItem(wsId, x.item_id))?.versions ?? [] : [];
+  const v = versions.find((o) => o.id === textId);
+  return v ? supersededBy(v, versions)?.version ?? null : null;
 }
 
 // 배포 전 초안(가장 새 것). 배포 메모는 내부 화면 전용이라 여기서만 읽는다(D25).

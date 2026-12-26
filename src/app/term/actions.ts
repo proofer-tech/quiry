@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { assertCan, currentUser, requireAccount } from "@/lib/console-auth";
-import { cmdConsent, getItem, getDraft, importConsentItems, listItems, termSites } from "@/lib/consent-items";
+import { cmdConsent, getItem, getDraft, importConsentItems, listItems, replacedBy, termSites } from "@/lib/consent-items";
 import { NOTICE_MAX, noticeError, previewNotice, scheduleNotice, type NoticePreview } from "@/lib/term-notify";
 import { db, must } from "@/lib/db";
 import { noticeReason, reasonArgs } from "@/lib/term-notice-rule";
@@ -19,7 +19,7 @@ async function guard(ws: string) {
 }
 
 export type TermResult = { ok: true; warn?: "notify" } | { ok: false; error: "forbidden" | "invalid" | "fail" | "too_close" };
-export type NoticeResult = { ok: true; warn?: "notify" } | { ok: false; error: "forbidden" | "invalid" | "fail" | "too_close" | "notice_exists" | "too_long" };
+export type NoticeResult = { ok: true; warn?: "notify" } | { ok: false; error: "forbidden" | "invalid" | "fail" | "too_close" | "notice_exists" | "too_long" } | { ok: false; error: "superseded"; latest: string };
 
 // 기본 템플릿 4개로 만들기: 없는 것만 만든다
 const UID = /^[0-9a-f-]{36}$/i;
@@ -60,6 +60,8 @@ export async function noticeTextAction(ws: string, textId: string, o: { unfavora
   const why = noticeReason(o.reason, o.reasonText);
   if (why === "invalid") return { ok: false, error: "invalid" };
   if (o.sendAt && o.sendAt !== "now" && Number.isNaN(Date.parse(o.sendAt))) return { ok: false, error: "invalid" };
+  const latest = await replacedBy(ctx.workspace.id, textId);
+  if (latest) return { ok: false, error: "superseded", latest };
   try { await cmdConsent(ctx.workspace.id, ctx.account.id, "text_notify", { text_id: textId, unfavorable: o.unfavorable === true, ...(o.sendAt ? { send_at: o.sendAt } : {}), ...(msg ? { notice_message: msg } : {}), ...reasonArgs(why) }); }
   catch (e) { return { ok: false, error: noticeError(e) }; }
   revalidatePath(`/console/${ws}`);

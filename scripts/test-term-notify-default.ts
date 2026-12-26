@@ -8,6 +8,7 @@ const TEXT = "00000000-0000-4000-8000-000000000001", ITEM = "00000000-0000-4000-
 const day = (n: number) => new Date(Date.now() + 9 * 36e5 + n * 864e5).toISOString().slice(0, 10);
 let granted = 3, draftBody = "새 본문", draftEff = day(20);
 const published: Record<string, unknown>[] = [];
+let sameDay: Record<string, unknown>[] | null = null; // 있으면 게시한 판 목록을 바꿔 준다
 const srv = createServer((req, res) => {
   let raw = ""; req.on("data", (c) => (raw += c));
   req.on("end", () => {
@@ -19,7 +20,7 @@ const srv = createServer((req, res) => {
     if (last === "consent_items") return json([{ id: ITEM, name: "이용약관", template_key: null, widget_id: "g" }]);
     if (last === "consent_texts") {
       if (u.searchParams.get("id")) return json({ item_id: ITEM, effective_on: draftEff, body: draftBody, published_at: null });
-      return json([{ id: "p1", version: "v1", effective_on: day(-30), seq: 1, body: "옛 본문\n", published_at: "2026-01-01T00:00:00Z", published_by: null, notify_at: null }]);
+      return json(sameDay ?? [{ id: "p1", version: "v1", effective_on: day(-30), seq: 1, body: "옛 본문\n", published_at: "2026-01-01T00:00:00Z", published_by: null, notify_at: null }]);
     }
     json(single ? null : []);
   });
@@ -68,5 +69,15 @@ draftBody = "옛 본문"; await passes("본문 같음"); draftBody = "새 본문
 await passes("이관(지난 시행일)", { effective_on: day(-10), posted_on: day(-12) });
 await passes("이관(posted_on)", { posted_on: day(-1) });
 draftEff = day(-5); await passes("초안의 지난 시행일");
+// 3. MCP notify_consent_text: 같은 시행일의 새 판에 대체된 판은 cmd_consent 를 부르기 전에 거절하고 최신 판을 알려 준다
+const row = (id: string, version: string, effective_on: string, published_at: string) => ({ id, version, effective_on, seq: 1, body: "본문", published_at, published_by: null, notify_at: null });
+sameDay = [row("n", "20270131-2", "2027-01-31", "2026-12-21T00:00:00Z"), row(TEXT, "20270131-1", "2027-01-31", "2026-12-20T00:00:00Z"), row("o", "20261228-1", "2026-12-28", "2026-12-22T00:00:00Z")];
+published.length = 0;
+const no = await tools.notify_consent_text({ text_id: TEXT }, ctx);
+assert.ok(no.isError && no.content[0].text === "text_superseded: 20270131-2", no.content[0].text);
+assert.equal(published.length, 0);
+sameDay = sameDay.slice(1); // 새 판이 없으면 시행일이 다른 판이 나중에 게시됐어도 지나간다
+await tools.notify_consent_text({ text_id: TEXT }, ctx);
+assert.equal(published.length, 1);
 console.log("ok");
 srv.close();
