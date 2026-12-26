@@ -62,7 +62,9 @@ For example, adding form (KRW 14,900) with 16 days left of a 31-day cycle costs 
 
 ### Removing a pack
 
-When you remove a pack, you keep using it **until the next billing date**, and it is not charged from that day. You can undo the removal any time before then. Within 7 days of paying, you get the full amount if you have not used that month's credits, and the remaining part if you have. After 7 days, fees you already paid are not refunded by the day. If you remove every pack, you move to Free on the billing date. You remove each pack separately under **Recurring payments**. The steps are in [Managing payment](#managing-payment) below.
+When you remove a pack, you keep using it **until the next billing date**, and it is not charged from that day. You can undo the removal any time before then. If you remove every pack, you move to Free on the billing date. You remove each pack separately under **Recurring payments**. The steps are in [Managing payment](#managing-payment) below.
+
+Removing a pack alone does not refund anything. Ask for it separately with **Ask for a refund** under **Settings > Plan**. If you ask for a refund within 7 days of paying, you get the full amount if you had not used that month's credits when you asked, and the remaining part if you had. After 7 days, it can't be refunded. Once you get a refund, that app pack ends right away.
 
 ### Switching to Business+
 
@@ -101,7 +103,9 @@ The steps are the same during a grace period after a failed payment. Check the c
 
 ### Canceling Business+ and undoing it
 
-Press **Cancel** under **Recurring payments** and confirm in the window. You keep Business+ until the next billing date, then you move to Free without a charge that day. Within 7 days of paying, you get the full amount if you have not used that month's credits, and the remaining part if you have. After 7 days, fees already paid are not refunded.
+Press **Cancel** under **Recurring payments** and confirm in the window. You keep Business+ until the next billing date, then you move to Free without a charge that day.
+
+Canceling alone does not refund anything. Ask for it separately with **Ask for a refund** under **Settings > Plan**. If you ask for a refund within 7 days of paying, you get the full amount if you had not used that month's credits when you asked, and the remaining part if you had. After 7 days, it can't be refunded. Once you get a refund, Business+ ends right away.
 
 Once cancellation is scheduled, you see **Business+ cancellation scheduled**, and the Payment card section says the card is not used from that date. Until the billing date, press **Undo cancellation** any time to go back.
 
@@ -109,6 +113,7 @@ Once cancellation is scheduled, you see **Business+ cancellation scheduled**, an
 
 On a workspace with app packs, each pack you use is listed under **Recurring payments**. Press **Remove** on the pack and confirm in the window. The window shows your current monthly charge and the monthly charge after removal.
 
+- Removing a pack alone does not refund anything. Ask separately with **Ask for a refund** under **Settings > Plan**. Once you get a refund, that pack ends right away. The conditions are in [Refunds within 7 days](#refunds-within-7-days).
 - A pack scheduled for removal is marked **form pack removal scheduled**, and you keep using it until the next billing date. It drops out of the charge from the next payment.
 - Before the billing date, press **Undo removal** to put it back.
 - If you remove every pack, you move to Free on the billing date.
@@ -202,7 +207,7 @@ The top-up screen shows what the pack you pick covers, in this order: new inquir
 
 A workspace with only app packs sees just the rows for the apps it uses. With form alone, for example, only survey responses show.
 
-Monthly credits are used first, then topped-up credits. Topped-up credits carry over to the next month and are valid for one year from the day you pay. Within 7 days of topping up, the part you have not used is refunded. After 7 days it is not refunded.
+Monthly credits are used first, then topped-up credits. Topped-up credits carry over to the next month and are valid for one year from the day you pay. If you ask for a refund within 7 days of topping up, you get back the part you have not used. After 7 days it is not refunded. Ask with **Ask for a refund** under **Settings > Plan**.
 
 Turn on auto top-up and the pack you chose is charged automatically when your balance falls below 10%. It runs at most 3 times a month, and stops and tells you if credits are draining faster than usual. If you delete the card, auto top-up stops, and when you register a card again it continues with the same settings.
 
@@ -210,8 +215,12 @@ Turn on auto top-up and the pack you chose is charged automatically when your ba
 
 ## Refunds within 7 days
 
-Within 7 days of topping up, you get back the part you have not used, even if you used some. After 7 days there is no refund, and you can use the credits until they expire after one year. If we end the service for our own reasons, we return what is left.
+Ask for refunds with **Ask for a refund** under **Settings > Plan**, for both monthly fees and topped-up credits. Canceling or removing a pack alone does not refund anything. Both the 7 days and your credit use are judged as of the time you ask.
 
-For the monthly Business+ fee, you get the full amount if it is within 7 days of paying and you have not used that month's credits, and the remaining part if you have. After 7 days there is no refund, and canceling then takes effect from the next billing date. App pack monthly fees follow the same rule. The steps to cancel and remove are in [Managing payment](#managing-payment).
+**Monthly fees.** If you ask for a refund within 7 days of paying, you get the full amount if you had not used that month's credits when you asked, and the remaining part if you had. After 7 days, it can't be refunded.
 
-Next: [Create a survey](/docs/forms).
+Once you get a refund, Business+ or that app pack ends right away. If you cancel or remove without a refund, you keep using it until the next billing date. The steps to cancel and remove are in [Managing payment](#managing-payment).
+
+**Topped-up credits.** If you ask for a refund within 7 days of topping up, you get back the part you have not used, even if you used some. After 7 days there is no refund, and you can use the credits until they expire after one year.
+
+If we end the service for our own reasons, we return what is left.
