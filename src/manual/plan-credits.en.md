@@ -62,7 +62,7 @@ For example, adding form (KRW 14,900) with 16 days left of a 31-day cycle costs 
 
 ### Removing a pack
 
-When you remove a pack, you keep using it **until the next billing date**, and it is not charged from that day. You can undo the removal any time before then. Fees you already paid are not refunded by the day. If you remove every pack, you move to Free on the billing date. You remove each pack separately under **Recurring payments**. The steps are in [Managing payment](#managing-payment) below.
+When you remove a pack, you keep using it **until the next billing date**, and it is not charged from that day. You can undo the removal any time before then. Within 7 days of paying, you get the full amount if you have not used that month's credits, and the remaining part if you have. After 7 days, fees you already paid are not refunded by the day. If you remove every pack, you move to Free on the billing date. You remove each pack separately under **Recurring payments**. The steps are in [Managing payment](#managing-payment) below.
 
 ### Switching to Business+
 
@@ -101,7 +101,7 @@ The steps are the same during a grace period after a failed payment. Check the c
 
 ### Canceling Business+ and undoing it
 
-Press **Cancel** under **Recurring payments** and confirm in the window. You keep Business+ until the next billing date, then you move to Free without a charge that day. Fees already paid are not refunded.
+Press **Cancel** under **Recurring payments** and confirm in the window. You keep Business+ until the next billing date, then you move to Free without a charge that day. Within 7 days of paying, you get the full amount if you have not used that month's credits, and the remaining part if you have. After 7 days, fees already paid are not refunded.
 
 Once cancellation is scheduled, you see **Business+ cancellation scheduled**, and the Payment card section says the card is not used from that date. Until the billing date, press **Undo cancellation** any time to go back.
 
@@ -212,6 +212,6 @@ Turn on auto top-up and the pack you chose is charged automatically when your ba
 
 Within 7 days of topping up, you get back the part you have not used, even if you used some. After 7 days there is no refund, and you can use the credits until they expire after one year. If we end the service for our own reasons, we return what is left.
 
-For the monthly Business+ fee, you get the full amount if it is within 7 days of paying and you have not used that month's credits, and the remaining part if you have. Canceling after that takes effect from the next billing date. The steps are in [Managing payment](#managing-payment).
+For the monthly Business+ fee, you get the full amount if it is within 7 days of paying and you have not used that month's credits, and the remaining part if you have. After 7 days there is no refund, and canceling then takes effect from the next billing date. App pack monthly fees follow the same rule. The steps to cancel and remove are in [Managing payment](#managing-payment).
 
 Next: [Create a survey](/docs/forms).
