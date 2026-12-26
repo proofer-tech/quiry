@@ -24,6 +24,16 @@ import "@/components/console/console.css";
 
 export const dynamic = "force-dynamic";
 
+// 삭제 예약, 잠긴 워크스페이스 안내의 틀: 레일 없는 한 칸에 카드 하나
+function SoloCard({ theme, children }: { theme: unknown; children: React.ReactNode }) {
+  return (
+    <div className="qc qc-solo">
+      <style dangerouslySetInnerHTML={{ __html: themeCss(mergeTheme(theme), ":root") }} />
+      <div className="qc-main"><div className="q-card q-shell" style={{ padding: 32, display: "flex", flexDirection: "column", gap: 12, maxWidth: 560, margin: "48px auto" }}>{children}</div></div>
+    </div>
+  );
+}
+
 // 콘솔 공통 틀: 아이콘 레일, 계정 메뉴, 실시간 갱신. 색, 모서리, 서체는 워크스페이스 테마(--q-*) 하나에서 온다.
 export default async function ConsoleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ ws: string }> }) {
   const { ws } = await params;
@@ -41,11 +51,11 @@ export default async function ConsoleLayout({ children, params }: { children: Re
     }
     const files = ctx.can("workspace.export") ? await attachmentList(ctx.workspace.id) : [];
     return (
-      <div className="qc"><div className="qc-main"><div className="q-card q-shell" style={{ padding: 32, display: "flex", flexDirection: "column", gap: 12, maxWidth: 560, margin: "48px auto" }}>
+      <SoloCard theme={ctx.workspace.theme}>
         <h1>{t(L0, "settings.privacy.pendingTitle")}</h1>
         <p>{t(L0, "settings.privacy.pendingBody", { date: when })}</p>
         {ctx.can("workspace.export") && (
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <ExportButton ws={ws} name={ctx.workspace.name} label={t(L0, "settings.privacy.exportJson")} />
             <a className="q-btn outline" href={`/api/console/${ws}/export?format=csv`}>{t(L0, "settings.privacy.exportCsv")}</a>
           </div>
@@ -67,7 +77,7 @@ export default async function ConsoleLayout({ children, params }: { children: Re
           <div><ConfirmDialog locale={L0} trigger={t(L0, "settings.privacy.deleteNow")} title={t(L0, "settings.privacy.deleteNowTitle")} body={t(L0, "settings.privacy.deleteNowBody")}
             confirm={t(L0, "settings.privacy.deleteConfirm")} expect={ctx.workspace.name} expectHint={t(L0, "settings.privacy.typeName", { name: ctx.workspace.name })} action={deleteNow} /></div>
         ) : <span className="q-muted">{t(L0, "settings.privacy.deleteNowOwnerOnly")}</span>}
-      </div></div></div>
+      </SoloCard>
     );
   }
   // 잠긴 워크스페이스(Free 1개만 남김, 시안 WorkspacePickLocked): 잠금 안내와 내보내기만 보인다. 멤버에게도 같다
@@ -75,7 +85,7 @@ export default async function ConsoleLayout({ children, params }: { children: Re
     const L0 = ctx.locale;
     const over = ctx.workspace.locked_at === ctx.workspace.contact_locked_at; // 연락처 1,000명 초과(requireAccount 가 locked_at 에 합쳐 둔다)
     return (
-      <div className="qc"><div className="qc-main"><div className="q-card q-shell" style={{ padding: 32, display: "flex", flexDirection: "column", gap: 12, maxWidth: 560, margin: "48px auto" }}>
+      <SoloCard theme={ctx.workspace.theme}>
         <h1>{t(L0, over ? "console.locked.overTitle" : "console.locked.title")}</h1>
         <p>{t(L0, over ? "console.locked.overBody" : "console.locked.body")}</p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -86,7 +96,7 @@ export default async function ConsoleLayout({ children, params }: { children: Re
           </>}
           <Link className="q-btn outline" href="/console?pick=1">{t(L0, "console.locked.back")}</Link>
         </div>
-      </div></div></div>
+      </SoloCard>
     );
   }
   const unread = await unreadTotal(ctx);
