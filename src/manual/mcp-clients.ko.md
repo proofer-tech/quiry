@@ -68,9 +68,9 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 | `get_consent_item` | 항목 하나와 그 초안 | `term.read` | `item_id` |
 | `create_consent_draft` | 새 초안 만들기 | `term.write` | `item_id`, `effective_on`, `body` |
 | `update_consent_draft` | 초안 본문 고치기 | `term.write` | `text_id`, `body` |
-| `publish_consent_text` | 초안 배포 | `term.write` | `text_id`, `deploy_note`, `agreed: true` |
-| `notify_consent_text` | 게시한 판에 고객 고지 붙이기 | `term.write` | `text_id`, `unfavorable`, `send_at`, `message` |
-| `preview_consent_notice` | 고지 메일 미리보기(저장하지 않음) | `term.read` | `text_id`, `message` |
+| `publish_consent_text` | 초안 배포 | `term.write` | `text_id`, `deploy_note`, `agreed: true`, `notify`, `unfavorable`, `notice_message`, `reason`, `reason_text` |
+| `notify_consent_text` | 게시한 판에 고객 고지 붙이기 | `term.write` | `text_id`, `unfavorable`, `send_at`, `message`, `reason`, `reason_text` |
+| `preview_consent_notice` | 고지 메일 미리보기(저장하지 않음) | `term.read` | `text_id`, `unfavorable`, `message`, `reason`, `reason_text` |
 | `copy_consent_items` | 다른 사이트의 항목을 초안으로 가져오기 | `term.write` | `from_site`, `to_site`, `item_ids`, `overwrite_item_ids` |
 
 약관 항목은 사이트마다 따로 있어요. `list_consent_items`에는 사이트 키를 `site`로 꼭 넘겨요. 빠뜨리면 `site_required`, 없는 키면 `site_not_found` 오류가 나요. `get_consent_item`, `create_consent_draft`, `update_consent_draft`, `publish_consent_text`는 항목 id나 문구 id로 부르므로 `site`가 필요 없어요.
@@ -83,9 +83,19 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 배포할 때는 `agreed: true`와 비어 있지 않은 `deploy_note`(배포 메모, 500자까지)를 꼭 넘겨요. 빠뜨리면 배포되지 않고, 기본값으로 채워 주지도 않아요. 시행일을 바꾸려면 `effective_on`을 같이 넘겨요. 과거 날짜도 되니 날짜를 잘못 넣지 않았는지 확인하세요.
 
-고객에게 알리려면 `notify`에 `consenters`를 넘겨요. 기본값은 `none`이라 알리지 않아요. 고객에게 불리한 변경이면 `unfavorable: true`도 함께 넘겨요. 시행일이 7일(불리한 변경은 30일)보다 가까우면 `notify_too_close` 오류가 나요.
+고객에게 알리려면 `notify`에 `consenters`를, 알리지 않으려면 `none`을 넘겨요. 빼면 `none`이에요. 다만 아래 세 가지가 모두 맞으면 `notify`를 꼭 적어야 해요. 빼고 배포하면 배포되지 않고 `notify_required` 오류가 동의한 고객 수와 함께 나와요.
 
-배포하면서 고객 안내문을 같이 보내려면 `notice_message`를 넣어요. 3,000자까지이고, 빈 줄은 문단, `- `로 시작하는 줄은 목록, `[글](https://...)`와 https 주소는 링크가 돼요. 그 밖의 HTML은 글자 그대로 나가요. `deploy_note`와 달리 `notice_message`는 고객이 읽어요. `notify: consenters`를 고르면 배포와 함께 동의자마다 메일 한 통이 예약돼요.
+- 이 항목에 동의한 고객이 있어요.
+- 시행일이 7일 이상 남았어요.
+- 시행일이 앞선 판 가운데 가장 최근 판과 본문이 달라요.
+
+`posted_on`을 넘겨 과거 약관을 옮길 때는 `notify`를 빼도 돼요.
+
+고객에게 불리한 변경이면 `unfavorable: true`도 함께 넘겨요. 시행일이 7일(불리한 변경은 30일)보다 가까우면 `notify_too_close` 오류가 나요.
+
+배포하면서 고객 안내문을 같이 보내려면 `notice_message`를 넣어요. 3,000자까지이고, 빈 줄은 문단, `- `로 시작하는 줄은 목록, `[글](https://...)`와 https 주소는 링크가 돼요. 그 밖의 HTML은 글자 그대로 나가요. `deploy_note`와 달리 `notice_message`는 고객이 읽어요. `notify: consenters`를 고르면 배포와 함께 동의자마다 메일 한 통이 예약돼요. 약관 항목은 안내문을 안 넣어도 메일에 바뀐 조항이 들어가요.
+
+바뀌는 이유를 메일에 한 문장으로 넣으려면 `reason`을 넘겨요. 값은 `feature`(기능이나 요금제 추가), `law`(법령 반영), `wording`(표현 정리), `custom`(직접 쓰기) 가운데 하나예요. `custom`이면 `reason_text`에 200자까지 적어요. 값이 맞지 않으면 `notice_reason_invalid` 오류가 나요. 광고 수신 동의 항목의 메일에는 이유가 들어가지 않아요.
 
 알리지 않고 배포한 판에는 나중에 `notify_consent_text`로 고지를 붙여요. 시행일이 지나지 않은 판에만 되고, 한 판에 한 번이에요. 이미 알렸다면 `notice_exists` 오류가 나요.
 
@@ -93,16 +103,17 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 - `unfavorable`: 고객에게 불리한 변경이면 `true`예요. 보내는 날짜가 시행일 30일 전 기준이 돼요.
 - `send_at`: `now` 또는 ISO 시각이에요. 비우면 시행일 7일 전(불리한 변경은 30일 전) 오전 10시(한국 시각)예요. 이 시각보다 늦게 잡으면 `notify_too_close` 오류가 나요. 지난 시각을 넣으면 지금 보내요.
 - `message`: 고객 안내문이에요. 형식은 `notice_message`와 같아요.
+- `reason`, `reason_text`: 바뀌는 이유예요. 배포할 때와 값이 같아요. 이미 게시한 판에도 여기서 줄 수 있어요.
 
-보내기 전에 `preview_consent_notice`로 메일을 확인해요. `text_id`와 `unfavorable`, `message`를 넘기면 제목, 본문, 보내는 사람, 받는 사람 수를 돌려줘요. 저장하거나 보내지는 않아요. 이 도구는 `term.read` 권한만 있으면 돼요. `message`를 비우면 저장된 안내문으로 만들어요.
+보내기 전에 `preview_consent_notice`로 메일을 확인해요. `text_id`와 `unfavorable`, `message`, `reason`, `reason_text`를 넘기면 제목, 본문, 보내는 사람, 받는 사람 수를 돌려줘요. 저장하거나 보내지는 않아요. 이 도구는 `term.read` 권한만 있으면 돼요. `message`를 비우면 저장된 안내문으로 만들어요.
 
-약관 항목(개인정보, 이용약관, 직접 만든 항목)과 광고 수신 동의 항목(마케팅 메일, 마케팅 문자, 야간 광고)은 메일 문구가 달라요. 약관 항목에는 시행일, 새 약관 전문 링크, 시행일까지 거부하지 않으면 동의한 것으로 본다는 문장, 거부 연락처가 들어가요. 수신 동의 철회 문장은 광고 수신 동의 항목에만 있어요.
+약관 항목(개인정보, 이용약관, 직접 만든 항목)과 광고 수신 동의 항목(마케팅 메일, 마케팅 문자, 야간 광고)은 메일 문구가 달라요. 약관 항목에는 시행일, 바뀌는 이유(정했을 때), 바뀐 조항 제목, 새 약관 전문 링크, 시행일까지 거부하지 않으면 동의한 것으로 본다는 문장, 거부 연락처가 들어가요. 수신 동의 철회 문장은 광고 수신 동의 항목에만 있어요.
 
 > 배포는 되돌릴 수 없어요. 배포한 문구는 고칠 수 없으니, 고쳐야 하면 새 초안을 만들어 다시 배포해요.
 
 ## MCP로 약관 통지 설정 읽고 바꾸기
 
-약관을 바꿨을 때 고객에게 알리는 설정은 `get_term_notice`로 읽고 `update_term_notice`로 바꿔요. 두 도구 모두 토큰에 `workspace.settings` 권한이 있어야 해요. 자동 통지, 재확인, quiry 표시는 Partner 요금제 설정이에요.
+동의 처리 결과 통지, 재확인 안내, quiry 표시 설정은 `get_term_notice`로 읽고 `update_term_notice`로 바꿔요. 두 도구 모두 토큰에 `workspace.settings` 권한이 있어야 해요. 이 설정은 Business+ 요금제나 term 개별팩에서 바꿔요. 약관을 바꿨다고 알리는 고지는 여기가 아니라 배포할 때의 `notify`나 `notify_consent_text`로 정해요.
 
 | 도구 | 하는 일 | 넘기는 값 |
 |---|---|---|
@@ -113,12 +124,12 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 `update_term_notice`의 네 값은 모두 `true`나 `false`예요. 앞의 세 개 중 하나는 꼭 넘기고, 넘긴 항목만 바뀌어요. 바뀌면 `list_events`에 `workspace.settings_updated`가 한 줄 남아요.
 
-- `show_quiry`: 약관 화면에 quiry 표시를 보일지 정해요. 끄려면 Partner여야 해요.
-- `auto_notice`: 약관을 배포하면 고객에게 자동으로 통지할지 정해요.
-- `reconfirm`: 고객에게 약관 재확인을 받을지 정해요.
+- `show_quiry`: 약관 화면에 quiry 표시를 보일지 정해요. 끄려면 Business+나 term 개별팩이 필요해요.
+- `auto_notice`: 광고 메일 수신 동의(`marketing_email`)를 받거나 철회하면 그 처리 결과를 고객에게 메일로 알릴지 정해요. 콘솔의 **처리 결과 통지**예요. 약관을 배포하는 것과는 상관없어요.
+- `reconfirm`: 광고 메일 수신에 동의한 지 2년이 되는 고객에게 재확인 안내를 보낼지 정해요.
 - `with_send`: 발송이 꺼져 있을 때 발송도 함께 켤지 정해요.
 
-Free에서 자동 통지, 재확인을 켜거나 quiry 표시를 끄면 `partner_only` 오류가 나고 아무것도 바뀌지 않아요. 읽기는 Free에서도 돼요. Partner인데 발송이 꺼져 있으면 `needs_send` 오류가 나요. `with_send: true`를 함께 넘기면 발송도 켜지고 설정이 저장돼요.
+Free에서 자동 통지, 재확인을 켜거나 quiry 표시를 끄면 `partner_only` 오류가 나고 아무것도 바뀌지 않아요. 읽기는 Free에서도 돼요. 요금제는 맞는데 발송이 꺼져 있으면 `needs_send` 오류가 나요. `with_send: true`를 함께 넘기면 발송도 켜지고 설정이 저장돼요.
 
 ## 크레딧이 없을 때 나는 오류
 

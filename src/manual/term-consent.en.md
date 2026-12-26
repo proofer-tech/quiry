@@ -70,9 +70,26 @@ If you published without notifying, you can still notify later, as long as the e
 - **Who gets it**: one email for each customer who agreed and has an email address. Customers without an email are skipped.
 - **Once only**: a version takes one notice. Attaching a second one returns a `notice_exists` error. The body, effective date and version stay as they are.
 
+### Notify when you publish
+
+When all three of these are true, **Notify customers who agreed** is already selected in the console publish dialog. To tell no one, select **Don't notify**.
+
+- Customers have agreed to this item.
+- The effective date is at least 7 days away.
+- The body differs from the latest version with an earlier effective date.
+
+Under the same conditions, MCP `publish_consent_text` without `notify` publishes nothing and returns a `notify_required` error. Pass `consenters` as `notify` to tell them, or `none` to tell no one. When you bring over old terms with `posted_on`, you can leave it out.
+
+### What the email includes by itself
+
+For a terms item, the notice is complete without a customer message.
+
+- **Changed clauses**: the version each recipient agreed to is compared with the new one, and the email lists the titles of added, changed and removed clauses. If the version they agreed to doesn't take effect earlier than the new one, the latest earlier version is used. A clause that only got a new number is not counted. Up to 10 titles are shown for each kind, and the rest are summed up in one line. If the document can't be split into clauses or there is no version to compare with, the list is left out.
+- **Reason for the change**: when you publish or add a notice, choose **New features or plans**, **Changes in law**, **Clearer wording** or **Write my own** under **Reason for the change (optional)**, and the email gets one sentence. **Write my own** takes up to 200 characters. With MCP, pass `reason` and `reason_text`.
+
 ### Customer message and deploy note
 
-They are two different fields. The **deploy note** is an internal record that only your team sees. The **customer message** goes into the notice email and customers read it. You can leave the message empty, and then only the default text is sent.
+They are two different fields. The **deploy note** is an internal record that only your team sees. The **customer message** goes into the notice email and customers read it. You can leave the message empty. The effective date, changed clauses, chosen reason and links are still sent.
 
 A message can be up to 3,000 characters.
 
@@ -88,7 +105,7 @@ The message is stored together with the notice record.
 | | Terms item | Ad-consent item |
 |---|---|---|
 | Which items | Personal data collection and use, terms of service, items you created | Marketing email, marketing SMS, night-time ads |
-| What the email has | Effective date, links to the full new terms and a comparison, your message, a contact for objections | A note that the consent text changed and a link to withdraw consent |
+| What the email has | Your message, effective date, reason for the change, changed clause titles, links to the full new terms and a comparison, a contact for objections | A note that the consent text changed and a link to withdraw consent |
 | Deemed consent | "If you do not object by the effective date, you are deemed to have agreed to the changed terms." | None |
 
 For a terms item, the contact for objections is the **Reply-to address** of the sender of that notice, or the sending address if there is no reply address.
@@ -105,9 +122,9 @@ Before attaching a notice, preview what will go out: the **subject**, the **body
 
 ### Schedule a notice on a published version
 
-In the console, open the version you published without a notice in the **Versions** table of the item detail and attach the notice there. With MCP, follow these steps.
+In the console, find the version marked **No notice** in the **Versions** table of the item detail and select **Add notice**. With MCP, follow these steps.
 
-1. Pass `text_id` to `preview_consent_notice` and check the email. If you have a customer message, pass it as `message`.
+1. Pass `text_id` to `preview_consent_notice` and check the email. If you have a customer message, pass it as `message`, and to say why the terms change, pass `reason`.
 2. If the change is unfavorable to customers, pass `unfavorable: true`.
 3. Pass the same values to `notify_consent_text` to schedule it. To send right away, set `send_at` to `now`.
 

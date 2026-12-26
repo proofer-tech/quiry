@@ -68,9 +68,9 @@ You can write and publish the text of a terms item through MCP. The reading tool
 | `get_consent_item` | One item and its draft | `term.read` | `item_id` |
 | `create_consent_draft` | Create a new draft | `term.write` | `item_id`, `effective_on`, `body` |
 | `update_consent_draft` | Edit a draft's body | `term.write` | `text_id`, `body` |
-| `publish_consent_text` | Publish a draft | `term.write` | `text_id`, `deploy_note`, `agreed: true` |
-| `notify_consent_text` | Attach a customer notice to a published version | `term.write` | `text_id`, `unfavorable`, `send_at`, `message` |
-| `preview_consent_notice` | Preview the notice mail (saves nothing) | `term.read` | `text_id`, `message` |
+| `publish_consent_text` | Publish a draft | `term.write` | `text_id`, `deploy_note`, `agreed: true`, `notify`, `unfavorable`, `notice_message`, `reason`, `reason_text` |
+| `notify_consent_text` | Attach a customer notice to a published version | `term.write` | `text_id`, `unfavorable`, `send_at`, `message`, `reason`, `reason_text` |
+| `preview_consent_notice` | Preview the notice mail (saves nothing) | `term.read` | `text_id`, `unfavorable`, `message`, `reason`, `reason_text` |
 | `copy_consent_items` | Import items from another site as drafts | `term.write` | `from_site`, `to_site`, `item_ids`, `overwrite_item_ids` |
 
 Terms items belong to a site. Always pass the site key as `site` to `list_consent_items`. If you leave it out you get a `site_required` error, and a key that doesn't exist gives `site_not_found`. `get_consent_item`, `create_consent_draft`, `update_consent_draft` and `publish_consent_text` are called by item id or text id, so they need no `site`.
@@ -83,9 +83,19 @@ Write `effective_on` as a date such as `2026-12-31`. `body` can be up to 1,000,0
 
 To publish, always pass `agreed: true` and a non-empty `deploy_note` (the deploy memo, up to 500 characters). Without them nothing is published, and neither is filled in by default. To change the effective date, pass `effective_on` too. A past date is accepted, so check that you did not enter the wrong one.
 
-To tell customers, pass `consenters` as `notify`. The default is `none`, which tells no one. If the change is unfavorable to customers, also pass `unfavorable: true`. When the effective date is less than 7 days away (30 days for an unfavorable change), you get a `notify_too_close` error.
+To tell customers, pass `consenters` as `notify`; to tell no one, pass `none`. If you leave it out, it is `none`. But when all three of these are true, you must pass `notify`. Without it nothing is published, and you get a `notify_required` error with the number of customers who agreed.
 
-To send a customer message along with publishing, pass `notice_message`. It can be up to 3,000 characters: a blank line starts a paragraph, a line starting with `- ` becomes a list item, and `[text](https://...)` and https addresses become links. Other HTML is sent as the characters you typed. Unlike `deploy_note`, customers read `notice_message`. If you choose `notify: consenters`, one email per customer who agreed is scheduled together with the publish.
+- Customers have agreed to this item.
+- The effective date is at least 7 days away.
+- The body differs from the latest version with an earlier effective date.
+
+When you bring over old terms with `posted_on`, you can leave `notify` out.
+
+If the change is unfavorable to customers, also pass `unfavorable: true`. When the effective date is less than 7 days away (30 days for an unfavorable change), you get a `notify_too_close` error.
+
+To send a customer message along with publishing, pass `notice_message`. It can be up to 3,000 characters: a blank line starts a paragraph, a line starting with `- ` becomes a list item, and `[text](https://...)` and https addresses become links. Other HTML is sent as the characters you typed. Unlike `deploy_note`, customers read `notice_message`. If you choose `notify: consenters`, one email per customer who agreed is scheduled together with the publish. For a terms item, the email lists the changed clauses even without a customer message.
+
+To add one sentence about why the terms change, pass `reason`. It is one of `feature` (new features or plans), `law` (changes in law), `wording` (clearer wording) or `custom` (your own). With `custom`, write up to 200 characters in `reason_text`. A value that doesn't fit gives a `notice_reason_invalid` error. Emails for ad-consent items don't include the reason.
 
 For a version published without a notice, attach one later with `notify_consent_text`. It works only before the effective date and only once per version. If the version already has a notice you get a `notice_exists` error.
 
@@ -93,16 +103,17 @@ For a version published without a notice, attach one later with `notify_consent_
 - `unfavorable`: `true` if the change is unfavorable to customers. The send date is then counted 30 days before the effective date.
 - `send_at`: `now` or an ISO time. If empty, it is 10:00 a.m. Korea time, 7 days before the effective date (30 days for an unfavorable change). A later time than that gives a `notify_too_close` error. A time in the past sends now.
 - `message`: the customer message, in the same format as `notice_message`.
+- `reason`, `reason_text`: why the terms change, with the same values as at publish. You can also give them here for a version that is already published.
 
-Before sending, check the email with `preview_consent_notice`. Pass `text_id`, `unfavorable` and `message`, and it returns the subject, body, sender and the number of recipients. It saves nothing and sends nothing. It needs only the `term.read` permission. If you leave `message` empty, it uses the stored message.
+Before sending, check the email with `preview_consent_notice`. Pass `text_id`, `unfavorable`, `message`, `reason` and `reason_text`, and it returns the subject, body, sender and the number of recipients. It saves nothing and sends nothing. It needs only the `term.read` permission. If you leave `message` empty, it uses the stored message.
 
-The email wording differs between terms items (personal data, terms of service, items you created) and ad-consent items (marketing email, marketing SMS, night-time ads). A terms item email has the effective date, a link to the full new terms, a sentence saying that no objection by the effective date counts as agreement, and a contact for objections. The sentence about withdrawing consent is only in the ad-consent items' email.
+The email wording differs between terms items (personal data, terms of service, items you created) and ad-consent items (marketing email, marketing SMS, night-time ads). A terms item email has the effective date, the reason for the change (if you set one), the titles of the changed clauses, a link to the full new terms, a sentence saying that no objection by the effective date counts as agreement, and a contact for objections. The sentence about withdrawing consent is only in the ad-consent items' email.
 
 > Publishing cannot be undone. Published text cannot be edited, so to change it, create a new draft and publish again.
 
 ## Read and change terms notice settings with MCP
 
-Settings that decide how customers are told when your terms change are read with `get_term_notice` and changed with `update_term_notice`. Both tools need the `workspace.settings` permission on the token. Auto notice, reconfirmation, and the quiry mark are Partner plan settings.
+Settings for consent result notices, reconfirmation and the quiry mark are read with `get_term_notice` and changed with `update_term_notice`. Both tools need the `workspace.settings` permission on the token. Changing them needs the Business+ plan or the term app pack. The notice that your terms changed is not set here: use `notify` at publish, or `notify_consent_text`.
 
 | Tool | What it does | Arguments |
 |---|---|---|
@@ -113,12 +124,12 @@ Settings that decide how customers are told when your terms change are read with
 
 All four values of `update_term_notice` are `true` or `false`. Pass at least one of the first three; only the values you pass change. A change adds one `workspace.settings_updated` entry to `list_events`.
 
-- `show_quiry`: whether the terms screen shows the quiry mark. Turning it off needs Partner.
-- `auto_notice`: whether customers are told automatically when you publish terms.
-- `reconfirm`: whether customers are asked to confirm the terms again.
+- `show_quiry`: whether the terms screen shows the quiry mark. Turning it off needs Business+ or the term app pack.
+- `auto_notice`: whether to email a customer the result when they agree to marketing email (`marketing_email`) or withdraw that consent. In the console this is **Result notice**. It has nothing to do with publishing terms.
+- `reconfirm`: whether to send a reconfirmation notice to customers reaching two years since they agreed to marketing email.
 - `with_send`: whether to turn sending on too when it is off.
 
-On Free, turning on auto notice or reconfirmation, or turning off the quiry mark, stops with a `partner_only` error and nothing changes. Reading works on Free too. On Partner with sending off, you get a `needs_send` error. Pass `with_send: true` along with it and sending is turned on and the settings are saved.
+On Free, turning on auto notice or reconfirmation, or turning off the quiry mark, stops with a `partner_only` error and nothing changes. Reading works on Free too. If your plan allows it but sending is off, you get a `needs_send` error. Pass `with_send: true` along with it and sending is turned on and the settings are saved.
 
 ## The error when credits run out
 
