@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
 import { MANUAL_GROUPS, MANUAL_INDEX, MANUAL_SLUGS, manualPath, manualTitle, readManual } from "@/lib/manual";
-import { inlineManual, parseManual, plain, type MBlock } from "@/lib/manual-md";
+import { anchor, inlineManual, parseManual, plain, type MBlock } from "@/lib/manual-md";
 import { DEFAULT_BASE_URL } from "@/lib/base-url";
 import { shareMeta } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
@@ -41,9 +41,8 @@ export default function ManualPage({ locale: L, slug }: { locale: Locale; slug: 
   const order = MANUAL_SLUGS;
   const at = order.indexOf(slug);
   const prev = at > 0 ? order[at - 1] : null, next = at < order.length - 1 ? order[at + 1] : null;
-  let h = 0;
   const render = (b: MBlock, k: number) => {
-    if (b.t === "h2") return <h2 key={k} id={`s${++h}`}>{il(b.text)}</h2>;
+    if (b.t === "h2") return <h2 key={k} id={anchor(b.text)}>{il(b.text)}</h2>;
     if (b.t === "h3") return <h3 key={k}>{il(b.text)}</h3>;
     if (b.t === "p") return <p key={k} className={k === 0 ? "lead" : undefined}>{il(b.text)}</p>;
     if (b.t === "note") return <p key={k} className="note">{il(b.text)}</p>;

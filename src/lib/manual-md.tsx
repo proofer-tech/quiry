@@ -28,5 +28,8 @@ export function inlineManual(text: string, href: (url: string) => string): React
   });
 }
 
+/** h2 의 id. 원고의 (#제목-이렇게) 링크가 여기로 온다. 규칙을 바꾸면 scripts/manual-check.mjs 도 같이 바꾼다 */
+export const anchor = (text: string) => plain(text).toLowerCase().replace(/[^\p{L}\p{N} -]/gu, "").trim().replace(/ +/g, "-");
+
 /** 설명 글(메타 description): 첫 문단에서 마크다운 표시를 뗀다 */
 export const plain = (text: string) => text.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\x60([^\x60]+)\x60/g, "$1").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
