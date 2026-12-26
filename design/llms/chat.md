@@ -52,4 +52,4 @@ Free: 매달 10만 크레딧, 새 문의만 받으면 약 1,100건. 대화 안�
 
 ## quiry family
 
-같은 계정으로 폼, 링크, 발송, 약관과 동의도 씁니다: https://quiry.me/llms.txt
+같은 계정으로 설문, 링크, 발송, 약관과 동의도 씁니다: https://quiry.me/llms.txt

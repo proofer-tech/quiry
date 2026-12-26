@@ -44,4 +44,4 @@ A redirect is easy. Tying a click to that person's later message or sign-up is n
 
 ## quiry family
 
-같은 계정으로 문의, 폼, 발송, 약관과 동의도 씁니다: https://quiry.me/llms.txt
+같은 계정으로 문의, 설문, 발송, 약관과 동의도 씁니다: https://quiry.me/llms.txt

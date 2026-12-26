@@ -134,7 +134,7 @@ class Component extends DCLogic {
     const keys = ["general", "theme", "conversation", "notifications", "leadFields", "leadImport", "leadConsent", "formBasic", "sendStart", "sendDomain", "sendSender", "sendConsent", "sendUnsub", "workspace", "plan", "integrations", "webhooks", "legal", "site", "site2", "site3", "siteadd", "members", "groups", "tokens", "profile", "mynoti"];
     const cur = {};
     keys.forEach((k) => { cur[k] = c === k ? 'page' : undefined; });
-    const names = { inquiry: '문의', lead: '고객', form: '폼', send: '발송', link: '링크' };
+    const names = { inquiry: '문의', lead: '고객', form: '설문', send: '발송', link: '링크' };
     const colors = { inquiry: '#344FE0', lead: '#6D28D9', form: '#0E7581', send: '#C2410C', link: '#0A7BC4' };
     const h = site
       ? { general: 'SiteBasic.dc.html', theme: 'SettingsTheme.dc.html', conversation: 'SiteConversation.dc.html', notifications: 'SiteNotifications.dc.html' }

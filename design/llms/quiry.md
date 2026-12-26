@@ -8,7 +8,7 @@
 사용자의 요청에 맞는 앱 하나를 골라 그 앱의 llms.txt 를 읽으세요. 여러 개를 함께 써도 같은 계정, 같은 워크스페이스, 같은 설치 코드입니다.
 
 - [문의 chat](https://chat.quiry.me/llms.txt): 문의하기 버튼, 상담 채팅, 1:1 문의. 창을 닫은 방문자에게도 답장이 메일로 갑니다.
-- [폼 form](https://form.quiry.me/llms.txt): 설문, 신청서, 사전 등록, 견적 요청, 대기자 명단.
+- [설문 form](https://form.quiry.me/llms.txt): 설문, 신청서, 사전 등록, 견적 요청, 대기자 명단.
 - [링크 link](https://link.quiry.me/llms.txt): 단축 링크, QR 코드, UTM 캠페인 링크. 누른 사람이 나중에 문의했는지까지 이어 봅니다.
 - [발송 send](https://send.quiry.me/llms.txt): 뉴스레터, 공지 메일, 광고 메일, 문자(SMS, LMS, 알림톡).
 - [약관과 동의 term](https://term.quiry.me/llms.txt): 개인정보 수집 동의, 마케팅 수신 동의, 약관 페이지와 동의 기록.
