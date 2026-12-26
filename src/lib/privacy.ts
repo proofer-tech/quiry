@@ -74,6 +74,10 @@ export async function deleteWorkspaceData(wsId: string, actor: string | null): P
   for (const t of ["contacts", "conversations", "messages", "memberships", "widgets"]) add(c, t, await countOf(t, wsId));
   add(c, "branding_files", await removeFolder("branding", wsId));
   add(c, "attachment_files", await removeAttachmentFolder(wsId));
+  // 결제, 결제 동의, 취소 기록은 워크스페이스와 함께 지워지므로 5년 보관 표(payment_retention)로 먼저 옮긴다. 실패하면 지우지 않는다.
+  const kept = await db().rpc("payment_retention_archive", { p_ws: wsId });
+  if (kept.error) throw new Error(`payment_retention: ${kept.error.message}`);
+  add(c, "payment_retention", (kept.data as number) ?? 0);
   let r = await db().from("workspaces").delete().eq("id", wsId);
   if (r.error && (r.error as { code?: string }).code === "23503") {
     const all = must(await db().from("contacts").select("id").eq("workspace_id", wsId).is("merged_into", null).limit(100000)) as { id: string }[];
@@ -482,6 +486,7 @@ export async function runPurge(): Promise<{ counts: Counts; errors: string[] }> 
   await step("contact_fields", async () => { const r = await db().rpc("purge_contact_fields"); if (r.error) throw new Error(r.error.message); return (r.data as number) ?? 0; }); // 지운 지 24시간 지난 추가 필드와 값
   await step("processing_log", purgeProcessingLog);
   await step("access_logs", () => { const d = new Date(); d.setMonth(d.getMonth() - RETENTION.accessLogMonths); return del(db().from("access_logs").delete({ count: "exact" }).lt("at", d.toISOString())); });
+  await step("payment_retention", async () => { const r = await db().rpc("payment_retention_purge"); if (r.error) throw new Error(r.error.message); return (r.data as number) ?? 0; }); // 5년 지난 결제 보관 행
   await step("import_plans", purgeStalePlans); // 끝내지 않은 가져오기 계획 파일(개인정보가 든 CSV 내용)
   await logDeletion("purge", null, null, counts);
   return { counts, errors };
