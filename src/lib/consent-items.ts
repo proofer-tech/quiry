@@ -34,10 +34,15 @@ export async function listItems(wsId: string, siteId?: string): Promise<TermItem
   const items = must(await q.order("created_at", { ascending: true }).order("id")) as Omit<TermItem, "version" | "granted">[];
   return Promise.all(items.map(async (it) => {
     const txt = must(await db().from("consent_texts").select("version,effective_on,seq").eq("item_id", it.id).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false }).limit(1)) as { version: string; effective_on: string; seq: number }[];
-    const { count } = await db().from("consents").select("contact_id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("item_id", it.id).eq("status", "granted");
     const v = txt[0];
-    return { ...it, version: v ? (v.version || versionName(v.effective_on, v.seq)) : null, granted: count ?? 0 };
+    return { ...it, version: v ? (v.version || versionName(v.effective_on, v.seq)) : null, granted: await grantedCount(wsId, it.id) };
   }));
+}
+
+// 지금 이 항목에 동의한 고객 수
+export async function grantedCount(wsId: string, itemId: string): Promise<number> {
+  const { count } = await db().from("consents").select("contact_id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("item_id", itemId).eq("status", "granted");
+  return count ?? 0;
 }
 
 // 쓰기: cmd_consent 한 곳

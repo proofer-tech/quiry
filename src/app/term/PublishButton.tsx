@@ -3,20 +3,22 @@
 import { useRef, useState, useTransition } from "react";
 import { publishTextAction } from "./actions";
 import NoticePreview, { ReasonField, reasonInput, type PvT, type WhyT } from "./NoticePreview";
-import { noticeDays, noticeSchedule } from "@/lib/term-notice-rule";
+import { noticeDays, noticeSchedule, notifyByDefault, type PriorVer } from "@/lib/term-notice-rule";
 
 // 배포 버튼과 모달(TermItemPublish). 버튼에는 버전 이름이 없고 모달에서 배포 메모(필수)와 책임 확인을 받는다.
 type Txt = Record<"btn" | "title" | "item" | "ver" | "eff" | "effHint" | "note" | "req" | "ph" | "hint" | "agree" | "cancel" | "close" | "err.invalid" | "err.forbidden" | "err.fail" | "err.too_close" | "warn.notify" | "btnNotify" | "nt.label" | "nt.none" | "nt.noneHint" | "nt.yes" | "nt.yesHint" | "nt.to" | "nt.toV" | "nt.when" | "nt.whenV" | "nt.how" | "nt.howV" | "nt.unf" | "nt.unfHint" | "nt.pv" | "nt.foot" | "nt.saved" | "nt.off" | "nt.msg" | "nt.msgHint" | "nt.msgPh" | "err.too_long", string> & { pv: PvT; why: WhyT };
 
-export default function PublishButton({ ws, textId, itemName, version, effectiveOn, liveNote, can, consenters, ad, site, today, lang, T }: { ws: string; textId: string; itemName: string; version: string; effectiveOn: string; liveNote: string | null; can: boolean; consenters: number; ad: boolean; site: string; today: string; lang: string; T: Txt }) {
+export default function PublishButton({ ws, textId, itemName, version, effectiveOn, liveNote, can, consenters, prior, ad, site, today, lang, T }: { ws: string; textId: string; itemName: string; version: string; effectiveOn: string; liveNote: string | null; can: boolean; consenters: number; prior: PriorVer[]; ad: boolean; site: string; today: string; lang: string; T: Txt }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [eff, setEff] = useState(effectiveOn), [note, setNote] = useState(""), [agree, setAgree] = useState(false), [err, setErr] = useState<string | null>(null);
-  const [nt, setNt] = useState(false), [unf, setUnf] = useState(false), [msg, setMsg] = useState("");
+  const [pick, setNt] = useState<boolean | null>(null), [unf, setUnf] = useState(false), [msg, setMsg] = useState("");
   const [why, setWhy] = useState({ code: "", text: "" });
   const [busy, run] = useTransition();
   // 보낼 날은 시행일 7일 전(불리한 변경은 30일 전) 오전 10시. 서버도 같은 규칙으로 다시 확인한다
   const days = noticeDays(unf), sch = eff ? noticeSchedule(eff, unf, new Date()) : null;
   const can7 = !!eff && noticeSchedule(eff, false, new Date()).ok;
+  // 사용자가 고르기 전에는 시행일에 따라 기본값이 바뀐다
+  const nt = pick ?? notifyByDefault({ consenters, effectiveOn: eff, prior }, new Date());
   const on = nt && can7 && !!sch?.ok;
   const earliest = (n: number) => { const d = new Date(Date.parse(`${today}T00:00:00Z`) + n * 86400_000); return d.toISOString().slice(0, 10); };
   const fmt = (d: Date) => new Intl.DateTimeFormat(lang === "en" ? "en-US" : "ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "numeric", day: "numeric", weekday: "short", hour: "numeric", minute: "2-digit" }).format(d);

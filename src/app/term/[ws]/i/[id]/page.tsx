@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { listItems, getItem, getDraft, termSites } from "@/lib/consent-items";
-import { showNoNotice, noticeSchedule } from "@/lib/term-notice-rule";
+import { showNoNotice, noticeSchedule, priorVers } from "@/lib/term-notice-rule";
 import { kstToday } from "@/lib/term-public";
 import { readNotice } from "@/lib/term-settings";
 import { hasFeature } from "@/lib/plan-table";
@@ -154,7 +154,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <div className="td-vedit">
                 {seed && <p className="td-tiny">{t(L, "term.ed.seeded", { ver: seed.version })}</p>}
                 <TextEditor key={draft?.id ?? "new"} ws={slug} itemId={id} itemName={item.name} textId={draft?.id ?? null} initial={draft?.body ?? seed?.body ?? ""} effectiveOn={draft?.effective_on ?? ""} base={versions[0]?.version ?? null} version={draft?.version ?? null} can={canWrite} T={versions.length ? { ...edT, ph: "" } : edT} L={tbT}>
-              {draft && <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} liveNote={versions[0] ? t(L, "term.pub.liveNote", { live: versions[0].version }) : null} effectiveOn={draft.effective_on} can={canWrite} consenters={items.find((x) => x.id === id)?.granted ?? 0} ad={ad} site={ctx.workspace.name} today={kstToday(new Date())} lang={L} T={pub} />}
+              {draft && <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} liveNote={versions[0] ? t(L, "term.pub.liveNote", { live: versions[0].version }) : null} effectiveOn={draft.effective_on} can={canWrite} consenters={items.find((x) => x.id === id)?.granted ?? 0} prior={priorVers(versions, draft.body)} ad={ad} site={ctx.workspace.name} today={kstToday(new Date())} lang={L} T={pub} />}
             </TextEditor>
               </div>
             </div>

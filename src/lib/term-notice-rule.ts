@@ -29,3 +29,14 @@ export function noticeReason(code: unknown, text?: unknown): NoticeReason | null
 export const reasonArgs = (r: NoticeReason | null) => (r ? { notice_reason: r.code, ...(r.text ? { notice_reason_text: r.text } : {}) } : {});
 // 버전 표 행에 "고지 없음"을 보일지: 시행일이 아직 남았고 고지(notify_at)가 없는 판. 붙이는 단추는 여기에 더해 쓰기 권한과 noticeSchedule.ok 가 필요하다.
 export const showNoNotice = (v: { notified: boolean; effective_on: string }, today: string) => !v.notified && v.effective_on > today;
+
+// 게시할 때 알리기 기본값(콘솔 미리 고름, MCP 는 notify 를 빼면 멈춤): 동의한 고객이 있고, 시행일이 고지 기한(7일)을 지킬 수 있고,
+// 본문이 직전 비교 판(시행일이 앞선 가장 새 게시 판, term-notify pickCompare 와 같은 판정)과 다를 때. 옛 판 이관(posted_on, 지난 시행일)은 빠진다
+export type PriorVer = { effectiveOn: string; same: boolean }; // 게시한 판(새것이 앞)과 새 본문이 같은지
+const plain = (s: string) => s.replace(/\r\n?/g, "\n").replace(/[ \t]+$/gm, "").trim();
+export const priorVers = (versions: { effective_on: string; body: string }[], body: string): PriorVer[] => versions.map((v) => ({ effectiveOn: v.effective_on, same: plain(v.body) === plain(body) }));
+export function notifyByDefault(o: { consenters: number; effectiveOn: string; postedOn?: string | null; prior: PriorVer[] }, now: Date): boolean {
+  if (o.postedOn || o.consenters <= 0 || !o.effectiveOn || !noticeSchedule(o.effectiveOn, false, now).ok) return false;
+  const prev = o.prior.find((v) => v.effectiveOn < o.effectiveOn);
+  return !!prev && !prev.same;
+}

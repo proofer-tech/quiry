@@ -2,9 +2,10 @@ import "server-only";
 import { z } from "zod";
 import { consentBlocked, consentStatus, dbDeps, MAX_ENTRIES, writeConsents } from "../consent-api";
 import { db, must } from "../db";
-import { cmdConsent, getDraft, getItem, importConsentItems, listItems, termSites } from "../consent-items";
+import { cmdConsent, getDraft, getItem, grantedCount, importConsentItems, listItems, termSites } from "../consent-items";
+import { t as tr } from "../i18n";
 import { NOTICE_MAX, previewNotice, scheduleNotice } from "../term-notify";
-import { NOTICE_REASONS, REASON_MAX, noticeReason, reasonArgs } from "../term-notice-rule";
+import { NOTICE_REASONS, REASON_MAX, noticeReason, notifyByDefault, priorVers, reasonArgs } from "../term-notice-rule";
 import { contactInScope, err, json, requireKey, T, tokOf, type Srv } from "./guard";
 
 // 공개 동의 API(/api/v1/consents)와 같은 동작. 읽기는 term.read, 쓰기는 term.write
@@ -17,6 +18,16 @@ async function siteId(wsId: string, key: string | undefined): Promise<{ id: stri
   if (!key) return { error: "site_required" };
   const s = (await termSites(wsId)).find((x) => x.key === key);
   return s ? { id: s.id } : { error: "site_not_found" };
+}
+
+// notify 를 빼고 게시하려는 판이 알리기 기본 조건이면 동의한 사람 수, 아니면 null. 판이 없거나 이미 게시했으면 cmd_consent 가 거절하게 둔다
+async function mustChooseNotify(wsId: string, textId: string, effectiveOn?: string, postedOn?: string): Promise<number | null> {
+  const x = must(await db().from("consent_texts").select("item_id,effective_on,body,published_at").eq("workspace_id", wsId).eq("id", textId).maybeSingle()) as { item_id: string; effective_on: string; body: string; published_at: string | null } | null;
+  if (!x || x.published_at) return null;
+  const got = await getItem(wsId, x.item_id);
+  if (!got) return null;
+  const consenters = await grantedCount(wsId, x.item_id);
+  return notifyByDefault({ consenters, effectiveOn: effectiveOn ?? x.effective_on, postedOn, prior: priorVers(got.versions, x.body) }, new Date()) ? consenters : null;
 }
 
 // 항목을 키(template_key)로 부르는 도구용 연결: 항목 id 면 사이트 없이 되고, 키면 그 사이트 안에서만 찾는다(marketing = marketing_email)
@@ -129,6 +140,11 @@ export function registerConsent(server: Srv) {
     const r0 = noticeReason(a.reason, a.reason_text);
     if (r0 === "invalid") return err("notice_reason_invalid");
     try {
+      const n = a.notify ? null : await mustChooseNotify(t.workspaceId, a.text_id, a.effective_on, a.posted_on);
+      if (n !== null) {
+        const v = { n: String(n) };
+        return err(`notify_required: ${tr("ko", "mcp.publishConsentText.notifyRequired", v)} ${T("mcp.publishConsentText.notifyRequired", v)}`);
+      }
       const r = await cmdConsent<{ notify_at?: string | null }>(t.workspaceId, t.accountId, "text_publish", { text_id: a.text_id, deploy_note: note, ...(a.effective_on ? { effective_on: a.effective_on } : {}), ...(a.posted_on ? { posted_on: a.posted_on } : {}), notify: to, unfavorable: to === "consenters" && a.unfavorable === true, ...(a.notice_message?.trim() ? { notice_message: a.notice_message.trim() } : {}), ...reasonArgs(r0) });
       if (to !== "consenters" || !r.notify_at) return json(r);
       // 배포는 끝났다. 예약이 실패하면 배포를 되돌리지 않고 알린다(콘솔과 같다)
