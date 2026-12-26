@@ -13,8 +13,9 @@ export default function SiteWidget() {
   const [host] = useState(() => (typeof location !== "undefined" ? location.hostname : ""));
   const [framed] = useState(() => typeof window !== "undefined" && window.top !== window.self);
   // 오류 화면(ErrorScreen, 클래스 er)을 본 경로. 클라이언트에서 오류 경계가 나중에 뜨거나 걷혀도 알 수 있게
-  // ErrorScreen 이 마운트, 언마운트 때 이벤트를 보내고, 경로가 바뀌면 다시 확인한다
-  const [errAt, setErrAt] = useState<string | null>(null);
+  // ErrorScreen 이 마운트, 언마운트 때 이벤트를 보내고, 경로가 바뀌면 다시 확인한다.
+  // 처음 확인하기 전(undefined)에는 붙이지 않는다. 붙였다가 바로 다시 붙이면 떼어 낸 첫 script 가 뒤늦게 실행되어 첫 설정(런처 숨김)이 남는다
+  const [errAt, setErrAt] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     const check = () => setErrAt(document.querySelector(".er") ? path : null);
     check();
@@ -22,7 +23,7 @@ export default function SiteWidget() {
     return () => window.removeEventListener("quiry:errorpage", check);
   }, [path]);
   const mode = widgetMode(host, path, errAt === path, framed);
-  const skip = mode === "none", hideLauncher = mode === "hidden";
+  const skip = errAt === undefined || mode === "none", hideLauncher = mode === "hidden";
   useEffect(() => {
     if (skip) return;
     const off = mountQuiry(hideLauncher ? { "data-workspace": "proofer", "data-widget": "quiry", "data-launcher": "false" } : { "data-workspace": "proofer", "data-widget": "quiry" });
