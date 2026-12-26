@@ -31,6 +31,9 @@ const trip = (sql: string) => [...sql.matchAll(/\('(\w+)',\s*'(\w+)',\s*'(\w+)'\
 const featApp: Record<string, string> = {};
 for (const [k, min, app] of trip(packSql.split("insert into public.features")[1].split("on conflict")[0])) { feats[k] = min; featApp[k] = app; }
 for (const m of packSql.matchAll(/update public\.features set app_pack = '(\w+)' where key (?:= '(\w+)'|in \(([^)]*)\))/g)) for (const k of (m[2] ?? m[3]).match(/\w+/g)!) featApp[k] = m[1];
+// 46bef18a: 설문 임베드와 묶음 발신자를 Business 로 내린다
+const embedSql = readFileSync(new URL("20261226130000_business_form_embed_send_senders.sql", dir), "utf8");
+for (const k of embedSql.match(/update public\.features set min_plan = 'business' where key in \(([^)]*)\)/)![1].match(/\w+/g)!) feats[k] = "business";
 assert.deepEqual(feats, SEED.features);
 assert.deepEqual(featApp, SEED.featureApp);
 // app_packs 시드: 최초 마이그레이션 값에 20261225060000 의 update 를 덮어 확정 요금과 비교한다
@@ -78,7 +81,7 @@ assert.deepEqual(plansWithLimit("workspace_limit"), ["free"]);
 assert.deepEqual(plansWithFeature("consent_notice_mail"), ["business", "partner"]);
 console.log("plan-table ok");
 
-// 변경 전 분기와 같은 결과: 예전에는 plan === "partner" 인지로 모든 기능을, plan === "free" 인지로 한도를 갈랐다.
+// Free 는 어떤 기능도 못 쓰고 partner 는 모두 쓴다. 한도는 plan === "free" 인지로 가르던 예전 분기와 같다.
 for (const plan of ["free", "partner"]) {
   for (const key of Object.keys(SEED.features)) assert.equal(hasFeature(plan, key), plan === "partner", `${plan} ${key}`);
   const old = plan === "free" ? { contact_limit: 1000, workspace_limit: 1, form_limit: 1, webhook_limit: 1 } : { contact_limit: null, workspace_limit: null, form_limit: null, webhook_limit: null };

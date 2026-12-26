@@ -21,7 +21,7 @@ export const SEED: PlanTable = {
   features: {
     hide_brand: "business", link_no_interstitial: "business", consent_notice_mail: "business", sms: "business", lms: "business", alimtalk: "business", bulk_export: "business",
     hide_brand_chat: "business", hide_brand_send: "business", hide_brand_form: "business", hide_brand_term: "business", chat_reply_sms: "business",
-    send_senders: "partner", form_embed: "partner", send_unlimited: "partner",
+    send_senders: "business", form_embed: "business", send_unlimited: "partner",
   },
   featureApp: {
     link_no_interstitial: "link", consent_notice_mail: "term", sms: "send", lms: "send", alimtalk: "send",

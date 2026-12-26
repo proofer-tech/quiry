@@ -2,8 +2,8 @@
 const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
 type Row = Record<string, any>;
 const T: Record<string, Row[]> = {
-  workspaces: [{ id: "free", plan: "free", send_sender: { name: "옛이름" }, send_from_local: "hi", send_domain_id: "d1" }, { id: "pt", plan: "partner" }],
-  send_mail_domains: [{ id: "d1", workspace_id: "free", domain: "a.com", status: "verified" }, { id: "d2", workspace_id: "free", domain: "b.com", status: "pending" }, { id: "d3", workspace_id: "pt", domain: "p.com", status: "verified" }],
+  workspaces: [{ id: "free", plan: "free", send_sender: { name: "옛이름" }, send_from_local: "hi", send_domain_id: "d1" }, { id: "pt", plan: "partner" }, { id: "bz", plan: "business" }, { id: "pk", plan: "free", workspace_app_packs: [{ pack: "send" }] }],
+  send_mail_domains: [{ id: "d1", workspace_id: "free", domain: "a.com", status: "verified" }, { id: "d2", workspace_id: "free", domain: "b.com", status: "pending" }, { id: "d3", workspace_id: "pt", domain: "p.com", status: "verified" }, { id: "d4", workspace_id: "bz", domain: "bz.com", status: "verified" }, { id: "d5", workspace_id: "pk", domain: "pk.com", status: "verified" }],
   send_senders: [], send_sender_sites: [],
 };
 let seq = 0;
@@ -32,7 +32,9 @@ const code = async (p: Promise<unknown>) => { try { await p; return "none"; } ca
   ok(s.address === "hello@a.com" && s.sites[0] === "w1", "verified 도메인으로 만들고 주소를 합친다");
   ok((await listSenders("free"))[0].id === s.id, "새 행이 있으면 폴백하지 않는다");
   ok(await code(createSender("free", { name: "b", local_part: "x", domain_id: "d1", sites: ["w1"] })) === "sender_site_taken", "사이트당 하나");
-  ok(await code(createSender("free", { name: "b", local_part: "x", domain_id: "d1", sites: ["w2", "w3"] })) === "sender_forbidden", "사이트 둘 이상 묶음은 Partner 만");
+  ok(await code(createSender("free", { name: "b", local_part: "x", domain_id: "d1", sites: ["w2", "w3"] })) === "sender_forbidden", "Free 는 사이트 둘 이상 묶음 거절");
+  ok(await code(createSender("pk", { name: "b", local_part: "x", domain_id: "d5", sites: ["k1", "k2"] })) === "sender_forbidden", "개별팩만 있으면 묶음 거절");
+  ok(await code(createSender("bz", { name: "b", local_part: "x", domain_id: "d4", sites: ["b1", "b2"] })) === "none", "Business 는 묶음 허용");
   ok(await code(createSender("free", { name: "b", local_part: "x", domain_id: "d1", sites: ["w2"], channel: "sms" })) === "sender_sms_unavailable", "문자 발신은 거절");
   ok(await code(updateSender("free", s.id, { name: "도움", local_part: "hello", domain_id: "d2", sites: ["w1"] })) === "sender_domain_required", "update 도 verified 만");
   ok(await code(createSender("pt", { name: "p", local_part: "x", domain_id: "d3", sites: ["w2", "w3"] })) === "none", "Partner 는 묶음 허용");

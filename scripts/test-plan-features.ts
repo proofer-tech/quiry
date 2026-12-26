@@ -11,7 +11,12 @@ const free = { plan: "free" }, biz = { plan: "business" }, partner = { plan: "pa
 for (const k of ["hide_brand", "link_no_interstitial", "consent_notice_mail", "sms", "lms", "alimtalk", "bulk_export"]) {
   ok(!hasFeature(free, k) && hasFeature(biz, k) && hasFeature(partner, k), `${k}: Free 거부, Business 허용, Partner 허용`);
 }
-ok(!hasFeature(free, "send_senders") && !hasFeature(biz, "send_senders") && hasFeature(partner, "send_senders"), "이 티켓 밖의 기능(send_senders)은 Partner 전용 그대로");
+// 46bef18a: 설문 임베드, 묶음 발신자는 Business 부터. 개별팩으로는 열지 않는다
+for (const k of ["form_embed", "send_senders"]) {
+  ok(!hasFeature(free, k) && hasFeature(biz, k) && hasFeature(partner, k), `${k}: Free 거부, Business 허용, Partner 허용`);
+  ok(!hasFeature({ plan: "free", app_packs: ["chat", "send", "form", "term", "link"] }, k), `${k}: 개별팩을 모두 켜도 거절`);
+}
+ok(!hasFeature(biz, "send_unlimited") && hasFeature(partner, "send_unlimited"), "send_unlimited 는 Partner 전용 그대로");
 ok(hasFeature({ plan: "free", plan_override: { features: { sms: true } } }, "sms"), "plan_override true 가 Free 를 연다");
 ok(!hasFeature({ plan: "business", plan_override: { features: { sms: false } } }, "sms"), "plan_override false 가 Business 를 닫는다");
 
