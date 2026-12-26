@@ -9,7 +9,7 @@ import { TERM_WS, widgetMode, type WidgetMode } from "../src/components/embed/wi
 const HOSTS = ["quiry.me", "localhost"];
 const sub = (app: string) => [`${app}.quiry.me`, `${app}.localhost`];
 const rows: [string[], WidgetMode, string][] = [
-  [sub("term"), "none", "/acme/privacy /acme/terms /acme/privacy/3 /acme/0b6f2c1e-1111-2222-3333-444455556666 /acme/0b6f2c1e-1111-2222-3333-444455556666/2 /ACME/privacy /withcto/privacy /m-shop/terms /term/p/acme/privacy /term/p/acme/terms"],
+  [sub("term"), "none", "/acme/privacy /acme/terms /acme/privacy/3 /acme/0b6f2c1e-1111-2222-3333-444455556666 /acme/0b6f2c1e-1111-2222-3333-444455556666/2 /ACME/privacy /withcto/privacy /m-shop/terms /term/p/acme/privacy /term/p/acme/terms /acme /acme/ /ACME /terms /privacy"],
   [HOSTS, "none", "/term/p/acme/privacy /term/p/acme/privacy/2 /term/p/acme/terms"],
   [sub("send"), "none", "/u/abc123 /send/u/abc123"],
   [HOSTS, "none", "/send/u/abc123"],
@@ -19,8 +19,8 @@ const rows: [string[], WidgetMode, string][] = [
   [HOSTS, "none", "/w/acme/main /c /c/acme /c/acme/1 /console/acme/settings/theme /console/acme/settings/design"],
   [HOSTS, "show", "/ /terms /terms/dpa /privacy /en /en/terms /en/privacy /docs /docs/install /claim/tok /login /api/oauth/authorize"],
   [[...sub("term"), ...sub("send"), ...sub("form"), ...sub("link")], "show", "/"],
-  // term 호스트의 한 마디 주소는 바깥 페이지가 그대로 열린다. login, claim 이 아닌 콘솔 입구도 그대로다
-  [sub("term"), "show", "/terms /privacy /login"],
+  // term 호스트의 한 마디 주소는 고객 <ws> 자리라 붙이지 않는다(위 term 줄). TERM_WS 가 빼는 login 만 보인다
+  [sub("term"), "show", "/login"],
   [[...HOSTS, ...sub("term"), ...sub("send"), ...sub("form")], "hidden", "/console /console/acme"],
   // link 호스트의 /console 은 짧은 주소 모양(6~12자)이라 붙이지 않는다(기존 동작)
   [sub("link"), "none", "/console"],
