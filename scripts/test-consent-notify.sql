@@ -35,6 +35,7 @@ create table imports (id uuid primary key, workspace_id uuid); create table cont
 create table terms_acceptances (id uuid primary key default gen_random_uuid());
 \i supabase/migrations/20261218010000_consent_posted_on.sql
 \i supabase/migrations/20261225094000_consent_text_notify.sql
+\i supabase/migrations/20261226120000_consent_notice_reason.sql
 
 do $$
 declare w uuid; a uuid := gen_random_uuid(); s uuid; i uuid; t1 uuid; t2 uuid; t3 uuid; t4 uuid; t5 uuid; r jsonb; today date := (now() at time zone 'Asia/Seoul')::date; bad boolean; h text; rule10 timestamptz;
@@ -95,5 +96,20 @@ begin
   t5 := (cmd_consent(w, a, 'text_create', jsonb_build_object('item_id', i, 'effective_on', today + 40, 'body', '사'))->>'id')::uuid;
   perform cmd_consent(w, a, 'text_publish', jsonb_build_object('text_id', t5, 'deploy_note', 'x', 'notify', 'consenters', 'notice_message', '게시 안내'));
   assert (select notice_message = '게시 안내' and notify = 'consenters' from consent_texts where id = t5), 'P1 게시 때 안내문 저장';
+  -- 바뀐 이유: 게시 때 저장, 붙일 때 저장, 직접 쓰기, 목록 밖 코드와 길이 거절
+  assert (select notice_reason is null and notice_reason_text is null from consent_texts where id = t5), 'R0 이유 없음';
+  t5 := (cmd_consent(w, a, 'text_create', jsonb_build_object('item_id', i, 'effective_on', today + 40, 'body', '아'))->>'id')::uuid;
+  foreach h in array array['{"notice_reason":"etc"}', '{"notice_reason":"custom"}', '{"notice_reason":"law","notice_reason_text":"x"}', '{"notice_reason_text":"x"}'] loop
+    bad := false; begin perform cmd_consent(w, a, 'text_publish', jsonb_build_object('text_id', t5, 'deploy_note', 'x') || h::jsonb); exception when others then bad := sqlerrm like '%notice_reason_invalid%'; end;
+    assert bad, 'R1 거절 ' || h;
+  end loop;
+  bad := false; begin perform cmd_consent(w, a, 'text_publish', jsonb_build_object('text_id', t5, 'deploy_note', 'x', 'notice_reason', 'custom', 'notice_reason_text', repeat('가', 201))); exception when others then bad := sqlerrm like '%notice_reason_too_long%'; end;
+  assert bad, 'R2 201자 거절';
+  perform cmd_consent(w, a, 'text_publish', jsonb_build_object('text_id', t5, 'deploy_note', 'x', 'notify', 'consenters', 'notice_reason', 'law'));
+  assert (select notice_reason = 'law' and notice_reason_text is null from consent_texts where id = t5), 'R3 게시 때 코드 저장';
+  t5 := (cmd_consent(w, a, 'text_create', jsonb_build_object('item_id', i, 'effective_on', today + 40, 'body', '자'))->>'id')::uuid;
+  perform cmd_consent(w, a, 'text_publish', jsonb_build_object('text_id', t5, 'deploy_note', 'x'));
+  perform cmd_consent(w, a, 'text_notify', jsonb_build_object('text_id', t5, 'notice_reason', 'custom', 'notice_reason_text', E' 환불 방식이\n바뀌었어요 '));
+  assert (select notice_reason = 'custom' and notice_reason_text = '환불 방식이 바뀌었어요' from consent_texts where id = t5), 'R4 게시한 판에 직접 쓴 이유 저장';
   raise notice 'ok consent notify';
 end $$;

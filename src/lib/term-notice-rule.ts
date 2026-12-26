@@ -13,3 +13,17 @@ export function noticeSchedule(effectiveOn: string, unfavorable: boolean, now: D
   return { ok: notifyOn >= kstDay(now), notifyOn, at };
 }
 
+
+// 고지 메일에 넣는 바뀐 이유. 코드는 고정 목록이고 custom(직접 쓰기)만 글을 받는다. DB(cmd_consent)도 같은 규칙으로 다시 확인한다
+export const NOTICE_REASONS = ["feature", "law", "wording", "custom"] as const;
+export const REASON_MAX = 200;
+export type NoticeReason = { code: (typeof NOTICE_REASONS)[number]; text?: string | null };
+// 입력을 저장값으로. 안 골랐으면 null, 코드가 목록 밖이거나 글이 안 맞으면 "invalid"
+export function noticeReason(code: unknown, text?: unknown): NoticeReason | null | "invalid" {
+  const s = typeof text === "string" ? text.replace(/\s+/g, " ").trim() : "";
+  if (!code) return s ? "invalid" : null;
+  const c = NOTICE_REASONS.find((r) => r === code);
+  if (!c || (c === "custom") !== !!s || s.length > REASON_MAX) return "invalid";
+  return { code: c, text: s || null };
+}
+export const reasonArgs = (r: NoticeReason | null) => (r ? { notice_reason: r.code, ...(r.text ? { notice_reason_text: r.text } : {}) } : {});

@@ -21,6 +21,8 @@ import PublishButton from "../../../PublishButton";
 import TextEditor from "../../../TextEditor";
 import VersionRow from "../../../VersionRow";
 import NoticeButton from "../../../NoticeButton";
+import type { WhyT } from "../../../NoticePreview";
+import { AD_KEYS } from "@/lib/term-notify";
 import type { PvT } from "../../../NoticePreview";
 
 export const dynamic = "force-dynamic";
@@ -53,9 +55,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const canWrite = !ctx.workspace.locked_at && ctx.can("term.write");
   const pubKeys = ["btn", "title", "item", "ver", "eff", "effHint", "note", "req", "ph", "hint", "agree", "cancel", "close", "err.invalid", "err.too_close", "warn.notify", "btnNotify", "err.too_long", ...["label", "none", "noneHint", "yes", "yesHint", "to", "toV", "when", "whenV", "how", "howV", "unf", "unfHint", "pv", "foot", "saved", "off", "msg", "msgHint", "msgPh"].map((k) => `nt.${k}`)];
   const pvT = { ...Object.fromEntries(["open", "busy", "subject", "from", "to", "toV", "none", "fail", "foot"].map((k) => [k, t(L, `term.pub.pv.${k}`)])), label: t(L, "term.pub.nt.pv") } as PvT;
+  const ad = AD_KEYS.includes(item.template_key ?? ""); // 광고 수신 동의 메일에는 이유 문장이 없어 고르기를 숨긴다
+  const whyT = Object.fromEntries(["label", "none", "ph", "feature", "law", "wording", "custom"].map((k) => [k, t(L, `term.pub.why.${k}`)])) as WhyT;
   const exT = Object.fromEntries(["btn", "title", "unf", "when", "rule", "now", "at", "go", "cancel", "msg", "unfOff"].map((k) => [k, t(L, k === "msg" ? "term.pub.nt.msg" : k === "cancel" ? "term.pub.cancel" : `term.pub.ex.${k}`)])) as React.ComponentProps<typeof NoticeButton>["T"];
   const exE = { "err.late": t(L, "term.pub.err.late"), "err.notice_exists": t(L, "term.pub.err.notice_exists"), "err.too_long": t(L, "term.pub.err.too_long"), "err.fail": t(L, "term.err.fail"), "err.forbidden": t(L, "term.err.forbidden"), "err.invalid": t(L, "term.err.fail") };
-  const pub = Object.fromEntries([...pubKeys.map((k) => [k, t(L, `term.pub.${k}`)]), ["pv", pvT], ["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]]) as React.ComponentProps<typeof PublishButton>["T"];
+  const pub = Object.fromEntries([...pubKeys.map((k) => [k, t(L, `term.pub.${k}`)]), ["pv", pvT], ["why", whyT], ["err.forbidden", t(L, "term.err.forbidden")], ["err.fail", t(L, "term.err.fail")]]) as React.ComponentProps<typeof PublishButton>["T"];
   const tbT = Object.fromEntries(["bold", "italic", "ul", "ol", "link", "table", "site", "siteBtn", "raw", "rawAria", "wys", "apply", "unlink", "linkBad", "addRow", "addCol", "delRow", "delCol", "delTable"].map((k) => [k, t(L, `term.ed.tb.${k}`)])) as React.ComponentProps<typeof TextEditor>["L"];
   const edT = Object.fromEntries([...["editing", "basedOn", "firstVer", "verHint", "recv", "recvHint", "eff", "effHint", "body", "ph", "preview", "empty", "create", "save", "saved"].map((k) => [k, t(L, `term.ed.${k}`)]), ...["invalid", "forbidden", "fail"].map((k) => [`err.${k}`, t(L, `term.ed.err.${k}`)])]) as React.ComponentProps<typeof TextEditor>["T"];
   const today = kstToday(new Date());
@@ -142,7 +146,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                     <VersionRow key={v.id} url={`${termBaseUrl()}/${encodeURIComponent(slug)}/${id}/${encodeURIComponent(v.version)}`} note={v.deploy_note}
                       T={{ view: t(L, "term.ver.view"), modal: t(L, "term.ver.modal"), layer: t(L, "term.ver.layer"), inline: t(L, "term.ver.inline"), page: t(L, "term.ver.page"), close: t(L, "term.ver.close"), memo: t(L, "term.d.vmemo", { note: "{note}" }), noMemo: t(L, "term.d.vnoMemo") }}
                       head={<><b title={t(L, "term.d.vhash", { h: hash(v.body_sha256) })}>{v.version}</b><span className={`sd-chip${v.id === liveId ? " ok" : ""}`}>{t(L, v.id === liveId ? "term.ver.live" : v.effective_on > today ? "term.ver.soon" : "term.ver.old")}</span></>}
-                      meta={<span className="td-vim"><span className="td-by" title={`${v.by ? `${v.by} · ` : ""}${t(L, "term.d.vat", { at: day(v.published_at, L) })}`}>{v.by && <i aria-label={v.by}>{[...v.by][0]}</i>}{short(v.published_at)}</span>{canWrite && !v.notified && v.effective_on > today && noticeSchedule(v.effective_on, false, new Date()).ok && <NoticeButton ws={slug} textId={v.id} effectiveOn={v.effective_on} lang={L} T={exT} E={exE} P={pvT} hint={t(L, "term.pub.nt.msgHint")} ph={t(L, "term.pub.nt.msgPh")} />}<span className="td-vn" title={t(L, "term.ver.col.granted")}>{t(L, "term.people", { n: v.granted.toLocaleString(L === "en" ? "en-US" : "ko-KR") })}</span></span>} />
+                      meta={<span className="td-vim"><span className="td-by" title={`${v.by ? `${v.by} · ` : ""}${t(L, "term.d.vat", { at: day(v.published_at, L) })}`}>{v.by && <i aria-label={v.by}>{[...v.by][0]}</i>}{short(v.published_at)}</span>{canWrite && !v.notified && v.effective_on > today && noticeSchedule(v.effective_on, false, new Date()).ok && <NoticeButton ws={slug} textId={v.id} effectiveOn={v.effective_on} lang={L} T={exT} E={exE} P={pvT} hint={t(L, "term.pub.nt.msgHint")} ph={t(L, "term.pub.nt.msgPh")} Y={ad ? undefined : whyT} />}<span className="td-vn" title={t(L, "term.ver.col.granted")}>{t(L, "term.people", { n: v.granted.toLocaleString(L === "en" ? "en-US" : "ko-KR") })}</span></span>} />
                   ))}
                 </div>
                 <p className="td-tiny">{t(L, "term.d.vfoot")}</p>
@@ -150,7 +154,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <div className="td-vedit">
                 {seed && <p className="td-tiny">{t(L, "term.ed.seeded", { ver: seed.version })}</p>}
                 <TextEditor key={draft?.id ?? "new"} ws={slug} itemId={id} itemName={item.name} textId={draft?.id ?? null} initial={draft?.body ?? seed?.body ?? ""} effectiveOn={draft?.effective_on ?? ""} base={versions[0]?.version ?? null} version={draft?.version ?? null} can={canWrite} T={versions.length ? { ...edT, ph: "" } : edT} L={tbT}>
-              {draft && <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} liveNote={versions[0] ? t(L, "term.pub.liveNote", { live: versions[0].version }) : null} effectiveOn={draft.effective_on} can={canWrite} consenters={items.find((x) => x.id === id)?.granted ?? 0} site={ctx.workspace.name} today={kstToday(new Date())} lang={L} T={pub} />}
+              {draft && <PublishButton ws={slug} textId={draft.id} itemName={item.name} version={draft.version} liveNote={versions[0] ? t(L, "term.pub.liveNote", { live: versions[0].version }) : null} effectiveOn={draft.effective_on} can={canWrite} consenters={items.find((x) => x.id === id)?.granted ?? 0} ad={ad} site={ctx.workspace.name} today={kstToday(new Date())} lang={L} T={pub} />}
             </TextEditor>
               </div>
             </div>

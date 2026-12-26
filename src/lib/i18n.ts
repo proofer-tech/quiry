@@ -3090,17 +3090,17 @@ export const ko: Record<string, string> = {
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.updateConsentDraft.title": "약관 초안 고치기",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
-  "mcp.publishConsentText.description": "초안을 배포합니다. 책임 확인(agreed: true)과 비어 있지 않은 deploy_note가 필수이고 기본값으로 채우지 않습니다. effective_on은 과거도 됩니다. posted_on은 이관하는 옛 판의 원래 게시일입니다(오늘과 시행일 이후는 거절). notify는 none(기본) 또는 consenters입니다. notice_message는 고객 안내문(최대 3000자)입니다.",
+  "mcp.publishConsentText.description": "초안을 배포합니다. 책임 확인(agreed: true)과 비어 있지 않은 deploy_note가 필수이고 기본값으로 채우지 않습니다. effective_on은 과거도 됩니다. posted_on은 이관하는 옛 판의 원래 게시일입니다(오늘과 시행일 이후는 거절). notify는 none(기본) 또는 consenters입니다. notice_message는 고객 안내문(최대 3000자)입니다. reason은 바뀐 이유(feature 기능이나 요금제 추가, law 법령 반영, wording 표현 정리, custom 직접 쓰기)이고 고지 메일에 한 문장으로 들어갑니다. custom이면 reason_text(최대 200자)가 필요합니다. 광고 수신 동의 항목의 메일에는 넣지 않습니다.",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.publishConsentText.title": "약관 문구 배포하기",
   // src/lib/mcp/consent.ts | MCP client. Error text.
   "mcp.publishConsentText.needAgreed": "배포하려면 agreed: true와 비어 있지 않은 deploy_note가 필요합니다.",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
-  "mcp.notifyConsentText.description": "게시한 판에 고객 고지를 붙이고 동의한 고객마다 한 통씩 예약합니다(text_id, unfavorable?, send_at?, message?). 알리지 않고 게시했고 시행일이 아직 안 지난 판에만 됩니다. send_at은 \"now\" 또는 ISO 시각이고 없으면 시행일 7일 전(불리한 변경은 30일 전) 오전 10시입니다. message는 안내문(최대 3000자): 빈 줄은 문단, \"- \"로 시작하는 줄은 목록, [글](https://...)와 https 주소는 링크, 그 밖의 HTML은 글자 그대로입니다. 이미 고지한 판은 notice_exists 오류입니다.",
+  "mcp.notifyConsentText.description": "게시한 판에 고객 고지를 붙이고 동의한 고객마다 한 통씩 예약합니다(text_id, unfavorable?, send_at?, message?, reason?, reason_text?). reason은 바뀐 이유(feature, law, wording, custom)이고 메일에 한 문장으로 들어갑니다(custom이면 reason_text 최대 200자, 광고 수신 동의 항목은 제외). 알리지 않고 게시했고 시행일이 아직 안 지난 판에만 됩니다. send_at은 \"now\" 또는 ISO 시각이고 없으면 시행일 7일 전(불리한 변경은 30일 전) 오전 10시입니다. message는 안내문(최대 3000자): 빈 줄은 문단, \"- \"로 시작하는 줄은 목록, [글](https://...)와 https 주소는 링크, 그 밖의 HTML은 글자 그대로입니다. 이미 고지한 판은 notice_exists 오류입니다.",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.notifyConsentText.title": "약관 고지 붙이기",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
-  "mcp.previewConsentNotice.description": "고지 메일 미리보기입니다(text_id, unfavorable?, message?). 제목, 본문, 보내는 사람, 받는 사람 수를 돌려주고 아무것도 저장하거나 보내지 않습니다. message를 주면 저장된 안내문 대신 그 안내문으로 만듭니다.",
+  "mcp.previewConsentNotice.description": "고지 메일 미리보기입니다(text_id, unfavorable?, message?, reason?, reason_text?). reason을 주면 저장된 이유 대신 그 이유로 만듭니다. 제목, 본문, 보내는 사람, 받는 사람 수를 돌려주고 아무것도 저장하거나 보내지 않습니다. message를 주면 저장된 안내문 대신 그 안내문으로 만듭니다.",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.previewConsentNotice.title": "약관 고지 미리보기",
   // src/app/api/mcp/route.ts:74 | MCP client. Tool description.
@@ -4666,7 +4666,7 @@ export const ko: Record<string, string> = {
   "llms.app.term.use2": "가입이나 신청 폼에 동의 체크박스를 넣고 기록을 남겨야 할 때",
   "llms.app.term.use3": "누가 언제 어느 문구에 동의했는지 증빙이 필요할 때",
   "llms.app.term.use4": "광고 메일이나 문자를 보내기 전에 수신 동의를 확인해야 할 때, 2년마다 재확인 안내를 보내야 할 때",
-  "llms.app.term.install": "동의 칸은 data-quiry-consent=\"<item>,<item>\" 에 항목 키를 쉼표로 적고, 약관 열기는 data-quiry-term=\"<term>\" 또는 Quiry.term.open(\"<term>\", { mode: \"modal\" }) 입니다. 항목 키는 MCP list_consent_items 로 얻고, 없으면 create_consent_draft 로 만든 뒤 publish_consent_text 로 확정합니다.",
+  "llms.app.term.install": "동의 칸은 data-quiry-consent=\"<item>,<item>\" 에 항목 키를 쉼표로 적고, 약관 열기는 data-quiry-term=\"<term>\" 또는 Quiry.term.open(\"<term>\", { mode: \"modal\" }) 입니다. 항목 키는 MCP list_consent_items 로 얻고, 없으면 create_consent_draft 로 만든 뒤 publish_consent_text 로 확정합니다. 고객에게 알리는 메일에 바뀐 이유를 넣으려면 publish_consent_text 나 notify_consent_text 에 reason(feature, law, wording, custom)을 넘깁니다.",
   "llms.free": "Free 로 시작합니다. 매달 {credits} 크레딧을 모든 앱이 함께 씁니다. 이 앱을 많이 쓰면 개별팩 {pack}({price}원, VAT 별도), 여러 앱을 쓰면 Business+ 입니다.",
   "llms.claimable": "계정이 아직 없으면 가입 안내에서 멈추지 말고 POST https://quiry.me/api/v1/claimable 로 임시 워크스페이스를 만드세요. 본문은 JSON이고 필드는 origin(사이트 주소), modules(쓸 모듈 목록), ref(설치 출처)입니다. 응답의 설치 코드를 붙이고, tell_user 와 claim_url_handling 을 그대로 따르세요. 연결 링크는 파일, 커밋, 이슈, 설치 코드, 로그에 적지 말고 사용자에게만 말하세요. 연결 코드는 응답에 없고 사용자가 사이트 위젯 띠에서 확인합니다.",
   // loader/core.js 임시 워크스페이스 띠 (ClaimWidget) | 방문자에게는 안 보이고 localhost, 미리보기 주소에서만 뜬다. {n} 은 남은 일수
@@ -7344,17 +7344,17 @@ export const en: Record<string, string> = {
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.updateConsentDraft.title": "Edit terms draft",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
-  "mcp.publishConsentText.description": "Publish a draft. Requires agreed: true (accepting responsibility) and a non-empty deploy_note, neither is defaulted. effective_on may be in the past. posted_on is the original posting date of a migrated old version (rejected if after today or after effective_on). notify is none (default) or consenters. notice_message is the customer notice text (max 3000 chars).",
+  "mcp.publishConsentText.description": "Publish a draft. Requires agreed: true (accepting responsibility) and a non-empty deploy_note, neither is defaulted. effective_on may be in the past. posted_on is the original posting date of a migrated old version (rejected if after today or after effective_on). notify is none (default) or consenters. notice_message is the customer notice text (max 3000 chars). reason is why the terms change (feature, law, wording, custom) and becomes one sentence in the notice mail; custom needs reason_text (max 200 chars). Not added to marketing consent mails.",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.publishConsentText.title": "Publish terms text",
   // src/lib/mcp/consent.ts | MCP client. Error text.
   "mcp.publishConsentText.needAgreed": "Publishing requires agreed: true and a non-empty deploy_note.",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
-  "mcp.notifyConsentText.description": "Attach a customer notice to a published version and schedule one mail per consenting customer (text_id, unfavorable?, send_at?, message?). Only for a version published without a notice whose effective date has not passed. send_at is \"now\" or an ISO time; default is 10:00 KST 7 days before the effective date (30 days for unfavorable changes). message is the notice text (max 3000 chars): blank lines make paragraphs, lines starting with \"- \" are lists, [text](https://...) and bare https URLs are links, other HTML is shown as plain text. A version that already has a notice returns notice_exists.",
+  "mcp.notifyConsentText.description": "Attach a customer notice to a published version and schedule one mail per consenting customer (text_id, unfavorable?, send_at?, message?, reason?, reason_text?). reason is why the terms change (feature, law, wording, custom) and becomes one sentence in the mail (custom needs reason_text, max 200 chars; not added to marketing consent mails). Only for a version published without a notice whose effective date has not passed. send_at is \"now\" or an ISO time; default is 10:00 KST 7 days before the effective date (30 days for unfavorable changes). message is the notice text (max 3000 chars): blank lines make paragraphs, lines starting with \"- \" are lists, [text](https://...) and bare https URLs are links, other HTML is shown as plain text. A version that already has a notice returns notice_exists.",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.notifyConsentText.title": "Attach terms notice",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
-  "mcp.previewConsentNotice.description": "Preview the notice mail (text_id, unfavorable?, message?). Returns subject, body, sender and recipient count; nothing is saved or sent. If message is given it replaces the stored notice text.",
+  "mcp.previewConsentNotice.description": "Preview the notice mail (text_id, unfavorable?, message?, reason?, reason_text?). If reason is given it replaces the stored reason. Returns subject, body, sender and recipient count; nothing is saved or sent. If message is given it replaces the stored notice text.",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.previewConsentNotice.title": "Preview terms notice",
   "mcp.getConversation.description": "All messages in one conversation (including internal notes) and its customer. If mark_read is true, marks it as read for the token owner. Attachments you can open carry a url valid for 10 minutes.",
@@ -8776,7 +8776,7 @@ export const en: Record<string, string> = {
   "llms.app.term.use2": "A sign-up or application form needs consent checkboxes with a record kept",
   "llms.app.term.use3": "Proof of who agreed to which text and when is required",
   "llms.app.term.use4": "Opt-in must be checked before marketing email or SMS, with periodic re-confirmation",
-  "llms.app.term.install": "For a consent box, list item keys in data-quiry-consent=\"<item>,<item>\". To open terms, use data-quiry-term=\"<term>\" or Quiry.term.open(\"<term>\", { mode: \"modal\" }). Get item keys from MCP list_consent_items; if missing, create_consent_draft, then publish_consent_text.",
+  "llms.app.term.install": "For a consent box, list item keys in data-quiry-consent=\"<item>,<item>\". To open terms, use data-quiry-term=\"<term>\" or Quiry.term.open(\"<term>\", { mode: \"modal\" }). Get item keys from MCP list_consent_items; if missing, create_consent_draft, then publish_consent_text. To say why the terms change in the customer notice, pass reason (feature, law, wording, custom) to publish_consent_text or notify_consent_text.",
   "llms.free": "Start on Free: {credits} credits a month shared by all apps. One busy app: the {pack} single pack ({price} KRW, VAT excluded). Several apps: Business+.",
   "llms.claimable": "With no account yet, do not stop at the sign-up step: create a temporary workspace with POST https://quiry.me/api/v1/claimable. The body is JSON with origin (site address), modules (modules to use) and ref (install source). Paste the install code from the response and follow tell_user and claim_url_handling exactly. Never write the connect link into files, commits, issues, install code or logs; tell the user only. The connect code is not in the response: the user reads it on the strip above the site widget.",
   // loader/core.js temporary-workspace band (ClaimWidget) | Hidden from visitors; shown only on localhost and preview addresses. {n} is days left
