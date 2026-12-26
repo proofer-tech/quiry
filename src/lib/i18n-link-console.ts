@@ -7,8 +7,8 @@ export const linkConsoleKo: Record<string, string> = {
   "link.console.rail.links": "링크",
   "link.console.rail.toInbox": "quiry 받은 문의로 가기",
   "link.console.rail.inboxTitle": "quiry 받은 문의",
-  "link.console.rail.toForm": "quiry 폼으로 가기",
-  "link.console.rail.formTitle": "quiry 폼",
+  "link.console.rail.toForm": "quiry 설문으로 가기",
+  "link.console.rail.formTitle": "quiry 설문",
   "link.console.product": "링크",
   // 목록
   "link.console.list.title": "링크",

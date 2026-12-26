@@ -5,7 +5,7 @@
 (function (w, d) {
   var s = d.currentScript;
   if (!s) return;
-  var sb = new URL(s.src).origin, fb = sb.replace("://", "://form."), cur, K = /^ko/i.test(navigator.language), T = K ? ["설문을 불러오고 있어요", "설문을 불러오지 못했어요", "조금 오래 걸리고 있어요", "다시 시도", "닫기", "폼"] : ["Loading survey", "Couldn't load survey", "Still loading", "Retry", "Close", "form"], LD = T[0], ID = /^[0-9a-f-]{36}$/i;
+  var sb = new URL(s.src).origin, fb = sb.replace("://", "://form."), cur, K = /^ko/i.test(navigator.language), T = K ? ["설문을 불러오고 있어요", "설문을 불러오지 못했어요", "조금 오래 걸리고 있어요", "다시 시도", "닫기", "설문"] : ["Loading survey", "Couldn't load survey", "Still loading", "Retry", "Close", "form"], LD = T[0], ID = /^[0-9a-f-]{36}$/i;
   function open(id, o) {
     o = o || {};
     if (!ID.test(id)) return;

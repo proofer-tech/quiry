@@ -16,7 +16,7 @@ import "../form.css";
 
 export const dynamic = "force-dynamic";
 
-// 탭 제목 틀: '{화면} - quiry 폼'. 계정 언어를 따르고 로그인 전이면 한국어
+// 탭 제목 틀: '{화면} - quiry 설문'. 계정 언어를 따르고 로그인 전이면 한국어
 export async function generateMetadata({ params }: { params: Promise<{ ws: string }> }): Promise<Metadata> {
   const ctx = (await currentUser()) ? await requireAccount((await params).ws, undefined, { allowLocked: true }).catch(() => null) : null;
   const brand = t(ctx?.locale ?? "ko", "form.title.brand");
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ws: strin
 
 const QUIRY = "https://quiry.me";
 
-// quiry 폼 콘솔 틀(시안 FormList 레일): 워크스페이스 로고, 설문, 아래쪽에 quiry 받은 문의(파랑), 프루퍼에 문의하기, 매뉴얼, 내 계정.
+// quiry 설문 콘솔 틀(시안 FormList 레일): 워크스페이스 로고, 설문, 아래쪽에 quiry 받은 문의(파랑), 프루퍼에 문의하기, 매뉴얼, 내 계정.
 // 로그인 확인과 로그인 이동은 각 화면(ConsolePlace)이 next 를 알고 있으므로 여기서는 로그인한 경우에만 멤버 검사를 한다.
 export default async function FormConsoleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ ws: string }> }) {
   const { ws } = await params;

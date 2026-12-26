@@ -305,7 +305,7 @@ const PAIRS: [string, string][] = [
   "Clicks on 3-second screen links are free<small>A quiry screen shows for 3 seconds before the redirect to the original address</small>"
  ],
  [
-  "매달 10만 크레딧<small>문의, 폼, 발송과 함께 써요</small>",
+  "매달 10만 크레딧<small>문의, 설문, 발송과 함께 써요</small>",
   "100,000 credits a month<small>Shared with inquiries, forms, and sending</small>"
  ],
  [

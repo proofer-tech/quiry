@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { availableApps, canToggle, favoriteApps, railApps } from "../src/lib/app-favorites";
 const on = { services: { form: true, link: true, send: true } };
 assert.deepEqual(favoriteApps([], null), ["lead"], "기본값: 고객만");
-assert.deepEqual(favoriteApps(["send", "form", "inbox"], on), ["lead", "inbox", "form", "send"], "순서는 고객, 문의, 폼, 링크, 센드");
+assert.deepEqual(favoriteApps(["send", "form", "inbox"], on), ["lead", "inbox", "form", "send"], "순서는 고객, 문의, 설문, 링크, 센드");
 assert.deepEqual(favoriteApps(["send"], null), ["lead"], "센드를 끈 워크스페이스에선 빠짐");
 assert.deepEqual(favoriteApps(["form"], { services: { form: false } }), ["lead"], "폼을 끄면 빠짐");
 assert.deepEqual(availableApps(null), ["lead", "inbox", "form", "link"], "센드는 기본 꺼짐");

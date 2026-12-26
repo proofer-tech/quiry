@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ws: strin
   return { title: linkTemplate((await linkCtx((await params).ws)).locale) };
 }
 
-// quiry link 콘솔 틀(시안 Link* 보드의 레일): 워크스페이스 로고, 링크(하늘), 아래쪽에 quiry 받은 문의(파랑), quiry 폼(청록), 프루퍼에 문의하기, 매뉴얼, 내 계정.
+// quiry link 콘솔 틀(시안 Link* 보드의 레일): 워크스페이스 로고, 링크(하늘), 아래쪽에 quiry 받은 문의(파랑), quiry 설문(청록), 프루퍼에 문의하기, 매뉴얼, 내 계정.
 // 로그인 이동은 각 화면이 next 를 알고 있으므로 여기서는 로그인한 경우에만 멤버 검사를 한다.
 export default async function LinkConsoleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ ws: string }> }) {
   const { ws } = await params;

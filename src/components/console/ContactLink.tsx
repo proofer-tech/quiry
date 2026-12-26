@@ -26,7 +26,7 @@ export default function ContactLink({ ws, id, locale, children, className, bare,
   const [card, setCard] = useState<ContactCard | "error" | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const cardId = useId();
-  const href = `${origin ?? ""}/console/${ws}/contacts/${id}`; // origin: quiry 폼 호스트에서는 quiry.me 를 넘긴다
+  const href = `${origin ?? ""}/console/${ws}/contacts/${id}`; // origin: quiry 설문 호스트에서는 quiry.me 를 넘긴다
 
   const close = useCallback(() => { clearTimeout(timer.current); setPos(null); }, []);
   const show = useCallback(() => {

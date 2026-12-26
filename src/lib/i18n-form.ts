@@ -1,4 +1,4 @@
-// quiry 폼 콘솔의 설문 목록 문구(src/app/form/FormListView 와 그 부품). i18n.ts 가 ko, en 사전에 합친다. 키는 form.fl.*
+// quiry 설문 콘솔의 설문 목록 문구(src/app/form/FormListView 와 그 부품). i18n.ts 가 ko, en 사전에 합친다. 키는 form.fl.*
 export const formListKo: Record<string, string> = {
   "form.fl.status.open": "공개 중", "form.fl.status.closed": "비공개", "form.fl.status.locked": "잠김", "form.fl.status.archived": "보관됨",
   "form.fl.sitePick": "사이트 고르기, 지금 {name}",

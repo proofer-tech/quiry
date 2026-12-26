@@ -39,7 +39,7 @@ export default function FamilySection({ current, L = "ko" }: { current: "quiry" 
                 <span className="ft2">
                   {s.id === "quiry"
                     ? <img className="flogo" src="/brand/quiry-wordmark.svg" alt="quiry" />
-                    : <span className="flogo" role="img" aria-label={s.id === "send" ? (en ? "quiry send" : "quiry 발송") : s.id === "link" ? (en ? "quiry link" : "quiry 링크") : (en ? "quiry form" : "quiry 폼")} dangerouslySetInnerHTML={{ __html: s.id === "send" ? SEND_LOGO : s.id === "link" ? LINK_LOGO : FORM_LOGO }} />}
+                    : <span className="flogo" role="img" aria-label={s.id === "send" ? (en ? "quiry send" : "quiry 발송") : s.id === "link" ? (en ? "quiry link" : "quiry 링크") : (en ? "quiry form" : "quiry 설문")} dangerouslySetInnerHTML={{ __html: s.id === "send" ? SEND_LOGO : s.id === "link" ? LINK_LOGO : FORM_LOGO }} />}
                   <p>{en ? EN[s.id] : s.id === "form" && current !== "quiry" ? "보던 페이지 위에 설문을 띄워요. 답변마다 받은 문의에 대화가 열려요." : s.desc}</p>
                   {here ? <span className="here">{en ? "You are here" : "지금 보고 있어요"}</span> : <span className="go">{en ? "Explore" : "둘러보기"}{GO}</span>}
                 </span>

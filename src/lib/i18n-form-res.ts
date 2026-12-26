@@ -1,4 +1,4 @@
-// 폼 응답 화면(/[ws]/f/[id]/responses)과 날짜, 필터 라벨 문구. i18n.ts 가 ko, en 사전에 합친다(키는 form.res.*).
+// 설문 응답 화면(/[ws]/f/[id]/responses)과 날짜, 필터 라벨 문구. i18n.ts 가 ko, en 사전에 합친다(키는 form.res.*).
 export const formResKo: Record<string, string> = {
   "form.res.reply.end": "종료",
   "form.res.reply.need": "답장 필요",

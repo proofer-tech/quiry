@@ -39,7 +39,7 @@ quiry 콘솔로 문의를 받고 답하는 방법을 화면 순서대로 적었�
 - [알림](/docs/notifications): 고객 알림 간격, 웹훅, 알림 메일
 - [요금제와 크레딧](/docs/plan-credits): 플랜별 크레딧과 단가, 잔액이 0일 때, 충전과 환불
 
-## quiry 폼
+## quiry 설문
 
 - [설문 만들기](/docs/forms): 질문과 키, 숨긴 질문, 제출 뒤 설정, 보관
 - [사이트에 설문 띄우기](/docs/form-install): 설문 모듈 넣기, 버튼에 달기, Quiry.form.open

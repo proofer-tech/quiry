@@ -549,7 +549,7 @@ export const sendKo: Record<string, string> = {
   "send.compose.limitMeter": "{used} / {limit}통",
   "send.compose.limitOver": "이 발송 {n}명은 이번 달 한도 {limit}통을 넘어요.",
   "send.compose.askTitle": "본문에 동의 요청이 있어요",
-  "send.compose.askBody": "동의를 묻는 메일은 광고로 볼 수 있어서, 광고 동의가 없는 {n}명에게는 보내지 않아요. 동의는 폼, 위젯, 웹에서 받아 주세요.",
+  "send.compose.askBody": "동의를 묻는 메일은 광고로 볼 수 있어서, 광고 동의가 없는 {n}명에게는 보내지 않아요. 동의는 설문, 위젯, 웹에서 받아 주세요.",
   "send.compose.fixBody": "본문 고치기",
   "send.compose.promoTitle": "홍보로 보이는 말이 있어요",
   "send.compose.promoBody": "'{word}'가 있어요. 홍보가 들어가면 광고로 보내야 해요.",

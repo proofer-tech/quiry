@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ws: strin
   return { title: sendTemplate((await sendCtx((await params).ws)).locale) };
 }
 
-// quiry 센드 콘솔 틀(시안 News* 보드의 레일): 워크스페이스 로고, 센드(주황), 아래쪽에 quiry 받은 문의(파랑), quiry 폼(청록), quiry 링크(하늘), 프루퍼에 문의하기, 매뉴얼, 내 계정.
+// quiry 센드 콘솔 틀(시안 News* 보드의 레일): 워크스페이스 로고, 센드(주황), 아래쪽에 quiry 받은 문의(파랑), quiry 설문(청록), quiry 링크(하늘), 프루퍼에 문의하기, 매뉴얼, 내 계정.
 // 로그인 이동은 각 화면이 next 를 알고 있으므로 여기서는 로그인한 경우에만 멤버 검사를 한다.
 export default async function SendConsoleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ ws: string }> }) {
   const { ws } = await params;
