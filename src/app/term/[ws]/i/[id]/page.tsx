@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { listItems, getItem, getDraft, termSites } from "@/lib/consent-items";
-import { noticeSchedule } from "@/lib/term-notice-rule";
+import { showNoNotice, noticeSchedule } from "@/lib/term-notice-rule";
 import { kstToday } from "@/lib/term-public";
 import { readNotice } from "@/lib/term-settings";
 import { hasFeature } from "@/lib/plan-table";
@@ -145,8 +145,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                   {versions.map((v) => (
                     <VersionRow key={v.id} url={`${termBaseUrl()}/${encodeURIComponent(slug)}/${id}/${encodeURIComponent(v.version)}`} note={v.deploy_note}
                       T={{ view: t(L, "term.ver.view"), modal: t(L, "term.ver.modal"), layer: t(L, "term.ver.layer"), inline: t(L, "term.ver.inline"), page: t(L, "term.ver.page"), close: t(L, "term.ver.close"), memo: t(L, "term.d.vmemo", { note: "{note}" }), noMemo: t(L, "term.d.vnoMemo") }}
-                      head={<><b title={t(L, "term.d.vhash", { h: hash(v.body_sha256) })}>{v.version}</b><span className={`sd-chip${v.id === liveId ? " ok" : ""}`}>{t(L, v.id === liveId ? "term.ver.live" : v.effective_on > today ? "term.ver.soon" : "term.ver.old")}</span></>}
-                      meta={<span className="td-vim"><span className="td-by" title={`${v.by ? `${v.by} · ` : ""}${t(L, "term.d.vat", { at: day(v.published_at, L) })}`}>{v.by && <i aria-label={v.by}>{[...v.by][0]}</i>}{short(v.published_at)}</span>{canWrite && !v.notified && v.effective_on > today && noticeSchedule(v.effective_on, false, new Date()).ok && <NoticeButton ws={slug} textId={v.id} effectiveOn={v.effective_on} lang={L} T={exT} E={exE} P={pvT} hint={t(L, "term.pub.nt.msgHint")} ph={t(L, "term.pub.nt.msgPh")} Y={ad ? undefined : whyT} />}<span className="td-vn" title={t(L, "term.ver.col.granted")}>{t(L, "term.people", { n: v.granted.toLocaleString(L === "en" ? "en-US" : "ko-KR") })}</span></span>} />
+                      head={<><b title={t(L, "term.d.vhash", { h: hash(v.body_sha256) })}>{v.version}</b><span className={`sd-chip${v.id === liveId ? " ok" : ""}`}>{t(L, v.id === liveId ? "term.ver.live" : v.effective_on > today ? "term.ver.soon" : "term.ver.old")}</span>{showNoNotice(v, today) && <span className="sd-chip memo">{t(L, "term.ver.noNotice")}</span>}</>}
+                      meta={<span className="td-vim"><span className="td-by" title={`${v.by ? `${v.by} · ` : ""}${t(L, "term.d.vat", { at: day(v.published_at, L) })}`}>{v.by && <i aria-label={v.by}>{[...v.by][0]}</i>}{short(v.published_at)}</span>{canWrite && showNoNotice(v, today) && noticeSchedule(v.effective_on, false, new Date()).ok && <NoticeButton ws={slug} textId={v.id} effectiveOn={v.effective_on} lang={L} T={exT} E={exE} P={pvT} hint={t(L, "term.pub.nt.msgHint")} ph={t(L, "term.pub.nt.msgPh")} Y={ad ? undefined : whyT} />}<span className="td-vn" title={t(L, "term.ver.col.granted")}>{t(L, "term.people", { n: v.granted.toLocaleString(L === "en" ? "en-US" : "ko-KR") })}</span></span>} />
                   ))}
                 </div>
                 <p className="td-tiny">{t(L, "term.d.vfoot")}</p>

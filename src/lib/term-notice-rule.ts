@@ -27,3 +27,5 @@ export function noticeReason(code: unknown, text?: unknown): NoticeReason | null
   return { code: c, text: s || null };
 }
 export const reasonArgs = (r: NoticeReason | null) => (r ? { notice_reason: r.code, ...(r.text ? { notice_reason_text: r.text } : {}) } : {});
+// 버전 표 행에 "고지 없음"을 보일지: 시행일이 아직 남았고 고지(notify_at)가 없는 판. 붙이는 단추는 여기에 더해 쓰기 권한과 noticeSchedule.ok 가 필요하다.
+export const showNoNotice = (v: { notified: boolean; effective_on: string }, today: string) => !v.notified && v.effective_on > today;
