@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { cancelSend, confirmSend, createSend, getSend, listSends, loadSendWs, reportOf, saveSender, sendTest, updateSend, SendError, type SendActor, type SendRow } from "../send-data";
+import { cancelSend, confirmSend, createSend, getSend, listSends, loadSendWs, reportOf, saveSender, sendTest, updateSend, SendError, type SendActor, type SendFilter, type SendListItem, type SendRow } from "../send-data";
 import { isHex, type Sender } from "../send-blocks";
 import { domainOut } from "../send-domain-dns";
 import { type DomainRow, addDomain, checkDomain, domainErrorStatus, listDomains, removeDomain } from "../send-domains";
@@ -28,6 +28,17 @@ const out = (s: SendRow) => ({
   id: s.id, status: s.status, subject: s.subject, preheader: s.preheader, blocks: s.blocks, audience: s.audience, scheduled_at: s.scheduled_at, sent_at: s.sent_at,
   recipient_count: s.recipient_count, excluded: s.excluded, created_at: s.created_at, updated_at: s.updated_at,
 });
+// 가져온 발송은 실제 열람 기록이 없어 가져온 수치를 따로 돌려준다
+const MCP_LIST = 200;
+const listRow = (r: SendListItem) => (r.import_id
+  ? { ...out(r), imported: true, imported_recipients: r.imported_recipients, imported_open_rate: r.imported_open_rate, imported_click_rate: r.imported_click_rate }
+  : { ...out(r), delivered: r.sent, opened: r.opened, clicked: r.clicked, replied: r.replied });
+const cursorOf = (c: { at: string; id: string }) => Buffer.from(`${c.at}|${c.id}`).toString("base64url");
+function parseCursor(v: string) {
+  const [at, id] = Buffer.from(v, "base64url").toString().split("|");
+  if (!at || Number.isNaN(Date.parse(at)) || !z.string().uuid().safeParse(id).success) throw new SendError("invalid");
+  return { at, id };
+}
 const fail = (e: unknown) => {
   if (e instanceof SendError && e.code === "credit_short") return err(JSON.stringify({ error: "credit_exhausted" })); // API, MCP 로 크레딧이 드는 행동: 호출은 받고 오류 코드로 돌려준다
   if (e instanceof SendError) return err(JSON.stringify({ error: `send_${e.code}`, ...(e.checks.length ? { missing: e.checks } : {}) }));
@@ -39,12 +50,17 @@ export function registerSend(server: Srv) {
   const reg = (name: string, shape: z.ZodRawShape, cb: (a: any, ctx: unknown) => unknown) =>
     server.registerTool(name, { title: T(`mcp.${name}.title`), description: T(`mcp.${name}.description`), inputSchema: z.object(shape) } as never, cb as never);
 
-  reg("list_sends", { status: z.enum(["all", "scheduled", "sent", "draft"]).optional() }, async (a: { status?: "all" | "scheduled" | "sent" | "draft" }, ctx: unknown) => {
+  reg("list_sends", { status: z.enum(["all", "scheduled", "sent", "draft"]).optional(), imported: z.boolean().optional(), cursor: z.string().max(200).optional() }, async (a: { status?: SendFilter; imported?: boolean; cursor?: string }, ctx: unknown) => {
     const t = tokOf(ctx);
     const no = requireAnyKey(t, ["send.read", "send.write", "send.deliver"]);
     if (no) return no;
-    const rows = await listSends(t.workspaceId, a.status ?? "all");
-    return json(rows.map((r) => ({ ...out(r), delivered: r.sent, opened: r.opened, clicked: r.clicked, replied: r.replied })));
+    try {
+      const r = await listSends(t.workspaceId, { filter: a.status, imported: a.imported, before: a.cursor ? parseCursor(a.cursor) : undefined, limit: MCP_LIST });
+      const res = json(r.lines.flatMap((x) => (x.send ? [listRow(x.send)] : [])));
+      // 더 있을 때만 둘째 조각으로 이어 읽기 값을 준다(첫 조각의 모양은 그대로)
+      if (r.next) res.content.push(...json({ next_cursor: cursorOf(r.next) }).content);
+      return res;
+    } catch (e) { return fail(e); }
   });
 
   reg("create_send", { subject: z.string().max(200).optional(), blocks: BLOCKS.optional(), audience: AUDIENCE.optional(), preheader: z.string().max(200).optional() },

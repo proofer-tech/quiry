@@ -4,9 +4,12 @@ import { redirect } from "next/navigation";
 import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { servicesOn } from "@/lib/services-on";
-import { groupPreview, listSends, listStats, listSystemDeliveries, statusNotice, type GroupPreview, type SendListItem } from "@/lib/send-data";
+import { groupPreview, listSends, listStats, sendCounts, statusNotice, type GroupPreview, type SendListItem } from "@/lib/send-data";
 import LkIcon from "@/app/link/LkIcon";
 import Icon from "@/components/console/Icon";
+import Pager from "@/components/console/Pager";
+import PerPage from "@/app/form/PerPage";
+import { PER_OPTIONS } from "@/lib/forms-data";
 import { createSendAction, deleteSendAction } from "../actions";
 import { sendCtx } from "../title";
 import { SendOff } from "../SendOff";
@@ -24,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ws: strin
 const TABS = ["all", "scheduled", "sent", "draft"] as const;
 
 // 발송 목록(시안 NewsList). 메일 발송만 있다(문자는 2단계)
-export default async function Page({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ tab?: string; sys?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ ws: string }>; searchParams: Promise<{ tab?: string; sys?: string; page?: string; per?: string }> }) {
   const { ws } = await params;
   const sp = await searchParams;
   if (!(await currentUser())) redirect(`/login?next=${encodeURIComponent(`/console/${ws}`)}`);
@@ -33,8 +36,6 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const L = ctx.locale, slug = ctx.workspace.slug;
   if (!servicesOn(ctx.workspace.settings).send) return <SendOff L={L} slug={slug} />;
   const tab = (TABS as readonly string[]).includes(sp.tab ?? "") ? (sp.tab as (typeof TABS)[number]) : "all";
-  const [rows, all] = await Promise.all([listSends(ctx.workspace.id, tab), listSends(ctx.workspace.id, "all")]);
-  const stats = await listStats(ctx.workspace.id, all);
   const notice = await statusNotice(ctx.workspace.id);
   const nv = ((): NoticeView | null => {
     if (!notice) return null;
@@ -54,16 +55,18 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   })();
   // 시스템 알림은 처음에 빠져 있고 필터를 켜면(?sys=1) 보냄 기준으로 섞인다. 예약과 임시 저장에는 없다.
   const sys = sp.sys === "1";
-  const sysAll = sys ? await listSystemDeliveries(ctx.workspace.id) : [];
-  const sysRows = tab === "all" || tab === "sent" ? sysAll : [];
-  // 탭 건수: 필터를 켜면 시스템 알림도 전체와 보냄에 센다
-  const cnt: Record<string, number> = {
-    all: all.length + sysAll.length, scheduled: all.filter((x) => x.status === "scheduled" || x.status === "sending").length,
-    sent: all.filter((x) => x.status === "sent").length + sysAll.length, draft: all.filter((x) => x.status === "draft").length,
-  };
-  const tabHref = (k: string) => { const q = [k === "all" ? "" : `tab=${k}`, sys ? "sys=1" : ""].filter(Boolean).join("&"); return q ? `/console/${slug}?${q}` : `/console/${slug}`; };
-  const sysHref = (() => { const q = [tab === "all" ? "" : `tab=${tab}`, sys ? "" : "sys=1"].filter(Boolean).join("&"); return q ? `/console/${slug}?${q}` : `/console/${slug}`; })();
-  type Line = { key: string; at: string; };
+  // 한 쪽의 수와 쪽 번호는 설문 목록과 같다. 통계와 탭의 수는 읽어 온 줄과 따로 센다
+  const per = PER_OPTIONS.includes(Number(sp.per)) ? Number(sp.per) : PER_OPTIONS[0];
+  const [cnt, stats] = await Promise.all([sendCounts(ctx.workspace.id, sys), listStats(ctx.workspace.id)]);
+  const pages = Math.max(1, Math.ceil(cnt[tab] / per));
+  const page = Math.min(pages, Math.max(1, Math.floor(Number(sp.page)) || 1));
+  const { lines } = await listSends(ctx.workspace.id, { filter: tab, sys, offset: (page - 1) * per, limit: per });
+  const rows = lines.flatMap((x) => (x.send ? [x.send] : []));
+  const perQ = per === PER_OPTIONS[0] ? "" : `per=${per}`;
+  const tabHref = (k: string) => { const q = [k === "all" ? "" : `tab=${k}`, sys ? "sys=1" : "", perQ].filter(Boolean).join("&"); return q ? `/console/${slug}?${q}` : `/console/${slug}`; };
+  const sysHref = (() => { const q = [tab === "all" ? "" : `tab=${tab}`, sys ? "" : "sys=1", perQ].filter(Boolean).join("&"); return q ? `/console/${slug}?${q}` : `/console/${slug}`; })();
+  const pageHref = (n: number) => { const q = [tab === "all" ? "" : `tab=${tab}`, sys ? "sys=1" : "", per === PER_OPTIONS[0] ? "" : `per=${per}`, n === 1 ? "" : `page=${n}`].filter(Boolean).join("&"); return q ? `/console/${slug}?${q}` : `/console/${slug}`; };
+  const rate = (v: number | null) => (v === null ? "-" : `${Math.round(v)}%`);
   // 그룹 발송은 한 줄 묶음이고 펼치면 앞쪽 받는 사람의 결과가 보인다(시안 NewsListGroup). 전체는 받는 사람별 기록 화면
   const groups = new Map<string, GroupPreview>(await Promise.all(rows.filter((x) => x.group_kind).map(async (x) => [x.id, await groupPreview(x.id)] as const)));
   const write = ctx.can("send.write") && !ctx.workspace.locked_at;
@@ -83,7 +86,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <div className="sd-stats">
           <div className="sd-stat"><b>{stats.open === null ? "-" : `${stats.open}%`}</b><span>{t(L, "send.console.list.statOpen")}</span><small>{t(L, "send.console.list.statOpenSub")}</small></div>
           <div className="sd-stat"><b>{stats.click === null ? "-" : `${stats.click}%`}</b><span>{t(L, "send.console.list.statClick")}</span><small>{t(L, "send.console.list.statClickSub")}</small></div>
-          <div className="sd-stat"><b>{stats.month.toLocaleString()}</b><span>{t(L, "send.console.list.statMonth")}</span></div>
+          <div className="sd-stat"><b>{stats.month === null ? "-" : stats.month.toLocaleString()}</b><span>{t(L, "send.console.list.statMonth")}</span></div>
         </div>
         <nav className="sd-tabs sd-tabbar" aria-label={t(L, "send.console.list.tabs")}>
           {TABS.map((k) => <Link key={k} href={tabHref(k)} aria-current={tab === k ? "page" : undefined}>{t(L, `send.console.list.tab.${k}`)} <small>{cnt[k]}</small></Link>)}
@@ -94,8 +97,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             <span role="columnheader">{t(L, "send.console.list.col.send")}</span><span role="columnheader">{t(L, "send.console.list.col.recipients")}</span>
             <span role="columnheader">{t(L, "send.console.list.col.open")}</span><span role="columnheader">{t(L, "send.console.list.col.click")}</span><span role="columnheader">{t(L, "send.console.list.col.reply")}</span><span role="columnheader" />
           </div>
-          {[...rows.map((s): Line => ({ key: s.id, at: s.sent_at ?? s.created_at })), ...sysRows.map((d): Line => ({ key: d.id, at: d.sent_at }))].sort((a, b) => (a.at < b.at ? 1 : -1)).map((ln) => {
-            const d = sysRows.find((x) => x.id === ln.key);
+          {lines.map((ln) => {
+            const d = ln.sys;
             if (d) return (
               <div key={d.id} className="sd-row" role="row">
                 <div className="sd-ttl" role="cell">
@@ -109,7 +112,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 <span className="sd-acts" role="cell" />
               </div>
             );
-            const s = rows.find((x) => x.id === ln.key)!;
+            const s = ln.send!;
             const g = groups.get(s.id);
             if (g && s.group_kind) {
               const title = s.subject || t(L, `send.group.kind.${s.group_kind}`);
@@ -150,18 +153,25 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 <span className="l1"><Link prefetch={false} className="sd-name sd-stretch" href={`/console/${slug}/s/${s.id}`}>{s.subject || t(L, "send.common.noSubject")}</Link>{statusChip(s)}</span>
                 <span className="l2 sd-muted">{whenLabel(s, L)}</span>
               </div>
-              <span className="n" role="cell">{s.recipient_count ? s.recipient_count.toLocaleString() : "-"}</span>
-              <span className="n" role="cell">{s.status === "sent" ? pct(s.opened, s.sent) : "-"}</span>
-              <span className="n" role="cell">{s.status === "sent" ? pct(s.clicked, s.sent) : "-"}</span>
-              <span className="n" role="cell">{s.status === "sent" ? s.replied : "-"}</span>
+              <span className="n" role="cell">{(s.import_id ? s.imported_recipients : s.recipient_count || null)?.toLocaleString() ?? "-"}</span>
+              <span className="n" role="cell">{s.import_id ? rate(s.imported_open_rate) : s.status === "sent" ? pct(s.opened, s.sent) : "-"}</span>
+              <span className="n" role="cell">{s.import_id ? rate(s.imported_click_rate) : s.status === "sent" ? pct(s.clicked, s.sent) : "-"}</span>
+              <span className="n" role="cell">{s.status === "sent" && !s.import_id ? s.replied : "-"}</span>
               <span className="sd-acts" role="cell">
                 {write && s.status === "draft" && <form action={deleteSendAction.bind(null, slug, s.id)}><button type="submit" className="sd-ib" aria-label={t(L, "send.common.delete")} title={t(L, "send.common.delete")}><LkIcon name="trash" /></button></form>}
               </span>
             </div>
             );
           })}
-          {!rows.length && !sysRows.length && <div className="sd-empty">{t(L, "send.console.list.empty")}</div>}
+          {!lines.length && <div className="sd-empty">{t(L, "send.console.list.empty")}</div>}
         </div>
+        {lines.length > 0 && (
+          <nav className="sd-foot" aria-label={t(L, "send.console.list.pages")}>
+            <span>{t(L, "form.fl.range", { total: cnt[tab], from: (page - 1) * per + 1, to: (page - 1) * per + lines.length })}</span>
+            <Pager cls="sd" page={page} pages={pages} href={pageHref} prev={t(L, "form.fl.prev")} next={t(L, "form.fl.next")} />
+            <PerPage per={per} options={PER_OPTIONS} locale={L} />
+          </nav>
+        )}
       </div></main>
     </div>
   );

@@ -135,6 +135,15 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-pb[aria-current="page"] { background: var(--ps); color: var(--ph); }
 .sd-pb[aria-disabled="true"] { color: var(--faint); cursor: default; }
 .sd-pb[aria-disabled="true"]:hover { background: transparent; }
+.sd-gap { width: 24px; text-align: center; color: var(--sub); }
+/* 발송 목록 아래 줄: 범위, 쪽 번호, 한 쪽의 수(설문 목록과 같은 PerPage) */
+.sd-foot > span:first-child, .sd-foot .qf-per { flex: 1; }
+.sd-foot .qf-per { display: flex; justify-content: flex-end; }
+.sd-foot .qf-input { height: var(--q-control-sm); padding: 0 12px; border: var(--q-line-w) solid var(--inp); border-radius: var(--r8); background: var(--wh); color: var(--ink); }
+@media (max-width: 767px) {
+  .sd-foot { flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .sd-foot > span:first-child, .sd-foot .qf-per { flex: 1 0 100%; justify-content: center; text-align: center; }
+}
 
 /* ── 새 링크, 고치기 창 ── */
 .sd-scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 50; }

@@ -8,6 +8,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentUser, requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
 import { applyQuery, defaultQuestions, formSites, loadSiteForms, parseQuery, PER_OPTIONS, whenKo, type FormItem } from "@/lib/forms-data";
+import Pager from "@/components/console/Pager";
 import SitePick from "@/components/console/SitePick";
 import Icon from "@/components/console/Icon";
 import { archiveForm, createForm, unarchiveForm } from "./actions";
@@ -100,14 +101,7 @@ export default async function FormListView({ params, searchParams, kind }: { par
         </div>
         <nav className="qf-foot" aria-label={T("pagesAria")}>
           <span className="qf-num">{kind === "archive" ? T("count", { n: page.total }) : (() => { const unf = !q.q && !q.status, s0 = (page.page - 1) * q.per + 1 + (unf && page.page > 1 ? 1 : 0); return T("range", { total: page.total + (unf ? 1 : 0), from: s0, to: s0 - 1 + page.rows.length + (showBase ? 1 : 0) }); })()}</span>
-          <div className="qf-pg">
-            {page.page > 1 ? <Link className="qf-pb" aria-label={T("prev")} href={link({ page: page.page - 1 })}><Icon name="left" /></Link> : <span className="qf-pb" aria-label={T("prev")} aria-disabled="true"><Icon name="left" /></span>}
-            {Array.from({ length: page.pages }, (_, i) => i + 1).filter((n) => n === 1 || n === page.pages || Math.abs(n - page.page) <= 1).map((n, i, a) => (
-              <span key={n} style={{ display: "contents" }}>{i > 0 && n - a[i - 1] > 1 && <span className="qf-gap">…</span>}
-                <Link className="qf-pb qf-num" href={link({ page: n })} aria-current={n === page.page ? "page" : undefined}>{n}</Link></span>
-            ))}
-            {page.page < page.pages ? <Link className="qf-pb" aria-label={T("next")} href={link({ page: page.page + 1 })}><Icon name="chevronRight" /></Link> : <span className="qf-pb" aria-label={T("next")} aria-disabled="true"><Icon name="chevronRight" /></span>}
-          </div>
+          <Pager cls="qf" page={page.page} pages={page.pages} href={(n) => link({ page: n })} prev={T("prev")} next={T("next")} />
           <PerPage per={q.per} options={PER_OPTIONS} locale={L} />
         </nav>
       </div></main>

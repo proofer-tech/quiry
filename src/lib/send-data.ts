@@ -29,8 +29,10 @@ export type SendRow = {
   scheduled_at: string | null; started_at: string | null; sent_at: string | null; recipient_count: number; excluded: { off?: number; bounced?: number; marketing?: number; night?: number; consent?: number; vars?: number };
   test_sent_at: string | null; created_by: string | null; created_at: string; updated_at: string; carried_at: string | null;
   group_kind: GroupKind | null; group_key: string | null;
+  // 가져온 발송(import_id 가 있다)의 수치. send_recipients 의 실제 기록과 섞지 않는다
+  import_id: string | null; imported_recipients: number | null; imported_open_rate: number | null; imported_click_rate: number | null;
 };
-const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at,carried_at,group_kind,group_key,widget_id";
+const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audience,links,scheduled_at,started_at,sent_at,recipient_count,excluded,test_sent_at,created_by,created_at,updated_at,carried_at,group_kind,group_key,widget_id,import_id,imported_recipients,imported_open_rate,imported_click_rate";
 export type GroupKind = "change" | "reconfirm" | "result";
 
 export class SendError extends Error {
@@ -124,21 +126,41 @@ export async function setMailPref(wsId: string, actor: SendActor, contactId: str
 
 // ---- 목록, 만들기, 고치기 ----
 export type SendListItem = SendRow & { opened: number; clicked: number; replied: number; sent: number };
-export async function listSends(wsId: string, filter: "all" | "scheduled" | "sent" | "draft" = "all"): Promise<SendListItem[]> {
-  let q = db().from("sends").select(COLS).eq("workspace_id", wsId).is("deleted_at", null).order("created_at", { ascending: false }).limit(200);
-  if (filter === "scheduled") q = q.in("status", ["scheduled", "sending"]);
-  else if (filter === "sent") q = q.eq("status", "sent");
-  else if (filter === "draft") q = q.eq("status", "draft");
-  const rows = must(await q) as SendRow[];
-  const done = rows.filter((r) => r.status === "sent" || r.status === "sending");
-  const stat = new Map<string, { opened: number; clicked: number; replied: number; sent: number }>();
-  await Promise.all(done.map(async (r) => { stat.set(r.id, await counts(r.id)); }));
-  return rows.map((r) => ({ ...r, ...(stat.get(r.id) ?? { opened: 0, clicked: 0, replied: 0, sent: 0 }) }));
+export type SendFilter = "all" | "scheduled" | "sent" | "draft";
+export type SendLine = { send: SendListItem; sys?: undefined } | { send?: undefined; sys: SystemDelivery };
+// 목록 한 쪽. 순서와 자르기는 DB(send_list_page)가 한다. next 는 다음 줄이 있을 때의 이어 읽기 자리(before 로 넘긴다)
+export async function listSends(wsId: string, o: { filter?: SendFilter; sys?: boolean; imported?: boolean; before?: { at: string; id: string }; offset?: number; limit: number }): Promise<{ lines: SendLine[]; next: { at: string; id: string } | null }> {
+  const found = await rpc<{ id: string; sys: boolean; at: string }[]>("send_list_page", { p_ws: wsId, p_tab: o.filter ?? "all", p_sys: !!o.sys, p_imported: o.imported ?? null, p_before_at: o.before?.at ?? null, p_before_id: o.before?.id ?? null, p_offset: o.offset ?? 0, p_limit: o.limit + 1 });
+  const page = found.slice(0, o.limit);
+  // id 를 주소에 실어 조회하므로 100개씩 나눈다(200개를 한 번에 실으면 URI too long)
+  const chunks = (sys: boolean) => { const all = page.filter((x) => x.sys === sys).map((x) => x.id); return Array.from({ length: Math.ceil(all.length / 100) }, (_, i) => all.slice(i * 100, (i + 1) * 100)); };
+  const [sends, sys] = await Promise.all([
+    Promise.all(chunks(false).map(async (c) => must(await db().from("sends").select(COLS).eq("workspace_id", wsId).in("id", c)) as SendRow[])).then((r) => r.flat()),
+    Promise.all(chunks(true).map((c) => systemDeliveries(wsId, c))).then((r) => r.flat()),
+  ]);
+  const items = await Promise.all(sends.map(async (r): Promise<SendListItem> => ({ ...r, ...(!r.import_id && (r.status === "sent" || r.status === "sending") ? await counts(r.id) : { opened: 0, clicked: 0, replied: 0, sent: 0 }) })));
+  const sendById = new Map(items.map((x) => [x.id, x])), sysById = new Map(sys.map((x) => [x.id, x]));
+  const lines = page.flatMap((x): SendLine[] => {
+    const send = sendById.get(x.id), d = sysById.get(x.id);
+    return send ? [{ send }] : d ? [{ sys: d }] : []; // 두 조회 사이에 지워진 줄은 뺀다
+  });
+  const last = page[page.length - 1];
+  return { lines, next: found.length > o.limit && last ? { at: last.at, id: last.id } : null };
+}
+// 탭의 수. 목록에서 읽은 줄과 따로 센다. 시스템 알림 보기를 켜면 전체와 보냄에 함께 센다
+export async function sendCounts(wsId: string, sys: boolean): Promise<Record<SendFilter, number>> {
+  const base = () => db().from("sends").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).is("deleted_at", null);
+  const [all, scheduled, sent, draft, system] = await Promise.all([
+    base(), base().in("status", ["scheduled", "sending"]), base().eq("status", "sent"), base().eq("status", "draft"),
+    sys ? db().from("send_deliveries").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "sent").not("sent_at", "is", null) : null,
+  ]);
+  const n = (r: { count: number | null; error: unknown } | null) => { if (r?.error) throw r.error; return r?.count ?? 0; };
+  return { all: n(all) + n(system), scheduled: n(scheduled), sent: n(sent) + n(system), draft: n(draft) };
 }
 // 시스템 알림(문의 답변 알림 메일과 문자)의 건별 발송. 목록에서 보통 발송과 같은 줄로 섞어 보이려고 한 건을 한 줄로 바꾼다.
 export type SystemDelivery = { id: string; channel: "mail" | "sms"; subject: string; sent_at: string; opened: boolean; clicked: boolean; system_template: boolean };
-export async function listSystemDeliveries(wsId: string): Promise<SystemDelivery[]> {
-  const r = must(await db().from("send_deliveries").select("id,channel,subject,sent_at,opened_at,clicked_at,source").eq("workspace_id", wsId).eq("status", "sent").not("sent_at", "is", null).order("sent_at", { ascending: false }).limit(200)) as
+async function systemDeliveries(wsId: string, ids: string[]): Promise<SystemDelivery[]> {
+  const r = must(await db().from("send_deliveries").select("id,channel,subject,sent_at,opened_at,clicked_at,source").eq("workspace_id", wsId).in("id", ids)) as
     { id: string; channel: "mail" | "sms"; subject: string; sent_at: string; opened_at: string | null; clicked_at: string | null; source: string }[];
   // system_template: 시스템 템플릿(send_templates)을 읽어 만든 본문으로 나간 메일. 화면은 모두 "시스템 안내"로 표시한다
   return r.map((d) => ({ id: d.id, channel: d.channel, subject: d.subject, sent_at: d.sent_at, opened: !!d.opened_at, clicked: !!d.clicked_at, system_template: d.source === "system_template" }));
@@ -832,11 +854,17 @@ export async function trackMail(providerId: string, kind: "delivered" | "opened"
 
 // ---- 목록 머리의 숫자 ----
 const kstMonthStart = () => { const k = new Date(Date.now() + 9 * 3600_000); return new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), 1) - 9 * 3600_000).toISOString(); };
-export async function listStats(wsId: string, recent: SendListItem[]) {
-  const r = await db().from("send_recipients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "sent").gte("sent_at", kstMonthStart());
-  const last = recent.filter((s) => s.status === "sent" && s.sent > 0).slice(0, 3);
-  const avg = (f: (s: SendListItem) => number) => (last.length ? Math.round((last.reduce((a, s) => a + f(s) / s.sent, 0) / last.length) * 100) : null);
-  return { month: r.count ?? 0, open: avg((s) => s.opened), click: avg((s) => s.clicked) };
+// 평균과 이번 달 수는 실제로 보낸 발송만 센다(가져온 발송 제외). 실제로 보낸 것이 없으면 모두 null("-")이다
+export async function listStats(wsId: string) {
+  const [r, sends] = await Promise.all([
+    db().from("send_recipients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "sent").gte("sent_at", kstMonthStart()),
+    // ponytail: 늦게 보낸 20개에서 받은 사람이 있는 3개를 고른다. 20개가 모두 전량 실패면 "-" 가 된다
+    db().from("sends").select("id").eq("workspace_id", wsId).eq("status", "sent").is("import_id", null).is("deleted_at", null).order("sent_at", { ascending: false }).limit(20),
+  ]);
+  const stats = await Promise.all((must(sends) as { id: string }[]).map((s) => counts(s.id)));
+  const last = stats.filter((s) => s.sent > 0).slice(0, 3);
+  const avg = (f: (s: (typeof stats)[number]) => number) => (last.length ? Math.round((last.reduce((a, s) => a + f(s) / s.sent, 0) / last.length) * 100) : null);
+  return { month: last.length || r.count ? (r.count ?? 0) : null, open: avg((s) => s.opened), click: avg((s) => s.clicked) };
 }
 
 // ---- 고객 상세의 발송 받기 값 ----
