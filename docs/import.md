@@ -14,6 +14,7 @@
 | `20261228020000_import_apply.sql` | `cmd_import_begin`, `cmd_import_chunk`, `cmd_import_finish`, `import_apply_extras`, `import_extras_events` |
 | `20261228030000_import_undo.sql` | `cmd_import_undo`, `cmd_import_undo_preview`(새로) |
 | `20261228040000_import_limit_notice.sql` | `contacts_plan_notify`: 가져온 고객으로 한도에 닿을 때는 운영자 메일 이벤트를 남기지 않는다(번호 30) |
+| `20261228100000_import_conv_key.sql` | `conversations.import_key`, `import_conv_key`, `cmd_import_conv_existing`(새로), 되돌릴 때 열쇠를 비우는 트리거, `cmd_import_chunk`(최신 정의) |
 
 표와 열:
 
@@ -48,6 +49,14 @@
 - `import_changes`: `before`, `after` 는 지금 모양이고, `after.memo_added`(덧붙인 글)와 `before.draft` 를 더한다.
 - `counts` 에 더하는 키: `consents_saved`(동의 이벤트 수, history_only 포함), `withdrawals_saved`, `consents_existing`, `items_created`, `texts_created`. `import.applied` 에도 같은 키가 나간다. `cmd_import_finish` 의 반환에는 새로 만든 항목이 있을 때 `item_names` 가 더 있다. `import_extras_events` 는 호출자가 넘기는 payload 에 `imported`, `import_id` 가 이미 있어 고치지 않는다.
 - 가져오기가 내는 모든 이벤트의 payload 에 `imported: true`, `import_id` 가 있다. 이력으로만 남긴 동의는 `history_only: true` 도 있다.
+
+대화의 중복과 사이트(가져오기 3/4, 요구 f6ef7bb1 번호 5, 7):
+
+- 같은 고객(`contact_id`)에게 `import_key`(첫 메시지 시각과 그 시각의 메시지 내용)가 같은 대화가 있으면 만들지 않는다. 고객은 반영 앞에서 이메일, 휴대폰, 회원 번호 순으로 찾는다. 대화 번호는 보지 않는다. 열쇠는 DB 가 계산하므로 예전 코드의 반영도 거른다.
+- 거른 수는 `counts.conversations_existing` 이다. 거른 대화의 메시지는 `messages` 에 세지 않는다.
+- 미리 보기의 수는 `cmd_import_conv_existing(p_ws, p_ops)` 로 센다. `p_ops` 는 계획의 작업 전체(`plan.chunks.flat()`)다. 반영과 같은 판정이고, 파일 안에서 겹치는 대화도 센다.
+- 마이그레이션은 `import_id` 가 있고 가져온 메시지가 남은 기존 대화에만 열쇠를 채운다. 되돌리면 남는 대화의 열쇠는 비운다.
+- 고른 사이트는 `conv` 작업의 `widget_id` 로 넘긴다. 없으면 앱에 표시하는 사이트, 그다음 먼저 만든 사이트다. 워크스페이스의 사이트가 아니면 `site_not_found` 다. 멤버가 볼 수 있는 사이트인지는 서버가 확인한다.
 
 되돌리기:
 
