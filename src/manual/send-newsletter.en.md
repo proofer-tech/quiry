@@ -60,7 +60,7 @@ Addresses from a file or typed in are kept as customers when you send. Customers
 | Kind | Who gets it | Added automatically |
 |---|---|---|
 | **General** | You can send without consent. Notices such as service status, policy changes and sign-up confirmations | Unsubscribe link, sender details |
-| **Advertising** | Only people who agreed to ads | `(Ad)` before the subject, consent date, an unsubscribe link that needs no login |
+| **Advertising** | Only people who agreed to ads | `(광고)` (Korean for "advertisement") before the subject, consent date, an unsubscribe link that needs no login |
 
 Advertising needs **Terms & Consent** to be on, and asks you to confirm once the first time you send. Between 9 pm and 8 am, you choose for people without night ad consent: **Postpone to 8 am** or **Leave them out of this send**. If the body has wording that looks like promotion, a prompt shows **Change to ad**.
 
