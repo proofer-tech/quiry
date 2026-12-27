@@ -1,15 +1,10 @@
 {
   "canvas": "https://claude.ai/artifact/VGHq7g8mgWNKpc2szPSzue",
-  "version": "1798250023-4013",
+  "version": "1798353139-40f2",
   "page": "",
   "excluded": [
     "Decisions.dc.html",
     "FontWeight.dc.html"
   ],
-  "pulledAt": "2026-12-26T01:53:44Z",
-  "notPulled": [
-    "NewsComposeTest.dc.html",
-    "NewsSendAd.dc.html",
-    "NewsSendGeneral.dc.html"
-  ]
+  "pulledAt": "2026-12-27T06:32:34Z"
 }
