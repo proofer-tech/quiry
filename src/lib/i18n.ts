@@ -7397,7 +7397,7 @@ export const en: Record<string, string> = {
   "mcp.getContact.notFound": "Customer not found",
   "mcp.getContact.title": "View customer",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
-  "mcp.getConsentStatus.description": "Read one customer's current consent state per item (granted, withdrawn or none, with time and text version). Look the customer up by id or by member id (external_id).",
+  "mcp.getConsentStatus.description": "Read one customer's current consent state per item (granted, withdrawn or none, with time and text version). Look the customer up by id or by member number (external_id).",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.getConsentStatus.title": "View consent status",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
@@ -9038,7 +9038,7 @@ export const en: Record<string, string> = {
   "ct.what.3.a": "Customer name, email, phone",
   "ct.what.3.b": "Customers",
   "ct.what.3.c": "",
-  "ct.what.4.a": "Member id",
+  "ct.what.4.a": "Member number",
   "ct.what.4.b": "Customer member link",
   "ct.what.4.c": "If you used member linking",
   "ct.what.5.a": "Landing page",

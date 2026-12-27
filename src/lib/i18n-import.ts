@@ -322,7 +322,7 @@ export const importEn: Record<string, string> = {
   "import.file.xlsx": "Excel files cannot be read. In Excel, save it as CSV UTF-8 and upload it again",
   "import.file.tooLarge": "The file is larger than 10MB. Split it and upload the parts",
   "import.file.tooManyRows": "The file has more than 10,000 rows. Split it and upload the parts",
-  "import.file.missingColumn": "There is no contact column. Add a name, email, phone, or member ID column and upload it again",
+  "import.file.missingColumn": "There is no contact column. Add a name, email, phone, or member number column and upload it again",
   "import.file.empty": "The file is empty. Fill in your customers and upload it again",
   "import.file.failed": "The file could not be read. Upload it again in a moment",
   "import.q.file": "File",
