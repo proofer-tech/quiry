@@ -137,7 +137,7 @@ python3 design/snapshot/stamp.py --check
 | ImportGuideBack | 끝난 뒤 돌아온 고객 목록: '방금 가져온 고객' 필터 | 같음 | 같음 |
 | ImportGuideMenu | 고객이 있을 때: 가져오기는 더 보기 안에만 | 고객 목록 | 같음 |
 | ImportGuideFields | 태그와 추가 정보가 든 파일: 넣을 자리를 모르는 정보만 물음 | src/app/lead/[ws]/import | 같음 |
-| ImportGuideStibee | 스티비 파일: 구독 중인지, 동의한 날만 물음. Free 한도로 잠기는 고객 수 | 같음 | 같음 |
+| ImportGuideStibee | 스티비 파일: 구독 중인지, 동의한 날만 물음. Free 한도를 넘으면 가져오기 전에 멈추고 요금제를 안내 | 같음 | 같음 |
 | ImportGuideSettings | 고객 설정의 가져오기와 내보내기. 최근 가져오기와 되돌리기 | src/app/lead/[ws]/import/page.tsx | lead.quiry.me/:ws/import |
 | ImportGuideTerm | 약관과 동의 목록 아래에서 동의한 고객 가져오기를 권함. 받아 둔 동의가 생기면 더 보기로 | 약관과 동의 목록 | term.quiry.me/:ws |
 | ImportPlace | 받은 문의가 없을 때 지난 대화 가져오기. 이 파일 하나가 문의, 설문, 응답, 발송의 가져오기 흐름을 그립니다(at, step, used) | 받은 문의 빈 상태 | /console/:ws/inbox |

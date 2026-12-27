@@ -234,7 +234,7 @@ body{margin:0}
           <div><dt>건너뛰는 줄</dt><dd>{{ skipN }} <button type="button" class="ig-lk" aria-expanded="{{ skipOpen }}" onClick="{{ toggleSkip }}">{{ skipText }}</button></dd></div>
         </dl>
         <sc-if value="{{ skipOpen }}" hint-placeholder-val="{{ false }}"><div class="ig-skip"><sc-for list="{{ skips }}" as="k" hint-placeholder-count="3"><span>{{ k }}</span></sc-for><button type="button" class="ig-lk">이 줄만 파일로 받기</button></div></sc-if>
-        <sc-if value="{{ locked }}" hint-placeholder-val="{{ false }}"><p style="padding-top:12px;color:var(--sub);font-size:13px">Free는 고객 1,000명까지 열려요. Business로 바꾸면 잠긴 고객도 바로 열려요 <a class="ig-lk" href="#" style="display:inline">요금제 보기</a></p></sc-if>
+        <sc-if value="{{ locked }}" hint-placeholder-val="{{ false }}"><p style="padding-top:12px;color:var(--sub);font-size:13px">Free는 고객 1,000명까지예요. 넘으면 콘솔과 서비스가 모두 잠겨요. Business로 바꾼 뒤 가져와 주세요 <a class="ig-lk" href="#" style="display:inline">요금제 보기</a></p></sc-if>
         <div class="ig-foot">
           <sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}"><p>{{ prog }}명 가져오는 중</p><div class="ig-bar" role="progressbar" aria-label="가져오기" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ pct }}%"></span></div></sc-if>
           <sc-if value="{{ notBusy }}" hint-placeholder-val="{{ true }}"><p>{{ footText }}</p><button type="button" class="ig-btn big" disabled="{{ left }}" onClick="{{ run }}">{{ goText }}</button></sc-if>
@@ -319,7 +319,7 @@ class Component extends DCLogic {
     qs.unshift({ t: '파일', a: { fields: '참여자목록.csv · 196줄', stibee: '스티비_구독자목록.csv · 2,431줄' }[kind] ?? '회원목록_동의내역.csv · 1,284줄', opts: [], s: 'done', n: '', done: true, tick: true, num: false, isOpen: false, canEdit: !s.busy, editText: '다른 파일', editLabel: '다른 파일 고르기', edit: () => this.setState({ view: 'file', ans: {}, open: null }), isMap: false, isPaste: false });
     const w = v => ready ? v : '-';
     const rows = kind === 'fields' ? [{ k: '새 고객', v: '190명' }, { k: '이미 있는 고객', v: '4명 · 빈칸만 채움' }, { k: '새로 만드는 태그', v: '3개' }, ...(A.extra === 'field' ? [{ k: '새로 만드는 추가 필드', v: '참여 동기' }] : [])]
-      : kind === 'stibee' ? [{ k: '새 고객', v: '2,380명' }, { k: '이미 있는 고객', v: '48명 · 빈칸만 채움' }, ...(A.sub === 'off' ? [{ k: '발송 메일 안 받는 고객', v: '2,428명' }] : [{ k: '광고 메일 받는 고객', v: w(A.date === 'drop' ? '1,902명' : '1,939명') }, { k: '전에 수신 거부한 고객', v: '4명 · 거부 그대로' }]), { k: '새로 만드는 태그', v: '2개' }, { k: '잠긴 채 들어오는 고객', v: '1,434명' }]
+      : kind === 'stibee' ? [{ k: '새 고객', v: '2,380명' }, { k: '이미 있는 고객', v: '48명 · 빈칸만 채움' }, ...(A.sub === 'off' ? [{ k: '발송 메일 안 받는 고객', v: '2,428명' }] : [{ k: '광고 메일 받는 고객', v: w(A.date === 'drop' ? '1,902명' : '1,939명') }, { k: '전에 수신 거부한 고객', v: '4명 · 거부 그대로' }]), { k: '새로 만드는 태그', v: '2개' }, { k: '가져온 뒤 전체 고객', v: '2,434명' }]
       : empty ? [{ k: '새 고객', v: '1,281명' }] : [{ k: '새 고객', v: '1,250명' }, { k: '이미 있는 고객', v: '31명 · 빈칸만 채움' }];
     if (kind === 'members') {
     if (A.mk !== 'sms') rows.push({ k: '광고 메일 받는 고객', v: w(f(mail) + '명') });
@@ -359,7 +359,7 @@ class Component extends DCLogic {
       skips: { fields: ['41줄 · 이메일 주소가 잘림', '118줄 · 연락처 없음'], stibee: ['212줄 · 이메일 주소가 잘림', '1,540줄 · 동의한 날이 오늘보다 뒤', '2,019줄 · 연락처 없음'] }[kind] ?? ['214줄 · 연락처 없음', '857줄 · 연락처 없음', '1,102줄 · 이메일 주소가 잘림'], skipN: kind === 'fields' ? '2줄' : '3줄', locked: kind === 'stibee',
       skipOpen: s.skip, skipText: s.skip ? '접기' : '보기', toggleSkip: () => this.setState({ skip: !this.state.skip }),
       busy: s.busy, notBusy: !s.busy, prog: f(Math.min(s.n, T)), pct: Math.round(s.n / T * 100),
-      left: left.length > 0 || cur !== null,
+      left: left.length > 0 || cur !== null || kind === 'stibee',
       footText: left.length ? '남은 질문 ' + left.length + '개' : '고객에게 알림을 보내지 않아요',
       goText: nT + '명 가져오기', askText: '방금 가져온 ' + nT + '명을 되돌릴까요?', lastText: '12월 27일 오후 4:12 · 고객 ' + nT + '명', undoText: nT + '명 되돌리기',
       run: () => this.run(),
