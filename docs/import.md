@@ -40,9 +40,12 @@
   - `{t:"setup", items:[{ref, widget_id, template_key, name}], texts:[{ref, item, effective_on, body}]}`: 0번 조각의 첫 작업. 같은 사이트에 같은 template_key 나 이름의 항목이 있으면 그것을 쓴다. 문구는 시행일과 본문이 같은 배포본이 있으면 그것을 쓴다. 만든 것은 `imports.setup` 에 둔다(뒤 조각이 ref 로 찾는다).
   - `c_new`, `c_upd`: 지금 모양에 `consents[]` 의 `item_ref`, `text_ref`, `at_missing` 을 더한다. `c_upd` 의 `memo_add` 는 덧붙일 글이다. `memo` 에는 덧붙인 뒤의 글 전체를 함께 보낸다(`memo_add` 를 모르는 DB 함수가 쓴다). 빈칸 채우기(번호 11)는 DB 가 한 번 더 확인한다: `fill: true` 면 지금 값이 비어 있을 때만 쓴다. 대화와 응답 가져오기, 옛 코드의 작업에는 `fill` 이 없고 지금처럼 동작한다.
   - `{t:"c_same", id}`: 바뀌는 것이 없는 고객. `import_contacts` 에만 적는다.
-  - 동의가 든 작업은 `term.write` 도 확인한다.
+  - 동의가 든 작업과 `setup` 작업은 `term.write` 도 확인한다. 없으면 `forbidden:term.write` 다.
+  - `consents[]` 한 줄은 `{item_id | item_ref, text_id | text_ref, kind, at, at_missing, meta}` 다. `meta` 의 `path`, `date_column`, `version_name`, `subject_ip` 는 그대로 두고, `import_id`, `imported`, `imported_at`, `file_name` 은 DB 가 덮어쓴다. 만들지 않은 ref 를 쓰면 `import_ref_missing` 이다.
+  - `setup` 의 `texts[].item` 은 `items[].ref` 이거나 이미 있는 항목 id 다.
+  - 대화와 응답 가져오기에서 맞은 고객도 `import_contacts` 에 `same` 으로 잇는다.
 - `import_changes`: `before`, `after` 는 지금 모양이고, `after.memo_added`(덧붙인 글)와 `before.draft` 를 더한다.
-- `counts` 에 더하는 키: `consents_saved`(동의 이벤트 수, history_only 포함), `withdrawals_saved`, `consents_existing`, `items_created`, `texts_created`. `import.applied` 에도 같은 키가 나간다.
+- `counts` 에 더하는 키: `consents_saved`(동의 이벤트 수, history_only 포함), `withdrawals_saved`, `consents_existing`, `items_created`, `texts_created`. `import.applied` 에도 같은 키가 나간다. `cmd_import_finish` 의 반환에는 새로 만든 항목이 있을 때 `item_names` 가 더 있다. `import_extras_events` 는 호출자가 넘기는 payload 에 `imported`, `import_id` 가 이미 있어 고치지 않는다.
 - 가져오기가 내는 모든 이벤트의 payload 에 `imported: true`, `import_id` 가 있다. 이력으로만 남긴 동의는 `history_only: true` 도 있다.
 
 되돌리기:
