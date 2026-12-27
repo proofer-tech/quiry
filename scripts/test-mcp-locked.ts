@@ -33,7 +33,7 @@ const ctools = new Map<string, (...a: unknown[]) => Promise<unknown>>();
 const cserver = { registerTool: (n: string, _c: unknown, cb: (...a: unknown[]) => Promise<unknown>) => { ctools.set(n, cb); } };
 guardLocked(cserver as never);
 registerConsent(cserver as never);
-const ccall = (n: string, a: unknown) => ctools.get(n)!(a, { http: { authInfo: { extra: { tok: { tokenId: "t", workspaceId: "w", accountId: "u", keys: new Set(["contact.read", "contact.edit"]) } } } } }) as Promise<{ isError: boolean; content: { text: string }[] }>;
+const ccall = (n: string, a: unknown) => ctools.get(n)!(a, { http: { authInfo: { extra: { tok: { tokenId: "t", workspaceId: "w", accountId: "u", keys: new Set(["term.read", "term.write"]) } } } } }) as Promise<{ isError: boolean; content: { text: string }[] }>;
 const UU = "11111111-1111-1111-1111-111111111111";
 locked = null; over = "2026-12-13T00:00:00Z";
 for (const [n, a] of [["get_consent_status", { contact_id: UU }], ["record_consent", { entries: [{ contact_id: UU, item: "marketing_email", action: "withdraw" }] }]] as const) {
