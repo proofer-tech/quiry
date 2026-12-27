@@ -56,7 +56,8 @@
 |---|---|
 | `src/lib/import-csv.ts` | 바이트와 머리글, 값 읽기(순수 함수) |
 | `src/lib/import-match.ts`(새로) | 고객 찾기, 섞지 않는 줄, 빈칸 채우기 |
-| `src/lib/import-ask.ts`(새로) | 동의 해석, 질문, 답 적용, 숫자 |
+| `src/lib/import-consent.ts`(새로) | 줄에서 동의를 읽어 항목, 시각, 버전, 증빙을 정하고 만들 항목과 문구를 모은다 |
+| `src/lib/import-ask.ts`(새로) | 질문, 답 검사, 숫자, `PlanView` |
 | `src/lib/import-store.ts`(새로) | 올린 파일과 계획의 보관, 이어서 하기, 결과 파일, 파기 |
 | `src/lib/import.ts` | 위를 묶는 buildPlan, 대화와 응답 계획, 반영 |
 
