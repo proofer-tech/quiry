@@ -277,3 +277,28 @@ type RecentImport = {
 - 광고 수신과 이용약관 동의 칸의 값은 `importCells`(`src/lib/crm-data.ts`)가 지금 `consents` 에서 읽는다. 광고 수신은 메일, 문자 항목(template_key)만 보고 야간 광고는 세지 않는다. 받는 채널이 없고 거부한 것이 있으면 "수신 거부"다.
 - "가져온 고객 되돌리기"는 `undo_until` 이 있는 가장 최근 가져오기 하나를 되돌린다.
 
+## 5. 지난 발송 (4/4)
+
+DB 는 `20261228090000_import_sends.sql` 하나다. 앱 코드보다 먼저 적용한다. 가져온 발송은 `sends.import_id` 가 있는 발송이고, 본문과 받는 사람 줄이 없다.
+
+| 열 | 뜻 |
+|---|---|
+| `sends.import_id` | 가져오기 id. 있으면 가져온 발송이다 |
+| `sends.imported_recipients` | 파일의 받은 사람 수(int, 없으면 null). `recipient_count` 는 0 이다 |
+| `sends.imported_open_rate`, `sends.imported_click_rate` | 열람률, 클릭률. 0-100 의 % 값(numeric(5,2), 없으면 null) |
+
+`cmd_import_sends(p_account, p_ws, p_file, p_rows, p_skipped=0, p_via='console', p_token=null, p_sha256=null, p_file_rows=null)`
+
+- `p_rows`: 계획이 건너뛰지 않은 줄 전부(`[{subject, date: "YYYY-MM-DD", time: "HH:MM" | null, recipients, open_rate, click_rate}]`). 날짜와 시각은 한국 시각이다. 이미 있는 줄도 그대로 넘긴다. DB 가 센다. 조각으로 나누지 않고 한 번에 부른다.
+- 반환: `{import_id, sends_created, sends_existing, skipped}`. 새로 넣을 것이 없으면 `import_id` 는 null 이고 `imports` 에 남기지 않는다.
+- 같은 `p_token` 으로 다시 부르면 처음 결과를 준다.
+- 같은 제목(200자로 자른 값)과 보낸 날의 가져온 발송이 n 개 있으면 파일의 같은 줄 가운데 n 개를 건너뛴다.
+- `sent_at`: 파일의 날짜와 시각. 시각이 없으면 정오이고, 아직 안 된 시각이면 가져온 시각이다.
+- 오류: `forbidden:send.write`, `bad_import_row`(제목이나 날짜가 비었거나 오늘보다 뒤). 비율이 0-100 밖이면 check 제약 위반이다.
+
+되돌리기는 `cmd_import_undo(p_account, p_import)` 그대로다. 반환은 `{removed_sends}` 다. `cmd_import_undo_preview` 는 발송 수를 주지 않으므로 `imports.counts.sends_created` 를 읽는다.
+
+이벤트: `import.applied`, `import.undone` 에 `kind: "sends"`, `sends_created`, `sends_existing`, `skipped`(undone 은 `removed_sends` 도). 발송마다 `send.imported` `{send_id, import_id, sent_at, imported: true, visibility: "internal"}`. `import.previewed` 는 앱 서버가 낸다.
+
+`cmd_send_create` 의 `p_from` 과 `cmd_send_test_sent` 는 가져온 발송이면 `send_imported` 로 거절한다.
+
