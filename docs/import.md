@@ -61,6 +61,8 @@
 
 동의 이벤트 meta(번호 22, 32): `import_id`, `imported: true`, `imported_at`, `file_name`, `path`, `date_column`(시각으로 쓴 열 이름), `version_name`(파일에 적힌 버전이 quiry 에 없을 때), `subject_ip`(동의한 사람의 IP). `ip` 와 `ua` 는 지금처럼 요청한 쪽의 것이고 `subject_ip` 와 섞지 않는다.
 
+고객 상세 수신 동의 탭은 `date_column` 이 있는 이력의 증빙에 열 이름을 보이고, `history_only` 이력에는 `거부 그대로` 칩을 붙인다(되돌린 이력은 `되돌림` 만 붙인다). 동의 CSV(`contacts/:id/consent.csv`)의 열은 `at, item, kind, source, version, deploy_note, path, evidence, notice_kind, notice_to, notice_result, body, body_sha256, ip, ua, actor, subject_ip, state, date_column` 순서다. `state` 는 `되돌림` 이나 `거부 그대로` 또는 빈칸이고, `date_column` 은 `meta.date_column` 이 없으면 빈칸이다.
+
 ## 2. 계획 (서버 TypeScript)
 
 | 파일 | 맡는 일 |

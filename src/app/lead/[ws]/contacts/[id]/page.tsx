@@ -207,14 +207,15 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
             <b>{C(`notice.${n.kind}`, { item: n.item })}</b>
             <p>{fmtFull(n.at, L)} · {C("notice.to", { email: n.email })} · {C(`notice.st.${n.status}`)}</p>
           </div>; }
-          const e = r.e, m = e.meta as { path?: string; evidence?: string; ip?: string; ua?: string; by?: string; via?: string; subject_ip?: string };
+          const e = r.e, m = e.meta as { path?: string; evidence?: string; ip?: string; ua?: string; by?: string; via?: string; subject_ip?: string; date_column?: string };
           return <div key={e.id} className={`te ${e.kind === "granted" ? "g" : "r"}`}>
-            <b>{C(`ev.${e.kind}`, { item: e.item })}{e.undone_at && <> <span className="q-chip">{C("undone")}</span></>}</b>
+            <b>{C(`ev.${e.kind}`, { item: e.item })}{(e.undone_at || e.history_only) && <> <span className="q-chip">{C(e.undone_at ? "undone" : "historyOnly")}</span></>}</b>
             <p>{fmtFull(e.occurred_at, L)} · {src(e)}{e.version ? ` · ${C("version", { version: e.version })}` : ""}</p>
             {e.imported_at && <p>{C("importedOn", { date: fmtFull(e.imported_at, L) })}</p>}
             {e.note && <p>{C("deployNote", { note: e.note })}</p>}
             {m.path && e.source !== "manual" && <div className="ev">{C("pathLine", { path: m.path })}</div>}
             {m.evidence && <div className="ev">{consentEvidenceText(e.source, m, C)}</div>}
+            {m.date_column && <div className="ev">{C("dateColumn", { column: m.date_column })}</div>}
             {m.subject_ip && <div className="ev">{C("subjectIp", { ip: m.subject_ip })}</div>}
             {(m.ip || m.ua) && <div className="ev">{C(m.by === "operator" ? "proofOperator" : m.via ? "proofServer" : "proof", { ip: m.ip ?? "-", ua: m.ua ?? "-" })}</div>}
             {e.body && <details className="ev"><summary>{C("proofBody")}</summary><p>{e.body}</p><p>{C("proofHash", { sha: e.sha ?? "" })}</p></details>}

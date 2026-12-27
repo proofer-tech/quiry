@@ -105,7 +105,7 @@ async function local(): Promise<{ api: string; key: string; dbUrl: string } | nu
     v = await contactConsent(ws, c3);
     assert.equal(Date.parse(v.first.get(item)!), Date.parse("2025-06-01T00:00:00Z"), "처음 동의한 때에서 되돌린 이력은 뺀다");
     assert.equal(v.events.filter((e) => e.undone_at).length, 1, "되돌린 이력은 기록에 남는다");
-    assert.ok(consentCsv(v, ["at"], "되돌림").includes(",되돌림"), "CSV 에 되돌림");
+    assert.ok(consentCsv(v, ["at"], "되돌림", "거부 그대로").includes(",되돌림"), "CSV 에 되돌림");
     assert.equal((await cand(c3))!.granted_at.getTime(), Date.parse("2025-06-01T00:00:00Z"));
     await rpc("cmd_consent", { p_ws: ws, p_actor: null, p_action: "withdraw", p_args: { contact_id: c3, item_id: item, source: "operator" } });
     imported(c3, "2024-04-01T00:00:00Z"); // 거부한 고객의 동의: 이력으로만
@@ -113,6 +113,7 @@ async function local(): Promise<{ api: string; key: string; dbUrl: string } | nu
     assert.equal(v.events.filter((e) => e.history_only).length, 1);
     assert.equal(Date.parse(v.first.get(item)!), Date.parse("2025-06-01T00:00:00Z"), "history_only 도 뺀다");
     assert.equal(v.status.get(item)!.status, "withdrawn");
+    assert.ok(consentCsv(v, ["at"], "되돌림", "거부 그대로").includes(",거부 그대로,"), "CSV 에 거부 그대로");
     assert.equal(await cand(c3), undefined);
 
     // 약관 화면의 최근 동의(legal-data): 쓴 순서가 아니라 동의한 때

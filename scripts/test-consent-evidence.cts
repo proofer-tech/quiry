@@ -40,15 +40,15 @@ const last = () => calls[calls.length - 1];
   const { unsubscribe } = require("../src/lib/send-data");
   assert.equal(await unsubscribe("A".repeat(16), true), true);
   assert.equal(last()[0], "cmd_send_unsub"); want(last()[1].p_meta, "UA-mail");
-  // CSV 열: 원문, 해시, ip, ua, 입력한 사람, 되돌림 표시(마지막 열)
+  // CSV 열: 원문, 해시, ip, ua, 입력한 사람, 되돌림 표시, 날짜 열
   const { consentCsv } = require("../src/lib/contact-consent");
   const v = { notices: [], events: [
     { id: 2, item: "메일", kind: "granted", source: "manual", meta: { path: "phone", evidence: "통화", ip: "198.51.100.9", ua: "UA-operator", by: "operator" }, occurred_at: "t", version: "v1", note: null, body: "문구, 원문", sha: "abc", undone_at: "u" },
     { id: 1, item: "메일", kind: "granted", source: "api", meta: { ip: "203.0.113.7", ua: "UA-customer", path: "가입 화면", evidence: "체크박스", subject_ip: "2001:db8::1", via: "api" }, occurred_at: "t", version: "v1", note: null, body: "문구, 원문", sha: "abc" },
   ] };
-  const lines = consentCsv(v, ["at", "item", "kind", "source", "version", "note", "path", "evidence", "body", "sha", "ip", "ua", "actor", "subject_ip", "undone"], "되돌림").trim().split("\r\n");
-  assert.ok(lines[1].endsWith(',"문구, 원문",abc,198.51.100.9,UA-operator,operator,,되돌림'), lines[1]);
+  const lines = consentCsv(v, ["at", "item", "kind", "source", "version", "note", "path", "evidence", "body", "sha", "ip", "ua", "actor", "subject_ip", "undone", "date_column"], "되돌림", "거부 그대로").trim().split("\r\n");
+  assert.ok(lines[1].endsWith(',"문구, 원문",abc,198.51.100.9,UA-operator,operator,,되돌림,'), lines[1]);
   assert.ok(lines[2].includes(",가입 화면,체크박스,"), lines[2]);
-  assert.ok(lines[2].endsWith(',"문구, 원문",abc,203.0.113.7,UA-customer,customer,2001:db8::1,'), lines[2]);
+  assert.ok(lines[2].endsWith(',"문구, 원문",abc,203.0.113.7,UA-customer,customer,2001:db8::1,,'), lines[2]);
   console.log("consent evidence ok");
 })().catch((e) => { console.error(e); process.exit(1); });

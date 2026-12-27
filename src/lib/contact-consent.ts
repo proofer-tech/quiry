@@ -89,10 +89,12 @@ export const consentTimeline = (v: ConsentView): TimelineRow[] =>
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.t === b.t ? 0 : a.t === "event" ? -1 : 1));
 
 // 이력 CSV: 앞에 BOM 을 붙여 엑셀에서 한글이 깨지지 않게 한다
-export function consentCsv(v: ConsentView, head: string[], undone: string): string {
-  // 앞 8열과 마지막 7열은 동의 이력, 9~11열(안내 종류, 받는 사람, 결과)은 안내 기록 행에만 채운다. 마지막 열은 되돌린 이력 표시다. 시각 내림차순으로 섞인다
+export function consentCsv(v: ConsentView, head: string[], undone: string, historyOnly: string): string {
+  // 열(19개): at, item, kind, source, version, deploy_note, path, evidence, notice_kind, notice_to, notice_result, body, body_sha256, ip, ua, actor, subject_ip, state, date_column.
+  // 9~11열(notice_*)은 안내 기록 행에만, 나머지는 at, item, kind 를 빼면 동의 이력 행에만 채운다. state 는 되돌린 이력(undone)이나 거부 때문에 이력만 남은 동의(historyOnly)의 표시이고 둘 다면 undone 이다.
+  // date_column 은 동의한 시각으로 쓴 가져오기 파일의 열 이름이다. 새 열은 뒤에 붙인다. 두 종류의 행은 시각 내림차순으로 섞인다
   const rows = consentTimeline(v).map((r) => r.t === "event"
-    ? [r.e.occurred_at, r.e.item, r.e.kind, r.e.source, r.e.version ?? "", r.e.note ?? "", r.e.meta.path ?? "", r.e.meta.evidence ?? "", "", "", "", r.e.body ?? "", r.e.sha ?? "", r.e.meta.ip ?? "", r.e.meta.ua ?? "", r.e.meta.by === "operator" ? "operator" : "customer", r.e.meta.subject_ip ?? "", r.e.undone_at ? undone : ""]
-    : [r.n.at, r.n.item, "notice", "", "", "", "", "", r.n.kind, r.n.email, r.n.status, "", "", "", "", "", "", ""]);
+    ? [r.e.occurred_at, r.e.item, r.e.kind, r.e.source, r.e.version ?? "", r.e.note ?? "", r.e.meta.path ?? "", r.e.meta.evidence ?? "", "", "", "", r.e.body ?? "", r.e.sha ?? "", r.e.meta.ip ?? "", r.e.meta.ua ?? "", r.e.meta.by === "operator" ? "operator" : "customer", r.e.meta.subject_ip ?? "", r.e.undone_at ? undone : r.e.history_only ? historyOnly : "", r.e.meta.date_column ?? ""]
+    : [r.n.at, r.n.item, "notice", "", "", "", "", "", r.n.kind, r.n.email, r.n.status, "", "", "", "", "", "", "", ""]);
   return "﻿" + [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
