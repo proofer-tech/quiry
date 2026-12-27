@@ -27,7 +27,10 @@
 - `history_only` 는 `cmd_consent` 가 가져오기의 동의(granted)를 넣을 때 정한다. 이 가져오기의 이벤트를 뺀 지금 상태가 그 항목의 철회이거나, 항목이 marketing_email 이고 이 가져오기 전에 `send_mail_off_at` 이 차 있었으면 참이다(번호 12). `consents` 는 바꾸지 않는다.
 - 가져오기의 동의는 고객, 항목, 종류, 시각이 같고 되돌리지 않은 이벤트가 있으면 넣지 않고 `{"existing": true}` 를 돌려준다. 시각이 없던 철회(`at_missing: true`)는 이미 철회 상태면 넣지 않는다(번호 7).
 - append only 트리거는 지금 예외를 그대로 두고, 설정 `quiry.import_undo` 가 켜졌을 때 `undone_at` 을 null 에서 값으로 한 번 바꾸는 것만 더 허용한다.
-- 크레딧: `import_id` 가 있는 동의와 응답은 `deduct_state = 'none'` 이다. `credits_unlock` 은 가져온 행과 되돌린 행을 차감하지 않고 잠금만 푼다. 열이 생기기 전에 가져온 이벤트는 `meta->>'import_id'` 가 그 워크스페이스의 imports 에 있으면 가져온 것으로 본다. 장부와 지난 차감은 고치지 않는다.
+- 되돌리기가 `undone_at` 을 채울 때는 `quiry.import_undo` 와 동의 쓰기 표지 `quiry.consent_cmd` 를 둘 다 `'1'` 로 켠다. 뒤의 것이 없으면 `consent_write_guard` 가 막는다. 상태는 `consent_recompute(p_ws, p_contact, p_item)` 로 다시 계산한다(돌려주는 값 `granted`, `withdrawn`, 이력이 없으면 null).
+- `credits_unlock` 의 잠금 값 고치기는 `quiry.consent_cmd` 와 `quiry.credits_unlock` 을 함수가 스스로 켠다.
+- `cmd_consent` 는 시각이 없던 철회를 `p_args` 의 `at_missing: true` 로 받는다. 이미 있는 동의는 `{"existing": true, "event_id", "status"}`, 이력으로만 남긴 동의는 `{"event_id", "history_only": true, "status"}` 를 돌려준다. `history_only` 는 고객의 `send_mail_off_at` 을 보므로, `import_apply_extras` 는 파일의 발송 메일 끄기를 동의를 모두 넣은 뒤에 적용한다.
+- 크레딧: `import_id` 가 있는 동의와 응답은 `deduct_state = 'none'` 이다. `credits_unlock` 은 가져온 행과 되돌린 행을 차감하지 않고 잠금만 푼다. 열이 생기기 전에 가져온 이벤트(`consent_import_legacy_max()` 이하의 id)는 `meta->>'import_id'` 가 그 워크스페이스의 imports 에 있으면 가져온 것으로 본다. 장부와 지난 차감은 고치지 않는다.
 - 예전 앱 코드가 새 DB 에서 그대로 돌아야 한다. 함수에 인자를 더할 때는 기본값을 주고 옛 시그니처를 지워 겹쳐 남지 않게 한다. 새 앱 코드는 새 DB 가 필요하므로 마이그레이션을 먼저 적용한다.
 
 가져오기 함수:
