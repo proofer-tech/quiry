@@ -189,7 +189,7 @@ await check("24시간이 지나면 되돌릴 수 없다", async () => {
 });
 await check("Free 한도: 1,000명을 넘는 새 고객도 들어가고 고객은 잠기지 않으며 워크스페이스가 잠긴다", async () => {
   const [F] = await ins("workspaces", { slug: `${slug}-f`, name: "f", owner_account_id: owner, plan: "free" });
-  await db().from("contacts").insert(Array.from({ length: 998 }, (_, i) => ({ workspace_id: F.id, source: "quiry", source_id: `s${i}` })));
+  await db().from("contacts").insert(Array.from({ length: 998 }, (_, i) => ({ workspace_id: F.id, source: "quiry", source_id: `s${i}`, name: `s${i}` })));
   const csv = "이름,이메일\r\n" + [1, 2, 3, 4].map((i) => `n${i},n${i}@example.com`).join("\r\n") + "\r\n";
   const p = await plan(F.id, "contacts", new TextEncoder().encode(csv));
   assert.equal(p.summary.locked, 0);
