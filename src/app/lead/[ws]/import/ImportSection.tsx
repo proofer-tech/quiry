@@ -5,6 +5,7 @@ import Icon from "@/components/console/Icon";
 import SitePick from "@/components/console/SitePick";
 import type { Locale } from "@/lib/i18n";
 import type { ImportLabels } from "@/lib/import-props";
+import { gzip } from "@/components/import/file";
 
 // 데이터 가져오기(설정 > 기본). 파일을 올리면 서버가 미리보기(DB 에 쓰지 않음)를 만들고, 사람이 누르면 조각으로 나눠 반영한다.
 // 문구는 서버가 사전에서 골라 labels 로 내려 준다(자리표시자 {n} 등을 여기서 채운다).
@@ -16,12 +17,6 @@ type Preview = { token: string; file_name: string; summary: Summary; chunks: num
 export type Recent = { id: string; text: string; undoable: boolean } | null;
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? String(v[k]) : m));
-
-async function gzip(buf: ArrayBuffer): Promise<{ body: BodyInit; gz: boolean }> {
-  if (typeof CompressionStream === "undefined") return { body: buf, gz: false };
-  const s = new Blob([buf]).stream().pipeThrough(new CompressionStream("gzip"));
-  return { body: await new Response(s).arrayBuffer(), gz: true };
-}
 
 export type Site = { id: string; name: string };
 const BASE: ColTo[] = ["name", "email", "phone", "external_id", "memo"];

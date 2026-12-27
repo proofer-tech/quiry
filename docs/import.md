@@ -206,6 +206,7 @@ type Numbers = {                          // null 은 답을 기다리는 숫자
 };
 ```
 
+- `action=plan` 은 읽지 못한 파일에 422 `{error, message}` 를 준다(`empty`, `missingColumn`, `tooManyRows`, `tooLarge`). 고객 줄이 하나도 없는 파일(머리글과 예시 줄뿐)도 `empty` 다. 창의 파일 단계(`ImportFileStep`)는 이 `error` 값으로 문장을 고른다.
 - `limit.max` 가 null 이면 한도가 없다. `consented_only` 는 저장할 동의가 있는 고객만 가져오면 한도에 들어갈 때만 채운다.
 - `ad_mail`, `ad_sms` 는 가져온 뒤 그 항목이 동의 상태인 고객 수다. 거부를 그대로 둔 고객은 빼고 `opted_out` 에 센다.
 - 오류 코드: `terms_date_not_before_current`(지금 쓰는 문구보다 앞선 날짜가 아님), `terms_date_future`, `terms_text_incomplete`(문구나 날짜가 비었거나 날짜가 아님). 문장은 번호 20 을 그대로 쓴다. 이미 있는 같은 문구(시행일과 본문이 같음)는 날짜를 따지지 않고 그대로 쓴다.

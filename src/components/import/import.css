@@ -1,0 +1,86 @@
+/* 가져오기 공용 창. 치수, 색, 글자는 시안 design/snapshot/boards/ImportGuide.dc.html 의 값이다. 앱 색은 data-app 으로 고른다(ImportPlace 보드).
+   뒤에 붙는 칸(질문, 끝 화면)은 .ig 의 변수를 쓴다. 390px 처럼 좁으면 창이 화면을 채우고 숫자 칸이 질문 아래로 간다 */
+.ig{--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--inp:#8A90A2;--soft:#F6F7FA;--ok:#2C7A47;--oks:#E7F6EC;--rule:#DDE0EA;color:var(--ink);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.ig[data-app="lead"]{--igp:#6D28D9;--igh:#5B21B6;--igs:#F3EEFF;--igl:#D9CEF5}
+.ig[data-app="term"]{--igp:#4D7C0F;--igh:#3F6212;--igs:#F1F7E6;--igl:#DCEABF}
+.ig[data-app="inbox"]{--igp:#344FE0;--igh:#0020B6;--igs:#EEF2FF;--igl:#C3D0FB}
+.ig[data-app="form"]{--igp:#0E7581;--igh:#0B5860;--igs:#E8F6F7;--igl:#C7E6F8}
+.ig[data-app="send"]{--igp:#C2410C;--igh:#9A3412;--igs:#FFF1E8;--igl:#FCD3AE}
+.ig *{box-sizing:border-box}
+.ig :where(h2,h3,p,dl,dd){margin:0}
+.ig :where(button,input,select,textarea){font:inherit;color:inherit}
+.ig :where(button,a,input,select,textarea):focus-visible{outline:2px solid var(--igp);outline-offset:2px}
+
+dialog.ig-win{position:fixed;inset:0;margin:auto;padding:0;border:0;width:min(1080px,calc(100vw - 32px));height:min(828px,calc(100dvh - 32px));max-width:none;max-height:none;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 18px 50px -22px rgba(20,30,80,.34)}
+dialog.ig-win[open]{display:flex;flex-direction:column}
+dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
+.ig-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;height:64px;padding:0 16px 0 28px;border-bottom:1px solid var(--line)}
+.ig-top h2{font-size:17px;font-weight:700;letter-spacing:-.02em;line-height:1.5}
+.ig-x{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:8px;background:none;cursor:pointer}
+.ig-x:hover{background:var(--soft)}
+.ig svg.ig-i{width:18px;height:18px;flex:none}
+
+.ig-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 372px;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"l r" "l f"}
+.ig-l{grid-area:l;overflow:auto;padding:12px 28px 32px}
+.ig-r{grid-area:r;overflow:auto;padding:28px 28px 0;background:var(--soft);border-left:1px solid var(--line)}
+.ig-foot{grid-area:f;display:flex;flex-direction:column;gap:10px;padding:24px;padding-inline:28px;background:var(--soft);border-left:1px solid var(--line)}
+.ig-foot p{font-size:13.5px;color:var(--sub);text-align:center}
+.ig-cap{display:block;color:var(--sub);font-size:13.5px}
+.ig-big{display:block;font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.35}
+.ig dl.ig-dl{margin-top:20px;border-top:1px solid var(--rule)}
+.ig-dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:16px;padding:11px 0;border-bottom:1px solid var(--rule)}
+.ig-dl dt{color:var(--sub);font-size:13.5px}
+.ig-dl dd{text-align:right;font-variant-numeric:tabular-nums}
+.ig-dl dd.ig-skip{display:flex;flex-direction:column;gap:4px;width:100%;margin-top:11px;padding-top:10px;border-top:1px solid var(--rule);text-align:left;font-size:13.5px}
+
+.ig-lk{display:inline-block;height:28px;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--igh)!important;font-size:13.5px;line-height:28px;white-space:nowrap;text-decoration:none;cursor:pointer}
+.ig-lk:hover{background:var(--igs)}
+.ig-skip .ig-lk{text-align:center}
+.ig-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:8px;background:var(--igp);color:#fff!important;font-size:14px;white-space:nowrap;text-decoration:none;cursor:pointer}
+.ig-btn:hover{background:var(--igh)}
+.ig-btn:disabled,.ig-btn[aria-disabled="true"]{background:var(--line);color:var(--sub)!important;cursor:not-allowed}
+.ig-btn.big{width:100%;height:44px;font-size:15px}
+.ig-btn.line{background:#fff;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--inp)}
+.ig-btn.line:hover{background:var(--soft)}
+.ig-bar{height:8px;border-radius:4px;background:var(--rule);overflow:hidden}
+.ig-bar span{display:block;height:100%;border-radius:4px;background:var(--igp)}
+
+.ig-file{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:28px;overflow:auto}
+.ig-drop{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px 16px;border:1.5px dashed var(--inp);border-radius:12px;background:#fff;text-align:center}
+.ig-drop[data-over]{border-color:var(--igp);background:var(--igs)}
+.ig-drop>p{font-size:17px;font-weight:700;letter-spacing:-.02em}
+.ig-hint{margin:-8px 0 4px;color:var(--sub);font-size:14px}
+.ig-drop>svg{width:32px;height:32px;color:var(--sub);stroke-width:1.5}
+.ig-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px}
+.ig-err{color:#B42318;font-size:14px;text-align:center}
+.ig-read{color:var(--sub);font-size:13.5px}
+.ig-read:empty{position:absolute}
+
+.ig-toast{position:fixed;z-index:60;left:50%;bottom:32px;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;gap:16px;width:max-content;max-width:calc(100vw - 32px);min-height:52px;padding:8px 12px 8px 20px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 18px 50px -22px rgba(20,30,80,.34)}
+
+.ig-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:min(780px,calc(100dvh - 120px));padding:24px 16px;text-align:center}
+.ig-empty>b{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.ig-empty>p{color:var(--sub);margin-bottom:12px}
+/* 오류 화면 그림(ErrorSceneMotion)과 같은 끈, 동물, 움직임. 좁으면 비율대로 줄어든다 */
+.ig-scn{position:relative;width:min(480px,100%);aspect-ratio:2/1;margin-bottom:20px;border-radius:28px;background:var(--igl);overflow:hidden}
+.ig-scn svg{position:absolute;inset:0;width:100%;height:100%}
+.ig-stk{position:absolute;width:18.333%;aspect-ratio:1;margin:-9.167% 0 0 -9.167%;border:6px solid #fff;border-radius:50%;overflow:hidden;box-shadow:0 10px 24px -10px rgba(40,30,10,.35);animation:igstk 1.1s cubic-bezier(.3,1.4,.5,1) both,igbob 2.8s ease-in-out infinite}
+.ig-stk img{display:block;width:100%;height:100%;object-fit:contain;padding:8%}
+.ig-draw{stroke-dasharray:1;stroke-dashoffset:0;animation:igdraw 1.1s cubic-bezier(.2,.7,.2,1) .01s}
+.ig-bow{transform-box:fill-box;transform-origin:center;animation:igbow 1.6s cubic-bezier(.3,1.4,.5,1) .01s}
+@keyframes igdraw{0%,18%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
+@keyframes igbow{0%,70%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}
+@keyframes igstk{0%,30%{opacity:0;scale:.6}100%{opacity:1;scale:1}}
+@keyframes igbob{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@media (prefers-reduced-motion:reduce){.ig-scn *{animation:none!important}}
+
+@media (max-width:720px){
+  dialog.ig-win{width:100%;height:100dvh;border-radius:0}
+  .ig-top{padding-left:16px;padding-right:8px}
+  .ig-body{display:flex;flex-direction:column;overflow:auto}
+  .ig-l,.ig-r{flex:none;overflow:visible}
+  .ig-l{padding:8px 16px 24px}
+  .ig-r{padding:20px 16px 16px;border-left:0;border-top:1px solid var(--line)}
+  .ig-foot{position:sticky;bottom:0;margin-top:auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-left:0;border-top:1px solid var(--line)}
+  .ig-file{padding:16px}
+}

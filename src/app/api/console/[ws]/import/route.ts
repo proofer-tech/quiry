@@ -82,6 +82,8 @@ async function ask(ctx: ConsoleCtx, token: string, src: Source, first: boolean) 
   });
   if ("error" in r) return err(r.error, 422, { message: r.message });
   const { plan, view } = r;
+  // 머리글과 예시 줄만 있는 파일은 빈 파일이다. 보관하지 않고 창의 파일 단계에서 알린다
+  if (first && !view.file.rows) return err("empty", 422, { message: t(ctx.locale, "import.err.empty") });
   await savePlan(wsId, token, {
     ...plan, by: src.by, sha256: src.sha256, expires_at: src.expires_at,
     ...(view.left || view.errors.length || view.nothing_to_save ? { not_ready: true as const } : {}),

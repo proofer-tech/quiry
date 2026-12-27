@@ -1,4 +1,5 @@
-// 고객 가져오기의 질문, 선택지, 열 자리 이름, 알림 문구(src/lib/import-ask.ts). 콘솔과 MCP 가 같은 문장을 쓴다. i18n.ts 가 ko, en 사전에 합친다(키는 import.ask.*)
+// 고객 가져오기의 질문, 선택지, 열 자리 이름, 알림 문구(src/lib/import-ask.ts, 키는 import.ask.*. 콘솔과 MCP 가 같은 문장을 쓴다)과
+// 가져오기 공용 창의 문구(import.win.*, import.file.*). i18n.ts 가 ko, en 사전에 합친다
 export const importKo: Record<string, string> = {
   "import.ask.q.site": "어느 사이트의 고객인가요?",
   "import.ask.q.enable_term": "약관과 동의를 켜고 동의도 가져올까요?",
@@ -67,6 +68,24 @@ export const importKo: Record<string, string> = {
   "import.ask.err.terms_date_not_before_current": "지금 쓰는 문구가 {date}부터예요. 그보다 앞선 날짜를 골라 주세요",
   "import.ask.err.terms_date_future": "오늘까지의 날짜를 골라 주세요",
   "import.ask.err.terms_text_incomplete": "문구와 쓰기 시작한 날을 모두 적어 주세요",
+  // 가져오기 공용 창(src/components/import)의 틀과 파일 단계
+  "import.win.close": "닫기",
+  "import.win.template": "템플릿 받기",
+  "import.win.pick": "CSV 파일 고르기",
+  "import.win.reading": "파일을 읽고 있어요",
+  "import.win.contacts.title": "고객 가져오기",
+  "import.win.contacts.drop": "고객이 적힌 파일을 놓아 주세요",
+  "import.win.contacts.hint": "템플릿을 받아 고객을 채워서 올려 주세요",
+  "import.win.term.title": "동의한 고객 가져오기",
+  "import.win.term.drop": "동의한 고객이 적힌 파일을 놓아 주세요",
+  "import.win.term.hint": "템플릿을 받아 고객과 동의한 날짜를 채워서 올려 주세요",
+  "import.file.format": "CSV 파일만 올릴 수 있어요. CSV로 저장해서 다시 올려 주세요",
+  "import.file.xlsx": "엑셀 파일은 읽을 수 없어요. 엑셀에서 CSV UTF-8로 저장해서 다시 올려 주세요",
+  "import.file.tooLarge": "파일이 10MB보다 커요. 파일을 나눠서 올려 주세요",
+  "import.file.tooManyRows": "파일이 1만 줄을 넘어요. 파일을 나눠서 올려 주세요",
+  "import.file.missingColumn": "연락처 열이 없어요. 이름, 이메일, 휴대폰, 회원 번호 중 한 열을 넣어서 다시 올려 주세요",
+  "import.file.empty": "파일에 내용이 없어요. 고객을 채워서 다시 올려 주세요",
+  "import.file.failed": "파일을 읽지 못했어요. 잠시 뒤 다시 올려 주세요",
 };
 
 export const importEn: Record<string, string> = {
@@ -137,4 +156,21 @@ export const importEn: Record<string, string> = {
   "import.ask.err.terms_date_not_before_current": "The current text applies from {date}. Pick an earlier date",
   "import.ask.err.terms_date_future": "Pick a date up to today",
   "import.ask.err.terms_text_incomplete": "Enter both the text and the date it started to apply",
+  "import.win.close": "Close",
+  "import.win.template": "Download template",
+  "import.win.pick": "Choose a CSV file",
+  "import.win.reading": "Reading your file",
+  "import.win.contacts.title": "Import customers",
+  "import.win.contacts.drop": "Drop the file with your customers",
+  "import.win.contacts.hint": "Download the template, fill in your customers, and upload it",
+  "import.win.term.title": "Import customers who consented",
+  "import.win.term.drop": "Drop the file with the customers who consented",
+  "import.win.term.hint": "Download the template, fill in customers and their consent dates, and upload it",
+  "import.file.format": "Only CSV files can be uploaded. Save it as CSV and upload it again",
+  "import.file.xlsx": "Excel files cannot be read. In Excel, save it as CSV UTF-8 and upload it again",
+  "import.file.tooLarge": "The file is larger than 10MB. Split it and upload the parts",
+  "import.file.tooManyRows": "The file has more than 10,000 rows. Split it and upload the parts",
+  "import.file.missingColumn": "There is no contact column. Add a name, email, phone, or member ID column and upload it again",
+  "import.file.empty": "The file is empty. Fill in your customers and upload it again",
+  "import.file.failed": "The file could not be read. Upload it again in a moment",
 };

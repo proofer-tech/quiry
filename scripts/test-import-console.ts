@@ -50,6 +50,12 @@ try {
     assert.deepEqual(await files(W.id), [], "취소하면 원본과 계획을 바로 지운다");
   });
 
+  await check("고객 줄이 없는 파일은 empty 이고 보관하지 않는다", async () => {
+    const r = await call(A, W, "action=plan&kind=contacts&from=lead", "이름,이메일\n");
+    assert.deepEqual([r.status, r.j.error], [422, "empty"]);
+    assert.deepEqual(await files(W.id), []);
+  });
+
   await check("약관과 동의: 켤 권한이 없으면 켜지 않고, 있으면 시작이 통과한 뒤 켜고 이벤트를 남긴다", async () => {
     const v = await plan(C, W, many("c", 2));
     assert.deepEqual([v.notices[0]?.code, v.questions.map((q: any) => q.id)], ["no_term_permission", []]);

@@ -1,6 +1,7 @@
 import "server-only";
 import { db, must } from "@/lib/db";
-import { t as tr, tn } from "@/lib/i18n";
+import { t as tr, tn, type Locale } from "@/lib/i18n";
+import type { FileStepLabels } from "@/components/import/ImportWindow";
 import { recentImport } from "@/lib/import";
 import type { ConsoleCtx } from "@/lib/console-auth";
 
@@ -28,4 +29,15 @@ export async function importProps(ctx: ConsoleCtx) {
     }),
   };
   return { importLabels, importSites, recent };
+}
+
+// 가져오기 공용 창(components/import)의 머리와 파일 단계 문구. from: 여는 자리. 약관과 동의에서 열면 제목과 안내가 다르다
+export function importWindowText(L: Locale, from: "lead" | "term" | "set") {
+  const k = from === "term" ? "term" : "contacts";
+  const T = (key: string) => tr(L, `import.${key}`);
+  const file: FileStepLabels = {
+    drop: T(`win.${k}.drop`), hint: T(`win.${k}.hint`), template: T("win.template"), pick: T("win.pick"), reading: T("win.reading"),
+    errors: { format: T("file.format"), xlsx: T("file.xlsx"), tooLarge: T("file.tooLarge"), tooManyRows: T("file.tooManyRows"), missingColumn: T("file.missingColumn"), empty: T("file.empty"), failed: T("file.failed") },
+  };
+  return { title: T(`win.${k}.title`), close: T("win.close"), file };
 }
