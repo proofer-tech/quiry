@@ -218,10 +218,11 @@ export async function loadConsentReader(a: { ws: string; file: ParsedFile; colum
     return out.items.length || out.texts.length ? out : null;
   }
 
-  // 전에 거부한 고객의 동의에 history_only 를 표시하고 그 고객 수를 돌려준다. 규칙은 DB 의 cmd_consent 와 같다:
-  // 지금 상태가 그 항목의 철회이거나, 광고 메일 항목인데 발송 메일을 끈 고객. DB 는 이 표시를 읽지 않고 스스로 다시 정한다.
+  // 거부한 고객의 동의에 history_only 를 표시하고, 전에 거부한 고객의 작업(past)을 돌려준다. 규칙은 DB 의 cmd_consent 와 같다:
+  // 지금 상태가 그 항목의 철회이거나, 광고 메일 항목인데 발송 메일을 끈 고객(전에 끈 고객과 이번 가져오기가 끄는 고객). 이번에 처음 끄는 고객은 past 에 넣지 않는다.
+  // DB 는 이 표시를 읽지 않고 스스로 다시 정한다.
   // existing 은 DB 가 넣지 않을 동의(같은 고객, 항목, 종류, 시각이 있거나, 시각 없는 철회인데 이미 철회)다
-  async function markPast(ops: Op[], mailOff: (id: string) => boolean): Promise<{ optedOut: number; existing: Set<ConsentOp> }> {
+  async function markPast(ops: Op[], mailOff: (id: string) => boolean): Promise<{ past: Set<Op>; existing: Set<ConsentOp> }> {
     const upd = ops.filter((o): o is Extract<Op, { t: "c_upd" }> => o.t === "c_upd" && !!o.consents?.length);
     const off = new Set<string>(), seen = new Set<string>(), existing = new Set<ConsentOp>();
     const at = (c: { kind: string }, id: string, item: string, when: string) => `${id}|${item}|${c.kind}|${Date.parse(when)}`;
@@ -235,16 +236,20 @@ export async function loadConsentReader(a: { ws: string; file: ParsedFile; colum
       }
     }
     const mail = new Set([...slots.values()].filter((s) => s.key === "marketing_email").map((s) => s.id ?? s.ref!));
-    let n = 0;
-    for (const o of upd) {
-      let hit = false;
-      for (const c of o.consents!) {
-        if (c.item_id && ((c.kind === "withdrawn" && c.at_missing && off.has(`${o.id}|${c.item_id}`)) || seen.has(at(c, o.id, c.item_id, c.at)))) existing.add(c);
-        if (c.kind === "granted" && (off.has(`${o.id}|${c.item_id}`) || (mail.has(c.item_id ?? c.item_ref!) && mailOff(o.id)))) { c.history_only = true; hit = true; }
+    const past = new Set<Op>();
+    for (const o of ops) {
+      if (o.t !== "c_new" && o.t !== "c_upd") continue;
+      const id = o.t === "c_upd" ? o.id : null; // 새 고객은 저장된 것이 없다
+      for (const c of o.consents ?? []) {
+        if (id && c.item_id && ((c.kind === "withdrawn" && c.at_missing && off.has(`${id}|${c.item_id}`)) || seen.has(at(c, id, c.item_id, c.at)))) existing.add(c);
+        if (c.kind !== "granted") continue;
+        const isMail = mail.has(c.item_id ?? c.item_ref!);
+        const before = !!id && (off.has(`${id}|${c.item_id}`) || (isMail && mailOff(id)));
+        if (before) past.add(o);
+        if (before || (isMail && !!o.mail_off)) c.history_only = true;
       }
-      if (hit) n++;
     }
-    return { optedOut: n, existing };
+    return { past, existing };
   }
   // 동의의 항목이 어느 것인지(템플릿 키, 이용약관)
   const itemInfo = (ref: string) => { const s = [...slots.values()].find((x) => (x.id ?? x.ref) === ref); return { key: s?.key ?? null, terms: !!s && isTermsName(s.name) }; };

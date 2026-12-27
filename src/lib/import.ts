@@ -21,7 +21,7 @@ const CHUNK = { contacts: 200, messages: 1000, responses: 500 };
 type Idents = { emails: string[]; phones: string[] };
 // tags: 태그 이름, fields: { 필드 id 또는 'n:<새 필드 이름>': 값 }, sites: 사이트 id(cmd_import_chunk 가 읽는다. 20261206040000)
 // consents: 과거 동의 이관. cmd_import_chunk 가 import_apply_extras 로 cmd_consent(source=import) 에 넘긴다(20261216020000)
-// item_ref, text_ref: setup 작업이 만들 항목과 문구. at_missing: 철회한 날이 없어 가져온 시각을 썼다. history_only: 전에 거부한 고객의 동의(미리 보기용 표시, DB 는 스스로 정한다)
+// item_ref, text_ref: setup 작업이 만들 항목과 문구. at_missing: 철회한 날이 없어 가져온 시각을 썼다. history_only: 거부한 고객(이번에 발송 메일을 끄는 고객 포함)의 동의(미리 보기용 표시, DB 는 스스로 정한다)
 export type ConsentOp = { item_id?: string; item_ref?: string; kind: "granted" | "withdrawn"; at: string; at_missing?: true; text_id: string | null; text_ref?: string; history_only?: true; meta: { path?: string; date_column?: string; version_name?: string; subject_ip?: string } };
 // mail_off: 발송 메일 안 받음으로 넣는다. at 은 '메일 끈 시각'(없으면 null: cmd_import_chunk 가 반영 시각을 쓴다). 이미 끈 고객은 DB 가 그대로 둔다(20261223070000)
 export type MailOff = { at: string | null };
@@ -206,16 +206,16 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
     person.set(p.row, r.id);
   }
   let ops: Op[] = [...order].map((r) => r.op ?? (r.upd ? { ...r.upd, fill: true } : { t: "c_same", id: r.id }));
-  let { optedOut, existing } = await cr.markPast(ops, (id) => !!known.get(id)?.mailOff);
+  const { past, existing } = await cr.markPast(ops, (id) => !!known.get(id)?.mailOff);
   if (ans.consented_only) { // 동의한 고객만. 계획과 숫자가 모두 남은 고객의 것이 된다
     const kept = new Set<string>();
     ops = ops.filter((o) => isConsented(o) && !!kept.add(o.t === "c_new" ? o.ref : (o as { id: string }).id));
     for (const [row, who] of person) if (!kept.has(who)) { person.delete(row); noConsent.delete(row); unread.delete(row); noDateRows.delete(row); offRows.delete(row); }
-    optedOut = ops.filter((o) => "consents" in o && o.consents?.some((c) => c.history_only)).length;
   }
   // 고객까지 건너뛴 줄은 동의를 뺀 줄로 다시 세지 않는다
   for (const k of skips) { noConsent.delete(k.row); unread.delete(k.row); noDateRows.delete(k.row); }
   opts.probe?.({ defs, file, xcols, person, existing, noDate: noDateRows, noConsent: new Set(noConsent.keys()), mailOff: offRows, itemInfo: cr.itemInfo });
+  const optedOut = ops.filter((o) => past.has(o)).length; // 전에 거부한 고객만. 이번에 처음 끄는 고객은 mail_off 에만 센다
   const no_consent = [...noConsent].map(([row, reason]) => ({ row, reason })).sort((a, b) => a.row - b.row);
   const unreadList = [...unread].map(([row, reason]) => ({ row, reason })).sort((a, b) => a.row - b.row);
   // 지금 화면은 건너뛰는 줄 목록만 보인다. 한 줄에 하나로 합쳐 넣는다

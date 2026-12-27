@@ -65,6 +65,15 @@ const srv = createServer((req, res) => {
   assert.deepEqual(p.skips.map((k) => [k.row, !!k.imported]), [[6, true]], "지금 화면의 목록에는 가져온 줄로 보인다");
   assert.equal(p.summary.contact?.mail_off, 3, "미리 보기: 안 받음으로 들어가는 사람");
   assert.deepEqual(p.summary.contact?.cols.filter((c) => c.header.includes("발송") || c.header.includes("끈")).map((c) => c.to), ["send_mail", "send_mail_off_at"]);
+  // 이번에 끄는 고객의 광고 메일 동의는 이력으로만 센다. 전에 거부한 고객 수에는 처음 끄는 고객을 넣지 않는다
+  tables.widgets = [{ id: "s", name: "s", display_name: null, allowed_origins: [] }];
+  tables.workspaces = [{ id: "w", plan: "partner", settings: { services: { term: true } } }];
+  const q = await buildPlan("w", "contacts", "이메일,이메일 광고성 정보 수신 동의일,문자 광고성 정보 수신 동의일,수신거부\r\nn@x.co,2025-01-01,2025-01-01,Y\r\noff@x.co,2025-01-01,,Y", "ko", "t.csv", "Asia/Seoul", { can: { term: true, settings: false } });
+  assert.ok(!isFail(q));
+  const qo = q.chunks.flat() as any[];
+  assert.deepEqual(qo.find((o) => o.emails?.includes("n@x.co")).consents.map((c: any) => !!c.history_only), [true, false], "광고 메일만");
+  assert.deepEqual(qo.find((o) => o.id === OFF_ID).consents.map((c: any) => !!c.history_only), [true]);
+  assert.equal(q.consent!.opted_out, 1, "전에 끈 고객만");
   console.log("ok import mail off plan");
   srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });

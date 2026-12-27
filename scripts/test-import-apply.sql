@@ -65,6 +65,8 @@ create table terms_acceptances (id uuid primary key default gen_random_uuid());
 \i supabase/migrations/20261228010000_import_consent_ledger.sql
 \i supabase/migrations/20261228020000_import_apply.sql
 \i supabase/migrations/20261228020000_import_apply.sql
+\i supabase/migrations/20261228070000_import_mail_off_history.sql
+\i supabase/migrations/20261228070000_import_mail_off_history.sql
 
 do $$
 declare
@@ -174,6 +176,15 @@ begin
   select string_agg(distinct type, ',') into bad from events where (type like 'contact%' or type like 'consent.%') and coalesce(payload->>'import_id', '') <> imp::text
     and type not in ('contact_field.deleted') and not (type = 'consent.item_created' and aggregate_id <> terms);
   assert bad is null, 'import_id 없는 이벤트: ' || bad;
+
+  -- 이번에 발송 메일을 끄는 고객: 광고 메일 동의는 이력으로만, 이용약관 동의는 저장한다
+  imp2 := cmd_import_begin(a, w, 'contacts', '끄기.csv');
+  perform cmd_import_chunk(a, imp2, 0, jsonb_build_array(jsonb_build_object('t', 'c_new', 'ref', 'off', 'name', '끄는', 'emails', '["off@x.com"]'::jsonb,
+    'mail_off', '{"at": null}'::jsonb, 'consents', jsonb_build_array(jsonb_build_object('item_id', mail, 'kind', 'granted', 'at', t0), jsonb_build_object('item_id', terms, 'kind', 'granted', 'at', t0)))));
+  select id into c4 from contacts where name = '끄는';
+  assert (select send_mail_off_at is not null from contacts where id = c4), '끈다';
+  assert (select history_only from consent_events where contact_id = c4 and item_id = mail), '이번에 끄는 고객도 이력으로만';
+  assert (select array_agg(item_id) from consents where contact_id = c4) = array[terms], '이용약관만 지금 상태';
 
   -- 3) 대화와 응답: 맞은 고객도 잇는다. fill 이 없는 작업은 덮어쓴다
   imp2 := cmd_import_begin(a, w, 'conversations', '대화.csv');

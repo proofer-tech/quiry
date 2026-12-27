@@ -235,7 +235,7 @@ export async function askImport(a: {
   const over = max !== null && have + nNew > max;
   const fields = [...new Set(ops.flatMap((o) => ("fields" in o ? Object.keys(o.fields ?? {}) : [])).filter((k) => k.startsWith("n:")).map((k) => k.slice(2)))];
   const noConsent = people((row) => P.noConsent.has(row));
-  // 이 파일로 발송 메일이 꺼지는 고객은 동의가 저장돼도 광고 메일을 받지 않는다
+  // 이 파일로 발송 메일이 꺼지는 고객은 광고 메일을 받지 않는다(그 광고 메일 동의는 이력으로만 저장한다)
   const offPeople = new Set([...P.person].filter(([row]) => P.mailOff.has(row)).map(([, who]) => who));
   const adMail = countOps((o) => !offPeople.has(o.t === "c_new" ? o.ref : (o as { id: string }).id) && granted(o, (i) => i.key === "marketing_email"));
   const summary = plan.summary.contact!;

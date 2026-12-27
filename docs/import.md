@@ -14,6 +14,7 @@
 | `20261228020000_import_apply.sql` | `cmd_import_begin`, `cmd_import_chunk`, `cmd_import_finish`, `import_apply_extras`, `import_extras_events` |
 | `20261228030000_import_undo.sql` | `cmd_import_undo`, `cmd_import_undo_preview`(새로) |
 | `20261228040000_import_limit_notice.sql` | `contacts_plan_notify`: 가져온 고객으로 한도에 닿을 때는 운영자 메일 이벤트를 남기지 않는다(번호 30) |
+| `20261228070000_import_mail_off_history.sql` | `import_apply_extras` 를 다시 만든다(020000 정의에서 발송 메일 끄기를 동의 저장 앞으로 옮김). 이 함수를 고칠 때는 이 파일이 최신이다 |
 | `20261228100000_import_conv_key.sql` | `conversations.import_key`, `import_conv_key`, `cmd_import_conv_existing`(새로), 되돌릴 때 열쇠를 비우는 트리거, `cmd_import_chunk`(최신 정의) |
 
 표와 열:
@@ -26,12 +27,12 @@
 
 - **import_id 를 채우는 길은 하나다.** `import_apply_extras` 가 트랜잭션 설정 `quiry.import_id` 를 켜고 `cmd_consent` 를 부른다. `cmd_consent` 는 그 설정만 보고 `p_args` 의 import_id, meta 의 import_id, source 는 믿지 않는다(번호 5).
 - 유효한 이력은 `undone_at is null and not history_only` 인 이벤트다. 상태를 이력에서 계산하는 곳(`consent_recompute`, `consent_follow_merge`)은 모두 이 조건을 쓰고, `occurred_at desc, id desc` 의 첫 줄이 상태다. 유효한 이력이 없으면 `consents` 줄을 지운다.
-- `history_only` 는 `cmd_consent` 가 가져오기의 동의(granted)를 넣을 때 정한다. 이 가져오기의 이벤트를 뺀 지금 상태가 그 항목의 철회이거나, 항목이 marketing_email 이고 이 가져오기 전에 `send_mail_off_at` 이 차 있었으면 참이다(번호 12). `consents` 는 바꾸지 않는다.
+- `history_only` 는 `cmd_consent` 가 가져오기의 동의(granted)를 넣을 때 정한다. 이 가져오기의 이벤트를 뺀 지금 상태가 그 항목의 철회이거나, 항목이 marketing_email 이고 `send_mail_off_at` 이 차 있으면 참이다(번호 12). 전에 끈 고객과 이번 가져오기가 끄는 고객이 모두 해당한다(757b95fa). `consents` 는 바꾸지 않는다. 광고 문자와 이용약관 동의는 발송 메일 끄기와 상관없다.
 - 가져오기의 동의는 고객, 항목, 종류, 시각이 같고 되돌리지 않은 이벤트가 있으면 넣지 않고 `{"existing": true}` 를 돌려준다. 시각이 없던 철회(`at_missing: true`)는 이미 철회 상태면 넣지 않는다(번호 7).
 - append only 트리거는 지금 예외를 그대로 두고, 설정 `quiry.import_undo` 가 켜졌을 때 `undone_at` 을 null 에서 값으로 한 번 바꾸는 것만 더 허용한다.
 - 되돌리기가 `undone_at` 을 채울 때는 `quiry.import_undo` 와 동의 쓰기 표지 `quiry.consent_cmd` 를 둘 다 `'1'` 로 켠다. 뒤의 것이 없으면 `consent_write_guard` 가 막는다. 상태는 `consent_recompute(p_ws, p_contact, p_item)` 로 다시 계산한다(돌려주는 값 `granted`, `withdrawn`, 이력이 없으면 null).
 - `credits_unlock` 의 잠금 값 고치기는 `quiry.consent_cmd` 와 `quiry.credits_unlock` 을 함수가 스스로 켠다.
-- `cmd_consent` 는 시각이 없던 철회를 `p_args` 의 `at_missing: true` 로 받는다. 이미 있는 동의는 `{"existing": true, "event_id", "status"}`, 이력으로만 남긴 동의는 `{"event_id", "history_only": true, "status"}` 를 돌려준다. `history_only` 는 고객의 `send_mail_off_at` 을 보므로, `import_apply_extras` 는 파일의 발송 메일 끄기를 동의를 모두 넣은 뒤에 적용한다.
+- `cmd_consent` 는 시각이 없던 철회를 `p_args` 의 `at_missing: true` 로 받는다. 이미 있는 동의는 `{"existing": true, "event_id", "status"}`, 이력으로만 남긴 동의는 `{"event_id", "history_only": true, "status"}` 를 돌려준다. `history_only` 는 고객의 `send_mail_off_at` 을 보므로, `import_apply_extras` 는 파일의 발송 메일 끄기를 동의를 넣기 전에 적용한다. 계획은 한 고객의 여러 줄을 작업 하나로 합치므로 줄의 순서나 반영 묶음과 상관없이 결과가 같다.
 - 크레딧: `import_id` 가 있는 동의와 응답은 `deduct_state = 'none'` 이다. `credits_unlock` 은 가져온 행과 되돌린 행을 차감하지 않고 잠금만 푼다. 열이 생기기 전에 가져온 이벤트(`consent_import_legacy_max()` 이하의 id)는 `meta->>'import_id'` 가 그 워크스페이스의 imports 에 있으면 가져온 것으로 본다. 장부와 지난 차감은 고치지 않는다.
 - 예전 앱 코드가 새 DB 에서 그대로 돌아야 한다. 함수에 인자를 더할 때는 기본값을 주고 옛 시그니처를 지워 겹쳐 남지 않게 한다. 새 앱 코드는 새 DB 가 필요하므로 마이그레이션을 먼저 적용한다.
 
@@ -124,7 +125,7 @@ type ConsentPlan = {
   dropped: "no_term_permission" | "term_off" | null; // 파일의 동의를 통째로 뺀 이유(줄마다의 이유는 두지 않는다)
   ad_unknown: boolean;                           // 채널을 모르는 광고 열이 남았는지
   no_date: number;                               // 동의했지만 동의한 날이 빈 줄 수
-  opted_out: number;                             // 전에 거부해 이력으로만 남는 고객 수. 그 동의에는 history_only: true 가 있다
+  opted_out: number;                             // 전에 거부해 이력으로만 남는 고객 수. 이번에 처음 발송 메일을 끄는 고객은 세지 않는다(그 광고 메일 동의에도 history_only: true 는 있고, 수는 mail_off 에만 센다)
 };
 ```
 
@@ -226,7 +227,7 @@ type Numbers = {                          // null 은 답을 기다리는 숫자
 - `action=plan` 은 읽지 못한 파일에 422 `{error, message}` 를 준다(`empty`, `missingColumn`, `tooManyRows`, `tooLarge`). 고객 줄이 하나도 없는 파일(머리글과 예시 줄뿐)도 `empty` 다. 창의 파일 단계(`ImportFileStep`)는 이 `error` 값으로 문장을 고른다.
 - `plan` 과 `answer` 의 응답에는 `answers`(보관한 답에서 아는 모양만 남긴 `Answers`)도 있다. 다시 연 화면은 붙여넣은 문구, 고른 열 자리, `consented_only` 를 여기서 되살린다. MCP dry_run 에는 없다.
 - `limit.max` 가 null 이면 한도가 없다. `consented_only` 는 저장할 동의가 있는 고객만 가져오면 한도에 들어갈 때만 채운다.
-- `ad_mail`, `ad_sms` 는 가져온 뒤 그 항목이 동의 상태인 고객 수다. 거부를 그대로 둔 고객은 빼고 `opted_out` 에 센다. 이 파일로 발송 메일이 꺼지는 고객(`mail_off`)은 동의가 저장돼도 `ad_mail` 에서 뺀다.
+- `ad_mail`, `ad_sms` 는 가져온 뒤 그 항목이 동의 상태인 고객 수다. 거부를 그대로 둔 고객은 빼고 `opted_out` 에 센다. 이 파일로 발송 메일이 꺼지는 고객(`mail_off`)은 동의가 저장돼도 `ad_mail` 에서 뺀다. 그 광고 메일 동의는 이력으로만 저장한다. 이번에 처음 끄는 고객은 `opted_out` 에 세지 않는다.
 - 오류 코드: `terms_date_not_before_current`(지금 쓰는 문구보다 앞선 날짜가 아님), `terms_date_future`, `terms_text_incomplete`(문구나 날짜가 비었거나 날짜가 아님). 문장은 번호 20 을 그대로 쓴다. 이미 있는 같은 문구(시행일과 본문이 같음)는 날짜를 따지지 않고 그대로 쓴다.
 - 보관: `attachments` 버킷 `<ws>/imports/<token>.src`(올린 파일과 답), `<token>.json`(계획), `<import_id>.result.csv`(결과). 원본과 계획은 반영을 마치거나 취소하면 바로, 아니면 24시간 뒤에 지운다. 결과는 24시간 뒤에 지운다.
 - 약관과 동의 켜기: 연동 화면의 저장 동작을 공통 함수로 꺼내 쓴다(`workspaces.settings.services`, 이벤트 `workspace.services_updated`, 권한 `workspace.settings`). `cmd_import_begin` 이 통과한 뒤, 0번 조각 전에 켠다. 되돌려도 끄지 않는다.

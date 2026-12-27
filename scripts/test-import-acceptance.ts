@@ -296,6 +296,59 @@ try {
     assert.deepEqual(Object.values(await statusOf(W.id, other)), ["withdrawn"], "합친 뒤");
   });
 
+  await check("[발송 메일 끄기] 이번에 끄는 고객의 광고 메일 동의는 이력으로만 남고, 문자와 이용약관 동의는 저장한다", async () => {
+    const W = await mkSpace("off1", A), M = await mkSpace("off2", A);
+    const head = ["이름", "이메일", "이메일 광고성 정보 수신 동의일", "문자 광고성 정보 수신 동의일", "이용약관 동의일", "수신거부"];
+    const d = "2026-03-01";
+    // old 는 이 가져오기 전에 이미 동의가 저장된 고객이다
+    for (const w of [W, M]) await run(A, w, csv(head, [["옛", "off-old@example.com", "2025-01-01", "", "", ""]]));
+    // b 는 동의 줄이 먼저, c 는 끄기 줄이 먼저다. 사이의 채움 줄로 두 줄을 반영 묶음(200명) 너머로 벌린다
+    const fill = Array.from({ length: 250 }, (_, i) => [`채${i}`, `off-f${i}@example.com`, "", "", "", ""]);
+    const file = csv(head, [
+      ["가", "off-a@example.com", d, d, d, "Y"],
+      ["나", "off-b@example.com", d, "", "", ""],
+      ["다", "off-c@example.com", "", "", "", "Y"],
+      ...fill,
+      ["나", "off-b@example.com", "", "", "", "Y"],
+      ["다", "off-c@example.com", d, "", "", ""],
+      ["옛", "off-old@example.com", d, "", "", "Y"],
+      ["라", "off-e@example.com", d, "", "", ""],
+    ]);
+    const answers = { enable_term: "on", no_date: "drop", terms: "none" };
+    const tk = await mcpToken(M, A, ALL);
+    const dry = await mcp(tk, "import_contacts_csv", { csv: file, ...answers, site_id: M.site });
+    assert.equal(dry.error, false, JSON.stringify(dry.body));
+    const r = await run(A, W, file, answers);
+    const n = r.view.numbers;
+    assert.deepEqual(dry.body.numbers, n);
+    assert.deepEqual([n.ad_mail, n.ad_sms, n.terms, n.opted_out, n.mail_off], [1, 1, 1, 0, 4], JSON.stringify(n));
+    const granted = async (email: string) => Object.keys(await statusOf(W.id, (await contactOf(W.id, email)).id)).sort();
+    const check = async (label: string) => {
+      assert.deepEqual(await granted("off-a@example.com"), ["문자 광고성 정보 수신", "이용약관"], label);
+      assert.deepEqual(await granted("off-b@example.com"), [], label);
+      assert.deepEqual(await granted("off-c@example.com"), [], label);
+      assert.deepEqual(await granted("off-e@example.com"), ["이메일 광고성 정보 수신"], label);
+      assert.deepEqual(await granted("off-old@example.com"), ["이메일 광고성 정보 수신"], `${label}: 전부터 있던 동의`);
+      // a, b, c 의 새 동의 셋과 old 의 더 늦은 날짜 하나
+      assert.equal((await q("consent_events", W.id)).filter((e) => e.history_only && !e.undone_at).length, 4, label);
+    };
+    await check("반영");
+    assert.equal(r.counts.consents_saved, n.consents_saved, "저장한 동의 수");
+    await undo(A, W, r.id);
+    await run(A, W, file, answers);
+    await check("되돌리고 다시 가져온 뒤");
+    const a = (await contactOf(W.id, "off-a@example.com")).id, f = (await contactOf(W.id, "off-f0@example.com")).id;
+    await rpc("cmd_merge_contacts", { p_account: A.id, p_from: a, p_into: f });
+    assert.deepEqual(Object.keys(await statusOf(W.id, f)).sort(), ["문자 광고성 정보 수신", "이용약관"], "합친 뒤");
+
+    // 스티비 파일을 수신 거부한 사람의 것으로 답한 경우
+    const S = await mkSpace("off3", A);
+    const s = await run(A, S, csv(["이메일 주소", "광고성 정보 수신 동의", "광고성 정보 수신동의일", "광고성 정보 수신거부일", "구독일", "마지막 업데이트일"], [["off-st@example.com", "동의함", d, "", "", d]]), { ...ANS, stibee_mail: "off" });
+    assert.deepEqual([s.view.numbers.ad_mail, s.view.numbers.opted_out, s.view.numbers.mail_off, s.view.numbers.consents_saved], [0, 0, 1, 1], JSON.stringify(s.view.numbers));
+    assert.deepEqual(await statusOf(S.id, (await contactOf(S.id, "off-st@example.com")).id), {});
+    assert.deepEqual((await q("consent_events", S.id)).map((e) => [e.kind, e.history_only]), [["granted", true]]);
+  });
+
   await check("[확인 14] 이미 쓰는 이용약관이 있으면 문구를 붙여넣어도 공개 약관 화면의 문구가 그대로다", async () => {
     const W = await mkSpace("s14", A);
     const item = (await consent(W.id, "item_create", { site_id: W.site, name: "이용약관" })).id;
