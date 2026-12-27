@@ -2,7 +2,7 @@ import { claimableState } from "./claimable-limits";
 import { consentEvidence } from "@/lib/consent-evidence";
 import { loadPlanTable } from "./plan-load";
 import "server-only";
-import { db, must, rpc } from "./db";
+import { db, must, readAll, rpc } from "./db";
 import { randomId, createLink } from "./link-data";
 import { sendBaseUrl, shortUrl } from "./base-url";
 import { featureAvailable, servicesOn } from "./services-on";
@@ -512,7 +512,7 @@ const monthRange = (d: Date) => { const k = new Date(d.getTime() + KST), y = k.g
 // 이번 달(한국 시각) 보냈거나 보내기로 한 메일 수
 export async function monthUsed(wsId: string, d: Date): Promise<number> {
   const [from, to] = monthRange(d);
-  const rows = must(await db().from("sends").select("recipient_count").eq("workspace_id", wsId).is("deleted_at", null).in("status", ["scheduled", "sending", "sent"]).gte("scheduled_at", from.toISOString()).lt("scheduled_at", to.toISOString()).limit(50000)) as { recipient_count: number }[];
+  const rows = await readAll<{ recipient_count: number }>(() => db().from("sends").select("recipient_count").eq("workspace_id", wsId).is("deleted_at", null).in("status", ["scheduled", "sending", "sent"]).gte("scheduled_at", from.toISOString()).lt("scheduled_at", to.toISOString()), ["id"]);
   return rows.reduce((a, r) => a + (r.recipient_count ?? 0), 0);
 }
 // 워크스페이스의 첫 광고인가. 책임 확인을 남긴 발송이 없으면 첫 광고다(열이 없는 환경에서도 묻는 쪽으로 기운다)
@@ -722,11 +722,11 @@ export async function reportOf(wsId: string, id: string): Promise<Report | null>
     base().eq("status", "sent"), base().not("bounced_at", "is", null), base().not("opened_at", "is", null), base().not("clicked_at", "is", null),
     base().not("replied_at", "is", null), base().not("unsub_at", "is", null), base().eq("status", "failed"),
   ]);
-  const opens = must(await db().from("send_recipients").select("opened_at").eq("send_id", id).not("opened_at", "is", null).limit(20000)) as { opened_at: string }[];
+  const opens = await readAll<{ opened_at: string }>(() => db().from("send_recipients").select("opened_at").eq("send_id", id).not("opened_at", "is", null), ["id"]);
   const t0 = send.sent_at ?? send.started_at ?? send.scheduled_at;
   const hours = new Array(48).fill(0) as number[];
   if (t0) for (const o of opens) { const h = Math.floor((Date.parse(o.opened_at) - Date.parse(t0)) / 3600_000); if (h >= 0 && h < 48) hours[h]++; }
-  const clicks = must(await db().from("send_clicks").select("url,recipient_id").eq("send_id", id).limit(50000)) as { url: string; recipient_id: string }[];
+  const clicks = await readAll<{ url: string; recipient_id: string }>(() => db().from("send_clicks").select("url,recipient_id").eq("send_id", id), ["id"]);
   const per = new Map<string, Set<string>>();
   for (const c of clicks) per.set(c.url, (per.get(c.url) ?? new Set()).add(c.recipient_id));
   const shortOf = new Map(Object.entries(send.links ?? {}).map(([u, l]) => [shortUrl(l.hash), u]));
@@ -736,7 +736,7 @@ export async function reportOf(wsId: string, id: string): Promise<Report | null>
   const lids = Object.entries(send.links ?? {}).filter(([u, l]) => !per.has(u) && !per.has(shortUrl(l.hash)));
   const since = send.sent_at ?? send.started_at;
   if (lids.length && since) {
-    const lc = must(await db().from("link_clicks").select("link_id,contact_id,device").in("link_id", lids.map(([, l]) => l.link_id)).gte("at", since).limit(50000)) as { link_id: string; contact_id: string | null; device: string | null }[];
+    const lc = await readAll<{ link_id: string; contact_id: string | null; device: string | null }>(() => db().from("link_clicks").select("link_id,contact_id,device").in("link_id", lids.map(([, l]) => l.link_id)).gte("at", since), ["id"]);
     for (const [u, l] of lids) {
       const mine = lc.filter((c) => c.link_id === l.link_id && c.device !== "bot");
       if (!mine.length) continue;
@@ -883,9 +883,9 @@ export async function addGroupRecipients(wsId: string, actor: SendActor, input: 
 }
 // 항목에 지금 동의한 고객 중 메일을 받을 수 있는 사람(변경 알림 대상). 메일을 끈 고객과 쓸 주소가 없는 고객은 빠진다
 export async function consenterItems(wsId: string, itemId: string): Promise<GroupItem[]> {
-  const ids = (must(await db().from("consents").select("contact_id,text_id").eq("workspace_id", wsId).eq("item_id", itemId).eq("status", "granted").limit(50000)) as { contact_id: string; text_id: string | null }[]);
+  const ids = await readAll<{ contact_id: string; text_id: string | null }>(() => db().from("consents").select("contact_id,text_id").eq("workspace_id", wsId).eq("item_id", itemId).eq("status", "granted"), ["contact_id"]);
   const textOf = new Map(ids.map((r) => [r.contact_id, r.text_id]));
-  const { contacts, idents } = await loadContacts(wsId, ids.map((r) => r.contact_id));
+  const { contacts, idents } = await loadContacts(wsId, [...textOf.keys()]);
   return classify(contacts, idents, true).items.map((i) => ({ contact_id: i.contact_id, email: i.email, name: i.name, text_id: textOf.get(i.contact_id ?? "") ?? null }));
 }
 // 알림 발송에 쌓인 받는 사람 전체를 안내 기록(kind=change)으로 남긴다

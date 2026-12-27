@@ -523,7 +523,7 @@ export async function consentFilterOptions(ctx: ConsoleCtx) {
   const [items, texts, granted] = await Promise.all([
     must(await db().from("consent_items").select("id,name,template_key,widget_id").eq("workspace_id", wsId).order("created_at", { ascending: true }).order("id")) as { id: string; name: string; template_key: string | null; widget_id: string }[],
     must(await db().from("consent_texts").select("item_id,version").eq("workspace_id", wsId).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false })) as { item_id: string; version: string }[],
-    // ponytail: 항목 옆 건수는 동의함 기록 수. 행을 읽어 센다(고객 수만 건이면 rpc 집계로)
+    // ponytail: 항목 옆 건수는 동의함 기록 수. 행을 1000줄씩 끝까지 읽어 센다(고객 수만 건이면 rpc 집계로)
     readAll<{ item_id: string }>(() => db().from("consents").select("item_id").eq("workspace_id", wsId).eq("status", "granted"), ["contact_id", "item_id"]),
   ]);
   const siteName = new Map((await termSites(wsId)).map((s) => [s.id, s.name]));

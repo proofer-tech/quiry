@@ -31,7 +31,7 @@ const term = (t: string, r: Record<string, unknown>): boolean => {
   throw new Error("op " + op);
 };
 const match = (u: URL, r: Record<string, unknown>) => [...u.searchParams].every(([k, v]) => {
-  if (["select", "limit", "order"].includes(k)) return true;
+  if (["select", "limit", "order", "offset"].includes(k)) return true;
   if (k === "or") return split(v.slice(1, -1)).some((x) => term(x, r));
   if (v.startsWith("in.(")) return v.slice(4, -1).split(",").includes(String(r[k]));
   if (v === "is.null") return r[k] === null;

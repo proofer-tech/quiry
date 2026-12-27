@@ -1,7 +1,7 @@
 import { purgeExpiredClaimables } from "./claimable-limits";
 import "server-only";
 import { fmtPhone } from "./identity";
-import { db, must, rpc } from "./db";
+import { db, must, readAll, rpc } from "./db";
 import { removeTree } from "./attachment-rules";
 import { RETENTION } from "./legal";
 import { purgeProcessingLog } from "./processing-log";
@@ -37,7 +37,7 @@ export async function delIn(table: string, col: string, ids: string[]): Promise<
 export async function idsIn(table: string, col: string, ids: string[], pick = "id"): Promise<Record<string, string>[]> {
   const out: Record<string, string>[] = [];
   for (let i = 0; i < ids.length; i += 100) {
-    const r = must(await db().from(table).select(pick).in(col, ids.slice(i, i + 100)).limit(10000)) as unknown as Record<string, string>[];
+    const r = await readAll<Record<string, string>>(() => db().from(table).select(pick).in(col, ids.slice(i, i + 100)), ["id"]);
     out.push(...r);
   }
   return out;
@@ -81,7 +81,7 @@ export async function deleteWorkspaceData(wsId: string, actor: string | null): P
   add(c, "payment_retention", (kept.data as number) ?? 0);
   let r = await db().from("workspaces").delete().eq("id", wsId);
   if (r.error && (r.error as { code?: string }).code === "23503") {
-    const all = must(await db().from("contacts").select("id").eq("workspace_id", wsId).is("merged_into", null).limit(100000)) as { id: string }[];
+    const all = await readAll<{ id: string }>(() => db().from("contacts").select("id").eq("workspace_id", wsId).is("merged_into", null), ["id"]);
     for (const x of all) await deleteContactData(wsId, x.id);
     r = await db().from("workspaces").delete().eq("id", wsId);
   }
