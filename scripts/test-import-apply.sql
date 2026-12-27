@@ -139,13 +139,14 @@ begin
     -- 빈칸 채우기: 그 사이 값이 생긴 칸은 덮지 않는다
     jsonb_build_object('t', 'c_upd', 'id', c1, 'fill', true, 'name', '덮기', 'external_id', 'E1', 'memo_add', '둘째 줄', 'fields', '{"n:직책": "대표"}'::jsonb),
     jsonb_build_object('t', 'c_same', 'id', c2),
-    jsonb_build_object('t', 'c_upd', 'id', c3, 'fill', true, 'name', '풀림'),
+    jsonb_build_object('t', 'c_upd', 'id', c3, 'fill', true, 'name', '풀림', 'memo', '새 메모', 'memo_add', '새 메모'),  -- 빈 메모: 앱은 memo 와 memo_add 를 함께 보낸다
     -- 새 문구를 뒤 조각이 ref 로 찾는다
     jsonb_build_object('t', 'c_upd', 'id', c4, 'fill', true, 'consents', jsonb_build_array(
       jsonb_build_object('item_ref', 'm', 'kind', 'granted', 'at', t0), jsonb_build_object('item_ref', 't', 'text_ref', 'v1', 'kind', 'granted', 'at', t0))));
   r := cmd_import_chunk(a, imp, 1, ops);
   assert (select name = '기존' and external_id = 'E1' and memo = E'첫 줄\n둘째 줄' from contacts where id = c1), '빈칸만';
   assert (select after->>'memo_added' = '둘째 줄' and before->>'memo' = '첫 줄' and before->>'draft' = 'false' from import_changes where import_id = imp and contact_id = c1), 'memo_added';
+  assert (select c.memo = '새 메모' and h.after->>'memo_added' = '새 메모' from contacts c join import_changes h on h.contact_id = c.id and h.import_id = imp where c.id = c3), '빈 메모의 memo_added';
   assert (select before->>'draft' = 'true' from import_changes where import_id = imp and contact_id = c3), 'before.draft';
   assert (r->>'consents_saved')::int = 2, r::text;
   assert (select history_only from consent_events where contact_id = c4 and item_id = mail), '거부한 고객은 이력으로만';

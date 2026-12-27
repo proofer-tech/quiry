@@ -245,20 +245,21 @@ begin
       v_added := '{}';
       -- fill: 지금 값이 빈 칸만 채운다(미리 보기 뒤에 값이 생겼을 수 있다). fill 이 없으면(대화, 응답, 예전 코드) 덮어쓴다.
       v_fill := coalesce((op->>'fill')::boolean, false);
+      -- memo_add 가 있으면 memo(덧붙인 뒤의 글 전체)는 쓰지 않는다. 덧붙인 글이 after.memo_added 에 남아야 한다.
+      v_memo_add := nullif(btrim(replace(coalesce(op->>'memo_add', ''), E'\r', ''), E' \n\t'), '');
       update contacts set
         name = case when v_fill and btrim(coalesce(name, '')) <> '' then name else coalesce(nullif(op->>'name', ''), name) end,
-        memo = case when v_fill and btrim(coalesce(memo, '')) <> '' then memo else coalesce(nullif(op->>'memo', ''), memo) end,
+        memo = case when v_memo_add is not null or (v_fill and btrim(coalesce(memo, '')) <> '') then memo else coalesce(nullif(op->>'memo', ''), memo) end,
         external_id = case when v_fill and btrim(coalesce(external_id, '')) <> '' then external_id else coalesce(nullif(op->>'external_id', ''), external_id) end
       where id = v_cid returning * into v_cur;
       -- memo_add: 같은 줄 묶음이 이미 있으면 덧붙이지 않는다. 덧붙인 글은 after.memo_added 에 남긴다.
       v_memo_added := null;
-      v_memo_add := nullif(btrim(replace(coalesce(op->>'memo_add', ''), E'\r', ''), E' \n\t'), '');
       if v_memo_add is not null and position(E'\n' || v_memo_add || E'\n' in E'\n' || replace(coalesce(v_cur.memo, ''), E'\r', '') || E'\n') = 0 then
         update contacts set memo = case when btrim(coalesce(memo, '')) = '' then v_memo_add else memo || E'\n' || v_memo_add end where id = v_cid returning * into v_cur;
         v_memo_added := v_memo_add;
       end if;
       if (case when v_fill then v_cur.name is distinct from v_before.name else nullif(op->>'name', '') is not null end) then v_fields := array_append(v_fields, 'name'); end if;
-      if v_memo_added is not null or (case when v_fill then v_cur.memo is distinct from v_before.memo else nullif(op->>'memo', '') is not null end) then v_fields := array_append(v_fields, 'memo'); end if;
+      if v_memo_added is not null or (case when v_fill or v_memo_add is not null then v_cur.memo is distinct from v_before.memo else nullif(op->>'memo', '') is not null end) then v_fields := array_append(v_fields, 'memo'); end if;
       if (case when v_fill then v_cur.external_id is distinct from v_before.external_id else nullif(op->>'external_id', '') is not null end) then v_fields := array_append(v_fields, 'external_id'); end if;
       for v_e in select jsonb_array_elements_text(coalesce(op->'emails', '[]')) loop
         insert into contact_identities (workspace_id, contact_id, kind, value) values (i.workspace_id, v_cid, 'email', v_e)
