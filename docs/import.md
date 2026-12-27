@@ -270,3 +270,10 @@ type RecentImport = {
 - `search_contacts` 와 콘솔 고객 목록: `import_id`(콘솔 주소는 `?imp=<id>`)로 거른다. 기준은 `import_contacts` 다. uuid 가 아니거나 없는 id 는 0명이다. 다음 쪽은 콘솔 `?page=<n>`(가져오기 조건이 있을 때, 300명씩), MCP `page`(`limit` 명씩)다.
 - `record_consent`, `POST /api/v1/consents`: 항목마다 `path`(200자), `evidence`(1000자), `ip` 를 받는다. meta 의 `path`, `evidence`, `subject_ip` 에 둔다. `source: "import"` 는 표시일 뿐이고 크레딧은 지금처럼 빠진다.
 - 동의 조회의 `at` 은 `consents.event_id` 가 가리키는 이벤트의 `occurred_at` 이다.
+
+## 고객 목록의 자리(2/4)
+
+- 돌아온 목록은 `?imp=<가져오기 id>` 로 연다. 열은 고객, 사이트, 광고 수신, 이용약관 동의, 유입이다.
+- 광고 수신과 이용약관 동의 칸의 값은 `importCells`(`src/lib/crm-data.ts`)가 지금 `consents` 에서 읽는다. 광고 수신은 메일, 문자 항목(template_key)만 보고 야간 광고는 세지 않는다. 받는 채널이 없고 거부한 것이 있으면 "수신 거부"다.
+- "가져온 고객 되돌리기"는 `undo_until` 이 있는 가장 최근 가져오기 하나를 되돌린다.
+

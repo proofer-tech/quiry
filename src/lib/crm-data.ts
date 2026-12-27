@@ -9,7 +9,8 @@ import { displayIdentity, identityMatches, phoneNeedle } from "./identity";
 import { linkActivities, type LinkActivity } from "./contact-link-activity";
 import { termSites } from "./consent-items";
 import { listFieldDefs, listTags, type FieldDef, type Tag } from "./lead";
-import { CHANNEL_OF, CONSENT_STATUSES, consentMatch, type ConsentCond, type ConsentFacts, type ConsentStatus } from "./consent-filter";
+import { CHANNEL_OF, CONSENT_STATUSES, consentMatch, type ConsentCond, type ConsentChannel, type ConsentFacts, type ConsentStatus } from "./consent-filter";
+import { isTermsName } from "./import-consent";
 
 // 고객 목록(검색 사이드바)과 고객 상세(CRM) 조회. 쓰기는 하지 않는다.
 
@@ -602,6 +603,29 @@ export async function savedSearches(ctx: ConsoleCtx) {
   const r = await db().from("saved_searches").select("id,name,query").eq("workspace_id", ctx.workspace.id).eq("account_id", ctx.account.id)
     .order("created_at", { ascending: false }).limit(20);
   return r.error ? null : (r.data as { id: string; name: string; query: string }[]);
+}
+
+// 방금 가져온 고객 목록의 열: 지금 받는 광고 채널(없고 거부한 것이 있으면 optedOut)과 이용약관에 동의한 시각
+export type ImportCell = { ad: ConsentChannel[]; optedOut: boolean; termsAt: string | null };
+export async function importCells(wsId: string, contactIds: string[]): Promise<Map<string, ImportCell>> {
+  const items = must(await db().from("consent_items").select("id,name,template_key").eq("workspace_id", wsId)) as { id: string; name: string; template_key: string | null }[];
+  const rows = items.length ? await readIn<{ contact_id: string; item_id: string; status: string; event_id: number | null }>(contactIds,
+    (p) => db().from("consents").select("contact_id,item_id,status,event_id").eq("workspace_id", wsId).in("contact_id", p), ["contact_id", "item_id"]) : [];
+  const itemOf = new Map(items.map((i) => [i.id, i]));
+  const terms = rows.filter((r) => r.status === "granted" && r.event_id && isTermsName(itemOf.get(r.item_id)?.name ?? ""));
+  const events = await readIn<{ id: number; occurred_at: string }>(terms.map((r) => String(r.event_id)),
+    (p) => db().from("consent_events").select("id,occurred_at").eq("workspace_id", wsId).in("id", p), ["id"]);
+  const atOf = new Map(events.map((e) => [Number(e.id), e.occurred_at]));
+  const out = new Map<string, ImportCell>(contactIds.map((id) => [id, { ad: [], optedOut: false, termsAt: null }]));
+  for (const r of rows) {
+    const c = out.get(r.contact_id)!, key = itemOf.get(r.item_id)?.template_key ?? "";
+    const channel = key === "night_ad" ? undefined : CHANNEL_OF[key]; // 야간 광고는 채널을 받는다는 뜻이 아니다
+    if (channel && r.status === "withdrawn") c.optedOut = true;
+    else if (channel && !c.ad.includes(channel)) c.ad.push(channel);
+  }
+  for (const r of terms) out.get(r.contact_id)!.termsAt = atOf.get(Number(r.event_id)) ?? null;
+  for (const c of out.values()) c.ad.sort(); // mail, sms 순
+  return out;
 }
 
 // 동의 필터의 선택지: 항목(이름, 채널)과 항목마다 배포한 버전 이름. 항목 옆 건수는 contactsPage 의 consentGranted

@@ -3,11 +3,11 @@ import { servicesOn } from "@/lib/services-on";
 import { Suspense } from "react";
 import { consoleTitle } from "@/lib/console-title";
 import Link from "next/link";
-import { t, tn, type Locale } from "@/lib/i18n";
+import { INTL_LOCALE, t, tn, type Locale } from "@/lib/i18n";
 import { requireAccount } from "@/lib/console-auth";
 import { lockedCount, membersOf } from "@/lib/console-data";
 import PartnerDialog from "@/components/console/PartnerDialog";
-import { contactsPage, consentFilterOptions, savedSearches, sitesOf, VIEWS, fmtDuration, type ContactQuery } from "@/lib/crm-data";
+import { contactsPage, consentFilterOptions, importCells, savedSearches, sitesOf, VIEWS, fmtDuration, type ContactQuery } from "@/lib/crm-data";
 import { fmtShort, initial } from "@/components/console/fmt";
 import ContactLink from "@/components/console/ContactLink";
 import Avatar from "@/components/console/Avatar";
@@ -22,6 +22,11 @@ import ColumnPicker from "@/components/console/crm/ColumnPicker";
 import { SEND_ROUTES } from "@/lib/send-routes";
 import { CONSENT_CHANNELS, CONSENT_STATUSES, parseConsent, consentParams } from "@/lib/consent-filter";
 import { deleteSearch, saveSearch, setContactColumns } from "./actions";
+import { ContactsImportButton, ContactsImportHost, ContactsImportMenu } from "./ContactsImport";
+import { ImportEmpty } from "@/components/import/ImportWindow";
+import "@/components/import/import.css";
+import { importDialogText } from "@/lib/import-props";
+import { recentImports } from "@/lib/import-store";
 
 export const dynamic = "force-dynamic";
 
@@ -118,7 +123,22 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
     if (c.version) parts.push(c.version);
     return `${t(L, "send.consent.title")}: ${parts.join(" · ")}`;
   };
+  // 가져오기 자리: 권한이 없거나 잠긴 워크스페이스에서는 보이지 않는다
+  const open = !ctx.workspace.locked_at && !ctx.workspace.deleted_at;
+  const canImport = open && ctx.can("contact.edit");
+  const exportHref = open && ctx.can("workspace.export") ? `/api/console/${ws}/export?format=csv` : undefined;
+  const importLabels = canImport ? importDialogText(L, "lead") : null;
+  const [recent, cells] = await Promise.all([
+    canImport && total > 0 ? recentImports({ ws: ctx.workspace.id, canTerm: ctx.can("term.write"), canEnableTerm: ctx.can("term.write") && ctx.can("workspace.settings") }).then((l) => l.find((r) => r.undo_until)) : undefined,
+    f.imp ? importCells(ctx.workspace.id, rows.filter((r) => !r.locked).map((r) => r.id)) : null,
+  ]);
+  const adText = (id: string) => { const c = cells?.get(id); return !c ? "-" : c.ad.length ? c.ad.map((v) => t(L, `send.channel.${v}`)).join(", ") : c.optedOut ? t(L, "import.place.optedOut") : "-"; };
+  const day = new Intl.DateTimeFormat(INTL_LOCALE[L], { timeZone: "Asia/Seoul", year: "numeric", month: "numeric", day: "numeric" });
+  const termsText = (id: string) => { const at = cells?.get(id)?.termsAt; return at ? day.format(new Date(at)) : "-"; };
+  const num = (n: number) => n.toLocaleString(INTL_LOCALE[L]);
+
   const chips: { label: string; to: string; tag?: string }[] = [
+    ...(f.imp ? [{ label: t(L, "import.place.chip"), to: href({ imp: null }) }] : []),
     ...(f.drafts ? [{ label: t(L, "console.contacts.chip.draft"), to: href({ draft: null }) }] : []),
     ...(f.q ? [{ label: t(L, "console.contacts.chip.search", { query: f.q }), to: href({ q: null }) }] : []),
     ...f.sites!.map((v) => ({ label: t(L, "console.contacts.chip.site", { name: siteOf.get(v)?.name ?? t(L, "console.contacts.unknown") }), to: without("site", v) })),
@@ -151,7 +171,31 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   const hiddenSelected = sites.slice(SHOWN).some((s) => f.sites!.includes(s.id));
 
   const nFilters = chips.length;
+  const search = (
+    <div>
+      <label className="q-search">
+        <Icon name="search" />
+        <span className="sr-only">{t(L, "console.contacts.searchLabel")}</span>
+        <input type="search" name="q" defaultValue={f.q ?? ""} placeholder={t(L, ctx.can("contact.pii.read") ? "console.contacts.searchPlaceholderPii" : "console.contacts.searchPlaceholder")} />
+      </label>
+    </div>
+  );
+  // 임시 저장까지 없고 필터도 없을 때만 가져오기를 권한다. 왼쪽 필터 칸은 비운다(시안 ImportGuide)
+  if (total === 0 && draftCount === 0 && nFilters === 0 && f.view === "all") return (
+    <ContactsImportHost ws={ws} labels={importLabels}>
+      <div className="q-card q-shell q-crm">
+        <form action={base} className="q-side q-fside-form" role="search"><h1>{t(L, "console.contacts.title")}</h1>{search}</form>
+        <section className="q-res" aria-label={t(L, "console.common.customerList")}>
+          <ImportEmpty app="lead" title={t(L, "import.place.emptyTitle")} sub={t(L, "import.place.emptySub")}>
+            {canImport && <ContactsImportButton label={t(L, "import.place.import")} />}
+          </ImportEmpty>
+        </section>
+        {one(sp.lock) && <PartnerDialog locale={L} kind="contacts" n={await lockedCount(ctx.workspace.id)} note="contacts" closeHref={href({})} />}
+      </div>
+    </ContactsImportHost>
+  );
   return (
+    <ContactsImportHost ws={ws} labels={importLabels} imp={f.imp}>
     <div className="q-card q-shell q-crm">
       {/* 1023 이하: 체크박스 하나로 서랍을 연다(JS 없음). 폼 밖에 두어 AutoForm 의 change 제출을 타지 않는다 */}
       <input type="checkbox" id="crm-fdr" className="q-fdr-t sr-only" aria-label={t(L, "console.contacts.filters")} />
@@ -161,13 +205,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
         {f.sort !== "seen" && <input type="hidden" name="sort" value={f.sort} />}
         {f.imp && <input type="hidden" name="imp" value={f.imp} />}
         <h1>{t(L, "console.contacts.title")}</h1>
-        <div>
-          <label className="q-search">
-            <Icon name="search" />
-            <span className="sr-only">{t(L, "console.contacts.searchLabel")}</span>
-            <input type="search" name="q" defaultValue={f.q ?? ""} placeholder={t(L, ctx.can("contact.pii.read") ? "console.contacts.searchPlaceholderPii" : "console.contacts.searchPlaceholder")} />
-          </label>
-        </div>
+        {search}
         <label htmlFor="crm-fdr" className="q-btn outline q-fdr-open" role="button" aria-label={t(L, "console.contacts.filterBtn", { n: nFilters })}><Icon name="sliders" />{t(L, "console.contacts.filters")}{nFilters > 0 && <b>{nFilters}</b>}</label>
         <div className="q-fdr">
         <div className="q-fdr-head"><b>{t(L, "console.contacts.filters")}</b><label htmlFor="crm-fdr" className="q-btn ghost icon" role="button" aria-label={t(L, "common.close")}><Icon name="x" /></label></div>
@@ -261,9 +299,10 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
 
       <section className="q-res" aria-label={t(L, "console.common.customerList")}>
         <header className="q-res-head">
-          <span className="q-muted q-num">{f.drafts ? t(L, "console.contacts.matchedDraftCount", { matched, total, drafts: draftCount }) : matched === total ? tn(L, "console.contacts.totalCount", total) : t(L, "console.contacts.matchedCount", { matched, total })}</span>
+          <span className="q-muted q-num">{f.imp ? t(L, "console.contacts.matchedCount", { matched: num(matched), total: num(total) }) : f.drafts ? t(L, "console.contacts.matchedDraftCount", { matched, total, drafts: draftCount }) : matched === total ? tn(L, "console.contacts.totalCount", total) : t(L, "console.contacts.matchedCount", { matched, total })}</span>
           <div className="end">
-          <ColumnPicker label={t(L, "console.contacts.columns")} empty={t(L, "console.contacts.columnsNone")} fields={fieldDefs} on={columns.map((d) => d.id)} action={setContactColumns.bind(null, ws)} />
+          {(canImport || exportHref) && total > 0 && <ContactsImportMenu text={{ more: t(L, "import.place.more"), import: t(L, "import.place.import"), export: t(L, "import.place.export"), undo: t(L, "import.place.undo") }} canImport={canImport} exportHref={exportHref} recent={recent && { id: recent.import_id, contacts: recent.contacts }} />}
+          {!f.imp && <ColumnPicker label={t(L, "console.contacts.columns")} empty={t(L, "console.contacts.columnsNone")} fields={fieldDefs} on={columns.map((d) => d.id)} action={setContactColumns.bind(null, ws)} />}
           <AutoForm action={base} className="end">
             {Object.entries(sp).filter(([k]) => k !== "sort" && k !== "page").flatMap(([k, v]) => list(v).map((x, i) => <input key={`${k}${i}`} type="hidden" name={k} value={x} />))}
             <label className="sr-only" htmlFor="crm-sort">{t(L, "console.contacts.sort")}</label>
@@ -295,7 +334,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
           <div className="q-active" aria-label={t(L, "console.contacts.appliedFilters")}>
             {t(L, "console.contacts.filters")}
             {chips.map((c) => <Link key={c.label} href={c.to} className={`q-pill${c.tag ? ` q-tag ${c.tag}` : ""}`}>{c.label}<Icon name="x" label={t(L, "console.contacts.removeFilter")} /></Link>)}
-            <Link href={href({ q: null, draft: null, site: null, st: null, who: null, seen: null, ct: null, src: null, first: null, tag: null, tagm: null, ...Object.fromEntries(Object.keys(f.fields!).map((id) => [`f.${id}`, null])) })} className="q-link">{t(L, "console.contacts.clearAll")}</Link>
+            <Link href={href({ imp: null, q: null, draft: null, site: null, st: null, who: null, seen: null, ct: null, src: null, first: null, tag: null, tagm: null, ...Object.fromEntries(Object.keys(f.fields!).map((id) => [`f.${id}`, null])) })} className="q-link">{t(L, "console.contacts.clearAll")}</Link>
           </div>
         )}
           </>}>
@@ -304,7 +343,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
             <p className="q-empty">{t(L, total === 0 && !f.imp ? "console.contacts.empty" : "console.contacts.noMatch")}</p>
           ) : (
             <table className="q-table q-crm-table">
-              <thead><tr>{canTag && <th className="sel"><input type="checkbox" data-sel-all aria-label={t(L, "console.contacts.bulk.selectAll")} /></th>}<th>{t(L, "console.common.customer")}</th><th>{t(L, "console.common.tags")}</th><th>{t(L, "console.common.sites")}</th><th>{t(L, "console.contacts.lastActivity")}</th><th>{t(L, "console.common.lastSeen")}</th><th>{t(L, "console.common.firstVisit")}</th><th>{t(L, "console.common.source")}</th>{columns.map((d) => <th key={d.id} className="c-fld">{d.name}</th>)}</tr></thead>
+              <thead><tr>{canTag && <th className="sel"><input type="checkbox" data-sel-all aria-label={t(L, "console.contacts.bulk.selectAll")} /></th>}<th>{t(L, "console.common.customer")}</th>{f.imp ? <><th>{t(L, "console.common.sites")}</th><th>{t(L, "import.place.ad")}</th><th>{t(L, "import.place.terms")}</th><th>{t(L, "console.common.source")}</th></> : <><th>{t(L, "console.common.tags")}</th><th>{t(L, "console.common.sites")}</th><th>{t(L, "console.contacts.lastActivity")}</th><th>{t(L, "console.common.lastSeen")}</th><th>{t(L, "console.common.firstVisit")}</th><th>{t(L, "console.common.source")}</th>{columns.map((d) => <th key={d.id} className="c-fld">{d.name}</th>)}</>}</tr></thead>
               <tbody>
                 {rows.map((r) => {
                   if (r.locked) return (
@@ -316,6 +355,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                           <span className="q-who-t"><b>{t(L, "limit.lockedName")}</b><small>{t(L, "limit.lockedContact")}</small></span>
                         </Link>
                       </td>
+                      {f.imp ? <><td className="c-sites q-muted">-</td><td className="c-act q-muted">-</td><td className="c-fld q-muted">-</td><td className="c-src q-muted">-</td></> : <>
                       <td className="c-tags q-muted">-</td>
                       <td className="c-sites"><span className="q-favs">{r.sites.map((s) => siteOf.get(s)).filter(Boolean).map((s) => <span key={s!.id} title={s!.name}><SiteIcon src={s!.favicon} name={s!.name} /></span>)}</span></td>
                       <td className="c-act" />
@@ -323,6 +363,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                       <td className="q-num c-first">{fmtShort(r.firstSeen, L)}</td>
                       <td className="q-muted c-src">-</td>
                       {columns.map((d) => <td key={d.id} className="c-fld q-muted">-</td>)}
+                      </>}
                     </tr>
                   );
                   const sub = r.identities.find((i) => i.kind === "email")?.display ?? r.identities[0]?.display;
@@ -337,6 +378,12 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                           <span className="q-who-t"><b><ContactLink bare ws={ws} id={r.id} locale={L}>{r.label}</ContactLink></b>{sub && sub !== r.label && <small>{sub}</small>}{r.draft && <small><span className="q-tag q-draft">{t(L, "console.contacts.draft.badge")}</span> {t(L, "console.contacts.draft.noContact")}</small>}</span>
                         </Link>
                       </td>
+                      {f.imp ? <>
+                        <td className="c-sites">{r.sites.map((s) => siteOf.get(s)?.name).filter(Boolean).join(", ") || "-"}</td>
+                        <td className="c-act">{adText(r.id)}</td>
+                        <td className="c-seen q-num" data-l={t(L, "import.place.terms")}>{termsText(r.id)}</td>
+                        <td className="c-src q-muted">{t(L, r.source === "channeltalk" ? "console.common.channelTalk" : r.source === "import" ? "console.common.import" : "console.common.widget")}</td>
+                      </> : <>
                       <td className="c-tags">{r.tags.length ? <span className="q-tags">{r.tags.map((x) => <span key={x.id} className={`q-tag ${x.color}`}>{x.name}</span>)}</span> : <span className="q-none">{t(L, "common.none")}</span>}</td>
                       <td className="c-sites"><span className="q-favs">{r.sites.map((s) => siteOf.get(s)).filter(Boolean).map((s) => <span key={s!.id} title={s!.name}><SiteIcon src={s!.favicon} name={s!.name} /></span>)}</span></td>
                       <td className="c-act">{act && <span className="q-lact"><span className={`q-svb ${act.svc}`}>{t(L, `console.listFilter.svc.${act.svc}`)}</span><span className="q-lact-t">{act.text}</span><small>{fmtShort(act.at, L)}</small></span>}</td>
@@ -344,6 +391,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                       <td className="q-num c-first">{fmtShort(r.firstSeen, L)}</td>
                       <td className="q-muted c-src">{t(L, r.source === "channeltalk" ? "console.common.channelTalk" : r.source === "import" ? "console.common.import" : "console.common.widget")}</td>
                       {columns.map((d) => <td key={d.id} className="c-fld">{r.fields?.[d.id] ?? <span className="q-none">{t(L, "common.none")}</span>}</td>)}
+                      </>}
                     </tr>
                   );
                 })}
@@ -362,5 +410,6 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
       </section>
       {one(sp.lock) && <PartnerDialog locale={L} kind="contacts" n={await lockedCount(ctx.workspace.id)} note="contacts" closeHref={href({})} />}
     </div>
+    </ContactsImportHost>
   );
 }
