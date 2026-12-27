@@ -87,7 +87,7 @@ await check("고객 반영: 미리보기와 같은 수, import_id, 이벤트, �
   const hana = must(await db().from("contacts").select("*").eq("workspace_id", WS).eq("import_id", contactImportId).eq("name", "김하나").maybeSingle()) as any;
   assert.ok(hana.memo.includes("둘째 줄")); 
   const old = must(await db().from("contacts").select("*").eq("id", C0.id).maybeSingle()) as any;
-  assert.equal(old.name, "기존 고객 새 이름"); assert.equal(old.memo, "m0\n새 메모");
+  assert.equal(old.name, "Old", "있는 이름은 덮지 않는다"); assert.equal(old.memo, "m0\n새 메모");
   const ids = must(await db().from("contact_identities").select("kind,value").eq("contact_id", C0.id)) as any[];
   assert.ok(ids.some((i) => i.value === "+821099990000"), "휴대폰 추가");
   assert.equal((await evs("contact.created", contactImportId)).length, 2); assert.equal((await evs("contact.updated", contactImportId)).length, 1);
@@ -96,10 +96,10 @@ await check("고객 반영: 미리보기와 같은 수, import_id, 이벤트, �
   assert.deepEqual([ap[0].payload.contacts_new, ap[0].payload.contacts_updated, ap[0].payload.skipped, ap[0].payload.kind], [2, 1, 4, "contacts"]);
   assert.ok(!JSON.stringify(ap[0].payload).includes("@"), "payload 에 개인정보 없음");
 });
-await check("같은 파일을 다시 올리면 바뀌는 값이 없어 모두 건너뜀(중복 메모 없음)", async () => {
+await check("같은 파일을 다시 올리면 새로 만들거나 고치는 고객이 없다(중복 메모 없음)", async () => {
   const p = await plan(WS, "contacts", fx("contacts-ko-utf8.csv"));
   assert.deepEqual([p.summary.new, p.summary.updated], [0, 0], JSON.stringify(p.summary));
-  assert.ok(p.skips.some((s) => s.reason.includes("바뀌는 값이 없어요")));
+  assert.ok(p.chunks.flat().some((o) => o.t === "c_same"));
 });
 await check("왕복: 내보낸 고객 CSV 를 그대로 다시 올리면 바뀌는 것이 없다(ko, en 머리글)", async () => {
   for (const L of ["ko", "en"] as const) {
@@ -108,9 +108,9 @@ await check("왕복: 내보낸 고객 CSV 를 그대로 다시 올리면 바뀌�
     assert.deepEqual([p.summary.new, p.summary.updated], [0, 0], `${L} ${JSON.stringify(p.summary)}`);
   }
 });
-await check("영어 머리글 파일: 대소문자 다른 이메일도 같은 고객(메모가 다르면 바뀜, 같은 값은 건너뜀)", async () => {
+await check("영어 머리글 파일: 대소문자 다른 이메일도 같은 고객(메모가 다르면 바뀜, 같은 값은 그대로)", async () => {
   const p = await plan(WS, "contacts", fx("contacts-en-reordered.csv"), "en");
-  assert.deepEqual([p.summary.new, p.summary.updated, p.summary.skipped], [0, 1, 1], JSON.stringify(p.summary));
+  assert.deepEqual([p.summary.new, p.summary.updated, p.summary.skipped], [0, 1, 0], JSON.stringify(p.summary));
 });
 
 // 대화 기록
@@ -174,7 +174,7 @@ await check("되돌리기: 고객 가져오기. 지금 값이 다르면 남긴�
   await db().from("contacts").update({ memo: "m0\n새 메모\n사람이 더함" }).eq("id", C0.id); // 사람이 바꾼 칸
   const r = await undoImport(WS, owner, contactImportId) as any;
   const old = must(await db().from("contacts").select("*").eq("id", C0.id).maybeSingle()) as any;
-  assert.equal(old.name, "Old", "이름은 가져오기가 쓴 값 그대로라 이전 값으로"); assert.equal(old.memo, "m0\n새 메모\n사람이 더함", "사람이 바꾼 메모는 남김");
+  assert.equal(old.name, "Old", "이름은 가져오기가 바꾸지 않았다"); assert.equal(old.memo, "m0\n새 메모\n사람이 더함", "사람이 바꾼 메모는 남김");
   const ids = must(await db().from("contact_identities").select("value").eq("contact_id", C0.id)) as any[];
   assert.ok(!ids.some((i) => i.value === "+821099990000"), "더한 연락처는 뺌");
   assert.equal(await cnt("contacts", (q) => q.eq("import_id", contactImportId)), 0);

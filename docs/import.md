@@ -38,7 +38,7 @@
 - `cmd_import_begin(... p_token, p_expires, p_sha256, p_rows, p_new)`: 뒤 인자는 모두 기본값 null. `p_new` 는 새로 세게 되는 고객 수(new + undraft)다. `contacts_unlock` 과 같은 잠금과 같은 조건(`merged_into is null and not draft and deleted_at is null`)으로 세어 `지금 수 + p_new > plan_value(ws, 'contact_limit')` 이면 `over_limit:<가져온 뒤 수>:<한도>` 로 거절한다. 한도가 null 이면 막지 않는다(번호 25).
 - `cmd_import_chunk` 의 작업(op):
   - `{t:"setup", items:[{ref, widget_id, template_key, name}], texts:[{ref, item, effective_on, body}]}`: 0번 조각의 첫 작업. 같은 사이트에 같은 template_key 나 이름의 항목이 있으면 그것을 쓴다. 문구는 시행일과 본문이 같은 배포본이 있으면 그것을 쓴다. 만든 것은 `imports.setup` 에 둔다(뒤 조각이 ref 로 찾는다).
-  - `c_new`, `c_upd`: 지금 모양에 `consents[]` 의 `item_ref`, `text_ref`, `at_missing` 을 더한다. `c_upd` 의 `memo_add` 는 덧붙일 글이다. 빈칸 채우기(번호 11)는 DB 가 한 번 더 확인한다: `fill: true` 면 지금 값이 비어 있을 때만 쓴다. 대화와 응답 가져오기, 옛 코드의 작업에는 `fill` 이 없고 지금처럼 동작한다.
+  - `c_new`, `c_upd`: 지금 모양에 `consents[]` 의 `item_ref`, `text_ref`, `at_missing` 을 더한다. `c_upd` 의 `memo_add` 는 덧붙일 글이다. `memo` 에는 덧붙인 뒤의 글 전체를 함께 보낸다(`memo_add` 를 모르는 DB 함수가 쓴다). 빈칸 채우기(번호 11)는 DB 가 한 번 더 확인한다: `fill: true` 면 지금 값이 비어 있을 때만 쓴다. 대화와 응답 가져오기, 옛 코드의 작업에는 `fill` 이 없고 지금처럼 동작한다.
   - `{t:"c_same", id}`: 바뀌는 것이 없는 고객. `import_contacts` 에만 적는다.
   - 동의가 든 작업은 `term.write` 도 확인한다.
 - `import_changes`: `before`, `after` 는 지금 모양이고, `after.memo_added`(덧붙인 글)와 `before.draft` 를 더한다.

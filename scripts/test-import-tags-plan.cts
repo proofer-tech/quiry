@@ -53,7 +53,7 @@ const srv = createServer((req, res) => {
   assert.equal(b.t, "c_upd");
   assert.equal(b.id, C1);
   assert.ok(!b.tags?.length, "이미 있는 태그는 더하지 않는다");
-  assert.deepEqual(b.fields, { [F_JOB]: "CEO", "n:참여 동기": "창업" });
+  assert.deepEqual(b.fields, { "n:참여 동기": "창업" }, "값이 있는 필드는 덮지 않는다");
   assert.ok(!b.sites?.length, "사이트 열 값을 못 찾으면 그 줄은 사이트에 잇지 않는다");
   assert.equal(p.skips.length, 1);
   assert.match(p.skips[0].reason, /등급/);
@@ -70,12 +70,12 @@ const srv = createServer((req, res) => {
   assert.ok(!isFail(p2));
   assert.deepEqual((p2.chunks.flat() as any[]).map((o) => o.sites), [[S1], [S2]]);
 
-  // 같은 파일을 다시 올려도(이미 반영된 값) 바뀌는 것이 없으면 건너뛴다
+  // 같은 파일을 다시 올려도(이미 반영된 값) 바뀌는 것이 없으면 c_same 이다
   tables.contact_tag_links.push();
   const p3 = await buildPlan("w", "contacts", "이름,이메일,태그,직책\r\n박기존,old@x.co,기존,개발자\r\n", "ko", "t.csv");
   assert.ok(!isFail(p3));
-  assert.equal(p3.chunks.flat().length, 0);
-  assert.equal(p3.skips.length, 1);
+  assert.deepEqual(p3.chunks.flat().map((o) => o.t), ["c_same"]);
+  assert.equal(p3.skips.length, 0);
 
   // 기본은 건너뛰기, 영어 머리글과 내보낸 파일의 끝 두 열 처리
   const p4 = await buildPlan("w", "contacts", "Name,Email,Tags,만든 시각,마지막 방문,Hobby\r\nx,e@x.co,vip,2026-01-01,2026-01-02,골프\r\n", "ko", "t.csv");

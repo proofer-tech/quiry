@@ -21,8 +21,8 @@ const srv = createServer((req, res) => { res.setHeader("content-type", "applicat
   const p = await buildPlan("w", "contacts", csv, "ko", "t.csv", "Asia/Seoul", {});
   assert.ok(!isFail(p));
   const ops = p.chunks.flat() as any[];
-  const upd = ops.filter((o) => o.t === "c_upd"), neu = ops.filter((o) => o.t === "c_new");
-  assert.equal(upd.length, 1, "기존 회원 ID는 새 고객을 만들지 않고 그 고객을 고친다");
+  const upd = ops.filter((o) => o.t === "c_same"), neu = ops.filter((o) => o.t === "c_new");
+  assert.equal(upd.length, 1, "기존 회원 ID는 새 고객을 만들지 않고, 이름이 있으면 덮지 않는다");
   assert.equal(upd[0].id, C1);
   assert.equal(neu.length, 1, "파일 안에서 같은 회원 ID는 한 고객이다");
   assert.equal(neu[0].external_id, "m-200");

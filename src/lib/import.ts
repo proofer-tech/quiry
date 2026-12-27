@@ -5,7 +5,8 @@ import { normEmail, normPhone } from "./identity";
 import { IMPORT_LIMITS, type Stibee, isParseError, parseCsv, parseLocalTime, readImport, readSendMail, toCsv, colLabel, type ImportKind, type ParsedFile, type ParsedRow, type TableKind } from "./import-csv";
 import { maxLen, QUESTION_COLS, type QuestionRow } from "./form-submit";
 import { versionName } from "./term-version";
-import { fieldValuesOf, listFieldDefs, listTags, tagsOf, type FieldDef } from "./lead";
+import { listFieldDefs, listTags, type FieldDef } from "./lead";
+import { LEN, addExtras, batches, createContact, existingOf, isBad, lc, loadIndex, mergeInto, type Bad, type Rec, type Who } from "./import-match";
 
 // 데이터 가져오기 서버 쪽. 미리보기와 반영은 같은 계획(plan)을 쓴다: 파일 전체를 한 번에 읽고 기존 고객 색인과 맞춰 작업(ops)을 만들면,
 // 미리보기는 그 수를 보여 주고 반영은 같은 작업을 조각으로 나눠 cmd_import_chunk 에 넘긴다(한 트랜잭션 단위).
@@ -14,7 +15,6 @@ import { fieldValuesOf, listFieldDefs, listTags, tagsOf, type FieldDef } from ".
 
 export const IMPORT_PERM: Record<ImportKind, string> = { contacts: "contact.edit", conversations: "workspace.settings", form_responses: "form.manage" };
 export const IMPORT_UNDO_MS = 24 * 3600_000;
-const LEN = { name: 100, memo: 4000, external_id: 200, body: 8000 };
 const CHUNK = { contacts: 200, messages: 1000, responses: 500 };
 
 type Idents = { emails: string[]; phones: string[] };
@@ -23,11 +23,13 @@ type Idents = { emails: string[]; phones: string[] };
 export type ConsentOp = { item_id: string; kind: "granted" | "withdrawn"; at: string; text_id: string | null; meta?: { path: string; evidence: string } };
 // mail_off: 발송 메일 안 받음으로 넣는다. at 은 '메일 끈 시각'(없으면 null: cmd_import_chunk 가 반영 시각을 쓴다). 이미 끈 고객은 DB 가 그대로 둔다(20261223070000)
 export type MailOff = { at: string | null };
-type Extras = { tags?: string[]; fields?: Record<string, string>; sites?: string[]; consents?: ConsentOp[]; mail_off?: MailOff };
-type Full = Required<Omit<Extras, "mail_off">> & Pick<Extras, "mail_off">;
+export type Extras = { tags?: string[]; fields?: Record<string, string>; sites?: string[]; consents?: ConsentOp[]; mail_off?: MailOff };
+export type Full = Required<Omit<Extras, "mail_off">> & Pick<Extras, "mail_off">;
 export type Op =
   | ({ t: "c_new"; ref: string; name: string | null; memo: string | null; external_id: string | null } & Idents & Extras)
-  | ({ t: "c_upd"; id: string; name?: string; memo?: string; external_id?: string } & Idents & Extras)
+  // fill: 빈칸만 채운다(고객 가져오기). memo_add 는 덧붙일 글이고 memo 는 덧붙인 뒤의 글 전체다
+  | ({ t: "c_upd"; id: string; fill?: true; name?: string; memo?: string; memo_add?: string; external_id?: string } & Idents & Extras)
+  | { t: "c_same"; id: string } // 이미 있고 바뀌는 것이 없는 고객
   | { t: "resp"; contact: string | null; answers: Record<string, string | string[]>; submitted_at: string }
   | { t: "conv"; contact: string; status: "open" | "closed"; msgs: { s: "contact" | "operator"; k: "message" | "note"; a: string | null; b: string; at: string }[] };
 export type Skip = { row: number; reason: string; cells: string[] };
@@ -41,55 +43,8 @@ export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conv
 export type Plan = { v: 1; kind: ImportKind; form_id?: string; file_name: string; header: string[]; skips: Skip[]; chunks: Op[][]; summary: Summary };
 export type PlanFail = { error: "empty" | "missingColumn" | "tooManyRows" | "tooLarge"; message: string };
 
-// ---- 고객 색인 ----
-type Rec = { id: string; name: string | null; memo: string | null; external_id: string | null; email: Set<string>; phone: Set<string>; op?: Extract<Op, { t: "c_new" }>; upd?: Extract<Op, { t: "c_upd" }> };
-class Index {
-  by = new Map<string, Rec>();
-  recs = new Map<string, Rec>();
-  add(r: Rec) {
-    this.recs.set(r.id, r);
-    for (const e of r.email) this.by.set(`e:${e}`, r);
-    for (const p of r.phone) this.by.set(`p:${p}`, r);
-    if (r.external_id) this.by.set(`x:${r.external_id}`, r);
-  }
-  find(i: { emails: string[]; phones: string[]; ext: string | null }): Rec | null {
-    for (const e of i.emails) { const r = this.by.get(`e:${e}`); if (r) return r; }
-    for (const p of i.phones) { const r = this.by.get(`p:${p}`); if (r) return r; }
-    return i.ext ? this.by.get(`x:${i.ext}`) ?? null : null;
-  }
-}
-const batches = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
-
-async function loadIndex(ws: string, keys: { emails: string[]; phones: string[]; ext: string[] }): Promise<Index> {
-  const ids = new Set<string>();
-  for (const [kind, vals] of [["email", keys.emails], ["phone", keys.phones]] as const) {
-    for (const b of batches([...new Set(vals)], 150)) {
-      const r = must(await db().from("contact_identities").select("contact_id").eq("workspace_id", ws).eq("kind", kind).in("value", b)) as { contact_id: string }[];
-      r.forEach((x) => ids.add(x.contact_id));
-    }
-  }
-  for (const b of batches([...new Set(keys.ext)], 150)) {
-    const r = must(await db().from("contacts").select("id").eq("workspace_id", ws).is("merged_into", null).in("external_id", b)) as { id: string }[];
-    r.forEach((x) => ids.add(x.id));
-  }
-  const idx = new Index();
-  for (const b of batches([...ids], 150)) {
-    const cs = must(await db().from("contacts").select("id,name,memo,external_id").eq("workspace_id", ws).is("merged_into", null).in("id", b)) as Omit<Rec, "email" | "phone">[];
-    const is = must(await db().from("contact_identities").select("contact_id,kind,value").in("contact_id", cs.map((c) => c.id))) as { contact_id: string; kind: string; value: string }[];
-    for (const c of cs) {
-      const mine = is.filter((x) => x.contact_id === c.id);
-      idx.add({ ...c, email: new Set(mine.filter((x) => x.kind === "email").map((x) => x.value)), phone: new Set(mine.filter((x) => x.kind === "phone").map((x) => x.value)) });
-    }
-  }
-  return idx;
-}
-
 // ---- 줄 검사 ----
 const words = (s: string) => s.split(/\s+/).filter(Boolean);
-type Who = { emails: string[]; phones: string[]; ext: string | null };
-type Bad = { bad: string };
-const isBad = (x: unknown): x is Bad => !!x && typeof x === "object" && "bad" in x;
-
 function whoOf(v: Record<string, string>, L: Locale): Who | Bad {
   const emails: string[] = [], phones: string[] = [];
   for (const w of words(v.email ?? "")) { const e = normEmail(w); if (!e) return { bad: t(L, "import.skip.emailFormat", { value: w }) }; emails.push(e); }
@@ -100,54 +55,6 @@ function whoOf(v: Record<string, string>, L: Locale): Who | Bad {
   return { emails: [...new Set(emails)], phones: [...new Set(phones)], ext };
 }
 const hasWho = (w: Who) => !!(w.emails.length || w.phones.length || w.ext);
-
-// 새 고객 작업을 만들고 색인에 가상 고객으로 올린다(같은 파일의 뒤 줄이 같은 고객이면 이 작업에 합친다)
-let refSeq = 0;
-function createContact(idx: Index, w: Who, name: string | null, memo: string | null): Rec {
-  const ref = `n${++refSeq}`;
-  const op: Extract<Op, { t: "c_new" }> = { t: "c_new", ref, name, memo, external_id: w.ext, emails: [...w.emails], phones: [...w.phones] };
-  const r: Rec = { id: ref, name, memo, external_id: w.ext, email: new Set(w.emails), phone: new Set(w.phones), op };
-  idx.add(r);
-  return r;
-}
-
-// 이미 있는 고객(가상 포함)에 줄의 값을 합친다. 바뀐 칸이 없으면 false
-function mergeInto(idx: Index, r: Rec, w: Who, name: string | null, memo: string | null, L: Locale): true | false | Bad {
-  const patch: { name?: string; memo?: string; external_id?: string; emails: string[]; phones: string[] } = { emails: [], phones: [] };
-  if (name && name !== r.name) patch.name = name;
-  if (w.ext && w.ext !== r.external_id) {
-    const other = idx.by.get(`x:${w.ext}`);
-    if (other && other !== r) return { bad: t(L, "import.skip.externalConflict", { value: w.ext }) };
-    patch.external_id = w.ext;
-  }
-  for (const e of w.emails) if (!r.email.has(e) && !idx.by.has(`e:${e}`)) patch.emails.push(e);
-  for (const p of w.phones) if (!r.phone.has(p) && !idx.by.has(`p:${p}`)) patch.phones.push(p);
-  if (memo && !(r.memo ?? "").includes(memo)) {
-    const next = r.memo ? `${r.memo}\n${memo}` : memo;
-    if (next.length > LEN.memo) return { bad: t(L, "import.skip.tooLong", { field: colLabel("contacts", "memo", L) }) };
-    patch.memo = next;
-  }
-  if (!patch.name && !patch.memo && !patch.external_id && !patch.emails.length && !patch.phones.length) return false;
-  if (patch.name) r.name = patch.name;
-  if (patch.memo) r.memo = patch.memo;
-  if (patch.external_id) { r.external_id = patch.external_id; idx.by.set(`x:${patch.external_id}`, r); }
-  for (const e of patch.emails) { r.email.add(e); idx.by.set(`e:${e}`, r); }
-  for (const p of patch.phones) { r.phone.add(p); idx.by.set(`p:${p}`, r); }
-  const o = r.op;
-  if (o) { // 이 파일이 만드는 새 고객: 새 고객 작업에 합친다
-    if (patch.name) o.name = patch.name;
-    if (patch.memo) o.memo = patch.memo;
-    if (patch.external_id) o.external_id = patch.external_id;
-    o.emails.push(...patch.emails); o.phones.push(...patch.phones);
-  } else {
-    const u = (r.upd ??= { t: "c_upd", id: r.id, emails: [], phones: [] });
-    if (patch.name) u.name = patch.name;
-    if (patch.memo) u.memo = patch.memo;
-    if (patch.external_id) u.external_id = patch.external_id;
-    u.emails.push(...patch.emails); u.phones.push(...patch.phones);
-  }
-  return true;
-}
 
 const skipOf = (file: ParsedFile, p: ParsedRow, reason: string): Skip => ({ row: p.row, reason, cells: file.cells.get(p.row) ?? [] });
 
@@ -163,7 +70,6 @@ function fieldValid(d: Pick<FieldDef, "kind" | "options">, v: string): boolean {
     case "link": return /^https?:\/\/\S+$/i.test(v);
   }
 }
-const lc = (x: string) => x.trim().toLowerCase();
 const hostOf = (o: string) => lc(o.replace(/^[a-z]+:\/\//i, "").replace(/[/?#].*$/, "").replace(/^www\./, ""));
 
 // 사이트 이름, 표시 이름, 허용 도메인 중 하나로 사이트를 찾는다(대소문자 무시, 도메인은 www. 와 경로를 뺀다)
@@ -175,36 +81,6 @@ async function siteFinder(ws: string): Promise<{ ids: Set<string>; find: (v: str
     for (const o of w.allowed_origins ?? []) by.set(hostOf(o), w.id);
   }
   return { ids: new Set(ws_.map((w) => w.id)), find: (v) => by.get(lc(v)) ?? by.get(hostOf(v)) ?? null };
-}
-
-type Existing = { tags: Set<string>; values: Record<string, string>; sites: Set<string>; mailOff: boolean };
-async function existingOf(ws: string, ids: string[]): Promise<Map<string, Existing>> {
-  const [tg, fv] = await Promise.all([tagsOf(ws, ids), fieldValuesOf(ws, ids)]);
-  const out = new Map<string, Existing>(ids.map((id) => [id, { tags: new Set((tg.get(id) ?? []).map((x) => lc(x.name))), values: fv.get(id) ?? {}, sites: new Set<string>(), mailOff: false }]));
-  for (const b of batches(ids, 150)) {
-    const r = must(await db().from("contact_sites").select("contact_id,widget_id").eq("workspace_id", ws).in("contact_id", b)) as { contact_id: string; widget_id: string }[];
-    for (const x of r) out.get(x.contact_id)?.sites.add(x.widget_id);
-    const off = must(await db().from("contacts").select("id").eq("workspace_id", ws).in("id", b).not("send_mail_off_at", "is", null)) as { id: string }[];
-    for (const x of off) out.get(x.id)!.mailOff = true;
-  }
-  return out;
-}
-
-// 줄의 태그, 필드 값, 사이트를 고객 작업에 합친다. 이미 있는 고객이면 지금 있는 것과 같은 값은 뺀다. 바뀐 것이 있으면 true
-function addExtras(r: Rec, x: Full, ex: Existing | undefined): boolean {
-  const o: Extras = r.op ?? r.upd ?? {};
-  const had = (): Full => ({ tags: o.tags ?? [], fields: o.fields ?? {}, sites: o.sites ?? [], consents: o.consents ?? [], mail_off: o.mail_off });
-  const cur = had();
-  const tags = x.tags.filter((n) => !ex?.tags.has(lc(n)) && !cur.tags.some((y) => lc(y) === lc(n)));
-  const fields = Object.entries(x.fields).filter(([k, v]) => (ex?.values[k] ?? cur.fields[k]) !== v);
-  const sites = x.sites.filter((w) => !ex?.sites.has(w) && !cur.sites.includes(w));
-  // 동의는 이력에 추가만 하므로 같은 항목, 시각, 상태가 이미 작업에 있는 것만 뺀다
-  const consents = x.consents.filter((c) => !cur.consents.some((y) => y.item_id === c.item_id && y.at === c.at && y.kind === c.kind));
-  const mail = x.mail_off && !ex?.mailOff && !cur.mail_off ? x.mail_off : undefined; // 이미 끈 고객과 이 파일에서 이미 끈 줄은 건너뛴다
-  if (!tags.length && !fields.length && !sites.length && !consents.length && !mail) return false;
-  const tgt = (r.op ?? (r.upd ??= { t: "c_upd", id: r.id, emails: [], phones: [] })) as Extras;
-  tgt.tags = [...cur.tags, ...tags]; tgt.fields = { ...cur.fields, ...Object.fromEntries(fields) }; tgt.sites = [...cur.sites, ...sites]; if (consents.length) tgt.consents = [...cur.consents, ...consents]; if (mail) tgt.mail_off = mail;
-  return true;
 }
 
 // 과거 동의 이관 열을 줄마다 읽는다. 열이 없거나 칸이 모두 비면 null, 틀렸으면 사유(문자열), 맞으면 ConsentOp
@@ -342,18 +218,18 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
   }
   const idx = await loadIndex(ws, { emails: ok.flatMap((x) => x.w.emails), phones: ok.flatMap((x) => x.w.phones), ext: ok.flatMap((x) => x.w.ext ? [x.w.ext] : []) });
   const known = await existingOf(ws, [...idx.recs.keys()]);
-  const order: Rec[] = [], seen = new Set<Rec>();
+  const order = new Set<Rec>(); // 파일에서 처음 나온 순서
   for (const { p, w, memo: memo0, x } of ok) {
     const name = p.v.name || null, memo = memo0 || null;
-    const r = idx.find(w);
-    if (!r) { const c = createContact(idx, w, name, memo); order.push(c); seen.add(c); addExtras(c, x, undefined); continue; }
+    const r = idx.match(w, name, L);
+    if (isBad(r)) { skips.push(skipOf(file, p, r.bad)); continue; }
+    if (!r) { const c = createContact(idx, w, name, memo); order.add(c); addExtras(c, x, undefined); continue; }
     const m = mergeInto(idx, r, w, name, memo, L);
     if (isBad(m)) { skips.push(skipOf(file, p, m.bad)); continue; }
-    const xc = addExtras(r, x, r.op ? undefined : known.get(r.id));
-    if (m === false && !xc && !r.op) skips.push(skipOf(file, p, t(L, "import.skip.unchanged")));
-    if ((m === true || xc) && !seen.has(r)) { seen.add(r); order.push(r); }
+    addExtras(r, x, r.op ? undefined : known.get(r.id));
+    order.add(r);
   }
-  const ops: Op[] = order.map((r) => r.op ?? r.upd!).filter(Boolean);
+  const ops: Op[] = [...order].map((r) => r.op ?? (r.upd ? { ...r.upd, fill: true } : { t: "c_same", id: r.id }));
   skips.sort((a, b) => a.row - b.row);
   const nNew = ops.filter((o) => o.t === "c_new").length;
   const have = new Set(tagList.map((y) => lc(y.name)));
@@ -369,7 +245,7 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
   const nMailOff = ops.reduce((n, o) => n + ("mail_off" in o && o.mail_off ? 1 : 0), 0);
   const nConsents = ops.reduce((n, o) => n + ("consents" in o ? o.consents?.length ?? 0 : 0), 0);
   const contact: ContactPreview = { cols, ...(nConsents ? { consents: nConsents } : {}), ...("send_mail" in file.cols || (file.stibee && opts.mail === "off") ? { mail_off: nMailOff } : {}), ...(file.stibee ? { stibee: { mail: opts.mail ?? null, ask: !("send_mail" in file.cols), consent: nConsents, no_date: ops.reduce((n, o) => n + ("consents" in o ? o.consents?.filter((c) => c.meta).length ?? 0 : 0), 0), blocked, ad: [file.stibee.ad, file.stibee.adAt, file.stibee.adOff].flatMap((i) => i === null ? [] : [file.header[i].replace(/^\uFEFF/, "").trim()]) } } : {}), new_tags: newTags.size, new_tag_names: [...newTagNames.values()].slice(0, 20), unmatched_cols: xcols.filter((c) => !c.def).map((c) => c.h), site_missing: siteMissing.slice(0, 50), site_missing_total: siteMissing.length, site: fileSite };
-  const summary: Summary = { kind: "contacts", rows: file.rows.length, new: nNew, updated: ops.length - nNew, skipped: skips.length, locked: await lockedOf(ws, nNew), conversations: 0, messages: 0, contacts_created: nNew, contact };
+  const summary: Summary = { kind: "contacts", rows: file.rows.length, new: nNew, updated: ops.filter((o) => o.t === "c_upd").length, skipped: skips.length, locked: await lockedOf(ws, nNew), conversations: 0, messages: 0, contacts_created: nNew, contact };
   return { v: 1, kind: "contacts", file_name: fileName, header: file.header, skips, chunks: batches(ops, CHUNK.contacts), summary };
 }
 
@@ -433,7 +309,7 @@ async function planConversations(ws: string, file: ParsedFile, L: Locale, fileNa
       s: l.s === "contact" ? "contact" as const : "operator" as const, k: l.s === "note" ? "note" as const : "message" as const,
       a: l.s === "contact" ? null : ops.get(nrm(l.p.v.operator ?? "")) ?? null, b: l.body, at: l.at,
     }));
-    const status = ls.map((l) => l.status).find(Boolean) ?? "open";
+    const status = ls.map((l) => l.status).find(Boolean) ?? "closed";
     const conv: Op = { t: "conv", contact: r.id, status, msgs };
     const u = unitOf.get(r.id) ?? (units.push([]), units[units.length - 1]);
     unitOf.set(r.id, u); u.push(conv);
