@@ -128,7 +128,7 @@ await check("대화 계획: 새 대화, 메시지, 새 고객, 건너뜀(이유)
   assert.deepEqual([s.conversations, s.messages, s.contacts_created], [2, 5, 1], JSON.stringify(s));
   assert.equal(s.first?.conv, "A-1"); assert.equal(s.first?.msgs.length, 3); assert.equal(s.first?.status, "종료"); assert.deepEqual(s.first?.msgs.map((m) => m.who), ["고객", "알수없는 사람", "메모"]);
   const reasons = p.skips.map((k) => k.reason).join("|");
-  for (const x of ["보낸 시각을 읽을 수 없어요", "보낸 사람은", "고객 이메일, 휴대폰, 외부 ID가 모두 비어", "대화 번호가 비어"]) assert.ok(reasons.includes(x), x);
+  for (const x of ["보낸 시각을 읽을 수 없어요", "보낸 사람은", "고객 이메일, 휴대폰, 회원 번호가 모두 비어", "대화 번호가 비어"]) assert.ok(reasons.includes(x), x);
 });
 await check("대화 반영: 매칭, 새 고객, 상태, 시각, 사이트, import_id, 알림 소비자 건너뜀", async () => {
   const before = await cnt("contacts", (q) => q.eq("workspace_id", WS));

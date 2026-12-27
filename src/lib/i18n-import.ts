@@ -106,7 +106,7 @@ export const importEn: Record<string, string> = {
   "import.ask.col.name": "Name",
   "import.ask.col.email": "Email",
   "import.ask.col.phone": "Phone",
-  "import.ask.col.external_id": "Member ID",
+  "import.ask.col.external_id": "Member number",
   "import.ask.col.memo": "Customer memo",
   "import.ask.col.site": "Site",
   "import.ask.col.tags": "Tags",

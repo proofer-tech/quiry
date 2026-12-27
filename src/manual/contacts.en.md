@@ -62,7 +62,7 @@ Use one of two shapes.
 
 ### How the same customer is found
 
-quiry looks by member number (external ID) first, then email, then mobile number. The rows below can't be matched to one person, so they are not imported and are listed as skipped rows with the reason.
+quiry looks by member number first, then email, then mobile number. The rows below can't be matched to one person, so they are not imported and are listed as skipped rows with the reason.
 
 - The member number and the email point to different customers.
 - The email is the same but the member numbers differ.

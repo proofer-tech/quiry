@@ -30,9 +30,12 @@ const ALIASES: Record<string, string[]> = {
   "contacts.memo": ["note", "notes", "비고"], "contacts.site": ["website"],
   "contacts.send_mail": [...REFUSE_HEADERS, "수신 상태", "구독 상태", "구독상태", "subscribed", "subscription", "subscription status", "send mail", "email status", "mail status"],
   "contacts.send_mail_off_at": ["수신거부일", "수신거부 시각", "수신거부 일시", "구독취소일", "unsubscribed at", "unsubscribe date", "unsubscribed date", "mail off at"], "contacts.tags": ["tag", "labels"], "contacts.consent_item": ["consent item", "consent"], "contacts.consent_status": ["consent status"], "contacts.consent_at": ["consent time", "consented at"], "contacts.consent_version": ["consent version", "terms version"], "conversations.email": ["customer email", "e-mail"], "conversations.phone": ["customer phone", "mobile"],
-  "conversations.external_id": ["customer external id", "customer id"], "conversations.conv": ["conversation", "conversation id", "conversation no"],
+  "conversations.external_id": ["customer id", "회원 번호", "member number"], "conversations.conv": ["conversation", "conversation id", "conversation no"],
   "conversations.operator": ["operator", "agent"], "conversations.at": ["time", "sent at", "timestamp", "date"], "conversations.body": ["message", "text", "content"],
 };
+
+// 전에 쓰던 우리 머리글. 옛 템플릿과 내보내기 파일이 그대로 읽히게 지금 머리글과 같은 순위로 받는다
+const OLD_HEADERS: Record<string, string[]> = { "contacts.external_id": ["외부 ID", "External ID"], "conversations.external_id": ["고객 외부 ID", "Customer external ID"] };
 
 export const colLabel = (kind: TableKind, col: string, locale: Locale) => t(locale, `import.col.${kind}.${col}`);
 const norm = (s: string) => s.replace(/^﻿/, "").normalize("NFC").toLowerCase().replace(/[\s_\-()（）]/g, "");
@@ -91,7 +94,7 @@ function headerMap(kind: TableKind): Map<string, string> {
   const m = new Map<string, string>();
   for (const col of colsOf(kind)) {
     for (const l of ["ko", "en"] as const) m.set(norm(colLabel(kind, col, l)), col);
-    for (const a of ALIASES[`${kind}.${col}`] ?? []) m.set(norm(a), col);
+    for (const a of [...(ALIASES[`${kind}.${col}`] ?? []), ...(OLD_HEADERS[`${kind}.${col}`] ?? [])]) m.set(norm(a), col);
   }
   return m;
 }
@@ -171,7 +174,7 @@ const isSample = (cells: string[]) => {
 // 사람이 고른 열(columns), 우리 머리글(ko, en), 별칭과 흔한 이름 순이고, 같은 순위면 왼쪽 열이 갖는다. 밀린 열은 extra 다
 function contactSlots(header: string[], columns: Record<string, string>): Slot[] {
   const map = headerMap("contacts"), names = roleByName();
-  const own = new Set(CONTACT_IMPORT_COLS.flatMap((c) => (["ko", "en"] as const).map((l) => norm(colLabel("contacts", c, l)))));
+  const own = new Set(CONTACT_IMPORT_COLS.flatMap((c) => [colLabel("contacts", c, "ko"), colLabel("contacts", c, "en"), ...(OLD_HEADERS[`contacts.${c}`] ?? [])].map(norm)));
   const found = header.map((h, i): Slot & { rank: number } => {
     const head = h.replace(/^\uFEFF/, "").normalize("NFC").trim(), n = norm(head);
     const pick = Object.hasOwn(columns, i) ? columns[i] : undefined;

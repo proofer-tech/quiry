@@ -27,5 +27,25 @@ const srv = createServer((req, res) => { res.setHeader("content-type", "applicat
   assert.equal(neu.length, 1, "파일 안에서 같은 회원 ID는 한 고객이다");
   assert.equal(neu[0].external_id, "m-200");
   console.log("ok member-id plan");
+
+  // 옛 머리글과 새 템플릿, 내보내기 머리글은 모두 회원 번호 열로 읽는다
+  const { readImport, isParseError, templateCsv, colLabel, IMPORT_COLS, toCsv } = await import("../src/lib/import-csv");
+  const col = (kind: "contacts" | "conversations", text: string) => { const r = readImport(kind, text); assert.ok(!isParseError(r), text); return r.cols.external_id; };
+  for (const h of ["외부 ID", "External ID"]) assert.equal(col("contacts", `이름,${h}\r\nx,m-1\r\n`), 1, h);
+  for (const h of ["고객 외부 ID", "Customer external ID"]) assert.equal(col("conversations", `대화 번호,${h},보낸 사람,보낸 시각,내용\r\n1,m-1,고객,2026-01-01 10:00,hi\r\n`), 1, h);
+  // 옛 템플릿에 "회원 번호" 추가 필드가 있거나, 별칭 열(id)이 앞에 있어도 옛 머리글 열이 갖는다
+  assert.equal(col("contacts", "이름,외부 ID,회원 번호\r\nx,m-1,f\r\n"), 1);
+  assert.equal(col("contacts", "id,외부 ID\r\nx,m-1\r\n"), 1);
+  for (const l of ["ko", "en"] as const) {
+    for (const kind of ["contacts", "conversations"] as const) {
+      const head = templateCsv(kind, l).split("\r\n")[0];
+      assert.equal(col(kind, `${templateCsv(kind, l)}a,b,c,m-1,e,f,g,h,i\r\n`), head.split(",").indexOf(colLabel(kind, "external_id", l)), `template ${kind} ${l}`);
+    }
+    // 내보내기(privacy.ts)의 머리글도 colLabel 이다
+    assert.equal(col("contacts", toCsv([IMPORT_COLS.contacts.map((c) => colLabel("contacts", c, l)), ["a", "", "", "m-1", ""]])), 3, `export ${l}`);
+  }
+  assert.equal(colLabel("contacts", "external_id", "ko"), "회원 번호");
+  assert.equal(colLabel("contacts", "external_id", "en"), "Member number");
+  console.log("ok member-id headers");
   srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });
