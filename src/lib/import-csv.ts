@@ -282,9 +282,11 @@ export const isParseError = (x: ParsedFile | ParseError): x is ParseError => "er
 
 // 발송 메일 받기 칸의 값. 받음(on), 안 받음(off), 빈 칸(null: 지금 값을 둔다), 못 읽음(bad)
 const MAIL_ON = new Set(["받음", "구독중", "구독", "구독함", "발송", "subscribed", "subscribe", "receive", "receiving", "yes", "y", "true", "on", "1", "o"]);
-const MAIL_OFF = new Set(["안받음", "받지않음", "수신거부", "수신거부함", "거부", "구독취소", "구독해지", "해지", "unsubscribed", "unsubscribe", "optout", "optedout", "notreceiving", "no", "n", "false", "off", "0", "x"]);
+// 동의 열이 철회로 읽는 낱말. 발송 메일 받기도 이 낱말은 안 받음이다(MAIL_OFF 가 그대로 담는다)
+export const WITHDRAWN_WORDS = ["거부", "거부함", "철회", "철회함", "수신거부", "수신거부함", "withdrawn", "withdraw", "revoked", "revoke", "unsubscribed", "optout", "optedout"];
+const MAIL_OFF = new Set([...WITHDRAWN_WORDS, "안받음", "받지않음", "구독취소", "구독해지", "해지", "unsubscribe", "notreceiving", "no", "n", "false", "off", "0", "x"]);
 export function readSendMail(v: string): "on" | "off" | "bad" | null {
-  const k = v.trim().toLowerCase().replace(/[\s_\-]/g, "");
+  const k = v.normalize("NFC").trim().toLowerCase().replace(/[\s_\-]/g, "");
   if (!k) return null;
   return MAIL_OFF.has(k) ? "off" : MAIL_ON.has(k) ? "on" : "bad";
 }
@@ -294,8 +296,8 @@ export type Agree = "yes" | "no" | "withdrawn" | "unknown";
 const AGREE: Record<string, Agree> = Object.fromEntries(([
   ["yes", ["y", "예", "네", "동의", "동의함", "true", "1", "o", "yes", "agree", "agreed", "grant", "granted"]],
   ["no", ["", "n", "아니오", "아니요", "미동의", "동의안함", "false", "0", "x", "no"]],
-  ["withdrawn", ["거부", "거부함", "철회", "철회함", "수신거부", "수신거부함", "withdrawn", "withdraw", "revoked", "revoke", "unsubscribed", "optout", "optedout"]],
-] as const).flatMap(([a, words]) => words.map((w) => [w, a])));
+  ["withdrawn", WITHDRAWN_WORDS],
+] as [Agree, string[]][]).flatMap(([a, words]) => words.map((w) => [w, a])));
 export function readAgree(v: string): Agree {
   const k = v.normalize("NFC").trim().toLowerCase().replace(/\s+/g, "");
   return Object.hasOwn(AGREE, k) ? AGREE[k] : "unknown";

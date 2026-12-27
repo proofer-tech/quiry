@@ -444,6 +444,18 @@ try {
     await offNow("n14-st@example.com");
   });
 
+  await check("[철회 낱말] 수신거부 열의 거부함, 철회 같은 값은 발송 메일을 끄고, 동의안함, 미동의, 모름은 바꾸지 않는다", async () => {
+    const W = await mkSpace("wd", A);
+    const off = ["거부함", "철회", "철회함", "withdrawn", "withdraw", "revoked", "revoke"], keep = ["동의안함", "미동의", "모름"];
+    const rows = [...off, ...keep].map((v, i) => [`w${i}`, `wd${i}@example.com`, v]);
+    await run(A, W, csv(["이름", "이메일"], rows.map((r) => r.slice(0, 2)))); // 이미 메일을 받던 고객
+    const r = await run(A, W, csv(["이름", "이메일", "수신거부"], rows));
+    assert.deepEqual(r.view.skipped, []);
+    assert.deepEqual(r.view.unread.map((u: any) => u.row), keep.map((_, i) => off.length + i + 2));
+    for (const [i, u] of r.view.unread.entries()) assert.ok(u.reason.includes(keep[i]), u.reason);
+    for (const [i, [, email, v]] of rows.entries()) assert.equal(!!(await contactOf(W.id, email)).send_mail_off_at, i < off.length, v);
+  });
+
   // ---- 번호 30 ----
   await check("[번호 30] 가져오기, 되돌리기, 다시 가져오기 동안 알림, 발송, 웹훅 전달 기록이 0건이다", async () => {
     const W = await mkSpace("s30", A);

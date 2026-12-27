@@ -1,7 +1,7 @@
 // 가져오기 파일 읽기 시험(DB 없음): 열 이름과 자리, 채널, 항목별 동의한 날, 값 읽기, 뒤집힌 수신거부, 사람이 바꾼 열 자리.
 // 실행: npx -y tsx scripts/test-import-read.ts
 import assert from "node:assert/strict";
-import { isParseError, readAgree, readImport, readSendMail, type ColInfo, type ParsedFile } from "../src/lib/import-csv";
+import { isParseError, readAgree, readImport, readSendMail, WITHDRAWN_WORDS, type ColInfo, type ParsedFile } from "../src/lib/import-csv";
 
 const read = (header: string[], row: string[] = [], columns?: Record<string, string>): ParsedFile => {
   const csv = [header, header.map((_, i) => row[i] ?? "")].map((r) => r.map((c) => `"${c}"`).join(",")).join("\r\n");
@@ -64,7 +64,12 @@ for (const v of ["Y", "예", "동의", "동의함", "true", "1", "O", " y "]) as
 for (const v of ["N", "아니오", "미동의", "false", "0", "X", "", "  "]) assert.equal(readAgree(v), "no", v);
 for (const v of ["거부", "철회", "수신거부"]) assert.equal(readAgree(v), "withdrawn", v);
 for (const v of ["몰라요", "2", "constructor"]) assert.equal(readAgree(v), "unknown", v);
-// 발송 메일 받기 읽기는 그대로
+// 동의 열이 철회로 읽는 낱말은 발송 메일 받기도 안 받음이다. 두 목록이 어긋나면 여기서 실패한다
+for (const v of ["거부함", "철회", "철회함", "withdrawn", "withdraw", "revoked", "revoke"]) assert.ok(WITHDRAWN_WORDS.includes(v), v);
+for (const v of WITHDRAWN_WORDS) for (const w of [v, ` ${v.toUpperCase()} `, v.normalize("NFD")]) assert.deepEqual([readAgree(w), readSendMail(w)], ["withdrawn", "off"], w);
+// 동의 없음이나 모르는 값은 발송 메일 받기를 바꾸지 않는다
+for (const v of ["동의안함", "미동의", "모름"]) assert.equal(readSendMail(v), "bad", v);
+// 나머지 발송 메일 받기 읽기는 그대로
 assert.deepEqual(["Y", "N", "수신거부", "예", ""].map(readSendMail), ["on", "off", "off", "bad", null]);
 
 // 6. 수신거부 열은 뜻이 뒤집히고, 받음을 묻는 이름은 그대로
