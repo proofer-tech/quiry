@@ -8,7 +8,7 @@ import { consentTemplateCsv, decodeCsv, IMPORT_LIMITS, templateCsv, type ImportK
 import {
   applyChunk, belongsTo, buildFormPlan, buildPlan, formQuestions, formTemplateCsv, contactFieldNames, emitPreviewed, importLocale, IMPORT_PERM, IMPORT_UNDO_MS, isFail, skipsCsv, undoImport, undoPreview, workspaceTz, type ExtraChoice, type PlanOpts,
 } from "@/lib/import";
-import { dropDrafts, dropPlan, expiresAt, fileHash, hasConsents, importOf, loadPlan, loadResult, loadSource, openImports, recentImports, savePlan, saveSource, tokenOk, type Source } from "@/lib/import-store";
+import { dropDrafts, dropPlan, expiresAt, fileHash, hasConsents, importOf, loadPlan, loadResult, loadSource, openImports, recentImports, savedCount, savePlan, saveSource, tokenOk, type Source } from "@/lib/import-store";
 import { askImport, cleanAnswers, type ImportFrom } from "@/lib/import-ask";
 import { setService } from "@/lib/settings/services";
 import { isTermsName } from "@/lib/import-consent";
@@ -41,11 +41,11 @@ function planOpts(q: URLSearchParams): PlanOpts {
 // GET (질의 없음) -> {recent: 최근 고객 가져오기}
 // POST ?action=preview&kind=<종류> (본문: 파일 바이트, x-gzip: 1 이면 gzip)  -> 미리보기와 계획 토큰. DB 에 쓰지 않는다
 //   고객 파일은 site=<사이트 id>(파일 전체 사이트)와 extra=<JSON {열 이름: "field"|"memo"|"skip"}>(맞는 필드가 없는 열 처리, 기본 skip)도 받는다
-// POST ?action=apply (본문 JSON {token, n, import_id})  -> 조각 n 반영. 마지막 조각이면 끝낸다
+// POST ?action=apply (본문 JSON {token, n, import_id})  -> 조각 n 반영. 마지막 조각이면 끝낸다. saved 는 지금까지 저장한 고객 수
 // POST ?action=undo {import_id}, POST ?action=cancel {token}
 // 질문하는 가져오기 창(고객, 계약 docs/import.md 3절):
 //   POST ?action=plan&kind=contacts&from=lead|term|set&name=&site= (본문: 파일) -> PlanView
-//   POST ?action=answer {token, answers?} -> 다시 계산한 PlanView. 파일은 다시 올리지 않는다. answers 가 없으면 보관한 답 그대로(다시 열기)
+//   POST ?action=answer {token, answers?} -> 다시 계산한 PlanView. 파일은 다시 올리지 않는다. answers 가 없으면 보관한 답 그대로(다시 열기, 이어서 하기)
 //   GET ?open=1&kind= -> {open: 이어서 할 수 있는 것}, POST ?action=undo_preview {import_id} -> 되돌리면 생기는 일
 //   GET ?result=<import_id> -> 줄마다 무엇이 되었는지 CSV(고객). 24시간이 지났거나 되돌렸으면 410
 // 시작 전 계획은 올린 사람만, 시작한 가져오기는 같은 권한이 있는 멤버가 연다
@@ -87,7 +87,7 @@ async function ask(ctx: ConsoleCtx, token: string, src: Source, first: boolean) 
   // 머리글과 예시 줄만 있는 파일은 빈 파일이다. 보관하지 않고 창의 파일 단계에서 알린다
   if (first && !view.file.rows) return err("empty", 422, { message: t(ctx.locale, "import.err.empty") });
   await savePlan(wsId, token, {
-    ...plan, by: src.by, sha256: src.sha256, expires_at: src.expires_at,
+    ...plan, view, by: src.by, sha256: src.sha256, expires_at: src.expires_at,
     ...(view.left || view.errors.length || view.nothing_to_save ? { not_ready: true as const } : {}),
     ...(view.questions.some((q) => q.id === "enable_term" && q.answer === "on") ? { enable_term: true as const } : {}),
   });
@@ -205,8 +205,14 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       if (!tokenOk(b.token)) return err("bad_request", 400);
       const src = await loadSource(ctx.workspace.id, b.token);
       if (!src) return err("plan_gone", 410);
+      if (await importOf(ctx.workspace.id, b.token)) {
+        // 시작한 계획은 바꾸지 않는다. answers 없이 부르면(이어서 하기) 시작할 때의 질문과 숫자를 그대로 준다
+        const plan = b.answers === undefined ? await loadPlan(ctx.workspace.id, b.token) : null;
+        if (!plan?.view) return err("order", 409);
+        if (hasConsents(plan) && !ctx.can("term.write")) return err("forbidden", 403);
+        return NextResponse.json({ token: b.token, expires_at: src.expires_at, ...plan.view, answers: cleanAnswers(src.answers) });
+      }
       if (src.by !== ctx.account.id) return err("not_found", 404);
-      if (await importOf(ctx.workspace.id, b.token)) return err("order", 409); // 시작한 계획은 바꾸지 않는다
       return ask(ctx, b.token, b.answers === undefined ? src : { ...src, answers: b.answers ?? {} }, false);
     }
     if (action === "apply" || action === "cancel") {
@@ -214,7 +220,15 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       const wsCtx = await requireAccount(ws);
       if (!tokenOk(b.token)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
       const plan = await loadPlan(wsCtx.workspace.id, b.token);
-      if (!plan) return NextResponse.json({ error: "plan_gone" }, { status: 410 });
+      if (!plan) {
+        // 마지막 조각의 응답을 못 받고 다시 보낸 경우: 계획은 이미 지웠으니 끝난 가져오기의 결과를 준다
+        const did = action === "apply" ? await importOf(wsCtx.workspace.id, b.token) : null;
+        const imp = did && (await belongsTo(wsCtx.workspace.id, did.id));
+        if (imp?.status !== "applied") return NextResponse.json({ error: "plan_gone" }, { status: 410 });
+        const ctx = await guard(params, imp.kind, imp.form_id);
+        if (ctx instanceof Response) return ctx;
+        return NextResponse.json({ import_id: imp.id, n: Number(b.n) || 0, total: (imp.counts.chunk ?? 0) + 1, done: true, counts: imp.counts, saved: await savedCount(imp.id) });
+      }
       const ctx = await guard(params, plan.kind, plan.form_id);
       if (ctx instanceof Response) return ctx;
       const started = await importOf(ctx.workspace.id, b.token);
@@ -251,7 +265,7 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
         await dropPlan(ctx.workspace.id, b.token);
         await logProcessing(ctx, "contact.edit", { type: "import", id: step.import_id }, { import: plan.kind, ...(step.counts ?? {}) });
       }
-      return NextResponse.json(step);
+      return NextResponse.json({ ...step, saved: await savedCount(step.import_id) });
     }
     if (action === "undo") {
       const { ws } = await params;

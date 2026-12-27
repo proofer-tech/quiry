@@ -8,7 +8,7 @@ import type { PlanView } from "../src/lib/import-ask";
 
 // 컴포넌트가 싣는 CSS 는 빈 모듈로 읽는다
 registerHooks({ load: (url, ctx, next) => (url.endsWith(".css") ? { format: "module", source: "", shortCircuit: true } : next(url, ctx)) });
-const { ImportPlanFoot, ImportPlanNumbers } = await import("../src/components/import/ImportPlanPane");
+const { ImportPlanFoot, ImportPlanNumbers, numberRows } = await import("../src/components/import/ImportPlanPane");
 
 // import-props.ts 의 importNumbersText 는 server-only 라 같은 키를 사전에서 바로 읽는다
 const L = new Proxy({ locale: "ko-KR" } as Record<string, string>, { get: (o, k: string) => o[k] ?? t("ko", `import.num.${k}`) }) as Parameters<typeof ImportPlanFoot>[0]["labels"];
@@ -28,6 +28,8 @@ const disabled = (html: string) => / disabled=""/.test(html);
 const all = view({ numbers: { new: 1250, existing: 31, ad_sms: 5, opted_out: 4, consents_existing: 2, old_consents: 3, tags_new: 2, fields_new: ["참여 동기"], mail_off: 7, no_consent: 1, skipped: 32 }, limit: { over: true, after: 2434, max: 1000, consented_only: { contacts: 900, after: 990 } }, no_consent: [{ row: 9, reason: "항목 없음" }] });
 assert.deepEqual(dt(pane(all)), ["새 고객", "이미 있는 고객", "광고 메일 받는 고객", "광고 문자 받는 고객", "전에 수신 거부한 고객", "이용약관 동의", "이미 있는 동의", "동의한 지 2년 지난 고객", "새로 만드는 약관", "새로 만드는 태그", "새로 만드는 추가 필드", "발송 메일 안 받는 고객", "가져온 뒤 전체 고객", "동의 없이 가져오는 고객", "건너뛰는 줄"]);
 assert.ok(!dt(pane(all, "term")).includes("새로 만드는 약관"));
+assert.ok(numberRows(all, "term", L, true).some((r) => r.k === "새로 만드는 약관"), "끝 화면은 약관에서 열어도 만든 약관을 보인다");
+assert.ok(!renderToStaticMarkup(h(ImportPlanNumbers, { view: all, from: "lead", labels: L, base: "", planHref: "", busy: true, consentedOnly: true, onConsentedOnly: none, onRefresh: none })).includes("모두 가져오기"), "가져오는 중에는 답을 바꾸지 않는다");
 assert.deepEqual(dt(pane(view())), ["새 고객", "광고 메일 받는 고객", "이용약관 동의", "새로 만드는 약관"]);
 for (const s of ["1,281명", "31명 · 빈칸만 채움", "4명 · 거부 그대로", "2,434명", "32줄", "Free는 고객 1,000명까지예요.", 'target="_blank"', "동의한 고객 900명만 가져오기"]) assert.ok(pane(all).includes(s), s);
 assert.ok(pane(view(), "lead", true).includes("모두 가져오기"));

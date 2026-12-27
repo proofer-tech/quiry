@@ -79,9 +79,9 @@ try {
   await check("중간에 끊고 다른 멤버가 이어서 해도 수가 맞는다", async () => {
     const before = await count("contacts", W.id);
     const v = await plan(A, W, many("r", 450));
-    await answer(A, W, v.token, ANS);
+    const seen = await answer(A, W, v.token, ANS);
     const first = await apply(A, W, v.token);
-    assert.deepEqual([first.status, first.j.done, first.j.total], [200, false, 3], JSON.stringify(first.j));
+    assert.deepEqual([first.status, first.j.done, first.j.total, first.j.saved], [200, false, 3, 200], JSON.stringify(first.j));
     const again = await apply(A, W, v.token); // 응답을 못 받고 0번을 다시 보낸 경우
     assert.equal(again.j.import_id, first.j.import_id, "새 가져오기를 또 만들지 않는다");
     assert.equal((await call(A, W, "action=answer", { token: v.token, answers: ANS })).status, 409, "시작한 계획은 바꾸지 않는다");
@@ -90,10 +90,18 @@ try {
     assert.equal((await apply(C, W, v.token, 1, first.j.import_id)).status, 403);
     const o = (await call(B, W, "open=1&kind=contacts")).j.open.find((x: any) => x.token === v.token);
     assert.deepEqual([o.import_id, o.next, o.total, o.by, o.file_name], [first.j.import_id, 1, 3, "a", "t.csv"]);
+    assert.deepEqual([o.contacts, o.mine, o.from, (await call(A, W, "open=1&kind=contacts")).j.open.find((x: any) => x.token === v.token).mine], [200, false, "lead", true]);
+    // 이어서 하는 화면은 시작할 때의 질문과 숫자를 그대로 본다. 볼 수 없는 멤버에게는 주지 않는다
+    const kept = await call(B, W, "action=answer", { token: v.token });
+    assert.deepEqual([kept.status, kept.j.numbers, kept.j.questions, kept.j.answers], [200, seen.numbers, seen.questions, seen.answers]);
+    assert.equal((await call(C, W, "action=answer", { token: v.token })).status, 403);
     assert.equal((await apply(D, X, v.token, 1, first.j.import_id)).status, 410);
     assert.equal((await apply(B, W, v.token, 1, first.j.import_id)).status, 200);
     const last = await apply(B, W, v.token, 2, first.j.import_id);
-    assert.deepEqual([last.j.done, last.j.counts.contacts_new, last.j.counts.consents_saved], [true, 450, 450], JSON.stringify(last.j));
+    assert.deepEqual([last.j.done, last.j.counts.contacts_new, last.j.counts.consents_saved, last.j.saved], [true, 450, 450, 450], JSON.stringify(last.j));
+    const lost = await apply(B, W, v.token, 2, first.j.import_id); // 마지막 응답을 못 받고 다시 보낸 경우
+    assert.deepEqual([lost.status, lost.j.done, lost.j.import_id, lost.j.saved, lost.j.counts.consents_saved], [200, true, first.j.import_id, 450, 450]);
+    assert.equal((await apply(D, X, v.token, 2, first.j.import_id)).status, 410);
     assert.equal(await count("contacts", W.id) - before, 450);
     const res = await result(B, W, first.j.import_id);
     assert.deepEqual([res.status, res.bom, res.rows.length], [200, true, 450]);

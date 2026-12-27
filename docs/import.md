@@ -174,8 +174,8 @@ askImport({ ws, text, name?, L, tz?, answers?, can, from?, site? }): Promise<{ p
 | `POST ?action=answer` `{token, answers?}` | 답 전체를 보내고 다시 계산한 `PlanView` 를 받는다. 파일은 다시 올리지 않는다. `answers` 를 빼면 보관한 답 그대로 계산한다(다시 열기) |
 | `GET` (질의 없음) | 최근 고객 가져오기 `{recent: RecentImport[]}` |
 | `GET ?template=contacts&from=term&site=<id>` | 약관 템플릿 CSV |
-| `POST ?action=apply` `{token, n, import_id}` | 지금과 같다. 필수 질문이 남았으면 409 `not_ready`, 한도를 넘으면 409 `over_limit` `{after, limit}` |
-| `GET ?open=1&kind=` | 이어서 할 수 있는 것: 올린 사람의 시작 전 계획과, 같은 권한이 있는 멤버의 멈춘 가져오기 `{token, import_id, next, total, file_name, at, by, from, site}` |
+| `POST ?action=apply` `{token, n, import_id}` | 지금 응답에 `saved`(지금까지 저장한 고객 수)를 더한다. 필수 질문이 남았으면 409 `not_ready`, 한도를 넘으면 409 `over_limit` `{after, limit}` |
+| `GET ?open=1&kind=` | 이어서 할 수 있는 것: 올린 사람의 시작 전 계획과, 같은 권한이 있는 멤버의 멈춘 가져오기 `{token, import_id, next, total, file_name, at, by, from, site, mine, contacts}` |
 | `POST ?action=undo_preview` `{import_id}` | `{remove_contacts, keep_contacts, revert_contacts, void_consents, until}` |
 | `GET ?result=<import_id>` | 결과 CSV. 24시간이 지났거나 되돌렸으면 410 |
 | `GET ?skips=<token>` | 건너뛰는 줄 CSV(지금과 같다) |
@@ -224,10 +224,12 @@ type Numbers = {                          // null 은 답을 기다리는 숫자
 
 구현에서 정한 것:
 
-- `GET ?open=1&kind=` 의 응답은 `{open: [{token, import_id, next, total, file_name, at, by, from, site}]}` 다. `by` 는 올린 사람의 이름이다. 시작 전 계획은 `import_id` 가 null, `next` 가 0 이고, `from`, `site` 는 올린 화면이다(화면은 같은 곳에서 올린 것만 다시 연다). 멈춘 가져오기는 `from`, `site` 가 null 이다. `kind=form_responses` 는 `form_id` 도 받는다. 동의가 든 가져오기는 `term.write` 가 있어야 보인다.
+- `GET ?open=1&kind=` 의 응답은 `{open: [{token, import_id, next, total, file_name, at, by, from, site, mine, contacts}]}` 다. `by` 는 올린 사람의 이름, `mine` 은 내가 올렸는지, `contacts` 는 저장한 고객 수다. 시작 전 계획은 `import_id` 가 null, `next` 가 0 이고, `from`, `site` 는 올린 화면이다(화면은 같은 곳에서 올린 것만 다시 연다). 멈춘 가져오기도 `plan` 으로 올렸으면 `from`, `site` 가 있고, 지금 화면의 `preview` 로 올린 것은 null 이다. `kind=form_responses` 는 `form_id` 도 받는다. 동의가 든 가져오기는 `term.write` 가 있어야 보인다.
 - 다시 열기: `open` 에서 시작 전 토큰을 찾아 `answer` 를 `answers` 없이 부른다. 올린 지 24시간까지다.
 - `plan` 으로 새 파일을 올리면 그 사람의 시작 전 계획은 모두 버린다(어느 화면에서 올렸든). 새 파일을 읽지 못하면(422) 앞의 것을 둔다.
 - 올린 사람이 아닌 사람이 시작 전 토큰을 쓰면 404 `not_found`, 없거나 만료됐으면 410 `plan_gone`, 시작한 계획의 답을 바꾸면 409 `order` 다.
+- 시작한 계획에 `answers` 없이 `answer` 를 부르면 다시 계산하지 않고 시작할 때의 `PlanView` 를 준다(이어서 하는 화면이 같은 숫자를 보인다). 이어서 할 권한이 있는 멤버도 받는다. 동의가 들었는데 `term.write` 가 없으면 403 이다.
+- 마지막 조각의 응답을 못 받고 `apply` 를 다시 보내면, 계획은 이미 지웠지만 끝난 가져오기의 `{done: true, import_id, counts, saved}` 를 준다.
 - `over_limit` 과 `not_ready` 의 409 에는 화면에 그대로 보일 `message` 가 있다.
 - 0번 조각을 다시 보내면 같은 토큰의 가져오기를 이어 간다(새로 만들지 않는다).
 - 24시간이 지난 원본과 계획은 열 때 바로 지우고, 열지 않은 것은 매시 크론(`/api/cron/collect`)과 파기 크론이 지운다.

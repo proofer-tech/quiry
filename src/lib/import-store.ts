@@ -5,7 +5,7 @@ import { toCsv, type ImportKind } from "./import-csv";
 import { t } from "./i18n";
 import type { Plan } from "./import";
 import { batches } from "./import-match";
-import type { ImportFrom } from "./import-ask";
+import type { ImportFrom, PlanView } from "./import-ask";
 
 // 올린 파일과 계획의 보관, 이어서 하기, 파기(계약 docs/import.md 3절). attachments 버킷 <ws>/imports/ 아래:
 //   <토큰>.src  올린 파일과 답(답을 바꿀 때 파일을 다시 올리지 않으려고 둔다)
@@ -19,7 +19,8 @@ export const fileHash = (buf: Buffer) => createHash("sha256").update(buf).digest
 
 // by: 올린 사람(시작 전에는 이 사람만 연다). gate: 남은 질문이나 오류가 있거나 저장할 것이 없어 반영하지 않는다.
 // enable_term: 약관과 동의를 켜겠다고 답했다(시작이 통과한 뒤에 켠다)
-export type StoredPlan = Plan & { by?: string; expires_at?: string; sha256?: string; not_ready?: true; enable_term?: true };
+// view: 시작할 때 화면이 보던 질문과 숫자. 시작한 뒤에는 다시 계산하면 수가 달라져서 이것을 그대로 보인다
+export type StoredPlan = Plan & { by?: string; expires_at?: string; sha256?: string; not_ready?: true; enable_term?: true; view?: PlanView };
 export type Source = {
   text: string; name: string; from: ImportFrom; site: string | null; answers: unknown;
   by: string; sha256: string; created_at: string; expires_at: string; total: number;
@@ -57,8 +58,15 @@ export async function importOf(ws: string, token: string): Promise<{ id: string;
 
 export const hasConsents = (plan: Plan) => plan.chunks.some((c) => c.some((o) => o.t === "setup" || ((o.t === "c_new" || o.t === "c_upd") && !!o.consents?.length)));
 
-// from, site: 시작 전 계획을 올린 화면(같은 화면에서만 다시 연다). 시작한 가져오기는 null
-export type OpenImport = { token: string; import_id: string | null; next: number; total: number; file_name: string; at: string; by: string | null; from: ImportFrom | null; site: string | null };
+// 이 가져오기가 지금까지 저장한 고객 수
+export async function savedCount(importId: string): Promise<number> {
+  const r = await db().from("import_contacts").select("contact_id", { count: "exact", head: true }).eq("import_id", importId);
+  if (r.error) throw new Error(r.error.message);
+  return r.count ?? 0;
+}
+
+// from, site: 올린 화면(같은 화면에서만 다시 연다. 지금 화면의 preview 로 시작한 것은 null). mine: 내가 올린 것. contacts: 저장한 고객 수
+export type OpenImport = { mine: boolean; contacts: number; token: string; import_id: string | null; next: number; total: number; file_name: string; at: string; by: string | null; from: ImportFrom | null; site: string | null };
 type Perms = { canTerm: boolean; canEnableTerm: boolean };
 
 // 멈춘 가져오기를 이 사람이 이어서 할 수 있으면 다음 조각과 조각 수, 아니면 null.
@@ -105,11 +113,13 @@ export async function openImports(a: { ws: string; account: string; kind: Import
   if (a.formId) q = q.eq("form_id", a.formId);
   for (const r of must(await q) as { id: string; file_name: string | null; account_id: string | null; plan_token: string; plan_expires_at: string; counts: { chunk?: number }; created_at: string }[]) {
     const step = await resumable(a.ws, r, a);
-    if (step) out.push({ ...step, import_id: r.id, file_name: r.file_name ?? "", at: r.created_at, by: null, from: null, site: null, account: r.account_id });
+    if (!step) continue;
+    const [src, contacts] = await Promise.all([a.kind === "contacts" ? loadSource(a.ws, step.token) : null, savedCount(r.id)]);
+    out.push({ ...step, import_id: r.id, file_name: r.file_name ?? "", at: r.created_at, by: null, from: src?.from ?? null, site: src?.site ?? null, mine: r.account_id === a.account, contacts, account: r.account_id });
   }
   if (a.kind === "contacts") {
     for (const { token, src } of await drafts(a.ws, a.account)) {
-      out.push({ token, import_id: null, next: 0, total: src.total, file_name: src.name, at: src.created_at, by: null, from: src.from, site: src.site, account: src.by });
+      out.push({ token, import_id: null, next: 0, total: src.total, file_name: src.name, at: src.created_at, by: null, from: src.from, site: src.site, mine: true, contacts: 0, account: src.by });
     }
   }
   const name = await accountNames(out.map((x) => x.account));
@@ -140,14 +150,13 @@ export async function recentImports(a: { ws: string } & Perms): Promise<RecentIm
   const name = await accountNames(rows.map((r) => r.account_id));
   return Promise.all(rows.map(async (r) => {
     const at = r.applied_at ?? r.created_at, until = Date.parse(at) + IMPORT_UNDO_MS;
-    const linked = await db().from("import_contacts").select("contact_id", { count: "exact", head: true }).eq("import_id", r.id);
-    if (linked.error) throw new Error(linked.error.message);
+    const saved = await savedCount(r.id);
     const step = r.status === "running" ? await resumable(a.ws, r, a) : null;
     const consents = (r.counts.consents_saved ?? 0) + (r.counts.withdrawals_saved ?? 0);
     return {
       import_id: r.id, status: r.status, file_name: r.file_name ?? "", at, by: name(r.account_id),
       // import_contacts 가 생기기 전의 가져오기는 그때 센 수를 쓴다
-      contacts: linked.count || (r.counts.contacts_new ?? 0) + (r.counts.contacts_updated ?? 0),
+      contacts: saved || (r.counts.contacts_new ?? 0) + (r.counts.contacts_updated ?? 0),
       undo_until: until > Date.now() && (!consents || a.canTerm) ? new Date(until).toISOString() : null,
       token: step?.token ?? null, next: step?.next ?? null, total: step?.total ?? null,
     };

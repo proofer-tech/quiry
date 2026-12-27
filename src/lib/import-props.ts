@@ -4,6 +4,8 @@ import { t as tr, tn, type Locale } from "@/lib/i18n";
 import type { FileStepLabels } from "@/components/import/ImportWindow";
 import type { NumbersLabels } from "@/components/import/ImportPlanPane";
 import type { AskLabels } from "@/components/import/ImportAsk";
+import type { DialogLabels } from "@/components/import/ImportDialog";
+import type { UndoLabels } from "@/components/import/ImportUndo";
 import { recentImport } from "@/lib/import";
 import type { ConsoleCtx } from "@/lib/console-auth";
 
@@ -54,4 +56,22 @@ export function importWindowText(L: Locale, from: "lead" | "term" | "set") {
 export function importAskText(L: Locale): AskLabels {
   const keys = ["file", "fileRows", "other", "otherAria", "found", "foundStibee", "change", "changeAria", "keep", "colAria", "paste", "textAria", "since", "use", "add", "needBody", "needDate", "saved", "noText", "termsTitle", "failed"] as const;
   return { ...Object.fromEntries(keys.map((k) => [k, tr(L, `import.q.${k}`)])), savedOne: tn(L, "import.q.saved", 1, { n: "{n}" }) } as AskLabels;
+}
+
+// 되돌리기 확인(ImportUndo)의 문구. 목록, 약관, 설정에서도 쓴다
+export function importUndoText(L: Locale): UndoLabels {
+  const keys = ["ask", "keep", "undo", "undoN", "cancel", "busy", "undone", "failed", "forbidden"] as const;
+  return {
+    locale: L === "en" ? "en-US" : "ko-KR", ...Object.fromEntries(keys.map((k) => [k, tr(L, `import.back.${k}`)])),
+    undo_expired: tr(L, "import.err.undoExpired"), undo_done: tr(L, "import.err.undoDone"), not_found: tr(L, "import.err.notFound"),
+  } as UndoLabels;
+}
+
+// 고객 가져오기 창 하나(ImportDialog)의 문구 전부
+export function importDialogText(L: Locale, from: "lead" | "term" | "set"): DialogLabels {
+  const keys = ["opening", "after", "progress", "bar", "stopped", "resume", "stopAsk", "stop", "go", "stopping", "done", "keepSource", "undo", "result", "view", "close", "until", "failed", "forbidden"] as const;
+  return {
+    win: importWindowText(L, from), ask: importAskText(L), num: importNumbersText(L), undo: importUndoText(L),
+    run: { ...Object.fromEntries(keys.map((k) => [k, tr(L, `import.run.${k}`)])), planGone: tr(L, "import.err.planGone") } as DialogLabels["run"],
+  };
 }
