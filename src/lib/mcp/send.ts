@@ -68,7 +68,7 @@ export function registerSend(server: Srv) {
       try { const { send_id, ...patch } = a; return json(out(await updateSend(t.workspaceId, send_id, patch))); } catch (e) { return fail(e); }
     });
 
-  reg("send_test", { send_id: z.string().uuid(), to: z.array(z.string().max(254)).min(1).max(5) }, async (a: { send_id: string; to: string[] }, ctx: unknown) => {
+  reg("send_test", { send_id: z.string().uuid(), to: z.array(z.string().max(254)).min(1) }, async (a: { send_id: string; to: string[] }, ctx: unknown) => {
     const t = tokOf(ctx);
     const no = requireKey(t, "send.write");
     if (no) return no;

@@ -1333,7 +1333,7 @@ export const sendEn: Record<string, string> = {
   "mcp.remove_send_domain.title": "Remove a sender domain",
   "mcp.remove_send_domain.description": "Remove a domain and clear it from the workspace sender setting. Key: send.write",
   "mcp.send_test.title": "Send a test email",
-  "mcp.send_test.description": "Send a test copy of a send to up to 5 addresses. Does not change any customer. Key: send.write",
+  "mcp.send_test.description": "Send a test copy of a send to active members of this workspace. If any address is not an active member, nothing is sent. Uses no credits and does not change any customer. Key: send.write",
   "mcp.schedule_send.title": "Send or schedule",
   "mcp.schedule_send.description": "Confirm recipients and send now, or schedule when 'at' (ISO 8601 with offset) is given. This really sends email to customers. Sender details (company, address, contact) must be set. Key: send.deliver",
   "mcp.cancel_send.title": "Cancel a scheduled send",

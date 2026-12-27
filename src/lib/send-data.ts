@@ -34,7 +34,7 @@ const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audie
 export type GroupKind = "change" | "reconfirm" | "result";
 
 export class SendError extends Error {
-  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required" | "system_locked" | "suspended" | "invalid" | "ad_ack" | "limit" | "credit_short", public checks: SendCheck[] = []) { super(`send_${code}`); }
+  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required" | "system_locked" | "suspended" | "invalid" | "ad_ack" | "limit" | "credit_short" | "not_member", public checks: SendCheck[] = []) { super(`send_${code}`); }
 }
 const actorJson = (a: SendActor) => a;
 
@@ -445,32 +445,40 @@ export async function wsDeliver(_wsId: string): Promise<Deliver> {
   return PROVIDERS.ses;
 }
 
-// 테스트 발송: 받은 사람 기록 없이 한 주소로 보낸다. 수신 거부 링크는 눌러도 아무것도 바뀌지 않는 미리보기 주소다
+// 테스트 발송: 받은 사람 기록과 크레딧 차감 없이 보낸다. 수신 거부 링크는 눌러도 아무것도 바뀌지 않는 미리보기 주소다
+// quiry 공용 주소로 나가므로 그 워크스페이스의 활성 멤버에게만 보낸다. 아닌 주소(형식 오류 포함)가 하나라도 있으면 아무에게도 보내지 않는다
 export async function sendTest(wsId: string, id: string, to: string[], L: Locale, deliver?: Deliver): Promise<number> {
   const s = await getSend(wsId, id);
   if (!s) throw new SendError("not_found");
   const ws = await loadSendWs(wsId);
   if (!ws.send_enabled) throw new SendError("disabled");
+  const list = [...new Set(to.map((x) => x.trim().toLowerCase()))];
+  // ponytail: PostgREST 응답 상한(1000행)까지만 읽는다. 멤버가 그보다 많아지면 나눠 읽는다
+  const rows = must(await db().from("memberships").select("accounts(email)").eq("workspace_id", wsId).eq("status", "active")) as unknown as { accounts: { email: string | null } | null }[];
+  const members = new Set(rows.map((r) => r.accounts?.email?.trim().toLowerCase()));
+  if (list.some((x) => !members.has(x))) throw new SendError("not_member");
   deliver ??= await wsDeliver(wsId);
-  const list = [...new Set(to.map((x) => x.trim().toLowerCase()).filter((x) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(x)))].slice(0, 5);
+  const { html, text } = previewMail(ws, s, t(L, "send.mail.testName"), L);
+  let sent = 0, failed: unknown;
   for (const addr of list) {
-    const { html, text } = previewMail(ws, s, t(L, "send.mail.testName"), L);
     const from = fromHeader(ws, true);
     try {
       await deliver({ to: addr, from, subject: `${t(L, "send.mail.testPrefix")} ${withPurpose(s.subject, s.purpose) || t(L, "send.common.noSubject")}`, html, text, replyTo: replyTo(ws, null), unsubUrl: `${sendBaseUrl()}/u/preview`, tenant: ws.ses_tenant_name });
-    } catch (e) {
+      sent++;
+    } catch (e) { // 한 명이 실패해도 나머지는 계속 보낸다
       const x = e as Error; // 실패 단계 구분: SES 전송
       console.error("send test stage=ses", JSON.stringify({ name: x.name, message: x.message, from, tenant: ws.ses_tenant_name ?? null }));
-      throw e;
+      failed = e;
     }
   }
-  if (list.length) {
+  if (!sent && failed) throw failed;
+  if (sent) {
     try { await rpc("cmd_send_test_sent", { p_ws: wsId, p_id: id }); } catch (e) { // 실패 단계 구분: 기록 rpc (메일은 이미 나갔다)
       console.error("send test stage=rpc", (e as Error).message);
       throw e;
     }
   }
-  return list.length;
+  return sent;
 }
 
 // ---- 보내기 확정 ----
