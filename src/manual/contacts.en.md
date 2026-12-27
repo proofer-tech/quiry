@@ -102,11 +102,13 @@ You can undo an import within 24 hours. An import that stopped partway can be un
 
 | What | When you undo |
 |---|---|
-| New customers | Deleted. A customer is kept if since then they received email, have a conversation or a new response, gave or withdrew consent, or someone edited their details |
+| New customers | Deleted. A customer is kept if since then they received email, have a conversation or a new response, gave or withdrew consent, or someone edited their details. A customer is also kept if a later import filled in or added values |
 | Existing customers | Values the import changed go back only if they are still the same. Only the appended part of a memo is removed |
 | Consent | History is not deleted. It is marked as undone, and the status is worked out again from what remains |
 | New terms items and text | Kept. A later import uses them |
 | Terms and consent, if the import turned it on | Stays on |
+
+If you undo the later import first, the values it filled in no longer keep the customer. With no other reason to keep them, undoing the earlier import deletes the customer.
 
 With MCP you can check before undoing how many customers would be deleted and how many kept.
 
