@@ -160,6 +160,9 @@ begin
   r := grant_(w, c4, mail, 'grant', jsonb_build_object('occurred_at', t0));
   r := grant_(w, c4, mail, 'withdraw', jsonb_build_object('occurred_at', t1));
   assert (select status from consents where contact_id = c4 and item_id = mail) = 'withdrawn', '늦은 철회';
+  insert into contacts (workspace_id, name, send_mail_off_at) values (w, 'f', now()) returning id into c2;
+  r := grant_(w, c2, sms, 'grant', jsonb_build_object('occurred_at', t1));
+  assert not coalesce((r->>'history_only')::boolean, false) and (select status from consents where contact_id = c2 and item_id = sms) = 'granted', '발송 메일을 끈 고객의 광고 문자는 들어간다';
   perform imp_on(null);
 
   -- 합쳐도 거부 그대로: c3(철회 + 나중 날짜의 이력 전용 동의)를 c4 에서 sms 동의가 없는 새 고객에 합친다
