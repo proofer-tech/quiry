@@ -11,15 +11,16 @@ import BlockEditor, { withIds, type EBlock } from "./BlockEditor";
 import SitePick, { type SitePickItem } from "@/components/console/SitePick";
 import AudiencePicker from "./AudiencePicker";
 import CreditCost from "@/components/CreditCost";
+import TestSend, { type TestMember } from "./TestSend";
 import { Banners, Stepper } from "./Vars";
-import { confirmSendAction, previewAudienceAction, recipientVarsAction, saveDraftAction, saveSenderAction, saveTemplateAction, testSendAction, type AudiencePreview } from "./actions";
+import { confirmSendAction, previewAudienceAction, recipientVarsAction, saveDraftAction, saveSenderAction, saveTemplateAction, type AudiencePreview } from "./actions";
 
 // 메일 작성(시안 NewsCompose), 받는 사람 고르기(NewsImport), 보내기(NewsSend). 한 화면에서 창으로 이어진다.
 // 문구는 서버가 사전에서 골라 T 로 넘긴다. 자동 저장은 고친 뒤 0.8초에 한 번이다.
 // 오른쪽 미리보기, HTML 보기, 실제 발송 HTML 은 모두 renderMail 한 곳에서 나온다.
 type Props = {
-  ws: string; id: string; subject: string; preheader: string; purpose: "general" | "ad" | null; adLocked: boolean; blocks: Block[]; audience: Audience; testSentAt: string | null;
-  senders: SitePickItem[]; sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; accountEmail: string; mailRate?: number; credits?: number | null;
+  ws: string; id: string; subject: string; preheader: string; purpose: "general" | "ad" | null; adLocked: boolean; blocks: Block[]; audience: Audience;
+  senders: SitePickItem[]; sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; members: TestMember[]; meId: string; mailRate?: number; credits?: number | null;
   T: Record<string, string>; locale: "ko" | "en"; sites: SitePickItem[];
   tpl?: { id: string; name: string } | null; // 이 메일을 연 템플릿
 };
@@ -39,10 +40,9 @@ export default function Composer(p: Props) {
   const fromName = fromItem?.name || sender.from_name || p.brandName; // ponytail: 보내는 사람 고르기는 미리보기 이름만 바꾼다. 발송은 아직 워크스페이스 보내는 사람 하나를 쓴다
   const [saved, setSaved] = useState<{ at: string } | { err: string } | null>(null);
   const [view, setView] = useState<"mobile" | "desktop" | "html">("mobile");
-  const [dlg, setDlg] = useState<null | "send" | "sender" | "tpl">(null);
+  const [dlg, setDlg] = useState<null | "send" | "sender" | "tpl" | "test">(null);
   const [pick, setPick] = useState(false); // 받는 사람 고르기는 보내기 창을 닫지 않고 그 위에 한 겹 더 연다
   const fmtTime = (iso: string) => new Date(iso).toLocaleString(p.locale === "ko" ? "ko-KR" : "en-US", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  const [testMsg, setTestMsg] = useState<string | null>(p.testSentAt ? f(T.testDone, { time: fmtTime(p.testSentAt) }) : null);
   const [tpl, setTpl] = useState(p.tpl ?? null);
   const [toast, setToast] = useState<string | null>(null);
   const dirty = useRef(false);
@@ -120,13 +120,6 @@ export default function Composer(p: Props) {
     ? audience.pick ? f(T.audPick, { n: audience.pick.length }) : (Object.keys(audience.cond ?? {}).length ? f(T.audCond, { n: Object.keys(audience.cond ?? {}).length }) : T.audAll) + ((audience.out?.length ?? 0) + (audience.add?.length ?? 0) ? f(T.audTouched, { n: (audience.out?.length ?? 0) + (audience.add?.length ?? 0) }) : "")
     : f(T.audList, { n: audience.emails?.length ?? 0 });
 
-  const testSend = async () => {
-    if (!(await flush())) return;
-    const r = await testSendAction(ws, id, [p.accountEmail]);
-    if (r.ok) { setTestMsg(f(T.testDone, { time: fmtTime(r.at) })); say(f(T.testSent, { to: p.accountEmail })); }
-    else say(r.code === "disabled" ? T.errDisabled : T.errTest);
-  };
-
   const savedText = saved && "at" in saved ? f(T.saved, { time: fmtTime(saved.at) }) : saved ? T.saveFail : T.autoSave;
   const W = view === "desktop" ? 640 : 375, scale = Math.min(1, avail / W);
   const mark = (c: { ok: boolean }) => (c.ok ? "\u2713" : "!");
@@ -139,7 +132,7 @@ export default function Composer(p: Props) {
         <nav className="sd-ttabs" aria-label={T.navLabel}><Link href={`/console/${ws}`} aria-current="page">{T.navList}</Link><Link href={`/console/${ws}/templates`}>{T.navTpl}</Link></nav>
         <span className="sd-muted" role="status" style={{ marginLeft: "auto" }}>{savedText}</span>
         <button type="button" className="sd-btn outline xs" aria-expanded={dlg === "tpl"} onClick={() => setDlg("tpl")}>{T.tplSave}</button>
-        <button type="button" className="sd-btn outline xs" onClick={testSend}>{T.test}<CreditCost n={p.mailRate} locale={p.locale} /></button>
+        <TestSend T={T} ws={ws} id={id} members={p.members} meId={p.meId} open={dlg === "test"} onOpen={() => setDlg("test")} onClose={() => setDlg((d) => (d === "test" ? null : d))} beforeSend={flush} onSent={say} />
         {p.canDeliver && <button type="button" className="sd-btn xs" disabled={!purpose} title={purpose ? undefined : T["kind.sendLocked"]} onClick={async () => { if (await flush()) setDlg("send"); }}>{T.send}</button>}
       </header>
       <div className="sd-compose">

@@ -32,7 +32,7 @@ export const COMPOSE_LABELS = [
   "sentBy", "slashFoot", "slashLabel", "slashNone", "sp16", "sp32", "sp48", "spLabel",
   "st.add", "st.bounced", "st.cond", "st.noemail", "st.off", "st.ok", "st.out", "subject",
   "subjectHint", "sum.add", "sum.bounced", "sum.cond", "sum.noEmail", "sum.off", "sum.out", "tableFail",
-  "tableSearch", "tableSearchLabel", "test", "testDone", "testSent", "thCustomer", "thRecv", "thSeen",
+  "tableSearch", "tableSearchLabel", "test", "testClose", "testList", "testMe", "testMore", "testMoreFound", "testNone", "testNotMember", "testNote", "testPartial", "testSearch", "testSearchLabel", "testSendOne", "testSendTo", "testSent", "testSentMany", "thCustomer", "thRecv", "thSeen",
   "thTags", "to", "unsubLabel", "varLabel", "view.all", "view.in", "view.out", "viewLabel",
   "when",
   "sumTotal", "sumMarketing", "sumNight", "sumOff", "sumOffAll", "sumBounced", "sumConsent", "sumVars", "sumPeople", "sumNote", "sendTitleGeneral", "sendTitleAd", "sumNoteA", "sumNoteLink", "rcptChange", "rcptNone", "rcptPick", "sendPick", "sumNoteB", "footAdNote", "nightTitle", "nightBody", "nightDefer", "nightDeferD", "nightDrop", "nightDropD", "autoTitle", "autoTag", "autoSender", "autoUnsub", "ackTitle", "ackBody", "limitTitle", "limitMeter", "limitOver", "askTitle", "askBody", "fixBody", "promoTitle", "promoBody", "toAd", "noMktTitle", "noMktBody", "sendTo", "err.ad_ack", "err.limit", "err.domain_required", "err.suspended",

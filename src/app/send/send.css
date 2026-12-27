@@ -175,6 +175,27 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-confirm h2 { font-size: var(--fs18); }
 .sd-confirm p { color: var(--sub); font-size: var(--fs135); }
 .sd-confirm .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+/* 시험 발송 창(시안 NewsComposeTest): 공용 PopPanel 을 단추 오른쪽 끝에 맞춘다. 좁은 화면에서는 화면 폭에 고정한다 */
+.sd-testw { position: relative; display: inline-flex; }
+.sd-console .q-pp.form.sd-test { left: auto; right: 0; max-height: calc(100dvh - 90px); overflow: auto; text-align: left; }
+.sd-test > * { flex: none; }
+.sd-testl { display: flex; flex-direction: column; gap: 2px; margin: 0 -8px; }
+.sd-testm { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px; border-radius: var(--r8); cursor: pointer; }
+.sd-testm:hover { background: var(--soft); }
+.sd-testm input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--p); }
+.sd-testm .q-av { width: 28px; height: 28px; font-size: 11px; }
+.sd-testm > span:last-child { display: flex; flex-direction: column; min-width: 0; line-height: 1.4; }
+.sd-testm b { display: flex; align-items: center; gap: 6px; font-size: var(--fs14); overflow-wrap: anywhere; }
+.sd-testm small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs12); color: var(--sub); }
+.sd-testq { margin: 0; font-size: var(--fs12); color: var(--sub); }
+.sd-testf { display: flex; justify-content: flex-end; }
+/* 767px 이하: 작성 화면 머리 줄을 접어 단추가 화면 밖으로 밀리지 않게 하고, 창은 머리 줄 폭에 맞춰 그 아래에 연다 */
+@media (max-width: 767px) {
+  .sd-top:has(.sd-testw) { position: relative; flex-wrap: wrap; height: auto; padding: 10px 16px; row-gap: 8px; }
+  .sd-testw { position: static; }
+  .sd-console .q-pp.form.sd-test { left: 16px; right: 16px; width: auto; max-width: none; max-height: calc(100dvh - 200px); }
+}
+
 .sd-toast { position: fixed; z-index: 60; left: 50%; bottom: 32px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: var(--r10); background: var(--ink); color: var(--wh); font-size: var(--fs135); box-shadow: var(--pop); }
 .sd-toast svg { width: 16px; height: 16px; flex: none; color: var(--oks); }
 .sd-qrw { position: relative; display: inline-flex; }
