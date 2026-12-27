@@ -22,6 +22,6 @@
   // 3초 안에 모듈이 안 오면(설치 안 함) 한 번만 알린다
   setTimeout(function () {
     var seen = {};
-    held.forEach(function (c) { var n = String(c[0]).split(".")[0]; seen[n] || (seen[n] = 1, console.warn("[quiry] Quiry." + n + " 모듈이 설치되지 않았어요: " + base + "/docs/" + n + "-install")); });
+    held.forEach(function (c) { var n = String(c[0]).split(".")[0]; seen[n] || (seen[n] = 1, console.warn("[quiry] Quiry." + n + " module is not installed: " + base + "/docs/" + n + "-install")); });
   }, 3000);
 })(window, document);

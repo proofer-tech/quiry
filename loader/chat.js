@@ -150,5 +150,5 @@
   var Q = w.Quiry = w.Quiry || { q: [] };
   if (Q.module) return Q.module("chat", "1.0.0", F);
   (Q.m = Q.m || []).push(["chat", "1.0.0", F]);
-  setTimeout(function () { w.Quiry.__q || console.warn("[quiry] core.js 가 먼저 필요해요"); }, 3000);
+  setTimeout(function () { w.Quiry.__q || console.warn("[quiry] core.js is required first"); }, 3000);
 })(window, document);

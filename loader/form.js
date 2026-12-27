@@ -18,7 +18,7 @@
     if (mode == "embed") {
       // 임베드: 모달(cur)과 따로 관리한다. 오버레이, 잠금, Escape, 포커스 이동이 없고 한 페이지에 여럿이어도 된다
       var t = typeof o.target == "string" ? d.querySelector(o.target) : o.target, ef = d.createElement("iframe");
-      if (!t || !t.appendChild) { console.warn("[quiry] target 이 없어요"); return; }
+      if (!t || !t.appendChild) { console.warn("[quiry] target not found"); return; }
       ef.title = "quiry"; ef.allow = "clipboard-write"; ef.style.cssText = "display:block;border:0;width:100%;height:420px";
       ef.src = fb + "/f/" + id + "?embed=inline" + site + v;
       var eoff = function () { w.removeEventListener("message", em); ef.remove(); };
@@ -26,7 +26,7 @@
         var m = e.data;
         if (e.origin != fb || !m || m.quiry !== true || e.source != ef.contentWindow) return;
         if (m.type == "form-height" && m.h > 0) ef.style.height = m.h + "px";
-        if (m.type == "form-unavailable") { eoff(); console.warn("[quiry] Business+, Partner 전용"); }
+        if (m.type == "form-unavailable") { eoff(); console.warn("[quiry] Business+ and Partner plans only"); }
         if (m.type == "form-submitted") sub(m);
       };
       w.addEventListener("message", em); t.appendChild(ef);
@@ -118,5 +118,5 @@
   scan(); new MutationObserver(scan).observe(d.documentElement, { childList: true, subtree: true });
   if (Q.module) return Q.module("form", "0.1.0", impl);
   (Q.m = Q.m || []).push(["form", "0.1.0", impl]);
-  setTimeout(function () { w.Quiry.__q || console.warn("[quiry] core.js 가 먼저 필요해요: " + sb + "/docs/install"); }, 3000);
+  setTimeout(function () { w.Quiry.__q || console.warn("[quiry] core.js is required first: " + sb + "/docs/install"); }, 3000);
 })(window, document);

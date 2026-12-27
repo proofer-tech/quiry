@@ -61,7 +61,7 @@
   st.vq = (st.vq || []).concat([[location.href.split("#")[0].slice(0, 300), d.referrer.slice(0, 300), n]]).slice(-50); save();
   // 모듈 자동 로드: data-modules="chat,form". 옛 w.js 는 chat 만
   // 옛 w.js 설치는 한 번 새 설치 코드를 안내한다(미리보기 제외)
-  /\/w\.js(\?|$)/.test(s.src) && !pv && console.warn('[quiry] 새 코어로 옮겨 주세요. 이 코드로 바꾸면 돼요: <script src="https://quiry.me/core.js" data-workspace="' + ws + '" data-modules="chat" data-widget="' + wk + '" async></script> 안내: https://quiry.me/docs/install');
+  /\/w\.js(\?|$)/.test(s.src) && !pv && console.warn('[quiry] Please move to the new core. Replace your snippet with: <script src="https://quiry.me/core.js" data-workspace="' + ws + '" data-modules="chat" data-widget="' + wk + '" async></script> Guide: https://quiry.me/docs/install');
   var list = A("modules") || (/\/w\.js(\?|$)/.test(s.src) ? "chat" : "");
   list.split(",").forEach(function (m) {
     m = m.trim();
@@ -83,6 +83,6 @@
   // 3초 안에 모듈이 안 오면(설치 안 함) 한 번만 알린다
   setTimeout(function () {
     var o = {};
-    held.forEach(function (c) { var n = String(c[0]); n.indexOf(".") > 0 && (n = n.split(".")[0], o[n] || (o[n] = 1, console.warn("[quiry] Quiry." + n + " 모듈이 설치되지 않았어요: " + base + "/docs/" + n + "-install"))); });
+    held.forEach(function (c) { var n = String(c[0]); n.indexOf(".") > 0 && (n = n.split(".")[0], o[n] || (o[n] = 1, console.warn("[quiry] Quiry." + n + " module is not installed: " + base + "/docs/" + n + "-install"))); });
   }, 3000);
 })(window, document);

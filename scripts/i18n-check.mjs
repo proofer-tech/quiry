@@ -10,7 +10,7 @@ import { join } from "node:path";
 import ts from "typescript";
 
 // ponytail: 총합과 파일별 줄 수만 비교한다. 한 줄을 지우고 다른 한 줄을 더하면 통과한다. 문제가 되면 줄 내용까지 비교한다
-const BASELINE = 17;
+const BASELINE = 9;
 
 const LANDING = "한국어 전용 랜딩(영어 주소가 따로 있거나 한국어 검색 유입용)";
 const LANDING_EN = "한국어 전용 랜딩, 영어 랜딩은 따로 만든다";
@@ -45,8 +45,8 @@ const EXCLUDE = {
   "src/components/console/ConversationView.tsx": [1, BOTH],
   "src/lib/notify/adapters/webhook.ts": [1, BOTH],
   "src/lib/mcp/consent.ts": [7, BOTH],
-  "loader/form.js": [1, BOTH, 3],
-  "loader/term.js": [2, BOTH, 1],
+  "loader/form.js": [1, BOTH],
+  "loader/term.js": [2, BOTH],
   "src/lib/import-csv.ts": [29, DATA],
   "src/lib/import-consent.ts": [3, DATA],
   "src/lib/contact-consent.ts": [2, DATA],

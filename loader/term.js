@@ -17,7 +17,7 @@
     f.title = "quiry"; f.loading = "lazy";
     if (mode == "embed") {
       var el = typeof o.target == "string" ? d.querySelector(o.target) : o.target;
-      if (!el || !el.appendChild) { console.warn("[quiry] target 이 없어요"); return; }
+      if (!el || !el.appendChild) { console.warn("[quiry] target not found"); return; }
       f.style.cssText = "display:block;border:0;width:100%;height:420px"; f.src = url(t, o, "inline");
       var em = function (e) { var m = e.data; if (e.origin == tb && m && m.quiry === true && e.source == f.contentWindow && m.type == "term-height" && m.h > 0) f.style.height = m.h + "px"; };
       w.addEventListener("message", em); el.appendChild(f);
