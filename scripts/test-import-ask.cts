@@ -81,6 +81,9 @@ const STIBEE = csv([
   assert.deepEqual([v.numbers.contacts, v.numbers.new, v.numbers.existing, v.numbers.terms, v.numbers.skipped, v.numbers.total_after], [5, 3, 2, 5, 1, 5], "줄이 아니라 사람으로 센다");
   assert.deepEqual(v.numbers.items_new, []);
 
+  // 답 전에 "-" 로 보일 줄: 가정한 답으로 셌을 때 0 이 아닌 것만. 채널을 답하기 전에는 문자 줄이 없다
+  assert.deepEqual(v.pending, ["consents_saved", "ad_mail", "old_consents"]);
+
   // from=term: 사이트를 묻지 않고 이용약관 문구가 필수
   v = (await ask(MEMBERS, {}, { from: "term", site: A })).view;
   assert.deepEqual([shape(v), v.left], [[["ad_channel", true], ["no_date", true], ["terms", true]], 3]);
@@ -90,7 +93,7 @@ const STIBEE = csv([
   tables.consent_items.push({ id: "m", workspace_id: "w", widget_id: A, name: "이메일 광고성 정보 수신", template_key: "marketing_email" });
   tables.consent_events = [{ workspace_id: "w", contact_id: OLD, item_id: TERMS_A, kind: "granted", occurred_at: "2025-03-16T15:00:00+00:00", undone_at: null }];
   v = (await ask(MEMBERS, { site: A, ad_channel: "both", no_date: "join" })).view;
-  assert.deepEqual([v.left, v.ready, v.nothing_to_save], [0, true, false]);
+  assert.deepEqual([v.left, v.ready, v.nothing_to_save, v.pending], [0, true, false, []]);
   const n = v.numbers;
   assert.deepEqual([n.consents_existing, n.ad_mail, n.ad_sms, n.opted_out, n.terms, n.old_consents, n.no_consent], [1, 3, 4, 1, 5, 1, 0], "라의 2020년 문자 동의는 2년이 지났다");
   assert.equal(n.consents_saved, 4 + 4 + 5 - 1, "광고 메일과 문자 4건씩, 이용약관 5건에서 이미 있는 1건을 뺀다");

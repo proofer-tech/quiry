@@ -34,6 +34,7 @@ export type PlanView = {
   questions: Question[];
   left: number; ready: boolean; nothing_to_save: boolean;
   numbers: Numbers;
+  pending: (keyof Numbers)[]; // 답을 기다려 null 이지만 줄은 보여야 하는 숫자("-")
   skipped: { row: number; reason: string }[];
   no_consent: { row: number; reason: string }[];
   unread: { row: number; reason: string }[];
@@ -239,6 +240,14 @@ export async function askImport(a: {
     total_after: have + nNew, skipped: plan.skips.length, no_consent: noConsent,
   };
 
+  // 답에 달린 숫자 중 가정한 답으로 셌을 때 0 이 아닌 것. 화면은 이 줄을 "-" 로 보인다
+  const assumed = {
+    consents_saved: saved, consents_existing: all.length - fresh.length,
+    ad_mail: countOps((o) => granted(o, (i) => i.key === "marketing_email")), ad_sms: countOps((o) => granted(o, (i) => i.key === "marketing_sms")),
+    opted_out: plan.consent!.opted_out, terms: countOps((o) => granted(o, (i) => i.terms)), old_consents: old,
+  };
+  const pending = (Object.keys(assumed) as (keyof typeof assumed)[]).filter((k) => numbers[k] === null && assumed[k] > 0);
+
   // 한도를 넘을 때: 동의한 고객만 가져오면 들어가는지
   let consentedOnly: PlanView["limit"]["consented_only"] = null;
   if (over && !wait) {
@@ -270,7 +279,7 @@ export async function askImport(a: {
     file: { name: a.name ?? "", rows: file.rows.length, stibee: !!file.stibee },
     columns, questions, left,
     ready: left === 0 && !errors.length && !over && !nothing,
-    nothing_to_save: nothing, numbers,
+    nothing_to_save: nothing, numbers, pending,
     skipped: plan.skips.slice(0, SHOWN).map((s) => ({ row: s.row, reason: s.reason })),
     no_consent: plan.consent!.no_consent.slice(0, SHOWN),
     unread: plan.unread!.slice(0, SHOWN),

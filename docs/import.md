@@ -186,6 +186,7 @@ type PlanView = {
   ready: boolean;                          // 가져오기를 누를 수 있는지
   nothing_to_save: boolean;                // 고객도 동의도 그대로
   numbers: Numbers;
+  pending: (keyof Numbers)[];              // 답을 기다려 null 이지만 0 이 아닐 숫자. 화면은 이 줄을 "-" 로 보이고, 여기 없는 null 줄은 숨긴다
   skipped: { row: number; reason: string }[];     // 건너뛰는 줄(앞 200줄)
   no_consent: { row: number; reason: string }[];  // 동의 없이 가져오는 고객(앞 200줄)
   unread: { row: number; reason: string }[];      // 고객은 가져오고 모르는 발송 메일 받기 값은 반영하지 않은 줄(앞 200줄)

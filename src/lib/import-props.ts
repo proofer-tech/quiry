@@ -2,6 +2,7 @@ import "server-only";
 import { db, must } from "@/lib/db";
 import { t as tr, tn, type Locale } from "@/lib/i18n";
 import type { FileStepLabels } from "@/components/import/ImportWindow";
+import type { NumbersLabels } from "@/components/import/ImportPlanPane";
 import { recentImport } from "@/lib/import";
 import type { ConsoleCtx } from "@/lib/console-auth";
 
@@ -29,6 +30,12 @@ export async function importProps(ctx: ConsoleCtx) {
     }),
   };
   return { importLabels, importSites, recent };
+}
+
+// 가져오기 공용 창의 오른쪽 숫자 칸과 버튼 문구. {n}, {reason} 은 화면이 채운다
+export function importNumbersText(L: Locale): NumbersLabels {
+  const keys = ["cap.contacts", "cap.term", "people", "count", "items", "lines", "more", "line", "new", "existing", "existing.value", "ad_mail", "ad_sms", "opted_out", "opted_out.value", "terms", "consents_existing", "old_consents", "items_new", "tags_new", "fields_new", "mail_off", "total", "no_consent", "skipped", "open", "close", "download", "limit", "plan", "consentedOnly", "all", "left", "quiet", "nothing", "empty", "go"] as const;
+  return { locale: L === "en" ? "en-US" : "ko-KR", ...Object.fromEntries(keys.map((k) => [k, tr(L, `import.num.${k}`)])) } as NumbersLabels;
 }
 
 // 가져오기 공용 창(components/import)의 머리와 파일 단계 문구. from: 여는 자리. 약관과 동의에서 열면 제목과 안내가 다르다
