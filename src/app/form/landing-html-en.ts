@@ -77,15 +77,15 @@ export const FORM_LANDING_HTML_EN = `
           <div class="st">
             <span class="when"><b>1</b>Who sent it</span>
             <h3>Check who sent it<br>first</h3>
-            <p>quiry looks up the customer by member ID or verified contact and adds the answers to their record. The training schedule inquiry from November shows up too, so you reply knowing the background.</p>
+            <p>quiry looks up the customer by member number or verified contact and adds the answers to their record. The training schedule inquiry from November shows up too, so you reply knowing the background.</p>
           </div>
           <div class="pic" style="--bg:var(--c-yellow)">
             <div class="hcard" style="left:80px;top:60px;width:480px">
-              <div class="hh"><img src="/avatars/fox.webp" alt="" style="background:var(--c-orange)"><div><b>Seoyeon Kim</b><span>Brightlab · Member ID verified</span></div></div>
+              <div class="hh"><img src="/avatars/fox.webp" alt="" style="background:var(--c-orange)"><div><b>Seoyeon Kim</b><span>Brightlab · Member number verified</span></div></div>
 <div class="feed">
                 <div class="day">Today</div>
                 <div class="ev"><span class="dot f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><p>Submitted the 'Quote request' survey <em>New chat started</em> <span class="who">· Customer</span></p><time>13:52</time></div>
-                <div class="ev"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><p>Merged into an existing customer by member ID <span class="who">· Automatic</span></p><time>13:52</time></div>
+                <div class="ev"><span class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><p>Merged into an existing customer by member number <span class="who">· Automatic</span></p><time>13:52</time></div>
                 <div class="day">Nov 12</div>
                 <div class="ev"><span class="dot g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><p>Inquiry closed <em>Training schedule inquiry</em> <span class="who">· Jiwon Lee</span></p><time>14:02</time></div>
                 <div class="day">Oct 30</div>
