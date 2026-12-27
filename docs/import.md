@@ -151,7 +151,7 @@ askImport({ ws, text, name?, L, tz?, answers?, can, from?, site? }): Promise<{ p
 - 답하지 않은 질문은 그럴듯한 값을 가정해 대상 수를 센다. 그 답에 달린 숫자(`consents_saved`, `consents_existing`, `ad_mail`, `ad_sms`, `opted_out`, `old_consents`)는 null 이다. `terms` 는 `enable_term` 을 답하기 전에만 null 이다. 따라서 `ready` 가 거짓인 계획은 반영하지 않는다.
 - 고객 가져오기의 `import.previewed` payload 에는 `import.applied` 와 같은 이름의 `consents_saved`, `consents_existing`, `items_created`, `texts_created` 가 있다. 콘솔은 처음 올릴 때(`plan`, `preview`), MCP 는 `dry_run` 마다 남긴다. 답하지 않은 질문 때문에 `consents_saved` 가 null 이면 네 수 모두 null 이다. 0 으로 적지 않는다. `from=term` 에서 `terms` 를 답하지 않았으면 `texts_created` 도 null 이다. `items_created`, `texts_created` 는 `items_new` 의 개수와 `texts_new` 다. 대화와 설문 응답 가져오기의 `import.previewed` 에는 네 키가 없다.
 - `consents_saved` 는 새로 저장하는 동의(granted)이고 이력으로만 남는 것도 센다. 철회는 세지 않는다.
-- 이용약관 동의는 동의한 날이 비면 가입일을 쓴다. 동의한 날 질문은 광고 수신 등 나머지 동의만 묻는다(지금 화면의 방식은 그대로 뺀다).
+- 이용약관 동의는 동의한 날이 비면 가입일을 쓴다. 동의한 날 질문은 광고 수신 등 나머지 동의만 묻는다(답 없이 부르는 `preview` 는 그대로 뺀다).
 - 스티비 파일을 수신 거부한 사람의 것으로 답하면 동의한 날을 묻지 않고, 날이 빈 광고 동의는 뺀다.
 - `consented_only` 는 저장할 동의가 있는 고객을 남긴다. 이미 있는 고객의 거부(철회, 발송 메일 끄기)는 한도에 세지 않고 빠지면 광고가 계속 나가므로 함께 남긴다.
 - `ready` 는 남은 필수 질문과 오류가 없고, 한도 안이고, 저장할 것이 있을 때 참이다.
@@ -162,7 +162,7 @@ askImport({ ws, text, name?, L, tz?, answers?, can, from?, site? }): Promise<{ p
 
 질문 순서: `enable_term`, `site`, `extra:<열 이름>`, `stibee_mail`, `ad_channel`, `no_date`, `terms`. 조건은 번호 15, 23 이고, `enable_term` 이 `skip` 이면 동의 질문(`ad_channel`, `no_date`, `terms`)은 나오지 않는다. 답하지 않은 필수 질문은 `ready: false` 로 막는다. 동의 열이 있어도 값이 모두 비면 동의가 없는 파일로 보고 `enable_term` 질문과 동의 안내를 내지 않는다(`from=term` 은 동의를 가져오러 연 창이라 그대로 낸다).
 
-지금 화면(다음 장까지)과의 호환: 지금의 `preview` 는 질문을 하지 않는 방식(`legacy`)으로 부른다. 이때 `no_date` 는 `drop`, `enable_term` 은 `skip`, `terms` 는 `none`, `extra` 는 지금 기본값(건너뛰기)이고 `ready` 로 막지 않는다. 사이트를 모르면 동의를 빼고 고객만 가져온다. 스티비 파일에서 사이트를 고르지 않으면 지금처럼 `import_blocked`(site_missing)이고, 항목이 없는 것은 더는 막지 않고 만든다. 동의를 뺀 줄은 이유와 함께 `skips` 목록에도 넣고(`imported: true`), 가져오기 기록의 건너뛴 수에는 세지 않는다. 약관과 동의가 꺼져 있거나 권한이 없어 뺀 줄도 이 목록에 있다. 동의를 뺄 때의 동의 열과 가입일 열은 지금처럼 새 필드나 메모로 고를 수 있다.
+`preview` 와의 호환: 고객 가져오기 창은 `plan` 과 `answer` 를 쓰고 `preview` 는 대화 기록 가져오기 화면이 쓴다. `kind=contacts` 의 `preview` 는 질문을 하지 않는 방식(`legacy`)으로 부른다. 이때 `no_date` 는 `drop`, `enable_term` 은 `skip`, `terms` 는 `none`, `extra` 는 지금 기본값(건너뛰기)이고 `ready` 로 막지 않는다. 사이트를 모르면 동의를 빼고 고객만 가져온다. 스티비 파일에서 사이트를 고르지 않으면 지금처럼 `import_blocked`(site_missing)이고, 항목이 없는 것은 더는 막지 않고 만든다. 동의를 뺀 줄은 이유와 함께 `skips` 목록에도 넣고(`imported: true`), 가져오기 기록의 건너뛴 수에는 세지 않는다. 약관과 동의가 꺼져 있거나 권한이 없어 뺀 줄도 이 목록에 있다. 동의를 뺄 때의 동의 열과 가입일 열은 지금처럼 새 필드나 메모로 고를 수 있다.
 
 ## 3. 콘솔 API
 
@@ -224,7 +224,7 @@ type Numbers = {                          // null 은 답을 기다리는 숫자
 
 구현에서 정한 것:
 
-- `GET ?open=1&kind=` 의 응답은 `{open: [{token, import_id, next, total, file_name, at, by, from, site, mine, contacts}]}` 다. `by` 는 올린 사람의 이름, `mine` 은 내가 올렸는지, `contacts` 는 저장한 고객 수다. 시작 전 계획은 `import_id` 가 null, `next` 가 0 이고, `from`, `site` 는 올린 화면이다(화면은 같은 곳에서 올린 것만 다시 연다). 멈춘 가져오기도 `plan` 으로 올렸으면 `from`, `site` 가 있고, 지금 화면의 `preview` 로 올린 것은 null 이다. `kind=form_responses` 는 `form_id` 도 받는다. 동의가 든 가져오기는 `term.write` 가 있어야 보인다.
+- `GET ?open=1&kind=` 의 응답은 `{open: [{token, import_id, next, total, file_name, at, by, from, site, mine, contacts}]}` 다. `by` 는 올린 사람의 이름, `mine` 은 내가 올렸는지, `contacts` 는 저장한 고객 수다. 시작 전 계획은 `import_id` 가 null, `next` 가 0 이고, `from`, `site` 는 올린 화면이다(화면은 같은 곳에서 올린 것만 다시 연다). 멈춘 가져오기도 `plan` 으로 올렸으면 `from`, `site` 가 있고, `preview` 로 올린 것은 null 이다. `kind=form_responses` 는 `form_id` 도 받는다. 동의가 든 가져오기는 `term.write` 가 있어야 보인다.
 - 다시 열기: `open` 에서 시작 전 토큰을 찾아 `answer` 를 `answers` 없이 부른다. 올린 지 24시간까지다.
 - `plan` 으로 새 파일을 올리면 그 사람의 시작 전 계획은 모두 버린다(어느 화면에서 올렸든). 새 파일을 읽지 못하면(422) 앞의 것을 둔다.
 - 올린 사람이 아닌 사람이 시작 전 토큰을 쓰면 404 `not_found`, 없거나 만료됐으면 410 `plan_gone`, 시작한 계획의 답을 바꾸면 409 `order` 다.

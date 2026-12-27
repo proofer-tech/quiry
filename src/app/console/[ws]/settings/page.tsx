@@ -88,7 +88,7 @@ export default async function General({ params, searchParams }: { params: Promis
 
   const T = (key: string, vars?: Record<string, string | number>) => t(ctx.locale, key, vars);
 
-  const { importLabels, importSites, recent } = await importProps(ctx);
+  const { importLabels, recent } = await importProps(ctx);
   const theme = mergeTheme(ctx.workspace.theme);
   const w = must(await db().from("workspaces").select("agent_source,agent_display,agent_avatar,widget_locale,business_hours,privacy_url").eq("id", ctx.workspace.id).single()) as unknown as { agent_source: string; agent_display: string; agent_avatar: string; widget_locale: string; business_hours: BH; privacy_url: string | null };
   const bh = w.business_hours;
@@ -214,7 +214,7 @@ export default async function General({ params, searchParams }: { params: Promis
           </section>
         <div className="q-actions q-foot" style={{ marginBottom: 40 }}><button className="q-btn">{T("common.save")}</button></div>
       </form>
-      <ImportSection ws={ws} locale={ctx.locale} sites={importSites} labels={importLabels} recent={recent} canContacts={false} canConversations={ctx.can("workspace.settings")} />
+      <ImportSection ws={ws} labels={importLabels} recent={recent} canImport={ctx.can("workspace.settings")} />
       {ctx.can("workspace.export") && (
         <section className="q-sec">
           <h2>{T("settings.privacy.exportTitle")}</h2>
