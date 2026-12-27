@@ -3104,7 +3104,7 @@ export const ko: Record<string, string> = {
   // src/app/api/mcp/route.ts:159 | MCP client. Tool title (get_contact).
   "mcp.getContact.title": "고객 보기",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
-  "mcp.getConsentStatus.description": "고객 한 명의 수신 동의 현재 상태를 항목별로 읽습니다(granted, withdrawn, none과 시각, 문구 버전). 고객 id 또는 회원 id(external_id)로 찾습니다.",
+  "mcp.getConsentStatus.description": "고객 한 명의 수신 동의 현재 상태를 항목별로 읽습니다(granted, withdrawn, none과 시각, 문구 버전). 고객 id 또는 회원 번호(external_id)로 찾습니다.",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.getConsentStatus.title": "수신 동의 상태 보기",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
@@ -4897,7 +4897,7 @@ export const ko: Record<string, string> = {
   "ct.what.3.a": "고객 이름, 이메일, 휴대폰",
   "ct.what.3.b": "고객",
   "ct.what.3.c": "",
-  "ct.what.4.a": "회원 id",
+  "ct.what.4.a": "회원 번호",
   "ct.what.4.b": "고객의 회원 연결",
   "ct.what.4.c": "회원 연결을 쓰던 경우",
   "ct.what.5.a": "유입 페이지",
