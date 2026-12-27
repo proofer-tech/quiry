@@ -70,7 +70,10 @@ type ColInfo = { i: number; header: string; example: string; role: ColRole; chan
 type Agree = "yes" | "no" | "withdrawn" | "unknown"; // no 는 동의 없음(기록하지 않음), withdrawn 은 철회
 ```
 
-- `reason` 은 결과로 내려준 파일의 "건너뛴 이유" 열이다. 묻지 않고 무시한다.
+- `reason` 은 결과로 내려준 파일의 "건너뛴 이유" 열이다. 묻지 않고 무시한다. 결과 파일의 이유 열 머리글은 사전의 `import.skipReasonCol` 을 써야 다시 올렸을 때 무시된다.
+- `readImport(kind, text, columns?)` 가 `ParsedFile.columns: ColInfo[]` 를 채운다(고객 파일만). `cols` 는 `ContactCol` 만 담고, `extras` 는 지금처럼 `cols` 에 없는 열 전부라 새 자리의 열도 든다. 계획이 새 자리를 쓸 때는 `columns` 의 role 이 `extra` 인 열만 묻는다. 추가 필드 이름과 같은 열은 role 과 상관없이 그 필드인지 먼저 본다.
+- 같은 자리(ad 계열은 채널까지, `consent_at_for` 는 항목까지)를 두 열이 가리키면 `columns` 로 고른 열, 우리 머리글(ko, en), 별칭과 흔한 이름 순이고 같은 순위면 왼쪽 열이다. 밀린 열은 `extra` 다. `reason` 과 `extra` 는 여러 열일 수 있다.
+- 동의 칸의 값은 `readAgree(값): Agree` 로 읽는다. 발송 메일 받기의 "수신거부", "unsubscribed" 열은 읽을 때 예, 아니오를 받기 값(off, on)으로 뒤집어 `rows[].v.send_mail` 에 둔다.
 - 열 자리를 사람이 바꾸면 `columns: { "<열 번호>": "<자리>" }` 로 받는다.
 
 답(`Answers`). 콘솔과 MCP 가 같은 모양을 쓴다.

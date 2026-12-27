@@ -19,18 +19,70 @@ const colsOf = (kind: TableKind): readonly string[] => (kind === "contacts" ? CO
 export type ContactCol = (typeof CONTACT_IMPORT_COLS)[number];
 export type ConvCol = (typeof IMPORT_COLS.conversations)[number];
 
-// 한글과 영어 머리글 말고 받아 주는 영어 별칭(엑셀에서 흔히 쓰는 이름)
+// 값의 뜻이 뒤집히는 수신거부 열: Y 가 거부, N 이 받음이다(번호 14). 받음을 묻는 이름("구독 상태", "subscribed")과 갈라 둔다
+const REFUSE_HEADERS = ["수신거부", "수신거부 여부", "메일 수신거부", "이메일 수신거부", "unsubscribed", "opted out", "opt out"];
+// 한글과 영어 머리글 말고 받아 주는 별칭(엑셀에서 흔히 쓰는 이름)
 const ALIASES: Record<string, string[]> = {
-  "contacts.email": ["e-mail", "mail"], "contacts.phone": ["mobile", "phone number", "tel"], "contacts.external_id": ["externalid", "external id", "id", "member id", "user id", "회원 id", "회원id", "외부 id"],
-  "contacts.memo": ["note", "notes"], "contacts.site": ["website"],
-  "contacts.send_mail": ["수신거부", "수신 상태", "구독 상태", "구독상태", "unsubscribed", "subscribed", "subscription", "subscription status", "send mail", "email status", "mail status"],
+  "contacts.name": ["성명", "고객명", "회원명", "고객 이름", "회원 이름", "full name", "customer name"],
+  "contacts.email": ["e-mail", "mail", "이메일 주소", "메일", "메일 주소", "전자우편", "email address"],
+  "contacts.phone": ["mobile", "phone number", "tel", "연락처", "휴대폰 번호", "휴대전화", "휴대전화 번호", "핸드폰", "핸드폰 번호", "전화번호", "mobile number", "cell phone", "phone no"],
+  "contacts.external_id": ["externalid", "external id", "id", "member id", "user id", "회원 id", "회원id", "외부 id", "member_no", "member number", "회원 번호", "고객 번호"],
+  "contacts.memo": ["note", "notes", "비고"], "contacts.site": ["website"],
+  "contacts.send_mail": [...REFUSE_HEADERS, "수신 상태", "구독 상태", "구독상태", "subscribed", "subscription", "subscription status", "send mail", "email status", "mail status"],
   "contacts.send_mail_off_at": ["수신거부일", "수신거부 시각", "수신거부 일시", "구독취소일", "unsubscribed at", "unsubscribe date", "unsubscribed date", "mail off at"], "contacts.tags": ["tag", "labels"], "contacts.consent_item": ["consent item", "consent"], "contacts.consent_status": ["consent status"], "contacts.consent_at": ["consent time", "consented at"], "contacts.consent_version": ["consent version", "terms version"], "conversations.email": ["customer email", "e-mail"], "conversations.phone": ["customer phone", "mobile"],
   "conversations.external_id": ["customer external id", "customer id"], "conversations.conv": ["conversation", "conversation id", "conversation no"],
   "conversations.operator": ["operator", "agent"], "conversations.at": ["time", "sent at", "timestamp", "date"], "conversations.body": ["message", "text", "content"],
 };
 
 export const colLabel = (kind: TableKind, col: string, locale: Locale) => t(locale, `import.col.${kind}.${col}`);
-const norm = (s: string) => s.replace(/^﻿/, "").toLowerCase().replace(/[\s_\-()（）]/g, "");
+const norm = (s: string) => s.replace(/^﻿/, "").normalize("NFC").toLowerCase().replace(/[\s_\-()（）]/g, "");
+
+// ---- 고객 파일의 열 자리 ----
+// ColRole: 열이 어디로 가는지. ContactCol 말고는 한 줄에 고객 한 명과 동의 여러 개가 열로 있는 파일의 자리다(계약 docs/import.md 2절)
+export const COL_ROLES = [...CONTACT_IMPORT_COLS, "joined_at", "ad", "ad_at", "ad_off_at", "terms", "terms_at", "consent_at_for", "consent_ip", "consent_path", "reason", "extra"] as const;
+export type ColRole = (typeof COL_ROLES)[number];
+export type Channel = "mail" | "sms" | "both";
+// channel: ad 계열 열 이름에서 알아낸 채널(모르면 null). item: consent_at_for 의 항목 이름
+export type ColInfo = { i: number; header: string; example: string; role: ColRole; channel?: Channel | null; item?: string };
+
+const ROLE_NAMES: [ColRole, string[]][] = [
+  ["joined_at", ["가입일", "가입일시", "가입일자", "가입 날짜", "가입 시각", "회원가입일", "등록일", "joined", "joined at", "join date", "date joined", "signup date", "sign up date", "signed up at", "registered at", "registration date"]],
+  ["terms", ["이용약관", "이용약관 동의", "이용약관 동의 여부", "약관 동의", "서비스 이용약관 동의", "terms", "terms of service", "terms agreed", "terms accepted", "tos"]],
+  ["terms_at", ["이용약관 동의일", "이용약관 동의일시", "이용약관 동의한 날", "이용약관에 동의한 날", "약관 동의일", "약관 동의일시", "서비스 약관 동의일", "서비스 이용약관 동의일", "terms agreed at", "terms accepted at", "terms date", "terms consent date", "tos accepted at"]],
+  ["consent_ip", ["동의 ip", "동의 ip 주소", "동의한 ip", "consent ip", "consent ip address"]],
+  ["consent_path", ["동의 경로", "받은 경로", "동의받은 경로", "consent path", "consent source"]],
+  ["reason", (["ko", "en"] as const).map((l) => t(l, "import.skipReasonCol"))],
+];
+const roleByName = () => new Map(ROLE_NAMES.flatMap(([role, names]) => names.map((n) => [norm(n), role] as const)));
+
+const channelOf = (n: string): Channel | null => {
+  const mail = /메일|mail/.test(n), sms = /문자|sms|mms/.test(n);
+  return mail && sms ? "both" : mail ? "mail" : sms ? "sms" : null;
+};
+// 광고 수신 열: 채널 낱말을 뺀 나머지로 동의, 동의한 날, 거부한 날을 가른다. "수신"이 없으면 광고라는 말과 "동의"가 함께 있어야 하고,
+// 광고라는 말도 채널도 없으면 "수신 동의"까지 있어야 광고로 본다. 날짜가 아닌 거부 열("문자 수신거부")은 Y 가 거부라 광고 동의로 읽지 않는다
+function adOf(n: string): { role: "ad" | "ad_at" | "ad_off_at"; channel: Channel | null } | null {
+  const channel = channelOf(n);
+  const rest = n.replace(/이메일|email|메일|mail|문자|sms|mms|및|[,/&+.·]/g, "");
+  const ko = /^(광고성?|마케팅|홍보)?(?:정보|메시지)?(?:의)?(?:활용|이용)?(수신)?(?:에?(동의))?(거부|철회)?(?:여부)?(일|일시|일자|날짜|시각|한날|한날짜)?$/.exec(rest);
+  if (ko) {
+    const [, word, recv, agreed, off, date] = ko;
+    if (!(recv && (word || channel || agreed)) && !(word && agreed)) return null;
+    if (off) return date ? { role: "ad_off_at", channel } : null;
+    return { role: date ? "ad_at" : "ad", channel };
+  }
+  const en = /^(marketing|ads?|advertising|promotional|promotions?)?(consent(?:ed)?|optin|agree(?:d|ment)?|optout)?(at|date)?$/.exec(rest);
+  if (!en || !((en[2] && (en[1] || channel)) || (en[1] && channel))) return null;
+  if (en[2] === "optout") return en[3] ? { role: "ad_off_at", channel } : null;
+  return { role: en[3] ? "ad_at" : "ad", channel };
+}
+// "<항목 이름> 동의일", "<항목 이름> 동의한 날"
+const ITEM_DATE = /^(.+?)(?:에)?[\s_\-]*(?:동의[\s_\-]*(?:일시|일자|일|한[\s_\-]*날짜|한[\s_\-]*날|날짜|시각)|[\s_\-](?:consent[\s_\-]*date|consented[\s_\-]*at|agreed[\s_\-]*at))$/i;
+
+type Slot = { role: ColRole; channel?: Channel | null; item?: string };
+const itemOf = (header: string) => (ITEM_DATE.exec(header)?.[1] ?? header).trim();
+const withDetail = (role: ColRole, header: string): Slot =>
+  role === "ad" || role === "ad_at" || role === "ad_off_at" ? { role, channel: channelOf(norm(header)) } : role === "consent_at_for" ? { role, item: itemOf(header) } : { role };
 
 // 머리글 문구 -> 열 키 표(한글, 영어, 별칭)
 function headerMap(kind: TableKind): Map<string, string> {
@@ -104,7 +156,8 @@ export function templateCsv(kind: TableKind, locale: Locale, fieldNames: string[
 export type ParsedRow = { row: number; v: Record<string, string> }; // row: 파일의 줄 번호(머리글이 1)
 // extras: 이름을 아는 열 말고 머리글이 있는 열(고객 파일만). 추가 필드 이름과 맞추거나 새 필드, 메모, 건너뛰기를 고른다
 export type Stibee = { at: number | null; memo: Set<number>; ad: number; adAt: number; adOff: number | null; sub: number | null };
-export type ParsedFile = { header: string[]; cols: Record<string, number>; rows: ParsedRow[]; cells: Map<number, string[]>; extras: { h: string; i: number }[]; stibee?: Stibee };
+// columns: 고객 파일의 열마다 자리와 예시 값. extras 는 cols 에 없는 열 전부라 새 자리(광고 수신 등)의 열도 든다. 계획이 새 자리를 쓰면 columns 의 role 이 extra 인 것만 묻는다
+export type ParsedFile = { header: string[]; cols: Record<string, number>; rows: ParsedRow[]; cells: Map<number, string[]>; extras: { h: string; i: number }[]; columns: ColInfo[]; stibee?: Stibee };
 export type ParseError = { error: "empty" | "missingColumn" | "tooManyRows" | "tooLarge"; columns?: string; limit?: number };
 
 const isSample = (cells: string[]) => {
@@ -112,15 +165,55 @@ const isSample = (cells: string[]) => {
   return ["ko", "en"].some((l) => first.startsWith(t(l as Locale, "import.sample.prefix")));
 };
 
+// 고객 파일의 열마다 자리를 정한다. 같은 자리(ad 계열은 채널까지, consent_at_for 는 항목까지)를 두 열이 가리키면
+// 사람이 고른 열(columns), 우리 머리글(ko, en), 별칭과 흔한 이름 순이고, 같은 순위면 왼쪽 열이 갖는다. 밀린 열은 extra 다
+function contactSlots(header: string[], columns: Record<string, string>): Slot[] {
+  const map = headerMap("contacts"), names = roleByName();
+  const own = new Set(CONTACT_IMPORT_COLS.flatMap((c) => (["ko", "en"] as const).map((l) => norm(colLabel("contacts", c, l)))));
+  const found = header.map((h, i): Slot & { rank: number } => {
+    const head = h.replace(/^\uFEFF/, "").normalize("NFC").trim(), n = norm(head);
+    const pick = Object.hasOwn(columns, i) ? columns[i] : undefined;
+    if (head && pick && (COL_ROLES as readonly string[]).includes(pick)) return { ...withDetail(pick as ColRole, head), rank: 0 };
+    const col = (map.get(n) ?? names.get(n)) as ColRole | undefined;
+    if (col) return { ...withDetail(col, head), rank: own.has(n) ? 1 : 2 };
+    const ad = adOf(n);
+    if (ad) return { ...ad, rank: 2 };
+    if (ITEM_DATE.test(head)) return { role: "consent_at_for", item: itemOf(head), rank: 2 };
+    return { role: "extra", rank: 3 };
+  });
+  const taken = new Set<string>(), out: Slot[] = header.map(() => ({ role: "extra" }));
+  for (const { f, i } of found.map((f, i) => ({ f, i })).sort((a, b) => a.f.rank - b.f.rank || a.i - b.i)) {
+    const { rank: _rank, ...slot } = f;
+    const key = `${slot.role}|${slot.channel ?? ""}|${norm(slot.item ?? "")}`;
+    if (slot.role !== "extra" && slot.role !== "reason") { if (taken.has(key)) continue; taken.add(key); }
+    out[i] = slot;
+  }
+  return out;
+}
+
+// 수신거부 열의 예, 아니오를 받기 값(off, on)으로 뒤집는다. "받음", "수신거부" 처럼 뜻이 적힌 값은 그대로 readSendMail 이 읽는다
+const REFUSED = new Set(["y", "yes", "true", "1", "o", "예", "네"]), NOT_REFUSED = new Set(["n", "no", "false", "0", "x", "아니오", "아니요"]);
+const flipRefusal = (v: string) => (REFUSED.has(v.toLowerCase()) ? "off" : NOT_REFUSED.has(v.toLowerCase()) ? "on" : v);
+
 // 파일 하나를 읽는다. 머리글은 한글과 영어 모두, 열 순서는 상관없다. 예시 줄과 빈 줄은 건너뛴다(건너뛴 줄 수에 넣지 않는다).
-export function readImport(kind: TableKind, text: string): ParsedFile | ParseError {
+// columns: 사람이 바꾼 열 자리 { "<열 번호(0부터)>": "<ColRole>" }. 고객 파일에만 쓰고, 모르는 자리 이름은 무시한다
+export function readImport(kind: TableKind, text: string, columns: Record<string, string> = {}): ParsedFile | ParseError {
   const all = parseCsv(text);
   const hi = all.findIndex((r) => r.some((c) => c.trim()));
   if (hi < 0) return { error: "empty" };
-  const map = headerMap(kind);
   const cols: Record<string, number> = {};
-  all[hi].forEach((h, i) => { const k = map.get(norm(h)); if (k && !(k in cols)) cols[k] = i; });
+  let slots: Slot[] = [];
+  if (kind === "contacts") {
+    slots = contactSlots(all[hi], columns);
+    slots.forEach((x, i) => { if ((CONTACT_IMPORT_COLS as readonly string[]).includes(x.role)) cols[x.role] = i; });
+  } else {
+    const map = headerMap(kind);
+    all[hi].forEach((h, i) => { const k = map.get(norm(h)); if (k && !(k in cols)) cols[k] = i; });
+  }
   const stibee = kind === "contacts" ? stibeeOf(all[hi], cols) : undefined;
+  // 스티비가 미리 맞춘 열도 사람이 고른 자리를 따른다
+  if (stibee) for (const [k, i] of Object.entries(cols)) if (Object.hasOwn(columns, i) && columns[i] !== k && (COL_ROLES as readonly string[]).includes(columns[i])) delete cols[k];
+  const refusal = kind === "contacts" && "send_mail" in cols && REFUSE_HEADERS.some((h) => norm(h) === norm(all[hi][cols.send_mail]));
   const need: string[] = kind === "contacts"
     ? (["name", "email", "phone", "external_id"].some((k) => k in cols) ? [] : ["name", "email", "phone", "external_id"])
     : [...["conv", "sender", "at", "body"].filter((k) => !(k in cols)), ...(["email", "phone", "external_id"].some((k) => k in cols) ? [] : ["email"])];
@@ -131,6 +224,7 @@ export function readImport(kind: TableKind, text: string): ParsedFile | ParseErr
     if (!c.some((x) => x.trim()) || isSample(c)) continue;
     const v: Record<string, string> = {};
     for (const [k, i] of Object.entries(cols)) v[k] = (c[i] ?? "").trim();
+    if (refusal) v.send_mail = flipRefusal(v.send_mail);
     rows.push({ row: r - hi + 1, v });
     cells.set(r - hi + 1, c);
   }
@@ -138,13 +232,24 @@ export function readImport(kind: TableKind, text: string): ParsedFile | ParseErr
   if (rows.length > limit) return { error: "tooManyRows", limit };
   // 내보내기 파일의 끝 두 열(만든 시각, 마지막 방문)은 가져올 때 무시한다
   const ignored = new Set(["createdAt", "lastSeenAt"].flatMap((k) => (["ko", "en"] as const).map((l) => norm(t(l, `import.col.contacts.${k}`)))));
-  const known = new Set(Object.values(cols)), seen = new Set<string>(), extras: { h: string; i: number }[] = [];
+  const known = new Set(Object.values(cols)), seen = new Set<string>(), extras: { h: string; i: number }[] = [], info: ColInfo[] = [];
   if (kind === "contacts") all[hi].forEach((h, i) => {
-    const name = h.replace(/^﻿/, "").trim(), key = name.toLowerCase();
-    if (!name || known.has(i) || ignored.has(norm(name)) || STIBEE_SKIP.has(norm(name)) && stibee || seen.has(key)) return;
-    seen.add(key); extras.push({ h: name, i });
+    const name = h.replace(/^\uFEFF/, "").trim(), key = name.toLowerCase();
+    if (!name) return;
+    const chosen = Object.hasOwn(columns, i);
+    let slot = slots[i];
+    if (stibee) { // 스티비의 광고 열은 메일 동의이고, 구독일이 가입일이다
+      const own = Object.keys(cols).find((k) => cols[k] === i) as ColRole | undefined;
+      const role = i === stibee.ad ? "ad" : i === stibee.adAt ? "ad_at" : i === stibee.adOff ? "ad_off_at" : i === stibee.sub ? "joined_at" : undefined;
+      if (!chosen) slot = own ? { role: own } : role ? (role === "joined_at" ? { role } : { role, channel: "mail" }) : slot;
+    }
+    const extra = !known.has(i) && !ignored.has(norm(name)) && !(stibee && STIBEE_SKIP.has(norm(name))) && slot.role !== "reason" && !seen.has(key);
+    if (extra) { seen.add(key); extras.push({ h: name, i }); }
+    // 무시하는 열(내보내기의 만든 시각, 스티비의 추가 경로 등)과 이름이 겹친 열은 사람이 고르지 않았으면 내지 않는다
+    if (!chosen && slot.role === "extra" && !extra) return;
+    info.push({ ...slot, i, header: name, example: rows.map((r) => (cells.get(r.row)![i] ?? "").trim()).find(Boolean) ?? "" });
   });
-  return { header: all[hi], cols, rows, cells, extras, ...(stibee ? { stibee } : {}) };
+  return { header: all[hi], cols, rows, cells, extras, columns: info, ...(stibee ? { stibee } : {}) };
 }
 
 export const isParseError = (x: ParsedFile | ParseError): x is ParseError => "error" in x;
@@ -156,6 +261,18 @@ export function readSendMail(v: string): "on" | "off" | "bad" | null {
   const k = v.trim().toLowerCase().replace(/[\s_\-]/g, "");
   if (!k) return null;
   return MAIL_OFF.has(k) ? "off" : MAIL_ON.has(k) ? "on" : "bad";
+}
+
+// 동의 칸의 값(번호 14). yes 는 동의, no 는 동의 없음(기록하지 않는다), withdrawn 은 철회, unknown 은 모르는 값(동의로 치지 않는다)
+export type Agree = "yes" | "no" | "withdrawn" | "unknown";
+const AGREE: Record<string, Agree> = Object.fromEntries(([
+  ["yes", ["y", "예", "네", "동의", "동의함", "true", "1", "o", "yes", "agree", "agreed", "grant", "granted"]],
+  ["no", ["", "n", "아니오", "아니요", "미동의", "동의안함", "false", "0", "x", "no"]],
+  ["withdrawn", ["거부", "거부함", "철회", "철회함", "수신거부", "수신거부함", "withdrawn", "withdraw", "revoked", "revoke", "unsubscribed", "optout", "optedout"]],
+] as const).flatMap(([a, words]) => words.map((w) => [w, a])));
+export function readAgree(v: string): Agree {
+  const k = v.normalize("NFC").trim().toLowerCase().replace(/\s+/g, "");
+  return Object.hasOwn(AGREE, k) ? AGREE[k] : "unknown";
 }
 
 // 시각 "YYYY-MM-DD HH:mm"(초와 T 구분도 받는다)를 워크스페이스 시간대로 읽어 UTC ISO 로 바꾼다
