@@ -54,6 +54,7 @@ import { createElement as h } from "react";
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
   const { default: MdEditor } = await import("../src/app/term/MdEditor");
   const L = Object.fromEntries(["bold", "italic", "ul", "ol", "link", "table", "site", "siteBtn", "raw", "rawAria", "wys", "apply", "unlink", "linkBad", "addRow", "addCol", "delRow", "delCol", "delTable"].map((k) => [k, k])) as any;
+  L.siteBtn = "{ } 사이트 이름";
   const calls: string[] = [];
   const host = document.createElement("div"); document.body.appendChild(host);
   const root = createRoot(host);

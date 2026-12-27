@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { t, pickLocale } from "@/lib/i18n";
+import { t, pickLocale, INTL_LOCALE } from "@/lib/i18n";
 import { loadPubList } from "@/lib/term-data";
 import { classify, kstToday } from "@/lib/term-public";
 import "../../../pub.css";
@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 // 공개 약관 목록: 배포한 버전이 있는 항목만 이름순으로. 항목 페이지와 같은 머리줄과 토큰을 쓴다.
 export async function generateMetadata({ params }: { params: Promise<{ ws: string }> }): Promise<Metadata> {
   const d = await loadPubList(decodeURIComponent((await params).ws));
-  return { title: d ? `${d.ws.name} 약관` : "약관", ...(d?.ws.logoUrl && { icons: { icon: d.ws.logoUrl } }), robots: { index: !!d, follow: !!d } };
+  const L = pickLocale((await headers()).get("accept-language"));
+  return { title: d ? t(L, "term.pub.list.title", { name: d.ws.name }) : t(L, "term.page.title"), ...(d?.ws.logoUrl && { icons: { icon: d.ws.logoUrl } }), robots: { index: !!d, follow: !!d } };
 }
 
 export default async function Page({ params }: { params: Promise<{ ws: string }> }) {
@@ -36,7 +37,7 @@ export default async function Page({ params }: { params: Promise<{ ws: string }>
             return (
               <a key={i.key} className="ed" href={`/${ws}/${i.key}`}>
                 <b>{i.name}</b>
-                <small>{cur.version} · {up ? t(L, "term.pub.list.upcoming") + " · " : ""}{t(L, "term.pub.list.eff", { date: cur.effective_on })}</small>
+                <small>{cur.version} · {up ? t(L, "term.pub.list.upcoming") + " · " : ""}{t(L, "term.pub.list.eff", { date: L === "ko" ? cur.effective_on : new Intl.DateTimeFormat(INTL_LOCALE[L], { timeZone: "UTC", year: "numeric", month: "short", day: "numeric" }).format(new Date(`${cur.effective_on}T00:00:00Z`)) })}</small>
               </a>
             );
           })}

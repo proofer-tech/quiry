@@ -32,7 +32,7 @@ export default function MdEditor({ value, onChange, disabled, label, placeholder
   const [, tick] = useReducer((n: number) => n + 1, 0);
   const box = useRef<HTMLDivElement>(null), timer = useRef<ReturnType<typeof setTimeout>>(undefined), openLink = useRef<() => void>(() => {});
   const editor = useEditor({
-    extensions: [...extensions(), Markdown, Placeholder.configure({ placeholder })],
+    extensions: [...extensions(L.siteBtn), Markdown, Placeholder.configure({ placeholder })],
     content: forEditor(value), contentType: "markdown", editable: !disabled, immediatelyRender: false,
     editorProps: {
       attributes: { class: "td-wys", "aria-label": label },

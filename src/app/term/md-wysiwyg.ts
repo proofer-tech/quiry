@@ -8,8 +8,9 @@ export const SITE_TOKEN = "{사이트 이름}";
 // {사이트 이름}: 본문에서 연두 칩으로 보이고 한 덩어리로 지워지는 인라인 atom. 저장 값은 글자 그대로 {사이트 이름}.
 export const SiteSlot = Node.create({
   name: "siteSlot", group: "inline", inline: true, atom: true, selectable: true,
+  addOptions: () => ({ label: "" }),
   parseHTML: () => [{ tag: "span[data-slot]" }],
-  renderHTML: () => ["span", { "data-slot": "", class: "slot", contenteditable: "false" }, "{ } 사이트 이름"],
+  renderHTML() { return ["span", { "data-slot": "", class: "slot", contenteditable: "false" }, this.options.label || SITE_TOKEN]; },
   markdownTokenizer: {
     name: "siteSlot", level: "inline", start: (src: string) => src.indexOf(SITE_TOKEN),
     tokenize: (src: string) => (src.startsWith(SITE_TOKEN) ? { type: "siteSlot", raw: SITE_TOKEN } : undefined),
@@ -17,9 +18,10 @@ export const SiteSlot = Node.create({
   parseMarkdown: () => ({ type: "siteSlot" }),
   renderMarkdown: () => SITE_TOKEN,
 });
-export const extensions = (): AnyExtension[] => [
+// siteLabel: 칩에 보이는 글(계정 언어). 저장 값에는 영향이 없다
+export const extensions = (siteLabel = ""): AnyExtension[] => [
   StarterKit.configure({ heading: false, strike: false, code: false, codeBlock: false, blockquote: false, horizontalRule: false, underline: false, link: { openOnClick: false, autolink: false, protocols: ["http", "https", "mailto"] } }),
-  Table, TableRow, TableHeader, TableCell, SiteSlot,
+  Table, TableRow, TableHeader, TableCell, SiteSlot.configure({ label: siteLabel }),
   // @tiptap/markdown 은 에디터 쪽에서 Markdown 확장으로 붙인다(use-editor 에서 추가)
 ];
 

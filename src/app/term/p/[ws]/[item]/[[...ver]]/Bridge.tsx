@@ -15,9 +15,9 @@ export function HeightBridge() {
   return null;
 }
 
-export function CloseButton() {
+export function CloseButton({ label }: { label: string }) {
   return (
-    <button type="button" className="x" aria-label="닫기" onClick={() => window.parent.postMessage(msg({ type: "term-close" }), "*")}>
+    <button type="button" className="x" aria-label={label} onClick={() => window.parent.postMessage(msg({ type: "term-close" }), "*")}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
     </button>
   );
