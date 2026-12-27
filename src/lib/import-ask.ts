@@ -30,7 +30,8 @@ export type Numbers = {
 // 계약의 PlanView 에서 token, expires_at 을 뺀 것. 그 둘은 계획을 저장하는 쪽이 붙인다
 export type PlanView = {
   file: { name: string; rows: number; stibee: boolean };
-  columns: { i: number; header: string; example: string; to: string; to_label: string; choices: { value: string; label: string }[] }[];
+  columns: { i: number; header: string; example: string; to: string; to_label: string; choices: { value: string; label: string }[]; dest: string; dests: { value: string; label: string }[] }[];
+  found: string[]; // "파일에서 찾은 정보" 줄에 적을 이름
   questions: Question[];
   left: number; ready: boolean; nothing_to_save: boolean;
   numbers: Numbers;
@@ -44,6 +45,8 @@ export type PlanView = {
 };
 
 const SHOWN = 200;
+// 다른 열을 보태기만 하는 자리. "찾은 정보" 줄에 적지 않는다
+const SUPPORT = new Set(["send_mail_off_at", "consent_status", "consent_at", "consent_version", "ad_at", "ad_off_at", "terms_at", "consent_at_for", "consent_ip", "consent_path", "reason"]);
 const TWO_YEARS = 2 * 365.25 * 86400_000;
 
 // 답은 화면과 MCP 가 보내는 값이라 아는 모양만 남긴다
@@ -61,7 +64,7 @@ export function cleanAnswers(raw: unknown): Answers {
     const p = o(x);
     return { body: typeof p.body === "string" ? p.body.slice(0, 100_000) : "", effective_on: typeof p.effective_on === "string" ? p.effective_on.slice(0, 10) : "" };
   });
-  out.extra = Object.fromEntries(Object.entries(o(r.extra)).filter(([, v]) => v === "field" || v === "memo" || v === "skip")) as Answers["extra"];
+  out.extra = Object.fromEntries(Object.entries(o(r.extra)).filter(([, v]) => v === "field" || v === "memo" || v === "skip" || (typeof v === "string" && /^field:[\w-]{1,40}$/.test(v)))) as Answers["extra"];
   out.columns = Object.fromEntries(Object.entries(o(r.columns)).filter(([k, v]) => /^\d{1,4}$/.test(k) && (COL_ROLES as readonly unknown[]).includes(v))) as Record<string, string>;
   out.consented_only = r.consented_only === true;
   return out;
@@ -86,6 +89,9 @@ export async function askImport(a: {
   const ans = cleanAnswers(a.answers);
   const file = readImport("contacts", text, ans.columns);
   if (isParseError(file)) return { error: file.error, message: t(L, `import.err.${file.error}`, { columns: file.columns ?? "", limit: String(file.limit ?? "") }) };
+  // 열 바꾸기를 하기 전에 알아본 자리. 열 표의 "알아본 기본 자리"다
+  const auto = Object.keys(ans.columns ?? {}).length ? readImport("contacts", text) : file;
+  const autoRole = (i: number): ColRole => (isParseError(auto) ? file : auto).columns.find((c) => c.i === i)?.role ?? "extra";
   await loadPlanTable();
   const [sites, wsRow] = await Promise.all([
     db().from("widgets").select("id,name,display_name").eq("workspace_id", ws).order("created_at").order("id").then((r) => must(r) as Site[]),
@@ -150,6 +156,7 @@ export async function askImport(a: {
   const countOps = (test: (o: Op) => boolean) => ops.filter(test).length;
   const consentPeople = new Set([...ops.filter((o) => consentsOf(o).length).map((o) => (o.t === "c_new" ? o.ref : o.id)), ...[...P.person].filter(([row]) => P.noDate.has(row)).map(([, who]) => who)]).size;
   const nAd = loose ? people((row) => (loose.st ? readAgree(cell(row, loose.st)) === "yes" : !!cell(row, loose.on))) : 0;
+  const adValue = loose?.st ? [...P.person.keys()].map((row) => cell(row, loose.st)).find((v) => readAgree(v) === "yes") ?? "" : "";
   const nNoDate = people((row) => P.noDate.has(row));
   const nJoin = people((row) => {
     const at = P.noDate.has(row) ? parseLocalTime(cell(row, joined), tz) : null;
@@ -163,11 +170,21 @@ export async function askImport(a: {
   const questions: Question[] = [];
   const ask = (q: Omit<Question, "required"> & { required?: boolean }) => questions.push({ required: true, ...q });
   const opt = (value: string, label: string, hint?: string, count?: number) => ({ value, label, ...(hint ? { hint } : {}), ...(count === undefined ? {} : { count }) });
-  if (askSite) ask({ id: "site", count: everyone, text: T("q.site"), options: sites.map((s) => opt(s.id, s.display_name || s.name || s.id)), answer: chosen });
   if (askEnable) ask({ id: "enable_term", count: consentPeople, text: T("q.enable_term"), options: [opt("on", T("enable.on")), opt("skip", T("enable.skip"))], answer: ans.enable_term ?? null });
+  if (askSite) ask({ id: "site", count: everyone, text: T("q.site"), options: sites.map((s) => opt(s.id, s.display_name || s.name || s.id)), answer: chosen });
+  // 넣을 자리를 모르는 열. 스티비의 구독 해지 사유는 늘 메모라 묻지 않는다
+  for (const x of P.xcols) {
+    // 알아본 열을 사람이 열 표에서 옮긴 것은 표에서 이미 답했다
+    if (x.def || file.stibee?.memo.has(x.i) || ((autoRole(x.i) !== "extra" || P.defs.some((d) => d.name.toLowerCase() === x.h.toLowerCase())) && ans.columns?.[x.i] === "extra" && ans.extra?.[x.h])) continue;
+    const answer = ans.extra?.[x.h] ?? null;
+    ask({ id: `extra:${x.h}`, count: people((row) => !!(cellsOf(row)[x.i] ?? "").trim()), text: T("q.extra", { name: x.h, josa: T(josaKey(x.h)) }), options: [
+      ...(x.h.length <= 40 ? [opt("field", T("extra.field"), T("extra.field.hint", { name: x.h }))] : []),
+      opt("memo", T("extra.memo")), opt("skip", T("extra.skip")),
+    ], answer });
+  }
   if (askStibee) ask({ id: "stibee_mail", count: everyone, text: T("q.stibee_mail"), options: [opt("on", T("sub.on"), T("sub.on.hint")), opt("off", T("sub.off"), T("sub.off.hint"))], answer: ans.stibee_mail ?? null });
   if (!dropped) {
-    if (nAd) ask({ id: "ad_channel", count: nAd, text: T("q.ad_channel", { n: nAd }), options: (["mail", "sms", "both"] as const).map((v) => opt(v, T(`channel.${v}`))), answer: ans.ad_channel ?? null });
+    if (nAd) ask({ id: "ad_channel", count: nAd, text: adValue ? T("q.ad_channel", { n: nAd, v: adValue }) : T("q.ad_channel.dated", { n: nAd }), options: (["mail", "sms", "both"] as const).map((v) => opt(v, T(`channel.${v}`))), answer: ans.ad_channel ?? null });
     if (nNoDate && !mailOffFile) {
       const date = T(file.stibee ? "subscribed" : "joined");
       ask({ id: "no_date", count: nNoDate, text: T("q.no_date", { n: nNoDate }), options: [
@@ -178,16 +195,6 @@ export async function askImport(a: {
     if (from === "term" || nTerms) ask({ id: "terms", required: from === "term", count: nTerms || everyone, text: T("q.terms"),
       options: [opt("text", T("terms.text")), opt("none", T("terms.none"), T("terms.none.hint"))], answer: ans.terms === "none" || (ans.terms === "text" && pasted.length && usable.length === pasted.length) ? ans.terms : null });
   }
-  // 넣을 자리를 모르는 열. 스티비의 구독 해지 사유는 늘 메모라 묻지 않는다
-  for (const x of P.xcols) {
-    if (x.def || file.stibee?.memo.has(x.i)) continue;
-    const answer = ans.extra?.[x.h] ?? null;
-    ask({ id: `extra:${x.h}`, count: people((row) => !!(cellsOf(row)[x.i] ?? "").trim()), text: T("q.extra", { name: x.h, josa: T(josaKey(x.h)) }), options: [
-      ...(x.h.length <= 40 ? [opt("field", T("extra.field"), T("extra.field.hint", { name: x.h }))] : []),
-      opt("memo", T("extra.memo")), opt("skip", T("extra.skip")),
-    ], answer });
-  }
-
   // ---- 문구 날짜 ----
   const errors: PlanView["errors"] = [];
   const fail = (i: number, key: string, code: string, v?: Record<string, string>) => errors.push({ field: `terms_texts.${i}.${key}`, code, text: T(`err.${code}`, v) });
@@ -269,15 +276,34 @@ export async function askImport(a: {
     if (c.role === "extra") return { to: c.role, to_label: T("to.skip") };
     return { to: c.role, to_label: c.role === "consent_at_for" ? T("col.consent_at_for", { item: c.item ?? "" }) : c.role === "joined_at" && file.stibee ? T("subscribed") : T(`col.${c.role}`) };
   };
+  // 화면의 열 표: 알아본 기본 자리, 새 추가 필드, 이미 있는 추가 필드, 고객 메모, 가져오지 않기(번호 13)
+  const roleLabel = (c: ColInfo, role: ColRole) => role === "consent_at_for" ? T("col.consent_at_for", { item: c.item ?? "" }) : role === "joined_at" && file.stibee ? T("subscribed") : T(`col.${role}`);
+  const destOf = (c: ColInfo): { dest: string; dests: { value: string; label: string }[] } => {
+    const x = P.xcols.find((y) => y.i === c.i), base = autoRole(c.i);
+    const dest = x ? (x.def ? `field:${x.def.id}` : x.to === "new_field" ? "new" : x.to === "memo_append" ? "memo" : "skip")
+      : file.stibee?.memo.has(c.i) ? "memo" : c.role === "extra" ? "skip" : c.role;
+    const taken = new Set(P.xcols.flatMap((y) => (y.i !== c.i && y.def ? [y.def.id] : [])));
+    return { dest, dests: [
+      // 알아본 자리가 없는데 고객 열로 옮겨 둔 것(MCP 의 columns)은 지금 자리를 그대로 보인다
+      ...[...new Set([base, c.role])].filter((r) => r !== "extra").map((r) => ({ value: r as string, label: roleLabel(c, r) })),
+      ...(c.header.length <= 40 && !P.defs.some((d) => d.name.toLowerCase() === c.header.toLowerCase()) ? [{ value: "new", label: T("to.new_field") }] : []),
+      ...P.defs.filter((d) => !taken.has(d.id) || dest === `field:${d.id}`).map((d) => ({ value: `field:${d.id}`, label: d.name })),
+      { value: "memo", label: T("col.memo") }, { value: "skip", label: T("extra.skip") },
+    ].filter((d, i, all) => all.findIndex((y) => y.value === d.value) === i) };
+  };
   const columns = file.columns.map((c) => {
     const to = toLabel(c);
-    return { i: c.i, header: c.header, example: c.example, ...to, choices: c.role === "consent_at_for" || c.role === "reason" ? [{ value: c.role, label: to.to_label }, ...choices] : choices };
+    return { i: c.i, header: c.header, example: c.example, ...to, choices: c.role === "consent_at_for" || c.role === "reason" ? [{ value: c.role, label: to.to_label }, ...choices] : choices, ...destOf(c) };
   });
+  // 찾은 정보: 메모와 건너뛰는 열, 날짜와 증빙을 보태는 열, 아래 질문으로 묻는 열은 적지 않는다
+  const asked = new Set(questions.map((q) => q.id));
+  const found = [...new Set(columns.filter((c) => !asked.has(`extra:${c.header}`) && c.dest !== "memo" && c.dest !== "skip" && !SUPPORT.has(c.dest))
+    .map((c) => (c.dest === "new" ? c.header : c.dests.find((d) => d.value === c.dest)!.label)))];
 
   const left = questions.filter((q) => q.required && q.answer === null).length;
   const view: PlanView = {
     file: { name: a.name ?? "", rows: file.rows.length, stibee: !!file.stibee },
-    columns, questions, left,
+    columns, found, questions, left,
     ready: left === 0 && !errors.length && !over && !nothing,
     nothing_to_save: nothing, numbers, pending,
     skipped: plan.skips.slice(0, SHOWN).map((s) => ({ row: s.row, reason: s.reason })),

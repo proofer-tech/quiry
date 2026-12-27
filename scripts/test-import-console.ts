@@ -273,7 +273,7 @@ try {
     const before = await state(M.id);
     const left = await mcp(tk, "import_contacts_csv", { csv: file, dry_run: false, site_id: M.site });
     assert.deepEqual([left.error, left.body.error], [true, "questions_left"]);
-    assert.deepEqual(left.body.questions.map((q: any) => q.id), ["enable_term", "ad_channel", "no_date", "extra:참여 동기"].filter((id) => first.questions.some((q: any) => q.id === id)));
+    assert.deepEqual(left.body.questions.map((q: any) => q.id), ["enable_term", "extra:참여 동기", "ad_channel", "no_date"].filter((id) => first.questions.some((q: any) => q.id === id)));
     const future = await mcp(tk, "import_contacts_csv", { csv: file, dry_run: false, ...{ site_id: M.site, enable_term: "on", ad_channel: "mail", no_date: "join", extra_columns: { "참여 동기": "skip" } }, terms: "text", terms_texts: [{ body: "x", effective_on: "2999-01-01" }] });
     assert.equal(future.error, true, JSON.stringify(future.body));
     assert.deepEqual(await state(M.id), before);

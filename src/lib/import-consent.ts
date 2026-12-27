@@ -21,7 +21,7 @@ export type Answers = {
   no_date?: "join" | "drop";
   terms?: "text" | "none";
   terms_texts?: { body: string; effective_on: string }[];
-  extra?: Record<string, "field" | "memo" | "skip">;
+  extra?: Record<string, "field" | "memo" | "skip" | `field:${string}`>; // field:<id> 는 이미 있는 추가 필드(열 바꾸기 표)
   columns?: Record<string, string>;
   consented_only?: boolean;
 };

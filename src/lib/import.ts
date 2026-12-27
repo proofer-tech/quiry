@@ -47,7 +47,7 @@ export type ExtraChoice = "field" | "memo" | "skip";
 export type PlanOpts = { answers?: Answers; can?: ImportCan; mail?: "on" | "off" | null; site?: string | null; extra?: Record<string, ExtraChoice>; extraDefault?: ExtraChoice; probe?: (p: PlanProbe) => void }; // site: 파일 전체 사이트 id, extra: 맞는 필드가 없는 열 이름 -> 처리(기본 건너뛰기)
 export type ContactXCol = { h: string; i: number; def?: FieldDef; to: "field" | "new_field" | "memo_append" | "skip" };
 export type PlanProbe = {
-  file: ParsedFile; xcols: ContactXCol[];
+  file: ParsedFile; xcols: ContactXCol[]; defs: FieldDef[];
   person: Map<number, string>; // 가져오는 줄 -> 사람(기존 고객 id 나 새 고객 ref)
   existing: Set<ConsentOp>;    // DB 가 이미 있다고 넣지 않을 동의
   noDate: Set<number>;         // 동의했지만 동의한 날이 빈 광고 수신 줄
@@ -122,10 +122,12 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
   const isConsentCol = (i: number) => /^(ad|ad_at|ad_off_at|terms|terms_at|consent_.+)$/.test(roleOf.get(i) ?? "");
   // 이름을 모르는 열: 추가 필드 이름과 맞으면 그 필드, 아니면 고른 처리(새 필드, 메모에 붙이기, 건너뛰기. 기본은 건너뛰기)
   const xcols: ContactXCol[] = file.extras.filter((e) => defBy.has(lc(e.h)) || askable(e.i)).map((e) => {
-    const def = defBy.get(lc(e.h));
+    // 사람이 고른 처리가 이름이 같은 필드보다 먼저다. field:<id> 는 이미 있는 그 필드
+    const chosen = ans.extra?.[e.h];
+    const def = chosen?.startsWith("field:") ? defs.find((d) => d.id === chosen.slice(6)) : !chosen || chosen === "field" ? defBy.get(lc(e.h)) : undefined;
     if (def) return { ...e, def, to: "field" as const };
-    const pick = ans.extra?.[e.h] ?? opts.extra?.[e.h] ?? opts.extraDefault ?? "skip";
-    if (file.stibee?.memo.has(e.i)) return { ...e, to: "memo_append" as const };
+    const pick = chosen ?? opts.extra?.[e.h] ?? opts.extraDefault ?? "skip";
+    if (!chosen && file.stibee?.memo.has(e.i)) return { ...e, to: "memo_append" as const };
     return { ...e, to: pick === "field" && e.h.length <= 40 ? "new_field" as const : pick === "skip" ? "skip" as const : "memo_append" as const };
   });
   const noConsent = new Map<number, string>(), unread = new Map<number, string>(), noDateRows = new Set<number>(), offRows = new Set<number>(), person = new Map<number, string>();
@@ -213,7 +215,7 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
   }
   // 고객까지 건너뛴 줄은 동의를 뺀 줄로 다시 세지 않는다
   for (const k of skips) { noConsent.delete(k.row); unread.delete(k.row); noDateRows.delete(k.row); }
-  opts.probe?.({ file, xcols, person, existing, noDate: noDateRows, noConsent: new Set(noConsent.keys()), mailOff: offRows, itemInfo: cr.itemInfo });
+  opts.probe?.({ defs, file, xcols, person, existing, noDate: noDateRows, noConsent: new Set(noConsent.keys()), mailOff: offRows, itemInfo: cr.itemInfo });
   const no_consent = [...noConsent].map(([row, reason]) => ({ row, reason })).sort((a, b) => a.row - b.row);
   const unreadList = [...unread].map(([row, reason]) => ({ row, reason })).sort((a, b) => a.row - b.row);
   // 지금 화면은 건너뛰는 줄 목록만 보인다. 한 줄에 하나로 합쳐 넣는다

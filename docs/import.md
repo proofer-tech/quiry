@@ -100,7 +100,7 @@ type Answers = {
   no_date?: "join" | "drop";
   terms?: "text" | "none";
   terms_texts?: { body: string; effective_on: string }[]; // terms 가 text 일 때
-  extra?: Record<string, "field" | "memo" | "skip">;      // 열 이름 -> 처리
+  extra?: Record<string, "field" | "memo" | "skip" | `field:${string}`>; // 열 이름 -> 처리. field:<id> 는 이미 있는 추가 필드. 이름이 같은 필드가 있어도 고른 처리가 먼저다
   columns?: Record<string, string>;       // 열 번호 -> 자리
   consented_only?: boolean;
 };
@@ -156,8 +156,11 @@ askImport({ ws, text, name?, L, tz?, answers?, can, from?, site? }): Promise<{ p
 - `consented_only` 는 저장할 동의가 있는 고객을 남긴다. 이미 있는 고객의 거부(철회, 발송 메일 끄기)는 한도에 세지 않고 빠지면 광고가 계속 나가므로 함께 남긴다.
 - `ready` 는 남은 필수 질문과 오류가 없고, 한도 안이고, 저장할 것이 있을 때 참이다.
 - `columns[].to` 는 `answers.columns` 에 넣는 자리 값이다. 어디에 넣을지 모르는 열과 추가 필드로 가는 열은 `extra` 이고 `to_label` 이 지금 갈 곳이다.
+- `columns[].dest`, `dests` 는 화면의 열 표다. 값은 알아본 자리(ColRole), `new`(새 추가 필드), `field:<id>`, `memo`, `skip` 이다. 알아본 자리를 고르면 화면은 `columns`, `extra` 에서 그 열을 지우고, 나머지는 `columns[i] = "extra"` 와 `extra[열 이름]` = `field`, `field:<id>`, `memo`, `skip` 을 보낸다. 알아봤거나 필드 이름과 같은 열을 이렇게 옮기면 `extra:<열 이름>` 질문은 만들지 않는다.
+- `found` 는 `columns` 의 `dest` 이름이다(`new` 는 열 이름). 메모, 가져오지 않는 열, 날짜와 증빙을 보태는 열, 질문으로 묻는 열은 빠진다.
+- `ad_channel` 질문의 문장은 파일에 적힌 동의 값(Y 등)을 넣는다. 표시 열 없이 날짜 열만 있으면 값이 없는 문장이다.
 
-질문 순서: `site`, `enable_term`, `stibee_mail`, `ad_channel`, `no_date`, `terms`, `extra:<열 이름>`. 조건은 번호 15, 23 이고, `enable_term` 이 `skip` 이면 동의 질문(`ad_channel`, `no_date`, `terms`)은 나오지 않는다. 답하지 않은 필수 질문은 `ready: false` 로 막는다. 동의 열이 있어도 값이 모두 비면 동의가 없는 파일로 보고 `enable_term` 질문과 동의 안내를 내지 않는다(`from=term` 은 동의를 가져오러 연 창이라 그대로 낸다).
+질문 순서: `enable_term`, `site`, `extra:<열 이름>`, `stibee_mail`, `ad_channel`, `no_date`, `terms`. 조건은 번호 15, 23 이고, `enable_term` 이 `skip` 이면 동의 질문(`ad_channel`, `no_date`, `terms`)은 나오지 않는다. 답하지 않은 필수 질문은 `ready: false` 로 막는다. 동의 열이 있어도 값이 모두 비면 동의가 없는 파일로 보고 `enable_term` 질문과 동의 안내를 내지 않는다(`from=term` 은 동의를 가져오러 연 창이라 그대로 낸다).
 
 지금 화면(다음 장까지)과의 호환: 지금의 `preview` 는 질문을 하지 않는 방식(`legacy`)으로 부른다. 이때 `no_date` 는 `drop`, `enable_term` 은 `skip`, `terms` 는 `none`, `extra` 는 지금 기본값(건너뛰기)이고 `ready` 로 막지 않는다. 사이트를 모르면 동의를 빼고 고객만 가져온다. 스티비 파일에서 사이트를 고르지 않으면 지금처럼 `import_blocked`(site_missing)이고, 항목이 없는 것은 더는 막지 않고 만든다. 동의를 뺀 줄은 이유와 함께 `skips` 목록에도 넣고(`imported: true`), 가져오기 기록의 건너뛴 수에는 세지 않는다. 약관과 동의가 꺼져 있거나 권한이 없어 뺀 줄도 이 목록에 있다. 동의를 뺄 때의 동의 열과 가입일 열은 지금처럼 새 필드나 메모로 고를 수 있다.
 
@@ -181,7 +184,8 @@ askImport({ ws, text, name?, L, tz?, answers?, can, from?, site? }): Promise<{ p
 type PlanView = {
   token: string; expires_at: string;
   file: { name: string; rows: number; stibee: boolean };
-  columns: { i: number; header: string; example: string; to: string; to_label: string; choices: { value: string; label: string }[] }[];
+  columns: { i: number; header: string; example: string; to: string; to_label: string; choices: { value: string; label: string }[]; dest: string; dests: { value: string; label: string }[] }[];
+  found: string[];                         // "파일에서 찾은 정보" 줄의 이름
   questions: Question[];                   // 물을 순서
   left: number;                            // 답하지 않은 필수 질문 수
   ready: boolean;                          // 가져오기를 누를 수 있는지

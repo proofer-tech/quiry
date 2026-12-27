@@ -2,6 +2,7 @@
 import assert from "node:assert";
 import { fileProblem } from "../src/components/import/file";
 import { t } from "../src/lib/i18n";
+import { moveColumn } from "../src/components/import/ImportAsk";
 
 const f = (name: string, body: BlobPart) => new File([body], name);
 const cases: [string, BlobPart, string | null][] = [
@@ -22,4 +23,12 @@ assert.equal(t("ko", "import.win.contacts.hint"), "템플릿을 받아 고객을
 assert.equal(t("ko", "import.win.term.drop"), "동의한 고객이 적힌 파일을 놓아 주세요");
 assert.equal(t("ko", "import.win.term.hint"), "템플릿을 받아 고객과 동의한 날짜를 채워서 올려 주세요");
 assert.equal(t("ko", "import.win.reading"), "파일을 읽고 있어요");
-console.log(`ok: fileProblem ${cases.length}건, 문구 5건`);
+// 질문 칸의 열 표: 옮기면 열을 빼고 처리를 적고, 알아본 자리로 돌아오면 둘 다 지운다
+const col = { i: 5, header: "마케팅수신" }, base = { site: "s", extra: { "참여 동기": "memo" as const } };
+for (const [dest, pick] of [["new", "field"], ["memo", "memo"], ["skip", "skip"], ["field:f1", "field:f1"]]) {
+  const next = moveColumn(base, col, dest);
+  assert.deepEqual([next.columns, next.extra], [{ "5": "extra" }, { "참여 동기": "memo", "마케팅수신": pick }], dest);
+  const back = moveColumn(next, col, "ad");
+  assert.deepEqual([back.site, back.columns, back.extra], ["s", {}, base.extra]);
+}
+console.log(`ok: fileProblem ${cases.length}건, 문구 5건, 열 옮기기 4건`);

@@ -78,6 +78,37 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
 @keyframes igbob{0%,100%{translate:0 0}50%{translate:0 -5px}}
 @media (prefers-reduced-motion:reduce){.ig-scn *{animation:none!important}}
 
+/* 질문 칸(ImportAsk) */
+.ig-q{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:0 12px;padding:18px 0;border-bottom:1px solid var(--line)}
+.ig-q:last-child{border-bottom:0}
+/* 보드는 .ig-win button{font:inherit} 가 앞서서 [바꾸기]가 14px 로 그려진다 */
+.ig .ig-q>.ig-lk{font-size:14px}
+.ig-n{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--soft);color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
+.ig-q[data-s="open"] .ig-n{background:var(--igp);color:#fff}
+.ig-q[data-s="done"] .ig-n{background:var(--oks);color:var(--ok)}
+.ig .ig-n svg{width:14px;height:14px}
+.ig h3.ig-t{font-size:14px;font-weight:400;line-height:24px;color:var(--sub);letter-spacing:0}
+.ig .ig-q[data-s="open"] h3.ig-t{font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.ig p.ig-a{grid-column:2;color:var(--ink);font-size:15px;overflow-wrap:anywhere}
+.ig-b{grid-column:2 / 4;display:flex;flex-direction:column;gap:8px;min-width:0;padding-top:14px}
+.ig-o{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 16px;border:1px solid var(--inp);border-radius:8px;background:#fff;text-align:left;cursor:pointer}
+.ig-o:hover{border-color:var(--igp);background:var(--igs)}
+.ig-o[aria-pressed="true"]{border-color:var(--igp);box-shadow:inset 0 0 0 1px var(--igp);background:var(--igs)}
+.ig-o b{display:block;font-size:15px;font-weight:400}
+.ig-o small{display:block;font-size:13.5px;color:var(--sub)}
+.ig-map{display:grid;grid-template-columns:140px minmax(0,1fr) 200px;gap:0 12px;align-items:center;min-height:48px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.ig-map span:nth-child(2){color:var(--sub);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ig .ig-in{width:100%;height:36px;padding:0 10px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px}
+.ig-paste{display:flex;flex-direction:column;gap:8px}
+.ig-text{display:flex;flex-direction:column;gap:8px;padding:8px 0}
+.ig .ig-ta{width:100%;height:92px;padding:10px 12px;border:1px solid var(--inp);border-radius:8px;resize:vertical;line-height:1.6}
+.ig-since{display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:var(--sub);font-size:13.5px}
+.ig .ig-since .ig-in{width:160px;color:var(--ink)}
+.ig [aria-invalid="true"]{border-color:#B42318}
+.ig p.ig-qerr{color:#B42318;font-size:13.5px}
+.ig-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ig-b>.ig-acts{padding-top:8px}
+
 @media (max-width:720px){
   dialog.ig-win{width:100%;height:100dvh;border-radius:0}
   .ig-top{padding-left:16px;padding-right:8px}
@@ -87,4 +118,7 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
   .ig-r{padding:20px 16px 16px;border-left:0;border-top:1px solid var(--line)}
   .ig-foot{position:sticky;bottom:0;margin-top:auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-left:0;border-top:1px solid var(--line)}
   .ig-file{padding:16px}
+  .ig-map{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 12px;padding:8px 0}
+  .ig-map select{grid-column:1 / -1}
+  .ig .ig-in,.ig .ig-ta{font-size:16px}
 }

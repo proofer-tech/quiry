@@ -3,6 +3,7 @@ import { db, must } from "@/lib/db";
 import { t as tr, tn, type Locale } from "@/lib/i18n";
 import type { FileStepLabels } from "@/components/import/ImportWindow";
 import type { NumbersLabels } from "@/components/import/ImportPlanPane";
+import type { AskLabels } from "@/components/import/ImportAsk";
 import { recentImport } from "@/lib/import";
 import type { ConsoleCtx } from "@/lib/console-auth";
 
@@ -47,4 +48,10 @@ export function importWindowText(L: Locale, from: "lead" | "term" | "set") {
     errors: { format: T("file.format"), xlsx: T("file.xlsx"), tooLarge: T("file.tooLarge"), tooManyRows: T("file.tooManyRows"), missingColumn: T("file.missingColumn"), empty: T("file.empty"), failed: T("file.failed") },
   };
   return { title: T(`win.${k}.title`), close: T("win.close"), file };
+}
+
+// 가져오기 창의 질문 칸 문구. {name}, {n}, {title} 은 화면이 채운다
+export function importAskText(L: Locale): AskLabels {
+  const keys = ["file", "fileRows", "other", "otherAria", "found", "foundStibee", "change", "changeAria", "keep", "colAria", "paste", "textAria", "since", "use", "add", "needBody", "needDate", "saved", "noText", "termsTitle", "failed"] as const;
+  return { ...Object.fromEntries(keys.map((k) => [k, tr(L, `import.q.${k}`)])), savedOne: tn(L, "import.q.saved", 1, { n: "{n}" }) } as AskLabels;
 }

@@ -105,7 +105,7 @@ const STIBEE = csv([
   assert.deepEqual([column(v, "마케팅수신").to, column(v, "마케팅수신").to_label, column(v, "마케팅수신").example, column(v, "이용약관동의").to_label], ["ad", "광고 수신", "Y", "이용약관"]);
   assert.ok(column(v, "member_no").choices.some((c) => c.value === "extra") && v.columns.every((c) => c.to_label !== "가져오지 않음"));
   v = (await ask(MEMBERS, { site: A, columns: { "5": "extra", "6": "extra", "99": "ad", "0": "nope" } })).view;
-  assert.deepEqual([shape(v), v.numbers.ad_mail], [[["site", true], ["terms", false], ["extra:마케팅수신", true], ["extra:마케팅수신일", true]], 0]);
+  assert.deepEqual([shape(v), v.numbers.ad_mail], [[["site", true], ["extra:마케팅수신", true], ["extra:마케팅수신일", true], ["terms", false]], 0]);
   assert.equal(column(v, "마케팅수신").to_label, "가져오지 않음");
 
   // 2. 태그와 추가 정보
@@ -129,9 +129,9 @@ const STIBEE = csv([
   // 약관과 동의가 꺼져 있으면 켤지 묻고, 켤 권한이 없으면 묻지 않고 알린다(번호 23)
   tables.workspaces[0].settings = {};
   v = (await ask(MEMBERS)).view;
-  assert.deepEqual([shape(v).slice(0, 2), q(v, "enable_term").count, v.numbers.terms], [[["site", true], ["enable_term", true]], 5, null]);
+  assert.deepEqual([shape(v).slice(0, 2), q(v, "enable_term").count, v.numbers.terms], [[["enable_term", true], ["site", true]], 5, null]);
   v = (await ask(MEMBERS, { site: A, enable_term: "skip" })).view;
-  assert.deepEqual([shape(v), v.notices.map((x) => x.code), v.numbers.terms, v.numbers.consents_saved, v.ready], [[["site", true], ["enable_term", true]], ["consents_dropped"], 0, 0, true]);
+  assert.deepEqual([shape(v), v.notices.map((x) => x.code), v.numbers.terms, v.numbers.consents_saved, v.ready], [[["enable_term", true], ["site", true]], ["consents_dropped"], 0, 0, true]);
   v = (await ask(MEMBERS, {}, { can: { term: true, settings: false } })).view;
   assert.deepEqual([shape(v), v.notices.map((x) => x.code)], [[["site", true]], ["term_off"]]);
   v = (await ask(MEMBERS, {}, { can: { term: false, settings: true } })).view;
@@ -147,7 +147,7 @@ const STIBEE = csv([
   }
   // 한 칸이라도 값이 있으면 묻는다
   v = (await ask(BLANK + "\r\n" + csv([["영", "one@x.co", "N", "", ""]]), { site: A })).view;
-  assert.deepEqual(shape(v).map((x) => x[0]), ["site", "enable_term"]);
+  assert.deepEqual(shape(v).map((x) => x[0]), ["enable_term", "site"]);
   tables.workspaces[0].settings = { services: { term: true } };
 
   // 문구 날짜의 두 오류(번호 20). 이미 있는 같은 문구는 오류가 아니다
@@ -183,6 +183,24 @@ const STIBEE = csv([
   tables.contact_sites = [{ workspace_id: "w", contact_id: OLD, widget_id: A }];
   v = (await ask("email\r\nold@x.co", { site: A })).view;
   assert.deepEqual([v.nothing_to_save, v.ready, v.numbers.existing], [true, false, 1]);
+
+  // 화면의 열 표(번호 13)와 찾은 정보, 광고 질문의 값
+  const dv = (await ask(MEMBERS, { site: A })).view;
+  assert.match(q(dv, "ad_channel").text, /^광고 수신에 Y로 적힌 \d+명은 무엇을 받기로 했나요\?$/);
+  assert.deepEqual(dv.found, ["이름", "이메일", "휴대폰", "회원 번호", "가입일", "광고 수신", "이용약관"]);
+  assert.deepEqual([column(dv, "마케팅수신").dest, column(dv, "마케팅수신").dests.map((d) => d.value)], ["ad", ["ad", "new", `field:${id(7)}`, `field:${id(8)}`, "memo", "skip"]]);
+  const moved = (await ask(MEMBERS, { site: A, columns: { "5": "extra" }, extra: { "마케팅수신": "memo" } })).view;
+  assert.deepEqual([column(moved, "마케팅수신").dest, moved.questions.some((x) => x.id === "extra:마케팅수신")], ["memo", false]);
+  let fv = (await ask(FIELDS, { site: A })).view;
+  assert.deepEqual([column(fv, "회사").dest, column(fv, "회사").dests.map((d) => d.value)], [`field:${id(7)}`, [`field:${id(7)}`, "memo", "skip"]]);
+  fv = (await ask(FIELDS, { site: A, columns: { [column(fv, "회사").i]: "extra" }, extra: { "회사": "skip" } })).view;
+  assert.deepEqual([column(fv, "회사").dest, fv.found.includes("회사"), fv.questions.some((x) => x.id === "extra:회사")], ["skip", false, false]);
+  fv = (await ask(FIELDS, { site: A, extra: { "참여 동기": `field:${id(8)}` } })).view;
+  assert.equal(column(fv, "참여 동기").dest, `field:${id(8)}`);
+
+  // 일부만 가입일이 있으면 몇 명인지와 나머지를 적는다(번호 15)
+  const half = (await ask(csv([["이름", "이메일", "가입일", "광고 수신", "광고 수신 동의일"], ["하", "j@x.co", "2025-01-01", "Y", ""], ["파", "k@x.co", "", "Y", ""]]), { site: A })).view;
+  assert.equal(q(half, "no_date").options[0].hint, "2명 중 1명은 가입일이 있어요. 나머지는 동의를 빼고 가져와요");
 
   console.log("ok import ask");
   srv.close();
