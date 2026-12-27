@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>다른 목록의 가져오기</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/prooferdesignsystem_019dfa/tokens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.ig{--ink:#0B1020;--sub:#5B6172;--line:#E9EBF2;--inp:#8A90A2;--soft:#F6F7FA;--ok:#2C7A47;--oks:#E7F6EC;position:relative;width:1440px;height:900px;overflow:hidden;background:#F8F8F8;color:var(--ink);font-family:var(--font-kr,"LINESeedKR"),-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;line-height:1.5;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.ig *{box-sizing:border-box}
+.ig-bg{position:absolute;inset:0;z-index:0;isolation:isolate;overflow:hidden}
+.ig-scrim{position:absolute;inset:0;z-index:20;background:rgba(11,16,32,.42)}
+.ig-win{position:absolute;z-index:21;left:50%;top:36px;transform:translateX(-50%);width:1080px;height:828px;display:flex;flex-direction:column;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 18px 50px -22px rgba(20,30,80,.34)}
+.ig-win h2,.ig-win h3,.ig-win p,.ig-win dl,.ig-win dd,.ig-home h1,.ig-home p{margin:0}
+.ig-top{display:flex;align-items:center;justify-content:space-between;flex:none;height:64px;padding:0 16px 0 28px;border-bottom:1px solid var(--line)}
+.ig-top h2{font-size:17px;font-weight:700;letter-spacing:-.02em}
+.ig-win button,.ig-win input,.ig-win select,.ig-win textarea,.ig-home button,.ig-toast button{font:inherit;color:inherit}
+.ig-x{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:none;color:var(--sub);cursor:pointer}
+.ig-x:hover{background:var(--soft)}
+.ig-win svg{width:18px;height:18px;flex:none}
+.ig-win button:focus-visible,.ig-win a:focus-visible,.ig-win input:focus-visible,.ig-win select:focus-visible,.ig-win textarea:focus-visible{outline:2px solid var(--igp);outline-offset:2px}
+.ig-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 372px}
+.ig-l{overflow:auto;padding:12px 28px 32px}
+.ig-r{display:flex;flex-direction:column;overflow:auto;padding:28px 28px 24px;background:var(--soft);border-left:1px solid var(--line)}
+.ig-q{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:0 12px;padding:18px 0;border-bottom:1px solid var(--line)}
+.ig-q:last-child{border-bottom:0}
+.ig-n{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--soft);color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
+.ig-q[data-s="open"] .ig-n{background:var(--igp);color:#fff}
+.ig-q[data-s="done"] .ig-n{background:var(--oks);color:var(--ok)}
+.ig-n svg{width:14px;height:14px}
+.ig-t{font-size:14px;font-weight:400;line-height:24px;color:var(--sub);letter-spacing:0}
+.ig-q[data-s="open"] .ig-t{font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.ig-a{grid-column:2;color:var(--ink);font-size:15px}
+.ig-lk{height:28px;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--igh)!important;font-size:13.5px;white-space:nowrap;cursor:pointer}
+.ig-lk:hover{background:var(--igs)}
+.ig-b{grid-column:2 / 4;display:flex;flex-direction:column;gap:8px;padding-top:14px}
+.ig-o{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 16px;border:1px solid var(--inp);border-radius:8px;background:#fff;text-align:left;cursor:pointer}
+.ig-o:hover{border-color:var(--igp);background:var(--igs)}
+.ig-o[aria-pressed="true"]{border-color:var(--igp);box-shadow:inset 0 0 0 1px var(--igp);background:var(--igs)}
+.ig-o b{display:block;font-size:15px;font-weight:400}
+.ig-o small{display:block;font-size:13.5px;color:var(--sub)}
+.ig-o i{margin-left:auto;font-style:normal;color:var(--sub);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ig-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;height:100%;border:1.5px dashed var(--inp);border-radius:12px;background:#fff}
+.ig-drop p{font-size:17px;font-weight:700;letter-spacing:-.02em}
+.ig-hint{margin:-8px 0 4px;color:var(--sub);font-size:14px}
+.ig-drop svg{width:32px;height:32px;color:var(--sub);stroke-width:1.5}
+.ig-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:8px;background:var(--igp);color:#fff!important;font-size:14px;white-space:nowrap;text-decoration:none;cursor:pointer}
+.ig-btn:hover{background:var(--igh)}
+.ig-btn[disabled]{background:#E9EBF2;color:var(--sub)!important;cursor:not-allowed}
+.ig-btn.big{width:100%;height:44px;font-size:15px}
+.ig-btn.line{background:#fff;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--inp)}
+.ig-btn.line:hover{background:var(--soft)}
+.ig-map{display:grid;grid-template-columns:140px minmax(0,1fr) 200px;gap:0 12px;align-items:center;min-height:48px;border-bottom:1px solid var(--line)}
+.ig-map span:nth-child(2){color:var(--sub);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ig-in{width:100%;height:36px;padding:0 10px;border:1px solid var(--inp);border-radius:8px;background:#fff;font-size:14px}
+.ig-ta{width:100%;height:92px;padding:10px 12px;border:1px solid var(--inp);border-radius:8px;resize:vertical;line-height:1.6}
+.ig-row{display:flex;align-items:center;gap:10px}
+.ig-lbl{flex:none;color:var(--sub);font-size:13.5px}
+.ig-big{font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.35}
+.ig-cap{color:var(--sub);font-size:13.5px}
+.ig-dl{display:flex;flex-direction:column;margin-top:20px!important;border-top:1px solid #DDE0EA}
+.ig-dl>div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid #DDE0EA}
+.ig-dl dt{color:var(--sub);font-size:13.5px}
+.ig-dl dd{text-align:right;font-variant-numeric:tabular-nums}
+.ig-skip{padding:10px 0;border-bottom:1px solid #DDE0EA;font-size:13.5px;display:flex;flex-direction:column;gap:4px}
+.ig-foot{margin-top:auto;padding-top:24px;display:flex;flex-direction:column;gap:10px}
+.ig-foot p{font-size:13.5px;color:var(--sub);text-align:center}
+.ig-bar{height:8px;border-radius:4px;background:#DDE0EA;overflow:hidden}
+.ig-bar span{display:block;height:100%;border-radius:4px;background:var(--igp)}
+.ig-done{flex:1;display:flex;flex-direction:column;align-items:center;padding:88px 0 40px}
+.ig-ck{display:grid;place-items:center;width:48px;height:48px;margin-bottom:20px;border-radius:50%;background:var(--oks);color:var(--ok)}
+.ig-done .ig-dl{width:440px;border-color:var(--line)}
+.ig-done .ig-dl>div{border-color:var(--line)}
+.ig-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:28px}
+.ig-home{position:absolute;inset:0;z-index:5;pointer-events:none}
+.ig-home>*{position:absolute;pointer-events:auto}
+.ig-home svg{width:16px;height:16px;flex:none}
+.ig-home button:focus-visible{outline:2px solid var(--igp);outline-offset:2px}
+.ig-tr{display:flex;align-items:center;justify-content:flex-end;gap:8px;height:36px;background:#fff}
+.ig-btn.plain{padding:0 12px;background:none;color:var(--ink)!important}
+.ig-btn.plain:hover{background:var(--soft)}
+.ig-res{left:282px;top:10px;width:1149px;height:890px;background:#fff}
+.ig-rh{display:flex;align-items:center;gap:8px;padding:17px 24px 12px}
+.ig-fl{display:flex;align-items:center;gap:6px;padding:8px 24px 16px;color:var(--sub);font-size:13px}
+.ig-pill{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:6px;background:var(--igs);color:var(--igh)}
+.ig-tb{width:100%;border-collapse:collapse;font-size:13.5px}
+.ig-tb th{height:36px;padding:0 12px;border:solid var(--line);border-width:1px 0;background:var(--soft);color:var(--sub);font-size:12px;font-weight:400;text-align:left}
+.ig-tb td{height:60px;padding:0 12px;border-bottom:1px solid var(--line)}
+.ig-tb small{display:block;color:var(--sub);font-size:12.5px}
+.ig-tb th:first-child,.ig-tb td:first-child{padding-left:24px}
+.ig-side{left:75px;width:206px;background:var(--soft);color:var(--sub);font-size:14px}
+.ig-sr{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;white-space:nowrap}
+.ig-sh{height:30px;padding:0 12px;line-height:30px;font-size:12px}
+.ig-side i{flex:none;width:16px;height:16px;border:1px solid var(--inp);border-radius:4px;background:#fff}
+.ig-side b{margin-left:auto;font-size:12.5px;font-weight:400}
+.ig-side.ig-rd i{border-radius:50%}
+.ig-set{left:65px;top:9px;width:1366px;height:891px;display:flex;border-radius:12px 0 0 0;overflow:hidden;background:#fff}
+.ig-sc{flex:1;min-width:0;padding:32px 40px}
+.ig-sc h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin-bottom:24px!important}
+.ig-imp{max-width:960px;border:1px solid var(--line);border-radius:12px}
+.ig-imp>div{display:flex;align-items:center;gap:8px;min-height:72px;padding:14px 16px}
+.ig-imp>div+div{border-top:1px solid var(--line)}
+.ig-imp span{flex:1;font-size:14.5px}
+.ig-imp small{display:block;color:var(--sub);font-size:13px}
+.ig-more{display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--sub);cursor:pointer}
+.ig-more:hover{background:var(--soft)}
+.ig-menu{position:absolute;right:0;top:42px;z-index:2;width:200px;padding:6px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 18px 50px -22px rgba(20,30,80,.34)}
+.ig-menu button{display:block;width:100%;height:40px;padding:0 12px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer}
+.ig-menu button:hover{background:var(--soft)}
+.ig-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:780px}
+.ig-empty b{font-size:20px;font-weight:700;letter-spacing:-.02em}
+/* 오류 화면 그림(ErrorSceneMotion)과 같은 끈, 동물, 움직임 */
+.ig-scn{position:relative;width:480px;height:240px;margin-bottom:20px;border-radius:28px;background:var(--igl);overflow:hidden}
+.ig-scn svg{position:absolute;inset:0;width:100%;height:100%}
+.ig-stk{position:absolute;width:88px;height:88px;margin:-44px 0 0 -44px;border:6px solid #fff;border-radius:50%;overflow:hidden;box-shadow:0 10px 24px -10px rgba(40,30,10,.35);animation:igstk 1.1s cubic-bezier(.3,1.4,.5,1) both,igbob 2.8s ease-in-out infinite}
+.ig-stk img{display:block;width:100%;height:100%;object-fit:contain;padding:8%;box-sizing:border-box}
+.ig-draw{stroke-dasharray:1;stroke-dashoffset:0;animation:igdraw 1.1s cubic-bezier(.2,.7,.2,1) .01s}
+.ig-bow{transform-box:fill-box;transform-origin:center;animation:igbow 1.6s cubic-bezier(.3,1.4,.5,1) .01s}
+@keyframes igdraw{0%,18%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
+@keyframes igbow{0%,70%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}
+@keyframes igstk{0%,30%{opacity:0;scale:.6}100%{opacity:1;scale:1}}
+@keyframes igbob{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@media (prefers-reduced-motion:reduce){.ig-scn *{animation:none!important}}
+.ig-empty p{color:var(--sub);margin-bottom:12px!important}
+.ig-card{display:flex;align-items:center;gap:16px;width:1160px;min-height:76px;padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.ig-card span{flex:1}
+.ig-card b{display:block}
+.ig-card small{display:block;color:var(--sub);font-size:13.5px}
+.ig-ct{right:328px;width:90px;height:26px;background:#fff;text-align:right;font-variant-numeric:tabular-nums}
+.ig-toast{position:absolute;z-index:21;left:50%;bottom:32px;transform:translateX(-50%);display:flex;align-items:center;gap:16px;min-height:52px;padding:8px 12px 8px 20px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 18px 50px -22px rgba(20,30,80,.34)}
+.ig[data-at="send"]{--igp:#C2410C;--igh:#9A3412;--igs:#FFF1E8;--igl:#FCD3AE}
+.ig[data-at="inbox"]{--igp:#344FE0;--igh:#0020B6;--igs:#EEF2FF;--igl:#C3D0FB}
+.ig[data-at="form"],.ig[data-at="res"]{--igp:#0E7581;--igh:#0B5860;--igs:#E8F6F7;--igl:#C7E6F8}
+.ig-w{background:#fff}
+.ig-fd{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--sub)}
+.ig-fd .ig-in{width:100%;font-size:14px;color:var(--ink)}
+.ig-go{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:0 12px;border:0;border-radius:10px;background:none;text-align:left;font-size:14px;cursor:pointer}
+.ig-go:hover{background:var(--soft)}
+.ig-go i{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--igs);color:var(--igp)}
+.ig-go i svg{width:16px;height:16px}
+.ig-go>div{flex:1}
+.ig-go small,.ig-cv small{display:block;color:var(--sub);font-size:12.5px}
+.ig-tabs{display:flex;padding:0 12px;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--sub)}
+.ig-tabs div{flex:1;height:44px;line-height:44px;text-align:center}
+.ig-tabs div[data-on="1"]{color:var(--igp);box-shadow:inset 0 -2px 0 var(--igp)}
+.ig-cv{padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px}
+.ig-cv>div{display:flex;align-items:center;gap:8px}
+.ig-cv em{font-style:normal;height:20px;padding:0 6px;border-radius:6px;background:var(--soft);color:var(--sub);font-size:12px;line-height:20px}
+.ig-cv time{margin-left:auto;color:var(--sub);font-size:12.5px}
+.ig-cv p{overflow:hidden;color:var(--sub);font-size:13.5px;text-overflow:ellipsis;white-space:nowrap}
+.ig-sv{display:flex;align-items:center;gap:16px;min-height:78px;padding:12px 20px;font-size:14.5px}
+.ig-sv+.ig-sv{border-top:1px solid var(--line)}
+.ig-sv i{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:8px;background:var(--igs);color:var(--igp)}
+.ig-sv i svg{width:18px;height:18px}
+.ig-sv>div{flex:1}
+.ig-sv small{display:block;color:var(--sub);font-size:13px}
+.ig-chip{display:inline-block;margin-left:8px;height:20px;padding:0 6px;border-radius:6px;background:var(--soft);color:var(--sub);font-size:12px;line-height:20px;vertical-align:1px}
+.ig-l h3{margin:16px 0 12px!important;font-size:15px;font-weight:700}
+</style>
+</helmet>
+<div class="ig" data-at="{{ at }}">
+  <div class="ig-bg" aria-hidden="true" inert="">
+    <sc-if value="{{ isInbox }}" hint-placeholder-val="{{ true }}"><dc-import name="ConsoleInboxFirst" hint-size="1440px,900px"></dc-import></sc-if>
+    <sc-if value="{{ formOne }}" hint-placeholder-val="{{ false }}"><dc-import name="FormList" hint-size="1440px,900px"></dc-import></sc-if>
+    <sc-if value="{{ formUsed }}" hint-placeholder-val="{{ false }}"><dc-import name="FormListMany" hint-size="1440px,1240px"></dc-import></sc-if>
+    <sc-if value="{{ isRes }}" hint-placeholder-val="{{ false }}"><dc-import name="FormResponses" hint-size="1440px,900px"></dc-import></sc-if>
+    <sc-if value="{{ isSend }}" hint-placeholder-val="{{ false }}"><dc-import name="NewsList" hint-size="1440px,900px"></dc-import></sc-if>
+  </div>
+  <div class="ig-home">
+    <sc-if value="{{ inboxEmpty }}" hint-placeholder-val="{{ true }}"><div style="left:700px;top:568px;width:683px"><div style="padding:0 0 8px;font-size:15px;font-weight:700">쓰던 도구에서 옮기기</div><button type="button" class="ig-go" onClick="{{ open }}"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg></i><div>지난 대화 가져오기<small>고객과 나눈 대화를 받은 문의로 옮겨올 수 있어요</small></div><svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></sc-if>
+    <sc-if value="{{ inboxAfter }}" hint-placeholder-val="{{ false }}"><div class="ig-w" style="left:281px;top:24px;width:369px"><div class="ig-tabs"><div>진행 중 0</div><div>보류</div><div data-on="1">종료 312</div></div></div><div class="ig-w" style="left:281px;top:124px;width:369px;height:776px"><sc-for list="{{ convs }}" as="c" hint-placeholder-count="6"><div class="ig-cv"><div>{{ c.n }}<em>가져옴</em><time>{{ c.d }}</time></div><p>{{ c.t }}</p></div></sc-for></div></sc-if>
+
+    <sc-if value="{{ formOne }}" hint-placeholder-val="{{ false }}"><div class="ig-w" style="left:920px;top:82px;width:232px;height:86px"></div><div class="ig-w" style="left:75px;top:172px;width:1356px;height:728px"></div><sc-if value="{{ formNew }}" hint-placeholder-val="{{ false }}"><div style="left:1041px;top:125px;width:104px;display:flex;justify-content:flex-end"><button type="button" class="ig-btn"><svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 설문</button></div></sc-if>
+      <div style="left:105px;top:184px;width:1040px;border:1px solid var(--line);border-radius:12px"><sc-if value="{{ formAfter }}" hint-placeholder-val="{{ false }}"><div class="ig-sv"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg></i><div>도입 상담 신청<div class="ig-chip">비공개</div><small>방금 가져온 설문</small></div><div style="flex:none;width:120px">8<small>질문</small></div></div></sc-if><div class="ig-sv"><i style="background:var(--soft);color:var(--sub)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></i><div>기본 설문<div class="ig-chip">기본</div><small>위젯에서 이름과 연락처를 받는 설문이에요</small></div><div style="flex:none;width:120px">2<small>질문</small></div></div></div></sc-if>
+    <sc-if value="{{ formEmpty }}" hint-placeholder-val="{{ false }}"><section style="left:105px;top:264px;width:1040px" aria-label="설문 목록"><div class="ig-empty" style="height:560px"><div class="ig-scn" aria-hidden="true"><svg viewBox="0 0 480 240"><path class="ig-draw" pathLength="1" d="M -12 168 C 24 84 58 84 92 112 S 156 176 200 142 S 258 66 306 104 S 372 150 404 116" stroke="var(--igp)" stroke-width="10" stroke-linecap="round" fill="none"/><g class="ig-bow"><path d="M400 124 l-14 34 M408 124 l16 32" stroke="var(--igp)" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M404 114 C 374 78 354 116 392 122 Z M404 114 C 434 78 454 116 416 122 Z" fill="var(--igp)" stroke="var(--igp)" stroke-width="6" stroke-linejoin="round"/><circle cx="404" cy="117" r="10" fill="var(--igh)"/></g></svg><div class="ig-stk" style="left:92px;top:112px;background:#FCD3AE;rotate:-6deg;animation-delay:0s,1.2s"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></div><div class="ig-stk" style="left:200px;top:142px;background:#FCE7A1;rotate:4deg;animation-delay:0.18s,1.38s"><img src="/_blob/0e653927ce9f3a52d066de2d502ca7f5" alt=""></div><div class="ig-stk" style="left:306px;top:104px;background:#C6E6CD;rotate:-4deg;animation-delay:0.36s,1.56s"><img src="/_blob/7b06240f6b3312aaa435d9fd4a90be21" alt=""></div></div><b>아직 만든 설문이 없어요</b><p>다른 곳에서 쓰던 설문을 옮겨올 수 있어요</p><button type="button" class="ig-btn line" onClick="{{ open }}">설문 가져오기</button></div></section></sc-if>
+    <sc-if value="{{ formMenu }}" hint-placeholder-val="{{ false }}"><div class="ig-w" style="left:920px;top:120px;width:232px;height:46px"></div><div style="left:900px;top:125px;width:201px;display:flex;justify-content:flex-end"><button type="button" class="ig-btn"><svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>새 설문</button></div><div style="left:1109px;top:125px;z-index:2"><button type="button" class="ig-more" aria-label="더 보기" aria-haspopup="menu" aria-expanded="{{ menu }}" onClick="{{ toggleMenu }}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}"><div class="ig-menu" role="menu"><button type="button" role="menuitem" onClick="{{ open }}">{{ title }}</button><sc-if value="{{ got }}" hint-placeholder-val="{{ false }}"><button type="button" role="menuitem" onClick="{{ undo }}">{{ undoText }}</button></sc-if></div></sc-if></div></sc-if>
+
+    <sc-if value="{{ resEmpty }}" hint-placeholder-val="{{ false }}"><div class="ig-w" style="left:215px;top:78px;width:48px;height:24px;padding-left:4px;color:var(--sub);font-size:12.5px;line-height:24px">0</div><section class="ig-w" style="left:75px;top:112px;width:1356px;height:788px" aria-label="응답"><div class="ig-empty" style="height:700px"><div class="ig-scn" aria-hidden="true"><svg viewBox="0 0 480 240"><path class="ig-draw" pathLength="1" d="M -12 168 C 24 84 58 84 92 112 S 156 176 200 142 S 258 66 306 104 S 372 150 404 116" stroke="var(--igp)" stroke-width="10" stroke-linecap="round" fill="none"/><g class="ig-bow"><path d="M400 124 l-14 34 M408 124 l16 32" stroke="var(--igp)" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M404 114 C 374 78 354 116 392 122 Z M404 114 C 434 78 454 116 416 122 Z" fill="var(--igp)" stroke="var(--igp)" stroke-width="6" stroke-linejoin="round"/><circle cx="404" cy="117" r="10" fill="var(--igh)"/></g></svg><div class="ig-stk" style="left:92px;top:112px;background:#FCD3AE;rotate:-6deg;animation-delay:0s,1.2s"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></div><div class="ig-stk" style="left:200px;top:142px;background:#FCE7A1;rotate:4deg;animation-delay:0.18s,1.38s"><img src="/_blob/0e653927ce9f3a52d066de2d502ca7f5" alt=""></div><div class="ig-stk" style="left:306px;top:104px;background:#C6E6CD;rotate:-4deg;animation-delay:0.36s,1.56s"><img src="/_blob/7b06240f6b3312aaa435d9fd4a90be21" alt=""></div></div><b>아직 받은 응답이 없어요</b><p>다른 곳에서 받아 둔 응답을 옮겨올 수 있어요</p><button type="button" class="ig-btn line" onClick="{{ open }}">응답 가져오기</button></div></section></sc-if>
+    <sc-if value="{{ resAfter }}" hint-placeholder-val="{{ false }}"><div class="ig-w" style="left:75px;top:112px;width:1356px;height:788px;padding:80px 25px 0"><table class="ig-tb" style="border:solid var(--line);border-width:0 1px"><thead><tr><th>제출</th><th>이름</th><th>이메일</th><th>회사명</th><th>문의 내용</th><th>quiry 고객</th><th>대화</th></tr></thead><tbody><sc-for list="{{ answers }}" as="a" hint-placeholder-count="8"><tr><td>{{ a.d }}<div class="ig-chip">가져옴</div></td><td>{{ a.n }}</td><td>{{ a.e }}</td><td>{{ a.c }}</td><td>{{ a.t }}</td><td style="color:#344FE0">{{ a.n }}</td><td><button type="button" class="ig-lk">대화 열기</button></td></tr></sc-for></tbody></table><div style="padding-top:16px;color:var(--sub);font-size:13.5px">128개 중 1-8</div></div><label style="left:100px;top:137px;width:240px"><input placeholder="답변 전체에서 검색" aria-label="답변 전체에서 검색" style="width:100%;height:36px;padding:0 12px;border:1px solid var(--inp);border-radius:8px;background:#fff"></label><div style="left:1180px;top:137px;width:180px;display:flex;justify-content:flex-end"><button type="button" class="ig-btn line">CSV 내려받기</button></div><div style="left:1368px;top:137px;z-index:2"><button type="button" class="ig-more" aria-label="더 보기" aria-haspopup="menu" aria-expanded="{{ menu }}" onClick="{{ toggleMenu }}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}"><div class="ig-menu" role="menu"><button type="button" role="menuitem" onClick="{{ open }}">{{ title }}</button><sc-if value="{{ got }}" hint-placeholder-val="{{ false }}"><button type="button" role="menuitem" onClick="{{ undo }}">{{ undoText }}</button></sc-if></div></sc-if></div></sc-if>
+
+    <sc-if value="{{ sendTop }}" hint-placeholder-val="{{ false }}"><div class="ig-w" style="left:1020px;top:120px;width:240px;height:46px"></div><div style="left:940px;top:125px;width:241px;display:flex;justify-content:flex-end;gap:8px"><button type="button" class="ig-btn line"><svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>새 문자</button><button type="button" class="ig-btn"><svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/></svg>새 메일</button></div><div style="left:1189px;top:125px;z-index:2"><button type="button" class="ig-more" aria-label="더 보기" aria-haspopup="menu" aria-expanded="{{ menu }}" onClick="{{ toggleMenu }}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button><sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}"><div class="ig-menu" role="menu"><button type="button" role="menuitem" onClick="{{ open }}">{{ title }}</button><sc-if value="{{ got }}" hint-placeholder-val="{{ false }}"><button type="button" role="menuitem" onClick="{{ undo }}">{{ undoText }}</button></sc-if></div></sc-if></div></sc-if>
+    <sc-if value="{{ sendEmpty }}" hint-placeholder-val="{{ false }}"><div class="ig-w" style="left:1408px;top:69px;width:23px;height:110px"></div><section class="ig-w" style="left:75px;top:172px;width:1356px;height:728px" aria-label="발송 목록"><div class="ig-empty" style="height:600px"><div class="ig-scn" aria-hidden="true"><svg viewBox="0 0 480 240"><path class="ig-draw" pathLength="1" d="M -12 168 C 24 84 58 84 92 112 S 156 176 200 142 S 258 66 306 104 S 372 150 404 116" stroke="var(--igp)" stroke-width="10" stroke-linecap="round" fill="none"/><g class="ig-bow"><path d="M400 124 l-14 34 M408 124 l16 32" stroke="var(--igp)" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M404 114 C 374 78 354 116 392 122 Z M404 114 C 434 78 454 116 416 122 Z" fill="var(--igp)" stroke="var(--igp)" stroke-width="6" stroke-linejoin="round"/><circle cx="404" cy="117" r="10" fill="var(--igh)"/></g></svg><div class="ig-stk" style="left:92px;top:112px;background:#FCD3AE;rotate:-6deg;animation-delay:0s,1.2s"><img src="/_blob/cfe4f5b88a3e072244bfaa4d434bb575" alt=""></div><div class="ig-stk" style="left:200px;top:142px;background:#FCE7A1;rotate:4deg;animation-delay:0.18s,1.38s"><img src="/_blob/0e653927ce9f3a52d066de2d502ca7f5" alt=""></div><div class="ig-stk" style="left:306px;top:104px;background:#C6E6CD;rotate:-4deg;animation-delay:0.36s,1.56s"><img src="/_blob/7b06240f6b3312aaa435d9fd4a90be21" alt=""></div></div><b>아직 보낸 메일이 없어요</b><p>다른 곳에서 보낸 메일 기록을 옮겨올 수 있어요</p><button type="button" class="ig-btn line" onClick="{{ open }}">지난 발송 가져오기</button></div></section></sc-if>
+    <sc-if value="{{ sendAfter }}" hint-placeholder-val="{{ false }}"><div class="ig-w" style="left:1408px;top:69px;width:23px;height:110px"></div><div class="ig-w" style="left:75px;top:172px;width:1356px;height:728px;padding:20px 0 0 30px"><table class="ig-tb" style="width:1120px;border:solid var(--line);border-width:0 1px"><thead><tr><th>보낸 것</th><th>받은 사람</th><th>열람률</th><th>클릭률</th><th>답장</th></tr></thead><tbody><sc-for list="{{ mails }}" as="m" hint-placeholder-count="8"><tr><td>{{ m.t }}<div class="ig-chip">가져옴</div><small>{{ m.d }} 보냄</small></td><td>{{ m.n }}</td><td>{{ m.o }}</td><td>{{ m.c }}</td><td>-</td></tr></sc-for></tbody></table><div style="padding-top:16px;color:var(--sub);font-size:13.5px">24개 중 1-8</div></div></sc-if>
+  </div>
+
+  <sc-if value="{{ win }}" hint-placeholder-val="{{ false }}">
+  <div class="ig-scrim"></div>
+  <section class="ig-win" role="dialog" aria-modal="true" aria-labelledby="ig-title">
+    <header class="ig-top"><h2 id="ig-title">{{ title }}</h2><button type="button" class="ig-x" aria-label="닫기" onClick="{{ close }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <sc-if value="{{ isFile }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;padding:28px" onDragOver="{{ over }}" onDrop="{{ drop }}"><div class="ig-drop">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
+      <p>{{ dropText }}</p>
+      <div class="ig-hint">{{ dropHint }}</div>
+      <div class="ig-row"><button type="button" class="ig-btn line">템플릿 받기</button><button type="button" class="ig-btn" onClick="{{ pick }}">CSV 파일 고르기</button></div>
+    </div></div>
+    </sc-if>
+    <sc-if value="{{ isLook }}" hint-placeholder-val="{{ false }}">
+    <div class="ig-body">
+      <div class="ig-l">
+        <sc-if value="{{ isForm }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:1fr 220px;gap:12px;padding:16px 0 20px"><label class="ig-fd"><span>설문 이름</span><input class="ig-in" value="도입 상담 신청"></label><label class="ig-fd"><span>사이트</span><select class="ig-in"><option>프루퍼</option><option>pofol</option></select></label></div></sc-if><sc-if value="{{ notForm }}" hint-placeholder-val="{{ true }}"><h3>{{ lookTitle }}</h3></sc-if>
+        <table class="ig-tb" style="border:solid var(--line);border-width:0 1px"><thead><tr><sc-for list="{{ heads }}" as="h" hint-placeholder-count="3"><th>{{ h }}</th></sc-for></tr></thead><tbody><sc-for list="{{ lines }}" as="l" hint-placeholder-count="8"><tr><sc-for list="{{ l.x }}" as="v" hint-placeholder-count="3"><td>{{ v }}</td></sc-for></tr></sc-for></tbody></table>
+      </div>
+      <aside class="ig-r" aria-label="가져온 뒤">
+        <span class="ig-cap">{{ cap }}</span><span class="ig-big">{{ big }}</span>
+        <dl class="ig-dl"><sc-for list="{{ rows }}" as="r" hint-placeholder-count="4"><div><dt>{{ r.k }}</dt><dd>{{ r.v }}</dd></div></sc-for><div style="display:{{ skipD }}"><dt>건너뛰는 줄</dt><dd>{{ skipN }} <button type="button" class="ig-lk" aria-expanded="{{ skipOpen }}" onClick="{{ toggleSkip }}">{{ skipText }}</button></dd></div></dl>
+        <sc-if value="{{ skipOpen }}" hint-placeholder-val="{{ false }}"><div class="ig-skip"><sc-for list="{{ skips }}" as="k" hint-placeholder-count="3"><span>{{ k }}</span></sc-for><button type="button" class="ig-lk">이 줄만 파일로 받기</button></div></sc-if>
+        <div class="ig-foot"><p>{{ foot }}</p><button type="button" class="ig-btn big" onClick="{{ run }}">{{ go }}</button></div>
+      </aside>
+    </div>
+    </sc-if>
+  </section>
+  </sc-if>
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><div class="ig-toast" role="status"><span>{{ toastText }}</span><sc-if value="{{ got }}" hint-placeholder-val="{{ true }}"><button type="button" class="ig-btn line" onClick="{{ undo }}">되돌리기</button></sc-if><button type="button" class="ig-lk" onClick="{{ hush }}">닫기</button></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"at":{"editor":"enum","options":["inbox","form","res","send"],"default":"inbox"},"step":{"editor":"enum","options":["home","file","look","back"],"default":"home"},"used":{"editor":"enum","options":["no","yes"],"default":"no"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); const st = props.step ?? 'home', ok = { inbox: '대화 312개를', form: '설문을', res: '응답 128개를', send: '발송 24개를' }[props.at ?? 'inbox'];
+    this.state = { view: st === 'back' ? 'home' : st, got: st === 'back', toast: st === 'back' ? ok + (props.at === 'form' ? ' 만들었어요' : ' 가져왔어요') : '', menu: props.used === 'yes' && st === 'home', skip: false }; }
+  renderVals() {
+    const s = this.state, at = this.props.at ?? 'inbox', used = this.props.used === 'yes', home = s.view === 'home';
+    const L = a => a.map(x => ({ x })), R = a => a.map(x => ({ k: x[0], v: x[1] }));
+    const mails = [['11월 뉴스레터: 연말 교육 일정', '11월 20일', '1,204', '44%', '9%'], ['리더십 워크숍 신청 안내', '11월 6일', '1,198', '47%', '13%'], ['10월 뉴스레터: 온보딩 사례 세 가지', '10월 22일', '1,176', '41%', '8%'], ['조직문화 서베이 결과 나눔', '10월 8일', '1,169', '39%', '11%'], ['9월 뉴스레터: 하반기 과정 소개', '9월 24일', '1,143', '42%', '7%'], ['공개 과정 얼리버드 마감 안내', '9월 10일', '1,131', '46%', '15%'], ['8월 뉴스레터: 팀 회고 진행하기', '8월 20일', '1,102', '38%', '6%'], ['여름 휴무와 상담 시간 안내', '7월 30일', '1,094', '51%', '4%']].map(x => ({ t: x[0], d: x[1], n: x[2] + '명', o: x[3], c: x[4] }));
+    const D = {
+      inbox: { title: '지난 대화 가져오기', dropText: '대화가 적힌 파일을 놓아 주세요', dropHint: '템플릿을 받아 대화를 채워서 올려 주세요',
+        lookTitle: '첫 대화 미리 보기', heads: ['보낸 사람', '내용', '보낸 시각'],
+        lines: L([['김서연', '30명 규모로도 신청할 수 있나요?', '2025. 11. 3. 10:12'], ['상담 담당자', '네, 30명부터 신청할 수 있어요', '2025. 11. 3. 10:20'], ['김서연', '견적서를 메일로 받고 싶어요', '2025. 11. 3. 10:24'], ['상담 담당자', '오늘 안에 보내 드릴게요', '2025. 11. 3. 10:31'], ['메모', '견적서 보냄, 다음 주에 확인', '2025. 11. 3. 10:40']]),
+        cap: '가져오는 대화', big: '312개', rows: R([['메시지', '4,126개'], ['새 고객', '148명']]), skips: ['88줄 · 보낸 시각을 읽을 수 없음', '1,307줄 · 고객 연락처 없음'], foot: '고객에게 알림을 보내지 않아요', go: '대화 312개 가져오기', ok: '대화 312개를 가져왔어요' },
+      form: { title: '설문 가져오기', dropText: '질문이 적힌 파일을 놓아 주세요', dropHint: '템플릿을 받아 질문을 채워서 올려 주세요',
+        lookTitle: '도입 상담 신청', heads: ['질문', '유형', '필수'],
+        lines: L([['이름', '이름', '필수'], ['이메일', '이메일', '필수'], ['휴대폰', '휴대폰', '선택'], ['회사명', '짧은 글', '선택'], ['회사 규모', '하나 고르기', '선택'], ['관심 있는 서비스', '여러 개 고르기', '선택'], ['희망 시작일', '날짜 대신 짧은 글', '선택'], ['문의 내용', '긴 글', '필수']]),
+        cap: '가져오는 질문', big: '8개', rows: R([['필수 질문', '3개'], ['짧은 글로 바꾼 질문', '1개']]), skips: [], foot: '비공개로 만들어져요', go: '설문 만들기', ok: '설문을 만들었어요' },
+      res: { title: '응답 가져오기', dropText: '응답이 적힌 파일을 놓아 주세요', dropHint: '템플릿을 받아 응답을 채워서 올려 주세요',
+        lookTitle: '첫 응답 미리 보기', heads: ['파일의 열', '답변', '들어가는 질문'],
+        lines: L([['제출 시각', '2025. 11. 27. 09:40', '제출'], ['이름', '강태윤', '이름'], ['이메일', 'taeyun@example.com', '이메일'], ['회사', '-', '회사명'], ['내용', '조직문화 서베이만 따로 진행할 수도 있나요?', '문의 내용'], ['예산', '미정', '가져오지 않음']]),
+        cap: '가져오는 응답', big: '128개', rows: R([['새 고객', '117명'], ['이미 있는 고객', '11명']]), skips: ['17줄 · 이메일 주소가 잘림', '58줄 · 제출 시각을 읽을 수 없음', '102줄 · 필수 답변이 비어 있음'], foot: '알림과 답장 메일을 보내지 않아요', go: '응답 128개 가져오기', ok: '응답 128개를 가져왔어요' }
+      , send: { title: '지난 발송 가져오기', dropText: '보낸 메일이 적힌 파일을 놓아 주세요', dropHint: '템플릿을 받아 보낸 메일을 채워서 올려 주세요',
+        lookTitle: '최근 발송 미리 보기', heads: ['제목', '보낸 날', '받은 사람', '열람률', '클릭률'],
+        lines: L(mails.slice(0, 7).map(m => [m.t, '2026. ' + m.d.replace('월', '.').replace('일', '.'), m.n, m.o, m.c])),
+        cap: '가져오는 발송', big: '24개', rows: R([['기간', '2025. 3. - 2026. 11.'], ['평균 열람률', '41%']]), skips: ['9줄 · 보낸 날이 비어 있음'], foot: '메일을 다시 보내지 않아요', go: '발송 24개 가져오기', ok: '발송 24개를 가져왔어요' }
+    }[at];
+    return { ...D, at, isForm: at === 'form', notForm: at !== 'form', skipN: D.skips.length + '줄', skipD: D.skips.length ? 'flex' : 'none', skipOpen: s.skip && D.skips.length > 0, skipText: s.skip ? '접기' : '보기', toggleSkip: () => this.setState({ skip: !this.state.skip }), undoText: '가져온 ' + { inbox: '대화', form: '설문', res: '응답', send: '발송' }[at] + ' 되돌리기', isInbox: at === 'inbox', isRes: at === 'res',
+      inboxEmpty: at === 'inbox' && !s.got, inboxAfter: at === 'inbox' && s.got,
+      formOne: at === 'form' && !used, formUsed: at === 'form' && used, formNew: at === 'form' && !used && !s.got, formMenu: at === 'form' && (used || s.got), formEmpty: at === 'form' && !used && !s.got, formAfter: s.got,
+      resEmpty: at === 'res' && !s.got, resAfter: at === 'res' && s.got,
+      isSend: at === 'send', sendTop: at === 'send' && (used || s.got), sendEmpty: at === 'send' && !used && !s.got, sendAfter: at === 'send' && s.got, mails,
+      convs: [['김서연', '오늘 안에 보내 드릴게요', '11월 3일'], ['박준호', '확인했습니다. 감사합니다', '11월 1일'], ['이하은', '다음 주 화요일로 잡아 주세요', '10월 30일'], ['최민재', '세금계산서 받았습니다', '10월 28일'], ['한지우', '자료 잘 봤어요', '10월 24일'], ['오세린', '네, 그날 뵐게요', '10월 21일']].map(x => ({ n: x[0], t: x[1], d: x[2] })),
+      answers: [['11월 27일', '강태윤', 'taeyun', '-', '조직문화 서베이만 따로 진행할 수도 있나요?'], ['11월 26일', '배수아', 'sua', '노르딕', '교육 일정이 궁금해요'], ['11월 24일', '서도윤', 'doyun', '블루파인', '견적서를 메일로 받고 싶어요'], ['11월 21일', '오은채', 'eunchae', '-', '20명 규모도 가능한가요?'], ['11월 20일', '문지호', 'jiho', '스튜디오씨', '도입 사례를 보고 싶어요'], ['11월 18일', '강하늘', 'haneul', '-', '온라인으로도 진행하나요?'], ['11월 14일', '김서연', 'seoyeon', '브라이트랩', '다음 달에 시작하고 싶어요'], ['11월 12일', '한지우', 'jiwoo', '노르딕', '담당자와 통화하고 싶어요']].map(x => ({ d: x[0], n: x[1], e: x[2] + '@example.com', c: x[3], t: x[4] })),
+      menu: s.menu, toggleMenu: () => this.setState({ menu: !this.state.menu }),
+      win: !home, isFile: s.view === 'file', isLook: s.view === 'look', got: s.got,
+      open: () => this.setState({ view: 'file', menu: false, toast: '' }), close: () => this.setState({ view: 'home' }),
+      over: e => e.preventDefault(), drop: e => { e.preventDefault(); this.setState({ view: 'look' }); }, pick: () => this.setState({ view: 'look' }),
+      run: () => this.setState({ view: 'home', got: true, toast: D.ok }),
+      undo: () => this.setState({ menu: false, got: false, toast: '되돌렸어요' }), hush: () => this.setState({ toast: '' }),
+      toast: home && !!s.toast, toastText: s.toast };
+  }
+}
+</script>
+</body>
+</html>

@@ -26,7 +26,7 @@ dira 워커는 claude.ai 에 접근할 수 없습니다. 그래서 개발자가 
 여러 보드에 나오는 공통 요소는 캔버스 "컴포넌트 (원본)" 페이지의 `Cmp*.dc.html` 한 곳에만 그리고, 각 보드는 `<dc-import name="CmpConsoleRail" current="settings">` 처럼 불러 씁니다. 피그마 컴포넌트와 같은 구조입니다.
 
 - 스냅샷에도 `boards/Cmp*.dc.html` 로 같이 떠 옵니다. 보드를 읽다가 `dc-import` 를 만나면 그 이름의 파일을 열어 보세요. 속성(current, unread 등)이 화면마다 다른 값입니다.
-- 팝업 보드(SettingsImportPreview, SettingsImportConvPreview, WorkspacePickLimit, SiteNotificationsWebhookLimit)는 바탕 보드(SettingsGeneral, WorkspacePick, SiteNotifications)를 통째로 불러오고 그 위에 팝업만 그립니다.
+- 팝업 보드(ImportGuide, ImportPlace, WorkspacePickLimit, SiteNotificationsWebhookLimit)는 바탕 보드(LeadList, FormList, WorkspacePick, SiteNotifications 등)를 통째로 불러오고 그 위에 팝업만 그립니다.
 - 코드에서도 같은 단위의 공통 컴포넌트 하나로 만듭니다(예: CmpConsoleRail 은 콘솔 레일, CmpSettingsSide 는 SettingsNav). 원본이 바뀌면 그 컴포넌트 하나만 고치면 됩니다.
 - `stamp.py --check` 가 불러 쓰는 컴포넌트 파일이 빠지지 않았는지도 봅니다.
 
@@ -130,7 +130,21 @@ python3 design/snapshot/stamp.py --check
 | SiteNotificationsWebhookLimit | SiteNotifications 위 Free 웹훅 한도 안내 창(Free 는 워크스페이스당 웹훅 1개, 워크스페이스 공통과 사이트별 합산. 워크스페이스 알림의 웹훅 추가에서도 같은 창) | 새로 만듦. 웹훅 추가 버튼에서 띄움 | /console/:ws/settings/sites/:site/notifications, /console/:ws/settings/notifications |
 | SettingsNotifications | 설정 내 계정 > 내 알림(받을 사이트, 받는 방법) | settings/notifications/page.tsx 에서 개인 설정만 남김 | /console/:ws/settings/me/notifications |
 | SettingsContactFields | 설정 고객 필드와 태그(추가 필드 이름, 종류, 순서. 태그 이름과 색, 합치기, 지우기) | (새로) src/app/console/[ws]/settings/contact-fields/ | /console/:ws/settings/contact-fields |
-| SettingsImportPreviewFields | 고객 가져오기 미리보기에서 사이트 고르기, 태그 열, 추가 필드 열 맞추기(새 필드로 만들기, 메모에 붙이기, 건너뛰기) | src/app/console/[ws]/settings/ImportSection.tsx | /console/:ws/settings |
+| ImportGuide | 고객이 없을 때: 빈 목록이 고객 가져오기를 권함. 이 파일 하나가 고객 가져오기 전체 흐름(파일, 질문, 진행, 끝, 돌아온 목록)을 그립니다. 눌러 볼 수 있음 | src/app/lead/[ws]/import, 고객 목록 | lead.quiry.me/:ws |
+| ImportGuideFile | 파일 고르기 창: 템플릿을 받아 채워서 올리기 | 같음 | 같음 |
+| ImportGuideAsk | 파일을 올린 뒤: 파일에서 모르는 것만 묻고 오른쪽에 가져온 뒤의 숫자 | 같음 | 같음 |
+| ImportGuideReady | 질문이 끝난 뒤: 버튼 하나로 가져옴 | 같음 | 같음 |
+| ImportGuideBack | 끝난 뒤 돌아온 고객 목록: '방금 가져온 고객' 필터 | 같음 | 같음 |
+| ImportGuideMenu | 고객이 있을 때: 가져오기는 더 보기 안에만 | 고객 목록 | 같음 |
+| ImportGuideFields | 태그와 추가 정보가 든 파일: 넣을 자리를 모르는 정보만 물음 | src/app/lead/[ws]/import | 같음 |
+| ImportGuideStibee | 스티비 파일: 구독 중인지, 동의한 날만 물음. Free 한도로 잠기는 고객 수 | 같음 | 같음 |
+| ImportGuideSettings | 고객 설정의 가져오기와 내보내기. 최근 가져오기와 되돌리기 | src/app/lead/[ws]/import/page.tsx | lead.quiry.me/:ws/import |
+| ImportGuideTerm | 약관과 동의 목록 아래에서 동의한 고객 가져오기를 권함. 받아 둔 동의가 생기면 더 보기로 | 약관과 동의 목록 | term.quiry.me/:ws |
+| ImportPlace | 받은 문의가 없을 때 지난 대화 가져오기. 이 파일 하나가 문의, 설문, 응답, 발송의 가져오기 흐름을 그립니다(at, step, used) | 받은 문의 빈 상태 | /console/:ws/inbox |
+| ImportPlaceInboxLook, ImportPlaceInboxBack | 지난 대화: 파일을 올린 뒤 첫 대화 확인, 가져온 뒤 | 같음 | 같음 |
+| ImportPlaceForm, ImportPlaceFormLook, ImportPlaceFormMenu | 설문 가져오기: 만든 설문이 없을 때, 이름과 사이트와 질문 확인, 설문이 있을 때(더 보기) | src/app/form/ImportButton.tsx | form.quiry.me/:ws |
+| ImportPlaceResponse, ImportPlaceResponseLook, ImportPlaceResponseBack | 응답 가져오기: 받은 응답이 없을 때, 답변이 들어갈 질문 확인, 가져온 뒤 | src/app/form/[ws]/f/[id]/responses/ImportFlow.tsx | form.quiry.me/:ws/f/:id/responses |
+| ImportPlaceSend, ImportPlaceSendLook, ImportPlaceSendBack, ImportPlaceSendMenu | 지난 발송 가져오기: 보낸 메일이 없을 때, 지난 발송 확인, 가져온 뒤, 보낸 메일이 있을 때(더 보기) | 새로 만듦 | send.quiry.me/:ws |
 | SettingsLegal | 설정 약관과 개인정보(quiry 약관 판과 동의 기록, 처리방침에 넣을 문구 복사. 우리 처리방침 주소는 사이트 기본 탭으로 옮김) | src/app/console/[ws]/settings/legal/ | /console/:ws/settings/legal |
 | SettingsMemberList | 설정 멤버 | settings/members/page.tsx | /console/:ws/settings/members |
 | SettingsMembers | 설정 권한 그룹(적용할 사이트, 사이트 권한과 워크스페이스 권한, 묶음별 모두 선택). 사이트 권한에 설문 4개(form.read, form.manage, form.response.read, form.delete), 전체 32개 | settings/groups/page.tsx | /console/:ws/settings/groups |
@@ -204,8 +218,6 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | FormListMany | 설문 목록 Partner(설문 많을 때, 공개 중·비공개) | 새로 만듦 | form.quiry.me/:ws/:site |
 | FormListArchive | 보관함 Free(보관됨 칩, 응답 보기, 꺼내기, 보관한 설문도 Free 한도에 셈) | 새로 만듦 | form.quiry.me/:ws/:site/archive |
 | FormListInboxIntro | form.quiry.me 콘솔 첫 안내: 레일의 파란 'quiry 받은 문의' 아이콘을 가리키는 말풍선 '답변은 quiry 받은 문의로 들어와요'(알겠어요 / 받은 문의 열기). 계정마다 한 번 | 새로 만듦 | form.quiry.me/:ws/:site |
-| FormListImport | 설문 가져오기 1: 목록 '가져오기' 창. 우리 질문 템플릿 CSV(한 줄에 질문 하나: 질문, 유형, 키, 필수, 선택지 '\|', 안내 문구, 숨김), 질문 200개까지 | 새로 만듦 | form.quiry.me/:ws |
-| FormListImportPreview | 설문 가져오기 2: 미리 보기(설문 이름, 사이트, 질문 목록, 짧은 글로 바꾼 유형). 비공개로 만들고 편집으로 | 새로 만듦 | 같음 |
 | FormListSitePick | 사이트 고르기 팝오버: 목록 줄마다 사이트 파비콘(없으면 첫 글자), 이름, 도메인. 지금 사이트는 연한 청록 배경 | 새로 만듦 | 같음 |
 | FormEdit | 설문 편집 질문 탭(누른 질문을 그 자리에서 펼쳐 고침, 질문 종류, 예시 문구, 안내 문구, 키, 필수, 숨기기). 'quiry 고객에 연결' 고르기: 이름, 이메일, 전화 질문만 고객 이름, 고객 이메일(답장 알림 주소), 고객 휴대폰에 연결하고 고르면 예약 키 name, email, phone 이 정해져 키는 읽기만. 연결 안 함이면 키를 직접 씀. 접힌 질문에는 '고객 이름' 같은 칩. 질문마다 켜던 '답장 연락처'는 없앰 | 새로 만듦 | form.quiry.me/:ws/f/:id |
 | FormEditTitle | 설문 편집: 제목과 설명을 질문처럼 눌러 그 자리에서 고침(제목 60자, 설명 300자, 위쪽 이름 칸과 같은 값) | 새로 만듦 | form.quiry.me/:ws/f/:id |
@@ -216,9 +228,6 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | FormResponsesFilterVars | 필터 종류별 오른쪽(값 체크 목록, 글 조건, quiry 고객, 제출 날짜 레인지피커) | 새로 만듦 | 같은 화면 |
 | FormResponsesHover | 응답 표 고객 이름 호버(받은 문의와 같은 CmpContactCard, 누르면 고객 상세) | 새로 만듦 | 같은 화면 |
 | FormResponsesDetail | 응답 표에서 한 줄을 누르면 오른쪽 패널(460px)에 응답 전체: 고객, 회사, 제출 시각, 답장 상태 / 질문마다 이름과 키, 답변 전체(줄바꿈 그대로, 자르지 않음) / 숨긴 질문 따로 / 제출 시각, quiry 고객 링크 / 위아래 화살표와 J, K로 이전 다음, Esc 닫기 / 답변 복사, 대화 보기. 고른 줄은 청록 바탕과 왼쪽 막대. 고객 이름과 대화 보기 링크는 지금처럼 바로 이동 | 새로 만듦 | 같은 화면 |
-| FormResponsesImport | 응답 가져오기 1: 응답 탭 '가져오기' 창. 이 설문 질문으로 만든 우리 템플릿(제출 시각 + 질문마다 한 열, 머리글은 이름이나 키, 고르기는 선택지 이름, 여러 개는 '\|'). Tally 등 다른 도구 형식은 맞추지 않음 | 새로 만듦 | form.quiry.me/:ws/f/:id/responses |
-| FormResponsesImportPreview | 응답 가져오기 2: 미리 보기(응답, 새 고객, 이어진 고객, 건너뛸 줄, 맞춘 열, 첫 응답, 건너뛰는 이유). 대화·알림·웹훅 없음 | 새로 만듦 | 같음 |
-| FormResponsesImported | 응답 가져오기 3: 가져온 뒤(24시간 되돌리기 띠, '가져옴' 표시, '대화 열기'). 종료한 대화 줄은 회색 점 '종료' | 새로 만듦 | 같음 |
 | FormShare | 공유 창(편집할 수 있는 사람, 제출할 수 있는 사람, 사이트에 넣기: 설치 코드·설문 모듈 설치 상태, 모달/전체 레이어/페이지 이동/임베드(Partner 전용, mode "embed" + target, data-mode="embed")를 2x2 카드로 고르고 Quiry.form.open 코드, 링크 복사, QR) | 새로 만듦 | 편집 화면 위 다이얼로그 |
 | FormInstall | 사이트에 설치(설치 코드 확인, 설문 모듈 붙이기 AI에게 부탁/코드와 다시 확인, 설문 띄우기 data-quiry-form / Quiry.form.open, 오른쪽 모듈 목록). 레일 메뉴가 아닌 사이트 하위 화면('‹ 설문'), 설치 상태 칩·목록 넛지·공유 창에서 들어옴 | 새로 만듦, 모듈 public/m/form.js | form.quiry.me/:ws/:site/install |
 | FormShareWho | 제출할 수 있는 사람 고르기(링크가 있는 모든 사람, 연락처를 인증한 사람, 워크스페이스 멤버만, 비공개) | 새로 만듦 | 같은 다이얼로그 |
