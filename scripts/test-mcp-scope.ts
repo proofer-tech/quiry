@@ -1,8 +1,13 @@
 // MCP 도구의 키, 사이트 범위, 고객 범위, 담당 범위 시험. 작은 가짜 PostgREST 서버(메모리)에 실제 도구 코드(src/lib/mcp)를 붙인다. DB 불필요.
-// 실행: npx -y tsx --conditions=react-server scripts/test-mcp-scope.ts
+// 실행: npx -y tsx scripts/test-mcp-scope.ts
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { createRequire } from "node:module";
+
+// react-server 조건에서는 next/navigation 을 쓰는 도구 모듈이 깨지고, 조건 없이는 server-only 가 던진다: server-only 만 빈 모듈로 바꾼다
+const req = createRequire(import.meta.url);
+req.cache[req.resolve("server-only")] = { id: "server-only", filename: "server-only", loaded: true, exports: {}, children: [], paths: [] } as never;
 
 const S1 = "11111111-1111-1111-1111-111111111111", S2 = "22222222-2222-2222-2222-222222222222";
 const C1 = "c1111111-1111-1111-1111-111111111111", C2 = "c2222222-2222-2222-2222-222222222222", C3 = "c3333333-3333-3333-3333-333333333333";
@@ -53,6 +58,8 @@ const srv = createServer((req, res) => {
       writes.push({ kind: last, body });
       return json(1);
     }
+    // 첨부 저장소 목록은 비어 있다. 한 줄이라도 주면 삭제가 목록이 빌 때까지 되풀이해 끝나지 않는다
+    if (u.pathname.startsWith("/storage/")) return json([]);
     if (req.method === "POST") { writes.push({ kind: last, body }); return json(single ? { id: "x" } : [{ id: "x" }]); }
     if (req.method === "PATCH" || req.method === "DELETE") {
       writes.push({ kind: `${req.method} ${last}`, body: { url: u.search } });
@@ -69,8 +76,9 @@ const srv = createServer((req, res) => {
       rows = convs.filter((c) => (!eq("id") || c.id === eq("id")) && (!eq("workspace_id") || c.workspace_id === eq("workspace_id")) && (!eq("contact_id") || c.contact_id === eq("contact_id")) && visible(or?.replace(/^\(|\)$/g, "") ?? null, c)
         && (!u.searchParams.get("assignee_account_id")?.startsWith("eq.") || c.assignee_account_id === eq("assignee_account_id")) && (u.searchParams.get("assignee_account_id") !== "is.null" || c.assignee_account_id === null))
         .map((c) => ({ ...c, contact: { name: contacts.find((x) => x.id === c.contact_id)?.name } }));
-      if (u.searchParams.get("select") === "contact_id") rows = convs.filter((c) => c.workspace_id === eq("workspace_id") && (u.searchParams.get("widget_id")?.includes(c.widget_id) ?? false));
     }
+    // 고객과 사이트의 연결: 고객 범위(contactScope)가 읽는다. 문의 픽스처에서 만든다
+    if (last === "contact_sites") rows = convs.filter((c) => c.workspace_id === eq("workspace_id") && (u.searchParams.get("widget_id")?.includes(c.widget_id) ?? true)).map((c) => ({ contact_id: c.contact_id, widget_id: c.widget_id }));
     if (last === "contacts") rows = contacts.filter((c) => (!eq("id") || c.id === eq("id")) && (!eq("workspace_id") || c.workspace_id === eq("workspace_id")) && (!u.searchParams.get("id")?.startsWith("in.") || u.searchParams.get("id")!.includes(c.id)) && (!u.searchParams.get("name") || c.name.includes(u.searchParams.get("name")!.replace(/[^가-힣]/g, ""))));
     if (single) return json(rows[0] ?? null);
     json(rows);
@@ -128,7 +136,7 @@ assert.equal((await call("u3", "get_contact", { id: C1 })).isError, true, "conta
 assert.equal(data(await call("u1", "get_contact", { id: C1 })).contact.id, C1, "범위 안 고객");
 assert.match((await call("u1", "get_contact", { id: C2 })).content[0].text, /Customer not found/, "범위 밖 고객");
 assert.deepEqual(data(await call("u1", "get_contact", { id: C1 })).conversations.map((c: { id: string }) => c.id).sort(), [V1, V3].sort(), "고객의 문의도 범위 안만");
-const SC = { view: "all", sort: "seen", limit: 20 };
+const SC = { view: "all", sort: "seen", limit: 20, page: 1 }; // 도구를 직접 부르면 zod 기본값이 없다
 assert.deepEqual(data(await call("u1", "search_contacts", { ...SC, query: "가나" })).contacts, [], "검색 이름 불일치");
 assert.deepEqual(data(await call("u1", "search_contacts", { ...SC, query: "나다" })).contacts, [], "범위 밖 고객은 검색 제외");
 assert.equal((await call("u3", "search_contacts", SC)).isError, true, "contact.read 없음");

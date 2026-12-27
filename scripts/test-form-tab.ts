@@ -12,9 +12,10 @@ import { parseInbox } from "../src/lib/inbox-filter";
 import { formOp } from "../src/lib/form-ops";
 
 type R = { id: string; status: "open" | "snoozed" | "closed"; form_id: string | null; started_at: string | null; workspace_id: string; last_message_at: string };
-const URL_ = process.env.SUPABASE_URL!, K = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+const URL_ = process.env.SUPABASE_URL!, K = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY)!;
 assert.match(URL_, /^http:\/\/(127\.0\.0\.1|localhost):/, "로컬 QA DB 에서만 돈다(상태를 잠시 바꾼다)");
-const H = { apikey: K, Authorization: `Bearer ${K}`, "Content-Type": "application/json" };
+// sb_secret_ 키는 JWT 가 아니라 Bearer 로 보내면 PGRST301 이 난다. apikey 만 보내면 게이트웨이가 바꿔 준다
+const H = { apikey: K, ...(K.startsWith("eyJ") && { Authorization: `Bearer ${K}` }), "Content-Type": "application/json" };
 const get = async (qs: string) => { const r = await fetch(`${URL_}/rest/v1/conversations?select=id,status,form_id,started_at,workspace_id,last_message_at&${qs}`, { headers: H }); assert.ok(r.ok, await r.clone().text()); return (await r.json()) as R[]; };
 const setStatus = async (id: string, status: string) => assert.ok((await fetch(`${URL_}/rest/v1/conversations?id=eq.${id}`, { method: "PATCH", headers: H, body: JSON.stringify({ status }) })).ok);
 // 메모리 규칙: 시작 안 된 설문 응답(설문, started_at 없음, 닫히지 않음)은 설문 보관 여부로 탭이 정해진다

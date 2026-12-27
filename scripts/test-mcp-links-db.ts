@@ -46,7 +46,7 @@ try {
   assert.equal(clicks[0].id, "mcpClick0001"); assert.equal(clicks[0].qr, true);
   const png = await call("get_link_qr", { link_id: id, size: 256 });
   assert.equal(png.content[0].type, "image"); assert.ok(Buffer.from(png.content[0].data!, "base64").subarray(1, 4).toString() === "PNG");
-  assert.match(png.content[1].text!, /\?q=1$/);
+  assert.match(png.content[1].text!, /\?q=1\nqr_url: .+\/qr\.png$/);
   const svg = await call("get_link_qr", { link_id: id, format: "svg" });
   assert.match(svg.content[0].text!, /^<svg /);
   assert.ok((await call("delete_link", { link_id: id }, WA, ["link.read"])).isError);

@@ -1,5 +1,5 @@
 // 받은 문의 오늘 현황과 빈 이유 시험. 로컬 QA DB 가 필요하다.
-// 실행: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SECRET_KEY=<로컬 키> npx -y tsx --conditions=react-server scripts/test-inbox-today.ts
+// 실행: SUPABASE_URL=http://127.0.0.1:<API 포트> SUPABASE_SECRET_KEY=<로컬 키> npx -y tsx --conditions=react-server scripts/test-inbox-today.ts
 import assert from "node:assert/strict";
 import { db, must } from "../src/lib/db";
 import { everConversation, inboxEmptyInfo, inboxToday, siteQuiet, startState } from "../src/lib/inbox-today";
@@ -7,8 +7,9 @@ import { everConversation, inboxEmptyInfo, inboxToday, siteQuiet, startState } f
 assert.match(process.env.SUPABASE_URL ?? "", /127\.0\.0\.1|localhost/, "로컬 QA DB 에서만 돈다");
 const acc = (must(await db().from("accounts").select("id").limit(1).single()) as { id: string }).id;
 const slug = `qa-today-${Date.now().toString(36)}`;
-const ws = must(await db().from("workspaces").insert({ slug, name: slug, owner_account_id: acc }).select("id").single()) as { id: string };
+const ws = must(await db().from("workspaces").insert({ slug, name: slug, owner_account_id: acc, plan_override: { monthly_credits: null } }).select("id").single()) as { id: string };
 try {
+  // 위 plan_override 는 크레딧 무제한이다. 크레딧이 없는 새 워크스페이스는 문의가 잠겨 답장 필요에서 빠진다
   const [a, b] = must(await db().from("widgets").insert([{ workspace_id: ws.id, key: "site-a", name: "A" }, { workspace_id: ws.id, key: "site-b", name: "B" }]).select("id,key").order("key")) as { id: string }[];
   const ctx = { account: { id: acc }, locale: "ko", workspace: { id: ws.id, slug, settings: {} }, isOwner: true, permissions: new Set<string>(), can: () => true } as never;
 
