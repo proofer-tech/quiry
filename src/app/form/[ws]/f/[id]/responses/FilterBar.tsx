@@ -72,7 +72,7 @@ export default function FilterBar({ questions, rows, today, locale }: { question
   };
   const set = (p: Partial<FFilter>) => commit({ ...live.current, ...p });
   const q = (key: string) => questions.find((x) => x.key === key);
-  const stLabel = (c: string) => (STATES.some(([x]) => x === c) ? stateLabel(locale, c) : c);
+  const stLabel = (c: string) => ((STATES as readonly string[]).includes(c) ? stateLabel(locale, c) : c);
   const label = (key: string) => q(key)?.label || key;
 
   const pick = (t: string) => { setTab(t); setFind(""); setMore(false); setPend(""); setTxt(t.startsWith("q:") ? f.t[t.slice(2)]?.v ?? "" : ""); };
@@ -84,7 +84,7 @@ export default function FilterBar({ questions, rows, today, locale }: { question
   const counts = (get: (x: FRow) => string[]) => { const m = new Map<string, number>(); for (const x of rows) for (const v of new Set(get(x))) m.set(v, (m.get(v) ?? 0) + 1); return m; };
   const stN = useMemo(() => counts((x) => [x.state]), [rows]);
   const rpN = useMemo(() => counts((x) => [x.reply]), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
-  const rpLabel = (c: string) => (REPLIES.some(([x]) => x === c) ? replyLabel(locale, c) : c); // eslint-disable-line react-hooks/exhaustive-deps
+  const rpLabel = (c: string) => ((REPLIES as readonly string[]).includes(c) ? replyLabel(locale, c) : c); // eslint-disable-line react-hooks/exhaustive-deps
   const linkedN = useMemo(() => rows.filter((x) => x.linked).length, [rows]);
   const vals = useMemo(() => {
     if (!tq || !isK) return [] as [string, number][];
@@ -142,10 +142,10 @@ export default function FilterBar({ questions, rows, today, locale }: { question
             </div>
             <div className="fv">
               {tab === "st" && <label className="srch"><Icon name="search" /><span className="sr-only">{tr("form.res.f.find")}</span><input value={find} onChange={(e) => setFind(e.target.value)} placeholder={tr("form.res.f.find")} /></label>}
-              {tab === "st" && STATES.filter(([c]) => stateLabel(locale, c).toLowerCase().includes(find.trim().toLowerCase())).map(([c]) => (
+              {tab === "st" && STATES.filter((c) => stateLabel(locale, c).toLowerCase().includes(find.trim().toLowerCase())).map((c) => (
                 <label key={c} className="vi"><input type="checkbox" checked={f.st.includes(c)} onChange={() => set({ st: f.st.includes(c) ? f.st.filter((s) => s !== c) : [...f.st, c] })} /><span className={`dot ${c}`} /><span className="t">{stateLabel(locale, c)}</span><span className="n qe-num">{stN.get(c) ?? 0}</span></label>
               ))}
-              {tab === "rp" && REPLIES.map(([c]) => (
+              {tab === "rp" && REPLIES.map((c) => (
                 <label key={c} className="vi"><input type="radio" name="rp" checked={f.rp === c} onChange={() => set({ rp: f.rp === c ? "" : c })} onClick={() => f.rp === c && set({ rp: "" })} /><span className="t">{replyLabel(locale, c)}</span><span className="n qe-num">{rpN.get(c) ?? 0}</span></label>
               ))}
               {tab === "cu" && ([["", tr("form.res.f.all"), rows.length, ""], ["linked", tr("form.res.f.linked"), linkedN, tr("form.res.f.linkedSub")], ["unverified", tr("form.res.f.unverified"), rows.length - linkedN, ""]] as [string, string, number, string][]).map(([v, name, n, sub]) => (
@@ -170,7 +170,7 @@ export default function FilterBar({ questions, rows, today, locale }: { question
               </>}
               {tq && !isK && <>
                 <div className="cond">
-                  <select className="sel" aria-label={tr("form.res.f.condition")} value={op} onChange={(e) => setText(tabKey, e.target.value as TextOp, txt)}>{TEXT_OPS.map(([o]) => <option key={o} value={o}>{opLabel(locale, o)}</option>)}</select>
+                  <select className="sel" aria-label={tr("form.res.f.condition")} value={op} onChange={(e) => setText(tabKey, e.target.value as TextOp, txt)}>{TEXT_OPS.map((o) => <option key={o} value={o}>{opLabel(locale, o)}</option>)}</select>
                   {op !== "empty" && op !== "nempty" && <input className="txt" aria-label={tr("form.res.f.text")} value={txt} onChange={(e) => setTxt(e.target.value)} onBlur={() => setText(tabKey, op, txt)} onKeyDown={(e) => { if (e.key === "Enter") setText(tabKey, op, txt); }} />}
                 </div>
                 {sel && <p className="hint">{tr(`form.res.f.hint.${op}`, { name: label(tabKey), v: sel.v })}</p>}

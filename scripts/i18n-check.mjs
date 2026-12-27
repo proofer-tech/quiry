@@ -10,7 +10,7 @@ import { join } from "node:path";
 import ts from "typescript";
 
 // ponytail: 총합과 파일별 줄 수만 비교한다. 한 줄을 지우고 다른 한 줄을 더하면 통과한다. 문제가 되면 줄 내용까지 비교한다
-const BASELINE = 9;
+const BASELINE = 0;
 
 const LANDING = "한국어 전용 랜딩(영어 주소가 따로 있거나 한국어 검색 유입용)";
 const BOTH = "ko 와 en 을 한 자리에 함께 적었거나 ko 일 때만 실행되는 조사 처리";

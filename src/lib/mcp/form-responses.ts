@@ -41,7 +41,7 @@ export function registerFormResponses(server: Srv) {
     const shown = rows.slice((a.page - 1) * a.per_page, a.page * a.per_page);
     const names = await customerNames(c, shown);
     return json({ total: rows.length, total_all, page: a.page, per_page: a.per_page, responses: shown.map((r) => ({
-      id: r.id, submitted_at: r.submitted_at, answers: r.answers, conversation_id: r.conversation_id, conversation_status: STATES.find(([s]) => s === r.state)?.[0] ?? null, conversation_reply: r.reply || null,
+      id: r.id, submitted_at: r.submitted_at, answers: r.answers, conversation_id: r.conversation_id, conversation_status: STATES.find((s) => s === r.state) ?? null, conversation_reply: r.reply || null,
       contact_id: r.contact_id && r.contact_verified && names.has(r.contact_id) ? r.contact_id : null, contact: r.contact_id && r.contact_verified ? names.get(r.contact_id) ?? null : null, contact_verified: r.contact_verified,
     })) });
   });

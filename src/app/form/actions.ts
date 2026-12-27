@@ -6,6 +6,7 @@ import { assertCanSite } from "@/lib/site-scope";
 import { db, must } from "@/lib/db";
 import { formSites } from "@/lib/forms-data";
 import { formEvent } from "@/lib/form-ops";
+import { t } from "@/lib/i18n";
 
 // 설문 쓰기. 로그인과 워크스페이스 멤버, 설문 관리 권한(form.manage)은 서버가 다시 확인한다(화면에서 막는 것은 안내일 뿐이다).
 async function siteCtx(ws: string, siteKey: string) {
@@ -20,7 +21,7 @@ async function siteCtx(ws: string, siteKey: string) {
 // 새 설문: 질문 없는 비공개 설문을 만들고 편집 화면으로 보낸다. Free 한도는 DB 트리거(form_limit)가 거절한다
 export async function createForm(ws: string, siteKey: string) {
   const { ctx, site } = await siteCtx(ws, siteKey);
-  const r = await db().from("forms").insert({ workspace_id: ctx.workspace.id, widget_id: site.id, title: "새 설문", status: "closed" }).select("id").single();
+  const r = await db().from("forms").insert({ workspace_id: ctx.workspace.id, widget_id: site.id, title: t(ctx.locale, "form.new.title"), status: "closed" }).select("id").single();
   if (r.error) redirect(`/console/${ws}/${siteKey}?error=${/form_limit/.test(r.error.message) ? "limit" : "fail"}`);
   await formEvent(ctx, "form.created", r.data.id);
   redirect(`/console/${ws}/f/${r.data.id}`);

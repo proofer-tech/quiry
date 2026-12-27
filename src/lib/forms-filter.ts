@@ -6,16 +6,16 @@ export type FRow = { answers: Record<string, unknown>; submitted_at: string; sta
 export type TextOp = "inc" | "eq" | "ninc" | "empty" | "nempty";
 export type FFilter = { st: string[]; rp: "" | "need" | "done"; cu: "" | "linked" | "unverified"; from: string; to: string; k: Record<string, string[]>; t: Record<string, { op: TextOp; v: string }> };
 
-export const STATES = [["open", "진행 중"], ["snoozed", "보류"], ["closed", "종료"]] as const;
-export const REPLIES = [["need", "답장 필요"], ["done", "답장함"]] as const;
-export const REPLY_LABELS = [...REPLIES, ["end", "종료"]] as const;
+export const STATES = ["open", "snoozed", "closed"] as const;
+export const REPLIES = ["need", "done"] as const;
+export const REPLY_CODES = [...REPLIES, "end"] as const;
 // 종료한 대화는 마지막이 고객 메시지여도 답장 필요로 세지 않는다. 목록, 패널, CSV, 필터가 모두 이 판정을 쓴다
 export const replyOf = (c: { status: string; last_message_sender: string | null } | null | undefined) => (!c ? "" : c.status === "closed" ? "end" : c.last_message_sender === "contact" ? "need" : "done");
-// 화면용 라벨(en 지원). 위 상수의 한국어 값은 CSV 와 MCP 가 그대로 쓴다
+// 화면용 라벨
 export const stateLabel = (L: Locale, c: string) => t(L, `form.res.state.${c}`);
 export const replyLabel = (L: Locale, c: string) => t(L, `form.res.reply.${c}`);
 export const opLabel = (L: Locale, c: string) => t(L, `form.res.op.${c}`);
-export const TEXT_OPS: [TextOp, string][] = [["inc", "포함"], ["eq", "같음"], ["ninc", "포함 안 함"], ["empty", "비어 있음"], ["nempty", "비어 있지 않음"]];
+export const TEXT_OPS: TextOp[] = ["inc", "eq", "ninc", "empty", "nempty"];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export const show = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v));
@@ -25,7 +25,7 @@ export const emptyFilter = (): FFilter => ({ st: [], rp: "", cu: "", from: "", t
 export function parseFilter(get: { all: (k: string) => string[]; keys: () => string[] }): FFilter {
   const f = emptyFilter();
   const one = (k: string) => get.all(k)[0] ?? "";
-  f.st = one("st").split(",").filter((s) => STATES.some(([c]) => c === s));
+  f.st = one("st").split(",").filter((s) => (STATES as readonly string[]).includes(s));
   f.rp = one("rp") === "need" || one("rp") === "done" ? (one("rp") as "need" | "done") : "";
   f.cu = one("cu") === "linked" || one("cu") === "unverified" ? (one("cu") as "linked" | "unverified") : "";
   f.from = DAY.test(one("from")) ? one("from") : "";
@@ -35,7 +35,7 @@ export function parseFilter(get: { all: (k: string) => string[]; keys: () => str
     if (name.startsWith("k.") && name.length > 2) f.k[name.slice(2)] = get.all(name);
     else if (name.startsWith("t.") && name.length > 2) {
       const [op, ...rest] = one(name).split(":"), v = rest.join(":");
-      if (TEXT_OPS.some(([o]) => o === op) && (v || op === "empty" || op === "nempty")) f.t[name.slice(2)] = { op: op as TextOp, v };
+      if ((TEXT_OPS as string[]).includes(op) && (v || op === "empty" || op === "nempty")) f.t[name.slice(2)] = { op: op as TextOp, v };
     }
   }
   return f;
@@ -75,11 +75,15 @@ export function matches(r: FRow, f: FFilter): boolean {
 }
 
 const submitted = (iso: string) => `${kstDay(iso)} ${new Date(new Date(iso).getTime() + 9 * 3_600_000).toISOString().slice(11, 19)}`;
-// 응답 CSV 와 같은 열: 질문 키 순서, 제출 시각, 대화 상태, quiry 고객
-export function csvOf(qs: { key: string }[], rows: { answers: Record<string, unknown> | null; submitted_at: string; contact_id: string | null; contact_verified: boolean; state: string; reply: string }[], names: Map<string, string>, locale: Locale = "ko") {
-  const L = (k: string, v: string) => (v ? t(locale, `${k}.${v}`) : "");
-  const line = (cells: unknown[]) => cells.map(csvCell).join(",") + "\r\n";
-  return "﻿" + line([...qs.map((k) => k.key), t(locale, "form.csv.submittedAt"), t(locale, "form.csv.state"), t(locale, "form.csv.reply"), t(locale, "form.csv.contact")])
-    + rows.map((r) => line([...qs.map((k) => show(r.answers?.[k.key])), submitted(r.submitted_at), STATES.some(([s]) => s === r.state) ? L("form.csv.state", r.state) : "", REPLY_LABELS.some(([s]) => s === r.reply) ? L("form.csv.reply", r.reply) : "", (r.contact_id && r.contact_verified && names.get(r.contact_id)) || ""])).join("");
+// 응답 CSV 의 줄. 화면의 CSV 라우트(흘려 보내기)와 MCP(csvOf)가 함께 쓴다. 열: 질문 키 순서, 제출 시각, 대화 상태, 답장, quiry 고객
+type CsvRow = { answers: Record<string, unknown> | null; submitted_at: string; contact_id: string | null; contact_verified: boolean; state: string; reply: string };
+const line = (cells: unknown[]) => cells.map(csvCell).join(",") + "\r\n";
+// 앞에 BOM 을 붙여 엑셀에서 한글이 깨지지 않게 한다
+export const csvHead = (qs: { key: string }[], locale: Locale) =>
+  "\uFEFF" + line([...qs.map((k) => k.key), t(locale, "form.csv.submittedAt"), t(locale, "form.csv.state"), t(locale, "form.csv.reply"), t(locale, "form.csv.contact")]);
+export function csvLine(qs: { key: string }[], r: CsvRow, names: Map<string, string>, locale: Locale) {
+  const label = (k: string, codes: readonly string[], v: string) => (codes.includes(v) ? t(locale, `${k}.${v}`) : "");
+  return line([...qs.map((k) => show(r.answers?.[k.key])), submitted(r.submitted_at), label("form.csv.state", STATES, r.state), label("form.csv.reply", REPLY_CODES, r.reply), (r.contact_id && r.contact_verified && names.get(r.contact_id)) || ""]);
 }
-
+export const csvOf = (qs: { key: string }[], rows: CsvRow[], names: Map<string, string>, locale: Locale = "ko") =>
+  csvHead(qs, locale) + rows.map((r) => csvLine(qs, r, names, locale)).join("");
