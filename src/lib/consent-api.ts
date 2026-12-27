@@ -4,6 +4,7 @@ import { isIP } from "node:net";
 import { db, must, rpc } from "./db";
 import { consentItemByKey, shownText } from "./collect";
 import { kstToday } from "./term-public";
+import { termSites } from "./consent-items";
 import { contactConsent } from "./contact-consent";
 import { versionName } from "./term-version";
 
@@ -14,9 +15,13 @@ export type WriteEntry = Ref & { item?: unknown; action?: unknown; occurred_at?:
 export type WriteResult = { ok: true; contact_id: string; item: string; status: "granted" | "withdrawn"; event_id: number } | { ok: false; error: string; message: string };
 export type StatusItem = { item_id: string; key: string | null; site: string; name: string; status: "granted" | "withdrawn" | "none"; at: string | null; version: string | null };
 
+type SiteError = "site_required" | "site_not_found";
+export const SITE_MESSAGE: Record<SiteError, string> = { site_required: 'This item key exists on more than one site. Add "site" (the site key), or use the item id.', site_not_found: "Site not found." };
+
 export type ConsentApiDeps = {
   contact(ws: string, ref: { contact_id?: string; external_id?: string }): Promise<string | null>; // 이 워크스페이스, 토큰 범위 안의 고객만. 병합된 고객은 합쳐진 쪽
-  item(ws: string, key: string): Promise<{ id: string } | null>;
+  item(ws: string, key: string): Promise<{ id: string } | { error: SiteError } | null>;
+  site?(ws: string): Promise<string | null>; // 요청에 site 가 있을 때만. 그 사이트 id, 없는 키면 null
   text(ws: string, itemId: string, version: string | null, day: string): Promise<string | null | undefined>; // version 이 null 이면 day(한국 날짜)에 시행 중인 버전, 없으면 가장 빠른 시행 예정. undefined: 그 버전이 없음, null: 배포한 문구 없음
   write(ws: string, actor: string | null, action: "grant" | "withdraw", args: Record<string, unknown>): Promise<{ event_id: number }>;
 };
@@ -89,6 +94,7 @@ export async function writeConsents(d: ConsentApiDeps, ws: string, actor: string
     if (!contactId) { out.push(bad("contact_not_found", "Customer not found.")); continue; }
     const it = await d.item(ws, item);
     if (!it) { out.push(bad("item_not_found", "Consent item not found.")); continue; }
+    if ("error" in it) { out.push(bad(it.error, SITE_MESSAGE[it.error])); continue; }
     const tv = e.text_version === undefined ? null : asStr(e.text_version);
     if (e.text_version !== undefined && !tv) { out.push(bad("bad_request", "text_version must be a non-empty string.")); continue; }
     const text = await d.text(ws, it.id, tv ?? null, kstToday(new Date(at ?? now)));
@@ -99,24 +105,29 @@ export async function writeConsents(d: ConsentApiDeps, ws: string, actor: string
   return out;
 }
 
-export async function consentStatus(d: Pick<ConsentApiDeps, "contact" | "item">, ws: string, ref: Ref, itemKey?: string): Promise<{ contact_id: string; items: StatusItem[] } | { error: "bad_request" | "contact_not_found" | "item_not_found" }> {
+export async function consentStatus(d: Pick<ConsentApiDeps, "contact" | "item" | "site">, ws: string, ref: Ref, itemKey?: string): Promise<{ contact_id: string; items: StatusItem[] } | { error: "bad_request" | "contact_not_found" | "item_not_found" | SiteError }> {
   const r = parseRef(ref);
   if (!r) return { error: "bad_request" };
   const id = await d.contact(ws, r);
   if (!id) return { error: "contact_not_found" };
+  const sid = d.site ? await d.site(ws) : undefined;
+  if (sid === null) return { error: "site_not_found" };
   let only: string | null = null;
-  if (itemKey) { const it = await d.item(ws, itemKey); if (!it) return { error: "item_not_found" }; only = it.id; }
+  if (itemKey) { const it = await d.item(ws, itemKey); if (!it) return { error: "item_not_found" }; if ("error" in it) return { error: it.error }; only = it.id; }
   const v = await contactConsent(ws, id);
-  const items = v.items.filter((x) => !only || x.id === only).map((x): StatusItem => {
+  const items = v.items.filter((x) => (only ? x.id === only : !sid || x.widget_id === sid)).map((x): StatusItem => {
     const s = v.status.get(x.id);
     return { item_id: x.id, key: x.template_key, site: x.site, name: x.name, status: s?.status ?? "none", at: s?.at ?? null, version: s?.text_id ? v.versions.get(s.text_id) ?? null : null };
   });
   return { contact_id: id, items };
 }
 
-// 운영 연결. scope 는 토큰의 고객 범위 검사(contactInScope)를 받는다
-export function dbDeps(scope: (contactId: string) => Promise<boolean>): ConsentApiDeps {
+// 운영 연결. scope 는 토큰의 고객 범위 검사(contactInScope)를 받는다. siteKey 를 주면 항목 키를 그 사이트 안에서만 찾는다
+export function dbDeps(scope: (contactId: string) => Promise<boolean>, siteKey?: string): ConsentApiDeps {
+  let found: Promise<string | null> | undefined;
+  const site = siteKey ? (ws: string) => (found ??= termSites(ws).then((s) => s.find((x) => x.key === siteKey)?.id ?? null)) : undefined;
   return {
+    site,
     async contact(ws, ref) {
       let q = db().from("contacts").select("id,merged_into").eq("workspace_id", ws).is("deleted_at", null);
       q = ref.contact_id ? q.eq("id", ref.contact_id) : q.eq("external_id", ref.external_id!);
@@ -126,7 +137,14 @@ export function dbDeps(scope: (contactId: string) => Promise<boolean>): ConsentA
       const id = c.merged_into ?? c.id;
       return (await scope(id)) ? id : null;
     },
-    item: (ws, key) => consentItemByKey(ws, key),
+    // 항목 id 는 site 없이 된다. 항목 키(template_key)는 사이트마다 있으므로 site 가 없고 둘 이상이면 고르지 않는다
+    async item(ws, key) {
+      const k = key === "marketing" ? "marketing_email" : key;
+      if (UUID.test(k)) return consentItemByKey(ws, k);
+      if (site) { const sid = await site(ws); return sid ? consentItemByKey(ws, k, sid) : { error: "site_not_found" }; }
+      const rows = must(await db().from("consent_items").select("id").eq("workspace_id", ws).eq("template_key", k).limit(2)) as { id: string }[];
+      return rows.length > 1 ? { error: "site_required" } : rows[0] ?? null;
+    },
     async text(ws, itemId, version, day) {
       if (!version) return (await shownText(itemId, day))?.id ?? null;
       const tx = must(await db().from("consent_texts").select("id,version,effective_on,seq").eq("workspace_id", ws).eq("item_id", itemId).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false })) as { id: string; version: string | null; effective_on: string; seq: number }[];

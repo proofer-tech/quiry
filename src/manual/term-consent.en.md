@@ -67,7 +67,7 @@ Customers who agreed to an earlier version are not moved to the new one. They st
 Record consent you collected on your own server with `POST https://quiry.me/api/v1/consents`. Send an API token with the `term.write` permission in an `Authorization: Bearer` header. The customer must already exist in quiry. Up to 100 entries at a time.
 
 ```
-{ "entries": [ {
+{ "site": "my-site", "entries": [ {
   "external_id": "member-1024",
   "item": "marketing_email",
   "action": "grant",
@@ -79,6 +79,8 @@ Record consent you collected on your own server with `POST https://quiry.me/api/
 ```
 
 - Point to the customer with either `external_id` or `contact_id`. `item` and `action` (`grant`, `withdraw`) are required.
+- `site` is the site key, the `data-widget` value in the install code. Item keys exist separately on each site, so with two or more sites put `site` next to `entries`. If the same key exists on more than one site and you leave it out, you get `site_required`; an unknown site key gives `site_not_found`. You can leave it out if `item` is an item id or you have one site.
+- When reading, add it too: `GET https://quiry.me/api/v1/consents?external_id=member-1024&item=marketing_email&site=my-site`. With `site` and no `item`, only that site's items are returned.
 - `occurred_at` is when they consented, and defaults to now. You can also pass `text_version` and `source` (`api`, `import`).
 - `path` (200 characters), `evidence` (1,000 characters) and `ip` (the IP of the person who consented) are optional. `ip` is kept apart from your server's IP. A wrong format or a value that is too long makes that entry alone `bad_request`.
 - Each record uses credits, also with `source` set to `import`. To move past consent without credits, use [Import customers](/docs/contacts).

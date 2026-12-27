@@ -67,7 +67,7 @@ https://term.quiry.me/<워크스페이스 주소>/<항목 키>
 내 서버에서 받은 동의는 `POST https://quiry.me/api/v1/consents`로 남겨요. `term.write` 권한이 있는 API 토큰을 `Authorization: Bearer` 헤더로 보내요. 고객이 quiry에 이미 있어야 해요. 한 번에 100건까지예요.
 
 ```
-{ "entries": [ {
+{ "site": "my-site", "entries": [ {
   "external_id": "member-1024",
   "item": "marketing_email",
   "action": "grant",
@@ -79,6 +79,8 @@ https://term.quiry.me/<워크스페이스 주소>/<항목 키>
 ```
 
 - 고객은 `external_id`나 `contact_id` 가운데 하나로 가리켜요. `item`과 `action`(`grant`, `withdraw`)은 꼭 넣어요.
+- `site`는 사이트 키예요. 설치 코드의 `data-widget` 값이에요. 항목 키는 사이트마다 따로 있어서, 사이트가 둘 이상이면 `entries` 옆에 `site`를 적어 주세요. 같은 키가 두 사이트 이상에 있는데 빠뜨리면 `site_required`, 없는 사이트 키면 `site_not_found`가 나요. `item`에 항목 id를 넣거나 사이트가 하나면 생략해도 돼요.
+- 조회할 때도 `GET https://quiry.me/api/v1/consents?external_id=member-1024&item=marketing_email&site=my-site`처럼 적어요. `item` 없이 `site`만 적으면 그 사이트의 항목만 돌려줘요.
 - `occurred_at`은 동의한 때예요. 비우면 지금이에요. `text_version`, `source`(`api`, `import`)도 넣을 수 있어요.
 - `path`(200자), `evidence`(1,000자), `ip`(동의한 사람의 IP)는 넣지 않아도 돼요. `ip`는 호출한 서버의 IP와 따로 남아요. 형식이 틀리거나 길이를 넘으면 그 항목만 `bad_request`예요.
 - 기록마다 크레딧이 빠져요. `source`를 `import`로 적어도 같아요. 크레딧 없이 과거 동의를 옮기려면 [고객 가져오기](/docs/contacts)를 써요.
