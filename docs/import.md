@@ -134,6 +134,7 @@ askImport({ ws, text, name?, L, tz?, answers?, can, from?, site? }): Promise<{ p
 - `answers` 는 받은 값 그대로 넘긴다. 함수가 `cleanAnswers` 로 아는 모양만 남긴다. `site` 는 from=term 일 때만 쓴다.
 - 반영할 계획은 `plan` 이고 `cmd_import_begin` 의 `p_new` 는 `plan.summary.contacts_created` 다. 임시 저장(draft) 고객은 이름, 회원 번호, 이메일, 휴대폰이 모두 없어 파일의 고객과 맞을 수 없으므로 새 고객 수에 따로 더할 것이 없다.
 - 답하지 않은 질문은 그럴듯한 값을 가정해 대상 수를 센다. 그 답에 달린 숫자(`consents_saved`, `consents_existing`, `ad_mail`, `ad_sms`, `opted_out`, `old_consents`)는 null 이다. `terms` 는 `enable_term` 을 답하기 전에만 null 이다. 따라서 `ready` 가 거짓인 계획은 반영하지 않는다.
+- 고객 가져오기의 `import.previewed` payload 에는 `import.applied` 와 같은 이름의 `consents_saved`, `consents_existing`, `items_created`, `texts_created` 가 있다. 콘솔은 처음 올릴 때(`plan`, `preview`), MCP 는 `dry_run` 마다 남긴다. 답하지 않은 질문 때문에 `consents_saved` 가 null 이면 네 수 모두 null 이다. 0 으로 적지 않는다. `from=term` 에서 `terms` 를 답하지 않았으면 `texts_created` 도 null 이다. `items_created`, `texts_created` 는 `items_new` 의 개수와 `texts_new` 다. 대화와 설문 응답 가져오기의 `import.previewed` 에는 네 키가 없다.
 - `consents_saved` 는 새로 저장하는 동의(granted)이고 이력으로만 남는 것도 센다. 철회는 세지 않는다.
 - 이용약관 동의는 동의한 날이 비면 가입일을 쓴다. 동의한 날 질문은 광고 수신 등 나머지 동의만 묻는다(지금 화면의 방식은 그대로 뺀다).
 - 스티비 파일을 수신 거부한 사람의 것으로 답하면 동의한 날을 묻지 않고, 날이 빈 광고 동의는 뺀다.

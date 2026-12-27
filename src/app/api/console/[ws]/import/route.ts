@@ -88,7 +88,7 @@ async function ask(ctx: ConsoleCtx, token: string, src: Source, first: boolean) 
     ...(view.questions.some((q) => q.id === "enable_term" && q.answer === "on") ? { enable_term: true as const } : {}),
   });
   await saveSource(wsId, token, { ...src, total: Math.max(plan.chunks.length, 1) });
-  if (first) await emitPreviewed(wsId, { type: "operator", id: ctx.account.id }, "console", plan.summary);
+  if (first) await emitPreviewed(wsId, { type: "operator", id: ctx.account.id }, "console", plan, view);
   return NextResponse.json({ token, expires_at: src.expires_at, ...view });
 }
 
@@ -156,7 +156,7 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       if (isFail(plan)) return NextResponse.json({ error: plan.error, message: plan.message }, { status: 422 });
       const token = crypto.randomUUID();
       await savePlan(wsId, token, { ...plan, by: ctx.account.id, sha256: fileHash(buf), expires_at: expiresAt() });
-      await emitPreviewed(wsId, { type: "operator", id: ctx.account.id }, "console", plan.summary);
+      await emitPreviewed(wsId, { type: "operator", id: ctx.account.id }, "console", plan);
       return NextResponse.json({
         token, file_name: plan.file_name, summary: plan.summary, chunks: plan.chunks.length,
         skips: plan.skips.slice(0, SKIP_SHOWN).map((s) => ({ row: s.row, reason: s.reason })),

@@ -53,7 +53,7 @@ async function contactsRun(t: Tok, csv: string, dry: boolean, answers: Record<st
   if ("error" in r) return err(r.message);
   const { plan, view } = r;
   if (dry) {
-    await emitPreviewed(t.workspaceId, { type: "operator", id: t.accountId }, "mcp", plan.summary);
+    await emitPreviewed(t.workspaceId, { type: "operator", id: t.accountId }, "mcp", plan, view);
     return json({ dry_run: true, ...view });
   }
   if (view.left) return refuse({ error: "questions_left", questions: view.questions.filter((q) => q.required && q.answer === null) });
@@ -78,7 +78,7 @@ async function run(t: Tok, kind: "conversations" | "form_responses", csv: string
   if (isFail(plan)) return err(plan.message);
   const view = { ...plan.summary, skipped_rows: plan.skips.slice(0, SKIPS_SHOWN).map((s) => ({ row: s.row, reason: s.reason })), skipped_rows_truncated: plan.skips.length > SKIPS_SHOWN };
   if (dry) {
-    await emitPreviewed(t.workspaceId, { type: "operator", id: t.accountId }, "mcp", plan.summary);
+    await emitPreviewed(t.workspaceId, { type: "operator", id: t.accountId }, "mcp", plan);
     return json({ dry_run: true, ...view });
   }
   const w = await write(t, kind, plan, csv);

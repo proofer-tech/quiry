@@ -8,6 +8,7 @@ import { IMPORT_LIMITS, isParseError, parseCsv, parseLocalTime, readImport, read
 import { maxLen, QUESTION_COLS, type QuestionRow } from "./form-submit";
 import { listFieldDefs, listTags, type FieldDef } from "./lead";
 import { LEN, addExtras, batches, createContact, existingOf, isBad, lc, loadIndex, mergeInto, type Bad, type Rec, type Who } from "./import-match";
+import type { PlanView } from "./import-ask";
 import { loadConsentReader, type Answers, type Dropped, type ImportCan, type SetupOp } from "./import-consent";
 
 // 데이터 가져오기 서버 쪽. 미리보기와 반영은 같은 계획(plan)을 쓴다: 파일 전체를 한 번에 읽고 기존 고객 색인과 맞춰 작업(ops)을 만들면,
@@ -56,7 +57,7 @@ export type PlanProbe = {
 };
 export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] } };
 // no_consent: 동의 없이 가져오는 고객. dropped: 동의를 통째로 뺀 이유. no_date: 동의했지만 날짜가 빈 고객 줄 수. opted_out: 전에 거부해 이력으로만 남는 고객 수
-export type ConsentPlan = { no_consent: { row: number; reason: string }[]; items_new: string[]; texts_new: number; dropped: Dropped | null; ad_unknown: boolean; no_date: number; opted_out: number };
+export type ConsentPlan = { no_consent: { row: number; reason: string }[]; items_new: string[]; texts_new: number; dropped: Dropped | null; ad_unknown: boolean; no_date: number; opted_out: number; saved: number; existing: number };
 // 결과 파일의 줄(고객 파일만). key: 파일의 이메일이나 휴대폰, who: 기존 고객 id 나 새 고객 ref(가져오지 않는 줄은 없다), why: 이유, c: 이 줄의 동의 [항목 id 나 ref, 종류, 시각]
 export type ResultLine = { row: number; key: string; who?: string; why: string[]; c: [string, string, string][] };
 export type Plan = { v: 1; lines?: ResultLine[]; locale?: Locale; consent?: ConsentPlan; kind: ImportKind; form_id?: string; file_name: string; header: string[]; skips: Skip[]; chunks: Op[][]; summary: Summary };
@@ -246,7 +247,8 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
   const summary: Summary = { kind: "contacts", rows: file.rows.length, new: nNew, updated: ops.filter((o) => o.t === "c_upd").length, skipped: skips.length, locked: await lockedOf(ws, nNew), conversations: 0, messages: 0, contacts_created: nNew, contact };
   const chunks = batches(ops, CHUNK.contacts);
   if (setup) { if (chunks[0]) chunks[0].unshift(setup); else chunks.push([setup]); }
-  const consent: ConsentPlan = { no_consent, items_new, texts_new: setup?.texts.length ?? 0, dropped: cr.dropped, ad_unknown: cr.adUnknown, no_date: noDateRows.size, opted_out: optedOut };
+  const consent: ConsentPlan = { no_consent, items_new, texts_new: setup?.texts.length ?? 0, dropped: cr.dropped, ad_unknown: cr.adUnknown, no_date: noDateRows.size, opted_out: optedOut,
+    saved: ops.flatMap((o) => ("consents" in o ? o.consents ?? [] : [])).filter((c) => c.kind === "granted" && !existing.has(c)).length, existing: existing.size };
   return { v: 1, kind: "contacts", lines, locale: L, consent, file_name: fileName, header: file.header, skips, chunks, summary };
 }
 
@@ -514,9 +516,17 @@ export function skipsCsv(plan: Pick<Plan, "header" | "skips">, L: Locale): strin
 }
 
 // import.previewed: 개인정보 없이 수만 남긴다(미리보기는 상태를 바꾸지 않아 이벤트만 쓴다)
-export async function emitPreviewed(ws: string, actor: { type: string; id: string }, via: "console" | "mcp", s: Summary) {
+// 고객 가져오기는 import.applied 와 같은 이름의 네 수를 더한다. 답하지 않은 질문에 달린 수는 null 이다.
+// view 는 질문을 거친 계획(askImport)의 것이다. 없으면(질문 없는 preview) 계획의 값이 곧 반영할 값이다
+export async function emitPreviewed(ws: string, actor: { type: string; id: string }, via: "console" | "mcp", { summary: s, consent: c }: Plan, view?: PlanView) {
+  const n = view?.numbers, wait = n?.consents_saved === null;
+  const termsWait = view?.questions.some((q) => q.id === "terms" && q.required && q.answer === null);
+  const counts = c && {
+    consents_saved: n ? n.consents_saved : c.saved, consents_existing: n ? n.consents_existing : c.existing,
+    items_created: wait ? null : c.items_new.length, texts_created: wait || termsWait ? null : c.texts_new,
+  };
   await rpc("emit_event", { p_ws: ws, p_type: "import.previewed", p_agg_type: "workspace", p_agg_id: ws, p_actor: actor,
-    p_payload: { kind: s.kind, via, rows: s.rows, new: s.new, updated: s.updated, skipped: s.skipped, locked: s.locked, visibility: "internal" } });
+    p_payload: { kind: s.kind, via, rows: s.rows, new: s.new, updated: s.updated, skipped: s.skipped, locked: s.locked, ...counts, visibility: "internal" } });
 }
 
 // ---- 반영 ----

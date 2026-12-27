@@ -298,6 +298,35 @@ try {
     assert.deepEqual([await count("contacts", M.id), (await imp(done.body.import_id)).status], [1, "undone"]);
   });
 
+  await check("import.previewed: 콘솔 API 와 MCP 이벤트에 import.applied 와 같은 이름의 수 네 개가 있고, 답이 없으면 null 이다", async () => {
+    const P = await mkSpace("p", A);
+    const tk = await mcpToken(P, A, ALL);
+    const last = async (via: string) => {
+      const r = must(await db().from("events").select("payload").eq("workspace_id", P.id).eq("type", "import.previewed").eq("payload->>via", via).order("id", { ascending: false }).limit(1)) as any[];
+      const p = r[0].payload;
+      return [p.consents_saved, p.consents_existing, p.items_created, p.texts_created];
+    };
+    await plan(A, P, many("p", 3));
+    assert.deepEqual(await last("console"), [null, null, null, null]);
+    await mcp(tk, "import_contacts_csv", { csv: many("p", 3) });
+    assert.deepEqual(await last("mcp"), [null, null, null, null]);
+    // 문구를 붙여넣은 이용약관 동의까지 넣어 만들 항목과 문구 수도 0 이 아닌 값으로 본다
+    const file = csv(["이름", "이메일", "가입일", "광고 수신", "이용약관동의"], [["가", "p0@example.com", "2026-03-01", "Y", "Y"]]);
+    const args = { csv: file, enable_term: "on", ad_channel: "mail", no_date: "join", terms: "text", terms_texts: [{ body: "약관 본문", effective_on: "2025-01-01" }] };
+    await mcp(tk, "import_contacts_csv", args);
+    const previewed = await last("mcp");
+    const done = await mcp(tk, "import_contacts_csv", { ...args, dry_run: false });
+    const a = done.body.applied;
+    assert.deepEqual(previewed, [a.consents_saved, a.consents_existing, a.items_created, a.texts_created], JSON.stringify(done.body));
+    assert.ok(previewed[0] > 0 && previewed[2] > 0 && previewed[3] > 0, JSON.stringify(previewed));
+    // 같은 파일을 다시 올리면 이미 있는 동의다. 콘솔은 처음 올릴 때 답이 정해져 있는 preview 로도 본다
+    await mcp(tk, "import_contacts_csv", args);
+    assert.deepEqual(await last("mcp"), [0, previewed[0], 0, 0]);
+    assert.equal((await call(A, P, `action=preview&kind=contacts&name=p.csv&site=${P.site}`, file)).status, 200);
+    const [saved, existing, items, texts] = await last("console");
+    assert.ok([saved, existing, items, texts].every((x) => typeof x === "number"), JSON.stringify([saved, existing, items, texts]));
+  });
+
   await check("MCP: 지금 인자만 쓰는 호출은 그대로 되고, term.write 가 없으면 고객만 가져오며 알린다", async () => {
     const O = await mkSpace("o", A);
     await ins("widgets", { workspace_id: O.id, key: `k2-${O.slug}`, name: "two", page_slug: `${O.slug}-2` });
