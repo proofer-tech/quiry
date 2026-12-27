@@ -8,7 +8,7 @@ import { purgeProcessingLog } from "./processing-log";
 import { zipPathOf, zipWriter } from "./zip";
 import { t, type Locale } from "./i18n";
 import { colLabel, IMPORT_COLS, toCsv } from "./import-csv";
-import { purgeStalePlans } from "./import";
+import { purgeStalePlans } from "./import-store";
 import * as lead from "./lead";
 import { fieldValuesOf, listFieldDefs, tagsOf, type FieldDef } from "./lead";
 import { deleteCardsOf } from "./payapp-card";

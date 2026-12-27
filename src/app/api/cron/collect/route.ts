@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { rpc } from "@/lib/db";
 import { logDeletion } from "@/lib/privacy";
+import { purgeStalePlans } from "@/lib/import-store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -15,7 +16,9 @@ export async function GET(req: Request) {
   try {
     const counts = await rpc<Record<string, number>>("purge_collect_drafts", { p_limit: 1000 });
     if (counts.soft_deleted) await logDeletion("purge", null, null, { collect_drafts_soft_deleted: counts.soft_deleted });
-    return NextResponse.json({ ok: true, ...counts, at: new Date().toISOString() });
+    // 끝내지 않은 가져오기의 올린 파일과 계획(개인정보)도 여기서 지운다. 하루 한 번의 파기 크론만으로는 24시간을 넘긴다
+    const import_files = await purgeStalePlans();
+    return NextResponse.json({ ok: true, ...counts, import_files, at: new Date().toISOString() });
   } catch (e) {
     console.error("[collect-purge]", e);
     return NextResponse.json({ ok: false, error: String(e) }, { status: 500 });

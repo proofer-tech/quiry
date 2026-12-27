@@ -1,4 +1,6 @@
 import "server-only";
+import { importOf, type StoredPlan } from "./import-store";
+export { tokenOk } from "./import-store";
 import { db, must, rpc } from "./db";
 import { t, type Locale } from "./i18n";
 import { normEmail, normPhone } from "./identity";
@@ -10,8 +12,7 @@ import { loadConsentReader, type Answers, type Dropped, type ImportCan, type Set
 
 // 데이터 가져오기 서버 쪽. 미리보기와 반영은 같은 계획(plan)을 쓴다: 파일 전체를 한 번에 읽고 기존 고객 색인과 맞춰 작업(ops)을 만들면,
 // 미리보기는 그 수를 보여 주고 반영은 같은 작업을 조각으로 나눠 cmd_import_chunk 에 넘긴다(한 트랜잭션 단위).
-// 계획은 저장소(attachments 버킷 <ws>/imports/<토큰>.json)에 둔다. 요청 한 번에 끝나지 않는 큰 파일을 조각으로 이어 받기 위해서다.
-// 반영이 끝나거나 취소하면 지우고, 끝내지 않은 것은 파기 크론이 하루 뒤 지운다(privacy.ts runPurge).
+// 올린 파일과 계획의 보관, 이어서 하기, 파기는 import-store.ts 가 한다.
 
 export const IMPORT_PERM: Record<ImportKind, string> = { contacts: "contact.edit", conversations: "workspace.settings", form_responses: "form.manage" };
 export const IMPORT_UNDO_MS = 24 * 3600_000;
@@ -497,23 +498,6 @@ export function skipsCsv(plan: Pick<Plan, "header" | "skips">, L: Locale): strin
   return toCsv([[...plan.header, t(L, "import.skipReasonCol")], ...plan.skips.map((s) => [...s.cells, s.reason])]);
 }
 
-// ---- 저장소의 계획 ----
-const planPath = (ws: string, token: string) => `${ws}/imports/${token}.json`;
-export const tokenOk = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/.test(v);
-
-export async function savePlan(ws: string, token: string, plan: Plan) {
-  const r = await db().storage.from("attachments").upload(planPath(ws, token), Buffer.from(JSON.stringify(plan)), { contentType: "application/json", upsert: false });
-  if (r.error) throw new Error(`import plan: ${r.error.message}`);
-}
-export async function loadPlan(ws: string, token: string): Promise<Plan | null> {
-  const r = await db().storage.from("attachments").download(planPath(ws, token));
-  if (r.error || !r.data) return null;
-  return JSON.parse(await r.data.text()) as Plan;
-}
-export async function dropPlan(ws: string, token: string) {
-  await db().storage.from("attachments").remove([planPath(ws, token)]);
-}
-
 // import.previewed: 개인정보 없이 수만 남긴다(미리보기는 상태를 바꾸지 않아 이벤트만 쓴다)
 export async function emitPreviewed(ws: string, actor: { type: string; id: string }, via: "console" | "mcp", s: Summary) {
   await rpc("emit_event", { p_ws: ws, p_type: "import.previewed", p_agg_type: "workspace", p_agg_id: ws, p_actor: actor,
@@ -524,13 +508,20 @@ export async function emitPreviewed(ws: string, actor: { type: string; id: strin
 export type ApplyStep = { import_id: string; n: number; total: number; done: boolean; counts?: Record<string, number> };
 
 // 조각 n(0부터)을 반영한다. 0번이면 가져오기를 시작하고(import_id 발급), 마지막 조각이면 끝낸다(import.applied)
-export async function applyChunk(a: { ws: string; account: string; via: "console" | "mcp"; plan: Plan; importId: string | null; n: number }): Promise<ApplyStep> {
+// token: 계획 토큰. 0번을 다시 보내면 새로 시작하지 않고 그 가져오기를 이어 간다. begun: 시작(한도 검사)이 통과한 뒤, 0번 조각 전에 한다
+export async function applyChunk(a: { ws: string; account: string; via: "console" | "mcp"; plan: StoredPlan; importId: string | null; n: number; token?: string; begun?: () => Promise<unknown> }): Promise<ApplyStep> {
   const blocked = a.plan.summary.contact?.stibee?.blocked;
   if (blocked) throw new Error("import_blocked:site_missing");
   const total = Math.max(a.plan.chunks.length, 1);
   let id = a.importId;
-  if (a.n === 0 && !id) id = await rpc<string>("cmd_import_begin", { p_account: a.account, p_ws: a.ws, p_kind: a.plan.kind, p_file: a.plan.file_name, p_via: a.via, p_form: a.plan.form_id ?? null });
+  // ponytail: 같은 토큰의 0번이 동시에 둘 오면 두 번 시작할 수 있다. 화면은 차례로 보낸다. 막으려면 plan_token 에 unique 색인을 더한다
+  if (a.n === 0 && !id && a.token) id = (await importOf(a.ws, a.token))?.id ?? null;
+  if (a.n === 0 && !id) id = await rpc<string>("cmd_import_begin", {
+    p_account: a.account, p_ws: a.ws, p_kind: a.plan.kind, p_file: a.plan.file_name, p_via: a.via, p_form: a.plan.form_id ?? null,
+    p_token: a.token ?? null, p_expires: a.plan.expires_at ?? null, p_sha256: a.plan.sha256 ?? null, p_rows: a.plan.summary.rows, p_new: a.plan.summary.contacts_created,
+  });
   if (!id) throw new Error("import_not_found");
+  if (a.n === 0) await a.begun?.();
   await rpc("cmd_import_chunk", { p_account: a.account, p_import: id, p_chunk: a.n, p_ops: a.plan.chunks[a.n] ?? [] });
   const done = a.n >= total - 1;
   let counts: Record<string, number> | undefined;
@@ -552,12 +543,16 @@ export async function applyAll(ws: string, account: string, via: "console" | "mc
 }
 
 export async function belongsTo(ws: string, importId: string) {
-  return must(await db().from("imports").select("id,kind,form_id,status,counts,created_at,applied_at").eq("id", importId).eq("workspace_id", ws).maybeSingle()) as
-    { id: string; kind: ImportKind; form_id: string | null; status: string; counts: Record<string, number>; created_at: string; applied_at: string | null } | null;
+  return must(await db().from("imports").select("id,kind,form_id,status,counts,created_at,applied_at,plan_token").eq("id", importId).eq("workspace_id", ws).maybeSingle()) as
+    { id: string; kind: ImportKind; form_id: string | null; status: string; counts: Record<string, number>; created_at: string; applied_at: string | null; plan_token: string | null } | null;
 }
 
 export async function undoImport(ws: string, account: string, importId: string) {
   return rpc<Record<string, number>>("cmd_import_undo", { p_account: account, p_import: importId });
+}
+export type UndoPreview = { remove_contacts: number; keep_contacts: number; revert_contacts: number; void_consents: number };
+export async function undoPreview(account: string, importId: string) {
+  return rpc<UndoPreview>("cmd_import_undo_preview", { p_account: account, p_import: importId });
 }
 
 // 설정 화면의 "최근 가져오기"
@@ -570,16 +565,4 @@ export async function recentImport(ws: string): Promise<RecentImport | null> {
   if (!x) return null;
   const at = x.applied_at ?? x.created_at;
   return { id: x.id, kind: x.kind, counts: x.counts, at, undoable: Date.now() - Date.parse(at) < IMPORT_UNDO_MS };
-}
-
-// 끝내지 않은 계획 파일을 하루 뒤 지운다(파기 크론). 지운 수를 돌려준다
-export async function purgeStalePlans(): Promise<number> {
-  let n = 0;
-  const top = await db().storage.from("attachments").list("", { limit: 1000 });
-  for (const d of (top.data ?? []).filter((x) => !x.id)) {
-    const l = await db().storage.from("attachments").list(`${d.name}/imports`, { limit: 1000 });
-    const old = (l.data ?? []).filter((f) => f.id && Date.now() - Date.parse(f.created_at ?? "") > 24 * 3600_000).map((f) => `${d.name}/imports/${f.name}`);
-    if (old.length) { await db().storage.from("attachments").remove(old); n += old.length; }
-  }
-  return n;
 }

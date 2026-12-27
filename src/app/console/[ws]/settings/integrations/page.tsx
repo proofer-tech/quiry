@@ -1,11 +1,12 @@
 import { db, must } from "@/lib/db";
 import { consoleTitle } from "@/lib/console-title";
-import { audit, done, settingsCtx } from "@/lib/settings";
+import { done, settingsCtx } from "@/lib/settings";
+import { setService } from "@/lib/settings/services";
 import { t } from "@/lib/i18n";
 import { featureAvailable, servicesOn, type ServiceId } from "@/lib/services-on";
 import { SERVICES } from "@/lib/services";
 import { listDomains } from "@/lib/send-domains";
-import { cancelScheduledOnOff, scheduledCount } from "@/lib/send-data";
+import { scheduledCount } from "@/lib/send-data";
 import IntegrationsPanel, { type Svc } from "./IntegrationsPanel";
 
 export const dynamic = "force-dynamic";
@@ -31,15 +32,7 @@ export default async function Integrations({ params }: { params: Promise<{ ws: s
     "use server";
     const c = await settingsCtx(ws, "workspace.settings", "settings/integrations");
     if (!(ROWS as readonly string[]).includes(id)) return false;
-    const row = must(await db().from("workspaces").select("settings").eq("id", c.workspace.id).single()) as { settings: Record<string, unknown> | null };
-    const cur = servicesOn(row.settings);
-    if (cur[id as ServiceId] === next) return true;
-    const settings = { ...(row.settings ?? {}), services: { ...cur, [id]: next } };
-    must(await db().from("workspaces").update({ settings }).eq("id", c.workspace.id).select("id").single());
-    await audit(c, "workspace.services_updated", "workspace", c.workspace.id, { service: id, on: next });
-    // 센드를 끄면 예약된 발송은 취소한다(보낸 기록과 고객의 받기 값은 그대로). 끄기 확인 창에 건수를 미리 보여 준다
-    if (id === "send" && !next) await cancelScheduledOnOff(c.workspace.id, { type: "operator", id: c.account.id });
-    done(ws, "integrations");
+    if (await setService(c, id as ServiceId, next)) done(ws, "integrations");
     return true;
   }
 

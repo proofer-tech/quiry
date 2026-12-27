@@ -195,6 +195,14 @@ type Numbers = {                          // null 은 답을 기다리는 숫자
 - 보관: `attachments` 버킷 `<ws>/imports/<token>.src`(올린 파일과 답), `<token>.json`(계획), `<import_id>.result.csv`(결과). 원본과 계획은 반영을 마치거나 취소하면 바로, 아니면 24시간 뒤에 지운다. 결과는 24시간 뒤에 지운다.
 - 약관과 동의 켜기: 연동 화면의 저장 동작을 공통 함수로 꺼내 쓴다(`workspaces.settings.services`, 이벤트 `workspace.services_updated`, 권한 `workspace.settings`). `cmd_import_begin` 이 통과한 뒤, 0번 조각 전에 켠다. 되돌려도 끄지 않는다.
 
+구현에서 정한 것:
+
+- `GET ?open=1&kind=` 의 응답은 `{open: [{token, import_id, next, total, file_name, at, by}]}` 다. `by` 는 올린 사람의 이름이다. 시작 전 계획은 `import_id` 가 null, `next` 가 0 이다. `kind=form_responses` 는 `form_id` 도 받는다. 동의가 든 가져오기는 `term.write` 가 있어야 보인다.
+- 올린 사람이 아닌 사람이 시작 전 토큰을 쓰면 404 `not_found`, 없거나 만료됐으면 410 `plan_gone`, 시작한 계획의 답을 바꾸면 409 `order` 다.
+- `over_limit` 과 `not_ready` 의 409 에는 화면에 그대로 보일 `message` 가 있다.
+- 0번 조각을 다시 보내면 같은 토큰의 가져오기를 이어 간다(새로 만들지 않는다).
+- 24시간이 지난 원본과 계획은 열 때 바로 지우고, 열지 않은 것은 매시 크론(`/api/cron/collect`)과 파기 크론이 지운다.
+
 결과 CSV 열: 줄 번호, 결과(새 고객, 이미 있는 고객, 건너뜀), 이유, 저장한 동의, 이메일 또는 휴대폰. `csvCell` 의 엑셀 수식 막기를 쓴다.
 
 ## 4. MCP 와 공개 API

@@ -6,8 +6,12 @@ import { db, must } from "@/lib/db";
 import { logProcessing } from "@/lib/processing-log";
 import { decodeCsv, IMPORT_LIMITS, templateCsv, type ImportKind, type TableKind } from "@/lib/import-csv";
 import {
-  applyChunk, belongsTo, buildFormPlan, buildPlan, dropPlan, formQuestions, formTemplateCsv, contactFieldNames, emitPreviewed, importLocale, IMPORT_PERM, isFail, loadPlan, savePlan, skipsCsv, tokenOk, undoImport, workspaceTz, type ExtraChoice, type PlanOpts,
+  applyChunk, belongsTo, buildFormPlan, buildPlan, formQuestions, formTemplateCsv, contactFieldNames, emitPreviewed, importLocale, IMPORT_PERM, IMPORT_UNDO_MS, isFail, skipsCsv, undoImport, undoPreview, workspaceTz, type ExtraChoice, type PlanOpts,
 } from "@/lib/import";
+import { dropPlan, expiresAt, fileHash, hasConsents, importOf, loadPlan, loadSource, openImports, savePlan, saveSource, tokenOk, type Source } from "@/lib/import-store";
+import { askImport, type ImportFrom } from "@/lib/import-ask";
+import { setService } from "@/lib/settings/services";
+import { t } from "@/lib/i18n";
 import { logged } from "@/lib/access-log";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +41,11 @@ function planOpts(q: URLSearchParams): PlanOpts {
 //   고객 파일은 site=<사이트 id>(파일 전체 사이트)와 extra=<JSON {열 이름: "field"|"memo"|"skip"}>(맞는 필드가 없는 열 처리, 기본 skip)도 받는다
 // POST ?action=apply (본문 JSON {token, n, import_id})  -> 조각 n 반영. 마지막 조각이면 끝낸다
 // POST ?action=undo {import_id}, POST ?action=cancel {token}
+// 질문하는 가져오기 창(고객, 계약 docs/import.md 3절):
+//   POST ?action=plan&kind=contacts&from=lead|term|set&name=&site= (본문: 파일) -> PlanView
+//   POST ?action=answer {token, answers} -> 다시 계산한 PlanView. 파일은 다시 올리지 않는다
+//   GET ?open=1&kind= -> {open: 이어서 할 수 있는 것}, POST ?action=undo_preview {import_id} -> 되돌리면 생기는 일
+// 시작 전 계획은 올린 사람만, 시작한 가져오기는 같은 권한이 있는 멤버가 연다
 // 설문 응답은 설문 하나(form_id)에 붙는다: 이 워크스페이스의 설문이어야 하고 그 사이트에서 form.manage 가 있어야 한다
 async function guard(params: Promise<{ ws: string }>, kind: ImportKind | null, formId?: string | null): Promise<ConsoleCtx | Response> {
   const { ws } = await params;
@@ -52,6 +61,36 @@ async function guard(params: Promise<{ ws: string }>, kind: ImportKind | null, f
   return ctx;
 }
 
+// 본문의 파일 바이트. 너무 크면 null
+async function readFile(req: Request): Promise<Buffer | null> {
+  let buf = Buffer.from(await req.arrayBuffer());
+  if (req.headers.get("x-gzip") === "1") {
+    try { buf = gunzipSync(buf, { maxOutputLength: IMPORT_LIMITS.bytes + 1 }); } catch { return null; }
+  }
+  return buf.length > IMPORT_LIMITS.bytes ? null : buf;
+}
+
+const err = (error: string, status: number, extra: Record<string, unknown> = {}) => NextResponse.json({ error, ...extra }, { status });
+
+// 질문과 숫자를 계산해 계획을 보관한다. src 의 만료 시각은 답을 바꿔도 처음 올린 때 기준이다
+async function ask(ctx: ConsoleCtx, token: string, src: Source, first: boolean) {
+  const wsId = ctx.workspace.id;
+  const r = await askImport({
+    ws: wsId, text: src.text, name: src.name, L: ctx.locale, tz: await workspaceTz(wsId), answers: src.answers,
+    can: { term: ctx.can("term.write"), settings: ctx.can("workspace.settings") }, from: src.from, site: src.site,
+  });
+  if ("error" in r) return err(r.error, 422, { message: r.message });
+  const { plan, view } = r;
+  await savePlan(wsId, token, {
+    ...plan, by: src.by, sha256: src.sha256, expires_at: src.expires_at,
+    ...(view.left || view.errors.length || view.nothing_to_save ? { not_ready: true as const } : {}),
+    ...(view.questions.some((q) => q.id === "enable_term" && q.answer === "on") ? { enable_term: true as const } : {}),
+  });
+  await saveSource(wsId, token, { ...src, total: Math.max(plan.chunks.length, 1) });
+  if (first) await emitPreviewed(wsId, { type: "operator", id: ctx.account.id }, "console", plan.summary);
+  return NextResponse.json({ token, expires_at: src.expires_at, ...view });
+}
+
 async function GET_(req: Request, { params }: { params: Promise<{ ws: string }> }) {
   const q = new URL(req.url).searchParams;
   const tpl = kindOf(q.get("template"));
@@ -62,6 +101,16 @@ async function GET_(req: Request, { params }: { params: Promise<{ ws: string }> 
     const body = tpl === "form_responses" ? formTemplateCsv(await formQuestions(q.get("form_id")!), L) : templateCsv(tpl as TableKind, L, tpl === "contacts" ? await contactFieldNames(ctx.workspace.id) : []);
     return new NextResponse(body, { headers: csvHeaders(`${ctx.workspace.slug}-import-${tpl}.csv`) });
   }
+  if (q.get("open")) {
+    const kind = kindOf(q.get("kind")), formId = q.get("form_id");
+    const ctx = await guard(params, kind, formId);
+    if (ctx instanceof Response) return ctx;
+    const open = await openImports({
+      ws: ctx.workspace.id, account: ctx.account.id, kind: kind!, formId: kind === "form_responses" ? formId : null,
+      canTerm: ctx.can("term.write"), canEnableTerm: ctx.can("term.write") && ctx.can("workspace.settings"),
+    });
+    return NextResponse.json({ open }, { headers: { "cache-control": "no-store" } });
+  }
   const token = q.get("skips");
   if (!tokenOk(token)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
   const { ws } = await params;
@@ -70,6 +119,7 @@ async function GET_(req: Request, { params }: { params: Promise<{ ws: string }> 
   if (!plan) return NextResponse.json({ error: "plan_gone" }, { status: 410 });
   const ctx = await guard(params, plan.kind, plan.form_id);
   if (ctx instanceof Response) return ctx;
+  if (plan.by && plan.by !== ctx.account.id && !(await importOf(ctx.workspace.id, token))) return err("not_found", 404);
   return new NextResponse(skipsCsv(plan, ctx.locale), { headers: csvHeaders(`${ctx.workspace.slug}-import-skipped.csv`) });
 }
 
@@ -82,24 +132,46 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       const formId = q.get("form_id");
       const ctx = await guard(params, kind, formId);
       if (ctx instanceof Response) return ctx;
-      let buf = Buffer.from(await req.arrayBuffer());
-      if (req.headers.get("x-gzip") === "1") {
-        try { buf = gunzipSync(buf, { maxOutputLength: IMPORT_LIMITS.bytes + 1 }); } catch { return NextResponse.json({ error: "too_large" }, { status: 413 }); }
-      }
-      if (buf.length > IMPORT_LIMITS.bytes) return NextResponse.json({ error: "too_large" }, { status: 413 });
+      const buf = await readFile(req);
+      if (!buf) return err("too_large", 413);
       const wsId = ctx.workspace.id;
       const [text, fname, tz] = [decodeCsv(buf), (q.get("name") ?? "").slice(0, 200), await workspaceTz(wsId)];
       const plan = kind === "form_responses" ? await buildFormPlan(wsId, formId!, text, ctx.locale, fname, tz) : await buildPlan(wsId, kind as TableKind, text, ctx.locale, fname, tz, { ...planOpts(q), can: { term: ctx.can("term.write"), settings: ctx.can("workspace.settings") } });
       if (isFail(plan)) return NextResponse.json({ error: plan.error, message: plan.message }, { status: 422 });
       const token = crypto.randomUUID();
-      await savePlan(wsId, token, plan);
+      await savePlan(wsId, token, { ...plan, by: ctx.account.id, sha256: fileHash(buf), expires_at: expiresAt() });
       await emitPreviewed(wsId, { type: "operator", id: ctx.account.id }, "console", plan.summary);
       return NextResponse.json({
         token, file_name: plan.file_name, summary: plan.summary, chunks: plan.chunks.length,
         skips: plan.skips.slice(0, SKIP_SHOWN).map((s) => ({ row: s.row, reason: s.reason })),
       });
     }
+    if (action === "plan") {
+      const ctx = await guard(params, q.get("kind") === "contacts" ? "contacts" : null);
+      if (ctx instanceof Response) return ctx;
+      const from = (q.get("from") ?? "lead") as ImportFrom, site = q.get("site");
+      if (!["lead", "term", "set"].includes(from)) return err("bad_request", 400);
+      // 약관과 동의 화면에서 열면 그 사이트로 정해진다
+      if (from === "term" && !(tokenOk(site) && must(await db().from("widgets").select("id").eq("id", site).eq("workspace_id", ctx.workspace.id).maybeSingle()))) return err("bad_request", 400);
+      const buf = await readFile(req);
+      if (!buf) return err("too_large", 413);
+      const expires = expiresAt();
+      return ask(ctx, crypto.randomUUID(), {
+        text: decodeCsv(buf), name: (q.get("name") ?? "").slice(0, 200), from, site: tokenOk(site) ? site : null, answers: {},
+        by: ctx.account.id, sha256: fileHash(buf), created_at: new Date().toISOString(), expires_at: expires, total: 1,
+      }, true);
+    }
     const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    if (action === "answer") {
+      const ctx = await guard(params, "contacts");
+      if (ctx instanceof Response) return ctx;
+      if (!tokenOk(b.token)) return err("bad_request", 400);
+      const src = await loadSource(ctx.workspace.id, b.token);
+      if (!src) return err("plan_gone", 410);
+      if (src.by !== ctx.account.id) return err("not_found", 404);
+      if (await importOf(ctx.workspace.id, b.token)) return err("order", 409); // 시작한 계획은 바꾸지 않는다
+      return ask(ctx, b.token, { ...src, answers: b.answers ?? {} }, false);
+    }
     if (action === "apply" || action === "cancel") {
       const { ws } = await params;
       const wsCtx = await requireAccount(ws);
@@ -108,6 +180,8 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       if (!plan) return NextResponse.json({ error: "plan_gone" }, { status: 410 });
       const ctx = await guard(params, plan.kind, plan.form_id);
       if (ctx instanceof Response) return ctx;
+      const started = await importOf(ctx.workspace.id, b.token);
+      if (!started && plan.by && plan.by !== ctx.account.id) return err("not_found", 404);
       if (action === "cancel") { await dropPlan(ctx.workspace.id, b.token); return NextResponse.json({ ok: true }); }
       const n = Number(b.n);
       if (!Number.isInteger(n) || n < 0 || n >= Math.max(plan.chunks.length, 1)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
@@ -115,10 +189,27 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       if (b.import_id !== undefined && b.import_id !== null) {
         if (!tokenOk(b.import_id)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
         const imp = await belongsTo(ctx.workspace.id, b.import_id);
-        if (!imp || imp.kind !== plan.kind) return NextResponse.json({ error: "not_found" }, { status: 404 });
+        // plan_token 이 없는 것은 이 계약 전에 시작한 가져오기다
+        if (!imp || imp.kind !== plan.kind || (imp.plan_token ? imp.plan_token !== b.token : !!plan.by)) return NextResponse.json({ error: "not_found" }, { status: 404 });
         importId = imp.id;
       } else if (n > 0) return NextResponse.json({ error: "bad_request" }, { status: 400 });
-      const step = await applyChunk({ ws: ctx.workspace.id, account: ctx.account.id, via: "console", plan, importId, n });
+      if (!started && plan.not_ready) return err("not_ready", 409, { message: t(ctx.locale, "import.err.notReady") });
+      // DB 는 첫 조각에서야 term.write 를 보므로, 시작하기 전에 여기서 먼저 막는다
+      if (hasConsents(plan) && !ctx.can("term.write")) return err("forbidden", 403);
+      const enable = n === 0 && !!plan.enable_term;
+      if (enable && !(ctx.can("term.write") && ctx.can("workspace.settings"))) return err("forbidden", 403);
+      let step;
+      try {
+        step = await applyChunk({
+          ws: ctx.workspace.id, account: ctx.account.id, via: "console", plan, importId, n, token: b.token,
+          begun: enable ? () => setService(ctx, "term", true) : undefined,
+        });
+      } catch (e) {
+        const over = /^over_limit:(\d+):(\d+)$/.exec((e as Error).message ?? "");
+        if (!over) throw e;
+        const [after, limit] = [Number(over[1]), Number(over[2])];
+        return err("over_limit", 409, { after, limit, message: t(ctx.locale, "import.err.overLimit", { after, limit }) });
+      }
       if (step.done) {
         await dropPlan(ctx.workspace.id, b.token);
         await logProcessing(ctx, "contact.edit", { type: "import", id: step.import_id }, { import: plan.kind, ...(step.counts ?? {}) });
@@ -134,8 +225,20 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       const ctx = await guard(params, imp.kind, imp.form_id);
       if (ctx instanceof Response) return ctx;
       const r = await undoImport(ctx.workspace.id, ctx.account.id, imp.id);
+      if (imp.plan_token) await dropPlan(ctx.workspace.id, imp.plan_token); // 멈춘 가져오기를 되돌리면 이어서 할 것이 없다
       await logProcessing(ctx, "contact.edit", { type: "import", id: imp.id }, { undo: imp.kind, ...r });
       return NextResponse.json({ ok: true, ...r });
+    }
+    if (action === "undo_preview") {
+      const { ws } = await params;
+      const wsCtx = await requireAccount(ws);
+      if (!tokenOk(b.import_id)) return err("bad_request", 400);
+      const imp = await belongsTo(wsCtx.workspace.id, b.import_id);
+      if (!imp) return err("not_found", 404);
+      const ctx = await guard(params, imp.kind, imp.form_id);
+      if (ctx instanceof Response) return ctx;
+      const r = await undoPreview(ctx.account.id, imp.id);
+      return NextResponse.json({ ...r, until: new Date(Date.parse(imp.applied_at ?? imp.created_at) + IMPORT_UNDO_MS).toISOString() });
     }
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
   } catch (e) {

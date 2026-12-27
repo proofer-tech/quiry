@@ -31,7 +31,7 @@ export default function ImportFlow({ locale, ws, formId, title, questions }: { l
   const fail = (code?: string, message?: string) => setError(message ?? (code && ERR(locale, code)) ?? t(locale, "form.res.imp.err.default"));
   const post = async (action: string, data: Record<string, unknown>) => {
     const r = await fetch(`${base}?action=${action}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
-    return { ok: r.ok, j: await r.json().catch(() => ({})) as { import_id?: string; error?: string } };
+    return { ok: r.ok, j: await r.json().catch(() => ({})) as { import_id?: string; error?: string; message?: string } };
   };
 
   async function onFile(f: File | undefined) {
@@ -61,12 +61,12 @@ export default function ImportFlow({ locale, ws, formId, title, questions }: { l
     let importId: string | null = null;
     for (let n = 0; n < total; n++) {
       setBusy(t(locale, "form.res.imp.applying", { n: n + 1, total }));
-      let res: { ok: boolean; j: { import_id?: string; error?: string } } | null = null;
+      let res: { ok: boolean; j: { import_id?: string; error?: string; message?: string } } | null = null;
       for (let i = 0; i < 4 && !res?.ok; i++) {
         res = await post("apply", { token: pv.token, n, import_id: importId }).catch(() => null) ?? { ok: false, j: {} };
         if (!res.ok && res.j.error && res.j.error !== "server_error") break;
       }
-      if (!res?.ok) { setBusy(null); return fail(res?.j.error); }
+      if (!res?.ok) { setBusy(null); return fail(res?.j.error, res?.j.message); }
       importId = res.j.import_id ?? importId;
     }
     setBusy(null);

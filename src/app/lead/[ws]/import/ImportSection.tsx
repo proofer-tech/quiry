@@ -138,12 +138,12 @@ export default function ImportSection({ ws, locale, labels: L, recent, canContac
     let importId: string | null = null;
     for (let n = 0; n < total; n++) {
       setProgress({ done: n, total });
-      let res: { ok: boolean; j: { import_id?: string; error?: string } } | null = null;
+      let res: { ok: boolean; j: { import_id?: string; error?: string; message?: string } } | null = null;
       for (let i = 0; i < 4 && !res?.ok; i++) {
         res = await post("apply", { token: pv.token, n, import_id: importId }).catch(() => null) ?? { ok: false, j: {} };
         if (!res.ok && res.j.error && res.j.error !== "server_error") break;
       }
-      if (!res?.ok) { setProgress(null); return fail(res?.j.error); }
+      if (!res?.ok) { setProgress(null); return fail(res?.j.error, res?.j.message); }
       importId = res.j.import_id ?? importId;
     }
     await close(false);

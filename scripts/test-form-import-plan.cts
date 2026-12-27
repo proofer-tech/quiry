@@ -42,7 +42,7 @@ const srv = createServer((req, res) => {
     if (t === "forms") return rows(formExists ? [{ id: FORM, widget_id: SITE }] : []);
     if (t === "form_questions") return rows(QS);
     if (t === "workspaces") return rows([{ id: "w", plan: "pro", widget_locale: "ko", business_hours: null }]);
-    if (t === "imports") return rows([{ id: IMP, kind: "form_responses", form_id: FORM, status: "applied", counts: {}, created_at: new Date().toISOString(), applied_at: new Date().toISOString() }]);
+    if (t === "imports") return rows(req.url!.includes("plan_token=eq.") ? [] : [{ id: IMP, kind: "form_responses", form_id: FORM, status: "applied", counts: {}, created_at: new Date().toISOString(), applied_at: new Date().toISOString() }]);
     rows([]);
   });
 });
