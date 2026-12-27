@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { COL_ROLES, decodeCsv, questionTemplateCsv, readQuestionPlan, templateCsv, warningText, type ImportKind, type TableKind } from "../import-csv";
 import { emitFormPreviewed, formOp, formUndoRefusal } from "../form-ops";
-import { applyAll, belongsTo, buildFormPlan, buildPlan, emitPreviewed, formQuestions, formTemplateCsv, contactFieldNames, importLocale, IMPORT_PERM, IMPORT_UNDO_MS, isFail, tokenOk, undoImport, undoPreview, workspaceTz, type Plan } from "../import";
+import { applyAll, belongsTo, buildFormPlan, buildPlan, emitPreviewed, formQuestions, formTemplateCsv, contactFieldNames, convSites, importLocale, IMPORT_PERM, IMPORT_UNDO_MS, isFail, tokenOk, undoImport, undoPreview, workspaceTz, type Plan } from "../import";
 import { askImport } from "../import-ask";
 import { dropPlan, fileHash } from "../import-store";
 import { db, must } from "../db";
@@ -67,15 +67,18 @@ async function contactsRun(t: Tok, csv: string, dry: boolean, answers: Record<st
 }
 
 // 대화 기록과 설문 응답
-async function run(t: Tok, kind: "conversations" | "form_responses", csv: string, dry: boolean, formId?: string) {
+async function run(t: Tok, kind: "conversations" | "form_responses", csv: string, dry: boolean, formId?: string, siteId?: string) {
   const no = kind === "form_responses" ? await formGuard(t, formId!) : requireKey(t, IMPORT_PERM[kind]);
   if (no) return no;
   const ctx = await mcpCtx(t);
   if (ctx.workspace.deleted_at) return denied(IMPORT_PERM[kind]);
   const tz = await workspaceTz(t.workspaceId);
-  const plan = kind === "form_responses" ? await buildFormPlan(t.workspaceId, formId!, csv, ctx.locale, "mcp", tz) : await buildPlan(t.workspaceId, kind, csv, ctx.locale, "mcp", tz);
+  const conv = kind === "conversations" ? await convSites(t.workspaceId, t.accountId, ctx.isOwner) : null;
+  if (conv && siteId && !conv.sites.some((s) => s.id === siteId)) return denied("conversation.read.all"); // 볼 수 없는 사이트(콘솔과 같다)
+  const site = conv ? siteId ?? conv.site : null;
+  const plan = kind === "form_responses" ? await buildFormPlan(t.workspaceId, formId!, csv, ctx.locale, "mcp", tz) : await buildPlan(t.workspaceId, kind, csv, ctx.locale, "mcp", tz, { site });
   if (isFail(plan)) return err(plan.message);
-  const view = { ...plan.summary, skipped_rows: plan.skips.slice(0, SKIPS_SHOWN).map((s) => ({ row: s.row, reason: s.reason })), skipped_rows_truncated: plan.skips.length > SKIPS_SHOWN };
+  const view = { ...plan.summary, ...(conv ? { sites: conv.sites, site } : {}), skipped_rows: plan.skips.slice(0, SKIPS_SHOWN).map((s) => ({ row: s.row, reason: s.reason })), skipped_rows_truncated: plan.skips.length > SKIPS_SHOWN };
   if (dry) {
     await emitPreviewed(t.workspaceId, { type: "operator", id: t.accountId }, "mcp", plan);
     return json({ dry_run: true, ...view });
@@ -170,8 +173,12 @@ export function registerImport(server: Srv) {
   server.registerTool("import_conversations_csv", {
     title: T("mcp.importConversationsCsv.title"),
     description: T("mcp.importConversationsCsv.description"),
-    inputSchema: z.object({ csv: z.string().max(CSV_MAX).describe(T("mcp.importConversationsCsv.param.csv")), dry_run: z.boolean().default(true).describe(T("mcp.importConversationsCsv.param.dryRun")) }),
-  }, async (a, ctx) => run(tokOf(ctx), "conversations", a.csv, a.dry_run));
+    inputSchema: z.object({
+      csv: z.string().max(CSV_MAX).describe(T("mcp.importConversationsCsv.param.csv")),
+      dry_run: z.boolean().default(true).describe(T("mcp.importConversationsCsv.param.dryRun")),
+      site_id: z.string().uuid().optional().describe(T("mcp.importConversationsCsv.param.siteId")),
+    }),
+  }, async (a, ctx) => run(tokOf(ctx), "conversations", a.csv, a.dry_run, undefined, a.site_id));
 
   server.registerTool("get_form_import_template", {
     title: T("mcp.getFormImportTemplate.title"),

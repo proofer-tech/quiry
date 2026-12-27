@@ -86,7 +86,7 @@ export const termOn = async (ws: string) => !!(must(await db().from("workspaces"
 
 // 로컬 QA DB 는 스키마만 떠 와서 권한 목록 일부가 비어 있다. MCP 토큰은 목록에 있는 키만 갖는다. 넣은 것만 끝에 지운다
 const catalog = must(await db().from("permissions").upsert(
-  [{ key: "workspace.settings", area: "workspace", description: "test", scope: "workspace" }, { key: "form.manage", area: "form", description: "test", scope: "site" }],
+  [{ key: "workspace.settings", area: "workspace", description: "test", scope: "workspace" }, { key: "form.manage", area: "form", description: "test", scope: "site" }, { key: "conversation.read.all", area: "conversation", description: "test", scope: "site" }],
   { onConflict: "key", ignoreDuplicates: true },
 ).select("key")) as { key: string }[];
 

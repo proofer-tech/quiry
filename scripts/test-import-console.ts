@@ -446,6 +446,73 @@ try {
     const rows = must(await db().from("contacts").select("name,memo").eq("workspace_id", S.id).order("name")) as any[];
     assert.deepEqual(rows.map((x) => [x.name, x.memo]), [["가", null], ["나", "- 메모"]]);
   });
+
+  await check("대화: 확인 단계의 숫자와 사이트, 다시 올리기, 되돌리기 미리 보기. MCP 가 콘솔과 같은 수", async () => {
+    const V = await mkSpace("v", A);
+    const [two] = await ins("widgets", { workspace_id: V.id, key: `k2-${V.slug}`, name: "two" });
+    const head = ["Conversation ID", "Customer email", "Sender", "Sent at", "Message"];
+    const row = (c: string, m: number, sender = "customer") => [c, `v${c}@example.com`, sender, `2026-03-01 10:0${m}`, `m${c}-${m}`];
+    const file = csv(head, [row("1", 0), row("1", 1, "agent"), row("1", 2, "note"), row("1", 3), row("1", 4), row("1", 5), row("2", 0), ["3", "", "customer", "2026-03-01 10:00", "x"]]);
+    const preview = async (u: User, q = "") => call(u, V, `action=preview&kind=conversations&name=t.csv${q}`, file);
+    const nums = (s: any) => [s.conversations, s.messages, s.contacts_created, s.skipped, s.conversations_existing];
+
+    const p = await preview(A);
+    assert.equal(p.status, 200, JSON.stringify(p.j));
+    assert.deepEqual(nums(p.j.summary), [2, 7, 2, 1, 0]);
+    assert.deepEqual(p.j.summary.first.msgs.map((m: any) => [m.who, m.body, m.note]), [
+      ["v1@example.com", "m1-0", false], ["운영자", "m1-1", false], ["메모", "m1-2", true], ["v1@example.com", "m1-3", false], ["v1@example.com", "m1-4", false]]);
+    assert.match(p.j.summary.first.msgs[0].at, /^2026\. 3\. 1\. 10:00$/);
+    assert.deepEqual([p.j.sites.map((x: any) => x.id), p.j.site], [[V.site, two.id], V.site]);
+    assert.deepEqual(p.j.summary.limit.over, false);
+
+    // 사이트 two 만 보는 멤버
+    const M = await mkUser("m");
+    await join(V, M, ["workspace.settings", "conversation.read.all"]);
+    const g = must(await db().from("permission_groups").select("id").eq("workspace_id", V.id).single()) as any;
+    must(await db().from("permission_groups").update({ site_scope: "selected" }).eq("id", g.id).select("id"));
+    await ins("permission_group_sites", { group_id: g.id, widget_id: two.id, workspace_id: V.id });
+    const pm = await preview(M);
+    assert.deepEqual([pm.status, pm.j.sites?.map((x: any) => x.id), pm.j.site], [200, [two.id], two.id], JSON.stringify(pm.j));
+    assert.equal((await preview(M, `&site=${V.site}`)).status, 403);
+    assert.equal((await preview(A, `&site=${crypto.randomUUID()}`)).status, 403);
+    const hidden = await mcp(await mcpToken(V, M, ["workspace.settings"]), "import_conversations_csv", { csv: file, site_id: V.site });
+    assert.equal(hidden.error, true, JSON.stringify(hidden.body));
+
+    const tk = await mcpToken(V, A, ["workspace.settings", "contact.edit"]);
+    const dry = await mcp(tk, "import_conversations_csv", { csv: file, site_id: two.id });
+    assert.deepEqual([nums(dry.body), dry.body.site, dry.body.sites.length], [[2, 7, 2, 1, 0], two.id, 2], JSON.stringify(dry.body));
+    const done = await mcp(tk, "import_conversations_csv", { csv: file, site_id: two.id, dry_run: false });
+    assert.deepEqual([done.error, done.body.applied.conversations], [false, 2], JSON.stringify(done.body));
+    const sites = must(await db().from("conversations").select("widget_id").eq("workspace_id", V.id)) as any[];
+    assert.deepEqual(sites.map((x) => x.widget_id), [two.id, two.id]);
+
+    // 다시 올리면 콘솔과 MCP 가 같은 수
+    const again = await preview(A);
+    assert.deepEqual(nums(again.j.summary), [0, 0, 0, 1, 2], JSON.stringify(again.j));
+    assert.deepEqual(nums((await mcp(tk, "import_conversations_csv", { csv: file })).body), nums(again.j.summary));
+
+    // 되돌리기 전: 새 메시지가 있는 대화는 남는다
+    const conv = must(await db().from("conversations").select("id").eq("workspace_id", V.id).limit(1)) as any[];
+    await ins("messages", { workspace_id: V.id, conversation_id: conv[0].id, sender_type: "operator", kind: "message", body: "새 답" });
+    const undo = await call(A, V, "action=undo_preview", { import_id: done.body.import_id });
+    assert.deepEqual([undo.status, undo.j.remove_conversations, undo.j.keep_conversations], [200, 1, 1], JSON.stringify(undo.j));
+    const um = await mcp(tk, "undo_import", { import_id: done.body.import_id, dry_run: true });
+    assert.deepEqual([um.body.remove_conversations, um.body.keep_conversations], [1, 1], JSON.stringify(um.body));
+
+    // 사이트가 없으면 사이트 없이 들어간다
+    const Z = await mkSpace("z", A);
+    must(await db().from("widgets").delete().eq("id", Z.site).select("id"));
+    const z = await mcp(await mcpToken(Z, A, ["workspace.settings"]), "import_conversations_csv", { csv: file, dry_run: false });
+    assert.deepEqual([z.error, z.body.sites, z.body.site, z.body.applied?.conversations], [false, [], null, 2], JSON.stringify(z.body));
+
+    // Free 한도를 넘는 새 고객: 미리 보기가 알리고 반영은 over_limit
+    const O = await mkSpace("vo", A, "free");
+    await ins("contacts", Array.from({ length: 999 }, (_, i) => ({ workspace_id: O.id, source: "quiry", source_id: `vo${i}`, name: `vo${i}` })));
+    const po = await call(A, O, "action=preview&kind=conversations&name=t.csv", file);
+    assert.deepEqual(po.j.summary.limit, { over: true, after: 1001, max: 1000 }, JSON.stringify(po.j));
+    const ao = await apply(A, O, po.j.token);
+    assert.deepEqual([ao.status, ao.j.error, ao.j.after, ao.j.limit], [409, "over_limit", 1001, 1000], JSON.stringify(ao.j));
+  });
 } finally {
   await cleanup();
 }

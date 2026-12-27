@@ -6,7 +6,7 @@ import { db, must } from "@/lib/db";
 import { logProcessing } from "@/lib/processing-log";
 import { consentTemplateCsv, decodeCsv, IMPORT_LIMITS, templateCsv, type ImportKind, type TableKind } from "@/lib/import-csv";
 import {
-  applyChunk, belongsTo, buildFormPlan, buildPlan, formQuestions, formTemplateCsv, contactFieldNames, emitPreviewed, importLocale, IMPORT_PERM, IMPORT_UNDO_MS, isFail, skipsCsv, undoImport, undoPreview, workspaceTz, type ExtraChoice, type PlanOpts,
+  applyChunk, belongsTo, buildFormPlan, buildPlan, formQuestions, formTemplateCsv, contactFieldNames, convSites, emitPreviewed, importLocale, IMPORT_PERM, IMPORT_UNDO_MS, isFail, skipsCsv, undoImport, undoPreview, workspaceTz, type ExtraChoice, type PlanOpts,
 } from "@/lib/import";
 import { dropDrafts, dropPlan, expiresAt, fileHash, hasConsents, importOf, loadPlan, loadResult, loadSource, openImports, recentImports, savedCount, savePlan, saveSource, tokenOk, type Source } from "@/lib/import-store";
 import { askImport, cleanAnswers, type ImportFrom } from "@/lib/import-ask";
@@ -42,6 +42,7 @@ function planOpts(q: URLSearchParams): PlanOpts {
 // GET ?template=<종류> 템플릿(template=contacts&from=term&site=<id> 는 약관 템플릿), GET ?skips=<토큰> 건너뛸 줄 CSV
 // GET (질의 없음) -> {recent: 최근 고객 가져오기}
 // POST ?action=preview&kind=<종류> (본문: 파일 바이트, x-gzip: 1 이면 gzip)  -> 미리보기와 계획 토큰. DB 에 쓰지 않는다
+//   대화 파일은 site=<사이트 id>(대화가 붙을 사이트, 볼 수 없는 사이트는 403)를 받는다
 //   고객 파일은 site=<사이트 id>(파일 전체 사이트)와 extra=<JSON {열 이름: "field"|"memo"|"skip"}>(맞는 필드가 없는 열 처리, 기본 skip)도 받는다
 // POST ?action=apply (본문 JSON {token, n, import_id})  -> 조각 n 반영. 마지막 조각이면 끝낸다. saved 는 지금까지 저장한 고객 수
 // POST ?action=undo {import_id}, POST ?action=cancel {token}
@@ -175,13 +176,18 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       if (!buf) return err("too_large", 413);
       const wsId = ctx.workspace.id;
       const [text, fname, tz] = [decodeCsv(buf), (q.get("name") ?? "").slice(0, 200), await workspaceTz(wsId)];
-      const plan = kind === "form_responses" ? await buildFormPlan(wsId, formId!, text, ctx.locale, fname, tz) : await buildPlan(wsId, kind as TableKind, text, ctx.locale, fname, tz, { ...planOpts(q), can: { term: ctx.can("term.write"), settings: ctx.can("workspace.settings") } });
+      // 대화는 고른 사이트에 붙는다. 볼 수 없는 사이트는 거절하고, 고르지 않았으면 처음 값이다
+      const want = q.get("site");
+      const conv = kind === "conversations" ? await convSites(wsId, ctx.account.id, ctx.isOwner) : null;
+      if (conv && want && !conv.sites.some((s) => s.id === want)) return err("forbidden", 403);
+      const site = conv ? want || conv.site : null;
+      const plan = kind === "form_responses" ? await buildFormPlan(wsId, formId!, text, ctx.locale, fname, tz) : await buildPlan(wsId, kind as TableKind, text, ctx.locale, fname, tz, { ...planOpts(q), ...(conv ? { site } : {}), can: { term: ctx.can("term.write"), settings: ctx.can("workspace.settings") } });
       if (isFail(plan)) return NextResponse.json({ error: plan.error, message: plan.message }, { status: 422 });
       const token = crypto.randomUUID();
       await savePlan(wsId, token, { ...plan, by: ctx.account.id, sha256: fileHash(buf), expires_at: expiresAt() });
       await emitPreviewed(wsId, { type: "operator", id: ctx.account.id }, "console", plan);
       return NextResponse.json({
-        token, file_name: plan.file_name, summary: plan.summary, chunks: plan.chunks.length,
+        token, file_name: plan.file_name, summary: plan.summary, chunks: plan.chunks.length, ...(conv ? { sites: conv.sites, site } : {}),
         skips: plan.skips.slice(0, SKIP_SHOWN).map((s) => ({ row: s.row, reason: s.reason })),
       });
     }

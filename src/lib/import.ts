@@ -2,6 +2,8 @@ import "server-only";
 import { IMPORT_UNDO_MS, importOf, writeResult, type StoredPlan } from "./import-store";
 export { IMPORT_UNDO_MS, tokenOk } from "./import-store";
 import { db, must, readAll, rpc } from "./db";
+import { loadPlanTable } from "./plan-load";
+import { planLimit, type PlanRef } from "./plan-table";
 import { t, type Locale } from "./i18n";
 import { normEmail, normPhone } from "./identity";
 import { IMPORT_LIMITS, isParseError, parseCsv, parseLocalTime, readImport, readSendMail, toCsv, colLabel, type ImportKind, type ParsedFile, type ParsedRow, type TableKind } from "./import-csv";
@@ -34,10 +36,11 @@ export type Op =
   | ({ t: "c_upd"; id: string; fill?: true; name?: string; memo?: string; memo_add?: string; external_id?: string } & Idents & Extras)
   | { t: "c_same"; id: string } // 이미 있고 바뀌는 것이 없는 고객
   | { t: "resp"; contact: string | null; answers: Record<string, string | string[]>; submitted_at: string; no_time?: true }
-  | { t: "conv"; contact: string; status: "open" | "closed"; msgs: { s: "contact" | "operator"; k: "message" | "note"; a: string | null; b: string; at: string }[] };
+  | { t: "conv"; contact: string; status: "open" | "closed"; widget_id?: string; msgs: { s: "contact" | "operator"; k: "message" | "note"; a: string | null; b: string; at: string }[] };
 // imported: 동의만 빼고 고객은 가져온 줄(지금 화면의 목록에 이유를 보이려고 넣는다). 건너뛴 수로는 세지 않는다
 export type Skip = { row: number; reason: string; cells: string[]; imported?: true };
-export type FirstConv = { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] };
+export type FirstConv = { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string; note: boolean }[] };
+export type ContactLimit = { over: boolean; after: number; max: number | null };
 // 고객 파일 미리보기: 열마다 들어가는 곳(to), 새로 만들 태그 수, 맞는 필드가 없는 열, 사이트를 못 찾은 줄
 export type ContactColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "send_mail" | "send_mail_off_at" | "consent_item" | "consent_status" | "consent_at" | "consent_version" | "consent" | "field" | "new_field" | "memo_append" | "skip";
 export type ContactPreview = { stibee?: { mail: "on" | "off" | null; ask: boolean; consent: number; no_date: number; blocked: "site" | null; ad: string[] }; cols: { header: string; to: ContactColTo; field?: string }[]; consents?: number; items_new?: string[]; opted_out?: number; mail_off?: number; new_tags: number; new_tag_names: string[]; unmatched_cols: string[]; site_missing: { row: number; value: string }[]; site_missing_total: number; site: string | null };
@@ -54,7 +57,7 @@ export type PlanProbe = {
   noConsent: Set<number>; mailOff: Set<number>; // 동의를 뺀 줄, 발송 메일 안 받음으로 적힌 줄
   itemInfo: (ref: string) => { key: string | null; terms: boolean };
 };
-export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] }; contacts_existing?: number; existing_responses?: number; first_row?: FirstRowCol[] };
+export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conversations?: number; conversations_existing?: number; limit?: ContactLimit; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] }; contacts_existing?: number; existing_responses?: number; first_row?: FirstRowCol[] };
 // 설문 응답 미리 보기의 첫 응답: 파일의 열 하나. 제출 시각 열은 submitted, 맞는 질문이 없는 열은 skip
 export type FirstRowCol = { header: string; value: string; to: "submitted" | "question" | "skip"; to_label: string };
 // no_consent: 동의 없이 가져오는 고객. dropped: 동의를 통째로 뺀 이유. no_date: 동의했지만 날짜가 빈 고객 줄 수. opted_out: 전에 거부해 이력으로만 남는 고객 수
@@ -273,6 +276,34 @@ async function lockedOf(_ws: string, _nNew: number): Promise<number> {
   return 0;
 }
 
+// 고객 한도. cmd_import_begin 과 같은 조건으로 센다
+export async function contactLimit(ws: string, nNew: number): Promise<ContactLimit> {
+  await loadPlanTable();
+  const [row, cur] = await Promise.all([
+    db().from("workspaces").select("plan,plan_override,workspace_app_packs(pack)").eq("id", ws).limit(1).then((r) => (must(r) as PlanRef[])[0]),
+    db().from("contacts").select("id", { count: "exact", head: true }).eq("workspace_id", ws).is("merged_into", null).is("deleted_at", null).eq("draft", false),
+  ]);
+  if (cur.error) throw cur.error;
+  const max = row ? planLimit(row, "contact_limit") : null, after = (cur.count ?? 0) + nNew;
+  return { over: max !== null && after > max, after, max };
+}
+
+// ---- 대화를 붙일 사이트 ----
+export type ConvSite = { id: string; name: string; domain: string };
+// 멤버가 문의를 볼 수 있는 사이트(만든 순서)와 처음 값. 처음 값은 cmd_import_chunk 의 기본 규칙(앱에 표시하는 사이트 우선, 그다음 먼저 만든 사이트)이다.
+// MCP 토큰에는 문의 읽기 키가 없을 수 있어 토큰이 아니라 계정의 권한으로 거른다(콘솔과 같은 목록)
+export async function convSites(ws: string, account: string, isOwner: boolean): Promise<{ sites: ConvSite[]; site: string | null }> {
+  const [rows, ids] = await Promise.all([
+    db().from("widgets").select("id,key,name,display_name,favicon_origin,allowed_origins,show_in_app,page_slug").eq("workspace_id", ws).order("created_at").order("id")
+      .then((r) => must(r) as { id: string; key: string; name: string | null; display_name: string | null; favicon_origin: string | null; allowed_origins: string[] | null; show_in_app: boolean | null; page_slug: string | null }[]),
+    isOwner ? null : rpc<unknown[]>("account_site_ids", { p_account: account, p_ws: ws, p_keys: ["conversation.read.all", "conversation.read.assigned"] })
+      .then((r) => new Set(r.map((x) => (typeof x === "string" ? x : String((x as { account_site_ids: string }).account_site_ids))))),
+  ]);
+  const seen = ids ? rows.filter((w) => ids.has(w.id)) : rows;
+  const first = seen.find((w) => w.show_in_app && w.page_slug) ?? seen[0];
+  return { sites: seen.map((w) => ({ id: w.id, name: w.display_name || w.name || w.key, domain: hostOf(w.favicon_origin ?? w.allowed_origins?.[0] ?? "") })), site: first?.id ?? null };
+}
+
 // ---- 대화 기록 계획 ----
 const nrm = (s: string) => s.toLowerCase().replace(/[\s_\-()]/g, "");
 const labelSet = (key: string, extra: string[]) => new Set([...["ko", "en"].map((l) => nrm(t(l as Locale, key))), ...extra]);
@@ -288,7 +319,7 @@ async function operatorsOf(ws: string): Promise<Map<string, string>> {
   return m;
 }
 
-async function planConversations(ws: string, file: ParsedFile, L: Locale, fileName: string, tz: string): Promise<Plan> {
+async function planConversations(ws: string, file: ParsedFile, L: Locale, fileName: string, tz: string, site: string | null): Promise<Plan> {
   type Line = { p: ParsedRow; w: Who; s: "contact" | "operator" | "note"; at: string; body: string; status: "open" | "closed" | null };
   const skips: Skip[] = [], groups = new Map<string, Line[]>();
   for (const p of file.rows) {
@@ -329,22 +360,23 @@ async function planConversations(ws: string, file: ParsedFile, L: Locale, fileNa
       a: l.s === "contact" ? null : ops.get(nrm(l.p.v.operator ?? "")) ?? null, b: l.body, at: l.at,
     }));
     const status = ls.map((l) => l.status).find(Boolean) ?? "closed";
-    const conv: Op = { t: "conv", contact: r.id, status, msgs };
+    const conv: Op = { t: "conv", contact: r.id, status, msgs, ...(site ? { widget_id: site } : {}) };
     const u = unitOf.get(r.id) ?? (units.push([]), units[units.length - 1]);
     unitOf.set(r.id, u); u.push(conv);
     nConv++; nMsg += msgs.length;
   }
   // 첫 대화 미리 보기(열이 제대로 읽혔는지 확인용), 잠기는 새 고객의 대화 수
-  const fmtAt = (iso: string) => new Intl.DateTimeFormat(L === "en" ? "en-US" : "ko-KR", { timeZone: tz, month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+  const fmtAt = (iso: string) => new Intl.DateTimeFormat(L === "en" ? "en-US" : "ko-KR", { timeZone: tz, year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
   const [fk, fls] = [...groups.entries()][0] ?? [];
   let first: FirstConv | undefined;
   if (fk !== undefined) {
     const fr = idx.find(whoOfGroup.get(fk)!);
     const sorted = [...fls].sort((a, b) => a.at.localeCompare(b.at));
+    const name = fr?.name || [...(fr?.email ?? [])][0] || [...(fr?.phone ?? [])][0] || fr?.external_id || "";
     first = {
-      conv: fk, name: fr?.name || [...(fr?.email ?? [])][0] || [...(fr?.phone ?? [])][0] || fr?.external_id || "",
+      conv: fk, name,
       status: t(L, `import.status.${fls.map((l) => l.status).find(Boolean) ?? "closed"}`),
-      msgs: sorted.slice(0, 3).map((l) => ({ who: l.s === "contact" ? t(L, "import.sender.contact") : l.s === "note" ? t(L, "import.sender.note") : l.p.v.operator || t(L, "import.sender.operator"), at: fmtAt(l.at), body: l.body.replace(/\s+/g, " ").slice(0, 80) })),
+      msgs: sorted.slice(0, 5).map((l) => ({ note: l.s === "note", who: l.s === "contact" ? name || t(L, "import.sender.contact") : l.s === "note" ? t(L, "import.sender.note") : l.p.v.operator || t(L, "import.sender.operator"), at: fmtAt(l.at), body: l.body.replace(/\s+/g, " ").slice(0, 200) })),
     };
   }
   const lockedN = await lockedOf(ws, created);
@@ -361,7 +393,10 @@ async function planConversations(ws: string, file: ParsedFile, L: Locale, fileNa
   }
   if (cur.length) chunks.push(cur);
   skips.sort((a, b) => a.row - b.row);
-  const summary: Summary = { kind: "conversations", rows: file.rows.length, new: nConv, updated: 0, skipped: skips.length, locked: lockedN, locked_conversations: lockedConvs, first, conversations: nConv, messages: nMsg, contacts_created: created };
+  // 이미 있는 대화는 반영에서 빠지므로 가져오는 수에서도 뺀다
+  const found = await Promise.all(chunks.map((c) => rpc<{ conversations: number; messages: number }>("cmd_import_conv_found", { p_ws: ws, p_ops: c })));
+  const had = found.reduce((n, x) => n + x.conversations, 0), hadMsg = found.reduce((n, x) => n + x.messages, 0);
+  const summary: Summary = { kind: "conversations", rows: file.rows.length, new: nConv - had, updated: 0, skipped: skips.length, locked: lockedN, locked_conversations: lockedConvs, first, conversations: nConv - had, conversations_existing: had, messages: nMsg - hadMsg, contacts_created: created, limit: await contactLimit(ws, created) };
   return { v: 1, kind: "conversations", file_name: fileName, header: file.header, skips, chunks, summary };
 }
 
@@ -371,7 +406,7 @@ export async function buildPlan(ws: string, kind: TableKind, text: string, L: Lo
   if (isParseError(file)) {
     return { error: file.error, message: t(L, `import.err.${file.error}`, { columns: file.columns ?? "", limit: String(file.limit ?? "") }) };
   }
-  return kind === "contacts" ? planContacts(ws, file, L, fileName, tz, opts) : planConversations(ws, file, L, fileName, tz);
+  return kind === "contacts" ? planContacts(ws, file, L, fileName, tz, opts) : planConversations(ws, file, L, fileName, tz, opts.site ?? null);
 }
 export const isFail = (x: Plan | PlanFail): x is PlanFail => "error" in x;
 
@@ -618,7 +653,7 @@ export async function belongsTo(ws: string, importId: string) {
 export async function undoImport(ws: string, account: string, importId: string) {
   return rpc<Record<string, number>>("cmd_import_undo", { p_account: account, p_import: importId });
 }
-export type UndoPreview = { remove_contacts: number; keep_contacts: number; revert_contacts: number; void_consents: number };
+export type UndoPreview = { remove_contacts: number; keep_contacts: number; revert_contacts: number; void_consents: number; remove_conversations: number; keep_conversations: number };
 export async function undoPreview(account: string, importId: string) {
   return rpc<UndoPreview>("cmd_import_undo_preview", { p_account: account, p_import: importId });
 }

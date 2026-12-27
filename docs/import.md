@@ -17,6 +17,7 @@
 | `20261228070000_import_mail_off_history.sql` | `import_apply_extras` 를 다시 만든다(020000 정의에서 발송 메일 끄기를 동의 저장 앞으로 옮김). 이 함수를 고칠 때는 이 파일이 최신이다 |
 | `20261228100000_import_conv_key.sql` | `conversations.import_key`, `import_conv_key`, `cmd_import_conv_existing`(새로), 되돌릴 때 열쇠를 비우는 트리거, `cmd_import_chunk` |
 | `20261228111000_import_resp_no_time.sql` | `form_responses.import_no_time`, `cmd_import_chunk`(최신 정의) |
+| `20261228130000_import_conv_preview.sql` | `cmd_import_conv_found`(새로: 이미 있는 대화와 그 메시지 수), `cmd_import_conv_existing`, `cmd_import_undo_preview`(지워질 대화, 남는 대화 수 추가) |
 
 표와 열:
 
@@ -197,7 +198,7 @@ askImport({ ws, text, name?, L, tz?, answers?, can, from?, site? }): Promise<{ p
 | `GET ?template=contacts&from=term&site=<id>` | 약관 템플릿 CSV |
 | `POST ?action=apply` `{token, n, import_id}` | 지금 응답에 `saved`(지금까지 저장한 고객 수)를 더한다. 필수 질문이 남았으면 409 `not_ready`, 한도를 넘으면 409 `over_limit` `{after, limit}` |
 | `GET ?open=1&kind=` | 이어서 할 수 있는 것: 올린 사람의 시작 전 계획과, 같은 권한이 있는 멤버의 멈춘 가져오기 `{token, import_id, next, total, file_name, at, by, from, site, mine, contacts}` |
-| `POST ?action=undo_preview` `{import_id}` | `{remove_contacts, keep_contacts, revert_contacts, void_consents, until}` |
+| `POST ?action=undo_preview` `{import_id}` | `{remove_contacts, keep_contacts, revert_contacts, void_consents, remove_conversations, keep_conversations, until}`. `keep_conversations` 는 가져온 뒤 새 메시지가 있어 남는 대화다 |
 | `GET ?result=<import_id>` | 결과 CSV. 24시간이 지났거나 되돌렸으면 410 |
 | `GET ?skips=<token>` | 건너뛰는 줄 CSV(지금과 같다) |
 
@@ -243,6 +244,32 @@ type Numbers = {                          // null 은 답을 기다리는 숫자
 - 보관: `attachments` 버킷 `<ws>/imports/<token>.src`(올린 파일과 답), `<token>.json`(계획), `<import_id>.result.csv`(결과). 원본과 계획은 반영을 마치거나 취소하면 바로, 아니면 24시간 뒤에 지운다. 결과는 24시간 뒤에 지운다.
 - 약관과 동의 켜기: 연동 화면의 저장 동작을 공통 함수로 꺼내 쓴다(`workspaces.settings.services`, 이벤트 `workspace.services_updated`, 권한 `workspace.settings`). `cmd_import_begin` 이 통과한 뒤, 0번 조각 전에 켠다. 되돌려도 끄지 않는다.
 
+대화 기록의 확인 단계(3/4). `POST ?action=preview&kind=conversations&name=&site=<id>`(본문: 파일)의 응답이다. 사이트를 바꾸면 `site=` 를 주고 파일을 다시 올린다.
+
+```ts
+type ConversationPreview = {
+  token: string; file_name: string; chunks: number;
+  skips: { row: number; reason: string }[];          // 건너뛰는 줄(앞 50줄). 전체는 ?skips=<token>
+  sites: { id: string; name: string; domain: string }[]; // 멤버가 문의를 볼 수 있는 사이트(만든 순서). 1개 이하이면 고르기를 보이지 않는다
+  site: string | null;                                // 대화가 붙을 사이트. 목록이 비면 null
+  summary: {
+    conversations: number; messages: number;          // 가져오는 수. 이미 있는 대화와 그 메시지는 뺀다
+    conversations_existing: number;                   // 이미 있는 대화
+    contacts_created: number;                         // 새 고객
+    skipped: number;                                  // 건너뛰는 줄
+    limit: { over: boolean; after: number; max: number | null }; // over 이면 apply 가 409 over_limit 이다
+    first?: {                                         // 첫 대화의 앞 다섯 줄(시각 순)
+      conv: string; name: string; status: string;
+      msgs: { who: string; body: string; at: string; note: boolean }[]; // at 은 "2025. 11. 3. 10:12" 모양(워크스페이스 시간대), note 는 운영자 메모
+    };
+  };
+};
+```
+
+- 처음 값은 앱에 표시하는 사이트, 없으면 먼저 만든 사이트다(볼 수 있는 것 가운데). `site=` 가 목록에 없으면 403 `forbidden` 이다.
+- 워크스페이스에 사이트가 없으면 사이트 없이 들어간다. 사이트는 있는데 볼 수 있는 것이 하나도 없으면 목록이 비고, 지금처럼 기본 규칙의 사이트에 붙는다.
+- 볼 수 있는 사이트는 계정의 `conversation.read.all`, `conversation.read.assigned` 로 판정한다. 콘솔과 MCP 가 같다.
+
 구현에서 정한 것:
 
 - `GET ?open=1&kind=` 의 응답은 `{open: [{token, import_id, next, total, file_name, at, by, from, site, mine, contacts}]}` 다. `by` 는 올린 사람의 이름, `mine` 은 내가 올렸는지, `contacts` 는 저장한 고객 수다. 시작 전 계획은 `import_id` 가 null, `next` 가 0 이고, `from`, `site` 는 올린 화면이다(화면은 같은 곳에서 올린 것만 다시 연다). 멈춘 가져오기도 `plan` 으로 올렸으면 `from`, `site` 가 있고, `preview` 로 올린 것은 null 이다. `kind=form_responses` 는 `form_id` 도 받는다. 동의가 든 가져오기는 `term.write` 가 있어야 보인다.
@@ -287,7 +314,8 @@ type RecentImport = {
 ## 4. MCP 와 공개 API
 
 - `import_contacts_csv`: 지금 인자(`csv`, `dry_run`, `site_id`, `stibee_mail`, `extra_columns`)에 `enable_term`, `ad_channel`, `no_date`, `terms`, `terms_texts`, `columns`, `consented_only` 를 더한다. 값은 `Answers` 와 같고 `site_id` 는 `site`, `extra_columns` 는 `extra` 다. dry_run 은 `PlanView` 에서 token 과 expires_at 을 뺀 것을 돌려준다. 필수 질문이 남은 채 반영하면 쓰지 않고 `{"error": "questions_left", "questions": [...]}`, 한도를 넘으면 `{"error": "over_limit", "after", "limit"}` 다. 질문과 숫자는 콘솔의 from=lead 와 같다. 거절 응답은 도구 오류이고 본문과 `structuredContent` 에 같은 값을 둔다. 문구 날짜 같은 답의 오류가 있으면 `{"error": "invalid_answers", "errors": [...]}`, 동의한 고객만 가져오면 한도에 들어갈 때 `over_limit` 에 `consented_only` 도 둔다. 대화와 설문 응답 도구의 반영도 `over_limit` `{after, limit}` 다. `enable_term: "on"` 은 콘솔처럼 시작이 통과한 뒤에 약관과 동의를 켠다. 지금 인자만 쓰는 호출은 남은 필수 질문이 없으면 그대로 반영되고, 사이트가 여럿인데 `site_id` 가 없거나 넣을 자리를 모르는 열의 처리를 적지 않은 호출은 `questions_left` 다.
-- `undo_import`: `dry_run`(기본 false)이 참이면 undo_preview 와 같은 수를 돌려준다. 응답은 `{dry_run: true, import_id, remove_contacts, keep_contacts, revert_contacts, void_consents, until}` 다. DB 함수는 계정의 권한만 보므로, 되돌릴 동의가 있으면 MCP 가 토큰의 `term.write` 도 확인한다.
+- `import_conversations_csv`: 인자 `csv`, `dry_run`, `site_id`(대화를 붙일 사이트, 볼 수 없는 사이트면 권한 거부). 응답은 `{dry_run, ...summary, sites, site, skipped_rows, skipped_rows_truncated}` 이고 `summary` 는 콘솔 preview 와 같은 값이다. 반영하면 `import_id` 와 `applied`(DB 의 counts, `conversations_existing` 포함)를 더한다.
+- `undo_import`: `dry_run`(기본 false)이 참이면 undo_preview 와 같은 수를 돌려준다. 응답은 `{dry_run: true, import_id, remove_contacts, keep_contacts, revert_contacts, void_consents, remove_conversations, keep_conversations, until}` 다. DB 함수는 계정의 권한만 보므로, 되돌릴 동의가 있으면 MCP 가 토큰의 `term.write` 도 확인한다.
 - `search_contacts` 와 콘솔 고객 목록: `import_id`(콘솔 주소는 `?imp=<id>`)로 거른다. 기준은 `import_contacts` 다. uuid 가 아니거나 없는 id 는 0명이다. 다음 쪽은 콘솔 `?page=<n>`(가져오기 조건이 있을 때, 300명씩), MCP `page`(`limit` 명씩)다.
 - `record_consent`, `POST /api/v1/consents`: 항목마다 `path`(200자), `evidence`(1000자), `ip` 를 받는다. meta 의 `path`, `evidence`, `subject_ip` 에 둔다. `source: "import"` 는 표시일 뿐이고 크레딧은 지금처럼 빠진다.
 - 동의 조회의 `at` 은 `consents.event_id` 가 가리키는 이벤트의 `occurred_at` 이다.

@@ -98,6 +98,8 @@ end $$;
 
 \i supabase/migrations/20261228100000_import_conv_key.sql
 \i supabase/migrations/20261228100000_import_conv_key.sql
+\i supabase/migrations/20261228130000_import_conv_preview.sql
+\i supabase/migrations/20261228130000_import_conv_preview.sql
 
 do $$
 declare v s; x record; y record; n int; m int; ops jsonb;
@@ -118,6 +120,7 @@ begin
   ops := jsonb_build_array(conv(v.c2, '2026-04-01T00:00:00Z', '처음', v.s2), conv(v.c1, '2026-04-01T00:01:00Z', '처음'), conv(v.c1, '2026-04-01T00:00:00Z', '다름'),
     conv(v.c1, '2026-04-01T00:00:00Z', '다름'));
   assert cmd_import_conv_existing(v.w, ops) = 1, '파일 안의 같은 대화';
+  assert cmd_import_conv_found(v.w, ops) = '{"conversations": 1, "messages": 2}'::jsonb;
   select * into y from run(v.a, v.w, ops);
   assert (y.r->>'conversations')::int = 3 and (y.r->>'conversations_existing')::int = 1, y.r::text;
   assert (select widget_id from conversations where import_id = y.imp and contact_id = v.c2) = v.s2, '고른 사이트';
@@ -131,6 +134,7 @@ begin
   -- 되돌리기: 지워진 대화는 다시 가져오고, 새 메시지가 있어 남은 대화는 열쇠가 비어 새 대화가 된다
   insert into messages (workspace_id, conversation_id, sender_type, body)
     select v.w, id, 'operator', '새 답' from conversations where import_id = y.imp and contact_id = v.c2;
+  assert cmd_import_undo_preview(v.a, y.imp) @> '{"remove_conversations": 2, "keep_conversations": 1}'::jsonb, '되돌리기 전 대화 수';
   perform cmd_import_undo(v.a, y.imp);
   assert (select count(*) from conversations where import_id = y.imp) = 1;
   assert (select import_key from conversations where import_id = y.imp) is null, '남은 대화의 열쇠';
