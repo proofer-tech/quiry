@@ -16,6 +16,7 @@ const QS = [
 ];
 const store = new Map<string, Buffer>(), rpcs: { fn: string; args: Record<string, unknown> }[] = [];
 let formExists = true;
+let stored: { answers: Record<string, unknown>; submitted_at: string; import_no_time: boolean }[] = [];
 const srv = createServer((req, res) => {
   const chunks: Buffer[] = [];
   req.on("data", (c) => chunks.push(c));
@@ -41,6 +42,7 @@ const srv = createServer((req, res) => {
     if (req.method !== "GET") return json(null);
     if (t === "forms") return rows(formExists ? [{ id: FORM, widget_id: SITE }] : []);
     if (t === "form_questions") return rows(QS);
+    if (t === "form_responses") return rows(u.searchParams.get("offset") === "0" || !u.searchParams.get("offset") ? stored : []);
     if (t === "workspaces") return rows([{ id: "w", plan: "pro", widget_locale: "ko", business_hours: null }]);
     if (t === "imports") return rows(req.url!.includes("plan_token=eq.") ? [] : [{ id: IMP, kind: "form_responses", form_id: FORM, status: "applied", counts: {}, created_at: new Date().toISOString(), applied_at: new Date().toISOString() }]);
     rows([]);
@@ -112,6 +114,25 @@ const srv = createServer((req, res) => {
   assert.deepEqual(fc, { mapped: ["이름", "이메일", "휴대폰", "만족도", "관심사", "메모"], unmapped: ["foo"], time: true });
   assert.equal(fr.at, "11월 20일 10:00"); assert.equal(fr.name, "철수");
   assert.deepEqual(fr.answers.map((a: { label: string; value: string }) => `${a.label}=${a.value}`), ["이메일=a@example.com", "휴대폰=010-1111-2222", "만족도=좋음", "관심사=x, y", "메모=안녕"]);
+
+  // 2-2) 첫 응답의 열마다 파일의 열, 답변, 들어가는 곳
+  assert.deepEqual(plan.summary.first_row.map((c: { header: string; value: string; to: string; to_label: string }) => `${c.header}=${c.value}>${c.to}:${c.to_label}`),
+    ["제출 시각=2026-11-20 10:00>submitted:제출", "이름=철수>question:이름", "이메일=a@example.com>question:이메일", "휴대폰=010-1111-2222>question:휴대폰", "만족도=좋음>question:만족도", "관심사=x|y>question:관심사", "메모=안녕>question:메모", "foo=무시>skip:가져오지 않음"]);
+
+  // 2-3) 이미 가져온 응답: 시각과 답이 모두 같으면 줄 수만큼만 거른다. 시각이 빈 줄은 시각 없이 저장한 응답과 답만 견준다
+  const two = "제출 시각,이름,이메일\r\n2026-11-20 10:00,A,a@example.com\r\n2026-11-20 10:00,A,a@example.com\r\n,B,b@example.com\r\n";
+  const p1 = await imp.buildFormPlan("w", FORM, two, "ko", "", "Asia/Seoul");
+  assert.equal(p1.summary.responses, 3); assert.equal(p1.summary.existing_responses, 0);
+  const made = p1.chunks.flat().filter((o: { t: string }) => o.t === "resp");
+  assert.deepEqual(made.map((o: { no_time?: boolean }) => !!o.no_time), [false, false, true]);
+  stored = made.map((o: { answers: Record<string, unknown>; submitted_at: string; no_time?: boolean }) => ({ answers: o.answers, submitted_at: o.submitted_at.replace(".000Z", "+00:00"), import_no_time: !!o.no_time }));
+  const p2 = await imp.buildFormPlan("w", FORM, two, "ko", "", "Asia/Seoul");
+  assert.deepEqual([p2.summary.responses, p2.summary.existing_responses, p2.summary.contacts_created, p2.chunks.length], [0, 3, 0, 0]);
+  const p3 = await imp.buildFormPlan("w", FORM, two + "2026-11-20 10:00,A,A@Example.com\r\n", "ko", "", "Asia/Seoul");
+  assert.deepEqual([p3.summary.responses, p3.summary.existing_responses], [1, 3], "똑같은 줄 셋이면 하나만 더");
+  const p4 = await imp.buildFormPlan("w", FORM, "제출 시각,이름,이메일\r\n2026-11-20 10:01,A,a@example.com\r\n,A,a@example.com\r\n2026-11-20 10:00,B,b@example.com\r\n", "ko", "", "Asia/Seoul");
+  assert.deepEqual([p4.summary.responses, p4.summary.existing_responses], [3, 0], "시각이 다르거나 저장한 쪽의 시각 유무가 다르면 새 응답");
+  stored = [];
 
   // 3) 영어 머리글(키, 순서 뒤섞임)도 받는다
   const en2 = await imp.buildFormPlan("w", FORM, "email,Submitted at,name\r\nz@example.com,2026-11-20 10:00,Zed\r\n", "en", "", "Asia/Seoul");

@@ -80,6 +80,8 @@ async function run(t: Tok, kind: "conversations" | "form_responses", csv: string
     await emitPreviewed(t.workspaceId, { type: "operator", id: t.accountId }, "mcp", plan);
     return json({ dry_run: true, ...view });
   }
+  // 모두 이미 있는 응답이면 빈 가져오기 기록을 만들지 않는다(최근 가져오기의 되돌리기를 가리지 않게)
+  if (kind === "form_responses" && !plan.summary.responses && plan.summary.existing_responses) return json({ dry_run: false, import_id: null, applied: { responses: 0 }, ...view });
   const w = await write(t, kind, plan, csv);
   if (w.refused) return w.refused;
   return json({ dry_run: false, import_id: w.counts.import_id, applied: w.counts, ...view });

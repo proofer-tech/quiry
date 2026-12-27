@@ -15,7 +15,8 @@
 | `20261228030000_import_undo.sql` | `cmd_import_undo`, `cmd_import_undo_preview`(새로) |
 | `20261228040000_import_limit_notice.sql` | `contacts_plan_notify`: 가져온 고객으로 한도에 닿을 때는 운영자 메일 이벤트를 남기지 않는다(번호 30) |
 | `20261228070000_import_mail_off_history.sql` | `import_apply_extras` 를 다시 만든다(020000 정의에서 발송 메일 끄기를 동의 저장 앞으로 옮김). 이 함수를 고칠 때는 이 파일이 최신이다 |
-| `20261228100000_import_conv_key.sql` | `conversations.import_key`, `import_conv_key`, `cmd_import_conv_existing`(새로), 되돌릴 때 열쇠를 비우는 트리거, `cmd_import_chunk`(최신 정의) |
+| `20261228100000_import_conv_key.sql` | `conversations.import_key`, `import_conv_key`, `cmd_import_conv_existing`(새로), 되돌릴 때 열쇠를 비우는 트리거, `cmd_import_chunk` |
+| `20261228111000_import_resp_no_time.sql` | `form_responses.import_no_time`, `cmd_import_chunk`(최신 정의) |
 
 표와 열:
 
@@ -58,6 +59,16 @@
 - 미리 보기의 수는 `cmd_import_conv_existing(p_ws, p_ops)` 로 센다. `p_ops` 는 계획의 작업 전체(`plan.chunks.flat()`)다. 반영과 같은 판정이고, 파일 안에서 겹치는 대화도 센다.
 - 마이그레이션은 `import_id` 가 있고 가져온 메시지가 남은 기존 대화에만 열쇠를 채운다. 되돌리면 남는 대화의 열쇠는 비운다.
 - 고른 사이트는 `conv` 작업의 `widget_id` 로 넘긴다. 없으면 앱에 표시하는 사이트, 그다음 먼저 만든 사이트다. 워크스페이스의 사이트가 아니면 `site_not_found` 다. 멤버가 볼 수 있는 사이트인지는 서버가 확인한다.
+
+설문 응답의 중복과 미리 보기(가져오기 3/4, 요구 f6ef7bb1 번호 16, 18):
+
+- 중복은 `buildFormPlan` 이 거른다. 콘솔과 MCP 가 같이 쓴다. 같은 설문의 가져온 응답(`import_id` 가 있고 임시 저장이 아닌 것) 가운데 제출 시각과 답이 모두 같은 것이 있으면 넣지 않는다. 이메일과 휴대폰 답은 정규화해서 견주고 여러 선택은 순서를 보지 않는다.
+- 제출 시각이 빈 줄은 `resp` 작업에 `no_time: true` 를 넣고 `form_responses.import_no_time` 에 저장한다. 이렇게 저장한 응답과 시각이 빈 줄은 답만 견준다. 마이그레이션은 기존의 가져온 응답 가운데 제출 시각에 초 아래 자리가 있는 것을 채운다.
+- 한 파일의 똑같은 줄은 모두 넣는다. 다시 올리면 저장된 수만큼만 이미 있는 것으로 본다. 되돌린 응답은 지워지므로 다시 가져올 수 있다.
+- 판정은 미리 보기 때 한다. 같은 파일의 계획 둘을 미리 만들어 차례로 반영하면 겹친다.
+- `summary` 의 응답 값: `responses`(가져오는 응답), `contacts_created`(새 고객), `contacts_existing`(이미 있는 고객), `skipped`(건너뛰는 줄), `existing_responses`(이미 있는 응답), `rows`(앞의 `responses`, `skipped`, `existing_responses` 의 합), `first_row`.
+- `first_row`: 가져오는 첫 응답(없으면 읽은 첫 줄)의 열마다 `{header, value, to, to_label}`. `to` 는 `submitted`(제출 시각, `to_label` 은 "제출"), `question`(`to_label` 은 질문 이름), `skip`("가져오지 않음")이다. 머리글이 빈 열은 뺀다.
+- MCP `import_form_responses_csv` 는 같은 값을 돌려준다. 모두 이미 있는 응답이면 가져오기 기록을 만들지 않고 `{import_id: null, applied: {responses: 0}}` 다.
 
 되돌리기:
 

@@ -77,5 +77,9 @@ begin
   perform eq('이미 지운 설문', undo(r), 'form_not_found');
 
   perform eq('권한 키', import_perm('form') || ' ' || import_perm('sends') || ' ' || import_perm('conversations'), 'form.manage send.write workspace.settings');
+  -- 설문이 아닌 종류의 되돌리기도 돈다(변수 f 와 같은 별칭을 쓰면 record "f" has no field 로 실패했다)
+  insert into imports (id, workspace_id, account_id, kind, status, applied_at) values ('00000000-0000-0000-0000-00000000000f', '00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000bb', 'form_responses', 'applied', now());
+  perform eq('응답 되돌리기', undo(jsonb_build_object('import_id', '00000000-0000-0000-0000-00000000000f')), 'ok');
+
   raise notice 'import form ok';
 end $$;

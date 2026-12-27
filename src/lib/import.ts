@@ -1,7 +1,7 @@
 import "server-only";
 import { IMPORT_UNDO_MS, importOf, writeResult, type StoredPlan } from "./import-store";
 export { IMPORT_UNDO_MS, tokenOk } from "./import-store";
-import { db, must, rpc } from "./db";
+import { db, must, readAll, rpc } from "./db";
 import { t, type Locale } from "./i18n";
 import { normEmail, normPhone } from "./identity";
 import { IMPORT_LIMITS, isParseError, parseCsv, parseLocalTime, readImport, readSendMail, toCsv, colLabel, type ImportKind, type ParsedFile, type ParsedRow, type TableKind } from "./import-csv";
@@ -33,7 +33,7 @@ export type Op =
   // fill: 빈칸만 채운다(고객 가져오기). memo_add 는 덧붙일 글이고 memo 는 덧붙인 뒤의 글 전체다
   | ({ t: "c_upd"; id: string; fill?: true; name?: string; memo?: string; memo_add?: string; external_id?: string } & Idents & Extras)
   | { t: "c_same"; id: string } // 이미 있고 바뀌는 것이 없는 고객
-  | { t: "resp"; contact: string | null; answers: Record<string, string | string[]>; submitted_at: string }
+  | { t: "resp"; contact: string | null; answers: Record<string, string | string[]>; submitted_at: string; no_time?: true }
   | { t: "conv"; contact: string; status: "open" | "closed"; msgs: { s: "contact" | "operator"; k: "message" | "note"; a: string | null; b: string; at: string }[] };
 // imported: 동의만 빼고 고객은 가져온 줄(지금 화면의 목록에 이유를 보이려고 넣는다). 건너뛴 수로는 세지 않는다
 export type Skip = { row: number; reason: string; cells: string[]; imported?: true };
@@ -54,7 +54,9 @@ export type PlanProbe = {
   noConsent: Set<number>; mailOff: Set<number>; // 동의를 뺀 줄, 발송 메일 안 받음으로 적힌 줄
   itemInfo: (ref: string) => { key: string | null; terms: boolean };
 };
-export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] } };
+export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] }; contacts_existing?: number; existing_responses?: number; first_row?: FirstRowCol[] };
+// 설문 응답 미리 보기의 첫 응답: 파일의 열 하나. 제출 시각 열은 submitted, 맞는 질문이 없는 열은 skip
+export type FirstRowCol = { header: string; value: string; to: "submitted" | "question" | "skip"; to_label: string };
 // no_consent: 동의 없이 가져오는 고객. dropped: 동의를 통째로 뺀 이유. no_date: 동의했지만 날짜가 빈 고객 줄 수. opted_out: 전에 거부해 이력으로만 남는 고객 수
 export type ConsentPlan = { no_consent: { row: number; reason: string }[]; items_new: string[]; texts_new: number; dropped: Dropped | null; ad_unknown: boolean; no_date: number; opted_out: number; saved: number; existing: number };
 // 결과 파일의 줄(고객 파일만). key: 파일의 이메일이나 휴대폰, who: 기존 고객 id 나 새 고객 ref(가져오지 않는 줄은 없다), why: 이유, c: 이 줄의 동의 [항목 id 나 ref, 종류, 시각]
@@ -426,6 +428,24 @@ function checkRow(qs: QuestionRow[], get: (k: string) => string | undefined, L: 
   return { answers };
 }
 
+// 같은 응답인지 가리는 열쇠(요구 f6ef7bb1 번호 18): 제출 시각과 답(연락처 답은 정규화한 값). 제출 시각이 비었던 응답은 답만 본다
+function respKey(qs: QuestionRow[], answers: Record<string, unknown>, at: string | null): string {
+  const kind = new Map(qs.map((q) => [q.key, q.kind]));
+  const norm = (k: string, v: unknown) => Array.isArray(v) ? [...v].sort()
+    : typeof v !== "string" ? v : kind.get(k) === "email" ? normEmail(v) ?? v : kind.get(k) === "phone" ? normPhone(v) ?? v : v;
+  return JSON.stringify([at === null ? null : Date.parse(at), Object.keys(answers).sort().map((k) => [k, norm(k, answers[k])])]);
+}
+
+// 이 설문에 이미 가져온 응답을 열쇠마다 센다. 파일의 같은 줄은 이 수만큼만 이미 있는 것이다
+// ponytail: 미리 보기 때 센다. 같은 파일의 계획 둘을 미리 만들어 차례로 반영하면 겹친다. 막으려면 cmd_import_chunk 에서 다시 센다
+async function importedCounts(ws: string, formId: string, qs: QuestionRow[]): Promise<Map<string, number>> {
+  const rows = await readAll<{ answers: Record<string, unknown>; submitted_at: string; import_no_time: boolean }>(
+    () => db().from("form_responses").select("answers,submitted_at,import_no_time").eq("workspace_id", ws).eq("form_id", formId).eq("draft", false).not("import_id", "is", null), ["created_at", "id"]);
+  const m = new Map<string, number>();
+  for (const r of rows) { const k = respKey(qs, r.answers, r.import_no_time ? null : r.submitted_at); m.set(k, (m.get(k) ?? 0) + 1); }
+  return m;
+}
+
 export async function buildFormPlan(ws: string, formId: string, text: string, L: Locale, fileName = "", tz = "Asia/Seoul"): Promise<Plan | PlanFail> {
   const qs = await formQuestions(formId);
   const all = parseCsv(text);
@@ -448,7 +468,7 @@ export async function buildFormPlan(ws: string, formId: string, text: string, L:
   const body = all.slice(hi + 1).map((c, i) => ({ c, row: i + 2 })).filter(({ c }) => c.some((x) => x.trim()) && !["ko", "en"].some((l) => (c.find((x) => x.trim()) ?? "").trim().startsWith(t(l as Locale, "import.sample.prefix"))));
   if (body.length > IMPORT_LIMITS.responses) return fail("tooManyRows", "", IMPORT_LIMITS.responses);
 
-  const skips: Skip[] = [], ok: { answers: Record<string, string | string[]>; at: string; w: Who; name: string | null }[] = [];
+  const skips: Skip[] = [], ok: { c: string[]; answers: Record<string, string | string[]>; at: string; noTime: boolean; w: Who; name: string | null }[] = [];
   const now = new Date().toISOString();
   for (const { c, row } of body) {
     const skip = (reason: string) => skips.push({ row, reason, cells: c });
@@ -466,20 +486,26 @@ export async function buildFormPlan(ws: string, formId: string, text: string, L:
       else if (q.kind === "phone") phones.push(normPhone(v)!);
       else if (q.kind === "name" && !name && v.length <= LEN.name) name = v;
     }
-    ok.push({ answers: r.answers, at, name, w: { emails: [...new Set(emails)], phones: [...new Set(phones)], ext: null } });
+    ok.push({ c, answers: r.answers, at, noTime: !rawAt, name, w: { emails: [...new Set(emails)], phones: [...new Set(phones)], ext: null } });
   }
   // 고객: 이메일이나 휴대폰 답으로 기존 고객을 찾고 없으면 새로 만든다. 기존 고객의 이름은 바꾸지 않고 새 연락처만 더한다. 답에 연락처가 없으면 고객 없이 응답만 둔다
-  const idx = await loadIndex(ws, { emails: ok.flatMap((x) => x.w.emails), phones: ok.flatMap((x) => x.w.phones), ext: [] });
+  const have = await importedCounts(ws, formId, qs);
+  const fresh = ok.filter((x) => {
+    const k = respKey(qs, x.answers, x.noTime ? null : x.at), n = have.get(k) ?? 0;
+    if (n) have.set(k, n - 1);
+    return !n;
+  });
+  const idx = await loadIndex(ws, { emails: fresh.flatMap((x) => x.w.emails), phones: fresh.flatMap((x) => x.w.phones), ext: [] });
   const units = new Map<Rec | null, { r: Rec | null; ops: Op[] }>(); // 새 고객 작업과 그 고객의 응답은 같은 조각에 둔다
   const lone: Op[][] = [];
-  for (const x of ok) {
+  for (const x of fresh) {
     let r: Rec | null = null;
     if (hasWho(x.w)) {
       r = idx.find(x.w);
       if (!r) r = createContact(idx, x.w, x.name, null);
       else mergeInto(idx, r, x.w, null, null, L);
     }
-    const op: Op = { t: "resp", contact: r?.id ?? null, answers: x.answers, submitted_at: x.at };
+    const op: Op = { t: "resp", contact: r?.id ?? null, answers: x.answers, submitted_at: x.at, ...(x.noTime ? { no_time: true as const } : {}) };
     if (!r) { lone.push([op]); continue; }
     let u = units.get(r);
     if (!u) units.set(r, (u = { r, ops: [] }));
@@ -495,10 +521,17 @@ export async function buildFormPlan(ws: string, formId: string, text: string, L:
   if (cur.length) chunks.push(cur);
   const created = [...units.keys()].filter((r) => r?.op).length;
   skips.sort((a, b) => a.row - b.row);
-  const f0 = ok[0];
+  const f0 = fresh[0] ?? ok[0];
   const atLabel = f0 && new Intl.DateTimeFormat("ko-KR", { timeZone: tz, month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(f0.at));
   const first_resp = f0 && { at: atLabel!, name: f0.name, answers: mappedQs.filter((q) => q.kind !== "name" && f0.answers[q.key] !== undefined).map((q) => ({ label: qName(q), value: [f0.answers[q.key]].flat().join(", ").slice(0, 200) })) };
-  const summary: Summary = { form_cols: { mapped: mappedQs.map(qName), unmapped, time: timeCol >= 0 }, first_resp, kind: "form_responses", rows: body.length, new: ok.length, updated: 0, skipped: skips.length, locked: await lockedOf(ws, created), conversations: 0, messages: 0, contacts_created: created, responses: ok.length };
+  const colQ = new Map([...cols].map(([k, i]) => [i, qs.find((q) => q.key === k)!]));
+  const first_row: FirstRowCol[] | undefined = f0 && all[hi].flatMap((h, i): FirstRowCol[] => {
+    const header = h.replace(/^\uFEFF/, "").trim(), value = (f0.c[i] ?? "").trim().slice(0, 200), q = colQ.get(i);
+    if (!header) return [];
+    if (i === timeCol) return [{ header, value, to: "submitted", to_label: t(L, "import.form.toSubmitted") }];
+    return [q ? { header, value, to: "question", to_label: qName(q) } : { header, value, to: "skip", to_label: t(L, "import.ask.to.skip") }];
+  });
+  const summary: Summary = { form_cols: { mapped: mappedQs.map(qName), unmapped, time: timeCol >= 0 }, first_resp, first_row, kind: "form_responses", rows: body.length, new: fresh.length, updated: 0, skipped: skips.length, locked: await lockedOf(ws, created), conversations: 0, messages: 0, contacts_created: created, contacts_existing: [...units.keys()].filter((r) => r && !r.op).length, existing_responses: ok.length - fresh.length, responses: fresh.length };
   return { v: 1, kind: "form_responses", form_id: formId, file_name: fileName, header: all[hi], skips, chunks, summary };
 }
 

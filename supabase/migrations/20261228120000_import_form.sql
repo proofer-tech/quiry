@@ -207,7 +207,7 @@ begin
     and contact_id not in (select id from contacts where import_id = i.id and not (id = any(v_remove)));
   get diagnostics n_vals = row_count;
   with d as (delete from contact_tags t where t.import_id = i.id and not exists (select 1 from contact_tag_links l where l.tag_id = t.id) returning 1) select count(*) into n_tags from d;
-  with d as (delete from contact_field_defs f where f.import_id = i.id and not exists (select 1 from contact_field_values v where v.field_id = f.id) returning 1) select count(*) into n_defs from d;
+  with d as (delete from contact_field_defs d where d.import_id = i.id and not exists (select 1 from contact_field_values v where v.field_id = d.id) returning 1) select count(*) into n_defs from d;
 
   delete from form_responses where import_id = i.id;
   get diagnostics n_resp = row_count;
