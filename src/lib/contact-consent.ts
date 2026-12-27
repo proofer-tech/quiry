@@ -72,9 +72,9 @@ export const consentTimeline = (v: ConsentView): TimelineRow[] =>
 
 // 이력 CSV: 앞에 BOM 을 붙여 엑셀에서 한글이 깨지지 않게 한다
 export function consentCsv(v: ConsentView, head: string[]): string {
-  // 앞 8열은 동의 이력, 뒤 3열(안내 종류, 받는 사람, 결과)은 안내 기록 행에만 채운다. 시각 내림차순으로 섞인다
+  // 앞 8열과 마지막 6열은 동의 이력, 9~11열(안내 종류, 받는 사람, 결과)은 안내 기록 행에만 채운다. 시각 내림차순으로 섞인다
   const rows = consentTimeline(v).map((r) => r.t === "event"
-    ? [r.e.occurred_at, r.e.item, r.e.kind, r.e.source, r.e.version ?? "", r.e.note ?? "", r.e.meta.path ?? "", r.e.meta.evidence ?? "", "", "", "", r.e.body ?? "", r.e.sha ?? "", r.e.meta.ip ?? "", r.e.meta.ua ?? "", r.e.meta.by === "operator" ? "operator" : "customer"]
-    : [r.n.at, r.n.item, "notice", "", "", "", "", "", r.n.kind, r.n.email, r.n.status, "", "", "", "", ""]);
+    ? [r.e.occurred_at, r.e.item, r.e.kind, r.e.source, r.e.version ?? "", r.e.note ?? "", r.e.meta.path ?? "", r.e.meta.evidence ?? "", "", "", "", r.e.body ?? "", r.e.sha ?? "", r.e.meta.ip ?? "", r.e.meta.ua ?? "", r.e.meta.by === "operator" ? "operator" : "customer", r.e.meta.subject_ip ?? ""]
+    : [r.n.at, r.n.item, "notice", "", "", "", "", "", r.n.kind, r.n.email, r.n.status, "", "", "", "", "", ""]);
   return "﻿" + [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }

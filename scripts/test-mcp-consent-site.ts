@@ -20,8 +20,10 @@ const srv = createServer((req, res) => {
     const json = (v: unknown) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(v)); };
     const eq = (k: string) => u.searchParams.get(k)?.replace(/^eq\./, "") ?? null;
     if (u.pathname.includes("/rpc/")) { rpcs.push({ name: last, body }); return json(last === "cmd_consent_import" ? { items: [{ from_item: IA, item_id: IB, text_id: "t", status: "drafted" }] } : "ok"); }
-    if (last === "workspaces") { const w = { id: "wA", slug: "a", name: "A", theme: {}, settings: {}, owner_account_id: "o", deleted_at: null }; return json(single ? w : [w]); }
+    if (last === "workspaces") { const w = { id: "wA", slug: "a", name: "A", theme: {}, settings: {}, owner_account_id: "acc", deleted_at: null }; return json(single ? w : [w]); }
     if (last === "widgets") return json(widgets);
+    if (last === "accounts") return json({ id: "acc", email: "a@x.co", locale: "ko" });
+    if (last === "contacts") return json([{ id: "cccccccc-cccc-cccc-cccc-cccccccccccc", merged_into: null }]);
     if (last === "consent_items") {
       let r = items.filter((i) => (!eq("id") || i.id === eq("id")) && (!eq("widget_id") || i.widget_id === eq("widget_id")) && (!eq("template_key") || i.template_key === eq("template_key")));
       return json(single ? r[0] ?? null : r);
@@ -56,6 +58,12 @@ const e = (item: string) => ({ entries: [{ contact_id: "cccccccc-cccc-cccc-cccc-
 const r0 = await call("record_consent", e("marketing"));
 assert.ok(r0.isError && text(r0) === "site_required");
 assert.equal(text(await call("get_consent_status", { external_id: "m1", item: "marketing" })), "site_required");
+// 경로, 증빙, IP 는 항목별로 meta 에 넘긴다. 형식이 틀린 IP 는 그 항목만 거절한다
+const one = e(IA).entries[0];
+const r1 = JSON.parse(text(await call("record_consent", { entries: [{ ...one, path: "가입 화면", evidence: "체크박스", ip: "203.0.113.7" }, { ...one, ip: "nope" }] }))).results;
+assert.deepEqual(r1.map((x: { ok: boolean }) => x.ok), [true, false], JSON.stringify(r1));
+const meta = (rpcs.at(-1)!.body.p_args as { meta: Record<string, unknown> }).meta;
+assert.deepEqual([meta.path, meta.evidence, meta.subject_ip, meta.via], ["가입 화면", "체크박스", "203.0.113.7", "mcp"]);
 // 3b. create_consent_item 은 site 키로 사이트를 찾아 item_create 를 부른다. publish 는 posted_on 을 넘긴다
 assert.equal(text(await call("create_consent_item", { name: "직접" })), "site_required");
 assert.ok(!(await call("create_consent_item", { site: "beta", name: "직접" })).isError);

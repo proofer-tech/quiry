@@ -7,7 +7,7 @@ function q(table: string) {
   const f: [string, any][] = [];
   const b: any = { select: () => b, eq: (k: string, v: any) => { f.push([k, v]); return b; }, not: () => b, order: () => b, limit: () => b,
     maybeSingle: () => Promise.resolve({ data: items.find((r) => f.every(([k, v]) => r[k] === v)) ?? null, error: null }),
-    then: (a: any, c: any) => Promise.resolve({ data: table == "consent_texts" ? [{ id: "tx1" }] : [], error: null }).then(a, c) };
+    then: (a: any, c: any) => Promise.resolve({ data: table == "consent_texts" ? [{ id: "tx1", effective_on: "2020-01-01", seq: 1, published_at: "2020-01-01T00:00:00Z" }] : [], error: null }).then(a, c) };
   return b;
 }
 const dbPath = require.resolve("../src/lib/db"); require("../src/lib/db");
@@ -44,10 +44,11 @@ const last = () => calls[calls.length - 1];
   const { consentCsv } = require("../src/lib/contact-consent");
   const v = { notices: [], events: [
     { id: 2, item: "메일", kind: "granted", source: "manual", meta: { path: "phone", evidence: "통화", ip: "198.51.100.9", ua: "UA-operator", by: "operator" }, occurred_at: "t", version: "v1", note: null, body: "문구, 원문", sha: "abc" },
-    { id: 1, item: "메일", kind: "granted", source: "api", meta: { ip: "203.0.113.7", ua: "UA-customer" }, occurred_at: "t", version: "v1", note: null, body: "문구, 원문", sha: "abc" },
+    { id: 1, item: "메일", kind: "granted", source: "api", meta: { ip: "203.0.113.7", ua: "UA-customer", path: "가입 화면", evidence: "체크박스", subject_ip: "2001:db8::1", via: "api" }, occurred_at: "t", version: "v1", note: null, body: "문구, 원문", sha: "abc" },
   ] };
-  const lines = consentCsv(v, ["at", "item", "kind", "source", "version", "note", "path", "evidence", "body", "sha", "ip", "ua", "actor"]).trim().split("\r\n");
-  assert.ok(lines[1].endsWith(',"문구, 원문",abc,198.51.100.9,UA-operator,operator'), lines[1]);
-  assert.ok(lines[2].endsWith(',"문구, 원문",abc,203.0.113.7,UA-customer,customer'), lines[2]);
+  const lines = consentCsv(v, ["at", "item", "kind", "source", "version", "note", "path", "evidence", "body", "sha", "ip", "ua", "actor", "subject_ip"]).trim().split("\r\n");
+  assert.ok(lines[1].endsWith(',"문구, 원문",abc,198.51.100.9,UA-operator,operator,'), lines[1]);
+  assert.ok(lines[2].includes(",가입 화면,체크박스,"), lines[2]);
+  assert.ok(lines[2].endsWith(',"문구, 원문",abc,203.0.113.7,UA-customer,customer,2001:db8::1'), lines[2]);
   console.log("consent evidence ok");
 })().catch((e) => { console.error(e); process.exit(1); });

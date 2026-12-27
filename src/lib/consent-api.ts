@@ -1,5 +1,6 @@
 import { consentEvidence } from "@/lib/consent-evidence";
 import "server-only";
+import { isIP } from "node:net";
 import { db, must, rpc } from "./db";
 import { consentItemByKey, shownText } from "./collect";
 import { kstToday } from "./term-public";
@@ -9,7 +10,7 @@ import { versionName } from "./term-version";
 // 공개 동의 API(/api/v1/consents)와 MCP 도구(get_consent_status, record_consent)의 공통 핵심. 인증과 권한은 호출하는 쪽이 하고,
 // 여기는 워크스페이스 안에서만 고객/항목을 찾고 cmd_consent 로만 쓴다(이벤트는 cmd_consent 가 쓰기와 한 쌍으로 남긴다).
 export type Ref = { contact_id?: unknown; external_id?: unknown };
-export type WriteEntry = Ref & { item?: unknown; action?: unknown; occurred_at?: unknown; text_version?: unknown; source?: unknown };
+export type WriteEntry = Ref & { item?: unknown; action?: unknown; occurred_at?: unknown; text_version?: unknown; source?: unknown; path?: unknown; evidence?: unknown; ip?: unknown };
 export type WriteResult = { ok: true; contact_id: string; item: string; status: "granted" | "withdrawn"; event_id: number } | { ok: false; error: string; message: string };
 export type StatusItem = { item_id: string; key: string | null; site: string; name: string; status: "granted" | "withdrawn" | "none"; at: string | null; version: string | null };
 
@@ -48,6 +49,22 @@ export function parseRef(r: Ref): { contact_id?: string; external_id?: string } 
   return { external_id: external_id!.slice(0, 200) };
 }
 
+// 동의받은 경로, 증빙 설명, 동의한 사람의 IP. 비우면 저장하지 않는다. subject_ip 는 요청한 쪽의 ip(consentEvidence)와 섞지 않는다
+function parseProof(e: WriteEntry): { meta: Record<string, string> } | { error: string } {
+  const meta: Record<string, string> = {};
+  for (const [field, key, max] of [["path", "path", 200], ["evidence", "evidence", 1000], ["ip", "subject_ip", 64]] as const) {
+    const v = e[field];
+    if (v === undefined || v === null) continue;
+    if (typeof v !== "string") return { error: `${field} must be a string.` };
+    const s = v.trim();
+    if (!s) continue;
+    if (s.length > max) return { error: `${field} must be at most ${max} characters.` };
+    if (field === "ip" && !isIP(s)) return { error: "ip must be an IPv4 or IPv6 address." };
+    meta[key] = s;
+  }
+  return { meta };
+}
+
 export async function writeConsents(d: ConsentApiDeps, ws: string, actor: string | null, entries: unknown, meta: Record<string, unknown>, now = Date.now()): Promise<WriteResult[]> {
   if (!Array.isArray(entries) || !entries.length || entries.length > MAX_ENTRIES) throw new RangeError(`entries must be an array of 1 to ${MAX_ENTRIES} items.`);
   const out: WriteResult[] = [];
@@ -59,6 +76,8 @@ export async function writeConsents(d: ConsentApiDeps, ws: string, actor: string
     if (!item || !action) { out.push(bad("bad_request", "item and action (grant or withdraw) are required.")); continue; }
     const source = e.source === undefined ? "api" : e.source;
     if (source !== "api" && source !== "import") { out.push(bad("bad_request", "source must be api or import.")); continue; }
+    const proof = parseProof(e);
+    if ("error" in proof) { out.push(bad("bad_request", proof.error)); continue; }
     let at: string | undefined;
     if (e.occurred_at !== undefined) {
       const ms = typeof e.occurred_at === "string" ? Date.parse(e.occurred_at) : NaN;
@@ -74,7 +93,7 @@ export async function writeConsents(d: ConsentApiDeps, ws: string, actor: string
     if (e.text_version !== undefined && !tv) { out.push(bad("bad_request", "text_version must be a non-empty string.")); continue; }
     const text = await d.text(ws, it.id, tv ?? null, kstToday(new Date(at ?? now)));
     if (text === undefined) { out.push(bad("version_not_found", "That text version is not published for this item.")); continue; }
-    const r = await d.write(ws, actor, action, { contact_id: contactId, item_id: it.id, text_id: text, source, meta, occurred_at: at });
+    const r = await d.write(ws, actor, action, { contact_id: contactId, item_id: it.id, text_id: text, source, meta: { ...meta, ...proof.meta }, occurred_at: at });
     out.push({ ok: true, contact_id: contactId, item, status: action === "grant" ? "granted" : "withdrawn", event_id: r.event_id });
   }
   return out;

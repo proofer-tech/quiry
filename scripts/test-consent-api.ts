@@ -61,4 +61,28 @@ const { applyConsent } = await import("../src/lib/send-audience");
 const g = { marketing: new Set(["a"]), night: new Set(["a"]), privacy: new Set(["a"]) };
 assert.deepEqual(applyConsent(["a", "w"], g, { purpose: "ad", night: true, consentShown: false }).ids, ["a"]);
 assert.deepEqual(applyConsent(["a", "w"], g, { purpose: "general", night: false, consentShown: true }).ids, ["a"]);
+// 경로, 증빙, 동의한 사람의 IP: meta 의 path, evidence, subject_ip 에 두고, 넣지 않거나 비우면 meta 가 그대로다
+const sent = () => (writes.at(-1)![3] as { meta: Record<string, unknown> }).meta;
+await writeConsents(d, WS, "acc", [{ ...base, action: "grant" }], { via: "api" }, now);
+assert.deepEqual(sent(), { via: "api" });
+await writeConsents(d, WS, "acc", [{ ...base, action: "grant", path: "  ", evidence: null, ip: "" }], { via: "api" }, now);
+assert.deepEqual(sent(), { via: "api" });
+await writeConsents(d, WS, "acc", [{ ...base, action: "withdraw", path: "p".repeat(200), evidence: "e".repeat(1000), ip: " 203.0.113.7 " }], { via: "api" }, now);
+assert.deepEqual(sent(), { via: "api", path: "p".repeat(200), evidence: "e".repeat(1000), subject_ip: "203.0.113.7" });
+await writeConsents(d, WS, "acc", [{ ...base, action: "grant", ip: "2001:db8::1" }], {}, now);
+assert.deepEqual(sent(), { subject_ip: "2001:db8::1" });
+// 형식이 틀리거나 긴 값은 그 항목만 거절하고 나머지는 쓴다
+const before = writes.length;
+const mixed = await writeConsents(d, WS, "acc", [
+  { ...base, action: "grant", ip: "999.1.1.1" },
+  { ...base, action: "grant", ip: "example.com" },
+  { ...base, action: "grant", ip: "203.0.113.7, 10.0.0.1" },
+  { ...base, action: "grant", ip: 1 },
+  { ...base, action: "grant", path: "p".repeat(201) },
+  { ...base, action: "grant", evidence: "e".repeat(1001) },
+  { ...base, action: "grant", path: {} },
+  { ...base, action: "grant" },
+], {}, now);
+assert.deepEqual(mixed.map((x) => (x.ok ? "ok" : x.error)), [...Array(7).fill("bad_request"), "ok"]);
+assert.equal(writes.length, before + 1);
 console.log("consent api ok");

@@ -3066,9 +3066,12 @@ export const ko: Record<string, string> = {
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.getConsentStatus.title": "수신 동의 상태 보기",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
-  "mcp.recordConsent.description": "수신 동의나 철회를 기록합니다(최대 100건). 발생 시각은 미래일 수 없고, source는 api(기본) 또는 import(과거 이관)입니다. 이력은 지워지지 않고 쌓입니다. text_version을 비우면 occurred_at의 한국 날짜(없으면 오늘)에 시행 중이던 버전에 붙고, 그 날짜에 시행 중인 버전이 없으면 가장 빠른 시행 예정 버전에 붙습니다.",
+  "mcp.recordConsent.description": "수신 동의나 철회를 기록합니다(최대 100건). 발생 시각은 미래일 수 없고, source는 api(기본) 또는 import(과거 이관)입니다. 이력은 지워지지 않고 쌓입니다. text_version을 비우면 occurred_at의 한국 날짜(없으면 오늘)에 시행 중이던 버전에 붙고, 그 날짜에 시행 중인 버전이 없으면 가장 빠른 시행 예정 버전에 붙습니다. 항목마다 동의받은 경로(path), 증빙 설명(evidence), 동의한 사람의 IP(ip)를 함께 남길 수 있습니다.",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.recordConsent.title": "수신 동의 기록하기",
+  "mcp.recordConsent.path": "동의받은 경로, 200자까지",
+  "mcp.recordConsent.evidence": "증빙 설명, 1000자까지",
+  "mcp.recordConsent.ip": "동의한 사람의 IP 주소(v4, v6)",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
   "mcp.listConsentItems.description": "사이트 하나의 약관과 동의 항목 목록을 읽습니다(항목 id, 이름, 배포한 최신 버전, 동의한 고객 수). site 는 사이트 키이고 꼭 필요합니다.",
   "mcp.createConsentItem.title": "약관 항목 직접 만들기",
@@ -7324,9 +7327,12 @@ export const en: Record<string, string> = {
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.getConsentStatus.title": "View consent status",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
-  "mcp.recordConsent.description": "Record consent grants or withdrawals (up to 100 entries). occurred_at cannot be in the future, and source is api (default) or import (past migration). History is appended, never erased. If text_version is empty, the entry is attached to the version in force on the Korean (Asia/Seoul) date of occurred_at (today if omitted); if none is in force yet, the earliest upcoming version.",
+  "mcp.recordConsent.description": "Record consent grants or withdrawals (up to 100 entries). occurred_at cannot be in the future, and source is api (default) or import (past migration). History is appended, never erased. If text_version is empty, the entry is attached to the version in force on the Korean (Asia/Seoul) date of occurred_at (today if omitted); if none is in force yet, the earliest upcoming version. Each entry can also carry where consent was collected (path), a proof description (evidence), and the consenting person's IP address (ip).",
   // src/lib/mcp/consent.ts | MCP client. Tool title.
   "mcp.recordConsent.title": "Record consent",
+  "mcp.recordConsent.path": "Where consent was collected, up to 200 characters",
+  "mcp.recordConsent.evidence": "Proof description, up to 1000 characters",
+  "mcp.recordConsent.ip": "IP address of the person who consented (v4 or v6)",
   // src/lib/mcp/consent.ts | MCP client. Tool description.
   "mcp.listConsentItems.description": "Read the terms and consent items of one site (item id, name, latest published version, number of customers who agreed). site is the site key and is required.",
   "mcp.createConsentItem.title": "Create a terms item",

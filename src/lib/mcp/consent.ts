@@ -63,6 +63,10 @@ export function registerConsent(server: Srv) {
     description: T("mcp.recordConsent.description"),
     inputSchema: z.object({ entries: z.array(z.object({
       ...ref, item: z.string().max(80), action: z.enum(["grant", "withdraw"]), occurred_at: z.string().optional(), text_version: z.string().optional(), source: z.enum(["api", "import"]).optional(),
+      // 길이와 IP 형식은 writeConsents 가 항목별로 거절한다(여기서 막으면 호출 전체가 실패한다)
+      path: z.string().optional().describe(T("mcp.recordConsent.path")),
+      evidence: z.string().optional().describe(T("mcp.recordConsent.evidence")),
+      ip: z.string().optional().describe(T("mcp.recordConsent.ip")),
     })).min(1).max(MAX_ENTRIES), site }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
