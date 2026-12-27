@@ -32,5 +32,5 @@ quiry 는 프루퍼 사이트의 문의 채팅이다. Next.js 16 app router, Sup
 ## 무시
 - `public/brand/**`, `public/fonts/**` 는 생성된 자산이다. 보안 문제만 본다.
 - `scripts/import-channeltalk.mjs` 는 1회성 이관 스크립트다. 보안 문제만 본다.
-- UI 문구는 사전(src/lib/i18n.ts)에 ko 와 en 을 같이 둔다(키 `<영역>.<화면>.<요소>`, 자리표시자 `{name}`, 영어 단수 `#one`, 사용자가 입력한 내용은 번역하지 않음). 코드에 한글 리터럴을 직접 쓰지 않는다(`pnpm i18n:check`).
+- UI 문구는 사전(src/lib/i18n.ts)에 ko 와 en 을 같이 둔다(키 `<영역>.<화면>.<요소>`, 자리표시자 `{name}`, 영어 단수 `#one`, 사용자가 입력한 내용은 번역하지 않음). 코드에 한글 리터럴을 직접 쓰지 않는다(`pnpm i18n:check` 는 사전 밖 한글 줄이 `scripts/i18n-check.mjs` 의 기준값보다 늘면 실패하고, 줄면 기준값을 낮춘다. 랜딩 본문 파일은 세지 않는다).
 - polyfill 제안은 하지 않는다(Node 20+, 최신 브라우저 대상).

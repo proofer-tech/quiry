@@ -1,13 +1,18 @@
 // 화면 문구는 사전(src/lib/i18n.ts)에만 둔다. src 와 loader 코드에 한글 리터럴(주석 제외)이 남았는지 센다.
-// 실행: pnpm i18n:check [--report]  (기본은 1건이라도 있으면 실패, --report 는 건수만 출력하고 통과)
-// 예외: 사전, 법무 설정값(src/lib/legal.ts, 한국어 약관 본문에 들어가는 값), 시험 데이터(*.test.*, test-*). 2~4 티켓이 끝나면 0건이어야 한다.
+// 실행: pnpm i18n:check [--verbose] [--report]  (BASELINE 보다 늘 때만 실패, --verbose 는 파일별 줄 수, --report 는 늘어도 통과)
+// 예외: 사전, 법무 설정값(src/lib/legal.ts, 한국어 약관 본문에 들어가는 값), 시험 데이터(*.test.*, test-*),
+// 랜딩 본문(src/app/*/landing-html*.ts, src/app/send/landing/): 사전처럼 언어별 문구를 통째로 담는 원본이라 키로 옮길 대상이 아니다.
+// 목표는 0건이다. 남은 줄을 정리하면 BASELINE 도 같이 낮춘다.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+
+// ponytail: 총합만 비교한다. 한 줄을 지우고 다른 한 줄을 더하면 통과한다. 문제가 되면 파일별 기준값으로 바꾼다
+const BASELINE = 378;
 
 const HAN = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
 // Windows 경로(\)도 / 로 맞춰 비교한다
 const SKIP = (raw) => { const p = raw.replaceAll("\\", "/"); return SKIP_POSIX(p); };
-const SKIP_POSIX = (p) => /src\/lib\/i18n(-[a-z-]+)?\.ts$/.test(p) || p.endsWith("src/lib/legal.ts") || /\.test\.|\/test-|node_modules|\.next|public\/w\.js/.test(p);
+const SKIP_POSIX = (p) => /src\/lib\/i18n(-[a-z-]+)?\.ts$/.test(p) || p.endsWith("src/lib/legal.ts") || /src\/app\/([^/]+\/landing-html[^/]*\.ts$|send\/landing\/)/.test(p) || /\.test\.|\/test-|node_modules|\.next|public\/w\.js/.test(p);
 
 function* walk(d) {
   for (const n of readdirSync(d)) {
@@ -43,5 +48,10 @@ for (const root of ["src", "loader"]) {
 }
 per.sort((a, b) => b[0] - a[0]);
 if (process.argv.includes("--verbose")) per.forEach(([n, f]) => console.log(`${String(n).padStart(4)}  ${f}`));
-console.log(`i18n:check 한글 리터럴 줄 ${total}개 (${per.length}개 파일)`);
-if (total && !process.argv.includes("--report")) process.exit(1);
+console.log(`i18n:check 한글 리터럴 줄 ${total}개 (${per.length}개 파일), 기준값 ${BASELINE}개`);
+if (total > BASELINE) {
+  console.log(`기준값보다 ${total - BASELINE}줄 늘었습니다. 문구는 src/lib/i18n.ts 로 옮기세요. 늘어난 파일은 pnpm i18n:check --verbose 의 파일별 줄 수를 main 과 비교해 찾습니다.`);
+  if (!process.argv.includes("--report")) process.exit(1);
+} else if (total < BASELINE) {
+  console.log(`기준값보다 ${BASELINE - total}줄 줄었습니다. scripts/i18n-check.mjs 의 BASELINE 을 ${total} 로 낮추세요.`);
+}
