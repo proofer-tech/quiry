@@ -26,6 +26,17 @@ When the status becomes **Verified**, you're done. The ownership TXT and the thr
 
 > Free allows 1 domain.
 
+### Move from Stibee
+
+Bring your Stibee subscribers in as customers, then choose them as recipients.
+
+1. Download your subscriber list from Stibee as a CSV.
+2. Select **Import customers** if the customer list is empty, or **Import customers** under **More** if it has customers, and upload the file. It is recognized as it is.
+3. Answer the questions in the window. If the file has no subscription status column, choose **Current subscribers** or **Unsubscribed people** for **Which people did you download in this file?** Unsubscribed people are added as customers who do not receive mail.
+4. If some people have no consent date, choose whether to use the subscription date as the consent date or to import without the marketing consent.
+
+If you downloaded subscribers and unsubscribed people separately, import each file once. The saving rules and undo are in [Customers](/docs/contacts).
+
 ## Write it
 
 1. In the send list, press **New email**. A draft is created.

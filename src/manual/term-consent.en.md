@@ -83,12 +83,27 @@ Record consent you collected on your own server with `POST https://quiry.me/api/
 - When reading, add it too: `GET https://quiry.me/api/v1/consents?external_id=member-1024&item=marketing_email&site=my-site`. With `site` and no `item`, only that site's items are returned.
 - `occurred_at` is when they consented, and defaults to now. You can also pass `text_version` and `source` (`api`, `import`).
 - `path` (200 characters), `evidence` (1,000 characters) and `ip` (the IP of the person who consented) are optional. `ip` is kept apart from your server's IP. A wrong format or a value that is too long makes that entry alone `bad_request`.
-- Each record uses credits, also with `source` set to `import`. To move past consent without credits, use [Import customers](/docs/contacts).
+- Each record uses credits, also with `source` set to `import`. To move past consent without credits, use **Move consent you already have** below.
 - When you read with `GET`, `at` is when the customer consented or withdrew, not when quiry recorded it.
+
+## Move consent you already have
+
+Bring over consent collected elsewhere with its original consent date. Pick a site on term.quiry.me, then start.
+
+- If the site has no consent yet, select **Import customers who consented** in the **Do you have consents collected elsewhere?** box under the item table.
+- If it already has consent, select **Import customers who consented** under **More** at the top.
+
+Fill the file from **Download template** with customer contacts and the consent date for each item, then upload it. Write dates year first, such as `2026-03-01`. The site is the one you picked, so the window does not ask. **Import customers: {n}** turns on once every question is answered. After saving, the number of consented customers in the item table changes right away.
+
+You need both the **Edit customer details** and **Write Terms and consent** permissions. To undo within 24 hours, use **Undo the import** under **More**.
+
+### Paste your terms of service text
+
+When the file has terms of service consent, you must answer **Do you have the terms of service text shown at sign-up?** If you choose **Paste the text**, enter the text and **In use since**, then select **Use this text**. If the text changed over time, add each one with **Add text from another period**. It becomes a published text effective on that date, and customers are not notified. If you have no text, choose **Import without the text**.
 
 ## Check imported consent
 
-Imported consent keeps the file name, where it was collected and the column used as the consent date in its evidence. Undoing an import does not delete it from history; it is marked as undone. The file to prepare and the saving rules are in [Customers](/docs/contacts).
+Imported consent keeps the file name, where it was collected and the column used as the consent date in its evidence. The **Consent** tab on the customer detail page also shows **Date column** and **Still opted out**. Undoing an import does not delete it from history; it is marked as undone. The file to prepare and the saving rules are in [Customers](/docs/contacts).
 
 ## Tell customers about published terms
 

@@ -31,7 +31,7 @@ If another site already has text you use, import it instead of writing it again.
 
 The last text published on the source site lands in this site as a **draft**. It isn't published right away. Check and edit the draft in the item, then publish it here with the effective date and notice you want for this site.
 
-Some things don't come along:
+Some things don't come along. To move customers who consented elsewhere, use **Import customers who consented** in [Terms and consent](/docs/term-consent).
 
 - Consent records and publish records
 - Where the item is used (forms, widget, Send)
@@ -54,6 +54,8 @@ Download from **Export data** near the bottom of **Settings > Workspace > Basics
 
 - **Download everything (JSON)**: customers, contact info, conversations, messages
 - **Download customer list (CSV)**: the customer list
+
+If you only need the customer list, you can also use **Export customers** under **More** in the customer list or in **Import and export** in **Contacts settings**.
 
 Partner workspaces can also request settings, members, and activity records.
 

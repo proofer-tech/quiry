@@ -4,16 +4,19 @@ Settings have two layers. What you set on the workspace applies to every site, a
 
 ## The settings menu
 
-Open **Settings** and you see four groups on the left.
+Open **Settings** and the left side starts with the settings of the app you were in, followed by the groups that every app shares.
 
 | Group | What is in it |
 |---|---|
-| Workspace | Basics, Design, New conversation, Notifications, Terms and privacy. These are the defaults for every site |
+| App settings | Inbox settings has Basics, Design, New conversation, and Notifications. These are the defaults for every site. Contacts settings has **Fields and tags** and **Import and export** |
+| All | Workspace, Integrations, Webhooks, Plan, Terms and privacy |
 | Sites | The site list and **Add site**. Selecting a site opens its Basics, Design, New conversation, Notifications, and Install tabs |
 | People | Members, Permission groups, API tokens |
 | My account | Profile, My notifications |
 
 Menus you do not have permission for are hidden.
+
+In **Import and export** you get **Download template** and **Upload file** for importing customers, **Undo** for recent imports, and **Export customers**. The steps are in [Customers](/docs/contacts). This screen does not open on phones, so use **More** in the customer list there.
 
 ## Override on a site
 

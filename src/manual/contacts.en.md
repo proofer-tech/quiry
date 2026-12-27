@@ -41,24 +41,47 @@ One person contacting you from two devices can end up as two customers. When the
 
 ## Import customers
 
-Move customers and consent from another tool with a CSV file. An import on its own sends no email, text, push, or webhook to customers or to your team.
+Move customers and the consent you collected from another tool with a CSV file. An import on its own sends no email, text, push, or webhook to customers or to your team.
+
+### Where to start an import
+
+| Where | What to select |
+|---|---|
+| The customer list, when it is empty | **Import customers** |
+| The customer list, when it has customers | **Import customers** under **More** above the list |
+| **Import and export** in **Contacts settings** | **Upload file**. **Download template** next to it gets you an empty file |
+| **Terms and consent** | **Import customers who consented** in [Terms and consent](/docs/term-consent) |
+
+You need the **Edit customer details** permission to import customers. To start from **Terms and consent** you also need **Write Terms and consent**. Without permission the import buttons are hidden.
 
 ### Prepare your file
 
-Use one of two shapes.
+Fill the file from **Download template** with one customer per row. In the **Terms consent date**, **Email marketing consent date** and **SMS marketing consent date** columns, write the day that customer consented. A list downloaded from another tool can be uploaded as it is.
 
-| Shape | When | How to write it |
-|---|---|---|
-| quiry template | You move consent one item at a time | One consent per row, in the **Consent item**, **Consent status**, **Consent time** and **Text version** columns |
-| Customer list | You use a list downloaded from another tool | One customer per row, with columns side by side such as ad consent, the date of ad consent, the date of terms consent, and the sign-up date |
-
-- A column named with an item name followed by "동의일" or "동의한 날" is read as the date of consent to that item.
+- Write dates year first: `2026-03-01`, `2026.3.1`, `2026. 3. 1.`, `2026/3/1`, `2026년 3월 1일` or `20260301`. A date with the year last, such as `3/1/2026`, is not read.
+- To include a time, write `2026-03-01 14:30` or `2026년 3월 1일 오후 2:30`. `20260301` cannot take a time. Without a time it is midnight of that day.
+- A column named with an item name followed by "consent date" or "동의일" is read as the date of consent to that item.
+- A file with one consent item per row also works. It uses the **Consent item**, **Consent status**, **Consent time** and **Text version** columns.
 - In a consent cell, Y, 예, 동의, 동의함, true, 1 and O mean consent. N, 아니오, 미동의, false, 0, X and an empty cell mean no consent and are not recorded as a withdrawal. 거부, 철회 and 수신거부 mean withdrawal.
 - A column named **수신거부** or unsubscribed reads the other way around. Y means the customer does not want email.
 - Unknown values and unreadable dates do not count as consent. The customer is imported without that consent.
-- One file can hold up to 10,000 customer rows and 10MB.
-- A column that has no place can become a new custom field, be added to the memo, or be left out.
-- A subscriber file downloaded from Stibee is recognized as it is. If it has no subscription status column, you choose whether the whole file is subscribed or unsubscribed.
+- One file can hold up to 10,000 customer rows and 10MB. Save an Excel file as CSV UTF-8 before you upload it.
+
+### Answer the questions and import
+
+1. Drop the file in, or select **Choose a CSV file**.
+2. The window opens one question at a time. It does not ask what the file already tells. It asks things such as which site the customers belong to, what the people marked Y for marketing agreed to receive, and what to do with people who have no consent date.
+3. **Change** on **Found in the file** lets you change where each column goes. A column that has no place can become a new custom field, be added to the memo, or be left out.
+4. Under **After import** on the right, check how many are new customers, existing customers and skipped rows. **View** on skipped rows shows the reasons. **Download these rows** saves them so you can fix them and upload again.
+5. Select **Import customers: {n}**. The button stays off while a required question is open.
+
+If you close the window while answering, open it again on the same screen within 24 hours to carry on. Closing it during an import asks whether to stop. If the import stops or the connection drops, the customers already saved stay. **Continue importing** carries on from there.
+
+When it finishes, the result screen offers **Undo** and **Download results**. If you started from the customer list, **View imported customers** shows only the ones you just brought in. Clear the filter to get the full list back.
+
+Cancel your old service only after you check the result, and keep the original file somewhere safe.
+
+For moving a subscriber file downloaded from Stibee, see [Send an email and check the results](/docs/send-newsletter).
 
 ### How the same customer is found
 
@@ -82,23 +105,40 @@ A customer with nothing to change counts as an existing customer, not as a skipp
 ### How consent is saved
 
 - **Opt-outs stay.** A customer who opted out before stays opted out, even if the file says consent with a later date. The consent from the file is kept in history only. A customer who turned off Receive mail is treated this way for marketing email only; marketing SMS and terms of service consent are saved. When one file has both consent and withdrawal for the same item, the later date wins.
-- **The consent date is the date in the file.** A consent with an empty, unreadable or future date is left out and the customer is imported. You get those rows and the reasons. With MCP you can choose to fill an empty date with the sign-up date. The import time is never written as the consent date. An empty withdrawal date uses the import time.
+- **The consent date is the date in the file.** A consent with an unreadable or future date is left out and the customer is imported. When the marketing consent date is empty, you choose whether to use the sign-up date as the consent date or to import without the marketing consent. An empty terms consent date takes the sign-up date. Without a sign-up date it is left out. The import time is never written as the consent date. An empty withdrawal date uses the import time.
 - **Items are looked up on the customer's site.** A missing item is created there. Ad consent goes to the marketing email and marketing SMS template items, and terms of service consent goes to an item named "이용약관". You see the names of new items before you import.
 - **Text version** is the version written in the file. Without one, it is the published text in effect on the consent date. Without that either, the version is unknown.
 - If Terms and consent is off, or you don't have permission to record consent, only customers are imported. Receive mail is still turned off for customers who opted out.
 - Imported consent uses no credits and sends no result notice. The two-year reconfirmation counts from the original consent date.
 
+### Check imported consent
+
+Open the customer and look at the history on the **Consent** tab.
+
+- **Date column {column}**: which column of the file was used as the consent date. If the sign-up date filled it in, you see the name of that column.
+- **Still opted out**: the file says consent, but the customer had opted out before, so the status did not change.
+
+The CSV from **Download history** has a **Date column** column, and **Still opted out** is written in the **Status** column.
+
 ### Bring your terms of service text
 
-With MCP you can pass your earlier terms of service text and the date you started using it. It becomes a published text effective on that date, and customers are not notified. For an item that already has published text, only a date before the latest of those effective dates is accepted, so the text customers see now does not change. A future date is not accepted. You can import consent without any text.
+When the file has terms of service consent, the window asks **Do you have the terms of service text shown at sign-up?** Choose **Paste the text**, enter your earlier text and **In use since**, then select **Use this text**. If the text changed over time, add each one with **Add text from another period**. **Import without the text** keeps only the consent date.
+
+The pasted text becomes a published text effective on that date, and customers are not notified. For an item that already has published text, only a date before the latest of those effective dates is accepted, so the text customers see now does not change. A future date is not accepted. You can import consent without any text. With MCP you can pass the text along too.
 
 ### Free limit
 
-On Free, an import does not start if it would take you over 1,000 customers. A draft customer that matches a row in the file counts as a new customer. With MCP, if importing only customers with consent fits within the limit, you can choose that.
+On Free, an import does not start if it would take you over 1,000 customers. A draft customer that matches a row in the file counts as a new customer. If importing only customers with consent fits within the limit, the window offers **Import only the {n} who consented**. MCP can do the same.
 
 ### Undo
 
 You can undo an import within 24 hours. An import that stopped partway can be undone too.
+
+- **Undo** on the result screen
+- **Undo the import** under **More** in the customer list and in **Terms and consent**. It undoes the latest one
+- **Undo** on the recent import row in **Import and export** in **Contacts settings**. Several imports within 24 hours each have their own row
+
+You are asked once more. If some customers will stay, you see how many.
 
 | What | When you undo |
 |---|---|
@@ -115,6 +155,10 @@ With MCP you can check before undoing how many customers would be deleted and ho
 ### Result file
 
 The result is kept as a CSV with one line per row: row number, outcome (new customer, existing customer, skipped), reason, consent saved, and email or mobile number. It is kept only for the 24 hours in which you can undo, then deleted. The uploaded file is deleted once the import finishes.
+
+## Export customers
+
+Get every customer as a CSV from **More** in the customer list or from **Import and export** in **Contacts settings**. Only members with the **Export data** permission see it.
 
 ## Delete a customer
 
