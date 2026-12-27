@@ -1,5 +1,5 @@
 import "server-only";
-import { db, must } from "./db";
+import { db, must, readAll } from "./db";
 import type { ConsoleCtx } from "./console-auth";
 import { convScope, counts, identitiesOf, labelOf, listConversations, membersOf, widgetsOf } from "./console-data";
 import { groupFormConversations } from "./form-group";
@@ -41,7 +41,7 @@ export type Today = {
 async function avgFirst(ids: string[]) {
   const gaps: number[] = [];
   for (let i = 0; i < ids.length; i += 100) {
-    const ms = must(await db().from("messages").select("conversation_id,sender_type,created_at").in("conversation_id", ids.slice(i, i + 100)).eq("kind", "message").in("sender_type", ["contact", "operator"]).order("created_at").limit(20000)) as { conversation_id: string; sender_type: string; created_at: string }[];
+    const ms = await readAll<{ conversation_id: string; sender_type: string; created_at: string }>(() => db().from("messages").select("conversation_id,sender_type,created_at").in("conversation_id", ids.slice(i, i + 100)).eq("kind", "message").in("sender_type", ["contact", "operator"]), ["created_at", "id"]);
     const seen = new Map<string, string>(), got = new Set<string>();
     for (const m of ms) {
       if (got.has(m.conversation_id)) continue;
@@ -56,14 +56,14 @@ export async function inboxToday(ctx: ConsoleCtx, site: string | null, now = Dat
   const tz = workspaceTz(ctx), d = dayStarts(tz, now), scope = await convScope(ctx);
   const [widgets, members] = await Promise.all([widgetsOf(ctx), membersOf(ctx)]);
   const siteRow = site ? widgets.find((w) => w.id === site) ?? null : null;
-  const base = () => { const q = scope.apply(db().from("conversations").select("id,created_at", { count: "exact" })).eq("workspace_id", ctx.workspace.id); return siteRow ? q.eq("widget_id", siteRow.id) : q; };
+  const base = () => { const q = scope.apply(db().from("conversations").select("id")).eq("workspace_id", ctx.workspace.id); return siteRow ? q.eq("widget_id", siteRow.id) : q; };
   const iso = (ms: number) => new Date(ms).toISOString();
   const [tod, yes, need] = await Promise.all([
-    base().gte("created_at", iso(d.today)).lt("created_at", iso(d.tomorrow)).limit(5000),
-    base().gte("created_at", iso(d.yesterday)).lt("created_at", iso(d.today)).limit(5000),
+    readAll<{ id: string }>(() => base().gte("created_at", iso(d.today)).lt("created_at", iso(d.tomorrow)), ["id"]),
+    readAll<{ id: string }>(() => base().gte("created_at", iso(d.yesterday)).lt("created_at", iso(d.today)), ["id"]),
     listConversations(ctx, { filter: "all", status: "open", adv: { ...parseInbox({}), statuses: ["open"], reply: "need", sites: siteRow ? [siteRow.id] : [] }, limit: 1000 }),
   ]);
-  const idsOf = (r: { data: unknown }) => (must(r as never) as { id: string }[]).map((x) => x.id);
+  const idsOf = (rows: { id: string }[]) => rows.map((x) => x.id);
   const needSorted = need.filter((r) => !r.locked).sort((a, b) => Date.parse(a.last_message_at) - Date.parse(b.last_message_at));
   const nameOf = (id: string | null) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? null; };
   const waiting: TodayRow[] = needSorted.slice(0, 3).map((r) => ({ id: r.id, label: r.contact_label, site: r.widget_key, preview: r.last_message_preview, at: r.last_message_at, by: null, avatar: r.contact_avatar }));
@@ -90,7 +90,7 @@ export async function inboxToday(ctx: ConsoleCtx, site: string | null, now = Dat
   const started = needSorted.filter((r) => !r.form_id || r.started_at); // 시작 안 된 설문 응답은 진행 중 숫자에서 뺀다(console-data counts 와 같다)
   const [avgT, avgY] = await Promise.all([avgFirst(idsOf(tod)), avgFirst(idsOf(yes))]);
   const date = new Intl.DateTimeFormat(INTL[ctx.locale], { timeZone: tz, month: "long", day: "numeric", weekday: "long" }).format(new Date(now));
-  return { date, tz, siteName: siteRow?.name ?? null, newToday: tod.count ?? 0, newYesterday: yes.count ?? 0, needReply: started.length, needReplyUnassigned: started.filter((r) => !r.assignee_account_id).length, avgFirstMs: avgT, avgFirstYesterdayMs: avgY, waiting, waitingGrouped, done };
+  return { date, tz, siteName: siteRow?.name ?? null, newToday: tod.length, newYesterday: yes.length, needReply: started.length, needReplyUnassigned: started.filter((r) => !r.assignee_account_id).length, avgFirstMs: avgT, avgFirstYesterdayMs: avgY, waiting, waitingGrouped, done };
 }
 
 // 목록이 비어 있을 때 이유를 가르는 숫자(고른 사이트 범위): 진행 중 전체, 담당자 없음, 보류, 이 범위에 문의가 한 번이라도 있었는지(워크스페이스 전체)

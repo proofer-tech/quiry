@@ -4,7 +4,7 @@ import { faqPair } from "@/lib/widget-faq";
 import { signAvatar } from "@/lib/avatar-sign";
 import type { AvatarFields } from "@/lib/avatar";
 import { after } from "next/server";
-import { db, must, rpc } from "@/lib/db";
+import { db, must, rpc, readAll } from "@/lib/db";
 import { originAllowed, refreshFavicon } from "@/lib/favicon";
 import { isLocale, pickLocale, t as tr } from "@/lib/i18n";
 import { claimBand } from "@/lib/claimable";
@@ -44,10 +44,10 @@ const str = (v: unknown, max = 500) => (typeof v === "string" ? v.slice(0, max) 
 async function withTitles(v: Visitor, convs: Record<string, unknown>[]) {
   const ids = convs.map((c) => c.id as string);
   if (!ids.length) return convs;
-  const { data: rows } = await db().from("messages").select("conversation_id,sender_type,sender_account_id,body,created_at,sender_view")
-    .in("conversation_id", ids).eq("kind", "message").in("sender_type", ["contact", "operator"]).order("created_at").limit(2000);
+  const rows = await readAll<{ conversation_id: string; sender_type: string; sender_account_id: string | null; body: string | null; sender_view: unknown }>(() => db().from("messages").select("conversation_id,sender_type,sender_account_id,body,created_at,sender_view")
+    .in("conversation_id", ids).eq("kind", "message").in("sender_type", ["contact", "operator"]), ["created_at", "id"]);
   const first = new Map<string, string>(), lastOp = new Map<string, string>(), lastView = new Map<string, unknown>();
-  for (const m of rows ?? []) {
+  for (const m of rows) {
     if (m.sender_type === "contact" && !first.has(m.conversation_id)) first.set(m.conversation_id, String(m.body ?? "").slice(0, 120));
     if (m.sender_type === "operator" && m.sender_account_id) { lastOp.set(m.conversation_id, m.sender_account_id); lastView.set(m.conversation_id, m.sender_view); }
   }

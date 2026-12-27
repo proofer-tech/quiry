@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { db, must, rpc } from "../db";
+import { db, must, rpc, readAll } from "../db";
 import { identitiesOf as mcpIdentities } from "./contacts";
 import { identitiesOf, labelOf, listConversations } from "../console-data";
 import { parseInbox, type InboxQuery } from "../inbox-filter";
@@ -80,9 +80,11 @@ export function registerConversations(server: Srv) {
       // 설문 대화 id: form_id 가 있는 대화(form_id 를 주면 그 설문만). chat 은 그 밖의 대화
       let formConv: Set<string> | null = null;
       if (via) {
-        let fq = db().from("conversations").select("id").eq("workspace_id", t.workspaceId).not("form_id", "is", null).limit(20000);
-        if (a.form_id) fq = fq.eq("form_id", a.form_id);
-        formConv = new Set((must(await fq) as { id: string }[]).map((x) => x.id));
+        const fq = () => {
+          const q = db().from("conversations").select("id").eq("workspace_id", t.workspaceId).not("form_id", "is", null);
+          return a.form_id ? q.eq("form_id", a.form_id) : q;
+        };
+        formConv = new Set((await readAll<{ id: string }>(fq, ["id"])).map((x) => x.id));
       }
       const got = (await listConversations(c, { filter: "all", status: "open", adv, limit: 1000, contactId: a.contact_id }) as unknown as (Record<string, unknown> & { contact_label: string; locked: boolean })[])
         .filter((r) => !formConv || formConv.has(r.id as string) === (via === "form"))

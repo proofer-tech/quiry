@@ -282,7 +282,8 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
 // 켜지 않은 서비스(servicesOn)는 읽지 않는다. 고객 상세 활동과 같은 테이블이다(form_responses, contact.attributed, send_recipients).
 // ponytail: 서비스마다 최근 5000건만 훑는다. 그보다 오래된 활동만 있는 고객은 문의 활동으로 대체되거나 비어 보인다. 커지면 고객 id 묶음 조회로 바꾼다
 export type ListAct = { svc: "inquiry" | "form" | "link" | "send"; text: string; at: string };
-const ACT_SCAN = 5000;
+// ponytail: 서비스마다 최근 1000건(DB 가 한 번에 주는 상한)만 본다. 그보다 오래된 활동만 있는 고객은 마지막 활동이 빠진다. 필요해지면 DB 함수로 고객별 최신 1건을 읽는다
+const ACT_SCAN = 1000;
 async function latestActivities(ctx: ConsoleCtx, rows: ContactRow[]) {
   const L = ctx.locale, ws = ctx.workspace.id, on = servicesOn(ctx.workspace.settings);
   const want = new Set(rows.filter((r) => !r.locked).map((r) => r.id));
@@ -385,8 +386,8 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
   const convIds = convs.map((c) => c.id);
   const [sites, msgs, notices, events] = await Promise.all([
     sitesOf(ctx),
-    convIds.length ? must(await db().from("messages").select("conversation_id,sender_type,sender_account_id,kind,body,created_at,attachments").in("conversation_id", convIds).order("created_at").limit(5000)) as
-      { conversation_id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; created_at: string; attachments: { name?: string }[] | null }[] : [],
+    convIds.length ? readAll<{ conversation_id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; created_at: string; attachments: { name?: string }[] | null }>(
+      () => db().from("messages").select("conversation_id,sender_type,sender_account_id,kind,body,created_at,attachments").in("conversation_id", convIds), ["created_at", "id"]) : [],
     convIds.length ? (must(await db().from("notifications").select("conversation_id,deliveries(status,sent_at,channel_adapters(kind))").eq("audience", "contact").in("conversation_id", convIds)) as unknown as
       { conversation_id: string; deliveries: { status: string; sent_at: string | null; channel_adapters: { kind: string } | null }[] }[]) : [],
     must(await db().from("events").select("type,aggregate_id,actor,payload,created_at").eq("workspace_id", ctx.workspace.id)

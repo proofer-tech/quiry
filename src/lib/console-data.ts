@@ -99,8 +99,11 @@ export async function creditLockedCount(workspaceId: string) {
 
 export async function identitiesOf(ctx: ConsoleCtx, contactIds: string[]) {
   if (!contactIds.length) return new Map<string, Identity[]>();
-  const rows = must(await db().from("contact_identities").select("contact_id,kind,value,verified_at").in("contact_id", contactIds).order("created_at").order("id")) as
-    { contact_id: string; kind: string; value: string; verified_at: string | null }[];
+  // id 를 주소에 싣기 때문에 100개씩 끊는다(수백 개를 한 번에 보내면 URI too long)
+  const rows: { contact_id: string; kind: string; value: string; verified_at: string | null }[] = [];
+  for (let i = 0; i < contactIds.length; i += 100) {
+    rows.push(...await readAll<(typeof rows)[number]>(() => db().from("contact_identities").select("contact_id,kind,value,verified_at").in("contact_id", contactIds.slice(i, i + 100)), ["created_at", "id"]));
+  }
   const pii = ctx.can("contact.pii.read");
   const map = new Map<string, Identity[]>();
   for (const r of rows) {
@@ -179,7 +182,10 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   // 설문 뱃지가 응답 상세로 가도록 응답 id 를 붙인다(대화당 마지막 제출 1건)
   const fids = out.filter((r) => r.form_id && !r.locked).map((r) => r.id);
   if (fids.length) {
-    const resp = must(await db().from("form_responses").select("id,conversation_id").in("conversation_id", fids).eq("draft", false).order("created_at")) as { id: string; conversation_id: string }[];
+    const resp: { id: string; conversation_id: string }[] = [];
+    for (let i = 0; i < fids.length; i += 100) {
+      resp.push(...await readAll<(typeof resp)[number]>(() => db().from("form_responses").select("id,conversation_id").in("conversation_id", fids.slice(i, i + 100)).eq("draft", false), ["created_at", "id"]));
+    }
     const byC = new Map(resp.map((x) => [x.conversation_id, x.id]));
     out = out.map((r) => (byC.has(r.id) ? { ...r, form_response_id: byC.get(r.id) } : r));
   }
@@ -195,7 +201,7 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   const byConv = new Map<string, M[]>();
   const cand = out.filter((r) => !r.locked).map((r) => r.id);
   for (let i = 0; i < cand.length; i += 100) {
-    for (const m of must(await db().from("messages").select("conversation_id,kind,body,attachments,ai").in("conversation_id", cand.slice(i, i + 100)).limit(20000)) as M[]) {
+    for (const m of await readAll<M>(() => db().from("messages").select("conversation_id,kind,body,attachments,ai").in("conversation_id", cand.slice(i, i + 100)), ["id"])) {
       const l = byConv.get(m.conversation_id) ?? []; l.push(m); byConv.set(m.conversation_id, l);
     }
   }
@@ -244,12 +250,15 @@ export async function counts(ctx: ConsoleCtx, o: { widget?: string | null; filte
     base().gt("operator_unread_count", 0),
   ]);
   // 사이트별 진행 중 문의 수(내 범위, 고른 보기 안에서)
-  let wq = scope.apply(db().from("conversations").select("widget_id")).eq("workspace_id", ctx.workspace.id).eq("status", "open").or("form_id.is.null,started_at.not.is.null").limit(5000);
-  if (o.filter === "mine") wq = wq.eq("assignee_account_id", ctx.account.id);
-  if (o.filter === "unassigned") wq = wq.is("assignee_account_id", null);
-  if (o.filter === "unread") wq = wq.gt("operator_unread_count", 0);
+  const bySite = () => {
+    let q = scope.apply(db().from("conversations").select("widget_id")).eq("workspace_id", ctx.workspace.id).eq("status", "open").or("form_id.is.null,started_at.not.is.null");
+    if (o.filter === "mine") q = q.eq("assignee_account_id", ctx.account.id);
+    if (o.filter === "unassigned") q = q.is("assignee_account_id", null);
+    if (o.filter === "unread") q = q.gt("operator_unread_count", 0);
+    return q;
+  };
   const byWidget: Record<string, number> = {};
-  for (const r of must(await wq) as { widget_id: string | null }[]) if (r.widget_id) byWidget[r.widget_id] = (byWidget[r.widget_id] ?? 0) + 1;
+  for (const r of await readAll<{ widget_id: string | null }>(bySite, ["id"])) if (r.widget_id) byWidget[r.widget_id] = (byWidget[r.widget_id] ?? 0) + 1;
   return { mine: mine.count ?? 0, all: every.count ?? 0, unassigned: unassigned.count ?? 0, unread: unread.count ?? 0, byWidget };
 }
 

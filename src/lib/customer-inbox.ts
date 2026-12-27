@@ -1,5 +1,5 @@
 import "server-only";
-import { db, must } from "./db";
+import { db, must, readAll } from "./db";
 import { HttpError } from "./widget";
 import { buildDrawer, buildInbox, buildNewSheet, type CustomerSessionLike, type InboxConv, type InboxSite } from "./customer-core";
 
@@ -50,8 +50,8 @@ export async function newSheet(s: CustomerSessionLike) {
   if (!convs.length) return [];
   const ids = convs.map((c) => c.id);
   const created = new Map((must(await db().from("conversations").select("id,created_at").in("id", ids)) as { id: string; created_at: string }[]).map((r) => [r.id, r.created_at]));
-  // ponytail: 최근 메시지 2000건만 본다. 넘치면 오래된 서비스의 고객 메시지 시각이 빠져 대화 생성 시각으로 대신한다
-  const msgs = must(await db().from("messages").select("conversation_id,created_at").in("conversation_id", ids).eq("sender_type", "contact").order("created_at", { ascending: false }).limit(2000)) as { conversation_id: string; created_at: string }[];
+  // ponytail: 고객 메시지를 끝까지 읽는다. 한 고객의 메시지가 수만 건이 되면 conversations 에 마지막 고객 메시지 시각 열을 둔다
+  const msgs = await readAll<{ conversation_id: string; created_at: string }>(() => db().from("messages").select("conversation_id,created_at").in("conversation_id", ids).eq("sender_type", "contact").order("created_at", { ascending: false }), ["id"]);
   const lastMsg = new Map<string, string>();
   for (const m of msgs) if (!lastMsg.has(m.conversation_id)) lastMsg.set(m.conversation_id, m.created_at);
   return buildNewSheet(convs, sites, created, lastMsg);

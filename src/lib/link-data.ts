@@ -1,7 +1,7 @@
 import "server-only";
 import { loadPlanTable } from "./plan-load";
 import { randomBytes } from "node:crypto";
-import { db, must, rpc } from "./db";
+import { db, must, rpc, readAll } from "./db";
 import { fetchSiteMeta, toMailPng } from "./favicon";
 import { shortUrl } from "./base-url";
 import { skipScreenDenied } from "./brand";
@@ -139,10 +139,10 @@ export async function refreshLinkMeta(l: Pick<LinkRow, "id" | "target_url" | "fa
 export type LinkListQuery = { q?: string; from?: "all" | "manual" | "form"; period?: "7" | "30" | "90" | "all"; sort?: "recent" | "clicks" | "contacts" };
 export type LinkListItem = LinkRow & { short: string; clicks: number; visitors: number; contacts: number };
 export async function listLinks(wsId: string, f: LinkListQuery = {}) {
-  const rows = must(await db().from("links").select(LINK_COLS).eq("workspace_id", wsId).is("deleted_at", null).order("created_at", { ascending: false }).limit(2000)) as LinkRow[];
+  const rows = await readAll<LinkRow>(() => db().from("links").select(LINK_COLS).eq("workspace_id", wsId).is("deleted_at", null).order("created_at", { ascending: false }), ["id"]);
   const days = f.period === "all" ? null : Number(f.period ?? "30");
   const since = days ? new Date(Date.now() - days * 86400000).toISOString() : null;
-  const stats = must(await db().rpc("link_stats", { p_ws: wsId, p_since: since })) as { link_id: string; clicks: number; visitors: number; contacts: number }[];
+  const stats = await readAll<{ link_id: string; clicks: number; visitors: number; contacts: number }>(() => db().rpc("link_stats", { p_ws: wsId, p_since: since }), ["link_id"]);
   const by = new Map(stats.map((s) => [s.link_id, s]));
   const q = (f.q ?? "").trim().toLowerCase();
   let items: LinkListItem[] = rows.map((r) => ({ ...r, short: shortUrl(r.hash), clicks: Number(by.get(r.id)?.clicks ?? 0), visitors: Number(by.get(r.id)?.visitors ?? 0), contacts: Number(by.get(r.id)?.contacts ?? 0) }));
