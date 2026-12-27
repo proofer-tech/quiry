@@ -1,7 +1,7 @@
 // scripts/test-contact-all.sh 가 시드를 넣고 부른다. 고객 1,100명에서 목록, 조건, 발송 대상이 1,000줄에서 잘리지 않는지 본다.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { consentFilterOptions, contactsIndex, type ContactQuery } from "../src/lib/crm-data";
+import { contactsIndex, contactsPage, type ContactQuery } from "../src/lib/crm-data";
 import { condIds, condOptions, pickAllIds, systemCtx, type AudCond } from "../src/lib/send-audience";
 
 const W = "a1000000-0000-4000-8000-0000000000a1";
@@ -28,7 +28,7 @@ async function main() {
   assert.equal(await count({ status: ["open"] }), 1100, "문의 상태 조건");
   assert.equal(await count({ consent: { item: ITEM, channels: [], statuses: ["granted"] } }), 1100, "동의 조건");
   assert.equal(await count({ sendMail: ["bounced"] }), 10, "반송 상태");
-  assert.equal((await consentFilterOptions(ctx)).find((i) => i.id === ITEM)?.granted, 1100, "동의 항목의 건수");
+  assert.equal((await contactsPage(ctx, {}, { limit: 1 })).consentGranted[ITEM], 1100, "동의 항목의 건수");
 
   const ok = [...range(1, 1000), ...range(1006, 1090)];
   same(await condIds(ctx, {}), range(1, 1100), "조건 없는 condIds");

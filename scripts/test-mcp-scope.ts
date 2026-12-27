@@ -55,6 +55,15 @@ const srv = createServer((req, res) => {
       if (last === "account_has_site_permission") return json(body.p_site !== null && sitesFor(body.p_account, body.p_keys).includes(body.p_site));
       if (last === "account_site_ids") return json(sitesFor(body.p_account, body.p_keys));
       if (last === "c_merge_candidates") return json([C1, C2].map((c) => ({ contact_id: c, name: "n", kind: "email", value: RAW, last_seen_at: null })));
+      // 고객 목록: SQL 판정은 test-contacts-page 가 본다. 여기서는 TS 가 넘긴 범위, 검색어, 상태만 흉내 낸다
+      if (last === "contacts_page") {
+        const p = body.p;
+        const ids = contacts.filter((c) => c.workspace_id === body.p_ws
+          && (!p.contact_sites || convs.some((v) => v.contact_id === c.id && p.contact_sites.includes(v.widget_id)))
+          && (!p.q || c.name.includes(p.q))
+          && (!p.status.includes("closed") || convs.some((v) => v.contact_id === c.id && v.status === "closed"))).map((c) => c.id);
+        return json({ total: ids.length, matched: ids.length, rows: ids.map((id) => ({ id, total: 0, open: 0, snoozed: 0, closed: 0, lastConvAt: null, waitingSince: null, firstSeen: null, sites: [], assignees: [] })) });
+      }
       writes.push({ kind: last, body });
       return json(1);
     }

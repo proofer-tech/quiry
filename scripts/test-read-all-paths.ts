@@ -70,7 +70,6 @@ process.env.SUPABASE_URL = `http://127.0.0.1:${(srv.address() as AddressInfo).po
 process.env.SUPABASE_SECRET_KEY = "x";
 
 const { consenterItems, monthUsed, reportOf } = await import("../src/lib/send-data");
-const { consentFilterOptions } = await import("../src/lib/crm-data");
 const { idsIn, deleteWorkspaceData } = await import("../src/lib/privacy");
 
 const people = await consenterItems("w", "item");
@@ -86,9 +85,6 @@ assert.equal(r.hours[0], N, "시간별 열람");
 assert.equal(r.links.find((l) => l.url === "https://b.test/ses")?.recipients, N, "SES 클릭 통계");
 const log = r.links.find((l) => l.link_id === "L1")!;
 assert.deepEqual([log.recipients, log.clicks], [N, N], "링크 클릭 로그 통계");
-
-const opts = await consentFilterOptions({ workspace: { id: "w" } } as never);
-assert.equal(opts[0].granted, N, "동의 항목 옆 건수");
 
 assert.equal((await idsIn("messages", "conversation_id", ["conv"])).length, N, "idsIn");
 

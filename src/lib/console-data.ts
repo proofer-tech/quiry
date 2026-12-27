@@ -35,7 +35,9 @@ export function canReadAny(ctx: ConsoleCtx) { return ctx.can("conversation.read.
 
 // 사이트 범위: 권한 그룹의 사이트 권한은 고른 사이트에만 적용된다. 문의는 (보기 전체 권한이 있는 사이트) 또는 (내 담당이면서 담당 보기 권한이 있는 사이트)만 보인다.
 // 사이트 없는 옛 문의(widget_id null)는 모든 사이트 범위 그룹만 본다. 서버는 서비스 키라 RLS 를 건너뛰어 여기서 직접 건다.
-export type ConvScope = { any: boolean; apply: <T extends { or: (f: string) => T }>(q: T) => T; sites: string[] };
+// db: 같은 범위를 DB 함수(contacts_page)에 넘기는 값. 볼 수 있는 문의가 없으면 null
+export type ConvScope = { any: boolean; apply: <T extends { or: (f: string) => T }>(q: T) => T; sites: string[]; db: ConvScopeArgs | null };
+export type ConvScopeArgs = { all: true } | { sites: string[]; null: boolean; mine_sites: string[]; mine_null: boolean };
 const scopeCache = new WeakMap<ConsoleCtx, Promise<ConvScope>>();
 export function convScope(ctx: ConsoleCtx): Promise<ConvScope> {
   let p = scopeCache.get(ctx);
@@ -43,26 +45,30 @@ export function convScope(ctx: ConsoleCtx): Promise<ConvScope> {
   return p;
 }
 async function buildScope(ctx: ConsoleCtx): Promise<ConvScope> {
-  if (ctx.isOwner) return { any: true, apply: (q) => q, sites: await accountSiteIds(ctx, []) };
+  if (ctx.isOwner) return { any: true, apply: (q) => q, sites: await accountSiteIds(ctx, []), db: { all: true } };
   const part = async (key: string) => {
     const [ids, nul] = await Promise.all([accountSiteIds(ctx, [key]), canSite(ctx, key, null)]);
-    return [ids.length ? `widget_id.in.(${ids.join(",")})` : "", nul ? "widget_id.is.null" : ""].filter(Boolean).join(",");
+    return { ids, nul, or: [ids.length ? `widget_id.in.(${ids.join(",")})` : "", nul ? "widget_id.is.null" : ""].filter(Boolean).join(",") };
   };
   const [all, asg, sites] = await Promise.all([part("conversation.read.all"), part("conversation.read.assigned"), accountSiteIds(ctx, ["conversation.read.all", "conversation.read.assigned"])]);
-  const clauses = [all, asg ? `and(assignee_account_id.eq.${ctx.account.id},or(${asg}))` : ""].filter(Boolean);
-  if (!clauses.length) return { any: false, apply: (q) => q.or("id.is.null"), sites: [] };
-  return { any: true, apply: (q) => q.or(clauses.join(",")), sites };
+  const clauses = [all.or, asg.or ? `and(assignee_account_id.eq.${ctx.account.id},or(${asg.or}))` : ""].filter(Boolean);
+  if (!clauses.length) return { any: false, apply: (q) => q.or("id.is.null"), sites: [], db: null };
+  return { any: true, apply: (q) => q.or(clauses.join(",")), sites, db: { sites: all.ids, null: all.nul, mine_sites: asg.ids, mine_null: asg.nul } };
 }
 
 // 고객 범위: 모든 사이트 범위의 고객 권한이 있으면 전체(null), 아니면 고른 사이트에 연결된(contact_sites) 고객만
 // ponytail: 연결 5000행까지만 훑는다. 더 커지면 account_site_ids 기반 rpc 로 옮긴다
+// 고객 범위의 사이트 id. null 이면 전체(contacts_page 에도 이 값을 넘긴다)
+export async function contactSiteIds(ctx: ConsoleCtx) {
+  return (await canSite(ctx, "contact.read", null)) ? null : accountSiteIds(ctx, ["contact.read"]);
+}
 const contactCache = new WeakMap<ConsoleCtx, Promise<Set<string> | null>>();
 export function contactScope(ctx: ConsoleCtx): Promise<Set<string> | null> {
   let p = contactCache.get(ctx);
   if (!p) {
     p = (async () => {
-      if (await canSite(ctx, "contact.read", null)) return null;
-      const ids = await accountSiteIds(ctx, ["contact.read"]);
+      const ids = await contactSiteIds(ctx);
+      if (!ids) return null;
       if (!ids.length) return new Set<string>();
       const rows = await readAll<{ contact_id: string }>(() => db().from("contact_sites").select("contact_id").eq("workspace_id", ctx.workspace.id).in("widget_id", ids), ["contact_id", "widget_id"]);
       return new Set(rows.map((r) => r.contact_id));

@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { db, must } from "../db";
 import { maskIdentity } from "../identity";
-import { contactsIndex } from "../crm-data";
+import { contactsPage } from "../crm-data";
 import { listFieldDefs, fieldValuesOf, tagsOf } from "../lead";
 import { contactFilterShape, toContactQuery } from "./contact-admin";
 import { assertOpen, convScopeOf, contactInScope, json, logProcessingMcp, mcpCtx, notFound, requireKey, T, tokOf, type Srv } from "./guard";
@@ -32,7 +32,7 @@ export function registerContacts(server: Srv) {
     const no = requireKey(t, "contact.read");
     if (no) return no;
     // 콘솔 고객 목록과 같은 함수: 필터, 정렬, 고객 범위, 연락처 마스킹이 같다
-    const { rows: page, matched, total } = await contactsIndex(await mcpCtx(t), toContactQuery(a), { limit: a.limit, offset: (a.page - 1) * a.limit });
+    const { rows: page, matched, total } = await contactsPage(await mcpCtx(t), toContactQuery(a), { limit: a.limit, offset: (a.page - 1) * a.limit });
     const tf = await tagFieldsByName(t.workspaceId, page.filter((r) => !r.locked).map((r) => r.id));
     return json({ total, matched, contacts: page.map((r) => r.locked ? ({
       // 잠긴 고객: 콘솔 목록과 같은 값만(id, 시각, 사이트, 건수). 이름은 "새 고객", 내용과 연락처는 없다

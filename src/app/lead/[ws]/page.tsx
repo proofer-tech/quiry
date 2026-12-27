@@ -7,7 +7,7 @@ import { t, tn, type Locale } from "@/lib/i18n";
 import { requireAccount } from "@/lib/console-auth";
 import { lockedCount, membersOf } from "@/lib/console-data";
 import PartnerDialog from "@/components/console/PartnerDialog";
-import { contactsIndex, consentFilterOptions, savedSearches, sitesOf, VIEWS, fmtDuration, type ContactQuery } from "@/lib/crm-data";
+import { contactsPage, consentFilterOptions, savedSearches, sitesOf, VIEWS, fmtDuration, type ContactQuery } from "@/lib/crm-data";
 import { fmtShort, initial } from "@/components/console/fmt";
 import ContactLink from "@/components/console/ContactLink";
 import Avatar from "@/components/console/Avatar";
@@ -77,7 +77,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   };
   // 조건을 바꾸면 첫 쪽으로 돌아간다(href 가 page 를 싣지 않는다)
   const pageNo = Math.max(1, Math.floor(Number(one(sp.page))) || 1);
-  const [{ rows, total, draftCount, matched, viewCounts, facet, tagList, fieldDefs, columns, mailState, consentCounts, acts }, sites, members, saved, consentItems] = await Promise.all([contactsIndex(ctx, f, { activity: true, offset: (pageNo - 1) * PER_PAGE, limit: PER_PAGE }), sitesOf(ctx), membersOf(ctx), savedSearches(ctx), servicesOn(ctx.workspace.settings).send ? consentFilterOptions(ctx) : Promise.resolve([])]);
+  const [{ rows, total, draftCount, matched, viewCounts, facets, tagList, fieldDefs, columns, consentCounts, consentGranted, acts }, sites, members, saved, consentItems] = await Promise.all([contactsPage(ctx, f, { activity: true, offset: (pageNo - 1) * PER_PAGE, limit: PER_PAGE }), sitesOf(ctx), membersOf(ctx), savedSearches(ctx), servicesOn(ctx.workspace.settings).send ? consentFilterOptions(ctx) : Promise.resolve([])]);
   const siteOf = new Map(sites.map((s) => [s.id, s]));
   const multiSite = new Set(consentItems.map((i) => i.widget_id)).size > 1;
   const nameOf = (id: string) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? t(L, "console.common.memberFallback"); };
@@ -147,7 +147,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
     </details>
   );
   const SHOWN = 4;
-  const siteItems = sites.map((s) => <Check key={s.id} name="site" value={s.id} label={s.name} checked={f.sites!.includes(s.id)} n={facet("sites", (r) => r.sites.includes(s.id))} icon={<span className="q-fav" aria-hidden="true"><SiteIcon src={s.favicon} name={s.name} /></span>} />);
+  const siteItems = sites.map((s) => <Check key={s.id} name="site" value={s.id} label={s.name} checked={f.sites!.includes(s.id)} n={facets.sites[s.id] ?? 0} icon={<span className="q-fav" aria-hidden="true"><SiteIcon src={s.favicon} name={s.name} /></span>} />);
   const hiddenSelected = sites.slice(SHOWN).some((s) => f.sites!.includes(s.id));
 
   const nFilters = chips.length;
@@ -182,7 +182,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
           </Sec>
           {tagList.length > 0 && (
             <Sec title={t(L, "console.common.tags")} count={f.tags!.length} open>
-              <TagPicker selected={f.tags!} tags={tagList.map((x) => ({ id: x.id, name: x.name, color: x.color, n: facet("tags", (r) => r.tags.some((y) => y.id === x.id)) }))} />
+              <TagPicker selected={f.tags!} tags={tagList.map((x) => ({ id: x.id, name: x.name, color: x.color, n: facets.tags[x.id] ?? 0 }))} />
               {f.tags!.length > 0 && <div className="q-mode" role="group" aria-label={t(L, "console.contacts.tagModeLabel")}>
                 <label className={f.tagAll ? "" : "on"}><input type="radio" name="tagm" value="" defaultChecked={!f.tagAll} />{t(L, "console.contacts.tagMode.any")}</label>
                 <label className={f.tagAll ? "on" : ""}><input type="radio" name="tagm" value="all" defaultChecked={f.tagAll} />{t(L, "console.contacts.tagMode.all")}</label>
@@ -212,25 +212,23 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
             </Sec>
           )}
           <Sec title={t(L, "console.contacts.facet.status")} count={f.status!.length} open>
-            {STATUS.map(([k, l]) => <Check key={k} name="st" value={k} label={t(L, l)} checked={f.status!.includes(k)}
-              n={facet("status", (r) => k === "open" ? r.open > 0 : k === "waiting" ? !!r.waitingSince : k === "snoozed" ? r.snoozed > 0 : k === "closed" ? r.total > 0 && r.open + r.snoozed === 0 : r.total === 0)} />)}
+            {STATUS.map(([k, l]) => <Check key={k} name="st" value={k} label={t(L, l)} checked={f.status!.includes(k)} n={facets.status[k] ?? 0} />)}
           </Sec>
           {members.length > 0 && (
             <Sec title={t(L, "console.common.assignee")} count={f.who!.length}>
-              {members.map((m) => <Check key={m.id} name="who" value={m.id} label={m.name ?? m.email} checked={f.who!.includes(m.id)} n={facet("who", (r) => r.assignees.includes(m.id))} />)}
+              {members.map((m) => <Check key={m.id} name="who" value={m.id} label={m.name ?? m.email} checked={f.who!.includes(m.id)} n={facets.who[m.id] ?? 0} />)}
             </Sec>
           )}
           <Sec title={t(L, "console.common.lastSeen")} count={f.seen ? 1 : 0} value={f.seen ? lab(SEEN, f.seen) : undefined}>
             {SEEN.map(([k, l]) => <Radio key={k} name="seen" value={k} label={t(L, l)} checked={(f.seen ?? "") === k} />)}
           </Sec>
           <Sec title={t(L, "console.common.contactInfo")} count={f.contact!.length}>
-            {CONTACT.map(([k, l]) => <Check key={k} name="ct" value={k} label={t(L, l)} checked={f.contact!.includes(k)}
-              n={facet("contact", (r) => k === "email" ? r.identities.some((i) => i.kind === "email") : k === "phone" ? r.identities.some((i) => i.kind !== "email") : r.identities.some((i) => !!i.verified_at))} />)}
+            {CONTACT.map(([k, l]) => <Check key={k} name="ct" value={k} label={t(L, l)} checked={f.contact!.includes(k)} n={facets.contact[k] ?? 0} />)}
           </Sec>
           {servicesOn(ctx.workspace.settings).send && (
             <>
               <Sec title={t(L, "send.consent.title")} count={f.consent ? 1 : 0}>
-                {consentItems.map((i) => <Radio key={i.id} name="ci" value={i.id} label={multiSite && i.site ? `${i.name} (${i.site})` : i.name} checked={f.consent?.item === i.id} n={i.granted} />)}
+                {consentItems.map((i) => <Radio key={i.id} name="ci" value={i.id} label={multiSite && i.site ? `${i.name} (${i.site})` : i.name} checked={f.consent?.item === i.id} n={consentGranted[i.id] ?? 0} />)}
                 {f.consent && consentItem && (
                   <>
                     {CONSENT_CHANNELS.map((k) => <Check key={k} name="cch" value={k} label={t(L, `send.channel.${k}`)} checked={f.consent!.channels.includes(k)} />)}
@@ -242,12 +240,12 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
                 <a className="q-nav-item" href={SEND_ROUTES.termItem(ctx.workspace.slug)}><span>{t(L, "send.consent.manage")}</span></a>
               </Sec>
               <Sec title={t(L, "send.filter.title")} count={f.sendMail!.length}>
-                {(["off", "bounced"] as const).map((k) => <Check key={k} name="sm" value={k} label={t(L, `send.filter.${k}`)} checked={f.sendMail!.includes(k)} n={facet("sendMail", (r) => (mailState.get(r.id) ?? "on") === k)} />)}
+                {(["off", "bounced"] as const).map((k) => <Check key={k} name="sm" value={k} label={t(L, `send.filter.${k}`)} checked={f.sendMail!.includes(k)} n={facets.sendMail[k] ?? 0} />)}
               </Sec>
             </>
           )}
           <Sec title={t(L, "console.common.source")} count={f.src!.length}>
-            {SRC.map(([k, l]) => <Check key={k} name="src" value={k} label={t(L, l)} checked={f.src!.includes(k)} n={facet("src", (r) => (r.source === "channeltalk" || r.source === "import" ? r.source : "widget") === k)} />)}
+            {SRC.map(([k, l]) => <Check key={k} name="src" value={k} label={t(L, l)} checked={f.src!.includes(k)} n={facets.src[k] ?? 0} />)}
           </Sec>
           <Sec title={t(L, "console.common.firstVisit")} count={f.first ? 1 : 0} value={f.first ? lab(FIRST, f.first) : undefined}>
             {FIRST.map(([k, l]) => <Radio key={k} name="first" value={k} label={t(L, l)} checked={(f.first ?? "") === k} />)}
