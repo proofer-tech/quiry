@@ -362,6 +362,10 @@ export default function BlockEditor({ blocks, setBlocks, T, upload, wsBtn, varOp
 
   return (
     <div className="sd-docwrap" ref={root} onMouseUp={checkSel} onKeyUp={checkSel}>
+      {varOpts.length > 0 && (
+        <div className="sd-vbar"><span className="sd-muted">{T.bodyLabel}</span>
+          <button ref={vbtn} type="button" className="sd-btn outline xs" aria-haspopup="dialog" aria-expanded={!!vm} onMouseDown={(e) => { e.preventDefault(); if (vm) setVm(null); else openVarButton(); }}>{T.vBtn}</button></div>
+      )}
       <div className="sd-doc" role="group" aria-label={T.bodyLabel} onDragOver={onDragOver} onDrop={onDrop} onDragEnd={onDragEnd}>
         {blocks.map((b) => {
           // 옵션 있는 블록(버튼, 이미지, 여백): 손잡이를 끌면 옮기고 누르면 옵션 팝오버(시안 PR #140). 빠진 필수 값(버튼 https 링크, 이미지 대체 텍스트)이 있으면 주황

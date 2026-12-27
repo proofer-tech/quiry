@@ -10,7 +10,7 @@ import { join } from "node:path";
 import ts from "typescript";
 
 // ponytail: 총합과 파일별 줄 수만 비교한다. 한 줄을 지우고 다른 한 줄을 더하면 통과한다. 문제가 되면 줄 내용까지 비교한다
-const BASELINE = 20;
+const BASELINE = 17;
 
 const LANDING = "한국어 전용 랜딩(영어 주소가 따로 있거나 한국어 검색 유입용)";
 const LANDING_EN = "한국어 전용 랜딩, 영어 랜딩은 따로 만든다";
@@ -53,8 +53,7 @@ const EXCLUDE = {
   "src/lib/send-blocks.ts": [5, LAW],
   "src/app/send/Composer.tsx": [1, LAW],
   "src/lib/send-vars.ts": [5, DATA],
-  "src/lib/send-compose-vars.ts": [1, DATA, 2],
-  "src/lib/send-templates.ts": [1, DATA, 1],
+  "src/lib/send-templates.ts": [1, DATA],
   "src/lib/term-public.ts": [8, DATA],
   "src/lib/consent-notice.ts": [1, DATA],
   "src/app/term/md-wysiwyg.ts": [1, DATA],

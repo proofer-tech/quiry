@@ -41,9 +41,9 @@ const code = async (p: Promise<unknown>) => { try { await p; return "none"; } ca
   const c = await createTemplate("w", dirty);
   const keys = Object.keys(T.send_templates.find((r) => r.id === c.id)!);
   ok(!["audience", "scheduled_at", "recipients", "file"].some((k) => keys.includes(k)), "받는 사람, 보낼 때, 파일은 저장 안 된다");
-  ok(c.subject === "{파일.회사} 님" && c.blocks[0].runs[0].text === "안녕 {파일.회사} {파일.이름}" && !("values" in c.blocks[0].runs[0]), "파일 열 치환자는 이름만 남는다");
+  ok(c.subject === "{파일.회사} 님" && c.blocks[0].runs[0].text === "안녕 {file.회사} {파일.이름}" && !("values" in c.blocks[0].runs[0]), "파일 열 치환자는 이름만 남고 쓴 언어는 그대로다");
   ok(!("audience" in c.blocks[0]), "블록의 받는 사람 값도 버려진다");
   const u = await updateTemplate("w", c.id, { channel: "sms", name: "문자", body: "{file:열|x} 안녕", subject: "무시" });
-  ok(u.channel === "sms" && u.body === "{파일.열} 안녕" && u.subject === "" && u.blocks.length === 0, "문자는 본문만 남고 update 가 된다");
+  ok(u.channel === "sms" && u.body === "{file.열} 안녕" && u.subject === "" && u.blocks.length === 0, "문자는 본문만 남고 update 가 된다");
   await deleteTemplate("w", c.id); ok(!T.send_templates.some((r) => r.id === c.id), "일반 템플릿 delete");
 })();

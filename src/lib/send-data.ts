@@ -315,9 +315,9 @@ function renderFor(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "block
     ad: s.purpose === "ad" ? { prefix: t(L, "send.mail.adPrefix"), consent: t(L, "send.mail.adConsent"), pre: t(L, "send.mail.adPre"), tail: t(L, "send.mail.adTail") } : undefined,
   });
 }
-export function previewMail(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "blocks" | "links"> & { purpose?: SendRow["purpose"] }, name: string | null, L: Locale) {
+export function previewMail(ws: SendWs, s: Pick<SendRow, "subject" | "preheader" | "blocks" | "links"> & { purpose?: SendRow["purpose"] }, name: string | null, L: Locale, vars?: Vars) {
   const map = Object.fromEntries(Object.entries(s.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
-  return renderFor(ws, s, { name, unsubUrl: `${sendBaseUrl()}/u/preview` }, map, L);
+  return renderFor(ws, s, { name, unsubUrl: `${sendBaseUrl()}/u/preview`, vars }, map, L);
 }
 // 고지 미리보기: 실제 발송(withNoticeFrom -> renderFor, fromHeader, replyTo)과 같은 경로로 From, Reply-To, html, text 를 만든다
 export function renderNotice(ws0: SendWs, f: NoticeFrom, m: { subject: string; blocks: Block[] }, L: Locale = "ko") {
@@ -458,12 +458,17 @@ export async function sendTest(wsId: string, id: string, to: string[], L: Locale
   const members = new Set(rows.map((r) => r.accounts?.email?.trim().toLowerCase()));
   if (list.some((x) => !members.has(x))) throw new SendError("not_member");
   deliver ??= await wsDeliver(wsId);
-  const { html, text } = previewMail(ws, s, t(L, "send.mail.testName"), L);
+  // 치환자는 받는 멤버의 주소로 채운다. 그 주소가 고객이면 그 고객의 추가 필드를 쓰고, 값이 없으면 기본값이나 빈 글이다
+  const idents = must(await db().from("contact_identities").select("contact_id,value,verified_at").eq("workspace_id", wsId).eq("kind", "email").in("value", list)) as { contact_id: string; value: string; verified_at: string | null }[];
+  const contactOf = new Map(idents.sort((p, q) => Number(!!p.verified_at) - Number(!!q.verified_at)).map((x) => [x.value.toLowerCase(), x.contact_id]));
+  const name = t(L, "send.mail.testName");
+  const vars = await varsFor(wsId, list.map((email) => ({ contact_id: contactOf.get(email) ?? null, email, name })), mailTexts(s));
   let sent = 0, failed: unknown;
-  for (const addr of list) {
+  for (const [i, addr] of list.entries()) {
     const from = fromHeader(ws, true);
+    const { html, text } = previewMail(ws, s, name, L, vars[i]);
     try {
-      await deliver({ to: addr, from, subject: `${t(L, "send.mail.testPrefix")} ${withPurpose(s.subject, s.purpose) || t(L, "send.common.noSubject")}`, html, text, replyTo: replyTo(ws, null), unsubUrl: `${sendBaseUrl()}/u/preview`, tenant: ws.ses_tenant_name });
+      await deliver({ to: addr, from, subject: `${t(L, "send.mail.testPrefix")} ${fillSubject(withPurpose(s.subject, s.purpose), vars[i], L) || t(L, "send.common.noSubject")}`, html, text, replyTo: replyTo(ws, null), unsubUrl: `${sendBaseUrl()}/u/preview`, tenant: ws.ses_tenant_name });
       sent++;
     } catch (e) { // 한 명이 실패해도 나머지는 계속 보낸다
       const x = e as Error; // 실패 단계 구분: SES 전송

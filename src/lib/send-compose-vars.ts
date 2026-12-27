@@ -13,17 +13,18 @@ export function varOpts(people: Person[], fieldNames: string[], T: Record<string
     const ref = parseKey(key)!, have = people.filter((p) => valueOf(ref, toVars(p))).length;
     return { g, key, label, sample: people.map((p) => valueOf(ref, toVars(p))).find(Boolean) ?? "", have, total: people.length };
   };
-  return [mk("contact", "이름", T.vName), mk("contact", "이메일", T.vEmail),
-    ...fieldNames.filter((n) => n.trim() && !SAFE.test(n)).map((n) => mk("field", `필드.${n}`, n))];
+  // 본문에 넣는 키는 화면 언어를 따른다(사전의 tk*). 해석기는 두 언어를 모두 받는다
+  return [mk("contact", T.tkName, T.vName), mk("contact", T.tkEmail, T.vEmail),
+    ...fieldNames.filter((n) => n.trim() && !SAFE.test(n)).map((n) => mk("field", `${T.tkField}.${n}`, n))];
 }
 export const tokenOf = (o: VarOpt, def: string) => { const d = def.replace(/[{}|\n]/g, "").trim(); return `{${o.key}${d ? `|${d}` : ""}}`; };
 
 export const filterOpts = (opts: VarOpt[], q: string) => opts.filter((o) => !q || o.label.toLowerCase().includes(q.toLowerCase()) || o.key.toLowerCase().includes(q.toLowerCase()));
 
-// 글 조각들을 치환자 해석기에 넘길 글로 편다(이름 칩 {이름} 은 글자 {이름} 으로 본다)
+// 글 조각들을 치환자 해석기에 넘길 글로 편다(이름 칩은 글자 {name} 으로 본다. 해석 결과는 {이름} 과 같다)
 export function blockTexts(blocks: Block[]): string[] {
   const out: string[] = [];
-  const runs = (rs: { text: string; v?: true }[]) => rs.map((r) => (r.v ? "{이름}" : r.text)).join("");
+  const runs = (rs: { text: string; v?: true }[]) => rs.map((r) => (r.v ? "{name}" : r.text)).join("");
   for (const b of blocks) {
     if ("runs" in b) out.push(runs(b.runs));
     else if ("items" in b) for (const it of b.items) out.push(runs(it));

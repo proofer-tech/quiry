@@ -10,9 +10,9 @@ export type TemplateRow = { id: string; workspace_id: string | null; channel: "m
 export type TemplateInput = { channel: "mail" | "sms"; name: string; subject?: string; blocks?: unknown; body?: string; purpose?: "general" | "ad" | null; site_key?: string | null };
 const COLS = "id,workspace_id,channel,name,subject,blocks,body,system,system_key,purpose,site_key,used_count,created_by,updated_by,created_at,updated_at";
 
-// 받는 사람 파일 열 치환자({파일.열}, {file.열})는 이름만 남긴다. 값이나 기본값이 붙어 와도 떼어 낸다.
-const FILE_TOKEN = /\{(?:파일|file)[.:]([^}|:\n]{1,40})[^}\n]*\}/g;
-const nameOnly = (s: string) => s.replace(FILE_TOKEN, (_, n: string) => `{파일.${n.trim()}}`);
+// 받는 사람 파일 열 치환자({파일.열}, {file.열})는 이름만 남긴다. 값이나 기본값이 붙어 와도 떼어 낸다. 쓴 언어(파일, file)는 바꾸지 않는다.
+const FILE_TOKEN = /\{(파일|file)[.:]([^}|:\n]{1,40})[^}\n]*\}/g;
+const nameOnly = (s: string) => s.replace(FILE_TOKEN, (_, p: string, n: string) => `{${p}.${n.trim()}}`);
 const cleanRunsText = (r: Run): Run => ({ ...r, text: nameOnly(r.text) });
 function scrub(blocks: Block[]): Block[] {
   return blocks.map((b) => ("runs" in b ? { ...b, runs: b.runs.map(cleanRunsText) } : "items" in b ? { ...b, items: b.items.map((it) => it.map(cleanRunsText)) } : b));

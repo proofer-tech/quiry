@@ -50,9 +50,9 @@ const { registerSend } = require("../src/lib/mcp/send");
     const send = await createSend(ws, { type: "system" }, { subject: "시험", blocks: [{ type: "p", runs: [{ text: "본문" }] }] });
     const tested = async () => (await getSend(ws, send.id)).test_sent_at as string | null;
 
-    const got: string[] = [];
+    const got: string[] = [], mails: { subject: string; text: string }[] = [];
     let failFor = new Set<string>();
-    const deliver = async (m: { to: string }) => { if (failFor.has(m.to)) throw new Error("MessageRejected"); got.push(m.to); return { id: "fake" }; };
+    const deliver = async (m: { to: string }) => { if (failFor.has(m.to)) throw new Error("MessageRejected"); got.push(m.to); mails.push(m as never); return { id: "fake" }; };
     PROVIDERS.ses = deliver; // MCP 도구는 deliver 를 넘기지 않아 공급자를 바꿔 끼운다
     const tools: Record<string, { opts: { description: string; inputSchema: { safeParse: (v: unknown) => { success: boolean } } }; cb: (a: unknown, c: unknown) => Promise<{ isError?: boolean; content: { text: string }[] }> }> = {};
     registerSend({ registerTool: (n: string, opts: never, cb: never) => { tools[n] = { opts, cb }; } });
@@ -94,6 +94,19 @@ const { registerSend } = require("../src/lib/mcp/send");
     assert.ok(!inputSchema.safeParse({ send_id: send.id, to: [] }).success);
     assert.ok(/active members/.test(description) && !description.includes("5"), description);
     console.log("PASS MCP 입력에 5개 상한이 없고 설명이 규칙과 맞다");
+
+    // 치환자: 받는 주소가 고객이면 그 고객의 추가 필드까지 채운다(영어, 한국어 키 모두)
+    const cid = must(await db().from("contacts").insert({ workspace_id: ws, name: "c" }).select("id").single()).id;
+    must(await db().from("contact_identities").insert({ workspace_id: ws, contact_id: cid, kind: "email", value: mail("m1") }));
+    const def = must(await db().from("contact_field_defs").insert({ workspace_id: ws, name: "회사", kind: "text", position: 0 }).select("id").single()).id;
+    must(await db().from("contact_field_values").insert({ workspace_id: ws, contact_id: cid, field_id: def, value: "루프랩" }));
+    const toks = "{email} {field.회사} {필드.회사}";
+    const tpl = await createSend(ws, { type: "system" }, { subject: toks, blocks: [{ type: "p", runs: [{ text: toks }] }] });
+    mails.length = 0;
+    assert.equal(await sendTest(ws, tpl.id, [mail("m1")], "en", deliver), 1);
+    const filled = `${mail("m1")} 루프랩 루프랩`;
+    assert.ok(mails[0].subject.includes(filled) && mails[0].text.includes(filled), `${mails[0].subject} / ${mails[0].text}`);
+    console.log("PASS 시험 발송의 제목과 본문에서 치환자가 값으로 바뀐다");
 
     assert.deepEqual(await credit(), before);
     console.log("PASS 크레딧 장부와 잔액이 그대로다");

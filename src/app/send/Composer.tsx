@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import LkIcon from "@/app/link/LkIcon";
 import Icon from "@/components/console/Icon";
 import { cleanBlocks, fillVarsText, mailChecks, preflight, renderMail, stripAd, withPurpose, type Block, type Sender } from "@/lib/send-blocks";
-import { blockTexts, gaps, toVars, type Person } from "@/lib/send-compose-vars";
+import { blockTexts, gaps, toVars, varOpts, type Person } from "@/lib/send-compose-vars";
 import type { Audience } from "@/lib/send-data";
 import BlockEditor, { withIds, type EBlock } from "./BlockEditor";
 import SitePick, { type SitePickItem } from "@/components/console/SitePick";
@@ -49,7 +49,7 @@ export default function Composer(p: Props) {
   const first = useRef(true);
   const wrap = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState(412);
-  const [rv, setRv] = useState<{ people: Person[]; total: number }>({ people: [], total: 0 });
+  const [rv, setRv] = useState<{ people: Person[]; total: number; fieldNames: string[] }>({ people: [], total: 0, fieldNames: [] });
   const [who, setWho] = useState(0);
 
   const say = (m: string) => { setToast(m); setTimeout(() => setToast(null), 3200); };
@@ -80,9 +80,9 @@ export default function Composer(p: Props) {
 
   // 받는 사람별 미리보기(시안 NewsComposeVars): 고른 받는 사람의 이름, 이메일, 추가 필드를 불러온다
   useEffect(() => {
-    if (!audience.mode) { setRv({ people: [], total: 0 }); return; }
+    if (!audience.mode) { setRv({ people: [], total: 0, fieldNames: [] }); return; }
     let live = true;
-    const h = setTimeout(async () => { const r = await recipientVarsAction(ws, audience); if (live && r.ok) { setRv({ people: r.people, total: r.total }); setWho(0); } }, 300);
+    const h = setTimeout(async () => { const r = await recipientVarsAction(ws, audience); if (live && r.ok) { setRv({ people: r.people, total: r.total, fieldNames: r.fieldNames }); setWho(0); } }, 300);
     return () => { live = false; clearTimeout(h); };
   }, [ws, audience]);
 
@@ -98,6 +98,7 @@ export default function Composer(p: Props) {
   const cur = rv.people[Math.min(who, rv.people.length - 1)];
   const vars = cur ? toVars(cur) : { name: T.sampleName };
   const g = useMemo(() => gaps([subject, preheader, ...blockTexts(clean)], rv.people, T), [subject, preheader, clean, rv.people, T]);
+  const opts = useMemo(() => varOpts(rv.people, rv.fieldNames, T), [rv, T]);
   const html = useMemo(() => renderMail({
     subject: withPurpose(subject, purpose), preheader, blocks: clean, name: cur ? cur.name : T.sampleName, vars: cur ? toVars(cur) : undefined, nameFallback: T.nameFallback, sender, brandName: fromName,
     unsubUrl: "#", replyNote: T.replyNote, unsubLabel: T.unsubLabel, sentByLabel: p.hideBrand ? null : T.sentBy,
@@ -159,7 +160,7 @@ export default function Composer(p: Props) {
             <div className="sd-fromsel">{fromItem ? <SitePick locale={p.locale} kind="sender" variant="field" current={fromItem} items={p.senders} onPick={setFromKey} footHref={`/console/${ws}/settings/app/send/sender`} /> : <span>{fromName}</span>}<button type="button" className="sd-link" onClick={() => setDlg("sender")}>{T.senderEdit}</button></div>
           </div>
           <hr className="sd-hr" />
-          <BlockEditor blocks={blocks} setBlocks={(fn) => setBlocks(fn)} T={T} upload={upload} wsBtn={sender.btn_color} />
+          <BlockEditor blocks={blocks} setBlocks={(fn) => setBlocks(fn)} T={T} upload={upload} wsBtn={sender.btn_color} varOpts={opts} />
         </section>
         <aside className="sd-prev" aria-label={T.previewLabel}>
           <div className="sd-ph"><span>{T.previewTitle}</span>
