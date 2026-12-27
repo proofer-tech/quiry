@@ -16,6 +16,7 @@ $$;
 
 -- 지울 새 고객. 메일을 받았거나(받을 예정 포함), 대화나 응답이 있거나, 동의하거나 철회했거나, 사람이 고친 고객과
 -- 합쳐진 고객, 기기가 붙은 고객은 남긴다. 사람이 고쳤는지는 imported 가 아닌 contact.* 이벤트로 본다.
+-- 되돌리지 않은 다른 가져오기가 값을 채운 고객도 남긴다(import_contacts 의 filled, undraft. same 은 쓴 값이 없어 세지 않는다).
 create or replace function public.import_undo_remove(i imports) returns uuid[]
 language sql stable security definer set search_path = public as $$
   select coalesce(array_agg(x.id), '{}') from contacts x where x.import_id = i.id and x.merged_into is null
@@ -27,6 +28,8 @@ language sql stable security definer set search_path = public as $$
     and not exists (select 1 from send_recipients s where s.contact_id = x.id and s.status in ('queued', 'sending', 'sent'))
     and not exists (select 1 from consent_events c where c.workspace_id = i.workspace_id and c.contact_id = x.id and c.undone_at is null
       and c.id not in (select id from import_undo_events(i)))
+    and not exists (select 1 from import_contacts k join imports o on o.id = k.import_id
+      where k.contact_id = x.id and k.import_id <> i.id and k.outcome in ('filled', 'undraft') and o.status <> 'undone')
     and not exists (select 1 from events e where e.aggregate_type = 'contact' and e.aggregate_id = x.id
       and e.type in ('contact.updated', 'contact.tags_changed', 'contact.fields_changed', 'contact.send_pref_changed')
       and coalesce(e.payload->>'imported', '') <> 'true')

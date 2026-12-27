@@ -84,6 +84,7 @@ $$;
 do $$
 declare
   w uuid; a uuid; nt uuid; s1 uuid; imp uuid; r jsonb; p jsonb; before jsonb; first jsonb; n int; bad text; ops jsonb; setup_op jsonb; k text;
+  imp_b uuid; imp_c uuid; ids jsonb;
   mail uuid; terms uuid; e_memo uuid; e_draft uuid; e_refused uuid; e_agreed uuid; e_touch uuid; snd uuid; conv uuid; frm uuid; other uuid; ev bigint;
   t0 timestamptz := now() - interval '100 days';
 begin
@@ -193,5 +194,45 @@ begin
   update imports set created_at = now() where id = imp;
   perform cmd_import_undo(a, imp);
   assert not exists (select 1 from consents where contact_id = e_touch), '옛 이력도 되돌린다';
+
+  -- 4) 다른 가져오기가 값을 채운 새 고객: B 가 채우면 남고, 바뀐 것이 없거나(same) 채운 가져오기를 먼저 되돌렸으면 지운다
+  imp := cmd_import_begin(a, w, 'contacts', 'A.csv');
+  perform cmd_import_chunk(a, imp, 0, (select jsonb_agg(jsonb_build_object('t', 'c_new', 'ref', x, 'emails', jsonb_build_array(x || '@y.com'), 'memo', 'A 메모', 'tags', '["A태그"]'::jsonb))
+    from unnest(array['채움', '태그만', '같음', '이어짐', '먼저']) x) || jsonb_build_array(jsonb_build_object('t', 'c_new', 'ref', '임시', 'memo', '임시 A')));
+  perform cmd_import_finish(a, imp, 0);
+  assert (select draft from contacts where import_id = imp and memo = '임시 A'), '이름도 연락처도 없는 새 고객';
+  select jsonb_object_agg(split_part(value, '@', 1), contact_id) into ids from contact_identities where value like '%@y.com';
+  ids := ids || jsonb_build_object('임시', (select id from contacts where import_id = imp and memo = '임시 A'));
+  imp_b := cmd_import_begin(a, w, 'contacts', 'B.csv');
+  perform cmd_import_chunk(a, imp_b, 0, jsonb_build_array(
+    jsonb_build_object('t', 'c_upd', 'id', ids->>'채움', 'fill', true, 'name', 'B 이름', 'memo_add', 'B 메모', 'phones', '["+821012345678"]'::jsonb,
+      'tags', '["B태그"]'::jsonb, 'fields', '{"n:부서": "영업"}'::jsonb, 'sites', jsonb_build_array(s1)),
+    jsonb_build_object('t', 'c_upd', 'id', ids->>'태그만', 'fill', true, 'tags', '["B태그"]'::jsonb),
+    jsonb_build_object('t', 'c_upd', 'id', ids->>'임시', 'fill', true, 'name', 'B 풀림'),
+    jsonb_build_object('t', 'c_upd', 'id', ids->>'같음', 'fill', true, 'memo', '안 쓰임', 'tags', '["A태그"]'::jsonb),
+    jsonb_build_object('t', 'c_same', 'id', ids->>'이어짐')));
+  perform cmd_import_finish(a, imp_b, 0);
+  imp_c := cmd_import_begin(a, w, 'contacts', 'C.csv');
+  perform cmd_import_chunk(a, imp_c, 0, jsonb_build_array(jsonb_build_object('t', 'c_upd', 'id', ids->>'먼저', 'fill', true, 'name', 'C 이름')));
+  perform cmd_import_finish(a, imp_c, 0);
+  select jsonb_object_agg(k.key, c.outcome) into p from jsonb_each_text(ids) k join import_contacts c on c.contact_id = k.value::uuid and c.import_id in (imp_b, imp_c);
+  assert p = '{"채움": "filled", "태그만": "filled", "임시": "undraft", "같음": "same", "이어짐": "same", "먼저": "filled"}', p::text;
+  assert cmd_import_undo_preview(a, imp) @> '{"remove_contacts": 2, "keep_contacts": 4}', 'C 를 되돌리기 전에는 넷이 남는다';
+  perform cmd_import_undo(a, imp_c);
+  p := cmd_import_undo_preview(a, imp);
+  assert p @> '{"remove_contacts": 3, "keep_contacts": 3}', p::text;
+  r := cmd_import_undo(a, imp);
+  assert r->'removed_contacts' = p->'remove_contacts' and r->'kept_contacts' = p->'keep_contacts', p::text || r::text;
+  select string_agg(k.key, ',' order by k.key) into bad from jsonb_each_text(ids) k join contacts c on c.id = k.value::uuid;
+  assert bad = (select string_agg(x, ',' order by x) from unnest(array['채움', '태그만', '임시']) x), bad;
+  other := (ids->>'채움')::uuid;
+  assert (select name = 'B 이름' and memo = E'A 메모\nB 메모' from contacts where id = other), 'B 의 이름과 메모';
+  assert (select count(*) from contact_identities where contact_id = other and value in ('+821012345678', '채움@y.com')) = 2, 'B 의 휴대폰';
+  assert (select count(*) from contact_tag_links l join contact_tags t on t.id = l.tag_id where l.contact_id = other and t.name in ('A태그', 'B태그')) = 2, '태그';
+  assert (select value from contact_field_values where contact_id = other) = '영업', '필드 값';
+  assert exists (select 1 from contact_sites where contact_id = other and widget_id = s1), '사이트';
+  assert exists (select 1 from contact_tag_links l join contact_tags t on t.id = l.tag_id where l.contact_id = (ids->>'태그만')::uuid and t.name = 'B태그'), '태그만 채운 고객';
+  assert (select name from contacts where id = (ids->>'임시')::uuid) = 'B 풀림', '임시 저장이 풀린 고객';
+
   raise notice 'import undo ok';
 end $$;
