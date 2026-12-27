@@ -18,6 +18,8 @@ import { logged } from "@/lib/access-log";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+// 가져온 설문(form)은 이 계약 밖이라 kind 가 없는 것으로 본다. 되돌리기는 form-import 라우트가 한다
+const notForm = (k: ImportKind | "form") => (k === "form" ? null : k);
 const kindOf = (v: unknown): ImportKind | null => (v === "contacts" || v === "conversations" || v === "form_responses" ? v : null);
 const csvHeaders = (name: string) => ({ "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${name}"`, "cache-control": "no-store" });
 const SKIP_SHOWN = 50;
@@ -134,7 +136,7 @@ async function GET_(req: Request, { params }: { params: Promise<{ ws: string }> 
     if (!tokenOk(resultId)) return err("bad_request", 400);
     const imp = await belongsTo(wsCtx.workspace.id, resultId);
     if (!imp) return err("not_found", 404);
-    const ctx = await guard(params, imp.kind, imp.form_id);
+    const ctx = await guard(params, notForm(imp.kind), imp.form_id);
     if (ctx instanceof Response) return ctx;
     if (imp.status === "undone" || Date.parse(imp.applied_at ?? imp.created_at) + IMPORT_UNDO_MS <= Date.now()) return err("result_gone", 410);
     const body = await loadResult(ctx.workspace.id, imp.id);
@@ -225,7 +227,7 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
         const did = action === "apply" ? await importOf(wsCtx.workspace.id, b.token) : null;
         const imp = did && (await belongsTo(wsCtx.workspace.id, did.id));
         if (imp?.status !== "applied") return NextResponse.json({ error: "plan_gone" }, { status: 410 });
-        const ctx = await guard(params, imp.kind, imp.form_id);
+        const ctx = await guard(params, notForm(imp.kind), imp.form_id);
         if (ctx instanceof Response) return ctx;
         return NextResponse.json({ import_id: imp.id, n: Number(b.n) || 0, total: (imp.counts.chunk ?? 0) + 1, done: true, counts: imp.counts, saved: await savedCount(imp.id) });
       }
@@ -273,7 +275,7 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       if (!tokenOk(b.import_id)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
       const imp = await belongsTo(wsCtx.workspace.id, b.import_id);
       if (!imp) return NextResponse.json({ error: "not_found" }, { status: 404 });
-      const ctx = await guard(params, imp.kind, imp.form_id);
+      const ctx = await guard(params, notForm(imp.kind), imp.form_id);
       if (ctx instanceof Response) return ctx;
       const r = await undoImport(ctx.workspace.id, ctx.account.id, imp.id);
       if (imp.plan_token) await dropPlan(ctx.workspace.id, imp.plan_token); // 멈춘 가져오기를 되돌리면 이어서 할 것이 없다
@@ -286,7 +288,7 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       if (!tokenOk(b.import_id)) return err("bad_request", 400);
       const imp = await belongsTo(wsCtx.workspace.id, b.import_id);
       if (!imp) return err("not_found", 404);
-      const ctx = await guard(params, imp.kind, imp.form_id);
+      const ctx = await guard(params, notForm(imp.kind), imp.form_id);
       if (ctx instanceof Response) return ctx;
       const r = await undoPreview(ctx.account.id, imp.id);
       return NextResponse.json({ ...r, until: new Date(Date.parse(imp.applied_at ?? imp.created_at) + IMPORT_UNDO_MS).toISOString() });

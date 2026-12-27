@@ -5,6 +5,7 @@ import type { ConsoleCtx } from "./console-auth";
 import { accountSiteIds } from "./site-scope";
 import { siteIconOf } from "./console-data";
 import { isFormOpen } from "./form-submit";
+import { IMPORT_UNDO_MS } from "./import-store";
 import { t, type Locale } from "./i18n";
 
 // quiry 설문 목록 화면 데이터. 설문은 사이트(widgets)에 속하고, 기본 설문(위젯 연락처 받기)은 DB 에 없이 위젯 설정에서 만든다.
@@ -66,6 +67,34 @@ export function parseQuery(sp: Record<string, string | string[] | undefined>, ki
     q: one("q").trim().slice(0, 100), status: ["open", "closed", "locked"].includes(one("status")) ? one("status") : "",
     sort: SORTS[kind].includes(sort) ? sort : SORTS[kind][0], page: Math.max(1, Math.floor(Number(one("page"))) || 1), per: PER_OPTIONS.includes(per) ? per : 20,
   };
+}
+
+// 설문 한도. DB 트리거(forms_limit_check)와 같은 수: 워크스페이스 전체 설문을 보관한 것까지 센다. limit 이 null 이면 무제한
+export async function formQuota(ws: string): Promise<{ limit: number | null; used: number; blocked: boolean }> {
+  const limit = await rpc<number | null>("plan_value", { p_ws: ws, p_key: "form_limit" });
+  const r = await db().from("forms").select("id", { count: "exact", head: true }).eq("workspace_id", ws);
+  if (r.error) throw new Error(r.error.message);
+  const used = r.count ?? 0;
+  return { limit, used, blocked: limit !== null && used >= limit };
+}
+
+// 목록의 가져온 설문 표시. forms 는 loadSiteForms 의 결과 전체(보관 포함)를 넘긴다.
+// fresh: 가져온 지 24시간 안이고 응답이 없는 설문 id. undo: 가장 최근 가져오기를 되돌릴 수 있으면 그것, 아니면 null(판정은 DB 의 미리 보기)
+export async function formImports(ctx: ConsoleCtx, forms: Pick<FormItem, "id" | "n">[]): Promise<{ fresh: string[]; undo: { import_id: string; form_id: string } | null }> {
+  const n = new Map(forms.map((f) => [f.id, f.n]));
+  const rows = (must(await db().from("imports").select("id,form_id").eq("workspace_id", ctx.workspace.id).eq("kind", "form").eq("status", "applied")
+    .gt("applied_at", new Date(Date.now() - IMPORT_UNDO_MS).toISOString()).order("applied_at", { ascending: false })) as { id: string; form_id: string | null }[])
+    .filter((r): r is { id: string; form_id: string } => !!r.form_id && n.has(r.form_id));
+  let undo: { import_id: string; form_id: string } | null = null;
+  if (rows[0]) {
+    try {
+      await rpc("cmd_import_undo_preview", { p_account: ctx.account.id, p_import: rows[0].id });
+      undo = { import_id: rows[0].id, form_id: rows[0].form_id };
+    } catch (e) {
+      if (!/^(import_|form_not_found|forbidden:)/.test((e as Error).message)) throw e;
+    }
+  }
+  return { fresh: rows.filter((r) => n.get(r.form_id) === 0).map((r) => r.form_id), undo };
 }
 
 // 검색, 상태, 정렬을 적용하고 쪽으로 자른다

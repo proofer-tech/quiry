@@ -579,7 +579,7 @@ export async function applyAll(ws: string, account: string, via: "console" | "mc
 
 export async function belongsTo(ws: string, importId: string) {
   return must(await db().from("imports").select("id,kind,form_id,status,counts,created_at,applied_at,plan_token").eq("id", importId).eq("workspace_id", ws).maybeSingle()) as
-    { id: string; kind: ImportKind; form_id: string | null; status: string; counts: Record<string, number>; created_at: string; applied_at: string | null; plan_token: string | null } | null;
+    { id: string; kind: ImportKind | "form"; form_id: string | null; status: string; counts: Record<string, number>; created_at: string; applied_at: string | null; plan_token: string | null } | null;
 }
 
 export async function undoImport(ws: string, account: string, importId: string) {

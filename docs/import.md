@@ -324,3 +324,17 @@ DB 는 `20261228090000_import_sends.sql` 하나다. 앱 코드보다 먼저 적�
 - 되돌리지 않는 경우(위에서부터 먼저 걸리는 코드): `import_already_undone`, `import_undo_expired`(24시간), `form_not_found`(이미 지움), `forbidden:form.manage`, `import_form_has_responses`(임시 저장이 아닌 응답, 가져온 응답 포함), `import_form_published`(한 번이라도 공개), `import_form_edited`(이름, 질문, 설정, 사이트를 바꿈). 보관은 고친 것이 아니고, 값을 바꾸지 않고 저장한 것도 고친 것이 아니다.
 - 되돌릴 수 있는지만 볼 때는 `cmd_import_undo_preview` 를 부른다. 같은 코드로 거절하고, 되돌릴 수 있으면 수가 모두 0 이다.
 - `import.previewed` 는 서버가 낸다(DB 는 미리 보기를 기록하지 않는다).
+
+### 앱 서버 (티켓 b4f0c018)
+
+`/api/console/[ws]/form-import`. 만들기와 미리 보기는 `site_id` 가 필요하고 그 사이트의 `form.manage` 를 본다.
+
+| 요청 | 응답 |
+|---|---|
+| `POST ?action=preview&site_id=` (본문: CSV) | `{total, required, changed, lines, questions, warnings}`. `questions` 는 전부이고, 유형을 바꾼 질문은 `from`(파일에 적힌 원래 유형, 칸이 비면 `""`, 바꾸지 않았으면 `null`)과 `note`(이유)가 있다. `warnings` 는 건너뛰는 줄(질문이 빈 줄) 전부다. `import.previewed` `{kind: "form", via, questions}` 를 낸다 |
+| `POST ?action=create&site_id=&title=&name=&import_id=` | `{ok, form_id, count, import_id}`. `name`(파일 이름)과 `import_id`(호출자가 정하는 uuid)는 없어도 된다 |
+| `POST ?action=undo&import_id=` | `{ok, removed_forms, questions}`. 되돌릴 수 없으면 409 `{error, message}`. `error` 는 `undo_done`, `undo_expired`, `form_gone`, `form_has_responses`, `form_published`, `form_edited` |
+
+- `formImports(ctx, forms)` (`src/lib/forms-data.ts`): `forms` 는 `loadSiteForms` 결과 전체(보관 포함)다. `fresh` 는 가져온 지 24시간 안이고 응답이 없는 설문 id, `undo` 는 가장 최근 가져오기를 되돌릴 수 있으면 `{import_id, form_id}`, 아니면 `null` 이다.
+- `formQuota(ws)`: `{limit, used, blocked}`. DB 트리거처럼 워크스페이스 전체 설문을 보관한 것까지 센다. `limit: null` 은 무제한이다.
+- MCP: `import_form_csv` 는 `import_id` 도 돌려주고, `undo_import` 가 설문을 지운다. 설문의 `dry_run` 은 `{dry_run, import_id, removed_forms, questions, until}` 이다.

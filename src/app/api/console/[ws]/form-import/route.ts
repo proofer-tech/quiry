@@ -3,18 +3,18 @@ import { gunzipSync } from "node:zlib";
 import { requireAccount, Forbidden, assertCanSite } from "@/lib/console-auth";
 import { authGuard } from "@/lib/auth-user";
 import { db, must } from "@/lib/db";
-import { formOp } from "@/lib/form-ops";
+import { emitFormPreviewed, formImportUndo, formOp } from "@/lib/form-ops";
 import { decodeCsv, IMPORT_LIMITS, questionTemplateCsv, readQuestionPlan, warningText } from "@/lib/import-csv";
 import { logged } from "@/lib/access-log";
 
 export const dynamic = "force-dynamic";
-const SHOWN = 50;
 const uuid = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/.test(v) ? v : null);
 
 // 설문 가져오기(콘솔). 설문 이름, 사이트(site_id), 질문 CSV 로 비공개 설문과 질문을 만든다. 권한은 그 사이트의 form.manage.
 // GET ?template=1 질문 템플릿 CSV
 // POST ?action=preview&site_id=<사이트> (본문: CSV 바이트, x-gzip: 1 이면 gzip)  -> 계획만 계산한다. DB 에 쓰지 않는다
-// POST ?action=create&site_id=<사이트>&title=<설문 이름> (본문: preview 와 같다)  -> 같은 계산으로 만든다(form.created, via import)
+// POST ?action=create&site_id=<사이트>&title=<설문 이름>[&name=<파일 이름>&import_id=<uuid>] (본문: preview 와 같다)  -> 같은 계산으로 만든다. { form_id, count, import_id }
+// POST ?action=undo&import_id=<가져오기 id>  -> 가져온 설문을 지운다. 되돌릴 수 없으면 409 { error, message }
 async function guard(params: Promise<{ ws: string }>, siteId: string | null) {
   const { ws } = await params;
   const ctx = await requireAccount(ws);
@@ -39,6 +39,13 @@ async function GET_(req: Request, { params }: { params: Promise<{ ws: string }> 
 async function POST_(req: Request, { params }: { params: Promise<{ ws: string }> }) {
   try {
     const q = new URL(req.url).searchParams, action = q.get("action");
+    if (action === "undo") {
+      const { ws } = await params;
+      const ctx = await requireAccount(ws);
+      if (ctx.workspace.deleted_at) throw new Forbidden("workspace");
+      const r = await formImportUndo(ctx, q.get("import_id"));
+      return NextResponse.json(r.body, { status: r.status });
+    }
     if (action !== "preview" && action !== "create") return NextResponse.json({ error: "bad_request" }, { status: 400 });
     const g = await guard(params, q.get("site_id"));
     if (g.error) return g.error;
@@ -51,18 +58,19 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
     if ("error" in plan) return NextResponse.json({ error: plan.error, columns: plan.columns, limit: plan.limit }, { status: 422 });
     const { ctx, site } = g;
     if (action === "preview") {
-      // 유형을 바꾼 질문은 그 행에 이유(note)를 붙이고, 행에 붙일 수 없는 경고(질문이 빈 줄)만 warnings 로 둔다
-      const note = new Map(plan.warnings.filter((w) => w.code !== "noLabel").map((w) => [w.row, warningText(w, ctx.locale)]));
+      // 경고는 빠짐없이 싣는다: 유형을 바꾼 질문은 그 행에 원래 유형(from)과 이유(note), 건너뛰는 줄(질문이 빈 줄)은 warnings
+      const byRow = new Map(plan.warnings.filter((w) => w.code !== "noLabel").map((w) => [w.row, w]));
+      await emitFormPreviewed(ctx.workspace.id, ctx.account.id, "console", plan.total);
       return NextResponse.json({
         total: plan.total, required: plan.required, changed: plan.changed, lines: plan.lines,
-        questions: plan.questions.slice(0, SHOWN).map((q, i) => ({ ...q, note: note.get(plan.rows[i]) ?? "" })),
-        warnings: plan.warnings.filter((w) => w.code === "noLabel").slice(0, SHOWN).map((w) => ({ row: w.row, code: w.code, text: warningText(w, ctx.locale) })),
+        questions: plan.questions.map((q, i) => { const w = byRow.get(plan.rows[i]); return { ...q, from: w ? w.detail : null, note: w ? warningText(w, ctx.locale) : "" }; }),
+        warnings: plan.warnings.filter((w) => w.code === "noLabel").map((w) => ({ row: w.row, code: w.code, text: warningText(w, ctx.locale) })),
       });
     }
     const title = (q.get("title") ?? "").trim();
     if (!title) return NextResponse.json({ error: "invalid_title" }, { status: 400 });
     if (!plan.total) return NextResponse.json({ error: "empty" }, { status: 422 });
-    const r = await formOp(ctx, "form-import", { site_id: site, title, questions: plan.questions });
+    const r = await formOp(ctx, "form-import", { site_id: site, title, questions: plan.questions, file: q.get("name"), import_id: q.get("import_id") });
     return r ? NextResponse.json(r.body, { status: r.status }) : NextResponse.json({ error: "bad_request" }, { status: 400 });
   } catch (e) { return fail(e); }
 }

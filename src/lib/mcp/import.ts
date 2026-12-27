@@ -1,8 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { t as tr } from "../i18n";
 import { COL_ROLES, decodeCsv, questionTemplateCsv, readQuestionPlan, templateCsv, warningText, type ImportKind, type TableKind } from "../import-csv";
-import { formOp } from "../form-ops";
+import { emitFormPreviewed, formOp, formUndoRefusal } from "../form-ops";
 import { applyAll, belongsTo, buildFormPlan, buildPlan, emitPreviewed, formQuestions, formTemplateCsv, contactFieldNames, importLocale, IMPORT_PERM, IMPORT_UNDO_MS, isFail, tokenOk, undoImport, undoPreview, workspaceTz, type Plan } from "../import";
 import { askImport } from "../import-ask";
 import { dropPlan, fileHash } from "../import-store";
@@ -87,7 +86,7 @@ async function run(t: Tok, kind: "conversations" | "form_responses", csv: string
 }
 
 // 설문 질문 가져오기(설문 만들기). 콘솔 form-import 라우트와 같은 계획 함수(readQuestionPlan)와 같은 만들기 명령(formOp form-import)을 쓴다.
-// 권한은 그 사이트의 form.manage. 만들어진 설문은 비공개이고 form.created(via import)를 낸다.
+// 권한은 그 사이트의 form.manage. 만들어진 설문은 비공개이고 24시간 안에 undo_import 로 되돌린다. 이벤트는 SQL 이 낸다.
 async function formImportRun(t: Tok, siteId: string, title: string, csv: string, dry: boolean) {
   const no = requireKey(t, "form.manage");
   if (no) return no;
@@ -100,7 +99,10 @@ async function formImportRun(t: Tok, siteId: string, title: string, csv: string,
   if ("error" in plan) return err(plan.error === "missingColumn" ? `missing column: ${plan.columns}` : plan.error === "tooManyRows" ? `too many questions (max ${plan.limit})` : plan.error);
   const view = { total: plan.total, required: plan.required, changed: plan.changed, questions: plan.questions, warnings: plan.warnings.map((x) => ({ row: x.row, code: x.code, text: warningText(x, ctx.locale) })) };
   if (!plan.total) return err("empty");
-  if (dry) return json({ dry_run: true, ...view });
+  if (dry) {
+    await emitFormPreviewed(t.workspaceId, t.accountId, "mcp", plan.total);
+    return json({ dry_run: true, ...view });
+  }
   if (!title.trim()) return err("invalid_title");
   let r;
   try { r = await formOp(ctx, "form-import", { site_id: siteId, title, questions: plan.questions, _meta: { token_id: t.tokenId } }); } catch (e) { if (e instanceof Forbidden) return denied(e.key); throw e; }
@@ -202,22 +204,27 @@ export function registerImport(server: Srv) {
     const t = tokOf(ctx);
     const imp = await belongsTo(t.workspaceId, a.import_id);
     if (!imp) return notFound(T("import.err.notFound"));
-    const no = imp.kind === "form_responses" && imp.form_id ? await formGuard(t, imp.form_id) : requireKey(t, IMPORT_PERM[imp.kind]);
+    // 가져온 설문(form)과 설문 응답은 그 설문 사이트의 form.manage 로 판정한다. 지운 설문은 form_id 가 비어 키만 본다
+    const no = (imp.kind === "form" || imp.kind === "form_responses") && imp.form_id ? await formGuard(t, imp.form_id)
+      : requireKey(t, imp.kind === "form" ? "form.manage" : IMPORT_PERM[imp.kind]);
     if (no) return no;
     const loc = (await mcpCtx(t)).locale;
     try {
       const pre = await undoPreview(t.accountId, imp.id);
       // DB 는 계정의 권한만 본다. 동의를 되돌리려면 토큰에도 term.write 가 있어야 한다
       if (pre.void_consents && !t.keys.has("term.write")) return denied("term.write");
-      if (a.dry_run) return json({ dry_run: true, import_id: imp.id, ...pre, until: new Date(Date.parse(imp.applied_at ?? imp.created_at) + IMPORT_UNDO_MS).toISOString() });
+      const until = new Date(Date.parse(imp.applied_at ?? imp.created_at) + IMPORT_UNDO_MS).toISOString();
+      // 설문은 고객 수가 아니라 지울 설문과 질문 수를 준다(미리 보기의 판정은 같다)
+      if (a.dry_run) return json({ dry_run: true, import_id: imp.id, ...(imp.kind === "form" ? { removed_forms: 1, questions: imp.counts.questions } : pre), until });
       const r = await undoImport(t.workspaceId, t.accountId, imp.id);
       if (imp.plan_token) await dropPlan(t.workspaceId, imp.plan_token); // 멈춘 가져오기를 되돌리면 이어서 할 것이 없다
-      await logProcessingMcp(t, "contact.edit", { type: "import", id: imp.id }, { undo: imp.kind, ...r });
+      if (imp.kind !== "form") await logProcessingMcp(t, "contact.edit", { type: "import", id: imp.id }, { undo: imp.kind, ...r }); // 설문 되돌리기는 개인정보를 다루지 않는다
       return json({ undone: true, import_id: imp.id, ...r });
     } catch (e) {
       const m = (e as Error).message;
-      if (m === "import_undo_expired") return err(tr(loc, "import.err.undoExpired"));
-      if (m === "import_already_undone") return err(tr(loc, "import.err.undoDone"));
+      const why = formUndoRefusal(e, loc);
+      if (why) return err(why.message);
+      if (m === "forbidden:form.manage") return denied("form.manage");
       if (m === "forbidden:term.write") return denied("term.write");
       throw e;
     }

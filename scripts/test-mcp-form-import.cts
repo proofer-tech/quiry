@@ -15,7 +15,7 @@ const QS = [
   { key: "note", kind: "short_text", label: "메모", required: false, hidden: false, options: [] },
 ];
 const store = new Map<string, Buffer>(), rpcs: { fn: string; args: Record<string, unknown> }[] = [];
-let formExists = true;
+let formExists = true, importRow: Record<string, unknown> = {};
 const srv = createServer((req, res) => {
   const chunks: Buffer[] = [];
   req.on("data", (c) => chunks.push(c));
@@ -44,7 +44,7 @@ const srv = createServer((req, res) => {
     if (t === "form_questions") return rows(QS);
     if (t === "workspaces") return rows([{ id: "w", slug: "acme", plan: "pro", widget_locale: "ko", business_hours: null, owner_account_id: "o", deleted_at: null, locked_at: null }]);
     if (t === "accounts") return rows([{ id: "a", email: "a@x.com", name: "a", locale: "ko" }]);
-    if (t === "imports") return rows([{ id: IMP, kind: "form_responses", form_id: FORM, status: "applied", counts: {}, created_at: new Date().toISOString(), applied_at: new Date().toISOString() }]);
+    if (t === "imports") return rows([{ id: IMP, kind: "form_responses", form_id: FORM, status: "applied", counts: {}, ...importRow, created_at: new Date().toISOString(), applied_at: new Date().toISOString() }]);
     rows([]);
   });
 });
@@ -113,7 +113,15 @@ const srv = createServer((req, res) => {
   const qa = JSON.parse((await call("import_form_csv", K, { site_id: SITE, title: "새 설문", csv: qcsv, dry_run: false })).content[0].text);
   assert.equal(qa.dry_run, false); assert.equal(qa.form_id, FORM); assert.equal(qa.count, 3);
   assert.ok(rpcs.some((r) => r.fn === "cmd_form_import" && r.args.p_title === "새 설문"));
-  assert.ok(rpcs.some((r) => r.fn === "emit_event" && r.args.p_type === "form.created" && (r.args.p_payload as { via?: string }).via === "import"), "form.created via import");
+  assert.ok(rpcs.some((r) => r.fn === "cmd_form_import" && r.args.p_via === "mcp" && (r.args.p_meta as { token_id?: string }).token_id === "t" && r.args.p_account === "a"), "MCP 표시와 계정");
+  assert.ok(!rpcs.some((r) => r.fn === "emit_event" && r.args.p_type === "form.created"), "form.created 는 SQL 이 낸다");
+  assert.ok(rpcs.some((r) => r.fn === "emit_event" && r.args.p_type === "import.previewed" && (r.args.p_payload as { kind: string; questions: number }).kind === "form"));
+  // 가져온 설문 되돌리기: dry_run 은 설문과 질문 수, 실행은 같은 cmd_import_undo
+  importRow = { kind: "form", counts: { questions: 3 } };
+  const ud = JSON.parse((await call("undo_import", K, { import_id: IMP, dry_run: true })).content[0].text);
+  assert.equal(ud.removed_forms, 1); assert.equal(ud.questions, 3);
+  assert.ok(JSON.parse((await call("undo_import", K, { import_id: IMP, dry_run: false })).content[0].text).undone);
+  assert.equal((await call("undo_import", [], { import_id: IMP })).isError, true);
   assert.equal((await call("import_form_csv", [], { site_id: SITE, title: "x", csv: qcsv, dry_run: false })).isError, true);
   siteOk = false; assert.equal((await call("import_form_csv", K, { site_id: SITE, title: "x", csv: qcsv, dry_run: false })).isError, true, "사이트 범위 밖"); siteOk = true;
 

@@ -3,7 +3,7 @@ import { readFormDefaults } from "./app-settings";
 import { assertCanSite } from "./site-scope";
 import type { ConsoleCtx } from "./console-auth";
 import { db, must, rpc } from "./db";
-import { t } from "./i18n";
+import { t, type Locale } from "./i18n";
 
 // 설문 변경 이벤트(form.created, form.updated, form.status_changed, form.deleted). 콘솔과 MCP 가 같은 곳에서 낸다. MCP 는 b._meta 로 via, token_id 를 싣는다.
 export async function formEvent(ctx: ConsoleCtx, type: string, formId: string, payload: Record<string, unknown> = {}, meta: Record<string, unknown> = {}) {
@@ -28,10 +28,10 @@ export async function formOp(ctx: ConsoleCtx, op: string, b: Record<string, unkn
   const links = async () => op === "form-save" && uuid(b.form_id) ? (must(await db().from("form_questions").select("key").eq("form_id", b.form_id as string).in("key", [...RESERVED])) as { key: string }[]).map((x) => x.key) : [];
   const before = await links().catch(() => []); // 권한 검사는 formOpRun 이 하므로 여기서 실패해도 그쪽 오류가 나가게 둔다
   const r = await formOpRun(ctx, op, b);
-  if (r && r.status === 200) {
+  if (r && r.status === 200 && op !== "form-import") { // 가져오기의 이벤트는 cmd_form_import 가 같은 트랜잭션에서 낸다
     const meta = (b._meta ?? {}) as Record<string, unknown>;
     const id = String(b.form_id ?? (r.body as { form_id?: string }).form_id);
-    const ev = op === "form-create" ? ["form.created", {}] : op === "form-import" ? ["form.created", { via: "import" }] : op === "form-delete" ? ["form.deleted", {}] : op === "form-archive" ? ["form.status_changed", { status: "archived" }]
+    const ev = op === "form-create" ? ["form.created", {}] : op === "form-delete" ? ["form.deleted", {}] : op === "form-archive" ? ["form.status_changed", { status: "archived" }]
       : op === "form-header" ? ["form.updated", { change: "header", changed: (r.body as { changed: string[] }).changed }]
       : op === "form-status" ? ["form.status_changed", { status: (r.body as { status: string }).status }] : ["form.updated", { change: op.slice(5), ...(op === "form-save" ? linkChange(before, await links()) : {}) }];
     // 공유 창 드롭다운이 공개 상태(status)도 바꿨으면 form.status_changed 를 함께 낸다
@@ -53,18 +53,24 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
     if (r.error) { if (/form_limit/.test(r.error.message)) return { status: 403, body: { error: "form_limit" } }; throw new Error(r.error.message); }
     return { status: 200, body: { ok: true, form_id: r.data.id } };
   }
-  if (op === "form-import") { // 계획(readQuestionPlan 결과)으로 비공개 설문과 질문을 한 트랜잭션에 만든다. 되돌리기는 없다(설문을 지운다)
+  if (op === "form-import") { // 계획(readQuestionPlan 결과)으로 비공개 설문과 질문을 한 트랜잭션에 만든다. imports 기록과 이벤트도 SQL 이 남기고 formImportUndo 로 되돌린다
     const site = uuid(b.site_id);
     if (!site || !Array.isArray(b.questions)) return { status: 400, body: { error: "bad_request" } };
     const w = must(await db().from("widgets").select("id").eq("id", site).eq("workspace_id", ctx.workspace.id).maybeSingle());
     if (!w) return { status: 404, body: { error: "not_found" } };
     await assertCanSite(ctx, "form.manage", site);
     try {
-      const r = await rpc<{ form_id: string; count: number }>("cmd_form_import", { p_ws: ctx.workspace.id, p_site: site, p_title: str(b.title, 60), p_questions: b.questions });
+      const meta = (b._meta ?? {}) as Record<string, unknown>;
+      const r = await rpc<{ form_id: string; count: number; import_id: string }>("cmd_form_import", {
+        p_ws: ctx.workspace.id, p_site: site, p_title: str(b.title, 60), p_questions: b.questions,
+        p_account: ctx.account.id, p_import: uuid(b.import_id), p_via: meta.token_id ? "mcp" : "console", p_file: str(b.file, 200) || null, p_meta: meta,
+      });
       return { status: 200, body: { ok: true, ...r } };
     } catch (e) {
       const m = /(form_limit|duplicate_key|invalid_key|invalid_title|too_many_questions):?([^\s]*)/.exec((e as Error).message);
       if (m) return { status: m[1] === "form_limit" ? 403 : 400, body: { error: m[1], ...(m[2] ? { key: m[2] } : {}) } };
+      if ((e as Error).message === "bad_import_id") return { status: 400, body: { error: "bad_request" } };
+      if ((e as Error).message.startsWith("forbidden:")) return { status: 403, body: { error: "forbidden" } };
       throw e;
     }
   }
@@ -155,6 +161,40 @@ async function formOpRun(ctx: ConsoleCtx, op: string, b: Record<string, unknown>
   } catch (e) {
     const m = /(duplicate_key|invalid_key|invalid_title|too_many_questions|consent_required|consent_item_invalid):?([^\s]*)/.exec((e as Error).message);
     if (m) return { status: 400, body: { error: m[1], key: m[2] } };
+    throw e;
+  }
+}
+
+// 설문 가져오기 미리 보기 이벤트(콘솔과 MCP). 상태를 바꾸지 않아 이벤트만 쓴다. 아직 설문이 없어 form_id 는 없다
+export async function emitFormPreviewed(ws: string, account: string, via: "console" | "mcp", questions: number) {
+  await rpc("emit_event", { p_ws: ws, p_type: "import.previewed", p_agg_type: "workspace", p_agg_id: ws, p_actor: { type: "operator", id: account }, p_payload: { kind: "form", via, questions, visibility: "internal" } });
+}
+
+// 가져온 설문 되돌리기. 판정(24시간, 응답, 공개, 수정, 권한)은 cmd_import_undo 가 한다. 거절하면 이유를 message 로 준다
+const UNDO_ERRORS: Record<string, [string, string]> = {
+  import_undo_expired: ["undo_expired", "import.err.undoExpired"], import_already_undone: ["undo_done", "import.err.undoDone"],
+  import_form_has_responses: ["form_has_responses", "import.err.formHasResponses"], import_form_published: ["form_published", "import.err.formPublished"],
+  import_form_edited: ["form_edited", "import.err.formEdited"], form_not_found: ["form_gone", "import.err.formGone"],
+};
+export function formUndoRefusal(e: unknown, L: Locale): { error: string; message: string } | null {
+  const x = UNDO_ERRORS[(e as Error).message];
+  return x ? { error: x[0], message: t(L, x[1]) } : null;
+}
+export async function formImportUndo(ctx: ConsoleCtx, importId: unknown): Promise<FormOpResult> {
+  const id = uuid(importId);
+  if (!id) return { status: 400, body: { error: "bad_request" } };
+  const imp = must(await db().from("imports").select("form_id").eq("id", id).eq("workspace_id", ctx.workspace.id).eq("kind", "form").maybeSingle()) as { form_id: string | null } | null;
+  if (!imp) return { status: 404, body: { error: "not_found" } };
+  const f = imp.form_id ? must(await db().from("forms").select("widget_id").eq("id", imp.form_id).eq("workspace_id", ctx.workspace.id).maybeSingle()) as { widget_id: string } | null : null;
+  if (f) await assertCanSite(ctx, "form.manage", f.widget_id);
+  else if (!ctx.can("form.manage")) return { status: 403, body: { error: "forbidden" } };
+  try {
+    const r = await rpc<{ removed_forms: number; questions: number }>("cmd_import_undo", { p_account: ctx.account.id, p_import: id });
+    return { status: 200, body: { ok: true, ...r } };
+  } catch (e) {
+    const no = formUndoRefusal(e, ctx.locale);
+    if (no) return { status: 409, body: no };
+    if ((e as Error).message.startsWith("forbidden:")) return { status: 403, body: { error: "forbidden" } };
     throw e;
   }
 }
