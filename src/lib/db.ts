@@ -18,6 +18,17 @@ export function must<T>(r: { data: T | null; error: { message: string; code?: st
   return r.data as T;
 }
 
+// PostgREST 는 한 번에 1000줄까지만 준다. 범위를 옮겨 가며 끝까지 읽는다. make 는 부를 때마다 새 조회를 만든다
+type Ranged = { order(col: string): Ranged; range(from: number, to: number): PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }> };
+export async function readAll<T>(make: () => unknown, keys: string[]) {
+  const out: T[] = [];
+  for (;;) {
+    const part = must(await keys.reduce((q, k) => q.order(k), make() as Ranged).range(out.length, out.length + 999)) as T[];
+    out.push(...part);
+    if (part.length < 1000) return out;
+  }
+}
+
 export async function rpc<T = unknown>(fn: string, args: Record<string, unknown>): Promise<T> {
   return must(await db().rpc(fn, args)) as T;
 }

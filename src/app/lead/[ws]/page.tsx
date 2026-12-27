@@ -35,6 +35,7 @@ const FIRST: [string, string][] = [["", "common.all"], ["7d", "console.contacts.
 const CONTACT: [string, string][] = [["email", "console.contacts.contactFacet.hasEmail"], ["phone", "console.contacts.contactFacet.hasMobile"], ["verified", "console.common.verified"]];
 const SRC: [string, string][] = [["widget", "console.common.widget"], ["channeltalk", "console.common.channelTalk"], ["import", "console.common.import"]];
 const SORT: [string, string][] = [["seen", "console.contacts.sort.seen"], ["conv", "console.contacts.sort.conv"], ["first", "console.contacts.sort.first"], ["name", "console.contacts.sort.name"]];
+const PER_PAGE = 300;
 const MULTI = ["site", "st", "who", "ct", "src", "sm", "cch", "cst"] as const;
 
 export const generateMetadata = consoleTitle("console.contacts.title");
@@ -70,11 +71,13 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   const lab = (list: [string, string][], k: string | undefined, fallback = "") => { const e = list.find(([x]) => x === k); return e ? t(L, e[1]) : fallback; };
   const f: ContactQuery = {
     q: one(sp.q), sites: list(sp.site), status: list(sp.st), who: list(sp.who), seen: one(sp.seen), contact: list(sp.ct), src: list(sp.src),
-    drafts: one(sp.draft) === "1", first: one(sp.first), view: one(sp.view) ?? "all", sort: one(sp.sort) ?? "seen",
+    drafts: one(sp.draft) === "1", first: one(sp.first), view: one(sp.view) ?? "all", sort: one(sp.sort) ?? "seen", imp: one(sp.imp),
     sendMail: list(sp.sm), consent: servicesOn(ctx.workspace.settings).send ? parseConsent(sp) : undefined, tags: one(sp.tag)?.split(",").filter(Boolean) ?? [], tagAll: one(sp.tagm) === "all",
     fields: Object.fromEntries(Object.entries(sp).filter(([k]) => k.startsWith("f.")).flatMap(([k, v]) => (one(v) ? [[k.slice(2), one(v)!]] : []))),
   };
-  const [{ rows, total, draftCount, matched, viewCounts, facet, tagList, fieldDefs, columns, mailState, consentCounts, acts }, sites, members, saved, consentItems] = await Promise.all([contactsIndex(ctx, f, { activity: true }), sitesOf(ctx), membersOf(ctx), savedSearches(ctx), servicesOn(ctx.workspace.settings).send ? consentFilterOptions(ctx) : Promise.resolve([])]);
+  // 쪽 넘기기는 가져오기 조건이 있을 때만 쓴다. 조건을 바꾸면 첫 쪽으로 돌아간다(href 가 page 를 싣지 않는다)
+  const pageNo = f.imp ? Math.max(1, Math.floor(Number(one(sp.page))) || 1) : 1;
+  const [{ rows, total, draftCount, matched, viewCounts, facet, tagList, fieldDefs, columns, mailState, consentCounts, acts }, sites, members, saved, consentItems] = await Promise.all([contactsIndex(ctx, f, { activity: true, offset: (pageNo - 1) * PER_PAGE, limit: PER_PAGE }), sitesOf(ctx), membersOf(ctx), savedSearches(ctx), servicesOn(ctx.workspace.settings).send ? consentFilterOptions(ctx) : Promise.resolve([])]);
   const siteOf = new Map(sites.map((s) => [s.id, s]));
   const multiSite = new Set(consentItems.map((i) => i.widget_id)).size > 1;
   const nameOf = (id: string) => { const m = members.find((x) => x.id === id); return m?.name ?? m?.email ?? t(L, "console.common.memberFallback"); };
@@ -84,7 +87,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
   const href = (patch: Record<string, string | string[] | null>) => {
     const p = new URLSearchParams();
     const cur: Record<string, string[]> = {
-      q: list(sp.q), site: f.sites!, st: f.status!, who: f.who!, seen: list(sp.seen), ct: f.contact!, src: f.src!, sm: f.sendMail!, first: list(sp.first), ...consentParams(f.consent),
+      q: list(sp.q), site: f.sites!, st: f.status!, who: f.who!, seen: list(sp.seen), ct: f.contact!, src: f.src!, sm: f.sendMail!, first: list(sp.first), ...consentParams(f.consent), imp: f.imp ? [f.imp] : [],
       draft: f.drafts ? ["1"] : [], view: f.view === "all" ? [] : [f.view!], sort: f.sort === "seen" ? [] : [f.sort!],
       tag: f.tags!.length ? [f.tags!.join(",")] : [], tagm: f.tagAll && f.tags!.length > 0 ? ["all"] : [],
       ...Object.fromEntries(Object.entries(f.fields!).map(([id, v]) => [`f.${id}`, [v]])),
@@ -156,6 +159,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
       <AutoForm action={base} className="q-side q-fside-form" aria-label={t(L, "console.contacts.filtersLabel")}>
         {f.view !== "all" && <input type="hidden" name="view" value={f.view} />}
         {f.sort !== "seen" && <input type="hidden" name="sort" value={f.sort} />}
+        {f.imp && <input type="hidden" name="imp" value={f.imp} />}
         <h1>{t(L, "console.contacts.title")}</h1>
         <div>
           <label className="q-search">
@@ -263,7 +267,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
           <div className="end">
           <ColumnPicker label={t(L, "console.contacts.columns")} empty={t(L, "console.contacts.columnsNone")} fields={fieldDefs} on={columns.map((d) => d.id)} action={setContactColumns.bind(null, ws)} />
           <AutoForm action={base} className="end">
-            {Object.entries(sp).filter(([k]) => k !== "sort").flatMap(([k, v]) => list(v).map((x, i) => <input key={`${k}${i}`} type="hidden" name={k} value={x} />))}
+            {Object.entries(sp).filter(([k]) => k !== "sort" && k !== "page").flatMap(([k, v]) => list(v).map((x, i) => <input key={`${k}${i}`} type="hidden" name={k} value={x} />))}
             <label className="sr-only" htmlFor="crm-sort">{t(L, "console.contacts.sort")}</label>
             <select id="crm-sort" name="sort" className="q-input sm" defaultValue={f.sort}>{SORT.map(([k, l]) => <option key={k} value={k}>{t(L, l)}</option>)}</select>
             <noscript><button className="q-btn outline">{t(L, "console.contacts.sort")}</button></noscript>
@@ -299,7 +303,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
           </>}>
         <div className="q-res-body">
           {rows.length === 0 ? (
-            <p className="q-empty">{t(L, total === 0 ? "console.contacts.empty" : "console.contacts.noMatch")}</p>
+            <p className="q-empty">{t(L, total === 0 && !f.imp ? "console.contacts.empty" : "console.contacts.noMatch")}</p>
           ) : (
             <table className="q-table q-crm-table">
               <thead><tr>{canTag && <th className="sel"><input type="checkbox" data-sel-all aria-label={t(L, "console.contacts.bulk.selectAll")} /></th>}<th>{t(L, "console.common.customer")}</th><th>{t(L, "console.common.tags")}</th><th>{t(L, "console.common.sites")}</th><th>{t(L, "console.contacts.lastActivity")}</th><th>{t(L, "console.common.lastSeen")}</th><th>{t(L, "console.common.firstVisit")}</th><th>{t(L, "console.common.source")}</th>{columns.map((d) => <th key={d.id} className="c-fld">{d.name}</th>)}</tr></thead>
@@ -348,7 +352,14 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
               </tbody>
             </table>
           )}
-          {matched > rows.length && <p className="q-muted" style={{ padding: "12px 24px" }}>{tn(L, "console.contacts.truncated", rows.length)}</p>}
+          {!f.imp && matched > rows.length && <p className="q-muted" style={{ padding: "12px 24px" }}>{tn(L, "console.contacts.truncated", rows.length)}</p>}
+          {f.imp && matched > PER_PAGE && (
+            <nav className="q-active" aria-label={t(L, "console.contacts.pager")}>
+              {pageNo > 1 && <Link prefetch={false} className="q-btn outline" href={href({ page: String(pageNo - 1) })}>{t(L, "console.contacts.prevPage")}</Link>}
+              <span className="q-muted q-num">{pageNo} / {Math.ceil(matched / PER_PAGE)}</span>
+              {pageNo * PER_PAGE < matched && <Link prefetch={false} className="q-btn outline" href={href({ page: String(pageNo + 1) })}>{t(L, "console.contacts.nextPage")}</Link>}
+            </nav>
+          )}
         </div>
         </BulkTags>
       </section>

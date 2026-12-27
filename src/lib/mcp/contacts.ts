@@ -26,14 +26,13 @@ export function registerContacts(server: Srv) {
   server.registerTool("search_contacts", {
     title: T("mcp.searchContacts.title"),
     description: T("mcp.searchContacts.description"),
-    inputSchema: z.object({ ...contactFilterShape, limit: z.number().int().min(1).max(100).default(20) }),
+    inputSchema: z.object({ ...contactFilterShape, limit: z.number().int().min(1).max(100).default(20), page: z.number().int().min(1).default(1) }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
     const no = requireKey(t, "contact.read");
     if (no) return no;
     // 콘솔 고객 목록과 같은 함수: 필터, 정렬, 고객 범위, 연락처 마스킹이 같다
-    const { rows, matched, total } = await contactsIndex(await mcpCtx(t), toContactQuery(a));
-    const page = rows.slice(0, a.limit);
+    const { rows: page, matched, total } = await contactsIndex(await mcpCtx(t), toContactQuery(a), { limit: a.limit, offset: (a.page - 1) * a.limit });
     const tf = await tagFieldsByName(t.workspaceId, page.filter((r) => !r.locked).map((r) => r.id));
     return json({ total, matched, contacts: page.map((r) => r.locked ? ({
       // 잠긴 고객: 콘솔 목록과 같은 값만(id, 시각, 사이트, 건수). 이름은 "새 고객", 내용과 연락처는 없다

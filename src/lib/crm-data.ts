@@ -2,7 +2,7 @@ import { servicesOn } from "./services-on";
 import "server-only";
 import { firstReplyGap, isAgentReply } from "@/lib/reply-rules";
 import { INTL_LOCALE, t as tr, tn, type Locale } from "./i18n";
-import { db, must } from "./db";
+import { db, must, readAll } from "./db";
 import type { ConsoleCtx } from "./console-auth";
 import { siteIconOf, canReadAny, contactScope, convScope, labelOf, type Identity } from "./console-data";
 import { displayIdentity, identityMatches } from "./identity";
@@ -37,6 +37,7 @@ export type ContactQuery = {
   q?: string; sites?: string[]; status?: string[]; who?: string[]; seen?: string; contact?: string[]; src?: string[]; first?: string;
   view?: string; sort?: string;
   drafts?: boolean; // 임시 고객도 포함. 기본은 뺀다
+  imp?: string; // 가져오기 한 번에 든 고객만(import_contacts). 없는 id 는 0명
   sendMail?: string[]; // 발송 상태(off 모든 메일 받지 않기, bounced 반송). 센드를 켠 워크스페이스에서만 쓴다. 옛 저장 조건의 on 도 읽는다
   consent?: ConsentCond; // 동의 조건(항목 하나, 채널, 상태, 사이트, 버전). consents 를 조회한다
   tags?: string[]; tagAll?: boolean; fields?: Record<string, string>; // 태그 id, '모두' 여부, { 필드 id: 조건 } (docs/contact-tags.md 4절)
@@ -52,13 +53,18 @@ export function fieldMatch(d: Pick<FieldDef, "kind">, cond: string, value: strin
   return (!a || value >= a) && (!b || value <= b); // date: YYYY-MM-DD 는 문자열 순서가 날짜 순서다
 }
 
+// 고객 목록이 읽는 표. full(가져온 고객만 볼 때)이면 잘리지 않게 끝까지 읽는다.
+// ponytail: full 은 워크스페이스 전체를 1000줄씩 읽는다. 고객이 10만을 넘으면 DB 함수로 거른다
+async function rowsOf<T>(full: boolean, keys: string[], make: () => unknown) {
+  return full ? readAll<T>(make, keys) : must(await (make() as PromiseLike<{ data: unknown; error: { message: string } | null }>)) as T[];
+}
+
 // 접근 가능한 문의: 전체 보기 권한이 없으면 내 담당만
-async function convsOf(ctx: ConsoleCtx, contactIds?: string[]) {
+async function convsOf(ctx: ConsoleCtx, full: boolean) {
   if (!canReadAny(ctx)) return [] as Conv[];
-  let q = (await convScope(ctx)).apply(db().from("conversations").select("id,contact_id,status,widget_id,assignee_account_id,last_message_at,last_message_sender,created_at"))
-    .eq("workspace_id", ctx.workspace.id).limit(5000);
-  if (contactIds) q = q.in("contact_id", contactIds);
-  return must(await q) as Conv[];
+  const scope = await convScope(ctx);
+  return rowsOf<Conv>(full, ["id"], () => scope.apply(db().from("conversations").select("id,contact_id,status,widget_id,assignee_account_id,last_message_at,last_message_sender,created_at"))
+    .eq("workspace_id", ctx.workspace.id).limit(5000));
 }
 
 // 권한 범위 안 사이트만(사이트 필터와 고객 상세의 사이트 칩)
@@ -73,8 +79,7 @@ function firstSeenOf(createdAt: string, convs: { created_at: string; last_messag
   return [createdAt, ...convs.flatMap((x) => [x.created_at, x.last_message_at])].filter(Boolean).sort()[0];
 }
 
-function aggregate(c: { id: string; created_at: string }, convs: Conv[]) {
-  const mine = convs.filter((x) => x.contact_id === c.id);
+function aggregate(c: { id: string; created_at: string }, mine: Conv[]) {
   const open = mine.filter((x) => x.status === "open");
   const waiting = open.filter((x) => x.last_message_sender === "contact").map((x) => x.last_message_at).sort();
   const last = mine.map((x) => x.last_message_at).sort().at(-1) ?? null;
@@ -122,9 +127,15 @@ export const VIEWS = [
 // 회원 ID(external_id) 일부 일치, 대소문자 무시. q 는 소문자로 들어온다.
 export const memberIdMatches = (ext: string | null | undefined, q: string) => !!ext && ext.toLowerCase().includes(q);
 
-export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { limit?: number; contacts?: number; activity?: boolean } = {}) {
-  const contacts = must(await db().from("contacts").select("id,name,external_id,source,import_id,created_at,last_seen_at,avatar_animal,avatar_color,locked_at,draft").eq("workspace_id", ctx.workspace.id)
-    .is("merged_into", null).is("deleted_at", null).limit(opt.contacts ?? 2000)) as { id: string; name: string | null; external_id: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null; draft: boolean; import_id: string | null }[];
+export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { limit?: number; offset?: number; contacts?: number; activity?: boolean } = {}) {
+  // 가져오기 조건: import_contacts 에 이어진 고객만 DB 에서 고른다(id 1만 개는 주소에 못 싣는다). uuid 가 아니면 없는 id 로 본다
+  const imp = f.imp === undefined ? null : /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(f.imp) ? f.imp : "00000000-0000-0000-0000-000000000000";
+  const full = imp !== null;
+  const contacts = await rowsOf<{ id: string; name: string | null; external_id: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null; draft: boolean; import_id: string | null; import_contacts?: unknown }>(full, ["id"], () => {
+    const q = db().from("contacts").select(`id,name,external_id,source,import_id,created_at,last_seen_at,avatar_animal,avatar_color,locked_at,draft${full ? ",import_contacts!inner(import_id)" : ""}`).eq("workspace_id", ctx.workspace.id)
+      .is("merged_into", null).is("deleted_at", null).limit(opt.contacts ?? 2000);
+    return full ? q.eq("import_contacts.import_id", imp) : q;
+  });
   const cs = await contactScope(ctx);
   if (cs) contacts.splice(0, contacts.length, ...contacts.filter((c) => cs.has(c.id)));
   const live = new Set(contacts.filter((c) => !c.locked_at).map((c) => c.id)); // 잠긴 고객의 연락처는 읽지 않는다(같은 고객 후보에도 안 들어간다)
@@ -135,8 +146,8 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
   const valIds = [...new Set([...condIds, ...columns.map((d) => d.id)])];
   const tagById = new Map(tagList.map((x) => [x.id, x]));
   const [tagRows, valRows] = await Promise.all([
-    must(await db().from("contact_tag_links").select("contact_id,tag_id").eq("workspace_id", ctx.workspace.id).limit(50000)) as { contact_id: string; tag_id: string }[],
-    valIds.length ? must(await db().from("contact_field_values").select("contact_id,field_id,value").eq("workspace_id", ctx.workspace.id).in("field_id", valIds).limit(50000)) as { contact_id: string; field_id: string; value: string }[] : [],
+    rowsOf<{ contact_id: string; tag_id: string }>(full, ["contact_id", "tag_id"], () => db().from("contact_tag_links").select("contact_id,tag_id").eq("workspace_id", ctx.workspace.id).limit(50000)),
+    valIds.length ? rowsOf<{ contact_id: string; field_id: string; value: string }>(full, ["contact_id", "field_id"], () => db().from("contact_field_values").select("contact_id,field_id,value").eq("workspace_id", ctx.workspace.id).in("field_id", valIds).limit(50000)) : [],
   ]);
   const tagMap = new Map<string, Tag[]>();
   for (const r of tagRows) { const x = tagById.get(r.tag_id); if (x) tagMap.set(r.contact_id, [...(tagMap.get(r.contact_id) ?? []), x]); }
@@ -145,9 +156,9 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
   for (const r of valRows) valMap.set(r.contact_id, { ...(valMap.get(r.contact_id) ?? {}), [r.field_id]: r.value });
   const conds = defs.filter((d) => f.fields?.[d.id]);
   const [identRows, convs, siteRows] = await Promise.all([
-    must(await db().from("contact_identities").select("contact_id,kind,value,verified_at").eq("workspace_id", ctx.workspace.id).limit(20000)) as { contact_id: string; kind: string; value: string; verified_at: string | null }[],
-    convsOf(ctx),
-    must(await db().from("contact_sites").select("contact_id,widget_id").eq("workspace_id", ctx.workspace.id).limit(20000)) as { contact_id: string; widget_id: string }[],
+    rowsOf<{ contact_id: string; kind: string; value: string; verified_at: string | null }>(full, ["id"], () => db().from("contact_identities").select("contact_id,kind,value,verified_at").eq("workspace_id", ctx.workspace.id).limit(20000)),
+    convsOf(ctx, full),
+    rowsOf<{ contact_id: string; widget_id: string }>(full, ["contact_id", "widget_id"], () => db().from("contact_sites").select("contact_id,widget_id").eq("workspace_id", ctx.workspace.id).limit(20000)),
   ]);
   const siteMap = new Map<string, string[]>();
   for (const r of siteRows) siteMap.set(r.contact_id, [...(siteMap.get(r.contact_id) ?? []), r.widget_id]);
@@ -164,8 +175,8 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
   const mailState = new Map<string, "on" | "off" | "bounced">();
   if (servicesOn(ctx.workspace.settings).send) {
     const [offRows, bounceRows] = await Promise.all([
-      must(await db().from("contacts").select("id").eq("workspace_id", ctx.workspace.id).not("send_mail_off_at", "is", null).limit(50000)) as { id: string }[],
-      must(await db().from("contact_identities").select("contact_id,bounced_at").eq("workspace_id", ctx.workspace.id).eq("kind", "email").limit(50000)) as { contact_id: string; bounced_at: string | null }[],
+      rowsOf<{ id: string }>(full, ["id"], () => db().from("contacts").select("id").eq("workspace_id", ctx.workspace.id).not("send_mail_off_at", "is", null).limit(50000)),
+      rowsOf<{ contact_id: string; bounced_at: string | null }>(full, ["id"], () => db().from("contact_identities").select("contact_id,bounced_at").eq("workspace_id", ctx.workspace.id).eq("kind", "email").limit(50000)),
     ]);
     const off = new Set(offRows.map((r) => r.id));
     const good = new Set(bounceRows.filter((r) => !r.bounced_at).map((r) => r.contact_id)), bad = new Set(bounceRows.filter((r) => r.bounced_at).map((r) => r.contact_id));
@@ -179,7 +190,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
     const [itemRows, textRows, cRows] = await Promise.all([
       must(await db().from("consent_items").select("template_key").eq("workspace_id", wsId).eq("id", itemId).limit(1)) as { template_key: string | null }[],
       must(await db().from("consent_texts").select("id,version,effective_on,seq").eq("workspace_id", wsId).eq("item_id", itemId).not("published_at", "is", null).order("effective_on", { ascending: false }).order("seq", { ascending: false })) as { id: string; version: string }[],
-      must(await db().from("consents").select("contact_id,status,text_id").eq("workspace_id", wsId).eq("item_id", itemId).limit(50000)) as { contact_id: string; status: "granted" | "withdrawn"; text_id: string | null }[],
+      rowsOf<{ contact_id: string; status: "granted" | "withdrawn"; text_id: string | null }>(full, ["contact_id"], () => db().from("consents").select("contact_id,status,text_id").eq("workspace_id", wsId).eq("item_id", itemId).limit(50000)),
     ]);
     const byContact = new Map(cRows.map((r) => [r.contact_id, r]));
     consentFacts = {
@@ -190,9 +201,11 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
   }
 
   // 임시 고객(draft)은 기본에서 뺀다. 포함하면 rows, matched, facet 에만 들어가고 total 과 빠른 보기 숫자는 일반 고객만 센다
-  let pool: ContactRow[] = contacts.map(({ locked_at, import_id, ...c0 }) => {
+  const convMap = new Map<string, Conv[]>();
+  for (const x of convs) { const l = convMap.get(x.contact_id); if (l) l.push(x); else convMap.set(x.contact_id, [x]); }
+  let pool: ContactRow[] = contacts.map(({ locked_at, import_id, import_contacts, ...c0 }) => {
     const c = { ...c0, source: c0.source !== "channeltalk" && import_id ? "import" : c0.source }; // 가져오기로 만든 고객은 source 가 quiry 라서 import_id 로 가른다
-    const ag = { ...aggregate(c, convs), sites: siteMap.get(c.id) ?? [] };
+    const ag = { ...aggregate(c, convMap.get(c.id) ?? []), sites: siteMap.get(c.id) ?? [] };
     return locked_at
       ? { id: c.id, draft: c.draft, name: null, label: c.draft ? tr(ctx.locale, "console.common.unnamedCustomer") : "", source: "", created_at: c.created_at, last_seen_at: null, identities: [], tags: [], ...ag, open: 0, snoozed: 0, closed: 0, lastConvAt: null, waitingSince: null, assignees: [], locked: true }
       : { ...c, label: labelOf(c.name, ids.get(c.id), ctx.locale), identities: ids.get(c.id) ?? [], tags: tagMap.get(c.id) ?? [], fields: valMap.get(c.id), ...ag };
@@ -260,7 +273,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
         : sort === "name" ? a.label.localeCompare(b.label, INTL_LOCALE[ctx.locale])
           : seenAt(b) - seenAt(a));
 
-  const shownRows = rows.slice(0, opt.limit ?? 300);
+  const shownRows = rows.slice(opt.offset ?? 0, (opt.offset ?? 0) + (opt.limit ?? 300));
   const acts = opt.activity ? await latestActivities(ctx, shownRows) : new Map<string, ListAct>();
   return { rows: shownRows, acts, total: all.length, draftCount: draftRows.length, matched: rows.length, viewCounts, facet, tagList, fieldDefs: defs, columns, mailState, consentCounts };
 }

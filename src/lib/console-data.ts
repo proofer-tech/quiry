@@ -2,7 +2,7 @@ import { signAvatar } from "./avatar-sign";
 import "server-only";
 import { periodRange, type InboxQuery, type InboxStatus } from "./inbox-filter";
 import { selectMsgs } from "@/lib/chat/server";
-import { db, must, rpc } from "./db";
+import { db, must, rpc, readAll } from "./db";
 import type { ConsoleCtx } from "./console-auth";
 import type { Attachment } from "./attachments";
 import { attachmentPathOk, signAttachmentUrl } from "./attachment-storage";
@@ -64,7 +64,7 @@ export function contactScope(ctx: ConsoleCtx): Promise<Set<string> | null> {
       if (await canSite(ctx, "contact.read", null)) return null;
       const ids = await accountSiteIds(ctx, ["contact.read"]);
       if (!ids.length) return new Set<string>();
-      const rows = must(await db().from("contact_sites").select("contact_id").eq("workspace_id", ctx.workspace.id).in("widget_id", ids).limit(5000)) as { contact_id: string }[];
+      const rows = await readAll<{ contact_id: string }>(() => db().from("contact_sites").select("contact_id").eq("workspace_id", ctx.workspace.id).in("widget_id", ids), ["contact_id", "widget_id"]);
       return new Set(rows.map((r) => r.contact_id));
     })();
     contactCache.set(ctx, p);

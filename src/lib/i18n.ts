@@ -975,6 +975,9 @@ export const ko: Record<string, string> = {
   "console.contacts.bulk.all": "{n}명 모두",
   "console.contacts.bulk.none": "고른 고객에게 달린 태그가 없어요.",
   "console.contacts.bulk.selectAll": "이 목록 모두 고르기",
+  "console.contacts.pager": "고객 목록 쪽 넘기기",
+  "console.contacts.prevPage": "이전",
+  "console.contacts.nextPage": "다음",
   "console.contacts.bulk.selectRow": "{name} 고르기",
   "console.contactFields.title": "추가 필드",
   "console.contactFields.noChoice": "선택 안 함",
@@ -3272,7 +3275,7 @@ export const ko: Record<string, string> = {
   // src/app/api/mcp/route.ts:88 | MCP client. Tool title (reply).
   "mcp.reply.title": "답장 보내기",
   // src/app/api/mcp/route.ts:141 | MCP client. Tool description.
-  "mcp.searchContacts.description": "콘솔 고객 목록과 같은 필터와 정렬로 고객을 찾는다. query 는 이름, 이메일, 휴대폰 일부, 문의 내용에 걸린다. 연락처 원문은 contact.pii.read 권한이 있을 때만 보인다. 이름, 연락처, 회원 ID 가 모두 없는 임시 고객(draft)은 기본으로 빠지고 include_drafts: true 로 포함한다.",
+  "mcp.searchContacts.description": "콘솔 고객 목록과 같은 필터와 정렬로 고객을 찾는다. query 는 이름, 이메일, 휴대폰 일부, 문의 내용에 걸린다. 연락처 원문은 contact.pii.read 권한이 있을 때만 보인다. 이름, 연락처, 회원 ID 가 모두 없는 임시 고객(draft)은 기본으로 빠지고 include_drafts: true 로 포함한다. import_id 를 넘기면 그 가져오기에 든 고객(새로 만든, 채운, 그대로인 고객)만 찾는다. 다음 쪽은 page 로 받는다.",
   // src/app/api/mcp/route.ts:140 | MCP client. Tool title (search_contacts).
   "mcp.searchContacts.title": "고객 찾기",
   // src/app/api/mcp/route.ts:111 | MCP client. Tool description; enum values stay as is.
@@ -6062,6 +6065,9 @@ export const en: Record<string, string> = {
   "console.contacts.bulk.all": "All {n}",
   "console.contacts.bulk.none": "The selected customers have no tags.",
   "console.contacts.bulk.selectAll": "Select everyone in this list",
+  "console.contacts.pager": "Customer list pages",
+  "console.contacts.prevPage": "Previous",
+  "console.contacts.nextPage": "Next",
   "console.contacts.bulk.selectRow": "Select {name}",
   "console.contactFields.title": "Extra fields",
   "console.contactFields.noChoice": "None",
@@ -7659,7 +7665,7 @@ export const en: Record<string, string> = {
   "mcp.attachment.unsupported_type": "This file type can't be sent (executable)",
   "mcp.reply.description": "Replies to the customer. This is sent to the customer, so call it only after a person has reviewed the content. If the customer isn't viewing the chat, a notification goes to their contact info after a debounce delay. attachments carry files from upload_attachment. ai is required: true if an AI wrote the reply, false if you are sending words a person wrote.",
   "mcp.reply.title": "Send reply",
-  "mcp.searchContacts.description": "Finds customers with the same filters and sort as the console customer list. query matches part of a name, email, mobile number, or conversation text. Full contact info is shown only with the contact.pii.read permission. Draft customers (no name, contact info, or member ID) are left out by default; pass include_drafts: true to include them.",
+  "mcp.searchContacts.description": "Finds customers with the same filters and sort as the console customer list. query matches part of a name, email, mobile number, or conversation text. Full contact info is shown only with the contact.pii.read permission. Draft customers (no name, contact info, or member ID) are left out by default; pass include_drafts: true to include them. Pass import_id to find only the customers in that import (new, filled, and unchanged). Use page for the next page.",
   "mcp.searchContacts.title": "Search customers",
   "mcp.setStatus.description": "open (Reopen), snoozed (Snooze, requires snooze_until), closed (Close).",
   "mcp.setStatus.title": "Conversation status",

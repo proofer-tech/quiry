@@ -201,6 +201,6 @@ type Numbers = {                          // null 은 답을 기다리는 숫자
 
 - `import_contacts_csv`: 지금 인자(`csv`, `dry_run`, `site_id`, `stibee_mail`, `extra_columns`)에 `enable_term`, `ad_channel`, `no_date`, `terms`, `terms_texts`, `columns`, `consented_only` 를 더한다. 값은 `Answers` 와 같고 `site_id` 는 `site`, `extra_columns` 는 `extra` 다. dry_run 은 `PlanView` 에서 token 과 expires_at 을 뺀 것을 돌려준다. 필수 질문이 남은 채 반영하면 쓰지 않고 `{"error": "questions_left", "questions": [...]}`, 한도를 넘으면 `{"error": "over_limit", "after", "limit"}` 다. 질문과 숫자는 콘솔의 from=lead 와 같다.
 - `undo_import`: `dry_run`(기본 false)이 참이면 undo_preview 와 같은 수를 돌려준다.
-- `search_contacts` 와 콘솔 고객 목록: `import_id`(콘솔 주소는 `?imp=<id>`)로 거른다. 기준은 `import_contacts` 다.
+- `search_contacts` 와 콘솔 고객 목록: `import_id`(콘솔 주소는 `?imp=<id>`)로 거른다. 기준은 `import_contacts` 다. uuid 가 아니거나 없는 id 는 0명이다. 다음 쪽은 콘솔 `?page=<n>`(가져오기 조건이 있을 때, 300명씩), MCP `page`(`limit` 명씩)다.
 - `record_consent`, `POST /api/v1/consents`: 항목마다 `path`(200자), `evidence`(1000자), `ip` 를 받는다. meta 의 `path`, `evidence`, `subject_ip` 에 둔다. `source: "import"` 는 표시일 뿐이고 크레딧은 지금처럼 빠진다.
 - 동의 조회의 `at` 은 `consents.event_id` 가 가리키는 이벤트의 `occurred_at` 이다.

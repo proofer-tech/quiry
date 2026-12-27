@@ -22,11 +22,12 @@ export const contactFilterShape = {
   view: z.enum(["all", "open", "waiting", "new", "verified", "dup"]).default("all"),
   sort: z.enum(["seen", "conv", "first", "name"]).default("seen"),
   include_drafts: z.boolean().default(false),
+  import_id: z.string().uuid().optional(),
 };
 type FilterArgs = z.infer<z.ZodObject<typeof contactFilterShape>>;
 
 export const toContactQuery = (a: FilterArgs): ContactQuery => ({
-  q: a.query?.trim() || undefined, sites: a.sites, status: a.status, who: a.assignees, seen: a.last_seen, contact: a.contact_info, src: a.source, first: a.first_visit, view: a.view, sort: a.sort, drafts: a.include_drafts,
+  q: a.query?.trim() || undefined, sites: a.sites, status: a.status, who: a.assignees, seen: a.last_seen, contact: a.contact_info, src: a.source, first: a.first_visit, view: a.view, sort: a.sort, drafts: a.include_drafts, imp: a.import_id,
 });
 
 // 저장된 검색의 query 문자열: 콘솔 고객 목록 주소의 파라미터 이름과 같다(저장한 검색을 콘솔에서 그대로 연다)
@@ -34,7 +35,7 @@ function searchString(a: FilterArgs) {
   const p = new URLSearchParams();
   const add = (k: string, v?: string | string[]) => (Array.isArray(v) ? v : v ? [v] : []).forEach((x) => p.append(k, x));
   add("q", a.query?.trim()); add("site", a.sites); add("st", a.status); add("who", a.assignees); add("seen", a.last_seen);
-  add("ct", a.contact_info); add("src", a.source); add("first", a.first_visit);
+  add("ct", a.contact_info); add("src", a.source); add("first", a.first_visit); add("imp", a.import_id);
   if (a.include_drafts) add("draft", "1");
   if (a.view !== "all") add("view", a.view);
   if (a.sort !== "seen") add("sort", a.sort);
