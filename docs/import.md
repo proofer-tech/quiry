@@ -1,0 +1,155 @@
+# 가져오기: 규칙과 응답 계약
+
+요구 a1a7919e(가져오기 1/4)의 구현 계약이다. 규칙의 원문은 그 요구의 `## 할 일`이고, 아래 "번호"는 그 번호다. 이 문서와 원문이 다르게 읽히면 원문을 따르고 이 문서를 고친다. 다음 장(2/4)의 가져오기 창은 "콘솔 API" 절의 응답을 그대로 쓴다.
+
+시안: `design/snapshot/boards/ImportGuide*.dc.html`
+
+## 1. DB
+
+한 함수는 한 마이그레이션만 고친다. 같은 함수를 두 곳에서 다시 만들면 뒤 파일이 앞의 변경을 지운다.
+
+| 파일 | 담는 것 |
+|---|---|
+| `20261228010000_import_consent_ledger.sql` | 아래 표와 열 전부, `cmd_consent`, `consent_events_append_only`, `consent_follow_merge`, `consent_recompute`(새로), `credit_on_consent_event`, `credit_on_form_response`, `credits_unlock` |
+| `20261228020000_import_apply.sql` | `cmd_import_begin`, `cmd_import_chunk`, `cmd_import_finish`, `import_apply_extras`, `import_extras_events` |
+| `20261228030000_import_undo.sql` | `cmd_import_undo`, `cmd_import_undo_preview`(새로) |
+
+표와 열:
+
+- `consent_events`: `import_id uuid`, `undone_at timestamptz`, `history_only boolean not null default false`
+- `imports`: `plan_token uuid`, `plan_expires_at timestamptz`, `file_sha256 text`, `file_rows int`, `setup jsonb`(만든 항목과 문구: `{"items": {ref: id}, "texts": {ref: id}, "item_names": []}`). 올린 사람과 시각은 이미 있는 `account_id`, `created_at` 이다
+- `import_contacts (import_id, contact_id, outcome)`: 가져온 고객 전부. outcome 은 `new`(새로 만듦), `undraft`(임시 저장을 풂), `filled`(빈칸을 채움), `same`(그대로). RLS 를 켜고 정책은 두지 않는다
+
+규칙:
+
+- **import_id 를 채우는 길은 하나다.** `import_apply_extras` 가 트랜잭션 설정 `quiry.import_id` 를 켜고 `cmd_consent` 를 부른다. `cmd_consent` 는 그 설정만 보고 `p_args` 의 import_id, meta 의 import_id, source 는 믿지 않는다(번호 5).
+- 유효한 이력은 `undone_at is null and not history_only` 인 이벤트다. 상태를 이력에서 계산하는 곳(`consent_recompute`, `consent_follow_merge`)은 모두 이 조건을 쓰고, `occurred_at desc, id desc` 의 첫 줄이 상태다. 유효한 이력이 없으면 `consents` 줄을 지운다.
+- `history_only` 는 `cmd_consent` 가 가져오기의 동의(granted)를 넣을 때 정한다. 이 가져오기의 이벤트를 뺀 지금 상태가 그 항목의 철회이거나, 항목이 marketing_email 이고 이 가져오기 전에 `send_mail_off_at` 이 차 있었으면 참이다(번호 12). `consents` 는 바꾸지 않는다.
+- 가져오기의 동의는 고객, 항목, 종류, 시각이 같고 되돌리지 않은 이벤트가 있으면 넣지 않고 `{"existing": true}` 를 돌려준다. 시각이 없던 철회(`at_missing: true`)는 이미 철회 상태면 넣지 않는다(번호 7).
+- append only 트리거는 지금 예외를 그대로 두고, 설정 `quiry.import_undo` 가 켜졌을 때 `undone_at` 을 null 에서 값으로 한 번 바꾸는 것만 더 허용한다.
+- 크레딧: `import_id` 가 있는 동의와 응답은 `deduct_state = 'none'` 이다. `credits_unlock` 은 가져온 행과 되돌린 행을 차감하지 않고 잠금만 푼다. 열이 생기기 전에 가져온 이벤트는 `meta->>'import_id'` 가 그 워크스페이스의 imports 에 있으면 가져온 것으로 본다. 장부와 지난 차감은 고치지 않는다.
+- 예전 앱 코드가 새 DB 에서 그대로 돌아야 한다. 함수에 인자를 더할 때는 기본값을 주고 옛 시그니처를 지워 겹쳐 남지 않게 한다. 새 앱 코드는 새 DB 가 필요하므로 마이그레이션을 먼저 적용한다.
+
+가져오기 함수:
+
+- `cmd_import_begin(... p_token, p_expires, p_sha256, p_rows, p_new)`: 뒤 인자는 모두 기본값 null. `p_new` 는 새로 세게 되는 고객 수(new + undraft)다. `contacts_unlock` 과 같은 잠금과 같은 조건(`merged_into is null and not draft and deleted_at is null`)으로 세어 `지금 수 + p_new > plan_value(ws, 'contact_limit')` 이면 `over_limit:<가져온 뒤 수>:<한도>` 로 거절한다. 한도가 null 이면 막지 않는다(번호 25).
+- `cmd_import_chunk` 의 작업(op):
+  - `{t:"setup", items:[{ref, widget_id, template_key, name}], texts:[{ref, item, effective_on, body}]}`: 0번 조각의 첫 작업. 같은 사이트에 같은 template_key 나 이름의 항목이 있으면 그것을 쓴다. 문구는 시행일과 본문이 같은 배포본이 있으면 그것을 쓴다. 만든 것은 `imports.setup` 에 둔다(뒤 조각이 ref 로 찾는다).
+  - `c_new`, `c_upd`: 지금 모양에 `consents[]` 의 `item_ref`, `text_ref`, `at_missing` 을 더한다. `c_upd` 의 `memo_add` 는 덧붙일 글이다. 빈칸 채우기(번호 11)는 DB 가 한 번 더 확인한다: `fill: true` 면 지금 값이 비어 있을 때만 쓴다. 대화와 응답 가져오기, 옛 코드의 작업에는 `fill` 이 없고 지금처럼 동작한다.
+  - `{t:"c_same", id}`: 바뀌는 것이 없는 고객. `import_contacts` 에만 적는다.
+  - 동의가 든 작업은 `term.write` 도 확인한다.
+- `import_changes`: `before`, `after` 는 지금 모양이고, `after.memo_added`(덧붙인 글)와 `before.draft` 를 더한다.
+- `counts` 에 더하는 키: `consents_saved`(동의 이벤트 수, history_only 포함), `withdrawals_saved`, `consents_existing`, `items_created`, `texts_created`. `import.applied` 에도 같은 키가 나간다.
+- 가져오기가 내는 모든 이벤트의 payload 에 `imported: true`, `import_id` 가 있다. 이력으로만 남긴 동의는 `history_only: true` 도 있다.
+
+되돌리기:
+
+- `cmd_import_undo(p_account, p_import)`: running 과 applied 모두 된다. 24시간은 `coalesce(applied_at, created_at)` 부터다. 새 고객을 남기는 조건과 이전 값으로 돌리는 규칙은 번호 27 이다.
+- `cmd_import_undo_preview(p_account, p_import)`: 쓰지 않고 `{remove_contacts, keep_contacts, revert_contacts, void_consents}` 를 준다. 판정은 undo 와 같은 함수를 쓴다.
+- `import.undone` 에 `voided_consents`, `kept_contacts` 가 있고, 이벤트마다 `consent.voided` `{item_id, event_id, import_id, status, imported: true, visibility: "internal"}` 를 낸다. status 는 되돌린 뒤 상태(`granted`, `withdrawn`, `none`)다.
+
+동의 이벤트 meta(번호 22, 32): `import_id`, `imported: true`, `imported_at`, `file_name`, `path`, `date_column`(시각으로 쓴 열 이름), `version_name`(파일에 적힌 버전이 quiry 에 없을 때), `subject_ip`(동의한 사람의 IP). `ip` 와 `ua` 는 지금처럼 요청한 쪽의 것이고 `subject_ip` 와 섞지 않는다.
+
+## 2. 계획 (서버 TypeScript)
+
+| 파일 | 맡는 일 |
+|---|---|
+| `src/lib/import-csv.ts` | 바이트와 머리글, 값 읽기(순수 함수) |
+| `src/lib/import-match.ts`(새로) | 고객 찾기, 섞지 않는 줄, 빈칸 채우기 |
+| `src/lib/import-ask.ts`(새로) | 동의 해석, 질문, 답 적용, 숫자 |
+| `src/lib/import-store.ts`(새로) | 올린 파일과 계획의 보관, 이어서 하기, 결과 파일, 파기 |
+| `src/lib/import.ts` | 위를 묶는 buildPlan, 대화와 응답 계획, 반영 |
+
+읽은 결과(`ParsedFile`)에 더하는 것:
+
+```ts
+type ColRole = ContactCol | "joined_at" | "ad" | "ad_at" | "ad_off_at" | "terms" | "terms_at" | "consent_at_for" | "consent_ip" | "consent_path" | "reason" | "extra";
+type ColInfo = { i: number; header: string; example: string; role: ColRole; channel?: "mail" | "sms" | "both" | null; item?: string };
+// channel: ad 계열 열 이름에서 알아낸 채널(모르면 null). item: consent_at_for 의 항목 이름
+type Agree = "yes" | "no" | "withdrawn" | "unknown"; // no 는 동의 없음(기록하지 않음), withdrawn 은 철회
+```
+
+- `reason` 은 결과로 내려준 파일의 "건너뛴 이유" 열이다. 묻지 않고 무시한다.
+- 열 자리를 사람이 바꾸면 `columns: { "<열 번호>": "<자리>" }` 로 받는다.
+
+답(`Answers`). 콘솔과 MCP 가 같은 모양을 쓴다.
+
+```ts
+type Answers = {
+  site?: string;                          // 사이트 id
+  enable_term?: "on" | "skip";
+  stibee_mail?: "on" | "off";
+  ad_channel?: "mail" | "sms" | "both";
+  no_date?: "join" | "drop";
+  terms?: "text" | "none";
+  terms_texts?: { body: string; effective_on: string }[]; // terms 가 text 일 때
+  extra?: Record<string, "field" | "memo" | "skip">;      // 열 이름 -> 처리
+  columns?: Record<string, string>;       // 열 번호 -> 자리
+  consented_only?: boolean;
+};
+```
+
+질문 순서: `site`, `enable_term`, `stibee_mail`, `ad_channel`, `no_date`, `terms`, `extra:<열 이름>`. 조건은 번호 15, 23 이고, `enable_term` 이 `skip` 이면 동의 질문(`ad_channel`, `no_date`, `terms`)은 나오지 않는다. 답하지 않은 필수 질문은 `ready: false` 로 막는다.
+
+지금 화면(다음 장까지)과의 호환: 지금의 `preview` 는 질문을 하지 않는 방식(`legacy`)으로 부른다. 이때 `no_date` 는 `drop`, `enable_term` 은 `skip`, `terms` 는 `none`, `extra` 는 지금 기본값(건너뛰기)이고 `ready` 로 막지 않는다. 사이트를 모르면 동의를 빼고 고객만 가져온다. 스티비 파일에서 사이트를 고르지 않으면 지금처럼 `import_blocked`(site_missing)이고, 항목이 없는 것은 더는 막지 않고 만든다. 동의를 뺀 줄은 이유와 함께 `skips` 목록에도 넣는다.
+
+## 3. 콘솔 API
+
+`/api/console/[ws]/import`. 지금 있는 `preview`, `apply`, `undo`, `cancel`, `?template`, `?skips` 는 그대로 두고 아래를 더한다.
+
+| 요청 | 하는 일 |
+|---|---|
+| `POST ?action=plan&kind=contacts&from=lead\|term\|set&name=&site=` (본문: 파일) | 파일을 올리고 `PlanView` 를 받는다. from=term 이면 site 가 필수이고 사이트를 묻지 않는다 |
+| `POST ?action=answer` `{token, answers}` | 답 전체를 보내고 다시 계산한 `PlanView` 를 받는다. 파일은 다시 올리지 않는다 |
+| `POST ?action=apply` `{token, n, import_id}` | 지금과 같다. 필수 질문이 남았으면 409 `not_ready`, 한도를 넘으면 409 `over_limit` `{after, limit}` |
+| `GET ?open=1&kind=` | 이어서 할 수 있는 것: 올린 사람의 시작 전 계획과, 같은 권한이 있는 멤버의 멈춘 가져오기 `{token, import_id, next, total, file_name, at, by}` |
+| `POST ?action=undo_preview` `{import_id}` | `{remove_contacts, keep_contacts, revert_contacts, void_consents, until}` |
+| `GET ?result=<import_id>` | 결과 CSV. 24시간이 지났거나 되돌렸으면 410 |
+| `GET ?skips=<token>` | 건너뛰는 줄 CSV(지금과 같다) |
+
+```ts
+type PlanView = {
+  token: string; expires_at: string;
+  file: { name: string; rows: number; stibee: boolean };
+  columns: { i: number; header: string; example: string; to: string; to_label: string; choices: { value: string; label: string }[] }[];
+  questions: Question[];                   // 물을 순서
+  left: number;                            // 답하지 않은 필수 질문 수
+  ready: boolean;                          // 가져오기를 누를 수 있는지
+  nothing_to_save: boolean;                // 고객도 동의도 그대로
+  numbers: Numbers;
+  skipped: { row: number; reason: string }[];     // 건너뛰는 줄(앞 200줄)
+  no_consent: { row: number; reason: string }[];  // 동의 없이 가져오는 고객(앞 200줄)
+  notices: { code: "no_term_permission" | "term_off" | "consents_dropped"; text: string }[];
+  limit: { over: boolean; after: number; max: number | null; consented_only: { contacts: number; after: number } | null };
+  errors: { field: string; code: string; text: string }[]; // 문구 날짜 같은 답의 오류. 있으면 ready 는 false
+};
+type Question = {
+  id: string; required: boolean; count: number | null; text: string; // text 는 사전에서 고른 문장(MCP 도 같은 문장)
+  options: { value: string; label: string; hint?: string; count?: number }[];
+  answer: string | null;
+};
+type Numbers = {                          // null 은 답을 기다리는 숫자(화면은 "-")
+  contacts: number; new: number; existing: number;  // contacts = new + existing. 줄이 아니라 사람
+  consents_saved: number | null; consents_existing: number | null;
+  ad_mail: number | null; ad_sms: number | null; opted_out: number | null; terms: number | null;
+  items_new: string[]; texts_new: number; tags_new: number; tag_names: string[]; fields_new: string[];
+  mail_off: number; old_consents: number | null;    // old_consents: 동의한 지 2년이 지난 고객
+  total_after: number; skipped: number; no_consent: number;
+};
+```
+
+- `limit.max` 가 null 이면 한도가 없다. `consented_only` 는 저장할 동의가 있는 고객만 가져오면 한도에 들어갈 때만 채운다.
+- `ad_mail`, `ad_sms` 는 가져온 뒤 그 항목이 동의 상태인 고객 수다. 거부를 그대로 둔 고객은 빼고 `opted_out` 에 센다.
+- 오류 코드: `terms_date_not_before_current`(지금 쓰는 문구보다 앞선 날짜가 아님), `terms_date_future`. 문장은 번호 20 을 그대로 쓴다. 이미 있는 같은 문구(시행일과 본문이 같음)는 날짜를 따지지 않고 그대로 쓴다.
+- 보관: `attachments` 버킷 `<ws>/imports/<token>.src`(올린 파일과 답), `<token>.json`(계획), `<import_id>.result.csv`(결과). 원본과 계획은 반영을 마치거나 취소하면 바로, 아니면 24시간 뒤에 지운다. 결과는 24시간 뒤에 지운다.
+- 약관과 동의 켜기: 연동 화면의 저장 동작을 공통 함수로 꺼내 쓴다(`workspaces.settings.services`, 이벤트 `workspace.services_updated`, 권한 `workspace.settings`). `cmd_import_begin` 이 통과한 뒤, 0번 조각 전에 켠다. 되돌려도 끄지 않는다.
+
+결과 CSV 열: 줄 번호, 결과(새 고객, 이미 있는 고객, 건너뜀), 이유, 저장한 동의, 이메일 또는 휴대폰. `csvCell` 의 엑셀 수식 막기를 쓴다.
+
+## 4. MCP 와 공개 API
+
+- `import_contacts_csv`: 지금 인자(`csv`, `dry_run`, `site_id`, `stibee_mail`, `extra_columns`)에 `enable_term`, `ad_channel`, `no_date`, `terms`, `terms_texts`, `columns`, `consented_only` 를 더한다. 값은 `Answers` 와 같고 `site_id` 는 `site`, `extra_columns` 는 `extra` 다. dry_run 은 `PlanView` 에서 token 과 expires_at 을 뺀 것을 돌려준다. 필수 질문이 남은 채 반영하면 쓰지 않고 `{"error": "questions_left", "questions": [...]}`, 한도를 넘으면 `{"error": "over_limit", "after", "limit"}` 다. 질문과 숫자는 콘솔의 from=lead 와 같다.
+- `undo_import`: `dry_run`(기본 false)이 참이면 undo_preview 와 같은 수를 돌려준다.
+- `search_contacts` 와 콘솔 고객 목록: `import_id`(콘솔 주소는 `?imp=<id>`)로 거른다. 기준은 `import_contacts` 다.
+- `record_consent`, `POST /api/v1/consents`: 항목마다 `path`(200자), `evidence`(1000자), `ip` 를 받는다. meta 의 `path`, `evidence`, `subject_ip` 에 둔다. `source: "import"` 는 표시일 뿐이고 크레딧은 지금처럼 빠진다.
+- 동의 조회의 `at` 은 `consents.event_id` 가 가리키는 이벤트의 `occurred_at` 이다.
