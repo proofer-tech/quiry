@@ -142,7 +142,7 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
   const Q = baseUrl();
   const link = (over: Record<string, string | number>) => { const n = new URLSearchParams(); for (const [k, v] of Object.entries({ q: one("q"), per, ...over })) if (v !== "" && v !== undefined) n.set(k, String(v)); for (const [k, v] of filterParams(flt)) n.append(k, v); return `${here}?${n}`; };
   // 가져온 파일 이름(응답 표의 '가져옴' 표시)과 24시간 안에 되돌릴 수 있는 가장 최근 가져오기(되돌리기 띠)
-  const imps = must(await db().from("imports").select("id,file_name,status,counts,applied_at").eq("workspace_id", ctx.workspace.id).eq("form_id", f.id).in("status", ["applied", "undone"]).order("applied_at", { ascending: false }).limit(50)) as { id: string; file_name: string | null; status: string; counts: Record<string, number>; applied_at: string | null }[];
+  const imps = must(await db().from("imports").select("id,file_name,status,counts,applied_at").eq("workspace_id", ctx.workspace.id).eq("form_id", f.id).eq("kind", "form_responses").in("status", ["applied", "undone"]).order("applied_at", { ascending: false }).limit(50)) as { id: string; file_name: string | null; status: string; counts: Record<string, number>; applied_at: string | null }[];
   const impName = new Map(imps.map((i) => [i.id, i.file_name ?? ""]));
   const last = imps.find((i) => i.status === "applied" && i.applied_at && Date.now() - Date.parse(i.applied_at) < IMPORT_UNDO_MS);
   const untilAt = last ? new Intl.DateTimeFormat(ctx.locale === "en" ? "en-US" : "ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(Date.parse(last.applied_at!) + IMPORT_UNDO_MS)) : "";

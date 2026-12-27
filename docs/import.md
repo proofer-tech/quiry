@@ -311,3 +311,16 @@ DB 는 `20261228090000_import_sends.sql` 하나다. 앱 코드보다 먼저 적�
 
 `cmd_send_create` 의 `p_from` 과 `cmd_send_test_sent` 는 가져온 발송이면 `send_imported` 로 거절한다.
 
+
+## 설문 가져오기의 기록과 되돌리기 (가져오기 3/4, 요구 f6ef7bb1 번호 12, 21, 23)
+
+`20261228120000_import_form.sql` 에 있다. `imports.kind` 는 `form`, 권한 키는 `form.manage` 이고 그 설문의 사이트 범위까지 확인한다. 일반 설문 지우기의 `form.delete` 는 그대로다.
+
+- 만들기: `cmd_form_import(p_ws, p_site, p_title, p_questions, p_account, p_import, p_via, p_file, p_meta)`. `p_import` 는 호출자가 정하는 가져오기 id 다(null 이면 DB 가 정한다). 같은 id 로 다시 부르면 새로 만들지 않고 처음 결과를 준다. 반환은 `{form_id, count, import_id}`. `p_import` 는 null 이어도 키를 보내야 새 서명이 골라진다.
+- 새 서명은 `form.created` `{form_id, via: "import", import_id, imported: true}`(`p_meta` 를 덧씌운다)와 `import.applied` `{import_id, kind: "form", via, form_id, questions}` 를 같은 트랜잭션에서 낸다. **새 서명을 쓰는 앱 코드는 `formOp` 의 `form.created` 를 내지 않아야 한다.**
+- 예전 서명(4개 인자)은 배포가 끝날 때까지 남긴다. 기록과 이벤트가 없다.
+- `imports.form_id` 가 만든 설문이다. 응답 가져오기의 기록을 읽는 곳은 `kind = 'form_responses'` 로 거른다.
+- 되돌리기: `cmd_import_undo` 가 설문을 지우고 `form.deleted` `{form_id, form_name, site_id, import_id, imported: true}` 와 `import.undone` `{import_id, kind: "form", form_id, questions, removed_forms: 1}` 를 낸다. 반환은 `{removed_forms: 1, questions}`.
+- 되돌리지 않는 경우(위에서부터 먼저 걸리는 코드): `import_already_undone`, `import_undo_expired`(24시간), `form_not_found`(이미 지움), `forbidden:form.manage`, `import_form_has_responses`(임시 저장이 아닌 응답, 가져온 응답 포함), `import_form_published`(한 번이라도 공개), `import_form_edited`(이름, 질문, 설정, 사이트를 바꿈). 보관은 고친 것이 아니고, 값을 바꾸지 않고 저장한 것도 고친 것이 아니다.
+- 되돌릴 수 있는지만 볼 때는 `cmd_import_undo_preview` 를 부른다. 같은 코드로 거절하고, 되돌릴 수 있으면 수가 모두 0 이다.
+- `import.previewed` 는 서버가 낸다(DB 는 미리 보기를 기록하지 않는다).
