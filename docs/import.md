@@ -156,7 +156,7 @@ askImport({ ws, text, name?, L, tz?, answers?, can, from?, site? }): Promise<{ p
 - `ready` 는 남은 필수 질문과 오류가 없고, 한도 안이고, 저장할 것이 있을 때 참이다.
 - `columns[].to` 는 `answers.columns` 에 넣는 자리 값이다. 어디에 넣을지 모르는 열과 추가 필드로 가는 열은 `extra` 이고 `to_label` 이 지금 갈 곳이다.
 
-질문 순서: `site`, `enable_term`, `stibee_mail`, `ad_channel`, `no_date`, `terms`, `extra:<열 이름>`. 조건은 번호 15, 23 이고, `enable_term` 이 `skip` 이면 동의 질문(`ad_channel`, `no_date`, `terms`)은 나오지 않는다. 답하지 않은 필수 질문은 `ready: false` 로 막는다.
+질문 순서: `site`, `enable_term`, `stibee_mail`, `ad_channel`, `no_date`, `terms`, `extra:<열 이름>`. 조건은 번호 15, 23 이고, `enable_term` 이 `skip` 이면 동의 질문(`ad_channel`, `no_date`, `terms`)은 나오지 않는다. 답하지 않은 필수 질문은 `ready: false` 로 막는다. 동의 열이 있어도 값이 모두 비면 동의가 없는 파일로 보고 `enable_term` 질문과 동의 안내를 내지 않는다(`from=term` 은 동의를 가져오러 연 창이라 그대로 낸다).
 
 지금 화면(다음 장까지)과의 호환: 지금의 `preview` 는 질문을 하지 않는 방식(`legacy`)으로 부른다. 이때 `no_date` 는 `drop`, `enable_term` 은 `skip`, `terms` 는 `none`, `extra` 는 지금 기본값(건너뛰기)이고 `ready` 로 막지 않는다. 사이트를 모르면 동의를 빼고 고객만 가져온다. 스티비 파일에서 사이트를 고르지 않으면 지금처럼 `import_blocked`(site_missing)이고, 항목이 없는 것은 더는 막지 않고 만든다. 동의를 뺀 줄은 이유와 함께 `skips` 목록에도 넣고(`imported: true`), 가져오기 기록의 건너뛴 수에는 세지 않는다. 약관과 동의가 꺼져 있거나 권한이 없어 뺀 줄도 이 목록에 있다. 동의를 뺄 때의 동의 열과 가입일 열은 지금처럼 새 필드나 메모로 고를 수 있다.
 

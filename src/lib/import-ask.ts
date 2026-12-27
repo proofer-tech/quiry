@@ -93,7 +93,8 @@ export async function askImport(a: {
 
   // ---- 무엇을 물어야 하는지 ----
   const roles = file.columns.map((c) => c.role);
-  const hasConsent = file.columns.some((c) => isConsentRole(c.role));
+  // 템플릿에는 동의 열이 늘 있어서 열이 아니라 값을 본다
+  const hasConsent = file.columns.some((c) => isConsentRole(c.role) && [...file.cells.values()].some((cells) => !!(cells[c.i] ?? "").trim()));
   const given = from === "term" ? a.site ?? ans.site : ans.site;
   const chosen = sites.some((s) => s.id === given) ? given! : null;
   const askSite = from !== "term" && sites.length > 1 && !("site" in file.cols);

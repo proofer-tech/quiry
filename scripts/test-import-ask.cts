@@ -135,6 +135,18 @@ const STIBEE = csv([
   assert.deepEqual(v.notices.map((x) => x.code), ["no_term_permission"]);
   tables.workspaces[0].settings = { services: { term: true } };
 
+  // 동의 열이 있어도 값이 모두 비면 묻지도 알리지도 않는다(고객 템플릿에 연락처만 적은 것)
+  const BLANK = csv([["이름", "이메일", "광고 수신", "광고 수신 동의일", "이용약관 동의"], ["공", "blank@x.co", "", " ", ""]]);
+  tables.workspaces[0].settings = {};
+  for (const c of [can, { term: true, settings: false }, { term: false, settings: true }]) {
+    v = (await ask(BLANK, { site: A }, { can: c })).view;
+    assert.deepEqual([shape(v), v.notices, v.ready, v.numbers.consents_saved, v.numbers.terms], [[["site", true]], [], true, 0, 0]);
+  }
+  // 한 칸이라도 값이 있으면 묻는다
+  v = (await ask(BLANK + "\r\n" + csv([["영", "one@x.co", "N", "", ""]]), { site: A })).view;
+  assert.deepEqual(shape(v).map((x) => x[0]), ["site", "enable_term"]);
+  tables.workspaces[0].settings = { services: { term: true } };
+
   // 문구 날짜의 두 오류(번호 20). 이미 있는 같은 문구는 오류가 아니다
   tables.consent_texts = [{ workspace_id: "w", item_id: TERMS_A, effective_on: "2026-03-01", body: "지금 문구", published_at: "2026-03-01", id: "t", version: "20260301-1", seq: 1 }];
   const dated = async (effective_on: string, body = "옛 문구", L: "ko" | "en" = "ko") => (await ask(MEMBERS, { site: A, ad_channel: "mail", no_date: "drop", terms: "text", terms_texts: [{ body, effective_on }] }, { L })).view;
