@@ -1,5 +1,5 @@
 import "server-only";
-import { db, must } from "./db";
+import { db, must, readAll } from "./db";
 import { contactsIndex, sitesOf, type ContactQuery, type ContactRow } from "./crm-data";
 import { listFieldDefs } from "./lead";
 import type { ConsoleCtx } from "./console-auth";
@@ -10,7 +10,7 @@ import type { ConsoleCtx } from "./console-auth";
 export type AudCond = { site?: string[]; tag?: string[]; contact?: string[]; mail?: string[]; seen?: string; src?: string[]; field?: Record<string, string> };
 const UUID = /^[0-9a-f-]{36}$/i;
 const SEEN = ["today", "7d", "30d"];
-const BIG = { limit: Number.MAX_SAFE_INTEGER, contacts: 20000 };
+const BIG = { limit: Number.MAX_SAFE_INTEGER };
 
 export function cleanCond(c: unknown): AudCond {
   const o = (c && typeof c === "object" ? c : {}) as Record<string, unknown>;
@@ -122,7 +122,7 @@ export async function condOptions(ctx: ConsoleCtx, draft: AudCond): Promise<Cond
   const selects = defs.filter((d) => d.kind === "select" && d.options?.length);
   const counts = new Map<string, number>();
   if (selects.length) {
-    const rows = must(await db().from("contact_field_values").select("field_id,value").eq("workspace_id", ctx.workspace.id).in("field_id", selects.map((d) => d.id)).limit(50000)) as { field_id: string; value: string }[];
+    const rows = await readAll<{ field_id: string; value: string }>(() => db().from("contact_field_values").select("field_id,value").eq("workspace_id", ctx.workspace.id).in("field_id", selects.map((d) => d.id)), ["contact_id", "field_id"]);
     for (const r of rows) counts.set(`${r.field_id}\n${r.value}`, (counts.get(`${r.field_id}\n${r.value}`) ?? 0) + 1);
   }
   return {

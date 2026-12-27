@@ -75,8 +75,8 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
     sendMail: list(sp.sm), consent: servicesOn(ctx.workspace.settings).send ? parseConsent(sp) : undefined, tags: one(sp.tag)?.split(",").filter(Boolean) ?? [], tagAll: one(sp.tagm) === "all",
     fields: Object.fromEntries(Object.entries(sp).filter(([k]) => k.startsWith("f.")).flatMap(([k, v]) => (one(v) ? [[k.slice(2), one(v)!]] : []))),
   };
-  // 쪽 넘기기는 가져오기 조건이 있을 때만 쓴다. 조건을 바꾸면 첫 쪽으로 돌아간다(href 가 page 를 싣지 않는다)
-  const pageNo = f.imp ? Math.max(1, Math.floor(Number(one(sp.page))) || 1) : 1;
+  // 조건을 바꾸면 첫 쪽으로 돌아간다(href 가 page 를 싣지 않는다)
+  const pageNo = Math.max(1, Math.floor(Number(one(sp.page))) || 1);
   const [{ rows, total, draftCount, matched, viewCounts, facet, tagList, fieldDefs, columns, mailState, consentCounts, acts }, sites, members, saved, consentItems] = await Promise.all([contactsIndex(ctx, f, { activity: true, offset: (pageNo - 1) * PER_PAGE, limit: PER_PAGE }), sitesOf(ctx), membersOf(ctx), savedSearches(ctx), servicesOn(ctx.workspace.settings).send ? consentFilterOptions(ctx) : Promise.resolve([])]);
   const siteOf = new Map(sites.map((s) => [s.id, s]));
   const multiSite = new Set(consentItems.map((i) => i.widget_id)).size > 1;
@@ -352,8 +352,7 @@ async function ContactsBody({ ws, sp, ctx }: { ws: string; sp: SP; ctx: Ctx }) {
               </tbody>
             </table>
           )}
-          {!f.imp && matched > rows.length && <p className="q-muted" style={{ padding: "12px 24px" }}>{tn(L, "console.contacts.truncated", rows.length)}</p>}
-          {f.imp && matched > PER_PAGE && (
+          {matched > PER_PAGE && (
             <nav className="q-active" aria-label={t(L, "console.contacts.pager")}>
               {pageNo > 1 && <Link prefetch={false} className="q-btn outline" href={href({ page: String(pageNo - 1) })}>{t(L, "console.contacts.prevPage")}</Link>}
               <span className="q-muted q-num">{pageNo} / {Math.ceil(matched / PER_PAGE)}</span>

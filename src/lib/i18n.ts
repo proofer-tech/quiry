@@ -1152,7 +1152,6 @@ export const ko: Record<string, string> = {
   // src/app/console/[ws]/contacts/page.tsx:148
   "console.contacts.totalCount": "{count}명",
   // src/app/console/[ws]/contacts/page.tsx:208
-  "console.contacts.truncated": "{count}명까지 보여요. 조건을 더 좁혀 주세요.",
   // src/app/console/[ws]/contacts/page.tsx:78 | Site chip fallback when the site id no longer exists
   "console.contacts.unknown": "알 수 없음",
   // src/lib/crm-data.ts:91
@@ -6202,7 +6201,6 @@ export const en: Record<string, string> = {
   "console.contacts.title": "Customers",
   "console.contacts.totalCount": "{count} customers",
   "console.contacts.totalCount#one": "{count} customer",
-  "console.contacts.truncated": "Showing the first {count} customers. Narrow your filters.",
   "console.contacts.unknown": "Unknown",
   "console.contacts.view.dup": "Possible duplicates",
   "console.contacts.view.new": "New in last 7 days",
