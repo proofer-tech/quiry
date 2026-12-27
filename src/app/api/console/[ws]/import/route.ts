@@ -4,13 +4,14 @@ import { requireAccount, Forbidden, assertCan, canSite, type ConsoleCtx } from "
 import { authGuard } from "@/lib/auth-user";
 import { db, must } from "@/lib/db";
 import { logProcessing } from "@/lib/processing-log";
-import { decodeCsv, IMPORT_LIMITS, templateCsv, type ImportKind, type TableKind } from "@/lib/import-csv";
+import { consentTemplateCsv, decodeCsv, IMPORT_LIMITS, templateCsv, type ImportKind, type TableKind } from "@/lib/import-csv";
 import {
   applyChunk, belongsTo, buildFormPlan, buildPlan, formQuestions, formTemplateCsv, contactFieldNames, emitPreviewed, importLocale, IMPORT_PERM, IMPORT_UNDO_MS, isFail, skipsCsv, undoImport, undoPreview, workspaceTz, type ExtraChoice, type PlanOpts,
 } from "@/lib/import";
-import { dropPlan, expiresAt, fileHash, hasConsents, importOf, loadPlan, loadResult, loadSource, openImports, savePlan, saveSource, tokenOk, type Source } from "@/lib/import-store";
-import { askImport, type ImportFrom } from "@/lib/import-ask";
+import { dropDrafts, dropPlan, expiresAt, fileHash, hasConsents, importOf, loadPlan, loadResult, loadSource, openImports, recentImports, savePlan, saveSource, tokenOk, type Source } from "@/lib/import-store";
+import { askImport, cleanAnswers, type ImportFrom } from "@/lib/import-ask";
 import { setService } from "@/lib/settings/services";
+import { isTermsName } from "@/lib/import-consent";
 import { t } from "@/lib/i18n";
 import { logged } from "@/lib/access-log";
 
@@ -36,14 +37,15 @@ function planOpts(q: URLSearchParams): PlanOpts {
 
 // 가져오기(콘솔). 고객은 contact.edit, 대화 기록은 workspace.settings 권한(콘솔 권한 키와 같다).
 // 설문 응답(kind form_responses)은 form_id 도 받는다: 권한은 form.manage(그 설문의 사이트 범위까지)
-// GET ?template=<종류> 템플릿, GET ?skips=<토큰> 건너뛸 줄 CSV
+// GET ?template=<종류> 템플릿(template=contacts&from=term&site=<id> 는 약관 템플릿), GET ?skips=<토큰> 건너뛸 줄 CSV
+// GET (질의 없음) -> {recent: 최근 고객 가져오기}
 // POST ?action=preview&kind=<종류> (본문: 파일 바이트, x-gzip: 1 이면 gzip)  -> 미리보기와 계획 토큰. DB 에 쓰지 않는다
 //   고객 파일은 site=<사이트 id>(파일 전체 사이트)와 extra=<JSON {열 이름: "field"|"memo"|"skip"}>(맞는 필드가 없는 열 처리, 기본 skip)도 받는다
 // POST ?action=apply (본문 JSON {token, n, import_id})  -> 조각 n 반영. 마지막 조각이면 끝낸다
 // POST ?action=undo {import_id}, POST ?action=cancel {token}
 // 질문하는 가져오기 창(고객, 계약 docs/import.md 3절):
 //   POST ?action=plan&kind=contacts&from=lead|term|set&name=&site= (본문: 파일) -> PlanView
-//   POST ?action=answer {token, answers} -> 다시 계산한 PlanView. 파일은 다시 올리지 않는다
+//   POST ?action=answer {token, answers?} -> 다시 계산한 PlanView. 파일은 다시 올리지 않는다. answers 가 없으면 보관한 답 그대로(다시 열기)
 //   GET ?open=1&kind= -> {open: 이어서 할 수 있는 것}, POST ?action=undo_preview {import_id} -> 되돌리면 생기는 일
 //   GET ?result=<import_id> -> 줄마다 무엇이 되었는지 CSV(고객). 24시간이 지났거나 되돌렸으면 410
 // 시작 전 계획은 올린 사람만, 시작한 가져오기는 같은 권한이 있는 멤버가 연다
@@ -90,8 +92,11 @@ async function ask(ctx: ConsoleCtx, token: string, src: Source, first: boolean) 
     ...(view.questions.some((q) => q.id === "enable_term" && q.answer === "on") ? { enable_term: true as const } : {}),
   });
   await saveSource(wsId, token, { ...src, total: Math.max(plan.chunks.length, 1) });
-  if (first) await emitPreviewed(wsId, { type: "operator", id: ctx.account.id }, "console", plan, view);
-  return NextResponse.json({ token, expires_at: src.expires_at, ...view });
+  if (first) {
+    await dropDrafts(wsId, ctx.account.id, token);
+    await emitPreviewed(wsId, { type: "operator", id: ctx.account.id }, "console", plan, view);
+  }
+  return NextResponse.json({ token, expires_at: src.expires_at, ...view, answers: cleanAnswers(src.answers) });
 }
 
 async function GET_(req: Request, { params }: { params: Promise<{ ws: string }> }) {
@@ -101,6 +106,14 @@ async function GET_(req: Request, { params }: { params: Promise<{ ws: string }> 
     const ctx = await guard(params, tpl, q.get("form_id"));
     if (ctx instanceof Response) return ctx;
     const L = await importLocale(ctx.workspace.id);
+    if (tpl === "contacts" && q.get("from") === "term") {
+      const site = q.get("site");
+      if (!ctx.can("term.write")) return err("forbidden", 403);
+      if (!(tokenOk(site) && must(await db().from("widgets").select("id").eq("id", site).eq("workspace_id", ctx.workspace.id).maybeSingle()))) return err("bad_request", 400);
+      const items = must(await db().from("consent_items").select("name,template_key").eq("workspace_id", ctx.workspace.id).eq("widget_id", site).order("created_at").order("id")) as { name: string; template_key: string | null }[];
+      const others = items.filter((i) => i.template_key !== "marketing_email" && i.template_key !== "marketing_sms" && !isTermsName(i.name)).map((i) => i.name);
+      return new NextResponse(consentTemplateCsv(L, others, await contactFieldNames(ctx.workspace.id)), { headers: csvHeaders(`${ctx.workspace.slug}-import-consents.csv`) });
+    }
     const body = tpl === "form_responses" ? formTemplateCsv(await formQuestions(q.get("form_id")!), L) : templateCsv(tpl as TableKind, L, tpl === "contacts" ? await contactFieldNames(ctx.workspace.id) : []);
     return new NextResponse(body, { headers: csvHeaders(`${ctx.workspace.slug}-import-${tpl}.csv`) });
   }
@@ -128,6 +141,12 @@ async function GET_(req: Request, { params }: { params: Promise<{ ws: string }> 
     if (body === null) return err("not_found", 404);
     await logProcessing(ctx, "contact.export", { type: "import", id: imp.id }, { format: "csv", file: "import_result" });
     return new NextResponse(body, { headers: csvHeaders(`${ctx.workspace.slug}-import-result.csv`) });
+  }
+  if (![...q.keys()].length) {
+    const ctx = await guard(params, "contacts");
+    if (ctx instanceof Response) return ctx;
+    const recent = await recentImports({ ws: ctx.workspace.id, canTerm: ctx.can("term.write"), canEnableTerm: ctx.can("term.write") && ctx.can("workspace.settings") });
+    return NextResponse.json({ recent }, { headers: { "cache-control": "no-store" } });
   }
   const token = q.get("skips");
   if (!tokenOk(token)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
@@ -188,7 +207,7 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       if (!src) return err("plan_gone", 410);
       if (src.by !== ctx.account.id) return err("not_found", 404);
       if (await importOf(ctx.workspace.id, b.token)) return err("order", 409); // 시작한 계획은 바꾸지 않는다
-      return ask(ctx, b.token, { ...src, answers: b.answers ?? {} }, false);
+      return ask(ctx, b.token, b.answers === undefined ? src : { ...src, answers: b.answers ?? {} }, false);
     }
     if (action === "apply" || action === "cancel") {
       const { ws } = await params;

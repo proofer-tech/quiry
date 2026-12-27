@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { db, must, rpc } from "../src/lib/db";
-import { decodeCsv, isParseError, parseLocalTime, readImport, templateCsv } from "../src/lib/import-csv";
+import { consentTemplateCsv, decodeCsv, isParseError, parseLocalTime, readImport, templateCsv, toCsv } from "../src/lib/import-csv";
 import { applyChunk, applyAll, buildPlan, isFail, undoImport, type Plan } from "../src/lib/import";
 import { contactsCsv, exportContacts } from "../src/lib/privacy";
 import { onOperatorEvent } from "../src/lib/notify/operator";
@@ -44,6 +44,32 @@ await check("템플릿: BOM, 예시 두 줄이 읽을 때 건너뛰어진다(ko,
     const csv = templateCsv(k, L); assert.ok(csv.startsWith("﻿"));
     const r = readImport(k, csv); assert.ok(!isParseError(r)); assert.equal(r.rows.length, 0, `${L} ${k}`);
   }
+});
+await check("템플릿의 동의일 열: 고객, 약관 템플릿 모두 제자리로 읽힌다(ko, en)", () => {
+  for (const L of ["ko", "en"] as const) {
+    for (const csv of [templateCsv("contacts", L), consentTemplateCsv(L, ["야간 광고성 정보 수신", "개인정보 수집 및 이용"])]) {
+      const r = readImport("contacts", csv);
+      assert.ok(!isParseError(r)); assert.equal(r.rows.length, 0, "예시 줄은 건너뛴다");
+      const roles = r.columns.map((c) => `${c.role}:${c.channel ?? c.item ?? ""}`);
+      for (const want of ["terms_at:", "ad_at:mail", "ad_at:sms"]) assert.ok(roles.includes(want), `${L} ${want} ${roles.join()}`);
+    }
+    const term = readImport("contacts", consentTemplateCsv(L, ["야간 광고성 정보 수신", "개인정보 수집 및 이용"], ["직책"]));
+    assert.ok(!isParseError(term));
+    assert.deepEqual(term.columns.slice(0, 9).map((c) => c.role), ["name", "email", "phone", "external_id", "terms_at", "ad_at", "ad_at", "consent_at_for", "consent_at_for"]);
+    assert.deepEqual(term.columns.flatMap((c) => c.item ?? []), ["야간 광고성 정보 수신", "개인정보 수집 및 이용"]);
+    assert.equal(term.columns.some((c) => c.role === "site" || c.role === "consent_item"), false, "사이트와 한 줄에 동의 하나인 열은 없다");
+    assert.deepEqual(term.columns.filter((c) => c.role === "extra").map((c) => c.header), ["직책"]);
+  }
+});
+await check("예전 템플릿으로 만든 파일이 읽힌다", () => {
+  const old = "\uFEFF이름,이메일,휴대폰,외부 ID,메모,사이트,태그,발송 메일 받기,메일 끈 시각,동의 항목,동의 상태,동의 시각,문구 버전\r\n(예시) 김하나,hana@example.com,,,,,,,,,,,\r\n홍길동,hong@example.com,010-1111-2222,,,,,받음,,이메일 광고성 정보 수신,동의,2025-03-02 14:30,\r\n";
+  const r = readImport("contacts", old);
+  assert.ok(!isParseError(r)); assert.equal(r.rows.length, 1);
+  assert.deepEqual([r.rows[0].v.email, r.rows[0].v.consent_item, r.rows[0].v.consent_at, r.extras.length], ["hong@example.com", "이메일 광고성 정보 수신", "2025-03-02 14:30", 0]);
+});
+await check("내려받은 CSV 의 수식 막기 따옴표는 다시 읽을 때 뗀다", () => {
+  const r = readImport("contacts", toCsv([["이름", "휴대폰", "메모"], ["@a", "+821012345678", "- 메모"]]));
+  assert.ok(!isParseError(r)); assert.deepEqual([r.rows[0].v.name, r.rows[0].v.phone, r.rows[0].v.memo], ["@a", "+821012345678", "- 메모"]);
 });
 await check("시각을 워크스페이스 시간대로 읽는다", () => {
   assert.equal(parseLocalTime("2026-11-27 13:52", "Asia/Seoul"), "2026-11-27T04:52:00.000Z");

@@ -241,8 +241,8 @@ try {
   // ---- MCP(/api/mcp) ----
   const ALL = ["contact.edit", "term.write", "workspace.settings", "form.manage"];
   const state = async (ws: string) => [await count("contacts", ws), await count("imports", ws), await count("consent_events", ws), await count("consent_items", ws), await termOn(ws)];
-  // 콘솔은 token, expires_at 을, MCP 는 dry_run 을 더 준다. 파일 이름은 MCP 가 받지 않는다
-  const same = ({ token, expires_at, dry_run, ...v }: any) => ({ ...v, file: { ...v.file, name: "" } });
+  // 콘솔은 token, expires_at, answers 를, MCP 는 dry_run 을 더 준다. 파일 이름은 MCP 가 받지 않는다
+  const same = ({ token, expires_at, answers, dry_run, ...v }: any) => ({ ...v, file: { ...v.file, name: "" } });
 
   await check("MCP: 같은 파일과 같은 답에 콘솔 API(from=lead)와 같은 질문과 숫자를 준다", async () => {
     const M = await mkSpace("m", A);
@@ -361,6 +361,82 @@ try {
       assert.deepEqual([r.error, r.body.error, r.body.after, r.body.limit], [true, "over_limit", 1001, 1000], `${name} ${JSON.stringify(r.body)}`);
     }
     assert.deepEqual([await count("contacts", L.id), await count("imports", L.id)], [1000, 0]);
+  });
+  await check("최근 가져오기: 24시간 안의 것은 모두(멈춘 것 포함), 지난 것은 하나. 되돌린 것은 빼고, 권한이 없으면 주지 않는다", async () => {
+    const H = await mkSpace("h", A);
+    await join(H, B, ["contact.edit", "term.write"]);
+    await join(H, C, ["contact.edit"]);
+    const N = await mkUser("n");
+    await join(H, N, ["term.write"]);
+    const recent = async (u: User) => { const r = await call(u, H, ""); assert.equal(r.status, 200, JSON.stringify(r.j)); return r.j.recent; };
+    const run = async (p: string, n: number) => { const v = await plan(A, H, many(p, n)); await answer(A, H, v.token, ANS); const r = await apply(A, H, v.token); assert.equal(r.status, 200, JSON.stringify(r.j)); return { token: v.token as string, id: r.j.import_id as string }; };
+    assert.deepEqual(await recent(A), []);
+    const [o1, o2, done, gone] = [await run("h1", 1), await run("h2", 2), await run("h3", 3), await run("h4", 4)];
+    const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+    for (const [x, h] of [[o1, 50], [o2, 30]] as const) must(await db().from("imports").update({ created_at: hoursAgo(h), applied_at: hoursAgo(h) }).eq("id", x.id).select("id"));
+    assert.equal((await call(A, H, "action=undo", { import_id: gone.id })).status, 200);
+    const stop = await run("h5", 450); // 첫 조각만 반영하고 멈춘다
+    const list = await recent(A);
+    assert.deepEqual(list.map((x: any) => [x.import_id, x.status, x.contacts, x.token, x.next, x.total, !!x.undo_until, x.by]), [
+      [stop.id, "running", 200, stop.token, 1, 3, true, "a"],
+      [done.id, "applied", 3, null, null, null, true, "a"],
+      [o2.id, "applied", 2, null, null, null, false, "a"],
+    ]);
+    assert.equal(Date.parse(list[1].undo_until) - Date.parse(list[1].at), 24 * 3600_000);
+    // 동의가 든 것은 term.write 가 없으면 이어서 하거나 되돌릴 수 없다
+    assert.deepEqual((await recent(C)).map((x: any) => [x.token, x.undo_until]), [[null, null], [null, null], [null, null]]);
+    assert.equal((await call(N, H, "")).status, 403);
+    assert.equal((await call(D, H, "")).status === 200, false);
+  });
+
+  await check("다시 열기: 올린 사람은 답이 유지된 PlanView 를 받고, 새 파일을 올리면 앞의 것은 버려진다", async () => {
+    const P = await mkSpace("reopen", A);
+    await join(P, B, ["contact.edit", "term.write"]);
+    const v = await plan(A, P, many("p", 2), "&from=set");
+    const answered = await answer(A, P, v.token, ANS);
+    const open = (await call(A, P, "open=1&kind=contacts")).j.open;
+    assert.deepEqual(open.map((o: any) => [o.token, o.from, o.site]), [[v.token, "set", null]]);
+    const again = await call(A, P, "action=answer", { token: v.token });
+    assert.equal(again.status, 200, JSON.stringify(again.j));
+    assert.deepEqual(again.j, answered, "답과 숫자가 그대로다");
+    assert.deepEqual([again.j.answers.ad_channel, again.j.answers.no_date, again.j.ready], ["mail", "join", true]);
+    assert.equal((await call(B, P, "action=answer", { token: v.token })).status, 404);
+    // 다른 사람이 올려도 남고, 올린 사람이 새 파일을 올리면 버려진다
+    const vb = await plan(B, P, many("pb", 2));
+    const v2 = await plan(A, P, many("p2", 2));
+    assert.equal((await call(A, P, "action=answer", { token: v.token })).status, 410);
+    assert.deepEqual(await files(P.id), [vb.token, v2.token].flatMap((t) => [`${t}.json`, `${t}.src`]).sort());
+    // 읽지 못하는 파일은 앞의 것을 버리지 않는다
+    assert.equal((await call(A, P, "action=plan&kind=contacts&name=bad.csv", "foo\r\n1\r\n")).status, 422);
+    assert.equal((await call(A, P, "action=answer", { token: v2.token })).status, 200);
+  });
+
+  await check("약관 템플릿: 그 사이트의 항목별 동의일 열. 건너뛴 줄 CSV 는 고쳐서 다시 올리면 들어간다", async () => {
+    const S = await mkSpace("s", A);
+    await join(S, C, ["contact.edit"]);
+    const tpl = await call(A, S, `template=contacts&from=term&site=${S.site}`);
+    assert.equal(tpl.status, 200);
+    const head = String(tpl.j).replace(/^\uFEFF/, "").split("\r\n")[0];
+    assert.match(head, /^이름,이메일,휴대폰,[^,]+,이용약관 동의일,이메일 광고성 정보 수신 동의일,문자 광고성 정보 수신 동의일,/);
+    const items = must(await db().from("consent_items").select("name,template_key").eq("workspace_id", S.id).eq("widget_id", S.site)) as any[];
+    for (const i of items.filter((x) => !/^marketing_/.test(x.template_key ?? ""))) assert.ok(head.includes(`${i.name} 동의일`), `${i.name}: ${head}`);
+    assert.equal((await call(C, S, `template=contacts&from=term&site=${S.site}`)).status, 403);
+    assert.equal((await call(A, S, `template=contacts&from=term&site=${W.site}`)).status, 400, "다른 워크스페이스의 사이트");
+
+    // 칸이 모자란 줄(2번)과 틀린 휴대폰(3번)은 건너뛴다
+    const v = await plan(A, S, "이름,이메일,휴대폰,메모\r\n가,bad-mail\r\n나,na@example.com,12,- 메모\r\n");
+    assert.equal(v.numbers.skipped, 2);
+    const file = await call(A, S, `skips=${v.token}`);
+    const lines = String(file.j).replace(/^\uFEFF/, "").split("\r\n").filter(Boolean);
+    assert.equal(lines[0], "이름,이메일,휴대폰,메모,건너뛴 이유");
+    assert.equal(lines[1].split(",")[3], "", "칸이 모자라도 이유는 마지막 열이다");
+    const fixed = String(file.j).replace("bad-mail", "ga@example.com").replace(",12,", ",+821012345678,");
+    const v2 = await plan(A, S, fixed);
+    assert.deepEqual([v2.numbers.new, v2.numbers.skipped, v2.ready], [2, 0, true], JSON.stringify(v2));
+    const r = await apply(A, S, v2.token);
+    assert.deepEqual([r.status, r.j.done], [200, true], JSON.stringify(r.j));
+    const rows = must(await db().from("contacts").select("name,memo").eq("workspace_id", S.id).order("name")) as any[];
+    assert.deepEqual(rows.map((x) => [x.name, x.memo]), [["가", null], ["나", "- 메모"]]);
   });
 } finally {
   await cleanup();

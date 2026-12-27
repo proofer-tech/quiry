@@ -147,15 +147,36 @@ export const csvCell = (v: unknown) => {
   if (s && "=+-@\t\r".includes(s[0])) s = "'" + s; // 엑셀 수식으로 읽히지 않게
   return ['"', ",", "\n", "\r"].some((ch) => s.includes(ch)) ? `"${s.replaceAll('"', '""')}"` : s;
 };
+// csvCell 이 수식 막기로 붙인 ' 를 뗀다. 내려받은 파일을 다시 올려도 값이 그대로다
+const unguard = (s: string) => (/^'[=+\-@\t\r]/.test(s) ? s.slice(1) : s);
 export const toCsv = (rows: unknown[][]) => "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 
 // 템플릿: UTF-8 BOM, 워크스페이스 언어 머리글, "(예시)" 로 시작하는 예시 두 줄
-// 고객 템플릿은 이 워크스페이스의 추가 필드 이름(순서대로)을 마지막 열로 더한다. 예시 줄의 그 칸은 비워 둔다
+// 고객 템플릿에는 한 줄에 고객 한 명과 동의한 날을 적는 열, 그리고 이 워크스페이스의 추가 필드 이름(순서대로)이 뒤에 붙는다. 예시 줄의 필드 칸은 비워 둔다
+type TplCol = { head: string; ex: [string, string] };
+const EX_DATE: [string, string] = ["2025-03-02 14:30", ""];
+const dateCols = (locale: Locale): TplCol[] => ["terms_at", "ad_mail_at", "ad_sms_at"].map((k) => ({ head: t(locale, `import.tpl.${k}`), ex: EX_DATE }));
+const plainCol = (kind: TableKind, c: string, locale: Locale): TplCol => ({ head: colLabel(kind, c, locale), ex: [t(locale, `import.sample1.${kind}.${c}`), t(locale, `import.sample2.${kind}.${c}`)] });
+const fieldCols = (names: string[]): TplCol[] => names.map((head) => ({ head, ex: ["", ""] }));
+const render = (cols: TplCol[]) => toCsv([cols.map((c) => c.head), cols.map((c) => c.ex[0]), cols.map((c) => c.ex[1])]);
+// 추가 필드와 이름이 같은 열은 필드 열 하나만 둔다
+const without = (cols: TplCol[], names: string[]) => cols.filter((c) => !names.some((n) => norm(n) === norm(c.head)));
+
 export function templateCsv(kind: TableKind, locale: Locale, fieldNames: string[] = []): string {
-  const cols = colsOf(kind), extra = kind === "contacts" ? fieldNames : [];
-  const head = [...cols.map((c) => colLabel(kind, c, locale)), ...extra];
-  const ex = (n: 1 | 2) => [...cols.map((c) => t(locale, `import.sample${n}.${kind}.${c}`)), ...extra.map(() => "")];
-  return toCsv([head, ex(1), ex(2)]);
+  const base = colsOf(kind).map((c) => plainCol(kind, c, locale));
+  return render(kind === "contacts" ? [...base, ...without(dateCols(locale), fieldNames), ...fieldCols(fieldNames)] : base);
+}
+
+// 약관과 동의 화면의 템플릿: 고객 연락처와 동의 항목별 동의한 날이 앞이다. 사이트는 화면에서 정해져 있어 열이 없다.
+// itemNames 는 그 사이트의 항목 가운데 이용약관, 광고 메일, 광고 문자를 뺀 것이다. 읽을 때 그 항목의 동의일로 알아볼 수 없는 이름은 넣지 않는다
+export function consentTemplateCsv(locale: Locale, itemNames: string[] = [], fieldNames: string[] = []): string {
+  const items = itemNames.map((item) => ({ head: t(locale, "import.tpl.item_at", { item }), ex: EX_DATE })).filter((c) => contactSlots([c.head], {})[0].role === "consent_at_for");
+  return render([
+    ...["name", "email", "phone", "external_id"].map((c) => plainCol("contacts", c, locale)),
+    ...without([...dateCols(locale), ...items], fieldNames),
+    ...["memo", "tags", "send_mail", "send_mail_off_at"].map((c) => plainCol("contacts", c, locale)),
+    ...fieldCols(fieldNames),
+  ]);
 }
 
 export type ParsedRow = { row: number; v: Record<string, string> }; // row: 파일의 줄 번호(머리글이 1)
@@ -225,7 +246,7 @@ export function readImport(kind: TableKind, text: string, columns: Record<string
   if (need.length) return { error: "missingColumn", columns: need.map((k) => colLabel(kind, k, "en")).join(", ") };
   const rows: ParsedRow[] = [], cells = new Map<number, string[]>();
   for (let r = hi + 1; r < all.length; r++) {
-    const c = all[r];
+    const c = kind === "contacts" ? all[r].map(unguard) : all[r];
     if (!c.some((x) => x.trim()) || isSample(c)) continue;
     const v: Record<string, string> = {};
     for (const [k, i] of Object.entries(cols)) v[k] = (c[i] ?? "").trim();

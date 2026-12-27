@@ -1,6 +1,6 @@
 import "server-only";
-import { importOf, writeResult, type StoredPlan } from "./import-store";
-export { tokenOk } from "./import-store";
+import { IMPORT_UNDO_MS, importOf, writeResult, type StoredPlan } from "./import-store";
+export { IMPORT_UNDO_MS, tokenOk } from "./import-store";
 import { db, must, rpc } from "./db";
 import { t, type Locale } from "./i18n";
 import { normEmail, normPhone } from "./identity";
@@ -16,7 +16,6 @@ import { loadConsentReader, type Answers, type Dropped, type ImportCan, type Set
 // 올린 파일과 계획의 보관, 이어서 하기, 파기는 import-store.ts 가 한다.
 
 export const IMPORT_PERM: Record<ImportKind, string> = { contacts: "contact.edit", conversations: "workspace.settings", form_responses: "form.manage" };
-export const IMPORT_UNDO_MS = 24 * 3600_000;
 const CHUNK = { contacts: 200, messages: 1000, responses: 500 };
 
 type Idents = { emails: string[]; phones: string[] };
@@ -519,7 +518,7 @@ export async function workspaceTz(ws: string): Promise<string> {
 
 // 건너뛴 줄 CSV: 원래 열 + "건너뛴 이유". 내보내기와 같은 csvCell 규칙(엑셀 수식 막기)
 export function skipsCsv(plan: Pick<Plan, "header" | "skips">, L: Locale): string {
-  return toCsv([[...plan.header, t(L, "import.skipReasonCol")], ...plan.skips.map((s) => [...s.cells, s.reason])]);
+  return toCsv([[...plan.header, t(L, "import.skipReasonCol")], ...plan.skips.map((s) => [...plan.header.map((_, i) => s.cells[i] ?? ""), s.reason])]);
 }
 
 // import.previewed: 개인정보 없이 수만 남긴다(미리보기는 상태를 바꾸지 않아 이벤트만 쓴다)

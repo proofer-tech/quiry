@@ -85,12 +85,13 @@ const srv = createServer((req, res) => {
   assert.deepEqual((p4.chunks.flat()[0] as any).tags, ["vip"]);
 
   // 템플릿: 머리줄에 사이트, 태그와 추가 필드 이름이 순서대로. 다시 읽어도 예시 줄은 건너뛴다
+  // 동의일 열은 cols 에 없는 열이라 extras 에도 든다(계획은 role 이 extra 인 열만 묻는다)
   const tpl = templateCsv("contacts", "ko", ["직책", "등급"]);
   const head = tpl.replace(/^﻿/, "").split("\r\n")[0];
-  assert.equal(head, "이름,이메일,휴대폰,회원 번호,메모,사이트,태그,발송 메일 받기,메일 끈 시각,동의 항목,동의 상태,동의 시각,문구 버전,직책,등급");
+  assert.equal(head, "이름,이메일,휴대폰,회원 번호,메모,사이트,태그,발송 메일 받기,메일 끈 시각,동의 항목,동의 상태,동의 시각,문구 버전,이용약관 동의일,이메일 광고성 정보 수신 동의일,문자 광고성 정보 수신 동의일,직책,등급");
   const rd = readImport("contacts", tpl);
-  assert.ok(!isParseError(rd) && rd.rows.length === 0 && rd.extras.map((e) => e.h).join() === "직책,등급");
-  assert.equal(templateCsv("contacts", "en").replace(/^﻿/, "").split("\r\n")[0], "Name,Email,Phone,Member number,Memo,Site,Tags,Receive mail,Mail off at,Consent item,Consent status,Consent time,Text version");
+  assert.ok(!isParseError(rd) && rd.rows.length === 0 && rd.extras.map((e) => e.h).join() === "이용약관 동의일,이메일 광고성 정보 수신 동의일,문자 광고성 정보 수신 동의일,직책,등급");
+  assert.equal(templateCsv("contacts", "en").replace(/^﻿/, "").split("\r\n")[0], "Name,Email,Phone,Member number,Memo,Site,Tags,Receive mail,Mail off at,Consent item,Consent status,Consent time,Text version,Terms consent date,Email marketing consent date,SMS marketing consent date");
   assert.equal(templateCsv("conversations", "ko", ["x"]).split("\r\n")[0].includes("x"), false, "대화 템플릿에는 필드 열이 없다");
   console.log("OK import tags plan");
   srv.close();

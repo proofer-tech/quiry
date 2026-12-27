@@ -13,6 +13,7 @@ import type { ImportFrom } from "./import-ask";
 //   <가져오기 id>.result.csv 줄마다 무엇이 되었는지
 // 원본과 계획은 반영을 마치거나 취소하면 바로, 아니면 24시간 뒤에 지운다. 결과 파일은 24시간 뒤에 지운다.
 export const PLAN_TTL_MS = 24 * 3600_000;
+export const IMPORT_UNDO_MS = 24 * 3600_000; // 되돌리기와 결과 파일
 export const tokenOk = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/.test(v);
 export const fileHash = (buf: Buffer) => createHash("sha256").update(buf).digest("hex");
 
@@ -56,34 +57,101 @@ export async function importOf(ws: string, token: string): Promise<{ id: string;
 
 export const hasConsents = (plan: Plan) => plan.chunks.some((c) => c.some((o) => o.t === "setup" || ((o.t === "c_new" || o.t === "c_upd") && !!o.consents?.length)));
 
-export type OpenImport = { token: string; import_id: string | null; next: number; total: number; file_name: string; at: string; by: string | null };
+// from, site: 시작 전 계획을 올린 화면(같은 화면에서만 다시 연다). 시작한 가져오기는 null
+export type OpenImport = { token: string; import_id: string | null; next: number; total: number; file_name: string; at: string; by: string | null; from: ImportFrom | null; site: string | null };
+type Perms = { canTerm: boolean; canEnableTerm: boolean };
+
+// 멈춘 가져오기를 이 사람이 이어서 할 수 있으면 다음 조각과 조각 수, 아니면 null.
+// 동의가 든 계획은 term.write, 아직 첫 조각 전이고 서비스를 켜야 하는 계획은 켤 권한도 있어야 한다
+async function resumable(ws: string, r: { plan_token: string | null; plan_expires_at: string | null; counts: { chunk?: number } }, p: Perms) {
+  if (!r.plan_token || !r.plan_expires_at || Date.parse(r.plan_expires_at) <= Date.now()) return null;
+  const plan = await loadPlan(ws, r.plan_token);
+  if (!plan || (hasConsents(plan) && !p.canTerm) || (plan.enable_term && r.counts.chunk === undefined && !p.canEnableTerm)) return null;
+  const total = Math.max(plan.chunks.length, 1);
+  return { token: r.plan_token, next: Math.min((r.counts.chunk ?? -1) + 1, total - 1), total };
+}
+
+// 이 사람이 올리고 아직 시작하지 않은 미리 보기
+async function drafts(ws: string, account: string): Promise<{ token: string; src: Source }[]> {
+  // ponytail: .src 를 하나씩 받아 올린 사람을 본다. 하루치라 몇 개 안 된다. 늘어나면 토큰을 올린 사람을 DB 에 둔다
+  const files = (await bucket().list(dir(ws), { limit: 1000, sortBy: { column: "created_at", order: "desc" } })).data ?? [];
+  const out: { token: string; src: Source }[] = [];
+  for (const f of files.filter((x) => x.name.endsWith(".src"))) {
+    const token = f.name.slice(0, -4);
+    if (!tokenOk(token)) continue;
+    const src = await loadSource(ws, token);
+    if (src && src.by === account && !(await importOf(ws, token))) out.push({ token, src });
+  }
+  return out;
+}
+
+// 새 파일을 올리면 앞의 미리 보기는 버린다
+export async function dropDrafts(ws: string, account: string, keep: string) {
+  for (const d of await drafts(ws, account)) if (d.token !== keep) await dropPlan(ws, d.token);
+}
+
+async function accountNames(ids: (string | null)[]): Promise<(id: string | null) => string | null> {
+  const list = [...new Set(ids.filter((x): x is string => !!x))];
+  const rows = list.length ? (must(await db().from("accounts").select("id,name").in("id", list)) as { id: string; name: string | null }[]) : [];
+  const names = new Map(rows.map((x) => [x.id, x.name]));
+  return (id) => (id && names.get(id)) || null;
+}
+
 // 이어서 할 수 있는 것: 내가 올리고 아직 시작하지 않은 계획과, 멈춘 가져오기(호출자가 그 종류의 권한을 확인한다)
-export async function openImports(a: { ws: string; account: string; kind: ImportKind; formId?: string | null; canTerm: boolean; canEnableTerm: boolean }): Promise<OpenImport[]> {
+export async function openImports(a: { ws: string; account: string; kind: ImportKind; formId?: string | null } & Perms): Promise<OpenImport[]> {
   const out: (OpenImport & { account: string | null })[] = [];
-  let q = db().from("imports").select("id,file_name,account_id,plan_token,counts,created_at").eq("workspace_id", a.ws).eq("kind", a.kind).eq("status", "running")
+  let q = db().from("imports").select("id,file_name,account_id,plan_token,plan_expires_at,counts,created_at").eq("workspace_id", a.ws).eq("kind", a.kind).eq("status", "running")
     .gt("plan_expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(20);
   if (a.formId) q = q.eq("form_id", a.formId);
-  for (const r of must(await q) as { id: string; file_name: string | null; account_id: string | null; plan_token: string; counts: { chunk?: number }; created_at: string }[]) {
-    const plan = await loadPlan(a.ws, r.plan_token);
-    // 동의가 든 계획은 term.write, 아직 첫 조각 전이고 서비스를 켜야 하는 계획은 켤 권한도 있어야 이어서 할 수 있다
-    if (!plan || (hasConsents(plan) && !a.canTerm) || (plan.enable_term && r.counts.chunk === undefined && !a.canEnableTerm)) continue;
-    const total = Math.max(plan.chunks.length, 1);
-    out.push({ token: r.plan_token, import_id: r.id, next: Math.min((r.counts.chunk ?? -1) + 1, total - 1), total, file_name: r.file_name ?? "", at: r.created_at, by: null, account: r.account_id });
+  for (const r of must(await q) as { id: string; file_name: string | null; account_id: string | null; plan_token: string; plan_expires_at: string; counts: { chunk?: number }; created_at: string }[]) {
+    const step = await resumable(a.ws, r, a);
+    if (step) out.push({ ...step, import_id: r.id, file_name: r.file_name ?? "", at: r.created_at, by: null, from: null, site: null, account: r.account_id });
   }
   if (a.kind === "contacts") {
-    // ponytail: .src 를 하나씩 받아 올린 사람을 본다. 하루치라 몇 개 안 된다. 늘어나면 토큰을 올린 사람을 DB 에 둔다
-    const files = (await bucket().list(dir(a.ws), { limit: 100, sortBy: { column: "created_at", order: "desc" } })).data ?? [];
-    for (const f of files.filter((x) => x.name.endsWith(".src"))) {
-      const token = f.name.slice(0, -4);
-      if (!tokenOk(token)) continue;
-      const src = await loadSource(a.ws, token);
-      if (!src || src.by !== a.account || (await importOf(a.ws, token))) continue;
-      out.push({ token, import_id: null, next: 0, total: src.total, file_name: src.name, at: src.created_at, by: null, account: src.by });
+    for (const { token, src } of await drafts(a.ws, a.account)) {
+      out.push({ token, import_id: null, next: 0, total: src.total, file_name: src.name, at: src.created_at, by: null, from: src.from, site: src.site, account: src.by });
     }
   }
-  const ids = [...new Set(out.flatMap((x) => (x.account ? [x.account] : [])))];
-  const names = new Map((ids.length ? (must(await db().from("accounts").select("id,name").in("id", ids)) as { id: string; name: string | null }[]) : []).map((x) => [x.id, x.name]));
-  return out.map(({ account, ...x }) => ({ ...x, by: (account && names.get(account)) || null }));
+  const name = await accountNames(out.map((x) => x.account));
+  return out.map(({ account, ...x }) => ({ ...x, by: name(account) }));
+}
+
+// 최근 고객 가져오기(설정 화면의 줄). 24시간 안의 것은 모두, 지난 것은 가장 최근 하나. 되돌린 것은 뺀다.
+// contacts 는 저장한 고객 수다. token, next, total 은 이어서 할 수 있는 멈춘 가져오기에만 있다.
+// undo_until 은 되돌릴 수 있을 때만 있다(지난 것, 동의가 들었는데 term.write 가 없는 사람은 null)
+export type RecentImport = {
+  import_id: string; status: "applied" | "running"; file_name: string; at: string; by: string | null; contacts: number;
+  undo_until: string | null; token: string | null; next: number | null; total: number | null;
+};
+type ImportRow = {
+  id: string; status: "applied" | "running"; file_name: string | null; account_id: string | null; plan_token: string | null; plan_expires_at: string | null;
+  counts: { chunk?: number; contacts_new?: number; contacts_updated?: number; consents_saved?: number; withdrawals_saved?: number }; created_at: string; applied_at: string | null;
+};
+export async function recentImports(a: { ws: string } & Perms): Promise<RecentImport[]> {
+  const since = new Date(Date.now() - IMPORT_UNDO_MS).toISOString();
+  const base = () => db().from("imports").select("id,status,file_name,account_id,plan_token,plan_expires_at,counts,created_at,applied_at")
+    .eq("workspace_id", a.ws).eq("kind", "contacts").neq("status", "undone").order("created_at", { ascending: false });
+  // 기준 시각은 되돌리기와 같이 coalesce(applied_at, created_at) 이다
+  const [fresh, past] = await Promise.all([
+    base().or(`applied_at.gte.${since},and(applied_at.is.null,created_at.gte.${since})`).limit(100),
+    base().or(`applied_at.lt.${since},and(applied_at.is.null,created_at.lt.${since})`).limit(1),
+  ]);
+  const rows = [...(must(fresh) as ImportRow[]), ...(must(past) as ImportRow[])];
+  const name = await accountNames(rows.map((r) => r.account_id));
+  return Promise.all(rows.map(async (r) => {
+    const at = r.applied_at ?? r.created_at, until = Date.parse(at) + IMPORT_UNDO_MS;
+    const linked = await db().from("import_contacts").select("contact_id", { count: "exact", head: true }).eq("import_id", r.id);
+    if (linked.error) throw new Error(linked.error.message);
+    const step = r.status === "running" ? await resumable(a.ws, r, a) : null;
+    const consents = (r.counts.consents_saved ?? 0) + (r.counts.withdrawals_saved ?? 0);
+    return {
+      import_id: r.id, status: r.status, file_name: r.file_name ?? "", at, by: name(r.account_id),
+      // import_contacts 가 생기기 전의 가져오기는 그때 센 수를 쓴다
+      contacts: linked.count || (r.counts.contacts_new ?? 0) + (r.counts.contacts_updated ?? 0),
+      undo_until: until > Date.now() && (!consents || a.canTerm) ? new Date(until).toISOString() : null,
+      token: step?.token ?? null, next: step?.next ?? null, total: step?.total ?? null,
+    };
+  }));
 }
 
 const resultPath = (ws: string, importId: string) => `${dir(ws)}/${importId}.result.csv`;

@@ -162,14 +162,16 @@ askImport({ ws, text, name?, L, tz?, answers?, can, from?, site? }): Promise<{ p
 
 ## 3. 콘솔 API
 
-`/api/console/[ws]/import`. 지금 있는 `preview`, `apply`, `undo`, `cancel`, `?template`, `?skips` 는 그대로 두고 아래를 더한다.
+`/api/console/[ws]/import`. 지금 있는 `preview`, `apply`, `undo`, `cancel`, `?template`, `?skips` 는 그대로 쓰고 아래를 더한다.
 
 | 요청 | 하는 일 |
 |---|---|
 | `POST ?action=plan&kind=contacts&from=lead\|term\|set&name=&site=` (본문: 파일) | 파일을 올리고 `PlanView` 를 받는다. from=term 이면 site 가 필수이고 사이트를 묻지 않는다 |
-| `POST ?action=answer` `{token, answers}` | 답 전체를 보내고 다시 계산한 `PlanView` 를 받는다. 파일은 다시 올리지 않는다 |
+| `POST ?action=answer` `{token, answers?}` | 답 전체를 보내고 다시 계산한 `PlanView` 를 받는다. 파일은 다시 올리지 않는다. `answers` 를 빼면 보관한 답 그대로 계산한다(다시 열기) |
+| `GET` (질의 없음) | 최근 고객 가져오기 `{recent: RecentImport[]}` |
+| `GET ?template=contacts&from=term&site=<id>` | 약관 템플릿 CSV |
 | `POST ?action=apply` `{token, n, import_id}` | 지금과 같다. 필수 질문이 남았으면 409 `not_ready`, 한도를 넘으면 409 `over_limit` `{after, limit}` |
-| `GET ?open=1&kind=` | 이어서 할 수 있는 것: 올린 사람의 시작 전 계획과, 같은 권한이 있는 멤버의 멈춘 가져오기 `{token, import_id, next, total, file_name, at, by}` |
+| `GET ?open=1&kind=` | 이어서 할 수 있는 것: 올린 사람의 시작 전 계획과, 같은 권한이 있는 멤버의 멈춘 가져오기 `{token, import_id, next, total, file_name, at, by, from, site}` |
 | `POST ?action=undo_preview` `{import_id}` | `{remove_contacts, keep_contacts, revert_contacts, void_consents, until}` |
 | `GET ?result=<import_id>` | 결과 CSV. 24시간이 지났거나 되돌렸으면 410 |
 | `GET ?skips=<token>` | 건너뛰는 줄 CSV(지금과 같다) |
@@ -207,6 +209,7 @@ type Numbers = {                          // null 은 답을 기다리는 숫자
 ```
 
 - `action=plan` 은 읽지 못한 파일에 422 `{error, message}` 를 준다(`empty`, `missingColumn`, `tooManyRows`, `tooLarge`). 고객 줄이 하나도 없는 파일(머리글과 예시 줄뿐)도 `empty` 다. 창의 파일 단계(`ImportFileStep`)는 이 `error` 값으로 문장을 고른다.
+- `plan` 과 `answer` 의 응답에는 `answers`(보관한 답에서 아는 모양만 남긴 `Answers`)도 있다. 다시 연 화면은 붙여넣은 문구, 고른 열 자리, `consented_only` 를 여기서 되살린다. MCP dry_run 에는 없다.
 - `limit.max` 가 null 이면 한도가 없다. `consented_only` 는 저장할 동의가 있는 고객만 가져오면 한도에 들어갈 때만 채운다.
 - `ad_mail`, `ad_sms` 는 가져온 뒤 그 항목이 동의 상태인 고객 수다. 거부를 그대로 둔 고객은 빼고 `opted_out` 에 센다.
 - 오류 코드: `terms_date_not_before_current`(지금 쓰는 문구보다 앞선 날짜가 아님), `terms_date_future`, `terms_text_incomplete`(문구나 날짜가 비었거나 날짜가 아님). 문장은 번호 20 을 그대로 쓴다. 이미 있는 같은 문구(시행일과 본문이 같음)는 날짜를 따지지 않고 그대로 쓴다.
@@ -215,11 +218,35 @@ type Numbers = {                          // null 은 답을 기다리는 숫자
 
 구현에서 정한 것:
 
-- `GET ?open=1&kind=` 의 응답은 `{open: [{token, import_id, next, total, file_name, at, by}]}` 다. `by` 는 올린 사람의 이름이다. 시작 전 계획은 `import_id` 가 null, `next` 가 0 이다. `kind=form_responses` 는 `form_id` 도 받는다. 동의가 든 가져오기는 `term.write` 가 있어야 보인다.
+- `GET ?open=1&kind=` 의 응답은 `{open: [{token, import_id, next, total, file_name, at, by, from, site}]}` 다. `by` 는 올린 사람의 이름이다. 시작 전 계획은 `import_id` 가 null, `next` 가 0 이고, `from`, `site` 는 올린 화면이다(화면은 같은 곳에서 올린 것만 다시 연다). 멈춘 가져오기는 `from`, `site` 가 null 이다. `kind=form_responses` 는 `form_id` 도 받는다. 동의가 든 가져오기는 `term.write` 가 있어야 보인다.
+- 다시 열기: `open` 에서 시작 전 토큰을 찾아 `answer` 를 `answers` 없이 부른다. 올린 지 24시간까지다.
+- `plan` 으로 새 파일을 올리면 그 사람의 시작 전 계획은 모두 버린다(어느 화면에서 올렸든). 새 파일을 읽지 못하면(422) 앞의 것을 둔다.
 - 올린 사람이 아닌 사람이 시작 전 토큰을 쓰면 404 `not_found`, 없거나 만료됐으면 410 `plan_gone`, 시작한 계획의 답을 바꾸면 409 `order` 다.
 - `over_limit` 과 `not_ready` 의 409 에는 화면에 그대로 보일 `message` 가 있다.
 - 0번 조각을 다시 보내면 같은 토큰의 가져오기를 이어 간다(새로 만들지 않는다).
 - 24시간이 지난 원본과 계획은 열 때 바로 지우고, 열지 않은 것은 매시 크론(`/api/cron/collect`)과 파기 크론이 지운다.
+
+최근 가져오기(`contact.edit`, 고객 가져오기만, 새것부터):
+
+```ts
+type RecentImport = {
+  import_id: string; status: "applied" | "running"; file_name: string; at: string; by: string | null;
+  contacts: number;              // 저장한 고객 수
+  undo_until: string | null;     // 되돌릴 수 있을 때만. 지난 것이거나, 동의가 들었는데 term.write 가 없으면 null
+  token: string | null; next: number | null; total: number | null; // 이 사람이 이어서 할 수 있는 멈춘 가져오기만
+};
+```
+
+- `at` 은 `coalesce(applied_at, created_at)` 이다. 이 시각에서 24시간 안의 것은 모두(100개까지), 지난 것은 가장 최근 하나를 준다. 되돌린 것은 없다.
+- 이어서 하기는 `apply` 에 `{token, n: next, import_id}` 를 `total` 까지 차례로 보낸다.
+
+템플릿(UTF-8 BOM, 예시 두 줄은 "(예시)"로 시작해 건너뛴다). 사이트 언어의 머리글이다.
+
+- 고객(`?template=contacts`): 지금 열에 "이용약관 동의일", "이메일 광고성 정보 수신 동의일", "문자 광고성 정보 수신 동의일"을 더하고 추가 필드가 뒤에 온다.
+- 약관(`from=term&site=`, `contact.edit` 와 `term.write`): 이름, 이메일, 휴대폰, 회원 번호, 위의 세 동의일, 그 사이트의 나머지 항목마다 "<항목 이름> 동의일", 그 뒤에 메모, 태그, 발송 메일 받기, 메일 끈 시각, 추가 필드다. 사이트 열과 한 줄에 동의 하나인 열(동의 항목, 상태, 시각, 문구 버전)은 없다. 항목의 동의일로 읽히지 않는 이름은 뺀다.
+- 예전 템플릿으로 만든 파일은 그대로 읽힌다.
+
+건너뛰는 줄 CSV(`?skips=`)는 고쳐서 그대로 다시 올릴 수 있다. 이유 열은 늘 마지막이고 다시 읽을 때 무시한다. 고객 파일을 읽을 때는 `csvCell` 이 수식 막기로 붙인 `'` 를 뗀다.
 
 결과 CSV 열: 줄 번호, 결과(새 고객, 이미 있는 고객, 건너뜀), 이유, 저장한 동의, 이메일 또는 휴대폰. `csvCell` 의 엑셀 수식 막기를 쓴다.
 
