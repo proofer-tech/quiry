@@ -22,7 +22,7 @@ If you leave a field empty, only that field falls back to the workspace's shared
 4. Add the rest of the **DNS records** from the table. **Copy all** copies them in one go. Hosts that support automatic setup, such as Cloudflare, Vercel and GoDaddy, show their own button.
 5. Press **Check now** after adding them. They are also checked automatically four times a day, and it can take minutes to a day. Next to the status you can see whether the TXT and DKIM are each found.
 
-When the status becomes **Verified**, you're done. The ownership TXT and the three DKIM rows are required, and DMARC is recommended. If the records of a verified domain disappear, sending on that domain stops, and it reopens once you restore them. Before verification, **Send a test to me** still goes out from a quiry address.
+When the status becomes **Verified**, you're done. The ownership TXT and the three DKIM rows are required, and DMARC is recommended. If the records of a verified domain disappear, sending on that domain stops, and it reopens once you restore them. Before verification, **Send a test** still goes out from a quiry address.
 
 > Free allows 1 domain.
 
@@ -51,7 +51,7 @@ Addresses from a file or typed in are kept as customers when you send. Customers
 
 ## Send it
 
-1. Receive a test first with **Send a test to me** at the top. `[Test]` is added to the subject.
+1. Press **Send a test** at the top to receive a copy first. In the window, pick the members who should get it and press **Send to {n}**. Only you are picked at first. You can pick any number of members of this workspace, and if someone is not in the list, search by name or email. People who have not accepted their invitation yet can't be picked. `[Test]` is added to the subject, and no credits are used.
 2. Press **Send settings**.
 3. Under **What kind of email is this?**, choose **General** or **Advertising**. There is no default, so you can't send until you choose.
 4. Under **When**, choose **Send now** or **Schedule**. For a schedule, set the time. A time in the past is refused.
@@ -98,7 +98,7 @@ You can do the same jobs with MCP tools. Connecting is in [Check and reply to co
 | Add, recheck or remove a domain | `add_send_domain` `check_send_domain` `remove_send_domain` |
 | Read and change sender details and the default button color | `get_send_settings` `update_send_settings` |
 | Create or edit an email | `create_send` `update_send` |
-| Send a test to yourself (up to 5 addresses at a time) | `send_test` |
+| Send a test to members | `send_test` |
 | Send now or schedule | `schedule_send` |
 | Cancel a schedule | `cancel_send` |
 | See the list and results | `list_sends` `get_send_report` |
@@ -108,7 +108,7 @@ Tell the AI tool to go in this order.
 1. Check for a verified domain with `list_send_domains`. If there is none, put the ownership TXT that `add_send_domain` returns into your DNS host and confirm with `check_send_domain`. Then add the DKIM records that appear and check again with `check_send_domain`.
 2. Check with `get_send_settings` that company, address and contact are filled in. If not, fill them with `update_send_settings`.
 3. Give `create_send` the `subject`, `blocks` and `audience`. Block types are `p` `h1` `h2` `quote` `ul` `ol` `img` `btn` `hr` `sp`. `img` needs `alt`, and `btn` needs a `label` and an https `url`. For recipients, give conditions in `cond` of `audience`, or give addresses directly in `emails`.
-4. Ask it to send a test to your own address with `send_test` first.
+4. Ask it to send a test to you or other members with `send_test` first. `send_test` sends only to addresses of members of this workspace. If even one address is not a member's, nothing is sent to anyone and it returns `send_not_member`. There is no limit on the number of members, and no credits are used.
 5. `schedule_send` without `at` sends right away, and with an ISO 8601 time it schedules. It really sends to customers, so have a person confirm before you ask for it.
 6. After sending, read `delivered`, `opened`, `clicked`, `replied`, `unsubscribed` and clicks by link with `get_send_report`.
 

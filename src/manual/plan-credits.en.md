@@ -164,6 +164,7 @@ This is what each use takes. Open it from the credit rates button on the plan sc
 
 A few things use no credits.
 
+- Test sends of an email, however many workspace members receive them.
 - Link clicks that pass through the 3-second redirect screen. Free links always show it, so they never use credits.
 - System mail such as result notices, 2-year reconfirmation, and reply notifications.
 - Visitors who open the widget and never send an inquiry.

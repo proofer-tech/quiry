@@ -81,7 +81,7 @@ export const PRICE_FAQ_HTML = `
         <details><summary>광고 메일과 일반 메일은 어떻게 다른가요?</summary><p>메일마다 둘 중 하나를 고릅니다. 광고는 수신에 동의한 사람에게만 가고, 제목 앞 (광고)와 아래 보내는 쪽 정보, 수신 거부 링크가 붙습니다. 일반은 서비스 공지나 신청 확인처럼 광고가 아닌 안내라 동의 없이 보내지만, 본문에 홍보가 섞이면 보내기 전에 알려 드립니다.</p></details>
         <details><summary>수신 동의는 어디서 받나요?</summary><p>quiry 약관과 동의에서 동의 문구를 버전으로 관리하고, quiry 설문과 문의 위젯, 사이트 동의 체크로 받습니다. 고객마다 언제 어느 버전에 동의했는지 남습니다. 광고를 보내려면 약관과 동의를 함께 켭니다.</p></details>
         <details><summary>밤에도 광고를 보낼 수 있나요?</summary><p>밤 9시부터 아침 8시 사이에는 야간 광고에도 따로 동의한 사람에게만 갑니다. 예약 시각이 이 시간대라면 아침으로 미루거나 야간 동의가 없는 사람을 빼고 보낼 수 있습니다.</p></details>
-        <details><summary>우리 도메인이 꼭 있어야 하나요?</summary><p>네. 고객에게 가는 메일은 인증한 우리 도메인 주소로만 나갑니다. 인증 전에도 쓰고 있는 메일을 나에게 보내 보는 시험 발송은 할 수 있습니다.</p></details>
+        <details><summary>우리 도메인이 꼭 있어야 하나요?</summary><p>네. 고객에게 가는 메일은 인증한 우리 도메인 주소로만 나갑니다. 인증 전에도 작성 중인 메일을 워크스페이스 멤버에게 시험 발송할 수 있고, 크레딧은 빠지지 않습니다.</p></details>
         <details><summary>크레딧을 다 쓰면 어떻게 되나요?</summary><p>80%를 쓰면 미리 알려 드립니다. 남은 크레딧보다 많이 보내는 발송은 시작하기 전에 멈춥니다. Business에서는 충전하면 바로 보낼 수 있고, Free는 다음 달 1일에 크레딧이 다시 채워집니다.</p></details>
         <details><summary>문자도 보낼 수 있나요?</summary><p>아직 보낼 수 없습니다. 문자(SMS, LMS, 알림톡) 발송은 준비 중이고, 지금은 메일만 보냅니다.</p></details>
       </div>
@@ -97,7 +97,7 @@ export const PRICE_FAQ_HTML = `
       <span class="stk" style="--bg:var(--c-mint);--r:-5deg;"><img src="/avatars/seal.webp" alt="" width="256" height="256" loading="lazy"></span>
     </div>
     <h2 id="band-t">다음 소식은<br>고객 기록에서 보내 보세요</h2>
-    <p>도메인을 인증하고 나에게 시험 메일부터 보내 보세요. 고객이 답장하면 받은 문의에서 이어집니다.</p>
+    <p>도메인을 인증하고 멤버에게 시험 메일부터 보내 보세요. 고객이 답장하면 받은 문의에서 이어집니다.</p>
     <div class="cta">
       <a class="btn" href="/login?next=%2Fconsole">무료로 시작하기</a>
       <a class="btn line" href="https://quiry.me">도입 문의</a>

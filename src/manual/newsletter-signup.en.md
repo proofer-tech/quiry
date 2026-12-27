@@ -63,7 +63,7 @@ After you connect, send from send.quiry.me.
 1. Press **New email** and write the subject and body.
 2. In **Choose recipients**, use **From quiry customers**, add a condition and narrow it with the receiving-email condition.
 3. In **Send settings**, under **What kind of email is this?**, choose **Advertising**. Advertising goes only to people who agreed, and the `(Ad)` prefix and a sign-in-free unsubscribe link are added automatically.
-4. Receive it first with **Send a test to me**, then press **Send to {n}**.
+4. Press **Send a test** to receive it first. Only you are picked in the window, and you can add other members. A test uses no credits. Once you have checked the email, press **Send to {n}** on the screen to send it to customers.
 
 Connecting a mail domain, sender details, credits and checking results are in [Send an email and check the results](/docs/send-newsletter). To send from an AI tool, use the MCP tools in the same chapter, and have a person confirm before `schedule_send`, which really goes out to customers.
 
