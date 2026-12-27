@@ -238,10 +238,12 @@ export async function alertPaymentFailed(noticeId: number, deps: Deps = defaultD
       if (await alreadySent(cws.id, key)) out.customer = "duplicate";
       else {
         const hooks = (await adaptersOf(cws.id, "operator")).filter((a) => a.kind === "webhook");
-        const c = customerAlert();
+        const owner = cws.owner_account_id ? must(await db().from("accounts").select("locale").eq("id", cws.owner_account_id).maybeSingle()) as { locale: string } | null : null;
+        const L = memberLocale(owner?.locale);
+        const c = customerAlert(L);
         const { row } = await createNotification({
           workspace_id: cws.id, type: "payment.grant_failed", audience: "operator", conversation_id: null, recipient_account_id: cws.owner_account_id, recipient_contact_id: null,
-          payload: { batch_key: key, workspace_name: cws.name, locale: memberLocale(null), title: c.title, lines: c.lines, url: `${BASE_URL}/console/${cws.slug}/settings/plan`, form_id: "", form_name: "", status: "", started_via: "" },
+          payload: { batch_key: key, workspace_name: cws.name, locale: L, title: c.title, lines: c.lines, url: `${BASE_URL}/console/${cws.slug}/settings/plan`, form_id: "", form_name: "", status: "", started_via: "" },
         });
         out.customer = hooks.length ? await deliver(row, hooks.map((a) => ({ adapter: a, target: {} })), deps) : "no_webhook";
       }

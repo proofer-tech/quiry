@@ -10,5 +10,7 @@ ok(!/LK|LV|HH|EB|01012345678|01099998888/.test(text), "비밀값과 전화번호
 ok(operatorAlert({ ...n, raw: {} , mul_no: null }, null).lines.join().includes("찾지 못함") && operatorAlert({ ...n, raw: null, mul_no: null }, null).title.includes("통보 7"), "var1 이 없고 워크스페이스를 못 찾아도 만들어진다");
 const cu = JSON.stringify(customerAlert());
 ok(!cu.includes("violates") && !cu.includes("credit_buckets") && cu.includes("크레딧 반영을 확인하고 있어요") && cu.includes("문의"), "고객 문구에는 내부 오류가 없고 문의 방법이 있다");
+const en = JSON.stringify(customerAlert("en"));
+ok(!/[가-힣]/.test(en) && en.includes("checking your credits"), "en 고객 알림은 영어");
 ok(alertKey(n) === alertKey({ ...n, id: 99 }) && alertKey({ ...n, mul_no: null }) === "payapp:7", "같은 결제의 재전송은 같은 키(한 번만), mul_no 가 없으면 통보 번호");
 console.log("ok");

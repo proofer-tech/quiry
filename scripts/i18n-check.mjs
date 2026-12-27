@@ -10,7 +10,7 @@ import { join } from "node:path";
 import ts from "typescript";
 
 // ponytail: 총합과 파일별 줄 수만 비교한다. 한 줄을 지우고 다른 한 줄을 더하면 통과한다. 문제가 되면 줄 내용까지 비교한다
-const BASELINE = 55;
+const BASELINE = 39;
 
 const LANDING = "한국어 전용 랜딩(영어 주소가 따로 있거나 한국어 검색 유입용)";
 const LANDING_EN = "한국어 전용 랜딩, 영어 랜딩은 따로 만든다";
@@ -67,7 +67,7 @@ const EXCLUDE = {
   "src/lib/payapp-checkout.ts": [1, PG],
   "src/app/api/payapp/notify/route.ts": [1, PG],
   "src/lib/notify/operator.ts": [5, OPS],
-  "src/lib/payapp-alert.ts": [4, OPS, 2],
+  "src/lib/payapp-alert.ts": [4, OPS],
   "src/app/send/actions.ts": [1, OPS],
 };
 
