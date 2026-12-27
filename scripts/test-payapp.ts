@@ -1,4 +1,4 @@
-// PayApp v2 시험: 통보 hash 검증, 플래그 꺼짐(fetch 호출 없음), 가짜 응답으로 요청 인자 확인, 비밀값 비노출. 실행: npx -y tsx scripts/test-payapp.ts
+// PayApp v2 시험: 통보 hash 검증, 플래그 꺼짐(fetch 호출 없음), 가짜 응답으로 요청 인자 확인, 비밀값 비노출. 실행: NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-payapp.ts
 import { createHash } from "node:crypto";
 import { requestCardRegistration } from "../src/lib/payapp-card";
 import { billDelete, billPay, billRequest, payappEnabled, payappDate, decryptBill, encryptBill, requestPayment, sanitizeNotice, verifyNotice } from "../src/lib/payapp";

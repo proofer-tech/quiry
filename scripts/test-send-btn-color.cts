@@ -44,7 +44,7 @@ ok(!("btn_color" in cleanSendSettings({ from_name: "x" })), "설정: 들어오�
 const WS = "w", SID = "11111111-1111-4111-8111-111111111111";
 const ws: any = { id: WS, slug: "w", name: "W", plan: "free", hide_brand: false, settings: { services: { send: true } }, send_sender: { company: "C" }, locked_at: null, ses_tenant_name: null, send_domain_id: null, send_from_local: null };
 let send: any = null; const events: any[] = [];
-const q = (table: string) => { const b: any = { select: () => b, eq: () => b, is: () => b, update: (v: any) => { if (table === "workspaces") Object.assign(ws, v); return b; },
+const q = (table: string) => { const b: any = { select: () => b, eq: () => b, is: () => b, order: () => b, update: (v: any) => { if (table === "workspaces") Object.assign(ws, v); return b; },
   single: () => Promise.resolve({ data: table === "workspaces" ? ws : send, error: null }), maybeSingle: () => Promise.resolve({ data: table === "workspaces" ? ws : send, error: null }),
   then: (a: any, c: any) => Promise.resolve({ data: [ws], error: null }).then(a, c) }; return b; };
 const rpcFn = async (fn: string, args: any) => {

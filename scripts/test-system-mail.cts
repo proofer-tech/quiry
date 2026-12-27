@@ -20,5 +20,5 @@ let resend = 0; (globalThis as any).fetch = async () => { resend++; return new R
   ok(i.TenantName === "quiry-system" && i.ConfigurationSetName === "cfg1", "quiry-system tenant 와 configuration set 을 싣는다");
   ok(/<noreply@send\.quiry\.me>$/.test(i.FromEmailAddress) && i.ReplyToAddresses[0] === "r@b.co", "보내는 사람 send.quiry.me, 답장 주소는 그대로");
   ok(i.Content.Simple.Headers === undefined, "수신 거부 헤더를 달지 않는다");
-  ok(resend === 0 && rpcs.join() === "mail_usage_bump", "Resend 를 부르지 않고 사용량은 1 올린다");
+  ok(resend === 0 && rpcs.join() === "ses_rate_take,mail_usage_bump", "Resend 를 부르지 않고 사용량은 1 올린다");
 })();

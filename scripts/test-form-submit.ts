@@ -37,7 +37,7 @@ globalThis.fetch = (async (u: string | URL | Request, init?: RequestInit) => {
 
 const { submitForm, getDraft, saveDraft, validateAnswers, closedReason, composeBody } = await import("../src/lib/form-submit");
 const { onOperatorEvent } = await import("../src/lib/notify/operator");
-const v = { workspace: { id: "w1" }, widget: {}, deviceId: "d1", contactId: "k1" } as never;
+const v = { workspace: { id: "w1", slug: "a" }, widget: {}, deviceId: "d1", contactId: "k1" } as never;
 const req = (ip = "1.1.1.1") => new Request("http://x/api/widget/form-submit", { headers: { "x-forwarded-for": ip } });
 const body = (o: Record<string, unknown> = {}) => ({ form_id: state.form.id, values: { name: "하나", email: "a@b.co", src: "ad-1" }, ...o });
 const status = async (p: Promise<unknown>) => { try { await p; return 200; } catch (e) { return (e as { status: number }).status; } };
