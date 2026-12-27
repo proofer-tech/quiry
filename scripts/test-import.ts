@@ -174,7 +174,7 @@ await check("되돌리기: 고객 가져오기. 지금 값이 다르면 남긴�
   await db().from("contacts").update({ memo: "m0\n새 메모\n사람이 더함" }).eq("id", C0.id); // 사람이 바꾼 칸
   const r = await undoImport(WS, owner, contactImportId) as any;
   const old = must(await db().from("contacts").select("*").eq("id", C0.id).maybeSingle()) as any;
-  assert.equal(old.name, "Old", "이름은 가져오기가 바꾸지 않았다"); assert.equal(old.memo, "m0\n새 메모\n사람이 더함", "사람이 바꾼 메모는 남김");
+  assert.equal(old.name, "Old", "이름은 가져오기가 바꾸지 않았다"); assert.equal(old.memo, "m0\n사람이 더함", "가져오기가 덧붙인 부분만 뺀다");
   const ids = must(await db().from("contact_identities").select("value").eq("contact_id", C0.id)) as any[];
   assert.ok(!ids.some((i) => i.value === "+821099990000"), "더한 연락처는 뺌");
   assert.equal(await cnt("contacts", (q) => q.eq("import_id", contactImportId)), 0);
