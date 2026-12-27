@@ -2,6 +2,7 @@
 // 가져오기 공용 창의 틀(시안 ImportGuide). 고객, 약관과 동의, 문의, 설문, 발송의 가져오기가 같이 쓴다.
 // 문구는 모두 props 로 받고 API 는 부르지 않는다. 색은 app 이 고른다(import.css)
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Popover } from "@/components/console/Popover";
 import { fileProblem, type FileProblem } from "./file";
 import "./import.css";
 
@@ -173,6 +174,21 @@ export function ImportToast({ app, text, actions }: { app: ImportApp; text: stri
     <div className="ig ig-toast" data-app={app} role="status">
       <span>{text}</span>
       {actions.map((a) => <button key={a.label} type="button" className="ig-lk" onClick={a.onClick}>{a.label}</button>)}
+    </div>
+  );
+}
+
+// 목록 머리의 더 보기. children 은 메뉴 버튼들(누르면 닫힌다). button 은 창이 닫힌 뒤 초점을 돌려받을 자리다
+export function ImportMore({ app, label, button, children }: { app: ImportApp; label: string; button?: RefObject<HTMLElement | null>; children: ReactNode }) {
+  return (
+    <div className="ig" data-app={app}>
+      <Popover className="ig-pop" summary={
+        <summary ref={button} className="ig-more" aria-label={label} title={label}>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
+        </summary>
+      }>
+        <div className="ig-menu">{children}</div>
+      </Popover>
     </div>
   );
 }

@@ -10,7 +10,9 @@ import SitePick from "@/components/console/SitePick";
 import { termCtx } from "../title";
 import TermActions from "../TermActions";
 import TermCopy from "../TermCopy";
+import { TermImport, TermImportCard, TermImportMore } from "../TermImport";
 import TermSwitch from "../TermSwitch";
+import { importDialogText, undoableImport } from "@/lib/import-props";
 import { readTerm } from "@/lib/term-settings";
 import { hasFeature } from "@/lib/plan-table";
 
@@ -55,6 +57,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const fresh = items.length > 0 && items.every((i) => i.template_key && !i.version);
   const cp = { id: cur.id, name: cur.name, domain: cur.domain };
   const write = ctx.can("term.write") && !ctx.workspace.locked_at;
+  const imp = write && ctx.can("contact.edit") ? {
+    ws: slug, site: cur.id, empty: items.every((i) => !i.granted), undo: await undoableImport(ctx), labels: importDialogText(L, "term"),
+    text: { more: t(L, "import.place.more"), undo: t(L, "import.place.undo"), title: t(L, "import.place.term.title"), sub: t(L, "import.place.term.sub"), saved: t(L, "import.place.term.saved") },
+  } : null;
   const kc = ["title", "close", "to", "from", "items", "pick", "none", "new", "draft", "over", "unpub", "unpubV", "note", "go", "done"];
   const C = { ...Object.fromEntries(kc.map((k) => [k, t(L, `term.copy.${k}`)])), btn: t(L, "term.add.copy"), cancel: t(L, "term.cancel"), kindT: t(L, "term.kind.template"), kindC: t(L, "term.kind.custom"), "err.forbidden": t(L, "term.err.forbidden"), "err.invalid": t(L, "term.err.invalid"), "err.fail": t(L, "term.err.fail") } as React.ComponentProps<typeof TermCopy>["T"];
   const T = {
@@ -71,7 +77,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <td>{t(L, ad ? "term.req.optional" : "term.req.maybe")}</td>
         <td>{t(L, "term.use.none")}</td>
         <td className="sd-num">{it.version ?? <span className="sd-chip memo">{t(L, "term.chip.draft")}</span>}</td>
-        <td className="td-r sd-num">{it.version ? t(L, "term.people", { n: it.granted.toLocaleString(L === "en" ? "en-US" : "ko-KR") }) : "-"}</td>
+        <td className="td-r sd-num">{it.version || it.granted ? t(L, "term.people", { n: it.granted.toLocaleString(L === "en" ? "en-US" : "ko-KR") }) : "-"}</td>
         <td className="td-r"><a className="sd-btn ghost xs" href={`/console/${slug}/i/${it.id}`}>{t(L, it.version ? "term.act.view" : "term.act.edit")}</a></td>
       </tr>
     );
@@ -84,13 +90,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   );
   return (
     <div className="sd-shell">
-      <main className="sd-content"><div className="sd-wrap td-wrap">
+      <TermImport key={cur.id} data={imp}><main className="sd-content"><div className="sd-wrap td-wrap">
         <header className="sd-head">
           <div><span className="td-eyebrow">{t(L, "term.eyebrow")}</span><h1>{t(L, "term.title")}</h1><p className="sd-sub td-lead">{t(L, "term.lead")}</p></div>
           <span className="td-acts">
             <SitePick locale={L} current={pick(cur)} items={sites.map(pick)} footHref={`/console/${slug}/settings/sites/new`} />
             <TermCopy ws={slug} to={cp} sites={sites} can={write} T={C} />
             <TermActions ws={slug} site={cur.id} can={write} T={T} />
+            <TermImportMore />
           </span>
         </header>
         <div className="td-banner warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg><div><b>{t(L, "term.draft.title")}</b>{t(L, "term.draft.body")}</div></div>
@@ -100,6 +107,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             <thead><tr>{["item", "kind", "required", "use", "version"].map((k) => <th key={k}>{t(L, `term.col.${k}`)}</th>)}<th className="td-r">{t(L, "term.col.granted")}</th><th><span className="sd-sr">{t(L, "term.col.act")}</span></th></tr></thead>
             <tbody>{items.map(row)}</tbody>
           </table>{!items.length && <div className="sd-empty">{t(L, "term.empty")}</div>}</div>
+          {imp?.empty && <div className="td-imp"><TermImportCard /></div>}
           <p className="sd-muted">{t(L, fresh ? "term.footNew" : "term.foot", { site: cur.name, host: cur.domain ?? "-", n: items.length })}</p>
         </section>
         <section className="td-sec" id="auto">
@@ -113,7 +121,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <div className="td-sech"><h2>{t(L, "term.brand.title")} {!partner && <PartnerBadge href={planUrl(slug, "term")} title={t(L, "term.partner.title")} />}</h2></div>
           <div className="td-swrow"><div className="td-swt2"><b>{t(L, "term.brand.sw")}</b><span>{t(L, partner ? "term.brand.subPartner" : "term.brand.sub")}</span></div>{sw(t(L, "term.brand.swLabel"), "showQuiry")}</div>
         </section>
-      </div></main>
+      </div></main></TermImport>
     </div>
   );
 }

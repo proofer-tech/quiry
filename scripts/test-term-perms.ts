@@ -12,7 +12,8 @@ for (const k of ["term.read", "term.write"]) {
   assert.ok("t" in (await authorize(tok([k]), "Bearer x", k)), `${k} 가 있으면 통과`);
 }
 // 판정 지점이 send, contact 권한으로 돌아가지 않게 고정한다
-const src = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
+// 동의한 고객 가져오기는 고객도 만들어서 term.write 에 contact.edit 를 더 요구한다. 이 조건 하나만 빼고 본다
+const src = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8").replace('write && ctx.can("contact.edit")', "");
 for (const p of ["app/term/actions.ts", "app/term/[ws]/page.tsx", "app/term/[ws]/i/[id]/page.tsx", "app/api/v1/consents/route.ts", "lib/mcp/consent.ts", "app/lead/[ws]/contacts/[id]/consent.csv/route.ts"]) {
   assert.ok(/term\.(read|write)/.test(src(p)) && !/(?<![/\w])(send|contact)\.(read|write|edit)"/.test(src(p)), `${p} 는 term 권한으로만 판정한다`);
 }

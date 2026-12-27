@@ -62,6 +62,21 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
 
 .ig-toast{position:fixed;z-index:60;left:50%;bottom:32px;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;gap:16px;width:max-content;max-width:calc(100vw - 32px);min-height:52px;padding:8px 12px 8px 20px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 18px 50px -22px rgba(20,30,80,.34)}
 
+/* 목록 머리의 더 보기와 표 아래 카드 */
+.ig-pop{position:relative}
+.ig-more{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);list-style:none;cursor:pointer}
+.ig-more::-webkit-details-marker{display:none}
+.ig-more:hover{background:var(--soft)}
+.ig-more:focus-visible{outline:2px solid var(--igp);outline-offset:2px}
+.ig-more svg{width:16px;height:16px}
+.ig-menu{position:absolute;right:0;top:42px;z-index:2;width:200px;padding:6px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 18px 50px -22px rgba(20,30,80,.34)}
+.ig-menu>*{display:block;width:100%;height:40px;padding:0 12px;border:0;border-radius:8px;background:none;line-height:40px;text-align:left;text-decoration:none;cursor:pointer}
+.ig-menu>:hover{background:var(--soft)}
+.ig-card{display:flex;align-items:center;gap:16px;min-height:76px;padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.ig-card span{flex:1}
+.ig-card b{display:block;font-weight:inherit}
+.ig-card small{display:block;color:var(--sub);font-size:13.5px}
+
 .ig-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:min(780px,calc(100dvh - 120px));padding:24px 16px;text-align:center}
 .ig-empty>b{font-size:20px;font-weight:700;letter-spacing:-.02em}
 .ig-empty>p{color:var(--sub);margin-bottom:12px}
@@ -135,6 +150,8 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
 
 @media (max-width:720px){
   dialog.ig-win{width:100%;height:100dvh;border-radius:0}
+  .ig-card{flex-wrap:wrap}
+  .ig-card span{flex:1 1 220px}
   .ig-top{padding-left:16px;padding-right:8px}
   .ig-body{display:flex;flex-direction:column;overflow:auto}
   .ig-l,.ig-r{flex:none;overflow:visible}

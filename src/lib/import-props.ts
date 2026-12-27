@@ -7,6 +7,7 @@ import type { AskLabels } from "@/components/import/ImportAsk";
 import type { DialogLabels } from "@/components/import/ImportDialog";
 import type { UndoLabels } from "@/components/import/ImportUndo";
 import { recentImport } from "@/lib/import";
+import { recentImports } from "@/lib/import-store";
 import type { ConsoleCtx } from "@/lib/console-auth";
 
 const importKeys = ["title", "hint", "contacts.title", "contacts.cols", "conversations.title", "conversations.cols", "template", "upload", "uploading", "undo", "undoHint", "undoConfirm", "cancel", "consent", "nothing", "progress",
@@ -56,6 +57,13 @@ export function importWindowText(L: Locale, from: "lead" | "term" | "set") {
 export function importAskText(L: Locale): AskLabels {
   const keys = ["file", "fileRows", "other", "otherAria", "found", "foundStibee", "change", "changeAria", "keep", "colAria", "paste", "textAria", "since", "use", "add", "needBody", "needDate", "saved", "noText", "termsTitle", "failed"] as const;
   return { ...Object.fromEntries(keys.map((k) => [k, tr(L, `import.q.${k}`)])), savedOne: tn(L, "import.q.saved", 1, { n: "{n}" }) } as AskLabels;
+}
+
+// 목록의 더 보기에 두는 "가져온 고객 되돌리기": 24시간 안에 가져와 되돌릴 수 있는 것 가운데 가장 최근
+export async function undoableImport(ctx: ConsoleCtx): Promise<{ id: string; contacts: number } | null> {
+  const canTerm = ctx.can("term.write");
+  const r = (await recentImports({ ws: ctx.workspace.id, canTerm, canEnableTerm: canTerm && ctx.can("workspace.settings") })).find((x) => x.undo_until && x.contacts);
+  return r ? { id: r.import_id, contacts: r.contacts } : null;
 }
 
 // 되돌리기 확인(ImportUndo)의 문구. 목록, 약관, 설정에서도 쓴다
