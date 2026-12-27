@@ -21,7 +21,7 @@ const URL = "https://send.quiry.me/";
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESC,
-  alternates: { canonical: URL },
+  alternates: { canonical: URL, languages: { ko: URL, en: URL + "en", "x-default": URL } },
   robots: { index: true, follow: true },
   ...shareMeta("ko", TITLE, DESC, URL, OG_IMAGE_SEND),
   verification: {
@@ -51,7 +51,7 @@ export default async function SendLanding() {
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <div dangerouslySetInnerHTML={{ __html: SEND_LANDING_HTML }} />
       <FamilySection current="send" />
-      <SiteFooter L="ko" line={false} />
+      <SiteFooter L="ko" line={false} switchTo />
       <SendLandingMotion />
       {LD.map((d) => <JsonLd key={d["@type"]} data={d} />)}
     </div>

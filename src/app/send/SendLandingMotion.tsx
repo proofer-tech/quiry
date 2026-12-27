@@ -1,14 +1,18 @@
 "use client";
 
 import { useEffect } from "react";
+import { SEND_LANDING_MOTION_EN } from "./motion-text-en";
+
+const KO: typeof SEND_LANDING_MOTION_EN = { copied: "복사됨", people: (n) => `${n}명`, scheduled: "예약했어요" };
 
 // send 랜딩 움직임. 기준 코드는 시안 SendLanding 보드 스크립트(이야기 세 그림 등장, 실, 큰 글자 띠). 다른 섹션을 채우는 티켓이 motion() 안에 더한다.
 // 움직임 줄이기 설정이면 m-on 을 붙이지 않아 처음부터 끝난 모습으로 두고 실은 다 그려 둔다.
-export default function SendLandingMotion() {
+export default function SendLandingMotion({ L = "ko" }: { L?: "ko" | "en" }) {
   useEffect(() => {
+    const text = L === "en" ? SEND_LANDING_MOTION_EN : KO;
     const root = document.querySelector<HTMLElement>(".ll");
     if (!root) return;
-    const offUi = tabsCopy(root);
+    const offUi = tabsCopy(root, text.copied);
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       // 148명의 끝난 모습 그대로 두고, 다시 볼 움직임이 없으니 버튼은 숨긴다
       root.querySelectorAll<HTMLElement>(".replay").forEach((b) => { b.hidden = true; });
@@ -27,9 +31,9 @@ export default function SendLandingMotion() {
       }, i * 85)));
     }), { threshold: 0.5 });
     if (band) io.observe(band);
-    const offThread = thread(root, true), offMotion = motion(root), offHero = heroMotion(root);
+    const offThread = thread(root, true), offMotion = motion(root), offHero = heroMotion(root, text);
     return () => { io.disconnect(); timers.forEach(clearTimeout); offThread(); offMotion(); offHero(); offUi(); root.classList.remove("m-on"); };
-  }, []);
+  }, [L]);
   return null;
 }
 
@@ -132,7 +136,7 @@ function thread(root: HTMLElement, animate: boolean): () => void {
 }
 
 // 탭(MCP, 도메인)은 선택한 탭의 패널만 보이게 하고, 복사 버튼은 코드 상자의 줄을 클립보드에 넣는다. 움직임 줄이기와 무관하게 동작한다.
-function tabsCopy(root: HTMLElement): () => void {
+function tabsCopy(root: HTMLElement, copied: string): () => void {
   const off: Array<() => void> = [];
   const on = (el: Element, ev: string, fn: EventListener) => { el.addEventListener(ev, fn); off.push(() => el.removeEventListener(ev, fn)); };
   root.querySelectorAll<HTMLElement>(".ctabs").forEach((grp) => {
@@ -151,7 +155,7 @@ function tabsCopy(root: HTMLElement): () => void {
     on(copy, "click", () => {
       const text = Array.from(copy.closest(".code")?.querySelectorAll(".ln") ?? []).map((l) => l.textContent).join("\n");
       navigator.clipboard?.writeText(text).catch(() => {});
-      copy.textContent = "복사됨"; copy.classList.add("done");
+      copy.textContent = copied; copy.classList.add("done");
       clearTimeout(timer);
       timer = setTimeout(() => { copy.textContent = idle; copy.classList.remove("done"); }, 1600);
     });
@@ -161,7 +165,7 @@ function tabsCopy(root: HTMLElement): () => void {
 }
 
 // 히어로: 진입(스티커, 제목 줄, 밑줄 실과 매듭, 설명) 다음 212명에서 148명 데모. 시안 SendLanding 보드 스크립트를 옮겼다.
-function heroMotion(root: HTMLElement): () => void {
+function heroMotion(root: HTMLElement, text: typeof KO): () => void {
   const timers: ReturnType<typeof setTimeout>[] = [], offs: (() => void)[] = [];
   const $ = <T extends HTMLElement>(q: string, el: ParentNode = root) => el.querySelector<T>(q);
   const $$ = <T extends HTMLElement>(q: string, el: ParentNode = root) => Array.from(el.querySelectorAll<T>(q));
@@ -236,7 +240,7 @@ function heroMotion(root: HTMLElement): () => void {
     const reset = () => {
       tile.classList.add("pre");
       if (btn) { btn.classList.remove("press", "sent"); btn.textContent = btnText; }
-      if (sumn) sumn.textContent = "212명";
+      if (sumn) sumn.textContent = text.people(212);
       stats.forEach((b) => { b.textContent = "0"; });
       replay?.classList.remove("show");
     };
@@ -246,9 +250,9 @@ function heroMotion(root: HTMLElement): () => void {
       await wait(400, id);
       for (const o of outs) { o.style.opacity = "1"; o.style.transform = "none"; await wait(260, id); }
       if (sum) { sum.style.opacity = "1"; sum.style.transform = "none"; }
-      if (sumn) count(sumn, 212, 148, 700, (n) => n + "명");
+      if (sumn) count(sumn, 212, 148, 700, text.people);
       await wait(900, id);
-      if (btn) { btn.classList.add("press"); await wait(160, id); btn.classList.remove("press"); btn.classList.add("sent"); btn.textContent = "예약했어요"; }
+      if (btn) { btn.classList.add("press"); await wait(160, id); btn.classList.remove("press"); btn.classList.add("sent"); btn.textContent = text.scheduled; }
       await wait(260, id);
       tile.classList.remove("pre");
       anim(line, [{ strokeDashoffset: 180 }, { strokeDashoffset: 0 }], { duration: 620, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" });
@@ -275,7 +279,7 @@ function heroMotion(root: HTMLElement): () => void {
       run++;
       tile.classList.remove("pre");
       if (btn) { btn.classList.remove("press", "sent"); btn.textContent = btnText; }
-      if (sumn) sumn.textContent = "148명";
+      if (sumn) sumn.textContent = text.people(148);
       stats.forEach((b, i) => { b.textContent = finals[i]; });
       lis.forEach((li) => { li.style.opacity = ""; });
       [...outs, sum].forEach((o) => { if (o) { o.style.opacity = ""; o.style.transform = ""; } });

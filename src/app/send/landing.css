@@ -451,3 +451,11 @@
 .ll .ccc{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 5px;border-radius:999px;background:#FFF4D6;color:#7A4F00;font-size:12.5px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ll .ccc svg{width:15px;height:15px;flex:none;color:#C98A00;margin:0}
 @media (max-width:960px){.ll .crs{padding:20px;border-radius:20px}}
+
+/* 영어판(/en): 글이 길어 히어로 제목과 설명이 스티커, 말풍선과 겹치지 않게 줄인다 */
+@media (min-width:961px){.ll[lang="en"] .hero h1{font-size:min(78px,6.1vw)}}
+@media (min-width:1280px){.ll[lang="en"] .hero .lead{max-width:580px;margin-left:auto;margin-right:auto;text-wrap:balance}}
+@media (max-width:960px){.ll[lang="en"] .hero h1{font-size:min(44px,calc((100vw - 48px)/12.6))}.ll[lang="en"] .sm-h b{white-space:nowrap}}
+.ll[lang="en"] .lrows i{width:52px}
+.ll[lang="en"] .sm-tag{font-size:12px;padding:0 9px;right:436px!important}
+@media (max-width:960px){.ll[lang="en"] #how .head h2{font-size:38px}}

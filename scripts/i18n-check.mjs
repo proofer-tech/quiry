@@ -13,7 +13,6 @@ import ts from "typescript";
 const BASELINE = 9;
 
 const LANDING = "한국어 전용 랜딩(영어 주소가 따로 있거나 한국어 검색 유입용)";
-const LANDING_EN = "한국어 전용 랜딩, 영어 랜딩은 따로 만든다";
 const BOTH = "ko 와 en 을 한 자리에 함께 적었거나 ko 일 때만 실행되는 조사 처리";
 const DATA = "입력 데이터를 맞추는 값(한국어 파일 머리글, 예약어, 저장된 값)";
 const LAW = "법정 표기 '(광고)'";
@@ -25,8 +24,8 @@ const EXCLUDE = {
   "src/app/form/tally/page.tsx": [40, LANDING],
   "src/app/form/page.tsx": [4, LANDING],
   "src/app/link/page.tsx": [3, LANDING],
-  "src/app/send/page.tsx": [3, LANDING_EN],
-  "src/app/send/SendLandingMotion.tsx": [5, LANDING_EN],
+  "src/app/send/page.tsx": [3, LANDING],
+  "src/app/send/SendLandingMotion.tsx": [1, BOTH],
   "src/app/FamilyLandingB.tsx": [1, BOTH],
   "src/app/LandingPage.tsx": [2, BOTH],
   "src/components/FamilySection.tsx": [8, BOTH],

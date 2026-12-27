@@ -1,15 +1,10 @@
 // send 랜딩 영어판 본문. 한국어 마크업(landing-html.ts)을 그대로 쓰고 글 조각(태그 사이의 글, aria-label, alt)만 바꾼다.
 // 한국어 문구를 바꾸면 아래 표의 키도 같이 바꾼다. 빠진 문구가 있으면 불러오는 순간 오류가 난다.
 // 남기는 한글은 (광고) 하나다. 영어 워크스페이스에서 보내는 광고 메일도 제목에 이 표시가 붙는다(lib/send-blocks.ts 의 AD_TAG).
+import { DEFAULT_BASE_URL } from "@/lib/base-url";
 import { SEED } from "@/lib/plan-table";
 import { SEND_LANDING_HTML } from "./landing-html";
-
-// SendLandingMotion 이 화면에 넣는 글
-export const SEND_LANDING_MOTION_EN = {
-  copied: "Copied",
-  people: (n: number) => `${n} people`, // 212명, n명, 148명
-  scheduled: "Scheduled",
-};
+import { SEND_LANDING_MOTION_EN } from "./motion-text-en";
 
 // 가격과 크레딧은 한국어판(landing/price-faq.ts)과 같은 표에서 읽는다
 const PACK = SEED.appPacks.send;
@@ -281,5 +276,8 @@ const tr = (s: string) => {
 
 // 메일 아래 링크의 "수신 거부"는 동작이라 먼저 바꾼다. 발송 전 인원 표의 "수신 거부"는 제외 사유라 표의 말을 쓴다
 export const SEND_LANDING_HTML_EN = SEND_LANDING_HTML.replaceAll("<u>수신 거부</u>", "<u>Unsubscribe</u>")
+  // 다른 랜딩으로 가는 링크는 영어 주소로
+  .replace(/href="(https:\/\/(?:form\.|link\.)?quiry\.me)"/g, 'href="$1/en"')
+  .replace(`href="${DEFAULT_BASE_URL}/#pricing"`, `href="${DEFAULT_BASE_URL}/en#pricing"`)
   .replace(/>([^<>]+)</g, (_m, s: string) => `>${tr(s)}<`)
   .replace(/\b(aria-label|alt)="([^"]*)"/g, (_m, name: string, s: string) => `${name}="${tr(s)}"`);

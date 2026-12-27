@@ -8,11 +8,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const host = (await headers()).get("host") ?? "";
   const link = LINK_HOST.test(host);
   const B = link ? linkOrigin(host) : DEFAULT_BASE_URL;
-  const pair = (ko: string, en: string) => [
-    { url: B + ko, alternates: { languages: { ko: B + ko, en: B + en } } },
-    { url: B + en, alternates: { languages: { ko: B + ko, en: B + en } } },
+  const pair = (ko: string, en: string, base = B) => [
+    { url: base + ko, alternates: { languages: { ko: base + ko, en: base + en } } },
+    { url: base + en, alternates: { languages: { ko: base + ko, en: base + en } } },
   ];
-  if (SEND_HOST.test(host)) return [{ url: sendBaseUrl() + "/" }]; // 센드는 랜딩 하나만 나열한다
+  if (SEND_HOST.test(host)) return pair("/", "/en", sendBaseUrl()); // 센드는 랜딩만 나열한다
   if (link) return pair("", "/en"); // 짧은 주소는 나열하지 않는다
   // form 호스트: 폼 랜딩과 Tally 옮기기만. 사이트맵 URL 은 그 사이트 호스트와 같아야 한다(네이버 서치어드바이저 규칙)
   if (FORM_HOST.test(host)) return [{ url: formBaseUrl() }, { url: formBaseUrl() + "/tally" }];

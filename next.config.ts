@@ -61,6 +61,7 @@ const config: NextConfig = {
     const sskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|send|u)(?:/|$))[^/.]+";
     const send = [
       { source: "/", destination: "/send" },
+      { source: "/en", destination: "/send/en" },
       { source: "/u/:token", destination: "/send/u/:token" },
       // 콘솔은 /console/<ws> 아래로 묶는다(/console 자체는 공용 워크스페이스 입구가 그대로 연다)
       { source: "/console/:ws", destination: "/send/:ws" },

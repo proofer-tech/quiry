@@ -87,7 +87,7 @@ const PAGES: Record<WidgetMode, string> = {
     family landing-family login login/expired privacy terms terms/dpa
     form form/en form/tally form/[ws] form/[ws]/[site] form/[ws]/[site]/archive form/[ws]/[site]/install form/[ws]/f/[id] form/[ws]/f/[id]/responses form/[ws]/f/[id]/settings
     link link/en link/[ws]/links link/[ws]/links/[id]
-    send send/[ws] send/[ws]/s/[id] send/[ws]/s/[id]/archive send/[ws]/sms send/[ws]/templates
+    send send/en send/[ws] send/[ws]/s/[id] send/[ws]/s/[id]/archive send/[ws]/sms send/[ws]/templates
     term term/[ws] term/[ws]/i/[id]`,
 };
 const listed = new Map<string, WidgetMode>();
