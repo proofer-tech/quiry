@@ -411,6 +411,39 @@ try {
     assert.deepEqual([n.new, n.existing, n.skipped, n.opted_out, n.consents_existing], [2, 2, 1, 1, 1], JSON.stringify(n));
   });
 
+  await check("[번호 14] 거부한 날을 읽을 수 없어도 거부로 저장하고, 모르는 수신거부 값은 고객만 가져오고 이유를 준다", async () => {
+    const W = await mkSpace("n14", A);
+    await run(A, W, csv(["이름", "이메일"], [["옛", "n14-old@example.com"], ["켬", "n14-keep@example.com"]]));
+    const since = Date.now() - 60_000; // DB 와 시험 기계의 시계 차이
+    const offNow = async (email: string) => {
+      const at = Date.parse((await contactOf(W.id, email)).send_mail_off_at);
+      assert.ok(at >= since && at <= Date.now() + 60_000, `${email}: 가져온 시각 ${at}`);
+    };
+    const file = csv(["이름", "이메일", "수신거부", "수신거부일"], [
+      ["옛", "n14-old@example.com", "Y", "어제쯤"], ["새", "n14-new@example.com", "Y", "어제쯤"],
+      ["켬", "n14-keep@example.com", "모름", ""], ["모", "n14-unknown@example.com", "모름", ""]]);
+    const r = await run(A, W, file);
+    assert.deepEqual(r.view.skipped, []);
+    assert.deepEqual(r.view.unread.map((u: any) => u.row), [4, 5]);
+    assert.match(r.view.unread[0].reason, /모름/);
+    await offNow("n14-old@example.com");
+    await offNow("n14-new@example.com");
+    for (const e of ["n14-keep@example.com", "n14-unknown@example.com"]) assert.equal((await contactOf(W.id, e)).send_mail_off_at, null, e);
+    const res = await lib.result(A, W, r.id);
+    assert.deepEqual(res.rows.map((x) => /모름/.test(x[2])), [false, false, true, true], JSON.stringify(res.rows));
+
+    // 지금 화면의 preview 도 고객을 가져오는 줄로 이유를 보인다
+    const pv = await call(A, W, "action=preview&kind=contacts&name=t.csv", csv(["이름", "이메일", "수신거부"], [["화", "n14-pv@example.com", "모름"]]));
+    assert.equal(pv.status, 200, JSON.stringify(pv.j));
+    assert.deepEqual([pv.j.summary.new, pv.j.skips.map((k: any) => [k.row, /모름/.test(k.reason)])], [1, [[2, true]]]);
+
+    // 스티비 구독자 파일에 stibee_mail 을 off 로 답한 경우
+    const stibee = csv(["이메일 주소", "광고성 정보 수신 동의", "광고성 정보 수신동의일", "광고성 정보 수신거부일", "구독일", "마지막 업데이트일"], [["n14-st@example.com", "", "", "", "", "어제쯤"]]);
+    const s = await run(A, W, stibee, { ...ANS, stibee_mail: "off" });
+    assert.deepEqual(s.view.skipped, []);
+    await offNow("n14-st@example.com");
+  });
+
   // ---- 번호 30 ----
   await check("[번호 30] 가져오기, 되돌리기, 다시 가져오기 동안 알림, 발송, 웹훅 전달 기록이 0건이다", async () => {
     const W = await mkSpace("s30", A);

@@ -58,11 +58,12 @@ const srv = createServer((req, res) => {
   assert.deepEqual(by("b@x.co").mail_off, { at: null }, "시각이 없으면 반영 시각(null)");
   assert.equal(by("c@x.co").mail_off, undefined, "받음은 지금 값을 둔다");
   assert.equal(by("d@x.co").mail_off, undefined, "빈 칸은 지금 값을 둔다");
-  assert.equal(by("e@x.co"), undefined, "못 읽는 값은 건너뛴다");
-  assert.equal(by("f@x.co"), undefined, "못 읽는 시각은 건너뛴다");
+  assert.equal(by("e@x.co").mail_off, undefined, "못 읽는 값은 고객만 가져온다");
+  assert.deepEqual(by("f@x.co").mail_off, { at: null }, "못 읽는 시각이어도 거부는 남는다");
   assert.equal(ops.filter((o) => o.t === "c_same").length, 1, "이미 끈 고객은 바뀌는 것이 없다");
-  assert.equal(p.skips.length, 2);
-  assert.equal(p.summary.contact?.mail_off, 2, "미리 보기: 안 받음으로 들어가는 사람");
+  assert.deepEqual(p.unread?.map((u) => u.row), [6]);
+  assert.deepEqual(p.skips.map((k) => [k.row, !!k.imported]), [[6, true]], "지금 화면의 목록에는 가져온 줄로 보인다");
+  assert.equal(p.summary.contact?.mail_off, 3, "미리 보기: 안 받음으로 들어가는 사람");
   assert.deepEqual(p.summary.contact?.cols.filter((c) => c.header.includes("발송") || c.header.includes("끈")).map((c) => c.to), ["send_mail", "send_mail_off_at"]);
   console.log("ok import mail off plan");
   srv.close();

@@ -136,6 +136,7 @@ type ConsentPlan = {
 - 항목은 이름, template_key 순으로 찾는다. 이름이 메일이나 문자의 광고 수신이면 그 사이트의 marketing_email, marketing_sms 항목을 쓴다.
 - 표시 열 없이 날짜 열만 있으면 날짜가 있는 줄이 동의다. 광고의 동의한 날과 거부한 날이 함께 있으면 늦은 쪽을 쓰되, 표시가 거부면 거부다.
 - 거부한 날을 읽을 수 없거나 오늘보다 뒤여도 거부는 빼지 않는다. 날이 없는 거부처럼 가져온 시각을 쓰고 `at_missing: true` 다. 스티비는 그 전에 마지막 업데이트일을 본다.
+- 발송 메일 받기도 같다. 안 받음 줄의 시각을 읽을 수 없으면 가져온 시각으로 끈다. 받음인지 안 받음인지 알 수 없는 값이면 고객은 가져오고 발송 메일 받기는 바꾸지 않는다. 그 줄과 이유는 `Plan.unread` 와 결과 파일의 이유 열에 남고, `legacy` 에서는 `skips` 목록에도 넣는다(`imported: true`).
 - 동의를 뺄 때(권한, 서비스, 사이트, 채널을 모름) 메일의 거부와 채널을 모르는 거부는 `mail_off` 로 남긴다. 문자의 거부는 메일을 끄지 않는다.
 
 질문과 숫자(`src/lib/import-ask.ts`). 콘솔과 MCP 가 이 함수 하나를 쓴다.
@@ -185,6 +186,7 @@ type PlanView = {
   numbers: Numbers;
   skipped: { row: number; reason: string }[];     // 건너뛰는 줄(앞 200줄)
   no_consent: { row: number; reason: string }[];  // 동의 없이 가져오는 고객(앞 200줄)
+  unread: { row: number; reason: string }[];      // 고객은 가져오고 모르는 발송 메일 받기 값은 반영하지 않은 줄(앞 200줄)
   notices: { code: "no_term_permission" | "term_off" | "consents_dropped"; text: string }[];
   limit: { over: boolean; after: number; max: number | null; consented_only: { contacts: number; after: number } | null };
   errors: { field: string; code: string; text: string }[]; // 문구 날짜 같은 답의 오류. 있으면 ready 는 false

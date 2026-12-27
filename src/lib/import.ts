@@ -60,7 +60,7 @@ export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conv
 export type ConsentPlan = { no_consent: { row: number; reason: string }[]; items_new: string[]; texts_new: number; dropped: Dropped | null; ad_unknown: boolean; no_date: number; opted_out: number; saved: number; existing: number };
 // 결과 파일의 줄(고객 파일만). key: 파일의 이메일이나 휴대폰, who: 기존 고객 id 나 새 고객 ref(가져오지 않는 줄은 없다), why: 이유, c: 이 줄의 동의 [항목 id 나 ref, 종류, 시각]
 export type ResultLine = { row: number; key: string; who?: string; why: string[]; c: [string, string, string][] };
-export type Plan = { v: 1; lines?: ResultLine[]; locale?: Locale; consent?: ConsentPlan; kind: ImportKind; form_id?: string; file_name: string; header: string[]; skips: Skip[]; chunks: Op[][]; summary: Summary };
+export type Plan = { v: 1; lines?: ResultLine[]; locale?: Locale; consent?: ConsentPlan; unread?: { row: number; reason: string }[]; kind: ImportKind; form_id?: string; file_name: string; header: string[]; skips: Skip[]; chunks: Op[][]; summary: Summary };
 export type PlanFail = { error: "empty" | "missingColumn" | "tooManyRows" | "tooLarge"; message: string };
 
 // ---- 줄 검사 ----
@@ -129,7 +129,7 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
     if (file.stibee?.memo.has(e.i)) return { ...e, to: "memo_append" as const };
     return { ...e, to: pick === "field" && e.h.length <= 40 ? "new_field" as const : pick === "skip" ? "skip" as const : "memo_append" as const };
   });
-  const noConsent = new Map<number, string>(), noDateRows = new Set<number>(), offRows = new Set<number>(), person = new Map<number, string>();
+  const noConsent = new Map<number, string>(), unread = new Map<number, string>(), noDateRows = new Set<number>(), offRows = new Set<number>(), person = new Map<number, string>();
   const rowConsents = new Map<number, ResultLine["c"]>(), droppedRows = new Set<number>();
   const siteMissing: { row: number; value: string }[] = [];
   for (const p of file.rows) {
@@ -144,12 +144,12 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
     const fileOff = !!file.stibee && !("send_mail" in file.cols) && mailPick === "off";
     if (fileOff && file.stibee!.at !== null) p.v.send_mail_off_at = (cells[file.stibee!.at] ?? "").trim();
     const sm = fileOff ? "off" : readSendMail(p.v.send_mail ?? "");
-    if (sm === "bad") { skips.push(skipOf(file, p, t(L, "import.skip.sendMail", { value: (p.v.send_mail ?? "").slice(0, 20) }))); continue; }
+    // 모르는 값은 고객을 가져오고 발송 메일 받기를 그대로 둔다(번호 14)
+    const smWhy = sm === "bad" ? t(L, "import.skip.sendMail", { value: (p.v.send_mail ?? "").slice(0, 20) }) : null;
     if (sm === "off") { // 안 받음 줄만 끈다. 받음과 빈 칸은 지금 값을 둔다
       const at = (p.v.send_mail_off_at ?? "").trim();
       const iso = at ? parseLocalTime(at, tz) : null;
-      if (at && !iso) { skips.push(skipOf(file, p, t(L, "import.skip.mailOffTime", { value: at.slice(0, 30) }))); continue; }
-      x.mail_off = { at: iso && Date.parse(iso) <= Date.now() ? iso : null }; // 미래 시각은 반영 시각으로 둔다
+      x.mail_off = { at: iso && Date.parse(iso) <= Date.now() ? iso : null }; // 못 읽는 시각과 미래 시각은 반영 시각으로 둔다. 거부는 빼지 않는다
     }
     let bad: string | null = null;
     for (const c of xcols) {
@@ -183,6 +183,7 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
     if (!hasWho(w)) { skips.push(skipOf(file, p, t(L, "import.skip.noKey"))); continue; } // 이름만으로는 같은 고객인지 알 수 없다
     if (cs.reasons.length) noConsent.set(p.row, cs.reasons.join(" / "));
     else if (legacy && cs.dropped) noConsent.set(p.row, t(L, cr.dropped === "term_off" ? "import.noConsent.termOff" : "import.noConsent.noPermission"));
+    if (smWhy) unread.set(p.row, smWhy);
     if (cs.no_date) noDateRows.add(p.row);
     if (cs.dropped) droppedRows.add(p.row);
     rowConsents.set(p.row, cs.consents.map((c) => [c.item_id ?? c.item_ref!, c.kind, c.at]));
@@ -208,14 +209,20 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
   if (ans.consented_only) { // 동의한 고객만. 계획과 숫자가 모두 남은 고객의 것이 된다
     const kept = new Set<string>();
     ops = ops.filter((o) => isConsented(o) && !!kept.add(o.t === "c_new" ? o.ref : (o as { id: string }).id));
-    for (const [row, who] of person) if (!kept.has(who)) { person.delete(row); noConsent.delete(row); noDateRows.delete(row); offRows.delete(row); }
+    for (const [row, who] of person) if (!kept.has(who)) { person.delete(row); noConsent.delete(row); unread.delete(row); noDateRows.delete(row); offRows.delete(row); }
     optedOut = ops.filter((o) => "consents" in o && o.consents?.some((c) => c.history_only)).length;
   }
   // 고객까지 건너뛴 줄은 동의를 뺀 줄로 다시 세지 않는다
-  for (const k of skips) { noConsent.delete(k.row); noDateRows.delete(k.row); }
+  for (const k of skips) { noConsent.delete(k.row); unread.delete(k.row); noDateRows.delete(k.row); }
   opts.probe?.({ file, xcols, person, existing, noDate: noDateRows, noConsent: new Set(noConsent.keys()), mailOff: offRows, itemInfo: cr.itemInfo });
   const no_consent = [...noConsent].map(([row, reason]) => ({ row, reason })).sort((a, b) => a.row - b.row);
-  if (legacy) for (const n of no_consent) skips.push({ row: n.row, reason: t(L, "import.noConsent.kept", { reason: n.reason }), cells: file.cells.get(n.row) ?? [], imported: true });
+  const unreadList = [...unread].map(([row, reason]) => ({ row, reason })).sort((a, b) => a.row - b.row);
+  // 지금 화면은 건너뛰는 줄 목록만 보인다. 한 줄에 하나로 합쳐 넣는다
+  if (legacy) for (const row of new Set([...noConsent.keys(), ...unread.keys()])) {
+    const c = noConsent.get(row), u = unread.get(row);
+    const reason = [c && t(L, "import.noConsent.kept", { reason: c }), u && t(L, "import.unread.kept", { reason: u })].filter(Boolean).join(" / ");
+    skips.push({ row, reason, cells: file.cells.get(row) ?? [], imported: true });
+  }
   skips.sort((a, b) => a.row - b.row);
   const skipWhy = new Map(skips.filter((k) => !k.imported).map((k) => [k.row, k.reason]));
   const lines: ResultLine[] = file.rows.map((p) => {
@@ -225,7 +232,7 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
     // 동의를 뺀 이유. 줄마다의 이유가 없는 것은 통째로 뺀 것과, 날짜가 비어 빼기를 고른 것이다
     const why = noConsent.get(p.row) ?? (droppedRows.has(p.row) ? t(L, cr.dropped === "term_off" ? "import.noConsent.termOff" : "import.noConsent.noPermission")
       : noDateRows.has(p.row) && ans.no_date === "drop" ? t(L, "import.noConsent.noDate") : "");
-    return { row: p.row, key, who, why: why ? [why] : [], c: rowConsents.get(p.row) ?? [] };
+    return { row: p.row, key, who, why: [why, unread.get(p.row)].filter((v): v is string => !!v), c: rowConsents.get(p.row) ?? [] };
   });
   const setup = cr.setup(ops);
   const items_new = [...new Set((setup?.items ?? []).map((i) => i.name))];
@@ -249,7 +256,7 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
   if (setup) { if (chunks[0]) chunks[0].unshift(setup); else chunks.push([setup]); }
   const consent: ConsentPlan = { no_consent, items_new, texts_new: setup?.texts.length ?? 0, dropped: cr.dropped, ad_unknown: cr.adUnknown, no_date: noDateRows.size, opted_out: optedOut,
     saved: ops.flatMap((o) => ("consents" in o ? o.consents ?? [] : [])).filter((c) => c.kind === "granted" && !existing.has(c)).length, existing: existing.size };
-  return { v: 1, kind: "contacts", lines, locale: L, consent, file_name: fileName, header: file.header, skips, chunks, summary };
+  return { v: 1, kind: "contacts", lines, locale: L, consent, unread: unreadList, file_name: fileName, header: file.header, skips, chunks, summary };
 }
 
 // 동의한 고객만 가져오기(consented_only)에 남는 고객. 이미 있는 고객의 거부는 버리면 광고가 계속 나가서 함께 남긴다(기존 고객은 한도에 세지 않는다)

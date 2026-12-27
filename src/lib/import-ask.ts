@@ -36,6 +36,7 @@ export type PlanView = {
   numbers: Numbers;
   skipped: { row: number; reason: string }[];
   no_consent: { row: number; reason: string }[];
+  unread: { row: number; reason: string }[];
   notices: { code: "no_term_permission" | "term_off" | "consents_dropped"; text: string }[];
   limit: { over: boolean; after: number; max: number | null; consented_only: { contacts: number; after: number } | null };
   errors: { field: string; code: string; text: string }[];
@@ -271,6 +272,7 @@ export async function askImport(a: {
     nothing_to_save: nothing, numbers,
     skipped: plan.skips.slice(0, SHOWN).map((s) => ({ row: s.row, reason: s.reason })),
     no_consent: plan.consent!.no_consent.slice(0, SHOWN),
+    unread: plan.unread!.slice(0, SHOWN),
     notices: dropped ? [{ code: dropped, text: T(`notice.${dropped}`) }] : [],
     limit: { over, after: have + nNew, max, consented_only: consentedOnly },
     errors,
