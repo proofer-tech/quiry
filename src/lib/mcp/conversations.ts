@@ -86,7 +86,7 @@ export function registerConversations(server: Srv) {
         };
         formConv = new Set((await readAll<{ id: string }>(fq, ["id"])).map((x) => x.id));
       }
-      const got = (await listConversations(c, { filter: "all", status: "open", adv, limit: 1000, contactId: a.contact_id }) as unknown as (Record<string, unknown> & { contact_label: string; locked: boolean })[])
+      const got = (await listConversations(c, { filter: "all", status: "open", adv, limit: Infinity, contactId: a.contact_id }) as unknown as (Record<string, unknown> & { contact_label: string; locked: boolean })[])
         .filter((r) => !formConv || formConv.has(r.id as string) === (via === "form"))
         .filter((r) => { const x = Date.parse(String(r[col])); return x >= lo && x < hi; }).slice(0, a.limit);
       const list = got.map((r) => ({ id: r.id, locked: r.locked, status: r.status, widget_id: r.widget_id, contact_id: r.locked ? undefined : r.contact_id, assignee_account_id: r.assignee_account_id, last_message_at: r.last_message_at, last_message_preview: r.locked ? null : r.last_message_preview,

@@ -1,7 +1,7 @@
 import "server-only";
 import { loadPlanTable } from "./plan-load";
 import { randomBytes } from "node:crypto";
-import { db, must, rpc, readAll } from "./db";
+import { db, must, rpc, readAll, readIn } from "./db";
 import { fetchSiteMeta, toMailPng } from "./favicon";
 import { shortUrl } from "./base-url";
 import { skipScreenDenied } from "./brand";
@@ -213,8 +213,8 @@ export async function readLinkCards(wsId: string, ids: string[]): Promise<Map<st
     if (c && Date.now() - c.at < 60000) { if (c.v) out.set(id, c.v); } else miss.push(id);
   }
   if (miss.length) {
-    const rows = must(await db().from("links").select("id,hash,name,target_url,params,favicon,deleted_at,form_id").eq("workspace_id", wsId).in("id", miss)) as
-      { id: string; hash: string; name: string; target_url: string; params: Pair[]; favicon: string | null; deleted_at: string | null; form_id: string | null }[];
+    const rows = await readIn<{ id: string; hash: string; name: string; target_url: string; params: Pair[]; favicon: string | null; deleted_at: string | null; form_id: string | null }>(miss,
+      (p) => db().from("links").select("id,hash,name,target_url,params,favicon,deleted_at,form_id").eq("workspace_id", wsId).in("id", p), ["id"]);
     const stats = rows.length ? must(await db().rpc("link_stats", { p_ws: wsId, p_since: null })) as { link_id: string; clicks: number }[] : [];
     for (const id of miss) {
       const r = rows.find((x) => x.id === id);

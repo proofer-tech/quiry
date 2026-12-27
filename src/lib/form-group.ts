@@ -1,7 +1,7 @@
 // 설문 응답 묶음: 아직 이어 가지 않은 설문 대화를 설문마다 한 장으로 묶는다. 콘솔 목록, 오늘 화면, MCP 가 같이 쓴다.
 // 입력은 필터가 이미 적용된 목록이다. 묶기만 하고 거르지 않으므로 탭 숫자와 사이드 숫자는 대화 수 그대로 둔다.
 import "server-only";
-import { db, must } from "./db";
+import { db, readIn } from "./db";
 import type { ConvRow } from "./console-data";
 import type { ConsoleCtx } from "./console-auth";
 
@@ -51,6 +51,6 @@ export async function groupFormConversations(ctx: ConsoleCtx, rows: ConvRow[], s
   const cand = searching ? [] : rows.filter(groupable);
   if (cand.length < 2) return rows.map((row) => ({ kind: "row", row }));
   const fids = [...new Set(cand.map((r) => r.form_id!))];
-  const forms = must(await db().from("forms").select("id,title,status").eq("workspace_id", ctx.workspace.id).in("id", fids)) as { id: string; title: string; status: string }[];
+  const forms = await readIn<{ id: string; title: string; status: string }>(fids, (p) => db().from("forms").select("id,title,status").eq("workspace_id", ctx.workspace.id).in("id", p), ["id"]);
   return groupRows(rows, new Map(forms.map((f) => [f.id, f.title])), false, new Set(forms.filter((f) => f.status === "archived").map((f) => f.id)));
 }

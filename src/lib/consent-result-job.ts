@@ -1,6 +1,6 @@
 import "server-only";
 import { loadPlanTable } from "./plan-load";
-import { db, must } from "./db";
+import { db, must, readIn } from "./db";
 import { fillNotice } from "./consent-notice";
 import { DAY, RESULT_ITEM_KEY, dueEvents, oneDaily, noticeCycleKey, noticeGate, noticeRecipientId, type EventLite } from "./consent-result-notice";
 import { addGroupRecipients, loadSendWs, noticeFromSite, type GroupItem } from "./send-data";
@@ -50,14 +50,14 @@ async function noticeItem(w: Ws, ws: Awaited<ReturnType<typeof loadSendWs>>, gat
   if (!due0.length) return { sent: 0, skipped: 0 };
   // 같은 연락처에는 하루 1통: 24시간 안에 결과 통지를 만든 연락처는 오늘 건너뛴다
   const dayAgo = new Date(now.getTime() - DAY).toISOString();
-  const recent = new Set((must(await db().from("consent_notices").select("contact_id").eq("workspace_id", w.id).eq("kind", "result").gte("created_at", dayAgo).in("contact_id", [...new Set(due0.map((e) => e.contact_id))])) as { contact_id: string }[]).map((r) => r.contact_id));
+  const recent = new Set((await readIn<{ contact_id: string }>([...new Set(due0.map((e) => e.contact_id))], (p) => db().from("consent_notices").select("contact_id").eq("workspace_id", w.id).eq("kind", "result").gte("created_at", dayAgo).in("contact_id", p), ["id"])).map((r) => r.contact_id));
   const due = oneDaily(due0, rowsC, recent);
   if (!due.length) return { sent: 0, skipped: due0.length };
   const tpl = (await listTemplates(w.id, "mail")).find((x) => x.system && x.system_key === "consent_result");
   if (!tpl) return { sent: 0, skipped: due.length };
   const cids = [...new Set(due.map((e) => rows.find((r) => r.id === e.id)!.contact_id))];
-  const ids = must(await db().from("contact_identities").select("contact_id,value").eq("workspace_id", w.id).eq("kind", "email").in("contact_id", cids)) as { contact_id: string; value: string }[];
-  const names = must(await db().from("contacts").select("id,name").eq("workspace_id", w.id).in("id", cids)) as { id: string; name: string | null }[];
+  const ids = await readIn<{ contact_id: string; value: string }>(cids, (p) => db().from("contact_identities").select("contact_id,value").eq("workspace_id", w.id).eq("kind", "email").in("contact_id", p), ["id"]);
+  const names = await readIn<{ id: string; name: string | null }>(cids, (p) => db().from("contacts").select("id,name").eq("workspace_id", w.id).in("id", p), ["id"]);
   if (!process.env.SUPABASE_SECRET_KEY) throw new Error("SUPABASE_SECRET_KEY is required");
   const L = "ko" as const;
   // 항목이 속한 사이트의 이름, 보내는 사람, 꼬리말을 쓴다. 보내는 사람을 연결하지 않은 사이트는 예전처럼 워크스페이스 값이다

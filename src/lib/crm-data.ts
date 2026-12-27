@@ -2,7 +2,7 @@ import { servicesOn } from "./services-on";
 import "server-only";
 import { firstReplyGap, isAgentReply } from "@/lib/reply-rules";
 import { INTL_LOCALE, t as tr, tn, type Locale } from "./i18n";
-import { db, must, readAll } from "./db";
+import { db, must, readAll, parts, readIn } from "./db";
 import type { ConsoleCtx } from "./console-auth";
 import { siteIconOf, canReadAny, contactScope, convScope, labelOf, type Identity } from "./console-data";
 import { displayIdentity, identityMatches } from "./identity";
@@ -104,8 +104,9 @@ async function messageMatches(ctx: ConsoleCtx, q: string) {
   const s = q.replace(/[%,()]/g, "");
   const m = must(await db().from("messages").select("conversation_id").eq("workspace_id", ctx.workspace.id).ilike("body", `%${s}%`).limit(500)) as { conversation_id: string }[];
   if (!m.length) return new Set<string>();
-  const cq = (await convScope(ctx)).apply(db().from("conversations").select("contact_id")).in("id", [...new Set(m.map((x) => x.conversation_id))]);
-  return new Set((must(await cq) as { contact_id: string }[]).map((x) => x.contact_id));
+  const scope = await convScope(ctx);
+  const rows = await readIn<{ contact_id: string }>([...new Set(m.map((x) => x.conversation_id))], (p) => scope.apply(db().from("conversations").select("contact_id")).in("id", p), ["id"]);
+  return new Set(rows.map((x) => x.contact_id));
 }
 
 const within = (iso: string | null, days: number) => !!iso && Date.now() - Date.parse(iso) < days * DAY;
@@ -380,12 +381,14 @@ export async function contactOverview(ctx: ConsoleCtx, contactId: string, nameOf
   const convIds = convs.map((c) => c.id);
   const [sites, msgs, notices, events] = await Promise.all([
     sitesOf(ctx),
-    convIds.length ? readAll<{ conversation_id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; created_at: string; attachments: { name?: string }[] | null }>(
-      () => db().from("messages").select("conversation_id,sender_type,sender_account_id,kind,body,created_at,attachments").in("conversation_id", convIds), ["created_at", "id"]) : [],
-    convIds.length ? (must(await db().from("notifications").select("conversation_id,deliveries(status,sent_at,channel_adapters(kind))").eq("audience", "contact").in("conversation_id", convIds)) as unknown as
-      { conversation_id: string; deliveries: { status: string; sent_at: string | null; channel_adapters: { kind: string } | null }[] }[]) : [],
-    must(await db().from("events").select("type,aggregate_id,actor,payload,created_at").eq("workspace_id", ctx.workspace.id)
-      .in("aggregate_id", [contactId, ...convIds]).order("created_at", { ascending: false }).limit(300)) as { type: string; aggregate_id: string; actor: Record<string, unknown> | null; payload: Record<string, unknown> | null; created_at: string }[],
+    readIn<{ conversation_id: string; sender_type: string; sender_account_id: string | null; kind: string; body: string; created_at: string; attachments: { name?: string }[] | null }>(convIds,
+      (p) => db().from("messages").select("conversation_id,sender_type,sender_account_id,kind,body,created_at,attachments").in("conversation_id", p), ["created_at", "id"])
+      .then((r) => r.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))),
+    readIn<{ conversation_id: string; deliveries: { status: string; sent_at: string | null; channel_adapters: { kind: string } | null }[] }>(convIds,
+      (p) => db().from("notifications").select("conversation_id,deliveries(status,sent_at,channel_adapters(kind))").eq("audience", "contact").in("conversation_id", p), ["id"]),
+    Promise.all(parts([contactId, ...convIds]).map(async (p) => must(await db().from("events").select("type,aggregate_id,actor,payload,created_at").eq("workspace_id", ctx.workspace.id)
+      .in("aggregate_id", p).order("created_at", { ascending: false }).limit(300)) as { type: string; aggregate_id: string; actor: Record<string, unknown> | null; payload: Record<string, unknown> | null; created_at: string }[]))
+      .then((r) => r.flat().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 300)),
   ]);
   const siteOf = new Map(sites.map((s) => [s.id, s]));
   const L = ctx.locale;

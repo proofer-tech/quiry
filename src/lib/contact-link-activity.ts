@@ -1,6 +1,6 @@
 import "server-only";
 import { t, type Locale } from "./i18n";
-import { db, must } from "./db";
+import { db, must, readIn } from "./db";
 import { linkBaseUrl } from "./base-url";
 import { readLinkCards } from "./link-data";
 import type { LinkCardView } from "@/components/link/LinkCard";
@@ -22,7 +22,7 @@ export async function linkActivities(wsId: string, wsSlug: string, events: Attri
   const linkIds = evs.map((e) => s(e.payload!.link_id)), clickIds = evs.map((e) => s(e.payload!.click_id));
   const [cards, clicks] = await Promise.all([
     readLinkCards(wsId, linkIds),
-    must(await db().from("link_clicks").select("id,os,browser,region").eq("workspace_id", wsId).in("id", clickIds)) as { id: string; os: string | null; browser: string | null; region: string | null }[],
+    readIn<{ id: string; os: string | null; browser: string | null; region: string | null }>(clickIds, (p) => db().from("link_clicks").select("id,os,browser,region").eq("workspace_id", wsId).in("id", p), ["id"]),
   ]);
   const clickOf = new Map(clicks.map((c) => [c.id, c]));
   const browser = (b: string | null) => (b === "in-app" ? t(L, "link.browser.inApp") : b === "Samsung Internet" ? t(L, "link.browser.samsung") : b);

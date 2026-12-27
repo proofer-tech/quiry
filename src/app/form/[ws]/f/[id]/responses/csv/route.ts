@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
-import { db, must } from "@/lib/db";
+import { db, must, readIn } from "@/lib/db";
 import { contactScope, identitiesOf, labelOf } from "@/lib/console-data";
 import { csvHead, csvLine, replyOf, matches, parseFilter, show } from "@/lib/forms-filter";
 
@@ -37,7 +37,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
       if (!rows.length) return c.close();
       const cids = [...new Set(rows.flatMap((r) => (r.conversation_id ? [r.conversation_id] : [])))];
       const conv = new Map<string, { status: string; last_message_sender: string | null }>();
-      if (cids.length) for (const x of must(await db().from("conversations").select("id,status,last_message_sender").eq("workspace_id", wsId).in("id", cids)) as { id: string; status: string; last_message_sender: string | null }[]) conv.set(x.id, x);
+      for (const x of await readIn<{ id: string; status: string; last_message_sender: string | null }>(cids, (p) => db().from("conversations").select("id,status,last_message_sender").eq("workspace_id", wsId).in("id", p), ["id"])) conv.set(x.id, x);
       const code = (cid: string | null) => { const x = cid ? conv.get(cid) : null; return !x ? "" : x.status; };
       const rep = (cid: string | null) => replyOf(cid ? conv.get(cid) : null);
       const kept = rows.filter((r) => matches({ answers: r.answers ?? {}, submitted_at: r.submitted_at, state: code(r.conversation_id), reply: rep(r.conversation_id), linked: !!r.contact_id && r.contact_verified }, flt)
@@ -45,7 +45,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
       const pids = [...new Set(kept.flatMap((r) => (r.contact_id && r.contact_verified ? [r.contact_id] : [])))];
       const names = new Map<string, string>();
       if (pids.length) {
-        const cr = must(await db().from("contacts").select("id,name,locked_at").eq("workspace_id", wsId).in("id", pids)) as { id: string; name: string | null; locked_at: string | null }[];
+        const cr = await readIn<{ id: string; name: string | null; locked_at: string | null }>(pids, (p) => db().from("contacts").select("id,name,locked_at").eq("workspace_id", wsId).in("id", p), ["id"]);
         const ids = await identitiesOf(ctx, cr.map((x) => x.id));
         for (const x of cr) if (!x.locked_at && (!cs || cs.has(x.id))) names.set(x.id, labelOf(x.name, ids.get(x.id), ctx.locale));
       }

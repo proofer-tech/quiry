@@ -1,5 +1,5 @@
 import "server-only";
-import { db, must, rpc } from "./db";
+import { db, must, rpc, readIn } from "./db";
 import { contactFields } from "./contact-fields";
 import type { ConsoleCtx } from "./console-auth";
 import { accountSiteIds } from "./site-scope";
@@ -42,7 +42,7 @@ export async function loadSiteForms(ctx: ConsoleCtx, site: FormSite): Promise<Fo
   const ids = forms.map((f) => f.id);
   const stats = await rpc<{ form_id: string; n: number; last_at: string | null }[]>("form_response_stats", { p_widget: site.id });
   const st = new Map(stats.map((s) => [s.form_id, s]));
-  const qs = must(await db().from("form_questions").select("form_id,label,position").in("form_id", ids).order("position")) as { form_id: string; label: string }[];
+  const qs = await readIn<{ form_id: string; label: string }>(ids, (p) => db().from("form_questions").select("form_id,label,position").in("form_id", p).order("position"), ["id"]);
   const qn = new Map<string, { n: number; first: string | null }>();
   for (const q of qs) { const c = qn.get(q.form_id) ?? { n: 0, first: null }; c.n++; c.first ??= q.label; qn.set(q.form_id, c); }
   const by = [...new Set(forms.map((f) => f.archived_by).filter(Boolean))] as string[];

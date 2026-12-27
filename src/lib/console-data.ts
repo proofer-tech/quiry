@@ -2,7 +2,7 @@ import { signAvatar } from "./avatar-sign";
 import "server-only";
 import { periodRange, type InboxQuery, type InboxStatus } from "./inbox-filter";
 import { selectMsgs } from "@/lib/chat/server";
-import { db, must, rpc, readAll } from "./db";
+import { db, must, parts, rpc, readAll, readIn } from "./db";
 import type { ConsoleCtx } from "./console-auth";
 import type { Attachment } from "./attachments";
 import { attachmentPathOk, signAttachmentUrl } from "./attachment-storage";
@@ -141,22 +141,24 @@ export async function membersOf(ctx: ConsoleCtx) {
 }
 
 // adv(상세 필터)가 있으면 status, widget, q 대신 adv 가 정한다. 메시지 내용이 필요한 조건(첨부, AI, 메모, 본문 검색)은 후보를 넉넉히 가져와 걸러낸다
-// ponytail: 메시지 조건이 있으면 후보 500건까지만 훑는다. 더 커지면 conversations 에 요약 열이나 전문 검색 인덱스를 둔다
+// limit: Infinity 면 끝까지 읽는다(숫자를 세거나 결과를 다시 거르는 호출).
+// ponytail: 메시지 조건이 있으면 limit 과 상관없이 후보 500건까지만 훑는다. 더 커지면 conversations 에 요약 열이나 전문 검색 인덱스를 둔다
 export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; status: Status; widget?: string | null; q?: string | null; adv?: InboxQuery; limit?: number; contactId?: string }) {
   if (!canReadAny(ctx)) return [] as ConvRow[];
   const adv = o.adv;
   const msgNeeds = !!adv && (adv.attach || adv.ai || adv.note || (!!adv.q && (adv.in.includes("m") || adv.in.includes("n") || adv.in.includes("a"))));
   const scope = await convScope(ctx);
+  // 탭 자리: 시작 안 된 설문 응답은 설문 보관 상태로 정한다(form-group.ts tabFilter)
+  const archived = (must(await db().from("forms").select("id").eq("workspace_id", ctx.workspace.id).eq("status", "archived")) as { id: string }[]).map((f) => f.id);
+  const build = () => {
   let q = scope.apply(db().from("conversations")
     .select("id,status,contact_id,widget_id,assignee_account_id,last_message_at,created_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,form_id,started_at,locked_at,contacts!inner(name,merged_into,avatar_animal,avatar_color,locked_at),widgets(key)"))
     .eq("workspace_id", ctx.workspace.id)
-    .order("last_message_at", { ascending: false }).limit(msgNeeds ? 500 : o.limit ?? 100);
+    .order("last_message_at", { ascending: false });
   if (o.contactId) q = q.eq("contact_id", o.contactId);
   if (o.filter === "mine") q = q.eq("assignee_account_id", ctx.account.id);
   if (o.filter === "unassigned") q = q.is("assignee_account_id", null);
   if (o.filter === "unread") q = q.gt("operator_unread_count", 0);
-  // 탭 자리: 시작 안 된 설문 응답은 설문 보관 상태로 정한다(form-group.ts tabFilter)
-  const archived = (must(await db().from("forms").select("id").eq("workspace_id", ctx.workspace.id).eq("status", "archived")) as { id: string }[]).map((f) => f.id);
   q = q.or(tabFilter(adv?.statuses.length ? adv.statuses : [o.status], archived));
   if (!adv) { if (o.widget) q = q.eq("widget_id", o.widget); }
   else {
@@ -172,7 +174,9 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
     if (adv.unread) q = q.gt("operator_unread_count", 0);
     if (adv.imported) q = q.neq("source", "quiry");
   }
-  const rows = must(await q) as unknown as (Omit<ConvRow, "contact_label" | "widget_key" | "contact_avatar" | "locked"> & { created_at?: string; locked_at?: string | null; contacts: { name: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null }; widgets: { key: string } | null })[];
+  return q;
+  };
+  const rows = (!msgNeeds && o.limit === Infinity ? await readAll(build, ["id"]) : must(await build().limit(msgNeeds ? 500 : o.limit ?? 100))) as unknown as (Omit<ConvRow, "contact_label" | "widget_key" | "contact_avatar" | "locked"> & { created_at?: string; locked_at?: string | null; contacts: { name: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null }; widgets: { key: string } | null })[];
   // 잠긴 고객은 이름, 연락처, 내용을 여기서 비운다(아래 검색은 잠긴 줄을 건너뛰어 숨긴 값으로 찾지 않는다)
   const ids = await identitiesOf(ctx, [...new Set(rows.filter((r) => !r.contacts?.locked_at && !r.locked_at).map((r) => r.contact_id))]);
   // 크레딧이 모자라 받아만 둔 대화(conversations.locked_at)도 같은 모양으로 잠근다. 충전이나 월 지급으로 풀린다
@@ -223,7 +227,7 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
 // 상세 필터 다이얼로그의 숫자: 항목마다 그 항목만 뺀 나머지 조건으로 센다
 export async function inboxFacets(ctx: ConsoleCtx, filter: Filter, adv: InboxQuery) {
   // 시작 안 된 설문 응답(설문 대화인데 started_at 이 비어 있음)은 진행 중 숫자에서 뺀다
-  const run = async (a: InboxQuery, started = true) => (await listConversations(ctx, { filter, status: "open", adv: a, limit: 1000 })).filter((r) => !started || !r.form_id || r.started_at);
+  const run = async (a: InboxQuery, started = true) => (await listConversations(ctx, { filter, status: "open", adv: a, limit: Infinity })).filter((r) => !started || !r.form_id || r.started_at);
   const allSt: InboxStatus[] = ["open", "snoozed", "closed"];
   const [total, st, site, asg] = await Promise.all([
     run({ ...adv, statuses: adv.statuses.length ? adv.statuses : ["open"] }),
@@ -382,7 +386,7 @@ export async function contactCard(ctx: ConsoleCtx, contactId: string): Promise<C
 }
 
 export async function listContacts(ctx: ConsoleCtx, q?: string | null) {
-  let query = db().from("contacts").select("id,name,last_seen_at,created_at,source,avatar_animal,avatar_color").eq("workspace_id", ctx.workspace.id)
+  const query = () => db().from("contacts").select("id,name,last_seen_at,created_at,source,avatar_animal,avatar_color").eq("workspace_id", ctx.workspace.id)
     .is("merged_into", null).is("deleted_at", null).is("locked_at", null).order("last_seen_at", { ascending: false, nullsFirst: false }).limit(200);
   let matchIds: string[] | null = null;
   if (q && q.trim()) {
@@ -393,10 +397,17 @@ export async function listContacts(ctx: ConsoleCtx, q?: string | null) {
     const byName = (must(await db().from("contacts").select("id").eq("workspace_id", ctx.workspace.id).is("deleted_at", null).ilike("name", `%${s}%`).limit(200)) as { id: string }[]).map((r) => r.id);
     matchIds = [...new Set([...byIdent, ...byName])];
     if (!matchIds.length) return [];
-    query = query.in("id", matchIds);
   }
   const cs = await contactScope(ctx);
-  const rows = (must(await query) as { id: string; name: string | null; last_seen_at: string | null; created_at: string; source: string; avatar_animal: string | null; avatar_color: string | null }[]).filter((r) => !cs || cs.has(r.id));
+  type C = { id: string; name: string | null; last_seen_at: string | null; created_at: string; source: string; avatar_animal: string | null; avatar_color: string | null };
+  let found: C[];
+  if (!matchIds) found = must(await query()) as C[];
+  else {
+    found = [];
+    for (const p of parts(matchIds)) found.push(...must(await query().in("id", p)) as C[]);
+    found.sort((a, b) => (Date.parse(b.last_seen_at ?? "") || 0) - (Date.parse(a.last_seen_at ?? "") || 0)).splice(200);
+  }
+  const rows = found.filter((r) => !cs || cs.has(r.id));
   const ids = await identitiesOf(ctx, rows.map((r) => r.id));
   const convCounts = rows.length
     ? (must(await db().from("conversations").select("contact_id").in("contact_id", rows.map((r) => r.id))) as { contact_id: string }[])

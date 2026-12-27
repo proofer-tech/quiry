@@ -1,5 +1,5 @@
 import "server-only";
-import { db, must, readAll } from "./db";
+import { db, must, parts, readIn } from "./db";
 import { HttpError } from "./widget";
 import { buildDrawer, buildInbox, buildNewSheet, type CustomerSessionLike, type InboxConv, type InboxSite } from "./customer-core";
 
@@ -14,13 +14,15 @@ export async function loadAccount(s: CustomerSessionLike) {
   const ids = [...new Set([...merged, ...byMail])];
   if (!ids.length) return { convs: [] as InboxConv[], sites: [] as InboxSite[] };
   // ponytail: 최근 500건만. 한 고객의 문의가 그보다 많아지면 커서 페이지로 바꾼다
-  const convs = must(await db().from("conversations").select(CONV_COLS).in("contact_id", ids).order("last_message_at", { ascending: false }).limit(500)) as InboxConv[];
+  const convs: InboxConv[] = [];
+  for (const p of parts(ids)) convs.push(...must(await db().from("conversations").select(CONV_COLS).in("contact_id", p).order("last_message_at", { ascending: false }).limit(500)) as InboxConv[]);
+  convs.sort((a, b) => Date.parse(b.last_message_at) - Date.parse(a.last_message_at)).splice(500);
   // 잠긴 워크스페이스(Free 1개만 남김)의 문의와 서비스는 앱에서 뺀다
   const wsIds = [...new Set(convs.map((c) => c.workspace_id))];
-  const locked = new Set((must(await db().from("workspaces").select("id").in("id", wsIds).not("locked_at", "is", null)) as { id: string }[]).map((w) => w.id));
+  const locked = new Set((await readIn<{ id: string }>(wsIds, (p) => db().from("workspaces").select("id").in("id", p).not("locked_at", "is", null), ["id"])).map((w) => w.id));
   if (locked.size) convs.splice(0, convs.length, ...convs.filter((c) => !locked.has(c.workspace_id)));
   const wids = [...new Set(convs.map((c) => c.widget_id).filter(Boolean))];
-  const sites = wids.length ? (must(await db().from("widgets").select(SITE_COLS).in("id", wids)) as (InboxSite & { favicon_origin: string | null })[]).map(({ favicon_origin, ...w }) => ({ ...w, favicon_url: w.favicon_url || (favicon_origin ? `/api/favicon/${w.id}` : null) })) : [];
+  const sites = (await readIn<InboxSite & { favicon_origin: string | null }>(wids as string[], (p) => db().from("widgets").select(SITE_COLS).in("id", p), ["id"])).map(({ favicon_origin, ...w }) => ({ ...w, favicon_url: w.favicon_url || (favicon_origin ? `/api/favicon/${w.id}` : null) }));
   return { convs, sites };
 }
 
@@ -49,9 +51,9 @@ export async function newSheet(s: CustomerSessionLike) {
   const { convs, sites } = await loadAccount(s);
   if (!convs.length) return [];
   const ids = convs.map((c) => c.id);
-  const created = new Map((must(await db().from("conversations").select("id,created_at").in("id", ids)) as { id: string; created_at: string }[]).map((r) => [r.id, r.created_at]));
+  const created = new Map((await readIn<{ id: string; created_at: string }>(ids, (p) => db().from("conversations").select("id,created_at").in("id", p), ["id"])).map((r) => [r.id, r.created_at]));
   // ponytail: 고객 메시지를 끝까지 읽는다. 한 고객의 메시지가 수만 건이 되면 conversations 에 마지막 고객 메시지 시각 열을 둔다
-  const msgs = await readAll<{ conversation_id: string; created_at: string }>(() => db().from("messages").select("conversation_id,created_at").in("conversation_id", ids).eq("sender_type", "contact").order("created_at", { ascending: false }), ["id"]);
+  const msgs = await readIn<{ conversation_id: string; created_at: string }>(ids, (p) => db().from("messages").select("conversation_id,created_at").in("conversation_id", p).eq("sender_type", "contact").order("created_at", { ascending: false }), ["id"]);
   const lastMsg = new Map<string, string>();
   for (const m of msgs) if (!lastMsg.has(m.conversation_id)) lastMsg.set(m.conversation_id, m.created_at);
   return buildNewSheet(convs, sites, created, lastMsg);

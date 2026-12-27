@@ -61,7 +61,7 @@ export async function inboxToday(ctx: ConsoleCtx, site: string | null, now = Dat
   const [tod, yes, need] = await Promise.all([
     readAll<{ id: string }>(() => base().gte("created_at", iso(d.today)).lt("created_at", iso(d.tomorrow)), ["id"]),
     readAll<{ id: string }>(() => base().gte("created_at", iso(d.yesterday)).lt("created_at", iso(d.today)), ["id"]),
-    listConversations(ctx, { filter: "all", status: "open", adv: { ...parseInbox({}), statuses: ["open"], reply: "need", sites: siteRow ? [siteRow.id] : [] }, limit: 1000 }),
+    listConversations(ctx, { filter: "all", status: "open", adv: { ...parseInbox({}), statuses: ["open"], reply: "need", sites: siteRow ? [siteRow.id] : [] }, limit: Infinity }),
   ]);
   const idsOf = (rows: { id: string }[]) => rows.map((x) => x.id);
   const needSorted = need.filter((r) => !r.locked).sort((a, b) => Date.parse(a.last_message_at) - Date.parse(b.last_message_at));

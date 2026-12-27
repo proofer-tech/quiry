@@ -29,6 +29,16 @@ export async function readAll<T>(make: () => unknown, keys: string[]) {
   }
 }
 
+// .in() 은 id 를 주소에 싣는다. uuid 200개를 조금 넘으면 URI too long(414)이라 100개씩 끊는다
+export const parts = <T>(ids: T[]) => Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) => ids.slice(i * 100, i * 100 + 100));
+
+// id 조각마다 끝까지 읽어 합친다. 조각을 넘는 순서는 지켜지지 않으니 필요하면 부르는 쪽이 다시 정렬한다
+export async function readIn<T>(ids: string[], make: (part: string[]) => unknown, keys: string[]) {
+  const out: T[] = [];
+  for (const p of parts(ids)) out.push(...await readAll<T>(() => make(p), keys));
+  return out;
+}
+
 export async function rpc<T = unknown>(fn: string, args: Record<string, unknown>): Promise<T> {
   return must(await db().rpc(fn, args)) as T;
 }

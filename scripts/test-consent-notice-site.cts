@@ -53,7 +53,7 @@ const rpc = async (fn: string, a: Row) => {
 const sendRec = q("send_recipients");
 const origFrom = q;
 const dbPath = require.resolve("../src/lib/db"); require("../src/lib/db");
-require.cache[dbPath]!.exports = { db: () => ({ from: (t: string) => { const b = origFrom(t); if (t === "send_recipients") { const sel = b.select; b.select = (c: string, o: any) => { sel(c, o); return b; }; } return b; }, rpc: async (fn: string, a: Row) => ({ data: await rpc(fn, a), error: null }) }), must: (r: any) => r.data, rpc };
+require.cache[dbPath]!.exports = { db: () => ({ from: (t: string) => { const b = origFrom(t); if (t === "send_recipients") { const sel = b.select; b.select = (c: string, o: any) => { sel(c, o); return b; }; } return b; }, rpc: async (fn: string, a: Row) => ({ data: await rpc(fn, a), error: null }) }), must: (r: any) => r.data, rpc, readIn: async (ids: any[], make: (p: any[]) => any) => (await make(ids)).data };
 const { runResultNotices, noticeWorkspace } = require("../src/lib/consent-result-job");
 const { reconfirmDaily } = require("../src/lib/consent-reconfirm-job");
 const { dispatchSend } = require("../src/lib/send-data");

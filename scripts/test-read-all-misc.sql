@@ -2,6 +2,7 @@
 \set WS '''e1000000-0000-4000-8000-000000000001'''
 \set OWNER '''e3000000-0000-4000-8000-000000000003'''
 \set SITE '''e7000000-0000-4000-8000-000000000007'''
+\set ACC '''e9000000-0000-4000-8000-000000000009'''
 select :'step' = 'seed' as seed \gset
 \if :seed
 insert into auth.users (id, email) values (:OWNER, 'read-all-owner@quiry.test');
@@ -29,7 +30,19 @@ select :WS, md5('read-all-long-v')::uuid, 'contact', 'message', 'x' || m, now() 
 insert into links (id, workspace_id, hash, name, target_url)
 select md5('read-all-l-' || n)::uuid, :WS, 'ra' || lpad(n::text, 6, '0'), 'l' || n, 'https://example.com/' || n from generate_series(1, 1100) n;
 insert into link_clicks (id, link_id, workspace_id, visitor) select 'readall' || lpad(n::text, 6, '0'), md5('read-all-l-' || n)::uuid, :WS, 'v' from generate_series(1, 1100) n;
+-- 답장 필요: 위 1,100건은 고객이 마지막으로 말한 것으로 둔다
+update conversations set last_message_sender = 'contact' where workspace_id = :WS and status = 'open';
+-- 문의가 500건인 고객(문의마다 고객 메시지 1건)과, 그 고객 계정에 이어진 다른 연락처 300개
+insert into contacts (id, workspace_id, name, draft) values (md5('read-all-many')::uuid, :WS, 'many', false);
+insert into conversations (id, workspace_id, widget_id, contact_id, status, created_at, last_message_at)
+select md5('read-all-many-v-' || n)::uuid, :WS, :SITE, md5('read-all-many')::uuid, 'closed', now() - interval '2 days', now() - interval '2 days' + n * interval '1 second' from generate_series(1, 500) n;
+insert into messages (workspace_id, conversation_id, sender_type, kind, body, created_at)
+select :WS, md5('read-all-many-v-' || n)::uuid, 'contact', 'message', 'memo-none', now() - interval '2 days' + n * interval '1 second' from generate_series(1, 500) n;
+insert into customer_accounts (id) values (:ACC);
+insert into customer_contacts (account_id, contact_id) values (:ACC, md5('read-all-many')::uuid);
+insert into customer_contacts (account_id, contact_id) select :ACC, md5('read-all-c-' || n)::uuid from generate_series(1, 300) n;
 \else
+delete from customer_accounts where id = :ACC;
 delete from link_clicks where workspace_id = :WS;
 delete from links where workspace_id = :WS;
 delete from messages where workspace_id = :WS;
