@@ -1,13 +1,15 @@
 import "server-only";
 import { z } from "zod";
 import { t as tr } from "../i18n";
-import { decodeCsv, questionTemplateCsv, readQuestionPlan, templateCsv, warningText, type ImportKind, type TableKind } from "../import-csv";
+import { COL_ROLES, decodeCsv, questionTemplateCsv, readQuestionPlan, templateCsv, warningText, type ImportKind, type TableKind } from "../import-csv";
 import { formOp } from "../form-ops";
-import { applyAll, belongsTo, buildFormPlan, buildPlan, emitPreviewed, formQuestions, formTemplateCsv, contactFieldNames, importLocale, IMPORT_PERM, isFail, tokenOk, undoImport, workspaceTz, type Plan, type PlanOpts } from "../import";
+import { applyAll, belongsTo, buildFormPlan, buildPlan, emitPreviewed, formQuestions, formTemplateCsv, contactFieldNames, importLocale, IMPORT_PERM, IMPORT_UNDO_MS, isFail, tokenOk, undoImport, undoPreview, workspaceTz, type Plan } from "../import";
+import { askImport } from "../import-ask";
+import { dropPlan, fileHash } from "../import-store";
 import { db, must } from "../db";
 import { canSiteMcp, Forbidden, denied, err, json, logProcessingMcp, mcpCtx, notFound, requireKey, T, tokOf, type Srv, type Tok } from "./guard";
 
-// 데이터 가져오기 MCP 짝. 콘솔 /import 와 같은 계획 함수(buildPlan)와 같은 반영 함수(applyAll)를 쓰므로 dry_run 의 수는 사람 미리보기와 같다.
+// 데이터 가져오기 MCP 짝. 고객은 콘솔 가져오기 창과 같은 질문과 숫자(askImport, from=lead), 대화와 응답은 같은 계획 함수를 쓰고 반영은 모두 applyAll 이다(계약 docs/import.md 4절).
 // 고객은 contact.edit, 대화 기록은 workspace.settings(콘솔과 같은 키). 응답은 모델 컨텍스트로 들어가므로 CSV 는 1MB 로 줄인다.
 const CSV_MAX = 1_000_000;
 const SKIPS_SHOWN = 100;
@@ -23,36 +25,65 @@ async function formGuard(t: Tok, formId: string, siteId?: string) {
   return (await canSiteMcp(t, "form.manage", f)) ? null : denied("form.manage");
 }
 
-// 사람용 문구는 그대로 두고, 기계가 읽을 error 와 reason 을 structuredContent 로 함께 돌려준다
-const blockedErr = (loc: Parameters<typeof tr>[0], reason = "site_missing") => ({
-  ...err(tr(loc, "import.preview.stibeeBlockSite")),
-  structuredContent: { error: "import_blocked", reason },
-});
+// 기계가 읽을 거절(계약 docs/import.md 4절). 본문과 structuredContent 에 같은 값을 둔다
+const refuse = (body: { error: string } & Record<string, unknown>) => ({ ...err(JSON.stringify(body)), structuredContent: body });
 
-async function run(t: Tok, kind: ImportKind, csv: string, dry: boolean, formId?: string, opts: PlanOpts = {}) {
+// 반영. 한도를 넘어 DB 가 시작을 거절하면 over_limit 응답을 돌려준다(고객, 대화, 설문 응답이 같다)
+async function write(t: Tok, kind: ImportKind, plan: Plan & { sha256?: string }, csv: string, begun?: () => Promise<unknown>) {
+  let counts: Record<string, number>;
+  try { counts = await applyAll(t.workspaceId, t.accountId, "mcp", { ...plan, sha256: fileHash(Buffer.from(csv, "utf8")) }, begun); }
+  catch (e) {
+    const over = /^over_limit:(\d+):(\d+)$/.exec((e as Error).message ?? "");
+    if (!over) throw e;
+    return { refused: refuse({ error: "over_limit", after: Number(over[1]), limit: Number(over[2]) }) };
+  }
+  await logProcessingMcp(t, "contact.edit", { type: "import", id: String(counts.import_id) }, { import: kind, ...counts });
+  return { counts };
+}
+
+async function contactsRun(t: Tok, csv: string, dry: boolean, answers: Record<string, unknown>) {
+  const no = requireKey(t, IMPORT_PERM.contacts);
+  if (no) return no;
+  const ctx = await mcpCtx(t);
+  if (ctx.workspace.deleted_at) return denied(IMPORT_PERM.contacts);
+  const r = await askImport({
+    ws: t.workspaceId, text: csv, L: ctx.locale, tz: await workspaceTz(t.workspaceId), answers,
+    can: { term: t.keys.has("term.write"), settings: t.keys.has("workspace.settings") },
+  });
+  if ("error" in r) return err(r.message);
+  const { plan, view } = r;
+  if (dry) {
+    await emitPreviewed(t.workspaceId, { type: "operator", id: t.accountId }, "mcp", plan.summary);
+    return json({ dry_run: true, ...view });
+  }
+  if (view.left) return refuse({ error: "questions_left", questions: view.questions.filter((q) => q.required && q.answer === null) });
+  if (view.errors.length) return refuse({ error: "invalid_answers", errors: view.errors });
+  const { over, after, max, consented_only } = view.limit;
+  if (over) return refuse({ error: "over_limit", after, limit: max, ...(consented_only ? { consented_only } : {}) });
+  // 약관과 동의를 켜겠다고 답했으면 시작이 통과한 뒤에 켠다(콘솔과 같다)
+  const enable = view.questions.some((q) => q.id === "enable_term" && q.answer === "on");
+  const w = await write(t, "contacts", plan, csv, enable ? async () => (await import("../settings/services")).setService(ctx, "term", true) : undefined);
+  if (w.refused) return w.refused;
+  return json({ dry_run: false, import_id: w.counts.import_id, applied: w.counts, ...view });
+}
+
+// 대화 기록과 설문 응답
+async function run(t: Tok, kind: "conversations" | "form_responses", csv: string, dry: boolean, formId?: string) {
   const no = kind === "form_responses" ? await formGuard(t, formId!) : requireKey(t, IMPORT_PERM[kind]);
   if (no) return no;
   const ctx = await mcpCtx(t);
-  if (ctx.workspace.deleted_at) return err(tr(ctx.locale, "mcp.error.permissionDenied", { permission: IMPORT_PERM[kind] }));
+  if (ctx.workspace.deleted_at) return denied(IMPORT_PERM[kind]);
   const tz = await workspaceTz(t.workspaceId);
-  const plan = kind === "form_responses" ? await buildFormPlan(t.workspaceId, formId!, csv, ctx.locale, "mcp", tz) : await buildPlan(t.workspaceId, kind as TableKind, csv, ctx.locale, "mcp", tz, { ...opts, can: { term: t.keys.has("term.write"), settings: t.keys.has("workspace.settings") } });
+  const plan = kind === "form_responses" ? await buildFormPlan(t.workspaceId, formId!, csv, ctx.locale, "mcp", tz) : await buildPlan(t.workspaceId, kind, csv, ctx.locale, "mcp", tz);
   if (isFail(plan)) return err(plan.message);
-  const view = (p: Plan) => ({ ...p.summary, skipped_rows: p.skips.slice(0, SKIPS_SHOWN).map((s) => ({ row: s.row, reason: s.reason })), skipped_rows_truncated: p.skips.length > SKIPS_SHOWN });
-  const sb = plan.summary.contact?.stibee;
-  if (!dry && sb?.blocked) return blockedErr(ctx.locale);
+  const view = { ...plan.summary, skipped_rows: plan.skips.slice(0, SKIPS_SHOWN).map((s) => ({ row: s.row, reason: s.reason })), skipped_rows_truncated: plan.skips.length > SKIPS_SHOWN };
   if (dry) {
     await emitPreviewed(t.workspaceId, { type: "operator", id: t.accountId }, "mcp", plan.summary);
-    return json({ dry_run: true, ...view(plan) });
+    return json({ dry_run: true, ...view });
   }
-  let counts: Record<string, number>;
-  try { counts = await applyAll(t.workspaceId, t.accountId, "mcp", plan); }
-  catch (e) {
-    const m = (e as Error).message ?? "";
-    if (m.startsWith("import_blocked:")) return blockedErr(ctx.locale);
-    throw e;
-  }
-  await logProcessingMcp(t, "contact.edit", { type: "import", id: String(counts.import_id) }, { import: kind, ...counts });
-  return json({ dry_run: false, import_id: counts.import_id, applied: counts, ...view(plan) });
+  const w = await write(t, kind, plan, csv);
+  if (w.refused) return w.refused;
+  return json({ dry_run: false, import_id: w.counts.import_id, applied: w.counts, ...view });
 }
 
 // 설문 질문 가져오기(설문 만들기). 콘솔 form-import 라우트와 같은 계획 함수(readQuestionPlan)와 같은 만들기 명령(formOp form-import)을 쓴다.
@@ -122,8 +153,15 @@ export function registerImport(server: Srv) {
       site_id: z.string().uuid().optional().describe(T("mcp.importContactsCsv.param.siteId")),
       stibee_mail: z.enum(["on", "off"]).optional().describe(T("mcp.importContactsCsv.param.stibeeMail")),
       extra_columns: z.record(z.string(), z.enum(["field", "memo", "skip"])).optional().describe(T("mcp.importContactsCsv.param.extraColumns")),
+      enable_term: z.enum(["on", "skip"]).optional().describe(T("mcp.importContactsCsv.param.enableTerm")),
+      ad_channel: z.enum(["mail", "sms", "both"]).optional().describe(T("mcp.importContactsCsv.param.adChannel")),
+      no_date: z.enum(["join", "drop"]).optional().describe(T("mcp.importContactsCsv.param.noDate")),
+      terms: z.enum(["text", "none"]).optional().describe(T("mcp.importContactsCsv.param.terms")),
+      terms_texts: z.array(z.object({ body: z.string().max(100_000), effective_on: z.string().max(10) })).max(20).optional().describe(T("mcp.importContactsCsv.param.termsTexts")),
+      columns: z.record(z.string(), z.enum(COL_ROLES)).optional().describe(T("mcp.importContactsCsv.param.columns")),
+      consented_only: z.boolean().optional().describe(T("mcp.importContactsCsv.param.consentedOnly")),
     }),
-  }, async (a, ctx) => run(tokOf(ctx), "contacts", a.csv, a.dry_run, undefined, { site: a.site_id ?? null, extra: a.extra_columns, mail: a.stibee_mail ?? null }));
+  }, async ({ csv, dry_run, site_id, extra_columns, ...rest }, ctx) => contactsRun(tokOf(ctx), csv, dry_run, { ...rest, site: site_id, extra: extra_columns }));
 
   server.registerTool("import_conversations_csv", {
     title: T("mcp.importConversationsCsv.title"),
@@ -156,7 +194,10 @@ export function registerImport(server: Srv) {
   server.registerTool("undo_import", {
     title: T("mcp.undoImport.title"),
     description: T("mcp.undoImport.description"),
-    inputSchema: z.object({ import_id: z.string().uuid().describe(T("mcp.undoImport.param.importId")) }),
+    inputSchema: z.object({
+      import_id: z.string().uuid().describe(T("mcp.undoImport.param.importId")),
+      dry_run: z.boolean().default(false).describe(T("mcp.undoImport.param.dryRun")),
+    }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
     const imp = await belongsTo(t.workspaceId, a.import_id);
@@ -165,13 +206,19 @@ export function registerImport(server: Srv) {
     if (no) return no;
     const loc = (await mcpCtx(t)).locale;
     try {
+      const pre = await undoPreview(t.accountId, imp.id);
+      // DB 는 계정의 권한만 본다. 동의를 되돌리려면 토큰에도 term.write 가 있어야 한다
+      if (pre.void_consents && !t.keys.has("term.write")) return denied("term.write");
+      if (a.dry_run) return json({ dry_run: true, import_id: imp.id, ...pre, until: new Date(Date.parse(imp.applied_at ?? imp.created_at) + IMPORT_UNDO_MS).toISOString() });
       const r = await undoImport(t.workspaceId, t.accountId, imp.id);
+      if (imp.plan_token) await dropPlan(t.workspaceId, imp.plan_token); // 멈춘 가져오기를 되돌리면 이어서 할 것이 없다
       await logProcessingMcp(t, "contact.edit", { type: "import", id: imp.id }, { undo: imp.kind, ...r });
       return json({ undone: true, import_id: imp.id, ...r });
     } catch (e) {
       const m = (e as Error).message;
       if (m === "import_undo_expired") return err(tr(loc, "import.err.undoExpired"));
       if (m === "import_already_undone") return err(tr(loc, "import.err.undoDone"));
+      if (m === "forbidden:term.write") return denied("term.write");
       throw e;
     }
   });

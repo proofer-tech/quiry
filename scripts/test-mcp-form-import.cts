@@ -35,7 +35,7 @@ const srv = createServer((req, res) => {
     if (p.includes("/rpc/")) {
       const fn = p.split("/rpc/")[1], args = raw.length ? JSON.parse(raw.toString()) : {};
       rpcs.push({ fn, args });
-      return json(fn === "cmd_import_begin" ? IMP : fn === "cmd_import_finish" ? { responses: 2, skipped: 5 } : fn === "cmd_import_undo" ? { removed_contacts: 1 } : fn === "cmd_import_chunk" ? {} : fn === "cmd_form_import" ? { form_id: FORM, count: (args.p_questions as unknown[]).length } : null);
+      return json(fn === "cmd_import_begin" ? IMP : fn === "cmd_import_finish" ? { responses: 2, skipped: 5 } : fn === "cmd_import_undo" ? { removed_contacts: 1 } : fn === "cmd_import_undo_preview" ? { remove_contacts: 1, keep_contacts: 0, revert_contacts: 0, void_consents: 0 } : fn === "cmd_import_chunk" ? {} : fn === "cmd_form_import" ? { form_id: FORM, count: (args.p_questions as unknown[]).length } : null);
     }
     const t = p.split("/").pop();
     if (req.method !== "GET") return json(null);

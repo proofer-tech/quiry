@@ -1,9 +1,11 @@
 // 가져오기 콘솔 API(/api/console/[ws]/import)를 실제 앱 서버와 로컬 QA DB 로 시험한다: plan, answer, not_ready, over_limit, 올린 사람만 열기,
-// 다른 멤버가 이어서 하기, 약관과 동의 켜기, 되돌리기, 파기, 지금 화면의 preview. 만든 워크스페이스와 계정은 끝에 지운다.
+// 다른 멤버가 이어서 하기, 약관과 동의 켜기, 되돌리기, 파기, 지금 화면의 preview. MCP 가져오기(/api/mcp)가 콘솔과 같은 질문과 숫자를 내는지,
+// questions_left, over_limit, 되돌리기 미리 보기도 본다. 만든 워크스페이스와 계정은 끝에 지운다.
 // 실행: scripts/qa-local.sh 의 DB 에 붙인 next dev 를 띄우고(CRON_SECRET 도 준다)
 //   CONSOLE_URL=http://127.0.0.1:<포트> SUPABASE_URL=<로컬> SUPABASE_SECRET_KEY=.. SUPABASE_PUBLISHABLE_KEY=.. CRON_SECRET=.. npx -y tsx --conditions=react-server scripts/test-import-console.ts
 // CONSOLE_URL 이 없으면 SKIP. 운영에는 절대 돌리지 않는다(주소가 로컬이 아니면 중단).
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 
 const APP = process.env.CONSOLE_URL ?? "", SB = process.env.SUPABASE_URL ?? "";
 if (!APP) { console.log("SKIP test-import-console: CONSOLE_URL 이 없어요"); process.exit(0); }
@@ -74,6 +76,12 @@ const count = async (t: string, ws: string) => (await db().from(t).select("*", {
 const files = async (ws: string) => ((await db().storage.from("attachments").list(`${ws}/imports`)).data ?? []).map((f) => f.name).sort();
 const imp = async (id: string) => must(await db().from("imports").select("*").eq("id", id).single()) as any;
 const termOn = async (ws: string) => !!(must(await db().from("workspaces").select("settings").eq("id", ws).single()) as any).settings?.services?.term;
+
+// 로컬 QA DB 는 스키마만 떠 와서 권한 목록 일부가 비어 있다. MCP 토큰은 목록에 있는 키만 갖는다. 넣은 것만 끝에 지운다
+const catalog = must(await db().from("permissions").upsert(
+  [{ key: "workspace.settings", area: "workspace", description: "test", scope: "workspace" }, { key: "form.manage", area: "form", description: "test", scope: "site" }],
+  { onConflict: "key", ignoreDuplicates: true },
+).select("key")) as { key: string }[];
 
 try {
   const [A, B, C, D] = [await mkUser("a"), await mkUser("b"), await mkUser("c"), await mkUser("d")];
@@ -222,6 +230,119 @@ try {
     assert.equal((await call(A, W, "action=answer", { token: v.token, answers: ANS })).status, 410);
     assert.ok(!(await files(W.id)).some((f) => f.startsWith(v.token)));
   });
+  // ---- MCP(/api/mcp) ----
+  const mcpToken = async (w: Space, u: User, keys: string[]) => {
+    const token = `qry_${crypto.randomUUID()}`;
+    await ins("api_tokens", { workspace_id: w.id, name: "t", token_hash: createHash("sha256").update(token).digest("hex"), permission_keys: keys, created_by: u.id });
+    return token;
+  };
+  const mcp = async (token: string, name: string, args: Record<string, unknown>) => {
+    const r = await fetch(`${APP}/api/mcp`, {
+      method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+    });
+    const text = await r.text();
+    const msg = JSON.parse(text.startsWith("{") ? text : text.split("\n").find((l) => l.startsWith("data:"))!.slice(5));
+    const res = msg.result;
+    assert.ok(res, text);
+    let body: any = res.content[0].text;
+    try { body = JSON.parse(body); } catch { /* 사람용 문구 */ }
+    return { error: !!res.isError, body };
+  };
+  const ALL = ["contact.edit", "term.write", "workspace.settings", "form.manage"];
+  const state = async (ws: string) => [await count("contacts", ws), await count("imports", ws), await count("consent_events", ws), await count("consent_items", ws), await termOn(ws)];
+  // 콘솔은 token, expires_at 을, MCP 는 dry_run 을 더 준다. 파일 이름은 MCP 가 받지 않는다
+  const same = ({ token, expires_at, dry_run, ...v }: any) => ({ ...v, file: { ...v.file, name: "" } });
+
+  await check("MCP: 같은 파일과 같은 답에 콘솔 API(from=lead)와 같은 질문과 숫자를 준다", async () => {
+    const M = await mkSpace("m", A);
+    const [site2] = await ins("widgets", { workspace_id: M.id, key: `k2-${M.slug}`, name: "two", page_slug: `${M.slug}-2` });
+    await ins("contacts", { workspace_id: M.id, source: "quiry", source_id: "old", name: "old" });
+    const tk = await mcpToken(M, A, ALL);
+    const file = csv(["성명", "email", "가입일시", "마케팅수신", "이용약관동의", "참여 동기"], [
+      ["가", "ma@example.com", "2025-03-14", "Y", "Y", "궁금"], ["나", "mb@example.com", "2025-03-15", "Y", "N", ""], ["다", "bad", "", "Y", "", ""]]);
+    const terms_texts = [{ body: "약관 본문", effective_on: "2025-01-01" }];
+    const rounds: Record<string, unknown>[] = [
+      {},
+      { site: site2.id, enable_term: "on" },
+      { site: site2.id, enable_term: "on", ad_channel: "both", no_date: "join", terms: "text", terms_texts, extra: { "참여 동기": "field" } },
+      { site: M.site, enable_term: "skip", extra: { "참여 동기": "memo" }, consented_only: true },
+      { site: M.site, enable_term: "on", ad_channel: "sms", no_date: "drop", terms: "none", extra: { "참여 동기": "skip" }, columns: { "3": "extra" } },
+    ];
+    const first = await plan(A, M, file);
+    assert.ok(first.questions.length >= 4, JSON.stringify(first.questions.map((q: any) => q.id)));
+    for (const answers of rounds) {
+      const v = await answer(A, M, first.token, answers);
+      const { site, extra, ...rest } = answers;
+      const r = await mcp(tk, "import_contacts_csv", { csv: file, ...rest, ...(site ? { site_id: site } : {}), ...(extra ? { extra_columns: extra } : {}) });
+      assert.equal(r.error, false, JSON.stringify(r.body));
+      assert.equal(r.body.dry_run, true, "기본값은 미리 보기");
+      assert.deepEqual(same(r.body), same(v), JSON.stringify(answers));
+    }
+    // 필수 질문이 남으면 아무것도 쓰지 않는다
+    const before = await state(M.id);
+    const left = await mcp(tk, "import_contacts_csv", { csv: file, dry_run: false, site_id: M.site });
+    assert.deepEqual([left.error, left.body.error], [true, "questions_left"]);
+    assert.deepEqual(left.body.questions.map((q: any) => q.id), ["enable_term", "ad_channel", "no_date", "extra:참여 동기"].filter((id) => first.questions.some((q: any) => q.id === id)));
+    const future = await mcp(tk, "import_contacts_csv", { csv: file, dry_run: false, ...{ site_id: M.site, enable_term: "on", ad_channel: "mail", no_date: "join", extra_columns: { "참여 동기": "skip" } }, terms: "text", terms_texts: [{ body: "x", effective_on: "2999-01-01" }] });
+    assert.equal(future.error, true, JSON.stringify(future.body));
+    assert.deepEqual(await state(M.id), before);
+
+    // 켜겠다고 답하면 반영할 때 켜고 동의를 저장한다. 파일 해시와 줄 수가 남는다
+    const done = await mcp(tk, "import_contacts_csv", { csv: file, dry_run: false, site_id: M.site, enable_term: "on", ad_channel: "mail", no_date: "join", extra_columns: { "참여 동기": "memo" } });
+    assert.equal(done.error, false, JSON.stringify(done.body));
+    assert.equal(await termOn(M.id), true);
+    assert.equal(done.body.applied.consents_saved, done.body.numbers.consents_saved);
+    assert.ok(done.body.applied.consents_saved > 0);
+    const row = await imp(done.body.import_id);
+    assert.deepEqual([row.status, row.via, row.file_rows], ["applied", "mcp", 3]);
+    assert.match(row.file_sha256, /^[0-9a-f]{64}$/);
+
+    // 되돌리기 미리 보기: 수만 주고 바꾸지 않는다. 콘솔의 undo_preview 와 같은 수
+    const applied = await state(M.id);
+    const pv = await mcp(tk, "undo_import", { import_id: done.body.import_id, dry_run: true });
+    const cpv = (await call(A, M, "action=undo_preview", { import_id: done.body.import_id })).j;
+    assert.deepEqual(pv.body, { dry_run: true, import_id: done.body.import_id, ...cpv }, JSON.stringify(pv.body));
+    assert.deepEqual([pv.body.remove_contacts, pv.body.keep_contacts, pv.body.void_consents], [2, 0, done.body.applied.consents_saved]);
+    assert.deepEqual([await state(M.id), (await imp(done.body.import_id)).status], [applied, "applied"]);
+    // 동의를 되돌리려면 토큰에도 term.write 가 있어야 한다
+    const weak = await mcpToken(M, A, ["contact.edit"]);
+    for (const dry_run of [true, false]) assert.equal((await mcp(weak, "undo_import", { import_id: done.body.import_id, dry_run })).error, true);
+    assert.equal((await imp(done.body.import_id)).status, "applied");
+    const un = await mcp(tk, "undo_import", { import_id: done.body.import_id }); // 기본값은 되돌리기
+    assert.deepEqual([un.error, un.body.undone], [false, true], JSON.stringify(un.body));
+    assert.deepEqual([await count("contacts", M.id), (await imp(done.body.import_id)).status], [1, "undone"]);
+  });
+
+  await check("MCP: 지금 인자만 쓰는 호출은 그대로 되고, term.write 가 없으면 고객만 가져오며 알린다", async () => {
+    const O = await mkSpace("o", A);
+    await ins("widgets", { workspace_id: O.id, key: `k2-${O.slug}`, name: "two", page_slug: `${O.slug}-2` });
+    const full = await mcpToken(O, A, ALL), weak = await mcpToken(O, A, ["contact.edit"]);
+    const plain = await mcp(full, "import_contacts_csv", { csv: csv(["이름", "이메일", "등급"], [["가", "oa@example.com", "A"]]), dry_run: false, site_id: O.site, extra_columns: { "등급": "memo" }, stibee_mail: "on" });
+    assert.deepEqual([plain.error, plain.body.applied?.contacts_new], [false, 1], JSON.stringify(plain.body));
+    const r = await mcp(weak, "import_contacts_csv", { csv: many("o", 2), dry_run: false, site_id: O.site });
+    assert.equal(r.error, false, JSON.stringify(r.body));
+    assert.deepEqual([r.body.notices[0].code, r.body.applied.contacts_new, r.body.applied.consents_saved ?? 0], ["no_term_permission", 2, 0]);
+    assert.deepEqual([await count("consent_events", O.id), await termOn(O.id)], [0, false]);
+  });
+
+  await check("MCP: 한도를 넘으면 고객, 대화, 설문 응답 가져오기가 over_limit 이고 아무것도 쓰지 않는다", async () => {
+    const L = await mkSpace("l", A, "free");
+    await fill(L.id, 1000, "s");
+    const tk = await mcpToken(L, A, ALL);
+    const [form] = await ins("forms", { workspace_id: L.id, widget_id: L.site, title: "f" });
+    await ins("form_questions", { form_id: form.id, kind: "email", key: "email", label: "이메일", position: 0 });
+    const calls: [string, Record<string, unknown>][] = [
+      ["import_contacts_csv", { csv: csv(["이름", "이메일"], [["가", "la@example.com"]]) }],
+      ["import_conversations_csv", { csv: csv(["Conversation ID", "Customer email", "Sender", "Sent at", "Message"], [["1", "lb@example.com", "customer", "2026-03-01 10:00", "안녕"]]) }],
+      ["import_form_responses_csv", { form_id: form.id, csv: csv(["제출 시각", "이메일"], [["2026-03-01 10:00", "lc@example.com"]]) }],
+    ];
+    for (const [name, args] of calls) {
+      const r = await mcp(tk, name, { ...args, dry_run: false });
+      assert.deepEqual([r.error, r.body.error, r.body.after, r.body.limit], [true, "over_limit", 1001, 1000], `${name} ${JSON.stringify(r.body)}`);
+    }
+    assert.deepEqual([await count("contacts", L.id), await count("imports", L.id)], [1000, 0]);
+  });
 } finally {
   for (const id of spaces) {
     for (;;) { // 고객이 많으면 한 번에 지울 때 statement timeout 에 걸려 나눠 지운다
@@ -236,6 +357,7 @@ try {
     if (r.error) console.log("cleanup", r.error.message);
   }
   for (const id of users) await db().auth.admin.deleteUser(id);
+  if (catalog.length) await db().from("permissions").delete().in("key", catalog.map((x) => x.key));
 }
 console.log(fail ? `${fail}건 실패` : "모두 통과");
 process.exit(fail ? 1 : 0);

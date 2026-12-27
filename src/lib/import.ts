@@ -536,9 +536,9 @@ export async function applyChunk(a: { ws: string; account: string; via: "console
 }
 
 // 한 번에 끝까지(MCP). 사람 화면은 조각마다 요청한다
-export async function applyAll(ws: string, account: string, via: "console" | "mcp", plan: Plan): Promise<Record<string, number>> {
+export async function applyAll(ws: string, account: string, via: "console" | "mcp", plan: StoredPlan, begun?: () => Promise<unknown>): Promise<Record<string, number>> {
   let id: string | null = null, last: ApplyStep | null = null;
-  for (let n = 0; n < Math.max(plan.chunks.length, 1); n++) { last = await applyChunk({ ws, account, via, plan, importId: id, n }); id = last.import_id; }
+  for (let n = 0; n < Math.max(plan.chunks.length, 1); n++) { last = await applyChunk({ ws, account, via, plan, importId: id, n, begun }); id = last.import_id; }
   return { ...(last!.counts ?? {}), import_id: id } as unknown as Record<string, number>;
 }
 
